@@ -1,7 +1,7 @@
 -- SOL v1 — banco do Estúdio Solutions (projeto Supabase solutions-estudio). Nunca no banco do MR, da RF ou da NAFS.
 create table if not exists public.operadores (email text primary key, nome text, ativo boolean not null default true);
 -- quem opera o Estúdio: só o Renato
-insert into public.operadores (email, nome) values ('comercial@rflogistica.com.br', 'Renato') on conflict do nothing;
+insert into public.operadores (email, nome) values ('renato.couto@rflogistica.com.br', 'Renato') on conflict do nothing;
 
 create table if not exists public.projetos (
   id text primary key, sigla text not null, nome text not null, codigo text not null, versao int, sub text, cor text,

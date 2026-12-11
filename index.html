@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="1">
+<meta name="rf-versao" content="2">
 <meta name="rf-data" content="2026-12-10">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -105,11 +105,21 @@ body.apr .m{font-size:17px}
   <div class="box">
     <img src="marca/solutions.png" alt="Solutions">
     <div style="font-weight:700;color:var(--marinho)">Estúdio de Desenvolvimento</div>
-    <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username">
+    <input id="lEmail" type="text" placeholder="Usuário" autocomplete="username" autocapitalize="none">
     <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password">
     <button class="bt ap" id="lEntrar">Entrar</button>
     <div class="erro" id="lErro"></div>
     <button class="demo" id="lDemo">Abrir em modo demonstração</button>
+  </div>
+</div>
+<div class="login" id="trocaSenha" style="display:none">
+  <div class="box">
+    <img src="marca/solutions.png" alt="Solutions">
+    <div style="font-weight:700;color:var(--marinho)">Primeiro acesso: crie a sua senha</div>
+    <input id="nSenha1" type="password" placeholder="Nova senha (mínimo 8 caracteres)" autocomplete="new-password">
+    <input id="nSenha2" type="password" placeholder="Repita a nova senha" autocomplete="new-password">
+    <button class="bt ap" id="nSalvar">Salvar senha e entrar</button>
+    <div class="erro" id="nErro"></div>
   </div>
 </div>
 
@@ -160,7 +170,7 @@ body.apr .m{font-size:17px}
 <div class="rod" id="selo"></div>
 
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 1, data: "2026-12-10" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 2, data: "2026-12-10" };
 // Preenchido quando o banco solutions-estudio existir (chave pública "anon"/publishable, nunca a secreta)
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
@@ -195,18 +205,32 @@ async function api(caminho, opt = {}) {
 }
 const motor = (corpo) => api("/functions/v1/estudio-motor", { method: "POST", body: JSON.stringify(corpo) });
 
+// login por usuário (ex.: renato.couto); o e-mail interno é usuario@rflogistica.com.br
+const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
 async function entrar() {
   $("lErro").textContent = "";
   if (!CONFIG.url) { $("lErro").textContent = "O banco do Estúdio ainda não foi ligado. Use o modo demonstração."; return; }
   try {
-    const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: $("lEmail").value.trim(), password: $("lSenha").value }) });
+    const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: emailDo($("lEmail").value), password: $("lSenha").value }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error_description || j.msg || "acesso negado");
     sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
-    $("login").style.display = "none"; carregar();
+    $("login").style.display = "none";
+    if (j.user?.user_metadata?.primeiro_acesso) { $("trocaSenha").style.display = "grid"; return; }
+    carregar();
   } catch (e) { $("lErro").textContent = "Não entrou: " + e.message; }
 }
 $("lEntrar").onclick = entrar;
+$("nSalvar").onclick = async () => {
+  const a = $("nSenha1").value, b = $("nSenha2").value;
+  if (a.length < 8) { $("nErro").textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+  if (a !== b) { $("nErro").textContent = "As duas senhas não são iguais."; return; }
+  try {
+    const r = await fetch(CONFIG.url + "/auth/v1/user", { method: "PUT", headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" }, body: JSON.stringify({ password: a, data: { primeiro_acesso: false } }) });
+    if (!r.ok) throw new Error((await r.json()).msg || "não salvou");
+    $("trocaSenha").style.display = "none"; carregar();
+  } catch (e) { $("nErro").textContent = "Não salvou: " + e.message; }
+};
 $("lSenha").onkeydown = (e) => { if (e.key === "Enter") entrar(); };
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; carregar(); };
 try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s && CONFIG.url) { sessao = s; $("login").style.display = "none"; setTimeout(carregar, 0); } } catch (_) {}
