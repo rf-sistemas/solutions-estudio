@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
+<meta name="rf-versao" content="1">
+<meta name="rf-data" content="2026-12-10">
+<meta name="rf-cliente" content="RF Sistemas (uso interno)">
+<title>Solutions · Estúdio de Desenvolvimento</title>
+<link rel="icon" href="marca/simbolo.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--marinho:#0a2a6b;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0}
+.top{min-height:76px;background:linear-gradient(90deg,#061433 0%,#0a2a6b 55%,#0d4bd1 100%);display:flex;align-items:center;padding:0 24px;color:#fff;gap:16px;flex-wrap:wrap}
+.top img{height:52px;filter:drop-shadow(0 0 6px rgba(80,160,255,.5))}
+.marca{display:flex;flex-direction:column;line-height:1.05}
+.marca b{font-size:24px;letter-spacing:4px;font-weight:800}
+.marca span{font-size:10.5px;letter-spacing:2.4px;opacity:.75}
+.sep{width:1px;height:38px;background:rgba(255,255,255,.25)}
+.titulo{font-size:17px;font-weight:600}
+.topdir{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px}
+.pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);padding:7px 13px;border-radius:20px;color:#fff}
+.pill i{width:9px;height:9px;border-radius:50%;background:#35e08a;box-shadow:0 0 8px #35e08a}
+.pill.off i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.btapr{background:rgba(255,255,255,.16);color:#fff;padding:8px 14px;border-radius:20px;font-weight:600}
+.btapr.on{background:#fff;color:var(--marinho)}
+.av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--marinho);display:grid;place-items:center;font-weight:800}
+.main{flex:1;display:grid;grid-template-columns:270px 1fr 520px;gap:18px;padding:18px}
+body.apr .main{grid-template-columns:1fr 560px}
+body.apr .lado{display:none}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(10,40,100,.07);padding:18px}
+h3{font-size:12px;letter-spacing:1.6px;color:var(--cinza);text-transform:uppercase;margin-bottom:12px}
+.proj{display:flex;flex-direction:column;gap:8px}
+.p{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;background:none;text-align:left;color:var(--texto)}
+.p:hover{background:#f4f7fd}
+.p small{display:block;font-weight:500;color:#6c7a96;font-size:12px}
+.p.at{background:linear-gradient(90deg,#e4edff,#f3f7ff);outline:2px solid var(--azul)}
+.ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+.kpis{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{background:#f4f7fd;border-radius:12px;padding:12px}
+.k b{font-size:24px;color:var(--marinho);display:block}
+.k span{font-size:12px;color:var(--cinza)}
+.custo{margin-top:12px;font-size:12.5px;color:var(--cinza);background:#f4f7fd;border-radius:10px;padding:10px}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.fluxo{display:flex}
+.et{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--cinza);position:relative}
+.et .b{width:40px;height:40px;border-radius:50%;margin:0 auto 7px;display:grid;place-items:center;font-size:17px;background:#e6ebf5;color:#8a97b2;position:relative;z-index:1}
+.et.ok .b{background:var(--azul);color:#fff}
+.et.ag .b{background:#fff;border:3px solid var(--azul);color:var(--azul)}
+.et.ok{color:var(--marinho)}.et.ag{color:var(--azul)}
+.et:not(:last-child)::after{content:"";position:absolute;top:20px;left:calc(50% + 24px);width:calc(100% - 48px);height:3px;background:#dbe3f2}
+.et.ok:not(:last-child)::after{background:var(--azul)}
+.chat{flex:1;display:flex;flex-direction:column;min-height:420px}
+.msgs{flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:calc(100vh - 380px);padding-right:4px}
+.m{max-width:82%;padding:12px 15px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+body.apr .m{font-size:17px}
+.m.c{align-self:flex-end;background:var(--marinho);color:#fff;border-bottom-right-radius:4px}
+.m.s{background:#f1f5fc;border-bottom-left-radius:4px}
+.m .q{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--azul);margin-bottom:4px;display:flex;align-items:center;gap:6px;white-space:normal}
+.m .q img{height:16px}
+.m.c .q{color:#9cc0ff}
+.m.pensa{color:var(--cinza);font-style:italic}
+.tag{display:inline-block;background:#e4edff;color:var(--azul);font-weight:700;font-size:12px;padding:2px 8px;border-radius:8px}
+.inp{margin-top:14px;display:flex;gap:10px;align-items:flex-end;border:2px solid var(--borda);border-radius:14px;padding:8px 10px}
+.inp textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:15px;min-height:26px;max-height:140px;padding:6px 4px;color:var(--texto)}
+.env{background:linear-gradient(90deg,var(--marinho),var(--azul));color:#fff;font-weight:700;padding:10px 18px;border-radius:10px}
+.env:disabled{opacity:.5}
+.prev{border-radius:12px;overflow:hidden;border:1px solid var(--borda)}
+.pv-top{height:34px;background:#f4f7fd;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px;color:var(--cinza)}
+.pv-top i{width:9px;height:9px;border-radius:50%;background:#d0d8e8}
+.prev iframe{width:100%;height:340px;border:0;background:#fff;display:block}
+.vazio{height:340px;display:grid;place-items:center;color:#8a97b2;font-size:14px;text-align:center;padding:20px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.bt{flex:1;text-align:center;padding:13px;border-radius:12px;font-weight:700;font-size:15px}
+.bt.ap{background:linear-gradient(90deg,#11a85b,#35c97a);color:#fff}
+.bt.aj{background:#fff;border:2px solid var(--borda);color:var(--marinho)}
+.bt:disabled{opacity:.45;cursor:default}
+.vers{display:flex;flex-direction:column;gap:9px}
+.v{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.v b{font-family:Consolas,monospace;color:var(--marinho);min-width:78px}
+.v span{flex:1;color:#334}
+.st{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.st.pub{background:#e2f7ec;color:#11894b}
+.st.ag{background:#fff3dd;color:#b26b00}
+.st.aj{background:#eef1f7;color:#5a6b8c}
+.rod{padding:10px;text-align:center;font-size:12px;color:#7d8aa5;letter-spacing:.5px}
+/* login */
+.login{position:fixed;inset:0;background:linear-gradient(135deg,#061433,#0a2a6b 60%,#0d4bd1);display:grid;place-items:center;z-index:50}
+.login .box{background:#fff;border-radius:20px;padding:34px;width:min(420px,92vw);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login img{width:200px;margin-bottom:12px}
+.login input{width:100%;margin-top:12px;padding:13px;border:2px solid var(--borda);border-radius:12px;font:inherit;font-size:15px}
+.login .bt{width:100%;margin-top:16px;display:block}
+.login .demo{margin-top:12px;background:none;color:var(--azul);font-weight:600;font-size:14px}
+.login .erro{color:#c62828;font-size:13px;margin-top:10px;min-height:18px}
+@media (max-width:1200px){.main{grid-template-columns:1fr}.msgs{max-height:none}}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="box">
+    <img src="marca/solutions.png" alt="Solutions">
+    <div style="font-weight:700;color:var(--marinho)">Estúdio de Desenvolvimento</div>
+    <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username">
+    <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="bt ap" id="lEntrar">Entrar</button>
+    <div class="erro" id="lErro"></div>
+    <button class="demo" id="lDemo">Abrir em modo demonstração</button>
+  </div>
+</div>
+
+<div class="top">
+  <img src="marca/simbolo.png" alt="">
+  <div class="marca"><b>SOLUTIONS</b><span>TECNOLOGIA E INTELIGÊNCIA ARTIFICIAL</span></div>
+  <div class="sep"></div>
+  <div class="titulo">Estúdio de Desenvolvimento</div>
+  <div class="topdir">
+    <button class="btapr" id="btApr" title="Esconde custos e os outros projetos">Modo apresentação</button>
+    <div class="pill" id="motorSt"><i></i><span>Motor de IA Solutions · online</span></div>
+    <div class="av" id="avatar">RC</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card lado">
+    <h3>Projetos</h3>
+    <div class="proj" id="listaProj"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="custo" id="custo"></div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h3 id="tPedido">Pedido em andamento</h3>
+      <div class="fluxo" id="fluxo"></div>
+    </div>
+    <div class="card chat">
+      <h3>Conversa do projeto</h3>
+      <div class="msgs" id="msgs"></div>
+      <div class="inp"><textarea id="txt" rows="1" placeholder="Escreva o pedido de melhoria…"></textarea><button class="env" id="btEnv">Enviar</button></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h3 id="tPrev">Prévia da tela</h3>
+      <div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span id="pvNome">Prévia</span></div><div id="pvArea"><div class="vazio">A prévia aparece aqui assim que o Motor Solutions terminar a alteração.</div></div></div>
+      <div class="btns"><button class="bt aj" id="btAj" disabled>Pedir ajuste</button><button class="bt ap" id="btAp" disabled>✓ Aprovar e publicar</button></div>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>Histórico de versões</h3>
+      <div class="vers" id="vers"></div>
+    </div>
+  </div>
+</div>
+<div class="rod" id="selo"></div>
+
+<script>
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 1, data: "2026-12-10" };
+// Preenchido quando o banco solutions-estudio existir (chave pública "anon"/publishable, nunca a secreta)
+const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
+console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
+document.getElementById("selo").textContent = `Solutions · Tecnologia e Inteligência Artificial · RF Sistemas · ${SISTEMA.codigo} v${SISTEMA.versao}`;
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let sessao = null, demo = false, projAtual = null, pedido = null;
+
+/* ---------- dados de demonstração (só quando não há banco) ---------- */
+const DEMO = {
+  projetos: [
+    { id: "mr", sigla: "MR", nome: "Sistema MR", codigo: "CPE", versao: 469, cor: "linear-gradient(135deg,#19b97a,#16a2b8,#2f6bff)" },
+    { id: "rdv", sigla: "RV", nome: "Rodavia 360", codigo: "RDV", versao: null, sub: "gestão de frota", cor: "#0a2a6b" },
+    { id: "naf", sigla: "NF", nome: "Sistema NAFS", codigo: "NAF", versao: null, sub: "em implantação", cor: "#2f6bff" },
+    { id: "sid", sigla: "ID", nome: "Site do IDAD", codigo: "SID", versao: 2, cor: "#6a7fb0" },
+  ],
+  versoes: { mr: [
+    { v: 469, titulo: "Conselho do profissional (CRP)", status: "aguardando" },
+    { v: 468, titulo: "Ativar e desativar médico", status: "publicada" },
+    { v: 467, titulo: "Fila: encerrado sem atendimento", status: "publicada" },
+    { v: 466, titulo: "Uma taxa de sala por exame", status: "publicada" },
+    { v: 465, titulo: "Médico de fora como solicitante", status: "publicada" },
+  ] },
+};
+
+/* ---------- acesso ao banco (Supabase REST + função do Motor) ---------- */
+async function api(caminho, opt = {}) {
+  const r = await fetch(CONFIG.url + caminho, { ...opt, headers: { apikey: CONFIG.anon, Authorization: "Bearer " + (sessao?.access_token || CONFIG.anon), "Content-Type": "application/json", ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+  return r.status === 204 ? null : r.json();
+}
+const motor = (corpo) => api("/functions/v1/estudio-motor", { method: "POST", body: JSON.stringify(corpo) });
+
+async function entrar() {
+  $("lErro").textContent = "";
+  if (!CONFIG.url) { $("lErro").textContent = "O banco do Estúdio ainda não foi ligado. Use o modo demonstração."; return; }
+  try {
+    const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: $("lEmail").value.trim(), password: $("lSenha").value }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error_description || j.msg || "acesso negado");
+    sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
+    $("login").style.display = "none"; carregar();
+  } catch (e) { $("lErro").textContent = "Não entrou: " + e.message; }
+}
+$("lEntrar").onclick = entrar;
+$("lSenha").onkeydown = (e) => { if (e.key === "Enter") entrar(); };
+$("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; carregar(); };
+try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s && CONFIG.url) { sessao = s; $("login").style.display = "none"; setTimeout(carregar, 0); } } catch (_) {}
+
+/* ---------- modo apresentação: esconde custos e os outros projetos ---------- */
+$("btApr").onclick = () => { document.body.classList.toggle("apr"); $("btApr").classList.toggle("on"); };
+
+/* ---------- tela ---------- */
+let projetos = [];
+async function carregar() {
+  $("motorSt").classList.toggle("off", demo || !CONFIG.url);
+  $("motorSt").querySelector("span").textContent = demo || !CONFIG.url ? "Modo demonstração" : "Motor de IA Solutions · online";
+  projetos = demo || !CONFIG.url ? DEMO.projetos : await api("/rest/v1/projetos?select=*&ativo=eq.true&order=ordem");
+  desenharProjetos(); escolher(projetos[0]);
+}
+function desenharProjetos() {
+  $("listaProj").innerHTML = projetos.map((p) => `<button class="p ${projAtual?.id === p.id ? "at" : ""}" data-id="${esc(p.id)}"><div class="ic" style="background:${esc(p.cor)}">${esc(p.sigla)}</div><div>${esc(p.nome)}<small>${esc(p.codigo)}${p.versao ? " · v" + p.versao : p.sub ? " · " + esc(p.sub) : ""}</small></div></button>`).join("");
+  $("listaProj").querySelectorAll(".p").forEach((b) => (b.onclick = () => escolher(projetos.find((p) => p.id === b.dataset.id))));
+}
+async function escolher(p) {
+  projAtual = p; desenharProjetos();
+  $("tPedido").textContent = "Pedido em andamento · " + p.nome;
+  let vs = [], msgs = [], ped = null, custo = null;
+  if (demo || !CONFIG.url) {
+    vs = DEMO.versoes[p.id] || [];
+    if (p.id === "mr") {
+      ped = { etapa: 4, versao: 469, titulo: "Cadastro do profissional", demo: true };
+      msgs = [
+        { de: "cliente", texto: "A psicóloga precisa sair na guia com o CRP dela, não com CRM." },
+        { de: "motor", texto: "Entendido. Análise feita:\n• Cadastro do profissional ganha o campo Conselho (CRM, CRP, COREN…)\n• A guia TISS passa a imprimir o conselho certo, seguindo a tabela TISS\n• Nada muda para os médicos já cadastrados" },
+        { de: "motor", texto: "Prévia pronta ao lado. Versão CPE v469 aguardando a sua aprovação para ser publicada." },
+      ];
+    }
+  } else {
+    const r = await motor({ acao: "abrir", projeto: p.id });
+    vs = r.versoes || []; msgs = r.mensagens || []; ped = r.pedido || null; custo = r.custo || null;
+    if (ped && [2, 3].includes(ped.etapa)) setTimeout(() => { $("btEnv").disabled = true; acompanhar(bolha("motor", "O Motor está trabalhando neste pedido…", "pensa")); }, 0);
+  }
+  pedido = ped;
+  $("msgs").innerHTML = ""; msgs.forEach((m) => bolha(m.de, m.texto));
+  desenharFluxo(); desenharPrevia(); desenharVersoes(vs);
+  const pub = vs.filter((v) => v.status === "publicada").length;
+  $("kpis").innerHTML = `<div class="k"><b>${p.versao || pub}</b><span>versões publicadas</span></div><div class="k"><b>${vs.filter((v) => v.status === "aguardando").length}</b><span>aguardando aprovação</span></div>`;
+  $("custo").textContent = custo ? `Motor hoje: ${custo.reais_hoje != null ? "R$ " + custo.reais_hoje.toFixed(2).replace(".", ",") : "—"} · mês: ${custo.reais_mes != null ? "R$ " + custo.reais_mes.toFixed(2).replace(".", ",") : "—"}` : "Custo do Motor aparece aqui quando o banco estiver ligado.";
+}
+function bolha(de, texto, cls = "") {
+  const d = document.createElement("div");
+  d.className = "m " + (de === "cliente" ? "c" : "s") + (cls ? " " + cls : "");
+  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  d.innerHTML = rot + esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>');
+  $("msgs").appendChild(d); $("msgs").scrollTop = 1e9; return d;
+}
+function desenharFluxo() {
+  const nomes = ["Pedido", "Análise", "Desenvolvimento", "Sua aprovação", "Publicação"], et = pedido?.etapa || 0;
+  $("fluxo").innerHTML = nomes.map((n, i) => { const k = i + 1, c = k < et || (et === 5 && k === 5) ? "ok" : k === et ? "ag" : ""; return `<div class="et ${c}"><div class="b">${c === "ok" ? "✓" : k}</div>${n}</div>`; }).join("");
+}
+function desenharPrevia() {
+  const tem = pedido && pedido.etapa === 4;
+  $("btAp").disabled = $("btAj").disabled = !tem;
+  $("tPrev").textContent = "Prévia da tela" + (pedido?.versao ? ` · ${projAtual.codigo} v${pedido.versao}` : "");
+  $("pvNome").textContent = pedido?.titulo || "Prévia";
+  if (!tem) { $("pvArea").innerHTML = `<div class="vazio">A prévia aparece aqui assim que o Motor Solutions terminar a alteração.</div>`; return; }
+  const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts");
+  if (pedido.demo) f.srcdoc = `<style>body{font-family:Segoe UI,Arial;padding:16px;margin:0}.l{display:flex;gap:10px;margin-bottom:10px}.f{flex:1}label{font-size:11px;color:#6c7a96;font-weight:600}div.c{margin-top:4px;height:34px;border:1px solid #d6deec;border-radius:8px;padding:8px 10px;font-size:13px}.n div.c{border:2px solid #2f6bff;background:#f3f7ff;font-weight:600}.tag{background:#2f6bff;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:7px;margin-left:6px}</style><div class="l"><div class="f"><label>Nome</label><div class="c">Dra. Ana Paula Souza</div></div></div><div class="l"><div class="f"><label>Especialidade</label><div class="c">Psicologia</div></div><div class="f n"><label>Conselho <span class="tag">NOVO</span></label><div class="c">CRP ▾</div></div></div><div class="l"><div class="f"><label>Número</label><div class="c">03/12345</div></div><div class="f"><label>UF</label><div class="c">BA</div></div></div>`;
+  else {   // prévia real: o arquivo alterado, com os ícones e imagens vindo do endereço publicado do sistema
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
+    $("pvArea").innerHTML = `<div class="vazio">Carregando a prévia…</div>`;
+    fetch(pedido.previa_url).then((r) => r.text()).then((h) => {
+      const base = projAtual.site ? `<base href="${projAtual.site}">` : "";
+      f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h;
+      $("pvArea").innerHTML = ""; $("pvArea").appendChild(f);
+    }).catch(() => { $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia. Toque no projeto de novo.</div>`; });
+    return;
+  }
+  $("pvArea").innerHTML = ""; $("pvArea").appendChild(f);
+}
+function desenharVersoes(vs) {
+  const rot = { publicada: ["pub", "Publicada"], aguardando: ["ag", "Aguardando"], ajuste: ["aj", "Em ajuste"] };
+  $("vers").innerHTML = vs.length ? vs.slice(0, 12).map((v) => { const [c, t] = rot[v.status] || ["aj", v.status]; return `<div class="v"><b>${esc(projAtual.codigo)} v${v.v}</b><span>${esc(v.titulo)}</span><div class="st ${c}">${t}</div></div>`; }).join("") : `<div style="color:#8a97b2;font-size:14px">Ainda sem versões registradas no Estúdio.</div>`;
+}
+
+/* ---------- conversa e aprovação ---------- */
+$("txt").oninput = (e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; };
+$("txt").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } };
+$("btEnv").onclick = enviar;
+async function enviar() {
+  const t = $("txt").value.trim(); if (!t || !projAtual) return;
+  $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t);
+  if (demo || !CONFIG.url) { bolha("motor", "Modo demonstração: assim que o Motor Solutions for ligado, a análise e a prévia deste pedido aparecem aqui."); return; }
+  $("btEnv").disabled = true;
+  const p = bolha("motor", "Analisando o pedido…", "pensa");
+  pedido = { etapa: 2 }; desenharFluxo();
+  try {
+    await motor({ acao: "pedido", projeto: projAtual.id, texto: t });
+    acompanhar(p);
+  } catch (e) { p.classList.remove("pensa"); p.lastChild.textContent = "Não consegui começar agora: " + e.message; pedido = null; desenharFluxo(); $("btEnv").disabled = false; }
+}
+// acompanha o Motor trabalhando: atualiza as etapas ao vivo até a prévia ficar pronta (ou o Motor perguntar algo)
+let vigia = null;
+function acompanhar(aviso) {
+  clearInterval(vigia);
+  const frases = { 2: "Analisando o pedido…", 3: "Desenvolvendo a alteração…" };
+  vigia = setInterval(async () => {
+    try {
+      const r = await motor({ acao: "abrir", projeto: projAtual.id });
+      pedido = r.pedido; desenharFluxo();
+      if (pedido && [2, 3].includes(pedido.etapa)) { aviso.lastChild.textContent = frases[pedido.etapa]; return; }
+      clearInterval(vigia); $("btEnv").disabled = false;
+      $("msgs").innerHTML = ""; (r.mensagens || []).forEach((m) => bolha(m.de, m.texto));
+      desenharPrevia(); desenharVersoes(r.versoes || []);
+    } catch (_) { /* tenta de novo no próximo ciclo */ }
+  }, 4000);
+}
+$("btAp").onclick = async () => {
+  if (!pedido) return;
+  if (pedido.demo) { pedido.etapa = 5; desenharFluxo(); $("btAp").disabled = $("btAj").disabled = true; bolha("motor", `Versão ${projAtual.codigo} v${pedido.versao} publicada (demonstração).`); return; }
+  if (!confirm(`Publicar ${projAtual.codigo} v${pedido.versao} no sistema do cliente?`)) return;
+  $("btAp").disabled = true;
+  try { const r = await motor({ acao: "aprovar", projeto: projAtual.id, pedido: pedido.id }); pedido = r.pedido; desenharFluxo(); desenharPrevia(); (r.mensagens || []).forEach((m) => bolha("motor", m)); if (r.versoes) desenharVersoes(r.versoes); }
+  catch (e) { bolha("motor", "A publicação não foi feita: " + e.message); $("btAp").disabled = false; }
+};
+$("btAj").onclick = () => { $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
+</script>
+</body>
+</html>
