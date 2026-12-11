@@ -3,12 +3,17 @@
 // Fluxo do pedido: 1 pedido → 2 análise → 3 desenvolvimento → 4 sua aprovação → 5 publicação.
 // TRAVA: o Motor nunca mexe no ramo principal. Ele trabalha numa cópia (ramo estudio/pN) e só publica
 // quando o operador toca em "Aprovar e publicar". Se o sistema mudou por fora no meio, a publicação é recusada.
-// Segredos (Edge Functions → Secrets): ANTHROPIC_API_KEY, GITHUB_TOKEN (fine-grained, só Contents dos repositórios dos clientes).
+// Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const CHAVE_IA = Deno.env.get("ANTHROPIC_API_KEY") || "";
-const GH = Deno.env.get("GITHUB_TOKEN") || "";
+// chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
+let CHAVE_IA = Deno.env.get("ANTHROPIC_API_KEY") || "";
+let GH = Deno.env.get("GITHUB_TOKEN") || "";
+async function carregarChaves() {
+  if (!CHAVE_IA) CHAVE_IA = (await sb.rpc("ler_segredo", { p_nome: "anthropic_api_key" })).data || "";
+  if (!GH) GH = (await sb.rpc("ler_segredo", { p_nome: "github_token" })).data || "";
+}
 const MODELO = "claude-sonnet-5-5";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const J = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -192,6 +197,7 @@ async function abrir(projeto: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
+    await carregarChaves();
     // continuação interna de um trabalho longo (só a própria função, com a chave de serviço)
     if (req.headers.get("x-interno") === INTERNO) { const b = await req.json(); if (b.acao === "continuar") { // @ts-ignore
         EdgeRuntime.waitUntil(trabalhar(Number(b.pedido), true)); return J({ ok: true }); } return J({ erro: "?" }, 400); }
