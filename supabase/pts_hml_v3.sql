@@ -1,5 +1,5 @@
 -- PTS 1.2 · registro de homologação — v3 (OD 009, Entrega 1). 12/12/2026. Desenvolvedor 1.
--- Corrige os achados da OD 008 (D3): E-M3 (parcial), E-N1, E-N2, E-N3 (decisão da Coordenação), E-N5/E-B2, E-N6, E-N7, E-N8.
+-- Corrige os achados da OD 008 (D3): E-M3 (parcial), E-N1, E-N2, E-N3 (decisão da Coordenação), E-N5/E-B2 (SELO-PTS/1.1), E-N6, E-N7, E-N8.
 -- E-N4 (SQL versionado) é resolvido pelos arquivos pts_hml_v1_validade.sql e pts_hml_v2_faltantes.sql e por supabase/ORDEM.md.
 -- O PTS 1.2 não muda. Nenhuma regra de produção é tocada (schema pts_hml é só de homologação).
 
@@ -18,73 +18,15 @@ alter table pts_hml.decisoes drop constraint if exists decisoes_decisao_check;
 alter table pts_hml.decisoes add constraint decisoes_decisao_check check (decisao in
   ('aprovada','rejeitada','liberar_nova_tentativa','cancelada','devolvida_auditoria'));
 
--- ---------- E-N5 / E-B2: canônico igual ao da IAP (JSON.stringify do ECMAScript) ----------
--- Número: o valor passa por double (como JSON.parse) e é escrito com as regras de Number.prototype.toString:
--- dígitos mínimos (ver o ajuste abaixo), notação exponencial abaixo de 1e-6 e a partir de 1e21,
--- -0 vira 0, inteiro acima de 2^53 é arredondado como no JavaScript, valor fora do double vira null (Infinity → null).
-create or replace function pts_hml._f8(t text) returns float8 language plpgsql immutable as $$
-begin return t::float8; exception when others then return null; end $$;
-create or replace function pts_hml._num_js(n numeric) returns text language plpgsql immutable
-set extra_float_digits = 1 as $$
-declare d float8; ad float8; s text; neg boolean; m text; ex int := 0; ip text; fp text; dig text; k int; p int; e int; r text;
-  q int; lo numeric; hi numeric; ok_lo boolean; ok_hi boolean; sv numeric; dl numeric; dh numeric;
-begin
-  begin d := n::float8; exception when others then return 'null'; end;
-  if d = 'Infinity'::float8 or d = '-Infinity'::float8 or d = 'NaN'::float8 then return 'null'; end if;
-  if d = 0 then return '0'; end if;
-  s := d::text; neg := left(s,1) = '-'; if neg then s := substr(s,2); end if;
-  if position('e' in s) > 0 then m := split_part(s,'e',1); ex := split_part(s,'e',2)::int; else m := s; end if;
-  ip := split_part(m,'.',1); fp := coalesce(nullif(split_part(m,'.',2),''),'');
-  dig := ip || fp; p := length(ip) + ex;                       -- valor = 0.dig × 10^p
-  while left(dig,1) = '0' and length(dig) > 1 loop dig := substr(dig,2); p := p - 1; end loop;
-  dig := rtrim(dig,'0'); if dig = '' then return '0'; end if;
-  k := length(dig);
-  -- o float8out do PostgreSQL às vezes sai com 17 dígitos quando 16 (ou menos) já identificam o mesmo double;
-  -- o JavaScript sempre usa o menor número de dígitos (e, havendo dois, o mais próximo; empate, o par).
-  ad := abs(d);
-  for q in 1 .. k - 1 loop
-    lo := substr(dig, 1, q)::numeric; hi := lo + 1;
-    ok_lo := coalesce(pts_hml._f8(lo::text || 'e' || (p - q)) = ad, false);
-    ok_hi := coalesce(pts_hml._f8(hi::text || 'e' || (p - q)) = ad, false);
-    if ok_lo or ok_hi then
-      if ok_lo and ok_hi then
-        sv := (dig || 'e' || (p - k))::numeric;
-        dl := abs((lo::text || 'e' || (p - q))::numeric - sv); dh := abs((hi::text || 'e' || (p - q))::numeric - sv);
-        ok_hi := dh < dl or (dh = dl and hi % 2 = 0); ok_lo := not ok_hi;
-      end if;
-      dig := case when ok_lo then lo::text else hi::text end;
-      if length(dig) > q then p := p + 1; end if;           -- 99…9 + 1 = 10…0
-      dig := rtrim(dig, '0'); k := length(dig);
-      exit;
-    end if;
-  end loop;
-  if k <= p and p <= 21 then r := dig || repeat('0', p - k);
-  elsif 0 < p and p <= 21 then r := substr(dig,1,p) || '.' || substr(dig,p+1);
-  elsif -6 < p and p <= 0 then r := '0.' || repeat('0', -p) || dig;
-  else e := p - 1;
-    r := left(dig,1) || case when k > 1 then '.' || substr(dig,2) else '' end || 'e' || case when e >= 0 then '+' else '-' end || abs(e)::text;
-  end if;
-  return case when neg then '-' || r else r end;
-end $$;
--- ordem das chaves como no JavaScript (unidades UTF-16), não por bytes UTF-8
-create or replace function pts_hml._chave_utf16(t text) returns bytea language plpgsql immutable as $$
-declare r bytea := ''::bytea; c int; i int; u int;
-begin
-  for i in 1 .. coalesce(length(t),0) loop
-    c := ascii(substr(t, i, 1));
-    if c < 65536 then r := r || set_byte(set_byte('\x0000'::bytea, 0, c >> 8), 1, c & 255);
-    else u := c - 65536;
-      r := r || set_byte(set_byte(set_byte(set_byte('\x00000000'::bytea, 0, (55296 + (u >> 10)) >> 8), 1, (55296 + (u >> 10)) & 255),
-                                  2, (56320 + (u & 1023)) >> 8), 3, (56320 + (u & 1023)) & 255);
-    end if;
-  end loop;
-  return r;
-end $$;
+-- ---------- E-N5 / E-B2: canônico comum com a IAP — SELO-PTS/1.1 (contrato do D2, IAP v0.1.4 d57623f) ----------
+-- Objeto: chaves por ponto de código (collate "C"); lista na ordem; texto como to_json; NÚMERO = decimal exato
+-- normalizado (trim_scale): sem expoente, sem zeros à direita, -0 → 0. Ex.: 4e-7 → 0.0000004 · 1.50 → 1.5 · 1e21 → 1000…0.
+-- Mesma regra do _shared/canonico.ts da IAP (cópia idêntica em functions/pts-hml/canonico.ts). Sem ponto flutuante.
 create or replace function pts_hml._canon(v jsonb) returns text language plpgsql immutable as $$
 declare t text := jsonb_typeof(v); r text;
 begin
   if t = 'object' then
-    select '{' || coalesce(string_agg(to_json(key)::text || ':' || pts_hml._canon(value), ',' order by pts_hml._chave_utf16(key)), '') || '}'
+    select '{' || coalesce(string_agg(to_json(key)::text || ':' || pts_hml._canon(value), ',' order by key collate "C"), '') || '}'
       into r from jsonb_each(v);
     return r;
   elsif t = 'array' then
@@ -92,7 +34,7 @@ begin
       from jsonb_array_elements(v) with ordinality as a(value, o);
     return r;
   elsif t = 'number' then
-    return pts_hml._num_js(v::text::numeric);
+    return trim_scale(v::text::numeric)::text;
   else
     return v::text;
   end if;
@@ -477,6 +419,5 @@ do $$ declare f record; begin
  for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='pts_hml' loop
    execute format('alter function %s set search_path = pts_hml, extensions, pg_catalog', f.sig);
  end loop; end $$;
-alter function pts_hml._num_js(numeric) set extra_float_digits = 1;
 revoke all on all functions in schema pts_hml from public, anon, authenticated;
 revoke all on all tables in schema pts_hml from public, anon, authenticated;
