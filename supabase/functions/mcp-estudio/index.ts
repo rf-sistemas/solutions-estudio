@@ -1,4 +1,4 @@
-// mcp-estudio v1 (SOL · Ordem de Desenvolvimento 001, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
+// mcp-estudio v2 (SOL · OD 001 + OD 005 — ferramentas PTS de homologação, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
 // Mesmo modelo do mcp-mr: login OAuth do Supabase (consentimento em /oauth-consent.html do Estúdio),
 // só entra quem estiver ativo em mcp_acessos · 60 chamadas por hora · toda chamada vai para mcp_log.
 // Ferramentas pequenas (nunca SQL livre). Nenhuma ferramenta mexe em sistema de cliente, no Motor, em chave ou em publicação.
@@ -9,7 +9,7 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
 
-const VERSAO = "mcp-estudio v1";
+const VERSAO = "mcp-estudio v2";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -38,7 +38,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "1.0.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.0.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -199,6 +199,33 @@ function montar(uid: string, clientId: string | null) {
     }, true);
   reg("minhas_propostas", "Lista as propostas da Joana e se o Renato aprovou, rejeitou ou ainda está pendente.", {}, async () =>
     ok(await admin.from("mcp_propostas").select("id,criado_em,tipo,projeto,resumo,status,decidido_em,resultado").eq("user_id", uid).order("id", { ascending: false }).limit(30) as any));
+
+  // ---------------- PTS · REGISTRO CENTRAL DE HOMOLOGAÇÃO (OD 005) ----------------
+  // A Joana registra, distribui e acompanha as tarefas entre os agentes. Nunca aprova, rejeita, cancela nem publica.
+  const pts = async (acao: string, p: Record<string, unknown> = {}) => {
+    const r: any = ok(await admin.rpc("pts_hml_joana", { p_acao: acao, p }) as any);
+    if (r && r.erro) throw new Error(r.erro);
+    return r;
+  };
+  reg("pts_tarefas", "Lista as tarefas do registro PTS 1.2 (homologação): quem executa, quem revisa, situação, tentativas e custo. Filtre por estado (atribuida, em_execucao, executada, em_teste, aguardando_aprovacao, erro…) ou projeto.",
+    { estado: z.string().optional(), projeto: z.string().optional() }, async ({ estado, projeto }) => pts("listar", { estado, projeto }));
+  reg("pts_tarefa", "Detalhe de uma tarefa PTS: todos os eventos em ordem (estado, testes, custo, evidências), a conferência da cadeia de hash, o que está na caixa dos agentes e as decisões.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/) }, async ({ tarefa }) => pts("detalhe", { tarefa }));
+  reg("pts_caixa", "Trabalho pendente na caixa de cada agente (executar, auditar, corrigir). Mostra o que foi distribuído e ainda não foi pego.",
+    { agente: z.string().optional().describe("motor-solutions, ia-propria, desenvolvedor-2, desenvolvedor-3…") }, async ({ agente }) => pts("caixa", { agente }));
+  reg("pts_decisoes_pendentes", "O que está esperando o Renato: aprovações, limite de tentativas, limite de custo e impedimentos. A Joana só consulta; quem decide é o Renato.",
+    {}, async () => pts("decisoes"));
+  reg("pts_criar_tarefa", "Cria e distribui uma tarefa no registro PTS de homologação: define quem executa e quem revisa (nunca o mesmo) e o nível 1–5 (peso = nível). A tarefa cai na caixa do executor. Só projetos teste, sol e iap; nada vai para produção. Não escreva dado de paciente.",
+    { titulo: z.string().min(5).max(200), descricao: z.string().max(4000).optional(),
+      tipo: z.enum(["desenvolvimento","revisao","auditoria","teste","infraestrutura","analise","classificacao","resumo","conteudo","design","outro"]).optional(),
+      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
+      nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo","medio","alto","critico"]).optional(),
+      projeto: z.enum(["teste","sol","iap"]).optional(), demanda: z.number().int().positive().optional() },
+    async (a) => pts("criar", a), true);
+  reg("pts_comentar", "Registra uma nota da Joana no histórico de uma tarefa PTS (acompanhamento, cobrança, orientação). Não muda a situação da tarefa.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), texto: z.string().min(3).max(4000) }, async ({ tarefa, texto }) => pts("nota", { tarefa, texto }), true);
+  reg("pts_pedir_decisao", "Leva um impedimento de uma tarefa PTS para a fila de decisões do Renato (ex.: pedir cancelamento, falta de acesso, conflito entre agentes). A Joana não decide.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), motivo: z.string().min(5).max(500) }, async ({ tarefa, motivo }) => pts("pedir_decisao", { tarefa, motivo }), true);
   return server;
 }
 
