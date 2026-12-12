@@ -35,19 +35,55 @@
     }
   },
   "execucao": {
-    "camada": "externa",
-    "provedor": "anthropic",
-    "modelo": "claude-sonnet-5-5",
-    "versao_modelo": null,
-    "onde": "nuvem-terceiro",
-    "iniciada_em": "2026-12-12T14:11:02-03:00",
-    "concluida_em": "2026-12-12T14:14:40-03:00",
-    "tentativas": 1,
-    "substituiu": null
+    "camada_predominante": "externa",
+    "modelos": [
+      {
+        "camada": "propria",
+        "provedor": "solutions",
+        "modelo": "iap",
+        "versao_modelo": "0.1.0",
+        "papel": "roteador",
+        "onde": "servidor-proprio",
+        "participacao": 0.1,
+        "tokens_entrada": 800,
+        "tokens_saida": 60,
+        "custo_usd": 0,
+        "tempo_ms": 900,
+        "substituiu": null
+      },
+      {
+        "camada": "externa",
+        "provedor": "anthropic",
+        "modelo": "claude-sonnet-5-5",
+        "versao_modelo": null,
+        "papel": "principal",
+        "onde": "nuvem-terceiro",
+        "participacao": 0.7,
+        "tokens_entrada": 1200,
+        "tokens_saida": 5400,
+        "custo_usd": 0.1817,
+        "tempo_ms": 205000,
+        "substituiu": null
+      },
+      {
+        "camada": "local",
+        "provedor": "local",
+        "modelo": "modelo-local-revisao",
+        "versao_modelo": null,
+        "papel": "revisor",
+        "onde": "servidor-proprio",
+        "participacao": 0.2,
+        "tokens_entrada": 6000,
+        "tokens_saida": 400,
+        "custo_usd": 0,
+        "tempo_ms": 12000,
+        "substituiu": null
+      }
+    ]
   },
   "complexidade": {
     "nivel": 3,
-    "peso": 4,
+    "peso": 3,
     "risco": "medio",
     "justificativa": "mexe na tela do Estúdio e no envio de arquivos"
   },
@@ -169,5 +205,38 @@
     "emissor": "solutions-estudio",
     "chave_id": "k1",
     "assinatura": "a3f…"
+  },
+  "processamento": {
+    "modo": "assincrono",
+    "fila_ms": 1000,
+    "inicio": "2026-12-12T14:11:02-03:00",
+    "fim": "2026-12-12T14:14:40-03:00",
+    "duracao_ms": 218000,
+    "tentativas": 1,
+    "recurso": "misto",
+    "memoria_mb": null,
+    "etapas": [
+      {
+        "nome": "roteamento",
+        "modelo_idx": 0,
+        "inicio": "2026-12-12T14:11:02-03:00",
+        "fim": "2026-12-12T14:11:03-03:00",
+        "resultado": "ok"
+      },
+      {
+        "nome": "desenvolvimento",
+        "modelo_idx": 1,
+        "inicio": "2026-12-12T14:11:03-03:00",
+        "fim": "2026-12-12T14:14:28-03:00",
+        "resultado": "ok"
+      },
+      {
+        "nome": "revisao",
+        "modelo_idx": 2,
+        "inicio": "2026-12-12T14:14:28-03:00",
+        "fim": "2026-12-12T14:14:40-03:00",
+        "resultado": "ok"
+      }
+    ]
   }
 }

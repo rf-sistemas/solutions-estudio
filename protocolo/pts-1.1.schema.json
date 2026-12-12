@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rf-sistemas.github.io/solutions-estudio/protocolo/pts-1.1.schema.json",
-  "title": "PTS 1.1 — Protocolo de Tarefas Solutions (proposta para validação conjunta)",
-  "description": "Envelope único de uma tarefa trocada entre o Solutions Estúdio (Dev 1), a IA própria (Dev 2) e a auditoria independente (Dev 3). Rascunho de 12/12/2026 — não está em produção. 1.1: papel auditor_independente, bloco testes.suite e regras R-PTS-09/10.",
+  "title": "PTS 1.1 — Protocolo de Tarefas Solutions (versão oficial consolidada, aguardando assinatura dos 3 desenvolvedores)",
+  "description": "Consolida o PTS 1.0 (Dev 1), a proposta de auditoria independente (Dev 3) e os requisitos do Dev 2: campos de processamento, múltiplos modelos por tarefa e pesos lineares de 1 a 5. 12/12/2026.",
   "type": "object",
   "required": [
     "protocolo",
@@ -10,6 +10,7 @@
     "projeto",
     "autoria",
     "execucao",
+    "processamento",
     "complexidade",
     "versao",
     "permissoes",
@@ -23,10 +24,7 @@
   "additionalProperties": false,
   "properties": {
     "protocolo": {
-      "enum": [
-        "PTS/1.0",
-        "PTS/1.1"
-      ]
+      "const": "PTS/1.1"
     },
     "tarefa": {
       "type": "object",
@@ -170,78 +168,107 @@
     "execucao": {
       "type": "object",
       "required": [
-        "camada",
-        "provedor",
-        "modelo"
+        "camada_predominante",
+        "modelos"
       ],
       "additionalProperties": false,
       "properties": {
-        "camada": {
+        "camada_predominante": {
           "enum": [
             "propria",
             "local",
             "externa",
             "humana"
           ],
-          "description": "propria = IA proprietária Solutions; local = modelo rodando em máquina ou servidor nosso; externa = API de terceiros (Anthropic, OpenAI, Google…); humana = feito por pessoa"
+          "description": "camada com a maior participação (ou humana, quando não houve IA)"
         },
-        "provedor": {
-          "type": "string",
-          "examples": [
-            "solutions",
-            "anthropic",
-            "openai",
-            "google",
-            "local"
-          ]
-        },
-        "modelo": {
-          "type": "string",
-          "examples": [
-            "claude-sonnet-5-5",
-            "gpt-5.4-mini",
-            "gemini",
-            "solutions-ia-v1"
-          ]
-        },
-        "versao_modelo": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "onde": {
-          "enum": [
-            "nuvem-terceiro",
-            "servidor-proprio",
-            "maquina-local"
-          ]
-        },
-        "iniciada_em": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date-time"
-        },
-        "concluida_em": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "date-time"
-        },
-        "tentativas": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 0
-        },
-        "substituiu": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "modelo que falhou e foi trocado por este (fallback)"
+        "modelos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "camada",
+              "provedor",
+              "modelo",
+              "papel",
+              "participacao"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "camada": {
+                "enum": [
+                  "propria",
+                  "local",
+                  "externa"
+                ]
+              },
+              "provedor": {
+                "type": "string",
+                "examples": [
+                  "solutions",
+                  "local",
+                  "anthropic",
+                  "openai",
+                  "google"
+                ]
+              },
+              "modelo": {
+                "type": "string"
+              },
+              "versao_modelo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "papel": {
+                "enum": [
+                  "principal",
+                  "apoio",
+                  "roteador",
+                  "revisor",
+                  "fallback"
+                ]
+              },
+              "onde": {
+                "enum": [
+                  "nuvem-terceiro",
+                  "servidor-proprio",
+                  "maquina-local"
+                ]
+              },
+              "participacao": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "fração do trabalho atribuída a este modelo; a soma de todos os modelos da tarefa é 1"
+              },
+              "tokens_entrada": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokens_saida": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "custo_usd": {
+                "type": "number",
+                "minimum": 0
+              },
+              "tempo_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "substituiu": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "modelo que falhou e foi trocado por este"
+              }
+            }
+          },
+          "description": "um item por modelo usado; vazio só quando camada_predominante = humana"
         }
       }
     },
@@ -261,14 +288,10 @@
           "description": "1 trivial · 2 simples · 3 média · 4 complexa · 5 crítica"
         },
         "peso": {
-          "enum": [
-            1,
-            2,
-            4,
-            8,
-            16
-          ],
-          "description": "peso fixo do nível (1→1, 2→2, 3→4, 4→8, 5→16). Base da cota por camada"
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "peso LINEAR, igual ao nível (1 a 5). Base da participação por camada"
         },
         "risco": {
           "enum": [
@@ -670,6 +693,108 @@
         "assinatura": {
           "type": "string",
           "description": "HMAC do envelope canônico (JSON com chaves ordenadas, sem o bloco integridade)"
+        }
+      }
+    },
+    "processamento": {
+      "type": "object",
+      "required": [
+        "inicio",
+        "fim",
+        "duracao_ms",
+        "modo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "modo": {
+          "enum": [
+            "sincrono",
+            "assincrono",
+            "lote",
+            "paralelo_sem_efeito"
+          ],
+          "description": "paralelo_sem_efeito = fase de comparação (não conta para a meta)"
+        },
+        "fila_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inicio": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fim": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duracao_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tentativas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recurso": {
+          "enum": [
+            "api",
+            "cpu",
+            "gpu",
+            "misto"
+          ]
+        },
+        "memoria_mb": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "etapas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nome",
+              "modelo_idx",
+              "inicio",
+              "fim",
+              "resultado"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "nome": {
+                "type": "string"
+              },
+              "modelo_idx": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "índice em execucao.modelos; null = passo sem IA"
+              },
+              "inicio": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fim": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "resultado": {
+                "enum": [
+                  "ok",
+                  "falha",
+                  "repetida",
+                  "pulada"
+                ]
+              },
+              "obs": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }
