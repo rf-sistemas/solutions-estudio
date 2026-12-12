@@ -1,6 +1,6 @@
 # Registro central PTS 1.2 — API de homologação (OD 005)
 
-Solutions Estúdio · 12/12/2026 · servidor `pts-hml v2` (OD 007) · protocolo **PTS/1.2 oficial** (sem alteração; ver `PTS-OFICIAL.md`, regras R-PTS-01 a R-PTS-11).
+Solutions Estúdio · 12/12/2026 · servidor `pts-hml v2.1` (OD 007) · protocolo **PTS/1.2 oficial** (sem alteração; ver `PTS-OFICIAL.md`, regras R-PTS-01 a R-PTS-11).
 
 Ambiente **isolado de homologação**: grava só no schema `pts_hml` do banco do Estúdio, que não é exposto pela API REST pública. Não toca produção, não toca o Motor, não toca nenhum sistema de cliente. Envelope com `projeto.ambiente = "producao"` é recusado.
 
@@ -57,6 +57,11 @@ Tipos de evento: `estado`, `teste`, `custo`, `modelos`, `evidencia`, `nota`.
 - Tarefas, decisões e itens da caixa não se apagam; campos de origem não mudam. Arquivo deduplicado só dentro da mesma tarefa.
 - Custódia: a chave HMAC de um emissor pode ficar fora do banco (segredo da função, `origem = env`).
 - Motor de automação: ver `INTEGRACAO-AGENTES.md`.
+
+## v2.1 (OD 007, mesmo dia)
+
+- O servidor deixou de abrir conexão própria com o Postgres: todo acesso passa pelo pool do PostgREST, numa única função `public.pts_api` (só `service_role`). Sob rajada a conexão direta prendia até ~85 s e virava 504/500; agora a rajada pública de 130 chamadas dá 60×401 + 70×429 e 0×5xx (GitHub Actions `od007-validacao`, execução 49021875406).
+- Contrato, rotas e respostas iguais à v2.
 
 ## Garantias
 
