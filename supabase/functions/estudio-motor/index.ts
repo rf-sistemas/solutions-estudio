@@ -1,10 +1,11 @@
 // estudio-motor — MOTOR DE IA SOLUTIONS do Estúdio de Desenvolvimento (SOL v1, 10/12/2026)
+// CORREÇÃO PREPARADA (OD 001, 12/12/2026 — NÃO PUBLICADA): SOL-01 versão lida do próprio arquivo · SOL-05 supabase-js travado
 // Só o operador (tabela operadores — hoje só o Renato) chama esta função, com a sessão dele.
 // Fluxo do pedido: 1 pedido → 2 análise → 3 desenvolvimento → 4 sua aprovação → 5 publicação.
 // TRAVA: o Motor nunca mexe no ramo principal. Ele trabalha numa cópia (ramo estudio/pN) e só publica
 // quando o operador toca em "Aprovar e publicar". Se o sistema mudou por fora no meio, a publicação é recusada.
 // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";   // SOL-05: versão travada
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
@@ -115,7 +116,16 @@ async function trabalhar(pedidoId: number, retomar = false) {
   const { data: ped } = await sb.from("pedidos").select("*").eq("id", pedidoId).single();
   const { data: p } = await sb.from("projetos").select("*").eq("id", ped.projeto).single();
   try {
-    const versaoNova = ped.versao || (p.versao || 0) + 1;
+    // SOL-01: a versão nova sai da versão REAL publicada (meta rf-versao do arquivo no main), nunca só do cadastro do Estúdio
+    let versaoNova = ped.versao as number | null;
+    if (!versaoNova) {
+      const atual = await lerArquivo(p.repo, p.arquivo, "main");
+      const m = atual.match(/name="rf-versao"\s+content="v(\d+)"/);
+      const lida = m ? +m[1] : 0;
+      if (!lida) throw new Error("não achei a versão atual no arquivo do sistema (meta rf-versao) — confira antes de seguir");
+      versaoNova = Math.max(lida, p.versao || 0) + 1;
+      if (lida !== (p.versao || 0)) await sb.from("projetos").update({ versao: lida }).eq("id", p.id);   // alinha o cadastro com o real
+    }
     const ramo = ped.ramo || `estudio/p${ped.id}`;
     const base = ped.base_sha || await shaRamo(p.repo, "main");
     let texto = "", msgs: any[] = [], mexeu = false, fim: any = null, volta = 0;
