@@ -1,6 +1,6 @@
 # Registro central PTS 1.2 — API de homologação (OD 005)
 
-Solutions Estúdio · 12/12/2026 · servidor `pts-hml v1` · protocolo **PTS/1.2 oficial** (sem alteração; ver `PTS-OFICIAL.md`, regras R-PTS-01 a R-PTS-11).
+Solutions Estúdio · 12/12/2026 · servidor `pts-hml v2` (OD 007) · protocolo **PTS/1.2 oficial** (sem alteração; ver `PTS-OFICIAL.md`, regras R-PTS-01 a R-PTS-11).
 
 Ambiente **isolado de homologação**: grava só no schema `pts_hml` do banco do Estúdio, que não é exposto pela API REST pública. Não toca produção, não toca o Motor, não toca nenhum sistema de cliente. Envelope com `projeto.ambiente = "producao"` é recusado.
 
@@ -37,9 +37,26 @@ Tokens e chaves ficam no Vault do Supabase: `pts_hml_token:<emissor>` e `pts_hml
 | POST | `/pts/v1/tarefas/{id}/eventos` e `/pts/v1/eventos` | `{tarefa, seq_esperada, por, em, evento, integridade}` | 201 · 409 fora de ordem (ou reenvio idêntico = `idempotente: true`) · 422 · 403 |
 | GET | `/pts/v1/caixa` | trabalho pendente para os agentes do emissor (executar, auditar, corrigir) | 200 |
 | POST | `/pts/v1/caixa/{id}/recebido` | confirma que pegou o item | 200 · 404 |
+| POST | `/pts/v1/agentes/batimento` | sinal de vida dos agentes do emissor (selado) | 200 |
+| GET | `/pts/v1/agentes` | situação dos agentes do emissor no motor | 200 |
 | POST | `/pts/v1/arquivos` | `{tarefa, nome, conteudo_base64, sha256, integridade}` — relatório, código, resultado de teste (até 5 MB) | 201 · 422 sha divergente · 413 |
 
 Tipos de evento: `estado`, `teste`, `custo`, `modelos`, `evidencia`, `nota`.
+
+## Mudanças da v2 (OD 007)
+
+- **E-A1:** `cancelada` só pelo humano; `erro` só pelo executor (durante a execução) ou pelo orquestrador.
+- **R-OBS-1:** ator, papel e regra são conferidos **antes** do seq — sonda sem permissão recebe 403 e não aprende o próximo seq.
+- **E-M1:** criações concorrentes serializadas (trava por id e por chave): 1×201, o resto 409, nenhum 5xx.
+- **E-M2:** contador atômico por emissor (120/min) e por IP sem token (60/min), antes de qualquer processamento → `429` com `Retry-After`; falha de banco → `503` com `Retry-After`, nunca 500.
+- **E-M5:** a tarefa nasce só com o histórico `[criada]` ou `[criada, atribuida]` e com atores que o emissor pode usar.
+- **E-M6/E-M7:** atingido o limite de tentativas ou o teto de custo, a tarefa fica **travada** (`423`) até a decisão do Renato.
+- **E-M8/E-M10:** só os projetos `teste`, `sol` e `iap` entram na homologação (projeto de cliente fora).
+- **E-B1 e afins:** base64, data, seq, custo e corpo inválidos → `4xx`.
+- **R-PTS-08:** permissão vencida bloqueia o agente. **R-PTS-09:** auditor não é executor nem revisor. **R-PTS-10:** só a auditoria usa `origem = auditoria_independente`, sempre com `suite`.
+- Tarefas, decisões e itens da caixa não se apagam; campos de origem não mudam. Arquivo deduplicado só dentro da mesma tarefa.
+- Custódia: a chave HMAC de um emissor pode ficar fora do banco (segredo da função, `origem = env`).
+- Motor de automação: ver `INTEGRACAO-AGENTES.md`.
 
 ## Garantias
 
