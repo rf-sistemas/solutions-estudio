@@ -1,0 +1,808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rf-sistemas.github.io/solutions-estudio/protocolo/pts-1.2.schema.json",
+  "title": "PTS 1.2 — Protocolo de Tarefas Solutions (consolidado Dev 1 + Dev 2, OD 003)",
+  "description": "Versão única proposta como oficial. = PTS 1.1 do Desenvolvedor 1 (auditoria independente) + determinações da OD 003: peso linear 1–5, camada separada do processamento, registro detalhado de modelos. Registro central no Solutions Estúdio.",
+  "type": "object",
+  "required": [
+    "protocolo",
+    "tarefa",
+    "projeto",
+    "autoria",
+    "execucao",
+    "complexidade",
+    "versao",
+    "permissoes",
+    "status",
+    "custo",
+    "evidencias",
+    "testes",
+    "decisao",
+    "integridade"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolo": {
+      "const": "PTS/1.2"
+    },
+    "tarefa": {
+      "type": "object",
+      "required": [
+        "id",
+        "titulo",
+        "tipo",
+        "criada_em"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^TSK-[0-9]{8}-[0-9A-Z]{6}$",
+          "description": "TSK-AAAAMMDD-XXXXXX (6 caracteres base32 Crockford). Único em todo o ecossistema e gerado por quem cria a tarefa."
+        },
+        "pai": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "id da tarefa-mãe, quando a tarefa foi dividida"
+        },
+        "demanda": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "número da demanda no Estúdio (tabela demandas)"
+        },
+        "titulo": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "descricao": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "tipo": {
+          "enum": [
+            "desenvolvimento",
+            "revisao",
+            "auditoria",
+            "teste",
+            "infraestrutura",
+            "analise",
+            "classificacao",
+            "resumo",
+            "conteudo",
+            "design",
+            "outro"
+          ]
+        },
+        "criada_em": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "prazo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "chave_idempotencia": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "repetir o envio com a mesma chave não cria tarefa duplicada"
+        }
+      }
+    },
+    "projeto": {
+      "type": "object",
+      "required": [
+        "id",
+        "codigo",
+        "ambiente"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "examples": [
+            "mr",
+            "sol",
+            "nafs",
+            "rfl",
+            "rdv",
+            "ia-propria"
+          ]
+        },
+        "codigo": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "código de 3 letras do sistema (CPE, SOL, RFL, RDV…)"
+        },
+        "ambiente": {
+          "enum": [
+            "desenvolvimento",
+            "homologacao",
+            "producao",
+            "local"
+          ]
+        },
+        "dados_sensiveis": {
+          "type": "boolean",
+          "default": false,
+          "description": "true = a tarefa toca dado pessoal ou de paciente; camada externa é proibida (regra R-PTS-04)"
+        }
+      }
+    },
+    "autoria": {
+      "type": "object",
+      "required": [
+        "autor",
+        "agente_responsavel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "autor": {
+          "$ref": "#/$defs/ator",
+          "description": "quem pediu a tarefa (humano ou agente)"
+        },
+        "agente_responsavel": {
+          "$ref": "#/$defs/ator",
+          "description": "quem executa e responde pela tarefa"
+        },
+        "revisor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "agente ou humano que revisa; nunca o mesmo que executou"
+        }
+      }
+    },
+    "execucao": {
+      "type": "object",
+      "required": [
+        "camada",
+        "processamento",
+        "provedor",
+        "modelo",
+        "modelos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "camada": {
+          "enum": [
+            "propria",
+            "externa",
+            "humana"
+          ],
+          "description": "QUEM executou: propria = inteligência proprietária Solutions; externa = agente de terceiro fora da nossa camada (ex.: Motor com Claude, Joana); humana = pessoa"
+        },
+        "provedor": {
+          "type": "string",
+          "examples": [
+            "solutions",
+            "anthropic",
+            "openai",
+            "google",
+            "local"
+          ]
+        },
+        "modelo": {
+          "type": "string",
+          "examples": [
+            "claude-sonnet-5-5",
+            "gpt-5.4-mini",
+            "gemini",
+            "solutions-ia-v1"
+          ]
+        },
+        "versao_modelo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "onde": {
+          "enum": [
+            "nuvem-terceiro",
+            "servidor-proprio",
+            "maquina-local"
+          ],
+          "description": "informativo (herdado do 1.0). Para medição vale execucao.processamento"
+        },
+        "iniciada_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "concluida_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "tentativas": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "substituiu": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "modelo que falhou e foi trocado por este (fallback)"
+        },
+        "processamento": {
+          "enum": [
+            "local",
+            "externo",
+            "misto",
+            "nenhum"
+          ],
+          "description": "ONDE os modelos rodaram, derivado do registro de uso do gateway: local = 100% em servidor nosso; externo = 100% em API de terceiro; misto = os dois; nenhum = a tarefa não usou modelo"
+        },
+        "modelos": {
+          "type": "array",
+          "description": "registro detalhado de cada modelo usado na tarefa (OD 003, item 6); soma das linhas do gateway. Vazio quando processamento = nenhum",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "modelo",
+              "provedor",
+              "rota",
+              "chamadas",
+              "tokens_entrada",
+              "tokens_saida",
+              "usd"
+            ],
+            "properties": {
+              "modelo": {
+                "type": "string"
+              },
+              "versao_modelo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provedor": {
+                "type": "string"
+              },
+              "rota": {
+                "enum": [
+                  "local",
+                  "externo"
+                ]
+              },
+              "chamadas": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokens_entrada": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokens_saida": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "usd": {
+                "type": "number",
+                "minimum": 0
+              },
+              "custo_infra_usd": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "relatorio_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "complexidade": {
+      "type": "object",
+      "required": [
+        "nivel",
+        "peso",
+        "risco"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nivel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "1 trivial · 2 simples · 3 média · 4 complexa · 5 crítica"
+        },
+        "peso": {
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "description": "peso linear = nível (OD 003, item 3). Deve ser igual a complexidade.nivel"
+        },
+        "risco": {
+          "enum": [
+            "baixo",
+            "medio",
+            "alto",
+            "critico"
+          ]
+        },
+        "justificativa": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "versao": {
+      "type": "object",
+      "required": [
+        "revisao"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "revisao": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "sobe a cada alteração do envelope"
+        },
+        "sistema_antes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "CPE v494"
+          ]
+        },
+        "sistema_depois": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "CPE v495"
+          ]
+        },
+        "base_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "commit_resultado": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{7,40}$"
+        }
+      }
+    },
+    "permissoes": {
+      "type": "object",
+      "required": [
+        "nivel",
+        "concedida_por"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nivel": {
+          "enum": [
+            "ler",
+            "registrar",
+            "propor",
+            "executar_rascunho",
+            "executar_homologacao",
+            "publicar"
+          ],
+          "description": "nível máximo que o agente pode usar nesta tarefa. publicar só para humano"
+        },
+        "escopo": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "recursos liberados (ex.: repo:rf-sistemas/contas-por-empresa#estudio/*, tabela:demandas)"
+        },
+        "concedida_por": {
+          "type": "string"
+        },
+        "expira_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "atual",
+        "historico"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "atual": {
+          "$ref": "#/$defs/estado"
+        },
+        "historico": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "seq",
+              "estado",
+              "em",
+              "por"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "estado": {
+                "$ref": "#/$defs/estado"
+              },
+              "em": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "por": {
+                "type": "string"
+              },
+              "obs": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "custo": {
+      "type": "object",
+      "required": [
+        "usd",
+        "brl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tokens_entrada": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_saida": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_cache_leitura": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_cache_gravacao": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "chamadas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "custo de API; 0 para camada própria e local"
+        },
+        "brl": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ptax": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "PTAX de venda do Banco Central usada na conversão"
+        },
+        "custo_infra_brl": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "rateio de servidor/GPU/energia para camada própria e local"
+        },
+        "tempo_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "evidencias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tipo",
+          "ref",
+          "sha256",
+          "em"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "enum": [
+              "commit",
+              "diff",
+              "log",
+              "imagem",
+              "arquivo",
+              "consulta",
+              "relatorio",
+              "prompt"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "description": "endereço do item (commit, caminho no storage, URL interna)"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "obs": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "testes": {
+      "type": "object",
+      "required": [
+        "resultado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "resultado": {
+          "enum": [
+            "nao_executado",
+            "aprovado",
+            "reprovado",
+            "parcial"
+          ]
+        },
+        "ambiente": {
+          "enum": [
+            "desenvolvimento",
+            "homologacao",
+            "producao",
+            "local"
+          ]
+        },
+        "executado_por": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "itens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nome",
+              "resultado"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "nome": {
+                "type": "string"
+              },
+              "resultado": {
+                "enum": [
+                  "ok",
+                  "falha",
+                  "alerta",
+                  "pulado"
+                ]
+              },
+              "detalhe": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "origem": {
+          "enum": [
+            "revisor",
+            "auditoria_independente"
+          ],
+          "description": "quem rodou: o revisor da tarefa ou a auditoria independente (Dev 3)"
+        },
+        "suite": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "repositorio",
+            "commit"
+          ],
+          "properties": {
+            "repositorio": {
+              "type": "string",
+              "examples": [
+                "rf-sistemas/solutions-tests"
+              ]
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{7,40}$"
+            },
+            "execucao_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "link da execução (GitHub Actions)"
+            }
+          },
+          "description": "suíte de testes que produziu o resultado"
+        }
+      }
+    },
+    "decisao": {
+      "type": "object",
+      "required": [
+        "resultado"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "resultado": {
+          "enum": [
+            "pendente",
+            "aprovado",
+            "rejeitado"
+          ]
+        },
+        "por": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "sempre um humano autorizado (hoje: renato.couto)"
+        },
+        "em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "motivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        }
+      }
+    },
+    "integridade": {
+      "type": "object",
+      "required": [
+        "alg",
+        "emissor",
+        "assinatura"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "alg": {
+          "const": "HMAC-SHA256"
+        },
+        "emissor": {
+          "enum": [
+            "solutions-estudio",
+            "ia-propria"
+          ]
+        },
+        "chave_id": {
+          "type": "string",
+          "description": "qual chave assinou (para troca de chave sem parar)"
+        },
+        "assinatura": {
+          "type": "string",
+          "description": "HMAC do envelope canônico (JSON com chaves ordenadas, sem o bloco integridade)"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ator": {
+      "type": "object",
+      "required": [
+        "tipo",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "humano",
+            "agente"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "examples": [
+            "renato.couto",
+            "motor-solutions",
+            "joana",
+            "ia-propria",
+            "sentinela"
+          ]
+        },
+        "papel": {
+          "enum": [
+            "operador",
+            "desenvolvedor",
+            "revisor",
+            "auditor",
+            "auditor_independente",
+            "designer",
+            "infraestrutura",
+            "classificador",
+            "outro"
+          ]
+        }
+      }
+    },
+    "estado": {
+      "enum": [
+        "criada",
+        "atribuida",
+        "em_execucao",
+        "executada",
+        "em_teste",
+        "aguardando_aprovacao",
+        "aprovada",
+        "publicada",
+        "rejeitada",
+        "cancelada",
+        "erro"
+      ]
+    }
+  }
+}

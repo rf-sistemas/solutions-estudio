@@ -1,0 +1,188 @@
+{
+  "protocolo": "PTS/1.2",
+  "tarefa": {
+    "id": "TSK-20261212-7K3M9Q",
+    "pai": null,
+    "demanda": 6,
+    "titulo": "Botão de anexos na conversa do Estúdio",
+    "descricao": "Tirar foto e anexar foto, documento e print na barra de conversa.",
+    "tipo": "desenvolvimento",
+    "criada_em": "2026-12-12T14:10:00-03:00",
+    "prazo": null,
+    "chave_idempotencia": "sol-dem6-1"
+  },
+  "projeto": {
+    "id": "sol",
+    "codigo": "SOL",
+    "ambiente": "homologacao",
+    "dados_sensiveis": false
+  },
+  "autoria": {
+    "autor": {
+      "tipo": "humano",
+      "id": "renato.couto",
+      "papel": "operador"
+    },
+    "agente_responsavel": {
+      "tipo": "agente",
+      "id": "motor-solutions",
+      "papel": "desenvolvedor"
+    },
+    "revisor": {
+      "tipo": "agente",
+      "id": "ia-propria",
+      "papel": "revisor"
+    }
+  },
+  "execucao": {
+    "camada": "externa",
+    "provedor": "anthropic",
+    "modelo": "claude-sonnet-5-5",
+    "versao_modelo": null,
+    "onde": "nuvem-terceiro",
+    "iniciada_em": "2026-12-12T14:11:02-03:00",
+    "concluida_em": "2026-12-12T14:14:40-03:00",
+    "tentativas": 1,
+    "substituiu": null,
+    "processamento": "externo",
+    "modelos": [
+      {
+        "modelo": "claude-sonnet-5-5",
+        "versao_modelo": null,
+        "provedor": "anthropic",
+        "rota": "externo",
+        "chamadas": 14,
+        "tokens_entrada": 1200,
+        "tokens_saida": 5400,
+        "usd": 0.1817,
+        "custo_infra_usd": null,
+        "ms": 218000
+      }
+    ]
+  },
+  "complexidade": {
+    "nivel": 3,
+    "peso": 3,
+    "risco": "medio",
+    "justificativa": "mexe na tela do Estúdio e no envio de arquivos"
+  },
+  "versao": {
+    "revisao": 4,
+    "sistema_antes": "SOL v2",
+    "sistema_depois": "SOL v3",
+    "base_commit": "2bef0b9",
+    "commit_resultado": null
+  },
+  "permissoes": {
+    "nivel": "executar_homologacao",
+    "escopo": [
+      "repo:rf-sistemas/solutions-estudio#estudio/*"
+    ],
+    "concedida_por": "renato.couto",
+    "expira_em": "2026-12-13T23:59:00-03:00"
+  },
+  "status": {
+    "atual": "aguardando_aprovacao",
+    "historico": [
+      {
+        "seq": 1,
+        "estado": "criada",
+        "em": "2026-12-12T14:10:00-03:00",
+        "por": "renato.couto"
+      },
+      {
+        "seq": 2,
+        "estado": "atribuida",
+        "em": "2026-12-12T14:10:01-03:00",
+        "por": "orquestrador"
+      },
+      {
+        "seq": 3,
+        "estado": "em_execucao",
+        "em": "2026-12-12T14:11:02-03:00",
+        "por": "motor-solutions"
+      },
+      {
+        "seq": 4,
+        "estado": "executada",
+        "em": "2026-12-12T14:14:40-03:00",
+        "por": "motor-solutions"
+      },
+      {
+        "seq": 5,
+        "estado": "em_teste",
+        "em": "2026-12-12T14:14:41-03:00",
+        "por": "ia-propria"
+      },
+      {
+        "seq": 6,
+        "estado": "aguardando_aprovacao",
+        "em": "2026-12-12T14:16:00-03:00",
+        "por": "ia-propria"
+      }
+    ]
+  },
+  "custo": {
+    "tokens_entrada": 1200,
+    "tokens_saida": 5400,
+    "tokens_cache_leitura": 88000,
+    "tokens_cache_gravacao": 41000,
+    "chamadas": 14,
+    "usd": 0.1817,
+    "brl": 1.04,
+    "ptax": 5.7407,
+    "custo_infra_brl": null,
+    "tempo_ms": 218000
+  },
+  "evidencias": [
+    {
+      "tipo": "diff",
+      "ref": "previas/p2/1765559680000.diff",
+      "sha256": "3f1c9a7e0b5d2c4f6a8e1b3d5c7f9a0e2b4d6f8a1c3e5b7d9f0a2c4e6b8d0f1a",
+      "em": "2026-12-12T14:14:40-03:00"
+    },
+    {
+      "tipo": "imagem",
+      "ref": "previas/p2/tela.png",
+      "sha256": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+      "em": "2026-12-12T14:15:10-03:00"
+    }
+  ],
+  "testes": {
+    "resultado": "aprovado",
+    "ambiente": "homologacao",
+    "executado_por": "desenvolvedor-3",
+    "itens": [
+      {
+        "nome": "página abre sem erro no console",
+        "resultado": "ok"
+      },
+      {
+        "nome": "versão nos 4 lugares",
+        "resultado": "ok"
+      },
+      {
+        "nome": "anexo de 5 MB sobe",
+        "resultado": "ok"
+      }
+    ],
+    "origem": "auditoria_independente",
+    "suite": {
+      "repositorio": "rf-sistemas/solutions-tests",
+      "commit": "0a1b2c3",
+      "execucao_url": null
+    }
+  },
+  "decisao": {
+    "resultado": "pendente",
+    "por": null,
+    "em": null,
+    "motivo": null
+  },
+  "integridade": {
+    "alg": "HMAC-SHA256",
+    "emissor": "solutions-estudio",
+    "chave_id": "k1",
+    "assinatura": "a3f…"
+  }
+}
