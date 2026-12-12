@@ -1,12 +1,12 @@
-// pts-agente-teste v2 — agente de TESTE do motor de automação (Solutions Estúdio, OD 007, 12/12/2026).
+// pts-agente-teste v3 — agente de TESTE do motor de automação (Solutions Estúdio, OD 007, 12/12/2026).
 // Prova o ciclo real: o motor aciona por HTTP → o agente confere o selo do Estúdio → responde 202 →
 // trabalha de verdade pela API do registro (pts-hml), com token e selo próprios, como qualquer agente externo faria.
 // Só atua no projeto "teste". Papéis: exec-teste (executa) e rev-teste (revisa). Sem IA, sem custo.
 // Marcas na descrição da tarefa: [reprovar:N] → o revisor reprova até a tentativa N · [falha-execucao] → o executor registra erro.
-import postgres from "npm:postgres@3.4.5";
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
-const VERSAO = "pts-agente-teste v2";
-const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 20, connect_timeout: 5 });
+const VERSAO = "pts-agente-teste v3";
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const BASE = "https://lxotkjkthjviuectamtl.supabase.co/functions/v1/pts-hml";
 const PAPEL: Record<string, { emissor: string }> = { "exec-teste": { emissor: "teste-executor" }, "rev-teste": { emissor: "teste-revisor" } };
 const enc = new TextEncoder();
@@ -25,10 +25,11 @@ async function hmac(chave: string, msg: string) {
 const cacheSeg = new Map<string, string>();
 async function segredo(nome: string): Promise<string> {
   const c = cacheSeg.get(nome); if (c) return c;
-  const [r] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = ${nome}`;
-  if (!r) throw new Error("segredo ausente: " + nome);
-  cacheSeg.set(nome, r.s);
-  return r.s;
+  // v3: lê pelo pool do PostgREST (rpc pts_api, só service_role), sem conexão direta ao Postgres
+  const { data, error } = await sb.rpc("pts_api", { op: "segredo_agente_teste", p: { nome } });
+  if (error || typeof data !== "string") throw new Error("segredo ausente: " + nome);
+  cacheSeg.set(nome, data);
+  return data;
 }
 const J = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
 
