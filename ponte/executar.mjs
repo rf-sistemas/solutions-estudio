@@ -59,16 +59,25 @@ async function entregar(c, api, p, log) {
   };
   await ev({ tipo: "estado", estado: "em_execucao", obs: `${c.agente} pela ponte do GitHub Actions (credencial própria, sem SQL de administrador) — ${EXECUCAO}` });
   // M-02: testes executados AQUI, sem permissão nenhuma no Deno
-  const r = spawnSync("deno", ["test", "--no-config", "--no-prompt", "--allow-read=."], { cwd: pasta, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, NO_COLOR: "1", DENO_DIR: process.env.DENO_DIR || "" }, timeout: 300000 });
+  const junit = path.join(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || "/tmp", "junit-")), "testes.junit.xml");
+  const r = spawnSync("deno", ["test", "--no-config", "--no-prompt", "--allow-read=.", "--junit-path=" + junit], { cwd: pasta, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, NO_COLOR: "1", DENO_DIR: process.env.DENO_DIR || "" }, timeout: 300000 });
   const passou = r.status === 0;
   const saida = [`execução independente dos testes — runner do GitHub Actions: ${EXECUCAO}`, `deno ${spawnSync("deno", ["--version"], { encoding: "utf8" }).stdout.split("\n")[0]}`,
     `$ deno test --no-config --no-prompt --allow-read=. (pasta ponte/entregas/${p.pasta})`, `(saída ${r.status})`, (r.stdout || "") + (r.stderr || "")].join("\n").replace(/\x1b\[[0-9;]*m/g, "");
   log(`testes no runner: ${passou ? "PASSARAM" : "FALHARAM"} (saída ${r.status})`);
   const ta = await arquivo(`testes-runner-t${t.tentativas + 1}.txt`, Buffer.from(saida));
   await ev({ tipo: "evidencia", evidencia: { tipo: "teste", ref: ta.ref, sha256: ta.sha256, descricao: `testes executados no runner do GitHub Actions (independente da sessão do executor): ${EXECUCAO}`, em: new Date().toISOString() } });
+  // JUnit (formato que os revisores leem), gerado pelo próprio deno test no runner
+  if (fs.existsSync(junit)) {
+    const ju = await arquivo(`testes-runner-t${t.tentativas + 1}.junit.xml`, fs.readFileSync(junit));
+    await ev({ tipo: "evidencia", evidencia: { tipo: "teste", ref: ju.ref, sha256: ju.sha256, descricao: `JUnit dos testes no runner do GitHub Actions: ${EXECUCAO}`, em: new Date().toISOString() } });
+  }
   await ev({ tipo: "custo", custo: { usd: 0, obs: "GitHub Actions gratuito (repositório público); nenhum provedor pago" } });
   if (!passou) { await ev({ tipo: "estado", estado: "erro", obs: "os testes da entrega falharam no runner" }); return { passou }; }
-  for (const nome of fs.readdirSync(pasta).filter((n) => n !== path.basename(p.principal)).sort()) await arquivo(nome, fs.readFileSync(path.join(pasta, nome)));
+  for (const nome of fs.readdirSync(pasta).filter((n) => n !== path.basename(p.principal)).sort()) {
+    const a = await arquivo(nome, fs.readFileSync(path.join(pasta, nome)));
+    await ev({ tipo: "evidencia", evidencia: { tipo: /_test\.|\.test\./.test(nome) ? "teste" : "arquivo", ref: a.ref, sha256: a.sha256, descricao: (/_test\.|\.test\./.test(nome) ? "testes da entrega (" : "arquivo da entrega (") + nome + ")", em: new Date().toISOString() } });
+  }
   const ca = await arquivo(path.basename(p.principal), fs.readFileSync(path.join(pasta, p.principal)));   // a entrega é o ÚLTIMO arquivo
   await ev({ tipo: "evidencia", evidencia: { tipo: "arquivo", ref: ca.ref, sha256: ca.sha256, descricao: "código entregue (" + p.principal + ")", em: new Date().toISOString() } });
   await ev({ tipo: "estado", estado: "executada", obs: `entrega ${p.principal} (sha256 ${ca.sha256.slice(0, 16)}…) · testes no runner ${ta.sha256.slice(0, 16)}… · ${EXECUCAO}` });
