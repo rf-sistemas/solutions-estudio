@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 2">
+<meta name="rf-versao" content="hml 3">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
@@ -29,6 +29,8 @@ button{font:inherit;cursor:pointer;border:0}
 .pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);padding:7px 13px;border-radius:20px;color:#fff;white-space:nowrap}
 .pill i{width:9px;height:9px;border-radius:50%;background:#35e08a;box-shadow:0 0 8px #35e08a}
 .pill.hml i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.pill.chave{cursor:pointer;border:0;font:inherit}.pill.chave.falta i{background:#ff5d5d;box-shadow:0 0 8px #ff5d5d}.pill.chave.pend i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.imp{font:600 20px/1.3 ui-monospace,Menlo,monospace;letter-spacing:1px;background:#f2f6f8;border-radius:10px;padding:10px 14px;margin:10px 0;word-break:break-all}
 .av{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--marinho);display:grid;place-items:center;font-weight:800}
 .sair{background:rgba(255,255,255,.16);color:#fff;padding:7px 13px;border-radius:20px;font-weight:600}
 .main{flex:1;display:grid;grid-template-columns:330px 1fr 1.25fr;gap:16px;padding:16px}
@@ -134,6 +136,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
   <div class="topdir">
     <div class="pill hml"><i></i>homologação</div>
     <div class="pill" id="pCadeia" title="Cadeia de provas das decisões"><i></i><span>—</span></div>
+    <button class="pill chave falta" id="pChave" title="Sua chave de decisão (passkey): só ela assina as decisões"><i></i><span>chave de decisão</span></button>
     <div class="av" id="av">R</div>
     <button class="sair" id="sair">Sair</button>
   </div>
@@ -167,7 +170,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="aviso" id="aviso"></div>
 
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 2", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 3", data: "2026-12-13" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
@@ -180,6 +183,60 @@ const quando = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "Ameri
 const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
 $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
 let sessao = null, dados = null, atual = null, filtro = "abertas", timer = null;
+// ---- OD 016 · M-01: custódia — a decisão é assinada pela passkey do Renato; a chave pública fica fixada no GitHub ----
+let custodia = null;
+const RP_ID = "rf-sistemas.github.io";
+const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const grupos = (h) => (h || "").match(/.{1,4}/g)?.join(" ") || "—";
+const impLocal = () => { try { return localStorage.getItem("sol_passkey_impressao"); } catch (_) { return null; } };
+async function lerCustodia() {
+  try { const { status, j } = await api("/pts/v1/custodia/situacao"); if (status === 200) custodia = j; } catch (_) {}
+  const p = $("pChave"), t = p.querySelector("span");
+  if (custodia?.fixada) { const ok = !impLocal() || impLocal() === custodia.fixada.impressao;
+    p.className = "pill chave" + (ok ? "" : " falta"); t.textContent = ok ? "decisões com passkey" : "⚠ chave diferente"; }
+  else if (custodia?.pendente) { p.className = "pill chave pend"; t.textContent = "passkey aguardando fixação"; }
+  else { p.className = "pill chave falta"; t.textContent = "cadastrar passkey"; }
+}
+function painelChave() {
+  const c = custodia || {}, loc = impLocal();
+  const corpo = c.fixada
+    ? `<p>Suas decisões só valem assinadas pela sua passkey (biometria ou PIN deste aparelho). A chave pública está fixada no GitHub, fora do banco.</p>
+       <div class="imp">${grupos(c.fixada.impressao)}</div>
+       <p style="font-size:13px">${!loc ? "Este aparelho não guardou a impressão do cadastro." : loc === c.fixada.impressao ? "✓ Igual à impressão que este aparelho cadastrou." : "⚠ DIFERENTE da impressão que este aparelho cadastrou. Não decida e avise o D3."}</p>`
+    : c.pendente
+    ? `<p>Chave recebida. Falta o D1 fixá-la no GitHub. Quando isso acontecer, confira se a impressão abaixo é a mesma que aparecer aqui.</p><div class="imp">${grupos(c.pendente.impressao)}</div>
+       <p style="font-size:13px">${loc && loc === c.pendente.impressao ? "✓ É a chave cadastrada neste aparelho." : "Esta impressão não foi cadastrada neste aparelho."}</p>`
+    : `<p>Cadastre a sua chave de decisão. Ela fica guardada só neste aparelho (ou no seu gerenciador de senhas) e é liberada pela sua biometria ou PIN.
+       Depois de fixada, ninguém, nem quem administra o banco, consegue registrar uma decisão em seu nome sem ela.</p>`;
+  $("mbox").innerHTML = `<h3>Chave de decisão (passkey)</h3>${corpo}
+    <div class="acoes">${!c.fixada ? `<button class="bt v" id="cad">${c.pendente ? "Cadastrar de novo" : "Cadastrar neste aparelho"}</button>` : ""}<button class="bt c" id="nao">Fechar</button></div>`;
+  $("modal").style.display = "grid"; $("nao").onclick = () => ($("modal").style.display = "none");
+  if ($("cad")) $("cad").onclick = cadastrarChave;
+}
+async function cadastrarChave() {
+  try {
+    if (!window.PublicKeyCredential) { aviso("Este navegador não suporta passkey."); return; }
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { id: RP_ID, name: "Solutions Estúdio — decisões" },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: dados?.humano || "renato.couto", displayName: "Renato — decisões do Estúdio" },
+      challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      authenticatorSelection: { userVerification: "required", residentKey: "preferred" }, timeout: 120000, attestation: "none" } });
+    if (cred.response.getPublicKeyAlgorithm?.() !== -7 || !cred.response.getPublicKey) { aviso("O aparelho não gerou chave compatível (ES256)."); return; }
+    const { status, j } = await api("/pts/v1/custodia/cadastro", { method: "POST", body: JSON.stringify({ credencial: b64u(cred.rawId), spki: b64u(cred.response.getPublicKey()), alg: -7 }) });
+    if (status !== 201) { aviso("Cadastro não aceito: " + (j.erro || status), 6000); return; }
+    try { localStorage.setItem("sol_passkey_impressao", j.impressao); } catch (_) {}
+    await lerCustodia(); painelChave();
+  } catch (e) { aviso("Cadastro cancelado ou recusado pelo aparelho.", 5000); }
+}
+async function assinarDecisao(id, resultado, motivo) {
+  const em = new Date().toISOString();
+  const corpo = JSON.stringify({ v: "PTS-DEC-PK/1", decisao: Number(id), resultado, motivo: motivo || "", em });
+  const challenge = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(corpo));
+  const a = await navigator.credentials.get({ publicKey: { challenge, rpId: RP_ID, userVerification: "required", timeout: 60000,
+    allowCredentials: [{ type: "public-key", id: deB64u(custodia.fixada.credencial) }] } });
+  return { passkey_em: em, passkey: { credencial: b64u(a.rawId), autenticador: b64u(a.response.authenticatorData), cliente: b64u(a.response.clientDataJSON), assinatura: b64u(a.response.signature) } };
+}
 
 function aviso(t, ms = 3500) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => (a.style.display = "none"), ms); }
 async function api(caminho, opt = {}) {
@@ -201,6 +258,7 @@ async function entrar() {
 function sairDaSessao(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; clearInterval(timer); }
 $("lEntrar").onclick = entrar; $("lSenha").onkeydown = (e) => { if (e.key === "Enter") entrar(); };
 $("sair").onclick = () => sairDaSessao("");
+$("pChave").onclick = () => painelChave();
 
 const MOTIVO = { aprovacao: "Aprovar entrega", publicacao: "Publicar", limite_tentativas: "Limite de tentativas", limite_custo: "Limite de custo",
   limite_auditoria: "Limite da auditoria", sem_revisor: "Sem revisor", impedimento: "Impedimento", agente_indisponivel: "Agente indisponível", agente_parado: "Agente parado" };
@@ -216,6 +274,7 @@ async function carregar() {
     if (status === 403) { sairDaSessao("Este login não decide (só o Renato)."); return; }
     if (status !== 200) { aviso("Registro respondeu " + status); return; }
     dados = j; desenhar();
+    if (!custodia) lerCustodia();
     if (atual) abrir(atual, true);
   } catch (e) { if (e.message !== "401") aviso("Sem conexão com o registro de homologação."); }
   clearInterval(timer); timer = setInterval(carregar, 20000);
@@ -296,14 +355,21 @@ async function enviar(tarefa) {
   if (status === 201) { aviso("Mensagem entregue na caixa do agente."); abrir(tarefa, true); } else aviso("Não enviei: " + (j.erro || status));
 }
 function confirmar(id, resultado, rotulo) {
-  $("mbox").innerHTML = `<h3>Confirmar: ${esc(rotulo)}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Esta decisão fica registrada com a sua assinatura e não pode ser desfeita.</p>
+  $("mbox").innerHTML = `<h3>Confirmar: ${esc(rotulo)}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Esta decisão fica registrada com a sua assinatura e não pode ser desfeita.${custodia?.fixada ? " Ao confirmar, o aparelho pede a sua biometria ou PIN (passkey)." : ""}</p>
     <textarea id="motivo" placeholder="Motivo (opcional)" maxlength="500"></textarea>
     <div class="acoes"><button class="bt ${resultado === "rejeitada" || resultado === "cancelada" ? "r" : "v"}" id="sim">${esc(rotulo)}</button><button class="bt c" id="nao">Voltar</button></div>`;
   $("modal").style.display = "grid";
   $("nao").onclick = () => ($("modal").style.display = "none");
   $("sim").onclick = async () => {
     $("sim").disabled = true;
-    const { status, j } = await api("/pts/v1/decisoes/" + id, { method: "POST", body: JSON.stringify({ resultado, motivo: $("motivo").value }) });
+    const motivo = $("motivo").value.slice(0, 500);
+    let extra = {};
+    if (custodia?.fixada) {
+      try { extra = await assinarDecisao(id, resultado, motivo); }
+      catch (_) { $("sim").disabled = false; aviso("A passkey não assinou a decisão (cancelada ou aparelho sem a chave).", 6000); return; }
+    }
+    const { status, j } = await api("/pts/v1/decisoes/" + id, { method: "POST", body: JSON.stringify({ resultado, motivo, ...extra }) });
+    if (status === 428) { await lerCustodia(); }
     $("modal").style.display = "none";
     if (status === 201) { aviso(`${rotulo}: registrado.`); carregar(); }
     else aviso(`Não registrado (${status}): ${j.erro || ""}`, 6000);
