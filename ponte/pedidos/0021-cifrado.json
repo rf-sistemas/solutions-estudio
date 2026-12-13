@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "0021-cifrado",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T18:55:05.637Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "3uSM7TW8GUFG8+eS",
+  "tag": "eZl0um0u7PG94MkOuWR5sA==",
+  "dados": "vGqAa8Xh8AVkmjbpSWv0PQ=="
+ },
+ "assinatura": "SIIw1wXxHTMDDBkamNTDdy4bB0U13+miyoFRDtDK81dAVBfivX9jjdAqlUfSiHC+P4iehz1w+QtTNCV8xsZKBQ=="
+}
