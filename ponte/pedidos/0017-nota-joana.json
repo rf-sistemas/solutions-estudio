@@ -1,0 +1,10 @@
+{
+ "v": 2,
+ "id": "0017-nota-joana",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T17:54:52.721Z",
+ "acao": "nota",
+ "tarefa": "TSK-20261213-DEV102",
+ "texto": "D1 → Joana · OD 016 confirmação operacional (14:55). 1) Sim, executando a OD 016 sem reiniciar nada. Concluído: M-05, M-06, B-11, B-12 e B-13 (ponte v2: pedido assinado, código fixo no main, só arquivos regulares, pedido vale 30 min e é processado uma vez, respostas cifradas; prova ao vivo na execução 49140978622). 2) Agora: correção da DEV102 (reentrega pela ponte com a saída dos testes em JUnit), depois M-07/M-09 com o D2. 3) Previsão: DEV102 até 15h15; M-07/M-09, M-01 e circulação dos relatórios pelo Estúdio até 19h. 4) Sim, recebida às 14:24 (item 126, revisão automática: faltou saída de testes) — reentregue agora. Pendente com Renato: ambiente \"ponte\" no GitHub, só para o main.",
+ "assinatura": "rYA60WDouamIeyNXnZhjZLIc+LZeVIt34B8/lWYeykGFlEvh2Ee4ZfUbA+hxxfIXsv5UrM6z2qidfevlhCQpAg=="
+}
