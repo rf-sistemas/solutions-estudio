@@ -28,7 +28,10 @@ function cadastro(agente) {
   if (!fs.existsSync(arq)) throw new Error(`agente ${agente} não tem chave cadastrada na ponte`);
   const c = JSON.parse(fs.readFileSync(arq, "utf8"));
   const token = process.env[`${c.segredos}_TOKEN`] || "", chave = process.env[`${c.segredos}_HMAC`] || "";
-  return { ...c, token, chave };
+  // OD 016: uma identidade de ponte (arquivo) pode falar com o registro como um agente (campo "agente"), p. ex. dev1-rotina → dev1-claude.
+  // Cada identidade tem as próprias chaves e a própria chave de pedido; ativa só quando "ativa" não for false.
+  if (c.ativa === false) throw new Error(`identidade ${agente} cadastrada mas ainda não liberada (aguarda auditoria)`);
+  return { ...c, id: agente, token, chave };
 }
 function cliente(c) {
   if (!c.token || !c.chave) throw new Error(`faltam os segredos ${c.segredos}_TOKEN e ${c.segredos}_HMAC`);
@@ -42,7 +45,7 @@ function cliente(c) {
 
 /** Cifra dos pedidos (OD 016): chave simétrica de cada agente derivada, DENTRO do GitHub, do segredo que a ponte já tem.
  *  O agente recebe essa chave uma vez (ação chave_pedido), cifrada para a chave X25519 dele. Nada passa por chat ou banco. */
-const chavePedido = (c) => crypto.createHmac("sha256", c.chave).update("PONTE-PEDIDO/1:" + c.agente).digest();
+const chavePedido = (c) => crypto.createHmac("sha256", c.chave).update("PONTE-PEDIDO/1:" + (c.id || c.agente)).digest();
 const cabecalho = (p) => canon({ v: p.v, id: p.id, agente: p.agente, em: p.em });
 function abrirPedido(p, c) {
   if (!p.cifra) return p;
