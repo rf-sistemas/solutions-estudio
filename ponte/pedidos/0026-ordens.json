@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "0026-ordens",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T20:45:34.785Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "k7kOLdb8D5Fb106M",
+  "tag": "Tz63Inx6ZiDIZj36PtkDOw==",
+  "dados": "jJtxZANRSZI/uaZSl1sTKpM="
+ },
+ "assinatura": "gnk4Q6Bx0QSpQ/pWjiQnffMJylF739eZxouexla/NIUqV+Sj2LPbRDy1R+kNMW845x4+K/26m3jTkIqOffElDQ=="
+}
