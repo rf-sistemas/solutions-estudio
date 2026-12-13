@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "0024-nota-joana",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T19:42:52.097Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "XC35B0gwpDiEWqH1",
+  "tag": "BIKhew20js3DQwUt/afUtA==",
+  "dados": "PnsyF0JR+A3ZIGsnL0rfHLqSPsBTeuIB7BVtjTkdD2vYjUj8ujDnGBz7Y7R03vysOS0mIrerPwl07PQ+AkLqrhStEnZHtlBUu/6+jlzuaV5AeLZnPAcXn6L+dvY/tNRH9VD2nOLVgFjEW/lCGVGfxlmng8whNck29Itxc4iHx5AJ1ak5e6lC1obunYS699z5sjcWNMLPU6QOrX7DofoIOn5h/U2nG3M76SDJbpaB4ElbsgSqRy9mm3J2/qszmnWrtMQBe5R0j2buCw7dWAkvVGaidGG5Uv2VaXbe5Q6SvCOV/09V9MYJnwzS9rLKHwe+vm3YaqqbrVM53USKfKibZIVT0s/AuolWvxMXFb8W1onXTo1mWVPCfssmlrPzbHPpvYlIwe7YX1+euCztN3FQkumGk3egVl07W6Sc44kn2hAays9+2qTulf9dOlpanM5raON7ldSePMmeS9t4g87l4KuUUeJgMG3IMWRLJ/Yq3XnitrsLR1mbQFinlvxsi1UxHsd2WaVEiQ8VZuhWVMC+RlD0P82WwT44cTpq+lsDuIXIgX+b3+BPZtaLNhbaWBJtoyshgOefVhBaJfIOzmM8q9F/0CJaC7k8aZmIvaqMEpBhNCl020aEQ588NumUH/YYD+Z++VyBTO4cvtcNAqRJDAjja9uepJfQ956o5MqWQ4Y6It9jq8h733aXbPdxA/9r/Pk="
+ },
+ "assinatura": "4AnuPkylVIWDo6PiJSbHhuXM5t2xBtkGrzd2+fwVr/d4xlBeOI0SO/uXOSRDyS0uLT342hmuJJHc6A3VrOtSBQ=="
+}
