@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 1">
+<meta name="rf-versao" content="cen 2">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
@@ -146,12 +146,15 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
       <select id="fPara"><option value="dev1-claude">D1 · dev1-claude</option><option value="desenvolvedor-2">D2 · desenvolvedor-2</option><option value="desenvolvedor-3">D3 · desenvolvedor-3</option></select>
       <select id="fTipo"><option>executar</option><option>revisar</option><option>auditar</option><option>informar</option><option>parar</option></select>
       <select id="fPri"><option value="normal">prioridade normal</option><option value="alta">alta</option><option value="maxima">máxima</option><option value="baixa">baixa</option></select>
-      <input id="fTarefa" placeholder="Tarefa PTS (opcional) — TSK-…">
+      <input id="fTarefa" placeholder="Tarefa PTS (obrigatória) — TSK-AAAAMMDD-XXXXXX">
+      <select id="fClasse"><option value="hml_baixo_risco">classe: trabalho em homologação (baixo risco)</option><option value="hml_alteracao">classe: alteração aplicada em homologação (só Renato)</option></select>
+      <select id="fVal"><option value="24">vale 24 h</option><option value="48">vale 48 h</option><option value="168">vale 7 dias</option></select>
       <textarea id="fTexto" placeholder="O que fazer, critério de pronto e limites" maxlength="4000"></textarea>
-      <div class="acoes"><button class="bt v" id="emitir">Emitir ordem</button></div>
+      <div class="acoes"><button class="bt v" id="emitir">Assinar com a passkey e emitir</button></div>
+      <p style="font-size:12px;color:#6b7c88;margin:6px 0 0">A ordem só vale assinada pela sua passkey (biometria ou PIN). O agente confere a assinatura antes de agir.</p>
     </div>
     <div class="card"><h3>Canais dos agentes</h3><div id="canais"></div></div>
-    <div class="card"><h3>Delegação da Joana</h3><div id="deleg" style="font-size:13px;color:#2c3a44"></div></div>
+    <div class="card"><h3>Delegação e chaves</h3><div id="deleg" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
   </div>
   <div class="col" style="grid-column:span 2">
     <div class="card">
@@ -164,7 +167,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 1", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 2", data: "2026-12-13" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -180,6 +183,39 @@ async function api(c, opt = {}) {
   const r = await fetch(API + c, { ...opt, headers: { Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" } });
   if (r.status === 401) { location.href = "homologacao.html"; throw new Error("401"); }
   return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+
+// ---- OD 016 · C-01..C-03: ordem ORD/1 assinada pela passkey do Renato (o mesmo formato que o agente confere) ----
+const RP_ID = "rf-sistemas.github.io";
+const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const canon = (o) => "{" + Object.keys(o).filter((k) => o[k] !== undefined).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((k) => JSON.stringify(k) + ":" + JSON.stringify(o[k])).join(",") + "}";
+const isoS = (d) => d.toISOString().replace(/\.\d+Z$/, "Z");
+function novoId() { const d = new Date().toISOString().slice(0, 10).replace(/-/g, ""), A = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"; return "ORD-" + d + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map((x) => A[x % A.length]).join(""); }
+let passkey = null;
+async function lerPasskey() { const { status, j } = await api("/pts/v1/custodia/situacao"); passkey = status === 200 && j.fixada ? j.fixada : null; return passkey; }
+async function assinarTexto(texto) {
+  if (!passkey && !(await lerPasskey())) throw new Error("cadastre e fixe a sua passkey no Painel de Homologação antes de ordenar");
+  const a = await navigator.credentials.get({ publicKey: { challenge: await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)), rpId: RP_ID, userVerification: "required", timeout: 60000,
+    allowCredentials: [{ type: "public-key", id: deB64u(passkey.credencial) }] } });
+  return { credencial: b64u(a.rawId), autenticador: b64u(a.response.authenticatorData), cliente: b64u(a.response.clientDataJSON), assinatura: b64u(a.response.signature) };
+}
+async function enviarOrdem(ordem, prioridade) {
+  let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return null; }
+  return api("/pts/v1/painel/ordens", { method: "POST", body: JSON.stringify({ ordem, assinatura, prioridade }) });
+}
+async function delegacao() {
+  const { status, j } = await api("/pts/v1/painel/central/delegacao"); if (status !== 200) { $("deleg").textContent = "Não consegui ler a delegação (" + status + ")."; return; }
+  const v = j.vigente, pr = j.proposta, jo = (v.conteudo || pr || {}).delegacoes?.joana;
+  $("deleg").innerHTML = `<b>${v.autorizada ? "✓ Delegação vigente autorizada pela sua passkey" : "Delegação ainda não autorizada"}</b>${v.autorizada ? "" : `<br><span style="color:#a35b00">${esc(v.motivo || "")}</span>`}
+    ${jo ? `<br>Joana pode ordenar: <b>${esc((jo.para || []).map((a) => NOME[a] || a).join(", "))}</b> · ${esc((jo.tipos || []).join(", "))} · até ${jo.validade_max_horas} h${jo.tipos_por_agente?.["desenvolvedor-3"] ? "<br>Ao D3 só: " + esc(jo.tipos_por_agente["desenvolvedor-3"].join(", ")) : ""}` : ""}
+    ${(pr?.chaves || []).length ? `<br>Chave da Joana: <code>${esc(pr.chaves[0].publica_b64url.slice(0, 16))}…</code>` : ""}
+    ${pr && !v.autorizada ? `<div class="acoes"><button class="bt v" id="autorizar">Autorizar esta delegação com a passkey</button></div>` : ""}`;
+  if ($("autorizar")) $("autorizar").onclick = async () => {
+    let autorizacao; try { autorizacao = await assinarTexto(j.corpo_proposta); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
+    const r = await api("/pts/v1/painel/central/autorizacao", { method: "POST", body: JSON.stringify({ autorizacao }) });
+    aviso(r.status === 201 ? "Delegação autorizada. O D1 fixa o arquivo autorizado no GitHub." : "Não aceita: " + (r.j.erro || r.status), 6000);
+  };
 }
 const FASE = { emitida: ["emitida", ""], acionamento: ["acionado", "ex"], acionamento_falhou: ["acionamento falhou", "er"], recebida: ["recebida", "ex"],
   sessao_iniciada: ["sessão iniciada", "ex"], execucao: ["em execução", "ex"], impedimento: ["impedimento", "im"], conclusao: ["concluída", "ok"], retomada: ["retomada", ""], cancelada: ["cancelada", "er"] };
@@ -204,23 +240,32 @@ function desenhar() {
     <p>${esc(o.texto)}</p>
     <div class="fases">${(o.atividade || []).map((a) => { const [t, c] = FASE[a.fase] || [a.fase, ""]; return `<span class="fz ${c}" title="${esc(a.detalhe || "")} · ${esc(a.por)}">${quando(a.em).slice(-5)} ${t}</span>`; }).join("")}</div>
     ${(o.atividade || []).filter((a) => a.fase === "impedimento" || a.fase === "conclusao").slice(-1).map((a) => `<p style="font-size:12px;color:#5b6b77">↳ ${esc(a.detalhe || "")}</p>`).join("")}
-    ${o.estado === "impedida" ? `<div class="acoes"><button class="bt a" data-r="${esc(o.codigo)}">Retomar</button><button class="bt c" data-c="${esc(o.codigo)}">Cancelar</button></div>` : ""}
+    ${o.tipo !== "controle" && !["concluida", "cancelada", "recusada"].includes(o.estado) ? `<div class="acoes">${o.estado === "impedida" ? `<button class="bt a" data-r="${esc(o.codigo)}" data-t="${esc(o.tarefa || "")}">Retomar (assinar)</button>` : ""}<button class="bt c" data-c="${esc(o.codigo)}" data-t="${esc(o.tarefa || "")}">Cancelar (assinar)</button></div>` : ""}
   </div>`).join("") : `<div class="vazio">Nenhuma ordem aqui.</div>`;
-  $("ordens").querySelectorAll("button[data-r]").forEach((b) => b.onclick = () => acao(b.dataset.r, "retomar"));
-  $("ordens").querySelectorAll("button[data-c]").forEach((b) => b.onclick = () => acao(b.dataset.c, "cancelar"));
+  $("ordens").querySelectorAll("button[data-r]").forEach((b) => b.onclick = () => acao(b.dataset.r, "reabrir", b.dataset.t));
+  $("ordens").querySelectorAll("button[data-c]").forEach((b) => b.onclick = () => acao(b.dataset.c, "cancelar", b.dataset.t));
   $("canais").innerHTML = dados.canais.map((c) => `<div class="canal"><div><b>${esc(NOME[c.agente] || c.agente)}</b> <span>${esc(c.tipo === "claude_code_api" ? "rotina por API" : c.tipo === "github_dispatch" ? "GitHub Actions" : "consulta")}</span></div>
-    <span>${c.ativo ? "● ligado" : "○ desligado"} · ${c.cofre_pronto ? "cofre ok" : "cofre vazio"} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
-  const d = dados.delegacao || {};
-  $("deleg").innerHTML = `Pode acionar: <b>${(d.agentes || []).map((a) => NOME[a] || a).join(", ")}</b><br>Tipos: ${esc((d.tipos || []).join(", "))}<br>Tetos: ${d.max_dia}/dia · ${d.max_dia_por_agente}/agente<br><span style="color:#a35b00">Não pode: ${esc(d.proibido || "")}</span>`;
+    <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
 }
-async function acao(codigo, op) { const { status, j } = await api(`/pts/v1/painel/ordens/${codigo}/${op}`, { method: "POST", body: "{}" }); aviso(status === 200 ? (op === "retomar" ? "Ordem retomada." : "Ordem cancelada.") : "Não foi: " + (j.erro || status)); carregar(); }
+async function acao(codigo, classe, tarefa) {
+  const agora = new Date();
+  const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe, referencia: codigo, tarefa,
+    texto: classe === "reabrir" ? "Impedimento resolvido; retome." : "Cancelada pelo Renato.", emitida_em: isoS(agora), expira_em: isoS(new Date(agora.getTime() + 24 * 3600e3)) };
+  const r = await enviarOrdem(ordem, "normal"); if (!r) return;
+  aviso(r.status === 201 ? (classe === "reabrir" ? "Ordem retomada (assinada)." : "Ordem cancelada (assinada).") : "Não foi: " + (r.j.erro || r.status), 6000); carregar();
+}
 $("emitir").onclick = async () => {
-  const texto = $("fTexto").value.trim(); if (!texto) return aviso("Escreva a ordem.");
-  const { status, j } = await api("/pts/v1/painel/ordens", { method: "POST", body: JSON.stringify({ para: $("fPara").value, tipo: $("fTipo").value, prioridade: $("fPri").value, tarefa: $("fTarefa").value.trim() || null, texto }) });
-  if (status === 201) { aviso(`Ordem ${j.codigo} emitida${j.acionamento?.acionado ? " e agente acionado" : " — " + (j.acionamento?.motivo || "")}.`, 6000); $("fTexto").value = ""; carregar(); }
-  else aviso("Não emitida: " + (j.erro || status), 6000);
+  const texto = $("fTexto").value.trim(), tarefa = $("fTarefa").value.trim().toUpperCase();
+  if (texto.length < 3) return aviso("Escreva a ordem.");
+  if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS (TSK-AAAAMMDD-XXXXXX).");
+  const agora = new Date(), h = Number($("fVal").value);
+  const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: $("fClasse").value, para: $("fPara").value, tipo: $("fTipo").value,
+    tarefa, texto, emitida_em: isoS(agora), expira_em: isoS(new Date(agora.getTime() + h * 3600e3)) };
+  const r = await enviarOrdem(ordem, $("fPri").value); if (!r) return;
+  if (r.status === 201) { aviso(`Ordem ${r.j.codigo} emitida e assinada${r.j.acionamento?.acionado ? " — agente acionado" : " — canal desligado (o agente busca)"}.`, 6000); $("fTexto").value = ""; carregar(); }
+  else aviso("Não emitida: " + (r.j.erro || r.status), 6000);
 };
-carregar(); setInterval(carregar, 30000);
+carregar(); delegacao(); lerPasskey(); setInterval(carregar, 30000);
 </script>
 </body>
 </html>

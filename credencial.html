@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Credencial de agente">
-<meta name="rf-versao" content="cred 1">
+<meta name="rf-versao" content="cred 2">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Credencial de agente · Solutions Estúdio</title>
@@ -139,16 +139,17 @@ textarea.pub{width:100%;min-height:150px;font:12px ui-monospace,Menlo,monospace;
   <div class="alerta">Esta página <b>não envia nada pela internet</b> (bloqueio no próprio navegador). As chaves são criadas aqui, neste aparelho, e somem quando a página fecha.
     A parte <b>privada</b> vai só para o ambiente da rotina; a parte <b>pública</b> é a única que você manda ao D1.</div>
   <div class="passo">
-    <h4>1. Gerar as chaves da rotina do D1</h4>
-    <p>Identidade: <b>dev1-rotina</b> (fala com o registro como D1, com chaves próprias, só depois da auditoria do D3).</p>
+    <h4>1. Escolher de quem é a credencial e gerar</h4>
+    <p><label><input type="radio" name="quem" value="rotina" checked> <b>Rotina do D1</b> (dev1-rotina: fala com o registro como D1, só depois da auditoria do D3)</label></p>
+    <p><label><input type="radio" name="quem" value="joana"> <b>Joana</b> (chave que assina as ordens dela; vale só depois de você autorizar a delegação com a passkey)</label></p>
     <div class="acoes"><button class="bt v" id="gerar">Gerar chaves neste aparelho</button></div>
     <div id="res1"></div>
   </div>
   <div class="passo" id="p2" style="display:none">
-    <h4>2. Copiar para o ambiente da rotina (Claude Code → rotina → ambiente → variáveis)</h4>
-    <p>Crie as duas variáveis abaixo com estes nomes. Não cole em nenhum outro lugar.</p>
-    <div class="campo"><label>PONTE_DEV1_ROTINA_ASSINATURA</label><input id="vAss" readonly><button class="bt c" data-c="vAss">Copiar</button></div>
-    <div class="campo"><label>PONTE_DEV1_ROTINA_CIFRA</label><input id="vCif" readonly><button class="bt c" data-c="vCif">Copiar</button></div>
+    <h4 id="t2">2. Copiar a parte privada para o lugar certo</h4>
+    <p id="d2">Crie as variáveis abaixo com estes nomes. Não cole em nenhum outro lugar.</p>
+    <div class="campo"><label id="lAss">PONTE_DEV1_ROTINA_ASSINATURA</label><input id="vAss" readonly><button class="bt c" data-c="vAss">Copiar</button></div>
+    <div class="campo" id="cCif"><label>PONTE_DEV1_ROTINA_CIFRA</label><input id="vCif" readonly><button class="bt c" data-c="vCif">Copiar</button></div>
   </div>
   <div class="passo" id="p3" style="display:none">
     <h4>3. Mandar ao D1 só a parte pública</h4>
@@ -161,7 +162,7 @@ textarea.pub{width:100%;min-height:150px;font:12px ui-monospace,Menlo,monospace;
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Credencial de agente", versao: "cred 1", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Credencial de agente", versao: "cred 2", data: "2026-12-13" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const $ = (id) => document.getElementById(id);
 $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
@@ -170,25 +171,39 @@ const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const pem = (tipo, buf) => `-----BEGIN ${tipo}-----\n${b64(buf).match(/.{1,64}/g).join("\n")}\n-----END ${tipo}-----\n`;
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 $("gerar").onclick = async () => {
+  const quem = document.querySelector("input[name=quem]:checked").value;
   try {
     const ass = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
-    const cif = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
-    // autoteste: assina e confere; deriva segredo com uma chave efêmera
     const msg = new TextEncoder().encode("PTS-AUTOTESTE/1");
     const sig = await crypto.subtle.sign({ name: "Ed25519" }, ass.privateKey, msg);
     if (!(await crypto.subtle.verify({ name: "Ed25519" }, ass.publicKey, sig, msg))) throw new Error("autoteste da assinatura falhou");
-    const ef = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
-    const s1 = hex(await crypto.subtle.deriveBits({ name: "X25519", public: ef.publicKey }, cif.privateKey, 256));
-    const s2 = hex(await crypto.subtle.deriveBits({ name: "X25519", public: cif.publicKey }, ef.privateKey, 256));
-    if (s1 !== s2) throw new Error("autoteste da cifra falhou");
-    const pubA = await crypto.subtle.exportKey("spki", ass.publicKey), pubC = await crypto.subtle.exportKey("spki", cif.publicKey);
+    const pubA = await crypto.subtle.exportKey("spki", ass.publicKey);
     $("vAss").value = btoa(pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", ass.privateKey)));
-    $("vCif").value = btoa(pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", cif.privateKey)));
-    const impressao = hex(await crypto.subtle.digest("SHA-256", new Uint8Array([...new Uint8Array(pubA), ...new Uint8Array(pubC)]))).slice(0, 32);
+    let publico, impressao;
+    if (quem === "joana") {
+      const raw = await crypto.subtle.exportKey("raw", ass.publicKey);
+      impressao = hex(await crypto.subtle.digest("SHA-256", raw)).slice(0, 32);
+      const b64url = btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      publico = { identidade: "joana", emissor: "joana", chave_id: "j1", tipo: "agente", publica_b64url: b64url, impressao, criada_em: new Date().toISOString() };
+      $("t2").textContent = "2. Copiar a parte privada para os segredos da função (Supabase → Edge Functions → Secrets)";
+      $("d2").innerHTML = "Crie o segredo <b>JOANA_ORD_CHAVE</b> com o valor abaixo (e, se pedir, <b>JOANA_ORD_CHAVE_ID</b> = j1). Não cole em nenhum outro lugar.";
+      $("lAss").textContent = "JOANA_ORD_CHAVE"; $("cCif").style.display = "none";
+    } else {
+      const cif = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+      const ef = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+      const s1 = hex(await crypto.subtle.deriveBits({ name: "X25519", public: ef.publicKey }, cif.privateKey, 256));
+      const s2 = hex(await crypto.subtle.deriveBits({ name: "X25519", public: cif.publicKey }, ef.privateKey, 256));
+      if (s1 !== s2) throw new Error("autoteste da cifra falhou");
+      const pubC = await crypto.subtle.exportKey("spki", cif.publicKey);
+      $("vCif").value = btoa(pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", cif.privateKey)));
+      impressao = hex(await crypto.subtle.digest("SHA-256", new Uint8Array([...new Uint8Array(pubA), ...new Uint8Array(pubC)]))).slice(0, 32);
+      publico = { identidade: "dev1-rotina", agente: "dev1-claude", assinatura_ed25519: pem("PUBLIC KEY", pubA), cifra_x25519: pem("PUBLIC KEY", pubC), impressao, criada_em: new Date().toISOString() };
+    }
     $("imp").textContent = impressao.match(/.{1,4}/g).join(" ");
-    $("pub").value = JSON.stringify({ identidade: "dev1-rotina", agente: "dev1-claude", assinatura_ed25519: pem("PUBLIC KEY", pubA), cifra_x25519: pem("PUBLIC KEY", pubC), impressao, criada_em: new Date().toISOString() }, null, 1);
-    $("res1").innerHTML = `<p style="color:#137a45">✓ Chaves criadas e conferidas neste aparelho (assinatura e cifra).</p>`;
+    $("pub").value = JSON.stringify(publico, null, 1);
+    $("res1").innerHTML = `<p style="color:#137a45">✓ Chave${quem === "joana" ? "" : "s"} da ${quem === "joana" ? "Joana" : "rotina do D1"} criada${quem === "joana" ? "" : "s"} e conferida${quem === "joana" ? "" : "s"} neste aparelho.</p>`;
     $("p2").style.display = $("p3").style.display = "block"; $("gerar").disabled = true;
+    document.querySelectorAll("input[name=quem]").forEach((r) => (r.disabled = true));
   } catch (e) { $("res1").innerHTML = `<p style="color:#b42318">Não foi possível: ${String(e.message || e)}. Use um navegador atualizado (Chrome, Edge, Safari ou Firefox recentes).</p>`; }
 };
 document.querySelectorAll("[data-c]").forEach((b) => b.onclick = async () => { await navigator.clipboard.writeText($(b.dataset.c).value); aviso("Copiado."); });
