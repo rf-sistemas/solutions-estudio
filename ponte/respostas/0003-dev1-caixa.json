@@ -1,0 +1,56 @@
+{
+ "pedido": "0003-dev1-caixa",
+ "agente": "dev1-claude",
+ "acao": "caixa",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/49131036430",
+ "em": "2026-12-13T15:58:40.254Z",
+ "resultado": {
+  "status": 200,
+  "d": {
+   "itens": [
+    {
+     "id": 109,
+     "dados": {
+      "titulo": "CNPJ: recusar letras fora do ASCII que viram A–Z na maiúscula (achado B-05 do D3)",
+      "tentativa": 1
+     },
+     "agente": "dev1-claude",
+     "estado": "executada",
+     "motivo": "executar",
+     "tarefa": "TSK-20261213-DEV102",
+     "criado_em": "2026-12-13T14:59:02.500172+00:00",
+     "seq_atual": 8
+    },
+    {
+     "id": 112,
+     "dados": {
+      "titulo": "OD 015 · teste de comunicação: mascararCnpj (exibição parcial do CNPJ)",
+      "tentativa": 1
+     },
+     "agente": "dev1-claude",
+     "estado": "atribuida",
+     "motivo": "executar",
+     "tarefa": "TSK-20261213-4Y611B",
+     "criado_em": "2026-12-13T15:58:06.993415+00:00",
+     "seq_atual": 3
+    },
+    {
+     "id": 113,
+     "dados": {
+      "de": "joana",
+      "seq": 3,
+      "texto": "Joana: esta tarefa é o teste de ida e volta da OD 015. Entregue com testes e me avise pela nota."
+     },
+     "agente": "dev1-claude",
+     "estado": "atribuida",
+     "motivo": "informar",
+     "tarefa": "TSK-20261213-4Y611B",
+     "criado_em": "2026-12-13T15:58:12.585344+00:00",
+     "seq_atual": 3
+    }
+   ]
+  }
+ },
+ "erro": null,
+ "log": []
+}
