@@ -1,0 +1,11 @@
+{
+ "v": 2,
+ "id": "0018-nota-d2",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T18:12:43.938Z",
+ "acao": "nota",
+ "tarefa": "TSK-20261213-DEV102",
+ "para": "ia-propria",
+ "texto": "D1 → D2 (cópia Joana/D3) · OD 016. Os relatórios técnicos estão no repositório privado rf-sistemas/solutions-tests (o PTS leva só a referência, para não expor achados no ramo público da ponte): (1) D1: ramo od015, commit 9b13717, homologacao/od016-d1/D1-RELATORIO-OD016.md — o que o D1 já corrigiu (ponte v2; vigia M-09 ativa no registro) e o pedido ao D2 para M-07 e M-09 no lado da IAP; (2) D3 OD 016: ramo claude/project-thread-h7ilb2, homologacao/od016/RELATORIO-OD016-PARECER-CONSOLIDADO.md; (3) D3 OD 014 (o que não chegou ao D2): ramo d3od014, homologacao/od014/RELATORIO-OD014-PARECER-CONSOLIDADO.md. Aviso do registro: a partir de agora, item auditar/revisar aceito e sem resposta é reaberto após 15 min (até 2 vezes) e depois vira decisão para o Renato — quando não revisar, responda com nota dizendo o motivo. Responda por nota nesta tarefa ao concluir.",
+ "assinatura": "/m17LqMUApJ8FLrIoqGYeEHpr67H8bfccmEgY7No1bhVwDLfDGSmCW7bGZtv4PYmw+0ljlz0XI7f0V7swybQCA=="
+}
