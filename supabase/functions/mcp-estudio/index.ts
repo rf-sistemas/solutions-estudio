@@ -1,6 +1,8 @@
-// mcp-estudio v2 (SOL · OD 001 + OD 005 — ferramentas PTS de homologação, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
+// mcp-estudio v3 (SOL · OD 001 + OD 005 + OD 009, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
+// v3 (E-B3/E-B4 da OD 006): cota reservada ANTES de executar, de forma atômica, item por item de lote JSON-RPC
+// (60 tools/call + 240 demais métodos por hora); permissão por ferramenta em mcp_acessos (nivel leitura/total + lista).
 // Mesmo modelo do mcp-mr: login OAuth do Supabase (consentimento em /oauth-consent.html do Estúdio),
-// só entra quem estiver ativo em mcp_acessos · 60 chamadas por hora · toda chamada vai para mcp_log.
+// só entra quem estiver ativo em mcp_acessos · 60 chamadas de ferramenta por hora · toda chamada vai para mcp_log.
 // Ferramentas pequenas (nunca SQL livre). Nenhuma ferramenta mexe em sistema de cliente, no Motor, em chave ou em publicação.
 // Escrita direta só em registro: demandas, comentários de demanda e achados de auditoria.
 // Regra nova = PROPOSTA (mcp_propostas), que só vale depois de o Renato aprovar.
@@ -8,13 +10,15 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
+import { type Acesso, contar, permitida } from "./regras.ts";
 
-const VERSAO = "mcp-estudio v2";
+const VERSAO = "mcp-estudio v3";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const FN = URL_SB.replace(/\/$/, "") + "/functions/v1/mcp-estudio";
-const LIMITE_HORA = 60;
+const LIMITE_HORA = 60;          // tools/call por hora
+const LIMITE_PROTOCOLO_HORA = 240; // initialize, tools/list, ping… por hora
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, accept, mcp-session-id, mcp-protocol-version",
@@ -37,9 +41,10 @@ const TIPOS_DEMANDA = ["sistema", "infraestrutura", "seguranca", "ia", "dados", 
 const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "aprovada", "em_desenvolvimento", "em_teste", "concluida", "cancelada"] as const;
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
-function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.0.0" });
+function montar(uid: string, clientId: string | null, acesso: Acesso = { nivel: "total", ferramentas: null }) {
+  const server = new McpServer({ name: "Solutions Estúdio", version: "3.0.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
+    if (!permitida(acesso, nome, escrita)) return;
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
       try {
@@ -244,17 +249,23 @@ Deno.serve(async (req) => {
   const uid = g.data.user.id;
   let clientId: string | null = null;
   try { clientId = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).client_id || null; } catch (_) { /* */ }
-  const ac = await admin.from("mcp_acessos").select("ativo").eq("user_id", uid).maybeSingle();
+  const ac = await admin.from("mcp_acessos").select("ativo, nivel, ferramentas").eq("user_id", uid).maybeSingle();
   if (!ac.data || !ac.data.ativo) return json({ error: "forbidden", error_description: "este login não está liberado para a Joana (mcp_acessos)" }, 403);
+  let pedido = req;
   if (req.method === "POST") {
-    const desde = new Date(Date.now() - 3600e3).toISOString();
-    const n = await admin.from("mcp_log").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("quando", desde);
-    if ((n.count || 0) >= LIMITE_HORA) return json({ error: "rate_limited", error_description: "limite de 60 chamadas por hora" }, 429);
+    // E-B3: lê o corpo, conta os itens e reserva a cota ANTES de executar (atômico no banco); depois reconstrói o pedido
+    const texto = await req.text();
+    let corpo: unknown = null; try { corpo = JSON.parse(texto); } catch (_) { /* o transporte responde o erro de JSON */ }
+    const c = contar(corpo);
+    const r = await admin.rpc("mcp_reservar", { p_user: uid, p_ferramentas: c.ferramentas, p_outros: c.outros, p_lim_ferramentas: LIMITE_HORA, p_lim_outros: LIMITE_PROTOCOLO_HORA });
+    if (r.error) return json({ error: "temporarily_unavailable", error_description: "controle de cota indisponível" }, 503, { "Retry-After": "5" });
+    if (!r.data?.ok) return json({ error: "rate_limited", error_description: `limite por hora: ${LIMITE_HORA} chamadas de ferramenta e ${LIMITE_PROTOCOLO_HORA} demais métodos (cada item de lote conta)` }, 429, { "Retry-After": "60" });
+    pedido = new Request(req.url, { method: "POST", headers: req.headers, body: texto });
   }
-  const server = montar(uid, clientId);
+  const server = montar(uid, clientId, { nivel: ac.data.nivel === "leitura" ? "leitura" : "total", ferramentas: ac.data.ferramentas ?? null });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
-  const resp = await transport.handleRequest(req);
+  const resp = await transport.handleRequest(pedido);
   const h = new Headers(resp.headers); Object.entries(CORS).forEach(([k, v]) => h.set(k, v));
   return new Response(resp.body, { status: resp.status, headers: h });
 });

@@ -15,14 +15,18 @@ Compatível com o cliente da IAP (`cliente_estudio.ts`): basta apontar a base pa
 ## Autenticação (dupla)
 
 1. **Token de serviço** no cabeçalho `Authorization: Bearer <token>` — um por emissor. O banco guarda só o SHA-256 do token.
-2. **Selo HMAC-SHA256** no corpo de todo POST (R-PTS-07): `integridade = {alg, emissor, chave_id, assinatura}`, assinatura sobre o JSON canônico do corpo sem o bloco `integridade` (chaves ordenadas recursivamente, `undefined` omitido — o mesmo `canonico()` da IAP). O selo tem de ser do mesmo emissor do token. Comparação em tempo constante.
+2. **Selo HMAC-SHA256** no corpo de todo POST (R-PTS-07): `integridade = {alg, emissor, chave_id, assinatura}`, assinatura sobre o JSON canônico do corpo sem o bloco `integridade` (chaves ordenadas recursivamente, `undefined` omitido, números como no `JSON.stringify` — o mesmo `canonico()` da IAP; regra completa em `CONTRATO-ACIONAMENTO-IAP.md` §2.2). O selo tem de ser do mesmo emissor do token. Comparação em tempo constante.
 
-| Emissor | Age como (campo `por`) | Projetos |
-|---|---|---|
-| `solutions-estudio` | orquestrador, joana, motor-solutions | sol, iap, mr, teste |
-| `ia-propria` (Dev 2) | ia-propria, desenvolvedor-2 | iap, sol, teste |
-| `auditoria` (Dev 3) | auditoria, desenvolvedor-3 | iap, sol, teste |
-| `solutions-estudio-operador` | humano (Renato) — só pelo banco, sem token | sol, iap, mr, teste |
+| Emissor | Age como (campo `por`) | Projetos | Cria tarefa pela API? |
+|---|---|---|---|
+| `solutions-estudio` | orquestrador, joana, motor-solutions | sol, iap, teste | sim |
+| `ia-propria` (Dev 2) | ia-propria, desenvolvedor-2 | iap, sol, teste | sim (emissor revogado até a troca de chaves) |
+| `d3-hml` (Dev 3, até 19/12/2026) | desenvolvedor-3 | teste | **não** — só eventos (teste, evidência, nota) |
+| `teste-executor` / `teste-revisor` | exec-teste / rev-teste (agentes de teste do Estúdio) | teste | não |
+| `solutions-estudio-operador` | humano — só os ids de `pts_hml.config.humanos` (hoje `renato.couto`), só pelo banco | sol, iap, teste | — |
+| `auditoria` | revogado em 12/12/2026 (R-OBS-2) | — | — |
+
+**Quem cria tarefa (E-B5, OD 009):** o esquema PTS 1.2 oficial só aceita `integridade.emissor` = `solutions-estudio` ou `ia-propria` na criação. É intencional: a auditoria independente, os agentes de teste e a Joana (pela ponte `pts_hml_joana`, que cria em nome de `solutions-estudio`) não criam tarefa pela API. O projeto `mr` saiu do escopo de homologação (E-M8/E-M10).
 
 Tokens e chaves ficam no Vault do Supabase: `pts_hml_token:<emissor>` e `pts_hml_hmac:<emissor>:k1`. Nunca vão para repositório, chat ou e-mail.
 
@@ -80,7 +84,7 @@ executada ──► caixa do REVISOR (auditar)          sem revisor ─► decis
 teste reprovado/parcial em em_teste ─► erro ─► atribuida + caixa do executor (corrigir, com as falhas)
    na 3ª reprovação ─► para em erro + decisão do Renato (limite_tentativas)
 custo acima do teto ─► decisão do Renato (limite_custo)
-aguardando_aprovacao (teste aprovado + evidência) ─► decisão do Renato (aprovacao)
+aguardando_aprovacao (teste aprovado depois da entrega + evidência da tentativa) ─► decisão do Renato (aprovacao)
 aprovada / rejeitada / publicada ─► só humano (R-PTS-01)
 ```
 
@@ -88,7 +92,7 @@ O Renato só recebe **decisões**: aprovação, limite de tentativas, limite de 
 
 ## Regras aplicadas no servidor
 
-R-PTS-01 (agente não aprova/publica, nem recebe permissão `publicar`), R-PTS-02 (revisor ≠ executor; executor não testa a própria entrega), R-PTS-03 (aprovação exige teste aprovado + evidência), R-PTS-04 (dado sensível só com processamento local/nenhum), R-PTS-05 (histórico em sequência), R-PTS-07 (selo), R-PTS-10 (auditoria independente precisa de `testes.suite` com repositório e commit), R-PTS-11 (peso = nível), além do JSON Schema PTS 1.2 (sha256 `9527deb7…a8a54a`).
+R-PTS-01 (agente não aprova/publica, nem recebe permissão `publicar`), R-PTS-02 (revisor ≠ executor; executor não testa a própria entrega), R-PTS-03 (aprovação exige teste aprovado do revisor registrado depois da entrega atual + evidência da tentativa atual — E-N1/E-N2, OD 009), R-PTS-04 (dado sensível só com processamento local/nenhum), R-PTS-05 (histórico em sequência), R-PTS-07 (selo), R-PTS-10 (auditoria independente precisa de `testes.suite` com repositório e commit), R-PTS-11 (peso = nível), além do JSON Schema PTS 1.2 (sha256 `9527deb7…a8a54a`).
 
 ## Joana (MCP)
 
@@ -97,3 +101,13 @@ O servidor `mcp-estudio v2` ganhou 7 ferramentas: `pts_tarefas`, `pts_tarefa`, `
 ## Limite conhecido
 
 O MCP não controla sessões de conversa de outras IAs. Cada agente (IAP, auditoria) precisa **consultar a própria caixa** (`GET /pts/v1/caixa`) por agendamento ou ao iniciar o trabalho — o registro distribui, mas não "empurra" mensagens para dentro de um chat.
+
+## OD 009 — registro v3 (SQL `pts_hml_v3.sql`)
+
+- **E-M3:** estado, seq, custo, evidências, último teste, processamento, tentativas, reprovações da auditoria, trava e validade da tarefa só mudam na mesma transação em que um evento da tarefa é gravado; o estado materializado é sempre o do último evento de estado. Eventos só entram em sequência e com o hash certo. `conferir_cadeia` devolve também `materializado_ok`.
+- **E-N3 (decisão da Coordenação):** reprovação da auditoria independente devolve para correção sem consumir tentativa de execução; contagem própria com limite (`limite_auditoria`).
+- **E-N5:** canônico do banco = canônico da IAP (números como no `JSON.stringify`).
+- **E-N6:** decisão humana só por quem está em `config.humanos`.
+- **E-N7:** o auditor independente não muda estado de nenhuma tarefa, nem das herdadas em que ainda aparece como revisor.
+- **E-N8:** a chave de selo do Estúdio não sai do banco; `pts_api('conferir_selo_estudio')` confere o selo de uma mensagem do motor.
+- Reconstrução completa do banco: `supabase/ORDEM.txt` (E-N4).

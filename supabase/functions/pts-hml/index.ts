@@ -1,4 +1,7 @@
-// pts-hml v2.1 — API do REGISTRO CENTRAL PTS 1.2 · AMBIENTE DE HOMOLOGAÇÃO (Solutions Estúdio, OD 007, 12/12/2026)
+// pts-hml v2.2 — API do REGISTRO CENTRAL PTS 1.2 · AMBIENTE DE HOMOLOGAÇÃO (Solutions Estúdio, OD 007; v2.2 na OD 009, 12/12/2026)
+// v2.2 (E-N5, SELO-PTS/1.1 comum com a IAP v0.1.4): o selo é conferido sobre o TEXTO recebido, preservando o literal de cada
+// número (canonico.ts = cópia byte a byte do _shared/canonico.ts da IAP d57623f). Formas aceitas: decimal exato normalizado
+// (o contrato; é o que a IAP e o banco do Estúdio assinam) e JSON.stringify (agentes JS, como o agente de teste e a suíte do D3).
 // v2.1: o banco é acessado pelo pool do PostgREST (rpc public.pts_api, só service_role) — sem conexão direta por instância,
 // que sob rajada prendia até ~85 s e virava 504/500 (E-M2).
 // v2 corrige os achados do D3 (OD 006): limite de taxa atômico antes de qualquer processamento e sem 500 sob rajada (E-M2),
@@ -12,8 +15,9 @@ import Ajv2020 from "npm:ajv@8.17.1/dist/2020.js";
 import addFormats from "npm:ajv-formats@3.0.1";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
+import { canonicoForma, lerPreservando } from "./canonico.ts";
 
-const VERSAO = "pts-hml v2.1";
+const VERSAO = "pts-hml v2.2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const storage = sb.storage;
 // chamada única ao banco: erro do banco vira exceção com o código do Postgres (mapeado em erroBanco)
@@ -44,7 +48,7 @@ async function hmac(chave: string, msg: string) {
   return hex(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
 }
 function iguais(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
-async function conferirSelo(corpo: any, emissor: string): Promise<string | null> {
+async function conferirSelo(corpo: any, emissor: string, corpoTxt: string): Promise<string | null> {
   const i = corpo?.integridade;
   if (!i || typeof i !== "object" || i.alg !== "HMAC-SHA256" || typeof i.assinatura !== "string" || !/^[0-9a-f]{64}$/.test(i.assinatura)) return "R-PTS-07: corpo sem selo válido";
   if (i.emissor !== emissor) return "R-PTS-07: selo de outro emissor";
@@ -54,8 +58,14 @@ async function conferirSelo(corpo: any, emissor: string): Promise<string | null>
   // custódia separada: a chave pode estar só nos segredos da função (origem env), fora do alcance de quem administra o banco
   const seg = c ? (c.origem === "env" ? (c.env_nome && /^PTS_HMAC_[A-Z0-9_]+$/.test(c.env_nome) ? Deno.env.get(c.env_nome) : undefined) : c.seg) : undefined;
   if (!seg) return "R-PTS-07: chave desconhecida ou inativa";
-  const { integridade: _x, ...resto } = corpo;
-  return iguais(await hmac(seg, canonico(resto)), i.assinatura) ? null : "R-PTS-07: selo inválido";
+  // SELO-PTS/1.1: canônico sobre o texto recebido (número = decimal exato normalizado); transição: forma JSON.stringify
+  let arvore: any; try { arvore = lerPreservando(corpoTxt); } catch { return "R-PTS-07: selo inválido"; }
+  const { integridade: _x, ...resto } = arvore;
+  for (const forma of ["normalizado", "js"] as const) {
+    let txt: string; try { txt = canonicoForma(resto, forma); } catch { return "R-PTS-07: número inválido no corpo"; }
+    if (iguais(await hmac(seg, txt), i.assinatura)) return null;
+  }
+  return "R-PTS-07: selo inválido";
 }
 function regras(env: any): string[] {
   const e: string[] = [];
@@ -108,7 +118,7 @@ Deno.serve(async (req) => {
     let corpo: any = null;
     if (corpoTxt) { try { corpo = JSON.parse(corpoTxt); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); } }
     if (req.method === "POST" && (corpo === null || typeof corpo !== "object" || Array.isArray(corpo))) { erro = "corpo"; return await fim(J({ erro: "o corpo precisa ser um objeto JSON" }, 400)); }
-    const exigirSelo = async () => { const m = await conferirSelo(corpo, emissor!); if (m) { erro = m; return J({ erro: m }, 401); } return null; };
+    const exigirSelo = async () => { const m = await conferirSelo(corpo, emissor!, corpoTxt); if (m) { erro = m; return J({ erro: m }, 401); } return null; };
 
     let m: RegExpMatchArray | null;
     if (req.method === "POST" && rota === "/pts/v1/tarefas") {

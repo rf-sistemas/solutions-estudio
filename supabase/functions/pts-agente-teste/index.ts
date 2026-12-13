@@ -1,11 +1,12 @@
-// pts-agente-teste v3 — agente de TESTE do motor de automação (Solutions Estúdio, OD 007, 12/12/2026).
+// pts-agente-teste v4 — agente de TESTE do motor de automação (Solutions Estúdio, OD 007; v4 na OD 009, 12/12/2026).
+// v4 (E-N8): a chave de selo do Estúdio não sai mais do banco; o selo do motor é conferido pelo banco (pts_api conferir_selo_estudio).
 // Prova o ciclo real: o motor aciona por HTTP → o agente confere o selo do Estúdio → responde 202 →
 // trabalha de verdade pela API do registro (pts-hml), com token e selo próprios, como qualquer agente externo faria.
 // Só atua no projeto "teste". Papéis: exec-teste (executa) e rev-teste (revisa). Sem IA, sem custo.
 // Marcas na descrição da tarefa: [reprovar:N] → o revisor reprova até a tentativa N · [falha-execucao] → o executor registra erro.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
-const VERSAO = "pts-agente-teste v3";
+const VERSAO = "pts-agente-teste v4";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const BASE = "https://lxotkjkthjviuectamtl.supabase.co/functions/v1/pts-hml";
 const PAPEL: Record<string, { emissor: string }> = { "exec-teste": { emissor: "teste-executor" }, "rev-teste": { emissor: "teste-revisor" } };
@@ -89,9 +90,9 @@ Deno.serve(async (req) => {
     // o motor sela a mensagem com a chave do Estúdio (R-PTS-07)
     const i = msg?.integridade;
     if (!i || i.emissor !== "solutions-estudio" || typeof i.assinatura !== "string") return J({ erro: "sem selo do Estúdio" }, 401);
-    const { integridade: _x, ...resto } = msg;
-    const esperado = await hmac(await segredo("pts_hml_hmac:solutions-estudio:k1"), canonico(resto));
-    if (esperado !== i.assinatura) return J({ erro: "selo inválido" }, 401);
+    const { data: seloOk, error: eSelo } = await sb.rpc("pts_api", { op: "conferir_selo_estudio", p: { mensagem: msg } });
+    if (eSelo) throw new Error("conferência do selo indisponível");
+    if (seloOk !== true) return J({ erro: "selo inválido" }, 401);
     if (!PAPEL[msg.agente]) return J({ erro: "agente desconhecido" }, 404);
     // v2: trabalha antes de responder (o segundo plano era encerrado pelo runtime antes de terminar); o trabalho é idempotente
     await trabalhar(msg);
