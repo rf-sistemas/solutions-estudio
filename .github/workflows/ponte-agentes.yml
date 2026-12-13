@@ -16,6 +16,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Trazer as respostas mais recentes (evita reprocessar pedido já respondido)
+        run: git pull --ff-only origin ponte-agentes || true
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -36,5 +40,8 @@ jobs:
           git add ponte/respostas
           if git diff --cached --quiet; then echo "nada a gravar"; exit 0; fi
           git commit -m "ponte: respostas (execução ${{ github.run_id }})"
-          git pull --rebase origin ponte-agentes
-          git push origin HEAD:ponte-agentes
+          for t in 1 2 3; do
+            git pull --rebase -X theirs origin ponte-agentes && git push origin HEAD:ponte-agentes && exit 0
+            sleep 5
+          done
+          exit 1
