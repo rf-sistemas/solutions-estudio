@@ -1,0 +1,12 @@
+-- E-N12 (OD 010 → OD 011) · PREPARADO, NÃO APLICADO: o schema public é do Estúdio em produção (motor SOL, site, MCP).
+-- 1) public.sou_operador() é SECURITY DEFINER e executável por authenticated porque as políticas de leitura (ler_operador)
+--    dependem dela. Ela só devolve verdadeiro/falso para o PRÓPRIO login (auth.jwt()->>'email'); não expõe dado de outro.
+--    Correção proposta (troca de schema, para sair da API pública), a aplicar junto com uma janela de manutenção do site:
+--      create schema if not exists privado;  revoke all on schema privado from public, anon;  grant usage on schema privado to authenticated;
+--      create or replace function privado.sou_operador() returns boolean language sql stable security definer set search_path = public as
+--        $$ select exists (select 1 from public.operadores where ativo and lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))) $$;
+--      -- recriar cada política "ler_operador" usando privado.sou_operador() e só então: drop function public.sou_operador();
+-- 2) Proteção contra senha vazada (Auth): ligar no painel (Authentication → Policies/Settings → Leaked password protection). Só o Renato.
+-- 3) pg_net registrado no schema public: a extensão não aceita ALTER EXTENSION … SET SCHEMA; trocar exige recriar e
+--    reagendar o motor de produção e o de homologação. Risco aceito e documentado; as funções do pg_net ficam no schema net.
+select 'E-N12: preparado, não aplicado' as situacao;
