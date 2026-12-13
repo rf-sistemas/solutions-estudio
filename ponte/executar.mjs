@@ -41,7 +41,7 @@ async function entregar(c, api, p, log) {
   if (!pasta.startsWith(path.join(RAIZ, "entregas") + path.sep)) throw new Error("pasta fora de ponte/entregas");
   const cx = await api.chamar("GET", "/pts/v1/caixa");
   const item = (cx.d.itens || []).find((i) => i.tarefa === id && ["executar", "corrigir"].includes(i.motivo));
-  if (item) { await api.chamar("POST", `/pts/v1/caixa/${item.id}/recebido`); log(`item ${item.id} (${item.motivo}) recebido`); }
+  if (item) { const rr = await api.chamar("POST", `/pts/v1/caixa/${item.id}/recebido`, { item: item.id, em: new Date().toISOString() }); log(`item ${item.id} (${item.motivo}) recebido → ${rr.status}`); }
   const t = (await api.chamar("GET", "/pts/v1/tarefas/" + id)).d;
   if (t.estado !== "atribuida") throw new Error(`a tarefa está em ${t.estado}, não em atribuida`);
   if (t.executor !== c.agente) throw new Error(`o executor da tarefa é ${t.executor}`);
