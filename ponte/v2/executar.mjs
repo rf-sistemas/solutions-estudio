@@ -7,6 +7,7 @@
 //  B-11  os testes rodam nessa cópia, com `deno test` lendo só ela e sem nenhuma outra permissão; o checkout com o token
 //        do GitHub fica fora do alcance.
 //  B-12  pedido vale por 30 minutos e cada id é processado uma vez (livro ponte/processados.txt); apagar a resposta não repete nada.
+//  Cifra dos pedidos: o corpo do pedido (ação, textos e anexos) vai cifrado com AES-256-GCM; só v/id/agente/em ficam abertos.
 //  B-13  a resposta vai CIFRADA para o agente (X25519 + AES-256-GCM); o repositório público só mostra id, situação e cifra.
 // Uso (no workflow): node ponte/v2/executar.mjs <pasta do checkout do ramo ponte-agentes>
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
@@ -39,11 +40,37 @@ function cliente(c) {
   } };
 }
 
+/** Cifra dos pedidos (OD 016): chave simétrica de cada agente derivada, DENTRO do GitHub, do segredo que a ponte já tem.
+ *  O agente recebe essa chave uma vez (ação chave_pedido), cifrada para a chave X25519 dele. Nada passa por chat ou banco. */
+const chavePedido = (c) => crypto.createHmac("sha256", c.chave).update("PONTE-PEDIDO/1:" + c.agente).digest();
+const cabecalho = (p) => canon({ v: p.v, id: p.id, agente: p.agente, em: p.em });
+function abrirPedido(p, c) {
+  if (!p.cifra) return p;
+  if (!c.chave) throw new Error("ponte sem o segredo do agente para abrir o pedido");
+  const d = crypto.createDecipheriv("aes-256-gcm", chavePedido(c), Buffer.from(p.cifra.iv, "base64"));
+  d.setAAD(Buffer.from(cabecalho(p))); d.setAuthTag(Buffer.from(p.cifra.tag, "base64"));
+  const corpo = JSON.parse(Buffer.concat([d.update(Buffer.from(p.cifra.dados, "base64")), d.final()]).toString("utf8"));
+  const { v, id, agente, em, assinatura, cifra, ...resto } = p;
+  for (const k of ["v", "id", "agente", "em", "assinatura", "cifra"]) delete corpo[k];
+  return { v, id, agente, em, ...resto, ...corpo };
+}
+/** anexos cifrados (dentro do pedido) viram uma pasta temporária com arquivos regulares — nunca vão ao ramo público */
+function pastaDeAnexos(anexos) {
+  if (!Array.isArray(anexos) || !anexos.length || anexos.length > 20) throw new Error("anexos inválidos");
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "anexos-")); let total = 0;
+  for (const a of anexos) {
+    if (!/^[\w.\-]{1,120}$/.test(String(a?.nome || "")) || typeof a.base64 !== "string") throw new Error("anexo com nome ou conteúdo inválido");
+    const b = Buffer.from(a.base64, "base64"); total += b.length; if (total > 3_000_000) throw new Error("anexos maiores que 3 MB");
+    fs.writeFileSync(path.join(dir, a.nome), b, { mode: 0o444 });
+  }
+  return dir;
+}
+
 /** M-05/B-11: copia para uma pasta nova só os arquivos regulares do primeiro nível da entrega (sem link, sem subpasta) */
-export function copiaSegura(origem) {
+export function copiaSegura(origem, deAnexos = false) {
   const raiz = fs.realpathSync(path.join(DADOS, "ponte", "entregas"));
   const real = fs.realpathSync(origem);
-  if (!real.startsWith(raiz + path.sep)) throw new Error("pasta da entrega fora de ponte/entregas");
+  if (!deAnexos && !real.startsWith(raiz + path.sep)) throw new Error("pasta da entrega fora de ponte/entregas");
   const destino = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "entrega-"));
   const aceitos = [], recusados = [];
   for (const nome of fs.readdirSync(real).sort()) {
@@ -57,8 +84,8 @@ export function copiaSegura(origem) {
 
 async function entregar(c, api, p, log) {
   const id = p.tarefa;
-  if (!/^[a-z0-9]{2,40}$/i.test(String(p.pasta || "")) || !/^[\w.\-]{1,120}$/.test(String(p.principal || ""))) throw new Error("pasta ou arquivo principal inválido");
-  const copia = copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
+  if ((!p.anexos && !/^[a-z0-9]{2,40}$/i.test(String(p.pasta || ""))) || !/^[\w.\-]{1,120}$/.test(String(p.principal || ""))) throw new Error("pasta ou arquivo principal inválido");
+  const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados na entrega (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.includes(p.principal)) throw new Error("o arquivo principal não está entre os arquivos regulares da entrega");
   const cx = await api.chamar("GET", "/pts/v1/caixa");
@@ -102,8 +129,8 @@ async function entregar(c, api, p, log) {
 
 /** OD 016: relatórios técnicos circulam pelo Estúdio — anexa os arquivos da pasta como evidência "relatorio" e avisa o outro participante */
 async function relatorio(c, api, p, log) {
-  if (!/^[a-z0-9]{2,40}$/i.test(String(p.pasta || ""))) throw new Error("pasta inválida");
-  const copia = copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
+  if (!p.anexos && !/^[a-z0-9]{2,40}$/i.test(String(p.pasta || ""))) throw new Error("pasta inválida");
+  const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.length) throw new Error("nenhum arquivo regular na pasta");
   const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
@@ -129,6 +156,7 @@ async function processar(p, c) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
   try {
+    if (p.acao === "chave_pedido") { if (!c.chave) throw new Error("segredo do agente ausente"); resultado = { chave_pedido: chavePedido(c).toString("base64"), aviso: "guarde fora do repositório; a ponte passa a exigir pedido cifrado" }; return { resultado, erro, log: linhas }; }
     const api = cliente(c);
     if (p.acao === "caixa") resultado = await api.chamar("GET", "/pts/v1/caixa");
     else if (p.acao === "tarefa") resultado = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa));
@@ -162,8 +190,10 @@ for (const nome of (fs.existsSync(pedidos) ? fs.readdirSync(pedidos) : []).filte
     if (!conferirPedido(p, c.assinatura_ed25519)) throw new Error("assinatura do agente não confere (M-06)");
     const em = Date.parse(p.em || "");
     if (!Number.isFinite(em) || em < Date.now() - VALIDADE_MS || em > Date.now() + FOLGA_FUTURO_MS) throw new Error("pedido vencido ou com hora inválida (vale 30 minutos)");
-    const r = await processar(p, c);
-    saida = { ...base, agente: p.agente, acao: p.acao, situacao: r.erro ? "erro" : "ok", cifra: cifrar(r, c.cifra_x25519) };
+    if (c.pedido_cifrado_obrigatorio && !p.cifra && p.acao !== "chave_pedido") throw new Error("este agente só pode mandar pedido cifrado");
+    let aberto; try { aberto = abrirPedido(p, c); } catch { throw new Error("não consegui abrir o pedido cifrado"); }
+    const r = await processar(aberto, c);
+    saida = { ...base, agente: p.agente, acao: p.cifra ? "cifrada" : aberto.acao, situacao: r.erro ? "erro" : "ok", cifra: cifrar(r, c.cifra_x25519) };
   } catch (e) {
     saida = { ...base, situacao: "recusado", motivo: String(e?.message || e).slice(0, 200) };
   }
