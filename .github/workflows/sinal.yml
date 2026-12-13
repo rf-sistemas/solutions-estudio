@@ -1,0 +1,13 @@
+# Ponte dos agentes v2 (OD 016): este workflow NÃO tem segredo nenhum. Só avisa que chegou pedido novo;
+# quem processa é o workflow do ramo principal (main), com código fixo e só para pedido assinado pelo agente.
+name: "Ponte dos agentes · sinal"
+on:
+  push:
+    branches: [ponte-agentes]
+    paths: ["ponte/pedidos/**"]
+permissions: {}
+jobs:
+  sinal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "pedido novo no ramo ponte-agentes — processado pelo workflow do main"
