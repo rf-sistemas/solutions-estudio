@@ -142,7 +142,7 @@ async function revisar(msg: any) {
   return { aprovado, itens: itens.length };
 }
 
-if (import.meta.main) Deno.serve(async (req) => {
+export async function atender(req: Request): Promise<Response> {
   if (req.method === "GET") return J({ ok: true, servidor: VERSAO, agente: AGENTE, modelo: "desligado" });
   if (req.method !== "POST") return J({ erro: "método" }, 405);
   let msg: any;
@@ -161,4 +161,5 @@ if (import.meta.main) Deno.serve(async (req) => {
   } catch (e) {
     console.error(e); return J({ erro: "indisponível" }, 503);
   }
-});
+}
+if (import.meta.main) Deno.serve(atender);
