@@ -49,7 +49,7 @@ async function iniciar(){
   if(d.redirect_url && !d.authorization_id){ location.href = d.redirect_url; return; }
   const cli = d.client || {};
   app.innerHTML = '<h1>Autorizar acesso ao Solutions Estúdio</h1>'+
-    '<p>Entrou como <b>'+esc(session.user.email)+'</b>.</p>'+
+    '<p>Entrou como <b>'+esc(session.user.email)+'</b>. <a href="#" id="trocar">Não é este? Entrar com outro usuário</a></p>'+
     '<div class="cli"><b>'+esc(cli.client_name || cli.name || 'Aplicativo')+'</b> (Joana / ChatGPT) quer acessar o Estúdio em seu nome.</div>'+
     '<p style="margin:0">O que ela vai poder fazer:</p><ul>'+
       '<li>Consultar a arquitetura, as regras, o desenvolvimento, os testes, as auditorias, os custos e a infraestrutura</li>'+
@@ -57,6 +57,7 @@ async function iniciar(){
       '<li>Propor regras novas — <b>só valem com a sua aprovação</b></li>'+
       '<li><b>Nunca</b> publica, altera sistema de cliente ou vê chaves</li></ul>'+
     '<div class="lin"><button class="bt g" id="nao">Recusar</button><button class="bt" id="sim">Autorizar</button></div><div id="msg"></div>';
+  document.getElementById('trocar').onclick = async (e)=>{ e.preventDefault(); await sb.auth.signOut({ scope:'local' }); telaLogin(); };
   document.getElementById('sim').onclick = ()=>decidir(true);
   document.getElementById('nao').onclick = ()=>decidir(false);
 }
@@ -68,7 +69,7 @@ async function decidir(ok){
   if(url) location.href = url; else app.innerHTML = '<h1>'+(ok?'Autorizado':'Recusado')+'</h1><p>Pode fechar esta janela.</p>';
 }
 function telaLogin(){
-  app.innerHTML = '<h1>Entre no Solutions Estúdio</h1><p>Para autorizar a Joana, entre com o seu usuário do Estúdio.</p>'+
+  app.innerHTML = '<h1>Entre no Solutions Estúdio</h1><p>Para autorizar a Joana, entre com o usuário do Estúdio que ela vai usar (o dela: <b>renato.couto+joana</b>).</p>'+
     '<label>Usuário</label><input id="em" autocomplete="username" placeholder="renato.couto">'+
     '<label>Senha</label><div class="olho"><input id="se" type="password" autocomplete="current-password"><button type="button" id="ver" title="Mostrar a senha">👁</button></div>'+
     '<div class="lin"><button class="bt" id="ent">Entrar</button></div><div id="msg"></div>';
