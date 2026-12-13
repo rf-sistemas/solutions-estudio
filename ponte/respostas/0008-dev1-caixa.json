@@ -1,0 +1,70 @@
+{
+ "pedido": "0008-dev1-caixa",
+ "agente": "dev1-claude",
+ "acao": "caixa",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/49139464656",
+ "em": "2026-12-13T17:17:36.300Z",
+ "resultado": {
+  "status": 200,
+  "d": {
+   "itens": [
+    {
+     "id": 109,
+     "dados": {
+      "titulo": "CNPJ: recusar letras fora do ASCII que viram A–Z na maiúscula (achado B-05 do D3)",
+      "tentativa": 1
+     },
+     "agente": "dev1-claude",
+     "estado": "executada",
+     "motivo": "executar",
+     "tarefa": "TSK-20261213-DEV102",
+     "criado_em": "2026-12-13T14:59:02.500172+00:00",
+     "seq_atual": 8
+    },
+    {
+     "id": 113,
+     "dados": {
+      "de": "joana",
+      "seq": 3,
+      "texto": "Joana: esta tarefa é o teste de ida e volta da OD 015. Entregue com testes e me avise pela nota."
+     },
+     "agente": "dev1-claude",
+     "estado": "aguardando_aprovacao",
+     "motivo": "informar",
+     "tarefa": "TSK-20261213-4Y611B",
+     "criado_em": "2026-12-13T15:58:12.585344+00:00",
+     "seq_atual": 39
+    },
+    {
+     "id": 122,
+     "dados": {
+      "titulo": "Teste Joana OD 015 — função formatarTelefone",
+      "tentativa": 1
+     },
+     "agente": "dev1-claude",
+     "estado": "atribuida",
+     "motivo": "executar",
+     "tarefa": "TSK-20261213-GWT7AE",
+     "criado_em": "2026-12-13T17:11:32.146566+00:00",
+     "seq_atual": 3
+    },
+    {
+     "id": 123,
+     "dados": {
+      "de": "joana",
+      "seq": 3,
+      "texto": "Joana: confirme o recebimento e entregue com testes."
+     },
+     "agente": "dev1-claude",
+     "estado": "atribuida",
+     "motivo": "informar",
+     "tarefa": "TSK-20261213-GWT7AE",
+     "criado_em": "2026-12-13T17:11:35.061703+00:00",
+     "seq_atual": 3
+    }
+   ]
+  }
+ },
+ "erro": null,
+ "log": []
+}

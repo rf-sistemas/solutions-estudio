@@ -1,0 +1,163 @@
+{
+ "pedido": "0009-gwt7ae-tarefa",
+ "agente": "dev1-claude",
+ "acao": "tarefa",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/49139464656",
+ "em": "2026-12-13T17:17:38.770Z",
+ "resultado": {
+  "status": 200,
+  "d": {
+   "seq": 3,
+   "cadeia": {
+    "eventos": 3,
+    "cadeia_ok": true,
+    "seq_continua": true,
+    "transicoes_ok": true,
+    "materializado_ok": true,
+    "decisoes_sem_prova": 0,
+    "humanos_sem_ancora": 0,
+    "publicada_sem_aprovacao": false
+   },
+   "estado": "atribuida",
+   "tarefa": "TSK-20261213-GWT7AE",
+   "eventos": [
+    {
+     "por": "joana",
+     "seq": 1,
+     "tipo": "estado",
+     "dados": {
+      "obs": null,
+      "estado": "criada"
+     },
+     "sha256": "b867a26782ee7ee3806d541642cfc4af9b2cae06785b9e133be26baba748ad26",
+     "emissor": "solutions-estudio",
+     "em_cliente": "2026-12-13T17:11:32+00:00",
+     "gravado_em": "2026-12-13T17:11:32.162363+00:00"
+    },
+    {
+     "por": "orquestrador",
+     "seq": 2,
+     "tipo": "estado",
+     "dados": {
+      "obs": null,
+      "estado": "atribuida"
+     },
+     "sha256": "a9a935194111a9f3ed9448d2e34ae7932a96d95f039fce4b8ea90ed977580a18",
+     "emissor": "solutions-estudio",
+     "em_cliente": "2026-12-13T17:11:32+00:00",
+     "gravado_em": "2026-12-13T17:11:32.166428+00:00"
+    },
+    {
+     "por": "joana",
+     "seq": 3,
+     "tipo": "nota",
+     "dados": {
+      "para": "dev1-claude",
+      "texto": "Joana: confirme o recebimento e entregue com testes."
+     },
+     "sha256": "9bdc7ccdafdff549c35a67710c42d4ee3d0124af67ea758c05425d0dd95ceb1e",
+     "emissor": "solutions-estudio",
+     "em_cliente": "2026-12-13T17:11:35.061703+00:00",
+     "gravado_em": "2026-12-13T17:11:35.06546+00:00"
+    }
+   ],
+   "revisor": "ia-propria",
+   "bloqueio": null,
+   "envelope": {
+    "custo": {
+     "brl": 0,
+     "usd": 0
+    },
+    "status": {
+     "atual": "atribuida",
+     "historico": [
+      {
+       "em": "2026-12-13T17:11:32Z",
+       "por": "joana",
+       "seq": 1,
+       "estado": "criada"
+      },
+      {
+       "em": "2026-12-13T17:11:32Z",
+       "por": "orquestrador",
+       "seq": 2,
+       "estado": "atribuida"
+      }
+     ]
+    },
+    "tarefa": {
+     "id": "TSK-20261213-GWT7AE",
+     "tipo": "desenvolvimento",
+     "titulo": "Teste Joana OD 015 — função formatarTelefone",
+     "criada_em": "2026-12-13T17:11:32Z",
+     "descricao": "Implementar função pura formatarTelefone para números brasileiros de 10 ou 11 dígitos, aceitando dígitos ASCII e formatação usual, retornando (DD) NNNN-NNNN ou (DD) NNNNN-NNNN. Rejeitar entradas inválidas e letras; documentar comportamento e testar casos válidos e inválidos. Somente homologação, sem dados reais, sem custos novos ou publicação em produção. Entregar código e evidências de testes.",
+     "chave_idempotencia": "joana-TSK-20261213-GWT7AE"
+    },
+    "testes": {
+     "resultado": "nao_executado"
+    },
+    "versao": {
+     "revisao": 1
+    },
+    "autoria": {
+     "autor": {
+      "id": "joana",
+      "tipo": "agente",
+      "papel": "operador"
+     },
+     "revisor": {
+      "id": "ia-propria",
+      "tipo": "agente",
+      "papel": "revisor"
+     },
+     "agente_responsavel": {
+      "id": "dev1-claude",
+      "tipo": "agente",
+      "papel": "desenvolvedor"
+     }
+    },
+    "decisao": {
+     "resultado": "pendente"
+    },
+    "projeto": {
+     "id": "teste",
+     "codigo": "TST",
+     "ambiente": "homologacao",
+     "dados_sensiveis": false
+    },
+    "execucao": {
+     "camada": "externa",
+     "modelo": "a-definir",
+     "modelos": [],
+     "provedor": "solutions",
+     "processamento": "nenhum"
+    },
+    "protocolo": "PTS/1.2",
+    "evidencias": [],
+    "permissoes": {
+     "nivel": "executar_homologacao",
+     "concedida_por": "joana"
+    },
+    "integridade": {
+     "alg": "HMAC-SHA256",
+     "emissor": "solutions-estudio",
+     "chave_id": "k1",
+     "assinatura": "60ada018ea75e3ae1be3e797bc7f24f6493f46ed0b758ab2fd0551ec6b947472"
+    },
+    "complexidade": {
+     "peso": 1,
+     "nivel": 1,
+     "risco": "baixo"
+    }
+   },
+   "executor": "dev1-claude",
+   "custo_usd": 0,
+   "tentativas": 0,
+   "proximo_seq": 4,
+   "reprovacoes_auditoria": 0,
+   "decisoes_conferidas": true
+  }
+ },
+ "erro": null,
+ "log": []
+}
