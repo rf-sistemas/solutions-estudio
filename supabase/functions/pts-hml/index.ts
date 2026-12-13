@@ -1,4 +1,8 @@
-// pts-hml v2.2 — API do REGISTRO CENTRAL PTS 1.2 · AMBIENTE DE HOMOLOGAÇÃO (Solutions Estúdio, OD 007; v2.2 na OD 009, 12/12/2026)
+// pts-hml v2.3 — API do REGISTRO CENTRAL PTS 1.2 · AMBIENTE DE HOMOLOGAÇÃO (Solutions Estúdio, OD 007; v2.2 na OD 009, 12/12/2026)
+// v2.3 (OD 011): E-N9 — corpo com chave fora do ASCII é recusado (o canônico só é único com chaves ASCII);
+// E-N10 — decisão humana só por POST /pts/v1/decisoes/{id} com o LOGIN do Renato (Supabase Auth): o servidor sela a decisão
+// com a âncora (HMAC com chave derivada da chave de serviço, que NÃO está no banco) e GET /pts/v1/tarefas/{id}/conferir
+// confere as âncoras — decisão forjada direto no banco fica sem âncora válida e aparece como violação.
 // v2.2 (E-N5, SELO-PTS/1.1 comum com a IAP v0.1.4): o selo é conferido sobre o TEXTO recebido, preservando o literal de cada
 // número (canonico.ts = cópia byte a byte do _shared/canonico.ts da IAP d57623f). Formas aceitas: decimal exato normalizado
 // (o contrato; é o que a IAP e o banco do Estúdio assinam) e JSON.stringify (agentes JS, como o agente de teste e a suíte do D3).
@@ -17,7 +21,42 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 
-const VERSAO = "pts-hml v2.2";
+const VERSAO = "pts-hml v2.3";
+// ---- âncora externa das decisões humanas (E-N10) ----
+// Chave = HMAC-SHA256(chave de serviço do projeto, "PTS-ANCORA/1"). A chave de serviço existe só no ambiente das funções.
+let _ancora: { k: string; id: string } | null = null;
+async function chaveAncora() {
+  if (_ancora) return _ancora;
+  const base = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (base.length < 20) throw new Error("chave de serviço ausente");
+  const k = await hmac(base, "PTS-ANCORA/1");
+  _ancora = { k, id: "srk1-" + (await sha256(k)).slice(0, 8) };
+  return _ancora;
+}
+const corpoAncora = (x: { decisao: number; tarefa: string; resultado: string; por: string; motivo: string; em: string }) =>
+  canonicoForma({ v: "PTS-ANCORA/1", decisao: x.decisao, tarefa: x.tarefa, resultado: x.resultado, por: x.por, motivo: x.motivo ?? "", em: x.em }, "normalizado");
+async function conferirAncoras(tarefa: string) {
+  const { k, id } = await chaveAncora();
+  const evs: any[] = await api("eventos_humanos", { tarefa });
+  const falhas: any[] = []; let decisoes = 0;
+  for (const e of evs) {
+    const d = e.dados || {};
+    const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
+    if (!decisao) continue;
+    decisoes++;
+    const a = d.ancora;
+    if (!a || a.chave !== id || typeof a.assinatura !== "string") { falhas.push({ seq: e.seq, motivo: "sem âncora válida" }); continue; }
+    const txt = corpoAncora({ decisao: Number(d.decisao), tarefa, resultado: d.resultado ?? d.estado, por: e.por, motivo: d.motivo ?? "", em: a.em });
+    if (!iguais(await hmac(k, txt), a.assinatura)) falhas.push({ seq: e.seq, motivo: "assinatura da âncora não confere" });
+  }
+  return { decisoes_humanas: decisoes, ancoras_ok: falhas.length === 0, falhas, chave: id };
+}
+// E-N9: o selo só é inequívoco com chaves ASCII (canonico.ts ordena por UTF-16, o banco por ponto de código)
+function chaveForaDoAscii(v: unknown): boolean {
+  if (v === null || typeof v !== "object") return false;
+  if (Array.isArray(v)) return v.some(chaveForaDoAscii);
+  return Object.entries(v as Record<string, unknown>).some(([k, x]) => /[^\x01-\x7f]/.test(k) || chaveForaDoAscii(x));
+}
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const storage = sb.storage;
 // chamada única ao banco: erro do banco vira exceção com o código do Postgres (mapeado em erroBanco)
@@ -104,6 +143,32 @@ Deno.serve(async (req) => {
   };
   try {
     if (rota === "/saude" || rota === "/") return J({ ok: true, servidor: VERSAO, ambiente: "homologacao", protocolo: "PTS/1.2" });
+    let m0: RegExpMatchArray | null;
+    // ---- E-N10: decisão humana — só com o login do Renato (Supabase Auth), nunca com token de agente ----
+    if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/decisoes\/(\d{1,12})$/))) {
+      const ini = await api("inicio", { token_sha256: "-", ip: (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim().slice(0, 64) });
+      if (ini.n < 0) { erro = "limite"; return await fim(J({ erro: "limite de chamadas por minuto" }, 429, { "Retry-After": "30" })); }
+      const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!jwt || jwt.length > 4000) { erro = "sem login"; return await fim(J({ erro: "faça o login de operador" }, 401)); }
+      const ru = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: "Bearer " + jwt } });
+      const usuario = ru.ok ? await ru.json().catch(() => null) : null;
+      const email = typeof usuario?.email === "string" ? usuario.email : "";
+      if (!email) { erro = "login inválido"; return await fim(J({ erro: "login inválido ou vencido" }, 401)); }
+      const humano = await api("humano_por_email", { email });
+      emissor = "humano:" + (humano || email.slice(0, 40));
+      if (!humano) { erro = "não decide"; return await fim(J({ erro: "este login não decide (só o Renato)" }, 403)); }
+      let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+      const resultado = c?.resultado, motivo = typeof c?.motivo === "string" ? c.motivo.slice(0, 500) : "";
+      if (!["aprovada", "rejeitada", "cancelada", "liberar_nova_tentativa"].includes(resultado)) { erro = "resultado"; return await fim(J({ erro: "resultado inválido" }, 422)); }
+      const d = await api("decisao", { id: m0[1] });
+      if (!d || !d.aberta) { erro = "decisão fechada"; return await fim(J({ erro: "decisão inexistente ou já tomada" }, 409)); }
+      const { k, id } = await chaveAncora();
+      const emA = new Date().toISOString();
+      const assinatura = await hmac(k, corpoAncora({ decisao: d.id, tarefa: d.tarefa, resultado, por: humano, motivo, em: emA }));
+      const r = await api("decidir", { decisao: d.id, resultado, por: humano, motivo, ancora: { chave: id, em: emA, assinatura } });
+      if (r?.erro) erro = r.erro;
+      return await fim(res(r));
+    }
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     // E-M2: emissor do token + contagem atômica da chamada numa ida só ao banco, ANTES de qualquer outra coisa
     const ini = await api("inicio", { token_sha256: tok && tok.length <= 200 ? await sha256(tok) : "-", ip: (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim().slice(0, 64) });
@@ -118,6 +183,7 @@ Deno.serve(async (req) => {
     let corpo: any = null;
     if (corpoTxt) { try { corpo = JSON.parse(corpoTxt); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); } }
     if (req.method === "POST" && (corpo === null || typeof corpo !== "object" || Array.isArray(corpo))) { erro = "corpo"; return await fim(J({ erro: "o corpo precisa ser um objeto JSON" }, 400)); }
+    if (corpo && chaveForaDoAscii(corpo)) { erro = "E-N9"; return await fim(J({ erro: "SELO-PTS: chave fora do ASCII não é aceita" }, 422)); }
     const exigirSelo = async () => { const m = await conferirSelo(corpo, emissor!, corpoTxt); if (m) { erro = m; return J({ erro: m }, 401); } return null; };
 
     let m: RegExpMatchArray | null;
@@ -141,6 +207,15 @@ Deno.serve(async (req) => {
       const r = await api("evento", { emissor, tarefa, seq: corpo.seq_esperada, por: corpo.por, em: corpo.em, evento: corpo.evento, corpo_sha: await sha256(canonico(corpo)) });
       if (r.erro) erro = r.erro;
       return await fim(res(r));
+    }
+    if (req.method === "GET" && (m = rota.match(/^\/pts\/v1\/tarefas\/([^/]{1,40})\/conferir$/))) {
+      // E-N10: cadeia (no banco) + âncoras das decisões humanas (aqui, com a chave que não está no banco)
+      const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });
+      if (!t) return await fim(J({ erro: "tarefa não encontrada" }, 404));
+      const cadeia = await api("cadeia", { tarefa: t.id });
+      const anc = await conferirAncoras(t.id);
+      const integra = !!(cadeia?.cadeia_ok && cadeia?.seq_continua && cadeia?.materializado_ok && cadeia?.transicoes_ok && anc.ancoras_ok);
+      return await fim(J({ tarefa: t.id, integra, cadeia, ancoras: anc }));
     }
     if (req.method === "GET" && (m = rota.match(/^\/pts\/v1\/tarefas\/([^/]{1,40})$/))) {
       const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });

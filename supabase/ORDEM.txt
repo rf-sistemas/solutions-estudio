@@ -1,5 +1,6 @@
 # Ordem de aplicação do SQL do Solutions Estúdio (banco solutions-estudio). Reconstrói o ambiente implantado (E-N4, OD 009).
 schema.sql
+estudio_publico_v1.sql
 mcp_joana.sql
 pts_hml.sql
 pts_hml_complementos.sql
@@ -11,4 +12,5 @@ pts_hml_v2_complementos.sql
 pts_hml_v2_api.sql
 pts_hml_v2_faltantes.sql
 pts_hml_v3.sql
+pts_hml_v4.sql
 # Preparado e NÃO aplicado (aguarda o Renato, porque muda o MCP que a Joana usa hoje): mcp_estudio_v3.sql + função mcp-estudio v3

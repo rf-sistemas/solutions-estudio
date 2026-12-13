@@ -1,0 +1,420 @@
+-- PTS 1.2 · registro de homologação — v4 (OD 011, Segurança e autonomia). 12–13/12/2026. Desenvolvedor 1.
+-- Corrige os achados da OD 010 (D3): E-N9 (chaves só ASCII no selo), E-N10 (autoria/transição no gatilho + âncora externa
+-- nas decisões humanas), E-N13 (versionamento ampliado, em estudio_publico_v1.sql). Prepara o revisor automático
+-- independente (A-N1) e a comunicação entre agentes por nota "para" (item "informar" na caixa). O PTS 1.2 não muda.
+-- Só o schema pts_hml (homologação) é alterado. Nenhuma regra de produção (public) é tocada.
+
+-- ---------- configuração ----------
+insert into pts_hml.config values
+ ('humanos_email', '{"renato.couto":"renato.couto@rflogistica.com.br"}'),   -- login (Supabase Auth) de cada humano que decide
+ ('ancora_desde', to_jsonb(now()))                                          -- eventos humanos a partir daqui exigem âncora
+on conflict (chave) do nothing;
+
+-- ---------- E-N9: SELO-PTS/1.1 só aceita chaves ASCII ----------
+-- O canonico.ts (IAP) ordena por unidade UTF-16 e o banco por ponto de código: só divergem com chaves fora do ASCII.
+-- Todas as chaves do PTS 1.2 são ASCII; qualquer chave fora do ASCII passa a ser recusada (aqui e no pts-hml v2.3),
+-- o que elimina a ambiguidade sem mudar o canônico dos dois lados.
+create or replace function pts_hml._canon(v jsonb) returns text language plpgsql immutable as $$
+declare t text := jsonb_typeof(v); r text;
+begin
+  if t = 'object' then
+    if exists (select 1 from jsonb_object_keys(v) k where k ~ '[^\x01-\x7f]') then
+      raise exception 'SELO-PTS: chave fora do ASCII não é aceita (E-N9)' using errcode = '22023'; end if;
+    select '{' || coalesce(string_agg(to_json(key)::text || ':' || pts_hml._canon(value), ',' order by key collate "C"), '') || '}'
+      into r from jsonb_each(v);
+    return r;
+  elsif t = 'array' then
+    select '[' || coalesce(string_agg(pts_hml._canon(value), ',' order by o), '') || ']' into r
+      from jsonb_array_elements(v) with ordinality as a(value, o);
+    return r;
+  elsif t = 'number' then
+    return trim_scale(v::text::numeric)::text;
+  else
+    return v::text;
+  end if;
+end $$;
+
+-- ---------- independência executor × revisor (A-N1 / R-PTS-02) ----------
+create or replace function pts_hml.mesmo_emissor(a text, b text) returns boolean language sql stable as $$
+  select coalesce((select x.emissor = y.emissor from pts_hml.agentes x, pts_hml.agentes y where x.id = a and y.id = b), false) $$;
+
+-- ---------- E-N10: o gatilho do evento confere autoria e transição, não só sequência e hash ----------
+-- Vale para QUALQUER caminho de gravação (inclusive INSERT direto por quem tem SQL):
+--  1) estado: a transição tem de existir a partir do último estado da cadeia;
+--  2) estado: em_execucao/executada só do executor; em_teste/aguardando_aprovacao só do revisor (≠ executor, emissor diferente);
+--     aprovada/rejeitada/publicada/cancelada só de humano;
+--  3) decisão humana: emissor do operador, decisão aberta desta tarefa e âncora (selo externo do pts-hml).
+--     A assinatura da âncora usa uma chave que NÃO está no banco; o pts-hml a confere (GET /pts/v1/tarefas/{id}/conferir).
+create or replace function pts_hml.evento_coerente() returns trigger language plpgsql as $$
+declare ant text; ult int; t pts_hml.tarefas; prev text; para text; humano boolean := pts_hml.e_humano(new.por);
+begin
+  select coalesce(max(seq),0) into ult from pts_hml.eventos where tarefa = new.tarefa;
+  select sha256 into ant from pts_hml.eventos where tarefa = new.tarefa and seq = ult;
+  if new.seq <> ult + 1 or new.sha256_anterior is distinct from ant
+     or new.sha256 <> pts_hml.hash_evento(new.sha256_anterior, new.tarefa, new.seq, new.tipo, new.dados, new.por, new.emissor) then
+    raise exception 'PTS: evento fora da cadeia (seq % depois de %)', new.seq, ult using errcode = '42501'; end if;
+  select * into t from pts_hml.tarefas where id = new.tarefa;
+  if new.tipo = 'estado' then
+    para := new.dados->>'estado';
+    select dados->>'estado' into prev from pts_hml.eventos where tarefa = new.tarefa and tipo = 'estado' order by seq desc limit 1;
+    -- única transição fora da tabela: a devolução da auditoria independente em aguardando_aprovacao (E-N3, decisão da
+    -- Coordenação), só pelo orquestrador; ela devolve para correção, nunca aprova.
+    if (prev is null and para is distinct from 'criada')
+       or (prev is not null and not pts_hml.transicao_ok(prev, para)
+           and not (prev = 'aguardando_aprovacao' and para = 'erro' and new.por = 'orquestrador')) then
+      raise exception 'PTS (E-N10): transição % → % não existe', coalesce(prev,'—'), coalesce(para,'?') using errcode = '42501'; end if;
+    if t.id is not null then
+      if para in ('em_execucao','executada') and new.por is distinct from t.executor then
+        raise exception 'PTS (E-N10): % só pelo executor', para using errcode = '42501'; end if;
+      if para in ('em_teste','aguardando_aprovacao') and (new.por is distinct from t.revisor or t.revisor = t.executor or pts_hml.mesmo_emissor(t.executor, t.revisor)) then
+        raise exception 'PTS (E-N10): % só pelo revisor independente', para using errcode = '42501'; end if;
+    end if;
+    if para in ('aprovada','rejeitada','publicada','cancelada') and not humano then
+      raise exception 'PTS (E-N10): % só por humano', para using errcode = '42501'; end if;
+  end if;
+  -- decisão humana = estado terminal por humano ou qualquer evento de humano que cite uma decisão (ex.: liberar nova tentativa).
+  -- A criação da tarefa com autoria humana (criada/atribuida do envelope) não é decisão e não precisa de âncora.
+  if humano and ((new.tipo = 'estado' and para in ('aprovada','rejeitada','publicada','cancelada')) or new.dados ? 'decisao') then
+    if new.emissor <> 'solutions-estudio-operador' or coalesce(new.dados #>> '{ancora,assinatura}','') !~ '^[0-9a-f]{64}$'
+       or not exists (select 1 from pts_hml.decisoes d where d.id = (new.dados->>'decisao')::bigint and d.tarefa = new.tarefa and d.decidido_em is null) then
+      raise exception 'PTS (E-N10): evento de humano sem decisão aberta ou sem âncora' using errcode = '42501'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists evento_coerente on pts_hml.eventos;
+create trigger evento_coerente before insert on pts_hml.eventos for each row execute function pts_hml.evento_coerente();
+
+-- conferência da cadeia: também refaz as transições e conta eventos de humano sem âncora (desde ancora_desde)
+create or replace function pts_hml.conferir_cadeia(p_tarefa text) returns jsonb language sql stable as $$
+  with e as (select *, lag(sha256) over (order by seq) ant_real from pts_hml.eventos where tarefa = p_tarefa),
+  s as (select seq, por, dados->>'estado' para, lag(dados->>'estado') over (order by seq) de from e where tipo = 'estado'),
+  c as (select count(*) n, bool_and(sha256_anterior is not distinct from ant_real
+               and sha256 = pts_hml.hash_evento(sha256_anterior, tarefa, seq, tipo, dados, por, emissor)) ok,
+               coalesce(max(seq),0) = count(*) cont, coalesce(max(seq),0) mx,
+               (select dados->>'estado' from e e2 where e2.tipo = 'estado' order by seq desc limit 1) est,
+               coalesce(sum(case when tipo = 'custo' then pts_hml.num_ou_nulo(dados->>'usd') end),0) usd,
+               count(*) filter (where tipo = 'evidencia') ev,
+               count(*) filter (where pts_hml.e_humano(por) and (dados ? 'decisao' or (tipo = 'estado' and dados->>'estado' in ('aprovada','rejeitada','publicada','cancelada'))) and gravado_em >= (pts_hml.cfg('ancora_desde') #>> '{}')::timestamptz
+                                  and coalesce(dados #>> '{ancora,assinatura}','') !~ '^[0-9a-f]{64}$') sem_ancora from e)
+  select jsonb_build_object('eventos', c.n, 'cadeia_ok', c.ok, 'seq_continua', c.cont,
+    'materializado_ok', t.seq = c.mx and t.estado = coalesce(c.est,'criada') and t.custo_usd = c.usd and t.evidencias = c.ev,
+    'transicoes_ok', coalesce((select bool_and(case when de is null then para = 'criada' else pts_hml.transicao_ok(de, para) or (de = 'aguardando_aprovacao' and para = 'erro' and por = 'orquestrador') end) from s), true),
+    'humanos_sem_ancora', c.sem_ancora)
+  from c, pts_hml.tarefas t where t.id = p_tarefa $$;
+
+-- ---------- registrar_evento v4 ----------
+create or replace function pts_hml.registrar_evento(p_emissor text, p_tarefa text, p_seq int, p_por text, p_em timestamptz, p_evento jsonb, p_corpo_sha text)
+returns jsonb language plpgsql as $$
+declare e pts_hml.emissores; t pts_hml.tarefas; ex pts_hml.eventos; v_tipo text := p_evento->>'tipo'; para text; v_seq int;
+  humano boolean; orq boolean; teto numeric := (pts_hml.cfg('teto_usd_tarefa'))::text::numeric;
+  janela int := (pts_hml.cfg('janela_relogio_min'))::text::int; res text; usd numeric; auditor boolean; ent jsonb;
+begin
+  select * into e from pts_hml.emissores where id = p_emissor and ativo;
+  if e.id is null then return jsonb_build_object('status',403,'erro','emissor inativo'); end if;
+  select * into t from pts_hml.tarefas where id = p_tarefa for update;          -- trava: um evento por vez por tarefa
+  if t.id is null or not t.projeto = any (e.projetos) then return jsonb_build_object('status',404,'erro','tarefa não encontrada'); end if;
+  -- ator: só os agentes do próprio emissor; humano só pelo emissor do operador e só quem está na lista de humanos (E-N6)
+  humano := e.pode_humano and not (p_por = any (e.agentes));
+  if humano and not pts_hml.e_humano(p_por) then
+    return jsonb_build_object('status',403,'erro','E-N6: ' || p_por || ' não está na lista de humanos que decidem'); end if;
+  -- OD 011 (E-N10): decisão humana só com âncora (selo externo do pts-hml depois do login do Renato), nunca por evento comum
+  if humano and (p_evento->'ancora') is null then
+    return jsonb_build_object('status',403,'erro','E-N10: decisão humana só pela rota de decisão do pts-hml (login do Renato + selo externo)'); end if;
+  orq := e.pode_orquestrar and p_por = 'orquestrador';
+  if not (p_por = any (e.agentes) or humano or orq) then
+    return jsonb_build_object('status',403,'erro','este emissor não pode agir como ' || p_por); end if;
+  auditor := pts_hml.e_auditor(p_por);
+  -- R-PTS-08: permissão vencida bloqueia agentes (o humano continua podendo decidir)
+  if not humano and t.permissao_expira is not null and t.permissao_expira < now() then
+    return jsonb_build_object('status',403,'erro','R-PTS-08: permissão da tarefa venceu'); end if;
+  -- papel e regra, antes do seq
+  if v_tipo = 'estado' then
+    para := p_evento->>'estado';
+    -- E-N7: R-PTS-09 também na transição (tarefas herdadas com o auditor como executor/revisor não andam pelas mãos dele)
+    if auditor and para is not null then return jsonb_build_object('status',403,'erro','R-PTS-09: o auditor independente não muda o estado da tarefa'); end if;
+    if para = 'cancelada' and not humano then return jsonb_build_object('status',403,'erro','E-A1/R-PTS-01: só o humano cancela'); end if;
+    if para = 'erro' and not (p_por = t.executor or orq) then return jsonb_build_object('status',403,'erro','E-A1: só o executor ou o orquestrador registram erro'); end if;
+    if para = 'erro' and not orq and t.estado <> 'em_execucao' then return jsonb_build_object('status',422,'erro','o executor só registra erro durante a execução'); end if;
+    if para in ('em_execucao','executada') and p_por <> t.executor then return jsonb_build_object('status',403,'erro','só o agente responsável'); end if;
+    if para in ('em_teste','aguardando_aprovacao') and (t.revisor is null or p_por <> t.revisor or p_por = t.executor) then
+      return jsonb_build_object('status',403,'erro','R-PTS-02: só o revisor, que não é o executor'); end if;
+    if para in ('em_teste','aguardando_aprovacao') and pts_hml.mesmo_emissor(t.executor, t.revisor) then
+      return jsonb_build_object('status',403,'erro','R-PTS-02 (OD 011): revisor e executor não podem ser do mesmo emissor'); end if;
+    if para in ('aprovada','rejeitada','publicada') and not humano then return jsonb_build_object('status',403,'erro','R-PTS-01: só humano'); end if;
+    if para = 'atribuida' and not (orq or humano) then return jsonb_build_object('status',403,'erro','só o orquestrador ou o operador atribuem'); end if;
+    if para is null or not pts_hml.transicao_ok(t.estado, para) then return jsonb_build_object('status',422,'erro', t.estado || ' → ' || coalesce(para,'?') || ' não existe'); end if;
+    -- R-PTS-03 presa à entrega atual (E-N1/E-N2): teste aprovado do revisor DEPOIS da entrega e evidência DESTA tentativa
+    if para = 'aguardando_aprovacao' then
+      ent := pts_hml._entrega_atual(p_tarefa);
+      if (ent->>'entrega')::int <= (ent->>'inicio')::int then
+        return jsonb_build_object('status',422,'erro','R-PTS-03: a tentativa atual não tem entrega (executada)'); end if;
+      if (ent->>'teste_revisor') is distinct from 'aprovado' then
+        return jsonb_build_object('status',422,'erro','R-PTS-03: precisa de teste aprovado do revisor registrado depois da entrega atual'); end if;
+      if (ent->>'evidencias')::int = 0 then
+        return jsonb_build_object('status',422,'erro','R-PTS-03: precisa de ao menos uma evidência da tentativa atual'); end if;
+    end if;
+    -- E-M6/E-M7/E-N3: com limite atingido, só a decisão do Renato destrava (ou o humano cancela)
+    if t.bloqueio is not null and not (humano and para = 'cancelada') then
+      return jsonb_build_object('status',423,'erro','tarefa travada: ' || t.bloqueio || ' — aguarda a decisão do Renato'); end if;
+  elsif v_tipo = 'teste' then
+    res := p_evento #>> '{testes,resultado}';
+    if res is null or res not in ('aprovado','reprovado','parcial','nao_executado') then return jsonb_build_object('status',422,'erro','resultado de teste inválido'); end if;
+    if p_por = t.executor then return jsonb_build_object('status',403,'erro','R-PTS-02: o executor não testa a própria entrega'); end if;
+    if not (p_por = t.revisor or auditor) then return jsonb_build_object('status',403,'erro','só o revisor ou a auditoria independente registram teste'); end if;
+    if not auditor and pts_hml.mesmo_emissor(t.executor, t.revisor) then
+      return jsonb_build_object('status',403,'erro','R-PTS-02 (OD 011): revisor e executor não podem ser do mesmo emissor'); end if;
+    if (p_evento #>> '{testes,origem}') = 'auditoria_independente' and not auditor then
+      return jsonb_build_object('status',403,'erro','R-PTS-10: origem auditoria_independente é só da auditoria'); end if;
+    if auditor and coalesce(p_evento #>> '{testes,origem}','') <> 'auditoria_independente' then
+      return jsonb_build_object('status',422,'erro','R-PTS-10: teste da auditoria precisa de origem auditoria_independente'); end if;
+    if auditor and (coalesce(p_evento #>> '{testes,suite,commit}','') !~ '^[0-9a-f]{7,40}$' or coalesce(p_evento #>> '{testes,suite,repositorio}','') = '') then
+      return jsonb_build_object('status',422,'erro','R-PTS-10: auditoria independente precisa de testes.suite com repositório e commit'); end if;
+    if t.bloqueio is not null then return jsonb_build_object('status',423,'erro','tarefa travada: ' || t.bloqueio); end if;
+  elsif v_tipo = 'custo' then
+    usd := pts_hml.num_ou_nulo(p_evento #>> '{custo,usd}');
+    if usd is null or usd < 0 or usd > 1000 then return jsonb_build_object('status',422,'erro','custo.usd precisa ser número entre 0 e 1000'); end if;
+    if not (p_por in (t.executor, coalesce(t.revisor,'')) or orq) or auditor then return jsonb_build_object('status',403,'erro','custo só do executor, do revisor ou do orquestrador'); end if;
+  elsif v_tipo = 'evidencia' then
+    if coalesce(p_evento #>> '{evidencia,sha256}','') !~ '^[0-9a-f]{64}$' or coalesce(p_evento #>> '{evidencia,ref}','') = '' then
+      return jsonb_build_object('status',422,'erro','evidência precisa de ref e sha256'); end if;
+    if not (p_por in (t.executor, coalesce(t.revisor,'')) or auditor) then return jsonb_build_object('status',403,'erro','evidência só do executor, do revisor ou da auditoria'); end if;
+  elsif v_tipo = 'modelos' then
+    if coalesce(p_evento->>'processamento','') not in ('local','externo','misto','nenhum') then return jsonb_build_object('status',422,'erro','processamento inválido'); end if;
+    if jsonb_typeof(coalesce(p_evento->'modelos','[]')) <> 'array' then return jsonb_build_object('status',422,'erro','modelos precisa ser lista'); end if;
+    if p_por <> t.executor or auditor then return jsonb_build_object('status',403,'erro','modelos só do executor'); end if;
+    if t.dados_sensiveis and (p_evento->>'processamento') in ('externo','misto') then
+      return jsonb_build_object('status',422,'erro','R-PTS-04: dado sensível com processamento externo'); end if;
+  elsif v_tipo = 'nota' then
+    if coalesce(p_evento->>'texto','') = '' then return jsonb_build_object('status',422,'erro','nota sem texto'); end if;
+    -- OD 011: comunicação entre agentes — nota com "para" vira item "informar" na caixa do outro participante
+    if p_evento ? 'para' then
+      if p_evento->>'para' not in (t.executor, coalesce(t.revisor,'')) or p_evento->>'para' = p_por then
+        return jsonb_build_object('status',422,'erro','nota "para" só a outro participante da tarefa (executor ou revisor)'); end if;
+      if not exists (select 1 from pts_hml.agentes where id = p_evento->>'para' and ativo) then
+        return jsonb_build_object('status',422,'erro','destinatário da nota não é agente ativo'); end if;
+    end if;
+  else
+    return jsonb_build_object('status',422,'erro','tipo de evento desconhecido');
+  end if;
+  -- ordem
+  if p_seq <= t.seq then
+    select * into ex from pts_hml.eventos where tarefa = p_tarefa and seq = p_seq;
+    return jsonb_build_object('status',409,'seq',t.seq,'idempotente', ex.corpo_sha256 is not distinct from p_corpo_sha and p_corpo_sha is not null,
+      'erro', case when ex.corpo_sha256 is not distinct from p_corpo_sha and p_corpo_sha is not null then null else 'fora de ordem: o próximo seq é ' || (t.seq+1) end);
+  end if;
+  if p_seq <> t.seq + 1 then return jsonb_build_object('status',409,'seq',t.seq,'erro','fora de ordem: o próximo seq é ' || (t.seq+1)); end if;
+  if p_em is null or abs(extract(epoch from (now() - p_em))) > janela * 60 then
+    return jsonb_build_object('status',422,'erro','relógio do evento fora da janela de ' || janela || ' min'); end if;
+  -- gravação e orquestração
+  if v_tipo = 'estado' then
+    v_seq := pts_hml._gravar(p_tarefa, 'estado', jsonb_build_object('estado', para, 'obs', p_evento->'obs')
+      || case when humano then jsonb_build_object('decisao', p_evento->'decisao', 'resultado', para, 'motivo', p_evento->'motivo', 'ancora', p_evento->'ancora') else '{}'::jsonb end,
+      p_por, p_emissor, p_em, p_corpo_sha);
+    update pts_hml.tarefas set estado = para where id = p_tarefa;
+    if para = 'atribuida' then
+      insert into pts_hml.caixa (agente, tarefa, motivo, dados) values (t.executor, p_tarefa, case when t.tentativas + t.reprovacoes_auditoria > 0 then 'corrigir' else 'executar' end, jsonb_build_object('tentativa', t.tentativas + 1));
+    elsif para = 'executada' then
+      if t.revisor is null then insert into pts_hml.decisoes (tarefa, motivo, detalhe) values (p_tarefa, 'sem_revisor', 'Entrega sem revisor definido (R-PTS-02).');
+      else insert into pts_hml.caixa (agente, tarefa, motivo, dados) values (t.revisor, p_tarefa, 'auditar', jsonb_build_object('tentativa', t.tentativas + 1)); end if;
+    elsif para = 'aguardando_aprovacao' then
+      insert into pts_hml.decisoes (tarefa, motivo, detalhe) values (p_tarefa, 'aprovacao', 'Teste aprovado com evidência da entrega atual. Aprovar ou rejeitar.');
+    elsif para = 'erro' then
+      perform pts_hml._apos_falha(p_tarefa, jsonb_build_object('motivo', coalesce(p_evento->>'obs','erro registrado por ' || p_por)));
+    end if;
+  elsif v_tipo = 'teste' then
+    v_seq := pts_hml._gravar(p_tarefa, 'teste', p_evento->'testes', p_por, p_emissor, p_em, p_corpo_sha);
+    if not auditor then update pts_hml.tarefas set ultimo_teste = res where id = p_tarefa; end if;
+    if res in ('reprovado','parcial') and auditor then
+      -- E-N3 (decisão da Coordenação, R-PTS-09 vigente): a reprovação da auditoria devolve para correção
+      -- sem consumir tentativa de execução; contagem própria com limite (sem ciclo infinito).
+      if t.estado in ('executada','em_teste','aguardando_aprovacao') then
+        perform pts_hml._apos_reprovacao_auditoria(p_tarefa, p_evento->'testes', p_por);
+      end if;
+    elsif res in ('reprovado','parcial') and t.estado in ('em_teste','executada') then
+      perform pts_hml._gravar(p_tarefa, 'estado', jsonb_build_object('estado','erro','obs','teste ' || res || ' por ' || p_por || ' — devolvido ao responsável'), 'orquestrador', 'solutions-estudio', now(), null);
+      update pts_hml.tarefas set estado = 'erro' where id = p_tarefa;
+      perform pts_hml._apos_falha(p_tarefa, p_evento->'testes');
+    end if;
+  elsif v_tipo = 'custo' then
+    v_seq := pts_hml._gravar(p_tarefa, 'custo', p_evento->'custo', p_por, p_emissor, p_em, p_corpo_sha);
+    update pts_hml.tarefas set custo_usd = custo_usd + usd where id = p_tarefa;
+    if t.custo_usd + usd > teto and t.bloqueio is null then          -- E-M7: o teto trava a tarefa
+      update pts_hml.tarefas set bloqueio = 'limite_custo' where id = p_tarefa;
+      insert into pts_hml.decisoes (tarefa, motivo, detalhe) values (p_tarefa, 'limite_custo', 'Custo acumulado US$ ' || (t.custo_usd + usd) || ' passou do teto US$ ' || teto || '.');
+    end if;
+  elsif v_tipo = 'evidencia' then
+    v_seq := pts_hml._gravar(p_tarefa, 'evidencia', p_evento->'evidencia', p_por, p_emissor, p_em, p_corpo_sha);
+    update pts_hml.tarefas set evidencias = evidencias + 1 where id = p_tarefa;
+  elsif v_tipo = 'modelos' then
+    v_seq := pts_hml._gravar(p_tarefa, 'modelos', jsonb_build_object('processamento', p_evento->'processamento', 'modelos', p_evento->'modelos'), p_por, p_emissor, p_em, p_corpo_sha);
+    update pts_hml.tarefas set processamento = p_evento->>'processamento' where id = p_tarefa;
+  else
+    v_seq := pts_hml._gravar(p_tarefa, 'nota', jsonb_build_object('texto', left(p_evento->>'texto', 4000))
+      || case when p_evento ? 'para' then jsonb_build_object('para', p_evento->>'para') else '{}'::jsonb end, p_por, p_emissor, p_em, p_corpo_sha);
+    if p_evento ? 'para' then
+      insert into pts_hml.caixa (agente, tarefa, motivo, dados) values (p_evento->>'para', p_tarefa, 'informar',
+        jsonb_build_object('de', p_por, 'seq', v_seq, 'texto', left(p_evento->>'texto', 4000)));
+    end if;
+  end if;
+  select * into t from pts_hml.tarefas where id = p_tarefa;
+  return jsonb_build_object('status',201,'seq',v_seq,'seq_atual',t.seq,'estado',t.estado);
+end $$;
+
+
+-- ---------- decisão humana (E-N6 + E-N10): só com âncora; a âncora só nasce no pts-hml depois do login do Renato ----------
+drop function if exists pts_hml.decidir(bigint, text, text, text);
+create or replace function pts_hml.decidir(p_decisao bigint, p_resultado text, p_por text, p_motivo text, p_ancora jsonb) returns jsonb language plpgsql as $$
+declare d pts_hml.decisoes; r jsonb; t pts_hml.tarefas; v_seq int;
+begin
+  if not pts_hml.e_humano(p_por) then return jsonb_build_object('status',403,'erro','E-N6: ' || coalesce(p_por,'?') || ' não está na lista de humanos que decidem'); end if;
+  if coalesce(p_ancora->>'assinatura','') !~ '^[0-9a-f]{64}$' then
+    return jsonb_build_object('status',403,'erro','E-N10: decisão sem âncora — só pela rota de decisão do pts-hml com o login do Renato'); end if;
+  select * into d from pts_hml.decisoes where id = p_decisao for update;
+  if d.id is null or d.decidido_em is not null then return jsonb_build_object('status',409,'erro','decisão inexistente ou já tomada'); end if;
+  select * into t from pts_hml.tarefas where id = d.tarefa for update;
+  if p_resultado = 'cancelada' or (d.motivo = 'aprovacao' and p_resultado in ('aprovada','rejeitada')) then
+    r := pts_hml.registrar_evento('solutions-estudio-operador', d.tarefa, t.seq + 1, p_por, now(),
+      jsonb_build_object('tipo','estado','estado',p_resultado,'obs',p_motivo,'decisao',d.id,'motivo',p_motivo,'ancora',p_ancora), null);
+  elsif p_resultado = 'liberar_nova_tentativa' and d.motivo in ('limite_tentativas','limite_custo','limite_auditoria','agente_indisponivel','agente_parado','impedimento') then
+    v_seq := pts_hml._gravar(d.tarefa, 'nota', jsonb_build_object('texto', 'Decisão ' || d.id || ' (' || d.motivo || '): liberado por ' || p_por || ' — ' || coalesce(p_motivo,''),
+                             'decisao', d.id, 'resultado', p_resultado, 'motivo', p_motivo, 'ancora', p_ancora),
+                             p_por, 'solutions-estudio-operador', now(), null);
+    update pts_hml.tarefas set bloqueio = null,
+      tentativas = case when d.motivo = 'limite_tentativas' then 0 else tentativas end,
+      reprovacoes_auditoria = case when d.motivo = 'limite_auditoria' then 0 else reprovacoes_auditoria end
+     where id = d.tarefa;
+    if t.estado = 'erro' then
+      r := pts_hml.registrar_evento('solutions-estudio', d.tarefa, v_seq + 1, 'orquestrador', now(), jsonb_build_object('tipo','estado','estado','atribuida','obs','liberado por ' || p_por), null);
+    else
+      r := jsonb_build_object('status',201,'seq',v_seq,'seq_atual',v_seq,'estado',t.estado);
+    end if;
+  else return jsonb_build_object('status',422,'erro','decisão não cabe neste caso'); end if;
+  if (r->>'status')::int <> 201 then raise exception 'decisão não aplicada: %', r::text using errcode = 'P0001'; end if;
+  update pts_hml.decisoes set decidido_em = now(), decisao = p_resultado, por = p_por where id = p_decisao;
+  return r;
+end $$;
+-- a forma antiga (sem âncora) continua existindo só para recusar com mensagem clara
+create or replace function pts_hml.decidir(p_decisao bigint, p_resultado text, p_por text, p_motivo text) returns jsonb language sql as $$
+  select jsonb_build_object('status',403,'erro','E-N10: decisão humana só pela rota de decisão do pts-hml (login do Renato + selo externo)') $$;
+
+-- ---------- A-N1: revisor automático independente (emissor, token e chave próprios) ----------
+do $$
+declare tok text; k text;
+begin
+  if not exists (select 1 from pts_hml.emissores where id = 'revisor-auto') then
+    tok := 'hml_revisor_auto_' || encode(extensions.gen_random_bytes(32),'hex');
+    k := encode(extensions.gen_random_bytes(32),'hex');
+    perform vault.create_secret(tok, 'pts_hml_token:revisor-auto', 'Revisor automático do Estúdio (OD 011) — só projeto teste');
+    perform vault.create_secret(k, 'pts_hml_hmac:revisor-auto:k1', 'Chave HMAC do revisor automático (OD 011)');
+    insert into pts_hml.emissores (id, nome, token_sha256, ativo, agentes, projetos, pode_humano, pode_orquestrar)
+      values ('revisor-auto', 'Revisor automático do Estúdio (OD 011)', encode(extensions.digest(tok,'sha256'),'hex'), true,
+              array['revisor-auto'], array['teste'], false, false);
+    insert into pts_hml.chaves (emissor, chave_id, vault_nome, ativa) values ('revisor-auto', 'k1', 'pts_hml_hmac:revisor-auto:k1', true);
+  end if;
+end $$;
+insert into pts_hml.agentes (id, emissor, modo, endpoint, ativo, prazo_aceite_min, prazo_execucao_min, max_acionamentos, obs) values
+ ('revisor-auto','revisor-auto','webhook','https://lxotkjkthjviuectamtl.supabase.co/functions/v1/pts-revisor-auto',false,5,15,3,
+  'Revisor automático (OD 011, A-N1): confere a entrega do executor contra os critérios de aceite da tarefa. Juízo por modelo desligado.')
+on conflict (id) do nothing;
+
+create or replace function public.pts_api(op text, p jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pts_hml, extensions, pg_catalog as $$
+declare r jsonb; e record; t pts_hml.tarefas; c record;
+begin
+  if op = 'inicio' then
+    select id, agentes, projetos into e from pts_hml.emissores
+      where token_sha256 = p->>'token_sha256' and ativo and (expira_em is null or expira_em > now());
+    return jsonb_build_object(
+      'emissor', case when e.id is null then null else jsonb_build_object('id', e.id, 'agentes', to_jsonb(e.agentes), 'projetos', to_jsonb(e.projetos)) end,
+      'n', pts_hml.consumir_taxa(case when e.id is null then 'anon:' || coalesce(p->>'ip','?') else 'em:' || e.id end,
+                                 case when e.id is null then (pts_hml.cfg('taxa_min_anonimo'))::text::int else (pts_hml.cfg('taxa_min_emissor'))::text::int end),
+      'limite', case when e.id is null then pts_hml.cfg('taxa_min_anonimo') else pts_hml.cfg('taxa_min_emissor') end);
+  elsif op = 'chave' then
+    select k.origem, k.env_nome, s.decrypted_secret seg into c from pts_hml.chaves k left join vault.decrypted_secrets s on s.name = k.vault_nome
+     where k.emissor = p->>'emissor' and k.chave_id = p->>'chave_id' and k.ativa;
+    if c.origem is null then return null; end if;
+    return jsonb_build_object('origem', c.origem, 'env_nome', c.env_nome, 'seg', case when c.origem = 'vault' then c.seg end);
+  elsif op = 'criar' then
+    return pts_hml.criar_tarefa(p->>'emissor', p->>'idem', p->'envelope', p->>'corpo_sha');
+  elsif op = 'evento' then
+    return pts_hml.registrar_evento(p->>'emissor', p->>'tarefa', (p->>'seq')::int, p->>'por', (p->>'em')::timestamptz, p->'evento', p->>'corpo_sha');
+  elsif op = 'tarefa' then
+    select * into t from pts_hml.tarefas where id = p->>'tarefa' and projeto in (select jsonb_array_elements_text(p->'projetos'));
+    if t.id is null then return null; end if;
+    return jsonb_build_object('tarefa', t.id, 'estado', t.estado, 'seq', t.seq, 'proximo_seq', t.seq + 1, 'executor', t.executor, 'revisor', t.revisor,
+      'tentativas', t.tentativas, 'reprovacoes_auditoria', t.reprovacoes_auditoria, 'custo_usd', t.custo_usd, 'bloqueio', t.bloqueio, 'envelope', t.envelope,
+      'eventos', (select coalesce(jsonb_agg(jsonb_build_object('seq',v.seq,'tipo',v.tipo,'dados',v.dados,'por',v.por,'emissor',v.emissor,
+                   'em_cliente',v.em_cliente,'gravado_em',v.gravado_em,'sha256',v.sha256) order by v.seq), '[]') from pts_hml.eventos v where v.tarefa = t.id),
+      'cadeia', pts_hml.conferir_cadeia(t.id));
+  elsif op = 'listar' then
+    return jsonb_build_object('tarefas', coalesce((select jsonb_agg(to_jsonb(x) order by x.atualizado_em desc) from (
+      select id, projeto, estado, seq, executor, revisor, camada, processamento, peso, tentativas, reprovacoes_auditoria, custo_usd, bloqueio, atualizado_em
+        from pts_hml.tarefas where projeto in (select jsonb_array_elements_text(p->'projetos'))
+         and (coalesce(p->>'estado','') = '' or estado = p->>'estado') and (coalesce(p->>'projeto','') = '' or projeto = p->>'projeto')
+       order by atualizado_em desc limit 200) x), '[]'));
+  elsif op = 'caixa' then
+    return jsonb_build_object('itens', coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from (
+      select c2.id, c2.agente, c2.tarefa, c2.motivo, c2.dados, c2.criado_em, t2.estado, t2.seq as seq_atual
+        from pts_hml.caixa c2 join pts_hml.tarefas t2 on t2.id = c2.tarefa
+       where c2.recebido_em is null and c2.agente in (select jsonb_array_elements_text(p->'agentes'))
+         and t2.projeto in (select jsonb_array_elements_text(p->'projetos')) order by c2.id limit 100) x), '[]'));
+  elsif op = 'recebido' then
+    update pts_hml.caixa set recebido_em = now(), encerrado = 'recebido pelo agente'
+     where id = (p->>'id')::bigint and recebido_em is null and agente in (select jsonb_array_elements_text(p->'agentes')) returning jsonb_build_object('ok', true, 'id', id) into r;
+    return r;
+  elsif op = 'batimento' then
+    with u as (update pts_hml.agentes set ultimo_batimento = now(), situacao = 'disponivel' where emissor = p->>'emissor' returning id)
+    select coalesce(jsonb_agg(id), '[]') into r from u;
+    return jsonb_build_object('ok', true, 'agentes', r);
+  elsif op = 'agentes' then
+    return jsonb_build_object('agentes', coalesce((select jsonb_agg(jsonb_build_object('id',id,'modo',modo,'ativo',ativo,'situacao',situacao,'ultimo_batimento',ultimo_batimento) order by id)
+      from pts_hml.agentes where emissor = p->>'emissor'), '[]'));
+  elsif op = 'arquivo_pre' then
+    if not exists (select 1 from pts_hml.tarefas where id = p->>'tarefa' and projeto in (select jsonb_array_elements_text(p->'projetos'))) then return null; end if;
+    return jsonb_build_object('max', pts_hml.cfg('arquivo_max_bytes'),
+      'caminho', (select caminho from pts_hml.arquivos where tarefa = p->>'tarefa' and sha256 = p->>'sha256'));
+  elsif op = 'arquivo' then
+    insert into pts_hml.arquivos (sha256, tarefa, nome, caminho, bytes, emissor)
+      values (p->>'sha256', p->>'tarefa', p->>'nome', p->>'caminho', (p->>'bytes')::int, p->>'emissor') on conflict do nothing;
+    return jsonb_build_object('ok', true);
+  elsif op = 'log' then
+    insert into pts_hml.api_log (emissor, metodo, rota, status, ms, erro)
+      values (p->>'emissor', p->>'metodo', left(p->>'rota', 200), (p->>'status')::int, (p->>'ms')::int, left(p->>'erro', 300));
+    return null;
+  elsif op = 'segredo_agente_teste' then
+    -- E-N8: só as credenciais dos próprios emissores de teste; a chave de selo do Estúdio não sai mais do banco
+    if p->>'nome' not in ('pts_hml_token:teste-executor','pts_hml_hmac:teste-executor:k1','pts_hml_token:teste-revisor',
+                          'pts_hml_hmac:teste-revisor:k1','pts_hml_token:revisor-auto','pts_hml_hmac:revisor-auto:k1') then return null; end if;
+    return to_jsonb((select decrypted_secret from vault.decrypted_secrets where name = p->>'nome'));
+  elsif op = 'decidir' then
+    -- OD 011 (E-N10): só a rota de decisão do pts-hml chama, depois de conferir o login do Renato e selar com a chave externa
+    return pts_hml.decidir((p->>'decisao')::bigint, p->>'resultado', p->>'por', p->>'motivo', p->'ancora');
+  elsif op = 'humano_por_email' then
+    -- OD 011: login do Supabase Auth → id do humano que decide (só se estiver na lista de humanos e for operador ativo)
+    return (select to_jsonb(h.key) from jsonb_each_text(pts_hml.cfg('humanos_email')) h
+             where lower(h.value) = lower(p->>'email') and pts_hml.e_humano(h.key)
+               and exists (select 1 from public.operadores o where o.ativo and lower(o.email) = lower(p->>'email')) limit 1);
+  elsif op = 'decisao' then
+    return (select jsonb_build_object('id', d.id, 'tarefa', d.tarefa, 'motivo', d.motivo, 'aberta', d.decidido_em is null) from pts_hml.decisoes d where d.id = (p->>'id')::bigint);
+  elsif op = 'cadeia' then
+    return pts_hml.conferir_cadeia(p->>'tarefa');
+  elsif op = 'eventos_humanos' then
+    -- OD 011: o pts-hml confere as âncoras (a chave não está no banco); o banco só entrega os eventos de humano
+    return coalesce((select jsonb_agg(jsonb_build_object('seq',seq,'tipo',tipo,'por',por,'dados',dados) order by seq)
+      from pts_hml.eventos where tarefa = p->>'tarefa' and pts_hml.e_humano(por)), '[]'::jsonb);
+  elsif op = 'conferir_selo_estudio' then
+    -- E-N8: quem recebe mensagem do motor pede ao banco a conferência; a resposta é só sim/não
+    return to_jsonb(pts_hml.conferir_selo_estudio(p->'mensagem'));
+  end if;
+  raise exception 'pts_api: operação desconhecida' using errcode = '22023';
+end $$;
+revoke all on function public.pts_api(text, jsonb) from public, anon, authenticated;
+grant execute on function public.pts_api(text, jsonb) to service_role;
+
+-- ---------- fecho: search_path fixo e permissões ----------
+do $$ declare f record; begin
+ for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='pts_hml' loop
+   execute format('alter function %s set search_path = pts_hml, extensions, pg_catalog', f.sig);
+ end loop; end $$;
+revoke all on all functions in schema pts_hml from public, anon, authenticated;
+revoke all on all tables in schema pts_hml from public, anon, authenticated;
