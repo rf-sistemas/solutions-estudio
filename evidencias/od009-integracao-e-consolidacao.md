@@ -134,3 +134,12 @@ Homologação típica: cerca de R$ 63/mês. Máximo com o teto: cerca de R$ 142/
 | `rf-sistemas/solutions-tests` | PR **#3** `od009` (empilhado sobre o PR #2 do D3, que continua aberto e sob o controle do D3) | suítes D1 e D3-sobre-v3, impressões do implantado e do reconstruído, saídas das execuções finais, workflow `d1-od009` |
 | `rf-sistemas/ia-propria-solutions` | `main` @ `d57623f` (D2) | contrato normativo `contratos/acionamento-webhook-pts-1.2.md` |
 | Supabase `solutions-estudio` | migrações até `od009_remover_procedimento_temporario` | registro v3 aplicado; agente `ia-propria` ativo (webhook) |
+
+## 6. Pendência final — `iap_token_ciclo` (12/12/2026, 22:00–22:11)
+
+- O token do ciclo é assinado com `IA_JWT_SEGREDO`, que ninguém conhece (foi gerado no banco do Estúdio e enviado direto à API). Por isso o segredo foi **rotacionado** dentro do banco da IAP (`supabase/procedimentos/od009_token_ciclo_iap.sql`, bloco único, sem criar função ou tabela).
+- Token temporário `od009-ciclo`: escopo **só `ia-propria-hml`**, só "Edge function secrets", 24 h (revisão: 1 capacidade, 1 projeto). Restrição conferida antes do uso: 200 na IAP (só nomes e SHA-256), **403 no Estúdio**.
+- `IA_JWT_SEGREDO` novo gravado (HTTP 201); `iap_token_ciclo` gravado no Vault da IAP (JWT com as claims da seção C do script do D2, validade 1 ano).
+- Ciclo agendado `iap-orquestrador-ciclo`: respostas **200** a cada minuto desde 01:09 UTC (`batimento: true`).
+- Token apagado pelo Renato; revogação comprovada (**401 "Invalid access token"**); `sb_pat_ciclo` apagado do Vault. Vault da IAP: só `iap_token_ciclo` e `iap_url_funcoes`. Nenhuma resposta guardada contém valor de token.
+- Nenhum provedor pago ligado (sem chave de provedor). Produção e MCP da Joana não tocados.
