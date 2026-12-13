@@ -223,7 +223,7 @@ function montar(uid: string, clientId: string | null, acesso: Acesso = { nivel: 
   reg("pts_criar_tarefa", "Cria e distribui uma tarefa no registro PTS de homologação: define quem executa e quem revisa (nunca o mesmo) e o nível 1–5 (peso = nível). A tarefa cai na caixa do executor. Só projetos teste, sol e iap; nada vai para produção. Não escreva dado de paciente.",
     { titulo: z.string().min(5).max(200), descricao: z.string().max(4000).optional(),
       tipo: z.enum(["desenvolvimento","revisao","auditoria","teste","infraestrutura","analise","classificacao","resumo","conteudo","design","outro"]).optional(),
-      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
+      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["revisor-auto","ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
       nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo","medio","alto","critico"]).optional(),
       projeto: z.enum(["teste","sol","iap"]).optional(), demanda: z.number().int().positive().optional() },
     async (a) => pts("criar", a), true);
