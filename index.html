@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="4">
+<meta name="rf-versao" content="5">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -247,8 +247,9 @@ body.semdev .devp{display:none}
 <input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
 <input type="file" id="fGaleria" accept="image/*" multiple hidden>
 
+<script src="ia/cliente-ia-solutions.js"></script>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 4, data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 5, data: "2026-12-13" };
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const $ = (id) => document.getElementById(id);
@@ -368,8 +369,28 @@ async function iniciar() {
   const salvo = guarda.ler("projeto", null);
   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
   desenharMenu(); ir("conversa");
-  contadores();
+  contadores(); ligarIAP();
 }
+/* SOL v5 (OD 015): IA Própria pelo cliente oficial do D2 (contratos/cliente-ia-solutions.js), com o login do próprio Estúdio.
+   Só nos projetos internos (sol e teste): dado de cliente (MR) não vai à IA Própria. Disponibilidade medida de verdade. */
+const IAP_BASE = "https://yxjpddcuctznrvhzufld.supabase.co/functions/v1/ia-solutions";
+const IAP_PROJETOS = ["sol", "teste"];
+async function ligarIAP() {
+  const iap = IAS.find((x) => x.id === "iap");
+  if (demo || !window.IAP) { iap.ok = false; iap.nota = "IA Própria: disponível com o login do Estúdio."; return; }
+  IAP.configurar({ base: IAP_BASE, token: () => sessao.access_token });
+  try {
+    const sa = await IAP.saude();
+    await IAP.conversas("sol");   // confere o login de verdade (operador cadastrado na IAP)
+    iap.ok = true; iap.nota = `IA Própria ${sa?.sistema?.versao ? "v" + sa.sistema.versao : ""} ligada: responde sem modelo pago, guarda a conversa na memória do projeto e mostra a rota escolhida. Só nos projetos internos.`;
+  } catch (e) {
+    iap.ok = false;
+    iap.nota = e.status === 403 ? "IA Própria: falta cadastrar este login como operador na IAP (D2)." : e.status === 503 ? "IA Própria: " + (e.dados?.indisponivel || "login do Estúdio ainda não configurado na IAP") + "." : "IA Própria fora do ar agora (" + e.message + ").";
+  }
+  if (E.vista === "conversa" && $("tIa")) { $("tIa").innerHTML = opcoesIa(); notaIa(); }
+}
+const opcoesIa = () => IAS.map((a) => { const pode = a.ok && (a.id !== "iap" || IAP_PROJETOS.includes(E.projeto?.id));
+  return `<option value="${a.id}" ${pode ? "" : "disabled"} ${E.ia === a.id ? "selected" : ""}>${a.nome}${pode ? "" : a.id === "iap" && a.ok ? " — só projetos internos" : " — indisponível"}</option>`; }).join("");
 function desenharMenu() {
   $("listaProj").innerHTML = E.projetos.map((p) => `<button class="item ${E.vista === "conversa" && E.projeto?.id === p.id ? "at" : ""} ${p.id === "sol" ? "so-op" : ""}" data-p="${esc(p.id)}" title="${esc(p.nome)}">
       <div class="pi" style="background:${esc(p.cor || "#2f6bff")}">${esc(p.sigla)}</div><div class="txt">${esc(p.nome)}<small>${esc(p.codigo)}${p.versao ? " · v" + p.versao : p.sub ? " · " + esc(p.sub) : ""}</small></div></button>`).join("")
@@ -405,7 +426,7 @@ const IAS = [
   { id: "auto", nome: "Automático (recomendado)", ok: true, nota: "Escolhe a IA disponível: hoje o Motor Solutions." },
   { id: "motor", nome: "Motor Solutions (Claude)", ok: true, nota: "Analisa, desenvolve no ramo de trabalho e prepara a prévia." },
   { id: "joana", nome: "Joana — coordenação", ok: false, nota: "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
-  { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "Contrato ACION/1 + SELO-PTS pronto (D2); em homologação sem provedor de modelo ligado." },
+  { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
 ];
 function telaConversa() {
   const p = E.projeto, c = $("conteudo");
@@ -433,7 +454,7 @@ function telaConversa() {
             <button class="ferr" id="tCam" title="Tirar foto com a câmera">${ic("camera")}</button>
             <button class="ferr" id="tGal" title="Inserir imagem da galeria">${ic("galeria")}</button>
             <button class="ferr" id="tMic" title="Falar (entrada por voz)">${ic("mic")}</button>
-            <select class="ia" id="tIa" title="Inteligência artificial">${IAS.map((a) => `<option value="${a.id}" ${a.ok ? "" : "disabled"} ${E.ia === a.id ? "selected" : ""}>${a.nome}${a.ok ? "" : " — indisponível"}</option>`).join("")}</select>
+            <select class="ia" id="tIa" title="Inteligência artificial">${opcoesIa()}</select>
             <button class="enviar" id="btEnv">${ic("enviar")}<span>Enviar</span></button>
           </div>
         </div>
@@ -472,7 +493,7 @@ function bolha(de, texto, o = {}) {
   const fio = $("fio"); fio.querySelector(".vazio")?.remove();
   const d = document.createElement("div");
   d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
-  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "iap" ? `<div class="q"><img src="marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
   const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
   d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
   d.querySelector(".cop").onclick = () => copiar(texto);
@@ -487,10 +508,10 @@ function ligarComposer() {
   $("btEnv").onclick = enviar;
   $("tArq").onclick = () => $("fArquivo").click(); $("tCam").onclick = () => $("fCamera").click(); $("tGal").onclick = () => $("fGaleria").click();
   $("fArquivo").onchange = (e) => anexar(e.target.files, "arquivo"); $("fCamera").onchange = (e) => anexar(e.target.files, "camera"); $("fGaleria").onchange = (e) => anexar(e.target.files, "galeria");
-  $("tIa").onchange = (e) => { E.ia = e.target.value; guarda.pôr("ia", E.ia); notaIa(); };
+  $("tIa").onchange = (e) => { E.ia = e.target.value; guarda.pôr("ia", E.ia); notaIa(); if (E.ia === "iap") historicoIAP(); };
   notaIa(); desenharPendentes(); ligarVoz();
 }
-function notaIa() { const a = IAS.find((x) => x.id === E.ia) || IAS[0]; $("avisoIa").textContent = a.nota + " " + (IAS.filter((x) => !x.ok).length ? "Joana e IA Própria aparecem quando as integrações forem ligadas." : ""); }
+function notaIa() { const a = IAS.find((x) => x.id === E.ia) || IAS[0]; $("avisoIa").textContent = a.nota + (E.ia === "joana" ? "" : " A Joana fala com os desenvolvedores pelo registro, no conector dela."); }
 function anexar(files, origem) {
   for (const f of files) { if (f.size > 10 * 1024 * 1024) { aviso(`${f.name}: maior que 10 MB.`); continue; } E.pendentes.push({ f, origem }); }
   ["fArquivo", "fCamera", "fGaleria"].forEach((i) => ($(i).value = "")); desenharPendentes();
@@ -508,7 +529,31 @@ async function subirPendentes() {
   }
   E.pendentes = []; desenharPendentes(); return feitos;
 }
+async function historicoIAP() {   // a conversa do projeto guardada na IA Própria (memória independente do fornecedor)
+  const conv = guarda.ler("iapconv_" + E.projeto.id, null); if (!conv || demo) return;
+  try { const ms = await IAP.mensagens(conv); $("fio").innerHTML = ""; for (const m of ms) bolha(m.papel === "humano" ? "cliente" : "iap", m.conteudo || "", { rota: m.roteamento?.destino || "" }); }
+  catch (e) { if (e.status === 404) guarda.pôr("iapconv_" + E.projeto.id, null); }
+}
+async function enviarIAP() {
+  const t = $("txt").value.trim(); if (!t && !E.pendentes.length) return;
+  const proj = E.projeto.id; $("btEnv").disabled = true;
+  try {
+    let conv = guarda.ler("iapconv_" + proj, null);
+    if (!conv) { conv = (await IAP.novaConversa(proj, "Conversa do Solutions Estúdio")).id; guarda.pôr("iapconv_" + proj, conv); }
+    const anexos = [];
+    for (const p of E.pendentes) { if (p.f.size > 5 * 1024 * 1024) { aviso(`${p.f.name}: a IA Própria aceita até 5 MB.`); continue; } anexos.push((await IAP.anexar(proj, p.f, conv)).id); }
+    E.pendentes = []; desenharPendentes();
+    $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t + (anexos.length ? `\n\n(${anexos.length} anexo(s) enviados à IA Própria)` : ""));
+    const pensa = bolha("iap", "A IA Própria está respondendo…", { cls: "pensa" });
+    const r = await IAP.enviar(conv, t || "(anexo)", { anexos, agente: "auto" });
+    pensa.remove();
+    const resp = r.resposta || {}, ro = resp.roteamento || {};
+    bolha("iap", resp.conteudo || "(sem resposta)", { rota: [ro.destino, ro.processamento && "processamento " + ro.processamento].filter(Boolean).join(" · ") });
+  } catch (e) { bolha("iap", "A IA Própria não respondeu: " + e.message + (e.status === 404 ? " (a conversa antiga não existe mais — envie de novo)" : "")); if (e.status === 404) guarda.pôr("iapconv_" + proj, null); }
+  $("btEnv").disabled = false;
+}
 async function enviar() {
+  if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
   let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
   $("btEnv").disabled = true;
   let anexos = [];
@@ -736,9 +781,27 @@ VISTAS.ias = async (v) => {
       ${linha("Revisor automático", "Revisa entregas com critérios objetivos; independente do executor.", a("revisor-auto") ? esc(a("revisor-auto").situacao) : "—", "ok", "Juízo por modelo desligado (custo).")}
       ${linha("Desenvolvedor 3 — auditoria", "Auditoria independente (solutions-tests).", a("desenvolvedor-3")?.ativo ? "ativo" : "por pacote", "az", "Recebe as evidências por pacote/ramo.")}
     </div>
-    ${dep("conversar com a Joana e com a IA Própria direto pela caixa de conversa precisa de uma ponte de chat (Joana) e de um provedor de modelo (IAP). Hoje o seletor mostra as duas como indisponíveis — não é um botão decorativo.")}
+    <div id="iapPainel"></div>
+    ${dep("a Joana conversa com os desenvolvedores pelo registro PTS (ferramentas pts_criar_tarefa, pts_comentar com destinatário, pts_novidades e pts_entrega no conector dela); conversa direta com a Joana nesta caixa depende de uma ponte de chat. A IA Própria responde aqui quando o login do Estúdio está cadastrado nela.")}
+    
     <div class="card"><h3>Propostas enviadas pela Joana</h3>${prop.map((p) => `<div class="ver"><b>#${p.id}</b><span>${esc(p.tipo)} · ${esc(p.resumo)}</span><span class="selo">${esc(p.status)}</span></div>`).join("") || `<div class="vazio">Nenhuma proposta.</div>`}</div>`;
+  painelIAP();
 };
+async function painelIAP() {
+  const alvo = $("iapPainel"); if (!alvo || demo || !window.IAP) return;
+  const iap = IAS.find((x) => x.id === "iap");
+  if (!iap.ok) { alvo.innerHTML = dep(esc(iap.nota)); return; }
+  alvo.innerHTML = `<div class="grade g2"><div class="card"><h3>IA Própria · agentes e modelos (disponibilidade real)</h3><div id="iapAg" class="vazio">Lendo…</div></div>
+    <div class="card"><h3>Memória do projeto (independente do fornecedor)</h3><div class="acoes"><select class="ia" id="iapMp">${IAP_PROJETOS.map((p) => `<option>${p}</option>`).join("")}</select><input class="ia" id="iapMq" placeholder="O que foi decidido sobre…" style="flex:1;max-width:none"><button class="bt" id="iapMb">Buscar</button><button class="bt l" id="iapMd">Documento</button></div><div id="iapMr" style="margin-top:8px"></div></div></div>
+    <div class="card" style="margin-top:14px"><h3>Atividades e respostas dos agentes (projeto teste)</h3><div id="iapAt" class="vazio">Lendo…</div></div>`;
+  IAP.agentes().then((r) => { $("iapAg").className = ""; $("iapAg").innerHTML = (r.agentes || []).map((g) => `<div class="agt"><i class="${g.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(g.id)}<span>${esc(g.camada || g.papel || "")} · ${g.disponivel ? "disponível" : esc(g.motivo || "indisponível")}</span></div>`).join("")
+      + (r.modelos || []).map((m) => `<div class="agt"><i class="${m.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(m.id || m.modelo)}<span>${m.disponivel ? "modelo disponível" : esc(m.motivo || "modelo indisponível")}</span></div>`).join(""); })
+    .catch((e) => ($("iapAg").textContent = "Não li: " + e.message));
+  IAP.atividades("teste", 30).then((L) => { $("iapAt").className = ""; $("iapAt").innerHTML = (L || []).map((a) => `<div class="ver"><span>${esc(a.quem || "")} · ${esc(a.tipo || "")} ${a.tarefa ? "· " + esc(a.tarefa) : ""}<br><small style="color:var(--cinza)">${esc(String(a.resumo || "").slice(0, 160))}</small></span><small>${quando(a.quando)}</small></div>`).join("") || `<div class="vazio">Sem atividade recente.</div>`; })
+    .catch((e) => ($("iapAt").textContent = "Não li: " + e.message));
+  $("iapMb").onclick = async () => { try { const L = await IAP.buscarMemoria($("iapMp").value, $("iapMq").value); $("iapMr").innerHTML = (L || []).map((x) => `<div class="ver"><span><strong>${esc(x.titulo || x.tipo)}</strong><br><small>${esc(String(x.trecho || "").slice(0, 220))}</small></span><span class="selo">${esc(x.tipo)}</span></div>`).join("") || `<div class="vazio">Nada encontrado.</div>`; } catch (e) { aviso(e.message); } };
+  $("iapMd").onclick = async () => { try { const md = await IAP.documentoMemoria($("iapMp").value); janela(`<h3>Memória vigente · ${esc($("iapMp").value)}</h3><pre>${esc(typeof md === "string" ? md : JSON.stringify(md, null, 1))}</pre>`); } catch (e) { aviso(e.message); } };
+}
 VISTAS.dev = async (v) => {
   const [peds, res] = await Promise.all([rest("pedidos?select=id,projeto,titulo,etapa,status,versao,ramo,criado_em,publicado_em&order=id.desc&limit=100"), pts("/pts/v1/painel/resumo")]);
   const tarefas = res.status === 200 ? res.j.tarefas : [], cls = E.classes || {};
