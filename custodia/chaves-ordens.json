@@ -1,0 +1,55 @@
+{
+ "versao": "PTS-CHAVES/1",
+ "_leia": "Chaves PÚBLICAS de quem pode emitir ordem na central do Estúdio e a delegação do Renato (OD 016). Só vale com o campo autorizacao = assinatura da passkey do Renato sobre este conteúdo. O Renato ordena com a passkey dele (custodia/renato-passkey.json) e não precisa de chave aqui.",
+ "chaves": [
+  {
+   "emissor": "joana",
+   "chave_id": "j1",
+   "tipo": "agente",
+   "publica_b64url": "MCUWVA1-tETBjKR_iD4w4OSCh9oAc_1CSnwfjTOuYdA",
+   "impressao": "49a3de08ce11b289549edfd5e6f0e2a5",
+   "valida_ate": "2027-06-13T23:59:59Z"
+  }
+ ],
+ "delegacoes": {
+  "joana": {
+   "classes": [
+    "hml_baixo_risco",
+    "reabrir",
+    "cancelar"
+   ],
+   "validade_max_horas": 48,
+   "para": [
+    "dev1-claude",
+    "desenvolvedor-2",
+    "desenvolvedor-3"
+   ],
+   "tipos": [
+    "executar",
+    "revisar",
+    "auditar",
+    "informar",
+    "parar"
+   ],
+   "tipos_por_agente": {
+    "desenvolvedor-3": [
+     "auditar",
+     "informar",
+     "parar"
+    ]
+   }
+  }
+ },
+ "classes": {
+  "hml_baixo_risco": "Trabalho só em homologação: investigar, corrigir código, testes, documentos, notas no PTS. Sem produção, sem publicar em produção, sem credencial nova, sem custo.",
+  "hml_alteracao": "Alteração aplicada no banco ou nas funções de homologação. Só o Renato emite.",
+  "reabrir": "Devolve à execução uma ordem IMPEDIDA (só a própria; ordem de outro emissor só o Renato).",
+  "cancelar": "Cancela uma ordem ainda aberta (só a própria; ordem de outro emissor só o Renato)."
+ },
+ "autorizacao": {
+  "cliente": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoicUZoZUxFVHNHNkhtTjZWZHJUZVpLN256T0VxcGVYTXRlNTQ0Vm15Ny1uYyIsIm9yaWdpbiI6Imh0dHBzOi8vcmYtc2lzdGVtYXMuZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ",
+  "assinatura": "MEYCIQC08ZcAu2kGs_PoXCnMaRFCfup3nfMJ-4WOQFHFwPnUMQIhAKQmfqcQZpHfD46ZqdQu49qBA_J6knOeCZHNW9OYuo_O",
+  "credencial": "7snGCe6P8cPbYnuiviSw2A",
+  "autenticador": "rf4C9pTmUjDJbAWKpD1ZFuClo3kTSagToTOkeGbAiqIdAAAAAA"
+ }
+}
