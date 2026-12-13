@@ -16,6 +16,8 @@ concurrency:
 jobs:
   ponte:
     if: github.event_name == 'schedule' || github.event.workflow_run.head_branch == 'ponte-agentes'
+    # segredos no ambiente "ponte", liberado só para o ramo main (Settings → Environments)
+    environment: ponte
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
