@@ -39,5 +39,5 @@ begin
 end $$;
 revoke all on function pts_hml.vigia_sem_resposta() from public, anon, authenticated;
 -- agenda (pg_cron), separada do motor
-select cron.unschedule('pts-hml-vigia') where exists (select 1 from cron.job where jobname = 'pts-hml-vigia');
+select cron.unschedule(jobid) from cron.job where jobname = 'pts-hml-vigia';
 select cron.schedule('pts-hml-vigia', '*/5 * * * *', $c$select pts_hml.vigia_sem_resposta()$c$);

@@ -17,4 +17,5 @@ pts_hml_v4_1.sql
 pts_hml_v5.sql
 pts_hml_v5_1.sql
 pts_hml_v5_2_vigia.sql
+pts_hml_v5_3_custodia.sql
 # Preparado e NÃO aplicado (aguarda o Renato, porque muda o MCP que a Joana usa hoje): mcp_estudio_v3.sql + função mcp-estudio v3

@@ -28,8 +28,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
+import { chaveFixada, conferirAssinatura, corpoDecisao, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.5";
+const VERSAO = "pts-hml v2.6";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -268,6 +269,17 @@ async function tratar(req: Request): Promise<Response> {
       if (!["aprovada", "rejeitada", "publicada", "cancelada", "liberar_nova_tentativa"].includes(resultado)) { erro = "resultado"; return await fim(J({ erro: "resultado inválido" }, 422)); }
       const d = await api("decisao", { id: m0[1] });
       if (!d || !d.aberta) { erro = "decisão fechada"; return await fim(J({ erro: "decisão inexistente ou já tomada" }, 409)); }
+      // OD 016 (M-01): com a chave do Renato fixada no GitHub, a decisão só vale assinada pela passkey dele
+      let chave: ChaveFixada | null = null;
+      try { chave = await chaveFixada(); }
+      catch { erro = "custódia indisponível"; return await fim(J({ erro: "não consegui conferir a chave de decisão no GitHub; tente de novo em instantes" }, 503)); }
+      const emAss = typeof c?.passkey_em === "string" ? c.passkey_em : "";
+      if (chave) {
+        if (!c?.passkey) { erro = "sem passkey"; return await fim(J({ erro: "assine a decisão com a sua chave do aparelho (passkey)", custodia: { impressao: chave.impressao } }, 428)); }
+        if (!(Math.abs(Date.parse(emAss) - Date.now()) <= 5 * 60e3)) { erro = "passkey vencida"; return await fim(J({ erro: "assinatura com hora inválida ou vencida (vale 5 minutos)" }, 422)); }
+        const m = await conferirAssinatura(chave, corpoDecisao({ decisao: d.id, resultado, motivo, em: emAss }), c.passkey);
+        if (m) { erro = "passkey: " + m; return await fim(J({ erro: "passkey recusada: " + m }, 403)); }
+      }
       // OD 013: aprovar e publicar só com a tarefa íntegra (cadeia, transições, provas e âncoras conferidas com a chave externa)
       if (resultado === "aprovada" || resultado === "publicada") {
         const cf = await conferir(d.tarefa);
@@ -290,7 +302,39 @@ async function tratar(req: Request): Promise<Response> {
       }
       if (r?.status === 403 && /prova válida/.test(String(r?.erro || ""))) r = { status: 409, erro: "outra decisão foi registrada no mesmo instante; tente de novo" };
       if (r?.erro) erro = r.erro;
+      if (!r?.erro) {   // M-01: guarda a assinatura (ou a falta dela) ao lado da decisão, para a conferência independente
+        const { error: e2 } = await sb.rpc("pts_custodia", { op: "gravar", p: { decisao: d.id, resultado, por: humano, motivo, em: emAss || new Date().toISOString(),
+          impressao: chave?.impressao ?? null, passkey: c?.passkey && typeof c.passkey === "object" ? c.passkey : null } });
+        if (e2) console.error("custódia: " + e2.message);
+      }
       return await fim(res(r));
+    }
+    // ---- custódia da autoridade humana (OD 016 · M-01): cadastro da passkey do Renato ----
+    if (rota.startsWith("/pts/v1/custodia/") && rota !== "/pts/v1/custodia/decisoes") {
+      const lg = await loginHumano(req);
+      if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
+      emissor = "humano:" + lg.humano;
+      if (req.method === "GET" && rota === "/pts/v1/custodia/situacao") {
+        let fixada: ChaveFixada | null = null, falha = "";
+        try { fixada = await chaveFixada(true); } catch (e) { falha = String((e as Error).message); }
+        const { data: pend } = await sb.rpc("pts_custodia", { op: "cadastro_ultimo", p: {} });
+        return await fim(J({ fixada: fixada ? { impressao: fixada.impressao, credencial: fixada.credencial, humano: fixada.humano } : null, falha,
+          pendente: pend?.dados ? { impressao: pend.dados.impressao, em: pend.em, humano: pend.humano } : null, chave_url: CHAVE_URL }));
+      }
+      if (req.method === "POST" && rota === "/pts/v1/custodia/cadastro") {
+        let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+        if (typeof c?.credencial !== "string" || c.credencial.length > 512 || typeof c?.spki !== "string" || c.spki.length > 400 || c?.alg !== -7) {
+          erro = "cadastro"; return await fim(J({ erro: "cadastro inválido (precisa credencial, spki e alg -7)" }, 422)); }
+        let spki: Uint8Array; try { spki = Uint8Array.from(atob(c.spki.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((c.spki.length + 3) % 4)), (x) => x.charCodeAt(0));
+          await crypto.subtle.importKey("spki", spki as unknown as BufferSource, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); }
+        catch { erro = "spki"; return await fim(J({ erro: "chave pública inválida" }, 422)); }
+        const impressao = [...new Uint8Array(await crypto.subtle.digest("SHA-256", spki as unknown as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+        const dados = { v: 1, humano: lg.humano, credencial: c.credencial, spki: c.spki, alg: -7, rp: "rf-sistemas.github.io", origem: "https://rf-sistemas.github.io", impressao };
+        const { data: r, error: e3 } = await sb.rpc("pts_custodia", { op: "cadastro", p: { humano: lg.humano, dados } });
+        if (e3 || r?.erro) { erro = "cadastro"; return await fim(J({ erro: e3?.message || r.erro }, 500)); }
+        return await fim(J({ ok: true, impressao, aviso: "chave recebida; o D1 fixa a chave pública no GitHub e você confere a impressão na tela" }, 201));
+      }
+      return await fim(J({ erro: "rota desconhecida" }, 404));
     }
     // ---- painel de homologação do Renato (OD 013, item 9) ----
     if (rota.startsWith("/pts/v1/painel/")) {
@@ -392,6 +436,13 @@ async function tratar(req: Request): Promise<Response> {
     if (req.method === "POST" && rota === "/pts/v1/agentes/batimento") {
       const r0 = await exigirSelo(); if (r0) return await fim(r0);
       return await fim(J(await api("batimento", { emissor })));
+    }
+    if (req.method === "GET" && rota === "/pts/v1/custodia/decisoes") {   // OD 016 (M-01): só a auditoria independente (config ver_custodia)
+      const { data, error: e4 } = await sb.rpc("pts_custodia", { op: "listar", p: { emissor, desde: u.searchParams.get("desde") || null } });
+      if (e4) throw e4;
+      if (data?.status === 403) { erro = data.erro; return await fim(J({ erro: data.erro }, 403)); }
+      let chave: ChaveFixada | null = null; try { chave = await chaveFixada(); } catch { /* a conferência independente lê a chave direto do GitHub */ }
+      return await fim(J({ ...data, chave_url: CHAVE_URL, impressao_fixada: chave?.impressao ?? null }));
     }
     if (req.method === "GET" && rota === "/pts/v1/agentes") {
       return await fim(J(await api("agentes", { emissor })));
