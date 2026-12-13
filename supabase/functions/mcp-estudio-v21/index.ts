@@ -15,7 +15,7 @@ import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar } from "../pts-hml/central.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
-const VERSAO = "mcp-estudio v2.4";
+const VERSAO = "mcp-estudio v2.5";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -232,9 +232,6 @@ function montar(uid: string, clientId: string | null) {
       nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo","medio","alto","critico"]).optional(),
       projeto: z.enum(["teste","sol","iap"]).optional(), demanda: z.number().int().positive().optional() },
     async (a) => pts("criar", a), true);
-  reg("pts_comentar", "Registra uma nota da Joana no histórico de uma tarefa PTS (acompanhamento, cobrança, orientação). Com 'para' (o executor ou o revisor da tarefa), a nota também cai na caixa desse agente como recado. Não muda a situação da tarefa.",
-    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), texto: z.string().min(3).max(4000), para: z.string().optional().describe("executor ou revisor da tarefa (ex.: dev1-claude, ia-propria)") },
-    async ({ tarefa, texto, para }) => pts("nota", { tarefa, texto, para }), true);
   reg("pts_novidades", "Caixa de entrada da Joana: o que os desenvolvedores, revisores e o Renato registraram nas tarefas desde um momento (recados, entregas, testes, mudanças de situação). Use 'desde' com o 'agora' da consulta anterior para ver só o que é novo.",
     { desde: z.string().optional().describe("data/hora ISO; vazio = últimas 24 horas") }, async ({ desde }) => pts("novidades", { desde }));
   reg("pts_entrega", "Recebe a entrega de uma tarefa PTS: lista os arquivos registrados (código, testes, relatórios) com SHA-256 e, com conteudo=true, traz o texto de cada arquivo (até 200 KB cada).",
@@ -288,6 +285,20 @@ function montar(uid: string, clientId: string | null) {
     const alvo = r.id ?? (r.acionar ? r.id_referida : null);
     return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null };
   };
+  // OD 016 (D3 ev. 37): nota com 'para' a um agente da central vira TAMBÉM ordem ORD/1 assinada pela Joana (tipo informar), só no login
+  // PRÓPRIO dela e dentro da delegação — a autoria, a delegação e a assinatura se preservam. Nota de qualquer outro login nunca desperta agente.
+  reg("pts_comentar", "Registra uma nota da Joana no histórico de uma tarefa PTS. Com 'para' (o executor ou o revisor da tarefa), a nota cai na caixa desse agente. Se 'para' for um agente da central (dev1-claude, desenvolvedor-2, desenvolvedor-3) e o login for o PRÓPRIO da Joana, a nota também vira ordem assinada (informar) que desperta o agente pela central; para pedir execução, use ordem_emitir. Não muda a situação da tarefa.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), texto: z.string().min(3).max(4000), para: z.string().optional().describe("executor ou revisor da tarefa (ex.: dev1-claude, ia-propria)") },
+    async ({ tarefa, texto, para }) => {
+      const nota: any = await pts("nota", { tarefa, texto, para });
+      if (!para || !["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].includes(para)) return nota;
+      try {
+        const o = await emitirAssinada({ classe: "hml_baixo_risco", para, tipo: "informar", tarefa, texto: "[nota convertida] " + texto }, 24);
+        return { ...nota, ordem: { codigo: o.codigo, acionamento: o.acionamento, aviso: "nota convertida em ordem ASSINADA pela Joana (informar)" } };
+      } catch (e) {
+        return { ...nota, ordem: null, aviso: "a nota ficou só na caixa e NÃO desperta o agente: " + String((e as Error).message) };
+      }
+    }, true);
   reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM ASSINADA pela Joana para um desenvolvedor (dev1-claude, desenvolvedor-2, desenvolvedor-3), dentro da delegação autorizada pelo Renato. Precisa de uma tarefa PTS (TSK-…). Ao D3 só auditar, informar ou parar.", {
     para: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).describe("Agente destino"),
     tipo: z.enum(["executar", "revisar", "auditar", "informar", "parar"]),

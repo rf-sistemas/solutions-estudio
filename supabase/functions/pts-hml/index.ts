@@ -28,10 +28,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
-import { K, contexto, acionar, arquivoChaves, CHAVES_URL } from "./central.ts";
+import { K, contexto, acionar, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.9";
+const VERSAO = "pts-hml v2.10";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -169,6 +169,11 @@ ligarRegistro(async () => { const { data, error } = await sb.rpc("pts_custodia_c
     chave: { credencial: c.credencial, spki: c.spki, humano: c.humano, desde: c.desde ?? null } } });
     if (error || (data?.status ?? 200) >= 400) throw new Error("CUSTÓDIA: " + (error?.message || data.erro)); });
 // OD 016: central de acionamento (ordens autenticadas → agentes)
+async function central57(op: string, p: Record<string, unknown>): Promise<any> {
+  const { data, error } = await sb.rpc("pts_central_v57", { op, p });
+  if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+  return data;
+}
 async function central(op: string, p: Record<string, unknown>): Promise<any> {
   const { data, error } = await sb.rpc("pts_central", { op, p });
   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
@@ -322,6 +327,17 @@ async function tratar(req: Request): Promise<Response> {
       }
       return await fim(res(r));
     }
+    // ---- OD 016 (D3 ev. 37): ciclo da central na FUNÇÃO — reacionamento automático limitado (1x), só de ordem assinada e conferida ----
+    if (req.method === "POST" && rota === "/pts/v1/central/ciclo") {
+      const lista: any[] = await central57("reacionar_lista", {}); const res: any[] = [];
+      let ctx: any = null; try { ctx = await contexto(); } catch { /* sem custódia, nada é reacionado */ }
+      for (const o of lista || []) {
+        const v = ctx ? await K.conferirOrdem(o.ord, o.assinatura, ctx) : { ok: false, motivo: "custódia indisponível" };
+        await central57("reacionado", { id: o.id });
+        res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(central, o.id) : { acionado: false, motivo: (v as any).motivo } });
+      }
+      return await fim(J({ reacionadas: res }));
+    }
     // ---- custódia da autoridade humana (OD 016 · M-01): cadastro da passkey do Renato ----
     if (rota.startsWith("/pts/v1/custodia/") && rota !== "/pts/v1/custodia/decisoes") {
       const lg = await loginHumano(req);
@@ -366,7 +382,12 @@ async function tratar(req: Request): Promise<Response> {
       if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
       emissor = "humano:" + lg.humano;
       // OD 016 · central (C-01..C-03): a ordem do painel é ORD/1 ASSINADA pela passkey do Renato; retomar/cancelar = ordens assinadas
-      if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })));
+      if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J({ ...(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })), alertas: await central57("alertas", {}) }));
+      if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/central\/agentes\/([a-z0-9-]{3,40})$/))) {
+        try { const a = await chaveAgente(m0[1]); return await fim(J({ agente: a.agente, emissor: a.emissor, impressao_cifra: a.impressao_cifra })); }
+        catch (e) { return await fim(J({ erro: String((e as Error).message) }, 404)); }
+      }
+      if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/central\/fases\/(ORD-\d{8}-[0-9A-Z]{8})$/))) return await fim(J(await central57("conferir_fases", { codigo: m0[1] })));
       if (req.method === "POST" && rota === "/pts/v1/painel/ordens") {
         let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
         if (lg.humano !== "renato.couto" || c?.ordem?.emissor !== "renato.couto") { erro = "emissor"; return await fim(J({ erro: "no painel só o Renato ordena, com a passkey dele" }, 403)); }
@@ -378,8 +399,21 @@ async function tratar(req: Request): Promise<Response> {
           const ref = await central("ordem_ref", { ordem_id: c.ordem.referencia });
           const m = K.conferirControle(c.ordem, ref?.ordem_id ? ref : null); if (m) { erro = m; return await fim(J({ erro: m }, 409)); }
         }
+        // credencial: só se a impressão da chave do agente (custodia/agentes/) estiver no texto ASSINADO pelo Renato
+        let ag: any = null;
+        if (c.ordem.classe === "credencial") {
+          try { ag = await chaveAgente(c.ordem.para); } catch (e) { return await fim(J({ erro: String((e as Error).message) }, 422)); }
+          if (!String(c.ordem.texto).includes("impressao:" + ag.impressao_cifra)) { erro = "credencial"; return await fim(J({ erro: "o texto assinado precisa conter impressao:" + ag.impressao_cifra + " (chave X25519 publicada do agente)" }, 409)); }
+        }
         const r = await central("emitir", { ord: c.ordem, assinatura: c.assinatura, conferida: true, origem: "painel", humano: lg.humano, prioridade: c?.prioridade || "normal" });
         if (r?.status >= 400) return await fim(comStatus(r));
+        if (ag) {   // gera no banco, cifra aqui para o agente e guarda SÓ a cifra; o emissor continua desligado
+          const g = await central57("credencial_gerar", { emissor: ag.emissor });
+          if (g?.status >= 400) return await fim(comStatus(g));
+          const cifra = await K.cifrarPonte({ emissor: ag.emissor, token: g.token, chave_id: g.chave_id, segredo: g.segredo, ordem: c.ordem.ordem_id }, ag.cifra_x25519);
+          await central57("credencial_registrar", { codigo: c.ordem.ordem_id, para: c.ordem.para, emissor: ag.emissor, chave_id: g.chave_id, cifra: JSON.stringify(cifra) });
+          return await fim(J({ status: 201, codigo: c.ordem.ordem_id, credencial: { emissor: ag.emissor, chave_id: g.chave_id, cifrada_para: ag.impressao_cifra }, aviso: "a cifra está na atividade da ordem; o emissor continua desligado" }, 201));
+        }
         const alvo = r.id ?? (r.acionar ? r.id_referida : null);
         return await fim(J({ ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null }, 201));
       }
@@ -503,6 +537,24 @@ async function tratar(req: Request): Promise<Response> {
     }
     // OD 016 · central: o agente busca as próprias ordens e registra as fases (recebida, sessão, execução, impedimento, conclusão)
     if (req.method === "GET" && rota === "/pts/v1/ordens") return await fim(J(await central("minhas", { emissor })));
+    if (req.method === "POST" && rota === "/pts/v1/ordens") {   // agente → agente: ordem assinada pela chave do agente, dentro da delegação autorizada
+      const r0 = await exigirSelo(); if (r0) return await fim(r0);
+      if (typeof corpo?.ordem?.emissor !== "string") return await fim(J({ erro: "ordem ausente" }, 400));
+      let ctx: any; try { ctx = await contexto(); } catch (e) { return await fim(J({ erro: String((e as Error).message) }, 503)); }
+      const v = await K.conferirOrdem(corpo.ordem, corpo.assinatura, ctx);
+      if (!v.ok) { erro = "ordem: " + v.motivo; return await fim(J({ erro: "ordem recusada: " + v.motivo }, 403)); }
+      if (K.CLASSES_CONTROLE.includes(corpo.ordem.classe)) {
+        const ref = await central("ordem_ref", { ordem_id: corpo.ordem.referencia });
+        const m = K.conferirControle(corpo.ordem, ref?.ordem_id ? ref : null); if (m) return await fim(J({ erro: m }, 409));
+      }
+      const deleg = ctx.arquivo?.delegacoes?.[corpo.ordem.emissor];
+      const chk = await central57("agente_emitir_checar", { ord: corpo.ordem, emissor_registro: emissor, max_dia: deleg?.max_dia ?? 6 });
+      if (chk?.status >= 400) return await fim(comStatus(chk));
+      const r = await central("emitir", { ord: corpo.ordem, assinatura: corpo.assinatura, conferida: true, origem: "agente", humano: corpo.ordem.emissor });
+      if (r?.status >= 400) return await fim(comStatus(r));
+      const alvo = r.id ?? (r.acionar ? r.id_referida : null);
+      return await fim(J({ ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null }, 201));
+    }
     if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/ordens\/(ORD-[0-9A-Z-]{6,30})\/fase$/))) {
       const r0 = await exigirSelo(); if (r0) return await fim(r0);
       return await fim(comStatus(await central("fase", { emissor, codigo: m0[1], fase: corpo?.fase, detalhe: typeof corpo?.detalhe === "string" ? corpo.detalhe : "", sessao: typeof corpo?.sessao === "string" ? corpo.sessao : null })));

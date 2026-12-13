@@ -16,6 +16,8 @@ export const VERSAO = "ORD/1";
 export const CAMPOS = ["versao", "ordem_id", "emissor", "chave_id", "classe", "tarefa", "referencia", "texto", "emitida_em", "expira_em", "para", "tipo"];
 export const TIPOS = ["executar", "revisar", "auditar", "informar", "parar"];
 export const CLASSES_CONTROLE = ["reabrir", "cancelar"];
+// "credencial": só o Renato. Entrega a credencial do registro ao agente "para", cifrada para a chave pública dele (custodia/agentes/).
+export const CLASSES_SO_RENATO = ["hml_alteracao", "credencial"];
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const te = new TextEncoder();
 const S = globalThis.crypto.subtle;
@@ -103,7 +105,9 @@ export async function conferirOrdem(o, assinatura, ctx) {
   // delegação (arquivo autorizado pela passkey do Renato); sem arquivo válido, só o Renato ordena
   let conf = null;
   if (ctx.arquivo) { const a = await conferirArquivoChaves(ctx.arquivo, ctx.passkey); if (a.ok) conf = a.conf; else if (o.emissor !== RENATO) return { ok: false, motivo: a.motivo }; }
-  const deleg = conf?.delegacoes?.[o.emissor] || (o.emissor === RENATO ? { classes: ["hml_baixo_risco", "hml_alteracao", "reabrir", "cancelar"], validade_max_horas: 168 } : null);
+  const deleg = conf?.delegacoes?.[o.emissor] || (o.emissor === RENATO ? { classes: ["hml_baixo_risco", "hml_alteracao", "reabrir", "cancelar", "credencial"], validade_max_horas: 168 } : null);
+  if (o.emissor !== RENATO && CLASSES_SO_RENATO.includes(o.classe)) return { ok: false, motivo: `classe ${o.classe} é só do Renato` };
+  if (o.classe === "credencial" && !o.para) return { ok: false, motivo: "credencial exige o agente (para)" };
   if (!deleg) return { ok: false, motivo: "emissor sem delegação" };
   if (!deleg.classes.includes(o.classe)) return { ok: false, motivo: `classe ${String(o.classe).slice(0, 30)} fora da delegação` };
   if ((ex - em) > deleg.validade_max_horas * 3600e3) return { ok: false, motivo: "validade acima do permitido" };
@@ -143,4 +147,20 @@ export async function assinarEd25519(o, pkcs8Pem) {
 export function novoIdOrdem(agora = new Date()) {
   const d = agora.toISOString().slice(0, 10).replace(/-/g, ""), A = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   const r = globalThis.crypto.getRandomValues(new Uint8Array(8)); return `ORD-${d}-${[...r].map((x) => A[x % A.length]).join("")}`;
+}
+
+/** Cifra no formato PONTE/1 (X25519 efêmero + HKDF-SHA256 com sal = efêmera DER e info "PONTE/1" + AES-256-GCM), idêntico ao
+ *  ponte/v2/cripto.mjs (cifrar), só com WebCrypto: roda na função. Só quem tem a X25519 privada do destino abre. */
+export async function cifrarPonte(objeto, destinoPublicaPem) {
+  const der = Uint8Array.from(atob(destinoPublicaPem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const dest = await S.importKey("spki", der, { name: "X25519" }, false, []);
+  const ef = await S.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+  const efDer = new Uint8Array(await S.exportKey("spki", ef.publicKey));
+  const comp = await S.deriveBits({ name: "X25519", public: dest }, ef.privateKey, 256);
+  const hk = await S.importKey("raw", comp, "HKDF", false, ["deriveBits"]);
+  const k = await S.importKey("raw", await S.deriveBits({ name: "HKDF", hash: "SHA-256", salt: efDer, info: te.encode("PONTE/1") }, hk, 256), { name: "AES-GCM" }, false, ["encrypt"]);
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv }, k, te.encode(JSON.stringify(objeto))));
+  const b64 = (u) => btoa(String.fromCharCode(...u));
+  return { alg: "PONTE/1 X25519-HKDF-SHA256-AES256GCM", efemera: b64(efDer), iv: b64(iv), tag: b64(ct.slice(ct.length - 16)), dados: b64(ct.slice(0, ct.length - 16)) };
 }

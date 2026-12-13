@@ -44,3 +44,15 @@ export async function acionar(rpc: (op: string, p: any) => Promise<any>, idOrdem
   await rpc("acionamento_resultado", { acionamento: g.acionamento, status_http: status, resposta });
   return { acionado: status >= 200 && status < 300, status, motivo: status ? undefined : resposta };
 }
+
+export const AGENTES_URL = Deno.env.get("CENTRAL_AGENTES_URL") || "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/main/custodia/agentes/";
+/** chave pública do agente (custodia/agentes/<agente>.json no main) e a impressão da X25519 (sha256 do SPKI, 32 hex) */
+export async function chaveAgente(agente: string) {
+  if (!/^[a-z0-9-]{3,40}$/.test(agente)) throw new Error("agente inválido");
+  const r = await fetch(AGENTES_URL + agente + ".json", { headers: { "cache-control": "no-cache" } });
+  if (!r.ok) throw new Error("chave pública do agente não publicada em custodia/agentes/" + agente + ".json");
+  const a = await r.json(); if (a?.agente !== agente || typeof a?.cifra_x25519 !== "string" || typeof a?.emissor !== "string") throw new Error("arquivo de chave do agente inválido");
+  const der = Uint8Array.from(atob(a.cifra_x25519.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const imp = [...new Uint8Array(await crypto.subtle.digest("SHA-256", der))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  return { ...a, impressao_cifra: imp };
+}
