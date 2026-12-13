@@ -66,7 +66,7 @@ begin
   for r in select o.* from pts_hml.ordens o where o.estado = 'acionada' and o.atualizada_em < now() - make_interval(mins => prazo) loop
     if r.reacionamentos < 1 then
       perform pts_hml._fase(r.id, r.para, 'retomada', 'sem sessão em ' || prazo || ' min: reacionamento automático 1 de 1', null, 'central');
-      update pts_hml.ordens set reacionamentos = reacionamentos + 1, reacionar = true where id = r.id;
+      update pts_hml.ordens set reacionamentos = reacionamentos + 1, reacionar = true, estado = 'pendente' where id = r.id;
       n_rea := n_rea + 1;
     else
       perform pts_hml._fase(r.id, r.para, 'impedimento', 'sem sessão depois do reacionamento automático; precisa do Renato', null, 'central');
