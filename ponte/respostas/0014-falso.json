@@ -1,0 +1,7 @@
+{
+ "pedido": "0014-falso",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/49140978622",
+ "em": "2026-12-13T17:31:47.960Z",
+ "situacao": "recusado",
+ "motivo": "assinatura do agente não confere (M-06)"
+}
