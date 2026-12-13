@@ -212,10 +212,10 @@ Deno.serve(async (req) => {
       // E-N10: cadeia (no banco) + âncoras das decisões humanas (aqui, com a chave que não está no banco)
       const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });
       if (!t) return await fim(J({ erro: "tarefa não encontrada" }, 404));
-      const cadeia = await api("cadeia", { tarefa: t.id });
-      const anc = await conferirAncoras(t.id);
+      const cadeia = await api("cadeia", { tarefa: t.tarefa });
+      const anc = await conferirAncoras(t.tarefa);
       const integra = !!(cadeia?.cadeia_ok && cadeia?.seq_continua && cadeia?.materializado_ok && cadeia?.transicoes_ok && anc.ancoras_ok);
-      return await fim(J({ tarefa: t.id, integra, cadeia, ancoras: anc }));
+      return await fim(J({ tarefa: t.tarefa, integra, cadeia, ancoras: anc }));
     }
     if (req.method === "GET" && (m = rota.match(/^\/pts\/v1\/tarefas\/([^/]{1,40})$/))) {
       const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });
