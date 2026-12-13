@@ -130,7 +130,7 @@ Homologação típica: cerca de R$ 63/mês. Máximo com o teto: cerca de R$ 142/
 
 | Repositório | Ramo / commit | Conteúdo |
 |---|---|---|
-| `rf-sistemas/solutions-estudio` | `main` (junção do `od009`) | SQL v3 e faltantes, `ORDEM.txt`/`ORDEM.md`, `pts-hml` v2.2 + `canonico.ts`, `pts-agente-teste` v4, `mcp-estudio` v3 (preparado), contrato v1.1, procedimentos de credenciais (histórico), este relatório |
-| `rf-sistemas/solutions-tests` | PR `od009` (empilhado sobre o PR #2 do D3, que continua aberto e sob o controle do D3) | suítes D1 e D3-sobre-v3, impressões do implantado e do reconstruído, saídas das execuções finais, workflow `d1-od009` |
+| `rf-sistemas/solutions-estudio` | `main` @ `f676d40` (PR #1, junção do `od009`) | SQL v3 e faltantes, `ORDEM.txt`/`ORDEM.md`, `pts-hml` v2.2 + `canonico.ts`, `pts-agente-teste` v4, `mcp-estudio` v3 (preparado), contrato v1.1, procedimentos de credenciais (histórico), este relatório |
+| `rf-sistemas/solutions-tests` | PR **#3** `od009` (empilhado sobre o PR #2 do D3, que continua aberto e sob o controle do D3) | suítes D1 e D3-sobre-v3, impressões do implantado e do reconstruído, saídas das execuções finais, workflow `d1-od009` |
 | `rf-sistemas/ia-propria-solutions` | `main` @ `d57623f` (D2) | contrato normativo `contratos/acionamento-webhook-pts-1.2.md` |
 | Supabase `solutions-estudio` | migrações até `od009_remover_procedimento_temporario` | registro v3 aplicado; agente `ia-propria` ativo (webhook) |
