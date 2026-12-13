@@ -1,3 +1,5 @@
+// pts-hml v2.5 (OD 015, 13/12/2026) — A-01: 1ª instalação da cadeia só na janela do procedimento (503 com orientação fora dela); B-01: decisão
+//   simultânea refeita com a prova seguinte (409 claro se persistir); B-02: anexo só por participante; B-10: sem chave/cadeia = 503, não 500.
 // pts-hml v2.4 (OD 013, 13/12/2026) — chave de âncora INDEPENDENTE da chave de serviço (segredo próprio PTS_ANCORA_CHAVE; na falta
 // dele, derivada da senha do banco, que a chave de serviço não dá); prova de uso único por decisão (cadeia de hashes conferida e
 // consumida no banco — sem ela, pts_api('decidir') é recusado); 'publicada' só por decisão de publicação depois da aprovação
@@ -27,7 +29,7 @@ import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
 
-const VERSAO = "pts-hml v2.4";
+const VERSAO = "pts-hml v2.5";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -68,7 +70,7 @@ async function proximaProva(): Promise<string> {
   let st = (await api("ancora_estado", {}))?.estado;
   if (!st) {
     const r = await api("ancora_instalar", { epoca: 1, cabeca: elemento(atual.k, 1, N_CADEIA, 0), n: N_CADEIA, chave: atual.id, autorizacao: null });
-    if (r?.status !== 201) throw Object.assign(new Error("instalação da cadeia recusada"), { code: "ANCORA" });
+    if (r?.status !== 201) throw Object.assign(new Error("a cadeia de provas ainda não foi instalada: o administrador abre a janela (procedimentos/od015_abrir_janela_ancora.sql) e o Renato repete a decisão"), { code: "ANCORA" });
     st = (await api("ancora_estado", {}))?.estado;
   } else if (st.chave !== atual.id || st.usos >= st.n - 2) {
     const velha = todas[st.chave];
@@ -272,10 +274,21 @@ async function tratar(req: Request): Promise<Response> {
         if (!cf.integra) { erro = "tarefa não íntegra"; return await fim(J({ erro: "a tarefa não passou na conferência — " + resultado + " bloqueada", conferencia: cf }, 409)); }
       }
       const { atual } = chaves();
-      const prova = await proximaProva();
-      const emA = new Date().toISOString();
-      const assinatura = await hmac(atual.k, corpoAncora({ decisao: d.id, tarefa: d.tarefa, resultado, por: humano, motivo, em: emA, prova }));
-      const r = await api("decidir", { decisao: d.id, resultado, por: humano, motivo, ancora: { chave: atual.id, em: emA, prova, assinatura } });
+      // OD 015 (B-01): duas decisões ao mesmo tempo disputam a mesma prova de uso único; a que perde é refeita com a prova seguinte
+      let r: any = null;
+      for (let tentativa = 0; tentativa < 6; tentativa++) {
+        const prova = await proximaProva();
+        const emA = new Date().toISOString();
+        const assinatura = await hmac(atual.k, corpoAncora({ decisao: d.id, tarefa: d.tarefa, resultado, por: humano, motivo, em: emA, prova }));
+        try { r = await api("decidir", { decisao: d.id, resultado, por: humano, motivo, ancora: { chave: atual.id, em: emA, prova, assinatura } }); }
+        catch (e) {   // a colisão também pode acontecer dentro do gatilho (prova consumida pela outra decisão no mesmo instante)
+          if (!/prova de decisão inválida ou já usada/.test(String((e as Error)?.message || ""))) throw e;
+          r = { status: 403, erro: "decisão sem prova válida (colisão)" };
+        }
+        if (!(r?.status === 403 && /prova válida/.test(String(r?.erro || "")))) break;
+        await new Promise((ok) => setTimeout(ok, 60 + Math.random() * 140));
+      }
+      if (r?.status === 403 && /prova válida/.test(String(r?.erro || ""))) r = { status: 409, erro: "outra decisão foi registrada no mesmo instante; tente de novo" };
       if (r?.erro) erro = r.erro;
       return await fim(res(r));
     }
@@ -406,7 +419,7 @@ async function tratar(req: Request): Promise<Response> {
       // E-B1: base64 inválido é erro do cliente (422), não do servidor
       const b64 = conteudo_base64.replace(/\s+/g, "");
       if (b64.length % 4 !== 0 || !B64.test(b64)) { erro = "base64"; return await fim(J({ erro: "conteudo_base64 inválido" }, 422)); }
-      const pre = await api("arquivo_pre", { tarefa, projetos: em.projetos, sha256: declarado });
+      const pre = await api("arquivo_pre", { tarefa, projetos: em.projetos, agentes: em.agentes, sha256: declarado });   // OD 015 (B-02): só participante
       if (!pre) return await fim(J({ erro: "tarefa não encontrada" }, 404));
       let bytes: Uint8Array;
       try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { erro = "base64"; return await fim(J({ erro: "conteudo_base64 inválido" }, 422)); }
@@ -425,6 +438,8 @@ async function tratar(req: Request): Promise<Response> {
     return await fim(J({ erro: "rota desconhecida" }, 404));
   } catch (e) {
     erro = String((e as any)?.code || "") + " " + String((e as Error)?.message || e).slice(0, 280);
+    // OD 015 (B-10): sem chave de âncora ou sem cadeia, resposta honesta (503 com orientação), não 500
+    if ((e as any)?.code === "ANCORA") return await fim(J({ erro: "decisões temporariamente indisponíveis", orientacao: String((e as Error).message) }, 503, { "Retry-After": "30" }));
     const r = erroBanco(e);
     if (r) return await fim(r);
     return await fim(J({ erro: "falha interna" }, 500));
