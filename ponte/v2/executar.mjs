@@ -170,7 +170,17 @@ async function processar(p, c) {
     } else if (p.acao === "entregar") resultado = await entregar(c, api, p, log);
     else if (p.acao === "relatorio") resultado = await relatorio(c, api, p, log);
     // OD 016 · central de acionamento: ordens do agente e registro das fases (recebida, sessao_iniciada, execucao, impedimento, conclusao)
-    else if (p.acao === "ordens") resultado = await api.chamar("GET", "/pts/v1/ordens");
+    else if (p.acao === "ordens") {
+      // C-01: o agente não confia no banco — cada ordem é conferida com o núcleo único e as chaves do GitHub (deste checkout do main)
+      resultado = await api.chamar("GET", "/pts/v1/ordens");
+      const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs"));
+      const ler = (n) => { const f = path.join(AQUI, "..", "..", "custodia", n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
+      const pk = ler("renato-passkey.json"), ctx = { passkey: pk ? { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem } : null, arquivo: ler("chaves-ordens.json") };
+      for (const o of resultado?.d?.ordens || []) {
+        const v = await K.conferirOrdem(o.ord, o.assinatura, ctx);
+        o.conferida = v.ok; o.motivo = v.ok ? null : v.motivo; o.pode_executar = v.ok && (!o.ord?.para || o.ord.para === c.agente);
+      }
+    }
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
       resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null });
