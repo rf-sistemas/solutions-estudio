@@ -1,4 +1,5 @@
-// estudio-motor — MOTOR DE IA SOLUTIONS do Estúdio de Desenvolvimento (SOL v1, 10/12/2026)
+// estudio-motor — MOTOR DE IA SOLUTIONS do Estúdio de Desenvolvimento (SOL v1, 10/12/2026; correção OD 014 em 13/12/2026:
+//   o ramo de trabalho só é criado quando há alteração a gravar — diagnóstico e perguntas só leem o main, sem precisar de permissão de gravação)
 // Só o operador (tabela operadores — hoje só o Renato) chama esta função, com a sessão dele.
 // Fluxo do pedido: 1 pedido → 2 análise → 3 desenvolvimento → 4 sua aprovação → 5 publicação.
 // TRAVA: o Motor nunca mexe no ramo principal. Ele trabalha numa cópia (ramo estudio/pN) e só publica
@@ -78,6 +79,7 @@ Regras:
 - Mantenha o estilo, as cores e o idioma do sistema (português do Brasil).
 - Esta será a versão ${p.codigo} v${versaoNova}: atualize a identificação da versão nos lugares onde ela já aparece no arquivo (meta rf-versao, rf-data, constante SISTEMA, selo do rodapé), sem criar outros.
 - Fale sempre em português. O operador está mostrando a tela ao cliente: mensagens curtas, claras e sem jargão técnico. Nunca diga qual empresa ou modelo de IA você é: você é o Motor de IA Solutions.
+- Se o pedido for de análise, diagnóstico, explicação ou pergunta (sem pedir mudança), NÃO altere nada: leia o necessário e responda em concluir.mensagem, em tópicos curtos. Nesse caso concluir.titulo descreve a análise.
 - Ao terminar, use concluir. Se o pedido for impossível de entender, use perguntar.
 ${p.regras ? "Regras deste cliente (obrigatórias):\n" + p.regras : ""}`;
 
@@ -110,6 +112,7 @@ async function lerEstado(id: number) { const { data } = await sb.storage.from("p
 function continuarDepois(id: number) {
   return fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/estudio-motor", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + INTERNO, "x-interno": INTERNO }, body: JSON.stringify({ acao: "continuar", pedido: id }) }).catch(() => {});
 }
+class SemPermissao extends Error { constructor(repo: string) { super(`GitHub: sem permissão de gravação em ${repo}`); } }
 async function trabalhar(pedidoId: number, retomar = false) {
   const inicio = Date.now();
   const { data: ped } = await sb.from("pedidos").select("*").eq("id", pedidoId).single();
@@ -122,9 +125,9 @@ async function trabalhar(pedidoId: number, retomar = false) {
     const est = retomar ? await lerEstado(ped.id) : null;
     if (est) ({ texto, msgs, mexeu, volta } = est);
     else {
-      if (!ped.ramo) await gh(`/repos/${p.repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + ramo, sha: base }) });
-      await etapa(ped.id, { etapa: 2, status: "aberto", versao: versaoNova, ramo, base_sha: base, erro: null });
-      texto = await lerArquivo(p.repo, p.arquivo, ramo);
+      // OD 014: lê do main (pedido novo) ou do ramo já existente (ajuste); o ramo só nasce quando houver o que gravar
+      await etapa(ped.id, { etapa: 2, status: "aberto", versao: versaoNova, base_sha: base, erro: null });
+      texto = await lerArquivo(p.repo, p.arquivo, ped.ramo || base);
       const { data: hist } = await sb.from("mensagens").select("de,texto").eq("pedido", ped.id).order("id");
       const pedidoTxt = (hist || []).map((m: any) => (m.de === "cliente" ? "PEDIDO: " : "VOCÊ DISSE: ") + m.texto).join("\n");
       msgs = [{ role: "user", content: `${pedidoTxt}\n\nO arquivo tem ${texto.split("\n").length} linhas. ${ped.ramo ? "Este é um AJUSTE sobre a prévia que você já fez (o arquivo já contém as suas mudanças anteriores)." : ""}` }];
@@ -160,6 +163,11 @@ async function trabalhar(pedidoId: number, retomar = false) {
     if (!fim) throw new Error("o Motor não concluiu o trabalho a tempo");
     if (fim.pergunta) { await falar(p.id, ped.id, fim.pergunta); await etapa(ped.id, { etapa: 1, status: "aberto" }); return; }
     if (!mexeu) { await falar(p.id, ped.id, fim.mensagem || "Não foi preciso alterar nada."); await etapa(ped.id, { etapa: 1, status: "aberto" }); return; }
+    if (!ped.ramo) {
+      try { await gh(`/repos/${p.repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + ramo, sha: base }) }); }
+      catch (e) { if (/GitHub 40[34]/.test(String((e as Error).message))) throw new SemPermissao(p.repo); throw e; }
+      await etapa(ped.id, { ramo });
+    }
     await gravarNoRamo(p.repo, p.arquivo, ramo, texto, `${p.codigo} v${versaoNova}: ${fim.titulo} (Estúdio Solutions, pedido ${ped.id})`);
     const caminho = `p${ped.id}/${Date.now()}.html`;
     await sb.storage.from("previas").upload(caminho, new Blob([texto], { type: "text/plain" }), { upsert: true });
@@ -167,7 +175,9 @@ async function trabalhar(pedidoId: number, retomar = false) {
     await falar(p.id, ped.id, `${fim.mensagem}\n\nPrévia pronta ao lado. Versão ${p.codigo} v${versaoNova} aguardando a sua aprovação.`);
   } catch (e) {
     await etapa(ped.id, { status: "erro", erro: String((e as Error).message).slice(0, 500), etapa: 1 });
-    await falar(p.id, ped.id, "Não consegui concluir este pedido agora. Nada foi alterado no sistema. Tente de novo em instantes.");
+    await falar(p.id, ped.id, e instanceof SemPermissao
+      ? `A alteração ficou pronta, mas o Motor não tem permissão de gravação no repositório ${p.repo}. Nada foi alterado no sistema. Para liberar, inclua esse repositório na chave do GitHub do Motor (permissão Contents).`
+      : "Não consegui concluir este pedido agora. Nada foi alterado no sistema. Tente de novo em instantes.");
   }
 }
 
