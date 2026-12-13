@@ -7,7 +7,21 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto";
 import { assinarPedido, decifrar, canon } from "./cripto.mjs";
 
-const pasta = (agente) => process.env.PONTE_CHAVES || path.join(os.homedir(), ".ponte-" + agente.replace(/-claude$/, ""));
+// Rotina na nuvem (OD 016): as chaves chegam por variáveis de ambiente (PONTE_<AGENTE>_ASSINATURA, _CIFRA, _PEDIDO) e vão
+// para uma pasta temporária só desta sessão (modo 600). Fora disso, a pasta ~/.ponte-<agente>.
+function pasta(agente) {
+  if (process.env.PONTE_CHAVES) return process.env.PONTE_CHAVES;
+  const pre = "PONTE_" + agente.replace(/-claude$/, "").replace(/[^a-z0-9]/gi, "_").toUpperCase() + "_";
+  if (process.env[pre + "ASSINATURA"]) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "ponte-")); fs.chmodSync(d, 0o700);
+    const pem = (v) => v.includes("BEGIN") ? v : Buffer.from(v, "base64").toString("utf8");
+    fs.writeFileSync(path.join(d, "assinatura.pem"), pem(process.env[pre + "ASSINATURA"]), { mode: 0o600 });
+    if (process.env[pre + "CIFRA"]) fs.writeFileSync(path.join(d, "cifra.pem"), pem(process.env[pre + "CIFRA"]), { mode: 0o600 });
+    if (process.env[pre + "PEDIDO"]) fs.writeFileSync(path.join(d, "pedido.key"), process.env[pre + "PEDIDO"].trim() + "\n", { mode: 0o600 });
+    return (process.env.PONTE_CHAVES = d);
+  }
+  return path.join(os.homedir(), ".ponte-" + agente.replace(/-claude$/, ""));
+}
 const [cmd, a1, agente, a3, a4] = process.argv.slice(2);
 if (cmd === "pedir") {
   const corpo = JSON.parse(a3);
