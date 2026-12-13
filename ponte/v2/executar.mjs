@@ -100,6 +100,31 @@ async function entregar(c, api, p, log) {
   return { passou, entrega: ca, testes: ta, arquivos: copia.aceitos, recusados: copia.recusados };
 }
 
+/** OD 016: relatórios técnicos circulam pelo Estúdio — anexa os arquivos da pasta como evidência "relatorio" e avisa o outro participante */
+async function relatorio(c, api, p, log) {
+  if (!/^[a-z0-9]{2,40}$/i.test(String(p.pasta || ""))) throw new Error("pasta inválida");
+  const copia = copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
+  if (copia.recusados.length) log(`recusados (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
+  if (!copia.aceitos.length) throw new Error("nenhum arquivo regular na pasta");
+  const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
+  if (!t || t.proximo_seq == null) throw new Error("tarefa não encontrada"); t.id = p.tarefa;
+  let seq = t.proximo_seq; const refs = [];
+  const ev = async (e) => {
+    const r = await api.chamar("POST", `/pts/v1/tarefas/${t.id}/eventos`, { tarefa: t.id, seq_esperada: seq, por: c.agente, em: new Date().toISOString(), evento: e });
+    log(`${e.tipo} → ${r.status}${r.d?.erro ? " " + r.d.erro : ""}`); if (r.status !== 201) throw new Error("evento recusado: " + JSON.stringify(r.d)); seq = r.d.seq_atual + 1;
+  };
+  for (const nome of copia.aceitos) {
+    const bytes = fs.readFileSync(path.join(copia.destino, nome)), s = sha(bytes);
+    const r = await api.chamar("POST", "/pts/v1/arquivos", { tarefa: t.id, nome, conteudo_base64: bytes.toString("base64"), sha256: s });
+    if (!(r.status === 201 || r.d?.ja_existia)) throw new Error(`arquivo recusado: ${r.status} ${JSON.stringify(r.d)}`);
+    await ev({ tipo: "evidencia", evidencia: { tipo: "relatorio", ref: r.d.ref, sha256: s, descricao: String(p.descricao || "relatório técnico") + " (" + nome + ")", em: new Date().toISOString() } });
+    refs.push(`${nome} → ${r.d.ref} (sha256 ${s.slice(0, 16)}…)`);
+  }
+  const texto = String(p.texto || "Relatório técnico anexado.") + "\nArquivos: " + refs.join("; ");
+  await ev({ tipo: "nota", texto: texto.slice(0, 4000), ...(p.para ? { para: p.para } : {}) });
+  return { refs };
+}
+
 async function processar(p, c) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
@@ -112,6 +137,7 @@ async function processar(p, c) {
       const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
       resultado = await api.chamar("POST", `/pts/v1/tarefas/${p.tarefa}/eventos`, { tarefa: p.tarefa, seq_esperada: t.proximo_seq, por: c.agente, em: new Date().toISOString(), evento: { tipo: "nota", para: p.para, texto: p.texto } });
     } else if (p.acao === "entregar") resultado = await entregar(c, api, p, log);
+    else if (p.acao === "relatorio") resultado = await relatorio(c, api, p, log);
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }
   return { resultado, erro, log: linhas };
