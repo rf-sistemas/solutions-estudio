@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
+<meta name="rf-versao" content="cen 1">
+<meta name="rf-data" content="2026-12-13">
+<meta name="rf-cliente" content="Solutions (homologação)">
+<title>Central de Acionamento · Solutions Estúdio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--marinho:#0a2a6b;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--verde:#14a05a;--vermelho:#c62828;--ambar:#b7791f}
+html,body{min-height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0}
+.top{min-height:72px;background:linear-gradient(90deg,#061433 0%,#0a2a6b 55%,#0d4bd1 100%);display:flex;align-items:center;padding:10px 22px;color:#fff;gap:16px;flex-wrap:wrap}
+.voltar{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:18px;white-space:nowrap}
+.voltar:hover{background:rgba(255,255,255,.24)}
+.top img{height:46px;filter:drop-shadow(0 0 6px rgba(80,160,255,.5))}
+.marca{display:flex;flex-direction:column;line-height:1.05}
+.marca b{font-size:22px;letter-spacing:4px;font-weight:800}
+.marca span{font-size:10px;letter-spacing:2.4px;opacity:.75}
+.sep{width:1px;height:36px;background:rgba(255,255,255,.25)}
+.titulo{font-size:17px;font-weight:600}
+.topdir{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13.5px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);padding:7px 13px;border-radius:20px;color:#fff;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:#35e08a;box-shadow:0 0 8px #35e08a}
+.pill.hml i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.pill.chave{cursor:pointer;border:0;font:inherit}.pill.chave.falta i{background:#ff5d5d;box-shadow:0 0 8px #ff5d5d}.pill.chave.pend i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.imp{font:600 20px/1.3 ui-monospace,Menlo,monospace;letter-spacing:1px;background:#f2f6f8;border-radius:10px;padding:10px 14px;margin:10px 0;word-break:break-all}
+.av{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--marinho);display:grid;place-items:center;font-weight:800}
+.sair{background:rgba(255,255,255,.16);color:#fff;padding:7px 13px;border-radius:20px;font-weight:600}
+.main{flex:1;display:grid;grid-template-columns:330px 1fr 1.25fr;gap:16px;padding:16px}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(10,40,100,.07);padding:16px;min-width:0}
+h3{font-size:12px;letter-spacing:1.6px;color:var(--cinza);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;letter-spacing:0}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dec{border:1.5px solid var(--borda);border-radius:12px;padding:11px 12px;margin-bottom:10px;cursor:pointer}
+.dec:hover{border-color:var(--azul)}
+.dec .tp{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:2px 8px;border-radius:8px;display:inline-block}
+.tp.aprovacao{background:#e4edff;color:var(--azul)}.tp.publicacao{background:#dff6ea;color:var(--verde)}
+.tp.outro{background:#fff3dc;color:var(--ambar)}
+.dec b{display:block;font-size:14px;margin:6px 0 3px}
+.dec small{color:var(--cinza);font-size:12px;display:block}
+.acoes{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.bt{padding:8px 13px;border-radius:10px;font-weight:700;font-size:13px;color:#fff;background:var(--azul)}
+.bt.v{background:var(--verde)}.bt.r{background:var(--vermelho)}.bt.c{background:#e6ebf5;color:var(--texto)}.bt.a{background:var(--ambar)}
+.vazio{color:var(--cinza);font-size:13.5px;padding:8px 2px}
+.ags{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.agente{display:flex;align-items:center;gap:8px}
+.agente i{width:9px;height:9px;border-radius:50%;flex:none;background:#b9c3d6}
+.agente i.disponivel{background:var(--verde)}.agente i.indisponivel,.agente i.parado{background:var(--vermelho)}
+.agente span{color:var(--cinza);margin-left:auto;font-size:12px}
+.filtro{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filtro button{padding:6px 11px;border-radius:16px;background:#eef2f8;font-size:12.5px;font-weight:600;color:var(--cinza)}
+.filtro button.at{background:var(--azul);color:#fff}
+.tar{display:flex;flex-direction:column;gap:2px;padding:10px 11px;border-radius:12px;cursor:pointer;border:1.5px solid transparent}
+.tar:hover{background:#f4f7fd}.tar.at{border-color:var(--azul);background:#f3f7ff}
+.tar .l1{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tar .l1 em{font-style:normal;margin-left:auto}
+.tar small{color:var(--cinza);font-size:12px}
+.est{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:#e6ebf5;color:var(--cinza);white-space:nowrap}
+.est.aguardando_aprovacao{background:#e4edff;color:var(--azul)}.est.aprovada{background:#dff6ea;color:var(--verde)}
+.est.publicada{background:var(--verde);color:#fff}.est.erro,.est.rejeitada{background:#fde4e4;color:var(--vermelho)}
+.est.em_execucao,.est.em_teste,.est.executada,.est.atribuida{background:#fff3dc;color:var(--ambar)}
+.lista{max-height:calc(100vh - 230px);overflow:auto}
+.det h2{font-size:19px;color:var(--marinho);margin-bottom:4px}
+.det .meta{font-size:12.5px;color:var(--cinza);display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.desc{font-size:13.5px;white-space:pre-wrap;background:#f6f8fc;border-radius:10px;padding:10px 12px;margin-bottom:12px;max-height:160px;overflow:auto}
+.fluxo{display:flex;margin:6px 0 14px}
+.et{flex:1;text-align:center;font-size:11.5px;font-weight:600;color:var(--cinza);position:relative}
+.et .b{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:grid;place-items:center;font-size:13px;background:#e6ebf5;color:#8a97b2;position:relative;z-index:1}
+.et.ok .b{background:var(--azul);color:#fff}.et.ag .b{background:#fff;border:3px solid var(--azul);color:var(--azul)}
+.et.ok{color:var(--marinho)}.et.ag{color:var(--azul)}
+.et:not(:last-child)::after{content:"";position:absolute;top:15px;left:calc(50% + 18px);width:calc(100% - 36px);height:3px;background:#dbe3f2}
+.et.ok:not(:last-child)::after{background:var(--azul)}
+.integ{display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.integ.ok{background:#e7f8ef;color:#0e6b3d}.integ.no{background:#fde4e4;color:var(--vermelho)}
+.integ b{font-size:15px}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sub>div{min-width:0}
+.linha{border-left:3px solid var(--borda);padding:2px 0 8px 12px;position:relative;font-size:13px}
+.linha::before{content:"";position:absolute;left:-7px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--borda)}
+.linha.estado::before{background:var(--azul)}.linha.teste::before{background:var(--verde)}.linha.nota::before{background:var(--ambar)}
+.linha small{color:var(--cinza);font-size:11.5px}
+.tl{max-height:330px;overflow:auto;padding-left:6px}
+.arq{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f6f8fc;border-radius:10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.arq code{font-size:11px;color:var(--cinza);margin-left:auto}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:250px;overflow:auto;margin-bottom:8px}
+.m{max-width:88%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.4;white-space:pre-wrap}
+.m.eu{align-self:flex-end;background:var(--azul);color:#fff;border-bottom-right-radius:4px}
+.m.outro{align-self:flex-start;background:#eef2f8;border-bottom-left-radius:4px}
+.m small{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
+.env{display:flex;flex-direction:column;gap:7px}
+.env .bt{align-self:flex-end}
+.env select,.env textarea{border:2px solid var(--borda);border-radius:10px;padding:9px;font:inherit;font-size:13.5px}
+.env textarea{flex:1;min-width:0;resize:vertical;min-height:44px}
+.rod{padding:10px;text-align:center;font-size:12px;color:#7d8aa5;letter-spacing:.5px}
+.login{position:fixed;inset:0;background:linear-gradient(135deg,#061433,#0a2a6b 60%,#0d4bd1);display:grid;place-items:center;z-index:50}
+.login .box{background:#fff;border-radius:20px;padding:32px;width:min(420px,92vw);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login img{width:190px;margin-bottom:8px}
+.login p{color:var(--cinza);font-size:14px}
+.login input{width:100%;margin-top:12px;padding:13px;border:2px solid var(--borda);border-radius:12px;font:inherit;font-size:15px}
+.login .bt{width:100%;margin-top:16px;padding:13px;font-size:15px}
+.login .erro{color:var(--vermelho);font-size:13px;margin-top:10px;min-height:18px}
+.modal{position:fixed;inset:0;background:rgba(6,20,51,.55);display:none;place-items:center;z-index:40;padding:16px}
+.modal .box{background:#fff;border-radius:16px;padding:20px;width:min(720px,96vw);max-height:90vh;overflow:auto}
+.modal pre{background:#0f1b33;color:#e6edff;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:60vh;white-space:pre-wrap}
+.modal textarea{width:100%;border:2px solid var(--borda);border-radius:10px;padding:10px;font:inherit;margin:10px 0}
+.aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:60;max-width:92vw}
+@media (max-width:1180px){.main{grid-template-columns:1fr 1fr}.col.dir{grid-column:1 / -1}}
+@media (max-width:760px){.main{grid-template-columns:1fr;padding:10px}.sub{grid-template-columns:1fr}.top{padding:10px 14px}.sep,.titulo{display:none}}
+</style>
+<style>
+.fases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fz{font:600 11px/1 inherit;padding:5px 8px;border-radius:12px;background:#eef3f6;color:#4a5b68;white-space:nowrap}
+.fz.ok{background:#e3f7ec;color:#137a45}.fz.ex{background:#e6efff;color:#1f4fbf}.fz.im{background:#fff1e0;color:#a35b00}.fz.er{background:#fde8e8;color:#b42318}
+.ord{border:1px solid #e4ebf0;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.ord b{font-size:14px}.ord small{display:block;color:#6b7c88;margin-top:2px}.ord p{margin:6px 0 0;font-size:13px;color:#2c3a44}
+.est{float:right;font:700 11px/1 inherit;padding:5px 9px;border-radius:10px;background:#eef3f6}
+.est.concluida{background:#e3f7ec;color:#137a45}.est.impedida{background:#fff1e0;color:#a35b00}.est.em_execucao,.est.recebida{background:#e6efff;color:#1f4fbf}.est.acionada,.est.pendente{background:#f3eefe;color:#5b3cc4}
+.canal{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eef2f5;font-size:13px}
+.canal span{color:#6b7c88;font-size:12px}
+.form select,.form textarea,.form input{width:100%;box-sizing:border-box;margin:6px 0;padding:9px 10px;border:1px solid #d9e2e8;border-radius:9px;font:inherit}
+.form textarea{min-height:80px}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="voltar" href="homologacao.html" title="Voltar ao Painel de Homologação">← Homologação</a>
+  <img src="marca/simbolo.png" alt="">
+  <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO DE DESENVOLVIMENTO</span></div>
+  <div class="sep"></div>
+  <div class="titulo">Central de Acionamento</div>
+  <div class="topdir">
+    <div class="pill hml"><i></i>homologação</div>
+    <div class="pill" id="pResumo"><i></i><span>—</span></div>
+  </div>
+</div>
+<div class="main">
+  <div class="col">
+    <div class="card form">
+      <h3>Nova ordem</h3>
+      <select id="fPara"><option value="dev1-claude">D1 · dev1-claude</option><option value="desenvolvedor-2">D2 · desenvolvedor-2</option><option value="desenvolvedor-3">D3 · desenvolvedor-3</option></select>
+      <select id="fTipo"><option>executar</option><option>revisar</option><option>auditar</option><option>informar</option><option>parar</option></select>
+      <select id="fPri"><option value="normal">prioridade normal</option><option value="alta">alta</option><option value="maxima">máxima</option><option value="baixa">baixa</option></select>
+      <input id="fTarefa" placeholder="Tarefa PTS (opcional) — TSK-…">
+      <textarea id="fTexto" placeholder="O que fazer, critério de pronto e limites" maxlength="4000"></textarea>
+      <div class="acoes"><button class="bt v" id="emitir">Emitir ordem</button></div>
+    </div>
+    <div class="card"><h3>Canais dos agentes</h3><div id="canais"></div></div>
+    <div class="card"><h3>Delegação da Joana</h3><div id="deleg" style="font-size:13px;color:#2c3a44"></div></div>
+  </div>
+  <div class="col" style="grid-column:span 2">
+    <div class="card">
+      <h3>Atividade real <span class="n" id="nOrd">0</span></h3>
+      <div class="filtro" id="filtro"></div>
+      <div id="ordens"><div class="vazio">Carregando…</div></div>
+    </div>
+  </div>
+</div>
+<div class="rod" id="selo"></div>
+<div class="aviso" id="aviso"></div>
+<script>
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 1", data: "2026-12-13" };
+console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
+const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
+const API = CONFIG.url + "/functions/v1/pts-hml";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const quando = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+$("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
+function aviso(t, ms = 4000) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => (a.style.display = "none"), ms); }
+let sessao = null, dados = null, filtro = "abertas";
+try { sessao = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); } catch (_) {}
+if (!sessao) location.href = "homologacao.html";
+async function api(c, opt = {}) {
+  const r = await fetch(API + c, { ...opt, headers: { Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" } });
+  if (r.status === 401) { location.href = "homologacao.html"; throw new Error("401"); }
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+const FASE = { emitida: ["emitida", ""], acionamento: ["acionado", "ex"], acionamento_falhou: ["acionamento falhou", "er"], recebida: ["recebida", "ex"],
+  sessao_iniciada: ["sessão iniciada", "ex"], execucao: ["em execução", "ex"], impedimento: ["impedimento", "im"], conclusao: ["concluída", "ok"], retomada: ["retomada", ""], cancelada: ["cancelada", "er"] };
+const EST = { pendente: "pendente", acionada: "acionada", recebida: "recebida", em_execucao: "em execução", impedida: "impedida", concluida: "concluída", cancelada: "cancelada", recusada: "recusada" };
+const NOME = { "dev1-claude": "D1", "desenvolvedor-2": "D2", "desenvolvedor-3": "D3" };
+async function carregar() {
+  const { status, j } = await api("/pts/v1/painel/central?dias=7");
+  if (status !== 200) { aviso("Central respondeu " + status); return; }
+  dados = j; desenhar();
+}
+function desenhar() {
+  const abertas = dados.ordens.filter((o) => !["concluida", "cancelada", "recusada"].includes(o.estado));
+  $("pResumo").querySelector("span").textContent = `${abertas.length} em aberto · ${dados.ordens.filter((o) => o.estado === "impedida").length} impedida(s)`;
+  const F = { abertas: (o) => !["concluida", "cancelada", "recusada"].includes(o.estado), impedidas: (o) => o.estado === "impedida", todas: () => true };
+  $("filtro").innerHTML = [["abertas", "Em aberto"], ["impedidas", "Impedidas"], ["todas", "Todas (7 dias)"]].map(([k, t]) => `<button class="${k === filtro ? "at" : ""}" data-f="${k}">${t}</button>`).join("");
+  $("filtro").querySelectorAll("button").forEach((b) => b.onclick = () => { filtro = b.dataset.f; desenhar(); });
+  const lista = dados.ordens.filter(F[filtro]); $("nOrd").textContent = lista.length;
+  $("ordens").innerHTML = lista.length ? lista.map((o) => `<div class="ord">
+    <span class="est ${o.estado}">${esc(EST[o.estado] || o.estado)}</span>
+    <b>${esc(NOME[o.para] || o.para)} · ${esc(o.tipo)}${o.prioridade !== "normal" ? " · prioridade " + esc({ maxima: "máxima" }[o.prioridade] || o.prioridade) : ""}</b>
+    <small>${esc(o.codigo)} · ${o.origem === "joana_mcp" ? "pela Joana" : "pelo Renato"} · ${quando(o.criada_em)}${o.tarefa ? " · " + esc(o.tarefa) : ""}</small>
+    <p>${esc(o.texto)}</p>
+    <div class="fases">${(o.atividade || []).map((a) => { const [t, c] = FASE[a.fase] || [a.fase, ""]; return `<span class="fz ${c}" title="${esc(a.detalhe || "")} · ${esc(a.por)}">${quando(a.em).slice(-5)} ${t}</span>`; }).join("")}</div>
+    ${(o.atividade || []).filter((a) => a.fase === "impedimento" || a.fase === "conclusao").slice(-1).map((a) => `<p style="font-size:12px;color:#5b6b77">↳ ${esc(a.detalhe || "")}</p>`).join("")}
+    ${o.estado === "impedida" ? `<div class="acoes"><button class="bt a" data-r="${esc(o.codigo)}">Retomar</button><button class="bt c" data-c="${esc(o.codigo)}">Cancelar</button></div>` : ""}
+  </div>`).join("") : `<div class="vazio">Nenhuma ordem aqui.</div>`;
+  $("ordens").querySelectorAll("button[data-r]").forEach((b) => b.onclick = () => acao(b.dataset.r, "retomar"));
+  $("ordens").querySelectorAll("button[data-c]").forEach((b) => b.onclick = () => acao(b.dataset.c, "cancelar"));
+  $("canais").innerHTML = dados.canais.map((c) => `<div class="canal"><div><b>${esc(NOME[c.agente] || c.agente)}</b> <span>${esc(c.tipo === "claude_code_api" ? "rotina por API" : c.tipo === "github_dispatch" ? "GitHub Actions" : "consulta")}</span></div>
+    <span>${c.ativo ? "● ligado" : "○ desligado"} · ${c.cofre_pronto ? "cofre ok" : "cofre vazio"} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
+  const d = dados.delegacao || {};
+  $("deleg").innerHTML = `Pode acionar: <b>${(d.agentes || []).map((a) => NOME[a] || a).join(", ")}</b><br>Tipos: ${esc((d.tipos || []).join(", "))}<br>Tetos: ${d.max_dia}/dia · ${d.max_dia_por_agente}/agente<br><span style="color:#a35b00">Não pode: ${esc(d.proibido || "")}</span>`;
+}
+async function acao(codigo, op) { const { status, j } = await api(`/pts/v1/painel/ordens/${codigo}/${op}`, { method: "POST", body: "{}" }); aviso(status === 200 ? (op === "retomar" ? "Ordem retomada." : "Ordem cancelada.") : "Não foi: " + (j.erro || status)); carregar(); }
+$("emitir").onclick = async () => {
+  const texto = $("fTexto").value.trim(); if (!texto) return aviso("Escreva a ordem.");
+  const { status, j } = await api("/pts/v1/painel/ordens", { method: "POST", body: JSON.stringify({ para: $("fPara").value, tipo: $("fTipo").value, prioridade: $("fPri").value, tarefa: $("fTarefa").value.trim() || null, texto }) });
+  if (status === 201) { aviso(`Ordem ${j.codigo} emitida${j.acionamento?.acionado ? " e agente acionado" : " — " + (j.acionamento?.motivo || "")}.`, 6000); $("fTexto").value = ""; carregar(); }
+  else aviso("Não emitida: " + (j.erro || status), 6000);
+};
+carregar(); setInterval(carregar, 30000);
+</script>
+</body>
+</html>
