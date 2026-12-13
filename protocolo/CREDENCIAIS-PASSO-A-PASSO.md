@@ -1,5 +1,7 @@
 # Credenciais individuais — passo a passo para o Renato (OD 009)
 
+> **Situação em 12/12/2026:** este roteiro (pelo computador) foi **substituído** pelo procedimento remoto com token de escopo restrito, usado e removido na OD 009 — ver `CONTRATO-ACIONAMENTO-IAP.md` §4 e `supabase/procedimentos/`. Fica como alternativa para rotação de credenciais pelo computador.
+
 Objetivo: ligar a IA própria (IAP, do D2) ao registro do Estúdio **sem que nenhum valor secreto passe por mensagem, chat, e-mail ou pelos desenvolvedores**. Cada credencial é gerada no seu computador e colada só no painel onde ela vai morar.
 
 **Só faça isto depois de autorizar o custo da IAP** (projeto Supabase próprio, ver o relatório da OD 009) e de o D2 terminar a implantação.

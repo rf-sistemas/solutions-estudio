@@ -1,8 +1,10 @@
 # Contrato comum de acionamento: motor do Estúdio → IAP (`ia-orquestrador`)
 
-Versão **1.0 · OD 009 · 12/12/2026** · Desenvolvedor 1, para validação do Desenvolvedor 2 · **PTS 1.2 sem alteração**.
+Versão **1.1 · OD 009 · 12/12/2026** · Desenvolvedor 1 · **ACION/1 + SELO-PTS/1.1** · **PTS 1.2 sem alteração**.
 
-Este documento é a referência única do acionamento da IA própria (IAP) pelo motor do registro PTS do Estúdio. Ele substitui o modo `pts_envelope` descrito antes em `INTEGRACAO-AGENTES.md` §4 (que o D2 já tinha apontado como incompatível desde a v0.1.2: o `ia-tarefas` exige token e responderia 401). Qualquer mudança aqui exige nova versão deste arquivo **nos dois repositórios** (`solutions-estudio/protocolo/` e `ia-propria-solutions/contratos/`), com o mesmo SHA-256.
+**Referência normativa:** o contrato do D2 `ia-propria-solutions/contratos/acionamento-webhook-pts-1.2.md` (IAP v0.1.4, commit `d57623f`). Este arquivo é o lado do Estúdio do mesmo contrato: diz como o registro e o motor o cumprem. Se os dois divergirem, vale o do D2 e este arquivo é corrigido. A versão 1.0 deste arquivo (canônico `JSON.stringify`) foi **substituída** pela 1.1 (SELO-PTS/1.1, número em decimal exato normalizado).
+
+Este documento substitui o modo `pts_envelope` descrito antes em `INTEGRACAO-AGENTES.md` §4 (o `ia-tarefas` exige token e responderia 401).
 
 ## 1. Os dois sentidos
 
@@ -49,19 +51,23 @@ Corpo (gerado por `pts_hml._mensagem`, selado por `pts_hml._selar`):
 - Devolução para correção: `motivo = corrigir`, `dados.falhas` = os itens do teste reprovado.
 - Devolução pela auditoria independente (decisão E-N3 da Coordenação): `motivo = corrigir`, `dados.origem = "auditoria_independente"`, `dados.reprovacao_auditoria` (1, 2…), `dados.limite_auditoria` e `dados.falhas`. **Não** consome tentativa de execução: `dados.tentativa` não muda. Para não sobrescrever a entrega anterior, a IAP deve nomear o arquivo de resultado com o item da caixa (ou com `reprovacao_auditoria`), não só com `dados.tentativa` (ver O-B4).
 
-### 2.2 Selo (canônico único)
+### 2.2 Selo (SELO-PTS/1.1 — canônico único)
 
-`assinatura = HMAC-SHA256(chave k1 do Estúdio, canonico(corpo sem "integridade"))`, em hexadecimal minúsculo.
+`assinatura = HMAC-SHA256(chave k1 do emissor, canonico(corpo sem "integridade"))`, em hexadecimal minúsculo.
 
-`canonico` é o mesmo nos dois lados (`_shared/pts.ts::canonico` na IAP e `pts_hml._canon` no Estúdio, corrigido na OD 009, E-N5):
+`canonico` é o mesmo nos dois lados — IAP `_shared/canonico.ts` (v0.1.4) e Estúdio `pts_hml._canon` (`supabase/pts_hml_v3.sql`) e `supabase/functions/pts-hml/canonico.ts` (cópia byte a byte do arquivo do D2, SHA-256 `4e11a6df…b2f1`):
 
-1. objeto: chaves em ordem crescente por unidade UTF-16 (o `sort()` do JavaScript), `"chave":valor` separados por vírgula, sem espaços;
+1. objeto: chaves em ordem de ponto de código (no banco, `order by key collate "C"`), `"chave":valor` separados por vírgula, sem espaços;
 2. lista: na ordem, separada por vírgula;
-3. texto: `JSON.stringify`;
-4. **número: como o `JSON.stringify` do ECMAScript** — o valor passa por double, dígitos mínimos, notação exponencial abaixo de 1e-6 e a partir de 1e21 (`4e-7`, `1e+21`), `-0` vira `0`, `1.50` vira `1.5`, inteiro acima de 2^53 é arredondado como no JavaScript;
+3. texto: escape do JSON padrão;
+4. **número: decimal exato normalizado** — sem expoente, sem zeros à direita, sem `+`, `-0` vira `0`. Exemplos: `4e-7` → `0.0000004`, `1.50` → `1.5`, `1e21` → `1000000000000000000000`. No banco: `trim_scale(valor::numeric)::text`;
 5. `true`, `false`, `null` literais.
 
-Prova: suíte do D3 `I3-02.5` (custo `4e-7` nas falhas) e `E3-01.14`, mais a varredura de 2.000 números aleatórios da suíte D1 (`homologacao/od009/testes-d1-od009/d1-02-canonico.test.mjs`).
+**Por que não `JSON.stringify`:** ele passa o número por double (perde dígitos de inteiros grandes) e usa notação exponencial (`4e-7`, `1e+21`), que o `jsonb::text` do PostgreSQL não produz; com isso a mesma mensagem tinha dois canônicos (achado E-N5 / I3-02.6). O decimal exato é o único texto que os dois lados geram sem ambiguidade.
+
+**Conferência na entrada:** quem recebe lê o TEXTO do corpo preservando os literais numéricos (`lerPreservando`), sem passar por `JSON.parse`. A IAP e o `pts-hml` v2.2 aceitam a forma normalizada e, por compatibilidade com emissores antigos, a forma `js`; o motor do Estúdio emite só a normalizada.
+
+Prova: suíte D1 `d1-02-canonico` (canônico do banco = `canonico.ts` do D2 executado no Deno: casos-limite e 2.000 números aleatórios), suíte do D3 `I3-02.5`/`I3-02.6` aprovadas sobre o v3 e teste real em homologação (seção 7).
 
 ### 2.3 Respostas da IAP e o que o motor faz
 
@@ -103,25 +109,32 @@ Regras do registro que a IAP precisa respeitar (v3, OD 009):
 
 ## 4. Credenciais (custódia individual)
 
-| Credencial | Gerada por | Onde fica | Quem vê |
-|---|---|---|---|
-| token da IAP no registro | Renato, no computador dele (`node scripts/gerar-credenciais.mjs` da IAP) | segredo `ESTUDIO_TOKEN_SERVICO` da IAP; no Estúdio só o SHA-256 (`pts_hml.emissores.token_sha256`) | Renato |
-| chave HMAC k1 da IAP | Renato (mesmo script) | segredo `IA_SELO_SEGREDO` da IAP + segredo `PTS_HMAC_IA_PROPRIA` da função `pts-hml` (`chaves.origem = 'env'`) | Renato |
-| chave de selo do Estúdio (k1) | já existe (Vault do Estúdio, `pts_hml_hmac:solutions-estudio:k1`) | segredo `IA_CHAVES_SELO` da IAP: `{"solutions-estudio":{"k1":"…"}}` | Renato |
-| JWT interno e token do ciclo da IAP | Renato (mesmo script) | `IA_JWT_SEGREDO` e Vault da IAP | Renato |
+| Credencial | Onde fica | Quem vê |
+|---|---|---|
+| token da IAP no registro (`ESTUDIO_TOKEN_SERVICO`) | segredo da IAP; no Estúdio só o SHA-256 (`pts_hml.emissores.token_sha256`) | ninguém (gerado dentro do banco) |
+| chave HMAC k1 da IAP | segredo `IA_SELO_SEGREDO` da IAP + segredo `PTS_HMAC_IA_PROPRIA` da função `pts-hml` (`chaves.origem = 'env'`) | ninguém |
+| chave de selo do Estúdio (k1) | Vault do Estúdio + segredo `IA_CHAVES_SELO` da IAP | ninguém |
+| JWT interno da IAP (`IA_JWT_SEGREDO`) | segredo da IAP | ninguém |
 
-Desde a OD 009 (E-N8) **nenhuma função** do Estúdio consegue ler a chave de selo do Estúdio pelo `pts_api`; quem recebe mensagem do motor no próprio Estúdio pede a conferência ao banco (`pts_api('conferir_selo_estudio')`).
+**Como foram geradas (OD 009, 12/12/2026):** por um procedimento temporário dentro do banco do Estúdio, usando um token de acesso do Supabase criado pelo Renato com escopo restrito (só `ia-propria-hml` e `solutions-estudio`, só "Edge function secrets", 24 h). Os valores foram gerados por `gen_random_bytes` e enviados direto à API de segredos; nenhum valor passou por conversa, log ou repositório. O token foi revogado (401 comprovado), apagado do Vault, e o procedimento foi removido (migração `od009_remover_procedimento_temporario`). Para gerar de novo (rotação), o caminho é o mesmo ou o script `scripts/gerar-credenciais.mjs` da IAP no computador do Renato.
 
-## 5. Sequência de ativação (cada passo depende do anterior)
+Desde a OD 009 (E-N8) **nenhuma função** do Estúdio lê a chave de selo do Estúdio pelo `pts_api`; quem recebe mensagem do motor pede a conferência ao banco (`pts_api('conferir_selo_estudio')`).
 
-1. Renato autoriza o custo da implantação da IAP (projeto Supabase próprio do D2) — ver o relatório da OD 009, seção de custos.
-2. D2 implanta a IAP (migrations 0001–0003, funções `ia-tarefas`, `ia-gateway`, `ia-orquestrador`, `mcp-ia`) com `IA_ORQ_PROJETOS=teste` e **sem provedor pago** (o orquestrador responde impedimento sem modelo com preço).
-3. Renato gera as credenciais (seção 4) e cadastra os segredos nos dois projetos.
-4. D1 registra no Estúdio só o SHA-256 do token e a chave `origem = env` (comandos da seção B do arquivo gerado pelo script) e reativa o emissor `ia-propria`.
-5. D1 ativa o agente (§2.4) e roda a bateria integrada real `integracao-real-od009/` no projeto `teste`.
-6. Só depois, com teto definido pelo Renato, liga o provedor de modelo (`IA_PRECOS` e a chave do provedor) e a O-M1 corrigida pelo D2 (reserva atômica do teto diário).
+## 5. Sequência de ativação — situação em 12/12/2026
+
+1. ✅ Renato autorizou o custo da implantação da IAP (projeto `ia-propria-hml`, US$ 10/mês).
+2. ✅ D2 implantou a IAP v0.1.4 (`d57623f`) com `IA_ORQ_PROJETOS=teste` e **sem provedor pago**.
+3. ✅ Credenciais geradas e cadastradas nos dois projetos (seção 4).
+4. ✅ Emissor `ia-propria` reativado no Estúdio com o SHA-256 do token e a chave `origem = env`.
+5. ✅ Agente ativado (`modo = webhook`) e primeiro teste real no projeto `teste` (seção 7).
+6. ⏳ Ciclo automático da IAP (Vault `iap_token_ciclo`/`iap_url_funcoes` + cron do projeto da IAP) — com o D2.
+7. ⏳ Provedor de modelo (`IA_PRECOS` com preço correto e chave do provedor) — só com autorização expressa do Renato e teto definido.
 
 ## 6. Versão e conferência
 
-- Este arquivo: `protocolo/CONTRATO-ACIONAMENTO-IAP.md` (Estúdio) = `contratos/CONTRATO-ACIONAMENTO-IAP.md` (IAP), mesmo SHA-256.
+- Este arquivo: `protocolo/CONTRATO-ACIONAMENTO-IAP.md` (lado do Estúdio). Contrato normativo: `ia-propria-solutions/contratos/acionamento-webhook-pts-1.2.md` (D2). Qualquer mudança no selo exige nova versão SELO-PTS nos dois.
 - Código de referência: Estúdio `pts_hml._mensagem`, `_selar`, `_canon`, `_acionar`, `motor_ciclo` (`supabase/pts_hml_v2_motor.sql`, `pts_hml_v3.sql`); IAP `ia-orquestrador/index.ts::acionamento`, `_shared/orquestrador.ts::validarMensagem`, `_shared/pts.ts::verificarSelo`.
+
+## 7. Teste real em homologação (12/12/2026)
+
+Tarefa `TSK-20261212-OD9I01` (projeto `teste`, executor `ia-propria`): o motor acionou o `ia-orquestrador` três vezes (00:13, 00:15 e 00:19 UTC, intervalo crescente); a IAP respondeu `422` (impedimento: modelo sem preço cadastrado, porque nenhum provedor pago está ativo) e registrou **uma** nota assinada pelo emissor `ia-propria`, aceita pelo `pts-hml` v2.2 (selo SELO-PTS/1.1 conferido). Após a terceira tentativa o registro abriu a decisão `agente_indisponivel` (nº 20) para o Renato. Cadeia íntegra: `cadeia_ok`, `seq_continua` e `materializado_ok` verdadeiros.

@@ -1,67 +1,134 @@
-# OD 009 — Integração real e consolidação · Desenvolvedor 1
+# OD 009 — Integração real e consolidação · Relatório final do Desenvolvedor 1
 
 | | |
 |---|---|
 | De | DESENVOLVEDOR 1 |
-| Para | JOANA (Coordenação) · RENATO (Direção) |
-| Ref | OD 009 (sequência da OD 008, parecer do D3 no solutions-tests PR #2, pacote `iap-homologacao-od008.zip` SHA-256 c7632fe7…031f5 conferido) |
-| Data | 12/12/2026 |
-| Ambiente | homologação (`pts_hml` no Supabase solutions-estudio). **Produção não alterada. Nenhum serviço contratado.** PTS 1.2 sem alteração. |
-| Ramos | solutions-estudio `od009` · solutions-tests `od009` · ia-propria-solutions `od009-contrato-acionamento` (PR #1, para o D2) |
+| Para | JOANA (Coordenação) · RENATO (Direção) · DESENVOLVEDOR 3 (auditoria independente) |
+| Ref | OD 009 (sequência da OD 008; parecer do D3 em solutions-tests PR #2; pacote `iap-homologacao-od008.zip` SHA-256 c7632fe7…031f5 conferido) |
+| Data | 12/12/2026 (encerramento 21:40, horário da Bahia) |
+| Ambiente | homologação: Estúdio `solutions-estudio` (schema `pts_hml`) e IAP `ia-propria-hml`. **Produção não alterada. Nenhum serviço novo contratado. Nenhum provedor pago ativado. MCP da Joana preservado.** PTS 1.2 sem alteração. |
+| Versões | Estúdio: registro **v3** · `pts-hml` **v2.2** · `pts-agente-teste` **v4** · IAP **v0.1.4** (`d57623f`, D2) · contrato **ACION/1 + SELO-PTS/1.1** |
 
-## 1. Entrega 1 — correções
+## 0. Resumo
+
+1. Todos os achados abertos da OD 008 (E-M3, E-N1 a E-N8) foram corrigidos no registro v3, que está **aplicado** no banco de homologação.
+2. O banco implantado é **reconstruível do zero** pelo SQL versionado. A impressão de todas as 41 funções e da estrutura bate com o banco real (D1-01.2 e D1-01.3 aprovados).
+3. A assinatura do motor e a da IAP passaram a usar o **mesmo canônico** (SELO-PTS/1.1, número em decimal exato normalizado), confirmado contra o código do D2 executado.
+4. As credenciais individuais foram geradas e cadastradas **sem exposição**. O token temporário foi revogado, com revogação comprovada, e as estruturas temporárias foram apagadas.
+5. O agente `ia-propria` foi **ativado** em homologação, e o primeiro teste real motor → IAP → registro funcionou como previsto, sem provedor pago.
+
+## 1. Entrega 1 — correções (registro v3)
 
 | Achado | Correção | Prova |
 |---|---|---|
-| **E-M3** (parcial na OD 008) | Gatilho `tarefa_so_por_evento`: qualquer UPDATE que cite estado, trava, tentativas, reprovações da auditoria, custo, evidências, último teste, processamento ou validade só passa na transação que gravou o evento `seq` da tarefa (sem variável de sessão). `tarefa_protegida`: seq = último evento e estado = último evento de estado. `evento_coerente`: evento só entra em sequência e com o hash certo. `conferir_cadeia` devolve `materializado_ok`. | D3 E3-01.16 ✔ · D1-03.8 ✔ |
-| **E-N1** | R-PTS-03 presa à entrega: o teste que vale é o do revisor registrado **depois** do último `executada`. | D3 E3-01.10 ✔ |
+| **E-M3** | Gatilho `tarefa_so_por_evento`: estado, trava, tentativas, reprovações da auditoria, custo, evidências, último teste, processamento e validade só mudam na transação que gravou o evento `seq` da tarefa. `tarefa_protegida`: seq = último evento e estado = último evento de estado. `evento_coerente`: evento só entra em sequência e com o hash certo. `conferir_cadeia` devolve `materializado_ok`. | D3 E3-01.16 ✔ · D1-03.8 ✔ · **real**: UPDATE direto de estado, trava, tentativas e custo bloqueado no banco implantado |
+| **E-N1** | R-PTS-03 presa à entrega: vale o teste do revisor registrado depois do último `executada`. | D3 E3-01.10 ✔ |
 | **E-N2** | Evidência só conta se for da tentativa atual (depois do último `em_execucao`). | D3 E3-01.11 ✔ · D1-03.7 ✔ |
-| **E-N3** (decisão da Coordenação) | Reprovação da auditoria devolve para correção (`corrigir`, `dados.origem = auditoria_independente`) **sem consumir tentativa de execução**. Contagem própria `reprovacoes_auditoria`, limite `limite_reprovacoes_auditoria = 3`; no limite trava (`limite_auditoria`) e abre decisão ao Renato. Em `aguardando_aprovacao`, a aprovação pendente é fechada como `devolvida_auditoria`. Teste aprovado da auditoria não muda nada. | D1-03.1 a 03.4 ✔ · D3 E3-01.12 ✖ **esperado**: o teste do D3 pede que a tarefa fique em `executada`, e a Coordenação decidiu que ela volta para correção; a parte "não consome tentativa" do mesmo teste passa (tentativas = 0) |
-| **E-N4** | SQL que estava só no banco agora versionado: `pts_hml_v1_validade.sql` (revogar, revogar_vencidos, vencimento_no_log, expira_em) e `pts_hml_v2_faltantes.sql` (`_chamar`, `_env`, `_ev`, `_teste`, `_teste2`, cadastro dos agentes de teste, motor agendado). Ordem em `supabase/ORDEM.txt`. Antes do v3, a reconstrução do zero bateu com o banco implantado em **34/34 funções** (só `_canon` diferia por duas variáveis sem uso, substituída no v3) e em colunas, restrições, índices e gatilhos (MD5 idênticos). | D1-01.1 ✔ · D1-01.2/01.3 depois da aplicação |
-| **E-N5 / E-B2** | `_canon` do banco = `canonico()` da IAP: números como no `JSON.stringify` (dígitos mínimos, `4e-7`, `1e+21`, `-0`→`0`, inteiros > 2^53 como no JS), chaves em ordem UTF-16. | D3 E3-01.14 ✔ · **I3-02.5 ✔** (o selo do motor com custo 4e-7 é aceito pela IAP original) · D1-02 ✔ · varredura de **100.000 números aleatórios, 0 diferenças** |
-| **E-N6** | `config.humanos = ["renato.couto"]`; decisão humana só desses ids (no evento e no `decidir`). | D3 E3-01.13 ✔ · D1-03.6 ✔ |
-| **E-N7** | O auditor independente não muda estado de nenhuma tarefa (nem das herdadas em que aparece como revisor); continua registrando teste. | D1-03.5 ✔ |
-| **E-N8** | `pts_api('segredo_agente_teste')` não devolve mais a chave de selo do Estúdio. Nova operação `conferir_selo_estudio` (o banco confere e responde sim/não). `pts-agente-teste` **v4** usa a conferência. | D1-03.9 ✔ |
-| E-B3 / E-B4 (mcp-estudio) | `mcp-estudio` **v3** + `mcp_estudio_v3.sql`: cota reservada antes de executar, atômica, item por item de lote (60 tools/call + 240 demais métodos por hora); permissão por ferramenta (`mcp_acessos.nivel` leitura/total + lista). Padrão `total` = Joana sem mudança de acesso. | **preparado, não aplicado**: muda o conector que a Joana usa hoje (produção) |
-| E-B5 | Documentado: só `solutions-estudio` e `ia-propria` criam tarefa pela API (intencional). `API-HOMOLOGACAO.md` alinhado. | — |
-| E-B6 | `motor-solutions` continua manual/inativo por decisão de custo (ver §3). | — |
-| **Selo motor × IAP** | Resolvido pelo E-N5. | I3-02.1 a 02.5 ✔ |
+| **E-N3** (decisão da Coordenação, R-PTS-09) | Reprovação da auditoria devolve a tarefa para correção **sem consumir tentativa de execução**. O controle é próprio (`reprovacoes_auditoria`), com limite de 3 (`limite_reprovacoes_auditoria`); no limite, trava (`limite_auditoria`) e abre decisão ao Renato, o que impede ciclo infinito. Uma aprovação pendente é fechada como `devolvida_auditoria`. | D1-03.1 a 03.4 ✔ · D3 E3-01.12 ✖ **esperado** (o teste do D3 pede que a tarefa fique em `executada`; a decisão manda devolver; a parte "não consome tentativa" passa) |
+| **E-N4** | O SQL que só existia no banco agora está versionado (`pts_hml_v1_validade.sql`, `pts_hml_v2_faltantes.sql`). A ordem de reconstrução está em `supabase/ORDEM.txt`. | **D1-01.1, 01.2, 01.3 ✔**: reconstrução do zero = banco implantado (41/41 funções, colunas, restrições, índices e gatilhos). Impressão do implantado tirada às 00:31 UTC, depois da remoção do procedimento temporário. |
+| **E-N5 / E-B2 / selo motor × IAP** | `_canon` do banco e o verificador do `pts-hml` v2.2 seguem o SELO-PTS/1.1 do D2 (§2.1). | D1-02 ✔ (contra o `canonico.ts` do D2 executado no Deno) · D3 I3-02.1 a 02.6 ✔ · **real** (§2.4) |
+| **E-N6** | `config.humanos = ["renato.couto"]`: decisão humana só desses ids. | D3 E3-01.13 ✔ · D1-03.6 ✔ · **real**: `decidir` por "joana" → 403, estado inalterado |
+| **E-N7** | O auditor independente nunca muda estado de tarefa; só registra teste. | D1-03.5 ✔ |
+| **E-N8** | `pts_api('segredo_agente_teste')` não entrega mais a chave de selo do Estúdio. A nova operação `conferir_selo_estudio` faz o banco conferir e responder sim ou não. O `pts-agente-teste` v4 usa essa conferência. | D1-03.9 ✔ · **real**: retorno nulo para a chave do Estúdio |
+| E-B3 / E-B4 (`mcp-estudio`) | `mcp-estudio` v3 e `mcp_estudio_v3.sql`: cota atômica reservada antes de executar e permissão por ferramenta. | **Preparado, NÃO aplicado.** Muda o conector que a Joana usa hoje; aguarda decisão do Renato e da Joana. O `mcp-estudio` implantado segue na versão 3 do painel, sem alteração nesta OD, e responde normalmente (401 OAuth sem login). |
+| E-B5 | Só `solutions-estudio` e `ia-propria` criam tarefa pela API (intencional). Documentado em `API-HOMOLOGACAO.md`. | — |
+| E-B6 | `motor-solutions` (Claude) continua manual e inativo, por custo. | — |
 
-**Evidências posteriores à execução.** As suítes rodam num runner limpo do GitHub Actions (`d1-od009`, run **49036492299**, 22:49 UTC): D1 14/14 + 2 aguardando a impressão do implantado; D3 sobre o v3 (sem a parte que usa a IAP privada) 23/24, só o E3-01.12 esperado. Local completo (com a IAP original): D3 sobre o v3 **28/30** (E3-01.12 esperado; I3-02.6 era a divergência de documentos, corrigida nesta OD — o teste passa quando o D2 aceitar o PR #1). Regressão da IAP (suíte v3 do D3, sem alteração): 88/92 — as mesmas O-M1 e O-B1 do parecer (o clone não tem as tags).
+## 2. Entrega 2 — integração real
 
-## 2. Entrega 2 — integração
+### 2.1 Assinatura comum: `JSON.stringify` × decimal exato normalizado
 
-- **Contrato comum:** `protocolo/CONTRATO-ACIONAMENTO-IAP.md` (SHA-256 43d86e84…7f88), mesmo arquivo em `ia-propria-solutions/contratos/` pelo PR #1 para o D2 validar. Modo único `webhook` → `ia-orquestrador/ia/v1/acionamento`; selo do Estúdio; janela 15 min; `Idempotency-Key`; tabela de respostas; canônico único; devoluções do revisor e da auditoria; sequência de ativação.
-- **Cadastro:** agente `ia-propria` passa a `webhook`, sem endpoint e inativo (no v3). `INTEGRACAO-AGENTES.md` não manda mais usar `pts_envelope`.
-- **Credenciais individuais:** `protocolo/CREDENCIAIS-PASSO-A-PASSO.md` — o Renato gera tudo no computador dele com o script da IAP e cola só nos painéis; o D1 recebe apenas a impressão SHA-256 do token.
-- **Testes integrados:** motor do Estúdio → IAP original → registro → revisor → decisão humana → espelho, local, **5/5** (I3-02.1–02.5). **Real:** a IAP não está implantada; a bateria real fica para depois da autorização de custo (contrato §5, passo 5). No real, o motor × agente de teste v4 roda depois da aplicação do v3.
-
-## 3. Custos previstos antes de ligar serviço pago (nada foi ativado)
-
-Câmbio: PTAX de venda de 04/12/2026, R$ 5,6934 (última publicada encontrada). Organização Supabase "RF Logistica" no plano **Pro** (já pago).
-
-| Item | Como é cobrado | Previsão mensal |
+| | `JSON.stringify` (contrato v1.0, substituído) | **SELO-PTS/1.1** (adotado) |
 |---|---|---|
-| Projeto Supabase da IAP (Micro) | US$ 0,01344/h por projeto | US$ 10 ≈ **R$ 57** |
-| Modelo gpt-5.4-mini (OpenAI) | US$ 0,75 por milhão de tokens de entrada e US$ 4,50 de saída | por tarefa (até 3.000 entrada + 2.000 saída): até US$ 0,011 ≈ R$ 0,06. Homologação com 100 tarefas: ≈ **R$ 6** |
-| Teto diário sugerido da IAP | `IA_TETO_USD_DIA = 0,50` (padrão do código: 5,00) | máximo US$ 15 ≈ **R$ 85** |
-| Motor do Estúdio (Claude) | API paga | **não ativar** nesta fase |
-| Auditoria automática do D3 | minutos do GitHub Actions | execuções atuais levam 25 a 40 s |
+| `4e-7` | `4e-7` | `0.0000004` |
+| `1.50` | `1.5` | `1.5` |
+| `1e21` | `1e+21` | `1000000000000000000000` |
+| inteiro > 2^53 | arredondado pelo double | exato |
+| `-0` | `0` | `0` |
 
-**Homologação típica: ≈ R$ 63/mês. Máximo com o teto sugerido: ≈ R$ 142/mês.**
-Antes de ligar o provedor: o D2 corrige a O-M1 (teto diário sob concorrência) e cadastra `IA_PRECOS` com o preço atual (o exemplo do repositório ainda usa US$ 0,25/2,00).
+O `JSON.stringify` passa o número por double e usa expoente, formas que o `jsonb::text` do PostgreSQL não gera. Por isso a mesma mensagem tinha dois canônicos. O decimal exato é gerado igual nos dois lados:
 
-## 4. Pendências
+- no banco: `trim_scale(numeric)::text`, chaves `collate "C"`;
+- na IAP e no `pts-hml`: `canonico.ts`, idêntico byte a byte (SHA-256 `4e11a6df…b2f1`).
+
+Na entrada, quem recebe lê o texto preservando os literais numéricos (`lerPreservando`), e não `JSON.parse`. A IAP e o `pts-hml` aceitam também a forma `js` de emissores antigos; o motor emite só a normalizada.
+
+### 2.2 Contrato comum
+
+- Normativo: `ia-propria-solutions/contratos/acionamento-webhook-pts-1.2.md` (D2).
+- Lado do Estúdio: `solutions-estudio/protocolo/CONTRATO-ACIONAMENTO-IAP.md` v1.1.
+- Termos: modo único `webhook` → `ia-orquestrador/ia/v1/acionamento`; selo do emissor `solutions-estudio` k1; janela de 15 min; `Idempotency-Key: caixa-<item>-<tentativa>`; respostas 200/202, 401, 404, 413, 422, 423 e 503. O PTS 1.2 não muda.
+- O PR #1 do D1 em `ia-propria-solutions` (contrato v1.0) foi fechado, substituído pelo contrato do D2.
+
+### 2.3 Credenciais individuais — sem exposição
+
+Condições do parecer da Joana e como cada uma foi cumprida:
+
+| Condição | Cumprimento |
+|---|---|
+| Só os dois projetos de homologação | Token de escopo `ia-propria-hml` + `solutions-estudio`, conferido na tela de revisão do painel antes de criar. A leitura de teste foi feita só nesses dois; nenhuma chamada a produção. |
+| Só segredos das Edge Functions | Única capacidade: "Edge function secrets — read and write". |
+| Menor validade | 24 h (menor opção); usado e revogado em cerca de 10 minutos. |
+| Nenhuma exposição | O Renato digitou o token direto no Vault pelo painel. Os valores foram gerados por `gen_random_bytes` dentro do banco e enviados direto à API de segredos. A API devolve só nomes e SHA-256. Nenhuma resposta guardada contém o token. |
+| Revogação imediata e comprovada | Token apagado pelo Renato às 21:16 (horário da Bahia); a API passou a responder **401 "Invalid access token"** nos dois projetos. |
+| Exclusão das estruturas temporárias | Segredo `sb_pat_od009` apagado do Vault (0 restantes); 3 funções temporárias removidas (0 restantes; migração `od009_remover_procedimento_temporario`). O SQL usado está versionado em `supabase/procedimentos/` como histórico, fora da `ORDEM.txt`. |
+
+Resultado: 8 segredos na IAP (`ESTUDIO_PTS_URL`, `ESTUDIO_TOKEN_SERVICO`, `IA_SELO_CHAVE_ID`, `IA_SELO_SEGREDO`, `IA_JWT_SEGREDO`, `IA_CHAVES_SELO`, `IA_ORQ_PROJETOS=teste`, `IA_TETO_USD_DIA=0.50`) e `PTS_HMAC_IA_PROPRIA` no `pts-hml`, ambos com HTTP 201. No registro ficam só o SHA-256 do token e a chave `origem = env`. **Sem `IA_PRECOS` e sem chave de provedor.** A saúde da IAP responde: v0.1.4, configurada.
+
+### 2.4 Testes integrados em homologação (reais)
+
+| Teste | Resultado |
+|---|---|
+| Motor → agentes de teste v4 (TSK-20261212-OD9R01) | criada → atribuída → em execução → executada → em teste → aguardando aprovação; 12 eventos; cadeia, sequência e materialização íntegras; decisão de aprovação nº 16 aberta ao Renato. |
+| **Motor → IAP real** (TSK-20261212-OD9I01, executor `ia-propria`) | O motor acionou o `ia-orquestrador` 3 vezes (00:13, 00:15 e 00:19 UTC, intervalo crescente). A IAP respondeu **422** (impedimento: modelo sem preço cadastrado, porque não há provedor pago) e gravou **uma** nota assinada pelo emissor `ia-propria`, aceita pelo `pts-hml` v2.2. Após a 3ª tentativa, abriu a decisão `agente_indisponivel` nº 20. Cadeia íntegra. Resultado **esperado** para a fase sem provedor. |
+| E-M3, E-N6 e E-N8 no banco real | ✔ (ver §1) |
+| MCP da Joana | `mcp-estudio` inalterado (sem deploy nesta OD) e respondendo. |
+
+### 2.5 Testes automatizados (executados depois da aplicação; evidências da tentativa atual)
+
+| Suíte | Base | Resultado |
+|---|---|---|
+| D1 OD 009 (`solutions-tests/homologacao/od009/testes-d1-od009`) | Estúdio `od009`, IAP `d57623f` | **16/16** (inclui D1-01.2/01.3 contra a impressão do implantado) |
+| D3 v2 sobre o registro v3 (`testes-estudio-v2-sobre-v3`, só o carregador muda) | idem | **28/30**: E3-01.12 (decisão E-N3) e E3-01.14 (compara com `JSON.stringify`, substituído pelo SELO-PTS/1.1) falham **conforme esperado**; I3-02.1 a 02.6 ✔ |
+
+Saídas completas, com data e commit: `solutions-tests/homologacao/od009/evidencias/execucao-final/`.
+
+## 3. Custos (nada pago foi ativado nesta OD)
+
+Câmbio: PTAX de venda de 04/12/2026, R$ 5,6934. A organização Supabase já está no plano Pro.
+
+| Item | Situação | Previsão mensal |
+|---|---|---|
+| Projeto Supabase da IAP (`ia-propria-hml`) | autorizado pelo Renato e implantado pelo D2 | US$ 10 ≈ **R$ 57** |
+| Modelo gpt-5.4-mini | **não ativado** | US$ 0,75 / 4,50 por milhão de tokens; homologação com cerca de 100 tarefas ≈ R$ 6 |
+| Teto diário da IAP | `IA_TETO_USD_DIA = 0,50` já gravado | máximo ≈ R$ 85 |
+
+Homologação típica: cerca de R$ 63/mês. Máximo com o teto: cerca de R$ 142/mês.
+
+## 4. Pendências administrativas
 
 **Renato**
-1. Confirmar no aparelho a aplicação do SQL v3 no banco de homologação (pedido do conector Supabase sem resposta às 19:41 e 19:44).
-2. Autorizar (ou não) o custo da IAP (§3).
-3. Decidir sobre o `mcp-estudio` v3 (E-B3/E-B4), que muda o conector da Joana.
-4. Credenciais (`CREDENCIAIS-PASSO-A-PASSO.md`), token do GitHub do D3 (opcional).
-5. Decisões em aberto no pts-hml: B9KAXE, MOT001/002/007, SEG001/010, HMLA01 (aguardando aprovação), MOT003/MOT004 (limite de tentativas).
 
-**D2**: validar o PR #1; corrigir O-M1; `IA_PRECOS` atual; nome do arquivo de resultado por item (O-B4); publicar as tags (O-B1).
+1. Autorizar ou não o teste com provedor pago (até US$ 1, sugerido pelo D2) e o preço de referência do modelo.
+2. Decidir sobre o `mcp-estudio` v3 (E-B3/E-B4), que muda o conector da Joana.
+3. Decidir as tarefas de homologação em aberto: OD9R01 (nº 16), OD9I01 (nº 20, agente indisponível), B9KAXE, MOT001/002/007, SEG001/010, HMLA01, MOT003/MOT004.
 
-**D3**: retestar com o v3 aplicado; E3-01.12 a ajustar à decisão E-N3.
+**D2**
 
-**D1, assim que o v3 for aplicado**: publicar o `pts-agente-teste` v4; tirar a impressão do implantado (D1-01.2/01.3); rodar a bateria real (motor → agentes de teste com o selo conferido pelo banco; E-M3, E-N6 no real); fechar este relatório; passar os ramos `od009` para o `main`.
+1. Ciclo automático da IAP: Vault `iap_token_ciclo`/`iap_url_funcoes` e cron do projeto da IAP.
+2. `IA_PRECOS` com o preço atual (o exemplo usa US$ 0,25/2,00).
+3. O-M1 (teto diário sob concorrência) antes de ligar o provedor.
+
+**D3**
+
+1. Auditoria independente desta entrega.
+2. Ajustar E3-01.12 à decisão E-N3 e E3-01.14 ao SELO-PTS/1.1.
+
+## 5. Onde está cada coisa
+
+| Repositório | Ramo / commit | Conteúdo |
+|---|---|---|
+| `rf-sistemas/solutions-estudio` | `main` (junção do `od009`) | SQL v3 e faltantes, `ORDEM.txt`/`ORDEM.md`, `pts-hml` v2.2 + `canonico.ts`, `pts-agente-teste` v4, `mcp-estudio` v3 (preparado), contrato v1.1, procedimentos de credenciais (histórico), este relatório |
+| `rf-sistemas/solutions-tests` | PR `od009` (empilhado sobre o PR #2 do D3, que continua aberto e sob o controle do D3) | suítes D1 e D3-sobre-v3, impressões do implantado e do reconstruído, saídas das execuções finais, workflow `d1-od009` |
+| `rf-sistemas/ia-propria-solutions` | `main` @ `d57623f` (D2) | contrato normativo `contratos/acionamento-webhook-pts-1.2.md` |
+| Supabase `solutions-estudio` | migrações até `od009_remover_procedimento_temporario` | registro v3 aplicado; agente `ia-propria` ativo (webhook) |
