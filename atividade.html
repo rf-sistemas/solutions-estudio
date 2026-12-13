@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 2">
+<meta name="rf-versao" content="cen 3">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
@@ -167,7 +167,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 2", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 3", data: "2026-12-13" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -178,10 +178,11 @@ $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versa
 function aviso(t, ms = 4000) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => (a.style.display = "none"), ms); }
 let sessao = null, dados = null, filtro = "abertas";
 try { sessao = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); } catch (_) {}
-if (!sessao) location.href = "homologacao.html";
+// sem login nesta aba: vai ao login e VOLTA para a Central depois (evento 57)
+if (!sessao) location.replace("homologacao.html?voltar=atividade.html");
 async function api(c, opt = {}) {
   const r = await fetch(API + c, { ...opt, headers: { Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" } });
-  if (r.status === 401) { location.href = "homologacao.html"; throw new Error("401"); }
+  if (r.status === 401) { try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} location.replace("homologacao.html?voltar=atividade.html"); return new Promise(() => {}); }
   return { status: r.status, j: await r.json().catch(() => ({})) };
 }
 
@@ -265,7 +266,7 @@ $("emitir").onclick = async () => {
   if (r.status === 201) { aviso(`Ordem ${r.j.codigo} emitida e assinada${r.j.acionamento?.acionado ? " — agente acionado" : " — canal desligado (o agente busca)"}.`, 6000); $("fTexto").value = ""; carregar(); }
   else aviso("Não emitida: " + (r.j.erro || r.status), 6000);
 };
-carregar(); delegacao(); lerPasskey(); setInterval(carregar, 30000);
+if (sessao) { carregar(); delegacao(); lerPasskey(); setInterval(carregar, 30000); }
 </script>
 </body>
 </html>

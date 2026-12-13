@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 4">
+<meta name="rf-versao" content="hml 5">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
@@ -134,6 +134,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
   <div class="sep"></div>
   <div class="titulo">Painel de Homologação</div>
   <div class="topdir">
+    <a class="voltar" href="atividade.html" title="Abrir a Central de Acionamento (ordens dos desenvolvedores)" id="irCentral">Central →</a>
     <div class="pill hml"><i></i>homologação</div>
     <div class="pill" id="pCadeia" title="Cadeia de provas das decisões"><i></i><span>—</span></div>
     <button class="pill chave falta" id="pChave" title="Sua chave de decisão (passkey): só ela assina as decisões"><i></i><span>chave de decisão</span></button>
@@ -170,10 +171,13 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="aviso" id="aviso"></div>
 
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 4", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 5", data: "2026-12-13" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
+// OD 016 (evento 57): a Central/credencial mandam para cá com ?voltar=<página>; depois do login, volta para lá (lista fechada)
+const VOLTAR_OK = ["atividade.html", "credencial.html"];
+function irVoltar() { const v = new URLSearchParams(location.search).get("voltar"); if (v && VOLTAR_OK.includes(v)) { location.replace(v); return true; } return false; }
 // prévia local (só em 127.0.0.1/localhost): ?api=<pts-hml local>&token=<login de teste>
 const QS = new URLSearchParams(location.search), LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 if (LOCAL && QS.get("api")) API = QS.get("api");
@@ -265,7 +269,7 @@ async function entrar() {
     const j = await r.json();
     if (!r.ok || !j.access_token) { $("lErro").textContent = "Usuário ou senha inválidos."; return; }
     sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
-    $("login").style.display = "none"; carregar();
+    $("login").style.display = "none"; if (irVoltar()) return; carregar();
   } catch (_) { $("lErro").textContent = "Sem conexão com o Estúdio."; }
 }
 function sairDaSessao(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; clearInterval(timer); }
@@ -398,7 +402,7 @@ async function verArquivo(ref) {
 $("modal").onclick = (e) => { if (e.target.id === "modal") $("modal").style.display = "none"; };
 
 if (LOCAL && QS.get("token")) { sessao = { access_token: QS.get("token") }; $("login").style.display = "none"; carregar(); }
-else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; carregar(); } } catch (_) {}
+else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; if (!irVoltar()) { $("login").style.display = "none"; carregar(); } } } catch (_) {}
 </script>
 </body>
 </html>
