@@ -1,3 +1,4 @@
+// mcp-estudio v2.3 (OD 016 · C-01..C-05: a Joana ordena com login PRÓPRIO e ordem ORD/1 ASSINADA com a chave dela; retomar/cancelar = ordens assinadas).
 // mcp-estudio v2.2 (OD 016, 13/12/2026: central de acionamento — ordem_emitir, central_atividade, ordem_retomar, ordem_cancelar). Base v2.1:
 // mcp-estudio v2.1 (OD 015, 13/12/2026: Joana ↔ desenvolvedores — distribui ao dev1-claude, recado com destinatário, caixa de entrada
 //   "pts_novidades" e leitura da entrega "pts_entrega"; o resto é idêntico à v2 ativa). Base:
@@ -11,8 +12,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
+import { K, contexto, acionar } from "../pts-hml/central.ts";
+import { ligarRegistro } from "../pts-hml/custodia.ts";
 
-const VERSAO = "mcp-estudio v2.2";
+const VERSAO = "mcp-estudio v2.3";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -25,6 +28,10 @@ const CORS = {
   "Access-Control-Expose-Headers": "WWW-Authenticate, mcp-session-id",
 };
 const admin = createClient(URL_SB, SERVICE, { auth: { persistSession: false } });
+ligarRegistro(async () => { const { data, error } = await admin.rpc("pts_custodia_chave", { op: "ler", p: {} }); if (error) throw new Error(error.message); return data?.impressao ? data : null; },
+  async (c) => { const { data, error } = await admin.rpc("pts_custodia_chave", { op: "aceitar", p: { impressao: c.impressao, anterior: c.anterior?.impressao ?? null,
+    chave: { credencial: c.credencial, spki: c.spki, humano: c.humano, desde: c.desde ?? null } } });
+    if (error || (data?.status ?? 200) >= 400) throw new Error("CUSTÓDIA: " + (error?.message || data.erro)); });
 
 const json = (o: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json", ...extra } });
@@ -41,7 +48,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.2.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.3.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -247,34 +254,61 @@ function montar(uid: string, clientId: string | null) {
     });
   reg("pts_pedir_decisao", "Leva um impedimento de uma tarefa PTS para a fila de decisões do Renato (ex.: pedir cancelamento, falta de acesso, conflito entre agentes). A Joana não decide.",
     { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), motivo: z.string().min(5).max(500) }, async ({ tarefa, motivo }) => pts("pedir_decisao", { tarefa, motivo }), true);
-  // ---------------- CENTRAL DE ACIONAMENTO (OD 016) ----------------
-  // A Joana ordena dentro da DELEGAÇÃO que o Renato definiu (agentes, tipos e tetos). A ordem nasce selada no banco,
-  // amarrada a este login e ao cliente OAuth do ChatGPT, e só o agente destino registra as fases. Ela não decide, não publica,
-  // não mexe em produção, em credencial nem em despesa.
+  // ---------------- CENTRAL DE ACIONAMENTO (OD 016 · C-01..C-05) ----------------
+  // Só o login com papel "joana" em mcp_acessos emite como Joana (C-05). A ordem é ORD/1 assinada com a chave Ed25519 da Joana
+  // (segredo da função JOANA_ORD_CHAVE; a pública fica em custodia/chaves-ordens.json, autorizada pela passkey do Renato).
+  // Conferida aqui com o núcleo único antes de entrar; o agente confere de novo. Retomar/cancelar = ordens assinadas (C-02/C-03).
   const central = async (op: string, p: Record<string, unknown>) => {
     const { data, error } = await admin.rpc("pts_central", { op, p });
     if (error) throw new Error(error.message);
     if (data?.status >= 400) throw new Error(data.erro);
     return data;
   };
-  const humano = async () => { const { data } = await admin.auth.admin.getUserById(uid); return (data?.user?.email || uid).split("@")[0]; };
-  reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM autenticada para um desenvolvedor (dev1-claude, desenvolvedor-2, desenvolvedor-3), dentro da delegação do Renato. O agente é acionado na hora se o canal dele estiver ligado; senão ele busca a ordem. Tipos: executar, revisar, auditar, informar, parar.", {
+  const exigirJoana = async () => {
+    const { data } = await admin.from("mcp_acessos").select("papel").eq("user_id", uid).maybeSingle();
+    if (data?.papel !== "joana") throw new Error("só o login PRÓPRIO da Joana emite ordens (este login é do papel " + (data?.papel || "?") + ")");
+    const chave = Deno.env.get("JOANA_ORD_CHAVE"), chaveId = Deno.env.get("JOANA_ORD_CHAVE_ID") || "j1";
+    if (!chave) throw new Error("a chave de ordens da Joana ainda não foi configurada (segredo JOANA_ORD_CHAVE)");
+    return { chave, chaveId };
+  };
+  const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number) => {
+    const { chave, chaveId } = await exigirJoana();
+    const agora = new Date(), iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
+    const ordem: Record<string, string> = { versao: "ORD/1", ordem_id: K.novoIdOrdem(agora), emissor: "joana", chave_id: chaveId,
+      emitida_em: iso(agora), expira_em: iso(new Date(agora.getTime() + horas * 3600e3)) };
+    for (const [k, v] of Object.entries(campos)) if (v !== undefined && v !== "") ordem[k] = v;
+    const assinatura = await K.assinarEd25519(ordem, chave);
+    const v = await K.conferirOrdem(ordem, assinatura, await contexto());
+    if (!v.ok) throw new Error("ordem recusada: " + v.motivo);
+    if (K.CLASSES_CONTROLE.includes(ordem.classe)) {
+      const ref = await central("ordem_ref", { ordem_id: ordem.referencia });
+      const m = K.conferirControle(ordem, ref?.ordem_id ? ref : null); if (m) throw new Error(m);
+    }
+    const r = await central("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId });
+    const alvo = r.id ?? (r.acionar ? r.id_referida : null);
+    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null };
+  };
+  reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM ASSINADA pela Joana para um desenvolvedor (dev1-claude, desenvolvedor-2, desenvolvedor-3), dentro da delegação autorizada pelo Renato. Precisa de uma tarefa PTS (TSK-…). Ao D3 só auditar, informar ou parar.", {
     para: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).describe("Agente destino"),
     tipo: z.enum(["executar", "revisar", "auditar", "informar", "parar"]),
-    texto: z.string().min(1).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
-    tarefa: z.string().optional().describe("Tarefa PTS relacionada (TSK-...), se houver"),
-    prioridade: z.enum(["baixa", "normal", "alta", "maxima"]).optional(),
-  }, async (a) => central("emitir", { para: a.para, tipo: a.tipo, texto: a.texto, tarefa: a.tarefa || null, prioridade: a.prioridade || "normal",
-    origem: "joana_mcp", humano: await humano(), cliente_oauth: clientId }), true);
-  reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão), situação dos canais de cada agente e a delegação vigente.", {
+    tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).describe("Tarefa PTS da ordem"),
+    texto: z.string().min(3).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
+    validade_horas: z.number().int().min(1).max(48).optional(),
+  }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24), true);
+  reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais.", {
     dias: z.number().int().min(1).max(30).optional(),
   }, async (a) => central("painel", { dias: a.dias || 7 }));
-  reg("ordem_retomar", "Central: retoma uma ordem IMPEDIDA (depois que o impedimento foi resolvido) — volta a pendente e aciona o agente.", {
-    codigo: z.string().regex(/^ORD-[0-9A-Z-]{6,30}$/), detalhe: z.string().max(500).optional(),
-  }, async (a) => central("retomar", { codigo: a.codigo, detalhe: a.detalhe || "", origem: "joana_mcp", humano: await humano() }), true);
-  reg("ordem_cancelar", "Central: cancela uma ordem que não deve mais ser executada.", {
-    codigo: z.string().regex(/^ORD-[0-9A-Z-]{6,30}$/), detalhe: z.string().max(500).optional(),
-  }, async (a) => central("cancelar", { codigo: a.codigo, detalhe: a.detalhe || "", origem: "joana_mcp", humano: await humano() }), true);
+  const controle = (classe: "reabrir" | "cancelar") => async (a: any) => {
+    const ref = await central("ordem_ref", { ordem_id: a.codigo });
+    if (!ref?.ordem_id) throw new Error("ordem inexistente");
+    return emitirAssinada({ classe, referencia: a.codigo, tarefa: ref.tarefa, texto: a.detalhe || (classe === "reabrir" ? "impedimento resolvido" : "cancelada pela Joana") }, 24);
+  };
+  reg("ordem_retomar", "Central: retoma (ordem assinada 'reabrir') uma ordem IMPEDIDA que a própria Joana emitiu, depois que o impedimento foi resolvido.", {
+    codigo: z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/), detalhe: z.string().min(3).max(500).optional(),
+  }, controle("reabrir"), true);
+  reg("ordem_cancelar", "Central: cancela (ordem assinada 'cancelar') uma ordem ainda aberta que a própria Joana emitiu.", {
+    codigo: z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/), detalhe: z.string().min(3).max(500).optional(),
+  }, controle("cancelar"), true);
 
   return server;
 }

@@ -28,9 +28,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
+import { K, contexto, acionar, arquivoChaves, CHAVES_URL } from "./central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.8";
+const VERSAO = "pts-hml v2.9";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -364,15 +365,45 @@ async function tratar(req: Request): Promise<Response> {
       const lg = await loginHumano(req);
       if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
       emissor = "humano:" + lg.humano;
-      // OD 016 · central: painel de atividade real e ordens do Renato
+      // OD 016 · central (C-01..C-03): a ordem do painel é ORD/1 ASSINADA pela passkey do Renato; retomar/cancelar = ordens assinadas
       if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })));
       if (req.method === "POST" && rota === "/pts/v1/painel/ordens") {
         let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
-        return await fim(comStatus(await central("emitir", { para: c?.para, tarefa: c?.tarefa || null, tipo: c?.tipo, texto: c?.texto, prioridade: c?.prioridade || "normal", origem: "painel", humano: lg.humano })));
+        if (lg.humano !== "renato.couto" || c?.ordem?.emissor !== "renato.couto") { erro = "emissor"; return await fim(J({ erro: "no painel só o Renato ordena, com a passkey dele" }, 403)); }
+        let ctx: any; try { ctx = await contexto(); } catch (e) { erro = "custódia"; return await fim(J({ erro: String((e as Error).message) }, 503)); }
+        if (!ctx.passkey) { erro = "sem passkey"; return await fim(J({ erro: "cadastre e fixe a sua passkey antes de ordenar" }, 428)); }
+        const v = await K.conferirOrdem(c.ordem, c.assinatura, ctx);
+        if (!v.ok) { erro = "ordem: " + v.motivo; return await fim(J({ erro: "ordem recusada: " + v.motivo }, 403)); }
+        if (K.CLASSES_CONTROLE.includes(c.ordem.classe)) {
+          const ref = await central("ordem_ref", { ordem_id: c.ordem.referencia });
+          const m = K.conferirControle(c.ordem, ref?.ordem_id ? ref : null); if (m) { erro = m; return await fim(J({ erro: m }, 409)); }
+        }
+        const r = await central("emitir", { ord: c.ordem, assinatura: c.assinatura, conferida: true, origem: "painel", humano: lg.humano, prioridade: c?.prioridade || "normal" });
+        if (r?.status >= 400) return await fim(comStatus(r));
+        const alvo = r.id ?? (r.acionar ? r.id_referida : null);
+        return await fim(J({ ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null }, 201));
       }
-      if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/painel\/ordens\/(ORD-[0-9A-Z-]{6,30})\/(retomar|cancelar)$/))) {
-        let c: any = {}; try { c = JSON.parse((await req.text()) || "{}"); } catch { /* */ }
-        return await fim(comStatus(await central(m0[2], { codigo: m0[1], origem: "painel", humano: lg.humano, detalhe: String(c?.detalhe || "").slice(0, 500) })));
+      if (req.method === "POST" && /^\/pts\/v1\/painel\/ordens\/[^/]+\/(retomar|cancelar)$/.test(rota)) return await fim(J({ erro: "retomar e cancelar agora são ordens assinadas (classes reabrir e cancelar)" }, 410));
+      // delegação: estado do arquivo no GitHub e autorização pela passkey do Renato (o D1 fixa no GitHub a autorização conferida)
+      if (req.method === "GET" && rota === "/pts/v1/painel/central/delegacao") {
+        let ctx: any = null, falha = ""; try { ctx = await contexto(); } catch (e) { falha = String((e as Error).message); }
+        const vigente = ctx?.arquivo ? await K.conferirArquivoChaves(ctx.arquivo, ctx.passkey) : { ok: false, motivo: "sem arquivo de delegação no GitHub" };
+        const pr = await fetch(Deno.env.get("CENTRAL_PROPOSTA_URL") || CHAVES_URL.replace("/main/", "/custodia-proposta/"), { headers: { "cache-control": "no-cache" } });
+        const proposta = pr.ok ? await pr.json() : null; if (proposta) delete proposta.autorizacao;
+        return await fim(J({ vigente: { autorizada: vigente.ok, motivo: vigente.ok ? null : vigente.motivo, conteudo: ctx?.arquivo ?? null }, proposta,
+          corpo_proposta: proposta ? K.corpoAutorizacao(proposta) : null, passkey_fixada: !!ctx?.passkey, falha, chaves_url: CHAVES_URL }));
+      }
+      if (req.method === "POST" && rota === "/pts/v1/painel/central/autorizacao") {
+        let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+        const ctx = await contexto(); if (!ctx.passkey) return await fim(J({ erro: "passkey não fixada" }, 428));
+        const pr = await fetch(Deno.env.get("CENTRAL_PROPOSTA_URL") || CHAVES_URL.replace("/main/", "/custodia-proposta/"), { headers: { "cache-control": "no-cache" } });
+        if (!pr.ok) return await fim(J({ erro: "sem proposta de delegação para autorizar" }, 404));
+        const proposta = await pr.json(); delete proposta.autorizacao;
+        const v = await K.conferirArquivoChaves({ ...proposta, autorizacao: c?.autorizacao }, ctx.passkey);
+        if (!v.ok) { erro = v.motivo ?? "delegação"; return await fim(J({ erro: v.motivo }, 403)); }
+        const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(K.canonicoOrdem(proposta))))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        await central("autorizacao_registrar", { humano: lg.humano, conteudo_sha256: h, autorizacao: c.autorizacao });
+        return await fim(J({ ok: true, conteudo_sha256: h, aviso: "autorização conferida; o D1 fixa o arquivo autorizado no GitHub (main)" }, 201));
       }
       if (req.method === "GET" && rota === "/pts/v1/painel/resumo") return await fim(J({ ...(await api("painel_resumo", {})), humano: lg.humano, servidor: VERSAO }));
       if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/tarefas\/([A-Za-z0-9._-]{1,40})$/))) {
