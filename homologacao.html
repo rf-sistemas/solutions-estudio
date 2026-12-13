@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 1">
+<meta name="rf-versao" content="hml 2">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
@@ -17,6 +17,8 @@ html,body{min-height:100%}
 body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);display:flex;flex-direction:column;min-height:100vh}
 button{font:inherit;cursor:pointer;border:0}
 .top{min-height:72px;background:linear-gradient(90deg,#061433 0%,#0a2a6b 55%,#0d4bd1 100%);display:flex;align-items:center;padding:10px 22px;color:#fff;gap:16px;flex-wrap:wrap}
+.voltar{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:18px;white-space:nowrap}
+.voltar:hover{background:rgba(255,255,255,.24)}
 .top img{height:46px;filter:drop-shadow(0 0 6px rgba(80,160,255,.5))}
 .marca{display:flex;flex-direction:column;line-height:1.05}
 .marca b{font-size:22px;letter-spacing:4px;font-weight:800}
@@ -124,6 +126,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 </div>
 
 <div class="top">
+  <a class="voltar" href="index.html" title="Voltar à tela principal do Solutions Estúdio">← Estúdio</a>
   <img src="marca/simbolo.png" alt="">
   <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO DE DESENVOLVIMENTO</span></div>
   <div class="sep"></div>
@@ -164,7 +167,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="aviso" id="aviso"></div>
 
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 1", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 2", data: "2026-12-13" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
