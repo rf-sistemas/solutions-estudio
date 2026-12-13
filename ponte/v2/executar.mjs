@@ -166,6 +166,12 @@ async function processar(p, c) {
       resultado = await api.chamar("POST", `/pts/v1/tarefas/${p.tarefa}/eventos`, { tarefa: p.tarefa, seq_esperada: t.proximo_seq, por: c.agente, em: new Date().toISOString(), evento: { tipo: "nota", para: p.para, texto: p.texto } });
     } else if (p.acao === "entregar") resultado = await entregar(c, api, p, log);
     else if (p.acao === "relatorio") resultado = await relatorio(c, api, p, log);
+    // OD 016 · central de acionamento: ordens do agente e registro das fases (recebida, sessao_iniciada, execucao, impedimento, conclusao)
+    else if (p.acao === "ordens") resultado = await api.chamar("GET", "/pts/v1/ordens");
+    else if (p.acao === "fase") {
+      if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
+      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null });
+    }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }
   return { resultado, erro, log: linhas };
