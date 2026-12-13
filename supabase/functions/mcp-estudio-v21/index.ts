@@ -1,3 +1,4 @@
+// mcp-estudio v2.2 (OD 016, 13/12/2026: central de acionamento — ordem_emitir, central_atividade, ordem_retomar, ordem_cancelar). Base v2.1:
 // mcp-estudio v2.1 (OD 015, 13/12/2026: Joana ↔ desenvolvedores — distribui ao dev1-claude, recado com destinatário, caixa de entrada
 //   "pts_novidades" e leitura da entrega "pts_entrega"; o resto é idêntico à v2 ativa). Base:
 // mcp-estudio v2 (SOL · OD 001 + OD 005 — ferramentas PTS de homologação, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
@@ -11,7 +12,7 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
 
-const VERSAO = "mcp-estudio v2.1";
+const VERSAO = "mcp-estudio v2.2";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -40,7 +41,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.1.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.2.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -246,6 +247,35 @@ function montar(uid: string, clientId: string | null) {
     });
   reg("pts_pedir_decisao", "Leva um impedimento de uma tarefa PTS para a fila de decisões do Renato (ex.: pedir cancelamento, falta de acesso, conflito entre agentes). A Joana não decide.",
     { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), motivo: z.string().min(5).max(500) }, async ({ tarefa, motivo }) => pts("pedir_decisao", { tarefa, motivo }), true);
+  // ---------------- CENTRAL DE ACIONAMENTO (OD 016) ----------------
+  // A Joana ordena dentro da DELEGAÇÃO que o Renato definiu (agentes, tipos e tetos). A ordem nasce selada no banco,
+  // amarrada a este login e ao cliente OAuth do ChatGPT, e só o agente destino registra as fases. Ela não decide, não publica,
+  // não mexe em produção, em credencial nem em despesa.
+  const central = async (op: string, p: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc("pts_central", { op, p });
+    if (error) throw new Error(error.message);
+    if (data?.status >= 400) throw new Error(data.erro);
+    return data;
+  };
+  const humano = async () => { const { data } = await admin.auth.admin.getUserById(uid); return (data?.user?.email || uid).split("@")[0]; };
+  reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM autenticada para um desenvolvedor (dev1-claude, desenvolvedor-2, desenvolvedor-3), dentro da delegação do Renato. O agente é acionado na hora se o canal dele estiver ligado; senão ele busca a ordem. Tipos: executar, revisar, auditar, informar, parar.", {
+    para: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).describe("Agente destino"),
+    tipo: z.enum(["executar", "revisar", "auditar", "informar", "parar"]),
+    texto: z.string().min(1).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
+    tarefa: z.string().optional().describe("Tarefa PTS relacionada (TSK-...), se houver"),
+    prioridade: z.enum(["baixa", "normal", "alta", "maxima"]).optional(),
+  }, async (a) => central("emitir", { para: a.para, tipo: a.tipo, texto: a.texto, tarefa: a.tarefa || null, prioridade: a.prioridade || "normal",
+    origem: "joana_mcp", humano: await humano(), cliente_oauth: clientId }), true);
+  reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão), situação dos canais de cada agente e a delegação vigente.", {
+    dias: z.number().int().min(1).max(30).optional(),
+  }, async (a) => central("painel", { dias: a.dias || 7 }));
+  reg("ordem_retomar", "Central: retoma uma ordem IMPEDIDA (depois que o impedimento foi resolvido) — volta a pendente e aciona o agente.", {
+    codigo: z.string().regex(/^ORD-[0-9A-Z-]{6,30}$/), detalhe: z.string().max(500).optional(),
+  }, async (a) => central("retomar", { codigo: a.codigo, detalhe: a.detalhe || "", origem: "joana_mcp", humano: await humano() }), true);
+  reg("ordem_cancelar", "Central: cancela uma ordem que não deve mais ser executada.", {
+    codigo: z.string().regex(/^ORD-[0-9A-Z-]{6,30}$/), detalhe: z.string().max(500).optional(),
+  }, async (a) => central("cancelar", { codigo: a.codigo, detalhe: a.detalhe || "", origem: "joana_mcp", humano: await humano() }), true);
+
   return server;
 }
 

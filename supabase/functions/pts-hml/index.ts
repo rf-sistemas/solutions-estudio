@@ -30,7 +30,7 @@ import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.7";
+const VERSAO = "pts-hml v2.8";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -167,6 +167,13 @@ ligarRegistro(async () => { const { data, error } = await sb.rpc("pts_custodia_c
   async (c) => { const { data, error } = await sb.rpc("pts_custodia_chave", { op: "aceitar", p: { impressao: c.impressao, anterior: c.anterior?.impressao ?? null,
     chave: { credencial: c.credencial, spki: c.spki, humano: c.humano, desde: c.desde ?? null } } });
     if (error || (data?.status ?? 200) >= 400) throw new Error("CUSTÓDIA: " + (error?.message || data.erro)); });
+// OD 016: central de acionamento (ordens autenticadas → agentes)
+async function central(op: string, p: Record<string, unknown>): Promise<any> {
+  const { data, error } = await sb.rpc("pts_central", { op, p });
+  if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+  return data;
+}
+const comStatus = (r: any, padrao = 200) => J(r, typeof r?.status === "number" ? r.status : padrao);
 const ajv = new (Ajv2020 as any)({ allErrors: true, strict: false });
 (addFormats as any)(ajv);
 const validarEnvelope = ajv.compile(schema);
@@ -357,6 +364,16 @@ async function tratar(req: Request): Promise<Response> {
       const lg = await loginHumano(req);
       if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
       emissor = "humano:" + lg.humano;
+      // OD 016 · central: painel de atividade real e ordens do Renato
+      if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })));
+      if (req.method === "POST" && rota === "/pts/v1/painel/ordens") {
+        let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+        return await fim(comStatus(await central("emitir", { para: c?.para, tarefa: c?.tarefa || null, tipo: c?.tipo, texto: c?.texto, prioridade: c?.prioridade || "normal", origem: "painel", humano: lg.humano })));
+      }
+      if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/painel\/ordens\/(ORD-[0-9A-Z-]{6,30})\/(retomar|cancelar)$/))) {
+        let c: any = {}; try { c = JSON.parse((await req.text()) || "{}"); } catch { /* */ }
+        return await fim(comStatus(await central(m0[2], { codigo: m0[1], origem: "painel", humano: lg.humano, detalhe: String(c?.detalhe || "").slice(0, 500) })));
+      }
       if (req.method === "GET" && rota === "/pts/v1/painel/resumo") return await fim(J({ ...(await api("painel_resumo", {})), humano: lg.humano, servidor: VERSAO }));
       if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/tarefas\/([A-Za-z0-9._-]{1,40})$/))) {
         const t = await api("painel_tarefa", { tarefa: m0[1] });
@@ -452,6 +469,12 @@ async function tratar(req: Request): Promise<Response> {
     if (req.method === "POST" && rota === "/pts/v1/agentes/batimento") {
       const r0 = await exigirSelo(); if (r0) return await fim(r0);
       return await fim(J(await api("batimento", { emissor })));
+    }
+    // OD 016 · central: o agente busca as próprias ordens e registra as fases (recebida, sessão, execução, impedimento, conclusão)
+    if (req.method === "GET" && rota === "/pts/v1/ordens") return await fim(J(await central("minhas", { emissor })));
+    if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/ordens\/(ORD-[0-9A-Z-]{6,30})\/fase$/))) {
+      const r0 = await exigirSelo(); if (r0) return await fim(r0);
+      return await fim(comStatus(await central("fase", { emissor, codigo: m0[1], fase: corpo?.fase, detalhe: typeof corpo?.detalhe === "string" ? corpo.detalhe : "", sessao: typeof corpo?.sessao === "string" ? corpo.sessao : null })));
     }
     if (req.method === "GET" && rota === "/pts/v1/custodia/decisoes") {   // OD 016 (M-01): só a auditoria independente (config ver_custodia)
       const { data, error: e4 } = await sb.rpc("pts_custodia", { op: "listar", p: { emissor, desde: u.searchParams.get("desde") || null } });
