@@ -186,10 +186,10 @@ begin
     return jsonb_build_object('ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo',oo.codigo,'tarefa',oo.tarefa,'tipo',oo.tipo,'texto',oo.texto,
       'prioridade',oo.prioridade,'origem',oo.origem,'humano',oo.humano,'estado',oo.estado,'criada_em',oo.criada_em,
       'selo_confere', oo.selo = pts_hml._selo_ordem(oo)) order by oo.id)
-      from pts_hml.ordens oo join pts_hml.agentes a on a.id = oo.para and a.emissor = p->>'emissor'
+      from pts_hml.ordens oo join pts_hml.emissores e on e.id = p->>'emissor' and e.ativo and oo.para = any(e.agentes)
       where oo.estado in ('pendente','acionada','recebida','em_execucao')), '[]'::jsonb));
   elsif op = 'fase' then     -- só o dono (emissor do agente destino) registra recebida/sessão/execução/impedimento/conclusão
-    select o2.* into o from pts_hml.ordens o2 join pts_hml.agentes a on a.id = o2.para where o2.codigo = p->>'codigo' and a.emissor = p->>'emissor';
+    select o2.* into o from pts_hml.ordens o2 join pts_hml.emissores e on e.id = p->>'emissor' and e.ativo and o2.para = any(e.agentes) where o2.codigo = p->>'codigo';
     if o.id is null then return jsonb_build_object('status',404,'erro','ordem inexistente ou de outro agente'); end if;
     if coalesce(p->>'fase','') not in ('recebida','sessao_iniciada','execucao','impedimento','conclusao') then return jsonb_build_object('status',422,'erro','fase inválida'); end if;
     if o.estado in ('concluida','cancelada','recusada') then return jsonb_build_object('status',409,'erro','ordem já encerrada (' || o.estado || ')'); end if;
@@ -224,7 +224,8 @@ revoke all on function pts_hml.central_acionar(bigint), pts_hml.central_ciclo(),
 insert into pts_hml.emissores (id, nome, agentes, projetos, pode_humano, pode_orquestrar, ativo)
   values ('d2-hml', 'Desenvolvedor 2 (sessões do D2, separado da IAP automática) — OD 016', array['desenvolvedor-2'], array['teste','sol','iap'], false, false, false)
   on conflict (id) do nothing;
-update pts_hml.agentes set emissor = 'd2-hml' where id = 'desenvolvedor-2' and emissor = 'ia-propria';
+-- (o vínculo atual do desenvolvedor-2 com o emissor ia-propria NÃO é alterado agora, para não quebrar o vigia do D2;
+--  quando o D2 ativar o d2-hml, sai 'desenvolvedor-2' da lista de agentes do emissor ia-propria.)
 
 -- canais iniciais: todos DESLIGADOS até o Renato gravar URL/token no cofre e o D3 conferir (V-01/V-02)
 insert into pts_hml.canais (agente, tipo, vault_url, vault_token, intervalo_min, limite_dia, ativo, obs)

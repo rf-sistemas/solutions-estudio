@@ -4,4 +4,3 @@ drop function if exists public.pts_central(text, jsonb);
 drop function if exists pts_hml.central_ciclo();
 drop function if exists pts_hml.central_acionar(bigint);
 -- as tabelas ficam (histórico imutável das ordens); para apagar de vez: drop table pts_hml.ordem_atividade, pts_hml.acionamentos_central, pts_hml.ordens, pts_hml.canais;
-update pts_hml.agentes set emissor = 'ia-propria' where id = 'desenvolvedor-2' and emissor = 'd2-hml';
