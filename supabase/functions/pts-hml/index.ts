@@ -28,9 +28,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
-import { chaveFixada, conferirAssinatura, corpoDecisao, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
+import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.6";
+const VERSAO = "pts-hml v2.7";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -162,6 +162,11 @@ async function api(op: string, p: Record<string, unknown>): Promise<any> {
   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
   return data;
 }
+// OD 016 (M-01): a última chave aceita fica no registro; troca só com a assinatura da anterior (custodia.ts)
+ligarRegistro(async () => { const { data, error } = await sb.rpc("pts_custodia_chave", { op: "ler", p: {} }); if (error) throw new Error(error.message); return data?.impressao ? data : null; },
+  async (c) => { const { data, error } = await sb.rpc("pts_custodia_chave", { op: "aceitar", p: { impressao: c.impressao, anterior: c.anterior?.impressao ?? null,
+    chave: { credencial: c.credencial, spki: c.spki, humano: c.humano, desde: c.desde ?? null } } });
+    if (error || (data?.status ?? 200) >= 400) throw new Error("CUSTÓDIA: " + (error?.message || data.erro)); });
 const ajv = new (Ajv2020 as any)({ allErrors: true, strict: false });
 (addFormats as any)(ajv);
 const validarEnvelope = ajv.compile(schema);
@@ -328,8 +333,19 @@ async function tratar(req: Request): Promise<Response> {
         let spki: Uint8Array; try { spki = Uint8Array.from(atob(c.spki.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((c.spki.length + 3) % 4)), (x) => x.charCodeAt(0));
           await crypto.subtle.importKey("spki", spki as unknown as BufferSource, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); }
         catch { erro = "spki"; return await fim(J({ erro: "chave pública inválida" }, 422)); }
-        const impressao = [...new Uint8Array(await crypto.subtle.digest("SHA-256", spki as unknown as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
-        const dados = { v: 1, humano: lg.humano, credencial: c.credencial, spki: c.spki, alg: -7, rp: "rf-sistemas.github.io", origem: "https://rf-sistemas.github.io", impressao };
+        const impressao = await impressaoDe(c.spki);
+        const dados: any = { v: 1, humano: lg.humano, credencial: c.credencial, spki: c.spki, alg: -7, rp: "rf-sistemas.github.io", origem: "https://rf-sistemas.github.io", impressao };
+        // prova de posse: a passkey nova assina a si mesma (no aparelho)
+        const mp = await conferirAssinatura(dados, corpoPosse({ impressao, humano: lg.humano }), c.posse);
+        if (mp) { erro = "posse"; return await fim(J({ erro: "a passkey nova não provou a posse: " + mp }, 422)); }
+        dados.posse = c.posse;
+        // troca de chave: a chave fixada hoje assina a nova; sem isso a troca não passa
+        let atual: ChaveFixada | null = null; try { atual = await chaveFixada(true); } catch (e) { erro = "custódia"; return await fim(J({ erro: String((e as Error).message) }, 503)); }
+        if (atual && atual.impressao !== impressao) {
+          const mr = await conferirAssinatura(atual, corpoRotacao({ anterior: atual.impressao, nova: impressao }), c.rotacao);
+          if (mr) { erro = "rotacao"; return await fim(J({ erro: "trocar a chave exige a assinatura da chave atual (passkey antiga): " + mr }, 403)); }
+          dados.anterior = { impressao: atual.impressao, credencial: atual.credencial, spki: atual.spki, rotacao: c.rotacao };
+        }
         const { data: r, error: e3 } = await sb.rpc("pts_custodia", { op: "cadastro", p: { humano: lg.humano, dados } });
         if (e3 || r?.erro) { erro = "cadastro"; return await fim(J({ erro: e3?.message || r.erro }, 500)); }
         return await fim(J({ ok: true, impressao, aviso: "chave recebida; o D1 fixa a chave pública no GitHub e você confere a impressão na tela" }, 201));

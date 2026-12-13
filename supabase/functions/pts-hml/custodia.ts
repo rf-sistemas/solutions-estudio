@@ -22,17 +22,47 @@ export function corpoDecisao(x: { decisao: number | string; resultado: string; m
   return JSON.stringify({ v: "PTS-DEC-PK/1", decisao: Number(x.decisao), resultado: x.resultado, motivo: x.motivo || "", em: x.em });
 }
 
-export type ChaveFixada = { v: 1; humano: string; credencial: string; spki: string; alg: -7; rp: string; origem: string; impressao: string };
+/** Prova de posse no cadastro: a própria passkey assina a chave nova. */
+export const corpoPosse = (x: { impressao: string; humano: string }) => JSON.stringify({ v: "PTS-POSSE/1", impressao: x.impressao, humano: x.humano });
+/** Troca de chave: a chave ANTERIOR assina a nova. Sem isso, ninguém (nem quem administra GitHub ou Supabase) troca a chave. */
+export const corpoRotacao = (x: { anterior: string; nova: string }) => JSON.stringify({ v: "PTS-ROT/1", anterior: x.anterior, nova: x.nova });
+export const impressaoDe = async (spki: string) => hex(await sha(b64u.dec(spki))).slice(0, 32);
+
+export type ChavePublica = { credencial: string; spki: string; rp?: string; origem?: string; impressao: string };
+export type ChaveFixada = { v: 1; humano: string; credencial: string; spki: string; alg: -7; rp: string; origem: string; impressao: string; desde?: string;
+  posse?: Assinatura; anterior?: (ChavePublica & { rotacao: Assinatura }) | null };
 let cache: { em: number; chave: ChaveFixada | null } | null = null;
+// o registro guarda a última chave aceita (impressão + data); quem chama injeta como ler e gravar
+let aceita: (() => Promise<{ impressao: string } | null>) | null = null, aceitar: ((c: ChaveFixada) => Promise<void>) | null = null;
+export function ligarRegistro(ler: typeof aceita, gravar: typeof aceitar) { aceita = ler; aceitar = gravar; }
 /** Lê a chave fixada no GitHub (cache de 2 min). null = ainda não cadastrada (fase de transição). */
 export async function chaveFixada(forcar = false): Promise<ChaveFixada | null> {
   if (!forcar && cache && Date.now() - cache.em < 120_000) return cache.chave;
+  try { return await lerChave(); }
+  catch (e) { cache = null; throw e; }   // falha de custódia: nada de chave em cache — as decisões ficam bloqueadas (503)
+}
+async function lerChave(): Promise<ChaveFixada | null> {
   const r = await fetch(CHAVE_URL, { headers: { "cache-control": "no-cache" } });
   if (r.status === 404) { cache = { em: Date.now(), chave: null }; return null; }
   if (!r.ok) throw new Error("não consegui ler a chave fixada no GitHub (" + r.status + ")");
   const c = await r.json();
   if (c?.v !== 1 || c.alg !== -7 || typeof c.spki !== "string" || typeof c.credencial !== "string") throw new Error("chave fixada em formato inválido");
-  c.impressao = hex(await sha(b64u.dec(c.spki))).slice(0, 32);
+  c.impressao = await impressaoDe(c.spki);
+  // 1) prova de posse: a chave fixada assinou a si mesma no cadastro (no aparelho do Renato)
+  const mp = await conferirAssinatura(c, corpoPosse({ impressao: c.impressao, humano: c.humano }), c.posse);
+  if (mp) throw new Error("chave fixada sem prova de posse válida: " + mp);
+  // 2) troca só com a assinatura da chave anterior: o registro lembra a última chave aceita
+  if (aceita) {
+    const atual = await aceita();
+    if (atual && atual.impressao !== c.impressao) {
+      const ant = c.anterior;
+      if (!ant || ant.impressao !== atual.impressao || (await impressaoDe(ant.spki)) !== atual.impressao)
+        throw new Error("CUSTÓDIA: a chave do GitHub foi trocada sem a assinatura da chave anterior — decisões bloqueadas");
+      const mr = await conferirAssinatura({ ...c, credencial: ant.credencial, spki: ant.spki } as ChaveFixada, corpoRotacao({ anterior: ant.impressao, nova: c.impressao }), ant.rotacao);
+      if (mr) throw new Error("CUSTÓDIA: assinatura da troca de chave inválida (" + mr + ") — decisões bloqueadas");
+      await aceitar!(c);
+    } else if (!atual) await aceitar!(c);
+  }
   cache = { em: Date.now(), chave: c };
   return c;
 }

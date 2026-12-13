@@ -29,6 +29,30 @@ export function conferir(chave, corpo, a) {
   } catch (e) { return "ilegível: " + String(e?.message || e).slice(0, 100); }
 }
 
+export const corpoPosse = (x) => JSON.stringify({ v: "PTS-POSSE/1", impressao: x.impressao, humano: x.humano });
+export const corpoRotacao = (x) => JSON.stringify({ v: "PTS-ROT/1", anterior: x.anterior, nova: x.nova });
+export const impressaoDe = (spki) => sha(b64u(spki)).toString("hex").slice(0, 32);
+
+/** Proteção obrigatória da chave: confere a posse de cada versão do arquivo e que toda troca foi assinada pela chave anterior,
+ *  a partir da RAIZ (impressão que o Renato confirmou no aparelho dele e o D3 registrou no repositório privado). */
+export function conferirCadeia(versoes, raiz) {
+  const erros = []; let anterior = null;
+  versoes.forEach((c, i) => {
+    const imp = impressaoDe(c.spki), rot = `versão ${i + 1} (${imp.slice(0, 8)})`;
+    const mp = conferir(c, corpoPosse({ impressao: imp, humano: c.humano }), c.posse);
+    if (mp) erros.push(`${rot}: sem prova de posse — ${mp}`);
+    if (i === 0) { if (raiz && imp !== raiz) erros.push(`${rot}: a primeira chave NÃO é a raiz registrada (${raiz.slice(0, 8)})`); }
+    else if (imp !== anterior) {
+      const ant = c.anterior;
+      if (!ant || ant.impressao !== anterior || impressaoDe(ant.spki) !== anterior) erros.push(`${rot}: troca sem apontar para a chave anterior`);
+      else { const mr = conferir({ ...c, credencial: ant.credencial, spki: ant.spki }, corpoRotacao({ anterior, nova: imp }), ant.rotacao);
+        if (mr) erros.push(`${rot}: troca não assinada pela chave anterior — ${mr}`); }
+    }
+    anterior = imp;
+  });
+  return { integra: erros.length === 0, erros, atual: anterior };
+}
+
 export function conferirTodas(chave, decisoes, desde) {
   const linhas = []; let ruins = 0;
   for (const d of decisoes) {
@@ -42,13 +66,26 @@ export function conferirTodas(chave, decisoes, desde) {
 
 if (import.meta.url === "file://" + process.argv[1]) {
   const chave = await ler(CHAVE);
-  const impressao = sha(b64u(chave.spki)).toString("hex").slice(0, 32);
+  const impressao = impressaoDe(chave.spki);
+  // cadeia: --repo <clone do solutions-estudio> lê todas as versões do arquivo no main; --raiz <impressão registrada pelo D3>
+  let cadeiaOk = true;
+  if (arg("repo")) {
+    const { execFileSync } = await import("node:child_process");
+    const g = (...a) => execFileSync("git", ["-C", arg("repo"), ...a], { encoding: "utf8" });
+    const shas = g("log", "--reverse", "--format=%H", "origin/main", "--", "custodia/renato-passkey.json").trim().split("\n").filter(Boolean);
+    const versoes = shas.map((h) => JSON.parse(g("show", `${h}:custodia/renato-passkey.json`)));
+    const cad = conferirCadeia(versoes, arg("raiz"));
+    console.log(`cadeia de chaves: ${versoes.length} versão(ões) no main — ${cad.integra ? "íntegra ✓" : "VIOLADA"}`); cad.erros.forEach((e) => console.log("  ✗ " + e));
+    if (!arg("raiz")) console.log("  (sem --raiz: a primeira chave não foi comparada com o registro do D3)");
+    cadeiaOk = cad.integra && cad.atual === impressao;
+  } else { const cad = conferirCadeia([chave], arg("raiz")); cadeiaOk = cad.integra; cad.erros.forEach((e) => console.log("  ✗ " + e)); }
   const dados = arg("decisoes") ? await ler(arg("decisoes"))
     : await (await fetch(PTS + "/pts/v1/custodia/decisoes" + (arg("desde") ? "?desde=" + encodeURIComponent(arg("desde")) : ""), { headers: { Authorization: "Bearer " + process.env.PTS_TOKEN } })).json();
   if (!Array.isArray(dados.decisoes)) { console.error("resposta sem decisões:", JSON.stringify(dados).slice(0, 300)); process.exit(2); }
   const r = conferirTodas(chave, dados.decisoes, arg("desde") || chave.desde);
   console.log(`chave fixada no GitHub: ${impressao} (desde ${chave.desde})${dados.impressao_fixada && dados.impressao_fixada !== impressao ? " ⚠ o servidor usa OUTRA chave: " + dados.impressao_fixada : ""}`);
   for (const l of r.linhas) console.log(`#${l.id} ${l.tarefa ?? ""} ${l.decisao ?? ""} ${l.por ?? ""} — ${l.situacao}`);
-  console.log(r.integra ? "CUSTÓDIA ÍNTEGRA" : `CUSTÓDIA VIOLADA: ${r.nao_custodiadas} decisão(ões) sem assinatura válida`);
-  process.exit(r.integra ? 0 : 1);
+  const ok = r.integra && cadeiaOk;
+  console.log(ok ? "CUSTÓDIA ÍNTEGRA" : `CUSTÓDIA VIOLADA: ${r.nao_custodiadas} decisão(ões) sem assinatura válida${cadeiaOk ? "" : "; cadeia de chaves inválida"}`);
+  process.exit(ok ? 0 : 1);
 }
