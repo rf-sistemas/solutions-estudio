@@ -88,10 +88,12 @@ Resultado: 8 segredos na IAP (`ESTUDIO_PTS_URL`, `ESTUDIO_TOKEN_SERVICO`, `IA_SE
 
 | Suíte | Base | Resultado |
 |---|---|---|
-| D1 OD 009 (`solutions-tests/homologacao/od009/testes-d1-od009`) | Estúdio `od009`, IAP `d57623f` | **16/16** (inclui D1-01.2/01.3 contra a impressão do implantado) |
+| D1 OD 009 (`solutions-tests/homologacao/od009/testes-d1-od009`) | Estúdio `od009`, IAP `d57623f` | **17/17** (inclui D1-01.2/01.3 contra a impressão do implantado e D1-02.0, que fixa o SHA-256 do `canonico.ts` do D2) |
 | D3 v2 sobre o registro v3 (`testes-estudio-v2-sobre-v3`, só o carregador muda) | idem | **28/30**: E3-01.12 (decisão E-N3) e E3-01.14 (compara com `JSON.stringify`, substituído pelo SELO-PTS/1.1) falham **conforme esperado**; I3-02.1 a 02.6 ✔ |
 
-Saídas completas, com data e commit: `solutions-tests/homologacao/od009/evidencias/execucao-final/`.
+**Runner limpo do GitHub Actions** (`d1-od009`, run **49046283467**, 00:33 UTC, solutions-tests `fa8194d` + solutions-estudio `8a77435`, sem acesso à IAP privada — usa a cópia com SHA-256 fixado): D1 **17/17**; D3 e3 sobre o v3 **22/24** (as mesmas E3-01.12 e E3-01.14 esperadas).
+
+Saídas completas da execução local, com data e commit: `solutions-tests/homologacao/od009/evidencias/execucao-final/`.
 
 ## 3. Custos (nada pago foi ativado nesta OD)
 
