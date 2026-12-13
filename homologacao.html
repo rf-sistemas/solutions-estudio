@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 3">
+<meta name="rf-versao" content="hml 4">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
@@ -170,7 +170,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="aviso" id="aviso"></div>
 
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 3", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 4", data: "2026-12-13" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
@@ -193,14 +193,17 @@ const impLocal = () => { try { return localStorage.getItem("sol_passkey_impressa
 async function lerCustodia() {
   try { const { status, j } = await api("/pts/v1/custodia/situacao"); if (status === 200) custodia = j; } catch (_) {}
   const p = $("pChave"), t = p.querySelector("span");
-  if (custodia?.fixada) { const ok = !impLocal() || impLocal() === custodia.fixada.impressao;
+  if (custodia?.falha) { p.className = "pill chave falta"; t.textContent = "⚠ custódia bloqueada"; }
+  else if (custodia?.fixada) { const ok = !impLocal() || impLocal() === custodia.fixada.impressao;
     p.className = "pill chave" + (ok ? "" : " falta"); t.textContent = ok ? "decisões com passkey" : "⚠ chave diferente"; }
   else if (custodia?.pendente) { p.className = "pill chave pend"; t.textContent = "passkey aguardando fixação"; }
   else { p.className = "pill chave falta"; t.textContent = "cadastrar passkey"; }
 }
 function painelChave() {
   const c = custodia || {}, loc = impLocal();
-  const corpo = c.fixada
+  const corpo = c.falha
+    ? `<p><b>As decisões estão bloqueadas.</b> ${esc(c.falha)}</p><p style="font-size:13px">Isso acontece quando a chave fixada no GitHub muda sem a assinatura da sua chave anterior. Não decida e avise o D3.</p>`
+    : c.fixada
     ? `<p>Suas decisões só valem assinadas pela sua passkey (biometria ou PIN deste aparelho). A chave pública está fixada no GitHub, fora do banco.</p>
        <div class="imp">${grupos(c.fixada.impressao)}</div>
        <p style="font-size:13px">${!loc ? "Este aparelho não guardou a impressão do cadastro." : loc === c.fixada.impressao ? "✓ Igual à impressão que este aparelho cadastrou." : "⚠ DIFERENTE da impressão que este aparelho cadastrou. Não decida e avise o D3."}</p>`
@@ -210,7 +213,7 @@ function painelChave() {
     : `<p>Cadastre a sua chave de decisão. Ela fica guardada só neste aparelho (ou no seu gerenciador de senhas) e é liberada pela sua biometria ou PIN.
        Depois de fixada, ninguém, nem quem administra o banco, consegue registrar uma decisão em seu nome sem ela.</p>`;
   $("mbox").innerHTML = `<h3>Chave de decisão (passkey)</h3>${corpo}
-    <div class="acoes">${!c.fixada ? `<button class="bt v" id="cad">${c.pendente ? "Cadastrar de novo" : "Cadastrar neste aparelho"}</button>` : ""}<button class="bt c" id="nao">Fechar</button></div>`;
+    <div class="acoes">${c.falha ? "" : `<button class="bt ${c.fixada ? "c" : "v"}" id="cad">${c.fixada ? "Trocar de aparelho (pede a passkey atual)" : c.pendente ? "Cadastrar de novo" : "Cadastrar neste aparelho"}</button>`}<button class="bt c" id="nao">Fechar</button></div>`;
   $("modal").style.display = "grid"; $("nao").onclick = () => ($("modal").style.display = "none");
   if ($("cad")) $("cad").onclick = cadastrarChave;
 }
@@ -223,7 +226,17 @@ async function cadastrarChave() {
       challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       authenticatorSelection: { userVerification: "required", residentKey: "preferred" }, timeout: 120000, attestation: "none" } });
     if (cred.response.getPublicKeyAlgorithm?.() !== -7 || !cred.response.getPublicKey) { aviso("O aparelho não gerou chave compatível (ES256)."); return; }
-    const { status, j } = await api("/pts/v1/custodia/cadastro", { method: "POST", body: JSON.stringify({ credencial: b64u(cred.rawId), spki: b64u(cred.response.getPublicKey()), alg: -7 }) });
+    const credencial = b64u(cred.rawId), spki = b64u(cred.response.getPublicKey());
+    const impressao = [...new Uint8Array(await crypto.subtle.digest("SHA-256", cred.response.getPublicKey()))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+    const assinarCom = async (cid, corpo) => { const a = await navigator.credentials.get({ publicKey: { challenge: await crypto.subtle.digest("SHA-256", new TextEncoder().encode(corpo)),
+      rpId: RP_ID, userVerification: "required", timeout: 60000, allowCredentials: [{ type: "public-key", id: deB64u(cid) }] } });
+      return { credencial: b64u(a.rawId), autenticador: b64u(a.response.authenticatorData), cliente: b64u(a.response.clientDataJSON), assinatura: b64u(a.response.signature) }; };
+    aviso("Agora confirme a chave nova (prova de posse).", 5000);
+    const posse = await assinarCom(credencial, JSON.stringify({ v: "PTS-POSSE/1", impressao, humano: dados?.humano || "renato.couto" }));
+    let rotacao = null;
+    if (custodia?.fixada) { aviso("Agora autorize a troca com a passkey ATUAL.", 6000);
+      rotacao = await assinarCom(custodia.fixada.credencial, JSON.stringify({ v: "PTS-ROT/1", anterior: custodia.fixada.impressao, nova: impressao })); }
+    const { status, j } = await api("/pts/v1/custodia/cadastro", { method: "POST", body: JSON.stringify({ credencial, spki, alg: -7, posse, rotacao }) });
     if (status !== 201) { aviso("Cadastro não aceito: " + (j.erro || status), 6000); return; }
     try { localStorage.setItem("sol_passkey_impressao", j.impressao); } catch (_) {}
     await lerCustodia(); painelChave();
