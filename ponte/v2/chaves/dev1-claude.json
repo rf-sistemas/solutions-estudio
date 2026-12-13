@@ -1,0 +1,8 @@
+{
+ "agente": "dev1-claude",
+ "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAVnEu4oZoVW3VDz7uz0E6FSlRRV1KH4rokuOzNjnhKUg=\n-----END PUBLIC KEY-----\n",
+ "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAJiXtY+D4HNVMqHFgiOnuko6lhzHKXPVouY6W1fOSiG8=\n-----END PUBLIC KEY-----\n",
+ "segredos": "PTS_DEV1",
+ "criada_em": "2026-12-13T17:29:08.476Z",
+ "obs": "Só chaves PÚBLICAS. As privadas ficam fora do repositório, na sessão do agente."
+}
