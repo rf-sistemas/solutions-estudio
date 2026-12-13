@@ -1,3 +1,8 @@
+// pts-hml v2.4 (OD 013, 13/12/2026) — chave de âncora INDEPENDENTE da chave de serviço (segredo próprio PTS_ANCORA_CHAVE; na falta
+// dele, derivada da senha do banco, que a chave de serviço não dá); prova de uso único por decisão (cadeia de hashes conferida e
+// consumida no banco — sem ela, pts_api('decidir') é recusado); 'publicada' só por decisão de publicação depois da aprovação
+// encerrada e com a tarefa íntegra na conferência; leitura segura de arquivo (GET /pts/v1/arquivos?ref=); painel de homologação
+// do Renato (rotas /pts/v1/painel/*, com o login dele) e CORS só para a origem do Estúdio.
 // pts-hml v2.3 — API do REGISTRO CENTRAL PTS 1.2 · AMBIENTE DE HOMOLOGAÇÃO (Solutions Estúdio, OD 007; v2.2 na OD 009, 12/12/2026)
 // v2.3 (OD 011): E-N9 — corpo com chave fora do ASCII é recusado (o canônico só é único com chaves ASCII);
 // E-N10 — decisão humana só por POST /pts/v1/decisoes/{id} com o LOGIN do Renato (Supabase Auth): o servidor sela a decisão
@@ -20,37 +25,126 @@ import addFormats from "npm:ajv-formats@3.0.1";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
+import { createHash, createHmac } from "node:crypto";
 
-const VERSAO = "pts-hml v2.3";
-// ---- âncora externa das decisões humanas (E-N10) ----
-// Chave = HMAC-SHA256(chave de serviço do projeto, "PTS-ANCORA/1"). A chave de serviço existe só no ambiente das funções.
-let _ancora: { k: string; id: string } | null = null;
-async function chaveAncora() {
-  if (_ancora) return _ancora;
-  const base = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (base.length < 20) throw new Error("chave de serviço ausente");
-  const k = await hmac(base, "PTS-ANCORA/1");
-  _ancora = { k, id: "srk1-" + (await sha256(k)).slice(0, 8) };
-  return _ancora;
+const VERSAO = "pts-hml v2.4";
+// ---- âncora das decisões humanas (E-N10 → OD 013) ----
+// OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
+//  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
+//  • "dbk1": enquanto o segredo próprio não existe, derivada da senha do banco (SUPABASE_DB_URL), que quem tem a chave de serviço não obtém.
+//  • "srk1": a chave antiga (derivada da chave de serviço) só é aceita na conferência para decisões gravadas ANTES da v5 (legado).
+type Chave = { id: string; k: string; origem: string };
+let _chaves: { atual: Chave; todas: Record<string, Chave> } | null = null;
+function chaves() {
+  if (_chaves) return _chaves;
+  const todas: Record<string, Chave> = {};
+  const mk = (prefixo: string, base: string, rotulo: string, origem: string): Chave => {
+    const k = createHmac("sha256", base).update(rotulo).digest("hex");
+    return { id: prefixo + "-" + createHash("sha256").update(k).digest("hex").slice(0, 8), k, origem };
+  };
+  const dedicada = Deno.env.get("PTS_ANCORA_CHAVE") || "";
+  if (dedicada.length >= 32) { const c = mk("pak1", dedicada, "PTS-ANCORA/2", "segredo_dedicado"); todas[c.id] = c; }
+  let senha = ""; try { senha = decodeURIComponent(new URL(Deno.env.get("SUPABASE_DB_URL") || "").password || ""); } catch { senha = ""; }
+  if (senha.length >= 8) { const c = mk("dbk1", senha, "PTS-ANCORA/2:senha-do-banco", "derivada_da_senha_do_banco"); todas[c.id] = c; }
+  const srk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const legado = srk.length >= 20 ? mk("srk1", srk, "PTS-ANCORA/1", "legado_chave_de_servico") : null;
+  if (legado) todas[legado.id] = legado;
+  const atual = Object.values(todas).find((c) => c.origem === "segredo_dedicado") || Object.values(todas).find((c) => c.origem === "derivada_da_senha_do_banco");
+  if (!atual) throw Object.assign(new Error("chave de âncora não configurada"), { code: "ANCORA" });
+  _chaves = { atual, todas };
+  return _chaves;
 }
-const corpoAncora = (x: { decisao: number; tarefa: string; resultado: string; por: string; motivo: string; em: string }) =>
-  canonicoForma({ v: "PTS-ANCORA/1", decisao: x.decisao, tarefa: x.tarefa, resultado: x.resultado, por: x.por, motivo: x.motivo ?? "", em: x.em }, "normalizado");
+// cadeia de provas: x0 = HMAC(k, "PTS-CADEIA/1:<época>"), x(i+1) = sha256(x(i)); o banco guarda a cabeça x(N); a j-ésima decisão revela x(N−j)
+const N_CADEIA = 20000;
+function elemento(k: string, epoca: number, n: number, j: number) {
+  let x = createHmac("sha256", k).update("PTS-CADEIA/1:" + epoca).digest("hex");
+  for (let i = 0; i < n - j; i++) x = createHash("sha256").update(x).digest("hex");
+  return x;
+}
+const hSync = (s: string) => createHash("sha256").update(s).digest("hex");
+/** devolve a próxima prova válida; instala a cadeia na 1ª vez e troca de época quando a chave muda ou a cadeia acaba */
+async function proximaProva(): Promise<string> {
+  const { atual, todas } = chaves();
+  let st = (await api("ancora_estado", {}))?.estado;
+  if (!st) {
+    const r = await api("ancora_instalar", { epoca: 1, cabeca: elemento(atual.k, 1, N_CADEIA, 0), n: N_CADEIA, chave: atual.id, autorizacao: null });
+    if (r?.status !== 201) throw Object.assign(new Error("instalação da cadeia recusada"), { code: "ANCORA" });
+    st = (await api("ancora_estado", {}))?.estado;
+  } else if (st.chave !== atual.id || st.usos >= st.n - 2) {
+    const velha = todas[st.chave];
+    if (velha) {
+      const aut = elemento(velha.k, st.epoca, st.n, st.usos + 1);
+      const r = await api("ancora_instalar", { epoca: st.epoca + 1, cabeca: elemento(atual.k, st.epoca + 1, N_CADEIA, 0), n: N_CADEIA, chave: atual.id, autorizacao: aut });
+      if (r?.status === 201) st = (await api("ancora_estado", {}))?.estado;
+    }
+  }
+  const c = todas[st.chave];
+  if (!c) throw Object.assign(new Error("a cadeia instalada usa uma chave que esta função não tem"), { code: "ANCORA" });
+  const prova = elemento(c.k, st.epoca, st.n, st.usos + 1);
+  if (hSync(prova) !== st.cabeca) throw Object.assign(new Error("cadeia de provas dessincronizada"), { code: "ANCORA" });
+  return prova;
+}
+const corpoAncora = (x: { decisao: number; tarefa: string; resultado: string; por: string; motivo: string; em: string; prova?: string }) =>
+  x.prova === undefined
+    ? canonicoForma({ v: "PTS-ANCORA/1", decisao: x.decisao, tarefa: x.tarefa, resultado: x.resultado, por: x.por, motivo: x.motivo ?? "", em: x.em }, "normalizado")
+    : canonicoForma({ v: "PTS-ANCORA/2", decisao: x.decisao, tarefa: x.tarefa, resultado: x.resultado, por: x.por, motivo: x.motivo ?? "", em: x.em, prova: x.prova }, "normalizado");
+const corpoMensagem = (x: { tarefa: string; por: string; para: string; texto: string; em: string }) =>
+  canonicoForma({ v: "PTS-MSG/1", tarefa: x.tarefa, por: x.por, para: x.para, texto: x.texto, em: x.em }, "normalizado");
 async function conferirAncoras(tarefa: string) {
-  const { k, id } = await chaveAncora();
+  const { atual, todas } = chaves();
+  const est = await api("ancora_estado", {});
+  const v5 = Date.parse(String(est?.v5_desde ?? "")) || Infinity;
   const evs: any[] = await api("eventos_humanos", { tarefa });
-  const falhas: any[] = []; let decisoes = 0;
+  const falhas: any[] = []; let decisoes = 0, legado = 0, mensagens = 0;
   for (const e of evs) {
     const d = e.dados || {};
+    if (e.tipo === "nota" && d.canal === "painel") {               // mensagem do Renato pelo painel: assinada com a chave de âncora
+      mensagens++;
+      const a = d.assinatura, c = a && todas[a.chave];
+      if (!c || c.origem.startsWith("legado") || typeof a.assinatura !== "string"
+          || !iguais(await hmac(c.k, corpoMensagem({ tarefa, por: e.por, para: d.para, texto: d.texto, em: a.em })), a.assinatura))
+        falhas.push({ seq: e.seq, motivo: "mensagem do painel sem assinatura válida" });
+      continue;
+    }
     const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
     if (!decisao) continue;
     decisoes++;
     const a = d.ancora;
-    if (!a || a.chave !== id || typeof a.assinatura !== "string") { falhas.push({ seq: e.seq, motivo: "sem âncora válida" }); continue; }
-    const txt = corpoAncora({ decisao: Number(d.decisao), tarefa, resultado: d.resultado ?? d.estado, por: e.por, motivo: d.motivo ?? "", em: a.em });
-    if (!iguais(await hmac(k, txt), a.assinatura)) falhas.push({ seq: e.seq, motivo: "assinatura da âncora não confere" });
+    const c = a && typeof a.chave === "string" ? todas[a.chave] : undefined;
+    if (!a || !c || typeof a.assinatura !== "string") { falhas.push({ seq: e.seq, motivo: "sem âncora válida" }); continue; }
+    if (c.origem.startsWith("legado")) {
+      // srk1 é derivável da chave de serviço: só vale para o que foi gravado antes da v5
+      if (!(Date.parse(e.gravado_em) < v5)) { falhas.push({ seq: e.seq, motivo: "chave srk1 (derivada da chave de serviço) não vale depois da v5" }); continue; }
+      legado++;
+    } else if (typeof a.prova !== "string") { falhas.push({ seq: e.seq, motivo: "âncora sem prova de uso único" }); continue; }
+    const txt = corpoAncora({ decisao: Number(d.decisao), tarefa, resultado: d.resultado ?? d.estado, por: e.por, motivo: d.motivo ?? "", em: a.em, prova: c.origem.startsWith("legado") ? undefined : a.prova });
+    if (!iguais(await hmac(c.k, txt), a.assinatura)) falhas.push({ seq: e.seq, motivo: "assinatura da âncora não confere" });
   }
-  return { decisoes_humanas: decisoes, ancoras_ok: falhas.length === 0, falhas, chave: id };
+  return { decisoes_humanas: decisoes, mensagens_painel: mensagens, legado_srk1: legado, ancoras_ok: falhas.length === 0, falhas, chave: atual.id, origem_da_chave: atual.origem };
 }
+async function conferir(tarefa: string) {
+  const cadeia = await api("cadeia", { tarefa });
+  const ancoras = await conferirAncoras(tarefa);
+  const integra = !!(cadeia?.cadeia_ok && cadeia?.seq_continua && cadeia?.materializado_ok && cadeia?.transicoes_ok
+    && Number(cadeia?.decisoes_sem_prova ?? 0) === 0 && !cadeia?.publicada_sem_aprovacao && ancoras.ancoras_ok);
+  return { integra, cadeia, ancoras };
+}
+/** login do Supabase Auth → humano que decide (só o Renato); Response pronta em caso de recusa */
+async function loginHumano(req: Request): Promise<{ humano: string; email: string } | { recusa: Response; erro: string; emissor?: string }> {
+  const ini = await api("inicio", { token_sha256: "-", ip: (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim().slice(0, 64) });
+  if (ini.n < 0) return { recusa: J({ erro: "limite de chamadas por minuto" }, 429, { "Retry-After": "30" }), erro: "limite" };
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!jwt || jwt.length > 4000) return { recusa: J({ erro: "faça o login de operador" }, 401), erro: "sem login" };
+  const ru = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: "Bearer " + jwt } });
+  const usuario = ru.ok ? await ru.json().catch(() => null) : null;
+  const email = typeof usuario?.email === "string" ? usuario.email : "";
+  if (!email) return { recusa: J({ erro: "login inválido ou vencido" }, 401), erro: "login inválido" };
+  const humano = await api("humano_por_email", { email });
+  if (!humano) return { recusa: J({ erro: "este login não decide (só o Renato)" }, 403), erro: "não decide", emissor: "humano:" + email.slice(0, 40) };
+  return { humano, email };
+}
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const REF = /^pts-hml\/([A-Za-z0-9_-][A-Za-z0-9._-]{0,39})\/([A-Za-z0-9_-][A-Za-z0-9._-]{0,119})$/;   // sem segmento que comece por "." (nada de ".." )
 // E-N9: o selo só é inequívoco com chaves ASCII (canonico.ts ordena por UTF-16, o banco por ponto de código)
 function chaveForaDoAscii(v: unknown): boolean {
   if (v === null || typeof v !== "object") return false;
@@ -133,7 +227,22 @@ function erroBanco(e: any): Response | null {
   return null;
 }
 
+const ORIGENS = new Set(["https://rf-sistemas.github.io"]);
+function corsDe(req: Request): Record<string, string> {
+  const o = req.headers.get("origin") || "";
+  const ok = ORIGENS.has(o) || (Deno.env.get("PTS_CORS_LOCAL") === "1" && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o));
+  return ok ? { "Access-Control-Allow-Origin": o, "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600" } : {};
+}
 Deno.serve(async (req) => {
+  const h = corsDe(req);
+  if (req.method === "OPTIONS") return new Response(null, { status: Object.keys(h).length ? 204 : 403, headers: h });
+  const r = await tratar(req);
+  for (const [k, v] of Object.entries(h)) r.headers.set(k, v);
+  return r;
+});
+
+async function tratar(req: Request): Promise<Response> {
   const t0 = Date.now(), u = new URL(req.url);
   const rota = u.pathname.replace(/^.*?\/pts-hml/, "") || "/";
   let emissor: string | null = null, erro: string | null = null;
@@ -142,32 +251,68 @@ Deno.serve(async (req) => {
     return r;
   };
   try {
-    if (rota === "/saude" || rota === "/") return J({ ok: true, servidor: VERSAO, ambiente: "homologacao", protocolo: "PTS/1.2" });
+    if (rota === "/saude" || rota === "/") {
+      let ancora: any = null; try { const c = chaves().atual; ancora = { chave: c.id, origem: c.origem }; } catch { ancora = { chave: null, origem: "não configurada" }; }
+      return J({ ok: true, servidor: VERSAO, ambiente: "homologacao", protocolo: "PTS/1.2", ancora });
+    }
     let m0: RegExpMatchArray | null;
-    // ---- E-N10: decisão humana — só com o login do Renato (Supabase Auth), nunca com token de agente ----
+    // ---- decisão humana — só com o login do Renato (Supabase Auth); OD 013: âncora com chave própria + prova de uso único ----
     if (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/decisoes\/(\d{1,12})$/))) {
-      const ini = await api("inicio", { token_sha256: "-", ip: (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim().slice(0, 64) });
-      if (ini.n < 0) { erro = "limite"; return await fim(J({ erro: "limite de chamadas por minuto" }, 429, { "Retry-After": "30" })); }
-      const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-      if (!jwt || jwt.length > 4000) { erro = "sem login"; return await fim(J({ erro: "faça o login de operador" }, 401)); }
-      const ru = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: "Bearer " + jwt } });
-      const usuario = ru.ok ? await ru.json().catch(() => null) : null;
-      const email = typeof usuario?.email === "string" ? usuario.email : "";
-      if (!email) { erro = "login inválido"; return await fim(J({ erro: "login inválido ou vencido" }, 401)); }
-      const humano = await api("humano_por_email", { email });
-      emissor = "humano:" + (humano || email.slice(0, 40));
-      if (!humano) { erro = "não decide"; return await fim(J({ erro: "este login não decide (só o Renato)" }, 403)); }
+      const lg = await loginHumano(req);
+      if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
+      const humano = lg.humano; emissor = "humano:" + humano;
       let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
       const resultado = c?.resultado, motivo = typeof c?.motivo === "string" ? c.motivo.slice(0, 500) : "";
-      if (!["aprovada", "rejeitada", "cancelada", "liberar_nova_tentativa"].includes(resultado)) { erro = "resultado"; return await fim(J({ erro: "resultado inválido" }, 422)); }
+      if (!["aprovada", "rejeitada", "publicada", "cancelada", "liberar_nova_tentativa"].includes(resultado)) { erro = "resultado"; return await fim(J({ erro: "resultado inválido" }, 422)); }
       const d = await api("decisao", { id: m0[1] });
       if (!d || !d.aberta) { erro = "decisão fechada"; return await fim(J({ erro: "decisão inexistente ou já tomada" }, 409)); }
-      const { k, id } = await chaveAncora();
+      // OD 013: aprovar e publicar só com a tarefa íntegra (cadeia, transições, provas e âncoras conferidas com a chave externa)
+      if (resultado === "aprovada" || resultado === "publicada") {
+        const cf = await conferir(d.tarefa);
+        if (!cf.integra) { erro = "tarefa não íntegra"; return await fim(J({ erro: "a tarefa não passou na conferência — " + resultado + " bloqueada", conferencia: cf }, 409)); }
+      }
+      const { atual } = chaves();
+      const prova = await proximaProva();
       const emA = new Date().toISOString();
-      const assinatura = await hmac(k, corpoAncora({ decisao: d.id, tarefa: d.tarefa, resultado, por: humano, motivo, em: emA }));
-      const r = await api("decidir", { decisao: d.id, resultado, por: humano, motivo, ancora: { chave: id, em: emA, assinatura } });
+      const assinatura = await hmac(atual.k, corpoAncora({ decisao: d.id, tarefa: d.tarefa, resultado, por: humano, motivo, em: emA, prova }));
+      const r = await api("decidir", { decisao: d.id, resultado, por: humano, motivo, ancora: { chave: atual.id, em: emA, prova, assinatura } });
       if (r?.erro) erro = r.erro;
       return await fim(res(r));
+    }
+    // ---- painel de homologação do Renato (OD 013, item 9) ----
+    if (rota.startsWith("/pts/v1/painel/")) {
+      const lg = await loginHumano(req);
+      if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
+      emissor = "humano:" + lg.humano;
+      if (req.method === "GET" && rota === "/pts/v1/painel/resumo") return await fim(J({ ...(await api("painel_resumo", {})), humano: lg.humano, servidor: VERSAO }));
+      if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/tarefas\/([A-Za-z0-9._-]{1,40})$/))) {
+        const t = await api("painel_tarefa", { tarefa: m0[1] });
+        if (!t) return await fim(J({ erro: "tarefa não encontrada" }, 404));
+        return await fim(J({ ...t, conferencia: await conferir(t.tarefa) }));
+      }
+      if (req.method === "GET" && rota === "/pts/v1/painel/arquivo") {
+        const mr = (u.searchParams.get("ref") || "").match(REF);
+        if (!mr) return await fim(J({ erro: "ref inválida" }, 422));
+        const meta = await api("painel_arquivo", { caminho: mr[1] + "/" + mr[2] });
+        if (!meta) return await fim(J({ erro: "arquivo não encontrado" }, 404));
+        if (Number(meta.bytes) > 2_000_000) return await fim(J({ erro: "arquivo grande demais para o painel" }, 413));
+        const dl = await storage.from("pts-hml").download(meta.caminho);
+        if (dl.error || !dl.data) return await fim(J({ erro: "armazenamento indisponível" }, 503, { "Retry-After": "5" }));
+        const bytes = new Uint8Array(await dl.data.arrayBuffer());
+        const real = await sha256(bytes);
+        return await fim(J({ ref: "pts-hml/" + meta.caminho, nome: meta.nome, sha256: real, confere: real === meta.sha256, bytes: bytes.length, conteudo_base64: b64(bytes) }));
+      }
+      if (req.method === "POST" && rota === "/pts/v1/painel/mensagens") {
+        let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+        if (typeof c?.tarefa !== "string" || typeof c?.para !== "string" || typeof c?.texto !== "string") { erro = "campos"; return await fim(J({ erro: "faltam tarefa, para ou texto" }, 422)); }
+        const texto = c.texto.trim().slice(0, 4000);
+        const { atual } = chaves(); const emA = new Date().toISOString();
+        const assinatura = await hmac(atual.k, corpoMensagem({ tarefa: c.tarefa, por: lg.humano, para: c.para, texto, em: emA }));
+        const r = await api("mensagem_humana", { tarefa: c.tarefa, por: lg.humano, para: c.para, texto, assinatura: { chave: atual.id, em: emA, assinatura } });
+        if (r?.erro) erro = r.erro;
+        return await fim(res(r));
+      }
+      return await fim(J({ erro: "rota desconhecida" }, 404));
     }
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     // E-M2: emissor do token + contagem atômica da chamada numa ida só ao banco, ANTES de qualquer outra coisa
@@ -209,17 +354,17 @@ Deno.serve(async (req) => {
       return await fim(res(r));
     }
     if (req.method === "GET" && (m = rota.match(/^\/pts\/v1\/tarefas\/([^/]{1,40})\/conferir$/))) {
-      // E-N10: cadeia (no banco) + âncoras das decisões humanas (aqui, com a chave que não está no banco)
+      // E-N10/OD 013: cadeia e provas (no banco) + âncoras das decisões humanas (aqui, com a chave que não está no banco)
       const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });
       if (!t) return await fim(J({ erro: "tarefa não encontrada" }, 404));
-      const cadeia = await api("cadeia", { tarefa: t.tarefa });
-      const anc = await conferirAncoras(t.tarefa);
-      const integra = !!(cadeia?.cadeia_ok && cadeia?.seq_continua && cadeia?.materializado_ok && cadeia?.transicoes_ok && anc.ancoras_ok);
-      return await fim(J({ tarefa: t.tarefa, integra, cadeia, ancoras: anc }));
+      return await fim(J({ tarefa: t.tarefa, ...(await conferir(t.tarefa)) }));
     }
     if (req.method === "GET" && (m = rota.match(/^\/pts\/v1\/tarefas\/([^/]{1,40})$/))) {
       const t = await api("tarefa", { tarefa: decodeURIComponent(m[1]), projetos: em.projetos });
-      return await fim(t ? J({ ...t, custo_usd: Number(t.custo_usd) }) : J({ erro: "tarefa não encontrada" }, 404));
+      if (!t) return await fim(J({ erro: "tarefa não encontrada" }, 404));
+      // OD 013 (D5-07.2): quem espelha o registro (a IAP) só deve tratar como humana a decisão com âncora conferida aqui
+      let decisoes_conferidas = false; try { decisoes_conferidas = (await conferirAncoras(t.tarefa)).ancoras_ok; } catch { decisoes_conferidas = false; }
+      return await fim(J({ ...t, custo_usd: Number(t.custo_usd), decisoes_conferidas }));
     }
     if (req.method === "GET" && rota === "/pts/v1/tarefas") {
       return await fim(J(await api("listar", { projetos: em.projetos, estado: (u.searchParams.get("estado") || "").slice(0, 40), projeto: (u.searchParams.get("projeto") || "").slice(0, 40) })));
@@ -237,6 +382,21 @@ Deno.serve(async (req) => {
     }
     if (req.method === "GET" && rota === "/pts/v1/agentes") {
       return await fim(J(await api("agentes", { emissor })));
+    }
+    if (req.method === "GET" && rota === "/pts/v1/arquivos") {
+      // OD 013 (item 5, D5-05.1): leitura somente da entrega/evidência registrada, por participante da tarefa ou pela auditoria.
+      // Formato do D2 (contratos/proposta-d1-od011.md §2). 404 não revela se o arquivo existe em tarefa de outro projeto.
+      const mr = (u.searchParams.get("ref") || "").match(REF);
+      if (!mr) { erro = "ref"; return await fim(J({ erro: "ref inválida (pts-hml/<tarefa>/<arquivo>)" }, 422)); }
+      const meta = await api("arquivo_ler", { caminho: mr[1] + "/" + mr[2], agentes: em.agentes, projetos: em.projetos });
+      if (!meta) return await fim(J({ erro: "arquivo não encontrado" }, 404));
+      if (Number(meta.bytes) > Number(meta.max)) { erro = "grande"; return await fim(J({ erro: `arquivo maior que ${meta.max} bytes` }, 413)); }
+      const dl = await storage.from("pts-hml").download(meta.caminho);
+      if (dl.error || !dl.data) { erro = String(dl.error?.message || "download"); return await fim(J({ erro: "armazenamento indisponível, tente de novo" }, 503, { "Retry-After": "5" })); }
+      const bytes = new Uint8Array(await dl.data.arrayBuffer());
+      const real = await sha256(bytes);
+      if (real !== meta.sha256) { erro = "sha divergente"; return await fim(J({ erro: "conteúdo do armazenamento difere do registro (sha256)" }, 409)); }
+      return await fim(J({ ref: "pts-hml/" + meta.caminho, sha256: real, bytes: bytes.length, conteudo_base64: b64(bytes) }));
     }
     if (req.method === "POST" && rota === "/pts/v1/arquivos") {
       const r0 = await exigirSelo(); if (r0) return await fim(r0);
@@ -269,4 +429,4 @@ Deno.serve(async (req) => {
     if (r) return await fim(r);
     return await fim(J({ erro: "falha interna" }, 500));
   }
-});
+}
