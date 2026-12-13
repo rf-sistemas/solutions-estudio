@@ -15,7 +15,7 @@ import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar } from "../pts-hml/central.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
-const VERSAO = "mcp-estudio v2.3";
+const VERSAO = "mcp-estudio v2.4";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -48,7 +48,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.3.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.4.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -319,7 +319,27 @@ Deno.serve(async (req) => {
   if (u.pathname.endsWith("/.well-known/oauth-protected-resource")) {
     return json({ resource: FN, authorization_servers: [URL_SB.replace(/\/$/, "") + "/auth/v1"], bearer_methods_supported: ["header"], resource_name: "Solutions Estúdio — Joana" });
   }
-  if (req.method === "GET" && u.searchParams.get("saude") === "1") return json({ ok: true, servidor: VERSAO });
+  if (req.method === "GET" && u.searchParams.get("saude") === "1") {
+    // OD 016: autoteste da chave de ordens da Joana — assina um texto fixo com o segredo e confere com a chave PÚBLICA
+    // (arquivo vigente no main ou, se ainda não houver, a proposta). Não revela nada do segredo e não emite ordem.
+    const chave = Deno.env.get("JOANA_ORD_CHAVE"), chaveId = Deno.env.get("JOANA_ORD_CHAVE_ID") || null;
+    let confere: boolean | null = null, fonte: string | null = null;
+    if (chave) {
+      try {
+        const teste = { versao: "ORD/1", ordem_id: "ORD-20000101-AUTOTEST", emissor: "joana", chave_id: chaveId || "j1", classe: "autoteste", tarefa: "TSK-20000101-TESTE0",
+          texto: "autoteste da chave", emitida_em: "2000-01-01T00:00:00Z", expira_em: "2000-01-01T00:00:01Z" };
+        const sig = await K.assinarEd25519(teste, chave);
+        for (const [nome, url] of [["main", "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/main/custodia/chaves-ordens.json"],
+                                   ["proposta", "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/custodia-proposta/custodia/chaves-ordens.json"]]) {
+          const r = await fetch(url, { headers: { "cache-control": "no-cache" } }); if (!r.ok) continue;
+          const pub = (await r.json())?.chaves?.find((c: any) => c.emissor === "joana" && c.chave_id === (chaveId || "j1"))?.publica_b64url; if (!pub) continue;
+          const k = await crypto.subtle.importKey("raw", K.b64u.dec(pub), { name: "Ed25519" }, false, ["verify"]);
+          confere = await crypto.subtle.verify({ name: "Ed25519" }, k, K.b64u.dec(sig), new TextEncoder().encode(K.canonicoOrdem(teste))); fonte = nome; break;
+        }
+      } catch (_) { confere = false; }
+    }
+    return json({ ok: true, servidor: VERSAO, joana_chave: { configurada: !!chave, chave_id: chaveId, confere_com_publica: confere, fonte } });
+  }
   const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!tok) return semAuth("faça o login no Solutions Estúdio");
   const db = createClient(URL_SB, ANON, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
