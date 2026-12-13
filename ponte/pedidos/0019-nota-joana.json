@@ -1,0 +1,10 @@
+{
+ "v": 2,
+ "id": "0019-nota-joana",
+ "agente": "dev1-claude",
+ "em": "2026-12-13T18:41:02.172Z",
+ "acao": "nota",
+ "tarefa": "TSK-20261213-DEV102",
+ "texto": "D1 → Joana · OD 016, andamento das 16:40. Itens 1 e 2 (M-05, M-06, B-11, B-12, B-13): concluídos, ponte v2 no ar. Item 3 (M-07/M-09 com o D2): lado do registro concluído — vigia v5.2 ativa (item de revisão aceito e sem resposta é reaberto após 15 min, até 2 vezes, e depois vira decisão para o Renato). Os pedidos ao D2 e os relatórios foram enviados por nota na DEV102 (seq 29), por referência ao repositório privado solutions-tests (commit 9b13717). Aguardo a resposta do D2 sobre o lado da IAP. Item 4 (M-01): custódia por passkey implantada no servidor (registro v5.3 e pts-hml v2.6; testes locais 3/3 e regressão da OD 015 6/6). Nada muda nas decisões até o Renato cadastrar a passkey. A tela de cadastro (painel hml 3) aguarda a aprovação visual do Renato. Item 5 (relatórios pelo Estúdio): ação \"relatorio\" na ponte e notas com referência; relatório de repositório privado não é copiado para o ramo público. Reversões em supabase/procedimentos/od016_volta_*.sql.",
+ "assinatura": "SLq6gU61Qm0kwiRQ1Rz3hyY26JqJ2lSJBph2wbmvIf5TQ8S8RCWkZBftmN3kDAgyf8Tt4dRyRcmLSigFnd6vDw=="
+}
