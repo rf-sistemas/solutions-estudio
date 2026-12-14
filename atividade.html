@@ -141,6 +141,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 </div>
 <div class="main">
   <div class="col">
+    <div class="card"><h3>Janela de acionamento</h3><div id="janela" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
     <div class="card form">
       <h3>Nova ordem</h3>
       <select id="fPara"><option value="dev1-claude">D1 · dev1-claude</option><option value="desenvolvedor-2">D2 · desenvolvedor-2</option><option value="desenvolvedor-3">D3 · desenvolvedor-3</option></select>
@@ -233,7 +234,7 @@ const NOME = { "dev1-claude": "D1", "desenvolvedor-2": "D2", "desenvolvedor-3": 
 async function carregar() {
   const { status, j } = await api("/pts/v1/painel/central?dias=7");
   if (status !== 200) { aviso("Central respondeu " + status); return; }
-  dados = j; desenhar();
+  dados = j; desenhar(); desenharJanela();
 }
 function desenhar() {
   const abertas = dados.ordens.filter((o) => !["concluida", "cancelada", "recusada"].includes(o.estado));
@@ -263,6 +264,36 @@ function desenhar() {
   $("alertas").innerHTML = (dados.alertas || []).length ? dados.alertas.slice(0, 8).map((a) => `<div style="padding:6px 0;border-bottom:1px solid #eef1f3"><b>${esc(TAL[a.tipo] || a.tipo)}</b> · ${esc(NOME[a.agente] || a.agente || "")} · ${quando(a.em)}<br><span style="color:#5b6b77">${esc(a.detalhe)}</span></div>`).join("") : "Nenhum alerta.";
   $("canais").innerHTML = dados.canais.map((c) => `<div class="canal"><div><b>${esc(NOME[c.agente] || c.agente)}</b> <span>${esc(c.tipo === "claude_code_api" ? "rotina por API" : c.tipo === "github_dispatch" ? "GitHub Actions" : "consulta")}</span></div>
     <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
+}
+function desenharJanela() {
+  const jn = dados?.janela || {}, ab = jn.aberta;
+  if (ab) {
+    $("janela").innerHTML = `<b style="color:#1d7a4a">● Janela aberta</b> até <b>${quando(ab.fim)}</b><br>Canais ligados: ${Object.entries(ab.agentes).map(([a, n]) => `<b>${esc(NOME[a] || a)}</b> (até ${n} acionamento${n > 1 ? "s" : ""})`).join(" · ")}
+      <br><span style="color:#5b6b77">Desliga sozinha no fim ou quando o trabalho terminar.</span>
+      <div class="acoes"><button class="bt c" id="jFechar">Encerrar agora (desliga os canais)</button></div>`;
+    $("jFechar").onclick = async () => { const r = await api("/pts/v1/painel/central/janela/encerrar", { method: "POST", body: "{}" }); aviso(r.status === 200 ? "Janela encerrada: canais desligados." : "Não foi: " + (r.j.erro || r.status), 6000); carregar(); };
+    return;
+  }
+  const ult = (jn.ultimas || [])[0];
+  $("janela").innerHTML = `<b>Todos os canais desligados.</b> Para os agentes trabalharem sozinhos, abra uma janela assinada com a sua passkey.
+    ${ult ? `<br><span style="color:#5b6b77">Última: ${quando(ult.inicio)} → ${quando(ult.encerrada_em || ult.fim)} · ${esc(ult.motivo || "")}</span>` : ""}
+    <div class="acoes" style="flex-wrap:wrap"><select id="jTipo" style="flex:1 1 100%;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
+      <option value="teste">Teste — 60 min · D1 e D3, 1 acionamento cada</option>
+      <option value="noite">Noite — até 08h · D1 até 6, D3 até 3</option></select>
+      <input id="jTarefa" placeholder="Tarefa PTS (TSK-…)" style="flex:1;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
+      <button class="bt v" id="jAbrir">Abrir janela (assinar)</button></div>`;
+  $("jAbrir").onclick = async () => {
+    const tarefa = $("jTarefa").value.trim().toUpperCase(); if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS.");
+    const agora = new Date(), noite = $("jTipo").value === "noite";
+    let fim = new Date(agora.getTime() + 60 * 60e3);
+    if (noite) { fim = new Date(agora); fim.setHours(8, 0, 0, 0); if (fim <= agora) fim.setDate(fim.getDate() + 1); if (fim - agora > 12 * 3600e3) return aviso("A janela da noite vai no máximo 12 h: abra depois das 20h."); }
+    const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "janela", tarefa,
+      texto: noite ? "JANELA/1 dev1-claude=6 desenvolvedor-3=3 | noite, só homologação" : "JANELA/1 dev1-claude=1 desenvolvedor-3=1 | teste, só homologação",
+      emitida_em: isoS(agora), expira_em: isoS(fim) };
+    let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
+    const r = await api("/pts/v1/painel/central/janela", { method: "POST", body: JSON.stringify({ ordem, assinatura }) });
+    aviso(r.status === 201 ? "Janela aberta até " + quando(r.j.fim) + "." : "Não abriu: " + (r.j.erro || r.status), 8000); carregar();
+  };
 }
 async function credencial() {
   const { status, j } = await api("/pts/v1/painel/central/agentes/desenvolvedor-2");

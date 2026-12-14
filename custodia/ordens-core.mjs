@@ -17,7 +17,27 @@ export const CAMPOS = ["versao", "ordem_id", "emissor", "chave_id", "classe", "t
 export const TIPOS = ["executar", "revisar", "auditar", "informar", "parar"];
 export const CLASSES_CONTROLE = ["reabrir", "cancelar"];
 // "credencial": só o Renato. Entrega a credencial do registro ao agente "para", cifrada para a chave pública dele (custodia/agentes/).
-export const CLASSES_SO_RENATO = ["hml_alteracao", "credencial"];
+export const CLASSES_SO_RENATO = ["hml_alteracao", "credencial", "janela"];
+// "janela" (OD 016, parecer D3 FMSYECVE): só o Renato. Liga os canais listados por tempo limitado (até expira_em, no máximo 12 h)
+// com teto de acionamentos por agente; a central desliga sozinha no fim ou quando o trabalho termina.
+// Texto assinado: "JANELA/1 dev1-claude=1 desenvolvedor-3=1" (+ observação livre depois de " | ").
+export const JANELA_AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
+export function lerJanela(o) {
+  const m = String(o?.texto || "").match(/^JANELA\/1((?: [a-z0-9-]{3,40}=\d{1,2})+)(?: \| .*)?$/s);
+  if (!m) return { ok: false, motivo: 'texto da janela: "JANELA/1 agente=teto ..."' };
+  const agentes = {};
+  for (const par of m[1].trim().split(" ")) {
+    const [a, n] = par.split("="); const t = Number(n);
+    if (!JANELA_AGENTES.includes(a)) return { ok: false, motivo: `agente ${a} fora da janela` };
+    if (!(t >= 1 && t <= 12)) return { ok: false, motivo: `teto de ${a} fora de 1..12` };
+    if (agentes[a]) return { ok: false, motivo: `agente ${a} repetido` };
+    agentes[a] = t;
+  }
+  const dur = Date.parse(o.expira_em) - Date.parse(o.emitida_em);
+  if (!(dur > 0 && dur <= 12 * 3600e3)) return { ok: false, motivo: "janela de no máximo 12 h" };
+  if (o.para || o.tipo || o.referencia) return { ok: false, motivo: "janela não leva para/tipo/referência" };
+  return { ok: true, agentes, fim: o.expira_em };
+}
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const te = new TextEncoder();
 const S = globalThis.crypto.subtle;
@@ -105,7 +125,7 @@ export async function conferirOrdem(o, assinatura, ctx) {
   // delegação (arquivo autorizado pela passkey do Renato); sem arquivo válido, só o Renato ordena
   let conf = null;
   if (ctx.arquivo) { const a = await conferirArquivoChaves(ctx.arquivo, ctx.passkey); if (a.ok) conf = a.conf; else if (o.emissor !== RENATO) return { ok: false, motivo: a.motivo }; }
-  const deleg = conf?.delegacoes?.[o.emissor] || (o.emissor === RENATO ? { classes: ["hml_baixo_risco", "hml_alteracao", "reabrir", "cancelar", "credencial"], validade_max_horas: 168 } : null);
+  const deleg = conf?.delegacoes?.[o.emissor] || (o.emissor === RENATO ? { classes: ["hml_baixo_risco", "hml_alteracao", "reabrir", "cancelar", "credencial", "janela"], validade_max_horas: 168 } : null);
   if (o.emissor !== RENATO && CLASSES_SO_RENATO.includes(o.classe)) return { ok: false, motivo: `classe ${o.classe} é só do Renato` };
   if (o.classe === "credencial" && !o.para) return { ok: false, motivo: "credencial exige o agente (para)" };
   if (!deleg) return { ok: false, motivo: "emissor sem delegação" };

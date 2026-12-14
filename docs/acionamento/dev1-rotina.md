@@ -10,7 +10,7 @@
   As duas são geradas na tela `credencial.html`, no aparelho do Renato. Nunca passam por chat.
 - **Instruções da rotina:** "Siga exatamente docs/acionamento/dev1-rotina.md (seção Instruções fixas)".
 - **Modelo:** o menor que dê conta. Cada sessão consome o plano; a central limita a 12 acionamentos por dia.
-- Depois de criada: gerar o token do gatilho e gravar no cofre do Supabase `central_fire_url:dev1-claude` e `central_fire_token:dev1-claude`.
+- Depois de criada: gerar o token do gatilho e gravar nos segredos da função pts-hml (Supabase → Edge Functions → Secrets) `CENTRAL_FIRE_URL_DEV1_CLAUDE` e `CENTRAL_FIRE_TOKEN_DEV1_CLAUDE`.
 - **O canal só é ligado depois da auditoria do D3** e com a autorização do Renato.
 
 ## Identidade

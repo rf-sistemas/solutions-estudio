@@ -31,7 +31,7 @@ import { createHash, createHmac } from "node:crypto";
 import { K, contexto, acionar, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.10";
+const VERSAO = "pts-hml v2.11";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -171,6 +171,11 @@ ligarRegistro(async () => { const { data, error } = await sb.rpc("pts_custodia_c
 // OD 016: central de acionamento (ordens autenticadas → agentes)
 async function central57(op: string, p: Record<string, unknown>): Promise<any> {
   const { data, error } = await sb.rpc("pts_central_v57", { op, p });
+  if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+  return data;
+}
+async function centralJanela(op: string, p: Record<string, unknown>): Promise<any> {
+  const { data, error } = await sb.rpc("pts_central_janela", { op, p });
   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
   return data;
 }
@@ -336,7 +341,8 @@ async function tratar(req: Request): Promise<Response> {
         await central57("reacionado", { id: o.id });
         res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(central, o.id) : { acionado: false, motivo: (v as any).motivo } });
       }
-      return await fim(J({ reacionadas: res }));
+      const janelas = await centralJanela("ciclo", {});
+      return await fim(J({ reacionadas: res, janelas }));
     }
     // ---- custódia da autoridade humana (OD 016 · M-01): cadastro da passkey do Renato ----
     if (rota.startsWith("/pts/v1/custodia/") && rota !== "/pts/v1/custodia/decisoes") {
@@ -382,7 +388,21 @@ async function tratar(req: Request): Promise<Response> {
       if ("recusa" in lg) { erro = lg.erro; emissor = lg.emissor ?? null; return await fim(lg.recusa); }
       emissor = "humano:" + lg.humano;
       // OD 016 · central (C-01..C-03): a ordem do painel é ORD/1 ASSINADA pela passkey do Renato; retomar/cancelar = ordens assinadas
-      if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J({ ...(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })), alertas: await central57("alertas", {}) }));
+      if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J({ ...(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })), alertas: await central57("alertas", {}), janela: await centralJanela("situacao", {}) }));
+      // OD 016 (parecer D3 FMSYECVE): janela de acionamento — só ordem "janela" assinada pela passkey do Renato abre; fechar é livre (desliga)
+      if (req.method === "POST" && rota === "/pts/v1/painel/central/janela") {
+        let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
+        if (c?.ordem?.emissor !== "renato.couto" || c?.ordem?.classe !== "janela") { erro = "janela"; return await fim(J({ erro: "janela só por ordem 'janela' do Renato" }, 403)); }
+        let ctx: any; try { ctx = await contexto(); } catch (e) { return await fim(J({ erro: String((e as Error).message) }, 503)); }
+        const v = await K.conferirOrdem(c.ordem, c.assinatura, ctx);
+        if (!v.ok) { erro = "janela: " + v.motivo; return await fim(J({ erro: "janela recusada: " + v.motivo }, 403)); }
+        const jl: any = K.lerJanela(c.ordem); if (!jl.ok) return await fim(J({ erro: jl.motivo }, 422));
+        const semSegredo = Object.keys(jl.agentes).filter((a) => { const n = a.toUpperCase().replace(/[^A-Z0-9]/g, "_"); return !Deno.env.get("CENTRAL_FIRE_URL_" + n) || !Deno.env.get("CENTRAL_FIRE_TOKEN_" + n); });
+        if (semSegredo.length) return await fim(J({ erro: "falta URL/token da rotina de: " + semSegredo.join(", ") + " (segredos da função)" }, 428));
+        const r = await centralJanela("abrir", { ord: c.ordem, assinatura: c.assinatura, humano: lg.humano, agentes: jl.agentes, fim: jl.fim });
+        return await fim(comStatus(r));
+      }
+      if (req.method === "POST" && rota === "/pts/v1/painel/central/janela/encerrar") return await fim(comStatus(await centralJanela("encerrar", { motivo: "encerrada pelo " + lg.humano })));
       if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/central\/agentes\/([a-z0-9-]{3,40})$/))) {
         try { const a = await chaveAgente(m0[1]); return await fim(J({ agente: a.agente, emissor: a.emissor, impressao_cifra: a.impressao_cifra })); }
         catch (e) { return await fim(J({ erro: String((e as Error).message) }, 404)); }
