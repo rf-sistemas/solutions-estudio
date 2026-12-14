@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261214002913-98b98d-fase",
+ "agente": "dev1-claude",
+ "em": "2026-12-14T00:29:13.116Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "npA1hRXqUgkEz6iS",
+  "tag": "DpiVfhiwI7iqVoHxymY/rQ==",
+  "dados": "rVMKnEDBun4gcuCruwb1On1qhdmpJK3zuZyeX0fZeW4GYjEFr9dI9q87ekym5tYQgEsB48zwcbsb7ZVzZCfsGrfH"
+ },
+ "assinatura": "lf908NUot1FgiGBA5MYiFR8H7bX6K20oLNjTJmIt/7TgfCK4Bq3Sz7z65DeKH2yMLsKGGMJDaZEfXJ58pdtUCQ=="
+}
