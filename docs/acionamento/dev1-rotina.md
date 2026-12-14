@@ -37,6 +37,16 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
    - faça o trabalho pedido (ordem `informar`: ler, conferir a assinatura e confirmar; nada de código);
    - registre `conclusao` com a evidência real (sessão, commit, pedido da ponte), ou `impedimento` dizendo exatamente o que falta e de quem;
    - registre UMA nota na tarefa da ordem (`{"acao":"nota","tarefa":"<tarefa>","texto":"[D1 rotina] <ordem>: <resultado> · sessão <id>"}`).
+   - **Ordem `executar` (entrega de código) — regra fixa (L2, parecer D3 nota 86):**
+     - trabalhe SÓ num ramo próprio da ordem: `entrega/<código da ordem em minúsculas>` (ex.: `entrega/ord-20261215-abcd1234`), criado a partir do `main` atual;
+     - NUNCA faça commit ou push em `main`, `od015`, `ponte-agentes` ou ramo de outra ordem; nunca `push --force`; nada de merge;
+     - NÃO aplique migração, NÃO implante função, NÃO publique página, NÃO mexa em segredo, banco ou canal: a entrega é só código e testes no ramo;
+     - o repositório é o desta rotina (`rf-sistemas/solutions-estudio`). Se a ordem pedir outro repositório ou sistema (ex.: MR/CPE, NAFS) que este ambiente não alcança,
+       registre `impedimento` "repositório <nome> fora do ambiente da rotina" e pare;
+     - siga o critério de pronto escrito na ordem; rode os testes que existirem para o que mudou;
+     - `conclusao` só com o ramo e o commit COMPLETO (40 caracteres) já no GitHub (`git ls-remote origin entrega/...` igual ao seu `HEAD`), a lista de arquivos alterados e o resultado dos testes;
+     - se o push do ramo for recusado ou o critério de pronto não for atingido: `impedimento` dizendo exatamente o que falta — nunca uma conclusão parcial;
+     - publicar, implantar e aprovar continuam só do Renato, depois da auditoria do D3.
 5. Limites, sempre:
    - só homologação;
    - nada em produção nem em sistema de cliente (MR/CPE, RF);
