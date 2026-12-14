@@ -1,0 +1,12 @@
+{
+ "agente": "dev1-claude",
+ "identidade": "dev1-rotina",
+ "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAdRSXZUa2OIygrI0JugyAniebGkFmjLbYAS5wNvUf2FA=\n-----END PUBLIC KEY-----\n",
+ "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAJbs9E1+aaACWtYbVpnf1J8P85ajJT06ej3+7ZdLzwmw=\n-----END PUBLIC KEY-----\n",
+ "segredos": "PTS_DEV1",
+ "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
+ "criada_em": "2026-12-14T01:38:55.446Z",
+ "obs": "Rotina autônoma do D1 (OD 016). Só chaves PÚBLICAS; as privadas ficam nas variáveis do ambiente D1 rotina do Renato. DESATIVADA até a janela de teste assinada pelo Renato.",
+ "pedido_cifrado_obrigatorio": true,
+ "ativa": false
+}
