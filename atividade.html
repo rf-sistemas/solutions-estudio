@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 3">
+<meta name="rf-versao" content="cen 4">
 <meta name="rf-data" content="2026-12-13">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
@@ -141,6 +141,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 </div>
 <div class="main">
   <div class="col">
+    <div class="card"><h3>Janela de acionamento</h3><div id="janela" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
     <div class="card form">
       <h3>Nova ordem</h3>
       <select id="fPara"><option value="dev1-claude">D1 · dev1-claude</option><option value="desenvolvedor-2">D2 · desenvolvedor-2</option><option value="desenvolvedor-3">D3 · desenvolvedor-3</option></select>
@@ -155,6 +156,8 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
     </div>
     <div class="card"><h3>Canais dos agentes</h3><div id="canais"></div></div>
     <div class="card"><h3>Delegação e chaves</h3><div id="deleg" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
+    <div class="card"><h3>Alertas do vigia</h3><div id="alertas" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
+    <div class="card"><h3>Credencial do D2</h3><div id="cred" style="font-size:13px;color:#2c3a44">Carregando…</div></div>
   </div>
   <div class="col" style="grid-column:span 2">
     <div class="card">
@@ -167,7 +170,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 3", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 4", data: "2026-12-13" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -207,11 +210,17 @@ async function enviarOrdem(ordem, prioridade) {
 }
 async function delegacao() {
   const { status, j } = await api("/pts/v1/painel/central/delegacao"); if (status !== 200) { $("deleg").textContent = "Não consegui ler a delegação (" + status + ")."; return; }
-  const v = j.vigente, pr = j.proposta, jo = (v.conteudo || pr || {}).delegacoes?.joana;
+  const v = j.vigente, pr = j.proposta, ref = v.conteudo || pr || {}, jo = ref.delegacoes?.joana;
+  const semAut = (x) => { if (!x) return ""; const { autorizacao, ...r } = x; return canon(r); };
+  const nova = pr && (!v.autorizada || semAut(pr) !== semAut(v.conteudo));
+  const linha = (quem, d) => `<br>${esc(quem)} pode ordenar: <b>${esc((d.para || []).map((a) => NOME[a] || a).join(", "))}</b> · ${esc((d.tipos || []).join(", "))} · até ${d.validade_max_horas} h${d.max_dia ? " · no máximo " + d.max_dia + "/dia" : ""}${d.tipos_por_agente?.["desenvolvedor-3"] ? " · ao D3 só " + esc(d.tipos_por_agente["desenvolvedor-3"].join(", ")) : ""}`;
+  const ags = (x) => Object.entries(x?.delegacoes || {}).filter(([k]) => k !== "joana");
   $("deleg").innerHTML = `<b>${v.autorizada ? "✓ Delegação vigente autorizada pela sua passkey" : "Delegação ainda não autorizada"}</b>${v.autorizada ? "" : `<br><span style="color:#a35b00">${esc(v.motivo || "")}</span>`}
-    ${jo ? `<br>Joana pode ordenar: <b>${esc((jo.para || []).map((a) => NOME[a] || a).join(", "))}</b> · ${esc((jo.tipos || []).join(", "))} · até ${jo.validade_max_horas} h${jo.tipos_por_agente?.["desenvolvedor-3"] ? "<br>Ao D3 só: " + esc(jo.tipos_por_agente["desenvolvedor-3"].join(", ")) : ""}` : ""}
-    ${(pr?.chaves || []).length ? `<br>Chave da Joana: <code>${esc(pr.chaves[0].publica_b64url.slice(0, 16))}…</code>` : ""}
-    ${pr && !v.autorizada ? `<div class="acoes"><button class="bt v" id="autorizar">Autorizar esta delegação com a passkey</button></div>` : ""}`;
+    ${jo ? linha("Joana", jo) : ""}${ags(v.conteudo).map(([k, d]) => linha(NOME[k] || k, d)).join("")}
+    ${nova ? `<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff7e8;border:1px solid #f1d39a"><b>Nova proposta aguardando sua autorização</b>
+      ${pr.delegacoes?.joana ? linha("Joana", pr.delegacoes.joana) : ""}${ags(pr).map(([k, d]) => linha(NOME[k] || k, d)).join("")}
+      <br>Chaves: ${(pr.chaves || []).map((c) => `${esc(NOME[c.emissor] || c.emissor)} <code>${esc(c.publica_b64url.slice(0, 12))}…</code>`).join(" · ")}
+      <div class="acoes"><button class="bt v" id="autorizar">Autorizar esta delegação com a passkey</button></div></div>` : ""}`;
   if ($("autorizar")) $("autorizar").onclick = async () => {
     let autorizacao; try { autorizacao = await assinarTexto(j.corpo_proposta); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
     const r = await api("/pts/v1/painel/central/autorizacao", { method: "POST", body: JSON.stringify({ autorizacao }) });
@@ -225,7 +234,7 @@ const NOME = { "dev1-claude": "D1", "desenvolvedor-2": "D2", "desenvolvedor-3": 
 async function carregar() {
   const { status, j } = await api("/pts/v1/painel/central?dias=7");
   if (status !== 200) { aviso("Central respondeu " + status); return; }
-  dados = j; desenhar();
+  dados = j; desenhar(); desenharJanela();
 }
 function desenhar() {
   const abertas = dados.ordens.filter((o) => !["concluida", "cancelada", "recusada"].includes(o.estado));
@@ -237,16 +246,69 @@ function desenhar() {
   $("ordens").innerHTML = lista.length ? lista.map((o) => `<div class="ord">
     <span class="est ${o.estado}">${esc(EST[o.estado] || o.estado)}</span>
     <b>${esc(NOME[o.para] || o.para)} · ${esc(o.tipo)}${o.prioridade !== "normal" ? " · prioridade " + esc({ maxima: "máxima" }[o.prioridade] || o.prioridade) : ""}</b>
-    <small>${esc(o.codigo)} · ${o.origem === "joana_mcp" ? "pela Joana" : "pelo Renato"} · ${quando(o.criada_em)}${o.tarefa ? " · " + esc(o.tarefa) : ""}</small>
+    <small>${esc(o.codigo)} · ${o.origem === "joana_mcp" ? "pela Joana" : o.origem === "agente" ? "por agente (" + esc(NOME[o.emissor_ord] || o.emissor_ord || "?") + ")" : "pelo Renato"} · ${quando(o.criada_em)}${o.tarefa ? " · " + esc(o.tarefa) : ""}</small>
     <p>${esc(o.texto)}</p>
     <div class="fases">${(o.atividade || []).map((a) => { const [t, c] = FASE[a.fase] || [a.fase, ""]; return `<span class="fz ${c}" title="${esc(a.detalhe || "")} · ${esc(a.por)}">${quando(a.em).slice(-5)} ${t}</span>`; }).join("")}</div>
-    ${(o.atividade || []).filter((a) => a.fase === "impedimento" || a.fase === "conclusao").slice(-1).map((a) => `<p style="font-size:12px;color:#5b6b77">↳ ${esc(a.detalhe || "")}</p>`).join("")}
+    ${(o.atividade || []).filter((a) => a.fase === "impedimento" || a.fase === "conclusao").slice(-1).map((a) => `<p style="font-size:12px;color:#5b6b77">↳ ${esc((a.detalhe || "").replace(/\{[\s\S]*$/, "[cifra guardada]"))}</p>`).join("")}
     ${o.tipo !== "controle" && !["concluida", "cancelada", "recusada"].includes(o.estado) ? `<div class="acoes">${o.estado === "impedida" ? `<button class="bt a" data-r="${esc(o.codigo)}" data-t="${esc(o.tarefa || "")}">Retomar (assinar)</button>` : ""}<button class="bt c" data-c="${esc(o.codigo)}" data-t="${esc(o.tarefa || "")}">Cancelar (assinar)</button></div>` : ""}
+    <div class="acoes"><button class="bt" data-g="${esc(o.codigo)}" style="background:#eef3f6;color:#2c3a44">Conferir registro</button><span class="rg" id="rg-${esc(o.codigo)}" style="font-size:12px;margin-left:8px"></span></div>
   </div>`).join("") : `<div class="vazio">Nenhuma ordem aqui.</div>`;
   $("ordens").querySelectorAll("button[data-r]").forEach((b) => b.onclick = () => acao(b.dataset.r, "reabrir", b.dataset.t));
   $("ordens").querySelectorAll("button[data-c]").forEach((b) => b.onclick = () => acao(b.dataset.c, "cancelar", b.dataset.t));
+  $("ordens").querySelectorAll("button[data-g]").forEach((b) => b.onclick = async () => {
+    const r = await api("/pts/v1/painel/central/fases/" + b.dataset.g), el = document.getElementById("rg-" + b.dataset.g);
+    el.textContent = r.status !== 200 ? "não consegui conferir" : r.j.integra ? "✓ registro íntegro (cadeia " + String(r.j.ultimo_hash || "").slice(0, 8) + ")" : "⚠ registro ALTERADO fora da central";
+    el.style.color = r.j?.integra ? "#1d7a4a" : "#b3261e";
+  });
+  const TAL = { pendente_sem_canal: "ordem parada (canal desligado)", sem_recebida: "acionada sem recebimento", recado_parado: "recado parado na caixa" };
+  $("alertas").innerHTML = (dados.alertas || []).length ? dados.alertas.slice(0, 8).map((a) => `<div style="padding:6px 0;border-bottom:1px solid #eef1f3"><b>${esc(TAL[a.tipo] || a.tipo)}</b> · ${esc(NOME[a.agente] || a.agente || "")} · ${quando(a.em)}<br><span style="color:#5b6b77">${esc(a.detalhe)}</span></div>`).join("") : "Nenhum alerta.";
   $("canais").innerHTML = dados.canais.map((c) => `<div class="canal"><div><b>${esc(NOME[c.agente] || c.agente)}</b> <span>${esc(c.tipo === "claude_code_api" ? "rotina por API" : c.tipo === "github_dispatch" ? "GitHub Actions" : "consulta")}</span></div>
     <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
+}
+function desenharJanela() {
+  const jn = dados?.janela || {}, ab = jn.aberta;
+  if (ab) {
+    $("janela").innerHTML = `<b style="color:#1d7a4a">● Janela aberta</b> até <b>${quando(ab.fim)}</b><br>Canais ligados: ${Object.entries(ab.agentes).map(([a, n]) => `<b>${esc(NOME[a] || a)}</b> (até ${n} acionamento${n > 1 ? "s" : ""})`).join(" · ")}
+      <br><span style="color:#5b6b77">Desliga sozinha no fim ou quando o trabalho terminar.</span>
+      <div class="acoes"><button class="bt c" id="jFechar">Encerrar agora (desliga os canais)</button></div>`;
+    $("jFechar").onclick = async () => { const r = await api("/pts/v1/painel/central/janela/encerrar", { method: "POST", body: "{}" }); aviso(r.status === 200 ? "Janela encerrada: canais desligados." : "Não foi: " + (r.j.erro || r.status), 6000); carregar(); };
+    return;
+  }
+  const ult = (jn.ultimas || [])[0];
+  $("janela").innerHTML = `<b>Todos os canais desligados.</b> Para os agentes trabalharem sozinhos, abra uma janela assinada com a sua passkey.
+    ${ult ? `<br><span style="color:#5b6b77">Última: ${quando(ult.inicio)} → ${quando(ult.encerrada_em || ult.fim)} · ${esc(ult.motivo || "")}</span>` : ""}
+    <div class="acoes" style="flex-wrap:wrap"><select id="jTipo" style="flex:1 1 100%;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
+      <option value="teste">Teste — 60 min · D1 e D3, 1 acionamento cada</option>
+      <option value="noite">Noite — até 08h · D1 até 6, D3 até 3</option></select>
+      <input id="jTarefa" placeholder="Tarefa PTS (TSK-…)" style="flex:1;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
+      <button class="bt v" id="jAbrir">Abrir janela (assinar)</button></div>`;
+  $("jAbrir").onclick = async () => {
+    const tarefa = $("jTarefa").value.trim().toUpperCase(); if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS.");
+    const agora = new Date(), noite = $("jTipo").value === "noite";
+    let fim = new Date(agora.getTime() + 60 * 60e3);
+    if (noite) { fim = new Date(agora); fim.setHours(8, 0, 0, 0); if (fim <= agora) fim.setDate(fim.getDate() + 1); if (fim - agora > 12 * 3600e3) return aviso("A janela da noite vai no máximo 12 h: abra depois das 20h."); }
+    const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "janela", tarefa,
+      texto: noite ? "JANELA/1 dev1-claude=6 desenvolvedor-3=3 | noite, só homologação" : "JANELA/1 dev1-claude=1 desenvolvedor-3=1 | teste, só homologação",
+      emitida_em: isoS(agora), expira_em: isoS(fim) };
+    let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
+    const r = await api("/pts/v1/painel/central/janela", { method: "POST", body: JSON.stringify({ ordem, assinatura }) });
+    aviso(r.status === 201 ? "Janela aberta até " + quando(r.j.fim) + "." : "Não abriu: " + (r.j.erro || r.status), 8000); carregar();
+  };
+}
+async function credencial() {
+  const { status, j } = await api("/pts/v1/painel/central/agentes/desenvolvedor-2");
+  if (status !== 200) { $("cred").textContent = "Chave pública do D2 ainda não publicada (" + (j?.erro || status) + ")."; return; }
+  $("cred").innerHTML = `A credencial é gerada no servidor e sai <b>cifrada</b> para a chave do D2 — ninguém a vê, nem você nem os desenvolvedores. O emissor <code>${esc(j.emissor)}</code> continua <b>desligado</b>.
+    <br>Impressão da chave do D2: <code>${esc(j.impressao_cifra)}</code>
+    <div class="acoes"><input id="cTarefa" placeholder="Tarefa PTS (TSK-…)" style="flex:1;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px"><button class="bt v" id="cEmitir">Entregar credencial (assinar)</button></div>`;
+  $("cEmitir").onclick = async () => {
+    const tarefa = $("cTarefa").value.trim().toUpperCase(); if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS.");
+    const agora = new Date();
+    const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "credencial", para: "desenvolvedor-2", tipo: "informar", tarefa,
+      texto: `Credencial do D2 (${j.emissor}) entregue cifrada para a chave do D2; impressao:${j.impressao_cifra}`, emitida_em: isoS(agora), expira_em: isoS(new Date(agora.getTime() + 24 * 3600e3)) };
+    const r = await enviarOrdem(ordem, "normal"); if (!r) return;
+    aviso(r.status === 201 ? "Credencial entregue cifrada ao D2 (" + r.j.credencial.chave_id + "). O emissor segue desligado." : "Não foi: " + (r.j.erro || r.status), 7000); carregar();
+  };
 }
 async function acao(codigo, classe, tarefa) {
   const agora = new Date();
@@ -266,7 +328,7 @@ $("emitir").onclick = async () => {
   if (r.status === 201) { aviso(`Ordem ${r.j.codigo} emitida e assinada${r.j.acionamento?.acionado ? " — agente acionado" : " — canal desligado (o agente busca)"}.`, 6000); $("fTexto").value = ""; carregar(); }
   else aviso("Não emitida: " + (r.j.erro || r.status), 6000);
 };
-if (sessao) { carregar(); delegacao(); lerPasskey(); setInterval(carregar, 30000); }
+if (sessao) { carregar(); delegacao(); credencial(); lerPasskey(); setInterval(carregar, 30000); }
 </script>
 </body>
 </html>
