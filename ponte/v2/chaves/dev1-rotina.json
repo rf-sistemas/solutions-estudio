@@ -1,13 +1,16 @@
 {
  "agente": "dev1-claude",
  "identidade": "dev1-rotina",
- "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAdRSXZUa2OIygrI0JugyAniebGkFmjLbYAS5wNvUf2FA=\n-----END PUBLIC KEY-----\n",
- "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAJbs9E1+aaACWtYbVpnf1J8P85ajJT06ej3+7ZdLzwmw=\n-----END PUBLIC KEY-----\n",
+ "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA2iW/eQRfHJGtKiWQO9FQDx3fCgGDGhEYZkPzfRiC/Bs=\n-----END PUBLIC KEY-----\n",
+ "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEACMNDBm35DIRLP8trUhYWZ/lCbrC9D5QAkiqIAloidEA=\n-----END PUBLIC KEY-----\n",
  "segredos": "PTS_DEV1",
- "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
- "criada_em": "2026-12-14T01:38:55.446Z",
- "obs": "REVOGADA a pedido do Renato em 14/12/2026 (troca de chaves; a privada anterior apareceu parcialmente em captura de tela). Impressão revogada 79d82bfd45c4583ab5572e7bd08cbf1b. A ponte recusa qualquer pedido desta identidade até a substituição pelas chaves novas.",
+ "impressao": "961b063be2be6605f813365eef2e9f2e",
+ "criada_em": "2026-12-14T12:31:34.653Z",
+ "obs": "Rotina autônoma do D1 (OD 016). Par NOVO gerado no aparelho do Renato em 14/12/2026 12:31Z; substitui o par revogado (impressão 79d82bfd45c4583ab5572e7bd08cbf1b, revogado em 03:13Z). Só chaves PÚBLICAS; as privadas ficam no ambiente D1 rotina. DESATIVADA até nova janela assinada pelo Renato.",
  "pedido_cifrado_obrigatorio": true,
  "ativa": false,
- "revogada_em": "2026-12-14T03:13:00Z"
+ "substitui": {
+  "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
+  "revogada_em": "2026-12-14T03:13:00Z"
+ }
 }
