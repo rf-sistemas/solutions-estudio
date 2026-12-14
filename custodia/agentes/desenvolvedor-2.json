@@ -1,0 +1,10 @@
+{
+ "agente": "desenvolvedor-2",
+ "emissor": "d2-hml",
+ "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAhAG1UtaRSa6b5ojNRSZFkb6nQy0WsemQILvk8VqvyH4=\n-----END PUBLIC KEY-----\n",
+ "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAKz/FWqhpLdy5txCvSeduMLsbiZBll5/TBpV5dlzBZmI=\n-----END PUBLIC KEY-----\n",
+ "criada_em": "2026-12-13",
+ "gerada_por": "ia-vigia v0.1.12 (custodia/gerar), dentro do ia-propria-hml",
+ "obs": "Só chaves PÚBLICAS. As privadas estão no cofre do ia-propria-hml (iap_d2_ed25519_privada, iap_d2_x25519_privada), lidas só pela função ia-vigia; nunca exibidas.",
+ "entrega_da_credencial": "contratos/central-d1-integracao-d2.md, item C-2 (PONTE/1 X25519-HKDF-SHA256-AES256GCM, ordem tipo credencial, origem painel)"
+}
