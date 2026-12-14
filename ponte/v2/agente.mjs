@@ -3,6 +3,7 @@
 //   node agente.mjs pedir <pasta do ramo ponte-agentes> <agente> '<json do pedido sem v/id/em/assinatura>' [id]
 //   node agente.mjs ler   <arquivo de resposta> <agente>
 //   node agente.mjs guardar-chave <resposta da ação chave_pedido> <agente>   (grava pedido.key, modo 600)
+//   node agente.mjs conferir <raiz do checkout do main> <agente>   (portão C4: só lê; confere as chaves da sessão com a identidade pública)
 // Com pedido.key presente, o corpo do pedido vai CIFRADO (AES-256-GCM); anexos: "anexos": ["caminho/local", ...] viram conteúdo cifrado.
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto";
 import { assinarPedido, decifrar, canon } from "./cripto.mjs";
@@ -26,7 +27,30 @@ function pasta(agente) {
   return path.join(os.homedir(), ".ponte-" + agente.replace(/-claude$/, ""));
 }
 const [cmd, a1, agente, a3, a4] = process.argv.slice(2);
-if (cmd === "pedir") {
+if (cmd === "conferir") {
+  // OD 016 · portão C4: prova de prontidão SEM gravar nada. Mostra commit, sha256 das instruções, impressão das chaves da sessão
+  // (derivada das privadas, que nunca são impressas) contra o arquivo público, e o identificador da sessão.
+  const { execFileSync } = await import("node:child_process");
+  const raiz = path.resolve(a1 || "."), d = pasta(agente), r = { agente, ok: true, problemas: [] };
+  const sha = (f) => fs.existsSync(f) ? crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex") : null;
+  try { r.commit = execFileSync("git", ["-C", raiz, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { r.commit = null; r.problemas.push("não é um checkout git"); }
+  r.instrucoes_sha256 = sha(path.join(raiz, "docs/acionamento/dev1-rotina.md")); if (!r.instrucoes_sha256) r.problemas.push("docs/acionamento/dev1-rotina.md ausente");
+  r.agente_mjs_sha256 = sha(path.join(raiz, "ponte/v2/agente.mjs")); r.ordens_core_sha256 = sha(path.join(raiz, "custodia/ordens-core.mjs"));
+  r.sessao = process.env.CLAUDE_CODE_SESSION_ID || null; r.node = process.version;
+  try {
+    const pub = JSON.parse(fs.readFileSync(path.join(raiz, "ponte/v2/chaves", agente + ".json"), "utf8"));
+    const der = (k) => k.export({ type: "spki", format: "der" });
+    const kA = crypto.createPublicKey(crypto.createPrivateKey(fs.readFileSync(path.join(d, "assinatura.pem"))));
+    const kC = crypto.createPublicKey(crypto.createPrivateKey(fs.readFileSync(path.join(d, "cifra.pem"))));
+    r.impressao_sessao = crypto.createHash("sha256").update(Buffer.concat([der(kA), der(kC)])).digest("hex").slice(0, 32);
+    r.impressao_publicada = pub.impressao; r.identidade_ativa = pub.ativa === true;
+    r.assinatura_confere = der(crypto.createPublicKey(pub.assinatura_ed25519)).equals(der(kA));
+    r.cifra_confere = der(crypto.createPublicKey(pub.cifra_x25519)).equals(der(kC));
+    if (!r.assinatura_confere || !r.cifra_confere || r.impressao_sessao !== pub.impressao) r.problemas.push("as chaves da sessão não são as da identidade publicada");
+    if (!r.identidade_ativa) r.problemas.push("identidade publicada com ativa=false");
+  } catch (e) { r.problemas.push("chaves: " + String(e.message || e).slice(0, 160)); }
+  r.ok = r.problemas.length === 0; console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+} else if (cmd === "pedir") {
   const corpo = JSON.parse(a3);
   if (Array.isArray(corpo.anexos)) corpo.anexos = corpo.anexos.map((f) => ({ nome: path.basename(f), base64: fs.readFileSync(f).toString("base64") }));
   const id = a4 || `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-${String(corpo.acao || "x").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 12)}`;   // OD 016: o id aceito pela ponte é [a-z0-9-] ("chave_pedido" → "chave-pedido")
