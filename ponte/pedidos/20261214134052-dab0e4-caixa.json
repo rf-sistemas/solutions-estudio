@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261214134052-dab0e4-caixa",
+ "agente": "dev1-claude",
+ "em": "2026-12-14T13:40:52.201Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "+QzpzMzrY6UAITIv",
+  "tag": "SaYwypeKkPbh8EDNHjJUWw==",
+  "dados": "eL79MopvJ7Mf3llnowKYtQ=="
+ },
+ "assinatura": "RFXLv8RmMznFj+mQXDUVMZziwtLDOQIzpJ5hUjrHJZcGGwUN7H5IxFB/e8i3hR3txWrdH015pfsbDMz9+E4bCg=="
+}
