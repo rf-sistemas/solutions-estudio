@@ -13,7 +13,10 @@ function pasta(agente) {
   if (process.env.PONTE_CHAVES) return process.env.PONTE_CHAVES;
   const pre = "PONTE_" + agente.replace(/-claude$/, "").replace(/[^a-z0-9]/gi, "_").toUpperCase() + "_";
   if (process.env[pre + "ASSINATURA"]) {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "ponte-")); fs.chmodSync(d, 0o700);
+    // OD 016 (falha do teste ORD-20261214-LWYATEJX): pasta FIXA por agente nesta sessão — antes cada comando criava outra pasta
+    // e a pedido.key guardada por "guardar-chave" sumia no comando seguinte (pedido cifrado obrigatório falhava).
+    const d = path.join(os.tmpdir(), "ponte-" + agente.replace(/[^a-z0-9-]/gi, "") + "-" + process.getuid?.());
+    if (!fs.existsSync(d)) fs.mkdirSync(d, { mode: 0o700 }); fs.chmodSync(d, 0o700);
     const pem = (v) => v.includes("BEGIN") ? v : Buffer.from(v, "base64").toString("utf8");
     fs.writeFileSync(path.join(d, "assinatura.pem"), pem(process.env[pre + "ASSINATURA"]), { mode: 0o600 });
     if (process.env[pre + "CIFRA"]) fs.writeFileSync(path.join(d, "cifra.pem"), pem(process.env[pre + "CIFRA"]), { mode: 0o600 });
@@ -26,7 +29,7 @@ const [cmd, a1, agente, a3, a4] = process.argv.slice(2);
 if (cmd === "pedir") {
   const corpo = JSON.parse(a3);
   if (Array.isArray(corpo.anexos)) corpo.anexos = corpo.anexos.map((f) => ({ nome: path.basename(f), base64: fs.readFileSync(f).toString("base64") }));
-  const id = a4 || `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-${String(corpo.acao || "x").slice(0, 12)}`;
+  const id = a4 || `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-${String(corpo.acao || "x").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 12)}`;   // OD 016: o id aceito pela ponte é [a-z0-9-] ("chave_pedido" → "chave-pedido")
   const cab = { v: 2, id, agente, em: new Date().toISOString() };
   const arqChave = path.join(pasta(agente), "pedido.key");
   let pedido = { ...cab, ...corpo };
