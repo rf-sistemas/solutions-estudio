@@ -6,9 +6,9 @@
  "segredos": "PTS_DEV1",
  "impressao": "961b063be2be6605f813365eef2e9f2e",
  "criada_em": "2026-12-14T12:31:34.653Z",
- "obs": "Rotina autônoma do D1 (OD 016). Par NOVO gerado no aparelho do Renato em 14/12/2026 12:31Z; substitui o par revogado (impressão 79d82bfd45c4583ab5572e7bd08cbf1b, revogado em 03:13Z). Só chaves PÚBLICAS; as privadas ficam no ambiente D1 rotina. DESATIVADA até nova janela assinada pelo Renato.",
+ "obs": "Rotina autônoma do D1 (OD 016). Par NOVO gerado no aparelho do Renato em 14/12/2026 12:31Z; substitui o par revogado (impressão 79d82bfd45c4583ab5572e7bd08cbf1b, revogado em 03:13Z). Só chaves PÚBLICAS; as privadas ficam no ambiente D1 rotina. ATIVADA em 14/12/2026 13:05Z na janela ORD-20261214-RJ9M64LY (assinada pela passkey do Renato).",
  "pedido_cifrado_obrigatorio": true,
- "ativa": false,
+ "ativa": true,
  "substitui": {
   "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
   "revogada_em": "2026-12-14T03:13:00Z"
