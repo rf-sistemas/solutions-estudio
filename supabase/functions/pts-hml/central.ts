@@ -22,8 +22,8 @@ const URL_OK: Record<string, RegExp> = {
   github_dispatch: /^https:\/\/api\.github\.com\/repos\/rf-sistemas\/[A-Za-z0-9._-]+\/dispatches$/,
 };
 /** cancela no banco (canal ligado, teto, intervalo) e, se liberado, faz o /fire com o segredo da função e registra a resposta */
-export async function acionar(rpc: (op: string, p: any) => Promise<any>, idOrdem: number) {
-  const g = await rpc("acionar_checar", { id: idOrdem });
+export async function acionar(rpc: (op: string, p: any) => Promise<any>, idOrdem: number, extra: Record<string, unknown> = {}) {
+  const g = await rpc("acionar_checar", { id: idOrdem, ...extra });   // v5.10: o ciclo passa reacionamento: true (C1/C2)
   if (!g?.acionar) return { acionado: false, motivo: g?.motivo };
   const nome = String(g.agente).toUpperCase().replace(/[^A-Z0-9]/g, "_");
   const url = Deno.env.get("CENTRAL_FIRE_URL_" + nome) || "", tok = Deno.env.get("CENTRAL_FIRE_TOKEN_" + nome) || "";

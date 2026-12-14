@@ -15,7 +15,7 @@ import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar } from "../pts-hml/central.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
-const VERSAO = "mcp-estudio v2.5";
+const VERSAO = "mcp-estudio v2.6";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -271,8 +271,14 @@ function montar(uid: string, clientId: string | null) {
   const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number) => {
     const { chave, chaveId } = await exigirJoana();
     const agora = new Date(), iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
+    // v5.10 C3: com janela aberta para o agente, a validade é o FIM DA JANELA (≤ 12 h assinadas pelo Renato), nunca menos
+    let expira = new Date(agora.getTime() + horas * 3600e3);
+    if (campos.para) {
+      const { data: jn } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
+      const ab = jn?.aberta; if (ab?.agentes && campos.para in ab.agentes && new Date(ab.fim) > agora) expira = new Date(ab.fim);
+    }
     const ordem: Record<string, string> = { versao: "ORD/1", ordem_id: K.novoIdOrdem(agora), emissor: "joana", chave_id: chaveId,
-      emitida_em: iso(agora), expira_em: iso(new Date(agora.getTime() + horas * 3600e3)) };
+      emitida_em: iso(agora), expira_em: iso(expira) };
     for (const [k, v] of Object.entries(campos)) if (v !== undefined && v !== "") ordem[k] = v;
     const assinatura = await K.assinarEd25519(ordem, chave);
     const v = await K.conferirOrdem(ordem, assinatura, await contexto());
@@ -304,7 +310,7 @@ function montar(uid: string, clientId: string | null) {
     tipo: z.enum(["executar", "revisar", "auditar", "informar", "parar"]),
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).describe("Tarefa PTS da ordem"),
     texto: z.string().min(3).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
-    validade_horas: z.number().int().min(1).max(48).optional(),
+    validade_horas: z.number().int().min(1).max(48).optional().describe("só sem janela aberta; com janela aberta para o agente a validade é o fim da janela"),
   }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24), true);
   reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais.", {
     dias: z.number().int().min(1).max(30).optional(),

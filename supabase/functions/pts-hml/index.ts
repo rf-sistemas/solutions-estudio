@@ -31,7 +31,7 @@ import { createHash, createHmac } from "node:crypto";
 import { K, contexto, acionar, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.11";
+const VERSAO = "pts-hml v2.12";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -339,7 +339,9 @@ async function tratar(req: Request): Promise<Response> {
       for (const o of lista || []) {
         const v = ctx ? await K.conferirOrdem(o.ord, o.assinatura, ctx) : { ok: false, motivo: "custódia indisponível" };
         await central57("reacionado", { id: o.id });
-        res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(central, o.id) : { acionado: false, motivo: (v as any).motivo } });
+        // v5.10 C1: recusa nunca fica silenciosa — sem assinatura válida a ordem vira impedimento (com nota à Joana)
+        res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(central, o.id, { reacionamento: true })
+          : { acionado: false, motivo: (v as any).motivo, impedimento: await central("impedir_reacionamento", { id: o.id, detalhe: (v as any).motivo }) } });
       }
       const janelas = await centralJanela("ciclo", {});
       return await fim(J({ reacionadas: res, janelas }));

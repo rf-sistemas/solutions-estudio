@@ -24,4 +24,5 @@ pts_hml_v5_6_ordens_assinadas.sql
 pts_hml_v5_7_central_autonoma.sql
 pts_hml_v5_8_janela.sql
 pts_hml_v5_9_janela_correcoes.sql
+pts_hml_v5_10_central_impedimentos.sql
 # Preparado e NÃO aplicado (aguarda o Renato, porque muda o MCP que a Joana usa hoje): mcp_estudio_v3.sql + função mcp-estudio v3
