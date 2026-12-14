@@ -6,7 +6,8 @@
  "segredos": "PTS_DEV1",
  "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
  "criada_em": "2026-12-14T01:38:55.446Z",
- "obs": "Rotina autônoma do D1 (OD 016). Só chaves PÚBLICAS; as privadas ficam nas variáveis do ambiente D1 rotina do Renato. ATIVADA em 14/12/2026 02:48Z na janela de teste ORD-20261214-XKHEP61X (assinada pela passkey do Renato).",
+ "obs": "REVOGADA a pedido do Renato em 14/12/2026 (troca de chaves; a privada anterior apareceu parcialmente em captura de tela). Impressão revogada 79d82bfd45c4583ab5572e7bd08cbf1b. A ponte recusa qualquer pedido desta identidade até a substituição pelas chaves novas.",
  "pedido_cifrado_obrigatorio": true,
- "ativa": true
+ "ativa": false,
+ "revogada_em": "2026-12-14T03:13:00Z"
 }
