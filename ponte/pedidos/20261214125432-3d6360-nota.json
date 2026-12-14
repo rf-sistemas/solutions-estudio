@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261214125432-3d6360-nota",
+ "agente": "dev1-claude",
+ "em": "2026-12-14T12:54:32.195Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "eoGHgVHRF61Mysa6",
+  "tag": "ZNxmlYHMaJJa9z28ONPWcA==",
+  "dados": "HIVJw+7Gea2OCjEB/tcxWnv8NaE0Dcy1ZF5VqHN6Z/hQZwBTmg5Bs/7zC6+6sCpbZf/FlQbAxp03RAip76QDk5PGVFyNa/KDm0hsR5Rr1Bl1sxLeWXC5n2vetdUZdzdSBQFz/hi8D4PDn1gkEbpjHBz17lu3KC1x9BR4TlkpeCVW8AY7053b8zBx2imBjlzouMa5nYEjOZue1BGzVV/KLea8I2QNQg5XPNDOD6B9qRJT565BhzBDC7y/Ot+nm6LwSOrZwPDU9uuydcLsz0u4Bhu+1ZKdQl6aSb1hElMr1DILNfOswNtwPFxEeYFmlPgia5iV3EEy0cnDPgBAFLnr38RrZdSy013pvuSYQnMjuTTsLFHjyQGCpzbDZeaekgHVbVy5HaFeOjUP2RsjBRrTzzK6nQ2uB6QTdOBFca7eGU2TYZrmZTgsRZntq6oKrBfER4pAgx8dDiBDWrYNdNq7olYzTCOA7BWTUDG8lAP66Tt3byFEDbaOlSUuriQ8Ewz++EJeEEY/cF6InoY9ObMqKPZ3We5dcxTdlu195Hau1My59r9PbT//2FtMLVUfBZ4pebwi5BJwVwm6JPy/1K/Uq0E+54EC5OIN3RrBYxxb3GB+fo0q0UJIg3sQIRQ="
+ },
+ "assinatura": "5Sl3W1FYw7p3GedoyskOUn+TC/hQ/OJ3c8H67Ko7zQh1P3upa/qkmYaM1Ty2/aLigMNGZiVv7CqxkAh5fKifAQ=="
+}
