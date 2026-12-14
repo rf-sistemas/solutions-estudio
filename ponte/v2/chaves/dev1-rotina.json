@@ -6,7 +6,7 @@
  "segredos": "PTS_DEV1",
  "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
  "criada_em": "2026-12-14T01:38:55.446Z",
- "obs": "Rotina autônoma do D1 (OD 016). Só chaves PÚBLICAS; as privadas ficam nas variáveis do ambiente D1 rotina do Renato. DESATIVADA até a janela de teste assinada pelo Renato.",
+ "obs": "Rotina autônoma do D1 (OD 016). Só chaves PÚBLICAS; as privadas ficam nas variáveis do ambiente D1 rotina do Renato. ATIVADA em 14/12/2026 02:48Z na janela de teste ORD-20261214-XKHEP61X (assinada pela passkey do Renato).",
  "pedido_cifrado_obrigatorio": true,
- "ativa": false
+ "ativa": true
 }
