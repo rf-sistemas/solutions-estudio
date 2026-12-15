@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 5">
-<meta name="rf-data" content="2026-12-13">
+<meta name="rf-versao" content="cen 6">
+<meta name="rf-data" content="2026-12-15">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
 <style>
@@ -170,7 +170,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 5", data: "2026-12-14" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 6", data: "2026-12-15" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -195,6 +195,23 @@ const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/
 const deB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const canon = (o) => "{" + Object.keys(o).filter((k) => o[k] !== undefined).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((k) => JSON.stringify(k) + ":" + JSON.stringify(o[k])).join(",") + "}";
 const isoS = (d) => d.toISOString().replace(/\.\d+Z$/, "Z");
+// cen 6 (nota 132): janela DIURNA — começa agora, duração escolhida de 1 a 12 h e tetos de 1 a 12 por agente.
+// Função pura (sem tela): devolve o texto assinado e o prazo; o servidor confere tudo de novo (lerJanela: 1..12 e no máximo 12 h).
+function montarJanela(tipo, agora, { horas, t1, t3 } = {}) {
+  const inteiro = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+  if ((tipo === "excepcional" || tipo === "diurna") && !(inteiro(t1, 1, 12) && inteiro(t3, 1, 12))) return { erro: "Teto de cada agente: de 1 a 12." };
+  let fim;
+  if (tipo === "teste") fim = new Date(agora.getTime() + 60 * 60e3);
+  else if (tipo === "diurna") { if (!inteiro(horas, 1, 12)) return { erro: "Duração da janela diurna: de 1 a 12 horas." }; fim = new Date(agora.getTime() + horas * 3600e3); }
+  else if (tipo === "noite" || tipo === "excepcional") {
+    fim = new Date(agora); fim.setHours(8, 0, 0, 0); if (fim <= agora) fim.setDate(fim.getDate() + 1);
+    if (fim - agora > 12 * 3600e3) return { erro: "A janela até as 08h vai no máximo 12 h: abra depois das 20h ou use a Diurna." };
+  } else return { erro: "Tipo de janela desconhecido." };
+  const texto = tipo === "diurna" ? `JANELA/1 dev1-claude=${t1} desenvolvedor-3=${t3} | diurna ${horas} h, só homologação`
+    : tipo === "excepcional" ? `JANELA/1 dev1-claude=${t1} desenvolvedor-3=${t3} | excepcional até 08h, só homologação`
+    : tipo === "noite" ? "JANELA/1 dev1-claude=6 desenvolvedor-3=3 | noite, só homologação" : "JANELA/1 dev1-claude=2 desenvolvedor-3=2 | teste, só homologação";
+  return { texto, emitida_em: isoS(agora), expira_em: isoS(fim) };
+}
 function novoId() { const d = new Date().toISOString().slice(0, 10).replace(/-/g, ""), A = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"; return "ORD-" + d + "-" + [...crypto.getRandomValues(new Uint8Array(8))].map((x) => A[x % A.length]).join(""); }
 let passkey = null;
 async function lerPasskey() { const { status, j } = await api("/pts/v1/custodia/situacao"); passkey = status === 200 && j.fixada ? j.fixada : null; return passkey; }
@@ -279,27 +296,27 @@ function desenharJanela() {
     ${ult ? `<br><span style="color:#5b6b77">Última: ${quando(ult.inicio)} → ${quando(ult.encerrada_em || ult.fim)} · ${esc(ult.motivo || "")}</span>` : ""}
     <div class="acoes" style="flex-wrap:wrap"><select id="jTipo" style="flex:1 1 100%;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
       <option value="teste">Teste — 60 min · D1 e D3, até 2 acionamentos cada</option>
+      <option value="diurna">Diurna — agora, até 12 h · você escolhe</option>
       <option value="noite">Noite — até 08h · D1 até 6, D3 até 3</option>
       <option value="excepcional">Excepcional — até 08h · você escolhe os tetos</option></select>
       <div id="jExc" style="display:none;flex:1 1 100%;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#33424d">
+        <span id="jDurBox" style="display:none;white-space:nowrap">Duração <input id="jHoras" type="number" min="1" max="12" value="8" style="width:64px;padding:7px;border:1px solid #d5dde3;border-radius:8px"> h</span>
         <span style="white-space:nowrap">D1 até</span> <input id="jD1" type="number" min="1" max="12" value="11" style="width:64px;padding:7px;border:1px solid #d5dde3;border-radius:8px">
         <span style="white-space:nowrap">D3 até</span> <input id="jD3" type="number" min="1" max="12" value="8" style="width:64px;padding:7px;border:1px solid #d5dde3;border-radius:8px">
-        <span style="flex:1 1 100%;color:#5b6b77">Acionamentos de 1 a 12 por agente. Fecha sozinha às 08h e devolve os limites anteriores.</span></div>
+        <span id="jAjuda" style="flex:1 1 100%;color:#5b6b77"></span></div>
       <input id="jTarefa" placeholder="Tarefa PTS (TSK-…)" style="flex:1;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
       <button class="bt v" id="jAbrir">Abrir janela (assinar)</button></div>`;
-  $("jTipo").onchange = () => { $("jExc").style.display = $("jTipo").value === "excepcional" ? "flex" : "none"; };
+  const mudouTipo = () => { const t = $("jTipo").value; $("jExc").style.display = t === "excepcional" || t === "diurna" ? "flex" : "none";
+    $("jDurBox").style.display = t === "diurna" ? "inline" : "none";
+    $("jAjuda").textContent = t === "diurna" ? "Duração de 1 a 12 h, a partir de agora. Acionamentos de 1 a 12 por agente. Fecha sozinha no fim e devolve os limites anteriores."
+      : "Acionamentos de 1 a 12 por agente. Fecha sozinha às 08h e devolve os limites anteriores."; };
+  $("jTipo").onchange = mudouTipo; mudouTipo();
   $("jAbrir").onclick = async () => {
     const tarefa = $("jTarefa").value.trim().toUpperCase(); if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS.");
-    const tipo = $("jTipo").value, agora = new Date(), noite = tipo !== "teste";
-    // cen 5: janela excepcional — o texto assinado leva os tetos digitados (o servidor confere 1..12 e no máximo 12 h)
-    const t1 = Number($("jD1").value), t3 = Number($("jD3").value);
-    if (tipo === "excepcional" && !([t1, t3].every((t) => Number.isInteger(t) && t >= 1 && t <= 12))) return aviso("Teto de cada agente: de 1 a 12.");
-    let fim = new Date(agora.getTime() + 60 * 60e3);
-    if (noite) { fim = new Date(agora); fim.setHours(8, 0, 0, 0); if (fim <= agora) fim.setDate(fim.getDate() + 1); if (fim - agora > 12 * 3600e3) return aviso("A janela da noite vai no máximo 12 h: abra depois das 20h."); }
+    const m = montarJanela($("jTipo").value, new Date(), { horas: Number($("jHoras").value), t1: Number($("jD1").value), t3: Number($("jD3").value) });
+    if (m.erro) return aviso(m.erro);
     const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "janela", tarefa,
-      texto: tipo === "excepcional" ? `JANELA/1 dev1-claude=${t1} desenvolvedor-3=${t3} | excepcional até 08h, só homologação`
-        : noite ? "JANELA/1 dev1-claude=6 desenvolvedor-3=3 | noite, só homologação" : "JANELA/1 dev1-claude=2 desenvolvedor-3=2 | teste, só homologação",
-      emitida_em: isoS(agora), expira_em: isoS(fim) };
+      texto: m.texto, emitida_em: m.emitida_em, expira_em: m.expira_em };
     let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
     const r = await api("/pts/v1/painel/central/janela", { method: "POST", body: JSON.stringify({ ordem, assinatura }) });
     aviso(r.status === 201 ? "Janela aberta até " + quando(r.j.fim) + "." : "Não abriu: " + (r.j.erro || r.status), 8000); carregar();
