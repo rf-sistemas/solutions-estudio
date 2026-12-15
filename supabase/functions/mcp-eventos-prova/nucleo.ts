@@ -1,0 +1,113 @@
+// mcp-eventos-prova — núcleo (OD 016 · prova P0 do MCP Events). Servidor MCP ISOLADO: 1 evento sintético e 1 ferramenta de confirmação.
+// Não importa nada do registro PTS, da central nem do mcp-estudio. Sem SDK: JSON-RPC direto (o SDK não conhece events/*).
+export const VERSAO = "mcp-eventos-prova v0.1";
+export const EVENTO = "solutions.prova.sintetico";
+const PROTOCOLOS = ["2025-03-26", "2025-06-18", "2025-11-25"];
+const enc = new TextEncoder();
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const sha256hex = async (s: string) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+// JSON canônico (chaves ordenadas) para comparar argumentos
+export const canon = (v: unknown): string => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+  : v && typeof v === "object" ? "{" + Object.keys(v as any).sort().map((k) => JSON.stringify(k) + ":" + canon((v as any)[k])).join(",") + "}" : JSON.stringify(v ?? null);
+
+export function chaveDoSegredo(segredo: string): Uint8Array | null {
+  if (typeof segredo !== "string" || !segredo.startsWith("whsec_")) return null;
+  try { const raw = Uint8Array.from(atob(segredo.slice(6)), (c) => c.charCodeAt(0)); return raw.length >= 24 && raw.length <= 64 ? raw : null; } catch { return null; }
+}
+// Standard Webhooks: HMAC-SHA256 sobre "id.timestamp.corpo" → "v1,<base64>"
+export async function assinar(segredo: string, id: string, ts: number, corpo: string): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", chaveDoSegredo(segredo)! as unknown as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return "v1," + b64(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(`${id}.${ts}.${corpo}`))));
+}
+const privado = (ip: string) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) || /^(::1|::|f[cd]|fe[89ab])/i.test(ip) || ip.toLowerCase().startsWith("::ffff:");
+// callback: só https, porta padrão, sem usuário/senha, sem IP literal, sem destino privado (resolve o DNS antes)
+export async function urlPermitida(url: string, resolver: (h: string) => Promise<string[]>): Promise<{ ok: boolean; host?: string; motivo?: string }> {
+  let u: URL; try { u = new URL(url); } catch { return { ok: false, motivo: "url inválida" }; }
+  if (u.protocol !== "https:") return { ok: false, motivo: "só https" };
+  if (u.username || u.password) return { ok: false, motivo: "url com credencial" };
+  if (u.port && u.port !== "443") return { ok: false, motivo: "porta não permitida" };
+  const h = u.hostname.toLowerCase();
+  if (/^[\d.]+$/.test(h) || h.includes(":") || h === "localhost" || !h.includes(".") || /\.(local|internal|lan)$/.test(h) || h.endsWith("supabase.co")) return { ok: false, motivo: "host não permitido" };
+  let ips: string[] = []; try { ips = await resolver(h); } catch { return { ok: false, motivo: "dns não resolveu" }; }
+  if (!ips.length || ips.some(privado)) return { ok: false, motivo: "destino não público" };
+  return { ok: true, host: h };
+}
+export type Deps = {
+  rpc: (op: string, p: Record<string, unknown>) => Promise<any>;
+  buscar: (url: string, init: RequestInit) => Promise<Response>;      // fetch sem seguir redirecionamento
+  permitida: (url: string) => Promise<{ ok: boolean; host?: string; motivo?: string }>;
+  agora: () => number;
+};
+const postar = async (d: Deps, url: string, segredo: string, sub: string, id: string, corpo: string) => {
+  const ts = Math.floor(d.agora() / 1000);
+  return d.buscar(url, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(10_000), body: corpo,
+    headers: { "Content-Type": "application/json", "webhook-id": id, "webhook-timestamp": String(ts), "webhook-signature": await assinar(segredo, id, ts, corpo), "X-MCP-Subscription-Id": sub } });
+};
+const DEF_EVENTO = { name: EVENTO, description: "Evento sintético da prova P0 do Solutions Estúdio (homologação). Não representa nenhuma ordem, tarefa ou dado real.",
+  delivery: ["webhook"], inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  payloadSchema: { type: "object", required: ["prova", "numero", "rotulo", "origem"], additionalProperties: false,
+    properties: { prova: { type: "string" }, numero: { type: "integer" }, rotulo: { type: "string" }, origem: { type: "string" } } } };
+const FERRAMENTA = { name: "prova_confirmar", description: "Confirma o recebimento de um evento sintético da prova P0. Informe o eventId recebido. Não altera nada além do registro da prova.",
+  inputSchema: { type: "object", required: ["eventId"], additionalProperties: false, properties: { eventId: { type: "string" }, observacao: { type: "string", maxLength: 300 } } },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false, openWorldHint: false } };
+const erro = (id: unknown, code: number, message: string, data?: unknown) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data ? { data } : {}) } });
+const res = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
+
+// uma mensagem JSON-RPC; devolve null para notificação
+export async function tratar(m: any, uid: string, d: Deps): Promise<any | null> {
+  const id = m?.id, p = m?.params || {};
+  if (!m || m.jsonrpc !== "2.0" || typeof m.method !== "string") return erro(id, -32600, "pedido inválido");
+  if (id === undefined) return null;                       // notifications/*
+  await d.rpc("registrar", { user_id: uid, metodo: m.method, detalhe: m.method === "initialize" ? String(p.protocolVersion || "") + " " + String(p.clientInfo?.name || "") : "" }).catch(() => {});
+  switch (m.method) {
+    case "initialize": return res(id, { protocolVersion: PROTOCOLOS.includes(p.protocolVersion) ? p.protocolVersion : PROTOCOLOS[0],
+      capabilities: { tools: {}, events: {} }, serverInfo: { name: "Solutions Estúdio — prova de eventos", version: "0.1.0" },
+      instructions: "Servidor de prova. Ao receber o evento solutions.prova.sintetico, chame prova_confirmar com o eventId." });
+    case "server/discover": return res(id, { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: {}, events: {} },
+      serverInfo: { name: "Solutions Estúdio — prova de eventos", version: "0.1.0" } });
+    case "ping": return res(id, {});
+    case "tools/list": return res(id, { tools: [FERRAMENTA] });
+    case "events/list": return res(id, { events: [DEF_EVENTO] });
+    case "tools/call": {
+      if (p.name !== FERRAMENTA.name) return erro(id, -32602, "ferramenta desconhecida");
+      const ev = String(p.arguments?.eventId || ""); if (!/^evt_prova_[0-9a-f]{24}$/.test(ev)) return res(id, { isError: true, content: [{ type: "text", text: "eventId inválido" }] });
+      const r = await d.rpc("confirmar", { event_id: ev, user_id: uid, obs: String(p.arguments?.observacao || "") });
+      return res(id, r?.status === 200 ? { content: [{ type: "text", text: JSON.stringify(r) }] } : { isError: true, content: [{ type: "text", text: "evento não encontrado" }] });
+    }
+    case "events/subscribe": {
+      if (p.name !== EVENTO) return erro(id, -32602, "evento desconhecido");
+      if (canon(p.arguments ?? {}) !== "{}") return erro(id, -32602, "este evento não aceita argumentos");
+      const dl = p.delivery || {}; if (dl.mode !== "webhook" || typeof dl.url !== "string") return erro(id, -32602, "delivery: só webhook com url");
+      if (!chaveDoSegredo(dl.secret)) return erro(id, -32602, "secret: whsec_ + base64 de 24 a 64 bytes");
+      const papel = await d.rpc("papel", { user_id: uid }); if (!papel?.ativo || papel.papel !== "joana") return erro(id, -32003, "só o login próprio da Joana assina eventos");
+      const pu = await d.permitida(dl.url); if (!pu.ok) return erro(id, -32015, "CallbackEndpointError", { reason: "url_not_allowed", detail: pu.motivo });
+      const sub = "sub_" + (await sha256hex([uid, dl.url, p.name, canon(p.arguments ?? {})].join("|"))).slice(0, 32);
+      // verificação: desafio de uso único, assinado; o callback tem de devolver o mesmo valor
+      const desafio = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, ""), corpo = JSON.stringify({ type: "verification", challenge: desafio });
+      let eco = ""; try { const r = await postar(d, dl.url, dl.secret, sub, "msg_verification_" + crypto.randomUUID().replace(/-/g, ""), corpo);
+        if (r.status < 200 || r.status > 299) return erro(id, -32015, "CallbackEndpointError", { reason: "challenge_failed", status: r.status });
+        eco = String((await r.json().catch(() => ({})))?.challenge || "");
+      } catch (e) { return erro(id, -32015, "CallbackEndpointError", { reason: String((e as any)?.name).includes("Timeout") ? "timeout" : "challenge_failed" }); }
+      const A = enc.encode(await sha256hex(eco)), B = enc.encode(await sha256hex(desafio)); let dif = 0; for (let i = 0; i < A.length; i++) dif |= A[i] ^ B[i];   // tempo constante
+      if (dif !== 0) return erro(id, -32015, "CallbackEndpointError", { reason: "challenge_failed" });
+      const DIA = 24 * 3600e3, ttl = Number.isInteger(p.ttlMs) && p.ttlMs > 60_000 ? Math.min(p.ttlMs, DIA) : DIA, rb = new Date(d.agora() + ttl).toISOString();
+      await d.rpc("assinar", { id: sub, user_id: uid, nome: p.name, argumentos: {}, url: dl.url, host: pu.host, segredo: dl.secret, refresh_before: rb });
+      return res(id, { id: sub, refreshBefore: rb, cursor: null, truncated: false });
+    }
+    case "events/unsubscribe": {
+      const dl = p.delivery || {}; if (p.name !== EVENTO || typeof dl.url !== "string") return res(id, {});
+      const sub = "sub_" + (await sha256hex([uid, dl.url, p.name, canon(p.arguments ?? {})].join("|"))).slice(0, 32);
+      await d.rpc("cancelar", { id: sub, user_id: uid }); return res(id, {});
+    }
+    default: return erro(id, -32601, "método não suportado");
+  }
+}
+// despacho de 1 evento já gravado (chamado pelo banco com o token de uso da emissão)
+export async function despachar(envio: unknown, token: unknown, d: Deps) {
+  const g = await d.rpc("pegar", { envio, token }); if (g?.status !== 200) return { status: g?.status || 500 };
+  let st = 0, er = ""; try { const pu = await d.permitida(g.url); if (!pu.ok) { st = 0; er = "url não permitida: " + pu.motivo; }
+    else { const r = await postar(d, g.url, g.segredo, g.assinatura, g.event_id, g.corpo); st = r.status; } } catch (e) { er = String((e as any)?.name || e).slice(0, 80); }
+  await d.rpc("resultado", { envio, status_http: st, erro: er });
+  return { status: 200, event_id: g.event_id, callback: st };
+}
