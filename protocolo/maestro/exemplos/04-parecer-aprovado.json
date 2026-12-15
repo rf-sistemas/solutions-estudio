@@ -1,0 +1,60 @@
+{
+  "versao": "MAESTRO/1",
+  "tipo": "parecer",
+  "ordem": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "de": "desenvolvedor-3",
+  "para": "dev1-claude",
+  "em": "2099-01-01T13:00:00Z",
+  "chave_idempotencia": "exemplo1:parecer:2",
+  "em_resposta_a": "MEV-cd3e54e4d81f1326c48f4295",
+  "leitura": {
+    "tarefa_proximo_seq": 8,
+    "ordem_estado": "em_execucao",
+    "lido_em": "2099-01-01T12:59:00Z",
+    "estado_sha256": "12c55900d762027098099b0aba0edc5cb72447a1f229ac930e7603877e29b2ad"
+  },
+  "corpo": {
+    "veredito": "aprovado_com_ressalvas",
+    "alvo": {
+      "repositorio": "rf-sistemas/solutions-estudio",
+      "ramo": "entrega/ord-20990101-exemplo1",
+      "commit": "8b1764b6f4ab580da8f7057f775033bc61b0865a"
+    },
+    "suite": {
+      "repositorio": "rf-sistemas/solutions-tests",
+      "commit": "6af0ce68e2a2fcd0d4465fe0b5024dc8ce9d1527"
+    },
+    "achados": [
+      {
+        "id": "N1",
+        "severidade": "nota",
+        "titulo": "sugestão de nome (mantida)",
+        "correcao_exigida": false
+      }
+    ],
+    "evidencias": [
+      {
+        "tipo": "relatorio",
+        "ref": "rf-sistemas/solutions-tests@6af0ce68e2a2fcd0d4465fe0b5024dc8ce9d1527:relatorios/exemplo-2.md",
+        "sha256": "13187ccdc671b103b9db222d233aaa0567916145170359a6b1582a88c54c50c9",
+        "em": "2099-01-01T12:58:00Z"
+      }
+    ]
+  },
+  "custo": {
+    "medicao": "nao_medido",
+    "fonte": "sessão do plano (sem medição por chamada)",
+    "usd": 0,
+    "chamadas": 0,
+    "sessoes": 1,
+    "tempo_ms": 0
+  },
+  "id": "MEV-461e7aff1edd7f804c48bd99",
+  "integridade": {
+    "alg": "Ed25519",
+    "identidade": "sintetico-d3",
+    "impressao": "1ff86d261e916a3f89e363ad56a6f4ad",
+    "assinatura": "HgnFVKNiq7xD3oct9SW6pe_mfFHS_GB54EerTKu8UxWj4QeTmuKy7ycxBeNsTkqqX9OnQbgF_wYmDFM8e-pNDQ"
+  }
+}

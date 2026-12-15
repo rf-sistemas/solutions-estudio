@@ -1,0 +1,8 @@
+{
+  "codigo": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "para": "dev1-claude",
+  "tipo": "executar",
+  "pode_executar": true,
+  "obs": "SINTÉTICA — forma da saída da ponte {acao:ordens}"
+}

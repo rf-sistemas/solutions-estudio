@@ -1,0 +1,36 @@
+{
+  "versao": "MAESTRO/1",
+  "tipo": "impedimento",
+  "ordem": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "de": "dev1-claude",
+  "para": "joana",
+  "em": "2099-01-01T14:00:00Z",
+  "chave_idempotencia": "exemplo1:impedimento:1",
+  "em_resposta_a": null,
+  "leitura": {
+    "tarefa_proximo_seq": 9,
+    "ordem_estado": "em_execucao",
+    "lido_em": "2099-01-01T13:59:00Z",
+    "estado_sha256": "ffe364536c3fd7fc7300cc6e4a2366370ebe02b3c829ba3912a09278ca111356"
+  },
+  "corpo": {
+    "falta": "repositório de exemplo fora do ambiente da rotina",
+    "de_quem": "renato"
+  },
+  "custo": {
+    "medicao": "nao_medido",
+    "fonte": "sessão do plano (sem medição por chamada)",
+    "usd": 0,
+    "chamadas": 0,
+    "sessoes": 1,
+    "tempo_ms": 0
+  },
+  "id": "MEV-6ba114759efbe3fae8f95450",
+  "integridade": {
+    "alg": "Ed25519",
+    "identidade": "sintetico-d1",
+    "impressao": "50ef8fed9d92de79529653caab750d27",
+    "assinatura": "39lDUuOBTP_YiZydjGCv0FQ2PZ2gJJXEBI_DiJmad1c8LbSTxesLCWhG8mKaTdzg5PqDtTPIqSwd4v2EXYnSCA"
+  }
+}

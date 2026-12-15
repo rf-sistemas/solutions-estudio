@@ -1,0 +1,69 @@
+{
+  "versao": "MAESTRO/1",
+  "tipo": "entrega",
+  "ordem": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "de": "dev1-claude",
+  "para": "desenvolvedor-3",
+  "em": "2099-01-01T10:00:00Z",
+  "chave_idempotencia": "exemplo1:entrega:1",
+  "em_resposta_a": null,
+  "leitura": {
+    "tarefa_proximo_seq": 5,
+    "ordem_estado": "em_execucao",
+    "lido_em": "2099-01-01T09:59:30Z",
+    "estado_sha256": "84bba87450933b3cd5b6bd01a59aa97e32cd12c93156fde7d620f07603b29fd9"
+  },
+  "corpo": {
+    "alvo": {
+      "repositorio": "rf-sistemas/solutions-estudio",
+      "ramo": "entrega/ord-20990101-exemplo1",
+      "commit": "6a0da889b1dc7466d003b52828f4abaf3b835cda"
+    },
+    "arquivos": [
+      "exemplo/a.mjs",
+      "exemplo/a.test.mjs"
+    ],
+    "testes": {
+      "resultado": "aprovado",
+      "ambiente": "local",
+      "comando": "node --test protocolo/maestro/teste/",
+      "itens": [
+        {
+          "nome": "schema",
+          "resultado": "ok"
+        },
+        {
+          "nome": "regras M1..M14",
+          "resultado": "ok",
+          "detalhe": "10 casos"
+        }
+      ]
+    },
+    "evidencias": [
+      {
+        "tipo": "commit",
+        "ref": "rf-sistemas/solutions-estudio@6a0da889b1dc7466d003b52828f4abaf3b835cda",
+        "sha256": "1f2caf29105b014580c74225bc39ce0c540db537df5d9b0d7b6758bc38e49448",
+        "em": "2099-01-01T09:58:00Z"
+      }
+    ],
+    "criterio_pronto": "testes de esquema passam",
+    "instrucoes_revisao": "git fetch origin entrega/ord-20990101-exemplo1 && node --test"
+  },
+  "custo": {
+    "medicao": "nao_medido",
+    "fonte": "sessão do plano (sem medição por chamada)",
+    "usd": 0,
+    "chamadas": 0,
+    "sessoes": 1,
+    "tempo_ms": 0
+  },
+  "id": "MEV-21f71629df59d49fe64e4764",
+  "integridade": {
+    "alg": "Ed25519",
+    "identidade": "sintetico-d1",
+    "impressao": "50ef8fed9d92de79529653caab750d27",
+    "assinatura": "HID-FoKBpS__pFAeIHlWqKcMXBGW8B8wXCT5EjB9LE6kQG1-J5CUzjhd_G2LcPdkajcIRE5RaAbQGMIU1x6UDA"
+  }
+}

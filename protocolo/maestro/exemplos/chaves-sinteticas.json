@@ -1,0 +1,21 @@
+{
+  "aviso": "chaves PÚBLICAS sintéticas; as privadas foram descartadas na geração",
+  "chaves": {
+    "sintetico-d1": {
+      "agente": "dev1-claude",
+      "identidade": "sintetico-d1",
+      "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAtC6l3ZIXlKcwJqKK4KlWulQnJIDcHRExXd7WVBzZ1MY=\n-----END PUBLIC KEY-----\n",
+      "impressao": "50ef8fed9d92de79529653caab750d27",
+      "ativa": true,
+      "obs": "SINTÉTICA — só para exemplos e testes"
+    },
+    "sintetico-d3": {
+      "agente": "desenvolvedor-3",
+      "identidade": "sintetico-d3",
+      "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEApUKew+fuo3ajmsd2r/3gVpm6xiDTmsja0zHX8Pqyvaw=\n-----END PUBLIC KEY-----\n",
+      "impressao": "1ff86d261e916a3f89e363ad56a6f4ad",
+      "ativa": true,
+      "obs": "SINTÉTICA — só para exemplos e testes"
+    }
+  }
+}
