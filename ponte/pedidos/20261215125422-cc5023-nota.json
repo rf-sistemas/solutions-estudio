@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261215125422-cc5023-nota",
+ "agente": "dev1-claude",
+ "em": "2026-12-15T12:54:22.634Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "/BhMod8xxqWM8wjk",
+  "tag": "AWhcfNgspqcJE4vlOfK/Dw==",
+  "dados": "kFHGDY6gTLWdXOkKdkpvkWYgsnGUk5eEE4SBxdaQJgl/AqgAheGZiOAPJAQBjzjpTeAjT8xE+8EB+u9u8nYiqpaIn/zoM7GIQipRnM6mKQ8qeXRZ9fbbfjlWKJqnDC1ha96H/7KjtEupvfZYgfpdJG2KPJpQQx7sfMzzigx53EvWgLGwWnH92zPp9UzyRu5KjVITiwGRx6or3pj/wfVydGijQMUbGJJeQoJR2EvVgnv7vxW5VmZso7IyexiJOZhd/zZTgcE/h35qedxvQLk+CDoBlnzMpsJs5bbhRVwYZDWJKaLvzE5pMzAeeUmV+xxr4RlqQoo9Jt2iHHWRMLKPxJR5xvMReRqxvlODapJpUOjCazlLfSppCzjn4U1YkDVVS/ddrec="
+ },
+ "assinatura": "l+Ls+dKR6r+t9lE9Ul3MTDZSq1ZVj9zPBcZDdQgtldGumbndAMTLfY5WHbca9E8eCOrpeVexuG06t9cUmHvIDQ=="
+}
