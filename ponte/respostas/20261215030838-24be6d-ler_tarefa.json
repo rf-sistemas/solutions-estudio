@@ -1,0 +1,7 @@
+{
+ "pedido": "20261215030838-24be6d-ler_tarefa",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/49452613319",
+ "em": "2026-12-15T03:08:59.791Z",
+ "situacao": "recusado",
+ "motivo": "pedido fora do formato v2 (v, id igual ao nome do arquivo)"
+}
