@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de eventos da central</title>
+<!-- Proposta ORD-20261214-SEW4K2EM (homologação). NÃO publicado. Lê só arquivos que o operador escolhe no próprio aparelho
+     (eventos da fila exportados, ou a resposta "ordens" da ponte já aberta com `agente.mjs ler`). Não chama rede nem guarda nada. -->
+<style>
+:root{--fundo:#f7f7f5;--texto:#1d1d1b;--linha:#d9d9d4;--ok:#1d6b3a;--erro:#a3231b;--aviso:#8a5a00;--cartao:#fff}
+@media (prefers-color-scheme:dark){:root{--fundo:#161615;--texto:#ecece8;--linha:#3a3a37;--ok:#5fc283;--erro:#ff8a80;--aviso:#f0b84a;--cartao:#20201e}}
+body{margin:0;background:var(--fundo);color:var(--texto);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:8px;padding:12px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--linha);vertical-align:top}
+.tab{overflow-x:auto}.ok{color:var(--ok)}.erro{color:var(--erro)}.aviso{color:var(--aviso)}code{font-size:12px}
+</style></head><body><main>
+<h1>Painel de eventos da central</h1>
+<p>Escolha um arquivo JSON: a lista de eventos da fila (<code>fila.eventos()</code>, com cadeia de hash) ou a resposta <code>ordens</code> da ponte já aberta. Nada sai deste aparelho.</p>
+<input type="file" id="arq" accept="application/json,.json">
+<div id="resumo" class="cartao" hidden></div>
+<div class="tab"><table id="tab" hidden><thead><tr id="cab"></tr></thead><tbody id="corpo"></tbody></table></div>
+<script>
+const canon=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canon).join(",")+"]":"{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COR={impedimento:"erro",acionamento_falhou:"erro",limite_custo:"erro",sem_confirmacao:"erro",aguardando:"aviso",retomada:"aviso",janela_aguarda:"aviso",acionamento_ok:"ok",fase:"ok"};
+async function cadeia(l){let a="0".repeat(64);for(const[i,e]of l.entries()){if(e.seq!==i+1)return`quebrada na posição ${i+1} (sequência)`;const h=await sha(a+canon({...e,hash:undefined}));if(h!==e.hash)return`quebrada no evento ${e.seq} (hash)`;a=e.hash}return null}
+function tabela(cols,linhas,cls){document.getElementById("cab").innerHTML=cols.map(c=>`<th>${esc(c)}</th>`).join("");
+ document.getElementById("corpo").innerHTML=linhas.map((l,i)=>`<tr class="${cls?.[i]||""}">${l.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("");document.getElementById("tab").hidden=false}
+document.getElementById("arq").onchange=async ev=>{const r=document.getElementById("resumo");r.hidden=false;
+ let d;try{d=JSON.parse(await ev.target.files[0].text())}catch{r.innerHTML='<span class="erro">arquivo não é JSON</span>';return}
+ const ordens=d?.conteudo?.resultado?.d?.ordens||d?.resultado?.d?.ordens||d?.d?.ordens||d?.ordens;
+ if(Array.isArray(ordens)){const val=ordens.filter(o=>o.pode_executar===true).length;
+  r.innerHTML=`Resposta da ponte <code>${esc(d.pedido||"")}</code> · ${ordens.length} ordens · <span class="ok">${val} válidas</span> · <span class="erro">${ordens.length-val} sem validade</span>`;
+  tabela(["código","para","tipo","estado","emitida","expira","conferida","motivo"],ordens.map(o=>[o.codigo,o.ord?.para,o.tipo,o.estado,o.ord?.emitida_em,o.ord?.expira_em,o.conferida?"sim":"não",o.motivo||""]),ordens.map(o=>o.pode_executar?"ok":"erro"));return}
+ if(Array.isArray(d)){const q=await cadeia(d);
+  r.innerHTML=`${d.length} eventos · cadeia de hash: `+(q?`<span class="erro">${esc(q)}</span>`:'<span class="ok">íntegra</span>');
+  tabela(["seq","em","tipo","ordem","agente","detalhe"],d.map(e=>{const{seq,em,tipo,ordem,agente,hash,...x}=e;return[seq,em,tipo,ordem||x.msg||"",agente||x.para||"",canon(x)]}),d.map(e=>COR[e.tipo]||""));return}
+ r.innerHTML='<span class="erro">formato não reconhecido</span>'};
+</script></main></body></html>

@@ -183,7 +183,20 @@ async function processar(p, c) {
     }
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
-      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null });
+      // v5.11 (A9): repassa o token da sessão (o pedido chegou cifrado; o token não vai para log nem resposta)
+      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null,
+        ...(typeof p.token === "string" ? { token: p.token } : {}) });
+    }
+    // v5.11: sinal de vida da sessão e mensagens central↔agente (de/por = este emissor; o registro confere)
+    else if (p.acao === "sinal") {
+      if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
+      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/sinal`, { token: p.token, detalhe: String(p.detalhe || "").slice(0, 300), sessao: process.env.EXECUCAO_URL || null });
+    }
+    else if (p.acao === "mensagens") resultado = await api.chamar("GET", "/pts/v1/mensagens");
+    else if (p.acao === "msg_enviar") resultado = await api.chamar("POST", "/pts/v1/mensagens", { para: p.para, tipo: p.tipo, texto: p.texto, ...(p.ordem ? { ordem: p.ordem } : {}), ...(p.chave ? { chave: p.chave } : {}) });
+    else if (p.acao === "msg_confirmar" || p.acao === "msg_responder") {
+      if (!/^MSG-[0-9a-f]{24}$/.test(String(p.id || ""))) throw new Error("mensagem inválida");
+      resultado = await api.chamar("POST", `/pts/v1/mensagens/${p.id}/${p.acao === "msg_confirmar" ? "confirmar" : "responder"}`, p.acao === "msg_responder" ? { texto: p.texto, pts: p.pts } : {});
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }
@@ -210,6 +223,7 @@ for (const nome of (fs.existsSync(pedidos) ? fs.readdirSync(pedidos) : []).filte
     const em = Date.parse(p.em || "");
     if (!Number.isFinite(em) || em < Date.now() - VALIDADE_MS || em > Date.now() + FOLGA_FUTURO_MS) throw new Error("pedido vencido ou com hora inválida (vale 30 minutos)");
     if (c.pedido_cifrado_obrigatorio && !p.cifra && p.acao !== "chave_pedido") throw new Error("este agente só pode mandar pedido cifrado");
+    if (!p.cifra && "token" in p) throw new Error("token de sessão só vai em pedido cifrado (v5.11, A9)");
     let aberto; try { aberto = abrirPedido(p, c); } catch { throw new Error("não consegui abrir o pedido cifrado"); }
     const r = await processar(aberto, c);
     saida = { ...base, agente: p.agente, acao: p.cifra ? "cifrada" : aberto.acao, situacao: r.erro ? "erro" : "ok", cifra: cifrar(r, c.cifra_x25519) };

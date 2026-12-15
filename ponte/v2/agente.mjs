@@ -56,6 +56,13 @@ if (cmd === "conferir") {
   const id = a4 || `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-${String(corpo.acao || "x").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 12)}`;   // OD 016: o id aceito pela ponte é [a-z0-9-] ("chave_pedido" → "chave-pedido")
   const cab = { v: 2, id, agente, em: new Date().toISOString() };
   const arqChave = path.join(pasta(agente), "pedido.key");
+  // OD 016 · v5.11 (A9): fase/sinal levam o token DESTA sessão para a ordem — gerado aqui (32 bytes), guardado só na pasta da sessão
+  // (modo 600) e enviado só CIFRADO. Sem pedido.key o token não é anexado (nunca vai em claro para o git). Sem a v5.11 o registro ignora o campo.
+  if ((corpo.acao === "fase" || corpo.acao === "sinal") && !corpo.token && /^ORD-[0-9A-Z-]{6,30}$/.test(String(corpo.codigo || "")) && fs.existsSync(arqChave)) {
+    const arqTok = path.join(pasta(agente), "token-" + corpo.codigo);
+    if (!fs.existsSync(arqTok)) fs.writeFileSync(arqTok, crypto.randomBytes(32).toString("hex") + "\n", { mode: 0o600 });
+    corpo.token = fs.readFileSync(arqTok, "utf8").trim();
+  }
   let pedido = { ...cab, ...corpo };
   if (fs.existsSync(arqChave) && corpo.acao !== "chave_pedido") {
     const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", Buffer.from(fs.readFileSync(arqChave, "utf8").trim(), "base64"), iv);
