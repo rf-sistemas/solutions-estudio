@@ -1,0 +1,84 @@
+{
+  "versao": "MAESTRO/1",
+  "tipo": "correcao",
+  "ordem": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "de": "dev1-claude",
+  "para": "desenvolvedor-3",
+  "em": "2099-01-01T12:00:00Z",
+  "chave_idempotencia": "exemplo1:correcao:1",
+  "em_resposta_a": "MEV-8f9eb55dd867f68b5b63ad31",
+  "leitura": {
+    "tarefa_proximo_seq": 7,
+    "ordem_estado": "em_execucao",
+    "lido_em": "2099-01-01T11:59:00Z",
+    "estado_sha256": "2bf7f7be6c6bc976bb32cb5d02ff4ca8ba446c56216299c124f70fbf187fe8f5"
+  },
+  "corpo": {
+    "ciclo": 1,
+    "atende": [
+      {
+        "achado": "A1",
+        "situacao": "corrigido",
+        "justificativa": "padrão exige 40 hex; teste novo"
+      },
+      {
+        "achado": "A2",
+        "situacao": "contestado",
+        "justificativa": "a mensagem já traz o código M1; ver teste"
+      }
+    ],
+    "entrega": {
+      "alvo": {
+        "repositorio": "rf-sistemas/solutions-estudio",
+        "ramo": "entrega/ord-20990101-exemplo1",
+        "commit": "8b1764b6f4ab580da8f7057f775033bc61b0865a"
+      },
+      "arquivos": [
+        "exemplo/a.mjs",
+        "exemplo/a.test.mjs"
+      ],
+      "testes": {
+        "resultado": "aprovado",
+        "ambiente": "local",
+        "comando": "node --test protocolo/maestro/teste/",
+        "itens": [
+          {
+            "nome": "schema",
+            "resultado": "ok"
+          },
+          {
+            "nome": "regras M1..M14",
+            "resultado": "ok",
+            "detalhe": "12 casos"
+          }
+        ]
+      },
+      "evidencias": [
+        {
+          "tipo": "commit",
+          "ref": "rf-sistemas/solutions-estudio@8b1764b6f4ab580da8f7057f775033bc61b0865a",
+          "sha256": "3e08952255e56a573fefaa4c1d7980a00ed83296c33cce870a67dd6ebf55ecef",
+          "em": "2099-01-01T11:58:00Z"
+        }
+      ],
+      "criterio_pronto": "testes de esquema passam",
+      "instrucoes_revisao": "git fetch origin entrega/ord-20990101-exemplo1 && node --test"
+    }
+  },
+  "custo": {
+    "medicao": "nao_medido",
+    "fonte": "sessão do plano (sem medição por chamada)",
+    "usd": 0,
+    "chamadas": 0,
+    "sessoes": 1,
+    "tempo_ms": 0
+  },
+  "id": "MEV-cd3e54e4d81f1326c48f4295",
+  "integridade": {
+    "alg": "Ed25519",
+    "identidade": "sintetico-d1",
+    "impressao": "50ef8fed9d92de79529653caab750d27",
+    "assinatura": "6tN4iW_exR9JuuwiNwofe5eptEr6yEXo-Y07W9XgSrbmfEstMs-ZE_S0w5Dn9EhY3go502xlnQ1mvL-5UiCbDQ"
+  }
+}

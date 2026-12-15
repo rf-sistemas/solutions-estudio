@@ -1,0 +1,75 @@
+{
+  "versao": "MAESTRO/1",
+  "tipo": "parecer",
+  "ordem": "ORD-20990101-EXEMPLO1",
+  "tarefa": "TSK-20990101-EXEMPL",
+  "de": "desenvolvedor-3",
+  "para": "dev1-claude",
+  "em": "2099-01-01T11:00:00Z",
+  "chave_idempotencia": "exemplo1:parecer:1",
+  "em_resposta_a": "MEV-21f71629df59d49fe64e4764",
+  "leitura": {
+    "tarefa_proximo_seq": 6,
+    "ordem_estado": "em_execucao",
+    "lido_em": "2099-01-01T10:59:00Z",
+    "estado_sha256": "3ff2304db4daefb3156e3f4aecbd15d18bad49170a6787b9cc5fe681a2cde49c"
+  },
+  "corpo": {
+    "veredito": "reprovado",
+    "alvo": {
+      "repositorio": "rf-sistemas/solutions-estudio",
+      "ramo": "entrega/ord-20990101-exemplo1",
+      "commit": "6a0da889b1dc7466d003b52828f4abaf3b835cda"
+    },
+    "suite": {
+      "repositorio": "rf-sistemas/solutions-tests",
+      "commit": "6af0ce68e2a2fcd0d4465fe0b5024dc8ce9d1527"
+    },
+    "achados": [
+      {
+        "id": "A1",
+        "severidade": "bloqueante",
+        "titulo": "validação aceita commit abreviado",
+        "detalhe": "exemplo sintético",
+        "arquivo": "exemplo/a.mjs",
+        "linha": 12,
+        "correcao_exigida": true
+      },
+      {
+        "id": "A2",
+        "severidade": "menor",
+        "titulo": "mensagem de erro sem código da regra",
+        "correcao_exigida": true
+      },
+      {
+        "id": "N1",
+        "severidade": "nota",
+        "titulo": "sugestão de nome",
+        "correcao_exigida": false
+      }
+    ],
+    "evidencias": [
+      {
+        "tipo": "relatorio",
+        "ref": "rf-sistemas/solutions-tests@6af0ce68e2a2fcd0d4465fe0b5024dc8ce9d1527:relatorios/exemplo.md",
+        "sha256": "d138b40ae6c1a2fe67d7fc23b8497f744e3a7fa73e8810ffae950ad8572a49fa",
+        "em": "2099-01-01T10:58:00Z"
+      }
+    ]
+  },
+  "custo": {
+    "medicao": "nao_medido",
+    "fonte": "sessão do plano (sem medição por chamada)",
+    "usd": 0,
+    "chamadas": 0,
+    "sessoes": 1,
+    "tempo_ms": 0
+  },
+  "id": "MEV-8f9eb55dd867f68b5b63ad31",
+  "integridade": {
+    "alg": "Ed25519",
+    "identidade": "sintetico-d3",
+    "impressao": "1ff86d261e916a3f89e363ad56a6f4ad",
+    "assinatura": "066ZlucuQ1Ee9Ib6-EQMWGQdp7IYjoydWB6q8clZWcvuFvvlZe6z5d_wfhdzUkn4BPV07KqeJ5kE74sj-u0lBA"
+  }
+}
