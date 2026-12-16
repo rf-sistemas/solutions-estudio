@@ -58,10 +58,13 @@ montar() {   # $1 = banco, $2 = "novo" para aplicar v5.12 + v5.13
         aplica "$1" "$RAIZ/supabase/pts_hml_v5_15_fila_nao_enviado.sql" || return 1 ;;
     a5ant) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" || return 1
            git -C "$RAIZ" show "$A5ANT:supabase/pts_hml_v5_15_fila_nao_enviado.sql" > "$TMP/v515_ant.sql" && aplica "$1" "$TMP/v515_ant.sql" || return 1 ;;
+    a5r2) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" || return 1
+          git -C "$RAIZ" show "$A5R2:supabase/pts_hml_v5_15_fila_nao_enviado.sql" > "$TMP/v515_r2.sql" && aplica "$1" "$TMP/v515_r2.sql" || return 1 ;;
     ant) git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_12_fila_intervalo.sql" > "$TMP/v512_ant.sql" && git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_13_registro_maestro.sql" > "$TMP/v513_ant.sql" || return 1
          aplica "$1" "$TMP/v512_ant.sql" && aplica "$1" "$TMP/v513_ant.sql" || return 1 ;;
   esac
 }
+A5R2=0ecb70b   # v5.15 com R-2 e sem R-3 (entrega/a4-assistida, nota 158) — contraprova do R-3 (ORD-20261216-QFJVPEWQ)
 A5ANT=2583684e053c3ad6f562b34bc47f0fdb44363e05   # v5.15 antes do R-2 (ORD-20261216-QB798VR7, nota 158)
 ANT=ccf8aba1b15447818b981b603735ca00207e98c2   # entrega anterior (ORD-20261216-9B25S04M), auditada na nota 151
 roda() {   # $1 banco, $2 arquivo, $3 marca de fim, $4 rótulo
@@ -128,11 +131,24 @@ verif() {   # $1 banco, $2 arquivo, $3 rótulo
 }
 if montar t11 novo; then verif t11 70_verificacao_pos_a4.sql "verificação pós-A4"; fi
 if montar t12 t3; then verif t12 71_verificacao_pos_t3.sql "verificação pós-T3"; fi
+# 9b contraprova R-1 (ORD-20261216-QFJVPEWQ): a MESMA consulta NÃO dá 16/16 onde a etapa não foi aplicada (erro ou false = parar)
+verif_contra() {   # $1 banco, $2 arquivo, $3 rótulo
+  local out nt; out=$(cd "$T" && $PSQL -d "$1" -At -F ' | ' -v ON_ERROR_STOP=1 -f "$2" 2>&1); nt=$(echo "$out" | grep -c ' | t | 16 de 16$')
+  echo "$out" | grep -E "ERROR| \| f \| " | head -2
+  [ "$nt" != 16 ] && marca "ok contraprova $3: sem 16/16 ($nt linhas com total 16 de 16)" || marca "FALHOU contraprova $3 (deu 16/16 sem a etapa)"
+}
+if montar t17 ""; then verif_contra t17 70_verificacao_pos_a4.sql "R-1 pós-A4 na base sem v5.12/v5.13"; fi
+if montar t18 novo; then verif_contra t18 71_verificacao_pos_t3.sql "R-1 pós-T3 sem a v5.14"; fi
 # 10 R-2 (nota 158): estorno do nao_enviado só com exatamente 1 acionamento pendente; contraprova na v5.15 anterior (2583684)
 if montar t13 a5; then out=$(PSQL="$PSQL -d t13" bash "$T/46_teste_r2.sh" 2>&1); echo "$out"
   [[ "$out" == *"ok - R-2"* ]] && marca "ok R-2 v5.15 corrigida: 409 sem escrita" || marca "FALHOU R-2"; fi
 if montar t14 a5ant; then out=$(PSQL="$PSQL -d t14" bash "$T/46_teste_r2.sh" 2>&1); echo "$out"
   [[ "$out" == *"FALHOU - R-2"* ]] && marca "ok contraprova R-2: FALHA na v5.15 anterior (2583684) e PASSA na corrigida" || marca "FALHOU contraprova R-2 (a v5.15 anterior não falhou)"; fi
+# 10b R-3 (ORD-20261216-QFJVPEWQ): declaração 'nao_enviado' indevida não relaxa o teto; contraprova na v5.15 só com R-2 (0ecb70b)
+if montar t15 a5; then out=$(PSQL="$PSQL -d t15" bash "$T/47_teste_r3.sh" 2>&1); echo "$out"
+  [[ "$out" == *"ok - R-3"* ]] && marca "ok R-3 v5.15: nao_enviado contraditório 422 sem escrita; 2º nao_enviado em 24 h não estorna" || marca "FALHOU R-3"; fi
+if montar t16 a5r2; then out=$(PSQL="$PSQL -d t16" bash "$T/47_teste_r3.sh" 2>&1); echo "$out"
+  [[ "$out" == *"FALHOU - R-3"* ]] && marca "ok contraprova R-3: FALHA na v5.15 só com R-2 (0ecb70b) e PASSA na corrigida" || marca "FALHOU contraprova R-3 (a v5.15 sem R-3 não falhou)"; fi
 
 # 11 O-4 · teste REAL no Deno (nota 158): a MESMA peça e os MESMOS testes rodam no runtime da função (Deno 2), sem rede e sem segredo.
 #   Só roda onde o Deno estiver instalado e autorizado (ambiente isolado; ver docs/acionamento/a4-assistida.md §5). Sem Deno: PENDENTE, não falha.
