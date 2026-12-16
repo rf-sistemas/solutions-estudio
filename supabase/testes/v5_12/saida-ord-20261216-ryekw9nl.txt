@@ -1,0 +1,46 @@
+od015 = 4b75844b5ae74fb86e16d83c930211b8bde3d4c1
+v5.11 = 6ed7b24761cd0fbef3960aa2a9e881de1d1354ad
+este ramo = 83518d05ec56186ac73992746bfe779f1425f9f7
+== ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+== ok A1 fila por intervalo (v5.12): 77 asserções
+== ok A-01/A-02/A-03 fila: ambíguo sem estorno nem redisparo, recusa comprovada estorna, teto, truncate: 31 asserções
+== ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+== ok volta sem perda + reaplicação: 19 asserções
+== ok A-03 MAESTRO: truncate recusado + nota-âncora do PTS: 10 asserções
+== ok T3 proposta v5.14: sem redisparo em retorno incerto + volta v5.14→v5.13→v5.12: 24 asserções
+A1-2: sessão A disparou=0 · sessão B disparou=1 · linhas disparando=1 · acionamentos de B=1
+ok - A1-2 concorrência: 2 sessões, disparo único
+A3-1: sessão A=201 · sessão B=409 · seq 2→3 · registros=1
+ok - A3-1 concorrência: mesmo seq → 201/409, seq +1
+A3-4: sessão A=201 · sessão B=200 · registros=1 · eventos PTS=1
+ok - A3-4 concorrência: mesma chave → 201/200 repetido, 1 linha
+ok - cadeia MAESTRO íntegra depois das corridas
+A-01: 504 → 409 · 503 → falha_envio · fila=falha_envio · acionamento (estorno|status)=recusa HTTP 503 (fila A1)|503
+ok - A-01 concorrência: dois resultados do mesmo disparo → só um vale (o outro 409), estorno coerente
+== ok concorrência real 2 sessões: 5/5
+== ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+== ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+== ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok contraprova 53_contraprova_a01_504: FALHA na v5.12 anterior (ccf8aba1: 504 estornava) e PASSA na corrigida
+== ok contraprova 54_contraprova_t3: FALHA sem a v5.14 (a v5.11 agenda nova tentativa) e PASSA com a v5.14 proposta
+== ok node (regressão A2): pass=9 fail=0 
+== ok função central_v512 (assinatura antes do /fire, fila_resultado sempre; unidade + integração PG16): pass=6 fail=0 skipped=0 
+
+RESUMO ORD-20261216-9B25S04M + ORD-20261216-RYEKW9NL:
+  ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+  ok A1 fila por intervalo (v5.12): 77 asserções
+  ok A-01/A-02/A-03 fila: ambíguo sem estorno nem redisparo, recusa comprovada estorna, teto, truncate: 31 asserções
+  ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+  ok volta sem perda + reaplicação: 19 asserções
+  ok A-03 MAESTRO: truncate recusado + nota-âncora do PTS: 10 asserções
+  ok T3 proposta v5.14: sem redisparo em retorno incerto + volta v5.14→v5.13→v5.12: 24 asserções
+  ok concorrência real 2 sessões: 5/5
+  ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+  ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+  ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok contraprova 53_contraprova_a01_504: FALHA na v5.12 anterior (ccf8aba1: 504 estornava) e PASSA na corrigida
+  ok contraprova 54_contraprova_t3: FALHA sem a v5.14 (a v5.11 agenda nova tentativa) e PASSA com a v5.14 proposta
+  ok node (regressão A2): pass=9 fail=0 
+  ok função central_v512 (assinatura antes do /fire, fila_resultado sempre; unidade + integração PG16): pass=6 fail=0 skipped=0 
