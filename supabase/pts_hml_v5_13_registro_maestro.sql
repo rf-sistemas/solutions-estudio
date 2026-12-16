@@ -15,6 +15,10 @@
 --   chave || '|' || corpo_sha256 || '|' || estado_sha256 || '|' || pts_sha256). O gatilho de inserção RECONFERE o anterior (= cauda atual)
 --   e o hash; a tabela é imutável. Âncora externa: maestro_ancorar grava (seq, hash, total) em maestro_ancoras e numa nota do PTS;
 --   maestro_conferir recalcula a cadeia, cruza com pts_hml.eventos e detecta cauda truncada frente à última âncora.
+-- A-03 (nota 151, ORD-20261216-RYEKW9NL): TRUNCATE recusado por gatilho de instrução nas duas tabelas (o gatilho por linha não pega
+--   TRUNCATE); e maestro_conferir também confere a cadeia contra a ÚLTIMA NOTA-ÂNCORA GRAVADA NO PTS (emissor solutions-estudio,
+--   por orquestrador), que vive na cadeia própria do PTS: mesmo que alguém com acesso de dono desligue os gatilhos e apague
+--   eventos_maestro E maestro_ancoras, a nota do PTS continua lá e a conferência acusa a perda.
 -- Volta: supabase/procedimentos/od016_v5_13_volta.sql (remove só a porta de escrita; tabelas e conferência ficam).
 
 begin;
@@ -72,6 +76,13 @@ drop trigger if exists eventos_maestro_imutavel on pts_hml.eventos_maestro;
 create trigger eventos_maestro_imutavel before update or delete on pts_hml.eventos_maestro for each row execute function pts_hml._maestro_imutavel();
 drop trigger if exists maestro_ancoras_imutavel on pts_hml.maestro_ancoras;
 create trigger maestro_ancoras_imutavel before update or delete on pts_hml.maestro_ancoras for each row execute function pts_hml._maestro_imutavel();
+-- A-03: TRUNCATE (só o dono) também é recusado
+create or replace function pts_hml._maestro_sem_truncate() returns trigger language plpgsql as $$
+begin raise exception '%: TRUNCATE recusado — registro MAESTRO não se apaga (A-03)', tg_table_name; end $$;
+drop trigger if exists eventos_maestro_sem_truncate on pts_hml.eventos_maestro;
+create trigger eventos_maestro_sem_truncate before truncate on pts_hml.eventos_maestro for each statement execute function pts_hml._maestro_sem_truncate();
+drop trigger if exists maestro_ancoras_sem_truncate on pts_hml.maestro_ancoras;
+create trigger maestro_ancoras_sem_truncate before truncate on pts_hml.maestro_ancoras for each statement execute function pts_hml._maestro_sem_truncate();
 
 -- ------------------------------------------------------------------ P-2 estado canônico
 create or replace function pts_hml.maestro_estado(p_ordem_id text, p_tarefa text) returns jsonb
@@ -156,6 +167,7 @@ end $$;
 create or replace function pts_hml.maestro_conferir(p_tarefa text) returns jsonb
 language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare r pts_hml.eventos_maestro; ant text; ult int := 0; n int := 0; erros jsonb := '[]'::jsonb; a pts_hml.maestro_ancoras; pts text;
+  nota record; m text[]; ancora_pts jsonb;
 begin
   for r in select * from pts_hml.eventos_maestro where tarefa = p_tarefa order by seq loop
     n := n + 1;
@@ -173,12 +185,30 @@ begin
        or (select count(*) from pts_hml.eventos_maestro where tarefa = p_tarefa and seq <= a.seq) <> a.total then
       erros := erros || to_jsonb('cauda truncada ou reescrita: a âncora ' || a.id || ' (seq ' || a.seq || ', ' || a.total || ' eventos) não está na cadeia'); end if;
   end if;
+  -- A-03: a última nota-âncora DO PTS (fora destas tabelas; só a do orquestrador conta — nota de agente com o mesmo texto é ignorada)
+  select e.seq, e.dados->>'texto' as texto into nota from pts_hml.eventos e
+   where e.tarefa = p_tarefa and e.tipo = 'nota' and e.emissor = 'solutions-estudio' and e.por = 'orquestrador'
+     and e.dados->>'texto' like '[maestro] âncora do registro: seq %' order by e.seq desc limit 1;
+  if nota.seq is not null then
+    m := regexp_match(nota.texto, '^\[maestro\] âncora do registro: seq ([0-9]+), ([0-9]+) eventos, último hash ([0-9a-f]{64})$');
+    if m is null then erros := erros || to_jsonb('nota-âncora do PTS (seq ' || nota.seq || ') fora do formato');
+    else
+      ancora_pts := jsonb_build_object('pts_seq', nota.seq, 'seq', m[1]::int, 'total', m[2]::int, 'hash', m[3]);
+      if not exists (select 1 from pts_hml.eventos_maestro where tarefa = p_tarefa and seq = m[1]::int and hash = m[3])
+         or (select count(*) from pts_hml.eventos_maestro where tarefa = p_tarefa and seq <= m[1]::int) <> m[2]::int then
+        erros := erros || to_jsonb('cauda truncada ou reescrita: a nota-âncora do PTS (seq ' || nota.seq || ': seq ' || m[1] || ', ' || m[2] || ' eventos) não está na cadeia'); end if;
+      if a.id is null or a.seq < m[1]::int then
+        erros := erros || to_jsonb('âncora local ausente ou mais velha que a nota-âncora do PTS (seq ' || nota.seq || '): maestro_ancoras perdeu linhas'); end if;
+    end if;
+  end if;
   return jsonb_build_object('integra', jsonb_array_length(erros) = 0, 'total', n, 'cauda_seq', nullif(ult, 0), 'cauda_hash', ant,
-    'ancora', case when a.id is null then null else jsonb_build_object('seq', a.seq, 'hash', a.hash, 'total', a.total, 'pts_seq', a.pts_seq) end, 'erros', erros);
+    'ancora', case when a.id is null then null else jsonb_build_object('seq', a.seq, 'hash', a.hash, 'total', a.total, 'pts_seq', a.pts_seq) end,
+    'ancora_pts', ancora_pts, 'erros', erros);
 end $$;
 
 -- ------------------------------------------------------------------ permissões: NADA exposto (a ligação ao pts-hml é etapa própria, com autorização)
 revoke all on function pts_hml._maestro_hash(text, text, text, int, text, text, text, text), pts_hml._maestro_cadeia(), pts_hml._maestro_imutavel(),
+  pts_hml._maestro_sem_truncate(),
   pts_hml.maestro_estado(text, text), pts_hml.registrar_maestro(text, text, int, text, text, text, text, text, jsonb),
   pts_hml.maestro_ancorar(text), pts_hml.maestro_conferir(text) from public, anon, authenticated, service_role;
 

@@ -3,6 +3,7 @@
 #  A1-2  duas varreduras da fila sobre a MESMA pendência vencida → exatamente 1 'disparando' e 1 acionamento (skip locked + cadeado do canal)
 #  A3-1  duas escritas MAESTRO com o MESMO seq (chaves diferentes) → uma 201, outra 409; o seq avança 1
 #  A3-4  a MESMA chave de idempotência nas duas sessões → uma 201, outra 200 repetido; 1 linha
+#  A-01  dois resultados do MESMO disparo ao mesmo tempo (504 ambíguo × 503 recusa) → só um vale, o outro 409; estorno só se o 503 venceu
 # Uso: PSQL="psql -h … -p … -U postgres -d <banco com base + v5.12 + v5.13>" ./40_concorrencia.sh
 set -euo pipefail
 : "${PSQL:?defina PSQL}"
@@ -61,4 +62,23 @@ echo "A3-4: sessão A=$f · sessão B=$g · registros=$m · eventos PTS=$p"
 if [ "$(echo -e "$f\n$g" | sort | tr '\n' ' ')" = "200 201 " ] && [ "$m" = 1 ] && [ "$p" = 1 ]; then echo "ok - A3-4 concorrência: mesma chave → 201/200 repetido, 1 linha"; else echo "FALHOU - A3-4"; falhou=1; fi
 c=$(q "select pts_hml.maestro_conferir('TSK-20261213-DEV102')->>'integra'")
 [ "$c" = true ] && echo "ok - cadeia MAESTRO íntegra depois das corridas" || { echo "FALHOU - cadeia"; falhou=1; }
+
+# ---------- A-01: corrida de resultados do disparo de C0BBBBBB (que ficou 'disparando' no A1-2)
+AC=$(q "select acionamento from pts_hml.fila_intervalo where ordem = 'ORD-20261216-C0BBBBBB'")
+s3() { $PSQL -X -q -At -v ON_ERROR_STOP=1 -v ac="$AC" -v st="$1" <<'SQL'
+begin;
+select coalesce(r->>'fila', r->>'status') from (select public.pts_central('fila_resultado', jsonb_build_object('codigo','ORD-20261216-C0BBBBBB','acionamento', (:'ac')::bigint,
+  'status_http', (:'st')::int, 'resposta', 'corrida')) r) x;
+select pg_sleep(2);
+commit;
+SQL
+}
+s3 504 > "$W/h" & s3 503 > "$W/i" & wait
+h=$(head -1 "$W/h"); i=$(head -1 "$W/i")
+fe=$(q "select estado from pts_hml.fila_intervalo where ordem = 'ORD-20261216-C0BBBBBB'")
+es=$(q "select coalesce(estorno, '-') || '|' || coalesce(status_http::text, '-') from pts_hml.acionamentos_central where id = $AC")
+echo "A-01: 504 → $h · 503 → $i · fila=$fe · acionamento (estorno|status)=$es"
+if { [ "$h" = sem_retorno ] && [ "$i" = 409 ] && [ "$fe" = sem_retorno ] && [ "$es" = "-|504" ]; } || \
+   { [ "$i" = falha_envio ] && [ "$h" = 409 ] && [ "$fe" = falha_envio ] && [[ "$es" == "recusa HTTP 503"*"|503" ]]; }; then
+  echo "ok - A-01 concorrência: dois resultados do mesmo disparo → só um vale (o outro 409), estorno coerente"; else echo "FALHOU - A-01 concorrência"; falhou=1; fi
 exit $falhou

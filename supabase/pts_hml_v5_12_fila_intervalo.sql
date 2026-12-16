@@ -1,6 +1,8 @@
 -- PTS registro v5.12 (OD 016 · ORD-20261216-9B25S04M · A1 "fila por intervalo no servidor"). SÓ HOMOLOGAÇÃO, SÓ PG16 LOCAL até
 -- autorização própria do Renato (P-5, nota 145). Migração ISOLADA sobre a v5.11 (ramo entrega/ord-20261215-z22cpk2t, que exige o od015 v5.10).
 -- NÃO liga canal, NÃO concede permissão nova a ninguém, NÃO mexe em segredo, janela ou função de borda.
+-- Correções da ORD-20261216-RYEKW9NL (auditoria D3 nota 151): A-01 (só recusa COMPROVADA estorna; 408/500/502/504 = retorno ambíguo),
+-- A-02 (consumo conta a falha ambígua com status) e A-03 (TRUNCATE recusado na fila).
 --
 -- O que faz (plano PLANO-HML-A1-A3.md, ressalvas D3 notas 141/145/149):
 --  A1  ordem NOVA barrada pelo INTERVALO dentro da janela deixa de virar impedimento: entra em pts_hml.fila_intervalo ('pendente',
@@ -12,10 +14,13 @@
 --      para o Renato decidir (o /fire pode ter chegado).
 --  R-04  código inválido não entra (check); erro numa linha marca só ela 'impedida' (subtransação por linha) e a varredura segue.
 --  P-1 (teto) — ESTORNO TRANSACIONAL: o acionamento reserva o teto na reivindicação (como na v5.11) e só é ESTORNADO, na mesma
---      transação que grava o resultado, quando há prova de que NÃO houve envio aceito: recusa HTTP definitiva (4xx/5xx) ou assinatura
---      recusada antes do envio. Sem retorno (status 0, timeout) NÃO estorna (F-01: pode ter chegado). A decisão da fila conta o teto e
---      o intervalo por pts_hml._fila_consumo (consumido = sem estorno e sem falha HTTP com status), mais estrito que a contagem da v5.11;
---      a cancela (acionar_checar) usa o MESMO teto para qualquer ordem: acionamento sem retorno passa a contar (F-01 da nota 118).
+--      transação que grava o resultado, quando há prova de que NÃO houve envio aceito: RECUSA COMPROVADA (pts_hml._recusa_comprovada:
+--      4xx exceto 408, mais 503 e 529) ou assinatura recusada antes do envio. Sem retorno (status 0, timeout) e RETORNO AMBÍGUO
+--      (408, 500, 502, 504 e qualquer outro status fora da lista) NÃO estornam e NÃO redisparam (F-01 e A-01 da nota 151: o /fire pode
+--      ter chegado). A decisão da fila conta o teto e o intervalo por pts_hml._fila_consumo (consumido = sem estorno e não recusado
+--      de forma comprovada — A-02), mais estrito que a contagem da v5.11; a cancela (acionar_checar) usa o MESMO teto para qualquer
+--      ordem: acionamento sem retorno ou com retorno ambíguo passa a contar (F-01 da nota 118).
+--  A-03 (nota 151) — TRUNCATE recusado na fila por gatilho de instrução (o gatilho por linha não pega TRUNCATE).
 --  P-3 (volta) — a volta (procedimentos/od016_v5_12_volta.sql) NÃO apaga a fila: as pendentes viram 'devolvida' e a ordem continua
 --      pendente com reacionar/proxima_em/aviso_espera 'intervalo:' — exatamente o estado de espera da v5.11, que a dispara pela
 --      reacionar_lista. Nada se perde.
@@ -70,6 +75,11 @@ begin
 end $$;
 drop trigger if exists fila_intervalo_guarda on pts_hml.fila_intervalo;
 create trigger fila_intervalo_guarda before update or delete on pts_hml.fila_intervalo for each row execute function pts_hml._fila_guarda();
+-- A-03 (nota 151): o gatilho por linha não pega TRUNCATE; este, por instrução, pega (só o dono poderia truncar)
+create or replace function pts_hml._fila_sem_truncate() returns trigger language plpgsql as $$
+begin raise exception 'fila_intervalo: TRUNCATE recusado — a fila não se apaga (P-3, A-03)'; end $$;
+drop trigger if exists fila_intervalo_sem_truncate on pts_hml.fila_intervalo;
+create trigger fila_intervalo_sem_truncate before truncate on pts_hml.fila_intervalo for each statement execute function pts_hml._fila_sem_truncate();
 
 -- a ordem saiu de pendente por outro caminho (ciclo, cancelamento, Renato): a linha pendente fecha junto, com o motivo
 create or replace function pts_hml._fila_ordem_saiu() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$
@@ -85,11 +95,20 @@ end $$;
 drop trigger if exists ordens_fila_intervalo on pts_hml.ordens;
 create trigger ordens_fila_intervalo after update of estado on pts_hml.ordens for each row execute function pts_hml._fila_ordem_saiu();
 
--- ------------------------------------------------------------------ P-1: o que consome teto e intervalo
+-- ------------------------------------------------------------------ A-01: recusa COMPROVADA (a única que estorna)
+-- O canal disse, com status, que NÃO aceitou o /fire: 4xx (exceto 408, que é tempo esgotado e não prova nada) e 503/529
+-- (indisponível/sobrecarregado, recusa antes de processar). 408, 500, 502, 504, 3xx, 1xx e qualquer status fora daqui são
+-- AMBÍGUOS: o /fire pode ter chegado e aberto a sessão (nota 151). Status 0/nulo = sem retorno (também não é recusa).
+create or replace function pts_hml._recusa_comprovada(p_status int) returns boolean language sql immutable as $$
+  select coalesce((p_status between 400 and 499 and p_status <> 408) or p_status in (503, 529), false) $$;
+
+-- ------------------------------------------------------------------ P-1/A-02: o que consome teto e intervalo
+-- Consumido = sem estorno E não recusado de forma comprovada. A-02 (nota 151): antes, QUALQUER falha com status HTTP saía da conta
+-- (herança da v5.11), inclusive 500/502/504 da nova tentativa da v5.11 por fora da fila; agora só a recusa comprovada sai.
 create or replace function pts_hml._fila_consumo(p_agente text, p_ini timestamptz) returns table (n int, ult timestamptz)
 language sql stable security definer set search_path = pts_hml, pg_temp as $$
   select count(*)::int, max(em) from pts_hml.acionamentos_central
-   where agente = p_agente and em >= p_ini and estorno is null and not (resultado = 'falhou' and status_http is not null) $$;
+   where agente = p_agente and em >= p_ini and estorno is null and not (resultado = 'falhou' and pts_hml._recusa_comprovada(status_http)) $$;
 
 -- ------------------------------------------------------------------ F0–F7: decisão pura (sem escrita), mesma ordem da v5.11
 -- Chamar com o canal e a ordem JÁ travados (for update) na transação que vai agir sobre a decisão.
@@ -141,14 +160,14 @@ begin
     r := pts_hml._central_resultado_v511(p_acionamento, p_status, p_resposta);
     update pts_hml.fila_intervalo set estado = 'disparada', resultado = jsonb_build_object('status_http', p_status, 'v511', r) where ordem = f.ordem;
     return r || jsonb_build_object('fila', 'disparada');
-  elsif p_status between 400 and 599 then          -- recusa definitiva: não houve envio aceito → estorno na MESMA transação
+  elsif pts_hml._recusa_comprovada(p_status) then  -- A-01: recusa COMPROVADA: não houve envio aceito → estorno na MESMA transação
     r := pts_hml._central_resultado_v511(p_acionamento, p_status, p_resposta);
     update pts_hml.acionamentos_central set estorno = 'recusa HTTP ' || p_status || ' (fila A1)' where id = p_acionamento and estorno is null;
     update pts_hml.fila_intervalo set estado = 'falha_envio', motivo = 'canal recusou com ' || p_status || '; teto estornado',
       resultado = jsonb_build_object('status_http', p_status, 'v511', r) where ordem = f.ordem;
     return r || jsonb_build_object('fila', 'falha_envio', 'estorno', true);
   end if;
-  -- sem retorno (0, timeout, status estranho): se a sessão do agente já chegou, conta como aceito (regra da v5.11)
+  -- sem retorno (0, timeout) ou retorno AMBÍGUO (408/500/502/504/outros, A-01): se a sessão do agente já chegou, conta como aceito (regra da v5.11)
   select * into o from pts_hml.ordens where id = f.ordem_ref for update;
   aceito := o.estado <> 'acionada' and exists (select 1 from pts_hml.ordem_atividade x where x.ordem = o.id and x.por <> 'central'
     and x.fase in ('recebida','sessao_iniciada','execucao','conclusao','impedimento','trava')
@@ -158,18 +177,23 @@ begin
     update pts_hml.fila_intervalo set estado = 'disparada', resultado = jsonb_build_object('status_http', nullif(p_status, 0), 'v511', r, 'obs', 'sessão do agente chegou') where ordem = f.ordem;
     return r || jsonb_build_object('fila', 'disparada');
   end if;
-  -- R-02/F-01: pode ter chegado → NÃO estorna e NÃO redispara; impedimento para o Renato decidir
-  update pts_hml.acionamentos_central set status_http = null, resultado = 'falhou', concluido_em = now(),
-    resposta = left('sem retorno do canal (' || coalesce(nullif(p_status, 0)::text, 'sem status') || '): ' || coalesce(p_resposta, ''), 300)
+  -- R-02/F-01/A-01: pode ter chegado → NÃO estorna e NÃO redispara; impedimento para o Renato decidir. O status ambíguo fica
+  -- gravado (evidência) e continua consumindo o teto, porque _fila_consumo só descarta a recusa comprovada.
+  update pts_hml.acionamentos_central set status_http = nullif(p_status, 0), resultado = 'falhou', concluido_em = now(),
+    resposta = left(case when coalesce(p_status, 0) = 0 then 'sem retorno do canal (sem status): ' else 'retorno ambíguo do canal (' || p_status || '): ' end
+      || coalesce(p_resposta, ''), 300)
    where id = p_acionamento and resultado = 'pendente';
-  r := pts_hml._central_impedir(o, 'sem_retorno', 'disparo da fila A1 (acionamento ' || p_acionamento ||
-    ') sem retorno do canal; não redisparado porque pode ter chegado; o teto continua consumido; decisão do Renato');
-  update pts_hml.fila_intervalo set estado = 'sem_retorno', motivo = 'sem retorno do canal; não redisparada',
+  r := pts_hml._central_impedir(o, 'sem_retorno', 'disparo da fila A1 (acionamento ' || p_acionamento || ') ' ||
+    case when coalesce(p_status, 0) = 0 then 'sem retorno do canal' else 'com retorno ambíguo ' || p_status || ' do canal' end ||
+    '; não redisparado porque pode ter chegado; o teto continua consumido; decisão do Renato');
+  update pts_hml.fila_intervalo set estado = 'sem_retorno', motivo = case when coalesce(p_status, 0) = 0 then 'sem retorno do canal; não redisparada'
+      else 'retorno ambíguo ' || p_status || ' do canal; não redisparada (A-01)' end,
     resultado = jsonb_build_object('status_http', nullif(p_status, 0), 'impedimento', r) where ordem = f.ordem;
   insert into pts_hml.alertas (chave, tipo, agente, ordem, detalhe) values ('fila_sem_retorno:' || p_acionamento, 'ordem_impedida', o.para, o.id,
-    'fila A1: ordem ' || o.ordem_id || ' disparada sem retorno do canal; NÃO redisparada (pode ter chegado). Conferir a sessão do agente.')
+    'fila A1: ordem ' || o.ordem_id || ' disparada ' || case when coalesce(p_status, 0) = 0 then 'sem retorno' else 'com retorno ambíguo ' || p_status end ||
+    ' do canal; NÃO redisparada (pode ter chegado). Conferir a sessão do agente.')
     on conflict (chave) do nothing;
-  return jsonb_build_object('status', 200, 'aceito', false, 'fila', 'sem_retorno', 'estorno', false);
+  return jsonb_build_object('status', 200, 'aceito', false, 'fila', 'sem_retorno', 'estorno', false, 'status_http', nullif(p_status, 0));
 end $$;
 
 -- ------------------------------------------------------------------ porta v5.12
@@ -309,6 +333,7 @@ revoke all on function public.pts_central(text, jsonb), public.pts_central_v57(t
 grant execute on function public.pts_central(text, jsonb), public.pts_central_v57(text, jsonb) to service_role;
 revoke all on function public.pts_central_v512(text, jsonb) from public, anon, authenticated, service_role;
 revoke all on function pts_hml._fila_avaliar(pts_hml.ordens, pts_hml.canais), pts_hml._fila_consumo(text, timestamptz), pts_hml._fila_guarda(),
+  pts_hml._recusa_comprovada(int), pts_hml._fila_sem_truncate(),
   pts_hml._fila_ordem_saiu(), pts_hml._central_resultado(bigint, int, text), pts_hml._central_resultado_v511(bigint, int, text) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

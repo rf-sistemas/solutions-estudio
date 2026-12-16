@@ -8,6 +8,8 @@
 --  * ficam (inertes, para auditoria): a tabela fila_intervalo (com as linhas), a coluna acionamentos_central.estorno, as fases gravadas.
 begin;
 do $$ begin
+  if to_regprocedure('pts_hml._central_resultado_v512(bigint,integer,text)') is not null then
+    raise exception 'a v5.14 (T3) está aplicada; volte a v5.14 antes (procedimentos/od016_v5_14_volta.sql)'; end if;
   if exists (select 1 from pts_hml.fila_intervalo where estado = 'disparando') then
     raise exception 'há disparo da fila A1 em voo (disparando); registre o resultado do /fire ou espere o ciclo antes da volta'; end if;
 end $$;
@@ -47,6 +49,7 @@ drop trigger if exists ordens_fila_intervalo on pts_hml.ordens;
 drop function if exists pts_hml._fila_ordem_saiu();
 drop function if exists pts_hml._fila_avaliar(pts_hml.ordens, pts_hml.canais);
 drop function if exists pts_hml._fila_consumo(text, timestamptz);
--- a guarda da tabela FICA (a fila continua imutável depois da volta)
+drop function if exists pts_hml._recusa_comprovada(int);
+-- a guarda da tabela e a recusa de TRUNCATE (A-03) FICAM (a fila continua imutável depois da volta)
 notify pgrst, 'reload schema';
 commit;
