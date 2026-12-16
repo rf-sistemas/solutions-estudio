@@ -54,6 +54,8 @@ montar() {   # $1 = banco, $2 = "novo" para aplicar v5.12 + v5.13
   case "${2:-}" in
     novo|t3) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" || return 1
              if [ "$2" = t3 ]; then aplica "$1" "$RAIZ/supabase/pts_hml_v5_14_t3_sem_redisparo.sql" || return 1; fi ;;
+    a5) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" &&
+        aplica "$1" "$RAIZ/supabase/pts_hml_v5_15_fila_nao_enviado.sql" || return 1 ;;
     ant) git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_12_fila_intervalo.sql" > "$TMP/v512_ant.sql" && git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_13_registro_maestro.sql" > "$TMP/v513_ant.sql" || return 1
          aplica "$1" "$TMP/v512_ant.sql" && aplica "$1" "$TMP/v513_ant.sql" || return 1 ;;
   esac
@@ -104,5 +106,21 @@ if montar t7 novo; then
   [[ "$n8" == *"fail=0"* && "$n8" == *"skipped=0"* ]] && marca "ok função central_v512 (assinatura antes do /fire, fila_resultado sempre; unidade + integração PG16): $n8" || { grep -E "not ok|Error|assert" "$TMP/n8" | head -8; marca "FALHOU função central_v512: $n8"; }
 else marca "FALHOU ao montar t7"; fi
 
-echo; echo "RESUMO ORD-20261216-9B25S04M + ORD-20261216-RYEKW9NL:"; printf '  %s\n' "${RES[@]}"
+# 8 A5 (ORD-20261216-QB798VR7): v5.15 proposta + patch da função (O-1 sem falso consumo, O-2 redirect manual, O-3 503/529 sem prova de origem)
+if montar t8 a5; then
+  roda t8 10_testes_a1.sql FIM_A1_OK "A5 regressão A1 com v5.15"
+  roda t8 15_testes_a01.sql FIM_A01_OK "A5 regressão A-01/A-02/A-03 com v5.15"
+else marca "FALHOU ao montar t8 (v5.15)"; fi
+if montar t9 a5; then
+  n9=$(cd "$RAIZ" && PGHOST=$TMP PGPORT=$PORTA PGUSER=$PGU PGDATABASE=t9 A5_V515=1 node --test supabase/functions/pts-hml/central_a5.test.mjs 2>&1 | tee "$TMP/n9" | awk '/^# (pass|fail|skipped)/{printf "%s=%s ", $2, $3}')
+  [[ "$n9" == *"fail=0"* && "$n9" == *"skipped=0"* ]] && marca "ok A5 função (O-1/O-2/O-3 unidade + integração PG16 com v5.15 e volta da v5.15): $n9" || { grep -A25 "not ok" "$TMP/n9" | head -30; marca "FALHOU A5 função: $n9"; }
+else marca "FALHOU ao montar t9"; fi
+if montar t10 a5; then out=$(PSQL="$PSQL -d t10" bash "$T/45_concorrencia_a5.sh" 2>&1); echo "$out"
+  [[ "$out" == *"ok - A5 concorrência"* ]] && marca "ok A5 concorrência real 2 sessões (nao_enviado × 504)" || marca "FALHOU A5 concorrência"; fi
+# 9 verificação pós-A4 (só leitura) no banco com v5.12 + v5.13: todas as linhas ok = true
+if montar t11 novo; then out=$(cd "$T" && $PSQL -d t11 -At -F ' | ' -v ON_ERROR_STOP=1 -f 70_verificacao_pos_a4.sql 2>&1); echo "$out"
+  nt=$(echo "$out" | grep -c ' | t$'); nf=$(echo "$out" | grep -c ' | f$\|ERROR')
+  [ "$nf" = 0 ] && [ "$nt" -ge 16 ] && marca "ok verificação pós-A4 só leitura: $nt/$nt itens" || marca "FALHOU verificação pós-A4 ($nt ok, $nf falhas)"; fi
+
+echo; echo "RESUMO ORD-20261216-9B25S04M + ORD-20261216-RYEKW9NL + ORD-20261216-QB798VR7 (A5):"; printf '  %s\n' "${RES[@]}"
 exit $falhou

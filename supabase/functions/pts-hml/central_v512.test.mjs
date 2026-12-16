@@ -8,6 +8,7 @@ import { cicloFilaV512, corpoFire, fireCanal, filaLigada } from "./central_v512.
 
 const ORD = (c) => ({ versao: "ORD/1", ordem_id: c, para: "dev1-claude" });
 const G = (c, ac = 7) => ({ acionar: true, acionamento: ac, agente: "dev1-claude", tipo: "claude_code_api", codigo: c, ordem_id: c, id: 1, ord: ORD(c), assinatura: { sig: "x" } });
+const H = (o) => ({ get: (k) => o[k.toLowerCase()] ?? null });
 const URL = "https://api.anthropic.com/v1/claude_code/routines/trig_teste01/fire";
 const envLigado = (k) => ({ CENTRAL_FILA_A1: "1", CENTRAL_FIRE_URL_DEV1_CLAUDE: URL, CENTRAL_FIRE_TOKEN_DEV1_CLAUDE: "tok-teste" })[k];
 function falso(disparar, ops = []) {
@@ -47,7 +48,7 @@ test("/fire depois da conferência e SEMPRE fila_resultado com o status real (2x
   const casos = [
     [async () => ({ status: 200, text: async () => "ok" }), envLigado, 200, true],
     [async () => ({ status: 504, text: async () => "Gateway Timeout" }), envLigado, 504, true],
-    [async () => ({ status: 503, text: async () => "indisponível" }), envLigado, 503, true],
+    [async () => ({ status: 503, headers: H({ "request-id": "req_1" }), text: async () => '{"type":"error","error":{"type":"overloaded_error"}}' }), envLigado, 503, true],
     [async () => { throw new Error("timeout"); }, envLigado, 0, true],
     [async () => ({ status: 200, text: async () => "" }), (k) => (k === "CENTRAL_FILA_A1" ? "1" : undefined), 0, false],
   ];
@@ -56,7 +57,8 @@ test("/fire depois da conferência e SEMPRE fila_resultado com o status real (2x
     const r = await cicloFilaV512(async (op, p) => { seq.push(op); ops.push([op, p]); return op === "fila_varrer" ? { disparar: [g] } : { status: 200 }; },
       { conferir: async () => { seq.push("conferir"); return { ok: true }; }, fetch: async (u, i) => { seq.push("fire"); return fetch(u, i); }, env });
     assert.deepEqual(seq, enviado ? ["fila_varrer", "conferir", "fire", "fila_resultado"] : ["fila_varrer", "conferir", "fila_resultado"]);
-    assert.deepEqual({ ...ops.at(-1)[1], resposta: undefined }, { codigo: "ORD-20261216-UN000010", acionamento: 42, status_http: status, resposta: undefined });
+    assert.deepEqual({ ...ops.at(-1)[1], resposta: undefined, nao_enviado: undefined, motivo: undefined }, { codigo: "ORD-20261216-UN000010", acionamento: 42, status_http: status, resposta: undefined, nao_enviado: undefined, motivo: undefined });
+    assert.equal(ops.at(-1)[1].nao_enviado, enviado ? undefined : "true", "O-1: sem segredo = nao_enviado");
     assert.equal(r.disparos[0].status, status);
   }
 });

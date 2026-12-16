@@ -13,11 +13,13 @@
 //     Quem decide estorno, sem_retorno ou disparada é o banco (A-01: só recusa comprovada estorna). Se nem o fila_resultado chegar
 //     ao banco, a linha fica 'disparando' e o ciclo da v5.11 a fecha em 2 min como sem retorno — nunca há redisparo.
 //  4. o /fire leva só o aviso (nunca token, segredo ou instrução); URL do canal só nos formatos permitidos.
+// A5 (ORD-20261216-QB798VR7, patch LOCAL, não implantado): O-1 sem URL/token = nao_enviado, sem falso consumo (exige v5.15 no banco;
+// sem ela, conservador); O-2 redirect manual; O-3 503/529 sem prova de origem = sem retorno. Ver docs/acionamento/ord-20261216-qb798vr7.md.
 // deno-lint-ignore-file no-explicit-any
 
 export type Rpc = (op: string, p: Record<string, unknown>) => Promise<any>;
 export type Conferir = (o: { ordem_id: string; ord: any; assinatura: any }) => Promise<{ ok: boolean; motivo?: string }>;
-export type Fetch = (url: string, init: RequestInit) => Promise<{ status: number; text: () => Promise<string> }>;
+export type Fetch = (url: string, init: RequestInit) => Promise<{ status: number; text: () => Promise<string>; type?: string; headers?: { get: (k: string) => string | null } }>;
 export type Deps = { conferir: Conferir; fetch: Fetch; env: (k: string) => string | undefined; agora?: () => number };
 
 export const URL_OK: Record<string, RegExp> = {
@@ -36,19 +38,45 @@ export function corpoFire(tipo: string, codigo: string) {
 /** chave da fila na função: só "1" liga */
 export const filaLigada = (env: (k: string) => string | undefined) => env("CENTRAL_FILA_A1") === "1";
 
-/** o /fire de um disparo reivindicado pela varredura. Nunca lança: falha vira status 0 com o motivo. */
+/** A5 O-3 (ORD-20261216-QB798VR7): 503/529 só valem como RECUSA COMPROVADA quando há prova de que vieram do próprio canal (e não de
+ *  um proxy/balanceador no caminho, que pode ter repassado o pedido). Prova = cabeçalho de requisição do canal E, na API da Anthropic,
+ *  corpo JSON de erro da própria API. Sem prova, a função manda status 0 (sem retorno: sem estorno, sem redisparo) e o status real
+ *  vai no texto da resposta, como evidência. Funciona também com o banco só na v5.12 (conservador nos dois casos). */
+export function origemComprovada(tipo: string, status: number, headers: { get: (k: string) => string | null } | undefined, corpo: string): boolean {
+  if (status !== 503 && status !== 529) return true;
+  const h = (k: string) => { try { return headers?.get(k) ?? null; } catch { return null; } };
+  if (tipo === "claude_code_api") {
+    if (!h("request-id")) return false;
+    try { const j = JSON.parse(corpo); return j?.type === "error" && typeof j?.error?.type === "string"; } catch { return false; }
+  }
+  if (tipo === "github_dispatch") return !!h("x-github-request-id");
+  return false;
+}
+
+/** o /fire de um disparo reivindicado pela varredura. Nunca lança: falha vira status 0 com o motivo.
+ *  A5 O-1: sem URL/token (ou URL fora do formato) NÃO há envio: devolve enviado=false e o motivo; o ciclo manda nao_enviado ao banco
+ *  (v5.15: estorno + impedimento 'canal', sem falso consumo do teto).
+ *  A5 O-2: redirect MANUAL — redirecionamento nunca é seguido (o token não vai para outro endereço); 3xx/opaqueredirect = retorno
+ *  ambíguo (o canal recebeu o pedido), sem estorno nem redisparo. */
 export async function fireCanal(g: any, deps: Pick<Deps, "fetch" | "env">): Promise<{ status: number; resposta: string; enviado: boolean }> {
   const nome = String(g?.agente ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
   const url = deps.env("CENTRAL_FIRE_URL_" + nome) || "", tok = deps.env("CENTRAL_FIRE_TOKEN_" + nome) || "";
-  if (!url || !tok) return { status: 0, resposta: "canal sem URL/token nos segredos da função", enviado: false };
-  if (!URL_OK[g.tipo]?.test(url)) return { status: 0, resposta: "URL do canal fora do formato", enviado: false };
+  if (!url || !tok) return { status: 0, resposta: "canal sem URL/token nos segredos da função; nada enviado", enviado: false };
+  if (!URL_OK[g.tipo]?.test(url)) return { status: 0, resposta: "URL do canal fora do formato; nada enviado", enviado: false };
   try {
     const headers: Record<string, string> = g.tipo === "claude_code_api"
       ? { Authorization: "Bearer " + tok, "anthropic-beta": "experimental-cc-routine-2026-04-01", "anthropic-version": "2023-06-01", "Content-Type": "application/json" }
       : { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "solutions-estudio" };
-    const r = await deps.fetch(url, { method: "POST", headers, body: JSON.stringify(corpoFire(g.tipo, g.ordem_id)), signal: AbortSignal.timeout(15000) });
+    const r = await deps.fetch(url, { method: "POST", headers, redirect: "manual", body: JSON.stringify(corpoFire(g.tipo, g.ordem_id)), signal: AbortSignal.timeout(15000) });
+    const st = Number.isInteger(r.status) ? r.status : 0;
+    if (r.type === "opaqueredirect" || (st >= 300 && st <= 399)) {
+      return { status: st >= 300 && st <= 399 ? st : 0, resposta: "redirecionamento não seguido (O-2): retorno ambíguo", enviado: true };
+    }
     let txt = ""; try { txt = (await r.text()).slice(0, 300); } catch { txt = "(corpo ilegível)"; }
-    return { status: Number.isInteger(r.status) ? r.status : 0, resposta: txt, enviado: true };
+    if (!origemComprovada(g.tipo, st, r.headers, txt)) {
+      return { status: 0, resposta: ("HTTP " + st + " sem prova de origem no canal (proxy?), tratado como sem retorno (O-3): " + txt).slice(0, 300), enviado: true };
+    }
+    return { status: st, resposta: txt, enviado: true };
   } catch (e) {
     return { status: 0, resposta: "falha de rede ou tempo esgotado: " + String((e as Error)?.message ?? e).slice(0, 120), enviado: true };
   }
@@ -81,7 +109,12 @@ export async function cicloFilaV512(rpc: Rpc, deps: Deps) {
     }
     // 3. /fire e SEMPRE o resultado de volta
     const f = await fireCanal(g, deps);
-    disparos.push({ ordem: codigo, enviado: f.enviado, status: f.status, banco: await devolver(rpc, { codigo, acionamento, status_http: f.status, resposta: f.resposta }) });
+    if (!f.enviado) {   // O-1: nada saiu da função → nao_enviado (v5.15 estorna); com o banco só na v5.12 vira status 0 (conservador)
+      disparos.push({ ordem: codigo, enviado: false, status: 0, motivo: f.resposta,
+        banco: await devolver(rpc, { codigo, acionamento, nao_enviado: "true", status_http: 0, motivo: f.resposta.slice(0, 200), resposta: f.resposta }) });
+      continue;
+    }
+    disparos.push({ ordem: codigo, enviado: true, status: f.status, banco: await devolver(rpc, { codigo, acionamento, status_http: f.status, resposta: f.resposta }) });
   }
   return { fila: "ligada", varredura: { impedidas: v?.impedidas, esperando: v?.esperando, puladas: v?.puladas, erros: v?.erros }, disparos };
 }
