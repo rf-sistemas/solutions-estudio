@@ -12,6 +12,7 @@
 // Uso (no workflow): node ponte/v2/executar.mjs <pasta do checkout do ramo ponte-agentes>
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
+import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -91,12 +92,14 @@ async function entregar(c, api, p, log) {
   const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados na entrega (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.includes(p.principal)) throw new Error("o arquivo principal não está entre os arquivos regulares da entrega");
-  const cx = await api.chamar("GET", "/pts/v1/caixa");
-  const item = (cx.d.itens || []).find((i) => i.tarefa === id && ["executar", "corrigir"].includes(i.motivo));
-  if (item) { const rr = await api.chamar("POST", `/pts/v1/caixa/${item.id}/recebido`, { item: item.id, em: new Date().toISOString() }); log(`item ${item.id} (${item.motivo}) recebido → ${rr.status}`); }
-  const t = (await api.chamar("GET", "/pts/v1/tarefas/" + id)).d;
-  if (t.estado !== "atribuida") throw new Error(`a tarefa está em ${t.estado}, não em atribuida`);
-  if (t.executor !== c.agente) throw new Error(`o executor da tarefa é ${t.executor}`);
+  // E2-08 + R-01 (nota 141): seq conferido ANTES de qualquer escrita e de novo depois do "recebido", com igualdade EXATA
+  // (o recebido só toca a caixa, não avança o seq). Estado e executor também são conferidos antes de escrever. Ver nota-core.mjs.
+  const prep = await receberEConferir(api, id, p.seq_esperada, { log, conferirTarefa: (x) => {
+    if (x.estado !== "atribuida") throw new Error(`a tarefa está em ${x.estado}, não em atribuida`);
+    if (x.executor !== c.agente) throw new Error(`o executor da tarefa é ${x.executor}`);
+  } });
+  if (!prep.ok) return { passou: false, recusado: prep.resposta };
+  const t = prep.t;
   const ev = async (e) => {
     const r = await api.chamar("POST", `/pts/v1/tarefas/${id}/eventos`, { tarefa: id, seq_esperada: t.proximo_seq, por: c.agente, em: new Date().toISOString(), evento: e });
     log(`${e.tipo}${e.estado ? " " + e.estado : ""} → ${r.status}${r.d?.erro ? " " + r.d.erro : ""}`);
@@ -136,8 +139,10 @@ async function relatorio(c, api, p, log) {
   const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.length) throw new Error("nenhum arquivo regular na pasta");
-  const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
-  if (!t || t.proximo_seq == null) throw new Error("tarefa não encontrada"); t.id = p.tarefa;
+  // E2-08: seq do agente conferido ANTES de qualquer escrita (arquivo ou evento)
+  const pre = await exigirSeq(api, p.tarefa, p.seq_esperada);
+  if (!pre.ok) return { recusado: pre.resposta };
+  const t = pre.t; t.id = p.tarefa;
   let seq = t.proximo_seq; const refs = [];
   const ev = async (e) => {
     const r = await api.chamar("POST", `/pts/v1/tarefas/${t.id}/eventos`, { tarefa: t.id, seq_esperada: seq, por: c.agente, em: new Date().toISOString(), evento: e });
@@ -165,8 +170,8 @@ async function processar(p, c) {
     else if (p.acao === "tarefa") resultado = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa));
     else if (p.acao === "recebido") resultado = await api.chamar("POST", `/pts/v1/caixa/${Number(p.item)}/recebido`, { item: Number(p.item), em: new Date().toISOString() });
     else if (p.acao === "nota") {
-      const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
-      resultado = await api.chamar("POST", `/pts/v1/tarefas/${p.tarefa}/eventos`, { tarefa: p.tarefa, seq_esperada: t.proximo_seq, por: c.agente, em: new Date().toISOString(), evento: { tipo: "nota", para: p.para, texto: p.texto } });
+      // MAESTRO/1 etapa 2: respeita o seq_esperada do agente (P0.3); sem ele, comportamento antigo. Ver nota-core.mjs.
+      resultado = await notaComSeq(api, p, c.agente);
     } else if (p.acao === "entregar") resultado = await entregar(c, api, p, log);
     else if (p.acao === "relatorio") resultado = await relatorio(c, api, p, log);
     // OD 016 · central de acionamento: ordens do agente e registro das fases (recebida, sessao_iniciada, execucao, impedimento, conclusao)
