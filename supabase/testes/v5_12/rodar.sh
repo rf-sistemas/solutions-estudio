@@ -56,10 +56,13 @@ montar() {   # $1 = banco, $2 = "novo" para aplicar v5.12 + v5.13
              if [ "$2" = t3 ]; then aplica "$1" "$RAIZ/supabase/pts_hml_v5_14_t3_sem_redisparo.sql" || return 1; fi ;;
     a5) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" &&
         aplica "$1" "$RAIZ/supabase/pts_hml_v5_15_fila_nao_enviado.sql" || return 1 ;;
+    a5ant) aplica "$1" "$RAIZ/supabase/pts_hml_v5_12_fila_intervalo.sql" && aplica "$1" "$RAIZ/supabase/pts_hml_v5_13_registro_maestro.sql" || return 1
+           git -C "$RAIZ" show "$A5ANT:supabase/pts_hml_v5_15_fila_nao_enviado.sql" > "$TMP/v515_ant.sql" && aplica "$1" "$TMP/v515_ant.sql" || return 1 ;;
     ant) git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_12_fila_intervalo.sql" > "$TMP/v512_ant.sql" && git -C "$RAIZ" show "$ANT:supabase/pts_hml_v5_13_registro_maestro.sql" > "$TMP/v513_ant.sql" || return 1
          aplica "$1" "$TMP/v512_ant.sql" && aplica "$1" "$TMP/v513_ant.sql" || return 1 ;;
   esac
 }
+A5ANT=2583684e053c3ad6f562b34bc47f0fdb44363e05   # v5.15 antes do R-2 (ORD-20261216-QB798VR7, nota 158)
 ANT=ccf8aba1b15447818b981b603735ca00207e98c2   # entrega anterior (ORD-20261216-9B25S04M), auditada na nota 151
 roda() {   # $1 banco, $2 arquivo, $3 marca de fim, $4 rótulo
   (cd "$T" && $PSQL -d "$1" -o /dev/null -f "$2") > "$TMP/out" 2>&1
@@ -117,10 +120,34 @@ if montar t9 a5; then
 else marca "FALHOU ao montar t9"; fi
 if montar t10 a5; then out=$(PSQL="$PSQL -d t10" bash "$T/45_concorrencia_a5.sh" 2>&1); echo "$out"
   [[ "$out" == *"ok - A5 concorrência"* ]] && marca "ok A5 concorrência real 2 sessões (nao_enviado × 504)" || marca "FALHOU A5 concorrência"; fi
-# 9 verificação pós-A4 (só leitura) no banco com v5.12 + v5.13: todas as linhas ok = true
-if montar t11 novo; then out=$(cd "$T" && $PSQL -d t11 -At -F ' | ' -v ON_ERROR_STOP=1 -f 70_verificacao_pos_a4.sql 2>&1); echo "$out"
-  nt=$(echo "$out" | grep -c ' | t$'); nf=$(echo "$out" | grep -c ' | f$\|ERROR')
-  [ "$nf" = 0 ] && [ "$nt" -ge 16 ] && marca "ok verificação pós-A4 só leitura: $nt/$nt itens" || marca "FALHOU verificação pós-A4 ($nt ok, $nf falhas)"; fi
+# 9 verificação pós-A4 / pós-T3: UMA consulta (R-1, nota 158), 16 linhas, todas ok = true e total "16 de 16"
+verif() {   # $1 banco, $2 arquivo, $3 rótulo
+  local out nt nf ns; out=$(cd "$T" && $PSQL -d "$1" -At -F ' | ' -v ON_ERROR_STOP=1 -f "$2" 2>&1); echo "$out"
+  ns=$(echo "$out" | grep -c ' | [tf] | '); nt=$(echo "$out" | grep -c ' | t | 16 de 16$'); nf=$(echo "$out" | grep -c ' | f | \|ERROR')
+  [ "$ns" = 16 ] && [ "$nt" = 16 ] && [ "$nf" = 0 ] && marca "ok $3: 1 consulta, 16/16 linhas true" || marca "FALHOU $3 ($ns linhas, $nt ok, $nf falhas)"
+}
+if montar t11 novo; then verif t11 70_verificacao_pos_a4.sql "verificação pós-A4"; fi
+if montar t12 t3; then verif t12 71_verificacao_pos_t3.sql "verificação pós-T3"; fi
+# 10 R-2 (nota 158): estorno do nao_enviado só com exatamente 1 acionamento pendente; contraprova na v5.15 anterior (2583684)
+if montar t13 a5; then out=$(PSQL="$PSQL -d t13" bash "$T/46_teste_r2.sh" 2>&1); echo "$out"
+  [[ "$out" == *"ok - R-2"* ]] && marca "ok R-2 v5.15 corrigida: 409 sem escrita" || marca "FALHOU R-2"; fi
+if montar t14 a5ant; then out=$(PSQL="$PSQL -d t14" bash "$T/46_teste_r2.sh" 2>&1); echo "$out"
+  [[ "$out" == *"FALHOU - R-2"* ]] && marca "ok contraprova R-2: FALHA na v5.15 anterior (2583684) e PASSA na corrigida" || marca "FALHOU contraprova R-2 (a v5.15 anterior não falhou)"; fi
 
-echo; echo "RESUMO ORD-20261216-9B25S04M + ORD-20261216-RYEKW9NL + ORD-20261216-QB798VR7 (A5):"; printf '  %s\n' "${RES[@]}"
+# 11 O-4 · teste REAL no Deno (nota 158): a MESMA peça e os MESMOS testes rodam no runtime da função (Deno 2), sem rede e sem segredo.
+#   Só roda onde o Deno estiver instalado e autorizado (ambiente isolado; ver docs/acionamento/a4-assistida.md §5). Sem Deno: PENDENTE, não falha.
+if command -v deno >/dev/null 2>&1; then
+  dv=$(deno --version | head -1)
+  (cd "$RAIZ/supabase/functions/pts-hml" && deno check central_v512.ts) > "$TMP/dc" 2>&1 && marca "ok Deno real: deno check central_v512.ts ($dv)" || { tail -5 "$TMP/dc"; marca "FALHOU Deno real: deno check"; }
+  for par in "t15 novo central_v512.test.mjs" "t16 a5 central_a5.test.mjs"; do set -- $par
+    if montar "$1" "$2"; then
+      (cd "$RAIZ/supabase/functions/pts-hml" && PGHOST=$TMP PGPORT=$PORTA PGUSER=$PGU PGDATABASE=$1 A5_V515=$([ "$2" = a5 ] && echo 1) \
+        deno test --no-prompt --allow-run=psql --allow-env --allow-read "$3") > "$TMP/dt" 2>&1
+      rd=$?; res=$(grep -E "^(ok|FAILED) \|" "$TMP/dt" | tail -1)
+      [ $rd = 0 ] && marca "ok Deno real: deno test $3 → $res" || { tail -15 "$TMP/dt"; marca "FALHOU Deno real: deno test $3 → $res"; }
+    else marca "FALHOU ao montar $1 para o Deno"; fi
+  done
+else marca "PENDENTE Deno real (O-4): deno não instalado neste ambiente — rodar com Deno 2 num ambiente isolado autorizado"; fi
+
+echo; echo "RESUMO 9B25S04M + RYEKW9NL + QB798VR7 (A5) + A4 assistida (R-1/R-2, nota 158):"; printf '  %s\n' "${RES[@]}"
 exit $falhou

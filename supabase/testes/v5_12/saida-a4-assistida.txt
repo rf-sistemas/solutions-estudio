@@ -1,0 +1,103 @@
+od015 = 4b75844b5ae74fb86e16d83c930211b8bde3d4c1
+v5.11 = origin/entrega/ord-20261215-z22cpk2t
+/tmp/base/v511
+este ramo = 2583684e053c3ad6f562b34bc47f0fdb44363e05
+== ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+== ok A1 fila por intervalo (v5.12): 77 asserções
+== ok A-01/A-02/A-03 fila: ambíguo sem estorno nem redisparo, recusa comprovada estorna, teto, truncate: 31 asserções
+== ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+== ok volta sem perda + reaplicação: 19 asserções
+== ok A-03 MAESTRO: truncate recusado + nota-âncora do PTS: 10 asserções
+== ok T3 proposta v5.14: sem redisparo em retorno incerto + volta v5.14→v5.13→v5.12: 24 asserções
+A1-2: sessão A disparou=1 · sessão B disparou=0 · linhas disparando=1 · acionamentos de B=1
+ok - A1-2 concorrência: 2 sessões, disparo único
+A3-1: sessão A=201 · sessão B=409 · seq 2→3 · registros=1
+ok - A3-1 concorrência: mesmo seq → 201/409, seq +1
+A3-4: sessão A=201 · sessão B=200 · registros=1 · eventos PTS=1
+ok - A3-4 concorrência: mesma chave → 201/200 repetido, 1 linha
+ok - cadeia MAESTRO íntegra depois das corridas
+A-01: 504 → sem_retorno · 503 → 409 · fila=sem_retorno · acionamento (estorno|status)=-|504
+ok - A-01 concorrência: dois resultados do mesmo disparo → só um vale (o outro 409), estorno coerente
+== ok concorrência real 2 sessões: 5/5
+== ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+== ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+== ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok contraprova 53_contraprova_a01_504: FALHA na v5.12 anterior (ccf8aba1: 504 estornava) e PASSA na corrigida
+== ok contraprova 54_contraprova_t3: FALHA sem a v5.14 (a v5.11 agenda nova tentativa) e PASSA com a v5.14 proposta
+== ok node (regressão A2): pass=9 fail=0 
+== ok função central_v512 (assinatura antes do /fire, fila_resultado sempre; unidade + integração PG16): pass=6 fail=0 skipped=0 
+== ok A5 regressão A1 com v5.15: 77 asserções
+== ok A5 regressão A-01/A-02/A-03 com v5.15: 31 asserções
+== ok A5 função (O-1/O-2/O-3 unidade + integração PG16 com v5.15 e volta da v5.15): pass=4 fail=0 skipped=0 
+A5 corrida: nao_enviado → impedida · 504 → 409 · fila=impedida · acionamento (estorno|status)=nada enviado: canal sem configuração na função|-
+ok - A5 concorrência: nao_enviado × 504 do mesmo disparo → só um vale (o outro 409), estorno coerente
+== ok A5 concorrência real 2 sessões (nao_enviado × 504)
+1 | v5.12 portas novas | t | 16 de 16
+2 | v5.13 portas novas | t | 16 de 16
+3 | A-01 504 é ambíguo | t | 16 de 16
+4 | A-01 503 é recusa | t | 16 de 16
+5 | A-01 408 é ambíguo | t | 16 de 16
+6 | nada novo exposto: v512 fora do service_role | t | 16 de 16
+7 | nada novo exposto: anon sem pts_central | t | 16 de 16
+8 | nada novo exposto: authenticated sem pts_central | t | 16 de 16
+9 | porta antiga mantida: service_role com pts_central | t | 16 de 16
+10 | RLS ligada na fila e no MAESTRO | t | 16 de 16
+11 | TRUNCATE recusado (gatilhos) | t | 16 de 16
+12 | fila vazia logo após aplicar (nada em voo) | t | 16 de 16
+13 | v5.14 (T3) NÃO aplicada na A4 | t | 16 de 16
+14 | v5.15 (A5) NÃO aplicada na A4 | t | 16 de 16
+15 | MAESTRO íntegro na DEV102 | t | 16 de 16
+16 | central de antes responde (reacionar_lista) | t | 16 de 16
+== ok verificação pós-A4: 1 consulta, 16/16 linhas true
+1 | v5.12 portas novas | t | 16 de 16
+2 | v5.13 portas novas | t | 16 de 16
+3 | A-01 504 é ambíguo | t | 16 de 16
+4 | A-01 503 é recusa | t | 16 de 16
+5 | A-01 408 é ambíguo | t | 16 de 16
+6 | nada novo exposto: v512 fora do service_role | t | 16 de 16
+7 | nada novo exposto: anon sem pts_central | t | 16 de 16
+8 | nada novo exposto: authenticated sem pts_central | t | 16 de 16
+9 | porta antiga mantida: service_role com pts_central | t | 16 de 16
+10 | RLS ligada na fila e no MAESTRO | t | 16 de 16
+11 | TRUNCATE recusado (gatilhos) | t | 16 de 16
+12 | fila vazia logo após aplicar (nada em voo) | t | 16 de 16
+13 | v5.14 (T3) aplicada | t | 16 de 16
+14 | v5.15 (A5) NÃO aplicada | t | 16 de 16
+15 | MAESTRO íntegro na DEV102 | t | 16 de 16
+16 | central de antes responde (reacionar_lista) | t | 16 de 16
+== ok verificação pós-T3: 1 consulta, 16/16 linhas true
+R-2: resposta=409 · antes=disparando|acionada|aceito/-/200|0|3 · depois=disparando|acionada|aceito/-/200|0|3
+ok - R-2: acionamento já não pendente → 409 e nada gravado (fila, ordem, acionamento, alertas, atividade iguais)
+== ok R-2 v5.15 corrigida: 409 sem escrita
+R-2: resposta=200 · antes=disparando|acionada|aceito/-/200|0|3 · depois=impedida|impedida|aceito/-/200|1|4
+FALHOU - R-2: esperado 409 sem escrita
+== ok contraprova R-2: FALHA na v5.15 anterior (2583684) e PASSA na corrigida
+== PENDENTE Deno real (O-4): deno não instalado neste ambiente — rodar com Deno 2 num ambiente isolado autorizado
+
+RESUMO 9B25S04M + RYEKW9NL + QB798VR7 (A5) + A4 assistida (R-1/R-2, nota 158):
+  ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+  ok A1 fila por intervalo (v5.12): 77 asserções
+  ok A-01/A-02/A-03 fila: ambíguo sem estorno nem redisparo, recusa comprovada estorna, teto, truncate: 31 asserções
+  ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+  ok volta sem perda + reaplicação: 19 asserções
+  ok A-03 MAESTRO: truncate recusado + nota-âncora do PTS: 10 asserções
+  ok T3 proposta v5.14: sem redisparo em retorno incerto + volta v5.14→v5.13→v5.12: 24 asserções
+  ok concorrência real 2 sessões: 5/5
+  ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+  ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+  ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok contraprova 53_contraprova_a01_504: FALHA na v5.12 anterior (ccf8aba1: 504 estornava) e PASSA na corrigida
+  ok contraprova 54_contraprova_t3: FALHA sem a v5.14 (a v5.11 agenda nova tentativa) e PASSA com a v5.14 proposta
+  ok node (regressão A2): pass=9 fail=0 
+  ok função central_v512 (assinatura antes do /fire, fila_resultado sempre; unidade + integração PG16): pass=6 fail=0 skipped=0 
+  ok A5 regressão A1 com v5.15: 77 asserções
+  ok A5 regressão A-01/A-02/A-03 com v5.15: 31 asserções
+  ok A5 função (O-1/O-2/O-3 unidade + integração PG16 com v5.15 e volta da v5.15): pass=4 fail=0 skipped=0 
+  ok A5 concorrência real 2 sessões (nao_enviado × 504)
+  ok verificação pós-A4: 1 consulta, 16/16 linhas true
+  ok verificação pós-T3: 1 consulta, 16/16 linhas true
+  ok R-2 v5.15 corrigida: 409 sem escrita
+  ok contraprova R-2: FALHA na v5.15 anterior (2583684) e PASSA na corrigida
+  PENDENTE Deno real (O-4): deno não instalado neste ambiente — rodar com Deno 2 num ambiente isolado autorizado
