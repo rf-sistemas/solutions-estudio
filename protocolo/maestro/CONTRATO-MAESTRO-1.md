@@ -53,18 +53,18 @@ Agentes: `dev1-claude`, `desenvolvedor-2`, `desenvolvedor-3`, `joana`, `central`
 
 | Regra | Exige |
 |---|---|
-| **M1** schema | forma exata; campo não previsto é recusado; commit sempre completo |
+| **M1** schema | forma exata; campo não previsto é recusado; commit sempre completo; todo instante (`em`, `leitura.lido_em`, `evidencias[].em`) precisa existir no calendário (regex + `Date.parse` finito + ida-e-volta ISO — D3-M1) |
 | **M2** id | `MEV-` + 24 hex do sha256 do canônico **sem** `id`, `em` e `integridade` — reenvio do mesmo conteúdo tem o mesmo id |
 | **M3** canônico único | número sem expoente e finito (mesmo motivo do SELO-PTS/1.1) |
 | **M4** ordem | ordem com `pode_executar = true`, mesmo código e mesma tarefa; ordem `informar` só admite `impedimento` |
 | **M5** identidade | chave publicada, `ativa`, do mesmo agente, impressão confere, Ed25519 sobre o canônico sem `integridade` |
-| **M6** papéis | entrega/correção só do executor (`ordem.para`) para o revisor; parecer só do revisor (D3), nunca do executor (R-PTS-02/09), para o executor; ninguém fala consigo |
-| **M7** destino | destinos ativos por padrão: D1, D3, Joana, central, Renato. **D2 fora** até autorização |
+| **M6** papéis | entrega/correção só do executor (`ordem.para`) para o revisor; parecer só do revisor (D3), nunca do executor (R-PTS-02/09), para o executor; ninguém fala consigo; **impedimento** (e a fase que ele gera) só do executor da ordem ou de central/Joana/Renato (D3-M3) |
+| **M7** destino e emissor | agentes ativos por padrão: D1, D3, Joana, central, Renato. **D2 fora** até autorização — vale para `para` **e** para `de` (agente desligado não emite, mesmo com chave ativa — D3-M2) |
 | **M8** alvo | ramo = `entrega/<ordem em minúsculas>`; repositório permitido (padrão: só `rf-sistemas/solutions-estudio`) |
 | **M9** entrega | testes `aprovado`, com itens, nenhum em falha, evidência do commit (R-PTS-03). Sem isso é **impedimento** |
 | **M10** parecer | reprovado ⇒ ≥1 achado com correção exigida; aprovado ⇒ nenhum bloqueante nem correção exigida; bloqueante sempre exigido; ids únicos; responde a uma entrega/correção aceita, sobre o mesmo commit |
 | **M11** correção | responde a parecer reprovado aceito; trata **todo** achado exigido; não inventa achado; commit novo; `ciclo` = nº de reprovações; máx. 3 ciclos (depois decide o Renato) |
-| **M12** P0.3 | ver §5 |
+| **M12** P0.3 | ver §5; fail-closed: instante inválido (ou relógio inválido) recusa em vez de pular as checagens de tempo (D3-M1) |
 | **M13** limites | ≤ 30 eventos por ordem; ≤ 20.000 bytes (limite da ponte v2) |
 | **M14** custo | ver §6 |
 
