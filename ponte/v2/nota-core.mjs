@@ -45,3 +45,28 @@ export async function notaComSeq(api, p, agente, agoraIso = new Date().toISOStri
   const r = await api.chamar("POST", `/pts/v1/tarefas/${p.tarefa}/eventos`, { tarefa: p.tarefa, seq_esperada: seq, por: agente, em: agoraIso, evento: { tipo: "nota", para: p.para, texto: p.texto } });
   return r.status === 409 ? { ...r, d: { ...(r.d || {}), origem: "pts-hml", seq_esperada: seq } } : r;
 }
+
+/**
+ * R-01 (nota 141 do D3, ORD-20261216-Y0LRK9VL): preparo da ação "entregar" — igualdade EXATA do seq, mesmo com item na caixa.
+ * No SQL (pts_hml_v3, op 'recebido') o "recebido" só atualiza pts_hml.caixa; NÃO grava evento e NÃO avança o seq da tarefa.
+ * Por isso não existe mais a tolerância "proximo_seq = seq_esperada + 1 quando há item": qualquer diferença é evento alheio ⇒ 409.
+ *   1. exigirSeq (lê a tarefa; diferente ⇒ 409 com ZERO escritas);
+ *   2. conferirTarefa(t) opcional (estado/executor) ANTES de qualquer escrita — se lançar, nada é gravado;
+ *   3. lê a caixa e marca "recebido" (só a caixa);
+ *   4. relê a tarefa: proximo_seq tem de ser EXATAMENTE seq_esperada, senão 409 sem nenhum evento na tarefa.
+ * A partir daí as escritas usam seq_esperada e encadeiam pelo seq_atual do pts-hml, que reconfere na transação (corrida ⇒ 409).
+ * @returns { ok: true, t, item } | { ok: false, resposta: { status, d }, item? }
+ */
+export async function receberEConferir(api, tarefa, seqEsperada, { conferirTarefa, log = () => {}, agoraIso = () => new Date().toISOString() } = {}) {
+  const pre = await exigirSeq(api, tarefa, seqEsperada);
+  if (!pre.ok) return pre;
+  if (conferirTarefa) conferirTarefa(pre.t);
+  const cx = await api.chamar("GET", "/pts/v1/caixa");
+  const item = (cx?.d?.itens || []).find((i) => i.tarefa === tarefa && ["executar", "corrigir"].includes(i.motivo)) || null;
+  if (item) { const rr = await api.chamar("POST", `/pts/v1/caixa/${item.id}/recebido`, { item: item.id, em: agoraIso() }); log(`item ${item.id} (${item.motivo}) recebido → ${rr.status}`); }
+  const lida = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(tarefa));
+  const atual = lida?.status === 200 && Number.isInteger(lida.d?.proximo_seq) ? lida.d.proximo_seq : null;
+  if (atual !== seqEsperada) return { ok: false, item, resposta: { status: 409, d: { erro: "a tarefa mudou depois da leitura do agente: nenhum evento gravado (o \"recebido\" só toca a caixa, não o seq)", seq_esperada: seqEsperada, proximo_seq: atual, origem: "ponte" } } };
+  if (conferirTarefa) conferirTarefa(lida.d);
+  return { ok: true, t: lida.d, item };
+}

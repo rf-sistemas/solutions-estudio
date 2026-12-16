@@ -188,8 +188,8 @@ test("E2-08: executar.mjs — entregar e relatorio conferem o seq do agente ANTE
   const src = fs.readFileSync(path.join(RAIZ, "..", "..", "ponte", "v2", "executar.mjs"), "utf8");
   const corpo = (nome) => src.slice(src.indexOf(`async function ${nome}(`), src.indexOf("\n}\n", src.indexOf(`async function ${nome}(`)));
   for (const nome of ["entregar", "relatorio"]) {
-    const f = corpo(nome), i = f.indexOf("exigirSeq(api,");
-    assert.ok(i > 0, nome + " usa exigirSeq");
+    const f = corpo(nome), i = Math.max(f.indexOf("exigirSeq(api,"), f.indexOf("receberEConferir(api,"));   // R-01: entregar usa receberEConferir (que chama exigirSeq primeiro)
+    assert.ok(i > 0, nome + " usa exigirSeq/receberEConferir");
     for (const escrita of ['"POST"', "/pts/v1/caixa", "/pts/v1/arquivos"]) { const j = f.indexOf(escrita); assert.ok(j === -1 || j > i, `${nome}: ${escrita} só depois do exigirSeq`); }
     assert.ok(f.includes("p.seq_esperada"), nome + " usa o seq do pedido");
   }

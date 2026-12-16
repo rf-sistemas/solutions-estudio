@@ -74,7 +74,7 @@ test("ponte: corrida entre leitura e escrita — o 409 do pts-hml é repassado; 
 });
 test("ponte: executar.mjs usa o nota-core (não ignora mais o seq_esperada do pedido)", () => {
   const src = fs.readFileSync(path.join(RAIZ, "..", "..", "ponte", "v2", "executar.mjs"), "utf8");
-  assert.ok(src.includes('import { notaComSeq, exigirSeq } from "./nota-core.mjs"'));
+  assert.ok(/import \{ notaComSeq, exigirSeq(, receberEConferir)? \} from "\.\/nota-core\.mjs"/.test(src))   // R-01 acrescentou receberEConferir;
   assert.ok(/acao === "nota"\)\s*\{[\s\S]{0,200}notaComSeq\(api, p, c\.agente\)/.test(src));
   const bloco = src.slice(src.indexOf('p.acao === "nota"'), src.indexOf('p.acao === "entregar"'));
   assert.ok(!bloco.includes("t.proximo_seq"), "o caminho antigo da nota, que ignorava o seq do agente, saiu");

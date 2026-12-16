@@ -15,7 +15,7 @@ Supabase de homologação já existentes).
 | A5 | E2-09/E2-10 fechados | feito neste ramo (plano sem `para`, confirmação ≤ 1 h e de uso único); falta levar o registro de usadas para o banco junto com A3 | auditoria D3 | reconferência do D3 + mesma prova no banco |
 | A6 | prova E2E real numa janela | uma janela diurna curta: D1 conclui → central (com A1) aciona o D3 sem humano → parecer e fases → Joana monta o plano → **1** confirmação do Renato → ponte grava com `seq_esperada`; 0 outras intervenções; US$ 0 | A1–A5; janela aberta pelo Renato | linha do tempo com horários e ids reais (ordens, pedidos da ponte, seqs da PTS) e contagem de intervenções humanas = 1 |
 
-**Ordem sugerida:** A2 → A1 (servidor) → A4 → A3/A5 → A6. A2 é o único que não exige migração; A1 sozinho já fecha o resíduo
+**Ordem sugerida (atualizada pela nota 141: R-01 corrigido antes do A2 — ver `PACOTE-A2.md` e `PLANO-HML-A1-A3.md`):** A2 → A1 (servidor) → A4 → A3/A5 → A6. A2 é o único que não exige migração; A1 sozinho já fecha o resíduo
 C2/J-08 (D3 barrado por intervalo sem nova tentativa).
 
 **Fora deste plano:** Fase B, D2 (continua desligado; ativação segue `CONTRATO-D2-MINIMO.md` e agora exige a assinatura do E2-06),
