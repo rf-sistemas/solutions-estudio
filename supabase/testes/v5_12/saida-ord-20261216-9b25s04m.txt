@@ -1,0 +1,32 @@
+od015 = 4b75844b5ae74fb86e16d83c930211b8bde3d4c1
+v5.11 = 6ed7b24761cd0fbef3960aa2a9e881de1d1354ad
+este ramo = 1567e41202977781d45024b2251556fcd14a4383
+== ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+== ok A1 fila por intervalo (v5.12): 77 asserções
+== ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+== ok volta sem perda + reaplicação: 19 asserções
+A1-2: sessão A disparou=1 · sessão B disparou=0 · linhas disparando=1 · acionamentos de B=1
+ok - A1-2 concorrência: 2 sessões, disparo único
+A3-1: sessão A=201 · sessão B=409 · seq 2→3 · registros=1
+ok - A3-1 concorrência: mesmo seq → 201/409, seq +1
+A3-4: sessão A=201 · sessão B=200 · registros=1 · eventos PTS=1
+ok - A3-4 concorrência: mesma chave → 201/200 repetido, 1 linha
+ok - cadeia MAESTRO íntegra depois das corridas
+== ok concorrência real 2 sessões: 4/4
+== ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+== ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+== ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+== ok node (regressão A2): pass=9 fail=0 
+
+RESUMO ORD-20261216-9B25S04M:
+  ok base PG16 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) (od015 v1→v5.10 + v5.11) + v5.12 + v5.13 aplicadas
+  ok A1 fila por intervalo (v5.12): 77 asserções
+  ok A3 registro transacional MAESTRO (v5.13): 33 asserções
+  ok volta sem perda + reaplicação: 19 asserções
+  ok concorrência real 2 sessões: 4/4
+  ok regressão: suíte SQL v5.11 com v5.12+v5.13 (126 asserções)
+  ok regressão: concorrência T1 da v5.11 com v5.12+v5.13
+  ok contraprova 51_contraprova_a1: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok contraprova 52_contraprova_a3: FALHA na base v5.11 e PASSA com v5.12/v5.13
+  ok node (regressão A2): pass=9 fail=0 
