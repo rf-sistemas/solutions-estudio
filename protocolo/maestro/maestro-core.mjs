@@ -13,7 +13,7 @@
 // Regras M1..M14 (nomes usados nos testes e no contrato):
 //  M1 schema MAESTRO/1          M2 id determinístico            M3 números sem expoente (canônico único)
 //  M4 ligado a ordem válida      M5 identidade/assinatura         M6 papéis (executor x revisor, R-PTS-02/09)
-//  M7 destino ativo (D2 desligado por padrão)                     M8 alvo = ramo da própria ordem, repositório permitido
+//  M7 destino e emissor ativos (D2 desligado por padrão)         M8 alvo = ramo da própria ordem, repositório permitido
 //  M9 entrega com testes que passaram (R-PTS-03)                  M10 parecer coerente com os achados
 //  M11 correção responde a TODO achado exigido, ciclo ≤ limite    M12 P0.3 leitura antes da escrita (estado não mudou)
 //  M13 limites de volume/tamanho                                  M14 custo medido e dentro do teto (padrão US$ 0)
@@ -31,6 +31,8 @@ export const LIMITES_PADRAO = Object.freeze({
 export const PAPEIS_PADRAO = Object.freeze({ revisor: "desenvolvedor-3" });
 export const DESTINOS_PADRAO = Object.freeze(["dev1-claude", "desenvolvedor-3", "joana", "central", "renato"]); // D2 fora até autorização
 export const REPOSITORIOS_PADRAO = Object.freeze(["rf-sistemas/solutions-estudio"]);
+// D3-M3 (nota 131): impedimento só do executor da ordem ou de quem coordena (central/joana/renato) — nunca de terceiro em ordem alheia.
+export const AUTORIDADES_IMPEDIMENTO_PADRAO = Object.freeze(["central", "joana", "renato"]);
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 export const sha256hex = sha;
@@ -115,7 +117,20 @@ export async function assinar(ev, chavePrivada, identidade, impressao) {
 
 // ------------------------------------------------------------------ conferência completa (M1..M14). Não grava nada (zero toques).
 const temExpoente = (v) => v !== null && typeof v === "object" ? Object.values(v).some(temExpoente) : typeof v === "number" && (!Number.isFinite(v) || /e/i.test(String(v)));
-const ms = (iso) => Date.parse(iso);
+// D3-M1 (nota 131): instante só vale se o regex do schema casar, Date.parse for finito E a ida-e-volta ISO devolver os mesmos
+// campos (o V8 aceita 2026-02-30 e 24:00 e "rola" a data). Instante inválido = NaN, e quem compara tempo recusa (fail-closed).
+const RE_INSTANTE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,3}))?Z$/;
+export function instanteMs(iso) {
+  const m = typeof iso === "string" ? RE_INSTANTE.exec(iso) : null;
+  if (!m) return NaN;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return NaN;
+  const d = new Date(t), msFr = m[7] ? Number(m[7].padEnd(3, "0")) : 0;
+  const ok = d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() + 1 === Number(m[2]) && d.getUTCDate() === Number(m[3])
+    && d.getUTCHours() === Number(m[4]) && d.getUTCMinutes() === Number(m[5]) && d.getUTCSeconds() === Number(m[6]) && d.getUTCMilliseconds() === msFr;
+  return ok ? t : NaN;
+}
+const ms = instanteMs;
 
 /**
  * ctx = {
@@ -137,12 +152,16 @@ export async function conferirEvento(ev, ctx) {
   const destinos = new Set(ctx.destinosAtivos || DESTINOS_PADRAO);
   const repos = new Set(ctx.repositorios || REPOSITORIOS_PADRAO);
   const agora = ctx.agora ?? Date.now();
+  const autoridades = new Set(ctx.autoridadesImpedimento || AUTORIDADES_IMPEDIMENTO_PADRAO);
   const erros = [], avisos = [];
   const e = (m) => erros.push(m);
 
   // M1 schema (se falhar, o resto não é confiável)
   let se; try { se = validarSchema(ctx.schema, ev); } catch (x) { return { ok: false, erros: ["M1: " + x.message], avisos }; }
   if (se.length) return { ok: false, erros: se.map((x) => "M1: " + x), avisos };
+  // D3-M1: todo instante do evento (em, leitura.lido_em, evidencias[].em) precisa existir de fato no calendário
+  const instantes = (v, cam) => v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => (k === "em" || k === "lido_em") && typeof x === "string" ? [[cam + "." + k, x]] : instantes(x, cam + "." + k)) : [];
+  for (const [cam, x] of instantes(ev, "$")) if (!Number.isFinite(instanteMs(x))) e(`M1: ${cam}: instante inexistente no calendário`);
   // M2 id
   if (ev.id !== idDoEvento(ev)) e("M2: id não é o sha256 do conteúdo");
   // M3 canônico único
@@ -179,8 +198,11 @@ export async function conferirEvento(ev, ctx) {
     if (ev.de === executor) e("M6: revisor não pode ser o executor (R-PTS-02/R-PTS-09)");
     if (ev.para !== executor) e("M6: parecer vai para o executor");
   }
-  // M7 destino ativo
+  // D3-M3: impedimento (que também gera a escrita de fase da ordem) só do executor da ordem ou de central/joana/renato
+  if (ev.tipo === "impedimento" && !(executor && ev.de === executor) && !autoridades.has(ev.de)) e("M6: impedimento só do executor da ordem ou de central/joana/renato");
+  // M7 destino ativo — D3-M2: vale também para o emissor (agente desligado não emite, mesmo com chave ativa)
   if (!destinos.has(ev.para)) e(`M7: destino ${ev.para} desligado`);
+  if (!destinos.has(ev.de)) e(`M7: emissor ${ev.de} desligado`);
   // M8 alvo
   const alvo = ev.tipo === "correcao" ? ev.corpo.entrega.alvo : ev.corpo.alvo;
   if (alvo) {
@@ -224,9 +246,15 @@ export async function conferirEvento(ev, ctx) {
   }
   // M12 P0.3 leitura antes da escrita
   const lido = ms(ev.leitura.lido_em), emitido = ms(ev.em), atual = ctx.leituraAtual;
-  if (lido > emitido) e("M12: leitura depois da escrita");
-  if (emitido - lido > L.leituraMaxMs) e("M12: leitura velha demais; ler de novo antes de escrever");
-  if (emitido > agora + L.folgaFuturoMs) e("M12: evento no futuro");
+  // D3-M1: fail-closed — instante inválido (ou "agora" inválido) recusa; não deixa NaN desligar as checagens de tempo
+  if (!Number.isFinite(lido)) e("M12: leitura.lido_em não é instante válido");
+  if (!Number.isFinite(emitido)) e("M12: em não é instante válido");
+  if (!Number.isFinite(agora)) e("M12: relógio de conferência inválido");
+  if (Number.isFinite(lido) && Number.isFinite(emitido) && Number.isFinite(agora)) {
+    if (lido > emitido) e("M12: leitura depois da escrita");
+    if (emitido - lido > L.leituraMaxMs) e("M12: leitura velha demais; ler de novo antes de escrever");
+    if (emitido > agora + L.folgaFuturoMs) e("M12: evento no futuro");
+  }
   if (!atual) e("M12: sem leitura atual do registro para comparar");
   else {
     if (atual.tarefa_proximo_seq !== ev.leitura.tarefa_proximo_seq || atual.estado_sha256 !== ev.leitura.estado_sha256) e("M12: o estado mudou desde a leitura; ler de novo (zero toques até lá)");

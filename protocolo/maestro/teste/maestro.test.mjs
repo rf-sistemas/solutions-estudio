@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { webcrypto } from "node:crypto";
-import { validarSchema, conferirEvento, criarRegistro, escritaPts, idDoEvento, assinar, impressaoDe, canon, sha256hex, LIMITES_PADRAO } from "../maestro-core.mjs";
+import { validarSchema, conferirEvento, criarRegistro, escritaPts, idDoEvento, assinar, impressaoDe, canon, sha256hex, LIMITES_PADRAO, instanteMs } from "../maestro-core.mjs";
 
 const RAIZ = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const ler = (p) => JSON.parse(fs.readFileSync(path.join(RAIZ, p), "utf8"));
@@ -206,4 +206,58 @@ test("escrita PTS: nota com seq_esperada da leitura; impedimento também registr
   assert.ok(n.texto.includes(ex.entrega.id) && n.texto.includes(ex.entrega.corpo.alvo.commit));
   const w = escritaPts(ex.impedimento);
   assert.deepEqual(w.map((x) => x.acao), ["fase", "nota"]); assert.equal(w[0].fase, "impedimento");
+});
+
+// ------------------------------------------------------------ correções D3-M1..M3 (nota 131, ORD-20261216-JFQ4Z1SZ): regressão e adversariais
+const tJ = await parT("joana", "t-joana"), tX = await parT("desenvolvedor-3", "t-d3b");
+const chavesT2 = { ...chavesT, "t-joana": tJ.publico };
+const assinarComo = async (ev, mudar, ident, par) => { const c = structuredClone(ev); delete c.id; delete c.integridade; mudar(c); return assinar(c, par.privada, ident, par.publico.impressao); };
+
+test("D3-M1: instanteMs aceita só datas reais (ida-e-volta ISO) e recusa as que o V8 'rola'", () => {
+  for (const ok of ["2099-01-01T15:00:00Z", "2024-02-29T23:59:59.999Z", "2099-12-31T00:00:00.5Z"]) assert.ok(Number.isFinite(instanteMs(ok)), ok);
+  for (const ruim of ["2099-13-45T99:99:99Z", "2026-02-30T00:00:00Z", "2025-02-29T00:00:00Z", "2026-04-31T00:00:00Z", "2026-01-01T24:00:00Z",
+    "2026-01-01T23:59:60Z", "2026-00-10T00:00:00Z", "2026-01-01T00:00:00+00:00", "2026-01-01", "", null, undefined, 0, {}]) assert.ok(Number.isNaN(instanteMs(ruim)), String(ruim));
+});
+test("D3-M1 (adversarial): data impossível não desliga as checagens de tempo do M12 (fail-closed)", async () => {
+  // casa com o regex do schema, mas Date.parse dá NaN — antes passava por todas as 3 checagens de tempo
+  for (const [campo, valor] of [["lido", "2099-13-45T99:99:99Z"], ["em", "2099-13-45T99:99:99Z"], ["lido", "2099-02-30T10:00:00Z"], ["em", "2099-01-01T24:00:00Z"]]) {
+    const ev = await re(ex.entrega, (c) => { if (campo === "lido") c.leitura.lido_em = valor; else c.em = valor; });
+    assert.deepEqual(validarSchema(schema, ev), [], "o regex do schema aceita " + valor);
+    const r = await falha(ev, ctxPara(ev), "M12");
+    assert.ok(r.erros.some((x) => x.includes("instante")), r.erros.join(" | "));
+  }
+  // emitido no futuro distante com leitura inválida: antes NaN escondia o "evento no futuro"
+  const fut = await re(ex.entrega, (c) => { c.em = "2199-01-01T10:00:00Z"; c.leitura.lido_em = "2199-02-30T09:59:00Z"; });
+  await falha(fut, ctxPara(fut), "M12");
+  // relógio de conferência inválido também recusa
+  await falha(ex.entrega, ctxPara(ex.entrega, { agora: NaN }), "M12");
+  // instante de evidência inexistente
+  const evid = await re(ex.entrega, (c) => { c.corpo.evidencias[0].em = "2099-02-31T00:00:00Z"; });
+  await falha(evid, ctxPara(evid), "M1");
+});
+test("D3-M2 (adversarial): emissor desligado (D2) com chave ativa não emite, nem impedimento para destino ativo", async () => {
+  const imp = await re(ex.impedimento, (c) => { c.de = "desenvolvedor-2"; c.para = "joana"; });
+  const r = await falha(imp, ctxPara(imp), "M7");
+  assert.ok(r.erros.some((x) => x.includes("emissor desenvolvedor-2 desligado")));
+  // M5 passou (chave ativa do próprio D2): o bloqueio é do M7, não da assinatura
+  assert.ok(!r.erros.some((x) => x.startsWith("M5")), r.erros.join(" | "));
+  // ligado só por configuração explícita (e ainda sujeito à regra de papel do impedimento)
+  const lig = await conferirEvento(imp, ctxPara(imp, { destinosAtivos: ["desenvolvedor-2", "joana"], autoridadesImpedimento: ["desenvolvedor-2"] }));
+  assert.deepEqual(lig.erros, []);
+});
+test("D3-M3 (adversarial): impedimento em ordem alheia por agente com chave é recusado; executor e central/joana/renato podem", async () => {
+  // D3 (revisor, chave ativa, destino ativo) tentando impedir a ordem do D1
+  const d3 = await re(ex.impedimento, (c) => { c.de = "desenvolvedor-3"; c.para = "joana"; });
+  const r = await falha(d3, ctxPara(d3), "M6");
+  assert.ok(r.erros.some((x) => x.includes("impedimento só do executor")));
+  // outra identidade do D3, mesmo resultado
+  const d3b = await assinarComo(ex.impedimento, (c) => { c.de = "desenvolvedor-3"; c.para = "dev1-claude"; }, "t-d3b", tX);
+  await falha(d3b, ctxPara(d3b, { chaves: { ...chavesT2, "t-d3b": tX.publico } }), "M6");
+  // executor (exemplo original) segue aceito
+  assert.deepEqual((await conferirEvento(ex.impedimento, ctxPara(ex.impedimento))).erros, []);
+  // joana (coordenação) aceita
+  const jo = await assinarComo(ex.impedimento, (c) => { c.de = "joana"; c.para = "dev1-claude"; }, "t-joana", tJ);
+  assert.deepEqual((await conferirEvento(jo, ctxPara(jo, { chaves: chavesT2 }))).erros, []);
+  // sem ordem conferida não há executor: só a coordenação poderia, e mesmo assim M4 recusa
+  await falha(d3, ctxPara(d3, { ordem: null }), "M6");
 });
