@@ -125,12 +125,40 @@ Feito (só código e testes sintéticos, ramo `entrega/ord-20261216-w21j101q`, a
 
 **Requisitos de autorização (do Renato, depois da auditoria do D3):** merge deste ramo no `main` (ativa o `seq_esperada` na ponte); qualquer migração para tornar o registro durável no banco; publicação da chave do D3; ativação do D2 (ver `CONTRATO-D2-MINIMO.md` §3).
 
+## 8.2 Correções da auditoria D3 (nota 139) e A1 — `ORD-20261216-NWVPCRKW`
+
+Ramo `entrega/ord-20261216-nwvpcrkw`, criado sobre `04bda5d` (que já contém o `main` `be6b840`), sem merge. Só código e testes
+sintéticos. Nada publicado, migrado ou implantado; D2 não acionado; a auditoria JP63YJ6F não foi refeita.
+
+| Achado | Correção | Onde | Teste (`teste/etapa2-correcoes.test.mjs`) |
+|---|---|---|---|
+| E2-01 trava órfã | a trava grava `{pid, host, nonce, em}`; órfã = dono morto no mesmo host ou idade > `travaMaxMs` (30 s); recuperada por rename atômico com conferência do conteúdo; só o dono (nonce) solta; antes de gravar o dono confere que ainda a tem | `registro-duravel.mjs` | processo morto, trava velha ilegível, outro host, trava viva intacta; 6 **processos** + trava órfã ⇒ 1 `novo` |
+| E2-02 dois eventos sobre a mesma leitura | leitura de uso único por tarefa: `tarefa_proximo_seq` tem de ser maior que o da última leitura consumida; plano com duas notas no mesmo `(tarefa, seq)` é recusado inteiro | `registro-duravel.mjs`, `prova/fluxo.mjs` | parecer sobre a leitura da entrega recusado; com leitura nova aceito; plano duplicado lança |
+| E2-03 cauda truncada | âncora externa `{seq, hash}` gravada fora da pasta do registro a cada evento; registro mais curto que a âncora ou hash diferente ⇒ `corrompido`; sem âncora o registro não abre; âncora não anda para trás | `registro-duravel.mjs` (`ancoraEmArquivo`) | apagar o último evento, trocar a âncora, abrir sem âncora |
+| E2-06 P3 só formato | D2 ativo exige assinatura Ed25519 do Renato (chave ativa, não revogada) sobre `AUTORIZA-D2/1` + `config_sha256` da configuração inteira; editar o JSON depois invalida; sem chaves lança | `papeis.mjs` | assinatura válida liga; editar executores, trocar nota, assinar com D3, chave revogada, relógio inválido, sem chaves ⇒ lança; arquivo versionado segue com D2 desligado |
+| E2-08 ponte grava às cegas | `seq_esperada` **obrigatório** em `nota`, `entregar` e `relatorio`; conferido antes de qualquer escrita (nem "recebido", nem arquivo); divergente ⇒ 409 só com GET | `ponte/v2/nota-core.mjs` (`exigirSeq`), `executar.mjs` | ausente/inválido sem chamada; 409 só GET; ordem das escritas no código-fonte |
+| E2-09 nota com `para` vira ordem | `escritaPts` não põe `para` (destino vai no texto); plano com `para` ou campo fora da lista é recusado | `maestro-core.mjs`, `prova/fluxo.mjs` | — |
+| E2-10 confirmação sem prazo/uso único | `expira_em > em`, validade ≤ 1 h (`CONFIRMACAO_MAX_MS`), registro de usadas obrigatório e consumo atômico (O_EXCL) | `prova/fluxo.mjs` (`usadasEmPasta`) | 10 anos e invertida recusadas; 1 h exata vale; 2º uso recusado; 8 simultâneas ⇒ 1 autoriza |
+| A1 fila por intervalo | ordem barrada por intervalo vira pendência; no vencimento **revalida** (F1 assinatura/chaves atuais/validade, F2 estado, F3 janela, F4 validade restante, F5 canal autorizado, F6 teto, F7 intervalo desde o último acionamento) e dispara **uma vez** (O_EXCL), sem nova assinatura; impedimento e falha de disparo são terminais | `fila-intervalo.mjs` | aguarda→dispara 1×; acionamento no meio empurra; 12 casos de impedimento; falha não repete; 8 vigias + 4 **processos** ⇒ 1 disparo |
+
+Fora do escopo desta ordem (BAIXO, não corrigidos): E2-04 (`ler()` não reconfere M2), E2-05 (chaves congeladas na abertura),
+E2-07 (coordenação não validada), E2-11 (sem separação de domínio na assinatura do evento), M4 (nit).
+
+**Atenção para o merge:** com o E2-08, a ação `nota` da ponte passa a exigir `seq_esperada`. O passo 4 de
+`docs/acionamento/dev1-rotina.md` (nota sem `seq_esperada`) e qualquer agente que mande `nota`/`entregar`/`relatorio` sem ele
+param de gravar até serem ajustados (ler a tarefa e mandar o `proximo_seq`). As instruções da rotina **não** foram alteradas
+nesta ordem (decisão do Renato/D3; ver `PLANO-A2-A6.md`, A2).
+
+A1 é referência local: no servidor ele vira uma tabela de fila + um passo da vigia em `pts_hml` (migração **não** feita; ver
+`PLANO-A2-A6.md`). A conferência F1 usa `custodia/ordens-core.mjs › conferirOrdem` com as chaves do `main` no instante do
+disparo; nos testes ela é sintética (mesma forma de resposta), porque o arquivo de chaves real exige a passkey do Renato.
+
 ## 9. Revisão do D3 (instruções PTS)
 
 ```bash
-git fetch origin entrega/ord-20261215-j7t0cljd
+git fetch origin entrega/ord-20261216-nwvpcrkw
 git checkout FETCH_HEAD
-node --test protocolo/maestro/teste/maestro.test.mjs   # esperado: 21 testes, 21 ok
+node --test protocolo/maestro/teste/*.test.mjs   # esperado (NWVPCRKW): 66 testes, 66 ok (Node 22: passe os arquivos, não o diretório)
 node protocolo/maestro/teste/gerar-exemplos.mjs && git diff --stat   # só mudam assinaturas/chaves sintéticas; ids iguais
 ```
 Parecer pela tarefa `TSK-20261213-DEV102` citando a ordem `ORD-20261215-J7T0CLJD` e o commit do ramo. Pontos a confirmar: a interpretação do P0.3 (§5), o conjunto de destinos com D2 desligado (M7), teto US$ 0 (M14) e as lacunas do §8.

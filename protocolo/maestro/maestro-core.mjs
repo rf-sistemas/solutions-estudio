@@ -303,6 +303,7 @@ export function escritaPts(ev) {
     : ev.tipo === "correcao" ? ` ciclo ${ev.corpo.ciclo} commit ${ev.corpo.entrega.alvo.commit} responde ${ev.em_resposta_a}`
     : ev.tipo === "parecer" ? ` veredito ${ev.corpo.veredito} achados ${ev.corpo.achados.length} sobre ${ev.corpo.alvo.commit}`
     : ` falta: ${ev.corpo.falta} (de ${ev.corpo.de_quem})`;
-  const nota = { acao: "nota", tarefa: ev.tarefa, para: ev.para, seq_esperada: ev.leitura.tarefa_proximo_seq, texto: (base + det).slice(0, 4000) };
+  // E2-09 (nota 139): a nota NUNCA leva "para" — na central, nota com destinatário vira ordem (acionamento indireto). O destino vai no texto.
+  const nota = { acao: "nota", tarefa: ev.tarefa, seq_esperada: ev.leitura.tarefa_proximo_seq, texto: (base + det + ` · destino ${ev.para} (só registro, não aciona)`).slice(0, 4000) };
   return ev.tipo === "impedimento" ? [{ acao: "fase", codigo: ev.ordem, fase: "impedimento", detalhe: ev.corpo.falta }, nota] : [nota];
 }

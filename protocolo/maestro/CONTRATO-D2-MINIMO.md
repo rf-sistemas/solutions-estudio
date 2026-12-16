@@ -21,6 +21,8 @@ Testado em `teste/etapa2.test.mjs` ("D2 (ia-vigia) não consegue emitir…", "pa
 1. **Autorização do Renato** registrada: nota na PTS + ordem ORD/1 assinada citando a ativação. Só então
    `papeis-maestro-1.json › agentes.desenvolvedor-2` pode ter `"ativo": true` com `"autorizacao": { "por": "renato", "nota": <n>, "ordem": "ORD-…" }` —
    sem isso `carregarPapeis` **lança** (regra P3).
+   **E2-06 (nota 139):** além do formato, a autorização precisa de `emitida_em`, `identidade` e `assinatura` Ed25519 do Renato sobre
+   `AUTORIZA-D2/1` + `config_sha256` (configuração inteira sem a autorização); editar o arquivo depois da assinatura desliga o D2 (`papeis.mjs`).
 2. **Auditoria do D3** do ramo que muda a configuração (o arquivo de papéis é código revisado, não dado de banco).
 3. **Identidade de ponte própria** (`ponte/v2/chaves/<identidade>.json` com `agente: desenvolvedor-2`), publicada com `"ativa": false` e liberada só depois de (1) e (2).
 4. **Mesmas regras do D1**: só no ramo `entrega/<ordem>` (M8), testes aprovados com evidência do commit (M9), P0.3 com `seq_esperada` (M12, agora respeitado pela ponte — `ponte/v2/nota-core.mjs`), teto US$ 0 (M14), idempotência por `chave_idempotencia`.

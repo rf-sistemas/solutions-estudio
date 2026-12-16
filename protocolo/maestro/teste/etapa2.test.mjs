@@ -8,10 +8,10 @@ import os from "node:os";
 import path from "node:path";
 import { webcrypto } from "node:crypto";
 import { assinar, impressaoDe, conferirEvento, canon } from "../maestro-core.mjs";
-import { abrirRegistroDuravel, criarRelogioConfiavel } from "../registro-duravel.mjs";
+import { abrirRegistroDuravel, criarRelogioConfiavel, ancoraEmArquivo } from "../registro-duravel.mjs";
 import { carregarPapeis } from "../papeis.mjs";
 import { compararBlocos, validarCruzado, paraPts } from "../cruzado.mjs";
-import { vigiar, joanaLer, montarPlano, autorizarPlano } from "../prova/fluxo.mjs";
+import { vigiar, joanaLer, montarPlano, autorizarPlano, usadasEmPasta } from "../prova/fluxo.mjs";
 import { notaComSeq, seqDoPedido } from "../../../ponte/v2/nota-core.mjs";
 
 const RAIZ = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -25,6 +25,8 @@ const chavesEx = ler("exemplos/chaves-sinteticas.json").chaves;
 const ordemEx = ler("exemplos/ordem-sintetica.json");
 const T = (iso) => Date.parse(iso);
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "maestro-e2-"));
+// E2-03: a âncora externa fica FORA da pasta do registro (pasta irmã)
+const ancoraDe = (pasta) => ancoraEmArquivo(pasta + "-ancora/ancora.json");
 const leituraDe = (ev) => ({ tarefa_proximo_seq: ev.leitura.tarefa_proximo_seq, ordem_estado: ev.leitura.ordem_estado, estado_sha256: ev.leitura.estado_sha256 });
 
 const S = webcrypto.subtle;
@@ -46,11 +48,10 @@ function apiFalsa(proximo_seq, respostaPost = { status: 201, d: { seq: proximo_s
   const chamadas = [];
   return { chamadas, chamar: async (m, rota, corpo) => { chamadas.push({ m, rota, corpo }); return m === "GET" ? { status: 200, d: { proximo_seq } } : respostaPost; } };
 }
-test("ponte: nota sem seq_esperada mantém o comportamento antigo (lê e grava com o proximo_seq)", async () => {
+test("ponte: nota sem seq_esperada é RECUSADA sem nenhuma chamada (E2-08: acabou a gravação às cegas)", async () => {
   const api = apiFalsa(7);
-  const r = await notaComSeq(api, { tarefa: "TSK-20990101-EXEMPL", texto: "x" }, "dev1-claude", "2099-01-01T00:00:00Z");
-  assert.equal(r.status, 201);
-  assert.equal(api.chamadas[1].corpo.seq_esperada, 7);
+  await assert.rejects(notaComSeq(api, { tarefa: "TSK-20990101-EXEMPL", texto: "x" }, "dev1-claude", "2099-01-01T00:00:00Z"), /seq_esperada obrigatória/);
+  assert.deepEqual(api.chamadas, [], "nem leitura nem escrita");
 });
 test("ponte: seq_esperada igual ao atual grava com ESSE seq; diferente dá 409 sem chamada de escrita (zero toques)", async () => {
   const ok = apiFalsa(7);
@@ -66,14 +67,14 @@ test("ponte: corrida entre leitura e escrita — o 409 do pts-hml é repassado; 
   const r = await notaComSeq(corrida, { tarefa: "TSK-20990101-EXEMPL", texto: "x", seq_esperada: 7 }, "dev1-claude");
   assert.equal(r.status, 409); assert.equal(r.d.origem, "pts-hml");
   for (const ruim of [0, -1, 1.5, "7", 1_000_001, NaN]) assert.throws(() => seqDoPedido(ruim), String(ruim));
-  assert.equal(seqDoPedido(undefined), null);
+  assert.throws(() => seqDoPedido(undefined), /obrigatória/); assert.throws(() => seqDoPedido(null), /obrigatória/);
   const sem = { chamadas: [], chamar: async (m) => { sem.chamadas.push(m); return { status: 404, d: { erro: "não achei" } }; } };
   assert.equal((await notaComSeq(sem, { tarefa: "TSK-20990101-EXEMPL", texto: "x", seq_esperada: 3 }, "dev1-claude")).status, 404);
   assert.deepEqual(sem.chamadas, ["GET"]);
 });
 test("ponte: executar.mjs usa o nota-core (não ignora mais o seq_esperada do pedido)", () => {
   const src = fs.readFileSync(path.join(RAIZ, "..", "..", "ponte", "v2", "executar.mjs"), "utf8");
-  assert.ok(src.includes('import { notaComSeq } from "./nota-core.mjs"'));
+  assert.ok(src.includes('import { notaComSeq, exigirSeq } from "./nota-core.mjs"'));
   assert.ok(/acao === "nota"\)\s*\{[\s\S]{0,200}notaComSeq\(api, p, c\.agente\)/.test(src));
   const bloco = src.slice(src.indexOf('p.acao === "nota"'), src.indexOf('p.acao === "entregar"'));
   assert.ok(!bloco.includes("t.proximo_seq"), "o caminho antigo da nota, que ignorava o seq do agente, saiu");
@@ -94,7 +95,7 @@ test("relógio confiável: referência válida e próxima do local; recusa ausen
 // ------------------------------------------------------------------ 3. transação + idempotência durável
 function novoRegistro(pasta, { relogio = relogioFixo("2099-01-01T15:00:00Z"), leitura, base = {} } = {}) {
   let atual = leitura;
-  const reg = abrirRegistroDuravel(pasta, { base: { schema, ordem: ordemEx, chaves: chavesEx, ...ctxPapeis, ...base }, relogio, leituraAtual: () => atual });
+  const reg = abrirRegistroDuravel(pasta, { base: { schema, ordem: ordemEx, chaves: chavesEx, ...ctxPapeis, ...base }, relogio, leituraAtual: () => atual, ancora: ancoraDe(pasta) });
   return { reg, mudarLeitura: (l) => { atual = l; } };
 }
 test("transação: fluxo completo aceito e persistido; reabrir do disco preserva tudo (durável) e a cadeia confere", async () => {
@@ -178,9 +179,8 @@ test("papéis: configurações proibidas lançam (fail-closed)", () => {
   assert.throws(m((c) => { c.autoridades_impedimento.push("desenvolvedor-3"); }), /P5/);
   assert.throws(m((c) => { c.repositorios.push("rf-sistemas/contas-por-empresa"); }), /P6/);
   assert.throws(m((c) => { c.versao = "X"; }), /P0/);
-  // com autorização formal o D2 entra (configuração futura; NÃO é o arquivo versionado)
-  const lig = carregarPapeis({ ...structuredClone(papeisCfg), agentes: { ...papeisCfg.agentes, "desenvolvedor-2": { ativo: true, autorizacao: { por: "renato", nota: 999, ordem: "ORD-20990101-EXEMPLO1" } } } });
-  assert.ok(lig.destinosAtivos.includes("desenvolvedor-2"));
+  // E2-06 (nota 139): autorização só no FORMATO não liga mais o D2 — exige assinatura do Renato (ver etapa2-correcoes.test.mjs)
+  assert.throws(() => carregarPapeis({ ...structuredClone(papeisCfg), agentes: { ...papeisCfg.agentes, "desenvolvedor-2": { ativo: true, autorizacao: { por: "renato", nota: 999, ordem: "ORD-20990101-EXEMPLO1" } } } }), /P3: autorização do D2 não confere/);
 });
 test("papéis: o contexto do arquivo é o que o núcleo aplica (D2 recusado como destino)", async () => {
   const imp = await reassinar(ex.impedimento, (c) => { c.para = "desenvolvedor-2"; });
@@ -195,7 +195,7 @@ test("revogação: depois de revogada a chave não assina evento novo; o histór
   let chavesVivas = { ...chaves };
   const relogio = { t: "2099-01-01T15:00:00Z" };
   const reg = abrirRegistroDuravel(pasta, { base: { schema, ordem: ordemEx, get chaves() { return chavesVivas; }, ...ctxPapeis },
-    relogio: criarRelogioConfiavel({ referencia: () => relogio.t, local: () => T(relogio.t) }), leituraAtual: () => leituraDe(ent) });
+    relogio: criarRelogioConfiavel({ referencia: () => relogio.t, local: () => T(relogio.t) }), leituraAtual: () => leituraDe(ent), ancora: ancoraDe(pasta) });
   // base é espalhada a cada transação; o getter reflete a revogação publicada
   assert.equal((await reg.aplicar(ent)).situacao, "novo");
   chavesVivas = { ...chaves, "sint-d1": { ...kD1.publico, revogada_em: "2099-01-01T15:00:30Z" } };
@@ -260,7 +260,7 @@ async function prepararFluxo() {
   const pasta = tmp(), ev = await eventoRealSimulado();
   const leitura = leituraDe(ev);
   const base = { schema, ordem: ORDEM_REAL, chaves, ...ctxPapeis };
-  const reg = abrirRegistroDuravel(pasta, { base, relogio: relogioFixo(AGORA_REAL), leituraAtual: () => leitura });
+  const reg = abrirRegistroDuravel(pasta, { base, relogio: relogioFixo(AGORA_REAL), leituraAtual: () => leitura, ancora: ancoraDe(pasta) });
   { const r0 = await reg.aplicar(ev); assert.equal(r0.situacao, "novo", r0.erros.join(" | ")); }
   const ctxDe = (e) => ({ ...base, leituraAtual: leitura, agora: T(AGORA_REAL) });
   return { pasta, ev, reg, ctxDe };
@@ -276,7 +276,7 @@ test("prova: vigia e Joana só leem (zero toques); plano sem confirmação fica 
   assert.equal(leituras[0].proposta[0].seq_esperada, 140);
   const plano = montarPlano(leituras, { ordem: ORDEM_REAL.codigo, criado_em: AGORA_REAL });
   assert.equal(plano.estado, "aguardando_confirmacao");
-  const a = await autorizarPlano(plano, null, { chaves, agora: T(AGORA_REAL) });
+  const a = await autorizarPlano(plano, null, { chaves, agora: T(AGORA_REAL), usadas: usadasEmPasta(tmp()) });
   assert.equal(a.estado, "aguardando_confirmacao"); assert.ok(a.motivos.includes("sem confirmação do Renato"));
   assert.deepEqual(fs.readFileSync(path.join(pasta, "registro.json")), antes, "vigia/Joana/plano não gravaram nada");
 });
@@ -285,22 +285,22 @@ test("prova: confirmação assinada do Renato autoriza; plano alterado, outra pe
   const plano = montarPlano(await joanaLer(vigiar(reg).sinais, ctxDe), { ordem: ORDEM_REAL.codigo, criado_em: AGORA_REAL });
   const conf = await assinarConfirmacao({ plano_sha256: plano.sha256, por: "renato", em: "2026-12-16T02:00:10Z", expira_em: "2026-12-16T03:00:00Z", identidade: "sint-renato" });
   const agora = T("2026-12-16T02:01:00Z");
-  assert.deepEqual(await autorizarPlano(plano, conf, { chaves, agora }), { estado: "autorizado", motivos: [] });
+  assert.deepEqual(await autorizarPlano(plano, conf, { chaves, agora, usadas: usadasEmPasta(tmp()) }), { estado: "autorizado", motivos: [] });
   // plano alterado depois da confirmação (passo a mais escondido)
   const mexido = { ...plano, passos: [...plano.passos, { ...plano.passos[0], texto: "outra coisa" }] };
-  assert.ok((await autorizarPlano(mexido, conf, { chaves, agora })).motivos.includes("plano alterado depois de montado"));
+  assert.ok((await autorizarPlano(mexido, conf, { chaves, agora, usadas: usadasEmPasta(tmp()) })).motivos.includes("plano alterado depois de montado"));
   // confirmação de outra pessoa (D3 assinando como renato)
   const falsa = await assinarConfirmacao({ ...conf, assinatura: undefined, identidade: "sint-d3" }, kD3);
-  assert.equal((await autorizarPlano(plano, falsa, { chaves, agora })).estado, "aguardando_confirmacao");
+  assert.equal((await autorizarPlano(plano, falsa, { chaves, agora, usadas: usadasEmPasta(tmp()) })).estado, "aguardando_confirmacao");
   // assinatura adulterada
-  assert.ok((await autorizarPlano(plano, { ...conf, expira_em: "2026-12-17T03:00:00Z" }, { chaves, agora })).motivos.includes("assinatura da confirmação não confere"));
+  assert.ok((await autorizarPlano(plano, { ...conf, expira_em: "2026-12-17T03:00:00Z" }, { chaves, agora, usadas: usadasEmPasta(tmp()) })).motivos.includes("assinatura da confirmação não confere"));
   // vencida
-  assert.ok((await autorizarPlano(plano, conf, { chaves, agora: T("2026-12-16T04:00:00Z") })).motivos.includes("confirmação vencida"));
+  assert.ok((await autorizarPlano(plano, conf, { chaves, agora: T("2026-12-16T04:00:00Z"), usadas: usadasEmPasta(tmp()) })).motivos.includes("confirmação vencida"));
   // chave do Renato revogada
   const rev = { ...chaves, "sint-renato": { ...kR.publico, revogada_em: "2026-12-16T02:00:30Z" } };
-  assert.ok((await autorizarPlano(plano, conf, { chaves: rev, agora })).motivos.includes("chave do Renato revogada"));
+  assert.ok((await autorizarPlano(plano, conf, { chaves: rev, agora, usadas: usadasEmPasta(tmp()) })).motivos.includes("chave do Renato revogada"));
   // relógio inválido
-  assert.ok((await autorizarPlano(plano, conf, { chaves, agora: NaN })).motivos.some((m) => m.includes("fail-closed")));
+  assert.ok((await autorizarPlano(plano, conf, { chaves, agora: NaN, usadas: usadasEmPasta(tmp()) })).motivos.some((m) => m.includes("fail-closed")));
 });
 test("prova: passos reservados (conclusão, publicar) nunca entram no plano; evento adulterado no registro é barrado na leitura da Joana", async () => {
   const lei = [{ id: "MEV-x", ok: true, proposta: [{ acao: "fase", codigo: ORDEM_REAL.codigo, fase: "conclusao", detalhe: "x" }] }];

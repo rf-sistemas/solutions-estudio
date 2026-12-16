@@ -12,7 +12,7 @@
 // Uso (no workflow): node ponte/v2/executar.mjs <pasta do checkout do ramo ponte-agentes>
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
-import { notaComSeq } from "./nota-core.mjs";
+import { notaComSeq, exigirSeq } from "./nota-core.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -92,10 +92,15 @@ async function entregar(c, api, p, log) {
   const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados na entrega (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.includes(p.principal)) throw new Error("o arquivo principal não está entre os arquivos regulares da entrega");
+  // E2-08: seq do agente conferido ANTES de qualquer escrita (nem "recebido" na caixa é gravado se o seq não confere)
+  const pre = await exigirSeq(api, id, p.seq_esperada);
+  if (!pre.ok) return { passou: false, recusado: pre.resposta };
   const cx = await api.chamar("GET", "/pts/v1/caixa");
   const item = (cx.d.itens || []).find((i) => i.tarefa === id && ["executar", "corrigir"].includes(i.motivo));
   if (item) { const rr = await api.chamar("POST", `/pts/v1/caixa/${item.id}/recebido`, { item: item.id, em: new Date().toISOString() }); log(`item ${item.id} (${item.motivo}) recebido → ${rr.status}`); }
   const t = (await api.chamar("GET", "/pts/v1/tarefas/" + id)).d;
+  // o "recebido" da caixa pode ter avançado o seq; aceita só esse avanço (proximo_seq ≤ seq do agente + 1), senão 409
+  if (!Number.isInteger(t?.proximo_seq) || t.proximo_seq > p.seq_esperada + (item ? 1 : 0)) return { passou: false, recusado: { status: 409, d: { erro: "a tarefa mudou depois da leitura do agente (nada além do recebido foi gravado)", proximo_seq: t?.proximo_seq ?? null, origem: "ponte" } } };
   if (t.estado !== "atribuida") throw new Error(`a tarefa está em ${t.estado}, não em atribuida`);
   if (t.executor !== c.agente) throw new Error(`o executor da tarefa é ${t.executor}`);
   const ev = async (e) => {
@@ -137,8 +142,10 @@ async function relatorio(c, api, p, log) {
   const copia = p.anexos ? copiaSegura(pastaDeAnexos(p.anexos), true) : copiaSegura(path.join(DADOS, "ponte", "entregas", p.pasta));
   if (copia.recusados.length) log(`recusados (não são arquivos regulares ou nome inválido): ${copia.recusados.join(", ")}`);
   if (!copia.aceitos.length) throw new Error("nenhum arquivo regular na pasta");
-  const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
-  if (!t || t.proximo_seq == null) throw new Error("tarefa não encontrada"); t.id = p.tarefa;
+  // E2-08: seq do agente conferido ANTES de qualquer escrita (arquivo ou evento)
+  const pre = await exigirSeq(api, p.tarefa, p.seq_esperada);
+  if (!pre.ok) return { recusado: pre.resposta };
+  const t = pre.t; t.id = p.tarefa;
   let seq = t.proximo_seq; const refs = [];
   const ev = async (e) => {
     const r = await api.chamar("POST", `/pts/v1/tarefas/${t.id}/eventos`, { tarefa: t.id, seq_esperada: seq, por: c.agente, em: new Date().toISOString(), evento: e });
