@@ -12,6 +12,7 @@
 // Uso (no workflow): node ponte/v2/executar.mjs <pasta do checkout do ramo ponte-agentes>
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
+import { notaComSeq } from "./nota-core.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -165,8 +166,8 @@ async function processar(p, c) {
     else if (p.acao === "tarefa") resultado = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa));
     else if (p.acao === "recebido") resultado = await api.chamar("POST", `/pts/v1/caixa/${Number(p.item)}/recebido`, { item: Number(p.item), em: new Date().toISOString() });
     else if (p.acao === "nota") {
-      const t = (await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa))).d;
-      resultado = await api.chamar("POST", `/pts/v1/tarefas/${p.tarefa}/eventos`, { tarefa: p.tarefa, seq_esperada: t.proximo_seq, por: c.agente, em: new Date().toISOString(), evento: { tipo: "nota", para: p.para, texto: p.texto } });
+      // MAESTRO/1 etapa 2: respeita o seq_esperada do agente (P0.3); sem ele, comportamento antigo. Ver nota-core.mjs.
+      resultado = await notaComSeq(api, p, c.agente);
     } else if (p.acao === "entregar") resultado = await entregar(c, api, p, log);
     else if (p.acao === "relatorio") resultado = await relatorio(c, api, p, log);
     // OD 016 · central de acionamento: ordens do agente e registro das fases (recebida, sessao_iniciada, execucao, impedimento, conclusao)

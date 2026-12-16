@@ -1,0 +1,17 @@
+{
+  "versao": "PAPEIS-MAESTRO/1",
+  "descricao": "Configuração de papéis do MAESTRO/1 (etapa 2, ORD-20261216-W21J101Q). Mudar este arquivo exige autorização do Renato registrada na PTS; o D2 continua DESLIGADO.",
+  "revisor": "desenvolvedor-3",
+  "executores": ["dev1-claude"],
+  "coordenacao": ["central", "joana", "renato"],
+  "autoridades_impedimento": ["central", "joana", "renato"],
+  "repositorios": ["rf-sistemas/solutions-estudio"],
+  "agentes": {
+    "dev1-claude":     { "ativo": true },
+    "desenvolvedor-3": { "ativo": true },
+    "joana":           { "ativo": true },
+    "central":         { "ativo": true },
+    "renato":          { "ativo": true },
+    "desenvolvedor-2": { "ativo": false, "motivo": "D2 desligado até autorização aplicável do Renato (M7); só leitura pelo ia-vigia, ver CONTRATO-D2-MINIMO.md", "autorizacao": null }
+  }
+}

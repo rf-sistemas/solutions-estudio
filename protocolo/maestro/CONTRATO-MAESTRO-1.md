@@ -28,6 +28,13 @@ Não havia contrato Maestro no repositório (busca por `maestro`, `parecer`, `P0
 | `protocolo/maestro/exemplos/*.json` | fluxo sintético completo (ordem `ORD-20990101-EXEMPLO1`, chaves sintéticas) |
 | `protocolo/maestro/teste/maestro.test.mjs` | 21 testes: schema, exemplos, fluxo, uma recusa por regra |
 | `protocolo/maestro/teste/gerar-exemplos.mjs` | regera os exemplos (ids não mudam; assinaturas sim) |
+| `ponte/v2/nota-core.mjs` | **etapa 2**: ação `nota` da ponte respeita `seq_esperada` do agente (409 sem escrever) |
+| `protocolo/maestro/registro-duravel.mjs` | **etapa 2**: transação local (trava, releitura, deduplicação durável, gravação atômica) + relógio confiável |
+| `protocolo/maestro/papeis-maestro-1.json`, `papeis.mjs` | **etapa 2**: configuração de papéis (D2 fora; P0..P6 fail-closed) |
+| `protocolo/maestro/cruzado.mjs` | **etapa 2**: validação cruzada MAESTRO/1 × PTS 1.2 (X1 estrutural, X2 por evento) |
+| `protocolo/maestro/prova/fluxo.mjs` | **etapa 2**: prova evento → vigia → Joana → plano autorizado (só leitura; confirmação assinada do Renato) |
+| `protocolo/maestro/CONTRATO-D2-MINIMO.md` | **etapa 2**: contrato mínimo do D2 (continua desligado) |
+| `protocolo/maestro/teste/etapa2.test.mjs` | **etapa 2**: 24 testes |
 
 ## 3. Envelope
 
@@ -57,7 +64,7 @@ Agentes: `dev1-claude`, `desenvolvedor-2`, `desenvolvedor-3`, `joana`, `central`
 | **M2** id | `MEV-` + 24 hex do sha256 do canônico **sem** `id`, `em` e `integridade` — reenvio do mesmo conteúdo tem o mesmo id |
 | **M3** canônico único | número sem expoente e finito (mesmo motivo do SELO-PTS/1.1) |
 | **M4** ordem | ordem com `pode_executar = true`, mesmo código e mesma tarefa; ordem `informar` só admite `impedimento` |
-| **M5** identidade | chave publicada, `ativa`, do mesmo agente, impressão confere, Ed25519 sobre o canônico sem `integridade` |
+| **M5** identidade | chave publicada, `ativa`, do mesmo agente, impressão confere, Ed25519 sobre o canônico sem `integridade`; **etapa 2:** chave com `revogada_em` não vale a partir desse instante (relógio da conferência) nem para evento datado depois dele; `revogada_em`/relógio inválidos recusam |
 | **M6** papéis | entrega/correção só do executor (`ordem.para`) para o revisor; parecer só do revisor (D3), nunca do executor (R-PTS-02/09), para o executor; ninguém fala consigo; **impedimento** (e a fase que ele gera) só do executor da ordem ou de central/Joana/Renato (D3-M3) |
 | **M7** destino e emissor | agentes ativos por padrão: D1, D3, Joana, central, Renato. **D2 fora** até autorização — vale para `para` **e** para `de` (agente desligado não emite, mesmo com chave ativa — D3-M2) |
 | **M8** alvo | ramo = `entrega/<ordem em minúsculas>`; repositório permitido (padrão: só `rf-sistemas/solutions-estudio`) |
@@ -93,6 +100,30 @@ Interpretação adotada (o D3 confirma ou corrige):
 2. Não há arquivo de chave pública do D3 em `ponte/v2/chaves/` nem em `custodia/agentes/`; o D3 precisa publicar a sua para assinar parecer (M5).
 3. Os núcleos da fila/comunicação (C1/F4) ainda estão só no ramo `entrega/ord-20261214-sew4k2em`.
 4. O validador de schema embutido cobre só as palavras usadas (recusa as demais); o D3 pode conferir com Ajv na suíte dele.
+
+## 8.1 Etapa 2 — `ORD-20261216-W21J101Q` (após aprovação da nota 136)
+
+Feito (só código e testes sintéticos, ramo `entrega/ord-20261216-w21j101q`, a partir do `main` + `c28c503`/`e28b77a` reaplicados por cherry-pick, sem merge):
+
+| Item da ordem | Onde | Situação |
+|---|---|---|
+| ponte `seq_esperada`/409 (lacuna 8.1) | `ponte/v2/nota-core.mjs`, `executar.mjs` | pedido com `seq_esperada` diferente do `proximo_seq` ⇒ 409 **sem POST**; igual ⇒ grava com esse seq e o `pts-hml` reconfere na transação (corrida ⇒ 409 repassado); sem `seq_esperada` ⇒ comportamento antigo. **Só vale depois do merge no `main`** (a ponte roda o código do `main`). |
+| validação transacional + relógio confiável | `registro-duravel.mjs` | trava O_EXCL, releitura e cadeia conferidas, contexto (referido, ciclos, eventos, custo) tirado do próprio registro, `agora` de referência externa com tolerância e monotonicidade — fail-closed |
+| idempotência durável (local) | `registro-duravel.mjs` | `registro.json` com gravação atômica (tmp + fsync + rename); reenvio após reabrir ⇒ `duplicado`; mesma chave com outro conteúdo ⇒ `recusado`; arquivo adulterado ⇒ `corrompido` |
+| configuração de papéis | `papeis-maestro-1.json`, `papeis.mjs` | P0..P6; D2 só com autorização do Renato (nota + ordem) |
+| revogação com chaves sintéticas | `maestro-core.mjs` (M5) + testes | ver M5 |
+| validação cruzada de esquema | `cruzado.mjs` | X1 sem divergências; X2: todos os exemplos geram blocos PTS 1.2 válidos |
+| contrato mínimo D2 | `CONTRATO-D2-MINIMO.md` | proposta; D2 desligado |
+| prova evento real simulado → vigia → Joana → plano autorizado | `prova/fluxo.mjs` + testes | evento com os identificadores da ordem real e chave sintética; nada grava; plano só com confirmação Ed25519 do Renato |
+
+**Pendências encontradas (para o D3/Renato decidirem; nada foi feito sobre elas):**
+1. `leitura.ordem_estado` aceita `acionada|recebida|em_execucao`, mas o registro real usa `pendente` (visto em ordens vencidas) e a fase se chama `execucao`. Alinhar o enum aos estados reais exige a lista oficial de estados da ordem no `pts-hml` (não está neste repositório).
+2. PTS 1.2 exige `custo.brl`; o MAESTRO/1 não. `paraPts` usa `brl = 0` só quando `usd = 0`; custo em US$ sem R$/PTAX é recusado na conversão (X2).
+3. A conferência de `ordem_estado` e `estado_sha256` (P0.3) continua só no lado do agente/registro local; o `pts-hml` confere apenas o `seq`.
+4. O registro durável é **local** (arquivo). Levar para o banco exige migração — não aplicada (fora da ordem).
+5. O D3 ainda não tem chave publicada em `ponte/v2/chaves/` (lacuna 8.2 continua).
+
+**Requisitos de autorização (do Renato, depois da auditoria do D3):** merge deste ramo no `main` (ativa o `seq_esperada` na ponte); qualquer migração para tornar o registro durável no banco; publicação da chave do D3; ativação do D2 (ver `CONTRATO-D2-MINIMO.md` §3).
 
 ## 9. Revisão do D3 (instruções PTS)
 

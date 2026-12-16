@@ -182,6 +182,13 @@ export async function conferirEvento(ev, ctx) {
   if (!k) e("M5: identidade sem chave pública publicada");
   else {
     if (k.ativa !== true) e("M5: identidade inativa");
+    // Etapa 2 (ORD-20261216-W21J101Q): revogação. Chave com revogada_em deixa de valer a partir desse instante (relógio da
+    // conferência, fail-closed: revogada_em inválido ou relógio inválido também recusam). O histórico já aceito não muda.
+    if (k.revogada_em != null) {
+      const rv = instanteMs(k.revogada_em);
+      if (!Number.isFinite(rv) || !Number.isFinite(agora) || agora >= rv) e("M5: chave revogada");
+      else if (Number.isFinite(instanteMs(ev.em)) && instanteMs(ev.em) >= rv) e("M5: evento emitido depois da revogação da chave");
+    }
     if (k.agente !== ev.de) e("M5: a chave é de outro agente");
     if (k.impressao !== ev.integridade.impressao || impressaoDe(k.assinatura_ed25519) !== k.impressao) e("M5: impressão não confere");
     else if (!(await conferirAssinatura(k.assinatura_ed25519, textoAssinado(ev), ev.integridade.assinatura))) e("M5: assinatura não confere");
