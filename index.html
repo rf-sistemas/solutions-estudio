@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="5">
-<meta name="rf-data" content="2026-12-13">
+<meta name="rf-versao" content="6">
+<meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
 <link rel="icon" href="marca/simbolo.png">
@@ -190,6 +190,14 @@ body.semdev .devp{display:none}
   .chathead .bt span{display:none}.passos span:not(.ag){display:none}.chathead h2{font-size:15px}
   .ver.apv{flex-wrap:wrap;gap:8px;padding:12px 0}.ver.apv>span:first-child{flex:1 1 100%}.ver.apv .acoes{width:100%}.ver.apv .acoes .bt{flex:1 1 auto;min-width:0}
   .m{max-width:94%}.ia{max-width:150px}.chathead{padding:8px 10px}.compor{padding:8px}}
+button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}button.av:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+.perfil{position:fixed;top:64px;right:12px;z-index:70;background:#fff;border-radius:14px;box-shadow:0 14px 40px rgba(6,20,51,.28);width:min(300px,94vw);padding:8px;color:var(--texto)}
+.perfil .pcab{display:flex;gap:10px;align-items:center;padding:8px 8px 12px;border-bottom:1px solid var(--borda);margin-bottom:6px}.perfil .pcab b{display:block;font-size:14px}.perfil .pcab small{display:block;color:var(--cinza);font-size:12px}
+.av.grande{width:42px;height:42px;background:var(--marinho);color:#fff}
+.perfil button{display:block;width:100%;text-align:left;padding:10px 10px;border-radius:9px;background:none;border:0;font:inherit;font-size:14px;color:var(--texto);cursor:pointer}.perfil button:hover,.perfil button:focus-visible{background:#eef3ff;outline:0}.perfil .sairp{color:var(--verm)}
+.esq .esqmsg{font-size:13px;margin-top:10px;min-height:16px;color:var(--cinza)}.esq .esqmsg.err{color:var(--verm)}
+.regras{list-style:none;font-size:12.5px;color:var(--cinza);margin-top:6px}.regras li::before{content:"○ "}.regras li.ok{color:#14a05a}.regras li.ok::before{content:"✓ "}
+.forca{height:6px;border-radius:4px;background:#e6ebf5;margin-top:8px;overflow:hidden}.forca i{display:block;height:100%;width:0;transition:width .2s}
 </style>
 </head>
 <body>
@@ -201,6 +209,12 @@ body.semdev .devp{display:none}
     <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password">
     <button class="bt v" id="lEntrar">Entrar</button>
     <div class="erro" id="lErro"></div>
+    <button class="demo" id="lEsqueci">Esqueci minha senha</button>
+    <div class="esq" id="lEsq" style="display:none">
+      <div style="font-size:13px;color:var(--cinza);margin-top:10px">Informe o seu usuário acima. Enviaremos um link de uso único para o e-mail cadastrado.</div>
+      <button class="bt c" id="lEsqEnviar" style="margin-top:10px">Enviar link de recuperação</button>
+      <div class="esqmsg" id="lEsqMsg"></div>
+    </div>
     <button class="demo" id="lDemo">Abrir em modo demonstração</button>
   </div>
 </div>
@@ -225,7 +239,13 @@ body.semdev .devp{display:none}
     <a class="tbtn hml" id="btHml" href="homologacao.html" title="Painel de homologação: tarefas dos agentes, conversa e aprovações (só o Renato decide)"><span class="txt">Painel de homologação</span></a>
     <button class="tbtn" id="btApr" title="Esconde custos, gestão e os outros projetos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="txt">Apresentação</span></button>
     <div class="motor" id="motorSt"><i></i><span>Motor Solutions</span></div>
-    <div class="av" id="avatar">RC</div>
+    <button class="av" id="avatar" aria-haspopup="menu" aria-expanded="false" title="Perfil">RC</button>
+    <div class="perfil" id="perfil" role="menu" hidden>
+      <div class="pcab"><div class="av grande" id="pAv">RC</div><div><b id="pUsuario">—</b><small id="pEmail">—</small><small id="pPapel">—</small></div></div>
+      <button role="menuitem" id="pSenha">Alterar minha senha</button>
+      <button role="menuitem" id="pConfig">Configurações</button>
+      <button role="menuitem" id="pSair" class="sairp">Sair do Estúdio</button>
+    </div>
   </header>
 
   <nav class="lado" id="lado">
@@ -248,8 +268,11 @@ body.semdev .devp{display:none}
 <input type="file" id="fGaleria" accept="image/*" multiple hidden>
 
 <script src="ia/cliente-ia-solutions.js"></script>
+<script src="conta.js"></script>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 5, data: "2026-12-13" };
+if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 6, data: "2026-12-17" };
+console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const $ = (id) => document.getElementById(id);
@@ -350,6 +373,57 @@ $("nSalvar").onclick = async () => {
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
 function sair(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
+/* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
+function perfilPreencher() {
+  const u = demo ? { email: "demonstracao@exemplo" } : sessao?.user || {};
+  $("pAv").textContent = $("avatar").textContent; $("pUsuario").textContent = demo ? "Demonstração" : SolConta.usuarioDe(u.email);
+  $("pEmail").textContent = u.email || "—"; $("pPapel").textContent = demo ? "sem login" : "Operador do Estúdio";
+  $("pSenha").disabled = demo;
+}
+function perfilAbrir(abrir) { $("perfil").hidden = !abrir; $("avatar").setAttribute("aria-expanded", String(abrir)); if (abrir) $("pSenha").focus(); }
+$("avatar").onclick = (e) => { e.stopPropagation(); perfilAbrir($("perfil").hidden); };
+document.addEventListener("click", (e) => { if (!$("perfil").hidden && !$("perfil").contains(e.target)) perfilAbrir(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("perfil").hidden) { perfilAbrir(false); $("avatar").focus(); } });
+$("pSenha").onclick = () => { perfilAbrir(false); trocarSenhaAbrir(); };
+$("pConfig").onclick = () => { perfilAbrir(false); ir("config"); };
+$("pSair").onclick = () => { perfilAbrir(false); sair(""); };
+function trocarSenhaAbrir() {
+  if (demo || !sessao) return aviso("Entre com o seu login para alterar a senha.");
+  const email = sessao.user?.email || "";
+  janela(`<h2 style="font-size:18px;color:var(--marinho)">Alterar minha senha</h2>
+    <div style="font-size:13px;color:var(--cinza);margin:4px 0 12px">Conta <b>${esc(email)}</b>. A passkey do aparelho e as permissões não mudam.</div>
+    <label class="campo">Senha atual<input id="tsAtual" type="password" autocomplete="current-password"></label>
+    <label class="campo" style="margin-top:10px">Nova senha<input id="tsNova" type="password" autocomplete="new-password"></label>
+    <div class="forca"><i id="tsBarra"></i></div><ul class="regras" id="tsRegras"></ul>
+    <label class="campo" style="margin-top:10px">Repita a nova senha<input id="tsNova2" type="password" autocomplete="new-password"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--cinza);margin-top:12px"><input type="checkbox" id="tsOutras"> Encerrar minhas outras sessões (outros aparelhos)</label>
+    <div id="tsErro" style="color:var(--verm);font-size:13px;margin-top:10px;min-height:18px"></div>
+    <div class="acoes" style="margin-top:6px"><button class="bt v" id="tsSalvar" disabled>Salvar nova senha</button></div>`);
+  const usuario = SolConta.usuarioDe(email);
+  const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)],
+    ["diferente da atual", (s) => s && s !== $("tsAtual").value], ["sem o seu usuário", (s) => !SolConta.regras(s, { usuario }).includes("não pode conter o seu usuário")],
+    ["as duas iguais", (s) => s && s === $("tsNova2").value]];
+  const atualizar = () => { const s = $("tsNova").value, f = SolConta.forca(s);
+    $("tsRegras").innerHTML = L.map(([t, ok]) => `<li class="${ok(s) ? "ok" : ""}">${t}</li>`).join("");
+    $("tsBarra").style.width = s ? f.nivel * 33.4 + "%" : "0"; $("tsBarra").style.background = ["", "#c62828", "#e8a317", "#14a05a"][f.nivel];
+    $("tsSalvar").disabled = !$("tsAtual").value || !L.every(([, ok]) => ok(s)); };
+  ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).oninput = atualizar)); atualizar(); $("tsAtual").focus();
+  $("tsSalvar").onclick = async () => {
+    $("tsErro").textContent = ""; $("tsSalvar").disabled = true; $("tsSalvar").textContent = "Salvando…";
+    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked });
+    ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).value = ""));
+    if (!r.ok) { $("tsErro").textContent = r.erro; $("tsSalvar").textContent = "Salvar nova senha"; atualizar(); return; }
+    sessao = r.sessao; try { sessionStorage.setItem("sol_sessao", JSON.stringify(r.sessao)); } catch (_) {}
+    fecharJanela(); aviso("Senha alterada." + (r.outrasEncerradas === true ? " As outras sessões foram encerradas." : r.outrasEncerradas === false ? " Não consegui encerrar as outras sessões." : ""), 6000);
+  };
+}
+$("lEsqueci").onclick = () => { const v = $("lEsq").style.display === "none"; $("lEsq").style.display = v ? "block" : "none"; $("lEsqMsg").textContent = ""; if (v) $("lEmail").focus(); };
+$("lEsqEnviar").onclick = async () => {
+  const m = $("lEsqMsg"); m.className = "esqmsg"; m.textContent = "Enviando…"; $("lEsqEnviar").disabled = true;
+  const r = await SolConta.pedirRecuperacao($("lEmail").value);
+  $("lEsqEnviar").disabled = false; m.className = "esqmsg" + (r.ok ? "" : " err"); m.textContent = r.ok ? r.aviso : r.erro;
+};
+
 /* =============== estado e navegação =============== */
 const E = { projetos: [], projeto: null, vista: "conversa", aba: "previa", pedido: null, pedidos: [], conversaAtual: null, pendentes: [], ia: guarda.ler("ia", "auto"), cache: {} };
 if (guarda.ler("recolhido", false)) document.body.classList.add("recolhido");
@@ -365,6 +439,7 @@ async function iniciar() {
   $("motorSt").classList.toggle("off", demo);
   $("motorSt").querySelector("span").textContent = demo ? "Demonstração" : "Motor Solutions";
   $("avatar").textContent = demo ? "RC" : (sessao?.user?.email || "rc").slice(0, 2).toUpperCase();
+  perfilPreencher();
   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
   const salvo = guarda.ler("projeto", null);
   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
@@ -892,6 +967,10 @@ VISTAS.config = async (v) => {
       <label class="campo" style="margin-top:10px">Menu lateral<select id="cfMenu"><option value="0">Aberto</option><option value="1" ${document.body.classList.contains("recolhido") ? "selected" : ""}>Recolhido (só ícones)</option></select></label>
       <label class="campo" style="margin-top:10px">Painel de desenvolvimento ao lado da conversa<select id="cfDev"><option value="0">Mostrar</option><option value="1" ${guarda.ler("semdev", false) ? "selected" : ""}>Esconder</option></select></label>
       <div class="acoes" style="margin-top:14px"><button class="bt l" id="cfSair">Sair do Estúdio</button></div></div>
+    <div class="card"><h3>Conta e segurança</h3><div class="ver"><span>Usuário</span><b>${esc(demo ? "demonstração" : SolConta.usuarioDe(sessao?.user?.email))}</b></div>
+      <div class="ver"><span>E-mail de recuperação</span><b>${esc(demo ? "—" : sessao?.user?.email || "—")}</b></div>
+      <div class="ver"><span>Passkey (assinatura das decisões)</span><b>não muda com a senha</b></div>
+      <div class="acoes" style="margin-top:14px"><button class="bt v" id="cfSenha" ${demo ? "disabled" : ""}>Alterar minha senha</button></div></div>
     <div class="card"><h3>Serviços</h3><div class="ver"><span>Interface</span><b>${SISTEMA.codigo} v${SISTEMA.versao}</b></div><div class="ver"><span>Gravações da interface</span><b>${esc(sp?.servidor || "não respondeu")}</b></div>
       <div class="ver"><span>Registro de homologação</span><b>${esc(sh?.servidor || "não respondeu")}</b></div><div class="ver"><span>Chave das decisões</span><b>${esc(sh?.ancora?.chave || "—")}</b></div>
       <div class="ver"><span>Motor Solutions</span><b>estudio-motor (sem alteração nesta versão)</b></div></div></div>`;
@@ -899,6 +978,7 @@ VISTAS.config = async (v) => {
   $("cfMenu").onchange = (e) => { document.body.classList.toggle("recolhido", e.target.value === "1"); guarda.pôr("recolhido", e.target.value === "1"); };
   $("cfDev").onchange = (e) => guarda.pôr("semdev", e.target.value === "1");
   $("cfSair").onclick = () => sair("");
+  $("cfSenha").onclick = trocarSenhaAbrir;
 };
 
 /* =============== demonstração (sem login): dados de exemplo, nada é gravado =============== */

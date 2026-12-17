@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 5">
-<meta name="rf-data" content="2026-12-13">
+<meta name="rf-versao" content="hml 6">
+<meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
 <link rel="icon" href="marca/simbolo.png">
@@ -106,6 +106,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 .login input{width:100%;margin-top:12px;padding:13px;border:2px solid var(--borda);border-radius:12px;font:inherit;font-size:15px}
 .login .bt{width:100%;margin-top:16px;padding:13px;font-size:15px}
 .login .erro{color:var(--vermelho);font-size:13px;margin-top:10px;min-height:18px}
+.login .esqueci{background:none;border:0;color:var(--azul);font:inherit;font-weight:600;font-size:14px;margin-top:6px;cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(6,20,51,.55);display:none;place-items:center;z-index:40;padding:16px}
 .modal .box{background:#fff;border-radius:16px;padding:20px;width:min(720px,96vw);max-height:90vh;overflow:auto}
 .modal pre{background:#0f1b33;color:#e6edff;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:60vh;white-space:pre-wrap}
@@ -124,6 +125,12 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
     <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password">
     <button class="bt" id="lEntrar">Entrar</button>
     <div class="erro" id="lErro"></div>
+    <button class="esqueci" id="lEsqueci">Esqueci minha senha</button>
+    <div id="lEsq" style="display:none">
+      <p style="font-size:13px;margin-top:8px">Informe o seu usuário acima. Enviaremos um link de uso único para o e-mail cadastrado.</p>
+      <button class="bt c" id="lEsqEnviar" style="margin-top:10px">Enviar link de recuperação</button>
+      <div id="lEsqMsg" style="font-size:13px;margin-top:10px;min-height:16px;color:var(--cinza)"></div>
+    </div>
   </div>
 </div>
 
@@ -170,8 +177,10 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <div class="aviso" id="aviso"></div>
 
+<script src="conta.js"></script>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 5", data: "2026-12-13" };
+if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu aqui vai para redefinir.html
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 6", data: "2026-12-17" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
@@ -187,6 +196,13 @@ const quando = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "Ameri
 const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
 $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
 let sessao = null, dados = null, atual = null, filtro = "abertas", timer = null;
+// NZ1PNT: "Esqueci minha senha" — resposta neutra; o link vale uma vez e só neste navegador (PKCE)
+$("lEsqueci").onclick = () => { const v = $("lEsq").style.display === "none"; $("lEsq").style.display = v ? "block" : "none"; $("lEsqMsg").textContent = ""; if (v) $("lEmail").focus(); };
+$("lEsqEnviar").onclick = async () => {
+  const m = $("lEsqMsg"); m.style.color = "var(--cinza)"; m.textContent = "Enviando…"; $("lEsqEnviar").disabled = true;
+  const r = await SolConta.pedirRecuperacao($("lEmail").value);
+  $("lEsqEnviar").disabled = false; m.style.color = r.ok ? "var(--cinza)" : "var(--vermelho)"; m.textContent = r.ok ? r.aviso : r.erro;
+};
 // ---- OD 016 · M-01: custódia — a decisão é assinada pela passkey do Renato; a chave pública fica fixada no GitHub ----
 let custodia = null;
 const RP_ID = "rf-sistemas.github.io";
