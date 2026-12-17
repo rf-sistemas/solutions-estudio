@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="7">
+<meta name="rf-versao" content="8">
 <meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -271,7 +271,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 7, data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 8, data: "2026-12-17" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
@@ -345,13 +345,13 @@ async function pts(caminho, opt = {}) {   // registro de homologação (rotas co
 }
 
 /* =============== login (igual ao SOL v3) =============== */
-const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
+const emailDo = (u) => SolConta.emailDo(u);   // 7789ef5 corrigido: usuário ≠ e-mail (mapa em conta.js)
 async function entrar() {
   $("lErro").textContent = "";
   try {
-    const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: emailDo($("lEmail").value), password: $("lSenha").value }) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error_description || j.msg || "acesso negado");
+    const { status, j } = await SolConta.entrarComSenha($("lEmail").value, $("lSenha").value);
+    if (status === 0) throw new Error("sem conexão");
+    if (status !== 200 || !j.access_token) throw new Error(j.error_description || j.msg || "acesso negado");
     sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
     if (window.SolConta) SolConta.aoEntrar();   // NZ1PNT S-4: login com senha apaga recuperação pendente
     $("login").style.display = "none";
@@ -377,7 +377,7 @@ function sair(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
 function perfilPreencher() {
   const u = demo ? { email: "demonstracao@exemplo" } : sessao?.user || {};
-  $("pAv").textContent = $("avatar").textContent; $("pUsuario").textContent = demo ? "Demonstração" : SolConta.usuarioDe(u.email);
+  $("pAv").textContent = $("avatar").textContent; $("pUsuario").textContent = demo ? "Demonstração" : SolConta.usuarioDe(u.email, u.user_metadata);
   $("pEmail").textContent = u.email || "—"; $("pPapel").textContent = demo ? "sem login" : "Operador do Estúdio";
   $("pSenha").disabled = demo;
 }
@@ -400,7 +400,7 @@ function trocarSenhaAbrir() {
     <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--cinza);margin-top:12px"><input type="checkbox" id="tsOutras"> Encerrar minhas outras sessões (outros aparelhos)</label>
     <div id="tsErro" style="color:var(--verm);font-size:13px;margin-top:10px;min-height:18px"></div>
     <div class="acoes" style="margin-top:6px"><button class="bt v" id="tsSalvar" disabled>Salvar nova senha</button></div>`);
-  const usuario = SolConta.usuarioDe(email);
+  const usuario = SolConta.usuarioDe(email, sessao.user?.user_metadata);
   const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["no máximo 72 bytes (acento conta 2)", (s) => SolConta.bytes(s) <= 72], ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)],
     ["diferente da atual", (s) => s && s !== $("tsAtual").value], ["sem o seu usuário", (s) => !SolConta.regras(s, { usuario }).includes("não pode conter o seu usuário")],
     ["as duas iguais", (s) => s && s === $("tsNova2").value]];
@@ -411,7 +411,7 @@ function trocarSenhaAbrir() {
   ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).oninput = atualizar)); atualizar(); $("tsAtual").focus();
   $("tsSalvar").onclick = async () => {
     $("tsErro").textContent = ""; $("tsSalvar").disabled = true; $("tsSalvar").textContent = "Salvando…";
-    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked, tokenAtual: sessao?.access_token || null });
+    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked, tokenAtual: sessao?.access_token || null, usuarioMeta: sessao?.user?.user_metadata || null });
     ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).value = ""));
     if (!r.ok) { $("tsErro").textContent = r.erro; $("tsSalvar").textContent = "Salvar nova senha"; atualizar(); return; }
     sessao = r.sessao; try { sessionStorage.setItem("sol_sessao", JSON.stringify(r.sessao)); } catch (_) {}
@@ -440,7 +440,8 @@ $("busca").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim()) 
 async function iniciar() {
   $("motorSt").classList.toggle("off", demo);
   $("motorSt").querySelector("span").textContent = demo ? "Demonstração" : "Motor Solutions";
-  $("avatar").textContent = demo ? "RC" : (sessao?.user?.email || "rc").slice(0, 2).toUpperCase();
+  // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
+  $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
   perfilPreencher();
   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
   const salvo = guarda.ler("projeto", null);
@@ -969,7 +970,7 @@ VISTAS.config = async (v) => {
       <label class="campo" style="margin-top:10px">Menu lateral<select id="cfMenu"><option value="0">Aberto</option><option value="1" ${document.body.classList.contains("recolhido") ? "selected" : ""}>Recolhido (só ícones)</option></select></label>
       <label class="campo" style="margin-top:10px">Painel de desenvolvimento ao lado da conversa<select id="cfDev"><option value="0">Mostrar</option><option value="1" ${guarda.ler("semdev", false) ? "selected" : ""}>Esconder</option></select></label>
       <div class="acoes" style="margin-top:14px"><button class="bt l" id="cfSair">Sair do Estúdio</button></div></div>
-    <div class="card"><h3>Conta e segurança</h3><div class="ver"><span>Usuário</span><b>${esc(demo ? "demonstração" : SolConta.usuarioDe(sessao?.user?.email))}</b></div>
+    <div class="card"><h3>Conta e segurança</h3><div class="ver"><span>Usuário</span><b>${esc(demo ? "demonstração" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata))}</b></div>
       <div class="ver"><span>E-mail de recuperação</span><b>${esc(demo ? "—" : sessao?.user?.email || "—")}</b></div>
       <div class="ver"><span>Passkey (assinatura das decisões)</span><b>não muda com a senha</b></div>
       <div class="acoes" style="margin-top:14px"><button class="bt v" id="cfSenha" ${demo ? "disabled" : ""}>Alterar minha senha</button></div></div>

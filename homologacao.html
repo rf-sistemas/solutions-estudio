@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Painel de Homologação">
-<meta name="rf-versao" content="hml 7">
+<meta name="rf-versao" content="hml 8">
 <meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Painel de Homologação</title>
@@ -180,7 +180,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu aqui vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 7", data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 8", data: "2026-12-17" };
 console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
@@ -193,7 +193,7 @@ if (LOCAL && QS.get("api")) API = QS.get("api");
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const quando = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
+const emailDo = (u) => SolConta.emailDo(u);   // 7789ef5 corrigido: usuário ≠ e-mail (mapa em conta.js)
 $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
 let sessao = null, dados = null, atual = null, filtro = "abertas", timer = null;
 // NZ1PNT: "Esqueci minha senha" — resposta neutra; o link vale uma vez e só neste navegador (PKCE)
@@ -281,9 +281,9 @@ async function api(caminho, opt = {}) {
 async function entrar() {
   $("lErro").textContent = "";
   try {
-    const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: emailDo($("lEmail").value), password: $("lSenha").value }) });
-    const j = await r.json();
-    if (!r.ok || !j.access_token) { $("lErro").textContent = "Usuário ou senha inválidos."; return; }
+    const { status, j } = await SolConta.entrarComSenha($("lEmail").value, $("lSenha").value);
+    if (status === 0) { $("lErro").textContent = "Sem conexão com o Estúdio."; return; }
+    if (status !== 200 || !j.access_token) { $("lErro").textContent = "Usuário ou senha inválidos."; return; }
     sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
     if (window.SolConta) SolConta.aoEntrar();   // NZ1PNT S-4
     $("login").style.display = "none"; if (irVoltar()) return; carregar();

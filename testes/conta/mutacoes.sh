@@ -4,7 +4,7 @@
 set -uo pipefail; : "${SDK_JS:?}"; R=$(pwd); ok=1
 mut() {   # $1 nome  $2 arquivo  $3 trecho original  $4 trecho mutado   (SO=MP2 roda só as que começam com MP2)
   [ -n "${SO:-}" ] && [[ "$1" != "$SO"* ]] && return
-  local d; d=$(mktemp -d); cp -r "$R/conta.js" "$R/redefinir.html" "$R/index.html" "$R/homologacao.html" "$R/marca" "$R/ia" "$d/" 2>/dev/null; mkdir -p "$d/testes/conta"; cp "$R/testes/conta/conta.test.mjs" "$d/testes/conta/"
+  local d; d=$(mktemp -d); cp -r "$R/conta.js" "$R/redefinir.html" "$R/index.html" "$R/homologacao.html" "$R/oauth-consent.html" "$R/marca" "$R/ia" "$d/" 2>/dev/null; mkdir -p "$d/testes/conta"; cp "$R/testes/conta/conta.test.mjs" "$d/testes/conta/"
   python3 - "$d/$2" "$3" "$4" <<'P' || { echo "$1 → trecho não encontrado"; ok=0; return; }
 import sys; p, a, b = sys.argv[1:]; t = open(p).read(); assert t.count(a) >= 1; open(p, "w").write(t.replace(a, b))
 P
@@ -29,4 +29,9 @@ mut "MS4 S-3 sessão anterior fica órfã"             conta.js 'else if (tokenA
 mut "MS5 S-4 verificador não vence"                 conta.js 'if ((tem || em) && (!em || agora - em > VALIDADE_VERIFICADOR_MS)) {' 'if (false) {'
 mut "MS5b S-4 login não apaga o verificador"         conta.js 'function aoEntrar() { limparRecuperacao(); }' 'function aoEntrar() { }'
 mut "MS6 S-5 limite em caracteres"                  conta.js 'if (bytes(s) > 72)' 'if (s.length > 72)'
+mut "MU1 mapa usuário→e-mail vazio (volta ao erro da v2)" conta.js 'const USUARIOS = Object.freeze({ "renato.couto": "comercial@rflogistica.com.br" });' 'const USUARIOS = Object.freeze({});'
+mut "MU2 sem 2ª tentativa no legado (transição quebra)"   conta.js 'r = await chamar("token?grant_type=password", { corpo: { email: LEGADO(u), password: senha } });' 'r = r;'
+mut "MU3 2ª tentativa para qualquer usuário"               conta.js '&& !u.includes("@") && USUARIOS[u] &&' '&& !u.includes("@") &&'
+mut "MU4 usuário deduzido do e-mail (comercial)"           conta.js 'return k || e.split("@")[0]; };' 'return e.split("@")[0]; };'
+mut "MU5 oauth-consent com o mapa antigo"                  oauth-consent.html '(USUARIOS[u] || u +' '(u +'
 [ $ok = 1 ] && echo "MUTACOES OK (todas pegas)" || { echo "MUTACOES: alguma não foi pega"; exit 1; }

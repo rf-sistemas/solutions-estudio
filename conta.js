@@ -17,8 +17,14 @@
   const COMUNS = ["123456789012", "senha1234567", "solutions123", "rflogistica1", "qwertyuiop12", "estudio12345", "abc123456789", "password1234"];
 
   const bytes = (s) => new TextEncoder().encode(String(s || "")).length;
-  const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : u + "@rflogistica.com.br"; };
-  const usuarioDe = (email) => String(email || "").split("@")[0];
+  // Correção do erro da SOL v2 (7789ef5): USUÁRIO ≠ E-MAIL. O usuário ("renato.couto") é o id de decisão; o e-mail é a caixa real.
+  // Só quem tem caixa diferente do usuário entra aqui. Quem não está na lista continua <usuario>@rflogistica.com.br.
+  const USUARIOS = Object.freeze({ "renato.couto": "comercial@rflogistica.com.br" });
+  const LEGADO = (u) => u + "@rflogistica.com.br";   // e-mail fabricado pela SOL v2: só como 2ª tentativa de login na transição
+  const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : (USUARIOS[u] || LEGADO(u)); };
+  const usuarioDe = (email, meta) => { const e = String(email || "").trim().toLowerCase();
+    if (meta && typeof meta.usuario === "string" && meta.usuario) return meta.usuario;
+    const k = Object.keys(USUARIOS).find((x) => USUARIOS[x] === e); return k || e.split("@")[0]; };
 
   /** Regras de força (as mesmas na troca e na redefinição). Devolve a lista do que falta; vazia = senha aceita aqui. */
   function regras(nova, { usuario = "", atual = null } = {}) {
@@ -60,11 +66,20 @@
     return { status: r.status, j: await r.json().catch(() => ({})) };
   }
 
+  /** Login com senha pelo USUÁRIO. Tenta o e-mail real; na transição (conta ainda com o e-mail fabricado), tenta o legado.
+   *  Devolve { status, j } como o /token. Nunca guarda nem registra a senha. */
+  async function entrarComSenha(usuario, senha) {
+    const u = String(usuario || "").trim().toLowerCase();
+    let r = await chamar("token?grant_type=password", { corpo: { email: emailDo(u), password: senha } });
+    if (r.status === 400 && !u.includes("@") && USUARIOS[u] && (r.j?.error_code === "invalid_credentials" || /invalid login/i.test(String(r.j?.msg || r.j?.error_description || ""))))
+      r = await chamar("token?grant_type=password", { corpo: { email: LEGADO(u), password: senha } });
+    return r;
+  }
   /** Troca da própria senha: reautentica com a senha atual (sessão nova) e só então troca. Opcional: encerrar as OUTRAS sessões.
    *  S-3 (delta D3): a sessão em uso antes da troca (`tokenAtual`) é encerrada no servidor — a tela passa a usar a sessão nova, e a
    *  antiga não fica órfã com o refresh token vivo. Com "encerrar as outras", o scope=others já a inclui. */
-  async function trocarSenha({ email, atual, nova, encerrarOutras = false, tokenAtual = null }) {
-    const faltas = regras(nova, { usuario: usuarioDe(email), atual });
+  async function trocarSenha({ email, atual, nova, encerrarOutras = false, tokenAtual = null, usuarioMeta = null }) {
+    const faltas = regras(nova, { usuario: usuarioDe(email, usuarioMeta), atual });
     if (faltas.length) return { ok: false, erro: "A nova senha precisa de: " + faltas.join("; ") + "." };
     const re = await chamar("token?grant_type=password", { corpo: { email, password: atual } });
     if (re.status !== 200 || !re.j?.access_token) return { ok: false, erro: erroAuth(re.status, re.j) };
@@ -149,7 +164,7 @@
     limparVerificadores();   // uso único: já foi (o SDK guarda um verificador por pedido; todos saem)
     if (error || !data?.session) { limparRecuperacao(); return { ok: false, erro: erroAuth(error?.status ?? 400, { error_code: error?.code, msg: error?.message }) }; }
     const email = data.session.user?.email || "";
-    ativo = { c, email, usuario: usuarioDe(email) };
+    ativo = { c, email, usuario: usuarioDe(email, data.session.user?.user_metadata) };
     return { ok: true, email, usuario: ativo.usuario };
   }
   /** Grava a senha nova com a sessão em memória. Regras conferidas ANTES (o link continua aberto para corrigir).
@@ -184,6 +199,6 @@
   }
 
   try { limparVencida(); } catch (_) {}   // S-4: ao carregar qualquer tela
-  window.SolConta = { emailDo, usuarioDe, bytes, regras, forca, erroAuth, trocarSenha, pedirRecuperacao, lerRetorno, abrirLink, salvarNova, descartar,
+  window.SolConta = { emailDo, usuarioDe, entrarComSenha, USUARIOS, bytes, regras, forca, erroAuth, trocarSenha, pedirRecuperacao, lerRetorno, abrirLink, salvarNova, descartar,
     limparVencida, aoEntrar, encaminharRetorno, _interno: { REDEFINIR, SDK, CHAVE_PKCE, CHAVE_PEDIDO, VALIDADE_VERIFICADOR_MS } };
 })();

@@ -19,10 +19,13 @@ let srv, BASE, browser;
 const auth = {
   contas: new Map(), tokens: new Map(), fluxos: new Map(), chamadas: [], correio: [], falharRede: false, recover429: false,
   reset() {
-    this.contas = new Map([["teste.um@rflogistica.com.br", { id: "u1", senha: "SenhaAntiga2026x" }], ["joana.teste@rflogistica.com.br", { id: "u2", senha: "JoanaSenha2026y" }]]);
+    this.contas = new Map([["teste.um@rflogistica.com.br", { id: "u1", senha: "SenhaAntiga2026x" }], ["joana.teste@rflogistica.com.br", { id: "u2", senha: "JoanaSenha2026y" }],
+      ["comercial@rflogistica.com.br", { id: "a8900fbb", senha: "RenatoReal2026z", meta: { nome: "Renato", usuario: "renato.couto", primeiro_acesso: false } }]]);
     this.tokens.clear(); this.fluxos.clear(); this.chamadas = []; this.correio = []; this.falharRede = false; this.recover429 = false;
   },
-  sessao(email) { const t = "tk_" + randomUUID(); this.tokens.set(t, email); return { access_token: t, token_type: "bearer", expires_in: 3600, refresh_token: "rt_" + randomUUID(), user: { id: this.contas.get(email).id, email, user_metadata: {} } }; },
+  sessao(email) { const t = "tk_" + randomUUID(); this.tokens.set(t, email); return { access_token: t, token_type: "bearer", expires_in: 3600, refresh_token: "rt_" + randomUUID(), user: { id: this.contas.get(email).id, email, user_metadata: this.contas.get(email).meta || {} } }; },
+  /** estado ANTES da correção 7789ef5: a conta do Renato ainda com o e-mail fabricado */
+  legado() { const c = this.contas.get("comercial@rflogistica.com.br"); this.contas.delete("comercial@rflogistica.com.br"); this.contas.set("renato.couto@rflogistica.com.br", { ...c, meta: { nome: "Renato", primeiro_acesso: false } }); },
 };
 const b64u = (b) => Buffer.from(b).toString("base64url");
 async function rotaAuth(route) {
@@ -237,10 +240,10 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
   assert.match(readFileSync(join(RAIZ, "conta.js"), "utf8"), /integrity: "sha384-/);
 });
 
-test("PS-17 identificação: SOL v7, hml 7 e red 2 nos 4 lugares", () => {
+test("PS-17 identificação: SOL v8, hml 8 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="7"/); assert.match(idx, /versao: 7, data: "2026-12-17"/);
-  assert.match(hml, /rf-versao" content="hml 7"/); assert.match(hml, /versao: "hml 7"/);
+  assert.match(idx, /rf-versao" content="8"/); assert.match(idx, /versao: 8, data: "2026-12-17"/);
+  assert.match(hml, /rf-versao" content="hml 8"/); assert.match(hml, /versao: "hml 8"/);
   assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
 });
 
@@ -301,4 +304,54 @@ test("PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres", async () => {
   assert.equal(r.chars, 48); assert.equal(r.bytesAcento, 72); assert.deepEqual(r.acento.filter((f) => /72/.test(f)), []);
   const r2 = await p.evaluate(() => SolConta.regras("çãõ1".repeat(13))); assert.equal(r2.filter((f) => /72 bytes/.test(f)).length, 1, "52 caracteres, 91 bytes → recusada");
   await ctx.close();
+});
+
+// ===================== correção 7789ef5: usuário ≠ e-mail (renato.couto → comercial@) =====================
+const tokens = () => auth.chamadas.filter((c) => c.rota.startsWith("token?grant_type=password")).map((c) => c.corpo.email);
+test("PS-23 login pelo usuário renato.couto vai ao e-mail REAL (comercial@), numa tentativa; perfil mostra usuário e e-mail separados", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html"); await entrar(p, "renato.couto", "RenatoReal2026z");
+  assert.equal(await p.isVisible("#login"), false); assert.deepEqual(tokens(), ["comercial@rflogistica.com.br"]);
+  assert.equal(await p.textContent("#avatar"), "RC", "iniciais pelo usuário, não pelo e-mail"); await p.click("#avatar"); assert.equal(await p.textContent("#pUsuario"), "renato.couto"); assert.equal(await p.textContent("#pEmail"), "comercial@rflogistica.com.br");
+  await ctx.close();
+  const h = await abrir("homologacao.html"); auth.chamadas = []; await entrar(h.p, "renato.couto", "RenatoReal2026z");
+  assert.equal(await h.p.isVisible("#login"), false); assert.deepEqual(tokens(), ["comercial@rflogistica.com.br"]); await h.ctx.close();
+});
+test("PS-24 transição: com a conta ainda no e-mail fabricado, o login cai no legado e entra; senha errada = 2 tentativas e erro", async () => {
+  auth.reset(); auth.legado(); const { ctx, p } = await abrir("index.html"); await entrar(p, "renato.couto", "RenatoReal2026z");
+  assert.equal(await p.isVisible("#login"), false); assert.deepEqual(tokens(), ["comercial@rflogistica.com.br", "renato.couto@rflogistica.com.br"]); await ctx.close();
+  auth.chamadas = []; const b = await abrir("index.html"); await entrar(b.p, "renato.couto", "errada1234567"); assert.match(await b.p.textContent("#lErro"), /Não entrou/);
+  assert.equal(tokens().length, 2); await b.ctx.close();
+  auth.chamadas = []; const c = await abrir("index.html"); await entrar(c.p, "teste.um", "SenhaAntiga2026x"); assert.deepEqual(tokens(), ["teste.um@rflogistica.com.br"], "quem não está no mapa: uma tentativa só");
+  await c.ctx.close();
+  auth.chamadas = []; const d = await abrir("index.html"); await entrar(d.p, "teste.um", "errada1234567"); assert.deepEqual(tokens(), ["teste.um@rflogistica.com.br"], "senha errada de quem não está no mapa: sem 2ª tentativa"); await d.ctx.close();
+});
+test("PS-25 'Esqueci' com renato.couto manda o link para o e-mail REAL; a redefinição mostra a conta renato.couto e barra 'renato'/'couto'", async () => {
+  auth.reset(); const { ctx, p } = await abrir("homologacao.html");
+  await p.click("#lEsqueci"); await p.fill("#lEmail", "renato.couto"); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
+  assert.equal(auth.correio.length, 1); assert.equal(auth.correio[0].para, "comercial@rflogistica.com.br");
+  const r = await ctx.newPage(); await r.goto(auth.correio[0].link); await r.waitForTimeout(500);
+  assert.match(await r.textContent("#txt"), /renato\.couto/);
+  await r.fill("#s1", "Couto-2027-forte"); await r.fill("#s2", "Couto-2027-forte"); assert.equal(await r.isDisabled("#salvar"), true);
+  await r.fill("#s1", "Bahia-Feira-2027"); await r.fill("#s2", "Bahia-Feira-2027"); await r.click("#salvar"); await r.waitForTimeout(500);
+  assert.match(await r.textContent("#txt"), /Senha alterada[\s\S]*renato\.couto/); assert.ok(loginOk("comercial@rflogistica.com.br", "Bahia-Feira-2027"));
+  const n = await abrir("index.html"); await entrar(n.p, "renato.couto", "Bahia-Feira-2027"); assert.equal(await n.p.isVisible("#login"), false); await n.ctx.close(); await ctx.close();
+});
+test("PS-26 alterar senha logado como renato.couto: reautentica no e-mail real e as regras usam o usuário", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html"); await entrar(p, "renato.couto", "RenatoReal2026z"); auth.chamadas = [];
+  await p.click("#avatar"); await p.click("#pSenha"); await p.fill("#tsAtual", "RenatoReal2026z");
+  await p.fill("#tsNova", "Renato-2027-forte"); await p.fill("#tsNova2", "Renato-2027-forte"); assert.equal(await p.isDisabled("#tsSalvar"), true, "contém 'renato'");
+  await p.fill("#tsNova", "Bahia-Feira-2027"); await p.fill("#tsNova2", "Bahia-Feira-2027"); await p.click("#tsSalvar"); await p.waitForTimeout(400);
+  assert.deepEqual(tokens(), ["comercial@rflogistica.com.br"]); assert.ok(loginOk("comercial@rflogistica.com.br", "Bahia-Feira-2027")); await ctx.close();
+});
+test("PS-27 o mapa usuário→e-mail do oauth-consent (Joana) é o MESMO do conta.js; a Joana (renato.couto+joana) não muda", () => {
+  const ext = (f) => JSON.parse(readFileSync(join(RAIZ, f), "utf8").match(/USUARIOS = Object\.freeze\((\{[^)]*\})\)/)[1]);
+  assert.deepEqual(ext("oauth-consent.html"), ext("conta.js")); assert.deepEqual(ext("conta.js"), { "renato.couto": "comercial@rflogistica.com.br" });
+  const oc = readFileSync(join(RAIZ, "oauth-consent.html"), "utf8"); const emailDo = new Function(oc.match(/const USUARIOS = [^\n]*\nconst emailDo = [^\n]*/)[0] + "; return emailDo;")();
+  assert.equal(emailDo("renato.couto+joana"), "renato.couto+joana@rflogistica.com.br"); assert.equal(emailDo("renato.couto"), "comercial@rflogistica.com.br");
+});
+test("PS-28 usuário nunca é deduzido do e-mail real: mapa reverso e metadados", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html");
+  const r = await p.evaluate(() => [SolConta.usuarioDe("comercial@rflogistica.com.br", {}), SolConta.usuarioDe("comercial@rflogistica.com.br", { usuario: "renato.couto" }),
+    SolConta.usuarioDe("teste.um@rflogistica.com.br"), SolConta.emailDo("Renato.Couto "), SolConta.emailDo("comercial@rflogistica.com.br"), SolConta.emailDo("renato.couto+joana")]);
+  assert.deepEqual(r, ["renato.couto", "renato.couto", "teste.um", "comercial@rflogistica.com.br", "comercial@rflogistica.com.br", "renato.couto+joana@rflogistica.com.br"]); await ctx.close();
 });
