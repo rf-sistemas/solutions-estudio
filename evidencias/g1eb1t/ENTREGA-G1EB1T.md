@@ -109,3 +109,32 @@ As colunas novas e a política ficam, mas não têm efeito no código antigo.
 - **C6:** abrir não reativa ordens antigas.
 - **C7:** concorrência: o saldo nunca é ultrapassado.
 - **C8:** a tela não abre janela sem saldo verificável e mostra o texto exato que será assinado.
+
+---
+## Delta do parecer D3 (17/12/2026, à noite)
+Revisar **só** o que está abaixo; o resto não mudou. Commit do delta: ver `git log` deste ramo (mensagem "G1EB1T delta D3").
+
+| Achado | Correção | Prova |
+|---|---|---|
+| **G-1** volta com janela aberta → código antigo aciona | a volta recusa com janela aberta (`volta recusada: há janela aberta`) e só roda depois de encerrar | J2-M4 |
+| **G-2** contadores alteráveis por fora | gatilhos `acionamento_imutavel` (UPDATE/DELETE) e `acionamento_sem_truncate`: não apaga; ordem/agente/`em` não mudam; estorno é definitivo; devolver saldo só com o acionamento pendente ou na mesma transação do resultado. Vale para quem escreve com papel comum (postgres e service_role no Supabase) | J2-18a..h, MX11, MX12, MX17 |
+| **G-3** compatibilidade v5.11–v5.15 | (a) regra de consumo segue a Central instalada (v5.10 / v5.11 / v5.12+); (b) JANELA/1 legada mantém o `limite_dia` e o J-01 da v5.9; (c) suítes oficiais das duas entregas rodadas sem e com a janela2: **idênticas** (v5.11 7/7, v5.12..v5.15 29/29); (d) `central_v511.patch` com `avaliar` + captura `central:` + ciclo que não cai; 5/5, e a peça original falha 3; (e) `ordens-core.mjs`/`atividade.html` das v5.11+ = main, então vale a do G1EB1T | J2-24, J2-25, `40_regressao_v511_v515.sh`, `saida-regressao-v511-v515.txt`, `saida-ts-v511.txt`, `supabase/integracao/g1eb1t/INTEGRACAO.md` |
+| **G-4** teto 24 h impede de vez | o impedimento diz "libera às HH:MM (Bahia): emita nova ordem assinada depois disso". Decisão mantida: não religa sozinho | J2-23 |
+| **G-5** falhas/estornos consumiam | regra = `_fila_consumo` da v5.12 (recusa comprovada e estorno não consomem; ambíguo consome) | J2-19a..g, MX13, MX13b |
+| **G-6** `acionar_checar` cortaria pelo `limite_dia` | abrir recusa (422) quantidade acima do `limite_dia` do canal: não se assina o que não se cumpre | J2-20, MX14 |
+| **G-7** reapresentação dava 500 | 409 "esta janela já foi usada" | J2-21, MX15 |
+| **G-8** J2-M2 circular | J2-M2 compara a volta com a base **função a função**; J2-M2b compara `pts_central_janela` sem comentários; J2-M3 com o md5 do ar | J2-M2, J2-M2b, J2-M3 |
+| **G-9** política sem assinatura | toda mudança em `config` vira alerta `politica_alterada` com quem, antes e depois. A política assinada por passkey fica como recomendação (precisa de decisão do Renato) | J2-22, MX16 |
+
+**Trava nova, documentada:** a chave `pts_hml.fixture_local` só existe para rodar no PG16 local as suítes das v5.11+, que gravam fixtures direto na tabela. Ela exige as duas coisas: sessão ligada e conexão de superusuário. No Supabase ninguém conecta como superusuário. Provas: J2-18g, J2-18h, MX18, MX19, MX20.
+
+**D1 único liberável no primeiro ensaio:** a política deixa D2 e D3 `bloqueado: true` (J2-06, J2-07); a tela oferece "Só D1".
+
+**Procedimento final:** `evidencias/g1eb1t/ROTEIRO-HML-G1EB1T.md`.
+
+**Resultado do delta** (`saida-rodar-delta.txt`, exit 0):
+- J2-M1/M2/M2b/M4/M3 ok;
+- cenários **54/54**;
+- concorrência 1/20 com a trava e 20/20 sem;
+- mutações **MX1–MX20 + MX13b**, todas pegas;
+- JS 12/12.

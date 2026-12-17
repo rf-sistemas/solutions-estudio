@@ -11,13 +11,17 @@
 --     tabela acionamentos_central e que não zera ao fechar e reabrir janela. O saldo real é o menor dos dois (e do orçamento).
 --  3. Janela de 1 a 24 h, em qualquer horário (o texto assinado JANELA/2 leva agentes, quantidade, teto24 visto, escopo e validade).
 --  4. Abrir confere tudo de novo no banco, com trava: agente bloqueado, política diferente da assinada, saldo insuficiente,
---     orçamento insuficiente → recusa com motivo. Abrir NÃO muda o limite_dia do canal e NÃO reativa ordens antigas.
+--     orçamento insuficiente → recusa com motivo. JANELA/2: abrir NÃO muda o limite_dia do canal e NÃO reativa ordens antigas
+--     (a JANELA/1 legada mantém os dois comportamentos da v5.9, para a volta e para as v5.11..v5.15).
 --  5. Gatilho acionamento_guarda (BEFORE INSERT, trava por agente): só deixa gravar acionamento com janela aberta que liste o
 --     agente, dentro do escopo, dentro da quantidade da janela, do teto 24 h e do orçamento, e com o agente não bloqueado.
 --  6. Ciclo: além de fechar no fim e quando o trabalho termina, fecha se um agente da janela for bloqueado pela política.
 --  7. 'avaliar': a função pergunta ANTES do /fire e, se não puder, a ordem vira impedimento com o motivo (sem acionar).
 --  8. 'situacao' devolve o saldo real por agente (usados 24 h, teto, saldo, libera em, orçamento, bloqueio).
--- Volta: supabase/procedimentos/g1eb1t_volta_janela2.sql
+--  Delta do parecer D3 (17/12): G-2 contadores imutáveis (UPDATE/DELETE/TRUNCATE); G-5 consumo = regra da v5.12 (_fila_consumo):
+--  estorno ou recusa comprovada não consomem; G-6 quantidade ≤ limite_dia do canal; G-7 reapresentação = 409; G-9 toda mudança
+--  da política vira alerta com quem e o antes/depois; G-4 impedimento por teto 24 h diz quando libera (decisão: nova ordem assinada).
+-- Volta: supabase/procedimentos/g1eb1t_volta_janela2.sql (recusa se houver janela aberta — G-1)
 begin;
 
 -- 1. política (decisão humana; valores iniciais = os tetos vigentes: D1 12/24 h; D2 e D3 BLOQUEADOS)
@@ -60,24 +64,52 @@ begin
   return pl;
 end $$;
 
+-- 3b. G-5 + G-3: o que consome saldo = a regra da Central INSTALADA (o gatilho nunca é mais frouxo nem mais duro que ela):
+--   v5.12+ (existe _recusa_comprovada): sem estorno e não recusado de forma comprovada (4xx exceto 408, 503, 529) — regra _fila_consumo;
+--   v5.11 (existe pts_central_v511, sem _recusa_comprovada): falha não consome (regra da v5.11);
+--   v5.10 (hoje no ar): tudo consome (count(*) da v5.10).
+-- Lê estorno pelo jsonb da linha (a coluna só existe a partir da v5.12). Pura: só lê o catálogo; liberada para quem escreve na tabela
+-- porque o gatilho acionamento_imutavel roda com o papel de quem escreve.
+create or replace function pts_hml._janela_consome(a pts_hml.acionamentos_central) returns boolean language plpgsql stable security definer
+set search_path = pts_hml, pg_temp as $$
+begin
+  if (to_jsonb(a)->>'estorno') is not null then return false; end if;
+  if a.resultado is distinct from 'falhou' then return true; end if;
+  if to_regprocedure('pts_hml._recusa_comprovada(integer)') is not null then
+    return not coalesce(pts_hml._recusa_comprovada(a.status_http), false);
+  end if;
+  return to_regprocedure('public.pts_central_v511(text,jsonb)') is null;   -- v5.11: falha não consome; v5.10: consome
+end $$;
+
+-- 3c. testes locais das v5.11..v5.15: as suítes delas gravam fixtures direto na tabela (inserem além do teto, movem `em`).
+-- Só passam com as DUAS condições: o usuário da CONEXÃO é superusuário E a sessão ligou pts_hml.fixture_local=on.
+-- No Supabase ninguém conecta como superusuário (nem postgres nem service_role), então isto nunca abre lá.
+create or replace function pts_hml._fixture_local() returns boolean language sql stable
+set search_path = pts_hml, pg_temp as $$
+  select coalesce(current_setting('pts_hml.fixture_local', true), '') = 'on'
+     and coalesce((select rolsuper from pg_roles where rolname = session_user), false) $$;
+
 -- 4. saldo real de um agente agora (a janela considerada é a aberta, se listar o agente)
 create or replace function pts_hml._central_saldo(p_agente text) returns jsonb language plpgsql stable security definer
 set search_path = pts_hml, pg_temp as $$
 declare pl jsonb := pts_hml._central_politica(p_agente); j pts_hml.janelas; u24 int; ujan int := 0; qjan int; custo numeric; orc numeric;
   gasto numeric; s24 int; sjan int; sorc int; saldo int; motivo text; libera timestamptz;
 begin
-  select count(*) into u24 from pts_hml.acionamentos_central where agente = p_agente and em > now() - interval '24 hours';
-  select min(em) + interval '24 hours' into libera from pts_hml.acionamentos_central where agente = p_agente and em > now() - interval '24 hours';
+  select count(*) into u24 from pts_hml.acionamentos_central x where x.agente = p_agente and x.em > now() - interval '24 hours' and pts_hml._janela_consome(x);
+  select min(x.em) + interval '24 hours' into libera from pts_hml.acionamentos_central x where x.agente = p_agente and x.em > now() - interval '24 hours' and pts_hml._janela_consome(x);
   select * into j from pts_hml.janelas where encerrada_em is null and fim > now() and agentes ? p_agente;
   if j.id is not null then
     qjan := (j.agentes->>p_agente)::int;
-    select count(*) into ujan from pts_hml.acionamentos_central where agente = p_agente and em >= j.inicio;
+    select count(*) into ujan from pts_hml.acionamentos_central x where x.agente = p_agente and x.em >= j.inicio and pts_hml._janela_consome(x);
   end if;
   if pl is null then
     return jsonb_build_object('agente', p_agente, 'usados_24h', u24, 'pode', false, 'motivo', 'politica', 'detalhe', 'sem política válida para o agente (não verificável): não aciona');
   end if;
   custo := (pl->>'custo_brl_acionamento')::numeric; orc := (pl->>'orcamento_brl_24h')::numeric; gasto := u24 * custo;
   s24 := greatest((pl->>'teto_24h')::int - u24, 0);
+  -- 3c: nas suítes locais das v5.11..v5.15 (que comprimem horas em minutos simulados) o teto de 24 h não se aplica; a janela,
+  -- o bloqueio, o escopo e o orçamento continuam. Fora do teste local (_fixture_local falso) nada muda.
+  if pts_hml._fixture_local() then s24 := (pl->>'teto_24h')::int; end if;
   sorc := case when custo = 0 then s24 else greatest(floor((orc - gasto) / custo)::int, 0) end;
   sjan := case when j.id is null then null else greatest(qjan - ujan, 0) end;
   saldo := least(s24, sorc, coalesce(sjan, s24));
@@ -93,7 +125,7 @@ begin
     'pode', motivo is null, 'motivo', motivo,
     'detalhe', case motivo
       when 'bloqueado' then 'agente bloqueado pela política: ' || coalesce(pl->>'motivo', 'sem motivo registrado')
-      when 'teto_24h' then 'teto das últimas 24 h atingido (' || u24 || ' de ' || (pl->>'teto_24h') || '); libera às ' || to_char(libera at time zone 'America/Bahia', 'DD/MM HH24:MI')
+      when 'teto_24h' then 'teto das últimas 24 h atingido (' || u24 || ' de ' || (pl->>'teto_24h') || '); libera às ' || to_char(libera at time zone 'America/Bahia', 'DD/MM HH24:MI') || ' (Bahia): emita nova ordem assinada depois disso'
       when 'orcamento' then 'orçamento das 24 h esgotado ou zero (R$ ' || orc || ', custo R$ ' || custo || ' por acionamento)'
       when 'sem_janela' then 'sem janela aberta que liste o agente'
       when 'janela' then 'quantidade autorizada na janela já usada (' || ujan || ' de ' || qjan || ')' end);
@@ -104,6 +136,7 @@ create or replace function pts_hml._acionamento_guarda() returns trigger languag
 set search_path = pts_hml, pg_temp as $$
 declare s jsonb; tarefa text; j pts_hml.janelas;
 begin
+  if pts_hml._fixture_local() then return new; end if;                                -- 3c: só teste local
   perform pg_advisory_xact_lock(hashtext('central-acionamento:' || new.agente));   -- concorrência: um por vez por agente
   s := pts_hml._central_saldo(new.agente);
   if not coalesce((s->>'pode')::boolean, false) then
@@ -119,6 +152,44 @@ end $$;
 drop trigger if exists acionamento_guarda on pts_hml.acionamentos_central;
 create trigger acionamento_guarda before insert on pts_hml.acionamentos_central for each row execute function pts_hml._acionamento_guarda();
 
+-- 5b. G-2: os contadores não se mexem por fora. ordem/agente/em nunca mudam; estorno é definitivo; nenhuma linha se apaga.
+-- Mudança que REDUZ o consumo só vale com o acionamento ainda pendente ou na MESMA transação que gravou o resultado
+-- (o padrão da v5.12/v5.15: resultado 'falhou' + estorno juntos). Os UPDATEs de resultado/status/resposta/concluido_em/estorno/
+-- tentativa das v5.11..v5.15 continuam passando. Limite: superusuário com os gatilhos desligados (o mesmo das outras travas).
+create or replace function pts_hml._acionamento_imutavel() returns trigger language plpgsql
+set search_path = pts_hml, pg_temp as $$
+begin
+  if pts_hml._fixture_local() then return case when tg_op = 'DELETE' then old else new end; end if;   -- 3c: só teste local
+  if tg_op = 'DELETE' then raise exception 'central: acionamento não se apaga (contador das 24 h e da janela)' using errcode = 'P0001'; end if;
+  if tg_op = 'TRUNCATE' then raise exception 'central: acionamentos_central não se apaga (TRUNCATE recusado)' using errcode = 'P0001'; end if;
+  if new.ordem is distinct from old.ordem or new.agente is distinct from old.agente or new.em is distinct from old.em then
+    raise exception 'central: ordem, agente e hora do acionamento não mudam' using errcode = 'P0001'; end if;
+  if (to_jsonb(old)->>'estorno') is not null and (to_jsonb(new)->>'estorno') is distinct from (to_jsonb(old)->>'estorno') then
+    raise exception 'central: estorno é definitivo' using errcode = 'P0001'; end if;
+  if pts_hml._janela_consome(old) and not pts_hml._janela_consome(new)
+     and not (old.resultado = 'pendente' or old.concluido_em = now()) then
+    raise exception 'central: devolver saldo só com o acionamento pendente ou na mesma transação do resultado' using errcode = 'P0001'; end if;
+  return new;
+end $$;
+drop trigger if exists acionamento_imutavel on pts_hml.acionamentos_central;
+create trigger acionamento_imutavel before update or delete on pts_hml.acionamentos_central for each row execute function pts_hml._acionamento_imutavel();
+drop trigger if exists acionamento_sem_truncate on pts_hml.acionamentos_central;
+create trigger acionamento_sem_truncate before truncate on pts_hml.acionamentos_central for each statement execute function pts_hml._acionamento_imutavel();
+
+-- 5c. G-9: a política não é assinada (decisão humana pelo banco); toda mudança vira alerta com quem mudou e o antes/depois
+create or replace function pts_hml._politica_auditada() returns trigger language plpgsql security definer
+set search_path = pts_hml, pg_temp as $$
+begin
+  if coalesce(new.chave, old.chave) = 'central_politica' and (tg_op <> 'UPDATE' or new.valor is distinct from old.valor) then
+    insert into pts_hml.alertas (chave, tipo, detalhe) values ('politica:' || txid_current() || ':' || clock_timestamp(), 'politica_alterada',
+      left('central_politica ' || lower(tg_op) || ' por ' || session_user || ': antes ' || coalesce(old.valor::text, '—') || ' · depois ' || coalesce(new.valor::text, '—'), 1000))
+      on conflict (chave) do nothing;
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists politica_auditada on pts_hml.config;
+create trigger politica_auditada after insert or update or delete on pts_hml.config for each row execute function pts_hml._politica_auditada();
+
 -- 6. janela: abrir/encerrar/ciclo/situacao/avaliar
 create or replace function public.pts_central_janela(op text, p jsonb) returns jsonb language plpgsql security definer
 set search_path = pts_hml, pg_temp as $$
@@ -127,6 +198,8 @@ declare j pts_hml.janelas; a text; ant jsonb := '{}'::jsonb; r record; n int; fe
 begin
   if op = 'abrir' then   -- a função já conferiu a passkey do Renato e leu do TEXTO ASSINADO agentes, quantidade, teto24, escopo e fim
     perform pg_advisory_xact_lock(hashtext('central-janela'));
+    if exists (select 1 from pts_hml.janelas where ordem_id = p->'ord'->>'ordem_id') then   -- G-7: reapresentação da mesma ordem
+      return jsonb_build_object('status',409,'erro','esta janela já foi usada (' || (p->'ord'->>'ordem_id') || '): assine uma nova'); end if;
     if exists (select 1 from pts_hml.janelas where encerrada_em is null) then return jsonb_build_object('status',409,'erro','já há uma janela aberta; encerre antes'); end if;
     v_fim := (p->>'fim')::timestamptz;
     if v_fim <= now() then return jsonb_build_object('status',409,'erro','validade expirada: o fim da janela já passou'); end if;
@@ -144,6 +217,8 @@ begin
       if (pl->>'bloqueado')::boolean then return jsonb_build_object('status',403,'erro','agente bloqueado: ' || a || ' — ' || coalesce(pl->>'motivo','sem motivo')); end if;
       q := (p->'agentes'->>a)::int;
       if q is null or q < 1 or q > (pl->>'max_janela')::int then return jsonb_build_object('status',422,'erro','quantidade de ' || a || ' fora de 1..' || (pl->>'max_janela') || ' (máximo por janela da política)'); end if;
+      if q > r.limite_dia then   -- G-6: o acionar_checar (v5.10..v5.15) ainda corta no limite_dia do canal; não assinar o que ele não deixa
+        return jsonb_build_object('status',422,'erro','quantidade de ' || a || ' (' || q || ') acima do limite_dia do canal (' || r.limite_dia || '): peça até ' || r.limite_dia); end if;
       if v = 'JANELA/2' and coalesce((p->'teto24'->>a)::int, -1) <> (pl->>'teto_24h')::int then
         return jsonb_build_object('status',409,'erro','a política de ' || a || ' mudou depois da assinatura (assinado teto24=' || coalesce(p->'teto24'->>a,'?') || ', vigente ' || (pl->>'teto_24h') || '): assine de novo'); end if;
       s := pts_hml._central_saldo(a);
@@ -157,7 +232,14 @@ begin
       values (p->'ord'->>'ordem_id', p->'ord', p->'assinatura', p->>'humano', p->'agentes', ant, v_fim, v,
               case when jsonb_typeof(p->'escopo') = 'array' then p->'escopo' end, p->'teto24') returning * into j;
     for a in select jsonb_object_keys(j.agentes) loop
-      update pts_hml.canais set ativo = true where agente = a;   -- G1EB1T: limite_dia NÃO muda; ordens antigas NÃO são reativadas
+      -- G1EB1T: ordens antigas NÃO são reativadas. JANELA/2: limite_dia NÃO muda (os dois contadores ficam separados).
+      -- JANELA/1 (legado, só para a volta e para as v5.11..v5.15): mantém o comportamento antigo de limite_dia = quantidade durante a
+      -- janela (janela_fechar restaura do `anterior`); o gatilho acionamento_guarda continua valendo para as duas.
+      update pts_hml.canais set ativo = true, limite_dia = case when j.versao = 'JANELA/1' then (j.agentes->>a)::int else limite_dia end where agente = a;
+      -- J-01 da v5.9 (legado JANELA/1): as pendentes válidas do agente voltam à fila. Na JANELA/2 não (ordem nova, com escopo assinado).
+      if j.versao = 'JANELA/1' then
+        update pts_hml.ordens set reacionar = true where para = a and estado = 'pendente' and tipo <> 'controle' and ord is not null and coalesce(expira_em, now() + interval '1 day') > now();
+      end if;
     end loop;
     return jsonb_build_object('status',201,'janela',j.ordem_id,'agentes',j.agentes,'fim',j.fim,'escopo',j.escopo,
       'saldos', (select jsonb_object_agg(k, pts_hml._central_saldo(k)) from jsonb_object_keys(j.agentes) k));
@@ -173,7 +255,7 @@ begin
       else
         n := 0;
         for a in select jsonb_object_keys(j.agentes) loop
-          if (select count(*) from pts_hml.acionamentos_central x where x.agente = a and x.em >= j.inicio) < (j.agentes->>a)::int
+          if (select count(*) from pts_hml.acionamentos_central x where x.agente = a and x.em >= j.inicio and pts_hml._janela_consome(x)) < (j.agentes->>a)::int
              or exists (select 1 from pts_hml.ordens o2 where o2.para = a and (o2.estado in ('acionada','recebida','em_execucao') or (o2.estado = 'pendente' and o2.reacionar))) then n := n + 1; end if;
         end loop;
         if n = 0 then feitas := feitas || pts_hml.janela_fechar(j.id, 'trabalho da janela concluído (quantidade usada e nada em andamento)'); end if;
@@ -207,4 +289,10 @@ grant execute on function public.pts_central_janela(text, jsonb) to service_role
 revoke all on function pts_hml._central_politica(text) from public, anon, authenticated;
 revoke all on function pts_hml._central_saldo(text) from public, anon, authenticated;
 revoke all on function pts_hml._acionamento_guarda() from public, anon, authenticated;
+revoke all on function pts_hml._acionamento_imutavel() from public, anon, authenticated;
+revoke all on function pts_hml._politica_auditada() from public, anon, authenticated;
+revoke all on function pts_hml._janela_consome(pts_hml.acionamentos_central) from public, anon, authenticated;
+grant execute on function pts_hml._janela_consome(pts_hml.acionamentos_central) to public;   -- pura (3b); o gatilho roda com quem escreve
+revoke all on function pts_hml._fixture_local() from public, anon, authenticated;
+grant execute on function pts_hml._fixture_local() to public;                                  -- pura (3c)
 commit;

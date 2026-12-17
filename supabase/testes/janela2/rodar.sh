@@ -22,9 +22,21 @@ $PSQL -q -c "create database jbase template base"
 $PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; a=$(imp jbase)
 $PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; b=$(imp jbase)
 [ "$a" = "$b" ] && echo "J2-M1 migração idempotente ($a)" || { echo "J2-M1 FALHA: reaplicar mudou"; exit 1; }
-$PSQL -q -c "create database volta_ref template base"; $PSQL -d volta_ref -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null 2>&1
-$PSQL -q -c "create database volta template jbase"; $PSQL -d volta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null 2>&1
-[ "$(imp volta)" = "$(imp volta_ref)" ] && echo "J2-M2 volta devolve exatamente as funções do ar" || { echo "J2-M2 FALHA: volta diferente"; exit 1; }
+# J2-M2 (G-8, sem circularidade): a volta é comparada com a BASE (v5.10 do ORDEM.txt), função a função. A única diferença aceita é
+# pts_central_janela, que a volta grava com o texto exato do ar (sem comentários): a lógica tem de ser a mesma da base (sem comentários).
+$PSQL -q -c "create database volta template jbase"; $PSQL -d volta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null
+lista() { $PSQL -d "$1" -At -c "select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public') order by 1"; }
+dif=$(diff <(lista base) <(lista volta) | grep -E '^[<>]' | grep -v 'public.pts_central_janela(op text, p jsonb)' || true)
+[ -z "$dif" ] && echo "J2-M2 volta = base função a função (fora pts_central_janela)" || { echo "J2-M2 FALHA:"; echo "$dif" | head; exit 1; }
+semcom() { $PSQL -d "$1" -At -c "select regexp_replace(regexp_replace(pg_get_functiondef('public.pts_central_janela(text,jsonb)'::regprocedure), '--[^\n]*', '', 'g'), '\s+', '', 'g')" | md5sum | cut -c1-32; }
+[ "$(semcom base)" = "$(semcom volta)" ] && echo "J2-M2b pts_central_janela da volta = base, sem comentários" || { echo "J2-M2b FALHA"; exit 1; }
+# J2-M4 (G-1): a volta RECUSA rodar com janela aberta; depois de encerrar, passa
+$PSQL -q -c "create database volta_aberta template jbase"
+$PSQL -d volta_aberta -q -At -c "update pts_hml.canais set tipo='claude_code_api' where agente='dev1-claude'; select public.pts_central_janela('abrir', jsonb_build_object('versao','JANELA/2','ord',jsonb_build_object('ordem_id','ORD-20261217-VOLTAAB1'),'assinatura','{}'::jsonb,'humano','renato.couto','agentes','{\"dev1-claude\":1}'::jsonb,'teto24','{\"dev1-claude\":12}'::jsonb,'fim',now()+interval '1 hour'))->>'status'" | grep -q 201 || { echo "J2-M4 FALHA: não abriu"; exit 1; }
+if $PSQL -d volta_aberta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null 2>"$TMP/volta.err"; then echo "J2-M4 FALHA: volta rodou com janela aberta"; exit 1; fi
+grep -q 'volta recusada: há janela aberta' "$TMP/volta.err" && [ "$($PSQL -d volta_aberta -At -c "select count(*) from pg_trigger where tgname='acionamento_guarda'")" = 1 ] || { echo "J2-M4 FALHA: mensagem ou estado"; cat "$TMP/volta.err"; exit 1; }
+$PSQL -d volta_aberta -q -At -c "select public.pts_central_janela('encerrar','{}')" >/dev/null
+$PSQL -d volta_aberta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null && echo "J2-M4 volta recusada com janela aberta (nada mudou); depois de encerrar, aplica"
 [ "$($PSQL -d volta -At -c "select md5(pg_get_functiondef('public.pts_central_janela(text,jsonb)'::regprocedure))")" = 1d8882fd65d8094b28a65ab310ced0e5 ] && echo "J2-M3 pts_central_janela da volta = md5 do ar (1d8882fd…)" || { echo "J2-M3 FALHA"; exit 1; }
 $PSQL -q -c "create database cenarios template jbase"
 out=$($PSQL -d cenarios -q -f "$T/10_testes.sql" 2>&1); echo "$out" | grep -E '^ +[0-9]+ \| ' ; tot=$(echo "$out" | grep -o 'TOTAL [0-9]*/[0-9]*')

@@ -1,0 +1,23 @@
+running 5 tests from ./central_v511_g1eb1t.test.ts
+G3-1 avaliar recusa → não chama acionar_checar ... ok (1ms)
+G3-2 recusa do gatilho ('central: …') vira não acionou, sem exceção ... ok (2ms)
+G3-3 outro erro do banco continua subindo (não é engolido) ... ok (214µs)
+G3-4 avaliar libera → segue o caminho de sempre (acionar_checar decide) ... ok (1ms)
+G3-5 ciclo: erro numa ordem não derruba as outras ... ok (359µs)
+
+ok | 5 passed | 0 failed (12ms)
+
+--- contraprova (peça original 6ed7b24, sem o patch)
+G3-1 avaliar recusa → não chama acionar_checar ... FAILED (8ms)
+G3-2 recusa do gatilho ('central: …') vira não acionou, sem exceção ... FAILED (468µs)
+G3-3 outro erro do banco continua subindo (não é engolido) ... ok (294µs)
+G3-4 avaliar libera → segue o caminho de sempre (acionar_checar decide) ... ok (632µs)
+G3-5 ciclo: erro numa ordem não derruba as outras ... FAILED (542µs)
+G3-1 avaliar recusa → não chama acionar_checar => ./central_v511_g1eb1t.test.ts:14:6
+G3-2 recusa do gatilho ('central: …') vira não acionou, sem exceção => ./central_v511_g1eb1t.test.ts:19:6
+G3-5 ciclo: erro numa ordem não derruba as outras => ./central_v511_g1eb1t.test.ts:34:6
+G3-1 avaliar recusa → não chama acionar_checar => ./central_v511_g1eb1t.test.ts:14:6
+G3-2 recusa do gatilho ('central: …') vira não acionou, sem exceção => ./central_v511_g1eb1t.test.ts:19:6
+G3-5 ciclo: erro numa ordem não derruba as outras => ./central_v511_g1eb1t.test.ts:34:6
+FAILED | 2 passed | 3 failed (22ms)
+error: Test failed

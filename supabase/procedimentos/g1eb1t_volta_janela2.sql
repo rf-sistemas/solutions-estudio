@@ -3,11 +3,26 @@
 -- 1d8882fd65d8094b28a65ab310ced0e5); o _janela_imutavel é o da v5.8 (md5 b4ba97421305920bca467e6303d19b40, igual no ar).
 -- As colunas novas de pts_hml.janelas (versao, escopo, teto24) e a política em pts_hml.config ficam: são aditivas e não
 -- mudam nada com o código antigo. Depois da volta, reimplantar a pts-hml v2.12 (import do commit 56ce71c).
+-- G-1 (parecer D3): a volta RECUSA rodar com janela aberta — o código antigo trocaria a quantidade assinada pelo limite_dia do canal.
+-- Antes: select public.pts_central_janela('encerrar', '{"motivo":"volta da janela2"}');
 begin;
+do $$ begin
+  if exists (select 1 from pts_hml.janelas where encerrada_em is null) then
+    raise exception 'volta recusada: há janela aberta (%). Encerre antes: select public.pts_central_janela(''encerrar'', ''{"motivo":"volta"}'');',
+      (select ordem_id from pts_hml.janelas where encerrada_em is null limit 1);
+  end if;
+end $$;
 drop trigger if exists acionamento_guarda on pts_hml.acionamentos_central;
+drop trigger if exists acionamento_imutavel on pts_hml.acionamentos_central;
+drop trigger if exists acionamento_sem_truncate on pts_hml.acionamentos_central;
+drop trigger if exists politica_auditada on pts_hml.config;
 drop function if exists pts_hml._acionamento_guarda();
+drop function if exists pts_hml._acionamento_imutavel();
+drop function if exists pts_hml._politica_auditada();
 drop function if exists pts_hml._central_saldo(text);
 drop function if exists pts_hml._central_politica(text);
+drop function if exists pts_hml._janela_consome(pts_hml.acionamentos_central);
+drop function if exists pts_hml._fixture_local();
 
 CREATE OR REPLACE FUNCTION pts_hml._janela_imutavel()
  RETURNS trigger

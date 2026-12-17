@@ -186,5 +186,149 @@ begin
   perform pg_temp.ok('J2-17 escopo de janela gravada não muda', e like 'janela só muda para encerrar%', e);
 end $$;
 
+-- ===== delta do parecer D3 (17/12) =====
+-- papel comum (sem superusuário, BYPASSRLS como o service_role e o dono), com escrita na tabela — como o postgres e o service_role do Supabase
+do $$ begin if not exists (select 1 from pg_roles where rolname = 'escritor_comum') then create role escritor_comum nosuperuser bypassrls; end if; end $$;
+grant usage on schema pts_hml to escritor_comum;
+grant select, insert, update, delete, truncate on pts_hml.acionamentos_central to escritor_comum;
+-- J2-25 G-3: regra de consumo segue a Central instalada (v5.10: falha consome; v5.11: falha não consome; v5.12+: _recusa_comprovada)
+do $$ declare r pts_hml.acionamentos_central; c10 boolean; c11 boolean;
+begin
+  select * into r from pts_hml.acionamentos_central limit 1; r.resultado := 'falhou'; r.status_http := 500;
+  if to_regprocedure('pts_hml._recusa_comprovada(integer)') is null and to_regprocedure('public.pts_central_v511(text,jsonb)') is null then
+    c10 := pts_hml._janela_consome(r);
+    create function public.pts_central_v511(text, jsonb) returns jsonb language sql as 'select null::jsonb';
+    c11 := pts_hml._janela_consome(r);
+    drop function public.pts_central_v511(text, jsonb);
+    perform pg_temp.ok('J2-25 falha 500: consome na v5.10, não consome na v5.11 (a v5.12 está em J2-19)', c10 and not c11, c10 || '/' || c11);
+  else perform pg_temp.ok('J2-25 (pulado: base já tem v5.11+)', true, ''); end if;
+end $$;
+-- regra da v5.12 instalada só para o delta (a base local é a v5.10 de hoje): o mesmo texto de _recusa_comprovada do 37eb1c4
+create function pts_hml._recusa_comprovada(st integer) returns boolean language sql immutable as
+  $f$ select coalesce((st between 400 and 499 and st <> 408) or st in (503, 529), false) $f$;
+-- J2-18 G-2: contadores imutáveis por fora
+do $$ declare r jsonb; o bigint; ac bigint; e1 text; e2 text; e3 text; e4 text; antes int;
+begin
+  update pts_hml.config set valor = jsonb_set(valor, '{dev1-claude,teto_24h}', '24') where chave = 'central_politica';
+  update pts_hml.config set valor = jsonb_set(valor, '{dev1-claude,max_janela}', '12') where chave = 'central_politica';
+  r := pg_temp.abrir('{"dev1-claude":3}', '{"dev1-claude":24}');
+  o := pg_temp.ordem('dev1-claude'); perform pg_temp.acionar(o); select max(id) into ac from pts_hml.acionamentos_central;
+  antes := (pts_hml._central_saldo('dev1-claude')->>'usados_24h')::int;
+  set local role escritor_comum;
+  begin update pts_hml.acionamentos_central set em = now() - interval '2 days' where id = ac; e1 := 'passou'; exception when others then e1 := sqlerrm; end;
+  begin delete from pts_hml.acionamentos_central where id = ac; e2 := 'passou'; exception when others then e2 := sqlerrm; end;
+  begin truncate pts_hml.acionamentos_central; e3 := 'passou'; exception when others then e3 := sqlerrm; end;
+  begin update pts_hml.acionamentos_central set agente = 'desenvolvedor-2' where id = ac; e4 := 'passou'; exception when others then e4 := sqlerrm; end;
+  reset role;
+  perform pg_temp.ok('J2-18a mover a hora (em) do acionamento → recusado', e1 like 'central: ordem, agente e hora%', e1);
+  perform pg_temp.ok('J2-18b DELETE → recusado', e2 like 'central: acionamento não se apaga%', e2);
+  perform pg_temp.ok('J2-18c TRUNCATE → recusado', e3 like 'central: acionamentos_central não se apaga%', e3);
+  perform pg_temp.ok('J2-18d trocar o agente → recusado; contador intacto', e4 like 'central: ordem, agente%' and (pts_hml._central_saldo('dev1-claude')->>'usados_24h')::int = antes, e4);
+  perform pg_temp.fechar();
+end $$;
+-- J2-18e caminho legítimo (v5.10 acionamento_resultado): pendente → falhou 401 devolve o saldo
+do $$ declare ac bigint; antes int; depois int;
+begin
+  perform pg_temp.abrir('{"dev1-claude":1}', '{"dev1-claude":24}'); perform pg_temp.acionar(pg_temp.ordem('dev1-claude'));
+  select max(id) into ac from pts_hml.acionamentos_central; antes := (pts_hml._central_saldo('dev1-claude')->>'usados_24h')::int;
+  perform public.pts_central('acionamento_resultado', jsonb_build_object('acionamento', ac, 'status_http', 401, 'resposta', 'token recusado'));
+  depois := (pts_hml._central_saldo('dev1-claude')->>'usados_24h')::int;
+  perform pg_temp.ok('J2-18e resultado legítimo (pendente → falhou 401) passa e devolve o saldo (recusa comprovada)', depois = antes - 1, antes || ' → ' || depois);
+  perform pg_temp.fechar();
+end $$;
+-- J2-18f depois do resultado gravado (outra transação), maquiar para 401 ou estornar → recusado
+do $$ declare ac bigint; e1 text; e2 text;
+begin
+  perform pg_temp.abrir('{"dev1-claude":1}', '{"dev1-claude":24}'); perform pg_temp.acionar(pg_temp.ordem('dev1-claude'));
+  select max(id) into ac from pts_hml.acionamentos_central;
+  perform public.pts_central('acionamento_resultado', jsonb_build_object('acionamento', ac, 'status_http', 500, 'resposta', 'ambíguo'));
+  perform pg_temp.fechar();
+end $$;
+do $$ declare ac bigint := (select max(id) from pts_hml.acionamentos_central); e1 text;
+begin
+  set local role escritor_comum;
+  begin update pts_hml.acionamentos_central set status_http = 401 where id = ac; e1 := 'passou'; exception when others then e1 := sqlerrm; end;
+  reset role;
+  perform pg_temp.ok('J2-18f resultado 500 já gravado: maquiar para 401 noutra transação → recusado (saldo não volta)', e1 like 'central: devolver saldo só%', e1);
+end $$;
+-- J2-18g fixture local (3c): só com a sessão ligada E conexão de superusuário; sem ligar, nem o superusuário passa
+do $$ declare ac bigint := (select max(id) from pts_hml.acionamentos_central); e0 text; e1 text;
+begin
+  begin update pts_hml.acionamentos_central set em = em - interval '1 minute' where id = ac; e0 := 'passou'; exception when others then e0 := sqlerrm; end;
+  perform set_config('pts_hml.fixture_local', 'on', true);
+  begin update pts_hml.acionamentos_central set em = em where id = ac; e1 := 'passou'; exception when others then e1 := sqlerrm; end;
+  perform set_config('pts_hml.fixture_local', 'off', true);
+  perform pg_temp.ok('J2-18g superusuário sem a chave da sessão → recusado; com a chave (teste local) → passa', e0 like 'central:%' and e1 = 'passou', e0 || ' / ' || e1);
+end $$;
+-- J2-18h fixture local com a chave, mas a CONEXÃO não é de superusuário (como postgres/service_role no Supabase) → recusado
+set session authorization escritor_comum;
+set pts_hml.fixture_local = 'on';
+do $$ declare ac bigint := (select max(id) from pts_hml.acionamentos_central); e text;
+begin
+  begin update pts_hml.acionamentos_central set em = em - interval '1 minute' where id = ac; e := 'passou'; exception when others then e := sqlerrm; end;
+  create temp table if not exists r18h (e text); delete from r18h; insert into r18h values (e);
+end $$;
+reset pts_hml.fixture_local;
+reset session authorization;
+do $$ declare e text := (select e from r18h); begin
+  perform pg_temp.ok('J2-18h chave ligada numa conexão sem superusuário → recusado', e like 'central:%', e); end $$;
+-- J2-24 JANELA/1 legado: limite_dia = quantidade durante a janela e volta ao fechar; JANELA/2 não mexe
+do $$ declare r jsonb; l1 int; l2 int; l3 int;
+begin
+  r := pg_temp.abrir('{"dev1-claude":2}', null, null, 2, 'JANELA/1'); l1 := (select limite_dia from pts_hml.canais where agente = 'dev1-claude');
+  perform pg_temp.fechar(); l2 := (select limite_dia from pts_hml.canais where agente = 'dev1-claude');
+  r := pg_temp.abrir('{"dev1-claude":2}', '{"dev1-claude":24}'); l3 := (select limite_dia from pts_hml.canais where agente = 'dev1-claude'); perform pg_temp.fechar();
+  perform pg_temp.ok('J2-24 JANELA/1: limite_dia 2 na janela e 12 ao fechar; JANELA/2: continua 12', l1 = 2 and l2 = 12 and l3 = 12, l1 || '/' || l2 || '/' || l3);
+end $$;
+-- J2-19 G-5: o que consome = regra da v5.12
+do $$ declare a pts_hml.acionamentos_central;
+begin
+  a.resultado := 'falhou'; a.status_http := 401; perform pg_temp.ok('J2-19a falhou 401 (recusa comprovada) não consome', not pts_hml._janela_consome(a));
+  a.status_http := 408; perform pg_temp.ok('J2-19b falhou 408 (ambíguo) consome', pts_hml._janela_consome(a));
+  a.status_http := 500; perform pg_temp.ok('J2-19c falhou 500 (ambíguo) consome', pts_hml._janela_consome(a));
+  a.status_http := 503; perform pg_temp.ok('J2-19d falhou 503 (recusa comprovada na v5.12) não consome', not pts_hml._janela_consome(a));
+  a.resultado := 'aceito'; a.status_http := 200; perform pg_temp.ok('J2-19e aceito consome', pts_hml._janela_consome(a));
+  a.resultado := 'pendente'; a.status_http := null; perform pg_temp.ok('J2-19f pendente consome (reserva)', pts_hml._janela_consome(a));
+end $$;
+-- J2-19g estorno não consome (a coluna existe a partir da v5.12; aqui criada e removida só para o teste)
+alter table pts_hml.acionamentos_central add column estorno text;
+do $$ declare a pts_hml.acionamentos_central;
+begin
+  a.resultado := 'aceito'; a.status_http := 200; a.estorno := 'recusa HTTP 503 (fila A1)';
+  perform pg_temp.ok('J2-19g acionamento estornado não consome', not pts_hml._janela_consome(a));
+end $$;
+alter table pts_hml.acionamentos_central drop column estorno;
+-- J2-20 G-6: quantidade acima do limite_dia do canal → 422
+do $$ declare r jsonb;
+begin
+  update pts_hml.canais set limite_dia = 3 where agente = 'dev1-claude';
+  r := pg_temp.abrir('{"dev1-claude":5}', '{"dev1-claude":24}');
+  perform pg_temp.ok('J2-20 limite_dia 3 e pedido 5 → 422 (não assina o que o acionar_checar cortaria)', (r->>'status')::int = 422 and r->>'erro' like '%limite_dia%', r::text);
+  update pts_hml.canais set limite_dia = 12 where agente = 'dev1-claude';
+end $$;
+-- J2-21 G-7: reapresentar a mesma ordem de janela → 409
+do $$ declare r1 jsonb; r2 jsonb; p jsonb := jsonb_build_object('versao','JANELA/2','ord',jsonb_build_object('ordem_id','ORD-20261217-REAPRE01'),'assinatura','{}'::jsonb,
+  'humano','renato.couto','agentes','{"dev1-claude":1}'::jsonb,'teto24','{"dev1-claude":24}'::jsonb,'fim',now()+interval '1 hour');
+begin
+  r1 := public.pts_central_janela('abrir', p); perform pg_temp.fechar(); r2 := public.pts_central_janela('abrir', p);
+  perform pg_temp.ok('J2-21 mesma ordem de janela reapresentada → 409 (antes: 500)', (r1->>'status')::int = 201 and (r2->>'status')::int = 409 and r2->>'erro' like '%já foi usada%', r2::text);
+end $$;
+-- J2-22 G-9: mudança da política vira alerta com quem e o antes/depois
+do $$ declare n0 int := (select count(*) from pts_hml.alertas where tipo = 'politica_alterada'); d text;
+begin
+  update pts_hml.config set valor = jsonb_set(valor, '{dev1-claude,teto_24h}', '12') where chave = 'central_politica';
+  select detalhe into d from pts_hml.alertas where tipo = 'politica_alterada' order by id desc limit 1;
+  perform pg_temp.ok('J2-22 mudar a política gera alerta politica_alterada com quem e antes/depois', (select count(*) from pts_hml.alertas where tipo = 'politica_alterada') = n0 + 1
+    and d like '%por postgres%antes%"teto_24h": 24%depois%"teto_24h": 12%', d);
+end $$;
+-- J2-23 G-4: impedimento por teto 24 h diz quando libera
+do $$ declare s jsonb;
+begin
+  perform pg_temp.historico('dev1-claude', 12, interval '1 hour');
+  s := pts_hml._central_saldo('dev1-claude');
+  perform pg_temp.ok('J2-23 teto 24 h: detalhe traz "libera às" e "nova ordem assinada"', s->>'detalhe' like '%libera às%nova ordem assinada%', s->>'detalhe');
+end $$;
+
 select n, case when ok then 'ok  ' else 'FALHA' end r, caso, case when ok then '' else coalesce(detalhe,'') end from resultado order by n;
+drop function pts_hml._recusa_comprovada(integer);
 select 'TOTAL ' || count(*) filter (where ok) || '/' || count(*) from resultado;
