@@ -162,3 +162,5 @@ Revisar **só** o que está abaixo. Commit: ver `git log` deste ramo (mensagem "
 **Auth real não modificado.** Os testes usam o Auth simulado (Playwright) com o SDK oficial 2.120.0 (mesmo SRI).
 **Resultado:** PS-01..PS-22 **22/22**; mutações MP1–MP9 e MS1–MS6b (`saida-mutacoes.txt`).
 **Volta:** voltar `conta.js`, `redefinir.html`, `index.html` e `homologacao.html` ao commit f970dc1 (ou ao main 1567e41, sem perfil/senha). Não há banco nem configuração do Auth a desfazer.
+
+**17/12/2026 19:03 — Renato aprovou as imagens da red 2** (09–11: regras antes de salvar; "Encerrar a minha conta em todos os outros aparelhos e navegadores" marcado por padrão; tela de concluído). Com isso, o **S-2 fica aceito como está** (marcado por padrão, pode desmarcar). Continua sem merge e sem implantação: falta o parecer do D3 sobre o 2175ea5 e a autorização de publicação.
