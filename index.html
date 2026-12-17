@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="6">
+<meta name="rf-versao" content="7">
 <meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -271,7 +271,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 6, data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 7, data: "2026-12-17" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
@@ -353,6 +353,7 @@ async function entrar() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error_description || j.msg || "acesso negado");
     sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
+    if (window.SolConta) SolConta.aoEntrar();   // NZ1PNT S-4: login com senha apaga recuperação pendente
     $("login").style.display = "none";
     if (j.user?.user_metadata?.primeiro_acesso) { $("trocaSenha").style.display = "grid"; return; }
     iniciar();
@@ -400,7 +401,7 @@ function trocarSenhaAbrir() {
     <div id="tsErro" style="color:var(--verm);font-size:13px;margin-top:10px;min-height:18px"></div>
     <div class="acoes" style="margin-top:6px"><button class="bt v" id="tsSalvar" disabled>Salvar nova senha</button></div>`);
   const usuario = SolConta.usuarioDe(email);
-  const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)],
+  const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["no máximo 72 bytes (acento conta 2)", (s) => SolConta.bytes(s) <= 72], ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)],
     ["diferente da atual", (s) => s && s !== $("tsAtual").value], ["sem o seu usuário", (s) => !SolConta.regras(s, { usuario }).includes("não pode conter o seu usuário")],
     ["as duas iguais", (s) => s && s === $("tsNova2").value]];
   const atualizar = () => { const s = $("tsNova").value, f = SolConta.forca(s);
@@ -410,11 +411,12 @@ function trocarSenhaAbrir() {
   ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).oninput = atualizar)); atualizar(); $("tsAtual").focus();
   $("tsSalvar").onclick = async () => {
     $("tsErro").textContent = ""; $("tsSalvar").disabled = true; $("tsSalvar").textContent = "Salvando…";
-    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked });
+    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked, tokenAtual: sessao?.access_token || null });
     ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).value = ""));
     if (!r.ok) { $("tsErro").textContent = r.erro; $("tsSalvar").textContent = "Salvar nova senha"; atualizar(); return; }
     sessao = r.sessao; try { sessionStorage.setItem("sol_sessao", JSON.stringify(r.sessao)); } catch (_) {}
-    fecharJanela(); aviso("Senha alterada." + (r.outrasEncerradas === true ? " As outras sessões foram encerradas." : r.outrasEncerradas === false ? " Não consegui encerrar as outras sessões." : ""), 6000);
+    fecharJanela(); aviso("Senha alterada." + (r.outrasEncerradas === true ? " As outras sessões foram encerradas." : r.outrasEncerradas === false ? " Não consegui encerrar as outras sessões." : "")
+      + (r.anteriorEncerrada === false ? " A sessão anterior deste navegador não foi encerrada no servidor; saia e entre de novo." : ""), 6000);
   };
 }
 $("lEsqueci").onclick = () => { const v = $("lEsq").style.display === "none"; $("lEsq").style.display = v ? "block" : "none"; $("lEsqMsg").textContent = ""; if (v) $("lEmail").focus(); };

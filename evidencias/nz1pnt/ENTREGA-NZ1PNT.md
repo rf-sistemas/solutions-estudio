@@ -144,3 +144,21 @@ A passkey (custódia das decisões), os papéis e a conta da Joana (OAuth pelo `
 - **N6:** passkey, papéis e conta da Joana intactos.
 - **N7:** SRI efetivo.
 - **N8:** mensagens explícitas para vencido, usado, outro navegador e rede.
+
+---
+## Delta do parecer D3 (17/12/2026, à noite) — SOL v7, hml 7, red 2
+Revisar **só** o que está abaixo. Commit: ver `git log` deste ramo (mensagem "NZ1PNT delta D3").
+
+| Achado | Correção | Prova |
+|---|---|---|
+| **S-1** o link queimava antes de a regra aparecer | Redefinição em dois passos: ao abrir, o código é trocado já (uso único). A conta aparece. Todas as regras ficam visíveis antes de salvar (inclusive "sem o seu usuário", agora com cada parte do nome: renato, couto). Senha recusada pela regra não vai ao servidor nem queima o link. A sessão curta fica **só na memória** da página; o localStorage só guarda o verificador | PS-10, PS-11..13, PS-18, MS1, MS1b, MS2; imagens 09–11 |
+| **S-2** recuperação não encerrava as outras sessões | Caixa "Encerrar a minha conta em todos os outros aparelhos e navegadores" **marcada por padrão** (pode desmarcar). Marcada, faz `logout?scope=others` com a sessão da recuperação. **Sujeito ao aceite do Renato** | PS-19, MS3, MS3b |
+| **S-3** sessão original órfã após a troca | Com "encerrar as outras", o `scope=others` já derruba a anterior. Sem marcar, a sessão anterior é encerrada com `logout?scope=local` e o token dela; a tela passa a usar a sessão nova | PS-04, PS-20, MS4 |
+| **S-4** verificador PKCE esquecido | Vence em 1 h (hora do pedido gravada) e é apagado ao carregar qualquer tela. Login com senha também apaga. Ao abrir o link, todos os verificadores saem | PS-21, MS5, MS5b |
+| **S-5** 72 caracteres × 72 bytes | Limite em bytes UTF-8 (acento conta 2), na tela e no `conta.js` | PS-22, MS6 |
+| **S-6** entrega do e-mail | Procedimento sem despesa: conferir caixa/alias, SMTP do Google Workspace já contratado (precisa de senha de app, então autorização), Redirect URL e modelo do e-mail; redefinição assistida como contingência | `PROCEDIMENTO-S6-S7.md` |
+| **S-7** regras do servidor | Leitura feita agora: plano Pro e o assessor acusa "Leaked Password Protection Disabled". Procedimento: tamanho mínimo 12, requisitos, proteção contra senha vazada e troca segura, tudo no painel. **Nada aplicado** | `PROCEDIMENTO-S6-S7.md` |
+
+**Auth real não modificado.** Os testes usam o Auth simulado (Playwright) com o SDK oficial 2.120.0 (mesmo SRI).
+**Resultado:** PS-01..PS-22 **22/22**; mutações MP1–MP9 e MS1–MS6b (`saida-mutacoes.txt`).
+**Volta:** voltar `conta.js`, `redefinir.html`, `index.html` e `homologacao.html` ao commit f970dc1 (ou ao main 1567e41, sem perfil/senha). Não há banco nem configuração do Auth a desfazer.

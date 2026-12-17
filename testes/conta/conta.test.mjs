@@ -1,4 +1,4 @@
-// TSK-20261217-NZ1PNT — testes sintéticos do perfil, troca e recuperação de senha (SOL v6, hml 6, redefinir red 1).
+// TSK-20261217-NZ1PNT — testes sintéticos do perfil, troca e recuperação de senha (SOL v7, hml 7, redefinir red 2 — delta D3 S-1..S-5).
 // Páginas reais servidas em 127.0.0.1; o Supabase Auth é SIMULADO aqui (contas de teste, nenhuma chamada ao servidor real);
 // o SDK supabase-js 2.120.0 vem do pacote do npm (mesmos bytes do jsDelivr) e passa pela conferência de integridade (SRI).
 // Uso: SDK_JS=<caminho do dist/umd/supabase.js> node --test testes/conta/conta.test.mjs
@@ -28,7 +28,7 @@ const b64u = (b) => Buffer.from(b).toString("base64url");
 async function rotaAuth(route) {
   const req = route.request(), u = new URL(req.url()), p = u.pathname.replace("/auth/v1/", ""), corpo = req.postDataJSON?.() ?? null;
   const tok = (req.headers()["authorization"] || "").replace("Bearer ", ""), quem = auth.tokens.get(tok);
-  auth.chamadas.push({ metodo: req.method(), rota: p + (u.search || ""), quem: quem || null, corpo });
+  auth.chamadas.push({ metodo: req.method(), rota: p + (u.search || ""), quem: quem || null, corpo, token: tok || null });
   const R = (status, j) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(j ?? {}) });
   if (auth.falharRede) return route.abort("failed");
   if (p === "token" && u.searchParams.get("grant_type") === "password") {
@@ -116,13 +116,17 @@ test("PS-03 regras de força: fraca, sem número, com o usuário, igual à atual
 
 test("PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova entra; só a própria conta, só o campo password", async () => {
   auth.reset(); const { ctx, p, log } = await abrir("index.html"); await entrar(p, "teste.um", "SenhaAntiga2026x");
+  const tokenAntes = await p.evaluate(() => JSON.parse(sessionStorage.getItem("sol_sessao")).access_token);
   await p.click("#avatar"); await p.click("#pSenha");
   await p.fill("#tsAtual", "SenhaAntiga2026x"); await p.fill("#tsNova", "NovaSenhaForte2027"); await p.fill("#tsNova2", "NovaSenhaForte2027"); await p.click("#tsSalvar"); await p.waitForTimeout(300);
+  const tokenDepois = await p.evaluate(() => JSON.parse(sessionStorage.getItem("sol_sessao")).access_token); assert.notEqual(tokenDepois, tokenAntes, "a tela passa a usar a sessão nova");
   const puts = auth.chamadas.filter((c) => c.metodo === "PUT");
   assert.equal(puts.length, 1); assert.equal(puts[0].quem, "teste.um@rflogistica.com.br"); assert.deepEqual(Object.keys(puts[0].corpo), ["password"]);   // a troca pela tela manda SÓ a senha
   const reauth = auth.chamadas.filter((c) => c.rota.startsWith("token?grant_type=password")); assert.equal(reauth.length, 2, "login + reautenticação");
   assert.ok(!loginOk("teste.um@rflogistica.com.br", "SenhaAntiga2026x")); assert.ok(loginOk("teste.um@rflogistica.com.br", "NovaSenhaForte2027"));
-  assert.equal(auth.chamadas.some((c) => c.rota.startsWith("logout")), false, "sem marcar, não encerra outras sessões");
+  const lo4 = auth.chamadas.filter((c) => c.rota.startsWith("logout"));
+  assert.deepEqual(lo4.map((c) => c.rota), ["logout?scope=local"], "sem marcar: não encerra as outras; só a sessão ANTERIOR desta tela (S-3)");
+  assert.equal(lo4[0].token, tokenAntes, "S-3: o logout local é feito com o token da sessão de antes da troca");
   assert.ok(loginOk("joana.teste@rflogistica.com.br", "JoanaSenha2026y"), "a conta da Joana não muda");
   assert.deepEqual(semSegredo(log.join("\n"), ["SenhaAntiga2026x", "NovaSenhaForte2027", ...auth.tokens.keys()]), []);
   assert.deepEqual(semSegredo(await p.evaluate(() => JSON.stringify(localStorage)), ["SenhaAntiga2026x", "NovaSenhaForte2027"]), []);
@@ -176,8 +180,10 @@ test("PS-10 redefinição completa: link do e-mail no MESMO navegador troca a se
   auth.reset(); const { ctx, p } = await abrir("homologacao.html");
   await p.click("#lEsqueci"); await p.fill("#lEmail", "teste.um"); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
   const { link, code } = auth.correio[0]; const r = await ctx.newPage(); const log = []; r.on("console", (m) => log.push(m.text()));
-  await r.goto(link); await r.waitForTimeout(300);
+  await r.goto(link); await r.waitForTimeout(500);
   assert.equal(new URL(r.url()).search, "", "o código sai da barra de endereço");
+  assert.match(await r.textContent("#txt"), /teste\.um/, "S-1: a conta aparece antes de criar a senha");
+  const lsAberto = await r.evaluate(() => JSON.stringify(localStorage)); assert.equal(lsAberto.includes("sol-recuperacao"), false, "S-1: a sessão curta fica só na memória; o verificador já saiu");
   await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
   assert.match(await r.textContent("#txt"), /Senha alterada/, "erro: " + await r.textContent("#erro") + " · chamadas: " + JSON.stringify(auth.chamadas.map((c) => c.metodo + " " + c.rota))); assert.ok(loginOk("teste.um@rflogistica.com.br", "RecuperadaForte2027"));
   const ls = await r.evaluate(() => JSON.stringify(localStorage)); assert.equal(ls.includes("sol-recuperacao"), false, "verificador e sessão curta apagados");
@@ -189,15 +195,15 @@ test("PS-11 link usado de novo → 'já foi usado'; senha não muda de novo", as
   auth.reset(); const { ctx, p } = await abrir("index.html");
   await p.click("#lEsqueci"); await p.fill("#lEmail", "teste.um"); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
   const { link } = auth.correio[0]; auth.fluxos.get(auth.correio[0].code).usado = true;
-  const r = await ctx.newPage(); await r.goto(link); await r.fill("#s1", "OutraForte2027abc"); await r.fill("#s2", "OutraForte2027abc"); await r.click("#salvar"); await r.waitForTimeout(500);
-  assert.match(await r.textContent("#erro"), /já foi usado|outro navegador/); assert.ok(loginOk("teste.um@rflogistica.com.br", "SenhaAntiga2026x")); await ctx.close();
+  const r = await ctx.newPage(); await r.goto(link); await r.waitForTimeout(500);
+  assert.match(await r.textContent("#erro"), /já foi usado|outro navegador/); assert.equal(await r.isVisible("#form"), false, "S-1: recusa já ao abrir, sem formulário"); assert.ok(loginOk("teste.um@rflogistica.com.br", "SenhaAntiga2026x")); await ctx.close();
 });
 
 test("PS-12 link vencido → 'venceu'; senha não muda", async () => {
   auth.reset(); const { ctx, p } = await abrir("index.html");
   await p.click("#lEsqueci"); await p.fill("#lEmail", "teste.um"); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
   auth.fluxos.get(auth.correio[0].code).vence = Date.now() - 1000;
-  const r = await ctx.newPage(); await r.goto(auth.correio[0].link); await r.fill("#s1", "OutraForte2027abc"); await r.fill("#s2", "OutraForte2027abc"); await r.click("#salvar"); await r.waitForTimeout(500);
+  const r = await ctx.newPage(); await r.goto(auth.correio[0].link); await r.waitForTimeout(500);
   assert.match(await r.textContent("#erro"), /venceu/); assert.ok(loginOk("teste.um@rflogistica.com.br", "SenhaAntiga2026x"));
   assert.equal((await r.evaluate(() => Object.keys(localStorage))).some((k) => k.startsWith("sol-recuperacao")), false, "link vencido também apaga o verificador");
   await ctx.close();
@@ -206,8 +212,7 @@ test("PS-12 link vencido → 'venceu'; senha não muda", async () => {
 test("PS-13 link aberto em OUTRO navegador (sem o verificador) → recusado; senha não muda", async () => {
   auth.reset(); const a = await abrir("index.html");
   await a.p.click("#lEsqueci"); await a.p.fill("#lEmail", "teste.um"); await a.p.click("#lEsqEnviar"); await a.p.waitForTimeout(600);
-  const b = await abrir("index.html"); await b.p.goto(auth.correio[0].link);
-  await b.p.fill("#s1", "Interceptada2027x"); await b.p.fill("#s2", "Interceptada2027x"); await b.p.click("#salvar"); await b.p.waitForTimeout(500);
+  const b = await abrir("index.html"); await b.p.goto(auth.correio[0].link); await b.p.waitForTimeout(500);
   assert.match(await b.p.textContent("#erro"), /outro navegador|já foi usado/); assert.ok(loginOk("teste.um@rflogistica.com.br", "SenhaAntiga2026x"));
   await a.ctx.close(); await b.ctx.close();
 });
@@ -232,9 +237,68 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
   assert.match(readFileSync(join(RAIZ, "conta.js"), "utf8"), /integrity: "sha384-/);
 });
 
-test("PS-17 identificação: SOL v6, hml 6 e red 1 nos 4 lugares", () => {
+test("PS-17 identificação: SOL v7, hml 7 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="6"/); assert.match(idx, /versao: 6, data: "2026-12-17"/);
-  assert.match(hml, /rf-versao" content="hml 6"/); assert.match(hml, /versao: "hml 6"/);
-  assert.match(red, /rf-versao" content="red 1"/); assert.match(red, /versao: "red 1"/);
+  assert.match(idx, /rf-versao" content="7"/); assert.match(idx, /versao: 7, data: "2026-12-17"/);
+  assert.match(hml, /rf-versao" content="hml 7"/); assert.match(hml, /versao: "hml 7"/);
+  assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
+});
+
+// ===================== delta do parecer D3 (17/12): S-1..S-5 =====================
+async function linkPara(ctx, p, usuario = "teste.um") {
+  await p.click("#lEsqueci"); await p.fill("#lEmail", usuario); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
+  const r = await ctx.newPage(); await r.goto(auth.correio.at(-1).link); await r.waitForTimeout(500); return r;
+}
+test("PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recusada não queima o link; depois a válida grava", async () => {
+  auth.reset(); const { ctx, p } = await abrir("homologacao.html"); const r = await linkPara(ctx, p);
+  assert.match(await r.textContent("#regras"), /sem o seu usuário/);
+  await r.fill("#s1", "TesteUm2027forte"); await r.fill("#s2", "TesteUm2027forte"); assert.equal(await r.isDisabled("#salvar"), true, "botão travado pela regra visível");
+  const direto = await r.evaluate(() => SolConta.salvarNova("TesteUm2027forte")); assert.equal(direto.ok, false); assert.match(direto.erro, /usuário/); assert.equal(direto.fim, undefined);
+  assert.equal(auth.chamadas.filter((c) => c.metodo === "PUT").length, 0, "nada foi ao servidor");
+  await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
+  assert.match(await r.textContent("#txt"), /Senha alterada/); assert.ok(loginOk("teste.um@rflogistica.com.br", "RecuperadaForte2027"));
+  const partes = await p.evaluate(() => [SolConta.regras("Renato2027forte", { usuario: "renato.couto" }), SolConta.regras("Couto-2027-forte", { usuario: "renato.couto" }), SolConta.regras("Bahia-Feira-2027", { usuario: "renato.couto" })]);
+  assert.ok(partes[0].includes("não pode conter o seu usuário") && partes[1].includes("não pode conter o seu usuário"), "cada parte do usuário (renato, couto) conta");
+  assert.deepEqual(partes[2], []); await ctx.close();
+});
+test("PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não", async () => {
+  auth.reset(); let { ctx, p } = await abrir("index.html"); let r = await linkPara(ctx, p);
+  assert.equal(await r.isChecked("#outras"), true, "marcado por padrão");
+  await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
+  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.deepEqual(lo.map((c) => c.rota), ["logout?scope=others", "logout?scope=local"]);
+  assert.ok(lo.every((c) => c.quem === "teste.um@rflogistica.com.br")); assert.match(await r.textContent("#txt"), /desconectados/); await ctx.close();
+  auth.reset(); ({ ctx, p } = await abrir("index.html")); r = await linkPara(ctx, p); await r.uncheck("#outras");
+  await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
+  assert.deepEqual(auth.chamadas.filter((c) => c.rota.startsWith("logout")).map((c) => c.rota), ["logout?scope=local"]); await ctx.close();
+});
+test("PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html"); await entrar(p, "teste.um", "SenhaAntiga2026x");
+  const antes = await p.evaluate(() => JSON.parse(sessionStorage.getItem("sol_sessao")).access_token);
+  const r = await p.evaluate((t) => SolConta.trocarSenha({ email: "teste.um@rflogistica.com.br", atual: "SenhaAntiga2026x", nova: "NovaSenhaForte2027", encerrarOutras: true, tokenAtual: t }), antes);
+  assert.equal(r.ok, true); assert.equal(r.anteriorEncerrada, true);
+  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.deepEqual(lo.map((c) => c.rota), ["logout?scope=others"]); assert.notEqual(lo[0].token, antes, "scope=others com a sessão NOVA, que derruba a antiga");
+  await ctx.close();
+});
+test("PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html");
+  await p.click("#lEsqueci"); await p.fill("#lEmail", "teste.um"); await p.click("#lEsqEnviar"); await p.waitForTimeout(600);
+  const ks = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sol-recuperacao")).sort());
+  const tem = async () => { const k = await ks(); return k.includes("sol-recuperacao-pedido-em") && k.some((x) => x.endsWith("code-verifier")); };
+  assert.equal(await tem(), true, "verificador e hora do pedido gravados");
+  assert.equal(await p.evaluate(() => SolConta.limparVencida(Date.now() + 30 * 60e3)), false, "30 min: continua"); assert.equal(await tem(), true);
+  assert.equal(await p.evaluate(() => SolConta.limparVencida(Date.now() + 61 * 60e3)), true, "61 min: apaga"); assert.deepEqual(await ks(), []);
+  await p.click("#lEsqEnviar"); await p.waitForTimeout(600); assert.equal(await tem(), true);
+  await p.reload(); await p.waitForTimeout(300); assert.equal(await tem(), true, "recarregar dentro de 1 h não apaga");
+  await entrar(p, "teste.um", "SenhaAntiga2026x"); assert.deepEqual(await ks(), [], "login com senha apaga o verificador");
+  await p.evaluate(() => localStorage.setItem("sol-recuperacao-code-verifier", "x")); await p.reload(); await p.waitForTimeout(300); assert.deepEqual(await ks(), [], "verificador sem hora registrada é apagado ao carregar");
+  await ctx.close();
+});
+test("PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres", async () => {
+  auth.reset(); const { ctx, p } = await abrir("index.html");
+  const r = await p.evaluate(() => ({ asc72: SolConta.regras("a1".repeat(36)), asc73: SolConta.regras("a1".repeat(36) + "b"), acento: SolConta.regras("ção1".repeat(12)),
+    bytesAcento: SolConta.bytes("ção1".repeat(12)), chars: "ção1".repeat(12).length }));
+  assert.deepEqual(r.asc72.filter((f) => /72/.test(f)), []); assert.equal(r.asc73.filter((f) => /72/.test(f)).length, 1);
+  assert.equal(r.chars, 48); assert.equal(r.bytesAcento, 72); assert.deepEqual(r.acento.filter((f) => /72/.test(f)), []);
+  const r2 = await p.evaluate(() => SolConta.regras("çãõ1".repeat(13))); assert.equal(r2.filter((f) => /72 bytes/.test(f)).length, 1, "52 caracteres, 91 bytes → recusada");
+  await ctx.close();
 });

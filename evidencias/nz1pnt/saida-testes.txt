@@ -2,111 +2,141 @@ TAP version 13
 # Subtest: PS-01 avatar abre o menu de perfil com a conta da sessão; Esc fecha; Configurações tem 'Alterar minha senha'
 ok 1 - PS-01 avatar abre o menu de perfil com a conta da sessão; Esc fecha; Configurações tem 'Alterar minha senha'
   ---
-  duration_ms: 1646.160123
+  duration_ms: 1518.988989
   type: 'test'
   ...
 # Subtest: PS-02 senha atual errada: mensagem clara e nada muda
 ok 2 - PS-02 senha atual errada: mensagem clara e nada muda
   ---
-  duration_ms: 1321.793653
+  duration_ms: 1244.534581
   type: 'test'
   ...
 # Subtest: PS-03 regras de força: fraca, sem número, com o usuário, igual à atual ou diferente na repetição → botão travado
 ok 3 - PS-03 regras de força: fraca, sem número, com o usuário, igual à atual ou diferente na repetição → botão travado
   ---
-  duration_ms: 1199.334729
+  duration_ms: 1038.371416
   type: 'test'
   ...
 # Subtest: PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova entra; só a própria conta, só o campo password
 ok 4 - PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova entra; só a própria conta, só o campo password
   ---
-  duration_ms: 2626.595978
+  duration_ms: 2428.394786
   type: 'test'
   ...
 # Subtest: PS-05 'Encerrar minhas outras sessões' só quando marcado (logout scope=others com a sessão nova)
 ok 5 - PS-05 'Encerrar minhas outras sessões' só quando marcado (logout scope=others com a sessão nova)
   ---
-  duration_ms: 1425.213714
+  duration_ms: 1310.926141
   type: 'test'
   ...
 # Subtest: PS-06 conta alheia: trocar a senha de outra conta exige a senha dela; com a minha senha é recusado e nada muda
 ok 6 - PS-06 conta alheia: trocar a senha de outra conta exige a senha dela; com a minha senha é recusado e nada muda
   ---
-  duration_ms: 942.699379
+  duration_ms: 798.615177
   type: 'test'
   ...
 # Subtest: PS-07 erro de rede na troca: mensagem explícita e nada muda
 ok 7 - PS-07 erro de rede na troca: mensagem explícita e nada muda
   ---
-  duration_ms: 1390.33663
+  duration_ms: 1264.987609
   type: 'test'
   ...
 # Subtest: PS-08 'Esqueci minha senha': resposta NEUTRA igual para conta existente e inexistente; PKCE S256; volta para redefinir.html
 ok 8 - PS-08 'Esqueci minha senha': resposta NEUTRA igual para conta existente e inexistente; PKCE S256; volta para redefinir.html
   ---
-  duration_ms: 1959.581128
+  duration_ms: 1853.252702
   type: 'test'
   ...
 # Subtest: PS-09 'Esqueci': erro de rede e excesso de tentativas aparecem (sem revelar se a conta existe)
 ok 9 - PS-09 'Esqueci': erro de rede e excesso de tentativas aparecem (sem revelar se a conta existe)
   ---
-  duration_ms: 1913.655755
+  duration_ms: 1815.710178
   type: 'test'
   ...
 # Subtest: PS-10 redefinição completa: link do e-mail no MESMO navegador troca a senha; URL limpa; verificador apagado; nada vaza
 ok 10 - PS-10 redefinição completa: link do e-mail no MESMO navegador troca a senha; URL limpa; verificador apagado; nada vaza
   ---
-  duration_ms: 2368.354658
+  duration_ms: 2477.674083
   type: 'test'
   ...
 # Subtest: PS-11 link usado de novo → 'já foi usado'; senha não muda de novo
 ok 11 - PS-11 link usado de novo → 'já foi usado'; senha não muda de novo
   ---
-  duration_ms: 2013.43617
+  duration_ms: 1865.946857
   type: 'test'
   ...
 # Subtest: PS-12 link vencido → 'venceu'; senha não muda
 ok 12 - PS-12 link vencido → 'venceu'; senha não muda
   ---
-  duration_ms: 2030.737896
+  duration_ms: 1942.857088
   type: 'test'
   ...
 # Subtest: PS-13 link aberto em OUTRO navegador (sem o verificador) → recusado; senha não muda
 ok 13 - PS-13 link aberto em OUTRO navegador (sem o verificador) → recusado; senha não muda
   ---
-  duration_ms: 2492.736827
+  duration_ms: 2368.043903
   type: 'test'
   ...
 # Subtest: PS-14 link antigo com token na URL (\#access_token) e código malformado → recusados sem usar nada
 ok 14 - PS-14 link antigo com token na URL (\#access_token) e código malformado → recusados sem usar nada
   ---
-  duration_ms: 824.162762
+  duration_ms: 772.96571
   type: 'test'
   ...
 # Subtest: PS-15 código que cai na página inicial (URL de retorno não cadastrada) é levado para redefinir.html
 ok 15 - PS-15 código que cai na página inicial (URL de retorno não cadastrada) é levado para redefinir.html
   ---
-  duration_ms: 572.455797
+  duration_ms: 579.780488
   type: 'test'
   ...
 # Subtest: PS-16 o código novo não usa service_role, rota de administração, SQL nem as rotas da passkey/Joana
 ok 16 - PS-16 o código novo não usa service_role, rota de administração, SQL nem as rotas da passkey/Joana
   ---
-  duration_ms: 1.452274
+  duration_ms: 3.214125
   type: 'test'
   ...
-# Subtest: PS-17 identificação: SOL v6, hml 6 e red 1 nos 4 lugares
-ok 17 - PS-17 identificação: SOL v6, hml 6 e red 1 nos 4 lugares
+# Subtest: PS-17 identificação: SOL v7, hml 7 e red 2 nos 4 lugares
+ok 17 - PS-17 identificação: SOL v7, hml 7 e red 2 nos 4 lugares
   ---
-  duration_ms: 1.098297
+  duration_ms: 0.546591
   type: 'test'
   ...
-1..17
-# tests 17
+# Subtest: PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recusada não queima o link; depois a válida grava
+ok 18 - PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recusada não queima o link; depois a válida grava
+  ---
+  duration_ms: 2479.427508
+  type: 'test'
+  ...
+# Subtest: PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não
+ok 19 - PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não
+  ---
+  duration_ms: 5026.140508
+  type: 'test'
+  ...
+# Subtest: PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)
+ok 20 - PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)
+  ---
+  duration_ms: 886.523398
+  type: 'test'
+  ...
+# Subtest: PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga
+ok 21 - PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga
+  ---
+  duration_ms: 2987.414622
+  type: 'test'
+  ...
+# Subtest: PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres
+ok 22 - PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres
+  ---
+  duration_ms: 496.029884
+  type: 'test'
+  ...
+1..22
+# tests 22
 # suites 0
-# pass 17
+# pass 22
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 25205.079793
+# duration_ms 35559.200242
