@@ -18,25 +18,52 @@ export const TIPOS = ["executar", "revisar", "auditar", "informar", "parar"];
 export const CLASSES_CONTROLE = ["reabrir", "cancelar"];
 // "credencial": só o Renato. Entrega a credencial do registro ao agente "para", cifrada para a chave pública dele (custodia/agentes/).
 export const CLASSES_SO_RENATO = ["hml_alteracao", "credencial", "janela"];
-// "janela" (OD 016, parecer D3 FMSYECVE): só o Renato. Liga os canais listados por tempo limitado (até expira_em, no máximo 12 h)
-// com teto de acionamentos por agente; a central desliga sozinha no fim ou quando o trabalho termina.
-// Texto assinado: "JANELA/1 dev1-claude=1 desenvolvedor-3=1" (+ observação livre depois de " | ").
+// "janela" (OD 016, parecer D3 FMSYECVE): só o Renato. Liga os canais listados por tempo limitado; a central desliga sozinha no fim
+// ou quando o trabalho termina.
+// JANELA/1 (legado, aceito para volta): "JANELA/1 dev1-claude=1 desenvolvedor-3=1" (+ " | obs"); até 12 h; teto 1..12.
+// JANELA/2 (TSK-20261217-G1EB1T): a assinatura cobre agentes, quantidade NA JANELA, o teto das últimas 24 h que o Renato viu,
+// o escopo (tarefas) e a validade (1 a 24 h, qualquer horário):
+//   "JANELA/2 dev1-claude=2 | teto24 dev1-claude=12 | escopo TSK-20261217-G1EB1T,TSK-20261217-NZ1PNT | obs livre"
+// A quantidade na janela NÃO é o teto diário: o teto das 24 h é contado à parte, sem zerar ao reabrir (o banco confere os dois).
 export const JANELA_AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
-export function lerJanela(o) {
-  const m = String(o?.texto || "").match(/^JANELA\/1((?: [a-z0-9-]{3,40}=\d{1,2})+)(?: \| .*)?$/s);
-  if (!m) return { ok: false, motivo: 'texto da janela: "JANELA/1 agente=teto ..."' };
-  const agentes = {};
-  for (const par of m[1].trim().split(" ")) {
-    const [a, n] = par.split("="); const t = Number(n);
-    if (!JANELA_AGENTES.includes(a)) return { ok: false, motivo: `agente ${a} fora da janela` };
-    if (!(t >= 1 && t <= 12)) return { ok: false, motivo: `teto de ${a} fora de 1..12` };
-    if (agentes[a]) return { ok: false, motivo: `agente ${a} repetido` };
-    agentes[a] = t;
+export const JANELA2 = { horas_min: 1, horas_max: 24, quantidade_max: 12, teto24_max: 24, escopo_max: 10 };
+const PARES = (s, max) => {
+  const out = {};
+  for (const par of s.trim().split(" ")) {
+    const m = par.match(/^([a-z0-9-]{3,40})=(\d{1,2})$/); if (!m) return { erro: `par inválido: ${par.slice(0, 40)}` };
+    const [, a, n] = m; const t = Number(n);
+    if (!JANELA_AGENTES.includes(a)) return { erro: `agente ${a} fora da janela` };
+    if (!(t >= 1 && t <= max)) return { erro: `valor de ${a} fora de 1..${max}` };
+    if (out[a]) return { erro: `agente ${a} repetido` };
+    out[a] = t;
   }
-  const dur = Date.parse(o.expira_em) - Date.parse(o.emitida_em);
+  return { out };
+};
+export function lerJanela(o) {
+  const texto = String(o?.texto || "");
+  if (o?.para || o?.tipo || o?.referencia) return { ok: false, motivo: "janela não leva para/tipo/referência" };
+  const dur = Date.parse(o?.expira_em) - Date.parse(o?.emitida_em);
+  if (texto.startsWith("JANELA/2 ")) {
+    const partes = texto.split(" | ");
+    if (partes.length < 3) return { ok: false, motivo: 'texto da janela: "JANELA/2 agente=n | teto24 agente=t | escopo ..."' };
+    const q = PARES(partes[0].slice(9), JANELA2.quantidade_max); if (q.erro) return { ok: false, motivo: "quantidade: " + q.erro };
+    if (!partes[1].startsWith("teto24 ")) return { ok: false, motivo: "falta o teto das 24 h assinado (teto24 agente=t)" };
+    const t24 = PARES(partes[1].slice(7), JANELA2.teto24_max); if (t24.erro) return { ok: false, motivo: "teto24: " + t24.erro };
+    const ag = Object.keys(q.out).sort(), ag24 = Object.keys(t24.out).sort();
+    if (ag.join(",") !== ag24.join(",")) return { ok: false, motivo: "os agentes do teto24 têm de ser os mesmos da janela" };
+    for (const a of ag) if (q.out[a] > t24.out[a]) return { ok: false, motivo: `quantidade de ${a} acima do teto das 24 h` };
+    const em = partes[2].match(/^escopo (\*|TSK-\d{8}-[0-9A-Z]{6}(?:,TSK-\d{8}-[0-9A-Z]{6})*)$/);
+    if (!em) return { ok: false, motivo: 'escopo: "*" ou lista de tarefas TSK-AAAAMMDD-XXXXXX separadas por vírgula' };
+    const escopo = em[1] === "*" ? null : em[1].split(",");
+    if (escopo && (escopo.length > JANELA2.escopo_max || new Set(escopo).size !== escopo.length)) return { ok: false, motivo: `escopo: até ${JANELA2.escopo_max} tarefas, sem repetir` };
+    if (!(dur >= JANELA2.horas_min * 3600e3 && dur <= JANELA2.horas_max * 3600e3)) return { ok: false, motivo: `janela de ${JANELA2.horas_min} a ${JANELA2.horas_max} h` };
+    return { ok: true, versao: "JANELA/2", agentes: q.out, teto24: t24.out, escopo, fim: o.expira_em };
+  }
+  const m = texto.match(/^JANELA\/1((?: [a-z0-9-]{3,40}=\d{1,2})+)(?: \| .*)?$/s);
+  if (!m) return { ok: false, motivo: 'texto da janela: "JANELA/2 agente=n | teto24 agente=t | escopo ..."' };
+  const q = PARES(m[1], 12); if (q.erro) return { ok: false, motivo: q.erro.replace("valor", "teto") };
   if (!(dur > 0 && dur <= 12 * 3600e3)) return { ok: false, motivo: "janela de no máximo 12 h" };
-  if (o.para || o.tipo || o.referencia) return { ok: false, motivo: "janela não leva para/tipo/referência" };
-  return { ok: true, agentes, fim: o.expira_em };
+  return { ok: true, versao: "JANELA/1", agentes: q.out, teto24: null, escopo: null, fim: o.expira_em };
 }
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const te = new TextEncoder();

@@ -1,3 +1,6 @@
+// pts-hml v2.13 (TSK-20261217-G1EB1T, 17/12/2026) — janela personalizada JANELA/2 (1 a 24 h, quantidade por agente, teto das 24 h assinado,
+//   escopo de tarefas); o banco confere saldo/orçamento/bloqueio ao abrir e antes de cada /fire (avaliar) e o gatilho acionamento_guarda
+//   segura qualquer caminho. PREPARADO, NÃO IMPLANTADO. Volta: v2.12 (56ce71c) + procedimentos/g1eb1t_volta_janela2.sql.
 // pts-hml v2.5 (OD 015, 13/12/2026) — A-01: 1ª instalação da cadeia só na janela do procedimento (503 com orientação fora dela); B-01: decisão
 //   simultânea refeita com a prova seguinte (409 claro se persistir); B-02: anexo só por participante; B-10: sem chave/cadeia = 503, não 500.
 // pts-hml v2.4 (OD 013, 13/12/2026) — chave de âncora INDEPENDENTE da chave de serviço (segredo próprio PTS_ANCORA_CHAVE; na falta
@@ -28,10 +31,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
-import { K, contexto, acionar, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
+import { K, contexto, acionar, ligarJanela, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.12";
+const VERSAO = "pts-hml v2.13";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -179,6 +182,7 @@ async function centralJanela(op: string, p: Record<string, unknown>): Promise<an
   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
   return data;
 }
+ligarJanela(centralJanela);   // TSK-20261217-G1EB1T: saldo/escopo/bloqueio conferidos antes de cada /fire
 async function central(op: string, p: Record<string, unknown>): Promise<any> {
   const { data, error } = await sb.rpc("pts_central", { op, p });
   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
@@ -401,7 +405,9 @@ async function tratar(req: Request): Promise<Response> {
         const jl: any = K.lerJanela(c.ordem); if (!jl.ok) return await fim(J({ erro: jl.motivo }, 422));
         const semSegredo = Object.keys(jl.agentes).filter((a) => { const n = a.toUpperCase().replace(/[^A-Z0-9]/g, "_"); return !Deno.env.get("CENTRAL_FIRE_URL_" + n) || !Deno.env.get("CENTRAL_FIRE_TOKEN_" + n); });
         if (semSegredo.length) return await fim(J({ erro: "falta URL/token da rotina de: " + semSegredo.join(", ") + " (segredos da função)" }, 428));
-        const r = await centralJanela("abrir", { ord: c.ordem, assinatura: c.assinatura, humano: lg.humano, agentes: jl.agentes, fim: jl.fim });
+        // G1EB1T: vai ao banco SÓ o que saiu do texto assinado (agentes, quantidade, teto24 visto, escopo, fim); o banco confere de novo
+        const r = await centralJanela("abrir", { ord: c.ordem, assinatura: c.assinatura, humano: lg.humano, versao: jl.versao, agentes: jl.agentes,
+          teto24: jl.teto24, escopo: jl.escopo, fim: jl.fim });
         return await fim(comStatus(r));
       }
       if (req.method === "POST" && rota === "/pts/v1/painel/central/janela/encerrar") return await fim(comStatus(await centralJanela("encerrar", { motivo: "encerrada pelo " + lg.humano })));

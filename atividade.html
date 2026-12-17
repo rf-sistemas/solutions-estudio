@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 4">
-<meta name="rf-data" content="2026-12-13">
+<meta name="rf-versao" content="cen 6">
+<meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
 <style>
@@ -112,6 +112,13 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 .aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:60;max-width:92vw}
 @media (max-width:1180px){.main{grid-template-columns:1fr 1fr}.col.dir{grid-column:1 / -1}}
 @media (max-width:760px){.main{grid-template-columns:1fr;padding:10px}.sub{grid-template-columns:1fr}.top{padding:10px 14px}.sep,.titulo{display:none}}
+.saldo{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:12.5px}.saldo th{text-align:left;color:var(--cinza);font-weight:600;font-size:11px;padding:4px 4px;border-bottom:1px solid var(--borda)}
+.saldo td{padding:6px 4px;border-bottom:1px solid #eef1f6}.tag{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:8px;margin-left:4px;white-space:nowrap}.tag.r{background:#fde4e4;color:var(--vermelho)}.tag.a{background:#fff3dc;color:var(--ambar)}
+.nota{font-size:11.5px;color:var(--cinza);margin:2px 0 8px}.jf{display:flex;flex-direction:column;gap:7px;margin-top:6px}.jf .rot{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--cinza);margin-top:6px}
+.jf .ag{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 8px;border:1px solid var(--borda);border-radius:10px}.jf .ag.off{opacity:.55}.jf .ag span{margin-left:auto;color:var(--cinza);font-size:12px;text-align:right}
+.jf .qt{width:60px;padding:6px;border:1px solid #d5dde3;border-radius:8px}.jf select,.jf #jEscopo{padding:8px;border:1px solid #d5dde3;border-radius:8px;min-width:0;width:100%}.jf .lin{display:flex;gap:10px;align-items:center}.jf .lin select{width:auto}.jf .lin span{font-size:12.5px;color:var(--cinza)}
+.jf .chk{font-size:12.5px;color:var(--cinza);display:flex;gap:6px;align-items:center}.jf .tx{display:block;font:12px/1.45 ui-monospace,Menlo,monospace;background:#f2f6f8;border-radius:8px;padding:8px 10px;word-break:break-word}
+.jf .preset{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--cinza)}
 </style>
 <style>
 .fases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -170,7 +177,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 4", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 6", data: "2026-12-17" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -263,36 +270,79 @@ function desenhar() {
   const TAL = { pendente_sem_canal: "ordem parada (canal desligado)", sem_recebida: "acionada sem recebimento", recado_parado: "recado parado na caixa" };
   $("alertas").innerHTML = (dados.alertas || []).length ? dados.alertas.slice(0, 8).map((a) => `<div style="padding:6px 0;border-bottom:1px solid #eef1f3"><b>${esc(TAL[a.tipo] || a.tipo)}</b> · ${esc(NOME[a.agente] || a.agente || "")} · ${quando(a.em)}<br><span style="color:#5b6b77">${esc(a.detalhe)}</span></div>`).join("") : "Nenhum alerta.";
   $("canais").innerHTML = dados.canais.map((c) => `<div class="canal"><div><b>${esc(NOME[c.agente] || c.agente)}</b> <span>${esc(c.tipo === "claude_code_api" ? "rotina por API" : c.tipo === "github_dispatch" ? "GitHub Actions" : "consulta")}</span></div>
-    <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${c.limite_dia} hoje</span></div>`).join("");
+    <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${dados.janela?.saldos?.[c.agente]?.teto_24h ?? c.limite_dia} nas 24 h</span></div>`).join("");
+}
+// ---- TSK-20261217-G1EB1T (cen 6): janela personalizada — agentes, quantidade, 1 a 24 h em qualquer horário, escopo, saldo real ----
+const LIM = { horas_min: 1, horas_max: 24, quantidade_max: 12 };
+const MOT = { bloqueado: "bloqueado", teto_24h: "teto das 24 h atingido", orcamento: "orçamento esgotado", sem_janela: "sem janela", janela: "quantidade da janela usada", politica: "sem política (não verificável)" };
+function tabelaSaldo(saldos) {
+  const ags = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].filter((a) => saldos[a]);
+  return `<table class="saldo"><thead><tr><th>Agente</th><th>Usados 24 h</th><th>Teto 24 h</th><th>Saldo</th><th>Janela</th></tr></thead><tbody>${ags.map((a) => { const s = saldos[a];
+    const sit = s.bloqueado ? `<span class="tag r" title="${esc(s.motivo_bloqueio || "")}">bloqueado</span>` : s.motivo === "teto_24h" ? `<span class="tag a">libera ${quando(s.libera_em)}</span>` : s.motivo === "politica" ? `<span class="tag r">sem política</span>` : "";
+    return `<tr><td><b>${esc(NOME[a] || a)}</b> ${sit}</td><td>${s.usados_24h ?? "—"}</td><td>${s.teto_24h ?? "—"}</td><td><b>${s.bloqueado ? 0 : s.saldo_24h ?? 0}</b></td>
+      <td>${s.janela ? `${s.usados_janela}/${s.quantidade_janela}` : "—"}</td></tr>`; }).join("")}</tbody></table>
+    <p class="nota">Teto 24 h = limite diário da política, contado nas últimas 24 h (não zera ao reabrir). Janela = acionamentos que você autoriza agora, dentro do saldo.</p>`;
 }
 function desenharJanela() {
-  const jn = dados?.janela || {}, ab = jn.aberta;
+  const jn = dados?.janela || {}, ab = jn.aberta, saldos = jn.saldos;
+  if (!saldos) {   // servidor ainda na v2.12: sem saldo verificável não se abre janela por aqui
+    $("janela").innerHTML = `<b style="color:#b3261e">Saldo real indisponível</b><br><span style="color:#5b6b77">O servidor da Central ainda não informa o saldo das últimas 24 h. Sem saldo verificável, a janela não é aberta por esta tela.</span>`;
+    return;
+  }
   if (ab) {
-    $("janela").innerHTML = `<b style="color:#1d7a4a">● Janela aberta</b> até <b>${quando(ab.fim)}</b><br>Canais ligados: ${Object.entries(ab.agentes).map(([a, n]) => `<b>${esc(NOME[a] || a)}</b> (até ${n} acionamento${n > 1 ? "s" : ""})`).join(" · ")}
-      <br><span style="color:#5b6b77">Desliga sozinha no fim ou quando o trabalho terminar.</span>
+    $("janela").innerHTML = `<b style="color:#1d7a4a">● Janela aberta</b> até <b>${quando(ab.fim)}</b>
+      <br>Autorizados: ${Object.entries(ab.agentes).map(([a, n]) => `<b>${esc(NOME[a] || a)}</b> ${saldos[a]?.usados_janela ?? 0}/${n}`).join(" · ")}
+      <br><span style="color:#5b6b77">Escopo: ${ab.escopo ? ab.escopo.map(esc).join(", ") : "qualquer tarefa"} · desliga sozinha no fim, ao usar a quantidade ou se um agente for bloqueado.</span>
+      ${tabelaSaldo(saldos)}
       <div class="acoes"><button class="bt c" id="jFechar">Encerrar agora (desliga os canais)</button></div>`;
     $("jFechar").onclick = async () => { const r = await api("/pts/v1/painel/central/janela/encerrar", { method: "POST", body: "{}" }); aviso(r.status === 200 ? "Janela encerrada: canais desligados." : "Não foi: " + (r.j.erro || r.status), 6000); carregar(); };
     return;
   }
-  const ult = (jn.ultimas || [])[0];
-  $("janela").innerHTML = `<b>Todos os canais desligados.</b> Para os agentes trabalharem sozinhos, abra uma janela assinada com a sua passkey.
+  const ult = (jn.ultimas || [])[0], L = { ...LIM, ...(jn.limites || {}) };
+  const linha = (a) => { const s = saldos[a] || {}, max = Math.max(0, Math.min(s.max_janela || 0, s.saldo_24h || 0, s.saldo_orcamento ?? 99, L.quantidade_max)), bloq = s.bloqueado || s.motivo === "politica" || max === 0;
+    const porque = s.bloqueado ? s.motivo_bloqueio || "bloqueado" : s.motivo === "politica" ? "sem política válida" : max === 0 ? (MOT[s.motivo] || "sem saldo") + (s.libera_em ? " · libera " + quando(s.libera_em) : "") : `saldo ${max}`;
+    return `<label class="ag ${bloq ? "off" : ""}"><input type="checkbox" data-a="${a}" ${bloq ? "disabled" : ""}><b>${esc(NOME[a])}</b>
+      <input type="number" class="qt" data-q="${a}" min="1" max="${max || 1}" value="${Math.min(2, max) || 1}" ${bloq ? "disabled" : ""}><span>${esc(porque)}</span></label>`; };
+  $("janela").innerHTML = `<b>Todos os canais desligados.</b> Abra uma janela assinada com a sua passkey.
     ${ult ? `<br><span style="color:#5b6b77">Última: ${quando(ult.inicio)} → ${quando(ult.encerrada_em || ult.fim)} · ${esc(ult.motivo || "")}</span>` : ""}
-    <div class="acoes" style="flex-wrap:wrap"><select id="jTipo" style="flex:1 1 100%;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
-      <option value="teste">Teste — 60 min · D1 e D3, até 2 acionamentos cada</option>
-      <option value="noite">Noite — até 08h · D1 até 6, D3 até 3</option></select>
-      <input id="jTarefa" placeholder="Tarefa PTS (TSK-…)" style="flex:1;min-width:0;padding:8px;border:1px solid #d5dde3;border-radius:8px">
-      <button class="bt v" id="jAbrir">Abrir janela (assinar)</button></div>`;
+    ${tabelaSaldo(saldos)}
+    <div class="jf">
+      <div class="preset"><button class="bt c" id="jSoD1">Só D1</button><span>atalho: liga só o D1, dentro do saldo</span></div>
+      <div class="rot">Agentes e quantidade nesta janela</div>${["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].map(linha).join("")}
+      <div class="rot">Duração (começa agora, qualquer horário)</div>
+      <div class="lin"><select id="jHoras">${Array.from({ length: L.horas_max - L.horas_min + 1 }, (_, i) => i + L.horas_min).map((h) => `<option value="${h}" ${h === 2 ? "selected" : ""}>${h} h</option>`).join("")}</select><span id="jFim"></span></div>
+      <div class="rot">Escopo (tarefas que podem acionar)</div>
+      <input id="jEscopo" placeholder="TSK-20261217-G1EB1T, TSK-…  (até 10)">
+      <label class="chk"><input type="checkbox" id="jTodas"> qualquer tarefa (escopo *)</label>
+      <div class="rot">Texto que a passkey vai assinar</div><code id="jTexto" class="tx">—</code>
+      <div class="acoes"><button class="bt v" id="jAbrir">Assinar com a passkey e abrir</button></div>
+    </div>`;
+  const ler = () => {
+    const ags = [...document.querySelectorAll('#janela input[data-a]:checked')].map((c) => c.dataset.a);
+    const q = Object.fromEntries(ags.map((a) => [a, Number(document.querySelector(`#janela input[data-q="${a}"]`).value)]));
+    const horas = Number($("jHoras").value), todas = $("jTodas").checked;
+    const esc_ = todas ? [] : [...new Set($("jEscopo").value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
+    const fim = new Date(Date.now() + horas * 3600e3); fim.setSeconds(0, 0);
+    const texto = ags.length ? `JANELA/2 ${ags.map((a) => `${a}=${q[a]}`).join(" ")} | teto24 ${ags.map((a) => `${a}=${saldos[a].teto_24h}`).join(" ")} | escopo ${todas ? "*" : esc_.join(",")} | só homologação` : "";
+    return { ags, q, horas, todas, escopo: esc_, fim, texto };
+  };
+  const atualizar = () => { const v = ler(); $("jFim").textContent = "termina " + quando(v.fim); $("jTexto").textContent = v.texto || "— escolha ao menos um agente —"; };
+  $("janela").querySelectorAll("input,select").forEach((e) => (e.oninput = e.onchange = atualizar));
+  $("jSoD1").onclick = () => { document.querySelectorAll('#janela input[data-a]').forEach((c) => (c.checked = c.dataset.a === "dev1-claude" && !c.disabled)); atualizar(); };
+  atualizar();
   $("jAbrir").onclick = async () => {
-    const tarefa = $("jTarefa").value.trim().toUpperCase(); if (!/^TSK-\d{8}-[0-9A-Z]{6}$/.test(tarefa)) return aviso("Informe a tarefa PTS.");
-    const agora = new Date(), noite = $("jTipo").value === "noite";
-    let fim = new Date(agora.getTime() + 60 * 60e3);
-    if (noite) { fim = new Date(agora); fim.setHours(8, 0, 0, 0); if (fim <= agora) fim.setDate(fim.getDate() + 1); if (fim - agora > 12 * 3600e3) return aviso("A janela da noite vai no máximo 12 h: abra depois das 20h."); }
-    const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "janela", tarefa,
-      texto: noite ? "JANELA/1 dev1-claude=6 desenvolvedor-3=3 | noite, só homologação" : "JANELA/1 dev1-claude=2 desenvolvedor-3=2 | teste, só homologação",
-      emitida_em: isoS(agora), expira_em: isoS(fim) };
+    const v = ler();
+    if (!v.ags.length) return aviso("Escolha ao menos um agente.");
+    for (const a of v.ags) { const s = saldos[a], max = Math.min(s.max_janela, s.saldo_24h, s.saldo_orcamento ?? 99, L.quantidade_max);
+      if (!(Number.isInteger(v.q[a]) && v.q[a] >= 1 && v.q[a] <= max)) return aviso(`${NOME[a]}: quantidade de 1 a ${max} (saldo real).`); }
+    if (!v.todas && (!v.escopo.length || v.escopo.length > 10 || !v.escopo.every((x) => /^TSK-\d{8}-[0-9A-Z]{6}$/.test(x)))) return aviso("Escopo: de 1 a 10 tarefas TSK-… ou marque “qualquer tarefa”.");
+    if (!(v.horas >= L.horas_min && v.horas <= L.horas_max)) return aviso(`Duração de ${L.horas_min} a ${L.horas_max} h.`);
+    const agora = new Date(); agora.setMilliseconds(0);
+    const ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "janela", tarefa: v.todas ? "TSK-20261217-G1EB1T" : v.escopo[0],
+      texto: v.texto, emitida_em: isoS(agora), expira_em: isoS(new Date(agora.getTime() + v.horas * 3600e3)) };
     let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
     const r = await api("/pts/v1/painel/central/janela", { method: "POST", body: JSON.stringify({ ordem, assinatura }) });
-    aviso(r.status === 201 ? "Janela aberta até " + quando(r.j.fim) + "." : "Não abriu: " + (r.j.erro || r.status), 8000); carregar();
+    aviso(r.status === 201 ? "Janela aberta até " + quando(r.j.fim) + "." : "Não abriu: " + (r.j.erro || r.status), 9000); carregar();
   };
 }
 async function credencial() {

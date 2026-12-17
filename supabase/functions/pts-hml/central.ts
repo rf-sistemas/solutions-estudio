@@ -22,8 +22,21 @@ const URL_OK: Record<string, RegExp> = {
   github_dispatch: /^https:\/\/api\.github\.com\/repos\/rf-sistemas\/[A-Za-z0-9._-]+\/dispatches$/,
 };
 /** cancela no banco (canal ligado, teto, intervalo) e, se liberado, faz o /fire com o segredo da função e registra a resposta */
+// TSK-20261217-G1EB1T: antes do /fire, a janela confere saldo (24 h, quantidade da janela, orçamento), bloqueio e escopo.
+// Quem tiver a janela liga aqui (pts-hml); sem isso, o gatilho acionamento_guarda do banco continua sendo a trava.
+let avaliarJanela: ((op: string, p: any) => Promise<any>) | null = null;
+export function ligarJanela(fn: (op: string, p: any) => Promise<any>) { avaliarJanela = fn; }
 export async function acionar(rpc: (op: string, p: any) => Promise<any>, idOrdem: number, extra: Record<string, unknown> = {}) {
-  const g = await rpc("acionar_checar", { id: idOrdem, ...extra });   // v5.10: o ciclo passa reacionamento: true (C1/C2)
+  if (avaliarJanela) {
+    const av = await avaliarJanela("avaliar", { id: idOrdem });
+    if (!av?.pode) return { acionado: false, motivo: av?.motivo ?? "janela recusou", impedida: !!av?.impedida, saldo: av?.saldo ?? null };
+  }
+  let g: any;
+  try { g = await rpc("acionar_checar", { id: idOrdem, ...extra }); }   // v5.10: o ciclo passa reacionamento: true (C1/C2)
+  catch (e) {   // o gatilho do banco recusou (corrida, caminho sem avaliar): não aciona e diz o motivo, sem derrubar o ciclo
+    const m = String((e as Error).message || ""); if (!m.startsWith("central: ")) throw e;
+    return { acionado: false, motivo: m };
+  }
   if (!g?.acionar) return { acionado: false, motivo: g?.motivo };
   const nome = String(g.agente).toUpperCase().replace(/[^A-Z0-9]/g, "_");
   const url = Deno.env.get("CENTRAL_FIRE_URL_" + nome) || "", tok = Deno.env.get("CENTRAL_FIRE_TOKEN_" + nome) || "";
