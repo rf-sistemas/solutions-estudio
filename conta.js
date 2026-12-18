@@ -20,8 +20,8 @@
   // Correção do erro da SOL v2 (7789ef5): USUÁRIO ≠ E-MAIL. O usuário ("renato.couto") é o id de decisão; o e-mail é a caixa real.
   // Só quem tem caixa diferente do usuário entra aqui. Quem não está na lista continua <usuario>@rflogistica.com.br.
   const USUARIOS = Object.freeze({ "renato.couto": "comercial@rflogistica.com.br" });
-  const LEGADO = (u) => u + "@rflogistica.com.br";   // e-mail fabricado pela SOL v2: só como 2ª tentativa de login na transição
-  const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : (USUARIOS[u] || LEGADO(u)); };
+  // C7 (parecer D3 909f273): SEM transição — o e-mail fabricado da SOL v2 não é mais tentado (T-1, T-3).
+  const emailDo = (u) => { u = String(u || "").trim().toLowerCase(); return u.includes("@") ? u : (USUARIOS[u] || u + "@rflogistica.com.br"); };
   const usuarioDe = (email, meta) => { const e = String(email || "").trim().toLowerCase();
     if (meta && typeof meta.usuario === "string" && meta.usuario) return meta.usuario;
     const k = Object.keys(USUARIOS).find((x) => USUARIOS[x] === e); return k || e.split("@")[0]; };
@@ -66,14 +66,10 @@
     return { status: r.status, j: await r.json().catch(() => ({})) };
   }
 
-  /** Login com senha pelo USUÁRIO. Tenta o e-mail real; na transição (conta ainda com o e-mail fabricado), tenta o legado.
-   *  Devolve { status, j } como o /token. Nunca guarda nem registra a senha. */
+  /** Login com senha pelo USUÁRIO: UMA tentativa, no e-mail real do mapa. Devolve { status, j } como o /token.
+   *  Nunca guarda nem registra a senha. (C7: a 2ª tentativa no e-mail fabricado foi retirada.) */
   async function entrarComSenha(usuario, senha) {
-    const u = String(usuario || "").trim().toLowerCase();
-    let r = await chamar("token?grant_type=password", { corpo: { email: emailDo(u), password: senha } });
-    if (r.status === 400 && !u.includes("@") && USUARIOS[u] && (r.j?.error_code === "invalid_credentials" || /invalid login/i.test(String(r.j?.msg || r.j?.error_description || ""))))
-      r = await chamar("token?grant_type=password", { corpo: { email: LEGADO(u), password: senha } });
-    return r;
+    return chamar("token?grant_type=password", { corpo: { email: emailDo(usuario), password: senha } });
   }
   /** Troca da própria senha: reautentica com a senha atual (sessão nova) e só então troca. Opcional: encerrar as OUTRAS sessões.
    *  S-3 (delta D3): a sessão em uso antes da troca (`tokenAtual`) é encerrada no servidor — a tela passa a usar a sessão nova, e a

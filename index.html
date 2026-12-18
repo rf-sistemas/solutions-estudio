@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="8">
+<meta name="rf-versao" content="8.1">
 <meta name="rf-data" content="2026-12-17">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -271,7 +271,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 8, data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: "8.1", data: "2026-12-17" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
@@ -997,7 +997,7 @@ const DEMO = {
     testes: [{ id: 1, projeto: "sol", nome: "D1 OD 013", tipo: "automatizado", resultado: "15/15 ok", origem: "solutions-tests", executado_em: "2026-12-13T05:30:00Z", detalhe: "" }],
     infra_itens: [{ id: 1, tipo: "banco", nome: "Supabase solutions-estudio", provedor: "Supabase", onde: "sa-east-1", situacao: "ativo", custo_mensal_reais: 0, obs: "plano atual" }],
     documentos: [{ chave: "pts-oficial", titulo: "PTS 1.2 — protocolo oficial", versao: "1.2", atualizado_em: "2026-12-12", conteudo: "Protocolo de Tarefas Solutions…" }],
-    operadores: [{ nome: "Renato Couto", email: "renato.couto@rflogistica.com.br", ativo: true }], mcp_acessos: [{ nome: "Joana (ChatGPT)", ativo: true }], mcp_log: [{ ferramenta: "pts_listar", ok: true }], mcp_propostas: [],
+    operadores: [{ nome: "Renato Couto", email: "comercial@rflogistica.com.br", ativo: true }], mcp_acessos: [{ nome: "Joana (ChatGPT)", ativo: true }], mcp_log: [{ ferramenta: "pts_listar", ok: true }], mcp_propostas: [],
     ia_precos: [{ modelo: "claude-sonnet-5-5" }], uso_ia: [{ modelo: "claude-sonnet-5-5", tokens_in: 120000, tokens_out: 18000 }], cotacao_dolar: [{ data: "2026-12-04", ptax_venda: 5.6934 }],
     mensagens: [{ de: "cliente", texto: "A psicóloga precisa sair na guia com o CRP dela, não com CRM." }, { de: "motor", texto: "Entendido. O cadastro do profissional ganha o campo Conselho (CRM, CRP, COREN…) e a guia TISS passa a imprimir o conselho certo. Prévia pronta ao lado: CPE v495 aguardando a sua aprovação." }],
     anexos: [], demandas: [], aprovacoes_classe: [{ id: 2, decisao: 30, classe: "renato", motivo: "Primeiro desenvolvimento real", por: "desenvolvedor-1", em: "2026-12-13" }, { id: 1, decisao: 7, classe: "teste_tecnico", motivo: "Tarefa de teste das OD 005–011", por: "desenvolvedor-1", em: "2026-12-13" }],

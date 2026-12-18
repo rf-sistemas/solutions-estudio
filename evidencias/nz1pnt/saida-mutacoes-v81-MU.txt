@@ -1,0 +1,6 @@
+MU1 mapa usuário→e-mail vazio (volta ao erro da v2) → pega por: PS-23 PS-24 PS-25 PS-26 PS-27 PS-28 
+MU2 C7 transição de volta (2ª tentativa no fabricado) → pega por: PS-24 
+MU6 C8 semente volta ao e-mail fabricado → pega por: PS-29 
+MU4 usuário deduzido do e-mail (comercial) → pega por: PS-28 
+MU5 oauth-consent com o mapa antigo → pega por: PS-27 
+MUTACOES OK (todas pegas)

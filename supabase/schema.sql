@@ -1,7 +1,9 @@
 -- SOL v1 — banco do Estúdio Solutions (projeto Supabase solutions-estudio). Nunca no banco do MR, da RF ou da NAFS.
 create table if not exists public.operadores (email text primary key, nome text, ativo boolean not null default true);
 -- quem opera o Estúdio: só o Renato
-insert into public.operadores (email, nome) values ('renato.couto@rflogistica.com.br', 'Renato') on conflict do nothing;
+-- C8 (parecer D3 909f273, T-4): o operador é o e-mail REAL da conta, não o fabricado a partir do usuário (erro da SOL v2, 7789ef5).
+-- O usuário "renato.couto" é o id de decisão (pts_hml.config.humanos); o e-mail fica em humanos_email e em auth.users.
+insert into public.operadores (email, nome) values ('comercial@rflogistica.com.br', 'Renato') on conflict do nothing;
 
 create table if not exists public.projetos (
   id text primary key, sigla text not null, nome text not null, codigo text not null, versao int, sub text, cor text,

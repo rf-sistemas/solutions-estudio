@@ -240,10 +240,10 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
   assert.match(readFileSync(join(RAIZ, "conta.js"), "utf8"), /integrity: "sha384-/);
 });
 
-test("PS-17 identificação: SOL v8, hml 8 e red 2 nos 4 lugares", () => {
+test("PS-17 identificação: SOL v8.1, hml 8.1 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="8"/); assert.match(idx, /versao: 8, data: "2026-12-17"/);
-  assert.match(hml, /rf-versao" content="hml 8"/); assert.match(hml, /versao: "hml 8"/);
+  assert.match(idx, /rf-versao" content="8.1"/); assert.match(idx, /versao: "8.1", data: "2026-12-17"/);
+  assert.match(hml, /rf-versao" content="hml 8.1"/); assert.match(hml, /versao: "hml 8.1"/);
   assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
 });
 
@@ -316,11 +316,13 @@ test("PS-23 login pelo usuário renato.couto vai ao e-mail REAL (comercial@), nu
   const h = await abrir("homologacao.html"); auth.chamadas = []; await entrar(h.p, "renato.couto", "RenatoReal2026z");
   assert.equal(await h.p.isVisible("#login"), false); assert.deepEqual(tokens(), ["comercial@rflogistica.com.br"]); await h.ctx.close();
 });
-test("PS-24 transição: com a conta ainda no e-mail fabricado, o login cai no legado e entra; senha errada = 2 tentativas e erro", async () => {
-  auth.reset(); auth.legado(); const { ctx, p } = await abrir("index.html"); await entrar(p, "renato.couto", "RenatoReal2026z");
-  assert.equal(await p.isVisible("#login"), false); assert.deepEqual(tokens(), ["comercial@rflogistica.com.br", "renato.couto@rflogistica.com.br"]); await ctx.close();
+test("PS-24 C7 sem transição: o e-mail fabricado NUNCA é tentado (nem se existir conta nele); 1 chamada ao /token por login", async () => {
+  auth.reset(); auth.contas.set("renato.couto@rflogistica.com.br", { id: "intruso", senha: "Intrusa2027abcd", meta: { usuario: "renato.couto" } });
+  const { ctx, p } = await abrir("index.html"); await entrar(p, "renato.couto", "Intrusa2027abcd");
+  assert.equal(await p.isVisible("#login"), true, "a conta criada no e-mail fabricado não entra como renato.couto (T-1)");
+  assert.deepEqual(tokens(), ["comercial@rflogistica.com.br"]); await ctx.close();
   auth.chamadas = []; const b = await abrir("index.html"); await entrar(b.p, "renato.couto", "errada1234567"); assert.match(await b.p.textContent("#lErro"), /Não entrou/);
-  assert.equal(tokens().length, 2); await b.ctx.close();
+  assert.equal(tokens().length, 1, "senha errada = 1 chamada (T-3)"); await b.ctx.close();
   auth.chamadas = []; const c = await abrir("index.html"); await entrar(c.p, "teste.um", "SenhaAntiga2026x"); assert.deepEqual(tokens(), ["teste.um@rflogistica.com.br"], "quem não está no mapa: uma tentativa só");
   await c.ctx.close();
   auth.chamadas = []; const d = await abrir("index.html"); await entrar(d.p, "teste.um", "errada1234567"); assert.deepEqual(tokens(), ["teste.um@rflogistica.com.br"], "senha errada de quem não está no mapa: sem 2ª tentativa"); await d.ctx.close();
@@ -354,4 +356,10 @@ test("PS-28 usuário nunca é deduzido do e-mail real: mapa reverso e metadados"
   const r = await p.evaluate(() => [SolConta.usuarioDe("comercial@rflogistica.com.br", {}), SolConta.usuarioDe("comercial@rflogistica.com.br", { usuario: "renato.couto" }),
     SolConta.usuarioDe("teste.um@rflogistica.com.br"), SolConta.emailDo("Renato.Couto "), SolConta.emailDo("comercial@rflogistica.com.br"), SolConta.emailDo("renato.couto+joana")]);
   assert.deepEqual(r, ["renato.couto", "renato.couto", "teste.um", "comercial@rflogistica.com.br", "comercial@rflogistica.com.br", "renato.couto+joana@rflogistica.com.br"]); await ctx.close();
+});
+test("PS-29 C8: schema.sql semeia o operador no e-mail REAL; nenhuma tela ou semente usa o e-mail fabricado", () => {
+  const sch = readFileSync(join(RAIZ, "supabase/schema.sql"), "utf8");
+  assert.match(sch, /insert into public\.operadores \(email, nome\) values \('comercial@rflogistica\.com\.br', 'Renato'\)/);
+  for (const f of ["supabase/schema.sql", "index.html", "homologacao.html", "conta.js", "oauth-consent.html", "redefinir.html"])
+    assert.equal(/renato\.couto@rflogistica/.test(readFileSync(join(RAIZ, f), "utf8")), false, f);
 });
