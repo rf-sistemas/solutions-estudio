@@ -5,20 +5,5 @@ ok    4 mutações do script do runner — == mutações entrega.mjs: 5/5 pegas
 ok    5 mutações do workflow do runner — == mutações entrega-testes.yml: 7/7 pegas 
 ok    5b mutações do teto mensal (RN-C) — == mutações teto.mjs: 3/3 pegas 
 ok    5c mutações da conferência RN-1/RN-2 do D3 — == mutações conferir-execucao.mjs: 9/9 pegas 
-FALHA 6 roteiro: pacotes conferidos por hash
-ok    estudio@e19a3db:index.html
-ok    estudio@7d6fd14:supabase/pts_hml_janela2_g2b.sql
-ok    estudio@7d6fd14:supabase/procedimentos/g2b_volta.sql
-FALHA tests@0215682:canal-c/central/prazo-por-agente.sql (veio e3b0c44298fc…)
-FALHA tests@0215682:canal-c/central/prazo-por-agente-volta.sql (veio e3b0c44298fc…)
-ok    estudio@b28d3d9:supabase/functions/estudio-motor/index.ts
-ok    estudio@ef7ae54:entregas/ord-20261218-802lwdaq/proposta-escopo-sol.sql
-ok    estudio@ef7ae54:entregas/ord-20261218-802lwdaq/volta-escopo-sol.sql
-ok    estudio@b28d3d9:entregas/k4k2a3-f2/p3-nota-sol.sql
-ok    estudio@b28d3d9:entregas/k4k2a3-f2/p3-nota-sol-volta.sql
-ok    estudio@bbcfc8c:entregas/k4k2a3-preparo/volta-emergencia-escopo-sol.sql
-ok    estudio@b28d3d9:entregas/k4k2a3-f2/proposta-escopo-d3-sol.sql
-ok    estudio@b28d3d9:entregas/k4k2a3-f2/volta-escopo-d3-sol.sql
-ok    estudio@b28d3d9:supabase/functions/pts-hml/index.ts
-== pacotes: 12 ok, 2 falha(s)
-== RODAR M7M8: 7/8 etapas
+ok    6 roteiro: pacotes conferidos por hash — == pacotes: 26 ok, 0 falha(s) 
+== RODAR M7M8: 8/8 etapas
