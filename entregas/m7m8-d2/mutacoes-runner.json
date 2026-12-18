@@ -1,0 +1,27 @@
+[
+[
+"RM1 sem R2 (ramo da ordem)",
+"if (git(\"merge-base\", \"--is-ancestor\", commit, \"refs/remotes/origin/\" + ramo).status !== 0) sair(",
+"if (false) sair("
+],
+[
+"RM2 suíte vazia passa",
+"if (!totais.testes) motivos.push(\"R4: suíte vazia\");",
+""
+],
+[
+"RM3 ignora falhas do JUnit",
+"if (totais.falhas) motivos.push(`R4: ${totais.falhas} falha(s)`);",
+""
+],
+[
+"RM5 checkout não conferido",
+"if (git(\"rev-parse\", \"HEAD\").stdout.trim() !== commit) sair(",
+"if (false) sair("
+],
+[
+"RM6 aceita sem lock",
+"if (!temLock) sair(",
+"if (false) sair("
+]
+]

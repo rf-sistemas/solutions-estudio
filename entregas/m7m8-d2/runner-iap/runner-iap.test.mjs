@@ -1,0 +1,66 @@
+// RUNNER-IAP/1 · testes locais do runner proposto (entrega.mjs + entrega-testes.yml). Repositório da IAP SIMULADO (git local,
+// sem rede, sem dependência). Rodar: node --test entregas/m7m8-d2/runner-iap/runner-iap.test.mjs
+import { test } from "node:test"; import assert from "node:assert/strict";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process";
+const AQUI = path.dirname(new URL(import.meta.url).pathname), SCRIPT = path.join(AQUI, "entrega.mjs");
+const YML = fs.readFileSync(path.join(AQUI, "entrega-testes.yml"), "utf8");
+const ORDEM = "ORD-20261218-D2TESTE1", RAMO = "entrega/ord-20261218-d2teste1";
+const PKG = { name: "iap-sim", version: "0.0.0", type: "module", scripts: { test: "exit 0" } };
+const LOCK = { name: "iap-sim", version: "0.0.0", lockfileVersion: 3, requires: true, packages: { "": { name: "iap-sim", version: "0.0.0" } } };
+
+/** origem (bare) + clone com o ramo da ordem e o commit da entrega; devolve { dir, commit } */
+function repo(arquivos, { ramo = RAMO, semLock = false } = {}) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "runner-iap-")), bare = path.join(base, "o.git"), w = path.join(base, "w");
+  const g = (d, ...a) => execFileSync("git", ["-C", d, ...a], { encoding: "utf8" }).trim();
+  execFileSync("git", ["init", "-q", "--bare", bare]); fs.mkdirSync(w); g(w, "init", "-q", "-b", "main"); g(w, "config", "user.email", "t@t"); g(w, "config", "user.name", "t");
+  fs.writeFileSync(path.join(w, "README.md"), "main\n"); g(w, "add", "-A"); g(w, "commit", "-q", "-m", "main"); g(w, "remote", "add", "origin", bare); g(w, "push", "-q", "origin", "main");
+  g(w, "checkout", "-q", "-b", ramo);
+  const todos = { "package.json": JSON.stringify(PKG), ...(semLock ? {} : { "package-lock.json": JSON.stringify(LOCK) }), ...arquivos };
+  for (const [rel, t] of Object.entries(todos)) { const f = path.join(w, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); }
+  g(w, "add", "-A"); g(w, "commit", "-q", "-m", "entrega"); g(w, "push", "-q", "origin", ramo); const commit = g(w, "rev-parse", "HEAD");
+  const dir = path.join(base, "entrega"); execFileSync("git", ["clone", "-q", bare, dir]); g(dir, "checkout", "-q", commit);
+  g(dir, "fetch", "-q", "--no-tags", "origin", `+refs/heads/${ramo}:refs/remotes/origin/${ramo}`);
+  return { dir, commit, saida: path.join(base, "saida") };
+}
+const rodar = (r, ordem = ORDEM, commit = r.commit) => { const x = spawnSync(process.execPath, [SCRIPT, ordem, commit, r.dir, r.saida], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  let res = null; try { res = JSON.parse(fs.readFileSync(path.join(r.saida, "resultado-runner.json"), "utf8")); } catch {}
+  return { code: x.status, out: x.stdout + x.stderr, res }; };
+const OK = { "testes/a.test.mjs": `import { test } from "node:test"; import assert from "node:assert"; test("a", () => assert.equal(1, 1)); test("b", () => {});` };
+
+test("RI-1 entrega boa: aprovado, totais pelo JUnit, sha256 da saída e do JUnit, árvore do commit", () => {
+  const r = repo(OK), x = rodar(r);
+  assert.equal(x.code, 0, x.out); assert.equal(x.res.aprovado, true); assert.equal(x.res.totais.testes, 2); assert.equal(x.res.totais.falhas, 0);
+  assert.match(x.res.junit_sha256, /^[0-9a-f]{64}$/); assert.match(x.res.saida_sha256, /^[0-9a-f]{64}$/); assert.match(x.res.arvore, /^[0-9a-f]{40}$/);
+  assert.equal(x.res.versao, "RUNNER-IAP/1"); assert.equal(x.res.ramo, RAMO);
+});
+test("RI-2 NEGATIVO: teste falhando reprova (e o \"test\": \"exit 0\" do package.json não engana)", () => {
+  const x = rodar(repo({ "testes/a.test.mjs": `import { test } from "node:test"; test("x", () => { throw new Error("falha"); });` }));
+  assert.equal(x.code, 1); assert.equal(x.res.aprovado, false); assert.ok(x.res.motivos.some((m) => /falha/.test(m)), x.res.motivos.join("|"));
+});
+test("RI-3 NEGATIVO: suíte vazia é reprovação", () => {
+  const x = rodar(repo({ "docs/x.md": "sem testes" })); assert.equal(x.code, 1); assert.ok(x.res.motivos.some((m) => /suíte vazia/.test(m)));
+});
+test("RI-4 NEGATIVO R2: commit que não está no ramo da ordem (outro ramo) é recusado", () => {
+  const x = rodar(repo(OK, { ramo: "entrega/ord-20261218-outra001" })); assert.equal(x.code, 1); assert.match(x.res.motivo, /^R2/);
+});
+test("RI-5 NEGATIVO R1: commit diferente do checkout, ordem e commit fora do formato", () => {
+  const r = repo(OK);
+  assert.match(rodar(r, ORDEM, "a".repeat(40)).res.motivo, /^R1: o checkout/);
+  assert.match(rodar(r, "ORD-x", r.commit).res.motivo, /^R1: ordem/);
+  assert.match(rodar(r, ORDEM, "abc").res.motivo, /^R1: commit/);
+});
+test("RI-6 NEGATIVO R4: sem package-lock.json (dependências não travadas)", () => {
+  const x = rodar(repo(OK, { semLock: true })); assert.equal(x.code, 1); assert.match(x.res.motivo, /package-lock/);
+});
+test("RI-7 workflow: só workflow_dispatch no main, só leitura, sem segredo/OIDC, entradas por variável, pipefail, prazo ≤ 15 min, artefato", () => {
+  assert.match(YML, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(YML, /^\s+(push|pull_request|pull_request_target|workflow_run|schedule):/m);
+  assert.match(YML, /^permissions:\n  contents: read\n(?!  )/m); assert.doesNotMatch(YML, /secrets\.|id-token|GITHUB_TOKEN/);
+  assert.match(YML, /if: github\.ref == 'refs\/heads\/main'/); assert.equal((YML.match(/persist-credentials: false/g) || []).length, 2);
+  assert.match(YML, /set -o pipefail/); const t = Number(YML.match(/timeout-minutes: (\d+)/)[1]); assert.ok(t <= 15);
+  const L = YML.split("\n"); let blocos = 0;
+  for (let i = 0; i < L.length; i++) { const m = L[i].match(/^(\s*)run: (.*)$/); if (!m) continue; blocos++;
+    const corpo = [m[2]]; for (let j = i + 1; j < L.length && (L[j].trim() === "" || L[j].match(/^\s*/)[0].length > m[1].length); j++) corpo.push(L[j]);
+    assert.doesNotMatch(corpo.join("\n"), /\$\{\{\s*inputs\./, "entrada interpolada direto no shell"); }
+  assert.ok(blocos >= 3);
+  assert.match(YML, /node codigo\/runner\/entrega\.mjs/); assert.match(YML, /upload-artifact/); assert.match(YML, /node-version: "22\.\d+\.\d+"/);
+});

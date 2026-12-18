@@ -1,0 +1,51 @@
+{
+  "versao": "PAPEIS-MAESTRO/1",
+  "descricao": "PROPOSTA (M7/M8 do D2, spec IAP 3765669) — NÃO é a configuração vigente. Só vale com a autorização AUTORIZA-D2/1 assinada pelo Renato sobre o config_sha256 deste arquivo (P3) e depois da auditoria do D3; até lá carregarPapeis RECUSA.",
+  "revisor": "desenvolvedor-3",
+  "executores": [
+    "dev1-claude",
+    "desenvolvedor-2"
+  ],
+  "coordenacao": [
+    "central",
+    "joana",
+    "renato"
+  ],
+  "autoridades_impedimento": [
+    "central",
+    "joana",
+    "renato"
+  ],
+  "repositorios": [
+    "rf-sistemas/solutions-estudio"
+  ],
+  "agentes": {
+    "dev1-claude": {
+      "ativo": true
+    },
+    "desenvolvedor-3": {
+      "ativo": true
+    },
+    "joana": {
+      "ativo": true
+    },
+    "central": {
+      "ativo": true
+    },
+    "renato": {
+      "ativo": true
+    },
+    "desenvolvedor-2": {
+      "ativo": true,
+      "autorizacao": null
+    }
+  },
+  "repositorios_por_executor": {
+    "dev1-claude": [
+      "rf-sistemas/solutions-estudio"
+    ],
+    "desenvolvedor-2": [
+      "rf-sistemas/ia-propria-solutions"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+[
+[
+"P7a contexto ignora o executor (lista global)",
+"const repositoriosPara = (executor) => porExec ? [...(porExec[executor] || [])] : [...base.repositorios];",
+"const repositoriosPara = (executor) => [...base.repositorios, ...Object.values(porExec || {}).flat()];"
+],
+[
+"P7b tabela fixa aceita qualquer repositório",
+"for (const r of lista) if (!ok.includes(r)) throw",
+"for (const r of lista) if (false) throw"
+],
+[
+"P7c chave que não é executor",
+"if (!(cfg.executores || []).includes(x)) throw new Error(\"P7: repositórios para quem não é executor",
+"if (false) throw new Error(\"P7: repositórios para quem não é executor"
+],
+[
+"P7d executor sem linha",
+"for (const x of cfg.executores || []) if (!porExec[x]) throw",
+"for (const x of cfg.executores || []) if (false) throw"
+],
+[
+"P7e lista vazia",
+"if (!ok || !Array.isArray(lista) || !lista.length) throw",
+"if (!ok || !Array.isArray(lista)) throw"
+],
+[
+"P7f D2 ganha o Estúdio na tabela fixa",
+"\"desenvolvedor-2\": Object.freeze([\"rf-sistemas/ia-propria-solutions\"]),",
+"\"desenvolvedor-2\": Object.freeze([\"rf-sistemas/ia-propria-solutions\", \"rf-sistemas/solutions-estudio\"]),"
+],
+[
+"P7g contexto da ordem sem repositório do executor",
+"const contextoDaOrdem = (ordem) => ({ ...base, repositorios: repositoriosPara(ordem?.para) });",
+"const contextoDaOrdem = (ordem) => ({ ...base, repositorios: [...new Set([...base.repositorios, ...repositoriosPara(\"desenvolvedor-2\")])] });"
+]
+]

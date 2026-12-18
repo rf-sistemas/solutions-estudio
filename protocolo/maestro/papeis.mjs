@@ -4,6 +4,11 @@
 //  P3 D2 (desenvolvedor-2) só ativo com autorização do Renato registrada (nota da PTS + ordem assinada) — sem isso, fica fora;
 //  P4 executor ativo;                          P5 autoridades de impedimento só da coordenação;
 //  P6 repositório só rf-sistemas/solutions-estudio (homologação desta rotina; outro repositório exige nova autorização).
+//  P7 (M8 do D2, spec IAP 3765669 A2.2): repositório POR EXECUTOR, opcional (`repositorios_por_executor`). Cada executor só pode ter
+//     os repositórios da tabela fixa abaixo: D1 → só solutions-estudio; D2 → só ia-propria-solutions. A chave tem de ser executor
+//     (logo ativo: P4; o D2 ativo exige a assinatura do P3, que cobre esta tabela pelo config_sha256). O contexto de cada ordem
+//     (contextoDaOrdem) usa a lista do executor DAQUELA ordem: o D1 não entrega no repositório da IAP e o D2 não entrega no Estúdio.
+//     Sem a tabela, vale a lista global de hoje (compatível). Nada muda no maestro-core.mjs (o D2 fixa o hash dele).
 //
 // E2-06 (nota 139, ORD-20261216-NWVPCRKW): P3 deixou de conferir só o FORMATO. Para o D2 ficar ativo a autorização precisa de
 // ASSINATURA Ed25519 do Renato (chave publicada, ativa e não revogada) sobre o canônico de
@@ -37,6 +42,10 @@ function conferirAutorizacaoD2(cfg, a, { chaves, agora }) {
 }
 export const AGENTES_CONHECIDOS = Object.freeze(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "joana", "central", "renato"]);
 const REPOS_PERMITIDOS = new Set(["rf-sistemas/solutions-estudio"]);
+export const REPOS_POR_EXECUTOR_PERMITIDOS = Object.freeze({
+  "dev1-claude": Object.freeze(["rf-sistemas/solutions-estudio"]),
+  "desenvolvedor-2": Object.freeze(["rf-sistemas/ia-propria-solutions"]),
+});
 const RE_ORDEM = /^ORD-[0-9]{8}-[0-9A-Z]{8}$/;
 
 export function carregarPapeis(cfg, { chaves = null, agora = Date.now() } = {}) {
@@ -57,10 +66,26 @@ export function carregarPapeis(cfg, { chaves = null, agora = Date.now() } = {}) 
   for (const x of cfg.executores || []) if (!ativo(x)) throw new Error("P4: executor inativo: " + x);
   for (const x of cfg.autoridades_impedimento || []) if (!(cfg.coordenacao || []).includes(x)) throw new Error("P5: autoridade de impedimento fora da coordenação: " + x);
   for (const r of cfg.repositorios || []) if (!REPOS_PERMITIDOS.has(r)) throw new Error("P6: repositório não autorizado: " + r);
-  return Object.freeze({
+  const porExec = cfg.repositorios_por_executor;
+  if (porExec != null) {
+    if (typeof porExec !== "object" || Array.isArray(porExec)) throw new Error("P7: repositorios_por_executor fora do formato");
+    for (const [x, lista] of Object.entries(porExec)) {
+      if (!(cfg.executores || []).includes(x)) throw new Error("P7: repositórios para quem não é executor: " + x);
+      const ok = REPOS_POR_EXECUTOR_PERMITIDOS[x];
+      if (!ok || !Array.isArray(lista) || !lista.length) throw new Error("P7: lista de repositórios inválida para " + x);
+      for (const r of lista) if (!ok.includes(r)) throw new Error("P7: repositório " + r + " não permitido para " + x);
+    }
+    for (const x of cfg.executores || []) if (!porExec[x]) throw new Error("P7: executor sem repositório na tabela: " + x);
+  }
+  const base = {
     papeis: { revisor: cfg.revisor },
     destinosAtivos: AGENTES_CONHECIDOS.filter(ativo),
     autoridadesImpedimento: [...(cfg.autoridades_impedimento || [])],
     repositorios: [...(cfg.repositorios || [])],
-  });
+  };
+  /** repositórios do executor (P7) ou, sem tabela, a lista global */
+  const repositoriosPara = (executor) => porExec ? [...(porExec[executor] || [])] : [...base.repositorios];
+  /** contexto do conferirEvento para UMA ordem: M8 com os repositórios do executor daquela ordem */
+  const contextoDaOrdem = (ordem) => ({ ...base, repositorios: repositoriosPara(ordem?.para) });
+  return Object.freeze({ ...base, repositoriosPara, contextoDaOrdem });
 }

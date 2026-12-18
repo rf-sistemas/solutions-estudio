@@ -1,0 +1,27 @@
+[
+[
+"WM1 dispara em push",
+"  workflow_dispatch:",
+"  push:"
+],
+[
+"WM2 permissão de escrita",
+"  contents: read",
+"  contents: write"
+],
+[
+"WM3 entrada no shell",
+"node codigo/runner/entrega.mjs \"$R_ORDEM\"",
+"node codigo/runner/entrega.mjs \"${{ inputs.ordem }}\""
+],
+[
+"WM4 sem pipefail",
+"          set -o pipefail",
+"          true"
+],
+[
+"WM5 roda fora do main",
+"    if: github.ref == 'refs/heads/main'",
+"    if: true"
+]
+]

@@ -1,0 +1,62 @@
+# RUNNER-IAP/1 — testes da entrega do D2 (proposta do D1, spec IAP 3765669 A2.5). Vai para o MAIN de rf-sistemas/ia-propria-solutions
+# em .github/workflows/entrega-testes.yml SÓ depois da auditoria do D3 e da autorização do Renato. Aqui está INERTE (fora de .github).
+# Disparo só manual/API (workflow_dispatch) no main: o GitHub usa ESTE arquivo do main, não o do ramo entregue.
+# Sem segredo, sem OIDC, só leitura. O ramo entregue é dado: só o código e os testes dele rodam, e não alcançam nenhuma credencial.
+name: entrega-testes
+on:
+  workflow_dispatch:
+    inputs:
+      ordem: { description: "ORD-AAAAMMDD-XXXXXXXX", required: true }
+      commit: { description: "commit de 40 hex no ramo entrega/<ordem>", required: true }
+permissions:
+  contents: read
+concurrency:
+  group: entrega-testes-${{ inputs.ordem }}
+  cancel-in-progress: false
+jobs:
+  testes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Código do runner (main)
+        uses: actions/checkout@v4
+        with: { ref: main, path: codigo, persist-credentials: false }
+      - name: Conferir as entradas
+        env: { R_ORDEM: "${{ inputs.ordem }}", R_COMMIT: "${{ inputs.commit }}" }
+        run: |
+          set -euo pipefail
+          [[ "$R_ORDEM" =~ ^ORD-[0-9]{8}-[0-9A-Z]{8}$ ]] || { echo "ordem fora do formato"; exit 1; }
+          [[ "$R_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "commit fora do formato"; exit 1; }
+          echo "RAMO=entrega/${R_ORDEM,,}" >> "$GITHUB_ENV"
+      - name: Entrega (o commit pedido, como dado)
+        uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", path: entrega, persist-credentials: false, fetch-depth: 0 }
+      - name: Ramo da ordem (M8)
+        working-directory: entrega
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/${RAMO}:refs/remotes/origin/${RAMO}"
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.23.0" }
+      - name: Rodar (RUNNER-IAP/1)
+        env:
+          R_ORDEM: "${{ inputs.ordem }}"
+          R_COMMIT: "${{ inputs.commit }}"
+          EXECUCAO_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          set -o pipefail
+          node codigo/runner/entrega.mjs "$R_ORDEM" "$R_COMMIT" entrega "$RUNNER_TEMP/saida" | tee "$RUNNER_TEMP/resumo.txt"
+      - name: Evidências (30 dias)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runner-iap-${{ inputs.ordem }}-${{ inputs.commit }}
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/saida/resultado-runner.json
+            ${{ runner.temp }}/saida/saida-runner.txt
+            ${{ runner.temp }}/saida/junit.xml
