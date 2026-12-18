@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261218022737-a00006-tarefa",
+ "agente": "dev1-rotina",
+ "em": "2026-12-18T02:27:37.094Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "q/2sKBegd+b0xvux",
+  "tag": "l+gQd7U/5bx8933mvki27g==",
+  "dados": "tj2ByOdbwK6ZJwSiBlzP54SwJZgsffkSGWqlOi2uUOPCsb1zBJkjlezoIh9p4ApT"
+ },
+ "assinatura": "bXgsxoSw4cOdVPCxvMsNMS1vg0S3QwT7hGy9qX/jNce6gbTvvklqT4b7Dev+toJ0qhweWEZgfoXMN/0IBYbfCA=="
+}
