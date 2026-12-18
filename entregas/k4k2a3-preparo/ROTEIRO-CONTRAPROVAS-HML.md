@@ -88,6 +88,32 @@ rollback;
 
 **Decisão pendente (C1):** o que fazer com NZ1PNT e G1EB1T antes da proposta. É decisão do Renato.
 
+### K-1 (parecer D3 5f37055) — CORTE COMPLETO de emergência, numa sequência só
+
+A volta de emergência corta **só o PTS**. O corte completo também fecha a janela, cancela a ordem pendente e tira o `sol` do Motor.
+
+**Ordem:** fechar a porta (janela) → cortar o escopo → cancelar o que já está em curso → Motor.
+
+| # | O quê | Como | Quem | Conferência (só leitura) |
+|---|---|---|---|---|
+| 1 | **Encerrar a janela aberta.** Sem janela, nenhum /fire passa pelo `acionamento_guarda`. | Painel: "Encerrar janela" (`POST /pts/v1/painel/central/janela/encerrar`, livre, desliga) ou SQL `select public.pts_central_janela('encerrar', '{"motivo":"corte de emergência K-1"}');` | Renato (ou Joana com a ordem dele) | `select count(*) from pts_hml.janelas where encerrada_em is null` → **0** |
+| 2 | **Tirar o `sol` do PTS.** | `entregas/k4k2a3-preparo/volta-emergencia-escopo-sol.sql` | Renato | `select id, projetos from pts_hml.emissores where id in ('dev1-claude','revisor-auto')` → `{teste}`; alertas `piloto_sol_orfa` |
+| 3 | **Cancelar a ordem pendente do D1** (acionada ou recebida, ainda não concluída). | Ordem assinada de classe **cancelar** pelo painel, com a passkey do Renato (retomar e cancelar são ordens assinadas desde a OD 016) | Renato | `select ordem_id, estado from pts_hml.ordens where para = 'dev1-claude' and estado not in ('concluida','cancelada','impedida')` → **nenhuma** |
+| 4 | **Tirar o `sol` do Motor** (P-6). | Hoje, com o Motor no ar sem a trava do K4K2A3: `update public.projetos set ativo = false where id = 'sol';`. Depois de implantar o `estudio-motor` do ramo `entrega/k4k2a3-f2`, a recusa já é automática (403), e este passo vira só conferência. | Renato | `select id, ativo from public.projetos where id = 'sol'` → `false`, ou o Motor responde 403 a `{acao:"pedido", projeto:"sol"}` |
+
+**Se só der tempo de um passo, é o 1:** sem janela, nada é acionado.
+
+**Volta do corte:**
+- reabrir janela exige nova JANELA/2 assinada;
+- devolver o `sol` = `proposta-escopo-sol.sql`;
+- religar o Motor = `ativo = true`.
+
+Nenhum passo apaga tarefa, ordem ou evento.
+
+**K-2:** "só o Renato" é procedimento. Esses SQL rodam com qualquer papel que tenha UPDATE. Aceito em HML (parecer D3).
+
+**K-3:** a contraprova **C2-b** (JANELA/2 com o D3 recusada pela política) roda **antes** de qualquer desbloqueio do D3 para o canal segregado (passo 5 do §5 do 5f37055).
+
 ---
 
 ## Etapa C2 / I4 — contraprovas reais do G1EB1T (antes do ensaio SOL)
