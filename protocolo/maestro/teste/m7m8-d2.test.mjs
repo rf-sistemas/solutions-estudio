@@ -88,3 +88,18 @@ test("MD-7 tabela fixa no código: só os dois pares permitidos", () => {
 test("MD-8 a proposta não é a configuração vigente: papeis-maestro-1.json segue com o D2 desligado e sem tabela", () => {
   assert.equal(papeisCfg.agentes["desenvolvedor-2"].ativo, false); assert.equal(papeisCfg.repositorios_por_executor, undefined);
 });
+
+// ---- M8-1 (parecer D3 a0a3dac): com a tabela, o contexto GLOBAL falha fechado ----
+const ctxGlobal = (p, ordem, ev) => ({ schema, ordem, chaves, leituraAtual: leituraDe(ev), referido: null, ciclosReprovados: 0, eventosNaOrdem: 0, custoUsdNaOrdem: 0, agora: AGORA,
+  papeis: p.papeis, destinosAtivos: p.destinosAtivos, autoridadesImpedimento: p.autoridadesImpedimento, repositorios: p.repositorios });
+test("MD-9 M8-1: com a tabela, montar o contexto pelo padrão ANTIGO (p.repositorios ou {...p}) LANÇA — o D2 no Estúdio nunca é aceito por esse caminho", async () => {
+  const p = carregarPapeis(await assinada(), { chaves, agora: AGORA });
+  const a = await entrega("desenvolvedor-2", EST);
+  await assert.rejects(async () => conferirEvento(a, ctxGlobal(p, ordemD2, a)), /P7: com repositorios_por_executor não há lista global/);
+  assert.throws(() => ({ ...p }), /P7/); assert.throws(() => p.repositorios, /P7/);
+  const r = await conferirEvento(a, ctx(p, ordemD2, a)); assert.ok(regras(r).includes("M8"), "contextoDaOrdem continua recusando");
+});
+test("MD-10 M8-1: SEM a tabela (configuração de hoje), o padrão antigo segue funcionando igual", async () => {
+  const p = carregarPapeis(papeisCfg); assert.deepEqual(p.repositorios, [EST]); assert.deepEqual({ ...p }.repositorios, [EST]);
+  const d1 = await entrega("dev1-claude", EST); assert.deepEqual((await conferirEvento(d1, ctxGlobal(p, ordemD1, d1))).erros, []);
+});

@@ -8,7 +8,7 @@
 //     os repositórios da tabela fixa abaixo: D1 → só solutions-estudio; D2 → só ia-propria-solutions. A chave tem de ser executor
 //     (logo ativo: P4; o D2 ativo exige a assinatura do P3, que cobre esta tabela pelo config_sha256). O contexto de cada ordem
 //     (contextoDaOrdem) usa a lista do executor DAQUELA ordem: o D1 não entrega no repositório da IAP e o D2 não entrega no Estúdio.
-//     Sem a tabela, vale a lista global de hoje (compatível). Nada muda no maestro-core.mjs (o D2 fixa o hash dele).
+//     Sem a tabela, vale a lista global de hoje (compatível). Com a tabela, a lista global LANÇA ao ser lida (M8-1, falha fechada). Nada muda no maestro-core.mjs (o D2 fixa o hash dele).
 //
 // E2-06 (nota 139, ORD-20261216-NWVPCRKW): P3 deixou de conferir só o FORMATO. Para o D2 ficar ativo a autorização precisa de
 // ASSINATURA Ed25519 do Renato (chave publicada, ativa e não revogada) sobre o canônico de
@@ -87,5 +87,10 @@ export function carregarPapeis(cfg, { chaves = null, agora = Date.now() } = {}) 
   const repositoriosPara = (executor) => porExec ? [...(porExec[executor] || [])] : [...base.repositorios];
   /** contexto do conferirEvento para UMA ordem: M8 com os repositórios do executor daquela ordem */
   const contextoDaOrdem = (ordem) => ({ ...base, repositorios: repositoriosPara(ordem?.para) });
-  return Object.freeze({ ...base, repositoriosPara, contextoDaOrdem });
+  const r = { ...base, repositoriosPara, contextoDaOrdem };
+  // M8-1 (parecer D3 a0a3dac): com a tabela, NÃO existe lista global — ler `repositorios` do objeto (ou espalhá-lo num contexto)
+  // LANÇA. Só contextoDaOrdem(ordem) monta o M8. Falha fechada: o padrão antigo de montagem não aceita mais o D2 no Estúdio.
+  if (porExec) Object.defineProperty(r, "repositorios", { enumerable: true, get() {
+    throw new Error("P7: com repositorios_por_executor não há lista global — use contextoDaOrdem(ordem)"); } });
+  return Object.freeze(r);
 }

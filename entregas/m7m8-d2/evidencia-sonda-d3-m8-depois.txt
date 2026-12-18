@@ -1,0 +1,8 @@
+# Sonda do D3 (a0a3dac, sondas/d3-m8-sonda.test.mjs) rodada SEM alteração contra o papeis.mjs corrigido. Esperado: D3-M8-1 (que provava a falha aberta) agora FALHA porque o contexto global lança; D3-M8-2 segue ok; D3-M8-3 também lança.
+not ok 1 - D3-M8-1 P7 depende do chamador: com o contexto GLOBAL do papeis (padrão anterior), D2 entrega no ESTÚDIO
+  error: 'P7: com repositorios_por_executor não há lista global — use contextoDaOrdem(ordem)'
+ok 2 - D3-M8-2 contraprova: mesmo evento com contextoDaOrdem → M8
+not ok 3 - D3-M8-3 com o contexto global, D2 na IAP é RECUSADO (M8) — o global só conhece o Estúdio
+  error: 'P7: com repositorios_por_executor não há lista global — use contextoDaOrdem(ordem)'
+# pass 1
+# fail 2

@@ -1,7 +1,8 @@
 // RUNNER-IAP/1 · testes locais do runner proposto (entrega.mjs + entrega-testes.yml). Repositório da IAP SIMULADO (git local,
 // sem rede, sem dependência). Rodar: node --test entregas/m7m8-d2/runner-iap/runner-iap.test.mjs
 import { test } from "node:test"; import assert from "node:assert/strict";
-import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process"; import crypto from "node:crypto";
+import { conferir } from "./conferir-execucao.mjs";
 const AQUI = path.dirname(new URL(import.meta.url).pathname), SCRIPT = path.join(AQUI, "entrega.mjs");
 const YML = fs.readFileSync(path.join(AQUI, "entrega-testes.yml"), "utf8");
 const ORDEM = "ORD-20261218-D2TESTE1", RAMO = "entrega/ord-20261218-d2teste1";
@@ -54,7 +55,8 @@ test("RI-6 NEGATIVO R4: sem package-lock.json (dependências não travadas)", ()
 });
 test("RI-7 workflow: só workflow_dispatch no main, só leitura, sem segredo/OIDC, entradas por variável, pipefail, prazo ≤ 15 min, artefato", () => {
   assert.match(YML, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(YML, /^\s+(push|pull_request|pull_request_target|workflow_run|schedule):/m);
-  assert.match(YML, /^permissions:\n  contents: read\n(?!  )/m); assert.doesNotMatch(YML, /secrets\.|id-token|GITHUB_TOKEN/);
+  assert.match(YML, /^permissions:\n  contents: read\n  actions: read[^\n]*\n(?!  )/m); assert.doesNotMatch(YML, /secrets\.|id-token|GITHUB_TOKEN|: write/);
+  assert.equal((YML.match(/github\.token/g) || []).length, 1, "o token do job só no passo do teto");
   assert.match(YML, /if: github\.ref == 'refs\/heads\/main'/); assert.equal((YML.match(/persist-credentials: false/g) || []).length, 2);
   assert.match(YML, /set -o pipefail/); const t = Number(YML.match(/timeout-minutes: (\d+)/)[1]); assert.ok(t <= 15);
   const L = YML.split("\n"); let blocos = 0;
@@ -63,4 +65,40 @@ test("RI-7 workflow: só workflow_dispatch no main, só leitura, sem segredo/OID
     assert.doesNotMatch(corpo.join("\n"), /\$\{\{\s*inputs\./, "entrada interpolada direto no shell"); }
   assert.ok(blocos >= 3);
   assert.match(YML, /node codigo\/runner\/entrega\.mjs/); assert.match(YML, /upload-artifact/); assert.match(YML, /node-version: "22\.\d+\.\d+"/);
+});
+
+// ---- RN-C: teto de 20 disparos por mês ----
+const mes = new Date().toISOString().slice(0, 7);
+const runsArq = (n, extra = []) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "teto-")), "runs.json");
+  fs.writeFileSync(f, JSON.stringify({ workflow_runs: [...Array.from({ length: n }, (_, i) => ({ id: 1000 + i, event: "workflow_dispatch", created_at: `${mes}-02T10:00:00Z` })), ...extra] })); return f; };
+const teto = (f, atual = "1", t = "20") => spawnSync(process.execPath, [path.join(AQUI, "teto.mjs"), f, atual, t], { encoding: "utf8" });
+test("RI-8 teto mensal: 19 usados passa; 20 para; execução atual, outros meses e outros eventos não contam; lista ilegível para (falha fechada)", () => {
+  assert.equal(teto(runsArq(19)).status, 0); assert.equal(teto(runsArq(20)).status, 1);
+  assert.equal(teto(runsArq(20), "1019").status, 0, "a própria execução não conta");
+  assert.equal(teto(runsArq(19, [{ id: 9, event: "workflow_dispatch", created_at: "2001-01-02T00:00:00Z" }, { id: 8, event: "push", created_at: `${mes}-03T00:00:00Z` }])).status, 0);
+  const ruim = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "teto-")), "r.json"); fs.writeFileSync(ruim, "{");
+  assert.equal(teto(ruim).status, 1); fs.writeFileSync(ruim, "{}"); assert.equal(teto(ruim).status, 1);
+  assert.match(YML, /node codigo\/runner\/teto\.mjs "\$RUNNER_TEMP\/runs\.json" "\$GITHUB_RUN_ID" 20/);
+  assert.ok(YML.indexOf("teto.mjs") < YML.indexOf("Entrega (o commit pedido"), "o teto vem antes de qualquer trabalho pago");
+});
+// ---- RN-1/RN-2: conferência do D3 sobre a execução ----
+function artefato(o = {}) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "art-")); const C = "c".repeat(40), MAIN = "d".repeat(40);
+  const res = { versao: "RUNNER-IAP/1", ordem: ORDEM, commit: C, aprovado: true, execucao: "https://github.com/rf-sistemas/ia-propria-solutions/actions/runs/77", ...o.res };
+  fs.writeFileSync(path.join(d, "resultado-runner.json"), JSON.stringify(res)); fs.writeFileSync(path.join(d, "saida-runner.txt"), "saida"); fs.writeFileSync(path.join(d, "junit.xml"), "<x/>");
+  const h = (n) => crypto.createHash("sha256").update(fs.readFileSync(path.join(d, n))).digest("hex");
+  const run = { id: 77, path: ".github/workflows/entrega-testes.yml", event: "workflow_dispatch", head_branch: "main", head_sha: MAIN, status: "completed", conclusion: "success", ...o.run };
+  const esp = { runner_main_sha: MAIN, ordem: ORDEM, commit: C, sha256: { "resultado-runner.json": h("resultado-runner.json"), "saida-runner.txt": h("saida-runner.txt"), "junit.xml": h("junit.xml") }, ...o.esp };
+  return { run, d, esp };
+}
+test("RI-9 RN-1/RN-2: execução do workflow do main, manual, com sucesso e artefato com os hashes citados → aceita", () => {
+  const a = artefato(); assert.deepEqual(conferir(a.run, a.d, a.esp), { ok: true, erros: [] });
+});
+test("RI-10 NEGATIVO RN-1/RN-2: ramo, evento, caminho, SHA do main, conclusão, hash, commit ou execução diferentes → recusa", () => {
+  const casos = [[{ run: { event: "push" } }, /event/], [{ run: { head_branch: "entrega/ord-x" } }, /head_branch/], [{ run: { path: ".github/workflows/outro.yml" } }, /path/],
+    [{ run: { head_sha: "e".repeat(40) } }, /head_sha/], [{ run: { conclusion: "failure" } }, /conclusão/], [{ res: { commit: "f".repeat(40) } }, /RN-2: commit/],
+    [{ res: { execucao: "https://github.com/x/actions/runs/1" } }, /outra execução/], [{ res: { aprovado: false } }, /não aprovado/]];
+  for (const [o, re] of casos) { const a = artefato(o); const v = conferir(a.run, a.d, a.esp); assert.equal(v.ok, false, JSON.stringify(o)); assert.ok(v.erros.some((x) => re.test(x)), v.erros.join("|")); }
+  const a = artefato(); fs.writeFileSync(path.join(a.d, "junit.xml"), "<trocado/>"); assert.ok(conferir(a.run, a.d, a.esp).erros.some((x) => /junit\.xml não confere/.test(x)));
+  const b = artefato(); delete b.esp.sha256["junit.xml"]; assert.ok(conferir(b.run, b.d, b.esp).erros.some((x) => /3 arquivos/.test(x)));
 });

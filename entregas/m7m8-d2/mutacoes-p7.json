@@ -33,5 +33,10 @@
 "P7g contexto da ordem sem repositório do executor",
 "const contextoDaOrdem = (ordem) => ({ ...base, repositorios: repositoriosPara(ordem?.para) });",
 "const contextoDaOrdem = (ordem) => ({ ...base, repositorios: [...new Set([...base.repositorios, ...repositoriosPara(\"desenvolvedor-2\")])] });"
+],
+[
+"P7h M8-1 volta a expor a lista global com a tabela",
+"  if (porExec) Object.defineProperty(r, \"repositorios\", { enumerable: true, get() {",
+"  if (false) Object.defineProperty(r, \"repositorios\", { enumerable: true, get() {"
 ]
 ]

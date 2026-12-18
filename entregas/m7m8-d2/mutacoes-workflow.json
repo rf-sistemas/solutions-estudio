@@ -23,5 +23,15 @@
 "WM5 roda fora do main",
 "    if: github.ref == 'refs/heads/main'",
 "    if: true"
+],
+[
+"WM6 sem teto mensal",
+"          node codigo/runner/teto.mjs \"$RUNNER_TEMP/runs.json\" \"$GITHUB_RUN_ID\" 20",
+"          true"
+],
+[
+"WM7 token com escrita",
+"  actions: read   # só para o teto mensal (RN-C) listar as execuções deste workflow; nenhuma escrita",
+"  actions: write"
 ]
 ]

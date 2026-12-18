@@ -27,3 +27,12 @@ e ele precisaria de um token novo para ler um repositório privado.
 - `runner-iap.test.mjs`: 7/7.
 - Mutações: script 5/5 e workflow 5/5.
 - A mutação "ignorar a saída dos passos" é mascarada pelas regras R4 (sem instalação não há teste, e suíte vazia reprova) e ficou fora da lista.
+
+## Delta 18/12 (noite) — RN-1, RN-2, RN-3 e teto de 20 disparos/mês (parecer D3 a0a3dac)
+- **Teto (RN-C):** passo `Teto mensal` antes de qualquer trabalho pago. Ele lista as execuções do workflow pela API e para com 20 disparos manuais no mês (UTC), sem contar a execução atual (`runner/teto.mjs`).
+  - **Isso acrescenta `actions: read` ao token do job.** É só leitura e serve só para listar execuções; o token aparece só nesse passo. Sem isso o teto não é automático.
+  - Se a lista vier ilegível, o passo para (falha fechada).
+- **RN-1/RN-2:** `conferir-execucao.mjs` é a conferência que o D3 roda antes de aceitar a evidência na M9. Confere `path`, `event = workflow_dispatch`, `head_branch = main`, `head_sha` = main auditado, `success`, o SHA-256 dos 3 arquivos citados, ordem e **commit da entrega** (RN-2) e a execução amarrada ao resultado.
+- **RN-3:** prazos internos de 4 + 7 + 1 = 12 min, contra 15 min do job. O `resultado-runner.json` sempre sai.
+- **Testes:** runner 10/10; mutações: script 5/5, workflow 7/7, teto 3/3, conferência 9/9. Retirada como equivalente a "lista ilegível passa": sem lista, o script quebra e para do mesmo jeito.
+- Antes do 1º disparo: confirmar o limite de gasto US$ 0 (R-9) e medir o consumo do 1º mês.

@@ -1,0 +1,47 @@
+[
+[
+"CM1 sem path",
+"e(run?.path === WORKFLOW,",
+"e(true,"
+],
+[
+"CM2 sem event",
+"e(run?.event === \"workflow_dispatch\",",
+"e(true,"
+],
+[
+"CM3 sem head_branch",
+"e(run?.head_branch === \"main\",",
+"e(true,"
+],
+[
+"CM4 sem head_sha",
+"&& run?.head_sha === esp.runner_main_sha,",
+","
+],
+[
+"CM5 sem conclusão",
+"e(run?.status === \"completed\" && run?.conclusion === \"success\",",
+"e(true,"
+],
+[
+"CM6 sem hash",
+"digest(\"hex\") === h,",
+"digest(\"hex\") || true,"
+],
+[
+"CM7 sem RN-2 commit",
+"e(res.commit === esp.commit,",
+"e(true,"
+],
+[
+"CM8 sem amarrar a execução",
+"e(typeof res.execucao === \"string\" && res.execucao.endsWith(\"/actions/runs/\" + run?.id),",
+"e(true,"
+],
+[
+"CM9 aceita menos arquivos",
+"e(Object.keys(esp?.sha256 || {}).length === 3,",
+"e(true,"
+]
+]

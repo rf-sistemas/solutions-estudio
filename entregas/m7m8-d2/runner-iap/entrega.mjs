@@ -6,6 +6,7 @@
 //  R2 o commit tem de estar no ramo entrega/<ordem em minúsculas> (M8): commit fora do ramo da ordem é recusado.
 //  R3 comandos FIXOS aqui (não os scripts do package.json da entrega: "test": "exit 0" não engana o runner).
 //  R4 suíte vazia é reprovação (falso sucesso); qualquer falha, erro de instalação ou de deno check reprova.
+//  R6 (RN-3) prazos internos: instalar 4 min + testes 7 min + deno 1 min = 12 min < 15 min do job → o resultado-runner.json sempre sai.
 //  R5 a saída e o JUnit têm SHA-256 no resultado-runner.json, com a árvore do commit — o D2 cita na entrega (M9) e o D3 confere.
 // Uso: node runner/entrega.mjs <ORD-…> <commit> <pasta da entrega> <pasta de saída>
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
@@ -34,15 +35,15 @@ const log = []; const passo = (nome, cmd, args, opt = {}) => {
 const passos = [];
 const temLock = fs.existsSync(path.join(dir, "package-lock.json"));
 if (!temLock) sair("R4: entrega sem package-lock.json (dependências não travadas)");
-passos.push(passo("instalar", "npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]));
+passos.push(passo("instalar", "npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { timeout: 240_000 }));
 const arquivos = SUITES.flatMap((g) => { const [pasta, padrao] = [path.dirname(g), path.basename(g).replace("*", "")];
   const p = path.join(dir, pasta); return fs.existsSync(p) ? fs.readdirSync(p).filter((f) => f.endsWith(padrao)).sort().map((f) => path.join(pasta, f)) : []; });
 const junit = path.join(saida, "junit.xml");
 if (passos[0].saida === 0) passos.push(passo("testes", process.execPath, ["--test", "--test-concurrency=1", "--test-reporter=spec", "--test-reporter-destination=stdout",
-  "--test-reporter=junit", "--test-reporter-destination=" + junit, ...arquivos], { timeout: 900_000 }));
+  "--test-reporter=junit", "--test-reporter-destination=" + junit, ...arquivos], { timeout: 420_000 }));
 const deno = path.join(dir, "node_modules/.bin/deno"), funcoes = fs.existsSync(path.join(dir, "supabase/functions"))
   ? fs.readdirSync(path.join(dir, "supabase/functions")).filter((f) => !f.startsWith("_") && fs.existsSync(path.join(dir, "supabase/functions", f, "index.ts"))).map((f) => `supabase/functions/${f}/index.ts`) : [];
-if (passos[0].saida === 0 && funcoes.length && fs.existsSync(deno)) passos.push(passo("deno check", deno, ["check", "--no-lock", ...funcoes]));
+if (passos[0].saida === 0 && funcoes.length && fs.existsSync(deno)) passos.push(passo("deno check", deno, ["check", "--no-lock", ...funcoes], { timeout: 60_000 }));
 const xml = fs.existsSync(junit) ? fs.readFileSync(junit, "utf8") : "";
 const conta = (re) => (xml.match(re) || []).length;
 const totais = { arquivos: arquivos.length, testes: conta(/<testcase\b/g), falhas: conta(/<failure\b/g), pulados: conta(/<skipped\b/g) };

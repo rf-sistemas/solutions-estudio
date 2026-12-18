@@ -1,0 +1,17 @@
+[
+[
+"TM1 conta a execução atual",
+"String(r.id) !== String(atual) && ",
+""
+],
+[
+"TM2 conta qualquer mês",
+"&& String(r.created_at || \"\").slice(0, 7) === mes",
+""
+],
+[
+"TM4 teto como <=",
+"const r = { ok: doMes.length < teto,",
+"const r = { ok: doMes.length <= teto,"
+]
+]

@@ -1,7 +1,7 @@
 # RUNNER-IAP/1 — testes da entrega do D2 (proposta do D1, spec IAP 3765669 A2.5). Vai para o MAIN de rf-sistemas/ia-propria-solutions
 # em .github/workflows/entrega-testes.yml SÓ depois da auditoria do D3 e da autorização do Renato. Aqui está INERTE (fora de .github).
 # Disparo só manual/API (workflow_dispatch) no main: o GitHub usa ESTE arquivo do main, não o do ramo entregue.
-# Sem segredo, sem OIDC, só leitura. O ramo entregue é dado: só o código e os testes dele rodam, e não alcançam nenhuma credencial.
+# Sem segredo, sem OIDC, só leitura (o token do job só lista execuções para o teto de 20/mês). O ramo entregue é dado: só o código e os testes dele rodam, e não alcançam nenhuma credencial.
 name: entrega-testes
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
       commit: { description: "commit de 40 hex no ramo entrega/<ordem>", required: true }
 permissions:
   contents: read
+  actions: read   # só para o teto mensal (RN-C) listar as execuções deste workflow; nenhuma escrita
 concurrency:
   group: entrega-testes-${{ inputs.ordem }}
   cancel-in-progress: false
@@ -25,6 +26,13 @@ jobs:
       - name: Código do runner (main)
         uses: actions/checkout@v4
         with: { ref: main, path: codigo, persist-credentials: false }
+      - name: Teto mensal (RN-C — no máximo 20 disparos por mês; para ANTES de gastar minutos)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          desde=$(date -u +%Y-%m-01)
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/entrega-testes.yml/runs?event=workflow_dispatch&created=%3E%3D${desde}&per_page=100" > "$RUNNER_TEMP/runs.json"
+          node codigo/runner/teto.mjs "$RUNNER_TEMP/runs.json" "$GITHUB_RUN_ID" 20
       - name: Conferir as entradas
         env: { R_ORDEM: "${{ inputs.ordem }}", R_COMMIT: "${{ inputs.commit }}" }
         run: |

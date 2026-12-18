@@ -7,5 +7,7 @@ e "2 mutações P7 (papeis.mjs)" bash $D/mutacoes.sh protocolo/maestro/papeis.mj
 e "3 runner IAP" node --test $D/runner-iap/runner-iap.test.mjs
 e "4 mutações do script do runner" bash $D/mutacoes.sh $D/runner-iap/entrega.mjs $D/mutacoes-runner.json node --test $D/runner-iap/runner-iap.test.mjs
 e "5 mutações do workflow do runner" bash $D/mutacoes.sh $D/runner-iap/entrega-testes.yml $D/mutacoes-workflow.json node --test $D/runner-iap/runner-iap.test.mjs
+e "5b mutações do teto mensal (RN-C)" bash $D/mutacoes.sh $D/runner-iap/teto.mjs $D/mutacoes-teto.json node --test $D/runner-iap/runner-iap.test.mjs
+e "5c mutações da conferência RN-1/RN-2 do D3" bash $D/mutacoes.sh $D/runner-iap/conferir-execucao.mjs $D/mutacoes-conferir.json node --test $D/runner-iap/runner-iap.test.mjs
 e "6 roteiro: pacotes conferidos por hash" bash entregas/roteiro-sequencial/conferir-pacotes.sh
 echo "== RODAR M7M8: $ok/$tot etapas"; [ $ok = $tot ]
