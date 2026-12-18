@@ -2,8 +2,8 @@ ok    1 MAESTRO/1 inteiro (inclui MD-1..MD-8) — # pass 85 # fail 0
 ok    2 mutações P7 (papeis.mjs) — == mutações papeis.mjs: 8/8 pegas 
 ok    3 runner IAP — # pass 10 # fail 0 
 ok    4 mutações do script do runner — == mutações entrega.mjs: 5/5 pegas 
-ok    5 mutações do workflow do runner — == mutações entrega-testes.yml: 7/7 pegas 
+ok    5 mutações do workflow do runner — == mutações entrega-testes.yml: 10/10 pegas 
 ok    5b mutações do teto mensal (RN-C) — == mutações teto.mjs: 3/3 pegas 
 ok    5c mutações da conferência RN-1/RN-2 do D3 — == mutações conferir-execucao.mjs: 9/9 pegas 
-ok    6 roteiro: pacotes conferidos por hash — == pacotes: 26 ok, 0 falha(s) 
+ok    6 roteiro: pacotes conferidos por hash — == pacotes: 27 ok, 0 falha(s) 
 == RODAR M7M8: 8/8 etapas
