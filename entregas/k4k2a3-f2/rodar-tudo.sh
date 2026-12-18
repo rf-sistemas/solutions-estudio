@@ -30,16 +30,19 @@ etapa() { local nome=$1; shift; TOT=$((TOT+1)); local out; out=$("$@" 2>&1); loc
 etapa "1 núcleo piloto-sol (P-2/P-4/P-5/P-7/P-10)"         node --test "$D/piloto-sol.test.mjs"
 etapa "2 mutações do núcleo (P-9, inclui D18)"              bash "$D/mutacoes.sh" supabase/functions/pts-hml/piloto-sol.mjs "$D/mutacoes.json" node --test "$D/piloto-sol.test.mjs"
 etapa "3 rota F2 pedido-sol/situação (Deno)"                "$DENO" test -A "$D/pedido_sol.test.ts"
+etapa "4b C4 aprovação SOL com passkey (Deno)"             "$DENO" test -A "$D/aprovacao_sol.test.ts"
+etapa "4c mutações da C4"                                   bash "$D/mutacoes.sh" supabase/functions/pts-hml/pedido_sol.ts "$D/mutacoes-c4.json" "$DENO" test -A "$D/aprovacao_sol.test.ts"
 etapa "4 mutações da rota F2"                               bash "$D/mutacoes.sh" supabase/functions/pts-hml/pedido_sol.ts "$D/mutacoes-f2.json" "$DENO" test -A "$D/pedido_sol.test.ts"
 etapa "5 Motor recusa SOL (Deno)"                           "$DENO" test -A "$D/motor_sol.test.ts"
 etapa "6 mutações da trava do Motor (módulo)"               bash "$D/mutacoes.sh" supabase/functions/estudio-motor/bloqueio_sol.ts "$D/mutacoes-motor.json" "$DENO" test -A "$D/motor_sol.test.ts"
 etapa "7 mutações da trava do Motor (index.ts)"             bash "$D/mutacoes.sh" supabase/functions/estudio-motor/index.ts "$D/mutacoes-motor-index.json" "$DENO" test -A "$D/motor_sol.test.ts"
-etapa "8 P-3 nota só de executor/revisor em sol (PG16)"     bash "$D/testar-p3.sh"
-etapa "9 mutações do P-3"                                   bash "$D/mutacoes.sh" "$D/p3-nota-sol.sql" "$D/mutacoes-p3.json" bash "$D/testar-p3.sh"
+etapa "8 P-3 v2 + I7 escopo do D3 em sol (PG16, 21 casos)" bash "$D/testar-p3.sh"
+etapa "9 mutações do P-3 v2"                                bash "$D/mutacoes.sh" "$D/p3-nota-sol.sql" "$D/mutacoes-p3.json" bash "$D/testar-p3.sh"
+etapa "9b mutações do I7"                                   bash "$D/mutacoes.sh" "$D/proposta-escopo-d3-sol.sql" "$D/mutacoes-i7.json" bash "$D/testar-p3.sh"
 etapa "10 escopo sol original ef7ae54 (PG16, 23 casos)"     bash entregas/ord-20261218-802lwdaq/testar-escopo-sol.sh
 etapa "11 C1 volta de emergência (PG16)"                    bash entregas/k4k2a3-preparo/testar-volta-emergencia.sh
 etapa "12 mutações da C1"                                   bash entregas/k4k2a3-preparo/mutacoes-volta-emergencia.sh
-etapa "13 tela SOL v8.2 (Chrome headless)"                  python3 "$D/tela_test.py"
+etapa "13 tela SOL v10 + C4 (Chrome headless)"                  python3 "$D/tela_test.py"
 etapa "14 tela de conta NZ1PNT (regressão, Chrome)"         node --test testes/conta/conta.test.mjs
 etapa "15 janela2 G1EB1T (cadeia v1→v5.10 deste ramo, PG16)" bash supabase/testes/janela2/rodar.sh
 echo "== RODAR-TUDO K4K2A3: $OKS/$TOT etapas"; [ "$OKS" = "$TOT" ]

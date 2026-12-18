@@ -1,7 +1,7 @@
-# K4K2A3 · F1/F5/F6 — testes da tela SOL v8.2 (index.html) em navegador real (Chrome headless), com login simulado e o
+# K4K2A3 · F1/F5/F6 + C4 — testes da tela SOL v10 (index.html) em navegador real (Chrome headless), com login simulado e o
 # Supabase/funções INTERCEPTADOS (nada sai para a rede). Uso (raiz do repositório, com o index.html servido em 127.0.0.1:8765):
 #   python3 -m http.server 8765 --bind 127.0.0.1 &  python3 entregas/k4k2a3-f2/tela_test.py
-import asyncio, json, sys
+import os, asyncio, json, sys
 from playwright.async_api import async_playwright
 
 PROJETOS = [{"id": "sol", "sigla": "SO", "nome": "Solutions Estúdio", "codigo": "SOL", "versao": 5, "repo": "rf-sistemas/solutions-estudio", "arquivo": "index.html", "ativo": True, "ordem": 0},
@@ -71,8 +71,28 @@ async def main():
         ok("T8 projeto MR continua indo ao Motor (comportamento de antes) e não toca a rota SOL",
            any(c["url"] == "estudio-motor" and c["corpo"].get("acao") == "pedido" and c["corpo"].get("projeto") == "mr" for c in ch3)
            and not any("pedido-sol" in c["url"] for c in ch3), ch3)
-        ok("T9 identificação da versão: SOL v8.2 em meta, constante e selo", await pg.evaluate(
-            "document.querySelector('meta[name=rf-versao]').content === '8.2' && SISTEMA.versao === '8.2' && document.getElementById('selo').textContent.includes('v8.2') && SOL_PUBLICACAO_LIGADA === false"))
+        ok("T9 identificação da versão: SOL v10 (inteira) em meta, constante e selo", await pg.evaluate(
+            "document.querySelector('meta[name=rf-versao]').content === '10' && SISTEMA.versao === 10 && document.getElementById('selo').textContent.includes('v10') && SOL_PUBLICACAO_LIGADA === false"))
+        ok("T10 (C4) sem parecer do D3: não há botão de aprovar", await pg.evaluate("!document.getElementById('btSolAprovar')"))
+        # C4: com entrega conferida + parecer do mesmo commit, o botão aparece; a passkey (simulada) assina e a tela manda o COMMIT ao servidor
+        C = "1" * 40
+        SIT2 = {**SIT, "entrega": {"ok": True, "ramo": "entrega/ord-20261218-abcd1234", "commit": C, "testes": {"passou": True, "total": 3}, "auditoria_seguranca": False, "sensiveis": [],
+                "previa": "https://github.com/rf-sistemas/solutions-estudio/compare/main...entrega/ord-20261218-abcd1234"},
+                "parecer": {"resultado": "aprovado", "commit": C}, "aprovacao": None, "publicacao": {"pode": False, "bloqueada": True, "faltas": ["falta aprovação humana do Renato"]}}
+        SIT.clear(); SIT.update(SIT2)
+        ch4 = []; pg4 = await pagina(b, ch4)
+        await pg4.route("**/custodia/renato-passkey.json", lambda r: asyncio.ensure_future(r.fulfill(status=200, content_type="application/json", body='{"credencial":"AAAA"}')))
+        await pg4.evaluate("""void (navigator.credentials.get = async (o) => { window.__desafio = new Uint8Array(o.publicKey.challenge).length; const u = (n) => new Uint8Array(n).buffer;
+          return { rawId: u(4), response: { authenticatorData: u(37), clientDataJSON: new TextEncoder().encode('{}').buffer, signature: u(70) } }; })""")
+        await enviar(pg4, "sol", "Pedido para aprovar"); await pg4.wait_for_timeout(800)
+        tem = await pg4.evaluate("!!document.getElementById('btSolAprovar')")
+        await pg4.evaluate("document.getElementById('btSolAprovar') && document.getElementById('btSolAprovar').click()"); await pg4.wait_for_timeout(900)
+        ap = [c for c in ch4 if c["url"].endswith("/aprovacao")]
+        ok("T11 (C4) entrega + parecer do mesmo commit: botão aparece; a passkey assina (desafio de 32 bytes) e a tela envia o COMMIT da entrega",
+           tem and len(ap) == 1 and ap[0]["corpo"]["commit"] == C and set(ap[0]["corpo"]) == {"commit", "em", "passkey"} and await pg4.evaluate("window.__desafio === 32"), ap)
+        await pg4.evaluate("document.getElementById('btSolAprovar') && (document.getElementById('btSolAprovar').disabled = false)")
+        await pg4.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "imagens", "03-sol-v10-aprovar-commit.png"), full_page=False)
+        ok("T12 (C4) depois de aprovar, publicar continua travado", await pg4.evaluate("document.getElementById('btAp').disabled === true"))
         await b.close()
-    print(f"== tela SOL v8.2: {OK}/{OK + len(FALHAS)}"); sys.exit(1 if FALHAS else 0)
+    print(f"== tela SOL v10: {OK}/{OK + len(FALHAS)}"); sys.exit(1 if FALHAS else 0)
 asyncio.run(main())

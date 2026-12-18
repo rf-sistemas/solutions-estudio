@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="8.2">
+<meta name="rf-versao" content="10">
 <meta name="rf-data" content="2026-12-18">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -271,8 +271,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: "8.2", data: "2026-12-18" };
-/* SOL v8.2 (K4K2A3 · F1/F5/F6, PREPARADA, NÃO PUBLICADA): pedido no projeto SOL vai ao registro PTS (pts-hml v2.14, rota F2), nunca ao Motor pago;
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 10, data: "2026-12-18" };
+/* SOL v10 (K4K2A3 · F1/F5/F6 + C4, PREPARADA, NÃO PUBLICADA; série inteira — N-1 do parecer D3 5f37055; a v9 é a v8.1 renumerada): pedido no projeto SOL vai ao registro PTS (pts-hml v2.14, rota F2), nunca ao Motor pago;
    a aba Prévia mostra o estado real da tarefa, as evidências e a entrega conferida; publicar fica BLOQUEADO nesta fase (servidor e tela). */
 const SOL_PUBLICACAO_LIGADA = false;
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
@@ -682,10 +682,29 @@ async function painelSol(d) {
     <table class="tab">${lin("Executor", esc(t.executor || "—"))}${lin("Revisor", esc(t.revisor || "—"))}${lin("Eventos no registro", String(t.eventos.length))}
       ${lin("Entrega", !en ? "ainda não entregue" : en.ok ? `${esc(en.ramo)} · <code>${esc(en.commit.slice(0, 12))}</code> · ${en.testes.total} teste(s) ${en.testes.passou ? "passando" : "<b>falhando</b>"}${en.auditoria_seguranca ? ` · <span class="selo ag">auditoria de segurança: ${en.sensiveis.map(esc).join(", ")}</span>` : ""}` : `<span class="selo no">recusada</span> ${en.erros.map(esc).join("; ")}`)}
       ${lin("Prévia do código", en?.ok ? `<a href="${esc(en.previa)}" target="_blank" rel="noopener">comparar com o main no GitHub</a>` : "—")}
-      ${lin("Parecer do D3", t.parecer ? `${esc(t.parecer.resultado)} · commit <code>${esc(String(t.parecer.commit).slice(0, 12))}</code>` : "ainda não registrado")}</table>
+      ${lin("Parecer do D3", t.parecer ? `${esc(t.parecer.resultado)} · commit <code>${esc(String(t.parecer.commit).slice(0, 12))}</code>` : "ainda não registrado")}
+      ${lin("Sua aprovação (passkey)", t.aprovacao ? `<span class="selo ok">aprovado</span> commit <code>${esc(String(t.aprovacao.commit).slice(0, 12))}</code> · conferida no servidor` : podeAprovarSol(t) ? `<button class="bt v" id="btSolAprovar">Aprovar este commit com a passkey</button>` : "ainda não (precisa da entrega conferida e do parecer do D3 do mesmo commit)")}</table>
     <h3 style="margin:14px 0 6px">Evidências (${t.evidencias.length})</h3>
     ${t.evidencias.length ? `<table class="tab">${t.evidencias.map((v) => `<tr><td>${esc(v.descricao || v.ref || "")}</td><td><code>${esc(String(v.sha256 || "").slice(0, 12))}</code></td><td>${esc(v.por || "")}</td></tr>`).join("")}</table>` : `<div class="vazio">Nenhuma ainda.</div>`}
     <h3 style="margin:14px 0 6px">O que falta para publicar</h3><ul style="margin:0;padding-left:18px">${(t.publicacao.faltas.length ? t.publicacao.faltas : [t.publicacao.motivo]).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>${travaSol()}`;
+  return t;
+}
+/* C4: a passkey assina a tarefa, o ramo e o COMMIT exatos; o servidor confere de novo (chave fixada no GitHub). Aprovar ≠ publicar. */
+const podeAprovarSol = (t) => !t.aprovacao && t.entrega?.ok && t.parecer?.resultado === "aprovado" && t.parecer.commit === t.entrega.commit;
+const b64uSol = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64uSol = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function aprovarSolPasskey(t) {
+  const em = new Date().toISOString(), commit = t.entrega.commit;
+  const corpo = JSON.stringify({ v: "PTS-SOL-APROV/1", tarefa: t.tarefa, ramo: t.entrega.ramo, commit, em });
+  try {
+    const fixa = await (await fetch("custodia/renato-passkey.json", { cache: "no-store" })).json();
+    const a = await navigator.credentials.get({ publicKey: { challenge: await crypto.subtle.digest("SHA-256", new TextEncoder().encode(corpo)), rpId: "rf-sistemas.github.io",
+      userVerification: "required", timeout: 60000, allowCredentials: [{ type: "public-key", id: deB64uSol(fixa.credencial) }] } });
+    const passkey = { credencial: b64uSol(a.rawId), autenticador: b64uSol(a.response.authenticatorData), cliente: b64uSol(a.response.clientDataJSON), assinatura: b64uSol(a.response.signature) };
+    const r = await pts("/pts/v1/painel/sol/" + encodeURIComponent(t.tarefa) + "/aprovacao", { method: "POST", body: JSON.stringify({ commit, em, passkey }) });
+    aviso(r.status === 201 || r.status === 200 ? "Commit aprovado. A publicação continua bloqueada nesta fase." : "Aprovação recusada: " + (r.j.erro || r.status), 6000);
+  } catch (e) { aviso("Passkey não assinou: " + e.message, 6000); }
+  desenharAba();
 }
 function travaSol() {   // F6: o botão existe para mostrar o caminho, mas fica travado nesta fase (o servidor também recusa)
   return `<div class="acoes" style="margin-top:12px"><button class="bt l" id="btSolAtual">Atualizar</button><button class="bt v" id="btAp" disabled title="Publicação SOL bloqueada nesta fase: exige parecer do D3 e a sua aprovação com passkey no servidor">🔒 Publicar (bloqueado nesta fase)</button></div>`;
@@ -749,7 +768,8 @@ const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class=
 async function desenharAba() {
   const d = $("devc"); if (!d) return;
   const a = E.aba, p = E.projeto;
-  if (a === "previa" && p?.id === "sol") { await painelSol(d); const b = $("btSolAtual"); if (b) b.onclick = () => desenharAba(); return; }
+  if (a === "previa" && p?.id === "sol") { const t = await painelSol(d); const b = $("btSolAtual"); if (b) b.onclick = () => desenharAba();
+    const ap = $("btSolAprovar"); if (ap && t) ap.onclick = () => { ap.disabled = true; aprovarSolPasskey(t); }; return; }
   if (a === "previa") {
     const tem = E.pedido && E.pedido.etapa === 4;
     d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>

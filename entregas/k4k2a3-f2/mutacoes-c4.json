@@ -1,0 +1,47 @@
+[
+[
+"C1 qualquer humano aprova",
+"  if (humano !== HUMANO_PEDIDO) return r(403, { erro: \"só o Renato aprova\" }, \"humano\");",
+"  // sem portão de humano"
+],
+[
+"C2 sem janela de 10 min",
+"if (!Number.isFinite(em) || Math.abs(agora - em) > 10 * 60_000) return r(422,",
+"if (false) return r(422,"
+],
+[
+"C3 commit assinado ≠ entrega aceito",
+"if (s.entrega.commit !== c.commit) return r(409,",
+"if (false) return r(409,"
+],
+[
+"C4 sem parecer do D3",
+"if (!s.parecer || s.parecer.resultado !== \"aprovado\" || s.parecer.commit !== c.commit) return r(409,",
+"if (false) return r(409,"
+],
+[
+"C5 passkey não conferida",
+"  if (m) return r(403, { erro: \"passkey recusada: \" + m }, \"passkey: \" + m);",
+"  // passkey ignorada"
+],
+[
+"C6 situação confia no gravado",
+"        && (await dep.conferirPasskey(x.corpo, x.passkey)) === null)",
+"        && true)"
+],
+[
+"C7 replay grava de novo",
+"  if (s.aprovacao?.commit === c.commit) return r(200,",
+"  if (false) return r(200,"
+],
+[
+"C8 corpo assinado sem o commit",
+"  return JSON.stringify({ v: APROV, tarefa: x.tarefa, ramo: x.ramo, commit: x.commit, em: x.em });",
+"  return JSON.stringify({ v: APROV, tarefa: x.tarefa, ramo: x.ramo, em: x.em });"
+],
+[
+"C10 campos extras aceitos",
+"  if (extras.length) return r(422, { erro: \"campos não aceitos: \"",
+"  if (false) return r(422, { erro: \"campos não aceitos: \""
+]
+]

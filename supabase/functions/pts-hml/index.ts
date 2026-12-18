@@ -36,7 +36,7 @@ import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
 import { K, contexto, acionar, ligarJanela, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
-import { pedidoSol, situacaoSol, type Dep as DepSol } from "./pedido_sol.ts";
+import { pedidoSol, situacaoSol, aprovarSol, type Dep as DepSol } from "./pedido_sol.ts";
 import { SOL } from "./piloto-sol.mjs";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
@@ -504,10 +504,19 @@ async function tratar(req: Request): Promise<Response> {
         return await fim(J({ ref: "pts-hml/" + meta.caminho, nome: meta.nome, sha256: real, confere: real === meta.sha256, bytes: bytes.length, conteudo_base64: b64(bytes) }));
       }
       // v2.14 · K4K2A3 F2: pedido SOL do painel vira tarefa PTS no projeto sol (selo do servidor, idempotente por pedido_id)
-      if ((req.method === "POST" && rota === "/pts/v1/painel/pedido-sol") || (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/sol\/([A-Za-z0-9-]{1,40})$/)))) {
+      if ((req.method === "POST" && rota === "/pts/v1/painel/pedido-sol") || (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/sol\/([A-Za-z0-9-]{1,40})$/)))
+          || (req.method === "POST" && (m0 = rota.match(/^\/pts\/v1\/painel\/sol\/([A-Za-z0-9-]{1,40})\/aprovacao$/)))) {
         const dep: DepSol = { api, segredoDoEmissor, canonicoForma, hmac, sha256, canonico, validarEnvelope: (e) => validarEnvelope(e), regras, conferirSelo,
-          agora: () => new Date(), github: pontaNoGithub };
-        const rs = req.method === "POST" ? await pedidoSol(dep, lg.humano, await req.text()) : await situacaoSol(dep, m0![1]);
+          agora: () => new Date(), github: pontaNoGithub,
+          // C4: chave do Renato fixada no GitHub (custodia.ts); sem chave fixada, nenhuma aprovação vale
+          conferirPasskey: async (corpo, a) => { const ch = await chaveFixada(); return ch ? await conferirAssinatura(ch, corpo, a) : "chave do Renato não fixada"; },
+          gravarAprovacao: async (tarefa, texto, para) => {   // mesma trilha das mensagens do painel (assinadas com a chave de âncora)
+            const { atual } = chaves(); const emA = new Date().toISOString();
+            const assinatura = await hmac(atual.k, corpoMensagem({ tarefa, por: lg.humano, para, texto, em: emA }));
+            return await api("mensagem_humana", { tarefa, por: lg.humano, para, texto, assinatura: { chave: atual.id, em: emA, assinatura } });
+          } };
+        const rs = rota.endsWith("/aprovacao") ? await aprovarSol(dep, lg.humano, m0![1], await req.text())
+          : req.method === "POST" ? await pedidoSol(dep, lg.humano, await req.text()) : await situacaoSol(dep, m0![1]);
         if (rs.erro) erro = rs.erro;
         return await fim(J(rs.corpo, rs.status));
       }

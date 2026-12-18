@@ -1,13 +1,13 @@
 [
 [
 "G1 qualquer humano pede",
-"if (humano !== HUMANO_PEDIDO) return r(403,",
-"if (false) return r(403,"
+"if (humano !== HUMANO_PEDIDO) return r(403, { erro: \"pedido SOL",
+"if (false) return r(403, { erro: \"pedido SOL"
 ],
 [
 "G2 campos extras aceitos",
-"if (extras.length) return r(422,",
-"if (false) return r(422,"
+"if (extras.length) return r(422, { erro: \"campos não aceitos no pedido",
+"if (false) return r(422, { erro: \"campos não aceitos no pedido"
 ],
 [
 "G3 ambiente produção aceito",
@@ -51,8 +51,8 @@
 ],
 [
 "G11 publicação liberada na tela",
-"publicacao: { pode: false, motivo: pub.motivo, faltas: pub.faltas, bloqueada: true },",
-"publicacao: { pode: true, motivo: pub.motivo, faltas: pub.faltas, bloqueada: false },"
+"publicacao: { pode: false, motivo: pub.motivo, faltas: pub.faltas, bloqueada: true,",
+"publicacao: { pode: true, motivo: pub.motivo, faltas: pub.faltas, bloqueada: false,"
 ],
 [
 "G12 situação lê qualquer projeto",

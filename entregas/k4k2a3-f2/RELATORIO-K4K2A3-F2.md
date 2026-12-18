@@ -90,3 +90,25 @@
 - Tela: publicar a v8.1 (a693dc8).
 - SQL do P-3: `p3-nota-sol-volta.sql`.
 - Nada disso foi aplicado.
+
+## Acréscimo 18/12 (tarde) — C4, I7 e tela v10 (ordem 12:13, itens paralelos)
+
+**C4 — aprovação SOL presa ao commit, com a passkey do Renato (servidor).** Rota `POST /pts/v1/painel/sol/{tarefa}/aprovacao`.
+Corpo assinado `PTS-SOL-APROV/1` = {tarefa, ramo, commit, em}; a passkey (WebAuthn ES256) é conferida contra a chave fixada no
+GitHub (`custodia.ts`). Recusa: quem não é o Renato (403), campos extras (422), commit fora de 40 hex, `em` fora de 10 min,
+entrega não conferida (409), commit ≠ entrega (409), sem parecer aprovado do D3 do MESMO commit (409), passkey inválida (403).
+Gravada como nota humana do painel; a `situacao` RE-CONFERE a assinatura a cada leitura (não confia no gravado).
+Aprovar ≠ publicar: `PUBLICACAO_SOL_LIGADA = false` continua. Testes 6/6; mutações 9/9 (C9 "entrega não conferida" é
+equivalente — a conferência do parecer do mesmo commit já a cobre; retirada da lista e anotada aqui).
+
+**I7 — D3 auditar o SOL (PROPOSTA, NÃO APLICADA).** `proposta-escopo-d3-sol.sql`: d3-hml {teste}→{teste,sol}; recusa sem P-3,
+d3-hml expirado/inativo, com poderes ou agentes inesperados; não mexe na validade. Volta: `volta-escopo-d3-sol.sql`.
+P-3 v2: o auditor (agentes_auditores, pelo próprio emissor) grava o parecer na tarefa sol sem ser executor/revisor.
+PG16: 21/21 (Q0–Q9 + I1–I11); mutações P-3 5/5, I7 4/4. A mutação "auditor sem conferir o próprio emissor" sobrevive porque
+`registrar_evento` já recusa ator fora do emissor (camada redundante, mantida). ATENÇÃO: d3-hml expira 19/12/2026 23:59 BRT.
+
+**Tela SOL v10** (série inteira, N-1): meta `10`, `SISTEMA.versao: 10`, selo "SOL v10". Botão "Aprovar este commit com a passkey"
+só aparece com entrega conferida + parecer D3 aprovado do mesmo commit; publicar segue travado. Tela 12/12 (T10–T12 novos).
+Imagem: `imagens/03-sol-v10-aprovar-commit.png`.
+
+**rodar-tudo.sh: 18/18 etapas** (saida-rodar-tudo.txt). Nada aplicado, publicado ou mesclado.

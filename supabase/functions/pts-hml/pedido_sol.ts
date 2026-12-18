@@ -19,7 +19,15 @@ export type Dep = {
   conferirSelo: (corpo: any, emissor: string, corpoTxt: string) => Promise<string | null>;
   agora: () => Date;
   github?: (ramo: string) => Promise<{ commit: string } | null>;   // GET da ponta do ramo (repositório público), só leitura
+  // C4: passkey do Renato conferida pelo SERVIDOR contra a chave fixada no GitHub (custodia.ts) e registro da aprovação no PTS
+  conferirPasskey?: (corpo: string, assinatura: any) => Promise<string | null>;
+  gravarAprovacao?: (tarefa: string, texto: string, para: string) => Promise<{ status: number; erro?: string }>;
 };
+/** C4: o que a passkey assina — a tarefa, o ramo e o COMMIT exatos da entrega, com a hora (janela de 10 min contra reuso). */
+export const APROV = "PTS-SOL-APROV/1";
+export function corpoAprovacaoSol(x: { tarefa: string; ramo: string; commit: string; em: string }) {
+  return JSON.stringify({ v: APROV, tarefa: x.tarefa, ramo: x.ramo, commit: x.commit, em: x.em });
+}
 type R = { status: number; corpo: Record<string, unknown>; erro?: string };
 const r = (status: number, corpo: Record<string, unknown>, erro?: string): R => ({ status, corpo, erro });
 
@@ -93,10 +101,49 @@ export async function situacaoSol(dep: Dep, tarefa: string): Promise<R> {
   // parecer: só evento do emissor d3-hml, ator desenvolvedor-3 (P-2); aprovação humana com passkey verificada: ainda não ligada (I3)
   const par = [...evs].reverse().find((e) => e.emissor === D3_EMISSOR && e.por === "desenvolvedor-3" && e.dados?.parecer);
   const parecer = par ? { origem: "registro", emissor: par.emissor, por: par.por, resultado: par.dados.parecer.resultado, commit: par.dados.parecer.commit } : null;
-  const pub = podePublicar({ entrega: ent?.dados?.entrega, remoto, parecer, aprovacao: null });
+  // C4: aprovação = nota do painel do Renato com o corpo assinado; a passkey é CONFERIDA DE NOVO aqui (nada vale por estar gravado)
+  let aprovacao: any = null;
+  const ap = [...evs].reverse().find((e) => e.tipo === "nota" && e.por === "renato.couto" && e.dados?.canal === "painel" && typeof e.dados?.texto === "string" && e.dados.texto.startsWith(APROV + " "));
+  if (ap && dep.conferirPasskey && ent) {
+    let x: any = null; try { x = JSON.parse(ap.dados.texto.slice(APROV.length + 1)); } catch { /* ilegível = sem aprovação */ }
+    const c0 = x?.corpo ? (() => { try { return JSON.parse(x.corpo); } catch { return null; } })() : null;
+    if (c0 && c0.v === APROV && c0.tarefa === t.tarefa && c0.commit === ent.dados.entrega.commit && c0.ramo === ent.dados.entrega.ramo && x.corpo === corpoAprovacaoSol(c0)
+        && (await dep.conferirPasskey(x.corpo, x.passkey)) === null)
+      aprovacao = { tipo: "humano", por: "renato.couto", commit: c0.commit, passkey: { verificada_pelo_servidor: true, commit: c0.commit }, seq: ap.seq };
+  }
+  const pub = podePublicar({ entrega: ent?.dados?.entrega, remoto, parecer, aprovacao });
   return r(200, {
     tarefa: t.tarefa, estado: t.estado, executor: t.executor, revisor: t.revisor,
     eventos: evs.map((e) => ({ seq: e.seq, tipo: e.tipo, por: e.por, emissor: e.emissor, em: e.gravado_em })),
-    evidencias, entrega: tela, parecer, publicacao: { pode: false, motivo: pub.motivo, faltas: pub.faltas, bloqueada: true },
+    evidencias, entrega: tela, parecer, aprovacao: aprovacao && { por: aprovacao.por, commit: aprovacao.commit, seq: aprovacao.seq, passkey_conferida: true },
+    publicacao: { pode: false, motivo: pub.motivo, faltas: pub.faltas, bloqueada: true, condicoes_cumpridas: pub.condicoes_cumpridas === true },
   });
+}
+
+/** POST /pts/v1/painel/sol/{tarefa}/aprovacao — C4: o Renato aprova o COMMIT da entrega com a passkey; o servidor confere tudo de novo
+ *  (entrega no GitHub, parecer do D3 do mesmo commit, assinatura WebAuthn sobre tarefa+ramo+commit+hora) e só então registra.
+ *  A publicação continua BLOQUEADA nesta fase: aprovar ≠ publicar. */
+export async function aprovarSol(dep: Dep, humano: string, tarefa: string, corpoTxt: string): Promise<R> {
+  if (humano !== HUMANO_PEDIDO) return r(403, { erro: "só o Renato aprova" }, "humano");
+  if (!dep.conferirPasskey || !dep.gravarAprovacao) return r(503, { erro: "conferência de passkey indisponível" }, "sem passkey");
+  let c: any; try { c = JSON.parse(corpoTxt); } catch { return r(400, { erro: "JSON inválido" }, "json"); }
+  if (!c || typeof c !== "object" || Array.isArray(c)) return r(400, { erro: "o corpo precisa ser um objeto JSON" }, "corpo");
+  const extras = Object.keys(c).filter((k) => !["commit", "em", "passkey"].includes(k));
+  if (extras.length) return r(422, { erro: "campos não aceitos: " + extras.slice(0, 5).join(", ") }, "campos");
+  if (typeof c.commit !== "string" || !/^[0-9a-f]{40}$/.test(c.commit)) return r(422, { erro: "commit de 40 hex obrigatório" }, "commit");
+  const em = Date.parse(String(c.em || "")); const agora = dep.agora().getTime();
+  if (!Number.isFinite(em) || Math.abs(agora - em) > 10 * 60_000) return r(422, { erro: "hora da assinatura fora da janela de 10 minutos" }, "hora");
+  const sit = await situacaoSol(dep, tarefa);
+  if (sit.status !== 200) return sit;
+  const s: any = sit.corpo;
+  if (!s.entrega?.ok) return r(409, { erro: "sem entrega conferida no GitHub", detalhes: s.entrega?.erros || [] }, "entrega");
+  if (s.entrega.commit !== c.commit) return r(409, { erro: "o commit assinado não é o da entrega conferida" }, "commit diferente");
+  if (!s.parecer || s.parecer.resultado !== "aprovado" || s.parecer.commit !== c.commit) return r(409, { erro: "falta parecer do D3 (d3-hml) aprovando este commit" }, "parecer");
+  if (s.aprovacao?.commit === c.commit) return r(200, { tarefa, ja_aprovada: true, publicacao: s.publicacao }, undefined);
+  const corpo = corpoAprovacaoSol({ tarefa, ramo: s.entrega.ramo, commit: c.commit, em: String(c.em) });
+  const m = await dep.conferirPasskey(corpo, c.passkey);
+  if (m) return r(403, { erro: "passkey recusada: " + m }, "passkey: " + m);
+  const g = await dep.gravarAprovacao(tarefa, APROV + " " + JSON.stringify({ corpo, passkey: c.passkey }), s.executor);
+  if (g.status !== 201) return r(g.status || 502, { erro: g.erro || "registro recusou" }, g.erro || "registro");
+  return r(201, { tarefa, aprovada: true, commit: c.commit, publicacao: { pode: false, bloqueada: true, motivo: "publicação SOL bloqueada nesta fase (PUBLICACAO_SOL_LIGADA = false)" } });
 }

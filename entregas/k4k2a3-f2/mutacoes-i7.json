@@ -1,0 +1,22 @@
+[
+[
+"MI1 sem exigir o P-3",
+"  if not exists (select 1 from pg_trigger where tgname = 'evento_sol_participante') then",
+"  if false then"
+],
+[
+"MI2 aceita expirado",
+"if r.expira_em is not null and r.expira_em <= now() then",
+"if false then"
+],
+[
+"MI3 aceita poderes",
+"  if r.pode_humano or r.pode_orquestrar then raise exception",
+"  if false then raise exception"
+],
+[
+"MI4 substitui em vez de acrescentar",
+"update pts_hml.emissores set projetos = array['teste', 'sol'] where id = 'd3-hml';",
+"update pts_hml.emissores set projetos = array['sol', 'mr'] where id = 'd3-hml';"
+]
+]

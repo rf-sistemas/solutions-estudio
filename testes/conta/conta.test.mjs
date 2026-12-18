@@ -240,9 +240,9 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
   assert.match(readFileSync(join(RAIZ, "conta.js"), "utf8"), /integrity: "sha384-/);
 });
 
-test("PS-17 identificação: SOL v8.2 (K4K2A3), hml 8.1 e red 2 nos 4 lugares", () => {
+test("PS-17 identificação: SOL v10 (K4K2A3, série inteira), hml 8.1 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="8.2"/); assert.match(idx, /versao: "8.2", data: "2026-12-18"/);
+  assert.match(idx, /rf-versao" content="10"/); assert.match(idx, /versao: 10, data: "2026-12-18"/);
   assert.match(hml, /rf-versao" content="hml 8.1"/); assert.match(hml, /versao: "hml 8.1"/);
   assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
 });

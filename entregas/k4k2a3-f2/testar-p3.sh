@@ -52,4 +52,28 @@ a=$($P -d p3b -At -c "select md5(pg_get_functiondef('pts_hml._evento_sol_partici
 t "Q8 idempotente" "$($P -d p3b -At -c "select md5(pg_get_functiondef('pts_hml._evento_sol_participante()'::regprocedure)) || ':' || (select count(*) from pg_trigger where tgname='evento_sol_participante')")" "$a:1"
 $P -d p3b -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol-volta.sql" >/dev/null 2>&1
 t "Q9 volta: gatilho e função removidos; o achado volta (como hoje)" "$($P -d p3b -At -c "select count(*) from pg_trigger where tgname='evento_sol_participante'")/$(nota_de p3b dev1-claude TSK-20261218-SOLBBB dev1-claude | grep -c 201)" "0/1"
+# ---- I7: escopo sol para o d3-hml (auditor) + exceção do auditor no P-3 v2 ----
+$P -d base -q -c "update pts_hml.emissores set ativo = true, expira_em = now() + interval '1 day' where id = 'd3-hml'"
+cria i7a; $P -d i7a -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1
+$P -d i7a -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r=$?
+t "I1 NEGATIVO: escopo do D3 recusa sem o P-3 aplicado (e nada muda)" "$r/$(q i7a "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "3/teste"
+cria i7; $P -d i7 -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1; $P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol.sql" >/dev/null 2>&1
+t "I2 antes do I7 o D3 não lê a tarefa sol" "$(le i7 TSK-20261218-SOLBBB d3-hml)" "nulo"
+$P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r=$?
+t "I3 escopo do D3 aplica: d3-hml {teste,sol}, sem poderes, mesmos agentes" "$r/$(q i7 "select array_to_string(projetos,',')||'/'||pode_humano||'/'||pode_orquestrar||'/'||array_to_string(agentes,',') from pts_hml.emissores where id='d3-hml'")" "0/teste,sol/false/false/desenvolvedor-3"
+t "I4 D3 lê a tarefa sol de outro executor" "$(le i7 TSK-20261218-SOLBBB d3-hml)" "TSK-20261218-SOLBBB"
+t "I5 D3 (auditor) grava o parecer na tarefa sol sem ser executor nem revisor" "$(nota_de i7 d3-hml TSK-20261218-SOLBBB desenvolvedor-3)" "201"
+t "I6 NEGATIVO: D1 se passando por desenvolvedor-3 NÃO grava na tarefa sol de outro" "$(nota_de i7 dev1-claude TSK-20261218-SOLBBB desenvolvedor-3 | grep -c 201)" "0"
+t "I7 NEGATIVO: P-3 continua valendo para o D1 (Q4 de novo, com o I7 aplicado)" "$(nota_de i7 dev1-claude TSK-20261218-SOLBBB dev1-claude | grep -c 201)" "0"
+t "I8 NEGATIVO: D3 continua sem ler projeto de cliente (mr)" "$(le i7 TSK-20261218-MRAAAA d3-hml)" "nulo"
+$P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1
+t "I9 idempotente" "$?/$(q i7 "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "0/teste,sol"
+cria i7b; $P -d i7b -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1; $P -d i7b -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol.sql" >/dev/null 2>&1
+$P -d i7b -q -c "update pts_hml.emissores set expira_em = now() - interval '1 minute' where id='d3-hml'"
+$P -d i7b -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r1=$?
+$P -d i7b -q -c "update pts_hml.emissores set expira_em = now() + interval '1 day', pode_orquestrar = true where id='d3-hml'"
+$P -d i7b -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r2=$?
+t "I10 NEGATIVO: recusa d3-hml expirado e d3-hml com poder de orquestração" "$r1/$r2/$(q i7b "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "3/3/teste"
+$P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/volta-escopo-d3-sol.sql" >/dev/null 2>&1
+t "I11 volta: d3-hml de novo {teste} e sem leitura da tarefa sol" "$(q i7 "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")/$(le i7 TSK-20261218-SOLBBB d3-hml)" "teste/nulo"
 echo "== TOTAL $ok ok, $falha falha(s)"; [ $falha = 0 ]
