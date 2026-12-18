@@ -3,7 +3,8 @@
 # injetada logo depois da v5.10 — e compara linha a linha. Tudo em PG16 descartável, em cópias temporárias (git worktree), sem
 # mexer nos ramos. Uso (raiz do repositório): ./supabase/testes/janela2/40_regressao_v511_v515.sh
 set -uo pipefail
-R=$(cd "$(dirname "$0")/../../.." && pwd); J="$R/supabase/pts_hml_janela2_g1eb1t.sql"; export JANELA2_POL="$R/supabase/testes/janela2/apoio/50_politica_suites_v511_v515.sql"; OUT=${OUT:-$(mktemp -d /tmp/regr.XXXXXX)}
+R=$(cd "$(dirname "$0")/../../.." && pwd); J=$(mktemp --suffix=.sql); cat "$R/supabase/pts_hml_janela2_g1eb1t.sql" "$R/supabase/pts_hml_janela2_g2b.sql" > "$J";   # janela2 + delta G-2b, como no HML
+ export JANELA2_POL="$R/supabase/testes/janela2/apoio/50_politica_suites_v511_v515.sql"; OUT=${OUT:-$(mktemp -d /tmp/regr.XXXXXX)}
 V511=${V511:-6ed7b24761cd0fbef3960aa2a9e881de1d1354ad}; V515=${V515:-37eb1c4b30d094e8d00b6ac909d575033781f36b}
 prep() {   # $1 commit, $2 pasta, $3 suíte
   git -C "$R" worktree add -q --detach "$2" "$1" 2>/dev/null || { git -C "$R" worktree remove --force "$2" 2>/dev/null; git -C "$R" worktree add -q --detach "$2" "$1"; }

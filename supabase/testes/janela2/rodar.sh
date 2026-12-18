@@ -14,18 +14,24 @@ $PSQL -d base -q -v ON_ERROR_STOP=1 -f "$T/apoio/00_stubs_supabase.sql" >/dev/nu
 for f in $(grep -E '^pts_hml' "$R/supabase/ORDEM.txt"); do
   sed -E 's/^\s*create extension if not exists (pg_cron|pg_net)[^;]*;/-- &/I' "$R/supabase/$f" | $PSQL -d base -q -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$TMP/err" || { echo "erro em $f"; grep -v NOTICE "$TMP/err" | head -3; exit 1; }
 done
-$PSQL -d base -q -v ON_ERROR_STOP=1 -f "$T/apoio/prova_eventos_p0.sql" >/dev/null 2>&1
+$PSQL -d base -q -v ON_ERROR_STOP=1 -f "$T/apoio/prova_eventos_p0.sql" >/dev/null 2>"$TMP/p0.err" || { echo "erro em prova_eventos_p0"; grep -v NOTICE "$TMP/p0.err" | head -5; exit 1; }
 $PSQL -d base -q -v ON_ERROR_STOP=1 -f "$T/apoio/05_fixtures.sql" >/dev/null 2>&1
 echo "== base montada (cadeia v5.10 do ORDEM.txt + prova_eventos_p0)"
 imp() { $PSQL -d "$1" -At -c "select md5(string_agg(n.nspname||p.proname||pg_get_function_identity_arguments(p.oid)||pg_get_functiondef(p.oid), '' order by n.nspname, p.proname, pg_get_function_identity_arguments(p.oid))) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public')"; }
 $PSQL -q -c "create database jbase template base"
-$PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; a=$(imp jbase)
-$PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; b=$(imp jbase)
+# janela2 (0011b75) e, por cima, o delta G-2b — a mesma ordem do HML (janela2 aplicada em 18/12; G-2b depois)
+$PSQL -q -c "create database jsem template base"; $PSQL -d jsem -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1
+$PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; $PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g2b.sql" >/dev/null 2>&1; a=$(imp jbase)
+$PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" >/dev/null 2>&1; $PSQL -d jbase -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g2b.sql" >/dev/null 2>&1; b=$(imp jbase)
 [ "$a" = "$b" ] && echo "J2-M1 migração idempotente ($a)" || { echo "J2-M1 FALHA: reaplicar mudou"; exit 1; }
 # J2-M2 (G-8, sem circularidade): a volta é comparada com a BASE (v5.10 do ORDEM.txt), função a função. A única diferença aceita é
 # pts_central_janela, que a volta grava com o texto exato do ar (sem comentários): a lógica tem de ser a mesma da base (sem comentários).
-$PSQL -q -c "create database volta template jbase"; $PSQL -d volta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null
 lista() { $PSQL -d "$1" -At -c "select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public') order by 1"; }
+# J2-M5 (G-2b): a volta do G-2b devolve EXATAMENTE a janela2 0011b75 (md5 de cada função = banco só com a janela2)
+$PSQL -q -c "create database volta_g2b template jbase"; $PSQL -d volta_g2b -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g2b_volta.sql" >/dev/null
+[ "$(imp volta_g2b)" = "$(imp jsem)" ] && echo "J2-M5 volta do G-2b = janela2 0011b75 função a função ($(imp jsem))" || { echo "J2-M5 FALHA"; diff <(lista jsem) <(lista volta_g2b); exit 1; }
+[ "$($PSQL -d jsem -At -c "select md5(pg_get_functiondef('pts_hml._acionamento_imutavel()'::regprocedure))")" = 3f49c3db0a907388ac9f7d44e507b0a8 ] && echo "J2-M6 _acionamento_imutavel da janela2 = md5 do HML antes do G-2b (3f49c3db…)" || echo "J2-M6 AVISO: md5 local difere do HML (PG16 local × PG17 no ar)"
+$PSQL -q -c "create database volta template jbase"; $PSQL -d volta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g2b_volta.sql" >/dev/null; $PSQL -d volta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t_volta_janela2.sql" >/dev/null
 dif=$(diff <(lista base) <(lista volta) | grep -E '^[<>]' | grep -v 'public.pts_central_janela(op text, p jsonb)' || true)
 [ -z "$dif" ] && echo "J2-M2 volta = base função a função (fora pts_central_janela)" || { echo "J2-M2 FALHA:"; echo "$dif" | head; exit 1; }
 semcom() { $PSQL -d "$1" -At -c "select regexp_replace(regexp_replace(pg_get_functiondef('public.pts_central_janela(text,jsonb)'::regprocedure), '--[^\n]*', '', 'g'), '\s+', '', 'g')" | md5sum | cut -c1-32; }
@@ -41,7 +47,11 @@ $PSQL -d volta_aberta -q -v ON_ERROR_STOP=1 -f "$R/supabase/procedimentos/g1eb1t
 $PSQL -q -c "create database cenarios template jbase"
 out=$($PSQL -d cenarios -q -f "$T/10_testes.sql" 2>&1); echo "$out" | grep -E '^ +[0-9]+ \| ' ; tot=$(echo "$out" | grep -o 'TOTAL [0-9]*/[0-9]*')
 echo "== cenários: $tot"; echo "$out" | grep -q FALHA && exit 1; [ -n "$tot" ] || { echo "$out" | tail -5; exit 1; }
+$PSQL -q -c "create database cenarios_g2b template jbase"   # G-2b em banco limpo (o 10_testes.sql esgota o teto de 24 h)
+out=$($PSQL -d cenarios_g2b -q -f "$T/15_g2b.sql" 2>&1); echo "$out" | grep -E '^ +[0-9]+ \| ' ; tot=$(echo "$out" | grep -o 'TOTAL [0-9]*/[0-9]*')
+echo "== cenários G-2b: $tot"; echo "$out" | grep -q FALHA && exit 1; [ -n "$tot" ] || { echo "$out" | grep -m3 ERROR; exit 1; }
 BASE=jbase bash "$T/20_concorrencia.sh"
+BASE=jbase BASE_SEM=jsem bash "$T/25_concorrencia_g2b.sh"
 echo "== contraprova por mutação (cada regra desligada tem de ser pega)"; BASE=base R="$R" bash "$T/30_mutacoes.sh"
 echo "== JS (formato assinado e passkey simulada)"; node --test "$T/janela2.test.mjs" 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
 node --test "$T/janela2.test.mjs" >/dev/null 2>&1 && echo "TUDO OK"

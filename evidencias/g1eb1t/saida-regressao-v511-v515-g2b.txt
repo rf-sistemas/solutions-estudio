@@ -1,0 +1,5 @@
+### suíte v511: 7 ok sem janela2 · 7 ok com janela2
+   (idêntico)
+### suíte v515: 28 ok sem janela2 · 28 ok com janela2
+   (idêntico)
+logs: /tmp/regr.W57zmR

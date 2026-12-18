@@ -1,0 +1,129 @@
+== base montada (cadeia v5.10 do ORDEM.txt + prova_eventos_p0)
+J2-M1 migração idempotente (2e6230703b2e2692d3d290c2069cf675)
+J2-M5 volta do G-2b = janela2 0011b75 função a função (68b65fc6c8291d67a1e95109d7d26daf)
+J2-M6 _acionamento_imutavel da janela2 = md5 do HML antes do G-2b (3f49c3db…)
+J2-M2 volta = base função a função (fora pts_central_janela)
+J2-M2b pts_central_janela da volta = base, sem comentários
+J2-M4 volta recusada com janela aberta (nada mudou); depois de encerrar, aplica
+J2-M3 pts_central_janela da volta = md5 do ar (1d8882fd…)
+  1 | ok   | J2-01a abre com 7 usados e pedido 2 (saldo 5)                                                    | 
+  2 | ok   | J2-01b saldo real: usados_24h 7, teto 12, saldo_24h 5, saldo da janela 2, saldo efetivo 2        | 
+  3 | ok   | J2-01c 8º e 9º acionamentos entram; o 10º é recusado pela quantidade da janela                   | 
+  4 | ok   | J2-01d limite_dia do canal NÃO mudou ao abrir (continua 12)                                      | 
+  5 | ok   | J2-02a reabrir com pedido 4 e saldo 3 → recusa "saldo insuficiente" (contador das 24 h não zera) | 
+  6 | ok   | J2-02b pedido 3 (= saldo) abre                                                                   | 
+  7 | ok   | J2-03a quantidade 13 > máximo por janela (12) → 422                                              | 
+  8 | ok   | J2-03b quantidade 6 com saldo 3 → 409 saldo insuficiente                                         | 
+  9 | ok   | J2-04 teto24 assinado 20 ≠ vigente 12 → 409 "assine de novo"                                     | 
+ 10 | ok   | J2-05a validade expirada → 409                                                                   | 
+ 11 | ok   | J2-05b 25 h → 422 (máximo 24 h)                                                                  | 
+ 12 | ok   | J2-05c JANELA/1 com 13 h → 422 (legado continua 12 h)                                            | 
+ 13 | ok   | J2-05d 24 h em qualquer horário → abre                                                           | 
+ 14 | ok   | J2-06a abrir com D3 → 403 agente bloqueado                                                       | 
+ 15 | ok   | J2-06b janela legada que liste o D3 → o gatilho recusa (bloqueado)                               | 
+ 16 | ok   | J2-06c o ciclo fecha a janela que tem agente bloqueado                                           | 
+ 17 | ok   | J2-06d canal do D3 volta a desligado                                                             | 
+ 18 | ok   | J2-07 janela com D1+D2 → 403 (D2 bloqueado), nada abre                                           | 
+ 19 | ok   | J2-08 D2 fora da janela (mesmo desbloqueado) → recusado (sem_janela)                             | 
+ 20 | ok   | J2-09a orçamento zero (custo R$ 5) → 409 orçamento insuficiente                                  | 
+ 21 | ok   | J2-09b orçamento R$ 55 com R$ 45 gastos: pedido 3 recusado, pedido 2 abre                        | 
+ 22 | ok   | J2-10a sem política → 403 não verificável                                                        | 
+ 23 | ok   | J2-10b teto 0 (fora de 1..24, "ilimitado" impossível) → 403                                      | 
+ 24 | ok   | J2-10c teto 100 (acima do limite duro 24) → 403                                                  | 
+ 25 | ok   | J2-11a ordem da DEV102 com escopo G1EB1T → gatilho recusa (escopo)                               | 
+ 26 | ok   | J2-11b avaliar → impedimento com motivo escopo (sem acionar)                                     | 
+ 27 | ok   | J2-12 abrir não marca ordem antiga para reacionar                                                | 
+ 28 | ok   | J2-13 sem janela: avaliar = espera (não impede); gatilho recusa                                  | 
+ 29 | ok   | J2-14 janela com fim passado → recusado (sem_janela)                                             | 
+ 30 | ok   | J2-15a 12 de 12 nas 24 h: saldo 0, motivo teto_24h, libera_em preenchido                         | 
+ 31 | ok   | J2-15b abrir com teto atingido → 409                                                             | 
+ 32 | ok   | J2-16 situacao traz saldos dos 3 agentes e os limites 1..24 h                                    | 
+ 33 | ok   | J2-17 escopo de janela gravada não muda                                                          | 
+ 34 | ok   | J2-25 falha 500: consome na v5.10, não consome na v5.11 (a v5.12 está em J2-19)                  | 
+ 35 | ok   | J2-18a mover a hora (em) do acionamento → recusado                                               | 
+ 36 | ok   | J2-18b DELETE → recusado                                                                         | 
+ 37 | ok   | J2-18c TRUNCATE → recusado                                                                       | 
+ 38 | ok   | J2-18d trocar o agente → recusado; contador intacto                                              | 
+ 39 | ok   | J2-18e resultado legítimo (pendente → falhou 401) passa e devolve o saldo (recusa comprovada)    | 
+ 40 | ok   | J2-18f resultado 500 já gravado: maquiar para 401 noutra transação → recusado (saldo não volta)  | 
+ 41 | ok   | J2-18g superusuário sem a chave da sessão → recusado; com a chave (teste local) → passa          | 
+ 42 | ok   | J2-18h chave ligada numa conexão sem superusuário → recusado                                     | 
+ 43 | ok   | J2-24 JANELA/1: limite_dia 2 na janela e 12 ao fechar; JANELA/2: continua 12                     | 
+ 44 | ok   | J2-19a falhou 401 (recusa comprovada) não consome                                                | 
+ 45 | ok   | J2-19b falhou 408 (ambíguo) consome                                                              | 
+ 46 | ok   | J2-19c falhou 500 (ambíguo) consome                                                              | 
+ 47 | ok   | J2-19d falhou 503 (recusa comprovada na v5.12) não consome                                       | 
+ 48 | ok   | J2-19e aceito consome                                                                            | 
+ 49 | ok   | J2-19f pendente consome (reserva)                                                                | 
+ 50 | ok   | J2-19g acionamento estornado não consome                                                         | 
+ 51 | ok   | J2-20 limite_dia 3 e pedido 5 → 422 (não assina o que o acionar_checar cortaria)                 | 
+ 52 | ok   | J2-21 mesma ordem de janela reapresentada → 409 (antes: 500)                                     | 
+ 53 | ok   | J2-22 mudar a política gera alerta politica_alterada com quem e antes/depois                     | 
+ 54 | ok   | J2-23 teto 24 h: detalhe traz "libera às" e "nova ordem assinada"                                | 
+== cenários: TOTAL 54/54
+  1 | ok   | J2-30a D09 passo 1: aceito → pendente por UPDATE → recusado                                               | 
+  2 | ok   | J2-30b D09 passo 2: aceito → falhou 400 noutra transação → recusado                                       | 
+  3 | ok   | J2-30c D10: regravar concluido_em = now() e estornar na mesma transação → os dois recusados               | 
+  4 | ok   | J2-30d tocar a linha na transação e estornar (hora antiga) → estorno recusado                             | 
+  5 | ok   | J2-30e depois dos ataques: janela continua usada (1 de 1) e a próxima é recusada                          | 
+  6 | ok   | J2-30f linha concluída sem hora: gravar concluido_em fora de pendente → recusado (sozinho ou com estorno) | 
+  7 | ok   | J2-30g legítimo v5.12: concluir pendente e estornar na MESMA transação → passa e devolve (1 → 0)          | 
+  8 | ok   | J2-30h legítimo v5.15: pendente → falhou + estorno num UPDATE → passa e devolve (1 → 0)                   | 
+  9 | ok   | J2-30i legítimo com subtransação (bloco EXCEPTION) → passa e devolve (1 → 0)                              | 
+ 10 | ok   | J2-30j mesmo na transação que concluiu, voltar a pendente → recusado                                      | 
+ 11 | ok   | J2-30k outra transação gravou concluido_em = now() desta e confirmou → estorno aqui recusado              | 
+== cenários G-2b: TOTAL 11/11
+J2-C1 com a trava: 1 de 20 entraram (esperado 1)
+J2-C2 contraprova SEM a trava: 20 de 20 entraram (esperado > 1)
+CONCORRENCIA OK
+G2B-CC1 ataque com 20 sessões simultâneas: 0 estornos; usados_janela 11 → 11
+G2B-CC2 legítimo em rajada (20 sessões, 2 por acionamento): 10/10 estornados uma vez cada; usados_janela 11 → 1
+G2B-CC3 contraprova SEM o delta: o ataque estorna (1) e devolve 1 de saldo (11 → 10) — achado reproduzido
+CONCORRENCIA G-2b OK
+== contraprova por mutação (cada regra desligada tem de ser pega)
+MX1 bloqueio ignorado → pega por: J2-06b 
+MX2 sem conferência de escopo → pega por: J2-11a 
+MX3 teto contado só na última hora → pega por: J2-01b J2-02a J2-02b J2-03b J2-04 J2-05a J2-05b J2-05c J2-05d J2-09b J2-15a J2-15b 
+MX4 abrir volta a reativar ordens → pega por: J2-12 
+MX5 teto24 assinado não conferido → pega por: J2-04 J2-05a J2-05b J2-05c J2-05d 
+MX6 janela de até 48 h → pega por: J2-05b J2-05c J2-05d 
+MX7 orçamento ignorado → pega por: J2-09a J2-09b 
+MX8 gatilho só confere a janela → pega por: J2-01c J2-02a J2-02b J2-06b J2-09b J2-30e 
+MX9 política inválida aceita (teto 100) → pega por: J2-10c J2-11a J2-11b 
+MX10 JANELA/2 muda o limite_dia de novo → pega por: J2-01d J2-24 
+MX11 G-2 DELETE liberado → pega por: J2-18b 
+MX12 G-2 devolver saldo a qualquer hora → pega por: J2-18f J2-30b J2-30c J2-30d J2-30e J2-30k 
+MX13 G-5 recusa comprovada consome → pega por: J2-18e J2-18f J2-19a J2-19d J2-30b 
+MX13b G-5 estorno consome → pega por: J2-19g J2-30c J2-30d J2-30g J2-30h J2-30i J2-30k 
+MX14 G-6 sem conferir limite_dia → pega por: J2-20 J2-21 
+MX15 G-7 reapresentação sem 409 → pega por: (suíte abortou: psql:/home/claude/solutions-estudio/supabase/testes/janela2/10_testes.sql:315: ERROR:  dup)
+MX16 G-9 política sem alerta → pega por: J2-22 
+MX17 G-2 mover a hora liberado → pega por: J2-18a J2-18d J2-18g J2-18h 
+MX18 3c fixture sem exigir a sessão → pega por: J2-01b J2-01c J2-02a J2-02b J2-03b J2-04 J2-05a J2-05b J2-05c J2-05d J2-06b J2-08 J2-09b J2-11a J2-13 J2-14 J2-15a J2-15b J2-18a J2-18b J2-18c J2-18d J2-18f J2-18g J2-18h J2-23 J2-30a J2-30b J2-30c J2-30d J2-30e J2-30f J2-30j J2-30k 
+MX19 3c fixture sem exigir superusuário → pega por: J2-18h 
+MX20 3c teto 24 h livre fora do teste → pega por: J2-01b J2-02a J2-02b J2-03b J2-04 J2-05a J2-05b J2-05c J2-05d J2-15a J2-15b J2-23 
+MG1 R1 resultado volta a pendente → pega por: J2-30a J2-30j 
+MG2 R2 concluido_em regravável → pega por: J2-30c J2-30d J2-30e 
+MG3 R3 concluido_em gravado fora de pendente → pega por: J2-30f 
+MG4 R4 sem prova da transação (só a hora) → pega por: J2-30k 
+MG5 R4 sem conferir a hora (só a transação) → pega por: J2-30d J2-30e 
+MG6 prova da transação sempre sim → pega por: J2-30k 
+MG7 prova da transação não aceita subtransação → pega por: J2-30g J2-30i 
+MG8 prova da transação recusa tudo → pega por: J2-30g J2-30i 
+MUTACOES OK (todas pegas)
+== JS (formato assinado e passkey simulada)
+ok 1 - JW-01 preset só D1: lê agentes, quantidade, teto24, escopo e fim
+ok 2 - JW-02 duração: 1 h e 24 h valem; 59 min e 24 h + 1 min não
+ok 3 - JW-03 quantidade 1..12, teto24 1..24 e quantidade ≤ teto24
+ok 4 - JW-04 agente fora da lista, repetido, ou teto24 de outro conjunto → recusa
+ok 5 - JW-05 escopo obrigatório: * explícito ou até 10 tarefas válidas sem repetir
+ok 6 - JW-06 JANELA/1 legado continua aceito até 12 h (volta) e recusado acima
+ok 7 - JW-07 janela não leva para/tipo/referência
+ok 8 - JW-08 assinatura válida da passkey confere a ordem JANELA/2 inteira
+ok 9 - JW-09 assinatura adulterada: mudar quantidade, teto24, escopo ou validade depois de assinar → recusa
+ok 10 - JW-10 assinatura com bytes trocados, outra origem ou sem verificação do usuário → recusa
+ok 11 - JW-11 validade expirada: ordem já vencida não confere
+ok 12 - JW-12 só o Renato abre janela: outro emissor é recusado antes da assinatura
+# pass 12
+# fail 0
+TUDO OK

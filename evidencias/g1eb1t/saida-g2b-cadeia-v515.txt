@@ -1,0 +1,24 @@
+--- com o delta G-2b:
+L1|1|0|falhou/recusa HTTP 400 (fila A1)|true
+L2|1|0|falhou/nada enviado: canal sem configuração na função|200
+L3|1|0|falhou/assinatura recusada antes do envio|200
+L4|1|1|falhou/-|ok
+A1|2|2|recusado: central: resultado do acionamento não volta a pendente ; recusado: central: devolver saldo só com o acionamento pendente ou na mesma transação do resultado
+A2|2|2|recusado: central: concluido_em do acionamento não muda depois de gravado ; recusado: central: devolver saldo só com o acionamento pendente ou na mesma transação do resultado
+--- sem o delta (janela2 0011b75 só):
+L1|1|0|falhou/recusa HTTP 400 (fila A1)|true
+L2|1|0|falhou/nada enviado: canal sem configuração na função|200
+L3|1|0|falhou/assinatura recusada antes do envio|200
+L4|1|1|falhou/-|ok
+A1|2|1|passou ; passou
+A2|1|1|passou ; passou
+ok    G2B-L1 v5.12 recusa comprovada (fila A1) pelas funções reais: estorno na mesma transação passa e o saldo volta (L1|1|0|falhou/recusa HTTP 400 (fila A1)|true)
+ok    G2B-L2 v5.15 nao_enviado: 'falhou' + estorno num UPDATE passa (L2|1|0|falhou/nada enviado: canal sem configuração na função|200)
+ok    G2B-L3 v5.12 assinatura recusada antes do envio: estorno passa (L3|1|0|falhou/assinatura recusada antes do envio|200)
+ok    G2B-L4 v5.12 sem retorno: 'falhou' sem estorno, continua consumindo, sem erro (L4|1|1|falhou/-|ok)
+ok    G2B-A1 D3-D09 com o delta: aceito → pendente e aceito → falhou 400 recusados; saldo não volta
+ok    G2B-A2 D3-D10 com o delta: regravar concluido_em e estornar recusados; saldo não volta
+ok    G2B-C1 contraprova sem o delta: D3-D09 passa e devolve 1 de saldo (achado reproduzido)
+ok    G2B-C2 contraprova sem o delta: D3-D10 passa (achado reproduzido)
+ok    G2B-C3 caminhos legítimos L1–L4: mesmo resultado/estorno com e sem o delta
+== RESUMO G-2b cadeia v5.15: 9/9
