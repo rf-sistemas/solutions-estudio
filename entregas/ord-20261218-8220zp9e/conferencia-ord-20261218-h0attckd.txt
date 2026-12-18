@@ -1,0 +1,10 @@
+ORD-20261218-H0ATTCKD (executar, tarefa TSK-20261217-MRRZGC) — conferência e reapresentação da entrega original.
+Sessão D1 rotina: c1c6485a-d4fb-57c5-a2c8-82b95211b1ca
+Entrega original reutilizada (sem desenvolver de novo): commit dc4eb88f8c717a91202563ac10cbff61c0edfa9d (ramo entrega/ord-20261218-8220zp9e).
+Arquivos copiados byte a byte do commit original:
+  prova.test.mjs   sha256 29609af3427634cb8466ca2f6839ef5f3423dab85edbef60cc74aa33065be478
+  saida-teste.txt  sha256 eba933cee1d6720876495aaefc60b69fb438d9fc3e17ed26fdcf859e007b05fc (confere com o da ordem)
+Teste em ambiente isolado (cópia em pasta própria): node --test prova.test.mjs → tests 1, pass 1, fail 0.
+Critérios da tarefa em saida-teste.txt: contém "[3,1,4,1,5] ordenado é [1,1,3,4,5]", "# tests 1", "# pass 1", "# fail 0"; não contém "not ok".
+Registro no PTS pelo fluxo oficial "entregar" da ponte v2 (testes no runner do GitHub Actions), saida-teste.txt como último arquivo.
+Nada aplicado, publicado ou implantado; main intocado.
