@@ -1,3 +1,7 @@
+// pts-hml v2.14 (TSK-20261218-K4K2A3 · F2, 18/12/2026) — POST /pts/v1/painel/pedido-sol (login do Renato; pedido vira tarefa PTS 1.2 no
+//   projeto sol, selada pelo servidor, id determinístico por pedido_id: replay devolve a mesma tarefa) e GET /pts/v1/painel/sol/{tarefa}
+//   (estado real, evidências, entrega reconferida no GitHub, publicação SEMPRE bloqueada). Núcleo: piloto-sol.mjs; rota: pedido_sol.ts.
+//   PREPARADO, NÃO IMPLANTADO. Volta: reimplantar a v2.13 (0011b75).
 // pts-hml v2.13 (TSK-20261217-G1EB1T, 17/12/2026) — janela personalizada JANELA/2 (1 a 24 h, quantidade por agente, teto das 24 h assinado,
 //   escopo de tarefas); o banco confere saldo/orçamento/bloqueio ao abrir e antes de cada /fire (avaliar) e o gatilho acionamento_guarda
 //   segura qualquer caminho. PREPARADO, NÃO IMPLANTADO. Volta: v2.12 (56ce71c) + procedimentos/g1eb1t_volta_janela2.sql.
@@ -32,9 +36,11 @@ import schema from "./pts-1.2.schema.json" with { type: "json" };
 import { canonicoForma, lerPreservando } from "./canonico.ts";
 import { createHash, createHmac } from "node:crypto";
 import { K, contexto, acionar, ligarJanela, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
+import { pedidoSol, situacaoSol, type Dep as DepSol } from "./pedido_sol.ts";
+import { SOL } from "./piloto-sol.mjs";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
 
-const VERSAO = "pts-hml v2.13";
+const VERSAO = "pts-hml v2.14";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -229,6 +235,18 @@ async function conferirSelo(corpo: any, emissor: string, corpoTxt: string): Prom
     if (iguais(await hmac(seg, txt), i.assinatura)) return null;
   }
   return "R-PTS-07: selo inválido";
+}
+// v2.14 (K4K2A3 F2): segredo HMAC do emissor — o mesmo caminho de conferirSelo (custódia env ou banco); só usado para o selo do servidor
+async function segredoDoEmissor(emissor: string, cid: string): Promise<string | undefined> {
+  const c = await api("chave", { emissor, chave_id: cid });
+  return c ? (c.origem === "env" ? (c.env_nome && /^PTS_HMAC_[A-Z0-9_]+$/.test(c.env_nome) ? Deno.env.get(c.env_nome) : undefined) : c.seg) : undefined;
+}
+// v2.14: ponta do ramo de entrega no GitHub (repositório público, só leitura, sem token)
+async function pontaNoGithub(ramo: string): Promise<{ commit: string } | null> {
+  const rr = await fetch(`https://api.github.com/repos/${SOL.repo}/branches/${encodeURIComponent(ramo)}`, { headers: { Accept: "application/vnd.github+json", "User-Agent": "pts-hml" } });
+  if (!rr.ok) return null;
+  const j = await rr.json().catch(() => null);
+  return typeof j?.commit?.sha === "string" && /^[0-9a-f]{40}$/.test(j.commit.sha) ? { commit: j.commit.sha } : null;
 }
 function regras(env: any): string[] {
   const e: string[] = [];
@@ -484,6 +502,14 @@ async function tratar(req: Request): Promise<Response> {
         const bytes = new Uint8Array(await dl.data.arrayBuffer());
         const real = await sha256(bytes);
         return await fim(J({ ref: "pts-hml/" + meta.caminho, nome: meta.nome, sha256: real, confere: real === meta.sha256, bytes: bytes.length, conteudo_base64: b64(bytes) }));
+      }
+      // v2.14 · K4K2A3 F2: pedido SOL do painel vira tarefa PTS no projeto sol (selo do servidor, idempotente por pedido_id)
+      if ((req.method === "POST" && rota === "/pts/v1/painel/pedido-sol") || (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/sol\/([A-Za-z0-9-]{1,40})$/)))) {
+        const dep: DepSol = { api, segredoDoEmissor, canonicoForma, hmac, sha256, canonico, validarEnvelope: (e) => validarEnvelope(e), regras, conferirSelo,
+          agora: () => new Date(), github: pontaNoGithub };
+        const rs = req.method === "POST" ? await pedidoSol(dep, lg.humano, await req.text()) : await situacaoSol(dep, m0![1]);
+        if (rs.erro) erro = rs.erro;
+        return await fim(J(rs.corpo, rs.status));
       }
       if (req.method === "POST" && rota === "/pts/v1/painel/mensagens") {
         let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }
