@@ -1,0 +1,7 @@
+MV1 sem conferir agentes → pega por: E9 
+MV2 sem conferir projetos → pega por: E8 E8b 
+MV3 devolve TODOS os emissores → pega por: E5 
+MV4 alerta duplicado → pega por: E7 
+MV5 não lista órfãs → pega por: E2 
+MV6 também cancela as tarefas → pega por: E1 E1b E3 E3b E6 E7 
+MUTACOES C1 OK (6/6 pegas)

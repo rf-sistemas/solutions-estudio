@@ -1,0 +1,14 @@
+ok   E0 proposta aplicada e tarefa sol aberta: a volta NORMAL recusa (P-1)
+ok   E1 volta de emergência aplica com tarefa sol aberta
+ok   E1b emissores voltam a {teste} (= hoje)
+ok   E2 órfã listada (TSK-20261218-SOLAAA)
+ok   E3 depois: D1 não lê mais a tarefa sol
+ok   E3b depois: D1 não grava nota na tarefa sol
+ok   E4 tarefas intactas (estado, executor, revisor)
+ok   E5 outros emissores intactos
+ok   E6 idempotente (de novo: 0 mudanças)
+ok   E7 alerta piloto_sol_orfa gravado 1 vez por órfã (rodou 2 vezes)
+ok   E8 recusa estado inesperado ({teste,mr})
+ok   E8b nada mudou
+ok   E9 recusa agentes inesperados (nada muda)
+== TOTAL 13 ok, 0 falha(s)
