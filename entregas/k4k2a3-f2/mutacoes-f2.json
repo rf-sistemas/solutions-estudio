@@ -41,8 +41,8 @@
 ],
 [
 "G9 parecer de qualquer emissor",
-"const par = [...evs].reverse().find((e) => e.emissor === D3_EMISSOR && e.por === \"desenvolvedor-3\" && e.dados?.parecer);",
-"const par = [...evs].reverse().find((e) => e.dados?.parecer);"
+"e.emissor === D3_EMISSOR && e.por === \"desenvolvedor-3\" && e.tipo === \"nota\" ? lerParecerD3",
+"e.por === \"desenvolvedor-3\" && e.tipo === \"nota\" ? lerParecerD3"
 ],
 [
 "G10 GitHub não reconferido",
@@ -68,5 +68,10 @@
 "G14 só com status 201 vê o selo errado (tira validação do schema)",
 "if (!dep.validarEnvelope(selado)) return r(422,",
 "if (false) return r(422,"
+],
+[
+"G15 C4-1 parecer em qualquer formato",
+"  const m = PARECER_D3.exec(String(d?.texto ?? \"\"));",
+"  const m = /(aprovado|reprovado) ([0-9a-f]{40})/.exec(String(d?.texto ?? \"\"));"
 ]
 ]

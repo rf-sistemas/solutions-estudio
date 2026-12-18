@@ -25,6 +25,12 @@ export type Dep = {
 };
 /** C4: o que a passkey assina — a tarefa, o ramo e o COMMIT exatos da entrega, com a hora (janela de 10 min contra reuso). */
 export const APROV = "PTS-SOL-APROV/1";
+/** C4-1: parecer do D3 numa nota — campo estruturado (quando o registro guardar) ou a 1ª linha "[D3] PARECER/1 <resultado> <commit>" */
+export const PARECER_D3 = /^\[D3\] PARECER\/1 (aprovado|reprovado) ([0-9a-f]{40})(?:[ \t]|\n|$)/;
+export function lerParecerD3(d: any): { resultado: string; commit: string } | null {
+  if (d?.parecer && ["aprovado", "reprovado"].includes(d.parecer.resultado) && /^[0-9a-f]{40}$/.test(String(d.parecer.commit))) return { resultado: d.parecer.resultado, commit: d.parecer.commit };
+  const m = PARECER_D3.exec(String(d?.texto ?? "")); return m ? { resultado: m[1], commit: m[2] } : null;
+}
 export function corpoAprovacaoSol(x: { tarefa: string; ramo: string; commit: string; em: string }) {
   return JSON.stringify({ v: APROV, tarefa: x.tarefa, ramo: x.ramo, commit: x.commit, em: x.em });
 }
@@ -99,8 +105,11 @@ export async function situacaoSol(dep: Dep, tarefa: string): Promise<R> {
     tela = v.ok ? { ok: true, ...v.tela } : { ok: false, erros: v.erros };
   }
   // parecer: só evento do emissor d3-hml, ator desenvolvedor-3 (P-2); aprovação humana com passkey verificada: ainda não ligada (I3)
-  const par = [...evs].reverse().find((e) => e.emissor === D3_EMISSOR && e.por === "desenvolvedor-3" && e.dados?.parecer);
-  const parecer = par ? { origem: "registro", emissor: par.emissor, por: par.por, resultado: par.dados.parecer.resultado, commit: par.dados.parecer.commit } : null;
+  // C4-1 (parecer D3 68cd933): o registro grava da nota só texto/para; o parecer do canal MCANAL/1 vem na 1ª linha do texto,
+  // no formato fixo "[D3] PARECER/1 <aprovado|reprovado> <commit 40 hex>". A origem continua sendo o que o BANCO registrou
+  // (emissor d3-hml + ator desenvolvedor-3); o texto só carrega o resultado e o commit.
+  const par = [...evs].reverse().map((e) => ({ e, p: e.emissor === D3_EMISSOR && e.por === "desenvolvedor-3" && e.tipo === "nota" ? lerParecerD3(e.dados) : null })).find((x) => x.p);
+  const parecer = par?.p ? { origem: "registro", emissor: par.e.emissor, por: par.e.por, resultado: par.p.resultado, commit: par.p.commit } : null;
   // C4: aprovação = nota do painel do Renato com o corpo assinado; a passkey é CONFERIDA DE NOVO aqui (nada vale por estar gravado)
   let aprovacao: any = null;
   const ap = [...evs].reverse().find((e) => e.tipo === "nota" && e.por === "renato.couto" && e.dados?.canal === "painel" && typeof e.dados?.texto === "string" && e.dados.texto.startsWith(APROV + " "));

@@ -150,3 +150,14 @@ Deno.test("F2-12 defesa em profundidade: produção é barrada já na rota (ante
   const s = await pedidoSol(dep(reg, { validarEnvelope: () => false }), "renato.couto", corpo());
   assertEquals([s.status, s.erro], [422, "schema"]); assertEquals(reg.tarefas.size, 2);
 });
+
+Deno.test("F2-13 C4-1: parecer do D3 lido da 1ª linha do texto (formato PARECER/1), só de d3-hml + desenvolvedor-3; formato errado ou outro emissor ignorados", async () => {
+  const { lerParecerD3 } = await import("../../supabase/functions/pts-hml/pedido_sol.ts");
+  const C = "b".repeat(40);
+  assertEquals(lerParecerD3({ texto: `[D3] PARECER/1 aprovado ${C} · ordem ORD-20261218-AUDSOL01` }), { resultado: "aprovado", commit: C });
+  assertEquals(lerParecerD3({ texto: `[D3] PARECER/1 reprovado ${C}` }), { resultado: "reprovado", commit: C });
+  for (const t of [`[D3] PARECER/1 apto ${C}`, `[D3] PARECER/1 aprovado ${C}x`, `x [D3] PARECER/1 aprovado ${C}`, `[D3] PARECER/1 aprovado ${C.slice(1)}`, `[D3] parecer aprovado ${C}`])
+    assertEquals(lerParecerD3({ texto: t }), null, t);
+  assertEquals(lerParecerD3({ parecer: { resultado: "aprovado", commit: C } }), { resultado: "aprovado", commit: C });
+  assertEquals(lerParecerD3({ parecer: { resultado: "ok", commit: C } }), null);
+});

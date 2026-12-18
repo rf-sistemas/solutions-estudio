@@ -4,13 +4,13 @@ ok    2 mutações do núcleo (P-9, inclui D18) — == mutações piloto-sol.mjs
 ok    3 rota F2 pedido-sol/situação (Deno) — 
 ok    4b C4 aprovação SOL com passkey (Deno) — 
 ok    4c mutações da C4 — == mutações pedido_sol.ts: 9/9 pegas 
-ok    4 mutações da rota F2 — == mutações pedido_sol.ts: 14/14 pegas 
+ok    4 mutações da rota F2 — == mutações pedido_sol.ts: 15/15 pegas 
 ok    5 Motor recusa SOL (Deno) — 
 ok    6 mutações da trava do Motor (módulo) — == mutações bloqueio_sol.ts: 3/3 pegas 
 ok    7 mutações da trava do Motor (index.ts) — == mutações index.ts: 4/4 pegas 
-ok    8 P-3 v2 + I7 escopo do D3 em sol (PG16, 21 casos) — == TOTAL 21 ok, 0 falha(s) 
-ok    9 mutações do P-3 v2 — == mutações p3-nota-sol.sql: 5/5 pegas 
-ok    9b mutações do I7 — == mutações proposta-escopo-d3-sol.sql: 4/4 pegas 
+ok    8 P-3 v3 (I7-1) + I7 + C4-1 em sol (PG16, 28 casos) — == TOTAL 28 ok, 0 falha(s) 
+ok    9 mutações do P-3 v3 — == mutações p3-nota-sol.sql: 6/6 pegas 
+ok    9b mutações do I7 — == mutações proposta-escopo-d3-sol.sql: 5/5 pegas 
 ok    10 escopo sol original ef7ae54 (PG16, 23 casos) — == TOTAL 23 ok, 0 falha(s) 
 ok    11 C1 volta de emergência (PG16) — == TOTAL 13 ok, 0 falha(s) 
 ok    12 mutações da C1 — 

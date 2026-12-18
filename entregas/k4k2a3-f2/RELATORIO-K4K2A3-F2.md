@@ -112,3 +112,16 @@ só aparece com entrega conferida + parecer D3 aprovado do mesmo commit; publica
 Imagem: `imagens/03-sol-v10-aprovar-commit.png`.
 
 **rodar-tudo.sh: 18/18 etapas** (saida-rodar-tudo.txt). Nada aplicado, publicado ou mesclado.
+
+## Delta 18/12 (noite) — I7-1 e C4-1 (parecer D3 68cd933 / a0a3dac). I7 CONTINUA BLOQUEADO até o aceite.
+
+- **I7-1 — só o painel cria tarefa sol.** `p3-nota-sol.sql` v3 ganha o gatilho `tarefa_sol_so_painel`: tarefa do projeto `sol` só é criada (ou passa a ser sol) pelo emissor `solutions-estudio` (rota F2, só o Renato aciona). dev1-claude, revisor-auto e d3-hml só leem e anotam.
+  - Leitura real (só SELECT): as 2 tarefas sol existentes são do `solutions-estudio`, então a guarda não afeta nada que já existe.
+  - `proposta-escopo-d3-sol.sql` agora recusa sem os DOIS gatilhos do P-3 v3. A volta remove os dois.
+  - PG16: I12/I13 (as sondas D3-C1/D3-C2 do D3, que davam 201) agora são recusadas; I14 (o painel cria) passa; I15 e I1b passam.
+- **C4-1 — parecer do D3 pelo canal.** O registro grava da nota só texto/para (achado: `dados.parecer` NÃO é guardado). Por isso o parecer viaja na 1ª linha da nota, no formato fixo `[D3] PARECER/1 <aprovado|reprovado> <commit 40 hex>`.
+  - `situacaoSol` (pts-hml) lê esse formato com `lerParecerD3`, só de nota do emissor d3-hml e do ator desenvolvedor-3 (colunas do banco).
+  - A publicação no canal está em solutions-tests `claude/d1-canal-c` (`publicar-parecer.mjs`).
+  - PG16: I16 (d3-hml grava, emissor e ator registrados) e I17 (dev1-claude não grava como desenvolvedor-3) passam. Deno F2-13 passa.
+- **Testes:** PG16 28/28; mutações P-3 6/6, I7 5/5, rota F2 15/15. `rodar-tudo.sh` 18/18.
+- **Mutações equivalentes retiradas:** "guarda só no insert" (a `tarefa_protegida` já bloqueia mudar o projeto) e "parecer de qualquer tipo de evento" (o registro só guarda texto em nota).

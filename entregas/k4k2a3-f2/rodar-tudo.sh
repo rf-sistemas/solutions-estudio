@@ -36,8 +36,8 @@ etapa "4 mutações da rota F2"                               bash "$D/mutacoes.
 etapa "5 Motor recusa SOL (Deno)"                           "$DENO" test -A "$D/motor_sol.test.ts"
 etapa "6 mutações da trava do Motor (módulo)"               bash "$D/mutacoes.sh" supabase/functions/estudio-motor/bloqueio_sol.ts "$D/mutacoes-motor.json" "$DENO" test -A "$D/motor_sol.test.ts"
 etapa "7 mutações da trava do Motor (index.ts)"             bash "$D/mutacoes.sh" supabase/functions/estudio-motor/index.ts "$D/mutacoes-motor-index.json" "$DENO" test -A "$D/motor_sol.test.ts"
-etapa "8 P-3 v2 + I7 escopo do D3 em sol (PG16, 21 casos)" bash "$D/testar-p3.sh"
-etapa "9 mutações do P-3 v2"                                bash "$D/mutacoes.sh" "$D/p3-nota-sol.sql" "$D/mutacoes-p3.json" bash "$D/testar-p3.sh"
+etapa "8 P-3 v3 (I7-1) + I7 + C4-1 em sol (PG16, 28 casos)" bash "$D/testar-p3.sh"
+etapa "9 mutações do P-3 v3"                                bash "$D/mutacoes.sh" "$D/p3-nota-sol.sql" "$D/mutacoes-p3.json" bash "$D/testar-p3.sh"
 etapa "9b mutações do I7"                                   bash "$D/mutacoes.sh" "$D/proposta-escopo-d3-sol.sql" "$D/mutacoes-i7.json" bash "$D/testar-p3.sh"
 etapa "10 escopo sol original ef7ae54 (PG16, 23 casos)"     bash entregas/ord-20261218-802lwdaq/testar-escopo-sol.sh
 etapa "11 C1 volta de emergência (PG16)"                    bash entregas/k4k2a3-preparo/testar-volta-emergencia.sh

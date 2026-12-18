@@ -1,7 +1,7 @@
 [
 [
 "MI1 sem exigir o P-3",
-"  if not exists (select 1 from pg_trigger where tgname = 'evento_sol_participante') then",
+"  if not exists (select 1 from pg_trigger where tgname = 'evento_sol_participante') or not exists (select 1 from pg_trigger where tgname = 'tarefa_sol_so_painel') then",
 "  if false then"
 ],
 [
@@ -18,5 +18,10 @@
 "MI4 substitui em vez de acrescentar",
 "update pts_hml.emissores set projetos = array['teste', 'sol'] where id = 'd3-hml';",
 "update pts_hml.emissores set projetos = array['sol', 'mr'] where id = 'd3-hml';"
+],
+[
+"MI5 aceita P-3 sem a guarda de criação",
+"or not exists (select 1 from pg_trigger where tgname = 'tarefa_sol_so_painel') then",
+"then"
 ]
 ]

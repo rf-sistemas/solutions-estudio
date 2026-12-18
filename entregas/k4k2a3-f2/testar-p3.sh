@@ -57,6 +57,9 @@ $P -d base -q -c "update pts_hml.emissores set ativo = true, expira_em = now() +
 cria i7a; $P -d i7a -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1
 $P -d i7a -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r=$?
 t "I1 NEGATIVO: escopo do D3 recusa sem o P-3 aplicado (e nada muda)" "$r/$(q i7a "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "3/teste"
+$P -d i7a -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol.sql" >/dev/null 2>&1; $P -d i7a -q -c "drop trigger tarefa_sol_so_painel on pts_hml.tarefas" >/dev/null 2>&1
+$P -d i7a -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r=$?
+t "I1b NEGATIVO: escopo do D3 recusa com o P-3 SEM a guarda de criação I7-1 (P-3 v2)" "$r/$(q i7a "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "3/teste"
 cria i7; $P -d i7 -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1; $P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol.sql" >/dev/null 2>&1
 t "I2 antes do I7 o D3 não lê a tarefa sol" "$(le i7 TSK-20261218-SOLBBB d3-hml)" "nulo"
 $P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r=$?
@@ -68,6 +71,16 @@ t "I7 NEGATIVO: P-3 continua valendo para o D1 (Q4 de novo, com o I7 aplicado)" 
 t "I8 NEGATIVO: D3 continua sem ler projeto de cliente (mr)" "$(le i7 TSK-20261218-MRAAAA d3-hml)" "nulo"
 $P -d i7 -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1
 t "I9 idempotente" "$?/$(q i7 "select array_to_string(projetos,',') from pts_hml.emissores where id='d3-hml'")" "0/teste,sol"
+# ---- I7-1 (parecer D3 68cd933): com P-3 v3, só o painel (solutions-estudio) CRIA tarefa sol; d3-hml e dev1-claude só leem e anotam ----
+cria_t() { $P -d "$1" -At -v env="$(cat "$K/sondas-i7-1/$3")" <<<"select coalesce((pts_hml.criar_tarefa('$2', '$4', :'env'::jsonb, encode(sha256(convert_to((:'env'::jsonb)::text,'UTF8')),'hex')))->>'status', (pts_hml.criar_tarefa('$2', '$4', :'env'::jsonb, encode(sha256(convert_to((:'env'::jsonb)::text,'UTF8')),'hex')))::text);" 2>&1 | grep -oE 'I7-1|^[0-9]{3}$' | head -1; }
+t "I12 NEGATIVO I7-1: d3-hml (com o I7) NÃO cria tarefa sol (era 201 na sonda D3-C1)" "$(cria_t i7 d3-hml env-d3-cria-sol.json d3-sonda-cria)" "I7-1"
+t "I13 NEGATIVO I7-1: dev1-claude (escopo sol) NÃO cria tarefa sol para si (era 201 na sonda D3-C2)" "$(cria_t i7 dev1-claude env-d1-cria-sol.json d1-sonda-cria)" "I7-1"
+t "I14 contraprova: o painel (solutions-estudio) continua criando tarefa sol" "$(cria_t i7 solutions-estudio env-painel-cria-sol.json painel-cria)" "201"
+$P -d i7 -At -c "update pts_hml.tarefas set projeto='sol' where id='TSK-20261218-TSTBBB'" >/dev/null 2>&1
+t "I15 NEGATIVO: trocar o projeto de tarefa existente para sol não passa (tarefa_protegida e a guarda I7-1)" "$(q i7 "select projeto from pts_hml.tarefas where id='TSK-20261218-TSTBBB'")" "teste"
+PAR='{"tipo":"nota","texto":"[D3] PARECER/1 aprovado '$(printf 'a%.0s' $(seq 40))' · ordem ORD-20261218-AUDSOL01","parecer":{"resultado":"aprovado","commit":"'$(printf 'a%.0s' $(seq 40))'"}}'
+t "I16 C4-1: parecer do d3-hml/desenvolvedor-3 na tarefa sol de outro executor grava (201); o registro guarda a 1ª linha PARECER/1 com emissor e ator (é o que a situação SOL lê)" "$(q i7 "select pts_hml.registrar_evento('d3-hml', 'TSK-20261218-SOLBBB', (select seq + 1 from pts_hml.tarefas where id = 'TSK-20261218-SOLBBB'), 'desenvolvedor-3', now(), '$PAR'::jsonb, null)->>'status'")/$(q i7 "select emissor||','||por||','||left(dados->>'texto',30) from pts_hml.eventos where tarefa='TSK-20261218-SOLBBB' and por='desenvolvedor-3' order by seq desc limit 1")" "201/d3-hml,desenvolvedor-3,[D3] PARECER/1 aprovado aaaaaa"
+t "I17 NEGATIVO C4-1: dev1-claude não consegue gravar parecer como desenvolvedor-3" "$(q i7 "select coalesce(pts_hml.registrar_evento('dev1-claude', 'TSK-20261218-SOLBBB', (select seq + 1 from pts_hml.tarefas where id = 'TSK-20261218-SOLBBB'), 'desenvolvedor-3', now(), '$PAR'::jsonb, null)->>'status','?')" | grep -c 201)" "0"
 cria i7b; $P -d i7b -q -v ON_ERROR_STOP=1 -f "$E/proposta-escopo-sol.sql" >/dev/null 2>&1; $P -d i7b -q -v ON_ERROR_STOP=1 -f "$K/p3-nota-sol.sql" >/dev/null 2>&1
 $P -d i7b -q -c "update pts_hml.emissores set expira_em = now() - interval '1 minute' where id='d3-hml'"
 $P -d i7b -q -v ON_ERROR_STOP=1 -f "$K/proposta-escopo-d3-sol.sql" >/dev/null 2>&1; r1=$?

@@ -23,5 +23,10 @@
 "MP-I7b sem exceção do auditor",
 "if pts_hml.e_auditor(new.por) and e.agentes = array[new.por] then return new; end if;",
 "-- sem exceção"
+],
+[
+"MP-I7-1a sem a guarda de criação",
+"  if new.projeto = 'sol' and new.emissor is distinct from 'solutions-estudio' then",
+"  if false then"
 ]
 ]
