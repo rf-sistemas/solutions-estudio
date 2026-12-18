@@ -26,12 +26,27 @@
 ],
 [
 "WM6 sem teto mensal",
-"          node codigo/runner/teto.mjs \"$RUNNER_TEMP/runs.json\" \"$GITHUB_RUN_ID\" 20",
+"          node codigo/runner/teto.mjs \"$RUNNER_TEMP/runs.json\" \"$GITHUB_RUN_ID\" 10",
 "          true"
 ],
 [
 "WM7 token com escrita",
 "  actions: read   # só para o teto mensal (RN-C) listar as execuções deste workflow; nenhuma escrita",
 "  actions: write"
+],
+[
+"WM8 teto volta a 20",
+"\"$GITHUB_RUN_ID\" 10",
+"\"$GITHUB_RUN_ID\" 20"
+],
+[
+"WM9 concorrência por ordem",
+"  group: entrega-testes            #",
+"  group: entrega-testes-${{ inputs.ordem }} #"
+],
+[
+"WM10 cancela o que já roda",
+"  cancel-in-progress: false",
+"  cancel-in-progress: true"
 ]
 ]

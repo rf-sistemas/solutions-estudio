@@ -36,3 +36,8 @@ e ele precisaria de um token novo para ler um repositório privado.
 - **RN-3:** prazos internos de 4 + 7 + 1 = 12 min, contra 15 min do job. O `resultado-runner.json` sempre sai.
 - **Testes:** runner 10/10; mutações: script 5/5, workflow 7/7, teto 3/3, conferência 9/9. Retirada como equivalente a "lista ilegível passa": sem lista, o script quebra e para do mesmo jeito.
 - Antes do 1º disparo: confirmar o limite de gasto US$ 0 (R-9) e medir o consumo do 1º mês.
+
+## Delta 18/12 (noite 2) — teto operacional aprovado pelo Renato (parecer D3 d35965f)
+- **Teto inicial: 10 disparos por mês** (antes 20). O workflow para no 11º, antes de gastar minutos.
+- **Concorrência global** (`group: entrega-testes`, `cancel-in-progress: false`): um disparo por vez no repositório. Fecha a corrida de dois disparos de ordens diferentes que passariam juntos do teto (obs. do D3).
+- Testes: runner 10/10; mutações do workflow 10/10 (WM8 teto 20, WM9 concorrência por ordem, WM10 cancelar o que roda).

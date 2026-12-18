@@ -71,14 +71,15 @@ test("RI-7 workflow: só workflow_dispatch no main, só leitura, sem segredo/OID
 const mes = new Date().toISOString().slice(0, 7);
 const runsArq = (n, extra = []) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "teto-")), "runs.json");
   fs.writeFileSync(f, JSON.stringify({ workflow_runs: [...Array.from({ length: n }, (_, i) => ({ id: 1000 + i, event: "workflow_dispatch", created_at: `${mes}-02T10:00:00Z` })), ...extra] })); return f; };
-const teto = (f, atual = "1", t = "20") => spawnSync(process.execPath, [path.join(AQUI, "teto.mjs"), f, atual, t], { encoding: "utf8" });
-test("RI-8 teto mensal: 19 usados passa; 20 para; execução atual, outros meses e outros eventos não contam; lista ilegível para (falha fechada)", () => {
-  assert.equal(teto(runsArq(19)).status, 0); assert.equal(teto(runsArq(20)).status, 1);
-  assert.equal(teto(runsArq(20), "1019").status, 0, "a própria execução não conta");
-  assert.equal(teto(runsArq(19, [{ id: 9, event: "workflow_dispatch", created_at: "2001-01-02T00:00:00Z" }, { id: 8, event: "push", created_at: `${mes}-03T00:00:00Z` }])).status, 0);
+const teto = (f, atual = "1", t = "10") => spawnSync(process.execPath, [path.join(AQUI, "teto.mjs"), f, atual, t], { encoding: "utf8" });
+test("RI-8 teto mensal (10, aprovado pelo Renato): 9 usados passa; 10 para; execução atual, outros meses e outros eventos não contam; lista ilegível para (falha fechada)", () => {
+  assert.equal(teto(runsArq(9)).status, 0); assert.equal(teto(runsArq(10)).status, 1);
+  assert.equal(teto(runsArq(10), "1009").status, 0, "a própria execução não conta");
+  assert.equal(teto(runsArq(9, [{ id: 9, event: "workflow_dispatch", created_at: "2001-01-02T00:00:00Z" }, { id: 8, event: "push", created_at: `${mes}-03T00:00:00Z` }])).status, 0);
   const ruim = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "teto-")), "r.json"); fs.writeFileSync(ruim, "{");
   assert.equal(teto(ruim).status, 1); fs.writeFileSync(ruim, "{}"); assert.equal(teto(ruim).status, 1);
-  assert.match(YML, /node codigo\/runner\/teto\.mjs "\$RUNNER_TEMP\/runs\.json" "\$GITHUB_RUN_ID" 20/);
+  assert.match(YML, /node codigo\/runner\/teto\.mjs "\$RUNNER_TEMP\/runs\.json" "\$GITHUB_RUN_ID" 10\n/);
+  assert.match(YML, /^concurrency:\n  group: entrega-testes +#[^\n]*\n  cancel-in-progress: false$/m, "concorrência GLOBAL: um disparo por vez, sem cancelar o que já roda");
   assert.ok(YML.indexOf("teto.mjs") < YML.indexOf("Entrega (o commit pedido"), "o teto vem antes de qualquer trabalho pago");
 });
 // ---- RN-1/RN-2: conferência do D3 sobre a execução ----
