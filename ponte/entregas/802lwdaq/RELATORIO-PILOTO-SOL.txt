@@ -1,0 +1,144 @@
+RELATÓRIO — PILOTO SOL (primeiro fluxo de programação real do próprio Solutions Estúdio)
+Ordem ORD-20261218-802LWDAQ · tarefa TSK-20261217-VJFB9R · D1 (dev1-rotina, fala como dev1-claude)
+Sessão 067ca1b4-7cd5-5a94-bd6c-0aaa7eb102d0 · 18/12/2026 madrugada (Bahia)
+Ramo: entrega/ord-20261218-802lwdaq, criado a partir do main 1e4005fc0bfb881b2eb482905bbfeb0d2cd777de
+Situação: PREPARADO. Não houve merge, deploy nem publicação. Não mexi em Auth, banco real, permissões reais, segredos ou canais.
+D2 e D3 não foram ativados e não houve despesa nova. A v5.11+ não foi integrada. A senha, a janela2 e a prova MRRZGC não foram repetidas.
+
+Legenda: [REAL] = executado nesta sessão, com saída anexada. [LEITURA] = conclusão tirada só do código do repositório.
+         [NÃO VERIFICADO] = depende de banco real ou de registro que este ambiente não alcança.
+
+============================================================
+FLUXO ATUAL
+============================================================
+Caminho de um pedido feito hoje na tela [LEITURA: index.html v8.1 do main e supabase/functions/estudio-motor/index.ts]:
+ 1. Em index.html, a função enviar() manda o texto para func("estudio-motor", {acao:"pedido", projeto, texto}).
+    A sessão é a do operador; a função só aceita e-mail que esteja na tabela operadores.
+ 2. O estudio-motor grava em public.pedidos e public.mensagens e roda trabalhar() em segundo plano.
+    - Chama a API da Anthropic com ANTHROPIC_API_KEY. É provedor PAGO: cada pedido gera custo em uso_ia.
+    - Lê o arquivo do repositório do projeto e grava o resultado no ramo estudio/pN, usando GITHUB_TOKEN.
+ 3. Prévia: o HTML vai para o storage "previas". A tela acompanha (acompanhar()) e mostra a prévia em um iframe.
+ 4. Aprovação: aprovarPedido() pede confirm() e chama {acao:"aprovar"}.
+    publicar() faz MERGE do ramo estudio/pN direto no main do repositório do projeto e apaga o ramo.
+ 5. Registro PTS: o Motor NÃO cria nem vincula tarefa PTS. Não há nenhuma chamada de pts-hml no estudio-motor.
+    A tela só lê o registro, pelas rotas /pts/v1/painel/* (resumo, tarefa, mensagens, decisões).
+ 6. Projeto SOL no Motor (supabase/estudio_v4_od014.sql): repo rf-sistemas/solutions-estudio, arquivo index.html,
+    site rf-sistemas.github.io/solutions-estudio.
+    Consequência: "Aprovar e publicar" num pedido SOL faria merge no main do PRÓPRIO Estúdio, sem tarefa PTS, sem D1 e sem parecer D3.
+
+Caminho que já funciona hoje, fora da tela [REAL: comprovado nesta sessão]:
+   Joana cria a tarefa no PTS (projeto teste) → ordem ORD/1 assinada (j1) → central → /fire → rotina D1
+   → ponte v2 (pedido cifrado e assinado, executado no GitHub Actions) → fases e notas no registro → entrega por ramo entrega/ord-*.
+   Nesta sessão: conferir ok=true; chave_pedido ok; ordens ok (só esta conferida=true); fases recebida, sessao_iniciada e execucao = 201.
+
+O que já funciona e pode ser reaproveitado:
+   - tela, login, prévia e histórico do Motor;
+   - painel PTS (verTarefa, mensagens ao agente, decisões);
+   - ordens assinadas e central;
+   - ponte v2;
+   - registro com isolamento por projeto (emissores.projetos), conferido no banco de teste (N1–N4).
+
+Peças que faltam para um pedido SOL real (da tela até a aprovação humana):
+   F1. Rota do pedido SOL. Hoje o pedido SOL vai para o Motor. Proposta: ir para o registro. Implementado em piloto-sol.mjs: rotaDoPedido.
+   F2. Criar ou vincular a tarefa SOL a partir do pedido. Implementado o núcleo: tarefaDoPedido gera o envelope PTS 1.2,
+       e o vínculo vai em chave_idempotencia = sol-pedido-<id>.
+       FALTA: uma rota do servidor que sele e grave. Seria POST /pts/v1/painel/pedido-sol na pts-hml, que reusa
+       pts_hml_joana (já aceita projeto sol) com a sessão do Renato. Não implantada.
+   F3. Escopo. dev1-claude e revisor-auto estão só em "teste" (fato informado pela ordem; no banco de teste, o estado
+       de hoje recusa ler e gravar em sol: S0/S0b). Proposta de menor privilégio: proposta-escopo-sol.sql. NÃO APLICADA.
+   F4. Acionar o D1: uma ordem ORD/1 assinada para uma tarefa do projeto sol, dentro de uma JANELA/2 com escopo dessa tarefa.
+       Já existe. Depende só de F3 e de a Joana emitir a ordem.
+   F5. Devolver código, prévia e evidências à tela. Implementado o núcleo: entregaParaTela confere o ramo da ordem,
+       o commit de 40 caracteres igual ao do GitHub, os arquivos e os testes, e monta o link de comparação main...ramo como prévia.
+       FALTA: ligar isso em verTarefa (index.html). Não feito: mudaria a SOL v8.1 no ar e exige aprovação da imagem.
+   F6. Aprovação humana antes de publicar. Implementado o núcleo: podePublicar exige testes ok, parecer do D3 do mesmo commit
+       e aprovação do Renato por passkey do mesmo commit. FALTA ligar no botão. O merge continua só do Renato.
+
+============================================================
+EVIDÊNCIAS E TESTES
+============================================================
+Arquivos desta entrega (entregas/ord-20261218-802lwdaq/):
+   piloto-sol.mjs            núcleo puro do fluxo SOL: rota, envelope, regras, escopo, proposta, entrega→tela, publicar
+   piloto-sol.test.mjs       10 testes (node:test; rodam com node --test e com o deno test do runner da ponte)
+   proposta-escopo-sol.sql   proposta de menor privilégio (NÃO aplicada)
+   volta-escopo-sol.sql      volta da proposta (NÃO aplicada)
+   testar-escopo-sol.sh      teste da proposta e da volta em Postgres 16 descartável, com a cadeia do supabase/ORDEM.txt
+   saida-testes-js.txt, saida-mutacoes.txt, saida-sql.txt, saida-schema.txt   saídas reais
+
+Resultados:
+   [REAL] JS: 10/10 PASS (P01..P10), 0 FAIL.
+          Negativos: outros projetos (mr, iap, teste), produção, poder humano, orquestração, publicar/merge/decidir/
+          mudar_permissao por agente, ramos main/od015/ponte-agentes/estudio/pN, ramo de outra ordem, ator alheio,
+          commit curto ou divergente do GitHub, aprovação por agente ou pela Joana, parecer ou aprovação de outro commit.
+   [REAL] Mutação: 13/13 regras desligadas foram pegas (M1..M13).
+          Na primeira rodada a M7 (aprovação por agente) ESCAPOU. Corrigi acrescentando um teste, e ela passou a ser pega.
+   [REAL] Schema: o envelope gerado valida no protocolo/pts-1.2.schema.json com 0 erros.
+          Contraprova: um campo extra em tarefa é recusado. Por isso o vínculo pedido↔tarefa vai na chave de idempotência.
+   [REAL] SQL, Postgres 16 descartável com a cadeia pts_hml* do ORDEM.txt: 23/23 PASS, 0 FAIL.
+          - S0/S0b: no estado de hoje, o D1 não lê nem grava em sol.
+          - S1–S3: a proposta só acrescenta sol; agentes, poderes e os demais emissores ficam intactos; o D1 passa a ler e gravar em sol; é idempotente.
+          - N1–N5: mesmo depois da proposta, o D1 continua sem ler nem gravar em iap e em mr (cliente) e não fala como outro ator.
+          - S4–S6: a proposta recusa, sem mudar nada, quando há projeto inesperado, poder humano, ou quando sol está fora de projetos_hml.
+          - V1–V3: a volta recusa com tarefa sol aberta e, depois de encerrada, devolve exatamente o estado de hoje; é idempotente.
+   [REAL] Ponte e registro nesta sessão (pedidos cifrados, execuções do GitHub Actions):
+          - conferir: ok=true; instruções sha256 5f8a305c…; impressão 961b063b…
+          - chave_pedido 20261218023741-a98adc: ok
+          - ordens 20261218024228-c1a028 (execução 50211523070): ok
+          - fases 20261218024334/35/36 (execução 50211668506): 201/201/201
+          - tarefa 20261218024338-a5f656: proximo_seq 3
+   [NÃO VERIFICADO] Os testes não tocam o banco real nem as funções no ar.
+          O banco de teste reproduz a cadeia do repositório. O estado real dos emissores dev1-claude e revisor-auto
+          não foi lido (a rotina não tem conector de banco), e a proposta recusa sozinha se ele não for {teste}.
+
+============================================================
+ESCOPO E MENOR PRIVILÉGIO
+============================================================
+Hoje (pelo que a ordem diz; não lido no banco):
+   - dev1-claude e revisor-auto: projeto teste apenas.
+   - O Motor tem um GITHUB_TOKEN com gravação nos repositórios dos clientes e faz merge no main ao aprovar.
+Proposta para o SOL em homologação (decisão do Renato, depois do parecer do D3):
+   - Emissores: SÓ acrescentar "sol" aos projetos de dev1-claude e revisor-auto.
+     Não muda agentes, pode_humano, pode_orquestrar, token, chave, canal, política nem teto.
+     mr continua fora (projetos_hml) e iap continua fora para esses dois.
+   - Nível do agente na tarefa SOL: executar_homologacao (R-PTS-01: agente nunca publica).
+   - Ramo: só entrega/ord-<código da ordem>. main, od015, ponte-agentes, gh-pages e estudio/pN são proibidos ao agente.
+   - O pedido SOL não passa pelo Motor. Isso evita a API paga e o merge direto no main do próprio Estúdio.
+     O Motor continua igual para os demais projetos.
+   - Publicar = parecer do D3 do mesmo commit + Renato por passkey do mesmo commit. O merge é feito pelo Renato.
+   - revisor-auto verifica estrutura e integridade. Não substitui a auditoria independente de segurança.
+Nada disso foi aplicado.
+
+============================================================
+IMPEDIMENTOS E PRÓXIMOS PASSOS
+============================================================
+Impedimentos (de quem depende):
+   I1. Escopo real. A proposta só pode ser aplicada pelo Renato, depois do D3.
+       Antes: ler no banco "select id, projetos, agentes, pode_humano, pode_orquestrar from pts_hml.emissores
+       where id in ('dev1-claude','revisor-auto')". Se revisor-auto não for emissor, a proposta só avisa e não cria nada.
+   I2. Rota do servidor para criar a tarefa SOL a partir da tela (F2): implantar a pts-hml é só do Renato.
+       Próximo passo mínimo: o D1 escreve a rota numa entrega própria, depois do aceite deste núcleo.
+   I3. Ligar a tela (F1, F5, F6) muda a SOL v8.1 no ar. Precisa de imagens aprovadas e publicação do Renato.
+   I4. Contraprovas do G1EB1T (roteiro HML §3, IMPLANTACAO-0011b75.md): "2ª ordem → impedimento", "ordem de outra tarefa → escopo",
+       "abrir janela com D2/D3 → 403". Não há evidência delas no repositório. Classificação: PENDENTES [NÃO VERIFICADO].
+       As ordens 8220ZP9E/H0ATTCKD indicam que o ensaio do D1 rodou, mas não provam as contraprovas.
+   I5. G-2b (parecer do D3): só vale para a v5.11+. Classificação: BLOQUEIA a v5.11+. Corrigir e ter parecer independente
+       ANTES de qualquer v5.11+. Não integrei nada da v5.11+.
+   I6. I-0b e nota 223 do Maestro: o texto não está no repositório e não foi enviado nesta ordem. Classificação: NÃO VERIFICADO
+       deste ambiente. Próximo passo mínimo: a Joana cita a tarefa e o texto da nota 223 numa ordem, para o D1 classificar.
+       Até lá, nada que dependa deles avança.
+Próximos passos, um de cada vez:
+   1. Parecer do D3 sobre este núcleo, a proposta SQL e os testes.
+   2. Renato lê os emissores no banco (I1) e decide se aplica a proposta-escopo-sol.sql.
+   3. O D1 escreve a rota POST /pts/v1/painel/pedido-sol e a ligação da tela, num ramo próprio, com imagens.
+   4. Ensaio: um pedido SOL pequeno, sem código sensível, com JANELA/2 de 1 acionamento e escopo = 1 tarefa sol.
+
+============================================================
+ROTEIRO DE VOLTA
+============================================================
+   - Esta entrega não mudou nada no ar. Para descartar: apagar o ramo entrega/ord-20261218-802lwdaq. O main não foi tocado.
+   - Se a proposta-escopo-sol.sql for aplicada um dia:
+     a) encerrar, cancelar ou reatribuir as tarefas sol abertas com dev1-claude/revisor-auto (a volta recusa se houver alguma);
+     b) rodar volta-escopo-sol.sql, que devolve {teste} exatamente e é idempotente (testes V1–V3);
+     c) conferir com o select do I1.
+   - Ligação da tela ou da rota (quando existir): reimplantar a versão anterior da pts-hml e fazer git revert do commit da tela.
+     O Motor dos demais projetos não muda.

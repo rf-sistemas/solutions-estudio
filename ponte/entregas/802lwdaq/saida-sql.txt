@@ -1,0 +1,26 @@
+$ bash entregas/ord-20261218-802lwdaq/testar-escopo-sol.sh  (PG 16 descartável, 2026-12-18T02:48:56Z)
+ok   S0 hoje: D1 não lê tarefa sol (escopo só teste)
+ok   S0b hoje: D1 não grava nota em tarefa sol
+ok   S1 proposta aplica
+ok   S1b só acrescenta sol
+ok   S1c agentes e poderes intactos
+ok   S1d outros emissores intocados
+ok   S2 depois: D1 lê tarefa sol
+ok   S2b depois: D1 grava nota em tarefa sol
+ok   N1 NEGATIVO: D1 continua sem ler iap
+ok   N2 NEGATIVO: D1 continua sem ler mr (cliente)
+ok   N3 NEGATIVO: D1 não grava nota em iap
+ok   N4 NEGATIVO: D1 não grava nota em mr
+ok   N5 NEGATIVO: D1 não fala como outro ator (desenvolvedor-3) na tarefa sol
+ok   S3 idempotente
+ok   S4 recusa estado inesperado (mr)
+ok   S4b nada mudou (atômico)
+ok   S5 recusa emissor com poder humano
+ok   S6 recusa se sol fora de projetos_hml
+ok   V1 volta recusa com tarefa sol aberta
+ok   V1b nada mudou
+ok   V2 volta aplica depois de encerrar
+ok   V2b volta = estado de hoje
+ok   V3 volta idempotente
+== TOTAL 23 ok, 0 falha(s)
+(saída 0)
