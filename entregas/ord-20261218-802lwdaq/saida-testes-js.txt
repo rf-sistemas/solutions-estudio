@@ -1,0 +1,14 @@
+$ node --test (node v22.23.5, 2026-12-18T02:48:54Z)
+ok 1 - P01 rota: SOL vai ao registro (D1), demais seguem o Motor
+ok 2 - P02 pedido SOL vira envelope PTS 1.2 com escopo mínimo e sem selo
+ok 3 - P03 negativos do pedido: outro projeto, vazio, longo, sensível, produção, id ruim
+ok 4 - P04 regras: publicar para agente, revisor=executor, produção e outro projeto são recusados
+ok 5 - P05 escopo: D1 com sol pode ler/nota/fase/entregar no ramo da ordem
+ok 6 - P06 escopo NEGATIVO: outros projetos, cliente, produção, ações humanas, ramos proibidos, outro ator
+ok 7 - P07 proposta de escopo: só acrescenta sol; recusa estado inesperado; idempotente
+ok 8 - P08 entrega para a tela: válida fica aguardando auditoria, sem botão de aprovar
+ok 9 - P09 entrega NEGATIVA: ramo de outra ordem, commit curto, GitHub divergente, sem testes, publicado
+ok 10 - P10 publicar exige testes + parecer D3 do mesmo commit + Renato com passkey do mesmo commit
+# tests 10
+# pass 10
+# fail 0

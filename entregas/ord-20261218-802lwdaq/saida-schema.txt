@@ -1,0 +1,3 @@
+envelope gerado por tarefaDoPedido (com selo fictício só para o schema) × protocolo/pts-1.2.schema.json (python jsonschema Draft 2020-12)
+schema PTS 1.2: OK (0 erros)
+contraprova (campo extra em tarefa):  1 erro(s) — recusado

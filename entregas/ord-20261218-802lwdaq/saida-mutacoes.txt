@@ -1,0 +1,14 @@
+contraprova por mutação: cada regra desligada em piloto-sol.mjs tem de derrubar piloto-sol.test.mjs
+PEGA M1 sem trava de poder humano
+PEGA M2 sem trava de projeto do emissor
+PEGA M3 ações humanas liberadas
+PEGA M4 ramo main permitido
+PEGA M5 ramo de outra ordem aceito
+PEGA M6 publicar sem parecer D3
+PEGA M7 aprovação por agente
+PEGA M8 parecer de outro commit
+PEGA M9 agente com publicar
+PEGA M10 pedido de outro projeto
+PEGA M11 tela marca publicado
+PEGA M12 proposta aceita projeto de cliente
+PEGA M13 commit remoto não conferido
