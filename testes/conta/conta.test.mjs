@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { join, extname } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+const { chromium } = await import(process.env.PLAYWRIGHT_MJS || "/opt/npm-tools/node_modules/playwright/index.mjs");   // K4K2A3: caminho configurável (reprodutibilidade)
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const SDK_JS = process.env.SDK_JS; if (!SDK_JS || !existsSync(SDK_JS)) throw new Error("defina SDK_JS");
