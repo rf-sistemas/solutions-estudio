@@ -1,0 +1,42 @@
+--- a/supabase/functions/pts-hml/central_v511.ts	2026-12-17 18:32:15.490546741 -0300
++++ b/supabase/functions/pts-hml/central_v511.ts	2026-12-17 18:32:15.514443158 -0300
+@@ -28,8 +28,21 @@
+ }
+ 
+ /** cancela no banco (trava, teto, intervalo, nova tentativa) e, se liberado, faz o /fire com o segredo da função e registra o resultado */
+-export async function acionarV511(rpc: Rpc, idOrdem: number, extra: Record<string, unknown>, deps: { env: (k: string) => string | undefined; fetch: Fetch }) {
+-  const g = await rpc("acionar_checar", { id: idOrdem, ...extra });
++// G1EB1T (G-3 do parecer D3): a mesma porta da central.ts v2.13 — `avaliar` (saldo 24 h, quantidade da janela, orçamento, bloqueio,
++// escopo) ANTES de acionar_checar, e a recusa do gatilho do banco ("central: …") vira "não acionou" em vez de derrubar o ciclo.
++// `deps.avaliar` é opcional: sem ele, o gatilho acionamento_guarda continua sendo a trava.
++export async function acionarV511(rpc: Rpc, idOrdem: number, extra: Record<string, unknown>,
++  deps: { env: (k: string) => string | undefined; fetch: Fetch; avaliar?: (op: string, p: Record<string, unknown>) => Promise<any> }) {
++  if (deps.avaliar) {
++    const av = await deps.avaliar("avaliar", { id: idOrdem });
++    if (!av?.pode) return { acionado: false, motivo: av?.motivo ?? "janela recusou", impedida: !!av?.impedida, saldo: av?.saldo ?? null };
++  }
++  let g: any;
++  try { g = await rpc("acionar_checar", { id: idOrdem, ...extra }); }
++  catch (e) {
++    const m = String((e as Error)?.message ?? e); if (!m.startsWith("central: ")) throw e;
++    return { acionado: false, motivo: m, recusa_banco: true };
++  }
+   if (!g?.acionar) return { acionado: false, motivo: g?.motivo, ate: g?.ate ?? undefined };
+   const nome = String(g.agente).toUpperCase().replace(/[^A-Z0-9]/g, "_");
+   const url = deps.env("CENTRAL_FIRE_URL_" + nome) || "", tok = deps.env("CENTRAL_FIRE_TOKEN_" + nome) || "";
+@@ -87,9 +100,12 @@
+   const lista: any[] = (await rpc("reacionar_lista", {})) || [];
+   const res: any[] = [];
+   for (const o of lista) {
+-    const v = await conferir(o);
+-    await reacionado(o.id);
+-    res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(o.id) : { acionado: false, motivo: v.motivo, impedimento: await impedir(o.id, String(v.motivo)) } });
++    // G1EB1T (G-3): um erro numa ordem (recusa do gatilho fora do formato, falha de rede no banco) não derruba as outras
++    try {
++      const v = await conferir(o);
++      await reacionado(o.id);
++      res.push({ ordem: o.ordem_id, conferida: v.ok, acionamento: v.ok ? await acionar(o.id) : { acionado: false, motivo: v.motivo, impedimento: await impedir(o.id, String(v.motivo)) } });
++    } catch (e) { res.push({ ordem: o.ordem_id, erro: String((e as Error)?.message ?? e).slice(0, 200) }); }
+   }
+   return { passos, reacionadas: res };
+ }
