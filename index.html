@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="8.1">
-<meta name="rf-data" content="2026-12-17">
+<meta name="rf-versao" content="8.2">
+<meta name="rf-data" content="2026-12-18">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
 <link rel="icon" href="marca/simbolo.png">
@@ -271,7 +271,10 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="conta.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: "8.1", data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: "8.2", data: "2026-12-18" };
+/* SOL v8.2 (K4K2A3 · F1/F5/F6, PREPARADA, NÃO PUBLICADA): pedido no projeto SOL vai ao registro PTS (pts-hml v2.14, rota F2), nunca ao Motor pago;
+   a aba Prévia mostra o estado real da tarefa, as evidências e a entrega conferida; publicar fica BLOQUEADO nesta fase (servidor e tela). */
+const SOL_PUBLICACAO_LIGADA = false;
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
@@ -639,11 +642,53 @@ async function enviar() {
   catch (e) { aviso("Os anexos não subiram: " + e.message); $("btEnv").disabled = false; return; }
   if (anexos.length) t += (t ? "\n\n" : "") + "Anexos: " + anexos.map((a) => `${a.nome} (anexo nº ${a.id}, sha256 ${a.sha256.slice(0, 12)}…)`).join("; ");
   $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t, { anexos });
+  if (E.projeto.id === "sol") return enviarSol(t);   // K4K2A3: SOL nunca vai ao Motor pago
   if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
   const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
   E.pedido = { etapa: 2 }; passos();
   try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); acompanhar(p); }
   catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
+}
+/* ---------- K4K2A3 (F1/F5/F6): pedido SOL → tarefa PTS → D1 → D3 → Renato ---------- */
+function novoPedidoId() { const b = new Uint8Array(12); crypto.getRandomValues(b); return "ped-" + [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+async function enviarSol(t) {
+  // o mesmo pedido reenviado (falha de rede) usa o MESMO pedido_id: o servidor devolve a mesma tarefa, nunca outra
+  const pend = guarda.ler("sol_pendente", null);
+  const pedido_id = pend && pend.texto === t ? pend.pedido_id : novoPedidoId();
+  guarda.pôr("sol_pendente", { pedido_id, texto: t });
+  const b = bolha("motor", "Registrando o pedido no PTS…", { cls: "pensa" });
+  const r = await pts("/pts/v1/painel/pedido-sol", { method: "POST", body: JSON.stringify({ projeto: "sol", pedido_id, texto: t }) }).catch((e) => ({ status: 0, j: { erro: e.message } }));
+  b.classList.remove("pensa");
+  if (r.status === 201 || r.status === 200) {
+    guarda.pôr("sol_pendente", null); guarda.pôr("sol_tarefa", r.j.tarefa);
+    b.querySelector(".corpo").textContent = (r.j.ja_existia ? "Este pedido já estava registrado: " : "Pedido registrado: ") + r.j.tarefa +
+      ". Ele não vai ao Motor. O D1 só trabalha depois da sua ordem assinada; a entrega passa pelo D3 e a publicação fica bloqueada nesta fase.";
+    E.aba = "previa"; document.body.classList.remove("semdev"); telaConversaAbas(); acompanharSol();
+  } else b.querySelector(".corpo").textContent = "O pedido não foi registrado: " + (r.j.erro || "erro " + r.status) + (r.j.detalhes ? " (" + [].concat(r.j.detalhes).join("; ") + ")" : "");
+  $("btEnv").disabled = false;
+}
+let vigiaSol = null;
+function acompanharSol() { clearInterval(vigiaSol); vigiaSol = setInterval(() => { if (E.vista === "conversa" && E.projeto?.id === "sol" && E.aba === "previa") desenharAba(); }, 15000); }
+async function painelSol(d) {
+  const tid = guarda.ler("sol_tarefa", null);
+  if (!tid) { d.innerHTML = `<div class="vazio" style="min-height:260px;display:grid;place-items:center;text-align:center">Projeto SOL: o pedido vira tarefa no registro PTS, sem o Motor.<br>Escreva o pedido na conversa ao lado.</div>${travaSol()}`; return; }
+  d.innerHTML = `<div class="vazio">Lendo a tarefa ${esc(tid)} no registro…</div>`;
+  const r = await pts("/pts/v1/painel/sol/" + encodeURIComponent(tid)).catch((e) => ({ status: 0, j: { erro: e.message } }));
+  if (r.status !== 200) { d.innerHTML = `<div class="vazio">Não li a tarefa ${esc(tid)}: ${esc(r.j.erro || "erro " + r.status)}</div>${travaSol()}`; return; }
+  const t = r.j, en = t.entrega;
+  const lin = (a, b) => `<tr><td style="color:var(--mu);width:34%">${a}</td><td>${b}</td></tr>`;
+  d.innerHTML = `<div class="prev" style="padding:14px">
+    <h3 style="margin:0 0 8px">Tarefa ${esc(t.tarefa)} <span class="selo az">${esc(t.estado)}</span></h3>
+    <table class="tab">${lin("Executor", esc(t.executor || "—"))}${lin("Revisor", esc(t.revisor || "—"))}${lin("Eventos no registro", String(t.eventos.length))}
+      ${lin("Entrega", !en ? "ainda não entregue" : en.ok ? `${esc(en.ramo)} · <code>${esc(en.commit.slice(0, 12))}</code> · ${en.testes.total} teste(s) ${en.testes.passou ? "passando" : "<b>falhando</b>"}${en.auditoria_seguranca ? ` · <span class="selo ag">auditoria de segurança: ${en.sensiveis.map(esc).join(", ")}</span>` : ""}` : `<span class="selo no">recusada</span> ${en.erros.map(esc).join("; ")}`)}
+      ${lin("Prévia do código", en?.ok ? `<a href="${esc(en.previa)}" target="_blank" rel="noopener">comparar com o main no GitHub</a>` : "—")}
+      ${lin("Parecer do D3", t.parecer ? `${esc(t.parecer.resultado)} · commit <code>${esc(String(t.parecer.commit).slice(0, 12))}</code>` : "ainda não registrado")}</table>
+    <h3 style="margin:14px 0 6px">Evidências (${t.evidencias.length})</h3>
+    ${t.evidencias.length ? `<table class="tab">${t.evidencias.map((v) => `<tr><td>${esc(v.descricao || v.ref || "")}</td><td><code>${esc(String(v.sha256 || "").slice(0, 12))}</code></td><td>${esc(v.por || "")}</td></tr>`).join("")}</table>` : `<div class="vazio">Nenhuma ainda.</div>`}
+    <h3 style="margin:14px 0 6px">O que falta para publicar</h3><ul style="margin:0;padding-left:18px">${(t.publicacao.faltas.length ? t.publicacao.faltas : [t.publicacao.motivo]).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>${travaSol()}`;
+}
+function travaSol() {   // F6: o botão existe para mostrar o caminho, mas fica travado nesta fase (o servidor também recusa)
+  return `<div class="acoes" style="margin-top:12px"><button class="bt l" id="btSolAtual">Atualizar</button><button class="bt v" id="btAp" disabled title="Publicação SOL bloqueada nesta fase: exige parecer do D3 e a sua aprovação com passkey no servidor">🔒 Publicar (bloqueado nesta fase)</button></div>`;
 }
 let vigia = null;
 function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
@@ -704,6 +749,7 @@ const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class=
 async function desenharAba() {
   const d = $("devc"); if (!d) return;
   const a = E.aba, p = E.projeto;
+  if (a === "previa" && p?.id === "sol") { await painelSol(d); const b = $("btSolAtual"); if (b) b.onclick = () => desenharAba(); return; }
   if (a === "previa") {
     const tem = E.pedido && E.pedido.etapa === 4;
     d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>
@@ -749,6 +795,7 @@ async function desenharAba() {
   }
 }
 async function aprovarPedido() {
+  if (E.projeto?.id === "sol" && !SOL_PUBLICACAO_LIGADA) { aviso("Publicação SOL bloqueada nesta fase."); return; }   // F6 (o Motor também recusa sol)
   if (!E.pedido) return;
   if (E.pedido.demo) { E.pedido.etapa = 5; passos(); bolha("motor", `Versão ${E.projeto.codigo} v${E.pedido.versao} publicada (demonstração).`); desenharAba(); return; }
   if (!confirm(`Publicar ${E.projeto.codigo} v${E.pedido.versao} no sistema do cliente?`)) return;
@@ -1008,6 +1055,11 @@ const DEMO = {
     if (c.startsWith("/pts/v1/painel/resumo")) return Promise.resolve({ status: 200, j: { tarefas: tar, decisoes: [{ id: 30, tarefa: tar[0].id, motivo: "aprovacao", titulo: tar[0].titulo }, { id: 7, tarefa: tar[1].id, motivo: "aprovacao", titulo: tar[1].titulo }],
       agentes: [{ id: "dev1-claude", ativo: true, modo: "manual", situacao: "disponivel" }, { id: "revisor-auto", ativo: true, modo: "webhook", situacao: "disponivel" }, { id: "ia-propria", ativo: true, modo: "webhook", situacao: "disponivel" }], ancora: null } });
     if (c === "/saude") return Promise.resolve({ status: 200, j: { servidor: "pts-hml v2.4", ancora: { chave: "dbk1-5ac3e30d" } } });
+    if (c === "/pts/v1/painel/pedido-sol") return Promise.resolve({ status: 201, j: { tarefa: "TSK-20261218-7QK2MD", criada: true, projeto: "sol", estado: "atribuida" } });
+    if (c.startsWith("/pts/v1/painel/sol/")) return Promise.resolve({ status: 200, j: { tarefa: "TSK-20261218-7QK2MD", estado: "aguardando_aprovacao", executor: "dev1-claude", revisor: "revisor-auto",
+      eventos: [1, 2, 3, 4, 5, 6].map((seq) => ({ seq })), evidencias: [{ descricao: "saída dos testes (12/12)", sha256: "9f2c4b1e77aa01", por: "dev1-claude" }, { descricao: "imagem da tela", sha256: "41d0aa93c2be77", por: "dev1-claude" }],
+      entrega: { ok: true, ramo: "entrega/ord-20261218-abcd1234", commit: "1f3e9a7c2b5d4e6f8a0b1c2d3e4f5a6b7c8d9e0f", testes: { passou: true, total: 12 }, auditoria_seguranca: false, sensiveis: [], previa: "https://github.com/rf-sistemas/solutions-estudio/compare/main...entrega/ord-20261218-abcd1234" },
+      parecer: null, publicacao: { pode: false, bloqueada: true, faltas: ["falta parecer do D3 gravado no registro pelo emissor d3-hml", "falta aprovação humana do Renato"] } } });
     return Promise.resolve({ status: 401, j: { erro: "demonstração: entre com o seu login" } }); },
   func(n, c) { if (c?.acao === "codigo") return Promise.resolve({ repo: "rf-sistemas/solutions-estudio", arquivo: "index.html", ramo: "main", conteudo: document.documentElement.outerHTML.slice(0, 6000) }); return Promise.reject(new Error("modo demonstração: entre com o seu login para gravar")); },
 };
