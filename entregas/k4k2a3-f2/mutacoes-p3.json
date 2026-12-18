@@ -1,0 +1,6 @@
+[
+ ["MP1 vale para todos os projetos", "if t.projeto is distinct from 'sol' then return new; end if;", "if false then return new; end if;"],
+ ["MP2 sem conferir o ator", "if new.por is distinct from t.executor and new.por is distinct from t.revisor then", "if false then"],
+ ["MP3 orquestração também presa", "if e.id is null or e.pode_humano or e.pode_orquestrar then return new; end if;", "if e.id is null or e.pode_humano then return new; end if;"],
+ ["MP4 revisor não grava", "if new.por is distinct from t.executor and new.por is distinct from t.revisor then", "if new.por is distinct from t.executor then"]
+]

@@ -1,0 +1,5 @@
+[
+ ["MM1 lista vazia", "export const FORA_DO_MOTOR: ReadonlySet<string> = new Set([\"sol\"]);", "export const FORA_DO_MOTOR: ReadonlySet<string> = new Set([]);"],
+ ["MM2 sem normalizar caixa/espaço", "if (FORA_DO_MOTOR.has(projeto.trim().toLowerCase())) return", "if (FORA_DO_MOTOR.has(projeto)) return"],
+ ["MM3 projeto ausente aceito", "if (typeof projeto !== \"string\" || !projeto) return { ok: false, status: 400,", "if (false) return { ok: false, status: 400,"]
+]

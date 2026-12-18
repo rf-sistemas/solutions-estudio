@@ -6,6 +6,7 @@
 // quando o operador toca em "Aprovar e publicar". Se o sistema mudou por fora no meio, a publicação é recusada.
 // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { motorAceita } from "./bloqueio_sol.ts";   // K4K2A3 · C3: SOL nunca pelo Motor pago
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
@@ -117,6 +118,8 @@ async function trabalhar(pedidoId: number, retomar = false) {
   const inicio = Date.now();
   const { data: ped } = await sb.from("pedidos").select("*").eq("id", pedidoId).single();
   const { data: p } = await sb.from("projetos").select("*").eq("id", ped.projeto).single();
+  const ac = motorAceita(p?.id);   // pedido antigo de sol retomado: não chama a IA nem o GitHub
+  if (!ac.ok) { await etapa(ped.id, { status: "erro", erro: ac.erro.slice(0, 500), etapa: 1 }); return; }
   try {
     const versaoNova = ped.versao || (p.versao || 0) + 1;
     const ramo = ped.ramo || `estudio/p${ped.id}`;
@@ -184,6 +187,7 @@ async function trabalhar(pedidoId: number, retomar = false) {
 async function publicar(pedidoId: number) {
   const { data: ped } = await sb.from("pedidos").select("*").eq("id", pedidoId).single();
   const { data: p } = await sb.from("projetos").select("*").eq("id", ped.projeto).single();
+  const ac = motorAceita(p?.id); if (!ac.ok) throw new Error(ac.erro);   // nada de merge no main do Estúdio pelo Motor
   if (ped.status !== "aguardando") throw new Error("este pedido não está aguardando aprovação");
   const atual = await shaRamo(p.repo, "main");
   if (atual !== ped.base_sha) throw new Error("o sistema foi atualizado por fora depois desta prévia. Peça um ajuste para o Motor refazer em cima da versão atual");
@@ -220,6 +224,7 @@ Deno.serve(async (req) => {
     const b = await req.json();
     if (b.acao === "abrir") return J(await abrir(b.projeto));
     if (b.acao === "pedido") {
+      const ac = motorAceita(b.projeto); if (!ac.ok) return J({ erro: ac.erro }, ac.status);   // antes de chave, IA ou banco
       if (!CHAVE_IA || !GH) return J({ erro: "Motor ainda não ligado (faltam as chaves)" }, 400);
       const texto = String(b.texto || "").trim().slice(0, 4000); if (!texto) return J({ erro: "pedido vazio" }, 400);
       // pedido em aberto no projeto: a nova mensagem vira AJUSTE dele; senão abre um novo
@@ -232,7 +237,7 @@ Deno.serve(async (req) => {
       EdgeRuntime.waitUntil(trabalhar(id));
       return J({ ok: true, pedido: { id, etapa: 2 } });
     }
-    if (b.acao === "aprovar") { await publicar(Number(b.pedido)); return J(await abrir(b.projeto)); }
+    if (b.acao === "aprovar") { const ac = motorAceita(b.projeto); if (!ac.ok) return J({ erro: ac.erro }, ac.status); await publicar(Number(b.pedido)); return J(await abrir(b.projeto)); }
     if (b.acao === "custo") return J(await custo());
     return J({ erro: "ação desconhecida" }, 400);
   } catch (e) { return J({ erro: String((e as Error).message) }, 500); }

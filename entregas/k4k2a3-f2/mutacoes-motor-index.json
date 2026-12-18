@@ -1,0 +1,22 @@
+[
+[
+"MM4 pedido sem trava",
+"const ac = motorAceita(b.projeto); if (!ac.ok) return J({ erro: ac.erro }, ac.status);   // antes de chave, IA ou banco",
+"// sem trava"
+],
+[
+"MM5 trabalho sem trava",
+"if (!ac.ok) { await etapa(ped.id, { status: \"erro\", erro: ac.erro.slice(0, 500), etapa: 1 }); return; }",
+"// sem trava"
+],
+[
+"MM6 publicar sem trava",
+"const ac = motorAceita(p?.id); if (!ac.ok) throw new Error(ac.erro);   // nada de merge no main do Estúdio pelo Motor",
+"// sem trava"
+],
+[
+"MM7 aprovar sem trava",
+"if (b.acao === \"aprovar\") { const ac = motorAceita(b.projeto); if (!ac.ok) return J({ erro: ac.erro }, ac.status); await publicar(",
+"if (b.acao === \"aprovar\") { await publicar("
+]
+]
