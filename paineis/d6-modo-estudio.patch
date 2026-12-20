@@ -1,0 +1,153 @@
+diff --git a/aprovacao-visual/captura/index.html b/aprovacao-visual/captura/index.html
+index 0cecc43..5bf0f17 100644
+--- a/aprovacao-visual/captura/index.html
++++ b/aprovacao-visual/captura/index.html
+@@ -251,18 +251,25 @@ body.embutido .sim{display:none}
+   "use strict";
+   const K = window.CapturaCore, CT = window.CapturaTela, D = window.DadosFicticios;
+   const $ = (id) => document.getElementById(id);
++  // ---- modo Estúdio (D7, SOL v12): dentro do Estúdio com login real, nada de dados fictícios ----
++  // O Estúdio (index.html) publica window.SOL_VISUAL = { modo: "estudio"|"demonstracao", pessoa: {id, nome} }.
++  const VIS = (() => { try { return window.parent !== window ? window.parent.SOL_VISUAL || null : null; } catch (_) { return null; } })();
++  const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
++  const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
++  if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
++
+   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+   const q = new URLSearchParams(location.search);
+   const EMBUTIDO = q.get("embutido") === "1";
+-  const CHAVE = "sol-d6-captura-v1";
++  const CHAVE = ESTUDIO ? "sol-d6-estudio-captura-v1:" + REAL.id : "sol-d6-captura-v1";
+   const BASE = new URL("sistema-exemplo/", location.href).href;
+   // cadastro FICTÍCIO de projetos (no Estúdio vem da tabela de projetos: campo "Endereço publicado")
+   const CADASTRO = [{ codigo: "EXE", nome: "Sistema Exemplo (fictício)", site: BASE, versao: 12 }];
+-  const pessoa = (id) => D.pessoas.find((p) => p.id === id) || D.pessoas[0];
++  const pessoa = (id) => (REAL && id === REAL.id ? REAL : D.pessoas.find((p) => p.id === id)) || D.pessoas[0];
+   const PODE_ENVIAR = ["revisor", "desenvolvedor"];
+ 
+   const T = {
+-    eu: "ana", url: q.get("url") || BASE + "index.html", como: q.get("como") || "estudio",
++    eu: ESTUDIO ? REAL.id : "ana", url: q.get("url") || BASE + "index.html", como: q.get("como") || "estudio",
+     estudio: { projeto: "EXE", versao: "12", fonte: "Estúdio (projeto aberto)" }, cadastro: CADASTRO,
+     pagina: null, deteccao: null, confirmado: null,
+     anexos: [], enviados: [], tracos: [], cor: "#e5484d", captura: null, regiao: null,
+@@ -591,7 +598,7 @@ body.embutido .sim{display:none}
+         if (Array.isArray(c.cadastro)) T.cadastro = c.cadastro.filter((p) => p && p.codigo);
+         if (c.url) abrirEndereco(c.url); else { detectar(); mostrarVazio("Este projeto não tem endereço publicado", "Cadastre o “Endereço publicado” do projeto ou digite um endereço acima. Também dá para importar um print."); }
+       }
+-      if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = T.eu; permissoes(); }
++      if (m.tipo === "pessoa" && !ESTUDIO && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = T.eu; permissoes(); }
+       if (m.tipo === "abrir" && m.url) abrirEndereco(m.url);
+       if (m.tipo === "marcada" && m.dados) receberDoD6(m.dados);
+     }
+@@ -715,6 +722,7 @@ body.embutido .sim{display:none}
+ 
+   // ---------- pessoa e simulação do Estúdio ----------
+   $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
++  if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
+   $("selPessoa").addEventListener("change", (e) => { T.eu = e.target.value; permissoes(); guardar(); paraD6Pessoa(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
+   function paraD6Pessoa() { if (quadroD6) paraD6({ tipo: "pessoa", pessoa: T.eu }); }
+ 
+@@ -743,8 +751,8 @@ body.embutido .sim{display:none}
+     navigator.serviceWorker.register("sw-compartilhar.js").catch(() => {});
+ 
+   // ---------- início ----------
+-  carregar();
+-  if (q.get("pessoa") && D.pessoas.some((p) => p.id === q.get("pessoa"))) T.eu = q.get("pessoa");
++  carregar(); if (ESTUDIO) T.eu = REAL.id;
++  if (!ESTUDIO && q.get("pessoa") && D.pessoas.some((p) => p.id === q.get("pessoa"))) T.eu = q.get("pessoa");
+   if (q.get("estudio") === "nenhum") T.estudio = null;
+   if (q.get("estudio") === "divergente") T.estudio = { projeto: "EXE", versao: "13", fonte: "Estúdio (pedido em prévia)" };
+   // no Estúdio: tudo que não é tela do próprio Estúdio abre isolado; o endereço e o projeto vêm do Estúdio
+diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
+index 1a05c75..0e3fef3 100644
+--- a/aprovacao-visual/prototipo/index.html
++++ b/aprovacao-visual/prototipo/index.html
+@@ -300,8 +300,15 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+   "use strict";
+   const C = window.AprovacaoCore, D = window.DadosFicticios;
+   const $ = (id) => document.getElementById(id);
++  // ---- modo Estúdio (D7, SOL v12): dentro do Estúdio com login real, nada de dados fictícios ----
++  // O Estúdio (index.html) publica window.SOL_VISUAL = { modo: "estudio"|"demonstracao", pessoa: {id, nome} }.
++  const VIS = (() => { try { return window.parent !== window ? window.parent.SOL_VISUAL || null : null; } catch (_) { return null; } })();
++  const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
++  const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
++  if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
++
+   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+-  const CHAVE = "sol-d6-aprovacao-visual-v1";
++  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
+   const CORES = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#2f6bff", "#0f1b33"];
+   const q = new URLSearchParams(location.search);
+   if (q.get("novo") === "1") try { localStorage.removeItem(CHAVE); localStorage.removeItem("sol-d6-rascunhos-v1"); } catch (_) {}
+@@ -312,18 +319,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)); return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+     catch (_) { return "fnv:" + C.fnv(txt); }
+   }
+-  const pessoa = (id) => D.pessoas.find((p) => p.id === id) || { id, nome: id, cor: "#8a97b2", rotulo: "" };
++  const pessoa = (id) => (REAL && id === REAL.id ? REAL : D.pessoas.find((p) => p.id === id)) || { id, nome: id, cor: "#8a97b2", rotulo: "" };
++  const PARTICIPANTES = () => (ESTUDIO ? { [REAL.id]: "revisor" } : { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" });
+   const inicial = (id) => esc(pessoa(id).nome[0] || "?");
+   const hora = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (_) { return iso; } };
+ 
+   // ---------- estado da tela ----------
+-  const T = { revs: {}, ativa: null, eu: q.get("como") || "ana", modo: q.get("modo") || "marcar", alt: "proposta",
++  const T = { revs: {}, ativa: null, eu: ESTUDIO ? REAL.id : q.get("como") || "ana", modo: q.get("modo") || "marcar", alt: "proposta",
+     ferr: "caneta", cor: CORES[0], esp: 4, dedoDesenha: true, penVista: false, espaco: false, visorAtivo: 0,
+     marcando: q.get("ferramentas") === "1", alvo: "proposta", pend: { img: null, audio: null } };
+   const r = () => T.revs[T.ativa];
+   const tic = () => { if (r()) r().estado.relogio = new Date().toISOString(); };
+ 
+   async function semear() {
++    if (ESTUDIO) {   // modo Estúdio: começa com uma revisão vazia do projeto aberto; as telas entram por print, captura ou importação
++      const proj = (VIS.projeto && String(VIS.projeto)) || "Estúdio";
++      T.revs["REV-0001"] = C.criarRevisao({ id: "REV-0001", titulo: "Revisão visual · " + proj, projeto: proj, criado_por: REAL.id, participantes: PARTICIPANTES() });
++      return;
++    }
+     for (const def of D.revisoes) {
+       const rev = C.criarRevisao({ id: def.id, titulo: def.titulo, projeto: def.projeto, criado_por: "bruno",
+         participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" }, relogio: "2026-12-20T09:00:00-03:00" });
+@@ -340,7 +353,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     try {
+       const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return false;
+       for (const k in o.revs) T.revs[k] = C.abrirRevisao(o.revs[k]);
+-      T.ativa = o.ativa; if (!q.get("como")) T.eu = o.eu || T.eu; return true;
++      T.ativa = o.ativa; if (!q.get("como") && !ESTUDIO) T.eu = o.eu || T.eu; return true;
+     } catch (e) { aviso("Dados salvos recusados: " + (e.motivo || e.message), true); T.revs = {}; return false; }
+   }
+ 
+@@ -738,6 +751,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+   function abrirRev(id) { if (!T.revs[id]) return; T.ativa = id; document.body.classList.remove("menu"); T.alt = "proposta"; document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === "proposta")); restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar(); }
+   $("listaRev").addEventListener("click", (e) => { const b = e.target.closest("[data-rev]"); if (b) abrirRev(b.dataset.rev); });
+   $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
++  if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
+   $("selPessoa").addEventListener("change", (e) => { guardarRascunho(true); T.eu = e.target.value; salvar(); restaurarRascunho(); renderPainel(); montarVisores(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
+   $("btMenu").addEventListener("click", () => document.body.classList.toggle("menu"));
+   $("btPainel").addEventListener("click", () => {
+@@ -763,7 +777,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+   document.querySelectorAll("[data-abre]").forEach((b) => b.addEventListener("click", () => { abrirCard(b.dataset.abre, b.closest(".card").classList.contains("fechado")); guardarRascunho(); }));
+ 
+   // ---------- rascunhos automáticos (por pessoa e por tela) ----------
+-  const CHAVE_R = "sol-d6-rascunhos-v1"; let tR = null;
++  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id : "sol-d6-rascunhos-v1"; let tR = null;
+   const lerR = () => { try { return JSON.parse(localStorage.getItem(CHAVE_R) || "{}") || {}; } catch (_) { return {}; } };
+   function guardarRascunho(agora) { if (!T.ativa || T.restaurando) return; clearTimeout(tR); if (agora) gravarRascunho(); else tR = setTimeout(gravarRascunho, 350); }
+   function gravarRascunho() {
+@@ -831,7 +845,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     if (m.destino !== "sol-d6") return;
+     if (m.tipo === "abrir" && T.revs[m.revisao]) abrirRev(m.revisao);
+     if (m.tipo === "modo" && ["marcar", "lado", "alternar"].includes(m.modo)) escolherModo(m.modo);
+-    if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
++    if (m.tipo === "pessoa" && !ESTUDIO && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
+     if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
+     if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
+     if (m.tipo === "importar") importarCaptura(m.dados || {});
+@@ -849,7 +863,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+       const id = "CAP-" + String(n).padStart(4, "0");
+       const alvo = (d.projeto ? " · " + d.projeto : "") + (d.versao ? " v" + d.versao : "");
+       const rev = C.criarRevisao({ id, titulo: "Tela capturada" + alvo, projeto: d.projeto || "não identificado", criado_por: T.eu,
+-        participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" } });
++        participantes: PARTICIPANTES() });
+       const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
+       const v = rev.importarVersao(T.eu, { papel: "proposta", imagem: d.imagem, hash: h, largura: im.naturalWidth || null, altura: im.naturalHeight || null,
+         rotulo: d.regiao ? "Região capturada (original)" : "Tela capturada (original)", origem: [d.metodo || "captura", d.url || ""].filter(Boolean).join(" · ") });

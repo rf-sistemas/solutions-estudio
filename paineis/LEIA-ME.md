@@ -1,14 +1,17 @@
 # Painéis redimensionáveis do Estúdio — Demanda 20 (D7)
 
 Pedido da Joana (coordenação geral) a partir do print do Renato, 20/12/2026. Ramo exclusivo `claude/d7-paineis-estudio`.
-**Situação: INTEGRADO NO RAMO (SOL v11).** O Renato aprovou a prévia em 20/12/2026 às 16:30 UTC. As 3 linhas de `integracao.patch` foram aplicadas no `index.html` deste ramo. Não houve merge, publicação nem implantação: publicar continua sendo decisão do Renato.
+
+> **SOL v12 (integração visual, ramo `claude/d7-integracao-visual`):** ver `paineis/INTEGRACAO-VISUAL.md`.
+
+**Situação: PUBLICADO como SOL v11** (PR #6, merge 418354e, 20/12/2026), depois da aprovação do Renato às 16:30 UTC.
 
 ## O que o componente faz
 
 | # | Pedido | Como ficou |
 |---|--------|-----------|
 | 1 | Divisórias verticais móveis | As duas divisórias (menu \| conversa \| prévia) arrastam. Linha fina com uma alça; a área de toque é larga. |
-| 2 | Redimensionar os três painéis | Menu de 72 a 480 px (abaixo de 160 px vira modo ícones); conversa com no mínimo 340 px; prévia com no mínimo 300 px. |
+| 2 | Redimensionar os três painéis | Menu de 72 a 480 px (abaixo de 160 px vira modo ícones); conversa com no mínimo 340 px; prévia com no mínimo 388 px na SOL v12 (era 300 na v11; 388 = mínimo das ferramentas do D6). |
 | 3 | Ocultar, reabrir e maximizar | Cada painel tem botões no canto superior direito: ocultar (—) e maximizar/voltar. Painel oculto deixa uma aba na borda para reabrir. "Restaurar padrão" (↺) fica no menu. |
 | 4 | Redistribuição automática | Ao ocultar, maximizar ou mudar o tamanho da janela, o espaço vai para os painéis abertos. Nunca fica nenhum painel aberto a menos. |
 | 5 | Mouse, dedo e caneta | Pointer Events, com `touch-action:none` e captura do ponteiro. Em tela de toque, a área da divisória tem 28 px e os botões têm 36 px. Também funciona pelo teclado: setas (Shift = passo maior), Home/End e Enter (padrão). Duplo clique volta ao padrão. |
