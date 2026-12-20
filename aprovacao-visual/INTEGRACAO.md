@@ -314,3 +314,19 @@ abrindo na versão anterior, exceto: comparações novas (cadeia SHA-256) não a
 
 **Recomendação ao D7:** no Sair, apagar também o IndexedDB `sol-d6-armazem`; se os atalhos devem sobreviver ao Sair (E7-7),
 excluir `sol-d6-estudio-atalhos-v1:` do padrão `/^sol-d6-/`.
+
+## 15. Etapa 8 · Marcações e voz viram demandas (PROPOSTA — sem patch)
+
+Ramo `claude/d6-etapa8-demandas` (a partir de `fc5bddd`, que não muda). Somente protótipo e simulação: **não há patch para a SOL**
+nesta etapa e nada deve ser integrado antes da aprovação. Documento: `demandas/PROPOSTA-ETAPA8.md`.
+
+Proposta para quando for aprovada:
+
+| Quem | O quê |
+|---|---|
+| D7 | uma linha no `index.html` carregando a ponte da etapa 8 (a ser entregue pelo D6 como patch, como nas etapas 3–7), com a mesma `data-revisores` |
+| D4 | rota `POST/GET /estudio/v1/aprovacoes`, tabelas do C-2 (`demandas/c2/c2-aprovacoes-proposta.sql`), guarda do Maestro e os 2 pontos de compatibilidade do canal |
+| D4 | IAP real para a transcrição (só com o consentimento registrado) |
+| D8 | nenhum componente alterado |
+
+**Reversão:** nada a reverter na SOL. O protótipo grava só na memória da página.
