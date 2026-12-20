@@ -1,7 +1,7 @@
 # Painéis redimensionáveis do Estúdio — Demanda 20 (D7)
 
 Pedido da Joana (coordenação geral) a partir do print do Renato, 20/12/2026. Ramo exclusivo `claude/d7-paineis-estudio`.
-**Situação: PRÉVIA. O componente ainda NÃO está ligado ao Estúdio** (o `index.html` não foi alterado). A integração só acontece depois da aprovação do Renato.
+**Situação: INTEGRADO NO RAMO (SOL v10).** O Renato aprovou a prévia em 20/12/2026 às 16:30 UTC. As 3 linhas de `integracao.patch` foram aplicadas no `index.html` deste ramo. Não houve merge, publicação nem implantação: publicar continua sendo decisão do Renato.
 
 ## O que o componente faz
 
@@ -28,27 +28,29 @@ De 761 a 1280 px (tablet na horizontal), a prévia deixa de ser gaveta sobrepost
 | `paineis/estudio-paineis.css` | novo: o estilo, que só vale com `body.ep-ativo` |
 | `paineis/gerar-previa.mjs` | novo: gera a prévia a partir do `index.html` atual, sem alterá-lo |
 | `paineis/previa.html` | novo: a prévia, gerada |
-| `paineis/integracao.patch` | novo: as 3 linhas para ligar no `index.html`; **só aplicar depois da aprovação** |
-| `testes/paineis/paineis.test.mjs` | novo: 13 testes (3 do núcleo e 10 em navegador real) |
-| `index.html`, D8, Maestro, Sistema MR | **não alterados** |
+| `paineis/integracao.patch` | novo: as 3 linhas que ligam o componente no `index.html` (já aplicadas neste ramo; servem também para a reversão) |
+| `testes/paineis/paineis.test.mjs` | novo: 14 testes (3 do núcleo e 11 em navegador real) |
+| `index.html` | alterado: +1 `<link>`, +1 `<script>`, +1 linha em `iniciar()` e identificação SOL v9 → v10 (rf-versao, rf-data, SISTEMA) |
+| `testes/conta/conta.test.mjs` | PS-17 passa a esperar SOL v10 (só a identificação). A suíte da conta passou 29/29 com o index integrado. |
+| D8, Maestro, Sistema MR | **não alterados** |
 
 ## Testes
 
 ```
 node paineis/gerar-previa.mjs
-node --test testes/paineis/paineis.test.mjs        # resultado em 20/12/2026: 13/13
+node --test testes/paineis/paineis.test.mjs        # resultado em 20/12/2026: 14/14
 ```
 
-## Integração (só depois da aprovação do Renato)
+## Integração (feita neste ramo depois da aprovação)
 
 ```
 git apply paineis/integracao.patch     # +1 <link>, +1 <script>, +1 linha em iniciar()
 ```
-Na integração, também é preciso subir a série do SOL (v9 → v10) nos 4 lugares da identificação.
+A série do SOL subiu de v9 para v10 (rf-versao, rf-data e SISTEMA.versao/data, que alimenta o console e o selo).
 
 ## Procedimento de reversão
 
 1. **Na hora, sem publicar nada:** no console, `EstudioPaineis.desligar()` devolve a tela como era (P-12).
-2. **Depois de integrado:** reverta o commit da integração (`git revert <commit>`) ou rode `git apply -R paineis/integracao.patch`. Isso remove as 3 linhas e o Estúdio volta ao layout anterior. A pasta `paineis/` pode continuar no repositório, porque nada a carrega.
+2. **Depois de integrado:** reverta o commit da integração (`git revert <commit>`). Isso remove as 3 linhas, volta a identificação para SOL v9 e devolve o Estúdio ao layout anterior. O teste P-14 confirma que, sem as 3 linhas, não sobra nada do componente. A pasta `paineis/` pode continuar no repositório, porque nada a carrega.
 3. **Descartar tudo:** apague o ramo `claude/d7-paineis-estudio`. Ele não tem merge nem publicação.
 4. **Preferências salvas:** a chave `sol_paineis_v1:*` no navegador é ignorada quando o componente não está carregado. O componente também mantém em acordo as chaves do próprio Estúdio (`sol_semdev`, `sol_recolhido`), que continuam válidas sem ele.

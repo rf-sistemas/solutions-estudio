@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="9">
-<meta name="rf-data" content="2026-12-18">
+<meta name="rf-versao" content="10">
+<meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio · Prévia dos painéis (Demanda 20)</title>
 <link rel="icon" href="../marca/simbolo.png">
+<link rel="stylesheet" href="../paineis/estudio-paineis.css">
 <style>
 /* SOL v4 (OD 014): menu lateral retrátil, conversa ampla com ferramentas, 12 áreas de gestão e ambiente de desenvolvimento. */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -199,7 +200,6 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 .regras{list-style:none;font-size:12.5px;color:var(--cinza);margin-top:6px}.regras li::before{content:"○ "}.regras li.ok{color:#14a05a}.regras li.ok::before{content:"✓ "}
 .forca{height:6px;border-radius:4px;background:#e6ebf5;margin-top:8px;overflow:hidden}.forca i{display:block;height:100%;width:0;transition:width .2s}
 </style>
-<link rel="stylesheet" href="../paineis/estudio-paineis.css">
 </head>
 <body>
 <div class="login" id="login">
@@ -270,9 +270,11 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 
 <script src="../ia/cliente-ia-solutions.js"></script>
 <script src="../conta.js"></script>
+<script src="../paineis/estudio-paineis.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 9, data: "2026-12-18" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 10, data: "2026-12-20" };
+/* SOL v10 (20/12/2026, Demanda 20, D7): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
 /* SOL v9 (18/12/2026, N-1 do parecer D3 5f37055): MESMO conteúdo da v8.1 (a693dc8); só a identificação volta à série INTEIRA (v5…v8, contrato
    de identificação dos sistemas: código + série própria de números inteiros). A "8.1" com decimal e entre aspas quebrava o teste do auditor. */
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
@@ -446,6 +448,7 @@ async function iniciar() {
   // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
   $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
   perfilPreencher();
+  if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: demo ? "demonstracao" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) });   // Demanda 20 (D7): painéis redimensionáveis
   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
   const salvo = guarda.ler("projeto", null);
   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
@@ -1020,7 +1023,6 @@ if (LOCAL && QS.get("token")) { sessao = { access_token: QS.get("token") }; $("l
 else if (LOCAL && QS.get("demo")) { demo = true; $("login").style.display = "none"; iniciar(); }
 else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; setTimeout(iniciar, 0); } } catch (_) {}
 </script>
-<script src="../paineis/estudio-paineis.js"></script>
 <script>
 /* PRÉVIA da Demanda 20 (D7): não é o Estúdio publicado. Modo demonstração, dados de exemplo, nada é gravado no banco. */
 (function () {

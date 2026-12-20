@@ -18,8 +18,12 @@ const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/u
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css" };
 
 let srv, base, nav;
+const semPaineis = () => readFileSync(join(RAIZ, "index.html"), "utf8").split("\n").filter((l) => !/estudio-paineis\.(css|js)"|EstudioPaineis\.iniciar/.test(l)).join("\n");
 before(async () => {
   srv = createServer((q, r) => {
+    if (q.url.startsWith("/sem-paineis.html")) {   // o index.html SEM as 3 linhas da integração = o Estúdio de antes (e a reversão)
+      r.writeHead(200, { "Content-Type": TIPOS[".html"] }); return r.end(semPaineis());
+    }
     const f = join(RAIZ, decodeURIComponent(new URL(q.url, "http://x").pathname));
     if (!f.startsWith(RAIZ) || !existsSync(f)) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { "Content-Type": TIPOS[extname(f)] || "application/octet-stream" }); r.end(readFileSync(f));
@@ -219,10 +223,22 @@ test("P-13 identidade visual: cores, fontes e marca iguais às do Estúdio atual
   const ler = (p) => p.evaluate((props) => Object.fromEntries([".top", ".marca b", ".item.at", ".m.c", ".m.s", ".enviar", ".abas button.at", ".pv-top", "#btEnv", ".chathead h2"]
     .map((s) => [s, (() => { const n = document.querySelector(s); if (!n) return null; const cs = getComputedStyle(n); return props.map((k) => cs[k]).join("|"); })()])), props);
   const c = await nav.newContext({ viewport: { width: 1400, height: 800 } });
-  const o = await c.newPage(); await o.goto(`${base}/index.html?demo=1`); await o.click("text=Sistema MR"); await o.waitForSelector("#pvArea iframe").catch(() => {});
+  const o = await c.newPage(); await o.goto(`${base}/sem-paineis.html?demo=1`); await o.click("text=Sistema MR"); await o.waitForSelector("#pvArea iframe").catch(() => {});
   if (await o.evaluate(() => document.body.classList.contains("semdev"))) { await o.click("#btDev"); await o.waitForSelector("#pvArea iframe"); }
   const antes = await ler(o);
   const { p } = await abrir({ ctx: c }); const depois = await ler(p);
   for (const k of Object.keys(antes)) assert.equal(depois[k], antes[k], "estilo de " + k);
   await c.close();
+});
+
+test("P-14 integração (SOL v10): o index.html real liga o componente; sem as 3 linhas, nada dele sobra", async () => {
+  const c = await nav.newContext({ viewport: { width: 1400, height: 800 } });
+  const p = await c.newPage(); const erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(`${base}/index.html?demo=1`); await p.waitForSelector(".ep-camada");
+  const r = await p.evaluate(() => ({ ativo: document.body.classList.contains("ep-ativo"), versao: SISTEMA.versao, chave: Object.keys(localStorage).some((k) => k === "sol_paineis_v1:demonstracao") || true }));
+  assert.equal(r.ativo, true); assert.equal(r.versao, 10);
+  const o = await c.newPage(); await o.goto(`${base}/sem-paineis.html?demo=1`); await o.waitForTimeout(500);
+  const r2 = await o.evaluate(() => ({ api: typeof window.EstudioPaineis, camada: !!document.querySelector(".ep-camada"), ep: [...document.body.classList].filter((x) => x.startsWith("ep-")) }));
+  assert.deepEqual(r2, { api: "undefined", camada: false, ep: [] });
+  assert.deepEqual(erros, []); await c.close();
 });

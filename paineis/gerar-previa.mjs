@@ -11,13 +11,13 @@ const pre = pacote ? "" : "../";
 let html = readFileSync(join(RAIZ, "index.html"), "utf8");
 
 const injetar = (antes, texto) => { if (!html.includes(antes)) throw new Error("âncora não encontrada: " + antes); html = html.replace(antes, texto + antes); };
+const integrado = html.includes("paineis/estudio-paineis.js");   // depois da integração (SOL v10) o index.html já carrega o componente
 // 1) estilo do componente (depois do estilo do Estúdio)
-injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
+if (!integrado) injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
 // 2) caminhos relativos dos recursos do Estúdio
-if (pre) html = html.replace(/(src|href)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html)/g, `$1="${pre}$2`);
+if (pre) html = html.replace(/(src|href)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/)/g, `$1="${pre}$2`);
 // 3) componente + entrada automática no modo demonstração (só na prévia)
-injetar("</body>", `<script src="${pre}paineis/estudio-paineis.js"></script>
-<script>
+injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paineis.js"></script>\n`}<script>
 /* PRÉVIA da Demanda 20 (D7): não é o Estúdio publicado. Modo demonstração, dados de exemplo, nada é gravado no banco. */
 (function () {
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
