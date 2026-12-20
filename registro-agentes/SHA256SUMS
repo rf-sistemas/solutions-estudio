@@ -1,3 +1,4 @@
+6d9907322d0ceb00800aa2551ffef7c5427b1894381cc15e3c9bf97e2906c62b  ./ANCORA.json
 da055d988105812f3111f67618134a27905489573adc2f763f72fb16c3a4c28f  ./CORRECAO-T1.md
 bffd9ec99af38c0fe8867f320da4b465bf5fe99bd06bff591b56a8986b2fbb4b  ./CORRECOES-HISTORICO.json
 f845c5b0b3f0281aea6d922a238e805a89c8ebb71ef7fbb0e671f2a1bb642f02  ./ISOLAMENTO-GITHUB.md
@@ -25,7 +26,9 @@ d2c85b348b679c07e8a067591e78675df25e45eae6dc77cf8d6cd94c4378b27b  ./evidencias/g
 384c709f25e81b768e5be17a8d1e40127414a967aa141ef9fca00a982aa3f1a1  ./evidencias/hml-20261220T1427Z.json
 19a1459bb040d5cd59cd1c04f6e4bbc7e45b2d238d008fe0bc325b3939662efa  ./evidencias/m1-rodada-local.json
 13dc8fbdbcb1515a2f5a217553aa12f42950641f9491e9bf33b34e035e291822  ./evidencias/testes.txt
-9aff64e219beb2a6b0059fbc6b93465d8b5d87e8b20f5c768587d06a43a93dcf  ./evidencias/validar.json
+ed14debd23398ecf438aad2872c602427ab4f39885d5ceec3d86c15a813c8ed5  ./evidencias/validar-base-anterior.txt
+cb0f75c59a116e3c2df0f36accf9b27e0f9d349ede23e9f64671e104dcf0464a  ./evidencias/validar-base-inexistente.txt
+ad85751893af0418a2d10f61a1f82298b67702b8326c6b94342db326a7acce62  ./evidencias/validar.json
 9a66edaee8b03122a2de6107ad34dac4f0f3b663a7699e601d61ef9f76b58448  ./isolamento/g1-solutions-estudio-main.json
 9fd2637fe94fe3f1bdfa84f46dcd5cdb6399592ac687da2d3d345ef8756b8258  ./isolamento/g1-solutions-estudio-ramos.json
 61ad0ff5829c4f7b6d80adbf9d781b814eedcf64ad550866eaac4da6ed66ffd6  ./isolamento/g4-exemplo-solutions-tests-d3.json
@@ -33,7 +36,7 @@ d2c85b348b679c07e8a067591e78675df25e45eae6dc77cf8d6cd94c4378b27b  ./evidencias/g
 5c6db3bc64cb80bb18da16a1556a4bc851f386ac853bcd7f4c004f03f44d875e  ./m1/CONSUMO-M1.md
 2c5a3449de92830a0945ae0ab9f30486d8a69224c003f7848a6fabe2caa8e205  ./m1/consumo.mjs
 02f0412ae01db3a95d62acf29ae4c0b60bb4a5718e622bf531a10423a08dddc1  ./m1/m1.mjs
-43a7b98ad219f22f3c438226aadcde46e3d8aef600b9956536305008eb7fbb0e  ./m1/registro-m1.yml
+6d33fe2729d5917ae274f77af5e2e58547cb386668f5e7a9d12340319df28d3d  ./m1/registro-m1.yml
 c0dfdd30e2f346bed1e63594c706ac29f12f89fd150ab8992e4b8e6b5a8e17c0  ./registro-core.mjs
 d2569f23d2bc99f788c4b26cf1cd7e89a10e97ee5aa0864d15848cce59219db7  ./registro.mjs
 2db7565b18ad9bff399d034a2f6803e7c936c9615b565e852c0130a85e76332c  ./testes/apoio.mjs

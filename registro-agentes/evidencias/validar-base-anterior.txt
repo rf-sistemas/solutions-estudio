@@ -1,0 +1,8 @@
+{
+ "ok": false,
+ "agentes": 5,
+ "base": "f17a2cc",
+ "erros": [
+  "base f17a2cc é anterior à âncora 2709aca2ce87 (o histórico antes dela foi regravado uma única vez: use a âncora ou o comando correcoes)"
+ ]
+}

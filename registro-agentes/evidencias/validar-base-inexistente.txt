@@ -1,0 +1,8 @@
+{
+ "ok": false,
+ "agentes": 5,
+ "base": "naoexiste123",
+ "erros": [
+  "base inexistente: naoexiste123"
+ ]
+}

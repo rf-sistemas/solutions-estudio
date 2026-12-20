@@ -1,0 +1,7 @@
+{
+ "versao": "REGISTRO-ANCORA/1",
+ "commit": "2709aca2ce872646093c8aae9cb2a21a7018d302",
+ "desde": "DEV102 etapa 2, entrega 4 (D7)",
+ "motivo": "C-3 do parecer do D3 (66a4c42): a regravação única de datas listada em CORRECOES-HISTORICO.json termina aqui. A validação parte deste commit e uma base anterior é recusada; o histórico só cresce daqui em diante.",
+ "_leia": "Trocar a âncora é mudança de governança: só com autorização do Renato, em commit próprio."
+}

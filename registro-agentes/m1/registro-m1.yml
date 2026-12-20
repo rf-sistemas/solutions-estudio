@@ -20,7 +20,7 @@ concurrency:
   group: registro-m1
   cancel-in-progress: false
 env:
-  ANCORA: "__ANCORA_SHA__"
+  ANCORA: "2709aca2ce872646093c8aae9cb2a21a7018d302"
   ROTEAMENTO_SHA: "8eb7f9ba33bb57b53b7cd5a552f393a3d2d40381"
 jobs:
   m1:
