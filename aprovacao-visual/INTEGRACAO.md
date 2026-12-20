@@ -1,7 +1,9 @@
 # Integração do D6 no Solutions Estúdio · guia único para D7 e D8
 
 **Demanda nº 20 · etapas 1 a 4 e complemento APROVADOS pelo Renato (20/12/2026) para integração e testes.**
-**Código definitivo: commit `1922bd5`** (ramo `claude/d6-aprovacao-visual`). Os commits seguintes deste ramo só mudam documentos e saídas de teste.
+**Código definitivo: commit `1922bd5`** (ramo `claude/d6-aprovacao-visual`).
+**Delta posterior: privacidade do ditado** (apontamento do D4 `49e7e84`), seção 10: 1 módulo novo + 1 patch aplicado **depois** dos dois
+anteriores. Não muda nada da integração das etapas 1–4.
 
 Este documento **substitui** as instruções anteriores (`ENTREGA-D7.md` da etapa 3, a seção “Etapa 4 — ainda não integrar” e as
 seções de integração dos LEIA-ME). Em caso de dúvida, vale este arquivo.
@@ -26,7 +28,8 @@ Tudo fica em `aprovacao-visual/`. No arquivo principal entram **2 linhas**, nada
 | Sistema fictício só para demonstração e testes | `captura/sistema-exemplo/` | 4 |
 | Adaptador para o fluxo do D8 (desligado) | `integracao/adaptador-d8.js` | 2 |
 | Linhas do arquivo principal | `integracao/sol-v11-d6.patch`, `integracao/sol-v11-captura.patch` | 3, 4 |
-| Ensaio da integração | `integracao/ensaiar-sol-v11.sh` | 3–4 |
+| Ensaio da integração | `integracao/ensaiar-sol-v11.sh` | 3–4 + ditado |
+| Ditado com privacidade (microfone da conversa) | `ditado/ditado-privado.js`, `integracao/sol-v11-ditado.patch` | delta D4 |
 
 ## 2. Passo a passo para o D7 (arquivo principal)
 
@@ -130,17 +133,60 @@ node --test aprovacao-visual/teste/captura.test.cjs       # núcleo da captura
 bash aprovacao-visual/teste/mutacoes.sh                   # mutações (marcação, adaptador e captura)
 node aprovacao-visual/teste/tela-e2e.mjs                  # tela da marcação (Chrome)
 node aprovacao-visual/teste/captura-e2e.mjs               # tela da captura (Chrome, http local)
-bash aprovacao-visual/integracao/ensaiar-sol-v11.sh       # integração das 2 linhas numa cópia do main
+node --test aprovacao-visual/teste/ditado.test.cjs        # núcleo do ditado (delta D4)
+node aprovacao-visual/teste/ditado-e2e.mjs                # ditado na página de demonstração (Chrome)
+bash aprovacao-visual/integracao/ensaiar-sol-v11.sh       # integração das 2 linhas + delta do ditado numa cópia do main
 ```
-Resultados no commit aprovado: 24/24 · 8/8 · 19/19 · 38/38 · 27/27 · 22/22 · ENSAIO OK. Saídas em `saidas/`.
+Resultados no commit aprovado: 24/24 · 8/8 · 19/19 · 38/38 · 27/27 · 22/22 · ENSAIO OK. Com o delta do ditado: núcleo 12/12,
+mutações 46/46 (M39–M46 no ditado), ditado 12/12 e 14/14 na SOL v11, ensaio OK com os 3 patches. Saídas em `saidas/`.
 
 ## 8. Testes reais com o Renato (mantidos abertos)
 
 - **P-01** — S Pen num Galaxy Tab real (12 passos).
 - **P-02** — captura no aparelho real: Chrome/Edge no Dell 2 em 1, Compartilhar e Colar no Galaxy Tab, Sistema MR aberto isolado.
+- **P-03** — ditado no aparelho real: o que cada navegador informa (local/baixar/externo) no Dell e no Galaxy Tab.
 Roteiros em `PENDENCIAS.md`. Não bloqueiam a integração.
 
 ## 9. Para virar produto (depende de autorização)
 
 Guardar imagens, áudios, pacotes e pedidos no Supabase (hoje: navegador; **nada foi criado no banco**); pessoa autenticada no
 lugar das fictícias; cadeia com SHA-256 no lugar do FNV-1a; ligar o adaptador do D8. Publicação continua bloqueada.
+
+## 10. Delta: privacidade do ditado (apontamento do D4 `49e7e84`, seção 4)
+
+**Problema apontado.** O microfone da conversa (`#tMic`, função `ligarVoz()` do `index.html`) usava o reconhecimento de voz do
+navegador sem pedir processamento local. No Chrome e no Edge, isso envia a voz ao serviço do fabricante (Google / Microsoft).
+O comentário “sem custo, sem servidor” estava impreciso. **A gravação de áudio** (abas “Marcar alterações” e “Navegar e capturar”)
+é outra função, grava no próprio navegador e **não muda**.
+
+**O que passa a acontecer** (`ditado/ditado-privado.js`, sem rede própria, sem servidor, sem banco):
+
+| Situação | Comportamento |
+|---|---|
+| Aparelho novo | ditado **desligado**; o 1º toque explica e pergunta “Ligar o ditado?” (nada é consultado antes) |
+| Navegador reconhece no aparelho (`SpeechRecognition.available(...) = "available"`) | dita com `processLocally = true`, **sem** janela; botão com `data-processamento="local"` |
+| Pacote de voz pt-BR pode ser baixado (`"downloadable"`) | pergunta antes; “Baixar e ditar no aparelho” chama `SpeechRecognition.install` e dita local |
+| Só serviço externo (`"unavailable"`) ou navegador que não informa | **avisa antes**, nomeando o serviço provável, e só dita com consentimento: “Não usar” / “Só desta vez” / “Sempre neste aparelho” |
+| Local falha ao começar (`service-not-allowed`, `language-not-supported`) | não cai para o externo sozinho: pede consentimento |
+| Navegador sem ditado | botão desligado, com o motivo e a indicação de gravar áudio |
+
+- Preferência só no aparelho (`localStorage["sol-ditado-v1"]`). “Só desta vez” **nunca** é gravado. Preferência ilegível volta a
+  desligado. Mudou o texto do aviso → `VERSAO_AVISO` sobe e o consentimento é pedido de novo.
+- Opções: botão direito, ou tocar e segurar (tablet / tela touch do Dell): retirar a autorização externa, ligar ou desligar.
+- O ditado só escreve na caixa de texto da conversa; nunca preenche transcrição de áudio gravado.
+
+**Passo a passo do D7** (depois dos passos da seção 2, sem refazê-los):
+```
+git checkout origin/claude/d6-aprovacao-visual -- aprovacao-visual
+git apply aprovacao-visual/integracao/sol-v11-ditado.patch
+bash aprovacao-visual/integracao/ensaiar-sol-v11.sh <seu-ramo>
+```
+O patch faz duas coisas no `index.html`: (1) +1 linha `<script src="aprovacao-visual/ditado/ditado-privado.js"></script>`, logo depois
+da linha da captura; (2) `ligarVoz()` passa de 13 para 4 linhas e delega ao módulo, com o mesmo nome e a mesma chamada. Se o módulo
+não carregar, o microfone fica **desligado** (nunca volta ao ditado antigo). Esperado no ensaio: `index.html` com **+6/−13** no total.
+
+**Reversão:** `git apply -R aprovacao-visual/integracao/sol-v11-ditado.patch` (só o ditado volta ao código anterior; as etapas 1–4 ficam).
+
+**Limitações que continuam:** o reconhecimento local depende do navegador e da versão (Chrome/Edge recentes no Windows; no Android,
+conforme o Chrome e a Samsung); onde o navegador não informa, o Estúdio trata como externo e pede consentimento. O D6 não consegue
+garantir o que o serviço do fabricante faz com o áudio: o aviso diz isso e recomenda não ditar dados sensíveis. Roteiro real: P-03.

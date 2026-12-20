@@ -4,6 +4,7 @@
 # 2) aplica integracao/sol-v11-d6.patch (1 linha no index.html) na cópia;
 # 3) roda os testes do D7 (painéis e conta) e do D6 na cópia, servida por http (origem real, não file://).
 # 4) etapa 4 (aprovada): aplica também integracao/sol-v11-captura.patch (+1 linha) e roda a captura na cópia. Guia: INTEGRACAO.md.
+# 5) delta do ditado (apontamento do D4 49e7e84): aplica integracao/sol-v11-ditado.patch (+4/−13) e roda tudo de novo, mais o ditado.
 # Uso: bash aprovacao-visual/integracao/ensaiar-sol-v11.sh [ref-do-main]   (padrão origin/main; precisa de Node 22, python3 e Chrome)
 # A suíte da conta (do D7/D1) usa playwright e o SDK supabase-js 2.120.0 em /opt/npm-tools (ou SDK_JS=<caminho>), como no ambiente deles.
 set -uo pipefail
@@ -49,5 +50,16 @@ if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" SOL_V11_OUTRA="http://
 if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/captura-e2e.mjs --so-v11 >"$TMP/k2.txt" 2>&1); then ok "captura na SOL v11: $(tail -1 "$TMP/k2.txt")"; else erro "captura na SOL v11"; grep FAIL "$TMP/k2.txt"; fi
 grep -E "^(PASS|FAIL)" "$TMP/k2.txt" | sed 's/^/      /'
 
-echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
+echo "== delta do ditado (apontamento do D4 49e7e84): desligado por padrão, local primeiro, consentimento antes do externo"
+(cd "$COPIA" && git apply --check aprovacao-visual/integracao/sol-v11-ditado.patch && git apply aprovacao-visual/integracao/sol-v11-ditado.patch) && ok "patch do ditado aplica depois dos 2 anteriores" || erro "patch do ditado não aplica"
+n=$(cd "$COPIA" && git diff --numstat index.html | awk '{print $1"+/"$2"-"}'); [ "$n" = "6+/13-" ] && ok "index.html no total: $n (2 linhas das etapas 3 e 4 + ditado: 1 linha de script e ligarVoz() de 13 para 4 linhas)" || erro "index.html mudou além do previsto ($n)"
+(cd "$COPIA" && node --test testes/paineis/paineis.test.mjs >"$TMP/p3.txt" 2>&1) && ok "painéis do D7 com o ditado: $(grep -E '^# pass' "$TMP/p3.txt" | awk '{print $3}') aprovados" || erro "painéis do D7 com o ditado"
+(cd "$COPIA" && SDK_JS="${SDK_JS:-/opt/npm-tools/node_modules/@supabase/supabase-js/dist/umd/supabase.js}" node --test testes/conta/conta.test.mjs >"$TMP/c3.txt" 2>&1) && ok "conta com o ditado: $(grep -E '^# pass' "$TMP/c3.txt" | awk '{print $3}') aprovados" || { erro "conta com o ditado"; grep -E "^not ok" "$TMP/c3.txt" | head; }
+(cd "$COPIA" && node --test aprovacao-visual/teste/ditado.test.cjs >"$TMP/t.txt" 2>&1) && ok "núcleo do ditado: $(grep -E '^# pass' "$TMP/t.txt" | awk '{print $3}') aprovados" || erro "núcleo do ditado"
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" SOL_V11_OUTRA="http://127.0.0.1:$((PORTA + 1))/" node aprovacao-visual/teste/tela-e2e.mjs --so-v11 >"$TMP/e3.txt" 2>&1); then ok "marcação (etapa 3) igual com o ditado: $(tail -1 "$TMP/e3.txt")"; else erro "marcação com o ditado"; grep FAIL "$TMP/e3.txt"; fi
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/captura-e2e.mjs --so-v11 >"$TMP/k3.txt" 2>&1); then ok "captura (etapa 4) igual com o ditado: $(tail -1 "$TMP/k3.txt")"; else erro "captura com o ditado"; grep FAIL "$TMP/k3.txt"; fi
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/ditado-e2e.mjs --so-v11 >"$TMP/t2.txt" 2>&1); then ok "ditado no microfone da conversa da SOL v11: $(tail -1 "$TMP/t2.txt")"; else erro "ditado na SOL v11"; grep FAIL "$TMP/t2.txt"; fi
+grep -E "^(PASS|FAIL)" "$TMP/t2.txt" | sed 's/^/      /'
+
+echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4) e o ditado com privacidade (delta do D4), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
 [ "$falhas" -eq 0 ]

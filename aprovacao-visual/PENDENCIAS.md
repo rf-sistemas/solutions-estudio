@@ -40,3 +40,24 @@ Registrar: modelo do tablet, versão do Android/One UI, navegador e versão, e u
 | 8 | Galaxy Tab: adicionar à tela inicial; print → Compartilhar → Solutions (Chrome e Samsung Internet) | abre no recorte, com o print | ☐ |
 | 9 | Galaxy Tab: Captura inteligente → Copiar → botão Colar | pede permissão uma vez; abre no recorte | ☐ |
 | 10 | Dell 2 em 1: Capturar (Chrome e Edge), Win+Shift+S → Ctrl+V, desenhar com dedo e com caneta | captura recortada; alvos grandes no toque, normais no touchpad | ☐ |
+
+## P-03 · Ditado com privacidade no aparelho real (delta do D4) — PENDENTE
+
+**Situação:** aberto em 20/12/2026. Depende do D7 aplicar `integracao/sol-v11-ditado.patch`. Enquanto isso, dá para ver em `ditado/demonstracao.html`.
+**Por que está pendente:** o Chrome headless não tem reconhecimento de voz; os testes simulam o navegador e conferem o que o Estúdio pede a ele
+(`processLocally`, `available`, `install`) e quando cada aviso aparece. O que cada navegador real responde só se vê no aparelho.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Dell, Chrome: tocar no microfone da conversa | “Ligar o ditado?”; nada é ouvido antes de escolher | ☐ |
+| 2 | Dell, Chrome: “Ligar o ditado” | dita no aparelho, **ou** pergunta para baixar o pacote, **ou** avisa “a sua voz pode sair do aparelho” (anotar qual) | ☐ |
+| 3 | Dell, Edge: o mesmo do passo 2 | idem, o aviso cita Microsoft (anotar qual caminho) | ☐ |
+| 4 | Se pediu para baixar: “Baixar e ditar no aparelho” | baixa uma vez e dita sem aviso de serviço externo | ☐ |
+| 5 | No aviso externo: “Não usar” | nada é ditado, aviso “Nada foi enviado” | ☐ |
+| 6 | “Só desta vez”, fechar e reabrir o Estúdio, tocar de novo | pergunta de novo | ☐ |
+| 7 | Botão direito (Dell) ou tocar e segurar (tablet) no microfone → “Desligar o ditado” | volta ao “Ligar o ditado?” | ☐ |
+| 8 | Galaxy Tab, Chrome e Samsung Internet: passos 1, 2 e 5 | anotar o caminho de cada navegador | ☐ |
+| 9 | Com o ditado desligado: gravar áudio nas abas de marcação e de captura | grava normalmente, sem aviso do ditado | ☐ |
+
+Registrar: aparelho, sistema, navegador e versão, e qual caminho apareceu (local, baixar, externo).
+
