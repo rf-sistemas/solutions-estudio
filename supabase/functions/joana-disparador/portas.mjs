@@ -13,8 +13,9 @@
 // JS puro (sem import de plataforma): roda na Edge (Deno) e nos testes (Node). Tudo o que toca banco, rede ou segredo chega por deps.
 // deno-lint-ignore-file no-explicit-any
 import { rodada } from "../../../autonomia-d4/coordenacao/disparador.mjs";
+import { tique } from "../../../autonomia-d4/coordenacao/laco.mjs";
 
-export const VERSAO = "joana-disparador 0.1 (laboratório DEV102)";
+export const VERSAO = "joana-disparador 0.2 (laboratório DEV102: + modo ensaio)";
 export const EMISSOR = "joana", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"];
 export const TIPOS = { "dev1-claude": ["executar", "revisar", "informar"], "desenvolvedor-3": ["auditar", "informar"] };
 const RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/;
@@ -75,4 +76,34 @@ export function resumo(r) {
     feitos: (r?.feitos ?? []).map((f) => ({ tarefa: RE_TSK.test(f.tarefa) ? f.tarefa : "?", acao: String(f.acao).slice(0, 30),
       codigo: RE_ORD.test(f?.resultado?.codigo ?? "") ? f.resultado.codigo : null, acionado: f?.resultado?.acionamento?.acionado ?? f?.resultado?.acionado ?? null })),
     para_humano: (r?.paraHumano ?? []).length, recusadas: (r?.recusadas ?? []).length };
+}
+
+/**
+ * MODO ENSAIO (somente leitura) — para o 1º ensaio no HML com o INTERRUPTOR DESLIGADO e para o ensaio V-5:
+ * o mesmo cálculo da rodada (tique do laço do D4 sobre o histórico real da tarefa), mas emitir e retomar viram INTENÇÕES registradas
+ * na resposta; não toma a vez, não grava aviso, não assina, não aciona, não escreve nada. A conferência V-5 (parecer_autenticado) é a
+ * leitura REAL e o resultado sai por ordem. Funciona com ou sem janela (sem janela, as tarefas vêm do pedido, no máximo 5).
+ * Saída só com campos tipados (códigos, ações, etapas do D4, booleanos) — nenhum texto livre do banco, do agente ou do parecer.
+ */
+/** @param {any} deps @param {{ tarefas?: string[], aceitarSemEd25519?: boolean, agora?: () => Date }} [opc] */
+export async function ensaio(deps, opc = {}) {
+  const { tarefas, aceitarSemEd25519 = false, agora } = opc;
+  const p = montarPortas(deps), intencoes = [], v5 = [];
+  const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/, RE_ETAPA = /^[a-z0-9-]{1,40}$/, RE_FIN = /^\[finalidade: ([a-z0-9_-]{1,40})\]/;
+  const ro = {
+    situacao: p.situacao, historico: p.historico, retomaveis: p.retomaveis, ...(p.autoria ? { autoria: p.autoria } : {}),
+    autenticidade: async (c) => { const r = await p.autenticidade(c);
+      v5.push({ codigo: RE_ORD.test(c) ? c : null, autenticado: r?.autenticado === true, so_ed25519: typeof r?.so_ed25519 === "boolean" ? r.so_ed25519 : null }); return r; },
+    emitir: async (o) => { intencoes.push({ acao: "emitir", para: AGENTES.includes(o?.para) ? o.para : "?", tipo: String(o?.tipo ?? "").slice(0, 20),
+      tarefa: RE_TSK.test(o?.tarefa) ? o.tarefa : "?", finalidade: (String(o?.texto ?? "").match(RE_FIN) || [])[1] ?? null }); return { simulado: true }; },
+    retomar: async (id, codigo) => { intencoes.push({ acao: "retomar", codigo: RE_ORD.test(codigo) ? codigo : null }); return { simulado: true }; },
+  };
+  let ligado = false; try { ligado = await p.interruptor(); } catch { ligado = false; }
+  const sit = await p.situacao(), escopo = Array.isArray(sit?.aberta?.escopo) ? sit.aberta.escopo : [];
+  const lista = (Array.isArray(tarefas) && tarefas.length ? tarefas : escopo).filter((t) => RE_TSK.test(t)).slice(0, 5);
+  const r = await tique(ro, lista, { corpo: () => "ensaio", aceitarSemEd25519: aceitarSemEd25519 === true, agora });
+  const passo = (x) => ({ tarefa: x.tarefa, acao: String(x.acao).slice(0, 30), etapa: RE_ETAPA.test(x.etapa ?? "") ? x.etapa : null, referencia: RE_ORD.test(x.referencia ?? "") ? x.referencia : null });
+  return { ensaio: true, escreveu: false, interruptor_ligado: ligado, janela: RE_ORD.test(sit?.aberta?.janela ?? "") ? sit.aberta.janela : null,
+    modo_v5: aceitarSemEd25519 === true ? "transicao" : "estrito", tarefas: lista, intencoes, v5, para_humano: r.paraHumano.map(passo),
+    aguardando: r.feitos.filter((f) => !["emitir", "retomar"].includes(f.acao)).map(passo) };
 }
