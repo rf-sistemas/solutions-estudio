@@ -155,5 +155,22 @@
    "chave": "ponte/v2/chaves/dev1-rotina.json",
    "identidade": "dev1-rotina"
   }
- ]
+ ],
+ "presenca_hml": {
+  "emissor": {
+   "valor": "presente",
+   "fonte": "pts_hml.emissores contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "agente": {
+   "valor": "presente",
+   "fonte": "pts_hml.agentes contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "politica": {
+   "valor": "presente",
+   "fonte": "central_politica contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  }
+ }
 }

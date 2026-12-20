@@ -69,7 +69,7 @@ test("R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na
 // ---------------- fluxos que precisam passar ----------------
 test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código", () => {
   const novo = ag("desenvolvedor-7"); Object.assign(novo, { id: "desenvolvedor-8", apelido: "D8", emissor_pts: "d8-hml" });
-  novo.identidades = [{ ...novo.identidades[0], nome: "d8-rotina" }]; novo.alcance[0].escrita_ramos = ["claude/d8-*"];
+  novo.identidades = [{ ...novo.identidades[0], nome: "d8-rotina" }]; novo.alcance[0].escrita_ramos = ["claude/d8-*"]; delete novo.presenca_hml; // a leitura do HML era do D7
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-8.json"), []);
   const base = [...agentes, copia(novo)];
   const k = par(), d = novo.identidades[0];

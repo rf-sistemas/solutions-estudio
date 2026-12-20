@@ -1,14 +1,16 @@
 {
  "versao": "REGISTRO-M1/1",
- "em": "2026-12-20T14:30:00Z",
+ "em": "2026-12-20T14:50:00Z",
  "registro": {
   "ok": true,
   "agentes": 5,
   "erros": []
  },
  "comparacao": {
-  "ok": true,
-  "divergencias": [],
+  "ok": false,
+  "divergencias": [
+   "hml.central_politica.desenvolvedor-3"
+  ],
   "indisponiveis": 0,
   "itens": [
    {
@@ -65,6 +67,104 @@
    },
    {
     "fonte": "chaves.desenvolvedor-3/d3-hml/e9d05ce8",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.central_politica.desenvolvedor-2",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.central_politica.desenvolvedor-3",
+    "situacao": "divergente",
+    "detalhe": {
+     "hml": {
+      "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
+      "teto_24h": 6,
+      "bloqueado": false,
+      "max_janela": 2,
+      "orcamento_brl_24h": 0,
+      "custo_brl_acionamento": 0
+     },
+     "registro": {
+      "teto_24h": 6,
+      "max_janela": 6,
+      "custo_brl_acionamento": 0,
+      "orcamento_brl_24h": 0,
+      "bloqueado": true,
+      "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização"
+     }
+    }
+   },
+   {
+    "fonte": "hml.central_politica.dev1-claude",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.d3_chaves.d3c1",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.d3_direto.direto-d3c1",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.dev1-claude.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.dev1-claude.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.dev1-claude.politica",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-2.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-2.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-2.politica",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-3.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-3.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-3.politica",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-5.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-5.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-5.politica",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-7.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-7.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-7.politica",
     "situacao": "igual"
    }
   ]
@@ -123,12 +223,10 @@
     },
     {
      "canal": "direto-d3c1",
-     "papel": "alvo",
+     "papel": "principal",
      "acionavel": false,
      "aciona": false,
      "motivos": [
-      "canal não configurado",
-      "canal com estado desconhecido",
       "janela com estado desconhecido",
       "bloqueado na JANELA/2"
      ]
@@ -176,14 +274,6 @@
    "fonte": "CANAL_ATIVO fica no maestro-executor, fora do alcance desta sessão; o canal/v2 está congelado como volta do canal direto (parecer D3 e DESENHO §1)"
   },
   {
-   "item": "desenvolvedor-3.canais.direto-d3c1.habilitado",
-   "fonte": "pts_hml.config d3_direto nasce desligado no T0; em 20/12 10:11 o T0 ainda dependia de autorização (DESENHO §14, b140e89); o HML não é observável desta sessão"
-  },
-  {
-   "item": "desenvolvedor-3.identidades.d3c1",
-   "fonte": "pendente: pendente: par a gerar pelo Renato (Termux) e registrar por documento D3-CHAVE/1 assinado pela passkey (T1); desenho em solutions-tests claude/d1-canal-direto b140e89"
-  },
-  {
    "item": "desenvolvedor-5.identidades.d5-rotina",
    "fonte": "pendente: pendente: nenhum dado do D5 nos repositórios do Estúdio em 20/12/2026; par a gerar no aparelho do Renato, por decisão dele"
   },
@@ -192,5 +282,5 @@
    "fonte": "pendente: pendente: par a gerar no aparelho do Renato (credencial.html), por decisão dele"
   }
  ],
- "codigo": 0
+ "codigo": 1
 }

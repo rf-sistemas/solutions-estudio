@@ -96,6 +96,39 @@
      ]
     }
    }
+  },
+  "presenca": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "valor",
+    "fonte",
+    "conferido_em"
+   ],
+   "description": "presença numa fonte externa (HML): desconhecido = o registro não tem a informação; ausente = a fonte foi lida, com data, e não tem",
+   "properties": {
+    "valor": {
+     "enum": [
+      "presente",
+      "ausente",
+      "desconhecido"
+     ]
+    },
+    "fonte": {
+     "type": "string",
+     "minLength": 1
+    },
+    "conferido_em": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/iso"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
   }
  },
  "properties": {
@@ -241,6 +274,9 @@
        "d3-chave-1"
       ],
       "description": "onde a chave vale de fato; d3-chave-1 = cadeia de documentos assinada pela passkey (o registro só espelha)"
+     },
+     "no_hml": {
+      "$ref": "#/$defs/presenca"
      }
     }
    }
@@ -303,6 +339,15 @@
         "type": "null"
        }
       ]
+     },
+     "identidades": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "description": "alcance por identidade (proposta R-2); ausente = todas as identidades vivas"
      }
     }
    }
@@ -322,6 +367,15 @@
      },
      "prova": {
       "$ref": "#/$defs/prova"
+     },
+     "identidades": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "description": "alcance por identidade (proposta R-2); ausente = todas as identidades vivas"
      }
     }
    }
@@ -345,6 +399,20 @@
        "parar"
       ]
      }
+    },
+    "previstos": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "executar",
+       "revisar",
+       "auditar",
+       "informar",
+       "parar"
+      ]
+     },
+     "description": "tipos depois da ativação; a Central e a delegação não leem"
     }
    }
   },
@@ -434,7 +502,8 @@
        "canal",
        "ordens",
        "importacao",
-       "formato"
+       "formato",
+       "papel"
       ]
      },
      "por": {
@@ -530,6 +599,21 @@
        }
       ]
      }
+    }
+   }
+  },
+  "presenca_hml": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "emissor": {
+     "$ref": "#/$defs/presenca"
+    },
+    "agente": {
+     "$ref": "#/$defs/presenca"
+    },
+    "politica": {
+     "$ref": "#/$defs/presenca"
     }
    }
   }

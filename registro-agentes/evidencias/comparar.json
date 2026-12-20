@@ -1,7 +1,8 @@
 {
- "ok": true,
- "divergentes": 0,
+ "ok": false,
+ "divergentes": 1,
  "indisponiveis": 0,
+ "sem_informacao": 0,
  "itens": [
   {
    "fonte": "central_politica.desenvolvedor-2",
@@ -57,6 +58,104 @@
   },
   {
    "fonte": "chaves.desenvolvedor-3/d3-hml/e9d05ce8",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.central_politica.desenvolvedor-2",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.central_politica.desenvolvedor-3",
+   "situacao": "divergente",
+   "detalhe": {
+    "hml": {
+     "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
+     "teto_24h": 6,
+     "bloqueado": false,
+     "max_janela": 2,
+     "orcamento_brl_24h": 0,
+     "custo_brl_acionamento": 0
+    },
+    "registro": {
+     "teto_24h": 6,
+     "max_janela": 6,
+     "custo_brl_acionamento": 0,
+     "orcamento_brl_24h": 0,
+     "bloqueado": true,
+     "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização"
+    }
+   }
+  },
+  {
+   "fonte": "hml.central_politica.dev1-claude",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.d3_chaves.d3c1",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.d3_direto.direto-d3c1",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.dev1-claude.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.dev1-claude.agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.dev1-claude.politica",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-2.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-2.agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-2.politica",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-3.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-3.agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-3.politica",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-5.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-5.agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-5.politica",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-7.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-7.agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.presenca.desenvolvedor-7.politica",
    "situacao": "igual"
   }
  ]

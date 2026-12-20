@@ -3,7 +3,7 @@
 //   node registro-agentes/registro.mjs validar [--base <ref git>]           confere cada cadastro, o conjunto e (com --base) que o histórico só cresce
 //   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao|acionamento|allowed_signers  imprime o formato que o Maestro já usa
 //   node registro-agentes/registro.mjs comparar --estudio <clone> [--canal <clone do maestro-canal>] [--roteamento <arquivo roteamento.ts>]
-//        compara o que o registro gera com o que está hoje nas fontes (migração gradual: fase M1, só leitura)
+//        [--hml <leitura REGISTRO-HML/1>]  compara o que o registro gera com o que está hoje nas fontes (migração gradual: fase M1, só leitura)
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as R from "./registro-core.mjs";
@@ -56,7 +56,7 @@ export function alcanceDoTs(ts) {
 }
 const der = (pem) => crypto.createPublicKey(pem).export({ type: "spki", format: "der" }).toString("base64");
 
-export function comparar({ estudio, canal, roteamento }, dir = AQUI) {
+export function comparar({ estudio, canal, roteamento, hml }, dir = AQUI) {
   const { escopo, agentes } = carregar(dir), itens = [];
   const item = (fonte, situacao, detalhe) => itens.push({ fonte, situacao, ...(detalhe ? { detalhe } : {}) });
   const ler = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
@@ -94,6 +94,7 @@ export function comparar({ estudio, canal, roteamento }, dir = AQUI) {
 
   // 5. chaves públicas: cada identidade confere com o arquivo de onde veio
   for (const a of agentes) for (const d of a.identidades || []) {
+    if (d.autoridade === "d3-chave-1") continue; // a fonte é o HML (cadeia D3-CHAVE/1): conferida no item 6
     if (!d.assinatura_ed25519 && !(d.impressao && /substitui/.test(d.fonte))) continue;
     const rotulo = `chaves.${a.id}/${d.nome}/${d.impressao.slice(0, 8)}`;
     let txt = null; const m = /^rf-sistemas\/maestro-canal@([^:]+):(\S+)/.exec(d.fonte), p = /^([\w./-]+\.json)/.exec(d.fonte);
@@ -108,8 +109,41 @@ export function comparar({ estudio, canal, roteamento }, dir = AQUI) {
       && (!f.impressao || f.impressao === d.impressao);
     item(rotulo, ok ? "igual" : "divergente");
   }
+  // 6. HML (leitura datada, REGISTRO-HML/1): política viva, chaves D3-CHAVE/1, interruptor do canal direto e presença.
+  //    Distingue "o registro não tem a informação" (sem_informacao) de "o HML foi lido e não tem" (ausente, comparado como valor).
+  let H = null; try { H = hml ? JSON.parse(ler(hml) || "null") : null; } catch { H = null; }
+  if (!H || H.versao !== "REGISTRO-HML/1") item("hml", "indisponivel", hml ? `leitura do HML ilegível: ${hml}` : "leitura do HML não informada (--hml); sem credencial, a M1 não lê o HML");
+  else {
+    const g = R.gerarPolitica(agentes), pv = H.config?.central_politica || {};
+    for (const k of conjunto([...Object.keys(pv), ...Object.keys(g)])) item(`hml.central_politica.${k}`, igual(pv[k], g[k]) ? "igual" : "divergente", igual(pv[k], g[k]) ? null : { hml: pv[k] ?? null, registro: g[k] ?? null });
+    const docs = H.d3_documentos || [], ultimo = new Map(); for (const d of docs) ultimo.set(d.chave_id, d);
+    const idsD3 = agentes.flatMap((a) => (a.identidades || []).filter((d) => d.autoridade === "d3-chave-1").map((d) => ({ a, d })));
+    for (const { d } of idsD3) {
+      const doc = ultimo.get(d.chave_id), reg = d.no_hml?.valor ?? R.DESCONHECIDO, rot = `hml.d3_chaves.${d.chave_id}`;
+      if (reg === R.DESCONHECIDO) { item(rot, "sem_informacao", { hml: doc ? "presente" : "ausente", registro: "desconhecido" }); continue; }
+      if (!doc) { item(rot, reg === "ausente" ? "igual" : "divergente", reg === "ausente" ? null : { hml: "ausente", registro: reg }); continue; }
+      const estadoHml = doc.acao === "revogar" ? "revogada" : "ativa";
+      const ok = reg === "presente" && doc.impressao_sha256 === d.impressao && d.estado === estadoHml
+        && (!d.assinatura_ed25519 || crypto.createPublicKey(d.assinatura_ed25519).export({ type: "spki", format: "der" }).toString("base64url") === doc.publica_spki_b64url);
+      item(rot, ok ? "igual" : "divergente", ok ? null : { hml: { presenca: "presente", estado: estadoHml, impressao: doc.impressao_sha256 }, registro: { presenca: reg, estado: d.estado, impressao: d.impressao } });
+    }
+    for (const id of ultimo.keys()) if (!idsD3.some(({ d }) => d.chave_id === id)) item(`hml.d3_chaves.${id}`, "divergente", { hml: "presente", registro: "chave não cadastrada" });
+    const dd = H.config?.d3_direto;
+    for (const a of agentes) for (const c of a.canais || []) if (c.modo === "direto_ed25519") {
+      const v = c.habilitado?.valor ?? R.DESCONHECIDO, rot = `hml.d3_direto.${c.id}`;
+      if (!dd) item(rot, "indisponivel", "d3_direto não está na leitura");
+      else if (v === R.DESCONHECIDO) item(rot, "sem_informacao", { hml: dd.ativo === true, registro: v });
+      else item(rot, v === (dd.ativo === true) ? "igual" : "divergente", v === (dd.ativo === true) ? null : { hml: dd.ativo === true, registro: v });
+    }
+    const real = { emissor: (a) => !!a.emissor_pts && (H.emissores || []).includes(a.emissor_pts), agente: (a) => (H.agentes || []).includes(a.id), politica: (a) => a.id in pv };
+    for (const a of agentes) for (const k of R.PRESENCA_HML) {
+      const h = real[k](a) ? "presente" : "ausente", reg = a.presenca_hml?.[k]?.valor ?? R.DESCONHECIDO, rot = `hml.presenca.${a.id}.${k}`;
+      if (reg === R.DESCONHECIDO) item(rot, "sem_informacao", { hml: h, registro: "desconhecido" });
+      else item(rot, reg === h ? "igual" : "divergente", reg === h ? null : { hml: h, registro: reg });
+    }
+  }
   const divergentes = itens.filter((x) => x.situacao === "divergente").length;
-  return { ok: divergentes === 0, divergentes, indisponiveis: itens.filter((x) => x.situacao === "indisponivel").length, itens };
+  return { ok: divergentes === 0, divergentes, indisponiveis: itens.filter((x) => x.situacao === "indisponivel").length, sem_informacao: itens.filter((x) => x.situacao === "sem_informacao").length, itens };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -125,6 +159,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const v = validarTudo(); if (!v.ok) { console.error("registro inválido: nada gerado\n" + v.erros.join("\n")); process.exit(1); }
     const r = g(); console.log(typeof r === "string" ? r.trimEnd() : JSON.stringify(r, null, 1));
   } else if (cmd === "comparar") {
-    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento") }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
-  } else { console.error("uso: validar [--base ref] | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>]"); process.exit(2); }
+    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml") }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+  } else { console.error("uso: validar [--base ref] | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>] [--hml <leitura REGISTRO-HML/1>]"); process.exit(2); }
 }

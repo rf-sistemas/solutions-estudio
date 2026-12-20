@@ -1,0 +1,9 @@
+{
+ "_leia": "RASCUNHO G1 (NÃO APLICADO). Ramos de operação: não podem ser apagados nem reescritos, mas continuam aceitando push normal. Isso é necessário porque a ponte v2 do D1 grava direto em ponte-agentes. POST /repos/rf-sistemas/solutions-estudio/rulesets. Tire o campo _leia antes de enviar.",
+ "name": "G1 ramos de operação sem reescrita (DEV102)",
+ "target": "branch",
+ "enforcement": "active",
+ "bypass_actors": [],
+ "conditions": { "ref_name": { "include": ["refs/heads/ponte-agentes", "refs/heads/od*", "refs/heads/custodia-proposta"], "exclude": [] } },
+ "rules": [ { "type": "deletion" }, { "type": "non_fast_forward" } ]
+}

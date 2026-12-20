@@ -18,6 +18,47 @@ Todas as sessões (D1, D3, D7, threads de projeto) e o próprio Renato usam o Gi
 ## Recomendação
 G1, depois G3, depois G4. O G1 não custa nada e fecha o risco maior (gravação direta em `main` e em `custodia/`). O G3 dá autoria individual sem conta nova. O G4 dá o isolamento efetivo pedido, sem custo de assento. O G4-alt só se o G4 não couber nas rotinas.
 
+## Detalhe de G1, G3 e G4: custos, requisitos e reversão (entrega 3, item 5)
+
+**Fatos conferidos em 20/12/2026:**
+- `solutions-estudio` é **público**. `solutions-tests`, `maestro-canal` e `ia-propria-solutions` são **privados**. Os quatro são da organização `rf-sistemas`.
+- O plano da organização **não pôde ser lido**: esta sessão só alcança rotas de repositório. Saber se o plano é Free ou Team é a primeira decisão, porque define o custo.
+- Na `main` do `solutions-estudio` houve 8 commits diretos (sem PR) desde 15/12, de sessões e do D1, além dos PRs #4 e #5.
+
+### G1 — rulesets (proteção de ramos e tags)
+| | |
+|---|---|
+| **O que entra** | `main`: só por PR, sem apagar e sem reescrever (`isolamento/g1-solutions-estudio-main.json`). `ponte-agentes`, `od*` e `custodia-proposta`: sem apagar e sem reescrever, mas com push normal, porque a ponte v2 grava direto (`isolamento/g1-solutions-estudio-ramos.json`). Tags `canal/*` no `maestro-canal`: sem apagar e sem mover. |
+| **Requisitos** | Administrador da organização (Renato) aplica pela interface ou pela API. **Sem bypass**: com bypass para administrador, as sessões (que são o RFLOGISTICA) passariam também. Os agentes passam a abrir PR para a `main` em vez de gravar direto, e as instruções das rotinas que gravam na `main` precisam dizer isso antes. |
+| **Custo** | **Zero** no `solutions-estudio`, porque rulesets em repositório público existem em todos os planos. Nos privados (`solutions-tests`, `maestro-canal`, `ia-propria-solutions`), exige o **GitHub Team**: US$ 4 por usuário por mês no preço de tabela (conferir em github.com/pricing). Com um usuário humano, é 1 assento. Se a organização já estiver no Team, o custo é zero. |
+| **O que fecha** | Push direto e reescrita de histórico na `main`, apagamento dos ramos de operação e movimento das tags do canal. |
+| **O que NÃO fecha** | O **merge** por sessão. O PR é aberto e mesclado pela mesma conta (B-4/S-6 do D3), e aprovação obrigatória não serve porque o autor não aprova o próprio PR. Fechar isso pede uma segunda conta administradora (S-6) ou o G4. |
+| **Reversão** | Imediata e sem perda: `enforcement: disabled` ou apagar o ruleset. Nenhum dado muda. O modo "evaluate" (testar sem bloquear) só existe no Enterprise, então o teste é aplicar em `active` num ramo de ensaio primeiro. |
+
+### G3 — assinatura de commit por agente
+| | |
+|---|---|
+| **O que entra** | Um par Ed25519 **só para commits**, por agente (por exemplo `d1-commit`, `d3-commit`). Cada um é cadastrado como identidade com autoridade `registro`, gerado no aparelho do Renato, com a privada no ambiente da rotina. O registro gera o `allowed_signers` (`gerar allowed_signers`, já pronto). A M1 roda `git verify-commit` nos ramos `claude/<agente>-*` e alerta quando falta assinatura do dono. |
+| **Requisitos** | Git 2.34 ou mais novo na rotina, com `gpg.format=ssh`, `user.signingkey` e `commit.gpgsign=true`. É uma **credencial nova por agente** (decisão do Renato). Nas instruções de cada rotina, uma linha de configuração. Uma regra de M1 nova (verificação de assinatura) com teste. |
+| **Custo** | **Zero**: não usa conta, plano nem minutos além dos da M1. |
+| **Limite** | O selo "Verified" do GitHub **não separa agentes**: todos usam a mesma conta, e qualquer chave cadastrada nela dá "Verified". A separação vem da conferência offline contra o `allowed_signers` do registro. Detecta, não bloqueia. Não usar a regra `required_signatures` do GitHub: ela aceitaria a chave de qualquer agente e bloquearia os commits das sessões interativas sem chave. |
+| **Reversão** | Revogar a identidade no registro (evento `revogacao`), tirar a variável da rotina e desligar a verificação na M1. Os commits já assinados continuam válidos como histórico. Nada no GitHub a desfazer. |
+
+### G4 — um GitHub App por agente
+| | |
+|---|---|
+| **O que entra** | Um GitHub App por agente, sem webhook, com permissões mínimas (`contents: write`; `pull_requests: write` só se o agente abre PR; `metadata: read`). Cada app é instalado só nos repositórios do `alcance` do agente no registro. Rulesets por padrão de ramo (`claude/d3-*` e outros) com `creation` e `update` bloqueados e **só o app do dono** no bypass (`isolamento/g4-exemplo-solutions-tests-d3.json`). |
+| **Requisitos** | O Renato cria e instala os apps como dono da organização. A chave privada de cada app vai para o ambiente da rotina do agente (**credencial nova**). A rotina troca um JWT por um token de instalação de 1 hora e grava com ele. **Antes de adotar, é obrigatória uma prova de viabilidade**: a rotina do Claude Code precisa conseguir gravar com um token próprio, e não só pela integração do Claude. Esta sessão não pode testar isso sem criar credencial. Nos repositórios privados, o G1 (rulesets) já exige o Team. |
+| **Custo** | Os GitHub Apps **não têm custo**. O custo é o do Team para os rulesets nos repositórios privados (o mesmo do G1, não soma). No `solutions-estudio`, público, é zero. |
+| **O que fecha** | Um agente não grava no espaço de outro, nem pela conta compartilhada: o RFLOGISTICA também fica fora dos ramos `claude/d3-*`. Isso dá a independência do auditor e do revisor (S-5 do D3) sem repositório novo. |
+| **Reversão** | Em camadas, todas imediatas: `enforcement: disabled` no ruleset (as rotinas voltam a gravar pela integração do Claude); suspender ou desinstalar o app (o token para de valer em até 1 hora); revogar a chave privada do app. A ordem segura é ruleset primeiro, app depois. |
+
+### Resumo de custo
+| Plano atual da organização | G1 | G3 | G4 |
+|---|---|---|---|
+| Free | zero no `solutions-estudio`; nos privados, exige Team (US$ 4 por usuário por mês) | zero | zero no `solutions-estudio`; nos privados, o mesmo Team do G1 |
+| Team | zero | zero | zero |
+
 ## Limites que continuam
 - O administrador da organização sempre pode mudar rulesets e apps. Mitigação: um só administrador (Renato) e o log de auditoria da organização.
 - No G3, reaproveitar a chave da ponte ou do canal para assinar commit misturaria funções. Por isso o par de commit é separado. A chave da D3-CHAVE/1 (`d3c1`) **nunca** entra no `allowed_signers`: teste E2-22.

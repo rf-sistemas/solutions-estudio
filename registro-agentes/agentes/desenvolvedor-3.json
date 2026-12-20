@@ -32,18 +32,23 @@
   },
   {
    "nome": "d3c1",
-   "estado": "pendente",
-   "assinatura_ed25519": null,
+   "estado": "ativa",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEATFTEHznO9y4VI439CLivvHQeVJe2wudKNpBO4rzbJGU=\n-----END PUBLIC KEY-----\n",
    "cifra_x25519": null,
-   "impressao": null,
-   "criada_em": null,
+   "impressao": "d72afff163a9f0d8c4ad9675e77be3e15f67dc77ab84319e85906df2d2087fc6",
+   "criada_em": "2026-12-19T22:58:33Z",
    "valida_ate": null,
    "encerrada_em": null,
    "motivo": null,
-   "fonte": "pendente: par a gerar pelo Renato (Termux) e registrar por documento D3-CHAVE/1 assinado pela passkey (T1); desenho em solutions-tests claude/d1-canal-direto b140e89",
+   "fonte": "pts_hml.d3_documentos seq 1 (D3-CHAVE/1 registrar, hash ff703661…, documento_sha256 9aea53ae…, assinado pela passkey; aplicado 2026-12-19T23:37:41Z = T1). Uso comprovado: T2-7 ORD-20261220-Y2YZ1Q3U, 5/5 assinaturas (notas 357 a 360; parecer D3 solutions-tests d4e3e68)",
    "chave_id": "d3c1",
    "formato_impressao": "spki-sha256-64",
-   "autoridade": "d3-chave-1"
+   "autoridade": "d3-chave-1",
+   "no_hml": {
+    "valor": "presente",
+    "fonte": "pts_hml.d3_documentos seq 1, chave_id d3c1, impressao_sha256 d72afff1…7fc6; d3_registros n=1..5 com d3c1; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+    "conferido_em": "2026-12-20T14:15:00Z"
+   }
   }
  ],
  "alcance": [
@@ -150,6 +155,14 @@
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
    "detalhe": "revisão R-1: maestro-canal é só canal (mcanal-v2) e sai do ALCANCE de trabalho; sai do registro quando o canal/v2 for desativado (T4)"
+  },
+  {
+   "seq": 8,
+   "em": "2026-12-20T14:40:00Z",
+   "acao": "canal",
+   "por": "D7 (DEV102 etapa 2, entrega 3)",
+   "ref": "notas 357 a 360 da DEV102; parecer D3 T2-7 (solutions-tests d4e3e68); CORRECAO-T1.md",
+   "detalhe": "CORREÇÃO: a entrega 2 dizia que a T1 não tinha ocorrido. A T1 ocorreu (documento aplicado 2026-12-19T23:37:41Z) e a d3c1 foi usada na T2-7. d3c1 passa a ativa com no_hml presente; canal direto configurado, habilitado observado e principal; mcanal-v2 segue como volta"
   }
  ],
  "canais": [
@@ -172,18 +185,35 @@
   {
    "id": "direto-d3c1",
    "modo": "direto_ed25519",
-   "papel": "alvo",
-   "configurado": false,
+   "papel": "principal",
+   "configurado": true,
    "habilitado": {
-    "valor": "desconhecido",
-    "fonte": "pts_hml.config d3_direto nasce desligado no T0; em 20/12 10:11 o T0 ainda dependia de autorização (DESENHO §14, b140e89); o HML não é observável desta sessão",
-    "conferido_em": null
+    "valor": true,
+    "fonte": "pts_hml.config d3_direto = {ativo:true, so_ed25519:false} (T2-6, nota 357); leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+    "conferido_em": "2026-12-20T14:15:00Z"
    },
-   "interruptor": "pts_hml.config d3_direto.ativo; a virada sem HMAC é d3_direto.so_ed25519 (T3)",
+   "interruptor": "pts_hml.config d3_direto.ativo (hoje true); a virada sem HMAC é d3_direto.so_ed25519 (T3, ainda false)",
    "repositorio": null,
-   "ref": "solutions-tests claude/d1-canal-direto b140e89 (DESENHO.md)",
+   "ref": "solutions-tests claude/d1-canal-direto (DESENHO.md); rotina-d3/v3 (ROTINA_REF 1e8b761); aceite T2-7 em d4e3e68",
    "chave": "pts_hml.d3_chaves, chave_id d3c1 (autoridade: cadeia D3-CHAVE/1)",
    "identidade": "d3c1"
   }
- ]
+ ],
+ "presenca_hml": {
+  "emissor": {
+   "valor": "presente",
+   "fonte": "pts_hml.emissores contém d3-hml; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "agente": {
+   "valor": "presente",
+   "fonte": "pts_hml.agentes contém desenvolvedor-3 (linha antiga: modo github_dispatch, ativo=false); leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "politica": {
+   "valor": "presente",
+   "fonte": "central_politica.desenvolvedor-3 = teto 6, max_janela 2, bloqueado=false (difere do registro: ver D-1 em CORRECAO-T1.md); leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  }
+ }
 }

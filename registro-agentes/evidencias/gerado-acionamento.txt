@@ -52,12 +52,10 @@
    },
    {
     "canal": "direto-d3c1",
-    "papel": "alvo",
+    "papel": "principal",
     "acionavel": false,
     "aciona": false,
     "motivos": [
-     "canal não configurado",
-     "canal com estado desconhecido",
      "janela com estado desconhecido",
      "bloqueado na JANELA/2"
     ]

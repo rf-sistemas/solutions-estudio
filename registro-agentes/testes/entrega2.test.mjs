@@ -29,7 +29,7 @@ test("E2-01 D5 cadastrado como proposto e inativo: bloqueado, sem chave, sem can
   assert.ok(!R.gerarAllowedSigners(agentes).includes("d5."));
 });
 test("E2-02 D5: papel a_definir só enquanto proposto; desbloquear proposto é recusado", () => {
-  const a = ag("desenvolvedor-5"); a.situacao = "ativo"; recusa(a, "papel a_definir");
+  const a = ag("desenvolvedor-5"); a.papel = "a_definir"; a.situacao = "ativo"; recusa(a, "papel a_definir");
   const b = ag("desenvolvedor-5"); b.limites.bloqueado = false; recusa(b, "precisa estar bloqueado");
 });
 
@@ -42,10 +42,12 @@ test("E2-03 d3c1 espelha a D3-CHAVE/1: impressão = sha256 do SPKI DER (64 hex),
   assert.equal(R.impressaoSpki(pem), crypto.createHash("sha256").update(spki).digest("hex"));
   assert.deepEqual(erros(comChave(pem)), []);
 });
-test("E2-04 d3c1 pendente é válido; o canal direto fica não configurado até a chave existir", () => {
+test("E2-04 d3c1 pendente (sem chave, ausente no HML) é válido só com o canal direto não configurado", () => {
   const a = ag("desenvolvedor-3"), d = a.identidades.find((x) => x.nome === "d3c1"), c = a.canais.find((x) => x.modo === "direto_ed25519");
-  assert.equal(d.estado, "pendente"); assert.equal(d.chave_id, "d3c1"); assert.equal(d.autoridade, "d3-chave-1");
-  assert.equal(c.configurado, false); c.configurado = true; recusa(a, "sem a declaração completa do modo direto_ed25519");
+  Object.assign(d, { estado: "pendente", assinatura_ed25519: null, impressao: null, criada_em: null, no_hml: { valor: "ausente", fonte: "teste", conferido_em: T } });
+  Object.assign(c, { configurado: false, habilitado: nsei, papel: "alvo" });
+  assert.deepEqual(erros(a), []);
+  c.configurado = true; recusa(a, "sem a declaração completa do modo direto_ed25519");
 });
 test("E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta", () => {
   const a = comChave(edPem()), c = a.canais.find((x) => x.id === "direto-d3c1");
@@ -98,7 +100,7 @@ test("E2-11 acionável exige as quatro coisas; qualquer desconhecido = não acio
 });
 test("E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro", () => {
   const a = ag("desenvolvedor-2"); a.canais[0].habilitado = sim; recusa(a, "habilitado sem estar configurado");
-  const b = ag("desenvolvedor-3"); Object.assign(b.canais.find((x) => x.id === "direto-d3c1"), { habilitado: sim }); recusa(b, "habilitado sem estar configurado");
+  const b = ag("desenvolvedor-3"); Object.assign(b.canais.find((x) => x.id === "direto-d3c1"), { configurado: false, habilitado: sim }); recusa(b, "habilitado sem estar configurado");
   const c = ag("dev1-claude"); c.canais[0].janela_aberta = true; recusa(c, "campo desconhecido");
   const d = ag("dev1-claude"); d.canais[0].interruptor = ""; recusa(d, "interruptor obrigatório");
 });
@@ -145,7 +147,7 @@ test("E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; 
   const { tmp, reg, rt } = fixture(), r = rodada({ estudio: tmp, roteamento: rt, agora: T }, reg);
   assert.equal(r.registro.ok, true); assert.deepEqual(r.comparacao.divergencias, []); assert.equal(r.codigo, 2);
   const itens = r.desconhecidos.map((x) => x.item);
-  for (const k of ["janela", "desenvolvedor-3.canais.mcanal-v2.habilitado", "desenvolvedor-3.canais.direto-d3c1.habilitado", "desenvolvedor-3.identidades.d3c1", "desenvolvedor-5.identidades.d5-rotina", "fonte.central_prazo_agente"])
+  for (const k of ["janela", "desenvolvedor-3.canais.mcanal-v2.habilitado", "fonte.hml", "desenvolvedor-5.identidades.d5-rotina", "fonte.central_prazo_agente"])
     assert.ok(itens.includes(k), `faltou ${k}`);
   assert.ok(r.acionamento.every((a) => a.aciona === false), "com janela desconhecida ninguém aciona");
 });

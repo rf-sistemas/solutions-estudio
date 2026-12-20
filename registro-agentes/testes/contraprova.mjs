@@ -38,7 +38,23 @@ const MUT = [
   ["C32 versão do formato exige evento", 'if (b.versao !== a.versao && !novas.some', 'if (false && !novas.some'],
   ["C33 M1: divergência dá código 1", 'rel.codigo = !v.ok || divergencias.length ? 1', 'rel.codigo = !v.ok ? 1', "m1/m1.mjs"],
   ["C34 M1: novidade de divergência", 'novas_divergencias: [...agoraD].filter((x) => !antD.has(x))', 'novas_divergencias: []', "m1/m1.mjs"],
-  ["C35 acionamento: janela entra na conta", 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio)', 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, bloqueio)'],
+  ["C35 acionamento: janela entra na conta", 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml)', 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, bloqueio, hml)'],
+  // entrega 3
+  ["C36 d3c1 ativa exige presença lida no HML", 'if (d.estado === "ativa" && h !== "presente")', 'if (false)'],
+  ["C37 pendente com chave no HML = desatualizado", 'if (d.estado === "pendente" && h === "presente")', 'if (false)'],
+  ["C38 acionamento: presença da chave no HML entra na conta", 'jan, bloqueio, hml), motivos = [];', 'jan, bloqueio), motivos = [];'],
+  ["C39 revisor sem executar", 'if (a.papel === "revisor" && todosTipos.includes("executar"))', 'if (false)'],
+  ["C40 independência do revisor/auditor", 'if (sobrepoe(p, q)) e.push(`independência', 'if (false) e.push(`independência'],
+  ["C41 proposto sem política no HML", 'if (a.situacao === "proposto" && P("politica") === "presente")', 'if (false)'],
+  ["C42 sem_informacao ≠ ausente (comparar)", 'if (reg === R.DESCONHECIDO) item(rot, "sem_informacao", { hml: h, registro: "desconhecido" });', 'if (false) item(rot, "sem_informacao", { hml: h, registro: "desconhecido" });', "registro.mjs"],
+  ["C43 alcance: identidade precisa existir", 'else for (const n of x.identidades) if (!ids.some(', 'else for (const n of x.identidades) if (false && !ids.some('],
+  ["C44 alcance: repetição só com identidades disjuntas", 'if (!quem || !v || quem.some((n) => v.includes(n))) { E(', 'if (false) { E('],
+  ["C45 ALCANCE do roteamento só da rotina", 'x.uso === "trabalho" && daRotina(x)', 'x.uso === "trabalho"'],
+  ["C46 presença exige leitura datada", 'else if (!RE_ISO.test(x.conferido_em || "")) e.push(`${on}: ${x.valor} exige', 'else if (false) e.push(`${on}: ${x.valor} exige'],
+  ["C47 chave do HML fora do registro", 'for (const id of ultimo.keys()) if (!idsD3.some', 'for (const id of ultimo.keys()) if (false && !idsD3.some', "registro.mjs"],
+  ["C48 M1: sem informação vira desconhecido", 'if (x.situacao === "sem_informacao") desconhecidos.push', 'if (false) desconhecidos.push', "m1/m1.mjs"],
+  ["C49 consumo: público não custa", 'const custo_usd = publico ? 0 :', 'const custo_usd = ', "m1/consumo.mjs"],
+  ["C50 alcance_negado por identidade", '(vistosPor.get(x.repositorio) || []).some((v) => !qn || !v || qn.some((n) => v.includes(n)))', 'false'],
 ];
 let derrubou = 0;
 for (const [nome, de, para, arquivo = "registro-core.mjs"] of MUT) {
@@ -47,7 +63,7 @@ for (const [nome, de, para, arquivo = "registro-core.mjs"] of MUT) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reg-")); fs.cpSync(DIR, path.join(tmp, "registro-agentes"), { recursive: true });
   for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
   fs.writeFileSync(path.join(tmp, "registro-agentes", arquivo), orig.replace(de, para));
-  const r = spawnSync(process.execPath, ["--test", path.join(tmp, "registro-agentes/testes/registro.test.mjs"), path.join(tmp, "registro-agentes/testes/entrega2.test.mjs")], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--test", ...fs.readdirSync(path.join(tmp, "registro-agentes/testes")).filter((f) => f.endsWith(".test.mjs")).sort().map((f) => path.join(tmp, "registro-agentes/testes", f))], { encoding: "utf8" });
   const falhas = (r.stdout.match(/^# fail (\d+)/m) || [])[1];
   const ok = r.status !== 0; if (ok) derrubou++;
   console.log(`${nome}: ${ok ? `derruba a suíte (${falhas} falha(s))` : "NÃO DERRUBA"}`);

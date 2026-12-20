@@ -16,7 +16,10 @@ export const MODOS_CANAL = ["ponte_v2", "mcanal", "direto_ed25519", "webhook", "
 export const PAPEIS_CANAL = ["unico", "principal", "volta", "alvo"];
 export const FORMATOS_IMPRESSAO = ["ponte-v2-32", "spki-sha256-64"];
 export const AUTORIDADES = ["registro", "d3-chave-1"];
-export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato"];
+export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato", "papel"];
+/** Presença observada numa fonte externa (HML): "desconhecido" = o registro NÃO TEM a informação; "ausente" = a fonte foi lida e a coisa NÃO ESTÁ lá. */
+export const PRESENCAS = ["presente", "ausente", DESCONHECIDO];
+export const PRESENCA_HML = ["emissor", "agente", "politica"];
 const RE_ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const RE_REPO = /^[a-z0-9][a-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const RE_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
@@ -61,6 +64,21 @@ export function validarEstado(x, on) {
   else if (!RE_ISO.test(x.conferido_em || "")) e.push(`${on}: valor ${x.valor} exige conferido_em (observação datada)`);
   return e;
 }
+/** Presença numa fonte externa: { valor: "presente" | "ausente" | "desconhecido", fonte, conferido_em }.
+ *  "desconhecido" = falta informação no registro (ninguém leu a fonte); "ausente" = a fonte foi lida, com data, e a coisa não está lá.
+ *  Os dois não acionam, mas significam coisas diferentes: um pede leitura, o outro pede cadastro (ou confirma que não existe). */
+export function validarPresenca(x, on) {
+  const e = [];
+  if (!ehObj(x)) return [`${on}: presença deve ser {valor, fonte, conferido_em}`];
+  for (const k of Object.keys(x)) if (!["valor", "fonte", "conferido_em"].includes(k)) e.push(`${on}: campo desconhecido "${k}"`);
+  if (!PRESENCAS.includes(x.valor)) e.push(`${on}.valor deve ser presente, ausente ou "${DESCONHECIDO}"`);
+  if (!String(x.fonte || "").trim()) e.push(`${on}.fonte obrigatória (o que foi lido, ou por que não foi)`);
+  if (x.valor === DESCONHECIDO) { if (x.conferido_em != null) e.push(`${on}: presença desconhecida não tem conferido_em`); }
+  else if (!RE_ISO.test(x.conferido_em || "")) e.push(`${on}: ${x.valor} exige conferido_em (leitura datada da fonte)`);
+  return e;
+}
+const presenca = (x) => (x && PRESENCAS.includes(x.valor) ? x.valor : DESCONHECIDO);
+
 /** Lógica de três valores: algum false → false; senão algum desconhecido → desconhecido; senão true. */
 export function e3(...vals) { return vals.includes(false) ? false : vals.includes(DESCONHECIDO) ? DESCONHECIDO : true; }
 
@@ -68,7 +86,7 @@ export function e3(...vals) { return vals.includes(false) ? false : vals.include
 export function validarAgente(a, escopo, nomeArquivo) {
   const e = [], E = (m) => e.push(m);
   if (!ehObj(a)) return ["cadastro não é um objeto JSON"];
-  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "identidades", "alcance", "alcance_negado", "canais", "ordens", "limites", "historico"], a.id || "?", e);
+  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "presenca_hml", "identidades", "alcance", "alcance_negado", "canais", "ordens", "limites", "historico"], a.id || "?", e);
   if (a.versao !== VERSAO) E(`versao deve ser ${VERSAO}`);
   if (!RE_ID.test(a.id || "")) E("id inválido (a-z, 0-9 e hífen, 2 a 40)");
   if (nomeArquivo && nomeArquivo !== `${a.id}.json`) E(`o arquivo deve se chamar ${a.id}.json`);
@@ -78,13 +96,26 @@ export function validarAgente(a, escopo, nomeArquivo) {
   if (a.emissor_pts !== null && !RE_ID.test(a.emissor_pts || "")) E("emissor_pts inválido (ou null)");
   if (a.papel === "a_definir" && a.situacao !== "proposto") E("papel a_definir só vale para agente proposto");
 
+  // presença no HML (opcional): emissor, agente e política lidos na fonte, separando "não sei" de "não está lá"
+  if (a.presenca_hml !== undefined) {
+    if (!ehObj(a.presenca_hml)) E("presenca_hml deve ser objeto");
+    else {
+      chavesPermitidas(a.presenca_hml, PRESENCA_HML, "presenca_hml", e);
+      for (const k of Object.keys(a.presenca_hml)) if (PRESENCA_HML.includes(k)) e.push(...validarPresenca(a.presenca_hml[k], `presenca_hml.${k}`));
+      const P = (k) => presenca(a.presenca_hml[k]);
+      if (a.situacao === "ativo" && a.emissor_pts && P("emissor") === "ausente") E("agente ativo com emissor_pts ausente no HML");
+      if (a.situacao === "proposto" && P("politica") === "presente") E("agente proposto com política presente no HML (proposto não entra na Central)");
+      if (a.emissor_pts === null && P("emissor") === "presente") E("presenca_hml.emissor presente, mas emissor_pts é null: declare o emissor");
+    }
+  }
+
   // identidades
   if (!Array.isArray(a.identidades)) E("identidades deve ser lista");
   const ids = a.identidades || [], nomesAtivos = new Set();
   ids.forEach((d, i) => {
     const on = `identidades[${i}]`;
     if (!ehObj(d)) return E(`${on}: não é objeto`);
-    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte", "chave_id", "formato_impressao", "autoridade"], on, e);
+    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte", "chave_id", "formato_impressao", "autoridade", "no_hml"], on, e);
     const fmt = d.formato_impressao ?? "ponte-v2-32", aut = d.autoridade ?? "registro";
     if (!FORMATOS_IMPRESSAO.includes(fmt)) E(`${on}: formato_impressao deve ser um de ${FORMATOS_IMPRESSAO.join(", ")}`);
     if (!AUTORIDADES.includes(aut)) E(`${on}: autoridade deve ser uma de ${AUTORIDADES.join(", ")}`);
@@ -95,7 +126,14 @@ export function validarAgente(a, escopo, nomeArquivo) {
       if (fmt !== "spki-sha256-64") E(`${on}: identidade d3-chave-1 usa formato_impressao spki-sha256-64`);
       if (d.cifra_x25519 != null) E(`${on}: identidade d3-chave-1 é só Ed25519 (sem cifra)`);
       if (a.emissor_pts !== "d3-hml" || a.id !== "desenvolvedor-3") E(`${on}: D3-CHAVE/1 só vale para o desenvolvedor-3 / d3-hml`);
+      // a autoridade está no HML: o registro precisa dizer se LEU o HML e o que achou ("desconhecido" ≠ "ausente")
+      if (d.no_hml === undefined) E(`${on}: identidade d3-chave-1 precisa de no_hml (presente, ausente ou desconhecido)`);
+      const h = presenca(d.no_hml);
+      if (d.estado === "ativa" && h !== "presente") E(`${on}: d3-chave-1 ativa exige no_hml presente (lida no HML com data); ${h === "ausente" ? "a chave está AUSENTE no HML" : "o registro não tem a informação"}`);
+      if (d.estado === "pendente" && h === "presente") E(`${on}: registro desatualizado — a chave já está no HML; espelhe a pública e marque ativa`);
+      if (["substituida", "revogada"].includes(d.estado) && h === "ausente") E(`${on}: chave encerrada não some do HML (a cadeia D3-CHAVE/1 só cresce); ausente indica leitura errada`);
     }
+    if (d.no_hml !== undefined) e.push(...validarPresenca(d.no_hml, `${on}.no_hml`));
     if (!RE_ID.test(d.nome || "")) E(`${on}: nome inválido`);
     if (d.estado === "ativa") { if (nomesAtivos.has(d.nome)) E(`${on}: duas identidades ativas com o nome ${d.nome}`); nomesAtivos.add(d.nome); }
     if (!ESTADOS_IDENTIDADE.includes(d.estado)) E(`${on}: estado deve ser um de ${ESTADOS_IDENTIDADE.join(", ")}`);
@@ -126,18 +164,25 @@ export function validarAgente(a, escopo, nomeArquivo) {
     return true;
   };
   if (!Array.isArray(a.alcance)) E("alcance deve ser lista");
-  const vistos = new Set();
+  const vistos = new Set(), vistosPor = new Map();
   (a.alcance || []).forEach((x, i) => {
     const on = `alcance[${i}]`;
     if (!ehObj(x)) return E(`${on}: não é objeto`);
-    chavesPermitidas(x, ["repositorio", "uso", "canal_id", "leitura", "escrita_ramos", "canal_ramos", "prova"], on, e);
+    chavesPermitidas(x, ["repositorio", "uso", "canal_id", "leitura", "escrita_ramos", "canal_ramos", "prova", "identidades"], on, e);
+    if (x.identidades !== undefined) { // alcance por identidade (proposta R-2): ausente = vale para todas as identidades do agente
+      if (!Array.isArray(x.identidades) || !x.identidades.length) E(`${on}: identidades deve ser lista não vazia (ou ausente = todas)`);
+      else for (const n of x.identidades) if (!ids.some((d) => d && d.nome === n && !["substituida", "revogada"].includes(d.estado))) E(`${on}: identidade "${n}" não existe ou está encerrada`);
+    }
     if (!["trabalho", "canal"].includes(x.uso)) E(`${on}: uso deve ser trabalho ou canal`);
     if (x.uso === "canal" && (x.escrita_ramos || []).length) E(`${on}: repositório de canal não tem escrita de trabalho`);
     if ((x.canal_ramos || []).length || x.uso === "canal") {
       if (!(a.canais || []).some((c) => c && c.id === x.canal_id)) E(`${on}: canal_ramos exige canal_id de um canal cadastrado`);
     } else if (x.canal_id != null) E(`${on}: canal_id sem canal_ramos`);
     if (!conferirRepo(x.repositorio, on)) return;
-    if (vistos.has(x.repositorio)) E(`${on}: ${x.repositorio} repetido`); vistos.add(x.repositorio);
+    // o mesmo repositório só repete com identidades disjuntas (alcance por identidade, proposta R-2)
+    const quem = Array.isArray(x.identidades) ? x.identidades : null;
+    for (const v of vistosPor.get(x.repositorio) || []) if (!quem || !v || quem.some((n) => v.includes(n))) { E(`${on}: ${x.repositorio} repetido para a mesma identidade`); break; }
+    vistosPor.set(x.repositorio, [...(vistosPor.get(x.repositorio) || []), quem]); vistos.add(x.repositorio);
     const cfg = repos[x.repositorio];
     if (x.leitura !== true) E(`${on}: leitura deve ser true (escrita sem leitura não existe)`);
     for (const campo of ["escrita_ramos", "canal_ramos"]) {
@@ -160,9 +205,11 @@ export function validarAgente(a, escopo, nomeArquivo) {
   (a.alcance_negado || []).forEach((x, i) => {
     const on = `alcance_negado[${i}]`;
     if (!ehObj(x)) return E(`${on}: não é objeto`);
-    chavesPermitidas(x, ["repositorio", "prova"], on, e);
+    chavesPermitidas(x, ["repositorio", "prova", "identidades"], on, e);
     if (!RE_REPO.test(x.repositorio || "")) E(`${on}: repositorio fora do formato dono/nome`);
-    if (vistos.has(x.repositorio)) E(`${on}: ${x.repositorio} está no alcance e no alcance_negado`);
+    const qn = Array.isArray(x.identidades) ? x.identidades : null;
+    if (x.identidades !== undefined && !(qn && qn.length && qn.every((n) => ids.some((d) => d && d.nome === n)))) E(`${on}: identidades deve listar identidades cadastradas`);
+    if ((vistosPor.get(x.repositorio) || []).some((v) => !qn || !v || qn.some((n) => v.includes(n)))) E(`${on}: ${x.repositorio} está no alcance e no alcance_negado`);
     if (!(ehObj(x.prova) && String(x.prova.ref || "").trim() && RE_ISO.test(x.prova.em || ""))) E(`${on}: alcance negado só entra com prova {ref, em}`);
   });
 
@@ -197,10 +244,17 @@ export function validarAgente(a, escopo, nomeArquivo) {
   // ordens
   if (!ehObj(a.ordens) || !Array.isArray(a.ordens.tipos)) E("ordens.tipos deve ser lista");
   else {
-    chavesPermitidas(a.ordens, ["tipos"], "ordens", e);
+    chavesPermitidas(a.ordens, ["tipos", "previstos"], "ordens", e);
     for (const t of a.ordens.tipos) if (!(escopo.tipos_de_ordem || []).includes(t)) E(`ordens.tipos: "${t}" desconhecido`);
+    // previstos: o que o agente receberá DEPOIS da ativação (documenta o papel; a Central e a delegação nunca leem)
+    if (a.ordens.previstos !== undefined) {
+      if (!Array.isArray(a.ordens.previstos)) E("ordens.previstos deve ser lista");
+      else for (const t of a.ordens.previstos) if (!(escopo.tipos_de_ordem || []).includes(t)) E(`ordens.previstos: "${t}" desconhecido`);
+    }
+    const todosTipos = [...a.ordens.tipos, ...(Array.isArray(a.ordens.previstos) ? a.ordens.previstos : [])];
+    if (a.papel === "revisor" && todosTipos.includes("executar")) E("revisor independente não recebe executar (quem revisa não produz o que revisa)");
     if (new Set(a.ordens.tipos).size !== a.ordens.tipos.length) E("ordens.tipos repetido");
-    if (a.papel === "auditor" && a.ordens.tipos.some((t) => ["executar", "revisar"].includes(t))) E("auditor não recebe executar nem revisar (R-PTS-09, E-N7)");
+    if (a.papel === "auditor" && todosTipos.some((t) => ["executar", "revisar"].includes(t))) E("auditor não recebe executar nem revisar (R-PTS-09, E-N7)");
     if (a.situacao === "proposto" && a.ordens.tipos.some((t) => t !== "informar" && t !== "parar")) E("agente proposto só recebe informar ou parar");
   }
 
@@ -257,6 +311,11 @@ export function validarConjunto(agentes) {
     por("id", a.id, a.id); por("apelido", a.apelido, a.id); if (a.emissor_pts) por("emissor_pts", a.emissor_pts, a.id);
     for (const d of a.identidades || []) if (d?.impressao) por("impressao", d.impressao, `${a.id}/${d.nome}`);
   }
+  // independência: quem revisa ou audita não divide ramo de escrita com nenhum outro agente, no mesmo repositório
+  const validos = agentes.filter((a) => a && typeof a === "object" && Array.isArray(a.alcance));
+  for (const r of validos) if (["revisor", "auditor"].includes(r.papel)) for (const o of validos) if (o !== r && o.situacao !== "revogado")
+    for (const xr of r.alcance) for (const xo of o.alcance) if (xr?.repositorio === xo?.repositorio)
+      for (const p of xr.escrita_ramos || []) for (const q of xo.escrita_ramos || []) if (sobrepoe(p, q)) e.push(`independência: ${r.id} (${r.papel}) e ${o.id} escrevem no mesmo ramo "${p}" × "${q}" em ${xr.repositorio}`);
   return e;
 }
 
@@ -277,7 +336,7 @@ export function compararComBase(base, atual) {
     exige(mudou("canais") || mudou("canal"), ["canal", "ativacao", "suspensao", "revogacao", "rotacao_chave", "formato"], "canais");
     exige(mudou("ordens"), ["ordens", "ativacao"], "ordens");
     exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao", "canal"], "identidades");
-    exige(mudou("papel") || mudou("emissor_pts"), ["formato", "ativacao"], "papel/emissor");
+    exige(mudou("papel") || mudou("emissor_pts"), ["formato", "ativacao", "papel"], "papel/emissor");
     exige(b.situacao !== a.situacao, ["ativacao", "suspensao", "reativacao", "revogacao"], "situacao");
     if (b.situacao === "revogado" && a.situacao !== "revogado") e.push(`${id}: agente revogado não volta (cadastre um id novo)`);
     for (const db of b.identidades || []) {
@@ -318,10 +377,21 @@ export function gerarAlcance(agentes) {
   const o = {};
   for (const a of agentes) {
     if (a.situacao === "proposto" || a.situacao === "revogado") continue;
-    const al = (a.alcance || []).filter((x) => x.prova && x.uso === "trabalho"), ng = a.alcance_negado || [];
+    // o roteamento manda ordem para a ROTINA: com alcance por identidade, vale só o das identidades usadas pelos canais
+    const rot = new Set((a.canais || []).map((c) => c && c.identidade).filter(Boolean)), daRotina = (x) => !x.identidades || x.identidades.some((n) => rot.has(n));
+    const al = (a.alcance || []).filter((x) => x.prova && x.uso === "trabalho" && daRotina(x)), ng = (a.alcance_negado || []).filter(daRotina);
     o[a.id] = { alcanca: al.map((x) => x.repositorio), nao_alcanca: ng.map((x) => x.repositorio),
       evidencia: [...al.map((x) => x.prova.ref), ...ng.map((x) => x.prova.ref)].join("; ") || "nenhuma prova de alcance registrada" };
   }
+  return o;
+}
+/** Proposta R-2: alcance POR IDENTIDADE (quem pode gravar onde, separando rotina e sessão interativa do mesmo agente).
+ *  Entrada sem `identidades` vale para todas as identidades vivas do agente. Só leitura: nada aqui muda permissão. */
+export function gerarAlcancePorIdentidade(a) {
+  const vivas = (a.identidades || []).filter((d) => d && !["substituida", "revogada"].includes(d.estado)).map((d) => d.nome);
+  const o = {};
+  for (const n of new Set(vivas)) o[n] = (a.alcance || []).filter((x) => !x.identidades || x.identidades.includes(n))
+    .map((x) => ({ repositorio: x.repositorio, uso: x.uso, escrita_ramos: x.escrita_ramos || [], canal_ramos: x.canal_ramos || [] }));
   return o;
 }
 /** delegação da Joana (custodia/chaves-ordens.json, delegacoes.joana): para quem e quais tipos. */
@@ -343,7 +413,12 @@ export function avaliarAcionamento(a, janela) {
   const bloqueio = a.situacao === "ativo" && a.limites?.bloqueado === false;
   const jan = janela && [true, false, DESCONHECIDO].includes(janela.valor) ? janela.valor : DESCONHECIDO;
   const canais = (a.canais || []).map((c) => {
-    const valor = e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio), motivos = [];
+    // canal cuja autoridade está no HML (direto_ed25519): a chave precisa estar PRESENTE lá; ausente = false; sem informação = desconhecido
+    const idc = c.modo === "direto_ed25519" ? (a.identidades || []).find((d) => d && d.nome === c.identidade && d.autoridade === "d3-chave-1" && !["substituida", "revogada"].includes(d.estado)) : null;
+    const hml = c.modo !== "direto_ed25519" ? true : !idc ? false : { presente: true, ausente: false }[presenca(idc.no_hml)] ?? DESCONHECIDO;
+    const valor = e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml), motivos = [];
+    if (hml === false) motivos.push(idc ? "chave ausente no HML" : "canal direto sem identidade d3-chave-1 viva");
+    else if (hml !== true) motivos.push("presença da chave no HML desconhecida (registro sem a informação)");
     if (c.configurado !== true) motivos.push("canal não configurado");
     if (c.habilitado?.valor === false) motivos.push("canal desligado"); else if (c.habilitado?.valor !== true) motivos.push("canal com estado desconhecido");
     if (jan === false) motivos.push("janela fechada ou sem o agente"); else if (jan !== true) motivos.push("janela com estado desconhecido");

@@ -81,5 +81,22 @@
    "chave": "custodia/agentes/desenvolvedor-2.json",
    "identidade": "d2-hml"
   }
- ]
+ ],
+ "presenca_hml": {
+  "emissor": {
+   "valor": "presente",
+   "fonte": "pts_hml.emissores contém d2-hml; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "agente": {
+   "valor": "presente",
+   "fonte": "pts_hml.agentes contém desenvolvedor-2; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  },
+  "politica": {
+   "valor": "presente",
+   "fonte": "central_politica contém desenvolvedor-2; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
+   "conferido_em": "2026-12-20T14:15:00Z"
+  }
+ }
 }
