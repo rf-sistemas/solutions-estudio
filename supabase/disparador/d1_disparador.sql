@@ -9,6 +9,7 @@
 --              confere no BANCO a janela aberta e o escopo (K-3), a classe, o destino e o tipo (K-2 também no banco), a validade até o fim da
 --              janela; deriva a marca de rotina e o 'humano' do EMISSOR assinado (K-4, nunca do corpo) e chama emitir_unico do D4 (travas de chave
 --              e de agente). A assinatura é conferida antes, na Edge, pelo núcleo único com a delegação assinada pela passkey (K-1/K-2).
+--   para_retomar (0.3.2, R-1) devolve ORD e assinatura de UMA ordem do próprio emissor, para a Edge conferir pela delegação vigente antes do acionar.
 --   retomaveis só as ordens do PRÓPRIO emissor (acionar_retomada exige quem = emissor da ordem): o disparador nunca retoma ordem da Joana humana.
 --   gatilho d1_disparador_guarda: ordem com emissor_ord = 'joana-disparador' só entra pela op 'emitir' (marca da transação), nunca como
 --              controle, e só dentro de janela aberta com a tarefa no escopo — qualquer outra via (MCP, painel, emitir_unico direto) é recusada.
@@ -51,6 +52,10 @@ begin
   elsif op = 'retomaveis' then
     return jsonb_build_object('candidatos', coalesce((select jsonb_agg(c) from jsonb_array_elements(public.pts_central_d4('candidatos_retomada', '{}')->'candidatos') c
       join pts_hml.ordens o on o.ordem_id = c->>'codigo' where o.emissor_ord = 'joana-disparador'), '[]'::jsonb));
+  elsif op = 'para_retomar' then   -- R-1 (D3 98ab274): a Edge confere de novo a assinatura pela delegação VIGENTE antes de retomar
+    if coalesce(p->>'id','') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'erro', 'id'); end if;
+    return coalesce((select jsonb_build_object('id', o.id, 'ord', o.ord, 'assinatura', o.assinatura) from pts_hml.ordens o
+      where o.id = (p->>'id')::bigint and o.emissor_ord = 'joana-disparador'), jsonb_build_object('status', 404, 'erro', 'ordem do disparador não encontrada'));
   end if;
   return jsonb_build_object('status', 400, 'erro', 'op desconhecida');
 end $$;

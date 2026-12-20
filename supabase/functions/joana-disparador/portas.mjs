@@ -5,7 +5,7 @@
 //   emitir        ORD/1 do EMISSOR PRÓPRIO 'joana-disparador' (delegação restrita K-2, assinada pelo Renato) → conferida pelo núcleo único
 //                 (ordens-core) → pts_disparador('emitir') no banco (K-3 janela/escopo, K-4 marca pelo emissor) → emitir_unico (D4) → acionar() de
 //                 pts-hml/central.ts com centralComTravas (acionar_checar → acionar_seguro): o MESMO caminho do ordem_emitir da v16
-//   retomar       acionar() com a cancela acionar_retomada (quem = joana): o MESMO caminho do ordem_retomar_pendente da v16
+//   retomar       0.3.2 (R-1): confere a ORD gravada pela delegação vigente; depois acionar() com a cancela acionar_retomada (quem = joana): o MESMO caminho do ordem_retomar_pendente da v16
 //   vez, interruptor, avisar  public.pts_disparador (supabase/disparador/d1_disparador.sql)
 // Limites conferidos AQUI, na delegação assinada (K-2) e no banco (K-3/K-4) — três camadas independentes:
 //   classe só hml_baixo_risco · destino só dev1-claude ou desenvolvedor-3 · tarefa só do escopo da janela vigente · validade = fim da
@@ -15,7 +15,7 @@
 import { rodada } from "../../../autonomia-d4/coordenacao/disparador.mjs";
 import { tique } from "../../../autonomia-d4/coordenacao/laco.mjs";
 
-export const VERSAO = "joana-disparador 0.3.1 (laboratório DEV102: emissor próprio joana-disparador; EN-a pedido validado)";
+export const VERSAO = "joana-disparador 0.3.2 (laboratório DEV102: emissor próprio; EN-a; R-1 retomada confere a assinatura vigente)";
 // C-1 (D5 01f9383) / K-1, K-2 (D3 a9ce45f §8): emissor PRÓPRIO com delegação restrita, assinada pela passkey — nunca a delegação da Joana
 export const EMISSOR = "joana-disparador", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"], VALIDADE_MAX_H = 24;
 export const TIPOS = { "dev1-claude": ["executar"], "desenvolvedor-3": ["auditar"] };   // C-4: exatamente o K-2 (o D4 só gera estes)
@@ -65,7 +65,18 @@ export function montarPortas(deps) {
       if (r?.status !== 201) return { ...r, codigo: ordem.ordem_id, acionamento: null };
       return { ...r, codigo: ordem.ordem_id, acionamento: r.acionar ? await acionar(centralT, r.id) : null };
     },
-    retomar: (id) => acionar((o, p) => (o === "acionar_checar" ? d4("acionar_retomada", { ...p, quem: EMISSOR }) : cen(o, p)), id),
+    // R-1 (D3 98ab274, Q5): revogar a chave tem de alcançar a ordem já emitida. Antes de retomar, a ORD gravada é conferida de novo pela
+    // delegação VIGENTE (mesma conferência da emissão e do reacionamento da Central). Não confere = nada acionado e aviso ao Renato.
+    retomar: async (id) => {
+      const g = await disp("para_retomar", { id });
+      if (!g?.ord || typeof g.assinatura !== "string") return { acionado: false, recusado: true, erro: "ordem do disparador não encontrada" };
+      const v = await K.conferirOrdem(g.ord, g.assinatura, await contexto());
+      if (!v.ok) {
+        await disp("avisar", { itens: [{ acao: "levar_ao_renato", etapa: "revogacao", tarefa: g.ord.tarefa, referencia: g.ord.ordem_id }] });
+        return { acionado: false, recusado: true, erro: "ordem não confere mais (chave revogada ou delegação mudou): não retomada" };
+      }
+      return acionar((o, p) => (o === "acionar_checar" ? d4("acionar_retomada", { ...p, quem: EMISSOR }) : cen(o, p)), id);
+    },
   };
 }
 

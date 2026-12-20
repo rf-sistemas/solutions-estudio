@@ -10,3 +10,7 @@ drop function if exists public.pts_disparador(text, jsonb);
 drop table if exists pts_hml.disparador_vez;
 delete from pts_hml.config where chave = 'd4_disparador';
 commit;
+-- 0.3.2 (D3 98ab274 Q4): a volta também tira a agenda, se existir (repetível; sem pg_cron, não faz nada)
+do $$ begin
+  if to_regclass('cron.job') is not null and exists (select 1 from cron.job where jobname = 'joana-disparador') then perform cron.unschedule('joana-disparador'); end if;
+end $$;
