@@ -11,21 +11,31 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const REPOS = ["solutions-estudio", "solutions-tests", "maestro-canal", "ia-propria-solutions"];
-export const DESENVOLVEDORES = ["D1", "D2", "D3", "D4", "D5", "D6", "D7"];
+// Entrega 5 (P-4 do parecer D5 8d95dc0): a equipe vem do escopo do registro (escopo.equipe, D1 a D8), não de lista fixa.
+const ESCOPO = JSON.parse(fs.readFileSync(new URL("../../registro-agentes/escopo.json", import.meta.url), "utf8"));
+export const DESENVOLVEDORES = Object.keys(ESCOPO.equipe || {}).filter((k) => /^D\d+$/.test(k));
+export const EQUIPE = Object.fromEntries(DESENVOLVEDORES.map((d) => [d, ESCOPO.equipe[d]]));
 // regras de atribuição (a primeira que casa vence). Ramos: prefixos glob simples; autores: regex sobre o nome.
 export const ATRIBUICAO = {
   ramos: [
     ["D1", ["claude/d1-*", "entrega/ord-*", "ponte-agentes"]],
+    // D2: marco/* é ramo protegido da IAP (escopo); a autoria do D2 ali é tratada como histórica (classe 6), não por ramo
     ["D3", ["claude/d3-*", "claude/project-thread-*"]],
+    ["D4", ["claude/d4-*"]],
     ["D5", ["claude/d5-*"]],
+    ["D6", ["claude/d6-*"]],
     ["D7", ["claude/d7-*"]],
+    ["D8", ["claude/d8-*"]],
   ],
   autores: [
     ["D1", /^(D1\b|D1 Solutions|Desenvolvedor 1|dev1-|ponte-agentes\[bot\])/],
     ["D2", /^(D2\b|Desenvolvedor[ -]2|IAP D2)/],
     ["D3", /^(D3\b|Desenvolvedor 3)/],
-    ["D5", /^D5\b/],
+    ["D4", /^(D4\b|Claude \(D4\))/],
+    ["D5", /^(D5\b|Claude \(D5\))/],
+    ["D6", /^(D6\b|Claude \(D6\))/],
     ["D7", /^D7\b/],
+    ["D8", /^(D8\b|Claude \(D8\))/],
   ],
   conta_comum: /^(Claude|RFLOGISTICA|RF Sistemas|RF_Sistemas)$/, // sessão ou humano na conta RFLOGISTICA: indistinguível
 };
@@ -47,6 +57,25 @@ export function impressaoAssinatura(bruto) {
 }
 const git = (dir, ...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8", maxBuffer: 1 << 28 });
 
+/**
+ * Completude da leitura (lição da entrega 5): o inventário de 207958c leu clones com refspec só da main
+ * (+refs/heads/main:refs/remotes/origin/main) e NÃO viu ramos criados depois do clone (D4, D8). Agora cada repositório
+ * diz se a leitura cobre todos os ramos: refspec com refs/heads/* e, com rede, os ramos do `git ls-remote` presentes no clone.
+ */
+export function completude(dir, { remoto = true } = {}) {
+  let refspec = [];
+  try { refspec = git(dir, "config", "--get-all", "remote.origin.fetch").split("\n").filter(Boolean); } catch {}
+  const locais = new Set(git(dir, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").split("\n").filter(Boolean).map((r) => r.replace("refs/remotes/origin/", "")));
+  const r = { refspec, refspec_todos_os_ramos: refspec.some((x) => x.includes("refs/heads/*")), ramos_no_clone: [...locais].filter((x) => x !== "HEAD").length, remoto: null, faltam: null, completa: null };
+  if (remoto) {
+    try {
+      const rem = git(dir, "ls-remote", "--heads", "origin").split("\n").filter(Boolean).map((l) => l.split("\t")[1].replace("refs/heads/", ""));
+      r.remoto = rem.length; r.faltam = rem.filter((x) => !locais.has(x)).sort(); r.completa = r.faltam.length === 0;
+    } catch { r.completa = null; }
+  }
+  return r;
+}
+
 export function inventariarRepo(dir, nome) {
   const padrao = git(dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").trim().replace(/^origin\//, "") || "main";
   const ramos = git(dir, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").split("\n").filter((r) => r && r !== "origin/HEAD" && r !== "origin").map((r) => r.replace(/^origin\//, ""));
@@ -65,7 +94,7 @@ export function inventariarRepo(dir, nome) {
   // todas as chaves de assinatura do repositório, com os autores que as usaram
   const porChave = {};
   for (const x of lista("--all")) { const k = assinatura(x.c) || "sem_assinatura"; (porChave[k] ||= {})[x.an] = (porChave[k][x.an] || 0) + 1; }
-  return { repositorio: `rf-sistemas/${nome}`, ramo_padrao: padrao, ramos: saida, chaves_de_assinatura: porChave };
+  return { repositorio: `rf-sistemas/${nome}`, ramo_padrao: padrao, completude: completude(dir, { remoto: process.env.INVENTARIO_SEM_REDE !== "1" }), ramos: saida, chaves_de_assinatura: porChave };
 }
 
 export function inventariar({ clones, github }) {
@@ -79,7 +108,8 @@ export function inventariar({ clones, github }) {
   }
   const efetivo = Object.fromEntries(DESENVOLVEDORES.map((d) => [d, { conta_github: gh.conta?.login || "desconhecida",
     por_repositorio: Object.fromEntries(REPOS.map((n) => [`rf-sistemas/${n}`, gh.repositorios?.[`rf-sistemas/${n}`]?.permissions || "desconhecido"])) }]));
-  return { versao: "INVENTARIO-ALCANCE/1", lido_em: gh.lido_em || null, fonte_github: gh.conta ? "API REST (GET) com a credencial da sessão" : "não lida",
+  const leitura_completa = repos.every((r) => r.completude?.completa === true) ? true : repos.some((r) => r.completude?.completa === false) ? false : null;
+  return { versao: "INVENTARIO-ALCANCE/2", lido_em: gh.lido_em || null, equipe: EQUIPE, leitura_completa, fonte_github: gh.conta ? "API REST (GET) com a credencial da sessão" : "não lida",
     alcance_efetivo: efetivo, alcance_comprovado: porDev, repositorios: repos };
 }
 

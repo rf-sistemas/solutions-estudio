@@ -5,9 +5,12 @@
 #   - roda só a partir da main (o GitHub agenda pelo ramo padrão; o job também recusa outro ref);
 #   - base do histórico = âncora fixa por SHA (ANCORA.json), nunca o commit anterior do mesmo ramo;
 #   - roteamento do D1 lido de um commit fixo (8eb7f9b…), não do ramo móvel.
-# Fontes obrigatórias: estudio, roteamento e hml. Sem credencial, a M1 não lê o HML: lê a ÚLTIMA leitura guardada no git
-# (registro-agentes/evidencias/hml-*.json). Leitura com mais de 26 h = fonte ausente = a rodada FALHA (código 2): alguém precisa
-# renovar a leitura. O maestro-canal (privado) não é lido aqui; o prazo do D3 vem do HML (central_prazo_agente).
+# Fontes obrigatórias: estudio, roteamento e hml. Sem credencial, a M1 não lê o HML: lê a leitura guardada no git que está
+# FIXADA aqui por caminho e sha256 (P-2 do parecer D5 8d95dc0: nunca "a mais nova pelo nome", que qualquer commit forja).
+# Renovar a leitura = commit que troca HML_LEITURA e HML_SHA256 neste arquivo, revisado como qualquer mudança de poder.
+# Leitura com mais de 26 h, com sha256 diferente, datada depois da rodada ou com nome que não confere com lido_em = fonte
+# ausente = a rodada FALHA (código 2). A raiz de confiança (passkey e âncora) vem do commit fixo REGISTRO_CONFIANCA (P-1).
+# O maestro-canal (privado) não é lido aqui; o prazo do D3 vem do HML (central_prazo_agente).
 # Aviso: em repositório público, o GitHub desliga workflow agendado após 60 dias sem atividade. Sinal: nenhum artefato novo em 24 h.
 name: "Registro de Agentes · M1 (só leitura)"
 on:
@@ -22,6 +25,9 @@ concurrency:
 env:
   ANCORA: "2709aca2ce872646093c8aae9cb2a21a7018d302"
   ROTEAMENTO_SHA: "8eb7f9ba33bb57b53b7cd5a552f393a3d2d40381"
+  REGISTRO_CONFIANCA: "da249c479969192347518d333b7796881b58aeb7"
+  HML_LEITURA: "registro-agentes/evidencias/hml-20261220T1708Z.json"
+  HML_SHA256: "af364404a27909ce35af7eabb408ca5b7a6e00c2214374bb30ea3e9cf7afbb77"
 jobs:
   m1:
     if: vars.REGISTRO_M1_ATIVO == '1' && github.ref == 'refs/heads/main'
@@ -42,9 +48,9 @@ jobs:
           git show "$ROTEAMENTO_SHA:supabase/functions/mcp-estudio-v21/roteamento.ts" > "$RUNNER_TEMP/roteamento.ts"
       - name: Rodada M1
         run: |
-          HML="$(ls registro-agentes/evidencias/hml-*.json | sort | tail -1)"
-          node registro-agentes/m1/m1.mjs --estudio . --roteamento "$RUNNER_TEMP/roteamento.ts" --base "$ANCORA" \
-            --hml "$HML" --hml-max-idade-h 26 --fontes-obrigatorias estudio,roteamento,hml --saida "$RUNNER_TEMP/m1.json"
+          echo "$HML_SHA256  $HML_LEITURA" | sha256sum -c -
+          node registro-agentes/m1/m1.mjs --estudio . --roteamento "$RUNNER_TEMP/roteamento.ts" --base "$ANCORA" --confianca "$REGISTRO_CONFIANCA" \
+            --hml "$HML_LEITURA" --hml-sha256 "$HML_SHA256" --hml-max-idade-h 26 --fontes-obrigatorias estudio,roteamento,hml --saida "$RUNNER_TEMP/m1.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

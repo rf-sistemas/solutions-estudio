@@ -5,9 +5,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { casa, DESENVOLVEDORES, agenteDoAutor } from "./inventario.mjs";
+import { casa, DESENVOLVEDORES, EQUIPE, agenteDoAutor } from "./inventario.mjs";
 
-export const ID_PARA_D = { "dev1-claude": "D1", "desenvolvedor-2": "D2", "desenvolvedor-3": "D3", "desenvolvedor-5": "D5", "desenvolvedor-7": "D7" };
+// entrega 5 (P-4): o mapa id → D vem da equipe do escopo (D1 a D8), não de lista fixa
+export const ID_PARA_D = Object.fromEntries(Object.entries(EQUIPE).map(([d, x]) => [x.agente, d]));
 const lerJ = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
 export function declarado(registroDir) {

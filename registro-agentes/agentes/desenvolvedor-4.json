@@ -1,0 +1,113 @@
+{
+ "versao": "REGISTRO-AGENTES/2",
+ "id": "desenvolvedor-4",
+ "apelido": "D4",
+ "papel": "executor",
+ "situacao": "proposto",
+ "emissor_pts": null,
+ "presenca_hml": {
+  "emissor": {
+   "valor": "ausente",
+   "fonte": "pts_hml.emissores não contém emissor do D4; leitura SELECT do HML em 2026-12-20T17:08:51Z (evidencias/hml-20261220T1708Z.json)",
+   "conferido_em": "2026-12-20T17:08:51Z"
+  },
+  "agente": {
+   "valor": "ausente",
+   "fonte": "pts_hml.agentes não contém desenvolvedor-4; leitura SELECT do HML em 2026-12-20T17:08:51Z (evidencias/hml-20261220T1708Z.json)",
+   "conferido_em": "2026-12-20T17:08:51Z"
+  },
+  "politica": {
+   "valor": "ausente",
+   "fonte": "central_politica não contém desenvolvedor-4; leitura SELECT do HML em 2026-12-20T17:08:51Z (evidencias/hml-20261220T1708Z.json)",
+   "conferido_em": "2026-12-20T17:08:51Z"
+  }
+ },
+ "observado_hml": {
+  "lido_em": "2026-12-20T17:08:51Z",
+  "leitura": "evidencias/hml-20261220T1708Z.json",
+  "politica": null,
+  "prazo": null,
+  "agente": null,
+  "emissor": null
+ },
+ "identidades": [
+  {
+   "nome": "d4-executor",
+   "estado": "pendente",
+   "assinatura_ed25519": null,
+   "cifra_x25519": null,
+   "impressao": null,
+   "criada_em": null,
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "pendente: modelo; nenhuma chave nem App é criado pelo modelo"
+  }
+ ],
+ "alcance": [
+  {
+   "repositorio": "rf-sistemas/solutions-estudio",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [
+    "claude/d4-*"
+   ],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "commits de autor 'D4' em claude/d4-autonomia-maestro e claude/d4-joana-estudio-maestro (solutions-estudio) e 'D4 (Claude)' em claude/d4-integracao-maestro (ia-propria-solutions); notas 389 e 390 do HML",
+    "em": "2026-12-20T17:12:00Z"
+   }
+  },
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "modelo isolamento-desenvolvedores/modelos (proposta, sem uso)",
+    "em": "2026-12-20T17:12:00Z"
+   }
+  },
+  {
+   "repositorio": "rf-sistemas/ia-propria-solutions",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [
+    "claude/d4-*"
+   ],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "commits de autor 'D4' em claude/d4-autonomia-maestro e claude/d4-joana-estudio-maestro (solutions-estudio) e 'D4 (Claude)' em claude/d4-integracao-maestro (ia-propria-solutions); notas 389 e 390 do HML",
+    "em": "2026-12-20T17:12:00Z"
+   }
+  }
+ ],
+ "alcance_negado": [],
+ "canais": [],
+ "ordens": {
+  "tipos": [],
+  "previstos": []
+ },
+ "limites": {
+  "teto_24h": 1,
+  "max_janela": 1,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": true,
+  "motivo": "proposto na entrega 5 (P-4): sem identidade própria, sem canal e sem decisão do Renato"
+ },
+ "historico": [
+  {
+   "seq": 1,
+   "em": "2026-12-20T17:12:00Z",
+   "acao": "cadastro",
+   "por": "modelo novo-desenvolvedor",
+   "ref": "DEV102 entrega 5, P-4 do parecer D5 8d95dc0 (equipe D1 a D8); gerado pelo modelo isolamento-desenvolvedores/modelos/novo-desenvolvedor.mjs",
+   "detalhe": "proposto e bloqueado; papel executor; sem identidade própria (age como RFLOGISTICA, como todas as sessões); nada foi criado no GitHub nem no HML"
+  }
+ ]
+}

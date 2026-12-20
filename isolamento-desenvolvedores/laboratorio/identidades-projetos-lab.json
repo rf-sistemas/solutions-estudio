@@ -1,0 +1,16 @@
+{
+ "versao": "LAB-SEGREGACAO/1",
+ "_leia": "Laboratório pessoa × projeto (entrega 5, item 6). Um repositório por projeto; cada funcionário é identidade própria, membro só do próprio projeto. Identidades FICTÍCIAS; nenhuma conta, chave, App ou permissão real. Mesmo formato do identidades-lab.json, com a lista de leitura usada pela regra R7.",
+ "repositorios": {
+  "projeto-agenda": { "classe": "execucao", "projeto": "agenda", "protegidos": ["main"] },
+  "projeto-estoque": { "classe": "execucao", "projeto": "estoque", "protegidos": ["main"] },
+  "auditoria": { "classe": "auditoria", "protegidos": ["main"] }
+ },
+ "integracao": { "identidade": "lab-direcao", "exige_aprovacao_de": ["revisor"] },
+ "identidades": [
+  { "versao": "SEGREGACAO-DEV/1", "dev": "F-ANA", "agente": "lab-ana", "papel": "executor", "ativa": true, "projetos": { "agenda": "desenvolvimento" }, "escrita": { "projeto-agenda": ["func/ana-*"] }, "leitura": ["projeto-agenda"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "F-BRUNO", "agente": "lab-bruno", "papel": "executor", "ativa": true, "projetos": { "estoque": "desenvolvimento" }, "escrita": { "projeto-estoque": ["func/bruno-*"] }, "leitura": ["projeto-estoque"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "F-CARLA", "agente": "lab-carla", "papel": "executor", "ativa": false, "projetos": { "agenda": "desenvolvimento" }, "escrita": { "projeto-agenda": ["func/carla-*"] }, "leitura": ["projeto-agenda"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D5", "agente": "lab-d5", "papel": "revisor", "ativa": true, "projetos": { "agenda": "teste", "estoque": "teste" }, "escrita": { "auditoria": ["claude/d5-*"] }, "leitura": ["projeto-agenda", "projeto-estoque", "auditoria"] }
+ ]
+}

@@ -15,7 +15,7 @@ const erros = (a) => R.validarAgente(a, escopo, `${a.id}.json`);
 const recusa = (a, t) => { const e = erros(a); assert.ok(e.some((m) => m.includes(t)), `esperava "${t}", veio ${JSON.stringify(e)}`); };
 const T = "2026-12-21T10:00:00Z";
 const ev = (a, acao, em = T, extra = {}) => a.historico.push({ seq: a.historico.length + 1, em, acao, por: "Renato", ref: "texto livre", ...extra });
-const HML2 = path.join(DIR, "evidencias/hml-20261220T1427Z.json");
+const HML2 = path.join(DIR, "evidencias/hml-20261220T1708Z.json"); // entrega 5: leitura nova (P-5); a de 14:27Z continua guardada
 const temGit = (() => { try { execFileSync("git", ["-C", RAIZ, "cat-file", "-e", "f17a2cc"], { stdio: "ignore" }); return true; } catch { return false; } })();
 
 // repositório git descartável com o registro atual, para provar as regras da CADEIA (commit a commit)
@@ -29,7 +29,8 @@ function repoTemp() {
   const A = (id) => path.join(reg, "agentes", id + ".json"), ler = (id) => JSON.parse(fs.readFileSync(A(id), "utf8")), grava = (id, o) => fs.writeFileSync(A(id), JSON.stringify(o, null, 1) + "\n");
   return { raiz, reg, git, commit, base, ler, grava };
 }
-const valida = (reg, base, op = {}) => validarTudo(reg, base, { passkey: null, agora: "2026-12-21T12:00:00Z", ...op });
+// repositório descartável não tem a raiz de confiança fixada (P-1): modo local explícito
+const valida = (reg, base, op = {}) => validarTudo(reg, base, { passkey: null, confianca: null, agora: "2026-12-21T12:00:00Z", ...op });
 
 // ---------- C-1: D3 pelo estado observado ----------
 test("E4-01 (C-1) D3: d3c1 ativa e canal direto observado; eventos citam T1 (4932a0d), T2-6 (nota 357) e T2-7 (d4e3e68); mcanal-v2 com o lado da Central", () => {
@@ -127,25 +128,33 @@ test("E4-12 (C-4, S9) escopo.json e cadastro no mesmo commit são recusados", ()
   fs.writeFileSync(path.join(t.reg, "escopo.json"), JSON.stringify(e)); const a = t.ler("desenvolvedor-7"); ev(a, "formato", "2026-12-21T08:30:00Z"); t.grava("desenvolvedor-7", a); t.commit("junto");
   assert.ok(valida(t.reg, t.base).erros.some((m) => m.includes("escopo em commit próprio")));
 });
-test("E4-13 (C-4) o espelho da d3c1 (f17a2cc) tem autorização verificável: leitura do HML guardada com sha256; adulterar ou ampliar outra coisa falha", { skip: !temGit && "3eb8a6b fora deste clone" }, () => {
+// P-2 (parecer D5 8d95dc0): o espelho só vale com o DOCUMENTO D3-CHAVE/1 assinado pela passkey; a leitura do HML não autoriza mais
+const PASSKEY = JSON.parse(fs.readFileSync(path.join(RAIZ, "custodia/renato-passkey.json"), "utf8"));
+const DOC = "evidencias/d3-documentos/d3c1-seq1.json", lerDir = (rel) => { try { return fs.readFileSync(path.join(DIR, rel)); } catch { return null; } };
+const comDoc = (evA, extra = {}) => ({ ...evA, autorizacao: { tipo: "espelho_hml", documento: DOC, documento_sha256: "9aea53aedf45e66ab8355b82123aa6c55339746f529476ca50c83c2f07be23e5", ...extra } });
+test("E4-13 (C-4, P-2) o espelho antigo da d3c1 (só leitura do HML) não autoriza mais; com o documento D3-CHAVE/1 assinado, autoriza", { skip: !temGit && "3eb8a6b fora deste clone" }, () => {
   const antes = carregarBase("3eb8a6b", RAIZ).find((a) => a.id === "desenvolvedor-3"), d3 = ag("desenvolvedor-3");
-  const exp = R.expansoes(antes, d3), evA = d3.historico.find((h) => h.autorizacao?.tipo === "espelho_hml"), ler = (rel) => { try { return fs.readFileSync(path.join(DIR, rel)); } catch { return null; } };
+  const exp = R.expansoes(antes, d3), evA = d3.historico.find((h) => h.autorizacao?.tipo === "espelho_hml");
   assert.ok(exp.some((x) => x.tipo === "identidade") && exp.some((x) => x.tipo === "canal"));
-  assert.equal(R.conferirAutorizacao(evA, d3, exp, { ler }), null);
-  assert.match(R.conferirAutorizacao({ ...evA, autorizacao: { ...evA.autorizacao, sha256: "0".repeat(64) } }, d3, exp, { ler }), /sha256/);
-  assert.match(R.conferirAutorizacao(evA, d3, [{ tipo: "limites", detalhe: "desbloqueio" }], { ler }), /não autoriza/);
+  assert.match(R.conferirAutorizacao(evA, d3, exp, { ler: lerDir, passkey: PASSKEY }), /leitura do HML não autoriza/);
+  assert.equal(R.conferirAutorizacao(comDoc(evA), d3, exp, { ler: lerDir, passkey: PASSKEY }), null);
+  assert.match(R.conferirAutorizacao(comDoc(evA, { documento_sha256: "0".repeat(64) }), d3, exp, { ler: lerDir, passkey: PASSKEY }), /sha256/);
+  assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "limites", detalhe: "desbloqueio" }], { ler: lerDir, passkey: PASSKEY }), /não autoriza/);
 });
-
-test("E4-13b (C-4) espelho_hml sem depender do git: confere o sha256 e só autoriza a d3c1 e o canal direto", () => {
-  const d3 = ag("desenvolvedor-3"), evA = d3.historico.find((h) => h.autorizacao?.tipo === "espelho_hml"), ler = (rel) => { try { return fs.readFileSync(path.join(DIR, rel)); } catch { return null; } };
+test("E4-13b (C-4, P-2) espelho sem git: documento forjado, passkey de outra pessoa ou identidade diferente do documento são recusados", () => {
+  const d3 = ag("desenvolvedor-3"), evA = d3.historico.find((h) => h.autorizacao?.tipo === "espelho_hml");
   const idt = d3.identidades.find((d) => d.autoridade === "d3-chave-1"), cd = d3.canais.find((c) => c.modo === "direto_ed25519");
   const exp = [{ tipo: "identidade", identidade: idt.nome, detalhe: `identidade ${idt.nome}` }, { tipo: "canal", canal: cd.id, detalhe: `canal ${cd.id}` }];
-  assert.equal(R.conferirAutorizacao(evA, d3, exp, { ler }), null);
-  assert.match(R.conferirAutorizacao({ ...evA, autorizacao: { ...evA.autorizacao, sha256: "0".repeat(64) } }, d3, exp, { ler }), /sha256/);
+  assert.equal(R.conferirAutorizacao(comDoc(evA), d3, exp, { ler: lerDir, passkey: PASSKEY }), null);
+  // H1b do D5: documento fabricado pelo próprio autor do commit, com sha256 calculado por ele
+  const doc = JSON.parse(lerDir(DOC)); doc.chave_id = "d3c2"; const txt = Buffer.from(JSON.stringify(doc));
+  const lerForjado = (rel) => rel === "f.json" ? txt : lerDir(rel), sha = crypto.createHash("sha256").update(txt).digest("hex");
+  assert.match(R.conferirAutorizacao(comDoc(evA, { documento: "f.json", documento_sha256: sha }), d3, exp, { ler: lerForjado, passkey: PASSKEY }), /assinatura válida da passkey/);
+  assert.match(R.conferirAutorizacao(comDoc(evA), d3, exp, { ler: lerDir, passkey: passkeyDeTeste().chave }), /passkey/);
   const outra = d3.identidades.find((d) => d.autoridade !== "d3-chave-1"), mcanal = d3.canais.find((c) => c.modo !== "direto_ed25519");
-  assert.match(R.conferirAutorizacao(evA, d3, [{ tipo: "identidade", identidade: outra.nome, detalhe: "outra" }], { ler }), /só autoriza identidade d3-chave-1/);
-  assert.match(R.conferirAutorizacao(evA, d3, [{ tipo: "canal", canal: mcanal.id, detalhe: "mcanal" }], { ler }), /só autoriza o canal direto/);
-  assert.match(R.conferirAutorizacao(evA, d3, [{ tipo: "ativacao", detalhe: "ativação" }], { ler }), /não autoriza/);
+  assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "identidade", identidade: outra.nome, detalhe: "outra" }], { ler: lerDir, passkey: PASSKEY }), /só autoriza identidade d3-chave-1/);
+  assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "canal", canal: mcanal.id, detalhe: "mcanal" }], { ler: lerDir, passkey: PASSKEY }), /só autoriza o canal direto/);
+  assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "ativacao", detalhe: "ativação" }], { ler: lerDir, passkey: PASSKEY }), /não autoriza/);
 });
 
 // ---------- C-5: isolamento ----------
@@ -187,22 +196,26 @@ test("E4-18 (C-6) allowed_signers só com finalidade commit; chave de commit nã
 
 // ---------- C-7: M1 e declarado × observado ----------
 test("E4-19 (C-7) política declarada × observada: diferença sem divergência registrada é recusada; divergência que não existe mais também", () => {
-  const a = ag("desenvolvedor-3"); a.divergencias = []; recusa(a, "politica declarado difere do observado");
+  // entrega 5: a D-1 foi encerrada; o caso recusado é o estado anterior (observado max_janela 2 / bloqueado false) sem divergência
+  const a = ag("desenvolvedor-3"); Object.assign(a.observado_hml.politica, { max_janela: 2, bloqueado: false }); a.divergencias = []; recusa(a, "politica declarado difere do observado");
+  const a2 = ag("desenvolvedor-3"); a2.divergencias = [{ campo: "politica", ref: "D-1", desde: T, decisao: "t" }]; recusa(a2, "encerre a divergência");
   const b = ag("dev1-claude"); b.divergencias = [{ campo: "politica", ref: "t", desde: T, decisao: "t" }]; recusa(b, "encerre a divergência");
   const c = ag("desenvolvedor-5"); c.presenca_hml.politica = { valor: "presente", fonte: "t", conferido_em: T }; recusa(c, "contradiz observado_hml");
   assert.equal(R.gerarPolitica(agentes)["desenvolvedor-3"].bloqueado, true, "o gerador usa só o DECLARADO");
 });
 test("E4-20 (C-7) M1: fonte obrigatória ausente ou leitura do HML velha dá código 2; com as fontes, lista irregulares e divergências registradas", () => {
-  const sem = rodada({ estudio: RAIZ, fontesObrigatorias: ["estudio", "hml"], agora: "2026-12-20T15:00:00Z" }, DIR);
+  // P-3: a rodada não pode ser anterior aos commits; a leitura do HML é copiada com lido_em relativo a agora
+  const AG = new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), menos = (h) => new Date(Date.now() - h * 3600e3).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const hmlCom = (lido, mexe = () => {}) => { const h = JSON.parse(fs.readFileSync(HML2, "utf8")); h.lido_em = lido; mexe(h); const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h-")), "h.json"); fs.writeFileSync(f, JSON.stringify(h)); return f; };
+  const sem = rodada({ estudio: RAIZ, fontesObrigatorias: ["estudio", "hml"], agora: AG }, DIR);
   assert.deepEqual(sem.fontes.faltam, ["hml"]); assert.equal(sem.codigo, 2);
-  const velha = rodada({ estudio: RAIZ, hml: HML2, hmlMaxIdadeH: 26, fontesObrigatorias: ["hml"], agora: "2026-12-23T00:00:00Z" }, DIR);
+  const velha = rodada({ estudio: RAIZ, hml: hmlCom(menos(30)), hmlMaxIdadeH: 26, fontesObrigatorias: ["hml"], agora: AG }, DIR);
   assert.deepEqual(velha.fontes.faltam, ["hml"]);
-  const ok = rodada({ estudio: RAIZ, hml: HML2, hmlMaxIdadeH: 26, fontesObrigatorias: ["estudio", "hml"], agora: "2026-12-20T15:00:00Z" }, DIR);
-  assert.deepEqual(ok.fontes.faltam, []); assert.ok(ok.irregulares.length >= 4); assert.ok(ok.divergencias_registradas.some((d) => d.item === "desenvolvedor-3.politica"));
+  const ok = rodada({ estudio: RAIZ, hml: hmlCom(menos(1)), hmlMaxIdadeH: 26, fontesObrigatorias: ["estudio", "hml"], agora: AG }, DIR);
+  assert.deepEqual(ok.fontes.faltam, []); assert.ok(ok.irregulares.length >= 4); assert.ok(!ok.divergencias_registradas.some((d) => d.item === "desenvolvedor-3.politica"), "D-1 encerrada (P-5)");
   assert.match(ok.aviso, /60 dias/); assert.equal(ok.codigo, 2, "só fontes opcionais indisponíveis (maestro-canal, roteamento): código 2, saída 0 sem --exigir-fontes");
-  const h = JSON.parse(fs.readFileSync(HML2, "utf8")); h.agentes.push({ id: "agente-novo", emissor: "x", modo: "manual", ativo: true, tem_endpoint: false });
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h-")), "h.json"); fs.writeFileSync(f, JSON.stringify(h));
-  const div = rodada({ estudio: RAIZ, hml: f, fontesObrigatorias: ["estudio", "hml"], agora: "2026-12-20T15:00:00Z" }, DIR);
+  const f = hmlCom(menos(1), (h) => h.agentes.push({ id: "agente-novo", emissor: "x", modo: "manual", ativo: true, tem_endpoint: false }));
+  const div = rodada({ estudio: RAIZ, hml: f, fontesObrigatorias: ["estudio", "hml"], agora: AG }, DIR);
   assert.equal(div.registro.ok, true); assert.deepEqual(div.comparacao.divergencias, ["hml.agentes.agente-novo"]); assert.equal(div.codigo, 1);
 });
 test("E4-21 (C-7) workflow da M1: só a main, âncora e roteamento por SHA, fontes obrigatórias, HML com idade máxima", () => {

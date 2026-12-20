@@ -10,7 +10,7 @@ Ramo `claude/d7-isolamento`, separado do ramo da entrega 4 (`claude/d7-registro-
 | 1 | Inventariar o alcance efetivo das identidades dos sete desenvolvedores | `inventario/inventario.mjs` | `INVENTARIO.md`, `evidencias/inventario.json`, `evidencias/github-leitura.json`, `evidencias/hml-ids.json` |
 | 2 | Divergências declarado × comprovado | `inventario/divergencias.mjs` | `DIVERGENCIAS.md`, `evidencias/divergencias.json` |
 | 3 | Segregação individual sem contratação | — | `PROPOSTA-SEGREGACAO.md` |
-| 4 | Modelos para novos desenvolvedores | `modelos/novo-desenvolvedor.mjs`, `modelos/exemplo-D8-executor/`, `modelos/exemplo-D9-revisor/` | — |
+| 4 | Modelos para novos desenvolvedores | `modelos/novo-desenvolvedor.mjs`, `modelos/exemplo-D10-executor/` (o exemplo D8 virou o cadastro real do D8 na entrega 5), `modelos/exemplo-D9-revisor/` | — |
 | 5 | Laboratório executor × auditor × revisor | `laboratorio/`, `evidencias/laboratorio.txt` (19/19) | — |
 | 6 | Migração gradual e reversível sem interromper D1 e D3 | — | `PLANO-MIGRACAO.md` |
 
@@ -32,7 +32,7 @@ Quem audita (D5) pode também **reproduzir** os resultados com as ferramentas p�
 ```
 node isolamento-desenvolvedores/inventario/inventario.mjs --clones <dir com os 4 clones> --github <github-leitura.json do pacote> --saida /tmp/inv.json
 node isolamento-desenvolvedores/inventario/divergencias.mjs --inventario /tmp/inv.json --registro registro-agentes
-node isolamento-desenvolvedores/modelos/novo-desenvolvedor.mjs --dev D8 --papel revisor [--saida <dir>]
+node isolamento-desenvolvedores/modelos/novo-desenvolvedor.mjs --dev D9 --papel revisor [--saida <dir>]
 node isolamento-desenvolvedores/laboratorio/laboratorio.mjs
 node --test isolamento-desenvolvedores/testes/isolamento.test.mjs
 node isolamento-desenvolvedores/testes/contraprova.mjs

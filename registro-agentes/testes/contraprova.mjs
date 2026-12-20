@@ -65,7 +65,7 @@ const MUT = [
   ["C57 passkey: conteúdo assinado", 'if (cd.challenge !== sha256(Buffer.from(corpo, "utf8")).toString("base64url"))', 'if (false)'],
   ["C58 passkey: presença do usuário", 'if ((aut[32] & 0x05) !== 0x05)', 'if (false)'],
   ["C59 escopo em commit próprio", 'if (arqs.includes("registro-agentes/escopo.json") && arqs.some(', 'if (false && arqs.some(', "registro.mjs"],
-  ["C60 espelho_hml confere sha256", 'if (sha256(txt).toString("hex") !== A.sha256)', 'if (false)'],
+  ["C60 espelho_hml confere sha256 (entrega 5: do documento D3-CHAVE/1)", 'if (sha256(txt).toString("hex") !== A.documento_sha256)', 'if (false)'],
   ["C61 espelho_hml só d3-chave-1 e canal direto", '} else return `espelho_hml não autoriza ${x.detalhe}`;', '}'],
   ["C62 canal_ramos exclusivo", 'else if (p.startsWith("claude/") && !p.startsWith(`claude/${a.apelido?.toLowerCase()}-`)) E(`${on}: ramo de canal', 'else if (false) E(`${on}: ramo de canal'],
   ["C63 exclusividade entre agentes", 'if (ra === rb && sobrepoe(p, q)) e.push(`exclusividade', 'if (false) e.push(`exclusividade'],
@@ -80,6 +80,18 @@ const MUT = [
   ["C72 M1: fonte obrigatória", 'const faltam = fontesObrigatorias.filter(', 'const faltam = [].filter(', "m1/m1.mjs"],
   ["C73 HML velho", 'else if (velha) item("hml", "indisponivel"', 'else if (false) item("hml", "indisponivel"', "registro.mjs"],
   ["C74 irregularidade só com bloqueio", 'const irregularOk = String(c.irregularidade || "").trim() && a.limites?.bloqueado === true;', 'const irregularOk = String(c.irregularidade || "").trim();'],
+  // entrega 5 (P-1 a P-4 do parecer D5 8d95dc0)
+  ["C75 P-1 troca de passkey/âncora exige assinatura da passkey anterior", 'if (m) { erros.push(`${rel} difere da raiz de confiança', 'if (false) { erros.push(`${rel} difere da raiz de confiança', "registro.mjs"],
+  ["C76 P-1 quem assina a troca é a passkey da raiz (anterior)", 'R.conferirPasskeySync(pkConf, corpoGovernanca(g)', 'R.conferirPasskeySync(parse(vArv), corpoGovernanca(g)', "registro.mjs"],
+  ["C77 P-2 espelho_hml só com documento D3-CHAVE/1", 'if (A.tipo === "espelho_hml") return conferirEspelhoD3(A, a, exp, ctx);', 'if (A.tipo === "espelho_hml") return null;'],
+  ["C78 P-2 documento assinado pela passkey", 'return m ? `documento D3-CHAVE/1 sem assinatura válida da passkey: ${m}` : null;', 'return null;'],
+  ["C79 P-2 núcleo D3-CHAVE/1 fixado por sha256", 'if (!nucleoD3Ok) return "núcleo', 'if (false) return "núcleo'],
+  ["C80 P-2 M1 só com a leitura fixada por sha256", 'else if (hmlSha256 && sha256hex(', 'else if (false && sha256hex(', "registro.mjs"],
+  ["C81 P-3 data do commit no futuro da rodada", 'if (Date.parse(dataCommit) > Date.parse(agora) + 300e3) erros.push', 'if (false) erros.push', "registro.mjs"],
+  ["C82 P-3 limite das datas é o menor entre commit e rodada", 'const tempo = Date.parse(dataCommit) < Date.parse(agora) ? dataCommit : agora;', 'const tempo = dataCommit;', "registro.mjs"],
+  ["C83 P-3 leitura do HML datada depois da rodada", 'else if (agora && Date.parse(H.lido_em) > Date.parse(agora) + 300e3) item(', 'else if (false) item(', "registro.mjs"],
+  ["C84 P-2 nome da leitura confere com lido_em", 'else if (nomeData && nomeData !== dataLida) item(', 'else if (false) item(', "registro.mjs"],
+  ["C85 P-1/S4c a cadeia parte sempre da âncora", '(ancora?.commit || base || null)', '(base || ancora?.commit || null)', "registro.mjs"],
 ];
 let derrubou = 0;
 // controle: a cópia SEM mutação precisa passar; senão, "derrubar" não prova nada
@@ -90,7 +102,7 @@ for (const [nome, de, para, arquivo = "registro-core.mjs"] of [["C00 controle se
   const orig = fs.readFileSync(path.join(DIR, arquivo), "utf8");
   if (de !== null && !orig.includes(de)) { console.log(`${nome}: TRECHO NÃO ENCONTRADO`); continue; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reg-")); fs.cpSync(DIR, path.join(tmp, "registro-agentes"), { recursive: true, filter: (f) => !f.endsWith("ANCORA.json") }); // sem git na cópia: a cadeia da âncora é provada em repositório temporário (E4-06 a E4-08)
-  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "custodia/renato-passkey.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
+  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "custodia/renato-passkey.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json", "custodia/d3-chave/tela/ordens-core.mjs"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
   if (de !== null) fs.writeFileSync(path.join(tmp, "registro-agentes", arquivo), orig.replace(de, para));
   const r = spawnSync(process.execPath, ["--test", ...fs.readdirSync(path.join(tmp, "registro-agentes/testes")).filter((f) => f.endsWith(".test.mjs")).sort().map((f) => path.join(tmp, "registro-agentes/testes", f))], { encoding: "utf8" });
   const falhas = (r.stdout.match(/^# fail (\d+)/m) || [])[1];

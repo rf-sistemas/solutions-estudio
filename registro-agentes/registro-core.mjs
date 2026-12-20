@@ -6,6 +6,11 @@
 // devolvem os formatos que o Maestro já usa (central_politica, central_prazo_agente, ALCANCE do roteamento, delegação),
 // para a migração ser gradual: primeiro comparar, depois consumir.
 import crypto from "node:crypto";
+import fs from "node:fs";
+// texto canônico do D3-CHAVE/1: vem do núcleo PINADO do canal direto (mesmo arquivo que a Edge e a rotina usam), nunca copiado
+import { canonicoOrdem } from "../custodia/d3-chave/tela/ordens-core.mjs";
+export const NUCLEO_D3_SHA256 = "319505919aaebb9b68eb541933a206ee55392306ae8b5468e63e3c9d64d8f651";
+const nucleoD3Ok = (() => { try { return crypto.createHash("sha256").update(fs.readFileSync(new URL("../custodia/d3-chave/tela/ordens-core.mjs", import.meta.url))).digest("hex") === NUCLEO_D3_SHA256; } catch { return false; } })();
 
 export const VERSAO = "REGISTRO-AGENTES/2";
 export const DESCONHECIDO = "desconhecido";
@@ -519,27 +524,45 @@ export function conferirAutorizacao(ev, a, exp, ctx = {}) {
   const A = ev?.autorizacao;
   if (!A) return "nenhum evento novo com autorizacao (texto em por/ref não autoriza)";
   if (A.tipo === "passkey") return conferirPasskeySync(ctx.passkey, corpoAutorizacaoRegistro(a, ev), A.passkey);
-  if (A.tipo === "espelho_hml") {
-    // a autoridade é a cadeia D3-CHAVE/1 (passkey) e o interruptor d3_direto, ambos no HML: o registro só espelha uma leitura guardada no git
-    if (!ctx.ler) return "leitura do HML não disponível para conferir o espelho";
-    const txt = ctx.ler(A.leitura); if (!txt) return `leitura ${A.leitura} não encontrada`;
-    if (sha256(txt).toString("hex") !== A.sha256) return "sha256 da leitura do HML não confere";
-    let H; try { H = JSON.parse(txt); } catch { return "leitura do HML ilegível"; }
-    for (const x of exp) {
-      if (x.tipo === "identidade") {
-        const d = (a.identidades || []).find((y) => y?.nome === x.identidade), doc = [...(H.d3_documentos || [])].reverse().find((y) => y.chave_id === d?.chave_id);
-        if (!d || d.autoridade !== "d3-chave-1") return `espelho_hml só autoriza identidade d3-chave-1 (${x.detalhe})`;
-        if (!doc || doc.acao === "revogar" || doc.impressao_sha256 !== d.impressao) return `chave ${d.chave_id} não está ativa na leitura do HML`;
-        if (crypto.createPublicKey(d.assinatura_ed25519).export({ type: "spki", format: "der" }).toString("base64url") !== doc.publica_spki_b64url) return `pública de ${d.chave_id} difere da leitura do HML`;
-      } else if (x.tipo === "canal") {
-        const c = (a.canais || []).find((y) => y?.id === x.canal);
-        if (!c || c.modo !== "direto_ed25519") return `espelho_hml só autoriza o canal direto do D3 (${x.detalhe})`;
-        if (c.habilitado?.valor === true && H.config?.d3_direto?.ativo !== true) return "d3_direto não está ativo na leitura do HML";
-      } else return `espelho_hml não autoriza ${x.detalhe}`;
-    }
-    return null;
-  }
+  if (A.tipo === "espelho_hml") return conferirEspelhoD3(A, a, exp, ctx);
   return `autorizacao.tipo desconhecido`;
+}
+
+/** P-2 (parecer D5 8d95dc0): espelho_hml só vale com o DOCUMENTO D3-CHAVE/1 assinado pela passkey do Renato (o mesmo texto que está em
+ *  pts_hml.d3_documentos.documento), guardado verbatim no git e conferido por sha256, forma e assinatura. Uma "leitura do HML" qualquer não
+ *  autoriza nada: o autor do commit consegue fabricá-la (sonda H1b). A passkey é a da raiz de confiança (ctx.passkey), não a da árvore. */
+export function conferirDocumentoD3(txt, passkey) {
+  if (!nucleoD3Ok) return "núcleo do D3-CHAVE/1 fora do pino (custodia/d3-chave/tela/ordens-core.mjs)";
+  let doc; try { doc = JSON.parse(txt); } catch { return "documento D3-CHAVE/1 ilegível"; }
+  if (!ehObj(doc) || doc.versao !== "D3-CHAVE/1" || doc.acao !== "registrar" || doc.emissor !== "d3-hml" || doc.agente !== "desenvolvedor-3") return "não é um D3-CHAVE/1 de registro do d3-hml";
+  let spki; try { spki = Buffer.from(String(doc.publica_spki_b64url), "base64url"); } catch { return "chave pública ilegível"; }
+  if (spki.length !== 44 || spki.subarray(0, 12).toString("hex") !== "302a300506032b6570032100") return "chave pública não é Ed25519";
+  if (sha256(spki).toString("hex") !== doc.impressao_sha256) return "impressão não confere com a chave pública";
+  const { autorizacao, ...resto } = doc;
+  const m = conferirPasskeySync(passkey, canonicoOrdem(resto), autorizacao);
+  return m ? `documento D3-CHAVE/1 sem assinatura válida da passkey: ${m}` : null;
+}
+function conferirEspelhoD3(A, a, exp, ctx) {
+  if (!ctx.ler) return "documento D3-CHAVE/1 não disponível para conferir o espelho";
+  if (typeof A.documento !== "string" || !/^[0-9a-f]{64}$/.test(String(A.documento_sha256))) return "espelho_hml sem documento D3-CHAVE/1 (campos documento e documento_sha256): leitura do HML não autoriza (P-2)";
+  const txt = ctx.ler(A.documento); if (!txt) return `documento ${A.documento} não encontrado`;
+  if (sha256(txt).toString("hex") !== A.documento_sha256) return "sha256 do documento D3-CHAVE/1 não confere";
+  const m = conferirDocumentoD3(txt.toString("utf8"), ctx.passkey); if (m) return m;
+  const doc = JSON.parse(txt);
+  for (const x of exp) {
+    if (x.tipo === "identidade") {
+      const d = (a.identidades || []).find((y) => y?.nome === x.identidade);
+      if (!d || d.autoridade !== "d3-chave-1") return `espelho_hml só autoriza identidade d3-chave-1 (${x.detalhe})`;
+      if (d.chave_id !== doc.chave_id || d.impressao !== doc.impressao_sha256) return `identidade ${d.nome} não é a chave do documento (${doc.chave_id})`;
+      if (crypto.createPublicKey(d.assinatura_ed25519).export({ type: "spki", format: "der" }).toString("base64url") !== doc.publica_spki_b64url) return `pública de ${d.chave_id} difere do documento`;
+    } else if (x.tipo === "canal") {
+      const c = (a.canais || []).find((y) => y?.id === x.canal);
+      if (!c || c.modo !== "direto_ed25519") return `espelho_hml só autoriza o canal direto do D3 (${x.detalhe})`;
+      const d = (a.identidades || []).find((y) => y?.nome === c.identidade);
+      if (!d || d.chave_id !== doc.chave_id) return `canal ${c.id} não usa a chave do documento`;
+    } else return `espelho_hml não autoriza ${x.detalhe}`;
+  }
+  return null;
 }
 
 // ---------------- geradores: os formatos que o Maestro já usa ----------------

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Registro de Agentes — linha de comando (DEV102, D7). Só lê arquivos e o git; não chama rede, banco nem GitHub.
-//   node registro-agentes/registro.mjs validar [--base <ref git>]           confere cada cadastro, o conjunto e (com --base) que o histórico só cresce
+//   node registro-agentes/registro.mjs validar [--base <ref git>] [--confianca <sha>]  cadastros, conjunto e cadeia desde a âncora; passkey e âncora
+//        vêm da raiz de confiança fixada FORA da árvore (P-1: --confianca, REGISTRO_CONFIANCA ou CONFIANCA_PADRAO)
 //   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao|acionamento|allowed_signers  imprime o formato que o Maestro já usa
 //   node registro-agentes/registro.mjs comparar --estudio <clone> [--canal <clone do maestro-canal>] [--roteamento <arquivo roteamento.ts>]
 //        [--hml <leitura REGISTRO-HML/1>]  compara o que o registro gera com o que está hoje nas fontes (migração gradual: fase M1, só leitura)
@@ -33,13 +34,53 @@ export function carregarBase(ref, raiz) {
   return lista.split("\n").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(git("show", `${ref}:registro-agentes/agentes/${f}`)));
 }
 const lerOpcional = (p) => { try { return fs.readFileSync(p); } catch { return null; } };
+/** Passkey da ÁRVORE (só para o modo local e para os testes; a validação usa a raiz de confiança). */
 export function carregarPasskey(dir = AQUI) { const t = lerOpcional(path.join(dir, "..", "custodia", "renato-passkey.json")); try { return t ? JSON.parse(t) : null; } catch { return null; } }
 export function carregarCorrecoes(dir = AQUI) { const t = lerOpcional(path.join(dir, "CORRECOES-HISTORICO.json")); return t ? JSON.parse(t).correcoes || [] : []; }
 export function carregarAncora(dir = AQUI) { const t = lerOpcional(path.join(dir, "ANCORA.json")); return t ? JSON.parse(t) : null; }
 
-/** Valida os cadastros e, com base (ou com a âncora), a CADEIA commit a commit desde a base (C-3):
- *  base precisa existir e ser ancestral do HEAD; base anterior à âncora é recusada; em cada passo: histórico só cresce, datas não
- *  passam do commit, ampliação só com autorização verificável e escopo.json só em commit próprio. Depois, HEAD × árvore de trabalho. */
+// ---------------- raiz de confiança (P-1 do parecer D5 8d95dc0) ----------------
+// A passkey do Renato e a âncora NÃO são lidas da árvore que está sendo validada: quem grava no ramo poderia trocá-las (sondas A1, P1, P2).
+// Elas vêm de um commit de confiança FIXADO FORA da árvore: --confianca <sha>, ou REGISTRO_CONFIANCA (no workflow, fixado por SHA no .github
+// protegido), ou o padrão abaixo (o commit auditado pelo D5). Mudar passkey ou âncora na árvore exige registro GOVERNANCA/1 assinado pela
+// passkey da raiz de confiança (a ANTERIOR). confianca: null = modo local (testes em repositório descartável): lê da árvore e avisa.
+export const CONFIANCA_PADRAO = "da249c479969192347518d333b7796881b58aeb7";
+export const ARQUIVOS_DE_CONFIANCA = { passkey: "custodia/renato-passkey.json", ancora: "registro-agentes/ANCORA.json" };
+export const corpoGovernanca = (g) => JSON.stringify(R.canon({ v: "GOVERNANCA/1", arquivo: g.arquivo, sha256_anterior: g.sha256_anterior, sha256_novo: g.sha256_novo, em: g.em }));
+const sha256hex = (b) => crypto.createHash("sha256").update(b).digest("hex");
+export function carregarGovernanca(dir = AQUI) {
+  const p = path.join(dir, "governanca"); if (!fs.existsSync(p)) return [];
+  return fs.readdirSync(p).filter((f) => f.endsWith(".json")).sort().map((f) => ({ arquivo_registro: f, ...lerJson(path.join(p, f)) }));
+}
+/** Devolve { passkey, ancora, modo, ref, erros } da raiz de confiança, conferindo a governança das trocas. */
+export function raizDeConfianca(dir = AQUI, confianca = undefined) {
+  const raiz = path.resolve(dir, ".."), git = gitEm(raiz), erros = [];
+  const conf = confianca === undefined ? (process.env.REGISTRO_CONFIANCA || CONFIANCA_PADRAO) : confianca;
+  const arvore = { passkey: lerOpcional(path.join(raiz, ARQUIVOS_DE_CONFIANCA.passkey)), ancora: lerOpcional(path.join(dir, "ANCORA.json")) };
+  const parse = (b) => { try { return b ? JSON.parse(b) : null; } catch { return null; } };
+  if (conf === null) return { passkey: parse(arvore.passkey), ancora: parse(arvore.ancora), modo: "local", ref: null, erros };
+  let temGit = true; try { git("rev-parse", "--git-dir"); } catch { temGit = false; }
+  if (!temGit) return { passkey: parse(arvore.passkey), ancora: parse(arvore.ancora), modo: "sem_git", ref: null, erros };
+  try { git("rev-parse", "--verify", "--quiet", `${conf}^{commit}`); } catch { return { passkey: null, ancora: null, modo: "fixada", ref: conf, erros: [`raiz de confiança inexistente: ${conf}`] }; }
+  const naConf = (rel) => { try { return Buffer.from(git("show", `${conf}:${rel}`)); } catch { return null; } };
+  const out = { modo: "fixada", ref: conf, erros };
+  const pkConf = parse(naConf(ARQUIVOS_DE_CONFIANCA.passkey));
+  const gov = carregarGovernanca(dir);
+  for (const k of ["passkey", "ancora"]) {
+    const rel = ARQUIVOS_DE_CONFIANCA[k], vConf = naConf(rel), vArv = arvore[k];
+    if (vConf && vArv && vConf.equals(vArv) || (!vConf && !vArv)) { out[k] = parse(vConf); continue; }
+    const g = gov.find((x) => x.arquivo === rel && x.sha256_anterior === (vConf ? sha256hex(vConf) : null) && x.sha256_novo === (vArv ? sha256hex(vArv) : null));
+    const m = !g ? "sem registro GOVERNANCA/1" : R.conferirPasskeySync(pkConf, corpoGovernanca(g), g.autorizacao?.passkey);
+    if (m) { erros.push(`${rel} difere da raiz de confiança ${conf.slice(0, 12)} e a troca não foi assinada pela passkey anterior (${m}) — P-1`); out[k] = parse(vConf); }
+    else out[k] = parse(vArv);
+  }
+  return out;
+}
+
+/** Valida os cadastros e a CADEIA commit a commit desde a âncora (C-3), com a raiz de confiança fixada fora da árvore (P-1):
+ *  base precisa existir e ser ancestral do HEAD; a cadeia SEMPRE parte da âncora (uma --base mais nova não encurta a conferência: S4c);
+ *  em cada passo: histórico só cresce, datas não passam do MENOR entre a data do commit e o horário da rodada (P-3), ampliação só com
+ *  autorização verificável e escopo.json só em commit próprio. Depois, HEAD × árvore de trabalho. */
 export function validarTudo(dir = AQUI, base = null, opcoes = {}) {
   const { escopo, itens, agentes } = carregar(dir), erros = [];
   for (const x of itens) {
@@ -47,29 +88,36 @@ export function validarTudo(dir = AQUI, base = null, opcoes = {}) {
     for (const m of R.validarAgente(x.agente, escopo, x.arquivo)) erros.push(`${x.arquivo}: ${m}`);
   }
   erros.push(...R.validarConjunto(agentes));
-  const ancora = carregarAncora(dir), ref = base || ancora?.commit || null;
+  const conf = raizDeConfianca(dir, opcoes.confianca); erros.push(...conf.erros);
+  const ancora = conf.ancora;
+  const agora = opcoes.agora || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  // com âncora e sem o modo de correções, a cadeia começa SEMPRE na âncora; a --base só pode ser ela ou um ancestral (correções)
+  const ref = opcoes.correcoes ? (base || ancora?.commit || null) : (ancora?.commit || base || null);
   if (ref) {
     const raiz = path.resolve(dir, ".."), git = gitEm(raiz), ler = (rel) => lerOpcional(path.join(dir, rel));
-    const ctx = { passkey: opcoes.passkey !== undefined ? opcoes.passkey : carregarPasskey(dir), ler, correcoes: opcoes.correcoes || [] };
+    const ctx = { passkey: opcoes.passkey !== undefined ? opcoes.passkey : conf.passkey, ler, correcoes: opcoes.correcoes || [] };
     try {
       carregarBase(ref, raiz);
+      if (base) { carregarBase(base, raiz); try { git("merge-base", "--is-ancestor", base, "HEAD"); } catch { throw new Error(`base ${base} não é ancestral do HEAD (ramo reescrito?)`); } }
       try { git("merge-base", "--is-ancestor", ref, "HEAD"); } catch { throw new Error(`base ${ref} não é ancestral do HEAD (ramo reescrito?)`); }
-      if (ancora?.commit && !opcoes.correcoes) { try { git("merge-base", "--is-ancestor", ancora.commit, ref); } catch { throw new Error(`base ${ref} é anterior à âncora ${ancora.commit.slice(0, 12)} (o histórico antes dela foi regravado uma única vez: use a âncora ou o comando correcoes)`); } }
+      if (base && ancora?.commit && !opcoes.correcoes) { try { git("merge-base", "--is-ancestor", ancora.commit, base); } catch { throw new Error(`base ${base} é anterior à âncora ${ancora.commit.slice(0, 12)} (o histórico antes dela foi regravado uma única vez: use a âncora ou o comando correcoes)`); } }
       const commits = git("rev-list", "--reverse", `${ref}..HEAD`, "--", "registro-agentes").split("\n").filter(Boolean);
       let correcoesPendentes = ctx.correcoes; // a regravação única vale só no primeiro passo que mexe em cadastros
       for (const c of commits) {
         const arqs = git("diff-tree", "--no-commit-id", "--name-only", "-r", `${c}^`, c).split("\n").filter(Boolean);
         if (arqs.includes("registro-agentes/escopo.json") && arqs.some((f) => f.startsWith("registro-agentes/agentes/"))) erros.push(`${c.slice(0, 7)}: escopo.json mudou no mesmo commit que cadastros (C-4: escopo em commit próprio)`);
+        const dataCommit = new Date(git("show", "-s", "--format=%cI", c).trim()).toISOString().replace(/\.\d{3}Z$/, "Z");
+        // P-3: a data do commit é declarada por quem grava. Data no futuro da rodada é recusada, e o limite das datas é o menor dos dois.
+        if (Date.parse(dataCommit) > Date.parse(agora) + 300e3) erros.push(`${c.slice(0, 7)}: data do commit ${dataCommit} está no futuro da rodada (${agora}): data forjada? (P-3)`);
         if (!arqs.some((f) => f.startsWith("registro-agentes/agentes/"))) continue;
-        const tempo = new Date(git("show", "-s", "--format=%cI", c).trim()).toISOString().replace(/\.\d{3}Z$/, "Z");
+        const tempo = Date.parse(dataCommit) < Date.parse(agora) ? dataCommit : agora;
         const passoCtx = { ...ctx, tempo, correcoes: correcoesPendentes }; correcoesPendentes = [];
         for (const m of R.compararComBase(carregarBase(`${c}^`, raiz), carregarBase(c, raiz), passoCtx)) erros.push(`${c.slice(0, 7)}: ${m}`);
       }
-      const agora = opcoes.agora || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
       for (const m of R.compararComBase(carregarBase("HEAD", raiz), agentes, { ...ctx, tempo: agora, correcoes: correcoesPendentes })) erros.push(`árvore de trabalho: ${m}`);
     } catch (e) { erros.push(e.message); }
   }
-  return { ok: erros.length === 0, agentes: agentes.length, base: ref, erros };
+  return { ok: erros.length === 0, agentes: agentes.length, base: ref, confianca: { modo: conf.modo, ref: conf.ref }, erros };
 }
 
 // ---------------- comparação com as fontes atuais (fase M1) ----------------
@@ -87,7 +135,7 @@ export function alcanceDoTs(ts) {
 }
 const der = (pem) => crypto.createPublicKey(pem).export({ type: "spki", format: "der" }).toString("base64");
 
-export function comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, agora }, dir = AQUI) {
+export function comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, hmlSha256, agora }, dir = AQUI) {
   const { escopo, agentes } = carregar(dir), itens = [];
   const item = (fonte, situacao, detalhe) => itens.push({ fonte, situacao, ...(detalhe ? { detalhe } : {}) });
   const ler = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
@@ -142,9 +190,17 @@ export function comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, agora 
   }
   // 6. HML (leitura datada, REGISTRO-HML/1): política viva, chaves D3-CHAVE/1, interruptor do canal direto e presença.
   //    Distingue "o registro não tem a informação" (sem_informacao) de "o HML foi lido e não tem" (ausente, comparado como valor).
-  let H = null; try { H = hml ? JSON.parse(ler(hml) || "null") : null; } catch { H = null; }
+  // P-2: a leitura é escolhida por regra FIXA e conferida (caminho e sha256 fixados fora da árvore, no workflow), nunca "a mais nova pelo nome";
+  //      e não pode ser datada depois da rodada nem ter nome diferente da própria data.
+  const txtH = hml ? ler(hml) : null;
+  let H = null; try { H = txtH ? JSON.parse(txtH) : null; } catch { H = null; }
   const velha = H && hmlMaxIdadeH && agora && (Date.parse(agora) - Date.parse(H.lido_em || 0)) > hmlMaxIdadeH * 3600e3;
+  const nomeData = hml && (path.basename(hml).match(/^hml-(\d{8}T\d{4})Z\.json$/) || [])[1];
+  const dataLida = H?.lido_em && String(H.lido_em).replace(/[-:]/g, "").slice(0, 13);
   if (!H || !["REGISTRO-HML/1", "REGISTRO-HML/2"].includes(H.versao)) item("hml", "indisponivel", hml ? `leitura do HML ilegível: ${hml}` : "leitura do HML não informada (--hml); sem credencial, a M1 não lê o HML");
+  else if (hmlSha256 && sha256hex(Buffer.from(txtH, "utf8")) !== hmlSha256) item("hml", "indisponivel", `leitura do HML diferente da fixada (sha256 ${hmlSha256.slice(0, 12)}…): não é a leitura autorizada`);
+  else if (agora && Date.parse(H.lido_em) > Date.parse(agora) + 300e3) item("hml", "indisponivel", `leitura do HML datada depois da rodada (${H.lido_em}): forjada?`);
+  else if (nomeData && nomeData !== dataLida) item("hml", "indisponivel", `nome da leitura (${nomeData}) não confere com lido_em (${H.lido_em})`);
   else if (velha) item("hml", "indisponivel", `leitura do HML velha: ${H.lido_em} (máximo ${hmlMaxIdadeH} h)`);
   else {
     const g = R.gerarPolitica(agentes), pv = H.config?.central_politica || {};
@@ -206,7 +262,7 @@ export function comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, agora 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
   if (cmd === "validar") {
-    const r = validarTudo(AQUI, arg("base")); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+    const r = validarTudo(arg("dir") ? path.resolve(arg("dir")) : AQUI, arg("base"), arg("confianca") ? { confianca: arg("confianca") } : {}); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
   } else if (cmd === "correcoes") {
     // a regravação única (CORRECOES-HISTORICO.json): só as datas listadas mudam desde --de; todo o resto segue as regras da cadeia
     const r = validarTudo(AQUI, arg("de"), { correcoes: carregarCorrecoes(AQUI) }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
@@ -219,6 +275,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const v = validarTudo(); if (!v.ok) { console.error("registro inválido: nada gerado\n" + v.erros.join("\n")); process.exit(1); }
     const r = g(); console.log(typeof r === "string" ? r.trimEnd() : JSON.stringify(r, null, 1));
   } else if (cmd === "comparar") {
-    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml"), hmlMaxIdadeH: arg("hml-max-idade-h") ? Number(arg("hml-max-idade-h")) : null, agora: new Date().toISOString() }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
-  } else { console.error("uso: validar [--base ref] (padrão: ANCORA.json) | correcoes --de <ref> | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>] [--hml <leitura REGISTRO-HML/1 ou /2>] [--hml-max-idade-h <h>]"); process.exit(2); }
+    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml"), hmlMaxIdadeH: arg("hml-max-idade-h") ? Number(arg("hml-max-idade-h")) : null, hmlSha256: arg("hml-sha256"), agora: new Date().toISOString() }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+  } else { console.error("uso: validar [--base ref] [--confianca <sha>] (padrão: âncora e passkey da raiz de confiança fixada) | correcoes --de <ref> | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>] [--hml <leitura REGISTRO-HML/1 ou /2>] [--hml-max-idade-h <h>]"); process.exit(2); }
 }

@@ -24,6 +24,11 @@ const MUT = [
   ["K15 modelo: canal fora da leitura", "modelos/novo-desenvolvedor.mjs", '.filter(([, c]) => c.classe !== "canal")', ""],
   ["K16 modelo: proposto bloqueado", "modelos/novo-desenvolvedor.mjs", "orcamento_brl_24h: 0, bloqueado: true,", "orcamento_brl_24h: 0, bloqueado: false,"],
   ["K17 modelo: confere o conjunto", "modelos/novo-desenvolvedor.mjs", "...R.validarConjunto([...atuais, saida.cadastro])", ""],
+  // entrega 5
+  ["K18 equipe D1 a D8 vem do escopo", "inventario/inventario.mjs", 'Object.keys(ESCOPO.equipe || {}).filter((k) => /^D\\d+$/.test(k))', '["D1", "D2", "D3", "D4", "D5", "D6", "D7"]'],
+  ["K19 completude: ramos do remoto que faltam no clone", "inventario/inventario.mjs", "r.faltam = rem.filter((x) => !locais.has(x)).sort();", "r.faltam = [];"],
+  ["K20 R7 leitura só do projeto da identidade", "laboratorio/porta.mjs", 'if (!(eu.leitura || []).includes(repo)) return', 'if (false) return'],
+  ["K21 R7 identidade inativa não lê", "laboratorio/porta.mjs", 'if (!eu.ativa) return { ok: false, motivos: [`R1: identidade ${identidade} inativa`] };\n  if (!(eu.leitura', 'if (false) return { ok: false, motivos: [`R1: identidade ${identidade} inativa`] };\n  if (!(eu.leitura'],
 ];
 const SO = process.env.SO ? process.env.SO.split(",") : null, LISTA = SO ? MUT.filter(([n]) => SO.includes(n.split(" ")[0])) : MUT;
 let derrubou = 0;
@@ -31,6 +36,8 @@ for (const [nome, arq, de, para] of [["K00 controle sem mutação", null, null, 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "iso-")), P = path.join(tmp, "isolamento-desenvolvedores"), Rg = path.join(tmp, "registro-agentes");
   fs.cpSync(PKG, P, { recursive: true }); fs.mkdirSync(Rg);
   for (const f of ["registro-core.mjs", "escopo.json", "agentes"]) fs.cpSync(path.join(REG, f), path.join(Rg, f), { recursive: true });
+  // entrega 5: o registro-core importa o núcleo fixado do D3-CHAVE/1
+  fs.mkdirSync(path.join(tmp, "custodia/d3-chave/tela"), { recursive: true }); fs.copyFileSync(path.join(PKG, "../custodia/d3-chave/tela/ordens-core.mjs"), path.join(tmp, "custodia/d3-chave/tela/ordens-core.mjs"));
   if (arq) { const orig = fs.readFileSync(path.join(PKG, arq), "utf8"); if (!orig.includes(de)) { console.log(`${nome}: TRECHO NÃO ENCONTRADO`); continue; } fs.writeFileSync(path.join(P, arq), orig.replace(de, para)); }
   const r = spawnSync(process.execPath, ["--test", path.join(P, "testes/isolamento.test.mjs")], { encoding: "utf8" });
   fs.rmSync(tmp, { recursive: true, force: true });

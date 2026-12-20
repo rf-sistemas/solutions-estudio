@@ -1,13 +1,13 @@
 {
  "versao": "REGISTRO-AGENTES/2",
- "id": "desenvolvedor-8",
- "apelido": "D8",
+ "id": "desenvolvedor-10",
+ "apelido": "D10",
  "papel": "executor",
  "situacao": "proposto",
  "emissor_pts": null,
  "identidades": [
   {
-   "nome": "d8-executor",
+   "nome": "d10-executor",
    "estado": "pendente",
    "assinatura_ed25519": null,
    "cifra_x25519": null,
@@ -26,7 +26,7 @@
    "canal_id": null,
    "leitura": true,
    "escrita_ramos": [
-    "claude/d8-*"
+    "claude/d10-*"
    ],
    "canal_ramos": [],
    "prova": {

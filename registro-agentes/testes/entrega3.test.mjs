@@ -151,8 +151,10 @@ test("E3-16 M1 com --hml lista 'sem informação' como desconhecido e a D-1 como
   const reg = regCom({ "desenvolvedor-5": d5 }), r = rodada({ hml: path.join(DIR, "evidencias/hml-20261220T1415Z.json"), agora: T }, reg);
   const u = r.desconhecidos.map((x) => x.item);
   assert.ok(u.includes("hml.presenca.desenvolvedor-5.emissor"));
-  // D-1 agora é divergência REGISTRADA (declarado × observado explícito), não divergência nova
-  assert.ok(!r.comparacao.divergencias.includes("hml.central_politica.desenvolvedor-3"));
-  assert.ok(r.comparacao.itens.some((x) => x.fonte === "hml.central_politica.desenvolvedor-3" && x.situacao === "divergencia_registrada"));
+  // entrega 5 (P-5): a D-1 foi encerrada no registro (HML restaurado, nota 385). A leitura ANTIGA de 14:15Z, que mostrava
+  // max_janela 2 e bloqueado false, agora aparece como divergência NÃO registrada: o registro não aceita mais aquele estado.
+  assert.ok(r.comparacao.divergencias.includes("hml.central_politica.desenvolvedor-3"));
+  const r5 = rodada({ hml: path.join(DIR, "evidencias/hml-20261220T1708Z.json"), agora: "2026-12-20T17:30:00Z" }, reg);
+  assert.ok(r5.comparacao.itens.some((x) => x.fonte === "hml.central_politica.desenvolvedor-3" && x.situacao === "igual"), "na leitura nova a política do D3 é igual");
   assert.ok(rodada({ agora: T }, DIR).desconhecidos.some((x) => x.item === "fonte.hml"));
 });

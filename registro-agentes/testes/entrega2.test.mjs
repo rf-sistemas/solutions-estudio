@@ -53,6 +53,8 @@ test("E2-04 d3c1 pendente (sem chave, ausente no HML) é válido só com o canal
 test("E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta", () => {
   const a = comChave(edPem()), c = a.canais.find((x) => x.id === "direto-d3c1");
   Object.assign(c, { configurado: true, habilitado: sim }); a.limites.bloqueado = false; a.limites.obs = "teste"; delete a.limites.motivo;
+  // entrega 5: a D-1 foi encerrada (HML bloqueado de novo); desbloquear no teste exige registrar a divergência com o observado
+  if (a.observado_hml) (a.divergencias ||= []).push({ campo: "politica", ref: "teste E2-05", desde: "2026-12-20T17:09:00Z", decisao: "teste" });
   assert.deepEqual(erros(a), []);
   const r = R.avaliarAcionamento(a, sim);
   assert.equal(r.canais.find((x) => x.canal === "direto-d3c1").aciona, true);

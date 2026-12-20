@@ -7,17 +7,28 @@ on:
     paths: ["registro-agentes/**"]
 permissions:
   contents: read
+env:
+  # commit aprovado pelo Renato com o validador e a raiz de confiança; trocar só por PR revisado no .github protegido
+  REGISTRO_CONFIANCA: "__CONFIANCA_SHA__"
 jobs:
   registro-validar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # P-1 (parecer D5 8d95dc0): o PR é só DADO. O validador roda do commit de confiança fixado aqui (no .github protegido), e a
+      # passkey e a âncora vêm desse commit; o PR não consegue trocar nem o código que o julga nem a chave que autoriza.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          path: pr
           fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: confianca
+          ref: ${{ env.REGISTRO_CONFIANCA }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - run: node registro-agentes/registro.mjs validar
-      - run: node --test registro-agentes/testes/*.test.mjs
+      - run: node confianca/registro-agentes/registro.mjs validar --dir pr/registro-agentes --confianca "$REGISTRO_CONFIANCA"
+      - run: node --test pr/registro-agentes/testes/*.test.mjs

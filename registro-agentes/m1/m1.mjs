@@ -19,9 +19,9 @@ export const VERSAO_M1 = "REGISTRO-M1/1";
 export const FONTES = { estudio: ["central_politica", "delegacoes.joana"], canal: ["central_prazo_agente"], roteamento: ["roteamento.ALCANCE"], hml: ["hml"] };
 export const AVISO_60_DIAS = "Em repositório público, o GitHub desliga workflow agendado após 60 dias sem atividade no repositório. Sinal: nenhum relatório novo em 24 h.";
 
-export function rodada({ estudio, canal, roteamento, hml, hmlMaxIdadeH, fontesObrigatorias = [], base, janela, anterior, agora } = {}, dir = DIR) {
+export function rodada({ estudio, canal, roteamento, hml, hmlMaxIdadeH, hmlSha256, confianca, fontesObrigatorias = [], base, janela, anterior, agora } = {}, dir = DIR) {
   const em = agora || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const v = validarTudo(dir, base || null, { agora: em }), c = comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, agora: em }, dir), { agentes, escopo } = carregar(dir);
+  const v = validarTudo(dir, base || null, { agora: em, confianca }), c = comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, hmlSha256, agora: em }, dir), { agentes, escopo } = carregar(dir);
   const jan = janela && R.validarEstado(janela, "janela").length === 0 ? janela : { valor: R.DESCONHECIDO, fonte: janela ? "janela informada fora do formato" : "janela da Central não informada a esta rodada", conferido_em: null };
   const acionamento = agentes.map((a) => R.avaliarAcionamento(a, jan));
   const desconhecidos = [];
@@ -69,7 +69,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const arg = (n) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : null; };
   const lerJ = (p) => (p ? JSON.parse(fs.readFileSync(p, "utf8")) : null);
   const rel = rodada({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml"), base: arg("base"),
-    hmlMaxIdadeH: arg("hml-max-idade-h") ? Number(arg("hml-max-idade-h")) : null, fontesObrigatorias: (arg("fontes-obrigatorias") || "").split(",").filter(Boolean), janela: lerJ(arg("janela")), anterior: lerJ(arg("anterior")), agora: process.env.M1_AGORA });
+    hmlMaxIdadeH: arg("hml-max-idade-h") ? Number(arg("hml-max-idade-h")) : null, hmlSha256: arg("hml-sha256") || process.env.HML_SHA256 || null, confianca: arg("confianca") || undefined, fontesObrigatorias: (arg("fontes-obrigatorias") || "").split(",").filter(Boolean), janela: lerJ(arg("janela")), anterior: lerJ(arg("anterior")), agora: process.env.M1_AGORA });
   const txt = JSON.stringify(rel, null, 1) + "\n";
   if (arg("saida")) fs.writeFileSync(arg("saida"), txt); else process.stdout.write(txt);
   console.error(`M1 ${rel.em}: registro ${rel.registro.ok ? "ok" : "INVÁLIDO"} · divergências ${rel.comparacao.divergencias.length} · registradas ${rel.divergencias_registradas.length} · indisponíveis ${rel.comparacao.indisponiveis} · obrigatórias faltando ${rel.fontes.faltam.length} · irregulares ${rel.irregulares.length} · desconhecidos ${rel.desconhecidos.length}`);

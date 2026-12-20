@@ -54,6 +54,18 @@ export function decidir(ctx, atualizacoes) {
   return { ok: motivos.length === 0, motivos };
 }
 
+/** R7 (entrega 5, pessoa × projeto): leitura só dos repositórios listados em "leitura" da identidade ativa.
+ *  No laboratório, o servidor chama a porta pelo uploadpack.packObjectsHook (antes de mandar qualquer objeto). */
+export function decidirLeitura({ lab, repo, identidade }) {
+  if (!lab.repositorios[repo]) return { ok: false, motivos: [`repositório ${repo} fora do laboratório`] };
+  if (identidade === lab.integracao.identidade) return { ok: true, motivos: [] };
+  const eu = lab.identidades.find((i) => i.agente === identidade);
+  if (!eu) return { ok: false, motivos: [`R1: identidade desconhecida (${identidade || "nenhuma"})`] };
+  if (!eu.ativa) return { ok: false, motivos: [`R1: identidade ${identidade} inativa`] };
+  if (!(eu.leitura || []).includes(repo)) return { ok: false, motivos: [`R7: ${identidade} não é membro do projeto de ${repo} (leitura negada)`] };
+  return { ok: true, motivos: [] };
+}
+
 // Diário de pushes aceitos (lado do servidor): commit → identidade que o empurrou. É ele, não o autor do commit, que diz quem fez.
 export const diario = (raiz) => path.join(raiz, "diario.jsonl");
 export function quemEmpurrou(raiz, repo, commit) {
@@ -81,8 +93,18 @@ function conferirAprovacao({ lab, repo, dir, raiz, antigo, novo }) {
   return `sem aprovação de ${lab.integracao.exige_aprovacao_de.join("/")} para ${novo.slice(0, 12)}`;
 }
 
+// modo leitura (R7): argv = --leitura, arquivo do laboratório, depois o comando que o git quer rodar (git pack-objects ...)
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === "--leitura") {
+  const [arq, ...cmd] = process.argv.slice(3);
+  const gitDir = process.env.GIT_DIR ? path.resolve(process.env.GIT_DIR) : process.cwd();
+  const repo = path.basename(gitDir).replace(/\.git$/, "");
+  const r = decidirLeitura({ lab: carregarLab(arq), repo, identidade: process.env.LAB_IDENTIDADE || null });
+  if (!r.ok) { for (const m of r.motivos) console.error(`RECUSADO: ${m}`); process.exit(1); }
+  const { spawnSync } = await import("node:child_process");
+  const x = spawnSync(cmd[0], cmd.slice(1), { stdio: "inherit" }); process.exit(x.status ?? 1);
+}
 // modo gancho: argv = repo, arquivo do laboratório, raiz; stdin = "<antigo> <novo> <ref>" por linha
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] !== "--leitura") {
   const [repo, arq, raiz, modo] = process.argv.slice(2);
   const linhas = fs.readFileSync(0, "utf8").split("\n").filter(Boolean).map((l) => { const [antigo, novo, ref] = l.split(" "); return { antigo, novo, ref }; });
   const dir = process.cwd(), identidade = process.env.LAB_IDENTIDADE || null;
