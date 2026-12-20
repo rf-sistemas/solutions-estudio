@@ -199,7 +199,8 @@ test("M-08 barra do D6 não cobre o sistema e \"Capturar\" e \"Importar print\" 
   // diferentes do main são os do próprio D6 (até a etapa 6, a5df514) e o delta do modo Estúdio já conhecido (2 arquivos).
   const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a]).toString().trim();
   const mudados = git("diff", "--name-only", "origin/main", "--", "aprovacao-visual").split("\n").filter(Boolean);
-  const doD6 = (f) => { try { return git("rev-parse", "a5df514:" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } };
+  // a5df514 = etapa 6; 8066033 = etapa 7 (prévia do D6, ensaio no ramo claude/d7-etapa7-integracao)
+  const doD6 = (f) => ["a5df514", "8066033"].some((ref) => { try { return git("rev-parse", ref + ":" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } });
   const fora = mudados.filter((f) => !doD6(f) && !["aprovacao-visual/prototipo/index.html", "aprovacao-visual/captura/index.html"].includes(f));
   assert.deepEqual(fora, [], "arquivos do D6 alterados fora do combinado");
 });

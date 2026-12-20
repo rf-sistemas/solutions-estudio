@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: N01 SHA-256 sobre os bytes: igual ao do Node (e ao do D4/D8) para png, jpeg, webm, wav, pdf e texto; implementação local = WebCrypto
+ok 1 - N01 SHA-256 sobre os bytes: igual ao do Node (e ao do D4/D8) para png, jpeg, webm, wav, pdf e texto; implementação local = WebCrypto
+  ---
+  duration_ms: 39.189698
+  type: 'test'
+  ...
+# Subtest: N02 registros anteriores preservados: hash antigo (sobre o texto do data URL) continua conferindo como legado e fica anotado
+ok 2 - N02 registros anteriores preservados: hash antigo (sobre o texto do data URL) continua conferindo como legado e fica anotado
+  ---
+  duration_ms: 4.890063
+  type: 'test'
+  ...
+# Subtest: N03 arquivos individuais: cada papel sozinho chega ao adaptador do D4 com os mesmos bytes
+ok 3 - N03 arquivos individuais: cada papel sozinho chega ao adaptador do D4 com os mesmos bytes
+  ---
+  duration_ms: 3.23068
+  type: 'test'
+  ...
+# Subtest: N04 combinados: original + recorte + marcada + áudio + texto + projeto/versão vão JUNTOS e iguais pelo dePedidoCapturaD6 do D4
+ok 4 - N04 combinados: original + recorte + marcada + áudio + texto + projeto/versão vão JUNTOS e iguais pelo dePedidoCapturaD6 do D4
+  ---
+  duration_ms: 1.816794
+  type: 'test'
+  ...
+# Subtest: N05 G-3 antes × depois: a mensagem do D6 no formato da SOL perdia imagem e áudio no deMensagemD6; o pacote novo leva os dois
+ok 5 - N05 G-3 antes × depois: a mensagem do D6 no formato da SOL perdia imagem e áudio no deMensagemD6; o pacote novo leva os dois
+  ---
+  duration_ms: 1.635248
+  type: 'test'
+  ...
+# Subtest: N06 corrompidos: nada some em silêncio — vai para preservados com o conteúdo intacto e aviso claro; o resto segue
+ok 6 - N06 corrompidos: nada some em silêncio — vai para preservados com o conteúdo intacto e aviso claro; o resto segue
+  ---
+  duration_ms: 2.746677
+  type: 'test'
+  ...
+# Subtest: N07 duplicidade: os mesmos bytes viram um arquivo só, com os papéis somados e aviso; o D4 recebe uma vez
+ok 7 - N07 duplicidade: os mesmos bytes viram um arquivo só, com os papéis somados e aviso; o D4 recebe uma vez
+  ---
+  duration_ms: 1.153077
+  type: 'test'
+  ...
+# Subtest: N08 limites: 25 MB por arquivo, 10 anexos por mensagem (dividir), texto longo vira anexo, duração do áudio
+ok 8 - N08 limites: 25 MB por arquivo, 10 anexos por mensagem (dividir), texto longo vira anexo, duração do áudio
+  ---
+  duration_ms: 601.712953
+  type: 'test'
+  ...
+# Subtest: N09 canal completo do D4 (criarCanalJoanaD4.enviar com d6.pedido): o que chega à rota de anexos tem os mesmos bytes
+ok 9 - N09 canal completo do D4 (criarCanalJoanaD4.enviar com d6.pedido): o que chega à rota de anexos tem os mesmos bytes
+  ---
+  duration_ms: 1.90482
+  type: 'test'
+  ...
+# Subtest: N10 entregarD4 recusa (409) se o adaptador perder ou trocar um anexo; conferirPacote pega adulteração depois do postMessage
+ok 10 - N10 entregarD4 recusa (409) se o adaptador perder ou trocar um anexo; conferirPacote pega adulteração depois do postMessage
+  ---
+  duration_ms: 2.797557
+  type: 'test'
+  ...
+# Subtest: N11 D8: paraArquivosD8 entrega os mesmos bytes que o Anexos.guardar do D8 vai gravar (SHA-256 e tamanho)
+ok 11 - N11 D8: paraArquivosD8 entrega os mesmos bytes que o Anexos.guardar do D8 vai gravar (SHA-256 e tamanho)
+  ---
+  duration_ms: 2.110081
+  type: 'test'
+  ...
+# Subtest: N12 formato do que a captura e a marcação produzem hoje → pacote (daCaptura / daMarcacao) sem perder papel
+ok 12 - N12 formato do que a captura e a marcação produzem hoje → pacote (daCaptura / daMarcacao) sem perder papel
+  ---
+  duration_ms: 3.513882
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 800.387508

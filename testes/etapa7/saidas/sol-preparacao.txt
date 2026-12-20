@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: E7-01 Publicar sem aprovar não publica: o Motor não é chamado e a pessoa é orientada a aprovar
+ok 1 - E7-01 Publicar sem aprovar não publica: o Motor não é chamado e a pessoa é orientada a aprovar
+  ---
+  duration_ms: 2667.448027
+  type: 'test'
+  ...
+# Subtest: E7-02 Aprovar não publica; Publicar depois da aprovação chama o Motor uma vez
+ok 2 - E7-02 Aprovar não publica; Publicar depois da aprovação chama o Motor uma vez
+  ---
+  duration_ms: 2928.800715
+  type: 'test'
+  ...
+# Subtest: E7-03 a aprovação vale só para a versão e o conteúdo aprovados; Pedir ajuste retira
+ok 3 - E7-03 a aprovação vale só para a versão e o conteúdo aprovados; Pedir ajuste retira
+  ---
+  duration_ms: 6075.927591
+  type: 'test'
+  ...
+# Subtest: E7-04 ajuste pedido na comparação do D6 aparece no aviso de Aprovar; Sair apaga a aprovação
+ok 4 - E7-04 ajuste pedido na comparação do D6 aparece no aviso de Aprovar; Sair apaga a aprovação
+  ---
+  duration_ms: 2278.328956
+  type: 'test'
+  ...
+# Subtest: E7-05 ensaio da etapa 7: a marcação abre com a produtividade do D6; atalhos do Estúdio e do D6 não colidem
+ok 5 - E7-05 ensaio da etapa 7: a marcação abre com a produtividade do D6; atalhos do Estúdio e do D6 não colidem
+  ---
+  duration_ms: 3425.624533
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17719.644785

@@ -1,0 +1,59 @@
+TAP version 13
+# fatal: invalid object name 'origin/claude/d8-estudio-integral'.
+# Subtest: I01 plano: ajustes viram pedirCorrecao com origem e hash da imagem marcada
+ok 1 - I01 plano: ajustes viram pedirCorrecao com origem e hash da imagem marcada
+  ---
+  duration_ms: 2.65979
+  type: 'test'
+  ...
+# Subtest: I02 plano: aprovação visual vira evidência de teste, nunca aprovar/publicar
+ok 2 - I02 plano: aprovação visual vira evidência de teste, nunca aprovar/publicar
+  ---
+  duration_ms: 1.370964
+  type: 'test'
+  ...
+# Subtest: I03 executor recusa ação proibida e, desligado, não executa nada
+ok 3 - I03 executor recusa ação proibida e, desligado, não executa nada
+  ---
+  duration_ms: 0.399217
+  type: 'test'
+  ...
+# Subtest: I04 pacote com registro quebrado não integra
+ok 4 - I04 pacote com registro quebrado não integra
+  ---
+  duration_ms: 0.482284
+  type: 'test'
+  ...
+# Subtest: I05 D8 real: ajustes do D6 movem o trabalho para correção pedida
+ok 5 - I05 D8 real: ajustes do D6 movem o trabalho para correção pedida # SKIP núcleo do D8 indisponível (sem D8_DIR e sem o ramo do D8)
+  ---
+  duration_ms: 0.085071
+  type: 'test'
+  ...
+# Subtest: I06 D8 real: aprovação visual vira teste humano aprovado, e o trabalho NÃO fica aprovado nem publicado
+ok 6 - I06 D8 real: aprovação visual vira teste humano aprovado, e o trabalho NÃO fica aprovado nem publicado # SKIP núcleo do D8 indisponível (sem D8_DIR e sem o ramo do D8)
+  ---
+  duration_ms: 0.053113
+  type: 'test'
+  ...
+# Subtest: I07 D8 real: aprovação de outro commit é recusada pelo D8 (409)
+ok 7 - I07 D8 real: aprovação de outro commit é recusada pelo D8 (409) # SKIP núcleo do D8 indisponível (sem D8_DIR e sem o ramo do D8)
+  ---
+  duration_ms: 0.090282
+  type: 'test'
+  ...
+# Subtest: I08 D8 real: papel de leitura do D8 não pede correção pelo D6 (403)
+ok 8 - I08 D8 real: papel de leitura do D8 não pede correção pelo D6 (403) # SKIP núcleo do D8 indisponível (sem D8_DIR e sem o ramo do D8)
+  ---
+  duration_ms: 0.051361
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 4
+# todo 0
+# duration_ms 118.117855
