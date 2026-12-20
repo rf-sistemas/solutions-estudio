@@ -1,0 +1,17 @@
+abdd5bd75217777014985104b5a5495d2e701f2286595c850be79eacfc823eba  ./LEIA-ME.md
+658b3c033fa9e32e730fbd61b23c80de2d33bf8d1f22a6385df0b951ab8f04a1  ./PLANO-ESTUDIO-INTEGRAL.md
+d92639c8b11fdbb90483d8ca76137855640aacc9f73243bb4b5e2a38a77772c5  ./imagens/01-login-individual.png
+b8f13a48477e2b69433bda87e6820a8ff0d1567a17c85a7ce9cf36ac1b026899  ./imagens/02-inicio-renato-computador.png
+1f4a0de5abc830e8f3769211dc8d6d198188fcfa8a3fef822141971b7ba49c40  ./imagens/03-conversa-joana-vira-demanda.png
+06fd871bd7f399e91d0df127b221ee0e873ee1f43a1cd7b2f0f486d2306639bf  ./imagens/04-entrega-e-o-que-falta.png
+c5dfbbeb3c15ac6c36b58189d856aed296c114ce1266eb9b0ae35b452ca3c6c8  ./imagens/05-teste-humano-tablet.png
+5a5564d25732e6b2cd3e748aaadb672ab3643a12ad291154a3f56b433235f779  ./imagens/06-equipe-permissoes.png
+98bd17d474e9fde8f2ffe5915e65d90d5876b283a4acdfcaa43f3c23e4f5dc7d  ./prototipo/dados-ficticios.js
+bafc21f22e46b495dc97b4ee2813c8d2897d4439809ed3f481ff45ccfac398cc  ./prototipo/fluxo-core.js
+911ec316444b848b673dbf13503868ebe59e0579a7d55c106bee1edbd15be61e  ./prototipo/index.html
+9ea8277edcd942bcf8e47f04fef06a526e5c31b7f669b26b1e9400741828816b  ./saidas/saida-fluxo.txt
+1c69443862e0473292e264386a1b049c70bc3065db169af02707304e3ea2426e  ./saidas/saida-mutacoes.txt
+903a3b85de000424f7d6a6ea07c92ea226e77d3f9a275488dc77243ae3e956fc  ./saidas/saida-tela-e2e.txt
+c09517ef3bd2a7e3a399f9e4e66c4c2ef03b554abd6ed7d8a9b7f53f099e23da  ./teste/fluxo.test.cjs
+556b176362b8388dadcc9b0306a643aa6996e8205f8cf0aae99362ae8df0c6cf  ./teste/mutacoes.sh
+1ac87b9e9c15be365969d632864b4da744b5ec06d8e41834c68b596bf2e90123  ./teste/tela-e2e.mjs

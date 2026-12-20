@@ -1,0 +1,12 @@
+PASS T01 login mostra as 11 pessoas fictícias e a desativada não entra
+PASS T02 funcionário só vê os projetos liberados (func05 → só Fretes)
+PASS T03 conversa vira demanda e é enviada à Joana (func02)
+PASS T04 leitura não escreve: func07 vê a Agenda com caixa e botões desligados
+PASS T05 só o Renato emite ordem: botão desligado para a coordenação, ligado para o Renato com passkey
+PASS T06 ciclo completo pela tela: agente entrega, D3 revisa, teste falha → correção → ciclo 2 → teste ok → Renato aprova
+PASS T07 publicar nunca aparece como ação: só o aviso de bloqueio
+PASS T08 texto da conversa é escapado (sem injeção de HTML)
+PASS T09 histórico mostra cadeia íntegra e as recusas
+PASS T10 tablet (1024×1366): menu recolhido em ícones e painel do trabalho em gaveta com ✕
+
+10/10 PASS
