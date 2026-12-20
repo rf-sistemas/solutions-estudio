@@ -1,0 +1,188 @@
+{
+ "versao": "REGISTRO-HML/2",
+ "lido_em": "2026-12-20T14:27:12Z",
+ "como": "SELECT pelo conector Supabase (sessão D7, só leitura), projeto lxotkjkthjviuectamtl (HML). Só dado público: chaves públicas, ids, interruptores e limites. Sem token, URL de canal ou segredo. Sem token_sha256 de emissores.",
+ "config": {
+  "d3_direto": {
+   "ativo": true,
+   "emissor": "d3-hml",
+   "projeto": "lxotkjkthjviuectamtl",
+   "so_ed25519": false
+  },
+  "central_politica": {
+   "dev1-claude": {
+    "obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento",
+    "teto_24h": 12,
+    "bloqueado": false,
+    "max_janela": 12,
+    "orcamento_brl_24h": 0,
+    "custo_brl_acionamento": 0
+   },
+   "desenvolvedor-2": {
+    "motivo": "D2/Maestro bloqueado até decisão do Renato",
+    "teto_24h": 12,
+    "bloqueado": true,
+    "max_janela": 12,
+    "orcamento_brl_24h": 0,
+    "custo_brl_acionamento": 0
+   },
+   "desenvolvedor-3": {
+    "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
+    "teto_24h": 6,
+    "bloqueado": false,
+    "max_janela": 2,
+    "orcamento_brl_24h": 0,
+    "custo_brl_acionamento": 0
+   }
+  },
+  "central_prazo_agente": {
+   "desenvolvedor-3": {
+    "prazo_sessao_min": 45,
+    "sem_recebida_min": 25
+   }
+  }
+ },
+ "d3_documentos": [
+  {
+   "seq": 1,
+   "acao": "registrar",
+   "emissor": "d3-hml",
+   "chave_id": "d3c1",
+   "hash": "ff7036610fa505e2ba4713f021e951131bcfae9d871b43214435245c9698b1c9",
+   "documento_sha256": "9aea53aedf45e66ab8355b82123aa6c55339746f529476ca50c83c2f07be23e5",
+   "impressao_sha256": "d72afff163a9f0d8c4ad9675e77be3e15f67dc77ab84319e85906df2d2087fc6",
+   "publica_spki_b64url": "MCowBQYDK2VwAyEATFTEHznO9y4VI439CLivvHQeVJe2wudKNpBO4rzbJGU",
+   "registros_n": 0,
+   "aplicado_em": "2026-12-19T23:37:41.558426+00:00"
+  }
+ ],
+ "d3_registros": {
+  "n": 5,
+  "qtd": 5,
+  "cabeca": "5:642a5fe3a7daeb0c29ac1fdf9c03b7cfb993a361409e9d2de15eca56c6dd4a23"
+ },
+ "emissores": [
+  {
+   "id": "auditoria",
+   "ativo": false
+  },
+  {
+   "id": "d2-hml",
+   "ativo": false
+  },
+  {
+   "id": "d3-hml",
+   "ativo": true
+  },
+  {
+   "id": "dev1-claude",
+   "ativo": true
+  },
+  {
+   "id": "ia-propria",
+   "ativo": true
+  },
+  {
+   "id": "revisor-auto",
+   "ativo": true
+  },
+  {
+   "id": "solutions-estudio",
+   "ativo": true
+  },
+  {
+   "id": "solutions-estudio-operador",
+   "ativo": true
+  },
+  {
+   "id": "teste-executor",
+   "ativo": true
+  },
+  {
+   "id": "teste-revisor",
+   "ativo": true
+  },
+  {
+   "id": "tmp-vencido",
+   "ativo": false
+  }
+ ],
+ "agentes": [
+  {
+   "id": "desenvolvedor-2",
+   "emissor": "ia-propria",
+   "modo": "manual",
+   "ativo": true,
+   "tem_endpoint": false
+  },
+  {
+   "id": "desenvolvedor-3",
+   "emissor": "d3-hml",
+   "modo": "github_dispatch",
+   "ativo": false,
+   "tem_endpoint": true
+  },
+  {
+   "id": "dev1-claude",
+   "emissor": "dev1-claude",
+   "modo": "manual",
+   "ativo": true,
+   "tem_endpoint": false
+  },
+  {
+   "id": "exec-teste",
+   "emissor": "teste-executor",
+   "modo": "webhook",
+   "ativo": true,
+   "tem_endpoint": true
+  },
+  {
+   "id": "fantasma-teste",
+   "emissor": "teste-executor",
+   "modo": "webhook",
+   "ativo": true,
+   "tem_endpoint": true
+  },
+  {
+   "id": "ia-propria",
+   "emissor": "ia-propria",
+   "modo": "webhook",
+   "ativo": true,
+   "tem_endpoint": true
+  },
+  {
+   "id": "lento-teste",
+   "emissor": "teste-executor",
+   "modo": "manual",
+   "ativo": true,
+   "tem_endpoint": false
+  },
+  {
+   "id": "motor-solutions",
+   "emissor": "solutions-estudio",
+   "modo": "manual",
+   "ativo": false,
+   "tem_endpoint": false
+  },
+  {
+   "id": "rev-teste",
+   "emissor": "teste-revisor",
+   "modo": "webhook",
+   "ativo": true,
+   "tem_endpoint": true
+  },
+  {
+   "id": "revisor-auto",
+   "emissor": "revisor-auto",
+   "modo": "webhook",
+   "ativo": true,
+   "tem_endpoint": true
+  }
+ ],
+ "eventos_dev102": {
+  "357": "joana: T2-6 conferido; d3_direto ativo=true, so_ed25519=false; T2-7 ORD-20261220-Y2YZ1Q3U criada",
+  "358": "desenvolvedor-3: ordem atendida pela rotina v3; chave d3c1 impressão d72afff1…; fases pelo canal direto Ed25519",
+  "359": "joana: conferência aprovada; 5 resultados 201 d3c1 encadeados; cabeça n=5 642a5fe3…",
+  "360": "joana: encerramento; d3_direto.ativo=true; 5 registros; sem avançar T3"
+ }
+}

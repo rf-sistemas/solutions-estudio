@@ -33,6 +33,42 @@
     "ref": "push do ramo claude/d7-registro-agentes (b21cf3c) pela sessão do D7",
     "em": "2026-12-20T13:53:42Z"
    }
+  },
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "leitura pelo D7 (clone): DESENHO do canal direto b140e89 e pareceres do D3 citados nas entregas",
+    "em": "2026-12-20T13:53:42Z"
+   }
+  },
+  {
+   "repositorio": "rf-sistemas/maestro-canal",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "leitura pelo D7 (clone): chaves do canal/v1 e canal/v2 comparadas na entrega 2 (evidencias/comparar.json)",
+    "em": "2026-12-20T14:04:33Z"
+   }
+  },
+  {
+   "repositorio": "rf-sistemas/ia-propria-solutions",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "leitura pelo D7 (clone) no diagnóstico da entrega 1",
+    "em": "2026-12-20T13:53:42Z"
+   }
   }
  ],
  "alcance_negado": [],
@@ -53,7 +89,7 @@
  "historico": [
   {
    "seq": 1,
-   "em": "2026-12-20T14:00:00Z",
+   "em": "2026-12-20T13:50:00Z",
    "acao": "cadastro",
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "DEV102 etapa 2, autorizada pela Joana em 20/12/2026",
@@ -61,7 +97,7 @@
   },
   {
    "seq": 2,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "formato",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
@@ -69,29 +105,53 @@
   },
   {
    "seq": 3,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "alcance",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
    "detalhe": "prova de escrita no próprio ramo registrada; sem mudança de permissão"
+  },
+  {
+   "seq": 4,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "alcance",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-5: alcance real do D7 declarado: leitura de solutions-tests, maestro-canal e ia-propria-solutions (privados); escrita só claude/d7-* no solutions-estudio"
+  },
+  {
+   "seq": 5,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-3: datas regravadas uma vez; C-7: observado_hml"
   }
  ],
  "canais": [],
  "presenca_hml": {
   "emissor": {
    "valor": "ausente",
-   "fonte": "pts_hml.emissores não contém d7-hml; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.emissores não contém d7-hml; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "agente": {
    "valor": "ausente",
-   "fonte": "pts_hml.agentes não contém desenvolvedor-7; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.agentes não contém desenvolvedor-7; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "politica": {
    "valor": "ausente",
-   "fonte": "central_politica não contém desenvolvedor-7; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "central_politica não contém desenvolvedor-7; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   }
+ },
+ "observado_hml": {
+  "lido_em": "2026-12-20T14:27:12Z",
+  "leitura": "evidencias/hml-20261220T1427Z.json",
+  "politica": null,
+  "prazo": null,
+  "agente": null,
+  "emissor": null
  }
 }

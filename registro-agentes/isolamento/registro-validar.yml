@@ -1,0 +1,23 @@
+# RASCUNHO (C-8, NÃO ATIVO): verificação obrigatória do validador em todo PR que toque registro-agentes/.
+# Substitui a revisão por CODEOWNERS, que não funciona enquanto todos os PRs forem do RFLOGISTICA (o autor não aprova o próprio PR).
+# Para valer: copiar para .github/workflows/ por PR e pôr o contexto "registro-validar" no ruleset da main (isolamento/g1-solutions-estudio-main.json).
+name: registro-validar
+on:
+  pull_request:
+    paths: ["registro-agentes/**"]
+permissions:
+  contents: read
+jobs:
+  registro-validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - run: node registro-agentes/registro.mjs validar
+      - run: node --test registro-agentes/testes/*.test.mjs

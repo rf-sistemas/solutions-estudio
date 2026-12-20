@@ -49,7 +49,7 @@
   },
   {
    "seq": 2,
-   "em": "2026-12-20T14:00:00Z",
+   "em": "2026-12-20T13:50:00Z",
    "acao": "importacao",
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
@@ -57,11 +57,27 @@
   },
   {
    "seq": 3,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "formato",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
    "detalhe": "REGISTRO-AGENTES/1 → /2: canal vira canais[] (configurado × habilitado observado; janela fica na Central)"
+  },
+  {
+   "seq": 4,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "canal",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-2: webhook-iap observado ligado no HML (agente ia-propria), registrado como irregularidade; divergência de emissor (ia-propria × d2-hml) registrada para decisão"
+  },
+  {
+   "seq": 5,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-3: datas regravadas uma vez (CORRECOES-HISTORICO.json); C-7: observado_hml"
   }
  ],
  "canais": [
@@ -71,32 +87,64 @@
    "papel": "unico",
    "configurado": false,
    "habilitado": {
-    "valor": "desconhecido",
-    "fonte": "ia-propria cadastrado em webhook, sem endpoint e inativo em 12/12 (protocolo/INTEGRACAO-AGENTES.md); estado atual do HML não é observável desta sessão",
-    "conferido_em": null
+    "valor": true,
+    "fonte": "pts_hml.agentes.ia-propria: modo webhook, ativo=true, com endpoint (ia-orquestrador), batimento 14:25Z; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+    "conferido_em": "2026-12-20T14:27:12Z"
    },
    "interruptor": "pts_hml.agentes (ativo e endpoint do ia-orquestrador)",
    "repositorio": null,
    "ref": "protocolo/CONTRATO-ACIONAMENTO-IAP.md",
    "chave": "custodia/agentes/desenvolvedor-2.json",
-   "identidade": "d2-hml"
+   "identidade": "d2-hml",
+   "irregularidade": "o webhook da IAP está ligado na Central (agente ia-propria) sem identidade declarada no registro; não aciona: D2 suspenso e bloqueado na JANELA/2"
   }
  ],
  "presenca_hml": {
   "emissor": {
    "valor": "presente",
-   "fonte": "pts_hml.emissores contém d2-hml; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.emissores contém d2-hml; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "agente": {
    "valor": "presente",
-   "fonte": "pts_hml.agentes contém desenvolvedor-2; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.agentes contém desenvolvedor-2; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "politica": {
    "valor": "presente",
-   "fonte": "central_politica contém desenvolvedor-2; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "central_politica contém desenvolvedor-2; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   }
- }
+ },
+ "observado_hml": {
+  "lido_em": "2026-12-20T14:27:12Z",
+  "leitura": "evidencias/hml-20261220T1427Z.json",
+  "politica": {
+   "motivo": "D2/Maestro bloqueado até decisão do Renato",
+   "teto_24h": 12,
+   "bloqueado": true,
+   "max_janela": 12,
+   "orcamento_brl_24h": 0,
+   "custo_brl_acionamento": 0
+  },
+  "prazo": null,
+  "agente": {
+   "emissor": "ia-propria",
+   "modo": "manual",
+   "ativo": true,
+   "tem_endpoint": false
+  },
+  "emissor": {
+   "id": "d2-hml",
+   "ativo": false
+  }
+ },
+ "divergencias": [
+  {
+   "campo": "emissor",
+   "ref": "HML: pts_hml.agentes.desenvolvedor-2 usa o emissor ia-propria (ativo); o registro segue a OD 016 (d2-hml, que existe no HML com ativo=false). Parecer D3 66a4c42 §6 item 3",
+   "desde": "2026-12-20T14:27:12Z",
+   "decisao": "pendente: o Renato decide o emissor do D2 (ia-propria ou d2-hml)"
+  }
+ ]
 }

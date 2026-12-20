@@ -1,0 +1,142 @@
+{
+ "versao": "REGISTRO-CORRECOES/1",
+ "motivo": "C-3 do parecer D3 66a4c42: eventos datados DEPOIS do commit que os trouxe (b21cf3c 13:53:42Z, 3eb8a6b 14:04:33Z, f17a2cc 14:21:34Z). Regravação ÚNICA, só do campo em, sempre para antes do commit; nada consome o registro. Depois desta entrega, a âncora (ANCORA.json) fecha o histórico e nenhuma regravação passa.",
+ "correcoes": [
+  {
+   "agente": "dev1-claude",
+   "seq": 4,
+   "campo": "em",
+   "de": "2026-12-20T14:00:00Z",
+   "para": "2026-12-20T13:50:00Z",
+   "commit": "b21cf3c"
+  },
+  {
+   "agente": "desenvolvedor-2",
+   "seq": 2,
+   "campo": "em",
+   "de": "2026-12-20T14:00:00Z",
+   "para": "2026-12-20T13:50:00Z",
+   "commit": "b21cf3c"
+  },
+  {
+   "agente": "desenvolvedor-3",
+   "seq": 4,
+   "campo": "em",
+   "de": "2026-12-20T14:00:00Z",
+   "para": "2026-12-20T13:50:00Z",
+   "commit": "b21cf3c"
+  },
+  {
+   "agente": "desenvolvedor-7",
+   "seq": 1,
+   "campo": "em",
+   "de": "2026-12-20T14:00:00Z",
+   "para": "2026-12-20T13:50:00Z",
+   "commit": "b21cf3c"
+  },
+  {
+   "agente": "dev1-claude",
+   "seq": 5,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "dev1-claude",
+   "seq": 6,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-2",
+   "seq": 3,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-3",
+   "seq": 5,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-3",
+   "seq": 6,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-3",
+   "seq": 7,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-5",
+   "seq": 1,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-7",
+   "seq": 2,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-7",
+   "seq": 3,
+   "campo": "em",
+   "de": "2026-12-20T14:30:00Z",
+   "para": "2026-12-20T14:04:00Z",
+   "commit": "3eb8a6b"
+  },
+  {
+   "agente": "desenvolvedor-3",
+   "seq": 8,
+   "campo": "em",
+   "de": "2026-12-20T14:40:00Z",
+   "para": "2026-12-20T14:21:00Z",
+   "commit": "f17a2cc"
+  },
+  {
+   "agente": "desenvolvedor-5",
+   "seq": 2,
+   "campo": "em",
+   "de": "2026-12-20T14:40:00Z",
+   "para": "2026-12-20T14:21:00Z",
+   "commit": "f17a2cc"
+  },
+  {
+   "agente": "desenvolvedor-5",
+   "seq": 3,
+   "campo": "em",
+   "de": "2026-12-20T14:40:00Z",
+   "para": "2026-12-20T14:21:00Z",
+   "commit": "f17a2cc"
+  },
+  {
+   "agente": "desenvolvedor-5",
+   "seq": 4,
+   "campo": "em",
+   "de": "2026-12-20T14:40:00Z",
+   "para": "2026-12-20T14:21:00Z",
+   "commit": "f17a2cc"
+  }
+ ]
+}

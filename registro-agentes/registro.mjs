@@ -23,22 +23,53 @@ export function carregar(dir = AQUI) {
   return { escopo, itens, agentes: itens.map((x) => x.agente).filter(Boolean) };
 }
 
-function carregarBase(ref, raiz) {
-  const git = (...a) => execFileSync("git", ["-C", raiz, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const gitEm = (raiz) => (...a) => execFileSync("git", ["-C", raiz, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+/** Cadastros do registro num commit. Base inexistente ou sem registro = ERRO (C-3: nunca "nada a comparar"). */
+export function carregarBase(ref, raiz) {
+  const git = gitEm(raiz);
+  try { git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`); } catch { throw new Error(`base inexistente: ${ref}`); }
   let lista = "";
-  try { lista = git("ls-tree", "--name-only", `${ref}:registro-agentes/agentes`); } catch { return []; } // base sem registro = nada a comparar
+  try { lista = git("ls-tree", "--name-only", `${ref}:registro-agentes/agentes`); } catch { throw new Error(`base sem registro-agentes/agentes: ${ref}`); }
   return lista.split("\n").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(git("show", `${ref}:registro-agentes/agentes/${f}`)));
 }
+const lerOpcional = (p) => { try { return fs.readFileSync(p); } catch { return null; } };
+export function carregarPasskey(dir = AQUI) { const t = lerOpcional(path.join(dir, "..", "custodia", "renato-passkey.json")); try { return t ? JSON.parse(t) : null; } catch { return null; } }
+export function carregarCorrecoes(dir = AQUI) { const t = lerOpcional(path.join(dir, "CORRECOES-HISTORICO.json")); return t ? JSON.parse(t).correcoes || [] : []; }
+export function carregarAncora(dir = AQUI) { const t = lerOpcional(path.join(dir, "ANCORA.json")); return t ? JSON.parse(t) : null; }
 
-export function validarTudo(dir = AQUI, base = null) {
+/** Valida os cadastros e, com base (ou com a âncora), a CADEIA commit a commit desde a base (C-3):
+ *  base precisa existir e ser ancestral do HEAD; base anterior à âncora é recusada; em cada passo: histórico só cresce, datas não
+ *  passam do commit, ampliação só com autorização verificável e escopo.json só em commit próprio. Depois, HEAD × árvore de trabalho. */
+export function validarTudo(dir = AQUI, base = null, opcoes = {}) {
   const { escopo, itens, agentes } = carregar(dir), erros = [];
   for (const x of itens) {
     if (x.erro) { erros.push(`${x.arquivo}: ${x.erro}`); continue; }
     for (const m of R.validarAgente(x.agente, escopo, x.arquivo)) erros.push(`${x.arquivo}: ${m}`);
   }
   erros.push(...R.validarConjunto(agentes));
-  if (base) erros.push(...R.compararComBase(carregarBase(base, path.resolve(dir, "..")), agentes));
-  return { ok: erros.length === 0, agentes: agentes.length, erros };
+  const ancora = carregarAncora(dir), ref = base || ancora?.commit || null;
+  if (ref) {
+    const raiz = path.resolve(dir, ".."), git = gitEm(raiz), ler = (rel) => lerOpcional(path.join(dir, rel));
+    const ctx = { passkey: opcoes.passkey !== undefined ? opcoes.passkey : carregarPasskey(dir), ler, correcoes: opcoes.correcoes || [] };
+    try {
+      carregarBase(ref, raiz);
+      try { git("merge-base", "--is-ancestor", ref, "HEAD"); } catch { throw new Error(`base ${ref} não é ancestral do HEAD (ramo reescrito?)`); }
+      if (ancora?.commit && !opcoes.correcoes) { try { git("merge-base", "--is-ancestor", ancora.commit, ref); } catch { throw new Error(`base ${ref} é anterior à âncora ${ancora.commit.slice(0, 12)} (o histórico antes dela foi regravado uma única vez: use a âncora ou o comando correcoes)`); } }
+      const commits = git("rev-list", "--reverse", `${ref}..HEAD`, "--", "registro-agentes").split("\n").filter(Boolean);
+      let correcoesPendentes = ctx.correcoes; // a regravação única vale só no primeiro passo que mexe em cadastros
+      for (const c of commits) {
+        const arqs = git("diff-tree", "--no-commit-id", "--name-only", "-r", `${c}^`, c).split("\n").filter(Boolean);
+        if (arqs.includes("registro-agentes/escopo.json") && arqs.some((f) => f.startsWith("registro-agentes/agentes/"))) erros.push(`${c.slice(0, 7)}: escopo.json mudou no mesmo commit que cadastros (C-4: escopo em commit próprio)`);
+        if (!arqs.some((f) => f.startsWith("registro-agentes/agentes/"))) continue;
+        const tempo = new Date(git("show", "-s", "--format=%cI", c).trim()).toISOString().replace(/\.\d{3}Z$/, "Z");
+        const passoCtx = { ...ctx, tempo, correcoes: correcoesPendentes }; correcoesPendentes = [];
+        for (const m of R.compararComBase(carregarBase(`${c}^`, raiz), carregarBase(c, raiz), passoCtx)) erros.push(`${c.slice(0, 7)}: ${m}`);
+      }
+      const agora = opcoes.agora || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+      for (const m of R.compararComBase(carregarBase("HEAD", raiz), agentes, { ...ctx, tempo: agora, correcoes: correcoesPendentes })) erros.push(`árvore de trabalho: ${m}`);
+    } catch (e) { erros.push(e.message); }
+  }
+  return { ok: erros.length === 0, agentes: agentes.length, base: ref, erros };
 }
 
 // ---------------- comparação com as fontes atuais (fase M1) ----------------
@@ -56,7 +87,7 @@ export function alcanceDoTs(ts) {
 }
 const der = (pem) => crypto.createPublicKey(pem).export({ type: "spki", format: "der" }).toString("base64");
 
-export function comparar({ estudio, canal, roteamento, hml }, dir = AQUI) {
+export function comparar({ estudio, canal, roteamento, hml, hmlMaxIdadeH, agora }, dir = AQUI) {
   const { escopo, agentes } = carregar(dir), itens = [];
   const item = (fonte, situacao, detalhe) => itens.push({ fonte, situacao, ...(detalhe ? { detalhe } : {}) });
   const ler = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
@@ -112,10 +143,15 @@ export function comparar({ estudio, canal, roteamento, hml }, dir = AQUI) {
   // 6. HML (leitura datada, REGISTRO-HML/1): política viva, chaves D3-CHAVE/1, interruptor do canal direto e presença.
   //    Distingue "o registro não tem a informação" (sem_informacao) de "o HML foi lido e não tem" (ausente, comparado como valor).
   let H = null; try { H = hml ? JSON.parse(ler(hml) || "null") : null; } catch { H = null; }
-  if (!H || H.versao !== "REGISTRO-HML/1") item("hml", "indisponivel", hml ? `leitura do HML ilegível: ${hml}` : "leitura do HML não informada (--hml); sem credencial, a M1 não lê o HML");
+  const velha = H && hmlMaxIdadeH && agora && (Date.parse(agora) - Date.parse(H.lido_em || 0)) > hmlMaxIdadeH * 3600e3;
+  if (!H || !["REGISTRO-HML/1", "REGISTRO-HML/2"].includes(H.versao)) item("hml", "indisponivel", hml ? `leitura do HML ilegível: ${hml}` : "leitura do HML não informada (--hml); sem credencial, a M1 não lê o HML");
+  else if (velha) item("hml", "indisponivel", `leitura do HML velha: ${H.lido_em} (máximo ${hmlMaxIdadeH} h)`);
   else {
     const g = R.gerarPolitica(agentes), pv = H.config?.central_politica || {};
-    for (const k of conjunto([...Object.keys(pv), ...Object.keys(g)])) item(`hml.central_politica.${k}`, igual(pv[k], g[k]) ? "igual" : "divergente", igual(pv[k], g[k]) ? null : { hml: pv[k] ?? null, registro: g[k] ?? null });
+    for (const k of conjunto([...Object.keys(pv), ...Object.keys(g)])) {
+      const reg = (agentes.find((a) => a.id === k)?.divergencias || []).find((d) => d.campo === "politica");
+      item(`hml.central_politica.${k}`, igual(pv[k], g[k]) ? "igual" : reg ? "divergencia_registrada" : "divergente", igual(pv[k], g[k]) ? null : { hml: pv[k] ?? null, registro: g[k] ?? null, ...(reg ? { divergencia: reg } : {}) });
+    }
     const docs = H.d3_documentos || [], ultimo = new Map(); for (const d of docs) ultimo.set(d.chave_id, d);
     const idsD3 = agentes.flatMap((a) => (a.identidades || []).filter((d) => d.autoridade === "d3-chave-1").map((d) => ({ a, d })));
     for (const { d } of idsD3) {
@@ -135,7 +171,27 @@ export function comparar({ estudio, canal, roteamento, hml }, dir = AQUI) {
       else if (v === R.DESCONHECIDO) item(rot, "sem_informacao", { hml: dd.ativo === true, registro: v });
       else item(rot, v === (dd.ativo === true) ? "igual" : "divergente", v === (dd.ativo === true) ? null : { hml: dd.ativo === true, registro: v });
     }
-    const real = { emissor: (a) => !!a.emissor_pts && (H.emissores || []).includes(a.emissor_pts), agente: (a) => (H.agentes || []).includes(a.id), politica: (a) => a.id in pv };
+    // C-2 (REGISTRO-HML/2): prazo, cobertura do pts_hml.agentes, emissor do agente e observação guardada no cadastro
+    if (H.versao === "REGISTRO-HML/2") {
+      const pz = H.config?.central_prazo_agente || {}, gp = R.gerarPrazo(agentes, escopo);
+      item("hml.central_prazo_agente", igual(pz, gp) ? "igual" : "divergente", igual(pz, gp) ? null : { hml: pz, registro: gp });
+      const ex = escopo.agentes_hml_excluidos || {};
+      for (const ag of H.agentes || []) {
+        const r = agentes.find((a) => a.id === ag.id);
+        if (!r && !(ag.id in ex)) item(`hml.agentes.${ag.id}`, "divergente", { hml: ag, registro: "nem cadastrado nem excluído com motivo (escopo.agentes_hml_excluidos)" });
+        else if (r) item(`hml.agentes.${ag.id}.emissor`, ag.emissor === r.emissor_pts || (r.divergencias || []).some((d) => d.campo === "emissor") ? "igual" : "divergente", ag.emissor === r.emissor_pts ? null : { hml: ag.emissor, registro: r.emissor_pts, divergencia_registrada: (r.divergencias || []).some((d) => d.campo === "emissor") });
+      }
+      for (const a of agentes) {
+        const O = a.observado_hml, rot = `hml.observado.${a.id}`;
+        if (!O) { item(rot, "sem_informacao", { hml: "lido", registro: "sem observado_hml" }); continue; }
+        const ag = (H.agentes || []).find((x) => x.id === a.id), em = (H.emissores || []).find((x) => x.id === a.emissor_pts);
+        const agora_ = { politica: pv[a.id] ?? null, prazo: (H.config?.central_prazo_agente || {})[a.id] ?? null, agente: ag ? { emissor: ag.emissor, modo: ag.modo, ativo: ag.ativo, tem_endpoint: ag.tem_endpoint } : null, emissor: em ? { id: em.id, ativo: em.ativo } : null };
+        const guardado = { politica: O.politica, prazo: O.prazo, agente: O.agente, emissor: O.emissor };
+        item(rot, igual(agora_, guardado) ? "igual" : "divergente", igual(agora_, guardado) ? null : { hml: agora_, registro: guardado, lido_em_registro: O.lido_em, lido_em_hml: H.lido_em });
+      }
+    }
+    const ids = (l) => (l || []).map((x) => (typeof x === "string" ? x : x.id));
+    const real = { emissor: (a) => !!a.emissor_pts && ids(H.emissores).includes(a.emissor_pts), agente: (a) => ids(H.agentes).includes(a.id), politica: (a) => a.id in pv };
     for (const a of agentes) for (const k of R.PRESENCA_HML) {
       const h = real[k](a) ? "presente" : "ausente", reg = a.presenca_hml?.[k]?.valor ?? R.DESCONHECIDO, rot = `hml.presenca.${a.id}.${k}`;
       if (reg === R.DESCONHECIDO) item(rot, "sem_informacao", { hml: h, registro: "desconhecido" });
@@ -143,13 +199,17 @@ export function comparar({ estudio, canal, roteamento, hml }, dir = AQUI) {
     }
   }
   const divergentes = itens.filter((x) => x.situacao === "divergente").length;
-  return { ok: divergentes === 0, divergentes, indisponiveis: itens.filter((x) => x.situacao === "indisponivel").length, sem_informacao: itens.filter((x) => x.situacao === "sem_informacao").length, itens };
+  return { ok: divergentes === 0, divergentes, indisponiveis: itens.filter((x) => x.situacao === "indisponivel").length, sem_informacao: itens.filter((x) => x.situacao === "sem_informacao").length,
+    divergencias_registradas: itens.filter((x) => x.situacao === "divergencia_registrada").length, itens };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
   if (cmd === "validar") {
     const r = validarTudo(AQUI, arg("base")); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+  } else if (cmd === "correcoes") {
+    // a regravação única (CORRECOES-HISTORICO.json): só as datas listadas mudam desde --de; todo o resto segue as regras da cadeia
+    const r = validarTudo(AQUI, arg("de"), { correcoes: carregarCorrecoes(AQUI) }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
   } else if (cmd === "gerar") {
     const { escopo, agentes } = carregar(), alvo = process.argv[3];
     const jan = { valor: R.DESCONHECIDO, fonte: "janela da Central não informada (use o m1 com --janela)", conferido_em: null };
@@ -159,6 +219,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const v = validarTudo(); if (!v.ok) { console.error("registro inválido: nada gerado\n" + v.erros.join("\n")); process.exit(1); }
     const r = g(); console.log(typeof r === "string" ? r.trimEnd() : JSON.stringify(r, null, 1));
   } else if (cmd === "comparar") {
-    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml") }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
-  } else { console.error("uso: validar [--base ref] | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>] [--hml <leitura REGISTRO-HML/1>]"); process.exit(2); }
+    const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento"), hml: arg("hml"), hmlMaxIdadeH: arg("hml-max-idade-h") ? Number(arg("hml-max-idade-h")) : null, agora: new Date().toISOString() }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
+  } else { console.error("uso: validar [--base ref] (padrão: ANCORA.json) | correcoes --de <ref> | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>] [--hml <leitura REGISTRO-HML/1 ou /2>] [--hml-max-idade-h <h>]"); process.exit(2); }
 }

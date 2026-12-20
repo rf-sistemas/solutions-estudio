@@ -9,7 +9,7 @@ Todas as sessões (D1, D3, D7, threads de projeto) e o próprio Renato usam o Gi
 | Camada | O que faz | Muda permissão? | Credencial nova? | Custo | Fecha o quê |
 |---|---|---|---|---|---|
 | **G0** (pronta nesta entrega) | O registro declara o alcance de cada agente. A M1 compara o que está declarado com as fontes e lista o que é desconhecido. | Não | Não | Zero | Torna a divergência visível. Não impede nada. |
-| **G1** Rulesets | Rulesets de repositório (disponíveis em repositórios privados no plano Team): proteger `main`, `od*`, `recibos`, `ponte-agentes` e as tags `canal/*`; exigir PR com revisão do Renato (CODEOWNERS) para `custodia/` e `registro-agentes/`; push ruleset bloqueando `.github/workflows/` fora de PR. | Sim | Não | Zero | Nenhuma sessão grava direto nos ramos que importam. Ainda não separa um agente do outro. |
+| **G1** Rulesets | Rulesets de repositório (em repositório público, em qualquer plano; nos privados, exigem o Team): proteger `main`, `od*`, `ponte-agentes` e as tags `canal/*`. Na `main`: PR obrigatório **e verificação obrigatória do validador** (`registro-validar`), **sem revisão por CODEOWNERS**, porque todos os PRs são do RFLOGISTICA e o autor não aprova o próprio PR (C-8). Push ruleset não entra: só existe em repositório privado ou interno, e o `solutions-estudio` é público. | Sim | Não | Zero no público; Team nos privados | Nenhuma sessão grava direto nos ramos que importam. Ainda não separa um agente do outro. |
 | **G2** Rotinas com alcance mínimo | Cada rotina com só os repositórios do `alcance` do registro, sem conectores. A prova de alcance (ler, gravar no certo e ser recusada no errado) é registrada. Já é assim para o D1 e o D3. | Não no GitHub | Não | Zero | Uma rotina não toca o repositório de outra. Não cobre sessões interativas. |
 | **G3** Assinatura de commit por agente | Cada agente assina os commits com um par Ed25519 **próprio para commits**. O registro gera o `allowed_signers` do git (já implementado: `gerar allowed_signers`). A M1 confere: commit em `claude/<agente>-*` ou `entrega/…` sem assinatura válida do dono = alerta. | Não | Sim, um par por agente | Zero | Autoria individual verificável offline, sem conta nova. Detecta, não bloqueia. |
 | **G4** Um GitHub App por agente | Um app por agente, instalado só nos repositórios do seu alcance, com permissão mínima (por exemplo, `contents: write`). Rulesets por padrão de ramo (`claude/d3-*` e outros) com o app do dono na lista de bypass e o resto bloqueado. As listas de bypass aceitam GitHub Apps. | Sim | Sim, a chave privada do app fica na rotina | Zero | Isolamento real por agente no GitHub: um agente não consegue gravar no espaço do outro. |
@@ -17,6 +17,19 @@ Todas as sessões (D1, D3, D7, threads de projeto) e o próprio Renato usam o Gi
 
 ## Recomendação
 G1, depois G3, depois G4. O G1 não custa nada e fecha o risco maior (gravação direta em `main` e em `custodia/`). O G3 dá autoria individual sem conta nova. O G4 dá o isolamento efetivo pedido, sem custo de assento. O G4-alt só se o G4 não couber nas rotinas.
+
+## Entrega 4 (C-8 do parecer D3 66a4c42)
+- **Sem CODEOWNERS.** A revisão obrigatória sai do G1 enquanto todos os PRs forem do RFLOGISTICA. Entra no lugar a verificação obrigatória do validador: `isolamento/registro-validar.yml` (inerte) e a regra `required_status_checks` no rascunho `isolamento/g1-solutions-estudio-main.json`.
+- **Bypass de administrador também não serve**: valeria para as sessões, que são o mesmo usuário.
+- **Plano da organização: NÃO VERIFICADO.** Esta sessão só alcança rotas de repositório. Só o Renato vê o plano, em Settings → Billing and plans da organização `rf-sistemas`.
+  - Até lá, "custo zero" vale só para o `solutions-estudio` (público).
+  - Nos privados, o custo real dos rulesets é o plano Team, US$ 4 por usuário por mês no preço de tabela, a conferir em github.com/pricing.
+- **Ordem recomendada** (igual à do D3):
+  1. G2 (segregação por repositório: um repositório privado só do D3 e listas de repositórios por ambiente, S-1 a S-6);
+  2. G1 no `solutions-estudio`;
+  3. G3 com chave de commit própria (`finalidade: "commit"`; o `allowed_signers` já não emite chave de ponte nem de canal);
+  4. prova do G4.
+- **Prova antes de aplicar**: aplicar cada ruleset primeiro num repositório descartável (já existe `rf-sistemas/maestro-b4-prova-descartavel`), por decisão do Renato. O D7 não aplica nada.
 
 ## Detalhe de G1, G3 e G4: custos, requisitos e reversão (entrega 3, item 5)
 
@@ -39,7 +52,7 @@ G1, depois G3, depois G4. O G1 não custa nada e fecha o risco maior (gravação
 | | |
 |---|---|
 | **O que entra** | Um par Ed25519 **só para commits**, por agente (por exemplo `d1-commit`, `d3-commit`). Cada um é cadastrado como identidade com autoridade `registro`, gerado no aparelho do Renato, com a privada no ambiente da rotina. O registro gera o `allowed_signers` (`gerar allowed_signers`, já pronto). A M1 roda `git verify-commit` nos ramos `claude/<agente>-*` e alerta quando falta assinatura do dono. |
-| **Requisitos** | Git 2.34 ou mais novo na rotina, com `gpg.format=ssh`, `user.signingkey` e `commit.gpgsign=true`. É uma **credencial nova por agente** (decisão do Renato). Nas instruções de cada rotina, uma linha de configuração. Uma regra de M1 nova (verificação de assinatura) com teste. |
+| **Requisitos** | Identidade com `finalidade: "commit"` no registro (C-6): o `allowed_signers` só emite essas, e uma chave de commit não pode servir a canal nem ser D3-CHAVE/1. Git 2.34 ou mais novo na rotina, com `gpg.format=ssh`, `user.signingkey` e `commit.gpgsign=true`. É uma **credencial nova por agente** (decisão do Renato). Nas instruções de cada rotina, uma linha de configuração. Uma regra de M1 nova (verificação de assinatura) com teste. |
 | **Custo** | **Zero**: não usa conta, plano nem minutos além dos da M1. |
 | **Limite** | O selo "Verified" do GitHub **não separa agentes**: todos usam a mesma conta, e qualquer chave cadastrada nela dá "Verified". A separação vem da conferência offline contra o `allowed_signers` do registro. Detecta, não bloqueia. Não usar a regra `required_signatures` do GitHub: ela aceitaria a chave de qualquer agente e bloquearia os commits das sessões interativas sem chave. |
 | **Reversão** | Revogar a identidade no registro (evento `revogacao`), tirar a variável da rotina e desligar a verificação na M1. Os commits já assinados continuam válidos como histórico. Nada no GitHub a desfazer. |

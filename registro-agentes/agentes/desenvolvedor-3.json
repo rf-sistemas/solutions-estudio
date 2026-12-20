@@ -126,7 +126,7 @@
   },
   {
    "seq": 4,
-   "em": "2026-12-20T14:00:00Z",
+   "em": "2026-12-20T13:50:00Z",
    "acao": "importacao",
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
@@ -134,7 +134,7 @@
   },
   {
    "seq": 5,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "formato",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
@@ -142,7 +142,7 @@
   },
   {
    "seq": 6,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "canal",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
@@ -150,7 +150,7 @@
   },
   {
    "seq": 7,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "alcance",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
@@ -158,11 +158,32 @@
   },
   {
    "seq": 8,
-   "em": "2026-12-20T14:40:00Z",
+   "em": "2026-12-20T14:21:00Z",
    "acao": "canal",
    "por": "D7 (DEV102 etapa 2, entrega 3)",
    "ref": "notas 357 a 360 da DEV102; parecer D3 T2-7 (solutions-tests d4e3e68); CORRECAO-T1.md",
    "detalhe": "CORREÇÃO: a entrega 2 dizia que a T1 não tinha ocorrido. A T1 ocorreu (documento aplicado 2026-12-19T23:37:41Z) e a d3c1 foi usada na T2-7. d3c1 passa a ativa com no_hml presente; canal direto configurado, habilitado observado e principal; mcanal-v2 segue como volta"
+  },
+  {
+   "seq": 9,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "canal",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "T1 aplicado 2026-12-19T23:37:41Z (aceite D3 4932a0d, citado em 66a4c42); T2-6 nota 357; T2-7 notas 358 a 360 e aceite D3 d4e3e68; parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-1/C-4: autorização verificável do espelho da d3c1 e do canal direto (feito em f17a2cc): leitura do HML guardada, com sha256; a autoridade é a cadeia D3-CHAVE/1 da passkey e o d3_direto",
+   "autorizacao": {
+    "tipo": "espelho_hml",
+    "leitura": "evidencias/hml-20261220T1427Z.json",
+    "sha256": "384c709f25e81b768e5be17a8d1e40127414a967aa141ef9fca00a982aa3f1a1"
+   }
+  },
+  {
+   "seq": 10,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-3: datas regravadas uma vez; C-5: irregularidade claude/project-thread-*; C-7: observado_hml e divergência D-1 explícita"
   }
  ],
  "canais": [
@@ -173,7 +194,7 @@
    "configurado": true,
    "habilitado": {
     "valor": "desconhecido",
-    "fonte": "CANAL_ATIVO fica no maestro-executor, fora do alcance desta sessão; o canal/v2 está congelado como volta do canal direto (parecer D3 e DESENHO §1)",
+    "fonte": "CANAL_ATIVO fica no maestro-executor, fora do alcance de qualquer agente; o lado da Central (pts_hml.agentes.desenvolvedor-3, modo github_dispatch) está ativo=false na leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json); o canal/v2 está congelado como volta",
     "conferido_em": null
    },
    "interruptor": "variável CANAL_ATIVO do maestro-executor",
@@ -202,18 +223,65 @@
  "presenca_hml": {
   "emissor": {
    "valor": "presente",
-   "fonte": "pts_hml.emissores contém d3-hml; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.emissores contém d3-hml; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "agente": {
    "valor": "presente",
-   "fonte": "pts_hml.agentes contém desenvolvedor-3 (linha antiga: modo github_dispatch, ativo=false); leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.agentes contém desenvolvedor-3; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "politica": {
    "valor": "presente",
-   "fonte": "central_politica.desenvolvedor-3 = teto 6, max_janela 2, bloqueado=false (difere do registro: ver D-1 em CORRECAO-T1.md); leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "central_politica contém desenvolvedor-3; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   }
- }
+ },
+ "observado_hml": {
+  "lido_em": "2026-12-20T14:27:12Z",
+  "leitura": "evidencias/hml-20261220T1427Z.json",
+  "politica": {
+   "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
+   "teto_24h": 6,
+   "bloqueado": false,
+   "max_janela": 2,
+   "orcamento_brl_24h": 0,
+   "custo_brl_acionamento": 0
+  },
+  "prazo": {
+   "prazo_sessao_min": 45,
+   "sem_recebida_min": 25
+  },
+  "agente": {
+   "emissor": "d3-hml",
+   "modo": "github_dispatch",
+   "ativo": false,
+   "tem_endpoint": true
+  },
+  "emissor": {
+   "id": "d3-hml",
+   "ativo": true
+  }
+ },
+ "divergencias": [
+  {
+   "campo": "politica",
+   "ref": "D-1: HML max_janela 2, bloqueado=false (motivo 'DEV102 madrugada 20/12'); registro e G1EB1T max_janela 6, bloqueado=true; notas 359 e 360 dizem 'bloqueado'; O-1 do parecer D3 d4e3e68",
+   "desde": "2026-12-20T14:15:00Z",
+   "decisao": "pendente: o Renato decide qual vale; nada foi alterado no HML"
+  }
+ ],
+ "alcance_irregular": [
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "ramos": [
+    "claude/project-thread-*"
+   ],
+   "prova": {
+    "ref": "pareceres do D3 gravados em claude/project-thread-* (66a4c42 em claude/project-thread-ma7f7m; 63dff03 em claude/project-thread-f87qup)",
+    "em": "2026-12-20T14:18:33Z"
+   },
+   "tratamento": "sessões do D3 passam a gravar em claude/d3-* (exclusivo); claude/project-thread-* é de qualquer sessão da conta"
+  }
+ ]
 }

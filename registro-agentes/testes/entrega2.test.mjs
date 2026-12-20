@@ -4,6 +4,7 @@ import test from "node:test"; import assert from "node:assert/strict";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as R from "../registro-core.mjs";
+import { semObservacao } from "./apoio.mjs";
 import { carregar, validarTudo } from "../registro.mjs";
 import { rodada } from "../m1/m1.mjs";
 
@@ -99,13 +100,15 @@ test("E2-11 acionável exige as quatro coisas; qualquer desconhecido = não acio
   assert.equal(R.avaliarAcionamento(a, undefined).acionavel, "desconhecido");
 });
 test("E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro", () => {
-  const a = ag("desenvolvedor-2"); a.canais[0].habilitado = sim; recusa(a, "habilitado sem estar configurado");
+  const a = ag("desenvolvedor-2"); delete a.canais[0].irregularidade; a.canais[0].habilitado = sim; recusa(a, "habilitado sem estar configurado");
+  const a2 = semObservacao(ag("desenvolvedor-2")); a2.situacao = "ativo"; a2.limites = { ...a2.limites, bloqueado: false, obs: "t" }; delete a2.limites.motivo;
+  recusa(a2, "habilitado sem estar configurado"); // irregularidade só vale com o agente bloqueado
   const b = ag("desenvolvedor-3"); Object.assign(b.canais.find((x) => x.id === "direto-d3c1"), { configurado: false, habilitado: sim }); recusa(b, "habilitado sem estar configurado");
   const c = ag("dev1-claude"); c.canais[0].janela_aberta = true; recusa(c, "campo desconhecido");
   const d = ag("dev1-claude"); d.canais[0].interruptor = ""; recusa(d, "interruptor obrigatório");
 });
 test("E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)", () => {
-  const a = ag("desenvolvedor-2");
+  const a = semObservacao(ag("desenvolvedor-2")); delete a.canais[0].irregularidade; a.canais[0].habilitado = { valor: "desconhecido", fonte: "t", conferido_em: null };
   a.situacao = "revogado"; a.limites.motivo = "t"; a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: T, motivo: "t" }));
   a.historico.push({ seq: a.historico.length + 1, em: T, acao: "revogacao", por: "t", ref: "t" });
   a.canais[0].configurado = false; recusa(a, "agente revogado com canal que não está comprovadamente desligado");
@@ -127,8 +130,10 @@ test("E2-15 comparar com o roteamento do D1: nenhuma ampliação nem divergênci
   assert.deepEqual(r.itens.filter((x) => x.fonte.startsWith("roteamento")).map((x) => x.situacao), ["igual", "igual", "igual"]);
   assert.equal(r.divergentes, 0);
 });
-test("E2-16 base b21cf3c (entrega 1): a passagem para o formato /2 manteve o histórico só crescendo", { skip: (() => { try { execFileSync("git", ["-C", RAIZ, "cat-file", "-e", "b21cf3c"], { stdio: "ignore" }); return false; } catch { return "b21cf3c fora deste clone"; } })() }, () => {
-  assert.deepEqual(validarTudo(DIR, "b21cf3c").erros, []);
+test("E2-16 base b21cf3c: a cadeia antiga é RECUSADA pelas regras da entrega 4 (datas depois do commit, ampliação sem autorização)", { skip: (() => { try { execFileSync("git", ["-C", RAIZ, "cat-file", "-e", "b21cf3c"], { stdio: "ignore" }); return false; } catch { return "b21cf3c fora deste clone"; } })() }, () => {
+  const e = validarTudo(DIR, "b21cf3c", { correcoes: [] }).erros;
+  assert.ok(e.some((m) => m.startsWith("3eb8a6b") && m.includes("posterior ao commit")));
+  assert.ok(e.some((m) => m.startsWith("f17a2cc") && m.includes("ampliação sem autorização verificável")));
 });
 test("E2-17 mudar a versão do formato sem evento formato é recusado na base", () => {
   const base = agentes.map(copia), atual = agentes.map(copia); atual[0].versao = "REGISTRO-AGENTES/3";
@@ -137,7 +142,7 @@ test("E2-17 mudar a versão do formato sem evento formato é recusado na base", 
 
 // ---------- item 6: M1 ----------
 const fixture = () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m1-")), reg = path.join(tmp, "registro-agentes"); fs.cpSync(DIR, reg, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m1-")), reg = path.join(tmp, "registro-agentes"); fs.cpSync(DIR, reg, { recursive: true, filter: (f) => !f.endsWith("ANCORA.json") });
   for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) {
     fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
   const rt = path.join(tmp, "roteamento.ts"); fs.writeFileSync(rt, ROTEAMENTO_8EB7F9B);
@@ -147,7 +152,7 @@ test("E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; 
   const { tmp, reg, rt } = fixture(), r = rodada({ estudio: tmp, roteamento: rt, agora: T }, reg);
   assert.equal(r.registro.ok, true); assert.deepEqual(r.comparacao.divergencias, []); assert.equal(r.codigo, 2);
   const itens = r.desconhecidos.map((x) => x.item);
-  for (const k of ["janela", "desenvolvedor-3.canais.mcanal-v2.habilitado", "fonte.hml", "desenvolvedor-5.identidades.d5-rotina", "fonte.central_prazo_agente"])
+  for (const k of ["janela", "desenvolvedor-3.canais.mcanal-v2.habilitado", "fonte.hml", "desenvolvedor-5.identidades.d5-revisor", "fonte.central_prazo_agente"])
     assert.ok(itens.includes(k), `faltou ${k}`);
   assert.ok(r.acionamento.every((a) => a.aciona === false), "com janela desconhecida ninguém aciona");
 });
@@ -180,7 +185,6 @@ test("E2-22 allowed_signers: OpenSSH ssh-ed25519 correto, só identidades ativas
   const pem = edPem(), raw = crypto.createPublicKey(pem).export({ type: "spki", format: "der" }).subarray(12);
   const b = Buffer.from(R.sshEd25519(pem).split(" ")[1], "base64");
   assert.equal(b.readUInt32BE(0), 11); assert.equal(b.subarray(4, 15).toString(), "ssh-ed25519"); assert.equal(b.readUInt32BE(15), 32); assert.ok(b.subarray(19).equals(raw));
-  const linhas = R.gerarAllowedSigners(agentes).trim().split("\n");
-  assert.deepEqual(linhas.map((l) => l.split(" ")[0]), ["d1.dev1-rotina@maestro", "d3.d3-hml@maestro"]);
+  assert.equal(R.gerarAllowedSigners(agentes), "", "C-6: nenhuma chave de ponte ou de canal vira chave de commit (dev1-rotina e d3-hml fora)");
   const a = comChave(pem); assert.ok(!R.gerarAllowedSigners([a]).includes("d3c1"), "chave da D3-CHAVE/1 não vira chave de commit");
 });

@@ -55,18 +55,48 @@ const MUT = [
   ["C48 M1: sem informação vira desconhecido", 'if (x.situacao === "sem_informacao") desconhecidos.push', 'if (false) desconhecidos.push', "m1/m1.mjs"],
   ["C49 consumo: público não custa", 'const custo_usd = publico ? 0 :', 'const custo_usd = ', "m1/consumo.mjs"],
   ["C50 alcance_negado por identidade", '(vistosPor.get(x.repositorio) || []).some((v) => !qn || !v || qn.some((n) => v.includes(n)))', 'false'],
+  // entrega 4 (C-1 a C-8 do parecer D3 66a4c42)
+  ["C51 base inexistente = erro", 'try { git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`); } catch { throw new Error(`base inexistente: ${ref}`); }', '', "registro.mjs"],
+  ["C52 cadeia commit a commit", 'for (const m of R.compararComBase(carregarBase(`${c}^`, raiz), carregarBase(c, raiz), passoCtx))', 'for (const m of [])', "registro.mjs"],
+  ["C53 data posterior ao commit", 'if (!antes.has(d) && Date.parse(d) > tempo)', 'if (false)'],
+  ["C54 âncora fecha o passado", 'try { git("merge-base", "--is-ancestor", ancora.commit, ref); } catch {', 'try { } catch {', "registro.mjs"],
+  ["C55 base ancestral do HEAD", 'try { git("merge-base", "--is-ancestor", ref, "HEAD"); } catch {', 'try { } catch {', "registro.mjs"],
+  ["C56 ampliação exige autorização", 'if (m) e.push(`${id}: ampliação sem autorização verificável', 'if (false) e.push(`${id}: ampliação sem autorização verificável'],
+  ["C57 passkey: conteúdo assinado", 'if (cd.challenge !== sha256(Buffer.from(corpo, "utf8")).toString("base64url"))', 'if (false)'],
+  ["C58 passkey: presença do usuário", 'if ((aut[32] & 0x05) !== 0x05)', 'if (false)'],
+  ["C59 escopo em commit próprio", 'if (arqs.includes("registro-agentes/escopo.json") && arqs.some(', 'if (false && arqs.some(', "registro.mjs"],
+  ["C60 espelho_hml confere sha256", 'if (sha256(txt).toString("hex") !== A.sha256)', 'if (false)'],
+  ["C61 espelho_hml só d3-chave-1 e canal direto", '} else return `espelho_hml não autoriza ${x.detalhe}`;', '}'],
+  ["C62 canal_ramos exclusivo", 'else if (p.startsWith("claude/") && !p.startsWith(`claude/${a.apelido?.toLowerCase()}-`)) E(`${on}: ramo de canal', 'else if (false) E(`${on}: ramo de canal'],
+  ["C63 exclusividade entre agentes", 'if (ra === rb && sobrepoe(p, q)) e.push(`exclusividade', 'if (false) e.push(`exclusividade'],
+  ["C64 auditor × executor por classe", 'if (!pode.includes(cfg.classe)) E(', 'if (false) E('],
+  ["C65 irregular exige tratamento", 'if (!String(x.tratamento || "").trim()) E(', 'if (false) E('],
+  ["C66 allowed_signers só commit", 'd.estado === "ativa" && d.finalidade === "commit" &&', 'd.estado === "ativa" &&'],
+  ["C67 canal sem chave de commit", 'if (ident && ident.finalidade === "commit") E(', 'if (false) E('],
+  ["C68 declarado × observado exige divergência", 'if (difere[k] && !div.has(k)) E(', 'if (false) E('],
+  ["C69 divergência encerrada", 'if (!difere[k] && div.has(k)) E(', 'if (false) E('],
+  ["C70 HML: cadastro fora do registro", 'if (!r && !(ag.id in ex)) item(', 'if (false) item(', "registro.mjs"],
+  ["C71 HML: observação desatualizada", 'item(rot, igual(agora_, guardado) ? "igual" : "divergente"', 'item(rot, "igual"', "registro.mjs"],
+  ["C72 M1: fonte obrigatória", 'const faltam = fontesObrigatorias.filter(', 'const faltam = [].filter(', "m1/m1.mjs"],
+  ["C73 HML velho", 'else if (velha) item("hml", "indisponivel"', 'else if (false) item("hml", "indisponivel"', "registro.mjs"],
+  ["C74 irregularidade só com bloqueio", 'const irregularOk = String(c.irregularidade || "").trim() && a.limites?.bloqueado === true;', 'const irregularOk = String(c.irregularidade || "").trim();'],
 ];
 let derrubou = 0;
-for (const [nome, de, para, arquivo = "registro-core.mjs"] of MUT) {
+// controle: a cópia SEM mutação precisa passar; senão, "derrubar" não prova nada
+// SO=C30,C33 roda só essas (diagnóstico); a evidência oficial é a rodada completa
+const SO = process.env.SO ? process.env.SO.split(",") : null;
+const LISTA = SO ? MUT.filter(([n]) => SO.includes(n.split(" ")[0])) : MUT;
+for (const [nome, de, para, arquivo = "registro-core.mjs"] of [["C00 controle sem mutação", null, null], ...LISTA]) {
   const orig = fs.readFileSync(path.join(DIR, arquivo), "utf8");
-  if (!orig.includes(de)) { console.log(`${nome}: TRECHO NÃO ENCONTRADO`); continue; }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reg-")); fs.cpSync(DIR, path.join(tmp, "registro-agentes"), { recursive: true });
-  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
-  fs.writeFileSync(path.join(tmp, "registro-agentes", arquivo), orig.replace(de, para));
+  if (de !== null && !orig.includes(de)) { console.log(`${nome}: TRECHO NÃO ENCONTRADO`); continue; }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reg-")); fs.cpSync(DIR, path.join(tmp, "registro-agentes"), { recursive: true, filter: (f) => !f.endsWith("ANCORA.json") }); // sem git na cópia: a cadeia da âncora é provada em repositório temporário (E4-06 a E4-08)
+  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "custodia/renato-passkey.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
+  if (de !== null) fs.writeFileSync(path.join(tmp, "registro-agentes", arquivo), orig.replace(de, para));
   const r = spawnSync(process.execPath, ["--test", ...fs.readdirSync(path.join(tmp, "registro-agentes/testes")).filter((f) => f.endsWith(".test.mjs")).sort().map((f) => path.join(tmp, "registro-agentes/testes", f))], { encoding: "utf8" });
   const falhas = (r.stdout.match(/^# fail (\d+)/m) || [])[1];
+  if (de === null) { console.log(`${nome}: ${r.status === 0 ? "suíte passa na cópia (ok)" : "FALHA SEM MUTAÇÃO — contraprova inválida"}`); fs.rmSync(tmp, { recursive: true, force: true }); if (r.status !== 0) process.exit(1); continue; }
   const ok = r.status !== 0; if (ok) derrubou++;
   console.log(`${nome}: ${ok ? `derruba a suíte (${falhas} falha(s))` : "NÃO DERRUBA"}`);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
-console.log(`contraprova: ${derrubou}/${MUT.length} mutações derrubam a suíte`); process.exit(derrubou === MUT.length ? 0 : 1);
+console.log(`contraprova: ${derrubou}/${LISTA.length} mutações derrubam a suíte${SO ? " (parcial)" : ""}`); process.exit(derrubou === LISTA.length ? 0 : 1);

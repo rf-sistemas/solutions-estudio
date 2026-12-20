@@ -3,6 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { fileURLToPath } from "node:url";
 import * as R from "../registro-core.mjs";
+import { passkeyDeTeste, semObservacao } from "./apoio.mjs";
 import { carregar, validarTudo, jsonDoSql, alcanceDoTs } from "../registro.mjs";
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,7 +70,7 @@ test("R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na
 // ---------------- fluxos que precisam passar ----------------
 test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código", () => {
   const novo = ag("desenvolvedor-7"); Object.assign(novo, { id: "desenvolvedor-8", apelido: "D8", emissor_pts: "d8-hml" });
-  novo.identidades = [{ ...novo.identidades[0], nome: "d8-rotina" }]; novo.alcance[0].escrita_ramos = ["claude/d8-*"]; delete novo.presenca_hml; // a leitura do HML era do D7
+  novo.identidades = [{ ...novo.identidades[0], nome: "d8-rotina" }]; novo.alcance[0].escrita_ramos = ["claude/d8-*"]; delete novo.presenca_hml; semObservacao(novo); novo.alcance = [novo.alcance[0]]; // a leitura do HML era do D7
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-8.json"), []);
   const base = [...agentes, copia(novo)];
   const k = par(), d = novo.identidades[0];
@@ -78,10 +79,12 @@ test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, 
   Object.assign(novo, { situacao: "ativo" });
   novo.canais = [{ id: "rotina-d8", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "teste", conferido_em: "2026-12-21T12:00:00Z" }, interruptor: "teste", repositorio: null, ref: null, chave: null, identidade: "d8-rotina" }];
   novo.limites = { ...novo.limites, bloqueado: false, obs: "liberado (teste)" }; delete novo.limites.motivo;
-  ev(novo, "ativacao", "2026-12-21T12:00:00Z"); ev(novo, "alcance", "2026-12-21T12:00:00Z"); ev(novo, "canal", "2026-12-21T12:00:00Z");
+  ev(novo, "alcance", "2026-12-21T12:00:00Z"); ev(novo, "canal", "2026-12-21T12:00:00Z");
+  const pk = passkeyDeTeste(); pk.autorizar(novo, "ativacao", "2026-12-21T12:00:00Z"); // C-4: ativar exige passkey, não texto
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-8.json"), []);
   const atual = [...agentes, novo];
-  assert.deepEqual(R.validarConjunto(atual), []); assert.deepEqual(R.compararComBase(base, atual), []);
+  assert.deepEqual(R.validarConjunto(atual), []); assert.deepEqual(R.compararComBase(base, atual, { passkey: pk.chave }), []);
+  assert.ok(R.compararComBase(base, atual, {}).some((m) => m.includes("ampliação sem autorização verificável")), "sem a passkey informada, a ativação é recusada");
   assert.equal(R.gerarPolitica(atual)["desenvolvedor-8"].bloqueado, false);
   assert.deepEqual(R.gerarAlcance(atual)["desenvolvedor-8"].alcanca, ["rf-sistemas/solutions-estudio"]);
   assert.deepEqual(R.gerarDelegacao(atual, escopo).tipos_por_agente["desenvolvedor-8"], ["informar", "parar"]);
@@ -91,14 +94,14 @@ test("F2 rotação de chave: a antiga fica como substituida, a nova entra, o his
   const a = ag("dev1-claude"), k = par(), i = a.identidades.findIndex((d) => d.estado === "ativa");
   a.identidades[i] = { ...a.identidades[i], estado: "substituida", encerrada_em: "2026-12-22T09:00:00Z", motivo: "rotação programada (teste)" };
   a.identidades.push({ nome: "dev1-rotina", estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-22T09:00:00Z", valida_ate: null, encerrada_em: null, motivo: null, fonte: "teste" });
-  ev(a, "rotacao_chave", "2026-12-22T09:00:00Z");
+  const pk = passkeyDeTeste(); pk.autorizar(a, "rotacao_chave", "2026-12-22T09:00:00Z"); // identidade nova ativa = ampliação (C-4)
   assert.deepEqual(erros(a), []);
-  assert.deepEqual(R.compararComBase(agentes, agentes.map((x) => (x.id === a.id ? a : x))), []);
+  assert.deepEqual(R.compararComBase(agentes, agentes.map((x) => (x.id === a.id ? a : x)), { passkey: pk.chave }), []);
 });
 
 test("F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro", () => {
-  const a = ag("desenvolvedor-2");
-  a.situacao = "revogado"; a.limites.motivo = "revogado (teste)";
+  const a = semObservacao(ag("desenvolvedor-2"));
+  a.situacao = "revogado"; a.limites.motivo = "revogado (teste)"; delete a.canais[0].irregularidade;
   a.canais = a.canais.map((c) => ({ ...c, configurado: false, habilitado: { valor: false, fonte: "desligado na revogação (teste)", conferido_em: "2026-12-22T10:00:00Z" } }));
   a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: "2026-12-22T10:00:00Z", motivo: "revogação (teste)" }));
   ev(a, "revogacao", "2026-12-22T10:00:00Z");

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "registro-agentes/esquema/agente-2.schema.json",
  "title": "REGISTRO-AGENTES/2 — cadastro de um agente do Maestro",
- "description": "Estrutura do cadastro. As regras que cruzam campos (impressão das chaves, escopo, ramos protegidos, prova, limites duros, histórico só cresce) estão em registro-core.mjs, que é a referência; este esquema serve a editores e a outras linguagens.",
+ "description": "Estrutura do cadastro. As regras que cruzam campos (impressão das chaves, escopo, ramos protegidos, prova, limites duros, histórico só cresce) estão em registro-core.mjs, que é a referência; este esquema serve a editores e a outras linguagens. Entrega 4: observado_hml, divergencias, alcance_irregular, identidades[].finalidade, canais[].irregularidade e historico[].autorizacao.",
  "type": "object",
  "additionalProperties": false,
  "patternProperties": {
@@ -277,6 +277,13 @@
      },
      "no_hml": {
       "$ref": "#/$defs/presenca"
+     },
+     "finalidade": {
+      "enum": [
+       "canal",
+       "commit"
+      ],
+      "description": "canal: chave de canal ou de ordem; commit: chave de assinatura de commit (só autoridade registro, sem cifra). Só commit entra no allowed_signers."
      }
     }
    }
@@ -516,6 +523,21 @@
      },
      "detalhe": {
       "type": "string"
+     },
+     "autorizacao": {
+      "type": "object",
+      "description": "Obrigatória em evento que amplia poder. tipo passkey (WebAuthn do Renato sobre REGISTRO-AUT/1) ou espelho_hml (só d3c1/canal direto, com sha256 da leitura).",
+      "required": [
+       "tipo"
+      ],
+      "properties": {
+       "tipo": {
+        "enum": [
+         "passkey",
+         "espelho_hml"
+        ]
+       }
+      }
      }
     }
    }
@@ -598,6 +620,10 @@
         "type": "null"
        }
       ]
+     },
+     "irregularidade": {
+      "type": "string",
+      "description": "Habilitado sem estar configurado; só aceito com o agente bloqueado."
      }
     }
    }
@@ -614,6 +640,111 @@
     },
     "politica": {
      "$ref": "#/$defs/presenca"
+    }
+   }
+  },
+  "observado_hml": {
+   "type": "object",
+   "description": "Estado observado no HML (só leitura), separado do declarado.",
+   "required": [
+    "lido_em",
+    "leitura"
+   ],
+   "properties": {
+    "lido_em": {
+     "type": "string"
+    },
+    "leitura": {
+     "type": "string"
+    },
+    "politica": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "prazo": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "agente": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "emissor": {
+     "type": [
+      "object",
+      "null"
+     ]
+    }
+   }
+  },
+  "divergencias": {
+   "type": "array",
+   "description": "Diferenças declarado × observado aceitas até decisão.",
+   "items": {
+    "type": "object",
+    "required": [
+     "campo",
+     "ref",
+     "desde",
+     "decisao"
+    ],
+    "properties": {
+     "campo": {
+      "enum": [
+       "politica",
+       "prazo",
+       "emissor"
+      ]
+     },
+     "ref": {
+      "type": "string"
+     },
+     "desde": {
+      "type": "string"
+     },
+     "decisao": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "alcance_irregular": {
+   "type": "array",
+   "description": "Alcance real que a política não concede. Fora dos geradores.",
+   "items": {
+    "type": "object",
+    "required": [
+     "repositorio",
+     "ramos",
+     "prova",
+     "tratamento"
+    ],
+    "properties": {
+     "repositorio": {
+      "type": "string"
+     },
+     "ramos": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "prova": {},
+     "tratamento": {
+      "type": "string"
+     },
+     "identidades": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    }
   }

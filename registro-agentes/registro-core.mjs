@@ -16,6 +16,12 @@ export const MODOS_CANAL = ["ponte_v2", "mcanal", "direto_ed25519", "webhook", "
 export const PAPEIS_CANAL = ["unico", "principal", "volta", "alvo"];
 export const FORMATOS_IMPRESSAO = ["ponte-v2-32", "spki-sha256-64"];
 export const AUTORIDADES = ["registro", "d3-chave-1"];
+/** Finalidade da chave (C-6): "canal" (ordens, ponte, canal) ou "commit" (assinatura de commit). Uma chave nunca serve às duas. */
+export const FINALIDADES = ["canal", "commit"];
+export const CLASSES_REPO = ["execucao", "auditoria", "canal"];
+/** Quem grava em qual classe de repositório (C-5): auditor e revisor só onde auditam; executor e infraestrutura só onde executam. */
+export const ESCRITA_POR_PAPEL = { executor: ["execucao"], infraestrutura: ["execucao"], auditor: ["auditoria"], revisor: ["auditoria"], a_definir: [] };
+export const CAMPOS_DIVERGENCIA = ["politica", "prazo", "emissor"];
 export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato", "papel"];
 /** Presença observada numa fonte externa (HML): "desconhecido" = o registro NÃO TEM a informação; "ausente" = a fonte foi lida e a coisa NÃO ESTÁ lá. */
 export const PRESENCAS = ["presente", "ausente", DESCONHECIDO];
@@ -47,6 +53,9 @@ export function impressao(assinaturaPem, cifraPem) {
 }
 
 const ehObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+export const canon = (x) => Array.isArray(x) ? x.map(canon) : ehObj(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x;
+const igualC = (a, b) => JSON.stringify(canon(a ?? null)) === JSON.stringify(canon(b ?? null));
+const sha256 = (b) => crypto.createHash("sha256").update(b).digest();
 const inteiro = (x) => Number.isInteger(x);
 function chavesPermitidas(o, permitidas, onde, erros) {
   for (const k of Object.keys(o)) if (!permitidas.includes(k) && !k.startsWith("_")) erros.push(`${onde}: campo desconhecido "${k}"`);
@@ -86,7 +95,7 @@ export function e3(...vals) { return vals.includes(false) ? false : vals.include
 export function validarAgente(a, escopo, nomeArquivo) {
   const e = [], E = (m) => e.push(m);
   if (!ehObj(a)) return ["cadastro não é um objeto JSON"];
-  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "presenca_hml", "identidades", "alcance", "alcance_negado", "canais", "ordens", "limites", "historico"], a.id || "?", e);
+  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "presenca_hml", "observado_hml", "divergencias", "identidades", "alcance", "alcance_negado", "alcance_irregular", "canais", "ordens", "limites", "historico"], a.id || "?", e);
   if (a.versao !== VERSAO) E(`versao deve ser ${VERSAO}`);
   if (!RE_ID.test(a.id || "")) E("id inválido (a-z, 0-9 e hífen, 2 a 40)");
   if (nomeArquivo && nomeArquivo !== `${a.id}.json`) E(`o arquivo deve se chamar ${a.id}.json`);
@@ -115,7 +124,10 @@ export function validarAgente(a, escopo, nomeArquivo) {
   ids.forEach((d, i) => {
     const on = `identidades[${i}]`;
     if (!ehObj(d)) return E(`${on}: não é objeto`);
-    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte", "chave_id", "formato_impressao", "autoridade", "no_hml"], on, e);
+    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte", "chave_id", "formato_impressao", "autoridade", "no_hml", "finalidade"], on, e);
+    if (d.finalidade !== undefined && !FINALIDADES.includes(d.finalidade)) E(`${on}: finalidade deve ser uma de ${FINALIDADES.join(", ")}`);
+    if (d.finalidade === "commit" && (d.autoridade ?? "registro") !== "registro") E(`${on}: chave de commit só com autoridade do registro (a D3-CHAVE/1 nunca assina commit)`);
+    if (d.finalidade === "commit" && d.cifra_x25519 != null) E(`${on}: chave de commit é só Ed25519 (sem cifra)`);
     const fmt = d.formato_impressao ?? "ponte-v2-32", aut = d.autoridade ?? "registro";
     if (!FORMATOS_IMPRESSAO.includes(fmt)) E(`${on}: formato_impressao deve ser um de ${FORMATOS_IMPRESSAO.join(", ")}`);
     if (!AUTORIDADES.includes(aut)) E(`${on}: autoridade deve ser uma de ${AUTORIDADES.join(", ")}`);
@@ -194,7 +206,10 @@ export function validarAgente(a, escopo, nomeArquivo) {
           if (!(escopo.prefixos_de_escrita || []).some((pre) => p.startsWith(pre))) E(`${on}: escrita só em ${escopo.prefixos_de_escrita.join(" ou ")} ("${p}")`);
           if ((cfg.ramos_protegidos || []).some((q) => sobrepoe(p, q))) E(`${on}: "${p}" alcança ramo protegido`);
           if (p.startsWith("claude/") && !p.startsWith(`claude/${a.apelido?.toLowerCase()}-`)) E(`${on}: ramo claude/ deve ser exclusivo do agente (claude/${a.apelido?.toLowerCase()}-…)`);
-        } else if (!(cfg.ramos_canal || []).some((q) => p === q || casaRamo(q, p.replace(/\*+/g, "x")))) E(`${on}: "${p}" não é ramo de canal de ${x.repositorio}`);
+          const pode = ESCRITA_POR_PAPEL[a.papel] || [];
+          if (!pode.includes(cfg.classe)) E(`${on}: ${a.papel} não grava em repositório de ${cfg.classe || "classe não declarada"} (${x.repositorio}): separação auditor × executor`);
+        } else if (p.startsWith("claude/") && !p.startsWith(`claude/${a.apelido?.toLowerCase()}-`)) E(`${on}: ramo de canal claude/ deve ser exclusivo do agente (claude/${a.apelido?.toLowerCase()}-…): "${p}"`);
+        else if (!(cfg.ramos_canal || []).some((q) => p === q || casaRamo(q, p.replace(/\*+/g, "x")))) E(`${on}: "${p}" não é ramo de canal de ${x.repositorio}`);
       }
     }
     const escreve = (x.escrita_ramos || []).length + (x.canal_ramos || []).length > 0;
@@ -213,13 +228,64 @@ export function validarAgente(a, escopo, nomeArquivo) {
     if (!(ehObj(x.prova) && String(x.prova.ref || "").trim() && RE_ISO.test(x.prova.em || ""))) E(`${on}: alcance negado só entra com prova {ref, em}`);
   });
 
+  // alcance_irregular: alcance REAL observado que a política não concede (descreve, nunca concede; fica fora dos geradores)
+  if (a.alcance_irregular !== undefined) {
+    if (!Array.isArray(a.alcance_irregular)) E("alcance_irregular deve ser lista");
+    else a.alcance_irregular.forEach((x, i) => {
+      const on = `alcance_irregular[${i}]`;
+      if (!ehObj(x)) return E(`${on}: não é objeto`);
+      chavesPermitidas(x, ["repositorio", "identidades", "ramos", "prova", "tratamento"], on, e);
+      if (!RE_REPO.test(x.repositorio || "") || !(x.repositorio in repos)) E(`${on}: repositório fora do escopo do Estúdio`);
+      if (x.identidades !== undefined && !(Array.isArray(x.identidades) && x.identidades.length && x.identidades.every((n) => ids.some((d) => d && d.nome === n)))) E(`${on}: identidades deve listar identidades cadastradas`);
+      if (!Array.isArray(x.ramos) || !x.ramos.length || x.ramos.some((r) => typeof r !== "string" || !RE_RAMO.test(r))) E(`${on}: ramos deve listar os padrões observados`);
+      if (!(ehObj(x.prova) && String(x.prova.ref || "").trim() && RE_ISO.test(x.prova.em || ""))) E(`${on}: prova {ref, em} obrigatória`);
+      if (!String(x.tratamento || "").trim()) E(`${on}: tratamento obrigatório (como a irregularidade será fechada)`);
+    });
+  }
+
+  // observado no HML × declarado (C-7 da DEV102: política declarada separada da observada)
+  if (a.observado_hml !== undefined) {
+    const O = a.observado_hml, on = "observado_hml";
+    if (!ehObj(O)) E(`${on} deve ser objeto`);
+    else {
+      chavesPermitidas(O, ["lido_em", "leitura", "politica", "prazo", "agente", "emissor"], on, e);
+      if (!RE_ISO.test(O.lido_em || "")) E(`${on}.lido_em deve ser ISO UTC`);
+      if (!String(O.leitura || "").trim()) E(`${on}.leitura obrigatória (arquivo da leitura do HML)`);
+      for (const k of ["politica", "prazo", "agente", "emissor"]) if (O[k] !== null && !ehObj(O[k])) E(`${on}.${k} deve ser objeto ou null (null = lido e ausente)`);
+      const decl = { politica: gerarPolitica([a])[a.id] ?? null, prazo: gerarPrazo([a], escopo)[a.id] ?? null };
+      const div = new Set((Array.isArray(a.divergencias) ? a.divergencias : []).map((d) => d && d.campo));
+      const difere = { politica: !igualC(decl.politica, O.politica), prazo: !igualC(decl.prazo, O.prazo), emissor: ehObj(O.agente) && O.agente.emissor !== a.emissor_pts };
+      for (const k of CAMPOS_DIVERGENCIA) {
+        if (difere[k] && !div.has(k)) E(`${k} declarado difere do observado no HML sem divergência registrada (divergencias[].campo = "${k}")`);
+        if (!difere[k] && div.has(k)) E(`divergência de ${k} registrada, mas declarado e observado são iguais: encerre a divergência`);
+      }
+      const P = a.presenca_hml || {};
+      for (const [k, v] of [["politica", O.politica], ["agente", O.agente], ["emissor", O.emissor]]) {
+        const esperado = v === null ? "ausente" : "presente";
+        if (P[k] && presenca(P[k]) !== esperado) E(`presenca_hml.${k} (${presenca(P[k])}) contradiz observado_hml.${k} (${esperado})`);
+      }
+    }
+  }
+  if (a.divergencias !== undefined) {
+    if (!Array.isArray(a.divergencias)) E("divergencias deve ser lista");
+    else {
+      if (a.observado_hml === undefined && a.divergencias.length) E("divergencias sem observado_hml (divergência é entre declarado e observado)");
+      a.divergencias.forEach((d, i) => {
+        if (!ehObj(d)) return E(`divergencias[${i}]: não é objeto`);
+        chavesPermitidas(d, ["campo", "ref", "desde", "decisao"], `divergencias[${i}]`, e);
+        if (!CAMPOS_DIVERGENCIA.includes(d.campo)) E(`divergencias[${i}].campo deve ser um de ${CAMPOS_DIVERGENCIA.join(", ")}`);
+        if (!String(d.ref || "").trim() || !RE_ISO.test(d.desde || "") || !String(d.decisao || "").trim()) E(`divergencias[${i}]: ref, desde (ISO) e decisao obrigatórios`);
+      });
+    }
+  }
+
   // canais: configurado (declarado e completo) × habilitado (interruptor observado) — a janela aberta é estado da Central, não do registro
   if (!Array.isArray(a.canais)) E("canais deve ser lista (vazia = nenhum canal)");
   const idsCanal = new Set();
   (a.canais || []).forEach((c, i) => {
     const on = `canais[${i}]`;
     if (!ehObj(c)) return E(`${on}: não é objeto`);
-    chavesPermitidas(c, ["id", "modo", "papel", "configurado", "habilitado", "interruptor", "repositorio", "ref", "chave", "identidade"], on, e);
+    chavesPermitidas(c, ["id", "modo", "papel", "configurado", "habilitado", "interruptor", "repositorio", "ref", "chave", "identidade", "irregularidade"], on, e);
     if (!RE_ID.test(c.id || "")) E(`${on}: id inválido`); else if (idsCanal.has(c.id)) E(`${on}: id ${c.id} repetido`); idsCanal.add(c.id);
     if (!MODOS_CANAL.includes(c.modo)) E(`${on}: modo deve ser um de ${MODOS_CANAL.join(", ")}`);
     if (!PAPEIS_CANAL.includes(c.papel)) E(`${on}: papel deve ser um de ${PAPEIS_CANAL.join(", ")}`);
@@ -234,7 +300,11 @@ export function validarAgente(a, escopo, nomeArquivo) {
     const completo = { mcanal: !!(c.repositorio && c.ref && c.chave && ident), direto_ed25519: !!(ident && ident.autoridade === "d3-chave-1" && ident.estado !== "pendente"),
       ponte_v2: !!(c.repositorio && c.ref && c.chave && ident), webhook: !!(c.ref && ident), github_dispatch: !!(c.repositorio && ident), rotina_api: !!ident, manual: true }[c.modo];
     if (c.configurado === true && !completo) E(`${on}: configurado=true sem a declaração completa do modo ${c.modo}`);
-    if (c.habilitado?.valor === true) {
+    if (ident && ident.finalidade === "commit") E(`${on}: canal não usa chave de commit (finalidade commit é exclusiva de assinatura de commit)`);
+    // habilitado observado fora do que o registro declara: só como irregularidade registrada e com o agente bloqueado (não aciona)
+    const irregularOk = String(c.irregularidade || "").trim() && a.limites?.bloqueado === true;
+    if (c.irregularidade !== undefined && !String(c.irregularidade || "").trim()) E(`${on}: irregularidade vazia`);
+    if (c.habilitado?.valor === true && !irregularOk) {
       if (c.configurado !== true) E(`${on}: habilitado sem estar configurado`);
       if (!ident || ident.estado !== "ativa") E(`${on}: habilitado com identidade que não está ativa`);
     }
@@ -284,7 +354,8 @@ export function validarAgente(a, escopo, nomeArquivo) {
     a.historico.forEach((h, i) => {
       const on = `historico[${i}]`;
       if (!ehObj(h)) return E(`${on}: não é objeto`);
-      chavesPermitidas(h, ["seq", "em", "acao", "por", "ref", "detalhe"], on, e);
+      chavesPermitidas(h, ["seq", "em", "acao", "por", "ref", "detalhe", "autorizacao"], on, e);
+      if (h.autorizacao !== undefined && !(ehObj(h.autorizacao) && ["passkey", "espelho_hml"].includes(h.autorizacao.tipo))) E(`${on}: autorizacao.tipo deve ser passkey ou espelho_hml`);
       if (h.seq !== i + 1) E(`${on}: seq deve ser ${i + 1}`);
       if (!RE_ISO.test(h.em || "")) E(`${on}: em deve ser ISO UTC`); else { if (h.em < antes) E(`${on}: fora de ordem no tempo`); antes = h.em; }
       if (!ACOES.includes(h.acao)) E(`${on}: acao deve ser uma de ${ACOES.join(", ")}`);
@@ -316,16 +387,35 @@ export function validarConjunto(agentes) {
   for (const r of validos) if (["revisor", "auditor"].includes(r.papel)) for (const o of validos) if (o !== r && o.situacao !== "revogado")
     for (const xr of r.alcance) for (const xo of o.alcance) if (xr?.repositorio === xo?.repositorio)
       for (const p of xr.escrita_ramos || []) for (const q of xo.escrita_ramos || []) if (sobrepoe(p, q)) e.push(`independência: ${r.id} (${r.papel}) e ${o.id} escrevem no mesmo ramo "${p}" × "${q}" em ${xr.repositorio}`);
+  // exclusividade (C-5): nenhum ramo de escrita ou de canal é de dois agentes no mesmo repositório (entrega/*, claude/* e canal)
+  const ramos = (a) => (a.alcance || []).flatMap((x) => [...(x?.escrita_ramos || []), ...(x?.canal_ramos || [])].map((p) => [x.repositorio, p]));
+  for (let i = 0; i < validos.length; i++) for (let j = i + 1; j < validos.length; j++) {
+    const A = validos[i], B = validos[j]; if (A.situacao === "revogado" || B.situacao === "revogado") continue;
+    if (["revisor", "auditor"].includes(A.papel) || ["revisor", "auditor"].includes(B.papel)) { /* já coberto pela independência, com mensagem própria */ }
+    for (const [ra, p] of ramos(A)) for (const [rb, q] of ramos(B)) if (ra === rb && sobrepoe(p, q)) e.push(`exclusividade: ${A.id} e ${B.id} declaram o mesmo ramo "${p}" × "${q}" em ${ra}`);
+  }
   return e;
 }
 
 /** Migração e auditoria: o histórico só cresce, identidade encerrada não volta, agente não some (revoga-se). */
-export function compararComBase(base, atual) {
+/** ctx (opcional): tempo = data do commit que traz `atual` (ISO; datas novas depois dela são recusadas — C-3);
+ *  correcoes = regravação única e listada de datas (CORRECOES-HISTORICO.json); passkey = chave do Renato {credencial, spki, rp, origem};
+ *  dir = pasta do registro (para ler a leitura do HML citada em autorizacao espelho_hml). */
+export function compararComBase(base, atual, ctx = {}) {
   const e = [], mb = new Map(base.map((a) => [a.id, a])), ma = new Map(atual.map((a) => [a.id, a]));
+  const tempo = ctx.tempo ? Date.parse(ctx.tempo) : null;
+  if (tempo !== null) for (const a of atual) {
+    const antes = new Set(datasDe(mb.get(a.id) || {}));
+    for (const d of datasDe(a)) if (!antes.has(d) && Date.parse(d) > tempo) e.push(`${a.id}: data ${d} é posterior ao commit (${ctx.tempo}): observação ou evento no futuro`);
+  }
+  for (const a of atual) if (!mb.has(a.id) && a.situacao !== "proposto") {
+    const ev = (a.historico || []).find((h) => h.autorizacao); const m = conferirAutorizacao(ev, a, [{ tipo: "cadastro", detalhe: `agente novo ${a.situacao}` }], ctx);
+    if (m) e.push(`${a.id}: agente novo ${a.situacao} sem autorização verificável (${m})`);
+  }
   for (const [id, b] of mb) {
     const a = ma.get(id);
     if (!a) { e.push(`${id}: cadastro apagado (agente não se apaga: revoga-se)`); continue; }
-    const hb = b.historico || [], ha = a.historico || [];
+    const hb = corrigir(b.historico || [], id, ctx.correcoes), ha = a.historico || [];
     if (ha.length < hb.length || hb.some((h, i) => JSON.stringify(h) !== JSON.stringify(ha[i]))) e.push(`${id}: histórico reescrito (só pode crescer)`);
     const novas = ha.slice(hb.length);
     const mudou = (k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]);
@@ -335,7 +425,7 @@ export function compararComBase(base, atual) {
     exige(mudou("limites"), ["limites", "suspensao", "reativacao", "ativacao", "revogacao"], "limites");
     exige(mudou("canais") || mudou("canal"), ["canal", "ativacao", "suspensao", "revogacao", "rotacao_chave", "formato"], "canais");
     exige(mudou("ordens"), ["ordens", "ativacao"], "ordens");
-    exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao", "canal"], "identidades");
+    exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao", "canal", "formato"], "identidades");
     exige(mudou("papel") || mudou("emissor_pts"), ["formato", "ativacao", "papel"], "papel/emissor");
     exige(b.situacao !== a.situacao, ["ativacao", "suspensao", "reativacao", "revogacao"], "situacao");
     if (b.situacao === "revogado" && a.situacao !== "revogado") e.push(`${id}: agente revogado não volta (cadastre um id novo)`);
@@ -344,8 +434,112 @@ export function compararComBase(base, atual) {
       if (!da) { if (db.estado !== "pendente") e.push(`${id}: identidade ${db.nome} sumiu (encerra-se, não se apaga)`); continue; }
       if (["substituida", "revogada"].includes(db.estado) && da.estado !== db.estado) e.push(`${id}: identidade ${db.nome} encerrada voltou a ${da.estado}`);
     }
+    // C-4: o que AMPLIA poder (ativação, alcance, limites mais frouxos, canal, ordens, identidade ativa) precisa de autorização verificável
+    const exp = expansoes(b, a);
+    if (exp.length && !(b.situacao === "proposto" && a.situacao === "proposto")) {
+      const ev = [...novas].reverse().find((h) => h.autorizacao), m = conferirAutorizacao(ev, a, exp, ctx);
+      if (m) e.push(`${id}: ampliação sem autorização verificável — ${exp.map((x) => x.detalhe).join("; ")} (${m})`);
+    }
   }
   return e;
+}
+
+/** Todas as datas que o cadastro afirma (eventos, observações, provas, leituras). */
+export function datasDe(a) {
+  const l = [];
+  for (const h of a.historico || []) l.push(h.em);
+  for (const c of a.canais || []) if (c?.habilitado?.conferido_em) l.push(c.habilitado.conferido_em);
+  for (const d of a.identidades || []) { if (d?.no_hml?.conferido_em) l.push(d.no_hml.conferido_em); if (d?.criada_em) l.push(d.criada_em); }
+  for (const k of Object.values(a.presenca_hml || {})) if (k?.conferido_em) l.push(k.conferido_em);
+  for (const x of [...(a.alcance || []), ...(a.alcance_negado || []), ...(a.alcance_irregular || [])]) if (x?.prova?.em) l.push(x.prova.em);
+  if (a.observado_hml?.lido_em) l.push(a.observado_hml.lido_em);
+  for (const d of a.divergencias || []) if (d?.desde) l.push(d.desde);
+  return l.filter((x) => typeof x === "string" && RE_ISO.test(x));
+}
+function corrigir(hist, id, correcoes) {
+  if (!Array.isArray(correcoes) || !correcoes.length) return hist;
+  return hist.map((h) => { const c = correcoes.find((x) => x.agente === id && x.seq === h.seq && x.campo === "em" && x.de === h.em); return c ? { ...h, em: c.para } : h; });
+}
+
+/** Ampliações de poder entre a base e o atual (cada uma: {tipo, detalhe, identidade?, canal?}). */
+export function expansoes(b, a) {
+  const x = [], add = (tipo, detalhe, extra = {}) => x.push({ tipo, detalhe, ...extra });
+  if (b.situacao !== "ativo" && a.situacao === "ativo") add("ativacao", `${b.situacao} → ativo`);
+  if (b.papel !== a.papel && a.situacao !== "proposto") add("papel", `papel ${b.papel} → ${a.papel}`);
+  const Lb = b.limites || {}, La = a.limites || {};
+  if (Lb.bloqueado === true && La.bloqueado === false) add("limites", "desbloqueio na JANELA/2");
+  for (const k of ["teto_24h", "max_janela", "custo_brl_acionamento", "orcamento_brl_24h", "prazo_sessao_min", "sem_recebida_min"]) if (typeof La[k] === "number" && La[k] > (Lb[k] ?? -Infinity)) add("limites", `${k} ${Lb[k] ?? "—"} → ${La[k]}`);
+  for (const t of a.ordens?.tipos || []) if (!(b.ordens?.tipos || []).includes(t)) add("ordens", `ordem ${t}`);
+  const gb = concessoes(b), ga = concessoes(a);
+  for (const [n, set] of Object.entries(ga)) for (const t of set) if (!(gb[n] || new Set()).has(t)) add("alcance", `${n}: ${t}`, { identidade: n });
+  for (const d of a.identidades || []) if (d?.estado === "ativa" && !(b.identidades || []).some((y) => y?.nome === d.nome && y.impressao === d.impressao && y.estado === "ativa"))
+    add("identidade", `identidade ${d.nome} ativa`, { identidade: d.nome });
+  for (const c of a.canais || []) {
+    const cb = (b.canais || []).find((y) => y?.id === c?.id);
+    if (c?.configurado === true && cb?.configurado !== true) add("canal", `canal ${c.id} configurado`, { canal: c.id });
+    // habilitado observado com irregularidade registrada e agente bloqueado não concede nada (não aciona): é descrição, não ampliação
+    if (c?.habilitado?.valor === true && cb?.habilitado?.valor !== true && !String(c.irregularidade || "").trim()) add("canal", `canal ${c.id} habilitado`, { canal: c.id });
+  }
+  return x;
+}
+/** Concessões por identidade viva: "repositorio|leitura", "repositorio|escrita|padrão", "repositorio|canal|padrão". */
+function concessoes(a) {
+  const o = {};
+  for (const [n, l] of Object.entries(gerarAlcancePorIdentidade(a))) o[n] = new Set(l.flatMap((x) => [`${x.repositorio}|leitura`, ...x.escrita_ramos.map((p) => `${x.repositorio}|escrita|${p}`), ...x.canal_ramos.map((p) => `${x.repositorio}|canal|${p}`)]));
+  return o;
+}
+
+/** Texto que a passkey do Renato assina para autorizar um evento do registro (REGISTRO-AUT/1). Amarra o evento ao estado de poder do cadastro. */
+export function corpoAutorizacaoRegistro(a, ev) {
+  const { historico, presenca_hml, observado_hml, divergencias, alcance_irregular, ...poder } = a;
+  poder.canais = (poder.canais || []).map(({ habilitado, ...c }) => c);
+  const estado = sha256(JSON.stringify(canon(poder))).toString("hex");
+  return JSON.stringify(canon({ v: "REGISTRO-AUT/1", agente: a.id, seq: ev.seq, acao: ev.acao, em: ev.em, estado_sha256: estado }));
+}
+const b64uDec = (t) => Buffer.from(String(t), "base64url");
+/** WebAuthn (passkey) síncrono, mesma regra do custodia/ordens-core.mjs (conferirPasskey). null = válida; senão o motivo. */
+export function conferirPasskeySync(chave, corpo, a) {
+  try {
+    if (!chave) return "passkey do Renato não informada";
+    if (!ehObj(a) || [a.autenticador, a.cliente, a.assinatura].some((x) => typeof x !== "string")) return "assinatura de passkey incompleta";
+    if (a.credencial !== chave.credencial) return "não é a passkey fixada";
+    const cliente = b64uDec(a.cliente), cd = JSON.parse(cliente.toString("utf8"));
+    if (cd.type !== "webauthn.get") return "tipo WebAuthn";
+    if (cd.origin !== (chave.origem || "https://rf-sistemas.github.io")) return "origem";
+    if (cd.challenge !== sha256(Buffer.from(corpo, "utf8")).toString("base64url")) return "a passkey assinou outro conteúdo";
+    const aut = b64uDec(a.autenticador);
+    if (aut.length < 37 || !aut.subarray(0, 32).equals(sha256(chave.rp || "rf-sistemas.github.io"))) return "rpId";
+    if ((aut[32] & 0x05) !== 0x05) return "sem presença/verificação do usuário";
+    const pub = crypto.createPublicKey({ key: b64uDec(chave.spki), format: "der", type: "spki" });
+    return crypto.verify("sha256", Buffer.concat([aut, sha256(cliente)]), pub, b64uDec(a.assinatura)) ? null : "assinatura de passkey inválida";
+  } catch { return "passkey ilegível"; }
+}
+/** Confere a autorização de um evento para as ampliações `exp`. null = autorizado. */
+export function conferirAutorizacao(ev, a, exp, ctx = {}) {
+  const A = ev?.autorizacao;
+  if (!A) return "nenhum evento novo com autorizacao (texto em por/ref não autoriza)";
+  if (A.tipo === "passkey") return conferirPasskeySync(ctx.passkey, corpoAutorizacaoRegistro(a, ev), A.passkey);
+  if (A.tipo === "espelho_hml") {
+    // a autoridade é a cadeia D3-CHAVE/1 (passkey) e o interruptor d3_direto, ambos no HML: o registro só espelha uma leitura guardada no git
+    if (!ctx.ler) return "leitura do HML não disponível para conferir o espelho";
+    const txt = ctx.ler(A.leitura); if (!txt) return `leitura ${A.leitura} não encontrada`;
+    if (sha256(txt).toString("hex") !== A.sha256) return "sha256 da leitura do HML não confere";
+    let H; try { H = JSON.parse(txt); } catch { return "leitura do HML ilegível"; }
+    for (const x of exp) {
+      if (x.tipo === "identidade") {
+        const d = (a.identidades || []).find((y) => y?.nome === x.identidade), doc = [...(H.d3_documentos || [])].reverse().find((y) => y.chave_id === d?.chave_id);
+        if (!d || d.autoridade !== "d3-chave-1") return `espelho_hml só autoriza identidade d3-chave-1 (${x.detalhe})`;
+        if (!doc || doc.acao === "revogar" || doc.impressao_sha256 !== d.impressao) return `chave ${d.chave_id} não está ativa na leitura do HML`;
+        if (crypto.createPublicKey(d.assinatura_ed25519).export({ type: "spki", format: "der" }).toString("base64url") !== doc.publica_spki_b64url) return `pública de ${d.chave_id} difere da leitura do HML`;
+      } else if (x.tipo === "canal") {
+        const c = (a.canais || []).find((y) => y?.id === x.canal);
+        if (!c || c.modo !== "direto_ed25519") return `espelho_hml só autoriza o canal direto do D3 (${x.detalhe})`;
+        if (c.habilitado?.valor === true && H.config?.d3_direto?.ativo !== true) return "d3_direto não está ativo na leitura do HML";
+      } else return `espelho_hml não autoriza ${x.detalhe}`;
+    }
+    return null;
+  }
+  return `autorizacao.tipo desconhecido`;
 }
 
 // ---------------- geradores: os formatos que o Maestro já usa ----------------
@@ -429,17 +623,18 @@ export function avaliarAcionamento(a, janela) {
   return { agente: a.id, acionavel: v, aciona: v === true, canais, ...(canais.length ? {} : { motivos: ["sem canal cadastrado"] }) };
 }
 
-// ---------------- G4 (proposta): assinatura de commit por agente, verificável sem conta GitHub própria ----------------
+// ---------------- G3 (proposta): assinatura de commit por agente, verificável sem conta GitHub própria ----------------
 /** Converte a Ed25519 pública (PEM) para o formato OpenSSH "ssh-ed25519 AAAA…". */
 export function sshEd25519(pem) {
   const raw = der(pem).subarray(12); if (raw.length !== 32) throw new Error("não é Ed25519");
   const str = (b) => { const n = Buffer.alloc(4); n.writeUInt32BE(b.length); return Buffer.concat([n, b]); };
   return "ssh-ed25519 " + Buffer.concat([str(Buffer.from("ssh-ed25519")), str(raw)]).toString("base64");
 }
-/** Linhas de allowed_signers do git (gpg.format=ssh): só identidades ATIVAS cuja autoridade é o registro. */
+/** Linhas de allowed_signers do git (gpg.format=ssh): só identidades ATIVAS com finalidade "commit" (C-6) e autoridade do registro.
+ *  Chave de ponte ou de canal (dev1-rotina, d3-hml, d3c1) nunca entra. */
 export function gerarAllowedSigners(agentes) {
   const l = [];
   for (const a of agentes) if (a.situacao === "ativo") for (const d of a.identidades || [])
-    if (d.estado === "ativa" && d.assinatura_ed25519 && (d.autoridade ?? "registro") === "registro") l.push(`${a.apelido.toLowerCase()}.${d.nome}@maestro namespaces="git" ${sshEd25519(d.assinatura_ed25519)}`);
+    if (d.estado === "ativa" && d.finalidade === "commit" && d.assinatura_ed25519 && (d.autoridade ?? "registro") === "registro") l.push(`${a.apelido.toLowerCase()}.${d.nome}@maestro namespaces="git" ${sshEd25519(d.assinatura_ed25519)}`);
   return l.join("\n") + (l.length ? "\n" : "");
 }

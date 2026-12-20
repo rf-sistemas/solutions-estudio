@@ -1,8 +1,9 @@
 {
- "ok": false,
- "divergentes": 1,
+ "ok": true,
+ "divergentes": 0,
  "indisponiveis": 0,
  "sem_informacao": 0,
+ "divergencias_registradas": 1,
  "itens": [
   {
    "fonte": "central_politica.desenvolvedor-2",
@@ -66,7 +67,7 @@
   },
   {
    "fonte": "hml.central_politica.desenvolvedor-3",
-   "situacao": "divergente",
+   "situacao": "divergencia_registrada",
    "detalhe": {
     "hml": {
      "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
@@ -83,6 +84,12 @@
      "orcamento_brl_24h": 0,
      "bloqueado": true,
      "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização"
+    },
+    "divergencia": {
+     "campo": "politica",
+     "ref": "D-1: HML max_janela 2, bloqueado=false (motivo 'DEV102 madrugada 20/12'); registro e G1EB1T max_janela 6, bloqueado=true; notas 359 e 360 dizem 'bloqueado'; O-1 do parecer D3 d4e3e68",
+     "desde": "2026-12-20T14:15:00Z",
+     "decisao": "pendente: o Renato decide qual vale; nada foi alterado no HML"
     }
    }
   },
@@ -96,6 +103,47 @@
   },
   {
    "fonte": "hml.d3_direto.direto-d3c1",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.central_prazo_agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.agentes.desenvolvedor-2.emissor",
+   "situacao": "igual",
+   "detalhe": {
+    "hml": "ia-propria",
+    "registro": "d2-hml",
+    "divergencia_registrada": true
+   }
+  },
+  {
+   "fonte": "hml.agentes.desenvolvedor-3.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.agentes.dev1-claude.emissor",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.observado.dev1-claude",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.observado.desenvolvedor-2",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.observado.desenvolvedor-3",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.observado.desenvolvedor-5",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "hml.observado.desenvolvedor-7",
    "situacao": "igual"
   },
   {

@@ -7,7 +7,7 @@
  "emissor_pts": null,
  "identidades": [
   {
-   "nome": "d5-rotina",
+   "nome": "d5-revisor",
    "estado": "pendente",
    "assinatura_ed25519": null,
    "cifra_x25519": null,
@@ -16,7 +16,7 @@
    "valida_ate": null,
    "encerrada_em": null,
    "motivo": null,
-   "fonte": "pendente: nenhum dado do D5 nos repositórios do Estúdio em 20/12/2026; par a gerar no aparelho do Renato, por decisão dele"
+   "fonte": "pendente: nenhuma chave do D5 existe nem é criada (DEV102: sem credenciais); o nome não presume rotina (parecer D3 66a4c42 §5)"
   }
  ],
  "alcance": [
@@ -68,7 +68,7 @@
  "historico": [
   {
    "seq": 1,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "cadastro",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "DEV102 etapa 2, entrega 2, item 1 (coordenação Joana)",
@@ -76,7 +76,7 @@
   },
   {
    "seq": 2,
-   "em": "2026-12-20T14:40:00Z",
+   "em": "2026-12-20T14:21:00Z",
    "acao": "papel",
    "por": "D7 (DEV102 etapa 2, entrega 3)",
    "ref": "DEV102 etapa 2, entrega 3, item 3 (coordenação Joana)",
@@ -84,7 +84,7 @@
   },
   {
    "seq": 3,
-   "em": "2026-12-20T14:40:00Z",
+   "em": "2026-12-20T14:21:00Z",
    "acao": "alcance",
    "por": "D7 (DEV102 etapa 2, entrega 3)",
    "ref": "solutions-tests claude/d5-validacao-m1 204d412",
@@ -92,28 +92,44 @@
   },
   {
    "seq": 4,
-   "em": "2026-12-20T14:40:00Z",
+   "em": "2026-12-20T14:21:00Z",
    "acao": "ordens",
    "por": "D7 (DEV102 etapa 2, entrega 3)",
    "ref": "DEV102 etapa 2, entrega 3, item 3",
    "detalhe": "ordens.previstos = revisar, informar, parar (só depois da ativação); tipos continua vazio"
+  },
+  {
+   "seq": 5,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-3: datas regravadas uma vez; identidade d5-rotina → d5-revisor (pendente, sem chave); C-7: observado_hml (tudo ausente no HML)"
   }
  ],
  "presenca_hml": {
   "emissor": {
    "valor": "ausente",
-   "fonte": "pts_hml.emissores (11 emissores) não tem emissor do D5; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.emissores não contém emissor do D5; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "agente": {
    "valor": "ausente",
-   "fonte": "pts_hml.agentes (10 linhas) não tem o D5; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.agentes não contém desenvolvedor-5; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "politica": {
    "valor": "ausente",
-   "fonte": "central_politica só tem dev1-claude, desenvolvedor-2 e desenvolvedor-3; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "central_politica não contém desenvolvedor-5; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   }
+ },
+ "observado_hml": {
+  "lido_em": "2026-12-20T14:27:12Z",
+  "leitura": "evidencias/hml-20261220T1427Z.json",
+  "politica": null,
+  "prazo": null,
+  "agente": null,
+  "emissor": null
  }
 }

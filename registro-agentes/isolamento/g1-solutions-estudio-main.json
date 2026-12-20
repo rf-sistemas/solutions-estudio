@@ -1,13 +1,48 @@
 {
- "_leia": "RASCUNHO G1 (NÃO APLICADO). Corpo para POST /repos/rf-sistemas/solutions-estudio/rulesets. Aplicar só por decisão do Renato, pela interface ou pela API, como administrador. Sem bypass: vale também para o RFLOGISTICA e para as sessões. Reverter: enforcement 'disabled' ou apagar o ruleset. Tire o campo _leia antes de enviar.",
+ "_leia": "RASCUNHO G1 (NÃO APLICADO). POST /repos/rf-sistemas/solutions-estudio/rulesets. Sem bypass e SEM revisão obrigatória: todos os PRs são do RFLOGISTICA e o autor não aprova o próprio PR (C-8). No lugar, PR obrigatório + verificação obrigatória do validador (isolamento/registro-validar.yml, contexto registro-validar). Provar antes num repositório descartável. Reverter: enforcement disabled. Tire _leia antes de enviar.",
  "name": "G1 main protegida (DEV102)",
  "target": "branch",
  "enforcement": "active",
  "bypass_actors": [],
- "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+ "conditions": {
+  "ref_name": {
+   "include": [
+    "~DEFAULT_BRANCH"
+   ],
+   "exclude": []
+  }
+ },
  "rules": [
-  { "type": "deletion" },
-  { "type": "non_fast_forward" },
-  { "type": "pull_request", "parameters": { "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash"] } }
+  {
+   "type": "deletion"
+  },
+  {
+   "type": "non_fast_forward"
+  },
+  {
+   "type": "pull_request",
+   "parameters": {
+    "required_approving_review_count": 0,
+    "dismiss_stale_reviews_on_push": false,
+    "require_code_owner_review": false,
+    "require_last_push_approval": false,
+    "required_review_thread_resolution": false,
+    "allowed_merge_methods": [
+     "merge",
+     "squash"
+    ]
+   }
+  },
+  {
+   "type": "required_status_checks",
+   "parameters": {
+    "strict_required_status_checks_policy": false,
+    "required_status_checks": [
+     {
+      "context": "registro-validar"
+     }
+    ]
+   }
+  }
  ]
 }

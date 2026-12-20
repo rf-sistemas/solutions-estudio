@@ -4,7 +4,7 @@
 
 O registro é a fonte única, versionada no git, de quem é cada agente, o que ele alcança, por quais canais recebe ordens, quais limites tem na JANELA/2 e tudo o que aconteceu com ele. Os geradores devolvem os formatos que o Maestro já usa, para a troca ser gradual.
 
-Entregas: 1 = b21cf3c (formato /1). 2 = 3eb8a6b (formato /2, D5, canal direto do D3, estados, M1, isolamento no GitHub). 3 = este commit (correção da T1, presença no HML, D5 revisor, consumo da M1, custos do G1/G3/G4, proposta R-2 do D1). O formato continua /2: os campos novos são opcionais.
+Entregas: 1 = b21cf3c (formato /1). 2 = 3eb8a6b (formato /2, D5, canal direto do D3, estados, M1, isolamento no GitHub). 3 = f17a2cc (correção da T1, presença no HML, D5 revisor, consumo da M1, custos do G1/G3/G4, proposta R-2 do D1). 4 = 78a074d (só escopo) + commit da entrega + commit da âncora: confronto com o parecer do D3 (66a4c42), pendências C-1 a C-8 em `MATRIZ-C1-C8.md`. O formato continua /2: os campos novos são opcionais.
 
 ## Arquivos
 | Caminho | O que é |
@@ -18,11 +18,24 @@ Entregas: 1 = b21cf3c (formato /1). 2 = 3eb8a6b (formato /2, D5, canal direto do
 | `REVISAO-ALCANCE.md` | Revisão das ampliações de alcance (item 5). |
 | `ISOLAMENTO-GITHUB.md` | Plano de isolamento das permissões individuais no GitHub (item 7). |
 | `CORRECAO-T1.md` | Entrega 3, itens 1 e 2: a T1 ocorreu; "sem informação" × "ausente no HML". |
-| `PROPOSTA-D1-IDENTIDADES.md`, `propostas/dev1-claude.separado.json` | Entrega 3, item 6: alcance por identidade do D1 (proposta, não vigente). |
+| `PROPOSTA-D1-IDENTIDADES.md` | Entrega 3, item 6: alcance por identidade do D1. Adotado na entrega 4 (só restringindo); o arquivo de proposta saiu. |
 | `m1/CONSUMO-M1.md`, `m1/consumo.mjs` | Entrega 3, item 4: consumo mensal da M1 no Actions. |
-| `isolamento/` | Rascunhos dos rulesets do G1 e do exemplo do G4 (não aplicados). |
-| `testes/` | 78 testes e a contraprova (50 mutações de código). |
+| `isolamento/` | Rascunhos dos rulesets do G1 e do exemplo do G4 e a verificação `registro-validar.yml` (nada aplicado). |
+| `MATRIZ-C1-C8.md` | Entrega 4: matriz C-1 a C-8 e sondas S1 a S11 do D3, com evidência, testes e contraprova. |
+| `CORRECOES-HISTORICO.json` | Entrega 4 (C-3): lista fechada da regravação única de 17 datas, conferida por `correcoes --de f17a2cc`. |
+| `ANCORA.json` | Entrega 4 (C-3): commit-âncora. Base anterior a ele é recusada; a M1 usa este SHA. |
+| `testes/` | 101 testes (`apoio.mjs` tem a passkey **de teste**, nunca a real) e a contraprova (74 mutações + controle sem mutação). |
 | `evidencias/` | Saídas desta entrega. |
+
+## Entrega 4: o que mudou
+Detalhe e evidências em `MATRIZ-C1-C8.md`. Em resumo:
+- **Base e histórico (C-3):** base inexistente é erro; a base precisa ser ancestral do HEAD; a validação percorre a cadeia commit a commit; datas posteriores ao commit são recusadas; as datas futuras das entregas 1 a 3 foram regravadas uma vez, em lista fechada, e a âncora impede repetir.
+- **Autorização verificável (C-4):** toda ampliação de poder exige `autorizacao` do tipo `passkey` (WebAuthn conferido contra `custodia/renato-passkey.json`) ou `espelho_hml` (só d3c1 e canal direto, com sha256 da leitura). Texto não autoriza. `escopo.json` só em commit próprio.
+- **Isolamento por identidade (C-5):** ramos exclusivos por agente (inclusive `canal_ramos` e `entrega/*`), classe de repositório (auditor × executor), alcance do D1 por identidade, `alcance_irregular` para o alcance real fora da política (D1 no solutions-tests, D3 em `claude/project-thread-*`).
+- **Chaves de commit (C-6):** `finalidade` canal/commit; `allowed_signers` só com chaves de commit (hoje vazio).
+- **M1 (C-7):** só no `main`, âncora e roteamento por SHA, fontes obrigatórias, HML com idade máxima de 26 h, aviso dos 60 dias.
+- **Declarado × observado (C-7):** `observado_hml` e `divergencias[]` por cadastro; os geradores usam só o declarado. Registradas: D-1 (política do D3) e o emissor do D2.
+- **G1 (C-8):** sem CODEOWNERS; verificação obrigatória do validador; plano da organização não verificado.
 
 ## Entrega 3: o que mudou
 **1. Correção: a T1 ocorreu.** A d3c1 foi aplicada no HML em 2026-12-19 23:37:41Z e usada na T2-7 (notas 357 a 360; aceite definitivo do D3 em solutions-tests d4e3e68). A `d3c1` agora está **ativa**, espelhada byte a byte do documento D3-CHAVE/1. O canal `direto-d3c1` está configurado, habilitado (observado) e é o **principal**. O `mcanal-v2` segue como volta. Ver `CORRECAO-T1.md`. Nenhuma chave foi gerada ou trocada.
@@ -77,16 +90,17 @@ A chave `d3c1` nunca vira chave de commit (E2-22). O canal/v2 continua descrito 
 |---|---|---|
 | **M0** (agora) | Registro ao lado de tudo, só no ramo do D7. | Apagar o ramo. |
 | **M1** | A comparação roda duas vezes por dia, só lendo, e acusa divergência e desconhecidos. | Apagar `REGISTRO_M1_ATIVO`. |
-| **M2** | O registro vai ao `main` por PR, com CODEOWNERS do Renato em `registro-agentes/`. | Reverter o PR. |
+| **M2** | O registro vai ao `main` por PR, com verificação obrigatória do validador (sem CODEOWNERS enquanto todos os PRs forem do RFLOGISTICA, C-8). | Reverter o PR. |
 | **M3** | Os consumidores usam o que o registro gera, um de cada vez, conferido: `ALCANCE` (D1), `central_politica` e `central_prazo_agente` (SQL do HML, aplicado pelo Renato), `delegacoes.joana`. | Voltar o consumidor ao valor antigo, que fica igual até a M4. |
 | **M4** | As fontes antigas viram geradas. O canal do D3 migra conforme o T0 a T4 do canal direto. | Fontes antigas no histórico do git. |
 
 ## Como rodar (da raiz do `solutions-estudio`)
 ```
-node registro-agentes/registro.mjs validar --base b21cf3c       # cadastros, conjunto e histórico só crescendo desde a entrega 1 (também --base 3eb8a6b)
+node registro-agentes/registro.mjs validar                       # desde a âncora (ANCORA.json), commit a commit
+node registro-agentes/registro.mjs correcoes --de f17a2cc        # confere a regravação única listada em CORRECOES-HISTORICO.json
 node registro-agentes/registro.mjs gerar politica                # também: prazo | alcance | delegacao | acionamento | allowed_signers
-node registro-agentes/registro.mjs comparar --estudio . --canal <clone do maestro-canal> --roteamento <roteamento.ts> [--hml registro-agentes/evidencias/hml-20261220T1415Z.json]
-node registro-agentes/m1/m1.mjs --estudio . --roteamento <roteamento.ts> [--janela <estado>] [--anterior <relatório>]
+node registro-agentes/registro.mjs comparar --estudio . --canal <clone do maestro-canal> --roteamento <roteamento.ts> [--hml registro-agentes/evidencias/hml-20261220T1427Z.json] [--hml-max-idade-h 26]
+node registro-agentes/m1/m1.mjs --estudio . --roteamento <roteamento.ts> --hml <leitura> --hml-max-idade-h 26 --fontes-obrigatorias estudio,roteamento,hml [--janela <estado>] [--anterior <relatório>]
 node --test registro-agentes/testes/*.test.mjs
 node registro-agentes/testes/contraprova.mjs
 ```
@@ -101,15 +115,18 @@ node registro-agentes/testes/contraprova.mjs
 - Habilitado `desconhecido`: `mcanal-v2` do D3 (`CANAL_ATIVO` fica no executor) e `webhook-iap` do D2. O `direto-d3c1` passou a observado (entrega 3).
 - D5: emissor, chave e canal a definir, só depois da decisão de ativar.
 - R-2: proposta pronta (entrega 3), aguardando decisão.
-- D-1: política do D3 no HML × registro.
-- Datas aproximadas do cadastro do D2 (13/12) e do D3 (12/12), que só tinham o dia. O evento de importação foi gravado às 14:00Z, depois da prova do D7 (13:53Z); fica assim porque o histórico não se reescreve.
+- D-1: política do D3 no HML × registro (divergência registrada).
+- D2: emissor `ia-propria` no HML × `d2-hml` no registro (divergência registrada); `webhook-iap` ligado no HML com o D2 suspenso (irregularidade).
+- Aceite da T1 do D3 (4932a0d) citado no parecer, mas não alcançável nos clones desta sessão.
+- Datas aproximadas do cadastro do D2 (13/12) e do D3 (12/12), que só tinham o dia. As datas futuras foram regravadas uma vez na entrega 4 (`CORRECOES-HISTORICO.json`); depois da âncora, não se regrava mais.
 
-## Decisões pendentes do Renato (encaminhar pela Joana; atualizadas na entrega 3)
-1. Aprovar o formato REGISTRO-AGENTES/2, com os campos opcionais da entrega 3, e o `escopo.json`.
+## Decisões pendentes do Renato (encaminhar pela Joana; atualizadas na entrega 4)
+1. Aprovar o formato REGISTRO-AGENTES/2 com os campos da entrega 4 (`observado_hml`, `divergencias`, `alcance_irregular`, `finalidade`, `autorizacao`) e o `escopo.json` com classes.
 2. D-1: qual política do D3 vale. HML (`max_janela 2`, `bloqueado false`) ou registro/G1EB1T (`max_janela 6`, `bloqueado true`)? Alinhar o outro lado.
-3. D5 revisor: confirmar o papel e o alcance (`claude/d5-*` no solutions-tests, leitura no solutions-estudio). Chave, emissor e canal só quando decidir ativar.
-4. Ativar a M1 (copiar o workflow para `.github/` por PR e criar `REGISTRO_M1_ATIVO=1`). Custo estimado: US$ 0 (`m1/CONSUMO-M1.md`).
-5. Informar o plano da organização (Free ou Team), que define o custo do G1 e do G4 nos repositórios privados. Depois, escolher as camadas (recomendado: G1 no solutions-estudio já, a custo zero; G3; G4 depois da prova de viabilidade).
-6. Aprovar a proposta R-2 do D1 (`PROPOSTA-D1-IDENTIDADES.md`).
-7. Confirmar o `CANAL_ATIVO` do executor, para o `mcanal-v2` sair de `desconhecido`.
-8. Pedir ao D3 (ou ao D5) a auditoria das entregas 1 a 3.
+3. D2: qual emissor vale (`ia-propria`, em uso no HML, ou `d2-hml`, inativo)? E desligar ou manter o webhook `ia-propria` com o D2 suspenso.
+4. D1 no solutions-tests (5 ramos `claude/d1-*`) e D3 em `claude/project-thread-*`: regularizar (conceder) ou encerrar. Hoje estão em `alcance_irregular`.
+5. D5 revisor: confirmar o papel e o alcance. Chave, emissor e canal só quando decidir ativar.
+6. Ativar a M1 (copiar o workflow para `.github/` por PR e criar `REGISTRO_M1_ATIVO=1`). Exige leitura do HML guardada há menos de 26 h. Custo estimado: US$ 0.
+7. Informar o plano da organização (Free ou Team). Ordem recomendada: G2, G1 (com a verificação do validador), G3, G4 depois da prova em repositório descartável.
+8. Confirmar o `CANAL_ATIVO` do executor, para o `mcanal-v2` sair de `desconhecido`.
+9. Pedir ao D3 (ou ao D5) a auditoria da entrega 4.

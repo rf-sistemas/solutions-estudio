@@ -27,7 +27,6 @@
     "aciona": false,
     "motivos": [
      "canal não configurado",
-     "canal com estado desconhecido",
      "janela com estado desconhecido",
      "agente suspenso"
     ]

@@ -50,8 +50,7 @@
    "canal_id": "ponte-v2",
    "leitura": true,
    "escrita_ramos": [
-    "entrega/ord-*",
-    "claude/d1-*"
+    "entrega/ord-*"
    ],
    "canal_ramos": [
     "ponte-agentes"
@@ -59,7 +58,27 @@
    "prova": {
     "ref": "docs/acionamento/dev1-rotina.md (repositório: só solutions-estudio) e ramos entrega/ord-* publicados pela rotina",
     "em": "2026-12-14T13:05:00Z"
-   }
+   },
+   "identidades": [
+    "dev1-rotina"
+   ]
+  },
+  {
+   "repositorio": "rf-sistemas/solutions-estudio",
+   "uso": "trabalho",
+   "canal_id": null,
+   "leitura": true,
+   "escrita_ramos": [
+    "claude/d1-*"
+   ],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "ramos claude/d1-* das sessões interativas do D1 (8eb7f9b; PRs #4 e #5 mesclados pelo Renato)",
+    "em": "2026-12-20T13:07:57Z"
+   },
+   "identidades": [
+    "dev1-claude"
+   ]
   }
  ],
  "alcance_negado": [
@@ -68,7 +87,10 @@
    "prova": {
     "ref": "nota 363 da DEV102 (ORD-20261220-1D55H60E impedida), registrada em roteamento.ts 8eb7f9b",
     "em": "2026-12-20T13:07:57Z"
-   }
+   },
+   "identidades": [
+    "dev1-rotina"
+   ]
   }
  ],
  "ordens": {
@@ -115,7 +137,7 @@
   },
   {
    "seq": 4,
-   "em": "2026-12-20T14:00:00Z",
+   "em": "2026-12-20T13:50:00Z",
    "acao": "importacao",
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
@@ -123,7 +145,7 @@
   },
   {
    "seq": 5,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "formato",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
@@ -131,11 +153,27 @@
   },
   {
    "seq": 6,
-   "em": "2026-12-20T14:30:00Z",
+   "em": "2026-12-20T14:04:00Z",
    "acao": "alcance",
    "por": "D7 (DEV102 etapa 2, entrega 2)",
    "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
    "detalhe": "uso=trabalho; canal_ramos ligados ao canal ponte-v2; sem mudança de permissão"
+  },
+  {
+   "seq": 7,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "alcance",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-5: alcance por identidade (R-2), só RESTRINGE: rotina = entrega/ord-* + ponte; sessão interativa = claude/d1-*; negado do solutions-tests vale para a rotina (nota 363); a escrita da sessão no solutions-tests vira alcance_irregular"
+  },
+  {
+   "seq": 8,
+   "em": "2026-12-20T14:31:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 4)",
+   "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
+   "detalhe": "C-3: datas 14:00Z/14:30Z regravadas uma vez para antes dos commits (CORRECOES-HISTORICO.json); C-7: observado_hml (declarado × observado)"
   }
  ],
  "canais": [
@@ -147,7 +185,7 @@
    "habilitado": {
     "valor": true,
     "fonte": "ramo ponte-agentes com respostas da ponte até 20261220042241 (commit 2026-12-20T04:23:31Z) e dev1-rotina.json com ativa=true",
-    "conferido_em": "2026-12-20T14:30:00Z"
+    "conferido_em": "2026-12-20T14:04:00Z"
    },
    "interruptor": "campo ativa de ponte/v2/chaves/dev1-rotina.json (a ponte recusa identidade inativa)",
    "repositorio": "rf-sistemas/solutions-estudio",
@@ -159,18 +197,57 @@
  "presenca_hml": {
   "emissor": {
    "valor": "presente",
-   "fonte": "pts_hml.emissores contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.emissores contém dev1-claude; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "agente": {
    "valor": "presente",
-   "fonte": "pts_hml.agentes contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "pts_hml.agentes contém dev1-claude; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
   },
   "politica": {
    "valor": "presente",
-   "fonte": "central_politica contém dev1-claude; leitura SELECT no HML (conector Supabase, sessão D7, só leitura) em 2026-12-20T14:15Z; evidencias/hml-20261220T1415Z.json",
-   "conferido_em": "2026-12-20T14:15:00Z"
+   "fonte": "central_politica contém dev1-claude; leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json)",
+   "conferido_em": "2026-12-20T14:27:12Z"
+  }
+ },
+ "alcance_irregular": [
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "identidades": [
+    "dev1-claude"
+   ],
+   "ramos": [
+    "claude/d1-*"
+   ],
+   "prova": {
+    "ref": "5 ramos claude/d1-* no solutions-tests vistos pelo D7 (claude/d1-canal-direto b140e89, d1-canal-c, d1-nota223-pipefail, d1-promocao-pipefail, d1-regularizacao-b1b3); o D3 contou 6 (parecer 66a4c42 §3)",
+    "em": "2026-12-20T14:27:00Z"
+   },
+   "tratamento": "executor não grava no repositório do auditor: S-5 do D3 (testemunhos num repositório só do D3) ou G4 (app por agente); até lá, a M1 lista como irregular"
+  }
+ ],
+ "observado_hml": {
+  "lido_em": "2026-12-20T14:27:12Z",
+  "leitura": "evidencias/hml-20261220T1427Z.json",
+  "politica": {
+   "obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento",
+   "teto_24h": 12,
+   "bloqueado": false,
+   "max_janela": 12,
+   "orcamento_brl_24h": 0,
+   "custo_brl_acionamento": 0
+  },
+  "prazo": null,
+  "agente": {
+   "emissor": "dev1-claude",
+   "modo": "manual",
+   "ativo": true,
+   "tem_endpoint": false
+  },
+  "emissor": {
+   "id": "dev1-claude",
+   "ativo": true
   }
  }
 }

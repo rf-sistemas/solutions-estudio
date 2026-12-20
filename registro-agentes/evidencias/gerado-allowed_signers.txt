@@ -1,2 +1,1 @@
-d1.dev1-rotina@maestro namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINolv3kEXxyRrSolkDvRUA8d3woBgxoRGGZD830Ygvwb
-d3.d3-hml@maestro namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDUc3Y5vmPJAUFVAHjxQCOQ/neB/ElmugN/ytsd2XCq4
+

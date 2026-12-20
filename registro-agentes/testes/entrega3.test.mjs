@@ -18,7 +18,7 @@ const pres = (v) => (v === "desconhecido" ? { valor: v, fonte: "teste", conferid
 const HML = JSON.parse(fs.readFileSync(path.join(DIR, "evidencias/hml-20261220T1415Z.json"), "utf8"));
 const d3c1 = (a) => a.identidades.find((x) => x.nome === "d3c1");
 const comHml = (muda) => { const h = copia(HML); muda?.(h); const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hml-")), "h.json"); fs.writeFileSync(f, JSON.stringify(h)); return f; };
-const regCom = (troca) => { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "r3-")), reg = path.join(tmp, "registro-agentes"); fs.cpSync(DIR, reg, { recursive: true });
+const regCom = (troca) => { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "r3-")), reg = path.join(tmp, "registro-agentes"); fs.cpSync(DIR, reg, { recursive: true, filter: (f) => !f.endsWith("ANCORA.json") });
   for (const [id, a] of Object.entries(troca || {})) fs.writeFileSync(path.join(reg, "agentes", id + ".json"), JSON.stringify(a)); return reg; };
 const item = (r, f) => r.itens.find((x) => x.fonte === f);
 
@@ -121,13 +121,12 @@ test("E3-12 consumo da M1: 2 rodadas/dia = 62 min/mês; repositório público cu
   assert.equal(estimar({ publico: false, execucoes_dia: 100, min_job: 1 }).custo_usd > 0, true); // fora da franquia o custo aparece
 });
 
-// ---------- item 6: alcance por identidade do D1 (proposta R-2) ----------
-const PROP = JSON.parse(fs.readFileSync(path.join(DIR, "propostas/dev1-claude.separado.json"), "utf8"));
-const prop = () => { const a = copia(PROP); delete a._leia; return a; };
-test("E3-13 proposta R-2 valida no lugar do D1 atual, com histórico só crescendo e um evento alcance", () => {
+// ---------- item 6: alcance por identidade do D1 (R-2; adotado na entrega 4, só restringindo) ----------
+const prop = () => ag("dev1-claude");
+test("E3-13 D1 por identidade valida, com histórico só crescendo e evento alcance", () => {
   assert.deepEqual(erros(prop()), []);
-  assert.deepEqual(R.compararComBase(agentes, agentes.map((a) => (a.id === "dev1-claude" ? prop() : a))), []);
-  assert.deepEqual(R.validarConjunto(agentes.map((a) => (a.id === "dev1-claude" ? prop() : a))), []);
+  assert.ok(prop().historico.some((h) => h.acao === "alcance" && /identidade/.test(h.detalhe)));
+  assert.deepEqual(R.validarConjunto(agentes), []);
 });
 test("E3-14 alcance por identidade: rotina só entrega/ord-* e ponte; sessão interativa só claude/d1-*", () => {
   const g = R.gerarAlcancePorIdentidade(prop());
@@ -138,21 +137,22 @@ test("E3-14 alcance por identidade: rotina só entrega/ord-* e ponte; sessão in
   // o ALCANCE do roteamento (ordens para a rotina) continua igual ao 8eb7f9b do D1
   const r = R.gerarAlcance([prop()])["dev1-claude"];
   assert.deepEqual(r.alcanca, ["rf-sistemas/solutions-estudio"]); assert.deepEqual(r.nao_alcanca, ["rf-sistemas/solutions-tests"]);
-  // o registro vigente (sem identidades) dá tudo às duas: é o que a R-2 corrige
-  const hoje = R.gerarAlcancePorIdentidade(ag("dev1-claude"));
-  assert.ok(hoje["dev1-rotina"].some((x) => x.escrita_ramos.includes("claude/d1-*")));
 });
 test("E3-15 alcance por identidade: identidade inexistente ou repetição para a mesma identidade é recusada", () => {
   const a = prop(); a.alcance[0].identidades = ["dev1-fantasma"]; recusa(a, "não existe ou está encerrada");
   const b = prop(); b.alcance[1].identidades = ["dev1-rotina"]; recusa(b, "repetido para a mesma identidade");
   const c = prop(); delete c.alcance[1].identidades; recusa(c, "repetido para a mesma identidade");
-  const d = prop(); d.alcance_negado[0].identidades = ["dev1-claude"]; recusa(d, "está no alcance e no alcance_negado");
-  const e = prop(); delete e.alcance_negado[0].identidades; recusa(e, "está no alcance e no alcance_negado");
+  const neg = (a, ids) => { a.alcance_negado.push({ repositorio: "rf-sistemas/solutions-estudio", prova: { ref: "t", em: T }, ...(ids ? { identidades: ids } : {}) }); return a; };
+  recusa(neg(prop(), ["dev1-claude"]), "está no alcance e no alcance_negado");
+  recusa(neg(prop(), null), "está no alcance e no alcance_negado");
 });
-test("E3-16 M1 com --hml lista 'sem informação' como desconhecido e a divergência D-1; sem --hml, o HML é fonte indisponível", () => {
+test("E3-16 M1 com --hml lista 'sem informação' como desconhecido e a D-1 como registrada; sem --hml, o HML é fonte indisponível", () => {
   const d5 = ag("desenvolvedor-5"); delete d5.presenca_hml;
   const reg = regCom({ "desenvolvedor-5": d5 }), r = rodada({ hml: path.join(DIR, "evidencias/hml-20261220T1415Z.json"), agora: T }, reg);
   const u = r.desconhecidos.map((x) => x.item);
-  assert.ok(u.includes("hml.presenca.desenvolvedor-5.emissor")); assert.ok(r.comparacao.divergencias.includes("hml.central_politica.desenvolvedor-3")); assert.equal(r.codigo, 1);
+  assert.ok(u.includes("hml.presenca.desenvolvedor-5.emissor"));
+  // D-1 agora é divergência REGISTRADA (declarado × observado explícito), não divergência nova
+  assert.ok(!r.comparacao.divergencias.includes("hml.central_politica.desenvolvedor-3"));
+  assert.ok(r.comparacao.itens.some((x) => x.fonte === "hml.central_politica.desenvolvedor-3" && x.situacao === "divergencia_registrada"));
   assert.ok(rodada({ agora: T }, DIR).desconhecidos.some((x) => x.item === "fonte.hml"));
 });
