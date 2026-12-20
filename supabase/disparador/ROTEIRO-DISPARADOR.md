@@ -1,8 +1,8 @@
-# Disparador da Joana (`joana-disparador`) 0.3 — roteiro de implantação, ensaio V-5 e reversão (D1, 20/12/2026)
+# Disparador da Joana (`joana-disparador`) 0.3.1 — roteiro de implantação, ensaio V-5 e reversão (D1, 20/12/2026)
 
 Ramo `claude/d1-disparador-emissor`, sobre `9dcfb66`, que fica preservado; o `9dcfb66` está sobre o `211b4ea`, também preservado.
 **Esta versão substitui o roteiro do `9dcfb66`**, que usava o emissor `joana` (C-1 do D5 `01f9383`; nota 404: não usar aquele para assinar ou implantar).
-Código da função: commit `d00dbe857e29fdf9da57eb499b3dcf4607310bf4`, carregado pelo wrapper com SHA fixo.
+Código da função: commit `e106cddc471d6b3b97ab6e1631481778d7625e3d`, carregado pelo wrapper com SHA fixo.
 **Nada foi implantado, agendado, assinado ou ativado.** ★ = passo do Renato (credencial, passkey, implantação ou ativação).
 
 ## O que mudou da 0.2 para a 0.3 (D5 `01f9383` C-1..C-6, O-1; D3 `a9ce45f` §8 K-1..K-6)
@@ -13,7 +13,8 @@ Código da função: commit `d00dbe857e29fdf9da57eb499b3dcf4607310bf4`, carregad
 | C-3 / K-4 | A marca de rotina, o `humano = joana-disparador` e a origem vêm do **emissor assinado**, no banco; `rotina`, `humano`, `origem` e `conhecidas` do corpo são ignorados. Na trilha, o disparador se distingue da Joana pelo emissor e pelo humano (lab C-3, L-1) |
 | C-4 | Tipos = K-2 na porta, na delegação e no banco (lab C-4) |
 | C-5 / K-5 | Revogação testada: tirar a chave do arquivo ou vencer `valida_ate` → emissão recusada em **até 2 min**. Dentro dos 120 s do cache da Central a chave antiga ainda vale; está registrado. O disparador também para (lab C-5) |
-| C-6 | Implantação por **wrapper com SHA fixo** (`implantacao/joana-disparador-wrapper.ts`), com manifesto de 11 módulos (`implantacao/SHA256SUMS-DISPARADOR`) e conferência pós-implantação (`implantacao/conferir-disparador.sh`, 11/11) |
+| C-6 | Implantação por **wrapper com SHA fixo** (`implantacao/joana-disparador-wrapper.ts`), com manifesto de 12 módulos (`implantacao/SHA256SUMS-DISPARADOR`) e conferência pós-implantação (`implantacao/conferir-disparador.sh`, 12/12) |
+| EN-a (nota 410) | 0.3.1: o pedido é validado **antes** de qualquer leitura, escrita ou /fire (`pedido.mjs`). JSON quebrado, mais de 2000 bytes, não objeto, campo desconhecido, ensaio ≠ true, tarefas ou estrito fora do formato = **400** sem chamada de rede. Corpo `{}` ou vazio = rodada (contrato do agendador, `body '{}'`) |
 | O-1 | `implantacao/mcp-estudio-wrapper-v16.ts`: o mesmo import que está no ar, com o comentário de volta correto (v14 `a06ec39`). Usar na próxima vez que a `mcp-estudio` for implantada |
 | retomada | Só das ordens **próprias** (`pts_disparador('retomaveis')`): o disparador nunca retoma ordem da Joana humana (lab RETOMADA) |
 
@@ -24,7 +25,7 @@ Código da função: commit `d00dbe857e29fdf9da57eb499b3dcf4607310bf4`, carregad
 | 0.2 | ciclos `pg_cron` da Central ativos | `cron.job`: `pts-hml-central`, `-central-funcao`, `-janela` ativos, sem falha |
 | 0.3 | canal direto do D3 instalado | `to_regclass('pts_hml.d3_registros')`; `config.d3_direto` |
 | 0.4 | conector da Joana com a lista da v16 (B1) | reconectar (D5 `01f9383` §2); uma chamada a `central_janela` aparece no `mcp_log` |
-| 0.5 | auditoria D3 do `211b4ea` + `9dcfb66` + esta 0.3; revalidação D5 do delta | pareceres |
+| 0.5 | auditoria D3 do `211b4ea` + `9dcfb66` + esta 0.3.1 (código `e106cdd`); revalidação D5 do delta | pareceres |
 
 ## 1. Implantação com o INTERRUPTOR DESLIGADO (sem efeito nenhum)
 1. ★ **Par Ed25519 do disparador**, gerado fora do repositório. Preencher `publica_b64url`, `impressao` e `valida_ate` na entrada de `delegacao-joana-disparador.json`.
@@ -42,7 +43,7 @@ Código da função: commit `d00dbe857e29fdf9da57eb499b3dcf4607310bf4`, carregad
    - o gatilho `d1_disparador_guarda` existe;
    - `anon` e `authenticated` sem execução nas 3 funções novas.
 4. ★ **Edge:** publicar `joana-disparador` com o conteúdo de `implantacao/joana-disparador-wrapper.ts` (import no SHA fixo), **sem** `verify_jwt`. Depois:
-   - `bash implantacao/conferir-disparador.sh implantacao/SHA256SUMS-DISPARADOR d00dbe857e29fdf9da57eb499b3dcf4607310bf4` → **11/11**;
+   - `bash implantacao/conferir-disparador.sh implantacao/SHA256SUMS-DISPARADOR e106cddc471d6b3b97ab6e1631481778d7625e3d` → **12/12**;
    - fumaça: sem cabeçalho → 401; GET → 405; POST com o interruptor desligado → 200 `executou:false` (uma leitura no banco).
 5. **Não** aplicar ainda `d1_disparador_agenda.sql`.
 
