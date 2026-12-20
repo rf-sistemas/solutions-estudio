@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: E7-1 áudio com aspas/HTML no data URL é recusado no núcleo (não chega à lista nem ao pacote)
+ok 1 - E7-1 áudio com aspas/HTML no data URL é recusado no núcleo (não chega à lista nem ao pacote)
+  ---
+  duration_ms: 2.093738
+  type: 'test'
+  ...
+# Subtest: E7-3 áudio: hash dos BYTES conferido (409), conteúdo que não é áudio (415), áudio cortado (422), hash fora do formato (400)
+ok 2 - E7-3 áudio: hash dos BYTES conferido (409), conteúdo que não é áudio (415), áudio cortado (422), hash fora do formato (400)
+  ---
+  duration_ms: 26.113473
+  type: 'test'
+  ...
+# Subtest: E7-4 pinça curta (dedos se afastando/aproximando) não vira desfazer; toque parado de 2 dedos continua desfazendo
+ok 3 - E7-4 pinça curta (dedos se afastando/aproximando) não vira desfazer; toque parado de 2 dedos continua desfazendo
+  ---
+  duration_ms: 0.335436
+  type: 'test'
+  ...
+# Subtest: E7-5 palma + dedo não contam como toque de 2 dedos (contato largo e dedos muito afastados cancelam o gesto)
+ok 4 - E7-5 palma + dedo não contam como toque de 2 dedos (contato largo e dedos muito afastados cancelam o gesto)
+  ---
+  duration_ms: 0.142213
+  type: 'test'
+  ...
+# Subtest: E7-6 dedo de 30 px não é palma; o limiar é 44 px / 1600 px² e pode ser calibrado no aparelho (P-06)
+ok 5 - E7-6 dedo de 30 px não é palma; o limiar é 44 px / 1600 px² e pode ser calibrado no aparelho (P-06)
+  ---
+  duration_ms: 0.634945
+  type: 'test'
+  ...
+# Subtest: E7-8 texto acima de 2000 caracteres é RECUSADO com o tamanho (nada é cortado em silêncio); 2000 exatos passam
+ok 6 - E7-8 texto acima de 2000 caracteres é RECUSADO com o tamanho (nada é cortado em silêncio); 2000 exatos passam
+  ---
+  duration_ms: 0.384204
+  type: 'test'
+  ...
+# Subtest: E7-9 anotação de marcação apagada sem volta é descartada (com registro) e nunca vai no pacote; a que ainda pode voltar fica
+ok 7 - E7-9 anotação de marcação apagada sem volta é descartada (com registro) e nunca vai no pacote; a que ainda pode voltar fica
+  ---
+  duration_ms: 1.3817
+  type: 'test'
+  ...
+# Subtest: I-1 WebM, WAV, MP3, OGG, M4A e WebP cortados são detectados (inteiros passam) — amostras reais
+ok 8 - I-1 WebM, WAV, MP3, OGG, M4A e WebP cortados são detectados (inteiros passam) — amostras reais
+  ---
+  duration_ms: 1.083049
+  type: 'test'
+  ...
+# Subtest: I-2 GIF cortado com um 0x3B perto do fim não passa (os blocos são percorridos até o fim)
+ok 9 - I-2 GIF cortado com um 0x3B perto do fim não passa (os blocos são percorridos até o fim)
+  ---
+  duration_ms: 0.361693
+  type: 'test'
+  ...
+# Subtest: I-5 partes 2..n do pacote dividido levam a referência do grupo, a parte 1 e o aviso de continuação
+ok 10 - I-5 partes 2..n do pacote dividido levam a referência do grupo, a parte 1 e o aviso de continuação
+  ---
+  duration_ms: 11.117369
+  type: 'test'
+  ...
+# Subtest: I-6 corte de texto nunca parte um emoji ao meio
+ok 11 - I-6 corte de texto nunca parte um emoji ao meio
+  ---
+  duration_ms: 0.254007
+  type: 'test'
+  ...
+# Subtest: C-3 cadeia SHA-256 com sal: colar o registro de uma comparação gêmea (C05 do D5) é recusado (422)
+ok 12 - C-3 cadeia SHA-256 com sal: colar o registro de uma comparação gêmea (C05 do D5) é recusado (422)
+  ---
+  duration_ms: 11.839474
+  type: 'test'
+  ...
+# Subtest: C-3 só o estado mexido (sem tocar no registro) também é recusado: decisão, estado, aprovação sem decisão, comentário
+ok 13 - C-3 só o estado mexido (sem tocar no registro) também é recusado: decisão, estado, aprovação sem decisão, comentário
+  ---
+  duration_ms: 4.694134
+  type: 'test'
+  ...
+# Subtest: C-3 comparação antiga (cadeia FNV da etapa 5) continua abrindo; a nova não aceita cadeia FNV
+ok 14 - C-3 comparação antiga (cadeia FNV da etapa 5) continua abrindo; a nova não aceita cadeia FNV
+  ---
+  duration_ms: 3.093649
+  type: 'test'
+  ...
+# Subtest: C-1 comparação: quem não é revisor não decide (403) e a recusa fica no registro
+ok 15 - C-1 comparação: quem não é revisor não decide (403) e a recusa fica no registro
+  ---
+  duration_ms: 3.03339
+  type: 'test'
+  ...
+# Subtest: C-1 pontes: papel vem de data-revisores; sem estar na lista, o logado é desenvolvedor (marcação e comparação)
+ok 16 - C-1 pontes: papel vem de data-revisores; sem estar na lista, o logado é desenvolvedor (marcação e comparação)
+  ---
+  duration_ms: 0.748093
+  type: 'test'
+  ...
+# Subtest: C-4 comparação: o hash da tela é o SHA-256 dos BYTES (o do texto do data URL fica só para casos antigos)
+ok 17 - C-4 comparação: o hash da tela é o SHA-256 dos BYTES (o do texto do data URL fica só para casos antigos)
+  ---
+  duration_ms: 0.237663
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 118.026373
