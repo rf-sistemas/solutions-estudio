@@ -6,6 +6,8 @@
 --   CEN-2  public.pts_api op 'tarefa' (base: pts_hml_v5_1.sql) — eventos completos numa leitura só: eventos_total, eventos_completos, paginado=false
 --   CEN-3  public.pts_central op 'minhas' (base: pts_hml_v5_10_central_impedimentos.sql) — reaberturas, reaberta_em, reabertura por ordem;
 --          op 'fase' devolve também a rodada atual da ordem
+--   rev. 3 (parecer D3 ce9f97b): C-1 'minhas' e 'fase' declaram contrato CENTRAL-IAP/1.2.0; N-3 reabrir/cancelar travam tarefa→ordem;
+--          N-1 marca com espaço/maiúscula fora do lugar no início da nota → 422 terminal_invalido
 --   C13-d  semântica oficial: reabrir devolve a MESMA ordem a pendente numa rodada nova; terminal de rodada anterior não vale para a nova
 -- Volta: supabase/od017/od017_cen_volta.sql (as 3 definições vigentes de novo + drop da auxiliar).
 begin;
@@ -133,7 +135,9 @@ begin
   --        ordem fora de execução (entrega: recebida/em_execucao; impedimento: também impedida, porque a fase vem antes da nota): 409;
   --   R-3  UM terminal por (tarefa, ordem, rodada), qualquer que seja o tipo: 409 duplicado.
   -- A trava da tarefa (já existente) e a trava da linha da ordem (nova, a mesma que o reabrir e as fases usam) serializam tudo.
-  if v_tipo = 'nota' and (p_evento->>'texto') ~ '^\[MAESTRO/1 (entrega|impedimento)\] ' then
+  -- N-1 (parecer D3 ce9f97b): a marca é reconhecida também com espaço/tab/quebra antes, dentro ou logo depois dela, e sem distinguir
+  --   maiúsculas; qualquer variante fora do formato exato é recusada (422 terminal_invalido) em vez de entrar como nota comum.
+  if v_tipo = 'nota' and (p_evento->>'texto') ~* '^[[:space:]\u00a0\u200b\ufeff]*\[[[:space:]]*MAESTRO[[:space:]]*/[[:space:]]*1[[:space:]\u00a0]+(entrega|impedimento)[[:space:]]*\]' then
     term := regexp_match(p_evento->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})( r(0|[1-9][0-9]{0,2}))? (MEV-[0-9a-f]{24})(\s|$)');
     if term is null then
       return jsonb_build_object('status',422,'terminal_invalido',true,'erro','terminal MAESTRO/1 fora do formato "[MAESTRO/1 <tipo>] <ORD> r<N> <MEV-…>": nada gravado'); end if;
@@ -375,6 +379,10 @@ begin
     if q->>'classe' in ('reabrir','cancelar') then
       select * into ref from pts_hml.ordens where ordem_id = q->>'referencia';
       if ref.id is null then return jsonb_build_object('status',404,'erro','ordem referida inexistente'); end if;
+      -- N-3 (parecer D3 ce9f97b): dois reabrir/cancelar concorrentes da mesma ordem passavam os dois. Agora trava na MESMA ordem do
+      --   registrar_evento (tarefa, depois ordem) e relê a ordem já travada: o segundo vê o estado novo e recebe 409. Sem ciclo de impasse.
+      perform 1 from pts_hml.tarefas where id = ref.tarefa for update;
+      select * into ref from pts_hml.ordens where id = ref.id for update;
       if q->>'emissor' <> 'renato.couto' and coalesce(ref.emissor_ord,'') <> q->>'emissor' then return jsonb_build_object('status',403,'erro','só o Renato mexe em ordem de outro emissor'); end if;
       if q->>'classe' = 'reabrir' and ref.estado <> 'impedida' then return jsonb_build_object('status',409,'erro','reabrir só ordem impedida (está ' || ref.estado || ')'); end if;
       if q->>'classe' = 'cancelar' and ref.estado in ('concluida','cancelada','recusada') then return jsonb_build_object('status',409,'erro','ordem já encerrada (' || ref.estado || ')'); end if;
@@ -438,7 +446,8 @@ begin
       || pts_hml._od017_rodada(oo.ordem_id) order by oo.id)
       from pts_hml.ordens oo join pts_hml.canais cc on cc.agente = oo.para and cc.emissor = p->>'emissor' join pts_hml.emissores e on e.id = cc.emissor and e.ativo
       where oo.ord is not null and oo.tipo <> 'controle' and oo.estado in ('pendente','acionada','recebida','em_execucao')), '[]'::jsonb),
-      'aviso', 'confira cada ordem com custodia/ordens-core.mjs (chaves do GitHub) antes de agir; o banco não é prova');
+      'aviso', 'confira cada ordem com custodia/ordens-core.mjs (chaves do GitHub) antes de agir; o banco não é prova',
+      'contrato', 'CENTRAL-IAP/1.2.0');   -- C-1: semântica de rodada declarada (ver CONTRATO-CENTRAL-IAP-1.2.0.md)
   elsif op = 'fase' then
     select o2.* into o from pts_hml.ordens o2 join pts_hml.canais cc on cc.agente = o2.para and cc.emissor = p->>'emissor' join pts_hml.emissores e on e.id = cc.emissor and e.ativo
      where o2.ordem_id = p->>'codigo' and o2.tipo <> 'controle';
@@ -448,7 +457,8 @@ begin
     if p->>'fase' in ('impedimento','conclusao') and coalesce(p->>'detalhe','') = '' then return jsonb_build_object('status',422,'erro','impedimento e conclusão precisam de detalhe'); end if;
     perform pts_hml._fase(o.id, o.para, p->>'fase', p->>'detalhe', p->>'sessao', p->>'emissor');
     -- OD017 R-1 (d): a resposta da fase diz a rodada em que a ordem está (o executor declara essa rodada no terminal)
-    return jsonb_build_object('status',201,'codigo',o.ordem_id,'rodada',(pts_hml._od017_rodada(o.ordem_id)->>'reaberturas')::int);
+    -- C-1 (parecer D3 ce9f97b): a Central declara a semântica que implementa; o cliente confere antes de executar ordem reaberta
+    return jsonb_build_object('status',201,'codigo',o.ordem_id,'rodada',(pts_hml._od017_rodada(o.ordem_id)->>'reaberturas')::int,'contrato','CENTRAL-IAP/1.2.0');
   elsif op = 'autorizacao_registrar' then
     insert into pts_hml.delegacao_autorizacoes (humano, conteudo_sha256, autorizacao) values (p->>'humano', p->>'conteudo_sha256', p->'autorizacao');
     return jsonb_build_object('status',201);
