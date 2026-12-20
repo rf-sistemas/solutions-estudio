@@ -1,8 +1,8 @@
-# Disparador da Joana (`joana-disparador`) 0.3.1 — roteiro de implantação, ensaio V-5 e reversão (D1, 20/12/2026)
+# Disparador da Joana (`joana-disparador`) 0.3.2 — roteiro de implantação, ensaio V-5 e reversão (D1, 20/12/2026)
 
 Ramo `claude/d1-disparador-emissor`, sobre `9dcfb66`, que fica preservado; o `9dcfb66` está sobre o `211b4ea`, também preservado.
 **Esta versão substitui o roteiro do `9dcfb66`**, que usava o emissor `joana` (C-1 do D5 `01f9383`; nota 404: não usar aquele para assinar ou implantar).
-Código da função: commit `e106cddc471d6b3b97ab6e1631481778d7625e3d`, carregado pelo wrapper com SHA fixo.
+Código da função: commit `bf0535b8a311ae4eebbc333f82341d1631c94394`, carregado pelo wrapper com SHA fixo.
 **Nada foi implantado, agendado, assinado ou ativado.** ★ = passo do Renato (credencial, passkey, implantação ou ativação).
 
 ## O que mudou da 0.2 para a 0.3 (D5 `01f9383` C-1..C-6, O-1; D3 `a9ce45f` §8 K-1..K-6)
@@ -15,6 +15,9 @@ Código da função: commit `e106cddc471d6b3b97ab6e1631481778d7625e3d`, carregad
 | C-5 / K-5 | Revogação testada: tirar a chave do arquivo ou vencer `valida_ate` → emissão recusada em **até 2 min**. Dentro dos 120 s do cache da Central a chave antiga ainda vale; está registrado. O disparador também para (lab C-5) |
 | C-6 | Implantação por **wrapper com SHA fixo** (`implantacao/joana-disparador-wrapper.ts`), com manifesto de 12 módulos (`implantacao/SHA256SUMS-DISPARADOR`) e conferência pós-implantação (`implantacao/conferir-disparador.sh`, 12/12) |
 | EN-a (nota 410) | 0.3.1: o pedido é validado **antes** de qualquer leitura, escrita ou /fire (`pedido.mjs`). JSON quebrado, mais de 2000 bytes, não objeto, campo desconhecido, ensaio ≠ true, tarefas ou estrito fora do formato = **400** sem chamada de rede. Corpo `{}` ou vazio = rodada (contrato do agendador, `body '{}'`) |
+| R-1 (D3 `98ab274`, Q5) | 0.3.2: antes de **retomar**, a Edge lê a ORD gravada (`pts_disparador('para_retomar')`) e a confere pela **delegação vigente**. Chave revogada ou vencida = **não retoma, não aciona** e grava aviso `levar_ao_renato` / etapa `revogacao` com o código da ordem (lab R1 4/4; sondas do D3 Q5 invertida) |
+| Q4 (D3 `98ab274`) | 0.3.2: `d1_disparador_volta.sql` também tira a agenda `joana-disparador`, se existir (repetível; sem pg_cron não faz nada) |
+| R-2 (D3, BAIXO) | **Aceito como modelo:** o banco confia em quem tem `service_role` (como toda a Central). A fronteira é o `service_role`, que só as Edge Functions têm |
 | O-1 | `implantacao/mcp-estudio-wrapper-v16.ts`: o mesmo import que está no ar, com o comentário de volta correto (v14 `a06ec39`). Usar na próxima vez que a `mcp-estudio` for implantada |
 | retomada | Só das ordens **próprias** (`pts_disparador('retomaveis')`): o disparador nunca retoma ordem da Joana humana (lab RETOMADA) |
 
@@ -25,7 +28,7 @@ Código da função: commit `e106cddc471d6b3b97ab6e1631481778d7625e3d`, carregad
 | 0.2 | ciclos `pg_cron` da Central ativos | `cron.job`: `pts-hml-central`, `-central-funcao`, `-janela` ativos, sem falha |
 | 0.3 | canal direto do D3 instalado | `to_regclass('pts_hml.d3_registros')`; `config.d3_direto` |
 | 0.4 | conector da Joana com a lista da v16 (B1) | reconectar (D5 `01f9383` §2); uma chamada a `central_janela` aparece no `mcp_log` |
-| 0.5 | auditoria D3 do `211b4ea` + `9dcfb66` + esta 0.3.1 (código `e106cdd`); revalidação D5 do delta | pareceres |
+| 0.5 | auditoria D3 do delta 0.3 → 0.3.2 (código `bf0535b`: EN-a `e106cdd` + R-1/Q4); revalidação D5 do delta | pareceres |
 
 ## 1. Implantação com o INTERRUPTOR DESLIGADO (sem efeito nenhum)
 1. ★ **Par Ed25519 do disparador**, gerado fora do repositório. Preencher `publica_b64url`, `impressao` e `valida_ate` na entrada de `delegacao-joana-disparador.json`.
@@ -43,7 +46,7 @@ Código da função: commit `e106cddc471d6b3b97ab6e1631481778d7625e3d`, carregad
    - o gatilho `d1_disparador_guarda` existe;
    - `anon` e `authenticated` sem execução nas 3 funções novas.
 4. ★ **Edge:** publicar `joana-disparador` com o conteúdo de `implantacao/joana-disparador-wrapper.ts` (import no SHA fixo), **sem** `verify_jwt`. Depois:
-   - `bash implantacao/conferir-disparador.sh implantacao/SHA256SUMS-DISPARADOR e106cddc471d6b3b97ab6e1631481778d7625e3d` → **12/12**;
+   - `bash implantacao/conferir-disparador.sh implantacao/SHA256SUMS-DISPARADOR bf0535b8a311ae4eebbc333f82341d1631c94394` → **12/12**;
    - fumaça: sem cabeçalho → 401; GET → 405; POST com o interruptor desligado → 200 `executou:false` (uma leitura no banco).
 5. **Não** aplicar ainda `d1_disparador_agenda.sql`.
 
@@ -76,14 +79,15 @@ A resposta traz `escreveu:false`, o interruptor, as intenções, o V-5 por ordem
 | comportamento inesperado | `config.d4_disparador = {"ligado": false}`: a rodada seguinte não faz nada |
 | parar a agenda | `select cron.unschedule(jobid) from cron.job where jobname = 'joana-disparador'` |
 | tirar a Edge | despublicar `joana-disparador`, ou remover `DISPARADOR_CHAMADA` (toda chamada vira 401) |
-| **revogar o emissor** | ★ tirar `jdisp1` da delegação (nova autorização pela passkey) ou vencer `valida_ate`: em até 2 min nenhuma ordem nova do `joana-disparador` confere |
-| tirar o banco | `d1_disparador_volta.sql`: remove o gatilho, as 3 funções, a tabela da vez e o interruptor. É repetível; as demais funções ficam idênticas (L-14). Alertas e ordens já gravados ficam (histórico). Fazer **junto** com a revogação |
+| **revogar o emissor** | ★ tirar `jdisp1` da delegação (nova autorização pela passkey) ou vencer `valida_ate`: em até 2 min nenhuma ordem nova do `joana-disparador` confere **e nenhuma pendente é retomada** (0.3.2, R-1); cada pendente vira aviso `levar_ao_renato`. ★ O Renato cancela essas pendentes (só ele controla ordem do disparador). Para parar **na hora**, desligar o interruptor antes (sem esperar os 120 s do cache) |
+| tirar o banco | `d1_disparador_volta.sql`: remove a agenda (se houver), o gatilho, as 3 funções, a tabela da vez e o interruptor. É repetível; as demais funções ficam idênticas (L-14). Alertas e ordens já gravados ficam (histórico). Fazer **junto** com a revogação |
 | ordem já emitida pelo disparador | só o **Renato** reabre ou cancela (classe assinada): a Joana humana não mexe em ordem de outro emissor (limite abaixo) |
 Ordem da volta completa: interruptor → agenda → revogação → Edge → banco.
 
 ## 5. Limites conhecidos
 - **Controle das ordens do disparador:** a Central só deixa o próprio emissor ou o Renato reabrir ou cancelar uma ordem. O disparador não tem `reabrir`/`cancelar` (K-2), então hoje **só o Renato** controla essas ordens (lab LIMITE). Se a Joana precisar fazer isso, é mudança na regra de controle da Central (decisão do Renato + D3).
-- **K-5:** até 120 s de cache da delegação na Central depois da revogação.
+- **K-5:** até 120 s de cache da delegação na Central depois da revogação (emissão e retomada). O interruptor desligado para tudo na hora.
+- **R-2:** o banco não confere a assinatura Ed25519 da ORD do disparador; confia no `service_role` (mesmo modelo da Central). A conferência é na Edge, na emissão e na retomada.
 - **K-6:** chave privada nos segredos do mesmo projeto.
 - Agente fora: a Central reaciona 1× após 20 min; depois, impedimento + `agente_parado`. Agente silencioso: decisão em 2 h.
 - D3 bloqueado: a ordem `auditar` fica pendente para a rotina externa do D3.
