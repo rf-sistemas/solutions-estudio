@@ -284,7 +284,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
 <script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
 <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
-<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 @be0b5be); desligado até data-ligado="1" -->
+<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); desligado até data-ligado="1"; data-pessoas (D7) = só quem participa do teste -->
 <script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
@@ -534,7 +534,25 @@ const IAS = [
   { id: "joana", nome: "Joana — coordenação", ok: !!window.SolCanalJoana?.LIGADO, nota: window.SolCanalJoana?.LIGADO ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP dela e a resposta aparece aqui. Nada vai ao Motor." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
   { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
 ];
+/* Demanda 20 (D7): primeiro teste real da Joana SÓ com quem está em data-pessoas do encaixe (vazio = todos os que têm login).
+   Fora da lista, a SOL faz exatamente o que a v14 faz (Automático vai ao Motor) e a opção Joana aparece desligada. */
+const JOANA_PESSOAS = (document.querySelector('script[data-rota="estudio-joana"]')?.dataset.pessoas || "").split(",").map((x) => x.trim()).filter(Boolean);
+function joanaAqui() {
+  if (demo || !window.SolCanalJoana?.LIGADO || !sessao?.access_token) return false;
+  if (!JOANA_PESSOAS.length) return true;
+  const u = (() => { try { return SolConta.usuarioDe(sessao.user?.email, sessao.user?.user_metadata); } catch (_) { return null; } })();
+  return !!u && JOANA_PESSOAS.includes(u);
+}
+window.solJoanaAqui = joanaAqui;
+function ajustarIasJoana() {
+  const sim = joanaAqui(), a = IAS.find((x) => x.id === "auto"), j = IAS.find((x) => x.id === "joana");
+  a.nota = (sim && window.SolCanalJoana.nota()) || "Escolhe a IA disponível: hoje o Motor Solutions.";
+  j.ok = sim;
+  j.nota = sim ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP dela e a resposta aparece aqui. Nada vai ao Motor." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat.";
+  if (!sim && E.ia === "joana") E.ia = "auto";
+}
 function telaConversa() {
+  ajustarIasJoana();
   const p = E.projeto, c = $("conteudo");
   if (!p) { c.innerHTML = `<section class="vista"><div class="card"><div class="vazio">Crie o primeiro projeto pelo botão “Novo”.</div></div></section>`; return; }
   document.body.classList.toggle("semdev", guarda.ler("semdev", innerWidth <= 1280));
@@ -673,7 +691,7 @@ async function enviarIAP() {
   $("btEnv").disabled = false;
 }
 async function enviar() {
-  const cj = !demo && window.SolCanalJoana?.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
+  const cj = joanaAqui() && window.SolCanalJoana.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
   if (cj?.canal === "joana") return enviarJoana();
   if (cj?.canal === "bloqueado") return aviso(cj.motivo);
   if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();

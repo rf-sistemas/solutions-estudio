@@ -1,6 +1,6 @@
-# Joana na conversa do Estúdio · prova de conceito de ida e volta (Demanda 20, prioridade 1)
+# Joana na conversa do Estúdio · ida e volta com o canal do D4 v4 (Demanda 20)
 
-D7 · 20/12/2026 · ramo `claude/d7-joana-estudio` (base: SOL v14 publicada, main `96ee6e3`). Sem PR, merge, publicação, SQL aplicado,
+D7 · 20/12/2026 · ramo `claude/d7-joana-estudio` (base: SOL v14 publicada, main `96ee6e3`). **Atualizado às 23h (UTC) para o canal D4 v4 `9835cf8`** (decisão da coordenação 22:56Z). Sem PR, merge, publicação, SQL aplicado,
 implantação, credencial ou despesa. **Desligado por padrão**: com este ramo publicado, a SOL continua igual à v14 até o Renato ligar.
 
 ## 1. O que já existe (investigação)
@@ -24,7 +24,7 @@ coisas na SOL publicada, sem alterar arquivos do D4, D6 ou D8 (os 3 que a págin
 | `paineis/estudio-joana.js` (novo, D7) | a VOLTA: lê `SolCanalJoana.novidades` do projeto aberto (a cada 20 s, ao voltar à aba e ao reabrir o projeto) e desenha só o que a Joana/Maestro escreveram; sem duplicar; evento `estudio:joana-mensagem` para a futura geração de demandas |
 | `paineis/estudio-visual.js` | Sair apaga também `sol_joana:*` (o que o encaixe guarda no aparelho) e `sol_joana_vistos_v1` |
 
-| `estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js` (D8 @4cc3f05), `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` (D4 @be0b5be) | trazidos **byte a byte** do commit do dono, no mesmo caminho (como as etapas do D6 nas v12–v14), para a página não pedir arquivo que não existe. Nenhuma linha do D7 neles; o teste J-00 confere o blob. Quando os ramos do D4/D8 entrarem, o git vê o mesmo conteúdo. |
+| `estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js` (D8 @4cc3f05), `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` (D4 **v4 @9835cf8**; o núcleo é o mesmo da be0b5be, o adaptador muda) | trazidos **byte a byte** do commit do dono, no mesmo caminho (como as etapas do D6 nas v12–v14), para a página não pedir arquivo que não existe. Nenhuma linha do D7 neles; o teste J-00 confere o blob. Quando os ramos do D4/D8 entrarem, o git vê o mesmo conteúdo. |
 
 ## 3. Regras do Renato
 
@@ -34,32 +34,49 @@ coisas na SOL publicada, sem alterar arquivos do D4, D6 ou D8 (os 3 que a págin
 - **Sem imitação da Joana:** nada gera, completa ou simula resposta. Na prova, a resposta é um texto fixo que diz que foi gravado pelo teste,
   pela mesma ferramenta MCP que a Joana usa (`estudio_responder`).
 
-## 4. Prova de conceito (`testes/joana/ida-e-volta.test.mjs`, 9/9)
+## 4. Prova de ida e volta com o D4 v4 (`bash testes/joana/rodar-v4.sh`, 13/13)
 
-Página real da SOL (Chromium) + encaixe do D8 + cliente/adaptador do D4 + rota do D4 atrás do anfitrião do D8 + banco do D4 em PGlite (dados fictícios).
+Página real da SOL (Chromium) + encaixe do D8 + cliente/adaptador do D4 v4 + **rota do D4 v4 com a conferência do cadastro assinado (B-1)**
+atrás do anfitrião do D8 + **banco `estudio_joana/4` num Postgres 16 descartável montado pelo `testes/base.sh` do próprio D4**
+(cadastro fictício assinado pela passkey de TESTE) + ferramentas MCP do D4 v4 chamadas como funções. A prova anterior (v3) fica em
+`testes/joana/saidas/sol-joana-ida-e-volta-v3.txt`.
 
 | Teste | Prova |
 |---|---|
 | J-00 | os 3 arquivos do D8/D4 no ramo = blobs dos donos |
-| J-01 | desligado = v14 publicada (Automático vai ao Motor; nenhuma bolha da Joana) |
-| J-02 | IDA: o pedido vira demanda `DEM-…` pela rota; Motor 0 |
-| J-03 | lado da Joana: `estudio_caixa` mostra o pedido; `estudio_responder` grava a resposta |
-| J-04 | VOLTA: bolha "JOANA · COORDENAÇÃO · DEM-…" com o texto; não vai à caixa nem ao Motor |
-| J-05 | reabrir o projeto e buscar de novo: a resposta aparece uma vez |
-| J-06 | outra pessoa não vê a conversa de quem pediu |
-| J-07 | Motor sem protocolo autorizado: bloqueado, nada sai |
+| J-01 | desligado = v14 publicada |
+| J-02 | IDA: o pedido vira demanda `DEM-…` pela rota v4; Motor 0 |
+| J-03 | `estudio_caixa` mostra o pedido; `estudio_responder` grava a resposta |
+| J-04 | VOLTA: bolha "JOANA · COORDENAÇÃO · DEM-…"; não vai à caixa nem ao Motor |
+| J-05 | reabrir e buscar de novo: aparece uma vez |
+| J-06 | outra pessoa cadastrada não vê a conversa de quem pediu |
+| J-07 | Motor sem protocolo autorizado: bloqueado |
 | J-08 | Sair apaga `sol_joana:*` e o que a aba viu |
+| J-09 | **v4 B-1:** sem cadastro assinado, nada é gravado e o texto volta à caixa |
+| J-10 | anexo pela conversa chega com o mesmo SHA-256 e a Joana o vê em `estudio_pedido` |
+| J-11 | **teste só com quem está em `data-pessoas`:** fora da lista, a SOL é a v14 (Automático → Motor) |
+| J-12 | no ramo: encaixe desligado e, quando ligado, só para `renato.couto` |
 
-Rodar: `D8_LAB=<worktree de 4cc3f05 com npm install em estudio-integrado/canal-d4> node --test --test-concurrency=1 testes/joana/ida-e-volta.test.mjs`.
-A prova usa o D4 `be0b5be` (banco v3), a mesma combinação que o D8 ensaiou. O D4 v4 (`9835cf8`) muda o adaptador (G-3/G-10) e o banco (`/4`)
-sem mudar a API da tela; quando ele for o escolhido, basta trocar `D4C` no teste e rodar de novo.
+**INT-1 (achado do D5):** o adaptador v4 confere o hash da mensagem da marcação do D6 pelo critério antigo (texto do data URL), e o D6
+manda o dos bytes desde a etapa 6. Isso só afeta mensagens do D6 levadas ao canal (caminho da etapa 8 do D6); a conversa do Estúdio
+(texto e anexos, J-02 e J-10) não passa por ele. **A correção é do D4** (aceitar o SHA-256 dos bytes); até agora não há commit novo no
+ramo do D4 depois do `9835cf8`. Quando houver, trocar o adaptador pelo novo (byte a byte), ajustar `D4C` no teste e rodar `rodar-v4.sh`.
 
-## 5. Para a prova REAL com a Joana (decisões do Renato, nesta ordem)
+## 5. Ferramentas da Joana no conector (D1/D4) — preparado, não aplicado
 
-1. Aplicar no HML o SQL do canal do D4 (versão a escolher: v3 `be0b5be` ou v4 `9835cf8`) e publicar a rota `estudio-joana`.
-2. Ligar as ferramentas `estudio_*` no conector da Joana (patch do D4 sobre o MCP do D1).
-3. Cadastro individual (Renato e quem mais for usar) e ciência dos anexos, pelo fluxo assinado do D4.
-4. Merge dos arquivos do D4 e do D8 e deste ramo; ligar com `data-ligado="1"` no `<script>` do encaixe.
-5. Teste com a Joana de verdade: Renato escreve no Estúdio, a Joana lê na caixa do conector dela e responde; a resposta aparece na conversa.
+- O patch do D4 `joana-estudio-d4/mcp/integracao-mcp-v16-5e13325.patch` (1 import + 1 bloco no `mcp-estudio-v21/index.ts`) **aplica limpo**
+  (`git apply --check`) na v16 do D1 `5e13325` **e** na candidata v17 do D1 `5301294` (`claude/d1-mcp-avisos`, `central_avisos`).
+- R-1 (Joana pelo MCP, depois distribuição pelo Maestro): no 1º teste bastam `estudio_caixa`, `estudio_pedido` e `estudio_responder`.
+  `estudio_encaminhar` (cria a tarefa PTS ligada ao protocolo, para o Maestro distribuir) fica para o passo seguinte.
+- Quem aplica é o D1 (dono do MCP), sobre a versão que estiver implantada; o D7 não altera o MCP. Se o acesso da Joana em `mcp_acessos`
+  tiver lista de ferramentas, as novas precisam entrar nela.
+- Roteiro do 1º teste real: `JOANA-TESTE-REAL.md`.
+
+## 6. Ordem para ligar de verdade (decisões do Renato)
+
+1. SQL do canal do D4 **v4** no HML + rota `estudio-joana` (D4), já com a correção do INT-1.
+2. Patch das ferramentas no conector da Joana (D1, sobre a versão implantada).
+3. Cadastro individual **só do Renato** no projeto do teste, assinado com a passkey dele (tela de assinatura do D4).
+4. Merge deste ramo e `data-ligado="1"` (o `data-pessoas="renato.couto"` já está no ramo).
 
 Nada disso foi feito. **Reversão:** descartar o ramo (nada publicado). Depois de publicado: tirar `data-ligado` (desliga) ou `git revert` do merge.

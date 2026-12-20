@@ -2,73 +2,73 @@ TAP version 13
 # Subtest: T01 ditado vem desligado: aparelho novo não dita, pergunta se quer ligar
 ok 1 - T01 ditado vem desligado: aparelho novo não dita, pergunta se quer ligar
   ---
-  duration_ms: 1.517294
+  duration_ms: 1.367316
   type: 'test'
   ...
 # Subtest: T02 navegador sem reconhecimento: indisponível, mesmo ligado e autorizado
 ok 2 - T02 navegador sem reconhecimento: indisponível, mesmo ligado e autorizado
   ---
-  duration_ms: 0.222326
+  duration_ms: 0.158197
   type: 'test'
   ...
 # Subtest: T03 local disponível vem primeiro, mesmo havendo autorização externa
 ok 3 - T03 local disponível vem primeiro, mesmo havendo autorização externa
   ---
-  duration_ms: 0.152989
+  duration_ms: 0.105624
   type: 'test'
   ...
 # Subtest: T04 pacote local baixável: pergunta antes de baixar; baixando: aguarda (não manda para fora)
 ok 4 - T04 pacote local baixável: pergunta antes de baixar; baixando: aguarda (não manda para fora)
   ---
-  duration_ms: 0.111631
+  duration_ms: 0.086148
   type: 'test'
   ...
 # Subtest: T05 só externo (ou navegador que não informa): sem consentimento, pede; nunca dita direto
 ok 5 - T05 só externo (ou navegador que não informa): sem consentimento, pede; nunca dita direto
   ---
-  duration_ms: 1.367576
+  duration_ms: 1.367262
   type: 'test'
   ...
 # Subtest: T06 só externo com consentimento válido (sempre ou só desta vez): dita externo
 ok 6 - T06 só externo com consentimento válido (sempre ou só desta vez): dita externo
   ---
-  duration_ms: 0.151211
+  duration_ms: 0.156405
   type: 'test'
   ...
 # Subtest: T07 consentimento inválido não vale: versão do aviso antiga, sem 'externo', modo estranho
 ok 7 - T07 consentimento inválido não vale: versão do aviso antiga, sem 'externo', modo estranho
   ---
-  duration_ms: 0.92431
+  duration_ms: 0.6933
   type: 'test'
   ...
 # Subtest: T08 'só desta vez' nunca é gravado no aparelho; 'sempre' é
 ok 8 - T08 'só desta vez' nunca é gravado no aparelho; 'sempre' é
   ---
-  duration_ms: 0.336253
+  duration_ms: 0.320525
   type: 'test'
   ...
 # Subtest: T09 preferência adulterada com 'sessao' gravada é ignorada na leitura
 ok 9 - T09 preferência adulterada com 'sessao' gravada é ignorada na leitura
   ---
-  duration_ms: 0.279014
+  duration_ms: 0.243341
   type: 'test'
   ...
 # Subtest: T10 preferência ilegível ou de tipo errado volta ao padrão seguro (desligado)
 ok 10 - T10 preferência ilegível ou de tipo errado volta ao padrão seguro (desligado)
   ---
-  duration_ms: 1.414518
+  duration_ms: 1.11896
   type: 'test'
   ...
 # Subtest: T11 aviso nomeia o serviço externo provável do navegador
 ok 11 - T11 aviso nomeia o serviço externo provável do navegador
   ---
-  duration_ms: 0.241087
+  duration_ms: 0.354408
   type: 'test'
   ...
 # Subtest: T12 chave e língua fixas (o D7 não precisa configurar nada)
 ok 12 - T12 chave e língua fixas (o D7 não precisa configurar nada)
   ---
-  duration_ms: 0.057117
+  duration_ms: 0.106311
   type: 'test'
   ...
 1..12
@@ -79,4 +79,4 @@ ok 12 - T12 chave e língua fixas (o D7 não precisa configurar nada)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 60.296003
+# duration_ms 60.139962

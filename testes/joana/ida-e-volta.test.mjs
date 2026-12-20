@@ -1,14 +1,14 @@
-// Demanda 20 · prioridade 1 (D7) — PROVA DE CONCEITO de ida e volta da Joana NA CONVERSA DO ESTÚDIO (SOL v14 publicada + este ramo).
+// Demanda 20 (D7) — PROVA DE IDA E VOLTA da Joana NA CONVERSA DO ESTÚDIO com o canal do D4 **v4** (9835cf8), decisão da coordenação 22:56Z.
+// (A prova anterior, 280c991, usou o D4 v3 be0b5be; a saída dela fica em saidas/sol-joana-ida-e-volta-v3.txt.)
 //
-// O que é de verdade aqui (os 3 arquivos do D8/D4 estão no ramo IDÊNTICOS aos dos donos, conferidos pelo blob em J-00):
-//   ida   = index.html deste ramo + encaixe do D8 (sol-canal-joana.js @4cc3f05) + cliente e adaptador do D4 (@be0b5be);
-//   rota  = rota HTTP do D4 (estudio-joana.ts) atrás do anfitrião do D8, sobre o banco v3 do D4 (PGlite, dados fictícios);
-//   Joana = as FERRAMENTAS MCP do D4 (estudio_caixa, estudio_responder), as mesmas que a Joana usa pelo conector.
-// O que NÃO é a Joana: o texto da resposta é FIXO e diz que foi gravado pelo teste. Nada aqui gera ou imita resposta.
-// Supabase interceptado; o Motor só é contado (tem de ficar em 0 no canal da Joana).
-//
-// Precisa do laboratório do D8 (worktree de 4cc3f05 com `npm install` em estudio-integrado/canal-d4 e .banco/ gerado):
-//   D8_LAB=/tmp/d8wt node --test --test-concurrency=1 testes/joana/ida-e-volta.test.mjs     (sem D8_LAB: os testes são pulados)
+// Tudo de verdade, nada copiado para o ramo além dos 3 arquivos da página (idênticos aos dos donos, J-00):
+//   página = index.html deste ramo + encaixe do D8 (sol-canal-joana.js @4cc3f05) + cliente e adaptador do D4 v4 (@9835cf8);
+//   rota   = rota HTTP do D4 v4 (rota/estudio-joana.ts) COM a conferência do cadastro assinado (rota/conferir-cadastro.ts, B-1),
+//            atrás do anfitrião do D8 (anfitriao-rota.mjs @4cc3f05: Origin, Bearer, 413/415);
+//   banco  = o banco estudio_joana/4 do D4 num Postgres 16 DESCARTÁVEL (testes/base.sh do D4: cadastro fictício assinado por passkey de TESTE);
+//   Joana  = as FERRAMENTAS MCP do D4 v4 (mcp/joana-estudio.ts: estudio_caixa, estudio_responder), chamadas como funções.
+// O texto da resposta é FIXO e diz que foi gravado pelo teste: nada aqui gera ou imita a Joana. Supabase interceptado; Motor só contado.
+// Rodar: bash testes/joana/rodar-v4.sh   (monta os worktrees do D4 9835cf8 e do D8 4cc3f05 e o Postgres; nada sai da máquina)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -17,8 +17,8 @@ import { join, extname } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
-const LAB = process.env.D8_LAB, D8C = "4cc3f05", D4C = "be0b5be";
-const pular = !LAB || !existsSync(join(LAB || "/x", "estudio-integrado/canal-d4/node_modules")) ? "sem D8_LAB (laboratório do D8 com PGlite)" : false;
+const D8WT = process.env.D8_WT, D4WT = process.env.D4_WT, D8C = "4cc3f05", D4C = "9835cf8";
+const pular = !D8WT || !D4WT || !process.env.D4_PSQL ? "rode por testes/joana/rodar-v4.sh (D4_WT, D8_WT e D4_PSQL)" : false;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json" };
@@ -31,30 +31,45 @@ function doDono(commit, rel) {   // conteúdo exatamente igual ao blob do dono
   return c;
 }
 
-let srv, base, nav, L, banco, troca = {}, ligado = false;
+let srv, base, nav, L, troca = {}, ligado = false;
+const ORIGEM = "http://estudio.laboratorio.invalid";
 export const DOS_DONOS = [[D8C, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"], [D4C, "joana-estudio-d4/nucleo/cliente-estudio.mjs"], [D4C, "joana-estudio-d4/adaptador/canal-joana-d4.mjs"]];
 test("J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)", () => {
   for (const [c, f] of DOS_DONOS) assert.equal(execFileSync("git", ["hash-object", join(RAIZ, f)]).toString().trim(), git("rev-parse", `${c}:${f}`).toString().trim(), f);
 });
 const chamadas = { motor: [], joana: 0 };
+let ANA, BRUNO, CARLA, b, joana = {};
+const PESSOAS_TESTE = "ana.ficticia,bruno.ficticio,giane.ficticia";   // no lab, o papel do "renato.couto" do data-pessoas
+const sessoesMap = new Map();
 before(async () => {
   if (pular) return;
-  const apoio = await import(join(LAB, "estudio-integrado/canal-d4/teste/apoio.mjs"));
-  banco = await apoio.bancoPGlite(); L = apoio.laboratorio(banco); globalThis.__ORIGEM = apoio.ORIGEM;
+  const apoio = await import(join(D4WT, "joana-estudio-d4/testes/apoio/banco.mjs"));
+  ({ ANA, BRUNO, CARLA } = apoio); b = apoio.banco();
+  const { rotaEstudioJoana } = await import(join(D4WT, "joana-estudio-d4/rota/estudio-joana.ts"));
+  const { criarConferenciaCadastro } = await import(join(D4WT, "joana-estudio-d4/rota/conferir-cadastro.ts"));
+  const { ferramentasJoanaEstudio } = await import(join(D4WT, "joana-estudio-d4/mcp/joana-estudio.ts"));
+  const { criarAnfitriao, armazemMemoria } = await import(join(D8WT, "estudio-integrado/canal-d4/anfitriao-rota.mjs"));
+  const cadastro = criarConferenciaCadastro(b.rpcAsync, apoio.CHAVE_TESTE);   // no lab a "chave fixada" é a passkey FICTÍCIA de teste
+  const rota = (m, u, t, usr, rpc, arm) => rotaEstudioJoana(m, u, t, usr, rpc, arm, cadastro);
+  const sessoes = { async conferir(t) { return sessoesMap.get(t) || null; } };
+  const atender = criarAnfitriao({ rota, sessoes, rpc: b.rpcAsync, armazem: armazemMemoria(), origens: [ORIGEM] });
+  const zf = new Proxy(function () {}, { get: () => () => zf, apply: () => zf });
+  ferramentasJoanaEstudio((nome, _d, _s, fn) => (joana[nome] = fn), zf, b.rpcAsync, {});
+  L = { atender, entrar: (id, nome) => { const t = "lab-" + Math.random().toString(36).slice(2) + Date.now().toString(36) + "xxxxxxxx"; sessoesMap.set(t, { id, nome, ativo: true }); return t; } };
   srv = createServer((q, r) => {
     const cam = decodeURIComponent(new URL(q.url, "http://x").pathname);
     let corpo = cam in troca ? troca[cam] : null;
     if (corpo === null) { const f = join(RAIZ, cam); if (!f.startsWith(RAIZ) || !existsSync(f)) { r.writeHead(404); return r.end(); } corpo = readFileSync(f); }
-    if (cam === "/index.html" && ligado) corpo = corpo.toString().replace('data-rota="estudio-joana"></script>', 'data-rota="estudio-joana" data-ligado="1"></script>');
+    if (cam === "/index.html" && ligado) corpo = corpo.toString().replace('data-pessoas="renato.couto"></script>', `data-pessoas="${PESSOAS_TESTE}" data-ligado="1"></script>`);
     r.writeHead(200, { "Content-Type": TIPOS[extname(cam)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(corpo);
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${srv.address().port}`;
   const { chromium } = await import(PW); nav = await chromium.launch({ executablePath: CHROME });
 });
-after(async () => { await nav?.close(); srv?.close(); await banco?.fechar?.(); });
+after(async () => { await nav?.close(); srv?.close(); });
 
-async function pagina(u = "func01") {
+async function pagina(u = "ana") {
   const ctx = await nav.newContext({ viewport: { width: 1400, height: 860 }, serviceWorkers: "block" });
   const p = await ctx.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await ctx.route((x) => !x.href.startsWith(base), async (rt) => {
@@ -62,7 +77,7 @@ async function pagina(u = "func01") {
     if (!url.hostname.endsWith(".supabase.co")) return rt.abort();
     const m = /^\/functions\/v1\/estudio-joana(\/estudio\/v1\/.*)$/.exec(url.pathname);
     if (m) { chamadas.joana++;
-      const x = await L.atender({ metodo: q.method(), url: m[1] + url.search, cabecalhos: { ...q.headers(), origin: globalThis.__ORIGEM }, corpo: q.postData() });
+      const x = await L.atender({ metodo: q.method(), url: m[1] + url.search, cabecalhos: { ...q.headers(), origin: ORIGEM }, corpo: q.postData() });
       return rt.fulfill({ status: x.status, headers: { ...x.cabecalhos, "access-control-allow-origin": "*" }, body: JSON.stringify(x.corpo) }); }
     if (url.pathname === "/functions/v1/estudio-motor") {
       const b = (() => { try { return JSON.parse(q.postData() || "{}"); } catch (_) { return {}; } })();
@@ -72,14 +87,19 @@ async function pagina(u = "func01") {
     if (url.pathname.startsWith("/rest/v1/projetos")) return rt.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "teste", nome: "Projeto interno de teste (fictício)", codigo: "TST", sigla: "TS", cor: "#334155", ativo: true, ordem: 1 }]) });
     return rt.fulfill({ status: 200, contentType: "application/json", body: url.pathname.startsWith("/rest/") ? "[]" : "{}" });
   });
-  const token = L.sessoes.entrar(u, u + " (fictício)");
-  await p.goto(`${base}/index.html?token=${encodeURIComponent(token)}`);
+  const id = { ana: ANA, bruno: BRUNO, carla: CARLA, giane: "00000000-0000-4000-a000-0000000099e1" }[u];
+  const usuario = { ana: "ana.ficticia", bruno: "bruno.ficticio", carla: "carla.ficticia", giane: "giane.ficticia" }[u];
+  const token = L.entrar(id, u + " (fictício)");
+  // sessão como a do login real (usuário em user_metadata), só na 1ª carga da aba: o Sair a apaga de verdade
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem("__sessao_teste")) { sessionStorage.setItem("sol_sessao", s); sessionStorage.setItem("__sessao_teste", "1"); } },
+    JSON.stringify({ access_token: token, user: { id, email: usuario + "@teste.invalid", user_metadata: { usuario, nome: u } } }));
+  await p.goto(`${base}/index.html`);
   await p.waitForFunction(() => typeof E !== "undefined" && E.projeto && document.getElementById("txt"), null, { timeout: 20000 });
   if (ligado) await p.waitForFunction(() => window.SolCanalJoana && SolCanalJoana.decidir({ ia: "auto", projeto: "teste", token: "x" }), null, { timeout: 20000 });
   return { p, ctx, erros };
 }
 const escrever = async (p, t, ia = "joana") => { await p.evaluate((ia) => { E.ia = ia; }, ia); await p.fill("#txt", t); await p.click("#btEnv"); };
-const nPedidos = async () => (await banco.sql("select count(*)::int n from estudio_joana.pedidos"))[0].n;
+const nPedidos = async () => Number(b.run("select count(*) from estudio_joana.pedidos", false));
 
 test("J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM", { skip: pular }, async () => {
   ligado = false; chamadas.motor = []; const antes = await nPedidos();
@@ -105,9 +125,9 @@ test("J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o M
 });
 
 test("J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder", { skip: pular }, async () => {
-  const caixa = JSON.stringify(await L.equipe.caixa(0));
+  const caixa = JSON.stringify(await joana.estudio_caixa({ desde: 0 }));
   assert.ok(caixa.includes(protocolo), "o pedido não apareceu na caixa da Joana");
-  const r = await L.equipe.responder(protocolo, RESPOSTA);
+  const r = await joana.estudio_responder({ protocolo, texto: RESPOSTA });
   assert.ok(r && !r.isError, "estudio_responder recusou: " + JSON.stringify(r));
 });
 
@@ -136,8 +156,8 @@ test("J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta U
   await ctx.close();
 });
 
-test("J-06 outra pessoa não vê a conversa de quem pediu (rota do D4: só o solicitante)", { skip: pular }, async () => {
-  ligado = true; const { p, ctx } = await pagina("func02");
+test("J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)", { skip: pular }, async () => {
+  ligado = true; const { p, ctx } = await pagina("bruno");
   await p.evaluate(() => EstudioJoana.buscar()); await p.waitForTimeout(800);
   assert.equal(await p.locator(".m.joana", { hasText: "PROVA DE CONCEITO" }).count(), 0);
   await ctx.close();
@@ -159,4 +179,42 @@ test("J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a a
     return { ls: Object.keys(localStorage).filter((k) => k.startsWith("sol_joana:")), ss: sessionStorage.getItem("sol_joana_vistos_v1") }; });
   assert.deepEqual(r, { ls: [], ss: null });
   await ctx.close();
+});
+
+test("J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = []; const antes = await nPedidos();
+  const { p, ctx } = await pagina("giane");
+  await escrever(p, "Pedido de quem não está no cadastro."); await p.waitForTimeout(1200);
+  assert.equal(await nPedidos(), antes, "gravou sem cadastro"); assert.equal(chamadas.motor.length, 0);
+  assert.match(await p.textContent("#aviso"), /Não enviado/); assert.match(await p.inputValue("#txt"), /não está no cadastro/);
+  await ctx.close();
+});
+
+test("J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)", { skip: pular }, async () => {
+  ligado = true; const { p, ctx, erros } = await pagina();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBAQAh9gIDXb5NAQAAAABJRU5ErkJggg==", "base64");
+  const sha = (await import("node:crypto")).createHash("sha256").update(png).digest("hex");
+  await p.setInputFiles("#fArquivo", { name: "tela.png", mimeType: "image/png", buffer: png });
+  await escrever(p, "Segue a tela com o problema.");
+  await p.waitForFunction(() => (document.getElementById("fio").textContent.match(/protocolo DEM-/g) || []).length >= 1, null, { timeout: 15000 });
+  const prot = (await p.textContent("#fio")).match(/DEM-\d{8}-[0-9A-Z]{8}/g).pop();
+  const conv = JSON.stringify(await joana.estudio_pedido({ protocolo: prot }));
+  assert.ok(conv.includes(sha), "o anexo não chegou com o mesmo SHA-256 à conversa que a Joana lê");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = []; const antes = await nPedidos(), j0 = chamadas.joana;
+  const { p, ctx, erros } = await pagina("carla");
+  assert.equal(await p.evaluate(() => IAS.find((i) => i.id === "joana").ok), false);
+  await escrever(p, "Pedido normal de quem não está no teste da Joana.", "auto"); await p.waitForTimeout(900);
+  assert.equal(chamadas.motor.length, 1, "Automático tem de ir ao Motor como na v14");
+  assert.equal(await nPedidos(), antes); assert.equal(chamadas.joana, j0, "chamou o canal da Joana");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("J-12 como fica no ramo: encaixe DESLIGADO e, quando ligado, só para renato.couto", () => {
+  const html = readFileSync(join(RAIZ, "index.html"), "utf8");
+  const tag = html.split("\n").find((l) => l.includes("sol-canal-joana.js")).split("</script>")[0];
+  assert.match(tag, /data-pessoas="renato\.couto"/); assert.doesNotMatch(tag, /data-ligado/);
 });

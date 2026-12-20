@@ -21,7 +21,8 @@
   const ler = () => { try { return JSON.parse(sessionStorage.getItem(CHAVE) || "{}"); } catch (_) { return {}; } };
   const pôr = (m) => { try { sessionStorage.setItem(CHAVE, JSON.stringify(m)); } catch (_) {} };
   const g = (f, padrao) => { try { return f(); } catch (_) { return padrao; } };   // E, sessao, demo, FUNC e CONFIG são do script clássico do Estúdio
-  const ligado = () => !!(window.SolCanalJoana && SolCanalJoana.LIGADO) && !g(() => demo, true) && !!g(() => sessao && sessao.access_token, null);
+  const ligadoBase = () => !!(window.SolCanalJoana && SolCanalJoana.LIGADO) && !g(() => demo, true) && !!g(() => sessao && sessao.access_token, null);
+  const ligado = () => ligadoBase() && (typeof window.solJoanaAqui !== "function" || !!window.solJoanaAqui());   // só quem está no teste (data-pessoas)
   const projeto = () => g(() => E.projeto && E.projeto.id, null);
   const sub = (t) => g(() => JSON.parse(atob(String(t).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null, null);
   const pessoa = () => g(() => (sessao.user && sessao.user.id) || sub(sessao.access_token), null);   // o mesmo critério do encaixe do D8
