@@ -40,3 +40,15 @@ O `SISTEMA.versao` continua 14. O número da publicação é decisão do Renato.
 
 ## Reversão
 Descartar o ramo. Depois de publicado: `git revert -m 1 <merge>`, ou só o D6: `git apply -R aprovacao-visual/integracao/sol-v14-correcoes.patch`.
+
+## Pronta para publicar depois do D5 (preparado às 23h UTC, 20/12)
+| # | Passo | Quem |
+|---|---|---|
+| 1 | D5 audita este ramo (base 96ee6e3, D6 fc5bddd). Pendência conhecida fora do D7: C-2 (decisão só no aparelho) é da coordenação | D5 |
+| 2 | Número da publicação. Se for **v15**: 3 linhas (`rf-versao`, `SISTEMA.versao`, PS-17 em `testes/conta`), num commit só | **Renato** decide, D7 faz |
+| 3 | PR com **"etapa 7"** no título (o `reverter.sh v14` acha o merge por ele; sem isso, `MERGE_E7=`) | D7 abre, **Renato** mescla |
+| 4 | Conferir no endereço oficial: versão, aba "Marcar alterações" com a produtividade, Aprovar ≠ Publicar, Sair | D7 |
+| 5 | Teste físico no tablet: `ROTEIRO-TABLET.md` (P-01…P-06 do D6) | Renato |
+
+Reversão: `bash paineis/reverter.sh v14` (mostra) / `--executar`. `REVERSAO.md` atualizado com os dados da etapa 7 e as correções V14-4 do D5
+(ditado por pessoa é guardado no Sair; `reverter.sh v13` não conclui "nada a reverter" quando o main é mais novo).

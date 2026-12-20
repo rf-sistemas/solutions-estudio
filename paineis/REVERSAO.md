@@ -26,7 +26,7 @@ Numa versão anterior eles ficam sem uso. A v13 apaga os rascunhos ao Sair; a v1
 Por isso, antes de reverter, cada pessoa deve Sair do Estúdio no próprio aparelho. Os dados do D6 (`sol-d6-*`) também
 são apagados pelo Sair da v13.
 
-**Dados que a v14 grava a mais** (todos apagados pelo Sair da v14): `sol-ditado-v1@<pessoa>` e `sol-ditado-dono-v1` (ditado por pessoa),
+**Dados que a v14 grava a mais:** `sol-ditado-v1@<pessoa>` (preferência "ligado" da pessoa: o Sair da v14 a GUARDA; só a autorização externa é apagada — correção do parecer D5, V14-4) e `sol-ditado-dono-v1` (ditado por pessoa),
 `sol_rascunho_guarda_v1` (rascunho guardado na sessão vencida, 30 min), `sol_anexos_subidos_v1` (sessionStorage, anexos já subidos)
 e o IndexedDB `sol-comparacao` (comparação do D6). Numa versão anterior eles ficam sem uso; `sol-ditado-v1@<pessoa>` não é lido
 pela v13, então o ditado volta a ser do aparelho (como era na v13).
@@ -36,3 +36,14 @@ pela v13, então o ditado volta a ser do aparelho (como era na v13).
 **Conferência depois de publicar:** `rf-versao` no endereço oficial; `/sw.js` com o texto do desligador, só na volta à v11;
 em um aparelho que já tinha o Estúdio, `navigator.serviceWorker.getRegistrations()` vazio depois da segunda visita.
 O teste `testes/parecer-d5/parecer.test.mjs` (R-1) prova o desligador em laboratório.
+
+
+## Etapa 7 do D6 (ramo `claude/d7-etapa7-v14`, depois de publicada)
+
+- Reverter: `bash paineis/reverter.sh v14` (mostra) e `--executar` (cria o ramo e o commit; publicar é decisão do Renato).
+  Se o merge não tiver "etapa 7" no título, passe `MERGE_E7=<merge>`. Só o D6: `git apply -R aprovacao-visual/integracao/sol-v14-correcoes.patch`.
+- Dados que a etapa 7 grava a mais: `sol_aprovacao_v1:<pessoa>:<proj>:<pedido>` (Aprovar; apagado no Sair), IndexedDB `sol-d6-armazem`
+  (imagens e áudios da marcação; apagado no Sair) e `sol-d6-estudio-atalhos-v1:<pessoa>` (atalhos da pessoa; FICA depois do Sair, E7-7).
+  Na v14 eles ficam sem uso. Antes de reverter, cada pessoa deve Sair.
+- `reverter.sh v13` agora recusa concluir "não há o que reverter" quando o main está numa versão mais nova e o merge da v14 não é achado
+  pelo título (parecer D5, V14-4): pede `MERGE_V14`.
