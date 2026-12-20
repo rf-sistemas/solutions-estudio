@@ -1,0 +1,197 @@
+# suíte de lacunas do D5 (solutions-tests a6a8300, validacao/d5-joana-estudio-c047563/testes/lacunas.test.mjs, sem alteração)
+# rodada sobre a proposta v2 do D4 (2ª missão). Cada ensaio do D5 passa quando o DEFEITO se confirma: falhar = defeito corrigido.
+# esperado: falham L01 L02 L03 L04 L06 L08 L09 L10 L11 L12 L15; L07 segue passando porque a proteção padrão continua (agora com aviso e 'repetir').
+✖ L01 [A-1] tarefa PTS de OUTRO projeto ligada por engano à demanda de outra pessoa: retornos vazam para o pedido (331.885338ms)
+✖ L02 [A-5] membro removido do projeto continua lendo e escrevendo no pedido (membro só conferido ao registrar) (131.766812ms)
+✖ L03 [A-6] projeto_membros com colunas diferentes das supostas (nenhum ramo do D7 cria a tabela): registrar QUEBRA para todos (98.275204ms)
+✖ L04 [A-4] reenvio DEPOIS de 10 min de um pedido_id que caiu na regra de provável duplicata cria demanda NOVA (135.386879ms)
+✔ L05 duplicidade: 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (2514.030254ms)
+✖ L06 [A-9] duplicidade: o mesmo texto com espaço interno diferente passa como pedido novo (77.59564ms)
+✔ L07 [A-9] mensagem legítima repetida (ex.: 'ok') em menos de 2 min é descartada em silêncio como duplicata (148.369863ms)
+✖ L08 [A-2] uma autorização do Motor vale para QUALQUER pedido do Motor que cite o protocolo, sem limite e sem prazo (74.794707ms)
+✖ L09 [A-3] guarda do Motor: sem protocolo, basta o corpo trazer autorizacao_motor:'explicita' (marca do cliente, sem Renato) (0.843345ms)
+✖ L10 Motor: autorizar_motor confia nos campos 'humano' e 'passkey_conferida' vindos do chamador service_role (sem prazo da passkey) (67.578868ms)
+✖ L11 [A-8] rede caiu no pedido A e a pessoa digita o pedido B: o pendente A é descartado sem aviso (1.610329ms)
+✖ L12 [A-7] linha do tempo: a situação depende de QUANDO alguém consultou (eventos entram na ordem da sincronização) (653.135435ms)
+✔ L13 protocolo determinístico e cadeia íntegra depois de todos os ensaios acima (126.402372ms)
+✔ L14 respostas: nenhuma operação devolve solicitante (uuid), texto_sha256, fonte, hash ou dados brutos (166.669529ms)
+✖ L15 [A-10] desde inválido vindo de outro chamador que não a rota derruba a operação (exceção, não 422) (62.363334ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 4
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4686.122084
+
+✖ failing tests:
+
+test at d5l/lacunas.test.mjs:18:1
+✖ L01 [A-1] tarefa PTS de OUTRO projeto ligada por engano à demanda de outra pessoa: retornos vazam para o pedido (331.885338ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'TSK-20261220-A5Y9HJ'
+  - ]
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'TSK-20261220-A5Y9HJ' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:33:1
+✖ L02 [A-5] membro removido do projeto continua lendo e escrevendo no pedido (membro só conferido ao registrar) (131.766812ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:45:1
+✖ L03 [A-6] projeto_membros com colunas diferentes das supostas (nenhum ramo do D7 cria a tabela): registrar QUEBRA para todos (98.275204ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /column "projeto" does not exist|column "pessoa" does not exist/. Input:
+  
+  ''
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /column "projeto" does not exist|column "pessoa" does not exist/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:54:1
+✖ L04 [A-4] reenvio DEPOIS de 10 min de um pedido_id que caiu na regra de provável duplicata cria demanda NOVA (135.386879ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:71:1
+✖ L06 [A-9] duplicidade: o mesmo texto com espaço interno diferente passa como pedido novo (77.59564ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:86:1
+✖ L08 [A-2] uma autorização do Motor vale para QUALQUER pedido do Motor que cite o protocolo, sem limite e sem prazo (74.794707ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:99:1
+✖ L09 [A-3] guarda do Motor: sem protocolo, basta o corpo trazer autorizacao_motor:'explicita' (marca do cliente, sem Renato) (0.843345ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   erro: 'o Motor pago está BLOQUEADO: só recebe pedido com protocolo autorizado pelo Renato (passkey) para este texto',
+  +   ok: false,
+  +   status: 428
+  -   ok: true,
+  -   via: 'confirmacao_explicita'
+    }
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ok: false, status: 428, erro: 'o Motor pago está BLOQUEADO: só recebe pedido com protocolo autorizado pelo Renato (passkey) para este texto' },
+    expected: { ok: true, via: 'confirmacao_explicita' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:106:1
+✖ L10 Motor: autorizar_motor confia nos campos 'humano' e 'passkey_conferida' vindos do chamador service_role (sem prazo da passkey) (67.578868ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:116:1
+✖ L11 [A-8] rede caiu no pedido A e a pessoa digita o pedido B: o pendente A é descartado sem aviso (1.610329ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:128:1
+✖ L12 [A-7] linha do tempo: a situação depende de QUANDO alguém consultou (eventos entram na ordem da sincronização) (653.135435ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_conversa'
+  - 'entregue'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_conversa',
+    expected: 'entregue',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d5l/lacunas.test.mjs:155:1
+✖ L15 [A-10] desde inválido vindo de outro chamador que não a rota derruba a operação (exceção, não 422) (62.363334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

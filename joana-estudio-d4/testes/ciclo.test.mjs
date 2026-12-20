@@ -1,27 +1,49 @@
-// D4 · Demanda nº 20 — o ciclo completo da demonstração, conferido (e a saída guardada em evidencias/saida-ciclo.txt).
+// D4 · Demanda nº 20 · 2ª missão — o ciclo completo da demonstração, conferido, em DOIS bancos limpos:
+//   d4ciclo    = base (ORDEM.txt de 51e61a1 + fictícios) + proposta
+//   d4v16ciclo = base16 (+ v16 do D1 e68da73: leitura v15, fila classificada, Central segura, trava d4_ordem_unica) + proposta
+// A-15: a saída só vai para evidencias/ com D4_EVIDENCIAS=1 (senão, para o diretório temporário); nada versionado é reescrito.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { executarCiclo } from "../demo/ciclo-completo.mjs";
-// banco LIMPO só para a demonstração: base (cadeia real + fictícios) + a proposta, sem o que os outros testes gravaram
-const P = process.env.D4_PSQL;
-execSync(`${P} -q -c "drop database if exists d4ciclo" -c "create database d4ciclo template base"`);
-execSync(`${P} -d d4ciclo -q -v ON_ERROR_STOP=1 -f ${fileURLToPath(new URL("../sql/d4_joana_estudio.sql", import.meta.url))}`);
 
-test("Z01 ciclo completo: pedido → protocolo → Joana → Maestro → impedimento → entrega → correção → nova entrega; Motor só autorizado", async () => {
-  const linhas = []; const r = await executarCiclo((l) => linhas.push(l), "d4ciclo");
-  writeFileSync(new URL("../evidencias/saida-ciclo.txt", import.meta.url), linhas.join("\n") + "\n");
-  assert.equal(r.r1.ok, false); assert.equal(r.r1.pendente, true);
-  assert.equal(r.r2.status, 201); assert.equal(r.r3.protocolo, r.prot); assert.equal(r.r4.protocolo, r.prot); assert.equal(r.duplicadas, 1);
+const P = process.env.D4_PSQL, SQL = fileURLToPath(new URL("../sql/d4_joana_estudio.sql", import.meta.url));
+const destino = process.env.D4_EVIDENCIAS === "1" ? fileURLToPath(new URL("../evidencias/", import.meta.url)) : mkdtempSync(join(tmpdir(), "d4-ciclo-"));
+const limpo = (db, base) => { execSync(`${P} -q -c "drop database if exists ${db}" -c "create database ${db} template ${base}"`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${SQL}`); };
+
+async function conferir(db, arquivo) {
+  const linhas = []; const r = await executarCiclo((l) => linhas.push(l), db);
+  writeFileSync(join(destino, arquivo), linhas.join("\n") + "\n");
+  assert.equal(r.e1.offline, true); assert.equal(r.r1b.protocolo, r.prot); assert.equal(r.duplicadas, 1);
+  assert.equal(r.invasor.status, 403);
+  assert.equal(r.img.content[1].type, "image"); assert.match(JSON.parse(r.voz.content[0].text).transcricao, /dentro do quadro/);
+  assert.equal(r.arquivos, 2); assert.equal(r.nov.filter((n) => n.tipo === "resposta_joana").length, 1);
+  assert.equal(r.enc2.ja_encaminhado, true); assert.deepEqual(r.tela.tarefas, [r.tarefa]); assert.equal(r.tela.trabalho, r.trab);
   const tipos = r.tela.eventos.map((e) => e.tipo);
-  for (const t of ["pedido", "resposta_joana", "mensagem_solicitante", "encaminhado", "andamento", "impedimento", "entrega", "correcao_solicitada", "motor_autorizado"]) assert.ok(tipos.includes(t), t);
-  assert.equal(tipos.filter((t) => t === "resposta_joana").length, 2);          // 1 do estudio_responder (repetido) + 1 do comentar_demanda
-  assert.equal(tipos.filter((t) => t === "correcao_solicitada").length, 2);     // D3 + Ana (dois toques = 1)
-  assert.equal(tipos.filter((t) => t === "entrega").length, 2);
-  assert.equal(r.tela.situacao, "entregue"); assert.deepEqual(r.tela.tarefas, [r.tarefa]);
-  assert.equal(r.c1.status, 201); assert.equal(r.c2.status, 200);
-  assert.equal(r.m1.status, 403); assert.equal(r.m2.status, 428); assert.equal(r.aj.status, 403); assert.equal(r.ar.status, 201); assert.equal(r.m3.ok, true);
+  for (const t of ["pedido", "mensagem_solicitante", "resposta_joana", "encaminhado", "andamento", "impedimento", "entrega", "correcao_solicitada", "motor_autorizado", "motor_uso"]) assert.ok(tipos.includes(t), t);
+  assert.equal(tipos.filter((t) => t === "correcao_solicitada").length, 2);     // D3 + Ana (toque duplo = 1; 3º toque pede confirmação)
+  assert.equal(tipos.filter((t) => t === "entrega").length, 2); assert.equal(tipos.filter((t) => t === "motor_uso").length, 1);
+  assert.ok(!tipos.includes("motor_recusado") && !tipos.includes("vinculo_recusado"));
+  assert.equal(r.tela.situacao, "entregue"); assert.equal(r.devolucao.at(-1).tipo, "entrega");
+  assert.equal(r.c1.status, 201); assert.equal(r.c2.status, 201); assert.equal(r.c3.confirmar, true);
+  assert.equal(r.m0.status, 428); assert.equal(r.m1.status, 403); assert.equal(r.aj.status, 403); assert.equal(r.ar.status, 201);
+  assert.equal(r.mOutro.status, 403); assert.equal(r.m2.ok, true); assert.equal(r.m2r.ok, true); assert.equal(r.m2r.repetido, true); assert.equal(r.m3.status, 403);
   assert.equal(r.cadeia.ok, true); assert.equal(r.pedidosMotor, 0);
+  const ems = r.tela.eventos.map((e) => Date.parse(e.em)); assert.deepEqual(ems, [...ems].sort((a, b) => a - b));   // A-7
+  return r;
+}
+
+test("Z01 ciclo completo (base 51e61a1): pedido → protocolo → anexos/D6 → Joana → Maestro → impedimento → entrega → correção → devolução; Motor só autorizado", async () => {
+  limpo("d4ciclo", "base"); await conferir("d4ciclo", "saida-ciclo.txt");
+});
+
+test("Z02 o MESMO ciclo sobre a candidata v16 do D1 (e68da73), com a trava d4_ordem_unica ativa", { skip: process.env.D4_V16 !== "1" && "v16 ausente" }, async () => {
+  limpo("d4v16ciclo", "base16"); await conferir("d4v16ciclo", "saida-ciclo-v16.txt");
+  // a trava da v16 continua valendo: a mesma finalidade com ordem viva é recusada
+  const sem = execSync(`${P} -d d4v16ciclo -At -c "select count(*) from pg_trigger where tgname = 'd4_ordem_unica'"`, { encoding: "utf8" }).trim();
+  assert.equal(sem, "1");
 });

@@ -1,19 +1,21 @@
+diff --git a/supabase/functions/estudio-motor/index.ts b/supabase/functions/estudio-motor/index.ts
+index ae256d0..4f22690 100644
 --- a/supabase/functions/estudio-motor/index.ts
 +++ b/supabase/functions/estudio-motor/index.ts
 @@ -7,6 +7,7 @@
  // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
  import { motorAceita } from "./bloqueio_sol.ts";   // K4K2A3 · C3: SOL nunca pelo Motor pago
-+import { motorPodeReceber } from "../../../joana-estudio-d4/motor/guarda-motor.ts";   // D4 · Demanda 20 · item 6
++import { motorPodeReceber, consumirPeloBanco } from "../../../joana-estudio-d4/motor/guarda-motor.ts";   // D4 · Demanda 20 · 2ª missão: Motor bloqueado por padrão
  
  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
  // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
-@@ -225,6 +226,8 @@
+@@ -225,6 +226,8 @@ Deno.serve(async (req) => {
      if (b.acao === "abrir") return J(await abrir(b.projeto));
      if (b.acao === "pedido") {
        const ac = motorAceita(b.projeto); if (!ac.ok) return J({ erro: ac.erro }, ac.status);   // antes de chave, IA ou banco
-+      const au = await motorPodeReceber(b, async (protocolo) => { const { data, error } = await sb.rpc("estudio_joana", { op: "pode_motor", p: { protocolo } }); if (error) throw error; return data; });
-+      if (!au.ok) return J({ erro: au.erro }, au.status);   // D4 · Demanda 20: sem autorização explícita, nada vai ao Motor pago
++      const au = await motorPodeReceber(b, consumirPeloBanco(sb));   // D4 · Demanda 20: só protocolo autorizado pelo Renato (texto, usos e validade); antes de chave, IA ou banco
++      if (!au.ok) return J({ erro: au.erro }, au.status);
        if (!CHAVE_IA || !GH) return J({ erro: "Motor ainda não ligado (faltam as chaves)" }, 400);
        const texto = String(b.texto || "").trim().slice(0, 4000); if (!texto) return J({ erro: "pedido vazio" }, 400);
        // pedido em aberto no projeto: a nova mensagem vira AJUSTE dele; senão abre um novo

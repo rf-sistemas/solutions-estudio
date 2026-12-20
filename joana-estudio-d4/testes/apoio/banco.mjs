@@ -2,11 +2,13 @@
 // As ações da Joana e do Maestro usam as MESMAS operações que o MCP 51e61a1 usa (comentar_demanda = insert em demanda_eventos;
 // pts_criar_tarefa = pts_hml_joana('criar'); ordem_emitir = pts_central('emitir') depois de conferida a assinatura; fases = pts_central('fase')).
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 export const PSQL = process.env.D4_PSQL;
 if (!PSQL) throw new Error("rode pelo testes/rodar.sh (D4_PSQL ausente)");
 export const ANA = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", CARLA = "00000000-0000-4000-a000-00000000c003";
 const q = (s) => s.replace(/\$j\$/g, "$ j$");
-export function banco(db = "d4") {
+export const DB = process.env.D4_DB || "d4";   // rodar.sh roda as suítes de banco em d4 (base 51e61a1) e em d4v16 (v16 e68da73)
+export function banco(db = DB) {
   const run = (sql, fx = true) => execSync(`${PSQL} -d ${db} -At -q -v ON_ERROR_STOP=1 -f -`, { input: (fx ? "set pts_hml.fixture_local = on;\n" : "") + sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
   const js = (sql, fx) => JSON.parse(run(sql, fx).split("\n").pop());
   const tenta = (sql) => { try { return { ok: true, v: run(sql, false) }; } catch (e) { return { ok: false, erro: String(e.stderr || e.message) }; } };
@@ -14,12 +16,23 @@ export function banco(db = "d4") {
   const rpcAsync = async (op, p) => rpc(op, p);
   // ---- o que a Joana faz hoje pelo MCP 51e61a1 ----
   const comentarDemanda = (demanda, texto) => run(`insert into public.demanda_eventos (demanda, por, texto) values (${Number(demanda)}, 'joana', $j$${q(texto)}$j$)`);
-  const criarTarefa = (demanda, executor = "dev1-claude", revisor = "revisor-auto") =>
-    js(`select public.pts_hml_joana('criar', $j$${q(JSON.stringify({ titulo: "Pedido do Estúdio (fictício)", executor, revisor, projeto: "teste", demanda }))}$j$::jsonb)`);
+  // pts_criar_tarefa como a Joana faz hoje; com `protocolo`, ele vai na descrição (A-1: só assim a tarefa se liga ao pedido sozinha)
+  const criarTarefa = (demanda, { protocolo, executor = "dev1-claude", revisor = "revisor-auto", projeto = "teste", descricao } = {}) =>
+    js(`select public.pts_hml_joana('criar', $j$${q(JSON.stringify({ titulo: "Pedido do Estúdio (fictício)", executor, revisor, projeto, demanda,
+      ...(descricao || protocolo ? { descricao: descricao ?? `Pedido do Solutions Estúdio ${protocolo}.` } : {}) }))}$j$::jsonb)`);
+  // autorização do Motor como o servidor montaria depois de conferir a passkey do Renato (a passkey em si é SIMULADA no laboratório)
+  const corpoMotor = (protocolo, projeto, texto, usos = 1, horas = 1, em = new Date().toISOString()) =>
+    ({ em, corpo: `ESTUDIO-MOTOR-AUTORIZA/2 ${protocolo} ${projeto} ${createHash("sha256").update(String(texto).trim()).digest("hex")} ${usos} ${horas} ${em}` });
+  const autorizarMotor = (protocolo, projeto, texto, { usos = 1, horas = 1, humano = "renato.couto", em } = {}) => {
+    const c = corpoMotor(protocolo, projeto, texto, usos, horas, em);
+    return rpc("autorizar_motor", { protocolo, humano, passkey_conferida: true, texto, usos, horas, em: c.em, corpo: c.corpo });
+  };
   const A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   const novaOrdem = () => "ORD-20261220-" + Array.from({ length: 8 }, () => A[Math.floor(Math.random() * 32)]).join("");
-  const emitir = (tarefa, para = "dev1-claude", tipo = "executar", texto = "executar o pedido do Estúdio (fictício)") => {
+  // [finalidade: …] no início do texto (convenção da v16 e68da73: a trava d4_ordem_unica usa agente + tarefa + finalidade)
+  const emitir = (tarefa, para = "dev1-claude", tipo = "executar", texto0 = "executar o pedido do Estúdio (fictício)") => {
     const oid = novaOrdem();
+    const texto = /^\s*\[finalidade:/i.test(texto0) ? texto0 : `[finalidade: f${createHash("sha256").update(texto0).digest("hex").slice(0, 8)}] ${texto0}`;
     const r = js(`select public.pts_central('emitir', jsonb_build_object('conferida', true, 'origem', 'joana_mcp', 'humano', 'joana', 'assinatura', '{}'::jsonb,
       'ord', jsonb_build_object('versao','ORD/1','ordem_id','${oid}','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${para}','tipo','${tipo}',
       'tarefa','${tarefa}','texto',$j$${q(texto)}$j$,'emitida_em',now(),'expira_em',now() + interval '6 hours')))`);
@@ -31,7 +44,7 @@ export function banco(db = "d4") {
   const parecerD3 = (tarefa, resultado, commit) =>
     js(`select pts_hml.registrar_evento('d3-hml', '${tarefa}', (select seq + 1 from pts_hml.tarefas where id = '${tarefa}'), 'desenvolvedor-3', now(),
       jsonb_build_object('tipo','nota','texto',$j$[D3] PARECER/1 ${resultado} ${commit}\nparecer fictício$j$), null)`);
-  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, emitir, fase, parecerD3 };
+  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3 };
 }
 export const hex = (n) => [...Array(n)].map(() => Math.floor(Math.random() * 16).toString(16)).join("");
 export const pid = () => "ped-" + hex(24);

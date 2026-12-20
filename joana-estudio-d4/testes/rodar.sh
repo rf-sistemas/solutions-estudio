@@ -1,7 +1,17 @@
 #!/bin/bash
 # D4 · Demanda nº 20 — roda tudo num Postgres 16 descartável. Uso (da raiz do repositório): bash joana-estudio-d4/testes/rodar.sh
+#   PORTA=…        porta do Postgres descartável (padrão 55620; as mutações usam 55630 — A-15: suítes em paralelo não se cruzam)
+#   D4_EVIDENCIAS=1 grava as saídas em joana-estudio-d4/evidencias/ (sem isso, nada versionado é reescrito — A-15)
+# 1ª rodada: todas as suítes no banco d4 (cadeia oficial de 51e61a1). 2ª rodada: as suítes de BANCO de novo no d4v16 (candidata v16 do
+# D1 e68da73, com a trava d4_ordem_unica) — compatibilidade (item 5). O ciclo completo roda nos dois (ciclo.test.mjs Z01/Z02).
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"
 source joana-estudio-d4/testes/base.sh
 export D4_PSQL="$PSQL"
-node --test --test-concurrency=1 --test-reporter=spec joana-estudio-d4/testes/*.test.mjs ${D4_SO:-}
+T=joana-estudio-d4/testes
+echo "== rodada 1: banco d4 (base 51e61a1) =="
+D4_DB=d4 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/componentes.test.mjs $T/ciclo.test.mjs ${D4_SO:-}
+if [ "${D4_V16:-}" = 1 ]; then
+  echo "== rodada 2: banco d4v16 (candidata v16 e68da73) =="
+  D4_DB=d4v16 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs ${D4_SO:-}
+fi

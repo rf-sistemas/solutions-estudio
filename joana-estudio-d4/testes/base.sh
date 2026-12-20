@@ -26,4 +26,17 @@ $PSQL -d base -q -v ON_ERROR_STOP=1 -f "$R/supabase/pts_hml_janela2_g1eb1t.sql" 
 $PSQL -d base -q -v ON_ERROR_STOP=1 -f "$D4/testes/apoio/10_ficticios.sql" >/dev/null
 $PSQL -q -c "create database d4 template base"
 $PSQL -d d4 -q -v ON_ERROR_STOP=1 -f "$D4/sql/d4_joana_estudio.sql" >/dev/null 2>"$TMP/err" || { echo "erro na proposta"; grep -v NOTICE "$TMP/err" | head -5; exit 1; }
-echo "== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql"
+# compatibilidade com a candidata v16 do D1 (e68da73): base16 = base + leitura v15 da v16 + SQL do D4 que a v16 integrou (fila classificada,
+# Central segura e trava d4_ordem_unica). Lidos direto do commit (git show), sem copiar nem alterar. d4v16 = base16 + esta proposta.
+if git -C "$R" cat-file -e e68da73 2>/dev/null; then
+  $PSQL -q -c "create database base16 template base"
+  for f in supabase/pts_hml_v15_leitura_mcp.sql autonomia-d4/sql/d4_fila_classificada.sql autonomia-d4/sql/d4_central_seguro.sql autonomia-d4/sql/d4_ordem_unica.sql; do
+    git -C "$R" show "e68da73:$f" | $PSQL -d base16 -q -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$TMP/err" || { echo "erro em e68da73:$f"; grep -v NOTICE "$TMP/err" | head -3; exit 1; }
+  done
+  $PSQL -q -c "create database d4v16 template base16"
+  $PSQL -d d4v16 -q -v ON_ERROR_STOP=1 -f "$D4/sql/d4_joana_estudio.sql" >/dev/null 2>"$TMP/err" || { echo "erro na proposta sobre a v16"; grep -v NOTICE "$TMP/err" | head -5; exit 1; }
+  export D4_V16=1
+else
+  echo "aviso: commit e68da73 (v16 do D1) ausente — rode 'git fetch origin claude/d1-v16-candidata'; o ciclo na v16 será pulado"
+fi
+echo "== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 (e68da73) + proposta"

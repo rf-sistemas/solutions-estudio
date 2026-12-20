@@ -1,0 +1,21 @@
+diff --git a/supabase/functions/estudio-motor/index.ts b/supabase/functions/estudio-motor/index.ts
+index e393a87..25ccdaa 100644
+--- a/supabase/functions/estudio-motor/index.ts
++++ b/supabase/functions/estudio-motor/index.ts
+@@ -6,6 +6,7 @@
+ // quando o operador toca em "Aprovar e publicar". Se o sistema mudou por fora no meio, a publicação é recusada.
+ // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
++import { motorPodeReceber, consumirPeloBanco } from "../../../joana-estudio-d4/motor/guarda-motor.ts";   // D4 · Demanda 20 · 2ª missão: Motor bloqueado por padrão
+ 
+ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+ // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
+@@ -220,6 +221,8 @@ Deno.serve(async (req) => {
+     const b = await req.json();
+     if (b.acao === "abrir") return J(await abrir(b.projeto));
+     if (b.acao === "pedido") {
++      const au = await motorPodeReceber(b, consumirPeloBanco(sb));   // D4 · Demanda 20: só protocolo autorizado pelo Renato (texto, usos e validade); antes de chave, IA ou banco
++      if (!au.ok) return J({ erro: au.erro }, au.status);
+       if (!CHAVE_IA || !GH) return J({ erro: "Motor ainda não ligado (faltam as chaves)" }, 400);
+       const texto = String(b.texto || "").trim().slice(0, 4000); if (!texto) return J({ erro: "pedido vazio" }, 400);
+       // pedido em aberto no projeto: a nova mensagem vira AJUSTE dele; senão abre um novo

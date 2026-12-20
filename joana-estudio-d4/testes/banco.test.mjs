@@ -3,9 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
-import { banco, ANA, BRUNO, CARLA, pid, hex, PSQL } from "./apoio/banco.mjs";
+import { banco, DB, ANA, BRUNO, CARLA, pid, hex, PSQL } from "./apoio/banco.mjs";
 
-const b = banco("d4");
+const b = banco();
 const reg = (o = {}) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: ANA, solicitante_nome: "Ana Fictícia", texto: "Preciso de um relatório de entregas por semana " + hex(6), ...o });
 const idem = (p = "msg") => p + "-" + hex(24);
 
@@ -15,9 +15,9 @@ test("B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solic
   const d = b.js(`select row_to_json(d) from public.demandas d where id = ${r.demanda}`);
   assert.equal(d.projeto, "teste"); assert.equal(d.origem, "estudio"); assert.equal(d.status, "registrada");
   const pd = b.js(`select row_to_json(p) from estudio_joana.pedidos p where protocolo = '${r.protocolo}'`);
-  assert.equal(pd.solicitante, ANA); assert.equal(pd.demanda, r.demanda); assert.equal(pd.motor_autorizado, false); assert.equal(pd.canal, "joana");
+  assert.equal(pd.solicitante, ANA); assert.equal(pd.demanda, r.demanda); assert.equal(pd.canal, "joana"); assert.equal("motor_autorizado" in pd, false);
   const ev = b.run(`select texto from public.demanda_eventos where demanda = ${r.demanda}`);
-  assert.match(ev, new RegExp(r.protocolo)); assert.match(ev, /Motor pago: NÃO autorizado/); assert.match(ev, /Ana Fictícia/);
+  assert.match(ev, new RegExp(r.protocolo)); assert.match(ev, /Motor pago: BLOQUEADO/); assert.match(ev, /Ana Fictícia/);
 });
 
 test("B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo", () => {
@@ -57,7 +57,7 @@ test("B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 
   const p = pid(), t = "Pedido concorrente " + hex(8);
   // cada sessão segura a transação aberta 0,4 s depois de registrar: as 12 se sobrepõem de verdade
   const sql = `begin; select public.estudio_joana('registrar', '${JSON.stringify({ pedido_id: p, projeto: "teste", solicitante: ANA, solicitante_nome: "Ana", texto: t })}'::jsonb); select pg_sleep(0.4); commit;`;
-  const out = execSync(`for i in $(seq 1 12); do ${PSQL} -d d4 -At -q -c "${sql.replace(/"/g, '\\"')}" 2>&1 & done; wait`, { shell: "/bin/bash", encoding: "utf8" });
+  const out = execSync(`for i in $(seq 1 12); do ${PSQL} -d ${DB} -At -q -c "${sql.replace(/"/g, '\\"')}" 2>&1 & done; wait`, { shell: "/bin/bash", encoding: "utf8" });
   const rs = out.trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
   assert.equal(rs.length, 12); assert.equal(new Set(rs.map((r) => r.protocolo)).size, 1);
   assert.equal(rs.filter((r) => r.status === 201).length, 1);
@@ -95,7 +95,7 @@ test("B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andament
   b.comentarDemanda(r.demanda, "Entendi. Vou encaminhar ao Maestro.");                  // comentar_demanda
   let c = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
   assert.equal(c.situacao, "em_conversa"); assert.equal(c.eventos.at(-1).autor, "joana");
-  const t = b.criarTarefa(r.demanda); assert.equal(t.status, 201);                        // pts_criar_tarefa(demanda)
+  const t = b.criarTarefa(r.demanda, { protocolo: r.protocolo }); assert.equal(t.status, 201);   // pts_criar_tarefa(demanda) com o protocolo na descrição
   const o = b.emitir(t.tarefa); assert.equal(o.status, 201, JSON.stringify(o));           // ordem_emitir
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) assert.equal(b.fase(o.codigo, f).status, 201);
   c = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
@@ -120,7 +120,7 @@ test("B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andament
 test("B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção", () => {
   const r = reg(), i = idem("cor");
   assert.equal(b.rpc("pedir_correcao", { protocolo: r.protocolo, solicitante: ANA, idem: i, texto: "o total está errado" }).status, 409);
-  const t = b.criarTarefa(r.demanda), o = b.emitir(t.tarefa);
+  const t = b.criarTarefa(r.demanda, { protocolo: r.protocolo }), o = b.emitir(t.tarefa);
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) b.fase(o.codigo, f);
   b.fase(o.codigo, "conclusao", "entregue (fictício)");
   const c1 = b.rpc("pedir_correcao", { protocolo: r.protocolo, solicitante: ANA, idem: i, texto: "o total está errado" });
@@ -138,7 +138,7 @@ test("B09 correção: o solicitante pede (só depois da entrega) e o parecer rep
 });
 
 test("B10 nota de outro emissor imitando parecer do D3 NÃO vira correção", () => {
-  const r = reg(), t = b.criarTarefa(r.demanda);
+  const r = reg(), t = b.criarTarefa(r.demanda, { protocolo: r.protocolo });
   b.js(`select public.pts_hml_joana('nota', '{"tarefa":"${t.tarefa}","texto":"[D3] PARECER/1 reprovado ${"d".repeat(40)}"}')`);
   assert.equal(b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA }).eventos.filter((e) => e.tipo === "correcao_solicitada").length, 0);
   // defesa em profundidade: mesmo que uma linha com ator desenvolvedor-3 entre por outro emissor, não vira correção
@@ -162,19 +162,29 @@ test("B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente
   assert.equal(b.rpc("conversa", { protocolo: r.protocolo, leitor: "joana" }).status, 200);
 });
 
-test("B12 Motor pago: bloqueado por padrão; só o Renato, com passkey conferida sobre o protocolo, autoriza", () => {
-  const r = reg();
+test("B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora", () => {
+  const r = reg(), texto = "Gerar o relatório semanal pelo Motor (fictício)";
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).pode, false);
   assert.equal(b.rpc("pode_motor", { protocolo: "DEM-20261220-ZZZZZZZZ" }).pode, false);
-  assert.equal(b.rpc("autorizar_motor", { protocolo: r.protocolo, humano: "joana", passkey_conferida: true, corpo: "ESTUDIO-MOTOR-AUTORIZA/1 " + r.protocolo }).status, 403);
-  assert.equal(b.rpc("autorizar_motor", { protocolo: r.protocolo, humano: "renato.couto", corpo: "ESTUDIO-MOTOR-AUTORIZA/1 " + r.protocolo }).status, 403);
-  assert.equal(b.rpc("autorizar_motor", { protocolo: r.protocolo, humano: "renato.couto", passkey_conferida: true, corpo: "ESTUDIO-MOTOR-AUTORIZA/1 DEM-20261220-OUTRO000" }).status, 403);
+  const c = b.corpoMotor(r.protocolo, "teste", texto);
+  const base = { protocolo: r.protocolo, humano: "renato.couto", passkey_conferida: true, texto, usos: 1, horas: 1, em: c.em, corpo: c.corpo };
+  assert.equal(b.rpc("autorizar_motor", { ...base, humano: "joana" }).status, 403);
+  assert.equal(b.rpc("autorizar_motor", { ...base, passkey_conferida: false }).status, 403);
+  assert.equal(b.rpc("autorizar_motor", { ...base, corpo: c.corpo.replace("teste", "demo-cliente") }).status, 403);   // outro projeto
+  assert.equal(b.rpc("autorizar_motor", { ...base, texto: texto + " e mais" }).status, 403);                         // outro texto
+  assert.equal(b.rpc("autorizar_motor", { ...base, usos: 2 }).status, 403);                                           // usos fora do assinado
+  assert.equal(b.rpc("autorizar_motor", { ...base, usos: 4, corpo: b.corpoMotor(r.protocolo, "teste", texto, 4, 1, c.em).corpo }).status, 422);
+  assert.equal(b.rpc("autorizar_motor", { ...base, horas: 25, corpo: b.corpoMotor(r.protocolo, "teste", texto, 1, 25, c.em).corpo }).status, 422);
+  const velho = new Date(Date.now() - 11 * 60e3).toISOString();
+  assert.equal(b.rpc("autorizar_motor", { ...base, em: velho, corpo: b.corpoMotor(r.protocolo, "teste", texto, 1, 1, velho).corpo }).status, 422);   // passkey velha
+  assert.equal(b.rpc("autorizar_motor", { ...base, em: "2026-13-45T99:99:99Z" }).status, 422);                         // hora ilegível não derruba
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).pode, false);
-  assert.equal(b.rpc("autorizar_motor", { protocolo: r.protocolo, humano: "renato.couto", passkey_conferida: true, corpo: "ESTUDIO-MOTOR-AUTORIZA/1 " + r.protocolo }).status, 201);
-  assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).pode, true);
-  // a autorização não muda a situação do pedido e fica no histórico
-  const c = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
-  assert.equal(c.situacao, "recebido"); assert.ok(c.eventos.some((e) => e.tipo === "motor_autorizado")); assert.equal(c.motor_autorizado, true);
+  const a = b.rpc("autorizar_motor", base); assert.equal(a.status, 201, JSON.stringify(a)); assert.equal(a.usos, 1);
+  assert.equal(b.rpc("autorizar_motor", base).status, 200);                                                           // a mesma passkey de novo: nada novo
+  const p = b.rpc("pode_motor", { protocolo: r.protocolo }); assert.equal(p.pode, true); assert.equal(p.restante, 1);
+  const cv = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
+  assert.equal(cv.situacao, "recebido"); assert.ok(cv.eventos.some((e) => e.tipo === "motor_autorizado" && e.restante === 1)); assert.equal(cv.motor.autorizado, true);
+  assert.ok(!cv.eventos.some((e) => e.tipo === "motor_recusado"));                                                   // recusas internas não vão à tela do solicitante
 });
 
 test("B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada", () => {
@@ -195,11 +205,17 @@ test("B14 navegador (anon/authenticated) não lê as tabelas nem chama a funçã
   assert.ok(b.tenta("set role service_role; select public.estudio_joana('pode_motor', '{\"protocolo\":\"DEM-20261220-AAAAAAAA\"}');").ok);
 });
 
-test("B15 membros do projeto: quando a tabela do D7 existir, só membro pede", () => {
-  b.run("create table public.projeto_membros (projeto text, pessoa uuid, papel text); insert into public.projeto_membros values ('teste', '" + BRUNO + "', 'desenvolvimento');", false);
+test("B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado", () => {
+  b.run("create table public.projeto_membros (projeto text, pessoa uuid, papel text); insert into public.projeto_membros values ('teste', '" + BRUNO + "', 'desenvolvimento'), ('teste', '" + CARLA + "', 'leitura');", false);
   try {
     assert.equal(reg().status, 403);
-    assert.equal(reg({ solicitante: BRUNO, solicitante_nome: "Bruno" }).status, 201);
+    const rb = reg({ solicitante: BRUNO, solicitante_nome: "Bruno" }); assert.equal(rb.status, 201);
+    assert.equal(reg({ solicitante: CARLA, solicitante_nome: "Carla" }).status, 403);                         // leitura não cria pedido
+    assert.match(reg({ solicitante: CARLA, solicitante_nome: "Carla" }).erro, /leitura não pode criar/);
+  } finally { b.run("drop table public.projeto_membros;", false); }
+  b.run("create table public.projeto_membros (projeto_id text, usuario_id uuid);", false);
+  try {
+    const r = reg(); assert.equal(r.status, 503); assert.match(r.erro, /fora do contrato/);
   } finally { b.run("drop table public.projeto_membros;", false); }
 });
 
@@ -209,7 +225,7 @@ test("B16 a proposta não altera nada existente e a volta remove só o que criou
   assert.ok(!/create or replace function (pts_hml|public)\.(?!estudio_joana\b)/i.test(sql));
   const semComentario = sql.replace(/--.*$/gm, "");
   assert.ok(!/pts_central\s*\(|net\.http|anthropic/i.test(semComentario)); assert.ok(!/estudio-motor/.test(semComentario));
-  b.run(`drop database if exists d4volta`, false); b.run(`create database d4volta template d4`, false);
+  b.run(`drop database if exists d4volta`, false); b.run(`create database d4volta template ${DB}`, false);
   const v = banco("d4volta");
   const antes = v.run("select count(*) from public.demandas");
   v.run(execSync(`cat ${new URL("../sql/d4_joana_estudio_volta.sql", import.meta.url).pathname}`, { encoding: "utf8" }), false);

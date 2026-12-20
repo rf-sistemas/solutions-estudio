@@ -6,6 +6,8 @@ import { criarCliente, escolherCanal } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { ferramentasJoanaEstudio, idemPadrao } from "../mcp/joana-estudio.ts";
 import { motorPodeReceber } from "../motor/guarda-motor.ts";
+import { criarCanalJoanaD4, deMensagemD6, deDataUrl } from "../adaptador/canal-joana-d4.mjs";
+import { createHash } from "node:crypto";
 
 const memoria = () => { const m = new Map(); return { ler: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), pôr: (k, v) => (v === null ? m.delete(k) : m.set(k, JSON.stringify(v))), m }; };
 let semente = 0; const aleatorio = (n) => Uint8Array.from({ length: n }, () => (semente = (semente * 1103515245 + 12345) & 0xff));
@@ -35,17 +37,17 @@ test("C01 segundo toque no mesmo instante = UMA chamada e o mesmo protocolo", as
 test("C02 perda de conexão: o pendente fica e o reenvio usa o MESMO pedido_id (nada duplica)", async () => {
   const s = servidor({ falhas: 2 }), g = memoria(), c = criarCliente({ chamar: s.chamar, guarda: g, aleatorio });
   const r1 = await c.enviarPedido({ projeto: "teste", texto: "Pedido com rede ruim" });
-  assert.equal(r1.ok, false); assert.equal(r1.pendente, true); assert.ok(g.ler("joana_pendente:teste"));
+  assert.equal(r1.ok, false); assert.equal(r1.pendente, true); assert.equal(g.ler("joana_pendentes:teste").length, 1);
   const r2 = await c.enviarPedido({ projeto: "teste", texto: "Pedido com rede ruim" }); assert.equal(r2.ok, false);
   const r3 = await c.enviarPedido({ projeto: "teste", texto: "Pedido com rede ruim" }); assert.equal(r3.ok, true);
   assert.equal(new Set(s.chamadas.map((x) => x.corpo.pedido_id)).size, 1); assert.equal(s.vistos.size, 1);
-  assert.equal(g.ler("joana_pendente:teste"), null);
+  assert.equal(g.ler("joana_pendentes:teste"), null);
 });
 
 test("C03 recarregar a página: um cliente NOVO com a mesma memória retoma o pendente com o mesmo pedido_id", async () => {
   const s = servidor({ falhas: 1 }), g = memoria();
   await criarCliente({ chamar: s.chamar, guarda: g, aleatorio }).enviarPedido({ projeto: "teste", texto: "Pedido antes do F5" });
-  const id1 = g.ler("joana_pendente:teste").pedido_id;
+  const id1 = g.ler("joana_pendentes:teste")[0].pedido_id;
   const r = await criarCliente({ chamar: s.chamar, guarda: g, aleatorio }).retomar("teste");   // "depois do F5"
   assert.ok(r.ok); assert.equal(s.chamadas.at(-1).corpo.pedido_id, id1);
   assert.equal((await criarCliente({ chamar: s.chamar, guarda: g, aleatorio }).retomar("teste")).nada, true);
@@ -54,8 +56,8 @@ test("C03 recarregar a página: um cliente NOVO com a mesma memória retoma o pe
 test("C04 texto diferente = pedido novo; recusa 4xx limpa o pendente; 5xx mantém", async () => {
   const g = memoria(); let st = 422;
   const c = criarCliente({ chamar: async () => ({ status: st, j: { erro: "x" } }), guarda: g, aleatorio });
-  assert.equal((await c.enviarPedido({ projeto: "teste", texto: "Um pedido recusado" })).pendente, false); assert.equal(g.ler("joana_pendente:teste"), null);
-  st = 503; assert.equal((await c.enviarPedido({ projeto: "teste", texto: "Um pedido com servidor fora" })).pendente, true); assert.ok(g.ler("joana_pendente:teste"));
+  assert.equal((await c.enviarPedido({ projeto: "teste", texto: "Um pedido recusado" })).pendente, false); assert.equal(g.ler("joana_pendentes:teste"), null);
+  st = 503; assert.equal((await c.enviarPedido({ projeto: "teste", texto: "Um pedido com servidor fora" })).pendente, true); assert.equal(g.ler("joana_pendentes:teste").length, 1);
   assert.equal((await c.enviarPedido({ projeto: "teste", texto: "curto" })).status, 422);
 });
 
@@ -76,13 +78,14 @@ test("C06 o cliente só conhece a rota do Estúdio: nenhuma chamada ao Motor", a
   assert.ok(!/estudio-motor|anthropic|acao\s*:\s*"pedido"/.test(fonte));
 });
 
-test("C07 escolherCanal: Automático e Joana vão ao canal Joana; Motor só autorizado; SOL nunca ao Motor", () => {
+test("C07 escolherCanal: Automático e Joana vão ao canal Joana; Motor só com protocolo (o servidor confere a autorização); SOL nunca", () => {
   assert.equal(escolherCanal({ ia: "auto", projeto: "teste" }).canal, "joana");
   assert.equal(escolherCanal({ ia: "joana", projeto: "teste" }).canal, "joana");
   assert.equal(escolherCanal({ ia: "motor", projeto: "teste" }).canal, "bloqueado");
-  assert.equal(escolherCanal({ ia: "motor", projeto: "teste", motorAutorizado: "sim" }).canal, "bloqueado");
-  assert.equal(escolherCanal({ ia: "motor", projeto: "teste", motorAutorizado: true }).canal, "motor");
-  assert.equal(escolherCanal({ ia: "motor", projeto: "sol", motorAutorizado: true }).canal, "pts_sol");
+  assert.equal(escolherCanal({ ia: "motor", projeto: "teste", motorAutorizado: true }).canal, "bloqueado");   // a marca antiga não vale mais (A-3)
+  assert.equal(escolherCanal({ ia: "motor", projeto: "teste", protocolo: "DEM-1" }).canal, "bloqueado");
+  assert.equal(escolherCanal({ ia: "motor", projeto: "teste", protocolo: PROT }).canal, "motor");
+  assert.equal(escolherCanal({ ia: "motor", projeto: "sol", protocolo: PROT }).canal, "pts_sol");
 });
 
 const U = { id: "00000000-0000-4000-a000-00000000a001", nome: "Ana Fictícia" };
@@ -107,7 +110,9 @@ test("R02 rota: conversa, mensagens, correções, meus pedidos; nada de leitor j
   assert.deepEqual(rpc.v.map((x) => x.op), ["conversa", "mensagem", "pedir_correcao", "meus_pedidos"]);
   assert.ok(rpc.v.every((x) => x.p.solicitante === U.id && !("leitor" in x.p)));
   assert.equal(rpc.v[0].p.desde, 4);
-  assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}?desde=-9`, null, U, rpc)).status, 200); assert.equal(rpc.v.at(-1).p.desde, 0);
+  const nv = rpc.v.length;
+  for (const d of ["-9", "abc", "1.5", "9".repeat(16)]) assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}?desde=${d}`, null, U, rpc)).status, 422, d);   // A-10
+  assert.equal(rpc.v.length, nv);
   assert.equal((await rotaEstudioJoana("POST", `/estudio/v1/pedidos/${PROT}/motor`, "{}", U, rpc)).status, 404);
   assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/xx`, null, U, rpc)).status, 422);
   assert.equal((await rotaEstudioJoana("GET", `/outra`, null, U, rpc)).status, 404);
@@ -117,40 +122,244 @@ test("R02 rota: conversa, mensagens, correções, meus pedidos; nada de leitor j
   assert.ok(!/estudio-motor|anthropic|import /.test(fonte));
 });
 
+
+// ---------------- 2ª missão ----------------
+const shaHex = (b) => createHash("sha256").update(b).digest("hex");
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("imagem ficticia")]);
+const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from("audio ficticio")]);
+
+test("C08 A-8: a rede cai no pedido A e a pessoa escreve o B — o A NÃO some: fica na fila, aparece em pendentes() e retomar() envia", async () => {
+  let rede = false; const enviados = [];
+  const g = memoria(), c = criarCliente({ guarda: g, aleatorio, chamar: async (m, cam, corpo) => { if (!rede) throw new Error("offline"); enviados.push(corpo); return { status: 201, j: { protocolo: "DEM-20261220-" + String(enviados.length).padStart(8, "0") } }; } });
+  assert.equal((await c.enviarPedido({ projeto: "teste", texto: "Pedido A importante" })).pendente, true);
+  rede = true;
+  const b = await c.enviarPedido({ projeto: "teste", texto: "Pedido B diferente" });
+  assert.equal(b.ok, true); assert.equal(b.pendentes, 1);                                // a tela avisa: 1 pedido aguardando
+  assert.deepEqual(c.pendentes("teste").map((x) => x.texto), ["Pedido A importante"]);
+  const r = await c.retomar("teste"); assert.equal(r.ok, true); assert.equal(r.resultados.length, 1);
+  assert.deepEqual(enviados.map((x) => x.texto), ["Pedido B diferente", "Pedido A importante"]);
+  assert.equal(c.pendentes("teste").length, 0); assert.equal((await c.retomar("teste")).nada, true);
+});
+
+test("C09 A-8: vários pendentes por projeto, cada um com o seu pedido_id; o formato antigo (um pendente) é migrado para a fila", async () => {
+  const g = memoria(); g.pôr("joana_pendente:teste", { pedido_id: "ped-" + "a".repeat(24), texto: "Pedido de antes da atualização" });
+  const s = servidor({ falhas: 2 }), c = criarCliente({ chamar: s.chamar, guarda: g, aleatorio });
+  await c.enviarPedido({ projeto: "teste", texto: "Pedido número um" }); await c.enviarPedido({ projeto: "teste", texto: "Pedido número dois" });
+  assert.equal(c.pendentes("teste").length, 3); assert.equal(g.ler("joana_pendente:teste"), null);
+  const r = await c.retomar("teste"); assert.equal(r.ok, true);
+  const ids = s.chamadas.slice(2).map((x) => x.corpo.pedido_id); assert.equal(new Set(ids).size, 3); assert.equal(ids[0], "ped-" + "a".repeat(24));
+  // o mesmo texto com espaços diferentes reaproveita o MESMO pendente (A-9 do lado do aparelho)
+  const s2 = servidor({ falhas: 1 }), c2 = criarCliente({ chamar: s2.chamar, guarda: memoria(), aleatorio });
+  await c2.enviarPedido({ projeto: "teste", texto: "Relatório  semanal de entregas" }); await c2.enviarPedido({ projeto: "teste", texto: "Relatório semanal de entregas " });
+  assert.equal(new Set(s2.chamadas.map((x) => x.corpo.pedido_id)).size, 1);
+});
+
+test("C10 A-9: mensagem igual em < 2 min volta com confirmar + aviso; reenviar com repetir usa OUTRO idem e manda repetir:true", async () => {
+  const chamadas = []; let dup = true;
+  const c = criarCliente({ guarda: memoria(), aleatorio, chamar: async (m, cam, corpo) => { chamadas.push(corpo); return { status: 200, j: dup ? { ja_existia: true, provavel_duplicata: true, aviso: "a mesma mensagem foi enviada há menos de 2 minutos" } : { situacao: "aguardando_joana" } }; } });
+  const r1 = await c.enviarMensagem(PROT, "sim"); assert.equal(r1.confirmar, true); assert.match(r1.aviso, /2 minutos/);
+  dup = false; const r2 = await c.enviarMensagem(PROT, "sim", { repetir: true }); assert.equal(r2.confirmar, undefined);
+  assert.equal(chamadas[1].repetir, true); assert.notEqual(chamadas[0].idem, chamadas[1].idem); assert.equal(chamadas[0].repetir, undefined);
+});
+
+test("C11 anexos e trabalho pelo cliente: só rotas do Estúdio", async () => {
+  const chamadas = [];
+  const c = criarCliente({ guarda: memoria(), aleatorio, chamar: async (m, cam, corpo) => { chamadas.push({ m, cam, corpo }); return cam.endsWith("/anexos") ? { status: 201, j: { anexo: { sha256: "f".repeat(64) } } } : { status: 201, j: {} }; } });
+  assert.equal((await c.enviarAnexo({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64") })).ok, true);
+  assert.equal((await c.ligarTrabalho(PROT, "AGD-20261221-0001")).ok, true);
+  assert.deepEqual(chamadas.map((x) => x.cam), ["/estudio/v1/anexos", `/estudio/v1/pedidos/${PROT}/trabalho`]);
+});
+
+// armazém falso (Storage privado) e banco falso que responde como o real nas operações usadas pela rota
+function armazemFalso() { const m = new Map(), gravados = []; return { m, gravados, gravar: async (c, b) => { gravados.push(c); m.set(c, Uint8Array.from(b)); }, info: async (c) => (m.has(c) ? { tamanho: m.get(c).length } : null), ler: async (c) => m.get(c) }; }
+const rpcRota = (membro = true) => { const v = []; const f = async (op, p) => { v.push({ op, p });
+  if (op === "pode_enviar") return membro ? { status: 200, pode: true } : { status: 403, erro: "o solicitante não é membro do projeto" };
+  if (op === "validar_anexos") return p.anexos[0].origem === "audio" && !String(p.anexos[0].tipo).startsWith("audio/") ? { status: 422, erro: "áudio só com tipo audio/*" } : { status: 200, ok: true };
+  if (op === "conversa") return { status: 200, projeto: "teste", eventos: [] };
+  if (op === "anexo") return { status: 200, sha256: p.sha256, nome: "a.png", tipo: "image/png", tamanho: PNG.length, caminho: "teste/" + p.sha256 };
+  return { status: 201 }; }; f.v = v; return f; };
+
+test("R03 item 7: upload de anexo — membro conferido ANTES de gravar, base64, tipo pelo conteúdo, SHA-256 do servidor, sem duplicar", async () => {
+  const ar = armazemFalso(), up = (corpo, rpc = rpcRota()) => rotaEstudioJoana("POST", "/estudio/v1/anexos", JSON.stringify(corpo), U, rpc, ar);
+  assert.equal((await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64") }, rpcRota(false))).status, 403);
+  assert.equal(ar.gravados.length, 0);                                                                                   // não-membro nem grava
+  assert.equal((await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: "%%%" })).status, 422);
+  assert.equal((await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: WEBM.toString("base64") })).status, 415);   // diz PNG, é áudio
+  assert.equal((await up({ projeto: "teste", nome: "x.exe", tipo: "application/x-msdownload", dados: PNG.toString("base64") })).status, 415);
+  assert.equal((await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64"), solicitante: "outro" })).status, 422);
+  assert.equal((await up({ projeto: "teste", nome: "voz.webm", tipo: "image/png", origem: "audio", dados: PNG.toString("base64") })).status, 422);
+  const ok = await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64"), origem: "imagem_marcada", hash_original: "c".repeat(64) });
+  assert.equal(ok.status, 201); assert.equal(ok.corpo.anexo.sha256, shaHex(PNG)); assert.equal(ok.corpo.anexo.tamanho, PNG.length);
+  assert.deepEqual(ar.gravados, ["teste/" + shaHex(PNG)]);
+  await up({ projeto: "teste", nome: "de-novo.png", tipo: "image/png", dados: PNG.toString("base64") }); assert.equal(ar.gravados.length, 1);
+  assert.equal((await rotaEstudioJoana("POST", "/estudio/v1/anexos", JSON.stringify({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64") }), U, rpcRota())).status, 503);   // sem Storage ligado
+});
+
+test("R04 pedido/mensagem só com anexo que subiu para o MESMO projeto; trabalho; repetir; download conferido pelo SHA-256", async () => {
+  const ar = armazemFalso(), rpc = rpcRota(); const sha = shaHex(PNG);
+  const desc = { sha256: sha, nome: "a.png", tipo: "image/png", tamanho: PNG.length };
+  const ped = (corpo) => rotaEstudioJoana("POST", "/estudio/v1/pedidos", JSON.stringify({ pedido_id: "ped-" + "1".repeat(24), projeto: "teste", texto: "Pedido com anexo fictício", ...corpo }), U, rpc, ar);
+  assert.equal((await ped({ anexos: [desc] })).status, 422);                                                             // ainda não subiu
+  ar.m.set("demo-cliente/" + sha, PNG); assert.equal((await ped({ anexos: [desc] })).status, 422);                      // subiu para OUTRO projeto
+  ar.m.set("teste/" + sha, PNG);
+  assert.equal((await ped({ anexos: [{ ...desc, tamanho: 3 }] })).status, 422);                                          // tamanho não confere
+  assert.equal((await ped({ anexos: [desc], trabalho: "AGD-20261221-0001" })).status, 201);
+  assert.deepEqual(rpc.v.at(-1).p.anexos, [desc]); assert.equal(rpc.v.at(-1).p.trabalho, "AGD-20261221-0001"); assert.equal(rpc.v.at(-1).p.solicitante, U.id);
+  assert.equal((await rotaEstudioJoana("POST", `/estudio/v1/pedidos/${PROT}/mensagens`, JSON.stringify({ idem: "msg-1", texto: "veja", anexos: [desc], repetir: true }), U, rpc, ar)).status, 201);
+  assert.deepEqual(rpc.v.slice(-2).map((x) => x.op), ["conversa", "mensagem"]); assert.equal(rpc.v.at(-1).p.repetir, true);
+  assert.equal((await rotaEstudioJoana("POST", `/estudio/v1/pedidos/${PROT}/mensagens`, JSON.stringify({ idem: "msg-1", texto: "veja", repetir: "sim" }), U, rpc, ar)).status, 422);
+  assert.equal((await rotaEstudioJoana("POST", `/estudio/v1/pedidos/${PROT}/trabalho`, JSON.stringify({ trabalho: "AGD-20261221-0001" }), U, rpc, ar)).status, 201);
+  assert.equal(rpc.v.at(-1).op, "ligar_trabalho");
+  const g = await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}/anexos/${sha}`, null, U, rpc, ar);
+  assert.equal(g.status, 200); assert.equal(Buffer.from(g.corpo.dados, "base64").equals(PNG), true); assert.equal("caminho" in g.corpo, false);
+  ar.m.set("teste/" + sha, Buffer.from("adulterado"));
+  assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}/anexos/${sha}`, null, U, rpc, ar)).status, 502);
+});
+
 // zod falso: só registra a forma (o MCP real usa zod 3.25.76)
 const zf = new Proxy({}, { get: () => (..._a) => zf });
-test("M01 ferramentas da Joana: 3 ferramentas, só estudio_responder escreve; leitura com leitor joana", async () => {
+test("M01 ferramentas da Joana: leitura com leitor joana; só responder/encaminhar escrevem; resposta repetida = mesmo idem", async () => {
   const regs = [], chamadas = [];
   ferramentasJoanaEstudio((nome, _d, _s, fn, escrita = false) => regs.push({ nome, fn, escrita }), zf, async (op, p) => { chamadas.push({ op, p }); return { status: 200, itens: [] }; });
-  assert.deepEqual(regs.map((r) => [r.nome, r.escrita]), [["estudio_caixa", false], ["estudio_pedido", false], ["estudio_responder", true]]);
+  assert.deepEqual(regs.map((r) => [r.nome, r.escrita]), [["estudio_caixa", false], ["estudio_pedido", false], ["estudio_responder", true], ["estudio_anexo", false]]);
   await regs[1].fn({ protocolo: PROT }); assert.deepEqual(chamadas.at(-1), { op: "conversa", p: { protocolo: PROT, leitor: "joana" } });
   await regs[2].fn({ protocolo: PROT, texto: "Recebido." }); await regs[2].fn({ protocolo: PROT, texto: " Recebido. " });
-  assert.equal(chamadas.at(-1).p.idem, chamadas.at(-2).p.idem);   // a mesma resposta repetida tem o mesmo idem
-  assert.match(chamadas.at(-1).p.idem, /^jna-[0-9a-f]{24}$/);
+  assert.equal(chamadas.at(-1).p.idem, chamadas.at(-2).p.idem); assert.match(chamadas.at(-1).p.idem, /^jna-[0-9a-f]{24}$/);
   assert.notEqual(await idemPadrao(PROT, "a"), await idemPadrao(PROT, "b"));
+  await regs[3].fn({ protocolo: PROT, sha256: "a".repeat(64) }); assert.equal(chamadas.at(-1).p.leitor, "joana");
   await assert.rejects(() => { const r = []; ferramentasJoanaEstudio((n, d, s, fn) => r.push(fn), zf, async () => ({ status: 403, erro: "não" })); return r[0]({}); }, /não/);
+  const fonte = readFileSync(new URL("../mcp/joana-estudio.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+  assert.ok(!/autorizar_motor|consumir_motor|estudio-motor|ordem_emitir\(|pts_central/.test(fonte));
 });
 
-test("G01 guarda do Motor: protocolo só com pode=true; sem protocolo só com confirmação explícita; falha = recusa", async () => {
-  const sim = async () => ({ pode: true }), nao = async () => ({ pode: false, motivo: "sem autorização" }), cai = async () => { throw new Error("x"); };
+test("M02 A-1 estudio_encaminhar: tarefa com o protocolo na descrição + vincular; repetir não cria outra; projeto fora do PTS recusa", async () => {
+  let tarefas = [], projeto = "teste"; const criadas = [], ops = [];
+  const rpc = async (op, p) => { ops.push({ op, p }); if (op === "conversa") return { status: 200, projeto, demanda: 77, tarefas, situacao: "recebido" };
+    if (op === "vincular") { tarefas = [p.tarefa]; return { status: 201, situacao: "encaminhado" }; } return { status: 200 }; };
+  const regs = {}; ferramentasJoanaEstudio((n, _d, _s, fn, e) => (regs[n] = { fn, e }), zf, rpc, { criarTarefa: async (p) => { criadas.push(p); return { status: 201, tarefa: "TSK-20261220-AAAAAA" }; } });
+  assert.equal(regs.estudio_encaminhar.e, true);
+  const a = { protocolo: PROT, titulo: "Relatório semanal", descricao: "detalhes", executor: "dev1-claude", revisor: "revisor-auto" };
+  const r = await regs.estudio_encaminhar.fn(a);
+  assert.equal(r.tarefa, "TSK-20261220-AAAAAA"); assert.equal(criadas.length, 1);
+  assert.match(criadas[0].descricao, new RegExp(PROT)); assert.equal(criadas[0].demanda, 77); assert.equal(criadas[0].projeto, "teste");
+  assert.deepEqual(ops.at(-1), { op: "vincular", p: { protocolo: PROT, tarefa: "TSK-20261220-AAAAAA" } });
+  assert.equal((await regs.estudio_encaminhar.fn(a)).ja_encaminhado, true); assert.equal(criadas.length, 1);   // o ChatGPT repetiu
+  await regs.estudio_encaminhar.fn({ ...a, nova: true }); assert.equal(criadas.length, 2);
+  tarefas = []; projeto = "demo-cliente"; await assert.rejects(() => regs.estudio_encaminhar.fn(a), /só teste, sol e iap/); assert.equal(criadas.length, 2);
+});
+
+test("M03 item 7 estudio_anexo: imagem volta como IMAGEM conferida pelo SHA-256; adulterada = erro; áudio = só a transcrição", async () => {
+  const sha = shaHex(PNG); let guardado = PNG, meta = { status: 200, sha256: sha, nome: "m.png", tipo: "image/png", tamanho: PNG.length, origem: "imagem_marcada", caminho: "teste/" + sha };
+  const brutos = {}; ferramentasJoanaEstudio(() => {}, zf, async () => meta, { lerAnexo: async () => Uint8Array.from(guardado), regBruto: (n, _d, _s, fn) => (brutos[n] = fn) });
+  const r = await brutos.estudio_anexo({ protocolo: PROT, sha256: sha });
+  assert.equal(r.content[1].type, "image"); assert.equal(r.content[1].mimeType, "image/png"); assert.equal(Buffer.from(r.content[1].data, "base64").equals(PNG), true);
+  guardado = Buffer.from("adulterado"); assert.equal((await brutos.estudio_anexo({ protocolo: PROT, sha256: sha })).isError, true);
+  meta = { status: 200, sha256: "b".repeat(64), nome: "voz.webm", tipo: "audio/webm", tamanho: 9, origem: "audio", duracao_s: 4, transcricao: "trocar a cor do botão", caminho: "teste/" + "b".repeat(64) };
+  const a = await brutos.estudio_anexo({ protocolo: PROT, sha256: "b".repeat(64) });
+  assert.equal(a.content.length, 1); assert.match(a.content[0].text, /trocar a cor do botão/);
+});
+
+test("G01 guarda do Motor (A-2/A-3): sem protocolo NUNCA; sem caminho 'explicita'; SOL nunca; consome no banco com projeto, texto e uso", async () => {
+  const vistos = []; const sim = async (p) => { vistos.push(p); return { pode: true, restante: 0 }; }, nao = async () => ({ pode: false, motivo: "sem autorização" }), cai = async () => { throw new Error("x"); };
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x" }, sim)).status, 428);
-  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", autorizacao_motor: true }, sim)).status, 428);
-  assert.equal((await motorPodeReceber({ projeto: "teste", autorizacao_motor: "explicita" }, nao)).ok, true);
-  assert.equal((await motorPodeReceber({ protocolo: PROT }, nao)).status, 403);
-  assert.equal((await motorPodeReceber({ protocolo: PROT, autorizacao_motor: "explicita" }, nao)).status, 403);   // protocolo manda
-  assert.equal((await motorPodeReceber({ protocolo: PROT }, cai)).status, 503);
-  assert.equal((await motorPodeReceber({ protocolo: PROT }, async () => ({ pode: "true" }))).status, 403);
-  assert.equal((await motorPodeReceber({ protocolo: "DEM-1" }, sim)).status, 422);
-  assert.equal((await motorPodeReceber({ canal: "joana", autorizacao_motor: "explicita" }, sim)).status, 403);
-  assert.deepEqual(await motorPodeReceber({ protocolo: PROT }, sim), { ok: true, via: "protocolo_autorizado" });
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", autorizacao_motor: "explicita" }, sim)).status, 428);   // A-3: a marca não vale
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: "" , autorizacao_motor: "explicita" }, sim)).status, 428);
+  assert.equal((await motorPodeReceber({ projeto: "sol", texto: "x", protocolo: PROT }, sim)).status, 403);
+  assert.equal((await motorPodeReceber({ texto: "x", protocolo: PROT }, sim)).status, 422);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: "DEM-1" }, sim)).status, 422);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "  ", protocolo: PROT }, sim)).status, 400);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT, uso: "a b" }, sim)).status, 422);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, nao)).status, 403);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, cai)).status, 503);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, async () => ({ pode: "true" }))).status, 403);
+  assert.equal(vistos.length, 0);
+  const v = await motorPodeReceber({ projeto: "teste", texto: "  gerar relatório \n", protocolo: PROT, uso: "tentativa-0001" }, sim);
+  assert.equal(v.ok, true); assert.deepEqual(vistos[0], { protocolo: PROT, projeto: "teste", texto: "gerar relatório", uso: "tentativa-0001" });
+  await motorPodeReceber({ projeto: "teste", texto: "y", protocolo: PROT }, sim); assert.match(vistos[1].uso, /^uso-[0-9a-f]{24}$/);
 });
 
-test("G02 os patches propostos não foram aplicados nem tocam outros arquivos", () => {
-  for (const [arq, alvo] of [["../mcp/integracao-mcp.patch", "supabase/functions/mcp-estudio-v21/index.ts"], ["../motor/estudio-motor-guarda.patch", "supabase/functions/estudio-motor/index.ts"]]) {
+test("G02 patches: nada aplicado; Motor = SOL v11 (main 418354e) e ec0bc55; MCP = v16 e68da73; só acrescentam linhas", () => {
+  for (const [arq, alvo] of [["../mcp/integracao-mcp-v16.patch", "supabase/functions/mcp-estudio-v21/index.ts"], ["../motor/estudio-motor-guarda-sol-v11.patch", "supabase/functions/estudio-motor/index.ts"], ["../motor/estudio-motor-guarda-ec0bc55.patch", "supabase/functions/estudio-motor/index.ts"]]) {
     const p = readFileSync(new URL(arq, import.meta.url), "utf8");
     assert.deepEqual([...new Set([...p.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1]))], [alvo]);
     assert.ok(!/^-(?!--)/m.test(p), "o patch só acrescenta linhas");
   }
   const mcp = readFileSync(new URL("../../supabase/functions/mcp-estudio-v21/index.ts", import.meta.url), "utf8");
   assert.ok(!mcp.includes("ferramentasJoanaEstudio"));
+  const motor = readFileSync(new URL("../../supabase/functions/estudio-motor/index.ts", import.meta.url), "utf8");
+  assert.ok(!motor.includes("motorPodeReceber"));
+});
+
+// ---------------- adaptador do D8 (sol.canal-joana/1) ----------------
+function servidorCanal() {
+  const pedidos = new Map(), msgs = [], chamadas = []; let fora = false;
+  const chamar = async (m, cam, corpo) => {
+    chamadas.push({ m, cam, corpo }); if (fora) throw new Error("offline");
+    if (cam === "/estudio/v1/anexos") return { status: 201, j: { anexo: { sha256: shaHex(Buffer.from(corpo.dados, "base64")), nome: corpo.nome, tipo: corpo.tipo, tamanho: Buffer.from(corpo.dados, "base64").length, origem: corpo.origem } } };
+    if (m === "POST" && cam === "/estudio/v1/pedidos") { if (!pedidos.has(corpo.pedido_id)) pedidos.set(corpo.pedido_id, PROT); return { status: 201, j: { protocolo: PROT } }; }
+    if (m === "POST" && cam.endsWith("/trabalho")) return { status: 201, j: { trabalho: corpo.trabalho } };
+    if (m === "POST" && cam.endsWith("/mensagens")) { if (!msgs.some((x) => x.idem === corpo.idem)) msgs.push(corpo); return { status: 201, j: {} }; }
+    if (m === "GET" && cam.startsWith("/estudio/v1/pedidos?")) return { status: 200, j: { pedidos: [{ protocolo: PROT }] } };
+    if (m === "GET" && cam === "/estudio/v1/pedidos") return { status: 200, j: { pedidos: [] } };
+    if (m === "GET") return { status: 200, j: { eventos: [
+      { seq: 1, tipo: "pedido", autor: "solicitante", texto: "meu pedido", em: "2026-12-20T10:00:00Z" },
+      { seq: 2, tipo: "resposta_joana", autor: "joana", texto: "Recebido!", em: "2026-12-20T10:05:00Z" },
+      { seq: 3, tipo: "entrega", autor: "maestro", texto: "entregue, commit 1111", em: "2026-12-20T11:00:00Z", ordem: "ORD-1" },
+      { seq: 4, tipo: "motor_autorizado", autor: "renato", texto: "x", em: "2026-12-20T11:10:00Z" }] } };
+    return { status: 404, j: {} };
+  };
+  return { chamar, pedidos, msgs, chamadas, cair: (v) => (fora = v) };
+}
+
+test("A01 adaptador sol.canal-joana/1: estado, 1ª mensagem vira pedido, seguintes entram na conversa; a mesma chave nunca duplica, nem sem memória", async () => {
+  const s = servidorCanal(), g = memoria();
+  const canal = () => criarCanalJoanaD4({ cliente: criarCliente({ chamar: s.chamar, guarda: g, aleatorio }), guarda: g });
+  const c = canal();
+  assert.equal(c.versao, "sol.canal-joana/1"); assert.equal(await c.estado(), "assincrono");
+  const r1 = await c.enviar({ projeto: "teste", pessoa: "func01", texto: "Preciso de um relatório semanal", anexos: [], chave: "c0001abcd" });
+  assert.equal(r1.protocolo, PROT); assert.ok(Date.parse(r1.recebida_em));
+  const idPedido = [...s.pedidos.keys()][0];
+  await c.enviar({ projeto: "teste", pessoa: "func01", texto: "com total do mês", anexos: [], chave: "c0002abcd" });
+  await c.enviar({ projeto: "teste", pessoa: "func01", texto: "com total do mês", anexos: [], chave: "c0002abcd" });   // a fila do D8 reenviou
+  assert.equal(s.msgs.length, 1); assert.equal(s.msgs[0].repetir, true);
+  await c.enviar({ projeto: "teste", pessoa: "func01", texto: "Preciso de um relatório semanal", anexos: [], chave: "c0001abcd" });   // 1ª chave reenviada DEPOIS da conversa aberta
+  assert.equal(s.msgs.length, 1); assert.equal(s.pedidos.size, 1);                                  // não vira mensagem repetida
+  // aparelho sem memória (outra aba): a 1ª chave reenviada dá o MESMO pedido_id
+  const g2 = memoria(); const c2 = criarCanalJoanaD4({ cliente: criarCliente({ chamar: s.chamar, guarda: g2, aleatorio }), guarda: g2 });
+  await c2.enviar({ projeto: "teste", pessoa: "func01", texto: "Preciso de um relatório semanal", anexos: [], chave: "c0001abcd" });
+  assert.equal(s.pedidos.size, 1); assert.equal([...s.pedidos.keys()][0], idPedido);
+  await assert.rejects(() => c.enviar({ projeto: "teste", pessoa: "func01", texto: "x", chave: "curta" }), (e) => e.codigo === 422);
+  await assert.rejects(() => criarCanalJoanaD4({ cliente: criarCliente({ chamar: s.chamar, guarda: memoria(), aleatorio }), guarda: memoria() }).enviar({ projeto: "teste", pessoa: "p", texto: "oi", chave: "c0003abcd" }), /10 caracteres/);
+  s.cair(true); assert.equal(await c.estado(), "indisponivel");
+  await assert.rejects(() => c.enviar({ projeto: "teste", pessoa: "func01", texto: "sem rede agora", chave: "c0004abcd" }), (e) => e.offline === true);   // a fila do D8 guarda e reenvia
+});
+
+test("A02 adaptador: novidades = respostas da Joana + retornos do Maestro (nunca o que a pessoa escreveu nem eventos internos), filtradas por desde", async () => {
+  const s = servidorCanal(), g = memoria(); const c = criarCanalJoanaD4({ cliente: criarCliente({ chamar: s.chamar, guarda: g, aleatorio }), guarda: g });
+  const n = await c.novidades({ projeto: "teste", pessoa: "func01" });
+  assert.deepEqual(n.map((x) => [x.id, x.de, x.tipo]), [[PROT + "#2", "joana", "resposta_joana"], [PROT + "#3", "joana", "entrega"]]);
+  assert.equal(n[0].texto, "Recebido!"); assert.match(n[1].texto, /^Entrega: entregue/); assert.equal(n[1].protocolo, PROT);
+  assert.equal((await c.novidades({ projeto: "teste", pessoa: "func01", desde: "2026-12-20T10:05:00Z" })).length, 1);
+});
+
+test("A03 adaptador: anexos do D8 sobem pela rota e o SHA-256 tem de bater; D6 (imagem marcada + áudio) vira anexos; trabalho AGD liga ao protocolo", async () => {
+  const s = servidorCanal(), g = memoria(); const sha = shaHex(PNG);
+  const c = criarCanalJoanaD4({ cliente: criarCliente({ chamar: s.chamar, guarda: g, aleatorio }), guarda: g, lerAnexo: async (h) => (h === sha ? PNG.toString("base64") : h === "e".repeat(64) ? WEBM.toString("base64") : null) });
+  await c.enviar({ projeto: "teste", pessoa: "p1", texto: "Veja o print do erro na tela", anexos: [{ nome: "print.png", tipo: "image/png", tamanho: PNG.length, sha256: sha, print: true }], chave: "k0001abcd" });
+  assert.equal(s.chamadas.filter((x) => x.cam === "/estudio/v1/anexos").length, 1);
+  await assert.rejects(() => c.enviar({ projeto: "teste", pessoa: "p1", texto: "outro", anexos: [{ nome: "x.png", tipo: "image/png", tamanho: 3, sha256: "e".repeat(64) }], chave: "k0002abcd" }), /outro SHA-256/);
+  await assert.rejects(() => c.enviar({ projeto: "teste", pessoa: "p1", texto: "outro", anexos: [{ nome: "x.exe", tipo: "application/x-msdownload", tamanho: 3, sha256: sha }], chave: "k0003abcd" }), (e) => e.codigo === 415);
+  // D6
+  const img = "data:image/png;base64," + PNG.toString("base64"), voz = "data:audio/webm;codecs=opus;base64," + WEBM.toString("base64");
+  const pacote = { formato: "sol.aprovacao-visual/1", envios: [{ id: "E1", versao: "V2", hash_original: "sha256:" + "d".repeat(64), imagem: img }] };
+  const x = deMensagemD6({ id: "G1", texto: "o botão está fora do lugar", envio: "E1", versao: "V2", audio: { dados: voz, hash: "sha256:..", duracao: 3.4 } }, pacote, { transcricao: "mover o botão para a direita" });
+  assert.deepEqual(x.anexos.map((a) => [a.origem, a.tipo]), [["imagem_marcada", "image/png"], ["audio", "audio/webm"]]);
+  assert.equal(x.anexos[0].hash_original, "d".repeat(64)); assert.equal(x.anexos[1].duracao_s, 4); assert.equal(x.anexos[1].transcricao, "mover o botão para a direita");
+  assert.throws(() => deMensagemD6({ id: "G2", envio: "E1" }, { envios: [{ id: "E1", imagem: "ref:E1" }] }), /com imagens/);
+  assert.equal(deDataUrl("data:text/plain,abc"), null);
+  await c.enviar({ projeto: "teste", pessoa: "p1", texto: "", d6: { mensagem: { id: "G1", texto: "o botão está fora do lugar", envio: "E1", versao: "V2", audio: { dados: voz, duracao: 3 } }, pacote }, chave: "k0004abcd" });
+  const ups = s.chamadas.filter((x) => x.cam === "/estudio/v1/anexos").map((x) => x.corpo.origem); assert.deepEqual(ups.slice(-2), ["imagem_marcada", "audio"]);
+  assert.equal(s.msgs.at(-1).anexos.length, 2);
+  assert.deepEqual(await c.ligarTrabalho({ projeto: "teste", pessoa: "p1", trabalho: "AGD-20261221-0001" }), { protocolo: PROT, trabalho: "AGD-20261221-0001" });
+  assert.equal(s.chamadas.at(-1).cam, `/estudio/v1/pedidos/${PROT}/trabalho`);
 });
