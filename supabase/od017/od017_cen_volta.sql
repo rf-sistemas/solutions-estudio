@@ -1,6 +1,12 @@
 -- Volta do OD017 (CEN-1..3): recoloca as 3 definições VIGENTES (cópia exata de pts_hml_v4.sql, pts_hml_v5_1.sql e
 -- pts_hml_v5_10_central_impedimentos.sql) e remove a função auxiliar. Nenhum dado é tocado. Idempotente.
 begin;
+-- preserva a configuração (SET search_path etc.) que cada função tem HOJE no banco: create or replace a apagaria
+create temporary table if not exists od017_cfg (sig regprocedure primary key, cfg text[]) on commit drop;
+insert into od017_cfg select p.oid::regprocedure, p.proconfig from pg_proc p
+ where p.oid in ('pts_hml.registrar_evento(text,text,integer,text,timestamptz,jsonb,text)'::regprocedure, 'public.pts_api(text,jsonb)'::regprocedure, 'public.pts_central(text,jsonb)'::regprocedure)
+on conflict (sig) do nothing;
+
 create or replace function pts_hml.registrar_evento(p_emissor text, p_tarefa text, p_seq int, p_por text, p_em timestamptz, p_evento jsonb, p_corpo_sha text)
 returns jsonb language plpgsql as $$
 declare e pts_hml.emissores; t pts_hml.tarefas; ex pts_hml.eventos; v_tipo text := p_evento->>'tipo'; para text; v_seq int;
@@ -395,6 +401,15 @@ begin
   end if;
   return jsonb_build_object('status',400,'erro','operação desconhecida');
 end $$;
+
+-- recoloca a configuração que cada função tinha antes (igual ao que está implantado)
+do $od017$ declare r record; kv text; begin
+  for r in select sig, cfg from od017_cfg where cfg is not null loop
+    foreach kv in array r.cfg loop
+      execute format('alter function %s set %s = %s', r.sig, split_part(kv, '=', 1), substr(kv, length(split_part(kv, '=', 1)) + 2));
+    end loop;
+  end loop;
+end $od017$;
 
 revoke all on function public.pts_api(text, jsonb) from public, anon, authenticated;
 grant execute on function public.pts_api(text, jsonb) to service_role;

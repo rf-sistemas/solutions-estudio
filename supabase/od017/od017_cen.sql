@@ -8,6 +8,12 @@
 -- Volta: supabase/od017/od017_cen_volta.sql (as 3 definições vigentes de novo + drop da auxiliar).
 begin;
 
+-- preserva a configuração (SET search_path etc.) que cada função tem HOJE no banco: create or replace a apagaria
+create temporary table if not exists od017_cfg (sig regprocedure primary key, cfg text[]) on commit drop;
+insert into od017_cfg select p.oid::regprocedure, p.proconfig from pg_proc p
+ where p.oid in ('pts_hml.registrar_evento(text,text,integer,text,timestamptz,jsonb,text)'::regprocedure, 'public.pts_api(text,jsonb)'::regprocedure, 'public.pts_central(text,jsonb)'::regprocedure)
+on conflict (sig) do nothing;
+
 -- rodada da ordem: reaberturas oficiais (ordens de controle classe 'reabrir' aceitas, com referência a esta ordem)
 create or replace function pts_hml._od017_rodada(p_ordem text) returns jsonb language sql stable security definer set search_path = pts_hml, pg_temp as $$
   select jsonb_build_object('reaberturas', count(*)::int, 'reaberta_em', max(r.criada_em),
@@ -436,6 +442,15 @@ begin
   end if;
   return jsonb_build_object('status',400,'erro','operação desconhecida');
 end $$;
+
+-- recoloca a configuração que cada função tinha antes (igual ao que está implantado)
+do $od017$ declare r record; kv text; begin
+  for r in select sig, cfg from od017_cfg where cfg is not null loop
+    foreach kv in array r.cfg loop
+      execute format('alter function %s set %s = %s', r.sig, split_part(kv, '=', 1), substr(kv, length(split_part(kv, '=', 1)) + 2));
+    end loop;
+  end loop;
+end $od017$;
 
 revoke all on function public.pts_api(text, jsonb) from public, anon, authenticated;
 grant execute on function public.pts_api(text, jsonb) to service_role;
