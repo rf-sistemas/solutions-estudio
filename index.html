@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="14">
+<meta name="rf-versao" content="15">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -288,7 +288,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 14, data: "2026-12-20" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 15, data: "2026-12-20" };
+/* SOL v15 (20/12/2026, Demanda 20, D7; numeração confirmada pelo Renato às 23:09Z): etapa 7 do D6 (candidata corrigida fc5bddd, sol-v14-correcoes.patch), Aprovar e Publicar separados, E7-7 (atalhos da pessoa ficam no Sair) e Sair apaga o armazém sol-d6-armazem. Reversão: bash paineis/reverter.sh v14. */
 /* SOL v14 (20/12/2026, Demanda 20, D7): parecer D5 36fc512 (D-1 a D-5), rascunho ao tocar de novo no mesmo projeto, comparação visual do D6 (etapa 5, ee38cdb) e integridade dos anexos (etapa 6, a5df514). Reversão: paineis/REVERSAO.md. */
 /* SOL v13 (20/12/2026, Demanda 20, D7): modos de visualização (paineis/estudio-modos.js/.css), depois do primeiro teste real da v12. Reversão: git revert do merge. */
 /* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),

@@ -1,4 +1,4 @@
-# Etapa 7 corrigida do D6 sobre a SOL v14 publicada (ramo `claude/d7-etapa7-v14`)
+# SOL v15 · etapa 7 corrigida do D6 sobre a SOL v14 publicada (ramo `claude/d7-etapa7-v14`)
 
 D7 · 20/12/2026 · pedido do Renato às 22:25Z (prioridade 2). Base: **main `96ee6e3`** (SOL v14 publicada pelo PR nº 10).
 Sem PR, merge, publicação ou despesa. Substitui o ramo `claude/d7-etapa7-integracao` (787f247), que era ensaio sobre a prévia 8066033.
@@ -36,7 +36,7 @@ D6: aprovação 24, captura 19, comparação 21, ditado 12, anexos 12, integraç
 e2e (tela, captura, ditado, comparação, anexos, produtividade, correções) saída 0, mutações 122/122.
 
 ## Numeração
-O `SISTEMA.versao` continua 14. O número da publicação é decisão do Renato.
+**SOL v15**, confirmada pelo Renato às 23:09Z (`rf-versao` 15, `SISTEMA.versao` 15; testes conta PS-17, painéis e I-01 conferem 15).
 
 ## Reversão
 Descartar o ramo. Depois de publicado: `git revert -m 1 <merge>`, ou só o D6: `git apply -R aprovacao-visual/integracao/sol-v14-correcoes.patch`.
@@ -45,8 +45,8 @@ Descartar o ramo. Depois de publicado: `git revert -m 1 <merge>`, ou só o D6: `
 | # | Passo | Quem |
 |---|---|---|
 | 1 | D5 audita este ramo (base 96ee6e3, D6 fc5bddd). Pendência conhecida fora do D7: C-2 (decisão só no aparelho) é da coordenação | D5 |
-| 2 | Número da publicação. Se for **v15**: 3 linhas (`rf-versao`, `SISTEMA.versao`, PS-17 em `testes/conta`), num commit só | **Renato** decide, D7 faz |
-| 3 | PR com **"etapa 7"** no título (o `reverter.sh v14` acha o merge por ele; sem isso, `MERGE_E7=`) | D7 abre, **Renato** mescla |
+| 2 | Número: **SOL v15** (feito) | — |
+| 3 | PR com **"SOL v15 — etapa 7"** no título (o `reverter.sh v14` acha o merge por ele; sem isso, `MERGE_E7=`) | D7 abre, **Renato** mescla |
 | 4 | Conferir no endereço oficial: versão, aba "Marcar alterações" com a produtividade, Aprovar ≠ Publicar, Sair | D7 |
 | 5 | Teste físico no tablet: `ROTEIRO-TABLET.md` (P-01…P-06 do D6) | Renato |
 
