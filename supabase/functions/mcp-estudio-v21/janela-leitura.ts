@@ -13,7 +13,7 @@ const inteiro = (v: any) => (Number.isInteger(v) && v >= 0 && v <= 1e6 ? v : nul
 const iso = (v: any) => { if (v === null || v === undefined || v === "") return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d.toISOString().replace(/\.\d+Z$/, "Z"); };
 const ms = (v: any) => { const d = iso(v); return d ? Date.parse(d) : null; };
 const RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/;
-export type Pergunta = { agente?: string; tarefa?: string };
+export type Pergunta = { agente?: string; tarefa?: string; finalidade?: string };
 /**
  * situacao = pts_central_janela('situacao'); leitura = pts_central_leitura('janela'); abertas = pts_central_leitura('abertas', {para?, tarefa?}).
  * Com `tarefa`, cada agente traz a decisão completa (pode_emitir_agora, elegibilidade_motivo, proximo_elegivel_em); sem tarefa, não há como
@@ -30,6 +30,7 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
     : { aberta: false, codigo: null, minutos_restantes: null, aceita_ordem_nova: false, validade_minima_min: validadeMin };
   const canais: Record<string, any> = {}; for (const c of Array.isArray(leitura?.canais) ? leitura.canais : []) if (typeof c?.agente === "string") canais[c.agente] = c;
   const tarefa = typeof pergunta.tarefa === "string" && RE_TSK.test(pergunta.tarefa) ? pergunta.tarefa : null;
+  const finalidade = typeof pergunta.finalidade === "string" && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(pergunta.finalidade) ? pergunta.finalidade : null;
   const abertasPor: Record<string, any[]> = {}; for (const o of Array.isArray(abertas?.ordens) ? abertas.ordens : []) if (typeof o?.para === "string") (abertasPor[o.para] ||= []).push(o);
   const nomes = [...new Set([...Object.keys(situacao?.saldos || {}), ...Object.keys(canais)])].sort().filter((ag) => !pergunta.agente || ag === pergunta.agente);
   const agentes: Record<string, unknown> = {};
@@ -39,7 +40,8 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
     const s24 = inteiro(s.saldo_24h), sorc = inteiro(s.saldo_orcamento), sjan = inteiro(s.saldo_janela), intervalo = inteiro(c?.intervalo_min), limite = inteiro(c?.limite_dia);
     const ult = naJanela ? ms(c?.ultimo_acionamento_na_janela_em) : null, nJan = naJanela ? inteiro(c?.acionamentos_na_janela) ?? 0 : null;
     const fimIntervalo = ult !== null && intervalo !== null ? ult + intervalo * 60000 : null, libera = ms(s.libera_em);
-    const minhas = (abertasPor[ag] || []).map((o) => ({ codigo: o.codigo, tarefa: o.tarefa, estado: o.estado, expira_em: iso(o.expira_em) }));
+    const minhas = (abertasPor[ag] || []).map((o) => ({ codigo: o.codigo, tarefa: o.tarefa, estado: o.estado, expira_em: iso(o.expira_em),
+      ...(typeof o.finalidade === "string" ? { finalidade: o.finalidade } : {}) }));
     const out: Record<string, any> = {
       na_janela: naJanela, escopo: naJanela ? escopo : null,
       pode_acionar: s.pode === true, motivo: s.motivo ?? null, detalhe: s.detalhe ?? null,
@@ -64,7 +66,8 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
       else if (!naJanela || (escopo && !escopo.includes(tarefa))) tem.add("nova_janela");                                   // a janela vigente não cobre o agente ou a tarefa
       if (naJanela && (sjan === 0 || (limite !== null && nJan !== null && nJan >= limite))) tem.add("janela");               // quantidade da janela ou limite do canal na janela
       if (naJanela && fim! - t < validadeMin * 60000) tem.add("validade");
-      if (minhas.some((o) => o.tarefa === tarefa)) tem.add("duplicata");
+      // item 4: com finalidade, só a MESMA finalidade é duplicata (ordem da leitura sem finalidade conta sempre: falha fechada)
+      if (minhas.some((o: any) => o.tarefa === tarefa && (!finalidade || typeof o.finalidade !== "string" || o.finalidade === finalidade))) tem.add("duplicata");
       if (s24 === 0) tem.add("teto_24h");
       if (naJanela && fimIntervalo !== null && fimIntervalo > t) tem.add("intervalo");
       if (s.pode !== true && tem.size === 0) tem.add("politica");                                                              // recusa do banco sem explicação nos campos

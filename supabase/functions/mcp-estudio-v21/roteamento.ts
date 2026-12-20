@@ -53,11 +53,34 @@ export function conferirRoteamento(para: string, texto: string, repositorio?: st
  * Sem ordem aberta: segue. Com ordem aberta: só segue se `conhecidas` for EXATAMENTE o conjunto dos códigos abertos (decisão explícita de quem
  * emite; nenhuma ordem existente é cancelada nem alterada). Leitura ilegível ou incompleta (mais de 100 abertas) = recusa.
  */
-export function conferirDuplicata(abertas: any, conhecidas: string[] | undefined, para: string, tarefa: string): { ok: boolean; motivo?: string; conhecidas: string[] } {
+/**
+ * Finalidade da ordem (DEV102 20/12 12h41, item 4) — o MESMO cálculo de pts_hml.d4_finalidade do D4 (e91314c, d4_fila_classificada.sql):
+ * "[finalidade: nome]" no INÍCIO do texto, em minúsculas (letras, números, _ e -, até 40); sem a marca, vale o TIPO da ordem.
+ * A chave da duplicidade passa a ser agente + tarefa + finalidade, como a trava definitiva do banco (emitir_unico do D4).
+ */
+export const RE_FINALIDADE = /^[ \t\n\r\f\v]*\[finalidade:[ \t\n\r\f\v]*([a-z0-9][a-z0-9_-]{0,39})[ \t\n\r\f\v]*\]/;
+export const RE_NOME_FINALIDADE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+export function finalidadeDe(texto: unknown, tipo: unknown): string {
+  const m = RE_FINALIDADE.exec(String(texto ?? "").toLowerCase()); return m ? m[1] : typeof tipo === "string" && tipo ? tipo : "?";
+}
+/** marca de finalidade mal escrita ou fora do início: recusa ANTES de assinar (senão o banco cairia no tipo e a chave mudaria sem aviso) */
+export function conferirFinalidade(texto: unknown): string | null {
+  const t = String(texto ?? "").toLowerCase();
+  if (RE_FINALIDADE.test(t)) return null;
+  return /\[\s*finalidade\b/.test(t) ? "finalidade fora do formato: use \"[finalidade: nome]\" no INÍCIO do texto (letras, números, _ e -, até 40). Nada foi emitido e nenhum acionamento foi gasto." : null;
+}
+export function conferirDuplicata(abertas: any, conhecidas: string[] | undefined, para: string, tarefa: string, finalidade?: string): { ok: boolean; motivo?: string; conhecidas: string[] } {
   if (!abertas || typeof abertas.total !== "number" || !Array.isArray(abertas.ordens)) return { ok: false, motivo: "duplicata: não foi possível ler as ordens abertas; nada foi emitido", conhecidas: [] };
+  // com finalidade: só conta a MESMA finalidade. Se a leitura não traz a finalidade de cada ordem, ou veio cortada, conta tudo (falha fechada)
+  if (finalidade && abertas.ordens.length === abertas.total && abertas.ordens.every((o: any) => typeof o?.finalidade === "string")) {
+    const mesmas = abertas.ordens.filter((o: any) => o.finalidade === finalidade); abertas = { ...abertas, total: mesmas.length, ordens: mesmas };
+  }
+  const nome = finalidade ? ` com a finalidade ${finalidade}` : "";
   if (abertas.total === 0) return { ok: true, conhecidas: [] };
   const cods = abertas.ordens.map((o: any) => String(o?.codigo)).sort(), dadas = [...new Set((conhecidas || []).map(String))].sort();
   if (abertas.total === cods.length && dadas.join(",") === cods.join(",")) return { ok: true, conhecidas: cods };
-  return { ok: false, conhecidas: [], motivo: `duplicata: já existe${abertas.total > 1 ? "m " + abertas.total + " ordens abertas" : " ordem aberta"} para ${para} na tarefa ${tarefa} (${cods.join(", ")}). ` +
-    "Nada foi emitido e nenhum acionamento foi gasto. Trate a antiga (ordem_retomar ou ordem_cancelar) ou, para emitir mesmo assim, informe ordens_abertas_conhecidas com exatamente estes códigos." };
+  return { ok: false, conhecidas: [], motivo: `duplicata: já existe${abertas.total > 1 ? "m " + abertas.total + " ordens abertas" : " ordem aberta"} para ${para} na tarefa ${tarefa}${nome} (${cods.join(", ")}). ` +
+    "Nada foi emitido e nenhum acionamento foi gasto. Trate a antiga (ordem_retomar ou ordem_cancelar)" +
+    (finalidade ? ", use outra finalidade se for outro trabalho (\"[finalidade: nome]\" no início do texto)" : "") +
+    " ou, para emitir mesmo assim, informe ordens_abertas_conhecidas com exatamente estes códigos." };
 }

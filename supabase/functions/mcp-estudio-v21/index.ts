@@ -13,7 +13,7 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
-import { conferirRoteamento, conferirDuplicata } from "./roteamento.ts";
+import { conferirRoteamento, conferirDuplicata, conferirFinalidade, finalidadeDe } from "./roteamento.ts";
 import { resumoJanela } from "./janela-leitura.ts";
 import { protegerResumoJanela } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
 import { protegerPainelAtividade } from "./protecao-atividade.ts"; // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
@@ -290,11 +290,14 @@ function montar(uid: string, clientId: string | null) {
     // M-4 (item 4, 20/12): ordem aberta do MESMO agente e tarefa bloqueia ANTES de assinar — nada emitido, nenhum acionamento gasto.
     // Ordens antigas continuam tratáveis: ordem_retomar/ordem_cancelar não passam por aqui; e quem decide emitir mesmo assim
     // informa, em ordens_abertas_conhecidas, EXATAMENTE os códigos abertos (nenhuma ordem existente é cancelada nem alterada).
-    let duplicata: { conhecidas: string[] } | null = null;
+    // item 4 (20/12 12h41): a chave é agente + tarefa + FINALIDADE, a mesma da trava definitiva no banco (D4, emitir_unico)
+    let duplicata: { conhecidas: string[]; finalidade: string } | null = null;
     if (campos.para && campos.tarefa && !K.CLASSES_CONTROLE.includes(String(campos.classe))) {
-      const ab = await leitura("abertas", { para: campos.para, tarefa: campos.tarefa });
-      const d = conferirDuplicata(ab, conhecidas, campos.para, campos.tarefa); if (!d.ok) throw new Error(d.motivo);
-      if (d.conhecidas.length) duplicata = { conhecidas: d.conhecidas };
+      const ef = conferirFinalidade(campos.texto); if (ef) throw new Error(ef);
+      const fin = finalidadeDe(campos.texto, campos.tipo);
+      const ab = await leitura("abertas", { para: campos.para, tarefa: campos.tarefa, finalidade: fin });
+      const d = conferirDuplicata(ab, conhecidas, campos.para, campos.tarefa, fin); if (!d.ok) throw new Error(d.motivo);
+      if (d.conhecidas.length) duplicata = { conhecidas: d.conhecidas, finalidade: fin };
     }
     const agora = new Date(), iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
     // v5.10 C3: com janela aberta para o agente, a validade é o FIM DA JANELA (≤ 12 h assinadas pelo Renato), nunca menos
@@ -316,7 +319,7 @@ function montar(uid: string, clientId: string | null) {
     const r = await central("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId });
     const alvo = r.id ?? (r.acionar ? r.id_referida : null);
     return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}),
-      ...(duplicata ? { duplicata: { aviso: "emitida com ordem aberta conhecida para o mesmo agente e tarefa", conhecidas: duplicata.conhecidas } } : {}) };
+      ...(duplicata ? { duplicata: { aviso: "emitida com ordem aberta conhecida para o mesmo agente, tarefa e finalidade", finalidade: duplicata.finalidade, conhecidas: duplicata.conhecidas } } : {}) };
   };
   // OD 016 (D3 ev. 37): nota com 'para' a um agente da central vira TAMBÉM ordem ORD/1 assinada pela Joana (tipo informar), só no login
   // PRÓPRIO dela e dentro da delegação — a autoria, a delegação e a assinatura se preservam. Nota de qualquer outro login nunca desperta agente.
@@ -344,11 +347,12 @@ function montar(uid: string, clientId: string | null) {
   reg("central_janela", "Central do Estúdio (só leitura): ANTES de emitir uma ordem, mostra a janela de acionamento (vigência, fim, minutos restantes, se aceita ordem nova, escopo) e, por agente, saldos da janela e das 24 h, intervalo, ordens abertas e custo estimado. Com tarefa, diz se uma ordem emitida agora seria acionada (pode_emitir_agora), o motivo (elegibilidade_motivo) e quando volta a poder (proximo_elegivel_em). Não abre, não fecha e não altera nada.", {
     agente: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).optional().describe("só este agente"),
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).optional().describe("tarefa da ordem que você pensa emitir: confere escopo e duplicata"),
+    finalidade: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/).optional().describe("finalidade da ordem que você pensa emitir (a do \"[finalidade: nome]\" no início do texto; sem marca, o tipo): a duplicata é por agente + tarefa + finalidade"),
   }, async (a) => {
       const { data: sit, error } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
       if (error) throw new Error("janela ilegível no banco");
       const lj = await leitura("janela", { dias: 1 }), ab = await leitura("abertas", { para: a.agente ?? null, tarefa: a.tarefa ?? null });
-      return protegerResumoJanela(resumoJanela(sit, lj, ab, new Date(), { agente: a.agente, tarefa: a.tarefa }));
+      return protegerResumoJanela(resumoJanela(sit, lj, ab, new Date(), { agente: a.agente, tarefa: a.tarefa, finalidade: a.finalidade }));
     });
   reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais. O painel traz no máximo 200 ordens do período; periodo.total diz quantas existem.", {
     dias: z.number().int().min(1).max(30).optional(),
