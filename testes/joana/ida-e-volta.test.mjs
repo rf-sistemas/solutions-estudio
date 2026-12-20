@@ -2,13 +2,13 @@
 // (A prova anterior, 280c991, usou o D4 v3 be0b5be; a saída dela fica em saidas/sol-joana-ida-e-volta-v3.txt.)
 //
 // Tudo de verdade, nada copiado para o ramo além dos 3 arquivos da página (idênticos aos dos donos, J-00):
-//   página = index.html deste ramo + encaixe do D8 (sol-canal-joana.js @4cc3f05) + cliente e adaptador do D4 v4 (@9835cf8);
+//   página = index.html deste ramo + encaixe do D8 (sol-canal-joana.js @3589450, mesmo blob da 1c5d140) + cliente e adaptador do D4 v4 (@9835cf8);
 //   rota   = rota HTTP do D4 v4 (rota/estudio-joana.ts) COM a conferência do cadastro assinado (rota/conferir-cadastro.ts, B-1),
-//            atrás do anfitrião do D8 (anfitriao-rota.mjs @4cc3f05: Origin, Bearer, 413/415);
+//            atrás do anfitrião do D8 (anfitriao-rota.mjs @3589450: Origin, Bearer, 413/415);
 //   banco  = o banco estudio_joana/4 do D4 num Postgres 16 DESCARTÁVEL (testes/base.sh do D4: cadastro fictício assinado por passkey de TESTE);
 //   Joana  = as FERRAMENTAS MCP do D4 v4 (mcp/joana-estudio.ts: estudio_caixa, estudio_responder), chamadas como funções.
 // O texto da resposta é FIXO e diz que foi gravado pelo teste: nada aqui gera ou imita a Joana. Supabase interceptado; Motor só contado.
-// Rodar: bash testes/joana/rodar-v4.sh   (monta os worktrees do D4 9835cf8 e do D8 4cc3f05 e o Postgres; nada sai da máquina)
+// Rodar: bash testes/joana/rodar-v4.sh   (monta os worktrees do D4 9835cf8 e do D8 3589450 e o Postgres; nada sai da máquina)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -17,7 +17,7 @@ import { join, extname } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
-const D8WT = process.env.D8_WT, D4WT = process.env.D4_WT, D8C = "4cc3f05", D4C = "9835cf8";
+const D8WT = process.env.D8_WT, D4WT = process.env.D4_WT, D8C = "3589450", D4C = "9835cf8";
 const pular = !D8WT || !D4WT || !process.env.D4_PSQL ? "rode por testes/joana/rodar-v4.sh (D4_WT, D8_WT e D4_PSQL)" : false;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
@@ -210,6 +210,22 @@ test("J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fo
   await escrever(p, "Pedido normal de quem não está no teste da Joana.", "auto"); await p.waitForTimeout(900);
   assert.equal(chamadas.motor.length, 1, "Automático tem de ir ao Motor como na v14");
   assert.equal(await nPedidos(), antes); assert.equal(chamadas.joana, j0, "chamou o canal da Joana");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = [];
+  const { p, ctx, erros } = await pagina();
+  const k = await p.evaluate(() => { const V = window.SOL_VISUAL, k = EstudioRascunho.chave(V.pessoa.id, V.projeto);
+    localStorage.setItem(k, JSON.stringify({ itens: [{ id: "a", origem: "d6", texto: "Ajuste vindo do D6.", anexos: [], noCompositor: true }, { id: "b", origem: "d6", texto: "Outro rascunho guardado.", anexos: [], noCompositor: false }] }));
+    return k; });
+  await escrever(p, "Ajuste vindo do D6.");
+  await p.waitForFunction(() => /protocolo DEM-\d{8}-[0-9A-Z]{8}/.test(document.getElementById("fio").textContent), null, { timeout: 15000 });
+  await p.waitForTimeout(300);
+  const r = await p.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), k);
+  assert.ok(r, "o rascunho que não estava na caixa sumiu");
+  assert.deepEqual(r.itens.map((i) => i.id), ["b"], "o rascunho enviado à Joana continuou pendente (voltaria à caixa e seria enviado de novo)");
+  assert.equal(chamadas.motor.length, 0, "nada ao Motor");
   assert.deepEqual(erros, []); await ctx.close();
 });
 

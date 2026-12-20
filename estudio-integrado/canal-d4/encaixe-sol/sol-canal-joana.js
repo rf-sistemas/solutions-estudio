@@ -1,9 +1,9 @@
-/* D8 · Demanda nº 20 · item 10 — ENCAIXE MÍNIMO do canal da Joana na SOL do D7 (v14 @9ba1214), DESLIGADO por padrão.
- * Script clássico, sem dependências próprias: carrega SÓ os módulos do D4 (@be0b5be) que já existem no repositório
+/* D8 · Demanda nº 20 · item 10 — ENCAIXE MÍNIMO do canal da Joana na SOL do D7 (v14 publicada @96ee6e3), DESLIGADO por padrão.
+ * Script clássico, sem dependências próprias: carrega SÓ os módulos do D4 (@9835cf8) que já existem no repositório
  *   joana-estudio-d4/nucleo/cliente-estudio.mjs    (criarCliente, escolherCanal)
  *   joana-estudio-d4/adaptador/canal-joana-d4.mjs  (criarCanalJoanaD4)
  * e nada mais: não é outro canal, não copia o D4 nem o D6, não mexe nos painéis do D7.
- * Liga com <script … data-ligado="1">, decisão do Renato DEPOIS de aplicar o SQL v3 do D4 e publicar a rota estudio-joana.
+ * Liga com <script … data-ligado="1">, decisão do Renato DEPOIS de aplicar o SQL v4 do D4 e publicar a rota estudio-joana.
  * Desligado (padrão), decidir() devolve null e a SOL faz exatamente o que faz hoje.
  *
  * API para a SOL (ver ENCAIXE-D7.md):
@@ -61,6 +61,18 @@
   const guardarEnvio = (x) => guarda.pôr("envios", pendentes().filter((y) => y.chave !== x.chave).concat(x ? [x] : []));
   const tirarEnvio = (chave) => guarda.pôr("envios", pendentes().filter((y) => y.chave !== chave));
 
+  // SOL v14 (D7, paineis/estudio-rascunho.js): o que veio do D6 fica como rascunho até o Motor aceitar. Pelo canal da Joana o aceite é o
+  // protocolo DEM: aqui o rascunho do D7 é confirmado do MESMO jeito (sai o que estava na caixa de texto; o resto fica). Só pela API pública dele.
+  function confirmarRascunhoD7() {
+    try {
+      const R = raiz.EstudioRascunho, V = raiz.SOL_VISUAL || {};
+      if (!R || typeof R.chave !== "function" || V.modo !== "estudio" || !V.pessoa || !V.pessoa.id || !V.projeto) return;
+      const k = R.chave(V.pessoa.id, V.projeto), r = R.pendentes(); if (!r || !Array.isArray(r.itens)) return;
+      const resto = r.itens.filter((i) => !i.noCompositor);
+      if (resto.length) localStorage.setItem(k, JSON.stringify({ ...r, itens: resto })); else localStorage.removeItem(k);
+    } catch (_) { /* sem o componente do D7: nada a confirmar */ }
+  }
+
   async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave }) {
     if (!LIGADO) return { ok: false, codigo: 0, motivo: "canal da Joana desligado", guardado: false };
     await pronto; if (!D4) return { ok: false, codigo: 0, motivo: "canal da Joana indisponível", guardado: false };
@@ -78,7 +90,7 @@
     try {
       const r = await c.canal.enviar({ projeto, pessoa: quem, texto: x.texto, anexos, chave: x.chave });
       if (!r || !D4.RE_PROTOCOLO.test(String(r.protocolo || ""))) throw Object.assign(new Error("resposta sem protocolo"), { codigo: 502 });
-      tirarEnvio(x.chave); return { ok: true, protocolo: r.protocolo, recebida_em: r.recebida_em };
+      tirarEnvio(x.chave); confirmarRascunhoD7(); return { ok: true, protocolo: r.protocolo, recebida_em: r.recebida_em };
     } catch (e) {
       const codigo = Number(e.codigo) || 0, rede = codigo === 0 || codigo >= 500;
       if (!rede) tirarEnvio(x.chave);                                            // recusa definitiva (4xx): nada fica "enviado"; o texto volta à pessoa

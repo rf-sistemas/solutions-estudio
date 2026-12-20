@@ -10,7 +10,7 @@ implantação, credencial ou despesa. **Desligado por padrão**: com este ramo p
 | Conector MCP da Joana (`mcp-estudio`, no ar no HML) | A Joana já usa `demandas`, `demanda_detalhe`, `comentar_demanda` e as ferramentas `pts_*`/`central_*`. Não há ferramenta de conversa com o Estúdio no ar. |
 | PTS (`pts-hml`, no ar) | Registro de tarefas e ordens entre agentes. Liga demanda → tarefa (`pts_criar_tarefa` com `demanda`). Não fala com a tela do Estúdio. |
 | Canal Joana × Estúdio do **D4** (`claude/d4-joana-estudio-maestro`, `be0b5be` → v4 `9835cf8`) | Pronto em ramo, **não aplicado**: banco `estudio_joana`, rota `/estudio/v1/` (pedido com protocolo `DEM-…`, mensagens, anexos), ferramentas MCP `estudio_caixa`, `estudio_pedido`, `estudio_responder`, `estudio_encaminhar`, `estudio_anexo` (patch para o MCP v16 do D1). |
-| Encaixe do **D8** para a SOL (`claude/d8-estudio-integral` @`4cc3f05`, `encaixe-sol/`) | Pronto em ramo: `sol-canal-joana.js` (só o cliente e o adaptador do D4) e o patch de 15 linhas do `index.html` (a IDA). Desligado por padrão. |
+| Encaixe do **D8** para a SOL (`claude/d8-estudio-integral` @`3589450`, encaixe igual ao da `1c5d140`, `encaixe-sol/`) | Pronto em ramo: `sol-canal-joana.js` (só o cliente e o adaptador do D4) e o patch de 15 linhas do `index.html` (a IDA). Desligado por padrão. |
 | HML hoje (lido só por SELECT) | Sem o schema `estudio_joana` e sem a função `estudio-joana`. Por isso a ida e volta real ainda não é possível: depende das decisões da seção 5. |
 
 Conclusão: **não há o que criar do zero.** A ida é do D4/D8; faltava a **volta dentro da conversa da SOL**. Este ramo junta as duas
@@ -24,7 +24,7 @@ coisas na SOL publicada, sem alterar arquivos do D4, D6 ou D8 (os 3 que a págin
 | `paineis/estudio-joana.js` (novo, D7) | a VOLTA: lê `SolCanalJoana.novidades` do projeto aberto (a cada 20 s, ao voltar à aba e ao reabrir o projeto) e desenha só o que a Joana/Maestro escreveram; sem duplicar; evento `estudio:joana-mensagem` para a futura geração de demandas |
 | `paineis/estudio-visual.js` | Sair apaga também `sol_joana:*` (o que o encaixe guarda no aparelho) e `sol_joana_vistos_v1` |
 
-| `estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js` (D8 @4cc3f05), `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` (D4 **v4 @9835cf8**; o núcleo é o mesmo da be0b5be, o adaptador muda) | trazidos **byte a byte** do commit do dono, no mesmo caminho (como as etapas do D6 nas v12–v14), para a página não pedir arquivo que não existe. Nenhuma linha do D7 neles; o teste J-00 confere o blob. Quando os ramos do D4/D8 entrarem, o git vê o mesmo conteúdo. |
+| `estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js` (D8 @3589450 = 1c5d140), `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` (D4 **v4 @9835cf8**; o núcleo é o mesmo da be0b5be, o adaptador muda) | trazidos **byte a byte** do commit do dono, no mesmo caminho (como as etapas do D6 nas v12–v14), para a página não pedir arquivo que não existe. Nenhuma linha do D7 neles; o teste J-00 confere o blob. Quando os ramos do D4/D8 entrarem, o git vê o mesmo conteúdo. |
 
 ## 3. Regras do Renato
 
@@ -80,3 +80,11 @@ ramo do D4 depois do `9835cf8`. Quando houver, trocar o adaptador pelo novo (byt
 4. Merge deste ramo e `data-ligado="1"` (o `data-pessoas="renato.couto"` já está no ramo).
 
 Nada disso foi feito. **Reversão:** descartar o ramo (nada publicado). Depois de publicado: tirar `data-ligado` (desliga) ou `git revert` do merge.
+
+## Atualização para a última entrega do D8 (3589450) e CV-1
+
+- O encaixe `sol-canal-joana.js` passou da `4cc3f05` para a `3589450`, que tem o mesmo blob da `1c5d140`. A cópia continua byte a byte (J-00). O D4 continua na v4 `9835cf8`, porque não há commit do D4 depois dela.
+- **CV-1 (cópia velha do encaixe):** com a `4cc3f05`, um pedido do D6 que ia à Joana recebia o DEM, mas o rascunho do D7 continuava pendente. Ao recarregar a página, ele voltava para a caixa de texto e podia ser enviado de novo. A `1c5d140` confirma o rascunho pelo DEM, do mesmo jeito que o aceite do Motor. Ela só usa a API pública `EstudioRascunho` e `SOL_VISUAL`.
+- O J-13 prova a correção. A contraprova com o encaixe antigo falha no J-00 e no J-13 (`testes/joana/saidas/contraprova-cv1-encaixe-4cc3f05.txt`).
+- Resultado: `bash testes/joana/rodar-v4.sh` **14/14**. As suítes da v14 neste ramo seguem verdes. O canal continua **desligado**: não há `data-ligado` no `index.html`.
+- O INT-1 continua aberto no D4 v4. Não afeta a SOL, porque o painel confere os bytes (parecer do D5).

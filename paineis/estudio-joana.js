@@ -1,7 +1,7 @@
 /* Demanda 20 · prioridade 1 (D7, 20/12/2026): a JOANA na conversa do Estúdio — a VOLTA (respostas dela aparecem aqui).
  *
- * A IDA já existe e não é refeita aqui: é o encaixe do D8 (estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js @4cc3f05), que usa
- * só o cliente e o adaptador do D4 (joana-estudio-d4/ @be0b5be). O pedido vira demanda com protocolo DEM e a Joana o lê pelo conector
+ * A IDA já existe e não é refeita aqui: é o encaixe do D8 (estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js @3589450 = 1c5d140), que usa
+ * só o cliente e o adaptador do D4 (joana-estudio-d4/ v4 @9835cf8). O pedido vira demanda com protocolo DEM e a Joana o lê pelo conector
  * MCP DELA (ferramentas estudio_caixa/estudio_pedido/estudio_responder do D4). Este arquivo só mostra, na conversa do projeto aberto,
  * o que a Joana e o Maestro devolveram (SolCanalJoana.novidades), como bolha própria "JOANA · COORDENAÇÃO".
  *
