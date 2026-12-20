@@ -371,7 +371,7 @@ function formDemanda(x) {
 function desenharAba() {
   const d = $("devc"); if (!d) return;
   const ts = VIS.trabalhos.filter((t) => t.projeto === V.projeto), t = trabalhoAtual();
-  if (V.aba === "lista" || !t) { d.innerHTML = `<div class="card"><h3>Demandas deste projeto</h3>${lista(ts) || `<div class="vazio">Nenhuma demanda ainda. Converse com a Joana ou use “Demanda”.</div>`}</div>`; d.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { V.trabalho = b.dataset.t; V.aba = "demanda"; guardaV(); desenharAba(); desenharCabecalho(); $("abas").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === "demanda")); })); return; }
+  if (V.aba === "lista" || !t) { d.innerHTML = `<div class="card"><h3>Demandas deste projeto</h3>${lista(ts) || `<div class="vazio">Nenhuma demanda ainda. Converse com a Joana ou use “Demanda”.</div>`}${linkSistema()}</div>`; d.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { V.trabalho = b.dataset.t; V.aba = "demanda"; guardaV(); desenharAba(); desenharCabecalho(); $("abas").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === "demanda")); })); return; }
   ({ demanda: abaDemanda, previa: abaPrevia, correcoes: abaCorrecoes, teste: abaTeste, aprovacao: abaAprovacao }[V.aba] || abaDemanda)(d, t);
 }
 function abaDemanda(d, t) {
@@ -420,27 +420,53 @@ function paginaFicticia(t, e) {
 }
 function abaPrevia(d, t) {
   const e = t.entregas[t.entregas.length - 1];
-  if (!e) { d.innerHTML = `<div class="card"><div class="vazio">A prévia aparece quando o agente entregar.</div></div>${reservaD6()}`; return; }
+  if (!e) { d.innerHTML = `<div class="card"><div class="vazio">A prévia aparece quando o agente entregar.${linkSistema()}</div></div>${reservaD6()}`; ligarD6Botao(); return; }
   const W = { computador: "100%", tablet: "768px", celular: "390px" };
   d.innerHTML = `<div class="dispositivos">${Object.keys(W).map((k) => `<button data-d="${k}" class="${V.disp === k ? "at" : ""}">${k}</button>`).join("")}<button id="pvCheia" style="margin-left:auto">⤢ tela cheia</button></div>
     <div class="prev" id="pvCaixa"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(e.ramo)} · ${esc(e.commit.slice(0, 12))} · ciclo ${e.ciclo}</span></div><div class="moldura" style="width:${W[V.disp] || "100%"}"><iframe sandbox="" title="Prévia fictícia" srcdoc="${esc(paginaFicticia(t, e))}"></iframe></div></div>
     <div class="ver"><span>Testes do agente</span><span class="selo ${e.testes.passou ? "ok" : "no"}">${e.testes.total} passando</span></div>
     <div class="ver"><span>Arquivos</span><span>${e.arquivos.map((a) => `<code>${esc(a)}</code>`).join(" ")}</span></div>
+    ${linkSistema() ? `<div class="ver"><span>Sistema publicado</span><span>${linkSistema()}</span></div>` : ""}
     ${reservaD6()}`;
   d.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { V.disp = b.dataset.d; guardaV(); abaPrevia(d, t); }));
   $("pvCheia").onclick = () => { const c = $("pvCaixa"); c.classList.toggle("cheia"); if (c.classList.contains("cheia")) c.querySelector(".pv-top").insertAdjacentHTML("beforeend", `<button class="bt l" style="margin-left:auto;padding:3px 10px" id="pvSair">Sair da tela cheia</button>`), $("pvSair").onclick = () => abaPrevia(d, t); };
+  ligarD6Botao();
+}
+function ligarD6Botao() {
+  if (!$("btD6")) return;
   $("btD6").onclick = () => window.D6NoEstudio ? window.D6NoEstudio.abrir() : janela(`<h3>Marcar e comparar · D6 (${esc(EncaixeD6.D6.commit)})</h3><p style="font-size:14px">As ferramentas de marcação e comparação são do D6 e não foram copiadas para cá. Na prévia, abra com <code>?d6=1</code>: a aba “Marcar alterações” do próprio D6 aparece neste painel.</p>
     <div class="dep">O plano de ações vem do adaptador do D6 (adaptador-d8.js) e está <b>desligado</b>: pedir ajustes vira pedido de correção; aprovar vira evidência do teste humano, nunca aprovação do commit nem publicação.</div>`);
 }
+// com a etapa 4 do D6 carregada, a ponte dele abre este link DENTRO do Estúdio (aba "Navegar e capturar"); sem ela, abre em outra aba
+const linkSistema = () => (EncaixeD6.situacao.captura && window.E?.projeto?.site) ? `<br><a href="${esc(window.E.projeto.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a> <small>(sistema fictício do D6)</small>` : "";
 let PLANO_D6 = null;
 function ligarPonteD6() {
-  // a ponte do D6 chama window.bolha("cliente", texto) e acrescenta a imagem marcada e o hash: aqui isso vira mensagem
-  // da fila de saída (com chave, sobrevive a queda e recarga) em vez de um nó solto que o redesenho apagaria
+  // as pontes do D6 (marcação e, na etapa 4, "Navegar e capturar") chamam window.bolha("cliente", texto) e depois acrescentam
+  // imagens, áudio e hashes ao nó. Aqui isso vira mensagem da fila de saída (com chave: sobrevive a queda e recarga) e as
+  // imagens viram anexos de verdade (IndexedDB, SHA-256), em vez de um nó solto que o redesenho apagaria.
   window.bolha = (_quem, texto) => {
     const el = document.createElement("div"); el.className = "m c"; el.textContent = texto; ($("fio") || document.body).appendChild(el);
-    setTimeout(() => { const h = el.querySelector(".d6-sel")?.textContent; if (V.projeto && pode("conversar", V.projeto)) CL.enviar(U, "conversar", { projeto: V.projeto, texto: texto + (h ? " · imagem marcada " + h : ""), anexos: [] }).then(atualizar); }, 0);
+    const pid = V.projeto;
+    setTimeout(async () => {
+      if (!pid || !pode("conversar", pid)) return;
+      const hashes = [...el.querySelectorAll(".d6-sel, .cap-sel")].map((x) => x.textContent.trim()).filter(Boolean);
+      const anexos = [];
+      for (const [i, im] of [...el.querySelectorAll("img.d6-anexo, img.cap-anexo")].entries()) {
+        try { const b = await (await fetch(im.src)).blob(); if (!/^image\/(png|jpeg|webp|gif)$/.test(b.type)) continue;
+          anexos.push(await AX.guardar(new File([b], (im.alt || "imagem").replace(/[^\wÀ-ú .-]/g, "") + "-" + (i + 1) + "." + b.type.split("/")[1], { type: b.type }), true)); } catch (_) {}
+      }
+      const audio = el.querySelector("audio") ? " · com áudio (fica no D6 até haver armazenamento por demanda)" : "";
+      await CL.enviar(U, "conversar", { projeto: pid, texto: (texto + (hashes.length ? " · " + hashes.join(" · ") : "") + audio).slice(0, 4000), anexos: anexos.slice(0, 10) });
+      atualizar();
+    }, 0);
     return el;
   };
+  // contexto para a ponte "Navegar e capturar" (etapa 4 do D6): ela lê o estado global E da SOL v11 (E.projeto, E.projetos).
+  // Esta tela não tem esse estado, então expõe um equivalente SÓ DE LEITURA, com o endereço do sistema FICTÍCIO do D6.
+  if (EncaixeD6.situacao.captura && !("E" in window)) Object.defineProperty(window, "E", { configurable: true, get: () => {
+    const conv = (p) => p && { codigo: p.codigo, nome: p.nome, versao: null, site: new URL(EncaixeD6.D6.sistemaExemplo, location.href).href + "?projeto=" + encodeURIComponent(p.id) };
+    return { projeto: conv(V.projeto && projetoDe(V.projeto)), projetos: (VIS?.projetos || []).map(conv) };
+  } });
   document.addEventListener("d6:pacote", (ev) => {
     const t = V.trabalho && VIS.trabalhos.find((x) => x.id === V.trabalho); if (!t || !window.AdaptadorD8) return;
     try { PLANO_D6 = EncaixeD6.planoNaFila(window.AdaptadorD8.planoD8(ev.detail, { trabalho: t.id, commit: t.entregas.at(-1)?.commit, usuario: U })); aviso("Plano do D6 recebido e mostrado; não executado (aguarda aprovação)."); }

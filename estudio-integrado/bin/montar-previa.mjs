@@ -1,6 +1,6 @@
 // Monta a prévia navegável (tela cheia, computador e tablet) num diretório à parte, SEM alterar o repositório.
 // Junta: a versão integrada, o núcleo, a marca, os painéis do D7 como publicados na SOL v11 (main @418354e; conferido
-// que são os mesmos bytes do 57d6a35) e as ferramentas do D6 (e94c52e), sem nenhuma mudança (blob do git conferido).
+// que são os mesmos bytes do 57d6a35) e as ferramentas do D6 (etapa 4 @1505aae: marcação, navegar e capturar), sem nenhuma mudança (blob do git conferido).
 // Uso: node estudio-integrado/bin/montar-previa.mjs <diretório de saída>
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync, readdirSync, statSync } from "node:fs";
@@ -12,8 +12,10 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SAIDA = resolve(process.argv[2] || "/tmp/previa-estudio-integrado");
 const ALHEIOS = [   // componentes de outros desenvolvedores: copiados sem mudar um byte, de commits fixos
   { dono: "D7 (SOL v11)", commit: "418354e", igual_a: "57d6a35", arquivos: ["paineis/estudio-paineis.js", "paineis/estudio-paineis.css"] },
-  { dono: "D6", commit: "e94c52e", arquivos: ["aprovacao-visual/prototipo/index.html", "aprovacao-visual/prototipo/aprovacao-core.js", "aprovacao-visual/prototipo/dados-ficticios.js",
-    "aprovacao-visual/integracao/d6-no-estudio.js", "aprovacao-visual/integracao/adaptador-d8.js"] },
+  { dono: "D6 (etapa 4)", commit: "1505aae", arquivos: ["aprovacao-visual/prototipo/index.html", "aprovacao-visual/prototipo/aprovacao-core.js", "aprovacao-visual/prototipo/dados-ficticios.js",
+    "aprovacao-visual/integracao/d6-no-estudio.js", "aprovacao-visual/integracao/adaptador-d8.js",
+    "aprovacao-visual/captura/index.html", "aprovacao-visual/captura/captura-core.js", "aprovacao-visual/captura/captura-tela.js", "aprovacao-visual/captura/captura-no-estudio.js",
+    "aprovacao-visual/captura/sistema-exemplo/index.html", "aprovacao-visual/captura/sistema-exemplo/clientes.html", "aprovacao-visual/captura/sistema-exemplo/agenda.html", "aprovacao-visual/captura/sistema-exemplo/estilo.css"] },
 ];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a]);
@@ -37,4 +39,4 @@ for (const C of ALHEIOS) for (const rel of C.arquivos) {
 // página de entrada da prévia (para a aprovação visual do Renato)
 copyFileSync(join(RAIZ, "estudio-integrado/previa/entrada.html"), join(SAIDA, "index.html"));
 writeFileSync(join(SAIDA, "PROCEDENCIA.json"), JSON.stringify(procedencia, null, 1) + "\n");
-console.log(`prévia montada em ${SAIDA} (${procedencia.arquivos.length} arquivos; D7 418354e = 57d6a35 e D6 e94c52e conferidos)`);
+console.log(`prévia montada em ${SAIDA} (${procedencia.arquivos.length} arquivos; D7 418354e = 57d6a35 e D6 1505aae conferidos)`);

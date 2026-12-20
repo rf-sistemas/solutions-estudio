@@ -6,7 +6,7 @@ Ambiente isolado. Sem produção, banco real, credencial, merge, implantação, 
 
 - Direto do repositório: abrir `estudio-integrado/index.html` por um servidor local na raiz do repo (ex.: `python3 -m http.server`), em `/estudio-integrado/`.
 - Prévia completa, com os painéis do D7 para a aprovação visual: `node estudio-integrado/bin/montar-previa.mjs /tmp/previa` e abrir `/tmp/previa/index.html` por um servidor local.
-- Atalhos: `?novo=1` (zera o ambiente), `?como=func01` (entra como a pessoa), `?vista=projeto&projeto=agenda`, `?paineis=0` (sem os painéis do D7), `?d6=1` (marcação do D6).
+- Atalhos: `?novo=1` (zera o ambiente), `?como=func01` (entra como a pessoa), `?vista=projeto&projeto=agenda`, `?paineis=0` (sem os painéis do D7), `?d6=1` (marcação do D6 e, desde a etapa 4 @1505aae, navegar e capturar telas).
 - Compatibilidade com a SOL v11, o D6 e o D4: `COMPATIBILIDADE-V11-D6-D4.md`.
 
 ## O que foi feito, item por item da missão
@@ -16,7 +16,7 @@ Ambiente isolado. Sem produção, banco real, credencial, merge, implantação, 
 | 1. Identidade visual preservada | `sol-v10.css` é o `<style>` da SOL v10 sem mudar um byte (`bin/extrair-css-v10.sh`); `integrado.css` só acrescenta | E01 confere SHA-256 e as cores do topo |
 | 2. SOL v10 do ec0bc55 | mesma estrutura de tela da v10 (`.app`, `#lado`, `.chatcol`, `#devp`, `#btDev`); publicação continua travada | E01, I10 |
 | 3. Painéis do D7 (57d6a35 = SOL v11) | `encaixe-d7.js` carrega o componente do próprio D7, ligado por padrão como na SOL v11 (`?paineis=0` desliga); nada copiado | E09, E10 |
-| 4. D6 (e94c52e) | com `?d6=1`, a ponte e o adaptador do próprio D6; `encaixe-d6.js` só converte o plano do D6 para a fila do D8, **desligado** | E07, E12, I12 |
+| 4. D6 (etapa 4 @1505aae; ponte e adaptador iguais aos do e94c52e) | com `?d6=1`, a ponte, o adaptador e a captura do próprio D6; `encaixe-d6.js` só converte o plano do D6 para a fila do D8, **desligado** | E07, E12, E13, I12 |
 | 5. Contrato visual com o D4 | `CONTRATO-VISUAL-D4.md` e `canal-joana.js` (só contrato e adaptador simulado) | I13 |
 | 6. Fluxo completo | seleção do projeto, conversa com a Joana, envio de demanda, protocolo, anexos e prints, linha do tempo, prévia, correções, testes e aprovação | E02–E07, I02–I11 |
 | 7. 10 funcionários simultâneos | `bin/simular-10.mjs` (Node, 100 sementes) e a vista Simulação (10 telas reais em paralelo) | I14, E11 |

@@ -9,6 +9,7 @@ PASS E08 texto de outra pessoa é escapado (sem injeção de HTML)
 PASS E09 painéis do D7 ligados por padrão, como na SOL v11 (mesmos bytes do 57d6a35): sem perder texto, anexos nem conversa; ?paineis=0 volta ao leiaute sem painéis
 PASS E10 tablet 1024×1366: com os painéis da v11 (menu em ícones, painel lado a lado) e sem eles (gaveta); tela cheia disponível
 PASS E11 dez pessoas ao mesmo tempo, cada uma no próprio projeto, com quedas e recargas: 10 aprovadas, nada duplicado nem cruzado
-PASS E12 marcação do D6 (e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica
+PASS E12 marcação do D6 (etapa 4 @1505aae; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica
+PASS E13 navegar e capturar (D6 etapa 4 @1505aae): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica
 
-12/12 PASS
+13/13 PASS

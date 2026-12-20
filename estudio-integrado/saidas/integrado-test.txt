@@ -2,91 +2,91 @@ TAP version 13
 # Subtest: I01 dados: 11 pessoas (Renato + 10), 10 projetos distintos, cada funcionário em um só projeto
 ok 1 - I01 dados: 11 pessoas (Renato + 10), 10 projetos distintos, cada funcionário em um só projeto
   ---
-  duration_ms: 1.111275
+  duration_ms: 0.868804
   type: 'test'
   ...
 # Subtest: I02 visão isolada: func04 só vê o 'ponto' e não consegue falar em outro projeto
 ok 2 - I02 visão isolada: func04 só vê o 'ponto' e não consegue falar em outro projeto
   ---
-  duration_ms: 10.810513
+  duration_ms: 8.43388
   type: 'test'
   ...
 # Subtest: I03 sem sessão: 401 não consome a chave; depois do login a mesma chave funciona
 ok 3 - I03 sem sessão: 401 não consome a chave; depois do login a mesma chave funciona
   ---
-  duration_ms: 5.628711
+  duration_ms: 5.082853
   type: 'test'
   ...
 # Subtest: I04 idempotência: mesma chave devolve a mesma resposta; outra pessoa com a mesma chave é recusada
 ok 4 - I04 idempotência: mesma chave devolve a mesma resposta; outra pessoa com a mesma chave é recusada
   ---
-  duration_ms: 10.38433
+  duration_ms: 11.558412
   type: 'test'
   ...
 # Subtest: I05 protocolo: sigla do projeto + data + sequência
 ok 5 - I05 protocolo: sigla do projeto + data + sequência
   ---
-  duration_ms: 3.455709
+  duration_ms: 5.686437
   type: 'test'
   ...
 # Subtest: I06 anexos: SHA-256 obrigatório, tipos e tamanho limitados
 ok 6 - I06 anexos: SHA-256 obrigatório, tipos e tamanho limitados
   ---
-  duration_ms: 9.595007
+  duration_ms: 9.362554
   type: 'test'
   ...
 # Subtest: I07 fila de saída: sem internet guarda; 'recarga' (cliente novo, mesmo aparelho) envia uma vez
 ok 7 - I07 fila de saída: sem internet guarda; 'recarga' (cliente novo, mesmo aparelho) envia uma vez
   ---
-  duration_ms: 8.591481
+  duration_ms: 7.940048
   type: 'test'
   ...
 # Subtest: I08 queda entre a resposta do servidor e a limpeza da fila: a recarga reenvia a mesma chave e nada duplica
 ok 8 - I08 queda entre a resposta do servidor e a limpeza da fila: a recarga reenvia a mesma chave e nada duplica
   ---
-  duration_ms: 6.418469
+  duration_ms: 5.37259
   type: 'test'
   ...
 # Subtest: I08b internet cai NO MEIO do envio: o item continua na fila até o servidor responder
 ok 9 - I08b internet cai NO MEIO do envio: o item continua na fila até o servidor responder
   ---
-  duration_ms: 4.802409
+  duration_ms: 5.362611
   type: 'test'
   ...
 # Subtest: I09 rascunho por pessoa e por projeto sobrevive à recarga
 ok 10 - I09 rascunho por pessoa e por projeto sobrevive à recarga
   ---
-  duration_ms: 0.44401
+  duration_ms: 0.620116
   type: 'test'
   ...
 # Subtest: I10 sem publicação: nenhuma ação de publicar existe no núcleo nem no servidor
 ok 11 - I10 sem publicação: nenhuma ação de publicar existe no núcleo nem no servidor
   ---
-  duration_ms: 4.433851
+  duration_ms: 4.470537
   type: 'test'
   ...
 # Subtest: I11 funcionário não emite ordem nem aprova; Renato sem passkey também não
 ok 12 - I11 funcionário não emite ordem nem aprova; Renato sem passkey também não
   ---
-  duration_ms: 16.648328
+  duration_ms: 13.037744
   type: 'test'
   ...
 # Subtest: I12 D6 (e94c52e): o plano vem do adaptador do D6, vira ação da fila do D8 e nunca aprova nem publica
 ok 13 - I12 D6 (e94c52e): o plano vem do adaptador do D6, vira ação da fila do D8 e nunca aprova nem publica
   ---
-  duration_ms: 179.283416
+  duration_ms: 186.838954
   type: 'test'
   ...
 # Subtest: I13 contrato com o D4: versão, funções e estados; a Joana simulada propõe título e critérios
 ok 14 - I13 contrato com o D4: versão, funções e estados; a Joana simulada propõe título e critérios
   ---
-  duration_ms: 1.489393
+  duration_ms: 1.416636
   type: 'test'
   ...
 # Subtest: I14 simulação de 10 pessoas simultâneas: 20 sementes sem duplicar, cruzar, travar nem publicar
 ok 15 - I14 simulação de 10 pessoas simultâneas: 20 sementes sem duplicar, cruzar, travar nem publicar
   ---
-  duration_ms: 8170.733072
+  duration_ms: 7911.862201
   type: 'test'
   ...
 1..15
@@ -97,4 +97,4 @@ ok 15 - I14 simulação de 10 pessoas simultâneas: 20 sementes sem duplicar, cr
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 8501.544138
+# duration_ms 8238.839302

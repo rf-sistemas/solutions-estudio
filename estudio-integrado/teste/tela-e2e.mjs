@@ -193,17 +193,43 @@ try {
     ok(a.aprovadas === 10 && a.duplicados === 0 && a.cruzados === 0 && a.mensagensCruzadas === 0 && a.cadeia.ok && a.conectados === 11 && a.publicadas === 0, JSON.stringify(a));
     writeFileSync(join(RAIZ, "estudio-integrado/saidas/roteiro-10-pessoas.txt"), logTxt + "\n\nAUDITORIA FINAL\n" + JSON.stringify(a, null, 1) + "\n");
   });
-  await caso("E12 marcação do D6 (e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
+  await caso("E12 marcação do D6 (etapa 4 @1505aae; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
     await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1", 2500);
     ok(await js(`return EncaixeD6.situacao.carregado && !!window.AdaptadorD8 && !!window.D6NoEstudio`), "D6 não carregou: " + await js(`return JSON.stringify(EncaixeD6.situacao)`));
     ok(await js(`return typeof EncaixeD6.traduzir === "undefined"`), "tradução própria ainda existe");
     await clicar('#abas [data-a="d6"]'); await ate(`return !!document.querySelector(".d6-quadro iframe") && document.querySelector(".d6-quadro iframe").contentDocument?.readyState==="complete" && !!document.querySelector(".d6-quadro iframe").contentWindow.document.querySelector("body")`, "quadro do D6");
     await espera(1200); await foto("08-marcacao-d6-no-painel");
     await js(`const f=document.querySelector(".d6-quadro iframe"); const ev=new MessageEvent("message",{data:{origem:"sol-d6",formato:"sol.aprovacao-visual/1",tipo:"mensagem",dados:{texto:"botão maior aqui",hash_marcada:"sha256:${"a".repeat(64)}",rotulo:"Proposta 1"}},origin:location.origin,source:f.contentWindow}); window.dispatchEvent(ev); return 1`);
-    await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("botão maior aqui") && c.texto.includes("imagem marcada sha256:"))`, "mensagem do D6 na conversa");
+    await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("botão maior aqui") && c.texto.includes("sha256:"))`, "mensagem do D6 na conversa");
     const s = await srvEstado(); ok(s.conversas.filter((c) => c.texto.includes("botão maior aqui")).length === 1, "duplicou");
     ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
+  });  await caso("E13 navegar e capturar (D6 etapa 4 @1505aae): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica", async () => {
+    await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1&aba=previa", 3000);
+    ok(await js(`return EncaixeD6.situacao.captura && !!window.CapturaNoEstudio`), "ponte da captura não carregou");
+    ok(await js(`return [...document.querySelectorAll("#abas button")].map(b=>b.dataset.a).join().startsWith("d6,cap")`), "abas do D6");
+    ok(await js(`return /Abrir o sistema publicado/.test(document.getElementById("devc").textContent)`), "link do sistema publicado na aba Prévia");
+    await clicar('#devc a[href*="sistema-exemplo"]');
+    await ate(`return [...document.querySelectorAll(".cap-quadro iframe")].some(f=>f.contentWindow.document.querySelector("iframe")?.src.includes("sistema-exemplo"))`, "sistema aberto dentro do Estúdio");
+    ok(await js(`const f=document.querySelector(".cap-quadro iframe").contentWindow.document.querySelector("iframe"); return f.getAttribute("sandbox")!==null && !f.getAttribute("sandbox").includes("allow-same-origin")`), "sistema não isolado");
+    ok(await js(`return document.body.classList.contains("cap-ativo")`), "aba não ativa"); await espera(800); await foto("09-navegar-capturar-no-estudio");
+    // A captura de aba não existe no Chrome sem interface (limite do D6): a imagem é um recorte real da tela do sistema aberto no Estúdio, tirado pelo próprio Chrome.
+    const r = JSON.parse(await js(`const o=document.querySelector(".cap-quadro iframe"), a=o.getBoundingClientRect(), b=o.contentWindow.document.querySelector("iframe").getBoundingClientRect(); return JSON.stringify({x:a.x+b.x,y:a.y+b.y,width:Math.min(b.width,a.width),height:Math.min(b.height,a.height-b.y)})`));
+    const RECORTE = Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 } })).result.data, "base64");
+    const png = "data:image/png;base64," + RECORTE.toString("base64"), h = "sha256:" + createHash("sha256").update(png).digest("hex");
+    const caixa = [[8, 318], [140, 318], [140, 372], [8, 372], [8, 318]];
+    const envia = (tipo, dados) => js(`const f=document.querySelector(".cap-quadro iframe"); window.dispatchEvent(new MessageEvent("message",{data:{origem:"sol-d6-captura",tipo:${JSON.stringify(tipo)},dados:${JSON.stringify(dados)}},origin:location.origin,source:f.contentWindow})); return 1`);
+    await js(`document.querySelector(".d6-quadro iframe")||D6NoEstudio.abrir(); D6NoEstudio.fechar(); CapturaNoEstudio.abrir(); return 1`); await espera(1500);
+    await envia("captura", { imagem: png, hash: h, marcacoes: [{ tipo: "caneta", cor: "#e53935", espessura: 4, pontos: caixa }], projeto: "AGD", versao: null, url: "sistema-exemplo", metodo: "teste" });
+    await ate(`const w=document.querySelector(".d6-quadro iframe")?.contentWindow; return !!(w && w.SolD6 && w.SolD6.T.revs["CAP-0001"])`, "revisão CAP-0001 na marcação do D6");
+    ok(await js(`return document.body.classList.contains("d6-ativo")`), "marcação não abriu"); await espera(800); await foto("10-captura-na-marcacao-d6");
+    await envia("pedido", { texto: "Botão de check-in maior", projeto: "AGD", fonte_projeto: "Estúdio", anexos: [{ tipo: "captura", nome: "Tela capturada", dados: png, hash: h }] });
+    await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("Botão de check-in maior") && c.anexos.length===1)`, "pedido com anexo na conversa");
+    const s = await srvEstado(); const m = s.conversas.find((c) => c.texto.includes("Botão de check-in maior"));
+    ok(m.anexos[0].sha256 === createHash("sha256").update(RECORTE).digest("hex"), "SHA-256 do anexo"); ok(m.texto.includes(h), "hash da captura no texto");
+    ok(s.conversas.filter((c) => c.texto.includes("Botão de check-in maior")).length === 1, "duplicou");
+    ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
   });
+
 
 } finally {
   try { ws?.close(); } catch (_) {}

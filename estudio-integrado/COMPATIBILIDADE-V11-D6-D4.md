@@ -1,6 +1,6 @@
 # Compatibilidade da versão integrada com a SOL v11, o D6 e o D4 (Demanda nº 20, aprovação visual, D8)
 
-Base conferida: SOL v11 publicada no `main` @**418354e** · D6 @**e94c52e** (`claude/d6-aprovacao-visual`) · D4 @**c047563** (`claude/d4-joana-estudio-maestro`). Não há commit do D4 posterior ao c047563 em nenhum ramo do repositório (conferido em 20/12/2026, 17:40 UTC).
+Base conferida: SOL v11 publicada no `main` @**418354e** · D6 @**e94c52e**, atualizado no complemento para a etapa 4 @**1505aae** (seção 5) (`claude/d6-aprovacao-visual`) · D4 @**c047563** (`claude/d4-joana-estudio-maestro`). Não há commit do D4 posterior ao c047563 em nenhum ramo do repositório (conferido em 20/12/2026, 17:40 UTC).
 Nenhum arquivo do D4, D6 ou D7 foi alterado. Sem merge, implantação ou despesa.
 
 ## 1. SOL v11 @418354e
@@ -56,3 +56,25 @@ O `sol.canal-joana/1` foi só um contrato **visual** provisório. O `estudio.joa
 3. Integração definitiva na SOL (arquivo principal do D7; linha do D6 em `sol-v11-d6.patch`, aplicada pelo D7).
 
 Pedidos aos responsáveis (não feitos pelo D8): anexo por demanda no canal (D4, L8) e `sugestao` estruturada opcional na resposta da Joana (D4).
+
+## 5. Complemento: D6 etapa 4 @1505aae (navegar e capturar)
+
+Conferido em 20/12/2026. Os topos dos ramos continuam: `main` 418354e, D6 1505aae, D4 c047563.
+
+**O que o D6 mudou em relação ao e94c52e:** pasta nova `aprovacao-visual/captura/` (`captura-core.js`, `captura-tela.js`, `index.html`, `captura-no-estudio.js` e um sistema fictício em `sistema-exemplo/`); `prototipo/index.html` passa a aceitar a mensagem `importar` (cria a revisão `CAP-xxxx` e confere o SHA-256 da imagem); `integracao/sol-v11-captura.patch` propõe uma linha de script na SOL. `adaptador-d8.js` e `d6-no-estudio.js` não mudaram.
+
+**Compatibilidade com a interface integrada:** compatível, sem alterar arquivo do D6.
+
+| Ponto | Resultado | Prova |
+|---|---|---|
+| Ponte da captura carrega junto com a do D6 (`?d6=1`) | aba “Navegar e capturar” depois de “Marcar alterações” | E13 |
+| Contexto do projeto (`E.projeto`, `E.projetos`) que a ponte lê da SOL v11 | o D8 fornece só leitura, a partir do projeto aberto | E13 |
+| “Abrir o sistema publicado” abre dentro do Estúdio | sim, em quadro isolado (sem `allow-same-origin`) | E13, foto 09 |
+| Captura vai para a marcação do D6 | revisão CAP-0001 criada, SHA-256 conferido pelo D6 | E13, foto 10 |
+| Pedido com imagem vira mensagem da fila do D8 | imagem guardada como anexo (SHA-256 igual), sem duplicar, nada aprova nem publica | E13 |
+| Testes do próprio D6 contra o núcleo do D8 | integração 8/8, núcleo e captura 41/41, e2e da captura 17/17 | `saidas/d6-1505aae-*.txt` |
+| Suítes do D8 | e2e 13/13, integrado 15/15, fluxo 22/22, mutações 16/16 e 14/14, simulação 100/100, e2e da missão 1 10/10 | `saidas/` |
+
+**Adaptações feitas só do lado do D8:** `encaixe-d6.js` carrega também `captura-no-estudio.js` (opcional, ainda com `?d6=1`); `estudio-integrado.js` fornece o `E` de leitura, mostra o link “Abrir o sistema publicado” (aponta para o sistema fictício do D6) e transforma as imagens do pedido em anexos reais; `bin/montar-previa.mjs` monta a prévia com os arquivos do D6 em 1505aae, conferindo o hash de cada um.
+
+**Limites (do próprio D6):** Chrome sem interface não captura a aba de verdade (o teste usa imagem sintética); Android não tem captura de aba, então no tablet vale o print; o áudio do pedido fica no D6 até haver armazenamento por demanda (pedido ao D4, L8). Na integração definitiva, o `E` passa a ser o da própria SOL e a linha do `sol-v11-captura.patch` é aplicada pelo D7, depois da aprovação visual.

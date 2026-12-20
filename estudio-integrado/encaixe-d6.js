@@ -1,19 +1,23 @@
-/* Encaixe da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, e94c52e). NÃO é uma cópia das ferramentas do D6.
+/* Encaixe da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, etapa 4 @1505aae; adaptador e ponte iguais aos da
+ * etapa 3 @e94c52e). NÃO é uma cópia das ferramentas do D6.
  * Até a etapa anterior este arquivo trazia uma tradução própria dos eventos do D6. O D6 publicou o adaptador dele
  * (aprovacao-visual/integracao/adaptador-d8.js, testado 8/8 contra o núcleo do D8), então a tradução daqui foi RETIRADA
  * para não repetir componente: o plano de ações vem sempre do AdaptadorD8 do D6.
  * O que fica aqui é só a cola do lado do D8:
- *   1) carregar a ponte do D6 (d6-no-estudio.js) e o adaptador dele, só com ?d6=1 e se os arquivos existirem;
+ *   1) carregar o adaptador, a ponte da marcação (d6-no-estudio.js) e, da etapa 4, a ponte "Navegar e capturar"
+ *      (captura/captura-no-estudio.js), só com ?d6=1 e se os arquivos existirem;
  *   2) converter as intenções do plano do D6 (chamadas diretas ao núcleo) em ações da fila de saída do D8 (com chave);
  *   3) LIGADO = false: o plano é mostrado e nunca executado. Ligar depende da aprovação do Renato.
  */
 (function (raiz) {
   "use strict";
   const LIGADO = false;
-  const D6 = { commit: "e94c52e", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
+  const D6 = { commit: "1505aae", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
     ponte: "../aprovacao-visual/integracao/d6-no-estudio.js", adaptador: "../aprovacao-visual/integracao/adaptador-d8.js",
-    pagina: "../aprovacao-visual/prototipo/index.html" };
-  const situacao = { pedido: false, carregado: false, erro: null };
+    pagina: "../aprovacao-visual/prototipo/index.html",
+    captura: "../aprovacao-visual/captura/captura-no-estudio.js", paginaCaptura: "../aprovacao-visual/captura/index.html",
+    sistemaExemplo: "../aprovacao-visual/captura/sistema-exemplo/index.html" };   // sistema FICTÍCIO do D6, só para a prévia
+  const situacao = { pedido: false, carregado: false, captura: false, erro: null };
 
   // intenção do AdaptadorD8 ({acao, args:[usuario, trabalho, ...]}) -> ação da fila de saída do D8 ({acao, args:{...}})
   function paraFila(intencao) {
@@ -40,6 +44,7 @@
       await script(D6.adaptador);
       await script(D6.ponte, { "data-d6": D6.pagina });
       situacao.carregado = true;
+      await script(D6.captura, { "data-captura": D6.paginaCaptura }).then(() => (situacao.captura = true), () => {});   // etapa 4 (opcional)
     } catch (e) { situacao.erro = "ferramentas do D6 não encontradas em ../aprovacao-visual/ (ainda não integradas)"; }
     return situacao;
   }
