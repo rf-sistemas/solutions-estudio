@@ -1,6 +1,7 @@
-/* D6 · Demanda nº 20, etapa 7 — PRÉVIA ISOLADA de produtividade na marcação (tablet + S Pen e notebook 2 em 1).
- * Entra por cima da marcação aprovada (prototipo/index.html), só com ?produtividade=1. Não muda nada das etapas 1 a 6
- * quando não está ligada. Usa o que já existe (visores, pinça, desfazer/refazer, ferramentas, conversa, gravação) e soma:
+/* D6 · Demanda nº 20, etapa 7 (APROVADA) — produtividade na marcação (tablet + S Pen e notebook 2 em 1).
+ * Entra por cima da marcação aprovada (prototipo/index.html), só com ?produtividade=1 (no Estúdio: data-produtividade="1" na ponte
+ * d6-no-estudio.js) e se o aparelho não a desligou (localStorage "sol-d6-produtividade" = "0"). Não muda nada das etapas 1 a 6
+ * quando não está ligada. No Estúdio (modo-estudio) usa a pessoa logada, sem dados fictícios e sem a faixa de prévia. Usa o que já existe (visores, pinça, desfazer/refazer, ferramentas, conversa, gravação) e soma:
  *   2 palma melhorada · 3 atalhos personalizáveis · 4 desfazer/refazer com 2 e 3 dedos · 5 lupa · 6 numeração automática
  *   7 comentário e áudio por marcação · 8 navegar entre observações · 9 relatório visual consolidado.
  * Regras puras em produtividade-core.js. Nada é enviado nem publicado.
@@ -14,7 +15,9 @@
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const agora = () => performance.now();
   const visorAtivo = () => S.visores()[T.visorAtivo] || S.visores()[0];
-  const CHAVE_AT = () => "sol-d6-atalhos-v1:" + T.eu;
+  const ESTUDIO = document.documentElement.classList.contains("modo-estudio");   // dentro do Estúdio com login real (SOL_VISUAL)
+  const VIVO = () => (typeof S.vivo === "function" ? S.vivo() : true);             // depois de Sair não grava nada no aparelho
+  const CHAVE_AT = () => (ESTUDIO ? "sol-d6-estudio-atalhos-v1:" : "sol-d6-atalhos-v1:") + T.eu;
   const st = { lupa: false, foco: 0, canetaEncostada: false, ultimoPairar: 0, ultimaCaneta: 0, penVista: false, gestos: P.criarGestos(),
     ignorados: new Set(), palmas: 0, gestosFeitos: [], atalhos: null, ponto: null, assinatura: "" };
 
@@ -34,7 +37,7 @@
   .tab-at input.erro{border-color:var(--verm);background:var(--vermf)}.erros-at{color:var(--verm);font-size:12.5px;min-height:18px;margin:6px 0}
   .anot textarea{width:100%;min-height:90px;border:1px solid var(--borda);border-radius:10px;padding:8px}.anot .linha{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}`;
   document.head.appendChild(css);
-  const selo = document.createElement("div"); selo.className = "selo-prev"; selo.textContent = "Prévia · etapa 7 (produtividade) · não integrada"; document.body.appendChild(selo);
+  if (!ESTUDIO) { const selo = document.createElement("div"); selo.className = "selo-prev"; selo.textContent = "Demonstração · produtividade (etapa 7) · dados fictícios"; document.body.appendChild(selo); }
 
   // ---------- 3. atalhos personalizáveis (por pessoa, neste aparelho) ----------
   function carregarAtalhos() { try { const m = JSON.parse(localStorage.getItem(CHAVE_AT()) || "null"); const v = P.validarAtalhos(m || {}); return v.ok ? v.mapa : P.validarAtalhos({}).mapa; } catch (_) { return P.validarAtalhos({}).mapa; } }
@@ -54,7 +57,7 @@
     document.querySelectorAll("[data-ac]").forEach((i) => i.addEventListener("keydown", (e) => { if (e.key.length === 1) { e.preventDefault(); i.value = e.key.toUpperCase(); conferir(); } else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); i.value = ""; conferir(); } e.stopPropagation(); }));
     document.querySelectorAll("[data-ac]").forEach((i) => i.addEventListener("input", () => { i.value = i.value.slice(-1).toUpperCase(); conferir(); }));
     $("atPadrao").onclick = () => { document.querySelectorAll("[data-ac]").forEach((i) => (i.value = (P.PADRAO[i.dataset.ac] || "").toUpperCase())); conferir(); };
-    $("atSalvar").onclick = () => { const v = conferir(); if (!v.ok) return; st.atalhos = v.mapa; try { localStorage.setItem(CHAVE_AT(), JSON.stringify(v.mapa)); } catch (_) {} titulos(); S.fecharModal(); S.aviso("Atalhos salvos para " + S.pessoa(T.eu).nome + "."); };
+    $("atSalvar").onclick = () => { const v = conferir(); if (!v.ok) return; st.atalhos = v.mapa; if (VIVO()) try { localStorage.setItem(CHAVE_AT(), JSON.stringify(v.mapa)); } catch (_) {} titulos(); S.fecharModal(); S.aviso("Atalhos salvos para " + S.pessoa(T.eu).nome + "."); };
     conferir();
   }
   const FABRICA = ["p", "a", "r", "c", "t", "e", "h"];   // as que a marcação já entende sozinha

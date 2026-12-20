@@ -1,7 +1,8 @@
 # Etapa 7 · Produtividade no tablet e notebook (PROPOSTA + PRÉVIA ISOLADA)
 
 Demanda nº 20, etapa 7 · D6 · 20/12/2026 · ramo `claude/d6-produtividade` (a partir de `a5df514`, etapa 6).
-**Situação: prévia para aprovação do Renato. Não integrada, sem patch para a SOL, sem publicação, sem despesas.**
+**Situação: APROVADA pelo Renato em 20/12/2026. Pacote definitivo pronto para auditoria (`AUDITORIA-ETAPA7.md`); integração só pelo D7,
+depois da autorização da coordenação. Sem merge, publicação, ativação ou despesas.**
 
 ## 1. O que foi conferido antes de desenvolver
 
@@ -56,6 +57,10 @@ Nenhum arquivo do D7, D8 ou D4 foi tocado. Painéis, navegação geral, canal e 
 - Os limites da palma (600 ms, 30 px, 700 px²) foram ajustados em simulação. Precisam de calibragem no Galaxy Tab e no Dell reais (P-06).
 - O áudio usa o gravador do navegador (`MediaRecorder`); no protótipo fica no próprio arquivo da revisão.
 
-## 7. Se aprovado (próxima etapa, não feita agora)
+## 7. Pacote definitivo (feito depois da aprovação)
 
-Pacote definitivo como na etapa 5: ponte para o Estúdio, patch de poucas linhas para o D7 aplicar, guia de integração e reversão. As anotações por marcação seguiriam o contrato de anexos da etapa 6.
+- Ponte: `integracao/d6-no-estudio.js` com `data-produtividade="1"`; modo Estúdio sem fictícios; desliga por aparelho.
+- Patch para o D7: `integracao/sol-v14-produtividade.patch` (SOL v14 `3525978`; `index.html` com 1 linha trocada).
+- Guia: `produtividade/GUIA-PRODUTIVIDADE.md`. Integração e reversão: `INTEGRACAO.md`, seção 13.
+- Regressão completa: `integracao/ensaiar-sol-v14-produtividade.sh`. Teste físico: P-06.
+- Proposta futura (só documento): `produtividade/PROPOSTA-IA-AUDIO.md`.

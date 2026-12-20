@@ -91,17 +91,33 @@ rota e o armazenamento simulados; o canal real ainda não está ligado na SOL (G
 | 4 | Texto longo (mais de 4 000 caracteres) | mensagem + anexo `texto-completo.txt` com o texto inteiro | ☐ |
 | 5 | Print grande (perto de 25 MB) e um acima | o primeiro vai; o segundo fica preservado com aviso | ☐ |
 
-## P-06 · Produtividade no aparelho real (etapa 7, prévia) — PENDENTE
+## P-06 · Produtividade no aparelho real (etapa 7) — PENDENTE
 
-**Situação:** aberto em 20/12/2026. Toque, caneta e pairar foram simulados no Chromium. Os limites da palma (600 ms, 30 px, 700 px²)
-precisam de calibragem nos aparelhos do Renato antes de qualquer pacote definitivo.
+**Situação:** aberto em 20/12/2026; etapa aprovada e pacote definitivo pronto. Toque, caneta e pairar foram simulados no Chromium.
+Os limites da palma (600 ms, 30 px, 700 px²) e do toque de 2/3 dedos (280 ms, 14 px) precisam de calibragem nos aparelhos do Renato.
 
-| # | Passo | Esperado | Resultado |
-|---|---|---|---|
-| 1 | Galaxy Tab, S Pen: escrever apoiando a mão na tela | só a caneta risca; a tela não anda | ☐ |
-| 2 | Galaxy Tab: apoiar a mão primeiro e depois encostar a caneta | a caneta desenha; a vista volta ao lugar | ☐ |
-| 3 | Pairar a S Pen com a lupa ligada (L) | a lupa acompanha a ponta sem encostar | ☐ |
-| 4 | Toque rápido com 2 dedos / 3 dedos | desfaz / refaz; pinça continua dando zoom | ☐ |
-| 5 | Dell 2 em 1: trocar atalhos e usar com teclado, caneta e dedo | atalhos novos valem; os antigos não | ☐ |
-| 6 | Anotar com áudio no Galaxy Tab e no Dell; Relatório → abrir e imprimir | áudio toca no relatório; números e recortes legíveis | ☐ |
+**Preparação (antes do teste):**
+- Galaxy Tab: Chrome atualizado; S Pen carregada; “Ações aéreas/pairar” da S Pen ligadas nas configurações do Android.
+- Dell 2 em 1: Edge ou Chrome atualizado; caneta (se houver) pareada; modo tablet e modo notebook.
+- Abrir: SOL com o patch (ambiente de teste do D7) → projeto → aba **Marcar alterações**; ou a cópia do ramo em
+  `aprovacao-visual/prototipo/index.html?produtividade=1` (dados fictícios).
+- Para medir: no console, `SolProdutividade.st` mostra `palmas` (toques ignorados) e `gestosFeitos` (desfazer/refazer por dedos).
 
+| # | Aparelho | Passo | Esperado | Resultado |
+|---|---|---|---|---|
+| 1 | Galaxy Tab | Escrever uma frase com a S Pen apoiando a mão | só a caneta risca; a tela não anda | ☐ |
+| 2 | Galaxy Tab | Apoiar a mão primeiro e depois encostar a caneta | a caneta desenha; a vista volta | ☐ |
+| 3 | Galaxy Tab | Levantar a caneta e tocar com o dedo logo depois (< 1 s) | o toque é ignorado; depois de 1 s, o dedo move | ☐ |
+| 4 | Galaxy Tab | Lupa (🔍) e pairar a S Pen sobre um botão pequeno | a lupa segue a ponta sem encostar | ☐ |
+| 5 | Galaxy Tab | Toque rápido com 2 dedos, depois com 3 | desfaz, depois refaz; os números dos botões mudam | ☐ |
+| 6 | Galaxy Tab | Pinça e arrasto com 2 dedos | zoom e movimento, sem desfazer nada | ☐ |
+| 7 | Dell | Trocar Lupa para K em Atalhos; usar K; tentar L | K liga a lupa; L não faz nada | ☐ |
+| 8 | Dell | Tentar a mesma tecla em duas ações e a tecla M | os dois são recusados com aviso | ☐ |
+| 9 | os dois | Marcar 3 itens; N/B ou ◀ ▶; apagar o 2º | navega e centraliza; a numeração vira 1–2 | ☐ |
+| 10 | os dois | Anotar com texto e áudio (aceitar o microfone) | áudio toca na lista; fica depois de recarregar | ☐ |
+| 11 | os dois | Relatório → abrir o arquivo e imprimir | números, recortes, comentários e áudio legíveis; “não autoriza publicação” | ☐ |
+| 12 | os dois | Sair e entrar com outra pessoa | os atalhos da primeira pessoa não aparecem (o Sair apaga) | ☐ |
+| 13 | os dois | `localStorage.setItem("sol-d6-produtividade","0")` e recarregar | marcação das etapas 1–6, sem a camada | ☐ |
+
+**Calibragem:** se houver palma que risca (item 1) ou dedo ignorado sem caneta perto, anotar o aparelho, o passo e o valor de
+`SolProdutividade.st.palmas`; os limites ficam em `produtividade-core.js` (`PALMA`, `GESTO`) e o ajuste volta como delta.

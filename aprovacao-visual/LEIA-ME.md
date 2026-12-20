@@ -78,12 +78,14 @@ Demonstração com navegador simulado: `ditado/demonstracao.html?sim=available|d
 projeto e versão (G-3), sem descarte silencioso, e conversão para os adaptadores que o D4 e o D8 já têm. Testes: `teste/anexos.test.mjs`,
 `teste/anexos-e2e.mjs`, mutações M63–M78.
 
-## Etapa 7 · Produtividade no tablet e notebook (PRÉVIA para aprovação, ramo `claude/d6-produtividade`; não integrada)
+## Etapa 7 · Produtividade no tablet e notebook (APROVADA · pacote definitivo no ramo `claude/d6-produtividade`; integração: `INTEGRACAO.md`, seção 13)
 
-Proposta e inventário em `produtividade/PROPOSTA-PRODUTIVIDADE.md`. Abrir `prototipo/index.html?produtividade=1`: palma com S Pen
-reforçada, atalhos personalizáveis, desfazer/refazer com 2 e 3 dedos, lupa 3×, observações numeradas com comentário e áudio por marcação,
-navegação ◀ ▶ / N B e relatório visual consolidado. Sem a flag, a marcação aprovada fica igual. Testes: `teste/produtividade.test.cjs`,
-`teste/produtividade-e2e.mjs`, mutações M79–M100. Pendência P-06.
+Proposta e inventário em `produtividade/PROPOSTA-PRODUTIVIDADE.md`; uso em `produtividade/GUIA-PRODUTIVIDADE.md`; auditoria em
+`produtividade/AUDITORIA-ETAPA7.md`. Palma com S Pen reforçada, atalhos personalizáveis, desfazer/refazer com 2 e 3 dedos, lupa 3×,
+observações numeradas com comentário e áudio por marcação, navegação ◀ ▶ / N B e relatório visual consolidado. Liga com
+`?produtividade=1` (no Estúdio: `data-produtividade="1"` na ponte). Patch para a SOL v14: `integracao/sol-v14-produtividade.patch`.
+Testes: `teste/produtividade.test.cjs`, `teste/produtividade-e2e.mjs`, `teste/produtividade-sol.test.mjs`, mutações M79–M100.
+Pendência P-06. Proposta futura (IA própria): `produtividade/PROPOSTA-IA-AUDIO.md`.
 
 ## Etapa 5 · Comparação visual de versões (APROVADA · pacote definitivo no ramo `claude/d6-comparacao-visual`; integração: `INTEGRACAO.md`, seção 11)
 

@@ -13,6 +13,7 @@
   "use strict";
   const eu = document.currentScript;
   const SRC = (eu && eu.dataset.d6) || "d6/index.html";
+  const PROD = !!(eu && eu.dataset.produtividade === "1");   // etapa 7: liga a produtividade (lupa, numeração, atalhos…) na marcação
   const ORIGEM = "sol-d6";
   let quadro = null, ativo = false, pronto = false, fila = [];
 
@@ -25,7 +26,7 @@
   function criarQuadro() {
     const c = document.createElement("div");
     c.className = "d6-quadro"; c.hidden = true;
-    c.innerHTML = `<iframe title="Prévia e aprovação visual (D6)" src="${esc(SRC)}?embutido=1" allow="microphone; fullscreen" allowfullscreen></iframe>`;
+    c.innerHTML = `<iframe title="Prévia e aprovação visual (D6)" src="${esc(SRC)}?embutido=1${PROD ? "&produtividade=1" : ""}" allow="microphone; fullscreen" allowfullscreen></iframe>`;
     return c;
   }
   function estilo() {

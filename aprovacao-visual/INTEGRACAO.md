@@ -261,8 +261,33 @@ Na v13 do D7, o teste `M-08` termina conferindo que nenhum arquivo do D6 difere 
 (as medidas de tela do M-08 passam). Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
 Não muda: a comparação aprovada (etapa 5), as pontes, os painéis, o D4, o D8. Pendência no aparelho real: P-05 (`PENDENCIAS.md`).
 
-## 13. Etapa 7 · Produtividade (PRÉVIA, NÃO INTEGRAR)
+## 13. Etapa 7 · Produtividade no tablet e notebook (APROVADA) — pacote definitivo
 
-Só para aprovação visual (`produtividade/PROPOSTA-PRODUTIVIDADE.md`). Não há patch para a SOL nesta etapa. Se o Renato aprovar, o pacote
-definitivo virá como nas etapas 5 e 6 (ponte, patch curto, guia e reversão).
+Aprovada pelo Renato em 20/12/2026. Proposta e inventário: `produtividade/PROPOSTA-PRODUTIVIDADE.md`; uso: `produtividade/GUIA-PRODUTIVIDADE.md`;
+auditoria: `produtividade/AUDITORIA-ETAPA7.md`. **Base: SOL v14 do D7 (`claude/d7-sol-v14` @`3525978`)**, que já tem as etapas 5 e 6.
 
+**Ponte.** A aba “Marcar alterações” já é aberta pela ponte `integracao/d6-no-estudio.js`. Com `data-produtividade="1"` na linha dela,
+a ponte abre a marcação com `?embutido=1&produtividade=1` e a marcação carrega `produtividade/produtividade-core.js` e
+`produtividade/produtividade-marcacao.js`. No modo Estúdio (`SOL_VISUAL.modo = "estudio"`) a camada usa a pessoa logada, não mostra
+nada fictício, guarda os atalhos em `sol-d6-estudio-atalhos-v1:<pessoa>` (apagados no Sair pelo padrão `/^sol-d6-/` que o D7 já tem) e
+não grava depois de Sair (`SolD6.vivo`). Sem a flag, ou com `localStorage["sol-d6-produtividade"] = "0"` no aparelho, nada muda.
+
+| Passo do D7 | Comando |
+|---|---|
+| Aplicar (SOL v14 `3525978`) | `git apply aprovacao-visual/integracao/sol-v14-produtividade.patch` (do ramo `claude/d6-produtividade`) |
+| Conferir | `index.html` 1 linha trocada (`data-produtividade="1"`); mudam só `integracao/d6-no-estudio.js`, `prototipo/aprovacao-core.js`, `prototipo/index.html` e os 2 arquivos novos de `produtividade/` |
+| Ensaiar | `bash aprovacao-visual/integracao/ensaiar-sol-v14-produtividade.sh` → `ENSAIO OK` (saída em `saidas/saida-ensaio-sol-v14-produtividade.txt`) |
+| Testar dentro do Estúdio | `node --test aprovacao-visual/teste/produtividade-sol.test.mjs` (na raiz da SOL com o patch) |
+
+**Reversão (do mais leve ao completo):**
+
+1. **Um aparelho:** `localStorage.setItem("sol-d6-produtividade", "0")` e recarregar. Volta a marcação das etapas 1–6.
+2. **Todos, sem tirar arquivos:** apagar ` data-produtividade="1"` da linha da ponte no `index.html`. A camada não carrega mais;
+   as anotações já feitas continuam no histórico e no pacote (são dados da revisão, lidos normalmente sem a camada).
+3. **Completa:** `git apply -R aprovacao-visual/integracao/sol-v14-produtividade.patch`. O ensaio confere que a cópia volta byte a byte.
+   Revisões gravadas com anotações continuam abrindo (o campo `anotacoes` é ignorado pela versão anterior do núcleo).
+
+Na v14 do D7, o teste `M-08` (modos) termina conferindo que nenhum arquivo do D6 difere do combinado: com o patch aplicado ele acusa
+`aprovacao-core.js` e `d6-no-estudio.js` do próprio patch. Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
+Não muda: painéis, navegação geral, canal, fila, captura, ditado, comparação (etapa 5), anexos (etapa 6), D4 e D8.
+Teste físico: P-06 (`PENDENCIAS.md`).
