@@ -1,7 +1,8 @@
 # OD017 · Central × IA própria — CEN-1, CEN-2, CEN-3 e C13-d (D1, 20/12/2026) — rev. 2 (parecer D3 `6b18931`)
 
-> **Rev. 2:** R-1..R-4 do parecer D3 `6b18931` estão corrigidos. Ver `CONTRATO-CENTRAL-IAP-1.1.0.md` (mudanças obrigatórias para o D2) e a
-> seção "Rev. 2" abaixo. CEN-2 não mudou: a definição de `pts_api` é byte a byte a da `96b0cb7`, aprovada pelo D3.
+> **Rev. 3 (parecer D3 `ce9f97b`):** C-1, N-3 e N-1 tratados; ver a seção "Rev. 3" no fim. O contrato agora é
+> **`CONTRATO-CENTRAL-IAP-1.2.0.md`** (substitui o arquivo 1.1.0 da rev. 2, `f813113`, preservada). R-1..R-4 (rev. 2) não mudaram.
+> CEN-2 não mudou: a definição de `pts_api` é byte a byte a da `96b0cb7`, aprovada pelo D3.
 
 **Preparado, não aplicado.** Ramo `claude/d1-od017-cen`, a partir da v14 implantada (`a06ec39`). A candidata v16 (`e68da73`) não foi tocada.
 Não houve implantação nem banco real.
@@ -37,7 +38,7 @@ Mais: a função auxiliar `pts_hml._od017_rodada(ordem)`, só leitura e sem perm
 - Implementação de referência do lado do executor (testada em `cen.test.mjs`):
   `terminais da rodada = eventos.filter(e => nota && por = desenvolvedor-2 && texto ~ ^[MAESTRO/1 (entrega|impedimento)] <código>(\s|$) && (!reaberta_em || gravado_em > reaberta_em))`
 
-## Contrato CENTRAL-IAP 1.1.0 (MENOR sobre o 1.0.0 do D4) — o que entra (rev. 1; a rev. 2 está em `CONTRATO-CENTRAL-IAP-1.1.0.md`)
+## Contrato CENTRAL-IAP 1.1.0 (MENOR sobre o 1.0.0 do D4) — HISTÓRICO da rev. 1 (rodada por tempo). Vigente: `CONTRATO-CENTRAL-IAP-1.2.0.md`
 - §2.1 `GET /pts/v1/ordens`: cada ordem ganha `reaberturas`, `reaberta_em` e `reabertura` (opcionais para quem não usa).
 - §2.2 `GET /pts/v1/tarefas/{id}`: a lista `eventos` é **sempre completa e ordenada por `seq`, nunca paginada** (resposta à pergunta 2: confirmado,
   `jsonb_agg` sem limite). Ganha `eventos_total`, `eventos_completos` e `paginado:false`. `cadeia.eventos` = contagem total. Se um dia paginar,
@@ -67,4 +68,12 @@ Enquanto isso, a orientação da Joana continua: não usar `reabrir` em ordem do
 | R-3 | entrega e impedimento da mesma ordem na mesma rodada (Z4) | um terminal por (tarefa, ordem, rodada), qualquer tipo → 409 `duplicado` com o `tipo` já gravado |
 | R-4 | ordem citada não era conferida (Z5) | a ordem tem de existir, não ser de controle, ser desta tarefa (422 `ordem_invalida`) e ser do autor (R-2). Marca com formato errado → 422 `terminal_invalido`. |
 A semântica de reabertura (C13-d) fica: rodada = número de reaberturas oficiais, e a rodada é **declarada** no terminal (não deduzida pela hora).
-Até o D2 adotar a 1.1, continua valendo não usar `reabrir` em ordem do D2.
+Até o D2 adotar a 1.2.0, continua valendo não usar `reabrir` em ordem do D2.
+
+## Rev. 3 — achados novos do parecer D3 `ce9f97b` (só `od017_cen.sql` e o contrato; a volta não muda)
+| # | Achado D3 | Correção |
+|---|---|---|
+| C-1 | o rótulo `CENTRAL-IAP/1.1.0` servia a duas semânticas: rodada por tempo (rev. 1, IAP v0.1.27) e rodada declarada (rev. 2) | a semântica da rev. 2/3 passa a ser **`CENTRAL-IAP/1.2.0`** (`CONTRATO-CENTRAL-IAP-1.2.0.md`, §0 compara as duas). A Central **declara** `contrato` em `minhas` e na resposta da `fase`; o 1.1.0 fica reservado à rev. 1. Inclui a ressalva O-1 (`rodada_ausente`: rodada do próprio diário) |
+| N-3 | `reabrir`/`cancelar` liam a ordem sem trava: dois concorrentes passavam e a rodada pulava de 0 para 2 | travam a tarefa e depois a ordem (mesma sequência da nota terminal, sem impasse) e releem a ordem já travada; o segundo vê o estado novo → 409 |
+| N-1 | variantes da marca no início (espaço/tab/quebra antes ou depois, minúsculas) gravavam como nota comum | variante da marca no início → 422 `terminal_invalido`, de qualquer autor. Citação no meio e textos que não são a marca seguem notas comuns |
+`pts_api` (CEN-2) e a volta continuam iguais. R-1..R-4 continuam como na rev. 2.
