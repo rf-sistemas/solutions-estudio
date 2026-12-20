@@ -54,7 +54,7 @@ export function conferirRoteamento(para: string, texto: string, repositorio?: st
  * emite; nenhuma ordem existente é cancelada nem alterada). Leitura ilegível ou incompleta (mais de 100 abertas) = recusa.
  */
 /**
- * Finalidade da ordem (DEV102 20/12 12h41, item 4) — o MESMO cálculo de pts_hml.d4_finalidade do D4 (e91314c, d4_fila_classificada.sql):
+ * Finalidade da ordem (DEV102 20/12 12h41, item 4) — o MESMO cálculo de pts_hml.d4_finalidade do D4 (1e0fdff, d4_fila_classificada.sql):
  * "[finalidade: nome]" no INÍCIO do texto, em minúsculas (letras, números, _ e -, até 40); sem a marca, vale o TIPO da ordem.
  * A chave da duplicidade passa a ser agente + tarefa + finalidade, como a trava definitiva do banco (emitir_unico do D4).
  */

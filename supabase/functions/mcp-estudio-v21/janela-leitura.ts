@@ -2,7 +2,8 @@
 // Monta, a partir do que o BANCO devolve, a resposta da central_janela no CONTRATO do D3 (CONTRATO-M2-ELEGIBILIDADE.md, aceito pelo D1 — P-4).
 // Este arquivo só calcula; a PROTEÇÃO DE DADOS (lista fechada de campos, texto livre, varredura final) é do módulo do D3
 // (protecao-dados.ts), aplicado por cima no index.ts: protegerResumoJanela(resumoJanela(...)). Nenhum texto livre é tratado aqui.
-// Fontes (só leitura): pts_central_janela('situacao') e pts_central_leitura('janela' e 'abertas') — v15_leitura_mcp.sql.
+// Fontes (só leitura): pts_central_janela('situacao') e pts_central_leitura('janela') — v15_leitura_mcp.sql; na v16 as ordens vivas
+// vêm da fila classificada do D4 (pts_central_fila), convertida por abertasDaFila (sem superadas nem vencidas).
 // O último acionamento e a contagem na janela vêm da MESMA consulta de acionar_checar (M-3); a validade mínima vem da configuração (B-2).
 // deno-lint-ignore-file no-explicit-any
 /** precedência do contrato do D3: os sem hora primeiro (o tempo sozinho não os resolve) */
@@ -31,6 +32,7 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
   const canais: Record<string, any> = {}; for (const c of Array.isArray(leitura?.canais) ? leitura.canais : []) if (typeof c?.agente === "string") canais[c.agente] = c;
   const tarefa = typeof pergunta.tarefa === "string" && RE_TSK.test(pergunta.tarefa) ? pergunta.tarefa : null;
   const finalidade = typeof pergunta.finalidade === "string" && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(pergunta.finalidade) ? pergunta.finalidade : null;
+  const abertasLegivel = !!abertas && Array.isArray(abertas.ordens);
   const abertasPor: Record<string, any[]> = {}; for (const o of Array.isArray(abertas?.ordens) ? abertas.ordens : []) if (typeof o?.para === "string") (abertasPor[o.para] ||= []).push(o);
   const nomes = [...new Set([...Object.keys(situacao?.saldos || {}), ...Object.keys(canais)])].sort().filter((ag) => !pergunta.agente || ag === pergunta.agente);
   const agentes: Record<string, unknown> = {};
@@ -67,7 +69,8 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
       if (naJanela && (sjan === 0 || (limite !== null && nJan !== null && nJan >= limite))) tem.add("janela");               // quantidade da janela ou limite do canal na janela
       if (naJanela && fim! - t < validadeMin * 60000) tem.add("validade");
       // item 4: com finalidade, só a MESMA finalidade é duplicata (ordem da leitura sem finalidade conta sempre: falha fechada)
-      if (minhas.some((o: any) => o.tarefa === tarefa && (!finalidade || typeof o.finalidade !== "string" || o.finalidade === finalidade))) tem.add("duplicata");
+      // v16: lista de ordens ilegível (fila do D4 indisponível ou fora do formato) conta como duplicata — não se libera sem conferir
+      if (!abertasLegivel || minhas.some((o: any) => o.tarefa === tarefa && (!finalidade || typeof o.finalidade !== "string" || o.finalidade === finalidade))) tem.add("duplicata");
       if (s24 === 0) tem.add("teto_24h");
       if (naJanela && fimIntervalo !== null && fimIntervalo > t) tem.add("intervalo");
       if (s.pode !== true && tem.size === 0) tem.add("politica");                                                              // recusa do banco sem explicação nos campos
@@ -85,4 +88,17 @@ export function resumoJanela(situacao: any, leitura: any, abertas: any, agora: D
   return { lido_em: iso(agora), janela, agentes, ordens_no_periodo: leitura?.ordens_no_periodo ?? null,
     ultimas_janelas: (Array.isArray(situacao?.ultimas) ? situacao.ultimas : []).slice(0, 5).map((x: any) => ({ codigo: x?.janela ?? null, versao: x?.versao ?? null,
       inicio: iso(x?.inicio), fim: iso(x?.fim), encerrada_em: iso(x?.encerrada_em), motivo: x?.motivo ?? null, agentes: x?.agentes ?? {}, escopo: x?.escopo ?? null })) };
+}
+
+/** v16: categorias VIVAS do D4 (as que a trava emitir_unico/abertas_chave conta). Superada, vencida, encerrada e controle não contam. */
+export const VIVAS_D4 = ["pendente_valida", "em_andamento", "duplicada", "impedida", "sem_validade_legado"];
+/**
+ * Converte a fila classificada do D4 (pts_central_fila, FILA-D4/2) no formato de pts_central_leitura('abertas'): {total, ordens}.
+ * Fila ilegível → null: resumoJanela então marca "duplicata" (falha fechada), nunca libera a emissão sem conferir.
+ */
+export function abertasDaFila(fila: any): { total: number; ordens: any[] } | null {
+  if (!fila || fila.versao !== "FILA-D4/2" || !Array.isArray(fila.itens)) return null;
+  const ordens = fila.itens.filter((i: any) => VIVAS_D4.includes(i?.categoria)).map((i: any) => ({ codigo: i.codigo, para: i.para, tarefa: i.tarefa, tipo: i.tipo,
+    finalidade: typeof i.finalidade === "string" ? i.finalidade : undefined, estado: i.estado, criada_em: i.criada_em, expira_em: i.expira_em }));
+  return { total: ordens.length, ordens };
 }

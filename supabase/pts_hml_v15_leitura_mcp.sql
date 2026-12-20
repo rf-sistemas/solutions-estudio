@@ -11,7 +11,7 @@
 --  op 'abertas' (M-4, item 4 da ordem de 20/12 11h35)
 --     ordens ABERTAS: estado pendente, acionada, recebida, em_execucao ou impedida; tipo <> 'controle'; dentro da validade.
 --     Filtro opcional por para, tarefa e finalidade (formatos fechados). Devolve o TOTAL e até 100, das mais recentes. Sem texto da ordem;
---     de cada ordem vai a FINALIDADE (item 4, 20/12 12h41): o mesmo cálculo de pts_hml.d4_finalidade do D4 (e91314c) — "[finalidade: x]"
+--     de cada ordem vai a FINALIDADE (item 4, 20/12 12h41): o mesmo cálculo de pts_hml.d4_finalidade do D4 (1e0fdff: espaço só ASCII) — "[finalidade: x]"
 --     no início do texto, em minúsculas; sem marca, o tipo. Assim o M-4 no MCP usa a mesma chave da trava definitiva no banco.
 -- Volta: procedimentos/v15_leitura_volta.sql (drop da função). Nada mais a desfazer.
 create or replace function public.pts_central_leitura(op text, p jsonb) returns jsonb language plpgsql stable security definer
@@ -37,10 +37,10 @@ begin
     if v_tarefa is not null and v_tarefa !~ '^TSK-[0-9]{8}-[0-9A-Z]{6}$' then return jsonb_build_object('status', 400, 'erro', 'tarefa fora do formato'); end if;
     if v_fin is not null and v_fin !~ '^([a-z0-9][a-z0-9_-]{0,39}|[?])$' then return jsonb_build_object('status', 400, 'erro', 'finalidade fora do formato'); end if;
     return (with ab as (select o.id, o.ordem_id, o.para, o.tarefa, o.tipo, o.estado, o.criada_em, o.expira_em,
-                coalesce(substring(lower(coalesce(o.texto, '')) from '^\s*\[finalidade:\s*([a-z0-9][a-z0-9_-]{0,39})\s*\]'), coalesce(o.tipo, '?')) as finalidade from pts_hml.ordens o
+                coalesce(substring(lower(coalesce(o.texto, '')) from '^[ \t\n\r\f\v]*\[finalidade:[ \t\n\r\f\v]*([a-z0-9][a-z0-9_-]{0,39})[ \t\n\r\f\v]*\]'), coalesce(o.tipo, '?')) as finalidade from pts_hml.ordens o
               where o.estado in ('pendente', 'acionada', 'recebida', 'em_execucao', 'impedida') and o.tipo <> 'controle'
                 and (o.expira_em is null or o.expira_em > now()) and (v_para is null or o.para = v_para) and (v_tarefa is null or o.tarefa = v_tarefa)
-                and (v_fin is null or coalesce(substring(lower(coalesce(o.texto, '')) from '^\s*\[finalidade:\s*([a-z0-9][a-z0-9_-]{0,39})\s*\]'), coalesce(o.tipo, '?')) = v_fin))
+                and (v_fin is null or coalesce(substring(lower(coalesce(o.texto, '')) from '^[ \t\n\r\f\v]*\[finalidade:[ \t\n\r\f\v]*([a-z0-9][a-z0-9_-]{0,39})[ \t\n\r\f\v]*\]'), coalesce(o.tipo, '?')) = v_fin))
       select jsonb_build_object('total', (select count(*) from ab),
         'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', x.ordem_id, 'para', x.para, 'tarefa', x.tarefa, 'tipo', x.tipo, 'finalidade', x.finalidade, 'estado', x.estado, 'criada_em', x.criada_em, 'expira_em', x.expira_em) order by x.id desc)
                             from (select * from ab order by id desc limit 100) x), '[]'::jsonb)));
