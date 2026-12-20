@@ -91,3 +91,21 @@ rota e o armazenamento simulados; o canal real ainda não está ligado na SOL (G
 | 4 | Texto longo (mais de 4 000 caracteres) | mensagem + anexo `texto-completo.txt` com o texto inteiro | ☐ |
 | 5 | Print grande (perto de 25 MB) e um acima | o primeiro vai; o segundo fica preservado com aviso | ☐ |
 
+
+## P-07 · Etapa 8 (marcações e voz viram demandas) no aparelho real — e o que ainda é simulado
+
+Protótipo: `aprovacao-visual/demandas/index.html` (simulação, dados fictícios, nada é enviado). Roteiro em `demandas/PROPOSTA-ETAPA8.md`.
+
+| # | Aparelho | Passo | Esperado | Resultado |
+|---|---|---|---|---|
+| 1 | os dois | Nova demanda com 1 observação; arrastar na tela para marcar outra | a nova região vira a observação seguinte | ☐ |
+| 2 | os dois | Gravar orientação de voz de verdade (aceitar o microfone) | o áudio entra; trocar o áudio apaga a transcrição | ☐ |
+| 3 | os dois | Consentimento “Agora não” | nada vai à IA; a orientação escrita segue | ☐ |
+| 4 | os dois | “Só desta vez” e transcrever duas demandas | a segunda pede consentimento de novo | ☐ |
+| 5 | os dois | Organizar, mudar a prioridade depois de aprovar | a aprovação cai; o Maestro não encaminha | ☐ |
+| 6 | os dois | Fluxo até a entrega; Antes × depois; Pedir correção sem nota | pede a nota; com nota volta como rodada 2 | ☐ |
+| 7 | Galaxy Tab | Tudo com o dedo e com a S Pen | botões alcançáveis, nada cortado no painel | ☐ |
+| 8 | os dois | Trocar para Carla (leitura) e Bruno (desenvolvedor) | Carla não cria; Bruno não aprova | ☐ |
+
+**Ainda simulado (depende de decisão da coordenação e do D4):** IAP real, Joana e Maestro reais, servidor C-2 (rota, tabelas e
+chave de assinatura) e os dois pontos de compatibilidade do canal D4 descritos em `demandas/c2/CONTRATO-C2-APROVACOES.md`.

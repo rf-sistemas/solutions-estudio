@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: E8-01 fluxo completo 1→8: marcar, orientar (voz+texto), transcrever com consentimento, Joana, aprovar (C-2), Maestro, entrega volta à marcação, antes×depois, aceitar
+ok 1 - E8-01 fluxo completo 1→8: marcar, orientar (voz+texto), transcrever com consentimento, Joana, aprovar (C-2), Maestro, entrega volta à marcação, antes×depois, aceitar
+  ---
+  duration_ms: 36.617383
+  type: 'test'
+  ...
+# Subtest: E8-02 consentimento: sem ele nada vai à IA (403, registrado); “só no aparelho” recusa transcrição no servidor; “só desta vez” vale uma vez
+ok 2 - E8-02 consentimento: sem ele nada vai à IA (403, registrado); “só no aparelho” recusa transcrição no servidor; “só desta vez” vale uma vez
+  ---
+  duration_ms: 2.380912
+  type: 'test'
+  ...
+# Subtest: E8-03 aprovação presa ao conteúdo: só revisor aprova; hash velho = 409; editar depois de aprovar derruba a aprovação
+ok 3 - E8-03 aprovação presa ao conteúdo: só revisor aprova; hash velho = 409; editar depois de aprovar derruba a aprovação
+  ---
+  duration_ms: 5.885285
+  type: 'test'
+  ...
+# Subtest: E8-04 Maestro (guarda do C-2 no D4): sem aprovação no servidor = 428; aprovação de conteúdo antigo = 409; revogada = 409
+ok 4 - E8-04 Maestro (guarda do C-2 no D4): sem aprovação no servidor = 428; aprovação de conteúdo antigo = 409; revogada = 409
+  ---
+  duration_ms: 5.871291
+  type: 'test'
+  ...
+# Subtest: E8-05 C-2 servidor de aprovações: login manda (não o corpo), lista fechada, C-1 no servidor, idempotência, recibo assinado, cadeia só de inserção
+ok 5 - E8-05 C-2 servidor de aprovações: login manda (não o corpo), lista fechada, C-1 no servidor, idempotência, recibo assinado, cadeia só de inserção
+  ---
+  duration_ms: 4.492591
+  type: 'test'
+  ...
+# Subtest: E8-06 C-2 fecha o limite do C-3: aprovação forjada no aparelho (sem recibo, recibo de outro conteúdo ou de outra decisão) é apontada
+ok 6 - E8-06 C-2 fecha o limite do C-3: aprovação forjada no aparelho (sem recibo, recibo de outro conteúdo ou de outra decisão) é apontada
+  ---
+  duration_ms: 7.17491
+  type: 'test'
+  ...
+# Subtest: E8-07 retorno e correção: entrega sem commit ou com a mesma tela é recusada; pedir correção volta ao Maestro (rodada 2) e a nova entrega é aceita
+ok 7 - E8-07 retorno e correção: entrega sem commit ou com a mesma tela é recusada; pedir correção volta ao Maestro (rodada 2) e a nova entrega é aceita
+  ---
+  duration_ms: 6.856924
+  type: 'test'
+  ...
+# Subtest: E8-08 registro do fluxo: estado mexido ou aprovação sem evento = 422 ao reabrir; publicar = 423
+ok 8 - E8-08 registro do fluxo: estado mexido ou aprovação sem evento = 422 ao reabrir; publicar = 423
+  ---
+  duration_ms: 7.114686
+  type: 'test'
+  ...
+# Subtest: E8-09 orientação: áudio pelo contrato da etapa 6 (falso 422, hash 409, imagem 415); texto acima do limite recusado com o tamanho; observação em duas demandas = 409
+ok 9 - E8-09 orientação: áudio pelo contrato da etapa 6 (falso 422, hash 409, imagem 415); texto acima do limite recusado com o tamanho; observação em duas demandas = 409
+  ---
+  duration_ms: 2.534554
+  type: 'test'
+  ...
+# Subtest: E8-10 sem IA: IA própria indisponível (503) ou teto atingido (429) — a orientação escrita segue o fluxo igual; roteamento sugere o destino com motivo
+ok 10 - E8-10 sem IA: IA própria indisponível (503) ou teto atingido (429) — a orientação escrita segue o fluxo igual; roteamento sugere o destino com motivo
+  ---
+  duration_ms: 0.87426
+  type: 'test'
+  ...
+# Subtest: E8-11 canal do D4: cópia SEM MUDANÇA do adaptador (hash), e cada demanda vira o seu pedido (protocolo próprio), idempotente
+ok 11 - E8-11 canal do D4: cópia SEM MUDANÇA do adaptador (hash), e cada demanda vira o seu pedido (protocolo próprio), idempotente
+  ---
+  duration_ms: 46.767014
+  type: 'test'
+  ...
+# Subtest: E8-12 contraprovas das mutações: conteúdo mexido por fora não é encaminhado; coordenação fora de data-revisores não decide; correção sem nota no servidor = 422
+ok 12 - E8-12 contraprovas das mutações: conteúdo mexido por fora não é encaminhado; coordenação fora de data-revisores não decide; correção sem nota no servidor = 422
+  ---
+  duration_ms: 5.95585
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 188.233875

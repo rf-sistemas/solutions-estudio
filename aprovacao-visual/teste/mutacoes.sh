@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$AQUI/produtividade" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$AQUI/produtividade" "$AQUI/demandas" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -166,5 +166,27 @@ ARQ="integracao/d6-no-estudio.js"
 mut M121 "C-1 logado vira revisor (marcação)"    'REVISORES.includes(String(u)) ? "revisor" : "desenvolvedor"' 'true ? "revisor" : "desenvolvedor"'
 ARQ="comparacao/index.html"
 mut M122 "C-4 hash sobre o texto do data URL"    'hash: await window.IntegridadeAnexosD6.hashD6(src)' 'hash: await sha256(src)'
+ARQ="demandas/demandas-core.js"; TESTE="demandas.test.mjs"
+mut M201 "E8 transcreve sem consentimento"        'if (!c) { registrar(ator, "recusa", { acao: "transcrever", demanda: id, motivo: "sem consentimento" }); throw' 'if (false) { throw'
+mut M202 "E8 consentimento do aparelho vale no servidor" 'if (!r || !r.local && c.escopo !== "servidor")' 'if (!r)'
+mut M203 "E8 \"só desta vez\" não é consumido"     'if (c.modo === "sessao") delete s.consentimentos[falou];' ''
+mut M204 "E8 transcrição de outro áudio aceita"   'if (r.de_audio !== a.hash) throw' 'if (false) throw'
+mut M205 "E8 aprova conteúdo que mudou"           'if (hash_conteudo !== h) throw new Recusa(409, "a demanda mudou' 'if (false) throw new Recusa(409, "a demanda mudou'
+mut M206 "E8 Maestro encaminha sem aprovação"     'if (!d.aprovacao || d.aprovacao.hash_conteudo !== hashConteudo(d)) throw' 'if (false) throw'
+mut M207 "E8 desenvolvedor aprova"                'editar: ["revisor"], aprovar: ["revisor"],' 'editar: ["revisor"], aprovar: ["revisor", "desenvolvedor"],'
+mut M208 "E8 observação em duas demandas"         'if (rep) throw new Recusa(409' 'if (false) throw new Recusa(409'
+mut M209 "E8 entrega sem commit"                  'if (!RE_COMMIT.test(String(commit || ""))) throw' 'if (false) throw'
+mut M210 "E8 comparação não olha a região"        'return { n: o.n, marcacao: o.marcacao, mudou: al.length > 0,' 'return { n: o.n, marcacao: o.marcacao, mudou: true,'
+mut M211 "E8 pedido de correção sem nota"         'if (decisao === "pedir_correcao" && !n) throw' 'if (false) throw'
+mut M212 "E8 publicação liberada"                 'function publicar() { throw new Recusa(423,' 'function publicar() { return true; throw new Recusa(423,'
+mut M213 "E8 registro adulterado reabre"          'if (!k.ok) throw new Recusa(422, "registro do fluxo adulterado' 'if (false) throw new Recusa(422, "registro do fluxo adulterado'
+ARQ="demandas/c2/servidor-aprovacoes-simulado.js"
+mut M214 "C-2 aceita \"por\" vindo do corpo"       'const fora = Object.keys(corpo).filter((k) => !CAMPOS.includes(k));' 'const fora = Object.keys(corpo).filter((k) => !CAMPOS.includes(k) && k !== "por");'
+mut M215 "C-2 quem não é revisor decide"          '|| !revisores.includes(sessao.pessoa)) return resp(403' ') return resp(403'
+mut M216 "C-2 idem repetido com outro corpo"      ': resp(409, { erro: "idem já usado com outro conteúdo" });' ': resp(200, { ja_existia: true, recibo: ja.recibo });'
+mut M217 "C-2 assinatura não conferida"           'return ok ? { ok: true } : { ok: false,' 'return true ? { ok: true } : { ok: false,'
+mut M218 "C-2 guarda ignora revogação"            'if (ult.tipo === "revogacao") return' 'if (false) return'
+mut M219 "C-2 guarda aceita outro conteúdo"       'if (ult.hash_conteudo !== hash_conteudo) return' 'if (false) return'
+mut M220 "C-2 correção sem nota no servidor"      'if (tipo === "pedido_correcao" && !String(nota).trim()) return' 'if (false) return'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

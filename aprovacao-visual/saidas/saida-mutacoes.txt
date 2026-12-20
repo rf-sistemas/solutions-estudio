@@ -76,4 +76,68 @@ PEGA    M75 — pacote adulterado passa
 PEGA    M76 — o que o D4 não leva some
 PEGA    M77 — pacote autoriza publicação
 PEGA    M78 — SHA-256 local errado
-78/78 mutações pegas
+PEGA    M79 — atalho repetido aceito
+PEGA    M80 — tecla reservada aceita
+PEGA    M81 — dedo conta com a caneta encostada
+PEGA    M82 — sem janela depois da caneta
+PEGA    M83 — contato largo não é palma
+PEGA    M84 — pinça vira desfazer
+PEGA    M85 — toque demorado vira desfazer
+PEGA    M86 — 2 e 3 dedos trocados
+PEGA    M87 — navegação não dá a volta
+PEGA    M88 — enquadrar passa de 4×
+PEGA    M89 — lupa sob a mão
+PEGA    M90 — relatório sem escapar texto
+PEGA    M91 — relatório aceita imagem não validada
+PEGA    M92 — relatório autoriza publicação
+PEGA    M93 — leitura anota marcação
+PEGA    M94 — anota marcação inexistente
+PEGA    M95 — anotação vazia aceita
+PEGA    M96 — áudio da anotação sem hash
+PEGA    M97 — anotação fora da cadeia
+PEGA    M98 — numeração fora da ordem
+PEGA    M99 — anotação pula para outra versão
+PEGA    M100 — pacote sem as anotações
+PEGA    M101 — E7-1 data URL de áudio com aspas/HTML
+PEGA    M102 — E7-3 hash do áudio não conferido
+PEGA    M103 — E7-3 áudio cortado aceito
+PEGA    M104 — E7-3 não-áudio aceito como áudio
+PEGA    M105 — E7-8 texto longo cortado em silêncio
+PEGA    M106 — E7-9 órfã nunca descartada
+PEGA    M107 — E7-9 órfã vai no pacote
+PEGA    M108 — E7-4 pinça curta desfaz
+PEGA    M109 — E7-5 palma no gesto ignorada
+PEGA    M110 — E7-5 dedos afastados contam
+PEGA    M111 — E7-6 dedo de 30 px vira palma
+PEGA    M112 — I-1 webm cortado passa
+PEGA    M113 — I-2 gif: só olha o último byte
+PEGA    M114 — I-5 continuação sem aviso
+PEGA    M115 — I-6 emoji partido ao meio
+PEGA    M116 — C-3 sal não conferido
+PEGA    M117 — C-3 estado não confere com o registro
+PEGA    M118 — C-3 cadeia nova volta a FNV
+PEGA    M119 — C-1 qualquer um decide
+PEGA    M120 — C-1 logado vira revisor (comparação)
+PEGA    M121 — C-1 logado vira revisor (marcação)
+PEGA    M122 — C-4 hash sobre o texto do data URL
+PEGA    M201 — E8 transcreve sem consentimento
+PEGA    M202 — E8 consentimento do aparelho vale no servidor
+PEGA    M203 — E8 "só desta vez" não é consumido
+PEGA    M204 — E8 transcrição de outro áudio aceita
+PEGA    M205 — E8 aprova conteúdo que mudou
+PEGA    M206 — E8 Maestro encaminha sem aprovação
+PEGA    M207 — E8 desenvolvedor aprova
+PEGA    M208 — E8 observação em duas demandas
+PEGA    M209 — E8 entrega sem commit
+PEGA    M210 — E8 comparação não olha a região
+PEGA    M211 — E8 pedido de correção sem nota
+PEGA    M212 — E8 publicação liberada
+PEGA    M213 — E8 registro adulterado reabre
+PEGA    M214 — C-2 aceita "por" vindo do corpo
+PEGA    M215 — C-2 quem não é revisor decide
+PEGA    M216 — C-2 idem repetido com outro corpo
+PEGA    M217 — C-2 assinatura não conferida
+PEGA    M218 — C-2 guarda ignora revogação
+PEGA    M219 — C-2 guarda aceita outro conteúdo
+PEGA    M220 — C-2 correção sem nota no servidor
+142/142 mutações pegas

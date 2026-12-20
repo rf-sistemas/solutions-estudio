@@ -1,0 +1,10 @@
+PASS U01 abre com a revisão fictícia: 3 observações numeradas, selo de simulação, nenhuma demanda
+PASS U02 os 8 passos pelos botões: correção pedida volta ao Maestro (rodada 2) e a 2ª entrega é aceita, com recibos conferidos
+PASS U03 consentimento “Agora não”: nada vai à IA e o fluxo segue com a orientação escrita
+PASS U04 papéis: desenvolvedor não aprova (sem botão e 403 no núcleo); leitura não cria demanda
+PASS U05 aprovação presa ao conteúdo: editar depois de aprovar derruba a aprovação e o Maestro recusa (servidor: outro conteúdo)
+PASS U06 arrastar na tela (dedo/caneta/mouse) marca uma região nova: vira a observação nº 4
+PASS U07 orientação acima de 2000 caracteres: contador avisa e o Guardar desliga (nada é cortado)
+PASS U08 Galaxy Tab (1280×800, toque) e Dell 2 em 1 (1366×768): painel sem texto cortado, alvos ≥ 40 px, fluxo inteiro roda
+PASS U99 nenhum erro de JavaScript
+9/9 PASS
