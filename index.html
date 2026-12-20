@@ -119,7 +119,7 @@ body.apr .m{font-size:17px}
 .m.s{background:#f1f5fc;border-bottom-left-radius:4px}
 .m .q{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--azul);margin-bottom:4px;display:flex;align-items:center;gap:6px;white-space:normal}
 .m .q img{height:16px}
-.m.c .q{color:#9cc0ff}
+.m.c .q{color:#9cc0ff}.m.joana{background:#fff7ed;border:1px solid #fed7aa}.m.joana .q{color:#9a3412}
 .m.pensa{color:var(--cinza);font-style:italic}
 .m .cop{position:absolute;top:6px;right:6px;opacity:0;padding:4px;border-radius:6px;color:var(--cinza)}
 .m.c .cop{color:#cfe0ff}
@@ -284,6 +284,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
 <script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
 <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
+<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 @be0b5be); desligado até data-ligado="1" -->
+<script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 14, data: "2026-12-20" };
@@ -527,9 +529,9 @@ const ultimaClasse = (linhas) => { const m = {}; (linhas || []).forEach((l) => {
 
 /* =============== CONVERSA (área central) =============== */
 const IAS = [
-  { id: "auto", nome: "Automático (recomendado)", ok: true, nota: "Escolhe a IA disponível: hoje o Motor Solutions." },
+  { id: "auto", nome: "Automático (recomendado)", ok: true, nota: window.SolCanalJoana?.nota() || "Escolhe a IA disponível: hoje o Motor Solutions." },
   { id: "motor", nome: "Motor Solutions (Claude)", ok: true, nota: "Analisa, desenvolve no ramo de trabalho e prepara a prévia." },
-  { id: "joana", nome: "Joana — coordenação", ok: false, nota: "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
+  { id: "joana", nome: "Joana — coordenação", ok: !!window.SolCanalJoana?.LIGADO, nota: window.SolCanalJoana?.LIGADO ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP dela e a resposta aparece aqui. Nada vai ao Motor." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
   { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
 ];
 function telaConversa() {
@@ -597,7 +599,7 @@ function bolha(de, texto, o = {}) {
   const fio = $("fio"); fio.querySelector(".vazio")?.remove();
   const d = document.createElement("div");
   d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
-  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "iap" ? `<div class="q"><img src="marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "joana" ? `<div class="q">JOANA · COORDENAÇÃO${o.rota ? " · " + esc(o.rota) : ""}</div>` : de === "iap" ? `<div class="q"><img src="marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
   const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
   d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
   d.querySelector(".cop").onclick = () => copiar(texto);
@@ -671,6 +673,9 @@ async function enviarIAP() {
   $("btEnv").disabled = false;
 }
 async function enviar() {
+  const cj = !demo && window.SolCanalJoana?.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
+  if (cj?.canal === "joana") return enviarJoana();
+  if (cj?.canal === "bloqueado") return aviso(cj.motivo);
   if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
   let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
   $("btEnv").disabled = true;
@@ -684,6 +689,15 @@ async function enviar() {
   E.pedido = { etapa: 2 }; passos();
   try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
   catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
+}
+async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal da Joana do D4 (protocolo DEM, sem Motor pago)
+  const t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+  const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
+  const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
+  const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
+  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`); }
+  else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+  $("btEnv").disabled = false;
 }
 let vigia = null;
 function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
