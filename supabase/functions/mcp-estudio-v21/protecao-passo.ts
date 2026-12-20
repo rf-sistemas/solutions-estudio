@@ -9,14 +9,14 @@
 //        passa (ramo suspeito, código fora do formato, texto diferente), a sugestão é BLOQUEADA com motivo fixo — nunca se sugere
 //        ordem "limpa" com vínculo alterado;
 //      - erro: mensagem fixa (o detalhe da exceção não sai nem vai para o log do MCP).
-//   sha40, ORD e TSK legítimos ficam nos campos tipados; o limparTexto do D3 não é aplicado a eles (o detector base64/hex ≥ 24 apagaria sha40).
+//   sha40, ORD, TSK, repo e ramo legítimos ficam nos campos tipados, conferidos por formato e lista fechada; o limparTexto/varredura do
+//   D3 NÃO é aplicado a eles (o detector base64/hex ≥ 24 apagaria sha40 e recusaria "rf-sistemas/solutions-estudio").
 // deno-lint-ignore-file no-explicit-any
-import { pareceSensivel } from "./protecao-dados.ts";
 
 export const INTERRUPTOR = "MCP_CENTRAL_PROXIMO_PASSO", LIGADO = "ligado";
 export const ERRO_FIXO = "central_proximo_passo: não foi possível calcular o passo (o detalhe não sai aqui; veja central_atividade)";
 const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/, RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/, RE_SHA40 = /^[0-9a-f]{40}$/;
-const RE_REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/, RE_RAMO = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
+const RE_RAMO = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
 const RE_FIN = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
 export const ESTADOS = ["pendente", "acionada", "recebida", "em_execucao", "impedida", "concluida", "cancelada", "recusada"];
@@ -28,12 +28,22 @@ const D1 = "dev1-claude", D3 = "desenvolvedor-3";
 const ord = (v: any) => (typeof v === "string" && RE_ORD.test(v) ? v : null);
 const um = (v: any, lista: string[]) => (typeof v === "string" && lista.includes(v) ? v : null);
 const inteiro = (v: any, max = 99) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
-/** PROT-2: entrega só passa inteira, com repo, ramo e commit no formato e sem nada que a varredura do D3 reconheça */
+/** repositórios que a entrega pode citar: a mesma lista fechada da porta de autoria (V-6) */
+export const REPOS = ["rf-sistemas/solutions-estudio", "rf-sistemas/ia-propria-solutions", "rf-sistemas/solutions-tests"];
+// ramo: o detector base64/hex do D3 (≥ 24) recusaria ramos legítimos ("claude/d1-mcp-janela-roteamento"), então aqui a conferência é por
+// segmento: prefixo de credencial ou de rotina, nome de host (termina em rótulo alfabético depois de ponto), ou sequência alfanumérica ≥ 32
+const SEG_CREDENCIAL = /^(?:ghp|gho|ghs|ghu|github_pat|glpat|sbp|sb_secret|sb_publishable|sk|pk|rk|rtn|trg|xox[abprs]|xapp|npm|ya29)[_-]|^(?:AKIA|ASIA)[0-9A-Z]{8}|^eyJ|^AIza/i;
+const SEG_HOST = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z0-9-]*$/, SEG_LONGO = /[A-Za-z0-9]{32,}/;
+export function ramoSeguro(ramo: unknown): ramo is string {
+  if (typeof ramo !== "string" || !RE_RAMO.test(ramo) || ramo.includes("..") || ramo.includes("//") || ramo.endsWith("/") || ramo.endsWith(".")) return false;
+  return ramo.split("/").every((g) => g !== "" && !SEG_CREDENCIAL.test(g) && !SEG_HOST.test(g) && !SEG_LONGO.test(g) && !/^routines?$/i.test(g));
+}
+/** PROT-2: entrega só passa inteira: repo da lista fechada, ramo seguro e commit sha40 */
 export function entregaValida(e: any): { repo: string; ramo: string; commit: string } | null {
   if (!e || typeof e !== "object") return null;
   const { repo, ramo, commit } = e;
-  if (typeof repo !== "string" || !RE_REPO.test(repo) || pareceSensivel(repo)) return null;
-  if (typeof ramo !== "string" || !RE_RAMO.test(ramo) || ramo.includes("..") || ramo.includes("//") || ramo.endsWith("/") || pareceSensivel(ramo)) return null;
+  if (typeof repo !== "string" || !REPOS.includes(repo)) return null;
+  if (!ramoSeguro(ramo)) return null;
   if (typeof commit !== "string" || !RE_SHA40.test(commit)) return null;
   return { repo, ramo, commit };
 }
@@ -100,7 +110,7 @@ export function projetarPasso(p: any) {
   const entConf = p?.conferir?.tipo === "autoria" ? entregaValida(p.conferir.entrega) : null;
   if (p?.conferir?.tipo === "autoria" && !entConf) return bloqueio("linha ENTREGA");
   const motivo = motivoDe(String(p?.etapa), acao, ref, rodada, entTopo ?? entConf);
-  if (!motivo || pareceSensivel(motivo)) return bloqueio("etapa");
+  if (!motivo) return bloqueio("etapa");
   const out: any = { tarefa, etapa: p.etapa, rodada, acao, motivo, referencia: ref, historico };
   if (acao === "emitir") { const o = ordemSugerida(p, tarefa, ref, entTopo); if (!o) return bloqueio("ordem sugerida"); out.ordem = o; if (entTopo) out.entrega = entTopo; }
   if (acao === "retomar") { if (!Number.isInteger(p?.id) || p.id <= 0) return bloqueio("id da retomada"); out.id = p.id; }
