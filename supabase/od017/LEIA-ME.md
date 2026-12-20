@@ -1,4 +1,7 @@
-# OD017 · Central × IA própria — CEN-1, CEN-2, CEN-3 e C13-d (D1, 20/12/2026)
+# OD017 · Central × IA própria — CEN-1, CEN-2, CEN-3 e C13-d (D1, 20/12/2026) — rev. 2 (parecer D3 `6b18931`)
+
+> **Rev. 2:** R-1..R-4 do parecer D3 `6b18931` estão corrigidos. Ver `CONTRATO-CENTRAL-IAP-1.1.0.md` (mudanças obrigatórias para o D2) e a
+> seção "Rev. 2" abaixo. CEN-2 não mudou: a definição de `pts_api` é byte a byte a da `96b0cb7`, aprovada pelo D3.
 
 **Preparado, não aplicado.** Ramo `claude/d1-od017-cen`, a partir da v14 implantada (`a06ec39`). A candidata v16 (`e68da73`) não foi tocada.
 Não houve implantação nem banco real.
@@ -34,7 +37,7 @@ Mais: a função auxiliar `pts_hml._od017_rodada(ordem)`, só leitura e sem perm
 - Implementação de referência do lado do executor (testada em `cen.test.mjs`):
   `terminais da rodada = eventos.filter(e => nota && por = desenvolvedor-2 && texto ~ ^[MAESTRO/1 (entrega|impedimento)] <código>(\s|$) && (!reaberta_em || gravado_em > reaberta_em))`
 
-## Contrato CENTRAL-IAP 1.1.0 (MENOR sobre o 1.0.0 do D4) — o que entra
+## Contrato CENTRAL-IAP 1.1.0 (MENOR sobre o 1.0.0 do D4) — o que entra (rev. 1; a rev. 2 está em `CONTRATO-CENTRAL-IAP-1.1.0.md`)
 - §2.1 `GET /pts/v1/ordens`: cada ordem ganha `reaberturas`, `reaberta_em` e `reabertura` (opcionais para quem não usa).
 - §2.2 `GET /pts/v1/tarefas/{id}`: a lista `eventos` é **sempre completa e ordenada por `seq`, nunca paginada** (resposta à pergunta 2: confirmado,
   `jsonb_agg` sem limite). Ganha `eventos_total`, `eventos_completos` e `paginado:false`. `cadeia.eventos` = contagem total. Se um dia paginar,
@@ -55,3 +58,13 @@ Enquanto isso, a orientação da Joana continua: não usar `reabrir` em ordem do
 - Ida: `supabase/od017/od017_cen.sql`, uma transação. Depois, conferir `minhas` e `GET tarefa` com os campos novos.
 - Volta: `supabase/od017/od017_cen_volta.sql` recoloca as 3 definições vigentes **byte a byte** e remove a auxiliar. A volta é idempotente.
 - A Edge `pts-hml` não muda: ela repassa `minhas` e a tarefa como vêm.
+
+## Rev. 2 — correções do parecer D3 `6b18931` (só `od017_cen.sql`; a volta não muda)
+| # | Achado D3 | Correção |
+|---|---|---|
+| R-1 | a rodada era deduzida pela hora: a chegada atrasada da rodada anterior contava como terminal da nova (Z1, Z2) | o terminal **declara** a rodada: `[MAESTRO/1 <tipo>] <ORD> r<N> <MEV-…>`. A Central recusa com 409 rodada **vencida**, **futura** ou **ausente** (sem `r<N>` só vale na rodada 0). Também recusa terminal com a ordem fora de execução: entrega só em `recebida`/`em_execucao`; impedimento também em `impedida`, porque a fase vem antes da nota. A linha da ordem é travada (`for update`, a mesma trava do `reabrir` e das fases), então o reabrir e uma nota atrasada não se cruzam. A fase devolve `rodada`. |
+| R-2 | citação de outro agente com a marca no início bloqueava o terminal real (Z3) | só `ordens.para` registra terminal da ordem. Nota de outro agente que COMECE com a marca → 403 `nao_destinatario`, nada gravado. Citação no meio do texto continua livre. |
+| R-3 | entrega e impedimento da mesma ordem na mesma rodada (Z4) | um terminal por (tarefa, ordem, rodada), qualquer tipo → 409 `duplicado` com o `tipo` já gravado |
+| R-4 | ordem citada não era conferida (Z5) | a ordem tem de existir, não ser de controle, ser desta tarefa (422 `ordem_invalida`) e ser do autor (R-2). Marca com formato errado → 422 `terminal_invalido`. |
+A semântica de reabertura (C13-d) fica: rodada = número de reaberturas oficiais, e a rodada é **declarada** no terminal (não deduzida pela hora).
+Até o D2 adotar a 1.1, continua valendo não usar `reabrir` em ordem do D2.
