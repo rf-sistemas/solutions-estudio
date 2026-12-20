@@ -1,5 +1,7 @@
 # Contrato visual com o D4: conversa com a Joana dentro do Estúdio
 
+> **Atualização (aprovação visual):** o D4 publicou o contrato do canal, `estudio.joana/1` (c047563), que prevalece. As diferenças e as adaptações estão em `COMPATIBILIDADE-V11-D6-D4.md` §3. Este documento fica como a camada de tela.
+
 Demanda nº 20, 2ª missão (D8). Versão do contrato: **`sol.canal-joana/1`**. Implementação de referência: `canal-joana.js`.
 
 O D4 é o responsável pela comunicação com a Joana (porta `joana_mcp`, disparador, pareceres). **Este documento não implementa essa comunicação** e não copia nada do D4. Ele fixa só o que a TELA precisa receber e mostrar, para o D4 ligar o adaptador dele no lugar do simulado sem mudar a tela.

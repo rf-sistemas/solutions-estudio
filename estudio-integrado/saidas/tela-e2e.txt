@@ -1,4 +1,4 @@
-PASS E01 identidade: sol-v10.css é byte a byte o <style> da SOL v10 (ec0bc55) e o topo tem as cores da v10
+PASS E01 identidade: sol-v10.css é byte a byte o <style> da SOL v10 (ec0bc55) e da SOL v11 publicada (418354e); topo com as cores da v10/v11
 PASS E02 login individual: 11 pessoas; cada funcionário só vê o próprio projeto
 PASS E03 conversa com a Joana → proposta → demanda com protocolo (e reclicar não duplica)
 PASS E04 anexo e print: arquivo pelo botão e print colado ficam com SHA-256 na mensagem
@@ -6,8 +6,9 @@ PASS E05 queda de internet + recarga: texto, mensagem e demanda guardados; ao vo
 PASS E06 internet de verdade fora (emulação do Chrome): mesma garantia
 PASS E07 ciclo completo pela tela: ordem (só Renato) → prévia → teste falha → correção → ciclo 2 → teste ok → aprovação; publicar não existe
 PASS E08 texto de outra pessoa é escapado (sem injeção de HTML)
-PASS E09 painéis móveis do D7 (57d6a35) encaixam sem perder texto, anexos nem conversa; desligar volta ao leiaute da v10
-PASS E10 tablet 1024×1366: menu em ícones, painel em gaveta, tela cheia disponível
+PASS E09 painéis do D7 ligados por padrão, como na SOL v11 (mesmos bytes do 57d6a35): sem perder texto, anexos nem conversa; ?paineis=0 volta ao leiaute sem painéis
+PASS E10 tablet 1024×1366: com os painéis da v11 (menu em ícones, painel lado a lado) e sem eles (gaveta); tela cheia disponível
 PASS E11 dez pessoas ao mesmo tempo, cada uma no próprio projeto, com quedas e recargas: 10 aprovadas, nada duplicado nem cruzado
+PASS E12 marcação do D6 (e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica
 
-11/11 PASS
+12/12 PASS

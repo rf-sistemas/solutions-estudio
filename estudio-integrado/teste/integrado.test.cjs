@@ -133,14 +133,40 @@ test("I11 funcionário não emite ordem nem aprova; Renato sem passkey também n
   assert.equal((await s.aplicar("renato", chave(), "emitirOrdem", { id, agente: "dev1-claude", acionamentos: 1, assinatura: "passkey-ok" })).ok, true);
 });
 
-test("I12 encaixe do D6 (desligado): ajustes → correção; aprovar → só evidência; publicação autorizada é recusada", () => {
-  assert.equal(D6.LIGADO, false);
-  const base = { origem: "sol-d6", formato: "sol.aprovacao-visual/1" };
-  assert.equal(D6.traduzir({ ...base, tipo: "decisao", dados: { decisao: "solicitar_ajustes", nota: "botão" } }, "DEM-0001").acao, "pedirCorrecao");
-  const ap = D6.traduzir({ ...base, tipo: "decisao", dados: { decisao: "aprovar" } }, "DEM-0001");
-  assert.equal(ap.acao, "evidencia_teste"); assert.deepEqual(ap.nunca, ["aprovar", "publicar"]);
-  assert.equal(D6.traduzir({ ...base, tipo: "decisao", dados: { decisao: "aprovar", publicacao_autorizada: true } }, "DEM-0001").ignorar, true);
-  assert.equal(D6.traduzir({ origem: "outro", formato: "x", tipo: "decisao", dados: {} }, "DEM-0001").ignorar, true);
+// D6 real (e94c52e): adaptador e núcleo lidos do commit do D6 com git show, sem copiar nada para cá
+function carregarD6() {
+  const { execFileSync } = require("node:child_process"); const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const raiz = path.resolve(__dirname, "../.."), dir = fs.mkdtempSync(path.join(os.tmpdir(), "d6-"));
+  for (const f of ["integracao/adaptador-d8.js", "prototipo/aprovacao-core.js", "prototipo/dados-ficticios.js"]) {
+    const para = path.join(dir, path.basename(f)); fs.writeFileSync(para, execFileSync("git", ["-C", raiz, "show", "e94c52e:aprovacao-visual/" + f]));
+  }
+  return { A: require(path.join(dir, "adaptador-d8.js")), C: require(path.join(dir, "aprovacao-core.js")), DF: require(path.join(dir, "dados-ficticios.js")) };
+}
+test("I12 D6 (e94c52e): o plano vem do adaptador do D6, vira ação da fila do D8 e nunca aprova nem publica", async () => {
+  const { A, C, DF } = carregarD6();
+  const sha6 = (t) => "sha256:" + require("node:crypto").createHash("sha256").update(t).digest("hex");
+  const revisao = (decisao, nota) => { const r = C.criarRevisao({ id: "REV-8", titulo: "Agenda", participantes: { ana: "revisor", bruno: "desenvolvedor" } }); const v = DF.revisoes[0].versoes;
+    r.importarVersao("bruno", { papel: "atual", imagem: v[0].imagem, hash: sha6(v[0].imagem) }); const p = r.importarVersao("bruno", { papel: "proposta", imagem: v[1].imagem, hash: sha6(v[1].imagem), rotulo: "Proposta 1" });
+    r.decidir("ana", decisao, { nota }); return r.pacoteIntegracao(); };
+  assert.equal(D6.LIGADO, false); assert.equal(typeof D6.traduzir, "undefined", "a tradução própria foi retirada (era repetição do adaptador do D6)");
+  // ajustes -> pedirCorrecao na fila do D8, executada pelo servidor de verdade (simulado) com chave
+  const s = criarServidor(); for (const u of ["func01", "renato"]) await s.entrar(u);
+  await s.aplicar("func01", chave(), "criarEEnviar", { projeto: "agenda", pedido_id: ped("i12abcdef"), titulo: "T", descricao: "D", criterios: ["C"] });
+  await s.simular("joana"); await s.simular("joana");
+  let t = (await s.ler("func01")).trabalhos[0];
+  await s.aplicar("renato", chave(), "emitirOrdem", { id: t.id, agente: "dev1-claude", acionamentos: 1, assinatura: "passkey-ok" });
+  await s.simular("agentes"); await s.simular("agentes"); await s.simular("d3");
+  t = (await s.ler("func01")).trabalhos[0]; assert.equal(t.estado, "aguardando_teste");
+  const commit = t.entregas.at(-1).commit;
+  const ap = D6.planoNaFila(A.planoD8(revisao("aprovar"), { trabalho: t.id, commit, usuario: "func01" }));
+  assert.deepEqual(ap.map((x) => x.acao), ["registrarTeste"]);
+  const r1 = await s.aplicar("func01", chave(), ap[0].acao, ap[0].args); assert.equal(r1.ok, true);
+  t = (await s.ler("func01")).trabalhos[0]; assert.equal(t.estado, "testada", "aprovação visual vira teste humano"); assert.notEqual(t.estado, "aprovada");
+  const aj = D6.planoNaFila(A.planoD8(revisao("solicitar_ajustes", "botão maior"), { trabalho: t.id, usuario: "func01" }));
+  assert.equal(aj[0].acao, "pedirCorrecao"); assert.match(aj[0].args.texto, /Ajustes: botão maior$/);
+  assert.throws(() => D6.paraFila({ acao: "aprovar", args: ["u", "x", {}] }), /fora das permitidas/);
+  assert.throws(() => D6.paraFila({ acao: "publicar", args: [] }), /fora das permitidas/);
+  assert.throws(() => D6.planoNaFila({ intencoes: [], publicacao_autorizada: true }), /publicacao_autorizada/);
 });
 
 test("I13 contrato com o D4: versão, funções e estados; a Joana simulada propõe título e critérios", () => {

@@ -1,5 +1,5 @@
 /* Solutions Estúdio · versão integrada em ambiente isolado (Demanda nº 20, 2ª missão, D8, 20/12/2026).
- * Base visual: SOL v10 (ec0bc55), folha sol-v10.css sem mudança. Servidor SIMULADO no navegador; dados fictícios.
+ * Base visual: SOL v11 publicada (418354e), cujo estilo é byte a byte o da SOL v10 (ec0bc55): folha sol-v10.css sem mudança. Servidor SIMULADO no navegador; dados fictícios.
  * Fluxo: projeto → conversa com a Joana → demanda (protocolo) → ordem → acompanhamento → prévia → correção → teste → aprovação.
  * Publicar não existe nesta tela (e o núcleo recusa com 423).
  */
@@ -60,6 +60,8 @@ const papel = (p) => projetoDe(p)?.papel || null;
 const pode = (acao, p) => !!papel(p) && F.PODE[acao].includes(papel(p));
 const nomeDe = (id) => ({ joana: "Joana", "dev1-claude": "Desenvolvedor 1", "dev-b": "Executor B", "desenvolvedor-3": "Desenvolvedor 3", central: "Central" })[id] || (VIS?.pessoas || []).find((p) => p.id === id)?.nome || (id === U ? VIS?.eu?.nome : null) || id;
 
+// pedido_id no formato da SOL v10 e do canal do D4 (estudio.joana/1): "ped-" + 24 hex. Derivado (mesma proposta = mesmo pedido).
+function pedidoDe(base) { let h = ""; for (const semente of [0x811c9dc5, 0x01000193, 0x9e3779b9]) { let x = semente >>> 0; for (const c of base) x = Math.imul(x ^ c.codePointAt(0), 16777619) >>> 0; h += x.toString(16).padStart(8, "0"); } return "ped-" + h; }
 function aviso(t, ms = 3600) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => (a.style.display = "none"), ms); }
 function janela(h) { $("jbox").oninput = null; $("jbox").innerHTML = h; $("janela").style.display = "grid"; }
 function fecharJanela() { $("janela").style.display = "none"; }
@@ -82,6 +84,7 @@ async function entrar(u) {
   if (QS.get("projeto") && !V.projeto) V = Object.assign(V, { vista: "projeto", projeto: QS.get("projeto") });
   if (EMBUTIDO) V = Object.assign(V, { vista: "projeto", projeto: QS.get("projeto") || VIS.projetos[0]?.id });
   EncaixeD7.carregar(u).then(() => { if (V.vista === "config") montar(); });
+  EncaixeD6.carregar().then((s) => { if (s.carregado) ligarPonteD6(); if (V.vista === "config") montar(); });
   montar(); CL.esvaziar(U).then(atualizar);
 }
 $("avatar").onclick = async () => { if (!U) return; try { await chamar(() => SRV.sair(U)); } catch (_) {} sessionStorage.removeItem("sol_integrado_eu"); U = null; VIS = null; telaLogin(); };
@@ -214,10 +217,10 @@ VISTAS.config = (c) => {
   c.innerHTML = sec(`<h1>Encaixes e configurações</h1><div class="sub">Componentes de outros desenvolvedores: encaixados, não copiados nem integrados em definitivo.</div>
     <div class="grade g3"><div class="card"><h3>Painéis móveis · D7 (${EncaixeD7.D7.commit})</h3>
       <div class="ver"><span>Estrutura que o componente espera</span><span class="selo ${est.every((x) => x.ok) ? "ok" : "no"}">${est.filter((x) => x.ok).length}/${est.length}</span></div>
-      <div class="ver"><span>Pedido nesta tela (?paineis=d7)</span><span class="selo">${s7.pedido ? "sim" : "não"}</span></div>
+      <div class="ver"><span>Ligado nesta tela (como na SOL v11; ?paineis=0 desliga)</span><span class="selo">${s7.pedido ? "sim" : "não"}</span></div>
       <div class="ver"><span>Componente carregado</span><span class="selo ${s7.carregado ? "ok" : ""}">${s7.carregado ? "v" + esc(s7.versao) : "não"}</span></div>
       ${s7.erro ? `<div class="dep">${esc(s7.erro)}</div>` : ""}<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Integração definitiva só depois da aprovação visual do Renato.</div></div>
-    <div class="card"><h3>Marcação e prévia · D6 (${EncaixeD6.D6.commit})</h3><div class="ver"><span>Lugar reservado</span><span class="selo ok">aba Prévia</span></div><div class="ver"><span>Tradução dos eventos</span><span class="selo">${EncaixeD6.LIGADO ? "ligada" : "desligada"}</span></div>
+    <div class="card"><h3>Marcação e prévia · D6 (${EncaixeD6.D6.commit})</h3><div class="ver"><span>Lugar reservado</span><span class="selo ok">aba Prévia</span></div><div class="ver"><span>Ferramentas do D6 nesta tela (?d6=1)</span><span class="selo ${EncaixeD6.situacao.carregado ? "ok" : ""}">${EncaixeD6.situacao.carregado ? "carregadas" : EncaixeD6.situacao.pedido ? "não encontradas" : "não"}</span></div><div class="ver"><span>Plano de ações (adaptador do D6)</span><span class="selo">${EncaixeD6.LIGADO ? "ligado" : "desligado"}</span></div>
       <div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Formato ${esc(EncaixeD6.D6.formato)}. Aprovação visual nunca vira aprovação do commit nem publicação.</div></div>
     <div class="card"><h3>Canal da Joana · D4</h3><div class="ver"><span>Contrato</span><code>${esc(CJ.CONTRATO.versao)}</code></div><div class="ver"><span>Adaptador nesta tela</span><span class="selo">simulado</span></div>
       <div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Estados previstos: ${Object.values(CJ.ESTADOS_CANAL).map((x) => esc(x.rotulo)).join(" · ")}.</div></div></div>`);
@@ -272,14 +275,14 @@ function desenharFio() {
   const respondidas = new Set(msgs.filter((m) => m.responde).map((m) => m.responde));
   const naFila = CL.fila(U).filter((x) => x.acao === "conversar" && x.args.projeto === V.projeto);
   fio.innerHTML = (msgs.length || naFila.length ? "" : `<div class="vazio">Converse com a Joana sobre o que este sistema precisa. Ela devolve uma proposta de demanda com critérios de aceite.</div>`) +
-    msgs.map((m) => bolha(m, m.de === "joana" ? "" : respondidas.has(m.id) ? CJ.SITUACAO_MSG.respondida : CJ.SITUACAO_MSG.recebida)).join("") +
-    naFila.map((x) => bolha({ de: U, texto: x.args.texto, anexos: x.args.anexos || [], em: x.criado_em }, CJ.SITUACAO_MSG.na_fila)).join("");
+    msgs.map((m) => bolhaHtml(m, m.de === "joana" ? "" : respondidas.has(m.id) ? CJ.SITUACAO_MSG.respondida : CJ.SITUACAO_MSG.recebida)).join("") +
+    naFila.map((x) => bolhaHtml({ de: U, texto: x.args.texto, anexos: x.args.anexos || [], em: x.criado_em }, CJ.SITUACAO_MSG.na_fila)).join("");
   fio.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const m = msgs.find((x) => x.id === b.dataset.sug); const orig = msgs.find((x) => x.id === m.responde); formDemanda({ ...m.sugestao, anexos: orig?.anexos || [], de: m.id }); }));
   fio.querySelectorAll("[data-ax]").forEach((b) => (b.onclick = () => verAnexo(b.dataset.ax)));
   miniaturas(fio);
   $("msgs").scrollTop = 1e9;
 }
-function bolha(m, situacao) {
+function bolhaHtml(m, situacao) {
   const minha = m.de !== "joana";
   const ax = (m.anexos || []).map((a) => `<span class="chip" data-ax="${esc(a.sha256)}" title="${esc(a.nome)} · SHA-256 ${esc(a.sha256.slice(0, 12))}…">${a.tipo.startsWith("image/") ? `<img data-mini="${esc(a.sha256)}" alt="">` : ic("clipe")}<span>${esc(a.nome)}${a.print ? " (print)" : ""}</span></span>`).join("");
   const sug = m.sugestao ? `<div class="sug"><b>Proposta de demanda:</b> ${esc(m.sugestao.titulo)}<ul>${m.sugestao.criterios.map((c) => `<li>${esc(c)}</li>`).join("")}</ul><button class="bt v" data-sug="${esc(m.id)}">Transformar em demanda</button></div>` : "";
@@ -345,7 +348,7 @@ function formDemanda(x) {
   const chaveForm = "sol_integrado_form:" + U + ":" + pid + ":" + (x.de || "novo");
   const salvo = JSON.parse(localStorage.getItem(chaveForm) || "null");
   // demanda vinda de uma proposta da Joana: o identificador é derivado da proposta, então reclicar não cria outra
-  const pedidoNovo = x.de ? ("ped-" + (U + "j" + x.de).toLowerCase().replace(/[^a-z0-9]/g, "")).slice(0, 44) : "ped-" + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const pedidoNovo = x.de ? pedidoDe(U + "|" + x.de) : "ped-" + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const f = salvo || { pedido_id: pedidoNovo, titulo: x.titulo || "", descricao: x.descricao || "", criterios: x.criterios || [], prioridade: "media", anexos: x.anexos || [] };
   janela(`<h3>Enviar demanda · ${esc(projetoDe(pid).nome)}</h3>
     <label class="campo">Título<input id="dTit" maxlength="120" value="${esc(f.titulo)}"></label>
@@ -426,10 +429,25 @@ function abaPrevia(d, t) {
     ${reservaD6()}`;
   d.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { V.disp = b.dataset.d; guardaV(); abaPrevia(d, t); }));
   $("pvCheia").onclick = () => { const c = $("pvCaixa"); c.classList.toggle("cheia"); if (c.classList.contains("cheia")) c.querySelector(".pv-top").insertAdjacentHTML("beforeend", `<button class="bt l" style="margin-left:auto;padding:3px 10px" id="pvSair">Sair da tela cheia</button>`), $("pvSair").onclick = () => abaPrevia(d, t); };
-  $("btD6").onclick = () => janela(`<h3>Marcar e comparar · D6 (${esc(EncaixeD6.D6.commit)})</h3><p style="font-size:14px">Lugar reservado para as ferramentas de marcação e comparação do D6 (caneta, setas, texto, lado a lado). Elas não foram copiadas para cá.</p>
-    <div class="dep">A integração fica para depois da aprovação do Renato. A tradução dos eventos do D6 está pronta e <b>desligada</b>: pedir ajustes vira pedido de correção; aprovar vira evidência do teste humano, nunca aprovação do commit nem publicação.</div>`);
+  $("btD6").onclick = () => window.D6NoEstudio ? window.D6NoEstudio.abrir() : janela(`<h3>Marcar e comparar · D6 (${esc(EncaixeD6.D6.commit)})</h3><p style="font-size:14px">As ferramentas de marcação e comparação são do D6 e não foram copiadas para cá. Na prévia, abra com <code>?d6=1</code>: a aba “Marcar alterações” do próprio D6 aparece neste painel.</p>
+    <div class="dep">O plano de ações vem do adaptador do D6 (adaptador-d8.js) e está <b>desligado</b>: pedir ajustes vira pedido de correção; aprovar vira evidência do teste humano, nunca aprovação do commit nem publicação.</div>`);
 }
-const reservaD6 = () => `<div class="reserva"><b>Marcação e comparação visual (D6)</b> · reservado para integração.<div class="acoes" style="margin-top:8px"><button class="bt l" id="btD6">Marcar e comparar</button></div></div>`;
+let PLANO_D6 = null;
+function ligarPonteD6() {
+  // a ponte do D6 chama window.bolha("cliente", texto) e acrescenta a imagem marcada e o hash: aqui isso vira mensagem
+  // da fila de saída (com chave, sobrevive a queda e recarga) em vez de um nó solto que o redesenho apagaria
+  window.bolha = (_quem, texto) => {
+    const el = document.createElement("div"); el.className = "m c"; el.textContent = texto; ($("fio") || document.body).appendChild(el);
+    setTimeout(() => { const h = el.querySelector(".d6-sel")?.textContent; if (V.projeto && pode("conversar", V.projeto)) CL.enviar(U, "conversar", { projeto: V.projeto, texto: texto + (h ? " · imagem marcada " + h : ""), anexos: [] }).then(atualizar); }, 0);
+    return el;
+  };
+  document.addEventListener("d6:pacote", (ev) => {
+    const t = V.trabalho && VIS.trabalhos.find((x) => x.id === V.trabalho); if (!t || !window.AdaptadorD8) return;
+    try { PLANO_D6 = EncaixeD6.planoNaFila(window.AdaptadorD8.planoD8(ev.detail, { trabalho: t.id, commit: t.entregas.at(-1)?.commit, usuario: U })); aviso("Plano do D6 recebido e mostrado; não executado (aguarda aprovação)."); }
+    catch (e) { aviso("Pacote do D6 recusado: " + e.message); }
+  });
+}
+const reservaD6 = () => `<div class="reserva"><b>Marcação e comparação visual (D6 ${esc(EncaixeD6.D6.commit)})</b> · ${EncaixeD6.situacao.carregado ? "ferramentas do D6 carregadas na aba “Marcar alterações”" : "reservado; abre com ?d6=1"}.${PLANO_D6 ? `<div style="font-size:12.5px;margin-top:6px">Último plano do D6 (desligado, não executado): ${PLANO_D6.map((a) => esc(a.acao)).join(", ") || "nenhuma ação"}</div>` : ""}<div class="acoes" style="margin-top:8px"><button class="bt l" id="btD6">Marcar e comparar</button></div></div>`;
 function abaCorrecoes(d, t) {
   const podeP = pode("pedir_correcao", t.projeto) && ["aguardando_teste", "testada", "em_revisao"].includes(t.estado);
   d.innerHTML = `<div class="card"><h3>Correções pedidas</h3>${t.correcoes.map((c) => `<div class="ver"><span><b>Ciclo ${c.ciclo}</b> · ${esc(nomeDe(c.por))}: ${esc(c.texto)}${(c.anexos || []).length ? ` · ${c.anexos.length} anexo(s)` : ""}</span><small>${hora(c.em)}</small></div>`).join("") || `<div class="vazio">Nenhuma correção pedida.</div>`}</div>
@@ -562,7 +580,7 @@ window.addEventListener("message", async (ev) => {
   if (m.tipo === "demanda") {
     await atualizar(); const j = VIS.conversas.filter((x) => x.de === "joana" && x.sugestao).pop(); if (!j) return;
     const orig = VIS.conversas.find((x) => x.id === j.responde);
-    const pedido_id = "ped-sim" + U.replace(/\D/g, "") + j.id.replace(/\W/g, "");
+    const pedido_id = pedidoDe(U + "|" + j.id);
     const args = { projeto: V.projeto, pedido_id, ...j.sugestao, prioridade: "media", anexos: orig?.anexos || [] };
     await CL.enviar(U, "criarEEnviar", args); if (m.duasVezes) await CL.enviar(U, "criarEEnviar", args);
   }

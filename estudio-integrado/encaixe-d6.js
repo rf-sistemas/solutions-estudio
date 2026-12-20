@@ -1,23 +1,49 @@
-/* Reserva da integração da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, 4820b1a). NÃO é uma cópia das ferramentas.
- * O que existe aqui: (1) o lugar na tela (aba Prévia, botão "Marcar e comparar"), (2) a tradução PROPOSTA dos eventos do D6
- * (formato sol.aprovacao-visual/1, INTEGRACAO.md §3 do D6) em ações do fluxo, que hoje só é MOSTRADA e nunca executada.
- * LIGADO = false: nenhuma decisão do D6 move a demanda. Ligar depende da aprovação do Renato e da integração do D6.
+/* Encaixe da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, e94c52e). NÃO é uma cópia das ferramentas do D6.
+ * Até a etapa anterior este arquivo trazia uma tradução própria dos eventos do D6. O D6 publicou o adaptador dele
+ * (aprovacao-visual/integracao/adaptador-d8.js, testado 8/8 contra o núcleo do D8), então a tradução daqui foi RETIRADA
+ * para não repetir componente: o plano de ações vem sempre do AdaptadorD8 do D6.
+ * O que fica aqui é só a cola do lado do D8:
+ *   1) carregar a ponte do D6 (d6-no-estudio.js) e o adaptador dele, só com ?d6=1 e se os arquivos existirem;
+ *   2) converter as intenções do plano do D6 (chamadas diretas ao núcleo) em ações da fila de saída do D8 (com chave);
+ *   3) LIGADO = false: o plano é mostrado e nunca executado. Ligar depende da aprovação do Renato.
  */
 (function (raiz) {
   "use strict";
   const LIGADO = false;
-  const D6 = { commit: "4820b1a", ramo: "claude/d6-aprovacao-visual", pagina: "../aprovacao-visual/prototipo/index.html?embutido=1", formato: "sol.aprovacao-visual/1" };
-  // Tradução do evento do D6 para a ação do fluxo (proposta). Aprovação visual NUNCA vira aprovação do commit nem publicação.
-  function traduzir(ev, trabalho) {
-    if (!ev || ev.origem !== "sol-d6" || ev.formato !== D6.formato) return { ignorar: true, motivo: "mensagem fora do formato do D6" };
-    const d = ev.dados || {};
-    if (d.publicacao_autorizada === true) return { ignorar: true, motivo: "o D6 nunca autoriza publicação; mensagem recusada" };
-    if (ev.tipo === "decisao" && d.decisao === "solicitar_ajustes") return { acao: "pedirCorrecao", args: { id: trabalho, texto: "Ajustes pedidos na aprovação visual (D6): " + (d.nota || "ver imagem marcada") } };
-    if (ev.tipo === "decisao" && d.decisao === "rejeitar") return { acao: "pedirCorrecao", args: { id: trabalho, texto: "Rejeitada na aprovação visual (D6): " + (d.nota || "") } };
-    if (ev.tipo === "decisao" && d.decisao === "aprovar") return { acao: "evidencia_teste", args: { id: trabalho, nota: "aprovação visual do D6 como evidência do teste humano" }, nunca: ["aprovar", "publicar"] };
-    if (ev.tipo === "envio") return { acao: "anexar", args: { id: trabalho, hash_marcada: d.hash_marcada }, observacao: "anexar a imagem marcada (PNG) ao trabalho" };
-    return { ignorar: true, motivo: "evento sem ação no fluxo: " + ev.tipo };
+  const D6 = { commit: "e94c52e", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
+    ponte: "../aprovacao-visual/integracao/d6-no-estudio.js", adaptador: "../aprovacao-visual/integracao/adaptador-d8.js",
+    pagina: "../aprovacao-visual/prototipo/index.html" };
+  const situacao = { pedido: false, carregado: false, erro: null };
+
+  // intenção do AdaptadorD8 ({acao, args:[usuario, trabalho, ...]}) -> ação da fila de saída do D8 ({acao, args:{...}})
+  function paraFila(intencao) {
+    const [, id, x] = intencao.args || [];
+    if (intencao.acao === "pedirCorrecao") return { acao: "pedirCorrecao", args: { id, texto: String(x || ""), anexos: [] } };
+    if (intencao.acao === "registrarTeste") return { acao: "registrarTeste", args: { id, commit: x && x.commit, itens: (x && x.itens) || [] } };
+    throw new Error("ação fora das permitidas ao D6: " + intencao.acao);   // aprovar e publicar nunca passam por aqui
   }
-  const API = { LIGADO, D6, traduzir };
+  function planoNaFila(plano) {
+    if (!plano || plano.publicacao_autorizada !== false) throw new Error("plano do D6 sem publicacao_autorizada:false");
+    return plano.intencoes.map(paraFila);
+  }
+
+  function script(src, attrs) {
+    return new Promise((ok, falhou) => {
+      const s = raiz.document.createElement("script"); s.src = src; Object.entries(attrs || {}).forEach(([k, v]) => s.setAttribute(k, v));
+      s.onload = ok; s.onerror = () => falhou(new Error("não encontrado: " + src)); raiz.document.head.appendChild(s);
+    });
+  }
+  async function carregar() {
+    situacao.pedido = new URLSearchParams(raiz.location.search).get("d6") === "1";
+    if (!situacao.pedido || situacao.carregado) return situacao;
+    try {
+      await script(D6.adaptador);
+      await script(D6.ponte, { "data-d6": D6.pagina });
+      situacao.carregado = true;
+    } catch (e) { situacao.erro = "ferramentas do D6 não encontradas em ../aprovacao-visual/ (ainda não integradas)"; }
+    return situacao;
+  }
+
+  const API = { LIGADO, D6, situacao, paraFila, planoNaFila, carregar };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else raiz.EncaixeD6 = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

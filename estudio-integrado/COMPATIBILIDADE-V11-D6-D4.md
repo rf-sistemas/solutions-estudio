@@ -1,0 +1,58 @@
+# Compatibilidade da versão integrada com a SOL v11, o D6 e o D4 (Demanda nº 20, aprovação visual, D8)
+
+Base conferida: SOL v11 publicada no `main` @**418354e** · D6 @**e94c52e** (`claude/d6-aprovacao-visual`) · D4 @**c047563** (`claude/d4-joana-estudio-maestro`). Não há commit do D4 posterior ao c047563 em nenhum ramo do repositório (conferido em 20/12/2026, 17:40 UTC).
+Nenhum arquivo do D4, D6 ou D7 foi alterado. Sem merge, implantação ou despesa.
+
+## 1. SOL v11 @418354e
+
+| Conferência | Resultado |
+|---|---|
+| Estilo (`<style>`) da v11 × v10 (ec0bc55) × `sol-v10.css` | **idênticos byte a byte** (SHA-256 f0b13bcd…; teste E01) |
+| Painéis do D7 publicados na v11 × 57d6a35 | **mesmos bytes** (`paineis/estudio-paineis.js/.css`; conferido pelo blob do git na montagem da prévia) |
+| Estrutura de tela que o D7 espera (`.app`, `#lado`, `.chatcol`, `#devp`, `#btDev`) | presente (E09) |
+| O que a v11 não tem da v10 do D1 | a rota SOL → PTS e a trava `SOL_PUBLICACAO_LIGADA=false`. A versão integrada não depende delas: nela **publicar não existe** |
+
+**Adaptação feita:** os painéis do D7 ficam **ligados por padrão**, como na v11 (antes só com `?paineis=d7`). `?paineis=0` mostra o leiaute sem painéis. Rodapé e versão passam a "SOL v11 · versão integrada".
+
+## 2. D6 @e94c52e
+
+| Conferência | Resultado |
+|---|---|
+| Teste de integração do D6 contra o núcleo atual do D8 (2bace24) | **8/8** (`saidas/d6-integracao-contra-d8.txt`) |
+| Ponte do D6 (`d6-no-estudio.js`) dentro da versão integrada | aba "Marcar alterações" do próprio D6 no painel `#devp`, junto com os painéis do D7 (E12, imagem 08) |
+| Repetição de componente | **havia uma**: a tradução dos eventos do D6 em `encaixe-d6.js` repetia o `adaptador-d8.js` do D6. **Retirada.** |
+| Conflito de nome | a ponte do D6 chama `window.bolha("cliente", texto)`; a função interna de mesmo nome da versão integrada foi renomeada (`bolhaHtml`) |
+
+**Adaptações feitas (só do lado do D8):**
+1. `encaixe-d6.js` só carrega os arquivos do D6 (`?d6=1`) e converte as intenções do `AdaptadorD8.planoD8` do D6 em ações da fila de saída do D8 (`paraFila`). Só `pedirCorrecao` e `registrarTeste` passam; `aprovar`/`publicar` são recusados. **Desligado** (`LIGADO=false`): o plano é mostrado, nunca executado.
+2. Mensagem com imagem marcada vinda do D6 vira mensagem da fila de saída (com chave: não duplica, sobrevive a queda e recarga).
+3. A prévia leva os arquivos do D6 do commit e94c52e, sem mudança (blob conferido).
+
+Pendências do D6 já atendidas no núcleo do D8: campo de anexos no trabalho (`anexar`, SHA-256). Continua pendente (D6/D8, depende de autorização): armazenamento real das imagens.
+
+## 3. Contratos `sol.canal-joana/1` (D8) × `estudio.joana/1` (D4)
+
+O `sol.canal-joana/1` foi só um contrato **visual** provisório. O `estudio.joana/1` do D4 é o contrato do canal. **Prevalece o do D4**; o do D8 passa a ser a camada de tela sobre ele.
+
+| Ponto | `sol.canal-joana/1` (D8) | `estudio.joana/1` (D4) | Adaptação no D8 |
+|---|---|---|---|
+| Forma | adaptador `estado()`, `enviar()`, `novidades()` | rota HTTP `/estudio/v1/pedidos…` + cliente `criarCliente` (`enviarPedido`, `retomar`, `enviarMensagem`, `pedirCorrecao`, `acompanhar`) | usar o cliente do D4 como está |
+| Unidade da conversa | pessoa + projeto; a demanda nasce depois | o **pedido** (com protocolo) nasce na 1ª mensagem; a conversa fica dentro dele | 1ª mensagem do projeto = `enviarPedido`; as seguintes = `enviarMensagem(protocolo)` |
+| Protocolo | `AGD-20261221-0001` (sigla + sequência, do núcleo) e `JOA-…` por mensagem | `DEM-AAAAMMDD-XXXXXXXX` (determinístico pelo `pedido_id`) | mostrar o `DEM-…` do D4; o número do núcleo fica interno |
+| `pedido_id` | `ped-` + 6 a 40 [a-z0-9] | `ped-` + 24 hex | **feito**: a tela gera `ped-` + 24 hex (aleatório ou derivado da proposta) |
+| Chave das mensagens | `[A-Za-z0-9_-]{8,80}` por ação | `idem` = `msg-`/`cor-` + 24 hex; mesmo texto em 2 min = mesma mensagem | o cliente do D4 gera; a fila do D8 continua para ordem, teste e aprovação |
+| Anexos e prints | na mensagem (`anexos[]` com SHA-256) | corpo fechado `{idem, texto}`: **sem anexo** (L8 do D4) | até haver armazenamento por demanda: o hash vai no texto. Pedido ao D4/Renato |
+| Proposta da Joana | `sugestao {titulo, descricao, criterios[]}` → botão "Transformar em demanda" | resposta só em texto | critérios de aceite ficam no formulário da pessoa. Campo `sugestao` opcional: pedido ao D4 |
+| Situação | canal `ao_vivo`/`assincrono`/`indisponivel`; mensagem `na_fila`/`recebida`/`respondida` | por pedido: `recebido` → `aguardando_joana` → `em_conversa` → `encaminhado` → `em_execucao` → `impedido`/`entregue` → `correcao_solicitada` | adotar a tabela de estados do §3 do contrato do D4; o canal real é sempre assíncrono |
+| Novidades | `novidades({desde})` | `GET …/{protocolo}?desde=seq`, a cada 15 s | igual (cursor por `seq`) |
+| Teste humano | `registrarTeste` no núcleo | mensagem `[TESTE HUMANO] …` | o resultado vai às duas: núcleo (D8) e canal (texto) |
+| Painel do D7 | não previsto | `postMessage` `sol-d4-joana`, origem fixa | sem mudança: a conversa já mora no painel `.chatcol` |
+| Aprovar / publicar | fora do canal | fora do canal | igual |
+
+## 4. Adaptações que aguardam a aprovação visual do Renato
+
+1. Ligar o cliente do D4 (`nucleo/cliente-estudio.mjs`, sem cópia) na conversa da tela: 1ª mensagem cria o pedido, as seguintes vão para o protocolo.
+2. Ligar o plano do D6 (`LIGADO=true` em `encaixe-d6.js`).
+3. Integração definitiva na SOL (arquivo principal do D7; linha do D6 em `sol-v11-d6.patch`, aplicada pelo D7).
+
+Pedidos aos responsáveis (não feitos pelo D8): anexo por demanda no canal (D4, L8) e `sugestao` estruturada opcional na resposta da Joana (D4).

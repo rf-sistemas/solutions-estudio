@@ -43,11 +43,13 @@ try {
   await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("DOM.enable"); await cdp("Network.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
-  await caso("E01 identidade: sol-v10.css é byte a byte o <style> da SOL v10 (ec0bc55) e o topo tem as cores da v10", async () => {
+  await caso("E01 identidade: sol-v10.css é byte a byte o <style> da SOL v10 (ec0bc55) e da SOL v11 publicada (418354e); topo com as cores da v10/v11", async () => {
     const v10 = execFileSync("git", ["-C", RAIZ, "show", "ec0bc55:index.html"]).toString();
     const bloco = v10.slice(v10.indexOf("<style>") + 7, v10.indexOf("</style>")).replace(/^\n/, "");
     const css = readFileSync(join(RAIZ, "estudio-integrado/sol-v10.css"), "utf8");
     ok(createHash("sha256").update(bloco).digest("hex") === createHash("sha256").update(css).digest("hex"), "CSS diferente da v10");
+    const v11 = execFileSync("git", ["-C", RAIZ, "show", "418354e:index.html"]).toString();   // SOL v11 publicada (main)
+    ok(v11.slice(v11.indexOf("<style>") + 7, v11.indexOf("</style>")) === v10.slice(v10.indexOf("<style>") + 7, v10.indexOf("</style>")), "estilo da v11 diferente da v10");
     await abrir("?novo=1&como=func01");
     const fundo = await js(`return getComputedStyle(document.querySelector(".top")).backgroundImage`);
     ok(fundo.includes("rgb(6, 20, 51)") && fundo.includes("rgb(10, 42, 107)") && fundo.includes("rgb(13, 75, 209)"), "degradê do topo: " + fundo);
@@ -127,7 +129,7 @@ try {
     await abrir(`?como=func01&vista=projeto&projeto=agenda&trabalho=${t.id}&aba=previa`);
     await ate(`return !!document.querySelector("#pvCaixa iframe")`, "prévia"); await clicar('[data-d="tablet"]'); ok(await js(`return document.querySelector(".moldura").style.width`) === "768px", "moldura tablet");
     await foto("03-previa-tablet-na-moldura");
-    await clicar("#btD6"); ok(await js(`return document.getElementById("jbox").textContent.includes("desligada")`), "reserva D6"); await js(`document.getElementById("janela").style.display="none"; return 1`);
+    await clicar("#btD6"); ok(await js(`return document.getElementById("jbox").textContent.includes("desligado")`), "reserva D6"); await js(`document.getElementById("janela").style.display="none"; return 1`);
     await abrir(`?como=func01&vista=projeto&projeto=agenda&trabalho=${t.id}&aba=teste`);
     await js(`document.querySelectorAll("[data-i]").forEach((s,i)=>s.value=i===0?"falhou":"ok"); return 1`); await clicar("#tReg");
     await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).trabalhos[0].estado==="correcao_solicitada"`, "correção");
@@ -151,8 +153,8 @@ try {
     await js(`const t=document.getElementById("txt"); t.value='<img src=x onerror="window.__inj=1">oi'; t.oninput(); return 1`); await clicar("#btEnv"); await espera(1200);
     ok(await js(`return window.__inj===undefined && !document.querySelector(".m img[src='x']")`), "injeção");
   });
-  await caso("E09 painéis móveis do D7 (57d6a35) encaixam sem perder texto, anexos nem conversa; desligar volta ao leiaute da v10", async () => {
-    await abrir("?como=func01&vista=projeto&projeto=agenda&paineis=d7", 1800);
+  await caso("E09 painéis do D7 ligados por padrão, como na SOL v11 (mesmos bytes do 57d6a35): sem perder texto, anexos nem conversa; ?paineis=0 volta ao leiaute sem painéis", async () => {
+    await abrir("?como=func01&vista=projeto&projeto=agenda", 1800);
     ok(await js(`return EncaixeD7.situacao.carregado && document.body.classList.contains("ep-ativo")`), "D7 não ligou: " + await js(`return JSON.stringify(EncaixeD7.situacao)`));
     ok(await js(`return EncaixeD7.conferirEstrutura(document).every(x=>x.ok)`), "estrutura");
     await js(`const t=document.getElementById("txt"); t.value="texto durante o arraste"; t.oninput(); return 1`);
@@ -162,16 +164,21 @@ try {
     ok(await js(`return document.getElementById("fio").innerHTML.length`) === antes, "conversa recriada");
     await foto("05-paineis-d7-encaixados");
     await js(`EstudioPaineis.desligar(); return 1`); ok(await js(`return !document.body.classList.contains("ep-ativo")`), "desligar");
-    await abrir("?como=func01&vista=projeto&projeto=agenda", 1200); ok(await js(`return !EncaixeD7.situacao.carregado && !window.EstudioPaineis`), "D7 carregou sem pedido");
+    await abrir("?como=func01&vista=projeto&projeto=agenda&paineis=0", 1200); ok(await js(`return !EncaixeD7.situacao.carregado && !window.EstudioPaineis`), "D7 carregou com ?paineis=0");
   });
-  await caso("E10 tablet 1024×1366: menu em ícones, painel em gaveta, tela cheia disponível", async () => {
+  await caso("E10 tablet 1024×1366: com os painéis da v11 (menu em ícones, painel lado a lado) e sem eles (gaveta); tela cheia disponível", async () => {
     await cdp("Emulation.setDeviceMetricsOverride", { width: 1024, height: 1366, deviceScaleFactor: 1, mobile: false });
-    await abrir(`?como=func01&vista=projeto&projeto=agenda&aba=demanda`);
-    ok(await js(`return getComputedStyle(document.querySelector("#listaProj .txt")).display`) === "none", "menu");
-    await js(`document.body.classList.remove("semdev"); return 1`);
-    ok(await js(`return getComputedStyle(document.getElementById("devp")).position`) === "fixed", "gaveta");
+    await js(`localStorage.removeItem("sol_paineis_v1:func01"); return 1`);   // o D7 guarda o leiaute por pessoa: começa do padrão do tablet
+    await abrir(`?como=func01&vista=projeto&projeto=agenda&aba=demanda`, 1800);
+    await js(`document.body.classList.remove("semdev"); return 1`); await espera(400);
+    ok(await js(`return document.body.classList.contains("ep-ativo")`), "D7 no tablet");
+    ok(await js(`return getComputedStyle(document.querySelector("#listaProj .txt")).display`) === "none", "menu em ícones");
+    ok(await js(`return getComputedStyle(document.getElementById("devp")).position`) === "static", "painel lado a lado");
     ok(await js(`return typeof document.documentElement.requestFullscreen==="function" && !!document.getElementById("btCheia")`), "tela cheia");
     await foto("06-tablet-retrato", 1024, 1366);
+    await abrir(`?como=func01&vista=projeto&projeto=agenda&aba=demanda&paineis=0`);
+    await js(`document.body.classList.remove("semdev"); return 1`);
+    ok(await js(`return getComputedStyle(document.getElementById("devp")).position`) === "fixed", "gaveta sem os painéis");
     await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   });
   await caso("E11 dez pessoas ao mesmo tempo, cada uma no próprio projeto, com quedas e recargas: 10 aprovadas, nada duplicado nem cruzado", async () => {
@@ -186,6 +193,18 @@ try {
     ok(a.aprovadas === 10 && a.duplicados === 0 && a.cruzados === 0 && a.mensagensCruzadas === 0 && a.cadeia.ok && a.conectados === 11 && a.publicadas === 0, JSON.stringify(a));
     writeFileSync(join(RAIZ, "estudio-integrado/saidas/roteiro-10-pessoas.txt"), logTxt + "\n\nAUDITORIA FINAL\n" + JSON.stringify(a, null, 1) + "\n");
   });
+  await caso("E12 marcação do D6 (e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
+    await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1", 2500);
+    ok(await js(`return EncaixeD6.situacao.carregado && !!window.AdaptadorD8 && !!window.D6NoEstudio`), "D6 não carregou: " + await js(`return JSON.stringify(EncaixeD6.situacao)`));
+    ok(await js(`return typeof EncaixeD6.traduzir === "undefined"`), "tradução própria ainda existe");
+    await clicar('#abas [data-a="d6"]'); await ate(`return !!document.querySelector(".d6-quadro iframe") && document.querySelector(".d6-quadro iframe").contentDocument?.readyState==="complete" && !!document.querySelector(".d6-quadro iframe").contentWindow.document.querySelector("body")`, "quadro do D6");
+    await espera(1200); await foto("08-marcacao-d6-no-painel");
+    await js(`const f=document.querySelector(".d6-quadro iframe"); const ev=new MessageEvent("message",{data:{origem:"sol-d6",formato:"sol.aprovacao-visual/1",tipo:"mensagem",dados:{texto:"botão maior aqui",hash_marcada:"sha256:${"a".repeat(64)}",rotulo:"Proposta 1"}},origin:location.origin,source:f.contentWindow}); window.dispatchEvent(ev); return 1`);
+    await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("botão maior aqui") && c.texto.includes("imagem marcada sha256:"))`, "mensagem do D6 na conversa");
+    const s = await srvEstado(); ok(s.conversas.filter((c) => c.texto.includes("botão maior aqui")).length === 1, "duplicou");
+    ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
+  });
+
 } finally {
   try { ws?.close(); } catch (_) {}
   ch.kill("SIGKILL"); srv.close(); await espera(300);

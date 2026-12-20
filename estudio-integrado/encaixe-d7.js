@@ -1,19 +1,18 @@
-/* Encaixe dos painéis móveis do D7 (commit 57d6a35, ramo claude/d7-paineis-estudio). NÃO é uma cópia do componente.
- * Esta tela usa a mesma estrutura da SOL v10 que o componente do D7 espera (.app, #lado, .chatcol, #devp, #btDev e as
- * classes semdev/recolhido do <body>). O componente só é carregado quando:
- *   1) a página é aberta com ?paineis=d7  (prévia para a aprovação visual do Renato), e
- *   2) os arquivos do D7 existem em ../paineis/ (depois da integração do D7, ou na prévia montada por bin/montar-previa.mjs).
- * Sem isso, nada muda: a tela segue o layout da SOL v10. Integração definitiva só depois da aprovação visual do Renato.
+/* Encaixe dos painéis móveis do D7 (57d6a35, publicados sem mudança na SOL v11 @418354e: paineis/estudio-paineis.js/.css).
+ * NÃO é uma cópia do componente: carrega os arquivos do próprio D7 em ../paineis/.
+ * Esta tela usa a mesma estrutura da SOL v10/v11 que o componente espera (.app, #lado, .chatcol, #devp, #btDev e as
+ * classes semdev/recolhido do <body>). Como na SOL v11, o componente fica LIGADO por padrão; ?paineis=0 volta ao
+ * leiaute sem painéis (o da v10). Se os arquivos não existirem em ../paineis/, nada muda.
  */
 (function (raiz) {
   "use strict";
-  const D7 = { commit: "57d6a35", ramo: "claude/d7-paineis-estudio", js: "../paineis/estudio-paineis.js", css: "../paineis/estudio-paineis.css" };
+  const D7 = { commit: "57d6a35", publicado: "SOL v11 @418354e", ramo: "claude/d7-paineis-estudio", js: "../paineis/estudio-paineis.js", css: "../paineis/estudio-paineis.css" };
   const ESTRUTURA = [".app", "#lado", ".chatcol", "#devp", "#btDev"];   // o que o componente do D7 procura na tela
   const situacao = { pedido: false, carregado: false, versao: null, erro: null };
   function conferirEstrutura(doc) { return ESTRUTURA.map((sel) => ({ sel, ok: !!doc.querySelector(sel) })); }
   function carregar(usuario) {
     const doc = raiz.document;
-    situacao.pedido = new URLSearchParams(raiz.location.search).get("paineis") === "d7";
+    situacao.pedido = new URLSearchParams(raiz.location.search).get("paineis") !== "0";   // como na SOL v11: ligado por padrão
     if (!situacao.pedido) return Promise.resolve(situacao);
     if (raiz.EstudioPaineis) return Promise.resolve(ligar(usuario));
     return new Promise((ok) => {

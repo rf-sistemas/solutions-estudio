@@ -1,2 +1,2 @@
 semente 1: {"semente":1,"aprovadas":10,"trabalhos":10,"duplicados":0,"cruzados":0,"mensagensCruzadas":0,"agentesComDuasOrdensExecutando":0,"cadeia":true,"filasPendentes":0,"recusas":[],"visoesIsoladas":true,"publicadas":0,"caidas":["func03","func02","func09"],"reenviam":["func10","func02","func03","func01"],"quedaNoMeio":"func04","reprova":"func07","ok":true}
-100/100 sementes ok · 10 pessoas em 10 projetos, ao mesmo tempo, com quedas, recargas e reenvios · 39.9 s
+100/100 sementes ok · 10 pessoas em 10 projetos, ao mesmo tempo, com quedas, recargas e reenvios · 39.4 s

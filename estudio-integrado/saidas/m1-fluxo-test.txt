@@ -2,133 +2,133 @@ TAP version 13
 # Subtest: F01 fluxo completo: demanda → Joana → ordem → execução → entrega → D3 → teste → aprovação
 ok 1 - F01 fluxo completo: demanda → Joana → ordem → execução → entrega → D3 → teste → aprovação
   ---
-  duration_ms: 5.142564
+  duration_ms: 4.602446
   type: 'test'
   ...
 # Subtest: F02 publicar fica sempre bloqueado (423), mesmo aprovado
 ok 2 - F02 publicar fica sempre bloqueado (423), mesmo aprovado
   ---
-  duration_ms: 1.32749
+  duration_ms: 1.091408
   type: 'test'
   ...
 # Subtest: F03 correção abre novo ciclo com nova ordem, novo ramo e novo commit
 ok 3 - F03 correção abre novo ciclo com nova ordem, novo ramo e novo commit
   ---
-  duration_ms: 2.58059
+  duration_ms: 0.574662
   type: 'test'
   ...
 # Subtest: F04 isolamento: funcionário não vê nem age em projeto sem permissão
 ok 4 - F04 isolamento: funcionário não vê nem age em projeto sem permissão
   ---
-  duration_ms: 1.317345
+  duration_ms: 1.125244
   type: 'test'
   ...
 # Subtest: F05 conversa com a Joana é isolada por usuário e projeto
 ok 5 - F05 conversa com a Joana é isolada por usuário e projeto
   ---
-  duration_ms: 0.37088
+  duration_ms: 0.394691
   type: 'test'
   ...
 # Subtest: F06 só o Renato emite ordem, e só com a passkey
 ok 6 - F06 só o Renato emite ordem, e só com a passkey
   ---
-  duration_ms: 0.489912
+  duration_ms: 0.40719
   type: 'test'
   ...
 # Subtest: F07 aprovação exige D3 e teste do MESMO commit; passkey obrigatória
 ok 7 - F07 aprovação exige D3 e teste do MESMO commit; passkey obrigatória
   ---
-  duration_ms: 0.625653
+  duration_ms: 0.616358
   type: 'test'
   ...
 # Subtest: F08 parecer só do D3; agente executor não se autoaprova
 ok 8 - F08 parecer só do D3; agente executor não se autoaprova
   ---
-  duration_ms: 0.380486
+  duration_ms: 0.350341
   type: 'test'
   ...
 # Subtest: F09 idempotência do envio: mesmo pedido_id = mesma demanda; conteúdo diferente = 409
 ok 9 - F09 idempotência do envio: mesmo pedido_id = mesma demanda; conteúdo diferente = 409
   ---
-  duration_ms: 0.656137
+  duration_ms: 0.637562
   type: 'test'
   ...
 # Subtest: F10 fila por agente: uma sessão por vez; a segunda ordem espera
 ok 10 - F10 fila por agente: uma sessão por vez; a segunda ordem espera
   ---
-  duration_ms: 0.807375
+  duration_ms: 0.729637
   type: 'test'
   ...
 # Subtest: F11 teto de acionamentos por projeto (custo) recusa a ordem que estoura
 ok 11 - F11 teto de acionamentos por projeto (custo) recusa a ordem que estoura
   ---
-  duration_ms: 0.417329
+  duration_ms: 0.390685
   type: 'test'
   ...
 # Subtest: F12 agente sem escopo no projeto é recusado
 ok 12 - F12 agente sem escopo no projeto é recusado
   ---
-  duration_ms: 0.250689
+  duration_ms: 0.285909
   type: 'test'
   ...
 # Subtest: F13 entrega inválida é recusada: commit curto, sem testes, caminho com ..; caminho sensível vai à auditoria
 ok 13 - F13 entrega inválida é recusada: commit curto, sem testes, caminho com ..; caminho sensível vai à auditoria
   ---
-  duration_ms: 0.506357
+  duration_ms: 0.396273
   type: 'test'
   ...
 # Subtest: F14 leitura não cria, não envia, não testa; usuário desativado e sem sessão são recusados
 ok 14 - F14 leitura não cria, não envia, não testa; usuário desativado e sem sessão são recusados
   ---
-  duration_ms: 0.245849
+  duration_ms: 0.224643
   type: 'test'
   ...
 # Subtest: F15 limite de 10 funcionários + o Renato conectados ao mesmo tempo
 ok 15 - F15 limite de 10 funcionários + o Renato conectados ao mesmo tempo
   ---
-  duration_ms: 0.250679
+  duration_ms: 0.267517
   type: 'test'
   ...
 # Subtest: F16 transições impossíveis são recusadas (não pula etapa)
 ok 16 - F16 transições impossíveis são recusadas (não pula etapa)
   ---
-  duration_ms: 1.047217
+  duration_ms: 0.2907
   type: 'test'
   ...
 # Subtest: F17 Joana pode devolver a demanda para rascunho pedindo detalhes
 ok 17 - F17 Joana pode devolver a demanda para rascunho pedindo detalhes
   ---
-  duration_ms: 0.338575
+  duration_ms: 0.160162
   type: 'test'
   ...
 # Subtest: F18 custos por projeto e por pessoa, só para quem pode ver custos
 ok 18 - F18 custos por projeto e por pessoa, só para quem pode ver custos
   ---
-  duration_ms: 0.487758
+  duration_ms: 1.245021
   type: 'test'
   ...
 # Subtest: F19 toda recusa fica registrada; cadeia de eventos detecta adulteração
 ok 19 - F19 toda recusa fica registrada; cadeia de eventos detecta adulteração
   ---
-  duration_ms: 0.377716
+  duration_ms: 0.362138
   type: 'test'
   ...
 # Subtest: F20 impedimento do agente volta para nova ordem sem perder histórico
 ok 20 - F20 impedimento do agente volta para nova ordem sem perder histórico
   ---
-  duration_ms: 0.278791
+  duration_ms: 0.239222
   type: 'test'
   ...
 # Subtest: F21 aprovação não confia no estado: estado 'testada' forçado sem parecer ou sem teste do mesmo commit é recusado
 ok 21 - F21 aprovação não confia no estado: estado 'testada' forçado sem parecer ou sem teste do mesmo commit é recusado
   ---
-  duration_ms: 0.515132
+  duration_ms: 0.406311
   type: 'test'
   ...
 # Subtest: F22 a recusa por falta de acesso diz o motivo certo e fica registrada como tal
 ok 22 - F22 a recusa por falta de acesso diz o motivo certo e fica registrada como tal
   ---
-  duration_ms: 0.222466
+  duration_ms: 0.24282
   type: 'test'
   ...
 1..22
@@ -139,4 +139,4 @@ ok 22 - F22 a recusa por falta de acesso diz o motivo certo e fica registrada co
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 91.087498
+# duration_ms 83.377542
