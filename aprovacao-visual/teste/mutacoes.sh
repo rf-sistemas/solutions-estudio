@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -72,5 +72,20 @@ mut M45 "aviso novo não pede de novo"           'c.versao_aviso === VERSAO_AVIS
 mut M46 "preferência ilegível liga o ditado"    'return { ligado: false, consentimento: null };
   }' 'return { ligado: true, consentimento: null };
   }'
+ARQ="comparacao/comparacao-core.js"; TESTE="comparacao.test.cjs"
+mut M47 "adicionado vira alterado"              'if (!temA && temB) item = { tipo: "adicionado"' 'if (false) item = { tipo: "adicionado"'
+mut M48 "deslocamento longe não é pareado"      'if (par) { par.usado = true; rem.tipo = "deslocado";' 'if (false) { par.usado = true; rem.tipo = "deslocado";'
+mut M49 "pareia conteúdo diferente"              '.filter((x) => x.tipo === "adicionado" && !x.usado && parecido(a, rem.antes, b, x.depois, o.parecidoMax))' '.filter((x) => x.tipo === "adicionado" && !x.usado)'
+mut M50 "ruído vira alteração"                  'if (cont < minimoPixels) continue;' ''
+mut M51 "qualquer um decide"                    'decidir: ["revisor"], comentar:' 'decidir: ["revisor", "desenvolvedor", "leitura"], comentar:'
+mut M52 "ajuste sem dizer o quê"                'if (decisao === "ajustar" && !nota) throw' 'if (false) throw'
+mut M53 "decide em rodada substituída"          'if (nr && nr !== r.n) throw' 'if (false) throw'
+mut M54 "aprovação herdada mesmo se mudou"      'if (velha.estado === "aprovada" && !mudouEntre(nova.caixa))' 'if (velha.estado === "aprovada")'
+mut M55 "ajuste some do histórico"              'correcoes.push({ id_anterior: velha.id' 'void ({ id_anterior: velha.id'
+mut M56 "comentário fora da tela aceito"        'if (c.x < 0 || c.y < 0 || c.x + c.w > W || c.y + c.h > H) throw' 'if (false) throw'
+mut M57 "cadeia não conferida ao reabrir"       'if (!k.ok) throw new Recusa(422' 'if (false) throw new Recusa(422'
+mut M58 "relatório autoriza publicação"         'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: false };' 'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: true };'
+mut M59 "relatório sem escapar texto"           'const esc = (t) => String(t ?? "").replace(' 'const esc = (t) => String(t ?? ""); void String("").replace('
+mut M60 "mesma proposta duas vezes"             'if (ant && ant.proposta.hash === proposta.hash) throw' 'if (false) throw'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

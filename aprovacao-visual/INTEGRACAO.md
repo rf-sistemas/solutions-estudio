@@ -4,6 +4,7 @@
 **Código definitivo: commit `1922bd5`** (ramo `claude/d6-aprovacao-visual`).
 **Delta posterior: privacidade do ditado** (apontamento do D4 `49e7e84`), seção 10: 1 módulo novo + 1 patch aplicado **depois** dos dois
 anteriores. Não muda nada da integração das etapas 1–4.
+**Etapa 5 (comparação visual):** só prévia, no ramo `claude/d6-comparacao-visual`. **Não integrar** antes da aprovação do Renato.
 
 Este documento **substitui** as instruções anteriores (`ENTREGA-D7.md` da etapa 3, a seção “Etapa 4 — ainda não integrar” e as
 seções de integração dos LEIA-ME). Em caso de dúvida, vale este arquivo.

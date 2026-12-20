@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Solutions · Comparar versões (prévia D6 · etapa 5)</title>
+<style>
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--roxo:#7048e8;--alvo:40px;--ped:370px;--lst:230px}
+@media (pointer:coarse){:root{--alvo:46px}}
+body.toque{--alvo:46px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.42;cursor:not-allowed}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:var(--lst) 1fr var(--ped);grid-template-rows:60px 1fr;height:100vh;height:100dvh}
+body.sem-lista .app{grid-template-columns:0 1fr var(--ped)}
+body.sem-ped .app{grid-template-columns:var(--lst) 1fr 0}
+body.sem-lista.sem-ped .app{grid-template-columns:0 1fr 0}
+body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}
+.top{grid-column:1/-1;grid-row:1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;min-width:0}
+.top .marca{font-weight:800;font-size:17px;letter-spacing:.2px;white-space:nowrap}.top .marca small{font-weight:500;opacity:.8;margin-left:6px}
+.top .selo{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.top .esp{flex:1}
+.top select{min-height:36px;border-radius:10px;border:0;padding:0 8px;background:rgba(255,255,255,.14);color:#fff;max-width:210px}
+.top select option{color:var(--texto)}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:var(--alvo);padding:0 12px;border-radius:12px;font-weight:600;font-size:14px;white-space:nowrap}
+.top .tb{color:#fff;background:rgba(255,255,255,.12)}.top .tb:hover{background:rgba(255,255,255,.22)}
+/* lista */
+.lista{grid-column:1;grid-row:2;background:#fff;border-right:1px solid var(--borda);overflow:auto;min-width:0}
+body.sem-lista .lista{visibility:hidden}
+.lista h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--cinza);margin:14px 14px 8px}
+.caso{display:block;width:calc(100% - 16px);margin:0 8px 6px;text-align:left;border-radius:12px;padding:10px 12px;min-height:var(--alvo)}
+.caso:hover{background:var(--claro)}.caso.at{background:#e4edff}
+.caso b{display:block;font-size:14px}.caso small{color:var(--cinza);font-size:12px}
+.lista .pe{margin:12px;font-size:12px;color:var(--cinza);line-height:1.45}
+/* centro */
+.centro{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-width:0;min-height:0}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--borda)}
+.cab h1{font-size:16px;margin:0 8px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.seg{display:inline-flex;background:var(--claro);border:1px solid var(--borda);border-radius:12px;padding:3px;gap:2px}
+.seg button{display:inline-flex;align-items:center;gap:6px;min-height:calc(var(--alvo) - 6px);padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--cinza)}
+.seg button.on{background:#fff;color:var(--azul);box-shadow:0 1px 3px rgba(6,20,51,.12)}
+.bt{display:inline-flex;align-items:center;gap:6px;min-height:var(--alvo);min-width:var(--alvo);justify-content:center;padding:0 10px;border-radius:12px;border:1px solid var(--borda);background:#fff;font-weight:600;font-size:13px}
+.bt:hover:not(:disabled){border-color:var(--azul);color:var(--azul)}
+.bt.on{background:#e4edff;border-color:var(--azul);color:var(--azul)}
+.bt.pri{background:var(--azul);border-color:var(--azul);color:#fff}.bt.pri:hover:not(:disabled){background:var(--azul2);color:#fff}
+.bt.ok{background:var(--verdef);border-color:#b6e6cb;color:var(--verde)}.bt.aj{background:var(--ambarf);border-color:#f3d7a6;color:var(--ambar)}
+.cab .esp{flex:1}
+#zoomTxt{min-width:56px}
+.palco{position:relative;flex:1;min-height:0;background:#dfe5f0;overflow:hidden;touch-action:none}
+.palco canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.palco.mao{cursor:grab}.palco.arrastando{cursor:grabbing}.palco.div{cursor:ew-resize}.palco.regiao{cursor:crosshair}
+.dica{position:absolute;left:12px;bottom:12px;background:rgba(6,20,51,.78);color:#fff;font-size:12px;border-radius:10px;padding:6px 10px;pointer-events:none;max-width:70%}
+.carregando{position:absolute;inset:0;display:none;place-items:center;font-weight:600;color:var(--cinza)}
+.carregando.vis{display:grid}
+/* painel */
+.ped{grid-column:3;grid-row:2;background:#fff;border-left:1px solid var(--borda);display:flex;flex-direction:column;min-width:0;min-height:0}
+body.sem-ped .ped{visibility:hidden}
+.abas{display:flex;border-bottom:1px solid var(--borda)}
+.abas button{flex:1;min-height:var(--alvo);font-weight:600;font-size:13px;color:var(--cinza);border-bottom:3px solid transparent}
+.abas button.on{color:var(--azul);border-bottom-color:var(--azul)}
+.conteudo{flex:1;overflow:auto;padding:10px;min-height:0}
+.resumo{padding:10px 12px;border-top:1px solid var(--borda);font-size:12px;color:var(--cinza);line-height:1.5}
+.resumo b{color:var(--texto)}
+.alt{border:1px solid var(--borda);border-radius:14px;padding:10px;margin-bottom:10px;background:#fff}
+.alt.sel{border-color:var(--azul);box-shadow:0 0 0 3px rgba(47,107,255,.15)}
+.alt .l1{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.alt .l1 b{font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.estado{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.estado.pendente{background:var(--claro);color:var(--cinza)}.estado.aprovada{background:var(--verdef);color:var(--verde)}.estado.ajuste{background:var(--ambarf);color:var(--ambar)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.mini figure{margin:0}.mini img{width:100%;height:84px;object-fit:contain;background:var(--claro);border:1px solid var(--borda);border-radius:8px}
+.mini figcaption{font-size:11px;color:var(--cinza)}
+.alt .acoes{display:flex;gap:6px;flex-wrap:wrap}
+.alt .acoes .bt{flex:1;white-space:nowrap;padding:0 8px}
+.alt .nota{font-size:12px;color:var(--cinza);margin-top:6px;line-height:1.45}
+.alt textarea,.form textarea{width:100%;min-height:64px;border:1px solid var(--borda);border-radius:10px;padding:8px;margin-top:8px;resize:vertical}
+.vazio{color:var(--cinza);font-size:13px;line-height:1.5;padding:8px}
+.cm{border-left:3px solid var(--roxo);padding:6px 10px;margin-bottom:8px;background:var(--claro);border-radius:0 10px 10px 0;font-size:13px;cursor:pointer}
+.cm small{display:block;color:var(--cinza);font-size:11px}
+.rod{border:1px solid var(--borda);border-radius:14px;padding:10px;margin-bottom:10px}
+.rod h3{font-size:14px;margin:0 0 4px}.rod p{margin:2px 0;font-size:12px;color:var(--cinza)}
+.cor{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;font-size:11px;color:var(--cinza)}
+.cor img{width:100%;height:64px;object-fit:contain;background:var(--claro);border:1px solid var(--borda);border-radius:8px}
+.situ{font-size:12px;font-weight:700;margin-top:6px}
+.situ.corrigida_conferir{color:var(--azul)}.situ.desfeita{color:var(--verde)}.situ.sem_mudanca{color:var(--ambar)}
+/* janelas */
+.fundo{position:fixed;inset:0;background:rgba(6,20,51,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.fundo.vis{display:flex}
+.jan{background:#fff;border-radius:18px;max-width:560px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(6,20,51,.35);max-height:92vh;overflow:auto}
+.jan.larga{max-width:1100px;height:92vh;display:flex;flex-direction:column}
+.jan h3{margin:0 0 8px;font-size:17px}.jan p{font-size:14px;line-height:1.5;margin:0 0 10px}
+.jan .acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.jan iframe{flex:1;border:1px solid var(--borda);border-radius:12px;width:100%}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{border:2px dashed var(--borda);border-radius:14px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;font-size:13px;color:var(--cinza);outline:none}
+.slot:focus{border-color:var(--azul)}.slot img{max-width:100%;max-height:110px;border-radius:8px}
+#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--noite);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:none;z-index:60;max-width:92vw}
+#aviso.erro{background:var(--verm)}
+/* telas menores: lista e painel viram gavetas */
+@media (max-width:1400px){:root{--lst:0px}.lista{position:fixed;left:0;top:60px;bottom:0;width:260px;z-index:30;box-shadow:8px 0 24px rgba(6,20,51,.18);transform:translateX(-100%);transition:transform .2s}
+  body.lista-aberta .lista{transform:none}body.sem-lista .lista{visibility:visible}}
+@media (max-width:860px){:root{--ped:0px}.app{grid-template-columns:0 1fr 0 !important}
+  .ped{position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:25;border-left:0;border-top:1px solid var(--borda);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(6,20,51,.18)}
+  .centro{padding-bottom:46vh}body.sem-ped .centro{padding-bottom:0}.cab h1{max-width:140px}.rotbt{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="tb" id="btLista" title="Comparações"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <span class="marca">Solutions<small>Comparar versões</small></span>
+    <span class="selo">Prévia D6 · etapa 5 · dados fictícios</span>
+    <span class="esp"></span>
+    <select id="selPessoa" title="Quem está usando (pessoas fictícias)"></select>
+    <button class="tb" id="btRelatorio" title="Relatório antes e depois (R)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="rotbt">Relatório</span></button>
+    <button class="tb" id="btPainel" title="Mostrar ou ocultar o painel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </header>
+
+  <nav class="lista" id="lista">
+    <h2>Comparações</h2>
+    <div id="casos"></div>
+    <button class="caso" id="btImportar"><b>+ Importar duas imagens</b><small>prints, capturas ou arquivos (antes e depois)</small></button>
+    <div class="pe">Reaproveita a marcação (etapas 1–3) e a captura (etapa 4). Aprovar aqui <b>não autoriza publicação</b>.</div>
+  </nav>
+
+  <main class="centro">
+    <div class="cab">
+      <h1 id="tit">…</h1>
+      <div class="seg" id="modos" role="tablist" aria-label="Modo de comparação">
+        <button data-modo="divisoria" class="on" title="Sobreposição com divisória deslizante (1)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></svg>Divisória</button>
+        <button data-modo="diferencas" title="Proposta com as alterações destacadas (2)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Diferenças</button>
+        <button data-modo="lado" title="Lado a lado (3)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/></svg>Lado a lado</button>
+      </div>
+      <button class="bt on" id="btDestacar" aria-pressed="true" title="Destacar as alterações (D)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg><span class="rotbt">Destacar</span></button>
+      <select id="selRodada" class="bt" title="Rodada (atual × proposta)"></select>
+      <span class="esp"></span>
+      <div class="seg" id="ferrs" aria-label="Ferramenta">
+        <button data-ferr="mover" class="on" title="Mover e escolher (H)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="rotbt">Mover</span></button>
+        <button data-ferr="comentar" title="Comentar uma região (C): desenhe um retângulo"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rotbt">Comentar</span></button>
+        <button data-ferr="apontar" title="Apontar uma alteração que não foi detectada (P)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="rotbt">Apontar</span></button>
+      </div>
+      <button class="bt" id="btMenos" title="Diminuir (−)">−</button>
+      <button class="bt" id="zoomTxt" title="Ajustar à tela (F)">100%</button>
+      <button class="bt" id="btMais" title="Aumentar (+)">+</button>
+    </div>
+    <section class="palco" id="palco">
+      <canvas id="cv"></canvas>
+      <div class="carregando" id="carregando">Comparando as versões…</div>
+      <div class="dica" id="dica"></div>
+    </section>
+  </main>
+
+  <aside class="ped">
+    <div class="abas" role="tablist">
+      <button data-aba="alteracoes" class="on">Alterações <span id="nAlt"></span></button>
+      <button data-aba="comentarios">Comentários <span id="nCom"></span></button>
+      <button data-aba="historico">Histórico</button>
+    </div>
+    <div class="conteudo" id="conteudo"></div>
+    <div class="resumo" id="resumo"></div>
+  </aside>
+</div>
+
+<div class="fundo" id="janComentario"><div class="jan form">
+  <h3 id="jcTit">Comentar esta região</h3>
+  <p id="jcInfo"></p>
+  <textarea id="jcTexto" placeholder="Escreva o comentário (ex.: este botão precisa ficar maior no tablet)"></textarea>
+  <div class="acoes"><button class="bt" id="jcCancelar">Cancelar</button><button class="bt pri" id="jcSalvar">Salvar</button></div>
+</div></div>
+<div class="fundo" id="janImportar"><div class="jan">
+  <h3>Importar duas imagens</h3>
+  <p>Escolha, cole (Ctrl+V com o quadro selecionado) ou arraste a tela de <b>antes</b> e a de <b>depois</b>. Tudo fica neste navegador.</p>
+  <div class="slots">
+    <div class="slot" id="slotAntes" tabindex="0"><b>Antes (atual)</b><span>tocar para escolher</span></div>
+    <div class="slot" id="slotDepois" tabindex="0"><b>Depois (proposta)</b><span>tocar para escolher</span></div>
+  </div>
+  <input type="file" id="arqImp" accept="image/*" hidden>
+  <div class="acoes"><button class="bt" id="jiCancelar">Cancelar</button><button class="bt pri" id="jiComparar" disabled>Comparar</button></div>
+</div></div>
+<div class="fundo" id="janRelatorio"><div class="jan larga">
+  <h3>Relatório antes e depois</h3>
+  <p>Gerado aqui mesmo, sem enviar nada. Baixe o arquivo para guardar, imprimir ou anexar ao pedido.</p>
+  <iframe id="relQuadro" title="Relatório antes e depois" sandbox="allow-modals allow-same-origin"></iframe>
+  <div class="acoes"><button class="bt" id="jrFechar">Fechar</button><button class="bt" id="jrJson">Baixar dados (.json)</button><button class="bt" id="jrImprimir">Imprimir</button><button class="bt pri" id="jrBaixar">Baixar relatório (.html)</button></div>
+</div></div>
+<input type="file" id="arqProposta" accept="image/*" hidden>
+<div id="aviso" role="status"></div>
+
+<script src="../prototipo/aprovacao-core.js"></script>
+<script src="../prototipo/dados-ficticios.js"></script>
+<script src="../captura/captura-core.js"></script>
+<script src="telas-ficticias.js"></script>
+<script src="comparacao-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  const K = window.ComparacaoCore, TF = window.TelasComparacao, CC = window.CapturaCore;
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const COR = { adicionado: "#11894b", removido: "#c62828", alterado: "#d97706", deslocado: "#2f6bff", apontada: "#7048e8" };
+  const pessoa = (id) => TF.pessoas.find((p) => p.id === id) || { id, nome: id, rotulo: "" };
+  const embutido = window.parent !== window;
+  if (embutido) document.body.classList.add("embutido");
+
+  // estado da tela
+  const T = window.SolComparacao = {
+    pronto: false, caso: null, cmp: null, eu: "ana", modo: "divisoria", ferr: "mover", destacar: true, divF: 0.5,
+    rodadaVista: null, sel: null, aba: "alteracoes", imgs: {}, z: 1, ox: 0, oy: 0, ultimaCaneta: 0, recortes: {}, casos: TF.casos.slice(),
+  };
+
+  // ---------- utilidades ----------
+  let avisoT = null;
+  function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = erro ? "erro" : ""; a.style.display = "block"; clearTimeout(avisoT); avisoT = setTimeout(() => (a.style.display = "none"), erro ? 5200 : 3200); }
+  async function sha256(texto) {
+    if (!(window.crypto && crypto.subtle)) return "fnv:" + AprovacaoCore.fnv(texto);
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+    return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  const carregar = (src) => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => erro(new Error("imagem não carregou")); im.src = src; });
+  async function pixels(src) { // imagem → { w, h, dados, el, src, hash }
+    if (T.imgs[src]) return T.imgs[src];
+    const im = await carregar(src), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true });
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+    const r = { w, h, dados: g.getImageData(0, 0, w, h).data, el: c, src, hash: await sha256(src) };
+    T.imgs[src] = r; return r;
+  }
+  function recorte(img, c, pad = 16) { // recorte PNG de uma região (com margem)
+    const x = Math.max(0, c.x - pad), y = Math.max(0, c.y - pad), w = Math.min(img.w - x, c.w + 2 * pad), h = Math.min(img.h - y, c.h + 2 * pad);
+    const cv = document.createElement("canvas"), esc2 = Math.min(1, 360 / Math.max(w, h));
+    cv.width = Math.max(1, Math.round(w * esc2)); cv.height = Math.max(1, Math.round(h * esc2));
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+    if (w > 0 && h > 0) g.drawImage(img.el, x, y, w, h, 0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/png");
+  }
+  const chave = (id) => "sol-comparacao-v1:" + id;
+  function guardar() { try { localStorage.setItem(chave(T.caso.id), JSON.stringify(T.cmp.exportar())); } catch (_) { /* cheio: segue sem guardar */ } }
+  const pode = (acao) => T.cmp && T.cmp.pode(T.eu, acao);
+
+  // ---------- abrir um caso ----------
+  function listaCasos() {
+    $("casos").innerHTML = T.casos.map((c) => `<button class="caso ${T.caso && T.caso.id === c.id ? "at" : ""}" data-caso="${esc(c.id)}"><b>${esc(c.titulo)}</b><small>${esc(c.projeto)}${c.versao ? " v" + esc(c.versao) : ""} · ${c.versoes.length - 1} proposta(s)<br>${esc(c.origem || "")}</small></button>`).join("");
+    $("casos").querySelectorAll("[data-caso]").forEach((b) => (b.onclick = () => { abrirCaso(T.casos.find((c) => c.id === b.dataset.caso)); document.body.classList.remove("lista-aberta"); }));
+  }
+  const atualV = () => T.caso.versoes.find((v) => v.papel === "atual");
+  const propostas = () => T.caso.versoes.filter((v) => v.papel === "proposta");
+  async function abrirCaso(caso) {
+    T.caso = caso; T.sel = null; T.recortes = {}; listaCasos();
+    $("tit").textContent = caso.titulo; $("carregando").classList.add("vis");
+    try {
+      const at = await pixels(atualV().imagem);
+      let cmp = null; const salvo = localStorage.getItem(chave(caso.id));
+      if (salvo) { try { cmp = K.abrirComparacao(JSON.parse(salvo)); } catch (e) { aviso("Histórico guardado recusado (" + e.message + "). Comecei de novo; nada foi apagado.", true); localStorage.setItem(chave(caso.id) + ":recusado", salvo); } }
+      if (!cmp) {
+        cmp = K.criarComparacao({ id: caso.id, titulo: caso.titulo, projeto: caso.projeto, versao: caso.versao, criado_por: T.eu,
+          participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" }, atual: { rotulo: atualV().rotulo, hash: at.hash, largura: at.w, altura: at.h } });
+        T.cmp = cmp; await trazerProposta(propostas()[0], "bruno");
+      }
+      T.cmp = cmp; T.rodadaVista = cmp.rodada().n; await garantirImagens();
+      ajustar(); montarRodadas(); desenharPainel(); desenhar();
+    } catch (e) { aviso("Não consegui abrir: " + e.message, true); }
+    $("carregando").classList.remove("vis");
+  }
+  // nova rodada: compara atual × proposta (e a proposta anterior × esta, para o histórico)
+  async function trazerProposta(v, quem = T.eu) {
+    const at = await pixels(atualV().imagem), pr = await pixels(v.imagem), ant = T.cmp.rodada();
+    let entre = null;
+    if (ant) { const prAnt = await pixels(propostaDaRodada(ant).imagem); entre = K.compararImagens(prAnt, pr); }
+    const r = T.cmp.novaRodada(quem, { proposta: { rotulo: v.rotulo, hash: pr.hash, largura: pr.w, altura: pr.h }, comparacao: K.compararImagens(at, pr), entrePropostas: entre });
+    guardar(); return r;
+  }
+  function propostaDaRodada(r) {
+    const v = T.caso.versoes.find((x) => x.papel === "proposta" && T.imgs[x.imagem] && T.imgs[x.imagem].hash === r.proposta.hash);
+    return v || T.caso.versoes.find((x) => x.rotulo === r.proposta.rotulo);
+  }
+  const rodadaVista = () => T.cmp.estado.rodadas.find((r) => r.n === T.rodadaVista) || T.cmp.rodada();
+  const ehUltima = () => rodadaVista().n === T.cmp.rodada().n;
+  function montarRodadas() {
+    $("selRodada").innerHTML = T.cmp.estado.rodadas.map((r) => `<option value="${r.n}" ${r.n === T.rodadaVista ? "selected" : ""}>Rodada ${r.n} · ${esc(r.proposta.rotulo)}</option>`).join("");
+  }
+  $("selRodada").onchange = async (e) => { T.rodadaVista = +e.target.value; T.sel = null; await garantirImagens(); desenharPainel(); desenhar(); };
+  async function garantirImagens() { await pixels(atualV().imagem); const v = propostaDaRodada(rodadaVista()); if (v) await pixels(v.imagem); }
+  const imgAtual = () => T.imgs[atualV().imagem];
+  const imgProposta = (r = rodadaVista()) => { const v = propostaDaRodada(r); return v && T.imgs[v.imagem]; };
+
+  // ---------- vista: zoom e posição ----------
+  const cv = $("cv"), g = cv.getContext("2d");
+  let dpr = 1, CW = 0, CH = 0;
+  function medir() { const r = $("palco").getBoundingClientRect(); dpr = window.devicePixelRatio || 1; CW = r.width; CH = r.height; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
+  const painelLargura = () => (T.modo === "lado" ? CW / 2 : CW);
+  function ajustar() {
+    medir(); const im = imgAtual(); if (!im) return;
+    const W = Math.max(im.w, (imgProposta() || im).w), H = Math.max(im.h, (imgProposta() || im).h), pw = painelLargura() - 24, ph = CH - 24;
+    T.z = Math.min(pw / W, ph / H); T.ox = (painelLargura() - W * T.z) / 2; T.oy = (CH - H * T.z) / 2; atualizarZoom();
+  }
+  function zoomEm(f, sx, sy) {
+    const p = T.modo === "lado" && sx > CW / 2 ? sx - CW / 2 : sx, z2 = Math.min(8, Math.max(0.08, T.z * f));
+    T.ox = p - (p - T.ox) * (z2 / T.z); T.oy = sy - (sy - T.oy) * (z2 / T.z); T.z = z2; atualizarZoom(); desenhar();
+  }
+  function atualizarZoom() { $("zoomTxt").textContent = Math.round(T.z * 100) + "%"; }
+  function centrar(c) {
+    const pw = painelLargura(), z = Math.min(2, Math.max(T.z, Math.min((pw * 0.5) / c.w, (CH * 0.5) / c.h)));
+    T.z = Math.min(z, Math.max(T.z, 0.08)); T.ox = pw / 2 - (c.x + c.w / 2) * T.z; T.oy = CH / 2 - (c.y + c.h / 2) * T.z; atualizarZoom();
+  }
+  // tela → imagem
+  function paraImagem(sx, sy) { const p = T.modo === "lado" && sx > CW / 2 ? sx - CW / 2 : sx; return [(p - T.ox) / T.z, (sy - T.oy) / T.z]; }
+  const divTela = () => T.ox + T.divF * Math.max(imgAtual().w, (imgProposta() || imgAtual()).w) * T.z;
+
+  // ---------- desenho ----------
+  let pedido = 0;
+  function desenhar() { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; pintar(); }); }
+  function pintar() {
+    if (!T.cmp || !imgAtual()) return;
+    const at = imgAtual(), pr = imgProposta(), r = rodadaVista();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, CW, CH); g.imageSmoothingQuality = "high";
+    const W = Math.max(at.w, pr ? pr.w : 0), H = Math.max(at.h, pr ? pr.h : 0);
+    const pintarImagem = (im, x0) => { g.save(); g.translate(x0 + T.ox, T.oy); g.scale(T.z, T.z); g.fillStyle = "#fff"; g.shadowColor = "rgba(6,20,51,.18)"; g.shadowBlur = 12 / T.z; g.fillRect(0, 0, im.w, im.h); g.shadowBlur = 0; g.drawImage(im.el, 0, 0); g.restore(); };
+    if (T.modo === "divisoria" && pr) {
+      const dx = divTela();
+      g.save(); g.beginPath(); g.rect(0, 0, dx, CH); g.clip(); pintarImagem(at, 0); g.restore();
+      g.save(); g.beginPath(); g.rect(dx, 0, CW - dx, CH); g.clip(); pintarImagem(pr, 0); g.restore();
+      sobreposicoes(r, 0);
+      // divisória
+      g.fillStyle = "#fff"; g.fillRect(dx - 1.5, 0, 3, CH); g.fillStyle = "#2f6bff"; g.fillRect(dx - 0.5, 0, 1, CH);
+      const gy = CH / 2; g.beginPath(); g.arc(dx, gy, 20, 0, Math.PI * 2); g.fillStyle = "#2f6bff"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke();
+      g.fillStyle = "#fff"; g.beginPath(); g.moveTo(dx - 5, gy - 7); g.lineTo(dx - 12, gy); g.lineTo(dx - 5, gy + 7); g.fill(); g.beginPath(); g.moveTo(dx + 5, gy - 7); g.lineTo(dx + 12, gy); g.lineTo(dx + 5, gy + 7); g.fill();
+      etiqueta("Antes · " + T.cmp.estado.atual.rotulo, Math.max(8, dx - 12), 10, "dir"); etiqueta("Depois · " + r.proposta.rotulo, Math.min(CW - 8, dx + 12), 10, "esq");
+    } else if (T.modo === "lado" && pr) {
+      g.save(); g.beginPath(); g.rect(0, 0, CW / 2, CH); g.clip(); pintarImagem(at, 0); sobreposicoes(r, 0, "antes"); g.restore();
+      g.save(); g.beginPath(); g.rect(CW / 2, 0, CW / 2, CH); g.clip(); pintarImagem(pr, CW / 2); sobreposicoes(r, CW / 2, "depois"); g.restore();
+      g.fillStyle = "#b9c4da"; g.fillRect(CW / 2 - 1, 0, 2, CH);
+      etiqueta("Antes · " + T.cmp.estado.atual.rotulo, 10, 10, "esq"); etiqueta("Depois · " + r.proposta.rotulo, CW / 2 + 10, 10, "esq");
+    } else {
+      pintarImagem(pr || at, 0); sobreposicoes(r, 0);
+      etiqueta("Depois · " + r.proposta.rotulo + " (alterações destacadas)", 10, 10, "esq");
+    }
+    if (desenhando) { const [x, y, w, h] = retTela(desenhando); g.save(); g.setLineDash([6, 4]); g.strokeStyle = T.ferr === "apontar" ? COR.apontada : "#7048e8"; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.fillStyle = "rgba(112,72,232,.08)"; g.fillRect(x, y, w, h); g.restore(); }
+    void W; void H;
+  }
+  function etiqueta(t, x, y, lado) {
+    g.save(); g.font = "600 12px Segoe UI, Inter, Arial, sans-serif"; const w = g.measureText(t).width + 16;
+    const x0 = lado === "dir" ? x - w : x; g.fillStyle = "rgba(6,20,51,.78)"; g.beginPath(); g.roundRect(x0, y, w, 24, 8); g.fill();
+    g.fillStyle = "#fff"; g.fillText(t, x0 + 8, y + 16); g.restore();
+  }
+  const S = (x0, c) => [x0 + T.ox + c.x * T.z, T.oy + c.y * T.z, c.w * T.z, c.h * T.z];
+  function sobreposicoes(r, x0, lado) {
+    if (T.destacar) for (const a of r.alteracoes) {
+      const cor = COR[a.tipo], sel = T.sel === a.id;
+      const caixaLado = lado === "antes" ? a.antes : lado === "depois" ? a.depois : null;
+      g.save(); g.lineWidth = sel ? 3.5 : 2; g.strokeStyle = cor;
+      if (a.tipo === "deslocado" && !lado) {
+        const [ax, ay, aw, ah] = S(x0, a.antes), [bx, by, bw, bh] = S(x0, a.depois);
+        g.setLineDash([5, 4]); g.strokeRect(ax, ay, aw, ah); g.setLineDash([]); g.strokeRect(bx, by, bw, bh);
+        const p = [ax + aw / 2, ay + ah / 2], q = [bx + bw / 2, by + bh / 2]; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+        const ang = Math.atan2(q[1] - p[1], q[0] - p[0]); g.beginPath(); g.moveTo(...q); g.lineTo(q[0] - 12 * Math.cos(ang - 0.45), q[1] - 12 * Math.sin(ang - 0.45)); g.lineTo(q[0] - 12 * Math.cos(ang + 0.45), q[1] - 12 * Math.sin(ang + 0.45)); g.closePath(); g.fillStyle = cor; g.fill();
+        rotulo(a, bx, by, cor);
+      } else {
+        const c = caixaLado || a.caixa; const [x, y, w, h] = S(x0, c);
+        if (a.tipo === "removido" && lado === "depois") g.setLineDash([5, 4]);
+        if (a.tipo === "adicionado" && lado === "antes") g.setLineDash([5, 4]);
+        if (sel) { g.fillStyle = cor + "1f"; g.fillRect(x - 4, y - 4, w + 8, h + 8); }
+        g.strokeRect(x - 4, y - 4, w + 8, h + 8); rotulo(a, x - 4, y - 4, cor);
+      }
+      g.restore();
+    }
+    // comentários da rodada (alfinete numerado)
+    T.cmp.estado.comentarios.filter((c) => c.rodada === r.n).forEach((c) => {
+      const [x, y, w, h] = S(x0, c.caixa); g.save(); g.setLineDash([3, 3]); g.strokeStyle = "#7048e8"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+      g.setLineDash([]); g.beginPath(); g.arc(x + w, y, 11, 0, Math.PI * 2); g.fillStyle = "#7048e8"; g.fill(); g.fillStyle = "#fff"; g.font = "700 11px Segoe UI, Arial"; g.textAlign = "center"; g.fillText(c.id, x + w, y + 4); g.restore();
+    });
+  }
+  function rotulo(a, x, y, cor) {
+    const t = `${a.id} · ${K.ROTULO_TIPO[a.tipo]}${a.estado === "aprovada" ? " ✓" : a.estado === "ajuste" ? " ✎" : ""}`;
+    g.font = "700 11px Segoe UI, Inter, Arial, sans-serif"; const w = g.measureText(t).width + 12, yy = Math.max(0, y - 20);
+    g.setLineDash([]); g.fillStyle = cor; g.beginPath(); g.roundRect(x, yy, w, 18, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(t, x + 6, yy + 13);
+  }
+
+  // ---------- ponteiro: mouse, toque e S Pen ----------
+  const palco = $("palco"), toques = new Map();
+  let acao = null, desenhando = null, pinca = null;
+  const pos = (e) => { const r = palco.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function marcarEquipamento(tipo) { document.body.classList.toggle("toque", tipo === "touch" || tipo === "pen"); }
+  const retTela = (d) => { const x0 = T.modo === "lado" && d.lado ? CW / 2 : 0; const a = [x0 + T.ox + Math.min(d.x0, d.x1) * T.z, T.oy + Math.min(d.y0, d.y1) * T.z]; return [a[0], a[1], Math.abs(d.x1 - d.x0) * T.z, Math.abs(d.y1 - d.y0) * T.z]; };
+  function alteracaoNoPonto(x, y) {
+    const r = rodadaVista(); const dentro = (c) => c && x >= c.x - 6 && y >= c.y - 6 && x <= c.x + c.w + 6 && y <= c.y + c.h + 6;
+    return r.alteracoes.filter((a) => dentro(a.caixa) || dentro(a.antes) || dentro(a.depois)).sort((p, q) => p.caixa.w * p.caixa.h - q.caixa.w * q.caixa.h)[0] || null;
+  }
+  palco.addEventListener("pointerdown", (e) => {
+    marcarEquipamento(e.pointerType); const agora = Date.now();
+    if (e.pointerType === "pen") T.ultimaCaneta = agora;
+    if (e.pointerType === "touch" && !CC.tocarRisca("touch", T.ultimaCaneta, agora)) return; // palma apoiada enquanto usa a S Pen
+    palco.setPointerCapture(e.pointerId); const [sx, sy] = pos(e);
+    toques.set(e.pointerId, [sx, sy]);
+    if (toques.size === 2) { const [p, q] = [...toques.values()]; pinca = { d: Math.hypot(p[0] - q[0], p[1] - q[1]), c: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] }; acao = null; desenhando = null; return; }
+    const perto = e.pointerType === "mouse" ? 12 : 30;
+    if (T.modo === "divisoria" && imgProposta() && Math.abs(sx - divTela()) <= perto) { acao = { tipo: "div" }; palco.classList.add("arrastando"); return; }
+    if (T.ferr !== "mover") {
+      if (!pode(T.ferr === "comentar" ? "comentar" : "apontar")) { aviso(`${pessoa(T.eu).nome} (${pessoa(T.eu).rotulo}) só pode ver.`, true); return; }
+      const [x, y] = paraImagem(sx, sy); desenhando = { x0: x, y0: y, x1: x, y1: y, lado: T.modo === "lado" && sx > CW / 2 }; acao = { tipo: "regiao" }; return;
+    }
+    acao = { tipo: "mover", sx, sy, ox: T.ox, oy: T.oy, moveu: false }; palco.classList.add("arrastando");
+  });
+  palco.addEventListener("pointermove", (e) => {
+    const [sx, sy] = pos(e);
+    if (toques.has(e.pointerId)) toques.set(e.pointerId, [sx, sy]);
+    if (pinca && toques.size === 2) {
+      const [p, q] = [...toques.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      T.ox += c[0] - pinca.c[0]; T.oy += c[1] - pinca.c[1]; zoomEm(d / pinca.d, c[0], c[1]); pinca = { d, c }; return;
+    }
+    if (!acao) { // cursor
+      palco.classList.toggle("div", T.modo === "divisoria" && !!imgProposta() && Math.abs(sx - divTela()) <= 12);
+      palco.classList.toggle("regiao", T.ferr !== "mover"); palco.classList.toggle("mao", T.ferr === "mover"); return;
+    }
+    if (acao.tipo === "div") { const W = Math.max(imgAtual().w, imgProposta().w); T.divF = Math.min(1, Math.max(0, (sx - T.ox) / (W * T.z))); desenhar(); return; }
+    if (acao.tipo === "regiao") { const [x, y] = paraImagem(sx, sy); desenhando.x1 = x; desenhando.y1 = y; desenhar(); return; }
+    if (acao.tipo === "mover") { if (Math.hypot(sx - acao.sx, sy - acao.sy) > 6) acao.moveu = true; T.ox = acao.ox + sx - acao.sx; T.oy = acao.oy + sy - acao.sy; desenhar(); }
+  });
+  function soltar(e) {
+    toques.delete(e.pointerId); if (toques.size < 2) pinca = null;
+    palco.classList.remove("arrastando");
+    if (!acao) return; const a = acao; acao = null;
+    if (a.tipo === "regiao" && desenhando) {
+      const d = desenhando; desenhando = null; desenhar();
+      const im = imgProposta() || imgAtual(), x = Math.max(0, Math.min(d.x0, d.x1)), y = Math.max(0, Math.min(d.y0, d.y1));
+      const c = { x, y, w: Math.min(im.w, Math.max(d.x0, d.x1)) - x, h: Math.min(im.h, Math.max(d.y0, d.y1)) - y };
+      if (c.w < 4 || c.h < 4) return aviso("Desenhe um retângulo em volta da região.");
+      abrirJanelaRegiao(c);
+    }
+    if (a.tipo === "mover" && !a.moveu) { const [x, y] = paraImagem(...pos(e)); const alt = alteracaoNoPonto(x, y); if (alt) selecionar(alt.id, false); }
+    if (a.tipo === "div") avisarHost("divisoria", { posicao: +T.divF.toFixed(3) });
+  }
+  palco.addEventListener("pointerup", soltar); palco.addEventListener("pointercancel", (e) => { desenhando = null; soltar(e); desenhar(); });
+  palco.addEventListener("wheel", (e) => { e.preventDefault(); const [sx, sy] = pos(e); zoomEm(e.deltaY < 0 ? 1.12 : 1 / 1.12, sx, sy); }, { passive: false });
+  $("btMais").onclick = () => zoomEm(1.25, painelLargura() / 2, CH / 2); $("btMenos").onclick = () => zoomEm(0.8, painelLargura() / 2, CH / 2);
+  $("zoomTxt").onclick = () => { ajustar(); desenhar(); };
+  window.addEventListener("resize", () => { ajustar(); desenhar(); });
+
+  // ---------- modos e ferramentas ----------
+  function escolherModo(m) { T.modo = m; document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === m)); ajustar(); if (T.sel) { const a = altSel(); if (a) centrar(a.caixa); } dica(); desenhar(); }
+  document.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => escolherModo(b.dataset.modo)));
+  function escolherFerr(f) { T.ferr = f; document.querySelectorAll("[data-ferr]").forEach((b) => b.classList.toggle("on", b.dataset.ferr === f)); palco.classList.toggle("regiao", f !== "mover"); dica(); }
+  document.querySelectorAll("[data-ferr]").forEach((b) => (b.onclick = () => escolherFerr(b.dataset.ferr)));
+  function destacar(v) { T.destacar = v == null ? !T.destacar : v; $("btDestacar").classList.toggle("on", T.destacar); $("btDestacar").setAttribute("aria-pressed", String(T.destacar)); desenhar(); }
+  $("btDestacar").onclick = () => destacar();
+  function dica() {
+    $("dica").textContent = T.ferr === "comentar" ? "Desenhe um retângulo na região para comentar (mouse, dedo ou S Pen)."
+      : T.ferr === "apontar" ? "Desenhe um retângulo em volta do que mudou e não foi destacado."
+      : T.modo === "divisoria" ? "Arraste a divisória (ou ← →) para comparar. Toque numa alteração para ver no painel."
+      : T.modo === "lado" ? "As duas versões andam juntas: arraste e use o zoom em qualquer lado." : "Cores: verde adicionado · vermelho removido · laranja alterado · azul deslocado · roxo apontado.";
+  }
+  $("btPainel").onclick = () => { document.body.classList.toggle("sem-ped"); requestAnimationFrame(() => { ajustar(); desenhar(); }); };
+  $("btLista").onclick = () => { if (matchMedia("(max-width:1400px)").matches) document.body.classList.toggle("lista-aberta"); else { document.body.classList.toggle("sem-lista"); requestAnimationFrame(() => { ajustar(); desenhar(); }); } };
+
+  // ---------- painel ----------
+  const altSel = () => rodadaVista().alteracoes.find((a) => a.id === T.sel) || null;
+  function selecionar(id, centralizar = true) {
+    T.sel = id; const a = altSel(); if (a && centralizar) centrar(a.caixa);
+    if (T.aba !== "alteracoes") escolherAba("alteracoes"); else desenharPainel();
+    const el = document.querySelector(`.alt[data-alt="${id}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+    desenhar();
+  }
+  function recortesDe(r, a) {
+    const k = r.n + ":" + a.id; if (T.recortes[k]) return T.recortes[k];
+    const at = imgAtual(), pr = imgProposta(r); if (!at || !pr) return { antes: "data:,", depois: "data:," }; // ainda carregando: não guarda
+    return (T.recortes[k] = { antes: recorte(at, a.antes || a.caixa), depois: recorte(pr, a.depois || a.caixa) });
+  }
+  function escolherAba(a) { T.aba = a; document.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === a)); desenharPainel(); }
+  document.querySelectorAll("[data-aba]").forEach((b) => (b.onclick = () => escolherAba(b.dataset.aba)));
+  function desenharPainel() {
+    if (!T.cmp) return;
+    const r = rodadaVista(), ultima = ehUltima(), coms = T.cmp.estado.comentarios.filter((c) => c.rodada === r.n);
+    $("nAlt").textContent = "(" + r.alteracoes.length + ")"; $("nCom").textContent = coms.length ? "(" + coms.length + ")" : "";
+    let h = "";
+    if (T.aba === "alteracoes") {
+      if (!ultima) h += `<p class="vazio">Rodada ${r.n} (substituída). Só consulta: as decisões valem na rodada ${T.cmp.rodada().n}.</p>`;
+      if (!r.alteracoes.length) h += `<p class="vazio">Nenhuma alteração visual detectada entre a versão atual e ${esc(r.proposta.rotulo)}. Se algo mudou e não apareceu, use “Apontar”.</p>`;
+      for (const a of r.alteracoes) {
+        const rc = recortesDe(r, a), dec = a.decisoes[a.decisoes.length - 1], nC = coms.filter((c) => c.alteracao === a.id).length;
+        h += `<div class="alt ${T.sel === a.id ? "sel" : ""}" data-alt="${a.id}">
+          <div class="l1" data-ver="${a.id}"><span class="chip" style="background:${COR[a.tipo]}1a;color:${COR[a.tipo]}"><i style="background:${COR[a.tipo]}"></i>${esc(K.ROTULO_TIPO[a.tipo])}</span><b>${a.id}</b><span class="estado ${a.estado}">${esc(K.ROTULO_ESTADO[a.estado])}</span></div>
+          <div class="mini"><figure><img alt="antes ${a.id}" src="${rc.antes}"><figcaption>Antes</figcaption></figure><figure><img alt="depois ${a.id}" src="${rc.depois}"><figcaption>Depois</figcaption></figure></div>`;
+        const notas = [];
+        if (a.deslocamento) notas.push(`Moveu ${Math.abs(a.deslocamento.dx)} px para ${a.deslocamento.dx < 0 ? "a esquerda" : "a direita"} e ${Math.abs(a.deslocamento.dy)} px para ${a.deslocamento.dy < 0 ? "cima" : "baixo"}.`);
+        if (a.nota) notas.push("Nota: " + esc(a.nota));
+        if (a.herdada) notas.push(`Aprovada na rodada ${a.herdada.rodada} (${a.herdada.id}) e não mudou nesta proposta.`);
+        if (dec) notas.push(`${dec.decisao === "aprovar" ? "Aprovada" : "Ajuste pedido"} por ${esc(pessoa(dec.por).nome)}${dec.nota ? ": “" + esc(dec.nota) + "”" : ""}`);
+        if (a.anterior && !a.herdada) notas.push(`Era ${a.anterior} na rodada anterior.`);
+        if (nC) notas.push(`${nC} comentário(s) nesta região.`);
+        if (notas.length) h += `<div class="nota">${notas.join("<br>")}</div>`;
+        if (ultima) {
+          h += `<div class="acoes"><button class="bt ok" data-aprovar="${a.id}" ${pode("decidir") ? "" : "disabled"} title="Aprovar esta alteração (A)">✓ Aprovar</button><button class="bt aj" data-ajustar="${a.id}" ${pode("decidir") ? "" : "disabled"} title="Pedir ajuste nesta alteração (S)">✎ Pedir ajuste</button><button class="bt" data-comentar="${a.id}" ${pode("comentar") ? "" : "disabled"} title="Comentar esta região">💬</button></div>`;
+          if (T.ajustando === a.id) h += `<textarea id="notaAjuste" placeholder="Qual ajuste? (obrigatório)"></textarea><div class="acoes" style="margin-top:6px"><button class="bt" data-cancelar>Cancelar</button><button class="bt pri" data-confirmar="${a.id}">Pedir ajuste</button></div>`;
+        }
+        h += `</div>`;
+      }
+      if (ultima && !pode("decidir")) h += `<p class="vazio">${esc(pessoa(T.eu).nome)} (${esc(pessoa(T.eu).rotulo)}) não decide. Quem decide é a revisora.</p>`;
+    } else if (T.aba === "comentarios") {
+      h += `<p class="vazio">Use “Comentar” e desenhe um retângulo na tela: o comentário fica preso àquela região${pode("comentar") ? "" : " (esta pessoa só pode ver)"}.</p>`;
+      for (const c of coms) h += `<div class="cm" data-cm="${c.id}"><small>${c.id} · ${esc(pessoa(c.autor).nome)} · região ${c.caixa.x},${c.caixa.y} (${c.caixa.w}×${c.caixa.h})${c.alteracao ? " · " + c.alteracao : ""}</small>${esc(c.texto)}</div>`;
+    } else {
+      const rs = T.cmp.estado.rodadas;
+      for (const x of rs.slice().reverse()) {
+        const t = T.cmp.resumo(x.n);
+        h += `<div class="rod"><h3>Rodada ${x.n} · ${esc(x.proposta.rotulo)}${x.n === T.cmp.rodada().n ? " (atual)" : ""}</h3><p>${t.total} alterações · ${t.aprovada} aprovadas · ${t.ajuste} ajustes · ${t.pendente} pendentes · ${x.alteradoPct}% da tela mudou</p><p>Hash ${esc(x.proposta.hash.slice(0, 19))}…</p>`;
+        for (const c of x.correcoes) {
+          const ant = rs.find((y) => y.n === x.n - 1), velha = ant && ant.alteracoes.find((a) => a.id === c.id_anterior);
+          const rcA = velha ? recorteDeProposta(ant, velha.depois || velha.caixa) : "", rcB = recorteDeProposta(x, velha ? velha.depois || velha.caixa : c.caixa);
+          h += `<div class="situ ${c.situacao}">${esc(c.id_anterior)} → ${esc(K.ROTULO_CORRECAO[c.situacao])}</div><p>Pedido: “${esc(c.pedido)}”</p>
+            <div class="cor"><figure style="margin:0"><img alt="rodada ${x.n - 1}" src="${rcA}"><figcaption>Rodada ${x.n - 1}</figcaption></figure><figure style="margin:0"><img alt="rodada ${x.n}" src="${rcB}"><figcaption>Rodada ${x.n}</figcaption></figure></div>`;
+        }
+        h += `</div>`;
+      }
+      const prox = proximaProposta();
+      h += `<div class="acoes" style="display:flex;gap:8px;flex-wrap:wrap">${prox ? `<button class="bt pri" id="btProxima" ${pode("nova_rodada") ? "" : "disabled"}>Trazer ${esc(prox.rotulo)} (fictícia)</button>` : ""}<button class="bt" id="btNovaImg" ${pode("nova_rodada") ? "" : "disabled"}>Importar nova proposta</button></div>
+        <p class="vazio">Cada nova proposta vira uma rodada. O que foi aprovado e não mudou continua aprovado; cada ajuste pedido é conferido na proposta seguinte.</p>`;
+    }
+    $("conteudo").innerHTML = h;
+    const t = T.cmp.resumo(r.n);
+    $("resumo").innerHTML = `<b>Rodada ${r.n}</b> · ${t.aprovada} aprovada(s) · ${t.ajuste} ajuste(s) · ${t.pendente} pendente(s)${t.tudo_aprovado ? " · <b style='color:var(--verde)'>tudo aprovado</b>" : ""}<br>Aprovação visual <b>não autoriza publicação</b>.`;
+    ligarPainel();
+  }
+  function recorteDeProposta(r, c) { const im = imgProposta(r); return im ? recorte(im, c) : ""; }
+  function proximaProposta() { const usados = new Set(T.cmp.estado.rodadas.map((r) => r.proposta.rotulo)); return propostas().find((v) => !usados.has(v.rotulo)) || null; }
+  function ligarPainel() {
+    const c = $("conteudo");
+    c.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = () => selecionar(b.dataset.ver)));
+    c.querySelectorAll("[data-aprovar]").forEach((b) => (b.onclick = () => decidir(b.dataset.aprovar, "aprovar")));
+    c.querySelectorAll("[data-ajustar]").forEach((b) => (b.onclick = () => { T.ajustando = b.dataset.ajustar; T.sel = b.dataset.ajustar; desenharPainel(); desenhar(); $("notaAjuste").focus(); }));
+    c.querySelectorAll("[data-cancelar]").forEach((b) => (b.onclick = () => { T.ajustando = null; desenharPainel(); }));
+    c.querySelectorAll("[data-confirmar]").forEach((b) => (b.onclick = () => decidir(b.dataset.confirmar, "ajustar", $("notaAjuste").value)));
+    c.querySelectorAll("[data-comentar]").forEach((b) => (b.onclick = () => { const a = rodadaVista().alteracoes.find((x) => x.id === b.dataset.comentar); abrirJanelaRegiao(a.caixa, a.id, "comentar"); }));
+    c.querySelectorAll("[data-cm]").forEach((b) => (b.onclick = () => { const cm = T.cmp.estado.comentarios.find((x) => x.id === b.dataset.cm); centrar(cm.caixa); desenhar(); }));
+    if ($("btProxima")) $("btProxima").onclick = async () => { try { await trazerProposta(proximaProposta()); T.rodadaVista = T.cmp.rodada().n; T.sel = null; await garantirImagens(); montarRodadas(); desenharPainel(); desenhar(); aviso("Nova rodada: " + T.cmp.rodada().proposta.rotulo + ". Correções conferidas no histórico."); avisarHost("rodada", { n: T.cmp.rodada().n }); } catch (e) { aviso(e.message, true); } };
+    if ($("btNovaImg")) $("btNovaImg").onclick = () => $("arqProposta").click();
+  }
+  function decidir(id, decisao, nota) {
+    try { T.cmp.decidir(T.eu, id, decisao, { nota, rodada: rodadaVista().n }); T.ajustando = null; guardar(); avisarHost("decisao", { id, decisao, rodada: T.cmp.rodada().n });
+      const prox = rodadaVista().alteracoes.find((a) => a.estado === "pendente"); aviso(decisao === "aprovar" ? `${id} aprovada (só visual).` : `Ajuste pedido em ${id}.`);
+      if (prox) T.sel = prox.id; desenharPainel(); desenhar();
+    } catch (e) { aviso(e.message, true); }
+  }
+  // nova proposta por arquivo
+  $("arqProposta").onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const url = await lerArquivo(f), n = propostas().length + 1, v = { papel: "proposta", rotulo: "Proposta " + n + " (importada)", imagem: url };
+    T.caso.versoes.push(v);
+    try { await trazerProposta(v); T.rodadaVista = T.cmp.rodada().n; await garantirImagens(); montarRodadas(); ajustar(); desenharPainel(); desenhar(); } catch (er) { T.caso.versoes.pop(); aviso(er.message, true); }
+  };
+  const lerArquivo = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(new Error("não li o arquivo")); r.readAsDataURL(f); });
+
+  // ---------- comentário / apontar ----------
+  let regiaoPendente = null;
+  function abrirJanelaRegiao(c, alteracao = null, ferr = T.ferr) {
+    regiaoPendente = { c, alteracao, ferr };
+    $("jcTit").textContent = ferr === "apontar" ? "Apontar alteração não detectada" : "Comentar esta região";
+    $("jcInfo").textContent = `Região ${Math.round(c.x)},${Math.round(c.y)} · ${Math.round(c.w)}×${Math.round(c.h)} px${alteracao ? " · ligada a " + alteracao : ""}. Vale para a rodada ${T.cmp.rodada().n}.`;
+    $("jcTexto").value = ""; $("jcTexto").placeholder = ferr === "apontar" ? "O que mudou aqui? (opcional)" : "Escreva o comentário (ex.: este botão precisa ficar maior no tablet)";
+    $("janComentario").classList.add("vis"); setTimeout(() => $("jcTexto").focus(), 30);
+  }
+  $("jcCancelar").onclick = () => { $("janComentario").classList.remove("vis"); regiaoPendente = null; };
+  $("jcSalvar").onclick = () => {
+    const p = regiaoPendente; if (!p) return;
+    try {
+      if (!ehUltima()) { T.rodadaVista = T.cmp.rodada().n; montarRodadas(); }
+      if (p.ferr === "apontar") { const a = T.cmp.apontar(T.eu, { caixa: p.c, nota: $("jcTexto").value }); T.sel = a.id; aviso(`${a.id} apontada. Agora dá para aprovar ou pedir ajuste.`); }
+      else { const cm = T.cmp.comentar(T.eu, { texto: $("jcTexto").value, caixa: p.c, alteracao: p.alteracao }); aviso(`Comentário ${cm.id} salvo${cm.alteracao ? " em " + cm.alteracao : ""}.`); avisarHost("comentario", { id: cm.id }); }
+      guardar(); $("janComentario").classList.remove("vis"); regiaoPendente = null; escolherFerr("mover"); desenharPainel(); desenhar();
+    } catch (e) { aviso(e.message, true); }
+  };
+
+  // ---------- importar duas imagens ----------
+  const imp = { antes: null, depois: null, alvo: "antes" };
+  function abrirImportar() { imp.antes = imp.depois = null; ["slotAntes", "slotDepois"].forEach((id) => ($(id).innerHTML = `<b>${id === "slotAntes" ? "Antes (atual)" : "Depois (proposta)"}</b><span>tocar para escolher, colar ou arrastar</span>`)); $("jiComparar").disabled = true; $("janImportar").classList.add("vis"); $("slotAntes").focus(); }
+  function porNoSlot(lado, url) { imp[lado] = url; $(lado === "antes" ? "slotAntes" : "slotDepois").innerHTML = `<img alt="${lado}" src="${url}"><b>${lado === "antes" ? "Antes" : "Depois"}</b>`; $("jiComparar").disabled = !(imp.antes && imp.depois); }
+  $("btImportar").onclick = abrirImportar;
+  [["slotAntes", "antes"], ["slotDepois", "depois"]].forEach(([id, lado]) => {
+    const s = $(id);
+    s.onclick = () => { imp.alvo = lado; $("arqImp").click(); };
+    s.onfocus = () => (imp.alvo = lado);
+    s.addEventListener("dragover", (e) => e.preventDefault());
+    s.addEventListener("drop", async (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/")); if (f) porNoSlot(lado, await lerArquivo(f)); });
+  });
+  $("arqImp").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) porNoSlot(imp.alvo, await lerArquivo(f)); };
+  document.addEventListener("paste", async (e) => {
+    if (!$("janImportar").classList.contains("vis")) return;
+    const it = [...(e.clipboardData?.items || [])].find((x) => x.type.startsWith("image/")); if (!it) return;
+    e.preventDefault(); porNoSlot(imp.alvo, await lerArquivo(it.getAsFile())); if (imp.alvo === "antes" && !imp.depois) { imp.alvo = "depois"; $("slotDepois").focus(); }
+  });
+  $("jiCancelar").onclick = () => $("janImportar").classList.remove("vis");
+  $("jiComparar").onclick = () => { $("janImportar").classList.remove("vis"); novoCaso({ titulo: "Prints importados", projeto: "Importado", atual: { rotulo: "Antes", imagem: imp.antes }, proposta: { rotulo: "Depois", imagem: imp.depois } }); };
+  function novoCaso({ titulo, projeto = "", versao = "", atual, proposta, origem = "Importado neste aparelho" }) {
+    const caso = { id: "CMP-I" + Date.now().toString(36).toUpperCase(), titulo: titulo || "Comparação", projeto, versao, origem,
+      versoes: [{ papel: "atual", rotulo: atual.rotulo || "Antes", imagem: atual.imagem }, { papel: "proposta", rotulo: proposta.rotulo || "Depois", imagem: proposta.imagem }] };
+    T.casos.push(caso); return abrirCaso(caso);
+  }
+
+  // ---------- relatório ----------
+  let relHtml = "";
+  async function relatorio() {
+    if (!T.cmp) return;
+    const rel = T.cmp.relatorio(), ult = T.cmp.rodada(), imgs = { atual: imgAtual().el.toDataURL("image/png"), rodadas: {} };
+    const pr = imgProposta(ult); imgs.rodadas[ult.n] = { proposta: pr ? pr.el.toDataURL("image/png") : "", recortes: {} };
+    for (const a of ult.alteracoes) imgs.rodadas[ult.n].recortes[a.id] = recortesDe(ult, a);
+    const nomes = Object.fromEntries(TF.pessoas.map((p) => [p.id, p.nome + " (" + p.rotulo + ")"]));
+    relHtml = K.relatorioHtml(rel, imgs, { nomes }); T.ultimoRelatorio = { rel, tamanho: relHtml.length };
+    $("relQuadro").srcdoc = relHtml; $("janRelatorio").classList.add("vis"); avisarHost("relatorio", { rodada: ult.n, alteracoes: ult.alteracoes.length });
+  }
+  function baixar(nome, conteudo, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  $("btRelatorio").onclick = relatorio;
+  $("jrFechar").onclick = () => $("janRelatorio").classList.remove("vis");
+  $("jrBaixar").onclick = () => baixar(`relatorio-${T.caso.id}-rodada${T.cmp.rodada().n}.html`, relHtml, "text/html");
+  $("jrJson").onclick = () => baixar(`comparacao-${T.caso.id}.json`, JSON.stringify(T.cmp.relatorio(), null, 2), "application/json");
+  $("jrImprimir").onclick = () => { try { $("relQuadro").contentWindow.print(); } catch (_) { aviso("Baixe o relatório e imprima pelo navegador.", true); } };
+
+  // ---------- pessoa, teclado, janelas ----------
+  $("selPessoa").innerHTML = TF.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  $("selPessoa").onchange = (e) => { T.eu = e.target.value; T.ajustando = null; desenharPainel(); };
+  document.querySelectorAll(".fundo").forEach((f) => f.addEventListener("click", (e) => { if (e.target === f) f.classList.remove("vis"); }));
+  document.addEventListener("keydown", (e) => {
+    const janela = document.querySelector(".fundo.vis");
+    if (e.key === "Escape" && janela) { janela.classList.remove("vis"); return; }
+    if (janela || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(), lista = rodadaVista().alteracoes, i = lista.findIndex((a) => a.id === T.sel);
+    if (k === "arrowleft" || k === "arrowright") { if (T.modo !== "divisoria") return; T.divF = Math.min(1, Math.max(0, T.divF + (k === "arrowleft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02))); desenhar(); e.preventDefault(); }
+    else if (k === "1") escolherModo("divisoria"); else if (k === "2") escolherModo("diferencas"); else if (k === "3") escolherModo("lado");
+    else if (k === "d") destacar(); else if (k === "f") { ajustar(); desenhar(); }
+    else if (k === "h") escolherFerr("mover"); else if (k === "c") escolherFerr("comentar"); else if (k === "p") escolherFerr("apontar");
+    else if (k === "j" || k === "n") { if (lista.length) selecionar(lista[(i + 1) % lista.length].id); }
+    else if (k === "k") { if (lista.length) selecionar(lista[(i - 1 + lista.length) % lista.length].id); }
+    else if (k === "a" && T.sel && ehUltima()) decidir(T.sel, "aprovar");
+    else if (k === "s" && T.sel && ehUltima() && pode("decidir")) { T.ajustando = T.sel; desenharPainel(); $("notaAjuste")?.focus(); e.preventDefault(); }
+    else if (k === "r") relatorio();
+    else if (k === "+" || k === "=") zoomEm(1.25, painelLargura() / 2, CH / 2); else if (k === "-") zoomEm(0.8, painelLargura() / 2, CH / 2);
+  });
+
+  // ---------- Estúdio (quando embutido): mesma origem, mensagens com origem fixa ----------
+  function avisarHost(tipo, dados) { if (embutido) try { window.parent.postMessage({ fonte: "sol-comparacao", tipo, ...dados }, location.origin); } catch (_) {} }
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || e.origin !== location.origin) return; // só o Estúdio, na mesma origem
+    const m = e.data || {}; if (m.para !== "sol-comparacao") return;
+    if (m.tipo === "comparar" && m.atual && m.proposta && [m.atual.imagem, m.proposta.imagem].every((u) => /^data:image\//.test(u || "")))
+      novoCaso({ titulo: m.titulo, projeto: m.projeto, versao: m.versao, atual: m.atual, proposta: m.proposta, origem: "Enviado pelo Estúdio" });
+  });
+
+  // ---------- início ----------
+  listaCasos(); dica();
+  abrirCaso(T.casos[0]).then(() => { T.pronto = true; avisarHost("pronto", {}); });
+  // exposto para os testes de ponta a ponta
+  T.K = K; T.desenhar = desenhar; T.selecionar = selecionar; T.escolherModo = escolherModo; T.desenharPainel = desenharPainel; T.paraTela = (x, y) => [T.ox + x * T.z, T.oy + y * T.z]; T.divTela = () => divTela();
+})();
+</script>
+</body>
+</html>

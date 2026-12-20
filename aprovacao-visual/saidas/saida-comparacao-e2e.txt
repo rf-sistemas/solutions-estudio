@@ -1,0 +1,15 @@
+PASS E01 detecta sozinho as 5 alterações do gabarito: removido, adicionado, alterado (×2) e deslocado (com dx/dy)
+PASS E02 divisória deslizante com o mouse e com as setas do teclado
+PASS E03 divisória com a caneta (S Pen) e com o dedo
+PASS E04 decidir por alteração: aprovar, pedir ajuste (com o quê) e leitura não decide
+PASS E05 tocar numa alteração na tela seleciona e mostra no painel
+PASS E06 comentário preso à região, desenhado com a S Pen; a palma apoiada não risca
+PASS E07 apontar à mão uma alteração que não foi detectada e decidir nela
+PASS E08 histórico: a Proposta 2 vira rodada 2; ajustes conferidos e aprovações que não mudaram continuam
+PASS E09 relatório antes e depois: gerado na tela, com recortes, decisões, comentários e histórico; nunca publica
+PASS E10 guarda no aparelho: recarregar mantém rodadas e decisões; histórico adulterado é recusado sem apagar
+PASS E11 importar duas imagens (prints) e comparar
+PASS E12 modos Diferenças e Lado a lado; Galaxy Tab (1280×800, toque) e tela estreita sem cortar a barra
+PASS E99 nenhum erro de JavaScript em toda a execução
+
+13/13 PASS
