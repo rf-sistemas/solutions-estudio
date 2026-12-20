@@ -29,7 +29,7 @@ const clica = async (p, sel) => { await p.click(sel); await p.waitForTimeout(250
 const foto = async (p, nome) => { if (!IMAGENS) return; mkdirSync(resolve(AQUI, "../imagens"), { recursive: true }); await p.screenshot({ path: resolve(AQUI, "../imagens", nome) }); };
 
 await caso("U01 abre com a revisão fictícia: 3 observações numeradas, selo de simulação, nenhuma demanda", async () => {
-  const p = await abrir(); const r = await p.evaluate(() => ({ obs: SolDemandas.rev.observacoes(SolDemandas.versao.id).length, selo: document.getElementById("selo").innerText, n: SolDemandas.fluxo.demandas().length }));
+  const p = await abrir(); const r = await p.evaluate(() => ({ obs: SolDemandas.observacoes().length, selo: document.getElementById("selo").innerText, n: SolDemandas.fluxo.demandas().length }));
   await foto(p, "e8-01-inicio.png"); await p.c.close();
   ok(r.obs === 3 && /Simulação/.test(r.selo) && r.n === 0, JSON.stringify(r));
 });
@@ -103,7 +103,7 @@ await caso("U05 aprovação presa ao conteúdo: editar depois de aprovar derruba
 await caso("U06 arrastar na tela (dedo/caneta/mouse) marca uma região nova: vira a observação nº 4", async () => {
   const p = await abrir(); const b = await p.locator("#cv").boundingBox();
   await p.mouse.move(b.x + b.width * 0.35, b.y + b.height * 0.55); await p.mouse.down(); await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.65, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
-  const n = await p.evaluate(() => SolDemandas.rev.observacoes(SolDemandas.versao.id).length); await p.c.close();
+  const n = await p.evaluate(() => SolDemandas.observacoes().length); await p.c.close();
   ok(n === 4, "observações: " + n);
 });
 
