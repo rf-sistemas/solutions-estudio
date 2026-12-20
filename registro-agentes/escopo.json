@@ -3,41 +3,102 @@
  "_leia": "Repositórios do escopo do Estúdio que um agente pode ter no alcance. Qualquer repositório fora desta lista é recusado pelo validador (repositórios de clientes nunca entram). Mudança só por PR revisado pelo Renato.",
  "repositorios": {
   "rf-sistemas/solutions-estudio": {
+   "classe": "execucao",
    "papel": "Estúdio, Central, PTS, custódia e ponte v2",
-   "ramos_protegidos": ["main", "od*", "ponte-agentes", "custodia-proposta"],
-   "ramos_canal": ["ponte-agentes"]
+   "ramos_protegidos": [
+    "main",
+    "od*",
+    "ponte-agentes",
+    "custodia-proposta"
+   ],
+   "ramos_canal": [
+    "ponte-agentes"
+   ]
   },
   "rf-sistemas/solutions-tests": {
+   "classe": "auditoria",
    "papel": "auditoria independente do D3",
-   "ramos_protegidos": ["main", "od*"],
+   "ramos_protegidos": [
+    "main",
+    "od*"
+   ],
    "ramos_canal": []
   },
   "rf-sistemas/maestro-canal": {
+   "classe": "canal",
    "papel": "envelopes cifrados do canal MCANAL e recibos",
-   "ramos_protegidos": ["main", "recibos", "entrega/*"],
-   "ramos_canal": ["claude/*-rotina-*"]
+   "ramos_protegidos": [
+    "main",
+    "recibos",
+    "entrega/*"
+   ],
+   "ramos_canal": [
+    "claude/*-rotina-*"
+   ]
   },
   "rf-sistemas/ia-propria-solutions": {
+   "classe": "execucao",
    "papel": "IAP do D2",
-   "ramos_protegidos": ["main", "marco/*", "od*"],
+   "ramos_protegidos": [
+    "main",
+    "marco/*",
+    "od*"
+   ],
    "ramos_canal": []
   }
  },
  "fora_do_alcance_de_agentes": {
   "rf-sistemas/maestro-executor": "guarda os segredos do canal; nenhuma sessão de agente pode alcançá-lo (B-4, provas h1 a h8)"
  },
- "prefixos_de_escrita": ["claude/", "entrega/"],
- "tipos_de_ordem": ["executar", "revisar", "auditar", "informar", "parar"],
+ "prefixos_de_escrita": [
+  "claude/",
+  "entrega/"
+ ],
+ "tipos_de_ordem": [
+  "executar",
+  "revisar",
+  "auditar",
+  "informar",
+  "parar"
+ ],
  "limites_duros": {
   "_fonte": "pts_hml._central_politica (supabase/pts_hml_janela2_g1eb1t.sql)",
-  "teto_24h": [1, 24],
-  "max_janela": [1, 12],
-  "prazo_sessao_min": [5, 120],
-  "sem_recebida_min": [1, 60]
+  "teto_24h": [
+   1,
+   24
+  ],
+  "max_janela": [
+   1,
+   12
+  ],
+  "prazo_sessao_min": [
+   5,
+   120
+  ],
+  "sem_recebida_min": [
+   1,
+   60
+  ]
  },
  "padrao_central": {
   "_fonte": "central_prazo_sessao_min global e vigia_universal_min.sem_recebida (maestro-canal/central/prazo-por-agente.sql)",
   "prazo_sessao_min": 20,
   "sem_recebida_min": 5
+ },
+ "_classes": "execucao: onde executor e infraestrutura gravam; auditoria: onde auditor e revisor gravam; canal: só canal_ramos. Auditor e revisor não gravam em execucao; executor e infraestrutura não gravam em auditoria (C-5 do parecer D3 66a4c42).",
+ "agentes_hml_excluidos": {
+  "_leia": "Cadastros de pts_hml.agentes que NÃO são agentes do registro, com o motivo. Todo id do HML precisa estar no registro ou aqui (C-2).",
+  "ia-propria": "webhook da IAP (produto do D2); é o canal webhook-iap do desenvolvedor-2, não um desenvolvedor",
+  "revisor-auto": "revisor automático da Central (função do PTS, OD 011), sem sessão nem repositório",
+  "motor-solutions": "motor do Estúdio (Claude por API), manual e inativo; acionar gera custo",
+  "rev-teste": "agente de teste do PTS",
+  "exec-teste": "agente de teste do PTS",
+  "fantasma-teste": "agente de teste do PTS (fora do ar de propósito)",
+  "lento-teste": "agente de teste do PTS (não responde de propósito)"
+ },
+ "irregularidade_global": {
+  "desde": "2026-12-12T00:00:00Z",
+  "fato": "todas as sessões (D1, D3, D5, D7 e threads) agem no GitHub como RFLOGISTICA pelo app do Claude e alcançam todos os repositórios selecionados da conta, inclusive de clientes; o alcance declarado aqui é a política, não o limite técnico",
+  "tratamento": "ISOLAMENTO-GITHUB.md (G2 segregação por repositório, G1, G3, G4)"
  }
 }
