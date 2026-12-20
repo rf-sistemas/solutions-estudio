@@ -1,0 +1,79 @@
+PEGA    M01 — publicação liberada
+PEGA    M02 — aprovação autoriza publicação
+PEGA    M03 — desenvolvedor decide
+PEGA    M04 — leitura marca
+PEGA    M05 — ajuste sem motivo aceito
+PEGA    M06 — decide duas vezes
+PEGA    M07 — versão não congelada
+PEGA    M08 — importa sem hash
+PEGA    M09 — refazer não zera após marcar
+PEGA    M10 — cadeia sem conferir hash
+PEGA    M11 — reabrir aceita cadeia quebrada
+PEGA    M12 — recusa sem registro
+PEGA    M13 — espessura sem limite
+PEGA    M14 — voltar versão apaga a mais nova
+PEGA    M15 — borracha ignora a borda do retângulo
+PEGA    M16 — pacote embute imagens sempre
+PEGA    M17 — envio sem hash do original
+PEGA    M18 — nova proposta não reabre revisão
+PEGA    M19 — mensagem vazia aceita
+PEGA    M20 — áudio sem hash aceito
+PEGA    M21 — decisão sem marcações da tela atual
+PEGA    M22 — adaptador permite aprovar no D8
+PEGA    M23 — adaptador executa desligado
+PEGA    M24 — aprovação visual vira aprovar no D8
+PEGA    M25 — integra pacote com registro quebrado
+PEGA    M26 — outro sistema recebe a origem do Estúdio
+PEGA    M27 — javascript: abre no Estúdio
+PEGA    M28 — print deixa de ser reserva
+PEGA    M29 — versões divergentes viram confiáveis
+PEGA    M30 — pedido autoriza publicação
+PEGA    M31 — pedido sem SHA-256 aceito
+PEGA    M32 — recorte sem ligação com a original
+PEGA    M33 — voltar a navegar descarta traços sem perguntar
+PEGA    M34 — barra sai da área
+PEGA    M35 — projeto não confiável enviado sem confirmar
+PEGA    M36 — palma risca logo depois da caneta
+PEGA    M37 — Android promete captura direta
+PEGA    M38 — desfazer não conta no navegar
+PEGA    M39 — ditado ligado por padrão
+PEGA    M40 — ditado sem pedir para ligar
+PEGA    M41 — externo sem consentimento
+PEGA    M42 — local não tem prioridade
+PEGA    M43 — baixar pacote vira externo
+PEGA    M44 — "só desta vez" gravado no aparelho
+PEGA    M45 — aviso novo não pede de novo
+PEGA    M46 — preferência ilegível liga o ditado
+PEGA    M47 — adicionado vira alterado
+PEGA    M48 — deslocamento longe não é pareado
+PEGA    M49 — pareia conteúdo diferente
+PEGA    M50 — ruído vira alteração
+PEGA    M51 — qualquer um decide
+PEGA    M52 — ajuste sem dizer o quê
+PEGA    M53 — decide em rodada substituída
+PEGA    M54 — aprovação herdada mesmo se mudou
+PEGA    M55 — ajuste some do histórico
+PEGA    M56 — comentário fora da tela aceito
+PEGA    M57 — cadeia não conferida ao reabrir
+PEGA    M58 — relatório autoriza publicação
+PEGA    M59 — relatório sem escapar texto
+PEGA    M60 — mesma proposta duas vezes
+PEGA    M61 — aprova sem conferir a versão analisada
+PEGA    M62 — aprova sem dizer a versão
+PEGA    M63 — SHA-256 sobre o texto do data URL
+PEGA    M64 — registro anterior deixa de valer
+PEGA    M65 — anexo ruim some em silêncio
+PEGA    M66 — preservado sem aviso
+PEGA    M67 — arquivo cortado passa
+PEGA    M68 — duplicado vai duas vezes
+PEGA    M69 — acima de 25 MB passa
+PEGA    M70 — texto longo cortado
+PEGA    M71 — mais de 10 anexos numa mensagem
+PEGA    M72 — recorte sem referência à original
+PEGA    M73 — recebimento não conferido
+PEGA    M74 — tipo pelo rótulo, não pelo conteúdo
+PEGA    M75 — pacote adulterado passa
+PEGA    M76 — o que o D4 não leva some
+PEGA    M77 — pacote autoriza publicação
+PEGA    M78 — SHA-256 local errado
+78/78 mutações pegas
