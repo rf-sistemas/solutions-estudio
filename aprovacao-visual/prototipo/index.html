@@ -310,7 +310,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   const VIVO = () => { if (!ESTUDIO) return true; try { const v = window.parent.SOL_VISUAL; return !!(v && v.modo === "estudio" && v.pessoa && v.pessoa.id === REAL.id); } catch (_) { return false; } };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
+  const PROJ = ESTUDIO ? String(VIS.projeto || "sem-projeto") : "";   // I-2 (SOL v13): marcações separadas por usuário E projeto
+  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id + ":" + PROJ : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
   const CORES = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#2f6bff", "#0f1b33"];
   const q = new URLSearchParams(location.search);
   if (q.get("novo") === "1") try { localStorage.removeItem(CHAVE); localStorage.removeItem("sol-d6-rascunhos-v1"); } catch (_) {}
@@ -780,7 +781,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   document.querySelectorAll("[data-abre]").forEach((b) => b.addEventListener("click", () => { abrirCard(b.dataset.abre, b.closest(".card").classList.contains("fechado")); guardarRascunho(); }));
 
   // ---------- rascunhos automáticos (por pessoa e por tela) ----------
-  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id : "sol-d6-rascunhos-v1"; let tR = null;
+  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id + ":" + PROJ : "sol-d6-rascunhos-v1"; let tR = null;
   const lerR = () => { try { return JSON.parse(localStorage.getItem(CHAVE_R) || "{}") || {}; } catch (_) { return {}; } };
   function guardarRascunho(agora) { if (!T.ativa || T.restaurando) return; clearTimeout(tR); if (agora) gravarRascunho(); else tR = setTimeout(gravarRascunho, 350); }
   function gravarRascunho() {

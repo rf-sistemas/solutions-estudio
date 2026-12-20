@@ -37,5 +37,18 @@
   function aoEntrar() {
     quadros().forEach((f) => { if (f.src === "about:blank" && f.dataset.solSrc) { f.src = f.dataset.solSrc; delete f.dataset.solSrc; } });
   }
-  window.EstudioVisual = { aoSair, aoEntrar, limparAparelho };
+  // ---- I-2 (SOL v13): ao trocar de projeto, as telas do D6 recarregam e passam a usar o armazenamento do projeto novo ----
+  let projAtual;
+  function conferirProjeto() {
+    const p = window.SOL_VISUAL.projeto;
+    if (projAtual === undefined) { projAtual = p; return; }
+    if (p === projAtual) return;
+    projAtual = p;
+    quadros().forEach((f) => { if (f.src && f.src !== "about:blank") f.src = f.src; });
+  }
+  let agendado = 0;
+  const vigiar = () => { if (!agendado) agendado = requestAnimationFrame(() => { agendado = 0; conferirProjeto(); }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => new MutationObserver(vigiar).observe(document.body, { childList: true, subtree: true }));
+  else new MutationObserver(vigiar).observe(document.body, { childList: true, subtree: true });
+  window.EstudioVisual = { aoSair, aoEntrar, limparAparelho, conferirProjeto };
 })();

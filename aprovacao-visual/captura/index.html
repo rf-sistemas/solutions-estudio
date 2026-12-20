@@ -263,7 +263,8 @@ body.embutido .sim{display:none}
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = new URLSearchParams(location.search);
   const EMBUTIDO = q.get("embutido") === "1";
-  const CHAVE = ESTUDIO ? "sol-d6-estudio-captura-v1:" + REAL.id : "sol-d6-captura-v1";
+  const PROJ = ESTUDIO ? String(VIS.projeto || "sem-projeto") : "";   // I-2 (SOL v13): separado por usuário E projeto
+  const CHAVE = ESTUDIO ? "sol-d6-estudio-captura-v1:" + REAL.id + ":" + PROJ : "sol-d6-captura-v1";
   const BASE = new URL("sistema-exemplo/", location.href).href;
   // cadastro FICTÍCIO de projetos (no Estúdio vem da tabela de projetos: campo "Endereço publicado")
   const CADASTRO = [{ codigo: "EXE", nome: "Sistema Exemplo (fictício)", site: BASE, versao: 12 }];
