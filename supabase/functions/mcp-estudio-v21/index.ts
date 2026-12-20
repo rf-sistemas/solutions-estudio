@@ -23,8 +23,9 @@ import { ligarRegistro } from "../pts-hml/custodia.ts";
 import { registrarCentralFila, registrarProximoPasso, registrarRetomada, centralComTravas } from "../../../autonomia-d4/mcp/central-fila.ts";
 // v16 final (D4, item 9 / V-6 do parecer D3 db9a5df): autoria da entrega pela API do GitHub (a Edge não tem clone git)
 import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
+import { registrarAvisos } from "./avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
-const VERSAO = "mcp-estudio v2.12 (v16 integrada: D1 v15 51e61a1 + D1-R1 + finalidade + D4 1e0fdff + PROT-1/PROT-2)";
+const VERSAO = "mcp-estudio v2.13 (v17 candidata: v16 5e13325 + B9 central_avisos)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,7 +61,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.5.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.6.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -419,6 +420,7 @@ function montar(uid: string, clientId: string | null) {
       repos: ["rf-sistemas/solutions-estudio", "rf-sistemas/ia-propria-solutions", "rf-sistemas/solutions-tests"],
       identidades: (() => { try { return JSON.parse(Deno.env.get("D4_AUTORIA_IDENTIDADES_D3") ?? "null"); } catch { return null; } })() } as any) }));   // v16 (D1): o padrão "repos = []" do .mjs do D4 vira never[] no deno check (3 TS2322); só tipo, sem efeito
   registrarRetomada(reg, central, centralD4, z, acionar);
+  registrarAvisos(reg, async (fn: string, args: Record<string, unknown>): Promise<any> => { const r: any = await (admin as any).rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; }, z);
   return server;
 }
 
