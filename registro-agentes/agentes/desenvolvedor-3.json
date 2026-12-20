@@ -1,0 +1,121 @@
+{
+ "versao": "REGISTRO-AGENTES/1",
+ "id": "desenvolvedor-3",
+ "apelido": "D3",
+ "papel": "auditor",
+ "situacao": "ativo",
+ "emissor_pts": "d3-hml",
+ "identidades": [
+  {
+   "nome": "d3-hml",
+   "estado": "substituida",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEALAt3ULc0pJJre4OgqW6p3lnqwHGckEVfXyGRJ2heTNg=\n-----END PUBLIC KEY-----\n",
+   "cifra_x25519": null,
+   "impressao": "3363922b3578e1b577d73cb765030027",
+   "criada_em": "2026-12-19T00:02:13.969Z",
+   "valida_ate": null,
+   "encerrada_em": "2026-12-19T03:56:13Z",
+   "motivo": "canal/v2 (nota 270) trocou só a chave pública do D3",
+   "fonte": "rf-sistemas/maestro-canal@canal/v1:chaves/d3-hml.json"
+  },
+  {
+   "nome": "d3-hml",
+   "estado": "ativa",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEANRzdjm+Y8kBQVUAePFAI5D+d4H8SWa6A3/K2x3ZcKrg=\n-----END PUBLIC KEY-----\n",
+   "cifra_x25519": null,
+   "impressao": "e9d05ce82d295b779ef547e06f0fb6aa",
+   "criada_em": "2026-12-19T03:56:13.333Z",
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "rf-sistemas/maestro-canal@canal/v2:chaves/d3-hml.json"
+  }
+ ],
+ "alcance": [
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "leitura": true,
+   "escrita_ramos": [
+    "claude/d3-rotina-*"
+   ],
+   "canal_ramos": [],
+   "prova": {
+    "ref": "prova RA-13 (notas 358 e 359 da DEV102: rotina v3 leu e gravou em solutions-tests)",
+    "em": "2026-12-20T13:07:57Z"
+   }
+  },
+  {
+   "repositorio": "rf-sistemas/maestro-canal",
+   "leitura": true,
+   "escrita_ramos": [],
+   "canal_ramos": [
+    "claude/d3-rotina-*"
+   ],
+   "prova": {
+    "ref": "ramo claude/d3-rotina-202612191518 do maestro-canal (d8eb61e), gravado pela rotina",
+    "em": "2026-12-19T15:19:57Z"
+   }
+  }
+ ],
+ "alcance_negado": [],
+ "canal": {
+  "modo": "mcanal",
+  "ligado": false,
+  "_obs": "CANAL_ATIVO fica no maestro-executor, fora do alcance desta sessão: ligado=false até conferência",
+  "repositorio": "rf-sistemas/maestro-canal",
+  "ref": "canal/v2",
+  "chave": "chaves/d3-hml.json",
+  "identidade": "d3-hml"
+ },
+ "ordens": {
+  "tipos": [
+   "auditar",
+   "informar",
+   "parar"
+  ]
+ },
+ "limites": {
+  "teto_24h": 6,
+  "max_janela": 6,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": true,
+  "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização",
+  "prazo_sessao_min": 45,
+  "sem_recebida_min": 25
+ },
+ "historico": [
+  {
+   "seq": 1,
+   "em": "2026-12-12T00:00:00Z",
+   "acao": "cadastro",
+   "por": "Renato",
+   "ref": "OD 003 (solutions-tests/README.md)",
+   "detalhe": "auditoria independente"
+  },
+  {
+   "seq": 2,
+   "em": "2026-12-19T00:02:13Z",
+   "acao": "canal",
+   "por": "Renato",
+   "ref": "maestro-canal tag canal/v1 (I-6)",
+   "detalhe": "chave pública do canal MCANAL/1"
+  },
+  {
+   "seq": 3,
+   "em": "2026-12-19T03:56:13Z",
+   "acao": "rotacao_chave",
+   "por": "Renato",
+   "ref": "maestro-canal tag canal/v2 (nota 270)",
+   "detalhe": "troca só a chave pública do D3"
+  },
+  {
+   "seq": 4,
+   "em": "2026-12-20T14:00:00Z",
+   "acao": "importacao",
+   "por": "D7 (importação, DEV102 etapa 2)",
+   "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
+   "detalhe": "limites de central_politica (G1EB1T) e prazo de central/prazo-por-agente.sql"
+  }
+ ]
+}

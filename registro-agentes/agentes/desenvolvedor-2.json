@@ -1,0 +1,67 @@
+{
+ "versao": "REGISTRO-AGENTES/1",
+ "id": "desenvolvedor-2",
+ "apelido": "D2",
+ "papel": "executor",
+ "situacao": "suspenso",
+ "emissor_pts": "d2-hml",
+ "identidades": [
+  {
+   "nome": "d2-hml",
+   "estado": "nao_declarada",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAhAG1UtaRSa6b5ojNRSZFkb6nQy0WsemQILvk8VqvyH4=\n-----END PUBLIC KEY-----\n",
+   "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAKz/FWqhpLdy5txCvSeduMLsbiZBll5/TBpV5dlzBZmI=\n-----END PUBLIC KEY-----\n",
+   "impressao": "e654df9944ad1abd183fff1ce12544ee",
+   "criada_em": "2026-12-13T00:00:00Z",
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "custodia/agentes/desenvolvedor-2.json"
+  }
+ ],
+ "alcance": [],
+ "alcance_negado": [],
+ "canal": {
+  "modo": "webhook",
+  "ligado": false,
+  "repositorio": null,
+  "ref": "protocolo/CONTRATO-ACIONAMENTO-IAP.md",
+  "chave": "custodia/agentes/desenvolvedor-2.json",
+  "identidade": "d2-hml"
+ },
+ "ordens": {
+  "tipos": [
+   "executar",
+   "revisar",
+   "auditar",
+   "informar",
+   "parar"
+  ]
+ },
+ "limites": {
+  "teto_24h": 12,
+  "max_janela": 12,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": true,
+  "motivo": "D2/Maestro bloqueado até decisão do Renato"
+ },
+ "historico": [
+  {
+   "seq": 1,
+   "em": "2026-12-13T00:00:00Z",
+   "acao": "cadastro",
+   "por": "D2 (ia-vigia, chaves no cofre do ia-propria-hml)",
+   "ref": "custodia/agentes/desenvolvedor-2.json",
+   "detalhe": "só chaves públicas"
+  },
+  {
+   "seq": 2,
+   "em": "2026-12-20T14:00:00Z",
+   "acao": "importacao",
+   "por": "D7 (importação, DEV102 etapa 2)",
+   "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
+   "detalhe": "bloqueio copiado de central_politica (G1EB1T); sem prova de alcance"
+  }
+ ]
+}

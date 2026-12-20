@@ -1,0 +1,24 @@
+{
+ "dev1-claude": {
+  "alcanca": [
+   "rf-sistemas/solutions-estudio"
+  ],
+  "nao_alcanca": [
+   "rf-sistemas/solutions-tests"
+  ],
+  "evidencia": "docs/acionamento/dev1-rotina.md (repositório: só solutions-estudio) e ramos entrega/ord-* publicados pela rotina; nota 363 da DEV102 (ORD-20261220-1D55H60E impedida), registrada em roteamento.ts 8eb7f9b"
+ },
+ "desenvolvedor-2": {
+  "alcanca": [],
+  "nao_alcanca": [],
+  "evidencia": "nenhuma prova de alcance registrada"
+ },
+ "desenvolvedor-3": {
+  "alcanca": [
+   "rf-sistemas/solutions-tests",
+   "rf-sistemas/maestro-canal"
+  ],
+  "nao_alcanca": [],
+  "evidencia": "prova RA-13 (notas 358 e 359 da DEV102: rotina v3 leu e gravou em solutions-tests); ramo claude/d3-rotina-202612191518 do maestro-canal (d8eb61e), gravado pela rotina"
+ }
+}

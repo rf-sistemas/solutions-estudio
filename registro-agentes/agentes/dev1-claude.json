@@ -1,0 +1,131 @@
+{
+ "versao": "REGISTRO-AGENTES/1",
+ "id": "dev1-claude",
+ "apelido": "D1",
+ "papel": "executor",
+ "situacao": "ativo",
+ "emissor_pts": "dev1-claude",
+ "identidades": [
+  {
+   "nome": "dev1-rotina",
+   "estado": "revogada",
+   "assinatura_ed25519": null,
+   "cifra_x25519": null,
+   "impressao": "79d82bfd45c4583ab5572e7bd08cbf1b",
+   "criada_em": null,
+   "valida_ate": null,
+   "encerrada_em": "2026-12-14T03:13:00Z",
+   "motivo": "par substituído por um novo gerado no aparelho do Renato",
+   "fonte": "ponte/v2/chaves/dev1-rotina.json (campo substitui)"
+  },
+  {
+   "nome": "dev1-rotina",
+   "estado": "ativa",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA2iW/eQRfHJGtKiWQO9FQDx3fCgGDGhEYZkPzfRiC/Bs=\n-----END PUBLIC KEY-----\n",
+   "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEACMNDBm35DIRLP8trUhYWZ/lCbrC9D5QAkiqIAloidEA=\n-----END PUBLIC KEY-----\n",
+   "impressao": "961b063be2be6605f813365eef2e9f2e",
+   "criada_em": "2026-12-14T12:31:34.653Z",
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "ponte/v2/chaves/dev1-rotina.json"
+  },
+  {
+   "nome": "dev1-claude",
+   "estado": "nao_declarada",
+   "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAVnEu4oZoVW3VDz7uz0E6FSlRRV1KH4rokuOzNjnhKUg=\n-----END PUBLIC KEY-----\n",
+   "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAJiXtY+D4HNVMqHFgiOnuko6lhzHKXPVouY6W1fOSiG8=\n-----END PUBLIC KEY-----\n",
+   "impressao": "ca3454390b179608dbd34676f29cd182",
+   "criada_em": "2026-12-13T17:29:08.476Z",
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "ponte/v2/chaves/dev1-claude.json (arquivo sem campo ativa)"
+  }
+ ],
+ "alcance": [
+  {
+   "repositorio": "rf-sistemas/solutions-estudio",
+   "leitura": true,
+   "escrita_ramos": [
+    "entrega/ord-*",
+    "claude/d1-*"
+   ],
+   "canal_ramos": [
+    "ponte-agentes"
+   ],
+   "prova": {
+    "ref": "docs/acionamento/dev1-rotina.md (repositório: só solutions-estudio) e ramos entrega/ord-* publicados pela rotina",
+    "em": "2026-12-14T13:05:00Z"
+   }
+  }
+ ],
+ "alcance_negado": [
+  {
+   "repositorio": "rf-sistemas/solutions-tests",
+   "prova": {
+    "ref": "nota 363 da DEV102 (ORD-20261220-1D55H60E impedida), registrada em roteamento.ts 8eb7f9b",
+    "em": "2026-12-20T13:07:57Z"
+   }
+  }
+ ],
+ "canal": {
+  "modo": "ponte_v2",
+  "ligado": true,
+  "repositorio": "rf-sistemas/solutions-estudio",
+  "ref": "ponte-agentes",
+  "chave": "ponte/v2/chaves/dev1-rotina.json",
+  "identidade": "dev1-rotina"
+ },
+ "ordens": {
+  "tipos": [
+   "executar",
+   "revisar",
+   "auditar",
+   "informar",
+   "parar"
+  ]
+ },
+ "limites": {
+  "teto_24h": 12,
+  "max_janela": 12,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": false,
+  "obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento"
+ },
+ "historico": [
+  {
+   "seq": 1,
+   "em": "2026-12-13T17:29:08Z",
+   "acao": "cadastro",
+   "por": "Renato",
+   "ref": "ponte/v2/chaves/dev1-claude.json",
+   "detalhe": "chaves da sessão do D1"
+  },
+  {
+   "seq": 2,
+   "em": "2026-12-14T03:13:00Z",
+   "acao": "rotacao_chave",
+   "por": "Renato",
+   "ref": "ponte/v2/chaves/dev1-rotina.json (substitui)",
+   "detalhe": "par da rotina 79d82bfd45c4583ab5572e7bd08cbf1b revogado; novo 961b063be2be6605f813365eef2e9f2e"
+  },
+  {
+   "seq": 3,
+   "em": "2026-12-14T13:05:00Z",
+   "acao": "ativacao",
+   "por": "Renato (passkey)",
+   "ref": "ORD-20261214-RJ9M64LY",
+   "detalhe": "identidade dev1-rotina ativada"
+  },
+  {
+   "seq": 4,
+   "em": "2026-12-20T14:00:00Z",
+   "acao": "importacao",
+   "por": "D7 (importação, DEV102 etapa 2)",
+   "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
+   "detalhe": "limites copiados de central_politica (G1EB1T); alcance negado da nota 363"
+  }
+ ]
+}

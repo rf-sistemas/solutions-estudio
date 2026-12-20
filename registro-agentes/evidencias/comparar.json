@@ -1,0 +1,81 @@
+{
+ "ok": true,
+ "divergentes": 0,
+ "indisponiveis": 0,
+ "itens": [
+  {
+   "fonte": "central_politica.desenvolvedor-2",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "central_politica.desenvolvedor-3",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "central_politica.dev1-claude",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "central_prazo_agente",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "delegacoes.joana",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "roteamento.ALCANCE.desenvolvedor-2",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "roteamento.ALCANCE.desenvolvedor-3",
+   "situacao": "registro_amplia",
+   "detalhe": {
+    "fonte": {
+     "alcanca": [
+      "rf-sistemas/solutions-tests"
+     ],
+     "nao_alcanca": []
+    },
+    "registro": {
+     "alcanca": [
+      "rf-sistemas/maestro-canal",
+      "rf-sistemas/solutions-tests"
+     ],
+     "nao_alcanca": []
+    },
+    "so_no_registro": [
+     "rf-sistemas/maestro-canal"
+    ]
+   }
+  },
+  {
+   "fonte": "roteamento.ALCANCE.dev1-claude",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.dev1-claude/dev1-rotina/79d82bfd",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.dev1-claude/dev1-rotina/961b063b",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.dev1-claude/dev1-claude/ca345439",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.desenvolvedor-2/d2-hml/e654df99",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.desenvolvedor-3/d3-hml/3363922b",
+   "situacao": "igual"
+  },
+  {
+   "fonte": "chaves.desenvolvedor-3/d3-hml/e9d05ce8",
+   "situacao": "igual"
+  }
+ ]
+}

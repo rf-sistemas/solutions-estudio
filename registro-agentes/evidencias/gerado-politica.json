@@ -1,0 +1,26 @@
+{
+ "dev1-claude": {
+  "teto_24h": 12,
+  "max_janela": 12,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": false,
+  "obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento"
+ },
+ "desenvolvedor-2": {
+  "teto_24h": 12,
+  "max_janela": 12,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": true,
+  "motivo": "D2/Maestro bloqueado até decisão do Renato"
+ },
+ "desenvolvedor-3": {
+  "teto_24h": 6,
+  "max_janela": 6,
+  "custo_brl_acionamento": 0,
+  "orcamento_brl_24h": 0,
+  "bloqueado": true,
+  "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização"
+ }
+}

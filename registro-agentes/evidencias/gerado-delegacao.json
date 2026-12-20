@@ -1,0 +1,14 @@
+{
+ "para": [
+  "dev1-claude",
+  "desenvolvedor-2",
+  "desenvolvedor-3"
+ ],
+ "tipos_por_agente": {
+  "desenvolvedor-3": [
+   "auditar",
+   "informar",
+   "parar"
+  ]
+ }
+}
