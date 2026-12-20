@@ -17,6 +17,10 @@
   const PUBLICACAO_LIGADA = false;
   const TIPOS = ["caneta", "seta", "retangulo", "circulo", "texto"];
   const ESPESSURA_MIN = 1, ESPESSURA_MAX = 48;
+  const ANOTACAO_MAX_TEXTO = 2000;
+  const AUDIO_DATAURL = /^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[A-Za-z0-9+/]*={0,2}$/i;
+  // contrato de anexos da etapa 6 (SHA-256 dos bytes, tipo pelo conteúdo, arquivo inteiro): no navegador vem de anexos/integridade-anexos.js
+  const integridade = () => raiz.IntegridadeAnexosD6 || (typeof require === "function" ? (() => { try { return require("../anexos/integridade-anexos.js"); } catch (_) { return null; } })() : null);
   const ESTADOS = ["em_revisao", "aprovada", "ajustes_solicitados", "rejeitada"];
   const DECISAO_PARA_ESTADO = { aprovar: "aprovada", solicitar_ajustes: "ajustes_solicitados", rejeitar: "rejeitada" };
   const ROTULO_ESTADO = { em_revisao: "Em revisão", aprovada: "Aprovada (visual)", ajustes_solicitados: "Ajustes solicitados", rejeitada: "Rejeitada" };
@@ -131,6 +135,7 @@
     s.decisoes = s.decisoes || [];
     s.envios = s.envios || [];
     s.mensagens = s.mensagens || [];      // conversa: texto, imagem marcada (envio) e/ou áudio
+    s.anotacoes = s.anotacoes || [];      // etapa 7: comentário e/ou áudio presos a UMA marcação (revisões antigas abrem sem)
     s.registro = s.registro || [];
     s.propostas = s.propostas || [];        // ids das propostas, da mais antiga para a mais nova
     s.estado = s.estado || "em_revisao";
@@ -227,6 +232,7 @@
       const cmd = { op: "add", formas: [f], por: u };
       aplicar(vid, cmd, 1); pilha(vid).desfazer.push(cmd); pilha(vid).refazer = [];
       registrar(u, "marcou", { versao: vid, id: f.id, tipo: f.tipo, cor: f.cor, espessura: f.espessura });
+      limparOrfas(u, vid);
       return f;
     }
     function apagar(u, vid, ids) {
@@ -236,6 +242,7 @@
       const cmd = { op: "del", formas: copia(formas), por: u };
       aplicar(vid, cmd, 1); pilha(vid).desfazer.push(cmd); pilha(vid).refazer = [];
       registrar(u, "apagou", { versao: vid, ids: formas.map((f) => f.id), autores: [...new Set(formas.map((f) => f.autor))] });
+      limparOrfas(u, vid);
       return formas;
     }
     function apagarNoPonto(u, vid, x, y, raio) {
@@ -268,6 +275,55 @@
       s.comentarios.push(c);
       registrar(u, "comentou", { id: c.id, versao: c.versao });
       return c;
+    }
+
+    // Etapa 7: observações numeradas. O número é a ordem da marcação na versão (1, 2, 3…), refeito quando uma sai;
+    // a anotação fica presa ao id da marcação (não ao número), então desfazer/refazer não a perde.
+    function anotarMarcacao(u, vid, marcacao, { texto, audio } = {}) {
+      exigir(u, "comentar"); exigirVersao(vid);
+      if (!marcas(vid).some((f) => f.id === marcacao)) throw new Recusa(404, "marcação inexistente nesta versão: " + marcacao);
+      // E7-8 (parecer D5 4761702): nada é cortado em silêncio; acima do limite a anotação é recusada com o tamanho
+      const t = String(texto || "").trim();
+      if (t.length > ANOTACAO_MAX_TEXTO) throw new Recusa(400, `texto da anotação com ${t.length} caracteres: o limite é ${ANOTACAO_MAX_TEXTO}. Nada foi gravado nem cortado.`);
+      let a = null;
+      if (audio) a = conferirAudio(audio);
+      if (!t && !a) throw new Recusa(400, "anotação vazia: escreva ou grave um áudio");
+      const n = { id: novoId("N"), versao: vid, marcacao, autor: u, texto: t || null, audio: a, criado_em: agora() };
+      s.anotacoes.push(n);
+      registrar(u, "anotou_marcacao", { id: n.id, versao: vid, marcacao, audio: a ? a.hash : null, tamanho: a ? a.tamanho : null });
+      return n;
+    }
+    // E7-3 (parecer D5 4761702): o áudio da anotação passa pelo contrato da etapa 6 — data URL base64 limpo, conteúdo que é
+    // mesmo áudio (pelos bytes), estrutura inteira (não cortada) e SHA-256 dos BYTES igual ao informado.
+    function conferirAudio(audio) {
+      if (!audio || typeof audio.dados !== "string" || !/^data:audio\//.test(audio.dados)) throw new Recusa(400, "áudio inválido");
+      if (!ehNum(audio.duracao) || audio.duracao <= 0 || audio.duracao > AUDIO_MAX_SEG) throw new Recusa(400, "áudio deve ter de 1 s a 5 min");
+      if (audio.dados.length > AUDIO_MAX_BYTES * 1.37) throw new Recusa(413, "áudio grande demais");
+      if (!AUDIO_DATAURL.test(audio.dados)) throw new Recusa(400, "áudio fora do formato (data URL base64 sem outros caracteres)");
+      const h = String(audio.hash || "").replace(/^sha256:/, "").toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(h)) throw new Recusa(400, "áudio da anotação sem hash SHA-256");
+      const I = integridade(); if (!I) throw new Recusa(503, "conferência de áudio indisponível (anexos/integridade-anexos.js não carregado): nada foi gravado");
+      let b; try { b = I.lerDataUrl(audio.dados).bytes; } catch (e) { throw new Recusa(400, "áudio ilegível: " + (e.motivo || e.message)); }
+      if (b.length > AUDIO_MAX_BYTES) throw new Recusa(413, "áudio grande demais");
+      const real = I.farejar(b);
+      if (!real || !real.startsWith("audio/")) throw new Recusa(415, `o conteúdo não é áudio (${real || "desconhecido"})`);
+      if (I.cortado(real, b)) throw new Recusa(422, "áudio corrompido ou cortado antes do fim");
+      if (I.sha256Js(b) !== h) throw new Recusa(409, "o SHA-256 informado não confere com os bytes do áudio");
+      return { dados: audio.dados, hash: "sha256:" + h, duracao: Math.round(audio.duracao * 10) / 10, tipo: real, tamanho: b.length };
+    }
+    // E7-9 (parecer D5 4761702): anotação de marcação que não pode mais voltar (nem por desfazer/refazer) é descartada, com registro;
+    // a que ainda pode voltar fica guardada, mas fora da lista, do pacote e do relatório enquanto a marcação não estiver na tela.
+    const podeVoltar = (vid, mid) => ["desfazer", "refazer"].some((k) => pilha(vid)[k].some((c) => c.formas.some((f) => f.id === mid)));
+    const anotacaoViva = (n) => marcas(n.versao).some((f) => f.id === n.marcacao);
+    function limparOrfas(u, vid) {
+      const fora = s.anotacoes.filter((n) => n.versao === vid && !anotacaoViva(n) && !podeVoltar(vid, n.marcacao));
+      if (!fora.length) return;
+      s.anotacoes = s.anotacoes.filter((n) => !fora.includes(n));
+      registrar(u, "descartou_anotacoes", { versao: vid, ids: fora.map((n) => n.id), marcacoes: [...new Set(fora.map((n) => n.marcacao))] });
+    }
+    function observacoes(vid) {
+      return marcas(vid).map((f, i) => ({ n: i + 1, marcacao: f.id, tipo: f.tipo, cor: f.cor, caixa: caixa(f), texto: f.texto || null,
+        anotacoes: s.anotacoes.filter((a) => a.versao === vid && a.marcacao === f.id) }));
     }
 
     // Decisão: só sobre a proposta em revisão; ajustes e rejeição exigem motivo. Nunca publica.
@@ -329,6 +385,7 @@
         marcacoes: copia(s.marcacoes), comentarios: copia(s.comentarios), decisoes: copia(s.decisoes),
         envios: s.envios.map((e) => ({ ...e, imagem: comImagens ? e.imagem : `ref:${e.id}` })),
         mensagens: s.mensagens.map((m) => ({ ...m, audio: m.audio ? { ...m.audio, dados: comImagens ? m.audio.dados : `ref:${m.id}` } : null })),
+        anotacoes: s.anotacoes.filter(anotacaoViva).map((n) => ({ ...n, audio: n.audio ? { ...n.audio, dados: comImagens ? n.audio.dados : `ref:${n.id}` } : null })),
         registro: copia(s.registro), cadeia: conferirCadeia(), publicacao_autorizada: false, gerado_em: agora(),
       };
     }
@@ -342,7 +399,7 @@
       pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]),
       temAnterior: () => s.propostas.indexOf(s.proposta) > 0, temSeguinte: () => { const i = s.propostas.indexOf(s.proposta); return i >= 0 && i < s.propostas.length - 1; },
       importarVersao, voltarVersaoAnterior, avancarVersao, marcar, apagar, apagarNoPonto, limpar, desfazer, refazer,
-      comentar, enviarMensagem, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
+      comentar, enviarMensagem, anotarMarcacao, observacoes, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
       exportar: () => copia(s),
     };
   }
@@ -356,6 +413,6 @@
   }
 
   const api = { VERSAO_FORMATO, PUBLICACAO_LIGADA, TIPOS, ESTADOS, ROTULO_ESTADO, PAPEIS, PODE, ESPESSURA_MIN, ESPESSURA_MAX,
-    Recusa, fnv, distSeg, caixa, tocaForma, desenharForma, criarRevisao, abrirRevisao };
+    ANOTACAO_MAX_TEXTO, Recusa, fnv, distSeg, caixa, tocaForma, desenharForma, criarRevisao, abrirRevisao };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.AprovacaoCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
