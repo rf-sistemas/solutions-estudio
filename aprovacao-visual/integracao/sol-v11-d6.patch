@@ -1,0 +1,10 @@
+--- a/index.html
++++ b/index.html
+@@ -271,6 +271,7 @@
+ <script src="ia/cliente-ia-solutions.js"></script>
+ <script src="conta.js"></script>
+ <script src="paineis/estudio-paineis.js"></script>
++<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 11, data: "2026-12-20" };

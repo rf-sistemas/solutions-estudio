@@ -15,7 +15,9 @@ const integrado = html.includes("paineis/estudio-paineis.js");   // depois da in
 // 1) estilo do componente (depois do estilo do Estúdio)
 if (!integrado) injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
 // 2) caminhos relativos dos recursos do Estúdio
-if (pre) html = html.replace(/(src|href)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/)/g, `$1="${pre}$2`);
+if (pre) html = html.replace(/(src|href|data-d6|data-captura)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/|aprovacao-visual\/)/g, `$1="${pre}$2`);
+// a prévia não é instalável nem registra service worker (isso só vale no endereço oficial)
+html = html.replace(/<link rel="manifest"[^>]*>\n?/, "").replace(' data-sw="sw.js"', "");
 // 3) componente + entrada automática no modo demonstração (só na prévia)
 injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paineis.js"></script>\n`}<script>
 /* PRÉVIA da Demanda 20 (D7): não é o Estúdio publicado. Modo demonstração, dados de exemplo, nada é gravado no banco. */

@@ -10,7 +10,7 @@
   "use strict";
   const VERSAO = "1.0.0";
   const PREFIXO = "sol_paineis_v1:";
-  const MIN = { lado: 72, ladoTexto: 160, conv: 340, dev: 300 };
+  const MIN = { lado: 72, ladoTexto: 160, conv: 340, dev: 388 };   // SOL v12: 388 = mínimo do D6 (360) + margens; 72+340+388 = 800 cabe inteiro
   const MAX_LADO = 480;
   const LARGURA_MINIMA = 761;      // abaixo disso: layout de celular do Estúdio, sem divisórias
   const NOMES = { lado: "Menu", conv: "Conversa", dev: "Prévia e desenvolvimento" };

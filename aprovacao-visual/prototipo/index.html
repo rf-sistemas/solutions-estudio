@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-modulo" content="D6 · Prévia e aprovação visual (protótipo)">
+<meta name="rf-data" content="2026-12-20">
+<title>Solutions · Prévia e aprovação visual (protótipo)</title>
+<link rel="icon" href="../../marca/simbolo.png">
+<style>
+/* Mesma identidade do SOL (index.html): paleta, topo em degradê, cartões brancos, selos. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--lado:248px;--dir:340px;--alvo:40px}
+@media (pointer:coarse){:root{--alvo:46px}}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.42;cursor:not-allowed}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:var(--lado) 1fr var(--dir);grid-template-rows:60px 1fr;height:100vh;height:100dvh}
+/* topo */
+.top{grid-column:1/-1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff;z-index:20}
+.top .burg{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.top .burg:hover{background:rgba(255,255,255,.12)}
+.top .simb{height:38px;filter:drop-shadow(0 0 6px rgba(80,160,255,.5))}
+.marca{display:flex;flex-direction:column;line-height:1.05}
+.marca b{font-size:19px;letter-spacing:3.5px;font-weight:800}
+.marca span{font-size:9px;letter-spacing:2px;opacity:.72}
+.local{font-size:15px;font-weight:600;opacity:.95;margin-left:6px;padding-left:14px;border-left:1px solid rgba(255,255,255,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proto{font-size:11px;font-weight:700;letter-spacing:.5px;background:rgba(255,190,60,.18);color:#ffd27a;border:1px solid rgba(255,190,60,.4);padding:4px 9px;border-radius:10px;white-space:nowrap}
+.quem{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:12px;padding:0 6px 0 12px;height:40px}
+.quem select{background:transparent;border:0;color:#fff;font-weight:600;outline:0;height:38px;max-width:260px;text-overflow:ellipsis}
+.quem select option{color:var(--texto)}
+/* lado */
+.lado{background:#fff;border-right:1px solid var(--borda);display:flex;flex-direction:column;overflow:hidden;z-index:15}
+.lado h2{font-size:11px;letter-spacing:1.6px;color:var(--cinza);text-transform:uppercase;padding:16px 16px 8px}
+.lado .rolo{flex:1;overflow:auto;padding:0 10px 12px}
+.rev{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:12px;margin-bottom:6px;border:1px solid transparent}
+.rev:hover{background:var(--claro)}
+.rev.on{background:#e4edff;border-color:#c7d8ff}
+.rev b{display:block;font-size:14px;line-height:1.3}
+.rev small{display:block;font-size:12px;color:var(--cinza);margin:3px 0 6px}
+.lado .pe{border-top:1px solid var(--borda);padding:12px;font-size:12px;color:var(--cinza);line-height:1.45}
+.selo{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;background:#eef1f7;color:var(--cinza)}
+.selo.ok{background:var(--verdef);color:var(--verde)}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:var(--verm)}.selo.az{background:#e4edff;color:var(--azul)}
+/* centro */
+.centro{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-width:0;min-height:0}
+.cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px 8px}
+.cab .tt{min-width:0;flex:1 1 260px}
+.cab h1{font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.cab .sub{font-size:13px;color:var(--cinza);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--borda);border-radius:12px;padding:3px;gap:2px}
+.seg button{height:calc(var(--alvo) - 6px);padding:0 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--cinza);display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--azul);color:#fff}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:var(--alvo);padding:0 14px;border-radius:12px;background:#fff;border:1px solid var(--borda);font-weight:600;font-size:13.5px;white-space:nowrap}
+.bt:hover:not(:disabled){border-color:#b9c8e6;background:var(--claro)}
+.bt.pri{background:var(--azul);border-color:var(--azul);color:#fff}
+.bt.pri:hover:not(:disabled){background:var(--azul2)}
+.palco{flex:1;display:flex;flex-direction:column;min-height:0;margin:0 16px 16px;background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);overflow:hidden;position:relative}
+.palco.cheia{position:fixed;inset:0;margin:0;border-radius:0;z-index:60}
+.palco:fullscreen{margin:0;border-radius:0}
+.ferr{display:none;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid var(--borda);background:#fbfcff}
+body.marcando .ferr{display:flex}
+.bt.marcar[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:#fff}
+.bt[aria-pressed="false"]#btPainel{color:var(--cinza)}
+.zoomf{position:absolute;right:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.96);border:1px solid var(--borda);border-radius:14px;padding:3px;box-shadow:0 6px 20px rgba(6,20,51,.14)}
+.zoomf .f{width:var(--alvo);height:var(--alvo);border-radius:10px;display:grid;place-items:center}
+.zoomf .f:hover{background:#eaf0ff}.zoomf .f.on{background:var(--azul);color:#fff}
+body:not(.marcando) .zoomf .dedo{display:none!important}
+.alvo{display:none;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--cinza);white-space:nowrap}
+.alvo.vis{display:flex}
+.ferr .f{width:var(--alvo);height:var(--alvo);border-radius:10px;display:grid;place-items:center;color:var(--texto)}
+.ferr .f:hover:not(:disabled){background:#eaf0ff}
+.ferr .f.on{background:var(--azul);color:#fff}
+.ferr .sep{width:1px;height:26px;background:var(--borda);margin:0 4px}
+.cor{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--borda);margin:0 2px}
+.cor.on{box-shadow:0 0 0 2px var(--azul)}
+@media (pointer:coarse){.cor{width:32px;height:32px}}
+.corlivre{width:32px;height:32px;border:0;background:none;padding:0}
+.esp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cinza);padding:0 4px}
+.esp input{width:96px;accent-color:var(--azul)}
+.esp i{display:inline-block;border-radius:50%;background:var(--texto)}
+.zoom{min-width:56px;font-size:12.5px;font-weight:700;color:var(--cinza)}
+.dedo{font-size:12px;font-weight:600;padding:0 10px!important;width:auto!important;display:inline-flex!important;gap:6px}
+.visores{flex:1;display:grid;grid-template-columns:1fr;gap:2px;background:var(--borda);min-height:0;position:relative}
+.visores.dois{grid-template-columns:1fr 1fr}
+.visor{position:relative;background:#e9eef7;min-width:0;min-height:0;overflow:hidden}
+.visor canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.visor.mao canvas{cursor:grab}
+.visor.ativo{outline:2px solid var(--azul);outline-offset:-2px}
+.rot{position:absolute;left:10px;top:10px;z-index:2;background:rgba(10,42,107,.86);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;pointer-events:none}
+.rot.prop{background:rgba(47,107,255,.92)}
+.alterna{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;display:none}
+.alterna.vis{display:block}
+.alterna .seg{box-shadow:0 8px 24px rgba(6,20,51,.18)}
+.txtin{position:absolute;z-index:5;min-width:160px;padding:6px 10px;border:2px solid var(--azul);border-radius:8px;font-weight:700;background:#fff;outline:0}
+.soltar{position:absolute;inset:0;z-index:8;background:rgba(47,107,255,.12);border:3px dashed var(--azul);display:none;place-items:center;font-weight:700;color:var(--marinho);font-size:18px}
+.soltar.vis{display:grid}
+.sair-cheia{position:absolute;right:12px;top:58px;z-index:9;display:none}
+.palco.cheia .sair-cheia,.palco:fullscreen .sair-cheia{display:inline-flex}
+/* direita */
+.dir{grid-column:3;grid-row:2;background:var(--fundo);overflow:auto;padding:12px 16px 16px 12px;position:relative;display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:14px}
+.card h3{font-size:12px;letter-spacing:1.5px;color:var(--cinza);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3 .abre{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px;min-height:28px}
+.card h3 .abre::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 2px 0 1px;transition:transform .15s}
+.card.fechado h3 .abre::before{transform:rotate(-45deg);margin-top:0}
+.card.fechado>:not(h3){display:none!important}.card.fechado h3{margin-bottom:0}
+.alca{position:absolute;left:0;top:0;bottom:0;width:12px;cursor:col-resize;touch-action:none;z-index:3}
+.alca::after{content:"";position:absolute;left:4px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:3px;background:#c7d3ea}
+.alca:hover::after,.alca:focus::after,.alca.arr::after{background:var(--azul)}
+body.sem-dir{--dir:0px}body.sem-dir .dir{display:none}
+.conversa li{border-left-color:#c7d8ff}
+.conversa img{display:block;max-width:100%;max-height:150px;border:1px solid var(--borda);border-radius:8px;margin-top:6px;cursor:zoom-in}
+.conversa audio,.anexo audio{width:100%;height:36px;margin-top:6px}
+.anexo{display:flex;align-items:center;gap:8px;border:1px dashed #b9c8e6;border-radius:10px;padding:6px;margin-top:10px;background:var(--claro)}
+.anexo[hidden]{display:none}
+.anexo img{width:64px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--borda)}
+.anexo .ai{flex:1;min-width:0;font-size:12px;color:var(--cinza);display:flex;flex-direction:column;overflow-wrap:anywhere}
+.anexo .ai b{color:var(--texto);font-size:13px}
+.anexo .x{width:32px;height:32px;border-radius:8px;font-weight:800;color:var(--cinza);flex:none}
+.anexo audio{flex:1;margin:0}
+#novoMsg{margin-top:10px;min-height:56px}
+.compor{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.compor .bt{flex:1 1 auto;padding:0 10px}
+#btGravar.gravando{background:var(--vermf);border-color:#f7c3c3;color:var(--verm)}
+.rasc{font-size:11.5px;color:var(--cinza2);margin-top:6px;min-height:14px}
+.card.pub{border:1px solid #ffe0a8}.card.pub .trava{margin-top:0}
+.card h3 .selo{margin-left:auto;letter-spacing:0;text-transform:none}
+.decisoes{display:grid;grid-template-columns:1fr;gap:8px}
+.dbt{height:var(--alvo);border-radius:12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent}
+.dbt.ap{background:var(--verde);color:#fff}
+.dbt.aj{background:var(--ambarf);color:var(--ambar);border-color:#ffd99a}
+.dbt.rj{background:var(--vermf);color:var(--verm);border-color:#f7c3c3}
+.linha2{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.dir{overflow-x:hidden}.esp input{width:84px}
+textarea{width:100%;border:1px solid var(--borda);border-radius:10px;padding:9px 11px;font-size:14px;resize:vertical;min-height:62px;outline:0}
+textarea:focus{border-color:var(--azul)}
+.info{font-size:13px;color:var(--cinza);line-height:1.5;margin-bottom:10px}
+.info b{color:var(--texto)}
+.trava{display:flex;gap:8px;align-items:flex-start;background:#fff8eb;border:1px solid #ffe0a8;border-radius:12px;padding:9px 11px;font-size:12.5px;color:#6b4a00;margin-top:10px;line-height:1.4}
+.lst{list-style:none;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.lst li{font-size:13px;line-height:1.45;border-left:3px solid var(--borda);padding:2px 0 2px 9px;overflow-wrap:anywhere}
+.lst li .q{font-size:11.5px;color:var(--cinza2)}
+.lst li.dec{border-color:var(--verde)}.lst li.rec{border-color:var(--verm)}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;margin-right:5px;vertical-align:-4px}
+.autores{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--cinza);margin-top:8px}
+/* modal e aviso */
+.veu{position:fixed;inset:0;background:rgba(6,20,51,.45);z-index:80;display:none;place-items:center;padding:16px}
+.veu.vis{display:grid}
+.modal{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(6,20,51,.35);width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px}
+.modal h4{font-size:18px;margin-bottom:8px}
+.modal p{font-size:14px;color:var(--cinza);line-height:1.5;margin-bottom:12px}
+.modal .acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.modal img{max-width:100%;border:1px solid var(--borda);border-radius:10px;display:block}
+.modal pre{background:#0f1b33;color:#dfe8ff;border-radius:12px;font:12px/1.5 Consolas,monospace;padding:12px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.escolha label{border:1px solid var(--borda);border-radius:12px;padding:10px;font-size:14px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:90;max-width:92vw}
+.aviso.vis{display:block}.aviso.erro{background:var(--verm)}
+.so-estreito{display:none}
+/* tablet e telas menores */
+@media (max-width:1300px){.rotbt{display:none}:root{--lado:0px}.lado{position:fixed;left:0;top:60px;bottom:0;width:280px;transform:translateX(-105%);transition:transform .2s;box-shadow:10px 0 30px rgba(6,20,51,.2)}
+  body.menu .lado{transform:none}.local{display:none}}
+@media (min-width:1301px){.top .burg{display:none}}
+@media (max-width:980px){:root{--dir:0px}.alca{display:none}body.sem-dir .dir{display:flex}.dir{position:fixed;right:0;top:60px;bottom:0;width:min(380px,92vw);z-index:40;background:var(--fundo);padding:12px;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px rgba(6,20,51,.2)}
+  body.painel .dir{transform:none}.proto{display:none}}
+@media (max-width:980px) and (orientation:portrait){.visores.dois{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media (max-width:520px){.seg button{font-size:0;gap:0;padding:0 10px}.seg button svg{width:18px;height:18px}#btMarcar span,#btPainel span{display:none}.cab{padding:8px 8px 6px;gap:6px}.palco{margin:0 8px 8px}.cab h1{font-size:16px}.alvo>span:first-child,.alvo>span:nth-child(2){display:none}.alvo .seg button,.alterna .seg button{font-size:12px}}
+@media (max-width:620px){.marca span{display:none}.quem select{max-width:130px}.esp input{width:70px}}
+body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body.embutido .lado{display:none}body.embutido{--lado:0px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="burg" id="btMenu" aria-label="Revisões"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <img class="simb" src="../../marca/simbolo.png" alt="">
+    <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO DE DESENVOLVIMENTO</span></div>
+    <div class="local">Prévia e aprovação visual</div>
+    <span class="proto">PROTÓTIPO · DADOS FICTÍCIOS</span>
+    <label class="quem" title="Pessoa fictícia que está usando">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      <select id="selPessoa" aria-label="Pessoa"></select>
+    </label>
+  </header>
+
+  <nav class="lado" id="lado">
+    <h2>Telas para aprovar</h2>
+    <div class="rolo" id="listaRev"></div>
+    <div class="pe">Aprovação visual <b>não autoriza publicação</b>. Publicar continua sendo decisão do Renato, fora desta tela.</div>
+  </nav>
+
+  <main class="centro">
+    <div class="cab">
+      <div class="tt"><h1 id="tit">…</h1><div class="sub" id="sub"></div></div>
+      <div class="seg" id="modos" role="tablist" aria-label="Modo de visualização">
+        <button data-modo="marcar" class="on" title="Marcar a proposta (1)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg>Proposta</button>
+        <button data-modo="lado" title="Lado a lado (2)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/></svg>Lado a lado</button>
+        <button data-modo="alternar" title="Alternar entre versões (3)"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Alternar</button>
+      </div>
+      <button class="bt marcar" id="btMarcar" aria-pressed="false" title="Mostrar ou ocultar as ferramentas de marcação (M)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg><span>Marcar alterações</span></button>
+      <button class="bt" id="btTela" title="Tela cheia (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="rotbt">Tela cheia</span></button>
+      <button class="bt" id="btImportar" title="Importar print ou imagem (também: arrastar, ou colar com Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span class="rotbt">Importar imagem</span></button>
+      <button class="bt" id="btPainel" aria-pressed="true" title="Mostrar ou ocultar o painel de decisão e conversa"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span>Painel</span></button>
+      <input type="file" id="arquivo" accept="image/*" hidden>
+    </div>
+
+    <section class="palco" id="palco">
+      <div class="ferr" id="ferr" role="toolbar" aria-label="Ferramentas de marcação">
+        <button class="f" data-ferr="mao" title="Mover a imagem (H ou segurar espaço)"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V5.5a1.5 1.5 0 013 0V14a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4.5a1.5 1.5 0 012.5-1.5L8 15"/></svg></button>
+        <button class="f on" data-ferr="caneta" title="Caneta livre (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg></button>
+        <button class="f" data-ferr="seta" title="Seta (A)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg></button>
+        <button class="f" data-ferr="retangulo" title="Retângulo (R)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg></button>
+        <button class="f" data-ferr="circulo" title="Círculo (C)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7"/></svg></button>
+        <button class="f" data-ferr="texto" title="Texto (T)"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+        <button class="f" data-ferr="borracha" title="Borracha (E) · ponta de borracha da caneta também apaga"><svg viewBox="0 0 24 24"><path d="M8 20h12M5 15l9-9 5 5-8 8H8l-3-3z"/><path d="M10 10l5 5"/></svg></button>
+        <span class="sep"></span>
+        <span id="cores"></span>
+        <input type="color" class="corlivre" id="corLivre" value="#e53935" title="Outra cor">
+        <label class="esp" title="Espessura">
+          <i id="espVer"></i><input type="range" id="esp" min="1" max="24" value="4" aria-label="Espessura"><span id="espN">4</span>
+        </label>
+        <span class="sep"></span>
+        <button class="f" id="btDesf" title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+        <button class="f" id="btRef" title="Refazer (Ctrl+Shift+Z ou Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+        <span class="alvo" id="alvoBar"><span class="sep"></span><span>Marcar em</span><span class="seg"><button data-alvo="atual">Tela atual</button><button data-alvo="proposta" class="on">Proposta</button></span></span>
+      </div>
+      <div class="zoomf" id="zoomf" role="toolbar" aria-label="Zoom">
+        <button class="f" id="btMenos" title="Afastar (−)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+        <button class="f zoom" id="btZoom" title="Ajustar à tela (0)">100%</button>
+        <button class="f" id="btMais" title="Aproximar (+)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+        <button class="f dedo" id="btDedo" title="O que o dedo faz na tela de toque"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v6M12 10a1.5 1.5 0 013 0v1M15 11a1.5 1.5 0 013 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L9 14"/></svg><span id="dedoTxt">Dedo desenha</span></button>
+      </div>
+      <div class="visores" id="visores"></div>
+      <div class="alterna" id="alterna"><div class="seg"><button data-alt="atual">Versão atual</button><button data-alt="proposta" class="on">Proposta</button></div></div>
+      <button class="bt sair-cheia" id="btSairCheia"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Sair da tela cheia</button>
+      <div class="soltar" id="soltar">Solte a imagem para importar</div>
+      <input class="txtin" id="txtIn" hidden placeholder="Escreva e tecle Enter">
+    </section>
+  </main>
+
+  <aside class="dir" id="dir">
+    <div class="alca" id="alcaDir" role="separator" aria-orientation="vertical" aria-label="Largura do painel (setas ajustam)" tabindex="0"></div>
+    <div class="card" data-card="decisao">
+      <h3><button class="abre" data-abre="decisao" aria-expanded="true">Decisão</button> <span class="selo" id="seloEstado">…</span></h3>
+      <div class="info" id="infoVersao"></div>
+      <div class="decisoes">
+        <button class="dbt ap" id="btAprovar"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Aprovar</button>
+        <textarea id="nota" placeholder="O que ajustar, ou por que rejeitar (obrigatório para ajustes e rejeição)"></textarea>
+        <button class="dbt aj" id="btAjustes"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg>Solicitar ajustes</button>
+        <button class="dbt rj" id="btRejeitar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Rejeitar</button>
+      </div>
+      <div class="linha2">
+        <button class="bt pri" id="btEnviar" title="Gera a imagem com as marcações (sem mexer no original) e anexa na conversa"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg>Enviar imagem marcada</button>
+        <button class="bt" id="btVoltar" title="Voltar para a proposta anterior"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-4"/></svg>Versão anterior</button>
+      </div>
+      <button class="bt" id="btAvancar" style="width:100%;margin-top:8px;display:none">Ir para a proposta mais nova</button>
+      <div class="autores" id="autores"></div>
+    </div>
+    <div class="card" data-card="conversa" id="cardConversa">
+      <h3><button class="abre" data-abre="conversa" aria-expanded="true">Conversa</button> <span class="selo" id="nCom">0</span></h3>
+      <ul class="lst conversa" id="listaMsg"></ul>
+      <div class="anexo" id="anexoImg" hidden><img id="anexoImgV" alt="imagem marcada anexada"><div class="ai"><b>Imagem marcada</b><span id="anexoImgInfo"></span></div><button class="x" id="anexoImgX" aria-label="Tirar a imagem">✕</button></div>
+      <div class="anexo" id="anexoAud" hidden><audio id="anexoAudV" controls></audio><button class="x" id="anexoAudX" aria-label="Tirar o áudio">✕</button></div>
+      <textarea id="novoMsg" placeholder="Escreva para o desenvolvedor…"></textarea>
+      <div class="compor">
+        <button class="bt" id="btAnexar" title="Anexar a imagem com as marcações da tela em foco"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span>Imagem marcada</span></button>
+        <button class="bt" id="btGravar" title="Gravar áudio (até 5 min)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span id="gravarTxt">Gravar áudio</span></button>
+        <button class="bt pri" id="btMandar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg><span>Enviar</span></button>
+      </div>
+      <div class="rasc" id="rascInfo" aria-live="polite"></div>
+    </div>
+    <div class="card pub" data-card="publicacao">
+      <h3><button class="abre" data-abre="publicacao" aria-expanded="true">Publicação</button> <span class="selo no">Bloqueada aqui</span></h3>
+      <div class="trava"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>A aprovação visual é separada da publicação. Aprovar aqui registra só o aceite da tela: não publica, não implanta, não ativa e não faz merge. Publicar continua sendo decisão do Renato, fora desta tela.</span></div>
+    </div>
+    <div class="card" data-card="historico">
+      <h3><button class="abre" data-abre="historico" aria-expanded="true">Histórico</button> <span class="selo" id="seloCadeia">…</span></h3>
+      <ul class="lst" id="listaHist"></ul>
+    </div>
+    <div class="card" data-card="integracao">
+      <h3><button class="abre" data-abre="integracao" aria-expanded="true">Integração</button></h3>
+      <div class="info">Pacote <b>sol.aprovacao-visual/1</b> pronto para os painéis móveis (D7) e o fluxo de desenvolvimento (D8). Nada é enviado: só gerado aqui.</div>
+      <button class="bt" id="btPacote" style="width:100%">Ver pacote de integração</button>
+    </div>
+  </aside>
+</div>
+
+<div class="veu" id="veu"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="aviso" id="aviso" role="status"></div>
+
+<script src="aprovacao-core.js"></script>
+<script src="dados-ficticios.js"></script>
+<script>
+(function () {
+  "use strict";
+  const C = window.AprovacaoCore, D = window.DadosFicticios;
+  const $ = (id) => document.getElementById(id);
+  // ---- modo Estúdio (D7, SOL v12): dentro do Estúdio com login real, nada de dados fictícios ----
+  // O Estúdio (index.html) publica window.SOL_VISUAL = { modo: "estudio"|"demonstracao", pessoa: {id, nome} }.
+  const VIS = (() => { try { return window.parent !== window ? window.parent.SOL_VISUAL || null : null; } catch (_) { return null; } })();
+  const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
+  const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
+  if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
+
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
+  const CORES = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#2f6bff", "#0f1b33"];
+  const q = new URLSearchParams(location.search);
+  if (q.get("novo") === "1") try { localStorage.removeItem(CHAVE); localStorage.removeItem("sol-d6-rascunhos-v1"); } catch (_) {}
+  if (q.get("embutido") === "1") document.body.classList.add("embutido");
+
+  // ---------- SHA-256 da imagem original (prova de que não muda) ----------
+  async function sha256(txt) {
+    try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)); return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+    catch (_) { return "fnv:" + C.fnv(txt); }
+  }
+  const pessoa = (id) => (REAL && id === REAL.id ? REAL : D.pessoas.find((p) => p.id === id)) || { id, nome: id, cor: "#8a97b2", rotulo: "" };
+  const PARTICIPANTES = () => (ESTUDIO ? { [REAL.id]: "revisor" } : { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" });
+  const inicial = (id) => esc(pessoa(id).nome[0] || "?");
+  const hora = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (_) { return iso; } };
+
+  // ---------- estado da tela ----------
+  const T = { revs: {}, ativa: null, eu: ESTUDIO ? REAL.id : q.get("como") || "ana", modo: q.get("modo") || "marcar", alt: "proposta",
+    ferr: "caneta", cor: CORES[0], esp: 4, dedoDesenha: true, penVista: false, espaco: false, visorAtivo: 0,
+    marcando: q.get("ferramentas") === "1", alvo: "proposta", pend: { img: null, audio: null } };
+  const r = () => T.revs[T.ativa];
+  const tic = () => { if (r()) r().estado.relogio = new Date().toISOString(); };
+
+  async function semear() {
+    if (ESTUDIO) {   // modo Estúdio: começa com uma revisão vazia do projeto aberto; as telas entram por print, captura ou importação
+      const proj = (VIS.projeto && String(VIS.projeto)) || "Estúdio";
+      T.revs["REV-0001"] = C.criarRevisao({ id: "REV-0001", titulo: "Revisão visual · " + proj, projeto: proj, criado_por: REAL.id, participantes: PARTICIPANTES() });
+      return;
+    }
+    for (const def of D.revisoes) {
+      const rev = C.criarRevisao({ id: def.id, titulo: def.titulo, projeto: def.projeto, criado_por: "bruno",
+        participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" }, relogio: "2026-12-20T09:00:00-03:00" });
+      for (const v of def.versoes) { rev.avancarRelogio(7); rev.importarVersao("bruno", { ...v, hash: await sha256(v.imagem), origem: "dados fictícios" }); }
+      rev.avancarRelogio(2); rev.enviarMensagem("bruno", { texto: def.comentario });
+      T.revs[def.id] = rev;
+    }
+  }
+  function salvar() {
+    try { const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar(); localStorage.setItem(CHAVE, JSON.stringify(o)); }
+    catch (e) { aviso("Não deu para guardar no navegador (imagem grande?). O trabalho continua nesta aba.", true); }
+  }
+  function carregar() {
+    try {
+      const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return false;
+      for (const k in o.revs) T.revs[k] = C.abrirRevisao(o.revs[k]);
+      T.ativa = o.ativa; if (!q.get("como") && !ESTUDIO) T.eu = o.eu || T.eu; return true;
+    } catch (e) { aviso("Dados salvos recusados: " + (e.motivo || e.message), true); T.revs = {}; return false; }
+  }
+
+  // ---------- imagens ----------
+  const imgs = new Map();
+  function imagem(v) {
+    if (!v) return null;
+    let im = imgs.get(v.id);
+    if (!im) { im = new Image(); im.onload = () => { visores.forEach((vz) => { if (vz.vid === v.id && !vz.ajustado) vz.ajustar(); }); pedirDesenho(); }; im.src = v.imagem; imgs.set(v.id, im); }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+
+  // ---------- visores (canvas com zoom, movimento e marcação) ----------
+  let visores = [];
+  class Visor {
+    constructor(lado) {
+      this.lado = lado; this.vista = { z: 1, x: 0, y: 0 }; this.ajustado = false; this.vid = null;
+      this.el = document.createElement("div"); this.el.className = "visor"; this.el.dataset.lado = lado;
+      this.rot = document.createElement("div"); this.rot.className = "rot";
+      this.cv = document.createElement("canvas"); this.ctx = this.cv.getContext("2d");
+      this.el.append(this.rot, this.cv);
+      this.dedos = new Map(); this.acao = null; this.rascunho = null; this.apagando = new Set();
+      ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"].forEach((n) => this.cv.addEventListener(n, (e) => this[n](e)));
+      this.cv.addEventListener("wheel", (e) => this.roda(e), { passive: false });
+      this.cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+    get versao() { return r().versao(this.vid); }
+    medir() { const b = this.el.getBoundingClientRect(), d = window.devicePixelRatio || 1; this.w = b.width; this.h = b.height; this.cv.width = Math.max(1, Math.round(b.width * d)); this.cv.height = Math.max(1, Math.round(b.height * d)); this.dpr = d; }
+    ajustar() {
+      const im = imagem(this.versao); if (!im || !this.w) return;
+      const z = Math.min((this.w - 32) / im.naturalWidth, (this.h - 32) / im.naturalHeight);
+      this.vista = { z, x: (this.w - im.naturalWidth * z) / 2, y: (this.h - im.naturalHeight * z) / 2 }; this.ajustado = true; this.mexido = false;
+    }
+    paraImagem(cx, cy) { const b = this.cv.getBoundingClientRect(); return [(cx - b.left - this.vista.x) / this.vista.z, (cy - b.top - this.vista.y) / this.vista.z]; }
+    zoomEm(fator, sx, sy) {
+      const v = this.vista, z = Math.min(12, Math.max(0.05, v.z * fator)), k = z / v.z;
+      this.vista = { z, x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k }; this.mexido = true; sincronizar(this);
+    }
+    desenhar() {
+      const c = this.ctx, v = this.vista; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h);
+      const vs = this.versao; this.rot.textContent = vs ? vs.rotulo : "—"; this.rot.classList.toggle("prop", vs?.papel === "proposta");
+      const im = imagem(vs); if (!im) return;
+      c.save(); c.translate(v.x, v.y); c.scale(v.z, v.z);
+      c.shadowColor = "rgba(6,20,51,.18)"; c.shadowBlur = 18 / v.z; c.fillStyle = "#fff"; c.fillRect(0, 0, im.naturalWidth, im.naturalHeight); c.shadowBlur = 0;
+      c.drawImage(im, 0, 0);
+      for (const f of r().marcas(this.vid)) { if (this.apagando.has(f.id)) { c.globalAlpha = 0.18; C.desenharForma(c, f); c.globalAlpha = 1; } else C.desenharForma(c, f); }
+      if (this.rascunho) C.desenharForma(c, this.rascunho);
+      c.restore();
+    }
+    toquesAtivos() { return [...this.dedos.values()].filter((d) => d.tipo === "touch"); }
+    pointerdown(e) {
+      ativarVisor(this);
+      try { this.cv.setPointerCapture(e.pointerId); } catch (_) {}
+      if (e.pointerType === "pen" && !T.penVista) { T.penVista = true; T.dedoDesenha = false; atualizarDedo(); aviso("S Pen detectada: a caneta desenha e o dedo move e amplia (palma ignorada)."); }
+      this.dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, tipo: e.pointerType });
+      const toques = this.toquesAtivos();
+      if (e.pointerType === "touch" && toques.length >= 2) { // pinça: cancela o traço do primeiro dedo
+        this.rascunho = null; this.apagando.clear(); this.iniciarPinca(toques); pedirDesenho(); return;
+      }
+      if (this.acao) return;
+      const podeMarcar = r().pode(T.eu, "marcar") && T.marcando;
+      const borrachaDaCaneta = e.pointerType === "pen" && ((e.buttons & 32) || e.button === 5);
+      const botaoLateral = e.pointerType === "pen" && (e.buttons & 2);
+      const mover = T.ferr === "mao" || T.espaco || e.button === 1 || (e.pointerType === "mouse" && e.button === 2) ||
+        (e.pointerType === "touch" && !T.dedoDesenha) || !podeMarcar;
+      if (T.marcando && !r().pode(T.eu, "marcar") && T.ferr !== "mao" && e.pointerType !== "touch") aviso(`${pessoa(T.eu).nome} só pode ver e mover a imagem.`);
+      const [ix, iy] = this.paraImagem(e.clientX, e.clientY);
+      if (mover) { this.acao = { tipo: "mover", id: e.pointerId, sx: e.clientX, sy: e.clientY, v0: { ...this.vista } }; this.el.classList.add("mao"); return; }
+      if (borrachaDaCaneta || botaoLateral || T.ferr === "borracha") { this.acao = { tipo: "apagar", id: e.pointerId }; this.apagarEm(ix, iy); return; }
+      if (T.ferr === "texto") { e.preventDefault(); abrirTexto(this, e.clientX, e.clientY, ix, iy); return; }
+      const esp = Math.max(C.ESPESSURA_MIN, Math.min(C.ESPESSURA_MAX, T.esp / this.vista.z));
+      const p = [ix, iy, e.pointerType === "pen" ? e.pressure || 0.5 : null];
+      this.rascunho = { tipo: T.ferr, cor: T.cor, espessura: +esp.toFixed(2), pontos: T.ferr === "caneta" ? [p] : [[ix, iy], [ix, iy]] };
+      this.acao = { tipo: "desenhar", id: e.pointerId }; pedirDesenho();
+    }
+    iniciarPinca(t) {
+      const [a, b] = t, b0 = this.cv.getBoundingClientRect();
+      this.acao = { tipo: "pinca", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: [(a.x + b.x) / 2 - b0.left, (a.y + b.y) / 2 - b0.top], v0: { ...this.vista } };
+    }
+    pointermove(e) {
+      const d = this.dedos.get(e.pointerId); if (d) { d.x = e.clientX; d.y = e.clientY; }
+      const a = this.acao; if (!a) return;
+      if (a.tipo === "pinca") {
+        const t = this.toquesAtivos(); if (t.length < 2) return;
+        const b0 = this.cv.getBoundingClientRect(), dist = Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y), m = [(t[0].x + t[1].x) / 2 - b0.left, (t[0].y + t[1].y) / 2 - b0.top];
+        const z = Math.min(12, Math.max(0.05, a.v0.z * dist / a.d0)), k = z / a.v0.z;
+        this.vista = { z, x: m[0] - (a.m0[0] - a.v0.x) * k, y: m[1] - (a.m0[1] - a.v0.y) * k }; this.mexido = true; sincronizar(this); pedirDesenho(); return;
+      }
+      if (a.id !== e.pointerId) return;
+      if (a.tipo === "mover") { this.vista = { ...a.v0, x: a.v0.x + e.clientX - a.sx, y: a.v0.y + e.clientY - a.sy }; this.mexido = true; sincronizar(this); pedirDesenho(); return; }
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) {
+        const [ix, iy] = this.paraImagem(ev.clientX, ev.clientY);
+        if (a.tipo === "apagar") this.apagarEm(ix, iy);
+        else if (this.rascunho?.tipo === "caneta") { const ult = this.rascunho.pontos.at(-1); if (Math.hypot(ult[0] - ix, ult[1] - iy) * this.vista.z >= 1.2) this.rascunho.pontos.push([+ix.toFixed(1), +iy.toFixed(1), ev.pointerType === "pen" ? ev.pressure || 0.5 : null]); }
+        else if (this.rascunho) this.rascunho.pontos[1] = [ix, iy];
+      }
+      pedirDesenho();
+    }
+    apagarEm(ix, iy) {
+      const raio = (T.esp * 2 + 6) / this.vista.z;
+      for (const f of r().marcas(this.vid)) if (C.tocaForma(f, ix, iy, raio)) this.apagando.add(f.id);
+      pedirDesenho();
+    }
+    pointerup(e) {
+      this.dedos.delete(e.pointerId);
+      const a = this.acao; if (!a) return;
+      if (a.tipo === "pinca") { if (this.toquesAtivos().length < 2) this.acao = null; return; }
+      if (a.id !== e.pointerId) return;
+      this.acao = null; this.el.classList.toggle("mao", T.ferr === "mao");
+      try {
+        tic();
+        if (a.tipo === "apagar" && this.apagando.size) { r().apagar(T.eu, this.vid, [...this.apagando]); depoisDeMudar("apagou"); }
+        if (a.tipo === "desenhar" && this.rascunho) {
+          const f = this.rascunho; this.rascunho = null;
+          const [p0, p1] = [f.pontos[0], f.pontos.at(-1)];
+          const pequeno = f.tipo !== "caneta" && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * this.vista.z < 4;
+          if (!pequeno) { if (f.tipo === "caneta") f.pontos = f.pontos.map((p) => (p[2] == null ? [p[0], p[1]] : p)); r().marcar(T.eu, this.vid, f); depoisDeMudar("marcou"); }
+        }
+      } catch (err) { aviso(err.motivo || err.message, true); }
+      this.apagando.clear(); this.rascunho = null; pedirDesenho();
+    }
+    pointercancel(e) { this.dedos.delete(e.pointerId); if (this.acao && (this.acao.id === e.pointerId || this.acao.tipo === "pinca")) { this.acao = null; this.rascunho = null; this.apagando.clear(); pedirDesenho(); } }
+    lostpointercapture(e) { if (this.acao && this.acao.id === e.pointerId) this.pointerup(e); }
+    roda(e) {
+      e.preventDefault(); const b = this.cv.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0 && !e.shiftKey && e.deltaMode === 0 && Math.abs(e.deltaX) < 1) this.zoomEm(Math.exp(-e.deltaY * 0.0018), e.clientX - b.left, e.clientY - b.top);
+      else { this.vista.x -= e.deltaX || (e.shiftKey ? e.deltaY : 0); this.vista.y -= e.shiftKey ? 0 : e.deltaY; this.mexido = true; sincronizar(this); }
+      pedirDesenho();
+    }
+  }
+  function sincronizar(origem) { if (T.modo === "lado") visores.forEach((v) => { if (v !== origem) { v.vista = { ...origem.vista }; v.ajustado = true; v.mexido = origem.mexido; } }); atualizarZoom(); }
+  function ativarVisor(v) { T.visorAtivo = visores.indexOf(v); visores.forEach((x) => x.el.classList.toggle("ativo", x === v && visores.length > 1)); atualizarBotoes(); }
+  const visorAtivo = () => visores[T.visorAtivo] || visores[0];
+  let pedido = false;
+  function pedirDesenho() { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; visores.forEach((v) => v.desenhar()); }); }
+
+  function montarVisores() {
+    const box = $("visores"); box.innerHTML = ""; const s = r().estado;
+    const ids = T.modo === "lado" ? [s.atual, s.proposta] : T.modo === "alternar" ? [T.alt === "atual" ? s.atual : s.proposta] : [T.alvo === "atual" && s.atual ? s.atual : s.proposta];
+    $("alvoBar").classList.toggle("vis", T.modo === "marcar" && !!s.atual);
+    document.querySelectorAll("[data-alvo]").forEach((b) => b.classList.toggle("on", b.dataset.alvo === T.alvo));
+    const antigos = visores; visores = ids.map((vid, i) => { const v = antigos[i] || new Visor(i); v.vid = vid; v.ajustado = false; return v; });
+    box.classList.toggle("dois", visores.length === 2);
+    visores.forEach((v) => { box.append(v.el); v.el.classList.toggle("mao", T.ferr === "mao"); });
+    T.visorAtivo = Math.min(T.visorAtivo, visores.length - 1); if (T.modo === "lado") T.visorAtivo = 1;
+    requestAnimationFrame(() => { visores.forEach((v) => { v.medir(); v.ajustar(); }); ativarVisor(visorAtivo()); pedirDesenho(); atualizarZoom(); reabrirTexto(); });
+  }
+  new ResizeObserver(() => { visores.forEach((v) => { const z = v.vista, w0 = v.w, h0 = v.h; v.medir(); if (!v.ajustado || !v.mexido) v.ajustar(); else if (w0) { v.vista = { ...z, x: z.x + (v.w - w0) / 2, y: z.y + (v.h - h0) / 2 }; } }); pedirDesenho(); avisarHost("redimensionou", { largura: innerWidth, altura: innerHeight }); }).observe($("visores"));
+
+  // ---------- texto sobre a imagem ----------
+  function abrirTexto(vz, cx, cy, ix, iy) {
+    const inp = $("txtIn"), b = $("palco").getBoundingClientRect();
+    inp.hidden = false; inp.value = ""; inp.style.left = Math.min(cx - b.left, b.width - 180) + "px"; inp.style.top = (cy - b.top - 18) + "px";
+    inp.style.color = T.cor; inp._alvo = { vz, ix, iy }; setTimeout(() => inp.focus(), 0);
+  }
+  function reabrirTexto() { // texto que estava sendo escrito volta ao mesmo ponto
+    const t = T.textoPendente; if (!t) return; T.textoPendente = null;
+    const vz = visores.find((v) => v.vid === t.vid); if (!vz) return;
+    const b = vz.cv.getBoundingClientRect(); abrirTexto(vz, b.left + vz.vista.x + t.ix * vz.vista.z, b.top + vz.vista.y + t.iy * vz.vista.z, t.ix, t.iy);
+    $("txtIn").value = t.valor;
+  }
+  function fecharTexto(gravar) {
+    const inp = $("txtIn"); if (inp.hidden) return; const a = inp._alvo; inp.hidden = true;
+    if (!gravar || !inp.value.trim()) return;
+    try { tic(); const tam = Math.max(12, (14 + T.esp * 2.5) / a.vz.vista.z);
+      r().marcar(T.eu, a.vz.vid, { tipo: "texto", cor: T.cor, espessura: Math.min(C.ESPESSURA_MAX, Math.max(1, T.esp / a.vz.vista.z)), tamanho: +tam.toFixed(1), texto: inp.value, pontos: [[a.ix, a.iy]] });
+      depoisDeMudar("marcou"); } catch (e) { aviso(e.motivo || e.message, true); }
+    guardarRascunho();
+  }
+  $("txtIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fecharTexto(true); } if (e.key === "Escape") fecharTexto(false); e.stopPropagation(); });
+  $("txtIn").addEventListener("blur", () => fecharTexto(true));
+
+  // ---------- barra de ferramentas ----------
+  $("cores").innerHTML = CORES.map((c) => `<button class="cor" data-cor="${c}" style="background:${c}" title="Cor ${c}" aria-label="Cor ${c}"></button>`).join("");
+  function escolherFerr(f) { T.ferr = f; document.querySelectorAll("[data-ferr]").forEach((b) => b.classList.toggle("on", b.dataset.ferr === f)); visores.forEach((v) => v.el.classList.toggle("mao", f === "mao" || !T.marcando)); guardarRascunho(); }
+  function escolherCor(c) { T.cor = c.toLowerCase(); guardarRascunho(); document.querySelectorAll("[data-cor]").forEach((b) => b.classList.toggle("on", b.dataset.cor === T.cor)); $("corLivre").value = T.cor; $("espVer").style.background = T.cor; }
+  function escolherEsp(n) { T.esp = +n; guardarRascunho(); $("esp").value = n; $("espN").textContent = n; const d = Math.min(18, Math.max(3, n)); Object.assign($("espVer").style, { width: d + "px", height: d + "px" }); }
+  document.querySelectorAll("[data-ferr]").forEach((b) => b.addEventListener("click", () => escolherFerr(b.dataset.ferr)));
+  $("cores").addEventListener("click", (e) => { const b = e.target.closest("[data-cor]"); if (b) escolherCor(b.dataset.cor); });
+  $("corLivre").addEventListener("input", (e) => escolherCor(e.target.value));
+  $("esp").addEventListener("input", (e) => escolherEsp(e.target.value));
+  function atualizarDedo() { $("dedoTxt").textContent = T.dedoDesenha ? "Dedo desenha" : "Dedo move"; $("btDedo").classList.toggle("on", !T.dedoDesenha); }
+  $("btDedo").addEventListener("click", () => { T.dedoDesenha = !T.dedoDesenha; atualizarDedo(); });
+  const desfazer = () => { try { tic(); if (r().desfazer(T.eu, visorAtivo().vid)) depoisDeMudar(); } catch (e) { aviso(e.motivo, true); } };
+  const refazer = () => { try { tic(); if (r().refazer(T.eu, visorAtivo().vid)) depoisDeMudar(); } catch (e) { aviso(e.motivo, true); } };
+  $("btDesf").addEventListener("click", desfazer); $("btRef").addEventListener("click", refazer);
+  const zoomCentro = (f) => { const v = visorAtivo(); v.zoomEm(f, v.w / 2, v.h / 2); pedirDesenho(); };
+  $("btMais").addEventListener("click", () => zoomCentro(1.25)); $("btMenos").addEventListener("click", () => zoomCentro(0.8));
+  $("btZoom").addEventListener("click", () => { visores.forEach((v) => v.ajustar()); pedirDesenho(); atualizarZoom(); });
+  function atualizarZoom() { const v = visorAtivo(); if (v) $("btZoom").textContent = Math.round(v.vista.z * 100) + "%"; }
+
+  // ---------- modos de comparação e tela cheia ----------
+  function escolherModo(m) { T.modo = m; document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === m)); $("alterna").classList.toggle("vis", m === "alternar"); montarVisores(); avisarHost("modo", { modo: m }); guardarRascunho(); }
+  document.querySelectorAll("[data-alvo]").forEach((b) => b.addEventListener("click", () => { T.alvo = b.dataset.alvo; montarVisores(); guardarRascunho(); }));
+  function marcarAlteracoes(ligar) {
+    T.marcando = ligar == null ? !T.marcando : !!ligar;
+    document.body.classList.toggle("marcando", T.marcando); $("btMarcar").setAttribute("aria-pressed", String(T.marcando));
+    visores.forEach((v) => v.el.classList.toggle("mao", !T.marcando || T.ferr === "mao"));
+    requestAnimationFrame(() => { visores.forEach((v) => v.medir()); pedirDesenho(); });
+    guardarRascunho(); avisarHost("ferramentas", { ligado: T.marcando });
+  }
+  $("btMarcar").addEventListener("click", () => marcarAlteracoes());
+  document.querySelectorAll("[data-modo]").forEach((b) => b.addEventListener("click", () => escolherModo(b.dataset.modo)));
+  function alternar(para) {
+    T.alt = para || (T.alt === "atual" ? "proposta" : "atual");
+    document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === T.alt));
+    const v = visores[0], s = r().estado; if (!v) return; v.vid = T.alt === "atual" ? s.atual : s.proposta; pedirDesenho(); atualizarBotoes(); // mesmo zoom e posição: compara o mesmo ponto
+  }
+  document.querySelectorAll("[data-alt]").forEach((b) => b.addEventListener("click", () => alternar(b.dataset.alt)));
+  function telaCheia() {
+    const p = $("palco");
+    if (document.fullscreenElement || p.classList.contains("cheia")) { if (document.fullscreenElement) document.exitFullscreen(); p.classList.remove("cheia"); return; }
+    if (p.requestFullscreen) p.requestFullscreen().catch(() => p.classList.add("cheia")); else p.classList.add("cheia");
+  }
+  $("btTela").addEventListener("click", telaCheia); $("btSairCheia").addEventListener("click", telaCheia);
+
+  // ---------- importar prints e imagens ----------
+  $("btImportar").addEventListener("click", () => { if (!r().pode(T.eu, "importar")) return aviso(`${pessoa(T.eu).nome} não pode importar imagens.`, true); $("arquivo").click(); });
+  $("arquivo").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) lerArquivo(f); });
+  function lerArquivo(f) {
+    if (!/^image\//.test(f.type)) return aviso("Isso não é uma imagem (use PNG, JPG, WEBP ou SVG).", true);
+    if (f.size > 25 * 1024 * 1024) return aviso("Imagem acima de 25 MB.", true);
+    const fr = new FileReader(); fr.onload = () => perguntarImportacao(fr.result, f.name); fr.readAsDataURL(f);
+  }
+  function perguntarImportacao(dataUrl, nome) {
+    const n = r().estado.propostas.length + 1;
+    modal(`<h4>Importar imagem</h4><p>A imagem original fica guardada sem alteração (com SHA-256). As marcações ficam numa camada separada.</p>
+      <img src="${esc(dataUrl)}" alt="prévia"><p style="margin-top:10px"><b>${esc(nome || "imagem colada")}</b></p>
+      <div class="escolha"><label><input type="radio" name="papel" value="proposta" checked> Nova proposta (Proposta ${n})</label><label><input type="radio" name="papel" value="atual"> Versão atual (em uso)</label></div>
+      <div class="acoes"><button class="bt" data-fechar>Cancelar</button><button class="bt pri" id="mImp">Importar</button></div>`);
+    $("mImp").addEventListener("click", async () => {
+      const papel = document.querySelector('input[name="papel"]:checked').value;
+      try {
+        const im = new Image(); im.src = dataUrl; await im.decode().catch(() => {});
+        tic(); const v = r().importarVersao(T.eu, { papel, imagem: dataUrl, hash: await sha256(dataUrl), largura: im.naturalWidth || null, altura: im.naturalHeight || null,
+          rotulo: papel === "atual" ? "Versão atual (importada)" : `Proposta ${n}`, origem: nome || "colada" });
+        fecharModal(); depoisDeMudar("importou"); montarVisores(); aviso(`${v.rotulo} importada.`);
+      } catch (e) { aviso(e.motivo || e.message, true); }
+    });
+  }
+  const palco = $("palco");
+  palco.addEventListener("dragover", (e) => { e.preventDefault(); $("soltar").classList.add("vis"); });
+  palco.addEventListener("dragleave", (e) => { if (e.target === $("soltar")) $("soltar").classList.remove("vis"); });
+  palco.addEventListener("drop", (e) => { e.preventDefault(); $("soltar").classList.remove("vis"); const f = e.dataTransfer.files[0]; if (f) { if (!r().pode(T.eu, "importar")) return aviso("Sem permissão para importar.", true); lerArquivo(f); } });
+  document.addEventListener("paste", (e) => {
+    if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (it) { e.preventDefault(); if (!r().pode(T.eu, "importar")) return aviso("Sem permissão para importar.", true); lerArquivo(it.getAsFile()); }
+  });
+
+  // ---------- decisão, envio, versões ----------
+  function decidir(dec) {
+    const nota = $("nota").value.trim();
+    if (dec !== "aprovar" && !nota) { $("nota").focus(); return aviso(dec === "rejeitar" ? "Escreva por que está rejeitando." : "Escreva o que precisa ajustar.", true); }
+    const nomes = { aprovar: "Aprovar a proposta", solicitar_ajustes: "Solicitar ajustes", rejeitar: "Rejeitar a proposta" };
+    const s = r().estado, v = r().versao(s.proposta), nm = r().marcas(s.proposta).length;
+    modal(`<h4>${nomes[dec]}?</h4><p><b>${esc(v.rotulo)}</b> de “${esc(s.titulo)}” · ${nm} marcação(ões).${nota ? "<br>Nota: " + esc(nota) : ""}</p>
+      <div class="trava"><span>${dec === "aprovar" ? "É só o aceite visual. Não publica, não implanta e não faz merge." : "A decisão fica no histórico com sua autoria e a imagem original intacta."}</span></div>
+      <div class="acoes"><button class="bt" data-fechar>Voltar</button><button class="bt pri" id="mOk">Confirmar</button></div>`);
+    $("mOk").addEventListener("click", () => {
+      try { tic(); const d = r().decidir(T.eu, dec, { nota }); $("nota").value = ""; fecharModal(); depoisDeMudar("decidiu");
+        avisarHost("decisao", { revisao: s.id, decisao: d.decisao, versao: d.versao, publicacao_autorizada: false }); aviso(C.ROTULO_ESTADO[d.estado] + " — registrado."); }
+      catch (e) { fecharModal(); aviso(e.motivo || e.message, true); }
+    });
+  }
+  $("btAprovar").addEventListener("click", () => decidir("aprovar"));
+  $("btAjustes").addEventListener("click", () => decidir("solicitar_ajustes"));
+  $("btRejeitar").addEventListener("click", () => decidir("rejeitar"));
+  $("btVoltar").addEventListener("click", () => { try { tic(); const v = r().voltarVersaoAnterior(T.eu); depoisDeMudar(); montarVisores(); aviso("Voltou para " + v.rotulo + ". Nada foi apagado."); } catch (e) { aviso(e.motivo, true); } });
+  $("btAvancar").addEventListener("click", () => { try { tic(); const v = r().avancarVersao(T.eu); depoisDeMudar(); montarVisores(); aviso("Agora em " + v.rotulo + "."); } catch (e) { aviso(e.motivo, true); } });
+
+  async function achatada(vid) { // original + camada de marcações, na resolução da imagem original
+    const v = r().versao(vid), im = imagem(v); if (!im) throw new Error("imagem ainda carregando");
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0);
+    r().marcas(vid).forEach((f) => C.desenharForma(c, f)); return cv.toDataURL("image/png");
+  }
+  async function anexarMarcada() {
+    const vid = visorAtivo().vid;
+    try {
+      if (!r().pode(T.eu, "enviar")) throw new Error(`${pessoa(T.eu).nome} não pode enviar imagens.`);
+      const png = await achatada(vid), h = await sha256(png);
+      T.pend.img = { png, hash: h, vid }; mostrarAnexos(); guardarRascunho();
+      abrirCard("conversa"); if (matchMedia("(max-width:980px)").matches) document.body.classList.add("painel");
+      document.body.classList.remove("sem-dir"); $("btPainel").setAttribute("aria-pressed", "true");
+      $("cardConversa").scrollIntoView({ block: "nearest" }); $("novoMsg").focus();
+      aviso("Imagem marcada anexada. Escreva ou grave um áudio e toque Enviar.");
+    } catch (err) { aviso(err.motivo || err.message, true); }
+  }
+  $("btEnviar").addEventListener("click", anexarMarcada); $("btAnexar").addEventListener("click", anexarMarcada);
+  function mostrarAnexos() {
+    const im = T.pend.img, au = T.pend.audio;
+    $("anexoImg").hidden = !im; if (im) { $("anexoImgV").src = im.png; $("anexoImgInfo").textContent = `${r().versao(im.vid)?.rotulo || ""} · ${r().marcas(im.vid).length} marcação(ões)`; }
+    $("anexoAud").hidden = !au; if (au) $("anexoAudV").src = au.dados;
+  }
+  $("anexoImgX").addEventListener("click", () => { T.pend.img = null; mostrarAnexos(); guardarRascunho(); });
+  $("anexoAudX").addEventListener("click", () => { T.pend.audio = null; mostrarAnexos(); guardarRascunho(); });
+
+  // gravação de áudio (S Pen e tablet: o botão é grande; no visualizador sem microfone avisa e segue sem áudio)
+  let grav = null;
+  $("btGravar").addEventListener("click", async () => {
+    if (grav) { grav.rec.stop(); return; }
+    if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return aviso("Este navegador não grava áudio. Escreva a mensagem.", true);
+    let fluxo; try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return aviso("Microfone não liberado aqui. Escreva a mensagem ou abra fora do visualizador.", true); }
+    const partes = [], rec = new MediaRecorder(fluxo), t0 = Date.now();
+    grav = { rec, t: setInterval(() => { const sg = Math.round((Date.now() - t0) / 1000); $("gravarTxt").textContent = `Parar ${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, "0")}`; if (sg >= 300) rec.stop(); }, 250) };
+    $("btGravar").classList.add("gravando"); $("gravarTxt").textContent = "Parar 0:00";
+    rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
+    rec.onstop = () => {
+      clearInterval(grav.t); grav = null; fluxo.getTracks().forEach((t) => t.stop());
+      $("btGravar").classList.remove("gravando"); $("gravarTxt").textContent = "Gravar áudio";
+      const dur = Math.max(1, Math.min(300, (Date.now() - t0) / 1000));
+      const fr = new FileReader(); fr.onload = async () => { T.pend.audio = { dados: fr.result, hash: await sha256(fr.result), duracao: dur }; mostrarAnexos(); guardarRascunho(); };
+      fr.readAsDataURL(new Blob(partes, { type: rec.mimeType || "audio/webm" }));
+    };
+    rec.start(250);
+  });
+  $("btMandar").addEventListener("click", () => {
+    const texto = $("novoMsg").value.trim(), im = T.pend.img, au = T.pend.audio;
+    try {
+      tic(); let e = null;
+      if (!texto && !im && !au) throw new Error("Escreva, grave um áudio ou anexe a imagem marcada.");
+      if (im) e = r().registrarEnvio(T.eu, { versao: im.vid, imagem: im.png, hash: im.hash, destino: window.parent !== window ? "estudio-conversa" : "d8-fluxo (simulado)" });
+      const m = r().enviarMensagem(T.eu, { texto, envio: e?.id, audio: au });
+      $("novoMsg").value = ""; T.pend = { img: null, audio: null }; mostrarAnexos(); depoisDeMudar(); guardarRascunho();
+      avisarHost("mensagem", { revisao: r().estado.id, mensagem: m.id, autor: pessoa(T.eu).nome, texto: m.texto, imagem: e ? e.imagem : null, hash_marcada: e?.hash_marcada || null,
+        versao: m.versao, rotulo: r().versao(m.versao)?.rotulo || null, audio: au ? au.dados : null, duracao: au?.duracao || null });
+      aviso(e ? "Imagem marcada enviada na conversa." : "Mensagem enviada.");
+    } catch (err) { aviso(err.motivo || err.message, true); }
+  });
+  $("btPacote").addEventListener("click", () => {
+    const p = r().pacoteIntegracao(), txt = JSON.stringify(p, null, 2);
+    const url = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
+    modal(`<h4>Pacote de integração</h4><p>Formato <b>${esc(p.formato)}</b> · cadeia ${p.cadeia.ok ? "íntegra" : "QUEBRADA"} · publicacao_autorizada: <b>false</b>. As imagens vão como referência e hash.</p>
+      <pre>${esc(txt.slice(0, 6000))}${txt.length > 6000 ? "\n…" : ""}</pre><div class="acoes"><a class="bt" download="${esc(p.revisao)}-pacote.json" href="${url}">Baixar JSON</a><button class="bt pri" data-fechar>Fechar</button></div>`);
+  });
+
+  // ---------- painéis (listas) ----------
+  const ROT_EV = { revisao_criada: "criou a revisão", versao_importada: "importou", marcou: "marcou", apagou: "apagou marcações", desfez: "desfez", refez: "refez",
+    comentou: "comentou", decidiu: "decidiu", voltou_versao: "voltou à versão anterior", avancou_versao: "foi para a proposta seguinte", enviou_imagem_marcada: "enviou imagem marcada", recusa: "recusado" };
+  const ROT_TIPO = { caneta: "caneta", seta: "seta", retangulo: "retângulo", circulo: "círculo", texto: "texto" };
+  const classeEstado = (e) => ({ em_revisao: "az", aprovada: "ok", ajustes_solicitados: "ag", rejeitada: "no" }[e]);
+  function detalhe(ev) {
+    const d = ev.dados || {}, v = d.versao && r().versao(d.versao);
+    if (ev.tipo === "versao_importada") return `${esc(d.rotulo)} <span class="q">${esc(String(d.hash).slice(0, 19))}…</span>`;
+    if (ev.tipo === "marcou") return `${ROT_TIPO[d.tipo] || d.tipo} em ${esc(v?.rotulo || d.versao)}`;
+    if (ev.tipo === "decidiu") return `<b>${esc({ aprovar: "aprovou", solicitar_ajustes: "pediu ajustes", rejeitar: "rejeitou" }[d.decisao])}</b> ${esc(v?.rotulo || "")} · não publica`;
+    if (ev.tipo === "voltou_versao" || ev.tipo === "avancou_versao") return `→ ${esc(r().versao(d.para)?.rotulo)}`;
+    if (ev.tipo === "recusa") return esc(d.motivo);
+    if (ev.tipo === "apagou") return `${(d.ids || []).length} em ${esc(v?.rotulo || "")}`;
+    return v ? esc(v.rotulo) : "";
+  }
+  function renderLista() {
+    $("listaRev").innerHTML = Object.values(T.revs).map((rv) => { const s = rv.estado;
+      return `<button class="rev ${s.id === T.ativa ? "on" : ""}" data-rev="${esc(s.id)}"><b>${esc(s.titulo)}</b><small>${esc(s.projeto)} · ${s.propostas.length} proposta(s)</small><span class="selo ${classeEstado(s.estado)}">${esc(C.ROTULO_ESTADO[s.estado])}</span></button>`; }).join("");
+  }
+  function atualizarBotoes() {
+    const rv = r(), s = rv.estado, eu = T.eu, vid = visorAtivo()?.vid;
+    const decide = rv.pode(eu, "decidir") && s.estado === "em_revisao";
+    ["btAprovar", "btAjustes", "btRejeitar"].forEach((b) => ($(b).disabled = !decide)); $("nota").disabled = !decide;
+    $("btVoltar").disabled = !rv.pode(eu, "voltar_versao") || !rv.temAnterior();
+    $("btAvancar").style.display = rv.temSeguinte() ? "" : "none"; $("btAvancar").disabled = !rv.pode(eu, "voltar_versao");
+    $("btEnviar").disabled = !rv.pode(eu, "enviar"); $("btImportar").disabled = !rv.pode(eu, "importar");
+    ["btMandar", "novoMsg", "btGravar"].forEach((i) => ($(i).disabled = !rv.pode(eu, "comentar"))); $("btAnexar").disabled = !rv.pode(eu, "enviar");
+    const marca = rv.pode(eu, "marcar");
+    $("btDesf").disabled = !marca || !vid || !rv.podeDesfazer(vid); $("btRef").disabled = !marca || !vid || !rv.podeRefazer(vid);
+    document.querySelectorAll("[data-ferr]").forEach((b) => (b.disabled = !marca && b.dataset.ferr !== "mao"));
+    if (!marca && T.ferr !== "mao") escolherFerr("mao");
+    $("btMarcar").disabled = !marca; if (!marca && T.marcando) marcarAlteracoes(false);
+  }
+  function renderPainel() {
+    const rv = r(), s = rv.estado, v = rv.versao(s.proposta), atual = rv.versao(s.atual);
+    $("tit").textContent = s.titulo;
+    $("sub").innerHTML = `<span>${esc(s.projeto)}</span><span class="selo ${classeEstado(s.estado)}">${esc(C.ROTULO_ESTADO[s.estado])}</span><span>${esc(v?.rotulo || "sem proposta")} de ${s.propostas.length}</span>`;
+    $("seloEstado").className = "selo " + classeEstado(s.estado); $("seloEstado").textContent = C.ROTULO_ESTADO[s.estado];
+    const ult = s.decisoes.at(-1);
+    $("infoVersao").innerHTML = `Em revisão: <b>${esc(v?.rotulo || "—")}</b> (por ${esc(pessoa(v?.autor).nome)})<br>Comparando com: <b>${esc(atual?.rotulo || "—")}</b>` +
+      (ult ? `<br>Última decisão: <b>${esc(C.ROTULO_ESTADO[ult.estado])}</b> por ${esc(pessoa(ult.por).nome)} em ${esc(hora(ult.em))}${ult.nota ? " — “" + esc(ult.nota) + "”" : ""}` : "") +
+      (rv.pode(T.eu, "decidir") ? "" : `<br><span style="color:var(--ambar)">${esc(pessoa(T.eu).nome)} (${esc(pessoa(T.eu).rotulo)}) não decide.</span>`);
+    const porAutor = {}; Object.values(s.marcacoes).flat().forEach((f) => (porAutor[f.autor] = (porAutor[f.autor] || 0) + 1));
+    $("autores").innerHTML = Object.keys(porAutor).length ? "Marcações: " + Object.entries(porAutor).map(([a, n]) => `<span><span class="av" style="background:${pessoa(a).cor}">${inicial(a)}</span>${esc(pessoa(a).nome)} ${n}</span>`).join("") : "";
+    const conversa = [...s.comentarios.map((c) => ({ ...c, envio: null, audio: null })), ...(s.mensagens || [])].sort((a, b) => (a.criado_em < b.criado_em ? -1 : a.criado_em > b.criado_em ? 1 : 0));
+    $("nCom").textContent = conversa.length;
+    $("listaMsg").innerHTML = conversa.slice().reverse().map((c) => { const e = c.envio && s.envios.find((x) => x.id === c.envio);
+      return `<li data-msg="${esc(c.id)}"><span class="av" style="background:${pessoa(c.autor).cor}">${inicial(c.autor)}</span><b>${esc(pessoa(c.autor).nome)}</b> <span class="q">${esc(hora(c.criado_em))} · ${esc(rv.versao(c.versao)?.rotulo || "")}</span>` +
+        (c.texto ? `<br>${esc(c.texto)}` : "") + (e ? `<img src="${esc(e.imagem)}" alt="imagem marcada" data-ver="${esc(e.id)}">` : "") +
+        (c.audio ? `<audio controls preload="none" src="${esc(c.audio.dados)}"></audio><span class="q">áudio ${esc(c.audio.duracao)} s</span>` : "") + `</li>`; }).join("") || '<li class="q">Sem mensagens.</li>';
+    const cad = rv.conferirCadeia(); $("seloCadeia").className = "selo " + (cad.ok ? "ok" : "no"); $("seloCadeia").textContent = cad.ok ? `íntegro · ${cad.eventos}` : "QUEBRADO";
+    $("listaHist").innerHTML = s.registro.slice().reverse().slice(0, 80).map((ev) => `<li class="${ev.tipo === "decidiu" ? "dec" : ev.tipo === "recusa" ? "rec" : ""}"><span class="av" style="background:${pessoa(ev.por).cor}">${inicial(ev.por)}</span><b>${esc(pessoa(ev.por).nome)}</b> ${esc(ROT_EV[ev.tipo] || ev.tipo)} ${detalhe(ev)}<br><span class="q">${esc(hora(ev.em))} · #${ev.n} · ${esc(ev.hash)}</span></li>`).join("");
+    atualizarBotoes();
+  }
+  $("listaMsg").addEventListener("click", (e) => { const im = e.target.closest("img[data-ver]"); if (im) modal(`<h4>Imagem marcada</h4><img src="${esc(im.src)}" alt=""><div class="acoes"><button class="bt pri" data-fechar>Fechar</button></div>`); });
+  function depoisDeMudar() { salvar(); renderLista(); renderPainel(); pedirDesenho(); avisarHost("mudou", { revisao: r().estado.id, estado: r().estado.estado, eventos: r().estado.registro.length }); }
+  function abrirRev(id) { if (!T.revs[id]) return; T.ativa = id; document.body.classList.remove("menu"); T.alt = "proposta"; document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === "proposta")); restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar(); }
+  $("listaRev").addEventListener("click", (e) => { const b = e.target.closest("[data-rev]"); if (b) abrirRev(b.dataset.rev); });
+  $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
+  $("selPessoa").addEventListener("change", (e) => { guardarRascunho(true); T.eu = e.target.value; salvar(); restaurarRascunho(); renderPainel(); montarVisores(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
+  $("btMenu").addEventListener("click", () => document.body.classList.toggle("menu"));
+  $("btPainel").addEventListener("click", () => {
+    if (matchMedia("(max-width:980px)").matches) { document.body.classList.toggle("painel"); return; }
+    const oculto = document.body.classList.toggle("sem-dir"); $("btPainel").setAttribute("aria-pressed", String(!oculto)); guardarRascunho();
+    avisarHost("painel", { visivel: !oculto });
+  });
+  // painel direito: largura arrastável (mouse, dedo, caneta, teclado) e cartões recolhíveis
+  const LIM = [280, 640];
+  function largDir(px) { const w = Math.round(Math.max(LIM[0], Math.min(LIM[1], px, innerWidth - 420))); document.documentElement.style.setProperty("--dir", w + "px"); T.dir = w; return w; }
+  (function () {
+    const a = $("alcaDir"); let ini = null;
+    a.addEventListener("pointerdown", (e) => { ini = { x: e.clientX, w: $("dir").getBoundingClientRect().width }; a.setPointerCapture(e.pointerId); a.classList.add("arr"); e.preventDefault(); });
+    a.addEventListener("pointermove", (e) => { if (ini) largDir(ini.w - (e.clientX - ini.x)); });
+    const fim = () => { if (!ini) return; ini = null; a.classList.remove("arr"); guardarRascunho(); avisarHost("painel", { largura: T.dir }); };
+    a.addEventListener("pointerup", fim); a.addEventListener("pointercancel", fim);
+    a.addEventListener("dblclick", () => { document.documentElement.style.removeProperty("--dir"); T.dir = null; guardarRascunho(); });
+    a.addEventListener("keydown", (e) => { const w = $("dir").getBoundingClientRect().width, d = e.shiftKey ? 60 : 20;
+      if (e.key === "ArrowLeft") { largDir(w + d); e.preventDefault(); } if (e.key === "ArrowRight") { largDir(w - d); e.preventDefault(); } if (e.key === "Home" || e.key === "Enter") { document.documentElement.style.removeProperty("--dir"); T.dir = null; } guardarRascunho(); });
+  })();
+  T.fechados = [];
+  function abrirCard(nome, abrir = true) { const c = document.querySelector(`[data-card="${nome}"]`); if (!c) return; c.classList.toggle("fechado", !abrir); c.querySelector(".abre").setAttribute("aria-expanded", String(abrir)); T.fechados = [...document.querySelectorAll(".card.fechado")].map((x) => x.dataset.card); }
+  document.querySelectorAll("[data-abre]").forEach((b) => b.addEventListener("click", () => { abrirCard(b.dataset.abre, b.closest(".card").classList.contains("fechado")); guardarRascunho(); }));
+
+  // ---------- rascunhos automáticos (por pessoa e por tela) ----------
+  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id : "sol-d6-rascunhos-v1"; let tR = null;
+  const lerR = () => { try { return JSON.parse(localStorage.getItem(CHAVE_R) || "{}") || {}; } catch (_) { return {}; } };
+  function guardarRascunho(agora) { if (!T.ativa || T.restaurando) return; clearTimeout(tR); if (agora) gravarRascunho(); else tR = setTimeout(gravarRascunho, 350); }
+  function gravarRascunho() {
+    const tudo = lerR(), meu = tudo[T.eu] || { revs: {} }, inp = $("txtIn");
+    meu.prefs = { marcando: T.marcando, ferr: T.ferr, cor: T.cor, esp: T.esp, modo: T.modo, alvo: T.alvo, dir: T.dir || null, semDir: document.body.classList.contains("sem-dir"), fechados: T.fechados };
+    const txt = !inp.hidden && inp.value.trim() && inp._alvo ? { vid: inp._alvo.vz.vid, ix: inp._alvo.ix, iy: inp._alvo.iy, valor: inp.value } : null;
+    meu.revs[T.ativa] = { nota: $("nota").value, msg: $("novoMsg").value, img: T.pend.img, audio: T.pend.audio, texto: txt, em: new Date().toISOString() };
+    tudo[T.eu] = meu; let obs = "";
+    try { localStorage.setItem(CHAVE_R, JSON.stringify(tudo)); }
+    catch (_) { meu.revs[T.ativa] = { ...meu.revs[T.ativa], img: null, audio: null }; obs = " (só o texto: imagem ou áudio grandes demais para guardar)"; try { localStorage.setItem(CHAVE_R, JSON.stringify(tudo)); } catch (__) { obs = " — não foi possível guardar"; } }
+    $("rascInfo").textContent = "Rascunho salvo automaticamente às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + obs;
+  }
+  function restaurarRascunho() {
+    T.restaurando = true;
+    const meu = lerR()[T.eu] || {}, p = meu.prefs || {}, d = (meu.revs || {})[T.ativa] || {};
+    if (p.ferr) escolherFerr(p.ferr); if (p.cor) escolherCor(p.cor); if (p.esp) escolherEsp(p.esp);
+    if (p.alvo) T.alvo = p.alvo; if (p.modo && !q.get("modo")) { T.modo = p.modo; document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === T.modo)); $("alterna").classList.toggle("vis", T.modo === "alternar"); }
+    if (typeof p.marcando === "boolean" && !q.get("ferramentas")) T.marcando = p.marcando;
+    document.body.classList.toggle("marcando", T.marcando); $("btMarcar").setAttribute("aria-pressed", String(T.marcando));
+    if (p.dir) largDir(p.dir); document.body.classList.toggle("sem-dir", !!p.semDir); $("btPainel").setAttribute("aria-pressed", String(!p.semDir));
+    document.querySelectorAll(".card[data-card]").forEach((c) => abrirCard(c.dataset.card, !(p.fechados || []).includes(c.dataset.card)));
+    $("nota").value = d.nota || ""; $("novoMsg").value = d.msg || ""; T.pend = { img: d.img && r().versao(d.img.vid) ? d.img : null, audio: d.audio || null }; mostrarAnexos();
+    T.textoPendente = d.texto && r().versao(d.texto.vid) ? d.texto : null;
+    $("rascInfo").textContent = d.em ? "Rascunho recuperado (" + hora(d.em) + ")" : "";
+    T.restaurando = false;
+  }
+  ["nota", "novoMsg", "txtIn"].forEach((i) => $(i).addEventListener("input", () => guardarRascunho()));
+  addEventListener("pagehide", () => guardarRascunho(true));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarRascunho(true); });
+
+  // ---------- modal e avisos ----------
+  function modal(html) { $("modal").innerHTML = html; $("veu").classList.add("vis"); $("modal").querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", fecharModal)); }
+  function fecharModal() { $("veu").classList.remove("vis"); $("modal").innerHTML = ""; }
+  $("veu").addEventListener("click", (e) => { if (e.target === $("veu")) fecharModal(); });
+  let tAviso; function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = "aviso vis" + (erro ? " erro" : ""); clearTimeout(tAviso); tAviso = setTimeout(() => (a.className = "aviso"), 3200); }
+
+  // ---------- atalhos de teclado ----------
+  const ATALHO = { p: "caneta", a: "seta", r: "retangulo", c: "circulo", t: "texto", e: "borracha", h: "mao" };
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || $("veu").classList.contains("vis")) { if (e.key === "Escape") fecharModal(); return; }
+    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (mod && k === "z") { e.preventDefault(); return e.shiftKey ? refazer() : desfazer(); }
+    if (mod && k === "y") { e.preventDefault(); return refazer(); }
+    if (mod) return;
+    if (k === " ") { e.preventDefault(); T.espaco = true; visores.forEach((v) => v.el.classList.add("mao")); return; }
+    if (k === "m") return marcarAlteracoes();
+    if (ATALHO[k] && r().pode(T.eu, "marcar")) { if (!T.marcando) marcarAlteracoes(true); return escolherFerr(ATALHO[k]); }
+    if (k === "+" || k === "=") return zoomCentro(1.25);
+    if (k === "-") return zoomCentro(0.8);
+    if (k === "0") return $("btZoom").click();
+    if (k === "f") return telaCheia();
+    if (k === "v" && T.modo === "alternar") return alternar();
+    if (k === "1" || k === "2" || k === "3") return escolherModo(["marcar", "lado", "alternar"][+k - 1]);
+    if (k === "escape") document.querySelector(".palco.cheia") && telaCheia();
+  });
+  document.addEventListener("keyup", (e) => { if (e.key === " ") { T.espaco = false; visores.forEach((v) => v.el.classList.toggle("mao", T.ferr === "mao")); } });
+
+  // ---------- integração: painéis móveis (D7) por iframe + postMessage ----------
+  // Origem fixa: só conversa com a página do próprio Estúdio (mesma origem). "*" só ao abrir o arquivo local (file://, origem "null").
+  const ORIGEM_HOST = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
+  const origemOk = (o) => ORIGEM_HOST === "*" || o === ORIGEM_HOST;
+  function avisarHost(tipo, dados) { if (window.parent !== window) window.parent.postMessage({ origem: "sol-d6", formato: C.VERSAO_FORMATO, tipo, dados }, ORIGEM_HOST); }
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || window.parent === window || !origemOk(e.origin)) return; const m = e.data || {};
+    if (m.destino !== "sol-d6") return;
+    if (m.tipo === "abrir" && T.revs[m.revisao]) abrirRev(m.revisao);
+    if (m.tipo === "modo" && ["marcar", "lado", "alternar"].includes(m.modo)) escolherModo(m.modo);
+    if (m.tipo === "pessoa" && !ESTUDIO && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
+    if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
+    if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
+    if (m.tipo === "importar") importarCaptura(m.dados || {});
+  });
+  // Etapa 4: a tela capturada no "Navegar e capturar" chega aqui e abre direto na marcação.
+  // A imagem original entra congelada (SHA-256 conferido aqui, não confia no remetente);
+  // os traços feitos sobre o sistema entram como marcações, numa camada separada.
+  async function importarCaptura(d) {
+    try {
+      if (!r().pode(T.eu, "importar")) throw new C.Recusa(403, `${pessoa(T.eu).nome} não pode importar telas (só leitura).`);
+      if (typeof d.imagem !== "string" || !/^data:image\//.test(d.imagem)) throw new C.Recusa(400, "captura sem imagem");
+      const h = await sha256(d.imagem);
+      if (d.hash && d.hash !== h) throw new C.Recusa(422, "a imagem chegou diferente da capturada (SHA-256 não confere)");
+      let n = 1; while (T.revs["CAP-" + String(n).padStart(4, "0")]) n++;
+      const id = "CAP-" + String(n).padStart(4, "0");
+      const alvo = (d.projeto ? " · " + d.projeto : "") + (d.versao ? " v" + d.versao : "");
+      const rev = C.criarRevisao({ id, titulo: "Tela capturada" + alvo, projeto: d.projeto || "não identificado", criado_por: T.eu,
+        participantes: PARTICIPANTES() });
+      const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
+      const v = rev.importarVersao(T.eu, { papel: "proposta", imagem: d.imagem, hash: h, largura: im.naturalWidth || null, altura: im.naturalHeight || null,
+        rotulo: d.regiao ? "Região capturada (original)" : "Tela capturada (original)", origem: [d.metodo || "captura", d.url || ""].filter(Boolean).join(" · ") });
+      let tracos = 0; for (const f of (Array.isArray(d.marcacoes) ? d.marcacoes : []).slice(0, 200)) { try { rev.marcar(T.eu, v.id, f); tracos++; } catch (_) { /* forma inválida fica de fora */ } }
+      T.revs[id] = rev; T.alvo = "proposta"; if (T.modo !== "marcar") escolherModo("marcar");
+      abrirRev(id); marcarAlteracoes(true); salvar();
+      aviso(`Tela capturada aberta na marcação${tracos ? ` com ${tracos} traço(s)` : ""}. A original fica guardada.`);
+      avisarHost("importada", { revisao: id, versao: v.id, hash: h, marcacoes: tracos });
+    } catch (e) { aviso(e.motivo || e.message, true); avisarHost("recusada", { motivo: e.motivo || e.message, codigo: e.codigo || 400 }); }
+  }
+
+  // ---------- início ----------
+  (async function () {
+    if (!carregar() || !Object.keys(T.revs).length) await semear();
+    T.ativa = q.get("rev") && T.revs[q.get("rev")] ? q.get("rev") : T.revs[T.ativa] ? T.ativa : Object.keys(T.revs)[0];
+    $("selPessoa").value = T.eu; T.restaurando = true; escolherCor(CORES[0]); escolherEsp(4); T.restaurando = false; atualizarDedo();
+    document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === T.modo)); $("alterna").classList.toggle("vis", T.modo === "alternar");
+    restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar();
+    window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true };
+    avisarHost("pronto", { revisoes: Object.keys(T.revs) });
+  })();
+})();
+</script>
+</body>
+</html>

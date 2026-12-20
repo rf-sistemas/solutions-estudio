@@ -1,0 +1,39 @@
+PEGA    M01 — publicação liberada
+PEGA    M02 — aprovação autoriza publicação
+PEGA    M03 — desenvolvedor decide
+PEGA    M04 — leitura marca
+PEGA    M05 — ajuste sem motivo aceito
+PEGA    M06 — decide duas vezes
+PEGA    M07 — versão não congelada
+PEGA    M08 — importa sem hash
+PEGA    M09 — refazer não zera após marcar
+PEGA    M10 — cadeia sem conferir hash
+PEGA    M11 — reabrir aceita cadeia quebrada
+PEGA    M12 — recusa sem registro
+PEGA    M13 — espessura sem limite
+PEGA    M14 — voltar versão apaga a mais nova
+PEGA    M15 — borracha ignora a borda do retângulo
+PEGA    M16 — pacote embute imagens sempre
+PEGA    M17 — envio sem hash do original
+PEGA    M18 — nova proposta não reabre revisão
+PEGA    M19 — mensagem vazia aceita
+PEGA    M20 — áudio sem hash aceito
+PEGA    M21 — decisão sem marcações da tela atual
+PEGA    M22 — adaptador permite aprovar no D8
+PEGA    M23 — adaptador executa desligado
+PEGA    M24 — aprovação visual vira aprovar no D8
+PEGA    M25 — integra pacote com registro quebrado
+PEGA    M26 — outro sistema recebe a origem do Estúdio
+PEGA    M27 — javascript: abre no Estúdio
+PEGA    M28 — print deixa de ser reserva
+PEGA    M29 — versões divergentes viram confiáveis
+PEGA    M30 — pedido autoriza publicação
+PEGA    M31 — pedido sem SHA-256 aceito
+PEGA    M32 — recorte sem ligação com a original
+PEGA    M33 — voltar a navegar descarta traços sem perguntar
+PEGA    M34 — barra sai da área
+PEGA    M35 — projeto não confiável enviado sem confirmar
+PEGA    M36 — palma risca logo depois da caneta
+PEGA    M37 — Android promete captura direta
+PEGA    M38 — desfazer não conta no navegar
+38/38 mutações pegas

@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="11">
+<meta name="rf-versao" content="12">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio · Prévia dos painéis (Demanda 20)</title>
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="../paineis/estudio-paineis.css">
+<meta name="theme-color" content="#0a2a6b">
 <style>
 /* SOL v4 (OD 014): menu lateral retrátil, conversa ampla com ferramentas, 12 áreas de gestão e ambiente de desenvolvimento. */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -271,9 +272,15 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="../ia/cliente-ia-solutions.js"></script>
 <script src="../conta.js"></script>
 <script src="../paineis/estudio-paineis.js"></script>
+<script src="../paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+<script src="../aprovacao-visual/integracao/d6-no-estudio.js" data-d6="../aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+<script src="../aprovacao-visual/captura/captura-no-estudio.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+<script src="../paineis/estudio-compartilhar.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 11, data: "2026-12-20" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 12, data: "2026-12-20" };
+/* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),
+   print pelo Compartilhar do Android (manifest.webmanifest + sw.js), abas e etapas sem corte em painel estreito, prévia com mínimo de 390 px. */
 /* SOL v11 (20/12/2026, Demanda 20, D7; a v10 é a do D1, ec0bc55, ainda não publicada): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
 /* SOL v9 (18/12/2026, N-1 do parecer D3 5f37055): MESMO conteúdo da v8.1 (a693dc8); só a identificação volta à série INTEIRA (v5…v8, contrato
    de identificação dos sistemas: código + série própria de números inteiros). A "8.1" com decimal e entre aspas quebrava o teste do auditor. */

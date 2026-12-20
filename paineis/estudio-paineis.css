@@ -33,7 +33,14 @@ body.ep-ativo.ep-sem-conv .devp{flex:1;width:auto;border-left:0}
 /* espaço para os botões do painel sem empurrar o cabeçalho da conversa */
 body.ep-ativo .chathead .passos,body.ep-ativo .chathead .dir{margin-right:var(--ep-ctl-w,70px)}
 body.ep-ativo .chathead .passos:empty{margin-right:0}
-body.ep-ativo .abas::after{content:"";flex:0 0 var(--ep-ctl-w,70px)}
+/* SOL v12: abas da prévia (Estúdio + D6) quebram em linhas inteiras em vez de cortar ou rolar escondidas */
+body.ep-ativo #abas{flex-wrap:wrap;overflow-x:visible;row-gap:0;padding-right:var(--ep-ctl-w,70px)}
+body.ep-ativo #abas button{flex:none}
+/* etapas do pedido: cada uma inteira ("Sua aprovação" não parte no meio) */
+body.ep-ativo .chathead .passos{flex-wrap:wrap;row-gap:4px;min-width:0}
+body.ep-ativo .chathead .passos span{white-space:nowrap}
+body.ep-ativo .chathead>div:nth-child(2){min-width:0}
+body.ep-ativo .chathead h2,body.ep-ativo .chathead small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- maximizar: os outros painéis só saem da frente (continuam montados) ---------- */
 body.ep-ativo.ep-max-lado .app{grid-template-columns:minmax(0,1fr) 0}
