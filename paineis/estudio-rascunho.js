@@ -68,13 +68,15 @@
 
   // ---- 2) confirmação efetiva: só quando o Motor aceita o pedido (resposta OK do estudio-motor, acao "pedido") ----
   const fetchOriginal = window.fetch.bind(window);
-  let enviando = null;
+  let emEnvio = 0;   // pedidos ao Motor em andamento
   window.fetch = function (url, opc) {
     const ehPedido = ler(() => /\/functions\/v1\/estudio-motor/.test(String(url && url.url ? url.url : url)) && /"acao"\s*:\s*"pedido"/.test(String((opc && opc.body) || "")), false);
     const pr = fetchOriginal(url, opc);
     if (ehPedido) {
       const u = dono(), p = projeto(), k = u && p ? chave(u, p) : null;
-      pr.then((r) => { if (k && r.ok) confirmar(k); else if (k) falhou(k); }, () => { if (k) falhou(k); });
+      emEnvio++;
+      const fim = () => { emEnvio = Math.max(0, emEnvio - 1); };
+      pr.then((r) => { fim(); if (k && r.ok) confirmar(k); else if (k) falhou(k); }, () => { fim(); if (k) falhou(k); });
     }
     return pr;
   };
@@ -94,12 +96,19 @@
   }, true);
 
   // ---- 3) rascunho pendente volta para a caixa de texto (recarregar, entrar de novo, voltar ao projeto) ----
-  let ultimo = "";
+  // D-3 (SOL v14): a conversa redesenhada (por exemplo, tocar de novo no mesmo projeto) cria outra caixa de texto;
+  // o rascunho volta para ela também, sem repetir o aviso. Durante um envio ao Motor não volta (a caixa foi esvaziada de propósito).
+  let ultimo = "", ultimaCaixa = null;
   function restaurar() {
     const u = dono(), p = projeto(); if (!u || !p) { ultimo = ""; return; }
-    const k = chave(u, p); if (k === ultimo) return; ultimo = k;
-    const r = lerR(k); if (!r || !r.itens || !r.itens.length || !document.getElementById("txt")) return;
+    const t = document.getElementById("txt"); if (!t) return;
+    const k = chave(u, p), mesmaChave = k === ultimo;
+    if (mesmaChave && t === ultimaCaixa) return;
+    if (emEnvio) return;
+    ultimo = k; ultimaCaixa = t;
+    const r = lerR(k); if (!r || !r.itens || !r.itens.length) return;
     r.itens.forEach((i) => { i.noCompositor = true; colocar(i); }); gravar(k, r);
+    if (mesmaChave) return;
     aviso(`Rascunho pendente de ${r.itens.length === 1 ? r.itens[0].origem : r.itens.length + " envios das ferramentas"} de volta na caixa de texto. Ainda não foi enviado.`, 9000);
   }
   let ag = 0;
