@@ -7,7 +7,7 @@ const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/, RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/, RE
 const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"], ACOES = ["pedir_decisao", "levar_ao_renato", "resolver_impedimento"];
 const RESUMOS = new Set(["ordem pendente há mais de 30 min com o canal do agente desligado", 'ordem acionada sem "recebida" do agente',
   "recado parado na caixa de um agente manual", "ordem impedida: ver a ordem na central_atividade", "política de acionamento de um agente mudou",
-  "o disparador precisa de decisão humana", "alerta da Central"]);
+  "o disparador precisa de decisão humana", "nova demanda do Estúdio: ver demandas", "alerta da Central"]);
 const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 /** projeção fechada da resposta do banco */
 export function projetarAvisos(r: any) {

@@ -35,6 +35,7 @@ begin
           when 'ordem_impedida'     then 'ordem impedida: ver a ordem na central_atividade'
           when 'politica_alterada'  then 'política de acionamento de um agente mudou'
           when 'disparador'         then 'o disparador precisa de decisão humana'
+          when 'demanda_estudio'    then 'nova demanda do Estúdio: ver demandas'
           else 'alerta da Central' end,
         'disparador', case when a.tipo = 'disparador' then (
           select jsonb_strip_nulls(jsonb_build_object(
