@@ -15,7 +15,7 @@
 import { rodada } from "../../../autonomia-d4/coordenacao/disparador.mjs";
 import { tique } from "../../../autonomia-d4/coordenacao/laco.mjs";
 
-export const VERSAO = "joana-disparador 0.3 (laboratório DEV102: emissor próprio joana-disparador)";
+export const VERSAO = "joana-disparador 0.3.1 (laboratório DEV102: emissor próprio joana-disparador; EN-a pedido validado)";
 // C-1 (D5 01f9383) / K-1, K-2 (D3 a9ce45f §8): emissor PRÓPRIO com delegação restrita, assinada pela passkey — nunca a delegação da Joana
 export const EMISSOR = "joana-disparador", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"], VALIDADE_MAX_H = 24;
 export const TIPOS = { "dev1-claude": ["executar"], "desenvolvedor-3": ["auditar"] };   // C-4: exatamente o K-2 (o D4 só gera estes)
