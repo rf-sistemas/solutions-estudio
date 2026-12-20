@@ -8,3 +8,7 @@ for d in c_atual c_completo c_ret c_ven c_dup c_pre c_sim; do $PSQL -q -c "creat
 D4_PSQL="$PSQL" node --test --test-reporter=spec --test-concurrency=1 "$T/ciclo.test.mjs" 2>&1 | grep -vE '^\s*$' | sed -E 's/ \([0-9.]+ms\)$//'
 # concorrência real: duas sessões ao mesmo tempo
 source "$T/concorrencia.sh"
+# 3ª missão: autonomia noturna e recuperação
+for d in n_aut n_blq r_queda1 r_queda2 r_queda3 r_cont r_rein; do $PSQL -q -c "create database $d template hml"; done
+D4_PSQL="$PSQL" node --test --test-reporter=spec --test-concurrency=1 "$T/noturno.test.mjs" 2>&1 | grep -vE '^\s*$' | sed -E 's/ \([0-9.]+ms\)$//'
+source "$T/v16.sh"

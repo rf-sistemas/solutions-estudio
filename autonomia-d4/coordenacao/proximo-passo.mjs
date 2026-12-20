@@ -55,6 +55,11 @@ export function proximoPasso(painel, tarefa, agora = new Date(), opc = {}) {
     opcoes: ["ordem_retomar (se o impedimento foi resolvido)", "pts_pedir_decisao (se depende do Renato)"] });
   if (o.estado !== "concluida") {
     const quem = o.para === D1 ? "D1" : "D3";
+    // recuperação (3ª missão): pendente válida que a Central pode acionar agora (emitida antes da janela, adiada, ou o coordenador caiu
+    // entre emitir e acionar) → retomar a MESMA ordem, nunca emitir outra
+    const ret = Array.isArray(opc.retomaveis) ? opc.retomaveis.find((x) => x.codigo === o.codigo) : null;
+    if (c?.categoria === "pendente_valida" && ret?.pode_retomar) return res(o.para === D1 ? "2-aguardar-d1" : "4-aguardar-d3", rodada, "retomar", `a ordem ${o.codigo} está pendente e pode ser acionada agora: retomar (não emitir outra)`, { referencia: o.codigo, id: ret.id });
+    if (c?.parada) return res("sessao-parada", rodada, "pedir_decisao", `${quem} recebeu ${o.codigo} e não registra fase desde ${c.sem_fase_desde}: sessão possivelmente perdida (cancelar e reemitir é decisão humana)`, { referencia: o.codigo });
     return res(o.para === D1 ? "2-aguardar-d1" : "4-aguardar-d3", rodada, "aguardar", `${quem} com a ordem ${o.codigo} (${c?.categoria}${c?.aguarda?.length ? ": aguarda " + c.aguarda.join(", ") : ""})`, { referencia: o.codigo });
   }
   if (o.para === D1) {   // D1 concluiu (execução ou correção) → nova auditoria

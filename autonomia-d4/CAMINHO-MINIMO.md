@@ -8,6 +8,8 @@
 | `sql/d4_central_seguro.sql` → `emitir_unico` | duplicidade concorrente; ordem ao D3 bloqueado sem impedimento; simultânea adiada | aplicar no HML + `centralComTravas` | X-1, X-2, C-2, C-6 |
 | `sql/d4_central_seguro.sql` → `acionar_retomada`, `candidatos_retomada` | retomada segura do que foi emitido antes da janela ou adiado | aplicar no HML + `ordem_retomar_pendente` | C-4, C-6, X-3 |
 | `coordenacao/proximo-passo.mjs` → `central_proximo_passo` | conclusão visível para a Joana; continuidade entre conversas; limite de rodadas | 1 linha no MCP | K-1..K-7, C-2, C-3, C-5 |
+| `coordenacao/laco.mjs` (3ª missão) | laço sem estado: um tique = ler a Central e dar o próximo passo de cada tarefa; reiniciar = rodar o tique | disparador periódico | N-1, N-2, R-1..R-4 |
+| `laboratorio/adaptador-d8.mjs` (3ª missão) | cenários do D8 pelos invariantes do D4 | só teste | D8-1..D8-3 |
 | `mcp/central-fila.ts` | as ferramentas `central_fila`, `central_proximo_passo`, `central_retomaveis`, `ordem_retomar_pendente` e a troca de `emitir` | poucas linhas em `montar()` | M-1..M-4 |
 
 Compatível com o MCP v15 (`41522391`): mesma assinatura de `reg` e da porta `central(op, p)`, e o `acionar()` de `central.ts` sem mudança.
@@ -28,3 +30,6 @@ Critério de pronto: a sequência do teste C-2 no `central_atividade`, zero acio
 
 Opcionais (não bloqueiam): `minhas` parar de entregar ordem vencida ao agente; registrar o vencimento como fase; decisão sobre a
 proposta de 48 h para o legado; delegação para o D1 pedir revisão direto ao D3.
+
+**3ª missão:** a ligação no MCP agora é o patch `v16/mcp-estudio-v16.patch` sobre o `51e61a1` (ver `V16-PROPOSTA.md`); para rodar à noite
+sem alguém em cada rodada, ver `IMPEDIMENTOS-NOTURNOS.md` (mínimo: disparador do laço, aplicar SQL + v16, decisão sobre o D3).

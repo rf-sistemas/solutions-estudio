@@ -37,10 +37,13 @@ export async function travaDuplicidade(central: Central, campos: Record<string, 
 
 /** "central_proximo_passo": o que a Joana deve fazer agora numa tarefa (Joana → D1 → D3 → D1), calculado só do histórico das ordens.
  *  Uma Joana nova, sem memória da conversa anterior, chega ao mesmo passo; repetir a consulta nunca sugere ordem duplicada. */
-export function registrarProximoPasso(reg: Reg, central: Central, z: any) {
+export function registrarProximoPasso(reg: Reg, central: Central, z: any, extras: { situacao?: () => Promise<any>; retomaveis?: () => Promise<any[]> } = {}) {
   reg("central_proximo_passo", "Central do Estúdio (só leitura): para uma tarefa, diz em que etapa do ciclo Joana → D1 → D3 → D1 ela está e o próximo passo da Joana (emitir ao D1, encaminhar ao D3, devolver correção, aguardar, resolver impedimento, levar ao Renato), com a ordem sugerida já com a marca [finalidade: …]. Não emite nada.", {
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/),
-  }, async (a: any) => proximoPasso(await central("painel", { dias: DIAS_FILA }), a.tarefa, new Date()));
+  }, async (a: any) => {
+    const [painel, sit, ret] = await Promise.all([central("painel", { dias: DIAS_FILA }), extras.situacao?.().catch(() => null), extras.retomaveis?.().catch(() => null)]);
+    return proximoPasso(painel, a.tarefa, new Date(), { saldos: sit?.saldos, retomaveis: ret ?? undefined });
+  });
 }
 
 // ---- complemento 20/12 (depende de sql/d4_central_seguro.sql aplicado no HML; sem ele, não ligar) ----

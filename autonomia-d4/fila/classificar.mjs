@@ -23,7 +23,8 @@
 // deno-lint-ignore-file no-explicit-any
 
 export const VALIDADE_PROPOSTA_LEGADO_H = 48;   // PROPOSTA (não oficial) para ordens antigas sem expira_em; ordem_emitir aceita ≤ 48 h
-export const VERSAO_CLASSIFICADOR = "FILA-D4/2";
+export const VERSAO_CLASSIFICADOR = "FILA-D4/3";
+export const SILENCIO_MIN = 120;   // recebida/em execução sem fase nova por 2 h = sessão possivelmente perdida (o laboratório do D8 usa 120 min de execução)
 const ENCERRADAS = new Set(["concluida", "cancelada", "recusada"]);
 const VIVAS = new Set(["pendente", "acionada", "recebida", "em_execucao", "impedida"]);
 const AVANCO = { pendente: 0, impedida: 0, acionada: 1, recebida: 2, em_execucao: 3 };
@@ -52,7 +53,7 @@ export function venceEm(o) {
 /**
  * @param {any} painel  retorno de pts_central('painel') ({ordens:[...], canais:[...]}) ou só o array de ordens
  * @param {Date} agora
- * @param {{ janela?: any, saldos?: any }} [opc]  janela aberta e saldos (pts_central_janela situacao.aberta / .saldos), para "aguarda"
+ * @param {{ janela?: any, saldos?: any, silencioMin?: number }} [opc]  janela aberta e saldos (pts_central_janela situacao.aberta / .saldos), para "aguarda"
  */
 export function classificarFila(painel, agora = new Date(), opc = {}) {
   const t = agora.getTime();
@@ -113,7 +114,11 @@ export function classificarFila(painel, agora = new Date(), opc = {}) {
       marca(principal, "pendente_valida", "pendente e dentro da validade", { vence_em: iso(v.em), aguarda, duplicatas: g.length - 1 });
     } else {
       const v = venceEm(principal), aviso = v.em !== null && v.em <= t ? "validade já passou, mas o agente já recebeu: a execução segue" : null;
-      marca(principal, "em_andamento", "estado " + principal.estado, { duplicatas: g.length - 1, ...(aviso ? { aviso } : {}) });
+      // sessão parada (3ª missão): recebida/em execução sem nenhuma fase nova há mais que o prazo de silêncio — a Central não tem vigia para isso
+      const ult = Math.max(...(Array.isArray(principal.atividade) ? principal.atividade : []).map((x) => ms(x?.em) ?? 0), ms(principal.atualizada_em) ?? 0, ms(principal.criada_em) ?? 0);
+      const silencio = opc.silencioMin ?? SILENCIO_MIN, parada = principal.estado !== "acionada" && t - ult > silencio * 60000;
+      marca(principal, "em_andamento", "estado " + principal.estado, { duplicatas: g.length - 1, ...(aviso ? { aviso } : {}),
+        ...(parada ? { parada: true, sem_fase_desde: iso(ult), aviso_parada: `sem fase nova há mais de ${silencio} min: a sessão pode ter caído` } : {}) });
     }
   }
   const NECESSARIAS = new Set(["pendente_valida", "em_andamento", "impedida"]);

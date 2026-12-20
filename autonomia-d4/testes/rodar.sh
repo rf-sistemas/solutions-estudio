@@ -32,5 +32,8 @@ D4_PAINEL="$OUT/painel.json" D4_FILA_SQL="$OUT/fila_sql.json" D4_MINHAS="$OUT/mi
 # ---- Entrega 2/3: ciclo autônomo, retomada, duplicidade, vencimento e continuidade ----
 source "$T/ciclo.sh"
 
+# ---- 3ª missão: cenários do laboratório do D8 (sem copiar o laboratório) ----
+bash "$T/d8.sh" 2>&1 | grep -E '^(✔|✖|﹣)' | sed -E 's/ \([0-9.]+ms\)$//'
+
 # ---- mutações (a suíte de unidade pega cada regra quebrada) ----
 bash "$T/mutacoes.sh"

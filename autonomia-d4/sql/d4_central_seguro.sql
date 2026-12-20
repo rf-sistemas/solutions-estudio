@@ -8,6 +8,8 @@
 --                         confere categoria (só pendente válida e principal), dono, janela, escopo, validade oficial ≥ mínimo,
 --                         bloqueio e intervalo; se tudo certo, chama o acionar_checar oficial. Recusa NÃO vira impedimento.
 --   candidatos_retomada = lista do que pode ser retomado agora e, para o resto, o motivo (só leitura)
+--   abertas_chave       = (v16) as vivas da MESMA chave com finalidade, no formato de pts_central_leitura('abertas') do D1 (só leitura)
+-- v16: emitir_unico aceita p.conhecidas (a decisão explícita M-4 do D1: lista EXATA das vivas) e conta o legado sem validade como vivo.
 -- Volta: drop function public.pts_central_d4(text, jsonb);
 begin;
 
@@ -20,9 +22,12 @@ begin
     if q->>'classe' in ('reabrir','cancelar') then return public.pts_central('emitir', p); end if;   -- controle: regra oficial
     k := coalesce(q->>'para','?') || '|' || coalesce(q->>'tarefa','-') || '|' || pts_hml.d4_finalidade(q->>'texto', q->>'tipo');
     perform pg_advisory_xact_lock(hashtext('d4-chave:' || k));   -- duas emissões da mesma chave ao mesmo tempo: a 2ª espera a 1ª
-    select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'categoria', x.categoria, 'estado', x.estado)) into vivas
-      from pts_hml.d4_fila_classificada(now()) x where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida');
-    if vivas is not null then return jsonb_build_object('status',409,'erro','NÃO EMITIR: já há ordem viva com a mesma chave (' || k || ')', 'ordens', vivas); end if;
+    select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'categoria', x.categoria, 'estado', x.estado) order by x.codigo) into vivas
+      from pts_hml.d4_fila_classificada(now()) x where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado');
+    -- v16: a decisão explícita do D1 (M-4, ordens_abertas_conhecidas) continua valendo: só passa se a lista dada for EXATAMENTE a das vivas
+    if vivas is not null and coalesce((select jsonb_agg(v->>'codigo' order by v->>'codigo') from jsonb_array_elements(vivas) v), '[]'::jsonb)
+         is distinct from coalesce((select jsonb_agg(distinct cx order by cx) from jsonb_array_elements_text(coalesce(p->'conhecidas', '[]'::jsonb)) cx), '[]'::jsonb) then
+      return jsonb_build_object('status',409,'erro','NÃO EMITIR: já há ordem viva com a mesma chave (' || k || ')', 'ordens', vivas); end if;
     r := public.pts_central('emitir', p);
     if (r->>'status')::int <> 201 or not coalesce((r->>'acionar')::boolean, false) then return r; end if;
     pl := pts_hml._central_politica(q->>'para');
@@ -43,6 +48,7 @@ begin
     if o.id is null then return jsonb_build_object('acionar', false, 'motivo', 'ordem inexistente'); end if;
     if o.estado <> 'pendente' then return jsonb_build_object('acionar', false, 'motivo', 'ordem não está pendente (' || o.estado || '): nada a retomar'); end if;
     if o.ord is null or o.tipo = 'controle' then return jsonb_build_object('acionar', false, 'motivo', 'só ordem assinada que não seja de controle'); end if;
+    if o.reacionar then return jsonb_build_object('acionar', false, 'motivo', 'a retomada automática da Central já está com esta ordem (reacionar): não acionar em dobro'); end if;
     if coalesce(p->>'quem','') <> 'renato.couto' and coalesce(o.emissor_ord,'') <> coalesce(p->>'quem','') then
       return jsonb_build_object('acionar', false, 'motivo', 'só o emissor da ordem (ou o Renato) retoma'); end if;
     select x.categoria into cat from pts_hml.d4_fila_classificada(now()) x where x.id = o.id;
@@ -62,6 +68,15 @@ begin
       return jsonb_build_object('acionar', false, 'motivo', 'agente com sessão em curso: retome depois que ela terminar'); end if;
     return public.pts_central('acionar_checar', jsonb_build_object('id', o.id));   -- a cancela oficial (C3, teto, gatilho da JANELA/2)
 
+  elsif op = 'abertas_chave' then   -- v16: MESMO formato de pts_central_leitura('abertas') do D1 (total + ordens, sem texto), por chave com finalidade
+    k := coalesce(p->>'para','?') || '|' || coalesce(p->>'tarefa','-') || '|' || pts_hml.d4_finalidade(p->>'texto', p->>'tipo');
+    return (with ab as (select x.* from pts_hml.d4_fila_classificada(now()) x
+              where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado'))
+      select jsonb_build_object('total', (select count(*) from ab), 'chave', k,
+        'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', y.codigo, 'para', y.para, 'tarefa', y.tarefa, 'tipo', y.tipo, 'estado', y.estado,
+          'finalidade', y.finalidade, 'categoria', y.categoria, 'criada_em', y.criada_em, 'expira_em', y.expira_em) order by y.id desc)
+          from (select * from ab order by id desc limit 100) y), '[]'::jsonb)));
+
   elsif op = 'candidatos_retomada' then
     for f in select x.id, x.codigo, x.para, x.tarefa, x.finalidade from pts_hml.d4_fila_classificada(now()) x
               join pts_hml.ordens o2 on o2.id = x.id where x.categoria = 'pendente_valida' and o2.ord is not null order by x.id loop
@@ -71,6 +86,7 @@ begin
       select * into c from pts_hml.canais where agente = o.para;
       select max(em) into ult from pts_hml.acionamentos_central where agente = o.para;
       motivo := case
+        when o.reacionar then 'retomada automática da Central em curso'
         when pl is null or coalesce((pl->>'bloqueado')::boolean, true) then 'agente bloqueado na Central (decisão): espera a rotina do próprio agente'
         when j.id is null then 'sem janela que liste o agente'
         when j.escopo is not null and not (j.escopo ? o.tarefa) then 'fora do escopo da janela'

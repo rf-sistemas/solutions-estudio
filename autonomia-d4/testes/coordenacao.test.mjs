@@ -17,7 +17,8 @@ test("K-2 cada etapa do ciclo até o fim", () => {
   const L = [o(D1, "executar", "execucao", "acionada")];
   assert.equal(passo(L).etapa, "2-aguardar-d1");
   L[0] = { ...L[0], estado: "concluida" };                         assert.equal(passo(L).etapa, "3-encaminhar-d3");
-  L.push(o(D3, "auditar", "auditoria-1", "recebida"));               assert.equal(passo(L).etapa, "4-aguardar-d3");
+  L.push(o(D3, "auditar", "auditoria-1", "recebida", null, { atividade: [{ fase: "recebida", em: h(-0.5) }] })); assert.equal(passo(L).etapa, "4-aguardar-d3");
+  assert.equal(passo([L[0], { ...L[1], atividade: [{ fase: "recebida", em: h(-3) }] }]).etapa, "sessao-parada", "recebida sem fase há 3 h = sessão parada");
   L[1] = o(D3, "auditar", "auditoria-1", "concluida", "PARECER: CORRIGIR A1");
   let p = passo(L); assert.equal(p.etapa, "5-devolver-d1"); assert.equal(p.ordem.texto, "[finalidade: correcao-1] "); assert.equal(p.referencia, L[1].codigo);
   L.push(o(D1, "executar", "correcao-1", "concluida", "ENTREGA v2"));
@@ -50,4 +51,11 @@ test("K-7 ordens de outra tarefa, informar/parar e controle não confundem o cic
   const L = [o(D1, "executar", "execucao", "concluida", "ok"), { ...o(D1, "executar", "execucao", "pendente"), tarefa: "TSK-20261220-OUTRA1" },
     o(D1, "informar", "informar", "pendente"), { ...o(D1, "controle", "controle", "concluida"), classe: "reabrir" }];
   assert.equal(passo(L).etapa, "3-encaminhar-d3");
+});
+
+test("K-8 recuperação: pendente válida retomável → 'retomar' a mesma ordem (nunca emitir outra); sem retomável → aguardar", () => {
+  const L = [o(D1, "executar", "execucao", "pendente")];
+  const p = passo(L, { retomaveis: [{ codigo: L[0].codigo, id: 77, pode_retomar: true }] });
+  assert.equal(p.acao, "retomar"); assert.equal(p.id, 77); assert.equal(p.referencia, L[0].codigo);
+  assert.equal(passo(L, { retomaveis: [{ codigo: L[0].codigo, id: 77, pode_retomar: false, motivo: "intervalo" }] }).acao, "aguardar");
 });
