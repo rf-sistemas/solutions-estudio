@@ -4,7 +4,7 @@
 // ('criar') = pts_criar_tarefa; pts_central('emitir'/'fase') = Maestro; registrar_evento do d3-hml = parecer do D3.
 // SIMULADO (e dito na saída): assinatura Ed25519 da ordem (o MCP confere antes; aqui entra como conferida), passkey do Renato, trabalho
 // dos agentes (as fases são gravadas como o agente gravaria) e o Storage (um Map). Nenhuma rede, nenhum Motor, nenhuma despesa.
-import { banco, ANA, BRUNO } from "../testes/apoio/banco.mjs";
+import { banco, ANA, BRUNO, CHAVE_TESTE, linhaEntrega } from "../testes/apoio/banco.mjs";
 import { criarCliente } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { ferramentasJoanaEstudio } from "../mcp/joana-estudio.ts";
@@ -91,7 +91,7 @@ export async function executarCiclo(log = console.log, db = process.env.D4_DB ||
   const o2 = b.emitir(enc.tarefa, "dev1-claude", "executar", "[finalidade: retomar] retomar com acesso (fictício)");
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) fase(o2.codigo, f);
   const commit1 = "1".repeat(40);
-  fase(o2.codigo, "conclusao", `entregue em entrega/ord-ficticia, commit ${commit1}`);
+  fase(o2.codigo, "conclusao", `entregue em entrega/ord-ficticia\n${linhaEntrega(commit1)}`);
   tela = await ana.cliente.acompanhar(prot); linha("Maestro → Estúdio", `entrega pela ${tela.eventos.at(-1).ordem} → ${tela.situacao}`);
 
   // 5. correção: revisão (D3) e solicitante (dois toques = uma)
@@ -102,23 +102,23 @@ export async function executarCiclo(log = console.log, db = process.env.D4_DB ||
   linha("Estúdio · Ana", `pede correção (toque duplo + 3º toque) → ${c1.status}/${c2.status}/${c3.status}${c3.confirmar ? " (aviso: confirmar para repetir)" : ""}`);
   const o3 = b.emitir(enc.tarefa, "dev1-claude", "executar", "[finalidade: corrigir] corrigir o total (fictício)");
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) fase(o3.codigo, f);
-  fase(o3.codigo, "conclusao", `corrigido, commit ${"2".repeat(40)}`);
+  fase(o3.codigo, "conclusao", `corrigido\n${linhaEntrega("2".repeat(40))}`);
   const devolucao = await canal.novidades({ projeto: "teste", pessoa: "ana" });
   linha("Maestro → Estúdio · Ana", `DEVOLUÇÃO: ${devolucao.at(-1).texto} (${devolucao.filter((n) => n.tipo === "entrega").length} entregas na conversa do D8)`);
 
   // 6. Motor pago: bloqueado; autorização do Renato é individual (protocolo + projeto + texto), limitada (1 uso) e rastreável
-  const consumir = async (p) => b.rpc("consumir_motor", p);
+  const consumir = b.bancoMotor;   // guarda v3 (3ª missão): pode_motor com texto + consumir_motor por autorização; passkey de TESTE no lugar da do Renato
   const textoMotor = "Gerar o gráfico do relatório semanal (fictício)";
-  const m0 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, autorizacao_motor: "explicita" }, consumir);
-  const m1 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot }, consumir);
+  const m0 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, autorizacao_motor: "explicita" }, consumir, CHAVE_TESTE);
+  const m1 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot }, consumir, CHAVE_TESTE);
   const aj = b.autorizarMotor(prot, "teste", textoMotor, { humano: "joana" });
   const ar = b.autorizarMotor(prot, "teste", textoMotor, { usos: 1, horas: 1 });
-  const mOutro = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: "outro texto qualquer", protocolo: prot }, consumir);
-  const m2 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot, uso: "tentativa-0001" }, consumir);
-  const m2r = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot, uso: "tentativa-0001" }, consumir);
-  const m3 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot }, consumir);
-  linha("Motor (guarda)", `sem protocolo ('explicita') → ${m0.status}; com protocolo sem autorização → ${m1.status}; Joana autoriza → ${aj.status}; Renato autoriza 1 uso (passkey SIMULADA) → ${ar.status}`);
-  linha("Motor (guarda)", `outro texto → ${mOutro.status}; texto autorizado → ${m2.ok ? "liberaria" : m2.status}; retentativa do mesmo uso → ${m2r.ok ? "a mesma liberação" : m2r.status}; 2º uso → ${m3.status} (nenhuma chamada ao Motor foi feita)`);
+  const mOutro = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: "outro texto qualquer", protocolo: prot }, consumir, CHAVE_TESTE);
+  const m2 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot, uso: "tentativa-0001" }, consumir, CHAVE_TESTE);
+  const m2r = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot, uso: "tentativa-0001" }, consumir, CHAVE_TESTE);
+  const m3 = await motorPodeReceber({ acao: "pedido", projeto: "teste", texto: textoMotor, protocolo: prot }, consumir, CHAVE_TESTE);
+  linha("Motor (guarda)", `sem protocolo ('explicita') → ${m0.status}; com protocolo sem autorização → ${m1.status}; Joana autoriza → ${aj.status}; Renato autoriza 1 uso (passkey FICTÍCIA de teste, assinatura conferida pela guarda) → ${ar.status}`);
+  linha("Motor (guarda)", `outro texto → ${mOutro.status}; texto autorizado → ${m2.ok ? "liberaria" : m2.status}; retentativa do mesmo uso depois de gasto → ${m2r.ok ? "liberaria de novo" : m2r.status}; 2º uso → ${m3.status} (nenhuma chamada ao Motor foi feita)`);
 
   // 7. fechamento
   tela = await ana.cliente.acompanhar(prot);

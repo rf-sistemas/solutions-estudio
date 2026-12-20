@@ -1,5 +1,8 @@
 # Primeira utilização ASSISTIDA pelo Renato — roteiro mínimo, limitações e dependências (2ª missão, itens 2 e 8)
 
+> **SUBSTITUÍDO na 3ª missão** por `pacote-1a-utilizacao/ROTEIRO.md`. Atenção: o §0.2 abaixo ("`ANTHROPIC_API_KEY` ausente") NÃO basta —
+> o Motor lê também o cofre (I-1 do D3 0281c11). Mantido só como histórico.
+
 Escopo da primeira vez: **um solicitante (o próprio Renato), projeto `teste`, um pedido pequeno, Motor pago fora**. Cada passo diz quem faz,
 o que conferir e como voltar. Nada disso foi feito por esta entrega: sem implantação, alteração real, credencial nova, ativação ou despesa.
 

@@ -6,38 +6,38 @@
 [Joana · MCP] estudio_caixa → pedido, mensagem_solicitante
 [Joana · MCP] estudio_anexo → imagem marcada como image (image/png); áudio → só a transcrição: "o total tem que ficar dentro do quadro"
 [Estúdio · Ana] novidades na conversa do D8 → 1 resposta da Joana (o ChatGPT repetiu a chamada)
-[Estúdio · Ana] "Transformar em demanda" no D8 → trabalho AGD-20261221-3668 ligado ao protocolo DEM-20261220-1D5MM4G4
-[Joana · MCP] estudio_encaminhar → TSK-20261220-YCADSW; repetido → ja_encaminhado=true (tarefas: 1)
-[Joana · MCP] ordem_emitir → ORD-20261220-TME260VZ (assinatura Ed25519 SIMULADA como conferida)
-[Maestro → Estúdio] impedimento: "o agente não tem acesso ao repositório de teste (fictício)" → impedido
-[Maestro → Estúdio] entrega pela ORD-20261220-BGPW0VPR → entregue
+[Estúdio · Ana] "Transformar em demanda" no D8 → trabalho AGD-20261221-2841 ligado ao protocolo DEM-20261220-1D5MM4G4
+[Joana · MCP] estudio_encaminhar → TSK-20261220-JY21BQ; repetido → ja_encaminhado=true (tarefas: 1)
+[Joana · MCP] ordem_emitir → ORD-20261220-M5MFZNV8 (assinatura Ed25519 SIMULADA como conferida)
+[Maestro → Estúdio] impedimento: "A equipe registrou um impedimento. A Joana vai avaliar e falar com você." → impedido
+[Maestro → Estúdio] entrega pela ORD-20261220-C3MNN5WV → entregue
 [D3 → Estúdio] parecer reprovado do commit 1111111 → correcao_solicitada
 [Estúdio · Ana] pede correção (toque duplo + 3º toque) → 201/201/200 (aviso: confirmar para repetir)
-[Maestro → Estúdio · Ana] DEVOLUÇÃO: Entrega: corrigido, commit 2222222222222222222222222222222222222222 (2 entregas na conversa do D8)
-[Motor (guarda)] sem protocolo ('explicita') → 428; com protocolo sem autorização → 403; Joana autoriza → 403; Renato autoriza 1 uso (passkey SIMULADA) → 201
-[Motor (guarda)] outro texto → 403; texto autorizado → liberaria; retentativa do mesmo uso → a mesma liberação; 2º uso → 403 (nenhuma chamada ao Motor foi feita)
+[Maestro → Estúdio · Ana] DEVOLUÇÃO: Entrega: Entrega registrada (versão 2222222). Confira e, se precisar, peça correção. (2 entregas na conversa do D8)
+[Motor (guarda)] sem protocolo ('explicita') → 428; com protocolo sem autorização → 403; Joana autoriza → 403; Renato autoriza 1 uso (passkey FICTÍCIA de teste, assinatura conferida pela guarda) → 201
+[Motor (guarda)] outro texto → 403; texto autorizado → liberaria; retentativa do mesmo uso depois de gasto → 403; 2º uso → 403 (nenhuma chamada ao Motor foi feita)
 == LINHA DO TEMPO QUE A ANA VÊ (por hora de origem) ==
   #1    pedido               solicitante                        Quero um relatório semanal de entregas do projeto de teste, com 
   #2    mensagem_solicitante solicitante                        [audio+imagem_marcada] O total aparece fora do quadro, veja o círculo.
   #3    resposta_joana       joana                              Recebido, Ana. Vou encaminhar ao Maestro: relatório semanal com 
-  #4    encaminhado          joana       TSK-20261220-YCADSW    Pedido encaminhado ao Maestro como tarefa TSK-20261220-YCADSW.
-  #5    andamento            maestro     ORD-20261220-TME260VZ  Ordem emitida.
-  #6    andamento            maestro     ORD-20261220-TME260VZ  O agente recebeu a ordem.
-  #7    andamento            maestro     ORD-20261220-TME260VZ  O agente começou a sessão.
-  #8    andamento            maestro     ORD-20261220-TME260VZ  Em execução.
-  #9    impedimento          maestro     ORD-20261220-TME260VZ  o agente não tem acesso ao repositório de teste (fictício)
-  #10   andamento            maestro     ORD-20261220-BGPW0VPR  Ordem emitida.
-  #11   andamento            maestro     ORD-20261220-BGPW0VPR  O agente recebeu a ordem.
-  #12   andamento            maestro     ORD-20261220-BGPW0VPR  O agente começou a sessão.
-  #13   andamento            maestro     ORD-20261220-BGPW0VPR  Em execução.
-  #14   entrega              maestro     ORD-20261220-BGPW0VPR  entregue em entrega/ord-ficticia, commit 11111111111111111111111
-  #15   correcao_solicitada  revisor     TSK-20261220-YCADSW    [D3] PARECER/1 reprovado 111111111111111111111111111111111111111
+  #4    encaminhado          joana       TSK-20261220-JY21BQ    Pedido encaminhado ao Maestro como tarefa TSK-20261220-JY21BQ.
+  #5    andamento            maestro     ORD-20261220-M5MFZNV8  Ordem emitida.
+  #6    andamento            maestro     ORD-20261220-M5MFZNV8  O agente recebeu a ordem.
+  #7    andamento            maestro     ORD-20261220-M5MFZNV8  O agente começou a sessão.
+  #8    andamento            maestro     ORD-20261220-M5MFZNV8  Em execução.
+  #9    impedimento          maestro     ORD-20261220-M5MFZNV8  A equipe registrou um impedimento. A Joana vai avaliar e falar c
+  #10   andamento            maestro     ORD-20261220-C3MNN5WV  Ordem emitida.
+  #11   andamento            maestro     ORD-20261220-C3MNN5WV  O agente recebeu a ordem.
+  #12   andamento            maestro     ORD-20261220-C3MNN5WV  O agente começou a sessão.
+  #13   andamento            maestro     ORD-20261220-C3MNN5WV  Em execução.
+  #14   entrega              maestro     ORD-20261220-C3MNN5WV  Entrega registrada (versão 1111111). Confira e, se precisar, peç
+  #15   correcao_solicitada  revisor     TSK-20261220-JY21BQ    A revisão pediu correções. A equipe vai ajustar.
   #16   correcao_solicitada  solicitante                        O total por agente está somando a semana anterior.
-  #17   andamento            maestro     ORD-20261220-0HRAMSDR  Ordem emitida.
-  #18   andamento            maestro     ORD-20261220-0HRAMSDR  O agente recebeu a ordem.
-  #19   andamento            maestro     ORD-20261220-0HRAMSDR  O agente começou a sessão.
-  #20   andamento            maestro     ORD-20261220-0HRAMSDR  Em execução.
-  #21   entrega              maestro     ORD-20261220-0HRAMSDR  corrigido, commit 2222222222222222222222222222222222222222
-  #24   motor_autorizado     renato                             Motor pago autorizado: 1 uso(s) até 20/12 16:30, só para este te
-  #25   motor_uso            sistema                            Motor pago usado (1 de 1).
-== cadeia SHA-256: íntegra (25 eventos) · chamadas da Ana à rota: 16 · pedidos do Motor pago no banco: 0 ==
+  #17   andamento            maestro     ORD-20261220-W64ASF6V  Ordem emitida.
+  #18   andamento            maestro     ORD-20261220-W64ASF6V  O agente recebeu a ordem.
+  #19   andamento            maestro     ORD-20261220-W64ASF6V  O agente começou a sessão.
+  #20   andamento            maestro     ORD-20261220-W64ASF6V  Em execução.
+  #21   entrega              maestro     ORD-20261220-W64ASF6V  Entrega registrada (versão 2222222). Confira e, se precisar, peç
+  #23   motor_autorizado     renato                             Motor pago autorizado: 1 uso(s) até 20/12 17:25, só para este te
+  #24   motor_uso            sistema                            Motor pago usado (1 de 1).
+== cadeia SHA-256: íntegra (24 eventos) · chamadas da Ana à rota: 16 · pedidos do Motor pago no banco: 0 ==

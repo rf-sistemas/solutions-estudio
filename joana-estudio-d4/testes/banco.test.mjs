@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
-import { banco, DB, ANA, BRUNO, CARLA, pid, hex, PSQL } from "./apoio/banco.mjs";
+import { banco, DB, ANA, BRUNO, CARLA, pid, hex, PSQL, linhaEntrega, assinarPasskey } from "./apoio/banco.mjs";
 
 const b = banco();
 const reg = (o = {}) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: ANA, solicitante_nome: "Ana Fictícia", texto: "Preciso de um relatório de entregas por semana " + hex(6), ...o });
@@ -103,10 +103,11 @@ test("B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andament
   assert.ok(c.eventos.some((e) => e.tipo === "encaminhado" && e.tarefa === t.tarefa));
   assert.equal(b.fase(o.codigo, "impedimento", "falta acesso ao repositório de teste (fictício)").status, 201);
   c = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
-  assert.equal(c.situacao, "impedido"); assert.match(c.eventos.at(-1).texto, /falta acesso/);
+  assert.equal(c.situacao, "impedido"); assert.doesNotMatch(c.eventos.at(-1).texto, /falta acesso/); assert.match(c.eventos.at(-1).texto, /impedimento/);   // M-2: padronizado
+  assert.match(b.rpc("conversa", { protocolo: r.protocolo, leitor: "joana" }).eventos.at(-1).texto, /falta acesso/);                                       // a Joana vê o integral
   const o2 = b.emitir(t.tarefa, "dev1-claude", "executar", "retomar com acesso (fictício)");
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) b.fase(o2.codigo, f);
-  assert.equal(b.fase(o2.codigo, "conclusao", "entregue no ramo entrega/ord-ficticia, commit " + "a".repeat(40)).status, 201);
+  assert.equal(b.fase(o2.codigo, "conclusao", "entregue no ramo entrega/ord-ficticia\n" + linhaEntrega("a".repeat(40))).status, 201);
   c = b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
   assert.equal(c.situacao, "entregue"); assert.equal(c.eventos.at(-1).tipo, "entrega"); assert.equal(c.eventos.at(-1).ordem, o2.codigo);
   const n = c.eventos.length;
@@ -122,7 +123,7 @@ test("B09 correção: o solicitante pede (só depois da entrega) e o parecer rep
   assert.equal(b.rpc("pedir_correcao", { protocolo: r.protocolo, solicitante: ANA, idem: i, texto: "o total está errado" }).status, 409);
   const t = b.criarTarefa(r.demanda, { protocolo: r.protocolo }), o = b.emitir(t.tarefa);
   for (const f of ["recebida", "sessao_iniciada", "execucao"]) b.fase(o.codigo, f);
-  b.fase(o.codigo, "conclusao", "entregue (fictício)");
+  b.fase(o.codigo, "conclusao", "entregue (fictício)\n" + linhaEntrega("e".repeat(40)));
   const c1 = b.rpc("pedir_correcao", { protocolo: r.protocolo, solicitante: ANA, idem: i, texto: "o total está errado" });
   assert.equal(c1.status, 201); assert.equal(c1.situacao, "correcao_solicitada");
   assert.equal(b.rpc("pedir_correcao", { protocolo: r.protocolo, solicitante: ANA, idem: i, texto: "o total está errado" }).status, 200);
@@ -167,9 +168,12 @@ test("B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey 
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).pode, false);
   assert.equal(b.rpc("pode_motor", { protocolo: "DEM-20261220-ZZZZZZZZ" }).pode, false);
   const c = b.corpoMotor(r.protocolo, "teste", texto);
-  const base = { protocolo: r.protocolo, humano: "renato.couto", passkey_conferida: true, texto, usos: 1, horas: 1, em: c.em, corpo: c.corpo };
+  const base = { protocolo: r.protocolo, humano: "renato.couto", texto, usos: 1, horas: 1, em: c.em, corpo: c.corpo, assinatura: assinarPasskey(c.corpo) };
   assert.equal(b.rpc("autorizar_motor", { ...base, humano: "joana" }).status, 403);
-  assert.equal(b.rpc("autorizar_motor", { ...base, passkey_conferida: false }).status, 403);
+  const { assinatura: _a, ...semAssinatura } = base;
+  assert.equal(b.rpc("autorizar_motor", { ...semAssinatura, passkey_conferida: true }).status, 403);                     // M-4: "conferida" do chamador não vale
+  assert.equal(b.rpc("autorizar_motor", { ...base, assinatura: assinarPasskey(c.corpo + " ") }).status, 403);          // assinatura de outro corpo
+  assert.equal(b.rpc("autorizar_motor", { ...base, assinatura: { ...base.assinatura, extra: 1 } }).status, 403);       // campo a mais
   assert.equal(b.rpc("autorizar_motor", { ...base, corpo: c.corpo.replace("teste", "demo-cliente") }).status, 403);   // outro projeto
   assert.equal(b.rpc("autorizar_motor", { ...base, texto: texto + " e mais" }).status, 403);                         // outro texto
   assert.equal(b.rpc("autorizar_motor", { ...base, usos: 2 }).status, 403);                                           // usos fora do assinado

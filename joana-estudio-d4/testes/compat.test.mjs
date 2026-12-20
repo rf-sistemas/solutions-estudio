@@ -85,6 +85,6 @@ test("X02 [D6 1922bd5] pedido REAL da captura (print, recorte marcado e áudio) 
   assert.ok(ax.some((a) => a.origem === "audio" && a.tipo === "audio/webm" && a.duracao_s === 5));
   assert.match(j.eventos[0].texto, /Mudar a cor do botão marcado \[projeto TESTE, versão v1\]/);
   assert.equal(ana.armazem.size, 3);
-  assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: sha(WEBM), leitor: "joana" }).caminho, "teste/" + sha(WEBM));
+  assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: sha(WEBM), leitor: "joana" }).caminho, "teste/" + ANA + "/" + sha(WEBM));
   assert.throws(() => dePedidoCapturaD6({ anexos: [{ tipo: "print", dados: "ref:E1" }] }), /sem conteúdo/);
 });

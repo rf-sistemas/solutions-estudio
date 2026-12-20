@@ -1,5 +1,8 @@
 # Roteiro consolidado de implantação e reversão — canal Joana × Estúdio (D4 · Demanda nº 20)
 
+> **SUBSTITUÍDO na 3ª missão** por `pacote-1a-utilizacao/ROTEIRO.md` (ordem conciliada com o Motor ATIVO no HML, guarda v3 sobre a
+> versão implantada 59075ff, cadastro individual, bucket e hashes). Mantido abaixo só como histórico do complemento 49e7e84.
+
 **Nada disto foi executado.** Cada passo é decisão do Renato. Regra de ouro: o **SQL vem antes da guarda do Motor**, porque a guarda
 consulta `estudio_joana('consumir_motor')`. Se a guarda entrar sem o SQL, a consulta falha e a guarda **recusa tudo com 503**
 (falha fechada: nada vai ao Motor), o que é seguro, mas deixa o Motor indisponível até o SQL entrar.

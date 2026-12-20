@@ -1,4 +1,7 @@
-# Contrato de integração `estudio.joana/2` · versão 2.0.0 (2ª missão, itens 5, 6 e 7)
+# Contrato de integração `estudio.joana/2` · versão 2.1.0 (2ª missão, itens 5, 6 e 7; 3ª missão: banco `estudio_joana/3`)
+
+> **3ª missão (parecer D3 0281c11):** a API da tela e do D8 NÃO mudou. Mudou o que está marcado com **[v3]** abaixo: cadastro individual,
+> situação `em_revisao`/`aprovado`, texto padronizado ao solicitante, anexo por dono, ciência para a Joana e guarda do Motor com passkey conferida.
 
 Para: **D8** (`claude/d8-estudio-integral` @**2bace24**, contrato visual `sol.canal-joana/1`), **D6** (`claude/d6-aprovacao-visual` @**e94c52e**, pacote `sol.aprovacao-visual/1`), **D7** (painéis integrados na SOL v11, `main` @**418354e**, 9e17175) e **D1** (candidata v16 `claude/d1-v16-candidata` @**e68da73**).
 De: D4. **Nenhum arquivo desses ramos foi alterado.** A interface do D8 não foi desenvolvida aqui: o D4 entrega o adaptador que entra no lugar do `simJoana` do D8, com a forma que o próprio D8 fixou.
@@ -45,7 +48,7 @@ A conversa com a Joana mora no painel de conversa do D7 (mín. 340 px). O compon
 
 ## 4. Rota HTTP (servidor do Estúdio) — `rota/estudio-joana.ts`
 
-Solicitante **sempre** do login. Campo fora da lista = 422. Nenhuma rota chega ao Motor. Storage privado `estudio-joana/<projeto>/<sha256>` (endereçado pelo conteúdo).
+Solicitante **sempre** do login. Campo fora da lista = 422. Nenhuma rota chega ao Motor. Storage privado `estudio-joana/<projeto>/<pessoa>/<sha256>` **[v3, B-1]** (endereçado pelo conteúdo e pelo DONO).
 
 | Método e caminho | Corpo (lista fechada) | Resposta |
 |---|---|---|
@@ -57,10 +60,12 @@ Solicitante **sempre** do login. Campo fora da lista = 422. Nenhuma rota chega a
 | `POST …/{protocolo}/trabalho` | `{trabalho}` | `201` · `200` (já ligado) · `409` (outro) |
 | `GET …/{protocolo}/anexos/{sha256}` | — | `200 {sha256, nome, tipo, tamanho, origem, …, dados}` conferido pelo SHA-256 · `502` se o arquivo guardado não confere |
 
-Eventos (`eventos[]`, projeção fechada): `{seq, tipo, autor, por, texto, em, ordem?, fase?, tarefa?, commit?, anexos?, restante?, expira_em?}`; `em` = **hora de origem** (A-7). Tipos visíveis ao solicitante: `pedido`, `mensagem_solicitante`, `resposta_joana`, `encaminhado`, `andamento`, `entrega`, `impedimento`, `correcao_solicitada`, `motor_autorizado`, `motor_uso`, `motor_revogado`. Internos (só a Joana): `vinculo_recusado`, `motor_recusado`.
-Situação por precedência: um fato do fluxo (encaminhado, andamento, entrega, impedimento, correção) vence a conversa; entre fatos, vale a hora de origem.
+Eventos (`eventos[]`, projeção fechada): `{seq, tipo, autor, por, texto, em, ordem?, fase?, tarefa?, commit?, anexos?, restante?, expira_em?}`; `em` = **hora de origem** (A-7). Tipos visíveis ao solicitante: `pedido`, `mensagem_solicitante`, `resposta_joana`, `encaminhado`, `andamento`, `entrega`, `impedimento`, `correcao_solicitada`, `revisao` **[v3]**, `aprovado` **[v3]**, `motor_autorizado`, `motor_uso`, `motor_revogado`. Internos (só a Joana): `vinculo_recusado`, `motor_recusado`.
+Situação por precedência: um fato do fluxo (encaminhado, andamento, entrega, impedimento, correção, revisão, aprovação) vence a conversa; entre fatos, vale a hora de origem.
+**[v3, M-1, VINCULO/1.1 R-V1]** `entrega` só vem da ordem **executar** cuja conclusão traz a linha `ENTREGA: repo= ramo= commit=<40>` (campo a mais = não é entrega); conclusão sem a linha = `andamento`. Ordem **revisar/auditar** = `revisao` (situação `em_revisao`); a conclusão `PARECER: CORRIGIR ordem= commit= parecer=<repo>@<sha40>/<caminho> sha256=` = `correcao_solicitada` (autor `revisor`, `veredito`), `PARECER: APROVADO …` = `aprovado`. Ordens informar/parar/credencial/controle não entram. O legado `[D3] PARECER/1 reprovado <sha>` continua lido.
+**[v3, M-2]** Nos fatos do Maestro e da revisão o solicitante recebe **texto padronizado** (lista fechada: "A equipe registrou um impedimento. A Joana vai avaliar e falar com você.", "Entrega registrada (versão xxxxxxx). Confira e, se precisar, peça correção.", "A entrega está em revisão.", "A revisão aprovou a entrega.", "A revisão pediu correções. A equipe vai ajustar.", e as fases fixas) e `por: "equipe"`; o texto integral fica só para a Joana (`leitor: joana`, caixa).
 
-Mapa para os estados do D8 (`fluxo-core.js`): `recebido`/`aguardando_joana` → `enviada` · `em_conversa` → `em_analise` · `encaminhado` → `pronta_para_ordem` · `andamento fase:emitida` → `ordem_emitida` · `em_execucao` → `em_execucao` · `impedido` → `impedida` · `entregue` → `entregue`/`em_revisao` · `correcao_solicitada` (revisor) → correção do D3 · (solicitante) → correção do teste humano.
+Mapa para os estados do D8 (`fluxo-core.js`): `recebido`/`aguardando_joana` → `enviada` · `em_conversa` → `em_analise` · `encaminhado` → `pronta_para_ordem` · `andamento fase:emitida` → `ordem_emitida` · `em_execucao` → `em_execucao` · `impedido` → `impedida` · `entregue` → `entregue` · `em_revisao` **[v3]** → `em_revisao` · `aprovado` **[v3]** → `aprovada` · `correcao_solicitada` (revisor) → correção do D3 · (solicitante) → correção do teste humano.
 
 ## 5. Membros por projeto (A-5/A-6) — DDL fixada
 
@@ -68,7 +73,7 @@ Mapa para os estados do D8 (`fluxo-core.js`): `recebido`/`aguardando_joana` → 
 create table public.projeto_membros (projeto text not null references public.projetos(id), pessoa uuid not null references auth.users(id),
   papel text not null check (papel in ('dono','coordenacao','desenvolvimento','teste','leitura')), primary key (projeto, pessoa));
 ```
-Quem cria a tabela é o D7/D8 (decisão do Renato); o D4 só lê. Regras: **criar pedido** = dono, coordenacao, desenvolvimento · **conversar/anexar/corrigir** = + teste · **ler** = + leitura. Conferido em **toda** operação do solicitante (inclusive pedidos antigos). Sem a tabela (fase atual, só o Renato entra) vale o login. Tabela com outras colunas = `503` controlado "fora do contrato", nunca exceção.
+**[v3, I-3/M-3]** Antes de tudo vale o **cadastro individual** `estudio_joana.acessos(projeto, pessoa, papel)`, feito só pelo Renato (`autorizar_acesso`/`revogar_acesso`): **sem cadastro = 403**, também sem a tabela abaixo. Quem cria a tabela abaixo é o D7/D8 (decisão do Renato); o D4 só lê; com ela, vale também o papel de lá (o mais restritivo). Regras: **criar pedido** = dono, coordenacao, desenvolvimento · **conversar/anexar/corrigir** = + teste · **ler** = + leitura. Conferido em **toda** operação do solicitante (inclusive pedidos antigos). Sem a tabela vale só o cadastro individual. Tabela com outras colunas = `503` controlado "fora do contrato", nunca exceção.
 
 ## 6. Joana (MCP) — `mcp/joana-estudio.ts` + `mcp/integracao-mcp-v16-5e13325.patch`
 
@@ -86,9 +91,9 @@ Nenhuma emite ordem, aciona agente, chama, autoriza ou revoga o Motor. Sem as fe
 
 ## 7. Motor pago (A-2/A-3/A-11) — `motor/guarda-motor.ts`
 
-Regra única: o `estudio-motor` (acao `pedido`) só segue se trouxer `protocolo` DEM-… **e** o banco consumir um uso de uma autorização do Renato para **aquele protocolo, projeto e texto exato** (`consumir_motor`). Sem protocolo: `428`. SOL: `403` (também na SOL v11, cujo `estudio-motor` não contém o `bloqueio_sol.ts` da v10). A marca `autorizacao_motor:"explicita"` não vale mais.
-Autorização: `autorizar_motor` com `humano = renato.couto`, passkey conferida pelo servidor sobre o corpo `ESTUDIO-MOTOR-AUTORIZA/2 <protocolo> <projeto> <sha256(texto)> <usos 1–3> <horas 1–24> <em ISO>`, com `em` de no máximo 10 min. Cada uso vira evento `motor_uso` na cadeia SHA-256; o mesmo `uso` (retentativa) não consome de novo; `revogar_motor` corta o restante.
-Patches: `motor/estudio-motor-guarda-sol-v11.patch` (main 418354e) e `motor/estudio-motor-guarda-ec0bc55.patch`; ambos aplicam (conferido) e só acrescentam 3 linhas.
+Regra única: o `estudio-motor` (acao `pedido`) só segue se trouxer `protocolo` DEM-… **e** houver autorização do Renato para **aquele protocolo, projeto e texto exato** cuja **assinatura de passkey a guarda confere** com a chave pública fixada (custódia) **[v3, M-4]**; o uso é consumido (`consumir_motor` com o id da autorização conferida) só depois das chaves e do 409 **[v3, B-2]**. Banco ausente ou fora do contrato `estudio_joana/3` = 503. Sem protocolo: `428`. SOL: `403` (também na SOL v11, cujo `estudio-motor` não contém o `bloqueio_sol.ts` da v10). A marca `autorizacao_motor:"explicita"` não vale mais.
+Autorização: `autorizar_motor` com `humano = renato.couto` e `assinatura` WebAuthn `{credencial, autenticador, cliente, assinatura}` sobre o corpo (o banco confere que o desafio é o SHA-256 do corpo; `passkey_conferida` não vale mais) `ESTUDIO-MOTOR-AUTORIZA/2 <protocolo> <projeto> <sha256(texto)> <usos 1–3> <horas 1–24> <em ISO>`, com `em` de no máximo 10 min. Cada uso vira evento `motor_uso` na cadeia SHA-256; o mesmo `uso` (retentativa) não consome de novo; `revogar_motor` corta o restante.
+**[v3, I-1]** Implantável: `implantacao/estudio-motor/index.ts` = o `estudio-motor` implantado no HML (59075ff = 418354e = SOL v12 96b1317) + 6 linhas (`guarda-sobre-59075ff.patch`, `conferir.sh`). Os patches antigos (v11/ec0bc55, API v2) foram retirados.
 Tela: `escolherCanal({ia, projeto, protocolo})` — Automático e Joana → canal Joana; Motor só com protocolo; SOL pelo PTS.
 
 ## 8. Garantias testadas (ver `evidencias/`)

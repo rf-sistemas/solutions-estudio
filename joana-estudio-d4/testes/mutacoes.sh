@@ -2,7 +2,7 @@
 # D4 · Demanda nº 20 · 2ª missão — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
-# Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh
+# Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
 set -uo pipefail
 ORIG=$(cd "$(dirname "$0")/../.." && pwd)
 COPIA=$(mktemp -d); mkdir -p "$COPIA/r"; cp -r "$ORIG/joana-estudio-d4" "$COPIA/r/"; ln -s "$ORIG/supabase" "$COPIA/r/supabase"
@@ -14,17 +14,19 @@ trap 'parar_pg; rm -rf "$COPIA"' EXIT
 vivas=0; mortas=0
 muta() {  # id arquivo de para testes...
   local id="$1" arq="$2" de="$3" para="$4"; shift 4
+  if [[ -n "${D4_MUTA:-}" && ! "$id" =~ ^(${D4_MUTA})$ ]]; then return; fi   # D4_MUTA='S10|S43' roda só essas
   cp "$D/$arq" "$COPIA/guarda"
   if ! python3 -c 'import sys; p,a,b=sys.argv[1:4]; s=open(p).read(); assert a in s, "trecho ausente"; open(p,"w").write(s.replace(a,b))' "$D/$arq" "$de" "$para" 2>/dev/null; then
     echo "$id NÃO APLICOU (trecho ausente)"; vivas=$((vivas+1)); return; fi
   if [[ "$arq" == sql/* ]]; then
     $PSQL -q -c "drop database if exists d4" -c "create database d4 template base" >/dev/null 2>&1
     $PSQL -d d4 -q -v ON_ERROR_STOP=1 -f "$D/$arq" >/dev/null 2>&1
+    $PSQL -d d4 -q -v ON_ERROR_STOP=1 -f "$D/testes/apoio/20_acessos_ficticios.sql" >/dev/null 2>&1
   fi
   if node --test --test-concurrency=1 "$@" >/dev/null 2>&1; then echo "$id VIVA ($arq)"; vivas=$((vivas+1)); else echo "$id morta"; mortas=$((mortas+1)); fi
   cp "$COPIA/guarda" "$D/$arq"
 }
-S=sql/d4_joana_estudio.sql; TB="$D/testes/banco.test.mjs $D/testes/novos.test.mjs $D/testes/contraprovas.test.mjs"; TC=$D/testes/componentes.test.mjs
+S=sql/d4_joana_estudio.sql; TB="$D/testes/banco.test.mjs $D/testes/novos.test.mjs $D/testes/contraprovas.test.mjs $D/testes/terceira.test.mjs"; TC=$D/testes/componentes.test.mjs
 # ---- banco: duplicidade, isolamento, Maestro, cadeia
 muta S01 $S "where x0.pedido_id = p->>'pedido_id' or x0.protocolo = (select ap.protocolo from estudio_joana.pedido_apelidos ap where ap.pedido_id = p->>'pedido_id') limit 1;" "where x0.pedido_id = p->>'pedido_id' limit 1;" $TB
 muta S02 $S "and criado_em > now() - interval '10 minutes' order by" "and false order by" $TB
@@ -40,7 +42,7 @@ muta S13 $S "grant execute on function public.estudio_joana(text, jsonb) to serv
 muta S15 $S "and em > clock_timestamp() - interval '2 minutes'" "and false" $TB
 muta S16 $S "values (pd.demanda, 'joana:estudio', btrim(p->>'texto'))" "values (pd.demanda, 'joana', btrim(p->>'texto'))" $TB
 muta S17 $S "if pd.texto_sha256 = sha and pd.projeto" "if pd.projeto" $TB
-muta S18 $S "when 'conclusao' then 'entrega' when 'impedimento' then 'impedimento'" "when 'conclusao' then 'andamento' when 'impedimento' then 'andamento'" $TB
+muta S18 $S "tipo := case when r.fase = 'conclusao' and ent is not null then 'entrega' when r.fase = 'conclusao' then 'andamento'" "tipo := case when r.fase = 'conclusao' then 'entrega' when false then 'andamento'" $TB
 muta S19 $S "if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'só o solicitante do pedido escreve nele'); end if;" "" $TB
 muta S20 $S "if not pj.ativo then" "if false then" $TB
 muta S40 $S "insert into estudio_joana.pedido_apelidos (pedido_id, protocolo) values (p->>'pedido_id', pd.protocolo) on conflict do nothing;" "" $TB
@@ -63,8 +65,8 @@ muta S30 $S "select t in ('vinculo_recusado','motor_recusado')" "select false" $
 muta S08 $S "if coalesce(p->>'humano', '') <> 'renato.couto' then
       perform" "if false then
       perform" $TB
-muta S09 $S "coalesce(p->>'passkey_conferida', '') <> 'true' or " "" $TB
-muta S10 $S " or coalesce(p->>'corpo', '') <> tit then" " then" $TB
+muta S09 $S " or not estudio_joana._assinatura_ligada(p->'assinatura', tit) then" " then" $TB
+muta S10 $S "if coalesce(p->>'corpo', '') <> tit or not" "if not" $TB
 muta S24 $S "and a.projeto = coalesce(p->>'projeto', '') and a.texto_sha256 = sha" "" $TB
 muta S25 $S "update estudio_joana.autorizacoes_motor set usos = usos + 1 where id = au.id;" "" $TB
 muta S26 $S "a.revogada_em is null and a.expira_em > now() and a.usos < a.usos_max
@@ -75,6 +77,16 @@ muta S28 $S "estudio_joana._ts(p->>'em') not between now() - interval '10 minute
 muta S29 $S "perform estudio_joana._evento(pd.protocolo, 'motor_uso'," "perform estudio_joana._evento(pd.protocolo, 'andamento'," $TB
 muta S35 $S "if jsonb_array_length(a) > 10 then" "if false then" $TB
 muta S36 $S "if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'anexo de outro pedido'); end if;" "" $TB
+# ---- 3ª missão (parecer D3 0281c11): I-3/M-3, M-1, M-2, M-4, B-1, B-3
+muta S43 $S "if pap is null then return jsonb_build_object('status', 403, 'erro', 'sem autorização individual" "if false then return jsonb_build_object('status', 403, 'erro', 'sem autorização individual" $TB
+muta S44 $S "tipo := case when par[1] = 'CORRIGIR' then 'correcao_solicitada'" "tipo := case when par[1] = 'CORRIGIR' then 'entrega'" $TB
+muta S45 $S "if r.otipo = 'executar' then" "if true then" $TB
+muta S46 $S "'texto', case when not integral and e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e) else e.texto end" "'texto', e.texto" $TB
+muta S47 $S "'caminho', pd.projeto || '/' || pd.solicitante || '/' || a.sha256)" "'caminho', pd.projeto || '/' || a.sha256)" $TB
+muta S48 $S "elsif not exists (select 1 from estudio_joana.ciencias c" "elsif false and not exists (select 1 from estudio_joana.ciencias c" $TB
+muta S49 $S "and (not p ? 'autorizacao' or a.id = (p->>'autorizacao')::bigint)" "" $TB
+muta S50 $S "if coalesce(p->>'humano', '') <> 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato autoriza ou revoga acesso'); end if;" "" $TB
+muta S51 $S "and cd->>'challenge' = estudio_joana._b64u(sha256(convert_to(corpo, 'UTF8')))" "" $TB
 # ---- componentes (cliente, rota, MCP, guarda, adaptador)
 muta J01 nucleo/cliente-estudio.mjs "L.push(item); gravarFila(projeto, L);" "L.push(item);" $TC
 muta J02 nucleo/cliente-estudio.mjs "if (voando.has(chave)) return voando.get(chave);" "" $TC
@@ -89,7 +101,11 @@ muta J15 rota/estudio-joana.ts "if (!pode || pode.status !== 200) return daBanco
 muta J16 rota/estudio-joana.ts "if (!i || i.tamanho !== Number(a.tamanho))" "if (false)" $TC
 muta J17 rota/estudio-joana.ts "!/^[0-9]{1,15}\$/.test(d)" "false" $TC
 muta J08 motor/guarda-motor.ts "if (r.pode !== true)" "if (r.pode === false)" $TC
-muta J09 motor/guarda-motor.ts "try { r = await consumir({ protocolo: b.protocolo, projeto, texto, uso }); } catch { r = null; }" "try { r = await consumir({ protocolo: b.protocolo, projeto, texto, uso }); } catch { r = { pode: true }; }" $TC
+muta J09 motor/guarda-motor.ts "if (!r || typeof r !== \"object\") return { ok: false, status: 503, erro: \"não foi possível registrar" "if (false) return { ok: false, status: 503, erro: \"não foi possível registrar" $TC
+muta J25 motor/guarda-motor.ts "if (m === null) return" "if (true) return" $TC
+muta J26 motor/guarda-motor.ts "r.contrato !== CONTRATO || " "" $TC
+muta J27 motor/guarda-motor.ts " || !a.corpo.startsWith(prefixo)" "" $TC
+muta J28 rota/estudio-joana.ts "const caminho = \`\${corpo.projeto}/\${usuario.id}/\${sha}\`;" "const caminho = \`\${corpo.projeto}/\${sha}\`;" $TC
 muta J10 motor/guarda-motor.ts "if (b.protocolo === undefined || b.protocolo === null || b.protocolo === \"\")" "if (false)" $TC
 muta J13 motor/guarda-motor.ts "if (projeto === \"sol\")" "if (false)" $TC
 muta J11 mcp/joana-estudio.ts "texto.trim()" "texto" $TC

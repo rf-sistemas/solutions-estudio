@@ -5,14 +5,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
-import { banco, DB, ANA, BRUNO, pid, hex, PSQL } from "./apoio/banco.mjs";
+import { banco, DB, ANA, BRUNO, pid, hex, PSQL, CHAVE_TESTE, linhaEntrega } from "./apoio/banco.mjs";
 import { motorPodeReceber } from "../motor/guarda-motor.ts";
 import { criarCliente } from "../nucleo/cliente-estudio.mjs";
 
 const b = banco();
 const reg = (o = {}) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: ANA, solicitante_nome: "Ana Fictícia", texto: "Pedido fictício do D5 " + hex(8), ...o });
 const conv = (r, quem = ANA) => b.rpc("conversa", { protocolo: r.protocolo, solicitante: quem });
-const consumir = async (p) => b.rpc("consumir_motor", p);
+const consumir = b.bancoMotor;   // guarda v3: banco do laboratório; a chave é a passkey FICTÍCIA de teste
 
 test("K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso", () => {
   const ana = reg(), bruno = reg({ solicitante: BRUNO, solicitante_nome: "Bruno Fictício" });
@@ -88,11 +88,11 @@ test("K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o text
   const r = reg(), texto = "Texto exato autorizado (fictício)";
   assert.equal(b.autorizarMotor(r.protocolo, "teste", texto, { usos: 1 }).status, 201);
   for (let i = 0; i < 5; i++) {                                                                 // os 5 pedidos do ensaio do D5: outro projeto, outro texto
-    const v = await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "demo-cliente", texto: "qualquer outra coisa " + i }, consumir);
+    const v = await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "demo-cliente", texto: "qualquer outra coisa " + i }, consumir, CHAVE_TESTE);
     assert.equal(v.ok, false);
   }
-  assert.equal((await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "teste", texto }, consumir)).ok, true);
-  assert.equal((await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "teste", texto }, consumir)).ok, false);   // uso único consumido
+  assert.equal((await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "teste", texto }, consumir, CHAVE_TESTE)).ok, true);
+  assert.equal((await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "teste", texto }, consumir, CHAVE_TESTE)).ok, false);   // uso único consumido
   assert.equal(b.run(`select count(*) from estudio_joana.eventos where protocolo='${r.protocolo}' and tipo = 'motor_uso'`), "1");
   b.autorizarMotor(r.protocolo, "teste", texto, { usos: 1, em: new Date(Date.now() - 2000).toISOString() });
   b.run(`update estudio_joana.autorizacoes_motor set expira_em = now() - interval '1 second' where protocolo='${r.protocolo}'`, false);
@@ -100,9 +100,9 @@ test("K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o text
 });
 
 test("K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido)", async () => {
-  const v = await motorPodeReceber({ acao: "pedido", projeto: "demo-cliente", texto: "x", autorizacao_motor: "explicita" }, async () => ({ pode: true }));
+  const v = await motorPodeReceber({ acao: "pedido", projeto: "demo-cliente", texto: "x", autorizacao_motor: "explicita" }, { autorizacoes: async () => ({ contrato: "estudio_joana/3", autorizacoes: [] }), consumir: async () => ({ pode: true }) });
   assert.equal(v.ok, false); assert.equal(v.status, 428);
-  const w = await motorPodeReceber({ acao: "pedido", projeto: "demo-cliente", texto: "x", protocolo: "", autorizacao_motor: "explicita" }, async () => ({ pode: true }));
+  const w = await motorPodeReceber({ acao: "pedido", projeto: "demo-cliente", texto: "x", protocolo: "", autorizacao_motor: "explicita" }, { autorizacoes: async () => ({ contrato: "estudio_joana/3", autorizacoes: [] }), consumir: async () => ({ pode: true }) });
   assert.equal(w.ok, false);
 });
 
@@ -133,7 +133,7 @@ test("K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou n
   const mk = (consultarNoMeio) => {
     const r = reg(), t = b.criarTarefa(r.demanda, { protocolo: r.protocolo }), o = b.emitir(t.tarefa);
     for (const f of ["recebida", "sessao_iniciada", "execucao"]) b.fase(o.codigo, f);
-    b.fase(o.codigo, "conclusao", "entregue (fictício)");
+    b.fase(o.codigo, "conclusao", "entregue (fictício)\n" + linhaEntrega("e".repeat(40)));
     if (consultarNoMeio) conv(r);
     b.comentarDemanda(r.demanda, "Obrigada, confira a entrega.");
     return conv(r).situacao;

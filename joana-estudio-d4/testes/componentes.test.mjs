@@ -2,16 +2,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { criarCliente, escolherCanal } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { ferramentasJoanaEstudio, idemPadrao } from "../mcp/joana-estudio.ts";
-import { motorPodeReceber } from "../motor/guarda-motor.ts";
+import { motorPodeReceber, conferirMotor, consumirMotor, CHAVE_RENATO } from "../motor/guarda-motor.ts";
+import { assinarPasskey, outraChave, CHAVE_TESTE } from "./apoio/assinar.mjs";
 import { criarCanalJoanaD4, deMensagemD6, deDataUrl } from "../adaptador/canal-joana-d4.mjs";
 import { createHash } from "node:crypto";
 
 const memoria = () => { const m = new Map(); return { ler: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), pôr: (k, v) => (v === null ? m.delete(k) : m.set(k, JSON.stringify(v))), m }; };
 let semente = 0; const aleatorio = (n) => Uint8Array.from({ length: n }, () => (semente = (semente * 1103515245 + 12345) & 0xff));
-const PROT = "DEM-20261220-ABCDEFGH";
+const PROT = "DEM-20261220-ABCDEFGH", OUTRA = "00000000-0000-4000-a000-00000000b002";
 // servidor falso que se comporta como o banco: mesmo pedido_id → mesmo protocolo
 function servidor({ falhas = 0 } = {}) {
   const vistos = new Map(), chamadas = [];
@@ -176,7 +179,7 @@ const rpcRota = (membro = true) => { const v = []; const f = async (op, p) => { 
   if (op === "pode_enviar") return membro ? { status: 200, pode: true } : { status: 403, erro: "o solicitante não é membro do projeto" };
   if (op === "validar_anexos") return p.anexos[0].origem === "audio" && !String(p.anexos[0].tipo).startsWith("audio/") ? { status: 422, erro: "áudio só com tipo audio/*" } : { status: 200, ok: true };
   if (op === "conversa") return { status: 200, projeto: "teste", eventos: [] };
-  if (op === "anexo") return { status: 200, sha256: p.sha256, nome: "a.png", tipo: "image/png", tamanho: PNG.length, caminho: "teste/" + p.sha256 };
+  if (op === "anexo") return { status: 200, sha256: p.sha256, nome: "a.png", tipo: "image/png", tamanho: PNG.length, caminho: "teste/" + U.id + "/" + p.sha256 };
   return { status: 201 }; }; f.v = v; return f; };
 
 test("R03 item 7: upload de anexo — membro conferido ANTES de gravar, base64, tipo pelo conteúdo, SHA-256 do servidor, sem duplicar", async () => {
@@ -190,7 +193,7 @@ test("R03 item 7: upload de anexo — membro conferido ANTES de gravar, base64, 
   assert.equal((await up({ projeto: "teste", nome: "voz.webm", tipo: "image/png", origem: "audio", dados: PNG.toString("base64") })).status, 422);
   const ok = await up({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64"), origem: "imagem_marcada", hash_original: "c".repeat(64) });
   assert.equal(ok.status, 201); assert.equal(ok.corpo.anexo.sha256, shaHex(PNG)); assert.equal(ok.corpo.anexo.tamanho, PNG.length);
-  assert.deepEqual(ar.gravados, ["teste/" + shaHex(PNG)]);
+  assert.deepEqual(ar.gravados, ["teste/" + U.id + "/" + shaHex(PNG)]);   // B-1: por dono
   await up({ projeto: "teste", nome: "de-novo.png", tipo: "image/png", dados: PNG.toString("base64") }); assert.equal(ar.gravados.length, 1);
   assert.equal((await rotaEstudioJoana("POST", "/estudio/v1/anexos", JSON.stringify({ projeto: "teste", nome: "a.png", tipo: "image/png", dados: PNG.toString("base64") }), U, rpcRota())).status, 503);   // sem Storage ligado
 });
@@ -200,8 +203,9 @@ test("R04 pedido/mensagem só com anexo que subiu para o MESMO projeto; trabalho
   const desc = { sha256: sha, nome: "a.png", tipo: "image/png", tamanho: PNG.length };
   const ped = (corpo) => rotaEstudioJoana("POST", "/estudio/v1/pedidos", JSON.stringify({ pedido_id: "ped-" + "1".repeat(24), projeto: "teste", texto: "Pedido com anexo fictício", ...corpo }), U, rpc, ar);
   assert.equal((await ped({ anexos: [desc] })).status, 422);                                                             // ainda não subiu
-  ar.m.set("demo-cliente/" + sha, PNG); assert.equal((await ped({ anexos: [desc] })).status, 422);                      // subiu para OUTRO projeto
-  ar.m.set("teste/" + sha, PNG);
+  ar.m.set("demo-cliente/" + U.id + "/" + sha, PNG); assert.equal((await ped({ anexos: [desc] })).status, 422);                      // subiu para OUTRO projeto
+  ar.m.set("teste/" + OUTRA + "/" + sha, PNG); assert.equal((await ped({ anexos: [desc] })).status, 422);                   // B-1: arquivo de OUTRA pessoa
+  ar.m.set("teste/" + U.id + "/" + sha, PNG);
   assert.equal((await ped({ anexos: [{ ...desc, tamanho: 3 }] })).status, 422);                                          // tamanho não confere
   assert.equal((await ped({ anexos: [desc], trabalho: "AGD-20261221-0001" })).status, 201);
   assert.deepEqual(rpc.v.at(-1).p.anexos, [desc]); assert.equal(rpc.v.at(-1).p.trabalho, "AGD-20261221-0001"); assert.equal(rpc.v.at(-1).p.solicitante, U.id);
@@ -212,7 +216,7 @@ test("R04 pedido/mensagem só com anexo que subiu para o MESMO projeto; trabalho
   assert.equal(rpc.v.at(-1).op, "ligar_trabalho");
   const g = await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}/anexos/${sha}`, null, U, rpc, ar);
   assert.equal(g.status, 200); assert.equal(Buffer.from(g.corpo.dados, "base64").equals(PNG), true); assert.equal("caminho" in g.corpo, false);
-  ar.m.set("teste/" + sha, Buffer.from("adulterado"));
+  ar.m.set("teste/" + U.id + "/" + sha, Buffer.from("adulterado"));
   assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}/anexos/${sha}`, null, U, rpc, ar)).status, 502);
 });
 
@@ -259,8 +263,11 @@ test("M03 item 7 estudio_anexo: imagem volta como IMAGEM conferida pelo SHA-256;
   assert.equal(a.content.length, 1); assert.match(a.content[0].text, /trocar a cor do botão/);
 });
 
-test("G01 guarda do Motor (A-2/A-3): sem protocolo NUNCA; sem caminho 'explicita'; SOL nunca; consome no banco com projeto, texto e uso", async () => {
-  const vistos = []; const sim = async (p) => { vistos.push(p); return { pode: true, restante: 0 }; }, nao = async () => ({ pode: false, motivo: "sem autorização" }), cai = async () => { throw new Error("x"); };
+test("G01 guarda do Motor v3 (A-2/A-3, M-4, B-2): sem protocolo NUNCA; SOL nunca; passkey conferida com a chave fixada; conferir não consome", async () => {
+  const vistos = [], autoriz = [];
+  const banco = (lista, contrato = "estudio_joana/3") => ({ autorizacoes: async (p) => (autoriz.push(p), { contrato, autorizacoes: lista }),
+    consumir: async (p) => (vistos.push(p), { pode: true, restante: 0 }) });
+  const sim = banco([]), cai = { autorizacoes: async () => { throw new Error("x"); }, consumir: async () => ({ pode: true }) };
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x" }, sim)).status, 428);
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", autorizacao_motor: "explicita" }, sim)).status, 428);   // A-3: a marca não vale
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: "" , autorizacao_motor: "explicita" }, sim)).status, 428);
@@ -269,25 +276,56 @@ test("G01 guarda do Motor (A-2/A-3): sem protocolo NUNCA; sem caminho 'explicita
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: "DEM-1" }, sim)).status, 422);
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "  ", protocolo: PROT }, sim)).status, 400);
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT, uso: "a b" }, sim)).status, 422);
-  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, nao)).status, 403);
-  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, cai)).status, 503);
-  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, async () => ({ pode: "true" }))).status, 403);
+  assert.equal(autoriz.length, 0);                                                                    // nada disso chega ao banco
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, sim)).status, 403);     // sem autorização
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, cai)).status, 503);     // banco fora = recusa
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, banco([], "estudio_joana/2"))).status, 503);   // SQL antigo = recusa
+  // autorização com corpo certo mas SEM assinatura válida (gravada por quem tem service_role): recusada, nada consumido (M-4)
+  const texto = "gerar relatório", corpo = `ESTUDIO-MOTOR-AUTORIZA/2 ${PROT} teste ${shaHex(Buffer.from(texto))} 1 1 2026-12-20T12:00:00Z`;
+  const forjada = { id: 7, corpo, assinatura: { ...assinarPasskey(corpo), assinatura: assinarPasskey("outro corpo").assinatura }, restante: 1 };
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto, protocolo: PROT }, banco([forjada]), CHAVE_TESTE)).status, 403);
+  const deOutro = { id: 8, corpo, assinatura: assinarPasskey(corpo, { chave: outraChave() }), restante: 1 };
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto, protocolo: PROT }, banco([deOutro]), CHAVE_TESTE)).status, 403);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto, protocolo: PROT }, banco([{ id: 9, corpo, assinatura: assinarPasskey(corpo), restante: 1 }]))).status, 403);   // chave fixada do Renato ≠ chave de teste
+  const outroTexto = { id: 10, corpo: corpo.replace(shaHex(Buffer.from(texto)), "f".repeat(64)), assinatura: null, restante: 1 };
+  outroTexto.assinatura = assinarPasskey(outroTexto.corpo);
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto, protocolo: PROT }, banco([outroTexto]), CHAVE_TESTE)).status, 403);
   assert.equal(vistos.length, 0);
-  const v = await motorPodeReceber({ projeto: "teste", texto: "  gerar relatório \n", protocolo: PROT, uso: "tentativa-0001" }, sim);
-  assert.equal(v.ok, true); assert.deepEqual(vistos[0], { protocolo: PROT, projeto: "teste", texto: "gerar relatório", uso: "tentativa-0001" });
-  await motorPodeReceber({ projeto: "teste", texto: "y", protocolo: PROT }, sim); assert.match(vistos[1].uso, /^uso-[0-9a-f]{24}$/);
+  // válida: conferir NÃO consome; consumir leva a MESMA autorização, o texto cortado como o Motor e o uso
+  const boa = { id: 11, corpo, assinatura: assinarPasskey(corpo), restante: 1 };
+  const c = await conferirMotor({ projeto: "teste", texto: "  gerar relatório \n", protocolo: PROT, uso: "tentativa-0001" }, banco([forjada, boa]), CHAVE_TESTE);
+  assert.equal(c.ok, true); assert.equal(c.autorizacao, 11); assert.equal(vistos.length, 0);
+  const v = await consumirMotor(c, banco([]));
+  assert.equal(v.ok, true); assert.deepEqual(vistos[0], { protocolo: PROT, projeto: "teste", texto: "gerar relatório", uso: "tentativa-0001", autorizacao: 11 });
+  const c2 = await conferirMotor({ projeto: "teste", texto, protocolo: PROT }, banco([boa]), CHAVE_TESTE); assert.match(c2.uso, /^uso-[0-9a-f]{24}$/);
+  assert.equal((await consumirMotor(c2, { consumir: async () => ({ pode: false, motivo: "usos esgotados" }) })).status, 403);   // corrida perdida
+  assert.equal((await consumirMotor(c2, { consumir: async () => { throw new Error("x"); } })).status, 503);
 });
 
-test("G02 patches: nada aplicado; Motor = SOL v11 (main 418354e) e ec0bc55; MCP = v16 e68da73; só acrescentam linhas", () => {
-  for (const [arq, alvo] of [["../mcp/integracao-mcp-v16.patch", "supabase/functions/mcp-estudio-v21/index.ts"], ["../motor/estudio-motor-guarda-sol-v11.patch", "supabase/functions/estudio-motor/index.ts"], ["../motor/estudio-motor-guarda-ec0bc55.patch", "supabase/functions/estudio-motor/index.ts"]]) {
-    const p = readFileSync(new URL(arq, import.meta.url), "utf8");
-    assert.deepEqual([...new Set([...p.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1]))], [alvo]);
-    assert.ok(!/^-(?!--)/m.test(p), "o patch só acrescenta linhas");
+test("G02 Motor implantável (I-1): implantada 59075ff + só 6 linhas da guarda; a guarda vem ANTES das chaves e o consumo DEPOIS do 409 (B-2); chave fixada = custódia", () => {
+  const ix = readFileSync(new URL("../implantacao/estudio-motor/index.ts", import.meta.url), "utf8");
+  const p = readFileSync(new URL("../implantacao/estudio-motor/guarda-sobre-59075ff.patch", import.meta.url), "utf8");
+  assert.ok(!/^-(?!--)/m.test(p), "o patch só acrescenta linhas"); assert.equal(p.split("\n").filter((l) => /^\+(?!\+\+)/.test(l)).length, 6);
+  const i = (t) => { const k = ix.indexOf(t); assert.ok(k > 0, t); return k; };
+  assert.ok(i("conferirMotor(b, banco)") < i("if (!CHAVE_IA || !GH)"));
+  assert.ok(i("ainda está trabalhando no pedido anterior") < i("consumirMotor(au, banco)"));
+  assert.ok(i("consumirMotor(au, banco)") < i('sb.from("pedidos").insert'));
+  assert.ok(i("consumirMotor(au, banco)") < i("EdgeRuntime.waitUntil(trabalhar(id))"));
+  assert.match(ix, /from "\.\.\/\.\.\/motor\/guarda-motor\.ts"/);
+  for (const [c, f] of [["59075ff", "supabase/functions/estudio-motor/index.ts"]]) {
+    let orig; try { orig = execSync(`git show ${c}:${f}`, { encoding: "utf8", cwd: fileURLToPath(new URL("../..", import.meta.url)) }); } catch { continue; }
+    const sem = ix.split("\n").filter((l) => !/D4 · Demanda 20/.test(l) && !/^\s*if \(!(au|uso)\.ok\) return J/.test(l) && !/const banco = bancoPeloSupabase/.test(l)).join("\n");
+    assert.equal(sem, orig);
   }
+  const g = readFileSync(new URL("../motor/guarda-motor.ts", import.meta.url), "utf8");
+  assert.match(g, /from "\.\.\/\.\.\/custodia\/ordens-core\.mjs"/);                       // núcleo único, sem cópia
+  let fix = null; try { fix = JSON.parse(execSync("git show 96b1317:custodia/renato-passkey.json", { encoding: "utf8", cwd: fileURLToPath(new URL("../..", import.meta.url)) })); } catch { }
+  if (fix) for (const k of ["credencial", "spki", "rp"]) assert.equal(CHAVE_RENATO[k], fix[k], k);
+  if (fix) assert.equal(CHAVE_RENATO.origem, fix.origem);
   const mcp = readFileSync(new URL("../../supabase/functions/mcp-estudio-v21/index.ts", import.meta.url), "utf8");
   assert.ok(!mcp.includes("ferramentasJoanaEstudio"));
   const motor = readFileSync(new URL("../../supabase/functions/estudio-motor/index.ts", import.meta.url), "utf8");
-  assert.ok(!motor.includes("motorPodeReceber"));
+  assert.ok(!motor.includes("conferirMotor") && !motor.includes("motorPodeReceber"));               // nada aplicado no código dos outros
 });
 
 // ---------------- adaptador do D8 (sol.canal-joana/1) ----------------

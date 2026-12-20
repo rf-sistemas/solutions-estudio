@@ -3,8 +3,9 @@
 //   usuario = login conferido pelo chamador (auth.getUser do token do navegador) → { id, nome }. O solicitante SEMPRE vem daqui,
 //             nunca do corpo: corpo com `solicitante`, `leitor`, `humano`, `ia`, `motor`, `uso`… é recusado (lista fechada).
 //   rpc(op, p) = public.estudio_joana com a chave de serviço (que fica no servidor).
-//   armazem   = Storage PRIVADO do Estúdio, bucket estudio-joana, caminho <projeto>/<sha256> (endereçado pelo conteúdo: reenviar o
-//               mesmo arquivo não duplica). Só a rota grava; o navegador nunca recebe chave nem URL assinada de escrita.
+//   armazem   = Storage PRIVADO do Estúdio, bucket estudio-joana, caminho <projeto>/<pessoa>/<sha256> (B-1, 3ª missão: por DONO; reenviar o
+//               mesmo arquivo não duplica, e citar o hash de outra pessoa não alcança o arquivo dela). Só a rota grava; o navegador nunca
+//               recebe chave nem URL assinada de escrita.
 // Esta rota não importa, não chama e não conhece o estudio-motor: o canal Joana não tem como gastar Motor pago.
 // Rotas:
 //   POST /estudio/v1/anexos                       {projeto, nome, tipo, dados(base64), origem?, duracao_s?, transcricao?, hash_original?}
@@ -67,14 +68,14 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
   let corpo: any = null;
   if (metodo === "POST") { try { corpo = JSON.parse(corpoTxt || ""); } catch { return resp(400, { erro: "JSON inválido" }); } }
   const eu = { solicitante: usuario.id };
-  // os anexos citados num pedido/mensagem têm de estar no Storage DESTE projeto, com o tamanho declarado (a rota gravou e conferiu)
+  // os anexos citados num pedido/mensagem têm de estar no Storage DESTE projeto E DESTA pessoa, com o tamanho declarado (a rota gravou e conferiu)
   const anexosNoArmazem = async (projeto: string, anexos: unknown): Promise<string | null> => {
     if (anexos === undefined) return null;
     if (!Array.isArray(anexos)) return "anexos deve ser uma lista";
     if (anexos.length && !armazem) return "anexos indisponíveis nesta instalação";
     for (const a of anexos as any[]) {
       if (!a || typeof a !== "object" || !RE_SHA.test(String(a.sha256))) return "anexo sem SHA-256";
-      const i = await armazem!.info(`${projeto}/${a.sha256}`);
+      const i = await armazem!.info(`${projeto}/${usuario.id}/${a.sha256}`);
       if (!i || i.tamanho !== Number(a.tamanho)) return "anexo " + String(a.nome || a.sha256).slice(0, 60) + " não foi enviado por /estudio/v1/anexos";
     }
     return null;
@@ -97,7 +98,7 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
       for (const k of ["duracao_s", "transcricao", "hash_original"]) if (corpo[k] !== undefined) desc[k] = corpo[k];
       const v = await rpc("validar_anexos", { anexos: [desc] });   // as MESMAS regras do banco (tipo × origem, duração, hash_original)
       if (!v || v.status !== 200) return daBanco(v);
-      const caminho = `${corpo.projeto}/${sha}`;
+      const caminho = `${corpo.projeto}/${usuario.id}/${sha}`;   // B-1: por dono
       if (!(await armazem.info(caminho))) await armazem.gravar(caminho, b, String(corpo.tipo));
       return resp(201, { anexo: desc });
     }

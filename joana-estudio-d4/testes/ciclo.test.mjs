@@ -13,8 +13,9 @@ import { fileURLToPath } from "node:url";
 import { executarCiclo } from "../demo/ciclo-completo.mjs";
 
 const P = process.env.D4_PSQL, SQL = fileURLToPath(new URL("../sql/d4_joana_estudio.sql", import.meta.url));
+const ACESSOS = fileURLToPath(new URL("./apoio/20_acessos_ficticios.sql", import.meta.url));   // 3ª missão: cadastro individual fictício
 const destino = process.env.D4_EVIDENCIAS === "1" ? fileURLToPath(new URL("../evidencias/", import.meta.url)) : mkdtempSync(join(tmpdir(), "d4-ciclo-"));
-const limpo = (db, base) => { execSync(`${P} -q -c "drop database if exists ${db}" -c "create database ${db} template ${base}"`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${SQL}`); };
+const limpo = (db, base) => { execSync(`${P} -q -c "drop database if exists ${db}" -c "create database ${db} template ${base}"`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${SQL}`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${ACESSOS}`); };
 
 async function conferir(db, arquivo) {
   const linhas = []; const r = await executarCiclo((l) => linhas.push(l), db);
@@ -32,7 +33,7 @@ async function conferir(db, arquivo) {
   assert.equal(r.tela.situacao, "entregue"); assert.equal(r.devolucao.at(-1).tipo, "entrega");
   assert.equal(r.c1.status, 201); assert.equal(r.c2.status, 201); assert.equal(r.c3.confirmar, true);
   assert.equal(r.m0.status, 428); assert.equal(r.m1.status, 403); assert.equal(r.aj.status, 403); assert.equal(r.ar.status, 201);
-  assert.equal(r.mOutro.status, 403); assert.equal(r.m2.ok, true); assert.equal(r.m2r.ok, true); assert.equal(r.m2r.repetido, true); assert.equal(r.m3.status, 403);
+  assert.equal(r.mOutro.status, 403); assert.equal(r.m2.ok, true); assert.equal(r.m2r.ok, false); assert.equal(r.m2r.status, 403);   // B-2/M-4: retentativa depois do uso único não dispara trabalho pago de novo assert.equal(r.m3.status, 403);
   assert.equal(r.cadeia.ok, true); assert.equal(r.pedidosMotor, 0);
   const ems = r.tela.eventos.map((e) => Date.parse(e.em)); assert.deepEqual(ems, [...ems].sort((a, b) => a - b));   // A-7
   return r;

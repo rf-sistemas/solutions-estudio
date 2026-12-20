@@ -1,0 +1,29 @@
+diff --git a/index.ts b/index.ts
+index e393a87..ecb8cc2 100644
+--- a/index.ts
++++ b/index.ts
+@@ -6,6 +6,7 @@
+ // quando o operador toca em "Aprovar e publicar". Se o sistema mudou por fora no meio, a publicação é recusada.
+ // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
++import { conferirMotor, consumirMotor, bancoPeloSupabase } from "../../motor/guarda-motor.ts";   // D4 · Demanda 20 · 3ª missão: Motor bloqueado por padrão (I-1, M-4, B-2)
+ 
+ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+ // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
+@@ -220,11 +221,16 @@ Deno.serve(async (req) => {
+     const b = await req.json();
+     if (b.acao === "abrir") return J(await abrir(b.projeto));
+     if (b.acao === "pedido") {
++      const banco = bancoPeloSupabase(sb);
++      const au = await conferirMotor(b, banco);   // D4 · Demanda 20: protocolo + autorização do Renato com passkey conferida (chave fixada); NÃO consome
++      if (!au.ok) return J({ erro: au.erro }, au.status);
+       if (!CHAVE_IA || !GH) return J({ erro: "Motor ainda não ligado (faltam as chaves)" }, 400);
+       const texto = String(b.texto || "").trim().slice(0, 4000); if (!texto) return J({ erro: "pedido vazio" }, 400);
+       // pedido em aberto no projeto: a nova mensagem vira AJUSTE dele; senão abre um novo
+       const { data: ab } = await sb.from("pedidos").select("id,etapa,status").eq("projeto", b.projeto).in("status", ["aberto", "aguardando", "erro"]).lt("etapa", 5).order("id", { ascending: false }).limit(1).maybeSingle();
+       if (ab && [2, 3].includes(ab.etapa) && ab.status === "aberto") return J({ erro: "o Motor ainda está trabalhando no pedido anterior" }, 409);
++      const uso = await consumirMotor(au, banco);   // D4 · Demanda 20 (B-2): só agora gasta 1 uso, da MESMA autorização conferida, logo antes do trabalho pago
++      if (!uso.ok) return J({ erro: uso.erro }, uso.status);
+       const id = ab?.id ?? (await sb.from("pedidos").insert({ projeto: b.projeto, texto }).select("id").single()).data!.id;
+       await sb.from("mensagens").insert({ projeto: b.projeto, pedido: id, de: "cliente", texto });
+       await etapa(id, { etapa: 2, status: "aberto" });

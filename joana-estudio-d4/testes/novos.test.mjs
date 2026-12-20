@@ -2,7 +2,7 @@
 // anexos/imagens/áudio (item 7), trabalho do D8 (A-14), caixa incremental (A-16), hora de origem (A-7) e isolamento (A-5/A-6).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { banco, DB, ANA, BRUNO, CARLA, pid, hex } from "./apoio/banco.mjs";
+import { banco, DB, ANA, BRUNO, CARLA, pid, hex, linhaEntrega } from "./apoio/banco.mjs";
 
 const b = banco();
 const reg = (o = {}) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: ANA, solicitante_nome: "Ana Fictícia", texto: "Pedido fictício da 2ª missão " + hex(8), ...o });
@@ -90,7 +90,7 @@ test("N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transc
   assert.equal(c.eventos[1].anexos[0].transcricao, "trocar a cor do botão de salvar");
   assert.match(b.run(`select string_agg(texto, '|') from public.demanda_eventos where demanda=${r.demanda}`), /Anexos: 1.*\[1 anexo\(s\) no protocolo/s);   // a Joana fica sabendo pelo comentar de hoje também
   const m = b.rpc("anexo", { protocolo: r.protocolo, sha256: voz.sha256, leitor: "joana" });
-  assert.equal(m.caminho, "teste/" + voz.sha256); assert.equal(m.transcricao, voz.transcricao);
+  assert.equal(m.caminho, "teste/" + ANA + "/" + voz.sha256);   // B-1: por dono assert.equal(m.transcricao, voz.transcricao);
   assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: voz.sha256, solicitante: BRUNO }).status, 403);
   assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: hex(64), leitor: "joana" }).status, 404);
   assert.equal(b.rpc("validar_anexos", { anexos: [voz] }).status, 200);
@@ -125,7 +125,7 @@ test("N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a úl
 
 test("N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois", () => {
   const r = reg(), t = b.criarTarefa(r.demanda, { protocolo: r.protocolo }), o = b.emitir(t.tarefa);
-  for (const f of ["recebida", "sessao_iniciada", "execucao", "conclusao"]) b.fase(o.codigo, f, f === "conclusao" ? "entregue (fictício)" : "");
+  for (const f of ["recebida", "sessao_iniciada", "execucao", "conclusao"]) b.fase(o.codigo, f, f === "conclusao" ? "entregue (fictício)\n" + linhaEntrega("e".repeat(40)) : "");
   b.run(`insert into public.demanda_eventos (demanda, por, texto, quando) values (${r.demanda}, 'joana', 'comentário escrito ANTES da entrega', now() - interval '1 hour')`, false);
   const c = conv(r);
   const ems = c.eventos.map((e) => Date.parse(e.em)); assert.deepEqual(ems, [...ems].sort((a, z) => a - z));

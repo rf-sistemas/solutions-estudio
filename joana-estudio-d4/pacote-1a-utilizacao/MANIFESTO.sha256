@@ -1,0 +1,17 @@
+96e6a2afcaf969accc03ab428a03695e32c3b1aec9b4979f632f1594ab88e439  joana-estudio-d4/pacote-1a-utilizacao/ROTEIRO.md
+cbf5f96272aa338b1ebe80b6b5376f6cec3bf98e7b31265e6bfbad218a24096d  joana-estudio-d4/pacote-1a-utilizacao/00-conferir-antes.sql
+93e8cfbb6d7df6f374a582687fe8e045ce6bb1e0999deea2a5c8bb6a512e1c31  joana-estudio-d4/pacote-1a-utilizacao/01-projeto-teste.sql
+a9efa8e3601591c0db9235454e9d29352284d21e5220c52a36ca39efef0284b6  joana-estudio-d4/pacote-1a-utilizacao/03-bucket-privado.sql
+a95b47a5c62321fdd780a713da22205e4999f7e5551afd74ece97f75f92c6b3b  joana-estudio-d4/pacote-1a-utilizacao/04-cadastro-e-ciencia.sql
+184691ac4cdca0c84848beae6d1ccdfd1087db4e14a41add756d12b10b9543ab  joana-estudio-d4/pacote-1a-utilizacao/06-conferir-encerramento.sql
+67929dfd431c0490dee3a7062281a3a9f9aafb201981311dba89bf8cd2ac23e7  joana-estudio-d4/pacote-1a-utilizacao/07-volta-completa.sql
+16fe2a5f9a298a5e1e1a652bbc85cc49fd93ef7447d2c843188b42aaa83dcb76  joana-estudio-d4/pacote-1a-utilizacao/wrapper-estudio-motor-hml.ts
+9352cc9fbb3f84080b384d67827d74261596e565fe227a0e6bd29ab0d4f0411a  joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
+9d955025c9f616ce464cd34797a879acdd0f17eb78f94fea1fbaba111e413ba7  joana-estudio-d4/sql/d4_joana_estudio.sql
+71ba1309b9fbe8deac1f6896ec2150e4d40c24753ac781f727f1753e2a8139b3  joana-estudio-d4/sql/d4_joana_estudio_volta.sql
+c218609471c1a857e14c22c36b7526db64ba0a4650f15140f213d405e8d67910  joana-estudio-d4/implantacao/estudio-motor/index.ts
+641f12e9c06090a52cf1de2738166fb7f240008beea53d9b1b65638569bc4128  joana-estudio-d4/implantacao/estudio-motor/guarda-sobre-59075ff.patch
+5741506058c5836c3e4b25344f9d6cdfc54b96f8b1e7ee2e14d94666598b554a  joana-estudio-d4/implantacao/estudio-motor/conferir.sh
+6cbb2cb81d58ced05955d97b1e1860b10b32228e185afad04707c509248e4b0b  joana-estudio-d4/motor/guarda-motor.ts
+90a4f734e62e83216c5564c9bad09ebb662e9c354394407ae3756d8fbe1c7342  custodia/ordens-core.mjs
+bf66ab01bc85548da211817524a5a9f05302b09d37f88bd075d123985ab37bb5  joana-estudio-d4/rota/estudio-joana.ts

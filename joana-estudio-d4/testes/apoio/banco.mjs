@@ -3,6 +3,8 @@
 // pts_criar_tarefa = pts_hml_joana('criar'); ordem_emitir = pts_central('emitir') depois de conferida a assinatura; fases = pts_central('fase')).
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { assinarPasskey } from "./assinar.mjs";
+export { assinarPasskey, outraChave, CHAVE_TESTE } from "./assinar.mjs";
 export const PSQL = process.env.D4_PSQL;
 if (!PSQL) throw new Error("rode pelo testes/rodar.sh (D4_PSQL ausente)");
 export const ANA = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", CARLA = "00000000-0000-4000-a000-00000000c003";
@@ -23,9 +25,11 @@ export function banco(db = DB) {
   // autorização do Motor como o servidor montaria depois de conferir a passkey do Renato (a passkey em si é SIMULADA no laboratório)
   const corpoMotor = (protocolo, projeto, texto, usos = 1, horas = 1, em = new Date().toISOString()) =>
     ({ em, corpo: `ESTUDIO-MOTOR-AUTORIZA/2 ${protocolo} ${projeto} ${createHash("sha256").update(String(texto).trim()).digest("hex")} ${usos} ${horas} ${em}` });
-  const autorizarMotor = (protocolo, projeto, texto, { usos = 1, horas = 1, humano = "renato.couto", em } = {}) => {
+  // M-4 (3ª missão): a autorização leva a ASSINATURA WebAuthn sobre o corpo. No laboratório quem assina é a passkey FICTÍCIA de teste
+  // (CHAVE_TESTE, par P-256 gerado aqui); a guarda do Motor é chamada com essa chave no lugar da chave fixada do Renato.
+  const autorizarMotor = (protocolo, projeto, texto, { usos = 1, horas = 1, humano = "renato.couto", em, assinar = assinarPasskey } = {}) => {
     const c = corpoMotor(protocolo, projeto, texto, usos, horas, em);
-    return rpc("autorizar_motor", { protocolo, humano, passkey_conferida: true, texto, usos, horas, em: c.em, corpo: c.corpo });
+    return rpc("autorizar_motor", { protocolo, humano, texto, usos, horas, em: c.em, corpo: c.corpo, assinatura: assinar(c.corpo) });
   };
   const A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   const novaOrdem = () => "ORD-20261220-" + Array.from({ length: 8 }, () => A[Math.floor(Math.random() * 32)]).join("");
@@ -44,7 +48,13 @@ export function banco(db = DB) {
   const parecerD3 = (tarefa, resultado, commit) =>
     js(`select pts_hml.registrar_evento('d3-hml', '${tarefa}', (select seq + 1 from pts_hml.tarefas where id = '${tarefa}'), 'desenvolvedor-3', now(),
       jsonb_build_object('tipo','nota','texto',$j$[D3] PARECER/1 ${resultado} ${commit}\nparecer fictício$j$), null)`);
-  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3 };
+  // a guarda do Motor no laboratório: o banco é este, a chave é a de teste
+  const bancoMotor = { autorizacoes: async (p) => rpc("pode_motor", p), consumir: async (p) => rpc("consumir_motor", p) };
+  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3, bancoMotor };
 }
+// M-1 (VINCULO/1.1, R-V1): a linha formal de entrega na conclusão da ordem EXECUTAR
+export const linhaEntrega = (commit, ramo = "entrega/ord-ficticia") => `ENTREGA: repo=rf-sistemas/solutions-tests ramo=${ramo} commit=${commit}`;
+export const linhaParecer = (veredito, ordem, commit) =>
+  `PARECER: ${veredito} ordem=${ordem} commit=${commit} parecer=rf-sistemas/solutions-tests@${"b".repeat(40)}/parecer-ficticio.md sha256=${"c".repeat(64)}`;
 export const hex = (n) => [...Array(n)].map(() => Math.floor(Math.random() * 16).toString(16)).join("");
 export const pid = () => "ped-" + hex(24);
