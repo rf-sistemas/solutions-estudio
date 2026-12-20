@@ -227,14 +227,17 @@ try {
   await caso("C10 navegador sem captura (tablet): orienta e cai no print; print entra com SHA-256", async () => {
     await js(SEM_TELA); await js(`window.__pediuPrint=false; document.getElementById("arqPrint").click=()=>{window.__pediuPrint=true}; true`);
     await clicar("#btCapturar"); await espera(300);
-    ok(await js(`window.__pediuPrint && /Importar print/.test(document.getElementById("aviso").textContent)`), "não caiu no print: " + await js(`document.getElementById("aviso").textContent`));
+    ok(await js(`document.getElementById("mPrint").classList.contains("vis") && /Importar print/.test(document.getElementById("mPrintMotivo").textContent)`), "não abriu a folha do print");
+    ok(await js(`/Win \\+ Shift \\+ S/.test(document.getElementById("mPrintDica").textContent)`), "dica do computador");
+    await clicar("#mPrintArq"); ok(await js(`window.__pediuPrint && !document.getElementById("mPrint").classList.contains("vis")`), "não abriu o seletor");
     await porArquivo("#arqPrint"); await aguardar(`document.getElementById("mCap").classList.contains("vis")`);
     ok(await S(`T.captura.metodo==="print" && T.captura.largura===60 && T.captura.marcacoes.length===0`), "print errado");
+    ok(await js(`!document.getElementById("mRegAcoes").classList.contains("oculto")`), "print deve abrir pronto para recortar");
     ok(await S(`T.captura.hash`) === await shaPag("SolCaptura.T.captura.dados"), "hash do print");
-    await clicar("#mAnexar"); ok(await S(`T.anexos.some(a=>a.tipo==="print")`), "print não anexou");
+    await clicar("#mRegCancelar"); await clicar("#mAnexar"); ok(await S(`T.anexos.some(a=>a.tipo==="print")`), "print não anexou");
   });
   await caso("C11 colar print (Ctrl+V) também abre a captura", async () => {
-    await js(`(async()=>{const b=await (await fetch(SolCaptura.T.anexos.find(a=>a.tipo==="print").dados)).blob(); const dt=new DataTransfer(); dt.items.add(new File([b],"colado.png",{type:"image/png"})); document.body.focus(); document.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true})); return true})()`);
+    await js(`(async()=>{const b=(await new Promise(r=>{const c=document.createElement("canvas");c.width=120;c.height=80;const g=c.getContext("2d");g.fillStyle="#2f6bff";g.fillRect(0,0,120,80);g.fillStyle="#fff";g.fillRect(60,0,60,80);c.toBlob(r,"image/png")})); const dt=new DataTransfer(); dt.items.add(new File([b],"colado.png",{type:"image/png"})); document.body.focus(); document.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true})); return true})()`);
     await aguardar(`document.getElementById("mCap").classList.contains("vis") && SolCaptura.T.captura.metodo==="print"`);
     await clicar("#mDescartar");
   });
@@ -296,6 +299,78 @@ try {
     await js(`document.body.classList.remove("sem-ped"); true`); await espera(200);
     const c2 = await js(CORTADOS); ok(!c2.length, "gaveta do pedido: " + c2.join(" | "));
     await tela(1440, 900);
+  });
+  await caso("C19 colar pelo botão (área de transferência): print vai direto para recortar e marcar", async () => {
+    await cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"], origin: new URL(BASE).origin });
+    await cdp("Page.bringToFront");
+    await js(`(async()=>{const b=(await new Promise(r=>{const c=document.createElement("canvas");c.width=120;c.height=80;const g=c.getContext("2d");g.fillStyle="#2f6bff";g.fillRect(0,0,120,80);g.fillStyle="#fff";g.fillRect(60,0,60,80);c.toBlob(r,"image/png")})); await navigator.clipboard.write([new ClipboardItem({"image/png":b})]); return true})()`);
+    await clicar("#btColar"); await aguardar(`document.getElementById("mCap").classList.contains("vis") && SolCaptura.T.captura.metodo==="print"`);
+    ok(!(await js(`document.getElementById("mRegAcoes").classList.contains("oculto")`)), "não abriu no recorte");
+    await traco(await centro("#mCapIm", 0.05, 0.05), await centro("#mCapIm", 0.45, 0.9));
+    await clicar("#mRegMarcar");
+    await aguardar(`(()=>{const w=SolCaptura.quadroD6()?.contentWindow; const r=w&&w.SolD6&&w.SolD6.r(); return r && document.getElementById("marc").classList.contains("vis") && /Região capturada/.test(r.versao(r.estado.proposta).rotulo)})()`, 8000);
+    ok(await S(`T.anexos.filter(a=>a.tipo==="print").length>=1`), "original do print não ficou guardada");
+    await clicar("#btVoltarNav");
+  });
+  await caso("C20 colar na área da folha (toque e segure → Colar) e recusa texto", async () => {
+    await js(`SolCaptura.abrirFolhaPrint(""); true`); ok(await js(`document.getElementById("mPrint").classList.contains("vis")`), "folha");
+    await js(`(()=>{const z=document.getElementById("zonaColar"); z.focus(); const dt=new DataTransfer(); dt.setData("text/plain","oi"); z.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true})); return true})()`); await espera(100);
+    ok(await js(`/não é imagem/.test(document.getElementById("aviso").textContent) && !document.getElementById("zonaColar").textContent.includes("oi")`), "aceitou texto");
+    await js(`(async()=>{const b=(await new Promise(r=>{const c=document.createElement("canvas");c.width=120;c.height=80;const g=c.getContext("2d");g.fillStyle="#2f6bff";g.fillRect(0,0,120,80);g.fillStyle="#fff";g.fillRect(60,0,60,80);c.toBlob(r,"image/png")})); const dt=new DataTransfer(); dt.items.add(new File([b],"print.png",{type:"image/png"})); document.getElementById("zonaColar").dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true})); return true})()`);
+    await aguardar(`document.getElementById("mCap").classList.contains("vis") && !document.getElementById("mPrint").classList.contains("vis")`);
+    await clicar("#mRegInteira");
+    await aguardar(`document.getElementById("marc").classList.contains("vis")`); await clicar("#btVoltarNav");
+  });
+  await caso("C21 Android “Compartilhar → Solutions” (share target): o print chega pela folha de compartilhar e abre pronto para recortar", async () => {
+    await abrir(CAP);
+    ok(await js(`fetch("manifest.webmanifest").then(r=>r.json()).then(m=>m.share_target.method==="POST" && m.share_target.params.files[0].name==="prints" && m.icons.some(i=>i.sizes==="512x512"))`), "manifest sem share_target");
+    await aguardar(`navigator.serviceWorker.ready.then(()=>true)`, 8000);
+    if (!(await js(`!!navigator.serviceWorker.controller`))) { await abrir(CAP); await aguardar(`!!navigator.serviceWorker.controller`, 8000); }
+    // o Android envia um formulário multipart para a ação do share_target; aqui o mesmo envio é feito por um formulário
+    await js(`(()=>{const f=document.createElement("form"); f.id="fShare"; f.method="POST"; f.enctype="multipart/form-data"; f.action="compartilhar"; f.innerHTML='<input type="file" name="prints"><input name="titulo" value="Tela do agendamento">'; document.body.appendChild(f); return true})()`);
+    await porArquivo("#fShare input[type=file]");
+    await js(`document.getElementById("fShare").submit(); true`); await espera(800);
+    await aguardar(`!!(window.SolCaptura && SolCaptura.T.captura && SolCaptura.T.captura.metodo==="compartilhado")`, 8000);
+    ok(await js(`document.getElementById("mCap").classList.contains("vis") && !document.getElementById("mRegAcoes").classList.contains("oculto") && !location.search.includes("compartilhado")`), "não abriu no recorte ou endereço sujo");
+    ok(await js(`document.getElementById("txt").value.includes("Tela do agendamento")`), "texto compartilhado não entrou no pedido");
+    ok(await js(`caches.open("sol-compartilhado-v1").then(c=>c.keys()).then(k=>k.length===0)`), "o print ficou no cache depois de aberto");
+    ok(await S(`T.captura.hash`) === await shaPag("SolCaptura.T.captura.dados"), "hash");
+    await foto("20-print-compartilhado.png");
+    await clicar("#mDescartar");
+  });
+  await caso("C22 Dell 2 em 1: alvos crescem com dedo/caneta e voltam com o mouse; Ctrl+Z desfaz; A grava áudio pela barra", async () => {
+    await mouse("mousePressed", await centro(".top", 0.5, 0.5)); await mouse("mouseReleased", await centro(".top", 0.5, 0.5)); await espera(150);
+    const h0 = await js(`document.getElementById("btCapturar").getBoundingClientRect().height`);
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 10 });
+    await toque("touchStart", [await centro(".top", 0.5, 0.5)]); await toque("touchEnd", []); await espera(150);
+    ok(await js(`document.body.classList.contains("toque")`), "toque não ligou alvos grandes");
+    const h1 = await js(`document.getElementById("btCapturar").getBoundingClientRect().height`); ok(h1 >= 46 && h1 > h0, `alvo ${h0} → ${h1}`);
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await mouse("mousePressed", await centro(".top", 0.5, 0.5)); await mouse("mouseReleased", await centro(".top", 0.5, 0.5)); await espera(150);
+    ok(!(await js(`document.body.classList.contains("toque")`)) && await js(`document.getElementById("btCapturar").getBoundingClientRect().height`) === h0, "mouse não voltou ao normal");
+    await js(`SolCaptura.irDesenhar(); true`); await traco(await centro("#sis", 0.2, 0.2), await centro("#sis", 0.5, 0.3));
+    const tecla = async (key, code, mod = 0) => { await cdp("Input.dispatchKeyEvent", { type: "keyDown", key, code, modifiers: mod, text: mod ? undefined : key }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers: mod }); await espera(120); };
+    await tecla("z", "KeyZ", 2); ok(await S(`T.tracos.length===0`), "Ctrl+Z não desfez");
+    await js(`SolCaptura.irNavegar(); true`);
+    const n0 = await S(`T.anexos.length`);
+    await tecla("a", "KeyA"); await espera(1200); ok(await js(`document.getElementById("btAudioB").classList.contains("grav")`), "A não começou a gravar: " + await js(`document.getElementById("aviso").textContent + " / " + (document.activeElement && document.activeElement.id)`));
+    await tecla("a", "KeyA"); await aguardar(`SolCaptura.T.anexos.length===${n0 + 1} && SolCaptura.T.anexos.at(-1).tipo==="audio"`);
+    ok(await js(`document.getElementById("nAnexosB").textContent`) === String(n0 + 1), "contador da barra");
+    await clicar("#btPedidoB"); ok(!(await js(`document.body.classList.contains("sem-ped")`)), "Pedido pela barra não abriu");
+    await clicar("#btFecharPed");
+  });
+  await caso("C23 Galaxy Tab (Android, toque): sem captura da aba, a folha mostra Compartilhar, Colar e Galeria", async () => {
+    await cdp("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" });
+    await tela(1280, 800, true, 2); await abrir(CAP);
+    ok(await S(`T.perfil.perfil==="tablet" && !T.perfil.capturaDireta`), "perfil: " + JSON.stringify(await S("T.perfil")));
+    await js(`(()=>{const s=document.getElementById("selComo"); s.value="isolado"; s.dispatchEvent(new Event("change")); return true})()`); await espera(500);
+    await js(SEM_TELA); await clicar("#btCapturar"); await espera(300);
+    ok(await js(`document.getElementById("mPrint").classList.contains("vis") && /Compartilhar/.test(document.getElementById("mPrintDica").textContent) && document.getElementById("mPrintArqT").textContent==="Escolher da galeria"`), "folha do tablet");
+    const c = await js(CORTADOS); ok(!c.length, c.join(" | "));
+    await foto("21-tablet-trazer-print.png");
+    await clicar("#mPrintFechar");
+    await js(`(()=>{const s=document.getElementById("selComo"); s.value="estudio"; s.dispatchEvent(new Event("change")); return true})()`);
+    await cdp("Emulation.setUserAgentOverride", { userAgent: "" }); await tela(1440, 900); await abrir(CAP);
   });
   await caso("C16 Estúdio (prévia integrada SOL v11): “Abrir o sistema publicado” abre dentro, isolado; captura vai para Marcar alterações; pedido entra na conversa", async () => {
     await tela(1440, 900); await cdp("Page.navigate", { url: INTEGRADA + "?aba=previa" }); await aguardar(`!!window.CapturaNoEstudio && !!document.querySelector('#devc a') && E.projeto && E.projeto.codigo==="EXE"`, 10000); await espera(400);

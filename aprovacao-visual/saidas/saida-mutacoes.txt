@@ -33,4 +33,7 @@ PEGA    M32 — recorte sem ligação com a original
 PEGA    M33 — voltar a navegar descarta traços sem perguntar
 PEGA    M34 — barra sai da área
 PEGA    M35 — projeto não confiável enviado sem confirmar
-35/35 mutações pegas
+PEGA    M36 — palma risca logo depois da caneta
+PEGA    M37 — Android promete captura direta
+PEGA    M38 — desfazer não conta no navegar
+38/38 mutações pegas

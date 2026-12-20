@@ -81,6 +81,8 @@ test("K12 navegar × desenhar: voltar a navegar com traços pede decisão", () =
   m.desenhar(); assert.deepEqual(m.navegar(), { modo: "navegar", capturar: false }, "sem traços: volta direto");
   m.desenhar(); m.riscou(); assert.deepEqual(m.navegar("descartar"), { modo: "navegar", capturar: false });
   assert.equal(m.alternar().modo, "desenhar"); assert.equal(m.alternar().modo, "navegar");
+  m.desenhar(); m.riscou(); m.desfez(); assert.deepEqual(m.navegar(), { modo: "navegar", capturar: false }, "desfez o único traço: volta direto");
+  assert.equal(m.desfez(), 0, "não fica negativo");
 });
 test("K13 barra sempre inteira dentro da área e grudando na borda", () => {
   const b = { largura: 300, altura: 50 }, a = { largura: 800, altura: 600 };
@@ -129,4 +131,20 @@ test("K17 traços da tela viram marcações do D6 na escala da imagem (pressão 
   const r = AC.criarRevisao({ id: "CAP-T", titulo: "t", participantes: { ana: "revisor" } });
   const v = r.importarVersao("ana", { papel: "proposta", imagem: IMG, hash: H });
   assert.equal(r.marcar("ana", v.id, m[0]).tipo, "caneta", "o núcleo do D6 aceita a marcação gerada");
+});
+test("K18 equipamento: Dell 2 em 1 (toque + mouse), Galaxy Tab e computador", () => {
+  const dell = K.perfilEquipamento({ toque: 10, ponteiroFino: true, ponteiroGrosso: false, temCapturaTela: true });
+  assert.equal(dell.perfil, "2em1"); assert.equal(dell.capturaDireta, true); assert.equal(dell.alvosGrandes, true); assert.equal(dell.atalhos, true);
+  assert.deepEqual(dell.rotaPrint, ["colar", "arquivo"]);
+  const tab = K.perfilEquipamento({ toque: 10, ponteiroGrosso: true, android: true, temCapturaTela: false });
+  assert.equal(tab.perfil, "tablet"); assert.equal(tab.capturaDireta, false); assert.deepEqual(tab.rotaPrint, ["compartilhar", "colar", "galeria"]);
+  assert.equal(K.perfilEquipamento({ android: true, temCapturaTela: true }).capturaDireta, false, "Android: mesmo se a função existir, não captura a tela");
+  const pc = K.perfilEquipamento({ ponteiroFino: true, temCapturaTela: true });
+  assert.equal(pc.perfil, "computador"); assert.equal(pc.alvosGrandes, false);
+});
+test("K19 palma: toque logo depois da caneta não risca; depois de 2 s volta a riscar", () => {
+  assert.equal(K.tocarRisca("touch", 1000, 1500), false);
+  assert.equal(K.tocarRisca("touch", 1000, 1000 + K.PALMA_MS + 1), true);
+  assert.equal(K.tocarRisca("touch", 0, 5), true);
+  assert.equal(K.tocarRisca("pen", 1000, 1001), true); assert.equal(K.tocarRisca("mouse", 1000, 1001), true);
 });

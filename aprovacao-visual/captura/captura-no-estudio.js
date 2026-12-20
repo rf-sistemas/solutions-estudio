@@ -44,7 +44,7 @@
     const devp = $("devp"); if (!devp) return;
     if (!quadro) {
       const c = document.createElement("div"); c.className = "cap-quadro"; c.hidden = true;
-      c.innerHTML = `<iframe title="Navegar e capturar (D6)" allow="microphone; display-capture; fullscreen" allowfullscreen></iframe>`;
+      c.innerHTML = `<iframe title="Navegar e capturar (D6)" allow="microphone; display-capture; clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe>`;
       quadro = c.querySelector("iframe"); quadro.src = SRC + "?embutido=1";
     }
     const caixa = quadro.parentNode; if (caixa.parentNode !== devp) devp.appendChild(caixa);

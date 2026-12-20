@@ -58,5 +58,8 @@ mut M32 "recorte sem ligação com a original"    'if (a.tipo === "regiao" && !(
 mut M33 "voltar a navegar descarta traços sem perguntar" 'if (s.tracos && !opcao) {' 'if (false) {'
 mut M34 "barra sai da área"                     'return { x: Math.round(Math.min(maxX, Math.max(margem, pos.x)))' 'return { x: Math.round(pos.x)'
 mut M35 "projeto não confiável enviado sem confirmar" ': deteccao.confiavel ? { projeto: deteccao.projeto' ': true ? { projeto: deteccao.projeto'
+mut M36 "palma risca logo depois da caneta"    'return !(ultimaCaneta && agora - ultimaCaneta < PALMA_MS);' 'return true;'
+mut M37 "Android promete captura direta"        'const capturaDireta = temCapturaTela && !movel;' 'const capturaDireta = temCapturaTela;'
+mut M38 "desfazer não conta no navegar"         'desfez(n = 1) { s.tracos = Math.max(0, s.tracos - n); return s.tracos; },' 'desfez() { return s.tracos; },'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

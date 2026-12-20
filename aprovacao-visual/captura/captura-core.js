@@ -113,6 +113,7 @@
     return {
       get estado() { return { ...s }; },
       desenhar() { s.modo = "desenhar"; s.pendente = false; return s.modo; },
+      desfez(n = 1) { s.tracos = Math.max(0, s.tracos - n); return s.tracos; },
       riscou(n = 1) { if (s.modo !== "desenhar") throw new Recusa(409, "só risca no modo desenhar"); s.tracos += n; return s.tracos; },
       navegar(opcao) {
         if (s.modo === "navegar") return { modo: "navegar" };
@@ -179,7 +180,24 @@
     }));
   }
 
-  const api = { FORMATO, LIMITE_IMAGEM, LIMITE_ANEXOS, AUDIO_MAX_S, REGIAO_MIN, PUBLICACAO_LIGADA: false, Recusa,
+  // ---------- 9. equipamento: computador, 2 em 1 (Dell Inspiron, Windows 11) ou tablet (Galaxy Tab) ----------
+  // Decide só o que muda de verdade: tamanho dos alvos, se a captura direta existe e qual é a rota do print.
+  function perfilEquipamento({ toque = 0, ponteiroFino = false, ponteiroGrosso = false, android = false, ios = false, temCapturaTela = false } = {}) {
+    const movel = android || ios;
+    const perfil = movel ? "tablet" : toque > 0 && ponteiroFino ? "2em1" : toque > 0 && ponteiroGrosso ? "tablet" : "computador";
+    const capturaDireta = temCapturaTela && !movel;
+    return { perfil, capturaDireta, alvosGrandes: perfil !== "computador", atalhos: perfil !== "tablet",
+      rotaPrint: movel ? ["compartilhar", "colar", "galeria"] : ["colar", "arquivo"] };
+  }
+  // Palma: depois da caneta, o toque não risca por um tempo (escrevendo, a mão apoia). Passado esse tempo,
+  // o dedo volta a desenhar (no 2 em 1 a pessoa guarda a caneta e usa o dedo).
+  const PALMA_MS = 2000;
+  function tocarRisca(tipo, ultimaCaneta, agora) {
+    if (tipo !== "touch") return true;
+    return !(ultimaCaneta && agora - ultimaCaneta < PALMA_MS);
+  }
+
+  const api = { FORMATO, PALMA_MS, perfilEquipamento, tocarRisca, LIMITE_IMAGEM, LIMITE_ANEXOS, AUDIO_MAX_S, REGIAO_MIN, PUBLICACAO_LIGADA: false, Recusa,
     avaliarEndereco, escolherMetodos, explicarFalha, normalizarRegiao, escalarRegiao, detectarProjeto,
     criarModo, prenderBarra, grudarBarra, validarAnexo, montarPedido, tracosParaMarcacoes };
   if (typeof module === "object" && module.exports) module.exports = api;

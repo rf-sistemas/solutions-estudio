@@ -37,3 +37,6 @@ Registrar: modelo do tablet, versão do Android/One UI, navegador e versão, e u
 | 5 | Galaxy Tab: S Pen “Captura inteligente” de uma região e colar/escolher | o print entra com projeto e versão do Estúdio | ☐ |
 | 6 | Galaxy Tab: Desenhar com a S Pen apoiando a palma | só a caneta risca | ☐ |
 | 7 | Enviar para marcação e enviar o pedido com áudio | revisão CAP na aba “Marcar alterações”; pedido na conversa | ☐ |
+| 8 | Galaxy Tab: adicionar à tela inicial; print → Compartilhar → Solutions (Chrome e Samsung Internet) | abre no recorte, com o print | ☐ |
+| 9 | Galaxy Tab: Captura inteligente → Copiar → botão Colar | pede permissão uma vez; abre no recorte | ☐ |
+| 10 | Dell 2 em 1: Capturar (Chrome e Edge), Win+Shift+S → Ctrl+V, desenhar com dedo e com caneta | captura recortada; alvos grandes no toque, normais no touchpad | ☐ |

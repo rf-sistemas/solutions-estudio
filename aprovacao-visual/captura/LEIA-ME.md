@@ -42,12 +42,48 @@ bloqueada para ele, e a captura usa a permissão do navegador (computador) ou o 
 | 9 | Projeto e versão automáticos | Só com fonte confiável: (a) meta `sol-projeto`/`sol-versao` da própria página (quando legível), (b) projeto aberto no Estúdio e versão publicada, (c) “Endereço publicado” do cadastro. Fontes que discordam viram **divergente** e o envio exige confirmação. Sem fonte: “não identificado”. |
 | 10 | Print quando o navegador bloquear | Se a captura falha ou não existe, o aviso explica e o seletor de arquivo abre; também dá para colar (Ctrl+V) ou arrastar o print. |
 
+## 2b. Complemento: Dell 2 em 1 (equipamento principal) e Galaxy Tab
+
+**Captura direta no Android: o que existe de verdade (pesquisa de 20/12/2026)**
+- O Chrome do Android **não tem** captura de tela pelo navegador (`getDisplayMedia`): consta como “não suportado” no
+  web-features (bug Chromium 40418135). Firefox Android também não. Nenhum código da página contorna isso.
+- Alternativas permitidas e adotadas, da mais curta para a mais longa:
+  1. **Compartilhar → Solutions** (Web Share Target): tirar o print (botões ou S Pen → Captura inteligente), tocar em
+     Compartilhar e escolher “Solutions”. O print abre direto no recorte/marcação. Exige o Estúdio **adicionado à tela
+     inicial** uma vez (exigência do Android/Chrome). Arquivos: `manifest.webmanifest` (share_target) e `sw-compartilhar.js`.
+  2. **Copiar e colar**: na Captura inteligente da S Pen, “Copiar”; aqui, botão **Colar** (pede permissão da área de
+     transferência uma vez) ou tocar e segurar na área de colar → Colar.
+  3. **Galeria**: “Print” → Escolher da galeria (pasta Capturas de tela).
+- Telas do próprio Estúdio (prévia do pedido) continuam sendo copiadas direto, também no tablet, sem print.
+- Captura de verdade no Android só com **aplicativo instalado** (Android nativo/TWA com MediaProjection): fora do escopo
+  (exige app na loja/assinatura e manutenção). Fica registrado como alternativa futura, não implementada.
+
+**Dell Inspiron 2 em 1 (Windows 11, toque)**: Chrome/Edge capturam a aba direto (“Capturar”, uma permissão) e recortam só o
+sistema. Para outra janela/programa: **Win + Shift + S** e **Ctrl + V** aqui. Os alvos crescem quando se usa dedo ou caneta e
+voltam ao normal com mouse/touchpad (o último ponteiro manda). Teclado: N navegar, D desenhar, C capturar, R região, P print,
+A áudio, H barra, Ctrl+Z desfaz traço, Ctrl+V cola print, Esc fecha.
+
+**Menos etapas**: print colado/compartilhado já abre no recorte → arrastar → “Recortar e marcar” (ou “Marcar a imagem
+inteira”). A barra ganhou **Colar**, **Áudio** (um toque grava, outro para e anexa) e **Pedido** (com contador, abre para enviar).
+Palma: depois da caneta, o toque não risca por 2 s; depois disso o dedo volta a desenhar (útil no 2 em 1).
+
+**Limitações que permanecem (objetivas)**
+1. Android: sem captura direta pelo navegador; o mínimo é 1 print + Compartilhar (2 toques).
+2. Compartilhar → Solutions só aparece com o Estúdio adicionado à tela inicial; no Samsung Internet o suporte não é documentado pelo Google: testar (P-02).
+3. Botão Colar depende da permissão do navegador; se negada, a área “tocar e segurar → Colar” resolve.
+4. Captura da aba no Windows pede confirmação a cada captura (regra do navegador, não dá para dispensar).
+5. Sistema isolado (MR, clientes): sem cópia direta; no computador vale “Capturar”, no tablet vale o print.
+6. Site que proíbe abrir em quadro: só “Nova aba” + print.
+7. Cópia direta da tela do Estúdio não reproduz vídeo, quadros internos nem fontes externas.
+8. Na integração, o share_target precisa estar no manifest **do Estúdio** (escopo da raiz) — decisão do D7.
+
 ## 3. Arquivos
 
 - `captura-core.js`: regras sem tela (endereço/isolamento, métodos, região, projeto/versão, navegar×desenhar, barra, pedido). Node e navegador.
 - `captura-tela.js`: cópia da tela (mesma origem), captura da aba com recorte (getDisplayMedia + CropTarget quando houver), recorte, leitura de print.
 - `index.html`: o protótipo. `?embutido=1` para rodar dentro do Estúdio.
 - `captura-no-estudio.js`: ponte para a prévia integrada (aba “Navegar e capturar”, link do sistema publicado, captura → aba “Marcar alterações”, pedido → conversa).
+- `manifest.webmanifest`, `sw-compartilhar.js`, `icones/`: receber o print pelo Compartilhar do Android (share target).
 - `sistema-exemplo/`: sistema **fictício** (não é o MR nem cliente) com 3 páginas, uma sem meta de versão.
 - No D6 (`../prototipo/index.html`): só foi **acrescentada** a mensagem `importar` (captura → revisão `CAP-…`). Nada do que foi aprovado mudou (27/27 testes de tela da etapa 3 continuam passando).
 

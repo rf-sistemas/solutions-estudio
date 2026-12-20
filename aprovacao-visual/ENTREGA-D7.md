@@ -74,3 +74,8 @@ Aguardando a aprovação visual do Renato. Quando aprovada, a integração é **
 Efeito: aba “Navegar e capturar” no painel de prévia; o link “Abrir o sistema publicado” abre o sistema ali dentro (isolado);
 a captura vai para “Marcar alterações”; o pedido entra na conversa. Reversão: tirar a linha. Ensaio: `integracao/ensaiar-sol-v11.sh`
 (já aplica as duas linhas numa cópia descartável). Detalhes e limites: `captura/LEIA-ME.md`.
+
+Complemento (tablet e 2 em 1): para o “Compartilhar → Solutions” do Android funcionar no Estúdio instalado, o `share_target`
+de `captura/manifest.webmanifest` e o tratamento de `captura/sw-compartilhar.js` precisam ir para o manifest e o service
+worker **do Estúdio** (escopo da raiz). Isso é decisão do D7 na integração; o D6 não cria manifest nem service worker na raiz.
+

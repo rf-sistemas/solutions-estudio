@@ -13,7 +13,12 @@ PASS C12 pedido com imagem, texto e áudio; projeto divergente exige confirmaç�
 PASS C13 barra móvel (arrastar, inclusive sobre sistema isolado), presa na área, gruda na borda, oculta e volta (H), posição guardada
 PASS C14 computador 1440: sem textos cortados
 PASS C15 tablet Samsung (800×1280, toque, densidade 2): barra compacta, toque desenha, captura em pixels reais
+PASS C19 colar pelo botão (área de transferência): print vai direto para recortar e marcar
+PASS C20 colar na área da folha (toque e segure → Colar) e recusa texto
+PASS C21 Android “Compartilhar → Solutions” (share target): o print chega pela folha de compartilhar e abre pronto para recortar
+PASS C22 Dell 2 em 1: alvos crescem com dedo/caneta e voltam com o mouse; Ctrl+Z desfaz; A grava áudio pela barra
+PASS C23 Galaxy Tab (Android, toque): sem captura da aba, a folha mostra Compartilhar, Colar e Galeria
 PASS C16 Estúdio (prévia integrada SOL v11): “Abrir o sistema publicado” abre dentro, isolado; captura vai para Marcar alterações; pedido entra na conversa
 PASS C17 nenhum erro de JavaScript em toda a execução
 
-17/17 PASS
+22/22 PASS

@@ -1,4 +1,4 @@
-== base: origin/main @418354e · D6: HEAD @e94c52e
+== base: origin/main @418354e · D6: HEAD @1505aae
 OK    main é a SOL v11 (rf-versao=11)
 OK    o D6 só mexe em aprovacao-visual/ (0 arquivos fora)
 OK    fusão D6 × main sem conflito (git merge-tree)
@@ -18,7 +18,7 @@ OK    tela na SOL v11 integrada: 4/4 PASS
 OK    patch da etapa 4 aplica depois do da etapa 3
 OK    index.html: só +2 linhas no total (2+/0-)
 OK    painéis do D7 com as 2 linhas: 14 aprovados
-OK    núcleo da captura: 17 aprovados
+OK    núcleo da captura: 19 aprovados
 OK    D6 (etapa 3) continua igual com as 2 linhas: 4/4 PASS
 OK    captura na SOL v11: 2/2 PASS
       PASS C18 SOL v11 com a linha proposta: aba “Navegar e capturar”, link abre dentro e isolado, contexto do projeto, captura vai para a marcação
