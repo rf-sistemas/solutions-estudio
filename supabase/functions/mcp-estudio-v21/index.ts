@@ -14,7 +14,7 @@ import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextproto
 import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
 import { conferirRoteamento } from "./roteamento.ts";
-import { resumoJanela } from "./janela-leitura.ts";
+import { resumoJanela, DIAS_PAINEL } from "./janela-leitura.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
 const VERSAO = "mcp-estudio v2.6";
@@ -321,11 +321,13 @@ function montar(uid: string, clientId: string | null) {
     validade_horas: z.number().int().min(1).max(48).optional().describe("só sem janela aberta; com janela aberta para o agente a validade é o fim da janela"),
     repositorio: z.string().max(140).optional().describe("Repositório onde o trabalho acontece (dono/nome, ex.: rf-sistemas/solutions-estudio). Se a rotina do agente não o alcança, a ordem NÃO é emitida e nenhum acionamento é gasto."),
   }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24, a.repositorio), true);
-  reg("central_janela", "Central do Estúdio (só leitura): janela de acionamento vigente e sua validade (início, fim, minutos restantes, se ainda aceita ordem nova), escopo, e por agente: saldo da janela, saldo das últimas 24 h, intervalo até o próximo acionamento permitido, bloqueio e custo por acionamento. Use ANTES de emitir uma ordem. Não abre, não fecha e não altera nada.", {},
-    async () => {
+  reg("central_janela", "Central do Estúdio (só leitura): ANTES de emitir uma ordem, mostra a janela de acionamento (vigência, fim, minutos restantes, até quando aceita ordem nova, escopo) e, por agente, a decisão que a Central tomaria para uma ordem emitida agora (pode acionar? por quê não? próximo acionamento efetivamente permitido), ordens abertas (duplicata = não emitir), saldos da janela e das 24 h, canal, intervalo e custo (configurado, estimado; o real não é medido). Informe agente e tarefa para a decisão completa. Não abre, não fecha e não altera nada.", {
+    agente: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).optional().describe("só este agente"),
+    tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).optional().describe("tarefa da ordem que você pensa emitir: confere escopo e duplicata"),
+  }, async (a) => {
       const { data: sit, error } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
       if (error) throw new Error("janela ilegível no banco");
-      return resumoJanela(sit, await central("painel", { dias: 3 }), new Date());
+      return resumoJanela(sit, await central("painel", { dias: DIAS_PAINEL }), new Date(), { agente: a.agente, tarefa: a.tarefa });
     });
   reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais.", {
     dias: z.number().int().min(1).max(30).optional(),
