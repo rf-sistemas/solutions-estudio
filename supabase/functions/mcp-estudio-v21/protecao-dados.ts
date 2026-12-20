@@ -58,6 +58,12 @@ const DETECTORES: { nome: string; re: RegExp }[] = [
   { nome: "email", re: /[^\s@]+@[^\s@]+\.[^\s@]+/g },
   { nome: "host", re: /\b(?:[a-z0-9-]+\.)+(?:co|com|io|net|org|br|app|dev|cloud|ai|so|sh|xyz|me|in|run|site|link|pt|gov|edu|local|internal|lan|corp|test)\b\S*/gi },
   { nome: "localhost", re: /\blocalhost\b\S*/gi },   // D5 FN-1: host interno sem domínio
+  // D1-R1 (revisão do D1 sobre 6d6b6d6): host com CAMINHO em domínio fora da lista acima ("isca.invalido/caminho") — o "/" logo depois
+  // do nome com ponto é o que distingue endereço de texto comum; caminho de arquivo do repositório ("mcp-estudio-v21/index.ts") não tem ponto antes da "/", e extensão de arquivo
+  // antes da "/" ("index.ts/linha") não é domínio.
+  { nome: "host_caminho", re: /(?<![\w@\/.-])(?:[a-z0-9-]+\.)+(?!(?:ts|mts|js|mjs|sql|json|html|txt|py|yml|yaml|toml|lock)\/)[a-z][a-z0-9-]{1,62}(?::\d{1,5})?\/\S*/gi },
+  // D1-R1: identificador de rotina do /fire (rtn_…, trg_…) e o trecho "routines/…" da URL, mesmo soltos no texto
+  { nome: "rotina", re: /(?<![A-Za-z0-9])(?:rtn|trg)_[0-9A-Za-z_-]{3,}\S*|\broutines?\/\S*/gi },
   { nome: "ipv6", re: /(?:\[[0-9a-f:.]*::?[0-9a-f:.]*\]|(?<![\w:])(?:[0-9a-f]{1,4}:)*[0-9a-f]{0,4}::(?:[0-9a-f]{1,4}:?)*)\S*/gi },   // D5 FN-1: exige "::" (hora nunca tem)
   { nome: "ip", re: /\b\d{1,3}(?:\.\d{1,3}){3}\b\S*/g },
   // D5 FP-1/FN-1: o termo só vale no INÍCIO de palavra (ou depois de _ - . etc.), então "resenha"/"desenha"/"keyboard" ficam;
