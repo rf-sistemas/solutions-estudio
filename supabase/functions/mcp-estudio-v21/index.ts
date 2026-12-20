@@ -12,7 +12,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
-import { K, contexto, acionar } from "../pts-hml/central.ts";
+import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
 const VERSAO = "mcp-estudio v2.6";
@@ -28,6 +28,9 @@ const CORS = {
   "Access-Control-Expose-Headers": "WWW-Authenticate, mcp-session-id",
 };
 const admin = createClient(URL_SB, SERVICE, { auth: { persistSession: false } });
+// T2-3 (DEV102): a JANELA/2 avalia saldo, escopo e bloqueio ANTES do /fire também no caminho da Joana (ordem_emitir), como na pts-hml.
+// Sem isto a recusa do gatilho acionamento_guarda chegava como exceção e a ordem ficava "pendente", sem impedimento registrado.
+ligarJanela(async (op: string, p: unknown) => { const { data, error } = await admin.rpc("pts_central_janela", { op, p }); if (error) throw new Error(error.message); return data; });
 ligarRegistro(async () => { const { data, error } = await admin.rpc("pts_custodia_chave", { op: "ler", p: {} }); if (error) throw new Error(error.message); return data?.impressao ? data : null; },
   async (c) => { const { data, error } = await admin.rpc("pts_custodia_chave", { op: "aceitar", p: { impressao: c.impressao, anterior: c.anterior?.impressao ?? null,
     chave: { credencial: c.credencial, spki: c.spki, humano: c.humano, desde: c.desde ?? null } } });
