@@ -61,3 +61,20 @@ Registrar: modelo do tablet, versão do Android/One UI, navegador e versão, e u
 
 Registrar: aparelho, sistema, navegador e versão, e qual caminho apareceu (local, baixar, externo).
 
+## P-04 · Comparação visual no aparelho real (etapa 5) — PENDENTE
+
+**Situação:** aberto em 20/12/2026. Etapa 5 aprovada; o teste real acontece com o pacote integrado pelo D7.
+**Por que está pendente:** caneta e toque foram testados com os eventos reais do Chrome (pen, touch), mas não numa S Pen nem no touch do Dell.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Galaxy Tab, S Pen: arrastar a divisória | acompanha a caneta, sem rolar a página | ☐ |
+| 2 | S Pen: Comentar → desenhar um retângulo apoiando a palma | só a caneta desenha; o comentário fica na região | ☐ |
+| 3 | Dedo: pinça para zoom e arrastar para mover | as duas versões andam juntas no Lado a lado | ☐ |
+| 4 | Aprovar e pedir ajuste com o dedo | botões grandes, sem toque errado | ☐ |
+| 5 | Dell 2 em 1: mouse, touchpad, dedo e caneta na divisória e nos atalhos (1, 2, 3, ← →, A, S) | todos funcionam | ☐ |
+| 6 | Comparar dois prints reais do mesmo sistema (mesmo aparelho e zoom) | só o que mudou aparece destacado | ☐ |
+| 7 | Relatório → Baixar e abrir no aparelho; Imprimir | antes/depois de cada alteração legíveis | ☐ |
+| 8 | Estúdio integrado, Dell: Alt+C abre e fecha; Esc fecha; botão Tela cheia | cobre a tela toda; os painéis voltam como estavam | ☐ |
+| 9 | Estúdio com login (modo real) | nenhuma tela ou pessoa fictícia; a decisão mostra os hashes da versão analisada no relatório | ☐ |
+

@@ -59,6 +59,7 @@
     try { Object.keys(localStorage).filter((k) => PADROES.some((r) => r.test(k)) && !(manter && k.startsWith(manter))).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
     try { sessionStorage.removeItem("sol_compartilhado_pendente"); sessionStorage.removeItem("sol_anexos_subidos_v1"); } catch (_) {}
     try { if (window.caches) caches.delete("sol-compartilhado-v1").catch(() => {}); } catch (_) {}
+    try { if (window.indexedDB) indexedDB.deleteDatabase("sol-comparacao"); } catch (_) {}   // SOL v14: telas da comparação (etapa 5 do D6)
   }
   // Sair: apaga, guarda o ditado em nome da pessoa e RECARREGA a página (nada da sessão fica na memória:
   // autorização "só desta vez" do ditado, telas do D6, anexos). Na página nova a limpeza roda de novo,

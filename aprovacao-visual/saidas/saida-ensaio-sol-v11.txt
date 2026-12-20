@@ -1,4 +1,4 @@
-== base: origin/main @418354e · D6: HEAD @6a40b24
+== base: origin/main @418354e · D6: HEAD @855a9de
 OK    main é a SOL v11 (rf-versao=11)
 OK    o D6 só mexe em aprovacao-visual/ (0 arquivos fora)
 OK    fusão D6 × main sem conflito (git merge-tree)
@@ -46,5 +46,25 @@ OK    ditado no microfone da conversa da SOL v11: 14/14 PASS
       PASS D11 gravação de áudio independente: com o ditado desligado, a aba “Navegar e capturar” grava áudio para o pedido
       PASS D12 o código antigo do ditado saiu do Estúdio (sem ditado direto, sem o comentário impreciso)
       PASS D99 nenhum erro de JavaScript em toda a execução
+== etapa 5 (aprovada): + linha de "Comparar versões" (tela cheia, Alt+C)
+OK    patch da comparação aplica depois dos 3 anteriores
+OK    index.html no total: 7+/13- (+1 linha da comparação)
+OK    painéis do D7 com a comparação: 14 aprovados
+OK    conta com a comparação: 29 aprovados
+OK    núcleo da comparação: 21 aprovados
+OK    marcação igual com a comparação: 4/4 PASS
+OK    captura igual com a comparação: 2/2 PASS
+OK    ditado igual com a comparação: 14/14 PASS
+OK    comparação na SOL v11: 10/10 PASS
+      PASS V01 SOL v11 integrada (demonstração): aba “Comparar versões” abre a comparação aprovada em tela cheia, por cima dos painéis
+      PASS V02 atalho próprio: Esc e Alt+C fecham (de dentro), Alt+C abre (de fora); o foco volta para onde estava
+      PASS V03 independente dos painéis laterais: com o painel de prévia fechado e com o painel maximizado, abre igual e não muda o estado deles
+      PASS V04 tela cheia do aparelho: botão “Tela cheia” dentro da comparação
+      PASS V05 modo real (com login): sem nenhum dado fictício; a pessoa logada decide
+      PASS V06 telas reais do Estúdio → comparar → decidir: a decisão sai presa ao hash das duas versões analisadas
+      PASS V07 modo real guarda no aparelho: recarregar o Estúdio mantém a comparação e a decisão (IndexedDB), separada da demonstração
+      PASS V08 entrada por código (para outra versão do Estúdio): ComparacaoNoEstudio.comparar(atual, proposta)
+      PASS V09 tablet (1280×800, toque): abre pela aba com o dedo, divisória com o dedo, sem rolagem lateral
+      PASS E99 nenhum erro de JavaScript em toda a execução
 
-ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4) e o ditado com privacidade (delta do D4), sem conflito e sem quebrar os testes do D7.
+ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4), o ditado com privacidade (delta do D4) e a comparação com mais 1 (etapa 5), sem conflito e sem quebrar os testes do D7.
