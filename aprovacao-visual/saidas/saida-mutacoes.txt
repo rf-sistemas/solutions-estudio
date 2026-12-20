@@ -1,0 +1,19 @@
+PEGA    M01 — publicação liberada
+PEGA    M02 — aprovação autoriza publicação
+PEGA    M03 — desenvolvedor decide
+PEGA    M04 — leitura marca
+PEGA    M05 — ajuste sem motivo aceito
+PEGA    M06 — decide duas vezes
+PEGA    M07 — versão não congelada
+PEGA    M08 — importa sem hash
+PEGA    M09 — refazer não zera após marcar
+PEGA    M10 — cadeia sem conferir hash
+PEGA    M11 — reabrir aceita cadeia quebrada
+PEGA    M12 — recusa sem registro
+PEGA    M13 — espessura sem limite
+PEGA    M14 — voltar versão apaga a mais nova
+PEGA    M15 — borracha ignora a borda do retângulo
+PEGA    M16 — pacote embute imagens sempre
+PEGA    M17 — envio sem hash do original
+PEGA    M18 — nova proposta não reabre revisão
+18/18 mutações pegas

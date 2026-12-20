@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions · D6 dentro de um painel móvel (simulação do D7)</title>
+<style>
+/* Simulação de um painel móvel para provar a interface de integração com o D7.
+   NÃO é componente do D7 e não altera nada do D7: é só um hospedeiro de teste. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:#eef2f8;color:#0f1b33;height:100vh;overflow:hidden}
+.top{height:52px;background:linear-gradient(90deg,#061433,#0a2a6b 55%,#0d4bd1);color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:700}
+.top small{font-weight:400;opacity:.75}
+.top select,.top button{margin-left:6px;height:34px;border-radius:10px;border:0;padding:0 10px;font:inherit;font-size:13px}
+.painel{position:absolute;left:40px;top:80px;width:900px;height:560px;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(6,20,51,.28);display:flex;flex-direction:column;overflow:hidden;resize:both;min-width:360px;min-height:300px}
+.barra{height:38px;background:#0a2a6b;color:#fff;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:700;cursor:move;touch-action:none;user-select:none}
+.barra span{margin-left:auto;font-weight:400;opacity:.8}
+iframe{flex:1;border:0;width:100%}
+.log{position:absolute;right:16px;bottom:16px;width:340px;max-height:42vh;overflow:auto;background:#0f1b33;color:#dfe8ff;font:12px/1.5 Consolas,monospace;border-radius:12px;padding:10px;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="top">D6 em painel móvel <small>· simulação do hospedeiro D7, dados fictícios</small>
+  <select id="rev"><option>REV-0001</option><option>REV-0002</option><option>REV-0003</option></select>
+  <button id="lado">Lado a lado</button><button id="pac">Pedir pacote</button></div>
+<div class="painel" id="painel"><div class="barra" id="barra">Prévia e aprovação visual <span>arraste aqui · redimensione no canto</span></div>
+  <iframe id="fr" src="index.html?embutido=1" title="Prévia e aprovação visual"></iframe></div>
+<div class="log" id="log"></div>
+<script>
+const fr = document.getElementById("fr"), log = document.getElementById("log"), P = document.getElementById("painel");
+window.D6_MSGS = [];
+const enviar = (m) => fr.contentWindow.postMessage({ destino: "sol-d6", ...m }, "*");
+window.addEventListener("message", (e) => {
+  if (e.source !== fr.contentWindow || e.data?.origem !== "sol-d6") return;
+  window.D6_MSGS.push(e.data);
+  const d = e.data.tipo === "pacote" ? { revisao: e.data.dados.revisao, estado: e.data.dados.estado, publicacao_autorizada: e.data.dados.publicacao_autorizada } : e.data.dados;
+  log.insertAdjacentText("afterbegin", `← ${e.data.tipo} ${JSON.stringify(d)}\n`);
+});
+document.getElementById("rev").onchange = (e) => enviar({ tipo: "abrir", revisao: e.target.value });
+document.getElementById("lado").onclick = () => enviar({ tipo: "modo", modo: "lado" });
+document.getElementById("pac").onclick = () => enviar({ tipo: "pacote" });
+// arrastar o painel (mouse, toque e caneta)
+let arr = null;
+document.getElementById("barra").addEventListener("pointerdown", (e) => { arr = { x: e.clientX - P.offsetLeft, y: e.clientY - P.offsetTop }; e.target.setPointerCapture(e.pointerId); fr.style.pointerEvents = "none"; });
+document.getElementById("barra").addEventListener("pointermove", (e) => { if (arr) { P.style.left = e.clientX - arr.x + "px"; P.style.top = e.clientY - arr.y + "px"; } });
+document.getElementById("barra").addEventListener("pointerup", () => { arr = null; fr.style.pointerEvents = ""; });
+window.D6 = { enviar };
+</script>
+</body>
+</html>
