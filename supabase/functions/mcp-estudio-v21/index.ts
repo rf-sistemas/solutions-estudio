@@ -14,6 +14,7 @@ import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextproto
 import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
 import { conferirRoteamento, conferirDuplicata, conferirFinalidade, finalidadeDe } from "./roteamento.ts";
+import { ferramentasJoanaEstudio } from "../../../joana-estudio-d4/mcp/joana-estudio.ts"; // D4 · Demanda 20 · 2ª missão: canal do Estúdio
 import { resumoJanela, abertasDaFila } from "./janela-leitura.ts";
 import { protegerResumoJanela, limparTexto } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
 import { protegerPainelAtividade } from "./protecao-atividade.ts";
@@ -25,7 +26,7 @@ import { registrarCentralFila, registrarProximoPasso, registrarRetomada, central
 import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
 import { registrarAvisos } from "./avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
-const VERSAO = "mcp-estudio v2.13 (v17 candidata: v16 5e13325 + B9 central_avisos)";
+const VERSAO = "mcp-estudio v2.14 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -53,7 +54,8 @@ const semAuth = (msg: string) => json({ error: "unauthorized", error_description
 });
 const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const txt = (o: unknown) => ({ content: [{ type: "text" as const, text: typeof o === "string" ? o : JSON.stringify(o, null, 1) }] });
-const ok = <T>(r: { data: T; error: any }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+// v17 (D1): tipo de retorno explícito (any). Antes, com argumento 'as any', o T inferido era {} e gerava 7 erros de tipo (.filter/.length); comportamento igual.
+const ok = (r: { data: any; error: any }): any => { if (r.error) throw new Error(r.error.message); return r.data; };
 
 const PRIORIDADES = ["baixa", "media", "alta", "critica"] as const;
 const TIPOS_DEMANDA = ["sistema", "infraestrutura", "seguranca", "ia", "dados", "outro"] as const;
@@ -230,6 +232,19 @@ function montar(uid: string, clientId: string | null) {
     if (r && r.erro) throw new Error(r.erro);
     return r;
   };
+  // ---------------- ESTÚDIO · canal da Joana (D4 · Demanda 20 · 2ª missão): caixa, pedido, resposta, encaminhamento e anexos ----------------
+  // nada aqui emite ordem, aciona agente, chama ou autoriza o Motor pago; estudio_anexo devolve imagem como imagem (registro bruto, com o mesmo mcp_log)
+  // v17 (D1): adaptador de assinatura (o Reg do D4 tipa schema como Record<string, unknown>); só tipo, mesmo reg
+  ferramentasJoanaEstudio((nome, desc, schema, fn, escrita) => reg(nome, desc, schema as Record<string, z.ZodTypeAny>, fn, escrita), z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
+    criarTarefa: (p) => pts("criar", p),
+    lerAnexo: async (caminho) => { const { data, error } = await admin.storage.from("estudio-joana").download(caminho); if (error) throw new Error(error.message); return new Uint8Array(await data.arrayBuffer()); },
+    regBruto: (nome, desc, schema, fn) => server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: true, destructiveHint: false } } as any, async (args: any) => {
+      const t0 = Date.now();
+      try { const r = await fn(args || {}); await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: !r.isError, ms: Date.now() - t0 }); return r as any; }
+      catch (e) { const m = (e as Error).message || String(e); await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: false, erro: m, ms: Date.now() - t0 }); return { ...txt("Erro: " + m), isError: true }; }
+    }),
+  });
+
   reg("pts_tarefas", "Lista as tarefas do registro PTS 1.2 (homologação): quem executa, quem revisa, situação, tentativas e custo. Filtre por estado (atribuida, em_execucao, executada, em_teste, aguardando_aprovacao, erro…) ou projeto.",
     { estado: z.string().optional(), projeto: z.string().optional() }, async ({ estado, projeto }) => pts("listar", { estado, projeto }));
   reg("pts_tarefa", "Detalhe de uma tarefa PTS: todos os eventos em ordem (estado, testes, custo, evidências), a conferência da cadeia de hash, o que está na caixa dos agentes e as decisões.",
