@@ -1,0 +1,78 @@
+// DEV102 · joana-disparador — PORTAS de produção do disparador periódico (D1, 20/12/2026). LABORATÓRIO: não implantado, não agendado.
+// Liga a REFERÊNCIA do D4 (autonomia-d4/coordenacao/disparador.mjs → laco.mjs → proximo-passo.mjs, sem cópia) às portas reais da v16:
+//   situacao      pts_central_janela('situacao')                  historico   pts_central_d4('historico_tarefa')       (H-2)
+//   retomaveis    pts_central_d4('candidatos_retomada')           autenticidade pts_central_d4('parecer_autenticado')  (V-5)
+//   emitir        ORD/1 assinada com a CHAVE PRÓPRIA do disparador (emissor joana, chave_id próprio) → conferida pelo núcleo único
+//                 (ordens-core, delegação assinada pelo Renato) → pts_central_d4('emitir_unico') com a marca de rotina → acionar() de
+//                 pts-hml/central.ts com centralComTravas (acionar_checar → acionar_seguro): o MESMO caminho do ordem_emitir da v16
+//   retomar       acionar() com a cancela acionar_retomada (quem = joana): o MESMO caminho do ordem_retomar_pendente da v16
+//   vez, interruptor, avisar  public.pts_disparador (supabase/disparador/d1_disparador.sql)
+// Limites próprios, conferidos AQUI além do D4 e do banco (defesa em profundidade; a delegação é por emissor, não por chave):
+//   classe só hml_baixo_risco · destino só dev1-claude ou desenvolvedor-3 · tarefa só do escopo da janela vigente · validade = fim da
+//   janela · nunca 'conhecidas' · nunca reabrir/cancelar/janela/credencial · sem chave própria configurada = nada é emitido.
+// JS puro (sem import de plataforma): roda na Edge (Deno) e nos testes (Node). Tudo o que toca banco, rede ou segredo chega por deps.
+// deno-lint-ignore-file no-explicit-any
+import { rodada } from "../../../autonomia-d4/coordenacao/disparador.mjs";
+
+export const VERSAO = "joana-disparador 0.1 (laboratório DEV102)";
+export const EMISSOR = "joana", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"];
+export const TIPOS = { "dev1-claude": ["executar", "revisar", "informar"], "desenvolvedor-3": ["auditar", "informar"] };
+const RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/;
+
+/**
+ * deps = { rpc(fn, args) → data | throw, K (ordens-core), contexto() → ctx da delegação, acionar(rpc, id, extra?) (central.ts),
+ *          chave: pkcs8 da chave própria | undefined, chaveId: string | undefined, agora?: () => Date, autoria?: (entrega) → … }
+ */
+export function montarPortas(deps) {
+  const { rpc, K, contexto, acionar, chave, chaveId, autoria } = deps;
+  const agora = deps.agora ?? (() => new Date());
+  const op = (fn) => (o, p = {}) => rpc(fn, { op: o, p });
+  const cen = op("pts_central"), d4 = op("pts_central_d4"), jan = op("pts_central_janela"), disp = op("pts_disparador");
+  const centralT = (o, p) => (o === "emitir" ? d4("emitir_unico", p) : o === "acionar_checar" ? d4("acionar_seguro", p) : cen(o, p));   // = centralComTravas
+  const recusa = (motivo) => ({ status: 403, recusado: true, erro: motivo });
+  const iso = (d) => d.toISOString().replace(/\.\d+Z$/, "Z");
+  return {
+    interruptor: async () => (await disp("interruptor"))?.ligado === true,
+    vez: { tomar: async (dono, ttl) => (await disp("tomar", { dono, ttl }))?.vez === true, soltar: async (dono) => { await disp("soltar", { dono }); } },
+    situacao: () => jan("situacao", {}),
+    historico: (t) => d4("historico_tarefa", { tarefa: t }),
+    retomaveis: async () => (await d4("candidatos_retomada", {}))?.candidatos ?? [],
+    autenticidade: (c) => d4("parecer_autenticado", { codigo: c }),
+    ...(typeof autoria === "function" ? { autoria } : {}),
+    avisar: (itens) => disp("avisar", { itens }),
+    emitir: async (o) => {
+      if (!chave || !chaveId) return recusa("chave própria do disparador não configurada: nada foi emitido");
+      if (!o || typeof o !== "object") return recusa("ordem ausente");
+      if (o.conhecidas !== undefined) return recusa("o disparador nunca usa a exceção de ordens conhecidas");
+      if (o.classe !== undefined && o.classe !== CLASSE) return recusa(`classe ${o.classe} fora do disparador`);
+      if (!AGENTES.includes(o.para)) return recusa(`destino ${o.para} fora do disparador`);
+      if (!TIPOS[o.para].includes(o.tipo)) return recusa(`tipo ${o.tipo} não vai a ${o.para} pelo disparador`);
+      if (!RE_TSK.test(String(o.tarefa)) || typeof o.texto !== "string") return recusa("tarefa ou texto fora do formato");
+      const ab = (await jan("situacao", {}))?.aberta, t = agora();
+      // o destino NÃO precisa estar na janela: ordem ao D3 bloqueado fica pendente para a rotina dele (D4 C-1); quem decide acionar é a Central
+      if (!ab?.fim || !(new Date(ab.fim) > t) || !Array.isArray(ab.escopo) || !ab.escopo.includes(o.tarefa))
+        return recusa("fora da janela vigente (fim ou escopo)");
+      const ordem = { versao: "ORD/1", ordem_id: K.novoIdOrdem(t), emissor: EMISSOR, chave_id: chaveId, classe: CLASSE, para: o.para, tipo: o.tipo,
+        tarefa: o.tarefa, texto: o.texto, emitida_em: iso(t), expira_em: iso(new Date(ab.fim)) };
+      const assinatura = await K.assinarEd25519(ordem, chave);
+      const v = await K.conferirOrdem(ordem, assinatura, await contexto());
+      if (!v.ok) return recusa("ordem recusada na conferência: " + v.motivo);
+      const r = await centralT("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", rotina: o.rotina ?? "joana_disparador" });
+      if (r?.status !== 201) return { ...r, codigo: ordem.ordem_id, acionamento: null };
+      return { ...r, codigo: ordem.ordem_id, acionamento: r.acionar ? await acionar(centralT, r.id) : null };
+    },
+    retomar: (id) => acionar((o, p) => (o === "acionar_checar" ? d4("acionar_retomada", { ...p, quem: EMISSOR }) : cen(o, p)), id),
+  };
+}
+
+/** Uma rodada completa (interruptor → janela → vez → tique → avisos → soltar). opc vai direto à rodada do D4. */
+export const rodar = (deps, opc = {}) => rodada(montarPortas(deps), { dono: "joana_disparador", ...opc });
+
+/** Resposta da Edge: só contagens e códigos (nenhum texto livre de banco, agente ou parecer sai daqui). */
+export function resumo(r) {
+  const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/;
+  return { executou: !!r?.executou, motivo: r?.executou ? null : String(r?.motivo ?? "").slice(0, 120),
+    feitos: (r?.feitos ?? []).map((f) => ({ tarefa: RE_TSK.test(f.tarefa) ? f.tarefa : "?", acao: String(f.acao).slice(0, 30),
+      codigo: RE_ORD.test(f?.resultado?.codigo ?? "") ? f.resultado.codigo : null, acionado: f?.resultado?.acionamento?.acionado ?? f?.resultado?.acionado ?? null })),
+    para_humano: (r?.paraHumano ?? []).length, recusadas: (r?.recusadas ?? []).length };
+}
