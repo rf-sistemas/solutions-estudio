@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$AQUI/produtividade" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -108,5 +108,32 @@ mut M75 "pacote adulterado passa"               'if (h !== a.sha256) falhas.push
 mut M76 "o que o D4 não leva some"              'const fora = p.anexos.filter((a) => a !== marc && a !== aud)' 'const fora = [].filter((a) => a !== marc && a !== aud)'
 mut M77 "pacote autoriza publicação"            'completo: preservados.length === 0, publicacao_autorizada: false };' 'completo: preservados.length === 0, publicacao_autorizada: true };'
 mut M78 "SHA-256 local errado"                  'h[0] += a; h[1] += b;' 'h[0] += a; h[1] ^= b;'
+# etapa 7: produtividade (prévia isolada; só o núcleo e a anotação por marcação)
+ARQ="produtividade/produtividade-core.js"; TESTE="produtividade.test.cjs"
+mut M79 "atalho repetido aceito"                'else if (usadas[k]) erros.push' 'else if (false) erros.push'
+mut M80 "tecla reservada aceita"                'else if (RESERVADAS.includes(k)) erros.push' 'else if (false) erros.push'
+mut M81 "dedo conta com a caneta encostada"     'if (e.canetaEncostada || e.canetaPerto) return "palma";' ''
+mut M82 "sem janela depois da caneta"           'if (e.ultimaCaneta && t.em - e.ultimaCaneta < PALMA.JANELA_MS) return "palma";' ''
+mut M83 "contato largo não é palma"             'if (e.penVista && (w >= PALMA.LARGURA_PX' 'if (false && (w >= PALMA.LARGURA_PX'
+mut M84 "pinça vira desfazer"                   'if (mexeu || em - ini > GESTO.MAX_MS) return null;' 'if (em - ini > GESTO.MAX_MS) return null;'
+mut M85 "toque demorado vira desfazer"          'if (mexeu || em - ini > GESTO.MAX_MS) return null;' 'if (mexeu) return null;'
+mut M86 "2 e 3 dedos trocados"                  'return pico === 2 ? "desfazer" : pico === 3 ? "refazer" : null;' 'return pico === 3 ? "desfazer" : pico === 2 ? "refazer" : null;'
+mut M87 "navegação não dá a volta"              'return ((atual - 1 + delta) % total + total) % total + 1;' 'return Math.min(total, Math.max(1, atual + delta));'
+mut M88 "enquadrar passa de 4×"                 'const z = Math.max(zMin, Math.min(zMax,' 'const z = Math.max(zMin, Math.min(1e9,'
+mut M89 "lupa sob a mão"                        'let x = px - tam - folga, y = py - tam - folga;' 'let x = px + folga, y = py + folga;'
+mut M90 "relatório sem escapar texto"           '${o.texto ? ` · “${esc(o.texto)}”` : ""}' '${o.texto ? ` · “${o.texto}”` : ""}'
+mut M91 "relatório aceita imagem não validada"  'const imgOk = (d) => /^data:image' 'const imgOk = (d) => true || /^data:image'
+mut M92 "relatório autoriza publicação"         '(publicacao_autorizada: false)' '(publicacao_autorizada: true)'
+ARQ="prototipo/aprovacao-core.js"
+mut M93 "leitura anota marcação"                'exigir(u, "comentar"); exigirVersao(vid);
+      if (!marcas(vid).some' 'exigirVersao(vid);
+      if (!marcas(vid).some'
+mut M94 "anota marcação inexistente"            'if (!marcas(vid).some((f) => f.id === marcacao)) throw' 'if (false) throw'
+mut M95 "anotação vazia aceita"                 'if (!t && !a) throw new Recusa(400, "anotação vazia' 'if (false) throw new Recusa(400, "anotação vazia'
+mut M96 "áudio da anotação sem hash"            'if (!audio.hash) throw new Recusa(400, "áudio da anotação sem hash");' ''
+mut M97 "anotação fora da cadeia"               'registrar(u, "anotou_marcacao",' 'void ("anotou_marcacao",'
+mut M98 "numeração fora da ordem"               'return marcas(vid).map((f, i) => ({ n: i + 1,' 'return marcas(vid).map((f, i) => ({ n: i + 2,'
+mut M99 "anotação pula para outra versão"       'anotacoes: s.anotacoes.filter((a) => a.versao === vid && a.marcacao === f.id) }));' 'anotacoes: s.anotacoes.filter((a) => a.marcacao === f.id) }));'
+mut M100 "pacote sem as anotações"              'anotacoes: s.anotacoes.map((n) =>' 'anotacoes_: s.anotacoes.map((n) =>'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

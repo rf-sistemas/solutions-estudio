@@ -76,4 +76,26 @@ PEGA    M75 — pacote adulterado passa
 PEGA    M76 — o que o D4 não leva some
 PEGA    M77 — pacote autoriza publicação
 PEGA    M78 — SHA-256 local errado
-78/78 mutações pegas
+PEGA    M79 — atalho repetido aceito
+PEGA    M80 — tecla reservada aceita
+PEGA    M81 — dedo conta com a caneta encostada
+PEGA    M82 — sem janela depois da caneta
+PEGA    M83 — contato largo não é palma
+PEGA    M84 — pinça vira desfazer
+PEGA    M85 — toque demorado vira desfazer
+PEGA    M86 — 2 e 3 dedos trocados
+PEGA    M87 — navegação não dá a volta
+PEGA    M88 — enquadrar passa de 4×
+PEGA    M89 — lupa sob a mão
+PEGA    M90 — relatório sem escapar texto
+PEGA    M91 — relatório aceita imagem não validada
+PEGA    M92 — relatório autoriza publicação
+PEGA    M93 — leitura anota marcação
+PEGA    M94 — anota marcação inexistente
+PEGA    M95 — anotação vazia aceita
+PEGA    M96 — áudio da anotação sem hash
+PEGA    M97 — anotação fora da cadeia
+PEGA    M98 — numeração fora da ordem
+PEGA    M99 — anotação pula para outra versão
+PEGA    M100 — pacote sem as anotações
+100/100 mutações pegas

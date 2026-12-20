@@ -910,7 +910,12 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     $("selPessoa").value = T.eu; T.restaurando = true; escolherCor(CORES[0]); escolherEsp(4); T.restaurando = false; atualizarDedo();
     document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === T.modo)); $("alterna").classList.toggle("vis", T.modo === "alternar");
     restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar();
-    window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true };
+    window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true,
+      depois: depoisDeMudar, aviso, escolherFerr, pessoa, modal, fecharModal, abrirCard, marcarAlteracoes, tic };
+    // etapa 7 (PRÉVIA, não integrada): produtividade no tablet e no notebook só liga com ?produtividade=1
+    if (q.get("produtividade") === "1") ["../produtividade/produtividade-core.js", "../produtividade/produtividade-marcacao.js"]
+      .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
+      .catch(() => aviso("Prévia de produtividade não encontrada nesta cópia.", true));
     avisarHost("pronto", { revisoes: Object.keys(T.revs) });
   })();
 })();
