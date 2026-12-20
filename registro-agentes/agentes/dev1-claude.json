@@ -1,5 +1,5 @@
 {
- "versao": "REGISTRO-AGENTES/1",
+ "versao": "REGISTRO-AGENTES/2",
  "id": "dev1-claude",
  "apelido": "D1",
  "papel": "executor",
@@ -46,6 +46,8 @@
  "alcance": [
   {
    "repositorio": "rf-sistemas/solutions-estudio",
+   "uso": "trabalho",
+   "canal_id": "ponte-v2",
    "leitura": true,
    "escrita_ramos": [
     "entrega/ord-*",
@@ -69,14 +71,6 @@
    }
   }
  ],
- "canal": {
-  "modo": "ponte_v2",
-  "ligado": true,
-  "repositorio": "rf-sistemas/solutions-estudio",
-  "ref": "ponte-agentes",
-  "chave": "ponte/v2/chaves/dev1-rotina.json",
-  "identidade": "dev1-rotina"
- },
  "ordens": {
   "tipos": [
    "executar",
@@ -126,6 +120,40 @@
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
    "detalhe": "limites copiados de central_politica (G1EB1T); alcance negado da nota 363"
+  },
+  {
+   "seq": 5,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "REGISTRO-AGENTES/1 → /2: canal vira canais[] (configurado × habilitado observado; janela fica na Central)"
+  },
+  {
+   "seq": 6,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "alcance",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "uso=trabalho; canal_ramos ligados ao canal ponte-v2; sem mudança de permissão"
+  }
+ ],
+ "canais": [
+  {
+   "id": "ponte-v2",
+   "modo": "ponte_v2",
+   "papel": "unico",
+   "configurado": true,
+   "habilitado": {
+    "valor": true,
+    "fonte": "ramo ponte-agentes com respostas da ponte até 20261220042241 (commit 2026-12-20T04:23:31Z) e dev1-rotina.json com ativa=true",
+    "conferido_em": "2026-12-20T14:30:00Z"
+   },
+   "interruptor": "campo ativa de ponte/v2/chaves/dev1-rotina.json (a ponte recusa identidade inativa)",
+   "repositorio": "rf-sistemas/solutions-estudio",
+   "ref": "ponte-agentes",
+   "chave": "ponte/v2/chaves/dev1-rotina.json",
+   "identidade": "dev1-rotina"
   }
  ]
 }

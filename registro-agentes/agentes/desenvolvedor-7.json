@@ -1,5 +1,5 @@
 {
- "versao": "REGISTRO-AGENTES/1",
+ "versao": "REGISTRO-AGENTES/2",
  "id": "desenvolvedor-7",
  "apelido": "D7",
  "papel": "infraestrutura",
@@ -22,23 +22,20 @@
  "alcance": [
   {
    "repositorio": "rf-sistemas/solutions-estudio",
+   "uso": "trabalho",
+   "canal_id": null,
    "leitura": true,
    "escrita_ramos": [
     "claude/d7-*"
    ],
    "canal_ramos": [],
-   "prova": null
+   "prova": {
+    "ref": "push do ramo claude/d7-registro-agentes (b21cf3c) pela sessão do D7",
+    "em": "2026-12-20T13:53:42Z"
+   }
   }
  ],
  "alcance_negado": [],
- "canal": {
-  "modo": "manual",
-  "ligado": false,
-  "repositorio": null,
-  "ref": null,
-  "chave": null,
-  "identidade": null
- },
  "ordens": {
   "tipos": [
    "informar",
@@ -61,6 +58,23 @@
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "DEV102 etapa 2, autorizada pela Joana em 20/12/2026",
    "detalhe": "cadastro proposto; nada ativado"
+  },
+  {
+   "seq": 2,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "REGISTRO-AGENTES/1 → /2: canal vira canais[] (configurado × habilitado observado; janela fica na Central)"
+  },
+  {
+   "seq": 3,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "alcance",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "prova de escrita no próprio ramo registrada; sem mudança de permissão"
   }
- ]
+ ],
+ "canais": []
 }

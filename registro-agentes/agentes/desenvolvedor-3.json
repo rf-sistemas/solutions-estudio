@@ -1,5 +1,5 @@
 {
- "versao": "REGISTRO-AGENTES/1",
+ "versao": "REGISTRO-AGENTES/2",
  "id": "desenvolvedor-3",
  "apelido": "D3",
  "papel": "auditor",
@@ -29,11 +29,28 @@
    "encerrada_em": null,
    "motivo": null,
    "fonte": "rf-sistemas/maestro-canal@canal/v2:chaves/d3-hml.json"
+  },
+  {
+   "nome": "d3c1",
+   "estado": "pendente",
+   "assinatura_ed25519": null,
+   "cifra_x25519": null,
+   "impressao": null,
+   "criada_em": null,
+   "valida_ate": null,
+   "encerrada_em": null,
+   "motivo": null,
+   "fonte": "pendente: par a gerar pelo Renato (Termux) e registrar por documento D3-CHAVE/1 assinado pela passkey (T1); desenho em solutions-tests claude/d1-canal-direto b140e89",
+   "chave_id": "d3c1",
+   "formato_impressao": "spki-sha256-64",
+   "autoridade": "d3-chave-1"
   }
  ],
  "alcance": [
   {
    "repositorio": "rf-sistemas/solutions-tests",
+   "uso": "trabalho",
+   "canal_id": null,
    "leitura": true,
    "escrita_ramos": [
     "claude/d3-rotina-*"
@@ -46,6 +63,8 @@
   },
   {
    "repositorio": "rf-sistemas/maestro-canal",
+   "uso": "canal",
+   "canal_id": "mcanal-v2",
    "leitura": true,
    "escrita_ramos": [],
    "canal_ramos": [
@@ -58,15 +77,6 @@
   }
  ],
  "alcance_negado": [],
- "canal": {
-  "modo": "mcanal",
-  "ligado": false,
-  "_obs": "CANAL_ATIVO fica no maestro-executor, fora do alcance desta sessão: ligado=false até conferência",
-  "repositorio": "rf-sistemas/maestro-canal",
-  "ref": "canal/v2",
-  "chave": "chaves/d3-hml.json",
-  "identidade": "d3-hml"
- },
  "ordens": {
   "tipos": [
    "auditar",
@@ -116,6 +126,64 @@
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
    "detalhe": "limites de central_politica (G1EB1T) e prazo de central/prazo-por-agente.sql"
+  },
+  {
+   "seq": 5,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "REGISTRO-AGENTES/1 → /2: canal vira canais[] (configurado × habilitado observado; janela fica na Central)"
+  },
+  {
+   "seq": 6,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "canal",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "canal direto Ed25519 (d3c1) cadastrado como alvo, não configurado; identidade d3c1 pendente, espelho da cadeia D3-CHAVE/1"
+  },
+  {
+   "seq": 7,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "alcance",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "revisão R-1: maestro-canal é só canal (mcanal-v2) e sai do ALCANCE de trabalho; sai do registro quando o canal/v2 for desativado (T4)"
+  }
+ ],
+ "canais": [
+  {
+   "id": "mcanal-v2",
+   "modo": "mcanal",
+   "papel": "volta",
+   "configurado": true,
+   "habilitado": {
+    "valor": "desconhecido",
+    "fonte": "CANAL_ATIVO fica no maestro-executor, fora do alcance desta sessão; o canal/v2 está congelado como volta do canal direto (parecer D3 e DESENHO §1)",
+    "conferido_em": null
+   },
+   "interruptor": "variável CANAL_ATIVO do maestro-executor",
+   "repositorio": "rf-sistemas/maestro-canal",
+   "ref": "canal/v2",
+   "chave": "chaves/d3-hml.json",
+   "identidade": "d3-hml"
+  },
+  {
+   "id": "direto-d3c1",
+   "modo": "direto_ed25519",
+   "papel": "alvo",
+   "configurado": false,
+   "habilitado": {
+    "valor": "desconhecido",
+    "fonte": "pts_hml.config d3_direto nasce desligado no T0; em 20/12 10:11 o T0 ainda dependia de autorização (DESENHO §14, b140e89); o HML não é observável desta sessão",
+    "conferido_em": null
+   },
+   "interruptor": "pts_hml.config d3_direto.ativo; a virada sem HMAC é d3_direto.so_ed25519 (T3)",
+   "repositorio": null,
+   "ref": "solutions-tests claude/d1-canal-direto b140e89 (DESENHO.md)",
+   "chave": "pts_hml.d3_chaves, chave_id d3c1 (autoridade: cadeia D3-CHAVE/1)",
+   "identidade": "d3c1"
   }
  ]
 }

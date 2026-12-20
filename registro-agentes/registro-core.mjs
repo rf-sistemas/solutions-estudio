@@ -1,4 +1,4 @@
-// Registro de Agentes do Maestro — núcleo (REGISTRO-AGENTES/1). DEV102, D7, PREPARAÇÃO: nada aqui é lido pela Central nem implantado.
+// Registro de Agentes do Maestro — núcleo (REGISTRO-AGENTES/2; a /1 foi a entrega 1, b21cf3c). DEV102, D7, PREPARAÇÃO: nada aqui é lido pela Central nem implantado.
 // Sem dependências: Node 20+ (node:crypto). Só dado PÚBLICO: chaves públicas, alcance, limites e histórico. Nenhum segredo.
 //
 // O registro é a fonte única de: identidade individual (chaves e impressão), permissão mínima por repositório, canal,
@@ -7,17 +7,22 @@
 // para a migração ser gradual: primeiro comparar, depois consumir.
 import crypto from "node:crypto";
 
-export const VERSAO = "REGISTRO-AGENTES/1";
+export const VERSAO = "REGISTRO-AGENTES/2";
+export const DESCONHECIDO = "desconhecido";
 export const SITUACOES = ["proposto", "ativo", "suspenso", "revogado"];
-export const PAPEIS = ["executor", "revisor", "auditor", "infraestrutura"];
+export const PAPEIS = ["executor", "revisor", "auditor", "infraestrutura", "a_definir"];
 export const ESTADOS_IDENTIDADE = ["ativa", "pendente", "nao_declarada", "substituida", "revogada"];
-export const MODOS_CANAL = ["ponte_v2", "mcanal", "webhook", "github_dispatch", "rotina_api", "manual"];
-export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao"];
+export const MODOS_CANAL = ["ponte_v2", "mcanal", "direto_ed25519", "webhook", "github_dispatch", "rotina_api", "manual"];
+export const PAPEIS_CANAL = ["unico", "principal", "volta", "alvo"];
+export const FORMATOS_IMPRESSAO = ["ponte-v2-32", "spki-sha256-64"];
+export const AUTORIDADES = ["registro", "d3-chave-1"];
+export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato"];
 const RE_ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const RE_REPO = /^[a-z0-9][a-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const RE_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const RE_HEX32 = /^[0-9a-f]{32}$/;
 const RE_RAMO = /^[A-Za-z0-9._\/*-]{1,120}$/;
+const RE_CHAVE_ID = /^[a-z0-9]{2,16}$/;
 
 /** padrão de ramo: `*` casa qualquer sequência sem `/`; `**` casa qualquer coisa. */
 export function casaRamo(padrao, ramo) {
@@ -30,6 +35,9 @@ const sobrepoe = (a, b) => casaRamo(a, b.replace(/\*+/g, "x")) || casaRamo(b, a.
 const der = (pem) => crypto.createPublicKey(pem).export({ type: "spki", format: "der" });
 const tipoChave = (pem) => crypto.createPublicKey(pem).asymmetricKeyType;
 /** impressão = sha256(DER da assinatura || DER da cifra)[0..32] — a mesma fórmula da ponte v2 (`agente.mjs conferir`). Sem cifra: só a assinatura. */
+/** D3-CHAVE/1 (canal direto do D3): impressao_sha256 = sha256(SPKI DER da Ed25519), 64 hex. */
+export const impressaoSpki = (assinaturaPem) => crypto.createHash("sha256").update(der(assinaturaPem)).digest("hex");
+export const impressaoDe = (d) => d.formato_impressao === "spki-sha256-64" ? impressaoSpki(d.assinatura_ed25519) : impressao(d.assinatura_ed25519, d.cifra_x25519);
 export function impressao(assinaturaPem, cifraPem) {
   const partes = [der(assinaturaPem)]; if (cifraPem) partes.push(der(cifraPem));
   return crypto.createHash("sha256").update(Buffer.concat(partes)).digest("hex").slice(0, 32);
@@ -41,11 +49,26 @@ function chavesPermitidas(o, permitidas, onde, erros) {
   for (const k of Object.keys(o)) if (!permitidas.includes(k) && !k.startsWith("_")) erros.push(`${onde}: campo desconhecido "${k}"`);
 }
 
+/** Estado observável: { valor: true | false | "desconhecido", fonte, conferido_em }. true/false só com observação datada;
+ *  o que não foi observado diretamente é "desconhecido" (e "desconhecido" nunca vira permissão: não verificável = não aciona). */
+export function validarEstado(x, on) {
+  const e = [];
+  if (!ehObj(x)) return [`${on}: estado deve ser {valor, fonte, conferido_em}`];
+  for (const k of Object.keys(x)) if (!["valor", "fonte", "conferido_em"].includes(k)) e.push(`${on}: campo desconhecido "${k}"`);
+  if (![true, false, DESCONHECIDO].includes(x.valor)) e.push(`${on}.valor deve ser true, false ou "${DESCONHECIDO}"`);
+  if (!String(x.fonte || "").trim()) e.push(`${on}.fonte obrigatória (onde foi observado, ou por que não dá para observar)`);
+  if (x.valor === DESCONHECIDO) { if (x.conferido_em != null) e.push(`${on}: estado desconhecido não tem conferido_em`); }
+  else if (!RE_ISO.test(x.conferido_em || "")) e.push(`${on}: valor ${x.valor} exige conferido_em (observação datada)`);
+  return e;
+}
+/** Lógica de três valores: algum false → false; senão algum desconhecido → desconhecido; senão true. */
+export function e3(...vals) { return vals.includes(false) ? false : vals.includes(DESCONHECIDO) ? DESCONHECIDO : true; }
+
 /** Valida UM cadastro. Devolve a lista de erros (vazia = válido). `escopo` = escopo.json. */
 export function validarAgente(a, escopo, nomeArquivo) {
   const e = [], E = (m) => e.push(m);
   if (!ehObj(a)) return ["cadastro não é um objeto JSON"];
-  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "identidades", "alcance", "alcance_negado", "canal", "ordens", "limites", "historico"], a.id || "?", e);
+  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "identidades", "alcance", "alcance_negado", "canais", "ordens", "limites", "historico"], a.id || "?", e);
   if (a.versao !== VERSAO) E(`versao deve ser ${VERSAO}`);
   if (!RE_ID.test(a.id || "")) E("id inválido (a-z, 0-9 e hífen, 2 a 40)");
   if (nomeArquivo && nomeArquivo !== `${a.id}.json`) E(`o arquivo deve se chamar ${a.id}.json`);
@@ -53,6 +76,7 @@ export function validarAgente(a, escopo, nomeArquivo) {
   if (!PAPEIS.includes(a.papel)) E(`papel deve ser um de ${PAPEIS.join(", ")}`);
   if (!SITUACOES.includes(a.situacao)) E(`situacao deve ser uma de ${SITUACOES.join(", ")}`);
   if (a.emissor_pts !== null && !RE_ID.test(a.emissor_pts || "")) E("emissor_pts inválido (ou null)");
+  if (a.papel === "a_definir" && a.situacao !== "proposto") E("papel a_definir só vale para agente proposto");
 
   // identidades
   if (!Array.isArray(a.identidades)) E("identidades deve ser lista");
@@ -60,7 +84,18 @@ export function validarAgente(a, escopo, nomeArquivo) {
   ids.forEach((d, i) => {
     const on = `identidades[${i}]`;
     if (!ehObj(d)) return E(`${on}: não é objeto`);
-    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte"], on, e);
+    chavesPermitidas(d, ["nome", "estado", "assinatura_ed25519", "cifra_x25519", "impressao", "criada_em", "valida_ate", "encerrada_em", "motivo", "fonte", "chave_id", "formato_impressao", "autoridade"], on, e);
+    const fmt = d.formato_impressao ?? "ponte-v2-32", aut = d.autoridade ?? "registro";
+    if (!FORMATOS_IMPRESSAO.includes(fmt)) E(`${on}: formato_impressao deve ser um de ${FORMATOS_IMPRESSAO.join(", ")}`);
+    if (!AUTORIDADES.includes(aut)) E(`${on}: autoridade deve ser uma de ${AUTORIDADES.join(", ")}`);
+    if (d.chave_id != null && !RE_CHAVE_ID.test(d.chave_id)) E(`${on}: chave_id fora do formato (a-z, 0-9, 2 a 16)`);
+    if (aut === "d3-chave-1") {
+      // canal direto do D3: a autoridade é a cadeia D3-CHAVE/1 assinada pela passkey do Renato (pts_hml.d3_chaves); o registro só ESPELHA
+      if (!d.chave_id) E(`${on}: identidade d3-chave-1 precisa de chave_id`);
+      if (fmt !== "spki-sha256-64") E(`${on}: identidade d3-chave-1 usa formato_impressao spki-sha256-64`);
+      if (d.cifra_x25519 != null) E(`${on}: identidade d3-chave-1 é só Ed25519 (sem cifra)`);
+      if (a.emissor_pts !== "d3-hml" || a.id !== "desenvolvedor-3") E(`${on}: D3-CHAVE/1 só vale para o desenvolvedor-3 / d3-hml`);
+    }
     if (!RE_ID.test(d.nome || "")) E(`${on}: nome inválido`);
     if (d.estado === "ativa") { if (nomesAtivos.has(d.nome)) E(`${on}: duas identidades ativas com o nome ${d.nome}`); nomesAtivos.add(d.nome); }
     if (!ESTADOS_IDENTIDADE.includes(d.estado)) E(`${on}: estado deve ser um de ${ESTADOS_IDENTIDADE.join(", ")}`);
@@ -70,9 +105,9 @@ export function validarAgente(a, escopo, nomeArquivo) {
     if (temChave) {
       try { if (tipoChave(d.assinatura_ed25519) !== "ed25519") E(`${on}: assinatura_ed25519 não é Ed25519`); } catch { E(`${on}: assinatura_ed25519 ilegível`); }
       if (d.cifra_x25519 != null) { try { if (tipoChave(d.cifra_x25519) !== "x25519") E(`${on}: cifra_x25519 não é X25519`); } catch { E(`${on}: cifra_x25519 ilegível`); } }
-      try { if (d.impressao !== impressao(d.assinatura_ed25519, d.cifra_x25519)) E(`${on}: impressão não confere com as chaves`); } catch { /* já acusado */ }
+      try { if (d.impressao !== impressaoDe(d)) E(`${on}: impressão não confere com as chaves (${fmt})`); } catch { /* já acusado */ }
       if (/PRIVATE/.test(String(d.assinatura_ed25519) + String(d.cifra_x25519))) E(`${on}: chave PRIVADA no registro`);
-    } else if (d.impressao != null && !RE_HEX32.test(d.impressao)) E(`${on}: impressão deve ter 32 hex`);
+    } else if (d.impressao != null && !(fmt === "spki-sha256-64" ? /^[0-9a-f]{64}$/ : RE_HEX32).test(d.impressao)) E(`${on}: impressão fora do formato ${fmt}`);
     if (d.criada_em != null && !RE_ISO.test(d.criada_em)) E(`${on}: criada_em deve ser ISO UTC`);
     if (d.valida_ate != null && !RE_ISO.test(d.valida_ate)) E(`${on}: valida_ate deve ser ISO UTC`);
     const encerrada = ["substituida", "revogada"].includes(d.estado);
@@ -95,7 +130,12 @@ export function validarAgente(a, escopo, nomeArquivo) {
   (a.alcance || []).forEach((x, i) => {
     const on = `alcance[${i}]`;
     if (!ehObj(x)) return E(`${on}: não é objeto`);
-    chavesPermitidas(x, ["repositorio", "leitura", "escrita_ramos", "canal_ramos", "prova"], on, e);
+    chavesPermitidas(x, ["repositorio", "uso", "canal_id", "leitura", "escrita_ramos", "canal_ramos", "prova"], on, e);
+    if (!["trabalho", "canal"].includes(x.uso)) E(`${on}: uso deve ser trabalho ou canal`);
+    if (x.uso === "canal" && (x.escrita_ramos || []).length) E(`${on}: repositório de canal não tem escrita de trabalho`);
+    if ((x.canal_ramos || []).length || x.uso === "canal") {
+      if (!(a.canais || []).some((c) => c && c.id === x.canal_id)) E(`${on}: canal_ramos exige canal_id de um canal cadastrado`);
+    } else if (x.canal_id != null) E(`${on}: canal_id sem canal_ramos`);
     if (!conferirRepo(x.repositorio, on)) return;
     if (vistos.has(x.repositorio)) E(`${on}: ${x.repositorio} repetido`); vistos.add(x.repositorio);
     const cfg = repos[x.repositorio];
@@ -126,18 +166,33 @@ export function validarAgente(a, escopo, nomeArquivo) {
     if (!(ehObj(x.prova) && String(x.prova.ref || "").trim() && RE_ISO.test(x.prova.em || ""))) E(`${on}: alcance negado só entra com prova {ref, em}`);
   });
 
-  // canal
-  const c = a.canal;
-  if (!ehObj(c)) E("canal deve ser objeto");
-  else {
-    chavesPermitidas(c, ["modo", "ligado", "repositorio", "ref", "chave", "identidade"], "canal", e);
-    if (!MODOS_CANAL.includes(c.modo)) E(`canal.modo deve ser um de ${MODOS_CANAL.join(", ")}`);
-    if (typeof c.ligado !== "boolean") E("canal.ligado deve ser booleano");
-    if (c.repositorio != null) conferirRepo(c.repositorio, "canal");
-    if (c.identidade != null && !ids.some((d) => d && d.nome === c.identidade)) E(`canal.identidade "${c.identidade}" não existe em identidades`);
-    if (c.modo === "mcanal" && !(c.repositorio && c.ref && c.chave && c.identidade)) E("canal mcanal precisa de repositorio, ref (tag protegida), chave e identidade");
-    if (c.ligado && c.identidade && !ativas.some((d) => d.nome === c.identidade)) E("canal ligado com identidade que não está ativa");
-  }
+  // canais: configurado (declarado e completo) × habilitado (interruptor observado) — a janela aberta é estado da Central, não do registro
+  if (!Array.isArray(a.canais)) E("canais deve ser lista (vazia = nenhum canal)");
+  const idsCanal = new Set();
+  (a.canais || []).forEach((c, i) => {
+    const on = `canais[${i}]`;
+    if (!ehObj(c)) return E(`${on}: não é objeto`);
+    chavesPermitidas(c, ["id", "modo", "papel", "configurado", "habilitado", "interruptor", "repositorio", "ref", "chave", "identidade"], on, e);
+    if (!RE_ID.test(c.id || "")) E(`${on}: id inválido`); else if (idsCanal.has(c.id)) E(`${on}: id ${c.id} repetido`); idsCanal.add(c.id);
+    if (!MODOS_CANAL.includes(c.modo)) E(`${on}: modo deve ser um de ${MODOS_CANAL.join(", ")}`);
+    if (!PAPEIS_CANAL.includes(c.papel)) E(`${on}: papel deve ser um de ${PAPEIS_CANAL.join(", ")}`);
+    if (typeof c.configurado !== "boolean") E(`${on}: configurado deve ser booleano (declaração completa no registro)`);
+    if (!String(c.interruptor || "").trim()) E(`${on}: interruptor obrigatório (onde o canal liga e desliga)`);
+    e.push(...validarEstado(c.habilitado, `${on}.habilitado`));
+    if (c.repositorio != null) conferirRepo(c.repositorio, on);
+    const cand = c.identidade == null ? [] : ids.filter((d) => d && d.nome === c.identidade && (c.modo !== "direto_ed25519" || d.autoridade === "d3-chave-1"));
+    const ident = cand.find((d) => !["substituida", "revogada"].includes(d.estado)) || null;
+    if (c.identidade != null && !cand.length) E(`${on}: identidade "${c.identidade}" não existe`);
+    else if (c.identidade != null && !ident && (c.configurado !== false || c.habilitado?.valor !== false)) E(`${on}: canal com identidade encerrada precisa estar desconfigurado e comprovadamente desligado`);
+    const completo = { mcanal: !!(c.repositorio && c.ref && c.chave && ident), direto_ed25519: !!(ident && ident.autoridade === "d3-chave-1" && ident.estado !== "pendente"),
+      ponte_v2: !!(c.repositorio && c.ref && c.chave && ident), webhook: !!(c.ref && ident), github_dispatch: !!(c.repositorio && ident), rotina_api: !!ident, manual: true }[c.modo];
+    if (c.configurado === true && !completo) E(`${on}: configurado=true sem a declaração completa do modo ${c.modo}`);
+    if (c.habilitado?.valor === true) {
+      if (c.configurado !== true) E(`${on}: habilitado sem estar configurado`);
+      if (!ident || ident.estado !== "ativa") E(`${on}: habilitado com identidade que não está ativa`);
+    }
+  });
+  if ((a.canais || []).filter((c) => c && c.papel === "principal").length > 1) E("mais de um canal principal");
 
   // ordens
   if (!ehObj(a.ordens) || !Array.isArray(a.ordens.tipos)) E("ordens.tipos deve ser lista");
@@ -186,7 +241,7 @@ export function validarAgente(a, escopo, nomeArquivo) {
     if (a.situacao === "revogado") {
       if (ult !== "revogacao") E("agente revogado: a última ação do histórico deve ser revogacao");
       if (ativas.length || ids.some((d) => d && ["pendente", "nao_declarada"].includes(d.estado))) E("agente revogado não pode ter identidade ativa, pendente ou não declarada");
-      if (c && c.ligado) E("agente revogado com canal ligado");
+      if ((a.canais || []).some((c) => c?.habilitado?.valor !== false)) E("agente revogado com canal que não está comprovadamente desligado");
     }
     for (const d of ids) if (d && d.estado === "revogada" && !a.historico.some((h) => h.acao === "revogacao" || h.acao === "rotacao_chave" || h.acao === "importacao")) E(`identidade ${d.nome} revogada sem registro no histórico`);
   }
@@ -217,10 +272,12 @@ export function compararComBase(base, atual) {
     const mudou = (k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]);
     const exige = (cond, acoes, o) => { if (cond && !novas.some((h) => acoes.includes(h.acao))) e.push(`${id}: ${o} mudou sem registro no histórico (${acoes.join(" ou ")})`); };
     exige(mudou("alcance") || mudou("alcance_negado"), ["alcance"], "alcance");
+    if (b.versao !== a.versao && !novas.some((h) => h.acao === "formato")) e.push(`${id}: versão do formato mudou sem evento formato`);
     exige(mudou("limites"), ["limites", "suspensao", "reativacao", "ativacao", "revogacao"], "limites");
-    exige(mudou("canal"), ["canal", "ativacao", "suspensao", "revogacao", "rotacao_chave"], "canal");
+    exige(mudou("canais") || mudou("canal"), ["canal", "ativacao", "suspensao", "revogacao", "rotacao_chave", "formato"], "canais");
     exige(mudou("ordens"), ["ordens", "ativacao"], "ordens");
-    exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao"], "identidades");
+    exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao", "canal"], "identidades");
+    exige(mudou("papel") || mudou("emissor_pts"), ["formato", "ativacao"], "papel/emissor");
     exige(b.situacao !== a.situacao, ["ativacao", "suspensao", "reativacao", "revogacao"], "situacao");
     if (b.situacao === "revogado" && a.situacao !== "revogado") e.push(`${id}: agente revogado não volta (cadastre um id novo)`);
     for (const db of b.identidades || []) {
@@ -261,7 +318,7 @@ export function gerarAlcance(agentes) {
   const o = {};
   for (const a of agentes) {
     if (a.situacao === "proposto" || a.situacao === "revogado") continue;
-    const al = (a.alcance || []).filter((x) => x.prova), ng = a.alcance_negado || [];
+    const al = (a.alcance || []).filter((x) => x.prova && x.uso === "trabalho"), ng = a.alcance_negado || [];
     o[a.id] = { alcanca: al.map((x) => x.repositorio), nao_alcanca: ng.map((x) => x.repositorio),
       evidencia: [...al.map((x) => x.prova.ref), ...ng.map((x) => x.prova.ref)].join("; ") || "nenhuma prova de alcance registrada" };
   }
@@ -277,4 +334,37 @@ export function gerarDelegacao(agentes, escopo) {
     if (t.length !== todos.length || todos.some((x) => !t.includes(x))) tipos_por_agente[a.id] = todos.filter((x) => t.includes(x));
   }
   return { para, tipos_por_agente };
+}
+
+// ---------------- acionável: configurado × habilitado × janela aberta × bloqueio ----------------
+/** Para um agente e uma janela observada ({valor, fonte, conferido_em}: a janela está aberta E lista o agente), devolve, por canal,
+ *  se a Central pode acioná-lo: true, false ou "desconhecido" (= não aciona), com os motivos. Não lê nada: só combina o que recebe. */
+export function avaliarAcionamento(a, janela) {
+  const bloqueio = a.situacao === "ativo" && a.limites?.bloqueado === false;
+  const jan = janela && [true, false, DESCONHECIDO].includes(janela.valor) ? janela.valor : DESCONHECIDO;
+  const canais = (a.canais || []).map((c) => {
+    const valor = e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio), motivos = [];
+    if (c.configurado !== true) motivos.push("canal não configurado");
+    if (c.habilitado?.valor === false) motivos.push("canal desligado"); else if (c.habilitado?.valor !== true) motivos.push("canal com estado desconhecido");
+    if (jan === false) motivos.push("janela fechada ou sem o agente"); else if (jan !== true) motivos.push("janela com estado desconhecido");
+    if (!bloqueio) motivos.push(a.situacao !== "ativo" ? `agente ${a.situacao}` : "bloqueado na JANELA/2");
+    return { canal: c.id, papel: c.papel, acionavel: valor, aciona: valor === true, motivos };
+  });
+  const v = canais.length ? (canais.some((x) => x.acionavel === true) ? true : canais.some((x) => x.acionavel === DESCONHECIDO) ? DESCONHECIDO : false) : false;
+  return { agente: a.id, acionavel: v, aciona: v === true, canais, ...(canais.length ? {} : { motivos: ["sem canal cadastrado"] }) };
+}
+
+// ---------------- G4 (proposta): assinatura de commit por agente, verificável sem conta GitHub própria ----------------
+/** Converte a Ed25519 pública (PEM) para o formato OpenSSH "ssh-ed25519 AAAA…". */
+export function sshEd25519(pem) {
+  const raw = der(pem).subarray(12); if (raw.length !== 32) throw new Error("não é Ed25519");
+  const str = (b) => { const n = Buffer.alloc(4); n.writeUInt32BE(b.length); return Buffer.concat([n, b]); };
+  return "ssh-ed25519 " + Buffer.concat([str(Buffer.from("ssh-ed25519")), str(raw)]).toString("base64");
+}
+/** Linhas de allowed_signers do git (gpg.format=ssh): só identidades ATIVAS cuja autoridade é o registro. */
+export function gerarAllowedSigners(agentes) {
+  const l = [];
+  for (const a of agentes) if (a.situacao === "ativo") for (const d of a.identidades || [])
+    if (d.estado === "ativa" && d.assinatura_ed25519 && (d.autoridade ?? "registro") === "registro") l.push(`${a.apelido.toLowerCase()}.${d.nome}@maestro namespaces="git" ${sshEd25519(d.assinatura_ed25519)}`);
+  return l.join("\n") + (l.length ? "\n" : "");
 }

@@ -1,4 +1,4 @@
-// Contraprova do validador: cada mutação DESLIGA uma regra de registro-core.mjs numa cópia temporária; a suíte precisa falhar.
+// Contraprova: cada mutação DESLIGA uma regra (registro-core.mjs ou m1/m1.mjs) numa cópia temporária; a suíte precisa falhar.
 // Uso (da raiz do solutions-estudio): node registro-agentes/testes/contraprova.mjs
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), RAIZ = path.resolve(DIR, "..");
@@ -8,7 +8,7 @@ const MUT = [
   ["C03 prefixo de escrita", 'if (!(escopo.prefixos_de_escrita || []).some', 'if (false && !(escopo.prefixos_de_escrita || []).some'],
   ["C04 ramo protegido", 'if ((cfg.ramos_protegidos || []).some((q) => sobrepoe(p, q)))', 'if (false)'],
   ["C05 ramo claude/ exclusivo", 'if (p.startsWith("claude/") && !p.startsWith', 'if (false && !p.startsWith'],
-  ["C06 impressão", 'if (d.impressao !== impressao(d.assinatura_ed25519, d.cifra_x25519))', 'if (false)'],
+  ["C06 impressão", 'if (d.impressao !== impressaoDe(d))', 'if (false)'],
   ["C07 chave privada", 'if (/PRIVATE/.test(', 'if (false && /PRIVATE/.test('],
   ["C08 faixa dos limites", 'if (!inteiro(L[k]) || L[k] < lo || L[k] > hi)', 'if (false)'],
   ["C09 max_janela ≤ teto", 'if (inteiro(L.max_janela) && inteiro(L.teto_24h) && L.max_janela > L.teto_24h)', 'if (false)'],
@@ -23,14 +23,31 @@ const MUT = [
   ["C18 unicidade no conjunto", 'if (por.m.has(k)) e.push(', 'if (false) e.push('],
   ["C19 proposto fora da Central", 'if (a.situacao === "proposto") continue; // proposto não entra', '// mutado'],
   ["C20 campo desconhecido", 'if (!permitidas.includes(k) && !k.startsWith("_"))', 'if (false)'],
+  // entrega 2
+  ["C21 estado observado exige data", 'else if (!RE_ISO.test(x.conferido_em || ""))', 'else if (false)'],
+  ["C22 desconhecido vence verdadeiro", 'vals.includes(DESCONHECIDO) ? DESCONHECIDO : true', 'true'],
+  ["C23 habilitado exige configurado", 'if (c.configurado !== true) E(`${on}: habilitado sem', 'if (false) E(`${on}: habilitado sem'],
+  ["C24 configurado exige declaração completa", 'if (c.configurado === true && !completo)', 'if (false)'],
+  ["C25 D3-CHAVE/1 no formato spki-sha256-64", 'if (fmt !== "spki-sha256-64") E(', 'if (false) E('],
+  ["C26 D3-CHAVE/1 só para o D3", 'if (a.emissor_pts !== "d3-hml" || a.id !== "desenvolvedor-3")', 'if (false)'],
+  ["C27 repositório de canal sem escrita de trabalho", 'if (x.uso === "canal" && (x.escrita_ramos || []).length)', 'if (false)'],
+  ["C28 ALCANCE só de trabalho", 'x.prova && x.uso === "trabalho"', 'x.prova'],
+  ["C29 revogado com canal comprovadamente desligado", 'c?.habilitado?.valor !== false', 'c?.habilitado?.valor === true'],
+  ["C30 allowed_signers só autoridade do registro", '(d.autoridade ?? "registro") === "registro"', 'true'],
+  ["C31 papel a_definir só proposto", 'if (a.papel === "a_definir" && a.situacao !== "proposto")', 'if (false)'],
+  ["C32 versão do formato exige evento", 'if (b.versao !== a.versao && !novas.some', 'if (false && !novas.some'],
+  ["C33 M1: divergência dá código 1", 'rel.codigo = !v.ok || divergencias.length ? 1', 'rel.codigo = !v.ok ? 1', "m1/m1.mjs"],
+  ["C34 M1: novidade de divergência", 'novas_divergencias: [...agoraD].filter((x) => !antD.has(x))', 'novas_divergencias: []', "m1/m1.mjs"],
+  ["C35 acionamento: janela entra na conta", 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio)', 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, bloqueio)'],
 ];
-const orig = fs.readFileSync(path.join(DIR, "registro-core.mjs"), "utf8"); let derrubou = 0;
-for (const [nome, de, para] of MUT) {
+let derrubou = 0;
+for (const [nome, de, para, arquivo = "registro-core.mjs"] of MUT) {
+  const orig = fs.readFileSync(path.join(DIR, arquivo), "utf8");
   if (!orig.includes(de)) { console.log(`${nome}: TRECHO NÃO ENCONTRADO`); continue; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reg-")); fs.cpSync(DIR, path.join(tmp, "registro-agentes"), { recursive: true });
-  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "ponte/v2/chaves/dev1-rotina.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
-  fs.writeFileSync(path.join(tmp, "registro-agentes/registro-core.mjs"), orig.replace(de, para));
-  const r = spawnSync(process.execPath, ["--test", path.join(tmp, "registro-agentes/testes/registro.test.mjs")], { encoding: "utf8" });
+  for (const p of ["supabase/pts_hml_janela2_g1eb1t.sql", "custodia/chaves-ordens.json", "ponte/v2/chaves/dev1-rotina.json", "ponte/v2/chaves/dev1-claude.json", "custodia/agentes/desenvolvedor-2.json"]) { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(tmp, p)); }
+  fs.writeFileSync(path.join(tmp, "registro-agentes", arquivo), orig.replace(de, para));
+  const r = spawnSync(process.execPath, ["--test", path.join(tmp, "registro-agentes/testes/registro.test.mjs"), path.join(tmp, "registro-agentes/testes/entrega2.test.mjs")], { encoding: "utf8" });
   const falhas = (r.stdout.match(/^# fail (\d+)/m) || [])[1];
   const ok = r.status !== 0; if (ok) derrubou++;
   console.log(`${nome}: ${ok ? `derruba a suíte (${falhas} falha(s))` : "NÃO DERRUBA"}`);

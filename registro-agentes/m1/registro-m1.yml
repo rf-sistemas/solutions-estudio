@@ -1,0 +1,43 @@
+# Registro de Agentes — fase M1 (comparação recorrente, só leitura). PREPARADO E INERTE.
+# Este arquivo fica FORA de .github/workflows/, então o GitHub não o executa. Ativar a M1 = decisão do Renato:
+#   1) copiar para .github/workflows/registro-m1.yml por PR revisado; 2) criar a variável REGISTRO_M1_ATIVO=1.
+# Sem a variável, o job fica "skipped" e não consome minutos. Não usa segredo: o solutions-estudio é público e o token padrão só lê.
+# O maestro-canal é privado e não é lido aqui: as linhas do prazo do D3 e da chave do canal/v2 aparecem como "indisponível".
+name: "Registro de Agentes · M1 (só leitura)"
+on:
+  schedule:
+    - cron: "17 9,21 * * *"   # 06h17 e 18h17 (Bahia)
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: registro-m1
+  cancel-in-progress: false
+jobs:
+  m1:
+    if: vars.REGISTRO_M1_ATIVO == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: claude/d7-registro-agentes
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Roteamento do D1 (como dado, sem executar)
+        run: |
+          git fetch --depth 1 origin claude/d1-mcp-janela-roteamento
+          git show FETCH_HEAD:supabase/functions/mcp-estudio-v21/roteamento.ts > "$RUNNER_TEMP/roteamento.ts"
+      - name: Rodada M1
+        run: |
+          node registro-agentes/m1/m1.mjs --estudio . --roteamento "$RUNNER_TEMP/roteamento.ts" \
+            --base origin/claude/d7-registro-agentes~1 --saida "$RUNNER_TEMP/m1.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: registro-m1
+          path: ${{ runner.temp }}/m1.json
+          retention-days: 30

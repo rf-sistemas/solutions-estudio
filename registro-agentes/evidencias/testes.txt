@@ -1,250 +1,382 @@
 TAP version 13
-# Subtest: R1 os cadastros reais (D1, D2, D3, D7) validam, sozinhos e em conjunto
-ok 1 - R1 os cadastros reais (D1, D2, D3, D7) validam, sozinhos e em conjunto
+# Subtest: E2-01 D5 cadastrado como proposto e inativo: bloqueado, sem chave, sem canal, sem ordem e fora de tudo que a Central lê
+ok 1 - E2-01 D5 cadastrado como proposto e inativo: bloqueado, sem chave, sem canal, sem ordem e fora de tudo que a Central lê
   ---
-  duration_ms: 7.977259
+  duration_ms: 6.942107
+  type: 'test'
+  ...
+# Subtest: E2-02 D5: papel a_definir só enquanto proposto; desbloquear proposto é recusado
+ok 2 - E2-02 D5: papel a_definir só enquanto proposto; desbloquear proposto é recusado
+  ---
+  duration_ms: 0.552034
+  type: 'test'
+  ...
+# Subtest: E2-03 d3c1 espelha a D3-CHAVE/1: impressão = sha256 do SPKI DER (64 hex), a mesma do impressao_sha256 do documento
+ok 3 - E2-03 d3c1 espelha a D3-CHAVE/1: impressão = sha256 do SPKI DER (64 hex), a mesma do impressao_sha256 do documento
+  ---
+  duration_ms: 4.16902
+  type: 'test'
+  ...
+# Subtest: E2-04 d3c1 pendente é válido; o canal direto fica não configurado até a chave existir
+ok 4 - E2-04 d3c1 pendente é válido; o canal direto fica não configurado até a chave existir
+  ---
+  duration_ms: 1.496676
+  type: 'test'
+  ...
+# Subtest: E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta
+ok 5 - E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta
+  ---
+  duration_ms: 1.769666
+  type: 'test'
+  ...
+# Subtest: E2-06 regras da D3-CHAVE/1 no registro: formato, sem cifra, chave_id, só o D3, impressão
+ok 6 - E2-06 regras da D3-CHAVE/1 no registro: formato, sem cifra, chave_id, só o D3, impressão
+  ---
+  duration_ms: 6.519289
+  type: 'test'
+  ...
+# Subtest: E2-07 canal direto não aceita identidade da ponte ou do canal/v2 (só d3-chave-1)
+ok 7 - E2-07 canal direto não aceita identidade da ponte ou do canal/v2 (só d3-chave-1)
+  ---
+  duration_ms: 0.824811
+  type: 'test'
+  ...
+# Subtest: E2-08 a chave do canal/v2 continua conferindo com a tag canal/v2 (formato ponte-v2-32 só da assinatura)
+ok 8 - E2-08 a chave do canal/v2 continua conferindo com a tag canal/v2 (formato ponte-v2-32 só da assinatura)
+  ---
+  duration_ms: 0.484382
+  type: 'test'
+  ...
+# Subtest: E2-09 estado observável: true/false só com observação datada; desconhecido sem data e com fonte
+ok 9 - E2-09 estado observável: true/false só com observação datada; desconhecido sem data e com fonte
+  ---
+  duration_ms: 0.413463
+  type: 'test'
+  ...
+# Subtest: E2-10 três valores: falso vence, desconhecido vence verdadeiro
+ok 10 - E2-10 três valores: falso vence, desconhecido vence verdadeiro
+  ---
+  duration_ms: 0.555624
+  type: 'test'
+  ...
+# Subtest: E2-11 acionável exige as quatro coisas; qualquer desconhecido = não aciona, com o motivo
+ok 11 - E2-11 acionável exige as quatro coisas; qualquer desconhecido = não aciona, com o motivo
+  ---
+  duration_ms: 0.598365
+  type: 'test'
+  ...
+# Subtest: E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro
+ok 12 - E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro
+  ---
+  duration_ms: 2.318231
+  type: 'test'
+  ...
+# Subtest: E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)
+ok 13 - E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)
+  ---
+  duration_ms: 0.945827
+  type: 'test'
+  ...
+# Subtest: E2-14 R-1: maestro-canal do D3 é uso=canal, preso ao mcanal-v2, sem escrita de trabalho, e fora do ALCANCE
+ok 14 - E2-14 R-1: maestro-canal do D3 é uso=canal, preso ao mcanal-v2, sem escrita de trabalho, e fora do ALCANCE
+  ---
+  duration_ms: 2.265124
+  type: 'test'
+  ...
+# Subtest: E2-15 comparar com o roteamento do D1: nenhuma ampliação nem divergência
+ok 15 - E2-15 comparar com o roteamento do D1: nenhuma ampliação nem divergência
+  ---
+  duration_ms: 5.538551
+  type: 'test'
+  ...
+# Subtest: E2-16 base b21cf3c (entrega 1): a passagem para o formato /2 manteve o histórico só crescendo
+ok 16 - E2-16 base b21cf3c (entrega 1): a passagem para o formato /2 manteve o histórico só crescendo
+  ---
+  duration_ms: 298.148705
+  type: 'test'
+  ...
+# Subtest: E2-17 mudar a versão do formato sem evento formato é recusado na base
+ok 17 - E2-17 mudar a versão do formato sem evento formato é recusado na base
+  ---
+  duration_ms: 1.048335
+  type: 'test'
+  ...
+# Subtest: E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; desconhecidos listados, janela inclusa
+ok 18 - E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; desconhecidos listados, janela inclusa
+  ---
+  duration_ms: 13.836149
+  type: 'test'
+  ...
+# Subtest: E2-19 M1 acusa divergência nova e mudança de acionamento contra a rodada anterior
+ok 19 - E2-19 M1 acusa divergência nova e mudança de acionamento contra a rodada anterior
+  ---
+  duration_ms: 13.970099
+  type: 'test'
+  ...
+# Subtest: E2-20 M1 acusa registro inválido e o momento em que passou a falhar
+ok 20 - E2-20 M1 acusa registro inválido e o momento em que passou a falhar
+  ---
+  duration_ms: 11.104043
+  type: 'test'
+  ...
+# Subtest: E2-21 M1 inerte: o workflow está fora de .github/, só lê, sem segredo, e depende de REGISTRO_M1_ATIVO
+ok 21 - E2-21 M1 inerte: o workflow está fora de .github/, só lê, sem segredo, e depende de REGISTRO_M1_ATIVO
+  ---
+  duration_ms: 0.689167
+  type: 'test'
+  ...
+# Subtest: E2-22 allowed_signers: OpenSSH ssh-ed25519 correto, só identidades ativas de agentes ativos com autoridade do registro
+ok 22 - E2-22 allowed_signers: OpenSSH ssh-ed25519 correto, só identidades ativas de agentes ativos com autoridade do registro
+  ---
+  duration_ms: 1.613538
+  type: 'test'
+  ...
+# Subtest: R1 os cadastros reais (D1, D2, D3, D5, D7) validam, sozinhos e em conjunto
+ok 23 - R1 os cadastros reais (D1, D2, D3, D5, D7) validam, sozinhos e em conjunto
+  ---
+  duration_ms: 9.272979
   type: 'test'
   ...
 # Subtest: R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
-ok 2 - R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
+ok 24 - R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
   ---
-  duration_ms: 0.506024
+  duration_ms: 0.511881
   type: 'test'
   ...
 # Subtest: R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
-ok 3 - R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
+ok 25 - R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
   ---
-  duration_ms: 0.208675
+  duration_ms: 0.215243
   type: 'test'
   ...
 # Subtest: R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
-ok 4 - R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
+ok 26 - R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
   ---
-  duration_ms: 0.259943
+  duration_ms: 0.313273
   type: 'test'
   ...
-# Subtest: R5 ALCANCE gerado cobre o do roteamento.ts do D1 (8eb7f9b) e só acrescenta o que tem prova
-ok 5 - R5 ALCANCE gerado cobre o do roteamento.ts do D1 (8eb7f9b) e só acrescenta o que tem prova
+# Subtest: R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)
+ok 27 - R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)
   ---
-  duration_ms: 0.548901
+  duration_ms: 0.832501
   type: 'test'
   ...
 # Subtest: R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
-ok 6 - R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
+ok 28 - R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
   ---
-  duration_ms: 0.47907
+  duration_ms: 0.49367
   type: 'test'
   ...
-# Subtest: R7 agente proposto (D7) não entra na Central, no roteamento nem na delegação
-ok 7 - R7 agente proposto (D7) não entra na Central, no roteamento nem na delegação
+# Subtest: R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação
+ok 29 - R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação
   ---
-  duration_ms: 0.235539
+  duration_ms: 0.398342
   type: 'test'
   ...
 # Subtest: F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
-ok 8 - F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
+ok 30 - F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
   ---
-  duration_ms: 3.084792
+  duration_ms: 4.036476
   type: 'test'
   ...
 # Subtest: F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
-ok 9 - F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
+ok 31 - F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
   ---
-  duration_ms: 2.806001
+  duration_ms: 1.938525
   type: 'test'
   ...
 # Subtest: F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
-ok 10 - F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
+ok 32 - F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
   ---
-  duration_ms: 0.921381
+  duration_ms: 1.029925
   type: 'test'
   ...
 # Subtest: M01 repositório fora do escopo do Estúdio
-ok 11 - M01 repositório fora do escopo do Estúdio
+ok 33 - M01 repositório fora do escopo do Estúdio
   ---
-  duration_ms: 0.763441
+  duration_ms: 0.822867
   type: 'test'
   ...
 # Subtest: M02 maestro-executor no alcance (B-4)
-ok 12 - M02 maestro-executor no alcance (B-4)
+ok 34 - M02 maestro-executor no alcance (B-4)
   ---
-  duration_ms: 0.924001
+  duration_ms: 0.589049
   type: 'test'
   ...
 # Subtest: M03 escrita no main
-ok 13 - M03 escrita no main
+ok 35 - M03 escrita no main
   ---
-  duration_ms: 0.769321
+  duration_ms: 0.519393
   type: 'test'
   ...
 # Subtest: M04 escrita em ramo protegido com prefixo válido
-ok 14 - M04 escrita em ramo protegido com prefixo válido
+ok 36 - M04 escrita em ramo protegido com prefixo válido
   ---
-  duration_ms: 0.798222
+  duration_ms: 0.48797
   type: 'test'
   ...
 # Subtest: M05 ramo claude/ de outro agente
-ok 15 - M05 ramo claude/ de outro agente
+ok 37 - M05 ramo claude/ de outro agente
   ---
-  duration_ms: 0.744893
+  duration_ms: 0.552923
   type: 'test'
   ...
 # Subtest: M06 padrão amplo demais
-ok 16 - M06 padrão amplo demais
+ok 38 - M06 padrão amplo demais
   ---
-  duration_ms: 0.785577
+  duration_ms: 0.539056
   type: 'test'
   ...
 # Subtest: M07 ramo de canal inexistente
-ok 17 - M07 ramo de canal inexistente
+ok 39 - M07 ramo de canal inexistente
   ---
-  duration_ms: 0.884908
+  duration_ms: 6.692885
   type: 'test'
   ...
 # Subtest: M08 impressão adulterada
-ok 18 - M08 impressão adulterada
+ok 40 - M08 impressão adulterada
   ---
-  duration_ms: 0.665519
+  duration_ms: 0.743895
   type: 'test'
   ...
 # Subtest: M09 chave privada no registro
-ok 19 - M09 chave privada no registro
+ok 41 - M09 chave privada no registro
   ---
-  duration_ms: 1.452307
+  duration_ms: 1.520506
   type: 'test'
   ...
 # Subtest: M10 chave X25519 no lugar da Ed25519
-ok 20 - M10 chave X25519 no lugar da Ed25519
+ok 42 - M10 chave X25519 no lugar da Ed25519
   ---
-  duration_ms: 0.631254
+  duration_ms: 0.629407
   type: 'test'
   ...
 # Subtest: M11 teto_24h acima do limite duro
-ok 21 - M11 teto_24h acima do limite duro
+ok 43 - M11 teto_24h acima do limite duro
   ---
-  duration_ms: 0.764952
+  duration_ms: 0.699131
   type: 'test'
   ...
 # Subtest: M12 max_janela acima de 12
-ok 22 - M12 max_janela acima de 12
+ok 44 - M12 max_janela acima de 12
   ---
-  duration_ms: 0.635969
+  duration_ms: 0.601113
   type: 'test'
   ...
 # Subtest: M13 max_janela maior que o teto
-ok 23 - M13 max_janela maior que o teto
+ok 45 - M13 max_janela maior que o teto
   ---
-  duration_ms: 0.579257
+  duration_ms: 0.595074
   type: 'test'
   ...
 # Subtest: M14 custo negativo
-ok 24 - M14 custo negativo
+ok 46 - M14 custo negativo
   ---
-  duration_ms: 0.658485
+  duration_ms: 0.716935
   type: 'test'
   ...
 # Subtest: M15 bloqueado sem motivo
-ok 25 - M15 bloqueado sem motivo
+ok 47 - M15 bloqueado sem motivo
   ---
-  duration_ms: 0.616599
+  duration_ms: 0.72081
   type: 'test'
   ...
 # Subtest: M16 ativo com escrita sem prova de alcance
-ok 26 - M16 ativo com escrita sem prova de alcance
+ok 48 - M16 ativo com escrita sem prova de alcance
   ---
-  duration_ms: 0.659747
+  duration_ms: 0.547579
   type: 'test'
   ...
 # Subtest: M17 histórico com seq quebrado
-ok 27 - M17 histórico com seq quebrado
+ok 49 - M17 histórico com seq quebrado
   ---
-  duration_ms: 0.716165
+  duration_ms: 0.729671
   type: 'test'
   ...
 # Subtest: M18 histórico fora de ordem no tempo
-ok 28 - M18 histórico fora de ordem no tempo
+ok 50 - M18 histórico fora de ordem no tempo
   ---
-  duration_ms: 0.598037
+  duration_ms: 0.726081
   type: 'test'
   ...
 # Subtest: M19 evento sem autorização (ref)
-ok 29 - M19 evento sem autorização (ref)
+ok 51 - M19 evento sem autorização (ref)
   ---
-  duration_ms: 0.622316
+  duration_ms: 0.628089
   type: 'test'
   ...
 # Subtest: M20 campo desconhecido
-ok 30 - M20 campo desconhecido
+ok 52 - M20 campo desconhecido
   ---
-  duration_ms: 0.636384
+  duration_ms: 0.684202
   type: 'test'
   ...
-# Subtest: M21 canal ligado com identidade não ativa
-ok 31 - M21 canal ligado com identidade não ativa
+# Subtest: M21 canal habilitado com identidade não ativa
+ok 53 - M21 canal habilitado com identidade não ativa
   ---
-  duration_ms: 0.682155
+  duration_ms: 0.592063
   type: 'test'
   ...
 # Subtest: M22 duas identidades ativas com o mesmo nome
-ok 32 - M22 duas identidades ativas com o mesmo nome
+ok 54 - M22 duas identidades ativas com o mesmo nome
   ---
-  duration_ms: 0.621055
+  duration_ms: 0.492402
   type: 'test'
   ...
 # Subtest: M23 identidade revogada sem data
-ok 33 - M23 identidade revogada sem data
+ok 55 - M23 identidade revogada sem data
   ---
-  duration_ms: 0.755076
+  duration_ms: 1.901933
   type: 'test'
   ...
 # Subtest: M24 revogado sem evento de revogação
-ok 34 - M24 revogado sem evento de revogação
+ok 56 - M24 revogado sem evento de revogação
   ---
-  duration_ms: 0.700109
+  duration_ms: 0.914517
   type: 'test'
   ...
 # Subtest: M25 proposto desbloqueado ou com ordem de execução
-ok 35 - M25 proposto desbloqueado ou com ordem de execução
+ok 57 - M25 proposto desbloqueado ou com ordem de execução
   ---
-  duration_ms: 0.341011
+  duration_ms: 0.388589
   type: 'test'
   ...
 # Subtest: M26 auditor recebendo executar (R-PTS-09)
-ok 36 - M26 auditor recebendo executar (R-PTS-09)
+ok 58 - M26 auditor recebendo executar (R-PTS-09)
   ---
-  duration_ms: 0.559393
+  duration_ms: 0.51681
   type: 'test'
   ...
-# Subtest: M27 canal mcanal sem tag protegida
-ok 37 - M27 canal mcanal sem tag protegida
+# Subtest: M27 canal mcanal configurado sem tag protegida
+ok 59 - M27 canal mcanal configurado sem tag protegida
   ---
-  duration_ms: 0.499844
+  duration_ms: 0.457814
   type: 'test'
   ...
 # Subtest: M28 pendente com chave
-ok 38 - M28 pendente com chave
+ok 60 - M28 pendente com chave
   ---
-  duration_ms: 0.199682
+  duration_ms: 0.154077
   type: 'test'
   ...
 # Subtest: M29 conjunto: emissor ou impressão repetidos entre agentes
-ok 39 - M29 conjunto: emissor ou impressão repetidos entre agentes
+ok 61 - M29 conjunto: emissor ou impressão repetidos entre agentes
   ---
-  duration_ms: 0.332713
+  duration_ms: 0.249848
   type: 'test'
   ...
 # Subtest: M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
-ok 40 - M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
+ok 62 - M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
   ---
-  duration_ms: 2.078463
+  duration_ms: 0.901178
   type: 'test'
   ...
-1..40
-# tests 40
+1..62
+# tests 62
 # suites 0
-# pass 40
+# pass 62
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 153.18748
+# duration_ms 547.87041

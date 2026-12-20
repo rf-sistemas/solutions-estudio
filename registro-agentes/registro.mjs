@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Registro de Agentes — linha de comando (DEV102, D7). Só lê arquivos e o git; não chama rede, banco nem GitHub.
 //   node registro-agentes/registro.mjs validar [--base <ref git>]           confere cada cadastro, o conjunto e (com --base) que o histórico só cresce
-//   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao  imprime o formato que o Maestro já usa
+//   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao|acionamento|allowed_signers  imprime o formato que o Maestro já usa
 //   node registro-agentes/registro.mjs comparar --estudio <clone> [--canal <clone do maestro-canal>] [--roteamento <arquivo roteamento.ts>]
 //        compara o que o registro gera com o que está hoje nas fontes (migração gradual: fase M1, só leitura)
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process";
@@ -118,10 +118,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const r = validarTudo(AQUI, arg("base")); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
   } else if (cmd === "gerar") {
     const { escopo, agentes } = carregar(), alvo = process.argv[3];
-    const g = { politica: () => R.gerarPolitica(agentes), prazo: () => R.gerarPrazo(agentes, escopo), alcance: () => R.gerarAlcance(agentes), delegacao: () => R.gerarDelegacao(agentes, escopo) }[alvo];
-    if (!g) { console.error("alvo: politica | prazo | alcance | delegacao"); process.exit(2); }
+    const jan = { valor: R.DESCONHECIDO, fonte: "janela da Central não informada (use o m1 com --janela)", conferido_em: null };
+    const g = { politica: () => R.gerarPolitica(agentes), prazo: () => R.gerarPrazo(agentes, escopo), alcance: () => R.gerarAlcance(agentes), delegacao: () => R.gerarDelegacao(agentes, escopo),
+      acionamento: () => agentes.map((a) => R.avaliarAcionamento(a, jan)), allowed_signers: () => R.gerarAllowedSigners(agentes) }[alvo];
+    if (!g) { console.error("alvo: politica | prazo | alcance | delegacao | acionamento | allowed_signers"); process.exit(2); }
     const v = validarTudo(); if (!v.ok) { console.error("registro inválido: nada gerado\n" + v.erros.join("\n")); process.exit(1); }
-    console.log(JSON.stringify(g(), null, 1));
+    const r = g(); console.log(typeof r === "string" ? r.trimEnd() : JSON.stringify(r, null, 1));
   } else if (cmd === "comparar") {
     const r = comparar({ estudio: arg("estudio"), canal: arg("canal"), roteamento: arg("roteamento") }); console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
   } else { console.error("uso: validar [--base ref] | gerar <alvo> | comparar --estudio <dir> [--canal <dir>] [--roteamento <arquivo>]"); process.exit(2); }

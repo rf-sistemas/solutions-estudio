@@ -1,5 +1,5 @@
 {
- "versao": "REGISTRO-AGENTES/1",
+ "versao": "REGISTRO-AGENTES/2",
  "id": "desenvolvedor-2",
  "apelido": "D2",
  "papel": "executor",
@@ -21,14 +21,6 @@
  ],
  "alcance": [],
  "alcance_negado": [],
- "canal": {
-  "modo": "webhook",
-  "ligado": false,
-  "repositorio": null,
-  "ref": "protocolo/CONTRATO-ACIONAMENTO-IAP.md",
-  "chave": "custodia/agentes/desenvolvedor-2.json",
-  "identidade": "d2-hml"
- },
  "ordens": {
   "tipos": [
    "executar",
@@ -62,6 +54,32 @@
    "por": "D7 (importação, DEV102 etapa 2)",
    "ref": "registro-agentes/LEIA-ME.md, seção Fontes",
    "detalhe": "bloqueio copiado de central_politica (G1EB1T); sem prova de alcance"
+  },
+  {
+   "seq": 3,
+   "em": "2026-12-20T14:30:00Z",
+   "acao": "formato",
+   "por": "D7 (DEV102 etapa 2, entrega 2)",
+   "ref": "registro-agentes/LEIA-ME.md e REVISAO-ALCANCE.md",
+   "detalhe": "REGISTRO-AGENTES/1 → /2: canal vira canais[] (configurado × habilitado observado; janela fica na Central)"
+  }
+ ],
+ "canais": [
+  {
+   "id": "webhook-iap",
+   "modo": "webhook",
+   "papel": "unico",
+   "configurado": false,
+   "habilitado": {
+    "valor": "desconhecido",
+    "fonte": "ia-propria cadastrado em webhook, sem endpoint e inativo em 12/12 (protocolo/INTEGRACAO-AGENTES.md); estado atual do HML não é observável desta sessão",
+    "conferido_em": null
+   },
+   "interruptor": "pts_hml.agentes (ativo e endpoint do ia-orquestrador)",
+   "repositorio": null,
+   "ref": "protocolo/CONTRATO-ACIONAMENTO-IAP.md",
+   "chave": "custodia/agentes/desenvolvedor-2.json",
+   "identidade": "d2-hml"
   }
  ]
 }

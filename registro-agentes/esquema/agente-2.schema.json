@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "registro-agentes/esquema/agente-1.schema.json",
- "title": "REGISTRO-AGENTES/1 — cadastro de um agente do Maestro",
+ "$id": "registro-agentes/esquema/agente-2.schema.json",
+ "title": "REGISTRO-AGENTES/2 — cadastro de um agente do Maestro",
  "description": "Estrutura do cadastro. As regras que cruzam campos (impressão das chaves, escopo, ramos protegidos, prova, limites duros, histórico só cresce) estão em registro-core.mjs, que é a referência; este esquema serve a editores e a outras linguagens.",
  "type": "object",
  "additionalProperties": false,
@@ -18,7 +18,7 @@
   "identidades",
   "alcance",
   "alcance_negado",
-  "canal",
+  "canais",
   "ordens",
   "limites",
   "historico"
@@ -63,11 +63,44 @@
     "null"
    ],
    "pattern": "^-----BEGIN PUBLIC KEY-----"
+  },
+  "estado": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "valor",
+    "fonte",
+    "conferido_em"
+   ],
+   "description": "true/false só com observação datada; o resto é desconhecido (não verificável = não aciona)",
+   "properties": {
+    "valor": {
+     "enum": [
+      true,
+      false,
+      "desconhecido"
+     ]
+    },
+    "fonte": {
+     "type": "string",
+     "minLength": 1
+    },
+    "conferido_em": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/iso"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
   }
  },
  "properties": {
   "versao": {
-   "const": "REGISTRO-AGENTES/1"
+   "const": "REGISTRO-AGENTES/2"
   },
   "id": {
    "$ref": "#/$defs/id",
@@ -82,7 +115,8 @@
     "executor",
     "revisor",
     "auditor",
-    "infraestrutura"
+    "infraestrutura",
+    "a_definir"
    ]
   },
   "situacao": {
@@ -144,8 +178,7 @@
        "string",
        "null"
       ],
-      "pattern": "^[0-9a-f]{32}$",
-      "description": "sha256(DER assinatura || DER cifra)[0..32], fórmula da ponte v2"
+      "pattern": "^([0-9a-f]{32}|[0-9a-f]{64})$"
      },
      "criada_em": {
       "oneOf": [
@@ -186,6 +219,28 @@
      "fonte": {
       "type": "string",
       "minLength": 1
+     },
+     "chave_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[a-z0-9]{2,16}$",
+      "description": "D3-CHAVE/1 (ex.: d3c1)"
+     },
+     "formato_impressao": {
+      "enum": [
+       "ponte-v2-32",
+       "spki-sha256-64"
+      ],
+      "description": "ponte-v2-32 = sha256(DER assinatura || DER cifra)[0..32]; spki-sha256-64 = sha256(SPKI DER) (D3-CHAVE/1)"
+     },
+     "autoridade": {
+      "enum": [
+       "registro",
+       "d3-chave-1"
+      ],
+      "description": "onde a chave vale de fato; d3-chave-1 = cadeia de documentos assinada pela passkey (o registro só espelha)"
      }
     }
    }
@@ -198,6 +253,7 @@
     "additionalProperties": false,
     "required": [
      "repositorio",
+     "uso",
      "leitura",
      "escrita_ramos",
      "canal_ramos",
@@ -231,6 +287,22 @@
         "type": "null"
        }
       ]
+     },
+     "uso": {
+      "enum": [
+       "trabalho",
+       "canal"
+      ]
+     },
+     "canal_id": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/id"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    }
@@ -251,64 +323,6 @@
      "prova": {
       "$ref": "#/$defs/prova"
      }
-    }
-   }
-  },
-  "canal": {
-   "type": "object",
-   "additionalProperties": false,
-   "patternProperties": {
-    "^_": {}
-   },
-   "required": [
-    "modo",
-    "ligado"
-   ],
-   "properties": {
-    "modo": {
-     "enum": [
-      "ponte_v2",
-      "mcanal",
-      "webhook",
-      "github_dispatch",
-      "rotina_api",
-      "manual"
-     ]
-    },
-    "ligado": {
-     "type": "boolean"
-    },
-    "repositorio": {
-     "oneOf": [
-      {
-       "$ref": "#/$defs/repo"
-      },
-      {
-       "type": "null"
-      }
-     ]
-    },
-    "ref": {
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "chave": {
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "identidade": {
-     "oneOf": [
-      {
-       "$ref": "#/$defs/id"
-      },
-      {
-       "type": "null"
-      }
-     ]
     }
    }
   },
@@ -419,7 +433,8 @@
        "limites",
        "canal",
        "ordens",
-       "importacao"
+       "importacao",
+       "formato"
       ]
      },
      "por": {
@@ -432,6 +447,88 @@
      },
      "detalhe": {
       "type": "string"
+     }
+    }
+   }
+  },
+  "canais": {
+   "type": "array",
+   "description": "configurado = declaração completa; habilitado = interruptor observado; a janela aberta é estado da Central (não fica aqui)",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "modo",
+     "papel",
+     "configurado",
+     "habilitado",
+     "interruptor"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/id"
+     },
+     "modo": {
+      "enum": [
+       "ponte_v2",
+       "mcanal",
+       "direto_ed25519",
+       "webhook",
+       "github_dispatch",
+       "rotina_api",
+       "manual"
+      ]
+     },
+     "papel": {
+      "enum": [
+       "unico",
+       "principal",
+       "volta",
+       "alvo"
+      ]
+     },
+     "configurado": {
+      "type": "boolean"
+     },
+     "habilitado": {
+      "$ref": "#/$defs/estado"
+     },
+     "interruptor": {
+      "type": "string",
+      "minLength": 1
+     },
+     "repositorio": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/repo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ref": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "chave": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "identidade": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/id"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    }

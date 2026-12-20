@@ -1,0 +1,85 @@
+[
+ {
+  "agente": "dev1-claude",
+  "acionavel": "desconhecido",
+  "aciona": false,
+  "canais": [
+   {
+    "canal": "ponte-v2",
+    "papel": "unico",
+    "acionavel": "desconhecido",
+    "aciona": false,
+    "motivos": [
+     "janela com estado desconhecido"
+    ]
+   }
+  ]
+ },
+ {
+  "agente": "desenvolvedor-2",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [
+   {
+    "canal": "webhook-iap",
+    "papel": "unico",
+    "acionavel": false,
+    "aciona": false,
+    "motivos": [
+     "canal não configurado",
+     "canal com estado desconhecido",
+     "janela com estado desconhecido",
+     "agente suspenso"
+    ]
+   }
+  ]
+ },
+ {
+  "agente": "desenvolvedor-3",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [
+   {
+    "canal": "mcanal-v2",
+    "papel": "volta",
+    "acionavel": false,
+    "aciona": false,
+    "motivos": [
+     "canal com estado desconhecido",
+     "janela com estado desconhecido",
+     "bloqueado na JANELA/2"
+    ]
+   },
+   {
+    "canal": "direto-d3c1",
+    "papel": "alvo",
+    "acionavel": false,
+    "aciona": false,
+    "motivos": [
+     "canal não configurado",
+     "canal com estado desconhecido",
+     "janela com estado desconhecido",
+     "bloqueado na JANELA/2"
+    ]
+   }
+  ]
+ },
+ {
+  "agente": "desenvolvedor-5",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [],
+  "motivos": [
+   "sem canal cadastrado"
+  ]
+ },
+ {
+  "agente": "desenvolvedor-7",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [],
+  "motivos": [
+   "sem canal cadastrado"
+  ]
+ }
+]

@@ -19,9 +19,9 @@ const par = () => {
 };
 const ev = (a, acao, em, detalhe = "teste") => a.historico.push({ seq: a.historico.length + 1, em, acao, por: "Renato (teste)", ref: "teste", detalhe });
 
-test("R1 os cadastros reais (D1, D2, D3, D7) validam, sozinhos e em conjunto", () => {
+test("R1 os cadastros reais (D1, D2, D3, D5, D7) validam, sozinhos e em conjunto", () => {
   const r = validarTudo(DIR);
-  assert.deepEqual(r.erros, []); assert.equal(r.agentes, 4);
+  assert.deepEqual(r.erros, []); assert.equal(r.agentes, 5);
 });
 
 test("R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main", () => {
@@ -40,7 +40,7 @@ test("R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json", 
   assert.deepEqual([...g.para].sort(), [...dj.para].sort()); assert.deepEqual(g.tipos_por_agente, dj.tipos_por_agente);
 });
 
-test("R5 ALCANCE gerado cobre o do roteamento.ts do D1 (8eb7f9b) e só acrescenta o que tem prova", () => {
+test("R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)", () => {
   const ts = `export const ALCANCE: Record<string, Alcance> = {
   "dev1-claude": { alcanca: ["rf-sistemas/solutions-estudio"], nao_alcanca: ["rf-sistemas/solutions-tests"],
   "desenvolvedor-3": { alcanca: ["rf-sistemas/solutions-tests"], nao_alcanca: [],
@@ -51,7 +51,7 @@ test("R5 ALCANCE gerado cobre o do roteamento.ts do D1 (8eb7f9b) e só acrescent
     assert.deepEqual(g[k].nao_alcanca, f[k].nao_alcanca);
     for (const r of f[k].alcanca) assert.ok(g[k].alcanca.includes(r), `${k} perdeu ${r}`);
   }
-  assert.deepEqual(g["desenvolvedor-3"].alcanca.filter((r) => !f["desenvolvedor-3"].alcanca.includes(r)), ["rf-sistemas/maestro-canal"]);
+  for (const k of Object.keys(f)) assert.deepEqual([...g[k].alcanca].sort(), [...f[k].alcanca].sort());
 });
 
 test("R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)", () => {
@@ -59,9 +59,11 @@ test("R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publica
   assert.equal(R.impressao(j.assinatura_ed25519, j.cifra_x25519), j.impressao);
 });
 
-test("R7 agente proposto (D7) não entra na Central, no roteamento nem na delegação", () => {
-  for (const g of [R.gerarPolitica(agentes), R.gerarAlcance(agentes), R.gerarPrazo(agentes, escopo)]) assert.ok(!("desenvolvedor-7" in g));
-  assert.ok(!R.gerarDelegacao(agentes, escopo).para.includes("desenvolvedor-7"));
+test("R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação", () => {
+  for (const id of ["desenvolvedor-5", "desenvolvedor-7"]) {
+    for (const g of [R.gerarPolitica(agentes), R.gerarAlcance(agentes), R.gerarPrazo(agentes, escopo)]) assert.ok(!(id in g));
+    assert.ok(!R.gerarDelegacao(agentes, escopo).para.includes(id));
+  }
 });
 
 // ---------------- fluxos que precisam passar ----------------
@@ -73,9 +75,10 @@ test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, 
   const k = par(), d = novo.identidades[0];
   Object.assign(d, { estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-21T10:00:00Z", fonte: "registro-agentes (teste)" });
   novo.alcance[0].prova = { ref: "prova de alcance RA-D8 (teste)", em: "2026-12-21T11:00:00Z" };
-  Object.assign(novo, { situacao: "ativo" }); novo.canal = { modo: "rotina_api", ligado: true, repositorio: "rf-sistemas/solutions-estudio", ref: null, chave: null, identidade: "d8-rotina" };
+  Object.assign(novo, { situacao: "ativo" });
+  novo.canais = [{ id: "rotina-d8", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "teste", conferido_em: "2026-12-21T12:00:00Z" }, interruptor: "teste", repositorio: null, ref: null, chave: null, identidade: "d8-rotina" }];
   novo.limites = { ...novo.limites, bloqueado: false, obs: "liberado (teste)" }; delete novo.limites.motivo;
-  ev(novo, "ativacao", "2026-12-21T12:00:00Z"); ev(novo, "alcance", "2026-12-21T12:00:00Z");
+  ev(novo, "ativacao", "2026-12-21T12:00:00Z"); ev(novo, "alcance", "2026-12-21T12:00:00Z"); ev(novo, "canal", "2026-12-21T12:00:00Z");
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-8.json"), []);
   const atual = [...agentes, novo];
   assert.deepEqual(R.validarConjunto(atual), []); assert.deepEqual(R.compararComBase(base, atual), []);
@@ -95,7 +98,8 @@ test("F2 rotação de chave: a antiga fica como substituida, a nova entra, o his
 
 test("F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro", () => {
   const a = ag("desenvolvedor-2");
-  a.situacao = "revogado"; a.canal.ligado = false; a.limites.motivo = "revogado (teste)";
+  a.situacao = "revogado"; a.limites.motivo = "revogado (teste)";
+  a.canais = a.canais.map((c) => ({ ...c, configurado: false, habilitado: { valor: false, fonte: "desligado na revogação (teste)", conferido_em: "2026-12-22T10:00:00Z" } }));
   a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: "2026-12-22T10:00:00Z", motivo: "revogação (teste)" }));
   ev(a, "revogacao", "2026-12-22T10:00:00Z");
   assert.deepEqual(erros(a), []);
@@ -127,10 +131,10 @@ const M = [
   ["M18 histórico fora de ordem no tempo", (a) => { a.historico[1].em = "2026-01-01T00:00:00Z"; }, "fora de ordem"],
   ["M19 evento sem autorização (ref)", (a) => { a.historico[1].ref = ""; }, "por e ref"],
   ["M20 campo desconhecido", (a) => { a.admin = true; }, "campo desconhecido"],
-  ["M21 canal ligado com identidade não ativa", (a) => { a.canal.identidade = "dev1-claude"; }, "não está ativa"],
+  ["M21 canal habilitado com identidade não ativa", (a) => { a.canais[0].identidade = "dev1-claude"; }, "não está ativa"],
   ["M22 duas identidades ativas com o mesmo nome", (a) => { a.identidades[2].nome = "dev1-rotina"; a.identidades[2].estado = "ativa"; }, "duas identidades ativas"],
   ["M23 identidade revogada sem data", (a) => { a.identidades[0].encerrada_em = null; }, "encerrada_em e motivo"],
-  ["M24 revogado sem evento de revogação", (a) => { a.situacao = "revogado"; a.limites.bloqueado = true; a.limites.motivo = "x"; a.canal.ligado = false; a.identidades.forEach((d) => { d.estado = "revogada"; d.encerrada_em = "2026-12-22T00:00:00Z"; d.motivo = "x"; }); }, "última ação"],
+  ["M24 revogado sem evento de revogação", (a) => { a.situacao = "revogado"; a.limites.bloqueado = true; a.limites.motivo = "x"; a.canais[0].habilitado = { valor: false, fonte: "x", conferido_em: "2026-12-22T00:00:00Z" }; a.identidades.forEach((d) => { d.estado = "revogada"; d.encerrada_em = "2026-12-22T00:00:00Z"; d.motivo = "x"; }); }, "última ação"],
 ];
 for (const [nome, mudar, trecho] of M) test(nome, () => { const a = ag("dev1-claude"); mudar(a); recusa(a, trecho); });
 
@@ -139,7 +143,7 @@ test("M25 proposto desbloqueado ou com ordem de execução", () => {
   const b = ag("desenvolvedor-7"); b.ordens.tipos.push("executar"); recusa(b, "proposto só recebe");
 });
 test("M26 auditor recebendo executar (R-PTS-09)", () => { const a = ag("desenvolvedor-3"); a.ordens.tipos.unshift("executar"); recusa(a, "auditor não recebe"); });
-test("M27 canal mcanal sem tag protegida", () => { const a = ag("desenvolvedor-3"); a.canal.ref = null; recusa(a, "canal mcanal precisa"); });
+test("M27 canal mcanal configurado sem tag protegida", () => { const a = ag("desenvolvedor-3"); a.canais[0].ref = null; recusa(a, "sem a declaração completa do modo mcanal"); });
 test("M28 pendente com chave", () => { const a = ag("desenvolvedor-7"); a.identidades[0].impressao = "a".repeat(32); recusa(a, "pendente não tem chave"); });
 
 test("M29 conjunto: emissor ou impressão repetidos entre agentes", () => {

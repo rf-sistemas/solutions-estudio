@@ -15,10 +15,9 @@
  },
  "desenvolvedor-3": {
   "alcanca": [
-   "rf-sistemas/solutions-tests",
-   "rf-sistemas/maestro-canal"
+   "rf-sistemas/solutions-tests"
   ],
   "nao_alcanca": [],
-  "evidencia": "prova RA-13 (notas 358 e 359 da DEV102: rotina v3 leu e gravou em solutions-tests); ramo claude/d3-rotina-202612191518 do maestro-canal (d8eb61e), gravado pela rotina"
+  "evidencia": "prova RA-13 (notas 358 e 359 da DEV102: rotina v3 leu e gravou em solutions-tests)"
  }
 }

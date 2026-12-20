@@ -29,25 +29,7 @@
   },
   {
    "fonte": "roteamento.ALCANCE.desenvolvedor-3",
-   "situacao": "registro_amplia",
-   "detalhe": {
-    "fonte": {
-     "alcanca": [
-      "rf-sistemas/solutions-tests"
-     ],
-     "nao_alcanca": []
-    },
-    "registro": {
-     "alcanca": [
-      "rf-sistemas/maestro-canal",
-      "rf-sistemas/solutions-tests"
-     ],
-     "nao_alcanca": []
-    },
-    "so_no_registro": [
-     "rf-sistemas/maestro-canal"
-    ]
-   }
+   "situacao": "igual"
   },
   {
    "fonte": "roteamento.ALCANCE.dev1-claude",
