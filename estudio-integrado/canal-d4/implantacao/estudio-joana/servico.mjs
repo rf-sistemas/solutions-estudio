@@ -59,7 +59,7 @@ export function armazemSupabase(sb, bucket = BUCKET_PADRAO) {
 }
 
 /** devolve (Request) => Response; `rota` e `criarConferenciaCadastro` vêm do D4 sem mudança */
-export function criarServico({ sb, rota, criarConferenciaCadastro, chave, origens = ORIGENS_PADRAO, bucket = BUCKET_PADRAO, exigirOperador = true, semCadastro = false, registrar = () => {} }) {
+export function criarServico({ sb, rota, criarConferenciaCadastro, chave = null, origens = ORIGENS_PADRAO, bucket = BUCKET_PADRAO, exigirOperador = true, semCadastro = false, registrar = (_r) => {} }) {
   const rpc = rpcSupabase(sb);
   const cadastro = semCadastro ? undefined : (chave ? criarConferenciaCadastro(rpc, chave) : criarConferenciaCadastro(rpc));
   const atender = criarAnfitriao({ rota, sessoes: sessoesSupabase(sb, { exigirOperador }), rpc, armazem: armazemSupabase(sb, bucket), cadastro, origens, registrar });

@@ -1,0 +1,2 @@
+# deno 2.9.9 · deno check da função estudio-joana (imports do D4 @9835cf8 resolvidos para o commit; esm.sh → npm:@supabase/supabase-js@2)
+código de saída do deno check: 0 (0 = sem erro de tipo)

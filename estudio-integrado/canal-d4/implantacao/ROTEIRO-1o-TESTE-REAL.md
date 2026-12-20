@@ -61,4 +61,4 @@ Projeto `teste`, Automático. Texto: "Teste 1 do canal: Joana, confirme que rece
   - Na ponte do D8, os bytes são conferidos primeiro e o hash é convertido para a convenção do D4.
   - O encaixe da SOL manda os arquivos sem o `hash` do D6. Por isso, não é afetado.
   - Quem mandar o hash do D6 direto ao adaptador do D4 recebe 409. A convenção precisa ser alinhada entre D4 e D6.
-- Testes não rodados aqui: Deno e Supabase reais. O `index.ts` só junta peças testadas (`servico.mjs` + rota do D4). O D3 deve conferir o tipo com `deno check` antes do passo 5b.
+- `deno check` da função passou (`saidas/deno-check-estudio-joana.txt`). Não rodado aqui: a Supabase real. O teste de ponta a ponta com o MCP da Joana está em `TESTE-ASSISTIDO-PONTA-A-PONTA.md`.

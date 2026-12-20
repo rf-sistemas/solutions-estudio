@@ -1,0 +1,44 @@
+# deno 2.9.9 · deno check do MCP do D1 (5301294, candidata v17) + patch do D4 integracao-mcp-v16-5e13325.patch @9835cf8 + joana-estudio-d4/mcp/ do D4
+# sem o patch: 7 erros de tipo já existentes no D1 (o deploy da Supabase não confere tipos). Com o patch: 8 (1 novo, linha 236).
+Check ../wt-d1/supabase/functions/mcp-estudio-v21/index.ts
+TS2339 [ERROR]: Property 'filter' does not exist on type '{}'.
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:99:66
+
+TS2339 [ERROR]: Property 'length' does not exist on type '{}'.
+      propostas_esperando_o_renato: (ok(pr as any) || []).length,
+                                                          ~~~~~~
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:101:59
+
+TS2339 [ERROR]: Property 'filter' does not exist on type '{}'.
+      ecossistema: eco.filter((r: any) => r.escopo === "ecossistema"),
+                       ~~~~~~
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:119:24
+
+TS2339 [ERROR]: Property 'filter' does not exist on type '{}'.
+      por_projeto: eco.filter((r: any) => r.escopo === "projeto" && (!projeto || r.projeto === projeto)),
+                       ~~~~~~
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:120:24
+
+TS2339 [ERROR]: Property 'filter' does not exist on type '{}'.
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:121:38
+
+TS2339 [ERROR]: Property 'length' does not exist on type '{}'.
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:159:16
+
+TS2339 [ERROR]: Property 'filter' does not exist on type '{}'.
+      const vence = L.filter((x: any) => x.vence_em && x.vence_em <= new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10));
+                      ~~~~~~
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:186:23
+
+TS2345 [ERROR]: Argument of type '(nome: string, desc: string, schema: Record<string, ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita?: boolean) => void' is not assignable to parameter of type 'Reg'.
+  Types of parameters 'schema' and 'schema' are incompatible.
+    Type 'Record<string, unknown>' is not assignable to type 'Record<string, ZodTypeAny>'.
+      'string' index signatures are incompatible.
+        Type 'unknown' is not assignable to type 'ZodTypeAny'.
+  ferramentasJoanaEstudio(reg, z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
+                          ~~~
+    at file:///tmp/wt-d1/supabase/functions/mcp-estudio-v21/index.ts:236:27
+
+Found 8 errors.
+
+error: Type checking failed.

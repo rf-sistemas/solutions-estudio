@@ -1,20 +1,20 @@
-== laboratório: Postgres 16 descartável em /tmp/tmp.7a0jzzZdsK:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373035 bytes)
-✔ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (77.383564ms)
-✔ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (96.531003ms)
-✔ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (201.796152ms)
-✔ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (291.106106ms)
-✔ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (65.173218ms)
-✔ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (466.3422ms)
-✔ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (100.539593ms)
-✔ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (2574.265996ms)
-✔ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (325.823837ms)
-✔ C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita E protocolo autorizado — e mesmo assim nada neste canal chama o Motor (29.011478ms)
-✔ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (59.702594ms)
-✔ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (3932.427437ms)
-✔ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (359.167393ms)
-✔ C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício (123.520839ms)
-✔ C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403) (187.916897ms)
-✔ C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente (433.747033ms)
+== laboratório: Postgres 16 descartável em /tmp/tmp.ju2ofluZwh:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373040 bytes)
+✔ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (68.892271ms)
+✔ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (98.104091ms)
+✔ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (200.403903ms)
+✔ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (298.524231ms)
+✔ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (68.38544ms)
+✔ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (451.993106ms)
+✔ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (95.034734ms)
+✔ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (2579.983604ms)
+✔ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (312.858202ms)
+✔ C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita E protocolo autorizado — e mesmo assim nada neste canal chama o Motor (24.048389ms)
+✔ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (59.271924ms)
+✔ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (3935.575936ms)
+✔ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (356.512772ms)
+✔ C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício (134.163899ms)
+✔ C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403) (179.342258ms)
+✔ C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente (442.582214ms)
 ℹ tests 16
 ℹ suites 0
 ℹ pass 16
@@ -22,4 +22,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 9408.827669
+ℹ duration_ms 9395.601333
