@@ -24,7 +24,7 @@
   // As telas do D6 voltam a uma página em branco (nada fica na memória) e, no próximo login, recarregam
   // para a pessoa que entrou. Não chama servidor.
   const quadros = () => [window.D6NoEstudio && window.D6NoEstudio.quadro, window.CapturaNoEstudio && window.CapturaNoEstudio.quadro].filter(Boolean);
-  const PADROES = [/^sol-d6-/, /^sol-comparacao-/, /^sol_rascunho_v1:/];   // sol-comparacao-: etapa 5 do D6; o ditado é tratado à parte (D-1)
+  const PADROES = [/^sol-d6-/, /^sol-comparacao-/, /^sol_rascunho_v1:/, /^sol_aprovacao_v1:/];   // sol-comparacao-: etapa 5 do D6; o ditado é tratado à parte (D-1)
   // ---- D-1 (SOL v14, parecer do D5 36fc512): o ditado é de cada pessoa ----
   // O módulo do D6 guarda a preferência em "sol-ditado-v1" (do aparelho). O Estúdio troca o conteúdo dessa chave
   // conforme quem entra: ao sair, guarda só "ligado" em nome da pessoa e APAGA a autorização externa; ao entrar,
