@@ -29,6 +29,12 @@ export function pAcesso(projeto, pessoa, papel, { em = new Date().toISOString(),
   const corpo = corpoAcesso(projeto, pessoa, papel, em);
   return { humano, projeto, pessoa, papel, em, corpo, assinatura: assinar(corpo) };
 }
+export const corpoRevisor = (projeto, pessoa, em = new Date().toISOString()) => `ESTUDIO-CADASTRO/1 revisor ${projeto} ${pessoa} ${em}`;
+/** v5 · C-2: parâmetros de public.estudio_joana('incluir_revisor') com a passkey (de teste) */
+export function pRevisor(projeto, pessoa, { em = new Date().toISOString(), assinar = assinarPasskey, humano = "renato.couto" } = {}) {
+  const corpo = corpoRevisor(projeto, pessoa, em);
+  return { humano, projeto, pessoa, em, corpo, assinatura: assinar(corpo) };
+}
 export function pCiencia(projeto, { em = new Date().toISOString(), assinar = assinarPasskey, humano = "renato.couto" } = {}) {
   const corpo = corpoCiencia(projeto, em);
   return { humano, projeto, em, corpo, assinatura: assinar(corpo) };

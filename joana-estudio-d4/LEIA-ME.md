@@ -1,5 +1,9 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**v5 (etapa 8, aprovada pelo Renato):** INT-1 (hash do D6 = SHA-256 dos bytes), C-2 (histórico de aprovações validado e assinado pelo
+servidor), uma conversa por demanda, guarda do Maestro (428/409) e teste integrado com o código real do D6 39ef4ca e do D7 280c991.
+Motor e controles de custo sem mudança. Ver `ETAPA8-INTEGRACAO.md`.
+
 **v4 (segurança final do canal):** resolve o parecer D3 966e5eb (N-1, N-2, V-1, B-1) e, no lado do D4, o D5 1dacd07 (G-3, G-5, G-10).
 Prepara AUTORIZA-IA/1 sem a gestão financeira. Decisão da coordenação: **Motor Claude e chaves preservados** (o passo "retirar a chave"
 saiu do roteiro). Ver `SEGURANCA-FINAL-CANAL.md` (o delta para auditoria) e `pacote-1a-utilizacao/ROTEIRO.md` (roteiro novo).
@@ -19,6 +23,7 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `ETAPA8-INTEGRACAO.md` | **v5 (etapa 8):** INT-1, C-2, uma conversa por demanda, guarda do Maestro, teste integrado D6/D7 |
 | `SEGURANCA-FINAL-CANAL.md` | **v4:** N-1, N-2, V-1, B-1 (D3 966e5eb), G-3/G-5/G-10 (D5 1dacd07, lado D4), AUTORIZA-IA/1, roteiro sem retirar chaves, defeito do harness de mutações |
 | `TERCEIRA-MISSAO-RESOLUCAO.md` | **3ª missão:** I-1..I-5, M-1..M-4, B-1..B-4 do D3 0281c11, SOL v12, ordem de implantação, testes |
 | `pacote-1a-utilizacao/` | **pacote único** da 1ª utilização assistida: roteiro, SQL, bucket, cadastro, wrapper do Motor, encerramento, volta, MANIFESTO.sha256 |

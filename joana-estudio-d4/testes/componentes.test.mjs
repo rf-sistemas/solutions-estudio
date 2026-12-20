@@ -123,8 +123,13 @@ test("R02 rota: conversa, mensagens, correções, meus pedidos; nada de leitor j
   assert.equal((await rotaEstudioJoana("GET", `/outra`, null, U, rpc)).status, 404);
   const quebra = async () => { throw new Error("banco fora"); };
   assert.equal((await rotaEstudioJoana("GET", `/estudio/v1/pedidos/${PROT}`, null, U, quebra)).status, 503);
-  const fonte = readFileSync(new URL("../rota/estudio-joana.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+  // v5: o único import permitido é o da rota do C-2 (mesma pasta), que por sua vez só importa TIPOS daqui
+  const fonte = readFileSync(new URL("../rota/estudio-joana.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "")
+    .replace('import { rotaAprovacoes, ROTA_APROVACOES, type AssinadorC2 } from "./aprovacoes.ts";', "");
   assert.ok(!/estudio-motor|anthropic|import /.test(fonte));
+  const c2 = readFileSync(new URL("../rota/aprovacoes.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
+  assert.deepEqual(c2.match(/^import .*$/gm), ['import type { Resposta, Rpc, Usuario } from "./estudio-joana.ts";']);
+  assert.ok(!/estudio-motor|anthropic|Deno\.env/.test(c2));
 });
 
 
@@ -241,7 +246,9 @@ test("M01 ferramentas da Joana: leitura com leitor joana; só responder/encaminh
 test("M02 A-1 estudio_encaminhar: tarefa com o protocolo na descrição + vincular; repetir não cria outra; projeto fora do PTS recusa", async () => {
   let tarefas = [], projeto = "teste"; const criadas = [], ops = [];
   const rpc = async (op, p) => { ops.push({ op, p }); if (op === "conversa") return { status: 200, projeto, demanda: 77, tarefas, situacao: "recebido" };
-    if (op === "vincular") { tarefas = [p.tarefa]; return { status: 201, situacao: "encaminhado" }; } return { status: 200 }; };
+    if (op === "vincular") { tarefas = [p.tarefa]; return { status: 201, situacao: "encaminhado" }; }
+    if (op === "guarda_maestro") return { status: 200, ok: true, visual: false };   // v5: pedido sem demanda visual — a guarda não se aplica
+    return { status: 200 }; };
   const regs = {}; ferramentasJoanaEstudio((n, _d, _s, fn, e) => (regs[n] = { fn, e }), zf, rpc, { criarTarefa: async (p) => { criadas.push(p); return { status: 201, tarefa: "TSK-20261220-AAAAAA" }; } });
   assert.equal(regs.estudio_encaminhar.e, true);
   const a = { protocolo: PROT, titulo: "Relatório semanal", descricao: "detalhes", executor: "dev1-claude", revisor: "revisor-auto" };

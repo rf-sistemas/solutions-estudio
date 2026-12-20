@@ -31,7 +31,7 @@ Integridade: `MANIFESTO.sha256`. O comando `bash joana-estudio-d4/pacote-1a-util
 | Tela de assinatura do Renato (cadastro, ciência, Motor Claude) | `../assinatura/assinar-estudio.html` (+ `.mjs`, `corpos.mjs`) | **B-1**, M-4 |
 | Bucket privado exclusivo | `03-bucket-privado.sql` | I-4, B-1 (3ª) |
 | Cadastro individual do Renato (assinado) e ciência (opcional) | `04-cadastro-e-ciencia.sql` | I-3, M-3, B-3, **B-1** |
-| Rota do Estúdio (hospedagem do D8) + conferência do cadastro | `../rota/estudio-joana.ts`, `../rota/conferir-cadastro.ts` | I-3, **B-1** |
+| Rota do Estúdio (hospedagem do D8) + conferência do cadastro + C-2 (etapa 8) | `../rota/estudio-joana.ts`, `../rota/conferir-cadastro.ts`, `../rota/aprovacoes.ts` | I-3, **B-1**, C-2 |
 | Encerramento (só SELECT) e volta do banco | `06-conferir-encerramento.sql`, `07-volta-completa.sql` | — |
 
 ## 2. Ordem de implantação
@@ -46,7 +46,7 @@ O SQL vem logo depois. Ele é inerte até a rota existir.
 |---|---|---|---|---|
 | 0 | Renato | `00-conferir-antes.sql`. Autorização nominal com o SHA do SQL v4 e o commit desta entrega (I-5). Parecer do D3 sobre o commit. | tudo como esperado; a chave da IA **continua presente** (não mexer) | — |
 | 1 | Renato | Implantar `estudio-motor` com `wrapper-estudio-motor-hml.ts`, com `<SHA>` = commit v4 conferido. **Pode vir antes do SQL.** | fumaça A (abaixo) | **manter a guarda**. Nunca voltar a 59075ff (com a chave presente, reabre o Motor sem guarda) |
-| 2 | Renato | `../sql/d4_joana_estudio.sql` | `estudio_joana('versao')` → `estudio_joana/4`; `conferir_cadeia` → `ok:true, eventos:0`; fumaça B | `07-volta-completa.sql` (a guarda volta a 503: seguro) |
+| 2 | Renato | `../sql/d4_joana_estudio.sql` | `estudio_joana('versao')` → `estudio_joana/4` (+ `aprovacoes: estudio_joana.aprovacoes/1` na v5); `conferir_cadeia` → `ok:true, eventos:0`; fumaça B | `07-volta-completa.sql` (a guarda volta a 503: seguro) |
 | 2a | Renato (com D7) | Publicar `joana-estudio-d4/assinatura/` no endereço da passkey (`rf-sistemas.github.io`, como a tela da chave do D3). Só estático, sem rede. | a tela abre e diz "Arquivos conferidos" | despublicar |
 | 3 | Renato | `03-bucket-privado.sql` | `public = false`; 0 políticas | apagar o bucket vazio |
 | 3a | Renato | `01-projeto-teste.sql`, só se o passo 0 mostrar que `teste` não existe | `teste` ativo | ver o arquivo |
@@ -55,6 +55,7 @@ O SQL vem logo depois. Ele é inerte até a rota existir.
 | 6 | D8 | Tela: canal Joana (`criarCanalJoanaD4`), "Automático" → canal Joana. **Não** ligar o "Automático" ao Motor. | selo "Joana · resposta agendada" | voltar ao canal simulado |
 | 7 | Renato | Teste assistido (§4), fora da janela do ensaio H-5 (C-5), e `06-conferir-encerramento.sql` | 0 ao Motor; cadeia ok | — |
 | — | — | Patch do MCP: **não na 1ª vez** (C-4) | — | — |
+| 8 | Renato | **Etapa 8 (v5, só depois do teste assistido):** na tela 2a, "Revisor visual" para quem decide; criar no cofre a chave do C-2 (`C2_CHAVE_PRIVADA_JWK`, credencial nova = decisão do Renato) e o D8 passa `criarAssinadorDeJwk(chave)` à rota | `GET /estudio/v1/aprovacoes/chave` → 200 sem `d`; `POST` sem revisor → 403; Maestro sem aprovação → 428 | `retirar_revisor`; tirar a chave (POST volta a 503, nada é gravado) |
 
 **Fumaça A (passo 1, sem gastar nada, sessão do Renato):**
 - `abrir` → 200 (inalterado);

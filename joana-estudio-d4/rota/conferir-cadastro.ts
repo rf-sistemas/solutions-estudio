@@ -9,12 +9,14 @@ import type { ConferenciaCadastro, Rpc } from "./estudio-joana.ts";
 
 export const CONTRATO_CADASTRO = "estudio_joana/4";
 const RE_ACESSO = /^ESTUDIO-CADASTRO\/1 acesso ([a-z0-9-]{1,40}) ([0-9a-f-]{36}) (dono|coordenacao|desenvolvimento|teste|leitura) (\S+)$/;
+// v5 · C-2: o cadastro de REVISOR VISUAL (quem decide nas demandas visuais) também só vale com a passkey conferida aqui
+const RE_REVISOR = /^ESTUDIO-CADASTRO\/1 revisor ([a-z0-9-]{1,40}) ([0-9a-f-]{36}) (\S+)$/;
 
 export function criarConferenciaCadastro(rpc: Rpc, chave: Chave = CHAVE_RENATO): ConferenciaCadastro {
   return async (pessoa: string) => {
     let r: any = null;
     try { r = await rpc("cadastro_para_conferir", { solicitante: pessoa }); } catch { r = null; }
-    if (!r || r.status !== 200 || r.contrato !== CONTRATO_CADASTRO || !Array.isArray(r.acessos))
+    if (!r || r.status !== 200 || r.contrato !== CONTRATO_CADASTRO || !Array.isArray(r.acessos) || !Array.isArray(r.revisores))
       return { status: 503, erro: "não foi possível conferir o cadastro (banco fora do contrato " + CONTRATO_CADASTRO + "); nada foi feito" };
     for (const a of r.acessos) {
       const m = RE_ACESSO.exec(String(a?.corpo ?? ""));
@@ -22,6 +24,13 @@ export function criarConferenciaCadastro(rpc: Rpc, chave: Chave = CHAVE_RENATO):
         return { status: 403, erro: "cadastro do projeto " + String(a?.projeto ?? "?").slice(0, 40) + " sem corpo assinado válido; acesso suspenso até o Renato refazer com a passkey" };
       const motivo = await conferirPasskey(chave, a.corpo, a.assinatura);
       if (motivo !== null) return { status: 403, erro: "cadastro do projeto " + a.projeto + " sem passkey válida do Renato (" + motivo + "); acesso suspenso" };
+    }
+    for (const a of r.revisores) {
+      const m = RE_REVISOR.exec(String(a?.corpo ?? ""));
+      if (!m || m[1] !== a.projeto || m[2] !== pessoa)
+        return { status: 403, erro: "revisor visual do projeto " + String(a?.projeto ?? "?").slice(0, 40) + " sem corpo assinado válido; acesso suspenso até o Renato refazer com a passkey" };
+      const motivo = await conferirPasskey(chave, a.corpo, a.assinatura);
+      if (motivo !== null) return { status: 403, erro: "revisor visual do projeto " + a.projeto + " sem passkey válida do Renato (" + motivo + "); acesso suspenso" };
     }
     return null;
   };

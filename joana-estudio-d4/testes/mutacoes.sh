@@ -9,6 +9,7 @@ COPIA=$(mktemp -d); mkdir -p "$COPIA/r"; cp -r "$ORIG/joana-estudio-d4" "$COPIA/
 # v4: a guarda e a rota importam ../../custodia/ordens-core.mjs — sem este link, TODA suíte que importa a guarda falhava na importação e
 # as mutações "morriam" por isso (defeito do harness até be0b5be, achado na v4). Os CONTROLES abaixo provam que o harness está são.
 ln -s "$ORIG/custodia" "$COPIA/r/custodia"
+export D4_GIT="$ORIG"   # v5: o teste integrado lê o código do D6/D7/D8 com git show do clone original (a cópia não tem .git)
 cd "$COPIA/r"; D=joana-estudio-d4
 export PORTA=${PORTA_MUTACOES:-55630}
 source $D/testes/base.sh
@@ -44,7 +45,7 @@ controle C00 motor/guarda-motor.ts "// SOL nunca vai ao Motor" "// sol nunca vai
 controle C01 sql/d4_joana_estudio.sql "-- A-16: marcas" "-- a-16: marcas" $TB $TQ
 # ---- banco: duplicidade, isolamento, Maestro, cadeia
 muta S01 $S "where x0.pedido_id = p->>'pedido_id' or x0.protocolo = (select ap.protocolo from estudio_joana.pedido_apelidos ap where ap.pedido_id = p->>'pedido_id') limit 1;" "where x0.pedido_id = p->>'pedido_id' limit 1;" $TB
-muta S02 $S "and criado_em > now() - interval '10 minutes' order by" "and false order by" $TB
+muta S02 $S "and criado_em > now() - interval '10 minutes' and not p ? 'demanda_visual'" "and false and not p ? 'demanda_visual'" $TB
 muta S03 $S "perform pg_advisory_xact_lock(hashtext('estudio_joana.pedido:' || (p->>'pedido_id')));
     perform pg_advisory_xact_lock(hashtext('estudio_joana.dup:' || (p->>'solicitante') || (p->>'projeto') || sha));" "perform 1;" $TB
 muta S04 $S "if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id'" "if false and exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id'" $TB
@@ -154,7 +155,7 @@ muta J38 rota/conferir-cadastro.ts "      if (motivo !== null) return" "      if
 muta J39 rota/conferir-cadastro.ts "if (!m || m[1] !== a.projeto || m[2] !== pessoa || m[3] !== a.papel)" "if (!m)" $TQ
 muta J40 adaptador/canal-joana-d4.mjs "  if (typeof msg.audio === \"string\") {" "  if (false) {" $TQ
 muta J41 adaptador/canal-joana-d4.mjs "    if (local && r.anexo.sha256 !== local) throw" "    if (false) throw" $TQ
-muta J42 adaptador/canal-joana-d4.mjs "    if (_hash_d6 && await hashDoDataUrl(_dataurl) !== _hash_d6) throw" "    if (false) throw" $TQ
+muta J42 adaptador/canal-joana-d4.mjs "    if (_hash_d6 && _hash_d6 !== local) throw" "    if (false) throw" $TQ
 muta J43 implantacao/estudio-motor/index.ts "if (!c.ok) return J({ erro: c.erro }, c.status); }" "}" $TC
 muta J44 implantacao/estudio-motor/index.ts "      const vin = await vincularMotor(uso, id, banco); if (!vin.ok) return J({ erro: vin.erro }, vin.status);" "" $TC
 muta J10 motor/guarda-motor.ts "if (b.protocolo === undefined || b.protocolo === null || b.protocolo === \"\")" "if (false)" $TC
@@ -167,4 +168,45 @@ muta J20 adaptador/canal-joana-d4.mjs "pedido_id: \"ped-\" + sem.slice(0, 24)" "
 muta J21 adaptador/canal-joana-d4.mjs "if (feito && feito.protocolo) return feito;" "" $TC
 muta J22 adaptador/canal-joana-d4.mjs "if (a.sha256 && r.anexo.sha256 !== a.sha256)" "if (false)" $TC
 muta J23 adaptador/canal-joana-d4.mjs "if (e.autor === \"solicitante\" || e.autor === \"sistema\" || e.autor === \"renato\") continue;" "" $TC
+# ---- v5 (etapa 8): C-2, guarda do Maestro, uma conversa por demanda, INT-1
+E8=$D/testes/etapa8.test.mjs; IN=$D/testes/integrado-d6-d7.test.mjs
+controle C02 sql/d4_joana_estudio.sql "-- v5 · C-2: o histórico de aprovações é só de inserção" "-- v5 · c-2: o histórico de aprovações é só de inserção" $E8
+muta S70 $S "if u.seq is null then return jsonb_build_object('ok', false, 'status', 428" "if false then return jsonb_build_object('ok', false, 'status', 428" $E8
+muta S71 $S "if u.tipo = 'revogacao' then return" "if false then return" $E8
+muta S72 $S "if u.hash_conteudo is distinct from p_hash then" "if false then" $E8
+muta S74 $S "a.projeto = p_projeto and a.revisao = p_revisao and a.demanda = p_demanda" "a.projeto = p_projeto and a.demanda = p_demanda" $E8
+muta S75 $S "if pd.demanda_visual is not null and prot is null then" "if false then" $E8
+muta S76 $S "when pd.demanda_visual is not null then 'o pedido é da demanda visual '" "when false then 'o pedido é da demanda visual '" $E8
+muta S77 $S "if pd.solicitante <> (p->>'solicitante')::uuid then
+          return jsonb_build_object('status', 409, 'erro', 'a demanda '" "if false then
+          return jsonb_build_object('status', 409, 'erro', 'a demanda '" $E8
+muta S78 $S "if av.por = (p->>'pessoa')::uuid and av.tipo = p->>'tipo'" "if true or av.por = (p->>'pessoa')::uuid and av.tipo = p->>'tipo'" $E8
+muta S79 $S "if ev->>'seq' is distinct from (s + 1)::text or ev->>'anterior' is distinct from ult then" "if false then" $E8
+muta S80 $S "or ev->>'por' <> p->>'pessoa' " "" $E8
+muta S81 $S "
+         or (p->>'canonico')::jsonb <> ev - 'hash' then" " then" $E8
+muta S82 $S "or ev->'publicacao_autorizada' <> 'false'::jsonb then" "then" $E8
+muta S83 $S "if not estudio_joana._revisor_valido(p->>'projeto', (p->>'pessoa')::uuid) then" "if false then" $E8
+muta S84 $S "when 'decidir' then array['dono','coordenacao']" "when 'decidir' then array['dono','coordenacao','desenvolvimento']" $E8
+muta S85 $S "create trigger aprovacoes_visuais_imutaveis before update or delete on estudio_joana.aprovacoes_visuais for each row execute function estudio_joana._so_insercao();" "" $E8
+muta S92 $S "create trigger aprovacoes_visuais_sem_truncate before truncate" "create trigger aprovacoes_visuais_sem_truncate after insert" $E8
+muta S86 $S "if p->>'tipo' = 'pedido_correcao' and nt is null then" "if false then" $E8
+muta S87 $S "not between now() - interval '2 minutes' and now() + interval '1 minute' then
+      return jsonb_build_object('status', 422, 'erro', 'hora do evento" "is null then
+      return jsonb_build_object('status', 422, 'erro', 'hora do evento" $E8
+muta S88 $S "'correcao_solicitada' else 'aprovacao_visual' end, 'servidor'" "'aprovacao_visual' else 'aprovacao_visual' end, 'servidor'" $E8
+muta S89 $S "and estudio_joana._assinatura_ligada(r.assinatura, r.corpo)) \$\$;" "and true) \$\$;" $E8
+muta S90 $S "or ev->'versao' <> jsonb_build_object('marcada', vm, 'entregue', ve)" "" $E8
+muta S91 $S "and r.corpo ~ ('^ESTUDIO-CADASTRO/1 revisor '" "and true or r.corpo ~ ('^ESTUDIO-CADASTRO/1 revisor '" $E8
+muta J45 rota/aprovacoes.ts "  if (fora.length) return resp(422" "  if (false) return resp(422" $E8
+muta J46 rota/aprovacoes.ts "assinar(new TextEncoder().encode(ev.hash as string))" "assinar(new TextEncoder().encode(can))" $E8
+muta J47 rota/aprovacoes.ts "    if (g && g.status === 409 && g.repetir === true) continue;" "" $E8
+muta J48 rota/aprovacoes.ts "  if (tipo === \"pedido_correcao\" && !nota) return resp(422" "  if (false) return resp(422" $E8
+muta J49 adaptador/canal-joana-d4.mjs "(demanda ? \":\" + revisao + \":\" + demanda : \"\")" "\"\"" $E8
+muta J50 rota/conferir-cadastro.ts "      if (motivo !== null) return { status: 403, erro: \"revisor visual" "      if (false) return { status: 403, erro: \"revisor visual" $E8
+muta J51 mcp/joana-estudio.ts "        if (g.ok !== true) throw" "        if (false) throw" $E8
+muta J52 nucleo/cliente-estudio.mjs "      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}) };" " };" $E8
+muta J53 rota/estudio-joana.ts "  if (c2) { try { return await rotaAprovacoes(" "  if (false) { try { return await rotaAprovacoes(" $E8
+muta J54 adaptador/canal-joana-d4.mjs "      if (q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))) continue;" "" $E8
+muta J55 adaptador/canal-joana-d4.mjs "    if (_hash_d6 && _hash_d6 !== local) throw" "    if (_hash_d6 && _hash_d6 === local) throw" $IN
 echo "== mutações: $mortas mortas, $vivas vivas"

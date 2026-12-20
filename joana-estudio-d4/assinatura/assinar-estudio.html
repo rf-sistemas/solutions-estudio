@@ -28,12 +28,13 @@
     <label for="tipo">O que assinar</label>
     <select id="tipo">
       <option value="acesso">Cadastro individual (pessoa + projeto + papel)</option>
+      <option value="revisor">Revisor visual: quem decide nas demandas visuais do projeto (C-2)</option>
       <option value="ciencia">Ciência: anexos do projeto vão à Joana (provedor externo)</option>
       <option value="motor">Motor Claude: UM pedido, UM texto exato, uso limitado</option>
     </select>
     <label for="projeto">Projeto</label><input id="projeto" value="teste">
-    <div data-tipo="acesso"><label for="pessoa">Pessoa (uuid do login no Estúdio)</label><input id="pessoa">
-      <label for="papel">Papel</label><select id="papel"><option>dono</option><option>coordenacao</option><option>desenvolvimento</option><option>teste</option><option>leitura</option></select></div>
+    <div data-tipo="acesso revisor"><label for="pessoa">Pessoa (uuid do login no Estúdio)</label><input id="pessoa"></div>
+    <div data-tipo="acesso"><label for="papel">Papel</label><select id="papel"><option>dono</option><option>coordenacao</option><option>desenvolvimento</option><option>teste</option><option>leitura</option></select></div>
     <div data-tipo="motor"><label for="protocolo">Protocolo do pedido (DEM-…)</label><input id="protocolo">
       <label for="texto">Texto EXATO que irá ao Motor Claude</label><textarea id="texto"></textarea>
       <label for="usos">Usos (1 a 3)</label><input id="usos" value="1" inputmode="numeric">

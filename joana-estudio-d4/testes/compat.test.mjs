@@ -72,9 +72,10 @@ test("X02 [D6 1922bd5] pedido REAL da captura (print, recorte marcado e áudio) 
   const b = banco(), ana = montarAna(b);
   const img = du("image/png", PNG), rec = du("image/png", PNG2), voz = du("audio/webm", WEBM);
   const p = K.montarPedido({ autor: "ana", texto: "Mudar a cor do botão marcado", confirmado: { projeto: "TESTE", versao: "v1" },
-    anexos: [{ tipo: "print", nome: "Tela", dados: img, hash: "sha256:" + sha(img) },
-             { tipo: "regiao", nome: "Recorte", dados: rec, hash: "sha256:" + sha(rec), origem: { hash_original: "sha256:" + "a".repeat(64), regiao: { x: 1, y: 1, l: 10, a: 10 } } },
-             { tipo: "audio", nome: "Áudio", dados: voz, hash: "sha256:" + sha(voz), duracao: 4.2 }] });
+    // v5 · INT-1: desde a etapa 6 o `hash` do D6 é o SHA-256 dos BYTES (o critério do texto do data URL era o da 1922bd5 e foi aposentado)
+    anexos: [{ tipo: "print", nome: "Tela", dados: img, hash: "sha256:" + sha(PNG) },
+             { tipo: "regiao", nome: "Recorte", dados: rec, hash: "sha256:" + sha(PNG2), origem: { hash_original: "sha256:" + "a".repeat(64), regiao: { x: 1, y: 1, l: 10, a: 10 } } },
+             { tipo: "audio", nome: "Áudio", dados: voz, hash: "sha256:" + sha(WEBM), duracao: 4.2 }] });
   assert.equal(p.formato, "sol.captura/1");
   const x = dePedidoCapturaD6(p);
   assert.deepEqual(x.anexos.map((a) => a.origem), ["anexo", "imagem_marcada", "audio"]); assert.equal(x.anexos[1].hash_original, "a".repeat(64));

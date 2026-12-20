@@ -8,16 +8,21 @@
 //               recebe chave nem URL assinada de escrita.
 //   cadastro  = B-1 (v4): conferência da PASSKEY do cadastro individual da pessoa (rota/conferir-cadastro.ts → criarConferenciaCadastro(rpc),
 //               chave pública FIXADA do Renato). Chamada em TODO pedido, antes de qualquer operação; sem ela injetada = 503 (falha fechada).
+//   assinadorC2 = v5 (etapa 8): chave do SERVIDOR que assina os recibos do C-2 (rota/aprovacoes.ts criarAssinadorDeJwk, segredo da função).
+//             Sem ela, /estudio/v1/aprovacoes não grava nada (503); o histórico continua legível.
 // Esta rota não importa, não chama e não conhece o estudio-motor: o canal Joana não tem como gastar Motor pago.
 // Rotas:
 //   POST /estudio/v1/anexos                       {projeto, nome, tipo, dados(base64), origem?, duracao_s?, transcricao?, hash_original?}
-//   POST /estudio/v1/pedidos                      {pedido_id, projeto, texto, trabalho?, anexos?}
+//   POST /estudio/v1/pedidos                      {pedido_id, projeto, texto, trabalho?, anexos?, demanda_visual?, revisao_visual?}  (v5: uma conversa por demanda)
 //   GET  /estudio/v1/pedidos?projeto=             meus pedidos (só projetos de que a pessoa é membro)
 //   GET  /estudio/v1/pedidos/{prot}?desde=N       conversa (desde inválido = 422)
 //   POST /estudio/v1/pedidos/{prot}/mensagens     {idem, texto, anexos?, repetir?}
 //   POST /estudio/v1/pedidos/{prot}/correcoes     {idem, texto, anexos?, repetir?}
 //   POST /estudio/v1/pedidos/{prot}/trabalho      {trabalho}   (A-14: id do trabalho no núcleo do D8, ex.: AGD-20261221-0001)
 //   GET  /estudio/v1/pedidos/{prot}/anexos/{sha}  o arquivo (base64) conferido pelo SHA-256
+//   POST|GET /estudio/v1/aprovacoes, GET /estudio/v1/aprovacoes/chave   v5 · C-2 (rota/aprovacoes.ts)
+
+import { rotaAprovacoes, ROTA_APROVACOES, type AssinadorC2 } from "./aprovacoes.ts";
 
 export type Usuario = { id: string; nome: string };
 export type Resposta = { status: number; corpo: Record<string, unknown> };
@@ -66,14 +71,16 @@ export function confereTipo(b: Uint8Array, tipo: string): boolean {
 }
 
 export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: string | null, usuario: Usuario | null, rpc: Rpc, armazem?: Armazem,
-                                       cadastro?: ConferenciaCadastro): Promise<Resposta> {
+                                       cadastro?: ConferenciaCadastro, assinadorC2?: AssinadorC2): Promise<Resposta> {
   if (!usuario || !/^[0-9a-f-]{36}$/.test(usuario.id)) return resp(401, { erro: "faça o login no Estúdio" });
   const u = new URL(url, "http://local"); const cam = u.pathname.replace(/\/+$/, "");
-  if (cam !== ANEXOS && !cam.startsWith(BASE)) return resp(404, { erro: "rota inexistente" });
+  const c2 = cam === ROTA_APROVACOES || cam.startsWith(ROTA_APROVACOES + "/");
+  if (cam !== ANEXOS && !c2 && !cam.startsWith(BASE)) return resp(404, { erro: "rota inexistente" });
   // B-1 (v4): o cadastro da pessoa só vale com a passkey do Renato conferida pela chave fixada (linha gravada por fora = acesso suspenso)
   if (!cadastro) return resp(503, { erro: "conferência do cadastro indisponível nesta instalação; nada foi feito" });
   try { const c = await cadastro(usuario.id); if (c) return resp(c.status, { erro: c.erro }); }
   catch { return resp(503, { erro: "não foi possível conferir o cadastro; nada foi feito" }); }
+  if (c2) { try { return await rotaAprovacoes(metodo, url, corpoTxt, usuario, rpc, assinadorC2); } catch { return resp(503, { erro: "registro de aprovações indisponível; tente de novo (o mesmo idem não duplica)" }); } }
   let corpo: any = null;
   if (metodo === "POST") { try { corpo = JSON.parse(corpoTxt || ""); } catch { return resp(400, { erro: "JSON inválido" }); } }
   const eu = { solicitante: usuario.id };
@@ -113,10 +120,12 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
     }
     const resto = cam.slice(BASE.length).split("/").filter(Boolean);
     if (resto.length === 0 && metodo === "POST") {
-      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos"])) return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos" });
+      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos", "demanda_visual", "revisao_visual"]))
+        return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos, demanda_visual, revisao_visual" });
       const e = await anexosNoArmazem(String(corpo.projeto), corpo.anexos); if (e) return resp(422, { erro: e });
       return daBanco(await rpc("registrar", { pedido_id: corpo.pedido_id, projeto: corpo.projeto, texto: corpo.texto, ...eu, solicitante_nome: String(usuario.nome || "").slice(0, 120),
-        ...(corpo.trabalho !== undefined ? { trabalho: corpo.trabalho } : {}), ...(corpo.anexos !== undefined ? { anexos: corpo.anexos } : {}) }));
+        ...(corpo.trabalho !== undefined ? { trabalho: corpo.trabalho } : {}), ...(corpo.anexos !== undefined ? { anexos: corpo.anexos } : {}),
+        ...(corpo.demanda_visual !== undefined ? { demanda_visual: corpo.demanda_visual } : {}), ...(corpo.revisao_visual !== undefined ? { revisao_visual: corpo.revisao_visual } : {}) }));
     }
     if (resto.length === 0 && metodo === "GET") {
       const projeto = u.searchParams.get("projeto");

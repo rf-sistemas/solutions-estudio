@@ -88,7 +88,7 @@ test("N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transc
   const c = conv(r);
   assert.equal(c.eventos[0].anexos[0].origem, "imagem_marcada"); assert.equal(c.eventos[0].anexos[0].hash_original, im.hash_original);
   assert.equal(c.eventos[1].anexos[0].transcricao, "trocar a cor do botão de salvar");
-  assert.match(b.run(`select string_agg(texto, '|') from public.demanda_eventos where demanda=${r.demanda}`), /Anexos: 1.*\[1 anexo\(s\) no protocolo/s);   // a Joana fica sabendo pelo comentar de hoje também
+  assert.match(b.run(`select string_agg(texto, '|' order by id) from public.demanda_eventos where demanda=${r.demanda}`), /Anexos: 1.*\[1 anexo\(s\) no protocolo/s);   // a Joana fica sabendo pelo comentar de hoje também
   const m = b.rpc("anexo", { protocolo: r.protocolo, sha256: voz.sha256, leitor: "joana" });
   assert.equal(m.caminho, "teste/" + ANA + "/" + voz.sha256);   // B-1: por dono assert.equal(m.transcricao, voz.transcricao);
   assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: voz.sha256, solicitante: BRUNO }).status, 403);

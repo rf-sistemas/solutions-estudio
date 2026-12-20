@@ -9,6 +9,8 @@
 //      chamada não cria segunda tarefa (só com nova=true);
 //   5. estudio_anexo (item 7): metadados de anexos, imagens marcadas (D6) e áudios; a imagem vem como imagem (se a ligação bruta for
 //      dada), conferida pelo SHA-256; do áudio vem só a TRANSCRIÇÃO feita no navegador (nenhuma transcrição paga, nenhum Motor).
+// v5 (etapa 8): estudio_encaminhar passa pela GUARDA DO MAESTRO quando o pedido é de uma demanda visual (DV-…): sem aprovação registrada
+// no servidor (C-2) = 428, aprovação de outro conteúdo ou revogada = 409 — conferido ANTES de criar a tarefa e de novo, sob trava, no vincular.
 // Nenhuma destas ferramentas emite ordem, aciona agente, chama o Motor, autoriza o Motor ou publica.
 
 type Reg = (nome: string, desc: string, schema: Record<string, unknown>, fn: (a: any) => Promise<unknown>, escrita?: boolean) => void;
@@ -58,16 +60,20 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
         executor: z.enum(["dev1-claude", "motor-solutions", "ia-propria", "desenvolvedor-2"]), revisor: z.enum(["ia-propria", "revisor-auto", "desenvolvedor-3", "motor-solutions", "auditoria"]),
         tipo: z.enum(["desenvolvimento", "revisao", "auditoria", "teste", "infraestrutura", "analise", "classificacao", "resumo", "conteudo", "design", "outro"]).optional(),
         nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo", "medio", "alto", "critico"]).optional(),
-        nova: z.boolean().optional().describe("true = cria outra tarefa mesmo já havendo uma ligada") },
+        nova: z.boolean().optional().describe("true = cria outra tarefa mesmo já havendo uma ligada"),
+        hash_conteudo: z.string().regex(/^sha256:[0-9a-f]{64}$/).optional().describe("demanda visual (DV-…): o hash do conteúdo aprovado, que está no pedido ('Conteúdo: sha256:…'); a guarda do Maestro confere com o C-2") },
       async (a) => {
         const c = confere(await rpc("conversa", { protocolo: a.protocolo, leitor: "joana" }));
         if (Array.isArray(c.tarefas) && c.tarefas.length > 0 && a.nova !== true) return { ja_encaminhado: true, protocolo: a.protocolo, tarefas: c.tarefas, situacao: c.situacao };
         if (!["teste", "sol", "iap"].includes(c.projeto)) throw new Error(`o pedido é do projeto ${c.projeto}; na homologação o PTS aceita só teste, sol e iap — registre como demanda e avise o solicitante`);
+        // v5 · guarda do Maestro: demanda visual sem aprovação válida para ESTE conteúdo não vira tarefa (nada é criado no PTS)
+        const g = confere(await rpc("guarda_maestro", { protocolo: a.protocolo, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
+        if (g.ok !== true) throw new Error("Maestro recusou: " + String(g.erro || g.resultado || "sem aprovação"));
         const descricao = `Pedido do Solutions Estúdio ${a.protocolo} (demanda nº ${c.demanda}).` + (a.descricao ? "\n\n" + a.descricao : "");
         const t: any = await criar({ titulo: a.titulo, descricao, executor: a.executor, revisor: a.revisor, projeto: c.projeto, demanda: c.demanda,
           ...(a.tipo ? { tipo: a.tipo } : {}), ...(a.nivel ? { nivel: a.nivel } : {}), ...(a.risco ? { risco: a.risco } : {}) });
         if (!t || !t.tarefa) throw new Error("o PTS não devolveu a tarefa: " + JSON.stringify(t));
-        const v = confere(await rpc("vincular", { protocolo: a.protocolo, tarefa: t.tarefa }));
+        const v = confere(await rpc("vincular", { protocolo: a.protocolo, tarefa: t.tarefa, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
         return { protocolo: a.protocolo, tarefa: t.tarefa, situacao: v.situacao, proximo: "emitir a ordem com ordem_emitir (tarefa " + t.tarefa + ")" };
       }, true);
   }

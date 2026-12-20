@@ -13,6 +13,7 @@
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const ROTA = "/estudio/v1/pedidos";
 export const ROTA_ANEXOS = "/estudio/v1/anexos";
+export const ROTA_APROVACOES = "/estudio/v1/aprovacoes";
 export const RE_PROTOCOLO = /^DEM-\d{8}-[0-9A-Z]{8}$/;
 const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
 
@@ -41,7 +42,8 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
   const tirar = (projeto, pedido_id) => gravarFila(projeto, fila(projeto).filter((x) => x.pedido_id !== pedido_id));
 
   const enviarItem = (projeto, item) => umaVez("ped:" + item.pedido_id, async () => {
-    const corpo = { pedido_id: item.pedido_id, projeto, texto: item.texto, ...(item.trabalho ? { trabalho: item.trabalho } : {}), ...(item.anexos?.length ? { anexos: item.anexos } : {}) };
+    const corpo = { pedido_id: item.pedido_id, projeto, texto: item.texto, ...(item.trabalho ? { trabalho: item.trabalho } : {}), ...(item.anexos?.length ? { anexos: item.anexos } : {}),
+      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}) };
     const r = await rede("POST", ROTA, corpo);
     if (r.status === 201 || r.status === 200) {
       tirar(projeto, item.pedido_id);
@@ -55,15 +57,21 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
 
   /** registra o pedido como demanda com protocolo. projeto = id do projeto aberto; trabalho = id do D8 (AGD-…), se houver. */
   //  pedido_id (opcional) = id derivado da chave de quem chama (adaptador do D8): a mesma chave → o mesmo pedido_id, mesmo sem memória local
-  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id }) {
+  //  demanda_visual + revisao_visual (etapa 8, opcionais, sempre juntos) = DV-001… da revisão do D6: o pedido é a conversa DESSA demanda
+  //  visual (uma por demanda) e liga a guarda do Maestro
+  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id, demanda_visual, revisao_visual }) {
     const t = String(texto || "").trim();
     if (!projeto || t.length < 10) return { ok: false, status: 422, erro: "escreva o pedido (mínimo 10 caracteres)" };
     if (pedido_id !== undefined && !/^ped-[0-9a-f]{24}$/.test(String(pedido_id))) return { ok: false, status: 422, erro: "pedido_id inválido" };
+    if (demanda_visual !== undefined && !/^DV-\d{3}$/.test(String(demanda_visual))) return { ok: false, status: 422, erro: "demanda_visual inválida" };
+    if ((demanda_visual === undefined) !== (revisao_visual === undefined) || (revisao_visual !== undefined && !(String(revisao_visual).length >= 1 && String(revisao_visual).length <= 120)))
+      return { ok: false, status: 422, erro: "demanda_visual vai sempre com revisao_visual" };
     return umaVez("novo:" + projeto + ":" + (pedido_id || norm(t)), async () => {
       const L = fila(projeto);
       let item = pedido_id ? L.find((x) => x.pedido_id === pedido_id) : L.find((x) => norm(x.texto) === norm(t));
       if (!item) {   // grava ANTES de enviar
-        item = { pedido_id: pedido_id || novo("ped"), texto: t, desde: new Date().toISOString(), ...(trabalho ? { trabalho } : {}), ...(anexos?.length ? { anexos } : {}) };
+        item = { pedido_id: pedido_id || novo("ped"), texto: t, desde: new Date().toISOString(), ...(trabalho ? { trabalho } : {}), ...(anexos?.length ? { anexos } : {}),
+          ...(demanda_visual ? { demanda_visual, revisao_visual: String(revisao_visual) } : {}) };
         L.push(item); gravarFila(projeto, L);
       }
       return enviarItem(projeto, item);
@@ -127,8 +135,26 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
     return r.status === 200 ? { ok: true, ...r.j } : { ok: false, status: r.status, erro: r.j?.erro || "erro " + r.status };
   }
 
+  // ---- etapa 8 · C-2: histórico de aprovações validado pelo servidor (contrato sol.aprovacoes-visuais/1 do D6 39ef4ca) ----
+  // Quem decide vem do login (a rota); o corpo leva só os campos do contrato. O recibo volta assinado pelo servidor; o aparelho confere
+  // com a chave pública de chaveAprovacoes() (D6: C2Aprovacoes.conferirRecibo). Repetir o mesmo idem com o mesmo corpo = o mesmo recibo.
+  async function registrarAprovacao(corpo) {
+    const r = await rede("POST", ROTA_APROVACOES, corpo);
+    return r.status === 201 || r.status === 200 ? { ok: true, status: r.status, ja_existia: !!r.j.ja_existia, recibo: r.j.recibo }
+      : { ok: false, status: r.status, erro: r.j?.erro || "erro " + r.status };
+  }
+  async function historicoAprovacoes(projeto, revisao) {
+    const q = "?projeto=" + encodeURIComponent(String(projeto || "")) + (revisao ? "&revisao=" + encodeURIComponent(String(revisao)) : "");
+    const r = await rede("GET", ROTA_APROVACOES + q);
+    return r.status === 200 ? { ok: true, ...r.j } : { ok: false, status: r.status, erro: r.j?.erro || "erro " + r.status };
+  }
+  async function chaveAprovacoes() {
+    const r = await rede("GET", ROTA_APROVACOES + "/chave");
+    return r.status === 200 ? { ok: true, ...r.j } : { ok: false, status: r.status, erro: r.j?.erro || "erro " + r.status };
+  }
+
   return { enviarPedido, retomar, pendentes, enviarMensagem: escrever("mensagem", "mensagens"), pedirCorrecao: escrever("correcao", "correcoes"),
-    enviarAnexo, ligarTrabalho, acompanhar, meusPedidos };
+    enviarAnexo, ligarTrabalho, acompanhar, meusPedidos, registrarAprovacao, historicoAprovacoes, chaveAprovacoes };
 }
 
 /**

@@ -8,7 +8,7 @@ import { banco, ANA, pid, hex, linhaEntrega, linhaParecer, assinarPasskey, outra
 import { conferirMotor, consumirMotor, conferirContinuacao, vincularMotor, limitesDoCorpo, foraDoLimite, quemParaAutorizaIA, MAX_CONTINUACOES } from "../motor/guarda-motor.ts";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
-import { deMensagemD6, criarCanalJoanaD4, hashDosBytes, hashDoDataUrl } from "../adaptador/canal-joana-d4.mjs";
+import { deMensagemD6, criarCanalJoanaD4, hashDosBytes } from "../adaptador/canal-joana-d4.mjs";
 
 const b = banco();
 const sha = (x) => createHash("sha256").update(x).digest("hex");
@@ -261,10 +261,9 @@ test("Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vir
   assert.throws(() => deMensagemD6({ id: "M-1", envio: "E-1" }, { envios: [{ id: "E-1", imagem: "ref:E-1" }] }), (e) => e.codigo === 422);
 });
 
-test("Q10 [G-10] hash do D6 (texto do data URL) conferido no aparelho; SHA-256 dos BYTES conferido com o servidor; campos internos não vão ao servidor", async () => {
+test("Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor", async () => {
   const img = "data:image/png;base64," + PNG.toString("base64");
   assert.equal(await hashDosBytes(PNG.toString("base64")), sha(PNG));
-  assert.equal(await hashDoDataUrl(img), sha(img));
   const enviados = [];
   const cliente = (servidorSha) => ({
     meusPedidos: async () => ({ ok: true, pedidos: [] }),
@@ -277,12 +276,15 @@ test("Q10 [G-10] hash do D6 (texto do data URL) conferido no aparelho; SHA-256 d
   // hash do D6 não confere com a imagem: 409 antes de subir qualquer coisa
   await assert.rejects(criarCanalJoanaD4({ cliente: cliente(), guarda }).enviar(msg("sha256:" + "a".repeat(64))), (e) => e.codigo === 409);
   assert.equal(enviados.length, 0);
+  // INT-1 (v5): o critério antigo (SHA-256 do TEXTO do data URL) não confere com os bytes = 409, nada sobe
+  await assert.rejects(criarCanalJoanaD4({ cliente: cliente(), guarda }).enviar(msg("sha256:" + sha(img))), (e) => e.codigo === 409);
+  assert.equal(enviados.length, 0);
   // servidor grava outro SHA-256: 409, mensagem não enviada
-  await assert.rejects(criarCanalJoanaD4({ cliente: cliente("0".repeat(64)), guarda }).enviar(msg("sha256:" + sha(img))), (e) => e.codigo === 409);
-  // certo: sobe e nenhum campo interno vai ao servidor
+  await assert.rejects(criarCanalJoanaD4({ cliente: cliente("0".repeat(64)), guarda }).enviar(msg("sha256:" + sha(PNG))), (e) => e.codigo === 409);
+  // certo (o hash do D6 é o dos bytes): sobe e nenhum campo interno vai ao servidor
   enviados.length = 0;
   const ok = criarCanalJoanaD4({ cliente: cliente(), guarda });
-  try { await ok.enviar(msg("sha256:" + sha(img))); } catch (e) { assert.ok(e.codigo !== 409, e.message); }   // depois do anexo, o resto é do cliente falso
+  try { await ok.enviar(msg("sha256:" + sha(PNG))); } catch (e) { assert.ok(e.codigo !== 409, e.message); }   // depois do anexo, o resto é do cliente falso
   assert.equal(enviados.length, 1); assert.ok(!Object.keys(enviados[0]).some((k) => k.startsWith("_")));
 });
 
