@@ -71,3 +71,16 @@ Testes: `node --test teste/captura.test.cjs` e `node teste/captura-e2e.mjs`.
 primeiro, aviso e consentimento antes de qualquer envio da voz ao serviço do navegador. A gravação de áudio não muda.
 Demonstração com navegador simulado: `ditado/demonstracao.html?sim=available|downloadable|unavailable|nenhum`. Testes: `teste/ditado.test.cjs`,
 `teste/ditado-e2e.mjs`, mutações M39–M46. Integração: `INTEGRACAO.md`, seção 10.
+
+## Etapa 6 · Integridade de imagens, áudios e anexos (ramo `claude/d6-integridade-anexos`; contrato `anexos/CONTRATO-ANEXOS-D6.md`; integração `INTEGRACAO.md`, seção 12)
+
+`anexos/integridade-anexos.js`: SHA-256 dos bytes (G-10), pacote conjunto `sol.anexos-d6/1` com original, recorte, marcada, áudio, texto,
+projeto e versão (G-3), sem descarte silencioso, e conversão para os adaptadores que o D4 e o D8 já têm. Testes: `teste/anexos.test.mjs`,
+`teste/anexos-e2e.mjs`, mutações M63–M78.
+
+## Etapa 5 · Comparação visual de versões (APROVADA · pacote definitivo no ramo `claude/d6-comparacao-visual`; integração: `INTEGRACAO.md`, seção 11)
+
+`comparacao/`: detecção automática (adicionado, removido, alterado, deslocado), divisória deslizante, decisão por alteração,
+comentários presos à região, histórico das correções por rodada e relatório antes e depois. Detalhes, reaproveitamento e limitações:
+`comparacao/LEIA-ME.md`. Testes: `teste/comparacao.test.cjs`, `teste/comparacao-e2e.mjs`, mutações M47–M60.
+

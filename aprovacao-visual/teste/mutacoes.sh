@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -72,5 +72,41 @@ mut M45 "aviso novo não pede de novo"           'c.versao_aviso === VERSAO_AVIS
 mut M46 "preferência ilegível liga o ditado"    'return { ligado: false, consentimento: null };
   }' 'return { ligado: true, consentimento: null };
   }'
+ARQ="comparacao/comparacao-core.js"; TESTE="comparacao.test.cjs"
+mut M47 "adicionado vira alterado"              'if (!temA && temB) item = { tipo: "adicionado"' 'if (false) item = { tipo: "adicionado"'
+mut M48 "deslocamento longe não é pareado"      'if (par) { par.usado = true; rem.tipo = "deslocado";' 'if (false) { par.usado = true; rem.tipo = "deslocado";'
+mut M49 "pareia conteúdo diferente"              '.filter((x) => x.tipo === "adicionado" && !x.usado && parecido(a, rem.antes, b, x.depois, o.parecidoMax))' '.filter((x) => x.tipo === "adicionado" && !x.usado)'
+mut M50 "ruído vira alteração"                  'if (cont < minimoPixels) continue;' ''
+mut M51 "qualquer um decide"                    'decidir: ["revisor"], comentar:' 'decidir: ["revisor", "desenvolvedor", "leitura"], comentar:'
+mut M52 "ajuste sem dizer o quê"                'if (decisao === "ajustar" && !nota) throw' 'if (false) throw'
+mut M53 "decide em rodada substituída"          'if (nr && nr !== r.n) throw' 'if (false) throw'
+mut M54 "aprovação herdada mesmo se mudou"      'if (velha.estado === "aprovada" && !mudouEntre(nova.caixa))' 'if (velha.estado === "aprovada")'
+mut M55 "ajuste some do histórico"              'correcoes.push({ id_anterior: velha.id' 'void ({ id_anterior: velha.id'
+mut M56 "comentário fora da tela aceito"        'if (c.x < 0 || c.y < 0 || c.x + c.w > W || c.y + c.h > H) throw' 'if (false) throw'
+mut M57 "cadeia não conferida ao reabrir"       'if (!k.ok) throw new Recusa(422' 'if (false) throw new Recusa(422'
+mut M58 "relatório autoriza publicação"         'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: false };' 'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: true };'
+mut M59 "relatório sem escapar texto"           'const esc = (t) => String(t ?? "").replace(' 'const esc = (t) => String(t ?? ""); void String("").replace('
+mut M60 "mesma proposta duas vezes"             'if (ant && ant.proposta.hash === proposta.hash) throw' 'if (false) throw'
+mut M61 "aprova sem conferir a versão analisada"  'if (versao.atual !== s.atual.hash || versao.proposta !== r.proposta.hash) throw' 'if (false) throw'
+mut M62 "aprova sem dizer a versão"             'if (!versao || !versao.atual || !versao.proposta) throw' 'if (!versao) versao = { atual: s.atual.hash, proposta: r.proposta.hash }; if (false) throw'
+# etapa 6: integridade dos anexos (G-3/G-10). Os adaptadores do D4/D8 são lidos do git do repositório (D6_GIT).
+export D6_GIT="$(cd "$AQUI/.." && pwd)"
+ARQ="anexos/integridade-anexos.js"; TESTE="anexos.test.mjs"
+mut M63 "SHA-256 sobre o texto do data URL"     'let b; try { b = lerDataUrl(conteudo).bytes; }' 'let b; try { b = utf8(conteudo); }'
+mut M64 "registro anterior deixa de valer"      'if (h === (await sha256(utf8(conteudo)))) return { ok: true, metodo: "legado_texto" };' ''
+mut M65 "anexo ruim some em silêncio"           'preservados.push({ papel: it.papel || null,' 'void ({ papel: it.papel || null,'
+mut M66 "preservado sem aviso"                  'avisar("preservado", `' 'void ("preservado", `'
+mut M67 "arquivo cortado passa"                 'if (cortado(real, b)) {' 'if (false) {'
+mut M68 "duplicado vai duas vezes"              'if (dup) {' 'if (false) {'
+mut M69 "acima de 25 MB passa"                  'if (b.length > LIMITES.arquivo) {' 'if (false) {'
+mut M70 "texto longo cortado"                   'if (t.length > LIMITES.texto) {' 'if (false) {'
+mut M71 "mais de 10 anexos numa mensagem"       'if (p.anexos.length > LIMITES.anexos) throw new Recusa(413' 'if (false) throw new Recusa(413'
+mut M72 "recorte sem referência à original"     'if (ho) a.hash_original = ho;' ''
+mut M73 "recebimento não conferido"             'return { ok: !faltando.length && !estranhos.length && recebidos.length === quero.length,' 'return { ok: true,'
+mut M74 "tipo pelo rótulo, não pelo conteúdo"   'const declarado = tipoBase(lido.tipo), real = farejar(b);' 'const declarado = tipoBase(lido.tipo), real = tipoBase(lido.tipo);'
+mut M75 "pacote adulterado passa"               'if (h !== a.sha256) falhas.push' 'if (false) falhas.push'
+mut M76 "o que o D4 não leva some"              'const fora = p.anexos.filter((a) => a !== marc && a !== aud)' 'const fora = [].filter((a) => a !== marc && a !== aud)'
+mut M77 "pacote autoriza publicação"            'completo: preservados.length === 0, publicacao_autorizada: false };' 'completo: preservados.length === 0, publicacao_autorizada: true };'
+mut M78 "SHA-256 local errado"                  'h[0] += a; h[1] += b;' 'h[0] += a; h[1] ^= b;'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

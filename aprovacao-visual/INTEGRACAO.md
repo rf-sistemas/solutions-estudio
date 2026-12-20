@@ -4,6 +4,11 @@
 **Código definitivo: commit `1922bd5`** (ramo `claude/d6-aprovacao-visual`).
 **Delta posterior: privacidade do ditado** (apontamento do D4 `49e7e84`), seção 10: 1 módulo novo + 1 patch aplicado **depois** dos dois
 anteriores. Não muda nada da integração das etapas 1–4.
+**Etapa 5 (comparação visual): APROVADA pelo Renato (20/12/2026).** Pacote definitivo no ramo `claude/d6-comparacao-visual`
+(contém tudo das etapas 1–4 e do ditado, sem mudança). Seção 11: +1 linha, aplicada **depois** das três anteriores.
+**Etapa 6 (integridade de imagens, áudios e anexos; G-3/G-10 do parecer D5 `1dacd07`):** ramo `claude/d6-integridade-anexos`
+(a partir de `ee38cdb`, que fica preservado). Seção 12: **um patch contra a SOL publicada (v12)** — a SOL já traz o D6 das etapas 3–4
+com ajustes do D7, então este delta vai como patch e não como cópia da pasta. Contrato: `anexos/CONTRATO-ANEXOS-D6.md`.
 
 Este documento **substitui** as instruções anteriores (`ENTREGA-D7.md` da etapa 3, a seção “Etapa 4 — ainda não integrar” e as
 seções de integração dos LEIA-ME). Em caso de dúvida, vale este arquivo.
@@ -30,6 +35,7 @@ Tudo fica em `aprovacao-visual/`. No arquivo principal entram **2 linhas**, nada
 | Linhas do arquivo principal | `integracao/sol-v11-d6.patch`, `integracao/sol-v11-captura.patch` | 3, 4 |
 | Ensaio da integração | `integracao/ensaiar-sol-v11.sh` | 3–4 + ditado |
 | Ditado com privacidade (microfone da conversa) | `ditado/ditado-privado.js`, `integracao/sol-v11-ditado.patch` | delta D4 |
+| Comparar versões (tela cheia, Alt+C) | `comparacao/index.html`, `comparacao/comparacao-core.js`, `comparacao/comparacao-no-estudio.js`, `integracao/sol-v11-comparacao.patch` | 5 |
 
 ## 2. Passo a passo para o D7 (arquivo principal)
 
@@ -145,6 +151,7 @@ mutações 46/46 (M39–M46 no ditado), ditado 12/12 e 14/14 na SOL v11, ensaio 
 - **P-01** — S Pen num Galaxy Tab real (12 passos).
 - **P-02** — captura no aparelho real: Chrome/Edge no Dell 2 em 1, Compartilhar e Colar no Galaxy Tab, Sistema MR aberto isolado.
 - **P-03** — ditado no aparelho real: o que cada navegador informa (local/baixar/externo) no Dell e no Galaxy Tab.
+- **P-04** — comparação no aparelho real: S Pen, dedo, Dell (mouse, touchpad, caneta, Alt+C) e prints reais.
 Roteiros em `PENDENCIAS.md`. Não bloqueiam a integração.
 
 ## 9. Para virar produto (depende de autorização)
@@ -190,3 +197,67 @@ não carregar, o microfone fica **desligado** (nunca volta ao ditado antigo). Es
 **Limitações que continuam:** o reconhecimento local depende do navegador e da versão (Chrome/Edge recentes no Windows; no Android,
 conforme o Chrome e a Samsung); onde o navegador não informa, o Estúdio trata como externo e pede consentimento. O D6 não consegue
 garantir o que o serviço do fabricante faz com o áudio: o aviso diz isso e recomenda não ditar dados sensíveis. Roteiro real: P-03.
+
+## 11. Etapa 5 · Comparar versões (APROVADA) — pacote definitivo
+
+Reaproveita **integralmente** a tela aprovada (`comparacao/index.html` e `comparacao/comparacao-core.js`). O que o pacote acrescenta:
+
+| Pedido | Como ficou |
+|---|---|
+| 1. Tela cheia | abre numa **camada própria** que cobre o Estúdio inteiro (`#cmp-camada`, `position:fixed`); o botão “Tela cheia” (ou T) usa a tela toda do aparelho (Fullscreen API) |
+| 2. Atalho próprio | **Alt+C** abre e fecha; **Esc** fecha; o foco volta para onde estava. Outra combinação: `data-atalho="Ctrl+Shift+K"`, por exemplo |
+| 3. SOL v13 | a ponte não depende de nada interno do D7: lê só o que existir (`E`, `demo`, `sessao`, `SolConta`, `#abas`, `aviso`). Sem a barra de abas, o D7 chama `ComparacaoNoEstudio.abrir()` de onde quiser ou liga `data-botao="flutuante"`. Testado também num Estúdio simulado sem painéis (`rf-versao` 13) |
+| 4. Independência dos painéis | a camada fica fora de `#devp`/`#devc`; não muda a aba ativa nem o tamanho, o estado aberto/fechado ou maximizado dos painéis do D7 |
+| 5. Tablet e computador | a tela aprovada (dedo, pinça, S Pen com palma ignorada, mouse, atalhos); aba tocável no tablet; 1280×800 sem rolagem lateral |
+| 6. Sem dados fictícios no modo real | com login, o quadro abre em `?modo=real`: **não carrega** `dados-ficticios.js` nem `telas-ficticias.js`, começa vazio, quem decide é a pessoa logada e as telas oferecidas são só as reais (capturas e revisões não fictícias da marcação). O modo demonstração do Estúdio continua com as telas fictícias. Os dados dos dois modos ficam separados (`sol-comparacao-v1:real:*` × `:demo:*`) |
+| 7. Aprovação presa à versão | cada decisão exige o **SHA-256 da atual e da proposta** que a pessoa está vendo; se não forem os da rodada vigente, é recusada (409). A decisão e o registro guardam os dois hashes, o projeto e a versão abertos; o relatório mostra os hashes |
+
+**Passo a passo do D7** (depois das seções 2 e 10, sem refazê-las):
+```
+git fetch origin claude/d6-comparacao-visual
+git checkout origin/claude/d6-comparacao-visual -- aprovacao-visual
+git apply aprovacao-visual/integracao/sol-v11-comparacao.patch
+bash aprovacao-visual/integracao/ensaiar-sol-v11.sh <seu-ramo>
+```
+A linha entra logo depois da linha do ditado:
+```html
+<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html"></script>
+```
+Esperado no ensaio: `index.html` com **+7/−13** no total e `ENSAIO OK`. Decisões que são do D7: lugar do botão na SOL v13
+(aba, menu ou `data-botao="flutuante"`), o atalho, se Alt+C conflitar com algo novo, e o papel de quem está logado (`data-papel`, padrão `revisor`).
+
+**Eventos para o D7/D8** (no `document` do Estúdio): `comparacao:pronto`, `comparacao:decisao` (com `versao.atual`, `versao.proposta`,
+`rodada`, `publicacao_autorizada: false`), `comparacao:comentario`, `comparacao:rodada`, `comparacao:relatorio`, `comparacao:fechar`.
+API: `ComparacaoNoEstudio.abrir()`, `.fechar()`, `.alternar()`, `.comparar({ titulo, projeto, versao, atual: { rotulo, imagem }, proposta: { rotulo, imagem } })`.
+
+**Reversão:** `git apply -R aprovacao-visual/integracao/sol-v11-comparacao.patch`. Só a comparação sai; marcação, captura e ditado ficam.
+Para apagar o que ficou no navegador: IndexedDB `sol-comparacao` e as chaves `sol-comparacao-v1:*` do `localStorage`. Nada foi criado no banco.
+
+**Observação:** a ferramenta de marcação (etapas 1–3) continua carregando as próprias revisões de exemplo; a comparação, no modo
+real, ignora essas revisões e só oferece telas reais.
+
+## 12. Etapa 6 · Integridade de imagens, áudios e anexos (G-3 e G-10 do parecer D5 `1dacd07`)
+
+Contrato completo, formatos conferidos e exemplos: **`anexos/CONTRATO-ANEXOS-D6.md`**. Resumo para o D7/D8:
+
+- **SHA-256 sobre os bytes** do arquivo em toda a marcação e captura (o mesmo do D4 e do D8). Registros anteriores (hash sobre o texto
+  do data URL) continuam valendo: `IntegridadeAnexosD6.conferirHash(hash, dados)` → `bytes` ou `legado_texto`.
+- **Evento novo `anexos`** (depois da `mensagem` e do `pedido`, que não mudam) → no Estúdio chega como `d6:anexos` / `captura:anexos`
+  pelas pontes já integradas. Formato `sol.anexos-d6/1`: original, recorte, marcada, áudio, texto inteiro, projeto e versão; o que não
+  puder seguir fica em `preservados` com o conteúdo intacto e aviso claro (nada some em silêncio).
+- **Para o D4 (sem alterar):** `paraPedidoD4(pacote)` → `canal.enviar({d6:{pedido}})` / `dePedidoCapturaD6` (todos os papéis);
+  `paraMensagemD4(pacote)` → `deMensagemD6` (marcada + áudio; o resto em `fora`); `dividir()` para mais de 10; `entregarD4()` confere os bytes.
+- **Para o D8 (sem alterar):** `entregarD8(ClienteEstudio.Anexos, pacote)` grava e confere SHA-256 e tamanho.
+- **Pacote do canal com imagens:** `{destino:"sol-d6", tipo:"pacote", comImagens:true}`.
+
+| Passo do D7 | Comando |
+|---|---|
+| Aplicar (SOL v12 `aba1ad3` ou v13 `1781d41`) | `git apply aprovacao-visual/integracao/sol-v12-anexos.patch` (do ramo `claude/d6-integridade-anexos`) |
+| Conferir | `index.html` +1/−0; mudam só `anexos/integridade-anexos.js` (novo), `prototipo/index.html`, `captura/index.html`, `captura/captura-tela.js` |
+| Ensaiar | `bash aprovacao-visual/integracao/ensaiar-sol-v12-anexos.sh origin/main` → `ENSAIO OK` (saídas em `saidas/saida-ensaio-sol-v12-anexos.txt` e `…-v13-…`) |
+| Reverter | `git apply -R aprovacao-visual/integracao/sol-v12-anexos.patch` (o ensaio confere que volta byte a byte) |
+
+Na v13 do D7, o teste `M-08` termina conferindo que nenhum arquivo do D6 difere do main: com o patch aplicado ele acusa o próprio patch
+(as medidas de tela do M-08 passam). Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
+Não muda: a comparação aprovada (etapa 5), as pontes, os painéis, o D4, o D8. Pendência no aparelho real: P-05 (`PENDENCIAS.md`).
+

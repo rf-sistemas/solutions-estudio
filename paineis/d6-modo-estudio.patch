@@ -1,8 +1,8 @@
 diff --git a/aprovacao-visual/captura/index.html b/aprovacao-visual/captura/index.html
-index 0cecc43..11aa5a2 100644
+index 8375062..f46d05b 100644
 --- a/aprovacao-visual/captura/index.html
 +++ b/aprovacao-visual/captura/index.html
-@@ -251,19 +251,37 @@ body.embutido .sim{display:none}
+@@ -252,19 +252,37 @@ body.embutido .sim{display:none}
    "use strict";
    const K = window.CapturaCore, CT = window.CapturaTela, D = window.DadosFicticios;
    const $ = (id) => document.getElementById(id);
@@ -44,7 +44,7 @@ index 0cecc43..11aa5a2 100644
      pagina: null, deteccao: null, confirmado: null,
      anexos: [], enviados: [], tracos: [], cor: "#e5484d", captura: null, regiao: null,
      barra: { x: null, y: null, oculta: false, vertical: false },
-@@ -275,7 +293,7 @@ body.embutido .sim{display:none}
+@@ -276,7 +294,7 @@ body.embutido .sim{display:none}
    let tAv; function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = "aviso vis" + (erro ? " erro" : ""); clearTimeout(tAv); tAv = setTimeout(() => (a.className = "aviso"), 4200); }
  
    // ---------- estado guardado (rascunho do pedido, barra) ----------
@@ -53,7 +53,7 @@ index 0cecc43..11aa5a2 100644
    function carregar() { try { const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return; T.eu = o.eu || T.eu; T.barra = { ...T.barra, ...(o.barra || {}) }; $("txt").value = o.texto || ""; T.anexos = o.anexos || []; T.enviados = o.enviados || []; if (!q.get("como") && o.como) T.como = o.como; } catch (_) {} }
  
    // ---------- host (Estúdio) ----------
-@@ -591,7 +609,7 @@ body.embutido .sim{display:none}
+@@ -592,7 +610,7 @@ body.embutido .sim{display:none}
          if (Array.isArray(c.cadastro)) T.cadastro = c.cadastro.filter((p) => p && p.codigo);
          if (c.url) abrirEndereco(c.url); else { detectar(); mostrarVazio("Este projeto não tem endereço publicado", "Cadastre o “Endereço publicado” do projeto ou digite um endereço acima. Também dá para importar um print."); }
        }
@@ -62,7 +62,7 @@ index 0cecc43..11aa5a2 100644
        if (m.tipo === "abrir" && m.url) abrirEndereco(m.url);
        if (m.tipo === "marcada" && m.dados) receberDoD6(m.dados);
      }
-@@ -715,6 +733,9 @@ body.embutido .sim{display:none}
+@@ -728,6 +746,9 @@ body.embutido .sim{display:none}
  
    // ---------- pessoa e simulação do Estúdio ----------
    $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
@@ -72,7 +72,7 @@ index 0cecc43..11aa5a2 100644
    $("selPessoa").addEventListener("change", (e) => { T.eu = e.target.value; permissoes(); guardar(); paraD6Pessoa(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
    function paraD6Pessoa() { if (quadroD6) paraD6({ tipo: "pessoa", pessoa: T.eu }); }
  
-@@ -743,17 +764,18 @@ body.embutido .sim{display:none}
+@@ -756,17 +777,18 @@ body.embutido .sim{display:none}
      navigator.serviceWorker.register("sw-compartilhar.js").catch(() => {});
  
    // ---------- início ----------
@@ -95,10 +95,10 @@ index 0cecc43..11aa5a2 100644
    window.SolCaptura = { T, modo, abrirFolhaPrint, capturar, abrirEndereco, irNavegar, irDesenhar, ocultarBarra, quadroD6: () => quadroD6, pronto: true };
    avisarHost("pronto", { formato: K.FORMATO });
 diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
-index 1a05c75..6c1f5e6 100644
+index a30361f..1b6f90f 100644
 --- a/aprovacao-visual/prototipo/index.html
 +++ b/aprovacao-visual/prototipo/index.html
-@@ -300,8 +300,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -301,8 +301,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
    "use strict";
    const C = window.AprovacaoCore, D = window.DadosFicticios;
    const $ = (id) => document.getElementById(id);
@@ -124,7 +124,7 @@ index 1a05c75..6c1f5e6 100644
    const CORES = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#2f6bff", "#0f1b33"];
    const q = new URLSearchParams(location.search);
    if (q.get("novo") === "1") try { localStorage.removeItem(CHAVE); localStorage.removeItem("sol-d6-rascunhos-v1"); } catch (_) {}
-@@ -312,18 +328,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -314,18 +330,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
      try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)); return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
      catch (_) { return "fnv:" + C.fnv(txt); }
    }
@@ -151,7 +151,7 @@ index 1a05c75..6c1f5e6 100644
      for (const def of D.revisoes) {
        const rev = C.criarRevisao({ id: def.id, titulo: def.titulo, projeto: def.projeto, criado_por: "bruno",
          participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" }, relogio: "2026-12-20T09:00:00-03:00" });
-@@ -333,6 +355,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -335,6 +357,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
      }
    }
    function salvar() {
@@ -159,7 +159,7 @@ index 1a05c75..6c1f5e6 100644
      try { const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar(); localStorage.setItem(CHAVE, JSON.stringify(o)); }
      catch (e) { aviso("Não deu para guardar no navegador (imagem grande?). O trabalho continua nesta aba.", true); }
    }
-@@ -340,7 +363,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -342,7 +365,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
      try {
        const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return false;
        for (const k in o.revs) T.revs[k] = C.abrirRevisao(o.revs[k]);
@@ -168,7 +168,7 @@ index 1a05c75..6c1f5e6 100644
      } catch (e) { aviso("Dados salvos recusados: " + (e.motivo || e.message), true); T.revs = {}; return false; }
    }
  
-@@ -738,6 +761,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -755,6 +778,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
    function abrirRev(id) { if (!T.revs[id]) return; T.ativa = id; document.body.classList.remove("menu"); T.alt = "proposta"; document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === "proposta")); restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar(); }
    $("listaRev").addEventListener("click", (e) => { const b = e.target.closest("[data-rev]"); if (b) abrirRev(b.dataset.rev); });
    $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
@@ -176,7 +176,7 @@ index 1a05c75..6c1f5e6 100644
    $("selPessoa").addEventListener("change", (e) => { guardarRascunho(true); T.eu = e.target.value; salvar(); restaurarRascunho(); renderPainel(); montarVisores(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
    $("btMenu").addEventListener("click", () => document.body.classList.toggle("menu"));
    $("btPainel").addEventListener("click", () => {
-@@ -763,10 +787,11 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -780,10 +804,11 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
    document.querySelectorAll("[data-abre]").forEach((b) => b.addEventListener("click", () => { abrirCard(b.dataset.abre, b.closest(".card").classList.contains("fechado")); guardarRascunho(); }));
  
    // ---------- rascunhos automáticos (por pessoa e por tela) ----------
@@ -189,16 +189,16 @@ index 1a05c75..6c1f5e6 100644
      const tudo = lerR(), meu = tudo[T.eu] || { revs: {} }, inp = $("txtIn");
      meu.prefs = { marcando: T.marcando, ferr: T.ferr, cor: T.cor, esp: T.esp, modo: T.modo, alvo: T.alvo, dir: T.dir || null, semDir: document.body.classList.contains("sem-dir"), fechados: T.fechados };
      const txt = !inp.hidden && inp.value.trim() && inp._alvo ? { vid: inp._alvo.vz.vid, ix: inp._alvo.ix, iy: inp._alvo.iy, valor: inp.value } : null;
-@@ -831,7 +856,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -848,7 +873,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
      if (m.destino !== "sol-d6") return;
      if (m.tipo === "abrir" && T.revs[m.revisao]) abrirRev(m.revisao);
      if (m.tipo === "modo" && ["marcar", "lado", "alternar"].includes(m.modo)) escolherModo(m.modo);
 -    if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
 +    if (m.tipo === "pessoa" && !ESTUDIO && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
      if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
-     if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
+     if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao({ comImagens: !!m.comImagens }) }, ORIGEM_HOST);   // etapa 6: comImagens:true → envios e áudios com conteúdo (D4 deMensagemD6)
      if (m.tipo === "importar") importarCaptura(m.dados || {});
-@@ -849,7 +874,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -866,7 +891,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
        const id = "CAP-" + String(n).padStart(4, "0");
        const alvo = (d.projeto ? " · " + d.projeto : "") + (d.versao ? " v" + d.versao : "");
        const rev = C.criarRevisao({ id, titulo: "Tela capturada" + alvo, projeto: d.projeto || "não identificado", criado_por: T.eu,

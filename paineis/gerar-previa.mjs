@@ -15,7 +15,7 @@ const integrado = html.includes("paineis/estudio-paineis.js");   // depois da in
 // 1) estilo do componente (depois do estilo do Estúdio)
 if (!integrado) injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
 // 2) caminhos relativos dos recursos do Estúdio
-if (pre) html = html.replace(/(src|href|data-d6|data-captura)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/|aprovacao-visual\/)/g, `$1="${pre}$2`);
+if (pre) html = html.replace(/(src|href|data-d6|data-captura|data-comparacao)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/|aprovacao-visual\/)/g, `$1="${pre}$2`);
 // a prévia não é instalável nem registra service worker (isso só vale no endereço oficial)
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, "").replace(' data-sw="sw.js"', "");
 // 3) componente + entrada automática no modo demonstração (só na prévia)
@@ -25,16 +25,16 @@ injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paine
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v13: toque em “Ampliar sistema” (canto do painel do sistema) ou em “Modos”. Atalhos: Alt+1 a Alt+4, Esc volta. Modo demonstração: dados de exemplo.", 10000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v14: “Comparar versões” (aba, menu Modos ou Alt+V) abre em tela cheia. Modos aprovados da v13 iguais (Alt+1 a Alt+4, Esc volta). Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 `);
-html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v13 · modos de visualização (Demanda 20)</title>");
+html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v14 (Demanda 20)</title>");
 
 if (!pacote) { writeFileSync(join(RAIZ, "paineis/previa.html"), html); console.log("paineis/previa.html"); }
 else {
   const cp = (rel) => { mkdirSync(dirname(join(pacote, rel)), { recursive: true }); copyFileSync(join(RAIZ, rel), join(pacote, rel)); };
-  ["marca/simbolo.png", "marca/solutions.png", "conta.js", "ia/cliente-ia-solutions.js", "paineis/estudio-paineis.css", "paineis/estudio-paineis.js", "paineis/estudio-visual.js", "paineis/estudio-compartilhar.js", "paineis/estudio-modos.js", "paineis/estudio-modos.css", "paineis/estudio-rascunho.js"].forEach(cp);
-  for (const d of ["prototipo", "captura", "integracao", "ditado"]) cpSync(join(RAIZ, "aprovacao-visual", d), join(pacote, "aprovacao-visual", d), { recursive: true });   // ferramentas do D6 (SOL v12)
+  ["marca/simbolo.png", "marca/solutions.png", "conta.js", "ia/cliente-ia-solutions.js", "paineis/estudio-paineis.css", "paineis/estudio-paineis.js", "paineis/estudio-visual.js", "paineis/estudio-compartilhar.js", "paineis/estudio-modos.js", "paineis/estudio-modos.css", "paineis/estudio-rascunho.js", "paineis/estudio-avisos.js"].forEach(cp);
+  for (const d of ["prototipo", "captura", "integracao", "ditado", "comparacao", "anexos"]) cpSync(join(RAIZ, "aprovacao-visual", d), join(pacote, "aprovacao-visual", d), { recursive: true });   // ferramentas do D6 (SOL v12)
   writeFileSync(join(pacote, "index.html"), html); console.log(pacote + "/index.html");
 }

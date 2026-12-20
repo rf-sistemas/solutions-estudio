@@ -44,4 +44,36 @@ PEGA    M43 — baixar pacote vira externo
 PEGA    M44 — "só desta vez" gravado no aparelho
 PEGA    M45 — aviso novo não pede de novo
 PEGA    M46 — preferência ilegível liga o ditado
-46/46 mutações pegas
+PEGA    M47 — adicionado vira alterado
+PEGA    M48 — deslocamento longe não é pareado
+PEGA    M49 — pareia conteúdo diferente
+PEGA    M50 — ruído vira alteração
+PEGA    M51 — qualquer um decide
+PEGA    M52 — ajuste sem dizer o quê
+PEGA    M53 — decide em rodada substituída
+PEGA    M54 — aprovação herdada mesmo se mudou
+PEGA    M55 — ajuste some do histórico
+PEGA    M56 — comentário fora da tela aceito
+PEGA    M57 — cadeia não conferida ao reabrir
+PEGA    M58 — relatório autoriza publicação
+PEGA    M59 — relatório sem escapar texto
+PEGA    M60 — mesma proposta duas vezes
+PEGA    M61 — aprova sem conferir a versão analisada
+PEGA    M62 — aprova sem dizer a versão
+PEGA    M63 — SHA-256 sobre o texto do data URL
+PEGA    M64 — registro anterior deixa de valer
+PEGA    M65 — anexo ruim some em silêncio
+PEGA    M66 — preservado sem aviso
+PEGA    M67 — arquivo cortado passa
+PEGA    M68 — duplicado vai duas vezes
+PEGA    M69 — acima de 25 MB passa
+PEGA    M70 — texto longo cortado
+PEGA    M71 — mais de 10 anexos numa mensagem
+PEGA    M72 — recorte sem referência à original
+PEGA    M73 — recebimento não conferido
+PEGA    M74 — tipo pelo rótulo, não pelo conteúdo
+PEGA    M75 — pacote adulterado passa
+PEGA    M76 — o que o D4 não leva some
+PEGA    M77 — pacote autoriza publicação
+PEGA    M78 — SHA-256 local errado
+78/78 mutações pegas

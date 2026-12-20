@@ -2,7 +2,7 @@
 // Pedido do Renato depois do primeiro teste real da v12: "o sistema aberto está extremamente pequeno".
 //  - Modos: Estúdio completo · Desenvolvimento (30% conversa, 70% sistema) · Sistema em tela cheia · Janela independente.
 //  - Botão destacado "Ampliar sistema" no painel de prévia e faixa "Voltar ao Estúdio" na tela cheia.
-//  - Atalhos de teclado (Alt+1…4, Alt+M/C/P, Alt+K/N, Esc) e por toque (menu "Modos" e faixa da tela cheia).
+//  - Atalhos de teclado (Alt+1…4, Alt+M/C/P, Alt+K/N, Esc; v14: Alt+V abre a comparação do D6) e por toque (menu "Modos" e faixa da tela cheia).
 //  - Preferência por usuário E por dispositivo (tipo de tela + orientação): chave "sol_modo_v1:<usuário>:<dispositivo>".
 // Como preserva projeto, navegação, rascunhos, anexos e marcações: igual aos painéis, NUNCA recria nem move nós do
 // Estúdio nem do D6. Só troca classes do <body> e as larguras do componente de painéis (EstudioPaineis.ajustar).
@@ -37,6 +37,7 @@
     capturar: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/>',
     previa: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/>',
     cheia: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+    comparar: '<rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/><path d="M12 3v18"/>',
     teclado: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h0M10 10h0M14 10h0M18 10h0M7 14h10"/>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[n]}</svg>`;
@@ -129,11 +130,15 @@
     ["Alt+K", "Marcar alterações", () => aba("d6")],
     ["Alt+N", "Navegar e capturar", () => aba("cap")],
     ["Esc", "Voltar ao Estúdio (na tela cheia)", null],
+    ["Alt+V", "Comparar versões (tela cheia, do D6)", null],   // SOL v14: o atalho é da própria comparação (data-atalho no index.html)
   ];
+  // SOL v14: comparação visual do D6 (etapa 5), em camada própria por cima de tudo
+  const CMP = () => raiz.ComparacaoNoEstudio || null;
+  const cmpAberta = () => tem("cmp-aberto");
   const CODIGO = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyM: 4, KeyC: 5, KeyP: 6, KeyK: 7, KeyN: 8, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
   function tecla(e) {
     if (!ligado) return;
-    if (e.key === "Escape" && modo === "sistema" && !doc.querySelector("dialog[open]")) { e.preventDefault(); return definir("estudio", { gesto: true }); }
+    if (e.key === "Escape" && modo === "sistema" && !doc.querySelector("dialog[open]") && !cmpAberta()) { e.preventDefault(); return definir("estudio", { gesto: true }); }
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const i = CODIGO[e.code]; if (i == null) return;
     e.preventDefault(); e.stopPropagation(); ATALHOS[i][2]();
@@ -142,7 +147,9 @@
   function ouvirQuadros() {
     doc.querySelectorAll("#devp iframe").forEach((f) => {
       try { const w = f.contentWindow; if (!w || w.__solModos) return; w.__solModos = true;
-        w.addEventListener("keydown", (e) => { if ((e.altKey && CODIGO[e.code] != null) || (e.key === "Escape" && modo === "sistema" && !w.document.querySelector(".vis, dialog[open]"))) tecla(e); }, true);
+        w.addEventListener("keydown", (e) => {
+          if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === "KeyV" && CMP()) { e.preventDefault(); e.stopPropagation(); return CMP().alternar(); }   // Alt+V com o foco no D6
+          if ((e.altKey && CODIGO[e.code] != null) || (e.key === "Escape" && modo === "sistema" && !w.document.querySelector(".vis, dialog[open]"))) tecla(e); }, true);
       } catch (_) {}
     });
   }
@@ -158,6 +165,7 @@
       <b>Ir para</b>
       <button type="button" role="menuitem" data-em-acao="d6">${svg("marcar")}<span>Marcar alterações</span><kbd>Alt+K</kbd></button>
       <button type="button" role="menuitem" data-em-acao="cap">${svg("capturar")}<span>Navegar e capturar</span><kbd>Alt+N</kbd></button>
+      <button type="button" role="menuitem" data-em-acao="cmp">${svg("comparar")}<span>Comparar versões</span><kbd>Alt+V</kbd></button>
       <button type="button" role="menuitem" data-em-acao="atalhos">${svg("teclado")}<span>Todos os atalhos</span><kbd>?</kbd></button>
       <small>A escolha fica guardada para você neste aparelho (${toque() ? "toque" : "mouse"}, ${retrato() ? "em pé" : "deitado"}).</small>`;
     faixa = doc.createElement("div"); faixa.className = "em-faixa"; faixa.setAttribute("role", "toolbar"); faixa.setAttribute("aria-label", "Sistema em tela cheia");
@@ -165,6 +173,7 @@
       <span class="em-sep"></span>
       <button type="button" data-em-acao="d6" data-aba="d6" title="Marcar alterações (Alt+K)">${svg("marcar")}<span>Marcar alterações</span></button>
       <button type="button" data-em-acao="cap" data-aba="cap" title="Navegar e capturar (Alt+N)">${svg("capturar")}<span>Navegar e capturar</span></button>
+      <button type="button" data-em-acao="cmp" title="Comparar versões em tela cheia (Alt+V)">${svg("comparar")}<span>Comparar</span></button>
       <button type="button" data-em-acao="previa" data-aba="previa" title="Prévia do Estúdio">${svg("previa")}<span>Prévia</span></button>
       <span class="em-esp"></span>
       <button type="button" data-em-acao="dev" title="Desenvolvimento: 30% conversa, 70% sistema (Alt+2)">${svg("dev")}<span>30/70</span></button>
@@ -182,6 +191,7 @@
       if (a === "atalhos") { ajuda.hidden = false; ajuda.querySelector("button").focus(); return; }
       if (a === "fechar-ajuda") { ajuda.hidden = true; return; }
       if (a === "d6" || a === "cap" || a === "previa") return aba(a);
+      if (a === "cmp") { if (CMP()) CMP().abrir(); else if (raiz.aviso) raiz.aviso("A comparação de versões não está disponível nesta página."); return; }
       if (a === "cheia") { if (doc.fullscreenElement) sairTelaCheia(); else entrarTelaCheia(); return; }
       definir(a, { gesto: true });
     };

@@ -35,6 +35,30 @@
     document.dispatchEvent(new CustomEvent(doD6 ? "d6:rascunho" : "captura:rascunho", { detail: d }));   // aviso para quem quiser ouvir (sem enviar nada)
   }, true);
 
+  // ---- 1b) etapa 6 do D6 (SOL v14): logo depois da mensagem/pedido chega o pacote "anexos" (sol.anexos-d6/1) com a
+  // original, o recorte, a marcada, o áudio e o texto inteiro, com SHA-256 dos bytes. O rascunho troca os anexos que
+  // tinha (só marcada e áudio) pelos do pacote, depois de conferir cada byte. Não para o evento: as pontes do D6 seguem
+  // entregando "d6:anexos" / "captura:anexos" a quem ouvir (encaixe do D8), sem nada duplicado aqui.
+  window.addEventListener("message", (e) => {
+    const m = e.data || {};
+    if (!(m.tipo === "anexos" && (m.origem === "sol-d6" || m.origem === "sol-d6-captura")) || !daFerramenta(e)) return;
+    receberPacote(m.origem === "sol-d6" ? "Marcar alterações" : "Navegar e capturar", m.dados);
+  }, true);
+  async function receberPacote(origem, pk) {
+    const I = window.IntegridadeAnexosD6, u = dono(), p = projeto(); if (!I || !pk || !u || !p) return;
+    const k = chave(u, p), r = lerR(k); if (!r || !r.itens) return;
+    const item = [...r.itens].reverse().find((i) => i.origem === origem && !i.pacote && Date.now() - Date.parse(i.em) < 60000);
+    if (!item) return;
+    const c = await I.conferirPacote(pk).catch(() => ({ ok: false }));
+    if (!c.ok) return aviso("Os anexos da ferramenta não conferiram (SHA-256). O rascunho ficou com os que já tinha; confira antes de enviar.", 10000);
+    const antigos = (item.anexos || []).map((a) => a.nome);
+    const novos = (pk.anexos || []).map((a) => ({ nome: a.nome, dados: a.dados, tipo: a.tipo, sha256: a.sha256 }));
+    item.anexos = novos; item.pacote = { formato: pk.formato, completo: pk.completo !== false, preservados: (pk.preservados || []).length };
+    ler(() => { E.pendentes = E.pendentes.filter((x) => !(x.origem === "d6" && antigos.includes(x.f.name))); if (typeof desenharPendentes === "function") desenharPendentes(); }, null);
+    gravar(k, r); colocar(item);
+    if (pk.completo === false) aviso("Alguns arquivos não puderam seguir e ficaram guardados na ferramenta: " + I.resumoAvisos(pk), 12000);
+  }
+
   function novoRascunho(r) {
     const u = dono(), p = projeto();
     if (!u || !p) return aviso("Abra um projeto para levar a marcação para a conversa.");
@@ -54,7 +78,7 @@
   }
   function paraArquivo(a) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(a.dados || ""); if (!m) return null;
-    const tipo = m[1] || "application/octet-stream", bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const tipo = a.tipo || m[1] || "application/octet-stream", bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
     const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return new File([u8], a.nome, { type: tipo });
   }
@@ -68,13 +92,15 @@
 
   // ---- 2) confirmação efetiva: só quando o Motor aceita o pedido (resposta OK do estudio-motor, acao "pedido") ----
   const fetchOriginal = window.fetch.bind(window);
-  let enviando = null;
+  let emEnvio = 0;   // pedidos ao Motor em andamento
   window.fetch = function (url, opc) {
     const ehPedido = ler(() => /\/functions\/v1\/estudio-motor/.test(String(url && url.url ? url.url : url)) && /"acao"\s*:\s*"pedido"/.test(String((opc && opc.body) || "")), false);
     const pr = fetchOriginal(url, opc);
     if (ehPedido) {
       const u = dono(), p = projeto(), k = u && p ? chave(u, p) : null;
-      pr.then((r) => { if (k && r.ok) confirmar(k); else if (k) falhou(k); }, () => { if (k) falhou(k); });
+      emEnvio++;
+      const fim = () => { emEnvio = Math.max(0, emEnvio - 1); };
+      pr.then((r) => { fim(); if (k && r.ok) confirmar(k); else if (k) falhou(k); }, () => { fim(); if (k) falhou(k); });
     }
     return pr;
   };
@@ -94,12 +120,19 @@
   }, true);
 
   // ---- 3) rascunho pendente volta para a caixa de texto (recarregar, entrar de novo, voltar ao projeto) ----
-  let ultimo = "";
+  // D-3 (SOL v14): a conversa redesenhada (por exemplo, tocar de novo no mesmo projeto) cria outra caixa de texto;
+  // o rascunho volta para ela também, sem repetir o aviso. Durante um envio ao Motor não volta (a caixa foi esvaziada de propósito).
+  let ultimo = "", ultimaCaixa = null;
   function restaurar() {
     const u = dono(), p = projeto(); if (!u || !p) { ultimo = ""; return; }
-    const k = chave(u, p); if (k === ultimo) return; ultimo = k;
-    const r = lerR(k); if (!r || !r.itens || !r.itens.length || !document.getElementById("txt")) return;
+    const t = document.getElementById("txt"); if (!t) return;
+    const k = chave(u, p), mesmaChave = k === ultimo;
+    if (mesmaChave && t === ultimaCaixa) return;
+    if (emEnvio) return;
+    ultimo = k; ultimaCaixa = t;
+    const r = lerR(k); if (!r || !r.itens || !r.itens.length) return;
     r.itens.forEach((i) => { i.noCompositor = true; colocar(i); }); gravar(k, r);
+    if (mesmaChave) return;
     aviso(`Rascunho pendente de ${r.itens.length === 1 ? r.itens[0].origem : r.itens.length + " envios das ferramentas"} de volta na caixa de texto. Ainda não foi enviado.`, 9000);
   }
   let ag = 0;

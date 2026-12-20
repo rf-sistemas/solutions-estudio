@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { join, extname } from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
@@ -45,10 +46,17 @@ async function contexto(usuario, { motorOk = true } = {}) {
     if (u.includes("/functions/v1/estudio-motor")) { c.motor.push(q.postData() || ""); return /"acao"\s*:\s*"pedido"/.test(q.postData() || "") && !c.motorOk ? r.fulfill({ status: 500, json: { erro: "falhou" } }) : r.fulfill({ json: { pedido: null, mensagens: [], versoes: [] } }); }
     if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
     if (u.includes("/rest/v1/")) return r.fulfill({ json: [] });
-    if (/painel/.test(u)) return r.fulfill({ json: { anexo: { id: 9, nome: "anexo", sha256: "abcdef0123456789" } } });
+    if (/painel/.test(u)) {   // como o estudio-painel: SHA-256 dos bytes recebidos; 422 se o sha256 informado não bater
+      const b = JSON.parse(q.postData() || "{}"); if (b.acao !== "anexo_enviar") return r.fulfill({ json: {} });
+      c.anexos = (c.anexos || 0) + 1;
+      const real = createHash("sha256").update(Buffer.from(b.conteudo_base64 || "", "base64")).digest("hex");
+      if (b.sha256 && b.sha256 !== real) return r.fulfill({ status: 422, json: { erro: "sha256 não confere com o conteúdo" } });
+      return r.fulfill({ status: 201, json: { ok: true, anexo: { id: c.anexos, nome: b.nome, sha256: real } } });
+    }
     return r.fulfill({ json: {} });
   });
-  if (usuario) await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("sol_sessao")) sessionStorage.setItem("sol_sessao", JSON.stringify(s)); }, USU[usuario]);
+  // a sessão de teste entra só na 1ª abertura da aba (depois de Sair, a SOL v14 recarrega e mostra a tela de entrada)
+  if (usuario) await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__sessao_teste")) { sessionStorage.setItem("__sessao_teste", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, USU[usuario]);
   return c;
 }
 async function entrar(c, caminho = "/index.html") {
@@ -83,11 +91,11 @@ test("I-1 Sair apaga do aparelho marcações, imagens, áudios, rascunhos e prin
   await p.waitForTimeout(1200); await aba(p, "cap", "captura/index.html");
   await p.evaluate(() => caches.open("sol-compartilhado-v1").then((ch) => ch.put("/aprovacao-visual/captura/compartilhado/zz", new Response("x"))));
   assert.ok((await chavesD6(p)).length >= 1, "havia dados do D6");
-  await p.evaluate(() => { document.getElementById("txt").value = "texto da pessoa A"; sair(""); });
-  await p.waitForTimeout(900);
+  await Promise.all([p.waitForEvent("load"), p.evaluate(() => { document.getElementById("txt").value = "texto da pessoa A"; sair(""); })]);   // v14: Sair recarrega
+  await p.waitForSelector("#login", { state: "visible" }); await p.waitForTimeout(600);
   const r = await p.evaluate(async () => ({ chaves: Object.keys(localStorage).filter((k) => /^sol-d6-|^sol_rascunho_v1:/.test(k)), caches: await caches.keys(),
-    quadros: [D6NoEstudio.quadro.src, CapturaNoEstudio.quadro.src], txt: document.getElementById("txt").value }));
-  assert.deepEqual(r.chaves, []); assert.ok(!r.caches.includes("sol-compartilhado-v1")); assert.deepEqual(r.quadros, ["about:blank", "about:blank"]); assert.equal(r.txt, "");
+    quadros: [window.D6NoEstudio && D6NoEstudio.quadro, window.CapturaNoEstudio && CapturaNoEstudio.quadro].filter(Boolean).length, txt: (document.getElementById("txt") || { value: "" }).value }));
+  assert.deepEqual(r.chaves, []); assert.ok(!r.caches.includes("sol-compartilhado-v1")); assert.equal(r.quadros, 0, "página nova: nenhuma tela do D6 carregada"); assert.equal(r.txt, "");
   await entrarComo(p, "b"); await p.waitForTimeout(900);
   const f = await aba(p, "d6", "prototipo/index.html");
   assert.equal(await f.evaluate(() => SolD6.T.eu), "usuario.b");
@@ -113,21 +121,17 @@ test("I-2 marcações separadas por usuário E projeto: A não aparece em B e vo
   assert.deepEqual(erros, []); await c.close();
 });
 
-test("I-3 print que chegou na tela de entrada: ninguém recebe sozinho; cartão pergunta; Não descarta; Sim abre", async () => {
-  for (const resposta of ["nao", "sim"]) {
-    const c = await contexto(null); const p = await c.newPage();
-    await p.goto(base + "/index.html?compartilhado=printx" + resposta); await p.waitForSelector("#login", { state: "visible" });
-    await p.evaluate((r) => caches.open("sol-compartilhado-v1").then((ch) => ch.put("/aprovacao-visual/captura/compartilhado/printx" + r, new Response("x"))), resposta);
-    await entrarComo(p, "b"); await p.waitForTimeout(1500);
-    assert.doesNotMatch(await p.evaluate(() => CapturaNoEstudio.quadro ? CapturaNoEstudio.quadro.src : ""), /compartilhado=/, "entregue sem perguntar");
-    assert.match(await p.textContent(".ec-cartao"), /Ele é seu\?/);
-    await p.click(resposta === "sim" ? ".ec-sim" : ".ec-nao"); await p.waitForTimeout(800);
-    const r = await p.evaluate(async (r) => ({ src: CapturaNoEstudio.quadro ? CapturaNoEstudio.quadro.src : "", cartao: !!document.querySelector(".ec-cartao"),
-      noCache: !!(await (await caches.open("sol-compartilhado-v1")).match("/aprovacao-visual/captura/compartilhado/printx" + r)) }), resposta);
-    assert.equal(r.cartao, false);
-    if (resposta === "sim") assert.match(r.src, /compartilhado=printxsim/); else { assert.doesNotMatch(r.src, /compartilhado=/); assert.equal(r.noCache, false, "descartado também do cache"); }
-    await c.close();
-  }
+test("I-3 + D-2 (v14) print que chegou na tela de entrada é descartado na hora: ninguém recebe, nem confirmando; aviso depois do login", async () => {
+  const c = await contexto(null); const p = await c.newPage();
+  await p.goto(base + "/index.html"); await p.evaluate(() => caches.open("sol-compartilhado-v1").then((ch) => ch.put("/aprovacao-visual/captura/compartilhado/printx", new Response("x"))));
+  await p.goto(base + "/index.html?compartilhado=printx"); await p.waitForSelector("#login", { state: "visible" }); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => EstudioCompartilhar.pendente()), null, "descartado ainda na tela de entrada");
+  await entrarComo(p, "b"); await p.waitForTimeout(1500);
+  const r = await p.evaluate(async () => ({ src: window.CapturaNoEstudio && CapturaNoEstudio.quadro ? CapturaNoEstudio.quadro.src : "", cartao: !!document.querySelector(".ec-cartao"),
+    noCache: !!(await (await caches.open("sol-compartilhado-v1")).match("/aprovacao-visual/captura/compartilhado/printx")), aviso: document.getElementById("aviso").textContent }));
+  assert.doesNotMatch(r.src, /compartilhado=/); assert.equal(r.cartao, false, "sem cartão 'Ele é seu?'"); assert.equal(r.noCache, false, "apagado do cache");
+  assert.match(r.aviso, /descartado por segurança/);
+  await c.close();
 });
 
 test("I-3 print que chegou com a pessoa A no Estúdio nunca vai para B; print velho (mais de 10 min) não vai para ninguém", async () => {
@@ -136,11 +140,12 @@ test("I-3 print que chegou com a pessoa A no Estúdio nunca vai para B; print ve
   assert.match(await p.evaluate(() => CapturaNoEstudio.quadro.src), /compartilhado=printdea/);
   // simula: chegou com A, mas quem está no Estúdio agora é B
   await p.evaluate(() => sessionStorage.setItem("sol_compartilhado_pendente", JSON.stringify({ id: "printdea2", em: Date.now(), dono: "usuario.a" })));
-  await p.evaluate(() => sair("")); await entrarComo(p, "b"); await p.waitForTimeout(400);
+  await Promise.all([p.waitForEvent("load"), p.evaluate(() => sair(""))]); await p.waitForSelector("#login", { state: "visible" });
+  await entrarComo(p, "b"); await p.waitForTimeout(400);
   await p.evaluate(() => { sessionStorage.setItem("sol_compartilhado_pendente", JSON.stringify({ id: "printdea2", em: Date.now(), dono: "usuario.a" })); EstudioCompartilhar.tentar(); });
   await p.evaluate(() => sessionStorage.setItem("sol_compartilhado_pendente", JSON.stringify({ id: "velho", em: Date.now() - 11 * 60000, dono: null })));
   await p.evaluate(() => EstudioCompartilhar.tentar()); await p.waitForTimeout(300);
-  const r = await p.evaluate(() => ({ src: CapturaNoEstudio.quadro.src, pend: sessionStorage.getItem("sol_compartilhado_pendente"), cartao: !!document.querySelector(".ec-cartao") }));
+  const r = await p.evaluate(() => ({ src: CapturaNoEstudio.quadro ? CapturaNoEstudio.quadro.src : "", pend: sessionStorage.getItem("sol_compartilhado_pendente"), cartao: !!document.querySelector(".ec-cartao") }));
   assert.doesNotMatch(r.src, /printdea2|velho/); assert.equal(r.pend, null); assert.equal(r.cartao, false);
   await c.close();
 });

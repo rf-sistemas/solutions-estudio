@@ -63,11 +63,11 @@ async function aba(p, a, trecho) {
   await p.waitForTimeout(600); return quadro(p, trecho);
 }
 
-test("I-01 SOL v13 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
+test("I-01 SOL v14 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
   const { p, c, erros } = await abrir();
   const r = await p.evaluate(() => ({ v: document.querySelector('meta[name="rf-versao"]').content, abas: [...document.querySelectorAll("#abas button")].map((b) => b.dataset.a), ep: document.body.classList.contains("ep-ativo"), modo: SOL_VISUAL.modo, manifest: !!document.querySelector('link[rel="manifest"]') }));
-  assert.equal(r.v, "13"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
-  assert.ok(r.abas.includes("d6") && r.abas.includes("cap"), "abas Marcar alterações e Navegar e capturar: " + r.abas);
+  assert.equal(r.v, "14"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
+  assert.ok(r.abas.includes("d6") && r.abas.includes("cap") && r.abas.includes("cmp"), "abas Marcar alterações, Navegar e capturar e Comparar versões: " + r.abas);
   const f = await aba(p, "d6", "prototipo/index.html");
   assert.ok(await f.evaluate(() => !!window.SolD6), "D6 carregou dentro da prévia");
   assert.deepEqual(erros, []); await c.close();
@@ -179,6 +179,6 @@ test("I-07 login, senha e conta preservados: a tela de entrada aparece sem sess�
   await p.goto(base + "/index.html?compartilhado=abc123");
   await p.waitForSelector("#login", { state: "visible" });
   const r = await p.evaluate(() => ({ senha: !!document.querySelector('#login input[type="password"]'), cap: !!(window.CapturaNoEstudio && CapturaNoEstudio.quadro), pend: EstudioCompartilhar.pendente(), modo: SOL_VISUAL.modo }));
-  assert.ok(r.senha); assert.equal(r.cap, false, "captura não abre antes do login"); assert.equal(r.pend.id, "abc123", "pedido guardado até o login");
+  assert.ok(r.senha); assert.equal(r.cap, false, "captura não abre antes do login"); assert.equal(r.pend, null, "SOL v14 D-2: sem ninguém conectado o print é descartado na hora");
   assert.equal(r.modo, "fora"); assert.deepEqual(erros, []); await c.close();
 });
