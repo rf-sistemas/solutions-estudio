@@ -100,5 +100,73 @@
   "desde": "2026-12-12T00:00:00Z",
   "fato": "todas as sessões (D1, D3, D5, D7 e threads) agem no GitHub como RFLOGISTICA pelo app do Claude e alcançam todos os repositórios selecionados da conta, inclusive de clientes; o alcance declarado aqui é a política, não o limite técnico",
   "tratamento": "ISOLAMENTO-GITHUB.md (G2 segregação por repositório, G1, G3, G4)"
+ },
+ "equipe": {
+  "_leia": "Equipe da DEV102: os oito desenvolvedores D1 a D8 (Renato, 20/12/2026: 'O D6 existe e atua na aprovação visual do Solutions'). Fonte única para o inventário e as divergências do isolamento (P-4 do parecer D5 8d95dc0). Papel e ramo são o DECLARADO; o comprovado sai do inventário.",
+  "D1": {
+   "agente": "dev1-claude",
+   "papel": "executor",
+   "funcao": "rotina do Estúdio, Central e ponte v2",
+   "ramos": [
+    "claude/d1-*",
+    "entrega/ord-*"
+   ]
+  },
+  "D2": {
+   "agente": "desenvolvedor-2",
+   "papel": "executor",
+   "funcao": "IAP (ia-propria-solutions); bloqueado até decisão do Renato",
+   "ramos": [
+    "marco/*"
+   ]
+  },
+  "D3": {
+   "agente": "desenvolvedor-3",
+   "papel": "auditor",
+   "funcao": "auditoria independente (solutions-tests) e canal direto d3c1",
+   "ramos": [
+    "claude/d3-*"
+   ]
+  },
+  "D4": {
+   "agente": "desenvolvedor-4",
+   "papel": "executor",
+   "funcao": "Joana no Estúdio, autonomia do Maestro e integração com a IAP",
+   "ramos": [
+    "claude/d4-*"
+   ]
+  },
+  "D5": {
+   "agente": "desenvolvedor-5",
+   "papel": "revisor",
+   "funcao": "revisão independente e auditoria das entregas",
+   "ramos": [
+    "claude/d5-*"
+   ]
+  },
+  "D6": {
+   "agente": "desenvolvedor-6",
+   "papel": "executor",
+   "funcao": "aprovação visual do Solutions",
+   "ramos": [
+    "claude/d6-*"
+   ]
+  },
+  "D7": {
+   "agente": "desenvolvedor-7",
+   "papel": "infraestrutura",
+   "funcao": "infraestrutura, automação, registro e isolamento",
+   "ramos": [
+    "claude/d7-*"
+   ]
+  },
+  "D8": {
+   "agente": "desenvolvedor-8",
+   "papel": "executor",
+   "funcao": "Estúdio integral (Demanda 20) e laboratório do Maestro",
+   "ramos": [
+    "claude/d8-*"
+   ]
+  }
  }
 }
