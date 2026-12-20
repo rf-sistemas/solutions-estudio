@@ -1,0 +1,25 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.WfzXI5qNEY:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373015 bytes)
+   fumaca.sh │ PASS F1 sessão do Renato lista os pedidos → 200
+   fumaca.sh │ PASS F2 outro login (não operador) → 403
+   fumaca.sh │ PASS F3 sem login → 401
+   fumaca.sh │ PASS F4 preflight da origem do Estúdio → 204
+   fumaca.sh │ PASS F5 preflight de outra origem → 403
+   fumaca.sh │ PASS F6 outra origem com a sessão do Renato → 403
+   fumaca.sh │ PASS F7 caminho do Motor não existe aqui → 404
+   fumaca.sh │ PASS F8 resposta sem cache e com a origem certa → 1
+   fumaca.sh │ conferir também (SQL, só leitura): select count(*) from estudio_joana.autorizacoes_motor;  → 0
+   fumaca.sh │ fumaça: tudo PASS
+PASS A1 fumaca.sh do pacote contra a função no Deno (ensaio): F1–F8
+PASS A2 anexo vai ao Storage (simulado) por dono · 201 {"anexo":{"sha256":"57c5b0ba802ba3aa9c4ebd11a8ef32d173abc6dd5b3deabb7cd540b66e14edc5","nome":"print.png","tipo":"image/p
+PASS A3 pedido com o anexo vira DEM pela rota do D4 no banco v4 · 201 DEM-20261220-18T4BQNQ
+PASS A4 o Renato acompanha o próprio pedido
+PASS B0 montagem definitiva no ar (wrapper → GitHub, supabase-js 2.49.4)
+PASS B1 chave REAL do Renato: cadastro fictício (assinado com a chave de teste) é recusado · 403 {"erro":"cadastro do projeto agenda sem passkey válida do Renato (não é a passkey fixada); acesso suspenso"}
+PASS B2 a conferência do cadastro foi chamada no banco
+PASS B3 login que não é operador = 403
+PASS B4 sem login = 401
+PASS B5 preflight: Estúdio 204, outra origem 403
+PASS B6 caminho do Motor = 404
+PASS B7 nenhum caminho desconhecido pedido ao Supabase · GET /auth/v1/user, GET /rest/v1/operadores, POST /rest/v1/rpc/estudio_joana
+
+ensaio: tudo PASS

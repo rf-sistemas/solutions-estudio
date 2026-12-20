@@ -18,7 +18,7 @@ await new Promise((ok) => sup.srv.listen(0, "127.0.0.1", ok));
 const SUP = `http://127.0.0.1:${sup.srv.address().port}`;
 let falhas = 0; const ver = (n, ok, info = "") => { console.log((ok ? "PASS " : "FALHA ") + n + (info ? " · " + info : "")); if (!ok) falhas++; };
 async function subir(arquivo, env, marca) {
-  const p = spawn(DENO, ["run", "--node-modules-dir=none", "--allow-net", "--allow-env", "--allow-read", arquivo], { env: { ...process.env, SUPABASE_URL: SUP, SUPABASE_SERVICE_ROLE_KEY: "chave-de-servico-simulada", ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn(DENO, ["run", "--no-lock", "--node-modules-dir=none", "--allow-net", "--allow-env", "--allow-read", arquivo], { env: { ...process.env, SUPABASE_URL: SUP, SUPABASE_SERVICE_ROLE_KEY: "chave-de-servico-simulada", ...env }, stdio: ["ignore", "pipe", "pipe"] });
   let saida = ""; await new Promise((ok, falha) => { const t = setTimeout(() => falha(new Error("deno não subiu: " + saida)), 240000);
     const ler = (d) => { saida += d; if (saida.includes(marca)) { clearTimeout(t); ok(); } }; p.stdout.on("data", ler); p.stderr.on("data", ler); p.on("exit", (c) => falha(new Error("deno saiu " + c + ": " + saida))); });
   return p;

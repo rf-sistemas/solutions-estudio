@@ -31,7 +31,7 @@ O que a função exige antes de a rota rodar:
 |---|---|---|---|---|
 | 0–4 | Renato | Passos 0, 1, 2, 2a, 3, (3a), 4 do ROTEIRO do D4: guarda do Motor, SQL v4, tela de assinatura publicada com o D7, bucket privado `estudio-joana`, cadastro assinado do Renato no projeto `teste`. **Ciência: não.** | o que o D4 indica em cada passo | a do D4 |
 | 5a | D3 | Conferir este commit do D8 e o SHA dos arquivos (`SHA256SUMS`) | parecer | — |
-| 5b | Renato | Criar a função `estudio-joana` no HML com `wrapper-estudio-joana-hml.ts`, `<SHA>` = commit do D8 conferido | fumaça 5 (abaixo) | apagar a função |
+| 5b | Renato | `estudio-joana/implantar.sh <ref> --confirmo` (wrapper já fixado no commit 360bc6a; ver `estudio-joana/LEIA-ME.md`) | `estudio-joana/fumaca.sh` F1–F8 | `estudio-joana/reverter.sh <ref> --confirmo` |
 | 6 | Renato com D7 | Merge do encaixe na SOL (patch sobre a v14) e `data-ligado="1"` no `<script>` do encaixe | selo "Joana · resposta agendada"; Automático vai à Joana | `data-ligado="0"` |
 | 7 | Renato e Joana | Teste assistido §4.1–4.7 do D4 | 0 chamadas ao Motor; cadeia ok | — |
 
