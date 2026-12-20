@@ -6,8 +6,9 @@
 --   drop function pts_hml.d4_finalidade(text, text);   (com d4_central_seguro.sql aplicado, use sql/d4_volta.sql: as 4 funções)
 begin;
 
+-- v16 final (item 6): espaço = só ASCII [ \t\n\r\f\v], igual ao JS (classificar.mjs); antes o JS aceitava NBSP (\s Unicode) e o SQL não
 create or replace function pts_hml.d4_finalidade(p_texto text, p_tipo text) returns text language sql immutable as $$
-  select coalesce(substring(lower(coalesce(p_texto, '')) from '^\s*\[finalidade:\s*([a-z0-9][a-z0-9_-]{0,39})\s*\]'), coalesce(p_tipo, '?')) $$;
+  select coalesce(substring(lower(coalesce(p_texto, '')) from '^[ \t\n\r\f\v]*\[finalidade:[ \t\n\r\f\v]*([a-z0-9][a-z0-9_-]{0,39})[ \t\n\r\f\v]*\]'), coalesce(p_tipo, '?')) $$;
 
 create or replace function pts_hml.d4_fila_classificada(p_agora timestamptz default now())
 returns table (id bigint, codigo text, para text, tarefa text, tipo text, finalidade text, chave text, estado text,

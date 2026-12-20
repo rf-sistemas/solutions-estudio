@@ -58,13 +58,13 @@ for d in h3_rotas h3_sem; do $PSQL -q -c "create database $d template $( [ $d = 
 # ---- H-4: reversão = exatamente as 4 funções, seguindo os cabeçalhos ao pé da letra ----
 cab() { grep -E '^--' "$1" | grep -oE 'drop (function|trigger) [^;]+;' ; }
 hdr=$( (cab "$SQL4/d4_fila_classificada.sql"; cab "$SQL4/d4_central_seguro.sql") | sed 's/if exists //' | sort -u)
-vol=$(grep -oE 'drop function [^;]+;' "$SQL4/d4_volta.sql" | sed 's/if exists //' | sort -u)
+vol=$(grep -oE 'drop function [^;]+;' "$SQL4/d4_volta.sql" | sed 's/if exists //' | grep -v 'd4_ordem_unica()' | sort -u)   # G-3: d4_volta também derruba o gatilho opcional (testado em final.sh)
 [ "$hdr" = "$vol" ] && [ "$(echo "$vol" | wc -l)" = 4 ] && echo "H4-1 os cabeçalhos das duas propostas e sql/d4_volta.sql listam as MESMAS 4 funções" || { echo "H4-1 FALHA"; echo "$hdr"; echo "--"; echo "$vol"; exit 1; }
 lst4() { $PSQL -d "$1" -At -c "select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public') and p.proname not like 'pts_hml_joana%' order by 1"
   $PSQL -d "$1" -At -c "select tgrelid::regclass||' '||tgname||' '||md5(pg_get_triggerdef(oid)) from pg_trigger where not tgisinternal order by 1"; }
 $PSQL -q -c "create database h4_sem template jbase"; $PSQL -q -c "create database h4_volta template jbase"
 for f in d4_fila_classificada d4_central_seguro d4_ordem_unica d4_fila_classificada d4_central_seguro d4_ordem_unica; do $PSQL -d h4_volta -q -v ON_ERROR_STOP=1 -f "$SQL4/$f.sql" >/dev/null 2>&1; done
-$PSQL -d h4_volta -q -v ON_ERROR_STOP=1 -f "$SQL4/d4_ordem_unica_volta.sql" >/dev/null; $PSQL -d h4_volta -q -v ON_ERROR_STOP=1 -f "$SQL4/d4_volta.sql" >/dev/null
+$PSQL -d h4_volta -q -v ON_ERROR_STOP=1 -f "$SQL4/d4_ordem_unica_volta.sql" >/dev/null; $PSQL -d h4_volta -q -v ON_ERROR_STOP=1 -f "$SQL4/d4_volta.sql" >/dev/null 2>&1
 [ -z "$(diff <(lst4 h4_sem) <(lst4 h4_volta))" ] && echo "H4-2 aplicar tudo 2 vezes e voltar (2 + 4 drops) deixa funções E gatilhos idênticos à Central sem as propostas" || { echo "H4-2 FALHA"; diff <(lst4 h4_sem) <(lst4 h4_volta) | head; exit 1; }
 $PSQL -q -c "create database h4_lit template jbase"
 for f in d4_fila_classificada d4_central_seguro; do $PSQL -d h4_lit -q -v ON_ERROR_STOP=1 -f "$SQL4/$f.sql" >/dev/null; done

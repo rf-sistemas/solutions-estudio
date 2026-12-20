@@ -27,7 +27,7 @@ lista() { $PSQL -d "$1" -At -c "select n.nspname||'.'||p.proname||'('||pg_get_fu
 [ -z "$(diff <(lista jbase) <(lista fila_volta))" ] && echo "F-S4 volta = Central sem a proposta, função a função" || { echo "F-S4 FALHA"; exit 1; }
 
 D4_PAINEL="$OUT/painel.json" D4_FILA_SQL="$OUT/fila_sql.json" D4_MINHAS="$OUT/minhas.json" D4_AGORA="$(cat "$OUT/agora")" \
-  node --test --test-reporter=spec "$T/fila.test.mjs" "$T/mcp.test.mjs" "$T/coordenacao.test.mjs" "$T/disparador.test.mjs" 2>&1 | grep -E '^(✔|✖|ℹ (tests|pass|fail|skipped))' | sed -E 's/ \([0-9.]+ms\)$//'
+  node --test --test-reporter=spec "$T/fila.test.mjs" "$T/mcp.test.mjs" "$T/coordenacao.test.mjs" "$T/disparador.test.mjs" "$T/autoria-github.test.mjs" 2>&1 | grep -E '^(✔|✖|ℹ (tests|pass|fail|skipped))' | sed -E 's/ \([0-9.]+ms\)$//'
 
 # ---- Entrega 2/3: ciclo autônomo, retomada, duplicidade, vencimento e continuidade ----
 source "$T/ciclo.sh"

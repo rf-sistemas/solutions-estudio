@@ -16,8 +16,9 @@
 --   acionar_seguro      = acionar_checar oficial precedido da trava por agente + intervalo + sessão em curso (sem virar impedimento);
 --   historico_tarefa    = H-2: TODAS as ordens da tarefa, sem corte de dias nem de 200 linhas, texto inteiro; 'completo' diz se veio tudo;
 --   parecer_autenticado = V-5: a conclusão da ordem do D3 só vale se chegou por registro VÁLIDO do canal direto Ed25519 (d3_registros do D1);
+--   G-5 (v16 final): 'conhecidas' só com origem joana_mcp SEM marca de rotina (decisão humana na conversa); rotina/outra origem → 409;
 --   A-4: sem atalho 'renato.couto' na retomada (o Renato tem a classe reabrir, assinada); A-5: agente sem política = bloqueado nos dois lados.
--- Volta (H-4): as QUATRO funções das duas propostas, nesta ordem — o mesmo arquivo sql/d4_volta.sql:
+-- Volta (H-4 + G-3): sql/d4_volta.sql — derruba antes o gatilho opcional d4_ordem_unica (se aplicado) e depois as QUATRO funções:
 --   drop function public.pts_central_d4(text, jsonb); drop function public.pts_central_fila(jsonb);
 --   drop function pts_hml.d4_fila_classificada(timestamptz); drop function pts_hml.d4_finalidade(text, text);
 begin;
@@ -34,6 +35,11 @@ begin
     perform pg_advisory_xact_lock(hashtext('d4-chave:' || k));   -- duas emissões da mesma chave ao mesmo tempo: a 2ª espera a 1ª
     select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'categoria', x.categoria, 'estado', x.estado) order by x.codigo) into vivas
       from pts_hml.d4_fila_classificada(now()) x where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado');
+    -- G-5 (v16 final): a exceção de conhecidas é decisão HUMANA, caso a caso: só a origem do MCP da Joana (conversa) pode usá-la;
+    -- disparador, laço, rotina ou qualquer outra origem automática nunca a reaproveita
+    if jsonb_array_length(coalesce(p->'conhecidas', '[]'::jsonb)) > 0 and (coalesce(p->>'origem', '') <> 'joana_mcp' or p ? 'rotina') then
+      return jsonb_build_object('status',409,'erro','NÃO EMITIR: a exceção de ordens conhecidas (M-4) é decisão humana e não vale para '
+        || coalesce('a rotina ' || (p->>'rotina'), 'a origem ' || coalesce(p->>'origem','?'))); end if;
     -- v16: a decisão explícita do D1 (M-4, ordens_abertas_conhecidas) continua valendo: só passa se a lista dada for EXATAMENTE a das vivas
     if vivas is not null and coalesce((select jsonb_agg(v->>'codigo' order by v->>'codigo') from jsonb_array_elements(vivas) v), '[]'::jsonb)
          is distinct from coalesce((select jsonb_agg(distinct cx order by cx) from jsonb_array_elements_text(coalesce(p->'conhecidas', '[]'::jsonb)) cx), '[]'::jsonb) then

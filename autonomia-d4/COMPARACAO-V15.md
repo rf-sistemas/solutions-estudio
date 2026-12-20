@@ -16,7 +16,7 @@ Não há conflito de arquivo. As sobreposições são de **regra**.
 | # | Incompatibilidade | Efeito se ligar as duas como estão | Solução |
 |---|---|---|---|
 | I-1 | Chave sem finalidade (D1) | a correção-1 ao D1 e a auditoria ao D3 na mesma tarefa colidem; ordens simultâneas legítimas (prioridade 2) são recusadas | o M-4 do D1 recebe a lista por chave com finalidade (`abertas_chave`) |
-| I-2 | `abertas` conta superada, legado sem validade e vencida | ordens antigas do D3 travam toda emissão nova (o D1 já anotou o risco) | `abertas_chave` só conta **vivas** (pendente válida, em andamento, duplicada, impedida, legado) |
+| I-2 | `abertas` conta superada e legado sem validade (vencida **não** conta: `expira_em > now()`, correção do parecer D5 1e2cc2d) | ordens superadas/antigas do D3 travam emissão nova (o D1 já anotou o risco; X-2 do D5) | `abertas_chave` só conta **vivas** (pendente válida, em andamento, duplicada, impedida, legado) |
 | I-3 | M-4 é conferência no MCP, não trava | duas emissões concorrentes passam as duas (X-1: 201 201) | `emitir_unico` com trava por chave no banco (X-2: 201 409) |
 | I-4 | Ordem ao D3 bloqueado | `avaliar` impede na hora e `minhas` esconde do D3 (C-1) | `emitir_unico` não pede acionamento a agente bloqueado; a ordem fica pendente e visível |
 | I-5 | Saída de `resumoJanela` mudou para o contrato do D3 | o `central-fila.ts` de 8abf33b não usa mais essa saída | v16 entrega a `situacao` crua ao classificador; `resumoJanela` do D1 segue igual |

@@ -28,7 +28,8 @@ export const SILENCIO_MIN = 120;   // recebida/em execução sem fase nova por 2
 const ENCERRADAS = new Set(["concluida", "cancelada", "recusada"]);
 const VIVAS = new Set(["pendente", "acionada", "recebida", "em_execucao", "impedida"]);
 const AVANCO = { pendente: 0, impedida: 0, acionada: 1, recebida: 2, em_execucao: 3 };
-const RE_FIN = /^\s*\[finalidade:\s*([a-z0-9][a-z0-9_-]{0,39})\s*\]/i;
+// v16 final (item 6): espaço só ASCII, idêntico ao SQL d4_finalidade (o \s do JS aceitava NBSP e o do Postgres não → chaves diferentes)
+const RE_FIN = /^[ \t\n\r\f\v]*\[finalidade:[ \t\n\r\f\v]*([a-z0-9][a-z0-9_-]{0,39})[ \t\n\r\f\v]*\]/i;
 
 const ms = (v) => { if (v === null || v === undefined || v === "") return null; const t = Date.parse(v); return Number.isNaN(t) ? null : t; };
 const iso = (t) => (t === null ? null : new Date(t).toISOString().replace(/\.\d+Z$/, "Z"));

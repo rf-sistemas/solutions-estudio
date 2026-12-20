@@ -11,9 +11,10 @@ import { autoriaDaEntrega } from "../coordenacao/autoria.mjs";
 const AGORA = new Date("2026-12-20T23:00:00Z"), T1 = "TSK-20261220-NOITE1", T2 = "TSK-20261220-NOITE2", FORA = "TSK-20261220-FORA00";
 const sitAberta = (fim = "2026-12-21T07:00:00Z", escopo = [T1, T2]) => ({ aberta: { janela: "ORD-20261220-JANELA01", fim, escopo, agentes: { "dev1-claude": 8 } }, saldos: {} });
 const portasFalsas = (sit, extra = {}) => {
-  const log = [];
-  return { log, situacao: async () => (typeof sit === "function" ? sit() : sit), historico: async (t) => ({ ordens: [], historico: { tarefa: t, completo: true, total: 0 } }),
-    retomaveis: async () => [], emitir: async (o) => (log.push("emitir:" + o.tarefa), { status: 201 }), retomar: async () => ({}), vez: vezEmMemoria(() => AGORA.getTime()), ...extra };
+  const log = [], args = [];
+  return { log, args, situacao: async () => (typeof sit === "function" ? sit() : sit), historico: async (t) => ({ ordens: [], historico: { tarefa: t, completo: true, total: 0 } }),
+    retomaveis: async () => [], emitir: async (o) => (log.push("emitir:" + o.tarefa), args.push(o), { status: 201 }), retomar: async () => ({}), vez: vezEmMemoria(() => AGORA.getTime()),
+    interruptor: async () => true, ...extra };
 };
 
 test("D-1 sem janela, janela no fim ou sem escopo: a rodada não faz nada", async () => {
@@ -59,6 +60,30 @@ test("D-7 interruptor: desligado (ou ilegível) = nada acontece, mesmo com janel
   for (const v of [false, null, "sim"]) { const p = portasFalsas(sitAberta(), { interruptor: async () => v }); const r = await rodada(p, { agora: () => AGORA });
     assert.equal(r.executou, false); assert.match(r.motivo, /interruptor/); assert.deepEqual(p.log, []); }
   assert.equal((await rodada(portasFalsas(sitAberta(), { interruptor: async () => true }), { agora: () => AGORA })).executou, true);
+});
+
+// ---------------- v16 final (parecer D3 db9a5df) ----------------
+test("G-2 interruptor AUSENTE, ou que falha ao ler, = desligado (falha fechada); contraprova: presente e true executa", async () => {
+  const sem = portasFalsas(sitAberta()); delete sem.interruptor;
+  const r = await rodada(sem, { agora: () => AGORA }); assert.equal(r.executou, false); assert.match(r.motivo, /ausente/); assert.deepEqual(sem.log, []);
+  const erro = portasFalsas(sitAberta(), { interruptor: async () => { throw new Error("config ilegível"); } });
+  assert.equal((await rodada(erro, { agora: () => AGORA })).executou, false);
+  assert.equal((await rodada(portasFalsas(sitAberta()), { agora: () => AGORA })).executou, true);
+});
+test("G-1 exclusividade com o dono PADRÃO: duas rodadas simultâneas sem dono informado → só uma executa, e a 2ª não solta a vez da 1ª", async () => {
+  const vez = vezEmMemoria(() => AGORA.getTime()); let soltar;
+  const lenta = portasFalsas(sitAberta(), { vez, emitir: () => new Promise((ok) => (soltar = () => ok({ status: 201 }))) });
+  const r1 = rodada(lenta, { agora: () => AGORA, tarefas: [T1] });
+  await new Promise((ok) => setTimeout(ok, 5));
+  const dono1 = vez.estado().dono; assert.match(dono1, /^disparador:[0-9a-f-]{36}$/, "dono único por invocação");
+  const r2 = await rodada(portasFalsas(sitAberta(), { vez }), { agora: () => AGORA });
+  assert.equal(r2.executou, false); assert.equal(vez.estado().dono, dono1, "a 2ª não soltou a vez da 1ª");
+  soltar(); assert.equal((await r1).executou, true); assert.equal(vez.estado().dono, null);
+  assert.equal(await vez.tomar("x", 300), true); assert.equal(await vez.tomar("x", 300), false, "nem o mesmo dono toma duas vezes");
+});
+test("G-5 o disparador emite marcado como rotina (joana_disparador) e SEM a exceção de conhecidas", async () => {
+  const p = portasFalsas(sitAberta()); await rodada(p, { agora: () => AGORA, tarefas: [T1] });
+  assert.equal(p.args[0].rotina, "joana_disparador"); assert.equal("conhecidas" in p.args[0], false);
 });
 
 // ---- V-6: autoria no git (repositório temporário real) ----

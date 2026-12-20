@@ -14,3 +14,5 @@ D4_PSQL="$PSQL" node --test --test-reporter=spec --test-concurrency=1 "$T/noturn
 source "$T/v16.sh"
 # 4ª missão: parecer D3 0316ba8 (H-1..H-4, V-5, item 6, item 8)
 source "$T/quarta.sh"
+# correções finais v16: pareceres D3 db9a5df e D5 1e2cc2d (G-1..G-5, itens 6, 8 e 9; só o delta pós-1014d11)
+source "$T/final.sh"

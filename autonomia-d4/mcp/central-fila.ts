@@ -38,17 +38,24 @@ export async function travaDuplicidade(central: Central, campos: Record<string, 
 /** "central_proximo_passo": o que a Joana deve fazer agora numa tarefa (Joana → D1 → D3 → D1), calculado só do histórico das ordens.
  *  Uma Joana nova, sem memória da conversa anterior, chega ao mesmo passo; repetir a consulta nunca sugere ordem duplicada. */
 export function registrarProximoPasso(reg: Reg, central: Central, z: any, extras: { situacao?: () => Promise<any>; retomaveis?: () => Promise<any[]>;
-  historico?: (tarefa: string) => Promise<any>; autenticidade?: (codigo: string) => Promise<any> } = {}) {
+  historico?: (tarefa: string) => Promise<any>; autenticidade?: (codigo: string) => Promise<any>; autoria?: (entrega: any) => Promise<any> } = {}) {
   reg("central_proximo_passo", "Central do Estúdio (só leitura): para uma tarefa, diz em que etapa do ciclo Joana → D1 → D3 → D1 ela está e o próximo passo da Joana (emitir ao D1, encaminhar ao D3, devolver correção, aguardar, resolver impedimento, levar ao Renato), com a ordem sugerida já com a marca [finalidade: …]. Não emite nada.", {
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/),
   }, async (a: any) => {
     // H-2 (4ª missão): o ciclo é lido INTEIRO por tarefa (historico_tarefa), nunca do painel de 3 dias; sem a porta, proximoPasso falha fechado
     const [painel, sit, ret] = await Promise.all([extras.historico ? extras.historico(a.tarefa) : central("painel", { dias: DIAS_FILA }),
       extras.situacao?.().catch(() => null), extras.retomaveis?.().catch(() => null)]);
-    const opc: any = { saldos: sit?.saldos, retomaveis: ret ?? undefined, autenticidade: {} };
+    const opc: any = { saldos: sit?.saldos, retomaveis: ret ?? undefined, autenticidade: {}, autoria: {} };
     let p: any = proximoPasso(painel, a.tarefa, new Date(), opc);
-    if (p.acao === "conferir" && p.conferir?.tipo === "autenticidade" && extras.autenticidade) {   // V-5
-      opc.autenticidade[p.conferir.codigo] = await extras.autenticidade(p.conferir.codigo); p = proximoPasso(painel, a.tarefa, new Date(), opc); }
+    // V-5 (autenticidade no canal direto) e V-6 (autoria pela API do GitHub, v16 final): consulta a porta e recalcula, no máximo 2 vezes;
+    // sem a porta, o passo fica "conferir" (a Joana não encaminha ao D3 sem a conferência). A porta falha fechado → pedir_decisao.
+    for (let i = 0; i < 2 && p.acao === "conferir"; i++) {
+      const c = p.conferir;
+      if (c?.tipo === "autenticidade" && extras.autenticidade) opc.autenticidade[c.codigo] = await extras.autenticidade(c.codigo);
+      else if (c?.tipo === "autoria" && extras.autoria) opc.autoria[c.entrega.commit] = await extras.autoria(c.entrega).catch((e: any) => ({ verificado: false, d3: null, motivo: String(e?.message ?? e) }));
+      else break;
+      p = proximoPasso(painel, a.tarefa, new Date(), opc);
+    }
     return p;
   });
 }
