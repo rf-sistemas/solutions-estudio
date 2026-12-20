@@ -8,7 +8,7 @@ Substitui o `CONTRATO-CENTRAL-IAP-1.1.0.md` da rev. 2 (`f813113`), que usava o r
 | | **CENTRAL-IAP/1.1.0** | **CENTRAL-IAP/1.2.0** |
 |---|---|---|
 | Central | OD017 rev. 1 (`96b0cb7`) — **não vai ao HML** | OD017 rev. 2/3 (`f813113` + esta) |
-| Cliente que a implementa | IAP v0.1.27 (`d9be5f1`) | nenhum ainda (D2: adaptações do §2) |
+| Cliente que a implementa | IAP v0.1.27 (`d9be5f1`) | **IAP v0.1.29** (código `919d988`, marco `037729f`), homologada pelo D3 em `a39837f` (compatível inclusive na reabertura, em laboratório contra o SQL real). A semântica já estava na v0.1.28 sob o rótulo 1.1.0 |
 | Rodada de um terminal | **por tempo**: vale para a rodada atual o terminal com `gravado_em > reaberta_em` | **declarada** no texto: `r<N>`; sem `r<N>` = r0 |
 | Formato do terminal | `[MAESTRO/1 <tipo>] <ORD> <MEV-…>` | `[MAESTRO/1 <tipo>] <ORD> r<N> <MEV-…>` |
 | Terminal de rodada anterior chegando atrasado | pode ser contado como da rodada nova (N-2 do D3) | 409 `rodada_vencida`, nada grava |
@@ -75,7 +75,7 @@ Consolidam o §4 do parecer D3 `ce9f97b`:
 5. **Respostas novas**: tratar como na tabela 1.4, inclusive a ressalva do `rodada_ausente`.
 6. **Rodada fixada no início da execução**: N vem de `minhas` ou da fase `recebida` daquela execução. Se uma fase posterior devolver
    `rodada` diferente, PARAR sem publicar.
-7. **Diário/livro com a rodada**: manter `código#rN` e o ramo `-rN`; não reaproveitar pendente de rodada anterior.
+7. **Diário/livro com a rodada**: livro `código#rN`; a entrega fica no **ramo da ordem** `entrega/<ordem>` (exigência M8 do MAESTRO/1), com **um arquivo por rodada** (`…-rN`) — nunca um ramo por rodada (a v0.1.27 usava `entrega/<ord>-rN`; corrigido na v0.1.28). Não reaproveitar pendente de rodada anterior.
 8. **Conferir o contrato declarado pela Central**: executar ordem com `reaberturas > 0` só se `cfg.contrato` = `CENTRAL-IAP/1.2.x` **e** o
    `contrato` de `minhas` for `CENTRAL-IAP/1.2.x`. Em qualquer outra combinação → volta manual. Se `minhas` não trouxer `contrato`, a
    Central é 1.0 ou 1.1.
@@ -88,6 +88,9 @@ Até as adaptações estarem feitas e auditadas pelo D3:
 - **não usar `reabrir` em ordem do D2.**
 
 ## 3. Compatibilidade
+- **Reversão com ordem reaberta (O-B do D3 `a39837f`):** não voltar a Central para 1.0 (`od017_cen_volta.sql`) enquanto houver ordem com
+  `reaberturas > 0` recebida ou em execução: um pendente r≥1 já assinado seria reenviado com `r<N>` a uma Central que não o entende.
+  Antes da volta: nenhuma ordem reaberta em execução (conferir em `minhas`), ou cancelá-las com a classe assinada `cancelar`.
 - **1.0 → 1.2, cliente 1.0 sem reabertura (uso de hoje):**
   - o terminal sem `r<N>` vale r0 e entra;
   - o 409 `duplicado` cai no 409 comum (relê e adota);

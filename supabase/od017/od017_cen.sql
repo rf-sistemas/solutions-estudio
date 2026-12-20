@@ -6,6 +6,8 @@
 --   CEN-2  public.pts_api op 'tarefa' (base: pts_hml_v5_1.sql) — eventos completos numa leitura só: eventos_total, eventos_completos, paginado=false
 --   CEN-3  public.pts_central op 'minhas' (base: pts_hml_v5_10_central_impedimentos.sql) — reaberturas, reaberta_em, reabertura por ordem;
 --          op 'fase' devolve também a rodada atual da ordem
+--   rev. 4 (pareceres D3 fd4149f e a39837f): N-4 travas FOR NO KEY UPDATE (sem impasse com o ciclo da Central); N-1b portão sobre o texto
+--          normalizado (invisíveis fora + NFKC); D-1 contrato (cliente IAP v0.1.29; ramo da ordem + arquivo por rodada)
 --   rev. 3 (parecer D3 ce9f97b): C-1 'minhas' e 'fase' declaram contrato CENTRAL-IAP/1.2.0; N-3 reabrir/cancelar travam tarefa→ordem;
 --          N-1 marca com espaço/maiúscula fora do lugar no início da nota → 422 terminal_invalido
 --   C13-d  semântica oficial: reabrir devolve a MESMA ordem a pendente numa rodada nova; terminal de rodada anterior não vale para a nova
@@ -28,12 +30,14 @@ revoke all on function pts_hml._od017_rodada(text) from public, anon, authentica
 create or replace function pts_hml.registrar_evento(p_emissor text, p_tarefa text, p_seq int, p_por text, p_em timestamptz, p_evento jsonb, p_corpo_sha text)
 returns jsonb language plpgsql as $$
 declare e pts_hml.emissores; t pts_hml.tarefas; ex pts_hml.eventos; v_tipo text := p_evento->>'tipo'; para text; v_seq int;
-  humano boolean; orq boolean; term text[]; rod jsonb; dup int; dup_tipo text; r_atual int; r_decl int; ordt pts_hml.ordens; teto numeric := (pts_hml.cfg('teto_usd_tarefa'))::text::numeric;
+  humano boolean; orq boolean; term text[]; v_norm text; rod jsonb; dup int; dup_tipo text; r_atual int; r_decl int; ordt pts_hml.ordens; teto numeric := (pts_hml.cfg('teto_usd_tarefa'))::text::numeric;
   janela int := (pts_hml.cfg('janela_relogio_min'))::text::int; res text; usd numeric; auditor boolean; ent jsonb;
 begin
   select * into e from pts_hml.emissores where id = p_emissor and ativo;
   if e.id is null then return jsonb_build_object('status',403,'erro','emissor inativo'); end if;
-  select * into t from pts_hml.tarefas where id = p_tarefa for update;          -- trava: um evento por vez por tarefa
+  -- N-4 (parecer D3 fd4149f): FOR NO KEY UPDATE — continua um evento por vez por tarefa (exclusiva entre si), mas não espera o KEY SHARE
+  --   que o ciclo da Central pega pela FK (insert em decisoes/ordem_atividade): sem o ciclo ordem→tarefa × tarefa→ordem, sem impasse.
+  select * into t from pts_hml.tarefas where id = p_tarefa for no key update;   -- trava: um evento por vez por tarefa
   if t.id is null or not t.projeto = any (e.projetos) then return jsonb_build_object('status',404,'erro','tarefa não encontrada'); end if;
   -- ator: só os agentes do próprio emissor; humano só pelo emissor do operador e só quem está na lista de humanos (E-N6)
   humano := e.pode_humano and not (p_por = any (e.agentes));
@@ -137,11 +141,18 @@ begin
   -- A trava da tarefa (já existente) e a trava da linha da ordem (nova, a mesma que o reabrir e as fases usam) serializam tudo.
   -- N-1 (parecer D3 ce9f97b): a marca é reconhecida também com espaço/tab/quebra antes, dentro ou logo depois dela, e sem distinguir
   --   maiúsculas; qualquer variante fora do formato exato é recusada (422 terminal_invalido) em vez de entrar como nota comum.
-  if v_tipo = 'nota' and (p_evento->>'texto') ~* '^[[:space:]\u00a0\u200b\ufeff]*\[[[:space:]]*MAESTRO[[:space:]]*/[[:space:]]*1[[:space:]\u00a0]+(entrega|impedimento)[[:space:]]*\]' then
+  -- N-1b (parecer D3 fd4149f): o portão olha o texto NORMALIZADO — sem caracteres invisíveis (formatação, largura zero, BOM, seletores) e em
+  --   NFKC (colchetes e espaços de largura total, NBSP etc. viram os comuns). Qualquer variante da marca no início cai no portão; o formato
+  --   exato continua conferido no texto ORIGINAL (term abaixo), então a variante recebe 422 em vez de entrar como nota comum.
+  if v_tipo = 'nota' then
+    v_norm := normalize(regexp_replace(coalesce(p_evento->>'texto', ''),
+      '[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]', '', 'g'), NFKC);
+  end if;
+  if v_tipo = 'nota' and v_norm ~* '^[[:space:]]*\[[[:space:]]*MAESTRO[[:space:]]*/[[:space:]]*1[[:space:]]+(entrega|impedimento)[[:space:]]*\]' then
     term := regexp_match(p_evento->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})( r(0|[1-9][0-9]{0,2}))? (MEV-[0-9a-f]{24})(\s|$)');
     if term is null then
       return jsonb_build_object('status',422,'terminal_invalido',true,'erro','terminal MAESTRO/1 fora do formato "[MAESTRO/1 <tipo>] <ORD> r<N> <MEV-…>": nada gravado'); end if;
-    select * into ordt from pts_hml.ordens where ordem_id = term[2] and tipo <> 'controle' for update;
+    select * into ordt from pts_hml.ordens where ordem_id = term[2] and tipo <> 'controle' for no key update;   -- N-4
     if ordt.id is null then
       return jsonb_build_object('status',422,'ordem_invalida',true,'ordem',term[2],'erro','R-4: a ordem ' || term[2] || ' não existe na Central: nada gravado'); end if;
     if ordt.tarefa is distinct from p_tarefa then
@@ -381,8 +392,8 @@ begin
       if ref.id is null then return jsonb_build_object('status',404,'erro','ordem referida inexistente'); end if;
       -- N-3 (parecer D3 ce9f97b): dois reabrir/cancelar concorrentes da mesma ordem passavam os dois. Agora trava na MESMA ordem do
       --   registrar_evento (tarefa, depois ordem) e relê a ordem já travada: o segundo vê o estado novo e recebe 409. Sem ciclo de impasse.
-      perform 1 from pts_hml.tarefas where id = ref.tarefa for update;
-      select * into ref from pts_hml.ordens where id = ref.id for update;
+      perform 1 from pts_hml.tarefas where id = ref.tarefa for no key update;     -- N-4: mesmas travas, compatíveis com o KEY SHARE do ciclo
+      select * into ref from pts_hml.ordens where id = ref.id for no key update;
       if q->>'emissor' <> 'renato.couto' and coalesce(ref.emissor_ord,'') <> q->>'emissor' then return jsonb_build_object('status',403,'erro','só o Renato mexe em ordem de outro emissor'); end if;
       if q->>'classe' = 'reabrir' and ref.estado <> 'impedida' then return jsonb_build_object('status',409,'erro','reabrir só ordem impedida (está ' || ref.estado || ')'); end if;
       if q->>'classe' = 'cancelar' and ref.estado in ('concluida','cancelada','recusada') then return jsonb_build_object('status',409,'erro','ordem já encerrada (' || ref.estado || ')'); end if;

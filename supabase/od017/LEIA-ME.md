@@ -1,5 +1,7 @@
 # OD017 · Central × IA própria — CEN-1, CEN-2, CEN-3 e C13-d (D1, 20/12/2026) — rev. 2 (parecer D3 `6b18931`)
 
+> **Rev. 4 (pareceres D3 `fd4149f` e `a39837f`):** N-4, N-1b e D-1 tratados; ver a seção "Rev. 4" no fim. R-1..R-4, C-1, N-1 e N-3 não mudaram.
+>
 > **Rev. 3 (parecer D3 `ce9f97b`):** C-1, N-3 e N-1 tratados; ver a seção "Rev. 3" no fim. O contrato agora é
 > **`CONTRATO-CENTRAL-IAP-1.2.0.md`** (substitui o arquivo 1.1.0 da rev. 2, `f813113`, preservada). R-1..R-4 (rev. 2) não mudaram.
 > CEN-2 não mudou: a definição de `pts_api` é byte a byte a da `96b0cb7`, aprovada pelo D3.
@@ -58,6 +60,7 @@ Enquanto isso, a orientação da Joana continua: não usar `reabrir` em ordem do
 ## Aplicar e voltar (dependem do Renato)
 - Ida: `supabase/od017/od017_cen.sql`, uma transação. Depois, conferir `minhas` e `GET tarefa` com os campos novos.
 - Volta: `supabase/od017/od017_cen_volta.sql` recoloca as 3 definições vigentes **byte a byte** e remove a auxiliar. A volta é idempotente.
+  **Antes da volta (O-B):** nenhuma ordem com `reaberturas > 0` recebida ou em execução (ver contrato §3).
 - A Edge `pts-hml` não muda: ela repassa `minhas` e a tarefa como vêm.
 
 ## Rev. 2 — correções do parecer D3 `6b18931` (só `od017_cen.sql`; a volta não muda)
@@ -77,3 +80,10 @@ Até o D2 adotar a 1.2.0, continua valendo não usar `reabrir` em ordem do D2.
 | N-3 | `reabrir`/`cancelar` liam a ordem sem trava: dois concorrentes passavam e a rodada pulava de 0 para 2 | travam a tarefa e depois a ordem (mesma sequência da nota terminal, sem impasse) e releem a ordem já travada; o segundo vê o estado novo → 409 |
 | N-1 | variantes da marca no início (espaço/tab/quebra antes ou depois, minúsculas) gravavam como nota comum | variante da marca no início → 422 `terminal_invalido`, de qualquer autor. Citação no meio e textos que não são a marca seguem notas comuns |
 `pts_api` (CEN-2) e a volta continuam iguais. R-1..R-4 continuam como na rev. 2.
+
+## Rev. 4 — pendências do D1 nos pareceres D3 `fd4149f` (Central rev. 3) e `a39837f` (IAP v0.1.29) (só `od017_cen.sql` e documentos; a volta não muda)
+| # | Achado D3 | Correção |
+|---|---|---|
+| N-4 | impasse entre o ciclo da Central (`central_ciclo`: ordem → tarefa por KEY SHARE das FKs) e o `reabrir`/nota terminal (tarefa → ordem por `FOR UPDATE`) | as travas da tarefa e da ordem no `registrar_evento` e no `reabrir`/`cancelar` passam a `FOR NO KEY UPDATE`: continuam exclusivas entre si (um evento por vez; reabrir × terminal serializados), mas não esperam o KEY SHARE do ciclo — sem ciclo de espera, sem impasse |
+| N-1b | ZWSP dentro da marca, colchetes de largura total e NBSP depois passavam como nota comum | o portão olha o texto normalizado (invisíveis removidos + NFKC); o formato exato continua conferido no original → 422 `terminal_invalido` |
+| D-1 | contrato §0 dizia "nenhum cliente" e §2.7 mandava "ramo `-rN`" | §0: IAP v0.1.29 (`919d988`/`037729f`, homologada em `a39837f`); §2.7: ramo da ordem + um arquivo por rodada; §3: O-B (não voltar com ordem reaberta em execução) |
