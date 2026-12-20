@@ -49,3 +49,7 @@ body.embutido .compor .caixa{padding:4px 8px}
 body.embutido .chathead{padding:6px 8px}
 @media (max-width:1280px){.mosaico{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.mosaico{grid-template-columns:1fr}}
+/* mensagens com hashes longos (sha256 de anexos do D6) quebram dentro do balão */
+.m{overflow-wrap:anywhere}
+/* tablet em retrato estreito (ex.: 800 px): topo cabe inteiro, sem cortar o avatar */
+@media (max-width:900px){.top .proto{display:none}#btCheia .txt{display:none}.motor span{display:none}}

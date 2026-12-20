@@ -1,8 +1,0 @@
-PASS C12 pedido com imagem, texto e áudio; projeto divergente exige confirmação; nunca publica
-PASS C13 barra móvel (arrastar, inclusive sobre sistema isolado), presa na área, gruda na borda, oculta e volta (H), posição guardada
-PASS C14 computador 1440: sem textos cortados
-PASS C15 tablet Samsung (800×1280, toque, densidade 2): barra compacta, toque desenha, captura em pixels reais
-PASS C16 Estúdio (prévia integrada SOL v11): “Abrir o sistema publicado” abre dentro, isolado; captura vai para Marcar alterações; pedido entra na conversa
-PASS C17 nenhum erro de JavaScript em toda a execução
-
-17/17 PASS

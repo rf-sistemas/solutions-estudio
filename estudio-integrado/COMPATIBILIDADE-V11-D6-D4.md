@@ -1,6 +1,6 @@
 # Compatibilidade da versão integrada com a SOL v11, o D6 e o D4 (Demanda nº 20, aprovação visual, D8)
 
-Base conferida: SOL v11 publicada no `main` @**418354e** · D6 @**e94c52e**, atualizado no complemento para a etapa 4 @**1505aae** (seção 5) (`claude/d6-aprovacao-visual`) · D4 @**c047563** (`claude/d4-joana-estudio-maestro`). Não há commit do D4 posterior ao c047563 em nenhum ramo do repositório (conferido em 20/12/2026, 17:40 UTC).
+Base conferida: SOL v11 publicada no `main` @**418354e** · D6 @**e94c52e**, atualizado para a etapa 4 @**1505aae** (seção 5) e para o código definitivo @**1922bd5** com o guia @**a8471a0** (seção 6) (`claude/d6-aprovacao-visual`) · D4 @**c047563** (`claude/d4-joana-estudio-maestro`). Não há commit do D4 posterior ao c047563 em nenhum ramo do repositório (conferido em 20/12/2026, 17:40 UTC).
 Nenhum arquivo do D4, D6 ou D7 foi alterado. Sem merge, implantação ou despesa.
 
 ## 1. SOL v11 @418354e
@@ -78,3 +78,23 @@ Conferido em 20/12/2026. Os topos dos ramos continuam: `main` 418354e, D6 1505aa
 **Adaptações feitas só do lado do D8:** `encaixe-d6.js` carrega também `captura-no-estudio.js` (opcional, ainda com `?d6=1`); `estudio-integrado.js` fornece o `E` de leitura, mostra o link “Abrir o sistema publicado” (aponta para o sistema fictício do D6) e transforma as imagens do pedido em anexos reais; `bin/montar-previa.mjs` monta a prévia com os arquivos do D6 em 1505aae, conferindo o hash de cada um.
 
 **Limites (do próprio D6):** Chrome sem interface não captura a aba de verdade (o teste usa imagem sintética); Android não tem captura de aba, então no tablet vale o print; o áudio do pedido fica no D6 até haver armazenamento por demanda (pedido ao D4, L8). Na integração definitiva, o `E` passa a ser o da própria SOL e a linha do `sol-v11-captura.patch` é aplicada pelo D7, depois da aprovação visual.
+
+## 6. Compatibilidade final: D6 1505aae → 1922bd5 (guia consolidado a8471a0)
+
+Conferido em 20/12/2026. Topos: `main` 418354e, D6 a8471a0 (código igual ao 1922bd5; o a8471a0 só muda documentos e saídas), D4 c047563.
+
+**Delta do D6:** só a pasta `captura/`. Novos `manifest.webmanifest` (share_target), `sw-compartilhar.js` e `icones/`; `index.html` ganhou a folha “Trazer o print”, os botões Colar, Áudio e Pedido na barra, “Marcar a imagem inteira” e “Recortar e marcar”, perfil do aparelho (computador, 2 em 1, tablet) e palma por 2 s; `captura-core.js` ganhou `perfilEquipamento`, `tocarRisca` e `desfez`; `captura-no-estudio.js` só acrescenta `clipboard-read; clipboard-write` no quadro. Marcação, ponte da marcação e adaptador do D8 não mudaram.
+
+| Ponto pedido | Resultado na interface integrada | Prova |
+|---|---|---|
+| 1. Print compartilhado no Android | rota do D6 funciona servida pela prévia: o print chega por `Compartilhar → Solutions`, abre no recorte, com o texto, e não sai do aparelho. **No Estúdio instalado** o share_target precisa ir para o manifest e o service worker da raiz, decisão do D7 (`ENTREGA-D7.md` do D6); o D8 não cria manifest nem service worker para não repetir. Até lá, o print compartilhado abre na página da captura, fora da conversa. | E16, foto 15 |
+| 2. Colagem e importação | folha “Trazer o print” com as rotas do aparelho; print colado abre no recorte; “Marcar a imagem inteira” cria a revisão CAP na marcação do D6 com o SHA-256 do print | E14, fotos 11 e 12 |
+| 3. Barra móvel e ferramentas | Colar, Áudio e Pedido presentes; a barra fica inteira dentro da área do sistema, oculta e volta; compacta no painel estreito | E14, E15 |
+| 4. Pedido e anexos | pedido com print e áudio vira UMA mensagem da fila: print como anexo (SHA-256 igual), áudio indicado no texto; limites iguais (10 anexos, 25 MB); nada aprova nem publica | E14, foto 13 |
+| 5. Painéis existentes (D7) | com os painéis (padrão) em tablet 800×1280 com toque e sem painéis (`?paineis=0`) no computador: aba ativa, sistema isolado, quadro e barra inteiros | E09, E10, E15, foto 14 |
+
+**Testes:** D8 e2e 16/16 (E14–E16 novos), integrado 15/15, fluxo 22/22, mutações 16/16 e 14/14, simulação 100/100, e2e da missão 1 10/10. D6 em 1922bd5 contra o núcleo do D8: integração 8/8, núcleo e captura 43/43, e2e da captura 22/22 (`saidas/d6-1922bd5-*.txt`).
+
+**Ajustes só do D8:** prévia montada com os arquivos do D6 em 1922bd5 (conferido igual ao a8471a0), incluindo manifest, service worker e ícones; hashes longos quebram dentro do balão da conversa; topo cabe no tablet de 800 px; nome do anexo sem extensão duplicada.
+
+**Continua aberto:** share_target no manifest da raiz (D7); áudio guardado por demanda (D4, L8); testes reais P-01 e P-02 com o Renato (Galaxy Tab e Dell 2 em 1); integração definitiva depois da aprovação.

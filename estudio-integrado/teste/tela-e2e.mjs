@@ -14,7 +14,7 @@ const RAIZ = resolve(AQUI, "../..");
 const IMG = process.argv.includes("--imagens") ? resolve(process.argv[process.argv.indexOf("--imagens") + 1]) : null;
 const PREVIA = mkdtempSync(join(tmpdir(), "d20-previa-"));
 execFileSync("node", [join(RAIZ, "estudio-integrado/bin/montar-previa.mjs"), PREVIA], { stdio: "ignore" });
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json" };
+const TIPOS = { ".webmanifest": "application/manifest+json", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json" };
 const srv = createServer((q, r) => { const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)); const f = join(PREVIA, p); if (!f.startsWith(PREVIA) || !existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TIPOS[extname(f)] || "application/octet-stream" }); r.end(readFileSync(f)); });
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${srv.address().port}/estudio-integrado/index.html`;
@@ -193,7 +193,7 @@ try {
     ok(a.aprovadas === 10 && a.duplicados === 0 && a.cruzados === 0 && a.mensagensCruzadas === 0 && a.cadeia.ok && a.conectados === 11 && a.publicadas === 0, JSON.stringify(a));
     writeFileSync(join(RAIZ, "estudio-integrado/saidas/roteiro-10-pessoas.txt"), logTxt + "\n\nAUDITORIA FINAL\n" + JSON.stringify(a, null, 1) + "\n");
   });
-  await caso("E12 marcação do D6 (etapa 4 @1505aae; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
+  await caso("E12 marcação do D6 (código definitivo @1922bd5; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
     await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1", 2500);
     ok(await js(`return EncaixeD6.situacao.carregado && !!window.AdaptadorD8 && !!window.D6NoEstudio`), "D6 não carregou: " + await js(`return JSON.stringify(EncaixeD6.situacao)`));
     ok(await js(`return typeof EncaixeD6.traduzir === "undefined"`), "tradução própria ainda existe");
@@ -203,7 +203,7 @@ try {
     await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("botão maior aqui") && c.texto.includes("sha256:"))`, "mensagem do D6 na conversa");
     const s = await srvEstado(); ok(s.conversas.filter((c) => c.texto.includes("botão maior aqui")).length === 1, "duplicou");
     ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
-  });  await caso("E13 navegar e capturar (D6 etapa 4 @1505aae): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica", async () => {
+  });  await caso("E13 navegar e capturar (D6 @1922bd5): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica", async () => {
     await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1&aba=previa", 3000);
     ok(await js(`return EncaixeD6.situacao.captura && !!window.CapturaNoEstudio`), "ponte da captura não carregou");
     ok(await js(`return [...document.querySelectorAll("#abas button")].map(b=>b.dataset.a).join().startsWith("d6,cap")`), "abas do D6");
@@ -228,6 +228,80 @@ try {
     ok(m.anexos[0].sha256 === createHash("sha256").update(RECORTE).digest("hex"), "SHA-256 do anexo"); ok(m.texto.includes(h), "hash da captura no texto");
     ok(s.conversas.filter((c) => c.texto.includes("Botão de check-in maior")).length === 1, "duplicou");
     ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
+  });
+
+  // ---- D6 código definitivo @1922bd5 (delta 1505aae → 1922bd5): colar/importar, barra nova, pedido com anexos, painéis e Android ----
+  const CAPW = `const W=document.querySelector(".cap-quadro iframe").contentWindow, D=W.document, $c=(i)=>D.getElementById(i);`;
+  async function abrirCaptura(q = "") {
+    await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1&aba=previa" + q, 3000);
+    await clicar('#devc a[href*="sistema-exemplo"]');
+    await ate(`${CAPW} return !!(W.SolCaptura && W.SolCaptura.pronto && W.SolCaptura.T.url.includes("sistema-exemplo"))`, "captura pronta dentro do Estúdio");
+    await espera(600);
+  }
+  const capPrint = async () => { const r = JSON.parse(await js(`const o=document.querySelector(".cap-quadro iframe"), a=o.getBoundingClientRect(), b=o.contentWindow.document.getElementById("sis").getBoundingClientRect(); return JSON.stringify({x:a.x+b.x,y:a.y+b.y,width:b.width,height:Math.min(b.height,a.height-b.y)})`));
+    return Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 } })).result.data, "base64"); };
+
+  await caso("E14 D6 @1922bd5 no Estúdio: barra com Colar/Áudio/Pedido presa no painel; folha “Trazer o print”; print colado abre no recorte e vai inteiro para a marcação (CAP, SHA-256 conferido); pedido com print e áudio vira UMA mensagem com anexo; nada publica", async () => {
+    await abrirCaptura();
+    // 3. barra móvel e ferramentas
+    ok(await js(`${CAPW} return ["btColar","btAudioB","btPedidoB","btCapturar","btRegiao","btPrint"].every(i=>$c(i) && $c(i).getClientRects().length)`), "botões novos da barra");
+    ok(await js(`${CAPW} const b=$c("barra").getBoundingClientRect(), p=$c("palco").getBoundingClientRect(); return b.left>=p.left && b.right<=p.right+0.5 && b.top>=p.top && b.bottom<=p.bottom+0.5`), "barra fora da área do sistema");
+    ok(await js(`${CAPW} W.SolCaptura.ocultarBarra(true); const m=$c("mini").getClientRects().length===1 && !$c("barra").getClientRects().length; W.SolCaptura.ocultarBarra(false); return m && $c("barra").getClientRects().length===1`), "ocultar e mostrar a barra");
+    const PRINT = await capPrint(), b64 = PRINT.toString("base64");
+    // 2. colagem e importação: folha com as rotas do aparelho
+    ok(await js(`${CAPW} W.SolCaptura.T.aposPrint={}; W.SolCaptura.abrirFolhaPrint(""); return $c("mPrint").classList.contains("vis") && /computador|2 em 1|tablet/.test($c("mPrintPerfil").textContent) && !!$c("zonaColar")`), "folha Trazer o print");
+    await foto("11-trazer-print-no-estudio");
+    const antes = await js(`const w=document.querySelector(".d6-quadro iframe")?.contentWindow; return w && w.SolD6 ? Object.keys(w.SolD6.T.revs).filter(k=>k.startsWith("CAP-")).length : 0`);
+    await js(`${CAPW} const bin=Uint8Array.from(atob(${JSON.stringify(b64)}),c=>c.charCodeAt(0)); const dt=new W.DataTransfer(); dt.items.add(new W.File([bin],"print.png",{type:"image/png"})); $c("zonaColar").focus(); D.dispatchEvent(new W.ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true})); return 1`);
+    await ate(`${CAPW} return $c("mCap").classList.contains("vis") && !$c("mRegAcoes").classList.contains("oculto") && !$c("mPrint").classList.contains("vis")`, "print colado abre no recorte");
+    ok(await js(`${CAPW} return W.SolCaptura.T.captura.largura>0 && W.SolCaptura.T.captura.metodo==="print"`), "imagem colada");
+    await foto("12-print-colado-no-recorte");
+    await js(`${CAPW} $c("mRegInteira").click(); return 1`);
+    const hEsperado = "sha256:" + createHash("sha256").update("data:image/png;base64," + b64).digest("hex");
+    await ate(`const w=document.querySelector(".d6-quadro iframe")?.contentWindow; if(!(w && w.SolD6)) return false; const k=Object.keys(w.SolD6.T.revs).filter(k=>k.startsWith("CAP-")).find(k=>JSON.stringify(w.SolD6.T.revs[k].estado).includes(${JSON.stringify(hEsperado)})); return !!k && document.body.classList.contains("d6-ativo")`, "print colado na marcação do D6 (revisão CAP com o SHA-256 do print)");
+    // 4. pedido com anexos (print + áudio), enviado pelo botão do próprio D6
+    await js(`CapturaNoEstudio.abrir(); return 1`); await espera(500);
+    const AUD = "data:audio/webm;base64,GkXfowEAAAAAAAAfQoaBAUL3gQFC8oEEQvOBCEKChHdlYm1Ch4EEQoWBAhhTgGcBAAAAAAAAAA==";
+    const r = await js(`${CAPW} const T=W.SolCaptura.T, CT=W.CapturaTela; const dp="data:image/png;base64,"+${JSON.stringify(b64)};
+      T.anexos=[{tipo:"print",nome:"print.png",dados:dp,hash:await CT.sha256(dp),largura:10,altura:10},{tipo:"audio",nome:"Áudio",dados:${JSON.stringify(AUD)},hash:await CT.sha256(${JSON.stringify(AUD)}),duracao:2}];
+      $c("txt").value="Aumentar o botão Ver clientes"; $c("btEnviar").click(); await new Promise(r=>setTimeout(r,300)); return JSON.stringify({det:T.deteccao&&T.deteccao.fonte, enviados:T.enviados.length, aviso:$c("aviso").textContent})`);
+    await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("Aumentar o botão Ver clientes"))`, "pedido do D6 na conversa: " + r);
+    const s = await srvEstado(); const m = s.conversas.filter((c) => c.texto.includes("Aumentar o botão Ver clientes"));
+    ok(m.length === 1, "duplicou"); ok(m[0].anexos.length === 1 && m[0].anexos[0].sha256 === createHash("sha256").update(PRINT).digest("hex"), "anexo do print (SHA-256)");
+    ok(m[0].texto.includes("com áudio"), "áudio indicado na mensagem");
+    ok(!s.trabalhos.some((t) => t.estado === "aprovada" || t.estado === "publicada"), "aprovou ou publicou");
+    await foto("13-pedido-com-print-na-conversa");
+  });
+
+  await caso("E15 painéis do D7 (SOL v11) com a captura @1922bd5: tablet 800×1280 com toque e computador sem painéis (?paineis=0): aba, sistema isolado e barra inteiros na área", async () => {
+    for (const [w, h, q, nome] of [[800, 1280, "", "14-tablet-captura-com-paineis"], [1440, 900, "&paineis=0", null]]) {
+      await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 900 });
+      await cdp("Emulation.setTouchEmulationEnabled", { enabled: w < 900, maxTouchPoints: w < 900 ? 5 : 0 });
+      await js(`localStorage.removeItem("sol_paineis_v1:func01"); return 1`);
+      await abrirCaptura(q);
+      ok(await js(`return document.body.classList.contains("cap-ativo")`), "aba Navegar e capturar ativa");
+      ok(await js(`${CAPW} const f=$c("sis"); return f.getAttribute("sandbox")!==null && !f.getAttribute("sandbox").includes("allow-same-origin")`), "sistema isolado");
+      ok(await js(`const q=document.querySelector(".cap-quadro").getBoundingClientRect(); return q.width>=280 && q.height>=300 && q.right<=innerWidth+1 && q.bottom<=innerHeight+1`), "quadro da captura fora da tela ou pequeno demais");
+      ok(await js(`${CAPW} const b=$c("barra").getBoundingClientRect(), p=$c("palco").getBoundingClientRect(); return b.width>0 && b.left>=p.left && b.right<=p.right+0.5 && b.bottom<=p.bottom+0.5`), "barra fora da área");
+      if (nome) await foto(nome, w, h);
+    }
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  });
+
+  await caso("E16 Android “Compartilhar → Solutions” (share_target + sw-compartilhar.js do D6, servidos pela prévia): o print compartilhado chega na captura, abre no recorte e não sai do aparelho", async () => {
+    const CAP = BASE.replace("estudio-integrado/index.html", "aprovacao-visual/captura/index.html");
+    await cdp("Page.navigate", { url: CAP }); await espera(1500);
+    ok(await js(`const r=await fetch("manifest.webmanifest"); const m=await r.json(); return m.share_target && m.share_target.method==="POST" && m.share_target.params.files[0].name==="prints"`), "manifest com share_target");
+    ok(await js(`const r=await Promise.race([navigator.serviceWorker.ready, new Promise(r=>setTimeout(r,8000))]); return !!(r && r.active)`), "service worker do D6 registrado");
+    if (!(await js(`return !!navigator.serviceWorker.controller`))) { await cdp("Page.reload"); await espera(1500); }
+    await ate(`return !!navigator.serviceWorker.controller`, "service worker controlando a página");
+    const url = await js(`const fd=new FormData(); fd.append("prints", new File([Uint8Array.from(atob(${JSON.stringify(PNG.toString("base64"))}),c=>c.charCodeAt(0))],"Screenshot_20261220.png",{type:"image/png"})); fd.append("texto","print do tablet"); const r=await fetch("compartilhar",{method:"POST",body:fd}); return r.url`);
+    ok(/compartilhado=(?!erro)/.test(url), "destino do compartilhamento: " + url);
+    await cdp("Page.navigate", { url }); await espera(1500);
+    await ate(`const c=document.getElementById("mCap"); return c.classList.contains("vis") && document.getElementById("mCapMet").textContent==="print compartilhado"`, "print compartilhado aberto");
+    ok(await js(`return !document.getElementById("mRegAcoes").classList.contains("oculto") && document.getElementById("txt").value.includes("print do tablet") && !location.search.includes("compartilhado")`), "recorte, texto e endereço limpo");
+    await foto("15-android-print-compartilhado");
   });
 
 

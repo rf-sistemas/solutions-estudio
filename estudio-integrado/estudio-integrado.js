@@ -453,7 +453,7 @@ function ligarPonteD6() {
       const anexos = [];
       for (const [i, im] of [...el.querySelectorAll("img.d6-anexo, img.cap-anexo")].entries()) {
         try { const b = await (await fetch(im.src)).blob(); if (!/^image\/(png|jpeg|webp|gif)$/.test(b.type)) continue;
-          anexos.push(await AX.guardar(new File([b], (im.alt || "imagem").replace(/[^\wÀ-ú .-]/g, "") + "-" + (i + 1) + "." + b.type.split("/")[1], { type: b.type }), true)); } catch (_) {}
+          anexos.push(await AX.guardar(new File([b], (im.alt || "imagem").replace(/[^\wÀ-ú .-]/g, "").replace(/\.(png|jpe?g|webp|gif)$/i, "") + "-" + (i + 1) + "." + b.type.split("/")[1], { type: b.type }), true)); } catch (_) {}
       }
       const audio = el.querySelector("audio") ? " · com áudio (fica no D6 até haver armazenamento por demanda)" : "";
       await CL.enviar(U, "conversar", { projeto: pid, texto: (texto + (hashes.length ? " · " + hashes.join(" · ") : "") + audio).slice(0, 4000), anexos: anexos.slice(0, 10) });

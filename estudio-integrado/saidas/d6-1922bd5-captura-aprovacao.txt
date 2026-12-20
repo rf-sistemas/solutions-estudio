@@ -2,255 +2,267 @@ TAP version 13
 # Subtest: 01 dados fictícios: 3 pessoas, 3 revisões, imagens SVG embutidas (sem rede)
 ok 1 - 01 dados fictícios: 3 pessoas, 3 revisões, imagens SVG embutidas (sem rede)
   ---
-  duration_ms: 1.959129
+  duration_ms: 2.48172
   type: 'test'
   ...
 # Subtest: 02 importar versão guarda hash e congela a imagem original
 ok 2 - 02 importar versão guarda hash e congela a imagem original
   ---
-  duration_ms: 1.103224
+  duration_ms: 1.460247
   type: 'test'
   ...
 # Subtest: 03 importar exige papel, imagem e hash
 ok 3 - 03 importar exige papel, imagem e hash
   ---
-  duration_ms: 0.373181
+  duration_ms: 0.553278
   type: 'test'
   ...
 # Subtest: 04 marcar todos os tipos com autoria e versão
 ok 4 - 04 marcar todos os tipos com autoria e versão
   ---
-  duration_ms: 0.730723
+  duration_ms: 0.907403
   type: 'test'
   ...
 # Subtest: 05 validação de marcação: tipo, cor, espessura, pontos, texto
 ok 5 - 05 validação de marcação: tipo, cor, espessura, pontos, texto
   ---
-  duration_ms: 0.453865
+  duration_ms: 0.635972
   type: 'test'
   ...
 # Subtest: 06 desfazer e refazer (incluindo borracha) e refazer zera após nova marcação
 ok 6 - 06 desfazer e refazer (incluindo borracha) e refazer zera após nova marcação
   ---
-  duration_ms: 0.992373
+  duration_ms: 1.394324
   type: 'test'
   ...
 # Subtest: 07 desfazer/refazer separados por versão
 ok 7 - 07 desfazer/refazer separados por versão
   ---
-  duration_ms: 0.554313
+  duration_ms: 0.753284
   type: 'test'
   ...
 # Subtest: 08 borracha por ponto acerta caneta, seta, retângulo, círculo e texto e não apaga o que está longe
 ok 8 - 08 borracha por ponto acerta caneta, seta, retângulo, círculo e texto e não apaga o que está longe
   ---
-  duration_ms: 0.960325
+  duration_ms: 1.195262
   type: 'test'
   ...
 # Subtest: 09 papéis: leitura não marca nem comenta; desenvolvedor não decide; estranho é recusado e registrado
 ok 9 - 09 papéis: leitura não marca nem comenta; desenvolvedor não decide; estranho é recusado e registrado
   ---
-  duration_ms: 0.587719
+  duration_ms: 0.737378
   type: 'test'
   ...
 # Subtest: 10 aprovar registra hash da versão, marcações e publicacao_autorizada=false
 ok 10 - 10 aprovar registra hash da versão, marcações e publicacao_autorizada=false
   ---
-  duration_ms: 0.401864
+  duration_ms: 0.48292
   type: 'test'
   ...
 # Subtest: 11 aprovação visual nunca publica
 ok 11 - 11 aprovação visual nunca publica
   ---
-  duration_ms: 0.402653
+  duration_ms: 0.553275
   type: 'test'
   ...
 # Subtest: 12 ajustes e rejeição exigem motivo
 ok 12 - 12 ajustes e rejeição exigem motivo
   ---
-  duration_ms: 0.222845
+  duration_ms: 0.271365
   type: 'test'
   ...
 # Subtest: 13 não decide duas vezes; nova proposta reabre a revisão
 ok 13 - 13 não decide duas vezes; nova proposta reabre a revisão
   ---
-  duration_ms: 0.848919
+  duration_ms: 1.026097
   type: 'test'
   ...
 # Subtest: 14 voltar à versão anterior não apaga nada e reabre; avançar volta à mais nova
 ok 14 - 14 voltar à versão anterior não apaga nada e reabre; avançar volta à mais nova
   ---
-  duration_ms: 0.408392
+  duration_ms: 0.545303
   type: 'test'
   ...
 # Subtest: 15 comentários: autoria, versão, texto vazio recusado
 ok 15 - 15 comentários: autoria, versão, texto vazio recusado
   ---
-  duration_ms: 0.154989
+  duration_ms: 0.197663
   type: 'test'
   ...
 # Subtest: 16 envio da imagem marcada guarda hash do original e da marcada, sem tocar o original
 ok 16 - 16 envio da imagem marcada guarda hash do original e da marcada, sem tocar o original
   ---
-  duration_ms: 0.211118
+  duration_ms: 0.340191
   type: 'test'
   ...
 # Subtest: 17 registro encadeado: íntegro, e qualquer adulteração é detectada
 ok 17 - 17 registro encadeado: íntegro, e qualquer adulteração é detectada
   ---
-  duration_ms: 0.498681
+  duration_ms: 0.61868
   type: 'test'
   ...
 # Subtest: 18 exportar e reabrir preserva marcações, pilhas de desfazer, decisões e autoria
 ok 18 - 18 exportar e reabrir preserva marcações, pilhas de desfazer, decisões e autoria
   ---
-  duration_ms: 0.352705
+  duration_ms: 0.634353
   type: 'test'
   ...
 # Subtest: 19 pacote de integração: formato, sem imagens por padrão, com hashes e cadeia
 ok 19 - 19 pacote de integração: formato, sem imagens por padrão, com hashes e cadeia
   ---
-  duration_ms: 0.223473
+  duration_ms: 0.271801
   type: 'test'
   ...
 # Subtest: 20 geometria: distância a segmento e caixa do texto
 ok 20 - 20 geometria: distância a segmento e caixa do texto
   ---
-  duration_ms: 0.12356
+  duration_ms: 0.140484
   type: 'test'
   ...
 # Subtest: 21 desenharForma chama o canvas para cada tipo (pressão da caneta muda a largura)
 ok 21 - 21 desenharForma chama o canvas para cada tipo (pressão da caneta muda a largura)
   ---
-  duration_ms: 0.278375
+  duration_ms: 0.450388
   type: 'test'
   ...
 # Subtest: 22 limpar apaga tudo numa só ação desfazível
 ok 22 - 22 limpar apaga tudo numa só ação desfazível
   ---
-  duration_ms: 0.154111
+  duration_ms: 0.233535
   type: 'test'
   ...
 # Subtest: 23 conversa: texto, imagem marcada e áudio com hash; mensagem vazia recusada; leitura não escreve
 ok 23 - 23 conversa: texto, imagem marcada e áudio com hash; mensagem vazia recusada; leitura não escreve
   ---
-  duration_ms: 0.571148
+  duration_ms: 0.775079
   type: 'test'
   ...
 # Subtest: 24 decisão guarda as marcações da tela atual e da proposta
 ok 24 - 24 decisão guarda as marcações da tela atual e da proposta
   ---
-  duration_ms: 0.178137
+  duration_ms: 0.269619
   type: 'test'
   ...
 # Subtest: K01 tela do próprio Estúdio abre com leitura; outro sistema no mesmo site abre isolado
 ok 25 - K01 tela do próprio Estúdio abre com leitura; outro sistema no mesmo site abre isolado
   ---
-  duration_ms: 1.525195
+  duration_ms: 1.845619
   type: 'test'
   ...
 # Subtest: K02 outro site abre isolado; javascript:, data: e http externo são recusados
 ok 26 - K02 outro site abre isolado; javascript:, data: e http externo são recusados
   ---
-  duration_ms: 1.585482
+  duration_ms: 0.43095
   type: 'test'
   ...
 # Subtest: K03 confiável só por prefixo do Estúdio: caminho parecido não engana
 ok 27 - K03 confiável só por prefixo do Estúdio: caminho parecido não engana
   ---
-  duration_ms: 0.367492
+  duration_ms: 0.261414
   type: 'test'
   ...
 # Subtest: K04 métodos de captura em ordem, print sempre como reserva
 ok 28 - K04 métodos de captura em ordem, print sempre como reserva
   ---
-  duration_ms: 0.95037
+  duration_ms: 0.657861
   type: 'test'
   ...
 # Subtest: K05 falhas do navegador viram orientação para importar o print
 ok 29 - K05 falhas do navegador viram orientação para importar o print
   ---
-  duration_ms: 0.366895
+  duration_ms: 0.184564
   type: 'test'
   ...
 # Subtest: K06 região: normaliza arrasto ao contrário, prende na tela e ignora toque sem querer
 ok 30 - K06 região: normaliza arrasto ao contrário, prende na tela e ignora toque sem querer
   ---
-  duration_ms: 0.246036
+  duration_ms: 0.161194
   type: 'test'
   ...
 # Subtest: K07 região escalada para os pixels reais (tablet densidade 2)
 ok 31 - K07 região escalada para os pixels reais (tablet densidade 2)
   ---
-  duration_ms: 0.168079
+  duration_ms: 0.119214
   type: 'test'
   ...
 # Subtest: K08 projeto e versão: página + Estúdio + cadastro concordam → confiável
 ok 32 - K08 projeto e versão: página + Estúdio + cadastro concordam → confiável
   ---
-  duration_ms: 0.286614
+  duration_ms: 0.241614
   type: 'test'
   ...
 # Subtest: K09 cadastro: vence o endereço mais específico
 ok 33 - K09 cadastro: vence o endereço mais específico
   ---
-  duration_ms: 0.267007
+  duration_ms: 0.220087
   type: 'test'
   ...
 # Subtest: K10 sem fonte → não identificado; projetos diferentes → divergente; versões diferentes → divergente sem versão
 ok 34 - K10 sem fonte → não identificado; projetos diferentes → divergente; versões diferentes → divergente sem versão
   ---
-  duration_ms: 0.441441
+  duration_ms: 0.336869
   type: 'test'
   ...
 # Subtest: K11 só o Estúdio informa (sistema isolado): vale, com a fonte dita
 ok 35 - K11 só o Estúdio informa (sistema isolado): vale, com a fonte dita
   ---
-  duration_ms: 0.332741
+  duration_ms: 0.16898
   type: 'test'
   ...
 # Subtest: K12 navegar × desenhar: voltar a navegar com traços pede decisão
 ok 36 - K12 navegar × desenhar: voltar a navegar com traços pede decisão
   ---
-  duration_ms: 0.806235
+  duration_ms: 0.531047
   type: 'test'
   ...
 # Subtest: K13 barra sempre inteira dentro da área e grudando na borda
 ok 37 - K13 barra sempre inteira dentro da área e grudando na borda
   ---
-  duration_ms: 0.241014
+  duration_ms: 0.154483
   type: 'test'
   ...
 # Subtest: K14 pedido completo: imagem, região, áudio, autoria e nunca publica
 ok 38 - K14 pedido completo: imagem, região, áudio, autoria e nunca publica
   ---
-  duration_ms: 0.551946
+  duration_ms: 0.532257
   type: 'test'
   ...
 # Subtest: K15 pedido recusa: sem autor, vazio, anexo sem hash, tipo trocado, áudio longo, recorte sem original, excesso
 ok 39 - K15 pedido recusa: sem autor, vazio, anexo sem hash, tipo trocado, áudio longo, recorte sem original, excesso
   ---
-  duration_ms: 21.935651
+  duration_ms: 17.795754
   type: 'test'
   ...
 # Subtest: K16 projeto não confiável exige confirmação da pessoa
 ok 40 - K16 projeto não confiável exige confirmação da pessoa
   ---
-  duration_ms: 0.376954
+  duration_ms: 0.201872
   type: 'test'
   ...
 # Subtest: K17 traços da tela viram marcações do D6 na escala da imagem (pressão da S Pen preservada)
 ok 41 - K17 traços da tela viram marcações do D6 na escala da imagem (pressão da S Pen preservada)
   ---
-  duration_ms: 2.589903
+  duration_ms: 4.040605
   type: 'test'
   ...
-1..41
-# tests 41
+# Subtest: K18 equipamento: Dell 2 em 1 (toque + mouse), Galaxy Tab e computador
+ok 42 - K18 equipamento: Dell 2 em 1 (toque + mouse), Galaxy Tab e computador
+  ---
+  duration_ms: 0.150274
+  type: 'test'
+  ...
+# Subtest: K19 palma: toque logo depois da caneta não risca; depois de 2 s volta a riscar
+ok 43 - K19 palma: toque logo depois da caneta não risca; depois de 2 s volta a riscar
+  ---
+  duration_ms: 0.082527
+  type: 'test'
+  ...
+1..43
+# tests 43
 # suites 0
-# pass 41
+# pass 43
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 106.159581
+# duration_ms 91.776106

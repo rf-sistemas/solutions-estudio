@@ -1,4 +1,4 @@
-/* Encaixe da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, etapa 4 @1505aae; adaptador e ponte iguais aos da
+/* Encaixe da marcação e prévia do D6 (ramo claude/d6-aprovacao-visual, código definitivo @1922bd5, guia a8471a0; adaptador e ponte iguais aos da
  * etapa 3 @e94c52e). NÃO é uma cópia das ferramentas do D6.
  * Até a etapa anterior este arquivo trazia uma tradução própria dos eventos do D6. O D6 publicou o adaptador dele
  * (aprovacao-visual/integracao/adaptador-d8.js, testado 8/8 contra o núcleo do D8), então a tradução daqui foi RETIRADA
@@ -12,7 +12,7 @@
 (function (raiz) {
   "use strict";
   const LIGADO = false;
-  const D6 = { commit: "1505aae", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
+  const D6 = { commit: "1922bd5", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
     ponte: "../aprovacao-visual/integracao/d6-no-estudio.js", adaptador: "../aprovacao-visual/integracao/adaptador-d8.js",
     pagina: "../aprovacao-visual/prototipo/index.html",
     captura: "../aprovacao-visual/captura/captura-no-estudio.js", paginaCaptura: "../aprovacao-visual/captura/index.html",
