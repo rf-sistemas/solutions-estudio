@@ -725,6 +725,8 @@ body.embutido .sim{display:none}
 
   // ---------- pessoa e simulação do Estúdio ----------
   $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  // F-1 (SOL v13): no Estúdio o pedido vira rascunho na conversa; quem envia de verdade é o "Enviar" do Estúdio
+  if (ESTUDIO) { $("btEnviar").textContent = "Levar para a conversa"; $("enviados").previousElementSibling.textContent = "Levados para a conversa (rascunho até você enviar no Estúdio)"; }
   if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
   $("selPessoa").addEventListener("change", (e) => { T.eu = e.target.value; permissoes(); guardar(); paraD6Pessoa(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
   function paraD6Pessoa() { if (quadroD6) paraD6({ tipo: "pessoa", pessoa: T.eu }); }
