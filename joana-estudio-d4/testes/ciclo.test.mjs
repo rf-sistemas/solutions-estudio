@@ -1,6 +1,7 @@
 // D4 · Demanda nº 20 · 2ª missão — o ciclo completo da demonstração, conferido, em DOIS bancos limpos:
 //   d4ciclo    = base (ORDEM.txt de 51e61a1 + fictícios) + proposta
-//   d4v16ciclo = base16 (+ v16 do D1 e68da73: leitura v15, fila classificada, Central segura, trava d4_ordem_unica) + proposta
+//   d4v16ciclo = base16 (+ v16 do D1 5e13325/e68da73: leitura v15, fila classificada, Central segura, trava d4_ordem_unica) + proposta
+//   d4v16semciclo = base16sem (a mesma v16 SEM o gatilho opcional d4_ordem_unica, como na 1ª homologação) + proposta
 // A-15: a saída só vai para evidencias/ com D4_EVIDENCIAS=1 (senão, para o diretório temporário); nada versionado é reescrito.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -41,9 +42,17 @@ test("Z01 ciclo completo (base 51e61a1): pedido → protocolo → anexos/D6 → 
   limpo("d4ciclo", "base"); await conferir("d4ciclo", "saida-ciclo.txt");
 });
 
-test("Z02 o MESMO ciclo sobre a candidata v16 do D1 (e68da73), com a trava d4_ordem_unica ativa", { skip: process.env.D4_V16 !== "1" && "v16 ausente" }, async () => {
+test("Z02 o MESMO ciclo sobre a candidata v16 do D1 (5e13325; SQL idêntico a e68da73), com a trava d4_ordem_unica ativa", { skip: process.env.D4_V16 !== "1" && "v16 ausente" }, async () => {
   limpo("d4v16ciclo", "base16"); await conferir("d4v16ciclo", "saida-ciclo-v16.txt");
   // a trava da v16 continua valendo: a mesma finalidade com ordem viva é recusada
   const sem = execSync(`${P} -d d4v16ciclo -At -c "select count(*) from pg_trigger where tgname = 'd4_ordem_unica'"`, { encoding: "utf8" }).trim();
   assert.equal(sem, "1");
+});
+
+test("Z03 o MESMO ciclo sobre a v16 SEM o gatilho opcional d4_ordem_unica (1ª homologação)", { skip: process.env.D4_V16 !== "1" && "v16 ausente" }, async () => {
+  const n = execSync(`${P} -d base16sem -At -c "select count(*) from pg_trigger where tgname = 'd4_ordem_unica'"`, { encoding: "utf8" }).trim();
+  assert.equal(n, "0");                                                          // o banco de partida não tem a trava
+  limpo("d4v16semciclo", "base16sem"); await conferir("d4v16semciclo", "saida-ciclo-v16-sem-gatilho.txt");
+  const n2 = execSync(`${P} -d d4v16semciclo -At -c "select count(*) from pg_trigger where tgname = 'd4_ordem_unica'"`, { encoding: "utf8" }).trim();
+  assert.equal(n2, "0");                                                         // e a proposta do D4 não o recria
 });

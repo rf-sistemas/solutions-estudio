@@ -22,7 +22,7 @@ o que conferir e como voltar. Nada disso foi feito por esta entrega: sem implant
 | 2.1 | D8 | Ligar `rota/estudio-joana.ts` numa função do Estúdio (login do Estúdio → `usuario`; `service_role` → `rpc`; Storage `estudio-joana` → `armazem`) | `GET /estudio/v1/pedidos` com a sessão do Renato → 200 |
 | 2.2 | D8 | Trocar `CanalJoana.JoanaSimulada` pelo `criarCanalJoanaD4` (contrato §1) e "Automático" → canal Joana (`escolherCanal`) | selo azul "Joana · resposta agendada" |
 | 2.3 | Renato | Implantar a função (decisão dele) | — |
-| 2.4 | Renato | (opcional) aplicar `mcp/integracao-mcp-v16.patch` na v16 do D1 quando ela for implantada | a Joana lista `estudio_caixa`… |
+| 2.4 | Renato | (opcional) aplicar `mcp/integracao-mcp-v16-5e13325.patch` na v16 do D1 5e13325 (ou `integracao-mcp-v16.patch` em e68da73) quando ela for implantada — ordem completa em `IMPLANTACAO-E-REVERSAO.md` | a Joana lista `estudio_caixa`… |
 
 ## 3. O teste assistido (≈ 20 min, com o Renato na tela e a Joana no ChatGPT)
 | # | Quem | Ação | Resultado esperado |

@@ -52,6 +52,28 @@ export function deMensagemD6(msg, pacote, { transcricao } = {}) {
 }
 
 /**
+ * Pedido da CAPTURA do D6 (1922bd5/a8471a0, `captura-core.js` montarPedido → postMessage "pedido"): {texto, projeto, versao, url,
+ * anexos:[{tipo: captura|regiao|marcada|print|imagem|audio, nome, hash:"sha256:…", dados: data URL, duracao, origem?}]} → texto + anexos.
+ * marcada/regiao → imagem_marcada (com hash_original quando o D6 informa a tela original); áudio → áudio com duração; o resto → anexo.
+ */
+export function dePedidoCapturaD6(p, { transcricao } = {}) {
+  if (!p || typeof p !== "object" || !Array.isArray(p.anexos || [])) throw falha(422, "pedido da captura do D6 ilegível");
+  const anexos = (p.anexos || []).map((a, i) => {
+    const d = deDataUrl(a.dados);
+    if (!d) throw falha(422, "anexo " + (i + 1) + " do D6 sem conteúdo");
+    const ext = d.tipo.split("/")[1];
+    const nome = (String(a.nome || a.tipo || "anexo").replace(/[^\wÀ-ú .-]/g, "").slice(0, 150) || "anexo") + "-" + (i + 1) + "." + ext;
+    if (a.tipo === "audio") return { nome, tipo: d.tipo, dados: d.dados, origem: "audio", duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(a.duracao) || 1))),
+      ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) };
+    const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, "");
+    return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}) };
+  });
+  const ref = [p.projeto && "projeto " + p.projeto, p.versao && "versão " + p.versao].filter(Boolean).join(", ");
+  const texto = (String(p.texto || "").trim() || "Pedido com " + (anexos.some((a) => a.origem === "audio") ? "áudio" : "imagem") + " (captura do D6).") + (ref ? ` [${ref}]` : "");
+  return { texto: texto.slice(0, 4000), anexos };
+}
+
+/**
  * cliente  = criarCliente(...) do nucleo/cliente-estudio.mjs (já com a rota e a guarda do aparelho)
  * guarda   = {ler, pôr} (localStorage) — só para lembrar a conversa aberta por pessoa e projeto
  * lerAnexo = (sha256) → Promise<string base64 | null> (no D8: Anexos.ler(sha256) → blob → base64)
@@ -83,7 +105,10 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     if (!m || !RE_CHAVE.test(String(m.chave || ""))) throw falha(422, "chave de idempotência inválida");
     if (!m.projeto || !m.pessoa) throw falha(422, "projeto e pessoa obrigatórios");
     let texto = String(m.texto || "").trim(), brutos = [...(m.anexos || [])];
-    if (m.d6) { const x = deMensagemD6(m.d6.mensagem, m.d6.pacote, { transcricao: m.d6.transcricao }); texto = texto || x.texto; brutos = brutos.concat(x.anexos); }
+    if (m.d6) {   // mensagem da aprovação visual ({mensagem, pacote}) ou pedido da captura ({pedido}) do D6
+      const x = m.d6.pedido ? dePedidoCapturaD6(m.d6.pedido, { transcricao: m.d6.transcricao }) : deMensagemD6(m.d6.mensagem, m.d6.pacote, { transcricao: m.d6.transcricao });
+      texto = texto || x.texto; brutos = brutos.concat(x.anexos);
+    }
     if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
     const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}`);
     const kFeito = "joana_chave:" + sem.slice(0, 32);

@@ -70,9 +70,9 @@ create table public.projeto_membros (projeto text not null references public.pro
 ```
 Quem cria a tabela é o D7/D8 (decisão do Renato); o D4 só lê. Regras: **criar pedido** = dono, coordenacao, desenvolvimento · **conversar/anexar/corrigir** = + teste · **ler** = + leitura. Conferido em **toda** operação do solicitante (inclusive pedidos antigos). Sem a tabela (fase atual, só o Renato entra) vale o login. Tabela com outras colunas = `503` controlado "fora do contrato", nunca exceção.
 
-## 6. Joana (MCP) — `mcp/joana-estudio.ts` + `mcp/integracao-mcp-v16.patch`
+## 6. Joana (MCP) — `mcp/joana-estudio.ts` + `mcp/integracao-mcp-v16-5e13325.patch`
 
-Alvo: **candidata v16 do D1 (e68da73)**; o patch aplica nela (conferido por `git apply --check`) e não toca em nada da v16 (só acrescenta 1 import e 1 bloco). Não aplica em 51e61a1 (a linha de import mudou na v16), de propósito: a base agora é a v16.
+Alvo (complemento): **v16 do D1 5e13325** (`claude/d1-v16-prot`) com `integracao-mcp-v16-5e13325.patch` — mesmas linhas, contexto novo; para e68da73 vale `integracao-mcp-v16.patch`. Antes: **candidata v16 do D1 (e68da73)**; o patch aplica nela (conferido por `git apply --check`) e não toca em nada da v16 (só acrescenta 1 import e 1 bloco). Não aplica em 51e61a1 (a linha de import mudou na v16), de propósito: a base agora é a v16.
 
 | Ferramenta | Faz | Escreve? |
 |---|---|---|
@@ -92,4 +92,4 @@ Patches: `motor/estudio-motor-guarda-sol-v11.patch` (main 418354e) e `motor/estu
 Tela: `escolherCanal({ia, projeto, protocolo})` — Automático e Joana → canal Joana; Motor só com protocolo; SOL pelo PTS.
 
 ## 8. Garantias testadas (ver `evidencias/`)
-Protocolo único; recarregar, segundo toque, queda de rede, reenvio tardio (apelido) e 12/8 envios simultâneos = 1 demanda; texto com espaços diferentes = o mesmo; só o solicitante membro lê e escreve; tarefa só se liga com mesmo projeto + protocolo; Motor bloqueado por padrão e só com autorização individual, limitada e rastreável; anexos conferidos por SHA-256 e assinatura de conteúdo; cadeia só de inserção; navegador não acessa tabelas nem a função. Tudo também sobre a candidata v16 (e68da73).
+Protocolo único; recarregar, segundo toque, queda de rede, reenvio tardio (apelido) e 12/8 envios simultâneos = 1 demanda; texto com espaços diferentes = o mesmo; só o solicitante membro lê e escreve; tarefa só se liga com mesmo projeto + protocolo; Motor bloqueado por padrão e só com autorização individual, limitada e rastreável; anexos conferidos por SHA-256 e assinatura de conteúdo; cadeia só de inserção; navegador não acessa tabelas nem a função. Tudo também sobre a v16 do D1 (5e13325; SQL idêntico a e68da73), com e sem o gatilho opcional `d4_ordem_unica`. Captura do D6 1922bd5 (`sol.captura/1`) entra por `enviar({d6:{pedido}})` → `dePedidoCapturaD6`.
