@@ -18,7 +18,7 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const URL_P = `http://127.0.0.1:${srv.address().port}/aprovacao-visual/demandas/index.html`;
 const nav = await chromium.launch({ executablePath: CHROME, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 const R = [], erros = []; const ok = (c, m) => { if (!c) throw new Error(m); };
-const caso = async (nome, fn) => { try { await fn(); R.push(["PASS", nome]); } catch (e) { R.push(["FAIL", nome + " — " + e.message.split("\n")[0]]); } };
+const SO = process.env.SO || ""; const caso = async (nome, fn) => { if (SO && !SO.split(",").some((x) => nome.startsWith(x))) return; try { await fn(); R.push(["PASS", nome]); } catch (e) { R.push(["FAIL", nome + " — " + e.message.split("\n")[0]]); } };
 async function abrir(vp = { width: 1440, height: 900 }, extra = {}) {
   const c = await nav.newContext({ viewport: vp, ...extra }), p = await c.newPage(); p.c = c;
   p.on("pageerror", (e) => erros.push(e.message)); p.on("console", (m) => m.type() === "error" && erros.push(m.text()));
@@ -50,13 +50,15 @@ await caso("U02 os 8 passos pelos botões: correção pedida volta ao Maestro (r
   const versoes = await p.evaluate(() => SolDemandas.rev.estado.versoes.map((v) => v.rotulo));
   ok(versoes.some((v) => /^Entrega DEM-/.test(v)), "a entrega não voltou à revisão: " + versoes);
   await clica(p, "#btComparar"); await p.waitForTimeout(500); d = await D(p);
-  ok(JSON.stringify(d.cmp) === "[true,true,false]", "comparação por observação: " + JSON.stringify(d.cmp));
+  ok(JSON.stringify(d.cmp) === "[true,false,false]", "rodada 1 (entrega parcial) por observação: " + JSON.stringify(d.cmp));
   await foto(p, "e8-04-antes-depois.png");
   await clica(p, "#btCorrecao"); ok((await D(p)).estado === "em_comparacao", "correção sem nota passou");
-  await p.fill("#nota", "A observação 3 não mudou: conferir a data."); await clica(p, "#btCorrecao");
+  await p.fill("#nota", "A observação nº 2 não mudou: deixar o Novo agendamento só com contorno."); await clica(p, "#btCorrecao");
   d = await D(p); ok(d.estado === "correcao_pedida", "correção: " + d.estado);
   await clica(p, "#btMaestro"); d = await D(p); ok(d.rodada === 2, "rodada 2: " + d.rodada);
-  await clica(p, "#btEntrega"); await clica(p, "#btComparar"); await clica(p, "#btAceitar"); await p.waitForTimeout(300);
+  await clica(p, "#btEntrega"); await clica(p, "#btComparar"); await p.waitForTimeout(400); d = await D(p);
+  ok(JSON.stringify(d.cmp) === "[true,true,false]", "rodada 2 por observação: " + JSON.stringify(d.cmp));
+  await clica(p, "#btAceitar"); await p.waitForTimeout(300);
   d = await D(p);
   const canal = await p.evaluate(() => SolDemandas.canalMsgs.map((m) => m.tipo));
   const loc = await p.evaluate(async () => (await SolDemandas.C2.conferirHistoricoLocal(SolDemandas.fluxo.exportar(), SolDemandas.c2.chavePublica)));
@@ -121,6 +123,36 @@ await caso("U08 Galaxy Tab (1280×800, toque) e Dell 2 em 1 (1366×768): painel 
     await p.c.close();
     ok(r.estado === "em_comparacao" && r.scrollX <= 1 && !r.pequenos.length, JSON.stringify({ vp, ...r }));
   }
+});
+
+await caso("U09 prévia do Galaxy Tab: Demonstração faz correção e rodada 2; roteiro P-07 marca, guarda e gera o texto de cópia; barra cabe em pé e deitado", async () => {
+  const p = await abrir({ width: 1280, height: 800 }, { hasTouch: true });
+  await p.evaluate(() => SolDemandas.tudo()); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { const d = SolDemandas.fluxo.demandas()[0], top = document.querySelector(".top");
+    return { estado: d.estado, rodada: d.encaminhamento.rodada, cmp: d.comparacao.por_observacao.map((x) => x.mudou), correcoes: SolDemandas.fluxo.estado.registro.filter((e) => e.tipo === "pediu_correcao").length, topo: top.scrollWidth - top.clientWidth }; });
+  await foto(p, "e8-07-demonstracao-rodada2.png");
+  await clica(p, "#btP07"); await p.selectOption("#p07Ap", "Galaxy Tab");
+  await clica(p, '[data-i="0"][data-v="ok"]'); await clica(p, '[data-i="1"][data-v="falhou"]'); await p.fill('[data-o="1"]', "microfone negado"); await clica(p, "#p07Copiar");
+  const txt = await p.inputValue("#p07Txt"); await foto(p, "e8-08-p07.png"); await clica(p, "#p07Fechar");
+  await p.reload(); await p.waitForFunction(() => window.SolDemandas && SolDemandas.pronto);
+  await clica(p, "#btP07"); const guardado = await p.evaluate(() => [...document.querySelectorAll('[data-i] ')].filter((b) => b.getAttribute("aria-pressed") === "true").length);
+  await p.setViewportSize({ width: 800, height: 1280 }); await p.waitForTimeout(300);
+  const emPe = await p.evaluate(() => { const t = document.querySelector(".top"); return t.scrollWidth - t.clientWidth; });
+  await p.c.close();
+  ok(r.estado === "em_comparacao" && r.rodada === 2 && r.correcoes === 1 && JSON.stringify(r.cmp) === "[true,true,false]", "demonstração: " + JSON.stringify(r));
+  ok(r.topo <= 1 && emPe <= 1, "barra cortada: " + r.topo + " / " + emPe);
+  ok(/Aparelho: Galaxy Tab/.test(txt) && /1\. \[OK\]/.test(txt) && /2\. \[FALHOU\][^\n]*\n   Obs\.: microfone negado/.test(txt) && /8\. \[não testado\]/.test(txt), "texto P-07: " + txt);
+  ok(guardado === 2, "P-07 não ficou guardado: " + guardado);
+});
+
+await caso("U10 “Áudio do aparelho” (seletor de arquivo, sem microfone): o áudio passa pelo contrato da etapa 6; arquivo que não é áudio é recusado", async () => {
+  const p = await abrir(); await clica(p, "#btNova"); await clica(p, "#btCriar");
+  await p.setInputFiles("#orArq", RAIZ.replace(/\/$/, "") + "/aprovacao-visual/teste/amostras/chrome-mediarecorder.webm"); await p.waitForTimeout(600);
+  const a = await p.evaluate(() => { const d = SolDemandas.fluxo.demandas()[0]; return d.orientacao.audio ? d.orientacao.audio.hash : "sem áudio: " + document.getElementById("aviso").innerText; });
+  await p.setInputFiles("#orArq", { name: "falso.webm", mimeType: "audio/webm", buffer: Buffer.from("isto não é áudio") }); await p.waitForTimeout(400);
+  const av = await p.innerText("#aviso"), b = await p.evaluate(() => (SolDemandas.fluxo.demandas()[0].orientacao.audio || {}).hash);
+  await p.c.close();
+  ok(/^sha256:[0-9a-f]{64}$/.test(a || ""), "áudio do aparelho não entrou: " + a); ok(b === a && /não é áudio|cortado|formato/.test(av), "falso aceito: " + av);
 });
 
 await caso("U99 nenhum erro de JavaScript", async () => { ok(!erros.length, erros.slice(0, 3).join(" | ")); });
