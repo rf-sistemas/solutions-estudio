@@ -13,6 +13,8 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
+import { conferirRoteamento } from "./roteamento.ts";
+import { resumoJanela } from "./janela-leitura.ts";
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
 const VERSAO = "mcp-estudio v2.6";
@@ -51,7 +53,7 @@ const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "apr
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
 function montar(uid: string, clientId: string | null) {
-  const server = new McpServer({ name: "Solutions Estúdio", version: "2.4.0" });
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.5.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
@@ -271,8 +273,11 @@ function montar(uid: string, clientId: string | null) {
     if (!chave) throw new Error("a chave de ordens da Joana ainda não foi configurada (segredo JOANA_ORD_CHAVE)");
     return { chave, chaveId };
   };
-  const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number) => {
+  const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number, repositorio?: string) => {
     const { chave, chaveId } = await exigirJoana();
+    // roteamento (nota 363): antes de assinar, confere se a rotina do agente alcança o repositório da ordem — recusa aqui não gasta acionamento
+    const rota = campos.para && !K.CLASSES_CONTROLE.includes(String(campos.classe)) ? conferirRoteamento(campos.para, String(campos.texto || ""), repositorio) : null;
+    if (rota && !rota.ok) throw new Error(rota.motivo);
     const agora = new Date(), iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
     // v5.10 C3: com janela aberta para o agente, a validade é o FIM DA JANELA (≤ 12 h assinadas pelo Renato), nunca menos
     let expira = new Date(agora.getTime() + horas * 3600e3);
@@ -292,7 +297,7 @@ function montar(uid: string, clientId: string | null) {
     }
     const r = await central("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId });
     const alvo = r.id ?? (r.acionar ? r.id_referida : null);
-    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null };
+    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}) };
   };
   // OD 016 (D3 ev. 37): nota com 'para' a um agente da central vira TAMBÉM ordem ORD/1 assinada pela Joana (tipo informar), só no login
   // PRÓPRIO dela e dentro da delegação — a autoria, a delegação e a assinatura se preservam. Nota de qualquer outro login nunca desperta agente.
@@ -314,7 +319,14 @@ function montar(uid: string, clientId: string | null) {
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).describe("Tarefa PTS da ordem"),
     texto: z.string().min(3).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
     validade_horas: z.number().int().min(1).max(48).optional().describe("só sem janela aberta; com janela aberta para o agente a validade é o fim da janela"),
-  }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24), true);
+    repositorio: z.string().max(140).optional().describe("Repositório onde o trabalho acontece (dono/nome, ex.: rf-sistemas/solutions-estudio). Se a rotina do agente não o alcança, a ordem NÃO é emitida e nenhum acionamento é gasto."),
+  }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24, a.repositorio), true);
+  reg("central_janela", "Central do Estúdio (só leitura): janela de acionamento vigente e sua validade (início, fim, minutos restantes, se ainda aceita ordem nova), escopo, e por agente: saldo da janela, saldo das últimas 24 h, intervalo até o próximo acionamento permitido, bloqueio e custo por acionamento. Use ANTES de emitir uma ordem. Não abre, não fecha e não altera nada.", {},
+    async () => {
+      const { data: sit, error } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
+      if (error) throw new Error("janela ilegível no banco");
+      return resumoJanela(sit, await central("painel", { dias: 3 }), new Date());
+    });
   reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais.", {
     dias: z.number().int().min(1).max(30).optional(),
   }, async (a) => central("painel", { dias: a.dias || 7 }));
