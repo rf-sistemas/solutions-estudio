@@ -1,0 +1,34 @@
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql
+S01 morta
+S02 morta
+S03 morta
+S04 morta
+S05 morta
+S06 morta
+S07 morta
+S08 morta
+S09 morta
+S10 morta
+S11 morta
+S12 morta
+S13 morta
+S14 morta
+S15 morta
+S16 morta
+S17 morta
+S18 morta
+S19 morta
+S20 morta
+J01 morta
+J02 morta
+J03 morta
+J04 morta
+J05 morta
+J06 morta
+J07 morta
+J08 morta
+J09 morta
+J10 morta
+J11 morta
+J12 morta
+== mutações: 32 mortas, 0 vivas

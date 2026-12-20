@@ -1,0 +1,20 @@
+--- a/supabase/functions/mcp-estudio-v21/index.ts
++++ b/supabase/functions/mcp-estudio-v21/index.ts
+@@ -14,6 +14,7 @@
+ import { z } from "npm:zod@3.25.76";
+ import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
+ import { conferirRoteamento, conferirDuplicata } from "./roteamento.ts";
++import { ferramentasJoanaEstudio } from "../../../joana-estudio-d4/mcp/joana-estudio.ts"; // D4 · Demanda 20: canal do Estúdio
+ import { resumoJanela } from "./janela-leitura.ts";
+ import { protegerResumoJanela } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
+ import { protegerPainelAtividade } from "./protecao-atividade.ts"; // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
+@@ -217,6 +218,9 @@
+   reg("minhas_propostas", "Lista as propostas da Joana e se o Renato aprovou, rejeitou ou ainda está pendente.", {}, async () =>
+     ok(await admin.from("mcp_propostas").select("id,criado_em,tipo,projeto,resumo,status,decidido_em,resultado").eq("user_id", uid).order("id", { ascending: false }).limit(30) as any));
+ 
++  // ---------------- ESTÚDIO · canal da Joana (D4 · Demanda 20): caixa, pedido e resposta idempotente; nada emite nem chama o Motor ----------------
++  ferramentasJoanaEstudio(reg, z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any));
++
+   // ---------------- PTS · REGISTRO CENTRAL DE HOMOLOGAÇÃO (OD 005) ----------------
+   // A Joana registra, distribui e acompanha as tarefas entre os agentes. Nunca aprova, rejeita, cancela nem publica.
+   const pts = async (acao: string, p: Record<string, unknown> = {}) => {

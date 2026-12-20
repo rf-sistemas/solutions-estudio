@@ -1,0 +1,43 @@
+== CICLO COMPLETO · dados fictícios · Postgres 16 descartável · nada real ==
+[Estúdio · Ana] envia o pedido; a conexão cai → sem conexão: conexão perdida (pendente guardado: true)
+[Estúdio · Ana] recarrega a página → pedido retomado com o mesmo pedido_id → protocolo DEM-20261220-4F3VRYVQ (201)
+[Estúdio · Ana] toca duas vezes em Enviar → DEM-20261220-4F3VRYVQ / DEM-20261220-4F3VRYVQ (ja_existia=true); demandas com este texto no banco: 1
+[Joana · MCP] estudio_caixa → pedido (demanda nº 1, projeto teste)
+[Joana · MCP] estudio_responder (repetido pelo ChatGPT) → 1 resposta só na conversa da Ana
+[Estúdio · Ana] manda um detalhe; a Joana responde pelo comentar_demanda (ferramenta de hoje)
+[Joana · MCP] pts_criar_tarefa(demanda=1) → TSK-20261220-6JDV6X (executor dev1-claude, revisor revisor-auto)
+[Joana · MCP] ordem_emitir → ORD-20261220-YGEX1FER (assinatura Ed25519 SIMULADA como conferida; sem janela aberta, fica pendente)
+[Estúdio · Ana] vê: em_execucao · tarefas TSK-20261220-6JDV6X
+[Maestro → Estúdio] impedimento: "o agente não tem acesso ao repositório de teste (fictício)" → situação impedido
+[Maestro → Estúdio] entrega pela ORD-20261220-TDYK8BZH → situação entregue
+[D3 → Estúdio] parecer reprovado do commit 1111111 → correcao_solicitada
+[Estúdio · Ana] pede correção (dois toques) → 201/200; a Joana vê na caixa: 2 correção(ões)
+[Maestro → Estúdio] nova entrega pela ORD-20261220-J89PBMG5 → entregue
+[Motor (guarda)] pedido com o protocolo → 403 "Motor pago sem autorização do Renato para DEM-20261220-4F3VRYVQ (sem autorização explícita do Renato)"; pedido direto sem confirmação → 428
+[Renato] Joana tenta autorizar → 403; Renato autoriza com passkey (SIMULADA como conferida) → 201; guarda agora → liberaria (nenhuma chamada ao Motor foi feita)
+== LINHA DO TEMPO QUE A ANA VÊ ==
+  #1 pedido               solicitante                        Quero um relatório semanal de entregas do projeto de teste, com total 
+  #2 resposta_joana       joana                              Recebido, Ana. Vou encaminhar ao Maestro: relatório semanal com total 
+  #3 mensagem_solicitante solicitante                        Pode incluir também o total do mês?
+  #4 resposta_joana       joana                              Incluído o total do mês no pedido.
+  #5 encaminhado          joana       TSK-20261220-6JDV6X    Pedido encaminhado ao Maestro como tarefa TSK-20261220-6JDV6X.
+  #6 andamento            maestro     ORD-20261220-YGEX1FER  Ordem emitida.
+  #7 andamento            maestro     ORD-20261220-YGEX1FER  O agente recebeu a ordem.
+  #8 andamento            maestro     ORD-20261220-YGEX1FER  O agente começou a sessão.
+  #9 andamento            maestro     ORD-20261220-YGEX1FER  Em execução.
+  #10 impedimento          maestro     ORD-20261220-YGEX1FER  o agente não tem acesso ao repositório de teste (fictício)
+  #11 andamento            maestro     ORD-20261220-TDYK8BZH  Ordem emitida.
+  #12 andamento            maestro     ORD-20261220-TDYK8BZH  O agente recebeu a ordem.
+  #13 andamento            maestro     ORD-20261220-TDYK8BZH  O agente começou a sessão.
+  #14 andamento            maestro     ORD-20261220-TDYK8BZH  Em execução.
+  #15 entrega              maestro     ORD-20261220-TDYK8BZH  entregue em entrega/ord-ficticia, commit 11111111111111111111111111111
+  #16 correcao_solicitada  revisor     TSK-20261220-6JDV6X    [D3] PARECER/1 reprovado 1111111111111111111111111111111111111111 pare
+  #17 correcao_solicitada  solicitante                        O total por agente está somando a semana anterior.
+  #18 andamento            maestro     ORD-20261220-J89PBMG5  Ordem emitida.
+  #19 andamento            maestro     ORD-20261220-J89PBMG5  O agente recebeu a ordem.
+  #20 andamento            maestro     ORD-20261220-J89PBMG5  O agente começou a sessão.
+  #21 andamento            maestro     ORD-20261220-J89PBMG5  Em execução.
+  #22 entrega              maestro     ORD-20261220-J89PBMG5  corrigido, commit 2222222222222222222222222222222222222222
+  #23 motor_recusado       sistema                            autorização do Motor recusada: só o Renato autoriza
+  #24 motor_autorizado     renato                             Motor pago autorizado para este pedido.
+== cadeia SHA-256: íntegra (24 eventos) · chamadas à rota: 12 · pedidos do Motor pago no banco: 0 ==

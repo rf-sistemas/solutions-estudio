@@ -1,0 +1,37 @@
+// D4 · Demanda nº 20 — apoio dos testes: fala com o Postgres DESCARTÁVEL (D4_PSQL), nunca com o banco real.
+// As ações da Joana e do Maestro usam as MESMAS operações que o MCP 51e61a1 usa (comentar_demanda = insert em demanda_eventos;
+// pts_criar_tarefa = pts_hml_joana('criar'); ordem_emitir = pts_central('emitir') depois de conferida a assinatura; fases = pts_central('fase')).
+import { execSync } from "node:child_process";
+export const PSQL = process.env.D4_PSQL;
+if (!PSQL) throw new Error("rode pelo testes/rodar.sh (D4_PSQL ausente)");
+export const ANA = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", CARLA = "00000000-0000-4000-a000-00000000c003";
+const q = (s) => s.replace(/\$j\$/g, "$ j$");
+export function banco(db = "d4") {
+  const run = (sql, fx = true) => execSync(`${PSQL} -d ${db} -At -q -v ON_ERROR_STOP=1 -f -`, { input: (fx ? "set pts_hml.fixture_local = on;\n" : "") + sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+  const js = (sql, fx) => JSON.parse(run(sql, fx).split("\n").pop());
+  const tenta = (sql) => { try { return { ok: true, v: run(sql, false) }; } catch (e) { return { ok: false, erro: String(e.stderr || e.message) }; } };
+  const rpc = (op, p = {}) => js(`select public.estudio_joana('${op}', $j$${q(JSON.stringify(p))}$j$::jsonb)`);
+  const rpcAsync = async (op, p) => rpc(op, p);
+  // ---- o que a Joana faz hoje pelo MCP 51e61a1 ----
+  const comentarDemanda = (demanda, texto) => run(`insert into public.demanda_eventos (demanda, por, texto) values (${Number(demanda)}, 'joana', $j$${q(texto)}$j$)`);
+  const criarTarefa = (demanda, executor = "dev1-claude", revisor = "revisor-auto") =>
+    js(`select public.pts_hml_joana('criar', $j$${q(JSON.stringify({ titulo: "Pedido do Estúdio (fictício)", executor, revisor, projeto: "teste", demanda }))}$j$::jsonb)`);
+  const A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const novaOrdem = () => "ORD-20261220-" + Array.from({ length: 8 }, () => A[Math.floor(Math.random() * 32)]).join("");
+  const emitir = (tarefa, para = "dev1-claude", tipo = "executar", texto = "executar o pedido do Estúdio (fictício)") => {
+    const oid = novaOrdem();
+    const r = js(`select public.pts_central('emitir', jsonb_build_object('conferida', true, 'origem', 'joana_mcp', 'humano', 'joana', 'assinatura', '{}'::jsonb,
+      'ord', jsonb_build_object('versao','ORD/1','ordem_id','${oid}','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${para}','tipo','${tipo}',
+      'tarefa','${tarefa}','texto',$j$${q(texto)}$j$,'emitida_em',now(),'expira_em',now() + interval '6 hours')))`);
+    if (r.status !== 201) throw new Error("emitir recusado: " + JSON.stringify(r));
+    return { ...r, codigo: oid };
+  };
+  const fase = (codigo, f, det = "", emissor = "dev1-claude") =>
+    js(`select public.pts_central('fase', jsonb_build_object('codigo','${codigo}','emissor','${emissor}','fase','${f}','detalhe',$j$${q(det)}$j$,'sessao','s-ficticia'))`);
+  const parecerD3 = (tarefa, resultado, commit) =>
+    js(`select pts_hml.registrar_evento('d3-hml', '${tarefa}', (select seq + 1 from pts_hml.tarefas where id = '${tarefa}'), 'desenvolvedor-3', now(),
+      jsonb_build_object('tipo','nota','texto',$j$[D3] PARECER/1 ${resultado} ${commit}\nparecer fictício$j$), null)`);
+  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, emitir, fase, parecerD3 };
+}
+export const hex = (n) => [...Array(n)].map(() => Math.floor(Math.random() * 16).toString(16)).join("");
+export const pid = () => "ped-" + hex(24);
