@@ -78,3 +78,16 @@ Registrar: aparelho, sistema, navegador e versão, e qual caminho apareceu (loca
 | 8 | Estúdio integrado, Dell: Alt+C abre e fecha; Esc fecha; botão Tela cheia | cobre a tela toda; os painéis voltam como estavam | ☐ |
 | 9 | Estúdio com login (modo real) | nenhuma tela ou pessoa fictícia; a decisão mostra os hashes da versão analisada no relatório | ☐ |
 
+## P-05 · Anexos pelo canal real e no aparelho (etapa 6) — PENDENTE
+
+**Situação:** aberto em 20/12/2026. Os adaptadores do D4 e do D8 foram testados como estão no código (D4 `be0b5be`, D8 `d65ff96`), com a
+rota e o armazenamento simulados; o canal real ainda não está ligado na SOL (G-1/G-2, D7/D4).
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Com a rota do D4 no HML: enviar pela marcação imagem marcada + áudio + texto | a Joana vê a imagem, a transcrição e o texto; SHA-256 do servidor = `sha256` do pacote | ☐ |
+| 2 | Captura com original + recorte + áudio no Dell e no Galaxy Tab | 3 anexos no pedido, recorte ligado à original | ☐ |
+| 3 | Áudio gravado no Galaxy Tab (Chrome Android) e no Dell (Edge/Chrome) | tipo reconhecido (webm/mp4), duração certa | ☐ |
+| 4 | Texto longo (mais de 4 000 caracteres) | mensagem + anexo `texto-completo.txt` com o texto inteiro | ☐ |
+| 5 | Print grande (perto de 25 MB) e um acima | o primeiro vai; o segundo fica preservado com aviso | ☐ |
+

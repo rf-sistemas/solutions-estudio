@@ -276,6 +276,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-paineis.js"></script>
 <script src="paineis/estudio-modos.js"></script>   <!-- SOL v13 (D7): Estúdio completo · 30/70 · sistema em tela cheia · janela independente -->
 <script src="paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+<script src="aprovacao-visual/anexos/integridade-anexos.js"></script>   <!-- Demanda 20 etapa 6 (D6): anexos com SHA-256 dos bytes, sem descarte silencioso -->
 <script src="paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
 <script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
 <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
@@ -637,7 +638,8 @@ async function subirPendentes() {
   for (const p of E.pendentes) {
     const k = await marcaAnexo(p.f), ja = k && subidos.ler()[k];
     if (ja) { feitos.push(ja); continue; }
-    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f) });
+    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f), sha256: k ? k.split(":").pop() : undefined });   /* v14: o servidor confere os bytes (422 se não bater) */
+    if (k && r.anexo && r.anexo.sha256 && r.anexo.sha256 !== k.split(":").pop()) throw new Error(`${p.f.name} chegou diferente ao servidor (SHA-256 não confere)`);   /* v14: integridade dos anexos (etapa 6 do D6) */
     if (k && r.anexo) subidos.pôr(k, r.anexo);
     feitos.push(r.anexo);
   }

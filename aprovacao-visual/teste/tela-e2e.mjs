@@ -251,7 +251,7 @@ try {
     const n0 = await S("s.propostas.length");
     await clicar("#mImp"); await espera(400);
     ok(await S("s.propostas.length") === n0 + 1, "não importou");
-    const esperado = "sha256:" + createHash("sha256").update("data:image/png;base64," + png.toString("base64")).digest("hex");
+    const esperado = "sha256:" + createHash("sha256").update(png).digest("hex");   // etapa 6 (G-10): SHA-256 dos BYTES do arquivo, o mesmo do D4/D8
     ok(await S(`r.versao(s.proposta).hash`) === esperado, "hash diferente do arquivo");
     ok(await S(`r.versao(s.proposta).largura===40 && r.versao(s.proposta).altura===30`), "dimensões");
     ok(await S(`r.versao(s.proposta).autor`) === "ana", "autoria da importação");

@@ -9,6 +9,7 @@
   "use strict";
 
   async function sha256(texto) {
+    if (raiz.IntegridadeAnexosD6) return raiz.IntegridadeAnexosD6.hashD6(texto);   // etapa 6: SHA-256 dos BYTES do arquivo
     const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
     return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
   }

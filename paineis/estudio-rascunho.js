@@ -35,6 +35,30 @@
     document.dispatchEvent(new CustomEvent(doD6 ? "d6:rascunho" : "captura:rascunho", { detail: d }));   // aviso para quem quiser ouvir (sem enviar nada)
   }, true);
 
+  // ---- 1b) etapa 6 do D6 (SOL v14): logo depois da mensagem/pedido chega o pacote "anexos" (sol.anexos-d6/1) com a
+  // original, o recorte, a marcada, o áudio e o texto inteiro, com SHA-256 dos bytes. O rascunho troca os anexos que
+  // tinha (só marcada e áudio) pelos do pacote, depois de conferir cada byte. Não para o evento: as pontes do D6 seguem
+  // entregando "d6:anexos" / "captura:anexos" a quem ouvir (encaixe do D8), sem nada duplicado aqui.
+  window.addEventListener("message", (e) => {
+    const m = e.data || {};
+    if (!(m.tipo === "anexos" && (m.origem === "sol-d6" || m.origem === "sol-d6-captura")) || !daFerramenta(e)) return;
+    receberPacote(m.origem === "sol-d6" ? "Marcar alterações" : "Navegar e capturar", m.dados);
+  }, true);
+  async function receberPacote(origem, pk) {
+    const I = window.IntegridadeAnexosD6, u = dono(), p = projeto(); if (!I || !pk || !u || !p) return;
+    const k = chave(u, p), r = lerR(k); if (!r || !r.itens) return;
+    const item = [...r.itens].reverse().find((i) => i.origem === origem && !i.pacote && Date.now() - Date.parse(i.em) < 60000);
+    if (!item) return;
+    const c = await I.conferirPacote(pk).catch(() => ({ ok: false }));
+    if (!c.ok) return aviso("Os anexos da ferramenta não conferiram (SHA-256). O rascunho ficou com os que já tinha; confira antes de enviar.", 10000);
+    const antigos = (item.anexos || []).map((a) => a.nome);
+    const novos = (pk.anexos || []).map((a) => ({ nome: a.nome, dados: a.dados, tipo: a.tipo, sha256: a.sha256 }));
+    item.anexos = novos; item.pacote = { formato: pk.formato, completo: pk.completo !== false, preservados: (pk.preservados || []).length };
+    ler(() => { E.pendentes = E.pendentes.filter((x) => !(x.origem === "d6" && antigos.includes(x.f.name))); if (typeof desenharPendentes === "function") desenharPendentes(); }, null);
+    gravar(k, r); colocar(item);
+    if (pk.completo === false) aviso("Alguns arquivos não puderam seguir e ficaram guardados na ferramenta: " + I.resumoAvisos(pk), 12000);
+  }
+
   function novoRascunho(r) {
     const u = dono(), p = projeto();
     if (!u || !p) return aviso("Abra um projeto para levar a marcação para a conversa.");
@@ -54,7 +78,7 @@
   }
   function paraArquivo(a) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(a.dados || ""); if (!m) return null;
-    const tipo = m[1] || "application/octet-stream", bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const tipo = a.tipo || m[1] || "application/octet-stream", bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
     const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return new File([u8], a.nome, { type: tipo });
   }

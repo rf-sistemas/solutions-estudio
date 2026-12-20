@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$AQUI/comparacao" "$AQUI/anexos" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -89,5 +89,24 @@ mut M59 "relatório sem escapar texto"           'const esc = (t) => String(t ??
 mut M60 "mesma proposta duas vezes"             'if (ant && ant.proposta.hash === proposta.hash) throw' 'if (false) throw'
 mut M61 "aprova sem conferir a versão analisada"  'if (versao.atual !== s.atual.hash || versao.proposta !== r.proposta.hash) throw' 'if (false) throw'
 mut M62 "aprova sem dizer a versão"             'if (!versao || !versao.atual || !versao.proposta) throw' 'if (!versao) versao = { atual: s.atual.hash, proposta: r.proposta.hash }; if (false) throw'
+# etapa 6: integridade dos anexos (G-3/G-10). Os adaptadores do D4/D8 são lidos do git do repositório (D6_GIT).
+export D6_GIT="$(cd "$AQUI/.." && pwd)"
+ARQ="anexos/integridade-anexos.js"; TESTE="anexos.test.mjs"
+mut M63 "SHA-256 sobre o texto do data URL"     'let b; try { b = lerDataUrl(conteudo).bytes; }' 'let b; try { b = utf8(conteudo); }'
+mut M64 "registro anterior deixa de valer"      'if (h === (await sha256(utf8(conteudo)))) return { ok: true, metodo: "legado_texto" };' ''
+mut M65 "anexo ruim some em silêncio"           'preservados.push({ papel: it.papel || null,' 'void ({ papel: it.papel || null,'
+mut M66 "preservado sem aviso"                  'avisar("preservado", `' 'void ("preservado", `'
+mut M67 "arquivo cortado passa"                 'if (cortado(real, b)) {' 'if (false) {'
+mut M68 "duplicado vai duas vezes"              'if (dup) {' 'if (false) {'
+mut M69 "acima de 25 MB passa"                  'if (b.length > LIMITES.arquivo) {' 'if (false) {'
+mut M70 "texto longo cortado"                   'if (t.length > LIMITES.texto) {' 'if (false) {'
+mut M71 "mais de 10 anexos numa mensagem"       'if (p.anexos.length > LIMITES.anexos) throw new Recusa(413' 'if (false) throw new Recusa(413'
+mut M72 "recorte sem referência à original"     'if (ho) a.hash_original = ho;' ''
+mut M73 "recebimento não conferido"             'return { ok: !faltando.length && !estranhos.length && recebidos.length === quero.length,' 'return { ok: true,'
+mut M74 "tipo pelo rótulo, não pelo conteúdo"   'const declarado = tipoBase(lido.tipo), real = farejar(b);' 'const declarado = tipoBase(lido.tipo), real = tipoBase(lido.tipo);'
+mut M75 "pacote adulterado passa"               'if (h !== a.sha256) falhas.push' 'if (false) falhas.push'
+mut M76 "o que o D4 não leva some"              'const fora = p.anexos.filter((a) => a !== marc && a !== aud)' 'const fora = [].filter((a) => a !== marc && a !== aud)'
+mut M77 "pacote autoriza publicação"            'completo: preservados.length === 0, publicacao_autorizada: false };' 'completo: preservados.length === 0, publicacao_autorizada: true };'
+mut M78 "SHA-256 local errado"                  'h[0] += a; h[1] += b;' 'h[0] += a; h[1] ^= b;'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

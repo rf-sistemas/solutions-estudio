@@ -72,6 +72,12 @@ primeiro, aviso e consentimento antes de qualquer envio da voz ao serviço do na
 Demonstração com navegador simulado: `ditado/demonstracao.html?sim=available|downloadable|unavailable|nenhum`. Testes: `teste/ditado.test.cjs`,
 `teste/ditado-e2e.mjs`, mutações M39–M46. Integração: `INTEGRACAO.md`, seção 10.
 
+## Etapa 6 · Integridade de imagens, áudios e anexos (ramo `claude/d6-integridade-anexos`; contrato `anexos/CONTRATO-ANEXOS-D6.md`; integração `INTEGRACAO.md`, seção 12)
+
+`anexos/integridade-anexos.js`: SHA-256 dos bytes (G-10), pacote conjunto `sol.anexos-d6/1` com original, recorte, marcada, áudio, texto,
+projeto e versão (G-3), sem descarte silencioso, e conversão para os adaptadores que o D4 e o D8 já têm. Testes: `teste/anexos.test.mjs`,
+`teste/anexos-e2e.mjs`, mutações M63–M78.
+
 ## Etapa 5 · Comparação visual de versões (APROVADA · pacote definitivo no ramo `claude/d6-comparacao-visual`; integração: `INTEGRACAO.md`, seção 11)
 
 `comparacao/`: detecção automática (adicionado, removido, alterado, deslocado), divisória deslizante, decisão por alteração,
