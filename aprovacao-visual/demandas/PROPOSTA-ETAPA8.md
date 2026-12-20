@@ -5,8 +5,16 @@ Demanda nº 20, etapa 8. Ramo `claude/d6-etapa8-demandas`, criado a partir da ca
 no próprio navegador. Nada sai do aparelho, nada é publicado, nenhuma despesa. Dados fictícios (revisão `REV-0008`, telas da
 etapa 5).
 
-Abrir: `aprovacao-visual/demandas/index.html` (servido a partir da raiz do repositório). O botão **▶ Ver o fluxo inteiro** roda os
-8 passos sozinho; o seletor de pessoa troca entre Renato (revisor), Bruno (desenvolvedor, fictício) e Carla (leitura, fictícia).
+Abrir: `aprovacao-visual/demandas/index.html` (servido a partir da raiz do repositório) ou a prévia privada
+https://claude.ai/artifact/DKkcAKpc4Ci22JuC3DMnrF (montada com `demandas/montar-previa.sh`). Na barra de cima:
+
+- **▶ Demonstração** roda os 8 passos com avisos. A rodada 1 volta parcial (só “Confirmar chegada”), o Renato pede correção com
+  nota, o Maestro encaminha a rodada 2 e a demonstração para no passo 8 para o Renato aceitar.
+- **📋 Teste P-07** traz o roteiro manual com ✓ OK / ✗ Falhou e observação, guardado no aparelho, e “Copiar resultado”.
+- **↺ Recomeçar** volta ao começo. O seletor troca entre Renato (revisor), Bruno (desenvolvedor, fictício) e Carla (leitura, fictícia).
+- **📁 Áudio do aparelho** (passo 2) usa o gravador do tablet quando o microfone direto não está liberado, como dentro da prévia.
+
+Guia de integração para o D4 e o D7: [`INTEGRACAO-D4-D7.md`](INTEGRACAO-D4-D7.md).
 
 ## O fluxo (8 passos) e onde cada um está
 
@@ -54,7 +62,7 @@ inserção e guarda do Maestro no D4. SQL proposto em `c2/c2-aprovacoes-proposta
 | Suíte | Resultado | Saída |
 |---|---|---|
 | `teste/demandas.test.mjs` (núcleo, C-2, canal D4) | 12/12 | `saidas/saida-demandas-nucleo.txt` |
-| `teste/demandas-e2e.mjs` (Chrome: botões, papéis, tablet 1280×800 e Dell 1366×768) | 9/9 | `saidas/saida-demandas-e2e.txt`, `imagens/e8-*.png` |
+| `teste/demandas-e2e.mjs` (Chrome: botões, papéis, 2 rodadas, P-07, áudio do aparelho, tablet deitado e em pé, Dell 1366×768) | 11/11 | `saidas/saida-demandas-e2e.txt`, `imagens/e8-*.png` |
 | Ensaio SQL C-2 (PostgreSQL 16 descartável) | OK | `saidas/saida-ensaio-sql-c2.txt` |
 | Mutações (M201–M220 novas) | 142/142 | `saidas/saida-mutacoes.txt` |
 | Regressão das suítes das etapas 1–7 e correções | todas passam | sem mudança em arquivos existentes, exceto `teste/mutacoes.sh` |

@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Solutions · Demandas visuais (protótipo D6 · etapa 8)</title>
+<meta name="claude:search" content="Protótipo de demandas visuais: marcações numeradas numa tela fictícia viram pedidos estruturados, com orientação escrita ou de voz, aprovação, encaminhamento e comparação antes e depois. Inclui demonstração automática em duas rodadas e um roteiro de teste manual para tablet. Tudo simulado, com dados fictícios.">
 <style>
 :root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
   --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--roxo:#7048e8;--alvo:40px;--ped:400px;--lst:250px}
@@ -64,11 +65,15 @@ textarea{min-height:80px;resize:vertical}
 #aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:min(92vw,620px);box-shadow:0 8px 24px rgba(6,20,51,.3)}
 #aviso.erro{background:var(--verm)}
 .modal{position:fixed;inset:0;background:rgba(6,20,51,.45);display:none;place-items:center;z-index:50;padding:16px}.modal.vis{display:grid}
-.modal .caixa{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.35)}
+.modal .caixa{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.35)}
 .modal h3{margin:0 0 8px;font-size:17px}.modal p{font-size:14px;line-height:1.5;color:var(--texto)}
 .modal label{display:flex;gap:8px;align-items:center;min-height:var(--alvo);font-size:14px}
 @media (max-width:1100px){:root{--lst:200px;--ped:360px}}
-@media (max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:60px auto 46vh auto;overflow:auto;height:auto}body{overflow:auto}.lista{max-height:none}.ped{border-left:0}}
+@media (max-width:860px){.top{flex-wrap:wrap;padding:8px 10px;row-gap:8px}.top .esp{display:none}.app{grid-template-columns:1fr;grid-template-rows:auto auto 46vh auto;overflow:auto;height:auto}body{overflow:auto}.lista{max-height:none}.ped{border-left:0}}
+.p07{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;margin:8px 0}
+.p07-i{border:1px solid var(--linha,#dfe6f3);border-radius:12px;padding:8px 10px}.p07-i p{margin:0 0 6px}
+.p07-i .bt.sel-ok{background:var(--verde);color:#fff;border-color:var(--verde)}.p07-i .bt.sel-falhou{background:var(--verm);color:#fff;border-color:var(--verm)}
+#p07Txt{width:100%;font:12px ui-monospace,monospace}
 </style>
 </head>
 <body>
@@ -78,7 +83,9 @@ textarea{min-height:80px;resize:vertical}
     <span class="selo" id="selo">Simulação · dados fictícios · nada é enviado</span>
     <span class="esp"></span>
     <select id="pessoa" aria-label="Quem está usando"></select>
-    <button class="tb" id="btTudo" title="Roda os 8 passos com a simulação, do começo ao fim">▶ Ver o fluxo inteiro</button>
+    <button class="tb" id="btTudo" title="Roda os 8 passos, pede correção e faz a 2ª rodada">▶ Demonstração</button>
+    <button class="tb" id="btP07" title="Roteiro do teste manual no aparelho">📋 Teste P-07</button>
+    <button class="tb" id="btRecomecar" title="Volta ao começo (apaga as demandas desta simulação)">↺ Recomeçar</button>
   </header>
   <aside class="lista">
     <h2>Demandas</h2>
@@ -133,6 +140,11 @@ async function montar() {
   T.rev = AC.criarRevisao({ id: "REV-0008", titulo: "Agenda · Check-in do paciente", projeto: PROJ, criado_por: "renato.couto", participantes: { "renato.couto": "revisor", "bruno.dev": "desenvolvedor", "carla.leitura": "leitura" } });
   const p1 = TF.svgUrl(TF.agenda(1)), p2 = TF.svgUrl(TF.agenda(2));
   T.antes = await pixels(p1); T.depoisSrc = p2;
+  // rodada 1 = entrega PARCIAL (só o "Confirmar chegada" foi corrigido) → dá para simular o pedido de correção; rodada 2 = Proposta 2 completa
+  const v1 = TF.agenda(1), v2 = TF.agenda(2), NOVO = /<rect x="104[01]" y="9[23]"[^>]*\/><text x="1144" y="120"[^>]*>\+ Novo agendamento<\/text>/;
+  const parcial = v2.replace(NOVO, (v1.match(NOVO) || [""])[0]);
+  T.telaRodada = { 1: parcial !== v2 ? TF.svgUrl(parcial) : p2, 2: p2 };
+  T.srcPorHash = {}; for (const src of Object.values(T.telaRodada)) T.srcPorHash[(await pixels(src)).hash] = src;
   T.versao = T.rev.importarVersao("bruno.dev", { papel: "proposta", imagem: p1, hash: T.antes.hash, largura: 1280, altura: 800, rotulo: "Proposta 1" });
   const m = (tipo, cor, pontos) => T.rev.marcar("renato.couto", T.versao.id, { tipo, cor, espessura: 4, pontos });
   m("retangulo", "#e53935", [[994, 694], [1254, 762]]); m("circulo", "#fb8c00", [[1030, 84], [1258, 144]]); m("retangulo", "#2f6bff", [[246, 128], [456, 154]]);
@@ -160,14 +172,14 @@ function ajustar() {
 }
 function desenhar() {
   const r = cv.getBoundingClientRect(); g.clearRect(0, 0, r.width, r.height);
-  const d = dem(), depois = T.imgs[T.depoisSrc], ent = d && d.entrega;
+  const d = dem(), ent = d && d.entrega, depois = ent ? T.imgs[T.srcPorHash[ent.versao_entregue.hash]] : null;
   const telas = T.vista === "lado" ? [["antes", T.antes], ["depois", ent ? depois : null]] : [[T.vista === "entregue" ? "depois" : "antes", T.vista === "entregue" ? (ent ? depois : null) : T.antes]];
   telas.forEach(([qual, im], i) => {
     const x0 = T.ox + i * (1280 + 16) * T.z, y0 = T.oy;
     g.save(); g.translate(x0, y0); g.scale(T.z, T.z);
     g.fillStyle = "#fff"; g.fillRect(0, 0, 1280, 800);
     if (im) g.drawImage(im.el, 0, 0); else { g.fillStyle = "#5a6b8c"; g.font = "600 34px Segoe UI, Arial"; g.textAlign = "center"; g.fillText("Ainda não há entrega para esta demanda", 640, 400); }
-    if (T.vista === "lado") { g.fillStyle = "rgba(10,42,107,.88)"; g.fillRect(0, 0, 150, 44); g.fillStyle = "#fff"; g.font = "700 22px Segoe UI, Arial"; g.textAlign = "left"; g.fillText(qual === "antes" ? "Antes" : "Depois", 16, 30); }
+    if (T.vista === "lado") { g.fillStyle = "rgba(10,42,107,.88)"; g.fillRect(0, 756, 150, 44); g.fillStyle = "#fff"; g.font = "700 22px Segoe UI, Arial"; g.textAlign = "left"; g.fillText(qual === "antes" ? "Antes" : "Depois", 16, 786); }
     for (const o of obsDaVersao()) {
       const minha = d && d.observacoes.some((x) => x.marcacao === o.marcacao), c = o.caixa;
       const res = d && d.comparacao && d.comparacao.por_observacao.find((x) => x.marcacao === o.marcacao);
@@ -219,7 +231,7 @@ async function painel() {
   if (["rascunho", "transcrita"].includes(d.estado)) {
     h += bloco("2 · " + TITULOS[2], `<label class="campo-l" for="orTxt">Escrever</label><textarea id="orTxt" maxlength="2400" placeholder="O que precisa mudar nas regiões marcadas?">${esc(d.orientacao.texto || "")}</textarea><div class="conta" id="orConta"></div>
       <p>${d.orientacao.audio ? `🎙 Áudio gravado · ${d.orientacao.audio.duracao}s · <span class="hash">${esc(d.orientacao.audio.hash.slice(0, 23))}…</span>` : "Sem áudio."}</p>
-      <div class="acoes"><button class="tb bt" id="btGravar">🎙 Gravar</button><button class="tb bt" id="btAmostra">Usar áudio de exemplo</button><button class="tb bt pri" id="btOrientar">Guardar orientação</button></div>`);
+      <div class="acoes"><button class="tb bt" id="btGravar">🎙 Gravar</button><label class="tb bt" for="orArq" id="btArq" tabindex="0">📁 Áudio do aparelho</label><input type="file" id="orArq" accept="audio/*" hidden><button class="tb bt" id="btAmostra">Usar áudio de exemplo</button><button class="tb bt pri" id="btOrientar">Guardar orientação</button></div>`);
     if (d.orientacao.audio) h += bloco("3 · " + TITULOS[3], d.transcricao ? `<p>“${esc(d.transcricao.texto)}”</p><p class="hash">${d.transcricao.local ? "no aparelho" : "servidor de teste"} · de ${esc(d.transcricao.de_audio.slice(0, 23))}…</p>`
       : `<p>Nada vai à IA sem o seu consentimento. Na simulação a transcrição acontece neste aparelho.</p><div class="acoes"><button class="tb bt pri" id="btTranscrever">Transcrever</button></div>`);
     h += bloco("4 · " + TITULOS[4], `<p>Envia a marcação, o áudio e a transcrição pelo canal do D4 (simulado). A Joana devolve título, critérios de aceite, prioridade e destino.</p><div class="acoes"><button class="tb bt pri" id="btJoana">Enviar para a Joana</button></div>`);
@@ -246,7 +258,7 @@ async function painel() {
   if (d.estado === "entregue") h += bloco("8 · " + TITULOS[8], `<p>Compara a tela marcada com a entregue e diz, observação por observação, se a região mudou.</p><div class="acoes"><button class="tb bt pri" id="btComparar">Comparar antes e depois</button></div>`);
   if (d.comparacao) {
     h += bloco("Resultado da comparação", d.comparacao.por_observacao.map((x) => `<div class="res"><i style="background:${x.mudou ? "var(--verde)" : "var(--verm)"}">${x.n}</i><span>Observação nº ${x.n}: ${x.mudou ? "a região mudou (" + esc(x.alteracoes.join(", ")) + ")" : "a região NÃO mudou"}</span></div>`).join("") +
-      `<p class="vazio">${d.comparacao.fora_das_marcacoes.length} alteração(ões) fora das regiões marcadas · ${d.comparacao.alteradoPct}% da tela mudou</p>` +
+      `<p class="vazio">${d.comparacao.fora_das_marcacoes.length} alteração(ões) fora das regiões marcadas · ${d.comparacao.alteradoPct}% da tela mudou · rodada ${d.entrega.rodada}. Vermelho não é erro por si só: confira com os critérios de aceite (alguma marcação pode pedir para manter).</p>` +
       (d.estado === "em_comparacao" ? `<label class="campo-l" for="nota">Nota (obrigatória para pedir correção)</label><textarea id="nota"></textarea><div class="acoes"><button class="tb bt ok" id="btAceitar">Aceitar a entrega</button><button class="tb bt no" id="btCorrecao">Pedir correção</button></div>` : ""));
   }
   if (d.conclusao) { const ok = await conferir(d.conclusao.recibo); h += bloco("Conclusão", `<p>${d.conclusao.decisao === "aceitar" ? "Aceita" : "Correção pedida"} por ${esc(d.conclusao.por)}${d.conclusao.nota ? ": “" + esc(d.conclusao.nota) + "”" : ""} ${ok ? "· recibo conferido ✅" : ""}</p>`); }
@@ -267,6 +279,8 @@ function ligar(d) {
   on("btOrientar", () => { T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined }); aviso("Orientação guardada."); atualizar(); });
   on("btAmostra", async () => { const a = await audioAmostra(); T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: a }); aviso("Áudio de exemplo anexado (fictício)."); atualizar(); });
   on("btGravar", () => gravar(d));
+  if ($("btArq")) $("btArq").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("orArq").click(); } };
+  if ($("orArq")) $("orArq").onchange = (e) => tenta(() => audioDoAparelho(d, e.target.files[0]));
   on("btTranscrever", () => transcrever(d));
   on("btJoana", () => joana(d));
   on("btEditar", () => { T.fluxo.editar(T.eu, d.id, lerCampos()); aviso("Edição guardada. Confira e aprove de novo."); atualizar(); });
@@ -291,10 +305,19 @@ async function audioAmostra() {
   }
   return T.audioAmostra;
 }
+// áudio escolhido ou gravado pelo gravador do próprio aparelho (no Galaxy Tab o seletor oferece "Gravador de voz"); passa pelo contrato da etapa 6
+async function audioDoAparelho(d, arq) {
+  if (!arq) return;
+  const b = new Uint8Array(await arq.arrayBuffer()), f = IA.farejar(b), tipo = f && f.startsWith("audio/") ? f : "audio/webm", dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
+  const dur = await new Promise((ok) => { const a = new Audio(); const fim = (v) => { URL.revokeObjectURL(a.src); ok(v); }; a.onloadedmetadata = () => fim(isFinite(a.duration) && a.duration > 0 ? a.duration : 1); a.onerror = () => fim(1); a.src = URL.createObjectURL(arq); setTimeout(() => fim(1), 4000); });
+  T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || "", audio: { dados, hash: await IA.hashD6(dados), duracao: Math.min(300, Math.max(1, dur)) } });
+  aviso("Áudio do aparelho anexado (" + Math.round(dur) + " s)."); atualizar();
+}
 async function gravar(d) {
   if (!(navigator.mediaDevices && window.MediaRecorder)) throw new Error("Este navegador não grava áudio aqui. Use o áudio de exemplo.");
   if (T.rec) { T.rec.stop(); return; }
-  const st = await navigator.mediaDevices.getUserMedia({ audio: true }), rec = new MediaRecorder(st), partes = [], ini = Date.now();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { throw new Error("O microfone não foi liberado aqui. Use “📁 Áudio do aparelho” (grava pelo gravador do tablet) ou o áudio de exemplo."); }
+  const rec = new MediaRecorder(st), partes = [], ini = Date.now();
   rec.ondataavailable = (e) => partes.push(e.data);
   rec.onstop = async () => { st.getTracks().forEach((t) => t.stop()); T.rec = null;
     const b = new Uint8Array(await new Blob(partes, { type: rec.mimeType }).arrayBuffer()), tipo = (rec.mimeType || "audio/webm").split(";")[0], dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
@@ -352,16 +375,16 @@ async function maestro(d) {
   await novidades(); aviso("Encaminhada ao " + enc.destino + " (" + enc.trabalho + ")."); atualizar();
 }
 async function entregar(d) {
-  const dep = await pixels(T.depoisSrc), commit = Array.from(IA.sha256Js(new TextEncoder().encode(d.id + ":" + (d.encaminhamento.rodada))).slice(0, 40)).join("");
+  const src = T.telaRodada[Math.min(2, d.encaminhamento.rodada)], dep = await pixels(src), commit = Array.from(IA.sha256Js(new TextEncoder().encode(d.id + ":" + (d.encaminhamento.rodada))).slice(0, 40)).join("");
   T.d4.atores.equipeEntregar(d.protocolo, { repo: "rf-sistemas/exemplo-ficticio", ramo: "claude/d6-exemplo", commit });
-  const volta = { hash: dep.hash, rotulo: "Proposta 2 (entrega fictícia)" };
+  const volta = { hash: dep.hash, rotulo: d.encaminhamento.rodada === 1 ? "Entrega da rodada 1 (fictícia, parcial)" : "Entrega da rodada " + d.encaminhamento.rodada + " (fictícia, Proposta 2)" };
   T.fluxo.retornar("equipe", d.id, { tipo: "entrega", texto: "Entrega registrada.", commit, versao_entregue: volta });
   const ret = T.fluxo.retornoParaMarcacao(d.id);   // a correção volta à MESMA revisão, como nova versão
-  if (!T.rev.estado.versoes.some((v) => v.hash === dep.hash)) T.rev.importarVersao("bruno.dev", { papel: "proposta", imagem: T.depoisSrc, hash: dep.hash, largura: dep.w, altura: dep.h, rotulo: ret.rotulo });
+  if (!T.rev.estado.versoes.some((v) => v.hash === dep.hash)) T.rev.importarVersao("bruno.dev", { papel: "proposta", imagem: src, hash: dep.hash, largura: dep.w, altura: dep.h, rotulo: ret.rotulo });
   await novidades(); T.vista = "lado"; marcarVista(); aviso("Entrega recebida e ligada às observações nº " + ret.observacoes.map((o) => o.n).join(", ") + "."); atualizar();
 }
 async function comparar(d) {
-  const dep = await pixels(T.depoisSrc);
+  const dep = await pixels(T.srcPorHash[d.entrega.versao_entregue.hash]);
   T.fluxo.comparar(T.eu, d.id, { comparacao: K.compararImagens(T.antes, dep), antes: d.hash_versao, depois: dep.hash });
   T.vista = "lado"; marcarVista(); atualizar();
 }
@@ -378,29 +401,82 @@ async function concluir(d, decisao) {
 async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo) T.canalMsgs.push(...await T.canalDa(d.id).novidades({ projeto: PROJ, pessoa: "renato.couto" })); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
 
 // ---------- fluxo inteiro (demonstração) ----------
+// Roda os 8 passos, pede correção (rodada 1 veio parcial) e faz a rodada 2. Para no passo 8 da rodada 2: aceitar fica com a pessoa.
+const RITMO = navigator.webdriver ? 0 : Number(new URLSearchParams(location.search).get("ritmo") || 1400);
+const pausa = async (t) => { if (t) aviso(t); await atualizar(); if (RITMO) await new Promise((ok) => setTimeout(ok, RITMO)); };
 async function tudo() {
-  T.eu = "renato.couto"; $("pessoa").value = T.eu; T.autoConsentir = { modo: "sessao", escopo: "aparelho" };
+  if (T.rodando) return; T.rodando = true; $("btTudo").disabled = true;
+  T.eu = "renato.couto"; $("pessoa").value = T.eu; T.autoConsentir = { modo: "sessao", escopo: "aparelho" }; T.vista = "marcada"; marcarVista();
   try {
     T.nova = true; await painel(); $("btCriar") && $("btCriar").click();
     const d = dem(); if (!d) return;
-    T.fluxo.orientar(T.eu, d.id, { texto: "Botões da agenda fora do padrão da marca.", audio: await audioAmostra() }); await atualizar();
-    await transcrever(d); await joana(d); await aprovar(d); await maestro(d);
+    await pausa("Passo 1 · demanda criada com as 3 marcações da tela.");
+    T.fluxo.orientar(T.eu, d.id, { texto: "Botões da agenda fora do padrão da marca.", audio: await audioAmostra() }); await pausa("Passo 2 · orientação escrita + áudio de exemplo.");
+    await transcrever(d); await pausa("Passo 3 · consentimento “só desta vez” e transcrição pela IA própria (simulada).");
+    await joana(d); await pausa("Passo 4 · a Joana organizou: título, critérios, prioridade e destino.");
+    await aprovar(d); await pausa("Passo 5 · Renato aprovou; o servidor de aprovações devolveu recibo assinado.");
+    await maestro(d); await pausa("Passo 6 · o Maestro conferiu a aprovação e encaminhou (rodada 1).");
     T.d4.atores.equipeAndamento(d.protocolo); T.fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: "A equipe está trabalhando no pedido." });
-    await entregar(d); await comparar(d);
-    aviso("Fluxo completo até o passo 8. Agora é com você: aceite ou peça correção.");
-  } catch (e) { aviso(e.message, true); } finally { T.autoConsentir = null; await atualizar(); }
+    await entregar(d); await pausa("Passo 7 · a entrega da rodada 1 voltou à marcação original.");
+    await comparar(d); await pausa("Passo 8 · antes × depois: a nº 2 (Novo agendamento) NÃO mudou.");
+    const nota = "A observação nº 2 não mudou: o Novo agendamento continua com fundo verde. Deixar só com contorno.";
+    await painel(); if ($("nota")) $("nota").value = nota; await concluir(d, "pedir_correcao"); await pausa("Correção pedida com nota: volta ao Maestro.");
+    await maestro(d); await pausa("Passo 6 · rodada 2 encaminhada com a mesma aprovação.");
+    await entregar(d); await pausa("Passo 7 · a entrega da rodada 2 voltou à marcação original.");
+    await comparar(d);
+    aviso("Rodada 2 pronta no passo 8: nº 1 e nº 2 mudaram, nº 3 (data) ficou igual, como pedido. Agora é com você: aceite ou peça correção.");
+  } catch (e) { aviso(e.message, true); } finally { T.autoConsentir = null; T.rodando = false; $("btTudo").disabled = false; await atualizar(); }
+}
+
+// ---------- roteiro P-07 (teste manual no aparelho) ----------
+const P07 = [
+  ["os dois", "Nova demanda com 1 observação; arrastar na tela para marcar outra", "a nova região vira a observação seguinte"],
+  ["os dois", "Orientação de voz de verdade: 🎙 Gravar (se o microfone for liberado) ou 📁 Áudio do aparelho (gravador do tablet)", "o áudio entra; trocar o áudio apaga a transcrição; a IA simulada devolve um texto genérico"],
+  ["os dois", "Consentimento “Agora não”", "nada vai à IA; a orientação escrita segue"],
+  ["os dois", "“Só desta vez” e transcrever duas demandas", "a segunda pede consentimento de novo"],
+  ["os dois", "Organizar, mudar a prioridade depois de aprovar", "a aprovação cai; o Maestro não encaminha"],
+  ["os dois", "Fluxo até a entrega; Antes × depois; Pedir correção sem nota", "pede a nota; com nota volta como rodada 2"],
+  ["Galaxy Tab", "Tudo com o dedo e com a S Pen", "botões alcançáveis, nada cortado no painel"],
+  ["os dois", "Trocar para Carla (leitura) e Bruno (desenvolvedor)", "Carla não cria; Bruno não aprova"],
+];
+const CHAVE_P07 = "sol-d6-p07-v1";
+const lerP07 = () => { try { return JSON.parse(localStorage.getItem(CHAVE_P07)) || {}; } catch (_) { return T.p07 || {}; } };
+const gravarP07 = (r) => { T.p07 = r; try { localStorage.setItem(CHAVE_P07, JSON.stringify(r)); } catch (_) {} };
+function textoP07(r) {
+  const marca = { ok: "OK", falhou: "FALHOU", "": "não testado" };
+  return ["RESULTADO P-07 — DEMANDA Nº 20 — ETAPA 8 (prévia, dados fictícios)", "Aparelho: " + (r.aparelho || "(não informado)"), "",
+    ...P07.map((p, i) => `${i + 1}. [${marca[(r.itens || {})[i] || ""]}] ${p[1]}` + ((r.obs || {})[i] ? `\n   Obs.: ${r.obs[i]}` : ""))].join("\n");
+}
+function abrirP07() {
+  const r = lerP07(); r.itens = r.itens || {}; r.obs = r.obs || {};
+  $("modalCx").innerHTML = `<h3>Teste manual P-07</h3><p class="vazio">Marque cada passo depois de testar. Fica guardado neste aparelho. No fim, copie o resultado.</p>
+    <label class="campo-l" for="p07Ap">Aparelho</label><select class="campo" id="p07Ap">${["", "Galaxy Tab", "Dell Inspiron 2 em 1"].map((a) => `<option ${a === r.aparelho ? "selected" : ""}>${a}</option>`).join("")}</select>
+    <div class="p07">${P07.map((p, i) => `<div class="p07-i"><p><b>${i + 1}.</b> ${esc(p[1])} <span class="vazio">(${esc(p[0])})</span><br><span class="vazio">Esperado: ${esc(p[2])}</span></p>
+      <div class="acoes">${[["ok", "✓ OK"], ["falhou", "✗ Falhou"]].map(([v, t]) => `<button class="tb bt ${r.itens[i] === v ? "sel-" + v : ""}" data-i="${i}" data-v="${v}" aria-pressed="${r.itens[i] === v}">${t}</button>`).join("")}</div>
+      <input type="text" class="campo" data-o="${i}" placeholder="Observação (opcional)" value="${esc(r.obs[i] || "")}"></div>`).join("")}</div>
+    <textarea id="p07Txt" readonly style="display:none"></textarea>
+    <div class="acoes"><button class="tb bt" id="p07Fechar">Fechar</button><button class="tb bt no" id="p07Limpar">Limpar</button><button class="tb bt pri" id="p07Copiar">Copiar resultado</button></div>`;
+  $("modal").classList.add("vis");
+  const salvar = () => { r.aparelho = $("p07Ap").value; $("modalCx").querySelectorAll("[data-o]").forEach((e) => (r.obs[e.dataset.o] = e.value.trim())); gravarP07(r); };
+  $("modalCx").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { salvar(); r.itens[b.dataset.i] = r.itens[b.dataset.i] === b.dataset.v ? "" : b.dataset.v; gravarP07(r); abrirP07(); }));
+  $("p07Fechar").onclick = () => { salvar(); $("modal").classList.remove("vis"); };
+  $("p07Limpar").onclick = () => { gravarP07({}); abrirP07(); };
+  $("p07Copiar").onclick = async () => { salvar(); const t = textoP07(r), a = $("p07Txt"); a.value = t; a.style.display = "block"; a.style.height = "160px"; a.focus(); a.select();
+    try { await navigator.clipboard.writeText(t); aviso("Resultado copiado. Cole na devolução."); } catch (_) { aviso("Texto selecionado: use Copiar do teclado ou do menu."); } };
 }
 
 // ---------- início ----------
 function marcarVista() { document.querySelectorAll("#vista [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === T.vista)); $("dica").textContent = T.vista === "marcada" ? "Arraste para marcar uma região · as observações numeradas são da marcação" : "Verde: a região mudou · vermelho: não mudou"; ajustar(); }
-document.querySelectorAll("#vista [data-v]").forEach((b) => (b.onclick = async () => { T.vista = b.dataset.v; if (T.vista !== "marcada") await pixels(T.depoisSrc); marcarVista(); }));
+document.querySelectorAll("#vista [data-v]").forEach((b) => (b.onclick = async () => { T.vista = b.dataset.v; marcarVista(); }));
 async function atualizar() { lista(); await painel(); desenhar(); }
 $("pessoa").innerHTML = PESSOAS.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
 $("pessoa").onchange = () => { T.eu = $("pessoa").value; atualizar(); };
 $("btNova").onclick = () => { T.nova = true; T.sel = null; atualizar(); };
 $("btTudo").onclick = () => tudo();
+$("btP07").onclick = () => abrirP07();
+$("btRecomecar").onclick = () => location.reload();
 window.addEventListener("resize", ajustar);
-await montar(); await pixels(T.depoisSrc); ajustar(); await atualizar();
+await montar(); ajustar(); await atualizar();
 Object.assign(T, { DC, C2, pronto: true, atualizar, tudo, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
 </script>
 </body>

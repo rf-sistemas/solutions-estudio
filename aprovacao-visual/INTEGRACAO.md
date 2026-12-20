@@ -318,7 +318,8 @@ excluir `sol-d6-estudio-atalhos-v1:` do padrão `/^sol-d6-/`.
 ## 15. Etapa 8 · Marcações e voz viram demandas (PROPOSTA — sem patch)
 
 Ramo `claude/d6-etapa8-demandas` (a partir de `fc5bddd`, que não muda). Somente protótipo e simulação: **não há patch para a SOL**
-nesta etapa e nada deve ser integrado antes da aprovação. Documento: `demandas/PROPOSTA-ETAPA8.md`.
+nesta etapa e nada deve ser integrado antes da aprovação. Documentos: `demandas/PROPOSTA-ETAPA8.md` e o guia
+`demandas/INTEGRACAO-D4-D7.md` (ordem, rotas e regras do D4, linha proposta para o D7, critérios de aceite).
 
 Proposta para quando for aprovada:
 

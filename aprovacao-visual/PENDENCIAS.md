@@ -136,7 +136,7 @@ Protótipo: `aprovacao-visual/demandas/index.html` (simulação, dados fictício
 | # | Aparelho | Passo | Esperado | Resultado |
 |---|---|---|---|---|
 | 1 | os dois | Nova demanda com 1 observação; arrastar na tela para marcar outra | a nova região vira a observação seguinte | ☐ |
-| 2 | os dois | Gravar orientação de voz de verdade (aceitar o microfone) | o áudio entra; trocar o áudio apaga a transcrição | ☐ |
+| 2 | os dois | Orientação de voz de verdade: 🎙 Gravar (se o microfone for liberado) ou 📁 Áudio do aparelho (gravador do tablet) | o áudio entra; trocar o áudio apaga a transcrição; a IA simulada devolve um texto genérico | ☐ |
 | 3 | os dois | Consentimento “Agora não” | nada vai à IA; a orientação escrita segue | ☐ |
 | 4 | os dois | “Só desta vez” e transcrever duas demandas | a segunda pede consentimento de novo | ☐ |
 | 5 | os dois | Organizar, mudar a prioridade depois de aprovar | a aprovação cai; o Maestro não encaminha | ☐ |
