@@ -1,0 +1,80 @@
+diff --git a/supabase/functions/mcp-estudio-v21/index.ts b/supabase/functions/mcp-estudio-v21/index.ts
+index 5069386..beb68dc 100644
+--- a/supabase/functions/mcp-estudio-v21/index.ts
++++ b/supabase/functions/mcp-estudio-v21/index.ts
+@@ -18,8 +18,12 @@ import { resumoJanela } from "./janela-leitura.ts";
+ import { protegerResumoJanela } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
+ import { protegerPainelAtividade } from "./protecao-atividade.ts"; // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
+ import { ligarRegistro } from "../pts-hml/custodia.ts";
++// v16 (D4, DEV102 3ª missão): fila classificada, próximo passo da coordenação, retomada segura e emissão com trava no banco
++import { registrarCentralFila, registrarProximoPasso, registrarRetomada, centralComTravas } from "../../../autonomia-d4/mcp/central-fila.ts";
++// v16 final (D4, item 9 / V-6 do parecer D3 db9a5df): autoria da entrega pela API do GitHub (a Edge não tem clone git)
++import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
+ 
+-const VERSAO = "mcp-estudio v2.7 (v15)";
++const VERSAO = "mcp-estudio v2.10 (v16 final candidata, D1 v15 + D4, H-1..H-6, G-1..G-5, V-6)";
+ const URL_SB = Deno.env.get("SUPABASE_URL")!;
+ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+@@ -269,6 +273,14 @@ function montar(uid: string, clientId: string | null) {
+     if (data?.status >= 400) throw new Error("leitura da Central recusada");
+     return data;
+   };
++  // v16 (D4): porta das travas (sql/d4_central_seguro.sql) — emitir_unico, acionar_seguro, abertas_chave, acionar_retomada, candidatos_retomada,
++  // historico_tarefa (H-2) e parecer_autenticado (V-5)
++  const centralD4 = async (op: string, p: Record<string, unknown>) => {
++    const { data, error } = await admin.rpc("pts_central_d4", { op, p });
++    if (error) throw new Error("travas da Central indisponíveis: " + error.message);
++    if (data?.status >= 400) throw new Error(data.erro);
++    return data;
++  };
+   const central = async (op: string, p: Record<string, unknown>) => {
+     const { data, error } = await admin.rpc("pts_central", { op, p });
+     if (error) throw new Error(error.message);
+@@ -292,7 +304,8 @@ function montar(uid: string, clientId: string | null) {
+     // informa, em ordens_abertas_conhecidas, EXATAMENTE os códigos abertos (nenhuma ordem existente é cancelada nem alterada).
+     let duplicata: { conhecidas: string[] } | null = null;
+     if (campos.para && campos.tarefa && !K.CLASSES_CONTROLE.includes(String(campos.classe))) {
+-      const ab = await leitura("abertas", { para: campos.para, tarefa: campos.tarefa });
++      // v16: mesma regra M-4 do D1 (conferirDuplicata intacto), lida por chave COM finalidade e sem as superadas/vencidas (D4)
++      const ab = await centralD4("abertas_chave", { para: campos.para, tarefa: campos.tarefa, tipo: campos.tipo, texto: campos.texto });
+       const d = conferirDuplicata(ab, conhecidas, campos.para, campos.tarefa); if (!d.ok) throw new Error(d.motivo);
+       if (d.conhecidas.length) duplicata = { conhecidas: d.conhecidas };
+     }
+@@ -313,9 +326,14 @@ function montar(uid: string, clientId: string | null) {
+       const ref = await central("ordem_ref", { ordem_id: ordem.referencia });
+       const m = K.conferirControle(ordem, ref?.ordem_id ? ref : null); if (m) throw new Error(m);
+     }
+-    const r = await central("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId });
++    // v16: a emissão passa pela trava no banco (lock por chave: emissões concorrentes não duplicam; agente bloqueado por decisão não vira
++    // impedimento — fica pendente para a rotina dele; simultânea no intervalo fica adiada); a lista conhecida do M-4 segue até o banco
++    // H-3 (4ª missão): TODA emissão do MCP passa pela trava, inclusive controle (emitir_unico repassa reabrir/cancelar à regra oficial);
++    // e o acionamento logo depois usa acionar_seguro (H-1: trava por agente + intervalo + sessão em curso, sem virar impedimento)
++    const centralT = centralComTravas(central, centralD4);
++    const r = await centralT("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId, conhecidas: duplicata?.conhecidas ?? [] });
+     const alvo = r.id ?? (r.acionar ? r.id_referida : null);
+-    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}),
++    return { ...r, acionamento: alvo && r.acionar ? await acionar(centralT, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}),
+       ...(duplicata ? { duplicata: { aviso: "emitida com ordem aberta conhecida para o mesmo agente e tarefa", conhecidas: duplicata.conhecidas } } : {}) };
+   };
+   // OD 016 (D3 ev. 37): nota com 'para' a um agente da central vira TAMBÉM ordem ORD/1 assinada pela Joana (tipo informar), só no login
+@@ -373,6 +391,19 @@ function montar(uid: string, clientId: string | null) {
+     codigo: z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/), detalhe: z.string().min(3).max(500).optional(),
+   }, controle("cancelar"), true);
+ 
++  // v16 (D4): leituras para a coordenação autônoma, sobre o painel JÁ PROTEGIDO pela projeção do D3 (O-M1-1)
++  const painelProtegido = async (op: string, p: Record<string, unknown>) => (op === "painel" ? protegerPainelAtividade(await central("painel", p)) : central(op, p));
++  const situacaoJanela = async () => { const { data } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} }); return data; };
++  registrarCentralFila(reg, painelProtegido, z, situacaoJanela);
++  // H-2: o próximo passo decide sobre o histórico INTEIRO da tarefa, lido no servidor; a Joana recebe só o passo derivado (sem texto nem detalhe)
++  registrarProximoPasso(reg, painelProtegido, z, { situacao: situacaoJanela, retomaveis: async () => (await centralD4("candidatos_retomada", {}))?.candidatos ?? [],
++    historico: (tarefa: string) => centralD4("historico_tarefa", { tarefa }), autenticidade: (codigo: string) => centralD4("parecer_autenticado", { codigo }),
++    // V-6: sem token de LEITURA próprio ou sem a lista de identidades do D3 confirmada pelo Renato, a porta falha fechado (decisão do Renato);
++    // nada aqui cria credencial — os dois segredos são provisão do Renato (DISPARADOR-JOANA.md / CORRECOES-FINAIS-V16.md)
++    autoria: portaAutoriaGitHub({ token: Deno.env.get("D4_AUTORIA_GITHUB_LEITURA") ?? undefined,
++      repos: ["rf-sistemas/solutions-estudio", "rf-sistemas/ia-propria-solutions", "rf-sistemas/solutions-tests"],
++      identidades: (() => { try { return JSON.parse(Deno.env.get("D4_AUTORIA_IDENTIDADES_D3") ?? "null"); } catch { return null; } })() }) });
++  registrarRetomada(reg, central, centralD4, z, acionar);
+   return server;
+ }
+ 
