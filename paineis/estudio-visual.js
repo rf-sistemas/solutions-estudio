@@ -64,7 +64,9 @@
   // Sair: apaga, guarda o ditado em nome da pessoa e RECARREGA a página (nada da sessão fica na memória:
   // autorização "só desta vez" do ditado, telas do D6, anexos). Na página nova a limpeza roda de novo,
   // depois que as telas do D6 já descarregaram.
+  let saindo = false;
   function aoSair(opc) {
+    if (saindo) return;   // vários 401 ao mesmo tempo chamam sair() de novo: a 1ª chamada é a que vale (senão a 2ª, já sem pessoa, apagaria o rascunho guardado)
     const u = eu(), automatico = !!(opc && opc.automatico);
     quadros().forEach((f) => { if (f.src && f.src !== "about:blank") { f.dataset.solSrc = f.src; f.src = "about:blank"; } });
     ler(() => { E.pendentes = []; if (typeof desenharPendentes === "function") desenharPendentes(); const t = document.getElementById("txt"); if (t) t.value = ""; }, null);
@@ -74,7 +76,7 @@
     else ler(() => localStorage.removeItem(GUARDA), null);
     limparAparelho();
     ler(() => { sessionStorage.setItem(LIMPAR, "1"); if (opc && opc.msg) sessionStorage.setItem(AVISO_LOGIN, opc.msg + (automatico && u && temRascunho ? " Seu rascunho fica guardado neste aparelho por 30 minutos e só volta para você." : "")); }, null);
-    if (!(opc && opc.semRecarregar)) setTimeout(() => location.reload(), 0);
+    if (!(opc && opc.semRecarregar)) { saindo = true; setTimeout(() => location.reload(), 0); }
   }
   const LIMPAR = "sol_limpar_ao_abrir", AVISO_LOGIN = "sol_aviso_login";
   // página aberta depois de Sair: limpa de novo e mostra o motivo na tela de entrada
