@@ -42,8 +42,3 @@ body.ep-ativo #devp #abas::before{content:"";float:right;width:var(--em-w,88px);
 body.ep-ativo #devp #abas button{display:inline-block;vertical-align:top;margin-right:2px}
 /* tablet em pé (até 900px): o botão "Apresentação" fica só com o ícone, para o avatar não ser cortado no canto */
 @media (min-width:761px) and (max-width:900px){#btApr .txt{display:none}#btApr{padding:0 10px}}
-/* SOL v13 I-3: print compartilhado antes do login: a pessoa confirma que é dela */
-.ec-cartao{position:fixed;z-index:80;left:50%;bottom:24px;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));background:#fff;border:1px solid var(--borda,#dfe6f2);border-radius:16px;box-shadow:0 18px 44px rgba(6,20,51,.25);padding:16px 18px;color:var(--texto,#0f172a)}
-.ec-cartao b{font-size:15.5px;color:var(--marinho,#0a2a6b)}.ec-cartao p{margin:6px 0 12px;font-size:14px;line-height:1.45;color:var(--cinza,#475569)}
-.ec-cartao div{display:flex;gap:8px;flex-wrap:wrap}.ec-cartao button{font:inherit;cursor:pointer;height:42px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px}
-.ec-cartao .ec-sim{border:0;background:var(--azul,#2f6bff);color:#fff}.ec-cartao .ec-nao{border:1px solid var(--borda,#dfe6f2);background:#fff;color:var(--marinho,#0a2a6b)}

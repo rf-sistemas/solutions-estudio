@@ -22,8 +22,9 @@
   }
   const pendente = () => { try { return JSON.parse(sessionStorage.getItem(CHAVE) || "null"); } catch (_) { return null; } };
   const guardarP = (p) => { try { sessionStorage.setItem(CHAVE, JSON.stringify(p)); } catch (_) {} };
-  // I-3 (SOL v13, parecer do D5): o print é de quem estava no Estúdio quando ele chegou. Se chegou com a tela de
-  // entrada aberta, ninguém é dono: depois do login a pessoa confirma que é dela (ou descarta). Vale por 10 minutos.
+  // I-3 (SOL v13) + D-2 (SOL v14, parecer do D5 36fc512): o print é de quem estava no Estúdio quando ele chegou.
+  // Se chegou sem ninguém conectado (tela de entrada, aba nova), NÃO tem dono e é descartado na hora: ninguém
+  // o recebe depois do login, nem confirmando. Vale por 10 minutos e só para o dono.
   const VALIDADE = 10 * 60 * 1000;
   const quem = () => { try { const v = window.SOL_VISUAL; return v.modo === "estudio" ? (v.pessoa && v.pessoa.id) || null : v.modo === "demonstracao" ? "demonstracao" : null; } catch (_) { return null; } };
   const chaveCache = (id) => new URL("compartilhado/" + id, new URL(CAPTURA, location.href)).href;
@@ -40,21 +41,19 @@
     const f = window.CapturaNoEstudio.quadro;
     if (f) f.src = CAPTURA + "?embutido=1&compartilhado=" + encodeURIComponent(p.id) + (p.texto ? "&texto=" + encodeURIComponent(p.texto) : "");
   }
-  let cartao = null;
-  function tirarCartao() { if (cartao) { cartao.remove(); cartao = null; } }
-  function perguntar(p) {
-    if (cartao) return;
-    const min = Math.max(1, Math.round((Date.now() - (p.em || Date.now())) / 60000));
-    cartao = document.createElement("div"); cartao.className = "ec-cartao"; cartao.setAttribute("role", "alertdialog"); cartao.setAttribute("aria-label", "Print compartilhado");
-    cartao.innerHTML = `<b>Print compartilhado</b><p>Um print chegou pelo “Compartilhar” do Android há ${min} min, antes de você entrar. Ele é seu?</p>
-      <div><button type="button" class="ec-sim">Sim, abrir na captura</button><button type="button" class="ec-nao">Não, descartar</button></div>`;
-    document.body.appendChild(cartao);
-    cartao.querySelector(".ec-sim").onclick = () => { const q = pendente(); if (q && q.id === p.id) { q.dono = quem(); entregar(q); } else tirarCartao(); };
-    cartao.querySelector(".ec-nao").onclick = () => descartar(pendente() || p);
+  const AVISAR = "sol_print_descartado";
+  function tirarCartao() { const c = document.querySelector(".ec-cartao"); if (c) c.remove(); }
+  function avisarDescarte() {
+    try { if (!sessionStorage.getItem(AVISAR) || typeof window.aviso !== "function") return; sessionStorage.removeItem(AVISAR); } catch (_) { return; }
+    window.aviso("Um print chegou pelo “Compartilhar” sem ninguém conectado e foi descartado por segurança. Com o Estúdio aberto e conectado, compartilhe de novo.", 10000);
   }
 
   function tentar() {
-    const p = pendente(); if (!p) { tirarCartao(); return true; }
+    const p = pendente();
+    if (!p) {   // nada pendente: só falta avisar do descarte (D-2), depois do login
+      if (!(() => { try { return sessionStorage.getItem(AVISAR); } catch (_) { return null; } })()) return true;
+      const l = document.getElementById("login"); if (l && getComputedStyle(l).display === "none" && document.getElementById("devp")) { avisarDescarte(); return true; } return false;
+    }
     const login = document.getElementById("login");
     if (login && getComputedStyle(login).display !== "none") { tirarCartao(); return false; }   // ainda no login
     if (!document.getElementById("devp") || !window.CapturaNoEstudio) return false;        // conversa ainda não montada
@@ -62,12 +61,13 @@
     if (Date.now() - (p.em || 0) > VALIDADE) { descartar(p); return true; }                // velho demais: não entrega a ninguém
     if (p.dono && p.dono !== atual) { descartar(p); return true; }                          // de outra pessoa: nunca
     if (p.dono === atual) { entregar(p); return true; }
-    perguntar(p); return false;                                                             // chegou na tela de entrada: a pessoa confirma
+    descartar(p); return true;                                                              // sem dono: nunca (D-2)
   }
   function vigiar() {
     const p = pendente();
     if (p && p.dono === undefined) { p.dono = quem(); guardarP(p); }   // quem estava no Estúdio quando o print chegou (ou ninguém)
-    if (!p || tentar()) return;
+    if (p && !p.dono) { descartar(p); try { sessionStorage.setItem(AVISAR, "1"); } catch (_) {} }   // D-2: sem dono identificado, descarta já
+    if (tentar()) return;
     const mo = new MutationObserver(() => { if (tentar()) mo.disconnect(); });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
   }
