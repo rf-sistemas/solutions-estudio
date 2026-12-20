@@ -7,10 +7,10 @@ Não há conflito de arquivo. As sobreposições são de **regra**.
 ## Sobreposições
 | # | Tema | D1 (51e61a1) | D4 (8abf33b) | Consolidação v16 |
 |---|---|---|---|---|
-| S-1 | Duplicidade antes de emitir | M-4 `conferirDuplicata` no MCP, chave agente+tarefa, exceção `ordens_abertas_conhecidas` | `emitir_unico` no banco, chave agente+tarefa+**finalidade**, trava por chave | M-4 do D1 **fica intacto** e passa a ler `abertas_chave`; a exceção `conhecidas` segue até o banco (V-5, V-6) |
+| S-1 | Duplicidade antes de emitir | M-4 `conferirDuplicata` no MCP, chave agente+tarefa, exceção `ordens_abertas_conhecidas` | `emitir_unico` no banco, chave agente+tarefa+**finalidade**, trava por chave | M-4 do D1 **fica intacto** e passa a ler `abertas_chave`; a exceção `conhecidas` segue até o banco (P16-5, P16-6) |
 | S-2 | Leitura de ordens abertas | `pts_central_leitura('abertas')` | `pts_central_fila` / categorias | `abertas_chave` devolve o **mesmo formato** de `abertas` ({total, chave, ordens[]}) |
-| S-3 | Leitura da janela | `pts_central_leitura('janela')` (mesma consulta de `acionar_checar`) | `aguarda` do classificador (janela, escopo, canal, bloqueio) | as duas coexistem; a do D1 responde "posso acionar agora?", a do D4 "por que esta ordem não anda?" (V-8) |
-| S-4 | Painel para a Joana | `central_atividade` com a projeção do D3 (O-M1-1) | `central_fila` e `central_proximo_passo` sobre o painel | v16 classifica sobre o painel **protegido**; resultado igual ao do painel cru (V-7) |
+| S-3 | Leitura da janela | `pts_central_leitura('janela')` (mesma consulta de `acionar_checar`) | `aguarda` do classificador (janela, escopo, canal, bloqueio) | as duas coexistem; a do D1 responde "posso acionar agora?", a do D4 "por que esta ordem não anda?" (P16-8) |
+| S-4 | Painel para a Joana | `central_atividade` com a projeção do D3 (O-M1-1) | `central_fila` e `central_proximo_passo` sobre o painel | v16 classifica sobre o painel **protegido**; resultado igual ao do painel cru (P16-7) |
 
 ## Incompatibilidades (todas resolvidas na v16 sem mudar arquivo do D1)
 | # | Incompatibilidade | Efeito se ligar as duas como estão | Solução |
@@ -23,4 +23,4 @@ Não há conflito de arquivo. As sobreposições são de **regra**.
 | I-6 | `reacionar` (retomada automática da Central) × `acionar_retomada` | as duas poderiam acionar a mesma ordem | `acionar_retomada` recusa ordem marcada `reacionar` (R-2) |
 
 ## O que o D4 NÃO substitui
-Roteamento (R-1/R-2), proteção de dados do D3, contrato M-2/P-4, leitura M-3/B-2/P-6 e a volta do D1 ficam como estão (V-4: byte a byte).
+Roteamento (R-1/R-2), proteção de dados do D3, contrato M-2/P-4, leitura M-3/B-2/P-6 e a volta do D1 ficam como estão (P16-4: byte a byte).

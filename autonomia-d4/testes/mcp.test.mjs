@@ -25,17 +25,23 @@ test("M-2 travaDuplicidade: bloqueia a mesma chave viva, deixa passar vencida, c
   assert.equal(await travaDuplicidade(central, { classe: "reabrir", para: undefined }), null);
   assert.ok(chamadas.every((c) => c === "painel"));
 });
-test("M-3 central_proximo_passo: tarefa com auditar concluído sem parecer legível → pedir decisão; só lê o painel", async () => {
-  const regs = {}; registrarProximoPasso((n, d, s, fn, e) => (regs[n] = { fn, e }), central, zf);
+test("M-3 central_proximo_passo lê o histórico INTEIRO da tarefa (H-2): auditar concluído sem parecer legível → decisão; sem a porta → falha fechado", async () => {
+  const regs = {}, pedidos = [];
+  const historico = async (t) => (pedidos.push(t), { ...painel, historico: { tarefa: t, completo: true, total: 3 } });
+  registrarProximoPasso((n, d, s, fn, e) => (regs[n] = { fn, e }), central, zf, { historico });
   const r = await regs.central_proximo_passo.fn({ tarefa: "TSK-20261220-AAAAAA" });
   assert.equal(r.acao, "pedir_decisao"); assert.match(r.motivo, /PARECER/); assert.equal(r.referencia, "ORD-C"); assert.equal(regs.central_proximo_passo.e, undefined);
+  assert.deepEqual(pedidos, ["TSK-20261220-AAAAAA"]);
+  const sem = {}; registrarProximoPasso((n, d, s, fn, e) => (sem[n] = { fn, e }), central, zf);
+  assert.equal((await sem.central_proximo_passo.fn({ tarefa: "TSK-20261220-AAAAAA" })).etapa, "historico-incompleto", "o painel de 3 dias não serve para decidir o ciclo");
 });
-test("M-4 centralComTravas troca só 'emitir'; ordem_retomar_pendente usa acionar_retomada e recusa o que não é candidato", async () => {
+test("M-4 centralComTravas troca emitir (todas as classes) e acionar_checar; ordem_retomar_pendente usa acionar_retomada e recusa o que não é candidato", async () => {
   const { centralComTravas, registrarRetomada } = await import("../mcp/central-fila.ts");
   const ops = []; const c = async (op, p) => (ops.push("c:" + op), {}); const d4 = async (op, p) => (ops.push("d4:" + op + (p?.quem ? ":" + p.quem : "")),
     op === "candidatos_retomada" ? { candidatos: [{ codigo: "ORD-20261220-AAAAAAAA", id: 7, pode_retomar: true }, { codigo: "ORD-20261220-BBBBBBBB", id: 8, pode_retomar: false, motivo: "intervalo" }] } : { acionar: true });
-  const t = centralComTravas(c, d4); await t("emitir", {}); await t("painel", {});
-  assert.deepEqual(ops.splice(0), ["d4:emitir_unico", "c:painel"]);
+  const t = centralComTravas(c, d4); await t("emitir", {}); await t("emitir", { ord: { classe: "reabrir" } }); await t("acionar_checar", { id: 1 });
+  await t("painel", {}); await t("acionamento_resultado", {});
+  assert.deepEqual(ops.splice(0), ["d4:emitir_unico", "d4:emitir_unico", "d4:acionar_seguro", "c:painel", "c:acionamento_resultado"], "H-3: toda emissão e o acionamento logo após passam pelas travas");
   const regs = {}; let usado = null;
   registrarRetomada((n, d, s, fn, e) => (regs[n] = { fn, e }), c, d4, zf, async (rpc, id) => { usado = id; return rpc("acionar_checar", { id }); });
   assert.equal(regs.ordem_retomar_pendente.e, true); assert.equal(regs.central_retomaveis.e, undefined);

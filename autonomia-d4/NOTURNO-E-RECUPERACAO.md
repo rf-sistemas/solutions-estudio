@@ -26,3 +26,6 @@ O laço **não guarda estado**: cada tique relê painel, situação e retomávei
 | R-3 | sessão do agente cai depois de `recebida` | o classificador marca `parada` (120 min sem fase); o laço pede decisão. A Central não tem vigia para isso |
 | R-4 | coordenação reiniciada a **cada** passo | mesmo resultado da coordenação contínua |
 | X-3 | duas coordenações retomando ao mesmo tempo | só uma aciona (trava de linha) |
+
+**4ª missão:** o laço agora lê o histórico inteiro por tarefa (H-2), confere o vínculo V-1..V-6 e roda dentro do disparador de referência
+(`DISPARADOR-JOANA.md`). Nos testes N-*/R-* o V-5 está no modo de transição (até o T3), explícito; o modo estrito está em V5-1/V5-2/L-1.

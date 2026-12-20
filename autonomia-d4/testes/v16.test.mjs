@@ -13,7 +13,7 @@ let n = 0;
 const emitir = (fn, op, para, tipo, texto, extra = "") => { const id = "ORD-20261220-V" + String(++n).padStart(7, "0");
   return { ...js(`select public.${fn}('${op}', jsonb_build_object('conferida',true,'origem','joana_mcp','humano','joana','assinatura','{}'::jsonb${extra},'ord',jsonb_build_object('versao','ORD/1','ordem_id','${id}','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${para}','tipo','${tipo}','tarefa','${TSK}','texto',$t$${texto}$t$,'emitida_em',now(),'expira_em',now()+interval '6 hours')))`), codigo: id }; };
 
-test("V-5 M-4 do D1 (conferirDuplicata, intacto) com a leitura da v15 × a leitura por chave do D4", { skip: SEM }, async () => {
+test("P16-5 M-4 do D1 (conferirDuplicata, intacto) com a leitura da v15 × a leitura por chave do D4", { skip: SEM }, async () => {
   const { conferirDuplicata } = await import(V16 + "/supabase/functions/mcp-estudio-v21/roteamento.ts");
   const ex = emitir("pts_central", "emitir", "dev1-claude", "executar", "[finalidade: execucao] a");
   const a3 = emitir("pts_central", "emitir", "desenvolvedor-3", "auditar", "[finalidade: auditoria-1] v1");
@@ -33,21 +33,21 @@ test("V-5 M-4 do D1 (conferirDuplicata, intacto) com a leitura da v15 × a leitu
   assert.equal(d4("desenvolvedor-3", "auditar", "[finalidade: auditoria-1] nova").total, 0);
 });
 
-test("V-6 emitir_unico respeita a lista conhecida do M-4 (exata) e recusa a errada", { skip: SEM }, () => {
+test("P16-6 emitir_unico respeita a lista conhecida do M-4 (exata) e recusa a errada", { skip: SEM }, () => {
   const base = emitir("pts_central", "emitir", "dev1-claude", "revisar", "[finalidade: rev-x] a");
   assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b").status, 409);
   assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b", `,'conhecidas','["ORD-20261220-XXXXXXXX"]'::jsonb`).status, 409);
   assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b", `,'conhecidas','["${base.codigo}"]'::jsonb`).status, 201);
 });
 
-test("V-7 a classificação sobre o painel PROTEGIDO pelo D3 (O-M1-1) é igual à do painel cru", { skip: SEM }, async () => {
+test("P16-7 a classificação sobre o painel PROTEGIDO pelo D3 (O-M1-1) é igual à do painel cru", { skip: SEM }, async () => {
   const { protegerPainelAtividade } = await import(V16 + "/supabase/functions/mcp-estudio-v21/protecao-atividade.ts");
   const cru = js(`select public.pts_central('painel', '{"dias":3}')`), prot = protegerPainelAtividade(cru);
   const cat = (p) => Object.fromEntries(classificarFila(p, new Date()).itens.map((i) => [i.codigo, i.categoria]));
   assert.ok(Object.keys(cat(cru)).length >= 5); assert.deepEqual(cat(prot), cat(cru));
 });
 
-test("V-8 as leituras do D1 (pts_central_leitura) e do D4 (pts_central_d4, pts_central_fila) coexistem; nenhuma escreve", { skip: SEM }, () => {
+test("P16-8 as leituras do D1 (pts_central_leitura) e do D4 (pts_central_d4, pts_central_fila) coexistem; nenhuma escreve", { skip: SEM }, () => {
   const md5 = () => sql(`select md5((select string_agg(o::text,'|' order by id) from pts_hml.ordens o) || (select string_agg(a::text,'|' order by id) from pts_hml.ordem_atividade a))`);
   const a = md5();
   js(`select public.pts_central_leitura('janela', '{"dias":1}')`); js(`select public.pts_central_fila('{}')`); js(`select public.pts_central_d4('candidatos_retomada', '{}')`);

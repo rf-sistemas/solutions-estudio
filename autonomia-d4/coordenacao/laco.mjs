@@ -14,8 +14,21 @@ import { proximoPasso, textoDaOrdem } from "./proximo-passo.mjs";
 export async function tique(portas, tarefas, opc = {}) {
   const feitos = [], paraHumano = [];
   for (const tarefa of tarefas) {
-    const [painel, sit, ret] = await Promise.all([portas.painel(), portas.situacao(), portas.retomaveis()]);
-    const p = proximoPasso(painel, tarefa, opc.agora ? opc.agora() : new Date(), { saldos: sit?.saldos, retomaveis: ret, maxRodadas: opc.maxRodadas });
+    // H-2: o histórico INTEIRO da tarefa (pts_central_d4 historico_tarefa); portas.painel só é usado se não houver historico (e aí falha fechado)
+    const [painel, sit, ret] = await Promise.all([portas.historico ? portas.historico(tarefa) : portas.painel(), portas.situacao(), portas.retomaveis()]);
+    const autoria = {}, autenticidade = {};
+    const calc = () => proximoPasso(painel, tarefa, opc.agora ? opc.agora() : new Date(), { saldos: sit?.saldos, retomaveis: ret, maxRodadas: opc.maxRodadas,
+      autoria, autenticidade, aceitarSemEd25519: opc.aceitarSemEd25519 });
+    let p = calc();
+    // V-5/V-6: conferências externas — consulta a porta e recalcula (no máximo 2 vezes); sem porta, vai ao humano
+    for (let i = 0; i < 2 && p.acao === "conferir"; i++) {
+      const c = p.conferir;
+      if (c.tipo === "autoria" && portas.autoria) autoria[c.entrega.commit] = await portas.autoria(c.entrega);
+      else if (c.tipo === "autenticidade" && portas.autenticidade) autenticidade[c.codigo] = await portas.autenticidade(c.codigo);
+      else break;
+      p = calc();
+    }
+    if (p.acao === "conferir") { paraHumano.push({ tarefa, acao: "pedir_decisao", etapa: p.etapa, motivo: p.motivo + " — sem porta para conferir", referencia: p.referencia ?? null }); continue; }
     if (p.acao === "emitir") {
       const r = await portas.emitir({ ...p.ordem, texto: textoDaOrdem(p, opc.corpo ? opc.corpo(p) : "conforme a tarefa") });
       feitos.push({ tarefa, acao: "emitir", etapa: p.etapa, resultado: r });

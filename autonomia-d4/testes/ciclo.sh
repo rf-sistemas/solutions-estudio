@@ -12,3 +12,5 @@ source "$T/concorrencia.sh"
 for d in n_aut n_blq r_queda1 r_queda2 r_queda3 r_cont r_rein; do $PSQL -q -c "create database $d template hml"; done
 D4_PSQL="$PSQL" node --test --test-reporter=spec --test-concurrency=1 "$T/noturno.test.mjs" 2>&1 | grep -vE '^\s*$' | sed -E 's/ \([0-9.]+ms\)$//'
 source "$T/v16.sh"
+# 4ª missão: parecer D3 0316ba8 (H-1..H-4, V-5, item 6, item 8)
+source "$T/quarta.sh"

@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
+import { entrega, parecer, AUTORIA_OK } from "./apoio/vinculo.mjs";
 
 const PSQL = process.env.D4_PSQL, SEM = !PSQL && "sem banco (rode rodar.sh)";
 const T1 = "TSK-20261213-DEV102", T2 = "TSK-20261220-NOITE2";
@@ -19,13 +20,16 @@ const banco = (db) => {
   // portas reais do laço (as mesmas que a v16 liga no MCP): painel, situação, retomáveis, emitir (emitir_unico + acionar), retomar (acionar_retomada)
   const portas = {
     painel: () => js(`select public.pts_central('painel', '{"dias":3}')`),
+    historico: (t) => js(`select public.pts_central_d4('historico_tarefa', '{"tarefa":"${t}"}')`),   // H-2
+    autoria: async (e) => AUTORIA_OK[e.commit],                                                       // V-6 (porta de teste)
+    autenticidade: async (c) => js(`select public.pts_central_d4('parecer_autenticado', '{"codigo":"${c}"}')`),   // V-5 (sem canal direto aqui)
     situacao: () => js(`select public.pts_central_janela('situacao', '{}')`),
     retomaveis: () => js(`select public.pts_central_d4('candidatos_retomada', '{}')`).candidatos,
     emitir: (o) => { const id = "ORD-20261220-N" + String(++n).padStart(7, "0");
       const r = js(`select public.pts_central_d4('emitir_unico', jsonb_build_object('conferida',true,'origem','joana_mcp','humano','joana','assinatura','{}'::jsonb,'ord',jsonb_build_object('versao','ORD/1','ordem_id','${id}','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${o.para}','tipo','${o.tipo}','tarefa','${o.tarefa}','texto',$t$${o.texto}$t$,'emitida_em',now(),'expira_em',now()+interval '6 hours')))`);
       if (r.status !== 201 || !r.acionar) return { ...r, codigo: id, acionamento: null };
       const av = avaliar(r.id); if (!av.pode) return { ...r, codigo: id, acionamento: { acionado: false, motivo: av.motivo } };
-      return { ...r, codigo: id, acionamento: acionarFim(js(`select public.pts_central('acionar_checar', '{"id":${r.id}}')`)) }; },
+      return { ...r, codigo: id, acionamento: acionarFim(js(`select public.pts_central_d4('acionar_seguro', '{"id":${r.id}}')`)) }; },   // v16: centralComTravas
     retomar: (id) => { const av = avaliar(id); if (!av.pode) return { acionado: false, motivo: av.motivo };
       return acionarFim(js(`select public.pts_central_d4('acionar_retomada', '{"id":${id},"quem":"joana"}')`)); },
   };
@@ -33,13 +37,13 @@ const banco = (db) => {
   // agentes simulados: quem tem ordem ACIONADA (D1, ou D3 se a Central o aciona) trabalha; D3 bloqueado só trabalha se a rotina dele for disparada
   const pareceres = {};
   const agentes = ({ d3Externo = false } = {}) => {
-    for (const o of js(`select coalesce(jsonb_agg(jsonb_build_object('codigo',ordem_id,'para',para,'tarefa',tarefa,'estado',estado) order by id), '[]') from pts_hml.ordens where tipo <> 'controle' and estado in ('acionada','pendente')`)) {
+    for (const o of js(`select coalesce(jsonb_agg(jsonb_build_object('codigo',ordem_id,'para',para,'tarefa',tarefa,'estado',estado,'texto',texto) order by id), '[]') from pts_hml.ordens where tipo <> 'controle' and estado in ('acionada','pendente')`)) {
       const d3 = o.para === "desenvolvedor-3";
       if (o.estado === "pendente" && !(d3 && d3Externo)) continue;
       const em = d3 ? "d3-hml" : "dev1-claude";
       for (const f of ["recebida", "sessao_iniciada", "execucao"]) fase(o.codigo, em, f);
       const k = (pareceres[o.tarefa] = (pareceres[o.tarefa] || 0) + (d3 ? 1 : 0));
-      fase(o.codigo, em, "conclusao", d3 ? (k === 1 ? "PARECER: CORRIGIR — A1" : "PARECER: APROVADO") : "ENTREGA: commit fictício");
+      fase(o.codigo, em, "conclusao", d3 ? parecer(k === 1 ? "CORRIGIR" : "APROVADO", o.codigo, o.texto, { resto: k === 1 ? "A1" : "ok" }) : entrega(o.codigo));
     }
   };
   const passarTempo = (min = 15) => sql(`update pts_hml.acionamentos_central set em = em - interval '${min} minutes'`);
@@ -53,7 +57,7 @@ async function noite(b, tarefas, { tiques = 14, d3Externo = false, reiniciar = t
   const humano = [], acoes = [];
   for (let i = 0; i < tiques; i++) {
     const { tique } = await import(reiniciar ? `${LACO}?reinicio=${i}-${Math.random()}` : LACO);
-    const r = await tique(b.portas, tarefas, { corpo: () => "trabalho da noite" });
+    const r = await tique(b.portas, tarefas, { corpo: () => "trabalho da noite", aceitarSemEd25519: true });   // V-5 em transição (até o T3); H-6
     acoes.push(...r.feitos.filter((f) => ["emitir", "retomar"].includes(f.acao)).map((f) => `${f.tarefa.slice(-6)}:${f.acao}:${f.etapa}`));
     for (const h of r.paraHumano) if (!humano.some((x) => x.tarefa === h.tarefa && x.acao === h.acao)) humano.push(h);
     if (r.paraHumano.length === tarefas.length && r.paraHumano.every((h) => h.acao === "levar_ao_renato")) break;
@@ -93,7 +97,7 @@ test("R-1 coordenação cai entre emitir e acionar: a coordenação reiniciada R
   const b = banco("r_queda1");
   b.abrirJanela({ "dev1-claude": 4 }, [T1]);
   const { proximoPasso } = await import("../coordenacao/proximo-passo.mjs");
-  const p = proximoPasso(b.portas.painel(), T1);
+  const p = proximoPasso(b.portas.historico(T1), T1);
   b.js(`select public.pts_central_d4('emitir_unico', jsonb_build_object('conferida',true,'origem','joana_mcp','humano','joana','assinatura','{}'::jsonb,'ord',jsonb_build_object('versao','ORD/1','ordem_id','ORD-20261220-QUEDA001','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${p.ordem.para}','tipo','${p.ordem.tipo}','tarefa','${T1}','texto','[finalidade: execucao] x','emitida_em',now(),'expira_em',now()+interval '6 hours')))`);
   // ← a coordenação "caiu" aqui: a ordem existe, pendente, nunca acionada
   const { tique } = await import(`${LACO}?r1=${Math.random()}`);

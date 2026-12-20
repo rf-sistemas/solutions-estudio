@@ -8,7 +8,7 @@ mortas=0; total=0
 mut() {   # arquivo, de, para, nome
   total=$((total+1)); cp /tmp/d4_F.bak "$F"; cp /tmp/d4_C.bak "$C"
   python3 -c "import sys;p,a,b=sys.argv[1:4];s=open(p).read();assert a in s,('trecho não achado: '+a);open(p,'w').write(s.replace(a,b,1))" "$1" "$2" "$3" || { echo "MUT-$total ($4): trecho não achado"; return; }
-  if node --test "$T/fila.test.mjs" "$T/mcp.test.mjs" "$T/coordenacao.test.mjs" >/dev/null 2>&1; then echo "MUT-$total VIVA: $4"; else echo "MUT-$total morta: $4"; mortas=$((mortas+1)); fi
+  if node --test "$T/fila.test.mjs" "$T/mcp.test.mjs" "$T/coordenacao.test.mjs" "$T/disparador.test.mjs" >/dev/null 2>&1; then echo "MUT-$total VIVA: $4"; else echo "MUT-$total morta: $4"; mortas=$((mortas+1)); fi
 }
 mut "$F" 'else if (v.em <= t) marca(o, "vencida"' 'else if (false) marca(o, "vencida"' "vencida nunca é marcada (o defeito original)"
 mut "$F" 'if (v.legado) marca(o, "sem_validade_legado"' 'if (v.legado && v.proposto > t) marca(o, "sem_validade_legado"' "proposta de 48 h vira validade oficial"
@@ -24,4 +24,11 @@ mut "$C" 'if (n > max)' 'if (false)' "sem limite de rodadas"
 mut "$C" 'if (c?.categoria === "pendente_valida" && ret?.pode_retomar)' 'if (false)' "recuperação ignora a ordem retomável (emitiria outra)"
 mut "$C" 'if (c?.parada) return' 'if (false) return' "sessão parada não vai à decisão"
 mut "$F" 't - ult > silencio * 60000' 'false' "vigia de sessão parada desligado"
+mut "$C" 'if (opc.exigirHistorico !== false && !(hist && hist.tarefa === tarefa && hist.completo === true))' 'if (false)' "H-2: decide sobre histórico parcial (painel de 3 dias)"
+mut "$C" ': pv.commit !== alvo.commit ?' ': false ?' "V-4: aceita parecer sobre commit diferente do auditado"
+mut "$C" ': !ultimaEntrega || ultimaEntrega.commit !== alvo.commit ?' ': false ?' "V-4: aceita auditoria de entrega que não é a mais recente"
+mut "$C" ': pv.ordem !== o.codigo ?' ': false ?' "V-4: aceita parecer que cita outra ordem"
+mut "$C" 'if (at && !at.autenticado && !opc.aceitarSemEd25519)' 'if (false)' "V-5: aceita parecer não autenticado no modo estrito"
+mut "$C" 'if (au.d3) return' 'if (false) return' "V-6: D3 audita entrega com commit próprio"
+mut "$C" 'if (!ent) return res("entrega-sem-vinculo"' 'if (false) return res("entrega-sem-vinculo"' "V-1: encaminha entrega sem a linha ENTREGA"
 echo "mutações: $mortas de $((total-1)) mortas (+1 de controle, que deve ficar viva)"

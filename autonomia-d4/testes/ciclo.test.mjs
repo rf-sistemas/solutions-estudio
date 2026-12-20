@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { proximoPasso, textoDaOrdem, D1, D3 } from "../coordenacao/proximo-passo.mjs";
 import { classificarFila } from "../fila/classificar.mjs";
+import { entrega, parecer, AUTORIA_OK } from "./apoio/vinculo.mjs";
 
 const PSQL = process.env.D4_PSQL, SEM = !PSQL && "sem banco (rode rodar.sh)";
 const TSK = "TSK-20261213-DEV102";
@@ -17,6 +18,11 @@ const banco = (db) => {
   const sql = (q) => execSync(`${PSQL} -d ${db} -At -q -v ON_ERROR_STOP=1 -f -`, { input: "set pts_hml.fixture_local = on;\n" + q, encoding: "utf8" }).trim();
   const js = (q) => JSON.parse(sql(q));
   const painel = () => js("select public.pts_central('painel', '{\"dias\":3}')");
+  // 4ª missão: o próximo passo lê o histórico INTEIRO da tarefa (H-2) e exige o vínculo V-1..V-4 e a autoria V-6; a autenticidade
+  // Ed25519 (V-5) é testada à parte (vinculo.test.mjs): aqui o modo de transição até o T3, com APROVADO só levando ao Renato (H-6)
+  const historico = (t = TSK) => js(`select public.pts_central_d4('historico_tarefa', '{"tarefa":"${t}"}')`);
+  const pp = (opc = {}) => proximoPasso(historico(), TSK, new Date(), { autoria: AUTORIA_OK, aceitarSemEd25519: true, ...opc });
+  const textoDe = (codigo) => sql(`select texto from pts_hml.ordens where ordem_id = '${codigo}'`);
   const situacao = () => js("select public.pts_central_janela('situacao', '{}')");
   const novoId = () => "ORD-20261220-" + ("T" + String(++n).padStart(7, "0"));
   const p = (para, tipo, texto, validadeMin, id) => `jsonb_build_object('conferida', true, 'origem', 'joana_mcp', 'humano', 'joana', 'assinatura', '{}'::jsonb,
@@ -44,14 +50,14 @@ const banco = (db) => {
       'teto24',(select jsonb_object_agg(k, (pts_hml._central_politica(k)->>'teto_24h')::int) from jsonb_object_keys('${JSON.stringify(agentes)}'::jsonb) k),'fim',now()+interval '4 hours'))`);
   // a Joana segue o proximoPasso pelo caminho PROPOSTO: emitir_unico e, se a Central puder acionar, aciona
   const joana = (corpo) => {
-    const ps = proximoPasso(painel(), TSK, new Date(), { saldos: situacao().saldos });
+    const ps = pp({ saldos: situacao().saldos });
     if (ps.acao !== "emitir") return { p: ps };
     const o = emitirSeguro(ps.ordem.para, ps.ordem.tipo, textoDaOrdem(ps, corpo));
     assert.equal(o.status, 201, JSON.stringify(o));
     return { p: ps, o, ac: o.acionar ? acionar(o.id) : { acionado: false, motivo: o.sem_acionamento } };
   };
   const md5Historico = () => sql(`select md5(coalesce((select string_agg(a.id || a.fase || coalesce(a.detalhe,'') || a.hash, '|' order by a.id) from pts_hml.ordem_atividade a), ''))`);
-  return { sql, js, painel, situacao, emitirHoje, emitirSeguro, acionar, minhas, fase, executa, passarIntervalo, abrirJanela, joana, md5Historico };
+  return { sql, js, painel, historico, pp, textoDe, situacao, emitirHoje, emitirSeguro, acionar, minhas, fase, executa, passarIntervalo, abrirJanela, joana, md5Historico };
 };
 
 test("C-1 COMO ESTÁ HOJE (MCP v15 + HML 20/12): ordem ao D3 vira impedimento na hora e some da lista que o D3 lê", { skip: SEM }, () => {
@@ -76,19 +82,19 @@ test("C-2 CICLO COMPLETO Joana → D1 → D3 → Joana → D1 → D3 → aprovad
   assert.equal(b.abrirJanela({ [D1]: 4 }).status, 201, "janela só do D1 (o D3 não entra: bloqueado)");
   const visto = [];
   let s = b.joana("executar"); visto.push(s.p.etapa); assert.equal(s.ac.acionado, true);
-  b.executa(s.o.codigo, "dev1-claude", "ENTREGA: v1");
+  b.executa(s.o.codigo, "dev1-claude", entrega("v1"));
   s = b.joana("auditar"); visto.push(s.p.etapa);
   assert.equal(s.o.acionar, false); assert.match(s.ac.motivo, /bloqueado na Central por decisão/);
   assert.equal(b.sql(`select estado from pts_hml.ordens where ordem_id = '${s.o.codigo}'`), "pendente", "sem impedimento");
   assert.ok(b.minhas("d3-hml").some((x) => x.codigo === s.o.codigo), "a rotina do D3 encontra a ordem em GET /pts/v1/ordens");
   assert.match(classificarFila(b.painel(), new Date(), { saldos: b.situacao().saldos }).itens.find((i) => i.codigo === s.o.codigo).aguarda[0], /rotina do próprio agente/);
-  b.executa(s.o.codigo, "d3-hml", "PARECER: CORRIGIR — achado A1");          // rotina do D3 disparada fora da Central
+  b.executa(s.o.codigo, "d3-hml", parecer("CORRIGIR", s.o.codigo, b.textoDe(s.o.codigo), { resto: "achado A1" }));          // rotina do D3 disparada fora da Central
   b.passarIntervalo();
   s = b.joana("corrigir A1"); visto.push(s.p.etapa); assert.equal(s.ac.acionado, true, JSON.stringify(s.ac));
-  b.executa(s.o.codigo, "dev1-claude", "ENTREGA: v2 corrige A1; pede nova revisão");
+  b.executa(s.o.codigo, "dev1-claude", entrega("v2", "v2 corrige A1; pede nova revisão"));
   s = b.joana("auditar de novo"); visto.push(s.p.etapa); assert.equal(s.p.rodada, 2);
-  b.executa(s.o.codigo, "d3-hml", "PARECER: APROVADO");
-  const fim = proximoPasso(b.painel(), TSK); visto.push(fim.etapa);
+  b.executa(s.o.codigo, "d3-hml", parecer("APROVADO", s.o.codigo, b.textoDe(s.o.codigo)));
+  const fim = b.pp(); visto.push(fim.etapa); assert.equal(fim.consequencia_automatica, false, "H-6");
   assert.deepEqual(visto, ["1-emitir-d1", "3-encaminhar-d3", "5-devolver-d1", "3-encaminhar-d3", "fim-aprovado"]);
   assert.equal(b.sql(`select count(*) from pts_hml.ordens where estado in ('pendente','acionada','impedida')`), "0", "nada esquecido na fila");
   assert.equal(b.sql(`select count(*) from pts_hml.acionamentos_central where agente = 'desenvolvedor-3'`), "0", "a Central NUNCA acionou o D3");
@@ -101,15 +107,15 @@ test("C-3 RETOMADA automática: acionada sem sessão → 1 reacionamento → imp
   const s = b.joana("executar"); assert.equal(s.ac.acionado, true);
   b.sql(`update pts_hml.ordens set atualizada_em = now() - interval '25 minutes' where ordem_id = '${s.o.codigo}'`);
   assert.equal(b.js(`select pts_hml.central_ciclo()`).reacionar, 1);
-  assert.equal(proximoPasso(b.painel(), TSK).acao, "aguardar", "em retomada: a Joana não emite outra");
+  assert.equal(b.pp().acao, "aguardar", "em retomada: a Joana não emite outra");
   assert.equal(b.js(`select public.pts_central('acionar_checar', '{"id":${s.o.id},"reacionamento":"true"}')`).acionar, true);
   b.sql(`select public.pts_central_v57('reacionado', '{"id":${s.o.id}}'); update pts_hml.ordens set atualizada_em = now() - interval '25 minutes' where ordem_id = '${s.o.codigo}'`);
   assert.equal(b.js(`select pts_hml.central_ciclo()`).impedidas, 1);
-  assert.equal(proximoPasso(b.painel(), TSK).acao, "resolver_impedimento");
+  assert.equal(b.pp().acao, "resolver_impedimento");
   const n0 = Number(b.sql(`select count(*) from pts_hml.ordem_atividade`));
   const r = b.js(`select public.pts_central('emitir', jsonb_build_object('conferida',true,'origem','joana_mcp','humano','joana','assinatura','{}'::jsonb,'ord',
     jsonb_build_object('versao','ORD/1','ordem_id','ORD-20261220-REABRIR1','emissor','joana','chave_id','j1','classe','reabrir','referencia','${s.o.codigo}','tarefa','${TSK}','texto','canal corrigido','emitida_em',now(),'expira_em',now()+interval '1 day')))`);
-  assert.equal(r.status, 201); assert.equal(proximoPasso(b.painel(), TSK).etapa, "2-aguardar-d1");
+  assert.equal(r.status, 201); assert.equal(b.pp().etapa, "2-aguardar-d1");
   assert.ok(Number(b.sql(`select count(*) from pts_hml.ordem_atividade`)) > n0, "só acrescentou ao histórico");
 });
 
@@ -139,7 +145,7 @@ test("C-4 RETOMADA SEGURA das ordens emitidas ANTES da janela (prioridade 1)", {
     assert.equal(r.acionar, false, JSON.stringify(r)); assert.match(r.motivo, esperado);
   }
   assert.equal(b.md5Historico(), h0, "recusas não escrevem nada no histórico");
-  assert.equal(b.js(`select public.pts_central_d4('acionar_retomada', '{"id":${ok1.id},"quem":"outro"}')`).acionar, false, "só o emissor (ou o Renato) retoma");
+  assert.equal(b.js(`select public.pts_central_d4('acionar_retomada', '{"id":${ok1.id},"quem":"outro"}')`).acionar, false, "só o emissor retoma (A-4: sem atalho)");
   assert.equal(b.acionar(ok1.id, "acionar_retomada").acionado, true);
   assert.equal(b.sql(`select estado from pts_hml.ordens where id = ${ok1.id}`), "acionada");
   assert.match(b.js(`select public.pts_central_d4('acionar_retomada', '{"id":${dupB.id},"quem":"joana"}')`).motivo, /intervalo|sessão em curso/, "uma de cada vez por agente");
@@ -158,8 +164,8 @@ test("C-5 VENCIMENTO: validade oficial × proposta de 48 h para o legado (priori
   const js = classificarFila(b.js("select public.pts_central('painel', '{\"dias\":30}')"), new Date()).itens.find((i) => i.codigo === "ORD-20261210-LEGADO01");
   assert.equal(js.categoria, "sem_validade_legado"); assert.equal(js.proposta_vencida, true);
   b.abrirJanela({ [D1]: 4 });
-  const p = proximoPasso(b.painel(), TSK); assert.equal(p.acao, "emitir"); assert.match(p.motivo, /venceu/);
-  const s = b.joana("executar de novo"); assert.equal(s.ac.acionado, true); assert.equal(proximoPasso(b.painel(), TSK).acao, "aguardar");
+  const p = b.pp(); assert.equal(p.acao, "emitir"); assert.match(p.motivo, /venceu/);
+  const s = b.joana("executar de novo"); assert.equal(s.ac.acionado, true); assert.equal(b.pp().acao, "aguardar");
 });
 
 test("C-6 ORDENS SIMULTÂNEAS com finalidades diferentes na mesma tarefa (prioridade 2)", { skip: SEM }, () => {

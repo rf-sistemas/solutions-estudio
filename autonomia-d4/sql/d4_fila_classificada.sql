@@ -2,7 +2,8 @@
 -- Mesmas regras de autonomia-d4/fila/classificar.mjs (FILA-D4/2); o teste de paridade compara as duas caso a caso.
 -- Aditiva: cria só objetos NOVOS (pts_hml.d4_fila_classificada e public.pts_central_fila). Não toca pts_central, central_ciclo,
 -- pts_central_janela, gatilhos, políticas nem dados. Nenhuma ordem é alterada, cancelada ou reemitida; nenhuma linha é escrita.
--- Volta: drop function public.pts_central_fila(jsonb); drop function pts_hml.d4_fila_classificada(timestamptz);
+-- Volta (H-4, as 3 funções deste arquivo): drop function public.pts_central_fila(jsonb); drop function pts_hml.d4_fila_classificada(timestamptz);
+--   drop function pts_hml.d4_finalidade(text, text);   (com d4_central_seguro.sql aplicado, use sql/d4_volta.sql: as 4 funções)
 begin;
 
 create or replace function pts_hml.d4_finalidade(p_texto text, p_tipo text) returns text language sql immutable as $$
