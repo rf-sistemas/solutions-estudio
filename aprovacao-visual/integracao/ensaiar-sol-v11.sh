@@ -5,6 +5,7 @@
 # 3) roda os testes do D7 (painéis e conta) e do D6 na cópia, servida por http (origem real, não file://).
 # 4) etapa 4 (aprovada): aplica também integracao/sol-v11-captura.patch (+1 linha) e roda a captura na cópia. Guia: INTEGRACAO.md.
 # 5) delta do ditado (apontamento do D4 49e7e84): aplica integracao/sol-v11-ditado.patch (+4/−13) e roda tudo de novo, mais o ditado.
+# 6) etapa 5 aprovada (comparação visual): aplica integracao/sol-v11-comparacao.patch (+1) e roda tudo de novo, mais a comparação.
 # Uso: bash aprovacao-visual/integracao/ensaiar-sol-v11.sh [ref-do-main]   (padrão origin/main; precisa de Node 22, python3 e Chrome)
 # A suíte da conta (do D7/D1) usa playwright e o SDK supabase-js 2.120.0 em /opt/npm-tools (ou SDK_JS=<caminho>), como no ambiente deles.
 set -uo pipefail
@@ -61,5 +62,17 @@ if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/
 if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/ditado-e2e.mjs --so-v11 >"$TMP/t2.txt" 2>&1); then ok "ditado no microfone da conversa da SOL v11: $(tail -1 "$TMP/t2.txt")"; else erro "ditado na SOL v11"; grep FAIL "$TMP/t2.txt"; fi
 grep -E "^(PASS|FAIL)" "$TMP/t2.txt" | sed 's/^/      /'
 
-echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4) e o ditado com privacidade (delta do D4), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
+echo "== etapa 5 (aprovada): + linha de \"Comparar versões\" (tela cheia, Alt+C)"
+(cd "$COPIA" && git apply --check aprovacao-visual/integracao/sol-v11-comparacao.patch && git apply aprovacao-visual/integracao/sol-v11-comparacao.patch) && ok "patch da comparação aplica depois dos 3 anteriores" || erro "patch da comparação não aplica"
+n=$(cd "$COPIA" && git diff --numstat index.html | awk '{print $1"+/"$2"-"}'); [ "$n" = "7+/13-" ] && ok "index.html no total: $n (+1 linha da comparação)" || erro "index.html mudou além do previsto ($n)"
+(cd "$COPIA" && node --test testes/paineis/paineis.test.mjs >"$TMP/p4.txt" 2>&1) && ok "painéis do D7 com a comparação: $(grep -E '^# pass' "$TMP/p4.txt" | awk '{print $3}') aprovados" || erro "painéis do D7 com a comparação"
+(cd "$COPIA" && SDK_JS="${SDK_JS:-/opt/npm-tools/node_modules/@supabase/supabase-js/dist/umd/supabase.js}" node --test testes/conta/conta.test.mjs >"$TMP/c4.txt" 2>&1) && ok "conta com a comparação: $(grep -E '^# pass' "$TMP/c4.txt" | awk '{print $3}') aprovados" || { erro "conta com a comparação"; grep -E "^not ok" "$TMP/c4.txt" | head; }
+(cd "$COPIA" && node --test aprovacao-visual/teste/comparacao.test.cjs >"$TMP/m.txt" 2>&1) && ok "núcleo da comparação: $(grep -E '^# pass' "$TMP/m.txt" | awk '{print $3}') aprovados" || erro "núcleo da comparação"
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" SOL_V11_OUTRA="http://127.0.0.1:$((PORTA + 1))/" node aprovacao-visual/teste/tela-e2e.mjs --so-v11 >"$TMP/e4.txt" 2>&1); then ok "marcação igual com a comparação: $(tail -1 "$TMP/e4.txt")"; else erro "marcação com a comparação"; grep FAIL "$TMP/e4.txt"; fi
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/captura-e2e.mjs --so-v11 >"$TMP/k4.txt" 2>&1); then ok "captura igual com a comparação: $(tail -1 "$TMP/k4.txt")"; else erro "captura com a comparação"; grep FAIL "$TMP/k4.txt"; fi
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/ditado-e2e.mjs --so-v11 >"$TMP/t4.txt" 2>&1); then ok "ditado igual com a comparação: $(tail -1 "$TMP/t4.txt")"; else erro "ditado com a comparação"; grep FAIL "$TMP/t4.txt"; fi
+if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/comparacao-e2e.mjs --so-v11 >"$TMP/m2.txt" 2>&1); then ok "comparação na SOL v11: $(tail -1 "$TMP/m2.txt")"; else erro "comparação na SOL v11"; grep FAIL "$TMP/m2.txt"; fi
+grep -E "^(PASS|FAIL)" "$TMP/m2.txt" | sed 's/^/      /'
+
+echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4), o ditado com privacidade (delta do D4) e a comparação com mais 1 (etapa 5), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
 [ "$falhas" -eq 0 ]

@@ -21,7 +21,12 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 body.sem-lista .app{grid-template-columns:0 1fr var(--ped)}
 body.sem-ped .app{grid-template-columns:var(--lst) 1fr 0}
 body.sem-lista.sem-ped .app{grid-template-columns:0 1fr 0}
-body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}
+#btFechar{display:none}body.embutido #btFechar{display:inline-flex}
+.inicio{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--cinza);font-size:15px;line-height:1.6}
+body.sem-caso .inicio{display:grid}body.sem-caso #cv,body.sem-caso .dica{display:none}
+.fontes{display:flex;gap:8px;overflow:auto;margin:10px 0 0;padding-bottom:4px}.fontes:empty{display:none}
+.fonte{flex:none;width:132px;border:1px solid var(--borda);border-radius:12px;padding:6px;text-align:left;font-size:11px;color:var(--cinza);background:#fff;min-height:var(--alvo)}
+.fonte img{width:100%;height:70px;object-fit:contain;background:var(--claro);border-radius:8px;display:block;margin-bottom:4px}.fonte b{display:block;color:var(--texto);font-size:12px}
 .top{grid-column:1/-1;grid-row:1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;min-width:0}
 .top .marca{font-weight:800;font-size:17px;letter-spacing:.2px;white-space:nowrap}.top .marca small{font-weight:500;opacity:.8;margin-left:6px}
 .top .selo{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
@@ -117,11 +122,13 @@ body.sem-ped .ped{visibility:hidden}
   <header class="top">
     <button class="tb" id="btLista" title="Comparações"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <span class="marca">Solutions<small>Comparar versões</small></span>
-    <span class="selo">Prévia D6 · etapa 5 · dados fictícios</span>
+    <span class="selo" id="selo">Prévia D6 · etapa 5 · dados fictícios</span>
     <span class="esp"></span>
     <select id="selPessoa" title="Quem está usando (pessoas fictícias)"></select>
     <button class="tb" id="btRelatorio" title="Relatório antes e depois (R)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="rotbt">Relatório</span></button>
+    <button class="tb" id="btTelaCheia" title="Tela cheia (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="rotbt">Tela cheia</span></button>
     <button class="tb" id="btPainel" title="Mostrar ou ocultar o painel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    <button class="tb" id="btFechar" title="Fechar e voltar ao Estúdio (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="rotbt">Fechar</span></button>
   </header>
 
   <nav class="lista" id="lista">
@@ -155,6 +162,7 @@ body.sem-ped .ped{visibility:hidden}
       <canvas id="cv"></canvas>
       <div class="carregando" id="carregando">Comparando as versões…</div>
       <div class="dica" id="dica"></div>
+      <div class="inicio" id="inicio"><div><b style="color:var(--texto);font-size:17px">Nenhuma comparação aberta</b><br>Use <b>Importar duas imagens</b> (prints, capturas ou telas da marcação)<br>para comparar a versão atual com a proposta.<br><button class="bt pri" id="btComecar" style="margin-top:12px">Importar duas imagens</button></div></div>
     </section>
   </main>
 
@@ -178,6 +186,7 @@ body.sem-ped .ped{visibility:hidden}
 <div class="fundo" id="janImportar"><div class="jan">
   <h3>Importar duas imagens</h3>
   <p>Escolha, cole (Ctrl+V com o quadro selecionado) ou arraste a tela de <b>antes</b> e a de <b>depois</b>. Tudo fica neste navegador.</p>
+  <div id="fontesBloco" hidden><b style="font-size:13px">Do Estúdio</b> <small style="color:var(--cinza)">(telas capturadas e da marcação; toque para pôr no quadro selecionado)</small><div class="fontes" id="fontes"></div></div>
   <div class="slots">
     <div class="slot" id="slotAntes" tabindex="0"><b>Antes (atual)</b><span>tocar para escolher</span></div>
     <div class="slot" id="slotDepois" tabindex="0"><b>Depois (proposta)</b><span>tocar para escolher</span></div>
@@ -195,25 +204,27 @@ body.sem-ped .ped{visibility:hidden}
 <div id="aviso" role="status"></div>
 
 <script src="../prototipo/aprovacao-core.js"></script>
-<script src="../prototipo/dados-ficticios.js"></script>
 <script src="../captura/captura-core.js"></script>
-<script src="telas-ficticias.js"></script>
 <script src="comparacao-core.js"></script>
 <script>
 (function () {
   "use strict";
-  const K = window.ComparacaoCore, TF = window.TelasComparacao, CC = window.CapturaCore;
+  const K = window.ComparacaoCore, CC = window.CapturaCore;
+  // modo real (Estúdio com login): sem dados fictícios. Demonstração: telas e pessoas fictícias, carregadas só aqui.
+  const Q = new URLSearchParams(location.search), MODO = Q.get("modo") === "real" ? "real" : "demo";
+  let TF = { pessoas: [{ id: "eu", nome: "Você", rotulo: "neste aparelho", papel: "revisor" }], casos: [] };
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const COR = { adicionado: "#11894b", removido: "#c62828", alterado: "#d97706", deslocado: "#2f6bff", apontada: "#7048e8" };
   const pessoa = (id) => TF.pessoas.find((p) => p.id === id) || { id, nome: id, rotulo: "" };
   const embutido = window.parent !== window;
   if (embutido) document.body.classList.add("embutido");
+  document.body.classList.add("modo-" + MODO);
 
   // estado da tela
   const T = window.SolComparacao = {
     pronto: false, caso: null, cmp: null, eu: "ana", modo: "divisoria", ferr: "mover", destacar: true, divF: 0.5,
-    rodadaVista: null, sel: null, aba: "alteracoes", imgs: {}, z: 1, ox: 0, oy: 0, ultimaCaneta: 0, recortes: {}, casos: TF.casos.slice(),
+    rodadaVista: null, sel: null, aba: "alteracoes", imgs: {}, z: 1, ox: 0, oy: 0, ultimaCaneta: 0, recortes: {}, casos: [], modoDados: MODO, fontes: [], contexto: null,
   };
 
   // ---------- utilidades ----------
@@ -241,9 +252,14 @@ body.sem-ped .ped{visibility:hidden}
     if (w > 0 && h > 0) g.drawImage(img.el, x, y, w, h, 0, 0, cv.width, cv.height);
     return cv.toDataURL("image/png");
   }
-  const chave = (id) => "sol-comparacao-v1:" + id;
+  const chave = (id) => "sol-comparacao-v1:" + MODO + ":" + id;   // demonstração e modo real nunca se misturam
   function guardar() { try { localStorage.setItem(chave(T.caso.id), JSON.stringify(T.cmp.exportar())); } catch (_) { /* cheio: segue sem guardar */ } }
   const pode = (acao) => T.cmp && T.cmp.pode(T.eu, acao);
+  // casos do modo real ficam no IndexedDB deste navegador (imagens grandes); a demonstração não guarda casos
+  const BD = { abrir() { return this.p || (this.p = new Promise((ok, erro) => { const r = indexedDB.open("sol-comparacao", 1); r.onupgradeneeded = () => r.result.createObjectStore("casos", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); })); },
+    async todos() { const d = await this.abrir(); return new Promise((ok, erro) => { const q = d.transaction("casos").objectStore("casos").getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => erro(q.error); }); },
+    async por(caso) { const d = await this.abrir(); return new Promise((ok, erro) => { const t = d.transaction("casos", "readwrite"); t.objectStore("casos").put(caso); t.oncomplete = () => ok(); t.onerror = () => erro(t.error); }); } };
+  const guardarCaso = (caso) => (MODO === "real" ? BD.por(caso).catch(() => aviso("Não coube no armazenamento deste navegador: a comparação vale até fechar.", true)) : Promise.resolve());
 
   // ---------- abrir um caso ----------
   function listaCasos() {
@@ -253,6 +269,8 @@ body.sem-ped .ped{visibility:hidden}
   const atualV = () => T.caso.versoes.find((v) => v.papel === "atual");
   const propostas = () => T.caso.versoes.filter((v) => v.papel === "proposta");
   async function abrirCaso(caso) {
+    if (!caso) { T.caso = T.cmp = null; document.body.classList.add("sem-caso"); $("tit").textContent = "Comparar versões"; listaCasos(); desenharPainel(); return; }
+    document.body.classList.remove("sem-caso");
     T.caso = caso; T.sel = null; T.recortes = {}; listaCasos();
     $("tit").textContent = caso.titulo; $("carregando").classList.add("vis");
     try {
@@ -261,10 +279,12 @@ body.sem-ped .ped{visibility:hidden}
       if (salvo) { try { cmp = K.abrirComparacao(JSON.parse(salvo)); } catch (e) { aviso("Histórico guardado recusado (" + e.message + "). Comecei de novo; nada foi apagado.", true); localStorage.setItem(chave(caso.id) + ":recusado", salvo); } }
       if (!cmp) {
         cmp = K.criarComparacao({ id: caso.id, titulo: caso.titulo, projeto: caso.projeto, versao: caso.versao, criado_por: T.eu,
-          participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" }, atual: { rotulo: atualV().rotulo, hash: at.hash, largura: at.w, altura: at.h } });
-        T.cmp = cmp; await trazerProposta(propostas()[0], "bruno");
+          participantes: MODO === "demo" ? { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" } : Object.fromEntries(TF.pessoas.map((p) => [p.id, p.papel || "revisor"])),
+          modo: MODO === "demo" ? "demonstracao" : "real", atual: { rotulo: atualV().rotulo, hash: at.hash, largura: at.w, altura: at.h } });
+        T.cmp = cmp; await trazerProposta(propostas()[0], MODO === "demo" ? "bruno" : T.eu);
       }
       T.cmp = cmp; T.rodadaVista = cmp.rodada().n; await garantirImagens();
+      if (!cmp.estado.participantes[T.eu]) aviso(`${pessoa(T.eu).nome} não participa desta comparação: só consulta.`);
       ajustar(); montarRodadas(); desenharPainel(); desenhar();
     } catch (e) { aviso("Não consegui abrir: " + e.message, true); }
     $("carregando").classList.remove("vis");
@@ -297,7 +317,7 @@ body.sem-ped .ped{visibility:hidden}
   function medir() { const r = $("palco").getBoundingClientRect(); dpr = window.devicePixelRatio || 1; CW = r.width; CH = r.height; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
   const painelLargura = () => (T.modo === "lado" ? CW / 2 : CW);
   function ajustar() {
-    medir(); const im = imgAtual(); if (!im) return;
+    medir(); if (!T.caso) return; const im = imgAtual(); if (!im) return;
     const W = Math.max(im.w, (imgProposta() || im).w), H = Math.max(im.h, (imgProposta() || im).h), pw = painelLargura() - 24, ph = CH - 24;
     T.z = Math.min(pw / W, ph / H); T.ox = (painelLargura() - W * T.z) / 2; T.oy = (CH - H * T.z) / 2; atualizarZoom();
   }
@@ -394,7 +414,7 @@ body.sem-ped .ped{visibility:hidden}
     return r.alteracoes.filter((a) => dentro(a.caixa) || dentro(a.antes) || dentro(a.depois)).sort((p, q) => p.caixa.w * p.caixa.h - q.caixa.w * q.caixa.h)[0] || null;
   }
   palco.addEventListener("pointerdown", (e) => {
-    marcarEquipamento(e.pointerType); const agora = Date.now();
+    marcarEquipamento(e.pointerType); if (!T.cmp) return; const agora = Date.now();
     if (e.pointerType === "pen") T.ultimaCaneta = agora;
     if (e.pointerType === "touch" && !CC.tocarRisca("touch", T.ultimaCaneta, agora)) return; // palma apoiada enquanto usa a S Pen
     palco.setPointerCapture(e.pointerId); const [sx, sy] = pos(e);
@@ -409,7 +429,7 @@ body.sem-ped .ped{visibility:hidden}
     acao = { tipo: "mover", sx, sy, ox: T.ox, oy: T.oy, moveu: false }; palco.classList.add("arrastando");
   });
   palco.addEventListener("pointermove", (e) => {
-    const [sx, sy] = pos(e);
+    if (!T.cmp) return; const [sx, sy] = pos(e);
     if (toques.has(e.pointerId)) toques.set(e.pointerId, [sx, sy]);
     if (pinca && toques.size === 2) {
       const [p, q] = [...toques.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -438,7 +458,7 @@ body.sem-ped .ped{visibility:hidden}
     if (a.tipo === "div") avisarHost("divisoria", { posicao: +T.divF.toFixed(3) });
   }
   palco.addEventListener("pointerup", soltar); palco.addEventListener("pointercancel", (e) => { desenhando = null; soltar(e); desenhar(); });
-  palco.addEventListener("wheel", (e) => { e.preventDefault(); const [sx, sy] = pos(e); zoomEm(e.deltaY < 0 ? 1.12 : 1 / 1.12, sx, sy); }, { passive: false });
+  palco.addEventListener("wheel", (e) => { e.preventDefault(); if (!T.cmp) return; const [sx, sy] = pos(e); zoomEm(e.deltaY < 0 ? 1.12 : 1 / 1.12, sx, sy); }, { passive: false });
   $("btMais").onclick = () => zoomEm(1.25, painelLargura() / 2, CH / 2); $("btMenos").onclick = () => zoomEm(0.8, painelLargura() / 2, CH / 2);
   $("zoomTxt").onclick = () => { ajustar(); desenhar(); };
   window.addEventListener("resize", () => { ajustar(); desenhar(); });
@@ -475,7 +495,7 @@ body.sem-ped .ped{visibility:hidden}
   function escolherAba(a) { T.aba = a; document.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === a)); desenharPainel(); }
   document.querySelectorAll("[data-aba]").forEach((b) => (b.onclick = () => escolherAba(b.dataset.aba)));
   function desenharPainel() {
-    if (!T.cmp) return;
+    if (!T.cmp || !T.cmp.rodada()) { $("conteudo").innerHTML = `<p class="vazio">Nada para decidir ainda.</p>`; $("resumo").innerHTML = "Aprovação visual <b>não autoriza publicação</b>."; $("nAlt").textContent = $("nCom").textContent = ""; return; }
     const r = rodadaVista(), ultima = ehUltima(), coms = T.cmp.estado.comentarios.filter((c) => c.rodada === r.n);
     $("nAlt").textContent = "(" + r.alteracoes.length + ")"; $("nCom").textContent = coms.length ? "(" + coms.length + ")" : "";
     let h = "";
@@ -542,7 +562,10 @@ body.sem-ped .ped{visibility:hidden}
     if ($("btNovaImg")) $("btNovaImg").onclick = () => $("arqProposta").click();
   }
   function decidir(id, decisao, nota) {
-    try { T.cmp.decidir(T.eu, id, decisao, { nota, rodada: rodadaVista().n }); T.ajustando = null; guardar(); avisarHost("decisao", { id, decisao, rodada: T.cmp.rodada().n });
+    try {
+      const versao = { atual: imgAtual().hash, proposta: imgProposta().hash }; // o que a pessoa está vendo agora
+      const d = T.cmp.decidir(T.eu, id, decisao, { nota, rodada: rodadaVista().n, versao }); T.ajustando = null; guardar();
+      avisarHost("decisao", { comparacao: T.caso.id, id, decisao, nota: d.nota, rodada: d.rodada, versao: d.versao, publicacao_autorizada: false });
       const prox = rodadaVista().alteracoes.find((a) => a.estado === "pendente"); aviso(decisao === "aprovar" ? `${id} aprovada (só visual).` : `Ajuste pedido em ${id}.`);
       if (prox) T.sel = prox.id; desenharPainel(); desenhar();
     } catch (e) { aviso(e.message, true); }
@@ -552,7 +575,7 @@ body.sem-ped .ped{visibility:hidden}
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     const url = await lerArquivo(f), n = propostas().length + 1, v = { papel: "proposta", rotulo: "Proposta " + n + " (importada)", imagem: url };
     T.caso.versoes.push(v);
-    try { await trazerProposta(v); T.rodadaVista = T.cmp.rodada().n; await garantirImagens(); montarRodadas(); ajustar(); desenharPainel(); desenhar(); } catch (er) { T.caso.versoes.pop(); aviso(er.message, true); }
+    try { await trazerProposta(v); await guardarCaso(T.caso); T.rodadaVista = T.cmp.rodada().n; await garantirImagens(); montarRodadas(); ajustar(); desenharPainel(); desenhar(); } catch (er) { T.caso.versoes.pop(); aviso(er.message, true); }
   };
   const lerArquivo = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(new Error("não li o arquivo")); r.readAsDataURL(f); });
 
@@ -577,9 +600,14 @@ body.sem-ped .ped{visibility:hidden}
   };
 
   // ---------- importar duas imagens ----------
-  const imp = { antes: null, depois: null, alvo: "antes" };
-  function abrirImportar() { imp.antes = imp.depois = null; ["slotAntes", "slotDepois"].forEach((id) => ($(id).innerHTML = `<b>${id === "slotAntes" ? "Antes (atual)" : "Depois (proposta)"}</b><span>tocar para escolher, colar ou arrastar</span>`)); $("jiComparar").disabled = true; $("janImportar").classList.add("vis"); $("slotAntes").focus(); }
-  function porNoSlot(lado, url) { imp[lado] = url; $(lado === "antes" ? "slotAntes" : "slotDepois").innerHTML = `<img alt="${lado}" src="${url}"><b>${lado === "antes" ? "Antes" : "Depois"}</b>`; $("jiComparar").disabled = !(imp.antes && imp.depois); }
+  const imp = { antes: null, depois: null, alvo: "antes", rotulos: {} };
+  function desenharFontes() {
+    $("fontesBloco").hidden = !T.fontes.length;
+    $("fontes").innerHTML = T.fontes.map((f, i) => `<button class="fonte" data-fonte="${i}"><img alt="" src="${/^data:image\//.test(f.imagem) ? f.imagem : ""}"><b>${esc(f.rotulo || "Tela")}</b>${esc([f.projeto, f.versao ? "v" + f.versao : ""].filter(Boolean).join(" "))}</button>`).join("");
+    $("fontes").querySelectorAll("[data-fonte]").forEach((b) => (b.onclick = () => { const f = T.fontes[+b.dataset.fonte]; porNoSlot(imp.alvo, f.imagem, f.rotulo); if (imp.alvo === "antes" && !imp.depois) { imp.alvo = "depois"; $("slotDepois").focus(); } }));
+  }
+  function abrirImportar() { imp.antes = imp.depois = null; imp.rotulos = {}; desenharFontes(); ["slotAntes", "slotDepois"].forEach((id) => ($(id).innerHTML = `<b>${id === "slotAntes" ? "Antes (atual)" : "Depois (proposta)"}</b><span>tocar para escolher, colar ou arrastar</span>`)); $("jiComparar").disabled = true; $("janImportar").classList.add("vis"); $("slotAntes").focus(); }
+  function porNoSlot(lado, url, rotulo) { imp[lado] = url; imp.rotulos[lado] = rotulo || null; $(lado === "antes" ? "slotAntes" : "slotDepois").innerHTML = `<img alt="${lado}" src="${url}"><b>${lado === "antes" ? "Antes" : "Depois"}</b>`; $("jiComparar").disabled = !(imp.antes && imp.depois); }
   $("btImportar").onclick = abrirImportar;
   [["slotAntes", "antes"], ["slotDepois", "depois"]].forEach(([id, lado]) => {
     const s = $(id);
@@ -595,17 +623,20 @@ body.sem-ped .ped{visibility:hidden}
     e.preventDefault(); porNoSlot(imp.alvo, await lerArquivo(it.getAsFile())); if (imp.alvo === "antes" && !imp.depois) { imp.alvo = "depois"; $("slotDepois").focus(); }
   });
   $("jiCancelar").onclick = () => $("janImportar").classList.remove("vis");
-  $("jiComparar").onclick = () => { $("janImportar").classList.remove("vis"); novoCaso({ titulo: "Prints importados", projeto: "Importado", atual: { rotulo: "Antes", imagem: imp.antes }, proposta: { rotulo: "Depois", imagem: imp.depois } }); };
-  function novoCaso({ titulo, projeto = "", versao = "", atual, proposta, origem = "Importado neste aparelho" }) {
-    const caso = { id: "CMP-I" + Date.now().toString(36).toUpperCase(), titulo: titulo || "Comparação", projeto, versao, origem,
+  $("jiComparar").onclick = () => { $("janImportar").classList.remove("vis"); const c = T.contexto || {};
+    novoCaso({ titulo: c.projeto ? "Comparação · " + c.projeto + (c.versao ? " v" + c.versao : "") : "Prints importados", projeto: c.projeto || (MODO === "demo" ? "Importado" : ""), versao: c.versao || "",
+      atual: { rotulo: imp.rotulos.antes || "Antes", imagem: imp.antes }, proposta: { rotulo: imp.rotulos.depois || "Depois", imagem: imp.depois } }); };
+  async function novoCaso({ titulo, projeto = "", versao = "", atual, proposta, origem = MODO === "real" ? "Importado no Estúdio" : "Importado neste aparelho" }) {
+    const caso = { id: "CMP-I" + Date.now().toString(36).toUpperCase(), titulo: titulo || "Comparação", projeto, versao, origem, criado_em: new Date().toISOString(),
       versoes: [{ papel: "atual", rotulo: atual.rotulo || "Antes", imagem: atual.imagem }, { papel: "proposta", rotulo: proposta.rotulo || "Depois", imagem: proposta.imagem }] };
-    T.casos.push(caso); return abrirCaso(caso);
+    T.casos.push(caso); await guardarCaso(caso); return abrirCaso(caso);
   }
+  $("btComecar").onclick = () => abrirImportar();
 
   // ---------- relatório ----------
   let relHtml = "";
   async function relatorio() {
-    if (!T.cmp) return;
+    if (!T.cmp) return aviso("Abra uma comparação primeiro.");
     const rel = T.cmp.relatorio(), ult = T.cmp.rodada(), imgs = { atual: imgAtual().el.toDataURL("image/png"), rodadas: {} };
     const pr = imgProposta(ult); imgs.rodadas[ult.n] = { proposta: pr ? pr.el.toDataURL("image/png") : "", recortes: {} };
     for (const a of ult.alteracoes) imgs.rodadas[ult.n].recortes[a.id] = recortesDe(ult, a);
@@ -630,13 +661,25 @@ body.sem-ped .ped{visibility:hidden}
   $("jrImprimir").onclick = () => { try { $("relQuadro").contentWindow.print(); } catch (_) { aviso("Baixe o relatório e imprima pelo navegador.", true); } };
 
   // ---------- pessoa, teclado, janelas ----------
-  $("selPessoa").innerHTML = TF.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  function montarPessoas() { $("selPessoa").innerHTML = TF.pessoas.map((p) => `<option value="${esc(p.id)}" ${p.id === T.eu ? "selected" : ""}>${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join(""); $("selPessoa").disabled = TF.pessoas.length < 2; }
   $("selPessoa").onchange = (e) => { T.eu = e.target.value; T.ajustando = null; desenharPainel(); };
+  function telaCheia() {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => avisarHost("tela_cheia", {})); else avisarHost("tela_cheia", {});
+  }
+  document.addEventListener("fullscreenchange", () => { $("btTelaCheia").setAttribute("aria-pressed", String(!!document.fullscreenElement)); requestAnimationFrame(() => { ajustar(); desenhar(); }); });
+  $("btTelaCheia").onclick = telaCheia;
+  $("btFechar").onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); avisarHost("fechar", {}); };
   document.querySelectorAll(".fundo").forEach((f) => f.addEventListener("click", (e) => { if (e.target === f) f.classList.remove("vis"); }));
   document.addEventListener("keydown", (e) => {
     const janela = document.querySelector(".fundo.vis");
     if (e.key === "Escape" && janela) { janela.classList.remove("vis"); return; }
+    if (e.key === "Escape" && embutido && !document.fullscreenElement) { avisarHost("fechar", {}); return; }
+    const at = (T.contexto && T.contexto.atalho) || { alt: true, ctrl: false, shift: false, code: "KeyC" }; // o mesmo atalho fecha
+    if (embutido && e.code === at.code && e.altKey === !!at.alt && e.ctrlKey === !!at.ctrl && e.shiftKey === !!at.shift) { e.preventDefault(); avisarHost("fechar", {}); return; }
     if (janela || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === "t") { telaCheia(); return; }
+    if (!T.cmp) return;
     const k = e.key.toLowerCase(), lista = rodadaVista().alteracoes, i = lista.findIndex((a) => a.id === T.sel);
     if (k === "arrowleft" || k === "arrowright") { if (T.modo !== "divisoria") return; T.divF = Math.min(1, Math.max(0, T.divF + (k === "arrowleft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02))); desenhar(); e.preventDefault(); }
     else if (k === "1") escolherModo("divisoria"); else if (k === "2") escolherModo("diferencas"); else if (k === "3") escolherModo("lado");
@@ -655,13 +698,34 @@ body.sem-ped .ped{visibility:hidden}
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent || e.origin !== location.origin) return; // só o Estúdio, na mesma origem
     const m = e.data || {}; if (m.para !== "sol-comparacao") return;
+    if (m.tipo === "contexto") aplicarContexto(m);
     if (m.tipo === "comparar" && m.atual && m.proposta && [m.atual.imagem, m.proposta.imagem].every((u) => /^data:image\//.test(u || "")))
       novoCaso({ titulo: m.titulo, projeto: m.projeto, versao: m.versao, atual: m.atual, proposta: m.proposta, origem: "Enviado pelo Estúdio" });
+    if (m.tipo === "importar") abrirImportar();
   });
+  // contexto do Estúdio: quem está usando (modo real), projeto e versão abertos, e as telas disponíveis
+  function aplicarContexto(m) {
+    T.contexto = { projeto: String(m.projeto || ""), versao: m.versao == null ? "" : String(m.versao), atalho: m.atalho && typeof m.atalho.code === "string" ? m.atalho : null };
+    T.fontes = (Array.isArray(m.fontes) ? m.fontes : []).filter((f) => f && /^data:image\//.test(f.imagem || "")).slice(0, 40);
+    if (MODO === "real" && m.usuario) { TF.pessoas = [{ id: String(m.usuario), nome: String(m.nome || m.usuario), rotulo: m.papel === "leitura" ? "só leitura" : "revisão", papel: ["revisor", "desenvolvedor", "leitura"].includes(m.papel) ? m.papel : "revisor" }]; T.eu = TF.pessoas[0].id; montarPessoas(); }
+    selo(); if ($("janImportar").classList.contains("vis")) desenharFontes();
+    if (T.cmp && T.cmp.rodada()) desenharPainel();
+  }
+  function selo() { const c = T.contexto; $("selo").textContent = MODO === "demo" ? "Demonstração · dados fictícios" : "Comparar versões" + (c && c.projeto ? " · " + c.projeto + (c.versao ? " v" + c.versao : "") : ""); }
 
   // ---------- início ----------
-  listaCasos(); dica();
-  abrirCaso(T.casos[0]).then(() => { T.pronto = true; avisarHost("pronto", {}); });
+  const carregarScript = (src) => new Promise((ok, erro) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => erro(new Error("não carregou " + src)); document.head.appendChild(el); });
+  async function comecar() {
+    if (MODO === "demo") { // só a demonstração carrega telas e pessoas fictícias
+      await carregarScript("../prototipo/dados-ficticios.js"); await carregarScript("telas-ficticias.js");
+      TF = window.TelasComparacao; T.eu = "ana"; T.casos = TF.casos.slice();
+    } else { T.eu = "eu"; try { T.casos = (await BD.todos()).sort((p, q) => String(q.criado_em || "").localeCompare(String(p.criado_em || ""))); } catch (_) { T.casos = []; } }
+    montarPessoas(); selo(); listaCasos(); dica();
+    avisarHost("pronto", { modo: MODO });
+    if (MODO === "real" && embutido) await new Promise((ok) => { const t = setTimeout(ok, 1500); const f = (e) => { if (e.source === window.parent && e.data && e.data.tipo === "contexto") { clearTimeout(t); window.removeEventListener("message", f); setTimeout(ok, 0); } }; window.addEventListener("message", f); });
+    await abrirCaso(T.casos[0] || null); T.pronto = true;
+  }
+  comecar();
   // exposto para os testes de ponta a ponta
   T.K = K; T.desenhar = desenhar; T.selecionar = selecionar; T.escolherModo = escolherModo; T.desenharPainel = desenharPainel; T.paraTela = (x, y) => [T.ox + x * T.z, T.oy + y * T.z]; T.divTela = () => divTela();
 })();

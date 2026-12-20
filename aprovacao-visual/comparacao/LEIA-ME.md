@@ -1,11 +1,12 @@
-# Etapa 5 · Comparação visual de versões (D6, Demanda nº 20) — PRÉVIA PARA APROVAÇÃO
+# Etapa 5 · Comparação visual de versões (D6, Demanda nº 20) — APROVADA · pacote definitivo para o D7
 
-Ramo isolado: `claude/d6-comparacao-visual` (sai de `cc9c9d4`, a última entrega ao D7). **Nada do que foi entregue ao D7 mudou**:
-nenhum código das etapas 1–4 nem do delta do ditado foi alterado (só documentos e a lista de mutações ganharam a etapa 5), e nenhum
-arquivo do D7/D8 foi tocado. Não integrar antes da
-aprovação do Renato. Sem publicação, implantação ou despesas. Dados fictícios.
+Aprovada integralmente pelo Renato em 20/12/2026. Ramo `claude/d6-comparacao-visual` (sai de `cc9c9d4`, a última entrega ao D7):
+nenhum código das etapas 1–4 nem do ditado foi alterado, e nenhum arquivo do D7/D8 foi tocado. Integração: `../INTEGRACAO.md`,
+seção 11 (tela cheia, Alt+C, modo real sem dados fictícios, aprovação presa ao hash da versão analisada, reversão).
+Sem publicação, merge ou implantação.
 
-Abrir: `comparacao/index.html` (servido por http, ou pela prévia navegável).
+Abrir sozinha: `comparacao/index.html` (demonstração) ou `comparacao/index.html?modo=real` (sem dados fictícios).
+No Estúdio: aba “Comparar versões” ou **Alt+C**.
 
 ## 1. O que já existia e foi reaproveitado
 
@@ -39,7 +40,8 @@ C comentar · P apontar · H mover · F ajustar · R relatório · + − zoom.
 
 ## 3. Arquivos
 
-`comparacao-core.js` (núcleo, Node e navegador) · `index.html` (tela) · `telas-ficticias.js` (agenda em 3 versões com gabarito) ·
+`comparacao-core.js` (núcleo, Node e navegador) · `index.html` (tela) · `comparacao-no-estudio.js` (ponte, tela cheia, Alt+C) ·
+`telas-ficticias.js` (agenda em 3 versões com gabarito; **só** no modo demonstração) ·
 testes em `teste/comparacao.test.cjs` (20), `teste/comparacao-e2e.mjs` (13) e mutações M47–M60 em `teste/mutacoes.sh`.
 
 ## 4. Limitações (objetivas)
@@ -52,10 +54,9 @@ testes em `teste/comparacao.test.cjs` (20), `teste/comparacao-e2e.mjs` (13) e mu
 - Telas com animação, relógio ou dados ao vivo geram alterações “verdadeiras” que não interessam: a revisora aprova ou ignora.
 - Guardado só neste navegador (como nas etapas anteriores). Para virar produto: armazenamento no Supabase, que depende de autorização.
 
-## 5. Integração (somente depois da aprovação)
+## 5. Integração
 
-Proposta, sem patch nesta etapa: uma aba “Comparar versões” no painel de prévia do D7, no mesmo padrão das abas
-“Marcar alterações” e “Navegar e capturar” (ponte de 1 linha no `index.html`, aplicada pelo D7). A tela já aceita, quando embutida,
-a mensagem `{ para: "sol-comparacao", tipo: "comparar", titulo, projeto, versao, atual: { rotulo, imagem }, proposta: { rotulo, imagem } }`
-só do Estúdio e na mesma origem, e avisa `pronto`, `decisao`, `comentario`, `rodada`, `relatorio` e `divisoria` com origem fixa.
-Para o D8, o relatório `.json` (`sol.comparacao/1`) tem tudo o que o fluxo precisa: alterações, decisões, comentários e rodadas.
+Ver `../INTEGRACAO.md`, seção 11. Ponte: `comparacao-no-estudio.js` (1 linha, `integracao/sol-v11-comparacao.patch`).
+Mensagens do Estúdio para o quadro (mesma origem): `{ para: "sol-comparacao", tipo: "contexto" | "comparar" | "importar", … }`.
+Do quadro para o Estúdio (origem fixa): `{ fonte: "sol-comparacao", tipo: "pronto" | "decisao" | "comentario" | "rodada" | "relatorio" | "divisoria" | "fechar" | "tela_cheia", … }`.
+Para o D8, o relatório `.json` (`sol.comparacao/1`) tem alterações, decisões (com os hashes da versão analisada), comentários e rodadas.

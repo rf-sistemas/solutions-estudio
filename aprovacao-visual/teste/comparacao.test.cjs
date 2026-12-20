@@ -74,6 +74,9 @@ const A0 = img(300, 200, [...botao(20, 20), ...botao(20, 150)]);
 const P1 = img(300, 200, [...botao(20, 20, VD), ...botao(20, 150), ...botao(200, 80)]);       // A1 alterado (cor), A2 adicionado
 const P2 = img(300, 200, [...botao(20, 20), ...botao(20, 150), ...botao(200, 80)]);           // cor volta à atual; o adicionado fica igual
 const P3 = img(300, 200, [...botao(20, 20), ...botao(20, 150), ...botao(200, 80, VD)]);       // muda o adicionado
+// decisão presa à versão analisada: hash da atual e da proposta da rodada vigente
+const V = (c) => ({ atual: c.estado.atual.hash, proposta: c.rodada().proposta.hash });
+function dec(c, u, id, d, o = {}) { return c.decidir(u, id, d, { versao: V(c), ...o }); }
 function comRodadas() {
   const c = nova();
   c.novaRodada("bruno", { proposta: { rotulo: "Proposta 1", hash: H(1) }, comparacao: K.compararImagens(A0, P1) });
@@ -82,12 +85,12 @@ function comRodadas() {
 test("K12 decidir por alteração: só a revisora; ajuste exige o que ajustar; leitura só vê", () => {
   const c = comRodadas(), r = c.rodada();
   assert.deepEqual(r.alteracoes.map((a) => [a.id, a.tipo, a.estado]), [["A1", "alterado", "pendente"], ["A2", "adicionado", "pendente"]]);
-  assert.throws(() => c.decidir("bruno", "A1", "aprovar"), (e) => e.codigo === 403);
-  assert.throws(() => c.decidir("carla", "A1", "aprovar"), (e) => e.codigo === 403);
-  assert.throws(() => c.decidir("ana", "A1", "ajustar", { nota: "  " }), (e) => e.codigo === 400);
-  assert.throws(() => c.decidir("ana", "A9", "aprovar"), (e) => e.codigo === 404);
-  assert.throws(() => c.decidir("ana", "A1", "publicar"), (e) => e.codigo === 400);
-  c.decidir("ana", "A1", "ajustar", { nota: "manter o azul da marca" }); const d = c.decidir("ana", "A2", "aprovar");
+  assert.throws(() => dec(c, "bruno", "A1", "aprovar"), (e) => e.codigo === 403);
+  assert.throws(() => dec(c, "carla", "A1", "aprovar"), (e) => e.codigo === 403);
+  assert.throws(() => dec(c, "ana", "A1", "ajustar", { nota: "  " }), (e) => e.codigo === 400);
+  assert.throws(() => dec(c, "ana", "A9", "aprovar"), (e) => e.codigo === 404);
+  assert.throws(() => dec(c, "ana", "A1", "publicar"), (e) => e.codigo === 400);
+  dec(c, "ana", "A1", "ajustar", { nota: "manter o azul da marca" }); const d = dec(c, "ana", "A2", "aprovar");
   assert.equal(d.publicacao_autorizada, false);
   assert.deepEqual(c.resumo(), { rodada: 1, total: 2, pendente: 0, aprovada: 1, ajuste: 1, por_tipo: { alterado: 1, adicionado: 1 }, tudo_decidido: true, tudo_aprovado: false });
   assert.ok(c.estado.registro.some((e) => e.tipo === "recusa" && e.por === "carla"), "recusa registrada");
@@ -104,34 +107,34 @@ test("K13 comentário preso à região: valida a caixa e liga à alteração que
 });
 test("K14 apontar à mão o que a detecção não pegou; depois decide como as outras", () => {
   const c = comRodadas(), a = c.apontar("ana", { caixa: { x: 100, y: 100, w: 40, h: 20 }, nota: "fonte mudou" });
-  assert.equal(a.id, "M1"); assert.equal(a.tipo, "apontada"); c.decidir("ana", "M1", "aprovar");
+  assert.equal(a.id, "M1"); assert.equal(a.tipo, "apontada"); dec(c, "ana", "M1", "aprovar");
   assert.equal(c.rodada().alteracoes.find((x) => x.id === "M1").estado, "aprovada");
   assert.throws(() => c.apontar("carla", { caixa: { x: 0, y: 0, w: 20, h: 20 } }), (e) => e.codigo === 403);
 });
 test("K15 nova rodada: aprovado que não mudou continua aprovado; ajuste é conferido (desfeito / corrigido / sem mudança)", () => {
   const c = comRodadas();
-  c.decidir("ana", "A1", "ajustar", { nota: "manter o azul da marca" }); c.decidir("ana", "A2", "aprovar");
+  dec(c, "ana", "A1", "ajustar", { nota: "manter o azul da marca" }); dec(c, "ana", "A2", "aprovar");
   assert.throws(() => c.novaRodada("bruno", { proposta: { rotulo: "P2", hash: H(2) }, comparacao: K.compararImagens(A0, P2) }), (e) => e.codigo === 400, "sem comparar com a anterior");
   const r2 = c.novaRodada("bruno", { proposta: { rotulo: "Proposta 2", hash: H(2) }, comparacao: K.compararImagens(A0, P2), entrePropostas: K.compararImagens(P1, P2) });
   assert.deepEqual(r2.alteracoes.map((a) => [a.id, a.tipo, a.estado]), [["A1", "adicionado", "aprovada"]]);
   assert.deepEqual(r2.alteracoes[0].herdada, { rodada: 1, id: "A2" });
   assert.deepEqual(r2.correcoes.map((x) => [x.id_anterior, x.situacao, x.pedido]), [["A1", "desfeita", "manter o azul da marca"]]);
   // decidir na rodada antiga é recusado
-  assert.throws(() => c.decidir("ana", "A1", "aprovar", { rodada: 1 }), (e) => e.codigo === 409);
+  assert.throws(() => dec(c, "ana", "A1", "aprovar", { rodada: 1 }), (e) => e.codigo === 409);
   // pede ajuste no adicionado; a proposta 3 muda ele → "corrigida, conferir" e volta a pendente
-  c.decidir("ana", "A1", "ajustar", { nota: "botão em contorno" });
+  dec(c, "ana", "A1", "ajustar", { nota: "botão em contorno" });
   const r3 = c.novaRodada("bruno", { proposta: { rotulo: "Proposta 3", hash: H(3) }, comparacao: K.compararImagens(A0, P3), entrePropostas: K.compararImagens(P2, P3) });
   assert.deepEqual(r3.correcoes.map((x) => x.situacao), ["corrigida_conferir"]); assert.equal(r3.alteracoes[0].estado, "pendente"); assert.equal(r3.alteracoes[0].herdada, null);
   // mesma proposta de novo é recusada; e uma proposta que não mexe no pedido fica "sem mudança"
   assert.throws(() => c.novaRodada("bruno", { proposta: { rotulo: "P3 de novo", hash: H(3) }, comparacao: K.compararImagens(A0, P3), entrePropostas: K.compararImagens(P3, P3) }), (e) => e.codigo === 409);
-  c.decidir("ana", "A1", "ajustar", { nota: "ainda não" });
+  dec(c, "ana", "A1", "ajustar", { nota: "ainda não" });
   const P4 = img(300, 200, [...botao(20, 20), ...botao(20, 150), ...botao(200, 80, VD), [120, 180, 30, 10, PR]]);
   const r4 = c.novaRodada("bruno", { proposta: { rotulo: "Proposta 4", hash: H(4) }, comparacao: K.compararImagens(A0, P4), entrePropostas: K.compararImagens(P3, P4) });
   assert.deepEqual(r4.correcoes.map((x) => x.situacao), ["sem_mudanca"]);
   assert.equal(c.estado.rodadas.length, 4); assert.ok(c.conferirCadeia().ok);
 });
 test("K16 registro encadeado: adulterar uma decisão é detectado ao reabrir", () => {
-  const c = comRodadas(); c.decidir("ana", "A2", "aprovar");
+  const c = comRodadas(); dec(c, "ana", "A2", "aprovar");
   const salvo = c.exportar(); assert.ok(K.abrirComparacao(salvo).conferirCadeia().ok);
   const mexido = JSON.parse(JSON.stringify(salvo)); mexido.registro.find((e) => e.tipo === "decidiu").dados.decisao = "ajustar";
   assert.throws(() => K.abrirComparacao(mexido), (e) => e.codigo === 422);
@@ -142,7 +145,7 @@ test("K17 nunca publica: publicar recusa (423) e o relatório sai com publicacao
   assert.equal(c.estado.publicacao_autorizada, false);
 });
 test("K18 relatório HTML: escapa textos, aceita só imagens data:image e mostra antes/depois de cada alteração", () => {
-  const c = comRodadas(); c.decidir("ana", "A1", "ajustar", { nota: '<script>alert(1)</script> "x"' });
+  const c = comRodadas(); dec(c, "ana", "A1", "ajustar", { nota: '<script>alert(1)</script> "x"' });
   c.comentar("ana", { texto: "<img src=x onerror=alert(1)>", caixa: { x: 195, y: 75, w: 70, h: 34 } });
   const png = "data:image/png;base64,iVBORw0KGgo=";
   const html = K.relatorioHtml(c.relatorio(), { atual: png, rodadas: { 1: { proposta: "javascript:alert(1)", recortes: { A1: { antes: png, depois: png } } } } }, { nomes: { ana: "Ana <b>" } });
@@ -158,8 +161,22 @@ test("K19 comparação exige id, título e hash da atual; rodada exige hash da p
   assert.throws(() => c.novaRodada("carla", { proposta: { hash: H(1) }, comparacao: K.compararImagens(A0, P1) }), (e) => e.codigo === 403);
 });
 test("K20 aprovado que MUDOU na nova proposta volta a pendente (não herda a aprovação)", () => {
-  const c = comRodadas(); c.decidir("ana", "A1", "aprovar"); c.decidir("ana", "A2", "aprovar");
+  const c = comRodadas(); dec(c, "ana", "A1", "aprovar"); dec(c, "ana", "A2", "aprovar");
   const Pn = img(300, 200, [...botao(20, 20, VD), ...botao(20, 150), ...botao(200, 80, VD)]); // o adicionado mudou de cor
   const r2 = c.novaRodada("bruno", { proposta: { rotulo: "Proposta 2", hash: H(2) }, comparacao: K.compararImagens(A0, Pn), entrePropostas: K.compararImagens(P1, Pn) });
   assert.deepEqual(r2.alteracoes.map((a) => [a.tipo, a.estado, !!a.herdada]), [["alterado", "aprovada", true], ["adicionado", "pendente", false]]);
+});
+test("K21 aprovação presa à versão analisada: sem a versão é recusada; versão diferente da rodada é recusada; a decisão guarda os hashes", () => {
+  const c = K.criarComparacao({ id: "CMP-V", titulo: "V", projeto: "EXE", versao: "12", participantes: P, atual: { rotulo: "Atual", hash: H(0) } });
+  c.novaRodada("bruno", { proposta: { rotulo: "Proposta 1", hash: H(1) }, comparacao: K.compararImagens(A0, P1) });
+  assert.throws(() => c.decidir("ana", "A1", "aprovar"), (e) => e.codigo === 400);
+  assert.throws(() => c.decidir("ana", "A1", "aprovar", { versao: { atual: H(0), proposta: H(9) } }), (e) => e.codigo === 409, "proposta trocada");
+  assert.throws(() => c.decidir("ana", "A1", "aprovar", { versao: { atual: H(8), proposta: H(1) } }), (e) => e.codigo === 409, "atual trocada");
+  const d = c.decidir("ana", "A1", "aprovar", { versao: { atual: H(0), proposta: H(1) } });
+  assert.deepEqual(d.versao, { atual: H(0), proposta: H(1), projeto: "EXE", versao_projeto: "12" }); assert.equal(d.rodada, 1);
+  const ev = c.estado.registro.find((e) => e.tipo === "decidiu"); assert.equal(ev.dados.atual, H(0)); assert.equal(ev.dados.proposta, H(1));
+  // na rodada 2 a mesma aprovação não vale para a proposta nova
+  c.novaRodada("bruno", { proposta: { rotulo: "Proposta 2", hash: H(2) }, comparacao: K.compararImagens(A0, P3), entrePropostas: K.compararImagens(P1, P3) });
+  assert.throws(() => c.decidir("ana", "A1", "aprovar", { versao: { atual: H(0), proposta: H(1) } }), (e) => e.codigo === 409);
+  assert.match(K.relatorioHtml(c.relatorio(), {}), new RegExp("Proposta da rodada 2: Proposta 2 · " + H(2)));
 });

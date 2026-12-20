@@ -63,7 +63,7 @@ Registrar: aparelho, sistema, navegador e versão, e qual caminho apareceu (loca
 
 ## P-04 · Comparação visual no aparelho real (etapa 5) — PENDENTE
 
-**Situação:** aberto em 20/12/2026, junto com a prévia da etapa 5. Depende da aprovação para virar integração.
+**Situação:** aberto em 20/12/2026. Etapa 5 aprovada; o teste real acontece com o pacote integrado pelo D7.
 **Por que está pendente:** caneta e toque foram testados com os eventos reais do Chrome (pen, touch), mas não numa S Pen nem no touch do Dell.
 
 | # | Passo | Esperado | Resultado |
@@ -75,4 +75,6 @@ Registrar: aparelho, sistema, navegador e versão, e qual caminho apareceu (loca
 | 5 | Dell 2 em 1: mouse, touchpad, dedo e caneta na divisória e nos atalhos (1, 2, 3, ← →, A, S) | todos funcionam | ☐ |
 | 6 | Comparar dois prints reais do mesmo sistema (mesmo aparelho e zoom) | só o que mudou aparece destacado | ☐ |
 | 7 | Relatório → Baixar e abrir no aparelho; Imprimir | antes/depois de cada alteração legíveis | ☐ |
+| 8 | Estúdio integrado, Dell: Alt+C abre e fecha; Esc fecha; botão Tela cheia | cobre a tela toda; os painéis voltam como estavam | ☐ |
+| 9 | Estúdio com login (modo real) | nenhuma tela ou pessoa fictícia; a decisão mostra os hashes da versão analisada no relatório | ☐ |
 

@@ -1,5 +1,6 @@
 // Teste de ponta a ponta da etapa 5 (comparação visual de versões) no Chrome headless, protocolo DevTools, sem dependências.
 // Uso: node aprovacao-visual/teste/comparacao-e2e.mjs [caminho do chrome] [--imagens]
+//      SOL_V11_URL=http://.../ node aprovacao-visual/teste/comparacao-e2e.mjs --so-v11   → Estúdio integrado (cópia do main + 4 patches)
 // Serve a pasta do repositório por http local (127.0.0.1) só durante o teste. Não acessa a internet.
 // Mouse, caneta (pointerType "pen") e toque reais do Chrome. Telas fictícias com gabarito conhecido (comparacao/telas-ficticias.js).
 import { spawn } from "node:child_process";
@@ -14,16 +15,23 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, "../..");
 const args = process.argv.slice(2);
 const IMAGENS = args.includes("--imagens");
+const SO_V11 = args.includes("--so-v11");
+const V11 = (process.env.SOL_V11_URL || "").replace(/\/?$/, "/");
 const CHROME = args.find((a) => !a.startsWith("--")) || process.env.CHROME || "google-chrome";
 const DIR_IMG = resolve(AQUI, "../imagens");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
+const HOST_FUTURO = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="rf-versao" content="13"><title>Estúdio (versão futura simulada)</title></head>
+<body style="margin:0;font-family:Arial"><header style="height:60px;background:#0a2a6b;color:#fff;padding:18px">Estúdio sem painéis do D7 (simulação de versão futura)</header><main id="principal"><button id="outro">Outro botão</button></main>
+<script src="/aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="/aprovacao-visual/comparacao/index.html" data-botao="flutuante"></script></body></html>`;
 const srv = createServer((q, r) => {
+  if (q.url === "/__estudio-futuro.html") { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return r.end(HOST_FUTURO); }
   const cam = resolve(RAIZ, "." + decodeURIComponent(new URL(q.url, "http://x").pathname));
   if (!cam.startsWith(RAIZ) || !existsSync(cam) || statSync(cam).isDirectory()) { r.writeHead(404); return r.end("não achei"); }
   r.writeHead(200, { "content-type": TIPOS[extname(cam)] || "application/octet-stream" }); r.end(readFileSync(cam));
 });
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const URL_CMP = `http://127.0.0.1:${srv.address().port}/aprovacao-visual/comparacao/index.html`;
+const URL_FUTURO = `http://127.0.0.1:${srv.address().port}/__estudio-futuro.html`;
 const { GABARITO } = await import(resolve(RAIZ, "aprovacao-visual/comparacao/telas-ficticias.js")).then((m) => m.default || m);
 
 const perfil = mkdtempSync(join(tmpdir(), "d6cmp-"));
@@ -47,6 +55,12 @@ async function foto(nome) { if (!IMAGENS) return; const r = await cdp("Page.capt
 async function tela(w, h, mobile = false) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile }); await cdp("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 10 }); await espera(250); }
 async function abrir() { await cdp("Page.navigate", { url: URL_CMP }); await espera(300); await aguardar("!!(window.SolComparacao && SolComparacao.pronto)", 15000); await espera(200); }
 const S = (expr) => js(`(()=>{const T=SolComparacao; return ${expr}})()`);
+const W = `ComparacaoNoEstudio.quadro.contentWindow`;
+const Q = (expr) => js(`(()=>{const w=${W}, T=w.SolComparacao; return ${expr}})()`);
+const tecla = async (key, code, mods = 0) => { for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", { type, key, code, modifiers: mods, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : key === "Escape" ? 27 : 0 }); await espera(150); };
+const ALT = 1;
+// duas telas reais (não fictícias) desenhadas na página, para a marcação e a comparação
+const TELAS_REAIS = `(()=>{const f=(verde)=>{const c=document.createElement("canvas"); c.width=400; c.height=260; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,400,260); g.fillStyle="#0a2a6b"; g.fillRect(0,0,400,40); g.fillStyle=verde?"#11894b":"#2f6bff"; g.fillRect(30,80,120,40); if(verde){g.fillStyle="#222"; g.fillRect(230,180,120,40);} return c.toDataURL("image/png");}; return [f(false), f(true)]})()`;
 // ponto da imagem → ponto da página
 const pt = (x, y) => js(`(()=>{const T=SolComparacao, r=document.getElementById("palco").getBoundingClientRect(), p=T.paraTela(${x},${y}); return [r.left+p[0], r.top+p[1]]})()`);
 const divisoria = () => js(`(()=>{const r=document.getElementById("palco").getBoundingClientRect(); return [r.left+SolComparacao.divTela(), r.top+r.height/2]})()`);
@@ -71,6 +85,129 @@ async function porArquivo(sel, arq) { const d = await cdp("DOM.getDocument", { d
 
 try {
   await ligarCdp(); await cdp("Runtime.enable"); await cdp("Page.enable"); await cdp("DOM.enable");
+  if (SO_V11) {
+    await cdp("Page.navigate", { url: V11 + "index.html" }); await espera(1200);
+    await js(`localStorage.clear(); indexedDB.deleteDatabase("sol-comparacao"); true`);
+    await cdp("Page.navigate", { url: V11 + "index.html" }); await espera(1200);
+    await caso("V01 SOL v11 integrada (demonstração): aba “Comparar versões” abre a comparação aprovada em tela cheia, por cima dos painéis", async () => {
+      ok(await js(`document.querySelector('meta[name="rf-versao"]').content`) === "11", "não é a SOL v11");
+      await js(`document.getElementById("lDemo").click(); true`); await espera(1500);
+      if (await js(`document.body.classList.contains("semdev")`)) await js(`document.getElementById("btDev").click()`);
+      await aguardar(`!!document.querySelector('#abas [data-a="cmp"]')`);
+      const ativaAntes = await js(`[...document.querySelectorAll('#abas button.at')].map(b=>b.dataset.a).join()`);
+      await js(`document.querySelector('#abas [data-a="cmp"]').click(); true`);
+      await aguardar(`ComparacaoNoEstudio.aberto && ${W}.SolComparacao && ${W}.SolComparacao.pronto`, 15000);
+      ok(await js(`(()=>{const r=document.getElementById("cmp-camada").getBoundingClientRect(); return r.left===0&&r.top===0&&r.width===innerWidth&&r.height===innerHeight})()`), "não cobre a tela inteira");
+      ok(await js(`document.elementFromPoint(innerWidth-10, innerHeight/2)===ComparacaoNoEstudio.quadro`), "painel lateral por cima da comparação");
+      ok(await Q(`w.location.search.includes("modo=demo") && T.casos.length>=4 && T.cmp.rodada().alteracoes.length===5`), "demonstração deveria ter as telas fictícias e as 5 alterações");
+      ok(await js(`[...document.querySelectorAll('#abas button.at')].map(b=>b.dataset.a).join()`) === ativaAntes, "mexeu na aba ativa do painel do D7");
+      ok(await Q(`getComputedStyle(w.document.getElementById("btFechar")).display!=="none"`), "botão Fechar");
+      await foto("27-estudio-comparacao-tela-cheia.png");
+    });
+    await caso("V02 atalho próprio: Esc e Alt+C fecham (de dentro), Alt+C abre (de fora); o foco volta para onde estava", async () => {
+      await js(`${W}.focus(); true`); await tecla("Escape", "Escape"); await aguardar(`!ComparacaoNoEstudio.aberto`);
+      ok(await js(`getComputedStyle(document.getElementById("cmp-camada")).display==="none" && !document.body.classList.contains("cmp-aberto")`), "camada continuou visível");
+      await js(`document.getElementById("txt").focus(); true`);
+      await tecla("c", "KeyC", ALT); await aguardar(`ComparacaoNoEstudio.aberto`);
+      await js(`${W}.focus(); true`); await tecla("c", "KeyC", ALT); await aguardar(`!ComparacaoNoEstudio.aberto`);
+      ok(await js(`document.activeElement && document.activeElement.id==="txt"`), "foco não voltou para a caixa de texto");
+      ok(await js(`document.querySelector('#abas [data-a="cmp"]').title.includes("Alt+C")`), "atalho no título da aba");
+    });
+    await caso("V03 independente dos painéis laterais: com o painel de prévia fechado e com o painel maximizado, abre igual e não muda o estado deles", async () => {
+      await js(`document.getElementById("btDev").click(); true`); await espera(300); const semdev = await js(`document.body.classList.contains("semdev")`);
+      await tecla("c", "KeyC", ALT); await aguardar(`ComparacaoNoEstudio.aberto`);
+      ok(await js(`(()=>{const r=document.getElementById("cmp-camada").getBoundingClientRect(); return r.width===innerWidth&&r.height===innerHeight})()`), "tela cheia com o painel fechado");
+      await js(`ComparacaoNoEstudio.fechar(); true`); ok((await js(`document.body.classList.contains("semdev")`)) === semdev, "mudou o painel");
+      await js(`document.getElementById("btDev").click(); true`); await espera(300);
+      if (await js(`!!window.EstudioPaineis && typeof EstudioPaineis.maximizar==="function"`)) { await js(`EstudioPaineis.maximizar("dev"); true`); await espera(200); }
+      const antes = await js(`document.body.className`); await js(`ComparacaoNoEstudio.abrir(); true`); await espera(300);
+      ok(await js(`document.elementFromPoint(20, innerHeight-20)===ComparacaoNoEstudio.quadro`), "painel maximizado por cima");
+      await js(`ComparacaoNoEstudio.fechar(); true`); ok((await js(`document.body.className`)) === antes, "estado dos painéis mudou");
+      if (await js(`!!window.EstudioPaineis && typeof EstudioPaineis.maximizar==="function"`)) { await js(`EstudioPaineis.maximizar("dev"); true`); await espera(200); }
+    });
+    await caso("V04 tela cheia do aparelho: botão “Tela cheia” dentro da comparação", async () => {
+      await js(`ComparacaoNoEstudio.abrir(); true`); await aguardar(`${W}.SolComparacao.pronto`);
+      const bt = await js(`(()=>{const r=${W}.document.getElementById("btTelaCheia").getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`); // a camada começa em 0,0
+      await mouse("mouseMoved", bt, { buttons: 0 }); await mouse("mousePressed", bt); await mouse("mouseReleased", bt); await espera(600);
+      ok(await js(`!!(${W}.document.fullscreenElement || document.fullscreenElement)`), "não entrou em tela cheia");
+      ok(await js(`${W}.document.getElementById("btTelaCheia").getAttribute("aria-pressed")==="true"`), "botão não indica tela cheia");
+      await tecla("t", "KeyT"); await espera(400);
+      ok(!(await js(`!!(${W}.document.fullscreenElement || document.fullscreenElement)`)), "não saiu da tela cheia");
+      await js(`ComparacaoNoEstudio.fechar(); true`);
+    });
+    await caso("V05 modo real (com login): sem nenhum dado fictício; a pessoa logada decide", async () => {
+      await js(`demo = false; sessao = { user: { email: "pessoa.revisora@exemplo.test", user_metadata: {} } }; true`);
+      await js(`ComparacaoNoEstudio.abrir(); true`); await aguardar(`ComparacaoNoEstudio.modo==="real" && ${W}.location.search.includes("modo=real") && ${W}.SolComparacao && ${W}.SolComparacao.pronto`, 15000);
+      ok(await Q(`w.location.search.includes("modo=real") && !w.TelasComparacao && !w.DadosFicticios`), "carregou dados fictícios no modo real");
+      ok(await Q(`T.casos.length===0 && w.document.body.classList.contains("sem-caso")`), "deveria começar sem comparações");
+      ok(await Q(`!/fictíci/i.test(w.document.body.innerText)`), "texto fictício na tela: " + await Q(`(w.document.body.innerText.match(/.{0,40}fictíci.{0,40}/i)||[""])[0]`));
+      const u = await Q(`T.eu`); ok(u && u !== "eu" && u !== "ana", "pessoa logada não chegou: " + u);
+      ok(/^Comparar versões/.test(await Q(`w.document.getElementById("selo").textContent`)), "selo");
+    });
+    await caso("V06 telas reais do Estúdio → comparar → decidir: a decisão sai presa ao hash das duas versões analisadas", async () => {
+      // duas capturas reais entram na marcação (CAP-…), como vêm da etapa 4
+      const [a, b] = await js(TELAS_REAIS);
+      await js(`D6NoEstudio.abrir(); true`); await aguardar(`!!D6NoEstudio.quadro?.contentWindow?.SolD6?.pronto`, 10000);
+      for (const im of [a, b]) { await js(`D6NoEstudio.enviar({ tipo: "importar", dados: { imagem: ${JSON.stringify(im)}, projeto: "EXE", versao: "12" } }); true`); await espera(700); }
+      await aguardar(`Object.keys(D6NoEstudio.quadro.contentWindow.SolD6.T.revs).filter(k=>k.startsWith("CAP-")).length>=2`);
+      await js(`window.__decisoes=[]; document.addEventListener("comparacao:decisao", e=>__decisoes.push(e.detail)); true`);
+      await js(`ComparacaoNoEstudio.abrir(); true`); await espera(400);
+      await js(`${W}.document.getElementById("btComecar").click(); true`); await aguardar(`${W}.document.querySelectorAll("#fontes [data-fonte]").length>=2`);
+      ok(await Q(`T.fontes.every(f=>!f.id.startsWith("REV-000"))`), "ofereceu revisão fictícia da marcação no modo real");
+      const n = await Q(`T.fontes.length`);
+      await js(`${W}.document.querySelector('#fontes [data-fonte="${n - 2}"]').click(); true`);
+      await js(`${W}.document.querySelector('#fontes [data-fonte="${n - 1}"]').click(); true`);
+      await js(`${W}.document.getElementById("jiComparar").click(); true`);
+      await aguardar(`${W}.SolComparacao.cmp && ${W}.SolComparacao.cmp.rodada() && ${W}.SolComparacao.caso.origem==="Importado no Estúdio"`);
+      const alts = await Q(`T.cmp.rodada().alteracoes.map(a=>a.tipo).sort().join()`); ok(alts === "adicionado,alterado", "detecção: " + alts);
+      const id = await Q(`T.cmp.rodada().alteracoes[0].id`);
+      await js(`${W}.document.querySelector('[data-aprovar="${id}"]').click(); true`); await aguardar(`__decisoes.length===1`);
+      const d = await js(`__decisoes[0]`), h = await Q(`[T.imgs[T.caso.versoes[0].imagem].hash, T.imgs[T.caso.versoes[1].imagem].hash]`);
+      ok(d.versao.atual === h[0] && d.versao.proposta === h[1] && /^sha256:[0-9a-f]{64}$/.test(h[0]), "decisão sem os hashes certos: " + JSON.stringify(d.versao));
+      const proj = await js(`(()=>{ try { return E.projeto ? String(E.projeto.codigo || "") : ""; } catch (_) { return ""; } })()`);
+      ok(d.publicacao_autorizada === false && d.versao.projeto === proj, "projeto aberto no Estúdio / publicação: " + JSON.stringify([d.versao.projeto, proj]));
+      ok(/Não publica/.test(await js(`document.getElementById("aviso").textContent`)), "aviso no Estúdio");
+      await js(`ComparacaoNoEstudio.fechar(); true`);
+    });
+    await caso("V07 modo real guarda no aparelho: recarregar o Estúdio mantém a comparação e a decisão (IndexedDB), separada da demonstração", async () => {
+      await cdp("Page.navigate", { url: V11 + "index.html" }); await espera(1200);
+      await js(`document.getElementById("lDemo").click(); true`); await espera(1200);
+      await js(`demo = false; sessao = { user: { email: "pessoa.revisora@exemplo.test", user_metadata: {} } }; ComparacaoNoEstudio.abrir(); true`);
+      await aguardar(`ComparacaoNoEstudio.modo==="real" && ${W}.location.search.includes("modo=real") && ${W}.SolComparacao && ${W}.SolComparacao.pronto && ${W}.SolComparacao.cmp`, 15000);
+      ok(await Q(`T.casos.length===1 && T.cmp.resumo().aprovada===1`), "não restaurou: " + await Q(`JSON.stringify(T.cmp && T.cmp.resumo())`));
+      ok(await Q(`Object.keys(w.localStorage).filter(k=>k.startsWith("sol-comparacao-v1:real:")).length===1`), "chave do modo real");
+    });
+    await caso("V08 entrada por código (para outra versão do Estúdio): ComparacaoNoEstudio.comparar(atual, proposta)", async () => {
+      const [a, b] = await js(TELAS_REAIS);
+      await js(`ComparacaoNoEstudio.comparar({ titulo: "Pela API", projeto: "EXE", versao: "12", atual: { rotulo: "Publicada", imagem: ${JSON.stringify(a)} }, proposta: { rotulo: "Prévia", imagem: ${JSON.stringify(b)} } }); true`);
+      await aguardar(`${W}.SolComparacao.caso && ${W}.SolComparacao.caso.titulo==="Pela API" && ${W}.SolComparacao.cmp.rodada()`);
+      ok(await Q(`T.cmp.estado.atual.rotulo==="Publicada" && T.cmp.rodada().proposta.rotulo==="Prévia" && T.cmp.estado.projeto==="EXE"`), "comparação pela API");
+      await js(`ComparacaoNoEstudio.fechar(); true`);
+    });
+    await caso("V09 tablet (1280×800, toque): abre pela aba com o dedo, divisória com o dedo, sem rolagem lateral", async () => {
+      await tela(1280, 800, true);
+      await js(`(()=>{ if(document.body.classList.contains("semdev")) document.getElementById("btDev").click(); return true})()`); await espera(300);
+      const [x, y] = await js(`(()=>{const r=document.querySelector('#abas [data-a="cmp"]').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`);
+      await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] }); await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await espera(400);
+      await aguardar(`ComparacaoNoEstudio.aberto && ${W}.SolComparacao.cmp`);
+      ok(await Q(`w.document.documentElement.scrollWidth <= w.innerWidth + 1`), "rolagem lateral dentro da comparação");
+      const p = await Q(`(()=>{const r=w.document.getElementById("palco").getBoundingClientRect(); return [r.left+T.divTela(), r.top+r.height/2]})()`), d0 = await Q(`T.divF`);
+      await toqueArrastar([p[0] + 8, p[1]], [p[0] - 120, p[1]]);
+      ok((await Q(`T.divF`)) < d0 - 0.05, "dedo não arrastou a divisória");
+      await js(`ComparacaoNoEstudio.fechar(); true`); await tela(1440, 900, false);
+    });
+  } else {
+  await caso("V10 Estúdio de outra versão (sem painéis do D7, sem barra de abas): botão flutuante, Alt+C, modo real e entrada por código", async () => {
+    await cdp("Page.navigate", { url: URL_FUTURO }); await espera(600);
+    await aguardar(`!!document.getElementById("cmp-flutuante") && !!window.ComparacaoNoEstudio`);
+    await tecla("c", "KeyC", ALT); await aguardar(`ComparacaoNoEstudio.aberto && ${W}.SolComparacao && ${W}.SolComparacao.pronto`, 15000);
+    ok(await Q(`w.location.search.includes("modo=real") && !w.TelasComparacao`), "sem login de demonstração deveria ser modo real, sem fictícios");
+    ok(await js(`(()=>{const r=document.getElementById("cmp-camada").getBoundingClientRect(); return r.width===innerWidth&&r.height===innerHeight})()`), "tela cheia");
+    await js(`${W}.focus(); true`); await tecla("Escape", "Escape"); await aguardar(`!ComparacaoNoEstudio.aberto`);
+    await js(`document.getElementById("cmp-flutuante").click(); true`); await aguardar(`ComparacaoNoEstudio.aberto`);
+    await js(`ComparacaoNoEstudio.fechar(); true`);
+    ok(await js(`document.querySelectorAll("#cmp-camada").length===1 && document.querySelectorAll("#cmp-flutuante").length===1`), "camadas duplicadas");
+  });
   await abrir(); await js("localStorage.clear(); true"); await abrir();
 
   await caso("E01 detecta sozinho as 5 alterações do gabarito: removido, adicionado, alterado (×2) e deslocado (com dx/dy)", async () => {
@@ -187,9 +324,9 @@ try {
   await caso("E10 guarda no aparelho: recarregar mantém rodadas e decisões; histórico adulterado é recusado sem apagar", async () => {
     const antes = await S(`JSON.stringify(T.cmp.resumo())`); await abrir();
     ok((await S(`JSON.stringify(T.cmp.resumo())`)) === antes, "não restaurou"); ok((await S("T.cmp.estado.rodadas.length")) === 2, "rodadas");
-    await js(`(()=>{const k="sol-comparacao-v1:CMP-0001", o=JSON.parse(localStorage.getItem(k)); o.registro.find(e=>e.tipo==="decidiu").dados.decisao="xx"; localStorage.setItem(k, JSON.stringify(o)); return true})()`);
+    await js(`(()=>{const k="sol-comparacao-v1:demo:CMP-0001", o=JSON.parse(localStorage.getItem(k)); o.registro.find(e=>e.tipo==="decidiu").dados.decisao="xx"; localStorage.setItem(k, JSON.stringify(o)); return true})()`);
     await abrir(); ok(/recusado/.test(await js(`document.getElementById("aviso").textContent`)), "não avisou");
-    ok((await S("T.cmp.estado.rodadas.length")) === 1, "deveria começar de novo"); ok(await js(`!!localStorage.getItem("sol-comparacao-v1:CMP-0001:recusado")`), "guardou o recusado");
+    ok((await S("T.cmp.estado.rodadas.length")) === 1, "deveria começar de novo"); ok(await js(`!!localStorage.getItem("sol-comparacao-v1:demo:CMP-0001:recusado")`), "guardou o recusado");
   });
   await caso("E11 importar duas imagens (prints) e comparar", async () => {
     await clicar("#btImportar"); await aguardar(`document.getElementById("janImportar").classList.contains("vis")`);
@@ -210,6 +347,7 @@ try {
     ok(await js(`(()=>{const p=document.querySelector(".ped").getBoundingClientRect(); return p.top > innerHeight*0.4 && p.width >= innerWidth-2})()`), "painel deveria virar gaveta embaixo");
     await tela(1440, 900, false);
   });
+  } // fim do conjunto padrão
   await caso("E99 nenhum erro de JavaScript em toda a execução", async () => { ok(erros.length === 0, erros.join(" | ")); });
 } finally {
   try { ws?.close(); } catch (_) {}

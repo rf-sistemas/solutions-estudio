@@ -72,7 +72,7 @@ primeiro, aviso e consentimento antes de qualquer envio da voz ao serviço do na
 Demonstração com navegador simulado: `ditado/demonstracao.html?sim=available|downloadable|unavailable|nenhum`. Testes: `teste/ditado.test.cjs`,
 `teste/ditado-e2e.mjs`, mutações M39–M46. Integração: `INTEGRACAO.md`, seção 10.
 
-## Etapa 5 · Comparação visual de versões (PRÉVIA, ramo `claude/d6-comparacao-visual`, não integrar antes da aprovação)
+## Etapa 5 · Comparação visual de versões (APROVADA · pacote definitivo no ramo `claude/d6-comparacao-visual`; integração: `INTEGRACAO.md`, seção 11)
 
 `comparacao/`: detecção automática (adicionado, removido, alterado, deslocado), divisória deslizante, decisão por alteração,
 comentários presos à região, histórico das correções por rodada e relatório antes e depois. Detalhes, reaproveitamento e limitações:

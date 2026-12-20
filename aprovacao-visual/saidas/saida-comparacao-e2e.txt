@@ -1,3 +1,4 @@
+PASS V10 Estúdio de outra versão (sem painéis do D7, sem barra de abas): botão flutuante, Alt+C, modo real e entrada por código
 PASS E01 detecta sozinho as 5 alterações do gabarito: removido, adicionado, alterado (×2) e deslocado (com dx/dy)
 PASS E02 divisória deslizante com o mouse e com as setas do teclado
 PASS E03 divisória com a caneta (S Pen) e com o dedo
@@ -12,4 +13,4 @@ PASS E11 importar duas imagens (prints) e comparar
 PASS E12 modos Diferenças e Lado a lado; Galaxy Tab (1280×800, toque) e tela estreita sem cortar a barra
 PASS E99 nenhum erro de JavaScript em toda a execução
 
-13/13 PASS
+14/14 PASS

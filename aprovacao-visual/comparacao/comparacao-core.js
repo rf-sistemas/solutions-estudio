@@ -226,18 +226,21 @@
       registrar(u, "rodada", { n, proposta: proposta.hash, alteracoes: alteracoes.length, correcoes: correcoes.map((c) => c.id_anterior + ":" + c.situacao) });
       return r;
     }
-    function decidir(u, id, decisao, { nota = "", rodada: nr } = {}) {
+    // a decisão fica presa à versão analisada: hash da atual e da proposta que a pessoa estava vendo
+    function decidir(u, id, decisao, { nota = "", rodada: nr, versao } = {}) {
       exigir(u, "decidir");
       const r = rodada(); if (!r) throw new Recusa(409, "sem rodada");
       if (nr && nr !== r.n) throw new Recusa(409, "a rodada " + nr + " já foi substituída; decida na rodada " + r.n);
+      if (!versao || !versao.atual || !versao.proposta) throw new Recusa(400, "decisão sem a versão analisada (hash da atual e da proposta)");
+      if (versao.atual !== s.atual.hash || versao.proposta !== r.proposta.hash) throw new Recusa(409, "a versão analisada não é a desta rodada: recarregue a comparação");
       const a = r.alteracoes.find((x) => x.id === id); if (!a) throw new Recusa(404, "alteração inexistente: " + id);
       if (!["aprovar", "ajustar"].includes(decisao)) throw new Recusa(400, "decisão inválida: " + decisao);
       nota = String(nota || "").trim();
       if (decisao === "ajustar" && !nota) throw new Recusa(400, "diga o ajuste que precisa");
       a.estado = decisao === "aprovar" ? "aprovada" : "ajuste"; a.herdada = null;
-      const d = { por: u, decisao, nota, em: agora(), publicacao_autorizada: false };
+      const d = { por: u, decisao, nota, em: agora(), rodada: r.n, versao: { atual: s.atual.hash, proposta: r.proposta.hash, projeto: s.projeto || "", versao_projeto: s.versao || "" }, publicacao_autorizada: false };
       a.decisoes.push(d);
-      registrar(u, "decidiu", { rodada: r.n, id, decisao, nota });
+      registrar(u, "decidiu", { rodada: r.n, id, decisao, nota, atual: s.atual.hash, proposta: r.proposta.hash });
       return d;
     }
     function comentar(u, { texto, caixa, alteracao = null }) {
@@ -271,7 +274,7 @@
       return t;
     }
     function relatorio() {
-      return { formato: FORMATO, tipo: "relatorio_antes_depois", id: s.id, titulo: s.titulo, projeto: s.projeto || "", versao: s.versao || "",
+      return { formato: FORMATO, tipo: "relatorio_antes_depois", id: s.id, titulo: s.titulo, projeto: s.projeto || "", versao: s.versao || "", modo: s.modo || "real",
         atual: copia(s.atual), rodadas: copia(s.rodadas), comentarios: copia(s.comentarios), resumo: resumo(), cadeia: conferirCadeia(),
         ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: false };
     }
@@ -303,10 +306,11 @@
 header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.85}main{max-width:1100px;margin:0 auto;padding:18px}section{background:#fff;border:1px solid #dbe3f2;border-radius:16px;padding:16px;margin:0 0 14px;break-inside:avoid}
 h2{font-size:16px;margin:0 0 10px}.par{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0}figure img{width:100%;border:1px solid #dbe3f2;border-radius:10px;background:#f4f7fd}figure.vazio div{height:80px;display:grid;place-items:center;border:1px dashed #dbe3f2;border-radius:10px;color:#8a97b2}
 figcaption{font-size:12px;color:#5a6b8c;margin-top:4px}.selo{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.aprovada{background:#e3f7ec;color:#11894b}.ajuste{background:#fff3dd;color:#a35c00}.pendente{background:#eef2f8;color:#5a6b8c}
-.tipo{background:#e4edff;color:#2f6bff}.aviso{background:#fff3dd;color:#6b4300;border-radius:12px;padding:10px 12px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #eef2f8;font-size:13px}
+.tipo{background:#e4edff;color:#2f6bff}.hash{font:11px/1.4 Consolas,monospace;color:#5a6b8c;word-break:break-all}.aviso{background:#fff3dd;color:#6b4300;border-radius:12px;padding:10px 12px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #eef2f8;font-size:13px}
 @media print{body{background:#fff}section{border-color:#ccc}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>
-<header><h1>Relatório antes e depois · ${esc(rel.titulo)}</h1><p>${esc(rel.projeto)}${rel.versao ? " v" + esc(rel.versao) : ""} · ${esc(rel.id)} · rodada ${ult ? ult.n : 0} · gerado pelo D6 (dados fictícios na prévia)</p></header><main>
+<header><h1>Relatório antes e depois · ${esc(rel.titulo)}</h1><p>${esc(rel.projeto)}${rel.versao ? " v" + esc(rel.versao) : ""} · ${esc(rel.id)} · rodada ${ult ? ult.n : 0}${rel.modo === "demonstracao" ? " · demonstração com dados fictícios" : ""}</p></header><main>
 <section><p class="aviso"><b>Aprovação visual não autoriza publicação.</b> Publicar continua sendo decisão do Renato, fora desta tela. publicacao_autorizada: false.</p>`;
+    h += `<p class="hash">Atual: ${esc(rel.atual.rotulo)} · ${esc(rel.atual.hash)}${ult ? `<br>Proposta da rodada ${ult.n}: ${esc(ult.proposta.rotulo)} · ${esc(ult.proposta.hash)}` : ""}</p>`;
     if (rel.resumo) h += `<table><tr><th>Alterações</th><th>Aprovadas</th><th>Ajustes pedidos</th><th>Pendentes</th><th>Registro</th></tr><tr><td>${rel.resumo.total}</td><td>${rel.resumo.aprovada}</td><td>${rel.resumo.ajuste}</td><td>${rel.resumo.pendente}</td><td>${rel.cadeia.ok ? "íntegro (" + rel.cadeia.eventos + " eventos)" : "ADULTERADO no evento " + esc(rel.cadeia.quebra)}</td></tr></table>`;
     h += `</section>`;
     if (ult) {
@@ -319,7 +323,8 @@ figcaption{font-size:12px;color:#5a6b8c;margin-top:4px}.selo{display:inline-bloc
 <div class="par">${fig(rc.antes, "Antes")}${fig(rc.depois, "Depois")}</div>`;
         if (a.deslocamento) h += `<p>Deslocado ${esc(a.deslocamento.dx)} px na horizontal e ${esc(a.deslocamento.dy)} px na vertical.</p>`;
         if (a.nota) h += `<p>Nota: ${esc(a.nota)}</p>`;
-        if (dec) h += `<p>Decisão: <b>${dec.decisao === "aprovar" ? "aprovada" : "ajuste pedido"}</b> por ${nome(dec.por)} em ${quando(dec.em)}${dec.nota ? " · “" + esc(dec.nota) + "”" : ""}</p>`;
+        if (dec) h += `<p>Decisão: <b>${dec.decisao === "aprovar" ? "aprovada" : "ajuste pedido"}</b> por ${nome(dec.por)} em ${quando(dec.em)}${dec.nota ? " · “" + esc(dec.nota) + "”" : ""}</p>` +
+          (dec.versao ? `<p class="hash">Versão analisada: atual ${esc(dec.versao.atual)} · proposta ${esc(dec.versao.proposta)}</p>` : "");
         else if (a.herdada) h += `<p>Aprovada na rodada ${esc(a.herdada.rodada)} (${esc(a.herdada.id)}) e não mudou depois.</p>`;
         for (const c of coms) h += `<p>💬 ${nome(c.autor)}: ${esc(c.texto)}</p>`;
         h += `</section>`;

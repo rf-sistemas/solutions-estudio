@@ -58,4 +58,6 @@ PEGA    M57 — cadeia não conferida ao reabrir
 PEGA    M58 — relatório autoriza publicação
 PEGA    M59 — relatório sem escapar texto
 PEGA    M60 — mesma proposta duas vezes
-60/60 mutações pegas
+PEGA    M61 — aprova sem conferir a versão analisada
+PEGA    M62 — aprova sem dizer a versão
+62/62 mutações pegas

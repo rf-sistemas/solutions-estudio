@@ -87,5 +87,7 @@ mut M57 "cadeia não conferida ao reabrir"       'if (!k.ok) throw new Recusa(42
 mut M58 "relatório autoriza publicação"         'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: false };' 'ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: true };'
 mut M59 "relatório sem escapar texto"           'const esc = (t) => String(t ?? "").replace(' 'const esc = (t) => String(t ?? ""); void String("").replace('
 mut M60 "mesma proposta duas vezes"             'if (ant && ant.proposta.hash === proposta.hash) throw' 'if (false) throw'
+mut M61 "aprova sem conferir a versão analisada"  'if (versao.atual !== s.atual.hash || versao.proposta !== r.proposta.hash) throw' 'if (false) throw'
+mut M62 "aprova sem dizer a versão"             'if (!versao || !versao.atual || !versao.proposta) throw' 'if (!versao) versao = { atual: s.atual.hash, proposta: r.proposta.hash }; if (false) throw'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]
