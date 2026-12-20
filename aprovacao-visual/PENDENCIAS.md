@@ -94,7 +94,10 @@ rota e o armazenamento simulados; o canal real ainda não está ligado na SOL (G
 ## P-06 · Produtividade no aparelho real (etapa 7) — PENDENTE
 
 **Situação:** aberto em 20/12/2026; etapa aprovada e pacote definitivo pronto. Toque, caneta e pairar foram simulados no Chromium.
-Os limites da palma (600 ms, 30 px, 700 px²) e do toque de 2/3 dedos (280 ms, 14 px) precisam de calibragem nos aparelhos do Renato.
+Os limites da palma (600 ms, 44 px, 1600 px², desde a correção E7-6) e do toque de 2/3 dedos (280 ms, 14 px de movimento, 10 px de
+abertura da pinça, dedos até 260 px um do outro) precisam de calibragem nos aparelhos do Renato. Calibragem por aparelho, sem mexer no
+código: `localStorage.setItem("sol-d6-palma", JSON.stringify({ LARGURA_PX: 40, AREA_PX2: 1400, JANELA_MS: 700 }))` e recarregar
+(valores fora da faixa segura são ignorados).
 
 **Preparação (antes do teste):**
 - Galaxy Tab: Chrome atualizado; S Pen carregada; “Ações aéreas/pairar” da S Pen ligadas nas configurações do Android.
@@ -118,6 +121,10 @@ Os limites da palma (600 ms, 30 px, 700 px²) e do toque de 2/3 dedos (280 ms, 1
 | 11 | os dois | Relatório → abrir o arquivo e imprimir | números, recortes, comentários e áudio legíveis; “não autoriza publicação” | ☐ |
 | 12 | os dois | Sair e entrar com outra pessoa | os atalhos da primeira pessoa não aparecem (o Sair apaga) | ☐ |
 | 13 | os dois | `localStorage.setItem("sol-d6-produtividade","0")` e recarregar | marcação das etapas 1–6, sem a camada | ☐ |
+| 14 | Galaxy Tab | Sem a S Pen: pinça curta e rápida; mão apoiada + 1 dedo | nada é desfeito (E7-4, E7-5) | ☐ |
+| 15 | os dois | Dedo normal depois de usar a S Pen (passado 1 s) | o dedo move/marca, não é tratado como palma (E7-6) | ☐ |
+| 16 | os dois | Gravar várias anotações com áudio longo; recarregar | tudo volta; se faltar espaço, aviso antes de gravar (E7-2) | ☐ |
+| 17 | os dois | Entrar com um login fora de `data-revisores` | marca e comenta, mas não aprova (C-1) | ☐ |
 
 **Calibragem:** se houver palma que risca (item 1) ou dedo ignorado sem caneta perto, anotar o aparelho, o passo e o valor de
 `SolProdutividade.st.palmas`; os limites ficam em `produtividade-core.js` (`PALMA`, `GESTO`) e o ajuste volta como delta.

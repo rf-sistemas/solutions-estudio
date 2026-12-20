@@ -7,7 +7,9 @@
  *    Entrada visível: aba "Comparar versões" no painel de prévia, quando a barra de abas (#abas) existe.
  *    Onde não existir (outra versão do Estúdio), o D7 chama ComparacaoNoEstudio.abrir() de onde quiser,
  *    ou liga um botão flutuante com data-botao="flutuante".
- *  - Modo real (com login): SEM dados fictícios; quem decide é a pessoa logada (papel: data-papel, padrão "revisor").
+ *  - Modo real (com login): SEM dados fictícios. C-1 (parecer D5 4761702): só decide quem está em data-revisores
+ *    (lista separada por vírgula, ex.: data-revisores="renato.couto"); os demais logados entram com data-papel
+ *    ("desenvolvedor", padrão, ou "leitura"). Sem a lista, ninguém decide.
  *    Modo demonstração do Estúdio: telas e pessoas fictícias.
  *  - Passa ao quadro o projeto e a versão abertos e as telas reais disponíveis (capturas e revisões não fictícias
  *    da marcação). Recebe as decisões, já presas ao hash da versão analisada, e avisa no Estúdio. Nunca publica.
@@ -21,7 +23,9 @@
   if (window.ComparacaoNoEstudio) return; // linha duplicada: não liga duas vezes
   const eu = document.currentScript;
   const SRC = (eu && eu.dataset.comparacao) || "aprovacao-visual/comparacao/index.html";
-  const PAPEL = ["revisor", "desenvolvedor", "leitura"].includes(eu && eu.dataset.papel) ? eu.dataset.papel : "revisor";
+  const REVISORES = String((eu && eu.dataset.revisores) || "").split(",").map((t) => t.trim()).filter(Boolean);
+  const PAPEL_OUTROS = ["desenvolvedor", "leitura"].includes(eu && eu.dataset.papel) ? eu.dataset.papel : "desenvolvedor";
+  const papelDe = (u) => (u && REVISORES.includes(String(u)) ? "revisor" : PAPEL_OUTROS);
   const BOTAO = eu && eu.dataset.botao === "flutuante";
   const ATALHO = lerAtalho((eu && eu.dataset.atalho) || "Alt+C");
   const ALVO = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
@@ -67,7 +71,7 @@
   }
   function contexto() {
     const e = estudio(), p = e && e.projeto, u = usuario();
-    return { tipo: "contexto", modo: modo(), usuario: u, nome: u, papel: PAPEL, projeto: p ? p.codigo || "" : "", versao: p && p.versao != null ? p.versao : "",
+    return { tipo: "contexto", modo: modo(), usuario: u, nome: u, papel: papelDe(u), projeto: p ? p.codigo || "" : "", versao: p && p.versao != null ? p.versao : "",
       sol: versaoSol(), atalho: { alt: ATALHO.alt, ctrl: ATALHO.ctrl, shift: ATALHO.shift, code: ATALHO.code }, fontes: fontes() };
   }
 
@@ -146,7 +150,7 @@
   window.ComparacaoNoEstudio = {
     abrir: () => abrir(), fechar, alternar, atalho: ATALHO.texto,
     comparar: ({ titulo, projeto, versao, atual, proposta }) => abrir({ tipo: "comparar", titulo, projeto, versao, atual, proposta }),
-    get aberto() { return aberto; }, get quadro() { return quadro; }, get modo() { return modoQuadro; },
+    get aberto() { return aberto; }, get quadro() { return quadro; }, get modo() { return modoQuadro; }, papelDe,
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();

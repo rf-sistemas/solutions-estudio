@@ -39,29 +39,57 @@
   //  b) até JANELA_MS depois da caneta subir ou sair de perto, também não;
   //  c) contato largo (lado da mão) é palma, quando já houve caneta nesta tela;
   //  d) a caneta sempre ganha: se a palma chegou antes e começou a mover a tela, a caneta cancela isso e desenha.
-  const PALMA = Object.freeze({ JANELA_MS: 600, LARGURA_PX: 30, AREA_PX2: 700 });
-  function classificarToque(t, e) {
+  // E7-6 (parecer D5 4761702): 30 px (≈ 8 mm) pegava dedo comum. Agora 44 px ou 1600 px² (≈ 12 mm, lado da mão), e o aparelho
+  // pode ser calibrado no teste físico P-06 sem mudar código (localStorage "sol-d6-palma", valores conferidos por calibrar()).
+  const PALMA = Object.freeze({ JANELA_MS: 600, LARGURA_PX: 44, AREA_PX2: 1600 });
+  const FAIXA = { JANELA_MS: [200, 2000], LARGURA_PX: [24, 120], AREA_PX2: [400, 10000] };
+  /** limites calibrados: só números dentro da faixa segura; o resto fica no padrão */
+  function calibrar(o) {
+    const out = { ...PALMA };
+    for (const k of Object.keys(FAIXA)) { const v = Number(o && o[k]); if (Number.isFinite(v) && v >= FAIXA[k][0] && v <= FAIXA[k][1]) out[k] = v; }
+    return Object.freeze(out);
+  }
+  function classificarToque(t, e, L = PALMA) {
     if (!t || t.tipo !== "touch") return "aceitar";
     if (e.canetaEncostada || e.canetaPerto) return "palma";
-    if (e.ultimaCaneta && t.em - e.ultimaCaneta < PALMA.JANELA_MS) return "palma";
+    if (e.ultimaCaneta && t.em - e.ultimaCaneta < L.JANELA_MS) return "palma";
     const w = +t.largura || 0, h = +t.altura || 0;
-    if (e.penVista && (w >= PALMA.LARGURA_PX || h >= PALMA.LARGURA_PX || w * h >= PALMA.AREA_PX2)) return "palma";
+    if (e.penVista && (w >= L.LARGURA_PX || h >= L.LARGURA_PX || w * h >= L.AREA_PX2)) return "palma";
     return "aceitar";
   }
 
   // ---------- 1 e 4. toques de 2 e 3 dedos ----------
   // Toque rápido (até 280 ms, quase sem mexer) com 2 dedos = desfazer; com 3 dedos = refazer. Pinça (dedos que se afastam
   // ou andam) continua sendo zoom e movimento, como já era.
-  const GESTO = Object.freeze({ MAX_MS: 280, MAX_MOVE_PX: 14 });
-  function criarGestos() {
-    let ativos = new Map(), pico = 0, ini = 0, mexeu = false;
+  // E7-4: pinça curta (dedos que mexem pouco, mas mudam a distância entre si) não desfaz mais: a distância não pode mudar mais de 10 px.
+  // E7-5: palma + dedo não viram "2 dedos": contato largo (como a palma) cancela o gesto, e dedos muito afastados (mais de 260 px,
+  // a mão aberta) não contam como toque de 2 ou 3 dedos.
+  const GESTO = Object.freeze({ MAX_MS: 280, MAX_MOVE_PX: 14, MAX_ABRIR_PX: 10, MAX_AFASTADOS_PX: 260 });
+  function criarGestos(L = PALMA) {
+    let ativos = new Map(), pico = 0, ini = 0, mexeu = false, invalido = false, dist0 = null, par = null;
+    // distância entre os DOIS primeiros dedos (pelos ids): quando um deles sobe, a conta para — não confunde com o 3º dedo
+    const distAtual = () => { const a = par && ativos.get(par[0]), b = par && ativos.get(par[1]); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : null; };
+    const abriu = () => { const d = distAtual(); return dist0 != null && d != null && Math.abs(d - dist0) > GESTO.MAX_ABRIR_PX; };
     return {
-      descer(id, x, y, em) { if (!ativos.size) { pico = 0; ini = em; mexeu = false; } ativos.set(id, { x0: x, y0: y }); pico = Math.max(pico, ativos.size); },
-      mover(id, x, y) { const a = ativos.get(id); if (a && Math.hypot(x - a.x0, y - a.y0) > GESTO.MAX_MOVE_PX) mexeu = true; },
+      descer(id, x, y, em, contato) {
+        if (!ativos.size) { pico = 0; ini = em; mexeu = false; invalido = false; dist0 = null; par = null; }
+        const w = contato ? +contato.largura || 0 : 0, h = contato ? +contato.altura || 0 : 0;
+        if (w >= L.LARGURA_PX || h >= L.LARGURA_PX || w * h >= L.AREA_PX2) invalido = true;   // palma no meio: não é toque de dedos
+        for (const a of ativos.values()) if (Math.hypot(a.x0 - x, a.y0 - y) > GESTO.MAX_AFASTADOS_PX) invalido = true;
+        ativos.set(id, { x0: x, y0: y, x, y }); pico = Math.max(pico, ativos.size);
+        if (ativos.size === 2 && !par) { par = [...ativos.keys()]; dist0 = distAtual(); }
+      },
+      mover(id, x, y) {
+        const a = ativos.get(id); if (!a) return;
+        a.x = x; a.y = y;
+        if (Math.hypot(x - a.x0, y - a.y0) > GESTO.MAX_MOVE_PX) mexeu = true;
+        if (abriu()) mexeu = true;   // pinça curta
+      },
       /** devolve "desfazer" | "refazer" | null quando o último dedo sobe */
       subir(id, em) {
+        if (abriu()) mexeu = true;
         if (!ativos.delete(id) || ativos.size) return null;
-        if (mexeu || em - ini > GESTO.MAX_MS) return null;
+        if (mexeu || invalido || em - ini > GESTO.MAX_MS) return null;
         return pico === 2 ? "desfazer" : pico === 3 ? "refazer" : null;
       },
       cancelar() { ativos.clear(); mexeu = true; },
@@ -136,6 +164,6 @@ ${d.versoes.map(ver).join("")}
 <div class="pub">Este relatório registra a revisão visual. Não autoriza publicação, implantação nem merge (publicacao_autorizada: false).</div></main></body></html>`;
   }
 
-  const api = { ACOES, PADRAO, RESERVADAS, validarAtalhos, acaoDaTecla, PALMA, classificarToque, GESTO, criarGestos, passo, enquadrar, posicaoLupa, relatorioHtml };
+  const api = { ACOES, PADRAO, RESERVADAS, validarAtalhos, acaoDaTecla, PALMA, calibrar, classificarToque, GESTO, criarGestos, passo, enquadrar, posicaoLupa, relatorioHtml };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.ProdutividadeD6 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

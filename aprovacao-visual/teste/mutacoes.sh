@@ -113,10 +113,10 @@ ARQ="produtividade/produtividade-core.js"; TESTE="produtividade.test.cjs"
 mut M79 "atalho repetido aceito"                'else if (usadas[k]) erros.push' 'else if (false) erros.push'
 mut M80 "tecla reservada aceita"                'else if (RESERVADAS.includes(k)) erros.push' 'else if (false) erros.push'
 mut M81 "dedo conta com a caneta encostada"     'if (e.canetaEncostada || e.canetaPerto) return "palma";' ''
-mut M82 "sem janela depois da caneta"           'if (e.ultimaCaneta && t.em - e.ultimaCaneta < PALMA.JANELA_MS) return "palma";' ''
-mut M83 "contato largo não é palma"             'if (e.penVista && (w >= PALMA.LARGURA_PX' 'if (false && (w >= PALMA.LARGURA_PX'
-mut M84 "pinça vira desfazer"                   'if (mexeu || em - ini > GESTO.MAX_MS) return null;' 'if (em - ini > GESTO.MAX_MS) return null;'
-mut M85 "toque demorado vira desfazer"          'if (mexeu || em - ini > GESTO.MAX_MS) return null;' 'if (mexeu) return null;'
+mut M82 "sem janela depois da caneta"           'if (e.ultimaCaneta && t.em - e.ultimaCaneta < L.JANELA_MS) return "palma";' ''
+mut M83 "contato largo não é palma"             'if (e.penVista && (w >= L.LARGURA_PX' 'if (false && (w >= L.LARGURA_PX'
+mut M84 "pinça vira desfazer"                   'if (mexeu || invalido || em - ini > GESTO.MAX_MS) return null;' 'if (invalido || em - ini > GESTO.MAX_MS) return null;'
+mut M85 "toque demorado vira desfazer"          'if (mexeu || invalido || em - ini > GESTO.MAX_MS) return null;' 'if (mexeu || invalido) return null;'
 mut M86 "2 e 3 dedos trocados"                  'return pico === 2 ? "desfazer" : pico === 3 ? "refazer" : null;' 'return pico === 3 ? "desfazer" : pico === 2 ? "refazer" : null;'
 mut M87 "navegação não dá a volta"              'return ((atual - 1 + delta) % total + total) % total + 1;' 'return Math.min(total, Math.max(1, atual + delta));'
 mut M88 "enquadrar passa de 4×"                 'const z = Math.max(zMin, Math.min(zMax,' 'const z = Math.max(zMin, Math.min(1e9,'
@@ -130,10 +130,41 @@ mut M93 "leitura anota marcação"                'exigir(u, "comentar"); exigir
       if (!marcas(vid).some'
 mut M94 "anota marcação inexistente"            'if (!marcas(vid).some((f) => f.id === marcacao)) throw' 'if (false) throw'
 mut M95 "anotação vazia aceita"                 'if (!t && !a) throw new Recusa(400, "anotação vazia' 'if (false) throw new Recusa(400, "anotação vazia'
-mut M96 "áudio da anotação sem hash"            'if (!audio.hash) throw new Recusa(400, "áudio da anotação sem hash");' ''
+mut M96 "áudio da anotação sem hash"            'if (!/^[0-9a-f]{64}$/.test(h)) throw new Recusa(400, "áudio da anotação sem hash SHA-256");' ''
 mut M97 "anotação fora da cadeia"               'registrar(u, "anotou_marcacao",' 'void ("anotou_marcacao",'
 mut M98 "numeração fora da ordem"               'return marcas(vid).map((f, i) => ({ n: i + 1,' 'return marcas(vid).map((f, i) => ({ n: i + 2,'
 mut M99 "anotação pula para outra versão"       'anotacoes: s.anotacoes.filter((a) => a.versao === vid && a.marcacao === f.id) }));' 'anotacoes: s.anotacoes.filter((a) => a.marcacao === f.id) }));'
-mut M100 "pacote sem as anotações"              'anotacoes: s.anotacoes.map((n) =>' 'anotacoes_: s.anotacoes.map((n) =>'
+mut M100 "pacote sem as anotações"              'anotacoes: s.anotacoes.filter(anotacaoViva).map((n) =>' 'anotacoes_: s.anotacoes.filter(anotacaoViva).map((n) =>'
+# correções do parecer D5 4761702 (contraprovas em correcoes-4761702.test.cjs)
+TESTE="correcoes-4761702.test.cjs"
+ARQ="prototipo/aprovacao-core.js"
+mut M101 "E7-1 data URL de áudio com aspas/HTML" 'if (!AUDIO_DATAURL.test(audio.dados)) throw' 'if (false) throw'
+mut M102 "E7-3 hash do áudio não conferido"      'if (I.sha256Js(b) !== h) throw' 'if (false) throw'
+mut M103 "E7-3 áudio cortado aceito"             'if (I.cortado(real, b)) throw' 'if (false) throw'
+mut M104 "E7-3 não-áudio aceito como áudio"      'if (!real || !real.startsWith("audio/")) throw' 'if (false) throw'
+mut M105 "E7-8 texto longo cortado em silêncio"  'if (t.length > ANOTACAO_MAX_TEXTO) throw' 'if (false) throw'
+mut M106 "E7-9 órfã nunca descartada"            'if (!fora.length) return;' 'return;'
+mut M107 "E7-9 órfã vai no pacote"               's.anotacoes.filter(anotacaoViva).map' 's.anotacoes.map'
+ARQ="produtividade/produtividade-core.js"
+mut M108 "E7-4 pinça curta desfaz"               'Math.abs(d - dist0) > GESTO.MAX_ABRIR_PX; };' 'false; };'
+mut M109 "E7-5 palma no gesto ignorada"          'w * h >= L.AREA_PX2) invalido = true;' 'w * h >= L.AREA_PX2) invalido = false;'
+mut M110 "E7-5 dedos afastados contam"           '> GESTO.MAX_AFASTADOS_PX) invalido = true;' '> GESTO.MAX_AFASTADOS_PX) invalido = false;'
+mut M111 "E7-6 dedo de 30 px vira palma"         'JANELA_MS: 600, LARGURA_PX: 44, AREA_PX2: 1600' 'JANELA_MS: 600, LARGURA_PX: 30, AREA_PX2: 900'
+ARQ="anexos/integridade-anexos.js"
+mut M112 "I-1 webm cortado passa"                'if (tipo === "audio/webm") return webmCortado(b);' 'if (tipo === "audio/webm") return false;'
+mut M113 "I-2 gif: só olha o último byte"        'if (tipo === "image/gif") return gifCortado(b);' 'if (tipo === "image/gif") return b[b.length - 1] !== 0x3b;'
+mut M114 "I-5 continuação sem aviso"             'const avisos = i ? [{ codigo: "continuacao",' 'const avisos = i ? [{ codigo: "nada",'
+mut M115 "I-6 emoji partido ao meio"             'if (c >= 0xd800 && c <= 0xdbff) r = r.slice(0, -1);' ''
+ARQ="comparacao/comparacao-core.js"
+mut M116 "C-3 sal não conferido"                 'if (s.cadeia === "sha256" && (!s.sal || c0.dados.sal !== s.sal)) return' 'if (false) return'
+mut M117 "C-3 estado não confere com o registro" 'const r = conferirEstado();' 'const r = { ok: true };'
+mut M118 "C-3 cadeia nova volta a FNV"           'return s.cadeia === "fnv" ? fnv(t) : sha(t);' 'return fnv(t);'
+mut M119 "C-1 qualquer um decide"                'const PODE = { decidir: ["revisor"],' 'const PODE = { decidir: ["revisor", "desenvolvedor"],'
+ARQ="comparacao/comparacao-no-estudio.js"
+mut M120 "C-1 logado vira revisor (comparação)"  'REVISORES.includes(String(u)) ? "revisor" : PAPEL_OUTROS' 'true ? "revisor" : PAPEL_OUTROS'
+ARQ="integracao/d6-no-estudio.js"
+mut M121 "C-1 logado vira revisor (marcação)"    'REVISORES.includes(String(u)) ? "revisor" : "desenvolvedor"' 'true ? "revisor" : "desenvolvedor"'
+ARQ="comparacao/index.html"
+mut M122 "C-4 hash sobre o texto do data URL"    'hash: await window.IntegridadeAnexosD6.hashD6(src)' 'hash: await sha256(src)'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

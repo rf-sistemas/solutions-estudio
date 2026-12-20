@@ -1,0 +1,52 @@
+== base: origin/claude/d7-sol-v14 @3525978 · D6: HEAD @52752d0 · patch sha256 64a6dca3a510b7f6
+OK    base é a SOL v14
+OK    patch da candidata aplicado na cópia
+OK    index.html: só 2 linhas trocadas (2+/2-: atributos data-* nas pontes do D6 e da comparação)
+      +<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html" data-produtividade="1" data-revisores="renato.couto"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+      +<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
+OK    só mudam: aprovacao-visual/anexos/integridade-anexos.js aprovacao-visual/comparacao/comparacao-core.js aprovacao-visual/comparacao/comparacao-no-estudio.js aprovacao-visual/comparacao/index.html aprovacao-visual/integracao/d6-no-estudio.js aprovacao-visual/produtividade/produtividade-core.js aprovacao-visual/produtividade/produtividade-marcacao.js aprovacao-visual/prototipo/aprovacao-core.js aprovacao-visual/prototipo/armazem-d6.js aprovacao-visual/prototipo/index.html index.html 
+       11 files changed, 841 insertions(+), 41 deletions(-)
+OK    intacto: paineis/
+OK    intacto: estudio-integrado/
+OK    intacto: joana-estudio-d4/
+OK    intacto: conta.js
+OK    intacto: sw.js
+OK    intacto: ia/
+OK    intacto: aprovacao-visual/captura/
+OK    intacto: aprovacao-visual/ditado/
+== regressão do D7 (suítes da v14) na cópia com o patch
+OK    D7 v14/v14: 10 aprovados
+OK    D7 parecer-d5/parecer: 8 aprovados
+OK    D7 paineis/paineis: 14 aprovados
+OK    D7 integracao-visual/integracao: 7 aprovados
+OK    D7 conta/conta: 29 aprovados
+OK    D7 modos: 9 aprovados + M-08 com as medidas de tela aprovadas; a trava “arquivos do D6 fora do combinado” acusa só arquivos do próprio patch (anexos/integridade-anexos.js comparacao/comparacao-core.js comparacao/comparacao-no-estudio.js comparacao/index.html integracao/d6-no-estudio.js prototipo/aprovacao-core.js ) — esperado até o D7 integrar
+== regressão do D6 (etapas 1 a 7) contra os arquivos da cópia
+OK    D6 aprovacao.test.cjs: 24 aprovados
+OK    D6 captura.test.cjs: 19 aprovados
+OK    D6 integracao.test.cjs: 8 aprovados
+OK    D6 ditado.test.cjs: 12 aprovados
+OK    D6 comparacao.test.cjs: 21 aprovados
+OK    D6 anexos.test.mjs: 12 aprovados
+OK    D6 produtividade.test.cjs: 9 aprovados
+OK    D6 correcoes-4761702.test.cjs: 17 aprovados
+OK    D6 tela-e2e (navegador): 27/27 PASS
+OK    D6 captura-e2e (navegador): 22/22 PASS
+OK    D6 ditado-e2e (navegador): 12/12 PASS
+OK    D6 comparacao-e2e (navegador): 14/14 PASS
+OK    D6 anexos-e2e (navegador): 6/6 PASS
+OK    D6 produtividade-e2e (navegador): 12/12 PASS
+OK    D6 correcoes-4761702-e2e (navegador): 8/8 PASS
+OK    D6 produtividade DENTRO do Estúdio v14: 6 aprovados
+      ok 1 - S01 modo Estúdio (login real simulado): a ponte liga a produtividade, com a pessoa e o projeto reais e sem nada fictício
+      ok 2 - S02 no Estúdio: numeração, anotação presa à marcação (no histórico), navegação e relatório sem “dados fictícios”
+      ok 3 - S03 atalhos no Estúdio: guardados por pessoa logada; depois de Sair nada é gravado no aparelho
+      ok 4 - S04 Galaxy Tab (1280×800, toque) e Dell 2 em 1 (1366×768): painel de observações inteiro e alvos ≥ 44 px dentro do Estúdio
+      ok 5 - S05 modo demonstração do Estúdio: a produtividade aparece marcada como demonstração; nada do Estúdio muda
+      ok 6 - S06 reversão por aparelho: localStorage “sol-d6-produtividade” = “0” desliga a camada e a marcação aprovada segue igual
+OK    D6 mutações: 122/122 mutações pegas
+== reversão
+OK    git apply -R aplicado
+OK    a cópia voltou exatamente ao original (git status limpo)
+
+ENSAIO OK: a candidata do D6 (etapa 7 + correções 4761702) entra na SOL v14 com 2 linhas no index.html e o delta nos arquivos do D6, sem tocar no D7/D8/D4 nem na captura e no ditado, passa toda a regressão e as contraprovas e sai inteira com git apply -R.

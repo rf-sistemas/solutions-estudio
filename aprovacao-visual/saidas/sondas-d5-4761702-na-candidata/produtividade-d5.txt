@@ -1,0 +1,221 @@
+TAP version 13
+# Subtest: Q-01 (achado) anotação aceita áudio com hash que NÃO confere com os dados (qualquer texto serve)
+not ok 1 - Q-01 (achado) anotação aceita áudio com hash que NÃO confere com os dados (qualquer texto serve)
+  ---
+  duration_ms: 3.35747
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:17:1'
+  failureType: 'testCodeFailure'
+  error: 'áudio corrompido ou cortado antes do fim'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    conferirAudio (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:310:37)
+    Object.anotarMarcacao (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:289:22)
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:19:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: Q-02 (achado) áudio da anotação: só o prefixo data:audio/ é conferido; conteúdo não-áudio e aspas passam
+not ok 2 - Q-02 (achado) áudio da anotação: só o prefixo data:audio/ é conferido; conteúdo não-áudio e aspas passam
+  ---
+  duration_ms: 0.454642
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:24:1'
+  failureType: 'testCodeFailure'
+  error: 'áudio da anotação sem hash SHA-256'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    conferirAudio (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:304:44)
+    Object.anotarMarcacao (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:289:22)
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:27:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Q-03 (achado) texto da anotação acima de 2000 caracteres é cortado em silêncio (a etapa 6 promete nada cortado em silêncio)
+not ok 3 - Q-03 (achado) texto da anotação acima de 2000 caracteres é cortado em silêncio (a etapa 6 promete nada cortado em silêncio)
+  ---
+  duration_ms: 0.224702
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:35:1'
+  failureType: 'testCodeFailure'
+  error: 'texto da anotação com 2500 caracteres: o limite é 2000. Nada foi gravado nem cortado.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    Object.anotarMarcacao (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:287:48)
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:36:47)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-04 anotação sobrevive a desfazer/refazer (presa ao id); apagar a marcação tira a anotação da lista, mas ela fica no pacote
+not ok 4 - Q-04 anotação sobrevive a desfazer/refazer (presa ao id); apagar a marcação tira a anotação da lista, mas ela fica no pacote
+  ---
+  duration_ms: 2.399657
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:39:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    anotação órfã segue no pacote, sem marcação visível
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:44:43)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-05 pacote sem imagens troca o áudio da anotação por ref: (não vai áudio inline por engano)
+not ok 5 - Q-05 pacote sem imagens troca o áudio da anotação por ref: (não vai áudio inline por engano)
+  ---
+  duration_ms: 0.29209
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:47:1'
+  failureType: 'testCodeFailure'
+  error: 'áudio da anotação sem hash SHA-256'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    conferirAudio (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:304:44)
+    Object.anotarMarcacao (/tmp/cand/aprovacao-visual/prototipo/aprovacao-core.js:289:22)
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:48:37)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-06 leitura não anota (403); áudio > 5 min (400) e > 8 MB (413) recusados
+ok 6 - Q-06 leitura não anota (403); áudio > 5 min (400) e > 8 MB (413) recusados
+  ---
+  duration_ms: 6.358356
+  type: 'test'
+  ...
+# Subtest: Q-07 (achado) pinça curta (dedos mexem menos de 14 px em até 280 ms) vira DESFAZER
+not ok 7 - Q-07 (achado) pinça curta (dedos mexem menos de 14 px em até 280 ms) vira DESFAZER
+  ---
+  duration_ms: 0.574125
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:60:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    null !== 'desfazer'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'desfazer'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:62:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-08 (achado) antes de a S Pen aparecer, palma + dedo rápidos contam como toque de 2 dedos (desfaz)
+not ok 8 - Q-08 (achado) antes de a S Pen aparecer, palma + dedo rápidos contam como toque de 2 dedos (desfaz)
+  ---
+  duration_ms: 0.234897
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    null !== 'desfazer'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'desfazer'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:67:113)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-09 4 dedos não fazem nada; 2 dedos que entram em momentos diferentes (sobreposição) ainda contam
+ok 9 - Q-09 4 dedos não fazem nada; 2 dedos que entram em momentos diferentes (sobreposição) ainda contam
+  ---
+  duration_ms: 0.329965
+  type: 'test'
+  ...
+# Subtest: Q-10 (risco de aparelho) com S Pen já vista, dedo de contato 30 px (≈ 8 mm a 96 dpi) é tratado como palma
+not ok 10 - Q-10 (risco de aparelho) com S Pen já vista, dedo de contato 30 px (≈ 8 mm a 96 dpi) é tratado como palma
+  ---
+  duration_ms: 0.246512
+  type: 'test'
+  location: '/tmp/d5run/produtividade-d5.test.cjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'aceitar' !== 'palma'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'palma'
+  actual: 'aceitar'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/d5run/produtividade-d5.test.cjs:74:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Q-11 atalhos: letras acentuadas, Alt/teclas de função recusadas; a tecla de fábrica liberada pode ser reaproveitada
+ok 11 - Q-11 atalhos: letras acentuadas, Alt/teclas de função recusadas; a tecla de fábrica liberada pode ser reaproveitada
+  ---
+  duration_ms: 0.358181
+  type: 'test'
+  ...
+# Subtest: Q-12 navegação: volta no fim e no começo; total 0 não quebra; enquadrar limita a 4× numa marcação minúscula
+ok 12 - Q-12 navegação: volta no fim e no começo; total 0 não quebra; enquadrar limita a 4× numa marcação minúscula
+  ---
+  duration_ms: 0.122771
+  type: 'test'
+  ...
+# Subtest: Q-13 relatório: escapa título, texto, autor, nota e cor maliciosos; nunca autoriza publicação
+ok 13 - Q-13 relatório: escapa título, texto, autor, nota e cor maliciosos; nunca autoriza publicação
+  ---
+  duration_ms: 11.783366
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 5
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80.734694

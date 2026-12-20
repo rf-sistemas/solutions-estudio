@@ -205,6 +205,7 @@ body.sem-ped .ped{visibility:hidden}
 
 <script src="../prototipo/aprovacao-core.js"></script>
 <script src="../captura/captura-core.js"></script>
+<script src="../anexos/integridade-anexos.js"></script>   <!-- C-3/C-4 (parecer D5 4761702): SHA-256 dos bytes e da cadeia -->
 <script src="comparacao-core.js"></script>
 <script>
 (function () {
@@ -212,7 +213,8 @@ body.sem-ped .ped{visibility:hidden}
   const K = window.ComparacaoCore, CC = window.CapturaCore;
   // modo real (Estúdio com login): sem dados fictícios. Demonstração: telas e pessoas fictícias, carregadas só aqui.
   const Q = new URLSearchParams(location.search), MODO = Q.get("modo") === "real" ? "real" : "demo";
-  let TF = { pessoas: [{ id: "eu", nome: "Você", rotulo: "neste aparelho", papel: "revisor" }], casos: [] };
+  // C-1 (parecer D5 4761702): no modo real ninguém é revisor por padrão; o papel vem do Estúdio (data-revisores na ponte)
+  let TF = { pessoas: [{ id: "eu", nome: "Você", rotulo: MODO === "real" ? "só leitura" : "neste aparelho", papel: MODO === "real" ? "leitura" : "revisor" }], casos: [] };
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const COR = { adicionado: "#11894b", removido: "#c62828", alterado: "#d97706", deslocado: "#2f6bff", apontada: "#7048e8" };
@@ -241,9 +243,13 @@ body.sem-ped .ped{visibility:hidden}
     const im = await carregar(src), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true });
     g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
-    const r = { w, h, dados: g.getImageData(0, 0, w, h).data, el: c, src, hash: await sha256(src) };
+    // C-4: o hash da tela é o SHA-256 dos BYTES da imagem (como os anexos da etapa 6); o do texto do data URL fica só
+    // para reconhecer comparações guardadas antes desta correção
+    const r = { w, h, dados: g.getImageData(0, 0, w, h).data, el: c, src, hash: await window.IntegridadeAnexosD6.hashD6(src), hashLegado: await sha256(src) };
     T.imgs[src] = r; return r;
   }
+  const mesmo = (img, h) => !!img && (img.hash === h || img.hashLegado === h);
+  const casar = (img, h) => (mesmo(img, h) ? h : img.hash);   // caso antigo: usa o hash que a comparação guardou
   function recorte(img, c, pad = 16) { // recorte PNG de uma região (com margem)
     const x = Math.max(0, c.x - pad), y = Math.max(0, c.y - pad), w = Math.min(img.w - x, c.w + 2 * pad), h = Math.min(img.h - y, c.h + 2 * pad);
     const cv = document.createElement("canvas"), esc2 = Math.min(1, 360 / Math.max(w, h));
@@ -279,10 +285,12 @@ body.sem-ped .ped{visibility:hidden}
       if (salvo) { try { cmp = K.abrirComparacao(JSON.parse(salvo)); } catch (e) { aviso("Histórico guardado recusado (" + e.message + "). Comecei de novo; nada foi apagado.", true); localStorage.setItem(chave(caso.id) + ":recusado", salvo); } }
       if (!cmp) {
         cmp = K.criarComparacao({ id: caso.id, titulo: caso.titulo, projeto: caso.projeto, versao: caso.versao, criado_por: T.eu,
-          participantes: MODO === "demo" ? { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" } : Object.fromEntries(TF.pessoas.map((p) => [p.id, p.papel || "revisor"])),
+          participantes: MODO === "demo" ? { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" } : Object.fromEntries(TF.pessoas.map((p) => [p.id, p.papel || "leitura"])),
           modo: MODO === "demo" ? "demonstracao" : "real", atual: { rotulo: atualV().rotulo, hash: at.hash, largura: at.w, altura: at.h } });
         T.cmp = cmp; await trazerProposta(propostas()[0], MODO === "demo" ? "bruno" : T.eu);
       }
+      // modo real: vale o papel que o Estúdio dá AGORA (um caso guardado antes não promove ninguém a revisor)
+      if (MODO === "real" && pessoa(T.eu).papel && cmp.estado.participantes[T.eu] !== pessoa(T.eu).papel) cmp.estado.participantes[T.eu] = pessoa(T.eu).papel;
       T.cmp = cmp; T.rodadaVista = cmp.rodada().n; await garantirImagens();
       if (!cmp.estado.participantes[T.eu]) aviso(`${pessoa(T.eu).nome} não participa desta comparação: só consulta.`);
       ajustar(); montarRodadas(); desenharPainel(); desenhar();
@@ -298,7 +306,7 @@ body.sem-ped .ped{visibility:hidden}
     guardar(); return r;
   }
   function propostaDaRodada(r) {
-    const v = T.caso.versoes.find((x) => x.papel === "proposta" && T.imgs[x.imagem] && T.imgs[x.imagem].hash === r.proposta.hash);
+    const v = T.caso.versoes.find((x) => x.papel === "proposta" && mesmo(T.imgs[x.imagem], r.proposta.hash));
     return v || T.caso.versoes.find((x) => x.rotulo === r.proposta.rotulo);
   }
   const rodadaVista = () => T.cmp.estado.rodadas.find((r) => r.n === T.rodadaVista) || T.cmp.rodada();
@@ -563,7 +571,7 @@ body.sem-ped .ped{visibility:hidden}
   }
   function decidir(id, decisao, nota) {
     try {
-      const versao = { atual: imgAtual().hash, proposta: imgProposta().hash }; // o que a pessoa está vendo agora
+      const versao = { atual: casar(imgAtual(), T.cmp.estado.atual.hash), proposta: casar(imgProposta(), rodadaVista().proposta.hash) }; // o que a pessoa está vendo agora
       const d = T.cmp.decidir(T.eu, id, decisao, { nota, rodada: rodadaVista().n, versao }); T.ajustando = null; guardar();
       avisarHost("decisao", { comparacao: T.caso.id, id, decisao, nota: d.nota, rodada: d.rodada, versao: d.versao, publicacao_autorizada: false });
       const prox = rodadaVista().alteracoes.find((a) => a.estado === "pendente"); aviso(decisao === "aprovar" ? `${id} aprovada (só visual).` : `Ajuste pedido em ${id}.`);
@@ -707,7 +715,8 @@ body.sem-ped .ped{visibility:hidden}
   function aplicarContexto(m) {
     T.contexto = { projeto: String(m.projeto || ""), versao: m.versao == null ? "" : String(m.versao), atalho: m.atalho && typeof m.atalho.code === "string" ? m.atalho : null };
     T.fontes = (Array.isArray(m.fontes) ? m.fontes : []).filter((f) => f && /^data:image\//.test(f.imagem || "")).slice(0, 40);
-    if (MODO === "real" && m.usuario) { TF.pessoas = [{ id: String(m.usuario), nome: String(m.nome || m.usuario), rotulo: m.papel === "leitura" ? "só leitura" : "revisão", papel: ["revisor", "desenvolvedor", "leitura"].includes(m.papel) ? m.papel : "revisor" }]; T.eu = TF.pessoas[0].id; montarPessoas(); }
+    if (MODO === "real" && m.usuario) { TF.pessoas = [{ id: String(m.usuario), nome: String(m.nome || m.usuario), rotulo: ({ revisor: "revisão", desenvolvedor: "desenvolvimento" })[m.papel] || "só leitura", papel: ["revisor", "desenvolvedor", "leitura"].includes(m.papel) ? m.papel : "leitura" }]; T.eu = TF.pessoas[0].id; montarPessoas();
+      if (T.cmp && T.cmp.estado.participantes[T.eu] !== TF.pessoas[0].papel) T.cmp.estado.participantes[T.eu] = TF.pessoas[0].papel; }
     selo(); if ($("janImportar").classList.contains("vis")) desenharFontes();
     if (T.cmp && T.cmp.rodada()) desenharPainel();
   }

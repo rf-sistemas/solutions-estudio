@@ -84,8 +84,8 @@ try {
     await aguardar(`!!document.getElementById("anTxt")`);
     await js(`document.getElementById("anTxt").value="Botão menor e alinhado à direita <b>teste</b>"; document.getElementById("anSalvar").click(); true`);
     await aguardar(`!document.getElementById("anTxt")`, 3000);
-    const audio = "data:audio/webm;base64," + Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(800, 3)]).toString("base64");
-    ok(await js(`(async()=>SolProdutividade.anotar(${n}, { texto: "Trocar o ícone", audio: { dados: ${JSON.stringify(audio)}, hash: await SolD6.sha256(${JSON.stringify(audio)}), duracao: 2.5 } }))()`), "anotação pela API recusada");
+    const audio = "data:audio/webm;base64," + readFileSync(join(AQUI, "amostras/chrome-mediarecorder.webm")).toString("base64");   // áudio real (E7-3)
+    ok(await js(`(async()=>SolProdutividade.anotar(${n}, { texto: "Trocar o ícone", audio: { dados: ${JSON.stringify(audio)}, hash: await IntegridadeAnexosD6.hashD6(${JSON.stringify(audio)}), duracao: 2.5 } }))()`), "anotação pela API recusada");
     const an = await S(`P.obsAtivas().map(o=>o.anotacoes.length)`);
     ok(an.at(-2) === 1 && an.at(-1) === 1, "anotações por marcação: " + an);
     ok(await S(`s.registro.filter(e=>e.tipo==="anotou_marcacao").length===2 && r.conferirCadeia().ok`), "não entrou no histórico íntegro");

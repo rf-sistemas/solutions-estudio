@@ -25,9 +25,14 @@ test("Q02 palma: caneta encostada/pairando, janela depois da caneta e contato la
   assert.equal(P.classificarToque(t(), { canetaPerto: true }), "palma");
   assert.equal(P.classificarToque(t(), { ultimaCaneta: 10000 - 599 }), "palma");
   assert.equal(P.classificarToque(t(), { ultimaCaneta: 10000 - 601 }), "aceitar");
-  assert.equal(P.classificarToque(t({ largura: 30 }), { penVista: true }), "palma");
-  assert.equal(P.classificarToque(t({ largura: 26, altura: 27 }), { penVista: true }), "palma", "área ≥ 700 px²");
-  assert.equal(P.classificarToque(t({ largura: 30 }), { penVista: false }), "aceitar", "sem S Pen, dedo largo ainda é dedo");
+  assert.equal(P.classificarToque(t({ largura: 44 }), { penVista: true }), "palma");
+  assert.equal(P.classificarToque(t({ largura: 41, altura: 40 }), { penVista: true }), "palma", "área ≥ 1600 px²");
+  assert.equal(P.classificarToque(t({ largura: 30, altura: 24 }), { penVista: true }), "aceitar", "E7-6: dedo de 30 px (≈ 8 mm) não é palma");
+  assert.equal(P.classificarToque(t({ largura: 50 }), { penVista: false }), "aceitar", "sem S Pen, dedo largo ainda é dedo");
+  // calibragem do P-06: só números dentro da faixa segura
+  const L = P.calibrar({ LARGURA_PX: 36, AREA_PX2: "x", JANELA_MS: 99999 });
+  assert.deepEqual([L.LARGURA_PX, L.AREA_PX2, L.JANELA_MS], [36, 1600, 600]);
+  assert.equal(P.classificarToque(t({ largura: 36 }), { penVista: true }, L), "palma");
 });
 
 test("Q03 gestos: toque rápido com 2 dedos = desfazer, 3 = refazer; demorado, mexido ou 1 dedo = nada", () => {
@@ -60,11 +65,14 @@ function revisao() {
   const f2 = r.marcar("ana", v.id, { tipo: "seta", cor: "#2f6bff", espessura: 4, pontos: [[100, 100], [150, 80]] });
   return { r, v, f1, f2 };
 }
-const AUD = "data:audio/webm;base64,GkXfo0AAAA";
+// áudio REAL do MediaRecorder do Chrome; o hash é o SHA-256 dos bytes (contrato da etapa 6, correção E7-3)
+const BYTES_AUD = require("node:fs").readFileSync(__dirname + "/amostras/chrome-mediarecorder.webm");
+const AUD = "data:audio/webm;base64," + BYTES_AUD.toString("base64");
+const HAUD = "sha256:" + require("node:crypto").createHash("sha256").update(BYTES_AUD).digest("hex");
 
 test("Q06 anotação presa à marcação: texto e/ou áudio; permissões; marcação inexistente; registrada na cadeia", () => {
   const { r, v, f1, f2 } = revisao();
-  const n = r.anotarMarcacao("ana", v.id, f2.id, { texto: "  mais à direita  ", audio: { dados: AUD, hash: "sha256:" + "b".repeat(64), duracao: 3.04 } });
+  const n = r.anotarMarcacao("ana", v.id, f2.id, { texto: "  mais à direita  ", audio: { dados: AUD, hash: HAUD, duracao: 3.04 } });
   assert.equal(n.texto, "mais à direita"); assert.equal(n.audio.duracao, 3); assert.equal(n.audio.tipo, "audio/webm"); assert.equal(n.marcacao, f2.id);
   r.anotarMarcacao("bruno", v.id, f1.id, { texto: "ok" });
   assert.throws(() => r.anotarMarcacao("carla", v.id, f1.id, { texto: "x" }), (e) => e.codigo === 403);
@@ -73,6 +81,7 @@ test("Q06 anotação presa à marcação: texto e/ou áudio; permissões; marca�
   assert.throws(() => r.anotarMarcacao("ana", v.id, f1.id, { audio: { dados: "data:image/png;base64,AA", hash: "x", duracao: 1 } }), (e) => e.codigo === 400);
   assert.throws(() => r.anotarMarcacao("ana", v.id, f1.id, { audio: { dados: AUD, hash: "x", duracao: 301 } }), (e) => e.codigo === 400);
   assert.throws(() => r.anotarMarcacao("ana", v.id, f1.id, { audio: { dados: AUD, duracao: 2 } }), (e) => e.codigo === 400 && /sem hash/.test(e.message));
+  assert.throws(() => r.anotarMarcacao("ana", v.id, f1.id, { audio: { dados: AUD, hash: "sha256:" + "b".repeat(64), duracao: 2 } }), (e) => e.codigo === 409);
   assert.equal(r.estado.registro.filter((e) => e.tipo === "anotou_marcacao").length, 2);
   assert.equal(r.conferirCadeia().ok, true);
 });
@@ -98,7 +107,7 @@ test("Q08 compatível com o que já existe: revisão salva antes da etapa 7 abre
   const { r, v, f2 } = revisao();
   const antiga = r.exportar(); delete antiga.anotacoes;
   const r2 = C.abrirRevisao(antiga); assert.deepEqual(r2.estado.anotacoes, []); assert.equal(r2.observacoes(v.id).length, 2);
-  r.anotarMarcacao("ana", v.id, f2.id, { audio: { dados: AUD, hash: "sha256:" + "b".repeat(64), duracao: 2 } });
+  r.anotarMarcacao("ana", v.id, f2.id, { audio: { dados: AUD, hash: HAUD, duracao: 2 } });
   const p = r.pacoteIntegracao(); assert.equal(p.anotacoes.length, 1); assert.match(p.anotacoes[0].audio.dados, /^ref:N-/);
   assert.equal(r.pacoteIntegracao({ comImagens: true }).anotacoes[0].audio.dados, AUD);
   const r3 = C.abrirRevisao(r.exportar()); assert.equal(r3.observacoes(v.id)[1].anotacoes.length, 1);

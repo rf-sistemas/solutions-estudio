@@ -14,6 +14,9 @@
   const eu = document.currentScript;
   const SRC = (eu && eu.dataset.d6) || "d6/index.html";
   const PROD = !!(eu && eu.dataset.produtividade === "1");   // etapa 7: liga a produtividade (lupa, numeração, atalhos…) na marcação
+  // C-1 (parecer D5 4761702): só decide quem está em data-revisores (ex.: data-revisores="renato.couto"); os demais logados marcam e comentam
+  const REVISORES = String((eu && eu.dataset.revisores) || "").split(",").map((t) => t.trim()).filter(Boolean);
+  const papelDe = (u) => (u && REVISORES.includes(String(u)) ? "revisor" : "desenvolvedor");
   const ORIGEM = "sol-d6";
   let quadro = null, ativo = false, pronto = false, fila = [];
 
@@ -78,6 +81,6 @@
     document.dispatchEvent(new CustomEvent("d6:" + m.tipo, { detail: m.dados }));
   });
   function iniciar() { estilo(); garantirAba(); new MutationObserver(() => { garantirAba(); if (ativo && quadro && $("devp") && quadro.parentNode.parentNode !== $("devp")) mostrar(true); }).observe(document.body, { childList: true, subtree: true }); }
-  window.D6NoEstudio = { abrir: () => mostrar(true), fechar: () => mostrar(false), enviar, get quadro() { return quadro; } };
+  window.D6NoEstudio = { abrir: () => mostrar(true), fechar: () => mostrar(false), enviar, papelDe, get quadro() { return quadro; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();

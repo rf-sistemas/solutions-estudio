@@ -14,11 +14,18 @@
   const r = () => S.r(), T = S.T;
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const agora = () => performance.now();
+  // E7-1 (parecer D5 4761702): o áudio só entra na tela como data URL base64 limpo (sem aspas nem outros caracteres) e sempre escapado
+  const AUDIO_OK = (d) => /^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[A-Za-z0-9+/]*={0,2}$/i.test(String(d || ""));
+  const MAX_TXT = (C.ANOTACAO_MAX_TEXTO || 2000);
+  // E7-2: espaço do navegador antes de gravar (o áudio vai para o IndexedDB; aqui só se avisa antes, nunca depois de perder)
+  async function espacoLivreMb() { try { const e = await navigator.storage.estimate(); return Math.max(0, (e.quota - e.usage) / 1048576); } catch (_) { return null; } }
   const visorAtivo = () => S.visores()[T.visorAtivo] || S.visores()[0];
   const ESTUDIO = document.documentElement.classList.contains("modo-estudio");   // dentro do Estúdio com login real (SOL_VISUAL)
   const VIVO = () => (typeof S.vivo === "function" ? S.vivo() : true);             // depois de Sair não grava nada no aparelho
   const CHAVE_AT = () => (ESTUDIO ? "sol-d6-estudio-atalhos-v1:" : "sol-d6-atalhos-v1:") + T.eu;
-  const st = { lupa: false, foco: 0, canetaEncostada: false, ultimoPairar: 0, ultimaCaneta: 0, penVista: false, gestos: P.criarGestos(),
+  // E7-6: limites da palma calibráveis por aparelho no P-06 (só números dentro da faixa segura; o resto fica no padrão)
+  const LIM = P.calibrar((() => { try { return JSON.parse(localStorage.getItem("sol-d6-palma") || "null"); } catch (_) { return null; } })());
+  const st = { lupa: false, foco: 0, canetaEncostada: false, ultimoPairar: 0, ultimaCaneta: 0, penVista: false, gestos: P.criarGestos(LIM), limites: LIM,
     ignorados: new Set(), palmas: 0, gestosFeitos: [], atalhos: null, ponto: null, assinatura: "" };
 
   // ---------- estilo (mesma identidade da marcação) ----------
@@ -35,7 +42,7 @@
   .obs .anotar{flex:none;min-height:var(--alvo);padding:0 10px;border-radius:10px;border:1px solid var(--borda);background:#fff;font-size:12.5px;font-weight:600}
   .tab-at{width:100%;border-collapse:collapse;font-size:13.5px}.tab-at td{padding:5px 4px;border-bottom:1px solid var(--claro)}.tab-at input{width:56px;height:38px;text-align:center;text-transform:uppercase;font-weight:700;border:1px solid var(--borda);border-radius:8px}
   .tab-at input.erro{border-color:var(--verm);background:var(--vermf)}.erros-at{color:var(--verm);font-size:12.5px;min-height:18px;margin:6px 0}
-  .anot textarea{width:100%;min-height:90px;border:1px solid var(--borda);border-radius:10px;padding:8px}.anot .linha{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}`;
+  .anot textarea{width:100%;min-height:90px;border:1px solid var(--borda);border-radius:10px;padding:8px}.anot .conta-at{font-size:12.5px;color:var(--cinza);text-align:right;margin-top:4px}.anot .conta-at.erro{color:var(--verm);font-weight:600}.anot .linha{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}`;
   document.head.appendChild(css);
   if (!ESTUDIO) { const selo = document.createElement("div"); selo.className = "selo-prev"; selo.textContent = "Demonstração · produtividade (etapa 7) · dados fictícios"; document.body.appendChild(selo); }
 
@@ -79,7 +86,7 @@
   // ---------- 2 e 4. palma e toques de 2/3 dedos (antes da marcação ver o toque) ----------
   const vis = $("visores");
   const toqueDaPalma = (e) => P.classificarToque({ tipo: e.pointerType, em: agora(), largura: e.width, altura: e.height },
-    { canetaEncostada: st.canetaEncostada, canetaPerto: agora() - st.ultimoPairar < 250, ultimaCaneta: st.ultimaCaneta, penVista: st.penVista || T.penVista });
+    { canetaEncostada: st.canetaEncostada, canetaPerto: agora() - st.ultimoPairar < 250, ultimaCaneta: st.ultimaCaneta, penVista: st.penVista || T.penVista }, LIM);
   vis.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "pen") {
       st.penVista = true; st.canetaEncostada = true; st.ultimaCaneta = agora(); st.gestos.cancelar();
@@ -92,7 +99,7 @@
     }
     if (e.pointerType !== "touch") return;
     if (toqueDaPalma(e) === "palma") { st.ignorados.add(e.pointerId); st.palmas++; e.stopPropagation(); e.preventDefault(); return; }
-    st.gestos.descer(e.pointerId, e.clientX, e.clientY, agora());
+    st.gestos.descer(e.pointerId, e.clientX, e.clientY, agora(), { largura: e.width, altura: e.height });
   }, true);
   vis.addEventListener("pointermove", (e) => {
     if (st.ignorados.has(e.pointerId)) { e.stopPropagation(); return; }
@@ -178,7 +185,7 @@
     if (ass === st.assinatura) return; st.assinatura = ass;
     $("nObs").textContent = obs.length; $("obsPos").textContent = obs.length ? `${st.foco || "—"} de ${obs.length}` : "nenhuma";
     $("listaObs").innerHTML = obs.length ? obs.map((o) => `<li data-n="${o.n}" class="${o.n === st.foco ? "foco" : ""}"><span class="nb" style="background:${esc(o.cor)}">${o.n}</span>
-      <div class="tx"><b>${ROT[o.tipo] || esc(o.tipo)}</b>${o.texto ? ` “${esc(o.texto)}”` : ""}${o.anotacoes.map((a) => `<p>${a.texto ? esc(a.texto) : ""}${a.audio ? `<audio controls preload="none" src="${a.audio.dados}"></audio>` : ""} <small>${esc(S.pessoa(a.autor).nome)}</small></p>`).join("") || ` <small>sem comentário</small>`}</div>
+      <div class="tx"><b>${ROT[o.tipo] || esc(o.tipo)}</b>${o.texto ? ` “${esc(o.texto)}”` : ""}${o.anotacoes.map((a) => `<p>${a.texto ? esc(a.texto) : ""}${a.audio && AUDIO_OK(a.audio.dados) ? `<audio controls preload="none" src="${esc(a.audio.dados)}"></audio>` : a.audio ? `<small>(áudio inválido, não exibido)</small>` : ""} <small>${esc(S.pessoa(a.autor).nome)}</small></p>`).join("") || ` <small>sem comentário</small>`}</div>
       ${pode ? `<button class="anotar" data-anotar="${esc(o.marcacao)}">Anotar</button>` : ""}</li>`).join("")
       : `<li class="q" style="cursor:default">Marque a tela: cada marcação ganha um número aqui.</li>`;
   }
@@ -194,19 +201,26 @@
     if (!r().pode(T.eu, "comentar")) return S.aviso(`${S.pessoa(T.eu).nome} não pode comentar.`, true);
     let audio = null, grav = null;
     S.modal(`<div class="anot"><h4>Observação ${o.n} · ${ROT[o.tipo] || esc(o.tipo)}</h4><p style="font-size:13px;color:var(--cinza)">O comentário e o áudio ficam presos a esta marcação (mesmo se outra sair e a numeração mudar).</p>
-      <textarea id="anTxt" placeholder="O que precisa mudar aqui?"></textarea>
+      <textarea id="anTxt" placeholder="O que precisa mudar aqui?"></textarea><div id="anConta" class="conta-at" aria-live="polite">0 / ${MAX_TXT}</div>
       <div class="linha"><button class="bt" id="anGravar">Gravar áudio</button><audio id="anAud" controls hidden></audio><span id="anInfo" style="font-size:12.5px;color:var(--cinza)"></span></div>
       <div class="acoes"><button class="bt" data-fechar>Cancelar</button><button class="bt pri" id="anSalvar">Salvar na observação ${o.n}</button></div></div>`);
     setTimeout(() => $("anTxt") && $("anTxt").focus(), 30);
+    // E7-8: o limite aparece enquanto se escreve; acima dele, Salvar fica bloqueado com o motivo (nada é cortado)
+    const contar = () => { const n = $("anTxt").value.trim().length, acima = n > MAX_TXT; $("anConta").textContent = acima ? `${n} / ${MAX_TXT}: tire ${n - MAX_TXT} caracteres para salvar (nada é cortado)` : `${n} / ${MAX_TXT}`;
+      $("anConta").classList.toggle("erro", acima); $("anSalvar").disabled = acima; };
+    $("anTxt").addEventListener("input", contar);
     $("anGravar").onclick = async () => {
       if (grav) { grav.rec.stop(); return; }
       if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return S.aviso("Este navegador não grava áudio. Escreva o comentário.", true);
+      const livre = await espacoLivreMb();
+      if (livre != null && livre < 12) return S.aviso(`Pouco espaço neste navegador (${livre.toFixed(1)} MB livres): o áudio não seria guardado. Libere espaço ou escreva o comentário.`, true);
       let fluxo; try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return S.aviso("Microfone não liberado aqui.", true); }
       const partes = [], rec = new MediaRecorder(fluxo), t0 = Date.now(); grav = { rec };
       $("anGravar").textContent = "Parar"; rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
       rec.onstop = () => { grav = null; fluxo.getTracks().forEach((t) => t.stop()); $("anGravar").textContent = "Gravar de novo";
         const dur = Math.max(1, Math.min(300, (Date.now() - t0) / 1000)), fr = new FileReader();
-        fr.onload = async () => { audio = { dados: fr.result, hash: await S.sha256(fr.result), duracao: dur }; $("anAud").src = fr.result; $("anAud").hidden = false; $("anInfo").textContent = Math.round(dur) + " s"; };
+        // E7-3: hash dos BYTES (contrato da etapa 6); o núcleo confere de novo antes de gravar
+        fr.onload = async () => { audio = { dados: fr.result, hash: await window.IntegridadeAnexosD6.hashD6(fr.result), duracao: dur }; $("anAud").src = fr.result; $("anAud").hidden = false; $("anInfo").textContent = Math.round(dur) + " s"; };
         fr.readAsDataURL(new Blob(partes, { type: rec.mimeType || "audio/webm" })); };
       rec.start(250); setTimeout(() => grav && grav.rec === rec && rec.stop(), 300000);
     };

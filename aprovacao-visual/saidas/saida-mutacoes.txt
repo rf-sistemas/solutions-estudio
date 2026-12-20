@@ -98,4 +98,26 @@ PEGA    M97 — anotação fora da cadeia
 PEGA    M98 — numeração fora da ordem
 PEGA    M99 — anotação pula para outra versão
 PEGA    M100 — pacote sem as anotações
-100/100 mutações pegas
+PEGA    M101 — E7-1 data URL de áudio com aspas/HTML
+PEGA    M102 — E7-3 hash do áudio não conferido
+PEGA    M103 — E7-3 áudio cortado aceito
+PEGA    M104 — E7-3 não-áudio aceito como áudio
+PEGA    M105 — E7-8 texto longo cortado em silêncio
+PEGA    M106 — E7-9 órfã nunca descartada
+PEGA    M107 — E7-9 órfã vai no pacote
+PEGA    M108 — E7-4 pinça curta desfaz
+PEGA    M109 — E7-5 palma no gesto ignorada
+PEGA    M110 — E7-5 dedos afastados contam
+PEGA    M111 — E7-6 dedo de 30 px vira palma
+PEGA    M112 — I-1 webm cortado passa
+PEGA    M113 — I-2 gif: só olha o último byte
+PEGA    M114 — I-5 continuação sem aviso
+PEGA    M115 — I-6 emoji partido ao meio
+PEGA    M116 — C-3 sal não conferido
+PEGA    M117 — C-3 estado não confere com o registro
+PEGA    M118 — C-3 cadeia nova volta a FNV
+PEGA    M119 — C-1 qualquer um decide
+PEGA    M120 — C-1 logado vira revisor (comparação)
+PEGA    M121 — C-1 logado vira revisor (marcação)
+PEGA    M122 — C-4 hash sobre o texto do data URL
+122/122 mutações pegas

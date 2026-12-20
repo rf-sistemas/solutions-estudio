@@ -291,3 +291,26 @@ Na v14 do D7, o teste `M-08` (modos) termina conferindo que nenhum arquivo do D6
 `aprovacao-core.js` e `d6-no-estudio.js` do próprio patch. Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
 Não muda: painéis, navegação geral, canal, fila, captura, ditado, comparação (etapa 5), anexos (etapa 6), D4 e D8.
 Teste físico: P-06 (`PENDENCIAS.md`).
+
+## 14. Nova candidata · correções do parecer D5 `4761702` (etapa 7 + C-1, C-3, C-4, I-1, I-2, I-5, I-6)
+
+Ramo `claude/d6-correcoes-e7`. **Substitui o patch da §13** (contém a etapa 7 e as correções). Detalhes, achado por achado:
+`CORRECOES-4761702.md`. Base: SOL v14 do D7 (`claude/d7-sol-v14` @`3525978`).
+
+| Passo do D7 | Comando |
+|---|---|
+| Aplicar | `git apply aprovacao-visual/integracao/sol-v14-correcoes.patch` |
+| Conferir | `index.html` 2 linhas: ponte do D6 com `data-produtividade="1" data-revisores="renato.couto"`; ponte da comparação com `data-revisores="renato.couto"`. Mudam só arquivos do D6 (marcação, produtividade, comparação, anexos) e entra `prototipo/armazem-d6.js` |
+| Ensaiar | `bash aprovacao-visual/integracao/ensaiar-sol-v14-correcoes.sh` → `ENSAIO OK` (saída em `saidas/saida-ensaio-sol-v14-correcoes.txt`) |
+| Contraprovas | `node --test aprovacao-visual/teste/correcoes-4761702.test.cjs` e `node aprovacao-visual/teste/correcoes-4761702-e2e.mjs` |
+
+**Quem decide (C-1):** a lista `data-revisores` (logins do `conta.js`, separados por vírgula). Fora dela, o logado marca, comenta e
+abre rodadas, mas não aprova nem pede ajuste. Sem a lista, ninguém decide. Para outro revisor, acrescentar o login nas duas linhas.
+
+**Reversão:** `git apply -R aprovacao-visual/integracao/sol-v14-correcoes.patch` (o ensaio confere que a cópia volta byte a byte).
+Um aparelho: `localStorage.setItem("sol-d6-produtividade","0")` desliga só a camada da etapa 7. Dados gravados pela candidata continuam
+abrindo na versão anterior, exceto: comparações novas (cadeia SHA-256) não abrem no núcleo antigo da etapa 5 (o caso é guardado como
+`:recusado`, nada é apagado) e áudios/imagens que estão no IndexedDB `sol-d6-armazem` aparecem como `idb:<id>` na versão anterior.
+
+**Recomendação ao D7:** no Sair, apagar também o IndexedDB `sol-d6-armazem`; se os atalhos devem sobreviver ao Sair (E7-7),
+excluir `sol-d6-estudio-atalhos-v1:` do padrão `/^sol-d6-/`.

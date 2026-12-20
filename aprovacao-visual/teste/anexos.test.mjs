@@ -2,6 +2,7 @@
 // Uso: node --test aprovacao-visual/teste/anexos.test.mjs
 // Os adaptadores do D4 (be0b5be) e do D8 (d65ff96) são LIDOS do git (git show) para uma pasta temporária e usados como estão:
 // nenhum arquivo deles é alterado. Arquivos de teste gerados aqui (PNG, JPEG, WebM, WAV, PDF, texto), sem dados reais.
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -40,8 +41,10 @@ function png(w, h, cor = [47, 107, 255]) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ch("IHDR", ih), ch("IDAT", deflateSync(bruto)), ch("IEND", Buffer.alloc(0))]);
 }
 const jpeg = (n = 600) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(n), Buffer.from([0xff, 0xd9])]);
-const webm = (n = 4000) => Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), randomBytes(n)]);
-const wav = (n = 2000) => Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVE"), randomBytes(n)]);
+// áudios REAIS (correções 4761702, I-1): a conferência de fim agora percorre a estrutura de WebM/WAV; bytes aleatórios depois da marca não são áudio
+const AMOSTRA = (n) => readFileSync(new URL("./amostras/" + n, import.meta.url));
+const webm = () => AMOSTRA("chrome-mediarecorder.webm");
+const wav = () => AMOSTRA("ffmpeg.wav");
 const pdf = () => Buffer.from("%PDF-1.4\n%fictício\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 const du = (tipo, b) => `data:${tipo};base64,${Buffer.from(b).toString("base64")}`;
 const ORIGINAL = png(64, 40), RECORTE = png(20, 12, [229, 72, 77]), MARCADA = png(64, 40, [10, 42, 107]), AUDIO = webm();

@@ -1,0 +1,233 @@
+TAP version 13
+# Subtest: A01 G-3: marcação (original+marcada+áudio) → paraMensagemD4 → deMensagemD6: marcada e áudio com bytes idênticos; original volta em `fora`
+not ok 1 - A01 G-3: marcação (original+marcada+áudio) → paraMensagemD4 → deMensagemD6: marcada e áudio com bytes idênticos; original volta em `fora`
+  ---
+  duration_ms: 7.003373
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:40:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: A02 G-3: caminho completo paraPedidoD4 → dePedidoCapturaD6: os 6 papéis chegam com bytes idênticos (entregarD4 aceita)
+ok 2 - A02 G-3: caminho completo paraPedidoD4 → dePedidoCapturaD6: os 6 papéis chegam com bytes idênticos (entregarD4 aceita)
+  ---
+  duration_ms: 6.087277
+  type: 'test'
+  ...
+# Subtest: A03 G-3 (achado): o D4 descarta o sha256 que o D6 manda; canal.enviar não confere o hash do servidor para anexos vindos do D6
+ok 3 - A03 G-3 (achado): o D4 descarta o sha256 que o D6 manda; canal.enviar não confere o hash do servidor para anexos vindos do D6
+  ---
+  duration_ms: 1.490828
+  type: 'test'
+  ...
+# Subtest: A04 G-10: hash do pacote = SHA-256 dos bytes (node:crypto); hash legado (texto do data URL) reconhecido como legado_texto
+ok 4 - A04 G-10: hash do pacote = SHA-256 dos bytes (node:crypto); hash legado (texto do data URL) reconhecido como legado_texto
+  ---
+  duration_ms: 1.220061
+  type: 'test'
+  ...
+# cortados aceitos:  | preservados: 4
+# Subtest: A05 G-10: adulteração depois de montar é pega (conferirPacote) e entregarD4 recusa 409 se o adaptador perder um byte
+not ok 5 - A05 G-10: adulteração depois de montar é pega (conferirPacote) e entregarD4 recusa 409 se o adaptador perder um byte
+  ---
+  duration_ms: 0.945141
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:85:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'dados')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:87:75)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A06 corrompidos: PNG/JPEG/GIF cortados vão para preservados (422), nada some
+ok 6 - A06 corrompidos: PNG/JPEG/GIF cortados vão para preservados (422), nada some
+  ---
+  duration_ms: 0.754193
+  type: 'test'
+  ...
+# Subtest: A06b corrompidos (achado): GIF cortado cujo trecho final tem um byte 0x3B (comum nos dados do GIF) passa como íntegro
+not ok 7 - A06b corrompidos (achado): GIF cortado cujo trecho final tem um byte 0x3B (comum nos dados do GIF) passa como íntegro
+  ---
+  duration_ms: 0.300733
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    aceito
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:106:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A07 corrompidos (achado): WebM, WAV, MP3 e WebP cortados ao meio são ACEITOS como íntegros
+not ok 8 - A07 corrompidos (achado): WebM, WAV, MP3 e WebP cortados ao meio são ACEITOS como íntegros
+  ---
+  duration_ms: 1.514272
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:108:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'audio/mpeg',
+    -   'audio/wav',
+    -   'audio/webm',
+    -   'image/webp'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'audio/mpeg'
+    1: 'audio/wav'
+    2: 'audio/webm'
+    3: 'image/webp'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:114:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# preservados: b64:422 vazio:422 ref:422 svg:415 img-como-audio:415 | aceitos: jpg-rotulado-png.jpg:image/jpeg
+# Subtest: A08 corrompidos: base64 inválido, vazio, 'ref:', SVG, papel trocado e tipo mentiroso
+ok 9 - A08 corrompidos: base64 inválido, vazio, 'ref:', SVG, papel trocado e tipo mentiroso
+  ---
+  duration_ms: 2.200304
+  type: 'test'
+  ...
+# Subtest: A09 duplicados: mesmos bytes em original e marcada viram um arquivo com 2 papéis; o D4 recebe 1 arquivo marcado (papel original não chega como 'captura')
+ok 10 - A09 duplicados: mesmos bytes em original e marcada viram um arquivo com 2 papéis; o D4 recebe 1 arquivo marcado (papel original não chega como 'captura')
+  ---
+  duration_ms: 1.561268
+  type: 'test'
+  ...
+# textos das partes: "muitas imagens (parte 1/3 do pacote G-27892a241bec)" | "(parte 2/3 do pacote G-27892a241bec; começa na parte 1: “muitas imagens”)" | "(parte 3/3 do pacote G-27892a241bec; começa na parte 1: “muitas imagens”)"
+# Subtest: A10 excedentes: 23 imagens → dividir em 3 partes de ≤10; união = 23 bytes distintos; original na 1ª; D4 aceita cada parte e recusa o pacote inteiro (413)
+not ok 11 - A10 excedentes: 23 imagens → dividir em 3 partes de ≤10; união = 23 bytes distintos; original na 1ª; D4 aceita cada parte e recusa o pacote inteiro (413)
+  ---
+  duration_ms: 7.535682
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:156:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A11 excedentes: arquivo de 25 MB + 1 byte → preservado 413; exatamente 25 MB passa
+ok 12 - A11 excedentes: arquivo de 25 MB + 1 byte → preservado 413; exatamente 25 MB passa
+  ---
+  duration_ms: 522.731624
+  type: 'test'
+  ...
+# Subtest: A12 excedentes: áudio de 900 s segue inteiro com aviso; o D4 registra 600 s
+not ok 13 - A12 excedentes: áudio de 900 s segue inteiro com aviso; o D4 registra 600 s
+  ---
+  duration_ms: 3.335093
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:164:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(p.avisos.some((a) => a.codigo === "duracao_acima"))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:166:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# nome do texto no D4: texto-completo-1.plain tipo: text/plain
+# Subtest: A13 texto de 10 000 caracteres: mensagem ≤ 3800 e texto-completo.txt com os 10 000 (bytes idênticos); no D4 o texto fica ≤ 4000
+ok 14 - A13 texto de 10 000 caracteres: mensagem ≤ 3800 e texto-completo.txt com os 10 000 (bytes idênticos); no D4 o texto fica ≤ 4000
+  ---
+  duration_ms: 5.482904
+  type: 'test'
+  ...
+# surrogate solto na mensagem: false
+# Subtest: A14 texto longo com emoji no corte (achado): a mensagem fica com meio emoji (surrogate solto); o arquivo completo fica íntegro
+not ok 15 - A14 texto longo com emoji no corte (achado): a mensagem fica com meio emoji (surrogate solto); o arquivo completo fica íntegro
+  ---
+  duration_ms: 0.956526
+  type: 'test'
+  location: '/tmp/d5run/anexos-d5.test.mjs:180:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    ACHADO: corte por unidade UTF-16 deixa meio emoji (vira U+FFFD ao codificar)
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d5run/anexos-d5.test.mjs:185:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: A15 texto exatamente no limite (3800) não gera anexo; 3801 gera
+ok 16 - A15 texto exatamente no limite (3800) não gera anexo; 3801 gera
+  ---
+  duration_ms: 2.637962
+  type: 'test'
+  ...
+# Subtest: A16 publicação nunca autorizada pelo pacote nem pelo pedido ao D4
+ok 17 - A16 publicação nunca autorizada pelo pacote nem pelo pedido ao D4
+  ---
+  duration_ms: 0.688278
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 10
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 622.44071
