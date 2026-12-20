@@ -17,4 +17,25 @@
     },
     get projeto() { return ler(() => (E.projeto ? E.projeto.codigo : null), null); },
   });
+
+  // ---- I-1 (SOL v13, parecer do D5): Sair apaga do aparelho o que as ferramentas do D6 guardaram ----
+  // As telas do D6 voltam a uma página em branco (nada fica na memória) e, no próximo login, recarregam
+  // para a pessoa que entrou. Não chama servidor.
+  const quadros = () => [window.D6NoEstudio && window.D6NoEstudio.quadro, window.CapturaNoEstudio && window.CapturaNoEstudio.quadro].filter(Boolean);
+  const PADROES = [/^sol-d6-/, /^sol_rascunho_v1:/];
+  function limparAparelho() {
+    try { Object.keys(localStorage).filter((k) => PADROES.some((r) => r.test(k))).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+    try { sessionStorage.removeItem("sol_compartilhado_pendente"); } catch (_) {}
+    try { if (window.caches) caches.delete("sol-compartilhado-v1").catch(() => {}); } catch (_) {}
+  }
+  function aoSair() {
+    quadros().forEach((f) => { if (f.src && f.src !== "about:blank") { f.dataset.solSrc = f.src; f.src = "about:blank"; } });
+    // o que estava no compositor (texto e anexos) não passa para a próxima pessoa
+    ler(() => { E.pendentes = []; if (typeof desenharPendentes === "function") desenharPendentes(); const t = document.getElementById("txt"); if (t) t.value = ""; }, null);
+    limparAparelho(); setTimeout(limparAparelho, 400);   // de novo, depois que as telas do D6 descarregam
+  }
+  function aoEntrar() {
+    quadros().forEach((f) => { if (f.src === "about:blank" && f.dataset.solSrc) { f.src = f.dataset.solSrc; delete f.dataset.solSrc; } });
+  }
+  window.EstudioVisual = { aoSair, aoEntrar, limparAparelho };
 })();

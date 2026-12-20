@@ -389,7 +389,7 @@ $("nSalvar").onclick = async () => {
   } catch (e) { $("nErro").textContent = "Não salvou: " + e.message; }
 };
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
-function sair(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
+function sair(msg) { sessao = null; if (window.EstudioVisual) EstudioVisual.aoSair();   /* SOL v13 I-1: apaga do aparelho os dados do D6 */ try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
 function perfilPreencher() {
@@ -461,6 +461,7 @@ async function iniciar() {
   $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
   perfilPreencher();
   if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: demo ? "demonstracao" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) });   // Demanda 20 (D7): painéis redimensionáveis
+  if (window.EstudioVisual) EstudioVisual.aoEntrar();   // SOL v13 I-1: as telas do D6 voltam para quem entrou
   if (window.EstudioModos) EstudioModos.iniciar();   // SOL v13 (D7): modo de visualização guardado por usuário e aparelho
   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
   const salvo = guarda.ler("projeto", null);

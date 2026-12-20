@@ -257,6 +257,8 @@ body.embutido .sim{display:none}
   const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
   const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
   if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
+  // I-1 (SOL v13): depois de Sair (ou com outra pessoa no Estúdio) esta tela não grava mais nada no aparelho
+  const VIVO = () => { if (!ESTUDIO) return true; try { const v = window.parent.SOL_VISUAL; return !!(v && v.modo === "estudio" && v.pessoa && v.pessoa.id === REAL.id); } catch (_) { return false; } };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = new URLSearchParams(location.search);
@@ -282,7 +284,7 @@ body.embutido .sim{display:none}
   let tAv; function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = "aviso vis" + (erro ? " erro" : ""); clearTimeout(tAv); tAv = setTimeout(() => (a.className = "aviso"), 4200); }
 
   // ---------- estado guardado (rascunho do pedido, barra) ----------
-  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, anexos: T.anexos, enviados: T.enviados.slice(0, 20), como: T.como })); } catch (_) { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, como: T.como })); aviso("Anexos grandes ficam só nesta aba (o navegador não guarda tudo).", true); } catch (__) {} } }
+  function guardar() { if (!VIVO()) return; try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, anexos: T.anexos, enviados: T.enviados.slice(0, 20), como: T.como })); } catch (_) { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, como: T.como })); aviso("Anexos grandes ficam só nesta aba (o navegador não guarda tudo).", true); } catch (__) {} } }
   function carregar() { try { const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return; T.eu = o.eu || T.eu; T.barra = { ...T.barra, ...(o.barra || {}) }; $("txt").value = o.texto || ""; T.anexos = o.anexos || []; T.enviados = o.enviados || []; if (!q.get("como") && o.como) T.como = o.como; } catch (_) {} }
 
   // ---------- host (Estúdio) ----------

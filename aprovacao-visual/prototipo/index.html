@@ -306,6 +306,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
   const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
   if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
+  // I-1 (SOL v13): depois de Sair (ou com outra pessoa no Estúdio) esta tela não grava mais nada no aparelho
+  const VIVO = () => { if (!ESTUDIO) return true; try { const v = window.parent.SOL_VISUAL; return !!(v && v.modo === "estudio" && v.pessoa && v.pessoa.id === REAL.id); } catch (_) { return false; } };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
@@ -346,6 +348,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     }
   }
   function salvar() {
+    if (!VIVO()) return;
     try { const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar(); localStorage.setItem(CHAVE, JSON.stringify(o)); }
     catch (e) { aviso("Não deu para guardar no navegador (imagem grande?). O trabalho continua nesta aba.", true); }
   }
@@ -781,6 +784,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   const lerR = () => { try { return JSON.parse(localStorage.getItem(CHAVE_R) || "{}") || {}; } catch (_) { return {}; } };
   function guardarRascunho(agora) { if (!T.ativa || T.restaurando) return; clearTimeout(tR); if (agora) gravarRascunho(); else tR = setTimeout(gravarRascunho, 350); }
   function gravarRascunho() {
+    if (!VIVO()) return;
     const tudo = lerR(), meu = tudo[T.eu] || { revs: {} }, inp = $("txtIn");
     meu.prefs = { marcando: T.marcando, ferr: T.ferr, cor: T.cor, esp: T.esp, modo: T.modo, alvo: T.alvo, dir: T.dir || null, semDir: document.body.classList.contains("sem-dir"), fechados: T.fechados };
     const txt = !inp.hidden && inp.value.trim() && inp._alvo ? { vid: inp._alvo.vz.vid, ix: inp._alvo.ix, iy: inp._alvo.iy, valor: inp.value } : null;
