@@ -12,6 +12,7 @@ cbbd319a98284134519be83095d2f04aafc69a0d56af659ac769ac31382efd0f  ./bin/montar-p
 92b6c285392360ebdc6ea875ffe4a767ce3e952f76279f095cf705ba8795f53e  ./canal-d4/bin/banco-laboratorio.sh
 aa5bb975b008c33e8e0a4267c44fdc6c3c3ee28def43b5d1b3ba98a62e1fa690  ./canal-d4/bin/laboratorio.mjs
 0f4a4a75717e72240e62caa7230e1656b7e6be068ad6591774c1c4e98ccb982c  ./canal-d4/bin/rodar-testes.sh
+93c99843fdd8f08a6ab2632d5e1af2080eab0ed1bd5b9fa825a2b96fcb02a1fb  ./canal-d4/deno.lock
 a42d31198ba3e75e02209ec954921cbfa77f3a27f2c3cda40558413726b80310  ./canal-d4/encaixe-sol/ENCAIXE-D7.md
 1bf0546e794ac14f4ab2e3cde407a88e6fb474f24d885472eae10f16ccb1a453  ./canal-d4/encaixe-sol/ensaiar-sol-v14.mjs
 5801b23eb0c57eb49013fa4638117817c69df9c5ab256376c1d8504bff88a19a  ./canal-d4/encaixe-sol/sol-canal-joana.js
@@ -19,7 +20,16 @@ e23c6eb44f953cd92afcd531d966b686c7ab88ede598b4b4c3cf4f8d5cab9b44  ./canal-d4/enc
 5c610e3d481040e3804385c95176de16b8ef00b620e31cd8021a24d15dbb39d7  ./canal-d4/equipe-laboratorio.mjs
 50452acb65ecf88bf916489fc0126c193bf03c62f0b739b57f7c55fac236fc43  ./canal-d4/implantacao/ROTEIRO-1o-TESTE-REAL.md
 2e8d2e8ce666d487758dfeba938fdcc58915e407bd292b002de0be47f91710b0  ./canal-d4/implantacao/TESTE-ASSISTIDO-PONTA-A-PONTA.md
-c705dd436f7e4f981f5475d0ed0d5ecbb88e82c3442cfb6362f19cd3a74d0c5a  ./canal-d4/implantacao/estudio-joana/index.ts
+5110e17b1ea1e6c1c3c74f0cf323d3a8201ed782911c37788e6e76ec7b7a63e4  ./canal-d4/implantacao/ensaio/ensaiar.mjs
+8761a2c7cb4688dd803bc6dde53d03796c8e2fd9023d75096fc9d0a3650a2516  ./canal-d4/implantacao/ensaio/ensaiar.sh
+5556e0e653f10442cb6b0e9d490fed0ebcfe412cfa947839674199a35244747c  ./canal-d4/implantacao/ensaio/index-ensaio.ts
+4d84794b74c83016fa4fc73f686d8fa72061fd19c5db85cc4b76575c1941aa69  ./canal-d4/implantacao/ensaio/supabase-simulado.mjs
+4c1a5478e4bbee1c4b9aa14550ee400891fb9c39f575233c2d1b40b85325c69c  ./canal-d4/implantacao/estudio-joana/REMOTO-D4.sha256
+4109d2448aede74c936a9bff519b2a20fce8455577a736f8f66a585bc0d328bd  ./canal-d4/implantacao/estudio-joana/conferir-pacote.sh
+6bdcd14ce33f2ef13abd7121bc0fca7a858002621f7cf6d72165521c8d064e69  ./canal-d4/implantacao/estudio-joana/fumaca.sh
+8ef2e9e9a090d4332569bc4c4966c66d13225080c6332e95a280089487526dd4  ./canal-d4/implantacao/estudio-joana/implantar.sh
+acac45f9265be255bf446a57ec3ed25365fa8ae60cefd8efea4e4993420d603e  ./canal-d4/implantacao/estudio-joana/index.ts
+ab861b1ccbd8a1fd929fd0ffb7a6d499dbeaad051fbf4f5625caad9778ba8b59  ./canal-d4/implantacao/estudio-joana/reverter.sh
 3e1c961e2e1e5c64068ddf79b70ea63ed425a48f78bdcb82c84093aa03a5ac39  ./canal-d4/implantacao/estudio-joana/servico.mjs
 683d0c3194d0cf181275e98b85605aa1b224ccc72432dd65c07f04e41a861a13  ./canal-d4/implantacao/estudio-joana/wrapper-estudio-joana-hml.ts
 20e88651aa2d16f54cfa051deb5fe5bba005ccf9b218cc3da5f68b4bdfeba159  ./canal-d4/ligacao-canal.mjs
