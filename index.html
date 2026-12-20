@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="10">
+<meta name="rf-versao" content="11">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -273,8 +273,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-paineis.js"></script>
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 10, data: "2026-12-20" };
-/* SOL v10 (20/12/2026, Demanda 20, D7): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 11, data: "2026-12-20" };
+/* SOL v11 (20/12/2026, Demanda 20, D7; a v10 é a do D1, ec0bc55, ainda não publicada): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
 /* SOL v9 (18/12/2026, N-1 do parecer D3 5f37055): MESMO conteúdo da v8.1 (a693dc8); só a identificação volta à série INTEIRA (v5…v8, contrato
    de identificação dos sistemas: código + série própria de números inteiros). A "8.1" com decimal e entre aspas quebrava o teste do auditor. */
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);

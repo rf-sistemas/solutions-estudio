@@ -1,7 +1,7 @@
 # Painéis redimensionáveis do Estúdio — Demanda 20 (D7)
 
 Pedido da Joana (coordenação geral) a partir do print do Renato, 20/12/2026. Ramo exclusivo `claude/d7-paineis-estudio`.
-**Situação: INTEGRADO NO RAMO (SOL v10).** O Renato aprovou a prévia em 20/12/2026 às 16:30 UTC. As 3 linhas de `integracao.patch` foram aplicadas no `index.html` deste ramo. Não houve merge, publicação nem implantação: publicar continua sendo decisão do Renato.
+**Situação: INTEGRADO NO RAMO (SOL v11).** O Renato aprovou a prévia em 20/12/2026 às 16:30 UTC. As 3 linhas de `integracao.patch` foram aplicadas no `index.html` deste ramo. Não houve merge, publicação nem implantação: publicar continua sendo decisão do Renato.
 
 ## O que o componente faz
 
@@ -30,8 +30,8 @@ De 761 a 1280 px (tablet na horizontal), a prévia deixa de ser gaveta sobrepost
 | `paineis/previa.html` | novo: a prévia, gerada |
 | `paineis/integracao.patch` | novo: as 3 linhas que ligam o componente no `index.html` (já aplicadas neste ramo; servem também para a reversão) |
 | `testes/paineis/paineis.test.mjs` | novo: 14 testes (3 do núcleo e 11 em navegador real) |
-| `index.html` | alterado: +1 `<link>`, +1 `<script>`, +1 linha em `iniciar()` e identificação SOL v9 → v10 (rf-versao, rf-data, SISTEMA) |
-| `testes/conta/conta.test.mjs` | PS-17 passa a esperar SOL v10 (só a identificação). A suíte da conta passou 29/29 com o index integrado. |
+| `index.html` | alterado: +1 `<link>`, +1 `<script>`, +1 linha em `iniciar()` e identificação SOL v9 → v11 (a v10 é a do D1, ec0bc55) (rf-versao, rf-data, SISTEMA) |
+| `testes/conta/conta.test.mjs` | PS-17 passa a esperar SOL v11 (só a identificação). A suíte da conta passou 29/29 com o index integrado. |
 | D8, Maestro, Sistema MR | **não alterados** |
 
 ## Testes
@@ -46,7 +46,7 @@ node --test testes/paineis/paineis.test.mjs        # resultado em 20/12/2026: 14
 ```
 git apply paineis/integracao.patch     # +1 <link>, +1 <script>, +1 linha em iniciar()
 ```
-A série do SOL subiu de v9 para v10 (rf-versao, rf-data e SISTEMA.versao/data, que alimenta o console e o selo).
+A série do SOL subiu de v9 para v11 (o número v10 está reservado à SOL v10 do D1, ec0bc55) (rf-versao, rf-data e SISTEMA.versao/data, que alimenta o console e o selo).
 
 ## Procedimento de reversão
 
