@@ -8,7 +8,7 @@
 // Abaixo de 761px de largura o componente se desliga e o Estúdio volta ao layout original de celular.
 (function (raiz) {
   "use strict";
-  const VERSAO = "1.0.0";
+  const VERSAO = "1.1.0";   // 1.1.0 (SOL v13): ajustar() e usuario() para os modos de visualização
   const PREFIXO = "sol_paineis_v1:";
   const MIN = { lado: 72, ladoTexto: 160, conv: 340, dev: 388 };   // SOL v12: 388 = mínimo do D6 (360) + margens; 72+340+388 = 800 cabe inteiro
   const MAX_LADO = 480;
@@ -129,6 +129,18 @@
     body().classList.remove("recolhido"); ls.pôr("sol_recolhido", false);
     if (tem("semdev") && el.dev() && raiz.innerWidth > 1280) reabrir("dev");
     ls.tirar(chave()); salvar(); aplicar(); anunciar("Layout padrão restaurado.");
+  }
+  /** SOL v13: aplica várias mudanças de uma vez (usado pelos modos de visualização). Nada é recriado. */
+  function ajustar(p) {
+    if (!estado || !p) return;
+    if (typeof p.lado === "number") estado.lado = Math.round(p.lado);
+    if (typeof p.dev === "number") estado.dev = Math.round(p.dev);
+    if (p.oculto) estado.oculto = { lado: !!(p.oculto.lado ?? estado.oculto.lado), conv: !!(p.oculto.conv ?? estado.oculto.conv) };
+    if ("max" in p) estado.max = ["lado", "conv", "dev"].includes(p.max) ? p.max : null;
+    if (typeof p.recolhido === "boolean" && p.recolhido !== tem("recolhido")) { body().classList.toggle("recolhido", p.recolhido); ls.pôr("sol_recolhido", p.recolhido); }
+    if (p.semdev === false && tem("semdev") && el.dev()) reabrir("dev");
+    else if (p.semdev === true && !tem("semdev")) { body().classList.add("semdev"); ls.pôr("sol_semdev", true); }
+    salvar(); aplicar();
   }
   function aviso(t) { const a = doc.getElementById("aviso"); if (a && typeof raiz.aviso === "function") raiz.aviso(t); else anunciar(t); }
   function anunciar(t) { if (camada) camada.querySelector(".ep-sr").textContent = t; }
@@ -283,7 +295,7 @@
     ["ep-ativo", "ep-sem-lado", "ep-sem-conv", "ep-max-lado", "ep-max-conv", "ep-max-dev", "ep-icones", "ep-arrastando"].forEach((c) => body().classList.remove(c));
     body().style.removeProperty("--ep-lado"); body().style.removeProperty("--ep-dev");
   }
-  const api = { VERSAO, iniciar, definirUsuario, desligar, restaurarPadrao, ocultar, reabrir, maximizar,
+  const api = { VERSAO, iniciar, definirUsuario, desligar, restaurarPadrao, ocultar, reabrir, maximizar, ajustar, usuario: () => usuario,
     estado: () => JSON.parse(JSON.stringify(Object.assign({}, estado, { semdev: tem("semdev"), recolhido: tem("recolhido") }))),
     calcular, padrao, normalizar, MIN };
   raiz.EstudioPaineis = api;

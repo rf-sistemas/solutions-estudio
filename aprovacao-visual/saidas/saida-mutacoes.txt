@@ -36,4 +36,12 @@ PEGA    M35 — projeto não confiável enviado sem confirmar
 PEGA    M36 — palma risca logo depois da caneta
 PEGA    M37 — Android promete captura direta
 PEGA    M38 — desfazer não conta no navegar
-38/38 mutações pegas
+PEGA    M39 — ditado ligado por padrão
+PEGA    M40 — ditado sem pedir para ligar
+PEGA    M41 — externo sem consentimento
+PEGA    M42 — local não tem prioridade
+PEGA    M43 — baixar pacote vira externo
+PEGA    M44 — "só desta vez" gravado no aparelho
+PEGA    M45 — aviso novo não pede de novo
+PEGA    M46 — preferência ilegível liga o ditado
+46/46 mutações pegas

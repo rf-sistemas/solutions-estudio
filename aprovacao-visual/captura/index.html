@@ -257,20 +257,31 @@ body.embutido .sim{display:none}
   const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
   const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
   if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
+  // F-2 (SOL v13): no endereço oficial esta tela só funciona dentro do Estúdio; aberta sozinha, não mostra dados de exemplo
+  if (location.hostname === "rf-sistemas.github.io" && !VIS && new URLSearchParams(location.search).get("demo") !== "1") {
+    document.title = "Solutions · Estúdio";
+    document.body.innerHTML = '<main style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:24px;color:#0f172a"><h1 style="font-size:20px;color:#0a2a6b">Esta ferramenta funciona dentro do Solutions Estúdio</h1><p>Entre no Estúdio, abra um projeto e use as abas “Marcar alterações” e “Navegar e capturar” no painel do sistema.</p><p><a href="' + new URL("../../index.html", location.href).href + '" style="color:#2f6bff;font-weight:700">Abrir o Solutions Estúdio</a></p></main>';
+    return;
+  }
+  // I-1 (SOL v13): depois de Sair (ou com outra pessoa no Estúdio) esta tela não grava mais nada no aparelho
+  const VIVO = () => { if (!ESTUDIO) return true; try { const v = window.parent.SOL_VISUAL; return !!(v && v.modo === "estudio" && v.pessoa && v.pessoa.id === REAL.id); } catch (_) { return false; } };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = new URLSearchParams(location.search);
   const EMBUTIDO = q.get("embutido") === "1";
-  const CHAVE = ESTUDIO ? "sol-d6-estudio-captura-v1:" + REAL.id : "sol-d6-captura-v1";
+  const PROJ = ESTUDIO ? String(VIS.projeto || "sem-projeto") : "";   // I-2 (SOL v13): separado por usuário E projeto
+  const CHAVE = ESTUDIO ? "sol-d6-estudio-captura-v1:" + REAL.id + ":" + PROJ : "sol-d6-captura-v1";
   const BASE = new URL("sistema-exemplo/", location.href).href;
   // cadastro FICTÍCIO de projetos (no Estúdio vem da tabela de projetos: campo "Endereço publicado")
   const CADASTRO = [{ codigo: "EXE", nome: "Sistema Exemplo (fictício)", site: BASE, versao: 12 }];
   const pessoa = (id) => (REAL && id === REAL.id ? REAL : D.pessoas.find((p) => p.id === id)) || D.pessoas[0];
   const PODE_ENVIAR = ["revisor", "desenvolvedor"];
 
+  const DO_ESTUDIO = () => (VIS.projeto ? { projeto: String(VIS.projeto), versao: VIS.versao != null ? String(VIS.versao) : null, fonte: "Estúdio (projeto aberto)" } : null);
   const T = {
-    eu: ESTUDIO ? REAL.id : "ana", url: q.get("url") || BASE + "index.html", como: q.get("como") || "estudio",
-    estudio: { projeto: "EXE", versao: "12", fonte: "Estúdio (projeto aberto)" }, cadastro: CADASTRO,
+    // F-2 (SOL v13): no modo Estúdio começa com o projeto real (nada de "Sistema Exemplo"/EXE enquanto o contexto não chega)
+    eu: ESTUDIO ? REAL.id : "ana", url: ESTUDIO ? q.get("url") || VIS.site || "" : q.get("url") || BASE + "index.html", como: q.get("como") || "estudio",
+    estudio: ESTUDIO ? DO_ESTUDIO() : { projeto: "EXE", versao: "12", fonte: "Estúdio (projeto aberto)" }, cadastro: ESTUDIO ? [] : CADASTRO,
     pagina: null, deteccao: null, confirmado: null,
     anexos: [], enviados: [], tracos: [], cor: "#e5484d", captura: null, regiao: null,
     barra: { x: null, y: null, oculta: false, vertical: false },
@@ -282,7 +293,7 @@ body.embutido .sim{display:none}
   let tAv; function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = "aviso vis" + (erro ? " erro" : ""); clearTimeout(tAv); tAv = setTimeout(() => (a.className = "aviso"), 4200); }
 
   // ---------- estado guardado (rascunho do pedido, barra) ----------
-  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, anexos: T.anexos, enviados: T.enviados.slice(0, 20), como: T.como })); } catch (_) { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, como: T.como })); aviso("Anexos grandes ficam só nesta aba (o navegador não guarda tudo).", true); } catch (__) {} } }
+  function guardar() { if (!VIVO()) return; try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, anexos: T.anexos, enviados: T.enviados.slice(0, 20), como: T.como })); } catch (_) { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, como: T.como })); aviso("Anexos grandes ficam só nesta aba (o navegador não guarda tudo).", true); } catch (__) {} } }
   function carregar() { try { const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return; T.eu = o.eu || T.eu; T.barra = { ...T.barra, ...(o.barra || {}) }; $("txt").value = o.texto || ""; T.anexos = o.anexos || []; T.enviados = o.enviados || []; if (!q.get("como") && o.como) T.como = o.como; } catch (_) {} }
 
   // ---------- host (Estúdio) ----------
@@ -722,6 +733,8 @@ body.embutido .sim{display:none}
 
   // ---------- pessoa e simulação do Estúdio ----------
   $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  // F-1 (SOL v13): no Estúdio o pedido vira rascunho na conversa; quem envia de verdade é o "Enviar" do Estúdio
+  if (ESTUDIO) { $("btEnviar").textContent = "Levar para a conversa"; $("enviados").previousElementSibling.textContent = "Levados para a conversa (rascunho até você enviar no Estúdio)"; }
   if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
   $("selPessoa").addEventListener("change", (e) => { T.eu = e.target.value; permissoes(); guardar(); paraD6Pessoa(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
   function paraD6Pessoa() { if (quadroD6) paraD6({ tipo: "pessoa", pessoa: T.eu }); }
@@ -757,11 +770,12 @@ body.embutido .sim{display:none}
   if (q.get("estudio") === "divergente") T.estudio = { projeto: "EXE", versao: "13", fonte: "Estúdio (pedido em prévia)" };
   // no Estúdio: tudo que não é tela do próprio Estúdio abre isolado; o endereço e o projeto vêm do Estúdio
   if (EMBUTIDO) { document.body.classList.add("embutido"); T.estudio = null; T.cadastro = []; T.como = "isolado"; }
+  if (ESTUDIO) T.estudio = DO_ESTUDIO();   // F-2: o projeto aberto no Estúdio, já no início
   $("selPessoa").value = T.eu; $("selComo").value = T.como;
   document.body.classList.toggle("barra-oculta", !!T.barra.oculta);
   renderAnexos(); renderEnviados(); permissoes(); medirCamada();
   requestAnimationFrame(posicionarBarra);
-  if (!EMBUTIDO || q.get("url")) abrirEndereco(T.url); else mostrarVazio("Abrindo o sistema do projeto…", "");
+  if (!EMBUTIDO || q.get("url") || (ESTUDIO && T.url)) abrirEndereco(T.url); else mostrarVazio(ESTUDIO ? "Este projeto ainda não tem endereço publicado" : "Abrindo o sistema do projeto…", ESTUDIO ? "Use “Importar print” para marcar a partir de uma imagem." : "");
   receberCompartilhado();
   window.SolCaptura = { T, modo, abrirFolhaPrint, capturar, abrirEndereco, irNavegar, irDesenhar, ocultarBarra, quadroD6: () => quadroD6, pronto: true };
   avisarHost("pronto", { formato: K.FORMATO });

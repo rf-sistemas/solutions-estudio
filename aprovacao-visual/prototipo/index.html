@@ -306,9 +306,18 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
   const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
   if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
+  // F-2 (SOL v13): no endereço oficial esta tela só funciona dentro do Estúdio; aberta sozinha, não mostra dados de exemplo
+  if (location.hostname === "rf-sistemas.github.io" && !VIS && new URLSearchParams(location.search).get("demo") !== "1") {
+    document.title = "Solutions · Estúdio";
+    document.body.innerHTML = '<main style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:24px;color:#0f172a"><h1 style="font-size:20px;color:#0a2a6b">Esta ferramenta funciona dentro do Solutions Estúdio</h1><p>Entre no Estúdio, abra um projeto e use as abas “Marcar alterações” e “Navegar e capturar” no painel do sistema.</p><p><a href="' + new URL("../../index.html", location.href).href + '" style="color:#2f6bff;font-weight:700">Abrir o Solutions Estúdio</a></p></main>';
+    return;
+  }
+  // I-1 (SOL v13): depois de Sair (ou com outra pessoa no Estúdio) esta tela não grava mais nada no aparelho
+  const VIVO = () => { if (!ESTUDIO) return true; try { const v = window.parent.SOL_VISUAL; return !!(v && v.modo === "estudio" && v.pessoa && v.pessoa.id === REAL.id); } catch (_) { return false; } };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
+  const PROJ = ESTUDIO ? String(VIS.projeto || "sem-projeto") : "";   // I-2 (SOL v13): marcações separadas por usuário E projeto
+  const CHAVE = ESTUDIO ? "sol-d6-estudio-v1:" + REAL.id + ":" + PROJ : "sol-d6-aprovacao-visual-v1";   // modo Estúdio: guardado por usuário, separado da demonstração
   const CORES = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#2f6bff", "#0f1b33"];
   const q = new URLSearchParams(location.search);
   if (q.get("novo") === "1") try { localStorage.removeItem(CHAVE); localStorage.removeItem("sol-d6-rascunhos-v1"); } catch (_) {}
@@ -346,6 +355,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     }
   }
   function salvar() {
+    if (!VIVO()) return;
     try { const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar(); localStorage.setItem(CHAVE, JSON.stringify(o)); }
     catch (e) { aviso("Não deu para guardar no navegador (imagem grande?). O trabalho continua nesta aba.", true); }
   }
@@ -777,10 +787,11 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   document.querySelectorAll("[data-abre]").forEach((b) => b.addEventListener("click", () => { abrirCard(b.dataset.abre, b.closest(".card").classList.contains("fechado")); guardarRascunho(); }));
 
   // ---------- rascunhos automáticos (por pessoa e por tela) ----------
-  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id : "sol-d6-rascunhos-v1"; let tR = null;
+  const CHAVE_R = ESTUDIO ? "sol-d6-estudio-rascunhos-v1:" + REAL.id + ":" + PROJ : "sol-d6-rascunhos-v1"; let tR = null;
   const lerR = () => { try { return JSON.parse(localStorage.getItem(CHAVE_R) || "{}") || {}; } catch (_) { return {}; } };
   function guardarRascunho(agora) { if (!T.ativa || T.restaurando) return; clearTimeout(tR); if (agora) gravarRascunho(); else tR = setTimeout(gravarRascunho, 350); }
   function gravarRascunho() {
+    if (!VIVO()) return;
     const tudo = lerR(), meu = tudo[T.eu] || { revs: {} }, inp = $("txtIn");
     meu.prefs = { marcando: T.marcando, ferr: T.ferr, cor: T.cor, esp: T.esp, modo: T.modo, alvo: T.alvo, dir: T.dir || null, semDir: document.body.classList.contains("sem-dir"), fechados: T.fechados };
     const txt = !inp.hidden && inp.value.trim() && inp._alvo ? { vid: inp._alvo.vz.vid, ix: inp._alvo.ix, iy: inp._alvo.iy, valor: inp.value } : null;

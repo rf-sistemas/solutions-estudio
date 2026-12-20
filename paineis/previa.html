@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="12">
+<meta name="rf-versao" content="13">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
-<title>Solutions · Estúdio · Prévia da SOL v12 · integração visual (Demanda 20)</title>
+<title>Solutions · Estúdio · Prévia da SOL v13 · modos de visualização (Demanda 20)</title>
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="../paineis/estudio-paineis.css">
+<link rel="stylesheet" href="../paineis/estudio-modos.css">   <!-- SOL v13 (D7): modos de visualização -->
 <meta name="theme-color" content="#0a2a6b">
 <style>
 /* SOL v4 (OD 014): menu lateral retrátil, conversa ampla com ferramentas, 12 áreas de gestão e ambiente de desenvolvimento. */
@@ -272,13 +273,17 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="../ia/cliente-ia-solutions.js"></script>
 <script src="../conta.js"></script>
 <script src="../paineis/estudio-paineis.js"></script>
+<script src="../paineis/estudio-modos.js"></script>   <!-- SOL v13 (D7): Estúdio completo · 30/70 · sistema em tela cheia · janela independente -->
 <script src="../paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+<script src="../paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
 <script src="../aprovacao-visual/integracao/d6-no-estudio.js" data-d6="../aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
 <script src="../aprovacao-visual/captura/captura-no-estudio.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+<script src="../aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
 <script src="../paineis/estudio-compartilhar.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 12, data: "2026-12-20" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 13, data: "2026-12-20" };
+/* SOL v13 (20/12/2026, Demanda 20, D7): modos de visualização (paineis/estudio-modos.js/.css), depois do primeiro teste real da v12. Reversão: git revert do merge. */
 /* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),
    print pelo Compartilhar do Android (manifest.webmanifest + sw.js), abas e etapas sem corte em painel estreito, prévia com mínimo de 390 px. */
 /* SOL v11 (20/12/2026, Demanda 20, D7; a v10 é a do D1, ec0bc55, ainda não publicada): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
@@ -384,7 +389,8 @@ $("nSalvar").onclick = async () => {
   } catch (e) { $("nErro").textContent = "Não salvou: " + e.message; }
 };
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
-function sair(msg) { sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
+function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
+  sessao = null; if (window.EstudioVisual) EstudioVisual.aoSair();   /* SOL v13 I-1: apaga do aparelho os dados do D6 */ try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
 function perfilPreencher() {
@@ -456,6 +462,8 @@ async function iniciar() {
   $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
   perfilPreencher();
   if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: demo ? "demonstracao" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) });   // Demanda 20 (D7): painéis redimensionáveis
+  if (window.EstudioVisual) EstudioVisual.aoEntrar();   // SOL v13 I-1: as telas do D6 voltam para quem entrou
+  if (window.EstudioModos) EstudioModos.iniciar();   // SOL v13 (D7): modo de visualização guardado por usuário e aparelho
   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
   const salvo = guarda.ler("projeto", null);
   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
@@ -675,20 +683,10 @@ function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia
   }, 4000);
 }
 function telaConversaAbas() { $("abas")?.querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === E.aba)); desenharAba(); }
-/* voz: ditado do navegador (sem custo, sem servidor). Onde o navegador não tem, o botão fica desligado com o motivo. */
+/* voz: ditado com privacidade (D6 · Demanda 20 · apontamento do D4 49e7e84): desligado por padrão, reconhecimento local primeiro, aviso e consentimento antes de qualquer processamento externo. Gravar áudio é outra função e não muda. */
 function ligarVoz() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("tMic");
-  if (!SR) { b.disabled = true; b.title = "Este navegador não oferece ditado. Use o microfone do teclado do celular ou o Chrome."; return; }
-  let rec = null;
-  b.onclick = () => {
-    if (rec) { rec.stop(); return; }
-    rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = true;
-    const base = $("txt").value ? $("txt").value + " " : "";
-    rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; $("txt").value = base + t; $("txt").oninput(); };
-    rec.onerror = (e) => aviso("Microfone: " + (e.error === "not-allowed" ? "permita o uso do microfone no navegador." : e.error));
-    rec.onend = () => { b.classList.remove("grav"); rec = null; };
-    rec.start(); b.classList.add("grav"); aviso("Pode falar. Toque de novo no microfone para parar.");
-  };
+  if (window.DitadoPrivado) return DitadoPrivado.ligar($("tMic"), { campo: () => $("txt"), aviso });
+  const b = $("tMic"); b.disabled = true; b.title = "Ditado indisponível nesta versão.";
 }
 async function verAnexo(id) {
   try {
@@ -1036,7 +1034,7 @@ else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null");
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v12: abra um projeto e use as abas Marcar alterações e Navegar e capturar; os painéis continuam móveis. Modo demonstração: dados de exemplo.", 9000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v13: toque em “Ampliar sistema” (canto do painel do sistema) ou em “Modos”. Atalhos: Alt+1 a Alt+4, Esc volta. Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 </body>

@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$AQUI/ditado" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -61,5 +61,16 @@ mut M35 "projeto não confiável enviado sem confirmar" ': deteccao.confiavel ? 
 mut M36 "palma risca logo depois da caneta"    'return !(ultimaCaneta && agora - ultimaCaneta < PALMA_MS);' 'return true;'
 mut M37 "Android promete captura direta"        'const capturaDireta = temCapturaTela && !movel;' 'const capturaDireta = temCapturaTela;'
 mut M38 "desfazer não conta no navegar"         'desfez(n = 1) { s.tracos = Math.max(0, s.tracos - n); return s.tracos; },' 'desfez() { return s.tracos; },'
+ARQ="ditado/ditado-privado.js"; TESTE="ditado.test.cjs"
+mut M39 "ditado ligado por padrão"              'function decidir({ ligado = false,' 'function decidir({ ligado = true,'
+mut M40 "ditado sem pedir para ligar"           'if (!ligado) return { acao: "perguntar_ligar" };' ''
+mut M41 "externo sem consentimento"             'if (consentimentoValido(consentimento)) return { acao: "ditar", local: false };' 'return { acao: "ditar", local: false };'
+mut M42 "local não tem prioridade"              'if (local === "available") return { acao: "ditar", local: true };' ''
+mut M43 "baixar pacote vira externo"            'if (local === "downloadable") return { acao: "perguntar_baixar" };' ''
+mut M44 "\"só desta vez\" gravado no aparelho"  'const c = p.consentimento && p.consentimento.modo === "sempre" ? p.consentimento : null;' 'const c = p.consentimento || null;'
+mut M45 "aviso novo não pede de novo"           'c.versao_aviso === VERSAO_AVISO &&' 'true &&'
+mut M46 "preferência ilegível liga o ditado"    'return { ligado: false, consentimento: null };
+  }' 'return { ligado: true, consentimento: null };
+  }'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

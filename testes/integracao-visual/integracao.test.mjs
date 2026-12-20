@@ -63,10 +63,10 @@ async function aba(p, a, trecho) {
   await p.waitForTimeout(600); return quadro(p, trecho);
 }
 
-test("I-01 SOL v12 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
+test("I-01 SOL v13 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
   const { p, c, erros } = await abrir();
   const r = await p.evaluate(() => ({ v: document.querySelector('meta[name="rf-versao"]').content, abas: [...document.querySelectorAll("#abas button")].map((b) => b.dataset.a), ep: document.body.classList.contains("ep-ativo"), modo: SOL_VISUAL.modo, manifest: !!document.querySelector('link[rel="manifest"]') }));
-  assert.equal(r.v, "12"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
+  assert.equal(r.v, "13"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
   assert.ok(r.abas.includes("d6") && r.abas.includes("cap"), "abas Marcar alterações e Navegar e capturar: " + r.abas);
   const f = await aba(p, "d6", "prototipo/index.html");
   assert.ok(await f.evaluate(() => !!window.SolD6), "D6 carregou dentro da prévia");

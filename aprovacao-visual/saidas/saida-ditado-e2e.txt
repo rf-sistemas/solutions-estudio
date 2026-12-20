@@ -1,0 +1,14 @@
+PASS D01 vem desligado: o 1º toque só explica e pergunta; “Agora não” não liga nem ouve
+PASS D02 ligado e reconhecimento LOCAL disponível: dita no aparelho (processLocally) sem pedir consentimento
+PASS D03 só externo: avisa ANTES nomeando o serviço; “Não usar” não manda nada
+PASS D04 “Só desta vez”: dita pelo serviço externo, nada fica gravado e, ao recarregar, pergunta de novo
+PASS D05 “Sempre neste aparelho” fica gravado; nas opções do microfone dá para retirar, e volta a perguntar
+PASS D06 pacote local para baixar: pergunta antes; “Baixar e ditar no aparelho” instala e dita no aparelho
+PASS D07 o local falha (pacote ausente): não cai para o externo sozinho, pergunta; “Não usar” encerra
+PASS D08 desligar nas opções apaga o consentimento e volta ao 1º toque explicativo
+PASS D09 Esc ou toque fora fecham a janela sem ditar
+PASS D13 tablet/Dell com o dedo: tocar e segurar abre as opções e não começa a ditar
+PASS D10 navegador sem ditado: microfone desligado com o motivo, apontando a gravação de áudio
+PASS D99 nenhum erro de JavaScript em toda a execução
+
+12/12 PASS
