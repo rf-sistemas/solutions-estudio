@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="13">
+<meta name="rf-versao" content="14">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
-<title>Solutions · Estúdio · Prévia da SOL v13 · modos de visualização (Demanda 20)</title>
+<title>Solutions · Estúdio · Prévia da SOL v14 (Demanda 20)</title>
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="../paineis/estudio-paineis.css">
 <link rel="stylesheet" href="../paineis/estudio-modos.css">   <!-- SOL v13 (D7): modos de visualização -->
@@ -275,14 +275,18 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="../paineis/estudio-paineis.js"></script>
 <script src="../paineis/estudio-modos.js"></script>   <!-- SOL v13 (D7): Estúdio completo · 30/70 · sistema em tela cheia · janela independente -->
 <script src="../paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+<script src="../aprovacao-visual/anexos/integridade-anexos.js"></script>   <!-- Demanda 20 etapa 6 (D6): anexos com SHA-256 dos bytes, sem descarte silencioso -->
 <script src="../paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
+<script src="../paineis/estudio-avisos.js"></script>   <!-- SOL v14 D-5 (D7): avisos acima da caixa de texto, sem cobrir controles -->
 <script src="../aprovacao-visual/integracao/d6-no-estudio.js" data-d6="../aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
 <script src="../aprovacao-visual/captura/captura-no-estudio.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
 <script src="../aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+<script src="../aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="../aprovacao-visual/comparacao/index.html" data-atalho="Alt+V"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
 <script src="../paineis/estudio-compartilhar.js" data-captura="../aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 13, data: "2026-12-20" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 14, data: "2026-12-20" };
+/* SOL v14 (20/12/2026, Demanda 20, D7): parecer D5 36fc512 (D-1 a D-5), rascunho ao tocar de novo no mesmo projeto, comparação visual do D6 (etapa 5, ee38cdb) e integridade dos anexos (etapa 6, a5df514). Reversão: paineis/REVERSAO.md. */
 /* SOL v13 (20/12/2026, Demanda 20, D7): modos de visualização (paineis/estudio-modos.js/.css), depois do primeiro teste real da v12. Reversão: git revert do merge. */
 /* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),
    print pelo Compartilhar do Android (manifest.webmanifest + sw.js), abas e etapas sem corte em painel estreito, prévia com mínimo de 390 px. */
@@ -390,7 +394,7 @@ $("nSalvar").onclick = async () => {
 };
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
 function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
-  sessao = null; if (window.EstudioVisual) EstudioVisual.aoSair();   /* SOL v13 I-1: apaga do aparelho os dados do D6 */ try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
+  if (window.EstudioVisual) EstudioVisual.aoSair({ automatico: !!msg, msg });   /* SOL v13 I-1 + v14 D-1/D-3: apaga do aparelho, guarda o ditado da pessoa e recarrega */ sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
 function perfilPreencher() {
@@ -620,10 +624,24 @@ function desenharPendentes() {
   $("pend").querySelectorAll("button").forEach((b) => (b.onclick = () => { E.pendentes.splice(Number(b.dataset.i), 1); desenharPendentes(); }));
 }
 const paraB64 = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = erro; r.readAsDataURL(f); });
+/* SOL v14 D-4 (parecer D5 36fc512): anexo que já subiu num envio que falhou não sobe de novo; o reenvio usa o mesmo
+   anexo (nº e sha256), que assim não fica órfão nem duplicado. A lista vale até o Motor aceitar o pedido (ou Sair). */
+const SUBIDOS = "sol_anexos_subidos_v1";
+const subidos = { ler() { try { return JSON.parse(sessionStorage.getItem(SUBIDOS) || "{}"); } catch (_) { return {}; } },
+  pôr(k, a) { const m = this.ler(); m[k] = a; try { sessionStorage.setItem(SUBIDOS, JSON.stringify(m)); } catch (_) {} },
+  zerar() { try { sessionStorage.removeItem(SUBIDOS); } catch (_) {} } };
+async function marcaAnexo(f) {
+  try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())); return E.projeto.id + ":" + f.name + ":" + [...h].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  catch (_) { return null; }
+}
 async function subirPendentes() {
   const feitos = [];
   for (const p of E.pendentes) {
-    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f) });
+    const k = await marcaAnexo(p.f), ja = k && subidos.ler()[k];
+    if (ja) { feitos.push(ja); continue; }
+    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f), sha256: k ? k.split(":").pop() : undefined });   /* v14: o servidor confere os bytes (422 se não bater) */
+    if (k && r.anexo && r.anexo.sha256 && r.anexo.sha256 !== k.split(":").pop()) throw new Error(`${p.f.name} chegou diferente ao servidor (SHA-256 não confere)`);   /* v14: integridade dos anexos (etapa 6 do D6) */
+    if (k && r.anexo) subidos.pôr(k, r.anexo);
     feitos.push(r.anexo);
   }
   E.pendentes = []; desenharPendentes(); return feitos;
@@ -663,7 +681,7 @@ async function enviar() {
   if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
   const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
   E.pedido = { etapa: 2 }; passos();
-  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); acompanhar(p); }
+  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
   catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
 }
 let vigia = null;
@@ -1034,7 +1052,7 @@ else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null");
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v13: toque em “Ampliar sistema” (canto do painel do sistema) ou em “Modos”. Atalhos: Alt+1 a Alt+4, Esc volta. Modo demonstração: dados de exemplo.", 10000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v14: “Comparar versões” (aba, menu Modos ou Alt+V) abre em tela cheia. Modos aprovados da v13 iguais (Alt+1 a Alt+4, Esc volta). Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 </body>

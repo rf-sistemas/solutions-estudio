@@ -23,7 +23,7 @@ body.em-sistema .em-faixa{display:flex;position:fixed;left:0;right:0;top:0;heigh
 .em-faixa button.em-on{background:#fff;color:var(--marinho,#0a2a6b)}
 .em-faixa .em-voltar{background:#fff;color:var(--marinho,#0a2a6b);font-weight:800}
 .em-faixa .em-sep{width:1px;height:26px;background:rgba(255,255,255,.25);margin:0 4px}.em-faixa .em-esp{flex:1}
-.em-faixa.em-curto [data-em-acao="dev"] span,.em-faixa.em-curto [data-em-acao="janela"] span,.em-faixa.em-curto [data-em-acao="cheia"] span,.em-faixa.em-curto [data-em-acao="previa"] span{display:none}
+.em-faixa.em-curto [data-em-acao="dev"] span,.em-faixa.em-curto [data-em-acao="janela"] span,.em-faixa.em-curto [data-em-acao="cheia"] span,.em-faixa.em-curto [data-em-acao="previa"] span,.em-faixa.em-curto [data-em-acao="cmp"] span{display:none}
 @media (max-width:700px){.em-faixa [data-aba] span{display:none}}
 @media (pointer:coarse){body.em-sistema{--em-faixa:56px}.em-faixa button{height:44px;min-width:44px}.em-ampliar,.em-modos{height:40px}.em-menu button{min-height:48px}}
 body.em-sistema .top,body.em-sistema .lado,body.em-sistema .chatcol,body.em-sistema .ep-camada,body.em-sistema .em-grupo{display:none!important}

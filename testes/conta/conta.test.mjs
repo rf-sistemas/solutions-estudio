@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { join, extname } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { chromium } from "/opt/npm-tools/node_modules/playwright/index.mjs";
+const { chromium } = await import(process.env.PLAYWRIGHT || ["/opt/npm-tools/node_modules/playwright/index.mjs", "/opt/node-tools/node_modules/playwright/index.mjs"].find(existsSync));   // v14: acha o Playwright nos dois lugares
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const SDK_JS = process.env.SDK_JS; if (!SDK_JS || !existsSync(SDK_JS)) throw new Error("defina SDK_JS");
@@ -242,7 +242,7 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
 
 test("PS-17 identificação: SOL v13 (série inteira, N-1; v11 = painéis, v12 = integração visual, v13 = modos de visualização; v10 reservada ao D1), hml 8.1 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="13"/); assert.match(idx, /versao: 13, data: "2026-12-20"/);
+  assert.match(idx, /rf-versao" content="14"/); assert.match(idx, /versao: 14, data: "2026-12-20"/);
   assert.match(hml, /rf-versao" content="hml 8.1"/); assert.match(hml, /versao: "hml 8.1"/);
   assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
 });
