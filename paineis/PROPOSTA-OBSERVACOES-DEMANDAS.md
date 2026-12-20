@@ -65,3 +65,19 @@ Regras:
 - **[R-3]** uma demanda por pedido de ajuste (proposta) ou uma por observação.
 - **[R-4]** começar pela fase O-1 depois da publicação da v14.
 - O formato depende do **pacote definitivo da etapa 7 do D6**; se o D6 mudar `observacoes()`, este documento acompanha.
+
+## 6. Decisões da coordenação (20/12, 22:56Z) e divisão do trabalho
+
+| Decisão | Texto |
+|---|---|
+| R-1 | destino: **Joana pelo MCP**, com distribuição posterior pelo Maestro (`estudio_encaminhar` → tarefa PTS) |
+| R-2 | transcrição **local pela IA própria**, com consentimento e sem API paga |
+| R-3 | **uma demanda por pedido de ajuste**, com observações numeradas individualmente |
+| R-4 | começar O-1 e O-2 **em laboratório** |
+
+**Sem duplicar:** o núcleo de O-1/O-2 já está em laboratório na **etapa 8 do D6** (`claude/d6-etapa8-demandas` @39ef4ca:
+`demandas/demandas-core.js`, uma demanda por ajuste com observações numeradas, transcrição pela IAP só com consentimento, custo 0,
+guia `demandas/INTEGRACAO-D4-D7.md`). O formato `sol.demanda-obs/1` da seção 2 fica **substituído** pelo do D6.
+Parte do D7, já feita em laboratório: o **destino R-1 dentro do Estúdio** — a conversa com a Joana pelo canal do D4 v4, ida e volta
+(ramo `claude/d7-joana-estudio`, 13/13). Próximo passo do D7: aplicar a ponte e o patch de 1 linha que o D6 entregar para a etapa 8,
+com `data-revisores="renato.couto"`, e rodar o ensaio, como nas etapas 3–7.
