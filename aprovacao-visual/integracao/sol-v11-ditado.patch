@@ -1,0 +1,34 @@
+--- a/index.html
++++ b/index.html
+@@ -273,6 +273,7 @@
+ <script src="paineis/estudio-paineis.js"></script>
+ <script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+ <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
++<script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 11, data: "2026-12-20" };
+@@ -670,20 +671,10 @@
+   }, 4000);
+ }
+ function telaConversaAbas() { $("abas")?.querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === E.aba)); desenharAba(); }
+-/* voz: ditado do navegador (sem custo, sem servidor). Onde o navegador não tem, o botão fica desligado com o motivo. */
++/* voz: ditado com privacidade (D6 · Demanda 20 · apontamento do D4 49e7e84): desligado por padrão, reconhecimento local primeiro, aviso e consentimento antes de qualquer processamento externo. Gravar áudio é outra função e não muda. */
+ function ligarVoz() {
+-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("tMic");
+-  if (!SR) { b.disabled = true; b.title = "Este navegador não oferece ditado. Use o microfone do teclado do celular ou o Chrome."; return; }
+-  let rec = null;
+-  b.onclick = () => {
+-    if (rec) { rec.stop(); return; }
+-    rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = true;
+-    const base = $("txt").value ? $("txt").value + " " : "";
+-    rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; $("txt").value = base + t; $("txt").oninput(); };
+-    rec.onerror = (e) => aviso("Microfone: " + (e.error === "not-allowed" ? "permita o uso do microfone no navegador." : e.error));
+-    rec.onend = () => { b.classList.remove("grav"); rec = null; };
+-    rec.start(); b.classList.add("grav"); aviso("Pode falar. Toque de novo no microfone para parar.");
+-  };
++  if (window.DitadoPrivado) return DitadoPrivado.ligar($("tMic"), { campo: () => $("txt"), aviso });
++  const b = $("tMic"); b.disabled = true; b.title = "Ditado indisponível nesta versão.";
+ }
+ async function verAnexo(id) {
+   try {

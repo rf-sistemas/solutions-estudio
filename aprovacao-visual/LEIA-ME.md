@@ -1,6 +1,8 @@
 # Prévia e aprovação visual · Demanda nº 20 (D6, 20/12/2026)
 
-**Etapas 1 a 4 e complemento APROVADOS pelo Renato em 20/12/2026 para integração e testes. Código definitivo: commit `1922bd5`.** Instruções de integração para D7 e D8: **`INTEGRACAO.md`** (guia único; substitui `ENTREGA-D7.md`). Testes reais pendentes: **`PENDENCIAS.md`** (P-01 e P-02). O D6 não altera o `index.html`.
+**Etapas 1 a 4 e complemento APROVADOS pelo Renato em 20/12/2026 para integração e testes. Código definitivo: commit `1922bd5`.** Instruções de integração para D7 e D8: **`INTEGRACAO.md`** (guia único; substitui `ENTREGA-D7.md`). Testes reais pendentes: **`PENDENCIAS.md`** (P-01, P-02 e P-03). O D6 não altera o `index.html`.
+
+**Delta posterior: privacidade do ditado** (apontamento do D4 `49e7e84`): `ditado/` + `integracao/sol-v11-ditado.patch`, aplicado pelo D7 depois dos dois patches anteriores. Ver `INTEGRACAO.md`, seção 10.
 
 Protótipo navegável para ver, marcar, pedir ajustes e aprovar telas dentro do Solutions Estúdio. **Só dados fictícios. Nada aplicado, implantado, publicado ou gravado no banco.** Aprovação visual não autoriza publicação.
 
@@ -62,3 +64,10 @@ Papéis fictícios: **Ana** (revisora: marca, comenta e decide), **Bruno** (dese
 Protótipo em `captura/` (ver `captura/LEIA-ME.md`): abre o sistema dentro do Estúdio, alterna navegar/desenhar, captura a tela ou uma região,
 manda direto para a marcação, monta o pedido com imagem, texto e áudio, detecta projeto e versão e cai no print quando o navegador bloqueia.
 Testes: `node --test teste/captura.test.cjs` e `node teste/captura-e2e.mjs`.
+
+## Delta · ditado com privacidade (apontamento do D4)
+
+`ditado/ditado-privado.js` substitui o ditado direto do microfone da conversa: desligado por padrão, reconhecimento no próprio aparelho
+primeiro, aviso e consentimento antes de qualquer envio da voz ao serviço do navegador. A gravação de áudio não muda.
+Demonstração com navegador simulado: `ditado/demonstracao.html?sim=available|downloadable|unavailable|nenhum`. Testes: `teste/ditado.test.cjs`,
+`teste/ditado-e2e.mjs`, mutações M39–M46. Integração: `INTEGRACAO.md`, seção 10.

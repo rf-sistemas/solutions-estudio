@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions · Ditado com privacidade (demonstração)</title>
+<style>
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto)}
+.top{background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top b{font-size:16px}.top small{opacity:.8}
+.top select{margin-left:auto;min-height:40px;border-radius:10px;border:0;padding:0 10px;font:600 13px "Segoe UI",Inter,Arial,sans-serif}
+main{max-width:760px;margin:18px auto;padding:0 14px}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:16px;margin-bottom:14px}
+.cartao h3{margin:0 0 8px;font-size:15px}.cartao p,.cartao li{font-size:14px;line-height:1.5;color:var(--cinza)}
+.caixa{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:10px}
+textarea{width:100%;border:0;resize:vertical;min-height:70px;font:15px/1.5 "Segoe UI",Inter,Arial,sans-serif;outline:none;color:var(--texto)}
+.barra{display:flex;gap:8px;align-items:center}
+.ferr{width:44px;height:44px;border-radius:12px;border:1px solid var(--borda);background:#fff;cursor:pointer;display:grid;place-items:center;color:var(--texto)}
+.ferr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ferr:disabled{opacity:.4;cursor:not-allowed}
+.ferr.grav{background:#ffe3e3;border-color:#e5484d;color:#c62828}
+.ferr[data-ditado="desligado"]{color:var(--cinza)}
+.estado{margin-left:auto;font-size:12px;color:var(--cinza)}
+#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--noite);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:none;max-width:92vw}
+</style>
+</head>
+<body>
+<div class="top"><b>Solutions · Ditado com privacidade</b><small>demonstração do D6 · dados fictícios · nada é enviado</small>
+  <select id="sim" title="Simular o navegador (só nesta demonstração)">
+    <option value="">Navegador real</option>
+    <option value="available">Simular: reconhece no aparelho</option>
+    <option value="downloadable">Simular: pacote de voz para baixar</option>
+    <option value="unavailable">Simular: só serviço externo</option>
+    <option value="nenhum">Simular: navegador sem ditado</option>
+  </select>
+</div>
+<main>
+  <div class="cartao">
+    <h3>Como fica o microfone da conversa</h3>
+    <ul>
+      <li>Vem <b>desligado</b>. No primeiro toque, explica e pergunta se quer ligar.</li>
+      <li>Se o aparelho reconhece a voz sozinho, usa isso primeiro (nada sai do aparelho).</li>
+      <li>Se só houver serviço externo, avisa <b>antes</b> e só dita com o seu consentimento (só desta vez ou sempre neste aparelho).</li>
+      <li>Toque e segure (ou botão direito) no microfone: opções para retirar a autorização ou desligar.</li>
+      <li>“Gravar áudio” nas abas de marcação e de captura é outra função e não muda.</li>
+    </ul>
+  </div>
+  <div class="caixa">
+    <textarea id="txt" placeholder="Escreva o pedido de melhoria… (ou toque no microfone)"></textarea>
+    <div class="barra">
+      <button class="ferr" id="tMic" title="Falar (entrada por voz)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <span class="estado" id="estado"></span>
+    </div>
+  </div>
+</main>
+<div id="aviso"></div>
+<script>
+/* Simulação SÓ desta demonstração (o Estúdio usa o navegador real): ?sim=available|downloadable|unavailable|nenhum */
+(function () {
+  const sim = new URLSearchParams(location.search).get("sim");
+  document.getElementById("sim").value = sim || "";
+  document.getElementById("sim").onchange = (e) => { const u = new URL(location.href); e.target.value ? u.searchParams.set("sim", e.target.value) : u.searchParams.delete("sim"); location.href = u.href; };
+  if (!sim) return;
+  if (sim === "nenhum") { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; return; }
+  let estado = sim;
+  class SRSimulado {
+    constructor() { this.processLocally = false; }
+    start() { setTimeout(() => this.onresult && this.onresult({ results: [[{ transcript: this.processLocally ? "Texto ditado no próprio aparelho (simulado)." : "Texto ditado pelo serviço externo (simulado)." }]] }), 400); }
+    stop() { this.onend && this.onend(); }
+  }
+  SRSimulado.available = async () => estado;
+  SRSimulado.install = async () => { await new Promise((r) => setTimeout(r, 600)); estado = "available"; return true; };
+  window.SpeechRecognition = SRSimulado; window.webkitSpeechRecognition = SRSimulado;
+})();
+</script>
+<script src="ditado-privado.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => (a.style.display = "none"), 3800); }
+DitadoPrivado.ligar($("tMic"), { campo: () => $("txt"), aviso });
+setInterval(() => { const e = DitadoPrivado.estado; $("estado").textContent = `Ditado ${e.ligado ? "ligado" : "desligado"} · externo ${e.consentimento ? "autorizado sempre" : e.sessao ? "autorizado nesta sessão" : "não autorizado"}${e.gravando ? " · ouvindo (" + e.processamento + ")" : ""}`; }, 300);
+</script>
+</body>
+</html>
