@@ -1,0 +1,37 @@
+// Gera a PRÉVIA navegável dos painéis a partir do index.html ATUAL do Estúdio, sem alterá-lo.
+// A prévia abre direto no modo demonstração (dados de exemplo, nada é gravado) com o componente ligado.
+// Uso: node paineis/gerar-previa.mjs                 → paineis/previa.html (servir a raiz do repositório e abrir /paineis/previa.html)
+//      node paineis/gerar-previa.mjs --pacote <pasta> → pasta autônoma (index.html + marca/ + scripts) para publicar a prévia
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+
+const RAIZ = new URL("../", import.meta.url).pathname;
+const i = process.argv.indexOf("--pacote"), pacote = i > 0 ? process.argv[i + 1] : null;
+const pre = pacote ? "" : "../";
+let html = readFileSync(join(RAIZ, "index.html"), "utf8");
+
+const injetar = (antes, texto) => { if (!html.includes(antes)) throw new Error("âncora não encontrada: " + antes); html = html.replace(antes, texto + antes); };
+// 1) estilo do componente (depois do estilo do Estúdio)
+injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
+// 2) caminhos relativos dos recursos do Estúdio
+if (pre) html = html.replace(/(src|href)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html)/g, `$1="${pre}$2`);
+// 3) componente + entrada automática no modo demonstração (só na prévia)
+injetar("</body>", `<script src="${pre}paineis/estudio-paineis.js"></script>
+<script>
+/* PRÉVIA da Demanda 20 (D7): não é o Estúdio publicado. Modo demonstração, dados de exemplo, nada é gravado no banco. */
+(function () {
+  const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
+  document.getElementById("lDemo").click();
+  EstudioPaineis.iniciar({ usuario: u });
+  setTimeout(() => window.aviso && aviso("Prévia dos painéis: arraste as divisórias; use os botões no canto de cada painel para ocultar, maximizar ou restaurar o padrão.", 9000), 400);
+})();
+</script>
+`);
+html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia dos painéis (Demanda 20)</title>");
+
+if (!pacote) { writeFileSync(join(RAIZ, "paineis/previa.html"), html); console.log("paineis/previa.html"); }
+else {
+  const cp = (rel) => { mkdirSync(dirname(join(pacote, rel)), { recursive: true }); copyFileSync(join(RAIZ, rel), join(pacote, rel)); };
+  ["marca/simbolo.png", "marca/solutions.png", "conta.js", "ia/cliente-ia-solutions.js", "paineis/estudio-paineis.css", "paineis/estudio-paineis.js"].forEach(cp);
+  writeFileSync(join(pacote, "index.html"), html); console.log(pacote + "/index.html");
+}
