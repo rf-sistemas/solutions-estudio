@@ -1,0 +1,468 @@
+{
+ "semente": 20,
+ "dia": "2027-01-11",
+ "cambio": 5.7,
+ "resultados": [
+  {
+   "funcionarios": 1,
+   "variante": "Z_so_sonnet",
+   "semente": 20,
+   "tarefas": 24,
+   "propria": 0,
+   "paga": 23,
+   "impedimentos": 1,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 1
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 3534580,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 3534580,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 23,
+     "total_brl_micro": 3534580
+    }
+   ]
+  },
+  {
+   "funcionarios": 5,
+   "variante": "Z_so_sonnet",
+   "semente": 20,
+   "tarefas": 120,
+   "propria": 0,
+   "paga": 112,
+   "impedimentos": 8,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 8
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 19633259,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 19633259,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 112,
+     "total_brl_micro": 19633259
+    }
+   ]
+  },
+  {
+   "funcionarios": 10,
+   "variante": "Z_so_sonnet",
+   "semente": 20,
+   "tarefas": 240,
+   "propria": 0,
+   "paga": 212,
+   "impedimentos": 28,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 21,
+    "limite: limite D-TOT (demanda DEM-iap-# total): R$ # gastos + R$ # reservados + até R$ # passaria ": 4,
+    "limite: limite IA-SONNET-DIA (ia claude-sonnet-#-# dia): R$ # gastos + R$ # reservados + até R$ # ": 2,
+    "limite: limite F-DIA (funcionario func-# dia): R$ # gastos + R$ # reservados + até R$ # passaria d": 1
+   },
+   "pico_simultaneo": 3,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 41264690,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 41264690,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 6,
+   "bloqueios_por_limite": 7,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 212,
+     "total_brl_micro": 41264690
+    }
+   ]
+  },
+  {
+   "funcionarios": 1,
+   "variante": "A_sem_iap",
+   "semente": 20,
+   "tarefas": 24,
+   "propria": 0,
+   "paga": 23,
+   "impedimentos": 1,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 1
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 2744071,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 2744071,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 3,
+     "total_brl_micro": 2187935
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 20,
+     "total_brl_micro": 556136
+    }
+   ]
+  },
+  {
+   "funcionarios": 5,
+   "variante": "A_sem_iap",
+   "semente": 20,
+   "tarefas": 120,
+   "propria": 0,
+   "paga": 112,
+   "impedimentos": 8,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 8
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 15853842,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 15853842,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 12,
+     "total_brl_micro": 13206756
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 100,
+     "total_brl_micro": 2647086
+    }
+   ]
+  },
+  {
+   "funcionarios": 10,
+   "variante": "A_sem_iap",
+   "semente": 20,
+   "tarefas": 240,
+   "propria": 0,
+   "paga": 214,
+   "impedimentos": 26,
+   "motivos_impedimento": {
+    "seleção: dado sensível: só IA própria local (R-PTS-#)": 21,
+    "limite: limite D-TOT (demanda DEM-iap-# total): R$ # gastos + R$ # reservados + até R$ # passaria ": 4,
+    "limite: limite F-DIA (funcionario func-# dia): R$ # gastos + R$ # reservados + até R$ # passaria d": 1
+   },
+   "pico_simultaneo": 3,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 0,
+   "api_brl_micro": 37463212,
+   "energia_brl_micro": 0,
+   "infra_brl_micro": 0,
+   "total_brl_micro": 37463212,
+   "economia_estimada_micro": 0,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 0,
+   "alertas": 3,
+   "bloqueios_por_limite": 5,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 29,
+     "total_brl_micro": 32261328
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 185,
+     "total_brl_micro": 5201884
+    }
+   ]
+  },
+  {
+   "funcionarios": 1,
+   "variante": "B_iap_hipotese",
+   "semente": 20,
+   "tarefas": 24,
+   "propria": 16,
+   "paga": 8,
+   "impedimentos": 0,
+   "motivos_impedimento": {},
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 31,
+   "api_brl_micro": 2493532,
+   "energia_brl_micro": 9829,
+   "infra_brl_micro": 108522,
+   "total_brl_micro": 2611883,
+   "economia_estimada_micro": 132188,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 240710,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 3,
+     "total_brl_micro": 2187935
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 5,
+     "total_brl_micro": 305597
+    },
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 16,
+     "total_brl_micro": 118351
+    }
+   ]
+  },
+  {
+   "funcionarios": 5,
+   "variante": "B_iap_hipotese",
+   "semente": 20,
+   "tarefas": 120,
+   "propria": 74,
+   "paga": 46,
+   "impedimentos": 0,
+   "motivos_impedimento": {},
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 48,
+   "api_brl_micro": 15062540,
+   "energia_brl_micro": 32903,
+   "infra_brl_micro": 363259,
+   "total_brl_micro": 15458702,
+   "economia_estimada_micro": 395140,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 758399,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 12,
+     "total_brl_micro": 13206756
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 34,
+     "total_brl_micro": 1855784
+    },
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 74,
+     "total_brl_micro": 396162
+    }
+   ]
+  },
+  {
+   "funcionarios": 10,
+   "variante": "B_iap_hipotese",
+   "semente": 20,
+   "tarefas": 240,
+   "propria": 143,
+   "paga": 92,
+   "impedimentos": 5,
+   "motivos_impedimento": {
+    "limite: limite D-TOT (demanda DEM-iap-# total): R$ # gastos + R$ # reservados + até R$ # passaria ": 4,
+    "limite: limite F-DIA (funcionario func-# dia): R$ # gastos + R$ # reservados + até R$ # passaria d": 1
+   },
+   "pico_simultaneo": 4,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 97,
+   "api_brl_micro": 35684829,
+   "energia_brl_micro": 76571,
+   "infra_brl_micro": 845453,
+   "total_brl_micro": 36606853,
+   "economia_estimada_micro": 856359,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 1701812,
+   "alertas": 3,
+   "bloqueios_por_limite": 5,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "claude-sonnet-5-5",
+     "chamadas": 29,
+     "total_brl_micro": 32261328
+    },
+    {
+     "ia": "gpt-5.4-mini",
+     "chamadas": 63,
+     "total_brl_micro": 3423501
+    },
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 143,
+     "total_brl_micro": 922024
+    }
+   ]
+  },
+  {
+   "funcionarios": 1,
+   "variante": "C_sem_pago",
+   "semente": 20,
+   "tarefas": 24,
+   "propria": 16,
+   "paga": 0,
+   "impedimentos": 8,
+   "motivos_impedimento": {
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto iap": 4,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto mr": 3,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto sol": 1
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 31,
+   "api_brl_micro": 0,
+   "energia_brl_micro": 9829,
+   "infra_brl_micro": 108522,
+   "total_brl_micro": 118351,
+   "economia_estimada_micro": 132188,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 240710,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 16,
+     "total_brl_micro": 118351
+    }
+   ]
+  },
+  {
+   "funcionarios": 5,
+   "variante": "C_sem_pago",
+   "semente": 20,
+   "tarefas": 120,
+   "propria": 74,
+   "paga": 0,
+   "impedimentos": 46,
+   "motivos_impedimento": {
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto sol": 23,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto iap": 13,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto mr": 10
+   },
+   "pico_simultaneo": 2,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 48,
+   "api_brl_micro": 0,
+   "energia_brl_micro": 32903,
+   "infra_brl_micro": 363259,
+   "total_brl_micro": 396162,
+   "economia_estimada_micro": 395140,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 758399,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 74,
+     "total_brl_micro": 396162
+    }
+   ]
+  },
+  {
+   "funcionarios": 10,
+   "variante": "C_sem_pago",
+   "semente": 20,
+   "tarefas": 240,
+   "propria": 143,
+   "paga": 0,
+   "impedimentos": 97,
+   "motivos_impedimento": {
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto iap": 38,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto mr": 24,
+    "autorização: sem autorização do Renato para func-# usar claude-sonnet-#-# no projeto sol": 35
+   },
+   "pico_simultaneo": 3,
+   "espera_local_p50_s": 0,
+   "espera_local_max_s": 97,
+   "api_brl_micro": 0,
+   "energia_brl_micro": 76571,
+   "infra_brl_micro": 845453,
+   "total_brl_micro": 922024,
+   "economia_estimada_micro": 856359,
+   "economia_comprovada_micro": 0,
+   "economia_marginal_micro": 1701812,
+   "alertas": 0,
+   "bloqueios_por_limite": 0,
+   "estouros": [],
+   "painel_valido": [],
+   "livro_ok": true,
+   "por_ia": [
+    {
+     "ia": "iap-qwen2.5-1.5b",
+     "chamadas": 143,
+     "total_brl_micro": 922024
+    }
+   ]
+  }
+ ]
+}
