@@ -1,4 +1,8 @@
-# Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — 3ª missão (sobre 2ª missão e complemento)
+# Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
+
+**v4 (segurança final do canal):** resolve o parecer D3 966e5eb (N-1, N-2, V-1, B-1) e, no lado do D4, o D5 1dacd07 (G-3, G-5, G-10).
+Prepara AUTORIZA-IA/1 sem a gestão financeira. Decisão da coordenação: **Motor Claude e chaves preservados** (o passo "retirar a chave"
+saiu do roteiro). Ver `SEGURANCA-FINAL-CANAL.md` (o delta para auditoria) e `pacote-1a-utilizacao/ROTEIRO.md` (roteiro novo).
 
 Ramo exclusivo `claude/d4-joana-estudio-maestro` do `rf-sistemas/solutions-estudio` (base 51e61a1). Pasta única `joana-estudio-d4/`.
 1ª missão: c047563. **2ª missão (este commit):** resolve o parecer independente do D5 (@a6a8300, achados A-1 a A-16) e compatibiliza com
@@ -15,6 +19,7 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `SEGURANCA-FINAL-CANAL.md` | **v4:** N-1, N-2, V-1, B-1 (D3 966e5eb), G-3/G-5/G-10 (D5 1dacd07, lado D4), AUTORIZA-IA/1, roteiro sem retirar chaves, defeito do harness de mutações |
 | `TERCEIRA-MISSAO-RESOLUCAO.md` | **3ª missão:** I-1..I-5, M-1..M-4, B-1..B-4 do D3 0281c11, SOL v12, ordem de implantação, testes |
 | `pacote-1a-utilizacao/` | **pacote único** da 1ª utilização assistida: roteiro, SQL, bucket, cadastro, wrapper do Motor, encerramento, volta, MANIFESTO.sha256 |
 | `RESOLUCAO-ACHADOS-D5.md` | matriz A-1…A-16: o que mudou, onde e qual teste prova |
@@ -30,7 +35,9 @@ Nenhum arquivo fora desta pasta foi alterado.
 | `rota/estudio-joana.ts` | rota HTTP: solicitante do login, lista fechada, upload de anexos (membro antes de gravar, tipo pelo conteúdo, SHA-256 do servidor) |
 | `adaptador/canal-joana-d4.mjs` | adaptador real do D8 (`estado`/`enviar`/`novidades` + `ligarTrabalho`), `deMensagemD6` e `dePedidoCapturaD6` (captura do D6 1922bd5: print, recorte marcado, áudio) |
 | `mcp/joana-estudio.ts` + `mcp/integracao-mcp-v16-5e13325.patch` | ferramentas da Joana: caixa, pedido, responder, **encaminhar**, **anexo** — patch para a v16 5e13325 (o antigo `integracao-mcp-v16.patch` é para e68da73) |
-| `motor/guarda-motor.ts` + `implantacao/estudio-motor/` | guarda v3: Motor bloqueado por padrão; passkey do Renato conferida com a chave fixada (custódia) antes de consumir; consumo só depois das chaves e do 409. `implantacao/estudio-motor/index.ts` = implantado 59075ff + 6 linhas |
+| `motor/guarda-motor.ts` + `implantacao/estudio-motor/` | guarda v4: Motor bloqueado por padrão; passkey do Renato conferida com a chave fixada (custódia) antes de consumir; limites pelo corpo assinado (N-2); `continuar` guardado (N-1); mesmo uso não repete (G-5). `implantacao/estudio-motor/index.ts` = implantado 59075ff + 8 linhas |
+| `rota/conferir-cadastro.ts` | **v4 (B-1):** a rota confere a passkey de todas as linhas de cadastro da pessoa com a chave fixada (falha fechada) |
+| `assinatura/` | **v4:** tela de assinatura do Renato (cadastro, ciência, Motor Claude por pedido e texto) + `corpos.mjs`; NÃO publicada |
 | `demo/ciclo-completo.mjs` | ciclo completo, do pedido à devolução ao solicitante |
 
 ## Como rodar (Postgres 16 descartável, só socket local)
@@ -41,8 +48,8 @@ D4_EVIDENCIAS=1 bash joana-estudio-d4/testes/rodar.sh   # só assim grava eviden
 ```
 O commit 5e13325 (`git fetch origin claude/d1-v16-prot`) ou, na falta, e68da73 precisa estar no clone; sem eles as rodadas v16 são puladas.
 `compat.test.mjs` precisa de d65ff96 (D8) e 1922bd5 (D6) no clone; sem eles X01/X02 são pulados.
-Suítes: `banco` (17), `novos` (10), `contraprovas` (15, cenários L01–L15 do D5), `terceira` (8: T01–T08, achados do D3 0281c11), `componentes` (23), `compat` (2: D8 e D6 reais), `ciclo` (3: base, v16, v16 sem gatilho).
-O cadastro fictício (`testes/apoio/20_acessos_ficticios.sql`) entra depois da proposta: sem ele ninguém entra (I-3).
+Suítes: `banco` (17), `novos` (10), `contraprovas` (15, cenários L01–L15 do D5), `terceira` (8: T01–T08, achados do D3 0281c11), `quarta` (12: Q01–Q12, v4; total v4 = 214/214 nos 3 bancos; mutações 113/113 com 2 controles vivos), `componentes` (23), `compat` (2: D8 e D6 reais), `ciclo` (3: base, v16, v16 sem gatilho).
+O cadastro fictício entra depois da proposta (v4: `testes/apoio/acessos-ficticios.mjs`, ASSINADO pela passkey fictícia de teste, determinística): sem ele ninguém entra (I-3, B-1).
 Complemento de compatibilidade: `COMPLEMENTO-COMPATIBILIDADE.md`; implantação e reversão: `IMPLANTACAO-E-REVERSAO.md`.
 
 ## Volta

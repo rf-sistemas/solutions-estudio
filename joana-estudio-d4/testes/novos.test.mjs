@@ -39,7 +39,7 @@ test("N01 Motor: consumir_motor libera só o protocolo + projeto + texto autoriz
 test("N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos", () => {
   const r = reg(), texto = "Outro pedido ao Motor (fictício)";
   b.autorizarMotor(r.protocolo, "teste", texto, { usos: 3, horas: 2 });
-  b.run(`update estudio_joana.autorizacoes_motor set expira_em = now() - interval '1 second' where protocolo='${r.protocolo}'`, false);
+  b.run(`set session_replication_role = replica; update estudio_joana.autorizacoes_motor set expira_em = now() - interval '1 second' where protocolo='${r.protocolo}'`, false);   // v4 (N-2): só o DONO do banco, desligando a proteção, consegue simular o vencimento
   assert.equal(b.rpc("consumir_motor", { protocolo: r.protocolo, projeto: "teste", texto, uso: uso() }).pode, false);   // venceu
   b.autorizarMotor(r.protocolo, "teste", texto, { usos: 1, em: new Date(Date.now() - 1000).toISOString() });
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).restante, 1);

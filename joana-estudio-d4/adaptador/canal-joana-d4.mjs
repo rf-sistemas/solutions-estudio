@@ -10,6 +10,10 @@
 // Anexos do D8 ({nome,tipo,tamanho,sha256,print?}): o conteúdo sai do aparelho (lerAnexo, injetado) para /estudio/v1/anexos e o
 // SHA-256 devolvido pelo servidor tem de ser o mesmo. Mensagens do D6 (imagem marcada, áudio): deMensagemD6() transforma em anexos.
 // Nada aqui conhece o Motor pago.
+// v4 (segurança final, D5 1dacd07 no lado do D4): G-3 a mensagem do D6 no formato que ele entrega à SOL ({mensagem, texto, imagem, audio,
+// duracao, hash_marcada}, data URL soltos) também é aceita; imagem/áudio que não dá para ler = 422, NUNCA descarte em silêncio.
+// G-10 o hash do D6 ("sha256:" sobre o TEXTO do data URL) é conferido aqui contra o próprio data URL e o SHA-256 dos BYTES é calculado no
+// aparelho e conferido com o que o servidor gravou (409 se diferir). Campos internos (_dataurl, _hash_d6) nunca vão ao servidor.
 
 export const CONTRATO = "sol.canal-joana/1";
 const RE_CHAVE = /^[A-Za-z0-9_-]{8,80}$/;
@@ -18,6 +22,13 @@ const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 const falha = (codigo, erro) => Object.assign(new Error(erro), { codigo, ...(codigo === 0 ? { offline: true } : {}) });
 const TEXTO_RETORNO = { andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
+
+const bytesDe64 = (b64) => { const t = atob(b64); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+/** SHA-256 (hex) dos BYTES de um conteúdo em base64 — o mesmo que o servidor calcula e grava (G-10) */
+export const hashDosBytes = async (b64) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", bytesDe64(b64))));
+/** SHA-256 (hex) do TEXTO de um data URL — o que o D6 chama de hash_marcada/hash_original (G-10) */
+export const hashDoDataUrl = (u) => sha256txt(String(u));
+const hashD6 = (h) => { const x = String(h || "").replace(/^sha256:/, ""); return /^[0-9a-f]{64}$/.test(x) ? x : null; };
 
 /** data URL → { tipo, dados(base64) } */
 export function deDataUrl(u) {
@@ -34,14 +45,32 @@ export function deDataUrl(u) {
 export function deMensagemD6(msg, pacote, { transcricao } = {}) {
   if (!msg || typeof msg !== "object") throw falha(422, "mensagem do D6 ilegível");
   const anexos = [];
+  // G-3 (v4): formato que o D6 entrega à SOL (prototipo avisarHost("mensagem", …)): imagem e áudio como data URL soltos
+  if (typeof msg.imagem === "string" || msg.imagem != null && !msg.envio) {
+    const d = deDataUrl(msg.imagem);
+    if (!d) throw falha(422, "imagem marcada do D6 ilegível (data URL esperado); nada foi enviado");
+    const ho = hashD6(msg.hash_original), hm = hashD6(msg.hash_marcada);
+    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados,
+      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm, _dataurl: String(msg.imagem) } : {}) });
+  }
+  if (typeof msg.audio === "string") {
+    const d = deDataUrl(msg.audio);
+    if (!d) throw falha(422, "áudio do D6 ilegível (data URL esperado); nada foi enviado");
+    anexos.push({ nome: `audio-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "audio",
+      duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(msg.duracao) || 1))), ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) });
+  }
+  if (msg.audio != null && typeof msg.audio !== "string" && (typeof msg.audio !== "object" || typeof msg.audio.dados !== "string"))
+    throw falha(422, "áudio do D6 sem conteúdo (ref: sem dados); nada foi enviado");   // G-3: nunca some em silêncio
   if (msg.envio) {
     const e = (pacote?.envios || []).find((x) => x.id === msg.envio);
     const d = e && deDataUrl(e.imagem);
     if (!d) throw falha(422, "imagem marcada sem conteúdo (gere o pacote do D6 com imagens)");
     const ho = String(e.hash_original || "").replace(/^sha256:/, "");
-    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(e.id)}.png`.slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "imagem_marcada", ...( /^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}) });
+    const hm = hashD6(e.hash_marcada);
+    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(e.id)}.png`.slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "imagem_marcada", ...( /^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
+      ...(hm ? { _hash_d6: hm, _dataurl: String(e.imagem) } : {}) });
   }
-  if (msg.audio && typeof msg.audio.dados === "string") {
+  if (msg.audio && typeof msg.audio === "object" && typeof msg.audio.dados === "string") {
     const d = deDataUrl(msg.audio.dados);
     if (!d) throw falha(422, "áudio do D6 ilegível (ref: sem dados)");
     anexos.push({ nome: `audio-${String(msg.id)}.${d.tipo.split("/")[1]}`, tipo: d.tipo, dados: d.dados, origem: "audio",
@@ -65,8 +94,9 @@ export function dePedidoCapturaD6(p, { transcricao } = {}) {
     const nome = (String(a.nome || a.tipo || "anexo").replace(/[^\wÀ-ú .-]/g, "").slice(0, 150) || "anexo") + "-" + (i + 1) + "." + ext;
     if (a.tipo === "audio") return { nome, tipo: d.tipo, dados: d.dados, origem: "audio", duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(a.duracao) || 1))),
       ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) };
-    const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, "");
-    return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}) };
+    const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, ""), h6 = hashD6(a.hash);
+    return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
+      ...(h6 ? { _hash_d6: h6, _dataurl: String(a.dados) } : {}) };
   });
   const ref = [p.projeto && "projeto " + p.projeto, p.versao && "versão " + p.versao].filter(Boolean).join(", ");
   const texto = (String(p.texto || "").trim() || "Pedido com " + (anexos.some((a) => a.origem === "audio") ? "áudio" : "imagem") + " (captura do D6).") + (ref ? ` [${ref}]` : "");
@@ -86,7 +116,11 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     return r.ok ? "assincrono" : "indisponivel";
   }
 
-  async function subir(projeto, a) {
+  async function subir(projeto, a0) {
+    const { _hash_d6, _dataurl, ...a } = a0;   // G-10: campos internos não vão ao servidor
+    if (_hash_d6 && await hashDoDataUrl(_dataurl) !== _hash_d6) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6; nada foi enviado");
+    const local = a.dados ? await hashDosBytes(a.dados).catch(() => null) : null;
+    if (a.dados && !local) throw falha(422, "conteúdo de " + a.nome + " ilegível (base64)");
     let corpo = a;
     if (!a.dados) {   // anexo do D8: o conteúdo está no aparelho
       if (!TIPOS.includes(a.tipo)) throw falha(415, "tipo de anexo não aceito: " + a.tipo);
@@ -97,6 +131,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     const r = await cliente.enviarAnexo({ projeto, ...corpo });
     if (!r.ok) throw falha(r.status, r.erro);
     if (a.sha256 && r.anexo.sha256 !== a.sha256) throw falha(409, "o servidor calculou outro SHA-256 para " + a.nome + "; nada foi enviado");
+    if (local && r.anexo.sha256 !== local) throw falha(409, "o servidor gravou outro SHA-256 (bytes) para " + a.nome + "; a mensagem não foi enviada");
     return r.anexo;
   }
 

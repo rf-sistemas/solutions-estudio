@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { criarCliente, escolherCanal } from "../nucleo/cliente-estudio.mjs";
-import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
+import { rotaEstudioJoana as rotaReal } from "../rota/estudio-joana.ts";
+// v4 (B-1): banco FALSO aqui; a conferência do cadastro com passkey é testada em quarta.test.mjs (C-B1*) com o banco descartável
+const rotaEstudioJoana = (m, u, c, us, rpc, ar, cad = async () => null) => rotaReal(m, u, c, us, rpc, ar, cad);
 import { ferramentasJoanaEstudio, idemPadrao } from "../mcp/joana-estudio.ts";
 import { motorPodeReceber, conferirMotor, consumirMotor, CHAVE_RENATO } from "../motor/guarda-motor.ts";
 import { assinarPasskey, outraChave, CHAVE_TESTE } from "./apoio/assinar.mjs";
@@ -263,10 +265,10 @@ test("M03 item 7 estudio_anexo: imagem volta como IMAGEM conferida pelo SHA-256;
   assert.equal(a.content.length, 1); assert.match(a.content[0].text, /trocar a cor do botão/);
 });
 
-test("G01 guarda do Motor v3 (A-2/A-3, M-4, B-2): sem protocolo NUNCA; SOL nunca; passkey conferida com a chave fixada; conferir não consome", async () => {
+test("G01 guarda do Motor v4 (A-2/A-3, M-4, B-2, N-2): sem protocolo NUNCA; SOL nunca; passkey conferida com a chave fixada; conferir não consome", async () => {
   const vistos = [], autoriz = [];
-  const banco = (lista, contrato = "estudio_joana/3") => ({ autorizacoes: async (p) => (autoriz.push(p), { contrato, autorizacoes: lista }),
-    consumir: async (p) => (vistos.push(p), { pode: true, restante: 0 }) });
+  const banco = (lista, contrato = "estudio_joana/4") => ({ autorizacoes: async (p) => (autoriz.push(p), { contrato, autorizacoes: lista.map((a) => ({ usados: 0, ...a })) }),
+    consumir: async (p) => (vistos.push(p), { pode: true, restante: 0, usados: 1 }) });
   const sim = banco([]), cai = { autorizacoes: async () => { throw new Error("x"); }, consumir: async () => ({ pode: true }) };
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x" }, sim)).status, 428);
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", autorizacao_motor: "explicita" }, sim)).status, 428);   // A-3: a marca não vale
@@ -280,8 +282,9 @@ test("G01 guarda do Motor v3 (A-2/A-3, M-4, B-2): sem protocolo NUNCA; SOL nunca
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, sim)).status, 403);     // sem autorização
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, cai)).status, 503);     // banco fora = recusa
   assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, banco([], "estudio_joana/2"))).status, 503);   // SQL antigo = recusa
+  assert.equal((await motorPodeReceber({ projeto: "teste", texto: "x", protocolo: PROT }, banco([], "estudio_joana/3"))).status, 503);   // v3 (sem N-1/N-2) = recusa
   // autorização com corpo certo mas SEM assinatura válida (gravada por quem tem service_role): recusada, nada consumido (M-4)
-  const texto = "gerar relatório", corpo = `ESTUDIO-MOTOR-AUTORIZA/2 ${PROT} teste ${shaHex(Buffer.from(texto))} 1 1 2026-12-20T12:00:00Z`;
+  const texto = "gerar relatório", corpo = `ESTUDIO-MOTOR-AUTORIZA/2 ${PROT} teste ${shaHex(Buffer.from(texto))} 1 1 ${new Date().toISOString()}`;
   const forjada = { id: 7, corpo, assinatura: { ...assinarPasskey(corpo), assinatura: assinarPasskey("outro corpo").assinatura }, restante: 1 };
   assert.equal((await motorPodeReceber({ projeto: "teste", texto, protocolo: PROT }, banco([forjada]), CHAVE_TESTE)).status, 403);
   const deOutro = { id: 8, corpo, assinatura: assinarPasskey(corpo, { chave: outraChave() }), restante: 1 };
@@ -302,15 +305,19 @@ test("G01 guarda do Motor v3 (A-2/A-3, M-4, B-2): sem protocolo NUNCA; SOL nunca
   assert.equal((await consumirMotor(c2, { consumir: async () => { throw new Error("x"); } })).status, 503);
 });
 
-test("G02 Motor implantável (I-1): implantada 59075ff + só 6 linhas da guarda; a guarda vem ANTES das chaves e o consumo DEPOIS do 409 (B-2); chave fixada = custódia", () => {
+test("G02 Motor implantável (I-1, N-1): implantada 59075ff + só 8 linhas da guarda; continuar guardado; a guarda vem ANTES das chaves e o consumo DEPOIS do 409 (B-2); chave fixada = custódia", () => {
   const ix = readFileSync(new URL("../implantacao/estudio-motor/index.ts", import.meta.url), "utf8");
   const p = readFileSync(new URL("../implantacao/estudio-motor/guarda-sobre-59075ff.patch", import.meta.url), "utf8");
-  assert.ok(!/^-(?!--)/m.test(p), "o patch só acrescenta linhas"); assert.equal(p.split("\n").filter((l) => /^\+(?!\+\+)/.test(l)).length, 6);
+  assert.ok(!/^-(?!--)/m.test(p), "o patch só acrescenta linhas"); assert.equal(p.split("\n").filter((l) => /^\+(?!\+\+)/.test(l)).length, 8);
   const i = (t) => { const k = ix.indexOf(t); assert.ok(k > 0, t); return k; };
   assert.ok(i("conferirMotor(b, banco)") < i("if (!CHAVE_IA || !GH)"));
   assert.ok(i("ainda está trabalhando no pedido anterior") < i("consumirMotor(au, banco)"));
   assert.ok(i("consumirMotor(au, banco)") < i('sb.from("pedidos").insert'));
   assert.ok(i("consumirMotor(au, banco)") < i("EdgeRuntime.waitUntil(trabalhar(id))"));
+  assert.ok(i("vincularMotor(uso, id, banco)") < i("EdgeRuntime.waitUntil(trabalhar(id))"));                      // N-1: o uso fica ligado ao pedido do Motor
+  assert.ok(i("conferirContinuacao(") < i("trabalhar(Number(b.pedido), true)"));                                  // N-1: "continuar" passa pela guarda
+  assert.equal(ix.split("trabalhar(").length - 1, 3);
+  assert.ok(ix.includes("if (!c.ok) return J({ erro: c.erro }, c.status); }") && ix.includes("if (!vin.ok) return J({ erro: vin.erro }, vin.status);"));   // as recusas N-1 respondem                                                              // definição + pedido + continuar: nenhum outro caminho
   assert.match(ix, /from "\.\.\/\.\.\/motor\/guarda-motor\.ts"/);
   for (const [c, f] of [["59075ff", "supabase/functions/estudio-motor/index.ts"]]) {
     let orig; try { orig = execSync(`git show ${c}:${f}`, { encoding: "utf8", cwd: fileURLToPath(new URL("../..", import.meta.url)) }); } catch { continue; }

@@ -13,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import { executarCiclo } from "../demo/ciclo-completo.mjs";
 
 const P = process.env.D4_PSQL, SQL = fileURLToPath(new URL("../sql/d4_joana_estudio.sql", import.meta.url));
-const ACESSOS = fileURLToPath(new URL("./apoio/20_acessos_ficticios.sql", import.meta.url));   // 3ª missão: cadastro individual fictício
+const ACESSOS = fileURLToPath(new URL("./apoio/acessos-ficticios.mjs", import.meta.url));   // v4 (B-1): cadastro individual fictício ASSINADO
 const destino = process.env.D4_EVIDENCIAS === "1" ? fileURLToPath(new URL("../evidencias/", import.meta.url)) : mkdtempSync(join(tmpdir(), "d4-ciclo-"));
-const limpo = (db, base) => { execSync(`${P} -q -c "drop database if exists ${db}" -c "create database ${db} template ${base}"`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${SQL}`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${ACESSOS}`); };
+const limpo = (db, base) => { execSync(`${P} -q -c "drop database if exists ${db}" -c "create database ${db} template ${base}"`); execSync(`${P} -d ${db} -q -v ON_ERROR_STOP=1 -f ${SQL}`); execSync(`node ${ACESSOS} | ${P} -d ${db} -q -v ON_ERROR_STOP=1 -f -`); };
 
 async function conferir(db, arquivo) {
   const linhas = []; const r = await executarCiclo((l) => linhas.push(l), db);

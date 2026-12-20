@@ -1,5 +1,5 @@
 -- D4 · Demanda 20 · PASSO 8 — encerramento da 1ª utilização (só LEITURA). Troque <INÍCIO> pela hora de início do teste (ISO, UTC).
-select public.estudio_joana('versao');                                                   -- contrato estudio_joana/3
+select public.estudio_joana('versao');                                                   -- contrato estudio_joana/4
 select public.estudio_joana('conferir_cadeia');                                          -- ok:true
 select count(*) as pedidos_ao_motor from public.pedidos where criado_em > '<INÍCIO>';     -- 0 (nada foi ao Motor pago)
 select count(*) as autorizacoes_motor from estudio_joana.autorizacoes_motor;             -- 0 (o Motor não foi autorizado)

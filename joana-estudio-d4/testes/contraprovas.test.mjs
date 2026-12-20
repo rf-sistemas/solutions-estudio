@@ -95,7 +95,7 @@ test("K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o text
   assert.equal((await motorPodeReceber({ acao: "pedido", protocolo: r.protocolo, projeto: "teste", texto }, consumir, CHAVE_TESTE)).ok, false);   // uso único consumido
   assert.equal(b.run(`select count(*) from estudio_joana.eventos where protocolo='${r.protocolo}' and tipo = 'motor_uso'`), "1");
   b.autorizarMotor(r.protocolo, "teste", texto, { usos: 1, em: new Date(Date.now() - 2000).toISOString() });
-  b.run(`update estudio_joana.autorizacoes_motor set expira_em = now() - interval '1 second' where protocolo='${r.protocolo}'`, false);
+  b.run(`set session_replication_role = replica; update estudio_joana.autorizacoes_motor set expira_em = now() - interval '1 second' where protocolo='${r.protocolo}'`, false);   // v4 (N-2): só o DONO do banco, desligando a proteção, consegue simular o vencimento
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo }).pode, false);                   // expira
 });
 

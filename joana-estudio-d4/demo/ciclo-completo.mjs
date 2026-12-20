@@ -7,6 +7,7 @@
 import { banco, ANA, BRUNO, CHAVE_TESTE, linhaEntrega } from "../testes/apoio/banco.mjs";
 import { criarCliente } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
+import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
 import { ferramentasJoanaEstudio } from "../mcp/joana-estudio.ts";
 import { motorPodeReceber } from "../motor/guarda-motor.ts";
 import { criarCanalJoanaD4 } from "../adaptador/canal-joana-d4.mjs";
@@ -26,7 +27,7 @@ export async function executarCiclo(log = console.log, db = process.env.D4_DB ||
     const chamar = async (metodo, caminho, corpo) => {
       chamadas++;
       if (redeCai > 0) { redeCai--; throw new Error("conexão perdida"); }
-      const r = await rotaEstudioJoana(metodo, caminho, corpo === undefined ? null : JSON.stringify(corpo), { id, nome }, b.rpcAsync, storage);
+      const r = await rotaEstudioJoana(metodo, caminho, corpo === undefined ? null : JSON.stringify(corpo), { id, nome }, b.rpcAsync, storage, criarConferenciaCadastro(b.rpcAsync, CHAVE_TESTE));
       return { status: r.status, j: r.corpo };
     };
     const mem = new Map(); const guarda = { ler: (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), pôr: (k, v) => (v === null ? mem.delete(k) : mem.set(k, JSON.stringify(v))) };

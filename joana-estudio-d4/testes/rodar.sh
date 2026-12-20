@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 — roda tudo num Postgres 16 descartável. Uso (da raiz do repositório): bash joana-estudio-d4/testes/rodar.sh
+# D4 · Demanda nº 20 (v4: + quarta.test.mjs, segurança final) — roda tudo num Postgres 16 descartável. Uso (da raiz do repositório): bash joana-estudio-d4/testes/rodar.sh
 #   PORTA=…        porta do Postgres descartável (padrão 55620; as mutações usam 55630 — A-15: suítes em paralelo não se cruzam)
 #   D4_EVIDENCIAS=1 grava as saídas em joana-estudio-d4/evidencias/ (sem isso, nada versionado é reescrito — A-15)
 # 1ª rodada: todas as suítes no banco d4 (cadeia oficial de 51e61a1). 2ª rodada: as suítes de BANCO de novo no d4v16 (candidata v16 do
@@ -11,10 +11,10 @@ source joana-estudio-d4/testes/base.sh
 export D4_PSQL="$PSQL"
 T=joana-estudio-d4/testes
 echo "== rodada 1: banco d4 (base 51e61a1) =="
-D4_DB=d4 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs $T/componentes.test.mjs $T/compat.test.mjs $T/ciclo.test.mjs ${D4_SO:-}
+D4_DB=d4 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs $T/quarta.test.mjs $T/componentes.test.mjs $T/compat.test.mjs $T/ciclo.test.mjs ${D4_SO:-}
 if [ "${D4_V16:-}" = 1 ]; then
   echo "== rodada 2: banco d4v16 (candidata v16 $D4_V16_COMMIT, COM o gatilho opcional d4_ordem_unica) =="
-  D4_DB=d4v16 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs ${D4_SO:-}
+  D4_DB=d4v16 node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs $T/quarta.test.mjs ${D4_SO:-}
   echo "== rodada 3: banco d4v16sem (candidata v16 $D4_V16_COMMIT, SEM o gatilho opcional d4_ordem_unica) =="
-  D4_DB=d4v16sem node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs ${D4_SO:-}
+  D4_DB=d4v16sem node --test --test-concurrency=1 --test-reporter=spec $T/banco.test.mjs $T/novos.test.mjs $T/contraprovas.test.mjs $T/terceira.test.mjs $T/quarta.test.mjs ${D4_SO:-}
 fi

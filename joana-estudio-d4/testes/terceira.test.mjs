@@ -3,9 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { banco, ANA, BRUNO, pid, hex, linhaEntrega, linhaParecer, assinarPasskey, outraChave, CHAVE_TESTE } from "./apoio/banco.mjs";
+import { banco, ANA, BRUNO, pid, hex, linhaEntrega, linhaParecer, assinarPasskey, outraChave, CHAVE_TESTE, pAcesso, pCiencia } from "./apoio/banco.mjs";
 import { conferirMotor, consumirMotor } from "../motor/guarda-motor.ts";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
+import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
 
 const b = banco();
 const DANI = "00000000-0000-4000-a000-00000000e005";   // login fictício SEM cadastro
@@ -13,7 +14,9 @@ b.run(`insert into auth.users (id, email) values ('${DANI}', 'dani.ficticia@exem
 const sha = (x) => createHash("sha256").update(x).digest("hex");
 const reg = (o = {}) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: ANA, solicitante_nome: "Ana Fictícia", texto: "Pedido fictício da 3ª missão " + hex(8), ...o });
 const conv = (r, quem = ANA) => b.rpc("conversa", { protocolo: r.protocolo, solicitante: quem });
-const acesso = (op, o) => b.rpc(op, { humano: "renato.couto", projeto: "teste", pessoa: DANI, ...o });
+// v4 (B-1): autorizar_acesso leva o corpo ESTUDIO-CADASTRO/1 assinado pela passkey (de teste); revogar continua sem passkey
+const acesso = (op, o = {}) => op === "autorizar_acesso" ? b.rpc(op, { ...pAcesso(o.projeto ?? "teste", o.pessoa ?? DANI, o.papel), ...o })
+  : b.rpc(op, { humano: "renato.couto", projeto: "teste", pessoa: DANI, ...o });
 
 test("T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora", () => {
   const sem = reg({ solicitante: DANI, solicitante_nome: "Dani" });
@@ -91,7 +94,7 @@ test("T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestr
 
 test("T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela", async () => {
   const armazem = new Map(); const storage = { gravar: async (c, x) => void armazem.set(c, Uint8Array.from(x)), info: async (c) => (armazem.has(c) ? { tamanho: armazem.get(c).length } : null), ler: async (c) => armazem.get(c) };
-  const rota = (u, m, cam, corpo) => rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), u, b.rpcAsync, storage);
+  const rota = (u, m, cam, corpo) => rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), u, b.rpcAsync, storage, criarConferenciaCadastro(b.rpcAsync, CHAVE_TESTE));
   const ana = { id: ANA, nome: "Ana" }, bruno = { id: BRUNO, nome: "Bruno" };
   const txt = Buffer.from("arquivo privado da Ana (fictício) " + hex(8));
   const up = await rota(ana, "POST", "/estudio/v1/anexos", { projeto: "teste", nome: "privado.txt", tipo: "text/plain", dados: txt.toString("base64") });
@@ -158,17 +161,17 @@ test("T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato reg
     assert.equal(b.rpc("anexo", { protocolo: r.protocolo, sha256: voz.sha256, solicitante: ANA }).status, 200);      // a dona continua baixando o que é dela
     assert.ok(b.rpc("conversa", { protocolo: r.protocolo, leitor: "joana" }).eventos[0].anexos.length === 1);         // a Joana sabe que existe
   } finally {
-    assert.equal(b.rpc("registrar_ciencia", { humano: "renato.couto", projeto: "teste" }).status, 201);
+    assert.equal(b.rpc("registrar_ciencia", pCiencia("teste")).status, 201);
   }
-  assert.equal(b.rpc("registrar_ciencia", { humano: "renato.couto", projeto: "teste" }).ja_existia, true);
+  assert.equal(b.rpc("registrar_ciencia", pCiencia("teste")).ja_existia, true);
 });
 
-test("T08 contrato estudio_joana/3 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto", () => {
-  assert.equal(b.rpc("versao").contrato, "estudio_joana/3");
+test("T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto", () => {
+  assert.equal(b.rpc("versao").contrato, "estudio_joana/4");
   const r = reg(), texto = "outro relatório pago (fictício) " + hex(6);
   b.autorizarMotor(r.protocolo, "teste", texto, { usos: 2 });
   const p = b.rpc("pode_motor", { protocolo: r.protocolo, projeto: "teste", texto });
-  assert.equal(p.contrato, "estudio_joana/3"); assert.equal(p.autorizacoes.length, 1); assert.ok(p.autorizacoes[0].assinatura.assinatura);
+  assert.equal(p.contrato, "estudio_joana/4"); assert.equal(p.autorizacoes.length, 1); assert.ok(p.autorizacoes[0].assinatura.assinatura);
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo, projeto: "teste", texto: texto + "!" }).autorizacoes.length, 0);
   assert.equal(b.rpc("pode_motor", { protocolo: r.protocolo, projeto: "demo-cliente", texto }).autorizacoes.length, 0);
 });

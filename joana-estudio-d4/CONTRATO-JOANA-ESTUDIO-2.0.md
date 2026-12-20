@@ -1,4 +1,14 @@
-# Contrato de integração `estudio.joana/2` · versão 2.1.0 (2ª missão, itens 5, 6 e 7; 3ª missão: banco `estudio_joana/3`)
+# Contrato de integração `estudio.joana/2` · versão 2.2.0 (2ª missão, itens 5, 6 e 7; 3ª missão; v4: banco `estudio_joana/4`)
+
+> **v4 (segurança final, D3 966e5eb / D5 1dacd07):** a API da tela e do D8 NÃO mudou. Mudou:
+> - banco `estudio_joana/4` (a guarda recusa a v3);
+> - a rota recebe `cadastro` injetado (`criarConferenciaCadastro(rpc)`; sem ele, 503);
+> - cadastro e ciência só com corpo `ESTUDIO-CADASTRO/1` assinado;
+> - `PARECER:` só vale ligado (V-1);
+> - o adaptador aceita a mensagem do D6 no formato `{mensagem, texto, imagem, audio, duracao, hash_marcada}` e recusa com 422 o que não lê (G-3);
+> - o adaptador confere o `hash_marcada` do D6 (texto do data URL) e o SHA-256 dos bytes com o servidor (G-10).
+>
+> Guarda do Motor: `continuar` guardado (N-1); limites pelo corpo assinado (N-2); o mesmo `uso` não repete (G-5, 409). Detalhes em `SEGURANCA-FINAL-CANAL.md`.
 
 > **3ª missão (parecer D3 0281c11):** a API da tela e do D8 NÃO mudou. Mudou o que está marcado com **[v3]** abaixo: cadastro individual,
 > situação `em_revisao`/`aprovado`, texto padronizado ao solicitante, anexo por dono, ciência para a Joana e guarda do Motor com passkey conferida.

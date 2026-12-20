@@ -6,6 +6,8 @@
 //   armazem   = Storage PRIVADO do Estúdio, bucket estudio-joana, caminho <projeto>/<pessoa>/<sha256> (B-1, 3ª missão: por DONO; reenviar o
 //               mesmo arquivo não duplica, e citar o hash de outra pessoa não alcança o arquivo dela). Só a rota grava; o navegador nunca
 //               recebe chave nem URL assinada de escrita.
+//   cadastro  = B-1 (v4): conferência da PASSKEY do cadastro individual da pessoa (rota/conferir-cadastro.ts → criarConferenciaCadastro(rpc),
+//               chave pública FIXADA do Renato). Chamada em TODO pedido, antes de qualquer operação; sem ela injetada = 503 (falha fechada).
 // Esta rota não importa, não chama e não conhece o estudio-motor: o canal Joana não tem como gastar Motor pago.
 // Rotas:
 //   POST /estudio/v1/anexos                       {projeto, nome, tipo, dados(base64), origem?, duracao_s?, transcricao?, hash_original?}
@@ -25,6 +27,8 @@ export type Armazem = {
   info: (caminho: string) => Promise<{ tamanho: number } | null>;
   ler: (caminho: string) => Promise<Uint8Array>;
 };
+/** B-1 (v4): null = todas as linhas ativas de cadastro da pessoa têm a passkey do Renato conferida; senão a recusa */
+export type ConferenciaCadastro = (pessoa: string) => Promise<{ status: number; erro: string } | null>;
 
 const BASE = "/estudio/v1/pedidos", ANEXOS = "/estudio/v1/anexos";
 const RE_PROT = /^DEM-\d{8}-[0-9A-Z]{8}$/, RE_SHA = /^[0-9a-f]{64}$/;
@@ -61,10 +65,15 @@ export function confereTipo(b: Uint8Array, tipo: string): boolean {
   }
 }
 
-export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: string | null, usuario: Usuario | null, rpc: Rpc, armazem?: Armazem): Promise<Resposta> {
+export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: string | null, usuario: Usuario | null, rpc: Rpc, armazem?: Armazem,
+                                       cadastro?: ConferenciaCadastro): Promise<Resposta> {
   if (!usuario || !/^[0-9a-f-]{36}$/.test(usuario.id)) return resp(401, { erro: "faça o login no Estúdio" });
   const u = new URL(url, "http://local"); const cam = u.pathname.replace(/\/+$/, "");
   if (cam !== ANEXOS && !cam.startsWith(BASE)) return resp(404, { erro: "rota inexistente" });
+  // B-1 (v4): o cadastro da pessoa só vale com a passkey do Renato conferida pela chave fixada (linha gravada por fora = acesso suspenso)
+  if (!cadastro) return resp(503, { erro: "conferência do cadastro indisponível nesta instalação; nada foi feito" });
+  try { const c = await cadastro(usuario.id); if (c) return resp(c.status, { erro: c.erro }); }
+  catch { return resp(503, { erro: "não foi possível conferir o cadastro; nada foi feito" }); }
   let corpo: any = null;
   if (metodo === "POST") { try { corpo = JSON.parse(corpoTxt || ""); } catch { return resp(400, { erro: "JSON inválido" }); } }
   const eu = { solicitante: usuario.id };

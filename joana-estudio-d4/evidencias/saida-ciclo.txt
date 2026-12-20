@@ -6,11 +6,11 @@
 [Joana · MCP] estudio_caixa → pedido, mensagem_solicitante
 [Joana · MCP] estudio_anexo → imagem marcada como image (image/png); áudio → só a transcrição: "o total tem que ficar dentro do quadro"
 [Estúdio · Ana] novidades na conversa do D8 → 1 resposta da Joana (o ChatGPT repetiu a chamada)
-[Estúdio · Ana] "Transformar em demanda" no D8 → trabalho AGD-20261221-2227 ligado ao protocolo DEM-20261220-1D5MM4G4
-[Joana · MCP] estudio_encaminhar → TSK-20261220-W1A2GS; repetido → ja_encaminhado=true (tarefas: 1)
-[Joana · MCP] ordem_emitir → ORD-20261220-FXV59PE5 (assinatura Ed25519 SIMULADA como conferida)
+[Estúdio · Ana] "Transformar em demanda" no D8 → trabalho AGD-20261221-1185 ligado ao protocolo DEM-20261220-1D5MM4G4
+[Joana · MCP] estudio_encaminhar → TSK-20261220-PZ3HVD; repetido → ja_encaminhado=true (tarefas: 1)
+[Joana · MCP] ordem_emitir → ORD-20261220-GJ8XPPJN (assinatura Ed25519 SIMULADA como conferida)
 [Maestro → Estúdio] impedimento: "A equipe registrou um impedimento. A Joana vai avaliar e falar com você." → impedido
-[Maestro → Estúdio] entrega pela ORD-20261220-N7RVZF5Q → entregue
+[Maestro → Estúdio] entrega pela ORD-20261220-9EJBRZWK → entregue
 [D3 → Estúdio] parecer reprovado do commit 1111111 → correcao_solicitada
 [Estúdio · Ana] pede correção (toque duplo + 3º toque) → 201/201/200 (aviso: confirmar para repetir)
 [Maestro → Estúdio · Ana] DEVOLUÇÃO: Entrega: Entrega registrada (versão 2222222). Confira e, se precisar, peça correção. (2 entregas na conversa do D8)
@@ -20,24 +20,24 @@
   #1    pedido               solicitante                        Quero um relatório semanal de entregas do projeto de teste, com 
   #2    mensagem_solicitante solicitante                        [audio+imagem_marcada] O total aparece fora do quadro, veja o círculo.
   #3    resposta_joana       joana                              Recebido, Ana. Vou encaminhar ao Maestro: relatório semanal com 
-  #4    encaminhado          joana       TSK-20261220-W1A2GS    Pedido encaminhado ao Maestro como tarefa TSK-20261220-W1A2GS.
-  #5    andamento            maestro     ORD-20261220-FXV59PE5  Ordem emitida.
-  #6    andamento            maestro     ORD-20261220-FXV59PE5  O agente recebeu a ordem.
-  #7    andamento            maestro     ORD-20261220-FXV59PE5  O agente começou a sessão.
-  #8    andamento            maestro     ORD-20261220-FXV59PE5  Em execução.
-  #9    impedimento          maestro     ORD-20261220-FXV59PE5  A equipe registrou um impedimento. A Joana vai avaliar e falar c
-  #10   andamento            maestro     ORD-20261220-N7RVZF5Q  Ordem emitida.
-  #11   andamento            maestro     ORD-20261220-N7RVZF5Q  O agente recebeu a ordem.
-  #12   andamento            maestro     ORD-20261220-N7RVZF5Q  O agente começou a sessão.
-  #13   andamento            maestro     ORD-20261220-N7RVZF5Q  Em execução.
-  #14   entrega              maestro     ORD-20261220-N7RVZF5Q  Entrega registrada (versão 1111111). Confira e, se precisar, peç
-  #15   correcao_solicitada  revisor     TSK-20261220-W1A2GS    A revisão pediu correções. A equipe vai ajustar.
+  #4    encaminhado          joana       TSK-20261220-PZ3HVD    Pedido encaminhado ao Maestro como tarefa TSK-20261220-PZ3HVD.
+  #5    andamento            maestro     ORD-20261220-GJ8XPPJN  Ordem emitida.
+  #6    andamento            maestro     ORD-20261220-GJ8XPPJN  O agente recebeu a ordem.
+  #7    andamento            maestro     ORD-20261220-GJ8XPPJN  O agente começou a sessão.
+  #8    andamento            maestro     ORD-20261220-GJ8XPPJN  Em execução.
+  #9    impedimento          maestro     ORD-20261220-GJ8XPPJN  A equipe registrou um impedimento. A Joana vai avaliar e falar c
+  #10   andamento            maestro     ORD-20261220-9EJBRZWK  Ordem emitida.
+  #11   andamento            maestro     ORD-20261220-9EJBRZWK  O agente recebeu a ordem.
+  #12   andamento            maestro     ORD-20261220-9EJBRZWK  O agente começou a sessão.
+  #13   andamento            maestro     ORD-20261220-9EJBRZWK  Em execução.
+  #14   entrega              maestro     ORD-20261220-9EJBRZWK  Entrega registrada (versão 1111111). Confira e, se precisar, peç
+  #15   correcao_solicitada  revisor     TSK-20261220-PZ3HVD    A revisão pediu correções. A equipe vai ajustar.
   #16   correcao_solicitada  solicitante                        O total por agente está somando a semana anterior.
-  #17   andamento            maestro     ORD-20261220-CEK5W75N  Ordem emitida.
-  #18   andamento            maestro     ORD-20261220-CEK5W75N  O agente recebeu a ordem.
-  #19   andamento            maestro     ORD-20261220-CEK5W75N  O agente começou a sessão.
-  #20   andamento            maestro     ORD-20261220-CEK5W75N  Em execução.
-  #21   entrega              maestro     ORD-20261220-CEK5W75N  Entrega registrada (versão 2222222). Confira e, se precisar, peç
-  #23   motor_autorizado     renato                             Motor pago autorizado: 1 uso(s) até 20/12 17:25, só para este te
+  #17   andamento            maestro     ORD-20261220-AG638XMW  Ordem emitida.
+  #18   andamento            maestro     ORD-20261220-AG638XMW  O agente recebeu a ordem.
+  #19   andamento            maestro     ORD-20261220-AG638XMW  O agente começou a sessão.
+  #20   andamento            maestro     ORD-20261220-AG638XMW  Em execução.
+  #21   entrega              maestro     ORD-20261220-AG638XMW  Entrega registrada (versão 2222222). Confira e, se precisar, peç
+  #23   motor_autorizado     renato                             Motor pago autorizado: 1 uso(s) até 20/12 19:03, só para este te
   #24   motor_uso            sistema                            Motor pago usado (1 de 1).
 == cadeia SHA-256: íntegra (24 eventos) · chamadas da Ana à rota: 16 · pedidos do Motor pago no banco: 0 ==

@@ -27,7 +27,7 @@ $PSQL -d base -q -v ON_ERROR_STOP=1 -f "$D4/testes/apoio/10_ficticios.sql" >/dev
 $PSQL -q -c "create database d4 template base"
 $PSQL -d d4 -q -v ON_ERROR_STOP=1 -f "$D4/sql/d4_joana_estudio.sql" >/dev/null 2>"$TMP/err" || { echo "erro na proposta"; grep -v NOTICE "$TMP/err" | head -5; exit 1; }
 # 3ª missão (I-3/M-3): sem cadastro individual ninguém entra; o cadastro FICTÍCIO vem depois da proposta (Ana, Bruno, Carla só em 'teste')
-$PSQL -d d4 -q -v ON_ERROR_STOP=1 -f "$D4/testes/apoio/20_acessos_ficticios.sql" >/dev/null
+node "$D4/testes/apoio/acessos-ficticios.mjs" | $PSQL -d d4 -q -v ON_ERROR_STOP=1 -f - >/dev/null   # v4 (B-1): cadastro assinado (passkey fictícia)
 # compatibilidade com a candidata v16 do D1: 5e13325 (claude/d1-v16-prot) ou, sem ela, e68da73 — o SQL é idêntico nas duas
 # (o delta 5e13325 é só index.ts + protecao-passo.ts). base16 = base + leitura v15 da v16 + SQL do D4 que a v16 integrou (fila
 # classificada, Central segura e o gatilho OPCIONAL d4_ordem_unica). base16sem = o mesmo SEM o gatilho opcional (como na 1ª homologação).
@@ -43,7 +43,7 @@ if [ -n "$V16" ]; then
   for d in d4v16:base16 d4v16sem:base16sem; do
     $PSQL -q -c "create database ${d%%:*} template ${d##*:}"
     $PSQL -d ${d%%:*} -q -v ON_ERROR_STOP=1 -f "$D4/sql/d4_joana_estudio.sql" >/dev/null 2>"$TMP/err" || { echo "erro na proposta sobre ${d%%:*}"; grep -v NOTICE "$TMP/err" | head -5; exit 1; }
-    $PSQL -d ${d%%:*} -q -v ON_ERROR_STOP=1 -f "$D4/testes/apoio/20_acessos_ficticios.sql" >/dev/null
+    node "$D4/testes/apoio/acessos-ficticios.mjs" | $PSQL -d ${d%%:*} -q -v ON_ERROR_STOP=1 -f - >/dev/null
   done
   export D4_V16=1 D4_V16_COMMIT=$V16
 else

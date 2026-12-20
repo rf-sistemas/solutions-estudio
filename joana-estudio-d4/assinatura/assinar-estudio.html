@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Estúdio — assinatura do Renato (cadastro, ciência, Motor Claude)</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #14181f; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .caixa { background: #fff; border: 1px solid #d5d9e0; border-radius: 10px; padding: 14px; margin: 12px 0; }
+  label { display: block; font-size: 13px; color: #4a5361; margin: 10px 0 3px; }
+  input, select, textarea { width: 100%; box-sizing: border-box; font: 14px ui-monospace, monospace; padding: 9px; border: 1px solid #b9c0cb; border-radius: 7px; }
+  textarea { min-height: 110px; }
+  button { font: 600 16px system-ui, sans-serif; padding: 12px 16px; border: 0; border-radius: 8px; background: #0b5cad; color: #fff; margin: 12px 8px 0 0; }
+  button:disabled { background: #a9b2bf; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, monospace; background: #fffbe6; border: 2px solid #c79a00; border-radius: 8px; padding: 12px; }
+  .erro { color: #a40e26; font-weight: 600; } .ok { color: #0a6b2d; font-weight: 600; } .nota { font-size: 13px; color: #4a5361; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estúdio — assinatura do Renato</h1>
+  <p class="nota">Esta tela só <b>monta e assina</b>. Não envia nada. O resultado é uma linha SQL que vale por 10 minutos e uma vez só.</p>
+  <p id="estado" class="nota" role="status">Carregando e conferindo os arquivos…</p>
+  <form id="dados" class="caixa" hidden autocomplete="off">
+    <label for="tipo">O que assinar</label>
+    <select id="tipo">
+      <option value="acesso">Cadastro individual (pessoa + projeto + papel)</option>
+      <option value="ciencia">Ciência: anexos do projeto vão à Joana (provedor externo)</option>
+      <option value="motor">Motor Claude: UM pedido, UM texto exato, uso limitado</option>
+    </select>
+    <label for="projeto">Projeto</label><input id="projeto" value="teste">
+    <div data-tipo="acesso"><label for="pessoa">Pessoa (uuid do login no Estúdio)</label><input id="pessoa">
+      <label for="papel">Papel</label><select id="papel"><option>dono</option><option>coordenacao</option><option>desenvolvimento</option><option>teste</option><option>leitura</option></select></div>
+    <div data-tipo="motor"><label for="protocolo">Protocolo do pedido (DEM-…)</label><input id="protocolo">
+      <label for="texto">Texto EXATO que irá ao Motor Claude</label><textarea id="texto"></textarea>
+      <label for="usos">Usos (1 a 3)</label><input id="usos" value="1" inputmode="numeric">
+      <label for="horas">Validade em horas (1 a 24)</label><input id="horas" value="1" inputmode="numeric"></div>
+    <button id="montar">1. Montar o texto</button>
+    <p id="erro" class="erro" role="alert"></p>
+    <pre id="corpo"></pre>
+    <button id="assinar" disabled>2. Conferi — assinar com a passkey</button>
+    <p id="ok" class="ok" role="status"></p>
+    <label for="saida">Linha SQL assinada</label><textarea id="saida" readonly></textarea>
+  </form>
+</main>
+<script type="module" src="./assinar-estudio.mjs"></script>
+</body>
+</html>

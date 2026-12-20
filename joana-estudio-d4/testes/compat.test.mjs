@@ -11,9 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { banco, ANA } from "./apoio/banco.mjs";
+import { banco, ANA, CHAVE_TESTE } from "./apoio/banco.mjs";
 import { criarCliente } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
+import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
 import { criarCanalJoanaD4, dePedidoCapturaD6 } from "../adaptador/canal-joana-d4.mjs";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
@@ -32,7 +33,7 @@ function montarAna(b) {
   const armazem = new Map();
   const storage = { gravar: async (c, x) => void armazem.set(c, Uint8Array.from(x)), info: async (c) => (armazem.has(c) ? { tamanho: armazem.get(c).length } : null), ler: async (c) => armazem.get(c) };
   let offline = false;
-  const chamar = async (m, cam, corpo) => { if (offline) throw new Error("sem internet"); const r = await rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), { id: ANA, nome: "Ana Fictícia" }, b.rpcAsync, storage); return { status: r.status, j: r.corpo }; };
+  const chamar = async (m, cam, corpo) => { if (offline) throw new Error("sem internet"); const r = await rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), { id: ANA, nome: "Ana Fictícia" }, b.rpcAsync, storage, criarConferenciaCadastro(b.rpcAsync, CHAVE_TESTE)); return { status: r.status, j: r.corpo }; };
   const mem = new Map(); const guarda = { ler: (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), pôr: (k, v) => (v === null ? mem.delete(k) : mem.set(k, JSON.stringify(v))) };
   const aparelho = new Map();   // o IndexedDB do D8 (conteúdo dos anexos por SHA-256)
   const canal = criarCanalJoanaD4({ cliente: criarCliente({ chamar, guarda, aleatorio: (n) => new Uint8Array(n).map(() => Math.floor(Math.random() * 256)) }), guarda, lerAnexo: async (h) => aparelho.get(h) || null });

@@ -4,7 +4,7 @@
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { assinarPasskey } from "./assinar.mjs";
-export { assinarPasskey, outraChave, CHAVE_TESTE } from "./assinar.mjs";
+export { assinarPasskey, outraChave, CHAVE_TESTE, pAcesso, pCiencia, corpoAcesso, corpoCiencia } from "./assinar.mjs";
 export const PSQL = process.env.D4_PSQL;
 if (!PSQL) throw new Error("rode pelo testes/rodar.sh (D4_PSQL ausente)");
 export const ANA = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", CARLA = "00000000-0000-4000-a000-00000000c003";
@@ -49,7 +49,8 @@ export function banco(db = DB) {
     js(`select pts_hml.registrar_evento('d3-hml', '${tarefa}', (select seq + 1 from pts_hml.tarefas where id = '${tarefa}'), 'desenvolvedor-3', now(),
       jsonb_build_object('tipo','nota','texto',$j$[D3] PARECER/1 ${resultado} ${commit}\nparecer fictício$j$), null)`);
   // a guarda do Motor no laboratório: o banco é este, a chave é a de teste
-  const bancoMotor = { autorizacoes: async (p) => rpc("pode_motor", p), consumir: async (p) => rpc("consumir_motor", p) };
+  const bancoMotor = { autorizacoes: async (p) => rpc("pode_motor", p), consumir: async (p) => rpc("consumir_motor", p),
+    vincular: async (p) => rpc("vincular_motor", p), continuar: async (p) => rpc("continuar_motor", p) };   // v4 (N-1)
   return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3, bancoMotor };
 }
 // M-1 (VINCULO/1.1, R-V1): a linha formal de entrega na conclusão da ordem EXECUTAR

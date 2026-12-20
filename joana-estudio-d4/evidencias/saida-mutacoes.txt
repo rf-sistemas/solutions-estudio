@@ -1,6 +1,7 @@
-# 3ª missão: mutações sobre a v3 (cópia temporária, Postgres próprio; sem a v16 no clone da cópia, por isso o aviso). Suítes: banco, novos, contraprovas, terceira (TB) e componentes (TC).
 aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
 == base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
 S01 morta
 S02 morta
 S03 morta
@@ -34,7 +35,7 @@ S39 morta
 S30 morta
 S08 morta
 S09 morta
-S10 morta   [o trecho mudou na v3; corrigido no mutacoes.sh e rodado de novo sozinho: D4_MUTA=S10 → 1 morta, 0 viva]
+S10 morta
 S24 morta
 S25 morta
 S26 morta
@@ -52,6 +53,24 @@ S48 morta
 S49 morta
 S50 morta
 S51 morta
+S52 morta
+S53 morta
+S54 morta
+S55 morta
+S56 morta
+S57 morta
+S58 morta
+S59 morta
+S60 morta
+S61 morta
+S62 morta
+S63 morta
+S64 morta
+S65 morta
+S66 morta
+S67 morta
+S68 morta
+S69 morta
 J01 morta
 J02 morta
 J03 morta
@@ -70,6 +89,22 @@ J25 morta
 J26 morta
 J27 morta
 J28 morta
+J29 morta
+J30 morta
+J31 morta
+J32 morta
+J33 morta
+J34 morta
+J35 morta
+J36 morta
+J37 morta
+J38 morta
+J39 morta
+J40 morta
+J41 morta
+J42 morta
+J43 morta
+J44 morta
 J10 morta
 J13 morta
 J11 morta
@@ -80,4 +115,4 @@ J20 morta
 J21 morta
 J22 morta
 J23 morta
-== mutações: 79 mortas, 0 vivas (78 na rodada completa + S10 na rodada isolada)
+== mutações: 113 mortas, 0 vivas

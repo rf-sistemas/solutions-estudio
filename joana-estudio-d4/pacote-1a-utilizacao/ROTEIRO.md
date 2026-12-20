@@ -1,86 +1,130 @@
-# Pacote único da 1ª utilização assistida — canal Joana × Estúdio (D4 · Demanda nº 20 · 3ª missão)
+# Pacote único da 1ª utilização assistida — canal Joana × Estúdio (D4 · Demanda nº 20 · v4, segurança final do canal)
 
 **Nada disto foi executado.** Cada passo é decisão nominal do Renato (I-5), com conferência do D3 depois de cada um.
-Escopo da 1ª vez: **só o Renato**, projeto **`teste`**, um pedido pequeno, **Motor pago fora**, **sem o patch novo do MCP**
-(a Joana usa o que já tem: `demandas`, `comentar_demanda`, `pts_criar_tarefa` com o protocolo `DEM-…` na descrição), sem D3 na tarefa.
-Integridade: `MANIFESTO.sha256` (todos os arquivos do pacote e os que ele usa, por caminho a partir da raiz do repositório);
-`bash joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh` confere tudo sem rede e sem alterar nada.
+
+**Decisão da coordenação (20/12, v4):** o **Motor Claude e as suas chaves ficam preservados**. Não se retira nem desativa chave.
+O antigo passo 0b ("retirar a chave da IA") **saiu do roteiro**. A barreira contra gasto não autorizado é a **guarda v4**, no servidor:
+
+- sem autorização assinada pela passkey do Renato, **nada** vai ao Motor;
+- isso vale para `pedido` e também para a continuação interna `continuar` (N-1);
+- os limites valem pelo **corpo assinado**: UPDATE no banco não amplia nada (N-2);
+- o mesmo uso reapresentado não repete o trabalho pago (G-5).
+
+O Claude continua **opção autorizada**: o Renato autoriza UM pedido e UM texto exato, com 1 a 3 usos e validade de 1 a 24 h. Ele assina na tela `assinatura/assinar-estudio.html`.
+
+Escopo da 1ª vez:
+- **só o Renato**, no projeto **`teste`**, com um pedido pequeno;
+- **nenhuma autorização do Motor assinada** (o Motor fica bloqueado);
+- **sem o patch novo do MCP** e sem D3 na tarefa.
+
+Integridade: `MANIFESTO.sha256`. O comando `bash joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh` confere tudo sem rede e sem alterar nada.
 
 ## 1. Conteúdo
 
 | Peça | Arquivo | Achado |
 |---|---|---|
 | Conferência antes (só SELECT) | `00-conferir-antes.sql` | I-1, I-2, I-4 |
-| Projeto `teste` (opcional, decisão do Renato) | `01-projeto-teste.sql` | I-2 |
-| SQL do canal v3 (contrato `estudio_joana/3`) e volta | `../sql/d4_joana_estudio.sql`, `../sql/d4_joana_estudio_volta.sql` | I-4, M-1..M-4, B-1, B-3 |
-| Bucket privado exclusivo | `03-bucket-privado.sql` | I-4, B-1 |
-| Cadastro individual do Renato e ciência (opcional) | `04-cadastro-e-ciencia.sql` | I-3, M-3, B-3 |
-| Motor com a guarda, sobre a versão implantada | `../implantacao/estudio-motor/index.ts` (+ `guarda-sobre-59075ff.patch`, `conferir.sh`), `../motor/guarda-motor.ts`, `../../custodia/ordens-core.mjs` | I-1, M-4, B-2 |
+| Motor com a guarda v4, sobre a versão implantada | `../implantacao/estudio-motor/index.ts` (+ `guarda-sobre-59075ff.patch`, `conferir.sh`), `../motor/guarda-motor.ts`, `../../custodia/ordens-core.mjs` | I-1, M-4, B-2, **N-1, N-2, G-5** |
 | Wrapper da função no HML (formato da versão 8 de hoje) | `wrapper-estudio-motor-hml.ts` | I-1 |
-| Rota do Estúdio (hospedagem do D8) | `../rota/estudio-joana.ts` | I-3 |
-| Encerramento (só SELECT) | `06-conferir-encerramento.sql` | — |
-| Volta do banco | `07-volta-completa.sql` | B-4 |
+| Projeto `teste` (opcional, decisão do Renato) | `01-projeto-teste.sql` | I-2 |
+| SQL do canal v4 (contrato `estudio_joana/4`) e volta | `../sql/d4_joana_estudio.sql`, `../sql/d4_joana_estudio_volta.sql` | M-1..M-4, **N-1, N-2, V-1, B-1** |
+| Tela de assinatura do Renato (cadastro, ciência, Motor Claude) | `../assinatura/assinar-estudio.html` (+ `.mjs`, `corpos.mjs`) | **B-1**, M-4 |
+| Bucket privado exclusivo | `03-bucket-privado.sql` | I-4, B-1 (3ª) |
+| Cadastro individual do Renato (assinado) e ciência (opcional) | `04-cadastro-e-ciencia.sql` | I-3, M-3, B-3, **B-1** |
+| Rota do Estúdio (hospedagem do D8) + conferência do cadastro | `../rota/estudio-joana.ts`, `../rota/conferir-cadastro.ts` | I-3, **B-1** |
+| Encerramento (só SELECT) e volta do banco | `06-conferir-encerramento.sql`, `07-volta-completa.sql` | — |
 
-## 2. Ordem de implantação (item 8: sem indisponibilidade e sem consumo indevido)
+## 2. Ordem de implantação
 
-Princípio: **o Motor já está ATIVO no HML hoje** (I-1). O risco real é o gasto que pode acontecer ANTES da guarda, não a guarda.
-A guarda depende do SQL (consulta `pode_motor`/`consumir_motor` e exige o contrato `estudio_joana/3`); sem o SQL ela **falha fechada (503)**:
-nada vai ao Motor. Por isso o SQL vem primeiro (é inerte: ninguém o chama até a guarda e a rota existirem), e a guarda vem logo depois.
+**Princípio v4:** o Motor está ATIVO no HML hoje (59075ff sem guarda, com a chave). O que importa é **fechar o gasto automático o quanto antes**, sem tocar na chave. Por isso a guarda vem **primeiro**.
+
+Sem o SQL v4, a guarda **falha fechada (503)**: nada vai ao Motor, nem `pedido` nem `continuar`. O D3 já confirmou "guarda sem SQL = 503".
+
+O SQL vem logo depois. Ele é inerte até a rota existir.
 
 | # | Quem | Passo | Conferir antes de seguir | Volta do passo |
 |---|---|---|---|---|
-| 0 | Renato | `00-conferir-antes.sql`; autorização nominal com o SHA do SQL e o commit da guarda (I-5); parecer do D3 sobre o commit | tudo como esperado | — |
-| 0b | Renato | **(opcional, recomendado se quiser parar gasto já)** retirar `anthropic_api_key` do cofre e `ANTHROPIC_API_KEY` do ambiente (alternativa b do I-1) | `pedido` → 400 "faltam as chaves" | recolocar a chave |
-| 1 | Renato | `01-projeto-teste.sql`, só se o passo 0 mostrar que `teste` não existe | `teste` ativo | ver o arquivo |
-| 2 | Renato | `../sql/d4_joana_estudio.sql` | `select public.estudio_joana('versao')` → `estudio_joana/3`; `conferir_cadeia` → `ok:true, eventos:0` | `07-volta-completa.sql` |
+| 0 | Renato | `00-conferir-antes.sql`. Autorização nominal com o SHA do SQL v4 e o commit desta entrega (I-5). Parecer do D3 sobre o commit. | tudo como esperado; a chave da IA **continua presente** (não mexer) | — |
+| 1 | Renato | Implantar `estudio-motor` com `wrapper-estudio-motor-hml.ts`, com `<SHA>` = commit v4 conferido. **Pode vir antes do SQL.** | fumaça A (abaixo) | **manter a guarda**. Nunca voltar a 59075ff (com a chave presente, reabre o Motor sem guarda) |
+| 2 | Renato | `../sql/d4_joana_estudio.sql` | `estudio_joana('versao')` → `estudio_joana/4`; `conferir_cadeia` → `ok:true, eventos:0`; fumaça B | `07-volta-completa.sql` (a guarda volta a 503: seguro) |
+| 2a | Renato (com D7) | Publicar `joana-estudio-d4/assinatura/` no endereço da passkey (`rf-sistemas.github.io`, como a tela da chave do D3). Só estático, sem rede. | a tela abre e diz "Arquivos conferidos" | despublicar |
 | 3 | Renato | `03-bucket-privado.sql` | `public = false`; 0 políticas | apagar o bucket vazio |
-| 4 | Renato | `04-cadastro-e-ciencia.sql` (só o Renato em `teste`) | 1 acesso ativo | `revogar_acesso` |
-| 5 | Renato | Implantar `estudio-motor` com `wrapper-estudio-motor-hml.ts` (`<SHA>` = commit conferido) — **só depois do 2** | fumaça abaixo; `autorizacoes_motor` = 0; `public.pedidos` sem novos | manter a guarda (recomendado) ou ver §3 |
-| 6 | D8 | Hospedar `rota/estudio-joana.ts` numa função do Estúdio (login → `usuario`; `service_role` → `rpc`; bucket do 3 → `armazem`). Recomendado também exigir `operadores` no anfitrião (defesa em profundidade; o banco já exige o cadastro) | `GET /estudio/v1/pedidos` com a sessão do Renato → 200; outro login → 403 | retirar a rota |
-| 7 | D8 | Tela: canal Joana (`criarCanalJoanaD4`), "Automático" → canal Joana (`escolherCanal`) | selo "Joana · resposta agendada" | voltar ao canal simulado |
-| 8 | Renato | Teste assistido (§4) e `06-conferir-encerramento.sql` | 0 ao Motor; cadeia ok | — |
-| — | — | Patch do MCP (`../mcp/integracao-mcp-v16-5e13325.patch`): **NÃO na 1ª vez** (I-5: mira 5e13325, não homologada; HML na v14) | — | — |
+| 3a | Renato | `01-projeto-teste.sql`, só se o passo 0 mostrar que `teste` não existe | `teste` ativo | ver o arquivo |
+| 4 | Renato | `04-cadastro-e-ciencia.sql`: uuid do login, assinar "Cadastro individual" na tela 2a, colar a linha. **Ciência: não** (C-3). | 1 acesso ativo, com `corpo` ESTUDIO-CADASTRO/1 | `revogar_acesso` (sem passkey) |
+| 5 | D8 | Hospedar `rota/estudio-joana.ts` com `cadastro = criarConferenciaCadastro(rpc)` (chave fixada do Renato), login → `usuario`, `service_role` → `rpc`, bucket do 3 → `armazem`. Recomendado exigir `operadores` no anfitrião. | `GET /estudio/v1/pedidos` com a sessão do Renato → 200; outro login → 403; sem `cadastro` injetado → 503 | retirar a rota |
+| 6 | D8 | Tela: canal Joana (`criarCanalJoanaD4`), "Automático" → canal Joana. **Não** ligar o "Automático" ao Motor. | selo "Joana · resposta agendada" | voltar ao canal simulado |
+| 7 | Renato | Teste assistido (§4), fora da janela do ensaio H-5 (C-5), e `06-conferir-encerramento.sql` | 0 ao Motor; cadeia ok | — |
+| — | — | Patch do MCP: **não na 1ª vez** (C-4) | — | — |
 
-**Fumaça do passo 5** (com a sessão do Renato, sem gastar nada): `abrir` → 200 (inalterado); `pedido` **sem protocolo** → **428**;
-`pedido` com `projeto: "sol"` → **403**; `pedido` com protocolo `DEM-…` **sem autorização** → **403**; `custo` → 200 (inalterado).
-Se o passo 2 não tiver sido feito ou estiver em outra versão: `pedido` → **503** (falha fechada, nada enviado).
+**Fumaça A (passo 1, sem gastar nada, sessão do Renato):**
+- `abrir` → 200 (inalterado);
+- `pedido` sem protocolo → 428;
+- `pedido` com `projeto: "sol"` → 403;
+- `pedido` com protocolo `DEM-…` → 503 (sem SQL: falha fechada);
+- `custo` → 200 (inalterado);
+- `continuar` interno para os pedidos 1 e 2 que estão abertos no HML → 409 ou 503: o trabalho **não** recomeça.
 
-**Por que não há consumo indevido (B-2):** a 1ª etapa da guarda (`conferirMotor`) só lê; o uso só é gasto em `consumirMotor`, depois
-das chaves e do 409 "ainda trabalhando", da MESMA autorização cuja passkey foi conferida, logo antes do trabalho pago. E na 1ª vez
-não existe autorização nenhuma: a tela de assinatura do Motor (`ESTUDIO-MOTOR-AUTORIZA/2`, passkey do Renato) **não existe** e não é
-necessária; o Motor fica bloqueado por desenho.
+**Fumaça B (depois do passo 2):**
+- `pedido` com protocolo e sem autorização → 403;
+- `continuar` para pedido sem uso ligado → 403;
+- `autorizar_acesso` só com o texto `"renato.couto"` → 403;
+- `select count(*) from estudio_joana.autorizacoes_motor` → 0.
 
-**Por que não há indisponibilidade:** a guarda só atua em `acao: "pedido"`; `abrir`, `aprovar`, `custo` e a continuação interna seguem
-iguais (`implantacao/estudio-motor/conferir.sh`: 59075ff + 6 linhas, nenhuma removida). O bloqueio de `pedido` é o estado desejado
-(Motor fora), não uma falha; com o SQL presente, a resposta é 428/403 com motivo, nunca 500.
+**Por que não há consumo automático não autorizado:**
+
+1. **`pedido`.** Exige protocolo, autorização com a passkey conferida pela chave fixada e corpo vigente. "Vigente" é pela validade e pelos usos **assinados**, contados nos registros só de inserção.
+2. **`continuar`.** Só passa com todas estas condições: um uso consumido ligado àquele pedido do Motor, estado salvo, passkey e validade assinada conferidas de novo, e no máximo 12 continuações por uso. Quando os pedidos 1 e 2 do HML chegam por esse caminho, são recusados.
+3. **Retentativa.** O mesmo `uso` → 409; não repete o trabalho.
+4. **Alteração de banco.**
+   - Os gatilhos impedem UPDATE ou DELETE na autorização e nos usos.
+   - Se o dono do banco desligar os gatilhos, a guarda ainda conta pelo corpo assinado.
+   - O rastro fica: `conferir_cadeia` acusa evento apagado.
+5. **Na 1ª vez** não se assina nenhuma autorização do Motor. Ele fica bloqueado por desenho.
+
+**Para usar o Claude depois (opção autorizada, preservada):**
+1. Na tela 2a, escolher "Motor Claude".
+2. Preencher o protocolo `DEM-…`, o texto exato, 1 a 3 usos e 1 a 24 h.
+3. Assinar com a passkey e colar a linha `autorizar_motor`.
+4. Só então o pedido com esse protocolo e esse texto vai ao Motor, com no máximo os usos e as horas assinados.
+
+AUTORIZA-IA/1 (gestão financeira, entrega de custos 52817ca) ainda **não** está habilitada no Motor. Quando for, será uma exigência **a mais**, nunca substituta.
+
+**Por que não há indisponibilidade:**
+- `abrir`, `aprovar` e `custo` seguem iguais (`conferir.sh`: 59075ff + 8 linhas, nenhuma removida).
+- O bloqueio de `pedido`/`continuar` sem autorização é o estado desejado, com motivo (428/403/409/503), nunca 500.
 
 ## 3. Reversão (ordem inversa)
 
-1. Tela e rota (D8): voltar ao canal simulado e retirar a rota. Pendências ficam no aparelho; nada se perde.
-2. Guarda do Motor: **manter** (recomendado). Voltar o wrapper para `59075ff` **reabre o Motor sem guarda**: só com a chave da IA
-   retirada antes (passo 0b). Se o SQL for revertido com a guarda no ar, `pedido` → 503 (seguro).
-3. Cadastro e ciência: `revogar_acesso` / `revogar_ciencia` (fecham na hora).
-4. Banco: `07-volta-completa.sql` (exportar a cadeia antes). As linhas de `demandas`/`demanda_eventos` de origem `estudio` ficam (B-4).
-5. Bucket: exportar o que deva ficar; apagar vazio (`03-bucket-privado.sql`, fim).
-6. Projeto `teste`: arquivar ou apagar (`01-projeto-teste.sql`, fim).
+1. **Tela e rota (D8):** voltar ao canal simulado e retirar a rota. As pendências ficam no aparelho.
+2. **Cadastro e ciência:** `revogar_acesso` / `revogar_ciencia`. Fecham na hora e não precisam de passkey.
+3. **Banco:** `07-volta-completa.sql` (exportar a cadeia antes). Com a guarda no ar, o Motor volta a 503, que é seguro.
+4. **Bucket e projeto `teste`:** ver os arquivos 03 e 01.
+5. **Guarda do Motor:** **fica**. Voltar o wrapper a 59075ff com as chaves preservadas reabre o gasto automático. Isso só pode acontecer por decisão expressa do Renato, sabendo disso.
 
-## 4. O teste assistido (≈ 20 min)
+## 4. O teste assistido (≈ 20 min, fora da janela H-5)
 
 | # | Quem | Ação | Esperado |
 |---|---|---|---|
 | 4.1 | Renato (tela) | Projeto `teste` → pedido curto + print | protocolo `DEM-AAAAMMDD-XXXXXXXX`; demanda em `demandas` (origem `estudio`) |
-| 4.2 | Renato | Recarregar e tocar duas vezes; desligar o Wi-Fi, mandar 2ª mensagem, religar | **uma** demanda; a mensagem sai da fila quando a rede volta |
+| 4.2 | Renato | Recarregar e tocar duas vezes; desligar o Wi-Fi, mandar uma 2ª mensagem, religar | **uma** demanda; a mensagem sai da fila quando a rede volta |
 | 4.3 | Joana | `demandas` → `comentar_demanda` | a resposta aparece **uma vez** na tela |
-| 4.4 | Joana | `pts_criar_tarefa(demanda=N)` com **`DEM-…` na descrição** (A-1); com a JANELA/2 aberta pelo Renato, `ordem_emitir` ao `dev1-claude` | `encaminhado` → `em_execucao` |
-| 4.5 | Maestro/D1 | conclusão com a linha `ENTREGA: repo= ramo= commit=<40>` (VINCULO/1.1) ou impedimento | tela: "Entrega registrada (versão xxxxxxx)" ou "A equipe registrou um impedimento…" (texto padronizado, M-2) |
+| 4.4 | Joana | `pts_criar_tarefa(demanda=N)` com **`DEM-…` na descrição**; com a JANELA/2 aberta pelo Renato, `ordem_emitir` ao `dev1-claude` | `encaminhado` → `em_execucao` |
+| 4.5 | Maestro/D1 | conclusão com a linha `ENTREGA: repo= ramo= commit=<40>` ou impedimento | "Entrega registrada (versão xxxxxxx)" ou "A equipe registrou um impedimento…" |
 | 4.6 | Renato | "Pedir correção" na entrega | a Joana vê a correção |
 | 4.7 | Renato | Encerrar | `06-conferir-encerramento.sql` |
 
-Sem a linha `ENTREGA:` a conclusão aparece como andamento, não como entrega (M-1). O texto cru da fase fica só para a Joana.
+V-1: um `PARECER:` só vira "aprovado" ou "correção" se cumprir todas estas condições:
+- vier de ordem revisar/auditar endereçada ao revisor (desenvolvedor-3 ou o revisor da tarefa, nunca o executor nem quem entregou);
+- citar a própria ordem;
+- citar o commit da última entrega.
+
+Fora disso, fica "em revisão", com o motivo só para a Joana. Na 1ª vez não há auditoria (C-4).
 
 ## 5. Dependências que continuam
 
-- D8: hospedar a rota e ligar a tela (passos 6–7). Sem isso, a 1ª utilização não tem tela.
-- D3: conferir o commit da guarda e cada passo (I-5).
-- Renato: decisões dos passos 0b, 1, 4 (ciência), 5 e o e-mail do login no passo 4.
-- Tela de assinatura do Motor (passkey sobre `ESTUDIO-MOTOR-AUTORIZA/2`): não existe; enquanto não existir, o Motor fica bloqueado.
+- **Renato:** decisões dos passos 0, 1, 2, 2a (publicar a tela de assinatura), 3, 3a e 4.
+- **D7:** publicação da tela 2a no endereço da passkey.
+- **D8:** hospedar a rota com a conferência do cadastro e ligar a tela (passos 5–6). Sem isso, a 1ª utilização não tem tela.
+- **D3:** conferir o commit da guarda v4 e cada passo (C-6).
+- **D6:** pacote do canal com imagens (G-3, lado D6). O D4 já aceita o formato que o D6 entrega à SOL e recusa com 422 o que não consegue ler.
+- **Custos (52817ca):** AUTORIZA-IA/1 só depois de habilitada por decisão própria; a guarda já a reconhece e recusa.

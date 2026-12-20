@@ -1,0 +1,1 @@
+tsc --strict (deno-shim) sobre motor/guarda-motor.ts implantacao/estudio-motor/index.ts rota/estudio-joana.ts rota/conferir-cadastro.ts mcp/joana-estudio.ts: 0 erros (20/12, v4)
