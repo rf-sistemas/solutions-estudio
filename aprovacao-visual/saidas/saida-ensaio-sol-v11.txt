@@ -1,4 +1,4 @@
-== base: origin/main @418354e · D6: HEAD @1922bd5
+== base: origin/main @418354e · D6: HEAD @6a40b24
 OK    main é a SOL v11 (rf-versao=11)
 OK    o D6 só mexe em aprovacao-visual/ (0 arquivos fora)
 OK    fusão D6 × main sem conflito (git merge-tree)
@@ -23,5 +23,28 @@ OK    D6 (etapa 3) continua igual com as 2 linhas: 4/4 PASS
 OK    captura na SOL v11: 2/2 PASS
       PASS C18 SOL v11 com a linha proposta: aba “Navegar e capturar”, link abre dentro e isolado, contexto do projeto, captura vai para a marcação
       PASS C17 nenhum erro de JavaScript em toda a execução
+== delta do ditado (apontamento do D4 49e7e84): desligado por padrão, local primeiro, consentimento antes do externo
+OK    patch do ditado aplica depois dos 2 anteriores
+OK    index.html no total: 6+/13- (2 linhas das etapas 3 e 4 + ditado: 1 linha de script e ligarVoz() de 13 para 4 linhas)
+OK    painéis do D7 com o ditado: 14 aprovados
+OK    conta com o ditado: 29 aprovados
+OK    núcleo do ditado: 12 aprovados
+OK    marcação (etapa 3) igual com o ditado: 4/4 PASS
+OK    captura (etapa 4) igual com o ditado: 2/2 PASS
+OK    ditado no microfone da conversa da SOL v11: 14/14 PASS
+      PASS D01 vem desligado: o 1º toque só explica e pergunta; “Agora não” não liga nem ouve
+      PASS D02 ligado e reconhecimento LOCAL disponível: dita no aparelho (processLocally) sem pedir consentimento
+      PASS D03 só externo: avisa ANTES nomeando o serviço; “Não usar” não manda nada
+      PASS D04 “Só desta vez”: dita pelo serviço externo, nada fica gravado e, ao recarregar, pergunta de novo
+      PASS D05 “Sempre neste aparelho” fica gravado; nas opções do microfone dá para retirar, e volta a perguntar
+      PASS D06 pacote local para baixar: pergunta antes; “Baixar e ditar no aparelho” instala e dita no aparelho
+      PASS D07 o local falha (pacote ausente): não cai para o externo sozinho, pergunta; “Não usar” encerra
+      PASS D08 desligar nas opções apaga o consentimento e volta ao 1º toque explicativo
+      PASS D09 Esc ou toque fora fecham a janela sem ditar
+      PASS D13 tablet/Dell com o dedo: tocar e segurar abre as opções e não começa a ditar
+      PASS D10 navegador sem ditado: microfone desligado com o motivo, apontando a gravação de áudio
+      PASS D11 gravação de áudio independente: com o ditado desligado, a aba “Navegar e capturar” grava áudio para o pedido
+      PASS D12 o código antigo do ditado saiu do Estúdio (sem ditado direto, sem o comentário impreciso)
+      PASS D99 nenhum erro de JavaScript em toda a execução
 
-ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4), sem conflito e sem quebrar os testes do D7.
+ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3), a captura com mais 1 (etapa 4) e o ditado com privacidade (delta do D4), sem conflito e sem quebrar os testes do D7.
