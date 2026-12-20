@@ -61,3 +61,16 @@ bash aprovacao-visual/integracao/ensaiar-sol-v11.sh       # integração na SOL 
 - Armazenamento: imagens, áudios e rascunhos ficam no navegador (`localStorage`). Guardar no Supabase depende de autorização (nada foi criado no banco).
 - D8: o adaptador está pronto e testado, mas desligado (`D8_LIGADO = false`).
 - Publicação continua bloqueada e separada da aprovação visual.
+
+## Etapa 4 · “Navegar e capturar” — AINDA NÃO INTEGRAR
+
+Aguardando a aprovação visual do Renato. Quando aprovada, a integração é **mais 1 linha** no `index.html`, logo depois da linha da etapa 3
+(`integracao/sol-v11-captura.patch`):
+
+```html
+<script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>
+```
+
+Efeito: aba “Navegar e capturar” no painel de prévia; o link “Abrir o sistema publicado” abre o sistema ali dentro (isolado);
+a captura vai para “Marcar alterações”; o pedido entra na conversa. Reversão: tirar a linha. Ensaio: `integracao/ensaiar-sol-v11.sh`
+(já aplica as duas linhas numa cópia descartável). Detalhes e limites: `captura/LEIA-ME.md`.

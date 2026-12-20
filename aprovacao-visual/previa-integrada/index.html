@@ -1406,14 +1406,21 @@ else if (LOCAL && QS.get("demo")) { demo = true; $("login").style.display = "non
 else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; setTimeout(iniciar, 0); } } catch (_) {}
 </script>
 <script src="../integracao/d6-no-estudio.js" data-d6="../prototipo/index.html"></script>
+<script src="../captura/captura-no-estudio.js" data-captura="../captura/index.html"></script>
 <script>
 /* PRÉVIA INTEGRADA da Demanda nº 20 (D6 + painéis do D7). Não é o Estúdio publicado: modo demonstração, dados fictícios,
    nada é gravado no banco. Aprovação visual é separada da publicação. */
 (function () {
   const q = new URLSearchParams(location.search);
   document.getElementById("lDemo").click();
+  if (q.get("captura") !== "0") {
+    const exe = { id: "exe", sigla: "EX", nome: "Sistema Exemplo (fictício)", codigo: "EXE", versao: 12, sub: "sistema fictício da etapa 4", cor: "linear-gradient(135deg,#0f5132,#19b97a)",
+      repo: "(fictício)", arquivo: "index.html", site: new URL("../captura/sistema-exemplo/index.html", location.href).href, ordem: 2, ativo: true };
+    DEMO.dados.projetos.push(exe);
+    setTimeout(() => { E.projetos.push(exe); desenharMenu(); E.projeto = exe; E.aba = "previa"; ir("conversa"); }, 300);
+  }
   if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: "demonstracao" });
-  setTimeout(() => { if (q.get("d6") !== "0") D6NoEstudio.abrir(); window.aviso && aviso("Prévia integrada: a aba “Marcar alterações” abre a aprovação visual dentro do painel móvel. Arraste as divisórias para redimensionar.", 9000); }, 500);
+  setTimeout(() => { if (q.get("d6") !== "0" && q.get("aba") !== "previa") D6NoEstudio.abrir(); window.aviso && aviso("Prévia integrada: a aba “Marcar alterações” abre a aprovação visual dentro do painel móvel. Arraste as divisórias para redimensionar.", 9000); }, 500);
 })();
 </script>
 </body>

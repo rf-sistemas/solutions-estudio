@@ -23,4 +23,14 @@ PEGA    M22 — adaptador permite aprovar no D8
 PEGA    M23 — adaptador executa desligado
 PEGA    M24 — aprovação visual vira aprovar no D8
 PEGA    M25 — integra pacote com registro quebrado
-25/25 mutações pegas
+PEGA    M26 — outro sistema recebe a origem do Estúdio
+PEGA    M27 — javascript: abre no Estúdio
+PEGA    M28 — print deixa de ser reserva
+PEGA    M29 — versões divergentes viram confiáveis
+PEGA    M30 — pedido autoriza publicação
+PEGA    M31 — pedido sem SHA-256 aceito
+PEGA    M32 — recorte sem ligação com a original
+PEGA    M33 — voltar a navegar descarta traços sem perguntar
+PEGA    M34 — barra sai da área
+PEGA    M35 — projeto não confiável enviado sem confirmar
+35/35 mutações pegas

@@ -56,3 +56,9 @@ Papéis fictícios: **Ana** (revisora: marca, comenta e decide), **Bruno** (dese
 - `postMessage` com origem fixa (pendência do D7 resolvida no lado do D6).
 - Layout compacto para o painel na largura mínima do D7 (300 px).
 - Teste da S Pen no Galaxy Tab real **registrado como pendente** em `PENDENCIAS.md` (P-01).
+
+## Etapa 4 · Navegar e capturar (aguardando aprovação)
+
+Protótipo em `captura/` (ver `captura/LEIA-ME.md`): abre o sistema dentro do Estúdio, alterna navegar/desenhar, captura a tela ou uma região,
+manda direto para a marcação, monta o pedido com imagem, texto e áudio, detecta projeto e versão e cai no print quando o navegador bloqueia.
+Testes: `node --test teste/captura.test.cjs` e `node teste/captura-e2e.mjs`.

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-modulo" content="D6 · Navegar e capturar (protótipo, etapa 4)">
+<meta name="rf-data" content="2026-12-20">
+<title>Solutions · Navegar e capturar (protótipo)</title>
+<link rel="icon" href="../../marca/simbolo.png">
+<style>
+/* Mesma identidade do SOL e do D6 (prototipo/index.html): paleta, topo em degradê, cartões brancos, selos. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--alvo:40px;--ped:340px}
+@media (pointer:coarse){:root{--alvo:46px}}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.42;cursor:not-allowed}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:1fr var(--ped);grid-template-rows:60px auto 1fr;height:100vh;height:100dvh}
+body.sem-ped .app{grid-template-columns:1fr 0}
+body.embutido .app{grid-template-rows:0 auto 1fr}body.embutido .top{display:none}
+/* topo */
+.top{grid-column:1/-1;grid-row:1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff;z-index:20;min-width:0}
+.marca{display:flex;flex-direction:column;line-height:1.05}.marca b{font-size:19px;letter-spacing:3.5px;font-weight:800}.marca span{font-size:9px;letter-spacing:2px;opacity:.72}
+.local{font-size:15px;font-weight:600;opacity:.95;padding-left:14px;border-left:1px solid rgba(255,255,255,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.proto{font-size:11px;font-weight:700;background:rgba(255,190,60,.18);color:#ffd27a;border:1px solid rgba(255,190,60,.4);padding:4px 9px;border-radius:10px;white-space:nowrap}
+.quem{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:12px;padding:0 6px 0 10px;height:40px;min-width:0}
+.quem select{background:transparent;border:0;color:#fff;font-weight:600;outline:0;height:38px;max-width:230px;min-width:0}
+.quem select option{color:var(--texto)}
+/* endereço */
+.end{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--borda);flex-wrap:wrap;z-index:12}
+.ic{width:var(--alvo);height:var(--alvo);border-radius:11px;display:inline-grid;place-items:center;color:var(--cinza);flex:none}
+.ic:hover:not(:disabled){background:var(--claro);color:var(--texto)}
+.url{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:8px;height:var(--alvo);border:1px solid var(--borda);border-radius:12px;padding:0 6px 0 12px;background:var(--claro)}
+.url input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:14px}
+.selo{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:9px;white-space:nowrap;background:#eef1f7;color:var(--cinza)}
+.selo.ok{background:var(--verdef);color:var(--verde)}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:var(--verm)}.selo.az{background:#e4edff;color:var(--azul)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:var(--alvo);padding:0 14px;border-radius:12px;background:#fff;border:1px solid var(--borda);font-weight:600;font-size:13.5px;white-space:nowrap;text-decoration:none;color:var(--texto)}
+.bt:hover:not(:disabled){border-color:#b9c8e6;background:var(--claro)}
+.bt.pri{background:var(--azul);border-color:var(--azul);color:#fff}.bt.pri:hover:not(:disabled){background:var(--azul2)}
+.bt.v{background:var(--verde);border-color:var(--verde);color:#fff}
+.sim{font-size:12.5px;color:var(--cinza);display:flex;align-items:center;gap:6px}
+.sim select{height:34px;border:1px solid var(--borda);border-radius:10px;background:#fff;padding:0 8px;max-width:250px}
+/* palco: o sistema navegável + camada de desenho + seleção */
+.palco{grid-column:1;grid-row:3;position:relative;min-width:0;min-height:0;background:#dfe6f2;overflow:hidden}
+.palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#camada{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:3}
+body.desenhando #camada{pointer-events:auto;cursor:crosshair}
+body.desenhando .palco{box-shadow:inset 0 0 0 3px var(--azul)}
+.faixa{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;background:var(--azul);color:#fff;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:10px;display:none;white-space:nowrap;pointer-events:none}
+body.desenhando .faixa{display:block}
+.vazio{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--cinza);z-index:2;background:var(--fundo)}
+.vazio.vis{display:grid}.vazio div{max-width:460px;line-height:1.5}.vazio b{color:var(--texto);display:block;font-size:17px;margin-bottom:6px}
+/* barra flutuante, móvel e ocultável */
+.barra{position:absolute;z-index:8;display:flex;align-items:center;gap:2px;background:rgba(10,42,107,.96);color:#fff;border-radius:16px;padding:5px;box-shadow:0 10px 30px rgba(6,20,51,.35);touch-action:none;user-select:none;max-width:calc(100% - 16px);flex-wrap:wrap}
+.barra .alca{width:26px;height:var(--alvo);display:grid;place-items:center;cursor:grab;color:rgba(255,255,255,.6);border-radius:10px}
+.barra .alca:active{cursor:grabbing}
+.barra button{height:var(--alvo);min-width:var(--alvo);padding:0 10px;border-radius:11px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.barra button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.barra button.on{background:#fff;color:var(--marinho)}
+.barra .sep{width:1px;height:26px;background:rgba(255,255,255,.22);margin:0 3px}
+.barra .cor{min-width:0;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
+.barra .cor.on{outline:3px solid #fff;outline-offset:1px;background:inherit}
+.barra .cont{background:#ff6b5e;color:#fff;border-radius:9px;font-size:11px;padding:1px 6px}
+.barra.compacta .rot{display:none}.barra.compacta button{padding:0;justify-content:center}
+.barra.vertical{flex-direction:column;width:auto}.barra.vertical .sep{width:26px;height:1px;margin:3px 0}
+body:not(.desenhando) .barra .so-des{display:none}
+/* ao arrastar a barra, uma película cobre o sistema: o movimento não se perde dentro dele (sistema isolado roda em outro processo) */
+body.arrastando .palco::after{content:"";position:absolute;inset:0;z-index:7;cursor:grabbing}
+.mini{position:absolute;z-index:8;width:52px;height:52px;border-radius:50%;background:var(--azul);color:#fff;display:none;place-items:center;box-shadow:0 8px 24px rgba(6,20,51,.35);touch-action:none}
+.mini svg{width:24px;height:24px}
+body.barra-oculta .barra{display:none}body.barra-oculta .mini{display:grid}
+/* pedido */
+.ped{grid-column:2;grid-row:3;background:#fff;border-left:1px solid var(--borda);display:flex;flex-direction:column;min-height:0;overflow:hidden;z-index:10}
+body.sem-ped .ped{display:none}
+.ped .rolo{flex:1;overflow:auto;padding:12px}
+.ped h3{font-size:13px;letter-spacing:.4px;margin:4px 0 8px;display:flex;align-items:center;gap:8px}
+.card{border:1px solid var(--borda);border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
+.det{font-size:13px;line-height:1.5}.det b{font-size:15px}.det .q{color:var(--cinza);font-size:12px}
+.det select,.det input{height:36px;border:1px solid var(--borda);border-radius:10px;padding:0 8px;background:#fff;width:100%;margin-top:6px}
+.anexos{display:flex;flex-direction:column;gap:8px}
+.anexo{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;border:1px solid var(--borda);border-radius:12px;padding:6px}
+.anexo img{width:64px;height:44px;object-fit:cover;border-radius:8px;background:var(--claro);cursor:zoom-in}
+.anexo .au{width:64px;height:44px;border-radius:8px;background:#e4edff;display:grid;place-items:center;color:var(--azul)}
+.anexo b{font-size:12.5px;display:block;overflow-wrap:anywhere}.anexo small{font-size:11px;color:var(--cinza);display:block;word-break:break-all}
+textarea{width:100%;min-height:88px;border:1px solid var(--borda);border-radius:12px;padding:10px;resize:vertical;outline:0}
+textarea:focus{border-color:var(--azul)}
+.linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.linha .bt{flex:1 1 auto}
+.bt.grav{background:var(--vermf);border-color:#f3b8b8;color:var(--verm)}
+.nota{font-size:12px;color:var(--cinza);line-height:1.45;margin-top:8px}
+.enviados li{list-style:none;font-size:12.5px;border-top:1px solid var(--borda);padding:8px 0;line-height:1.45}
+.enviados li:first-child{border-top:0}.enviados .selo{white-space:normal}
+/* janela da captura (original + região) */
+.fundo-m{position:fixed;inset:0;background:rgba(6,20,51,.55);z-index:40;display:none;align-items:center;justify-content:center;padding:14px}
+.fundo-m.vis{display:flex}
+.jan{background:#fff;border-radius:18px;max-width:min(980px,100%);width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.jan .cb{padding:14px 16px 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jan .cb h4{font-size:17px;flex:1 1 220px}
+.jan .img{position:relative;flex:1;min-height:0;overflow:auto;background:var(--claro);margin:0 16px;border-radius:12px;touch-action:none;display:grid;place-items:center}
+.jan .img .q{position:relative;line-height:0}
+.jan .img img{max-width:100%;max-height:56vh;display:block;user-select:none;-webkit-user-drag:none}
+.sel{position:absolute;border:2px dashed var(--azul);background:rgba(47,107,255,.12);box-shadow:0 0 0 9999px rgba(6,20,51,.35);display:none;pointer-events:none}
+.sel.vis{display:block}
+.jan .pe{padding:10px 16px 14px;font-size:12px;color:var(--cinza);line-height:1.45}
+.jan .acoes{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 14px}
+.jan .acoes .bt{flex:1 1 auto}
+/* marcação (D6) dentro da página, ao enviar a captura */
+.marc{position:fixed;inset:0;z-index:30;background:var(--fundo);display:none;flex-direction:column}
+.marc.vis{display:flex}
+.marc .cb{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--borda)}
+.marc .cb b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.marc iframe{flex:1;border:0;width:100%}
+.aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--noite);color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;z-index:60;max-width:calc(100% - 24px);display:none;line-height:1.4}
+.aviso.vis{display:block}.aviso.erro{background:var(--verm)}
+.oculto{display:none!important}
+input[type=file]{display:none}
+/* tablet e telas estreitas: o pedido vira gaveta por cima */
+@media (max-width:900px){
+  .app{grid-template-columns:1fr 0}
+  .ped{position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);box-shadow:-12px 0 30px rgba(6,20,51,.25);z-index:25}
+  body.sem-ped .ped{display:none}
+  .local{display:none}
+}
+body.embutido .sim{display:none}
+@media (max-width:560px){ .sim{display:none} .end .selo{display:none} .proto{display:none} .quem select{max-width:150px} }
+</style>
+</head>
+<body class="sem-ped">
+<div class="app">
+  <header class="top">
+    <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO</span></div>
+    <div class="local">Navegar e capturar</div>
+    <span class="proto">PROTÓTIPO · dados fictícios</span>
+    <label class="quem"><span class="oculto">Pessoa</span><select id="selPessoa" aria-label="Pessoa (fictícia)"></select></label>
+  </header>
+
+  <div class="end">
+    <button class="ic" id="btVoltar" title="Voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ic" id="btAvancar" title="Avançar" aria-label="Avançar"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="ic" id="btRecarregar" title="Recarregar" aria-label="Recarregar"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <form class="url" id="fUrl"><span id="seloIso" class="selo">…</span><input id="url" aria-label="Endereço do sistema" spellcheck="false" autocomplete="off"></form>
+    <label class="sim">Abrir como<select id="selComo" aria-label="Como abrir"><option value="estudio">Tela do Estúdio (cópia permitida)</option><option value="isolado">Outro sistema (isolado)</option></select></label>
+    <a class="bt" id="btNovaAba" target="_blank" rel="noopener" title="Abrir este endereço em outra aba">Nova aba</a>
+    <button class="bt" id="btPedido" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Pedido <span class="selo az" id="nAnexos">0</span></button>
+  </div>
+
+  <main class="palco" id="palco">
+    <iframe id="sis" title="Sistema aberto dentro do Estúdio" referrerpolicy="no-referrer"></iframe>
+    <canvas id="camada" aria-label="Camada de desenho por cima do sistema"></canvas>
+    <div class="faixa" id="faixa">Desenhando por cima · o sistema não é alterado</div>
+    <div class="vazio" id="vazio"><div><b id="vazioT">Este endereço não pode abrir aqui</b><span id="vazioD"></span><div class="linha" style="justify-content:center;margin-top:12px"><a class="bt" id="vazioAba" target="_blank" rel="noopener">Abrir em outra aba</a><button class="bt pri" id="vazioPrint">Importar print</button></div></div></div>
+
+    <div class="barra" id="barra" role="toolbar" aria-label="Captura e marcação">
+      <span class="alca" id="alca" title="Arraste para mover a barra" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
+      <button id="btNavegar" class="on" aria-pressed="true" title="Navegar no sistema (N)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg><span class="rot">Navegar</span></button>
+      <button id="btDesenhar" aria-pressed="false" title="Desenhar por cima (D)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg><span class="rot">Desenhar</span></button>
+      <button class="cor so-des on" data-cor="#e5484d" style="background:#e5484d" aria-label="Vermelho"></button>
+      <button class="cor so-des" data-cor="#2f6bff" style="background:#2f6bff" aria-label="Azul"></button>
+      <button class="cor so-des" data-cor="#f5a524" style="background:#f5a524" aria-label="Amarelo"></button>
+      <button class="so-des" id="btDesfazer" title="Desfazer o último traço" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <span class="sep"></span>
+      <button id="btCapturar" title="Capturar a tela atual (C)"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/></svg><span class="rot">Capturar</span></button>
+      <button id="btRegiao" title="Capturar uma região (R)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 2"/></svg><span class="rot">Região</span></button>
+      <button id="btPrint" title="Importar print (P)"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 15v4h14v-4"/></svg><span class="rot">Print</span></button>
+      <span class="sep"></span>
+      <button id="btOcultar" title="Ocultar a barra (H)" aria-label="Ocultar a barra"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    </div>
+    <button class="mini" id="mini" title="Mostrar a barra de captura (H)" aria-label="Mostrar a barra de captura"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </main>
+
+  <aside class="ped" id="ped" aria-label="Pedido">
+    <div class="rolo">
+      <div class="linha" style="margin:0 0 6px;justify-content:space-between;align-items:center"><h3 style="margin:0">Pedido para o desenvolvimento</h3><button class="ic" id="btFecharPed" aria-label="Fechar o pedido"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="card det" id="det"></div>
+      <div class="card"><h3>Anexos</h3><div class="anexos" id="anexos"></div>
+        <div class="linha"><button class="bt" id="btAnexImg"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Imagem</button><button class="bt" id="btGravar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Gravar áudio</span></button></div></div>
+      <div class="card"><h3><label for="txt">O que precisa mudar</label></h3><textarea id="txt" placeholder="Ex.: no cadastro de clientes, o botão Salvar some no tablet."></textarea>
+        <div class="linha"><button class="bt pri" id="btEnviar">Enviar pedido</button></div>
+        <p class="nota">O pedido vai para a conversa do projeto. Não publica nada: publicar continua com o Renato.</p></div>
+      <div class="card"><h3>Pedidos enviados</h3><ul class="enviados" id="enviados"><li class="q" style="color:var(--cinza)">Nenhum ainda.</li></ul></div>
+    </div>
+  </aside>
+</div>
+
+<div class="fundo-m" id="mCap" role="dialog" aria-modal="true" aria-labelledby="mCapT">
+  <div class="jan">
+    <div class="cb"><h4 id="mCapT">Tela capturada</h4><span class="selo" id="mCapMet"></span><span class="selo az" id="mCapAlvo"></span></div>
+    <div class="img" id="mCapImg"><div class="q"><img id="mCapIm" alt="tela capturada"><div class="sel" id="sel"></div></div></div>
+    <div class="pe" id="mCapPe"></div>
+    <div class="acoes" id="mCapAcoes">
+      <button class="bt" id="mDescartar">Descartar</button>
+      <button class="bt" id="mRegiao"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 2"/></svg>Selecionar região</button>
+      <button class="bt" id="mAnexar">Anexar ao pedido</button>
+      <button class="bt pri" id="mMarcar"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Enviar para marcação</button>
+    </div>
+    <div class="acoes oculto" id="mRegAcoes">
+      <span class="nota" style="flex:1 1 100%;margin:0">Arraste sobre a imagem (dedo, S Pen ou mouse) para escolher a região. A tela inteira continua guardada.</span>
+      <button class="bt" id="mRegCancelar">Voltar</button><button class="bt pri" id="mRegOk" disabled>Usar esta região</button>
+    </div>
+  </div>
+</div>
+
+<div class="fundo-m" id="mNav" role="dialog" aria-modal="true" aria-labelledby="mNavT">
+  <div class="jan" style="max-width:460px">
+    <div class="cb"><h4 id="mNavT">Você desenhou nesta tela</h4></div>
+    <div class="pe" style="font-size:13.5px;color:var(--texto)">Ao voltar a navegar, os traços não acompanham a página. Capture agora para guardar a tela com o desenho, ou descarte.</div>
+    <div class="acoes"><button class="bt" id="nContinuar">Continuar desenhando</button><button class="bt" id="nDescartar">Descartar traços</button><button class="bt pri" id="nCapturar">Capturar e navegar</button></div>
+  </div>
+</div>
+
+<div class="marc" id="marc" aria-label="Marcação da tela capturada">
+  <div class="cb"><button class="bt" id="btVoltarNav"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Voltar à navegação</button><b id="marcT">Marcar a tela capturada</b><span class="selo ok">original preservada</span></div>
+</div>
+
+<input type="file" id="arqPrint" accept="image/*">
+<input type="file" id="arqImg" accept="image/*">
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="captura-core.js"></script>
+<script src="captura-tela.js"></script>
+<script src="../prototipo/dados-ficticios.js"></script>
+<script>
+(function () {
+  "use strict";
+  const K = window.CapturaCore, CT = window.CapturaTela, D = window.DadosFicticios;
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const q = new URLSearchParams(location.search);
+  const EMBUTIDO = q.get("embutido") === "1";
+  const CHAVE = "sol-d6-captura-v1";
+  const BASE = new URL("sistema-exemplo/", location.href).href;
+  // cadastro FICTÍCIO de projetos (no Estúdio vem da tabela de projetos: campo "Endereço publicado")
+  const CADASTRO = [{ codigo: "EXE", nome: "Sistema Exemplo (fictício)", site: BASE, versao: 12 }];
+  const pessoa = (id) => D.pessoas.find((p) => p.id === id) || D.pessoas[0];
+  const PODE_ENVIAR = ["revisor", "desenvolvedor"];
+
+  const T = {
+    eu: "ana", url: q.get("url") || BASE + "index.html", como: q.get("como") || "estudio",
+    estudio: { projeto: "EXE", versao: "12", fonte: "Estúdio (projeto aberto)" }, cadastro: CADASTRO,
+    pagina: null, deteccao: null, confirmado: null,
+    anexos: [], enviados: [], tracos: [], cor: "#e5484d", captura: null, regiao: null,
+    barra: { x: null, y: null, oculta: false, vertical: false },
+    hist: { pilha: [], i: -1 },
+  };
+  const modo = K.criarModo();
+
+  // ---------- aviso ----------
+  let tAv; function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = "aviso vis" + (erro ? " erro" : ""); clearTimeout(tAv); tAv = setTimeout(() => (a.className = "aviso"), 4200); }
+
+  // ---------- estado guardado (rascunho do pedido, barra) ----------
+  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, anexos: T.anexos, enviados: T.enviados.slice(0, 20), como: T.como })); } catch (_) { try { localStorage.setItem(CHAVE, JSON.stringify({ eu: T.eu, barra: T.barra, texto: $("txt").value, como: T.como })); aviso("Anexos grandes ficam só nesta aba (o navegador não guarda tudo).", true); } catch (__) {} } }
+  function carregar() { try { const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return; T.eu = o.eu || T.eu; T.barra = { ...T.barra, ...(o.barra || {}) }; $("txt").value = o.texto || ""; T.anexos = o.anexos || []; T.enviados = o.enviados || []; if (!q.get("como") && o.como) T.como = o.como; } catch (_) {} }
+
+  // ---------- host (Estúdio) ----------
+  const ORIGEM_HOST = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
+  const origemOk = (o) => ORIGEM_HOST === "*" || o === ORIGEM_HOST;
+  function avisarHost(tipo, dados) { if (window.parent !== window) window.parent.postMessage({ origem: "sol-d6-captura", formato: K.FORMATO, tipo, dados }, ORIGEM_HOST); }
+
+  // ---------- 1. navegar dentro do Estúdio ----------
+  const sis = $("sis");
+  function abrirEndereco(url, { empilhar = true } = {}) {
+    const confiaveis = T.como === "estudio" ? [BASE] : [];
+    const av = K.avaliarEndereco(url, { origemEstudio: location.origin, base: location.href, confiaveis });
+    $("btNovaAba").href = av.url || url; $("vazioAba").href = av.url || url;
+    if (!av.permitido) { T.av = av; selos(); mostrarVazio("Este endereço não pode abrir aqui", av.motivo + ". Use “Abrir em outra aba” e traga um print."); return; }
+    $("vazio").classList.remove("vis");
+    T.url = av.url; T.av = av; $("url").value = av.url;
+    sis.setAttribute("sandbox", av.sandbox);
+    sis.src = av.url;
+    if (empilhar) { T.hist.pilha = T.hist.pilha.slice(0, T.hist.i + 1); T.hist.pilha.push(av.url); T.hist.i = T.hist.pilha.length - 1; }
+    selos(); guardar();
+  }
+  function mostrarVazio(t, d) { $("vazioT").textContent = t; $("vazioD").textContent = d; $("vazio").classList.add("vis"); }
+  function selos() {
+    const av = T.av || {}; const s = $("seloIso");
+    if (!av.permitido) { s.className = "selo no"; s.textContent = "bloqueado"; return; }
+    s.className = "selo " + (av.isolado ? "ag" : "ok"); s.textContent = av.isolado ? "isolado" : "tela do Estúdio";
+    s.title = av.motivo + (av.isolado ? " · o sistema não acessa o Estúdio e a cópia direta da tela fica bloqueada" : " · cópia da tela permitida");
+  }
+  sis.addEventListener("load", () => {
+    const doc = CT.leitura(sis);
+    T.pagina = null;
+    if (doc) {
+      const href = doc.location.href;
+      if (/^(about:blank|chrome-error:)/.test(href) && sis.src && !sis.src.startsWith("about:")) { mostrarVazio("Este sistema não permite ser aberto dentro do Estúdio", "Use “Abrir em outra aba” e traga um print."); }
+      else {
+        // o próprio sistema navegou (link interno): acompanha o endereço e a pilha
+        if (href !== T.url && !href.startsWith("about:")) { T.url = href; $("url").value = href; T.hist.pilha = T.hist.pilha.slice(0, T.hist.i + 1); T.hist.pilha.push(href); T.hist.i = T.hist.pilha.length - 1; }
+        const meta = (n) => doc.querySelector(`meta[name="${n}"]`)?.content || null;
+        const projeto = meta("sol-projeto") || meta("rf-sistema"), versao = meta("sol-versao") || meta("rf-versao");
+        T.pagina = projeto ? { projeto, versao } : null;
+        // no modo desenhar o sistema fica parado: a rolagem não desalinha os traços
+      }
+    }
+    botoesNav(); detectar(); avisarHost("navegou", { url: T.url, leitura: !!doc, isolado: !!T.av?.isolado });
+  });
+  function botoesNav() {
+    const leit = !!CT.leitura(sis);
+    $("btVoltar").disabled = !leit || T.hist.i <= 0; $("btAvancar").disabled = !leit || T.hist.i >= T.hist.pilha.length - 1;
+    const msg = leit ? "" : " (o sistema isolado não informa o histórico: use os botões dele)";
+    $("btVoltar").title = "Voltar" + msg; $("btAvancar").title = "Avançar" + msg;
+  }
+  $("btVoltar").onclick = () => { if (T.hist.i > 0) { T.hist.i--; abrirEndereco(T.hist.pilha[T.hist.i], { empilhar: false }); } };
+  $("btAvancar").onclick = () => { if (T.hist.i < T.hist.pilha.length - 1) { T.hist.i++; abrirEndereco(T.hist.pilha[T.hist.i], { empilhar: false }); } };
+  $("btRecarregar").onclick = () => abrirEndereco(T.url, { empilhar: false });
+  $("fUrl").addEventListener("submit", (e) => { e.preventDefault(); abrirEndereco($("url").value.trim()); });
+  $("selComo").addEventListener("change", (e) => { T.como = e.target.value; abrirEndereco(T.url, { empilhar: false }); });
+
+  // ---------- projeto e versão ----------
+  function detectar() {
+    T.deteccao = K.detectarProjeto({ pagina: T.pagina, estudio: T.estudio, url: T.url, cadastro: T.cadastro });
+    renderDet();
+  }
+  function renderDet() {
+    const d = T.deteccao || {}, c = T.confirmado;
+    const alvo = c ? c : d.confiavel ? d : null;
+    const selo = c ? `<span class="selo az">confirmado por você</span>` : d.confiavel ? `<span class="selo ok">detectado</span>` : d.divergente ? `<span class="selo no">divergente</span>` : `<span class="selo ag">não identificado</span>`;
+    const proj = alvo?.projeto || "—", ver = alvo?.versao ? "v" + alvo.versao : "versão não informada";
+    const opcoes = [...new Set([...(d.achados || []).map((a) => a.projeto), ...T.cadastro.map((p) => p.codigo)])];
+    $("det").innerHTML = `<h3 style="margin-top:0">Projeto e versão ${selo}</h3><b>${esc(proj)}</b> · ${esc(ver)}<br><span class="q">Fonte: ${esc(c ? "confirmado pela pessoa" : d.fonte || "—")}</span>
+      ${(d.achados || []).length > 1 ? `<br><span class="q">${d.achados.map((a) => `${esc(a.fonte)}: ${esc(a.projeto)}${a.versao ? " v" + esc(a.versao) : ""}`).join(" · ")}</span>` : ""}
+      ${!d.confiavel || c ? `<div style="margin-top:6px"><label class="q" for="cProj">Confirme o projeto e a versão</label><select id="cProj"><option value="">Escolha o projeto…</option>${opcoes.map((o) => `<option ${c?.projeto === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select><input id="cVer" placeholder="Versão (opcional)" value="${esc(c?.versao || "")}" inputmode="numeric"></div>` : ""}`;
+    const cp = $("cProj"), cv = $("cVer");
+    if (cp) { const f = () => { T.confirmado = cp.value ? { projeto: cp.value, versao: cv.value.trim() || null } : null; renderDetSelo(); }; cp.onchange = f; cv.oninput = f; }
+    const alvoTxt = alvo ? `${alvo.projeto}${alvo.versao ? " v" + alvo.versao : ""}` : "projeto a confirmar";
+    $("mCapAlvo").textContent = alvoTxt;
+  }
+  function renderDetSelo() { const c = T.confirmado; const s = $("det").querySelector("h3 .selo"); if (s) { s.className = "selo " + (c ? "az" : T.deteccao?.divergente ? "no" : "ag"); s.textContent = c ? "confirmado por você" : T.deteccao?.divergente ? "divergente" : "não identificado"; } }
+  function alvoAtual() { const c = T.confirmado, d = T.deteccao || {}; return c || (d.confiavel ? { projeto: d.projeto, versao: d.versao } : { projeto: null, versao: null }); }
+
+  // ---------- 2. navegar × desenhar ----------
+  const cv = $("camada"); const g = cv.getContext("2d");
+  function medirCamada() { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); desenharTracos(); }
+  function desenharTracos() {
+    const r = cv.getBoundingClientRect(); g.clearRect(0, 0, r.width, r.height);
+    for (const t of [...T.tracos, ...(rascunho ? [rascunho] : [])]) {
+      g.strokeStyle = t.cor; g.lineCap = "round"; g.lineJoin = "round";
+      for (let i = 1; i < t.pontos.length; i++) { const a = t.pontos[i - 1], b = t.pontos[i]; g.lineWidth = t.espessura * (b[2] != null ? 0.5 + b[2] : 1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    }
+  }
+  function aplicarModo(m) {
+    document.body.classList.toggle("desenhando", m === "desenhar");
+    $("btNavegar").classList.toggle("on", m === "navegar"); $("btNavegar").setAttribute("aria-pressed", String(m === "navegar"));
+    $("btDesenhar").classList.toggle("on", m === "desenhar"); $("btDesenhar").setAttribute("aria-pressed", String(m === "desenhar"));
+    avisarHost("modo", { modo: m });
+  }
+  function irDesenhar() { modo.desenhar(); aplicarModo("desenhar"); }
+  function irNavegar(opcao) {
+    const r = modo.navegar(opcao);
+    if (r.precisa) { $("mNav").classList.add("vis"); $("nCapturar").focus(); return; }
+    $("mNav").classList.remove("vis");
+    if (r.modo === "navegar") {
+      if (r.capturar) { capturar({ depois: () => { T.tracos = []; desenharTracos(); } }); }
+      else { T.tracos = []; desenharTracos(); }
+    }
+    aplicarModo(r.modo);
+  }
+  $("btNavegar").onclick = () => irNavegar();
+  $("btDesenhar").onclick = () => irDesenhar();
+  $("nContinuar").onclick = () => irNavegar("continuar");
+  $("nDescartar").onclick = () => irNavegar("descartar");
+  $("nCapturar").onclick = () => irNavegar("capturar");
+  document.querySelectorAll("[data-cor]").forEach((b) => b.addEventListener("click", () => { T.cor = b.dataset.cor; document.querySelectorAll("[data-cor]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  $("btDesfazer").onclick = () => { if (T.tracos.pop()) { desenharTracos(); } };
+  // ponteiro: caneta (pressão), mouse e dedo. Com a S Pen em uso, a palma (toque) não risca.
+  let rascunho = null, canetaVista = false;
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "pen") canetaVista = true;
+    if (e.pointerType === "touch" && canetaVista) return;          // palma apoiada na tela
+    if (e.button > 0) return;
+    cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
+    rascunho = { id: e.pointerId, cor: T.cor, espessura: 4, pontos: [[e.clientX - r.left, e.clientY - r.top, e.pointerType === "pen" ? e.pressure || 0.5 : null]] };
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!rascunho || rascunho.id !== e.pointerId) return; const r = cv.getBoundingClientRect();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) rascunho.pontos.push([+(ev.clientX - r.left).toFixed(1), +(ev.clientY - r.top).toFixed(1), ev.pointerType === "pen" ? ev.pressure || 0.5 : null]);
+    desenharTracos();
+  });
+  const fimTraco = (e) => { if (!rascunho || rascunho.id !== e.pointerId) return; if (rascunho.pontos.length > 1) { T.tracos.push(rascunho); modo.riscou(); } rascunho = null; desenharTracos(); };
+  cv.addEventListener("pointerup", fimTraco); cv.addEventListener("pointercancel", (e) => { if (rascunho && rascunho.id === e.pointerId) { rascunho = null; desenharTracos(); } });
+  new ResizeObserver(() => { medirCamada(); posicionarBarra(); }).observe($("palco"));
+
+  // ---------- 3. capturar ----------
+  async function capturar({ regiao = false, depois = null } = {}) {
+    const metodos = K.escolherMetodos({ leituraPermitida: !!CT.leitura(sis), temCapturaTela: CT.temCapturaTela(), recorteElemento: CT.temRecorte() });
+    const telaCss = { largura: sis.clientWidth, altura: sis.clientHeight };
+    let cap = null, ultimaFalha = null;
+    for (const m of metodos) {
+      if (m.id === "print") break;
+      try {
+        if (m.id === "dom") cap = await CT.copiarTela(sis);
+        if (m.id === "tela") {
+          // a barra e os traços saem da imagem: a original fica limpa; os traços vão como marcação separada
+          document.body.classList.add("capturando"); $("barra").style.visibility = "hidden"; cv.style.visibility = "hidden";
+          try { cap = await CT.capturarAba(sis); } finally { $("barra").style.visibility = ""; cv.style.visibility = ""; document.body.classList.remove("capturando"); }
+        }
+        if (cap) break;
+      } catch (e) { ultimaFalha = e; if (e.name === "NotAllowedError") break; }
+    }
+    if (!cap) {
+      aviso(K.explicarFalha(ultimaFalha ? ultimaFalha.name : "NotSupportedError"), true);
+      T.aposPrint = { regiao, depois }; pedirPrint(); return;
+    }
+    cap.tela = cap.tela || telaCss;
+    cap.marcacoes = K.tracosParaMarcacoes(T.tracos, telaCss, { largura: cap.largura, altura: cap.altura });
+    abrirCaptura(cap, { regiao }); if (depois) depois();
+  }
+  function pedirPrint() { $("arqPrint").click(); }
+  $("arqPrint").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { const cap = await CT.lerArquivo(f); prontoPrint(cap); } catch (er) { aviso(er.message, true); }
+  });
+  function prontoPrint(cap) {
+    const ap = T.aposPrint || {}; T.aposPrint = null;
+    if (T.tracos.length) aviso("Os traços não acompanham o print (tamanho diferente da tela). Marque de novo na ferramenta de marcação.");
+    cap.marcacoes = []; abrirCaptura(cap, { regiao: !!ap.regiao }); if (ap.depois) ap.depois();
+  }
+  // colar ou arrastar um print em qualquer lugar da página
+  document.addEventListener("paste", async (e) => {
+    if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (it) { e.preventDefault(); try { prontoPrint(await CT.lerArquivo(it.getAsFile())); } catch (er) { aviso(er.message, true); } }
+  });
+  document.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
+  document.addEventListener("drop", async (e) => { const f = e.dataTransfer?.files?.[0]; if (!f) return; e.preventDefault(); try { prontoPrint(await CT.lerArquivo(f)); } catch (er) { aviso(er.message, true); } });
+
+  const NOME_MET = { dom: "cópia da tela", tela: "captura da aba", print: "print importado" };
+  function abrirCaptura(cap, { regiao }) {
+    T.captura = cap; T.regiao = null; T.capturaRegiao = null;
+    $("mCapIm").src = cap.dados; $("mCapMet").textContent = NOME_MET[cap.metodo] || cap.metodo;
+    $("mCapT").textContent = cap.metodo === "print" ? "Print importado" : "Tela capturada";
+    const nM = cap.marcacoes?.length || 0;
+    $("mCapPe").innerHTML = `Original guardada sem alteração: ${cap.largura}×${cap.altura} px · <span style="word-break:break-all">${esc(cap.hash)}</span>${nM ? `<br>${nM} traço(s) do modo desenhar vão como marcação separada.` : ""}<br>${esc(T.url)}`;
+    renderDet(); modoRegiao(false); $("mCap").classList.add("vis");
+    const pode = PODE_ENVIAR.includes(pessoa(T.eu).papel);
+    $("mMarcar").disabled = !pode; $("mMarcar").title = pode ? "" : "Só leitura: não pode marcar";
+    if (regiao) modoRegiao(true); else $("mMarcar").focus();
+    avisarHost("capturou", { metodo: cap.metodo, hash: cap.hash, largura: cap.largura, altura: cap.altura });
+  }
+  function fecharCaptura() { $("mCap").classList.remove("vis"); T.captura = null; T.regiao = null; }
+  $("mDescartar").onclick = fecharCaptura;
+
+  // região: arrastar sobre a imagem congelada (a tela inteira continua guardada)
+  function modoRegiao(sim) { $("mCapAcoes").classList.toggle("oculto", sim); $("mRegAcoes").classList.toggle("oculto", !sim); $("sel").classList.remove("vis"); T.regiao = null; $("mRegOk").disabled = true; T.selecionando = sim; $("mCapImg").style.cursor = sim ? "crosshair" : ""; }
+  $("mRegiao").onclick = () => modoRegiao(true);
+  $("mRegCancelar").onclick = () => modoRegiao(false);
+  (function () {
+    const im = $("mCapIm"), sel = $("sel"); let ini = null;
+    const ponto = (e) => { const r = im.getBoundingClientRect(); return [Math.min(r.width, Math.max(0, e.clientX - r.left)), Math.min(r.height, Math.max(0, e.clientY - r.top))]; };
+    $("mCapImg").addEventListener("pointerdown", (e) => { if (!T.selecionando) return; e.preventDefault(); $("mCapImg").setPointerCapture(e.pointerId); ini = ponto(e); sel.classList.remove("vis"); });
+    $("mCapImg").addEventListener("pointermove", (e) => {
+      if (!ini) return; const p = ponto(e), r = im.getBoundingClientRect();
+      const reg = K.normalizarRegiao(ini, p, { largura: r.width, altura: r.height });
+      if (!reg) { sel.classList.remove("vis"); return; }
+      Object.assign(sel.style, { left: reg.x + "px", top: reg.y + "px", width: reg.largura + "px", height: reg.altura + "px" }); sel.classList.add("vis");
+    });
+    $("mCapImg").addEventListener("pointerup", (e) => {
+      if (!ini) return; const p = ponto(e), r = im.getBoundingClientRect(); const a = ini; ini = null;
+      const reg = K.normalizarRegiao(a, p, { largura: r.width, altura: r.height });
+      if (!reg) { sel.classList.remove("vis"); T.regiao = null; $("mRegOk").disabled = true; return; }
+      T.regiao = K.escalarRegiao(reg, { largura: r.width, altura: r.height }, { largura: T.captura.largura, altura: T.captura.altura });
+      $("mRegOk").disabled = false;
+    });
+  })();
+  $("mRegOk").onclick = async () => {
+    const c = T.captura, reg = T.regiao; if (!c || !reg) return;
+    const rec = await CT.recortar(c.dados, reg);
+    // traços que caem na região acompanham o recorte (deslocados)
+    const marc = (c.marcacoes || []).map((f) => ({ ...f, pontos: f.pontos.map((p) => [+(p[0] - reg.x).toFixed(1), +(p[1] - reg.y).toFixed(1), ...(p.length > 2 ? [p[2]] : [])]) }))
+      .filter((f) => f.pontos.some((p) => p[0] >= 0 && p[1] >= 0 && p[0] <= reg.largura && p[1] <= reg.altura));
+    guardarOriginal(c);   // a tela inteira fica nos anexos como referência
+    T.captura = { ...rec, metodo: c.metodo, marcacoes: marc, regiao: reg, original: { hash: c.hash, largura: c.largura, altura: c.altura } };
+    $("mCapIm").src = rec.dados; $("mCapT").textContent = "Região capturada";
+    $("mCapPe").innerHTML = `Região ${reg.largura}×${reg.altura} px em (${reg.x}, ${reg.y}) · ${esc(rec.hash)}<br>Tela inteira guardada nos anexos: ${esc(c.hash)}`;
+    modoRegiao(false); $("mRegiao").disabled = true; $("mMarcar").focus();
+  };
+  function guardarOriginal(c) {
+    if (T.anexos.some((a) => a.hash === c.hash)) return;
+    T.anexos.push({ tipo: c.metodo === "print" ? "print" : "captura", nome: c.metodo === "print" ? (c.nome || "print") : "Tela inteira (original)", dados: c.dados, hash: c.hash, largura: c.largura, altura: c.altura, origem: { url: T.url, metodo: c.metodo } });
+    renderAnexos();
+  }
+  function anexoDaCaptura(c) {
+    return c.regiao ? { tipo: "regiao", nome: "Região capturada", dados: c.dados, hash: c.hash, largura: c.largura, altura: c.altura, origem: { url: T.url, metodo: c.metodo, regiao: c.regiao, hash_original: c.original.hash } }
+      : { tipo: c.metodo === "print" ? "print" : "captura", nome: c.metodo === "print" ? (c.nome || "print") : "Tela capturada", dados: c.dados, hash: c.hash, largura: c.largura, altura: c.altura, origem: { url: T.url, metodo: c.metodo } };
+  }
+  $("mAnexar").onclick = () => { const c = T.captura; if (!c) return; const a = anexoDaCaptura(c); if (!T.anexos.some((x) => x.hash === a.hash)) T.anexos.push(a); renderAnexos(); fecharCaptura(); $("mRegiao").disabled = false; abrirPedido(true); aviso("Anexada ao pedido."); };
+
+  // ---------- 4. enviar para a marcação (D6) ----------
+  let quadroD6 = null, d6Pronto = false, filaD6 = [];
+  function paraD6(m) { if (!d6Pronto) { filaD6.push(m); return; } quadroD6.contentWindow.postMessage({ destino: "sol-d6", ...m }, ORIGEM_HOST); }
+  function abrirMarcacao() {
+    if (!quadroD6) {
+      quadroD6 = document.createElement("iframe"); quadroD6.title = "Marcação (D6)"; quadroD6.allow = "microphone; fullscreen";
+      quadroD6.src = "../prototipo/index.html?embutido=1&ferramentas=1"; $("marc").appendChild(quadroD6);
+    }
+    $("marc").classList.add("vis");
+    paraD6({ tipo: "pessoa", pessoa: T.eu });
+  }
+  $("mMarcar").onclick = () => {
+    const c = T.captura; if (!c) return;
+    if (!PODE_ENVIAR.includes(pessoa(T.eu).papel)) return aviso(`${pessoa(T.eu).nome} só pode ver (leitura).`, true);
+    const a = alvoAtual();
+    const dados = { imagem: c.dados, hash: c.hash, marcacoes: c.marcacoes || [], projeto: a.projeto, versao: a.versao, url: T.url, metodo: NOME_MET[c.metodo], regiao: c.regiao || null, hash_original: c.original?.hash || null };
+    fecharCaptura(); $("mRegiao").disabled = false;
+    if (EMBUTIDO) { avisarHost("captura", dados); aviso("Tela enviada para “Marcar alterações”."); return; }
+    $("marcT").textContent = "Marcar a tela capturada · " + (a.projeto ? `${a.projeto}${a.versao ? " v" + a.versao : ""}` : "projeto a confirmar");
+    abrirMarcacao(); paraD6({ tipo: "importar", dados });
+  };
+  $("btVoltarNav").onclick = () => { $("marc").classList.remove("vis"); };
+  window.addEventListener("message", (e) => {
+    // D6 (marcação) → aqui
+    if (quadroD6 && e.source === quadroD6.contentWindow && origemOk(e.origin)) {
+      const m = e.data || {}; if (m.origem !== "sol-d6") return;
+      if (m.tipo === "pronto") { d6Pronto = true; const f = filaD6; filaD6 = []; f.forEach(paraD6); }
+      if (m.tipo === "mensagem" && m.dados) receberDoD6(m.dados);
+      if (m.tipo === "importada") T.ultimaImportada = m.dados;
+      if (m.tipo === "recusada") aviso(m.dados?.motivo || "A marcação recusou a imagem.", true);
+      return;
+    }
+    // Estúdio → aqui (contexto do projeto aberto e pessoa)
+    if (EMBUTIDO && e.source === window.parent && origemOk(e.origin)) {
+      const m = e.data || {}; if (m.destino !== "sol-d6-captura") return;
+      if (m.tipo === "contexto") {
+        const c = m.dados || {};
+        T.estudio = c.projeto ? { projeto: c.projeto, versao: c.versao ?? null, fonte: c.fonte || "Estúdio" } : null;
+        if (Array.isArray(c.cadastro)) T.cadastro = c.cadastro.filter((p) => p && p.codigo);
+        if (c.url) abrirEndereco(c.url); else { detectar(); mostrarVazio("Este projeto não tem endereço publicado", "Cadastre o “Endereço publicado” do projeto ou digite um endereço acima. Também dá para importar um print."); }
+      }
+      if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = T.eu; permissoes(); }
+      if (m.tipo === "abrir" && m.url) abrirEndereco(m.url);
+      if (m.tipo === "marcada" && m.dados) receberDoD6(m.dados);
+    }
+  });
+  // imagem marcada / áudio enviados na ferramenta de marcação viram anexos do pedido
+  async function receberDoD6(d) {
+    let n = 0;
+    if (d.imagem) { T.anexos.push({ tipo: "marcada", nome: "Imagem marcada" + (d.rotulo ? " · " + d.rotulo : ""), dados: d.imagem, hash: d.hash_marcada || await CT.sha256(d.imagem), origem: { revisao: d.revisao || null } }); n++; }
+    if (d.audio) { T.anexos.push({ tipo: "audio", nome: "Áudio da marcação", dados: d.audio, hash: d.hash_audio || await CT.sha256(d.audio), duracao: d.duracao || 1 }); n++; }
+    if (d.texto && !$("txt").value.includes(d.texto)) $("txt").value = ($("txt").value ? $("txt").value + "\n" : "") + d.texto;
+    renderAnexos(); guardar(); if (n || d.texto) { aviso("A imagem marcada entrou no pedido."); abrirPedido(true); }
+  }
+
+  // ---------- 5. pedido: imagem, texto e áudio ----------
+  function abrirPedido(sim) { const v = sim == null ? document.body.classList.contains("sem-ped") : sim; document.body.classList.toggle("sem-ped", !v); $("btPedido").setAttribute("aria-pressed", String(v)); requestAnimationFrame(() => { medirCamada(); posicionarBarra(); }); }
+  $("btPedido").onclick = () => abrirPedido(); $("btFecharPed").onclick = () => abrirPedido(false);
+  const ROT = { captura: "tela", regiao: "região", marcada: "marcada", print: "print", imagem: "imagem", audio: "áudio" };
+  function renderAnexos() {
+    $("nAnexos").textContent = T.anexos.length;
+    $("anexos").innerHTML = T.anexos.length ? T.anexos.map((a, i) => `<div class="anexo" data-i="${i}">${a.tipo === "audio" ? `<div class="au"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/></svg></div>` : `<img src="${esc(a.dados)}" alt="${esc(a.nome)}" data-ver="${i}">`}
+      <div><b>${esc(a.nome)} <span class="selo">${esc(ROT[a.tipo] || a.tipo)}</span></b><small>${esc(a.hash.slice(0, 23))}…${a.largura ? ` · ${a.largura}×${a.altura}` : ""}${a.duracao ? ` · ${Math.round(a.duracao)} s` : ""}</small>${a.tipo === "audio" ? `<audio controls src="${esc(a.dados)}" style="width:100%;height:32px;margin-top:4px"></audio>` : ""}</div>
+      <button class="ic" data-tirar="${i}" aria-label="Tirar ${esc(a.nome)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join("")
+      : `<div class="nota" style="margin:0">Capture a tela, selecione uma região, importe um print ou grave um áudio.</div>`;
+    guardar();
+  }
+  $("anexos").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tirar]"); if (t) { T.anexos.splice(+t.dataset.tirar, 1); renderAnexos(); return; }
+    const v = e.target.closest("[data-ver]"); if (v) { const a = T.anexos[+v.dataset.ver]; abrirCaptura({ dados: a.dados, hash: a.hash, largura: a.largura, altura: a.altura, metodo: a.origem?.metodo || "print", marcacoes: [] }, {}); }
+  });
+  $("btAnexImg").onclick = () => $("arqImg").click();
+  $("arqImg").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const c = await CT.lerArquivo(f); T.anexos.push({ tipo: "imagem", nome: c.nome, dados: c.dados, hash: c.hash, largura: c.largura, altura: c.altura }); renderAnexos(); } catch (er) { aviso(er.message, true); } });
+  // áudio
+  let grav = null;
+  $("btGravar").onclick = async () => {
+    if (grav) { grav.rec.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return aviso("Este navegador não grava áudio aqui. Escreva o pedido ou grave no celular e anexe.", true);
+    try {
+      const fl = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(fl), partes = [], ini = performance.now();
+      grav = { rec, fl }; $("btGravar").classList.add("grav"); $("btGravar").querySelector("span").textContent = "Parar gravação";
+      const lim = setTimeout(() => rec.state === "recording" && rec.stop(), K.AUDIO_MAX_S * 1000);
+      rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
+      rec.onstop = async () => {
+        clearTimeout(lim); fl.getTracks().forEach((t) => t.stop()); grav = null; $("btGravar").classList.remove("grav"); $("btGravar").querySelector("span").textContent = "Gravar áudio";
+        const b = new Blob(partes, { type: rec.mimeType || "audio/webm" }); if (!b.size) return aviso("Nada foi gravado.", true);
+        const dados = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); });
+        const dur = Math.max(1, Math.min(K.AUDIO_MAX_S, (performance.now() - ini) / 1000));
+        T.anexos.push({ tipo: "audio", nome: "Áudio", dados: dados.replace(/^data:[^;,]*/, "data:" + (b.type.split(";")[0] || "audio/webm")), hash: await CT.sha256(dados), duracao: dur }); renderAnexos();
+      };
+      rec.start();
+    } catch (e) { aviso(e.name === "NotAllowedError" ? "Permita o microfone no navegador para gravar." : "Não deu para gravar: " + e.message, true); }
+  };
+  function permissoes() {
+    const pode = PODE_ENVIAR.includes(pessoa(T.eu).papel);
+    ["btEnviar", "btGravar", "btAnexImg"].forEach((id) => { $(id).disabled = !pode; $(id).title = pode ? "" : "Só leitura: pode navegar e capturar, mas não envia pedidos"; });
+  }
+  $("btEnviar").onclick = () => {
+    try {
+      const p = K.montarPedido({ autor: T.eu, texto: $("txt").value, anexos: T.anexos, deteccao: T.deteccao || {}, confirmado: T.confirmado, url: T.url });
+      if (!PODE_ENVIAR.includes(pessoa(T.eu).papel)) throw new K.Recusa(403, "só leitura: não envia pedidos");
+      T.enviados.unshift({ em: p.criado_em, autor: pessoa(T.eu).nome, texto: p.texto, projeto: p.projeto, versao: p.versao, anexos: p.anexos.length, fonte: p.fonte_projeto });
+      avisarHost("pedido", p); T.ultimoPedido = p;
+      T.anexos = []; $("txt").value = ""; renderAnexos(); renderEnviados(); guardar();
+      if (!EMBUTIDO) aviso("Pedido registrado (no Estúdio, vai para a conversa do projeto)."); // no Estúdio o aviso é dele
+    } catch (e) { aviso(e.motivo || e.message, true); if (e.codigo === 409) $("cProj")?.focus(); }
+  };
+  function renderEnviados() {
+    $("enviados").innerHTML = T.enviados.length ? T.enviados.map((p) => `<li><b>${esc(p.projeto)}${p.versao ? " v" + esc(p.versao) : ""}</b> · ${esc(p.autor)} · ${p.anexos} anexo(s)<br>${esc(p.texto || "(sem texto)")}<br><span class="selo">não publica</span> <span class="selo">${esc(p.fonte)}</span></li>`).join("") : `<li style="color:var(--cinza)">Nenhum ainda.</li>`;
+  }
+
+  // ---------- 6. barra móvel e ocultável ----------
+  function areaPalco() { const r = $("palco").getBoundingClientRect(); return { largura: r.width, altura: r.height }; }
+  function posicionarBarra() {
+    const b = $("barra"), area = areaPalco();
+    b.classList.toggle("vertical", !!T.barra.vertical); b.classList.toggle("compacta", area.largura < 720);
+    const el = T.barra.oculta ? $("mini") : b; const r = el.getBoundingClientRect();
+    if (T.barra.x == null) { T.barra.x = (area.largura - r.width) / 2; T.barra.y = area.altura - r.height - 16; }   // começa embaixo, no centro
+    const p = K.prenderBarra({ x: T.barra.x, y: T.barra.y }, { largura: r.width || 52, altura: r.height || 52 }, area);
+    T.barra.x = p.x; T.barra.y = p.y;
+    for (const e of [b, $("mini")]) { e.style.left = p.x + "px"; e.style.top = p.y + "px"; }
+  }
+  function arrastavel(el, alca) {
+    let ini = null, mexeu = false;
+    alca.addEventListener("pointerdown", (e) => { if (e.button > 0) return; document.body.classList.add("arrastando"); ini = { px: e.clientX, py: e.clientY, x: T.barra.x, y: T.barra.y, id: e.pointerId }; mexeu = false; alca.setPointerCapture(e.pointerId); });
+    alca.addEventListener("pointermove", (e) => {
+      if (!ini || e.pointerId !== ini.id) return; const dx = e.clientX - ini.px, dy = e.clientY - ini.py; if (Math.hypot(dx, dy) > 4) mexeu = true; if (!mexeu) return;
+      const r = el.getBoundingClientRect(); const p = K.prenderBarra({ x: ini.x + dx, y: ini.y + dy }, { largura: r.width, altura: r.height }, areaPalco());
+      T.barra.x = p.x; T.barra.y = p.y; el.style.left = p.x + "px"; el.style.top = p.y + "px";
+    });
+    const fim = (e) => { if (!ini || e.pointerId !== ini.id) return; ini = null; document.body.classList.remove("arrastando"); if (mexeu) { const r = el.getBoundingClientRect(); const p = K.grudarBarra({ x: T.barra.x, y: T.barra.y }, { largura: r.width, altura: r.height }, areaPalco()); T.barra.x = p.x; T.barra.y = p.y; posicionarBarra(); guardar(); } };
+    alca.addEventListener("pointerup", fim); alca.addEventListener("pointercancel", fim);
+    return () => mexeu;
+  }
+  arrastavel($("barra"), $("alca"));
+  const miniMexeu = arrastavel($("mini"), $("mini"));
+  $("alca").addEventListener("dblclick", () => { T.barra.vertical = !T.barra.vertical; posicionarBarra(); guardar(); });
+  function ocultarBarra(sim) { T.barra.oculta = sim; document.body.classList.toggle("barra-oculta", sim); posicionarBarra(); guardar(); avisarHost("barra", { oculta: sim }); }
+  $("btOcultar").onclick = () => ocultarBarra(true);
+  $("mini").addEventListener("click", () => { if (!miniMexeu()) ocultarBarra(false); });
+  window.addEventListener("resize", () => posicionarBarra());
+
+  $("btCapturar").onclick = () => capturar();
+  $("btRegiao").onclick = () => capturar({ regiao: true });
+  $("btPrint").onclick = () => { T.aposPrint = {}; pedirPrint(); };
+  $("vazioPrint").onclick = () => { T.aposPrint = {}; pedirPrint(); };
+
+  // teclado (computador)
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") { if ($("mCap").classList.contains("vis")) return fecharCaptura(); if ($("mNav").classList.contains("vis")) return irNavegar("continuar"); }
+    if ($("mCap").classList.contains("vis") || $("mNav").classList.contains("vis") || $("marc").classList.contains("vis")) return;
+    const k = e.key.toLowerCase();
+    if (k === "n") irNavegar(); if (k === "d") irDesenhar(); if (k === "c") capturar(); if (k === "r") capturar({ regiao: true }); if (k === "p") $("btPrint").click(); if (k === "h") ocultarBarra(!T.barra.oculta);
+  });
+
+  // ---------- pessoa e simulação do Estúdio ----------
+  $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+  $("selPessoa").addEventListener("change", (e) => { T.eu = e.target.value; permissoes(); guardar(); paraD6Pessoa(); aviso("Agora como " + pessoa(T.eu).nome + "."); });
+  function paraD6Pessoa() { if (quadroD6) paraD6({ tipo: "pessoa", pessoa: T.eu }); }
+
+  // ---------- início ----------
+  carregar();
+  if (q.get("pessoa") && D.pessoas.some((p) => p.id === q.get("pessoa"))) T.eu = q.get("pessoa");
+  if (q.get("estudio") === "nenhum") T.estudio = null;
+  if (q.get("estudio") === "divergente") T.estudio = { projeto: "EXE", versao: "13", fonte: "Estúdio (pedido em prévia)" };
+  // no Estúdio: tudo que não é tela do próprio Estúdio abre isolado; o endereço e o projeto vêm do Estúdio
+  if (EMBUTIDO) { document.body.classList.add("embutido"); T.estudio = null; T.cadastro = []; T.como = "isolado"; }
+  $("selPessoa").value = T.eu; $("selComo").value = T.como;
+  document.body.classList.toggle("barra-oculta", !!T.barra.oculta);
+  renderAnexos(); renderEnviados(); permissoes(); medirCamada();
+  requestAnimationFrame(posicionarBarra);
+  if (!EMBUTIDO || q.get("url")) abrirEndereco(T.url); else mostrarVazio("Abrindo o sistema do projeto…", "");
+  window.SolCaptura = { T, modo, capturar, abrirEndereco, irNavegar, irDesenhar, ocultarBarra, quadroD6: () => quadroD6, pronto: true };
+  avisarHost("pronto", { formato: K.FORMATO });
+})();
+</script>
+</body>
+</html>

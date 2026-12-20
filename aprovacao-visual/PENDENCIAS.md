@@ -22,3 +22,18 @@
 | 12 | Fechar e reabrir a aba no meio de um texto | o rascunho volta | ☐ |
 
 Registrar: modelo do tablet, versão do Android/One UI, navegador e versão, e uma foto ou gravação de tela de cada falha.
+
+## P-02 · Captura no aparelho real e Sistema MR isolado (etapa 4) — PENDENTE
+
+**Situação:** aberto em 20/12/2026, depende da aprovação da etapa 4. Não altera o Sistema MR: só abre e observa.
+**Por que está pendente:** no Chrome headless não há tela; a captura da aba foi testada com um vídeo simulado (recorte conferido pixel a pixel). O MR isolado (sem acesso ao armazenamento do Estúdio) não foi aberto nos testes.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Computador, Chrome: Prévia de um projeto → “Abrir o sistema publicado” | abre na aba “Navegar e capturar”, selo “isolado” | ☐ |
+| 2 | “Capturar” | o Chrome pede para compartilhar esta aba; a imagem é só o sistema, sem a barra | ☐ |
+| 3 | Sistema MR aberto isolado: entrar e navegar 3 telas | o MR funciona (se não, anotar a mensagem: o caminho vira “Nova aba” + print) | ☐ |
+| 4 | Galaxy Tab: “Capturar” | aviso “use Importar print”; o seletor abre | ☐ |
+| 5 | Galaxy Tab: S Pen “Captura inteligente” de uma região e colar/escolher | o print entra com projeto e versão do Estúdio | ☐ |
+| 6 | Galaxy Tab: Desenhar com a S Pen apoiando a palma | só a caneta risca | ☐ |
+| 7 | Enviar para marcação e enviar o pedido com áudio | revisão CAP na aba “Marcar alterações”; pedido na conversa | ☐ |

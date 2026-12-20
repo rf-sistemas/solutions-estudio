@@ -834,7 +834,32 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
     if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
     if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
+    if (m.tipo === "importar") importarCaptura(m.dados || {});
   });
+  // Etapa 4: a tela capturada no "Navegar e capturar" chega aqui e abre direto na marcação.
+  // A imagem original entra congelada (SHA-256 conferido aqui, não confia no remetente);
+  // os traços feitos sobre o sistema entram como marcações, numa camada separada.
+  async function importarCaptura(d) {
+    try {
+      if (!r().pode(T.eu, "importar")) throw new C.Recusa(403, `${pessoa(T.eu).nome} não pode importar telas (só leitura).`);
+      if (typeof d.imagem !== "string" || !/^data:image\//.test(d.imagem)) throw new C.Recusa(400, "captura sem imagem");
+      const h = await sha256(d.imagem);
+      if (d.hash && d.hash !== h) throw new C.Recusa(422, "a imagem chegou diferente da capturada (SHA-256 não confere)");
+      let n = 1; while (T.revs["CAP-" + String(n).padStart(4, "0")]) n++;
+      const id = "CAP-" + String(n).padStart(4, "0");
+      const alvo = (d.projeto ? " · " + d.projeto : "") + (d.versao ? " v" + d.versao : "");
+      const rev = C.criarRevisao({ id, titulo: "Tela capturada" + alvo, projeto: d.projeto || "não identificado", criado_por: T.eu,
+        participantes: { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" } });
+      const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
+      const v = rev.importarVersao(T.eu, { papel: "proposta", imagem: d.imagem, hash: h, largura: im.naturalWidth || null, altura: im.naturalHeight || null,
+        rotulo: d.regiao ? "Região capturada (original)" : "Tela capturada (original)", origem: [d.metodo || "captura", d.url || ""].filter(Boolean).join(" · ") });
+      let tracos = 0; for (const f of (Array.isArray(d.marcacoes) ? d.marcacoes : []).slice(0, 200)) { try { rev.marcar(T.eu, v.id, f); tracos++; } catch (_) { /* forma inválida fica de fora */ } }
+      T.revs[id] = rev; T.alvo = "proposta"; if (T.modo !== "marcar") escolherModo("marcar");
+      abrirRev(id); marcarAlteracoes(true); salvar();
+      aviso(`Tela capturada aberta na marcação${tracos ? ` com ${tracos} traço(s)` : ""}. A original fica guardada.`);
+      avisarHost("importada", { revisao: id, versao: v.id, hash: h, marcacoes: tracos });
+    } catch (e) { aviso(e.motivo || e.message, true); avisarHost("recusada", { motivo: e.motivo || e.message, codigo: e.codigo || 400 }); }
+  }
 
   // ---------- início ----------
   (async function () {

@@ -8,7 +8,7 @@ pega=0; total=0
 ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$TMP/x/"
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$AQUI/captura" "$TMP/x/"
   python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
@@ -46,5 +46,17 @@ mut M22 "adaptador permite aprovar no D8"      'const ACOES_PERMITIDAS = ["pedir
 mut M23 "adaptador executa desligado"          'if (!ligado) return { executado: false, plano };' ''
 mut M24 "aprovação visual vira aprovar no D8"  'intencao = { acao: "registrarTeste", args: [usuario, trabalho, { commit,' 'intencao = { acao: "aprovar", args: [usuario, trabalho, { commit, assinatura: "passkey-ok",'
 mut M25 "integra pacote com registro quebrado" 'if (!pacote.cadeia || !pacote.cadeia.ok) throw' 'if (false) throw'
+# captura e manipulação de telas (etapa 4)
+ARQ="captura/captura-core.js"; TESTE="captura.test.cjs"
+mut M26 "outro sistema recebe a origem do Estúdio" 'const doEstudio = mesmaOrigem && confiaveis.some' 'const doEstudio = mesmaOrigem || confiaveis.some'
+mut M27 "javascript: abre no Estúdio"           'if (!["https:", "http:", "file:"].includes(u.protocolo))' 'if (false)'
+mut M28 "print deixa de ser reserva"            'm.push({ id: "print", rotulo: "Importar print", pergunta: false });' ''
+mut M29 "versões divergentes viram confiáveis"  'confiavel: vers.size <= 1, divergente: vers.size > 1' 'confiavel: true, divergente: false'
+mut M30 "pedido autoriza publicação"            '      publicacao_autorizada: false };' '      publicacao_autorizada: true };'
+mut M31 "pedido sem SHA-256 aceito"             'if (!/^sha256:[0-9a-f]{64}$/.test(a.hash || "")) throw' 'if (false) throw'
+mut M32 "recorte sem ligação com a original"    'if (a.tipo === "regiao" && !(a.origem' 'if (false && !(a.origem'
+mut M33 "voltar a navegar descarta traços sem perguntar" 'if (s.tracos && !opcao) {' 'if (false) {'
+mut M34 "barra sai da área"                     'return { x: Math.round(Math.min(maxX, Math.max(margem, pos.x)))' 'return { x: Math.round(pos.x)'
+mut M35 "projeto não confiável enviado sem confirmar" ': deteccao.confiavel ? { projeto: deteccao.projeto' ': true ? { projeto: deteccao.projeto'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]
