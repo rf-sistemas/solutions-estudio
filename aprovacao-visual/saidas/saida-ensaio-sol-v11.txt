@@ -1,4 +1,4 @@
-== base: origin/main @418354e · D6: HEAD @1505aae
+== base: origin/main @418354e · D6: HEAD @1922bd5
 OK    main é a SOL v11 (rf-versao=11)
 OK    o D6 só mexe em aprovacao-visual/ (0 arquivos fora)
 OK    fusão D6 × main sem conflito (git merge-tree)
@@ -14,7 +14,7 @@ OK    tela na SOL v11 integrada: 4/4 PASS
       PASS T29 painel na largura mínima do D7 (300 px): D6 sem texto cortado
       PASS T30 origem fixa: D6 de outra origem não conversa com o painel (nem recebe ordens)
       PASS T20 nenhum erro de JavaScript em toda a execução
-== etapa 4 (PROPOSTA, só depois da aprovação do Renato): + linha da aba "Navegar e capturar"
+== etapa 4 (aprovada): + linha da aba "Navegar e capturar"
 OK    patch da etapa 4 aplica depois do da etapa 3
 OK    index.html: só +2 linhas no total (2+/0-)
 OK    painéis do D7 com as 2 linhas: 14 aprovados
@@ -24,4 +24,4 @@ OK    captura na SOL v11: 2/2 PASS
       PASS C18 SOL v11 com a linha proposta: aba “Navegar e capturar”, link abre dentro e isolado, contexto do projeto, captura vai para a marcação
       PASS C17 nenhum erro de JavaScript em toda a execução
 
-ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4, proposta), sem conflito e sem quebrar os testes do D7.
+ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4), sem conflito e sem quebrar os testes do D7.

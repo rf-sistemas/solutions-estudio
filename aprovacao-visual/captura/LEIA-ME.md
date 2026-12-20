@@ -2,7 +2,7 @@
 
 Protótipo navegável de **captura e manipulação de telas**. Reaproveita integralmente a etapa 3 (@e94c52e):
 a marcação continua sendo a ferramenta do D6 (`../prototipo/`), e os painéis do D7 não foram refeitos.
-**Dados fictícios. Não publica. Nada foi integrado no arquivo principal:** isso continua com o D7, depois da aprovação do Renato.
+**Dados fictícios. Não publica.** Aprovado pelo Renato em 20/12/2026 (código definitivo `1922bd5`). A integração no arquivo principal é do D7, pelo guia único `../INTEGRACAO.md`.
 
 Abrir: `captura/index.html` (por http, ou pela prévia integrada `previa-integrada/index.html?aba=previa`).
 
@@ -87,10 +87,10 @@ Palma: depois da caneta, o toque não risca por 2 s; depois disso o dedo volta a
 - `sistema-exemplo/`: sistema **fictício** (não é o MR nem cliente) com 3 páginas, uma sem meta de versão.
 - No D6 (`../prototipo/index.html`): só foi **acrescentada** a mensagem `importar` (captura → revisão `CAP-…`). Nada do que foi aprovado mudou (27/27 testes de tela da etapa 3 continuam passando).
 
-## 4. Integração (só depois da aprovação)
+## 4. Integração
 
-`../integracao/sol-v11-captura.patch`: +1 linha no `index.html`, logo depois da linha da etapa 3. O ensaio
-`../integracao/ensaiar-sol-v11.sh` aplica as duas linhas numa cópia descartável do main e roda os testes do D7, da conta, do D6 e da captura.
+Ver o guia único `../INTEGRACAO.md` (substitui as instruções anteriores): `sol-v11-d6.patch` e depois `sol-v11-captura.patch`
+(+2 linhas no `index.html`), ensaio `../integracao/ensaiar-sol-v11.sh`.
 
 ## 5. Limites conhecidos
 

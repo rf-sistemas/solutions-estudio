@@ -3,7 +3,7 @@
 # 1) confere que o ramo do D6 entra no main sem conflito e sem tocar em arquivo de outro desenvolvedor;
 # 2) aplica integracao/sol-v11-d6.patch (1 linha no index.html) na cópia;
 # 3) roda os testes do D7 (painéis e conta) e do D6 na cópia, servida por http (origem real, não file://).
-# 4) PROPOSTA da etapa 4: aplica também integracao/sol-v11-captura.patch (+1 linha) e roda a captura na cópia.
+# 4) etapa 4 (aprovada): aplica também integracao/sol-v11-captura.patch (+1 linha) e roda a captura na cópia. Guia: INTEGRACAO.md.
 # Uso: bash aprovacao-visual/integracao/ensaiar-sol-v11.sh [ref-do-main]   (padrão origin/main; precisa de Node 22, python3 e Chrome)
 # A suíte da conta (do D7/D1) usa playwright e o SDK supabase-js 2.120.0 em /opt/npm-tools (ou SDK_JS=<caminho>), como no ambiente deles.
 set -uo pipefail
@@ -40,7 +40,7 @@ sleep 1
 if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" SOL_V11_OUTRA="http://127.0.0.1:$((PORTA + 1))/" node aprovacao-visual/teste/tela-e2e.mjs --so-v11 >"$TMP/e.txt" 2>&1); then ok "tela na SOL v11 integrada: $(tail -1 "$TMP/e.txt")"; else erro "tela na SOL v11"; grep FAIL "$TMP/e.txt"; fi
 grep -E "^(PASS|FAIL)" "$TMP/e.txt" | sed 's/^/      /'
 
-echo "== etapa 4 (PROPOSTA, só depois da aprovação do Renato): + linha da aba \"Navegar e capturar\""
+echo "== etapa 4 (aprovada): + linha da aba \"Navegar e capturar\""
 (cd "$COPIA" && git apply --check aprovacao-visual/integracao/sol-v11-captura.patch && git apply aprovacao-visual/integracao/sol-v11-captura.patch) && ok "patch da etapa 4 aplica depois do da etapa 3" || erro "patch da etapa 4 não aplica"
 n=$(cd "$COPIA" && git diff --numstat index.html | awk '{print $1"+/"$2"-"}'); [ "$n" = "2+/0-" ] && ok "index.html: só +2 linhas no total ($n)" || erro "index.html mudou além de 2 linhas ($n)"
 (cd "$COPIA" && node --test testes/paineis/paineis.test.mjs >"$TMP/p2.txt" 2>&1) && ok "painéis do D7 com as 2 linhas: $(grep -E '^# pass' "$TMP/p2.txt" | awk '{print $3}') aprovados" || erro "painéis do D7 com as 2 linhas"
@@ -49,5 +49,5 @@ if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" SOL_V11_OUTRA="http://
 if (cd "$COPIA" && SOL_V11_URL="http://127.0.0.1:$PORTA/" node aprovacao-visual/teste/captura-e2e.mjs --so-v11 >"$TMP/k2.txt" 2>&1); then ok "captura na SOL v11: $(tail -1 "$TMP/k2.txt")"; else erro "captura na SOL v11"; grep FAIL "$TMP/k2.txt"; fi
 grep -E "^(PASS|FAIL)" "$TMP/k2.txt" | sed 's/^/      /'
 
-echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4, proposta), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
+echo; [ "$falhas" -eq 0 ] && echo "ENSAIO OK: o D6 integra na SOL v11 com 1 linha (etapa 3) e a captura com mais 1 (etapa 4), sem conflito e sem quebrar os testes do D7." || echo "ENSAIO COM $falhas FALHA(S)"
 [ "$falhas" -eq 0 ]

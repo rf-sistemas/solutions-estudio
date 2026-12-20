@@ -1,6 +1,6 @@
 # Prévia e aprovação visual · Demanda nº 20 (D6, 20/12/2026)
 
-**Etapa 1** e **etapa 2** aprovadas pelo Renato em 20/12/2026 (etapa 2 = commit `7894a11`). **Etapa 3 (esta):** entrega definitiva para o D7 integrar na SOL v11 — ver **`ENTREGA-D7.md`** (instruções) e **`PENDENCIAS.md`** (teste da S Pen no Galaxy Tab real). O D6 não altera o `index.html`.
+**Etapas 1 a 4 e complemento APROVADOS pelo Renato em 20/12/2026 para integração e testes. Código definitivo: commit `1922bd5`.** Instruções de integração para D7 e D8: **`INTEGRACAO.md`** (guia único; substitui `ENTREGA-D7.md`). Testes reais pendentes: **`PENDENCIAS.md`** (P-01 e P-02). O D6 não altera o `index.html`.
 
 Protótipo navegável para ver, marcar, pedir ajustes e aprovar telas dentro do Solutions Estúdio. **Só dados fictícios. Nada aplicado, implantado, publicado ou gravado no banco.** Aprovação visual não autoriza publicação.
 
@@ -11,7 +11,7 @@ Protótipo navegável para ver, marcar, pedir ajustes e aprovar telas dentro do 
 - `prototipo/painel-d7-simulado.html` — o D6 dentro de um painel móvel (simulação; não é componente do D7).
 - `previa-integrada/index.html` — **prévia integrada**: o Estúdio SOL v11 (main, com os painéis móveis do D7) com a aba “Marcar alterações” abrindo o D6 no painel de prévia. É gerada: `node aprovacao-visual/integracao/gerar-previa-integrada.mjs`.
 - `integracao/d6-no-estudio.js` — ponte do D6 no Estúdio (aba, quadro e mensagem na conversa). `integracao/adaptador-d8.js` — D6 → D8.
-- `INTEGRACAO.md` — interfaces para D7 e D8 e o que falta para a integração.
+- `INTEGRACAO.md` — **guia único de integração** para D7 e D8 (passo a passo, protocolos, formatos, testes, reversão).
 - `teste/` — `node --test aprovacao-visual/teste/aprovacao.test.cjs` (24), `node --test aprovacao-visual/teste/integracao.test.cjs` (8, usa o núcleo real do D8), `bash aprovacao-visual/teste/mutacoes.sh` (25), `node aprovacao-visual/teste/tela-e2e.mjs [--imagens]` (27, precisa de Chrome), `bash aprovacao-visual/integracao/ensaiar-sol-v11.sh` (integração na SOL v11).
 - `imagens/` — prévias (computador, tablet Samsung paisagem e retrato, painel D7). `saidas/` — saídas reais dos testes.
 
@@ -57,7 +57,7 @@ Papéis fictícios: **Ana** (revisora: marca, comenta e decide), **Bruno** (dese
 - Layout compacto para o painel na largura mínima do D7 (300 px).
 - Teste da S Pen no Galaxy Tab real **registrado como pendente** em `PENDENCIAS.md` (P-01).
 
-## Etapa 4 · Navegar e capturar (aguardando aprovação)
+## Etapa 4 · Navegar e capturar (aprovada, com o complemento de tablet e 2 em 1)
 
 Protótipo em `captura/` (ver `captura/LEIA-ME.md`): abre o sistema dentro do Estúdio, alterna navegar/desenhar, captura a tela ou uma região,
 manda direto para a marcação, monta o pedido com imagem, texto e áudio, detecta projeto e versão e cai no print quando o navegador bloqueia.
