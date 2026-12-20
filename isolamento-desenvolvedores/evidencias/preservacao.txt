@@ -1,0 +1,4 @@
+ramo: claude/d7-isolamento
+base: da249c479969192347518d333b7796881b58aeb7
+git diff da249c4 -- registro-agentes:
+(vazio = preservado)

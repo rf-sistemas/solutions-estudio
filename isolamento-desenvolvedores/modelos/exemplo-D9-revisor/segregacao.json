@@ -1,0 +1,22 @@
+{
+ "versao": "SEGREGACAO-DEV/1",
+ "dev": "D9",
+ "agente": "desenvolvedor-9",
+ "papel": "revisor",
+ "ativa": false,
+ "identidade": {
+  "tipo": "github_app",
+  "nome_previsto": "maestro-d9",
+  "criada": false
+ },
+ "escrita": {
+  "rf-sistemas/solutions-tests": [
+   "claude/d9-*"
+  ]
+ },
+ "leitura": [
+  "rf-sistemas/solutions-estudio",
+  "rf-sistemas/solutions-tests",
+  "rf-sistemas/ia-propria-solutions"
+ ]
+}

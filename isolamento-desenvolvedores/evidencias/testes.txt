@@ -1,0 +1,59 @@
+TAP version 13
+# Subtest: I-01 atribuição por ramo e por autor; nome genérico da conta não vira desenvolvedor
+ok 1 - I-01 atribuição por ramo e por autor; nome genérico da conta não vira desenvolvedor
+  ---
+  type: 'test'
+  ...
+# Subtest: I-02 impressão da chave que assinou commits reais (2709aca e da249c4), no formato do ssh-keygen
+ok 2 - I-02 impressão da chave que assinou commits reais (2709aca e da249c4), no formato do ssh-keygen
+  ---
+  type: 'test'
+  ...
+# Subtest: I-03 o inventário cobre os 7 desenvolvedores e os 4 repositórios, com a leitura do GitHub
+ok 3 - I-03 o inventário cobre os 7 desenvolvedores e os 4 repositórios, com a leitura do GitHub # SKIP inventário privado: defina ISO_INVENTARIO
+  ---
+  type: 'test'
+  ...
+# Subtest: I-04 divergências: efetivo, chave comum, fora do declarado (novo × já registrado), sem dono, sem cadastro, proteção não comprovada
+ok 4 - I-04 divergências: efetivo, chave comum, fora do declarado (novo × já registrado), sem dono, sem cadastro, proteção não comprovada
+  ---
+  type: 'test'
+  ...
+# Subtest: I-05 o declarado vem do registro da entrega 4 sem alteração (D1 por identidade, irregulares, D4/D6 sem cadastro)
+ok 5 - I-05 o declarado vem do registro da entrega 4 sem alteração (D1 por identidade, irregulares, D4/D6 sem cadastro)
+  ---
+  type: 'test'
+  ...
+# Subtest: I-06 o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
+ok 6 - I-06 o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
+  ---
+  type: 'test'
+  ...
+# Subtest: I-07 o modelo recusa: papel a_definir, nome inválido, agente já cadastrado e ramo de outro desenvolvedor
+ok 7 - I-07 o modelo recusa: papel a_definir, nome inválido, agente já cadastrado e ramo de outro desenvolvedor
+  ---
+  type: 'test'
+  ...
+# Subtest: I-08 a carga do laboratório recusa dois desenvolvedores com o mesmo padrão de ramo (R4)
+ok 8 - I-08 a carga do laboratório recusa dois desenvolvedores com o mesmo padrão de ramo (R4)
+  ---
+  type: 'test'
+  ...
+# Subtest: I-09 a porta sem identidade autenticada recusa tudo (R1)
+ok 9 - I-09 a porta sem identidade autenticada recusa tudo (R1)
+  ---
+  type: 'test'
+  ...
+# Subtest: I-10 laboratório: os 19 cenários executor × auditor × revisor conferem
+ok 10 - I-10 laboratório: os 19 cenários executor × auditor × revisor conferem
+  ---
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0

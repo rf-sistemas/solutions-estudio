@@ -1,0 +1,36 @@
+{
+ "_leia": "RASCUNHO, não aplicado. Repositório público: rulesets valem no Free. O id do App só existe depois do registro.",
+ "repositorio": "rf-sistemas/solutions-estudio",
+ "name": "ramo-exclusivo-d8",
+ "target": "branch",
+ "enforcement": "active",
+ "conditions": {
+  "ref_name": {
+   "include": [
+    "refs/heads/claude/d8-**"
+   ],
+   "exclude": []
+  }
+ },
+ "rules": [
+  {
+   "type": "creation"
+  },
+  {
+   "type": "update"
+  },
+  {
+   "type": "deletion"
+  },
+  {
+   "type": "non_fast_forward"
+  }
+ ],
+ "bypass_actors": [
+  {
+   "actor_type": "Integration",
+   "actor_id": "<id do App maestro-d8>",
+   "bypass_mode": "always"
+  }
+ ]
+}

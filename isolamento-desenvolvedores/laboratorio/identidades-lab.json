@@ -1,0 +1,16 @@
+{
+ "versao": "LAB-SEGREGACAO/1",
+ "_leia": "Laboratório local (repositórios git descartáveis em diretório temporário). Identidades FICTÍCIAS do laboratório; nenhuma conta, chave, App ou permissão real. Mesmo formato SEGREGACAO-DEV/1 dos modelos.",
+ "repositorios": {
+  "execucao": { "classe": "execucao", "protegidos": ["main"] },
+  "auditoria": { "classe": "auditoria", "protegidos": ["main"] }
+ },
+ "integracao": { "identidade": "lab-direcao", "exige_aprovacao_de": ["revisor"] },
+ "identidades": [
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D1", "agente": "lab-d1", "papel": "executor", "ativa": true, "escrita": { "execucao": ["claude/d1-*"] }, "leitura": ["execucao", "auditoria"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D3", "agente": "lab-d3", "papel": "auditor", "ativa": true, "escrita": { "auditoria": ["claude/d3-*"] }, "leitura": ["execucao", "auditoria"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D5", "agente": "lab-d5", "papel": "revisor", "ativa": true, "escrita": { "auditoria": ["claude/d5-*"] }, "leitura": ["execucao", "auditoria"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D7", "agente": "lab-d7", "papel": "infraestrutura", "ativa": true, "escrita": { "execucao": ["claude/d7-*"] }, "leitura": ["execucao", "auditoria"] },
+  { "versao": "SEGREGACAO-DEV/1", "dev": "D9", "agente": "lab-d9", "papel": "revisor", "ativa": false, "escrita": { "auditoria": ["claude/d9-*"] }, "leitura": ["auditoria"] }
+ ]
+}

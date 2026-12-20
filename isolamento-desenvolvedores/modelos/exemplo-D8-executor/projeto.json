@@ -1,0 +1,8 @@
+{
+ "_leia": "Projeto Claude do desenvolvedor: anexar só estes repositórios (Project settings > resources). A sessão fica presa a eles pelo proxy.",
+ "repositorios": [
+  "rf-sistemas/solutions-estudio",
+  "rf-sistemas/solutions-tests",
+  "rf-sistemas/ia-propria-solutions"
+ ]
+}

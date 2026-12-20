@@ -1,0 +1,22 @@
+{
+ "versao": "SEGREGACAO-DEV/1",
+ "dev": "D8",
+ "agente": "desenvolvedor-8",
+ "papel": "executor",
+ "ativa": false,
+ "identidade": {
+  "tipo": "github_app",
+  "nome_previsto": "maestro-d8",
+  "criada": false
+ },
+ "escrita": {
+  "rf-sistemas/solutions-estudio": [
+   "claude/d8-*"
+  ]
+ },
+ "leitura": [
+  "rf-sistemas/solutions-estudio",
+  "rf-sistemas/solutions-tests",
+  "rf-sistemas/ia-propria-solutions"
+ ]
+}

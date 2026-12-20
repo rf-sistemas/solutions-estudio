@@ -1,0 +1,25 @@
+LABORATÓRIO DE SEGREGAÇÃO (local, descartável) — DEV102 isolamento, item 5
+
+| # | Cenário | Esperado | Obtido | Motivo da porta | Confere |
+|---|---|---|---|---|---|
+| L01 | executor D1 grava o próprio ramo na execução | aceito | aceito | — | sim |
+| L02 | executor D1 tenta gravar na auditoria | recusado | recusado | R2: executor não grava em repositório de auditoria | sim |
+| L03 | auditor D3 grava o próprio ramo na auditoria | aceito | aceito | — | sim |
+| L04 | auditor D3 tenta gravar na execução (onde o executor trabalha) | recusado | recusado | R2: auditor não grava em repositório de execucao | sim |
+| L05 | revisor D5 tenta gravar na execução | recusado | recusado | R2: revisor não grava em repositório de execucao | sim |
+| L06 | D7 tenta gravar no ramo do D1 | recusado | recusado | R3: claude/d1-tarefa não é ramo de lab-d7 | sim |
+| L07 | revisor D5 tenta gravar no ramo do auditor D3 | recusado | recusado | R3: claude/d3-parecer não é ramo de lab-d5 | sim |
+| L08 | executor D1 tenta gravar direto na main | recusado | recusado | R6: main é protegido: só a integração, com aprovação | sim |
+| L09 | executor D1 tenta reescrever o próprio ramo (force-push) | recusado | recusado | R5: claude/d1-tarefa: reescrita (não é avanço) | sim |
+| L10 | executor D1 tenta apagar o próprio ramo | recusado | recusado | R5: claude/d1-tarefa: apagar ramo é proibido | sim |
+| L11 | identidade desconhecida | recusado | recusado | R1: identidade desconhecida (lab-x) | sim |
+| L12 | identidade cadastrada mas inativa (D9) | recusado | recusado | R1: identidade lab-d9 inativa | sim |
+| L13 | integração sem aprovação | recusado | recusado | R6: main: sem aprovação de revisor para 8b7f70ce0672 | sim |
+| L14 | aprovação dada pelo auditor (não é revisor) não basta | recusado | recusado | R6: main: sem aprovação de revisor para 8b7f70ce0672 | sim |
+| L15 | revisor D5 registra a aprovação no próprio ramo da auditoria | aceito | aceito | — | sim |
+| L16 | integração com aprovação do revisor, que não é autor do trecho | aceito | aceito | — | sim |
+| L17 | autor do commit diz "D1", mas quem empurrou foi lab-d7: o diário registra a identidade da porta | lab-d7 | lab-d7 | — | sim |
+| L19 | o commit do D1 integrado na main e usado como base pelo D7 continua atribuído só ao D1 | lab-d1 (1 registro) | lab-d1 (1 registro(s)) | — | sim |
+| L18 | autoaprovação (diário adulterado: o revisor consta como quem empurrou o commit que aprova) | recusado | recusado | R6: main: autoaprovação: lab-d5 empurrou commit do trecho | sim |
+
+resultado: 19/19 cenários conferem

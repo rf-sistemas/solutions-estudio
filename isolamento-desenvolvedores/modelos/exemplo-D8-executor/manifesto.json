@@ -1,0 +1,21 @@
+{
+ "_leia": "RASCUNHO. Não registrado. Registrar um GitHub App é do Renato (sem custo); a chave privada do App é credencial nova e só nasce com autorização.",
+ "name": "maestro-d8",
+ "url": "https://github.com/rf-sistemas",
+ "public": false,
+ "hook_attributes": {
+  "active": false
+ },
+ "default_permissions": {
+  "contents": "write",
+  "metadata": "read"
+ },
+ "default_events": [],
+ "instalacao": {
+  "repositorios_selecionados": [
+   "rf-sistemas/solutions-estudio",
+   "rf-sistemas/solutions-tests",
+   "rf-sistemas/ia-propria-solutions"
+  ]
+ }
+}
