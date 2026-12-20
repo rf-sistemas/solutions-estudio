@@ -1,0 +1,20 @@
+{
+  "_leia": "PROPOSTA (D1, 20/12/2026) — entrada do emissor PRÓPRIO do disparador para custodia/chaves-ordens.json (K-1/K-2 do D3 a9ce45f §8; C-1 do D5 01f9383). Mesclar 'chave' em chaves[] e 'delegacao' em delegacoes{}; a autorizacao do arquivo inteiro é refeita pela passkey do Renato (PTS-DELEG/1). publica_b64url e impressao vêm do par gerado FORA do repositório; a privada vai só para o segredo DISPARADOR_ORD_CHAVE. Nada aqui é a chave.",
+  "chave": {
+    "emissor": "joana-disparador",
+    "chave_id": "jdisp1",
+    "tipo": "agente",
+    "publica_b64url": "<preencher: 32 bytes Ed25519 em base64url>",
+    "impressao": "<preencher: 32 hex = sha256 da pública>",
+    "valida_ate": "<preencher: ex. 2027-03-31T23:59:59Z — vencer = revogar>"
+  },
+  "delegacao": {
+    "joana-disparador": {
+      "classes": ["hml_baixo_risco"],
+      "validade_max_horas": 24,
+      "para": ["dev1-claude", "desenvolvedor-3"],
+      "tipos": ["executar", "auditar"],
+      "tipos_por_agente": { "dev1-claude": ["executar"], "desenvolvedor-3": ["auditar"] }
+    }
+  }
+}

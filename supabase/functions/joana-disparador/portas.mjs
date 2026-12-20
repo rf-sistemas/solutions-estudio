@@ -2,12 +2,12 @@
 // Liga a REFERÊNCIA do D4 (autonomia-d4/coordenacao/disparador.mjs → laco.mjs → proximo-passo.mjs, sem cópia) às portas reais da v16:
 //   situacao      pts_central_janela('situacao')                  historico   pts_central_d4('historico_tarefa')       (H-2)
 //   retomaveis    pts_central_d4('candidatos_retomada')           autenticidade pts_central_d4('parecer_autenticado')  (V-5)
-//   emitir        ORD/1 assinada com a CHAVE PRÓPRIA do disparador (emissor joana, chave_id próprio) → conferida pelo núcleo único
-//                 (ordens-core, delegação assinada pelo Renato) → pts_central_d4('emitir_unico') com a marca de rotina → acionar() de
+//   emitir        ORD/1 do EMISSOR PRÓPRIO 'joana-disparador' (delegação restrita K-2, assinada pelo Renato) → conferida pelo núcleo único
+//                 (ordens-core) → pts_disparador('emitir') no banco (K-3 janela/escopo, K-4 marca pelo emissor) → emitir_unico (D4) → acionar() de
 //                 pts-hml/central.ts com centralComTravas (acionar_checar → acionar_seguro): o MESMO caminho do ordem_emitir da v16
 //   retomar       acionar() com a cancela acionar_retomada (quem = joana): o MESMO caminho do ordem_retomar_pendente da v16
 //   vez, interruptor, avisar  public.pts_disparador (supabase/disparador/d1_disparador.sql)
-// Limites próprios, conferidos AQUI além do D4 e do banco (defesa em profundidade; a delegação é por emissor, não por chave):
+// Limites conferidos AQUI, na delegação assinada (K-2) e no banco (K-3/K-4) — três camadas independentes:
 //   classe só hml_baixo_risco · destino só dev1-claude ou desenvolvedor-3 · tarefa só do escopo da janela vigente · validade = fim da
 //   janela · nunca 'conhecidas' · nunca reabrir/cancelar/janela/credencial · sem chave própria configurada = nada é emitido.
 // JS puro (sem import de plataforma): roda na Edge (Deno) e nos testes (Node). Tudo o que toca banco, rede ou segredo chega por deps.
@@ -15,9 +15,10 @@
 import { rodada } from "../../../autonomia-d4/coordenacao/disparador.mjs";
 import { tique } from "../../../autonomia-d4/coordenacao/laco.mjs";
 
-export const VERSAO = "joana-disparador 0.2 (laboratório DEV102: + modo ensaio)";
-export const EMISSOR = "joana", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"];
-export const TIPOS = { "dev1-claude": ["executar", "revisar", "informar"], "desenvolvedor-3": ["auditar", "informar"] };
+export const VERSAO = "joana-disparador 0.3 (laboratório DEV102: emissor próprio joana-disparador)";
+// C-1 (D5 01f9383) / K-1, K-2 (D3 a9ce45f §8): emissor PRÓPRIO com delegação restrita, assinada pela passkey — nunca a delegação da Joana
+export const EMISSOR = "joana-disparador", CLASSE = "hml_baixo_risco", AGENTES = ["dev1-claude", "desenvolvedor-3"], VALIDADE_MAX_H = 24;
+export const TIPOS = { "dev1-claude": ["executar"], "desenvolvedor-3": ["auditar"] };   // C-4: exatamente o K-2 (o D4 só gera estes)
 const RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/;
 
 /**
@@ -37,7 +38,7 @@ export function montarPortas(deps) {
     vez: { tomar: async (dono, ttl) => (await disp("tomar", { dono, ttl }))?.vez === true, soltar: async (dono) => { await disp("soltar", { dono }); } },
     situacao: () => jan("situacao", {}),
     historico: (t) => d4("historico_tarefa", { tarefa: t }),
-    retomaveis: async () => (await d4("candidatos_retomada", {}))?.candidatos ?? [],
+    retomaveis: async () => (await disp("retomaveis"))?.candidatos ?? [],   // só as ordens do próprio emissor (acionar_retomada exige quem = emissor)
     autenticidade: (c) => d4("parecer_autenticado", { codigo: c }),
     ...(typeof autoria === "function" ? { autoria } : {}),
     avisar: (itens) => disp("avisar", { itens }),
@@ -53,12 +54,14 @@ export function montarPortas(deps) {
       // o destino NÃO precisa estar na janela: ordem ao D3 bloqueado fica pendente para a rotina dele (D4 C-1); quem decide acionar é a Central
       if (!ab?.fim || !(new Date(ab.fim) > t) || !Array.isArray(ab.escopo) || !ab.escopo.includes(o.tarefa))
         return recusa("fora da janela vigente (fim ou escopo)");
+      const fim = Math.min(new Date(ab.fim).getTime(), t.getTime() + VALIDADE_MAX_H * 3600e3);   // K-2: até 24 h e nunca além da janela
       const ordem = { versao: "ORD/1", ordem_id: K.novoIdOrdem(t), emissor: EMISSOR, chave_id: chaveId, classe: CLASSE, para: o.para, tipo: o.tipo,
-        tarefa: o.tarefa, texto: o.texto, emitida_em: iso(t), expira_em: iso(new Date(ab.fim)) };
+        tarefa: o.tarefa, texto: o.texto, emitida_em: iso(t), expira_em: iso(new Date(Math.floor(fim / 1000) * 1000)) };
       const assinatura = await K.assinarEd25519(ordem, chave);
       const v = await K.conferirOrdem(ordem, assinatura, await contexto());
       if (!v.ok) return recusa("ordem recusada na conferência: " + v.motivo);
-      const r = await centralT("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", rotina: o.rotina ?? "joana_disparador" });
+      // K-3/K-4 no BANCO: pts_disparador('emitir') confere janela e escopo, deriva a marca e o humano do emissor e chama emitir_unico (D4)
+      const r = await disp("emitir", { ord: ordem, assinatura });
       if (r?.status !== 201) return { ...r, codigo: ordem.ordem_id, acionamento: null };
       return { ...r, codigo: ordem.ordem_id, acionamento: r.acionar ? await acionar(centralT, r.id) : null };
     },
