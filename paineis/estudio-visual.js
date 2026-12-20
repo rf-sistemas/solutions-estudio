@@ -16,6 +16,8 @@
       }, null);
     },
     get projeto() { return ler(() => (E.projeto ? E.projeto.codigo : null), null); },
+    get versao() { return ler(() => (E.projeto && E.projeto.versao != null ? E.projeto.versao : null), null); },   // SOL v13 F-2
+    get site() { return ler(() => (E.projeto && /^https?:\/\//i.test(E.projeto.site || "") ? E.projeto.site : null), null); },
   });
 
   // ---- I-1 (SOL v13, parecer do D5): Sair apaga do aparelho o que as ferramentas do D6 guardaram ----
