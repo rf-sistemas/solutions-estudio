@@ -25,16 +25,16 @@ injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paine
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v12: abra um projeto e use as abas Marcar alterações e Navegar e capturar; os painéis continuam móveis. Modo demonstração: dados de exemplo.", 9000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v13: toque em “Ampliar sistema” (canto do painel do sistema) ou em “Modos”. Atalhos: Alt+1 a Alt+4, Esc volta. Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 `);
-html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v12 · integração visual (Demanda 20)</title>");
+html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v13 · modos de visualização (Demanda 20)</title>");
 
 if (!pacote) { writeFileSync(join(RAIZ, "paineis/previa.html"), html); console.log("paineis/previa.html"); }
 else {
   const cp = (rel) => { mkdirSync(dirname(join(pacote, rel)), { recursive: true }); copyFileSync(join(RAIZ, rel), join(pacote, rel)); };
-  ["marca/simbolo.png", "marca/solutions.png", "conta.js", "ia/cliente-ia-solutions.js", "paineis/estudio-paineis.css", "paineis/estudio-paineis.js", "paineis/estudio-visual.js", "paineis/estudio-compartilhar.js"].forEach(cp);
+  ["marca/simbolo.png", "marca/solutions.png", "conta.js", "ia/cliente-ia-solutions.js", "paineis/estudio-paineis.css", "paineis/estudio-paineis.js", "paineis/estudio-visual.js", "paineis/estudio-compartilhar.js", "paineis/estudio-modos.js", "paineis/estudio-modos.css"].forEach(cp);
   for (const d of ["prototipo", "captura", "integracao"]) cpSync(join(RAIZ, "aprovacao-visual", d), join(pacote, "aprovacao-visual", d), { recursive: true });   // ferramentas do D6 (SOL v12)
   writeFileSync(join(pacote, "index.html"), html); console.log(pacote + "/index.html");
 }
