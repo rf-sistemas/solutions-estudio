@@ -1,9 +1,11 @@
 -- OD017 · integração Central × IA própria (D1, 20/12/2026) — CEN-1, CEN-2, CEN-3 e C13-d. PREPARADO, NÃO APLICADO.
 -- Sobre a cadeia implantada (ORDEM.txt até v5.10). Redefine 3 funções a partir das definições vigentes, mudando só os trechos marcados
 -- "OD017", e cria 1 função auxiliar. Nenhuma tabela, gatilho, dado, permissão de tabela ou política muda.
---   CEN-1  pts_hml.registrar_evento (base: pts_hml_v4.sql)  — terminal MAESTRO/1 único por (tarefa, ordem, tipo, rodada) → 409 duplicado
+--   CEN-1  pts_hml.registrar_evento (base: pts_hml_v4.sql)  — terminal MAESTRO/1 com rodada DECLARADA, só do destinatário, de ordem desta
+--          tarefa em execução, um por (tarefa, ordem, rodada) — R-1..R-4 do parecer D3 6b18931 (rev. 2)
 --   CEN-2  public.pts_api op 'tarefa' (base: pts_hml_v5_1.sql) — eventos completos numa leitura só: eventos_total, eventos_completos, paginado=false
---   CEN-3  public.pts_central op 'minhas' (base: pts_hml_v5_10_central_impedimentos.sql) — reaberturas, reaberta_em, reabertura por ordem
+--   CEN-3  public.pts_central op 'minhas' (base: pts_hml_v5_10_central_impedimentos.sql) — reaberturas, reaberta_em, reabertura por ordem;
+--          op 'fase' devolve também a rodada atual da ordem
 --   C13-d  semântica oficial: reabrir devolve a MESMA ordem a pendente numa rodada nova; terminal de rodada anterior não vale para a nova
 -- Volta: supabase/od017/od017_cen_volta.sql (as 3 definições vigentes de novo + drop da auxiliar).
 begin;
@@ -24,7 +26,7 @@ revoke all on function pts_hml._od017_rodada(text) from public, anon, authentica
 create or replace function pts_hml.registrar_evento(p_emissor text, p_tarefa text, p_seq int, p_por text, p_em timestamptz, p_evento jsonb, p_corpo_sha text)
 returns jsonb language plpgsql as $$
 declare e pts_hml.emissores; t pts_hml.tarefas; ex pts_hml.eventos; v_tipo text := p_evento->>'tipo'; para text; v_seq int;
-  humano boolean; orq boolean; term text[]; rod jsonb; dup int; teto numeric := (pts_hml.cfg('teto_usd_tarefa'))::text::numeric;
+  humano boolean; orq boolean; term text[]; rod jsonb; dup int; dup_tipo text; r_atual int; r_decl int; ordt pts_hml.ordens; teto numeric := (pts_hml.cfg('teto_usd_tarefa'))::text::numeric;
   janela int := (pts_hml.cfg('janela_relogio_min'))::text::int; res text; usd numeric; auditor boolean; ent jsonb;
 begin
   select * into e from pts_hml.emissores where id = p_emissor and ativo;
@@ -123,22 +125,41 @@ begin
   if p_seq <> t.seq + 1 then return jsonb_build_object('status',409,'seq',t.seq,'erro','fora de ordem: o próximo seq é ' || (t.seq+1)); end if;
   if p_em is null or abs(extract(epoch from (now() - p_em))) > janela * 60 then
     return jsonb_build_object('status',422,'erro','relógio do evento fora da janela de ' || janela || ' min'); end if;
-  -- OD017 CEN-1: terminal MAESTRO/1 (entrega|impedimento) único por (tarefa, ordem, tipo, rodada). A trava da tarefa (for update) serializa:
-  -- dois executores que chegam juntos → o segundo recebe 409 duplicado. Rodada = reaberturas oficiais da ordem (CEN-3): só conta terminal
-  -- gravado DEPOIS da última reabertura. 'seq' continua sendo o seq atual da tarefa (como nos outros 409); o do terminal vai em 'seq_terminal'.
-  if v_tipo = 'nota' then
-    term := regexp_match(p_evento->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})(\s|$)');
-    if term is not null then
-      rod := pts_hml._od017_rodada(term[2]);
-      select v.seq into dup from pts_hml.eventos v
-       where v.tarefa = p_tarefa and v.tipo = 'nota' and (regexp_match(v.dados->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})(\s|$)'))[1:2] = term[1:2]
-         and (rod->>'reaberta_em' is null or v.gravado_em > (rod->>'reaberta_em')::timestamptz)
-       order by v.seq limit 1;
-      if dup is not null then
-        return jsonb_build_object('status',409,'duplicado',true,'seq',t.seq,'seq_terminal',dup,'ordem',term[2],'tipo',term[1],'rodada',(rod->>'reaberturas')::int,
-          'erro','CEN-1: a ordem ' || term[2] || ' já tem ' || term[1] || ' MAESTRO/1 nesta rodada (seq ' || dup || '): nada gravado');
-      end if;
-    end if;
+  -- OD017 CEN-1 + R-1..R-4 (parecer D3 6b18931). Nota que COMEÇA com a marca de terminal "[MAESTRO/1 entrega|impedimento] " é terminal:
+  --   formato   [MAESTRO/1 <tipo>] <ORD> r<N> <MEV-id> …   (r<N> = rodada declarada; sem r<N> = rodada 0, só aceito enquanto a ordem não foi reaberta)
+  --   R-4  a ordem citada existe, não é de controle e é DESTA tarefa;
+  --   R-2  só o destinatário da ordem (ordens.para) registra terminal dela — outro agente com a marca no início: 403, nada gravado;
+  --   R-1  rodada declarada = rodada atual (reaberturas oficiais); anterior, futura ou ausente depois de reabrir: 409, nada gravado;
+  --        ordem fora de execução (entrega: recebida/em_execucao; impedimento: também impedida, porque a fase vem antes da nota): 409;
+  --   R-3  UM terminal por (tarefa, ordem, rodada), qualquer que seja o tipo: 409 duplicado.
+  -- A trava da tarefa (já existente) e a trava da linha da ordem (nova, a mesma que o reabrir e as fases usam) serializam tudo.
+  if v_tipo = 'nota' and (p_evento->>'texto') ~ '^\[MAESTRO/1 (entrega|impedimento)\] ' then
+    term := regexp_match(p_evento->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})( r(0|[1-9][0-9]{0,2}))? (MEV-[0-9a-f]{24})(\s|$)');
+    if term is null then
+      return jsonb_build_object('status',422,'terminal_invalido',true,'erro','terminal MAESTRO/1 fora do formato "[MAESTRO/1 <tipo>] <ORD> r<N> <MEV-…>": nada gravado'); end if;
+    select * into ordt from pts_hml.ordens where ordem_id = term[2] and tipo <> 'controle' for update;
+    if ordt.id is null then
+      return jsonb_build_object('status',422,'ordem_invalida',true,'ordem',term[2],'erro','R-4: a ordem ' || term[2] || ' não existe na Central: nada gravado'); end if;
+    if ordt.tarefa is distinct from p_tarefa then
+      return jsonb_build_object('status',422,'ordem_invalida',true,'ordem',term[2],'erro','R-4: a ordem ' || term[2] || ' não é desta tarefa: nada gravado'); end if;
+    if ordt.para is distinct from p_por then
+      return jsonb_build_object('status',403,'nao_destinatario',true,'ordem',term[2],'erro','R-2: só ' || ordt.para || ', destinatário da ordem, registra o terminal dela; nota não pode começar com a marca de terminal: nada gravado'); end if;
+    rod := pts_hml._od017_rodada(term[2]); r_atual := (rod->>'reaberturas')::int; r_decl := coalesce(term[4]::int, 0);
+    if term[4] is null and r_atual > 0 then
+      return jsonb_build_object('status',409,'rodada_ausente',true,'rodada_atual',r_atual,'ordem',term[2],'seq',t.seq,'erro','R-1: a ordem foi reaberta (rodada ' || r_atual || '): o terminal tem de declarar r' || r_atual || ': nada gravado'); end if;
+    if r_decl <> r_atual then
+      return jsonb_build_object('status',409,'rodada_vencida',r_decl < r_atual,'rodada_futura',r_decl > r_atual,'rodada_declarada',r_decl,'rodada_atual',r_atual,'ordem',term[2],'seq',t.seq,
+        'erro','R-1: terminal da rodada ' || r_decl || ', mas a ordem ' || term[2] || ' está na rodada ' || r_atual || ': nada gravado'); end if;
+    if not (ordt.estado in ('recebida','em_execucao') or (term[1] = 'impedimento' and ordt.estado = 'impedida')) then
+      return jsonb_build_object('status',409,'ordem_fora_de_execucao',true,'estado',ordt.estado,'ordem',term[2],'seq',t.seq,
+        'erro','R-1: a ordem ' || term[2] || ' está ' || ordt.estado || ': terminal só com a ordem em execução: nada gravado'); end if;
+    select v.seq, x[1] into dup, dup_tipo from pts_hml.eventos v,
+           lateral regexp_match(v.dados->>'texto', '^\[MAESTRO/1 (entrega|impedimento)\] (ORD-[0-9]{8}-[0-9A-Z]{8})( r(0|[1-9][0-9]{0,2}))? (MEV-[0-9a-f]{24})(\s|$)') x
+     where v.tarefa = p_tarefa and v.tipo = 'nota' and v.por = ordt.para and x[2] = term[2] and coalesce(x[4]::int, 0) = r_decl
+     order by v.seq limit 1;
+    if dup is not null then
+      return jsonb_build_object('status',409,'duplicado',true,'seq',t.seq,'seq_terminal',dup,'ordem',term[2],'tipo',dup_tipo,'rodada',r_decl,
+        'erro','R-3: a ordem ' || term[2] || ' já tem terminal (' || dup_tipo || ') na rodada ' || r_decl || ' (seq ' || dup || '): nada gravado'); end if;
   end if;
   -- gravação e orquestração
   if v_tipo = 'estado' then
@@ -426,7 +447,8 @@ begin
     if o.estado in ('concluida','cancelada','recusada') then return jsonb_build_object('status',409,'erro','ordem já encerrada (' || o.estado || ')'); end if;
     if p->>'fase' in ('impedimento','conclusao') and coalesce(p->>'detalhe','') = '' then return jsonb_build_object('status',422,'erro','impedimento e conclusão precisam de detalhe'); end if;
     perform pts_hml._fase(o.id, o.para, p->>'fase', p->>'detalhe', p->>'sessao', p->>'emissor');
-    return jsonb_build_object('status',201,'codigo',o.ordem_id);
+    -- OD017 R-1 (d): a resposta da fase diz a rodada em que a ordem está (o executor declara essa rodada no terminal)
+    return jsonb_build_object('status',201,'codigo',o.ordem_id,'rodada',(pts_hml._od017_rodada(o.ordem_id)->>'reaberturas')::int);
   elsif op = 'autorizacao_registrar' then
     insert into pts_hml.delegacao_autorizacoes (humano, conteudo_sha256, autorizacao) values (p->>'humano', p->>'conteudo_sha256', p->'autorizacao');
     return jsonb_build_object('status',201);
