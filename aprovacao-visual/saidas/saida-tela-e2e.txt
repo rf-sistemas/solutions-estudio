@@ -23,7 +23,7 @@ PASS T23 conversa: imagem marcada + texto + áudio gravado (microfone simulado)
 PASS T24 rascunhos automáticos: nota, mensagem, anexo, texto em edição e preferências voltam após recarregar
 PASS T25 painel lateral: arrastar muda a largura, botão oculta, cartão recolhe — e fica lembrado
 PASS T26 nenhum texto cortado: computador, tablet paisagem e retrato, painel estreito
-PASS T27 prévia integrada: Estúdio SOL v10 com painéis do D7 + aba “Marcar alterações” + mensagem na conversa do Estúdio
+PASS T27 prévia integrada: Estúdio SOL v11 com painéis do D7 + aba “Marcar alterações” + mensagem na conversa do Estúdio
 PASS T20 nenhum erro de JavaScript em toda a execução
 
 27/27 PASS

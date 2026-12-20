@@ -28,6 +28,7 @@ iframe{flex:1;border:0;width:100%}
 <div class="log" id="log"></div>
 <script>
 const fr = document.getElementById("fr"), log = document.getElementById("log"), P = document.getElementById("painel");
+{ const alt = new URLSearchParams(location.search).get("d6"); if (alt) fr.src = alt; }   // teste de origem: D6 servido de outra origem
 window.D6_MSGS = [];
 const enviar = (m) => fr.contentWindow.postMessage({ destino: "sol-d6", ...m }, "*");
 window.addEventListener("message", (e) => {

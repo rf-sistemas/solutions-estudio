@@ -16,6 +16,9 @@ const DEMO = "file://" + resolve(AQUI, "../prototipo/painel-d7-simulado.html");
 const INTEGRADA = "file://" + resolve(AQUI, "../previa-integrada/index.html");
 const args = process.argv.slice(2);
 const IMAGENS = args.includes("--imagens");
+const SO_V11 = args.includes("--so-v11");          // usado por integracao/ensaiar-sol-v11.sh (cópia do main + patch, servida por http)
+const V11 = (process.env.SOL_V11_URL || "").replace(/\/?$/, "/");
+const V11_OUTRA = (process.env.SOL_V11_OUTRA || "").replace(/\/?$/, "/");
 const CHROME = args.find((a) => !a.startsWith("--")) || process.env.CHROME || "google-chrome";
 const DIR_IMG = resolve(AQUI, "../imagens");
 const perfil = mkdtempSync(join(tmpdir(), "d6-"));
@@ -74,6 +77,52 @@ const CORTADOS = `(()=>{const out=[];const W=innerWidth;
 try {
   await ligar(); await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("DOM.enable");
   await tela(1440, 900);
+  if (SO_V11) {
+    const doQuadro = (expr) => js(`(()=>{const w=D6NoEstudio.quadro.contentWindow; return w.eval(${JSON.stringify(expr)})})()`);
+    await caso("T28 SOL v11 integrada (http): aba “Marcar alterações”, D6 no painel do D7 e mensagem na conversa", async () => {
+      await cdp("Page.navigate", { url: V11 + "index.html" }); await espera(1500);
+      ok(await js(`document.querySelector('meta[name="rf-versao"]').content`) === "11", "não é a SOL v11");
+      await js(`document.getElementById("lDemo").click()`); await espera(1500);
+      ok(await js(`document.body.classList.contains("ep-ativo")`), "painéis do D7 desligados");
+      const aba = '#abas [data-a="d6"]';
+      if (await js(`document.body.classList.contains("semdev")`)) await js(`document.getElementById("btDev").click()`);
+      for (let i = 0; i < 30 && !(await js(`!!document.querySelector('${aba}')`)); i++) await espera(100);
+      ok(await js(`!!document.querySelector('${aba}')`), "aba não apareceu");
+      await js(`document.querySelector('${aba}').click()`); await espera(300);
+      for (let i = 0; i < 40 && !(await js(`!!D6NoEstudio.quadro?.contentWindow?.SolD6?.pronto`)); i++) await espera(150);
+      ok(await js(`D6NoEstudio.quadro.contentWindow.location.origin === location.origin`), "D6 fora da origem do Estúdio");
+      await espera(400);
+      ok(await doQuadro(`document.body.classList.contains("marcando") && document.body.classList.contains("embutido")`), "ferramentas não ligaram pelo postMessage de origem fixa");
+      await doQuadro(`document.getElementById("btEnviar").click()`); await espera(800);
+      await doQuadro(`document.getElementById("novoMsg").value="Teste na v11"; document.getElementById("btMandar").click()`); await espera(500);
+      ok(await js(`[...document.querySelectorAll("#fio .m.d6-msg")].some(m=>m.textContent.includes("Teste na v11") && m.querySelector("img.d6-anexo"))`), "mensagem não chegou na conversa do Estúdio");
+      await js(`EstudioPaineis.maximizar("dev")`); await espera(300); await js(`EstudioPaineis.maximizar("dev")`); await espera(300);
+      ok(await doQuadro(`SolD6.r().estado.mensagens.some(m=>m.texto==="Teste na v11")`), "D6 recarregou ao maximizar");
+      await foto("11-sol-v11-integrada.png");
+    });
+    await caso("T29 painel na largura mínima do D7 (300 px): D6 sem texto cortado", async () => {
+      await cdp("Page.navigate", { url: V11 + "aprovacao-visual/prototipo/painel-d7-simulado.html" }); await espera(1500);
+      await js(`(()=>{const p=document.getElementById("painel"); p.style.minWidth="0"; p.style.width="300px"; p.style.height="600px"})()`); await espera(700);
+      const fr = `document.getElementById("fr").contentWindow`;
+      ok(await js(`${fr}.innerWidth`) <= 300, "iframe não ficou estreito");
+      const cortes = await js(`${fr}.eval(${JSON.stringify(CORTADOS)})`);
+      await js(`${fr}.document.getElementById("btMarcar").click()`); await espera(200);
+      const cortes2 = await js(`${fr}.eval(${JSON.stringify(CORTADOS)})`);
+      ok(!cortes.length && !cortes2.length, [...cortes, ...cortes2].slice(0, 5).join(" | "));
+    });
+    await caso("T30 origem fixa: D6 de outra origem não conversa com o painel (nem recebe ordens)", async () => {
+      const outro = V11_OUTRA;
+      await cdp("Page.navigate", { url: outro + "aprovacao-visual/prototipo/painel-d7-simulado.html?d6=" + encodeURIComponent(V11 + "aprovacao-visual/prototipo/index.html?embutido=1") }); await espera(2500);
+      ok(await js(`D6_MSGS.length`) === 0, "D6 de outra origem falou com o painel");
+      await js(`D6.enviar({tipo:"abrir", revisao:"REV-0002"})`); await espera(500);
+      const arv = await cdp("Page.getFrameTree"); const f = arv.result.frameTree.childFrames?.[0];
+      const mundo = await cdp("Page.createIsolatedWorld", { frameId: f.frame.id, worldName: "t30" });
+      const tit = (await cdp("Runtime.evaluate", { expression: `document.getElementById("tit").textContent`, contextId: mundo.result.executionContextId, returnByValue: true })).result?.result?.value;
+      ok(tit && !tit.includes("Financeiro"), "D6 obedeceu ordem de outra origem: " + tit);
+      await cdp("Page.navigate", { url: V11 + "aprovacao-visual/prototipo/painel-d7-simulado.html" }); await espera(2000);
+      ok(await js(`D6_MSGS.some(m=>m.tipo==="pronto")`), "mesma origem deveria conversar");
+    });
+  } else {
 
   await caso("T01 abre com 3 revisões fictícias, identidade Solutions e histórico íntegro", async () => {
     await abrir(PAG + "?novo=1");
@@ -405,8 +454,9 @@ try {
     ok(!achados.length, achados.slice(0, 6).join(" | "));
   });
 
-  await caso("T27 prévia integrada: Estúdio SOL v10 com painéis do D7 + aba “Marcar alterações” + mensagem na conversa do Estúdio", async () => {
+  await caso("T27 prévia integrada: Estúdio SOL v11 com painéis do D7 + aba “Marcar alterações” + mensagem na conversa do Estúdio", async () => {
     await tela(1440, 900); await abrir(INTEGRADA); await espera(1500);
+    ok(await js(`document.querySelector('meta[name="rf-versao"]').content`) === "11", "a prévia integrada não é a SOL v11");
     ok(await js(`document.body.classList.contains("ep-ativo")`), "painéis do D7 não ligaram");
     ok(await js(`!!document.querySelector('#abas [data-a="d6"]') && document.querySelector('#abas [data-a="d6"]').classList.contains("at")`), "aba Marcar alterações");
     const fr = await js(`!!D6NoEstudio.quadro && !D6NoEstudio.quadro.parentNode.hidden`); ok(fr, "quadro do D6 não abriu");
@@ -428,6 +478,7 @@ try {
     ok(!(await js(`[...document.querySelectorAll("button")].some(b=>/^\s*publicar/i.test(b.textContent) && !b.disabled && b.offsetParent)`)), "botão publicar ativo");
   });
 
+  } // fim do conjunto padrão
   await caso("T20 nenhum erro de JavaScript em toda a execução", async () => { ok(erros.length === 0, erros.join(" | ")); });
 } finally {
   try { ws?.close(); } catch (_) {}

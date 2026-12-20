@@ -1,11 +1,11 @@
-// Gera a PRÉVIA INTEGRADA da Demanda nº 20: Solutions Estúdio (SOL v10, com os painéis móveis do D7)
+// Gera a PRÉVIA INTEGRADA da Demanda nº 20: Solutions Estúdio (SOL v11 do main, com os painéis móveis do D7)
 // + a ferramenta de prévia e aprovação visual do D6 dentro do painel "Prévia e desenvolvimento".
 // Não altera nenhum arquivo de outro desenvolvedor: lê o Estúdio e os painéis do ramo do D7 (git show) e escreve
 // uma página nova só dentro de aprovacao-visual/. Modo demonstração, dados fictícios, nada é gravado no banco.
 //
 // Uso:  node aprovacao-visual/integracao/gerar-previa-integrada.mjs                 → aprovacao-visual/previa-integrada/index.html
 //       node aprovacao-visual/integracao/gerar-previa-integrada.mjs --pacote <pasta> → pasta autônoma (para publicar a prévia)
-//       --ref <ramo>   ramo do D7 (padrão origin/claude/d7-paineis-estudio)
+//       --ref <ramo>   ramo base (padrão origin/main = SOL v11; antes: origin/claude/d7-paineis-estudio)
 import { execFileSync } from "node:child_process";
 import { writeFileSync, mkdirSync, copyFileSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -15,7 +15,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const D6 = join(AQUI, "..");
 const RAIZ = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: AQUI }).toString().trim();
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const REF = arg("--ref", "origin/claude/d7-paineis-estudio");
+const REF = arg("--ref", "origin/main");   // SOL v11 (painéis do D7 já no main)
 const pacote = arg("--pacote", null);
 const git = (...a) => execFileSync("git", a, { cwd: RAIZ, maxBuffer: 64 << 20 });
 const doRamo = (f) => git("show", `${REF}:${f}`);

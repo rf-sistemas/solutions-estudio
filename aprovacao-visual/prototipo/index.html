@@ -169,6 +169,7 @@ textarea:focus{border-color:var(--azul)}
 @media (max-width:980px){:root{--dir:0px}.alca{display:none}body.sem-dir .dir{display:flex}.dir{position:fixed;right:0;top:60px;bottom:0;width:min(380px,92vw);z-index:40;background:var(--fundo);padding:12px;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px rgba(6,20,51,.2)}
   body.painel .dir{transform:none}.proto{display:none}}
 @media (max-width:980px) and (orientation:portrait){.visores.dois{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media (max-width:520px){.seg button{font-size:0;gap:0;padding:0 10px}.seg button svg{width:18px;height:18px}#btMarcar span,#btPainel span{display:none}.cab{padding:8px 8px 6px;gap:6px}.palco{margin:0 8px 8px}.cab h1{font-size:16px}.alvo>span:first-child,.alvo>span:nth-child(2){display:none}.alvo .seg button,.alterna .seg button{font-size:12px}}
 @media (max-width:620px){.marca span{display:none}.quem select{max-width:130px}.esp input{width:70px}}
 body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body.embutido .lado{display:none}body.embutido{--lado:0px}
 </style>
@@ -821,15 +822,18 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   document.addEventListener("keyup", (e) => { if (e.key === " ") { T.espaco = false; visores.forEach((v) => v.el.classList.toggle("mao", T.ferr === "mao")); } });
 
   // ---------- integração: painéis móveis (D7) por iframe + postMessage ----------
-  function avisarHost(tipo, dados) { if (window.parent !== window) window.parent.postMessage({ origem: "sol-d6", formato: C.VERSAO_FORMATO, tipo, dados }, "*"); }
+  // Origem fixa: só conversa com a página do próprio Estúdio (mesma origem). "*" só ao abrir o arquivo local (file://, origem "null").
+  const ORIGEM_HOST = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
+  const origemOk = (o) => ORIGEM_HOST === "*" || o === ORIGEM_HOST;
+  function avisarHost(tipo, dados) { if (window.parent !== window) window.parent.postMessage({ origem: "sol-d6", formato: C.VERSAO_FORMATO, tipo, dados }, ORIGEM_HOST); }
   window.addEventListener("message", (e) => {
-    if (e.source !== window.parent || window.parent === window) return; const m = e.data || {};
+    if (e.source !== window.parent || window.parent === window || !origemOk(e.origin)) return; const m = e.data || {};
     if (m.destino !== "sol-d6") return;
     if (m.tipo === "abrir" && T.revs[m.revisao]) abrirRev(m.revisao);
     if (m.tipo === "modo" && ["marcar", "lado", "alternar"].includes(m.modo)) escolherModo(m.modo);
     if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
     if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
-    if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, "*");
+    if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
   });
 
   // ---------- início ----------

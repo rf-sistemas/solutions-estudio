@@ -1,6 +1,6 @@
 # Integração da aprovação visual (D6) com D7 e D8
 
-Situação (etapa 2): **prévia integrada pronta para aprovação, nada ligado de forma definitiva.** Nenhum componente do D7 ou do D8 foi alterado. Este documento descreve o que o D6 oferece e o que precisa de cada lado para a integração definitiva, que só acontece depois da aprovação do Renato.
+Situação (etapa 3): **etapa 2 aprovada; entrega definitiva pronta para o D7 integrar na SOL v11** (instruções em `ENTREGA-D7.md`). Nada ligado pelo D6. Nenhum componente do D7 ou do D8 foi alterado. Este documento descreve o que o D6 oferece e o que precisa de cada lado para a integração definitiva, que só acontece depois da aprovação do Renato.
 
 ## 1. Pacote de dados `sol.aprovacao-visual/1`
 
@@ -47,15 +47,15 @@ Do painel para o D6 (`{destino:"sol-d6", tipo, …}`): `abrir {revisao}`, `modo 
 
 Demonstração sem tocar no D7: `prototipo/painel-d7-simulado.html` (painel arrastável e redimensionável; teste T19).
 
-**Com os painéis reais do D7 (etapa 2):** `previa-integrada/index.html`, gerada por `integracao/gerar-previa-integrada.mjs` a partir do `index.html` SOL v10 e de `paineis/estudio-paineis.{js,css}` do ramo `claude/d7-paineis-estudio` (lidos com `git show`, sem alterar nada). A ponte `integracao/d6-no-estudio.js`:
+**Com os painéis reais do D7:** `previa-integrada/index.html`, gerada por `integracao/gerar-previa-integrada.mjs` a partir do `index.html` SOL v11 e de `paineis/estudio-paineis.{js,css}` do `main` (antes: ramo `claude/d7-paineis-estudio`) (lidos com `git show`, sem alterar nada). A ponte `integracao/d6-no-estudio.js`:
 - põe a aba **“Marcar alterações”** (primeira aba) no painel `#devp`, que o D7 já torna redimensionável, ocultável e maximizável;
 - abre o D6 num quadro próprio dentro do painel (o quadro não é recriado quando o D7 oculta/reabre painéis: teste T27);
 - recebe `mensagem` do D6 e mostra a imagem marcada, o texto e o áudio na conversa do Estúdio (usa a função `bolha` do próprio Estúdio);
 - recebe `decisao` e avisa que não publica.
 
-Para a integração definitiva no `index.html` bastaria 1 linha: `<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>` — **não aplicada** (o `index.html` é de outros desenvolvedores e depende da aprovação do Renato).
+Integração definitiva no `index.html`: 1 linha, em `integracao/sol-v11-d6.patch`. **Quem aplica é o D7** (arquivo principal), conforme a etapa 3.
 
-**Pendências para o D7:** (a) trocar `"*"` por origem fixa nos dois lados; (b) o D7 passar a pessoa autenticada em vez do seletor fictício; (c) definir tamanho mínimo do painel (recomendado 360×300).
+**Pendências para o D7:** (a) ~~trocar `"*"` por origem fixa~~ **feito na etapa 3** (mesma origem do Estúdio; `*` só em `file://`; teste T30); (b) o D7 passar a pessoa autenticada em vez do seletor fictício; (c) tamanho mínimo do painel: o D6 não corta texto a partir de 300 px (T29); recomendado `MIN.dev = 390` no componente do D7.
 
 ## 3. D8 · fluxo de desenvolvimento
 

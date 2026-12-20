@@ -1,0 +1,19 @@
+== base: origin/main @418354e · D6: HEAD @b242e1f
+OK    main é a SOL v11 (rf-versao=11)
+OK    o D6 só mexe em aprovacao-visual/ (0 arquivos fora)
+OK    fusão D6 × main sem conflito (git merge-tree)
+OK    patch de 1 linha aplicado no index.html da cópia
+OK    index.html: só +1 linha (1+/0-)
+== testes do D7 e da conta na cópia integrada
+OK    painéis do D7: 14 aprovados
+OK    conta: 29 aprovados
+== D6 na cópia (servida por http)
+OK    núcleo do D6: 24 aprovados
+OK    tela na SOL v11 integrada: 4/4 PASS
+      PASS T28 SOL v11 integrada (http): aba “Marcar alterações”, D6 no painel do D7 e mensagem na conversa
+      PASS T29 painel na largura mínima do D7 (300 px): D6 sem texto cortado
+      PASS T30 origem fixa: D6 de outra origem não conversa com o painel (nem recebe ordens)
+      PASS T20 nenhum erro de JavaScript em toda a execução
+
+ENSAIO OK: o D6 integra na SOL v11 com 1 linha, sem conflito e sem quebrar os testes do D7.
+(Ensaio rodado sobre o conteúdo desta entrega antes do commit final; b242e1f foi o commit local provisório, com o mesmo código. Só esta saída e o SHA256SUMS mudaram depois.)

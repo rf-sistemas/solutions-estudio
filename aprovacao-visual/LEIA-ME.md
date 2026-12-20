@@ -1,6 +1,6 @@
 # Prévia e aprovação visual · Demanda nº 20 (D6, 20/12/2026)
 
-**Etapa 1:** prévia aprovada pelo Renato em 20/12/2026. **Etapa 2 (esta):** complementos e prévia integrada ao Estúdio com os painéis do D7, para nova aprovação. Nada integrado de forma definitiva.
+**Etapa 1** e **etapa 2** aprovadas pelo Renato em 20/12/2026 (etapa 2 = commit `7894a11`). **Etapa 3 (esta):** entrega definitiva para o D7 integrar na SOL v11 — ver **`ENTREGA-D7.md`** (instruções) e **`PENDENCIAS.md`** (teste da S Pen no Galaxy Tab real). O D6 não altera o `index.html`.
 
 Protótipo navegável para ver, marcar, pedir ajustes e aprovar telas dentro do Solutions Estúdio. **Só dados fictícios. Nada aplicado, implantado, publicado ou gravado no banco.** Aprovação visual não autoriza publicação.
 
@@ -9,10 +9,10 @@ Protótipo navegável para ver, marcar, pedir ajustes e aprovar telas dentro do 
 - `prototipo/aprovacao-core.js` — regras (também roda no Node).
 - `prototipo/dados-ficticios.js` — 3 pessoas e 3 telas fictícias (SVG gerado no próprio arquivo).
 - `prototipo/painel-d7-simulado.html` — o D6 dentro de um painel móvel (simulação; não é componente do D7).
-- `previa-integrada/index.html` — **prévia integrada**: o Estúdio SOL v10 (ramo do D7, com os painéis móveis) com a aba “Marcar alterações” abrindo o D6 no painel de prévia. É gerada: `node aprovacao-visual/integracao/gerar-previa-integrada.mjs`.
+- `previa-integrada/index.html` — **prévia integrada**: o Estúdio SOL v11 (main, com os painéis móveis do D7) com a aba “Marcar alterações” abrindo o D6 no painel de prévia. É gerada: `node aprovacao-visual/integracao/gerar-previa-integrada.mjs`.
 - `integracao/d6-no-estudio.js` — ponte do D6 no Estúdio (aba, quadro e mensagem na conversa). `integracao/adaptador-d8.js` — D6 → D8.
 - `INTEGRACAO.md` — interfaces para D7 e D8 e o que falta para a integração.
-- `teste/` — `node --test aprovacao-visual/teste/aprovacao.test.cjs` (24), `node --test aprovacao-visual/teste/integracao.test.cjs` (8, usa o núcleo real do D8), `bash aprovacao-visual/teste/mutacoes.sh` (25), `node aprovacao-visual/teste/tela-e2e.mjs [--imagens]` (27, precisa de Chrome).
+- `teste/` — `node --test aprovacao-visual/teste/aprovacao.test.cjs` (24), `node --test aprovacao-visual/teste/integracao.test.cjs` (8, usa o núcleo real do D8), `bash aprovacao-visual/teste/mutacoes.sh` (25), `node aprovacao-visual/teste/tela-e2e.mjs [--imagens]` (27, precisa de Chrome), `bash aprovacao-visual/integracao/ensaiar-sol-v11.sh` (integração na SOL v11).
 - `imagens/` — prévias (computador, tablet Samsung paisagem e retrato, painel D7). `saidas/` — saídas reais dos testes.
 
 ## Funcionalidades
@@ -49,3 +49,10 @@ Papéis fictícios: **Ana** (revisora: marca, comenta e decide), **Bruno** (dese
 | 5. Painéis móveis, redimensionáveis e ocultáveis | no Estúdio: o D6 roda dentro do painel do D7 (arrastar, ocultar, maximizar), sem recarregar. No D6: painel lateral com largura arrastável, botão para ocultar e cartões que recolhem, tudo lembrado |
 | 6. Textos cortados e tablet | teste T26 confere que nenhum texto do D6 fica cortado em 1440×900, 1280×800, 800×1280, 1024×768 e 720×900; botões só com ícone abaixo de 1300 px; zoom flutuante |
 | 7. Aprovação separada da publicação | cartão próprio “Publicação · bloqueada aqui”; o adaptador D8 só pode pedir correção ou registrar teste (nunca aprovar/publicar) |
+
+## Etapa 3 · entrega para integração
+
+- Compatível com a **SOL v11** (main @418354e): ensaio automático aplica 1 linha no `index.html` de uma cópia descartável, sem conflito, e os testes do D7 (painéis 14/14, conta 29/29) e do D6 passam (ver `saidas/saida-ensaio-sol-v11.txt`).
+- `postMessage` com origem fixa (pendência do D7 resolvida no lado do D6).
+- Layout compacto para o painel na largura mínima do D7 (300 px).
+- Teste da S Pen no Galaxy Tab real **registrado como pendente** em `PENDENCIAS.md` (P-01).

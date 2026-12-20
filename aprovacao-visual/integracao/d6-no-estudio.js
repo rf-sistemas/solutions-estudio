@@ -18,7 +18,9 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const enviar = (m) => { if (!quadro) return; if (!pronto) { fila.push(m); return; } quadro.contentWindow.postMessage({ destino: ORIGEM, ...m }, "*"); };
+  // origem fixa: o D6 é servido pelo mesmo site do Estúdio. "*" só no arquivo local (file://, origem "null").
+  const ALVO = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
+  const enviar = (m) => { if (!quadro) return; if (!pronto) { fila.push(m); return; } quadro.contentWindow.postMessage({ destino: ORIGEM, ...m }, ALVO); };
 
   function criarQuadro() {
     const c = document.createElement("div");
@@ -67,7 +69,7 @@
     const msgs = $("msgs"); if (msgs) msgs.scrollTop = 1e9;
   }
   window.addEventListener("message", (e) => {
-    if (!quadro || e.source !== quadro.contentWindow) return;
+    if (!quadro || e.source !== quadro.contentWindow || (ALVO !== "*" && e.origin !== ALVO)) return;
     const m = e.data || {}; if (m.origem !== ORIGEM) return;
     if (m.tipo === "pronto") { pronto = true; const f = fila; fila = []; f.forEach(enviar); if (ativo) enviar({ tipo: "ferramentas", ligado: true }); }
     if (m.tipo === "mensagem") naConversa(m.dados || {});
