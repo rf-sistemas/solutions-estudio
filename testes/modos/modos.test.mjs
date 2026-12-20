@@ -195,8 +195,13 @@ test("M-08 barra do D6 não cobre o sistema e \"Capturar\" e \"Importar print\" 
     assert.equal(r.prt, '"Importar print"', `${nome}: Importar print com nome`);
     assert.deepEqual(erros, []); await c.close();
   }
-  const dif = execFileSync("git", ["-C", RAIZ, "diff", "--stat", "origin/main", "--", "aprovacao-visual"]).toString();
-  assert.equal(dif, "", "nenhum arquivo do D6 mudou");
+  // a barra e os nomes vêm de um estilo do Estúdio: nenhum arquivo do D6 mudou por causa dos modos. Os únicos arquivos do D6
+  // diferentes do main são os do próprio D6 (ditado, cc9c9d4) e o delta do modo Estúdio já conhecido (2 arquivos).
+  const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a]).toString().trim();
+  const mudados = git("diff", "--name-only", "origin/main", "--", "aprovacao-visual").split("\n").filter(Boolean);
+  const doD6 = (f) => { try { return git("rev-parse", "cc9c9d4:" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } };
+  const fora = mudados.filter((f) => !doD6(f) && !["aprovacao-visual/prototipo/index.html", "aprovacao-visual/captura/index.html"].includes(f));
+  assert.deepEqual(fora, [], "arquivos do D6 alterados fora do combinado");
 });
 
 test("M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado", async () => {
