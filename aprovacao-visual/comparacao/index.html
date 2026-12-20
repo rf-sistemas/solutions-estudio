@@ -613,7 +613,16 @@ body.sem-ped .ped{visibility:hidden}
     relHtml = K.relatorioHtml(rel, imgs, { nomes }); T.ultimoRelatorio = { rel, tamanho: relHtml.length };
     $("relQuadro").srcdoc = relHtml; $("janRelatorio").classList.add("vis"); avisarHost("relatorio", { rodada: ult.n, alteracoes: ult.alteracoes.length });
   }
-  function baixar(nome, conteudo, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  // na prévia navegável (Claude) o arquivo sai pela confirmação do próprio visualizador; fora dela, download comum do navegador
+  let salvar = null;
+  if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then((d) => (salvar = d)).catch(() => {});
+  async function baixar(nome, conteudo, tipo) {
+    if (salvar) {
+      try { await salvar.save({ filename: nome, data: conteudo }); aviso("Arquivo salvo: " + nome); }
+      catch (e) { aviso(e && e.code === "declined" ? "Download cancelado." : "Não deu para salvar aqui. Abra a prévia num navegador do computador.", e && e.code !== "declined"); }
+      return;
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   $("btRelatorio").onclick = relatorio;
   $("jrFechar").onclick = () => $("janRelatorio").classList.remove("vis");
   $("jrBaixar").onclick = () => baixar(`relatorio-${T.caso.id}-rodada${T.cmp.rodada().n}.html`, relHtml, "text/html");
