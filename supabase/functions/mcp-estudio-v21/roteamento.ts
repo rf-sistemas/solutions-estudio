@@ -18,8 +18,11 @@ const RE_REPO = /^[a-z0-9][a-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const curto = (r: string) => r.split("/")[1];
 /** repositórios conhecidos citados no texto (por nome completo ou curto, sem pegar pedaço de outra palavra) */
 export function citados(texto: string): string[] {
-  const t = String(texto || "");
-  return REPOSITORIOS.filter((r) => new RegExp("(^|[^A-Za-z0-9._-])" + curto(r).replace(/[.]/g, "\\.") + "($|[^A-Za-z0-9_-])").test(t));
+  // R-1 (parecer D3 63dff03): maiúsculas, "_" e espaço não escondem o nome ("Solutions-Tests", "solutions_tests", "solutions tests")
+  const t = String(texto || "").toLowerCase().replace(/\bsolutions[\s_]+(tests|estudio)\b/g, "solutions-$1");
+  // R-2: com dono, só conta o dono certo ("outro-dono/solutions-tests" não é o repositório do Estúdio)
+  return REPOSITORIOS.filter((r) => { const [dono, nome] = r.split("/");
+    return new RegExp("(^|[^a-z0-9._/-])(" + dono + "/)?" + nome.replace(/[.]/g, "\\.") + "($|[^a-z0-9_-])").test(t); });
 }
 export type Rota = { ok: boolean; motivo?: string; aviso?: string; alcance: { agente: string; alcanca: string[]; nao_alcanca: string[]; evidencia: string } };
 /**
@@ -43,4 +46,18 @@ export function conferirRoteamento(para: string, texto: string, repositorio?: st
   const ruins = citados(texto).filter((r) => a.nao_alcanca.includes(r));
   if (ruins.length) return { ok: false, motivo: fora(ruins.join(", ")) + " Se a menção for só referência, informe em `repositorio` onde o trabalho acontece.", alcance };
   return { ok: true, aviso: a.alcanca.length ? `roteamento: a rotina de ${para} alcança só ${a.alcanca.join(", ")}` : `roteamento: sem prova de alcance registrada para ${para}`, alcance };
+}
+
+/**
+ * M-4 (parecer D3 63dff03; ordem de 20/12 11h35, item 4): duplicata ANTES de assinar. `abertas` = pts_central_leitura('abertas', {para, tarefa}).
+ * Sem ordem aberta: segue. Com ordem aberta: só segue se `conhecidas` for EXATAMENTE o conjunto dos códigos abertos (decisão explícita de quem
+ * emite; nenhuma ordem existente é cancelada nem alterada). Leitura ilegível ou incompleta (mais de 100 abertas) = recusa.
+ */
+export function conferirDuplicata(abertas: any, conhecidas: string[] | undefined, para: string, tarefa: string): { ok: boolean; motivo?: string; conhecidas: string[] } {
+  if (!abertas || typeof abertas.total !== "number" || !Array.isArray(abertas.ordens)) return { ok: false, motivo: "duplicata: não foi possível ler as ordens abertas; nada foi emitido", conhecidas: [] };
+  if (abertas.total === 0) return { ok: true, conhecidas: [] };
+  const cods = abertas.ordens.map((o: any) => String(o?.codigo)).sort(), dadas = [...new Set((conhecidas || []).map(String))].sort();
+  if (abertas.total === cods.length && dadas.join(",") === cods.join(",")) return { ok: true, conhecidas: cods };
+  return { ok: false, conhecidas: [], motivo: `duplicata: já existe${abertas.total > 1 ? "m " + abertas.total + " ordens abertas" : " ordem aberta"} para ${para} na tarefa ${tarefa} (${cods.join(", ")}). ` +
+    "Nada foi emitido e nenhum acionamento foi gasto. Trate a antiga (ordem_retomar ou ordem_cancelar) ou, para emitir mesmo assim, informe ordens_abertas_conhecidas com exatamente estes códigos." };
 }

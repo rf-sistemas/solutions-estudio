@@ -13,11 +13,13 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
-import { conferirRoteamento } from "./roteamento.ts";
-import { resumoJanela, DIAS_PAINEL } from "./janela-leitura.ts";
+import { conferirRoteamento, conferirDuplicata } from "./roteamento.ts";
+import { resumoJanela } from "./janela-leitura.ts";
+import { protegerResumoJanela } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
+import { protegerPainelAtividade } from "./protecao-atividade.ts"; // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 
-const VERSAO = "mcp-estudio v2.6";
+const VERSAO = "mcp-estudio v2.7 (v15)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -260,6 +262,13 @@ function montar(uid: string, clientId: string | null) {
   // Só o login com papel "joana" em mcp_acessos emite como Joana (C-05). A ordem é ORD/1 assinada com a chave Ed25519 da Joana
   // (segredo da função JOANA_ORD_CHAVE; a pública fica em custodia/chaves-ordens.json, autorizada pela passkey do Renato).
   // Conferida aqui com o núcleo único antes de entrar; o agente confere de novo. Retomar/cancelar = ordens assinadas (C-02/C-03).
+  /** leitura da v15 (pts_central_leitura): só leitura, só ops 'janela' e 'abertas' */
+  const leitura = async (op: "janela" | "abertas", p: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc("pts_central_leitura", { op, p });
+    if (error) throw new Error("leitura da Central indisponível");
+    if (data?.status >= 400) throw new Error("leitura da Central recusada");
+    return data;
+  };
   const central = async (op: string, p: Record<string, unknown>) => {
     const { data, error } = await admin.rpc("pts_central", { op, p });
     if (error) throw new Error(error.message);
@@ -273,11 +282,20 @@ function montar(uid: string, clientId: string | null) {
     if (!chave) throw new Error("a chave de ordens da Joana ainda não foi configurada (segredo JOANA_ORD_CHAVE)");
     return { chave, chaveId };
   };
-  const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number, repositorio?: string) => {
+  const emitirAssinada = async (campos: Record<string, string | undefined>, horas: number, repositorio?: string, conhecidas?: string[]) => {
     const { chave, chaveId } = await exigirJoana();
     // roteamento (nota 363): antes de assinar, confere se a rotina do agente alcança o repositório da ordem — recusa aqui não gasta acionamento
     const rota = campos.para && !K.CLASSES_CONTROLE.includes(String(campos.classe)) ? conferirRoteamento(campos.para, String(campos.texto || ""), repositorio) : null;
     if (rota && !rota.ok) throw new Error(rota.motivo);
+    // M-4 (item 4, 20/12): ordem aberta do MESMO agente e tarefa bloqueia ANTES de assinar — nada emitido, nenhum acionamento gasto.
+    // Ordens antigas continuam tratáveis: ordem_retomar/ordem_cancelar não passam por aqui; e quem decide emitir mesmo assim
+    // informa, em ordens_abertas_conhecidas, EXATAMENTE os códigos abertos (nenhuma ordem existente é cancelada nem alterada).
+    let duplicata: { conhecidas: string[] } | null = null;
+    if (campos.para && campos.tarefa && !K.CLASSES_CONTROLE.includes(String(campos.classe))) {
+      const ab = await leitura("abertas", { para: campos.para, tarefa: campos.tarefa });
+      const d = conferirDuplicata(ab, conhecidas, campos.para, campos.tarefa); if (!d.ok) throw new Error(d.motivo);
+      if (d.conhecidas.length) duplicata = { conhecidas: d.conhecidas };
+    }
     const agora = new Date(), iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
     // v5.10 C3: com janela aberta para o agente, a validade é o FIM DA JANELA (≤ 12 h assinadas pelo Renato), nunca menos
     let expira = new Date(agora.getTime() + horas * 3600e3);
@@ -297,7 +315,8 @@ function montar(uid: string, clientId: string | null) {
     }
     const r = await central("emitir", { ord: ordem, assinatura, conferida: true, origem: "joana_mcp", humano: "joana", cliente_oauth: clientId });
     const alvo = r.id ?? (r.acionar ? r.id_referida : null);
-    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}) };
+    return { ...r, acionamento: alvo && r.acionar ? await acionar(central, alvo) : null, ...(rota ? { roteamento: { aviso: rota.aviso || null, alcance: rota.alcance } } : {}),
+      ...(duplicata ? { duplicata: { aviso: "emitida com ordem aberta conhecida para o mesmo agente e tarefa", conhecidas: duplicata.conhecidas } } : {}) };
   };
   // OD 016 (D3 ev. 37): nota com 'para' a um agente da central vira TAMBÉM ordem ORD/1 assinada pela Joana (tipo informar), só no login
   // PRÓPRIO dela e dentro da delegação — a autoria, a delegação e a assinatura se preservam. Nota de qualquer outro login nunca desperta agente.
@@ -320,18 +339,28 @@ function montar(uid: string, clientId: string | null) {
     texto: z.string().min(3).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
     validade_horas: z.number().int().min(1).max(48).optional().describe("só sem janela aberta; com janela aberta para o agente a validade é o fim da janela"),
     repositorio: z.string().max(140).optional().describe("Repositório onde o trabalho acontece (dono/nome, ex.: rf-sistemas/solutions-estudio). Se a rotina do agente não o alcança, a ordem NÃO é emitida e nenhum acionamento é gasto."),
-  }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24, a.repositorio), true);
-  reg("central_janela", "Central do Estúdio (só leitura): ANTES de emitir uma ordem, mostra a janela de acionamento (vigência, fim, minutos restantes, até quando aceita ordem nova, escopo) e, por agente, a decisão que a Central tomaria para uma ordem emitida agora (pode acionar? por quê não? próximo acionamento efetivamente permitido), ordens abertas (duplicata = não emitir), saldos da janela e das 24 h, canal, intervalo e custo (configurado, estimado; o real não é medido). Informe agente e tarefa para a decisão completa. Não abre, não fecha e não altera nada.", {
+    ordens_abertas_conhecidas: z.array(z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/)).max(20).optional().describe("Só para emitir apesar de ordem aberta do mesmo agente e tarefa: os códigos EXATOS das ordens abertas (a recusa por duplicata informa quais)."),
+  }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24, a.repositorio, a.ordens_abertas_conhecidas), true);
+  reg("central_janela", "Central do Estúdio (só leitura): ANTES de emitir uma ordem, mostra a janela de acionamento (vigência, fim, minutos restantes, se aceita ordem nova, escopo) e, por agente, saldos da janela e das 24 h, intervalo, ordens abertas e custo estimado. Com tarefa, diz se uma ordem emitida agora seria acionada (pode_emitir_agora), o motivo (elegibilidade_motivo) e quando volta a poder (proximo_elegivel_em). Não abre, não fecha e não altera nada.", {
     agente: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).optional().describe("só este agente"),
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).optional().describe("tarefa da ordem que você pensa emitir: confere escopo e duplicata"),
   }, async (a) => {
       const { data: sit, error } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
       if (error) throw new Error("janela ilegível no banco");
-      return resumoJanela(sit, await central("painel", { dias: DIAS_PAINEL }), new Date(), { agente: a.agente, tarefa: a.tarefa });
+      const lj = await leitura("janela", { dias: 1 }), ab = await leitura("abertas", { para: a.agente ?? null, tarefa: a.tarefa ?? null });
+      return protegerResumoJanela(resumoJanela(sit, lj, ab, new Date(), { agente: a.agente, tarefa: a.tarefa }));
     });
-  reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais.", {
+  reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais. O painel traz no máximo 200 ordens do período; periodo.total diz quantas existem.", {
     dias: z.number().int().min(1).max(30).optional(),
-  }, async (a) => central("painel", { dias: a.dias || 7 }));
+  }, async (a) => {
+      const dias = a.dias || 7, lj = await leitura("janela", { dias }), tot = lj?.ordens_no_periodo;
+      const out: any = protegerPainelAtividade(await central("painel", { dias }));
+      const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+      // P-6: o total vem do banco (o painel corta em 200 sem avisar); só números
+      out.periodo = { dias, total_ordens: n(tot?.total), exibidas: Array.isArray(out?.ordens) ? out.ordens.length : null,
+        truncado_pelo_banco: n(tot?.total) !== null && n(tot?.total)! > (n(tot?.limite_painel) ?? 200) };
+      return out;
+    });
   const controle = (classe: "reabrir" | "cancelar") => async (a: any) => {
     const ref = await central("ordem_ref", { ordem_id: a.codigo });
     if (!ref?.ordem_id) throw new Error("ordem inexistente");
