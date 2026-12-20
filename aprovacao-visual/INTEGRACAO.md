@@ -6,6 +6,9 @@
 anteriores. Não muda nada da integração das etapas 1–4.
 **Etapa 5 (comparação visual): APROVADA pelo Renato (20/12/2026).** Pacote definitivo no ramo `claude/d6-comparacao-visual`
 (contém tudo das etapas 1–4 e do ditado, sem mudança). Seção 11: +1 linha, aplicada **depois** das três anteriores.
+**Etapa 6 (integridade de imagens, áudios e anexos; G-3/G-10 do parecer D5 `1dacd07`):** ramo `claude/d6-integridade-anexos`
+(a partir de `ee38cdb`, que fica preservado). Seção 12: **um patch contra a SOL publicada (v12)** — a SOL já traz o D6 das etapas 3–4
+com ajustes do D7, então este delta vai como patch e não como cópia da pasta. Contrato: `anexos/CONTRATO-ANEXOS-D6.md`.
 
 Este documento **substitui** as instruções anteriores (`ENTREGA-D7.md` da etapa 3, a seção “Etapa 4 — ainda não integrar” e as
 seções de integração dos LEIA-ME). Em caso de dúvida, vale este arquivo.
@@ -232,3 +235,29 @@ Para apagar o que ficou no navegador: IndexedDB `sol-comparacao` e as chaves `so
 
 **Observação:** a ferramenta de marcação (etapas 1–3) continua carregando as próprias revisões de exemplo; a comparação, no modo
 real, ignora essas revisões e só oferece telas reais.
+
+## 12. Etapa 6 · Integridade de imagens, áudios e anexos (G-3 e G-10 do parecer D5 `1dacd07`)
+
+Contrato completo, formatos conferidos e exemplos: **`anexos/CONTRATO-ANEXOS-D6.md`**. Resumo para o D7/D8:
+
+- **SHA-256 sobre os bytes** do arquivo em toda a marcação e captura (o mesmo do D4 e do D8). Registros anteriores (hash sobre o texto
+  do data URL) continuam valendo: `IntegridadeAnexosD6.conferirHash(hash, dados)` → `bytes` ou `legado_texto`.
+- **Evento novo `anexos`** (depois da `mensagem` e do `pedido`, que não mudam) → no Estúdio chega como `d6:anexos` / `captura:anexos`
+  pelas pontes já integradas. Formato `sol.anexos-d6/1`: original, recorte, marcada, áudio, texto inteiro, projeto e versão; o que não
+  puder seguir fica em `preservados` com o conteúdo intacto e aviso claro (nada some em silêncio).
+- **Para o D4 (sem alterar):** `paraPedidoD4(pacote)` → `canal.enviar({d6:{pedido}})` / `dePedidoCapturaD6` (todos os papéis);
+  `paraMensagemD4(pacote)` → `deMensagemD6` (marcada + áudio; o resto em `fora`); `dividir()` para mais de 10; `entregarD4()` confere os bytes.
+- **Para o D8 (sem alterar):** `entregarD8(ClienteEstudio.Anexos, pacote)` grava e confere SHA-256 e tamanho.
+- **Pacote do canal com imagens:** `{destino:"sol-d6", tipo:"pacote", comImagens:true}`.
+
+| Passo do D7 | Comando |
+|---|---|
+| Aplicar (SOL v12 `aba1ad3` ou v13 `1781d41`) | `git apply aprovacao-visual/integracao/sol-v12-anexos.patch` (do ramo `claude/d6-integridade-anexos`) |
+| Conferir | `index.html` +1/−0; mudam só `anexos/integridade-anexos.js` (novo), `prototipo/index.html`, `captura/index.html`, `captura/captura-tela.js` |
+| Ensaiar | `bash aprovacao-visual/integracao/ensaiar-sol-v12-anexos.sh origin/main` → `ENSAIO OK` (saídas em `saidas/saida-ensaio-sol-v12-anexos.txt` e `…-v13-…`) |
+| Reverter | `git apply -R aprovacao-visual/integracao/sol-v12-anexos.patch` (o ensaio confere que volta byte a byte) |
+
+Na v13 do D7, o teste `M-08` termina conferindo que nenhum arquivo do D6 difere do main: com o patch aplicado ele acusa o próprio patch
+(as medidas de tela do M-08 passam). Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
+Não muda: a comparação aprovada (etapa 5), as pontes, os painéis, o D4, o D8. Pendência no aparelho real: P-05 (`PENDENCIAS.md`).
+

@@ -244,6 +244,7 @@ body.embutido .sim{display:none}
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="captura-core.js"></script>
+<script src="../anexos/integridade-anexos.js"></script>   <!-- etapa 6: SHA-256 dos bytes e pacote conjunto de anexos -->
 <script src="captura-tela.js"></script>
 <script src="../prototipo/dados-ficticios.js"></script>
 <script>
@@ -651,14 +652,26 @@ body.embutido .sim{display:none}
   }
   $("btEnviar").onclick = () => {
     try {
-      const p = K.montarPedido({ autor: T.eu, texto: $("txt").value, anexos: T.anexos, deteccao: T.deteccao || {}, confirmado: T.confirmado, url: T.url });
+      const textoInteiro = $("txt").value;
+      const p = K.montarPedido({ autor: T.eu, texto: textoInteiro, anexos: T.anexos, deteccao: T.deteccao || {}, confirmado: T.confirmado, url: T.url });
       if (!PODE_ENVIAR.includes(pessoa(T.eu).papel)) throw new K.Recusa(403, "só leitura: não envia pedidos");
       T.enviados.unshift({ em: p.criado_em, autor: pessoa(T.eu).nome, texto: p.texto, projeto: p.projeto, versao: p.versao, anexos: p.anexos.length, fonte: p.fonte_projeto });
-      avisarHost("pedido", p); T.ultimoPedido = p;
+      avisarHost("pedido", p); T.ultimoPedido = p; enviarAnexos(p, textoInteiro);
       T.anexos = []; $("txt").value = ""; renderAnexos(); renderEnviados(); guardar();
       if (!EMBUTIDO) aviso("Pedido registrado (no Estúdio, vai para a conversa do projeto)."); // no Estúdio o aviso é dele
     } catch (e) { aviso(e.motivo || e.message, true); if (e.codigo === 409) $("cProj")?.focus(); }
   };
+  // etapa 6 (G-3/G-10): o pedido também sai como pacote sol.anexos-d6/1 (original, recorte, marcada, áudio, texto, projeto e versão;
+  // SHA-256 dos bytes). Vai DEPOIS do "pedido" (que não muda) como evento "anexos". Nada some: o que não puder seguir vem em preservados.
+  async function enviarAnexos(p, textoInteiro) {
+    const IA = window.IntegridadeAnexosD6; if (!IA) return;
+    try {
+      const pk = await IA.montar({ origem: "captura", autor: p.autor, projeto: p.projeto, versao: p.versao, referencia: { url: p.url, fonte: p.fonte_projeto },
+        texto: textoInteiro != null ? textoInteiro : p.texto, itens: IA.daCaptura(p), agora: p.criado_em });
+      avisarHost("anexos", pk);
+      if (!pk.completo) aviso(IA.resumoAvisos(pk), true);
+    } catch (err) { aviso("Anexos não conferidos: " + (err.motivo || err.message) + ". O pedido continua guardado.", true); }
+  }
   function renderEnviados() {
     $("enviados").innerHTML = T.enviados.length ? T.enviados.map((p) => `<li><b>${esc(p.projeto)}${p.versao ? " v" + esc(p.versao) : ""}</b> · ${esc(p.autor)} · ${p.anexos} anexo(s)<br>${esc(p.texto || "(sem texto)")}<br><span class="selo">não publica</span> <span class="selo">${esc(p.fonte)}</span></li>`).join("") : `<li style="color:var(--cinza)">Nenhum ainda.</li>`;
   }

@@ -294,6 +294,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
 <div class="aviso" id="aviso" role="status"></div>
 
 <script src="aprovacao-core.js"></script>
+<script src="../anexos/integridade-anexos.js"></script>   <!-- etapa 6: SHA-256 dos bytes e pacote conjunto de anexos -->
 <script src="dados-ficticios.js"></script>
 <script>
 (function () {
@@ -309,6 +310,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
 
   // ---------- SHA-256 da imagem original (prova de que não muda) ----------
   async function sha256(txt) {
+    if (window.IntegridadeAnexosD6) return window.IntegridadeAnexosD6.hashD6(txt);   // etapa 6: SHA-256 dos BYTES do arquivo (registros anteriores seguem valendo)
     try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)); return "sha256:" + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
     catch (_) { return "fnv:" + C.fnv(txt); }
   }
@@ -669,9 +671,24 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
       $("novoMsg").value = ""; T.pend = { img: null, audio: null }; mostrarAnexos(); depoisDeMudar(); guardarRascunho();
       avisarHost("mensagem", { revisao: r().estado.id, mensagem: m.id, autor: pessoa(T.eu).nome, texto: m.texto, imagem: e ? e.imagem : null, hash_marcada: e?.hash_marcada || null,
         versao: m.versao, rotulo: r().versao(m.versao)?.rotulo || null, audio: au ? au.dados : null, duracao: au?.duracao || null });
+      enviarAnexos({ mensagem: m.id, texto,   // texto inteiro: acima do limite vai como anexo (nada cortado em silêncio)
+        imagem: e ? e.imagem : null, hash_marcada: e?.hash_marcada || null, audio: au, versao: m.versao });
       aviso(e ? "Imagem marcada enviada na conversa." : "Mensagem enviada.");
     } catch (err) { aviso(err.motivo || err.message, true); }
   });
+  // etapa 6 (G-3): o mesmo envio num pacote só — original + marcada + áudio + texto + projeto/versão, SHA-256 dos bytes —
+  // no formato sol.anexos-d6/1 (anexos/CONTRATO-ANEXOS-D6.md). Vai DEPOIS da "mensagem" (que não muda) como evento "anexos".
+  async function enviarAnexos({ mensagem, texto, imagem, hash_marcada, audio, versao }) {
+    const IA = window.IntegridadeAnexosD6; if (!IA || !r()) return;
+    try {
+      const v = versao ? r().versao(versao) : null;
+      const p = await IA.montar({ origem: "marcacao", autor: T.eu, projeto: r().estado.projeto || null, versao: null,
+        referencia: { revisao: r().estado.id, mensagem, versao_d6: versao || null, rotulo: v?.rotulo || null, hash_versao: v?.hash || null },
+        texto, itens: IA.daMarcacao({ imagem, hash_marcada, audio: audio || null, duracao: audio?.duracao, original: imagem && v ? v.imagem : null, hash_original: v?.hash || null }) });
+      avisarHost("anexos", p);
+      if (!p.completo) aviso(IA.resumoAvisos(p), true);
+    } catch (err) { aviso("Anexos não conferidos: " + (err.motivo || err.message) + ". A mensagem e os arquivos continuam guardados na revisão.", true); }
+  }
   $("btPacote").addEventListener("click", () => {
     const p = r().pacoteIntegracao(), txt = JSON.stringify(p, null, 2);
     const url = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
@@ -833,7 +850,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     if (m.tipo === "modo" && ["marcar", "lado", "alternar"].includes(m.modo)) escolherModo(m.modo);
     if (m.tipo === "pessoa" && D.pessoas.some((p) => p.id === m.pessoa)) { T.eu = m.pessoa; $("selPessoa").value = m.pessoa; renderPainel(); }
     if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
-    if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao() }, ORIGEM_HOST);
+    if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao({ comImagens: !!m.comImagens }) }, ORIGEM_HOST);   // etapa 6: comImagens:true → envios e áudios com conteúdo (D4 deMensagemD6)
     if (m.tipo === "importar") importarCaptura(m.dados || {});
   });
   // Etapa 4: a tela capturada no "Navegar e capturar" chega aqui e abre direto na marcação.
