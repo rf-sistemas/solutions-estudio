@@ -130,6 +130,7 @@
     s.comentarios = s.comentarios || [];
     s.decisoes = s.decisoes || [];
     s.envios = s.envios || [];
+    s.mensagens = s.mensagens || [];      // conversa: texto, imagem marcada (envio) e/ou áudio
     s.registro = s.registro || [];
     s.propostas = s.propostas || [];        // ids das propostas, da mais antiga para a mais nova
     s.estado = s.estado || "em_revisao";
@@ -279,7 +280,7 @@
       const motivo = String(nota || "").trim();
       if (decisao !== "aprovar" && !motivo) throw new Recusa(400, "diga o que ajustar ou por que rejeitar");
       const d = { id: novoId("D"), decisao, estado: para, versao: s.proposta, hash_versao: versao(s.proposta).hash,
-        marcacoes: marcas(s.proposta).map((f) => f.id), nota: motivo || null, por: u, em: agora(), publicacao_autorizada: false };
+        marcacoes: marcas(s.proposta).map((f) => f.id), marcacoes_atual: s.atual ? marcas(s.atual).map((f) => f.id) : [], nota: motivo || null, por: u, em: agora(), publicacao_autorizada: false };
       s.decisoes.push(d); s.estado = para;
       registrar(u, "decidiu", { id: d.id, decisao, versao: d.versao, hash_versao: d.hash_versao, publicacao_autorizada: false });
       return d;
@@ -297,6 +298,28 @@
       return e;
     }
 
+    // Conversa: mensagem com texto e/ou áudio, podendo levar uma imagem marcada já registrada (envio).
+    const AUDIO_MAX_SEG = 300, AUDIO_MAX_BYTES = 8 * 1024 * 1024;
+    function enviarMensagem(u, { texto, envio, audio } = {}) {
+      exigir(u, "comentar");
+      const t = String(texto || "").trim().slice(0, 4000);
+      let e = null, a = null;
+      if (envio) { e = s.envios.find((x) => x.id === envio); if (!e) throw new Recusa(404, "imagem marcada inexistente: " + envio); }
+      if (audio) {
+        if (typeof audio.dados !== "string" || !/^data:audio\//.test(audio.dados)) throw new Recusa(400, "áudio inválido");
+        if (!audio.hash) throw new Recusa(400, "áudio sem hash");
+        if (!ehNum(audio.duracao) || audio.duracao <= 0 || audio.duracao > AUDIO_MAX_SEG) throw new Recusa(400, "áudio deve ter de 1 s a 5 min");
+        if (audio.dados.length > AUDIO_MAX_BYTES * 1.37) throw new Recusa(413, "áudio grande demais");
+        a = { dados: audio.dados, hash: audio.hash, duracao: Math.round(audio.duracao * 10) / 10, tipo: audio.dados.slice(5, audio.dados.indexOf(";")) };
+      }
+      if (!t && !a && !e) throw new Recusa(400, "mensagem vazia: escreva, grave um áudio ou anexe a imagem marcada");
+      const m = { id: novoId("G"), autor: u, texto: t || null, envio: e ? e.id : null, versao: e ? e.versao : (s.proposta || null), audio: a, criado_em: agora() };
+      s.mensagens.push(m);
+      if (e) e.mensagem = m.id;
+      registrar(u, "mensagem", { id: m.id, envio: m.envio, audio: a ? { hash: a.hash, duracao: a.duracao } : null, texto: !!t });
+      return m;
+    }
+
     // Pacote para D7/D8 (sem imagens embutidas por padrão; só referências e hashes).
     function pacoteIntegracao({ comImagens = false } = {}) {
       const vs = s.versoes.map((v) => { const o = { ...v }; if (!comImagens) o.imagem = `ref:${v.id}`; return o; });
@@ -305,6 +328,7 @@
         estado: s.estado, versao_atual: s.atual || null, proposta: s.proposta || null, versoes: vs,
         marcacoes: copia(s.marcacoes), comentarios: copia(s.comentarios), decisoes: copia(s.decisoes),
         envios: s.envios.map((e) => ({ ...e, imagem: comImagens ? e.imagem : `ref:${e.id}` })),
+        mensagens: s.mensagens.map((m) => ({ ...m, audio: m.audio ? { ...m.audio, dados: comImagens ? m.audio.dados : `ref:${m.id}` } : null })),
         registro: copia(s.registro), cadeia: conferirCadeia(), publicacao_autorizada: false, gerado_em: agora(),
       };
     }
@@ -318,7 +342,7 @@
       pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]),
       temAnterior: () => s.propostas.indexOf(s.proposta) > 0, temSeguinte: () => { const i = s.propostas.indexOf(s.proposta); return i >= 0 && i < s.propostas.length - 1; },
       importarVersao, voltarVersaoAnterior, avancarVersao, marcar, apagar, apagarNoPonto, limpar, desfazer, refazer,
-      comentar, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
+      comentar, enviarMensagem, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
       exportar: () => copia(s),
     };
   }

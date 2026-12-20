@@ -5,16 +5,17 @@ set -uo pipefail
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pega=0; total=0
+ARQ="prototipo/aprovacao-core.js"; TESTE="aprovacao.test.cjs"
 mut() { # id | descrição | texto original | texto mutado
   total=$((total+1))
-  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$TMP/x/"
-  python3 -I - "$TMP/x/prototipo/aprovacao-core.js" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
+  rm -rf "$TMP/x"; mkdir -p "$TMP/x"; cp -r "$AQUI/prototipo" "$AQUI/teste" "$AQUI/integracao" "$TMP/x/"
+  python3 -I - "$TMP/x/$ARQ" "$3" "$4" <<'PY' || { echo "ERRO $1: trecho não encontrado"; exit 2; }
 import sys
 p, a, b = sys.argv[1:4]; s = open(p).read()
 assert a in s, a
 open(p, "w").write(s.replace(a, b, 1))
 PY
-  if node --test "$TMP/x/teste/aprovacao.test.cjs" >/dev/null 2>&1; then echo "ESCAPOU $1 — $2"; else echo "PEGA    $1 — $2"; pega=$((pega+1)); fi
+  if (cd "$AQUI" && node --test "$TMP/x/teste/$TESTE") >/dev/null 2>&1; then echo "ESCAPOU $1 — $2"; else echo "PEGA    $1 — $2"; pega=$((pega+1)); fi
 }
 mut M01 "publicação liberada"                  'function publicar() { throw new Recusa(423,' 'function publicar() { return true; throw new Recusa(423,'
 mut M02 "aprovação autoriza publicação"        'por: u, em: agora(), publicacao_autorizada: false };' 'por: u, em: agora(), publicacao_autorizada: true };'
@@ -36,5 +37,14 @@ mut M15 "borracha ignora a borda do retângulo" 'return L.some(([a, b, d, e]) =>
 mut M16 "pacote embute imagens sempre"         'function pacoteIntegracao({ comImagens = false } = {})' 'function pacoteIntegracao({ comImagens = true } = {})'
 mut M17 "envio sem hash do original"           'hash_original: versao(vid).hash,' 'hash_original: null,'
 mut M18 "nova proposta não reabre revisão"     'if (s.estado !== "em_revisao") s.estado = "em_revisao"; }' '}'
+mut M19 "mensagem vazia aceita"                'if (!t && !a && !e) throw new Recusa(400, "mensagem vazia' 'if (false) throw new Recusa(400, "mensagem vazia'
+mut M20 "áudio sem hash aceito"                'if (!audio.hash) throw new Recusa(400, "áudio sem hash");' ''
+mut M21 "decisão sem marcações da tela atual"  'marcacoes_atual: s.atual ? marcas(s.atual).map((f) => f.id) : [],' 'marcacoes_atual: [],'
+# adaptador D6 → D8 (testes com o núcleo real do D8)
+ARQ="integracao/adaptador-d8.js"; TESTE="integracao.test.cjs"
+mut M22 "adaptador permite aprovar no D8"      'const ACOES_PERMITIDAS = ["pedirCorrecao", "registrarTeste"];' 'const ACOES_PERMITIDAS = ["pedirCorrecao", "registrarTeste", "aprovar", "publicar"];'
+mut M23 "adaptador executa desligado"          'if (!ligado) return { executado: false, plano };' ''
+mut M24 "aprovação visual vira aprovar no D8"  'intencao = { acao: "registrarTeste", args: [usuario, trabalho, { commit,' 'intencao = { acao: "aprovar", args: [usuario, trabalho, { commit, assinatura: "passkey-ok",'
+mut M25 "integra pacote com registro quebrado" 'if (!pacote.cadeia || !pacote.cadeia.ok) throw' 'if (false) throw'
 echo "${pega}/${total} mutações pegas"
 [ "$pega" -eq "$total" ]

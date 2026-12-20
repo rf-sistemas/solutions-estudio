@@ -236,3 +236,30 @@ test("22 limpar apaga tudo numa só ação desfazível", () => {
   r.limpar("ana", p1.id); assert.equal(r.marcas(p1.id).length, 0);
   r.desfazer("ana", p1.id); assert.equal(r.marcas(p1.id).length, 2);
 });
+
+test("23 conversa: texto, imagem marcada e áudio com hash; mensagem vazia recusada; leitura não escreve", () => {
+  const { r, p1 } = nova();
+  const e = r.registrarEnvio("ana", { versao: p1.id, imagem: "data:image/png;base64,AA", hash: sha("AA") });
+  const au = { dados: "data:audio/webm;base64,GkXf", hash: sha("GkXf"), duracao: 3.24 };
+  const m = r.enviarMensagem("ana", { texto: "  veja  ", envio: e.id, audio: au });
+  assert.equal(m.texto, "veja"); assert.equal(m.envio, e.id); assert.equal(m.audio.tipo, "audio/webm"); assert.equal(m.audio.duracao, 3.2);
+  assert.equal(r.estado.envios[0].mensagem, m.id);
+  assert.equal(r.enviarMensagem("bruno", { audio: au }).texto, null);
+  assert.throws(() => r.enviarMensagem("ana", {}), /vazia/);
+  assert.throws(() => r.enviarMensagem("ana", { envio: "E-9999" }), /inexistente/);
+  assert.throws(() => r.enviarMensagem("ana", { audio: { ...au, dados: "data:text/plain;base64,AA" } }), /áudio inválido/);
+  assert.throws(() => r.enviarMensagem("ana", { audio: { ...au, hash: "" } }), /hash/);
+  assert.throws(() => r.enviarMensagem("ana", { audio: { ...au, duracao: 301 } }), /5 min/);
+  assert.throws(() => r.enviarMensagem("carla", { texto: "oi" }), (x) => x.codigo === 403);
+  const p = r.pacoteIntegracao();
+  assert.equal(p.mensagens.length, 2); assert.equal(p.mensagens[0].audio.dados, `ref:${m.id}`);
+  assert.equal(r.pacoteIntegracao({ comImagens: true }).mensagens[0].audio.dados, au.dados);
+  assert.ok(r.estado.registro.some((ev) => ev.tipo === "mensagem" && ev.dados.audio.hash === au.hash));
+});
+
+test("24 decisão guarda as marcações da tela atual e da proposta", () => {
+  const { r, atual, p1 } = nova();
+  const a = r.marcar("ana", atual.id, linha(0, 0, 9, 9)); const b = r.marcar("ana", p1.id, linha(0, 0, 9, 9));
+  const d = r.decidir("ana", "solicitar_ajustes", { nota: "as duas" });
+  assert.deepEqual(d.marcacoes, [b.id]); assert.deepEqual(d.marcacoes_atual, [a.id]);
+});

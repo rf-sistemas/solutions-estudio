@@ -1,6 +1,6 @@
 # Integração da aprovação visual (D6) com D7 e D8
 
-Situação: **interfaces preparadas, nada ligado.** Nenhum componente do D7 ou do D8 foi alterado. Este documento descreve o que o D6 oferece e o que precisa de cada lado para a integração definitiva, que só acontece depois da aprovação do Renato.
+Situação (etapa 2): **prévia integrada pronta para aprovação, nada ligado de forma definitiva.** Nenhum componente do D7 ou do D8 foi alterado. Este documento descreve o que o D6 oferece e o que precisa de cada lado para a integração definitiva, que só acontece depois da aprovação do Renato.
 
 ## 1. Pacote de dados `sol.aprovacao-visual/1`
 
@@ -16,6 +16,7 @@ Gerado por `revisao.pacoteIntegracao()` (núcleo `prototipo/aprovacao-core.js`).
 | `marcacoes{versao: []}` | `{id, tipo, cor, espessura, pontos[[x,y,(pressão)]], texto?, tamanho?, autor, criado_em, versao}` em pixels da imagem original |
 | `comentarios[]` | `{id, autor, texto, versao, criado_em}` |
 | `decisoes[]` | `{id, decisao, estado, versao, hash_versao, marcacoes[], nota, por, em, publicacao_autorizada:false}` |
+| `mensagens[]` | conversa: `{id, autor, texto, envio, versao, audio:{hash, duracao, tipo, dados}, criado_em}` (áudio vai como `ref:` sem `comImagens`) |
 | `envios[]` | imagem marcada: `{id, versao, hash_original, hash_marcada, destino, marcacoes[], por, em, entregue:false}` |
 | `registro[]` | eventos encadeados `{n, em, por, tipo, dados, anterior, hash}` |
 | `cadeia` | `{ok, eventos}` ou `{ok:false, quebra:n}` |
@@ -37,17 +38,28 @@ Do D6 para o painel (`{origem:"sol-d6", formato, tipo, dados}`):
 | `envio` | `{revisao, envio, versao, hash_marcada}` |
 | `modo` | `{modo}` |
 | `redimensionou` | `{largura, altura}` |
+| `mensagem` | `{revisao, mensagem, autor, texto, imagem, hash_marcada, versao, rotulo, audio, duracao}` |
+| `ferramentas` | `{ligado}` |
+| `painel` | `{visivel}` ou `{largura}` |
 | `pacote` | pacote completo da seção 1 |
 
-Do painel para o D6 (`{destino:"sol-d6", tipo, …}`): `abrir {revisao}`, `modo {modo: marcar|lado|alternar}`, `pessoa {pessoa}`, `pacote`.
+Do painel para o D6 (`{destino:"sol-d6", tipo, …}`): `abrir {revisao}`, `modo {modo: marcar|lado|alternar}`, `pessoa {pessoa}`, `ferramentas {ligado}`, `pacote`.
 
 Demonstração sem tocar no D7: `prototipo/painel-d7-simulado.html` (painel arrastável e redimensionável; teste T19).
+
+**Com os painéis reais do D7 (etapa 2):** `previa-integrada/index.html`, gerada por `integracao/gerar-previa-integrada.mjs` a partir do `index.html` SOL v10 e de `paineis/estudio-paineis.{js,css}` do ramo `claude/d7-paineis-estudio` (lidos com `git show`, sem alterar nada). A ponte `integracao/d6-no-estudio.js`:
+- põe a aba **“Marcar alterações”** (primeira aba) no painel `#devp`, que o D7 já torna redimensionável, ocultável e maximizável;
+- abre o D6 num quadro próprio dentro do painel (o quadro não é recriado quando o D7 oculta/reabre painéis: teste T27);
+- recebe `mensagem` do D6 e mostra a imagem marcada, o texto e o áudio na conversa do Estúdio (usa a função `bolha` do próprio Estúdio);
+- recebe `decisao` e avisa que não publica.
+
+Para a integração definitiva no `index.html` bastaria 1 linha: `<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>` — **não aplicada** (o `index.html` é de outros desenvolvedores e depende da aprovação do Renato).
 
 **Pendências para o D7:** (a) trocar `"*"` por origem fixa nos dois lados; (b) o D7 passar a pessoa autenticada em vez do seletor fictício; (c) definir tamanho mínimo do painel (recomendado 360×300).
 
 ## 3. D8 · fluxo de desenvolvimento
 
-Mapeamento proposto (só descrição; nenhuma chamada é feita):
+Adaptador pronto: `integracao/adaptador-d8.js` (`planoD8` gera as intenções; `executarNoD8` só executa com `ligado: true`; `D8_LIGADO = false`). Testado contra o **núcleo real do D8** (ramo `claude/d8-estudio-integral`, lido com `git show`): `teste/integracao.test.cjs`, 8/8.
 
 | Evento D6 | Ação sugerida no D8 (`fluxo-core.js` do ramo `claude/d8-estudio-integral`) |
 |---|---|

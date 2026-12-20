@@ -16,4 +16,11 @@ PEGA    M15 — borracha ignora a borda do retângulo
 PEGA    M16 — pacote embute imagens sempre
 PEGA    M17 — envio sem hash do original
 PEGA    M18 — nova proposta não reabre revisão
-18/18 mutações pegas
+PEGA    M19 — mensagem vazia aceita
+PEGA    M20 — áudio sem hash aceito
+PEGA    M21 — decisão sem marcações da tela atual
+PEGA    M22 — adaptador permite aprovar no D8
+PEGA    M23 — adaptador executa desligado
+PEGA    M24 — aprovação visual vira aprovar no D8
+PEGA    M25 — integra pacote com registro quebrado
+25/25 mutações pegas

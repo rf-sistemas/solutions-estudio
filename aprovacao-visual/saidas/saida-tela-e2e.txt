@@ -17,6 +17,13 @@ PASS T16 comentário escapa HTML (sem injeção)
 PASS T17 tablet Samsung paisagem (1280×800): menu recolhido, painel de decisão visível, área de marcação larga
 PASS T18 tablet retrato (800×1280): painel de decisão em gaveta aberta pelo botão
 PASS T19 integração D7: dentro de painel móvel, conversa por postMessage (abrir, modo, pacote)
+PASS T21 “Marcar alterações” mostra e oculta as ferramentas; ocultas, o arraste move e não risca
+PASS T22 marcar a tela atual e a proposta no modo Proposta (seletor “Marcar em”)
+PASS T23 conversa: imagem marcada + texto + áudio gravado (microfone simulado)
+PASS T24 rascunhos automáticos: nota, mensagem, anexo, texto em edição e preferências voltam após recarregar
+PASS T25 painel lateral: arrastar muda a largura, botão oculta, cartão recolhe — e fica lembrado
+PASS T26 nenhum texto cortado: computador, tablet paisagem e retrato, painel estreito
+PASS T27 prévia integrada: Estúdio SOL v10 com painéis do D7 + aba “Marcar alterações” + mensagem na conversa do Estúdio
 PASS T20 nenhum erro de JavaScript em toda a execução
 
-20/20 PASS
+27/27 PASS
