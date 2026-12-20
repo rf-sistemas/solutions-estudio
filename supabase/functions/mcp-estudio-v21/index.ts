@@ -16,14 +16,15 @@ import { K, contexto, acionar, ligarJanela } from "../pts-hml/central.ts";
 import { conferirRoteamento, conferirDuplicata, conferirFinalidade, finalidadeDe } from "./roteamento.ts";
 import { resumoJanela, abertasDaFila } from "./janela-leitura.ts";
 import { protegerResumoJanela, limparTexto } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
-import { protegerPainelAtividade } from "./protecao-atividade.ts"; // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
+import { protegerPainelAtividade } from "./protecao-atividade.ts";
+import { registrarPassoProtegido, INTERRUPTOR as INTERRUPTOR_PASSO } from "./protecao-passo.ts";   // PROT-1/PROT-2 (D5 aec1259) // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
 import { ligarRegistro } from "../pts-hml/custodia.ts";
 // v16 (D4, DEV102 3ª missão): fila classificada, próximo passo da coordenação, retomada segura e emissão com trava no banco
 import { registrarCentralFila, registrarProximoPasso, registrarRetomada, centralComTravas } from "../../../autonomia-d4/mcp/central-fila.ts";
 // v16 final (D4, item 9 / V-6 do parecer D3 db9a5df): autoria da entrega pela API do GitHub (a Edge não tem clone git)
 import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
 
-const VERSAO = "mcp-estudio v2.11 (v16 integrada: D1 v15 51e61a1 + D1-R1 + finalidade + D4 1e0fdff)";
+const VERSAO = "mcp-estudio v2.12 (v16 integrada: D1 v15 51e61a1 + D1-R1 + finalidade + D4 1e0fdff + PROT-1/PROT-2)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -407,14 +408,16 @@ function montar(uid: string, clientId: string | null) {
   const painelProtegido = async (op: string, p: Record<string, unknown>) => (op === "painel" ? protegerPainelAtividade(await central("painel", p)) : central(op, p));
   const situacaoJanela = async () => { const { data } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} }); return data; };
   registrarCentralFila(reg, painelProtegido, z, situacaoJanela);
-  // H-2: o próximo passo decide sobre o histórico INTEIRO da tarefa, lido no servidor; a Joana recebe só o passo derivado (sem texto nem detalhe)
-  registrarProximoPasso(reg, painelProtegido, z, { situacao: situacaoJanela, retomaveis: async () => (await centralD4("candidatos_retomada", {}))?.candidatos ?? [],
+  // H-2: o próximo passo decide sobre o histórico INTEIRO da tarefa, lido no servidor.
+  // PROT-1/PROT-2 (parecer D5 aec1259, D1): só existe com MCP_CENTRAL_PROXIMO_PASSO = "ligado" (ausente = não aparece e não consulta nada);
+  // ligada, toda a saída passa pela projeção por lista fechada de protecao-passo.ts (motivo fixo, ordem reconstruída, erro fixo)
+  registrarPassoProtegido(Deno.env.get(INTERRUPTOR_PASSO), reg, (regP) => registrarProximoPasso(regP, painelProtegido, z, { situacao: situacaoJanela, retomaveis: async () => (await centralD4("candidatos_retomada", {}))?.candidatos ?? [],
     historico: (tarefa: string) => centralD4("historico_tarefa", { tarefa }), autenticidade: (codigo: string) => centralD4("parecer_autenticado", { codigo }),
     // V-6: sem token de LEITURA próprio ou sem a lista de identidades do D3 confirmada pelo Renato, a porta falha fechado (decisão do Renato);
     // nada aqui cria credencial — os dois segredos são provisão do Renato (DISPARADOR-JOANA.md / CORRECOES-FINAIS-V16.md)
     autoria: portaAutoriaGitHub({ token: Deno.env.get("D4_AUTORIA_GITHUB_LEITURA") ?? undefined,
       repos: ["rf-sistemas/solutions-estudio", "rf-sistemas/ia-propria-solutions", "rf-sistemas/solutions-tests"],
-      identidades: (() => { try { return JSON.parse(Deno.env.get("D4_AUTORIA_IDENTIDADES_D3") ?? "null"); } catch { return null; } })() } as any) });   // v16 (D1): o padrão "repos = []" do .mjs do D4 vira never[] no deno check (3 TS2322); só tipo, sem efeito
+      identidades: (() => { try { return JSON.parse(Deno.env.get("D4_AUTORIA_IDENTIDADES_D3") ?? "null"); } catch { return null; } })() } as any) }));   // v16 (D1): o padrão "repos = []" do .mjs do D4 vira never[] no deno check (3 TS2322); só tipo, sem efeito
   registrarRetomada(reg, central, centralD4, z, acionar);
   return server;
 }
