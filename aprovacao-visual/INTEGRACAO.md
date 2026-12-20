@@ -261,3 +261,8 @@ Na v13 do D7, o teste `M-08` termina conferindo que nenhum arquivo do D6 difere 
 (as medidas de tela do M-08 passam). Esperado até o D7 integrar; o ensaio mostra isso explicitamente.
 Não muda: a comparação aprovada (etapa 5), as pontes, os painéis, o D4, o D8. Pendência no aparelho real: P-05 (`PENDENCIAS.md`).
 
+## 13. Etapa 7 · Produtividade (PRÉVIA, NÃO INTEGRAR)
+
+Só para aprovação visual (`produtividade/PROPOSTA-PRODUTIVIDADE.md`). Não há patch para a SOL nesta etapa. Se o Renato aprovar, o pacote
+definitivo virá como nas etapas 5 e 6 (ponte, patch curto, guia e reversão).
+

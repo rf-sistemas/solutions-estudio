@@ -131,6 +131,7 @@
     s.decisoes = s.decisoes || [];
     s.envios = s.envios || [];
     s.mensagens = s.mensagens || [];      // conversa: texto, imagem marcada (envio) e/ou áudio
+    s.anotacoes = s.anotacoes || [];      // etapa 7: comentário e/ou áudio presos a UMA marcação (revisões antigas abrem sem)
     s.registro = s.registro || [];
     s.propostas = s.propostas || [];        // ids das propostas, da mais antiga para a mais nova
     s.estado = s.estado || "em_revisao";
@@ -270,6 +271,31 @@
       return c;
     }
 
+    // Etapa 7: observações numeradas. O número é a ordem da marcação na versão (1, 2, 3…), refeito quando uma sai;
+    // a anotação fica presa ao id da marcação (não ao número), então desfazer/refazer não a perde.
+    function anotarMarcacao(u, vid, marcacao, { texto, audio } = {}) {
+      exigir(u, "comentar"); exigirVersao(vid);
+      if (!marcas(vid).some((f) => f.id === marcacao)) throw new Recusa(404, "marcação inexistente nesta versão: " + marcacao);
+      const t = String(texto || "").trim().slice(0, 2000);
+      let a = null;
+      if (audio) {
+        if (typeof audio.dados !== "string" || !/^data:audio\//.test(audio.dados)) throw new Recusa(400, "áudio inválido");
+        if (!audio.hash) throw new Recusa(400, "áudio da anotação sem hash");
+        if (!ehNum(audio.duracao) || audio.duracao <= 0 || audio.duracao > AUDIO_MAX_SEG) throw new Recusa(400, "áudio deve ter de 1 s a 5 min");
+        if (audio.dados.length > AUDIO_MAX_BYTES * 1.37) throw new Recusa(413, "áudio grande demais");
+        a = { dados: audio.dados, hash: audio.hash, duracao: Math.round(audio.duracao * 10) / 10, tipo: audio.dados.slice(5, audio.dados.indexOf(";")) };
+      }
+      if (!t && !a) throw new Recusa(400, "anotação vazia: escreva ou grave um áudio");
+      const n = { id: novoId("N"), versao: vid, marcacao, autor: u, texto: t || null, audio: a, criado_em: agora() };
+      s.anotacoes.push(n);
+      registrar(u, "anotou_marcacao", { id: n.id, versao: vid, marcacao, audio: a ? a.hash : null });
+      return n;
+    }
+    function observacoes(vid) {
+      return marcas(vid).map((f, i) => ({ n: i + 1, marcacao: f.id, tipo: f.tipo, cor: f.cor, caixa: caixa(f), texto: f.texto || null,
+        anotacoes: s.anotacoes.filter((a) => a.versao === vid && a.marcacao === f.id) }));
+    }
+
     // Decisão: só sobre a proposta em revisão; ajustes e rejeição exigem motivo. Nunca publica.
     function decidir(u, decisao, { nota } = {}) {
       exigir(u, "decidir");
@@ -329,6 +355,7 @@
         marcacoes: copia(s.marcacoes), comentarios: copia(s.comentarios), decisoes: copia(s.decisoes),
         envios: s.envios.map((e) => ({ ...e, imagem: comImagens ? e.imagem : `ref:${e.id}` })),
         mensagens: s.mensagens.map((m) => ({ ...m, audio: m.audio ? { ...m.audio, dados: comImagens ? m.audio.dados : `ref:${m.id}` } : null })),
+        anotacoes: s.anotacoes.map((n) => ({ ...n, audio: n.audio ? { ...n.audio, dados: comImagens ? n.audio.dados : `ref:${n.id}` } : null })),
         registro: copia(s.registro), cadeia: conferirCadeia(), publicacao_autorizada: false, gerado_em: agora(),
       };
     }
@@ -342,7 +369,7 @@
       pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]),
       temAnterior: () => s.propostas.indexOf(s.proposta) > 0, temSeguinte: () => { const i = s.propostas.indexOf(s.proposta); return i >= 0 && i < s.propostas.length - 1; },
       importarVersao, voltarVersaoAnterior, avancarVersao, marcar, apagar, apagarNoPonto, limpar, desfazer, refazer,
-      comentar, enviarMensagem, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
+      comentar, enviarMensagem, anotarMarcacao, observacoes, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
       exportar: () => copia(s),
     };
   }

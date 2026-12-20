@@ -91,3 +91,17 @@ rota e o armazenamento simulados; o canal real ainda não está ligado na SOL (G
 | 4 | Texto longo (mais de 4 000 caracteres) | mensagem + anexo `texto-completo.txt` com o texto inteiro | ☐ |
 | 5 | Print grande (perto de 25 MB) e um acima | o primeiro vai; o segundo fica preservado com aviso | ☐ |
 
+## P-06 · Produtividade no aparelho real (etapa 7, prévia) — PENDENTE
+
+**Situação:** aberto em 20/12/2026. Toque, caneta e pairar foram simulados no Chromium. Os limites da palma (600 ms, 30 px, 700 px²)
+precisam de calibragem nos aparelhos do Renato antes de qualquer pacote definitivo.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Galaxy Tab, S Pen: escrever apoiando a mão na tela | só a caneta risca; a tela não anda | ☐ |
+| 2 | Galaxy Tab: apoiar a mão primeiro e depois encostar a caneta | a caneta desenha; a vista volta ao lugar | ☐ |
+| 3 | Pairar a S Pen com a lupa ligada (L) | a lupa acompanha a ponta sem encostar | ☐ |
+| 4 | Toque rápido com 2 dedos / 3 dedos | desfaz / refaz; pinça continua dando zoom | ☐ |
+| 5 | Dell 2 em 1: trocar atalhos e usar com teclado, caneta e dedo | atalhos novos valem; os antigos não | ☐ |
+| 6 | Anotar com áudio no Galaxy Tab e no Dell; Relatório → abrir e imprimir | áudio toca no relatório; números e recortes legíveis | ☐ |
+

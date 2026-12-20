@@ -1,0 +1,14 @@
+PASS P00 sem ?produtividade=1 a marcação aprovada fica como era (sem painel, sem camada nova)
+PASS P01 numeração automática: cada marcação ganha um número na tela e na lista (6)
+PASS P02 comentário e áudio presos a uma marcação (7): pela tela e pela API; ficam no histórico e voltam ao recarregar
+PASS P03 navegar entre observações numeradas (8): N, B, ◀ ▶; enquadra a marcação; dá a volta
+PASS P04 numeração refeita ao desfazer/apagar, sem perder o comentário (preso ao id, não ao número)
+PASS P05 atalhos personalizáveis (3): troca, conflito e tecla reservada recusados, tecla antiga deixa de valer, guardado por pessoa
+PASS P06 lupa de precisão (5): L liga; acompanha a S Pen pairando; mostra a região ampliada; L desliga
+PASS P07 desfazer com 2 dedos e refazer com 3 dedos (4); número de passos nos botões
+PASS P08 palma com S Pen (2): mão encostada durante e logo depois da caneta não move nem risca; contato largo é palma; a caneta ganha da palma que chegou antes
+PASS P09 relatório visual consolidado (9): todas as versões, observações numeradas com recorte, comentários, áudio, hashes e decisões
+PASS P10 tablet e notebook: painel de observações sem texto cortado (1280×800 e 1366×768) e alvos de toque ≥ 44 px
+PASS E99 nenhum erro de JavaScript em toda a execução
+
+12/12 PASS
