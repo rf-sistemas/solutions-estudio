@@ -1,5 +1,5 @@
 // D8 · Demanda nº 20 · integração do canal da Joana — ANFITRIÃO AUTENTICADO da rota do D4 (item 3: "preparar a rota autenticada").
-// A rota do D4 (rota/estudio-joana.ts @be0b5be, usada sem mudança) recebe tudo injetado e diz: "D8: hospedar a rota (recomendado também
+// A rota do D4 (rota/estudio-joana.ts @9835cf8, usada sem mudança) recebe tudo injetado e diz: "D8: hospedar a rota (recomendado também
 // exigir `operadores` no anfitrião)". Este módulo é esse anfitrião. Roda igual no navegador (prévia, banco PGlite) e no Node (laboratório,
 // Postgres 16 descartável). Na instalação real ele vira a entrada de uma função do Estúdio, trocando só as peças injetadas:
 //   sessoes.conferir(token) → auth.getUser(token) do Supabase + operador ativo     (aqui: sessões FICTÍCIAS do laboratório)
@@ -16,7 +16,7 @@
 export const BASE = "/estudio/v1/";
 export const CORPO_MAX = 36 * 1024 * 1024;
 
-export function criarAnfitriao({ rota, sessoes, rpc, armazem, origens = [], aceitarSemOrigem = false, registrar = () => {} }) {
+export function criarAnfitriao({ rota, sessoes, rpc, armazem, cadastro, origens = [], aceitarSemOrigem = false, registrar = () => {} }) {
   if (typeof rota !== "function" || !sessoes || typeof sessoes.conferir !== "function" || typeof rpc !== "function") throw new Error("anfitrião: rota, sessoes e rpc são obrigatórios");
   const cab = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
   const responder = (status, corpo) => ({ status, cabecalhos: { ...cab }, corpo });
@@ -47,7 +47,7 @@ export function criarAnfitriao({ rota, sessoes, rpc, armazem, origens = [], acei
       if (txt.length > CORPO_MAX) return fim(responder(413, { erro: "corpo grande demais" }));
     }
     try {
-      const r = await rota(m, caminho + (url.includes("?") ? "?" + url.split("?")[1] : ""), txt, { id: s.id, nome: String(s.nome || "").slice(0, 120) }, rpc, armazem);
+      const r = await rota(m, caminho + (url.includes("?") ? "?" + url.split("?")[1] : ""), txt, { id: s.id, nome: String(s.nome || "").slice(0, 120) }, rpc, armazem, cadastro);   // v4 (B-1): sem `cadastro` a rota do D4 responde 503 (falha fechada)
       return fim(responder(r.status, r.corpo));
     } catch (_) { return fim(responder(503, { erro: "registro indisponível; tente de novo" })); }
   };

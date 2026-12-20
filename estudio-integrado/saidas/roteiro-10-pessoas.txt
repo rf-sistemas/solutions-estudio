@@ -1,15 +1,15 @@
-21:59:46  1. Três pessoas ficam sem internet (func02, func05, func08).
-21:59:47  2. As 10 pessoas escrevem para a Joana ao mesmo tempo (uma com print).
-21:59:48  3. Recarrego as telas das três pessoas sem internet: as mensagens seguem guardadas.
-21:59:51  4. A internet volta: o que estava guardado é enviado uma única vez.
-21:59:51  5. A Joana responde a todas com uma proposta de demanda e protocolo.
-21:59:53  6. Cada pessoa transforma a proposta em demanda (duas clicam duas vezes: não duplica).
-21:59:53  7. A Joana analisa: as 10 ficam prontas para a ordem.
-21:59:53  8. O Renato emite as 10 ordens (passkey simulada); agentes em fila, uma sessão por vez.
-21:59:55  9. Entregas revisadas pelo D3. Cada pessoa testa a própria; a Carla encontra um defeito e pede correção.
-21:59:55  10. O Renato prepara o ciclo 2 da correção e emite a nova ordem.
-21:59:56  11. O Renato aprova os 10 commits (passkey simulada). Nada é publicado.
-21:59:57  FIM: 10 aprovadas · duplicadas 0 · fora do projeto 0 · publicadas 0 · cadeia íntegra.
+23:00:41  1. Três pessoas ficam sem internet (func02, func05, func08).
+23:00:41  2. As 10 pessoas escrevem para a Joana ao mesmo tempo (uma com print).
+23:00:43  3. Recarrego as telas das três pessoas sem internet: as mensagens seguem guardadas.
+23:00:45  4. A internet volta: o que estava guardado é enviado uma única vez.
+23:00:45  5. A Joana responde a todas com uma proposta de demanda e protocolo.
+23:00:47  6. Cada pessoa transforma a proposta em demanda (duas clicam duas vezes: não duplica).
+23:00:48  7. A Joana analisa: as 10 ficam prontas para a ordem.
+23:00:48  8. O Renato emite as 10 ordens (passkey simulada); agentes em fila, uma sessão por vez.
+23:00:49  9. Entregas revisadas pelo D3. Cada pessoa testa a própria; a Carla encontra um defeito e pede correção.
+23:00:50  10. O Renato prepara o ciclo 2 da correção e emite a nova ordem.
+23:00:51  11. O Renato aprova os 10 commits (passkey simulada). Nada é publicado.
+23:00:52  FIM: 10 aprovadas · duplicadas 0 · fora do projeto 0 · publicadas 0 · cadeia íntegra.
 
 AUDITORIA FINAL
 {
@@ -26,7 +26,7 @@ AUDITORIA FINAL
  },
  "cadeia": {
   "ok": true,
-  "eventos": 148
+  "eventos": 156
  },
  "conectados": 11
 }

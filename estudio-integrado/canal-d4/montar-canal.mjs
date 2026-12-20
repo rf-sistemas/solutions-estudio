@@ -1,5 +1,5 @@
 // D8 · Demanda nº 20 · integração do canal da Joana — monta, para UMA pessoa, o caminho inteiro do D4 sobre o anfitrião autenticado:
-//   tela do D8 → fila de saída → ponte-fila → adaptador sol.canal-joana/1 (D4) → cliente (D4) → chamar() → anfitrião (D8) → rota (D4) → banco v3
+//   tela do D8 → fila de saída → ponte-fila → adaptador sol.canal-joana/1 (D4) → cliente (D4) → chamar() → anfitrião (D8) → rota (D4) → banco v4
 // Mesmo código no navegador (prévia) e no Node (laboratório). `chamar` aqui é o "fetch" do Estúdio: leva o token da sessão no cabeçalho
 // Authorization e a origem do Estúdio; nunca põe a pessoa no corpo. `rede()` = false simula a internet caída (lança, como o fetch).
 export function montarCanal({ d4, atender, token, origem, guarda, lerArquivo, aleatorio, rede = () => true, latencia = 0 }) {

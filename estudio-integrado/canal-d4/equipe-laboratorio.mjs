@@ -1,6 +1,6 @@
 // D8 · Demanda nº 20 · integração do canal da Joana — o lado da EQUIPE no laboratório (Joana, Maestro e revisão), para demonstrar o
 // percurso completo sem ninguém real. Nada aqui é novo canal nem cópia de componente:
-//   Joana  = as ferramentas MCP do próprio D4 (mcp/joana-estudio.ts @be0b5be: estudio_caixa, estudio_pedido, estudio_responder,
+//   Joana  = as ferramentas MCP do próprio D4 (mcp/joana-estudio.ts @9835cf8: estudio_caixa, estudio_pedido, estudio_responder,
 //            estudio_encaminhar, estudio_anexo), registradas aqui como funções;
 //   Maestro e revisão = as MESMAS operações do banco que o apoio de testes do D4 usa (testes/apoio/banco.mjs: pts_hml_joana('criar'),
 //            pts_central('emitir'|'fase'), linha ENTREGA: e PARECER:), com parâmetros em vez de texto colado.

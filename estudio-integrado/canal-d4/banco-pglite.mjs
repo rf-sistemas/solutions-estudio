@@ -1,7 +1,7 @@
-// D8 · Demanda nº 20 · integração do canal da Joana — o banco v3 do D4 dentro do navegador, para a prévia navegável (sem servidor).
+// D8 · Demanda nº 20 · integração do canal da Joana — o banco v4 do D4 dentro do navegador, para a prévia navegável (sem servidor).
 // PGlite (@electric-sql/pglite 0.6.3, Postgres 17 compilado para WebAssembly) carrega o MESMO SQL do laboratório: a cadeia oficial
-// do supabase/ORDEM.txt + d4_joana_estudio.sql do D4 @be0b5be + cadastro fictício, exportados do Postgres 16 descartável por
-// bin/banco-laboratorio.sh (banco-v3-previa.sql). Não é dublê: as operações estudio_joana, pts_hml_joana e pts_central rodam como no
+// do supabase/ORDEM.txt + d4_joana_estudio.sql do D4 @9835cf8 + cadastro fictício, exportados do Postgres 16 descartável por
+// bin/banco-laboratorio.sh (banco-v4-previa.sql). Não é dublê: as operações estudio_joana, pts_hml_joana e pts_central rodam como no
 // laboratório (teste de equivalência em teste/canal-d4.test.mjs). Descartável: fica só neste navegador (IndexedDB) e "Zerar" apaga.
 export async function abrirBanco({ PGlite, pgcrypto, sqlInicial, dataDir }) {
   const db = await PGlite.create({ ...(dataDir ? { dataDir } : {}), extensions: { pgcrypto } });

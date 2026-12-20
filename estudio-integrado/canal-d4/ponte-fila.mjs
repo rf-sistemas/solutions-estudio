@@ -1,5 +1,5 @@
 // D8 · Demanda nº 20 · integração do canal da Joana — liga a FILA DE SAÍDA do D8 (cliente-estudio.js, sem mudança) ao canal VERDADEIRO
-// do D4 (adaptador sol.canal-joana/1 + cliente + rota @be0b5be). É o único ponto em que a tela decide para onde vai cada ação:
+// do D4 (adaptador sol.canal-joana/1 + cliente + rota @9835cf8). É o único ponto em que a tela decide para onde vai cada ação:
 //   conversar            → canal.enviar (1ª mensagem = pedido com protocolo DEM; as seguintes entram na conversa do protocolo)
 //   ligarTrabalho        → canal.ligarTrabalho (vínculo do protocolo DEM com o trabalho AGD-… do mesmo projeto, A-14/G-8)
 //   pedirCorrecaoJoana   → cliente.pedirCorrecao (correção do solicitante depois de uma entrega)
@@ -14,6 +14,7 @@
 const RE_CHAVE = /^[A-Za-z0-9_-]{8,80}$/;
 const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
+const sha256bytes = async (u8) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", u8)));
 const B64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
 
 // A tabela situação do D4 → estado do D8 (G-8) fica no contrato da tela: canal-joana.js (SITUACAO_D4, ROTULO_SITUACAO_D4).
@@ -26,8 +27,12 @@ export function criarPonteFila({ canal, cliente, outro, pessoaDe = (u) => u, ler
     for (const a of d6.pedido.anexos || []) {
       const b = await lerArquivo(a.sha256);
       if (!b) throw Object.assign(new Error("o anexo " + a.nome + " não está mais neste aparelho"), { codigo: 422 });
-      const { sha256: _s, ...resto } = a;
-      anexos.push({ ...resto, dados: `data:${a.mime};base64,` + B64(b) });
+      // D6 a5df514 dá o SHA-256 dos BYTES; o adaptador do D4 v4 (G-10) confere `hash` contra o TEXTO do data URL. O D8 confere os
+      // bytes aqui (409 se o aparelho tiver outro arquivo) e entrega ao D4 o hash na convenção dele, do data URL que vai de fato.
+      // O D4 ainda confere os bytes com o que o servidor gravou: as duas conferências continuam valendo.
+      if (await sha256bytes(b) !== String(a.sha256).replace(/^sha256:/, "")) throw Object.assign(new Error("o anexo " + a.nome + " mudou neste aparelho (SHA-256 dos bytes); nada foi enviado"), { codigo: 409 });
+      const { sha256: _s, hash: _h, ...resto } = a, dados = `data:${a.mime};base64,` + B64(b);
+      anexos.push({ ...resto, dados, hash: "sha256:" + await sha256txt(dados) });
     }
     return { ...d6, pedido: { ...d6.pedido, anexos } };
   }

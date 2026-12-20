@@ -1,9 +1,9 @@
 /* Canal da Joana · contrato visual com o D4 (Demanda nº 20, D8). Atualizado na integração do canal (G-8 do parecer D5 1dacd07).
  * O D4 é o responsável pela comunicação com a Joana. Este arquivo NÃO implementa essa comunicação: ele fixa o CONTRATO que a tela
  * espera (estados do canal, situação de cada mensagem, situação do pedido) e traz só a Joana SIMULADA da demonstração antiga.
- * O canal verdadeiro é o adaptador do D4 (sol.canal-joana/1 sobre estudio.joana/2 2.1.0 + banco estudio_joana/3, @be0b5be),
+ * O canal verdadeiro é o adaptador do D4 (sol.canal-joana/1 sobre estudio.joana/2 2.2.0 + banco estudio_joana/4, @9835cf8),
  * ligado pela fila de saída em canal-d4/ (modo ?canal=d4). G-8: o estado "ao_vivo" saiu (o D4 nunca o devolve: a Joana responde
- * pelo conector, de forma assíncrona) e a situação do pedido no banco v3 tem um estado correspondente no núcleo do D8.
+ * pelo conector, de forma assíncrona) e a situação do pedido no banco v4 tem um estado correspondente no núcleo do D8.
  */
 (function (raiz) {
   "use strict";
@@ -15,14 +15,14 @@
   };
   // Situação de cada mensagem enviada à Joana (bolha do usuário).
   const SITUACAO_MSG = { na_fila: "na fila de saída", recebida: "recebida pela Joana", respondida: "respondida", recusada: "não enviada (recusada)" };
-  // Situação do pedido no banco v3 do D4 (estudio_joana._situacao) → estado do trabalho no núcleo do D8 (fluxo-core.js).
+  // Situação do pedido no banco v4 do D4 (estudio_joana._situacao) → estado do trabalho no núcleo do D8 (fluxo-core.js).
   // "aprovado" é o parecer da REVISÃO: na tela é informação; a aprovação do commit continua só do Renato (V-1/C-4 do parecer D3 966e5eb).
   const SITUACAO_D4 = { recebido: "enviada", aguardando_joana: "enviada", em_conversa: "em_analise", encaminhado: "pronta_para_ordem",
     em_execucao: "em_execucao", impedido: "impedida", entregue: "entregue", em_revisao: "em_revisao", correcao_solicitada: "correcao_solicitada", aprovado: "aguardando_teste" };   // D3 966e5eb (V-1/C-4): revisão aprovada é informação; o teste e a aprovação do Renato continuam
   const ROTULO_SITUACAO_D4 = { recebido: "Recebido", aguardando_joana: "Aguardando a Joana", em_conversa: "Em conversa com a Joana", encaminhado: "Encaminhado ao Maestro",
     em_execucao: "Em execução", impedido: "Impedido", entregue: "Entregue", em_revisao: "Em revisão", correcao_solicitada: "Correção pedida", aprovado: "Aprovado pela revisão" };
 
-  /* Forma do adaptador do D4 (canal-joana-d4.mjs @be0b5be; todas as funções devolvem Promise):
+  /* Forma do adaptador do D4 (canal-joana-d4.mjs @9835cf8; todas as funções devolvem Promise):
    *   estado()                                          -> "assincrono" | "indisponivel"
    *   enviar({ projeto, pessoa, texto, anexos, chave, d6? }) -> { protocolo: "DEM-AAAAMMDD-XXXXXXXX", recebida_em }   (chave = idempotência)
    *   novidades({ projeto, pessoa, desde })             -> [{ id, de:"joana", texto, em, protocolo, tipo }]
@@ -31,7 +31,7 @@
    * o canal nunca chama o Motor pago; recusa (4xx) nunca aparece como enviada.
    */
   const CONTRATO = { versao: "sol.canal-joana/1", funcoes: ["estado", "enviar", "novidades", "ligarTrabalho"], estados: Object.keys(ESTADOS_CANAL).filter((k) => k !== "simulado"),
-    d4: { contrato: "estudio.joana/2", versao: "2.1.0", banco: "estudio_joana/3", commit: "be0b5be", ramo: "claude/d4-joana-estudio-maestro" } };
+    d4: { contrato: "estudio.joana/2", versao: "2.2.0", banco: "estudio_joana/4", commit: "9835cf8", ramo: "claude/d4-joana-estudio-maestro" } };
 
   // Adaptador simulado: transforma o texto da pessoa numa sugestão de demanda (título, descrição e critérios).
   function sugerir(texto) {

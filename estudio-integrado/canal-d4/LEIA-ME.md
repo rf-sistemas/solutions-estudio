@@ -7,7 +7,7 @@ Nenhum arquivo do D4, D6 ou D7 foi alterado: o código deles é lido do commit d
 
 | Referência | O que entrou |
 |---|---|
-| D4 @be0b5be (`joana-estudio-d4/`) | cliente, adaptador, rota e MCP **sem mudança**; contrato `estudio.joana/2` 2.1.0 e banco `estudio_joana/3` (SQL só no Postgres 16 descartável e no PGlite do navegador) |
+| D4 @9835cf8 (`joana-estudio-d4/`) | cliente, adaptador, rota e MCP **sem mudança**; contrato `estudio.joana/2` 2.2.0 e banco `estudio_joana/4` (SQL só no Postgres 16 descartável e no PGlite do navegador) |
 | D6 @a5df514 | `anexos/integridade-anexos.js` (`sol.anexos-d6/1`): SHA-256 dos bytes, pacote conjunto, PNG inteiro |
 | D5 @1dacd07 | G-8 resolvido (abaixo) |
 | D3 @966e5eb | V-1/C-4: “aprovado” da revisão é só informação; aprovar o commit continua com o Renato |
@@ -18,7 +18,7 @@ Nenhum arquivo do D4, D6 ou D7 foi alterado: o código deles é lido do commit d
 
 | Item | Onde | Prova |
 |---|---|---|
-| 1. G-8 | `../canal-joana.js`: sem `ao_vivo`; `ligarTrabalho` no contrato; `CONTRATO.d4` = `estudio.joana/2` 2.1.0 + banco v3 @be0b5be | I13, C11, E17 |
+| 1. G-8 | `../canal-joana.js`: sem `ao_vivo`; `ligarTrabalho` no contrato; `CONTRATO.d4` = `estudio.joana/2` 2.2.0 + banco v4 @9835cf8 | I13, C11, E17 |
 | 2. Cliente verdadeiro do D4 em laboratório | `montar-canal.mjs` (cliente + adaptador do D4 sobre o anfitrião), `ponte-fila.mjs` (fila do D8 → adaptador), `ligacao-canal.mjs` (navegador) | C03–C12, E17–E22 |
 | 3. Rota autenticada | `anfitriao-rota.mjs`: só `/estudio/v1/`, GET/POST, Origin, Bearer obrigatório, pessoa sempre da sessão, 413/415, no-store; `bin/laboratorio.mjs` serve por HTTP com Postgres 16 | C01, C02, C13 |
 | 4. Transporte de anexos do D6 | evento `d6:anexos`/`captura:anexos` → `conferirPacote` → `entregarD8` → fila → banco do D4 com o MESMO SHA-256; pacote alterado não sobe | C06, C07, E20 |
@@ -34,7 +34,7 @@ Nenhum arquivo do D4, D6 ou D7 foi alterado: o código deles é lido do commit d
 - Prévia: `node estudio-integrado/bin/montar-previa.mjs /tmp/previa` e servir `/tmp/previa` (o servidor precisa de `.mjs` como JavaScript e `.wasm` como `application/wasm`).
   - `estudio-integrado/index.html?canal=d4&novo=1&como=func02&vista=laboratorio` → botão **Percurso completo (projeto teste)**.
   - `estudio-integrado/index.html?canal=d4&novo=1&como=func01&vista=projeto&projeto=teste&aba=joana` → conversa com protocolo DEM e aba **Joana · DEM**.
-  - O banco v3 do D4 roda no PGlite desse navegador (IndexedDB, descartável; **Zerar laboratório** apaga). Uma aba abre o banco; as outras mostram “indisponível” e a fila delas espera.
+  - O banco v4 do D4 roda no PGlite desse navegador (IndexedDB, descartável; **Zerar laboratório** apaga). Uma aba abre o banco; as outras mostram “indisponível” e a fila delas espera.
 - Com Postgres 16 e HTTP de verdade: `source estudio-integrado/canal-d4/bin/banco-laboratorio.sh` e `node estudio-integrado/canal-d4/bin/laboratorio.mjs /tmp/previa 8787`, abrir com `&lab=servidor`. Só 127.0.0.1.
 - Sem `?canal=d4`, o Estúdio integrado é o mesmo da entrega anterior (Joana simulada).
 
@@ -52,3 +52,9 @@ node estudio-integrado/canal-d4/encaixe-sol/ensaiar-sol-v14.mjs           # enca
 2. Autorizar o acesso individual por pessoa e projeto (`autorizar_acesso`) e registrar a ciência dos anexos (`registrar_ciencia`).
 3. Decidir com o D7 o merge do encaixe e ligar com `data-ligado="1"`.
 4. Aprovação do commit continua manual (passkey); “aprovado” da revisão é informação.
+
+## Compatibilidade D4 v4 @9835cf8 e SOL v14 @96ee6e3 (20/12/2026)
+- B-1: a rota recebe `cadastro = criarConferenciaCadastro(rpc, chave)`. No laboratório, a chave é a passkey FICTÍCIA de teste do D4 (`CHAVE_LABORATORIO` = `CHAVE_TESTE`). A semente assina `ESTUDIO-CADASTRO/1` com ela.
+- G-10: o D4 confere o `hash` do D6 sobre o texto do data URL. O D6 a5df514 usa os bytes. A ponte do D8 confere os bytes e entrega ao D4 o hash na convenção dele.
+- Testes novos: C14 (chave), C15 (sem conferência = 503; linha gravada por fora = 403), C16 (entrada da função `estudio-joana` com um Supabase simulado).
+- Pacote do 1º teste real: `implantacao/` (função não implantada, wrapper do HML e `ROTEIRO-1o-TESTE-REAL.md`).

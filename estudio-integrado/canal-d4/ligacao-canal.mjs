@@ -1,5 +1,5 @@
 // D8 · Demanda nº 20 · integração do canal da Joana — liga, NO NAVEGADOR, o canal verdadeiro do D4 à tela do Estúdio (modo ?canal=d4).
-// Laboratório da prévia (sem servidor): o banco v3 do D4 roda no PGlite deste navegador (IndexedDB, descartável), a rota do D4 roda
+// Laboratório da prévia (sem servidor): o banco v4 do D4 roda no PGlite deste navegador (IndexedDB, descartável), a rota do D4 roda
 // atrás do anfitrião autenticado do D8 e o Storage privado é um IndexedDB à parte. Com ?lab=servidor, as mesmas chamadas vão por HTTP
 // ao servidor do laboratório (bin/laboratorio.mjs, Postgres 16 descartável): a tela e a fila não mudam.
 // Só UMA aba por navegador abre o banco (trava do navegador): as outras ficam com o canal "indisponível" e a fila delas espera.
@@ -24,8 +24,8 @@ function idbMapa(nome) {
 
 async function carregarD4() {
   const b = new URL("d4/joana-estudio-d4/", AQUI);
-  const [c, a, r, m] = await Promise.all(["nucleo/cliente-estudio.mjs", "adaptador/canal-joana-d4.mjs", "rota/estudio-joana.mjs", "mcp/joana-estudio.mjs"].map((f) => import(new URL(f, b).href)));
-  return { ...c, ...a, ...r, ...m };
+  const [c, a, r, m, k] = await Promise.all(["nucleo/cliente-estudio.mjs", "adaptador/canal-joana-d4.mjs", "rota/estudio-joana.mjs", "mcp/joana-estudio.mjs", "rota/conferir-cadastro.mjs"].map((f) => import(new URL(f, b).href)));
+  return { ...c, ...a, ...r, ...m, ...k };
 }
 
 /** opções: { rede: () => boolean, aoMudar: () => void } — rede() é o mesmo "internet ligada" da tela (botão Internet) */
@@ -50,11 +50,11 @@ export async function ligar({ rede = () => navigator.onLine, aoMudar = () => {} 
     else {
       try {
         const [{ PGlite }, { pgcrypto }] = await Promise.all([import(new URL("vendor/pglite/index.js", AQUI).href), import(new URL("vendor/pglite/contrib/pgcrypto.js", AQUI).href)]);
-        const abrir = () => abrirBanco({ PGlite, pgcrypto, dataDir: NOME_BANCO, sqlInicial: async () => (await fetch(new URL("banco/banco-v3-previa.sql", AQUI))).text() });
+        const abrir = () => abrirBanco({ PGlite, pgcrypto, dataDir: NOME_BANCO, sqlInicial: async () => (await fetch(new URL("banco/banco-v4-previa.sql", AQUI))).text() });
         banco = await abrir().catch(async (e) => { if (!e.parcial) throw e; await zerarLaboratorio(); estado.refeito = true; return abrir(); });
         const armazem = armazemMemoria(idbMapa(NOME_ARQUIVOS));
         sessoes = sessoesLaboratorio({ pessoas: window.PessoasLaboratorio.PESSOAS, aleatorio });
-        atender = criarAnfitriao({ rota: d4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, origens: [location.origin], registrar: (x) => { estado.registro.push(x); if (estado.registro.length > 200) estado.registro.shift(); } });
+        atender = criarAnfitriao({ rota: d4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, cadastro: d4.criarConferenciaCadastro(banco.rpc, window.PessoasLaboratorio.CHAVE_LABORATORIO), origens: [location.origin], registrar: (x) => { estado.registro.push(x); if (estado.registro.length > 200) estado.registro.shift(); } });
         equipe = criarEquipe({ sql: banco.sql, rpc: banco.rpc, ferramentasJoanaEstudio: d4.ferramentasJoanaEstudio, armazem, aleatorio });
         estado.banco = banco.novo ? "criado" : "aberto"; estado.dono = true;
       } catch (e) { estado.banco = "erro"; estado.erro = String(e && e.message || e); }

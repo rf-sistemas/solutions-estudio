@@ -1,12 +1,12 @@
 # Encaixe mínimo do canal da Joana na SOL do D7 (Demanda nº 20, item 10)
 
-Para o D7. **A v14 (@9ba1214) não foi alterada.** São 3 peças, ensaiadas numa cópia descartável da v14:
+Para o D7. **A v14 (@96ee6e3) não foi alterada.** São 3 peças, ensaiadas numa cópia descartável da v14:
 
 | Peça | O que é |
 |---|---|
 | `sol-canal-joana.js` (D8) | script clássico, **desligado por padrão**. Carrega só `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` do D4 @be0b5be. Não é outro canal: é o cliente e o adaptador do D4 com a sessão da SOL. |
 | `sol-v14-canal-joana.patch` | 15 linhas em `index.html` da v14: 1 `<script>`, 2 notas do seletor de IA, 3 linhas no começo de `enviar()` e a função `enviarJoana()`. |
-| `ensaiar-sol-v14.mjs` | aplica o patch numa cópia de 9ba1214 e testa no Chromium. Toda chamada ao Supabase é interceptada e respondida no laboratório. |
+| `ensaiar-sol-v14.mjs` | aplica o patch numa cópia de 96ee6e3 e testa no Chromium. Toda chamada ao Supabase é interceptada e respondida no laboratório. |
 
 ## O que muda na v14 com o patch
 
@@ -39,4 +39,9 @@ Fila de saída com anexos guardados no aparelho, aba **Joana · DEM**, vínculo 
 
 ## Resultado do ensaio
 
-`node estudio-integrado/canal-d4/encaixe-sol/ensaiar-sol-v14.mjs` → **5/5** (saída em `../../saidas/saida-encaixe-sol-v14.txt`).
+`node estudio-integrado/canal-d4/encaixe-sol/ensaiar-sol-v14.mjs` → **6/6** (S06: rascunho do D7 com imagem do D6 vai à Joana com o mesmo SHA-256 e é confirmado pelo DEM) (saída em `../../saidas/saida-encaixe-sol-v14.txt`).
+
+## Atualização para a v14 @96ee6e3 e o D4 v4 @9835cf8
+- O patch foi gerado de novo sobre 96ee6e3 (`git apply --check` limpo). As 4 edições são as mesmas.
+- O rascunho do D7 (`paineis/estudio-rascunho.js`) segura o conteúdo do D6 até o Motor responder. Quando o pedido vai à Joana, o encaixe confirma o rascunho pelo DEM. Usa só a API pública `EstudioRascunho.chave/pendentes` e `SOL_VISUAL`. O que não estava na caixa de texto continua guardado.
+- Ligar (`data-ligado="1"`) só depois de a função `estudio-joana` estar no ar (ver `../implantacao/ROTEIRO-1o-TESTE-REAL.md`).

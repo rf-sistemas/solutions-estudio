@@ -1,5 +1,5 @@
 /* Laboratório do canal da Joana (Demanda nº 20 · integração do canal da Joana · D8). Dados 100% fictícios.
- * Liga as pessoas e os projetos da versão integrada (dados-10.js) ao banco v3 do D4 num Postgres DESCARTÁVEL:
+ * Liga as pessoas e os projetos da versão integrada (dados-10.js) ao banco v4 do D4 num Postgres DESCARTÁVEL:
  *  - cada pessoa ganha um uuid de login FICTÍCIO (no real: o id do auth do Supabase, conferido pelo anfitrião da rota);
  *  - o projeto "teste" (do próprio D4, "Projeto interno de teste (fictício)") entra na tela, porque na homologação o PTS só
  *    aceita tarefas dos projetos teste, sol e iap: é nele que o percurso inteiro (até a entrega do Maestro) acontece;
@@ -27,7 +27,17 @@
   }
 
   /** SQL da semente do laboratório (logins, projetos, cadastro individual e ciência — tudo pelas operações do próprio D4) */
-  function sqlSemente() {
+  // v4 (B-1): o cadastro só vale com passkey. No laboratório, a passkey é a FICTÍCIA de teste do D4 (testes/apoio/assinar.mjs @9835cf8,
+  // derivada de uma frase pública, sem valor real). Esta é a chave PÚBLICA dela, que a rota confere no laboratório (C14 confere com a do D4).
+  // Na instalação real a rota confere com CHAVE_RENATO (motor/guarda-motor.ts), e o cadastro é assinado pelo Renato na tela do D4.
+  const CHAVE_LABORATORIO = Object.freeze({ credencial: "credencial-de-teste-d4",
+    spki: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6JKCRTpeYW6MwXf7v43iwp64R3ZRa-Ss3j3ii2-Q4fhB8n41Oxx9KHUpwrvz0Tmh7FvyjOOt7yTT25LcbZJfpg",
+    rp: "rf-sistemas.github.io", origem: "https://rf-sistemas.github.io" });
+
+  /** assinar = { pAcesso, pCiencia } de testes/apoio/assinar.mjs do D4 (Node; passkey fictícia) */
+  function sqlSemente(assinar) {
+    if (!assinar || typeof assinar.pAcesso !== "function") throw new Error("sqlSemente: passe { pAcesso, pCiencia } do D4 (cadastro assinado, v4)");
+    const j = (o) => { const t = JSON.stringify(o); if (t.includes("$j$")) throw new Error("$j$ no conteúdo"); return "$j$" + t + "$j$::jsonb"; };
     const q = (t) => "'" + String(t).replace(/'/g, "''") + "'";
     const linhas = ["-- Semente FICTÍCIA do laboratório do D8 (gerada de dados-10.js). Só no Postgres descartável."];
     for (const u of D.SEMENTE.usuarios) linhas.push(`insert into auth.users (id, email) values (${q(PESSOAS[u.id])}, ${q(u.id + "@laboratorio.invalid")}) on conflict do nothing;`);
@@ -35,11 +45,11 @@
       linhas.push(`insert into public.projetos (id, sigla, nome, codigo, cor, repo, ativo) values (${q(p.id)}, ${q(p.sigla)}, ${q(p.nome)}, ${q(p.codigo)}, ${q(p.cor)}, 'exemplo/' || ${q(p.id)}, true) on conflict (id) do nothing;`);
     const acessos = D.SEMENTE.permissoes.map((x) => [x.usuario, x.projeto, x.papel]).concat(NO_TESTE.map(([u, p]) => [u, "teste", p]));
     for (const [u, projeto, papel] of acessos)
-      linhas.push(`select public.estudio_joana('autorizar_acesso', jsonb_build_object('humano','renato.couto','projeto',${q(projeto)},'pessoa',${q(PESSOAS[u])},'papel',${q(papel)}));`);
-    for (const p of ["teste", ...D.SEMENTE.projetos.map((x) => x.id)]) linhas.push(`select public.estudio_joana('registrar_ciencia', jsonb_build_object('humano','renato.couto','projeto',${q(p)}));`);
+      linhas.push(`select public.estudio_joana('autorizar_acesso', ${j(assinar.pAcesso(projeto, PESSOAS[u], papel))});`);
+    for (const p of ["teste", ...D.SEMENTE.projetos.map((x) => x.id)]) linhas.push(`select public.estudio_joana('registrar_ciencia', ${j(assinar.pCiencia(p))});`);
     return linhas.join("\n") + "\n";
   }
 
-  const API = { PESSOAS, PROJETO_TESTE, NO_TESTE, ampliarSemente, sqlSemente, uuidDe: (u) => PESSOAS[u] || null, pessoaDoUuid: (id) => Object.keys(PESSOAS).find((k) => PESSOAS[k] === id) || null };
+  const API = { CHAVE_LABORATORIO, PESSOAS, PROJETO_TESTE, NO_TESTE, ampliarSemente, sqlSemente, uuidDe: (u) => PESSOAS[u] || null, pessoaDoUuid: (id) => Object.keys(PESSOAS).find((k) => PESSOAS[k] === id) || null };
   if (noNode) module.exports = API; else raiz.PessoasLaboratorio = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

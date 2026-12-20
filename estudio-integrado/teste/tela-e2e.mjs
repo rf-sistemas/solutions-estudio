@@ -305,7 +305,7 @@ try {
     await foto("15-android-print-compartilhado");
   });
 
-  // ---- Canal da Joana (D4 @be0b5be, contrato estudio.joana/2 2.1.0, banco v3) em laboratório: ?canal=d4 (PGlite neste Chrome, descartável) ----
+  // ---- Canal da Joana (D4 @9835cf8, contrato estudio.joana/2 2.2.0, banco v4) em laboratório: ?canal=d4 (PGlite neste Chrome, descartável) ----
   const CD4 = (q) => abrir("?canal=d4&" + q, 1500);
   const pronto = () => ate(`const L=TelaCanalD4.estado().LIG; return !!(L && L.estado.dono && L.equipe())`, "laboratório do canal aberto (PGlite)", 60000).catch(async (e) => { throw new Error(e.message + " · " + await js(`return JSON.stringify(TelaCanalD4.estado().LIG?.estado || "sem LIG").slice(0, 300)`)); });
   const EQ = `const EQ=TelaCanalD4.estado().LIG.equipe(), BD=TelaCanalD4.estado().LIG.banco();`;
@@ -313,17 +313,17 @@ try {
   const mensagensCom = (txt) => js(`${EQ} const n=[]; for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); for (const e of c.eventos||[]) if ((e.texto||"")===${JSON.stringify(txt)}) n.push(p.protocolo); } return n.length`);
   const escrever = (t) => js(`const x=document.getElementById("txt"); x.value=${JSON.stringify(t)}; x.oninput(); return 1`);
 
-  await caso("E17 canal do D4 (G-8): Automático = Joana; mensagem vira pedido com protocolo DEM no banco v3 pela rota autenticada; Motor pago nunca chamado", async () => {
+  await caso("E17 canal do D4 (G-8): Automático = Joana; mensagem vira pedido com protocolo DEM no banco v4 pela rota autenticada; Motor pago nunca chamado", async () => {
     await CD4("novo=1&como=func01&vista=projeto&projeto=teste"); await pronto();
     await ate(`return /Joana/.test(document.getElementById("canalSelo")?.textContent||"") && !/indispon/i.test(document.getElementById("canalSelo").textContent)`, "selo do canal assíncrono");
-    ok(await js(`return CanalJoana.CONTRATO.d4.contrato==="estudio.joana/2" && CanalJoana.CONTRATO.d4.versao==="2.1.0" && !CanalJoana.CONTRATO.estados.includes("ao_vivo")`), "contrato G-8");
+    ok(await js(`return CanalJoana.CONTRATO.d4.contrato==="estudio.joana/2" && CanalJoana.CONTRATO.d4.versao==="2.2.0" && !CanalJoana.CONTRATO.estados.includes("ao_vivo")`), "contrato G-8");
     ok(await js(`const f=TelaCanalD4.estado().LIG.escolherCanal; return f({ia:"auto",projeto:"teste"}).canal==="joana" && f({ia:"motor",projeto:"teste"}).canal==="bloqueado"`), "escolherCanal do D4: auto ≠ joana ou Motor sem protocolo");
     await escrever("Quero um painel de pendências por pessoa no projeto de teste."); await clicar("#btEnv");
     await ate(`return TelaCanalD4.estado().ST.pedidos.some(p=>p.projeto==="teste" && /^DEM-[0-9]{8}-[A-Z0-9]{8}$/.test(p.protocolo))`, "protocolo DEM").catch(async (e) => { throw new Error(e.message + " · " + await js(`return JSON.stringify({ST:TelaCanalD4.estado().ST.pedidos, fila:CL.fila(U), resp:CL.respostas(U).slice(-2)}).slice(0,600)`)); });
     await ate(`return /DEM-[0-9]{8}-/.test(document.getElementById("fio").textContent)`, "protocolo na conversa");
     ok(await js(`return TelaCanalD4.estado().LIG.estado.registro.some(r=>r.metodo==="POST" && r.caminho==="/estudio/v1/pedidos" && r.status<300 && r.pessoa)`), "POST autenticado no anfitrião");
     ok(await js(`${EQ} return await EQ.pedidosMotor()`) === 0, "pedido ao Motor");
-    ok(await js(`return performance.getEntriesByType("resource").every(r=>!r.name.includes("functions/v1") && !r.name.toLowerCase().includes("motor"))`), "rede chamou o Motor");
+    ok(await js(`return performance.getEntriesByType("resource").every(r=>!r.name.includes("functions/v1") && !r.name.includes("estudio-motor"))`), "rede chamou o Motor");
     await espera(800); await foto("17-canal-d4-conversa-dem");
   });
   await caso("E18 canal do D4 sem internet + recarga: mensagem fica na fila do aparelho e, ao voltar, chega UMA vez ao mesmo protocolo", async () => {
@@ -348,7 +348,8 @@ try {
     ok(await mensagensCom("Mensagem que o D4 vai recusar") === 0, "chegou mesmo recusada");
     ok(!(await js(`return /DEM-.*Mensagem que o D4 vai recusar/.test(document.querySelector("#fio .m.recusada").textContent)`)), "recusada com protocolo");
     await foto("18-canal-d4-recusa-volta-ao-rascunho");
-    await js(`${EQ} return BD.rpc("autorizar_acesso",{humano:"renato.couto",projeto:"teste",pessoa:${JSON.stringify(pessoa)},papel:"desenvolvimento"})`);
+    // v4 (B-1): religar exige a passkey; no laboratório a linha assinada original volta a valer (revogado_em = null), sem assinar nada novo
+    await js(`${EQ} await BD.sql("update estudio_joana.acessos set revogado_em = null where projeto = 'teste' and pessoa = $1::uuid", [${JSON.stringify(pessoa)}]); return 1`);
     await escrever(""); 
   });
   await caso("E20 anexos do D6 (@a5df514, sol.anexos-d6/1): original + marcada pelo evento captura:anexos chegam ao banco do D4 com os MESMOS SHA-256; pacote alterado não sobe", async () => {
@@ -363,7 +364,7 @@ try {
       document.dispatchEvent(new CustomEvent("captura:anexos",{detail:p}));
       return JSON.stringify({completo:p.completo, shas:p.anexos.map(a=>a.sha256).sort(), filaRuim})`));
     ok(r.completo, "pacote incompleto"); ok(r.filaRuim === 0, "pacote alterado foi enfileirado");
-    await ate(`${EQ} for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); if ((c.eventos||[]).some(e=>(e.anexos||[]).length>=2)) return true; } return false`, "anexos no banco do D4", 30000);
+    await ate(`${EQ} for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); if ((c.eventos||[]).some(e=>(e.anexos||[]).length>=2)) return true; } return false`, "anexos no banco do D4", 30000).catch(async (e) => { throw new Error(e.message + " · " + await js(`return JSON.stringify({fila:CL.fila(U).map(f=>[f.acao,f.tentativas,f.erro]), resp:CL.respostas(U).slice(-2).map(r=>r.resposta)}).slice(0,600)`)); });
     const shas = JSON.parse(await js(`${EQ} for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); const e=(c.eventos||[]).find(e=>(e.anexos||[]).length>=2); if (e) return JSON.stringify(e.anexos.map(a=>a.sha256).sort()); } return "[]"`));
     ok(JSON.stringify(shas) === JSON.stringify(r.shas.map((x) => String(x).replace(/^sha256:/, ""))), "SHA-256 diferentes: " + JSON.stringify([shas, r.shas]));
   });

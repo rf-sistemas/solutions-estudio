@@ -1,16 +1,16 @@
 diff --git a/index.html b/index.html
-index 90c032a..c01323a 100644
+index 6700908..3b745aa 100644
 --- a/index.html
 +++ b/index.html
-@@ -281,6 +281,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
- <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+@@ -284,6 +284,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
  <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+ <script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
  <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
-+<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 @be0b5be); desligado até data-ligado="1" -->
++<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); desligado até data-ligado="1" -->
  <script>
  if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
- const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 13, data: "2026-12-20" };
-@@ -523,9 +524,9 @@ const ultimaClasse = (linhas) => { const m = {}; (linhas || []).forEach((l) => {
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 14, data: "2026-12-20" };
+@@ -527,9 +528,9 @@ const ultimaClasse = (linhas) => { const m = {}; (linhas || []).forEach((l) => {
  
  /* =============== CONVERSA (área central) =============== */
  const IAS = [
@@ -22,7 +22,7 @@ index 90c032a..c01323a 100644
    { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
  ];
  function telaConversa() {
-@@ -666,6 +667,9 @@ async function enviarIAP() {
+@@ -671,6 +672,9 @@ async function enviarIAP() {
    $("btEnv").disabled = false;
  }
  async function enviar() {
@@ -32,7 +32,7 @@ index 90c032a..c01323a 100644
    if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
    let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
    $("btEnv").disabled = true;
-@@ -680,6 +684,15 @@ async function enviar() {
+@@ -685,6 +689,15 @@ async function enviar() {
    try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
    catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
  }

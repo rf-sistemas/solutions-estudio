@@ -1,4 +1,4 @@
-// Apoio dos testes do canal da Joana (D8): o laboratório inteiro em Node, com o banco v3 do D4 no Postgres 16 DESCARTÁVEL (D4_PSQL,
+// Apoio dos testes do canal da Joana (D8): o laboratório inteiro em Node, com o banco v4 do D4 no Postgres 16 DESCARTÁVEL (D4_PSQL,
 // montado por bin/banco-laboratorio.sh) ou no PGlite (mesmo SQL exportado). Nunca toca banco real.
 import { execFileSync, execSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
@@ -20,6 +20,7 @@ export const D4 = {
   ...(await import(join(ALH, "joana-estudio-d4/adaptador/canal-joana-d4.mjs"))),
   ...(await import(join(ALH, "joana-estudio-d4/rota/estudio-joana.mjs"))),
   ...(await import(join(ALH, "joana-estudio-d4/mcp/joana-estudio.mjs"))),
+  ...(await import(join(ALH, "joana-estudio-d4/rota/conferir-cadastro.mjs"))),   // v4 (B-1)
 };
 const req = createRequire(import.meta.url);
 export const I6 = req(join(ALH, "aprovacao-visual/anexos/integridade-anexos.js"));
@@ -46,7 +47,7 @@ export async function bancoPGlite() {
   const { PGlite } = await import(join(CANAL, "node_modules/@electric-sql/pglite/dist/index.js"));
   const { pgcrypto } = await import(join(CANAL, "node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js"));
   const { abrirBanco } = await import("../banco-pglite.mjs");
-  const b = await abrirBanco({ PGlite, pgcrypto, sqlInicial: async () => readFileSync(join(CANAL, ".banco/banco-v3-previa.sql"), "utf8") });
+  const b = await abrirBanco({ PGlite, pgcrypto, sqlInicial: async () => readFileSync(join(CANAL, ".banco/banco-v4-previa.sql"), "utf8") });
   return { ...b, nome: "PGlite (prévia)" };
 }
 
@@ -61,7 +62,7 @@ export function laboratorio(banco) {
   const armazem = armazemMemoria();
   const sessoes = sessoesLaboratorio({ pessoas: Pessoas.PESSOAS, aleatorio });
   const registro = [];
-  const atender = criarAnfitriao({ rota: D4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, origens: [ORIGEM], registrar: (x) => registro.push(x) });
+  const atender = criarAnfitriao({ rota: D4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, cadastro: D4.criarConferenciaCadastro(banco.rpc, Pessoas.CHAVE_LABORATORIO), origens: [ORIGEM], registrar: (x) => registro.push(x) });
   const equipe = criarEquipe({ sql: banco.sql, rpc: banco.rpc, ferramentasJoanaEstudio: D4.ferramentasJoanaEstudio, armazem, aleatorio });
   const outro = { aplicar: async (_u, _k, acao) => ({ ok: true, outro: acao }) };   // o núcleo do Estúdio (não é o assunto aqui)
   /** aparelho = um navegador (localStorage + IndexedDB); várias abas do mesmo aparelho compartilham o aparelho */

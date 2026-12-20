@@ -1,8 +1,8 @@
-// D8 · Demanda nº 20 · item 10 — ENSAIO do encaixe na SOL v14 do D7 (@9ba1214) SEM alterar a v14: numa cópia descartável.
-//  1. git worktree temporário em 9ba1214 → `git apply --check` e aplica sol-v14-canal-joana.patch SÓ na cópia;
-//  2. junta, como ficaria depois do merge, o encaixe do D8 e os 2 módulos do D4 @be0b5be (joana-estudio-d4/…), sem cópia no ramo;
+// D8 · Demanda nº 20 · item 10 — ENSAIO do encaixe na SOL v14 publicada do D7 (@96ee6e3, main) SEM alterar a v14: numa cópia descartável.
+//  1. git worktree temporário em 96ee6e3 → `git apply --check` e aplica sol-v14-canal-joana.patch SÓ na cópia;
+//  2. junta, como ficaria depois do merge, o encaixe do D8 e os 2 módulos do D4 @9835cf8 (joana-estudio-d4/…), sem cópia no ramo;
 //  3. abre a v14 no Chromium (Playwright pré-instalado) com ?token= (modo LOCAL da própria v14). TODA chamada ao Supabase é interceptada:
-//     /functions/v1/estudio-joana/estudio/v1/* → anfitrião do D8 + rota do D4 + banco v3 do D4 no PGlite (ou Postgres 16 com D4_PSQL);
+//     /functions/v1/estudio-joana/estudio/v1/* → anfitrião do D8 + rota do D4 + banco v4 do D4 no PGlite (ou Postgres 16 com D4_PSQL);
 //     /rest/v1/projetos → um projeto fictício; o Motor (estudio-motor) só é contado. Nada sai da máquina.
 //  Cenários: A) como está no patch (desligado) = SOL igual à v14 (Automático vai ao Motor);  B) data-ligado="1" = Automático → Joana
 //  (DEM, Motor 0), Motor sem protocolo bloqueado, queda de rede guarda e o segundo toque chega UMA vez.
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = resolve(AQUI, "../../..");
 const IMG = process.argv.includes("--imagens") ? resolve(process.argv[process.argv.indexOf("--imagens") + 1]) : null;
-const V14 = "9ba1214", D4C = "be0b5be";
+const V14 = "96ee6e3", D4C = "9835cf8";
 const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const { laboratorio, bancoPGlite, bancoPsql, ORIGEM } = await import("../teste/apoio.mjs");
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -29,7 +29,7 @@ let srv = null, nav = null, banco = null;
 try {
   git("worktree", "add", "--detach", WT, V14);
   const PATCH = join(AQUI, "sol-v14-canal-joana.patch");
-  await caso("S01 patch aplica limpo na v14 do D7 (@9ba1214) — só numa cópia; muda apenas index.html", async () => {
+  await caso("S01 patch aplica limpo na v14 publicada do D7 (@96ee6e3, main) — só numa cópia; muda apenas index.html", async () => {
     execFileSync("git", ["-C", WT, "apply", "--check", PATCH]); execFileSync("git", ["-C", WT, "apply", PATCH]);
     ok(execFileSync("git", ["-C", WT, "diff", "--name-only"], { encoding: "utf8" }).trim() === "index.html", "o patch mexe em outro arquivo");
     ok(git("rev-parse", V14 + ":index.html").trim() === execFileSync("git", ["-C", WT, "rev-parse", "HEAD:index.html"], { encoding: "utf8" }).trim(), "a v14 do ramo mudou");
@@ -94,7 +94,7 @@ try {
     ok(await p.evaluate(() => IAS.find((i) => i.id === "joana").ok === true && /Joana/.test(IAS[0].nota)), "IAS");
     await escrever(p, "Quero um relatório semanal de entregas do projeto de teste.");
     await p.waitForFunction(() => /protocolo DEM-\d{8}-[0-9A-Z]{8}/.test(document.getElementById("fio").textContent), null, { timeout: 15000 });
-    ok(chamadas.motor === 0, "Motor chamado"); ok((await pedidosNoBanco()) === antes + 1, "pedido não chegou ao banco v3");
+    ok(chamadas.motor === 0, "Motor chamado"); ok((await pedidosNoBanco()) === antes + 1, "pedido não chegou ao banco v4");
     ok(await p.evaluate(() => document.getElementById("txt").value === ""), "texto não limpou");
     if (IMG) { mkdirSync(IMG, { recursive: true }); await p.screenshot({ path: join(IMG, "21-sol-v14-encaixe-joana.png") }); }
     await ctx.close();
@@ -117,6 +117,30 @@ try {
     await p.evaluate(() => SolCanalJoana.retomar({ projeto: "teste", token: sessao.access_token, func: FUNC, anon: CONFIG.anon }));
     ok((await pedidosNoBanco()) === antes + 1, "duplicou ou não chegou: " + ((await pedidosNoBanco()) - antes));
     ok(await p.evaluate(() => SolCanalJoana.pendentes("teste").length) === 0, "ficou pendente");
+    await ctx.close();
+  });
+  await caso("S06 ligado, com o rascunho do D7 (paineis/estudio-rascunho.js, v14): marcação do D6 vira rascunho com imagem; Enviar leva texto + imagem à Joana com o MESMO SHA-256 dos bytes; o rascunho é confirmado pelo DEM (não volta)", async () => {
+    chamadas.motor = 0; const { p, ctx } = await pagina(true);
+    const r = JSON.parse(await p.evaluate(async () => {
+      sessao.user = { email: "ana.ficticia@laboratorio.invalid" };                 // login fictício com usuário (o D7 guarda o rascunho por pessoa)
+      localStorage.removeItem("sol_joana:joana_conversa:sessao:teste");
+      const cv = document.createElement("canvas"); cv.width = 200; cv.height = 90; const g = cv.getContext("2d"); g.fillStyle = "#eef2f8"; g.fillRect(0, 0, 200, 90); g.strokeStyle = "#e53935"; g.lineWidth = 4; g.strokeRect(60, 20, 90, 45);
+      const dados = cv.toDataURL("image/png"), bin = atob(dados.split(",")[1]), u8 = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", u8))].map((x) => x.toString(16).padStart(2, "0")).join("");
+      const k = EstudioRascunho.chave(SOL_VISUAL.pessoa.id, SOL_VISUAL.projeto);
+      localStorage.setItem(k, JSON.stringify({ itens: [{ id: "r1", em: new Date().toISOString(), origem: "Marcar alterações", texto: "Aumentar o botão de check-in (ver marcação).", anexos: [{ nome: "imagem-marcada.png", dados, tipo: "image/png", sha256: sha }], noCompositor: true }] }));
+      document.body.appendChild(document.createElement("div"));                   // o D7 devolve o rascunho à caixa quando a tela muda
+      return JSON.stringify({ k, sha });
+    }));
+    await p.waitForFunction(() => document.getElementById("txt").value.includes("check-in") && E.pendentes.length === 1, null, { timeout: 10000 });
+    await p.evaluate(() => { E.ia = "auto"; }); await p.click("#btEnv");
+    await p.waitForFunction(() => /protocolo DEM-/.test(document.getElementById("fio").textContent), null, { timeout: 15000 });
+    ok(chamadas.motor === 0, "Motor chamado");
+    ok(await p.evaluate((k) => localStorage.getItem(k) === null, r.k), "rascunho do D7 continuou pendente");
+    const ax = await banco.sql("select count(*)::int n from estudio_joana.anexos where sha256 = $1", [r.sha]).catch(async () => [{ n: -1 }]);
+    ok(ax[0].n >= 1, "imagem não chegou com o mesmo SHA-256 (" + ax[0].n + ")");
+    await p.reload(); await p.waitForTimeout(1500);
+    ok(!(await p.inputValue("#txt")).includes("check-in"), "rascunho voltou depois de enviado");
     await ctx.close();
   });
   ok(true, ""); if (chamadas.outras.length) console.log("chamadas ao Supabase respondidas localmente (fictícias):", [...new Set(chamadas.outras)].join(", "));

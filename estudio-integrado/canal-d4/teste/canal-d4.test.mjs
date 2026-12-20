@@ -1,4 +1,4 @@
-// Testes do canal da Joana integrado ao Estúdio (D8 · Demanda nº 20). Banco v3 do D4 @be0b5be num Postgres 16 DESCARTÁVEL.
+// Testes do canal da Joana integrado ao Estúdio (D8 · Demanda nº 20). Banco v4 do D4 @9835cf8 num Postgres 16 DESCARTÁVEL.
 // Uso: bash estudio-integrado/canal-d4/bin/rodar-testes.sh
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -221,10 +221,10 @@ test("C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita 
   assert.equal(await L.equipe.pedidosMotor(), 0);
 });
 
-test("C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.1.0 + banco v3; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela", async () => {
+test("C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela", async () => {
   assert.equal(CJ.CONTRATO.versao, "sol.canal-joana/1");
-  assert.equal(CJ.CONTRATO.d4.contrato, "estudio.joana/2"); assert.equal(CJ.CONTRATO.d4.versao, "2.1.0"); assert.equal(CJ.CONTRATO.d4.banco, "estudio_joana/3");
-  assert.equal(CJ.CONTRATO.d4.commit, "be0b5be");
+  assert.equal(CJ.CONTRATO.d4.contrato, "estudio.joana/2"); assert.equal(CJ.CONTRATO.d4.versao, "2.2.0"); assert.equal(CJ.CONTRATO.d4.banco, "estudio_joana/4");
+  assert.equal(CJ.CONTRATO.d4.commit, "9835cf8");
   assert.ok(!("ao_vivo" in CJ.ESTADOS_CANAL)); assert.deepEqual(CJ.CONTRATO.estados, ["assincrono", "indisponivel"]);
   const doBanco = ["recebido", "aguardando_joana", "em_conversa", "encaminhado", "em_execucao", "impedido", "entregue", "em_revisao", "correcao_solicitada", "aprovado"];
   for (const s of doBanco) { assert.ok(F.ROTULO[SITUACAO_D8[s]], s); assert.ok(ROTULO_SITUACAO[s], s); }
@@ -286,4 +286,81 @@ test("C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratóri
     assert.notEqual((await fetch(O + "/estudio/v1/pedidos/" + j.protocolo, { headers: { authorization: "Bearer " + t3 } })).status, 200);   // outra pessoa não lê
     assert.equal((await (await fetch(O + "/laboratorio/equipe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "pedidosMotor", args: [] }) })).json()), 0);
   } finally { srv.kill(); rmSync(previa, { recursive: true, force: true }); }
+});
+
+test("C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { writeFileSync, mkdtempSync, rmSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+  const d = mkdtempSync(join(tmpdir(), "d8-c14-")); const f = join(d, "assinar.mjs");
+  writeFileSync(f, execFileSync("git", ["-C", new URL("../../..", import.meta.url).pathname, "show", "9835cf8:joana-estudio-d4/testes/apoio/assinar.mjs"]));
+  try { const { CHAVE_TESTE } = await import(f); assert.deepEqual({ ...Pessoas.CHAVE_LABORATORIO }, { ...CHAVE_TESTE }); } finally { rmSync(d, { recursive: true, force: true }); }
+  const { CHAVE_RENATO } = await import(new URL("../.alheios/joana-estudio-d4/motor/guarda-motor.mjs", import.meta.url).href);
+  assert.notEqual(CHAVE_RENATO.spki, Pessoas.CHAVE_LABORATORIO.spki);
+  const real = D4.criarConferenciaCadastro(L.banco.rpc, CHAVE_RENATO);        // a conferência da instalação real recusa o cadastro fictício
+  assert.equal((await real(U("func01"))).status, 403);
+  assert.equal(await D4.criarConferenciaCadastro(L.banco.rpc, Pessoas.CHAVE_LABORATORIO)(U("func01")), null);
+});
+
+test("C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403)", async () => {
+  const { criarAnfitriao, sessoesLaboratorio } = await import("../anfitriao-rota.mjs");
+  const sessoes = sessoesLaboratorio({ pessoas: Pessoas.PESSOAS, aleatorio });
+  const sem = criarAnfitriao({ rota: D4.rotaEstudioJoana, sessoes, rpc: L.banco.rpc, origens: [ORIGEM] });   // sem `cadastro`
+  const t = sessoes.entrar("func01", "Ana");
+  assert.equal((await sem({ metodo: "GET", url: "/estudio/v1/pedidos", cabecalhos: { origin: ORIGEM, authorization: "Bearer " + t } })).status, 503);
+  // gravação "por fora" (SQL direto, sem passkey) para a func06 no projeto teste
+  const { execSync } = await import("node:child_process");
+  const psql = (q) => execSync(`${process.env.D4_PSQL} -d ${process.env.D8_DB || "d8lab"} -At -q -v ON_ERROR_STOP=1 -f -`, { input: q, encoding: "utf8" });
+  psql(`insert into estudio_joana.acessos (projeto, pessoa, papel, autorizado_por, corpo, assinatura)
+    values ('teste', '${U("func06")}', 'leitura', 'renato.couto', 'ESTUDIO-CADASTRO/1 acesso teste ${U("func06")} leitura ${new Date().toISOString()}',
+    '{"credencial":"x","autenticador":"eA","cliente":"eA","assinatura":"eA"}'::jsonb);`);
+  const f6 = L.aba("func06"), f1 = L.aba("func01");
+  const r6 = await f6.cliente.meusPedidos(); assert.equal(r6.ok, false); assert.equal(r6.status, 403, JSON.stringify(r6));
+  assert.ok((await f1.cliente.meusPedidos()).ok, "outra pessoa não pode ser afetada");
+  psql(`delete from estudio_joana.acessos where projeto = 'teste' and pessoa = '${U("func06")}';`);
+});
+
+test("C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente", async () => {
+  const { criarServico } = await import("../implantacao/estudio-joana/servico.mjs");
+  // Supabase simulado: auth.getUser → logins fictícios; operadores → só "renato"; rpc → o banco v4 descartável; storage → memória
+  const LOG = { "tok-renato-000000000000": ["renato", "renato.ficticio@laboratorio.invalid"], "tok-func01-000000000000": ["func01", "ana.ficticia@laboratorio.invalid"] };
+  const OPER = new Set(["renato.ficticio@laboratorio.invalid"]), ST = new Map(), chamadasRpc = [];
+  const sb = {
+    auth: { getUser: async (t) => (LOG[t] ? { data: { user: { id: U(LOG[t][0]), email: LOG[t][1], user_metadata: {} } }, error: null } : { data: { user: null }, error: { message: "jwt" } }) },
+    from: (tab) => { assert.equal(tab, "operadores"); const f = {}; const q = { select: () => q, eq: (k, v) => ((f[k] = v), q), maybeSingle: async () => ({ data: f.ativo === true && OPER.has(f.email) ? { email: f.email } : null, error: null }) }; return q; },
+    rpc: async (nome, a) => { assert.equal(nome, "estudio_joana"); chamadasRpc.push(a.op); return { data: await L.banco.rpc(a.op, a.p), error: null }; },
+    storage: { from: (b) => { assert.equal(b, "estudio-joana"); return {
+      upload: async (c, bytes, o) => (ST.has(c) ? { error: { message: "The resource already exists" } } : (ST.set(c, { b: Uint8Array.from(bytes), tipo: o.contentType }), { error: null })),
+      list: async (dir, o) => ({ data: [...ST.entries()].filter(([c]) => c.startsWith(dir + "/") && c.slice(dir.length + 1) === o.search).map(([c, v]) => ({ name: c.slice(dir.length + 1), metadata: { size: v.b.length } })), error: null }),
+      download: async (c) => (ST.has(c) ? { data: new Blob([ST.get(c).b]), error: null } : { data: null, error: { message: "not found" } }) }; } },
+  };
+  const OR = "https://rf-sistemas.github.io", FN = "https://hml.supabase.invalid/functions/v1/estudio-joana";
+  const servir = criarServico({ sb, rota: D4.rotaEstudioJoana, criarConferenciaCadastro: D4.criarConferenciaCadastro, chave: Pessoas.CHAVE_LABORATORIO });
+  const pedir = (s, tok, cam = "/estudio/v1/pedidos", o = {}) => s(new Request(FN + cam, { method: o.method || "GET", headers: { origin: OR, ...(tok ? { authorization: "Bearer " + tok } : {}), ...(o.body ? { "content-type": "application/json" } : {}), ...(o.h || {}) }, body: o.body }));
+  // fumaça do passo 5: Renato 200; outro login 403; sem `cadastro` 503
+  const r200 = await pedir(servir, "tok-renato-000000000000"); assert.equal(r200.status, 200, await r200.clone().text());
+  assert.equal(r200.headers.get("access-control-allow-origin"), OR); assert.equal(r200.headers.get("cache-control"), "no-store");
+  assert.equal((await pedir(servir, "tok-func01-000000000000")).status, 403);                          // login válido, mas não é operador
+  assert.equal((await pedir(servir, "tok-falso-0000000000000")).status, 401);
+  const semCad = criarServico({ sb, rota: D4.rotaEstudioJoana, criarConferenciaCadastro: D4.criarConferenciaCadastro, semCadastro: true });
+  assert.equal((await pedir(semCad, "tok-renato-000000000000")).status, 503);
+  // a conferência PADRÃO (chave real do Renato, sem `chave`) recusa o cadastro fictício do laboratório: 403
+  const real = criarServico({ sb, rota: D4.rotaEstudioJoana, criarConferenciaCadastro: D4.criarConferenciaCadastro });
+  assert.equal((await pedir(real, "tok-renato-000000000000")).status, 403);
+  // CORS: preflight só para a origem do Estúdio; outra origem 403 e sem allow-origin
+  const pre = await servir(new Request(FN + "/estudio/v1/pedidos", { method: "OPTIONS", headers: { origin: OR } }));
+  assert.equal(pre.status, 204); assert.match(pre.headers.get("access-control-allow-methods"), /POST/);
+  const preX = await servir(new Request(FN + "/estudio/v1/pedidos", { method: "OPTIONS", headers: { origin: "https://outra.invalid" } }));
+  assert.equal(preX.status, 403); assert.equal(preX.headers.get("access-control-allow-origin"), null);
+  assert.equal((await pedir(servir, "tok-renato-000000000000", "/estudio/v1/pedidos", { h: { origin: "https://outra.invalid" } })).status, 403);
+  assert.equal((await pedir(servir, "tok-renato-000000000000", "/estudio-motor", { method: "POST", body: "{}" })).status, 404);   // o Motor não existe aqui
+  // anexo vai ao Storage por dono e o pedido que o cita é aceito; o mesmo anexo de novo não duplica
+  const png = PNG("passo5");
+  const an = await pedir(servir, "tok-renato-000000000000", "/estudio/v1/anexos", { method: "POST", body: JSON.stringify({ projeto: "teste", nome: "print.png", tipo: "image/png", dados: png.toString("base64") }) });
+  const ja = await an.json(); assert.equal(an.status, 201, JSON.stringify(ja));
+  assert.ok(ST.has(`teste/${U("renato")}/${ja.anexo.sha256}`)); assert.deepEqual([...ST.get(`teste/${U("renato")}/${ja.anexo.sha256}`).b], [...png]);
+  assert.equal((await pedir(servir, "tok-renato-000000000000", "/estudio/v1/anexos", { method: "POST", body: JSON.stringify({ projeto: "teste", nome: "print.png", tipo: "image/png", dados: png.toString("base64") }) })).status, 201);
+  assert.equal(ST.size, 1);
+  const p = await pedir(servir, "tok-renato-000000000000", "/estudio/v1/pedidos", { method: "POST", body: JSON.stringify({ projeto: "teste", texto: "1º teste real (simulado): pedido do Renato com print.", pedido_id: "ped-" + Buffer.from(aleatorio(12)).toString("hex"), anexos: [ja.anexo] }) });
+  const jp = await p.json(); assert.ok(p.status < 300, JSON.stringify(jp)); assert.match(jp.protocolo, /^DEM-\d{8}-[A-Z0-9]{8}$/);
+  assert.ok(!chamadasRpc.some((op) => /motor/i.test(op)), "nenhuma operação do Motor: " + chamadasRpc.join(","));
 });

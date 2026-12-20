@@ -169,11 +169,11 @@ test("I12 D6 (e94c52e): o plano vem do adaptador do D6, vira ação da fila do D
   assert.throws(() => D6.planoNaFila({ intencoes: [], publicacao_autorizada: true }), /publicacao_autorizada/);
 });
 
-test("I13 contrato com o D4 (G-8: estudio.joana/2 2.1.0, banco v3): versão, funções e estados; a Joana simulada propõe título e critérios", () => {
+test("I13 contrato com o D4 (G-8: estudio.joana/2 2.2.0, banco v4): versão, funções e estados; a Joana simulada propõe título e critérios", () => {
   assert.equal(J.CONTRATO.versao, "sol.canal-joana/1");
   assert.deepEqual(J.CONTRATO.funcoes, ["estado", "enviar", "novidades", "ligarTrabalho"]);   // G-8: o vínculo DEM ↔ trabalho do D4
   assert.ok(!J.CONTRATO.estados.includes("simulado")); assert.ok(!J.CONTRATO.estados.includes("ao_vivo"));   // G-8: sem "ao vivo"
-  assert.deepEqual([J.CONTRATO.d4.contrato, J.CONTRATO.d4.versao, J.CONTRATO.d4.banco, J.CONTRATO.d4.commit], ["estudio.joana/2", "2.1.0", "estudio_joana/3", "be0b5be"]);
+  assert.deepEqual([J.CONTRATO.d4.contrato, J.CONTRATO.d4.versao, J.CONTRATO.d4.banco, J.CONTRATO.d4.commit], ["estudio.joana/2", "2.2.0", "estudio_joana/4", "9835cf8"]);
   const sug = J.JoanaSimulada.sugerir("Preciso de lembrete de consulta. Deve enviar 24 h antes; não envia para consulta cancelada.");
   assert.ok(sug.titulo.toLowerCase().includes("lembrete")); assert.ok(sug.criterios.length >= 2);
 });

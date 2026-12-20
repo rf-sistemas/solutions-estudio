@@ -1,6 +1,6 @@
 // D8 · Demanda nº 20 · canal da Joana — SERVIDOR DO LABORATÓRIO (só 127.0.0.1, só dados fictícios).
-// Serve a prévia montada e, no MESMO endereço, a rota autenticada do Estúdio (/estudio/v1/… → anfitrião do D8 → rota do D4 @be0b5be)
-// sobre o banco v3 do D4 num Postgres 16 DESCARTÁVEL (quando D4_PSQL está no ambiente, via bin/banco-laboratorio.sh) ou no PGlite.
+// Serve a prévia montada e, no MESMO endereço, a rota autenticada do Estúdio (/estudio/v1/… → anfitrião do D8 → rota do D4 @9835cf8)
+// sobre o banco v4 do D4 num Postgres 16 DESCARTÁVEL (quando D4_PSQL está no ambiente, via bin/banco-laboratorio.sh) ou no PGlite.
 // A tela usa este caminho com ?canal=d4&lab=servidor: as chamadas viram HTTP de verdade (Origin e Authorization do navegador).
 // Uso (da raiz do repositório):
 //   node estudio-integrado/bin/montar-previa.mjs /tmp/previa
@@ -22,7 +22,7 @@ const banco = process.env.D4_PSQL ? bancoPsql() : await bancoPGlite();
 const ORIGEM = `http://127.0.0.1:${PORTA}`;
 const registro = [], armazem = armazemMemoria();
 const sessoes = sessoesLaboratorio({ pessoas: Pessoas.PESSOAS, aleatorio });
-const atender = criarAnfitriao({ rota: D4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, origens: [ORIGEM, `http://localhost:${PORTA}`], registrar: (x) => { registro.push(x); console.log(`${x.em}  ${x.status}  ${x.metodo} ${x.caminho}`); } });
+const atender = criarAnfitriao({ rota: D4.rotaEstudioJoana, sessoes, rpc: banco.rpc, armazem, cadastro: D4.criarConferenciaCadastro(banco.rpc, Pessoas.CHAVE_LABORATORIO), origens: [ORIGEM, `http://localhost:${PORTA}`], registrar: (x) => { registro.push(x); console.log(`${x.em}  ${x.status}  ${x.metodo} ${x.caminho}`); } });
 const equipe = criarEquipe({ sql: banco.sql, rpc: banco.rpc, ferramentasJoanaEstudio: D4.ferramentasJoanaEstudio, armazem, aleatorio });
 const ACOES_EQUIPE = new Set(["listar", "caixa", "pedido", "responder", "encaminhar", "anexo", "executar", "impedimento", "entregar", "revisar", "pedidosMotor", "cadeia"]);
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml",

@@ -14,10 +14,12 @@ PASS E13 navegar e capturar (D6 @a5df514): sistema aberto DENTRO do Estúdio e i
 PASS E14 D6 @a5df514 no Estúdio: barra com Colar/Áudio/Pedido presa no painel; folha “Trazer o print”; print colado abre no recorte e vai inteiro para a marcação (CAP, SHA-256 conferido); pedido com print e áudio vira UMA mensagem com anexo; nada publica
 PASS E15 painéis do D7 (SOL v11) com a captura @a5df514: tablet 800×1280 com toque e computador sem painéis (?paineis=0): aba, sistema isolado e barra inteiros na área
 PASS E16 Android “Compartilhar → Solutions” (share_target + sw-compartilhar.js do D6, servidos pela prévia): o print compartilhado chega na captura, abre no recorte e não sai do aparelho
-PASS E17 canal do D4 (G-8): Automático = Joana; mensagem vira pedido com protocolo DEM no banco v3 pela rota autenticada; Motor pago nunca chamado
+PASS E17 canal do D4 (G-8): Automático = Joana; mensagem vira pedido com protocolo DEM no banco v4 pela rota autenticada; Motor pago nunca chamado
 PASS E18 canal do D4 sem internet + recarga: mensagem fica na fila do aparelho e, ao voltar, chega UMA vez ao mesmo protocolo
 PASS E19 recusa do D4 (acesso revogado pelo Renato, 403) nunca vira confirmação: texto volta ao rascunho, bolha “não enviada”, fila não trava
 PASS E20 anexos do D6 (@a5df514, sol.anexos-d6/1): original + marcada pelo evento captura:anexos chegam ao banco do D4 com os MESMOS SHA-256; pacote alterado não sobe
 PASS E21 percurso completo na tela (laboratório): pedido → Joana recebe e responde → vínculo TST → execução → impedimento → entrega → correção (D3 + solicitante) → aprovado; cadeia íntegra; Motor 0
 PASS E22 duas abas no mesmo aparelho: só uma abre o banco do laboratório; a outra mostra “indisponível”, guarda e a mensagem chega UMA vez pela primeira
+
 22/22 PASS
+FIM 0

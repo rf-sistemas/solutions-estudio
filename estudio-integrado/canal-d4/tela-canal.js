@@ -2,7 +2,7 @@
  * Script clássico carregado ANTES de estudio-integrado.js; ele usa as funções e o estado de lá (V, VIS, U, CL, AX, $, esc…) só
  * quando é chamado. Sem ?canal=d4, nada daqui roda e a versão integrada é a mesma de antes.
  * O que muda na tela com o canal ligado:
- *  - conversa: o fio vem do banco v3 do D4 (protocolo DEM, situação, respostas da Joana, retornos do Maestro e da revisão em texto
+ *  - conversa: o fio vem do banco v4 do D4 (protocolo DEM, situação, respostas da Joana, retornos do Maestro e da revisão em texto
  *    padronizado) + o que está na fila de saída do aparelho + o que foi recusado (nunca "enviado" sem protocolo);
  *  - aba "Joana · DEM": pedidos do projeto, situação, vínculo com a demanda (número AGD-…/TST-…) e pedido de correção;
  *  - anexos do D6 (sol.anexos-d6/1): imagem original, recorte, marcada, áudio e texto vão juntos, com SHA-256 conferido;
@@ -206,7 +206,7 @@
   const logL = (t) => { LOGL.push(new Date().toLocaleTimeString("pt-BR") + "  " + t); const el = $("labLog"); if (el) { el.textContent = LOGL.join("\n"); el.scrollTop = 1e9; } };
   function vista(c) {
     const est = LIG ? LIG.estado : { banco: "abrindo" };
-    c.innerHTML = sec(`<h1>Laboratório do canal da Joana</h1><div class="sub">Canal verdadeiro do D4 (@be0b5be) em laboratório: banco v3 ${est.modo === "servidor" ? "no Postgres 16 descartável do servidor do laboratório" : "no PGlite deste navegador (descartável)"}, rota do D4 atrás do anfitrião autenticado do D8. A equipe é FICTÍCIA: a Joana usa as ferramentas MCP do D4; Maestro e revisão gravam as fases como o agente gravaria. Nenhum Motor, nenhuma despesa, nada publicado.</div>
+    c.innerHTML = sec(`<h1>Laboratório do canal da Joana</h1><div class="sub">Canal verdadeiro do D4 (@9835cf8) em laboratório: banco v4 ${est.modo === "servidor" ? "no Postgres 16 descartável do servidor do laboratório" : "no PGlite deste navegador (descartável)"}, rota do D4 atrás do anfitrião autenticado do D8. A equipe é FICTÍCIA: a Joana usa as ferramentas MCP do D4; Maestro e revisão gravam as fases como o agente gravaria. Nenhum Motor, nenhuma despesa, nada publicado.</div>
       <div class="acoes" style="margin-bottom:12px"><button class="bt v" id="labPerc" ${["func01", "func02", "func03", "renato"].includes(U) ? "" : "disabled title='Entre como Ana, Bruno, Carla ou Renato (projeto teste)'"}>Percurso completo (projeto teste)</button><button class="bt l" id="labAtual">Atualizar</button><button class="bt c" id="labZerar">Zerar laboratório</button></div>
       <div class="grade g2" style="margin-bottom:12px"><div class="card"><h3>Situação</h3><div id="labSit" class="vazio">Lendo…</div></div><div class="card"><h3>Percurso</h3><div class="roteiro" id="labLog">${esc(LOGL.join("\n")) || "Aguardando."}</div></div></div>
       <div class="card"><h3>Pedidos no banco (visão da equipe)</h3><div id="labLista" class="vazio">Lendo…</div></div>

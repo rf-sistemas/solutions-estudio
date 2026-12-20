@@ -11,9 +11,11 @@ import { stripTypeScriptTypes } from "node:module";
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const D4 = {
-  dono: "D4 (canal da Joana: contrato estudio.joana/2 2.1.0 + banco estudio_joana/3)", commit: "be0b5be", ramo: "claude/d4-joana-estudio-maestro",
+  dono: "D4 (canal da Joana v4: contrato estudio.joana/2 2.2.0 + banco estudio_joana/4)", commit: "9835cf8", ramo: "claude/d4-joana-estudio-maestro",
   arquivos: ["joana-estudio-d4/adaptador/canal-joana-d4.mjs", "joana-estudio-d4/nucleo/cliente-estudio.mjs",
-    "joana-estudio-d4/rota/estudio-joana.ts", "joana-estudio-d4/mcp/joana-estudio.ts"],
+    "joana-estudio-d4/rota/estudio-joana.ts", "joana-estudio-d4/mcp/joana-estudio.ts",
+    // v4 (B-1): a rota exige a conferência da passkey do cadastro; ela usa a guarda do Motor (só a chave) e o núcleo da custódia
+    "joana-estudio-d4/rota/conferir-cadastro.ts", "joana-estudio-d4/motor/guarda-motor.ts", "custodia/ordens-core.mjs"],
 };
 export const D6 = {
   dono: "D6 (integridade de imagens, áudios e anexos · sol.anexos-d6/1)", commit: "a5df514", ramo: "claude/d6-integridade-anexos",

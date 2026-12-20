@@ -2,7 +2,7 @@
 // Junta: a versão integrada, o núcleo, a marca, os painéis do D7 como publicados na SOL v11 (main @418354e; conferido
 // que são os mesmos bytes do 57d6a35), as ferramentas do D6 (etapa 6 @a5df514: marcação, navegar e capturar, print do Android e o
 // pacote de anexos sol.anexos-d6/1; os arquivos que não mudaram desde 1922bd5 são conferidos) e, para o canal da Joana (?canal=d4),
-// os módulos do D4 @be0b5be (os .ts só sem as anotações de tipo), o PGlite 0.6.3 (npm, sem mudança) e o banco v3 do laboratório
+// os módulos do D4 @9835cf8 (os .ts só sem as anotações de tipo), o PGlite 0.6.3 (npm, sem mudança) e o banco v4 do laboratório
 // exportado por canal-d4/bin/banco-laboratorio.sh. Nada de outro desenvolvedor é alterado (blob do git conferido).
 // Uso: node estudio-integrado/bin/montar-previa.mjs <diretório de saída>
 import { execFileSync } from "node:child_process";
@@ -42,7 +42,7 @@ for (const C of ALHEIOS) for (const rel of C.arquivos) {
   const para = join(SAIDA, rel); mkdirSync(dirname(para), { recursive: true }); writeFileSync(para, conteudo);
   procedencia.arquivos.push({ caminho: rel, origem: `${C.dono} @ ${C.commit} (sem mudança; blob ${blob})`, sha256: sha(conteudo) });
 }
-// canal da Joana (?canal=d4): módulos do D4 (sem os tipos), PGlite (npm 0.6.3, sem mudança) e o banco v3 do laboratório
+// canal da Joana (?canal=d4): módulos do D4 (sem os tipos), PGlite (npm 0.6.3, sem mudança) e o banco v4 do laboratório
 const C4 = join(RAIZ, "estudio-integrado/canal-d4");
 for (const x of extrair(join(SAIDA, "estudio-integrado/canal-d4/d4"))) if (x.caminho.startsWith("joana-estudio-d4/")) procedencia.arquivos.push({ ...x, caminho: "estudio-integrado/canal-d4/d4/" + x.caminho });
 rmSync(join(SAIDA, "estudio-integrado/canal-d4/d4/aprovacao-visual"), { recursive: true, force: true });   // o D6 já vem acima, no caminho dele
@@ -51,11 +51,11 @@ if (versao !== "0.6.3") throw new Error("PGlite " + versao + " (esperado 0.6.3):
 const pgl = ["index.js", ...readdirSync(join(PGL, "dist")).filter((f) => /^chunk-.*\.js$/.test(f)), "pglite.wasm", "pglite.data", "initdb.wasm", "pgcrypto.tar.gz", "contrib/pgcrypto.js"];
 for (const f of pgl) { const de = join(PGL, "dist", f), para = join(SAIDA, "estudio-integrado/canal-d4/vendor/pglite", f); mkdirSync(dirname(para), { recursive: true }); copyFileSync(de, para);
   procedencia.arquivos.push({ caminho: "estudio-integrado/canal-d4/vendor/pglite/" + f, origem: "npm @electric-sql/pglite@0.6.3 (sem mudança)", sha256: sha(readFileSync(de)) }); }
-const sqlb = join(C4, ".banco/banco-v3-previa.sql");
-if (!existsSync(sqlb)) throw new Error("falta .banco/banco-v3-previa.sql: rode canal-d4/bin/rodar-testes.sh (ou banco-laboratorio.sh)");
-mkdirSync(join(SAIDA, "estudio-integrado/canal-d4/banco"), { recursive: true }); copyFileSync(sqlb, join(SAIDA, "estudio-integrado/canal-d4/banco/banco-v3-previa.sql"));
-procedencia.arquivos.push({ caminho: "estudio-integrado/canal-d4/banco/banco-v3-previa.sql", origem: "exportado do Postgres 16 descartável (cadeia ORDEM.txt + d4_joana_estudio.sql @be0b5be + semente fictícia + limpeza-previa.sql)", sha256: sha(readFileSync(sqlb)) });
+const sqlb = join(C4, ".banco/banco-v4-previa.sql");
+if (!existsSync(sqlb)) throw new Error("falta .banco/banco-v4-previa.sql: rode canal-d4/bin/rodar-testes.sh (ou banco-laboratorio.sh)");
+mkdirSync(join(SAIDA, "estudio-integrado/canal-d4/banco"), { recursive: true }); copyFileSync(sqlb, join(SAIDA, "estudio-integrado/canal-d4/banco/banco-v4-previa.sql"));
+procedencia.arquivos.push({ caminho: "estudio-integrado/canal-d4/banco/banco-v4-previa.sql", origem: "exportado do Postgres 16 descartável (cadeia ORDEM.txt + d4_joana_estudio.sql @9835cf8 + semente fictícia + limpeza-previa.sql)", sha256: sha(readFileSync(sqlb)) });
 // página de entrada da prévia (para a aprovação visual do Renato)
 copyFileSync(join(RAIZ, "estudio-integrado/previa/entrada.html"), join(SAIDA, "index.html"));
 writeFileSync(join(SAIDA, "PROCEDENCIA.json"), JSON.stringify(procedencia, null, 1) + "\n");
-console.log(`prévia montada em ${SAIDA} (${procedencia.arquivos.length} arquivos; D7 418354e = 57d6a35, D6 a5df514 e D4 be0b5be conferidos)`);
+console.log(`prévia montada em ${SAIDA} (${procedencia.arquivos.length} arquivos; D7 418354e = 57d6a35, D6 a5df514 e D4 9835cf8 conferidos)`);
