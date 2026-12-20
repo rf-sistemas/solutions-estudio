@@ -1,0 +1,15 @@
+PEGA    N01 — fila não grava antes de enviar
+PEGA    N02 — fila envia mesmo sem internet
+PEGA    N03 — fila limpa antes da resposta
+PEGA    N04 — recarga gera chave nova
+PEGA    N05 — servidor esquece chaves processadas
+PEGA    N06 — chave aceita por outra pessoa
+PEGA    N07 — 401 consome a chave
+PEGA    N08 — visão mostra projetos alheios
+PEGA    N09 — servidor sem exclusão mútua (sem trava)
+PEGA    N10 — D6 'aprovar' vira aprovação
+PEGA    N11 — D6 aceita publicação autorizada
+PEGA    N12 — anexo sem SHA-256 aceito
+PEGA    N13 — protocolo sem a sigla do projeto
+PEGA    N14 — limite de sessões volta a 10
+14/14 mutações pegas

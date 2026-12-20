@@ -17,7 +17,7 @@
   "use strict";
 
   const PUBLICACAO_LIGADA = false;          // nenhuma opção liga: publicar é do Renato, fora do protótipo
-  const MAX_USUARIOS_ATIVOS = 10;           // meta da demanda: até 10 funcionários simultâneos
+  const MAX_USUARIOS_ATIVOS = 11;           // meta da demanda: até 10 funcionários simultâneos + o Renato
 
   // Papéis por projeto (o mesmo usuário pode ter papéis diferentes em projetos diferentes).
   const PAPEIS = ["dono", "coordenacao", "desenvolvimento", "teste", "leitura"];
@@ -140,10 +140,24 @@
     const projetosDe = (u) => s.projetos.filter((p) => papel(u, p.id));
 
     // ---------- conversa com a Joana (por projeto e por usuário: isolada) ----------
-    function conversar(u, p, texto) {
+    // Anexos e prints: só metadados no estado (o conteúdo fica no armazenamento do projeto, endereçado pelo SHA-256).
+    const TIPOS_ANEXO = /^(image\/(png|jpeg|webp|gif)|application\/pdf|text\/plain)$/;
+    const MAX_ANEXO = 25 * 1024 * 1024;
+    function validarAnexos(anexos) {
+      if (!Array.isArray(anexos)) throw new Recusa(422, "anexos inválidos");
+      if (anexos.length > 10) throw new Recusa(422, "no máximo 10 anexos por vez");
+      return anexos.map((a) => {
+        if (!a || !/^[0-9a-f]{64}$/.test(a.sha256 || "")) throw new Recusa(422, "anexo sem SHA-256");
+        if (!TIPOS_ANEXO.test(a.tipo || "")) throw new Recusa(415, "tipo de anexo não aceito: " + (a.tipo || "?"));
+        if (!(a.tamanho > 0 && a.tamanho <= MAX_ANEXO)) throw new Recusa(413, "anexo vazio ou acima de 25 MB");
+        return { sha256: a.sha256, nome: String(a.nome || "anexo").slice(0, 120), tipo: a.tipo, tamanho: a.tamanho, print: !!a.print };
+      });
+    }
+    function conversar(u, p, texto, anexos = []) {
       exigir(u, p, "conversar");
-      if (!String(texto || "").trim()) throw new Recusa(422, "mensagem vazia");
-      const c = { id: "c" + (++s.seq), projeto: p, usuario: u, de: u, texto: String(texto).slice(0, 4000), em: agora() };
+      const ax = validarAnexos(anexos);
+      if (!String(texto || "").trim() && !ax.length) throw new Recusa(422, "mensagem vazia");
+      const c = { id: "c" + (++s.seq), projeto: p, usuario: u, de: u, texto: String(texto || "").slice(0, 4000), anexos: ax, em: agora() };
       s.conversas.push(c); registrar(u, "conversa", { projeto: p, id: c.id });
       return c;
     }
@@ -155,8 +169,9 @@
     const conversaDe = (u, p) => { exigir(u, p, "ver"); return s.conversas.filter((c) => c.projeto === p && c.usuario === u); };
 
     // ---------- demanda ----------
-    function criarDemanda(u, p, { pedido_id, titulo, descricao, criterios = [], prioridade = "media" }) {
+    function criarDemanda(u, p, { pedido_id, titulo, descricao, criterios = [], prioridade = "media", anexos = [] }) {
       exigir(u, p, "criar_demanda");
+      const ax = validarAnexos(anexos);
       if (!/^ped-[a-z0-9]{6,40}$/.test(pedido_id || "")) throw new Recusa(422, "pedido_id inválido");
       if (!String(titulo || "").trim() || !String(descricao || "").trim()) throw new Recusa(422, "título e descrição são obrigatórios");
       if (!["baixa", "media", "alta", "critica"].includes(prioridade)) throw new Recusa(422, "prioridade inválida");
@@ -167,7 +182,8 @@
       }
       const t = { id: "DEM-" + String(s.trabalhos.length + 1).padStart(4, "0"), pedido_id, projeto: p, autor: u, titulo, descricao,
         criterios: criterios.filter(Boolean).slice(0, 20), prioridade, estado: "rascunho", ciclo: 0, ordens: [], entregas: [],
-        pareceres: [], testes: [], correcoes: [], aprovacao: null, custo: { acionamentos: 0, revisoes: 0, reais: 0 },
+        pareceres: [], testes: [], correcoes: [], aprovacao: null, anexos: ax.map((a) => ({ ...a, por: u, em: agora() })),
+        protocolo: `${(projeto(p).codigo || p).toUpperCase()}-${s.relogio.slice(0, 10).replace(/-/g, "")}-${String(s.trabalhos.length + 1).padStart(4, "0")}`, custo: { acionamentos: 0, revisoes: 0, reais: 0 },
         criado_em: agora(), atualizado_em: agora(), historico: [] };
       s.trabalhos.push(t); registrar(u, "demanda_criada", { trabalho: t.id, projeto: p });
       return { trabalho: t, ja_existia: false };
@@ -250,11 +266,12 @@
       if (passou) mover(t, "testada", u, { commit });
       else { t.correcoes.push({ por: u, texto: itens.filter((i) => !i.ok).map((i) => i.criterio + ": " + (i.obs || "falhou")).join("; "), ciclo: t.ciclo, em: agora() }); mover(t, "correcao_solicitada", u, { commit }); }
     }
-    function pedirCorrecao(u, id, texto) {
+    function pedirCorrecao(u, id, texto, anexos = []) {
       const t = trabalho(id); exigir(u, t.projeto, "pedir_correcao");
+      const ax = validarAnexos(anexos);
       if (!String(texto || "").trim()) throw new Recusa(422, "descreva a correção");
       if (!["aguardando_teste", "testada", "em_revisao"].includes(t.estado)) throw new Recusa(409, "não há entrega para corrigir");
-      t.correcoes.push({ por: u, texto, ciclo: t.ciclo, em: agora() }); mover(t, "correcao_solicitada", u, { texto });
+      t.correcoes.push({ por: u, texto, ciclo: t.ciclo, em: agora(), anexos: ax }); mover(t, "correcao_solicitada", u, { texto });
     }
     function prepararNovoCiclo(u, id) { const t = trabalho(id); exigir(u, t.projeto, "preparar_ordem"); mover(t, "pronta_para_ordem", u, { ciclo_seguinte: t.ciclo + 1 }); }
     // ---------- aprovação (passkey presa ao commit; publicar continua travado) ----------
@@ -277,6 +294,52 @@
     }
     function publicar(u, id) { const t = trabalho(id); exigir(u, t.projeto, "aprovar"); throw new Recusa(423, "publicação bloqueada nesta fase (PUBLICACAO_LIGADA = false)"); }
     function cancelar(u, id, motivo) { const t = trabalho(id); exigir(u, t.projeto, "cancelar"); mover(t, "cancelada", u, { motivo }); }
+
+    function anexar(u, id, anexos) {
+      const t = trabalho(id); if (!t) throw new Recusa(404, "demanda inexistente");
+      exigir(u, t.projeto, "conversar");
+      const ax = validarAnexos(anexos);
+      ax.forEach((a) => { if (!t.anexos.some((x) => x.sha256 === a.sha256)) t.anexos.push({ ...a, por: u, em: agora() }); });
+      registrar(u, "anexo", { trabalho: t.id, projeto: t.projeto, n: ax.length });
+      return t.anexos;
+    }
+
+    // ---------- entrada única com chave de idempotência (fila de saída do cliente) ----------
+    // O cliente guarda a ação com uma chave e reenvia depois de queda ou recarga; a mesma chave devolve o mesmo resultado
+    // e nunca executa duas vezes. Recusas também ficam guardadas: reenviar não muda a resposta.
+    const ACOES = { conversar: (u, a) => conversar(u, a.projeto, a.texto, a.anexos || []),
+      criarDemanda: (u, a) => criarDemanda(u, a.projeto, a),
+      enviarDemanda: (u, a) => enviarDemanda(u, a.id),
+      criarEEnviar: (u, a) => { const r = criarDemanda(u, a.projeto, a); if (r.trabalho.estado === "rascunho") enviarDemanda(u, r.trabalho.id); return r; },
+      anexar: (u, a) => anexar(u, a.id, a.anexos),
+      emitirOrdem: (u, a) => emitirOrdem(u, a.id, a),
+      registrarTeste: (u, a) => registrarTeste(u, a.id, a),
+      pedirCorrecao: (u, a) => pedirCorrecao(u, a.id, a.texto, a.anexos || []),
+      prepararNovoCiclo: (u, a) => prepararNovoCiclo(u, a.id),
+      aprovar: (u, a) => aprovar(u, a.id, a),
+      cancelar: (u, a) => cancelar(u, a.id, a.motivo) };
+    s.processadas = s.processadas || {};
+    function aplicar(u, chave, acao, args = {}) {
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(chave || "")) throw new Recusa(422, "chave de idempotência inválida");
+      const ja = s.processadas[chave];
+      if (ja) {
+        if (ja.u !== u || ja.acao !== acao) throw new Recusa(409, "chave já usada por outra ação");
+        return { ...ja.resposta, repetida: true };
+      }
+      if (!ACOES[acao]) throw new Recusa(400, "ação desconhecida: " + acao);
+      let resposta;
+      try {
+        const r = ACOES[acao](u, args) || {};
+        const t = r.trabalho || (r.estado && r.id ? r : null);
+        resposta = { ok: true, id: (r.trabalho && r.trabalho.id) || r.id || null, estado: t ? t.estado : null, ja_existia: !!r.ja_existia };
+      } catch (e) {
+        if (!(e instanceof Recusa)) throw e;
+        if (e.codigo === 401) throw e;                    // sem sessão: não consome a chave, o cliente reenvia depois do login
+        resposta = { ok: false, codigo: e.codigo, motivo: e.motivo };
+      }
+      s.processadas[chave] = { u, acao, em: agora(), resposta };
+      return { ...resposta, repetida: false };
+    }
 
     // ---------- leitura isolada ----------
     function trabalhosDe(u, filtro = {}) {
@@ -302,7 +365,8 @@
 
     return { estado: s, entrar, sair, projetosDe, papel, conversar, respostaJoana, conversaDe, criarDemanda, enviarDemanda, joanaAnalisa,
       joanaConclui, emitirOrdem, agenteInicia, agenteEntrega, agenteImpede, parecerD3, registrarTeste, pedirCorrecao, prepararNovoCiclo,
-      podeAprovar, aprovar, publicar, cancelar, trabalhosDe, custos, etapaAtual, conferirCadeia, avancarRelogio, trabalho, ordem, exigir };
+      podeAprovar, aprovar, publicar, cancelar, trabalhosDe, custos, etapaAtual, conferirCadeia, avancarRelogio, trabalho, ordem, exigir,
+      anexar, aplicar, ACOES: Object.keys(ACOES) };
   }
 
   const API = { criarEstudio, Recusa, PAPEIS, PODE, ESTADOS, ROTULO, ETAPAS, PUBLICACAO_LIGADA, MAX_USUARIOS_ATIVOS };

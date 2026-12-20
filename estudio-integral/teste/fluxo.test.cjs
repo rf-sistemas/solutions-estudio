@@ -126,12 +126,13 @@ test("F14 leitura não cria, não envia, não testa; usuário desativado e sem s
   recusa(() => e.entrar("func10"), 403);
   recusa(() => e.criarDemanda("func09", "rh", { pedido_id: "ped-sems0001", titulo: "x", descricao: "y" }), 401);
 });
-test("F15 limite de 10 pessoas conectadas ao mesmo tempo", () => {
+test("F15 limite de 10 funcionários + o Renato conectados ao mesmo tempo", () => {
   const e = F.criarEstudio(SEMENTE);
-  ["renato", "func01", "func02", "func03", "func04", "func05", "func06", "func07", "func08", "func09"].forEach((u) => e.entrar(u));
+  e.estado.usuarios.push({ id: "func11", nome: "Extra", ativo: true }, { id: "func12", nome: "Extra 2", ativo: true });
+  ["renato", "func01", "func02", "func03", "func04", "func05", "func06", "func07", "func08", "func09", "func11"].forEach((u) => e.entrar(u));
   e.sair("func09"); e.entrar("func09");                                 // sair libera a vaga
-  e.estado.usuarios.push({ id: "func11", nome: "Extra", ativo: true });
-  recusa(() => e.entrar("func11"), 429);
+  assert.equal(F.MAX_USUARIOS_ATIVOS, 11);
+  recusa(() => e.entrar("func12"), 429);
 });
 test("F16 transições impossíveis são recusadas (não pula etapa)", () => {
   const e = novo(); const t = demanda(e);

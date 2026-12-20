@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento — versão integrada (ambiente isolado)">
+<meta name="rf-versao" content="10-integrada-d20">
+<meta name="rf-data" content="2026-12-20">
+<meta name="rf-cliente" content="RF Sistemas (uso interno)">
+<title>Solutions · Estúdio de Desenvolvimento — versão integrada (dados fictícios)</title>
+<link rel="icon" href="../marca/simbolo.png">
+<link rel="stylesheet" href="sol-v10.css">
+<link rel="stylesheet" href="integrado.css">
+</head>
+<body class="semdev">
+<div class="login" id="login" style="display:none">
+  <div class="box">
+    <img src="../marca/solutions.png" alt="Solutions" onerror="this.style.display='none'">
+    <div style="font-weight:700;color:var(--marinho)">Estúdio de Desenvolvimento</div>
+    <div style="font-size:13px;color:var(--cinza);margin-top:6px">Ambiente isolado com pessoas fictícias. Na versão real cada pessoa entra com o próprio usuário e senha.</div>
+    <div class="lista" id="lPessoas"></div>
+    <div class="erro" id="lErro"></div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <button class="burg" id="btMenu" title="Mostrar ou recolher o menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <img class="simb" src="../marca/simbolo.png" alt="" onerror="this.style.display='none'">
+    <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO DE DESENVOLVIMENTO</span></div>
+    <div class="local" id="local">Início</div>
+    <label class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" type="search" placeholder="Pesquisar demandas e protocolos…"></label>
+    <span class="proto" title="Ambiente isolado: servidor simulado no próprio navegador, sem rede, sem banco real">Ambiente isolado</span>
+    <button class="tbtn rede" id="btRede" title="Simula a queda da internet NESTA tela (o trabalho continua guardado)"><span class="txt">Internet</span></button>
+    <button class="tbtn" id="btCheia" title="Tela cheia (computador e tablet)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="txt">Tela cheia</span></button>
+    <div class="motor" id="motorSt" title="Fila de saída: ações guardadas neste aparelho esperando envio"><i></i><span>Sincronizado</span></div>
+    <button class="av" id="avatar" title="Trocar de pessoa">—</button>
+  </header>
+  <nav class="lado" id="lado">
+    <div class="rolo">
+      <div class="grupo"><span>Meus projetos</span></div>
+      <div id="listaProj"></div>
+      <div class="grupo"><span>Trabalho</span></div>
+      <div id="menuGestao"></div>
+    </div>
+    <div class="pe" id="selo">SOL v10 · versão integrada (isolada)</div>
+  </nav>
+  <div class="veu" id="veu"></div>
+  <main class="conteudo" id="conteudo"></main>
+</div>
+<div class="janela" id="janela"><div class="box" id="jbox"></div></div>
+<div class="aviso" id="aviso"></div>
+<input type="file" id="fArquivo" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain">
+<input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGaleria" accept="image/*" multiple hidden>
+
+<script src="dados-10.js"></script>
+<script src="../estudio-integral/prototipo/fluxo-core.js"></script>
+<script src="canal-joana.js"></script>
+<script src="servidor-simulado.js"></script>
+<script src="cliente-estudio.js"></script>
+<script src="encaixe-d7.js"></script>
+<script src="encaixe-d6.js"></script>
+<script src="estudio-integrado.js"></script>
+</body>
+</html>

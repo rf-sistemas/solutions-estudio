@@ -1,0 +1,17 @@
+PEGA    M01 — emitir ordem sem passkey
+PEGA    M02 — qualquer papel emite ordem
+PEGA    M03 — aprovar sem parecer do mesmo commit
+PEGA    M04 — aprovar sem teste humano
+PEGA    M05 — publicação liberada
+PEGA    M06 — sem isolamento por projeto
+PEGA    M07 — pedido_id repetido cria outra
+PEGA    M08 — fila sem exclusão mútua
+PEGA    M09 — teto do projeto ignorado
+PEGA    M10 — parecer de qualquer ator
+PEGA    M11 — entrega sem testes aceita
+PEGA    M12 — sem limite de 10 conectados
+PEGA    M13 — recusa sem registro
+PEGA    M14 — cadeia sem conferir o hash
+PEGA    M15 — agente sem escopo no projeto
+PEGA    M16 — leitura pode conversar
+16/16 mutações pegas

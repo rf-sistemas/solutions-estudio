@@ -104,7 +104,7 @@ Imagens em `estudio-integral/imagens/` (01 a 06).
 | **Conversas** | `mensagens` ganha `pessoa`; cada conversa pertence a (projeto, pessoa) e pode ser compartilhada com o projeto. Nada cruza projeto. |
 | **Histórico e responsabilidades** | Cada ação registra quem fez, quando e o estado de antes e depois, em cadeia de hash (como `pts_hml.eventos` e o `fila-core.mjs`). Recusas também. |
 | **Custos** | Cada ordem soma acionamentos à demanda, ao projeto e ao autor. Teto por projeto recusa a ordem que estoura. Teto financeiro US$ 0 até decisão contrária. |
-| **Concorrência** | Até 10 sessões abertas (o protótipo recusa a 11ª). O limite real não é de pessoas, é de **agentes**: fila por agente, uma sessão por vez (SEW4K2EM). |
+| **Concorrência** | Até 11 sessões abertas: 10 funcionários + o Renato (2ª missão; antes eram 10). O protótipo recusa a 12ª. O limite real não é de pessoas, é de **agentes**: fila por agente, uma sessão por vez (SEW4K2EM). |
 | **Ordens** | O Estúdio **prepara** a ordem; a assinatura e a janela continuam na Central (Maestro), sem mudança. |
 | **Capacidade** | Pelo DEV102, o D1 sozinho atende ~1,5 trabalho/h com ~82% de conclusão em 8 h. Dez pessoas exigem mais executores, prioridade por projeto e cota por pessoa. Dimensionar no laboratório antes de abrir para todos. |
 
