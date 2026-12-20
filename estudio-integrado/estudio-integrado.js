@@ -9,6 +9,10 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const QS = new URLSearchParams(location.search);
 const EMBUTIDO = QS.get("embutido") === "1";
 const F = window.FluxoEstudio, CJ = window.CanalJoana;
+// canal verdadeiro do D4 em laboratório (Demanda nº 20 · integração do canal da Joana): só com ?canal=d4 (canal-d4/tela-canal.js)
+const TD4 = window.TelaCanalD4 && window.TelaCanalD4.ativo ? window.TelaCanalD4 : null;
+if (TD4) TD4.prepararSemente();
+const ARM = TD4 ? TD4.armazenamento : localStorage;   // no modo canal, fila, rascunhos e núcleo simulado ficam à parte ("d4:")
 const I = { // mesmos ícones da SOL v10
   painel: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   conversas: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -32,7 +36,7 @@ const ic = (n) => `<svg viewBox="0 0 24 24">${I[n] || I.mais}</svg>`;
 const hora = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 
 /* ---------- rede (real e simulada) e servidor ---------- */
-const SRV = ServidorSimulado.criarServidor();
+const SRV = ServidorSimulado.criarServidor(TD4 ? { armazenamento: ARM } : {});
 let U = EMBUTIDO ? QS.get("como") : sessionStorage.getItem("sol_integrado_eu");
 const chaveRede = () => "sol_integrado_rede_caida:" + (U || "-");
 const redeCaida = () => sessionStorage.getItem(chaveRede()) === "1";
@@ -44,8 +48,9 @@ async function chamar(fn) { // toda chamada ao "servidor" passa pela rede: sem r
   if (!online()) { const e = new Error("a conexão caiu durante o envio"); e.offline = true; throw e; }
   return fn();
 }
-const servidorRede = { aplicar: (u, k, a, args) => chamar(() => SRV.aplicar(u, k, a, args)) };
-const CL = ClienteEstudio.criarCliente({ servidor: servidorRede, armazenamento: localStorage, online, aoMudar: (tipo, x) => aoMudarFila(tipo, x) });
+const servidorNucleo = { aplicar: (u, k, a, args) => chamar(() => SRV.aplicar(u, k, a, args)) };
+const servidorRede = TD4 ? TD4.servidor(servidorNucleo) : servidorNucleo;   // modo canal: conversa, vínculo e correção vão ao D4
+const CL = ClienteEstudio.criarCliente({ servidor: servidorRede, armazenamento: ARM, online, aoMudar: (tipo, x) => aoMudarFila(tipo, x) });
 const AX = ClienteEstudio.Anexos;
 
 /* ---------- estado da tela ---------- */
@@ -53,7 +58,7 @@ let VIS = null;          // visão que o servidor deu desta pessoa (guardada tam
 let V = { vista: "inicio", projeto: null, trabalho: null, aba: "demanda", disp: "computador" };
 const guardaV = () => sessionStorage.setItem("sol_integrado_v:" + U, JSON.stringify(V));
 const lerV = () => { try { Object.assign(V, JSON.parse(sessionStorage.getItem("sol_integrado_v:" + U) || "{}")); } catch (_) {} };
-const visaoGuardada = () => { try { return JSON.parse(localStorage.getItem("sol_integrado_visao:" + U) || "null"); } catch (_) { return null; } };
+const visaoGuardada = () => { try { return JSON.parse(ARM.getItem("sol_integrado_visao:" + U) || "null"); } catch (_) { return null; } };
 const trabalho = (id) => VIS?.trabalhos.find((t) => t.id === id);
 const projetoDe = (id) => VIS?.projetos.find((p) => p.id === id);
 const papel = (p) => projetoDe(p)?.papel || null;
@@ -78,13 +83,14 @@ async function telaLogin() {
 }
 async function entrar(u) {
   U = u; if (!EMBUTIDO) sessionStorage.setItem("sol_integrado_eu", u);
-  try { VIS = await chamar(() => SRV.entrar(u)); localStorage.setItem("sol_integrado_visao:" + U, JSON.stringify(VIS)); }
+  try { VIS = await chamar(() => SRV.entrar(u)); ARM.setItem("sol_integrado_visao:" + U, JSON.stringify(VIS)); }
   catch (e) { if (e.offline && (VIS = visaoGuardada())) aviso("Sem internet: abrindo o que estava guardado neste aparelho."); else { $("lErro").textContent = e.offline ? "Sem internet e nada guardado neste aparelho para esta pessoa." : (e.motivo || e.message); return; } }
   $("login").style.display = "none"; lerV();
   if (QS.get("projeto") && !V.projeto) V = Object.assign(V, { vista: "projeto", projeto: QS.get("projeto") });
   if (EMBUTIDO) V = Object.assign(V, { vista: "projeto", projeto: QS.get("projeto") || VIS.projetos[0]?.id });
   EncaixeD7.carregar(u).then(() => { if (V.vista === "config") montar(); });
   EncaixeD6.carregar().then((s) => { if (s.carregado) ligarPonteD6(); if (V.vista === "config") montar(); });
+  if (TD4) TD4.aoEntrar();
   montar(); CL.esvaziar(U).then(atualizar);
 }
 $("avatar").onclick = async () => { if (!U) return; try { await chamar(() => SRV.sair(U)); } catch (_) {} sessionStorage.removeItem("sol_integrado_eu"); U = null; VIS = null; telaLogin(); };
@@ -104,6 +110,7 @@ function estadoRede() {
 }
 function aoMudarFila(tipo, x) {
   estadoRede();
+  if (TD4) TD4.aoMudarFila(tipo, x);
   if (tipo === "resposta" && x.resposta && x.resposta.ok === false) aviso(`Recusado (${x.resposta.codigo}): ${x.resposta.motivo}`, 5200);
   if (tipo === "resposta" && x.item.acao === "criarEEnviar" && x.resposta.ok) aviso(x.resposta.ja_existia || x.resposta.repetida ? "Esta demanda já estava registrada (sem duplicar)." : "Demanda registrada e enviada à Joana.");
 }
@@ -114,24 +121,25 @@ async function atualizar() {
   if (!U) return;
   try {
     const v = await chamar(() => SRV.ler(U)); const j = JSON.stringify(v);
-    localStorage.setItem("sol_integrado_visao:" + U, j);
+    ARM.setItem("sol_integrado_visao:" + U, j);
     if (j !== ultimaVisao) { ultimaVisao = j; VIS = v; redesenhar(); }
   } catch (e) { if (e.codigo === 401) { try { VIS = await chamar(() => SRV.entrar(U)); } catch (_) {} } }
   estadoRede();
 }
 setInterval(() => { if (U && online()) CL.esvaziar(U).then(atualizar); }, 1500);
-window.addEventListener("storage", (e) => { if (e.key === SRV.CHAVE && U && online()) atualizar(); });
+window.addEventListener("storage", (e) => { if (e.key === (TD4 ? "d4:" : "") + SRV.CHAVE && U && online()) atualizar(); });
 
 /* ---------- menu ---------- */
 const MENU = [["inicio", "Início", "painel"], ["demandas", "Demandas e protocolos", "conversas"], ["acompanhar", "Acompanhar", "dev"], ["aprovacoes", "Aprovações", "aprovacoes"],
-  ["equipe", "Equipe e permissões", "equipe"], ["custos", "Custos", "custos"], ["historico", "Histórico", "auditoria"], ["simulacao", "Simulação · 10 pessoas", "testes"], ["config", "Encaixes e configurações", "config"]];
+  ["equipe", "Equipe e permissões", "equipe"], ["custos", "Custos", "custos"], ["historico", "Histórico", "auditoria"], ["simulacao", "Simulação · 10 pessoas", "testes"],
+  ["laboratorio", "Laboratório do canal (D4)", "testes"], ["config", "Encaixes e configurações", "config"]];
 function desenharMenu() {
   if (!VIS) return;
   $("listaProj").innerHTML = VIS.projetos.map((p) => `<button class="item ${V.vista === "projeto" && V.projeto === p.id ? "at" : ""}" data-p="${esc(p.id)}" title="${esc(p.nome)}"><div class="pi" style="background:${esc(p.cor)}">${esc(p.sigla)}</div><div class="txt">${esc(p.nome)}<small>${esc(p.codigo)} · ${esc(p.papel)}</small></div></button>`).join("") || `<div class="vazio">Nenhum projeto liberado.</div>`;
   const ts = VIS.trabalhos, ehR = U === "renato";
   const n = { aprovacoes: ehR ? ts.filter((t) => ["pronta_para_ordem", "testada"].includes(t.estado)).length : 0, acompanhar: ts.filter((t) => ["ordem_emitida", "em_execucao", "em_revisao"].includes(t.estado)).length,
     inicio: ts.filter((t) => precisaDeMim(t)).length };
-  $("menuGestao").innerHTML = MENU.filter(([k]) => (k !== "custos" || VIS.custos.length) && (k !== "simulacao" || ehR)).map(([k, t, i]) => `<button class="item ${V.vista === k ? "at" : ""}" data-v="${k}" title="${t}">${ic(i)}<span class="txt">${t}</span>${n[k] ? `<span class="n ${k !== "acompanhar" ? "alerta" : ""}">${n[k]}</span>` : ""}</button>`).join("");
+  $("menuGestao").innerHTML = MENU.filter(([k]) => (k !== "custos" || VIS.custos.length) && (k !== "simulacao" || (ehR && !TD4)) && (k !== "laboratorio" || TD4)).map(([k, t, i]) => `<button class="item ${V.vista === k ? "at" : ""}" data-v="${k}" title="${t}">${ic(i)}<span class="txt">${t}</span>${n[k] ? `<span class="n ${k !== "acompanhar" ? "alerta" : ""}">${n[k]}</span>` : ""}</button>`).join("");
   $("listaProj").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => ir("projeto", { projeto: b.dataset.p, trabalho: null })));
   $("menuGestao").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => ir(b.dataset.v)));
 }
@@ -158,7 +166,9 @@ function redesenhar() { // depois de novidades do servidor: não recria o compos
 
 /* ---------- vistas de gestão ---------- */
 const VISTAS = {};
-const sec = (h) => `<section class="vista"><div class="faixa" id="faixaRede" style="display:none;margin:-18px -18px 14px"></div>${h}</section>`;
+// as vistas de gestão ficam numa coluna "chatcol": os painéis do D7 (estudio-paineis.js) só conhecem menu, conversa e prévia; sem
+// essa coluna, em tela larga, eles davam a largura inteira ao menu ("só o menu à vista") e a vista ficava com 0 px
+const sec = (h) => `<div class="chatcol gestao"><section class="vista"><div class="faixa" id="faixaRede" style="display:none;margin:-18px -18px 14px"></div>${h}</section></div>`;
 function lista(ts) {
   return ts.map((t) => `<div class="ver" style="cursor:pointer" data-t="${esc(t.id)}"><span><span class="protocolo">${esc(t.protocolo || t.id)}</span> ${esc(t.titulo)}<br><small style="color:var(--cinza)">${esc(projetoDe(t.projeto)?.nome)} · ${esc(nomeDe(t.autor))} · ciclo ${t.ciclo}</small></span>${selo(t)}</div>`).join("");
 }
@@ -222,9 +232,11 @@ VISTAS.config = (c) => {
       ${s7.erro ? `<div class="dep">${esc(s7.erro)}</div>` : ""}<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Integração definitiva só depois da aprovação visual do Renato.</div></div>
     <div class="card"><h3>Marcação e prévia · D6 (${EncaixeD6.D6.commit})</h3><div class="ver"><span>Lugar reservado</span><span class="selo ok">aba Prévia</span></div><div class="ver"><span>Ferramentas do D6 nesta tela (?d6=1)</span><span class="selo ${EncaixeD6.situacao.carregado ? "ok" : ""}">${EncaixeD6.situacao.carregado ? "carregadas" : EncaixeD6.situacao.pedido ? "não encontradas" : "não"}</span></div><div class="ver"><span>Plano de ações (adaptador do D6)</span><span class="selo">${EncaixeD6.LIGADO ? "ligado" : "desligado"}</span></div>
       <div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Formato ${esc(EncaixeD6.D6.formato)}. Aprovação visual nunca vira aprovação do commit nem publicação.</div></div>
-    <div class="card"><h3>Canal da Joana · D4</h3><div class="ver"><span>Contrato</span><code>${esc(CJ.CONTRATO.versao)}</code></div><div class="ver"><span>Adaptador nesta tela</span><span class="selo">simulado</span></div>
-      <div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Estados previstos: ${Object.values(CJ.ESTADOS_CANAL).map((x) => esc(x.rotulo)).join(" · ")}.</div></div></div>`);
+    ${TD4 ? TD4.cardConfig() : `<div class="card"><h3>Canal da Joana · D4</h3><div class="ver"><span>Contrato</span><code>${esc(CJ.CONTRATO.versao)}</code></div><div class="ver"><span>Adaptador nesta tela</span><span class="selo">simulado</span></div>
+      <div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Estados previstos: ${Object.values(CJ.ESTADOS_CANAL).map((x) => esc(x.rotulo)).join(" · ")}. Canal verdadeiro do D4: abra com ?canal=d4.</div></div>`}</div>`);
 };
+
+VISTAS.laboratorio = (c) => (TD4 ? TD4.vista(c) : VISTAS.inicio(c));
 
 /* ---------- projeto: conversa com a Joana + painel do trabalho ---------- */
 VISTAS.projeto = (c) => {
@@ -244,11 +256,11 @@ VISTAS.projeto = (c) => {
           <button class="ferr" id="tCam" title="Foto pela câmera">${ic("camera")}</button>
           <button class="ferr" id="tGal" title="Imagem da galeria">${ic("galeria")}</button>
           <button class="ferr" id="tPrint" title="Colar print da área de transferência">${ic("print")}</button>
-          <span class="canal"><span class="selo ${canal.cor}">${esc(canal.rotulo)}</span></span>
+          ${TD4 ? TD4.seloCanal() : `<span class="canal"><span class="selo ${canal.cor}">${esc(canal.rotulo)}</span></span>`}
           <button class="enviar" id="btEnv" ${podeConv ? "" : "disabled"}>${ic("enviar")}<span>Enviar</span></button>
         </div></div>
-        <div class="aviso-ia">${esc(canal.nota)} O que você digita fica guardado neste aparelho, mesmo se a internet cair ou a página recarregar.</div></div></div>
-    <aside class="devp" id="devp"><div class="abas" id="abas">${[["demanda", "Demanda"], ["previa", "Prévia"], ["correcoes", "Correções"], ["teste", "Teste"], ["aprovacao", "Aprovação"], ["lista", "Todas"]].map(([k, t]) => `<button data-a="${k}" class="${V.aba === k ? "at" : ""}">${t}</button>`).join("")}<button data-a="fechar" title="Fechar o painel">✕</button></div><div class="devc" id="devc"></div></aside></div>`;
+        <div class="aviso-ia">${esc(TD4 ? TD4.notaCanal() : canal.nota)} O que você digita fica guardado neste aparelho, mesmo se a internet cair ou a página recarregar.</div></div></div>
+    <aside class="devp" id="devp"><div class="abas" id="abas">${[...(TD4 ? [["joana", "Joana · DEM"]] : []), ["demanda", "Demanda"], ["previa", "Prévia"], ["correcoes", "Correções"], ["teste", "Teste"], ["aprovacao", "Aprovação"], ["lista", "Todas"]].map(([k, t]) => `<button data-a="${k}" class="${V.aba === k ? "at" : ""}">${t}</button>`).join("")}<button data-a="fechar" title="Fechar o painel">✕</button></div><div class="devc" id="devc"></div></aside></div>`;
   $("btDev").onclick = () => { document.body.classList.toggle("semdev"); desenharAba(); };
   $("btNovaDem").onclick = () => formDemanda({});
   $("abas").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (b.dataset.a === "fechar") { document.body.classList.add("semdev"); return; } V.aba = b.dataset.a; guardaV(); $("abas").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); desenharAba(); }));
@@ -270,6 +282,7 @@ const etapaDe = (t) => ({ rascunho: "demanda", enviada: "conversa", em_analise: 
 
 /* conversa: mensagens do servidor + as que estão na fila de saída deste aparelho */
 function desenharFio() {
+  if (TD4) return TD4.desenharFio();
   const fio = $("fio"); if (!fio) return;
   const msgs = VIS.conversas.filter((m) => m.projeto === V.projeto);
   const respondidas = new Set(msgs.filter((m) => m.responde).map((m) => m.responde));
@@ -349,7 +362,7 @@ function formDemanda(x) {
   const salvo = JSON.parse(localStorage.getItem(chaveForm) || "null");
   // demanda vinda de uma proposta da Joana: o identificador é derivado da proposta, então reclicar não cria outra
   const pedidoNovo = x.de ? pedidoDe(U + "|" + x.de) : "ped-" + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const f = salvo || { pedido_id: pedidoNovo, titulo: x.titulo || "", descricao: x.descricao || "", criterios: x.criterios || [], prioridade: "media", anexos: x.anexos || [] };
+  const f = salvo || { pedido_id: pedidoNovo, titulo: x.titulo || "", descricao: x.descricao || "", criterios: x.criterios || [], prioridade: "media", anexos: x.anexos || [], ...(x.dem ? { dem: x.dem } : {}) };
   janela(`<h3>Enviar demanda · ${esc(projetoDe(pid).nome)}</h3>
     <label class="campo">Título<input id="dTit" maxlength="120" value="${esc(f.titulo)}"></label>
     <label class="campo" style="margin-top:8px">O que precisa<textarea id="dDesc">${esc(f.descricao)}</textarea></label>
@@ -371,6 +384,7 @@ function formDemanda(x) {
 function desenharAba() {
   const d = $("devc"); if (!d) return;
   const ts = VIS.trabalhos.filter((t) => t.projeto === V.projeto), t = trabalhoAtual();
+  if (TD4 && V.aba === "joana") return TD4.abaJoana(d);
   if (V.aba === "lista" || !t) { d.innerHTML = `<div class="card"><h3>Demandas deste projeto</h3>${lista(ts) || `<div class="vazio">Nenhuma demanda ainda. Converse com a Joana ou use “Demanda”.</div>`}${linkSistema()}</div>`; d.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { V.trabalho = b.dataset.t; V.aba = "demanda"; guardaV(); desenharAba(); desenharCabecalho(); $("abas").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === "demanda")); })); return; }
   ({ demanda: abaDemanda, previa: abaPrevia, correcoes: abaCorrecoes, teste: abaTeste, aprovacao: abaAprovacao }[V.aba] || abaDemanda)(d, t);
 }
@@ -382,7 +396,7 @@ function abaDemanda(d, t) {
     <div style="font-size:12.5px;color:var(--cinza)">Autor: ${esc(nomeDe(t.autor))} · prioridade ${esc(t.prioridade)} · ${t.anexos.length} anexo(s)${ult ? ` · ordem <code>${esc(ult.id)}</code> para ${esc(nomeDe(ult.agente))}` : ""}</div>
     <h3 style="margin-top:14px">Critérios de aceite</h3>${t.criterios.map((x) => `<div class="ver"><span>${esc(x)}</span></div>`).join("")}
     ${t.anexos.length ? `<h3 style="margin-top:14px">Anexos e prints</h3><div class="anx" style="display:flex;gap:6px;flex-wrap:wrap">${t.anexos.map((a) => `<span class="chip" data-ax="${esc(a.sha256)}">${a.tipo.startsWith("image/") ? `<img data-mini="${esc(a.sha256)}" alt="">` : ic("clipe")}<span>${esc(a.nome)}</span></span>`).join("")}</div>` : ""}
-    <div class="acoes" style="margin-top:12px">${acoesDe(t)}</div></div>
+    <div class="acoes" style="margin-top:12px">${acoesDe(t)}</div></div>${TD4 ? TD4.cardTrabalho(t) : ""}
     <div class="card" style="margin-top:12px"><h3>Linha do tempo</h3><div class="tl">${t.historico.slice().reverse().map((h) => `<div>${hora(h.em)} · <b>${esc(nomeDe(h.por))}</b>: ${esc(F.ROTULO[h.de])} → ${esc(F.ROTULO[h.para])}${h.nota ? " · " + esc(h.nota) : ""}${h.texto ? " · " + esc(h.texto) : ""}</div>`).join("") || "<div>Criada.</div>"}</div></div>`;
   ligarAcoes(d, t); d.querySelectorAll("[data-ax]").forEach((b) => (b.onclick = () => verAnexo(b.dataset.ax))); miniaturas(d);
 }
@@ -447,6 +461,7 @@ function ligarPonteD6() {
   window.bolha = (_quem, texto) => {
     const el = document.createElement("div"); el.className = "m c"; el.textContent = texto; ($("fio") || document.body).appendChild(el);
     const pid = V.projeto;
+    if (TD4 && TD4.anexosD6()) return el;   // modo canal: o D6 manda em seguida o pacote sol.anexos-d6/1 (d6:anexos/captura:anexos), que vai inteiro, com áudio
     setTimeout(async () => {
       if (!pid || !pode("conversar", pid)) return;
       const hashes = [...el.querySelectorAll(".d6-sel, .cap-sel")].map((x) => x.textContent.trim()).filter(Boolean);
@@ -620,6 +635,7 @@ window.addEventListener("message", async (ev) => {
 
 /* ---------- início ---------- */
 (async () => {
+  if (QS.get("novo") === "1" && !EMBUTIDO && TD4) await TD4.zerar();
   if (QS.get("novo") === "1" && !EMBUTIDO) { await SRV.reiniciar(); Object.keys(localStorage).filter((k) => k.startsWith("sol_integrado_")).forEach((k) => localStorage.removeItem(k)); Object.keys(sessionStorage).filter((k) => k.startsWith("sol_integrado_")).forEach((k) => sessionStorage.removeItem(k)); U = null; }
   if (QS.get("como") && !EMBUTIDO) U = QS.get("como");
   if (QS.get("vista") && U) { lerV(); V.vista = QS.get("vista"); if (QS.get("projeto")) V.projeto = QS.get("projeto"); if (QS.get("aba")) V.aba = QS.get("aba"); if (QS.get("trabalho")) V.trabalho = QS.get("trabalho"); guardaV(); }

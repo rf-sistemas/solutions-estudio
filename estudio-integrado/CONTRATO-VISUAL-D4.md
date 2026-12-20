@@ -1,5 +1,7 @@
 # Contrato visual com o D4: conversa com a Joana dentro do Estúdio
 
+> **Atualização (integração do canal, G-8 do D5 @1dacd07):** o canal real é o do D4 @be0b5be, contrato `estudio.joana/2` 2.1.0 com o banco `estudio_joana/3`. O estado `ao_vivo` saiu (o canal é sempre `assincrono` ou `indisponivel`), `ligarTrabalho` entrou no contrato e a situação de cada pedido segue a tabela `SITUACAO_D4` de `canal-joana.js`. O “aprovado” da revisão aparece como informação (D3 @966e5eb). Integração em `canal-d4/LEIA-ME.md`. As linhas sobre `ao_vivo` abaixo ficam só como histórico.
+>
 > **Atualização (aprovação visual):** o D4 publicou o contrato do canal, `estudio.joana/1` (c047563), que prevalece. As diferenças e as adaptações estão em `COMPATIBILIDADE-V11-D6-D4.md` §3. Este documento fica como a camada de tela.
 
 Demanda nº 20, 2ª missão (D8). Versão do contrato: **`sol.canal-joana/1`**. Implementação de referência: `canal-joana.js`.

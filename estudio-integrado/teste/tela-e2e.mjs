@@ -14,7 +14,8 @@ const RAIZ = resolve(AQUI, "../..");
 const IMG = process.argv.includes("--imagens") ? resolve(process.argv[process.argv.indexOf("--imagens") + 1]) : null;
 const PREVIA = mkdtempSync(join(tmpdir(), "d20-previa-"));
 execFileSync("node", [join(RAIZ, "estudio-integrado/bin/montar-previa.mjs"), PREVIA], { stdio: "ignore" });
-const TIPOS = { ".webmanifest": "application/manifest+json", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json" };
+const TIPOS = { ".webmanifest": "application/manifest+json", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json",
+  ".wasm": "application/wasm", ".sql": "text/plain; charset=utf-8" };   // .mjs/.wasm/.sql: canal do D4 em laboratório (PGlite)
 const srv = createServer((q, r) => { const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)); const f = join(PREVIA, p); if (!f.startsWith(PREVIA) || !existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TIPOS[extname(f)] || "application/octet-stream" }); r.end(readFileSync(f)); });
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${srv.address().port}/estudio-integrado/index.html`;
@@ -193,7 +194,7 @@ try {
     ok(a.aprovadas === 10 && a.duplicados === 0 && a.cruzados === 0 && a.mensagensCruzadas === 0 && a.cadeia.ok && a.conectados === 11 && a.publicadas === 0, JSON.stringify(a));
     writeFileSync(join(RAIZ, "estudio-integrado/saidas/roteiro-10-pessoas.txt"), logTxt + "\n\nAUDITORIA FINAL\n" + JSON.stringify(a, null, 1) + "\n");
   });
-  await caso("E12 marcação do D6 (código definitivo @1922bd5; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
+  await caso("E12 marcação do D6 (@a5df514, sobre o código definitivo 1922bd5; ponte e adaptador iguais aos da e94c52e) com ?d6=1: aba do próprio D6 no painel; mensagem marcada vira mensagem da fila (sem duplicar); nada aprova nem publica", async () => {
     await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1", 2500);
     ok(await js(`return EncaixeD6.situacao.carregado && !!window.AdaptadorD8 && !!window.D6NoEstudio`), "D6 não carregou: " + await js(`return JSON.stringify(EncaixeD6.situacao)`));
     ok(await js(`return typeof EncaixeD6.traduzir === "undefined"`), "tradução própria ainda existe");
@@ -203,7 +204,7 @@ try {
     await ate(`return JSON.parse(localStorage.getItem("sol_integrado_servidor_v1")).conversas.some(c=>c.texto.includes("botão maior aqui") && c.texto.includes("sha256:"))`, "mensagem do D6 na conversa");
     const s = await srvEstado(); ok(s.conversas.filter((c) => c.texto.includes("botão maior aqui")).length === 1, "duplicou");
     ok(!s.trabalhos.some((t) => t.estado === "aprovada"), "aprovou");
-  });  await caso("E13 navegar e capturar (D6 @1922bd5): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica", async () => {
+  });  await caso("E13 navegar e capturar (D6 @a5df514): sistema aberto DENTRO do Estúdio e isolado; captura vai à marcação do D6 (CAP-0001, SHA-256 conferido); pedido com imagem vira mensagem com anexo; nada publica", async () => {
     await abrir("?novo=1&como=func01&vista=projeto&projeto=agenda&d6=1&aba=previa", 3000);
     ok(await js(`return EncaixeD6.situacao.captura && !!window.CapturaNoEstudio`), "ponte da captura não carregou");
     ok(await js(`return [...document.querySelectorAll("#abas button")].map(b=>b.dataset.a).join().startsWith("d6,cap")`), "abas do D6");
@@ -215,7 +216,7 @@ try {
     // A captura de aba não existe no Chrome sem interface (limite do D6): a imagem é um recorte real da tela do sistema aberto no Estúdio, tirado pelo próprio Chrome.
     const r = JSON.parse(await js(`const o=document.querySelector(".cap-quadro iframe"), a=o.getBoundingClientRect(), b=o.contentWindow.document.querySelector("iframe").getBoundingClientRect(); return JSON.stringify({x:a.x+b.x,y:a.y+b.y,width:Math.min(b.width,a.width),height:Math.min(b.height,a.height-b.y)})`));
     const RECORTE = Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 } })).result.data, "base64");
-    const png = "data:image/png;base64," + RECORTE.toString("base64"), h = "sha256:" + createHash("sha256").update(png).digest("hex");
+    const png = "data:image/png;base64," + RECORTE.toString("base64"), h = "sha256:" + createHash("sha256").update(RECORTE).digest("hex");   // D6 a5df514 (etapa 6): SHA-256 dos BYTES da imagem
     const caixa = [[8, 318], [140, 318], [140, 372], [8, 372], [8, 318]];
     const envia = (tipo, dados) => js(`const f=document.querySelector(".cap-quadro iframe"); window.dispatchEvent(new MessageEvent("message",{data:{origem:"sol-d6-captura",tipo:${JSON.stringify(tipo)},dados:${JSON.stringify(dados)}},origin:location.origin,source:f.contentWindow})); return 1`);
     await js(`document.querySelector(".d6-quadro iframe")||D6NoEstudio.abrir(); D6NoEstudio.fechar(); CapturaNoEstudio.abrir(); return 1`); await espera(1500);
@@ -241,7 +242,7 @@ try {
   const capPrint = async () => { const r = JSON.parse(await js(`const o=document.querySelector(".cap-quadro iframe"), a=o.getBoundingClientRect(), b=o.contentWindow.document.getElementById("sis").getBoundingClientRect(); return JSON.stringify({x:a.x+b.x,y:a.y+b.y,width:b.width,height:Math.min(b.height,a.height-b.y)})`));
     return Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 } })).result.data, "base64"); };
 
-  await caso("E14 D6 @1922bd5 no Estúdio: barra com Colar/Áudio/Pedido presa no painel; folha “Trazer o print”; print colado abre no recorte e vai inteiro para a marcação (CAP, SHA-256 conferido); pedido com print e áudio vira UMA mensagem com anexo; nada publica", async () => {
+  await caso("E14 D6 @a5df514 no Estúdio: barra com Colar/Áudio/Pedido presa no painel; folha “Trazer o print”; print colado abre no recorte e vai inteiro para a marcação (CAP, SHA-256 conferido); pedido com print e áudio vira UMA mensagem com anexo; nada publica", async () => {
     await abrirCaptura();
     // 3. barra móvel e ferramentas
     ok(await js(`${CAPW} return ["btColar","btAudioB","btPedidoB","btCapturar","btRegiao","btPrint"].every(i=>$c(i) && $c(i).getClientRects().length)`), "botões novos da barra");
@@ -257,7 +258,7 @@ try {
     ok(await js(`${CAPW} return W.SolCaptura.T.captura.largura>0 && W.SolCaptura.T.captura.metodo==="print"`), "imagem colada");
     await foto("12-print-colado-no-recorte");
     await js(`${CAPW} $c("mRegInteira").click(); return 1`);
-    const hEsperado = "sha256:" + createHash("sha256").update("data:image/png;base64," + b64).digest("hex");
+    const hEsperado = "sha256:" + createHash("sha256").update(PRINT).digest("hex");   // D6 a5df514: SHA-256 dos bytes
     await ate(`const w=document.querySelector(".d6-quadro iframe")?.contentWindow; if(!(w && w.SolD6)) return false; const k=Object.keys(w.SolD6.T.revs).filter(k=>k.startsWith("CAP-")).find(k=>JSON.stringify(w.SolD6.T.revs[k].estado).includes(${JSON.stringify(hEsperado)})); return !!k && document.body.classList.contains("d6-ativo")`, "print colado na marcação do D6 (revisão CAP com o SHA-256 do print)");
     // 4. pedido com anexos (print + áudio), enviado pelo botão do próprio D6
     await js(`CapturaNoEstudio.abrir(); return 1`); await espera(500);
@@ -273,7 +274,7 @@ try {
     await foto("13-pedido-com-print-na-conversa");
   });
 
-  await caso("E15 painéis do D7 (SOL v11) com a captura @1922bd5: tablet 800×1280 com toque e computador sem painéis (?paineis=0): aba, sistema isolado e barra inteiros na área", async () => {
+  await caso("E15 painéis do D7 (SOL v11) com a captura @a5df514: tablet 800×1280 com toque e computador sem painéis (?paineis=0): aba, sistema isolado e barra inteiros na área", async () => {
     for (const [w, h, q, nome] of [[800, 1280, "", "14-tablet-captura-com-paineis"], [1440, 900, "&paineis=0", null]]) {
       await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 900 });
       await cdp("Emulation.setTouchEmulationEnabled", { enabled: w < 900, maxTouchPoints: w < 900 ? 5 : 0 });
@@ -304,6 +305,91 @@ try {
     await foto("15-android-print-compartilhado");
   });
 
+  // ---- Canal da Joana (D4 @be0b5be, contrato estudio.joana/2 2.1.0, banco v3) em laboratório: ?canal=d4 (PGlite neste Chrome, descartável) ----
+  const CD4 = (q) => abrir("?canal=d4&" + q, 1500);
+  const pronto = () => ate(`const L=TelaCanalD4.estado().LIG; return !!(L && L.estado.dono && L.equipe())`, "laboratório do canal aberto (PGlite)", 60000).catch(async (e) => { throw new Error(e.message + " · " + await js(`return JSON.stringify(TelaCanalD4.estado().LIG?.estado || "sem LIG").slice(0, 300)`)); });
+  const EQ = `const EQ=TelaCanalD4.estado().LIG.equipe(), BD=TelaCanalD4.estado().LIG.banco();`;
+  const filaD4 = (u) => js(`return JSON.parse(localStorage.getItem("d4:sol_integrado_saida:${u}")||"[]").length`);
+  const mensagensCom = (txt) => js(`${EQ} const n=[]; for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); for (const e of c.eventos||[]) if ((e.texto||"")===${JSON.stringify(txt)}) n.push(p.protocolo); } return n.length`);
+  const escrever = (t) => js(`const x=document.getElementById("txt"); x.value=${JSON.stringify(t)}; x.oninput(); return 1`);
+
+  await caso("E17 canal do D4 (G-8): Automático = Joana; mensagem vira pedido com protocolo DEM no banco v3 pela rota autenticada; Motor pago nunca chamado", async () => {
+    await CD4("novo=1&como=func01&vista=projeto&projeto=teste"); await pronto();
+    await ate(`return /Joana/.test(document.getElementById("canalSelo")?.textContent||"") && !/indispon/i.test(document.getElementById("canalSelo").textContent)`, "selo do canal assíncrono");
+    ok(await js(`return CanalJoana.CONTRATO.d4.contrato==="estudio.joana/2" && CanalJoana.CONTRATO.d4.versao==="2.1.0" && !CanalJoana.CONTRATO.estados.includes("ao_vivo")`), "contrato G-8");
+    ok(await js(`const f=TelaCanalD4.estado().LIG.escolherCanal; return f({ia:"auto",projeto:"teste"}).canal==="joana" && f({ia:"motor",projeto:"teste"}).canal==="bloqueado"`), "escolherCanal do D4: auto ≠ joana ou Motor sem protocolo");
+    await escrever("Quero um painel de pendências por pessoa no projeto de teste."); await clicar("#btEnv");
+    await ate(`return TelaCanalD4.estado().ST.pedidos.some(p=>p.projeto==="teste" && /^DEM-[0-9]{8}-[A-Z0-9]{8}$/.test(p.protocolo))`, "protocolo DEM").catch(async (e) => { throw new Error(e.message + " · " + await js(`return JSON.stringify({ST:TelaCanalD4.estado().ST.pedidos, fila:CL.fila(U), resp:CL.respostas(U).slice(-2)}).slice(0,600)`)); });
+    await ate(`return /DEM-[0-9]{8}-/.test(document.getElementById("fio").textContent)`, "protocolo na conversa");
+    ok(await js(`return TelaCanalD4.estado().LIG.estado.registro.some(r=>r.metodo==="POST" && r.caminho==="/estudio/v1/pedidos" && r.status<300 && r.pessoa)`), "POST autenticado no anfitrião");
+    ok(await js(`${EQ} return await EQ.pedidosMotor()`) === 0, "pedido ao Motor");
+    ok(await js(`return performance.getEntriesByType("resource").every(r=>!r.name.includes("functions/v1") && !r.name.toLowerCase().includes("motor"))`), "rede chamou o Motor");
+    await espera(800); await foto("17-canal-d4-conversa-dem");
+  });
+  await caso("E18 canal do D4 sem internet + recarga: mensagem fica na fila do aparelho e, ao voltar, chega UMA vez ao mesmo protocolo", async () => {
+    await CD4("como=func01&vista=projeto&projeto=teste"); await pronto();
+    await clicar("#btRede"); await escrever("Mensagem escrita sem internet no canal do D4"); await clicar("#btEnv"); await espera(400);
+    ok(await filaD4("func01") === 1, "não ficou na fila");
+    await cdp("Page.reload", {}); await espera(1500); await pronto();
+    ok(await filaD4("func01") === 1, "fila perdida na recarga");
+    ok(await js(`return /fila|guardad/i.test(document.getElementById("fio").textContent)`), "mensagem guardada não aparece");
+    await clicar("#btRede");
+    await ate(`return JSON.parse(localStorage.getItem("d4:sol_integrado_saida:func01")||"[]").length===0`, "fila não esvaziou");
+    await cdp("Page.reload", {}); await espera(1500); await pronto(); await espera(3000);
+    const n18 = await mensagensCom("Mensagem escrita sem internet no canal do D4"); ok(n18 === 1, "não chegou exatamente 1 vez: " + n18 + " · " + await js(`${EQ} const l=await EQ.listar(); const c=await EQ.pedido(l[0].protocolo); return JSON.stringify(c.eventos.map(e=>[e.tipo,e.texto])).slice(0,500)`));
+  });
+  await caso("E19 recusa do D4 (acesso revogado pelo Renato, 403) nunca vira confirmação: texto volta ao rascunho, bolha “não enviada”, fila não trava", async () => {
+    await CD4("como=func01&vista=projeto&projeto=teste"); await pronto();
+    const pessoa = await js(`return PessoasLaboratorio.PESSOAS.func01`);
+    await js(`${EQ} return BD.rpc("revogar_acesso",{humano:"renato.couto",projeto:"teste",pessoa:${JSON.stringify(pessoa)}})`);
+    await escrever("Mensagem que o D4 vai recusar"); await clicar("#btEnv");
+    await ate(`return document.getElementById("txt").value==="Mensagem que o D4 vai recusar" && !!document.querySelector("#fio .m.recusada")`, "rascunho de volta e bolha recusada");
+    ok(await filaD4("func01") === 0, "fila travada");
+    ok(await mensagensCom("Mensagem que o D4 vai recusar") === 0, "chegou mesmo recusada");
+    ok(!(await js(`return /DEM-.*Mensagem que o D4 vai recusar/.test(document.querySelector("#fio .m.recusada").textContent)`)), "recusada com protocolo");
+    await foto("18-canal-d4-recusa-volta-ao-rascunho");
+    await js(`${EQ} return BD.rpc("autorizar_acesso",{humano:"renato.couto",projeto:"teste",pessoa:${JSON.stringify(pessoa)},papel:"desenvolvimento"})`);
+    await escrever(""); 
+  });
+  await caso("E20 anexos do D6 (@a5df514, sol.anexos-d6/1): original + marcada pelo evento captura:anexos chegam ao banco do D4 com os MESMOS SHA-256; pacote alterado não sobe", async () => {
+    await CD4("como=func01&vista=projeto&projeto=teste"); await pronto();
+    await ate(`return !!window.IntegridadeAnexosD6`, "integridade do D6 carregada");
+    const r = JSON.parse(await js(`const I=IntegridadeAnexosD6; const png=async(t,c)=>{const cv=document.createElement("canvas"); cv.width=240; cv.height=120; const g=cv.getContext("2d"); g.fillStyle="#eef2f8"; g.fillRect(0,0,240,120); g.fillStyle="#0a2a6b"; g.fillText(t,10,60); if(c){g.strokeStyle="#e53935"; g.lineWidth=4; g.strokeRect(120,40,100,50);} return cv.toDataURL("image/png");};
+      const o=await png("tela original"), m=await png("tela original",1);
+      const p=await I.montar({origem:"captura",autor:"func01",projeto:"TST",versao:"3",texto:"O total está fora do quadro (ver marcação).",itens:[{papel:"original",dados:o,nome:"tela"},{papel:"marcada",dados:m,nome:"marcada",hash_original:"sha256:"+await I.sha256(I.lerDataUrl(o).bytes)}]});
+      const ruim=JSON.parse(JSON.stringify(p)); ruim.anexos[0].dados=m;
+      document.dispatchEvent(new CustomEvent("captura:anexos",{detail:ruim}));
+      await new Promise(r=>setTimeout(r,600)); const filaRuim=JSON.parse(localStorage.getItem("d4:sol_integrado_saida:func01")||"[]").length + CL.respostas(U).filter(x=>x.item&&x.item.args&&x.item.args.d6).length;
+      document.dispatchEvent(new CustomEvent("captura:anexos",{detail:p}));
+      return JSON.stringify({completo:p.completo, shas:p.anexos.map(a=>a.sha256).sort(), filaRuim})`));
+    ok(r.completo, "pacote incompleto"); ok(r.filaRuim === 0, "pacote alterado foi enfileirado");
+    await ate(`${EQ} for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); if ((c.eventos||[]).some(e=>(e.anexos||[]).length>=2)) return true; } return false`, "anexos no banco do D4", 30000);
+    const shas = JSON.parse(await js(`${EQ} for (const p of await EQ.listar()) { const c=await EQ.pedido(p.protocolo); const e=(c.eventos||[]).find(e=>(e.anexos||[]).length>=2); if (e) return JSON.stringify(e.anexos.map(a=>a.sha256).sort()); } return "[]"`));
+    ok(JSON.stringify(shas) === JSON.stringify(r.shas.map((x) => String(x).replace(/^sha256:/, ""))), "SHA-256 diferentes: " + JSON.stringify([shas, r.shas]));
+  });
+  await caso("E21 percurso completo na tela (laboratório): pedido → Joana recebe e responde → vínculo TST → execução → impedimento → entrega → correção (D3 + solicitante) → aprovado; cadeia íntegra; Motor 0", async () => {
+    await CD4("novo=1&como=func02&vista=laboratorio"); await pronto(); await espera(500);
+    await clicar("#labPerc");
+    await ate(`return !!document.body.dataset.percurso`, "fim do percurso", 120000);
+    const log = await js(`return document.getElementById("labLog").textContent`);
+    ok(await js(`return document.body.dataset.percurso`) === "ok", "percurso parou: " + log.split("\n").slice(-2).join(" | "));
+    ok(/TST-\d{8}-\d{4}/.test(log) && /cadeia íntegra/.test(log) && /Motor: 0/.test(log) && /continua com o Renato/.test(log), "log do percurso");
+    await espera(1500); await foto("19-canal-d4-laboratorio-percurso");
+    const prot = await js(`return document.body.dataset.percursoProtocolo`);
+    await CD4(`como=func02&vista=projeto&projeto=teste&aba=joana`); await pronto();
+    await ate(`return document.getElementById("fio").textContent.includes(${JSON.stringify(prot)}) && /Aprovad/.test(document.body.textContent)`, "conversa e aba Joana com o protocolo aprovado");
+    await espera(1500); await foto("20-canal-d4-aba-joana-dem");
+  });
+  await caso("E22 duas abas no mesmo aparelho: só uma abre o banco do laboratório; a outra mostra “indisponível”, guarda e a mensagem chega UMA vez pela primeira", async () => {
+    await CD4("como=func01&vista=projeto&projeto=teste"); await pronto();
+    await js(`const f=document.createElement("iframe"); f.id="aba2"; f.style.cssText="position:fixed;right:0;bottom:0;width:900px;height:600px"; f.src=location.pathname+"?canal=d4&como=func01&vista=projeto&projeto=teste"; document.body.appendChild(f); return 1`);
+    await ate(`const w=document.getElementById("aba2").contentWindow; const L=w.TelaCanalD4?.estado().LIG; return !!(L && L.estado.banco==="outra_aba") && /indispon/i.test(w.document.getElementById("canalSelo")?.textContent||"")`, "segunda aba indisponível", 30000);
+    await js(`const w=document.getElementById("aba2").contentWindow, x=w.document.getElementById("txt"); x.value="Enviada pela segunda aba"; x.oninput(); w.document.getElementById("btEnv").click(); return 1`);
+    await ate(`return JSON.parse(localStorage.getItem("d4:sol_integrado_saida:func01")||"[]").length===0`, "fila compartilhada não esvaziou", 30000);
+    await espera(3000);
+    ok(await mensagensCom("Enviada pela segunda aba") === 1, "não chegou exatamente 1 vez");
+    await js(`document.getElementById("aba2").remove(); return 1`);
+  });
 
 } finally {
   try { ws?.close(); } catch (_) {}

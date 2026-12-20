@@ -12,7 +12,7 @@
 (function (raiz) {
   "use strict";
   const LIGADO = false;
-  const D6 = { commit: "1922bd5", ramo: "claude/d6-aprovacao-visual", formato: "sol.aprovacao-visual/1",
+  const D6 = { commit: "a5df514", ramo: "claude/d6-integridade-anexos", formato: "sol.aprovacao-visual/1",
     ponte: "../aprovacao-visual/integracao/d6-no-estudio.js", adaptador: "../aprovacao-visual/integracao/adaptador-d8.js",
     pagina: "../aprovacao-visual/prototipo/index.html",
     captura: "../aprovacao-visual/captura/captura-no-estudio.js", paginaCaptura: "../aprovacao-visual/captura/index.html",

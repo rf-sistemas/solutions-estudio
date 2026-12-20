@@ -1,0 +1,6 @@
+{
+  "name": "d8-canal-d4-laboratorio",
+  "private": true,
+  "description": "Laboratório do canal da Joana (D8 · Demanda nº 20): só o PGlite (Postgres em WebAssembly) para rodar o banco v3 do D4 na prévia navegável, sem servidor.",
+  "dependencies": { "@electric-sql/pglite": "0.6.3" }
+}

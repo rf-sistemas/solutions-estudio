@@ -6,8 +6,9 @@ Ambiente isolado. Sem produção, banco real, credencial, merge, implantação, 
 
 - Direto do repositório: abrir `estudio-integrado/index.html` por um servidor local na raiz do repo (ex.: `python3 -m http.server`), em `/estudio-integrado/`.
 - Prévia completa, com os painéis do D7 para a aprovação visual: `node estudio-integrado/bin/montar-previa.mjs /tmp/previa` e abrir `/tmp/previa/index.html` por um servidor local.
-- Atalhos: `?novo=1` (zera o ambiente), `?como=func01` (entra como a pessoa), `?vista=projeto&projeto=agenda`, `?paineis=0` (sem os painéis do D7), `?d6=1` (marcação do D6 e, no código definitivo @1922bd5, navegar, capturar, colar e trazer prints).
+- Atalhos: `?novo=1` (zera o ambiente), `?como=func01` (entra como a pessoa), `?vista=projeto&projeto=agenda`, `?paineis=0` (sem os painéis do D7), `?d6=1` (marcação do D6 e, no código @a5df514, navegar, capturar, colar e trazer prints, com SHA-256 dos bytes).
 - Compatibilidade com a SOL v11, o D6 e o D4: `COMPATIBILIDADE-V11-D6-D4.md`.
+- **Canal da Joana verdadeiro (D4 @be0b5be) em laboratório:** `?canal=d4` (banco v3 no PGlite do navegador). Ver `canal-d4/LEIA-ME.md`; encaixe proposto para a v14 do D7 em `canal-d4/encaixe-sol/ENCAIXE-D7.md`.
 
 ## O que foi feito, item por item da missão
 
@@ -48,6 +49,8 @@ node --test estudio-integrado/teste/integrado.test.cjs     # servidor, fila, enc
 node estudio-integrado/bin/simular-10.mjs 100              # 100 sementes de 10 pessoas simultâneas
 bash estudio-integrado/teste/mutacoes.sh                   # mutações da versão integrada
 node estudio-integrado/teste/tela-e2e.mjs --imagens estudio-integrado/imagens   # Chrome (Node 22)
+bash estudio-integrado/canal-d4/bin/rodar-testes.sh                           # canal do D4: Postgres 16 descartável + PGlite
+node estudio-integrado/canal-d4/encaixe-sol/ensaiar-sol-v14.mjs                # encaixe na v14 do D7, numa cópia
 ```
 
 Resultados desta entrega em `saidas/`.

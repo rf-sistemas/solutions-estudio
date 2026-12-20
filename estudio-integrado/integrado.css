@@ -53,3 +53,11 @@ body.embutido .chathead{padding:6px 8px}
 .m{overflow-wrap:anywhere}
 /* tablet em retrato estreito (ex.: 800 px): topo cabe inteiro, sem cortar o avatar */
 @media (max-width:900px){.top .proto{display:none}#btCheia .txt{display:none}.motor span{display:none}}
+/* vistas de gestão dentro de uma coluna "chatcol" (painéis do D7): mesmo fundo da página da v10 */
+.chatcol.gestao{background:transparent}
+/* canal da Joana (modo ?canal=d4): destino fixo da conversa e bolhas do canal */
+.canal .destino{font-size:11.5px;color:var(--cinza);white-space:nowrap}
+.m.recusada{background:#fde4e4;color:#7a1c1c}
+.m.nafila{opacity:.85}
+.labAcoes .bt{padding:5px 9px;font-size:12px;margin:2px}
+@media (max-width:900px){.canal .destino{display:none}}

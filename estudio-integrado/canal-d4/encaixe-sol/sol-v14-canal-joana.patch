@@ -1,0 +1,50 @@
+diff --git a/index.html b/index.html
+index 90c032a..c01323a 100644
+--- a/index.html
++++ b/index.html
+@@ -281,6 +281,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+ <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+ <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
++<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 @be0b5be); desligado até data-ligado="1" -->
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 13, data: "2026-12-20" };
+@@ -523,9 +524,9 @@ const ultimaClasse = (linhas) => { const m = {}; (linhas || []).forEach((l) => {
+ 
+ /* =============== CONVERSA (área central) =============== */
+ const IAS = [
+-  { id: "auto", nome: "Automático (recomendado)", ok: true, nota: "Escolhe a IA disponível: hoje o Motor Solutions." },
++  { id: "auto", nome: "Automático (recomendado)", ok: true, nota: window.SolCanalJoana?.nota() || "Escolhe a IA disponível: hoje o Motor Solutions." },
+   { id: "motor", nome: "Motor Solutions (Claude)", ok: true, nota: "Analisa, desenvolve no ramo de trabalho e prepara a prévia." },
+-  { id: "joana", nome: "Joana — coordenação", ok: false, nota: "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
++  { id: "joana", nome: "Joana — coordenação", ok: !!window.SolCanalJoana?.LIGADO, nota: window.SolCanalJoana?.LIGADO ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP, na próxima rodada." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
+   { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
+ ];
+ function telaConversa() {
+@@ -666,6 +667,9 @@ async function enviarIAP() {
+   $("btEnv").disabled = false;
+ }
+ async function enviar() {
++  const cj = !demo && window.SolCanalJoana?.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
++  if (cj?.canal === "joana") return enviarJoana();
++  if (cj?.canal === "bloqueado") return aviso(cj.motivo);
+   if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
+   let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+   $("btEnv").disabled = true;
+@@ -680,6 +684,15 @@ async function enviar() {
+   try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
+   catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
+ }
++async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal da Joana do D4 (protocolo DEM, sem Motor pago)
++  const t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
++  const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
++  const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
++  const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
++  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`); }
++  else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
++  $("btEnv").disabled = false;
++}
+ let vigia = null;
+ function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
+   clearInterval(vigia);

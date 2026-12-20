@@ -1,0 +1,22 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.PQuKo8C014:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v3-previa.sql (329858 bytes)
+✔ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (33.967628ms)
+✔ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (32.31178ms)
+✔ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (106.032665ms)
+✔ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (129.690551ms)
+✔ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (29.656221ms)
+✔ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (291.183898ms)
+✔ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (60.352975ms)
+✔ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (2054.911755ms)
+✔ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (159.847168ms)
+✔ C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita E protocolo autorizado — e mesmo assim nada neste canal chama o Motor (28.284361ms)
+✔ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.1.0 + banco v3; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (30.598685ms)
+✔ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (3585.133885ms)
+✔ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (242.425462ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6878.150565
