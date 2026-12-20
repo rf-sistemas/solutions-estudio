@@ -621,10 +621,23 @@ function desenharPendentes() {
   $("pend").querySelectorAll("button").forEach((b) => (b.onclick = () => { E.pendentes.splice(Number(b.dataset.i), 1); desenharPendentes(); }));
 }
 const paraB64 = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = erro; r.readAsDataURL(f); });
+/* SOL v14 D-4 (parecer D5 36fc512): anexo que já subiu num envio que falhou não sobe de novo; o reenvio usa o mesmo
+   anexo (nº e sha256), que assim não fica órfão nem duplicado. A lista vale até o Motor aceitar o pedido (ou Sair). */
+const SUBIDOS = "sol_anexos_subidos_v1";
+const subidos = { ler() { try { return JSON.parse(sessionStorage.getItem(SUBIDOS) || "{}"); } catch (_) { return {}; } },
+  pôr(k, a) { const m = this.ler(); m[k] = a; try { sessionStorage.setItem(SUBIDOS, JSON.stringify(m)); } catch (_) {} },
+  zerar() { try { sessionStorage.removeItem(SUBIDOS); } catch (_) {} } };
+async function marcaAnexo(f) {
+  try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())); return E.projeto.id + ":" + f.name + ":" + [...h].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  catch (_) { return null; }
+}
 async function subirPendentes() {
   const feitos = [];
   for (const p of E.pendentes) {
+    const k = await marcaAnexo(p.f), ja = k && subidos.ler()[k];
+    if (ja) { feitos.push(ja); continue; }
     const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f) });
+    if (k && r.anexo) subidos.pôr(k, r.anexo);
     feitos.push(r.anexo);
   }
   E.pendentes = []; desenharPendentes(); return feitos;
@@ -664,7 +677,7 @@ async function enviar() {
   if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
   const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
   E.pedido = { etapa: 2 }; passos();
-  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); acompanhar(p); }
+  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
   catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
 }
 let vigia = null;
