@@ -1,5 +1,5 @@
 -- D4 · DEV102 (segunda missão) · Entrega 1 — PROPOSTA, NÃO APLICADA. Classificação da fila da Central, SÓ LEITURA.
--- Mesmas regras de autonomia-d4/fila/classificar.mjs (FILA-D4/1); o teste de paridade compara as duas caso a caso.
+-- Mesmas regras de autonomia-d4/fila/classificar.mjs (FILA-D4/2); o teste de paridade compara as duas caso a caso.
 -- Aditiva: cria só objetos NOVOS (pts_hml.d4_fila_classificada e public.pts_central_fila). Não toca pts_central, central_ciclo,
 -- pts_central_janela, gatilhos, políticas nem dados. Nenhuma ordem é alterada, cancelada ou reemitida; nenhuma linha é escrita.
 -- Volta: drop function public.pts_central_fila(jsonb); drop function pts_hml.d4_fila_classificada(timestamptz);
@@ -16,7 +16,7 @@ language sql stable security definer set search_path = pts_hml, pg_temp as $$
     select x.id, x.ordem_id as codigo, x.para, x.tarefa, x.tipo, x.classe, x.estado, x.criada_em, x.expira_em,
            pts_hml.d4_finalidade(x.texto, x.tipo) as fin,
            coalesce(x.para, '?') || '|' || coalesce(x.tarefa, '-') || '|' || pts_hml.d4_finalidade(x.texto, x.tipo) as chave,
-           coalesce(x.expira_em, x.criada_em + interval '48 hours') as vence, x.expira_em is null as legado,
+           x.expira_em as vence, x.expira_em is null as legado,
            exists (select 1 from pts_hml.ordem_atividade a where a.ordem = x.id and a.fase in ('recebida','sessao_iniciada')) as recebeu
       from pts_hml.ordens x
   ), c1 as (   -- encerrada, controle, desconhecida, superada, vencida, impedida
@@ -26,7 +26,8 @@ language sql stable security definer set search_path = pts_hml, pg_temp as $$
         when o.estado in ('concluida','cancelada','recusada') then 'encerrada'
         when o.estado not in ('pendente','acionada','recebida','em_execucao','impedida') then 'desconhecida'
         when o.estado in ('pendente','acionada','impedida') and sup.codigo is not null then 'superada'
-        when (o.estado = 'pendente' or (o.estado = 'acionada' and not o.recebeu)) and o.vence <= p_agora then 'vencida'
+        when (o.estado = 'pendente' or (o.estado = 'acionada' and not o.recebeu)) and o.legado then 'sem_validade_legado'   -- 48 h = só PROPOSTA
+        when (o.estado = 'pendente' or (o.estado = 'acionada' and not o.recebeu)) and o.vence <= p_agora then 'vencida'           -- validade OFICIAL
         when o.estado = 'impedida' then 'impedida'
       end as cat1,
       sup.codigo as sup_codigo
@@ -44,7 +45,8 @@ language sql stable security definer set search_path = pts_hml, pg_temp as $$
          coalesce(c1.cat1, case when c2.rk > 1 then 'duplicada' when c1.estado = 'pendente' then 'pendente_valida' else 'em_andamento' end),
          case coalesce(c1.cat1, case when c2.rk > 1 then 'duplicada' when c1.estado = 'pendente' then 'pendente_valida' else 'em_andamento' end)
            when 'superada' then 'ordem posterior da mesma chave já concluída'
-           when 'vencida' then case when c1.legado then 'sem validade registrada e criada há mais de 48 h' else 'validade vencida' end
+           when 'vencida' then 'validade oficial vencida'
+           when 'sem_validade_legado' then 'sem validade oficial; vencimento PROPOSTO (não oficial) em ' || to_char((c1.criada_em + interval '48 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
            when 'duplicada' then 'mesma chave que a principal'
            else c1.estado end,
          case when c1.cat1 = 'superada' then c1.sup_codigo when c2.rk > 1 then c2.principal end
@@ -58,7 +60,7 @@ language sql stable security definer set search_path = pts_hml, pg_temp as $$
   with f as (select * from pts_hml.d4_fila_classificada(now())
               where (p->>'agente' is null or para = p->>'agente') and (p->>'tarefa' is null or tarefa = p->>'tarefa')
                 and id > (select coalesce(max(id), 0) - 2000 from pts_hml.ordens))
-  select jsonb_build_object('versao', 'FILA-D4/1', 'lido_em', now(),
+  select jsonb_build_object('versao', 'FILA-D4/2', 'lido_em', now(),
     'contagem', coalesce((select jsonb_object_agg(categoria, n) from (select categoria, count(*) n from f group by categoria) k), '{}'::jsonb),
     'fila_real', coalesce((select jsonb_agg(codigo order by id) from f where categoria = 'pendente_valida'), '[]'::jsonb),
     'pendentes_no_banco', (select count(*) from f where estado = 'pendente'),

@@ -1,12 +1,13 @@
 // D4 · DEV102 — PROPOSTA para o D1 (não ligada): ferramenta "central_fila" e trava de duplicidade para o MCP da Joana.
 // Compatível com mcp-estudio-v21 no commit 41522391: usa a mesma assinatura de reg(nome, desc, schema, fn, escrita) e a mesma
 // porta central(op, p) de index.ts. Para ligar (decisão do D1), bastam duas linhas em index.ts, dentro de montar():
-//   import { registrarCentralFila, travaDuplicidade } from "../../../autonomia-d4/mcp/central-fila.ts";
-//   registrarCentralFila(reg, central, z);            // e, em emitirAssinada, antes de assinar:
+//   import { registrarCentralFila, registrarProximoPasso, travaDuplicidade } from "../../../autonomia-d4/mcp/central-fila.ts";
+//   registrarCentralFila(reg, central, z); registrarProximoPasso(reg, central, z);   // e, em emitirAssinada, antes de assinar:
 //   await travaDuplicidade(central, campos);          // lança erro "NÃO EMITIR: …" se já houver ordem viva com a mesma chave
 // Só leitura: nada aqui escreve no banco.
 // deno-lint-ignore-file no-explicit-any
 import { classificarFila, conferirDuplicidade } from "../fila/classificar.mjs";
+import { proximoPasso } from "../coordenacao/proximo-passo.mjs";
 
 type Reg = (nome: string, desc: string, schema: Record<string, any>, fn: (a: any) => Promise<unknown>, escrita?: boolean) => void;
 type Central = (op: string, p: Record<string, unknown>) => Promise<any>;
@@ -32,4 +33,34 @@ export async function travaDuplicidade(central: Central, campos: Record<string, 
   const d = conferirDuplicidade(await central("painel", { dias: DIAS_FILA }), { para: campos.para, tarefa: campos.tarefa, tipo: campos.tipo, texto: campos.texto });
   if (d.duplicaria) throw new Error(d.recomendacao);
   return d;
+}
+
+/** "central_proximo_passo": o que a Joana deve fazer agora numa tarefa (Joana → D1 → D3 → D1), calculado só do histórico das ordens.
+ *  Uma Joana nova, sem memória da conversa anterior, chega ao mesmo passo; repetir a consulta nunca sugere ordem duplicada. */
+export function registrarProximoPasso(reg: Reg, central: Central, z: any) {
+  reg("central_proximo_passo", "Central do Estúdio (só leitura): para uma tarefa, diz em que etapa do ciclo Joana → D1 → D3 → D1 ela está e o próximo passo da Joana (emitir ao D1, encaminhar ao D3, devolver correção, aguardar, resolver impedimento, levar ao Renato), com a ordem sugerida já com a marca [finalidade: …]. Não emite nada.", {
+    tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/),
+  }, async (a: any) => proximoPasso(await central("painel", { dias: DIAS_FILA }), a.tarefa, new Date()));
+}
+
+// ---- complemento 20/12 (depende de sql/d4_central_seguro.sql aplicado no HML; sem ele, não ligar) ----
+/** porta da Central com as travas no banco: "emitir" passa a ser emitir_unico (duplicidade concorrente, agente bloqueado não vira
+ *  impedimento, simultânea fica adiada). Uso em montar(): const centralT = centralComTravas(central, centralD4); e emitirAssinada usa centralT. */
+export function centralComTravas(central: Central, centralD4: Central): Central {
+  return (op, p) => (op === "emitir" ? centralD4("emitir_unico", p) : central(op, p));
+}
+/** "ordem_retomar_pendente": retomada SEGURA de ordem pendente da Joana emitida antes da janela (ou adiada). Usa acionar() de
+ *  central.ts com a cancela trocada por acionar_retomada (lock da linha + categoria + dono + janela + validade + intervalo). */
+export function registrarRetomada(reg: Reg, central: Central, centralD4: Central, z: any,
+  acionar: (rpc: Central, id: number, extra?: Record<string, unknown>) => Promise<any>) {
+  reg("central_retomaveis", "Central (só leitura): ordens pendentes que podem ser retomadas agora (emitidas antes da janela ou adiadas) e, para as outras, o motivo.", {},
+    async () => centralD4("candidatos_retomada", {}));
+  reg("ordem_retomar_pendente", "Central: retoma com segurança uma ordem PENDENTE da Joana (emitida antes da janela ou adiada). Não retoma vencida, duplicada, superada, de agente bloqueado ou com validade curta; a recusa não vira impedimento.", {
+    codigo: z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/),
+  }, async (a: any) => {
+    const c = (await centralD4("candidatos_retomada", {}))?.candidatos?.find((x: any) => x.codigo === a.codigo);
+    if (!c) throw new Error("ordem não é candidata à retomada (não está pendente válida): veja central_fila");
+    if (!c.pode_retomar) throw new Error("ainda não: " + c.motivo);
+    return acionar((op, p) => (op === "acionar_checar" ? centralD4("acionar_retomada", { ...p, quem: "joana" }) : central(op, p)), c.id);
+  }, true);
 }

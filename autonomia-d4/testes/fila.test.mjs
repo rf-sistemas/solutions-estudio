@@ -19,9 +19,23 @@ test("F-1 vencida: pendente com validade passada sai da fila real, sem mudar o e
   assert.equal(cat(r, "ORD-1"), "vencida"); assert.deepEqual(r.fila_real, []); assert.equal(r.pendentes_no_banco, 1);
   assert.equal(o.estado, "pendente");   // nada alterado
 });
-test("F-2 vencida legado: sem expira_em e criada há mais de 48 h", () => {
+test("F-2 legado sem expira_em NÃO é 'vencida': categoria própria; as 48 h são proposta separada da validade oficial", () => {
   const r = classificarFila([ord("ORD-1", { expira_em: null, criada_em: h(-49) }), ord("ORD-2", { expira_em: null, criada_em: h(-47), tarefa: "TSK-20261220-BBBBBB" })], AGORA);
-  assert.equal(cat(r, "ORD-1"), "vencida"); assert.equal(cat(r, "ORD-2"), "pendente_valida");
+  assert.equal(cat(r, "ORD-1"), "sem_validade_legado"); assert.equal(cat(r, "ORD-2"), "sem_validade_legado");
+  assert.equal(r.itens[0].proposta_vencida, true); assert.equal(r.itens[1].proposta_vencida, false);
+  assert.match(r.itens[0].base_do_vencimento, /PROPOSTA/); assert.deepEqual(r.fila_real, []);
+  const v = classificarFila([ord("ORD-3", { expira_em: h(-1) })], AGORA).itens[0];
+  assert.equal(v.categoria, "vencida"); assert.match(v.base_do_vencimento, /oficial/);
+});
+test("F-2b agente bloqueado na Central por decisão: pendente válida 'aguarda' a rotina dele, não a janela", () => {
+  const r = classificarFila([ord("ORD-1", { para: "desenvolvedor-3", tipo: "auditar" })], AGORA, { saldos: { "desenvolvedor-3": { bloqueado: true } } });
+  assert.equal(r.itens[0].categoria, "pendente_valida"); assert.match(r.itens[0].aguarda[0], /bloqueado na Central por decisão/);
+});
+test("F-2c superada × ainda necessária na mesma tarefa: só a mesma finalidade concluída depois supera", () => {
+  const r = classificarFila([ord("ORD-1", { texto: "[finalidade: auditoria-1] a" , para: "desenvolvedor-3", tipo: "auditar" }),
+    ord("ORD-2", { texto: "[finalidade: documentacao] b" }), ord("ORD-3", { texto: "[finalidade: execucao] c", estado: "impedida", atividade: [{ fase: "impedimento", detalhe: "x", em: h(-1) }] }),
+    ord("ORD-4", { texto: "[finalidade: auditoria-1] a2", para: "desenvolvedor-3", tipo: "auditar", estado: "concluida" })], AGORA);
+  assert.deepEqual(r.itens.map((i) => [i.categoria, i.necessaria]), [["superada", false], ["pendente_valida", true], ["impedida", true], ["encerrada", false]]);
 });
 test("F-3 acionada sem 'recebida' e vencida = vencida; recebida e vencida = em andamento com aviso", () => {
   const r = classificarFila([ord("ORD-1", { estado: "acionada", expira_em: h(-1) }),

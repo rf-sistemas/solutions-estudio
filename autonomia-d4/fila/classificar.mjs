@@ -8,8 +8,9 @@
 //   controle   ordem de controle (reabrir/cancelar) — não é fila
 //   superada   ordem ainda aberta (pendente, acionada ou impedida) para a qual existe ordem POSTERIOR com a mesma chave
 //              (agente + tarefa + finalidade) que já foi CONCLUÍDA: a entrega posterior tornou esta sem objeto
-//   vencida    pendente ou acionada (sem "recebida") com expira_em no passado; sem expira_em (legado), criada há mais que a
-//              validade máxima (48 h)
+//   vencida    pendente ou acionada (sem "recebida") com expira_em OFICIAL (o da ORD/1 assinada) no passado
+//   sem_validade_legado  pendente sem expira_em (antes da v5.6). NÃO é declarada vencida: a validade de 48 h é só uma PROPOSTA
+//              do D4 (campo vencimento_proposto), separada da validade oficial; decide o Renato
 //   impedida   estado impedida e ainda não superada (precisa de retomada assinada, nova ordem ou decisão)
 //   duplicada  mais de uma ordem viva com a mesma chave: fica a PRINCIPAL (a mais adiantada; empate = a mais nova) e as outras
 //              são duplicadas dela
@@ -21,8 +22,8 @@
 // só colidem se as duas estiverem vivas ao mesmo tempo; a correção pode levar "[finalidade: correcao-1]" para ficar separada.
 // deno-lint-ignore-file no-explicit-any
 
-export const VALIDADE_MAX_H = 48;   // ordem_emitir aceita validade_horas ≤ 48
-export const VERSAO_CLASSIFICADOR = "FILA-D4/1";
+export const VALIDADE_PROPOSTA_LEGADO_H = 48;   // PROPOSTA (não oficial) para ordens antigas sem expira_em; ordem_emitir aceita ≤ 48 h
+export const VERSAO_CLASSIFICADOR = "FILA-D4/2";
 const ENCERRADAS = new Set(["concluida", "cancelada", "recusada"]);
 const VIVAS = new Set(["pendente", "acionada", "recebida", "em_execucao", "impedida"]);
 const AVANCO = { pendente: 0, impedida: 0, acionada: 1, recebida: 2, em_execucao: 3 };
@@ -42,16 +43,16 @@ const concluidaEm = (o) => {
 };
 const ordemNum = (o) => (Number.isFinite(o?.id) ? o.id : ms(o?.criada_em) ?? 0);   // id cresce com a emissão; sem id, a hora
 
-/** vencimento de uma ordem: expira_em, ou criada_em + 48 h para o legado sem validade */
+/** validade OFICIAL (expira_em da ordem assinada) ou, no legado sem expira_em, a PROPOSTA de 48 h (marcada como proposta) */
 export function venceEm(o) {
   const e = ms(o?.expira_em); if (e !== null) return { em: e, legado: false };
-  const c = ms(o?.criada_em); return { em: c === null ? null : c + VALIDADE_MAX_H * 3600e3, legado: true };
+  const c = ms(o?.criada_em); return { em: null, legado: true, proposto: c === null ? null : c + VALIDADE_PROPOSTA_LEGADO_H * 3600e3 };
 }
 
 /**
  * @param {any} painel  retorno de pts_central('painel') ({ordens:[...], canais:[...]}) ou só o array de ordens
  * @param {Date} agora
- * @param {{ janela?: any }} [opc]  janela aberta (pts_central_janela situacao.aberta), para preencher "aguarda"
+ * @param {{ janela?: any, saldos?: any }} [opc]  janela aberta e saldos (pts_central_janela situacao.aberta / .saldos), para "aguarda"
  */
 export function classificarFila(painel, agora = new Date(), opc = {}) {
   const t = agora.getTime();
@@ -83,8 +84,10 @@ export function classificarFila(painel, agora = new Date(), opc = {}) {
     if (res.has(o)) continue;
     if (o.estado === "pendente" || (o.estado === "acionada" && !recebeu(o))) {
       const v = venceEm(o);
-      if (v.em !== null && v.em <= t) marca(o, "vencida", (v.legado ? `sem validade registrada e criada há mais de ${VALIDADE_MAX_H} h` : "validade vencida em " + iso(v.em)) +
-        "; o banco ainda mostra '" + o.estado + "' porque nada muda o estado de uma ordem que vence sem acionamento", { vencida_em: iso(v.em), legado_sem_validade: v.legado });
+      if (v.legado) marca(o, "sem_validade_legado", "ordem sem validade oficial (anterior à v5.6); fora da fila até decisão", { vencimento_proposto: iso(v.proposto),
+        proposta_vencida: v.proposto !== null && v.proposto <= t, base_do_vencimento: `PROPOSTA D4: criada_em + ${VALIDADE_PROPOSTA_LEGADO_H} h (não é a validade oficial)` });
+      else if (v.em <= t) marca(o, "vencida", "validade oficial vencida em " + iso(v.em) +
+        "; o banco ainda mostra '" + o.estado + "' porque nada muda o estado de uma ordem que vence sem acionamento", { vencida_em: iso(v.em), base_do_vencimento: "expira_em da ordem assinada (oficial)" });
     }
   }
   // 4. impedida
@@ -102,7 +105,8 @@ export function classificarFila(painel, agora = new Date(), opc = {}) {
     for (const o of g.slice(1)) marca(o, "duplicada", `mesma chave (${k}) que ${principal.codigo}, que fica como principal`, { duplicada_de: principal.codigo });
     if (principal.estado === "pendente") {
       const c = canais.get(principal.para), aguarda = [];
-      if (!jan || !(jan.agentes && principal.para in jan.agentes)) aguarda.push("janela aberta que liste o agente");
+      if (opc.saldos?.[principal.para]?.bloqueado === true) aguarda.push("rotina do próprio agente (bloqueado na Central por decisão: a Central não o aciona; ele lê a ordem em GET /pts/v1/ordens)");
+      else if (!jan || !(jan.agentes && principal.para in jan.agentes)) aguarda.push("janela aberta que liste o agente");
       else if (Array.isArray(jan.escopo) && !jan.escopo.includes(principal.tarefa)) aguarda.push("tarefa fora do escopo da janela");
       if (!c) aguarda.push("canal do agente"); else if (c.tipo === "consulta") aguarda.push("canal de consulta não aciona");
       const v = venceEm(principal);
@@ -112,7 +116,8 @@ export function classificarFila(painel, agora = new Date(), opc = {}) {
       marca(principal, "em_andamento", "estado " + principal.estado, { duplicatas: g.length - 1, ...(aviso ? { aviso } : {}) });
     }
   }
-  const itens = ordens.map((o) => res.get(o));
+  const NECESSARIAS = new Set(["pendente_valida", "em_andamento", "impedida"]);
+  const itens = ordens.map((o) => { const i = res.get(o); i.necessaria = NECESSARIAS.has(i.categoria); return i; });
   const contagem = {}; for (const i of itens) contagem[i.categoria] = (contagem[i.categoria] || 0) + 1;
   const fila = itens.filter((i) => i.categoria === "pendente_valida");
   return { versao: VERSAO_CLASSIFICADOR, lido_em: iso(t), contagem, fila_real: fila.map((i) => i.codigo),

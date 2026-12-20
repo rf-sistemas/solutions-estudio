@@ -29,7 +29,8 @@ Classificação derivada do que o banco já tem. Nada é escrito; o histórico d
 | Categoria | Regra |
 |---|---|
 | pendente_valida | pendente, dentro da validade, principal da sua chave. O campo `aguarda` diz o que falta (janela que liste o agente, escopo, canal) |
-| vencida | pendente, ou acionada sem "recebida", com `expira_em` no passado; legado sem validade: criada há mais de 48 h |
+| vencida | pendente, ou acionada sem "recebida", com a validade OFICIAL (`expira_em` da ordem assinada) no passado |
+| sem_validade_legado | ordem antiga sem `expira_em`: NÃO é declarada vencida; o vencimento de 48 h é só PROPOSTA do D4 (campo `vencimento_proposto`), separado da validade oficial (complemento de 20/12) |
 | impedida | estado impedida e não superada (sai com `ordem_retomar`, nova ordem ou decisão) |
 | duplicada | mais de uma ordem viva com a mesma chave; fica a principal (a mais adiantada; empate = a mais nova) |
 | superada | pendente, acionada ou impedida com ordem POSTERIOR da mesma chave já concluída |
@@ -47,7 +48,7 @@ Componentes:
   `public.pts_central_fila(p)`, só leitura, aditivas (não tocam `pts_central`, ciclo, janela, gatilhos nem políticas). Volta = 3 `drop function`.
 
 ## Testes (Postgres 16 descartável + Node 22)
-`bash autonomia-d4/testes/rodar.sh` → 12 de unidade + 2 de paridade + 4 de banco, todos passando:
+`bash autonomia-d4/testes/rodar.sh` (números atualizados no LEIA-ME.md):
 - F-P2 **reproduz o defeito**: `GET /pts/v1/ordens` entrega ao D1 uma ordem com validade vencida como "pendente".
 - F-P1 paridade JS × SQL caso a caso sobre o painel real gerado pelas operações oficiais (`emitir`, `fase`, `avaliar`).
 - F-S1 ler a fila 3 vezes não muda nenhum byte de `ordens` nem de `ordem_atividade` (md5 antes = depois).

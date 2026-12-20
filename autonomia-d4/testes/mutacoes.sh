@@ -1,0 +1,24 @@
+#!/bin/bash
+# D4 · mutações: cada uma quebra UMA regra do classificador/coordenador; a suíte de unidade tem de falhar ("morta"). Restaura sempre.
+set -uo pipefail
+R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"; T=autonomia-d4/testes
+F=autonomia-d4/fila/classificar.mjs; C=autonomia-d4/coordenacao/proximo-passo.mjs
+cp "$F" /tmp/d4_F.bak; cp "$C" /tmp/d4_C.bak; trap 'cp /tmp/d4_F.bak "$F"; cp /tmp/d4_C.bak "$C"' EXIT
+mortas=0; total=0
+mut() {   # arquivo, de, para, nome
+  total=$((total+1)); cp /tmp/d4_F.bak "$F"; cp /tmp/d4_C.bak "$C"
+  python3 -c "import sys;p,a,b=sys.argv[1:4];s=open(p).read();assert a in s,('trecho não achado: '+a);open(p,'w').write(s.replace(a,b,1))" "$1" "$2" "$3" || { echo "MUT-$total ($4): trecho não achado"; return; }
+  if node --test "$T/fila.test.mjs" "$T/mcp.test.mjs" "$T/coordenacao.test.mjs" >/dev/null 2>&1; then echo "MUT-$total VIVA: $4"; else echo "MUT-$total morta: $4"; mortas=$((mortas+1)); fi
+}
+mut "$F" 'else if (v.em <= t) marca(o, "vencida"' 'else if (false) marca(o, "vencida"' "vencida nunca é marcada (o defeito original)"
+mut "$F" 'if (v.legado) marca(o, "sem_validade_legado"' 'if (v.legado && v.proposto > t) marca(o, "sem_validade_legado"' "proposta de 48 h vira validade oficial"
+mut "$F" 'aguarda.push("rotina do próprio agente' 'aguarda.push("janela aberta que liste o agente"); void ("rotina do próprio agente' "agente bloqueado tratado como espera de janela"
+mut "$F" 'VERSAO_CLASSIFICADOR = "FILA-D4/2"' 'VERSAO_CLASSIFICADOR = "FILA-D4/2" ' "controle: troca sem efeito (deve ficar VIVA)"
+mut "$F" 'ordemNum(c) > ordemNum(o)' 'ordemNum(c) !== ordemNum(o)' "superada também por ordem ANTERIOR"
+mut "$F" '`${o?.para ?? "?"}|${o?.tarefa ?? "-"}|${finalidadeDe(o)}`' '`${o?.para ?? "?"}|${o?.tarefa ?? "-"}`' "chave sem finalidade"
+mut "$F" 'for (const o of g.slice(1)) marca(o, "duplicada"' 'for (const o of g.slice(2)) marca(o, "duplicada"' "duplicada ignorada"
+mut "$F" '(o.estado === "acionada" && !recebeu(o))' '(o.estado === "acionada" || o.estado === "recebida")' "recebida vencida tratada como vencida"
+mut "$C" 'if (parecer === "CORRIGIR") {' 'if (parecer === "XCORRIGIR") {' "parecer CORRIGIR ignorado"
+mut "$C" '["vencida", "superada", "duplicada"].includes' '["superada", "duplicada"].includes' "vencida anda o ciclo"
+mut "$C" 'if (n > max)' 'if (false)' "sem limite de rodadas"
+echo "mutações: $mortas de $((total-1)) mortas (+1 de controle, que deve ficar viva)"
