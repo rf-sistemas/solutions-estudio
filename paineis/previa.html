@@ -8,7 +8,7 @@
 <meta name="rf-versao" content="12">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
-<title>Solutions · Estúdio · Prévia dos painéis (Demanda 20)</title>
+<title>Solutions · Estúdio · Prévia da SOL v12 · integração visual (Demanda 20)</title>
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="../paineis/estudio-paineis.css">
 <meta name="theme-color" content="#0a2a6b">
@@ -1036,7 +1036,7 @@ else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null");
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia dos painéis: arraste as divisórias; use os botões no canto de cada painel para ocultar, maximizar ou restaurar o padrão.", 9000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v12: abra um projeto e use as abas Marcar alterações e Navegar e capturar; os painéis continuam móveis. Modo demonstração: dados de exemplo.", 9000), 400);
 })();
 </script>
 </body>
