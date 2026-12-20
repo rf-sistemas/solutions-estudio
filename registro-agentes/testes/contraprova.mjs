@@ -59,8 +59,9 @@ const MUT = [
   ["C51 base inexistente = erro", 'try { git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`); } catch { throw new Error(`base inexistente: ${ref}`); }', '', "registro.mjs"],
   ["C52 cadeia commit a commit", 'for (const m of R.compararComBase(carregarBase(`${c}^`, raiz), carregarBase(c, raiz), passoCtx))', 'for (const m of [])', "registro.mjs"],
   ["C53 data posterior ao commit", 'if (!antes.has(d) && Date.parse(d) > tempo)', 'if (false)'],
-  ["C54 âncora fecha o passado", 'try { git("merge-base", "--is-ancestor", ancora.commit, ref); } catch {', 'try { } catch {', "registro.mjs"],
-  ["C55 base ancestral do HEAD", 'try { git("merge-base", "--is-ancestor", ref, "HEAD"); } catch {', 'try { } catch {', "registro.mjs"],
+  // entrega 5: a âncora vem da raiz de confiança e a cadeia parte sempre dela; a --base é conferida contra ela e contra o HEAD
+  ["C54 âncora fecha o passado", 'try { git("merge-base", "--is-ancestor", ancora.commit, base); } catch {', 'try { } catch {', "registro.mjs"],
+  ["C55 base ancestral do HEAD", 'try { git("merge-base", "--is-ancestor", base, "HEAD"); } catch { throw new Error(`base ${base} não é ancestral do HEAD (ramo reescrito?)`); } }\n      try { git("merge-base", "--is-ancestor", ref, "HEAD"); } catch {', '}\n      try { } catch {', "registro.mjs"],
   ["C56 ampliação exige autorização", 'if (m) e.push(`${id}: ampliação sem autorização verificável', 'if (false) e.push(`${id}: ampliação sem autorização verificável'],
   ["C57 passkey: conteúdo assinado", 'if (cd.challenge !== sha256(Buffer.from(corpo, "utf8")).toString("base64url"))', 'if (false)'],
   ["C58 passkey: presença do usuário", 'if ((aut[32] & 0x05) !== 0x05)', 'if (false)'],

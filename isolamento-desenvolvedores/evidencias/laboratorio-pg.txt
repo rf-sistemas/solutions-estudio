@@ -1,0 +1,62 @@
+LABORATÓRIO PG16 PESSOA × PROJETO (local, descartável) — DEV102 entrega 5, itens 5 e 6
+servidor: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+
+| # | Cenário | Esperado | Obtido | Confere |
+|---|---|---|---|---|
+| P01 | Ana (desenvolvimento no agenda) vê as demandas do agenda | 2 | 2 | sim |
+| P02 | Ana não vê nenhuma demanda do estoque | 0 | 0 | sim |
+| P03 | Bruno (desenvolvimento no estoque) não vê nenhuma demanda do agenda | 0 | 0 | sim |
+| P04 | Ana só enxerga o próprio projeto na lista de projetos | agenda | agenda | sim |
+| P05 | Ana tenta criar demanda no estoque | erro:42501 | erro:42501 | sim |
+| P06 | Ana tenta criar demanda no agenda em nome do Bruno | erro:42501 | erro:42501 | sim |
+| P07 | Ana cria demanda no próprio projeto, em nome próprio | ok | ok | sim |
+| P08 | Ana tenta mover uma demanda do agenda para o estoque | erro:42501 | erro:42501 | sim |
+| P09 | Ana não lê conversa nenhuma do estoque | 0 | 0 | sim |
+| P10 | Eva (leitura no agenda) vê só a mensagem compartilhada, não o rascunho privado da Ana | 1 | 1 | sim |
+| P11 | Eva (só leitura) tenta criar demanda | erro:42501 | erro:42501 | sim |
+| P12 | Ana não lista arquivos do estoque | 0 | 0 | sim |
+| P13 | Ana tenta gravar arquivo com caminho do estoque dentro do agenda | erro:23514 | erro:23514 | sim |
+| P14 | Ana tenta se conceder papel no estoque pela função de conceder | erro:42501 | erro:42501 | sim |
+| P15 | Ana tenta se incluir direto na tabela de membros | erro:42501 | erro:42501 | sim |
+| P16 | Ana (não é dona) tenta aprovar uma demanda do agenda | erro:42501 | erro:42501 | sim |
+| P17 | o dono aprova a demanda da Ana (autor diferente) | ok | ok | sim |
+| P18 | o dono tenta aprovar a própria demanda (autoaprovação) | erro:42501 | erro:42501 | sim |
+| P19 | token da Ana vencido: não vê nada | 0 | 0 | sim |
+| P20 | sem token nenhum: não vê nada | 0 | 0 | sim |
+| P21 | Carla desligada (pessoa inativa) não vê o projeto em que era membro | 0 | 0 | sim |
+| P22 | Diego com participação vencida não vê o projeto | 0 | 0 | sim |
+| P23 | agente executor membro só do agenda não vê o estoque | 0 | 0 | sim |
+| P24 | Ana tenta apagar o histórico de auditoria | erro:42501 | erro:42501 | sim |
+| P25 | Ana não vê pessoas de outro projeto (Bruno) | 0 | 0 | sim |
+| P26 | papel anon (sem login) não lê a tabela | erro:42501 | erro:42501 | sim |
+| P27 | o dono concede leitura do agenda ao Bruno; a partir daí o Bruno vê o agenda (e só por concessão auditada) | 2 | 2 | sim |
+| P28 | cadeia de hash da auditoria íntegra depois de gravações de Ana, Bruno e do dono | integra | integra | sim |
+| P29 | adulterar uma linha da auditoria (com acesso de administrador) é detectado pela conferência | 2 | 2 | sim |
+| P31 | Ana tenta mover TODAS as demandas que edita para o estoque (update sem filtro) | erro:42501 | erro:42501 | sim |
+| P30 | claims com papel diferente de authenticated não identificam ninguém | 0 | 0 | sim |
+
+cenários: 31/31 conferem
+
+| Mutação | Defeito | Pega pelos cenários | Morta |
+|---|---|---|---|
+| M01 | RLS desligada nas demandas | P02, P03, P05, P06, P08, P11, P19, P20, P21, P22, P23, P31, P30 | sim |
+| M02 | pode() sempre verdadeiro | P02, P03, P04, P05, P08, P11, P12, P16, P19, P20, P21, P22, P23, P31, P30 | sim |
+| M03 | atual() sem conferir o vencimento do token | P19 | sim |
+| M04 | atual() sem conferir se a pessoa está ativa | P21 | sim |
+| M05 | pode() sem conferir o prazo da participação | P22 | sim |
+| M06 | aprovação sem a regra de autoaprovação | P18 | sim |
+| M07 | criar demanda sem exigir autor = quem está logado | P06 | sim |
+| M08 | editar demanda sem conferir o projeto de destino (with check aberto) | P31 | sim |
+| M09 | arquivo sem a trava do prefixo projeto/<id>/ | P13 | sim |
+| M10 | conceder() sem conferir quem pode gerir membros | P14 | sim |
+| M11 | tabela de membros aberta para inclusão | P15 | sim |
+| M12 | auditoria apagável (sem a trava e com permissão) | P24, P29 | sim |
+| M13 | conversa privada visível para o projeto todo | P10 | sim |
+| M14 | aprovar sem conferir o papel de dono | P16 | sim |
+| M15 | anon com leitura | P26 | sim |
+| M16 | pessoas visíveis para todos | P25 | sim |
+| M17 | gatilho da auditoria sem encadear a linha anterior | P28 | sim |
+| M18 | papel leitura com direito de criar demanda | P11 | sim |
+| M19 | token sem papel authenticated aceito (qualquer role nas claims) | P30 | sim |
+
+mutações: 19/19 mortas

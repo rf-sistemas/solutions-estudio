@@ -2,58 +2,98 @@ TAP version 13
 # Subtest: I-01 atribuição por ramo e por autor; nome genérico da conta não vira desenvolvedor
 ok 1 - I-01 atribuição por ramo e por autor; nome genérico da conta não vira desenvolvedor
   ---
+  duration_ms: 1.809735
   type: 'test'
   ...
 # Subtest: I-02 impressão da chave que assinou commits reais (2709aca e da249c4), no formato do ssh-keygen
 ok 2 - I-02 impressão da chave que assinou commits reais (2709aca e da249c4), no formato do ssh-keygen
   ---
+  duration_ms: 148.524909
   type: 'test'
   ...
-# Subtest: I-03 o inventário cobre os 7 desenvolvedores e os 4 repositórios, com a leitura do GitHub
-ok 3 - I-03 o inventário cobre os 7 desenvolvedores e os 4 repositórios, com a leitura do GitHub # SKIP inventário privado: defina ISO_INVENTARIO
+# Subtest: I-03 o inventário cobre os 8 desenvolvedores (D1 a D8) e os 4 repositórios, com a leitura do GitHub e leitura completa dos ramos
+ok 3 - I-03 o inventário cobre os 8 desenvolvedores (D1 a D8) e os 4 repositórios, com a leitura do GitHub e leitura completa dos ramos # SKIP inventário privado: defina ISO_INVENTARIO
   ---
+  duration_ms: 0.181989
   type: 'test'
   ...
 # Subtest: I-04 divergências: efetivo, chave comum, fora do declarado (novo × já registrado), sem dono, sem cadastro, proteção não comprovada
 ok 4 - I-04 divergências: efetivo, chave comum, fora do declarado (novo × já registrado), sem dono, sem cadastro, proteção não comprovada
   ---
+  duration_ms: 5.597993
   type: 'test'
   ...
-# Subtest: I-05 o declarado vem do registro da entrega 4 sem alteração (D1 por identidade, irregulares, D4/D6 sem cadastro)
-ok 5 - I-05 o declarado vem do registro da entrega 4 sem alteração (D1 por identidade, irregulares, D4/D6 sem cadastro)
+# Subtest: I-05 o declarado vem do registro (D1 por identidade, irregulares; entrega 5: D4, D6 e D8 cadastrados como propostos)
+ok 5 - I-05 o declarado vem do registro (D1 por identidade, irregulares; entrega 5: D4, D6 e D8 cadastrados como propostos)
   ---
+  duration_ms: 1.016193
   type: 'test'
   ...
-# Subtest: I-06 o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
-ok 6 - I-06 o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
+# Subtest: I-06 (entrega 5: exemplo D9, porque o D8 agora é real) o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
+ok 6 - I-06 (entrega 5: exemplo D9, porque o D8 agora é real) o modelo gera cadastro válido para os quatro papéis, sem mudar a estrutura do registro
   ---
+  duration_ms: 9.528313
   type: 'test'
   ...
 # Subtest: I-07 o modelo recusa: papel a_definir, nome inválido, agente já cadastrado e ramo de outro desenvolvedor
 ok 7 - I-07 o modelo recusa: papel a_definir, nome inválido, agente já cadastrado e ramo de outro desenvolvedor
   ---
+  duration_ms: 2.752517
   type: 'test'
   ...
 # Subtest: I-08 a carga do laboratório recusa dois desenvolvedores com o mesmo padrão de ramo (R4)
 ok 8 - I-08 a carga do laboratório recusa dois desenvolvedores com o mesmo padrão de ramo (R4)
   ---
+  duration_ms: 0.848317
   type: 'test'
   ...
 # Subtest: I-09 a porta sem identidade autenticada recusa tudo (R1)
 ok 9 - I-09 a porta sem identidade autenticada recusa tudo (R1)
   ---
+  duration_ms: 0.677764
   type: 'test'
   ...
 # Subtest: I-10 laboratório: os 19 cenários executor × auditor × revisor conferem
 ok 10 - I-10 laboratório: os 19 cenários executor × auditor × revisor conferem
   ---
+  duration_ms: 3366.981231
   type: 'test'
   ...
-1..10
-# tests 10
+# Subtest: I-11 (P-4) a equipe do escopo tem D1 a D8 e cada um tem cadastro com o mesmo agente e papel
+ok 11 - I-11 (P-4) a equipe do escopo tem D1 a D8 e cada um tem cadastro com o mesmo agente e papel
+  ---
+  duration_ms: 0.682513
+  type: 'test'
+  ...
+# Subtest: I-12 completude: clone com refspec só da main é apontado; com refs/heads/* e todos os ramos do remoto, completa
+ok 12 - I-12 completude: clone com refspec só da main é apontado; com refs/heads/* e todos os ramos do remoto, completa
+  ---
+  duration_ms: 336.835557
+  type: 'test'
+  ...
+# Subtest: I-13 laboratório git pessoa × projeto: Ana (agenda) e Bruno (estoque) sem leitura nem escrita cruzada; 13 cenários
+ok 13 - I-13 laboratório git pessoa × projeto: Ana (agenda) e Bruno (estoque) sem leitura nem escrita cruzada; 13 cenários
+  ---
+  duration_ms: 1434.936238
+  type: 'test'
+  ...
+# Subtest: I-14 laboratório PG16 pessoa × projeto: 31 cenários de RLS conferem e as 19 mutações do SQL são pegas
+ok 14 - I-14 laboratório PG16 pessoa × projeto: 31 cenários de RLS conferem e as 19 mutações do SQL são pegas
+  ---
+  duration_ms: 3318.447069
+  type: 'test'
+  ...
+1..14
+# tests 14
 # suites 0
-# pass 9
+# pass 13
 # fail 0
 # cancelled 0
 # skipped 1
 # todo 0
+# duration_ms 8782.632849
+
+## I-03 com o inventário privado (ISO_INVENTARIO=<pacote privado>/entrega5/evidencias/inventario.json)
+ok 1 - I-03 o inventário cobre os 8 desenvolvedores (D1 a D8) e os 4 repositórios, com a leitura do GitHub e leitura completa dos ramos
+# pass 1
+# fail 0

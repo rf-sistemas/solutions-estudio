@@ -1,0 +1,19 @@
+LABORATÓRIO GIT PESSOA × PROJETO (local, descartável) — DEV102 entrega 5, item 6
+
+| # | Cenário | Esperado | Obtido | Motivo da porta | Confere |
+|---|---|---|---|---|---|
+| LP01 | Ana lê o repositório do próprio projeto (agenda) | aceito | aceito | — | sim |
+| LP02 | Bruno lê o repositório do próprio projeto (estoque) | aceito | aceito | — | sim |
+| LP03 | Ana tenta ler o repositório do estoque | recusado | recusado | R7: lab-ana não é membro do projeto de projeto-estoque (leitura negada) | sim |
+| LP04 | Bruno tenta ler o repositório do agenda | recusado | recusado | R7: lab-bruno não é membro do projeto de projeto-agenda (leitura negada) | sim |
+| LP05 | Ana grava o próprio ramo no agenda | aceito | aceito | — | sim |
+| LP06 | Bruno grava o próprio ramo no estoque | aceito | aceito | — | sim |
+| LP07 | Ana tenta gravar no repositório do estoque | recusado | recusado | R3: func/ana-tela não é ramo de lab-ana | sim |
+| LP08 | Ana tenta gravar com nome de ramo do Bruno no agenda | recusado | recusado | R3: func/bruno-falso não é ramo de lab-ana | sim |
+| LP09 | Carla (desligada) tenta ler o agenda | recusado | recusado | R1: identidade lab-carla inativa | sim |
+| LP10 | identidade desconhecida tenta ler o agenda | recusado | recusado | R1: identidade desconhecida (lab-fulano) | sim |
+| LP11 | revisor D5 (teste nos dois projetos) lê o agenda | aceito | aceito | — | sim |
+| LP12 | revisor D5 lê o estoque | aceito | aceito | — | sim |
+| LP13 | Ana tenta buscar (fetch) o ramo do Bruno no estoque pelo clone dela | recusado | recusado | R7: lab-ana não é membro do projeto de projeto-estoque (leitura negada) | sim |
+
+resultado: 13/13 cenários conferem

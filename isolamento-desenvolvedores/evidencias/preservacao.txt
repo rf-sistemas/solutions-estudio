@@ -1,4 +1,7 @@
-ramo: claude/d7-isolamento
-base: da249c479969192347518d333b7796881b58aeb7
-git diff da249c4 -- registro-agentes:
-(vazio = preservado)
+Entrega 5 (ramo claude/d7-entrega5): os ramos das entregas anteriores ficam intactos para a auditoria do D5.
+Lido no remoto em 2026-12-20T17:29:38Z (git ls-remote):
+207958ca5355c6fdf32befe099437f3b195a35e8	refs/heads/claude/d7-isolamento
+da249c479969192347518d333b7796881b58aeb7	refs/heads/claude/d7-registro-agentes
+esperado: claude/d7-registro-agentes = da249c4 (entrega 4, âncora 2709aca); claude/d7-isolamento = 207958c.
+Este ramo parte de 207958c. Diferente da entrega de isolamento, a entrega 5 ALTERA registro-agentes/ (é o pedido: P-1 a P-5).
+Ramos de D1, D2, D3, D4, D5, D6 e D8: só lidos (fetch), nenhum push.

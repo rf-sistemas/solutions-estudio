@@ -133,7 +133,8 @@ test("I-11 (P-4) a equipe do escopo tem D1 a D8 e cada um tem cadastro com o mes
   for (const d of DESENVOLVEDORES) { assert.equal(dec[d].cadastrado, true, d); assert.equal(dec[d].id, EQUIPE[d].agente, d); assert.equal(dec[d].papel, EQUIPE[d].papel, d); }
   assert.match(EQUIPE.D6.funcao, /aprovação visual/);
 });
-test("I-12 completude: clone com refspec só da main é apontado; com refs/heads/* e todos os ramos do remoto, completa", { skip: !temGit && "sem git" }, () => {
+test("I-12 completude: clone com refspec só da main é apontado; com refs/heads/* e todos os ramos do remoto, completa", { skip: spawnSync("git", ["--version"]).status !== 0 && "sem git" }, () => {
+  // só precisa do binário do git (repositórios descartáveis), não do clone: roda também na cópia da contraprova
   const t = fs.mkdtempSync(path.join(os.tmpdir(), "cmp-")), g = (d, ...a) => execFileSync("git", ["-C", d, ...a], { encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
   const rem = path.join(t, "rem"); fs.mkdirSync(rem); g(rem, "init", "-q", "-b", "main"); g(rem, "commit", "-q", "--allow-empty", "-m", "a");
   const parcial = path.join(t, "parcial"); g(t, "clone", "-q", "--single-branch", "-b", "main", rem, parcial);

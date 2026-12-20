@@ -1,6 +1,10 @@
 {
  "ok": true,
- "agentes": 5,
+ "agentes": 8,
  "base": "2709aca2ce872646093c8aae9cb2a21a7018d302",
+ "confianca": {
+  "modo": "fixada",
+  "ref": "da249c479969192347518d333b7796881b58aeb7"
+ },
  "erros": []
 }

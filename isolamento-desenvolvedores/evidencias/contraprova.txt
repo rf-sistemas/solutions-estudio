@@ -1,7 +1,7 @@
 K00 controle sem mutação: suíte passa na cópia (ok)
 K01 R1 identidade inativa: derruba a suíte (1 falha(s))
 K02 R2 papel × classe: derruba a suíte (1 falha(s))
-K03 R3 ramo da identidade: derruba a suíte (1 falha(s))
+K03 R3 ramo da identidade: derruba a suíte (2 falha(s))
 K04 R4 padrão de dois desenvolvedores: derruba a suíte (1 falha(s))
 K05 R5 apagar: derruba a suíte (1 falha(s))
 K06 R5 reescrever: derruba a suíte (1 falha(s))
@@ -16,4 +16,8 @@ K14 ramo declarado não diverge: derruba a suíte (1 falha(s))
 K15 modelo: canal fora da leitura: derruba a suíte (1 falha(s))
 K16 modelo: proposto bloqueado: derruba a suíte (1 falha(s))
 K17 modelo: confere o conjunto: derruba a suíte (1 falha(s))
-contraprova: 17/17 mutações derrubam a suíte
+K18 equipe D1 a D8 vem do escopo: derruba a suíte (3 falha(s))
+K19 completude: ramos do remoto que faltam no clone: derruba a suíte (1 falha(s))
+K20 R7 leitura só do projeto da identidade: derruba a suíte (1 falha(s))
+K21 R7 identidade inativa não lê: derruba a suíte (1 falha(s))
+contraprova: 21/21 mutações derrubam a suíte

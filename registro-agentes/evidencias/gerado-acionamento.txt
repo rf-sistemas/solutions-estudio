@@ -62,6 +62,15 @@
   ]
  },
  {
+  "agente": "desenvolvedor-4",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [],
+  "motivos": [
+   "sem canal cadastrado"
+  ]
+ },
+ {
   "agente": "desenvolvedor-5",
   "acionavel": false,
   "aciona": false,
@@ -71,7 +80,25 @@
   ]
  },
  {
+  "agente": "desenvolvedor-6",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [],
+  "motivos": [
+   "sem canal cadastrado"
+  ]
+ },
+ {
   "agente": "desenvolvedor-7",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [],
+  "motivos": [
+   "sem canal cadastrado"
+  ]
+ },
+ {
+  "agente": "desenvolvedor-8",
   "acionavel": false,
   "aciona": false,
   "canais": [],

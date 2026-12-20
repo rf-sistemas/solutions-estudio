@@ -151,6 +151,8 @@ test("E4-13b (C-4, P-2) espelho sem git: documento forjado, passkey de outra pes
   const lerForjado = (rel) => rel === "f.json" ? txt : lerDir(rel), sha = crypto.createHash("sha256").update(txt).digest("hex");
   assert.match(R.conferirAutorizacao(comDoc(evA, { documento: "f.json", documento_sha256: sha }), d3, exp, { ler: lerForjado, passkey: PASSKEY }), /assinatura válida da passkey/);
   assert.match(R.conferirAutorizacao(comDoc(evA), d3, exp, { ler: lerDir, passkey: passkeyDeTeste().chave }), /passkey/);
+  // o sha256 fixado no evento escolhe QUAL documento autoriza: documento autêntico com sha256 diferente do declarado é recusado
+  assert.match(R.conferirAutorizacao(comDoc(evA, { documento_sha256: "0".repeat(64) }), d3, exp, { ler: lerDir, passkey: PASSKEY }), /sha256 do documento D3-CHAVE\/1 não confere/);
   const outra = d3.identidades.find((d) => d.autoridade !== "d3-chave-1"), mcanal = d3.canais.find((c) => c.modo !== "direto_ed25519");
   assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "identidade", identidade: outra.nome, detalhe: "outra" }], { ler: lerDir, passkey: PASSKEY }), /só autoriza identidade d3-chave-1/);
   assert.match(R.conferirAutorizacao(comDoc(evA), d3, [{ tipo: "canal", canal: mcanal.id, detalhe: "mcanal" }], { ler: lerDir, passkey: PASSKEY }), /só autoriza o canal direto/);

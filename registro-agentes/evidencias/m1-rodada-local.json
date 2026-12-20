@@ -1,10 +1,10 @@
 {
  "versao": "REGISTRO-M1/1",
- "em": "2026-12-20T14:52:52Z",
+ "em": "2026-12-20T17:30:22Z",
  "registro": {
   "ok": true,
-  "agentes": 5,
-  "base": null,
+  "agentes": 8,
+  "base": "2709aca2ce872646093c8aae9cb2a21a7018d302",
   "erros": []
  },
  "fontes": {
@@ -18,7 +18,7 @@
  "comparacao": {
   "ok": true,
   "divergencias": [],
-  "indisponiveis": 3,
+  "indisponiveis": 0,
   "itens": [
    {
     "fonte": "central_politica.desenvolvedor-2",
@@ -34,8 +34,7 @@
    },
    {
     "fonte": "central_prazo_agente",
-    "situacao": "indisponivel",
-    "detalhe": "maestro-canal/central/prazo-por-agente.sql não encontrado (--canal)"
+    "situacao": "igual"
    },
    {
     "fonte": "delegacoes.joana",
@@ -71,13 +70,11 @@
    },
    {
     "fonte": "chaves.desenvolvedor-3/d3-hml/3363922b",
-    "situacao": "indisponivel",
-    "detalhe": "fonte não lida: rf-sistemas/maestro-canal@canal/v1:chaves/d3-hml.json"
+    "situacao": "igual"
    },
    {
     "fonte": "chaves.desenvolvedor-3/d3-hml/e9d05ce8",
-    "situacao": "indisponivel",
-    "detalhe": "fonte não lida: rf-sistemas/maestro-canal@canal/v2:chaves/d3-hml.json"
+    "situacao": "igual"
    },
    {
     "fonte": "hml.central_politica.desenvolvedor-2",
@@ -85,31 +82,7 @@
    },
    {
     "fonte": "hml.central_politica.desenvolvedor-3",
-    "situacao": "divergencia_registrada",
-    "detalhe": {
-     "hml": {
-      "motivo": "DEV102 madrugada 20/12 D3 auditor via canal direto, somente com janela assinada",
-      "teto_24h": 6,
-      "bloqueado": false,
-      "max_janela": 2,
-      "orcamento_brl_24h": 0,
-      "custo_brl_acionamento": 0
-     },
-     "registro": {
-      "teto_24h": 6,
-      "max_janela": 6,
-      "custo_brl_acionamento": 0,
-      "orcamento_brl_24h": 0,
-      "bloqueado": true,
-      "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização"
-     },
-     "divergencia": {
-      "campo": "politica",
-      "ref": "D-1: HML max_janela 2, bloqueado=false (motivo 'DEV102 madrugada 20/12'); registro e G1EB1T max_janela 6, bloqueado=true; notas 359 e 360 dizem 'bloqueado'; O-1 do parecer D3 d4e3e68",
-      "desde": "2026-12-20T14:15:00Z",
-      "decisao": "pendente: o Renato decide qual vale; nada foi alterado no HML"
-     }
-    }
+    "situacao": "igual"
    },
    {
     "fonte": "hml.central_politica.dev1-claude",
@@ -157,11 +130,23 @@
     "situacao": "igual"
    },
    {
+    "fonte": "hml.observado.desenvolvedor-4",
+    "situacao": "igual"
+   },
+   {
     "fonte": "hml.observado.desenvolvedor-5",
     "situacao": "igual"
    },
    {
+    "fonte": "hml.observado.desenvolvedor-6",
+    "situacao": "igual"
+   },
+   {
     "fonte": "hml.observado.desenvolvedor-7",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.observado.desenvolvedor-8",
     "situacao": "igual"
    },
    {
@@ -201,6 +186,18 @@
     "situacao": "igual"
    },
    {
+    "fonte": "hml.presenca.desenvolvedor-4.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-4.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-4.politica",
+    "situacao": "igual"
+   },
+   {
     "fonte": "hml.presenca.desenvolvedor-5.emissor",
     "situacao": "igual"
    },
@@ -213,6 +210,18 @@
     "situacao": "igual"
    },
    {
+    "fonte": "hml.presenca.desenvolvedor-6.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-6.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-6.politica",
+    "situacao": "igual"
+   },
+   {
     "fonte": "hml.presenca.desenvolvedor-7.emissor",
     "situacao": "igual"
    },
@@ -222,6 +231,18 @@
    },
    {
     "fonte": "hml.presenca.desenvolvedor-7.politica",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-8.emissor",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-8.agente",
+    "situacao": "igual"
+   },
+   {
+    "fonte": "hml.presenca.desenvolvedor-8.politica",
     "situacao": "igual"
    }
   ]
@@ -290,6 +311,15 @@
    ]
   },
   {
+   "agente": "desenvolvedor-4",
+   "acionavel": false,
+   "aciona": false,
+   "canais": [],
+   "motivos": [
+    "sem canal cadastrado"
+   ]
+  },
+  {
    "agente": "desenvolvedor-5",
    "acionavel": false,
    "aciona": false,
@@ -299,7 +329,25 @@
    ]
   },
   {
+   "agente": "desenvolvedor-6",
+   "acionavel": false,
+   "aciona": false,
+   "canais": [],
+   "motivos": [
+    "sem canal cadastrado"
+   ]
+  },
+  {
    "agente": "desenvolvedor-7",
+   "acionavel": false,
+   "aciona": false,
+   "canais": [],
+   "motivos": [
+    "sem canal cadastrado"
+   ]
+  },
+  {
+   "agente": "desenvolvedor-8",
    "acionavel": false,
    "aciona": false,
    "canais": [],
@@ -326,24 +374,24 @@
    "fonte": "CANAL_ATIVO fica no maestro-executor, fora do alcance de qualquer agente; o lado da Central (pts_hml.agentes.desenvolvedor-3, modo github_dispatch) está ativo=false na leitura SELECT do HML em 2026-12-20T14:27:12Z (evidencias/hml-20261220T1427Z.json); o canal/v2 está congelado como volta"
   },
   {
+   "item": "desenvolvedor-4.identidades.d4-executor",
+   "fonte": "pendente: pendente: modelo; nenhuma chave nem App é criado pelo modelo"
+  },
+  {
    "item": "desenvolvedor-5.identidades.d5-revisor",
    "fonte": "pendente: pendente: nenhuma chave do D5 existe nem é criada (DEV102: sem credenciais); o nome não presume rotina (parecer D3 66a4c42 §5)"
+  },
+  {
+   "item": "desenvolvedor-6.identidades.d6-executor",
+   "fonte": "pendente: pendente: modelo; nenhuma chave nem App é criado pelo modelo"
   },
   {
    "item": "desenvolvedor-7.identidades.d7-rotina",
    "fonte": "pendente: pendente: par a gerar no aparelho do Renato (credencial.html), por decisão dele"
   },
   {
-   "item": "fonte.central_prazo_agente",
-   "fonte": "maestro-canal/central/prazo-por-agente.sql não encontrado (--canal)"
-  },
-  {
-   "item": "fonte.chaves.desenvolvedor-3/d3-hml/3363922b",
-   "fonte": "fonte não lida: rf-sistemas/maestro-canal@canal/v1:chaves/d3-hml.json"
-  },
-  {
-   "item": "fonte.chaves.desenvolvedor-3/d3-hml/e9d05ce8",
-   "fonte": "fonte não lida: rf-sistemas/maestro-canal@canal/v2:chaves/d3-hml.json"
+   "item": "desenvolvedor-8.identidades.d8-executor",
+   "fonte": "pendente: pendente: modelo; nenhuma chave nem App é criado pelo modelo"
   }
  ],
  "irregulares": [
@@ -367,6 +415,13 @@
    "tratamento": "sessões do D3 passam a gravar em claude/d3-* (exclusivo); claude/project-thread-* é de qualquer sessão da conta"
   },
   {
+   "item": "desenvolvedor-8.alcance_irregular.rf-sistemas/solutions-tests",
+   "ramos": [
+    "claude/d8-*"
+   ],
+   "tratamento": "executor não grava no repositório do auditor (C-5): o laboratório do D8 passa para claude/d8-* no solutions-estudio ou para repositório do projeto (Demanda 20); até lá, a M1 lista como irregular"
+  },
+  {
    "item": "desenvolvedor-2.canais.webhook-iap",
    "fato": "o webhook da IAP está ligado na Central (agente ia-propria) sem identidade declarada no registro; não aciona: D2 suspenso e bloqueado na JANELA/2"
   }
@@ -376,13 +431,8 @@
    "item": "desenvolvedor-2.emissor",
    "ref": "HML: pts_hml.agentes.desenvolvedor-2 usa o emissor ia-propria (ativo); o registro segue a OD 016 (d2-hml, que existe no HML com ativo=false). Parecer D3 66a4c42 §6 item 3",
    "decisao": "pendente: o Renato decide o emissor do D2 (ia-propria ou d2-hml)"
-  },
-  {
-   "item": "desenvolvedor-3.politica",
-   "ref": "D-1: HML max_janela 2, bloqueado=false (motivo 'DEV102 madrugada 20/12'); registro e G1EB1T max_janela 6, bloqueado=true; notas 359 e 360 dizem 'bloqueado'; O-1 do parecer D3 d4e3e68",
-   "decisao": "pendente: o Renato decide qual vale; nada foi alterado no HML"
   }
  ],
  "aviso": "Em repositório público, o GitHub desliga workflow agendado após 60 dias sem atividade no repositório. Sinal: nenhum relatório novo em 24 h.",
- "codigo": 2
+ "codigo": 0
 }
