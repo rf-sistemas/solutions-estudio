@@ -33,7 +33,9 @@ function marcacao() {
   const v = r.importarVersao("bruno.dev", { papel: "proposta", imagem: IMG, hash: HIMG, largura: 300, altura: 200 });
   r.marcar("renato.couto", v.id, { tipo: "retangulo", cor: "#e53935", espessura: 4, pontos: [[200, 150], [260, 174]] });
   r.marcar("renato.couto", v.id, { tipo: "circulo", cor: "#2f6bff", espessura: 4, pontos: [[20, 20], [80, 44]] });
-  return { r, v, obs: r.observacoes(v.id) };
+  // SOL v14 (sem a candidata fc5bddd): o núcleo da marcação ainda não tem observacoes(); calcula igual à página (ordem das marcas)
+  const obs = typeof r.observacoes === "function" ? r.observacoes(v.id) : r.estado.marcacoes[v.id].map((f, i) => ({ n: i + 1, marcacao: f.id, tipo: f.tipo, cor: f.cor, caixa: AC.caixa(f), texto: null, anotacoes: [] }));
+  return { r, v, obs };
 }
 function fluxo() { return DC.criarFluxo({ id: "FLX-E8", projeto: "TST", revisao: "REV-E8", participantes: P, relogio: "2026-12-21T09:00:00Z" }); }
 async function ambiente() {
@@ -229,7 +231,8 @@ test("E8-09 orientação: áudio pelo contrato da etapa 6 (falso 422, hash 409, 
   const f = fluxo(), { obs, v } = marcacao();
   const d = f.criarDemanda("renato.couto", { versao: v.id, hash_versao: HIMG, observacoes: [obs[0]], orientacao: { texto: "ok" } });
   const falso = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(300, 7)]);
-  assert.throws(() => f.orientar("renato.couto", d.id, { audio: { dados: "data:audio/webm;base64," + falso.toString("base64"), hash: "sha256:" + sha(falso), duracao: 1 } }), cod(422));
+  // áudio cortado: o núcleo de anexos da candidata fc5bddd (I-1) recusa aqui; na SOL v14 sem ela, quem confere os bytes é o D4 (G-10)
+  if (typeof IA.cortado === "function") assert.throws(() => f.orientar("renato.couto", d.id, { audio: { dados: "data:audio/webm;base64," + falso.toString("base64"), hash: "sha256:" + sha(falso), duracao: 1 } }), cod(422));
   assert.throws(() => f.orientar("renato.couto", d.id, { audio: { ...AUDIO, hash: "sha256:" + "0".repeat(64) } }), cod(409));
   assert.throws(() => f.orientar("renato.couto", d.id, { audio: { dados: IMG.replace("image/png", "audio/webm"), hash: HIMG, duracao: 1 } }), cod(415));
   assert.throws(() => f.orientar("renato.couto", d.id, { texto: "x".repeat(2001) }), cod(400, /2001 caracteres/));
@@ -288,4 +291,45 @@ test("E8-12 contraprovas das mutações: conteúdo mexido por fora não é encam
   const rc = await c2.registrar({ pessoa: "renato.couto" }, { ...base, tipo: "pedido_correcao", idem: C2.idemDe("renato.couto", "pedido_correcao", "DV-001", H), versao: { marcada: HIMG, entregue: "sha256:" + "e".repeat(64) }, nota: "  " });
   assert.equal(rc.status, 422); assert.match(rc.erro, /falta corrigir/);
   assert.equal(c2.total, 0);
+});
+
+const CXN = require("../demandas/conexoes.js");
+test("E8-13 eventos do canal → fluxo (mesmo caminho na simulação e no D4 real): idempotente, entrega espera a nova tela, transição fora de hora é recusada sem travar", async () => {
+  const amb = await ambiente(), { f, d, protocolo } = await ateAprovar(amb);
+  const ja = new Set(), ev = (seq, tipo, extra = {}) => ({ seq, tipo, autor: "maestro", texto: tipo, em: "2026-12-21T10:00:00Z", ...extra });
+  let r = await CXN.aplicarEventos(f, d, [ev(1, "encaminhado", { destino: "D6", tarefa: "AGD-20261221-0001" }), ev(2, "andamento", { fase: "emitida" }), ev(3, "andamento", { fase: "em_execucao" })], { protocolo, ja });
+  assert.deepEqual(r.aplicados, ["encaminhada", "andamento"]); assert.equal(d.estado, "em_execucao"); assert.equal(d.encaminhamento.trabalho, "AGD-20261221-0001");
+  r = await CXN.aplicarEventos(f, d, [ev(1, "encaminhado", { destino: "D6" })], { protocolo, ja }); assert.deepEqual(r.aplicados, [], "aplicou duas vezes");
+  const H2 = "sha256:" + "2".repeat(64), linha = `ENTREGA: repo=x/y ramo=b commit=${"c".repeat(40)} tela=${H2}`;
+  r = await CXN.aplicarEventos(f, d, [ev(4, "entrega", { linha })], { protocolo, ja, telaEntregue: async () => null });
+  assert.equal(r.esperando.length, 1); assert.equal(d.estado, "em_execucao"); assert.ok(!ja.has(protocolo + "#4"), "entrega sem tela não pode ser dada como lida");
+  r = await CXN.aplicarEventos(f, d, [ev(4, "entrega", { linha })], { protocolo, ja, telaEntregue: async (_d, e) => (e.tela === H2 ? { hash: H2, rotulo: "Entrega" } : null) });
+  assert.deepEqual(r.aplicados, ["entregue"]); assert.equal(d.entrega.commit, "c".repeat(40)); assert.equal(d.entrega.versao_entregue.hash, H2);
+  r = await CXN.aplicarEventos(f, d, [ev(5, "encaminhado", { destino: "D6" })], { protocolo, ja }); assert.deepEqual(r.aplicados, []); assert.equal(d.estado, "entregue");
+  assert.equal(f.conferirCadeia().ok, true);
+});
+
+test("E8-14 conexão REAL pronta: cliente HTTP do C-2 segue o contrato (Bearer, sem “por”, rotas, chave pública) e recusa sem o cliente do canal do D4", async () => {
+  const srv = await C2.criarServidorAprovacoes({ acessos: ACESSOS, revisores: ["renato.couto"] }), chamadas = [];
+  const fetch = async (url, o = {}) => {   // um servidor de mentira que responde como a rota proposta, por cima do C-2 simulado
+    chamadas.push([o.method || "GET", url, o.headers && o.headers.authorization]);
+    const u = new URL(url, "http://x"), sessao = o.headers && o.headers.authorization === "Bearer jwt-renato" ? { pessoa: "renato.couto" } : null;
+    const r = u.pathname === "/estudio/v1/aprovacoes/chave" ? { status: 200, kid: srv.kid, chave_publica: srv.chavePublica }
+      : u.pathname === "/estudio/v1/aprovacoes" && o.method === "POST" ? await srv.registrar(sessao, JSON.parse(o.body))
+      : u.pathname === "/estudio/v1/aprovacoes" ? srv.historico(sessao, Object.fromEntries(u.searchParams)) : { status: 404, erro: "rota" };
+    return { status: r.status, json: async () => r };
+  };
+  await assert.rejects(CXN.reais({ base: "https://api", token: () => "jwt-renato", fetch, cliente: {} }), (e) => e.codigo === 503 && /cliente do canal/.test(e.message));
+  const cliente = SD4.criarServidorD4Simulado({ pessoa: "renato.couto", acessos: ACESSOS, guarda: srv }).cliente;
+  const cx = await CXN.reais({ base: "https://api", token: () => "jwt-renato", fetch, cliente });
+  assert.equal(cx.tipo, "real"); assert.equal(cx.simular, null); assert.equal(cx.iap, null); assert.deepEqual(cx.c2.chavePublica, srv.chavePublica);
+  const H = "sha256:" + "a".repeat(64), corpo = { idem: C2.idemDe("renato.couto", "aprovacao", "DV-001", H), tipo: "aprovacao", projeto: "TST", revisao: "REV-1", demanda: "DV-001", hash_conteudo: H, versao: { marcada: HIMG } };
+  const r = await cx.c2.registrar(corpo); assert.equal(r.status, 201); assert.equal(r.ok, true);
+  assert.deepEqual(await C2.conferirRecibo(r.recibo, cx.c2.chavePublica), { ok: true });
+  assert.equal((await cx.c2.registrar({ ...corpo, por: "outra" })).status, 422);
+  assert.equal((await cx.c2.historico({ projeto: "TST" })).eventos.length, 1);
+  assert.ok(chamadas.every(([, url, auth]) => url.startsWith("https://api/estudio/v1/aprovacoes") && auth === "Bearer jwt-renato"));
+  const semSessao = CXN.clienteC2Http({ base: "https://api", token: () => null, fetch }); assert.equal((await semSessao.registrar(corpo)).status, 401);
+  const caiu = CXN.clienteC2Http({ base: "https://api", token: () => "jwt-renato", fetch: async () => { throw new Error("offline"); } });
+  assert.equal((await caiu.registrar(corpo)).status, 0, "queda de rede vira status 0, não exceção");
 });

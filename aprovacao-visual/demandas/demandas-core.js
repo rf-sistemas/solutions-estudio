@@ -135,7 +135,7 @@
         if (typeof audio.dados !== "string" || !/^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[A-Za-z0-9+/]*={0,2}$/i.test(audio.dados)) throw new Recusa(400, "áudio fora do formato (data URL base64)");
         const b = IA.lerDataUrl(audio.dados).bytes, real = IA.farejar(b);
         if (!real || !real.startsWith("audio/")) throw new Recusa(415, "o conteúdo não é áudio");
-        if (IA.cortado(real, b)) throw new Recusa(422, "áudio cortado ou corrompido");
+        if (typeof IA.cortado === "function" && IA.cortado(real, b)) throw new Recusa(422, "áudio cortado ou corrompido");   // SOL v14 sem a candidata fc5bddd: o D4 confere os bytes (G-10)
         const h = IA.sha256Js(b); if (String(audio.hash || "").replace(/^sha256:/, "") !== h) throw new Recusa(409, "o SHA-256 informado não confere com os bytes do áudio");
         if (!(audio.duracao > 0 && audio.duracao <= 300)) throw new Recusa(400, "áudio deve ter de 1 s a 5 min");
         a = { dados: audio.dados, hash: "sha256:" + h, tipo: real, duracao: Math.round(audio.duracao * 10) / 10, tamanho: b.length };

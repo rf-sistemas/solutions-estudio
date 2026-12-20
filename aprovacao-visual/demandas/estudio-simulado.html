@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions · prévia da ponte da etapa 8 (Estúdio simulado)</title>
+<meta name="claude:search" content="Prévia da integração das demandas visuais num Estúdio simulado: a aba de marcação recebe uma tela fictícia, a pessoa marca regiões e abre as Demandas visuais em tela cheia, que transformam as marcações em pedidos, simulam aprovação, encaminhamento, entrega e comparação antes e depois em duas rodadas. Tudo simulado, com dados fictícios.">
+<!--
+  D6 · Demanda nº 20, etapa 8 — casca de Estúdio SIMULADA só para a prévia e os testes da ponte.
+  Não é o Estúdio: não tem login, Supabase nem código do D7. Faz o mínimo que as pontes do D6 leem do Estúdio
+  (window.SOL_VISUAL, #abas, #devp, aviso) e carrega as MESMAS pontes de 1 linha que o D7 aplica no index.html.
+-->
+<style>
+:root{--noite:#061433;--marinho:#0a2a6b;--azul:#2f6bff;--fundo:#eef2f8;--texto:#14213d;--sub:#5a6b8c;--linha:#dfe6f3;--alvo:44px}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{font:15px/1.5 "Segoe UI",Inter,Arial,sans-serif;color:var(--texto);background:var(--fundo);display:grid;grid-template-rows:56px 1fr;overflow:hidden}
+header{background:linear-gradient(90deg,var(--noite),var(--marinho) 60%,var(--azul));color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
+header b{font-size:17px}header span{font-size:12px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(260px,330px) 1fr;min-height:0}
+aside{background:#fff;border-right:1px solid var(--linha);padding:16px;overflow:auto}
+aside h2{font-size:13px;text-transform:none;color:var(--sub);margin:0 0 8px}
+aside ol{padding-left:20px;margin:0 0 12px}aside li{margin-bottom:10px}
+aside button{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--alvo);border:0;border-radius:12px;background:var(--azul);color:#fff;font:600 14px inherit;font-family:inherit;margin-top:6px;cursor:pointer}
+aside button.sec{background:#e8eefc;color:var(--marinho)}
+aside p{color:var(--sub);font-size:13px}
+#devp{display:flex;flex-direction:column;min-height:0;background:var(--fundo)}
+#abas{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--linha)}
+#abas button{min-height:40px;border:0;background:transparent;border-radius:10px;padding:0 12px;font:600 14px "Segoe UI",Inter,Arial,sans-serif;color:var(--marinho);cursor:pointer}
+#abas button.at,#abas button[aria-pressed="true"]{background:#e8eefc}
+#devc{flex:1;display:grid;place-items:center;color:var(--sub);padding:24px;text-align:center}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2147483600;max-width:90vw}
+#toast.erro{background:#b3261e}
+@media (max-width:860px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:1px solid var(--linha);max-height:42vh}}
+</style>
+</head>
+<body>
+<header><b>Solutions Estúdio</b><span>Prévia da ponte · Estúdio simulado · dados fictícios · nada é enviado</span></header>
+<main>
+  <aside>
+    <h2>Como testar</h2>
+    <ol>
+      <li>Carregue a tela de exemplo na aba <b>Marcar alterações</b>.<button id="btTela">Carregar tela de exemplo</button></li>
+      <li>Marque regiões com as ferramentas da marcação (ou use as 3 de exemplo).<button class="sec" id="btMarcas">Marcar 3 regiões de exemplo</button></li>
+      <li>Abra <b>Demandas visuais</b> (aba ou Alt+J) e siga os 8 passos, ou toque em ▶ Demonstração.<button id="btDem">Abrir Demandas visuais</button></li>
+      <li>Depois da entrega, volte a <b>Marcar alterações</b>: a tela entregue entra na mesma revisão como nova proposta.</li>
+    </ol>
+    <p>As pontes são as mesmas do patch para o D7 (1 linha no index.html). Pessoa simulada: renato.couto (revisor). Recarregar a página recomeça.</p>
+  </aside>
+  <section id="devp">
+    <div id="abas"><button type="button" data-a="previa" class="at">Prévia</button></div>
+    <div id="devc">A prévia do projeto aparece aqui no Estúdio. Use as abas “Marcar alterações” e “Demandas visuais”.</div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+  // o que as ferramentas do D6 leem do Estúdio (paineis/estudio-visual.js do D7), aqui fixo e fictício
+  window.SOL_VISUAL = Object.freeze({ modo: "estudio", pessoa: { id: "renato.couto", nome: "Renato (prévia)" }, projeto: "DEMO", versao: 1, site: null });
+  let tT = null;
+  window.aviso = (t, erro) => { const a = document.getElementById("toast"); a.textContent = t; a.className = erro ? "erro" : ""; a.style.display = "block"; clearTimeout(tT); tT = setTimeout(() => (a.style.display = "none"), 4200); };
+</script>
+<script src="../anexos/integridade-anexos.js"></script>
+<script src="../comparacao/telas-ficticias.js"></script>
+<script src="../integracao/d6-no-estudio.js" data-d6="../prototipo/index.html"></script>
+<script src="demandas-no-estudio.js" data-demandas="index.html" data-revisores="renato.couto"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const d6 = () => { try { return D6NoEstudio.quadro.contentWindow.SolD6; } catch (_) { return null; } };
+  const esperar = (f, ms = 12000) => new Promise((ok, erro) => { const t0 = Date.now(); (function v() { const r = f(); if (r) return ok(r); if (Date.now() - t0 > ms) return erro(new Error("a marcação não respondeu")); setTimeout(v, 80); })(); });
+  async function png(svg) { const im = new Image(); im.src = svg; await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth || 1280; c.height = im.naturalHeight || 800; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); return c.toDataURL("image/png"); }
+  $("btTela").onclick = async () => {
+    try {
+      D6NoEstudio.abrir(); await esperar(() => d6() && d6().pronto);
+      const antes = Object.keys(d6().T.revs).length;
+      D6NoEstudio.enviar({ tipo: "importar", dados: { imagem: await png(TelasComparacao.svgUrl(TelasComparacao.agenda(1))), projeto: "DEMO", versao: 1, metodo: "print" } });
+      await esperar(() => Object.keys(d6().T.revs).length > antes);
+      aviso("Tela de exemplo aberta na marcação. Marque as regiões que precisam mudar.");
+    } catch (e) { aviso(e.message, true); }
+  };
+  $("btMarcas").onclick = async () => {
+    try {
+      const s = d6(); if (!s || !s.r() || !s.r().estado.proposta || !/^CAP-/.test(s.T.ativa)) throw new Error("Carregue a tela de exemplo primeiro.");
+      const r = s.r(), vid = r.estado.proposta, m = (tipo, cor, pontos) => r.marcar(s.T.eu, vid, { tipo, cor, espessura: 4, pontos });
+      m("retangulo", "#e53935", [[994, 694], [1254, 762]]); m("circulo", "#fb8c00", [[1030, 84], [1258, 144]]); m("retangulo", "#2f6bff", [[246, 128], [456, 154]]);
+      D6NoEstudio.enviar({ tipo: "abrir", revisao: s.T.ativa }); aviso("3 regiões marcadas. Agora abra as Demandas visuais.");
+    } catch (e) { aviso(e.message, true); }
+  };
+  $("btDem").onclick = () => DemandasNoEstudio.abrir();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1859 @@
+diff --git a/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js b/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js
+new file mode 100644
+index 0000000..f0bf20f
+--- /dev/null
++++ b/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js
+@@ -0,0 +1,131 @@
++/*
++ * C-2 (parecer D5) · PROPOSTA de histórico persistente de aprovações VALIDADO PELO SERVIDOR — SIMULAÇÃO NO APARELHO.
++ * Nada aqui fala com servidor real, banco ou Supabase. Este arquivo faz, em memória, o que a rota proposta em
++ * CONTRATO-C2-APROVACOES.md faria no servidor do Estúdio (D4), para provar o contrato com testes:
++ *   - quem aprova vem da SESSÃO (nunca do corpo); campo fora da lista = 422; sem cadastro = 403; só revisor decide (C-1 no servidor);
++ *   - cada decisão vira um evento numa cadeia SÓ DE INSERÇÃO (SHA-256), ASSINADO pelo servidor (ECDSA P-256);
++ *   - o aparelho guarda o recibo {evento, assinatura} e confere com a CHAVE PÚBLICA — sem segredo no aparelho;
++ *   - o Maestro (D4) só encaminha se a última aprovação da demanda tiver o mesmo hash do conteúdo (guarda, como a do Motor).
++ * Funciona no navegador e no Node 20+ (WebCrypto). A chave privada é gerada aqui só para a simulação e nunca sai deste objeto.
++ */
++(function (raiz) {
++  "use strict";
++  const NODE = typeof module === "object" && module.exports;
++  const IA = NODE ? require("../../anexos/integridade-anexos.js") : raiz.IntegridadeAnexosD6;
++  const DC = NODE ? require("../demandas-core.js") : raiz.DemandasCore;
++  const sub = () => (raiz.crypto && raiz.crypto.subtle) || require("crypto").webcrypto.subtle;
++  const { canonico } = DC;
++  const sha = (t) => IA.sha256Js(new TextEncoder().encode(t));
++  const b64 = (u8) => { let s = ""; for (const x of new Uint8Array(u8)) s += String.fromCharCode(x); return typeof btoa === "function" ? btoa(s) : Buffer.from(s, "binary").toString("base64"); };
++  const deB64 = (t) => Uint8Array.from(typeof atob === "function" ? atob(t) : Buffer.from(t, "base64").toString("binary"), (c) => c.charCodeAt(0));
++  const ALG = { name: "ECDSA", namedCurve: "P-256" }, ASS = { name: "ECDSA", hash: "SHA-256" };
++
++  const CONTRATO = "sol.aprovacoes-visuais/1";
++  const TIPOS = { aprovacao: "aprovou a demanda", pedido_correcao: "pediu correção da entrega", aceite_entrega: "aceitou a entrega", revogacao: "revogou a aprovação" };
++  const CAMPOS = ["idem", "tipo", "projeto", "revisao", "demanda", "protocolo", "hash_conteudo", "versao", "nota"];
++  const PAPEIS_DECIDEM = ["dono", "coordenacao"];   // papéis do cadastro do D4 (estudio_joana.acessos) que podem decidir
++  const RE_IDEM = /^apv-[0-9a-f]{24}$/, RE_HASH = /^sha256:[0-9a-f]{64}$/, RE_PROT = /^DEM-\d{8}-[A-Z0-9]{8}$/;
++  const resp = (status, corpo) => ({ status, ok: status < 300, ...corpo });
++
++  /**
++   * acessos  = { pessoa: papel } — o cadastro individual do D4 (dono|coordenacao|desenvolvimento|teste|leitura)
++   * revisores = lista de logins que decidem (a mesma de data-revisores; no servidor ela é a fonte, não a página)
++   */
++  async function criarServidorAprovacoes({ acessos = {}, revisores = [], relogio = null } = {}) {
++    const par = await sub().generateKey(ALG, false, ["sign", "verify"]);   // privada NÃO exportável
++    const publica = await sub().exportKey("jwk", par.publicKey);
++    const kid = "c2-" + sha(canonico({ x: publica.x, y: publica.y })).slice(0, 16);
++    const eventos = [], porIdem = new Map();
++    let rel = relogio ? Date.parse(relogio) : null;
++    const agora = () => { if (rel == null) return new Date().toISOString(); rel += 1000; return new Date(rel).toISOString(); };
++
++    /** POST /estudio/v1/aprovacoes — sessao = { pessoa } vem do login (JWT), nunca do corpo */
++    async function registrar(sessao, corpo) {
++      if (!sessao || !sessao.pessoa) return resp(401, { erro: "sem sessão" });
++      if (!corpo || typeof corpo !== "object") return resp(422, { erro: "corpo ilegível" });
++      const fora = Object.keys(corpo).filter((k) => !CAMPOS.includes(k));
++      if (fora.length) return resp(422, { erro: "campo fora do contrato: " + fora.join(", ") });
++      const { idem, tipo, projeto, revisao, demanda, protocolo = null, hash_conteudo, versao = {}, nota = "" } = corpo;
++      if (!RE_IDEM.test(String(idem || ""))) return resp(422, { erro: "idem inválido" });
++      if (!TIPOS[tipo]) return resp(422, { erro: "tipo inválido" });
++      if (!projeto || !revisao || !/^DV-\d{3}$/.test(String(demanda || ""))) return resp(422, { erro: "projeto, revisão e demanda obrigatórios" });
++      if (!RE_HASH.test(String(hash_conteudo || ""))) return resp(422, { erro: "hash do conteúdo inválido" });
++      if (protocolo !== null && !RE_PROT.test(String(protocolo))) return resp(422, { erro: "protocolo inválido" });
++      if (!versao || typeof versao !== "object" || !RE_HASH.test(String(versao.marcada || "")) || (versao.entregue != null && !RE_HASH.test(String(versao.entregue)))) return resp(422, { erro: "versão analisada inválida" });
++      if (String(nota).length > 2000) return resp(422, { erro: "nota longa demais" });
++      if (tipo === "pedido_correcao" && !String(nota).trim()) return resp(422, { erro: "diga o que falta corrigir" });
++      if ((tipo === "pedido_correcao" || tipo === "aceite_entrega") && !versao.entregue) return resp(422, { erro: "decisão sobre entrega precisa da versão entregue" });
++      const papel = acessos[sessao.pessoa];
++      if (!papel) return resp(403, { erro: "sem cadastro neste projeto" });
++      if (!PAPEIS_DECIDEM.includes(papel) || !revisores.includes(sessao.pessoa)) return resp(403, { erro: `${sessao.pessoa} (${papel}) não decide: só quem é revisor` });
++      const pedido = canonico({ tipo, projeto, revisao, demanda, protocolo, hash_conteudo, versao, nota: String(nota).trim(), por: sessao.pessoa });
++      const ja = porIdem.get(idem);
++      if (ja) return ja.pedido === pedido ? resp(200, { ja_existia: true, recibo: ja.recibo }) : resp(409, { erro: "idem já usado com outro conteúdo" });
++      const anterior = eventos.length ? eventos[eventos.length - 1].hash : "0".repeat(64);
++      const ev = { contrato: CONTRATO, seq: eventos.length + 1, tipo, por: sessao.pessoa, papel, projeto, revisao, demanda, protocolo, hash_conteudo,
++        versao: { marcada: versao.marcada, entregue: versao.entregue || null }, nota: String(nota).trim() || null, em: agora(), anterior, publicacao_autorizada: false };
++      ev.hash = "sha256:" + sha(canonico(ev));
++      const assinatura = b64(await sub().sign(ASS, par.privateKey, new TextEncoder().encode(ev.hash)));
++      const recibo = Object.freeze({ evento: Object.freeze(ev), assinatura, kid });
++      eventos.push(recibo.evento); porIdem.set(idem, { pedido, recibo });
++      return resp(201, { recibo });
++    }
++    /** GET /estudio/v1/aprovacoes?projeto=&revisao= — histórico persistente (quem é membro lê) */
++    function historico(sessao, { projeto, revisao }) {
++      if (!sessao || !acessos[sessao.pessoa]) return resp(403, { erro: "sem cadastro neste projeto" });
++      const lista = eventos.filter((e) => e.projeto === projeto && (!revisao || e.revisao === revisao));
++      return resp(200, { eventos: lista.map((e) => ({ ...e })), cadeia: conferirCadeia() });
++    }
++    function conferirCadeia() {
++      let ant = "0".repeat(64);
++      for (const e of eventos) { const { hash, ...resto } = e; if (e.anterior !== ant || hash !== "sha256:" + sha(canonico(resto))) return { ok: false, quebra: e.seq }; ant = hash; }
++      return { ok: true, eventos: eventos.length };
++    }
++    /** Guarda do Maestro no D4: encaminha só demanda cuja ÚLTIMA decisão é aprovação deste mesmo conteúdo (ou correção pedida da entrega) */
++    function guardaMaestro({ projeto, demanda, hash_conteudo }) {
++      const ult = eventos.filter((e) => e.projeto === projeto && e.demanda === demanda && e.tipo !== "aceite_entrega").pop();
++      if (!ult) return { ok: false, status: 428, erro: "sem aprovação registrada no servidor" };
++      if (ult.tipo === "revogacao") return { ok: false, status: 409, erro: "aprovação revogada" };
++      if (ult.hash_conteudo !== hash_conteudo) return { ok: false, status: 409, erro: "a aprovação registrada é de outro conteúdo" };
++      return { ok: true, evento: ult.hash, tipo: ult.tipo };
++    }
++    return { contrato: CONTRATO, chavePublica: publica, kid, registrar, historico, conferirCadeia, guardaMaestro, get total() { return eventos.length; } };
++  }
++
++  /** No aparelho: o recibo é legítimo? (assinatura do servidor + hash do evento) — usa só a chave pública */
++  async function conferirRecibo(recibo, chavePublica) {
++    try {
++      if (!recibo || !recibo.evento || !recibo.assinatura) return { ok: false, motivo: "recibo incompleto" };
++      const { hash, ...resto } = recibo.evento;
++      if (hash !== "sha256:" + sha(canonico(resto))) return { ok: false, motivo: "evento alterado depois de assinado" };
++      const k = await sub().importKey("jwk", chavePublica, ALG, false, ["verify"]);
++      const ok = await sub().verify(ASS, k, deB64(recibo.assinatura), new TextEncoder().encode(hash));
++      return ok ? { ok: true } : { ok: false, motivo: "assinatura não confere com a chave do servidor" };
++    } catch (e) { return { ok: false, motivo: "recibo ilegível: " + e.message }; }
++  }
++  /**
++   * Confere o histórico LOCAL (fluxo da etapa 8) contra os recibos do servidor: cada aprovação e cada conclusão guardada no aparelho
++   * precisa de um recibo válido, da mesma pessoa e do mesmo conteúdo. É o que fecha o limite do C-3 (cadeia local refeita do zero).
++   */
++  async function conferirHistoricoLocal(estadoFluxo, chavePublica) {
++    const problemas = [];
++    for (const d of estadoFluxo.demandas || []) {
++      for (const [campo, tipos] of [["aprovacao", ["aprovacao"]], ["conclusao", ["aceite_entrega", "pedido_correcao"]]]) {
++        const x = d[campo]; if (!x) continue;
++        if (!x.recibo) { problemas.push({ demanda: d.id, campo, motivo: "sem recibo do servidor" }); continue; }
++        const c = await conferirRecibo(x.recibo, chavePublica);
++        if (!c.ok) { problemas.push({ demanda: d.id, campo, motivo: c.motivo }); continue; }
++        const e = x.recibo.evento;
++        if (!tipos.includes(e.tipo) || e.demanda !== d.id || e.por !== x.por) problemas.push({ demanda: d.id, campo, motivo: "recibo de outra decisão" });
++        else if (campo === "aprovacao" && e.hash_conteudo !== x.hash_conteudo) problemas.push({ demanda: d.id, campo, motivo: "recibo de outro conteúdo" });
++        else if (campo === "conclusao" && (e.tipo === "aceite_entrega") !== (x.decisao === "aceitar")) problemas.push({ demanda: d.id, campo, motivo: "decisão local diferente da registrada" });
++      }
++    }
++    return { ok: !problemas.length, problemas };
++  }
++  /** idem determinístico (como o canal do D4): a mesma decisão repetida nunca vira duas */
++  const idemDe = (pessoa, tipo, demanda, hash) => "apv-" + sha(`${CONTRATO}\n${pessoa}\n${tipo}\n${demanda}\n${hash}`).slice(0, 24);
++
++  const api = { CONTRATO, TIPOS, CAMPOS, PAPEIS_DECIDEM, criarServidorAprovacoes, conferirRecibo, conferirHistoricoLocal, idemDe };
++  if (NODE) module.exports = api; else raiz.C2Aprovacoes = api;
++})(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/aprovacao-visual/demandas/conexoes.js b/aprovacao-visual/demandas/conexoes.js
+new file mode 100644
+index 0000000..b4f7a7f
+--- /dev/null
++++ b/aprovacao-visual/demandas/conexoes.js
+@@ -0,0 +1,131 @@
++/*
++ * Conexões da etapa 8 (D6, Demanda nº 20) — o ÚNICO ponto que muda quando a simulação der lugar ao D4 real.
++ *
++ *   conexao = await DemandasConexoes.simuladas({...})   // hoje: C-2, canal do D4, IAP, Joana, Maestro e equipe em memória
++ *   conexao = await DemandasConexoes.reais({...})       // depois: rotas do C-2 e cliente do canal do D4 (cliente-estudio.mjs)
++ *
++ * As duas devolvem a mesma forma:
++ *   { tipo, c2: { registrar(corpo), historico(q), chavePublica }, cliente, lerAnexo, iap|null, simular|null }
++ *   - c2.registrar recebe o corpo do contrato sol.aprovacoes-visuais/1 (sem "por": quem decide vem da sessão).
++ *   - cliente = a API de cliente-estudio.mjs do D4 (meusPedidos, enviarAnexo, enviarPedido, enviarMensagem, pedirCorrecao,
++ *     acompanhar, ligarTrabalho); o adaptador do canal (d4/canal-joana-d4.mjs) roda por cima dela nos dois casos.
++ *   - simular = só na simulação: os atores que no D4 real são pessoas/agentes (Joana responde, Maestro encaminha, equipe entrega).
++ *
++ * aplicarEventos(): lê os eventos do pedido no D4 e leva cada um ao fluxo da demanda (organizada, encaminhada, andamento,
++ * impedimento, entrega). É o MESMO caminho na simulação e no real: a página nunca muda o estado “por fora” do canal.
++ */
++(function (raiz) {
++  "use strict";
++  const NODE = typeof module === "object" && module.exports;
++  const C2 = NODE ? require("./c2/servidor-aprovacoes-simulado.js") : raiz.C2Aprovacoes;
++  const SD4 = NODE ? require("./simulacao/servidor-d4-simulado.js") : raiz.ServidorD4Simulado;
++  const SIM = NODE ? require("./simulacao/ia-joana-simuladas.js") : raiz.SimulacaoIAJoana;
++  const RE_COMMIT = /commit=([0-9a-f]{40})\b/, RE_TELA = /tela=(sha256:[0-9a-f]{64})\b/;
++  const falha = (status, erro) => Object.assign(new Error(erro), { codigo: status, status });
++
++  /** papel no cadastro do D4 a partir de data-revisores: revisor decide (dono); os outros desenvolvem */
++  const acessosDe = (pessoas, revisores) => Object.fromEntries(pessoas.filter(Boolean).map((p) => [p, revisores.includes(p) ? "dono" : "desenvolvimento"]));
++
++  /**
++   * SIMULADA. pessoa = função que devolve quem está usando agora (o login no Estúdio; o seletor no protótipo).
++   * acessos = cadastro {pessoa: papel}; revisores = quem decide (C-1). Nada sai do aparelho; a chave do C-2 nasce aqui e some ao fechar.
++   */
++  async function simuladas({ pessoa, acessos = {}, revisores = [], transcricoes = {}, relogio } = {}) {
++    const quem = typeof pessoa === "function" ? pessoa : () => pessoa;
++    const servidorC2 = await C2.criarServidorAprovacoes({ acessos, revisores, ...(relogio ? { relogio } : {}) });
++    const d4 = SD4.criarServidorD4Simulado({ pessoa: quem(), acessos, guarda: servidorC2, ...(relogio ? { relogio } : {}) });
++    const iap = SIM.criarIAPSimulada({ transcricoes });
++    return {
++      tipo: "simulada", servidorC2, d4,
++      c2: { registrar: (corpo) => servidorC2.registrar({ pessoa: quem() }, corpo), historico: (q) => servidorC2.historico({ pessoa: quem() }, q), get chavePublica() { return servidorC2.chavePublica; } },
++      cliente: d4.cliente, lerAnexo: d4.lerAnexo, iap,
++      simular: {
++        joana(protocolo, d) {   // a Joana real responde pelo MCP do D4; aqui organiza pelas regras simples e responde no pedido
++          const org = SIM.organizarSimulada({ orientacao: d.orientacao.texto, transcricao: d.transcricao && d.transcricao.texto, observacoes: d.observacoes, rotear: iap.rotear });
++          if (!org) throw falha(422, "A Joana precisa de uma orientação escrita ou transcrita.");
++          return d4.atores.joanaResponder(protocolo, org);
++        },
++        aprovacaoNoPedido: (protocolo, recibo) => d4.atores.registrarAprovacao(protocolo, recibo),
++        maestro: (protocolo, args) => d4.atores.maestroEncaminhar(protocolo, args),
++        andamento: (protocolo) => d4.atores.equipeAndamento(protocolo),
++        impedimento: (protocolo) => d4.atores.equipeImpedimento(protocolo),
++        /** entrega com a linha ENTREGA do D4 + tela=<hash da nova tela> (proposta: a equipe importa a tela na marcação) */
++        entregar(protocolo, { repo, ramo, commit, tela }) {
++          const e = d4.atores.equipeEntregar(protocolo, { repo, ramo, commit });
++          if (tela) { e.tela = tela; e.linha += " tela=" + tela; }
++          return e;
++        },
++      },
++    };
++  }
++
++  /** Cliente HTTP do C-2 (rotas propostas em c2/CONTRATO-C2-APROVACOES.md). token() = JWT da sessão do Estúdio. */
++  function clienteC2Http({ base = "", token, fetch: f = raiz.fetch && raiz.fetch.bind(raiz) } = {}) {
++    if (typeof token !== "function") throw falha(400, "C-2 real sem token da sessão");
++    if (typeof f !== "function") throw falha(400, "C-2 real sem fetch");
++    async function chamar(metodo, caminho, corpo) {
++      let r;
++      try {
++        const t = await token(); if (!t) return { ok: false, status: 401, erro: "sem sessão" };
++        r = await f(base + caminho, { method: metodo, headers: { "content-type": "application/json", authorization: "Bearer " + t }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) });
++      } catch (e) { return { ok: false, status: 0, erro: "sem conexão com o servidor de aprovações (" + (e && e.message) + ")" }; }
++      let j = {}; try { j = await r.json(); } catch (_) { /* corpo vazio */ }
++      return { ...j, ok: r.status >= 200 && r.status < 300, status: r.status, ...(r.status >= 300 && !j.erro ? { erro: "servidor de aprovações respondeu " + r.status } : {}) };
++    }
++    const c = {
++      chavePublica: null,
++      registrar: (corpo) => chamar("POST", "/estudio/v1/aprovacoes", corpo),
++      historico: ({ projeto, revisao } = {}) => chamar("GET", "/estudio/v1/aprovacoes?" + new URLSearchParams({ projeto: projeto || "", ...(revisao ? { revisao } : {}) })),
++      async carregarChave() {
++        const r = await chamar("GET", "/estudio/v1/aprovacoes/chave");
++        if (!r.ok || !r.chave_publica) throw falha(r.status || 503, r.erro || "chave pública do servidor de aprovações indisponível");
++        c.chavePublica = r.chave_publica; c.kid = r.kid; return r;
++      },
++    };
++    return c;
++  }
++
++  /**
++   * REAL (pronto, desligado até o D4 publicar as rotas). cliente = criarCliente(...) de joana-estudio-d4/nucleo/cliente-estudio.mjs.
++   * iap = cliente da IA própria (ia/cliente-ia-solutions.js) ou null: sem IAP a orientação escrita segue sozinha.
++   */
++  async function reais({ base = "", token, fetch: f, cliente, lerAnexo = null, iap = null } = {}) {
++    for (const k of ["meusPedidos", "enviarAnexo", "enviarPedido", "pedirCorrecao", "acompanhar"]) if (!cliente || typeof cliente[k] !== "function") throw falha(503, "conexão real do D4 não configurada (falta o cliente do canal: " + k + ")");
++    const c2 = clienteC2Http({ base, token, fetch: f });
++    await c2.carregarChave();
++    return { tipo: "real", c2, cliente, lerAnexo, iap: iap && typeof iap.transcrever === "function" ? iap : null, simular: null };
++  }
++
++  /**
++   * Leva os eventos do pedido (cliente.acompanhar) ao fluxo. protocolo = o DEM-… do pedido (antes da Joana a demanda ainda não o tem). ja = Set de "protocolo#seq" já aplicados (a página guarda).
++   * telaEntregue(d, evento) → {hash, rotulo} da nova tela, ou null se ela ainda não chegou à marcação (a entrega espera).
++   * Devolve { aplicados:[tipo], esperando:[motivo], recusados:[motivo] }.
++   */
++  async function aplicarEventos(fluxo, d, eventos, { protocolo = null, ja = new Set(), telaEntregue = async () => null } = {}) {
++    const r = { aplicados: [], esperando: [], recusados: [] }, prot = protocolo || d.protocolo;
++    if (!prot) return r;
++    for (const e of eventos || []) {
++      const k = prot + "#" + e.seq; if (ja.has(k)) continue;
++      const est = () => fluxo.demanda(d.id).estado;
++      try {
++        if (e.tipo === "resposta_joana" && e.organizada && ["rascunho", "transcrita"].includes(est())) { fluxo.organizar("joana", d.id, e.organizada, { protocolo: prot }); r.aplicados.push("organizada"); }
++        else if (e.tipo === "encaminhado" && ["aprovada", "correcao_pedida"].includes(est())) { fluxo.encaminhar("maestro", d.id, { protocolo: prot, trabalho: e.tarefa || e.trabalho || null, destino: e.destino, recibo_conferido: e.recibo || null }); r.aplicados.push("encaminhada"); }
++        else if (e.tipo === "andamento" && e.fase === "em_execucao" && ["encaminhada", "impedida"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: e.texto || "A equipe está trabalhando no pedido." }); r.aplicados.push("andamento"); }
++        else if (e.tipo === "impedimento" && ["encaminhada", "em_execucao"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "impedimento", texto: e.texto || "A equipe registrou um impedimento." }); r.aplicados.push("impedimento"); }
++        else if (e.tipo === "entrega" && ["encaminhada", "em_execucao", "impedida"].includes(est())) {
++          const commit = e.commit || ((String(e.linha || e.texto || "").match(RE_COMMIT) || [])[1]);
++          const hashTela = e.tela || ((String(e.linha || "").match(RE_TELA) || [])[1]) || null;
++          const tela = await telaEntregue(d, { ...e, commit, tela: hashTela });
++          if (!tela) { r.esperando.push("entrega " + String(commit || "").slice(0, 7) + " sem a nova tela na marcação"); continue; }   // não marca: tenta de novo depois
++          fluxo.retornar("equipe", d.id, { tipo: "entrega", texto: e.texto || "Entrega registrada.", commit, versao_entregue: tela });
++          r.aplicados.push("entregue");
++        }
++      } catch (x) { r.recusados.push(e.tipo + ": " + (x.message || x)); }
++      ja.add(k);
++    }
++    return r;
++  }
++
++  const api = { simuladas, reais, clienteC2Http, aplicarEventos, acessosDe };
++  if (NODE) module.exports = api; else raiz.DemandasConexoes = api;
++})(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/aprovacao-visual/demandas/d4/ORIGEM.md b/aprovacao-visual/demandas/d4/ORIGEM.md
+new file mode 100644
+index 0000000..abeb1dd
+--- /dev/null
++++ b/aprovacao-visual/demandas/d4/ORIGEM.md
+@@ -0,0 +1,9 @@
++# Cópia SEM MUDANÇA do adaptador do canal do D4
++
++`canal-joana-d4.mjs` = `joana-estudio-d4/adaptador/canal-joana-d4.mjs` do ramo `claude/d4-joana-estudio-maestro` @`9835cf8`
++(v4, “segurança final do canal”). SHA-256 do arquivo: `aa48e85059bd97491293324fdd938322eeda97e3cf002677ae31b38a0ee3675f`.
++
++Por que uma cópia: o protótipo da etapa 8 roda sozinho (sem o ramo do D4) e precisa do adaptador de verdade, não de um imitador.
++Nada foi alterado: o teste `teste/demandas.test.mjs` confere o SHA-256 acima e, se o ramo do D4 estiver no clone, compara byte a byte
++com `git show 9835cf8:…`. O D6 nunca edita este arquivo; versão nova do D4 = nova cópia, com novo hash.
++O lado servidor é simulado em `simulacao/servidor-d4-simulado.js` (mesma forma do `criarCliente` de `nucleo/cliente-estudio.mjs`).
+diff --git a/aprovacao-visual/demandas/d4/canal-joana-d4.mjs b/aprovacao-visual/demandas/d4/canal-joana-d4.mjs
+new file mode 100644
+index 0000000..2342d16
+--- /dev/null
++++ b/aprovacao-visual/demandas/d4/canal-joana-d4.mjs
+@@ -0,0 +1,202 @@
++// D4 · Demanda nº 20 · 2ª missão — adaptador REAL do canal Joana para a tela do D8, no contrato `sol.canal-joana/1`
++// (estudio-integrado/CONTRATO-VISUAL-D4.md e canal-joana.js do D8 @2bace24). Entra no lugar de `simJoana` sem mudar a tela nem a fila
++// de saída do D8. Não altera nenhum arquivo do D8, D6 ou D7. Sem tela, sem credencial: usa a sessão da pessoa pela rota do Estúdio.
++//   estado()     → "assincrono" (caminho A: a Joana responde pelo conector, na próxima rodada) ou "indisponivel". Nunca "ao_vivo".
++//   enviar(m)    → { protocolo, recebida_em }. A PRIMEIRA mensagem da pessoa no projeto vira pedido (demanda com protocolo DEM-…);
++//                  as seguintes entram na conversa desse protocolo. pedido_id/idem são DERIVADOS da `chave` (SHA-256): a mesma chave
++//                  nunca gera duas mensagens, nem depois de recarregar a página (sem memória local).
++//   novidades(q) → respostas da Joana e retornos do Maestro/revisão (andamento, entrega, impedimento, correção) como mensagens
++//                  { id, de: "joana", texto, em, protocolo, tipo }. `tipo` é extensão (o D8 pode ignorar).
++// Anexos do D8 ({nome,tipo,tamanho,sha256,print?}): o conteúdo sai do aparelho (lerAnexo, injetado) para /estudio/v1/anexos e o
++// SHA-256 devolvido pelo servidor tem de ser o mesmo. Mensagens do D6 (imagem marcada, áudio): deMensagemD6() transforma em anexos.
++// Nada aqui conhece o Motor pago.
++// v4 (segurança final, D5 1dacd07 no lado do D4): G-3 a mensagem do D6 no formato que ele entrega à SOL ({mensagem, texto, imagem, audio,
++// duracao, hash_marcada}, data URL soltos) também é aceita; imagem/áudio que não dá para ler = 422, NUNCA descarte em silêncio.
++// G-10 o hash do D6 ("sha256:" sobre o TEXTO do data URL) é conferido aqui contra o próprio data URL e o SHA-256 dos BYTES é calculado no
++// aparelho e conferido com o que o servidor gravou (409 se diferir). Campos internos (_dataurl, _hash_d6) nunca vão ao servidor.
++
++export const CONTRATO = "sol.canal-joana/1";
++const RE_CHAVE = /^[A-Za-z0-9_-]{8,80}$/;
++const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "text/plain", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
++const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
++const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
++const falha = (codigo, erro) => Object.assign(new Error(erro), { codigo, ...(codigo === 0 ? { offline: true } : {}) });
++const TEXTO_RETORNO = { andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
++
++const bytesDe64 = (b64) => { const t = atob(b64); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
++/** SHA-256 (hex) dos BYTES de um conteúdo em base64 — o mesmo que o servidor calcula e grava (G-10) */
++export const hashDosBytes = async (b64) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", bytesDe64(b64))));
++/** SHA-256 (hex) do TEXTO de um data URL — o que o D6 chama de hash_marcada/hash_original (G-10) */
++export const hashDoDataUrl = (u) => sha256txt(String(u));
++const hashD6 = (h) => { const x = String(h || "").replace(/^sha256:/, ""); return /^[0-9a-f]{64}$/.test(x) ? x : null; };
++
++/** data URL → { tipo, dados(base64) } */
++export function deDataUrl(u) {
++  const m = /^data:([a-z]+\/[a-z0-9.+-]+)(;[^,]*)?,(.*)$/i.exec(String(u || ""));
++  if (!m || !/;base64/i.test(m[2] || "")) return null;
++  return { tipo: m[1].toLowerCase(), dados: m[3] };
++}
++
++/**
++ * Mensagem da conversa do D6 (`sol.aprovacao-visual/1`: {id, autor, texto, envio, versao, audio:{hash,duracao,tipo,dados}}) → texto +
++ * anexos prontos para subir. A imagem marcada vem de pacote.envios (pacote gerado COM imagens); o hash da original do D6
++ * ("sha256:" sobre o data URL) vai como hash_original. O áudio vai como áudio, com a transcrição do navegador se houver.
++ */
++export function deMensagemD6(msg, pacote, { transcricao } = {}) {
++  if (!msg || typeof msg !== "object") throw falha(422, "mensagem do D6 ilegível");
++  const anexos = [];
++  // G-3 (v4): formato que o D6 entrega à SOL (prototipo avisarHost("mensagem", …)): imagem e áudio como data URL soltos
++  if (typeof msg.imagem === "string" || msg.imagem != null && !msg.envio) {
++    const d = deDataUrl(msg.imagem);
++    if (!d) throw falha(422, "imagem marcada do D6 ilegível (data URL esperado); nada foi enviado");
++    const ho = hashD6(msg.hash_original), hm = hashD6(msg.hash_marcada);
++    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados,
++      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm, _dataurl: String(msg.imagem) } : {}) });
++  }
++  if (typeof msg.audio === "string") {
++    const d = deDataUrl(msg.audio);
++    if (!d) throw falha(422, "áudio do D6 ilegível (data URL esperado); nada foi enviado");
++    anexos.push({ nome: `audio-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "audio",
++      duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(msg.duracao) || 1))), ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) });
++  }
++  if (msg.audio != null && typeof msg.audio !== "string" && (typeof msg.audio !== "object" || typeof msg.audio.dados !== "string"))
++    throw falha(422, "áudio do D6 sem conteúdo (ref: sem dados); nada foi enviado");   // G-3: nunca some em silêncio
++  if (msg.envio) {
++    const e = (pacote?.envios || []).find((x) => x.id === msg.envio);
++    const d = e && deDataUrl(e.imagem);
++    if (!d) throw falha(422, "imagem marcada sem conteúdo (gere o pacote do D6 com imagens)");
++    const ho = String(e.hash_original || "").replace(/^sha256:/, "");
++    const hm = hashD6(e.hash_marcada);
++    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(e.id)}.png`.slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "imagem_marcada", ...( /^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
++      ...(hm ? { _hash_d6: hm, _dataurl: String(e.imagem) } : {}) });
++  }
++  if (msg.audio && typeof msg.audio === "object" && typeof msg.audio.dados === "string") {
++    const d = deDataUrl(msg.audio.dados);
++    if (!d) throw falha(422, "áudio do D6 ilegível (ref: sem dados)");
++    anexos.push({ nome: `audio-${String(msg.id)}.${d.tipo.split("/")[1]}`, tipo: d.tipo, dados: d.dados, origem: "audio",
++      duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(msg.audio.duracao) || 1))), ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) });
++  }
++  const texto = String(msg.texto || "").trim() || (msg.envio ? "Imagem marcada (D6)." : msg.audio ? "Mensagem de voz." : "");
++  return { texto, anexos };
++}
++
++/**
++ * Pedido da CAPTURA do D6 (1922bd5/a8471a0, `captura-core.js` montarPedido → postMessage "pedido"): {texto, projeto, versao, url,
++ * anexos:[{tipo: captura|regiao|marcada|print|imagem|audio, nome, hash:"sha256:…", dados: data URL, duracao, origem?}]} → texto + anexos.
++ * marcada/regiao → imagem_marcada (com hash_original quando o D6 informa a tela original); áudio → áudio com duração; o resto → anexo.
++ */
++export function dePedidoCapturaD6(p, { transcricao } = {}) {
++  if (!p || typeof p !== "object" || !Array.isArray(p.anexos || [])) throw falha(422, "pedido da captura do D6 ilegível");
++  const anexos = (p.anexos || []).map((a, i) => {
++    const d = deDataUrl(a.dados);
++    if (!d) throw falha(422, "anexo " + (i + 1) + " do D6 sem conteúdo");
++    const ext = d.tipo.split("/")[1];
++    const nome = (String(a.nome || a.tipo || "anexo").replace(/[^\wÀ-ú .-]/g, "").slice(0, 150) || "anexo") + "-" + (i + 1) + "." + ext;
++    if (a.tipo === "audio") return { nome, tipo: d.tipo, dados: d.dados, origem: "audio", duracao_s: Math.max(1, Math.min(600, Math.ceil(Number(a.duracao) || 1))),
++      ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) };
++    const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, ""), h6 = hashD6(a.hash);
++    return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
++      ...(h6 ? { _hash_d6: h6, _dataurl: String(a.dados) } : {}) };
++  });
++  const ref = [p.projeto && "projeto " + p.projeto, p.versao && "versão " + p.versao].filter(Boolean).join(", ");
++  const texto = (String(p.texto || "").trim() || "Pedido com " + (anexos.some((a) => a.origem === "audio") ? "áudio" : "imagem") + " (captura do D6).") + (ref ? ` [${ref}]` : "");
++  return { texto: texto.slice(0, 4000), anexos };
++}
++
++/**
++ * cliente  = criarCliente(...) do nucleo/cliente-estudio.mjs (já com a rota e a guarda do aparelho)
++ * guarda   = {ler, pôr} (localStorage) — só para lembrar a conversa aberta por pessoa e projeto
++ * lerAnexo = (sha256) → Promise<string base64 | null> (no D8: Anexos.ler(sha256) → blob → base64)
++ */
++export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
++  const kConversa = (pessoa, projeto) => `joana_conversa:${pessoa}:${projeto}`;
++
++  async function estado() {
++    const r = await cliente.meusPedidos();
++    return r.ok ? "assincrono" : "indisponivel";
++  }
++
++  async function subir(projeto, a0) {
++    const { _hash_d6, _dataurl, ...a } = a0;   // G-10: campos internos não vão ao servidor
++    if (_hash_d6 && await hashDoDataUrl(_dataurl) !== _hash_d6) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6; nada foi enviado");
++    const local = a.dados ? await hashDosBytes(a.dados).catch(() => null) : null;
++    if (a.dados && !local) throw falha(422, "conteúdo de " + a.nome + " ilegível (base64)");
++    let corpo = a;
++    if (!a.dados) {   // anexo do D8: o conteúdo está no aparelho
++      if (!TIPOS.includes(a.tipo)) throw falha(415, "tipo de anexo não aceito: " + a.tipo);
++      const dados = lerAnexo ? await lerAnexo(a.sha256) : null;
++      if (!dados) throw falha(422, "anexo " + a.nome + " não está mais no aparelho");
++      corpo = { nome: a.nome, tipo: a.tipo, dados, origem: a.tipo.startsWith("audio/") ? "audio" : "anexo" };
++    }
++    const r = await cliente.enviarAnexo({ projeto, ...corpo });
++    if (!r.ok) throw falha(r.status, r.erro);
++    if (a.sha256 && r.anexo.sha256 !== a.sha256) throw falha(409, "o servidor calculou outro SHA-256 para " + a.nome + "; nada foi enviado");
++    if (local && r.anexo.sha256 !== local) throw falha(409, "o servidor gravou outro SHA-256 (bytes) para " + a.nome + "; a mensagem não foi enviada");
++    return r.anexo;
++  }
++
++  /** m = { projeto, pessoa, texto, anexos[], chave } (+ opcional d6: { mensagem, pacote, transcricao }) */
++  async function enviar(m) {
++    if (!m || !RE_CHAVE.test(String(m.chave || ""))) throw falha(422, "chave de idempotência inválida");
++    if (!m.projeto || !m.pessoa) throw falha(422, "projeto e pessoa obrigatórios");
++    let texto = String(m.texto || "").trim(), brutos = [...(m.anexos || [])];
++    if (m.d6) {   // mensagem da aprovação visual ({mensagem, pacote}) ou pedido da captura ({pedido}) do D6
++      const x = m.d6.pedido ? dePedidoCapturaD6(m.d6.pedido, { transcricao: m.d6.transcricao }) : deMensagemD6(m.d6.mensagem, m.d6.pacote, { transcricao: m.d6.transcricao });
++      texto = texto || x.texto; brutos = brutos.concat(x.anexos);
++    }
++    if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
++    const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}`);
++    const kFeito = "joana_chave:" + sem.slice(0, 32);
++    const feito = guarda.ler(kFeito);
++    if (feito && feito.protocolo) return feito;   // a fila do D8 reenviou uma chave já aceita (mesmo armazenamento do aparelho que a fila)
++    const k = kConversa(m.pessoa, m.projeto);
++    const anexos = [];
++    for (const a of brutos) anexos.push(await subir(m.projeto, a));
++    const aceito = (protocolo) => { const v = { protocolo, recebida_em: new Date().toISOString() }; guarda.pôr(kFeito, v); return v; };
++    const aberto = guarda.ler(k);
++    if (aberto && aberto.protocolo) {
++      // `repetir`: no D8 a chave já separa o segundo toque (mesma chave) da mensagem repetida de propósito (outra chave)
++      const r = await cliente.enviarMensagem(aberto.protocolo, texto, { idem: "msg-" + sem.slice(0, 24), repetir: true, ...(anexos.length ? { anexos } : {}) });
++      if (r.ok) return aceito(aberto.protocolo);
++      if (r.status !== 403 && r.status !== 404) throw falha(r.status, r.erro);
++      guarda.pôr(k, null);   // pedido inacessível (saiu do projeto, por ex.): a próxima conversa abre outro pedido
++      throw falha(r.status, r.erro);
++    }
++    if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
++    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}) });
++    if (!r.ok) throw falha(r.status, r.erro);
++    guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
++    return aceito(r.protocolo);
++  }
++
++  /** q = { projeto, pessoa, desde } — desde = hora ISO (só o que veio depois) ou vazio (tudo) */
++  async function novidades(q) {
++    if (!q || !q.projeto) throw falha(422, "projeto obrigatório");
++    const lista = await cliente.meusPedidos(q.projeto);
++    if (!lista.ok) throw falha(lista.status, lista.erro);
++    const desde = q.desde ? Date.parse(q.desde) : NaN;
++    const out = [];
++    for (const p of lista.pedidos || []) {
++      const c = await cliente.acompanhar(p.protocolo);
++      if (!c.ok) continue;
++      for (const e of c.eventos || []) {
++        if (!Number.isNaN(desde) && Date.parse(e.em) <= desde) continue;
++        if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
++        const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
++        out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo });
++      }
++    }
++    return out.sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || a.id.localeCompare(b.id));
++  }
++
++  /** "Transformar em demanda" no D8 → liga o trabalho (AGD-…) ao protocolo aberto (A-14) */
++  async function ligarTrabalho({ projeto, pessoa, trabalho }) {
++    const aberto = guarda.ler(kConversa(pessoa, projeto));
++    if (!aberto?.protocolo) throw falha(409, "não há conversa aberta com a Joana neste projeto");
++    const r = await cliente.ligarTrabalho(aberto.protocolo, trabalho);
++    if (!r.ok) throw falha(r.status, r.erro);
++    return { protocolo: aberto.protocolo, trabalho };
++  }
++
++  return { versao: CONTRATO, estado, enviar, novidades, ligarTrabalho };
++}
+diff --git a/aprovacao-visual/demandas/demandas-core.js b/aprovacao-visual/demandas/demandas-core.js
+new file mode 100644
+index 0000000..326d0de
+--- /dev/null
++++ b/aprovacao-visual/demandas/demandas-core.js
+@@ -0,0 +1,317 @@
++/*
++ * Solutions Estúdio · Etapa 8 (D6, Demanda nº 20) — marcação + orientação (voz ou texto) → DEMANDA ESTRUTURADA.
++ * PROTÓTIPO E SIMULAÇÃO. Núcleo sem tela; funciona no navegador (script clássico) e no Node.
++ *
++ * Fluxo (um estado por passo, nada pula etapa):
++ *   1 marcar          → a demanda nasce de observações numeradas da marcação (etapa 7), presa à versão analisada (hash)
++ *   2 orientar        → texto e/ou áudio (o áudio passa pelo contrato da etapa 6: bytes, estrutura, SHA-256)
++ *   3 transcrever     → só com consentimento de quem falou; a transcrição guarda o hash do áudio de origem
++ *   4 organizar       → a Joana devolve título, descrição, critérios de aceite, prioridade e destino sugerido
++ *   5 aprovar         → só quem é revisor; a aprovação fica presa ao hash do conteúdo (editou depois = aprovação cai)
++ *   6 encaminhar      → o Maestro só encaminha demanda aprovada, com o mesmo hash (protocolo DEM-… do D4)
++ *   7 retornar        → a entrega (commit) volta para a MESMA marcação, como nova versão da revisão
++ *   8 comparar        → antes × depois na região de cada marcação; o revisor aceita ou pede correção (volta ao 6)
++ *
++ * Reaproveita: Recusa e papéis da marcação (etapas 1–3), SHA-256 e contrato de áudio da etapa 6, observações da etapa 7,
++ * comparação da etapa 5, canal do D4 (sol.canal-joana/1). REGRA: nada aqui autoriza publicação (publicacao_autorizada: false).
++ */
++(function (raiz) {
++  "use strict";
++  const NODE = typeof module === "object" && module.exports;
++  const AC = NODE ? require("../prototipo/aprovacao-core.js") : raiz.AprovacaoCore;
++  const IA = NODE ? require("../anexos/integridade-anexos.js") : raiz.IntegridadeAnexosD6;
++  if (!AC || !IA) throw new Error("demandas precisa de prototipo/aprovacao-core.js e anexos/integridade-anexos.js");
++  const { Recusa } = AC;
++
++  const FORMATO = "sol.fluxo-demandas/1", FORMATO_DEMANDA = "sol.demanda-visual/1";
++  const ESTADOS = ["rascunho", "transcrita", "organizada", "aprovada", "encaminhada", "em_execucao", "impedida", "entregue", "em_comparacao", "aceita", "correcao_pedida", "descartada"];
++  const ROTULO_ESTADO = { rascunho: "Rascunho", transcrita: "Transcrita", organizada: "Organizada pela Joana", aprovada: "Aprovada pelo revisor",
++    encaminhada: "Encaminhada pelo Maestro", em_execucao: "Em execução", impedida: "Impedida", entregue: "Entregue: conferir", em_comparacao: "Antes × depois",
++    aceita: "Aceita", correcao_pedida: "Correção pedida", descartada: "Descartada" };
++  const PASSO = { rascunho: 2, transcrita: 3, organizada: 4, aprovada: 5, encaminhada: 6, em_execucao: 6, impedida: 6, entregue: 7, em_comparacao: 8, aceita: 8, correcao_pedida: 6, descartada: 0 };
++  const PRIORIDADES = ["baixa", "normal", "alta", "urgente"];
++  const DESTINOS = { D4: "Canal, Joana e IA", D6: "Interface e aprovação visual", D7: "Estúdio (painéis e navegação)", D8: "Estúdio integral (fluxo e fila)" };
++  // quem faz o quê: pessoas pelo papel da marcação; Joana, IA e Maestro são atores do sistema (simulados nesta etapa)
++  const PODE = {
++    criar: ["revisor", "desenvolvedor"], orientar: ["revisor", "desenvolvedor"], consentir: ["revisor", "desenvolvedor", "leitura"],
++    editar: ["revisor"], aprovar: ["revisor"], descartar: ["revisor"], concluir: ["revisor"], comparar: ["revisor", "desenvolvedor"],
++  };
++  const SISTEMA = { iap: "transcrever", joana: "organizar", maestro: "encaminhar", equipe: "retornar" };
++  const RE_PROTOCOLO = /^DEM-\d{8}-[A-Z0-9]{8}$/, RE_TRABALHO = /^AGD-\d{8}-\d{4}$/, RE_COMMIT = /^[0-9a-f]{40}$/, RE_HASH = /^sha256:[0-9a-f]{64}$/;
++  const LIM = { titulo: [5, 120], descricao: 4000, criterio: 300, criterios: 10, orientacao: 2000, transcricao: 8000, nota: 2000 };
++
++  const copia = (o) => JSON.parse(JSON.stringify(o));
++  const utf8 = (t) => new TextEncoder().encode(String(t));
++  const sha = (t) => IA.sha256Js(utf8(t));
++  // JSON canônico (chaves em ordem): o mesmo conteúdo dá sempre o mesmo hash, aqui e no servidor
++  function canonico(v) {
++    if (v === null || typeof v !== "object") return JSON.stringify(v);
++    if (Array.isArray(v)) return "[" + v.map(canonico).join(",") + "]";
++    return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canonico(v[k])).join(",") + "}";
++  }
++  const salAleatorio = () => { const b = new Uint8Array(16), c = raiz.crypto || (NODE ? require("crypto").webcrypto : null); c.getRandomValues(b); return [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); };
++  const texto = (t, max, nome) => { const s = String(t == null ? "" : t).trim(); if (s.length > max) throw new Recusa(400, `${nome} com ${s.length} caracteres: o limite é ${max}. Nada foi cortado.`); return s; };
++
++  /** O que o revisor aprova: só o conteúdo da demanda (não o estado, não quem aprovou). Mudou uma vírgula = outro hash. */
++  function conteudoAprovavel(d) {
++    return { formato: FORMATO_DEMANDA, id: d.id, projeto: d.projeto, revisao: d.revisao, versao: d.versao, hash_versao: d.hash_versao,
++      observacoes: d.observacoes.map((o) => ({ n: o.n, marcacao: o.marcacao, caixa: o.caixa })),
++      orientacao: { texto: d.orientacao.texto || null, audio: d.orientacao.audio ? d.orientacao.audio.hash : null },
++      transcricao: d.transcricao ? d.transcricao.hash : null, organizada: d.organizada ? { titulo: d.organizada.titulo, descricao: d.organizada.descricao,
++        criterios: d.organizada.criterios, prioridade: d.organizada.prioridade, destino: d.organizada.destino } : null };
++  }
++  const hashConteudo = (d) => "sha256:" + sha(canonico(conteudoAprovavel(d)));
++
++  function criarFluxo(semente) {
++    const s = copia(semente || {});
++    if (!s.id || !s.projeto || !s.revisao) throw new Recusa(400, "fluxo sem id, projeto ou revisão");
++    s.formato = FORMATO; s.publicacao_autorizada = false;
++    s.participantes = s.participantes || {}; s.consentimentos = s.consentimentos || {}; s.demandas = s.demandas || []; s.registro = s.registro || [];
++    if (!s.registro.length && !s.sal) s.sal = salAleatorio();
++    let relogio = s.relogio ? Date.parse(s.relogio) : null;
++    const agora = () => { if (relogio == null) return new Date().toISOString(); relogio += 1000; return new Date(relogio).toISOString(); };
++
++    // ---- registro encadeado (SHA-256 com sal, como a comparação depois do C-3) ----
++    const ZERO = "0".repeat(64);
++    const elo = (ant, ev) => sha(ant + canonico([ev.n, ev.por, ev.tipo, ev.dados, ev.em]));
++    function registrar(por, tipo, dados) {
++      const ant = s.registro.length ? s.registro[s.registro.length - 1].hash : ZERO;
++      const ev = { n: s.registro.length + 1, por, tipo, dados, em: agora(), anterior: ant }; ev.hash = elo(ant, ev);
++      s.registro.push(ev); return ev;
++    }
++    function conferirCadeia() {
++      let ant = ZERO;
++      for (const ev of s.registro) { if (!ev || ev.anterior !== ant || ev.hash !== elo(ant, ev)) return { ok: false, quebra: ev ? ev.n : "?" }; ant = ev.hash; }
++      if (s.registro.length && (s.registro[0].tipo !== "fluxo_criado" || s.registro[0].dados.sal !== s.sal || s.registro[0].dados.id !== s.id)) return { ok: false, quebra: 1, motivo: "o 1º evento não é a criação deste fluxo" };
++      // o estado de cada demanda tem de ser o do último evento dela; a aprovação, a do último "aprovou"
++      for (const d of s.demandas) {
++        const evs = s.registro.filter((e) => e.dados && e.dados.demanda === d.id && e.dados.estado);
++        const ult = evs[evs.length - 1];
++        if (!ult || ult.dados.estado !== d.estado) return { ok: false, quebra: d.id, motivo: "estado de " + d.id + " diferente do registro" };
++        const ap = s.registro.filter((e) => e.tipo === "aprovou" && e.dados.demanda === d.id).pop();
++        if (d.aprovacao && (!ap || ap.dados.hash_conteudo !== d.aprovacao.hash_conteudo || ap.por !== d.aprovacao.por)) return { ok: false, quebra: d.id, motivo: "aprovação de " + d.id + " sem evento correspondente" };
++      }
++      return { ok: true, eventos: s.registro.length };
++    }
++
++    // ---- quem pode ----
++    function exigir(u, acao) {
++      const papel = s.participantes[u];
++      if (!papel || !(PODE[acao] || []).includes(papel)) {
++        registrar(u || "desconhecido", "recusa", { acao, papel: papel || null });
++        throw new Recusa(403, `${u || "?"} (${papel || "sem papel"}) não pode ${acao}`);
++      }
++    }
++    function exigirSistema(ator, acao) { if (SISTEMA[ator] !== acao) throw new Recusa(403, `${ator || "?"} não pode ${acao} (só ${Object.keys(SISTEMA).find((k) => SISTEMA[k] === acao)})`); }
++    const dem = (id) => { const d = s.demandas.find((x) => x.id === id); if (!d) throw new Recusa(404, "demanda inexistente: " + id); return d; };
++    function mudar(d, por, tipo, estado, dados = {}) { d.estado = estado; d.atualizada_em = agora(); return registrar(por, tipo, { demanda: d.id, estado, ...dados }); }
++    function exigirEstado(d, ...ok) { if (!ok.includes(d.estado)) throw new Recusa(409, `${d.id} está “${ROTULO_ESTADO[d.estado]}”: não dá para fazer isto agora`); }
++
++    // ---- 1 e 2: marcar e orientar ----
++    // observacoes: itens de AprovacaoCore.observacoes(vid) (n, marcacao, tipo, caixa); a versão é a analisada (hash da etapa 6)
++    function criarDemanda(u, { versao, hash_versao, observacoes, orientacao = {} }) {
++      exigir(u, "criar");
++      if (!versao || !RE_HASH.test(String(hash_versao || ""))) throw new Recusa(400, "demanda sem a versão analisada (id e hash SHA-256)");
++      if (!Array.isArray(observacoes) || !observacoes.length) throw new Recusa(400, "marque pelo menos uma região da tela (passo 1)");
++      const obs = observacoes.map((o) => {
++        if (!o || !Number.isInteger(o.n) || !o.marcacao || !o.caixa) throw new Recusa(400, "observação inválida");
++        return { n: o.n, marcacao: String(o.marcacao), tipo: o.tipo || null, caixa: copia(o.caixa) };
++      });
++      const usadas = new Set(s.demandas.filter((d) => d.estado !== "descartada" && d.versao === versao).flatMap((d) => d.observacoes.map((o) => o.marcacao)));
++      const rep = obs.find((o) => usadas.has(o.marcacao)); if (rep) throw new Recusa(409, `a observação nº ${rep.n} já está em outra demanda`);
++      const d = { formato: FORMATO_DEMANDA, id: "DV-" + String(s.demandas.length + 1).padStart(3, "0"), projeto: s.projeto, revisao: s.revisao, versao, hash_versao,
++        observacoes: obs, orientacao: { texto: null, audio: null, por: u }, transcricao: null, organizada: null, aprovacao: null, encaminhamento: null,
++        retornos: [], entrega: null, comparacao: null, conclusao: null, criada_por: u, criada_em: agora(), estado: "rascunho", publicacao_autorizada: false };
++      s.demandas.push(d);
++      mudar(d, u, "criou", "rascunho", { observacoes: obs.map((o) => o.n), versao, hash_versao });
++      if (orientacao.texto || orientacao.audio) orientar(u, d.id, orientacao);
++      return d;
++    }
++    function orientar(u, id, { texto: t, audio } = {}) {
++      exigir(u, "orientar"); const d = dem(id); exigirEstado(d, "rascunho", "transcrita");
++      const tx = texto(t, LIM.orientacao, "orientação");
++      let a = null;
++      if (audio) {   // mesmo contrato do áudio da anotação (E7-3): conteúdo de áudio, inteiro, SHA-256 dos bytes = informado
++        if (typeof audio.dados !== "string" || !/^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[A-Za-z0-9+/]*={0,2}$/i.test(audio.dados)) throw new Recusa(400, "áudio fora do formato (data URL base64)");
++        const b = IA.lerDataUrl(audio.dados).bytes, real = IA.farejar(b);
++        if (!real || !real.startsWith("audio/")) throw new Recusa(415, "o conteúdo não é áudio");
++        if (typeof IA.cortado === "function" && IA.cortado(real, b)) throw new Recusa(422, "áudio cortado ou corrompido");   // SOL v14 sem a candidata fc5bddd: o D4 confere os bytes (G-10)
++        const h = IA.sha256Js(b); if (String(audio.hash || "").replace(/^sha256:/, "") !== h) throw new Recusa(409, "o SHA-256 informado não confere com os bytes do áudio");
++        if (!(audio.duracao > 0 && audio.duracao <= 300)) throw new Recusa(400, "áudio deve ter de 1 s a 5 min");
++        a = { dados: audio.dados, hash: "sha256:" + h, tipo: real, duracao: Math.round(audio.duracao * 10) / 10, tamanho: b.length };
++      }
++      if (!tx && !a) throw new Recusa(400, "grave ou escreva a orientação (passo 2)");
++      const mudouAudio = (d.orientacao.audio && d.orientacao.audio.hash) !== (a && a.hash);
++      d.orientacao = { texto: tx || null, audio: a, por: u };
++      if (mudouAudio) d.transcricao = null;   // transcrição velha não serve para o áudio novo
++      mudar(d, u, "orientou", d.transcricao ? "transcrita" : "rascunho", { texto: !!tx, audio: a ? a.hash : null });
++      return d;
++    }
++
++    // ---- 3: transcrever (IA própria) com consentimento ----
++    function consentir(u, { modo, escopo }) {
++      exigir(u, "consentir");
++      if (!["sessao", "sempre"].includes(modo)) throw new Recusa(400, "consentimento: modo sessao ou sempre");
++      if (!["aparelho", "servidor"].includes(escopo)) throw new Recusa(400, "consentimento: escopo aparelho ou servidor");
++      const c = { modo, escopo, em: agora(), versao_aviso: 1 }; s.consentimentos[u] = c;
++      registrar(u, "consentiu", { modo, escopo }); return c;
++    }
++    function revogarConsentimento(u) { delete s.consentimentos[u]; registrar(u, "revogou_consentimento", {}); }
++    // resultado vem da IA (simulada aqui): { texto, de_audio: "sha256:…", local: true|false, motor }
++    function transcrever(ator, id, r) {
++      exigirSistema(ator, "transcrever"); const d = dem(id); exigirEstado(d, "rascunho", "transcrita");
++      const a = d.orientacao.audio; if (!a) throw new Recusa(409, "não há áudio para transcrever (orientação escrita segue sem IA)");
++      const falou = d.orientacao.por, c = s.consentimentos[falou];
++      if (!c) { registrar(ator, "recusa", { acao: "transcrever", demanda: id, motivo: "sem consentimento" }); throw new Recusa(403, `${falou} não consentiu a transcrição: nada foi enviado à IA`); }
++      if (!r || !r.local && c.escopo !== "servidor") { registrar(ator, "recusa", { acao: "transcrever", demanda: id, motivo: "fora do escopo" }); throw new Recusa(403, "o consentimento só vale no aparelho: a transcrição no servidor foi recusada"); }
++      if (r.de_audio !== a.hash) throw new Recusa(409, "a transcrição é de outro áudio");
++      const t = texto(r.texto, LIM.transcricao, "transcrição"); if (!t) throw new Recusa(422, "a IA não entendeu o áudio: escreva a orientação");
++      d.transcricao = { texto: t, hash: "sha256:" + sha(t), de_audio: a.hash, local: !!r.local, motor: String(r.motor || "iap"), consentimento: { modo: c.modo, escopo: c.escopo, em: c.em } };
++      if (c.modo === "sessao") delete s.consentimentos[falou];   // "só desta vez" vale para uma transcrição
++      mudar(d, ator, "transcreveu", "transcrita", { hash: d.transcricao.hash, de_audio: a.hash, local: !!r.local });
++      return d.transcricao;
++    }
++
++    // ---- 4: organizar (Joana) ----
++    function validarOrganizada(o) {
++      const titulo = texto(o.titulo, LIM.titulo[1], "título"); if (titulo.length < LIM.titulo[0]) throw new Recusa(400, "título curto demais");
++      const descricao = texto(o.descricao, LIM.descricao, "descrição"); if (!descricao) throw new Recusa(400, "descrição vazia");
++      if (!Array.isArray(o.criterios) || !o.criterios.length || o.criterios.length > LIM.criterios) throw new Recusa(400, `de 1 a ${LIM.criterios} critérios de aceite`);
++      const criterios = o.criterios.map((c) => texto(c, LIM.criterio, "critério")).filter(Boolean); if (!criterios.length) throw new Recusa(400, "critério de aceite vazio");
++      if (!PRIORIDADES.includes(o.prioridade)) throw new Recusa(400, "prioridade inválida");
++      if (!DESTINOS[o.destino]) throw new Recusa(400, "destino inválido");
++      return { titulo, descricao, criterios, prioridade: o.prioridade, destino: o.destino, motivo_destino: texto(o.motivo_destino || "", 300, "motivo") || null };
++    }
++    function organizar(ator, id, o, { protocolo } = {}) {
++      exigirSistema(ator, "organizar"); const d = dem(id); exigirEstado(d, "rascunho", "transcrita", "organizada");
++      if (d.orientacao.audio && !d.transcricao && !d.orientacao.texto) throw new Recusa(409, "falta transcrever o áudio ou escrever a orientação");
++      d.organizada = { ...validarOrganizada(o), por: ator, em: agora() };
++      if (protocolo) { if (!RE_PROTOCOLO.test(protocolo)) throw new Recusa(400, "protocolo inválido"); d.protocolo = protocolo; }
++      d.aprovacao = null;
++      mudar(d, ator, "organizou", "organizada", { hash_conteudo: hashConteudo(d), protocolo: d.protocolo || null });
++      return d;
++    }
++
++    // ---- 5: revisar e aprovar ----
++    function editar(u, id, campos) {
++      exigir(u, "editar"); const d = dem(id); exigirEstado(d, "organizada", "aprovada");
++      d.organizada = { ...validarOrganizada({ ...d.organizada, ...campos }), por: d.organizada.por, editada_por: u, em: agora() };
++      const caiu = !!d.aprovacao; d.aprovacao = null;
++      mudar(d, u, "editou", "organizada", { hash_conteudo: hashConteudo(d), aprovacao_caiu: caiu });
++      return d;
++    }
++    // hash_conteudo = o que a pessoa estava vendo; recibo = comprovante do servidor de aprovações (C-2), quando existir
++    function aprovar(u, id, { hash_conteudo, recibo = null } = {}) {
++      exigir(u, "aprovar"); const d = dem(id); exigirEstado(d, "organizada");
++      const h = hashConteudo(d);
++      if (hash_conteudo !== h) throw new Recusa(409, "a demanda mudou depois que você abriu: confira de novo antes de aprovar");
++      d.aprovacao = { por: u, em: agora(), hash_conteudo: h, recibo: recibo ? copia(recibo) : null, publicacao_autorizada: false };
++      mudar(d, u, "aprovou", "aprovada", { hash_conteudo: h, recibo: recibo ? recibo.evento.hash : null });
++      return d.aprovacao;
++    }
++    function descartar(u, id, nota) {
++      exigir(u, "descartar"); const d = dem(id); exigirEstado(d, "rascunho", "transcrita", "organizada", "aprovada");
++      mudar(d, u, "descartou", "descartada", { nota: texto(nota, LIM.nota, "nota") || null });
++    }
++
++    // ---- 6: encaminhar (Maestro) ----
++    function encaminhar(ator, id, { protocolo, trabalho = null, destino, recibo_conferido = null }) {
++      exigirSistema(ator, "encaminhar"); const d = dem(id); exigirEstado(d, "aprovada", "correcao_pedida");
++      if (!d.aprovacao || d.aprovacao.hash_conteudo !== hashConteudo(d)) throw new Recusa(409, "sem aprovação válida para este conteúdo: o Maestro não encaminha");
++      if (!RE_PROTOCOLO.test(String(protocolo || ""))) throw new Recusa(400, "protocolo DEM-… inválido");
++      if (d.protocolo && d.protocolo !== protocolo) throw new Recusa(409, "protocolo diferente do pedido desta demanda");
++      if (trabalho && !RE_TRABALHO.test(trabalho)) throw new Recusa(400, "trabalho AGD-… inválido");
++      if (!DESTINOS[destino]) throw new Recusa(400, "destino inválido");
++      d.protocolo = protocolo;
++      d.encaminhamento = { protocolo, trabalho, destino, em: agora(), recibo_conferido: recibo_conferido || null, rodada: (d.encaminhamento ? d.encaminhamento.rodada : 0) + 1 };
++      mudar(d, ator, "encaminhou", "encaminhada", { protocolo, trabalho, destino, rodada: d.encaminhamento.rodada });
++      return d.encaminhamento;
++    }
++
++    // ---- 7: retornar à marcação original ----
++    // tipo: andamento | impedimento | entrega. Entrega = commit (40 hex) + a nova tela (hash SHA-256) da mesma versão/marcação.
++    function retornar(ator, id, { tipo, texto: t, commit, versao_entregue }) {
++      exigirSistema(ator, "retornar"); const d = dem(id); exigirEstado(d, "encaminhada", "em_execucao", "impedida");
++      const nota = texto(t, LIM.nota, "texto do retorno");
++      if (tipo === "andamento" || tipo === "impedimento") {
++        d.retornos.push({ tipo, texto: nota, em: agora() });
++        return mudar(d, ator, tipo, tipo === "andamento" ? "em_execucao" : "impedida", { texto: nota });
++      }
++      if (tipo !== "entrega") throw new Recusa(400, "retorno inválido: " + tipo);
++      if (!RE_COMMIT.test(String(commit || ""))) throw new Recusa(400, "entrega sem commit (40 dígitos hexadecimais)");
++      if (!versao_entregue || !RE_HASH.test(String(versao_entregue.hash || ""))) throw new Recusa(400, "entrega sem a nova tela (hash SHA-256)");
++      if (versao_entregue.hash === d.hash_versao) throw new Recusa(409, "a tela entregue é a mesma que foi marcada");
++      d.entrega = { commit, versao_entregue: { id: versao_entregue.id || null, rotulo: versao_entregue.rotulo || "Entrega", hash: versao_entregue.hash }, em: agora(), rodada: d.encaminhamento.rodada };
++      d.retornos.push({ tipo, texto: nota, em: d.entrega.em, commit });
++      mudar(d, ator, "entregou", "entregue", { commit, hash: versao_entregue.hash, rodada: d.entrega.rodada });
++      return d.entrega;
++    }
++    /** O que a marcação precisa para mostrar a correção NO LUGAR CERTO: mesma revisão, versão marcada, marcações e a nova tela. */
++    function retornoParaMarcacao(id) {
++      const d = dem(id); if (!d.entrega) throw new Recusa(409, "ainda não há entrega");
++      return { revisao: d.revisao, versao_marcada: d.versao, hash_marcada: d.hash_versao, observacoes: copia(d.observacoes), protocolo: d.protocolo,
++        commit: d.entrega.commit, nova_versao: copia(d.entrega.versao_entregue), rotulo: `Entrega ${d.protocolo} · ${d.entrega.commit.slice(0, 7)}` };
++    }
++
++    // ---- 8: comparar antes × depois e concluir ----
++    // comparacao = ComparacaoCore.compararImagens(antes, depois) (etapa 5): cada marcação foi atendida se alguma alteração cai na sua região
++    function comparar(u, id, { comparacao, antes, depois }) {
++      exigir(u, "comparar"); const d = dem(id); exigirEstado(d, "entregue", "em_comparacao");
++      if (antes !== d.hash_versao || depois !== d.entrega.versao_entregue.hash) throw new Recusa(409, "a comparação não é entre a tela marcada e a entregue");
++      if (!comparacao || !Array.isArray(comparacao.alteracoes)) throw new Recusa(400, "comparação ausente");
++      const cobre = (o, a) => { const c = o.caixa, b = a.caixa; const x = Math.max(0, Math.min(c.x1, b.x + b.w) - Math.max(c.x0, b.x)), y = Math.max(0, Math.min(c.y1, b.y + b.h) - Math.max(c.y0, b.y)); return x * y > 0; };
++      const porObs = d.observacoes.map((o) => { const al = comparacao.alteracoes.filter((a) => cobre(o, a)); return { n: o.n, marcacao: o.marcacao, mudou: al.length > 0, alteracoes: al.map((a) => a.id + ":" + a.tipo) }; });
++      const fora = comparacao.alteracoes.filter((a) => !d.observacoes.some((o) => cobre(o, a))).map((a) => a.id + ":" + a.tipo);
++      d.comparacao = { antes, depois, por_observacao: porObs, fora_das_marcacoes: fora, alteradoPct: comparacao.alteradoPct, em: agora() };
++      mudar(d, u, "comparou", "em_comparacao", { mudaram: porObs.filter((x) => x.mudou).map((x) => x.n), sem_mudanca: porObs.filter((x) => !x.mudou).map((x) => x.n), fora: fora.length });
++      return d.comparacao;
++    }
++    function concluir(u, id, decisao, { nota = "", recibo = null } = {}) {
++      exigir(u, "concluir"); const d = dem(id); exigirEstado(d, "em_comparacao");
++      if (!["aceitar", "pedir_correcao"].includes(decisao)) throw new Recusa(400, "decisão inválida");
++      const n = texto(nota, LIM.nota, "nota"); if (decisao === "pedir_correcao" && !n) throw new Recusa(400, "diga o que ainda falta corrigir");
++      d.conclusao = { decisao, nota: n || null, por: u, em: agora(), recibo: recibo ? copia(recibo) : null, publicacao_autorizada: false };
++      mudar(d, u, decisao === "aceitar" ? "aceitou" : "pediu_correcao", decisao === "aceitar" ? "aceita" : "correcao_pedida", { nota: n || null, recibo: recibo ? recibo.evento.hash : null });
++      return d.conclusao;
++    }
++
++    function publicar() { throw new Recusa(423, "demanda aprovada não autoriza publicação, implantação nem merge"); }
++    function resumo() {
++      const t = { total: s.demandas.length }; for (const e of ESTADOS) t[e] = s.demandas.filter((d) => d.estado === e).length; return t;
++    }
++    if (!s.registro.length) registrar(s.criado_por || "sistema", "fluxo_criado", { id: s.id, projeto: s.projeto, revisao: s.revisao, sal: s.sal });
++    return {
++      get estado() { return s; }, demanda: (id) => dem(id), demandas: () => s.demandas.slice(), resumo, conferirCadeia, hashConteudo: (id) => hashConteudo(dem(id)),
++      criarDemanda, orientar, consentir, revogarConsentimento, transcrever, organizar, editar, aprovar, descartar, encaminhar, retornar, retornoParaMarcacao,
++      comparar, concluir, publicar, pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]), exportar: () => copia(s),
++    };
++  }
++  function abrirFluxo(salvo) {
++    const f = criarFluxo(salvo), k = f.conferirCadeia();
++    if (!k.ok) throw new Recusa(422, "registro do fluxo adulterado em " + k.quebra + (k.motivo ? ": " + k.motivo : ""));
++    return f;
++  }
++
++  /**
++   * Pedido no formato da CAPTURA do D6 (`sol.captura/1`), que o canal do D4 já lê (`dePedidoCapturaD6`): texto estruturado +
++   * imagem marcada + áudio. Usado no passo 4 (vai para a Joana) — nada do formato do D4 muda.
++   */
++  function paraPedidoCanal(d, { imagemMarcada, hashOriginal } = {}) {
++    const o = d.organizada, linhas = [`[DEMANDA VISUAL ${d.id}] ${o ? o.titulo : "(a organizar)"}`];
++    linhas.push(`Revisão ${d.revisao} · versão ${d.versao} · observações nº ${d.observacoes.map((x) => x.n).join(", ")}`);
++    if (d.orientacao.texto) linhas.push("Orientação escrita: " + d.orientacao.texto);
++    if (d.transcricao) linhas.push("Transcrição (IA própria, com consentimento): " + d.transcricao.texto);
++    if (o) { linhas.push("Descrição: " + o.descricao); linhas.push("Critérios de aceite:"); o.criterios.forEach((c, i) => linhas.push(`${i + 1}. ${c}`)); linhas.push(`Prioridade: ${o.prioridade} · destino sugerido: ${o.destino}`); }
++    linhas.push(`Conteúdo: ${hashConteudo(d)} · não autoriza publicação`);
++    const anexos = [];
++    if (imagemMarcada) anexos.push({ tipo: "marcada", nome: `marcada-${d.id}`, dados: imagemMarcada, origem: hashOriginal ? { hash_original: hashOriginal } : undefined });
++    // sem o campo "hash": o canal do D4 (v4) lê "hash" como o hash ANTIGO do D6 (sobre o texto do data URL); sem ele, o próprio canal
++    // calcula o SHA-256 dos BYTES no aparelho e exige o mesmo do servidor — que é o hash que a etapa 8 guarda (d.orientacao.audio.hash)
++    if (d.orientacao.audio) anexos.push({ tipo: "audio", nome: `orientacao-${d.id}`, dados: d.orientacao.audio.dados, duracao: d.orientacao.audio.duracao });
++    return { texto: linhas.join("\n"), projeto: d.projeto, versao: d.versao, anexos };
++  }
++
++  const api = { FORMATO, FORMATO_DEMANDA, ESTADOS, ROTULO_ESTADO, PASSO, PRIORIDADES, DESTINOS, PODE, SISTEMA, LIM, RE_PROTOCOLO, RE_COMMIT,
++    PUBLICACAO_LIGADA: false, Recusa, canonico, conteudoAprovavel, criarFluxo, abrirFluxo, paraPedidoCanal };
++  if (NODE) module.exports = api; else raiz.DemandasCore = api;
++})(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/aprovacao-visual/demandas/demandas-no-estudio.js b/aprovacao-visual/demandas/demandas-no-estudio.js
+new file mode 100644
+index 0000000..7888683
+--- /dev/null
++++ b/aprovacao-visual/demandas/demandas-no-estudio.js
+@@ -0,0 +1,151 @@
++/*
++ * "Demandas visuais" no Solutions Estúdio (D6, Demanda nº 20, etapa 8) — ponte de 1 linha, aplicada pelo D7.
++ *
++ *  - Marcações → demandas: lê as telas marcadas na aba "Marcar alterações" (D6) — a revisão, a versão e as observações
++ *    numeradas — e os áudios da conversa da marcação; abre as demandas numa camada em tela cheia por cima do Estúdio.
++ *  - A correção volta à marcação original: a tela entregue entra na MESMA revisão do D6 como nova proposta (mensagem "entrega").
++ *  - Quem decide (C-1): só os logins de data-revisores. Os outros criam e orientam demandas, mas não aprovam nem concluem.
++ *  - Conexão: data-conexao="simulada" (padrão: C-2, canal do D4, IA, Joana, Maestro e equipe simulados; nada sai do aparelho)
++ *    ou "real" (rotas do C-2 e cliente do canal do D4: data-api="<base das rotas>", data-cliente-d4="<módulo cliente-estudio.mjs>").
++ *    A troca é só este atributo: a página e o fluxo são os mesmos (conexoes.js).
++ *  - Entradas: aba "Demandas visuais" no painel de prévia (quando #abas existe), atalho próprio (data-atalho, padrão Alt+J;
++ *    Alt+C, Alt+V, Alt+K, Alt+N, Alt+M, Alt+P e Alt+1–4 já são do Estúdio e Alt+D é a barra de endereço no Windows) e Esc para fechar.
++ *  - Não depende de nada interno do D7: tudo o que lê do Estúdio é opcional (SOL_VISUAL, D6NoEstudio, #abas, aviso, sessao).
++ *  - Nunca publica, nunca faz merge, nunca altera o banco. Aprovar uma demanda não autoriza publicação.
++ *
++ * Uso: <script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>
++ * Reversão: tirar a linha. Na simulação nada fica guardado; com o D4 real, o cache fica em localStorage "sol-d6-demandas-*"
++ * (o Sair do Estúdio já apaga /^sol-d6-/) e o histórico das decisões fica no servidor (C-2).
++ */
++(function () {
++  "use strict";
++  if (window.DemandasNoEstudio) return;   // linha duplicada: não liga duas vezes
++  const eu = document.currentScript, ds = (eu && eu.dataset) || {};
++  const SRC = ds.demandas || "aprovacao-visual/demandas/index.html";
++  const REVISORES = String(ds.revisores || "").split(",").map((x) => x.trim()).filter(Boolean);
++  const CONEXAO = ds.conexao === "real" ? "real" : "simulada";
++  const REAL = { base: ds.api || "", cliente: ds.clienteD4 || null };
++  const ATALHO = lerAtalho(ds.atalho || "Alt+J");
++  const ALVO = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
++  const $ = (id) => document.getElementById(id);
++  let camada = null, quadro = null, pronto = false, aberto = false, focoAntes = null, chaveModo = null;
++
++  function lerAtalho(t) {
++    const p = String(t).split("+").map((x) => x.trim().toLowerCase()), tecla = p.pop() || "j";
++    return { alt: p.includes("alt"), ctrl: p.includes("ctrl"), shift: p.includes("shift"), code: /^[a-z]$/.test(tecla) ? "Key" + tecla.toUpperCase() : tecla, texto: t };
++  }
++  const bate = (e) => e.code === ATALHO.code && e.altKey === ATALHO.alt && e.ctrlKey === ATALHO.ctrl && e.shiftKey === ATALHO.shift && !e.metaKey;
++  const ler = (f, padrao = null) => { try { const v = f(); return v === undefined ? padrao : v; } catch (_) { return padrao; } };
++
++  // ---- o que a ponte lê do Estúdio ----
++  const vis = () => ler(() => window.SOL_VISUAL, null);
++  const modo = () => { const m = ler(() => vis().modo, null); return m === "estudio" ? "real" : m === "demonstracao" ? "demo" : ler(() => (demo ? "demo" : "real"), "real"); };   // eslint-disable-line no-undef
++  const usuario = () => (modo() === "demo" ? null : ler(() => vis().pessoa.id, null));
++  const nome = () => ler(() => vis().pessoa.nome, null);
++  const projeto = () => ler(() => vis().projeto, null) || ler(() => E.projeto.codigo, null) || "";   // eslint-disable-line no-undef
++  const d6 = () => ler(() => window.D6NoEstudio.quadro.contentWindow.SolD6, null);
++
++  // telas marcadas: do D6 aberto (vivo); sem ele, do que o D6 guardou neste aparelho (só com as imagens no próprio registro)
++  function revisoes() {
++    const w = ler(() => window.D6NoEstudio.quadro.contentWindow, null), s = d6(), lista = [];
++    const ficticias = new Set(modo() === "real" ? ler(() => w.DadosFicticios.revisoes.map((r) => r.id), []) : []);
++    if (s && s.T && s.T.revs) {
++      for (const id in s.T.revs) { if (ficticias.has(id)) continue; const e = ler(() => s.T.revs[id].exportar(), null); if (e) lista.push({ id, titulo: e.titulo || id, estado: e }); }
++      return { lista, ativa: ler(() => s.T.ativa, null), fonte: "marcacao" };
++    }
++    const u = usuario(), p = projeto();
++    const chaves = Object.keys(ler(() => localStorage, {})).filter((k) => (u && p && k === "sol-d6-estudio-v1:" + u + ":" + p) || (modo() === "demo" && k === "sol-d6-aprovacao-visual-v1"));
++    for (const k of chaves) {
++      const o = ler(() => JSON.parse(localStorage.getItem(k)), null); if (!o || !o.revs) continue;
++      for (const id in o.revs) if (!ficticias.has(id)) lista.push({ id, titulo: o.revs[id].titulo || id, estado: o.revs[id] });
++      return { lista, ativa: o.ativa || null, fonte: "aparelho" };
++    }
++    return { lista, ativa: null, fonte: "nenhuma" };
++  }
++  function contexto() {
++    const r = revisoes();
++    return { tipo: "contexto", modo: modo(), usuario: usuario(), nome: nome(), revisores: REVISORES, projeto: projeto(), conexao: CONEXAO,
++      real: CONEXAO === "real" ? REAL : null, revisoes: r.lista.slice(-40), revisao: r.ativa, fonte: r.fonte,
++      atalho: { alt: ATALHO.alt, ctrl: ATALHO.ctrl, shift: ATALHO.shift, code: ATALHO.code } };
++  }
++
++  // ---- camada em tela cheia ----
++  function estilo() {
++    if ($("dem-estilo")) return;
++    const s = document.createElement("style"); s.id = "dem-estilo";
++    s.textContent = `.dem-camada{position:fixed;inset:0;z-index:2147483000;background:#eef2f8;display:none}.dem-camada.vis{display:block}
++      .dem-camada iframe{width:100%;height:100%;height:100dvh;border:0;display:block}body.dem-aberto{overflow:hidden}#abas [data-a="dem"]{white-space:nowrap}`;
++    document.head.appendChild(s);
++  }
++  function enviar(m) { if (quadro && pronto) quadro.contentWindow.postMessage({ para: "sol-demandas", ...m }, ALVO); }
++  function montar() {
++    estilo();
++    const k = modo() + "|" + (usuario() || "") + "|" + projeto();
++    if (camada && chaveModo === k) return;
++    if (!camada) {
++      camada = document.createElement("div"); camada.className = "dem-camada"; camada.id = "dem-camada";
++      camada.setAttribute("role", "dialog"); camada.setAttribute("aria-modal", "true"); camada.setAttribute("aria-label", "Demandas visuais");
++      quadro = document.createElement("iframe"); quadro.title = "Demandas visuais (D6)"; quadro.allow = "microphone; fullscreen; clipboard-write";
++      camada.appendChild(quadro); document.body.appendChild(camada);
++    }
++    // trocou a pessoa, o projeto ou saiu/entrou da demonstração: recarrega do zero (nada de uma pessoa aparece para outra)
++    pronto = false; chaveModo = k; quadro.src = SRC + (SRC.includes("?") ? "&" : "?") + "embutido=1";
++  }
++  function abrir() {
++    montar(); aberto = true; focoAntes = document.activeElement;
++    camada.classList.add("vis"); document.body.classList.add("dem-aberto"); enviar(contexto());
++    setTimeout(() => { try { quadro.focus(); } catch (_) {} }, 30);
++    marcarAba(true); document.dispatchEvent(new CustomEvent("demandas:aberta"));
++  }
++  function fechar() {
++    if (!camada || !aberto) return; aberto = false;
++    camada.classList.remove("vis"); document.body.classList.remove("dem-aberto"); marcarAba(false);
++    if (focoAntes && typeof focoAntes.focus === "function") try { focoAntes.focus(); } catch (_) {}
++    document.dispatchEvent(new CustomEvent("demandas:fechada"));
++  }
++  const alternar = () => (aberto ? fechar() : abrir());
++
++  // ---- a correção volta à marcação original (D6) ----
++  function entregaNaMarcacao(dados) {
++    const D6 = window.D6NoEstudio; if (!D6) { aviso("A aba Marcar alterações não está no Estúdio: a tela entregue ficou só nas demandas.", true); return; }
++    if (!D6.quadro) D6.abrir();   // a marcação precisa estar carregada para receber a tela (fica atrás da camada)
++    D6.enviar({ tipo: "entrega", dados });
++  }
++  const aviso = (t, erro) => { if (typeof window.aviso === "function") window.aviso(t, erro); };
++
++  // ---- entradas ----
++  document.addEventListener("keydown", (e) => {
++    if (bate(e)) { e.preventDefault(); e.stopPropagation(); alternar(); return; }
++    if (aberto && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fechar(); }
++  }, true);
++  function marcarAba(sim) { const b = document.querySelector('#abas [data-a="dem"]'); if (b) b.setAttribute("aria-pressed", String(sim)); }
++  function garantirEntrada() {
++    const ab = $("abas"); if (!ab || ab.querySelector('[data-a="dem"]')) return;
++    const b = document.createElement("button"); b.type = "button"; b.dataset.a = "dem"; b.textContent = "Demandas visuais";
++    b.title = `Transformar as marcações em demandas, em tela cheia (${ATALHO.texto})`;
++    const ref = ab.querySelector('[data-a="cmp"]') || ab.querySelector('[data-a="cap"]') || ab.querySelector('[data-a="d6"]'); ab.insertBefore(b, ref ? ref.nextSibling : null);
++    b.addEventListener("click", (e) => { e.stopPropagation(); abrir(); });   // não troca a aba ativa do painel do D7
++  }
++  window.addEventListener("message", (e) => {
++    if (!quadro || e.source !== quadro.contentWindow || (ALVO !== "*" && e.origin !== ALVO)) return;
++    const m = e.data || {}; if (m.fonte !== "sol-demandas") return;
++    if (m.tipo === "pronto") { pronto = true; enviar(contexto()); }
++    if (m.tipo === "fechar") fechar();
++    if (m.tipo === "abrir_marcacao") { fechar(); if (window.D6NoEstudio) { window.D6NoEstudio.abrir(); if (m.revisao) window.D6NoEstudio.enviar({ tipo: "abrir", revisao: m.revisao }); } }
++    if (m.tipo === "entrega") entregaNaMarcacao({ revisao: m.revisao, imagem: m.imagem, hash: m.hash, rotulo: m.rotulo, demanda: m.demanda, protocolo: m.protocolo, commit: m.commit });
++    document.dispatchEvent(new CustomEvent("demandas:" + m.tipo, { detail: m }));
++  });
++  // a marcação mudou (carregou, importou a entrega, nova tela): manda as telas de novo, sem perder as demandas abertas
++  ["d6:pronto", "d6:entrega_importada", "d6:importada"].forEach((ev) => document.addEventListener(ev, () => { if (aberto) enviar(contexto()); }));
++  document.addEventListener("d6:recusada", (e) => { const d = e.detail || {}; if (d.entrega) aviso("A marcação recusou a tela entregue: " + (d.motivo || "?"), true); });
++  function iniciar() { estilo(); garantirEntrada(); new MutationObserver(garantirEntrada).observe(document.body, { childList: true, subtree: true }); }
++
++  window.DemandasNoEstudio = {
++    abrir, fechar, alternar, atalho: ATALHO.texto, revisores: REVISORES.slice(), conexao: CONEXAO,
++    /** só para a página das demandas (mesma origem), com o D4 real: o token da sessão nunca passa por postMessage */
++    token: () => ler(() => sessao.access_token, null),   // eslint-disable-line no-undef
++    iap: () => ler(() => window.IAPSolutions || null, null),
++    get aberto() { return aberto; }, get quadro() { return quadro; },
++  };
++  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
++})();
+diff --git a/aprovacao-visual/demandas/index.html b/aprovacao-visual/demandas/index.html
+new file mode 100644
+index 0000000..be64278
+--- /dev/null
++++ b/aprovacao-visual/demandas/index.html
+@@ -0,0 +1,648 @@
++<!DOCTYPE html>
++<html lang="pt-BR">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<link rel="icon" href="data:,">
++<title>Solutions · Demandas visuais (protótipo D6 · etapa 8)</title>
++<meta name="claude:search" content="Protótipo de demandas visuais: marcações numeradas numa tela fictícia viram pedidos estruturados, com orientação escrita ou de voz, aprovação, encaminhamento e comparação antes e depois. Inclui demonstração automática em duas rodadas e um roteiro de teste manual para tablet. Tudo simulado, com dados fictícios.">
++<style>
++:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
++  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--roxo:#7048e8;--alvo:40px;--ped:400px;--lst:250px}
++@media (pointer:coarse){:root{--alvo:46px}}
++*{box-sizing:border-box}
++html,body{height:100%;margin:0}
++body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
++button,input,select,textarea{font:inherit;color:inherit}
++button{cursor:pointer;border:0;background:none}
++button:disabled{opacity:.42;cursor:not-allowed}
++.app{display:grid;grid-template-columns:var(--lst) 1fr var(--ped);grid-template-rows:60px 1fr;height:100vh;height:100dvh}
++.top{grid-column:1/-1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;min-width:0}
++.top .marca{font-weight:800;font-size:17px;white-space:nowrap}.top .marca small{font-weight:500;opacity:.8;margin-left:6px}
++.top .selo{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
++.top .esp{flex:1}
++.top select{min-height:36px;border-radius:10px;border:0;padding:0 8px;background:rgba(255,255,255,.14);color:#fff;max-width:230px}
++.top select option{color:var(--texto)}
++.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--alvo);padding:0 12px;border-radius:12px;font-weight:600;font-size:14px;white-space:nowrap}
++.top .tb{color:#fff;background:rgba(255,255,255,.12)}.top .tb:hover{background:rgba(255,255,255,.22)}
++.lista{background:#fff;border-right:1px solid var(--borda);overflow:auto;min-width:0;padding:12px}
++.lista h2,.ped h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--cinza);margin:4px 0 10px}
++.dem{display:block;width:100%;text-align:left;border:1px solid var(--borda);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff;min-height:var(--alvo)}
++.dem.at{border-color:var(--azul);box-shadow:0 0 0 2px rgba(47,107,255,.18)}
++.dem b{display:block;font-size:14px;margin:2px 0 4px;overflow-wrap:anywhere}.dem small{color:var(--cinza);font-size:12px}
++.chip{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;background:#e4edff;color:var(--azul2)}
++.chip.ok{background:var(--verdef);color:var(--verde)}.chip.at{background:var(--ambarf);color:var(--ambar)}.chip.no{background:var(--vermf);color:var(--verm)}
++.vazio{color:var(--cinza);font-size:13px;line-height:1.5}
++.centro{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
++.vista{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--borda);flex-wrap:wrap;align-items:center}
++.vista button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--cinza);background:var(--claro)}
++.vista button.on{background:var(--azul);color:#fff}
++.vista .dica{font-size:12.5px;color:var(--cinza);margin-left:auto}
++#cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;background:var(--fundo)}
++.ped{background:#fff;border-left:1px solid var(--borda);overflow:auto;min-width:0;padding:14px}
++.passos{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
++.passos li{height:30px;border-radius:8px;background:var(--claro);color:var(--cinza2);font-size:12px;font-weight:700;display:grid;place-items:center}
++.passos li.feito{background:var(--verdef);color:var(--verde)}.passos li.agora{background:var(--azul);color:#fff}
++.passo-tit{font-size:16px;font-weight:700;margin:0 0 4px}.passo-sub{font-size:13px;color:var(--cinza);margin:0 0 10px;line-height:1.45}
++.cx{border:1px solid var(--borda);border-radius:14px;padding:12px;margin-bottom:10px}
++.cx h3{font-size:13.5px;margin:0 0 8px}
++.cx p{font-size:13px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
++.obs-sel label{display:flex;gap:8px;align-items:center;min-height:var(--alvo);font-size:13.5px}
++.obs-sel input{width:20px;height:20px}
++textarea,input[type=text],select.campo{width:100%;border:1px solid var(--borda);border-radius:10px;padding:8px 10px;font-size:13.5px;background:#fff}
++textarea{min-height:80px;resize:vertical}
++.conta{font-size:12px;color:var(--cinza);text-align:right;margin-top:3px}.conta.erro{color:var(--verm);font-weight:700}
++.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
++.bt{background:var(--claro);color:var(--marinho);border:1px solid var(--borda)}.bt.pri{background:var(--azul);color:#fff;border-color:var(--azul)}.bt.ok{background:var(--verde);color:#fff;border-color:var(--verde)}.bt.no{background:#fff;color:var(--verm);border-color:#f3c4c4}
++.campo-l{font-size:12px;color:var(--cinza);font-weight:600;margin:8px 0 3px;display:block}
++.hash{font:11px/1.4 Consolas,monospace;color:var(--cinza);word-break:break-all}
++.res{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
++.res i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:var(--azul);font-size:12px}
++.hist{font-size:12px;color:var(--cinza);max-height:200px;overflow:auto;line-height:1.5}
++.hist div{border-bottom:1px dashed var(--borda);padding:3px 0}
++.canal div{font-size:12.5px;line-height:1.45;padding:6px 8px;border-radius:10px;background:var(--claro);margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
++.canal div b{color:var(--marinho)}
++#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:min(92vw,620px);box-shadow:0 8px 24px rgba(6,20,51,.3)}
++#aviso.erro{background:var(--verm)}
++.modal{position:fixed;inset:0;background:rgba(6,20,51,.45);display:none;place-items:center;z-index:50;padding:16px}.modal.vis{display:grid}
++.modal .caixa{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.35)}
++.modal h3{margin:0 0 8px;font-size:17px}.modal p{font-size:14px;line-height:1.5;color:var(--texto)}
++.modal label{display:flex;gap:8px;align-items:center;min-height:var(--alvo);font-size:14px}
++@media (max-width:1100px){:root{--lst:200px;--ped:360px}}
++@media (max-width:860px){.top{flex-wrap:wrap;padding:8px 10px;row-gap:8px}.top .esp{display:none}.app{grid-template-columns:1fr;grid-template-rows:auto auto 46vh auto;overflow:auto;height:auto}body{overflow:auto}.lista{max-height:none}.ped{border-left:0}}
++.p07{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;margin:8px 0}
++.p07-i{border:1px solid var(--linha,#dfe6f3);border-radius:12px;padding:8px 10px}.p07-i p{margin:0 0 6px}
++.p07-i .bt.sel-ok{background:var(--verde);color:#fff;border-color:var(--verde)}.p07-i .bt.sel-falhou{background:var(--verm);color:#fff;border-color:var(--verm)}
++#p07Txt{width:100%;font:12px ui-monospace,monospace}
++[hidden]{display:none!important}
++</style>
++</head>
++<body>
++<div class="app">
++  <header class="top">
++    <div class="marca">Solutions<small>Demandas visuais</small></div>
++    <span class="selo" id="selo">Simulação · dados fictícios · nada é enviado</span>
++    <span class="esp"></span>
++    <select id="pessoa" aria-label="Quem está usando"></select>
++    <button class="tb" id="btTudo" title="Roda os 8 passos, pede correção e faz a 2ª rodada">▶ Demonstração</button>
++    <button class="tb" id="btP07" title="Roteiro do teste manual no aparelho">📋 Teste P-07</button>
++    <button class="tb" id="btRecomecar" title="Volta ao começo (apaga as demandas desta simulação)">↺ Recomeçar</button>
++    <button class="tb" id="btMarcar" hidden title="Abrir a aba Marcar alterações para marcar outra região">✎ Marcar alterações</button>
++    <button class="tb" id="btFechar" hidden title="Voltar ao Estúdio (Esc)">✕ Fechar</button>
++  </header>
++  <aside class="lista">
++    <div id="revBox" hidden><h2><label for="revSel">Tela marcada</label></h2><select class="campo" id="revSel"></select></div>
++    <h2>Demandas</h2>
++    <div id="lista"></div>
++    <button class="tb bt pri" id="btNova" style="width:100%">+ Nova demanda</button>
++    <p class="vazio" style="margin-top:12px">As marcações vêm da aba <b>Marcar alterações</b> (etapas 1–7). Aqui você também pode arrastar na tela para marcar uma região nova.</p>
++  </aside>
++  <main class="centro">
++    <div class="vista" id="vista">
++      <button data-v="marcada" class="on">Tela marcada</button><button data-v="entregue">Tela entregue</button><button data-v="lado">Antes × depois</button>
++      <span class="dica" id="dica">Arraste para marcar uma região · as observações numeradas são da marcação</span>
++    </div>
++    <canvas id="cv"></canvas>
++  </main>
++  <aside class="ped" id="ped"></aside>
++</div>
++<div id="aviso" role="status" aria-live="polite"></div>
++<div class="modal" id="modal"><div class="caixa" id="modalCx"></div></div>
++
++<script src="../prototipo/aprovacao-core.js"></script>
++<script src="../anexos/integridade-anexos.js"></script>
++<script src="../comparacao/comparacao-core.js"></script>
++<script src="../comparacao/telas-ficticias.js"></script>
++<script src="demandas-core.js"></script>
++<script src="simulacao/ia-joana-simuladas.js"></script>
++<script src="simulacao/servidor-d4-simulado.js"></script>
++<script src="c2/servidor-aprovacoes-simulado.js"></script>
++<script src="conexoes.js"></script>
++<script type="module">
++import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v4 9835cf8)
++const AC = window.AprovacaoCore, IA = window.IntegridadeAnexosD6, K = window.ComparacaoCore, TF = window.TelasComparacao, DC = window.DemandasCore;
++const SIM = window.SimulacaoIAJoana, SD4 = window.ServidorD4Simulado, C2 = window.C2Aprovacoes, CXN = window.DemandasConexoes;
++const Q = new URLSearchParams(location.search), EMB = Q.get("embutido") === "1";   // embutido = dentro do Estúdio, pela ponte demandas-no-estudio.js
++const $ = (id) => document.getElementById(id);
++const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
++let PESSOAS = [{ id: "renato.couto", nome: "Renato", papel: "revisor", rotulo: "revisor" }, { id: "bruno.dev", nome: "Bruno (fictício)", papel: "desenvolvedor", rotulo: "desenvolvedor" }, { id: "carla.leitura", nome: "Carla (fictícia)", papel: "leitura", rotulo: "só leitura" }];
++const ACESSOS = { "renato.couto": "dono", "bruno.dev": "desenvolvimento", "carla.leitura": "leitura" };
++let PROJ = "EXE"; const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
++const T = window.SolDemandas = { pronto: false, eu: "renato.couto", sel: null, vista: "marcada", imgs: {}, z: 1, ox: 0, oy: 0, arrasto: null, canalMsgs: [] };
++
++let avisoT = null;
++function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = erro ? "erro" : ""; a.style.display = "block"; clearTimeout(avisoT); avisoT = setTimeout(() => (a.style.display = "none"), erro ? 5200 : 3400); }
++const tenta = async (fn) => { try { return await fn(); } catch (e) { aviso(e.message || String(e), true); return null; } };
++const carregar = (src) => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => erro(new Error("imagem não carregou")); im.src = src; });
++async function pixels(src) {
++  if (T.imgs[src]) return T.imgs[src];
++  const im = await carregar(src), w = im.naturalWidth || 1280, h = im.naturalHeight || 800, c = document.createElement("canvas"); c.width = w; c.height = h;
++  const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
++  return (T.imgs[src] = { w, h, dados: g.getImageData(0, 0, w, h).data, el: c, src, hash: await IA.hashD6(src) });
++}
++
++// ---------- cenário fictício: revisão da marcação (etapas 1–7) com a Proposta 1 da agenda e 3 observações ----------
++async function montar() {
++  T.rev = AC.criarRevisao({ id: "REV-0008", titulo: "Agenda · Check-in do paciente", projeto: PROJ, criado_por: "renato.couto", participantes: { "renato.couto": "revisor", "bruno.dev": "desenvolvedor", "carla.leitura": "leitura" } });
++  const p1 = TF.svgUrl(TF.agenda(1)), p2 = TF.svgUrl(TF.agenda(2));
++  T.antes = await pixels(p1); T.depoisSrc = p2;
++  // rodada 1 = entrega PARCIAL (só o "Confirmar chegada" foi corrigido) → dá para simular o pedido de correção; rodada 2 = Proposta 2 completa
++  const v1 = TF.agenda(1), v2 = TF.agenda(2), NOVO = /<rect x="104[01]" y="9[23]"[^>]*\/><text x="1144" y="120"[^>]*>\+ Novo agendamento<\/text>/;
++  const parcial = v2.replace(NOVO, (v1.match(NOVO) || [""])[0]);
++  T.telaRodada = { 1: parcial !== v2 ? TF.svgUrl(parcial) : p2, 2: p2 };
++  T.srcPorHash = {}; for (const src of Object.values(T.telaRodada)) T.srcPorHash[(await pixels(src)).hash] = src;
++  T.versao = T.rev.importarVersao("bruno.dev", { papel: "proposta", imagem: p1, hash: T.antes.hash, largura: 1280, altura: 800, rotulo: "Proposta 1" });
++  const m = (tipo, cor, pontos) => T.rev.marcar("renato.couto", T.versao.id, { tipo, cor, espessura: 4, pontos });
++  m("retangulo", "#e53935", [[994, 694], [1254, 762]]); m("circulo", "#fb8c00", [[1030, 84], [1258, 144]]); m("retangulo", "#2f6bff", [[246, 128], [456, 154]]);
++  T.fluxo = DC.criarFluxo({ id: "FLX-0008", projeto: PROJ, revisao: T.rev.estado.id, participantes: { "renato.couto": "revisor", "bruno.dev": "desenvolvedor", "carla.leitura": "leitura" } });
++  await ligarConexao(await CXN.simuladas({ pessoa: () => T.eu, acessos: ACESSOS, revisores: ["renato.couto"] }));
++}
++// a conexão (simulada hoje, real do D4 depois) é a única coisa que muda entre os modos; o canal do D4 roda por cima dela
++async function ligarConexao(cx) {
++  T.cx = cx; T.c2 = cx.servidorC2 || null; T.d4 = cx.d4 || null; T.iap = cx.iap; T.ja = T.ja || new Set(); T.prot = T.prot || {};
++  const g = guardaCanal();
++  T.canalDa = (id) => criarCanalJoanaD4({ cliente: cx.cliente, guarda: { ler: (k) => g.ler(k.startsWith("joana_conversa:") ? k + ":" + id : k), pôr: (k, v) => g.pôr(k.startsWith("joana_conversa:") ? k + ":" + id : k, v) }, lerAnexo: cx.lerAnexo });
++  T.audioAmostra = null;
++}
++// conversa do canal: na simulação só em memória; com o D4 real fica no aparelho (mesmo papel do localStorage no adaptador do D4)
++function guardaCanal() {
++  if (!T.cx || T.cx.tipo !== "real") return SD4.guardaMemoria();
++  const pre = "sol-d6-demandas-canal-v1:" + (T.eu || "") + ":";
++  return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } };
++}
++// observações numeradas da versão marcada; na SOL v14 o núcleo da marcação ainda não tem observacoes(): calcula igual (ordem das marcas)
++function observacoesDe(rev, vid) {
++  if (typeof rev.observacoes === "function") return rev.observacoes(vid);
++  const s = rev.estado, fs = ((s.marcacoes || {})[vid] || []);
++  return fs.map((f, i) => ({ n: i + 1, marcacao: f.id, tipo: f.tipo, cor: f.cor, caixa: AC.caixa(f), texto: f.texto || null, anotacoes: [] }));
++}
++const obsDaVersao = () => observacoesDe(T.rev, T.versao.id);
++const dem = () => (T.sel ? T.fluxo.demanda(T.sel) : null);
++const pessoaAtual = () => PESSOAS.find((p) => p.id === T.eu) || { id: T.eu, nome: T.eu, papel: "leitura", rotulo: "só leitura" };
++const papel = () => pessoaAtual().papel;
++const recibosOk = {};
++async function conferir(recibo) { if (!recibo) return null; const k = recibo.evento.hash; if (!(k in recibosOk)) recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok; return recibosOk[k]; }
++
++// ---------- tela (canvas) ----------
++const cv = $("cv"), g = cv.getContext("2d");
++function ajustar() {
++  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
++  g.setTransform(dpr, 0, 0, dpr, 0, 0); const lado = T.vista === "lado" ? 2 : 1;
++  const W = T.antes ? T.antes.w : 1280, H = T.antes ? T.antes.h : 800, gap = 16 * W / 1280;   // a tela marcada manda no tamanho (print real ou 1280×800 fictícia)
++  T.z = Math.min((r.width - 24) / (W * lado + (lado - 1) * gap), (r.height - 24) / H); T.ox = (r.width - (W * lado + (lado - 1) * gap) * T.z) / 2; T.oy = (r.height - H * T.z) / 2;
++  desenhar();
++}
++function desenhar() {
++  const r = cv.getBoundingClientRect(); g.clearRect(0, 0, r.width, r.height);
++  const d = dem(), ent = d && d.entrega, depois = ent ? T.imgs[T.srcPorHash[ent.versao_entregue.hash]] : null;
++  const telas = T.vista === "lado" ? [["antes", T.antes], ["depois", ent ? depois : null]] : [[T.vista === "entregue" ? "depois" : "antes", T.vista === "entregue" ? (ent ? depois : null) : T.antes]];
++  telas.forEach(([qual, im], i) => {
++    const W = T.antes.w, H = T.antes.h, k = Math.max(W, H * 1.6) / 1280, x0 = T.ox + i * (W + 16 * W / 1280) * T.z, y0 = T.oy;
++    g.save(); g.translate(x0, y0); g.scale(T.z, T.z);
++    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
++    if (im) g.drawImage(im.el, 0, 0, W, H); else { g.fillStyle = "#5a6b8c"; g.font = `600 ${34 * k}px Segoe UI, Arial`; g.textAlign = "center"; g.fillText("Ainda não há entrega para esta demanda", W / 2, H / 2); }
++    if (T.vista === "lado") { g.fillStyle = "rgba(10,42,107,.88)"; g.fillRect(0, H - 44 * k, 150 * k, 44 * k); g.fillStyle = "#fff"; g.font = `700 ${22 * k}px Segoe UI, Arial`; g.textAlign = "left"; g.fillText(qual === "antes" ? "Antes" : "Depois", 16 * k, H - 14 * k); }
++    for (const o of obsDaVersao()) {
++      const minha = d && d.observacoes.some((x) => x.marcacao === o.marcacao), c = o.caixa;
++      const res = d && d.comparacao && d.comparacao.por_observacao.find((x) => x.marcacao === o.marcacao);
++      g.lineWidth = (minha ? 6 : 3) * k; g.setLineDash(minha ? [] : [10 * k, 8 * k]);
++      g.strokeStyle = res ? (res.mudou ? "#11894b" : "#c62828") : minha ? "#7048e8" : "rgba(90,107,140,.8)";
++      g.strokeRect(c.x0 - 6 * k, c.y0 - 6 * k, c.x1 - c.x0 + 12 * k, c.y1 - c.y0 + 12 * k); g.setLineDash([]);
++      g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(c.x0 - 6 * k, c.y0 - 6 * k, 18 * k, 0, 7); g.fill();
++      g.fillStyle = "#fff"; g.font = `800 ${20 * k}px Segoe UI, Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(o.n), c.x0 - 6 * k, c.y0 - 5 * k); g.textBaseline = "alphabetic";
++    }
++    g.restore();
++  });
++  if (T.arrasto) { const a = T.arrasto; g.strokeStyle = "#7048e8"; g.lineWidth = 2; g.setLineDash([6, 5]); g.strokeRect(a.x, a.y, a.x2 - a.x, a.y2 - a.y); g.setLineDash([]); }
++}
++const paraImagem = (x, y) => [(x - T.ox) / T.z, (y - T.oy) / T.z];
++cv.addEventListener("pointerdown", (e) => { if (T.vista !== "marcada" || EMB) return; const r = cv.getBoundingClientRect(); T.arrasto = { x: e.clientX - r.left, y: e.clientY - r.top, x2: e.clientX - r.left, y2: e.clientY - r.top }; cv.setPointerCapture(e.pointerId); });
++cv.addEventListener("pointermove", (e) => { if (!T.arrasto) return; const r = cv.getBoundingClientRect(); T.arrasto.x2 = e.clientX - r.left; T.arrasto.y2 = e.clientY - r.top; desenhar(); });
++cv.addEventListener("pointerup", () => {
++  const a = T.arrasto; T.arrasto = null; if (!a) return;
++  const [x0, y0] = paraImagem(Math.min(a.x, a.x2), Math.min(a.y, a.y2)), [x1, y1] = paraImagem(Math.max(a.x, a.x2), Math.max(a.y, a.y2));
++  if (x1 - x0 < 12 || y1 - y0 < 12) { desenhar(); return; }
++  tenta(() => { T.rev.marcar(T.eu, T.versao.id, { tipo: "retangulo", cor: "#7048e8", espessura: 4, pontos: [[Math.round(x0), Math.round(y0)], [Math.round(x1), Math.round(y1)]] }); aviso("Região marcada: observação nº " + obsDaVersao().length + "."); });
++  painel(); desenhar();
++});
++
++// ---------- lista e painel ----------
++const CHIP = { aceita: "ok", aprovada: "ok", correcao_pedida: "no", impedida: "no", descartada: "no", entregue: "at", em_comparacao: "at" };
++function lista() {
++  const ds = T.fluxo.demandas();
++  $("lista").innerHTML = ds.length ? ds.map((d) => `<button class="dem ${d.id === T.sel ? "at" : ""}" data-d="${esc(d.id)}"><small>${esc(d.id)} · passo ${DC.PASSO[d.estado]}/8${d.protocolo ? " · " + esc(d.protocolo) : ""}</small><b>${esc(d.organizada ? d.organizada.titulo : "Observações nº " + d.observacoes.map((o) => o.n).join(", "))}</b><span class="chip ${CHIP[d.estado] || ""}">${esc(DC.ROTULO_ESTADO[d.estado])}</span></button>`).join("")
++    : `<p class="vazio">Nenhuma demanda ainda. Toque em “Nova demanda”, escolha as observações e diga o que precisa mudar.</p>`;
++  $("lista").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { T.sel = b.dataset.d; T.nova = false; atualizar(); }));
++}
++function passos(n) { return `<ol class="passos" aria-label="Passo ${n} de 8">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<li class="${i < n ? "feito" : i === n ? "agora" : ""}" title="Passo ${i}">${i}</li>`).join("")}</ol>`; }
++const TITULOS = ["", "Marcar a tela", "Gravar ou escrever a orientação", "Transcrever (IA própria, com consentimento)", "A Joana organiza a solicitação", "Revisar e aprovar", "O Maestro encaminha", "A correção volta à marcação", "Comparar antes e depois"];
++function bloco(t, html) { return `<div class="cx"><h3>${t}</h3>${html}</div>`; }
++async function painel() {
++  const d = dem(), P = $("ped");
++  if (T.nova || !d) {
++    const usadas = new Set(T.fluxo.demandas().filter((x) => x.estado !== "descartada").flatMap((x) => x.observacoes.map((o) => o.marcacao)));
++    const livres = obsDaVersao().filter((o) => !usadas.has(o.marcacao));
++    P.innerHTML = passos(1) + `<p class="passo-tit">1 · ${TITULOS[1]}</p><p class="passo-sub">Escolha as observações numeradas que vão virar uma demanda. A demanda fica presa a esta versão da tela (${esc(T.versao.rotulo || "Proposta 1")}).</p>` +
++      bloco("Observações livres", livres.length ? `<div class="obs-sel">${livres.map((o) => `<label><input type="checkbox" value="${esc(o.marcacao)}" checked> Nº ${o.n} · ${esc(o.tipo)}</label>`).join("")}</div>` : `<p class="vazio">Todas as observações já estão em demandas. Arraste na tela para marcar outra região.</p>`) +
++      `<div class="acoes"><button class="tb bt pri" id="btCriar" ${livres.length ? "" : "disabled"}>Criar demanda com as escolhidas</button></div>` + rodape();
++    if ($("btCriar")) $("btCriar").onclick = () => tenta(() => { const esc2 = [...P.querySelectorAll(".obs-sel input:checked")].map((i) => i.value); const d2 = T.fluxo.criarDemanda(T.eu, { versao: T.versao.id, hash_versao: T.antes.hash, observacoes: obsDaVersao().filter((o) => esc2.includes(o.marcacao)) }); T.sel = d2.id; T.nova = false; atualizar(); aviso(d2.id + " criada. Agora diga o que precisa mudar."); });
++    ligarRodape(); return;
++  }
++  const n = DC.PASSO[d.estado] || 1, o = d.organizada;
++  let h = passos(n) + `<p class="passo-tit">${esc(d.id)} · ${esc(DC.ROTULO_ESTADO[d.estado])}</p><p class="passo-sub">Observações nº ${d.observacoes.map((x) => x.n).join(", ")} · ${esc(T.versao.rotulo || "Proposta 1")}${d.protocolo ? " · pedido " + esc(d.protocolo) : ""}</p>`;
++  if (["rascunho", "transcrita"].includes(d.estado)) {
++    h += bloco("2 · " + TITULOS[2], `<label class="campo-l" for="orTxt">Escrever</label><textarea id="orTxt" maxlength="2400" placeholder="O que precisa mudar nas regiões marcadas?">${esc(d.orientacao.texto || "")}</textarea><div class="conta" id="orConta"></div>
++      <p>${d.orientacao.audio ? `🎙 Áudio gravado · ${d.orientacao.audio.duracao}s · <span class="hash">${esc(d.orientacao.audio.hash.slice(0, 23))}…</span>` : "Sem áudio."}</p>
++      <div class="acoes"><button class="tb bt" id="btGravar">🎙 Gravar</button><label class="tb bt" for="orArq" id="btArq" tabindex="0">📁 Áudio do aparelho</label><input type="file" id="orArq" accept="audio/*" hidden>${EMB ? "" : `<button class="tb bt" id="btAmostra">Usar áudio de exemplo</button>`}<button class="tb bt pri" id="btOrientar">Guardar orientação</button></div>
++      ${audiosConversa().length ? `<p class="vazio">Áudios desta tela na conversa da marcação:</p><div class="acoes">${audiosConversa().map((m, i) => `<button class="tb bt" data-conv="${i}">🎙 Usar áudio da conversa · ${esc(String(m.audio.duracao))} s</button>`).join("")}</div>` : ""}`);
++    if (d.orientacao.audio) h += bloco("3 · " + TITULOS[3], d.transcricao ? `<p>“${esc(d.transcricao.texto)}”</p><p class="hash">${d.transcricao.local ? "no aparelho" : "servidor de teste"} · de ${esc(d.transcricao.de_audio.slice(0, 23))}…</p>`
++      : `<p>Nada vai à IA sem o seu consentimento. Na simulação a transcrição acontece neste aparelho.</p><div class="acoes"><button class="tb bt pri" id="btTranscrever">Transcrever</button></div>`);
++    h += bloco("4 · " + TITULOS[4], T.prot[d.id] ? `<p>Pedido ${esc(T.prot[d.id])} enviado. Aguardando a Joana organizar a solicitação.</p><div class="acoes"><button class="tb bt" id="btAtualizar">Atualizar</button></div>`
++      : `<p>Envia a marcação, o áudio e a transcrição pelo canal do D4${T.cx.simular ? " (simulado)" : ""}. A Joana devolve título, critérios de aceite, prioridade e destino.</p><div class="acoes"><button class="tb bt pri" id="btJoana">Enviar para a Joana</button></div>`);
++  }
++  if (o) {
++    const editavel = ["organizada"].includes(d.estado) && T.fluxo.pode(T.eu, "editar");
++    h += bloco(d.estado === "organizada" ? "5 · " + TITULOS[5] : "Solicitação", editavel
++      ? `<label class="campo-l" for="fTit">Título</label><input type="text" id="fTit" value="${esc(o.titulo)}"><label class="campo-l" for="fDesc">Descrição</label><textarea id="fDesc">${esc(o.descricao)}</textarea>
++         <label class="campo-l" for="fCrit">Critérios de aceite (um por linha)</label><textarea id="fCrit">${esc(o.criterios.join("\n"))}</textarea>
++         <div style="display:flex;gap:8px"><div style="flex:1"><label class="campo-l" for="fPri">Prioridade</label><select class="campo" id="fPri">${DC.PRIORIDADES.map((p) => `<option ${p === o.prioridade ? "selected" : ""}>${p}</option>`).join("")}</select></div>
++         <div style="flex:1"><label class="campo-l" for="fDest">Destino</label><select class="campo" id="fDest">${Object.keys(DC.DESTINOS).map((k) => `<option value="${k}" ${k === o.destino ? "selected" : ""}>${k} · ${esc(DC.DESTINOS[k])}</option>`).join("")}</select></div></div>
++         <p class="vazio">${esc(o.motivo_destino || "")}</p><div class="acoes"><button class="tb bt" id="btEditar">Guardar edição</button><button class="tb bt ok" id="btAprovar">Aprovar demanda</button><button class="tb bt no" id="btDescartar">Descartar</button></div>`
++      : `<p><b>${esc(o.titulo)}</b></p><p>${esc(o.descricao)}</p><p>${o.criterios.map((c, i) => `${i + 1}. ${esc(c)}`).join("<br>")}</p><p>Prioridade <b>${esc(o.prioridade)}</b> · destino <b>${esc(o.destino)}</b> (${esc(DC.DESTINOS[o.destino])})</p>
++         ${d.estado === "organizada" ? `<p class="vazio">${esc(pessoaAtual().nome)} (${esc(pessoaAtual().rotulo)}) não aprova. Quem aprova é o revisor.</p>` : ""}`);
++  }
++  if (d.aprovacao) {
++    const ok = await conferir(d.aprovacao.recibo);
++    h += bloco("Aprovação", `<p>${ok ? "✅" : "⚠️"} Aprovada por ${esc(d.aprovacao.por)} · ${ok ? "recibo do servidor de aprovações conferido (assinatura)" : "sem recibo válido: o Maestro não encaminha"}</p><p class="hash">conteúdo ${esc(d.aprovacao.hash_conteudo)}</p><p class="vazio">Aprovar a demanda não autoriza publicação, implantação nem merge.</p>`);
++  }
++  if (d.estado === "aprovada" || d.estado === "correcao_pedida") h += bloco("6 · " + TITULOS[6], `<p>O Maestro só encaminha se a última decisão no servidor for deste mesmo conteúdo.</p><div class="acoes">${T.cx.simular ? `<button class="tb bt pri" id="btMaestro">Encaminhar (simulação do Maestro)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
++  if (d.encaminhamento) h += bloco("Encaminhamento", `<p>${esc(d.encaminhamento.protocolo)} → ${esc(d.encaminhamento.destino)} · trabalho ${esc(d.encaminhamento.trabalho || "—")} · rodada ${d.encaminhamento.rodada}</p>`);
++  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
++  if (d.entrega) h += bloco("Entrega", `<p>Commit <span class="hash">${esc(d.entrega.commit.slice(0, 12))}</span> · ${esc(d.entrega.versao_entregue.rotulo)} · voltou à revisão ${esc(d.revisao)} como nova versão.</p>`);
++  if (d.estado === "entregue") h += bloco("8 · " + TITULOS[8], `<p>Compara a tela marcada com a entregue e diz, observação por observação, se a região mudou.</p><div class="acoes"><button class="tb bt pri" id="btComparar">Comparar antes e depois</button></div>`);
++  if (d.comparacao) {
++    h += bloco("Resultado da comparação", d.comparacao.por_observacao.map((x) => `<div class="res"><i style="background:${x.mudou ? "var(--verde)" : "var(--verm)"}">${x.n}</i><span>Observação nº ${x.n}: ${x.mudou ? "a região mudou (" + esc(x.alteracoes.join(", ")) + ")" : "a região NÃO mudou"}</span></div>`).join("") +
++      `<p class="vazio">${d.comparacao.fora_das_marcacoes.length} alteração(ões) fora das regiões marcadas · ${d.comparacao.alteradoPct}% da tela mudou · rodada ${d.entrega.rodada}. Vermelho não é erro por si só: confira com os critérios de aceite (alguma marcação pode pedir para manter).</p>` +
++      (d.estado === "em_comparacao" ? `<label class="campo-l" for="nota">Nota (obrigatória para pedir correção)</label><textarea id="nota"></textarea><div class="acoes"><button class="tb bt ok" id="btAceitar">Aceitar a entrega</button><button class="tb bt no" id="btCorrecao">Pedir correção</button></div>` : ""));
++  }
++  if (d.conclusao) { const ok = await conferir(d.conclusao.recibo); h += bloco("Conclusão", `<p>${d.conclusao.decisao === "aceitar" ? "Aceita" : "Correção pedida"} por ${esc(d.conclusao.por)}${d.conclusao.nota ? ": “" + esc(d.conclusao.nota) + "”" : ""} ${ok ? "· recibo conferido ✅" : ""}</p>`); }
++  P.innerHTML = h + rodape(d);
++  ligar(d); ligarRodape();
++}
++function rodape(d) {
++  const msgs = d && d.protocolo ? T.canalMsgs.filter((m) => m.protocolo === d.protocolo) : [];
++  const ev = T.fluxo.estado.registro.filter((e) => !d || !e.dados || !e.dados.demanda || e.dados.demanda === d.id).slice(-14).reverse();
++  return (d && d.protocolo ? bloco("Canal Joana (D4 simulado)", `<div class="canal" id="canal">${msgs.map((m) => `<div><b>${esc(m.tipo.replace("_", " "))}</b> · ${esc(m.texto)}</div>`).join("") || "<p class='vazio'>Sem novidades.</p>"}</div>`) : "") +
++    bloco("Histórico (registro encadeado)", `<div class="hist">${ev.map((e) => `<div>${e.n}. ${esc(e.por)} · ${esc(e.tipo.replace(/_/g, " "))}${e.dados && e.dados.demanda ? " · " + esc(e.dados.demanda) : ""}</div>`).join("")}</div>`);
++}
++function ligarRodape() {}
++const contar = () => { const t = $("orTxt"); if (!t) return; const n = t.value.trim().length, acima = n > DC.LIM.orientacao; $("orConta").textContent = acima ? `${n} / ${DC.LIM.orientacao}: tire ${n - DC.LIM.orientacao} caracteres (nada é cortado)` : `${n} / ${DC.LIM.orientacao}`; $("orConta").classList.toggle("erro", acima); $("btOrientar").disabled = acima; };
++function ligar(d) {
++  const on = (id, fn) => { const b = $(id); if (b) b.onclick = () => tenta(fn); };
++  if ($("orTxt")) { $("orTxt").oninput = contar; contar(); }
++  on("btOrientar", () => { T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined }); aviso("Orientação guardada."); atualizar(); });
++  on("btAmostra", async () => { const a = await audioAmostra(); T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: a }); aviso("Áudio de exemplo anexado (fictício)."); atualizar(); });
++  on("btGravar", () => gravar(d));
++  P_conv(d);
++  if ($("btArq")) $("btArq").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("orArq").click(); } };
++  if ($("orArq")) $("orArq").onchange = (e) => tenta(() => audioDoAparelho(d, e.target.files[0]));
++  on("btTranscrever", () => transcrever(d));
++  on("btJoana", () => joana(d));
++  on("btEditar", () => { T.fluxo.editar(T.eu, d.id, lerCampos()); aviso("Edição guardada. Confira e aprove de novo."); atualizar(); });
++  on("btAprovar", async () => { const c = lerCampos(), o = d.organizada; if (JSON.stringify([c.titulo, c.descricao, c.criterios, c.prioridade, c.destino]) !== JSON.stringify([o.titulo, o.descricao, o.criterios, o.prioridade, o.destino])) T.fluxo.editar(T.eu, d.id, c); await aprovar(d); });
++  on("btDescartar", () => { T.fluxo.descartar(T.eu, d.id, "descartada na revisão"); atualizar(); });
++  on("btMaestro", () => maestro(d));
++  on("btAndamento", () => equipe(d, "andamento"));
++  on("btAtualizar", async () => { await sincronizar(d); atualizar(); aviso("Pedido conferido no canal."); });
++  on("btImpedimento", () => equipe(d, "impedimento"));
++  on("btEntrega", () => entregar(d));
++  on("btComparar", () => comparar(d));
++  on("btAceitar", () => concluir(d, "aceitar"));
++  on("btCorrecao", () => concluir(d, "pedir_correcao"));
++}
++const lerCampos = () => ({ titulo: $("fTit").value, descricao: $("fDesc").value, criterios: $("fCrit").value.split("\n").map((x) => x.trim()).filter(Boolean), prioridade: $("fPri").value, destino: $("fDest").value });
++
++// ---------- ações ----------
++async function audioAmostra() {
++  if (!T.audioAmostra) {
++    const b = new Uint8Array(await (await fetch(AMOSTRA)).arrayBuffer()), dados = IA.dataUrl ? IA.dataUrl("audio/webm", b) : "data:audio/webm;base64," + IA.paraBase64(b);
++    T.audioAmostra = { dados, hash: await IA.hashD6(dados), duracao: 2 };
++    T.iap = SIM.criarIAPSimulada({ transcricoes: { [T.audioAmostra.hash]: "O botão confirmar chegada tem que voltar para o azul da marca. E o novo agendamento fica só com contorno, sem fundo verde. A data do subtítulo está certa." } });
++  }
++  return T.audioAmostra;
++}
++// áudios da conversa da marcação (mensagens com áudio, etapa 1) sobre a versão marcada: viram orientação sem gravar de novo
++const audiosConversa = () => (EMB && T.rev ? (T.rev.estado.mensagens || []).filter((m) => m.audio && typeof m.audio.dados === "string" && /^data:audio\//.test(m.audio.dados) && (!m.versao || m.versao === T.versao.id)) : []).slice(-4);
++function P_conv(d) {
++  document.querySelectorAll("[data-conv]").forEach((b) => (b.onclick = () => tenta(async () => {
++    const m = audiosConversa()[+b.dataset.conv]; if (!m) return;
++    T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || m.texto || "", audio: { dados: m.audio.dados, hash: await IA.hashD6(m.audio.dados), duracao: m.audio.duracao } });
++    aviso("Áudio da conversa anexado."); atualizar();
++  })));
++}
++// áudio escolhido ou gravado pelo gravador do próprio aparelho (no Galaxy Tab o seletor oferece "Gravador de voz"); passa pelo contrato da etapa 6
++async function audioDoAparelho(d, arq) {
++  if (!arq) return;
++  const b = new Uint8Array(await arq.arrayBuffer()), f = IA.farejar(b), tipo = f && f.startsWith("audio/") ? f : "audio/webm", dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
++  const dur = await new Promise((ok) => { const a = new Audio(); const fim = (v) => { URL.revokeObjectURL(a.src); ok(v); }; a.onloadedmetadata = () => fim(isFinite(a.duration) && a.duration > 0 ? a.duration : 1); a.onerror = () => fim(1); a.src = URL.createObjectURL(arq); setTimeout(() => fim(1), 4000); });
++  T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || "", audio: { dados, hash: await IA.hashD6(dados), duracao: Math.min(300, Math.max(1, dur)) } });
++  aviso("Áudio do aparelho anexado (" + Math.round(dur) + " s)."); atualizar();
++}
++async function gravar(d) {
++  if (!(navigator.mediaDevices && window.MediaRecorder)) throw new Error("Este navegador não grava áudio aqui. Use o áudio de exemplo.");
++  if (T.rec) { T.rec.stop(); return; }
++  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { throw new Error("O microfone não foi liberado aqui. Use “📁 Áudio do aparelho” (grava pelo gravador do tablet) ou o áudio de exemplo."); }
++  const rec = new MediaRecorder(st), partes = [], ini = Date.now();
++  rec.ondataavailable = (e) => partes.push(e.data);
++  rec.onstop = async () => { st.getTracks().forEach((t) => t.stop()); T.rec = null;
++    const b = new Uint8Array(await new Blob(partes, { type: rec.mimeType }).arrayBuffer()), tipo = (rec.mimeType || "audio/webm").split(";")[0], dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
++    await tenta(async () => { T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || "", audio: { dados, hash: await IA.hashD6(dados), duracao: Math.max(1, (Date.now() - ini) / 1000) } }); aviso("Áudio gravado."); });
++    atualizar(); };
++  rec.start(); T.rec = rec; $("btGravar").textContent = "⏹ Parar"; aviso("Gravando… toque de novo para parar.");
++}
++function perguntarConsentimento() {
++  return new Promise((ok) => {
++    $("modalCx").innerHTML = `<h3>Transcrever o áudio?</h3><p>A IA própria vai transformar a sua fala em texto. Nesta simulação nada sai do aparelho. Na versão real, você escolhe onde a transcrição pode acontecer.</p>
++      <label><input type="radio" name="esc" value="aparelho" checked> Só neste aparelho</label><label><input type="radio" name="esc" value="servidor"> Também no servidor da IA própria (teste)</label>
++      <div class="acoes"><button class="tb bt" data-r="">Agora não</button><button class="tb bt" data-r="sessao">Só desta vez</button><button class="tb bt pri" data-r="sempre">Sempre neste aparelho</button></div>`;
++    $("modal").classList.add("vis");
++    $("modalCx").querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { $("modal").classList.remove("vis"); ok(b.dataset.r ? { modo: b.dataset.r, escopo: $("modalCx").querySelector("input:checked").value } : null); }));
++  });
++}
++async function transcrever(d) {
++  if (!T.iap) throw new Error("A IA própria não está ligada nesta conexão: escreva a orientação. A Joana organiza pelo texto.");
++  if (!T.fluxo.estado.consentimentos[d.orientacao.por]) {
++    if (d.orientacao.por !== T.eu) throw new Error("Só quem gravou o áudio pode consentir a transcrição.");
++    const c = T.autoConsentir || await perguntarConsentimento(); if (!c) { aviso("Sem consentimento: nada foi enviado à IA. Você pode escrever a orientação."); return; }
++    T.fluxo.consentir(T.eu, c);
++  }
++  const c = T.fluxo.estado.consentimentos[d.orientacao.por];
++  const r = await T.iap.transcrever({ audio: d.orientacao.audio, local: c.escopo === "aparelho", consentimento: c });
++  if (!r.ok) throw new Error(r.erro);
++  T.fluxo.transcrever("iap", d.id, r); aviso("Transcrito (IA simulada)."); atualizar();
++}
++async function joana(d) {
++  if ($("orTxt") && $("orTxt").value.trim() !== (d.orientacao.texto || "")) T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined });
++  if (!d.orientacao.texto && !d.transcricao) throw new Error("A Joana precisa de uma orientação escrita ou transcrita.");
++  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao });
++  const env = await T.canalDa(d.id).enviar({ projeto: PROJ, pessoa: T.eu, texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
++  T.prot[d.id] = env.protocolo;
++  if (T.cx.simular) T.cx.simular.joana(env.protocolo, d);   // no D4 real a Joana responde pelo canal; a página só lê
++  await sincronizar(d);
++  aviso(d.estado === "organizada" ? "A Joana organizou a solicitação (" + env.protocolo + "). Revise e aprove." : "Pedido " + env.protocolo + " enviado. A resposta da Joana aparece aqui quando chegar."); atualizar();
++}
++async function imagemMarcada(d) {   // PNG da tela com as regiões desta demanda (vai como imagem marcada ao canal)
++  const W = T.antes.w, H = T.antes.h, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(T.antes.el, 0, 0);
++  x.strokeStyle = "#e53935"; x.lineWidth = Math.max(3, Math.round(W / 210)); for (const o of d.observacoes) x.strokeRect(o.caixa.x0 - 6, o.caixa.y0 - 6, o.caixa.x1 - o.caixa.x0 + 12, o.caixa.y1 - o.caixa.y0 + 12);
++  return c.toDataURL("image/png");
++}
++async function aprovar(d) {
++  if (!T.fluxo.pode(T.eu, "aprovar")) throw new Error("Só o revisor aprova.");
++  const h = T.fluxo.hashConteudo(d.id);
++  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
++  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
++  T.fluxo.aprovar(T.eu, d.id, { hash_conteudo: h, recibo: r.recibo });
++  if (d.protocolo && T.cx.simular) T.cx.simular.aprovacaoNoPedido(d.protocolo, r.recibo);   // no D4 real o servidor do C-2 grava o evento
++  salvar(); await novidades(); aviso("Aprovada e registrada no servidor de aprovações" + (T.cx.tipo === "real" ? "." : " (simulado).")); atualizar();
++}
++async function maestro(d) {   // só na simulação: no D4 real quem encaminha é o Maestro, e a página recebe o evento
++  if (!T.cx.simular) throw new Error("Quem encaminha é o Maestro, no D4. Toque em Atualizar para ver se já encaminhou.");
++  T.cx.simular.maestro(d.protocolo, { demanda: d.id, hash_conteudo: T.fluxo.hashConteudo(d.id), destino: d.organizada.destino });
++  await sincronizar(d); aviso("Encaminhada ao " + d.encaminhamento.destino + " (" + (d.encaminhamento.trabalho || "—") + ")."); atualizar();
++}
++async function equipe(d, tipo) {
++  if (!T.cx.simular) throw new Error("O retorno vem da equipe, pelo D4.");
++  T.cx.simular[tipo](d.protocolo); await sincronizar(d); atualizar();
++}
++// tela entregue simulada: na agenda fictícia, as telas da etapa 5; no Estúdio, a própria tela marcada com as regiões pedidas
++// “corrigidas” (rodada 1 só a nº 1; da rodada 2 em diante, todas menos a última, que fica como “manter”) — claramente marcada como simulação
++async function telaSimulada(d) {
++  const rod = Math.min(2, d.encaminhamento.rodada);
++  if (!EMB) return T.telaRodada[rod];
++  const W = T.antes.w, H = T.antes.h, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(T.antes.el, 0, 0);
++  const alvo = rod === 1 ? d.observacoes.slice(0, 1) : d.observacoes.slice(0, Math.max(1, d.observacoes.length - 1));
++  for (const o of alvo) { const k = o.caixa; x.fillStyle = "rgba(47,107,255,.92)"; x.fillRect(k.x0, k.y0, Math.max(8, k.x1 - k.x0), Math.max(8, k.y1 - k.y0)); x.fillStyle = "#fff"; x.font = `700 ${Math.max(11, Math.min(28, (k.y1 - k.y0) * 0.5))}px Segoe UI, Arial`; x.textBaseline = "middle"; x.save(); x.beginPath(); x.rect(k.x0, k.y0, Math.max(8, k.x1 - k.x0), Math.max(8, k.y1 - k.y0)); x.clip(); x.fillText("corrigido (simulação)", k.x0 + 6, (k.y0 + k.y1) / 2, Math.max(20, k.x1 - k.x0 - 12)); x.restore(); }
++  x.fillStyle = "rgba(10,42,107,.85)"; x.fillRect(0, H - 34, 330, 34); x.fillStyle = "#fff"; x.font = "600 16px Segoe UI, Arial"; x.textBaseline = "middle"; x.fillText("Entrega simulada · rodada " + d.encaminhamento.rodada, 12, H - 17);
++  return c.toDataURL("image/png");
++}
++async function entregar(d) {   // só na simulação: a equipe importa a nova tela e registra a entrega (linha ENTREGA + tela=hash)
++  if (!T.cx.simular) throw new Error("A entrega vem da equipe, pelo D4.");
++  const src = await telaSimulada(d), dep = await pixels(src); T.srcPorHash[dep.hash] = src;
++  const commit = Array.from(IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.encaminhamento.rodada + ":" + T.fluxo.estado.id)).slice(0, 40)).join("");
++  T.cx.simular.entregar(d.protocolo, { repo: "rf-sistemas/exemplo-ficticio", ramo: "claude/d6-exemplo", commit, tela: dep.hash });
++  await sincronizar(d); atualizar();
++}
++// a entrega voltou: a nova tela entra na MESMA revisão da marcação (aqui e, no Estúdio, na aba “Marcar alterações”)
++async function posEntrega(d) {
++  const ret = T.fluxo.retornoParaMarcacao(d.id), h = d.entrega.versao_entregue.hash, src = T.srcPorHash[h], dep = await pixels(src);
++  if (!T.rev.estado.versoes.some((v) => v.hash === h)) { try { T.rev.importarVersao(T.rev.pode && T.rev.pode(T.eu, "importar") ? T.eu : Object.keys(T.rev.estado.participantes || {})[0] || T.eu, { papel: "proposta", imagem: src, hash: h, largura: dep.w, altura: dep.h, rotulo: ret.rotulo }); } catch (_) { /* a cópia local é só para mostrar */ } }
++  if (EMB && !T.versaoMarcacao[h]) { T.versaoMarcacao[h] = true; host("entrega", { revisao: T.rev.estado.id, imagem: src, hash: h, rotulo: ret.rotulo, demanda: d.id, protocolo: d.protocolo, commit: d.entrega.commit, observacoes: ret.observacoes.map((o) => o.n) }); }
++  T.vista = "lado"; marcarVista(); aviso("Entrega recebida e ligada às observações nº " + ret.observacoes.map((o) => o.n).join(", ") + ".");
++}
++async function comparar(d) {
++  const dep = await pixels(T.srcPorHash[d.entrega.versao_entregue.hash]);
++  T.fluxo.comparar(T.eu, d.id, { comparacao: K.compararImagens(T.antes, dep), antes: d.hash_versao, depois: dep.hash });
++  salvar(); T.vista = "lado"; marcarVista(); atualizar();
++}
++async function concluir(d, decisao) {
++  const nota = ($("nota") || {}).value || "", h = T.fluxo.hashConteudo(d.id), tipo = decisao === "aceitar" ? "aceite_entrega" : "pedido_correcao";
++  if (decisao === "pedir_correcao" && !nota.trim()) throw new Error("Diga o que ainda falta corrigir.");
++  if (!T.fluxo.pode(T.eu, "concluir")) throw new Error("Só o revisor aceita ou pede correção.");
++  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
++  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
++  T.fluxo.concluir(T.eu, d.id, decisao, { nota, recibo: r.recibo });
++  if (decisao === "pedir_correcao") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
++  salvar(); aviso(decisao === "aceitar" ? "Entrega aceita (só visual; não autoriza publicação)." : "Correção pedida: volta ao Maestro."); atualizar();
++}
++// lê o pedido no D4 (simulado ou real) e leva cada evento novo ao fluxo — o mesmo caminho nos dois casos
++async function sincronizar(d) {
++  const prot = d.protocolo || T.prot[d.id]; if (!prot) return null;
++  const a = await T.cx.cliente.acompanhar(prot); if (!a || a.ok === false) throw new Error("Canal do D4: " + ((a && a.erro) || "sem resposta"));
++  const r = await CXN.aplicarEventos(T.fluxo, d, a.eventos, { protocolo: prot, ja: T.ja, telaEntregue: telaDaEntrega });
++  if (r.aplicados.includes("entregue")) await posEntrega(d);
++  if (r.esperando.length) T.esperando[d.id] = r.esperando[r.esperando.length - 1]; else delete T.esperando[d.id];
++  if (r.recusados.length) aviso("Evento do canal recusado: " + r.recusados.join("; "), true);
++  if (r.aplicados.length) salvar();
++  await novidades(); return r;
++}
++// a nova tela da entrega: a que a simulação gerou, ou (D4 real) a versão com esse hash que a equipe importou na marcação
++async function telaDaEntrega(d, e) {
++  if (e.tela && T.srcPorHash[e.tela]) return { hash: e.tela, rotulo: "Entrega " + String(e.commit || "").slice(0, 7) };
++  if (EMB && e.tela) {
++    const v = (T.ctxRevisoes || []).flatMap((x) => (x.estado.versoes || [])).find((v) => v.hash === e.tela && typeof v.imagem === "string");
++    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
++  }
++  return null;
++}
++async function sincronizarTodas() { for (const d of T.fluxo.demandas()) if ((d.protocolo || T.prot[d.id]) && !["aceita", "descartada"].includes(d.estado)) await tenta(() => sincronizar(d)); atualizar(); }
++async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canalDa(d.id).novidades({ projeto: PROJ, pessoa: T.eu })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
++
++// ---------- fluxo inteiro (demonstração) ----------
++// Roda os 8 passos, pede correção (rodada 1 veio parcial) e faz a rodada 2. Para no passo 8 da rodada 2: aceitar fica com a pessoa.
++const RITMO = navigator.webdriver ? 0 : Number(new URLSearchParams(location.search).get("ritmo") || 1400);
++const pausa = async (t) => { if (t) aviso(t); await atualizar(); if (RITMO) await new Promise((ok) => setTimeout(ok, RITMO)); };
++async function tudo() {
++  if (T.rodando) return; if (!T.cx.simular) { aviso("A demonstração só roda com a conexão simulada.", true); return; }
++  if (!EMB) { T.eu = "renato.couto"; $("pessoa").value = T.eu; }
++  if (!T.fluxo.pode(T.eu, "aprovar")) { aviso("A demonstração precisa de quem decide: o seu login não está em data-revisores.", true); return; }
++  T.rodando = true; $("btTudo").disabled = true; T.autoConsentir = { modo: "sessao", escopo: "aparelho" }; T.vista = "marcada"; marcarVista();
++  try {
++    T.nova = true; T.sel = null; await painel(); if (!$("btCriar") || $("btCriar").disabled) throw new Error("Não há observações livres nesta tela: marque a tela em “Marcar alterações” primeiro.");
++    $("btCriar").click(); await new Promise((ok) => setTimeout(ok, 50));
++    const d = dem(); if (!d) return;
++    await pausa(`Passo 1 · demanda criada com as marcações nº ${d.observacoes.map((o) => o.n).join(", ")}.`);
++    const conv = audiosConversa()[0];
++    const audio = EMB ? (conv ? { dados: conv.audio.dados, hash: await IA.hashD6(conv.audio.dados), duracao: conv.audio.duracao } : undefined) : await audioAmostra();
++    T.fluxo.orientar(T.eu, d.id, { texto: EMB ? "Ajustar as regiões marcadas ao padrão visual do Solutions." : "Botões da agenda fora do padrão da marca.", audio });
++    await pausa("Passo 2 · orientação escrita" + (audio ? " + áudio" + (EMB ? " da conversa" : " de exemplo") : "") + ".");
++    if (audio && T.iap) { await transcrever(d); await pausa("Passo 3 · consentimento “só desta vez” e transcrição pela IA própria (simulada)."); }
++    await joana(d); await pausa("Passo 4 · a Joana organizou: título, critérios, prioridade e destino.");
++    await aprovar(d); await pausa("Passo 5 · aprovada; o servidor de aprovações devolveu recibo assinado.");
++    await maestro(d); await pausa("Passo 6 · o Maestro conferiu a aprovação e encaminhou (rodada 1).");
++    await equipe(d, "andamento"); await entregar(d); await pausa("Passo 7 · a entrega da rodada 1 voltou à marcação original.");
++    await comparar(d); await pausa("Passo 8 · antes × depois da rodada 1" + (d.comparacao.por_observacao.some((x) => !x.mudou) ? ": há região que NÃO mudou." : "."));
++    const falta = d.comparacao.por_observacao.find((x) => !x.mudou), nota = EMB ? `A observação nº ${falta ? falta.n : d.observacoes[0].n} ainda não está como pedido. Corrigir.` : "A observação nº 2 não mudou: o Novo agendamento continua com fundo verde. Deixar só com contorno.";
++    await painel(); if ($("nota")) $("nota").value = nota; await concluir(d, "pedir_correcao"); await pausa("Correção pedida com nota: volta ao Maestro.");
++    await maestro(d); await pausa("Passo 6 · rodada 2 encaminhada com a mesma aprovação.");
++    await entregar(d); await pausa("Passo 7 · a entrega da rodada 2 voltou à marcação original.");
++    await comparar(d);
++    aviso(EMB ? "Rodada 2 pronta no passo 8. Agora é com você: aceite ou peça correção." : "Rodada 2 pronta no passo 8: nº 1 e nº 2 mudaram, nº 3 (data) ficou igual, como pedido. Agora é com você: aceite ou peça correção.");
++  } catch (e) { aviso(e.message, true); } finally { T.autoConsentir = null; T.rodando = false; $("btTudo").disabled = false; await atualizar(); }
++}
++
++// ---------- dentro do Estúdio (ponte demandas-no-estudio.js) ----------
++const ORIGEM_HOST = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
++function host(tipo, dados = {}) { if (EMB && window.parent !== window) window.parent.postMessage({ fonte: "sol-demandas", tipo, ...dados }, ORIGEM_HOST); }
++const chaveLocal = () => "sol-d6-demandas-v1:" + T.eu + ":" + PROJ + ":" + T.rev.estado.id;
++// só com o D4 real o fluxo fica no aparelho (cache; a verdade das decisões está no C-2). A simulação recomeça a cada abertura.
++function salvar() {
++  if (!EMB || !T.cx || T.cx.tipo !== "real" || !T.fluxo) return;
++  try { localStorage.setItem(chaveLocal(), JSON.stringify({ fluxo: T.fluxo.exportar(), ja: [...T.ja], prot: T.prot })); } catch (e) { aviso("Não deu para guardar no aparelho: " + e.message, true); }
++}
++function carregarFluxo(rev) {
++  if (!T.cx || T.cx.tipo !== "real") return null;
++  try { const o = JSON.parse(localStorage.getItem(chaveLocal()) || "null"); if (!o) return null; const f = DC.abrirFluxo(o.fluxo); (o.ja || []).forEach((k) => T.ja.add(k)); Object.assign(T.prot, o.prot || {}); return f; }
++  catch (e) { aviso("Demandas guardadas recusadas (" + e.message + "): começando do zero; nada foi apagado.", true); return null; }
++}
++async function conexaoDoEstudio(ctx, revisores) {
++  if (ctx.conexao !== "real") return CXN.simuladas({ pessoa: () => T.eu, acessos: CXN.acessosDe([T.eu], revisores), revisores });
++  const ponte = window.parent && window.parent.DemandasNoEstudio;   // mesma origem: o token da sessão nunca passa por mensagem
++  const token = () => (ponte && ponte.token ? ponte.token() : null), base = ctx.real && ctx.real.base || "";
++  const mod = await import(new URL(ctx.real && ctx.real.cliente || "../../joana-estudio-d4/nucleo/cliente-estudio.mjs", location.href).href);
++  const chamar = async (metodo, caminho, corpo) => { const r = await fetch(base + caminho, { method: metodo, headers: { "content-type": "application/json", authorization: "Bearer " + (await token()) }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) }); let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j }; };
++  const guarda = guardaCanalReal();
++  const cliente = mod.criarCliente({ chamar, guarda, aleatorio: (n) => crypto.getRandomValues(new Uint8Array(n)) });
++  const lerAnexo = async (h) => { const r = await chamar("GET", "/estudio/v1/anexos/" + encodeURIComponent(h)); return r.status === 200 ? r.j.dados || null : null; };
++  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null });
++}
++function guardaCanalReal() { const pre = "sol-d6-demandas-canal-v1:" + T.eu + ":"; return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { v == null ? localStorage.removeItem(pre + k) : localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } }; }
++async function abrirRevisaoEstudio(id) {
++  const r = (T.ctxRevisoes || []).find((x) => x.id === id); if (!r) return false;
++  const rev = AC.abrirRevisao(r.estado), s = rev.estado, v = (s.versoes || []).find((x) => x.id === s.proposta) || (s.versoes || []).slice(-1)[0];
++  if (!v || typeof v.imagem !== "string") throw new Error("Esta revisão ainda não tem tela.");
++  T.rev = rev; T.versao = v; T.antes = await pixels(v.imagem); T.srcPorHash[T.antes.hash] = v.imagem; T.sel = null; T.nova = false;
++  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id, projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
++  return true;
++}
++async function montarEstudio(ctx) {
++  const revisores = Array.isArray(ctx.revisores) ? ctx.revisores.map(String) : [];
++  T.eu = ctx.usuario || (ctx.modo === "demo" ? revisores[0] || "renato.couto" : null);
++  if (!T.eu) throw new Error("Entre no Estúdio para usar as Demandas visuais.");
++  const ehRev = revisores.includes(T.eu);
++  PESSOAS = [{ id: T.eu, nome: ctx.nome || T.eu, papel: ehRev ? "revisor" : "desenvolvedor", rotulo: ehRev ? "revisor" : "desenvolvedor (não decide)" }];
++  PROJ = ctx.projeto || "SOL"; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
++  T.ctxRevisoes = (ctx.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
++  await ligarConexao(await conexaoDoEstudio(ctx, revisores));
++  $("selo").textContent = T.cx.tipo === "real" ? "Conectado ao D4 · decisões no servidor de aprovações" : "Conexão simulada · nada é enviado";
++  $("btP07").hidden = $("btRecomecar").hidden = true; $("btTudo").hidden = !T.cx.simular; $("btFechar").hidden = $("btMarcar").hidden = false;
++  $("pessoa").innerHTML = PESSOAS.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join(""); $("pessoa").disabled = true;
++  if (!T.ctxRevisoes.length) throw new Error("Nenhuma tela marcada ainda. Abra “Marcar alterações”, marque a tela e volte.");
++  const pref = ctx.revisao && T.ctxRevisoes.some((r) => r.id === ctx.revisao) ? ctx.revisao : T.ctxRevisoes[T.ctxRevisoes.length - 1].id;
++  $("revBox").hidden = false; $("revSel").innerHTML = T.ctxRevisoes.map((r) => `<option value="${esc(r.id)}">${esc(r.titulo || r.id)}</option>`).join(""); $("revSel").value = pref;
++  $("revSel").onchange = () => tenta(async () => { await abrirRevisaoEstudio($("revSel").value); ajustar(); await atualizar(); });
++  await abrirRevisaoEstudio(pref);
++  if (T.cx.tipo === "real") { clearInterval(T.relogio); T.relogio = setInterval(() => document.visibilityState === "visible" && !T.rodando && sincronizarTodas(), 20000); }
++  $("dica").dataset.emb = "1";
++}
++
++// ---------- roteiro P-07 (teste manual no aparelho) ----------
++const P07 = [
++  ["os dois", "Nova demanda com 1 observação; arrastar na tela para marcar outra", "a nova região vira a observação seguinte"],
++  ["os dois", "Orientação de voz de verdade: 🎙 Gravar (se o microfone for liberado) ou 📁 Áudio do aparelho (gravador do tablet)", "o áudio entra; trocar o áudio apaga a transcrição; a IA simulada devolve um texto genérico"],
++  ["os dois", "Consentimento “Agora não”", "nada vai à IA; a orientação escrita segue"],
++  ["os dois", "“Só desta vez” e transcrever duas demandas", "a segunda pede consentimento de novo"],
++  ["os dois", "Organizar, mudar a prioridade depois de aprovar", "a aprovação cai; o Maestro não encaminha"],
++  ["os dois", "Fluxo até a entrega; Antes × depois; Pedir correção sem nota", "pede a nota; com nota volta como rodada 2"],
++  ["Galaxy Tab", "Tudo com o dedo e com a S Pen", "botões alcançáveis, nada cortado no painel"],
++  ["os dois", "Trocar para Carla (leitura) e Bruno (desenvolvedor)", "Carla não cria; Bruno não aprova"],
++];
++const CHAVE_P07 = "sol-d6-p07-v1";
++const lerP07 = () => { try { return JSON.parse(localStorage.getItem(CHAVE_P07)) || {}; } catch (_) { return T.p07 || {}; } };
++const gravarP07 = (r) => { T.p07 = r; try { localStorage.setItem(CHAVE_P07, JSON.stringify(r)); } catch (_) {} };
++function textoP07(r) {
++  const marca = { ok: "OK", falhou: "FALHOU", "": "não testado" };
++  return ["RESULTADO P-07 — DEMANDA Nº 20 — ETAPA 8 (prévia, dados fictícios)", "Aparelho: " + (r.aparelho || "(não informado)"), "",
++    ...P07.map((p, i) => `${i + 1}. [${marca[(r.itens || {})[i] || ""]}] ${p[1]}` + ((r.obs || {})[i] ? `\n   Obs.: ${r.obs[i]}` : ""))].join("\n");
++}
++function abrirP07() {
++  const r = lerP07(); r.itens = r.itens || {}; r.obs = r.obs || {};
++  $("modalCx").innerHTML = `<h3>Teste manual P-07</h3><p class="vazio">Marque cada passo depois de testar. Fica guardado neste aparelho. No fim, copie o resultado.</p>
++    <label class="campo-l" for="p07Ap">Aparelho</label><select class="campo" id="p07Ap">${["", "Galaxy Tab", "Dell Inspiron 2 em 1"].map((a) => `<option ${a === r.aparelho ? "selected" : ""}>${a}</option>`).join("")}</select>
++    <div class="p07">${P07.map((p, i) => `<div class="p07-i"><p><b>${i + 1}.</b> ${esc(p[1])} <span class="vazio">(${esc(p[0])})</span><br><span class="vazio">Esperado: ${esc(p[2])}</span></p>
++      <div class="acoes">${[["ok", "✓ OK"], ["falhou", "✗ Falhou"]].map(([v, t]) => `<button class="tb bt ${r.itens[i] === v ? "sel-" + v : ""}" data-i="${i}" data-v="${v}" aria-pressed="${r.itens[i] === v}">${t}</button>`).join("")}</div>
++      <input type="text" class="campo" data-o="${i}" placeholder="Observação (opcional)" value="${esc(r.obs[i] || "")}"></div>`).join("")}</div>
++    <textarea id="p07Txt" readonly style="display:none"></textarea>
++    <div class="acoes"><button class="tb bt" id="p07Fechar">Fechar</button><button class="tb bt no" id="p07Limpar">Limpar</button><button class="tb bt pri" id="p07Copiar">Copiar resultado</button></div>`;
++  $("modal").classList.add("vis");
++  const salvar = () => { r.aparelho = $("p07Ap").value; $("modalCx").querySelectorAll("[data-o]").forEach((e) => (r.obs[e.dataset.o] = e.value.trim())); gravarP07(r); };
++  $("modalCx").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { salvar(); r.itens[b.dataset.i] = r.itens[b.dataset.i] === b.dataset.v ? "" : b.dataset.v; gravarP07(r); abrirP07(); }));
++  $("p07Fechar").onclick = () => { salvar(); $("modal").classList.remove("vis"); };
++  $("p07Limpar").onclick = () => { gravarP07({}); abrirP07(); };
++  $("p07Copiar").onclick = async () => { salvar(); const t = textoP07(r), a = $("p07Txt"); a.value = t; a.style.display = "block"; a.style.height = "160px"; a.focus(); a.select();
++    try { await navigator.clipboard.writeText(t); aviso("Resultado copiado. Cole na devolução."); } catch (_) { aviso("Texto selecionado: use Copiar do teclado ou do menu."); } };
++}
++
++// ---------- início ----------
++function marcarVista() { document.querySelectorAll("#vista [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === T.vista)); $("dica").textContent = T.vista === "marcada" ? (EMB ? "As observações numeradas vêm de “Marcar alterações”" : "Arraste para marcar uma região · as observações numeradas são da marcação") : "Verde: a região mudou · vermelho: não mudou"; ajustar(); }
++document.querySelectorAll("#vista [data-v]").forEach((b) => (b.onclick = async () => { T.vista = b.dataset.v; marcarVista(); }));
++async function atualizar() { lista(); await painel(); desenhar(); }
++$("pessoa").innerHTML = PESSOAS.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
++$("pessoa").onchange = () => { T.eu = $("pessoa").value; atualizar(); };
++$("btNova").onclick = () => { T.nova = true; T.sel = null; atualizar(); };
++$("btTudo").onclick = () => tudo();
++$("btP07").onclick = () => abrirP07();
++$("btRecomecar").onclick = () => location.reload();
++window.addEventListener("resize", ajustar);
++$("btFechar").onclick = () => host("fechar");
++document.addEventListener("keydown", (e) => {   // dentro do Estúdio: Esc (sem janela aberta) e o atalho da ponte fecham
++  if (!EMB) return; const at = T.atalho;
++  if ((e.key === "Escape" && !$("modal").classList.contains("vis")) || (at && e.code === at.code && e.altKey === !!at.alt && e.ctrlKey === !!at.ctrl && e.shiftKey === !!at.shift)) { e.preventDefault(); host("fechar"); }
++});
++$("btMarcar").onclick = () => host("abrir_marcacao", { revisao: T.rev && T.rev.estado.id });
++Object.assign(T, { ligarConexao, sincronizar, sincronizarTodas, CXN, observacoes: () => obsDaVersao() });
++if (!EMB) { T.fluxos = {}; T.esperando = {}; T.versaoMarcacao = {}; await montar(); ajustar(); await atualizar(); }
++else {
++  // espera o contexto da ponte (usuário, revisores, projeto, telas marcadas, conexão); a cada novo contexto, remonta
++  $("selo").textContent = "Abrindo as demandas…";
++  window.addEventListener("message", (e) => {
++    if (e.source !== window.parent || (ORIGEM_HOST !== "*" && e.origin !== ORIGEM_HOST)) return; const m = e.data || {};
++    if (m.para !== "sol-demandas" || m.tipo !== "contexto") return;
++    T.atalho = m.atalho || null;
++    const chave = JSON.stringify([m.usuario, m.revisores, m.projeto, m.conexao, m.modo]);
++    const mesma = T.ctxChave === chave; T.ctxChave = chave;
++    tenta(async () => {
++      if (mesma && T.fluxo) {   // mesmo usuário e conexão: só atualiza as telas marcadas (sem perder as demandas abertas)
++        T.ctxRevisoes = (m.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
++        $("revSel").innerHTML = T.ctxRevisoes.map((r) => `<option value="${esc(r.id)}">${esc(r.titulo || r.id)}</option>`).join(""); $("revSel").value = T.rev.estado.id;
++        const at = T.ctxRevisoes.find((r) => r.id === T.rev.estado.id); if (at) { const nova = AC.abrirRevisao(at.estado); T.rev = nova; }
++        if (T.cx.tipo === "real") await sincronizarTodas(); else await atualizar(); return;
++      }
++      await montarEstudio(m); ajustar(); await atualizar(); T.pronto = true; host("montado", { revisao: T.rev && T.rev.estado.id });
++    });
++  });
++  host("pronto");
++}
++Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
++</script>
++</body>
++</html>
+diff --git a/aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js b/aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js
+new file mode 100644
+index 0000000..f771772
+--- /dev/null
++++ b/aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js
+@@ -0,0 +1,65 @@
++/*
++ * SIMULAÇÃO (etapa 8, D6): IA própria (transcrição e roteamento) e Joana (organização da solicitação).
++ * Nada aqui chama rede, servidor, IA paga ou a IA própria de verdade. Respostas determinísticas, só com dados fictícios.
++ * A forma das chamadas segue o que a proposta da etapa 7 (PROPOSTA-IA-AUDIO.md) previu para a IAP: transcrever, rotear;
++ * a da Joana segue o canal do D4 (ela responde ao pedido com a solicitação organizada).
++ */
++(function (raiz) {
++  "use strict";
++  const NODE = typeof module === "object" && module.exports;
++
++  // ---------------- IA própria (simulada) ----------------
++  // transcricoes: { "sha256:…": "texto" } (áudios fictícios conhecidos); sem entrada, devolve uma frase genérica marcada como simulada.
++  // teto: nº máximo de minutos de áudio por dia neste aparelho (o controle de custos do D4 decide o valor real; aqui custo = 0).
++  function criarIAPSimulada({ transcricoes = {}, tetoMinutosDia = 30, disponivel = true } = {}) {
++    let usados = 0;
++    const st = { chamadas: [] };
++    async function transcrever({ audio, local = true, consentimento = null }) {
++      st.chamadas.push({ tipo: "transcrever", audio: audio && audio.hash, local });
++      if (!disponivel) return { ok: false, status: 503, erro: "IA própria indisponível (simulação): escreva a orientação" };
++      if (!consentimento) return { ok: false, status: 403, erro: "sem consentimento: nada foi enviado à IA" };
++      if (!local && consentimento.escopo !== "servidor") return { ok: false, status: 403, erro: "consentimento só no aparelho" };
++      const min = Math.ceil((audio.duracao || 1) / 60);
++      if (usados + min > tetoMinutosDia) return { ok: false, status: 429, erro: `teto diário de ${tetoMinutosDia} min de transcrição atingido (simulação do controle de custos do D4)` };
++      usados += min;
++      const texto = transcricoes[audio.hash] || "Transcrição simulada: o botão marcado precisa voltar ao padrão do sistema.";
++      return { ok: true, texto, de_audio: audio.hash, local, motor: local ? "iap-simulada (aparelho)" : "iap-simulada (servidor de teste)", custo: 0, minutos: min };
++    }
++    // mesma ideia do IAP.rotear: sugere o desenvolvedor e diz o motivo
++    function rotear(texto) {
++      const t = String(texto || "").toLowerCase();
++      const R = [[/\b(painel|painéis|aba|abas|navega|menu do estúdio)/, "D7", "painéis e navegação do Estúdio"],
++        [/\b(fila|ordem|fluxo de trabalho|status da demanda)/, "D8", "fluxo e fila do Estúdio integral"],
++        [/\b(joana|canal|transcri|ia própria|maestro)/, "D4", "canal, Joana e IA"]];
++      for (const [re, d, m] of R) if (re.test(t)) return { destino: d, motivo: m };
++      return { destino: "D6", motivo: "interface e aprovação visual (cor, posição, texto ou botão na tela)" };
++    }
++    return { transcrever, rotear, st, get usadosMin() { return usados; } };
++  }
++
++  // ---------------- Joana (simulada) ----------------
++  const frases = (t) => String(t || "").replace(/\s+/g, " ").split(/(?<=[.!?;])\s+|\s+e depois\s+/i).map((x) => x.trim().replace(/[.;]+$/, "")).filter((x) => x.length > 3);
++  const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
++  const TIPO = { retangulo: "região", circulo: "região", seta: "ponto indicado", caneta: "traço", texto: "nota na tela" };
++  /**
++   * entrada: { orientacao, transcricao, observacoes:[{n,tipo,caixa}], rotear } → solicitação organizada
++   * (título, descrição, critérios de aceite, prioridade, destino e motivo). Sem texto: devolve null (a pessoa escreve).
++   */
++  function organizarSimulada({ orientacao, transcricao, observacoes = [], rotear }) {
++    const fonte = [orientacao, transcricao].filter(Boolean).join(". ");
++    const fs = frases(fonte); if (!fs.length) return null;
++    const titulo = maiuscula(fs[0]).slice(0, 110);
++    const locais = observacoes.map((o) => `nº ${o.n} (${TIPO[o.tipo] || "marcação"} em x ${Math.round(o.caixa.x0)}–${Math.round(o.caixa.x1)}, y ${Math.round(o.caixa.y0)}–${Math.round(o.caixa.y1)})`);
++    // frase que diz que algo está certo vira critério de MANTER (não é pedido de mudança)
++    const criterios = fs.map((f) => (/\b(está cert[ao]|está ok|está bom|manter|não mexer)\b/i.test(f) ? "Manter: " + f.replace(/^e\s+/i, "") : maiuscula(f.replace(/^e\s+/i, "")))).slice(0, 6);
++    criterios.push("Fora das regiões marcadas, a tela continua igual à versão analisada");
++    const urg = /\b(urgente|bloqueia|não funciona|parado|erro grave)\b/i.test(fonte), alta = /\b(importante|logo|hoje|prioridade)\b/i.test(fonte);
++    const r = rotear ? rotear(fonte) : { destino: "D6", motivo: "interface" };
++    return { titulo: titulo.length >= 5 ? titulo : "Ajuste visual na tela marcada", descricao: `Pedido do Renato sobre as observações ${locais.join("; ")}. ${maiuscula(fontesResumo(orientacao, transcricao))}`.slice(0, 3900),
++      criterios, prioridade: urg ? "urgente" : alta ? "alta" : "normal", destino: r.destino, motivo_destino: r.motivo };
++  }
++  const fontesResumo = (o, t) => [o ? "Escrito: “" + o + "”." : "", t ? "Falado (transcrição): “" + t + "”." : ""].filter(Boolean).join(" ");
++
++  const api = { criarIAPSimulada, organizarSimulada };
++  if (NODE) module.exports = api; else raiz.SimulacaoIAJoana = api;
++})(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js b/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js
+new file mode 100644
+index 0000000..f0a925c
+--- /dev/null
++++ b/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js
+@@ -0,0 +1,109 @@
++/*
++ * SIMULAÇÃO (etapa 8, D6) do lado SERVIDOR do canal do D4, em memória: a mesma forma de `criarCliente` do
++ * joana-estudio-d4/nucleo/cliente-estudio.mjs (be0b5be), para que o ADAPTADOR REAL do D4 (d4/canal-joana-d4.mjs, cópia
++ * sem mudança) rode por cima sem rede. Mais os atores que no D4 são pessoas/agentes: Joana (responde), Maestro
++ * (encaminha, só com aprovação válida no C-2) e equipe (andamento, impedimento, entrega com commit).
++ * Textos ao solicitante: os padronizados do contrato do D4 (M-2). Nada sai do aparelho; nada chama o Motor.
++ */
++(function (raiz) {
++  "use strict";
++  const NODE = typeof module === "object" && module.exports;
++  const IA = NODE ? require("../../anexos/integridade-anexos.js") : raiz.IntegridadeAnexosD6;
++  const sha = (t) => IA.sha256Js(new TextEncoder().encode(t));
++  const TEXTO = {
++    encaminhado: "Pedido encaminhado à equipe.", emitida: "A ordem de trabalho foi emitida.", em_execucao: "A equipe está trabalhando no pedido.",
++    impedimento: "A equipe registrou um impedimento. A Joana vai avaliar e falar com você.",
++    entrega: (c) => `Entrega registrada (versão ${c.slice(0, 7)}). Confira e, se precisar, peça correção.`,
++  };
++  const TIPOS_ANEXO = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "text/plain", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
++
++  /** guarda = servidor de aprovações do C-2 (guardaMaestro); pessoa = login da sessão simulada; acessos = cadastro {pessoa: papel} */
++  function criarServidorD4Simulado({ pessoa, acessos = {}, guarda = null, relogio = "2026-12-21T09:00:00-03:00" } = {}) {
++    let rel = Date.parse(relogio), nTrab = 0;
++    const agora = () => { rel += 60000; return new Date(rel).toISOString(); };
++    const pedidos = new Map(), anexos = new Map(), log = [];
++    const membro = (projeto) => { const p = acessos[pessoa]; return p && p !== "leitura" ? p : null; };
++    const evento = (p, tipo, autor, texto, extra = {}) => { const e = { seq: p.eventos.length + 1, tipo, autor, por: autor === "renato" || autor === "solicitante" ? pessoa : "equipe", texto, em: agora(), ...extra }; p.eventos.push(e); p.situacao = SIT[tipo] || p.situacao; log.push([p.protocolo, tipo]); return e; };
++    const SIT = { pedido: "recebido", resposta_joana: "em_conversa", encaminhado: "encaminhado", andamento: "em_execucao", impedimento: "impedido", entrega: "entregue", correcao_solicitada: "correcao_solicitada", aprovacao_visual: "aprovado_visualmente" };
++
++    // ---- a API que o adaptador do D4 usa (mesmos nomes e respostas de cliente-estudio.mjs) ----
++    const cliente = {
++      async meusPedidos(projeto) {
++        if (!acessos[pessoa]) return { ok: false, status: 403, erro: "sem cadastro" };
++        return { ok: true, status: 200, pedidos: [...pedidos.values()].filter((p) => !projeto || p.projeto === projeto).map((p) => ({ protocolo: p.protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, criado_em: p.criado_em, situacao: p.situacao })) };
++      },
++      async enviarAnexo({ projeto, nome, tipo, dados, origem, duracao_s, transcricao, hash_original }) {
++        if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
++        if (!TIPOS_ANEXO.includes(tipo)) return { ok: false, status: 415, erro: "tipo não aceito" };
++        let b; try { b = IA.deBase64(dados); } catch (_) { return { ok: false, status: 422, erro: "base64 inválido" }; }
++        const real = IA.farejar(b); if (real !== tipo) return { ok: false, status: 415, erro: `conteúdo (${real}) ≠ tipo declarado (${tipo})` };
++        const h = IA.sha256Js(b), a = { sha256: h, nome, tipo, tamanho: b.length, origem: origem || "anexo", ...(duracao_s ? { duracao_s } : {}), ...(transcricao ? { transcricao } : {}), ...(hash_original ? { hash_original } : {}) };
++        anexos.set(h, { ...a, dados }); return { ok: true, status: 201, anexo: a };
++      },
++      async enviarPedido({ projeto, texto, pedido_id, trabalho, anexos: ax }) {
++        if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
++        if (String(texto || "").trim().length < 10) return { ok: false, status: 422, erro: "texto curto" };
++        for (const p of pedidos.values()) if (p.pedido_id === pedido_id) return { ok: true, status: 200, protocolo: p.protocolo, ja_existia: true, situacao: p.situacao };
++        const d = new Date(rel), protocolo = "DEM-" + d.toISOString().slice(0, 10).replace(/-/g, "") + "-" + sha(pedido_id).slice(0, 8).toUpperCase();
++        const p = { protocolo, pedido_id, projeto, demanda: pedidos.size + 1, trabalho: trabalho || null, criado_em: agora(), situacao: "recebido", eventos: [], anexos: (ax || []).map((a) => a.sha256), texto };
++        pedidos.set(protocolo, p); evento(p, "pedido", "solicitante", texto, { anexos: p.anexos });
++        return { ok: true, status: 201, protocolo, demanda: p.demanda, situacao: p.situacao };
++      },
++      async enviarMensagem(protocolo, texto, { idem, anexos: ax } = {}) {
++        const p = pedidos.get(protocolo); if (!p) return { ok: false, status: 404, erro: "protocolo não encontrado" };
++        if (p.eventos.some((e) => e.idem === idem)) return { ok: true, status: 200, ja_existia: true, situacao: p.situacao };
++        evento(p, "mensagem_solicitante", "solicitante", texto, { idem, anexos: (ax || []).map((a) => a.sha256) }); return { ok: true, status: 201, situacao: p.situacao };
++      },
++      async pedirCorrecao(protocolo, texto, { idem } = {}) {
++        const p = pedidos.get(protocolo); if (!p) return { ok: false, status: 404, erro: "protocolo não encontrado" };
++        evento(p, "correcao_solicitada", "solicitante", texto, { idem }); return { ok: true, status: 201, situacao: p.situacao };
++      },
++      async acompanhar(protocolo) {
++        const p = pedidos.get(protocolo); if (!p) return { ok: false, status: 404, erro: "protocolo não encontrado" };
++        return { ok: true, status: 200, protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, situacao: p.situacao, eventos: p.eventos.map((e) => ({ ...e })) };
++      },
++      async ligarTrabalho(protocolo, trabalho) {
++        const p = pedidos.get(protocolo); if (!p) return { ok: false, status: 404, erro: "protocolo não encontrado" };
++        if (p.trabalho && p.trabalho !== trabalho) return { ok: false, status: 409, erro: "já ligado a outro trabalho" };
++        p.trabalho = trabalho; return { ok: true, status: p.trabalho === trabalho ? 201 : 200 };
++      },
++    };
++
++    // ---- atores simulados ----
++    const exigir = (protocolo) => { const p = pedidos.get(protocolo); if (!p) throw Object.assign(new Error("protocolo não encontrado"), { codigo: 404 }); return p; };
++    const atores = {
++      /** Joana responde ao pedido com a solicitação organizada (no D4 real: estudio_responder, pelo MCP) */
++      joanaResponder(protocolo, organizada) {
++        const p = exigir(protocolo);
++        const texto = `Organizei a sua solicitação:\nTítulo: ${organizada.titulo}\nCritérios de aceite:\n${organizada.criterios.map((c, i) => `${i + 1}. ${c}`).join("\n")}\nPrioridade: ${organizada.prioridade} · destino sugerido: ${organizada.destino}\nConfira e aprove na marcação.`;
++        return evento(p, "resposta_joana", "joana", texto, { organizada });
++      },
++      /** O registro do C-2 chega ao pedido como evento visível (proposta: tipo aprovacao_visual) */
++      registrarAprovacao(protocolo, recibo) { const p = exigir(protocolo); return evento(p, "aprovacao_visual", "renato", `Aprovação visual registrada (${recibo.evento.hash.slice(7, 19)}). Não autoriza publicação.`, { recibo: recibo.evento.hash }); },
++      /** Maestro encaminha (no D4 real: estudio_encaminhar + ordem_emitir) — só com aprovação válida no servidor de aprovações */
++      maestroEncaminhar(protocolo, { demanda, hash_conteudo, destino }) {
++        const p = exigir(protocolo);
++        if (guarda) { const g = guarda.guardaMaestro({ projeto: p.projeto, demanda, hash_conteudo }); if (!g.ok) throw Object.assign(new Error("Maestro recusou: " + g.erro), { codigo: g.status }); }
++        const trabalho = "AGD-" + new Date(rel).toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(++nTrab).padStart(4, "0");
++        if (!p.trabalho) p.trabalho = trabalho;
++        evento(p, "encaminhado", "maestro", TEXTO.encaminhado, { destino, tarefa: p.trabalho });
++        evento(p, "andamento", "maestro", TEXTO.emitida, { fase: "emitida" });
++        return { protocolo, trabalho: p.trabalho, destino };
++      },
++      equipeAndamento(protocolo) { return evento(exigir(protocolo), "andamento", "equipe", TEXTO.em_execucao, { fase: "em_execucao" }); },
++      equipeImpedimento(protocolo) { return evento(exigir(protocolo), "impedimento", "equipe", TEXTO.impedimento); },
++      /** Entrega no formato do D4 (M-1): só vale com a linha ENTREGA: repo= ramo= commit=<40> */
++      equipeEntregar(protocolo, { repo, ramo, commit }) {
++        if (!/^[0-9a-f]{40}$/.test(String(commit))) throw Object.assign(new Error("entrega sem commit de 40 dígitos"), { codigo: 422 });
++        const linha = `ENTREGA: repo=${repo} ramo=${ramo} commit=${commit}`;
++        return evento(exigir(protocolo), "entrega", "equipe", TEXTO.entrega(commit), { commit, linha });
++      },
++    };
++    return { cliente, atores, pedidos, anexos, log, lerAnexo: async (h) => (anexos.get(h) || {}).dados || null };
++  }
++  /** guarda {ler, pôr} em memória (no Estúdio é o localStorage; aqui não grava nada no aparelho) */
++  function guardaMemoria() { const m = new Map(); return { ler: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), pôr: (k, v) => m.set(k, JSON.stringify(v)) }; }
++
++  const api = { criarServidorD4Simulado, guardaMemoria };
++  if (NODE) module.exports = api; else raiz.ServidorD4Simulado = api;
++})(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
+index 1b6f90f..7405077 100644
+--- a/aprovacao-visual/prototipo/index.html
++++ b/aprovacao-visual/prototipo/index.html
+@@ -877,10 +877,29 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
+     if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao({ comImagens: !!m.comImagens }) }, ORIGEM_HOST);   // etapa 6: comImagens:true → envios e áudios com conteúdo (D4 deMensagemD6)
+     if (m.tipo === "importar") importarCaptura(m.dados || {});
++    if (m.tipo === "entrega") importarEntrega(m.dados || {});   // etapa 8: a correção volta à MESMA revisão, como nova proposta
+   });
+   // Etapa 4: a tela capturada no "Navegar e capturar" chega aqui e abre direto na marcação.
+   // A imagem original entra congelada (SHA-256 conferido aqui, não confia no remetente);
+   // os traços feitos sobre o sistema entram como marcações, numa camada separada.
++  // Etapa 8 (demandas visuais): a tela entregue pela equipe volta à revisão que foi marcada, como nova proposta (a revisão reabre).
++  // SHA-256 conferido aqui; a mesma tela não entra duas vezes; quem só lê não importa.
++  async function importarEntrega(d) {
++    try {
++      const rev = T.revs[d.revisao]; if (!rev) throw new C.Recusa(404, "a revisão da demanda não está nesta marcação");
++      if (!rev.pode(T.eu, "importar")) throw new C.Recusa(403, `${pessoa(T.eu).nome} não pode importar telas (só leitura).`);
++      if (typeof d.imagem !== "string" || !/^data:image\//.test(d.imagem)) throw new C.Recusa(400, "entrega sem imagem");
++      const h = await sha256(d.imagem); if (d.hash && d.hash !== h) throw new C.Recusa(422, "a tela entregue chegou diferente (SHA-256 não confere)");
++      const ja = rev.estado.versoes.find((v) => v.hash === h);
++      if (!ja) {
++        const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
++        rev.importarVersao(T.eu, { papel: "proposta", imagem: d.imagem, hash: h, largura: im.naturalWidth || null, altura: im.naturalHeight || null,
++          rotulo: String(d.rotulo || "Entrega").slice(0, 120), origem: ["demanda", d.demanda, d.protocolo, d.commit && String(d.commit).slice(0, 12)].filter(Boolean).join(" · ") });
++        salvar(); if (T.ativa === d.revisao) { renderLista(); renderPainel(); montarVisores(); } else renderLista();
++      }
++      avisarHost("entrega_importada", { revisao: d.revisao, hash: h, demanda: d.demanda || null, ja_existia: !!ja });
++    } catch (e) { avisarHost("recusada", { motivo: e.motivo || e.message, codigo: e.codigo || 400, entrega: true }); }
++  }
+   async function importarCaptura(d) {
+     try {
+       if (!r().pode(T.eu, "importar")) throw new C.Recusa(403, `${pessoa(T.eu).nome} não pode importar telas (só leitura).`);
+diff --git a/index.html b/index.html
+index 6700908..5d650ea 100644
+--- a/index.html
++++ b/index.html
+@@ -286,2 +286,3 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
++<script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
+ <script>
