@@ -10,7 +10,8 @@
   const CAPTURA = (eu && eu.dataset.captura) || "aprovacao-visual/captura/index.html";
   const seguro = location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const SW = eu && eu.dataset.sw;   // só o index.html oficial registra (a prévia não leva data-sw)
-  if (SW && "serviceWorker" in navigator && seguro) navigator.serviceWorker.register(SW).catch(() => {});
+  // só a janela principal registra: dentro de um quadro isolado (sandbox) o navegador proíbe até ler navigator.serviceWorker
+  if (SW && seguro && window.top === window) { try { navigator.serviceWorker.register(SW).catch(() => {}); } catch (_) {} }
 
   // guarda o pedido e tira o parâmetro do endereço (recarregar não repete)
   const q = new URLSearchParams(location.search), id = q.get("compartilhado");
