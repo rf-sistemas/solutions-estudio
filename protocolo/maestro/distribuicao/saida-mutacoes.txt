@@ -1,0 +1,9 @@
+== sem segregação: DS-13 
+== ignora trabalho em andamento: DS-4 DS-5 
+== ignora ordem viva: DS-14 
+== ignora duplicidade entre demandas: DS-7 
+== reatribui conclusão sem ENTREGA: DS-8 
+== ignora tipos do Registro: DS-15 
+== ignora dependência: DS-6 
+== ignora acionabilidade do Registro: DS-1 DS-5 
+== ignora ausência no Registro: not ok 1 - protocolo/maestro/distribuicao/distribuicao.test.mjs 

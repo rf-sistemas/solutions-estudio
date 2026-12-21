@@ -1,0 +1,17 @@
+ok 1 - DS-1 Registro real: só o D1 é acionável hoje; D4/D6/D8 fora do Registro viram impedimento; D2/D3/D5/D7 indisponíveis com o motivo do Registro
+ok 2 - DS-2 só agente LIVRE recebe sugestão, e no máximo uma por rodada
+ok 3 - DS-3 nenhuma sugestão duplica ordem viva (conferência da Central: 'pode emitir')
+ok 4 - DS-4 trabalho em andamento respeitado: D2 ocupado nas rodadas 1 e 2 não recebe nada e a DM-02 não é reatribuída
+ok 5 - DS-5 auditoria nunca vai para o autor da entrega (segregação) e nunca para quem não tem 'auditar' no Registro
+ok 6 - DS-6 dependência: DM-07 só depois da entrega da DM-01
+ok 7 - DS-7 duplicidade entre demandas: o pedido repetido DM-08 nunca vira sugestão
+ok 8 - DS-8 conclusão sem ENTREGA: a demanda fica em decisão, vai à Joana e não é reatribuída
+ok 9 - DS-9 entregas atualizam o andamento e abrem auditoria; ordem impedida e demanda sem especialista vão à Joana
+ok 10 - DS-10 cada sugestão traz os motivos (prioridade, especialidade, disponibilidade e Registro)
+ok 11 - DS-11 determinismo: mesma entrada, mesma saída
+ok 12 - DS-12 só cálculo: o módulo não importa rede, arquivo nem banco e não emite ordem
+ok 13 - DS-13 segregação isolada: o autor (revisor apto) não audita a própria entrega; o outro revisor sim
+ok 14 - DS-14 ordem viva em OUTRO agente: a mesma tarefa+finalidade não vai para um segundo agente livre
+ok 15 - DS-15 tipo de ordem do Registro isolado: revisor sem 'auditar' nos tipos não recebe auditoria
+# pass 15
+# fail 0

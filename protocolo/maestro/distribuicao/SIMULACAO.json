@@ -1,0 +1,1806 @@
+{
+ "A": {
+  "versao": "MAESTRO-DISTRIBUICAO/1",
+  "em": "2026-12-21T07:00:00.000Z",
+  "agentes": [
+   {
+    "id": "dev1-claude",
+    "apelido": "D1",
+    "areas": [
+     "backend",
+     "mcp",
+     "sql"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "revisar",
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/12"
+    ]
+   },
+   {
+    "id": "desenvolvedor-2",
+    "apelido": "D2",
+    "areas": [
+     "ia",
+     "backend"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00001",
+      "tarefa": "TSK-20261221-SIM002",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "revisar",
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "indisponivel",
+    "motivos": [
+     "Registro: situação suspenso"
+    ]
+   },
+   {
+    "id": "desenvolvedor-3",
+    "apelido": "D3",
+    "areas": [
+     "auditoria"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "auditor",
+    "tipos": [
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "indisponivel",
+    "motivos": [
+     "canal com estado desconhecido",
+     "bloqueado na JANELA/2"
+    ]
+   },
+   {
+    "id": "desenvolvedor-4",
+    "apelido": "D4",
+    "areas": [
+     "coordenacao",
+     "sql",
+     "canal"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "estado": "fora_do_registro",
+    "motivos": [
+     "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados"
+    ]
+   },
+   {
+    "id": "desenvolvedor-5",
+    "apelido": "D5",
+    "areas": [
+     "auditoria",
+     "validacao"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "revisor",
+    "tipos": [],
+    "estado": "indisponivel",
+    "motivos": [
+     "Registro: situação proposto"
+    ]
+   },
+   {
+    "id": "desenvolvedor-6",
+    "apelido": "D6",
+    "areas": [
+     "visual",
+     "aprovacao"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "estado": "fora_do_registro",
+    "motivos": [
+     "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados"
+    ]
+   },
+   {
+    "id": "desenvolvedor-7",
+    "apelido": "D7",
+    "areas": [
+     "frontend",
+     "visual"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "infraestrutura",
+    "tipos": [
+     "informar",
+     "parar"
+    ],
+    "estado": "indisponivel",
+    "motivos": [
+     "Registro: situação proposto"
+    ]
+   },
+   {
+    "id": "desenvolvedor-8",
+    "apelido": "D8",
+    "areas": [
+     "funcoes",
+     "frontend",
+     "canal"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [
+     {
+      "codigo": "ORD-20261221-SIM00002",
+      "tarefa": "TSK-20261221-SIM099",
+      "motivo": "impedimento: sem detalhe"
+     }
+    ],
+    "estado": "fora_do_registro",
+    "motivos": [
+     "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados"
+    ]
+   }
+  ],
+  "andamento": [],
+  "sugestoes": [
+   {
+    "agente": "dev1-claude",
+    "apelido": "D1",
+    "demanda": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 4",
+     "especialidade secundária (mcp)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 1/12)",
+     "tipo \"executar\" permitido no Registro (papel executor)"
+    ],
+    "ordem_proposta": {
+     "para": "dev1-claude",
+     "tarefa": "TSK-20261221-SIM001",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] MCP v18 — conferir loginMcp"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   }
+  ],
+  "aguardando": [
+   {
+    "demanda": "DM-02",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   },
+   {
+    "demanda": "DM-07",
+    "motivo": "depende de DM-01"
+   },
+   {
+    "demanda": "DM-08",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   }
+  ],
+  "impedimentos": [
+   {
+    "tipo": "especialista_indisponivel",
+    "demanda": "DM-03",
+    "quem": "D4, D8",
+    "motivo": "D4: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados | D8: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados",
+    "para": "joana"
+   },
+   {
+    "tipo": "especialista_indisponivel",
+    "demanda": "DM-05",
+    "quem": "D8",
+    "motivo": "D8: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados",
+    "para": "joana"
+   },
+   {
+    "tipo": "especialista_indisponivel",
+    "demanda": "DM-04",
+    "quem": "D6",
+    "motivo": "D6: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados",
+    "para": "joana"
+   },
+   {
+    "tipo": "especialista_indisponivel",
+    "demanda": "DM-06",
+    "quem": "D8",
+    "motivo": "D8: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados",
+    "para": "joana"
+   },
+   {
+    "tipo": "sem_especialista",
+    "demanda": "DM-10",
+    "motivo": "nenhum desenvolvedor com validacao e tipo auditar no Registro",
+    "para": "joana"
+   },
+   {
+    "tipo": "sem_especialista",
+    "demanda": "DM-09",
+    "motivo": "nenhum desenvolvedor com dados-cliente e tipo executar no Registro",
+    "para": "joana"
+   },
+   {
+    "tipo": "fora_do_registro",
+    "quem": "D4",
+    "motivo": "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+    "para": "joana"
+   },
+   {
+    "tipo": "fora_do_registro",
+    "quem": "D6",
+    "motivo": "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+    "para": "joana"
+   },
+   {
+    "tipo": "fora_do_registro",
+    "quem": "D8",
+    "motivo": "não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+    "para": "joana"
+   },
+   {
+    "tipo": "ordem_impedida",
+    "quem": "D8",
+    "ordem": "ORD-20261221-SIM00002",
+    "demanda": "TSK-20261221-SIM099",
+    "motivo": "impedimento: sem detalhe — retomada assinada, nova ordem ou decisão",
+    "para": "joana"
+   }
+  ],
+  "livres_sem_atividade": [],
+  "demandas": [
+   {
+    "id": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "area": "mcp",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-02",
+    "titulo": "IAP — rodada M7/M8",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-03",
+    "titulo": "Canal Joana — SQL v5.1 no HML",
+    "area": "canal",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-04",
+    "titulo": "Painel visual — aprovação por demanda",
+    "area": "visual",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM004",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-05",
+    "titulo": "SOL v15 — juntar ramo da Joana",
+    "area": "frontend",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM005",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-06",
+    "titulo": "Função estudio-joana — fixar supabase-js",
+    "area": "funcoes",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM006",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-07",
+    "titulo": "Recebimento automático — passo 4 (agenda)",
+    "area": "sql",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM007",
+    "finalidade": "execucao",
+    "depende_de": [
+     "DM-01"
+    ]
+   },
+   {
+    "id": "DM-08",
+    "titulo": "Pedido repetido da IAP (mesma tarefa da DM-02)",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-09",
+    "titulo": "Migração de dados de cliente (sem especialista)",
+    "area": "dados-cliente",
+    "tipo": "executar",
+    "prioridade": 1,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM009",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-10",
+    "titulo": "Validar parecer do canal (DV)",
+    "area": "validacao",
+    "tipo": "auditar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM010",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4"
+   }
+  ]
+ },
+ "B1": {
+  "versao": "MAESTRO-DISTRIBUICAO/1",
+  "em": "2026-12-21T07:00:00.000Z",
+  "agentes": [
+   {
+    "id": "dev1-claude",
+    "apelido": "D1",
+    "areas": [
+     "backend",
+     "mcp",
+     "sql"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "revisar",
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/12"
+    ]
+   },
+   {
+    "id": "desenvolvedor-2",
+    "apelido": "D2",
+    "areas": [
+     "ia",
+     "backend"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00001",
+      "tarefa": "TSK-20261221-SIM002",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM002 (execucao, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-3",
+    "apelido": "D3",
+    "areas": [
+     "auditoria"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "auditor",
+    "tipos": [
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "indisponivel",
+    "motivos": [
+     "janela fechada ou sem o agente"
+    ]
+   },
+   {
+    "id": "desenvolvedor-4",
+    "apelido": "D4",
+    "areas": [
+     "coordenacao",
+     "sql",
+     "canal"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 0/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-5",
+    "apelido": "D5",
+    "areas": [
+     "auditoria",
+     "validacao"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "revisor",
+    "tipos": [
+     "auditar",
+     "revisar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 0/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-6",
+    "apelido": "D6",
+    "areas": [
+     "visual",
+     "aprovacao"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 0/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-7",
+    "apelido": "D7",
+    "areas": [
+     "frontend",
+     "visual"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 0/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-8",
+    "apelido": "D8",
+    "areas": [
+     "funcoes",
+     "frontend",
+     "canal"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [
+     {
+      "codigo": "ORD-20261221-SIM00002",
+      "tarefa": "TSK-20261221-SIM099",
+      "motivo": "impedimento: sem detalhe"
+     }
+    ],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/6"
+    ]
+   }
+  ],
+  "andamento": [],
+  "sugestoes": [
+   {
+    "agente": "dev1-claude",
+    "apelido": "D1",
+    "demanda": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 4",
+     "especialidade secundária (mcp)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 1/12)",
+     "tipo \"executar\" permitido no Registro (papel executor)"
+    ],
+    "ordem_proposta": {
+     "para": "dev1-claude",
+     "tarefa": "TSK-20261221-SIM001",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] MCP v18 — conferir loginMcp"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   },
+   {
+    "agente": "desenvolvedor-4",
+    "apelido": "D4",
+    "demanda": "DM-03",
+    "titulo": "Canal Joana — SQL v5.1 no HML",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 4",
+     "especialidade secundária (canal)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 0/6)",
+     "tipo \"executar\" permitido no Registro (papel executor)",
+     "preferido a D8: carga 1"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-4",
+     "tarefa": "TSK-20261221-SIM003",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] Canal Joana — SQL v5.1 no HML"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   },
+   {
+    "agente": "desenvolvedor-7",
+    "apelido": "D7",
+    "demanda": "DM-05",
+    "titulo": "SOL v15 — juntar ramo da Joana",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 3",
+     "especialidade principal (frontend)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 0/6)",
+     "tipo \"executar\" permitido no Registro (papel executor)",
+     "preferido a D8: carga 1"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-7",
+     "tarefa": "TSK-20261221-SIM005",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] SOL v15 — juntar ramo da Joana"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   },
+   {
+    "agente": "desenvolvedor-6",
+    "apelido": "D6",
+    "demanda": "DM-04",
+    "titulo": "Painel visual — aprovação por demanda",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 2",
+     "especialidade principal (visual)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 0/6)",
+     "tipo \"executar\" permitido no Registro (papel executor)"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-6",
+     "tarefa": "TSK-20261221-SIM004",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] Painel visual — aprovação por demanda"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   },
+   {
+    "agente": "desenvolvedor-8",
+    "apelido": "D8",
+    "demanda": "DM-06",
+    "titulo": "Função estudio-joana — fixar supabase-js",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 2",
+     "especialidade principal (funcoes)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 1/6)",
+     "tipo \"executar\" permitido no Registro (papel executor)"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-8",
+     "tarefa": "TSK-20261221-SIM006",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] Função estudio-joana — fixar supabase-js"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   },
+   {
+    "agente": "desenvolvedor-5",
+    "apelido": "D5",
+    "demanda": "DM-10",
+    "titulo": "Validar parecer do canal (DV)",
+    "tipo": "auditar",
+    "motivo": [
+     "prioridade 2",
+     "especialidade secundária (validacao)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 0/6)",
+     "tipo \"auditar\" permitido no Registro (papel revisor)",
+     "não é o autor da entrega (D4)"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-5",
+     "tarefa": "TSK-20261221-SIM010",
+     "tipo": "auditar",
+     "texto": "[finalidade: auditoria-1] Validar parecer do canal (DV)"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   }
+  ],
+  "aguardando": [
+   {
+    "demanda": "DM-02",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   },
+   {
+    "demanda": "DM-07",
+    "motivo": "depende de DM-01"
+   },
+   {
+    "demanda": "DM-08",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   }
+  ],
+  "impedimentos": [
+   {
+    "tipo": "sem_especialista",
+    "demanda": "DM-09",
+    "motivo": "nenhum desenvolvedor com dados-cliente e tipo executar no Registro",
+    "para": "joana"
+   },
+   {
+    "tipo": "ordem_impedida",
+    "quem": "D8",
+    "ordem": "ORD-20261221-SIM00002",
+    "demanda": "TSK-20261221-SIM099",
+    "motivo": "impedimento: sem detalhe — retomada assinada, nova ordem ou decisão",
+    "para": "joana"
+   }
+  ],
+  "livres_sem_atividade": [],
+  "demandas": [
+   {
+    "id": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "area": "mcp",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-02",
+    "titulo": "IAP — rodada M7/M8",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-03",
+    "titulo": "Canal Joana — SQL v5.1 no HML",
+    "area": "canal",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-04",
+    "titulo": "Painel visual — aprovação por demanda",
+    "area": "visual",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM004",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-05",
+    "titulo": "SOL v15 — juntar ramo da Joana",
+    "area": "frontend",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM005",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-06",
+    "titulo": "Função estudio-joana — fixar supabase-js",
+    "area": "funcoes",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM006",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-07",
+    "titulo": "Recebimento automático — passo 4 (agenda)",
+    "area": "sql",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM007",
+    "finalidade": "execucao",
+    "depende_de": [
+     "DM-01"
+    ]
+   },
+   {
+    "id": "DM-08",
+    "titulo": "Pedido repetido da IAP (mesma tarefa da DM-02)",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-09",
+    "titulo": "Migração de dados de cliente (sem especialista)",
+    "area": "dados-cliente",
+    "tipo": "executar",
+    "prioridade": 1,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM009",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-10",
+    "titulo": "Validar parecer do canal (DV)",
+    "area": "validacao",
+    "tipo": "auditar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM010",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4"
+   }
+  ]
+ },
+ "B2": {
+  "versao": "MAESTRO-DISTRIBUICAO/1",
+  "em": "2026-12-21T09:00:00.000Z",
+  "agentes": [
+   {
+    "id": "dev1-claude",
+    "apelido": "D1",
+    "areas": [
+     "backend",
+     "mcp",
+     "sql"
+    ],
+    "carga24h": 2,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "revisar",
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 2/12"
+    ]
+   },
+   {
+    "id": "desenvolvedor-2",
+    "apelido": "D2",
+    "areas": [
+     "ia",
+     "backend"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00001",
+      "tarefa": "TSK-20261221-SIM002",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM002 (execucao, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-3",
+    "apelido": "D3",
+    "areas": [
+     "auditoria"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "auditor",
+    "tipos": [
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "indisponivel",
+    "motivos": [
+     "janela fechada ou sem o agente"
+    ]
+   },
+   {
+    "id": "desenvolvedor-4",
+    "apelido": "D4",
+    "areas": [
+     "coordenacao",
+     "sql",
+     "canal"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-5",
+    "apelido": "D5",
+    "areas": [
+     "auditoria",
+     "validacao"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00016",
+      "tarefa": "TSK-20261221-SIM010",
+      "finalidade": "auditoria-1",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "revisor",
+    "tipos": [
+     "auditar",
+     "revisar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM010 (auditoria-1, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-6",
+    "apelido": "D6",
+    "areas": [
+     "visual",
+     "aprovacao"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00014",
+      "tarefa": "TSK-20261221-SIM004",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM004 (execucao, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-7",
+    "apelido": "D7",
+    "areas": [
+     "frontend",
+     "visual"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-8",
+    "apelido": "D8",
+    "areas": [
+     "funcoes",
+     "frontend",
+     "canal"
+    ],
+    "carga24h": 2,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00015",
+      "tarefa": "TSK-20261221-SIM006",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [
+     {
+      "codigo": "ORD-20261221-SIM00002",
+      "tarefa": "TSK-20261221-SIM099",
+      "motivo": "impedimento: sem detalhe"
+     }
+    ],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM006 (execucao, em andamento)"
+    ]
+   }
+  ],
+  "andamento": [
+   {
+    "demanda": "DM-01",
+    "situacao": "entregue",
+    "por": "dev1-claude",
+    "entrega": "rf-sistemas/solutions-estudio@aaaaaaa (claude/d1-mcp-v18)"
+   },
+   {
+    "demanda": "DM-01-AUD",
+    "situacao": "aberta",
+    "motivo": "entrega de D1 precisa de auditoria independente"
+   },
+   {
+    "demanda": "DM-03",
+    "situacao": "entregue",
+    "por": "desenvolvedor-4",
+    "entrega": "rf-sistemas/solutions-estudio@bbbbbbb (claude/d4-v51)"
+   },
+   {
+    "demanda": "DM-03-AUD",
+    "situacao": "aberta",
+    "motivo": "entrega de D4 precisa de auditoria independente"
+   },
+   {
+    "demanda": "DM-05",
+    "situacao": "em_decisao",
+    "por": "desenvolvedor-7",
+    "motivo": "concluída sem a linha ENTREGA"
+   }
+  ],
+  "sugestoes": [
+   {
+    "agente": "desenvolvedor-4",
+    "apelido": "D4",
+    "demanda": "DM-07",
+    "titulo": "Recebimento automático — passo 4 (agenda)",
+    "tipo": "executar",
+    "motivo": [
+     "prioridade 3",
+     "especialidade secundária (sql)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 1/6)",
+     "tipo \"executar\" permitido no Registro (papel executor)",
+     "preferido a D1: carga 2"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-4",
+     "tarefa": "TSK-20261221-SIM007",
+     "tipo": "executar",
+     "texto": "[finalidade: execucao] Recebimento automático — passo 4 (agenda)"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   }
+  ],
+  "aguardando": [
+   {
+    "demanda": "DM-02",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   },
+   {
+    "demanda": "DM-04",
+    "motivo": "já há ordem viva ORD-20261221-SIM00014 (em_andamento) para desenvolvedor-6: não duplicar"
+   },
+   {
+    "demanda": "DM-06",
+    "motivo": "já há ordem viva ORD-20261221-SIM00015 (em_andamento) para desenvolvedor-8: não duplicar"
+   },
+   {
+    "demanda": "DM-08",
+    "motivo": "já há ordem viva ORD-20261221-SIM00001 (em_andamento) para desenvolvedor-2: não duplicar"
+   },
+   {
+    "demanda": "DM-10",
+    "motivo": "já há ordem viva ORD-20261221-SIM00016 (em_andamento) para desenvolvedor-5: não duplicar"
+   },
+   {
+    "demanda": "DM-01-AUD",
+    "motivo": "especialista ocupado: D5 (respeitar o trabalho em andamento)"
+   },
+   {
+    "demanda": "DM-03-AUD",
+    "motivo": "especialista ocupado: D5 (respeitar o trabalho em andamento)"
+   }
+  ],
+  "impedimentos": [
+   {
+    "tipo": "conclusao_sem_entrega",
+    "quem": "desenvolvedor-7",
+    "demanda": "DM-05",
+    "motivo": "conclusão de desenvolvedor-7 sem a linha ENTREGA: repo= ramo= commit= — a demanda fica em decisão (não é reatribuída)",
+    "para": "joana"
+   },
+   {
+    "tipo": "sem_especialista",
+    "demanda": "DM-09",
+    "motivo": "nenhum desenvolvedor com dados-cliente e tipo executar no Registro",
+    "para": "joana"
+   },
+   {
+    "tipo": "ordem_impedida",
+    "quem": "D8",
+    "ordem": "ORD-20261221-SIM00002",
+    "demanda": "TSK-20261221-SIM099",
+    "motivo": "impedimento: sem detalhe — retomada assinada, nova ordem ou decisão",
+    "para": "joana"
+   }
+  ],
+  "livres_sem_atividade": [
+   {
+    "agente": "dev1-claude",
+    "apelido": "D1",
+    "motivo": "livre, sem demanda elegível nas especialidades backend, mcp, sql"
+   },
+   {
+    "agente": "desenvolvedor-7",
+    "apelido": "D7",
+    "motivo": "livre, sem demanda elegível nas especialidades frontend, visual"
+   }
+  ],
+  "demandas": [
+   {
+    "id": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "area": "mcp",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "execucao",
+    "situacao": "entregue",
+    "entrega": {
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d1-mcp-v18",
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   {
+    "id": "DM-02",
+    "titulo": "IAP — rodada M7/M8",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-03",
+    "titulo": "Canal Joana — SQL v5.1 no HML",
+    "area": "canal",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "execucao",
+    "situacao": "entregue",
+    "entrega": {
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d4-v51",
+     "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   },
+   {
+    "id": "DM-04",
+    "titulo": "Painel visual — aprovação por demanda",
+    "area": "visual",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM004",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-05",
+    "titulo": "SOL v15 — juntar ramo da Joana",
+    "area": "frontend",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM005",
+    "finalidade": "execucao",
+    "situacao": "em_decisao"
+   },
+   {
+    "id": "DM-06",
+    "titulo": "Função estudio-joana — fixar supabase-js",
+    "area": "funcoes",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM006",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-07",
+    "titulo": "Recebimento automático — passo 4 (agenda)",
+    "area": "sql",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM007",
+    "finalidade": "execucao",
+    "depende_de": [
+     "DM-01"
+    ]
+   },
+   {
+    "id": "DM-08",
+    "titulo": "Pedido repetido da IAP (mesma tarefa da DM-02)",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-09",
+    "titulo": "Migração de dados de cliente (sem especialista)",
+    "area": "dados-cliente",
+    "tipo": "executar",
+    "prioridade": 1,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM009",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-10",
+    "titulo": "Validar parecer do canal (DV)",
+    "area": "validacao",
+    "tipo": "auditar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM010",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4"
+   },
+   {
+    "id": "DM-01-AUD",
+    "titulo": "Auditoria de MCP v18 — conferir loginMcp",
+    "area": "auditoria",
+    "tipo": "auditar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T09:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "dev1-claude",
+    "origem": "DM-01",
+    "situacao": "pendente"
+   },
+   {
+    "id": "DM-03-AUD",
+    "titulo": "Auditoria de Canal Joana — SQL v5.1 no HML",
+    "area": "auditoria",
+    "tipo": "auditar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T09:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4",
+    "origem": "DM-03",
+    "situacao": "pendente"
+   }
+  ]
+ },
+ "B3": {
+  "versao": "MAESTRO-DISTRIBUICAO/1",
+  "em": "2026-12-21T11:00:00.000Z",
+  "agentes": [
+   {
+    "id": "dev1-claude",
+    "apelido": "D1",
+    "areas": [
+     "backend",
+     "mcp",
+     "sql"
+    ],
+    "carga24h": 2,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "revisar",
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 2/12"
+    ]
+   },
+   {
+    "id": "desenvolvedor-2",
+    "apelido": "D2",
+    "areas": [
+     "ia",
+     "backend"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-3",
+    "apelido": "D3",
+    "areas": [
+     "auditoria"
+    ],
+    "carga24h": 0,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "auditor",
+    "tipos": [
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 0/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-4",
+    "apelido": "D4",
+    "areas": [
+     "coordenacao",
+     "sql",
+     "canal"
+    ],
+    "carga24h": 2,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00017",
+      "tarefa": "TSK-20261221-SIM007",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM007 (execucao, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-5",
+    "apelido": "D5",
+    "areas": [
+     "auditoria",
+     "validacao"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00016",
+      "tarefa": "TSK-20261221-SIM010",
+      "finalidade": "auditoria-1",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "revisor",
+    "tipos": [
+     "auditar",
+     "revisar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM010 (auditoria-1, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-6",
+    "apelido": "D6",
+    "areas": [
+     "visual",
+     "aprovacao"
+    ],
+    "carga24h": 1,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00014",
+      "tarefa": "TSK-20261221-SIM004",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM004 (execucao, em andamento)"
+    ]
+   },
+   {
+    "id": "desenvolvedor-7",
+    "apelido": "D7",
+    "areas": [
+     "frontend",
+     "visual"
+    ],
+    "carga24h": 1,
+    "vivas": [],
+    "impedidas": [],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "livre",
+    "motivos": [
+     "acionável pelo canal ponte-v2",
+     "carga 24 h: 1/6"
+    ]
+   },
+   {
+    "id": "desenvolvedor-8",
+    "apelido": "D8",
+    "areas": [
+     "funcoes",
+     "frontend",
+     "canal"
+    ],
+    "carga24h": 2,
+    "vivas": [
+     {
+      "codigo": "ORD-20261221-SIM00015",
+      "tarefa": "TSK-20261221-SIM006",
+      "finalidade": "execucao",
+      "categoria": "em_andamento"
+     }
+    ],
+    "impedidas": [
+     {
+      "codigo": "ORD-20261221-SIM00002",
+      "tarefa": "TSK-20261221-SIM099",
+      "motivo": "impedimento: sem detalhe"
+     }
+    ],
+    "papel": "executor",
+    "tipos": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "estado": "ocupado",
+    "motivos": [
+     "trabalhando em TSK-20261221-SIM006 (execucao, em andamento)"
+    ]
+   }
+  ],
+  "andamento": [
+   {
+    "demanda": "DM-02",
+    "situacao": "entregue",
+    "por": "desenvolvedor-2",
+    "entrega": "rf-sistemas/ia-propria-solutions@ccccccc (claude/d2-m7)"
+   },
+   {
+    "demanda": "DM-02-AUD",
+    "situacao": "aberta",
+    "motivo": "entrega de D2 precisa de auditoria independente"
+   }
+  ],
+  "sugestoes": [
+   {
+    "agente": "desenvolvedor-3",
+    "apelido": "D3",
+    "demanda": "DM-01-AUD",
+    "titulo": "Auditoria de MCP v18 — conferir loginMcp",
+    "tipo": "auditar",
+    "motivo": [
+     "prioridade 4",
+     "especialidade principal (auditoria)",
+     "livre (acionável pelo canal ponte-v2; carga 24 h: 0/6)",
+     "tipo \"auditar\" permitido no Registro (papel auditor)",
+     "não é o autor da entrega (D1)"
+    ],
+    "ordem_proposta": {
+     "para": "desenvolvedor-3",
+     "tarefa": "TSK-20261221-SIM001",
+     "tipo": "auditar",
+     "texto": "[finalidade: auditoria-1] Auditoria de MCP v18 — conferir loginMcp"
+    },
+    "duplicidade": "pode emitir: nenhuma ordem viva com a mesma chave"
+   }
+  ],
+  "aguardando": [
+   {
+    "demanda": "DM-04",
+    "motivo": "já há ordem viva ORD-20261221-SIM00014 (em_andamento) para desenvolvedor-6: não duplicar"
+   },
+   {
+    "demanda": "DM-06",
+    "motivo": "já há ordem viva ORD-20261221-SIM00015 (em_andamento) para desenvolvedor-8: não duplicar"
+   },
+   {
+    "demanda": "DM-07",
+    "motivo": "já há ordem viva ORD-20261221-SIM00017 (em_andamento) para desenvolvedor-4: não duplicar"
+   },
+   {
+    "demanda": "DM-08",
+    "motivo": "duplicada de DM-02 (mesma tarefa e finalidade): não gerar outra ordem"
+   },
+   {
+    "demanda": "DM-10",
+    "motivo": "já há ordem viva ORD-20261221-SIM00016 (em_andamento) para desenvolvedor-5: não duplicar"
+   },
+   {
+    "demanda": "DM-03-AUD",
+    "motivo": "especialista ocupado: D3, D5 (respeitar o trabalho em andamento)"
+   },
+   {
+    "demanda": "DM-02-AUD",
+    "motivo": "especialista ocupado: D3, D5 (respeitar o trabalho em andamento)"
+   }
+  ],
+  "impedimentos": [
+   {
+    "tipo": "sem_especialista",
+    "demanda": "DM-09",
+    "motivo": "nenhum desenvolvedor com dados-cliente e tipo executar no Registro",
+    "para": "joana"
+   },
+   {
+    "tipo": "ordem_impedida",
+    "quem": "D8",
+    "ordem": "ORD-20261221-SIM00002",
+    "demanda": "TSK-20261221-SIM099",
+    "motivo": "impedimento: sem detalhe — retomada assinada, nova ordem ou decisão",
+    "para": "joana"
+   }
+  ],
+  "livres_sem_atividade": [
+   {
+    "agente": "dev1-claude",
+    "apelido": "D1",
+    "motivo": "livre, sem demanda elegível nas especialidades backend, mcp, sql"
+   },
+   {
+    "agente": "desenvolvedor-2",
+    "apelido": "D2",
+    "motivo": "livre, sem demanda elegível nas especialidades ia, backend"
+   },
+   {
+    "agente": "desenvolvedor-7",
+    "apelido": "D7",
+    "motivo": "livre, sem demanda elegível nas especialidades frontend, visual"
+   }
+  ],
+  "demandas": [
+   {
+    "id": "DM-01",
+    "titulo": "MCP v18 — conferir loginMcp",
+    "area": "mcp",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "execucao",
+    "situacao": "entregue",
+    "entrega": {
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d1-mcp-v18",
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   {
+    "id": "DM-02",
+    "titulo": "IAP — rodada M7/M8",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T01:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao",
+    "situacao": "entregue",
+    "entrega": {
+     "repo": "rf-sistemas/ia-propria-solutions",
+     "ramo": "claude/d2-m7",
+     "commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "DM-03",
+    "titulo": "Canal Joana — SQL v5.1 no HML",
+    "area": "canal",
+    "tipo": "executar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "execucao",
+    "situacao": "entregue",
+    "entrega": {
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d4-v51",
+     "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   },
+   {
+    "id": "DM-04",
+    "titulo": "Painel visual — aprovação por demanda",
+    "area": "visual",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T02:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM004",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-05",
+    "titulo": "SOL v15 — juntar ramo da Joana",
+    "area": "frontend",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM005",
+    "finalidade": "execucao",
+    "situacao": "em_decisao"
+   },
+   {
+    "id": "DM-06",
+    "titulo": "Função estudio-joana — fixar supabase-js",
+    "area": "funcoes",
+    "tipo": "executar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T03:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM006",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-07",
+    "titulo": "Recebimento automático — passo 4 (agenda)",
+    "area": "sql",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM007",
+    "finalidade": "execucao",
+    "depende_de": [
+     "DM-01"
+    ]
+   },
+   {
+    "id": "DM-08",
+    "titulo": "Pedido repetido da IAP (mesma tarefa da DM-02)",
+    "area": "ia",
+    "tipo": "executar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T04:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-09",
+    "titulo": "Migração de dados de cliente (sem especialista)",
+    "area": "dados-cliente",
+    "tipo": "executar",
+    "prioridade": 1,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM009",
+    "finalidade": "execucao"
+   },
+   {
+    "id": "DM-10",
+    "titulo": "Validar parecer do canal (DV)",
+    "area": "validacao",
+    "tipo": "auditar",
+    "prioridade": 2,
+    "criada_em": "2026-12-21T05:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM010",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4"
+   },
+   {
+    "id": "DM-01-AUD",
+    "titulo": "Auditoria de MCP v18 — conferir loginMcp",
+    "area": "auditoria",
+    "tipo": "auditar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T09:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM001",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "dev1-claude",
+    "origem": "DM-01",
+    "situacao": "pendente"
+   },
+   {
+    "id": "DM-03-AUD",
+    "titulo": "Auditoria de Canal Joana — SQL v5.1 no HML",
+    "area": "auditoria",
+    "tipo": "auditar",
+    "prioridade": 4,
+    "criada_em": "2026-12-21T09:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM003",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-4",
+    "origem": "DM-03",
+    "situacao": "pendente"
+   },
+   {
+    "id": "DM-02-AUD",
+    "titulo": "Auditoria de IAP — rodada M7/M8",
+    "area": "auditoria",
+    "tipo": "auditar",
+    "prioridade": 3,
+    "criada_em": "2026-12-21T11:00:00.000Z",
+    "tarefa": "TSK-20261221-SIM002",
+    "finalidade": "auditoria-1",
+    "autor_entrega": "desenvolvedor-2",
+    "origem": "DM-02",
+    "situacao": "pendente"
+   }
+  ]
+ }
+}
