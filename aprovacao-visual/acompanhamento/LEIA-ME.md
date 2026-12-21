@@ -13,6 +13,30 @@ Prévia funcional de um painel, dentro do Solutions Estúdio, que mostra para ca
 | Entregas aguardando aprovação | "Aguardando aprovação" | tarefas do PTS em `aguardando_aprovacao` e decisões pendentes; as classificadas como **teste técnico** ficam fora (mesma regra da tela Aprovações) |
 | Progresso por demanda | "Progresso por demanda" + tabela | por tarefa da Central: concluídas ÷ (total − canceladas); por demanda da Joana: etapa X de 5 |
 
+## Evolução (21/12): visão executiva
+Pedido "Evolução do painel D1–D8". A identidade visual é a mesma (cores, selos, cartões e filtros da SOL v15/v16).
+
+- **Visão executiva** (inicial; alterna com **Detalhada**, a da primeira entrega; a escolha fica no aparelho em `localStorage sol-d6-acomp-visao`, ou `?visao=`):
+  os 8 desenvolvedores de uma vez, 4 colunas × 2 linhas ocupando a altura da tela, quando a área tem pelo menos 760 × 520 px:
+  Galaxy Tab deitado (1138×712, e 838×616 dentro do Estúdio), Dell notebook (1280×800, e 1016×704 dentro do Estúdio).
+  Em retrato, os cartões seguem em 2 colunas com rolagem.
+- **Cada cartão**: identificação e especialidade · estado operacional · atividade atual · última atualização e fonte ·
+  progresso comprovado · impedimentos · entregas aguardando aprovação. **Tocar ou clicar abre os detalhes já desenvolvidos**,
+  agora com "Estado operacional" (com a fonte de cada motivo), "Progresso comprovado" e "Maestro (D1)".
+- **Especialidades de referência**: D4 Comunicação e integração · D6 Aprovação visual e painéis · D8 Integração e validação ponta a ponta.
+- **Três coisas que nunca se misturam** (selo e borda do cartão):
+  - **Atividade comprovada**: registro do próprio desenvolvedor nas últimas 12 h (fase na Central ou envio ao ramo dele).
+  - **Sem dados**: nenhuma fonte lida registra nada. Não quer dizer parado.
+  - **Indisponível**: uma fonte AFIRMA, com motivo: Maestro (D1), Registro (D7) ou Central (agente desligado, canal desligado, marcado pela detecção de batimento).
+  Um desenvolvedor pode ter atividade comprovada e estar indisponível para ordens ao mesmo tempo; o cartão mostra os dois.
+- **Progresso comprovado**: na Central, só ordens com conclusão escrita pelo próprio agente (canceladas fora) e entregas com a linha
+  `ENTREGA: repo= ramo= commit=`; fora da Central, envios ao repositório em 7 dias (não mede quanto da demanda está pronto).
+- **Maestro do D1** (`claude/d1-maestro-distribuicao` 31e9626, MAESTRO-DISTRIBUICAO/1) e **Registro do D7** (`claude/d7-registro-agentes` da249c4,
+  REGISTRO-AGENTES/2, inteiro ou resumido): entram pela ponte com `data-maestro` e `data-registro` (ver INTEGRACAO.md).
+  Saída de simulação aparece sempre como "simulação" (selo, fonte e motivo); o painel só mostra: nada é distribuído.
+- **SOL v16**: `integracao/sol-v16-acompanhamento.patch` (+1 linha, base `claude/d7-sol-v16` 272b2e9) e ensaio próprio.
+- **Correção de largura (A-1)** testada em ramo isolado: `claude/d6-correcao-largura-gestao` (ver `aprovacao-visual/correcao-largura/LEIA-ME.md` lá).
+
 ## Regra: sem atualização não quer dizer parado
 - Nenhum rótulo do painel diz "parado" por falta de registro. O painel diz **há quanto tempo** não há registro e **de onde** veio o último sinal.
 - "Parado" só aparece num selo à parte, **"Central: parado"**, quando a própria Central marcou o agente assim pela detecção de batimento, citando a fonte.
@@ -47,6 +71,7 @@ node --test aprovacao-visual/acompanhamento/teste/acompanhamento.test.cjs
 node --test aprovacao-visual/acompanhamento/teste/acompanhamento-e2e.mjs        # SALVAR_IMAGENS=1 grava saidas/*.png
 node aprovacao-visual/acompanhamento/teste/mutacoes.mjs
 bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh
+bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh
 ```
 
 ## Limites conhecidos

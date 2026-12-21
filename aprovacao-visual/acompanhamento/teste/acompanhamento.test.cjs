@@ -170,7 +170,7 @@ test("A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulaç�
   assert.equal(d1.maestro.estado, "livre"); assert.equal(d1.maestro.simulado, true);
   assert.deepEqual(d1.maestro.sugestoes.map((x) => x.demanda), ["DM-FICT-1"]);
   assert.ok(d1.fontes.includes("Maestro (D1)")); assert.deepEqual(d1.areas, ["backend", "mcp"]);
-  assert.equal(d1.disponibilidade.chave, "disponivel"); assert.equal(d1.disponibilidade.motivos[0].fonte, "Maestro (D1)");
+  assert.equal(d1.disponibilidade.chave, "disponivel"); assert.equal(d1.disponibilidade.motivos[0].fonte, "Maestro (D1 · simulação)", "simulação nunca se passa por leitura real");
   const d4 = dev(r, "D4");
   assert.equal(d4.disponibilidade.chave, "indisponivel"); assert.match(d4.disponibilidade.motivos[0].motivo, /Registro de Agentes/);
   assert.equal(d4.maestro.avisos.length, 1);
@@ -230,5 +230,5 @@ test("A23 aviso do Maestro com vários desenvolvedores (\"D4, D8\") chega a cada
   const s = C.montar(e);
   assert.equal(s.resumo.maestro, null);
   for (const d of s.desenvolvedores) assert.equal(d.maestro, null, d.apelido);
-  assert.ok(!dev(s, "D6").disponibilidade.motivos.some((m) => m.fonte === "Maestro (D1)"));
+  assert.ok(!dev(s, "D6").disponibilidade.motivos.some((m) => /^Maestro/.test(m.fonte)));
 });

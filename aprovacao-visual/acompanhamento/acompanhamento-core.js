@@ -265,12 +265,13 @@
 
       /* ---- disponibilidade para ordens: só o que uma fonte AFIRMA (Maestro, Registro, Central) ---- */
       const motivosInd = [], motivosOk = [];
+      const FM = maestroSimulado ? "Maestro (D1 · simulação)" : "Maestro (D1)";   // a simulação nunca se passa por leitura real
       let aConfirmar = false;
       if (mae) {
         const m = (mae.motivos || []).map((x) => limpar(x, 160));
-        if (mae.estado === "indisponivel" || mae.estado === "fora_do_registro") motivosInd.push(...m.map((x) => ({ fonte: "Maestro (D1)", motivo: x })));
-        else if (mae.estado === "a_confirmar") { aConfirmar = true; motivosInd.push(...m.map((x) => ({ fonte: "Maestro (D1)", motivo: x }))); }
-        else motivosOk.push({ fonte: "Maestro (D1)", motivo: ROT_MAESTRO[mae.estado] || mae.estado });
+        if (mae.estado === "indisponivel" || mae.estado === "fora_do_registro") motivosInd.push(...m.map((x) => ({ fonte: FM, motivo: x })));
+        else if (mae.estado === "a_confirmar") { aConfirmar = true; motivosInd.push(...m.map((x) => ({ fonte: FM, motivo: x }))); }
+        else motivosOk.push({ fonte: FM, motivo: ROT_MAESTRO[mae.estado] || mae.estado });
       }
       if (cad && cad.situacao && cad.situacao !== "ativo" && !(mae && mae.estado === "indisponivel" && (mae.motivos || []).some((x) => /situação/.test(x))))
         motivosInd.push({ fonte: "Registro (D7)", motivo: cad.situacao === "proposto" ? "cadastro proposto: ainda não recebe ordens" : "situação " + cad.situacao });
@@ -278,7 +279,7 @@
       if (ag && ag.ativo === false) motivosInd.push({ fonte: "Central", motivo: "agente desligado no registro do PTS" });
       if (ag && ag.ativo !== false && (ag.situacao === "indisponivel" || ag.situacao === "parado")) motivosInd.push({ fonte: "Central", motivo: "marcado " + ag.situacao + " pela detecção de batimento" });
       if (canal && canal.ativo === false) motivosInd.push({ fonte: "Central", motivo: "canal de acionamento desligado" });
-      const disponibilidade = motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === "Maestro (D1)") ? "a_confirmar" : "indisponivel", motivos: motivosInd }
+      const disponibilidade = motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === FM) ? "a_confirmar" : "indisponivel", motivos: motivosInd }
         : motivosOk.length || (ag && ag.ativo !== false) || (cad && cad.situacao === "ativo") ? { chave: "disponivel", motivos: motivosOk.length ? motivosOk : [{ fonte: ag ? "Central" : "Registro (D7)", motivo: "ativo" }] }
         : { chave: "sem_dados", motivos: [] };
       disponibilidade.rotulo = { indisponivel: "indisponível para ordens", a_confirmar: "disponibilidade a confirmar", disponivel: "disponível para ordens", sem_dados: "sem dados de disponibilidade" }[disponibilidade.chave];

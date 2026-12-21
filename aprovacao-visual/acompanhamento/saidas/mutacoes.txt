@@ -22,5 +22,20 @@ M21 morta
 M22 morta
 M23 morta
 M24 morta
+M25 morta
+M26 morta
+M27 morta
+M28 morta
+M29 morta
+M30 morta
+M31 morta
+M32 morta
+M33 morta
+M34 morta
+M35 morta
+M36 morta
+M37 morta
+M38 morta
+M39 morta
 controle sem mutação: passa
-mutações: 24 mortas de 24
+mutações: 39 mortas de 39

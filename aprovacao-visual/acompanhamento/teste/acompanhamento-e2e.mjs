@@ -73,7 +73,7 @@ for (const [nome, ap] of Object.entries(APARELHOS)) {
     await p.waitForSelector("#exec .ex");
     assert.equal(await p.locator("#exec .ex").count(), 8, "a visão executiva é a inicial");
     assert.ok(await semRolagemLateral(p), "sem rolagem lateral");
-    const cabe = ap.viewport.width >= 840 && ap.viewport.height >= 520;
+    const cabe = ap.viewport.width >= 760 && ap.viewport.height >= 520;
     const caixas = await p.$$eval("#exec .ex", (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, corta: x.scrollHeight > x.clientHeight + 1 }; }));
     if (cabe) {
       assert.ok(caixas.every((x) => x.l >= 0 && x.r <= ap.viewport.width + 0.5 && x.t >= 0 && x.b <= ap.viewport.height + 0.5), "os 8 cabem na tela sem rolar: " + JSON.stringify(caixas));
@@ -142,7 +142,7 @@ function rotas(c, registro) {
   });
 }
 
-test("E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve", async () => {
+test("E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve", async () => {
   const largura = async (corrigido) => {
     comCorrecaoD7(corrigido);
     const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
@@ -158,7 +158,7 @@ test("E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com
   comCorrecaoD7(false);
 });
 
-test("E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro", async () => {
+test("E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro", async () => {
   comCorrecaoD7(true);
   const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
   await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
@@ -176,7 +176,7 @@ test("E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após 
   await f.waitForSelector("#exec .ex", { timeout: 10000 });
   assert.equal(await f.locator("#exec .ex").count(), 8);
   assert.match(await f.textContent('[data-dev="D1"]'), /Em atividade/);
-  const quadroCabe = await f.evaluate(() => innerWidth >= 840 && innerHeight >= 520);
+  const quadroCabe = await f.evaluate(() => innerWidth >= 760 && innerHeight >= 520);
   if (quadroCabe) assert.ok(await f.evaluate(() => [...document.querySelectorAll("#exec .ex")].every((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5; })), "os 8 cabem no Estúdio");
   assert.match(await f.textContent("#fontes"), /Central[\s\S]*ok[\s\S]*Repositórios/);
   assert.doesNotMatch(await f.textContent("#fontes"), /falha/);
@@ -195,7 +195,7 @@ test("E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após 
   assert.deepEqual(erros, []); await c.close(); comCorrecaoD7(false);
 });
 
-test("E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio", async () => {
+test("E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio", async () => {
   const c = await nav.newContext({ ...APARELHOS["galaxy-tab-retrato"] }); await rotas(c);
   await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
   const p = await c.newPage(); await p.goto(base + "/index.html"); await pronto(p);
@@ -251,6 +251,8 @@ test("E-SOL-05 integração preparada: data-registro (Registro do D7) e data-mae
   assert.doesNotMatch(fontes, /falha/);
   assert.match(await f.textContent("#resumoEx"), /Maestro \(D1\) · simulação/);
   assert.match(await f.textContent('[data-dev="D7"]'), /indisponível/i, "cadastro proposto no Registro");
+  const tam = await f.evaluate(() => [innerWidth, innerHeight]); console.log("# quadro no Estúdio (Galaxy Tab deitado): " + tam.join("x"));
+  if (tam[0] >= 760 && tam[1] >= 520) assert.ok(await f.evaluate(() => [...document.querySelectorAll("#exec .ex")].every((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5 && x.scrollHeight <= x.clientHeight + 1; })), "os 8 cabem no Estúdio, sem corte");
   if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-galaxy-paisagem-exec.png") });
   // formato errado: a fonte falha e o painel continua
   troca["/teste-maestro.json"] = JSON.stringify({ nada: 1 });

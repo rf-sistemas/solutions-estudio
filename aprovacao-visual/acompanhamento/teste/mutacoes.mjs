@@ -43,6 +43,7 @@ const M = [
   ['especialidade: "Integração e validação ponta a ponta", ref: true', 'especialidade: "Integração", ref: true'],
   ['commit=([0-9a-f]{7,40})/i', 'commit=(\\S+)/i'],
   ["const maestroSimulado = !!(maestro && (maestro.simulado || maestro._simulado));", "const maestroSimulado = false;"],
+  ['const FM = maestroSimulado ? "Maestro (D1 · simulação)" : "Maestro (D1)";', 'const FM = "Maestro (D1)";'],
 ];
 let mortas = 0, vivas = 0;
 const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE], { stdio: "ignore" }); return true; } catch { return false; } };
