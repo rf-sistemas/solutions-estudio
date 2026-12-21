@@ -21,6 +21,10 @@ fe773a37d9fd923f6397cacc09ae14b71d1c638a344b8a156a6a85b7e81043d9  ./canal-d4/equ
 2e8d2e8ce666d487758dfeba938fdcc58915e407bd292b002de0be47f91710b0  ./canal-d4/implantacao/TESTE-ASSISTIDO-PONTA-A-PONTA.md
 13915c0a322d392f4d333366e9110d581242b99c488530b07ad83ead4a936517  ./canal-d4/implantacao/automatico/TESTE-AUTOMATICO-PONTA-A-PONTA.md
 41051589f6aed68f69e108fd3bbc91ee418bb0847b81434a863542a244e3777a  ./canal-d4/implantacao/automatico/acompanhar.sql
+68d61c76a2e6c388be8d53e0bdbb969adfd7b42bbd494119e9a7e3021400fb2d  ./canal-d4/implantacao/automatico/desempenho/DESEMPENHO-META-15S.md
+63e51a4f63598c1ebb924468753ac5fe0c2e4d8cba4be8b8591c320fb2be2401  ./canal-d4/implantacao/automatico/desempenho/comparar.mjs
+72d87288984acec8c50defba148edf9d3d9c4d8d90dfcd6ed3d2a5c0e077068a  ./canal-d4/implantacao/automatico/desempenho/comparar.test.mjs
+588f048d92de431a02afbec63935a874334493a32858d72c4f6f141930f2e8a8  ./canal-d4/implantacao/automatico/desempenho/tempos-etapas.sql
 10cb00f8a9ceaba14821343d8cba8d7127debc358014f33f0087ab9520304208  ./canal-d4/implantacao/automatico/ensaio/ensaiar-instrumentos.sh
 8fb639c52c7abc586901d452c976a04748b0519e12deab9be1027d2437b93ccf  ./canal-d4/implantacao/automatico/ensaio/instrumentos.test.mjs
 d9fce9bfdc893b41d486813854a3aab34f3b63f6b5ec7bf14c0c426718bd1826  ./canal-d4/implantacao/automatico/logs-hml.sql
@@ -106,6 +110,9 @@ a0bc3d0a41445f634051656ee218d2571edb9b22dbf29b2cfeca2859cf62c7df  ./saidas/d6-in
 395d8b99e38ec68596e166e91a2fc6e49aebe152f4cece2e2a8e08757c564a04  ./saidas/d7-ida-e-volta-com-d8-1c5d140-d4-9835cf8.txt
 164b72d69e2fdad71921792565dcaf8d0226fdf72e2e0b55983571c3f940e227  ./saidas/deno-check-estudio-joana.txt
 353e70e0694e28f67a777f8f18009f58469c7cc2404fc1adfe35153178f7b48c  ./saidas/deno-check-mcp-d1-com-patch-d4.txt
+2ebe8c883a4f8e22064dd3ec729d1cfe8df2d5d8586f2ae840d585e2a249137b  ./saidas/desempenho/LINHA-DE-BASE-ANTES-D1.md
+0c2dc2666358f6729a386540af5676aed76548ca50413150a6bfde7209b96174  ./saidas/desempenho/antes-d1-hml-20261221.json
+9a06d9309823fc93c7e63afe732d626bf37821779416a5d193008a9a3aff26e9  ./saidas/desempenho/comparar-test.txt
 544d08a45c7aa13637f84f22fdba6d0ed404a76925bf08af1c70c33e023b11e3  ./saidas/ensaio-deno-estudio-joana-wrapper.txt
 4b1a9350d63ace4f6e1c3e6cc357ab54cab765b8b345c328e4e3e9c32765a062  ./saidas/ensaio-deno-estudio-joana.txt
 82c0d74457afb67e34b04b73bb1f7dc143e1e2064cf1d2e220cd4fd355ce93c3  ./saidas/fumaca-hml-sem-sessao.txt
