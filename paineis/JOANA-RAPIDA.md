@@ -113,3 +113,22 @@ Teste real do Renato no TST, DEM-20261221-FPQS6ZSW: a mensagem seq 17 foi gravad
 O cartão de estado do D5 continua mostrando o protocolo. Ele não é o cabeçalho da resposta.
 
 Teste: V-01 em testes/joana-rapida/previa.test.mjs.
+
+## PR 19 · identificação dos autores (pacote da Joana, 21/12 21:40Z)
+- O `autores.patch` foi aplicado sobre b1b2d9e sem nenhuma alteração (commit 3840cba). O index.html resultante é o mesmo blob do pacote, 9f940f8.
+- `testes/joana-rapida/testar-autores.cjs`: 12 verificações OK. Rodei com o Node 22 deste ambiente; o pacote pede Node 24.
+- **Correção de 1 caractere:** o patch abre a linha `.m .q img{height:16px}` com um apóstrofo solto.
+  - No navegador, isso derruba essa regra e a seguinte (`.marca-autor`). O símbolo aparecia com 300×370 px, que é o tamanho natural do PNG.
+  - Sem o apóstrofo, o símbolo fica com 20×22 px e o do SOLUTIONS com 16 px.
+- **O que muda na tela:**
+  - "PEDIDO" vira o primeiro nome do perfil ou do login (na demonstração, "Renato");
+  - o símbolo do Solutions aparece ao lado do nome da pessoa e da Joana ("Joana · Coordenação");
+  - o aviso técnico "Registrado…" fica oculto (`hidden`), mas continua no fio para a conversa e a medição;
+  - o protocolo some do topo do cartão e continua em `data-protocolo`;
+  - o exemplo automático do Motor saiu da demonstração.
+- **Histórico:** usa `autor_nome` ou `autor_id` do servidor. Sem esses campos, mostra "Autor não identificado" e nunca deduz o autor a partir de quem está lendo.
+- **Dependência do backend (não é do D7):**
+  - `public.mensagens` ainda não tem autor; os novos envios precisam registrar o autor autenticado pelo servidor e o nome de exibição;
+  - as rotas de histórico precisam entregar `autor_nome`;
+  - a consulta REST precisa ser atualizada quando a coluna existir.
+- **Testes:** V-02 na prévia; J-04 e o F-1 do parecer ajustados ao novo cabeçalho.

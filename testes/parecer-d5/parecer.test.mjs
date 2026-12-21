@@ -157,9 +157,9 @@ test("F-1 o que vem do D6 é RASCUNHO: não aparece como PEDIDO; volta depois de
   const k = await aba(p, "cap", "captura/index.html");
   await k.evaluate(() => parent.postMessage({ origem: "sol-d6-captura", tipo: "pedido", dados: { texto: "pedido pela captura", anexos: [] } }, location.origin));
   await p.waitForTimeout(700);
-  const st = () => p.evaluate(() => ({ txt: document.getElementById("txt").value, pend: E.pendentes.map((x) => x.f.name), pedidos: [...document.querySelectorAll("#fio .m")].filter((m) => /PEDIDO/.test(m.innerText)).length, r: (EstudioRascunho.pendentes() || { itens: [] }).itens.length }));
+  const st = () => p.evaluate(() => ({ txt: document.getElementById("txt").value, pend: E.pendentes.map((x) => x.f.name), pedidos: [...document.querySelectorAll("#fio .m.c")].filter((m) => /ajuste do botão X|pedido pela captura/.test(m.innerText)).length, r: (EstudioRascunho.pendentes() || { itens: [] }).itens.length }));
   let s = await st();
-  assert.equal(s.pedidos, 0, "nada rotulado PEDIDO sem envio"); assert.match(s.txt, /ajuste do botão X[\s\S]*pedido pela captura/); assert.deepEqual(s.pend, ["imagem-marcada.png"]); assert.equal(s.r, 2);
+  assert.equal(s.pedidos, 0, "nada enviado como mensagem do solicitante sem envio (antes: rótulo PEDIDO)"); assert.match(s.txt, /ajuste do botão X[\s\S]*pedido pela captura/); assert.deepEqual(s.pend, ["imagem-marcada.png"]); assert.equal(s.r, 2);
   assert.equal(c.motor.filter((x) => /"pedido"/.test(x)).length, 0, "nenhum envio automático ao Motor");
   await p.reload(); await p.waitForSelector("#devp", { state: "attached" }); await p.waitForTimeout(1200);
   s = await st(); assert.match(s.txt, /ajuste do botão X/); assert.deepEqual(s.pend, ["imagem-marcada.png"], "rascunho voltou depois de recarregar");

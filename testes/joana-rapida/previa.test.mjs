@@ -80,10 +80,29 @@ test("V-01 registro automático oculto (continua no fio); cabeçalho sem protoco
       cartao: (document.querySelector(".ec-cartao .ec-rot") || {}).dataset?.estado };
   });
   assert.equal(r.regExiste, true); assert.equal(r.regVisivel, false);
-  assert.ok(/^JOANA · COORDENAÇÃO/.test(r.q) && !/DEM-/.test(r.q), r.q);
+  assert.ok(/^Joana · Coordenação/.test(r.q) && !/DEM-/.test(r.q), r.q);
   assert.match(r.prot, /^DEM-/); assert.match(r.id, /^DEM-\d{8}-[0-9A-Z]{8}#\d+$/);
   assert.equal(r.fundoJoana, "rgb(234, 243, 255)");
   const [R, G, B] = r.fundoRenato.match(/\d+/g).map(Number); assert.ok(R < 60 && G < 80 && B > 70 && B > R, "Renato deixou de ser azul-escuro: " + r.fundoRenato);
   assert.equal(r.medida, true); assert.equal(r.cartao, "concluida");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+// PR 19 · identificação dos autores (pacote autores.patch da Joana, 21/12 21:40Z)
+test("V-02 nome de quem está logado no lugar de PEDIDO (demo = Renato); símbolo do Solutions ao lado do nome do Renato e da Joana; sem a mensagem fictícia do SOLUTIONS", async () => {
+  const { p, ctx, erros } = await pagina("rapida");
+  await p.waitForSelector(".ejr-medida", { timeout: 8000 });
+  const r = await p.evaluate(() => ({
+    clientes: [...document.querySelectorAll("#fio .m.c .q")].map((q) => q.innerText.trim()),
+    marcas: [...document.querySelectorAll("#fio .m.c .q .marca-autor, #fio .m.joana .q .marca-autor")].map((i) => { const b = i.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), i.complete && i.naturalWidth > 0]; }),
+    joanaComMarca: !!document.querySelector("#fio .m.joana .q .marca-autor"),
+    ficticia: document.getElementById("fio").textContent.includes("Entendido. O cadastro do profissional"),
+    solutionsVisiveis: [...document.querySelectorAll("#fio .m.s:not(.joana)")].filter((m) => !m.hidden && m.getBoundingClientRect().height > 0).length,
+    protCartao: (() => { const c = document.querySelector(".ec-cartao[data-protocolo]"); return c && c.dataset.protocolo; })(),
+    medida: !!document.querySelector(".ejr-medida") }));
+  assert.ok(r.clientes.length >= 2 && r.clientes.every((x) => x === "Renato"), JSON.stringify(r.clientes));
+  assert.ok(r.joanaComMarca); assert.ok(r.marcas.length >= 3 && r.marcas.every(([w, h, ok]) => w === 20 && h === 22 && ok), JSON.stringify(r.marcas));
+  assert.equal(r.ficticia, false); assert.equal(r.solutionsVisiveis, 0, "sobrou mensagem do SOLUTIONS visível (o registro técnico fica oculto)");
+  assert.match(r.protCartao, /^DEM-/); assert.equal(r.medida, true);
   assert.deepEqual(erros, []); await ctx.close();
 });

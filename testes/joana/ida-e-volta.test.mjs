@@ -139,7 +139,7 @@ test("J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o ped
   assert.ok(r && !r.isError, "estudio_responder recusou: " + JSON.stringify(r));
 });
 
-test("J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · COORDENAÇÃO (protocolo guardado na bolha, fora do cabeçalho); não vai ao Motor nem à caixa de texto", { skip: pular }, async () => {
+test("J-04 VOLTA: a resposta aparece na conversa como bolha «Joana · Coordenação» com o símbolo (protocolo guardado na bolha, fora do cabeçalho); não vai ao Motor nem à caixa de texto", { skip: pular }, async () => {
   ligado = true; chamadas.motor = [];
   const { p, ctx, erros } = await pagina();
   await p.evaluate(() => EstudioJoana.buscar());
@@ -147,7 +147,7 @@ test("J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · COORDENAÇ�
   // Joana rápida: com a conversa do D5, a resposta é desenhada de forma progressiva (só o texto que já chegou); espera o texto inteiro
   await p.waitForFunction((t) => (document.querySelector(".m.joana .corpo") || {}).textContent === t, RESPOSTA, { timeout: 5000 });
   const b = await p.evaluate(() => { const d = document.querySelector(".m.joana"); return { q: d.querySelector(".q").innerText.trim(), corpo: d.querySelector(".corpo").textContent, origem: d.dataset.origem, prot: d.dataset.protocolo }; });
-  assert.equal(b.q, "JOANA · COORDENAÇÃO"); assert.match(b.prot, /^DEM-\d{8}-[0-9A-Z]{8}$/); assert.equal(b.corpo, RESPOSTA); assert.equal(b.origem, "joana");
+  assert.equal(b.q, "Joana · Coordenação"); assert.match(b.prot, /^DEM-\d{8}-[0-9A-Z]{8}$/); assert.equal(b.corpo, RESPOSTA); assert.equal(b.origem, "joana");
   assert.equal(await p.inputValue("#txt"), "", "a resposta não pode ir para a caixa de texto");
   if (process.env.IMG) await p.screenshot({ path: join(process.env.IMG, "joana-volta-na-conversa.png") });
   await escrever(p, "Pedido ao Motor depois da resposta.", "auto");   // Automático → Joana (D4), mas confere que o texto da Joana não viaja
