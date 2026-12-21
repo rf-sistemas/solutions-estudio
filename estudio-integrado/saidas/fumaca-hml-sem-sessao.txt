@@ -1,0 +1,9 @@
+# F3–F8 no HML real (lxotkjkthjviuectamtl), 2026-12-21T03:07:46Z, sem credencial
+PASS F3 sem login → 401
+PASS F4 preflight da origem do Estúdio → 204
+PASS F5 preflight de outra origem → 403
+PASS F6 outra origem (sem login) → 403
+PASS F7 caminho do Motor → 404
+PASS F8 no-store e origem certa (na 401) → 1
+F1 (Renato → 200) e F2 (outro login → 403) só com a sessão no aparelho: conferir pelo log da função (pessoa + status).
+F3–F8: tudo PASS
