@@ -23,10 +23,13 @@ fe773a37d9fd923f6397cacc09ae14b71d1c638a344b8a156a6a85b7e81043d9  ./canal-d4/equ
 8761a2c7cb4688dd803bc6dde53d03796c8e2fd9023d75096fc9d0a3650a2516  ./canal-d4/implantacao/ensaio/ensaiar.sh
 5556e0e653f10442cb6b0e9d490fed0ebcfe412cfa947839674199a35244747c  ./canal-d4/implantacao/ensaio/index-ensaio.ts
 4d84794b74c83016fa4fc73f686d8fa72061fd19c5db85cc4b76575c1941aa69  ./canal-d4/implantacao/ensaio/supabase-simulado.mjs
+f5858bfa42ef3b0df960304177db93923a6904be0c42621210d2ecf65019bedd  ./canal-d4/implantacao/estudio-joana-v51/LEIA-ME.md
+34d4ebe6e99af2d66999a0b1d594f11d9aaaddaee3fc6ff989e58e9bff944bfc  ./canal-d4/implantacao/estudio-joana-v51/MANIFESTO.sha256
 862b7349855839b679590ab8c63f6140420284c1a0907b3c494e9e6e4173e2fa  ./canal-d4/implantacao/estudio-joana-v51/REMOTO-D4.sha256
 55b6d1056f3ce22ce6bd2c5324a37a84e7aca90692cec6ab2f15bb970f73a098  ./canal-d4/implantacao/estudio-joana-v51/conferir-pacote.sh
 e201399b408a15286839b1262f9d01801852b3645443949c360549014ac64fe5  ./canal-d4/implantacao/estudio-joana-v51/implantar.sh
 8a470d6e52dbd58b9578e881c0d7eeded320eb9951820b11573c920e64e3e382  ./canal-d4/implantacao/estudio-joana-v51/index.ts
+47ac7e1ce38f793397705443d4bd1c228e58e5a1e5e168aadd0078d23af91ab3  ./canal-d4/implantacao/estudio-joana-v51/wrapper-estudio-joana-v51-hml.ts
 d999db16f6fbbbfc4ef2863907295dae813d64baea267ff2700e23fc2e978eb3  ./canal-d4/implantacao/estudio-joana/LEIA-ME.md
 a477c758dda4ee77dae1be2525bb042e165b04fc579f1ba6bae391ac4c2aedee  ./canal-d4/implantacao/estudio-joana/MANIFESTO.sha256
 4c1a5478e4bbee1c4b9aa14550ee400891fb9c39f575233c2d1b40b85325c69c  ./canal-d4/implantacao/estudio-joana/REMOTO-D4.sha256
@@ -37,6 +40,7 @@ acac45f9265be255bf446a57ec3ed25365fa8ae60cefd8efea4e4993420d603e  ./canal-d4/imp
 ab861b1ccbd8a1fd929fd0ffb7a6d499dbeaad051fbf4f5625caad9778ba8b59  ./canal-d4/implantacao/estudio-joana/reverter.sh
 3e1c961e2e1e5c64068ddf79b70ea63ed425a48f78bdcb82c84093aa03a5ac39  ./canal-d4/implantacao/estudio-joana/servico.mjs
 be8b98ee729fad201467aeeb7929702d28c1c91ba02c8329733cc3eccfd3a241  ./canal-d4/implantacao/estudio-joana/wrapper-estudio-joana-hml.ts
+5c885f0d9057858acfc17559915f63f0600eb460ec39980b972df05a97cddf96  ./canal-d4/implantacao/hml/F1-F8-REGISTROS-TESTE-REAL.md
 4aad6e57ad65ce2efe792cf17dd084e6696d5175b16da7acff7e1fefb55f4400  ./canal-d4/implantacao/hml/TESTE-ASSISTIDO-GALAXY-TAB.md
 3cd28138734208a7363fa7a2df8701a50696af2ffc5aaf51a44170e0522d7fb5  ./canal-d4/implantacao/hml/VALIDACAO-HML-ESTUDIO-JOANA.md
 d4e7f6369a409563f06e4fcb7d5405f61deed304c38146a42f9f84207eb92d33  ./canal-d4/implantacao/hml/fumaca-sem-sessao.sh
@@ -80,7 +84,7 @@ f6c3ca36121f9d0234d475de1159a27959e41d84e7ec535c98e5f15c5c2c0279  ./imagens/20-c
 b510b0c4acbfd0bd3d27e2ebee319176701f707af0bcde63a67faf0d249c1972  ./index.html
 6521cedc5477545c6e8151b08df943bf46b2e2cf0252a2b2b4047eb2d5935791  ./integrado.css
 60d8c2956c7b811c8c94f1e2a2949307a1471957645417d1ca57963fd005c712  ./previa/entrada.html
-78f9fc6995cf7fc75b6b090f84dd561398d6e459678523aed935046a0f9d009e  ./saidas/canal-d4-test.txt
+11ac962d93101526aee204935de4c9ac7e2c904a1a3e4003b0085ca4ebd867bd  ./saidas/canal-d4-test.txt
 4c49caf11dd00152dfd3c18dd8a83a0b7c44cc2bb08b2adf191393378713f252  ./saidas/d6-1922bd5-captura-aprovacao.txt
 f76f16c404cc6ec46d68ae205991893846ef342381b0a0627c2ce9896cc89167  ./saidas/d6-1922bd5-captura-e2e.txt
 988a7948e9a8ff7eb4f61d8cf8bcd18e77ad8b2ae1a0d94037de9e675cea8aa3  ./saidas/d6-1922bd5-integracao-contra-d8.txt
@@ -125,6 +129,12 @@ e3b01abe32120806d0ea970ee94e55c6da682c5d7a13773fd85e773c3db9304b  ./saidas/v15/s
 2c00769901bee27e9d01c9b91547c47769c020c0182db0b104f8b13344366ebe  ./saidas/v15/sol-preparacao.txt
 fd05f6b4abd529c891c33c89dbf843b017101829ad752b742646438a0889c75a  ./saidas/v15/sol-v14.txt
 e730c5256da944a226b0cd0f71116270e2c8033cac42370bbeb581d4aba8ba5f  ./saidas/v15/sol-v15-com-joana-ida-e-volta.txt
+27b9749da36ca9746dc3b4481a10dc7058e86d8a39c66ef38d8111b4f386187b  ./saidas/v51/canal-funcao-v4-sobre-sql-v51.txt
+7c1b388f69d9a280790d6772a9a7966c6abb5bcb1d2ed5aaab7bcfe856ba6b53  ./saidas/v51/canal-funcao-v51-sobre-sql-v4.txt
+f5a785e9fb4f3f43e189041046d1d2b075a1ffd2a0979e2c4e012a61bf5eb16e  ./saidas/v51/canal-v51-sobre-sql-v51.txt
+5b54ff07747f28da5f472e210d6afc3745520ec0c1fe178c9f1cb5db0011095d  ./saidas/v51/conferencia-cadastro-real-renato-v51.txt
+c1fb9c3887fcc9792ccadc87d8841effa55fc2d8d2dbb361a65b2f82b2ab1b52  ./saidas/v51/deno-check-wrapper-v51.txt
+015855be56b8706c35972f17d22ee786501202cfa8d5ea37fa647a441c16bd47  ./saidas/v51/ensaio-deno-wrapper-v51-sobre-sql-v51.txt
 57c1ce7e1421d092645b736c48e0e79ab5e3f2835dc52cb5f93dc4a6b8e37fe5  ./servidor-simulado.js
 f0b13bcd8a3a9e8fafab0151fc45af4c13d3a3b692908074e71bc9598fbf6a6c  ./sol-v10.css
 79498f0810a9b9e2186270f4bc5e16aa23db3914ecda20018e11a889b23fe7e5  ./teste/integrado.test.cjs

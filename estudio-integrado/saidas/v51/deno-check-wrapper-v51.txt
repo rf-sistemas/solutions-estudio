@@ -1,0 +1,3 @@
+# deno check do wrapper v5.1 (441004e) — tudo baixado do GitHub
+Check ../../home/user/solutions-estudio/estudio-integrado/canal-d4/implantacao/estudio-joana-v51/wrapper-estudio-joana-v51-hml.ts
+código de saída: 0

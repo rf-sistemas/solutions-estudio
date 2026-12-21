@@ -1,0 +1,63 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.x1M0Kf8oXr:55671 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (405099 bytes)
+✔ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (105.037939ms)
+✔ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (130.649856ms)
+✔ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (296.486187ms)
+✔ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (366.967824ms)
+✔ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (80.357825ms)
+✔ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (597.874152ms)
+✔ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (124.15223ms)
+✖ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (157.479508ms)
+✖ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (395.284645ms)
+✔ C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita E protocolo autorizado — e mesmo assim nada neste canal chama o Motor (29.195735ms)
+✔ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (86.035552ms)
+✖ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (1865.790546ms)
+✔ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (368.88967ms)
+✔ C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício (135.400195ms)
+✔ C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403) (185.858655ms)
+✔ C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente (562.584983ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 13
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13905.895083
+
+✖ failing tests:
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:148:1
+✖ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (157.479508ms)
+  Error: só o login próprio da Joana responde como coordenação
+      at confere (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/.alheios/joana-estudio-d4/mcp/joana-estudio.mjs:30:147)
+      at Object.estudio_responder (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/.alheios/joana-estudio-d4/mcp/joana-estudio.mjs:52:18)
+      at async TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:158:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:195:1
+✖ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (395.284645ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 409
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:210:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:237:1
+✖ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (1865.790546ms)
+  Error: só o login próprio da Joana responde como coordenação
+      at confere (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/.alheios/joana-estudio-d4/mcp/joana-estudio.mjs:30:147)
+      at Object.estudio_responder (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/.alheios/joana-estudio-d4/mcp/joana-estudio.mjs:52:18)
+      at async roteiro (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:247:5)
+      at async TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:259:14)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)

@@ -1,0 +1,226 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.8UWu9WHBBr:55672 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373030 bytes)
+✖ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (33.033632ms)
+✖ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (33.1586ms)
+✖ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (36.701352ms)
+✖ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (60.484525ms)
+✖ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (28.988101ms)
+✖ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (37.026855ms)
+✖ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (30.56661ms)
+✖ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (36.589598ms)
+✖ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (36.167967ms)
+✔ C10 [item 8] Joana é o destino padrão; Motor só com escolha explícita E protocolo autorizado — e mesmo assim nada neste canal chama o Motor (28.257814ms)
+✖ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (33.19672ms)
+✖ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (2012.319121ms)
+✖ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (158.83256ms)
+✖ C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício (94.066414ms)
+✖ C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403) (85.184007ms)
+✖ C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente (41.417031ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 1
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12096.502003
+
+✖ failing tests:
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:28:1
+✖ C01 [item 3] anfitrião: sem token 401, token falso 401, origem estranha 403, POST sem origem 403, pessoa desligada 403 (33.033632ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:34:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:40:1
+✖ C02 [item 3/8] anfitrião: só /estudio/v1 (o Motor é 404), só GET/POST, POST só JSON, corpo grande 413, pessoa nunca vem do corpo (33.1586ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 422
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:47:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:55:1
+✖ C03 [itens 2, 5, 6, 7] fila do D8 → cliente verdadeiro do D4: sem internet guarda; volta e envia UM pedido com protocolo DEM do projeto (36.701352ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:63:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:72:1
+✖ C04 [item 7] mesma chave reenviada (recarga no meio do envio) e DUAS ABAS ao mesmo tempo = um pedido só (60.484525ms)
+  TypeError: Cannot read properties of undefined (reading 'chave')
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:78:53)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:90:1
+✖ C05 [item 7] recusa definitiva NUNCA vira confirmação: sai da fila como recusada (texto curto, sem cadastro); 5xx fica na fila (28.988101ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 403
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:100:61)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:109:1
+✖ C06 [item 4] anexos do D6 (sol.anexos-d6/1 @a5df514): original + marcada + áudio pela fila; o servidor guarda os MESMOS bytes (SHA-256) (37.026855ms)
+  TypeError: Cannot read properties of undefined (reading 'resposta')
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:121:22)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:134:1
+✖ C07 [item 4/7] anexo alterado no aparelho não sobe e nada é confirmado (409 do adaptador do D4); anexo sumido = recusa clara (30.56661ms)
+  TypeError: Cannot read properties of undefined (reading 'resposta')
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:141:20)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:148:1
+✖ C08 [itens 5, 9] PERCURSO COMPLETO no projeto teste: pedido → Joana responde → vínculo AGD → Maestro → impedimento → entrega → revisão pede correção → correção → nova entrega → revisão aprova (36.589598ms)
+  TypeError: Cannot read properties of undefined (reading 'resposta')
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:152:25)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:195:1
+✖ C09 [item 5] isolamento: outra pessoa não lê nem escreve no protocolo; vínculo só do próprio solicitante; trabalho fora do formato recusado (36.167967ms)
+  TypeError: Cannot read properties of undefined (reading 'resposta')
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:199:25)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:224:1
+✖ C11 [G-8] contrato do canal no D8 atualizado: estudio.joana/2 2.2.0 + banco v4; sem 'ao_vivo'; toda situação do D4 tem estado e rótulo na tela (33.19672ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'indisponivel'
+  - 'assincrono'
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:232:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'indisponivel',
+    expected: 'assincrono',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:237:1
+✖ C12 equivalência: o mesmo percurso no PGlite (banco da prévia no navegador) dá as mesmas respostas e situações que no Postgres 16 (2012.319121ms)
+  TypeError: Cannot read properties of undefined (reading 'resposta')
+      at roteiro (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:244:42)
+      at async TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:259:14)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:264:1
+✖ C13 [item 3] rota autenticada por HTTP de verdade (servidor do laboratório, 127.0.0.1, Postgres 16 descartável): login, Origin, Bearer, Motor inexistente (158.83256ms)
+  AssertionError [ERR_ASSERTION]: {"erro":"não foi possível conferir o cadastro (banco fora do contrato estudio_joana/4); nada foi feito"}
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:281:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:291:1
+✖ C14 [D4 v4 / B-1] chave do laboratório = passkey FICTÍCIA de teste do D4 @9835cf8; a CHAVE_RENATO real nunca aceita o cadastro fictício (94.066414ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 403
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:300:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:304:1
+✖ C15 [D4 v4 / B-1, item 3] rota sem a conferência do cadastro = 503 (falha fechada); linha de cadastro gravada por fora suspende SÓ aquela pessoa (403) (85.184007ms)
+  AssertionError [ERR_ASSERTION]: {"ok":false,"status":503,"erro":"não foi possível conferir o cadastro (banco fora do contrato estudio_joana/4); nada foi feito"}
+  
+  503 !== 403
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:317:81)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/teste/canal-d4.test.mjs:322:1
+✖ C16 [passo 5 do D4] entrada da função estudio-joana (NÃO implantada) com um Supabase SIMULADO: fumaça 200/403/503, CORS só do Estúdio, Storage por dono, Motor inexistente (41.417031ms)
+  AssertionError [ERR_ASSERTION]: {"erro":"não foi possível conferir o cadastro (banco fora do contrato estudio_joana/4); nada foi feito"}
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/teste/canal-d4.test.mjs:340:71)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
