@@ -37,6 +37,7 @@ export const CODIGOS = {
 export function lerLinhas(texto) {
   const tentar = (t) => { try { return JSON.parse(t); } catch { return undefined; } };
   let v = tentar(texto);
+  if (v && !Array.isArray(v) && Array.isArray(v.result)) return v.result;                    // query_logs: {"result":[…]}
   if (v && !Array.isArray(v) && typeof v.result === "string") v = v.result;
   if (Array.isArray(v)) return v;
   const s = typeof v === "string" ? v : texto, i = s.indexOf("[{"), j = s.lastIndexOf("}]");

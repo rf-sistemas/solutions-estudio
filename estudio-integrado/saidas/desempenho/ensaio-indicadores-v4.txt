@@ -1,0 +1,23 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.I1pLcJc8tk:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373044 bytes)
+psql:<stdin>:4: NOTICE:  schema "prova_eventos" already exists, skipping
+psql:<stdin>:8: NOTICE:  relation "assinaturas" already exists, skipping
+psql:<stdin>:12: NOTICE:  relation "envios" already exists, skipping
+psql:<stdin>:13: NOTICE:  relation "registro" already exists, skipping
+== D4 banco/MCP @9835cf8 · D1 SQL v0.2 @f3e6a01: md5 ada73bd4be94ab383e4a793b8d04e4e2 · recebimento: ausente
+banco do D4: v4
+✔ X0 preparação: login MCP da Joana (papel joana) e assinatura do evento do D1 (90.838545ms)
+✔ X1 resposta única: M1, M2 e M3 medidos; M3 = a resposta; sem intermediária nem duplicidade (715.805329ms)
+✔ X2 'recebido' antes da definitiva (sem responde_a): M3 = a ÚLTIMA (definitiva), a de recebimento vira intermediária (1040.371448ms)
+✔ X3 marca de resposta parcial (dados.parcial, convenção proposta): ignorada no M3 mesmo sendo a última (983.680798ms)
+✔ X4 v5.2: com responde_a, o 'recebido' BLOQUEIA a definitiva (ja_respondida) — na v4 grava as duas (976.824298ms)
+✔ X5 resposta repetida, confirmação tardia e leituras redundantes aparecem como achados (1286.24201ms)
+✔ X6 M4 e a tela a partir dos logs: 1ª leitura depois da definitiva, intervalo da tela, desde=0 e 4 HTTP por ferramenta (90.951876ms)
+✔ X7 só leitura: rodar indicadores.sql não muda nenhuma tabela (223.531902ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5558.69064

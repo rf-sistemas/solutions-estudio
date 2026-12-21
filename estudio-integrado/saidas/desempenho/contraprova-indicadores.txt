@@ -1,0 +1,4 @@
+== contraprova: M3 = PRIMEIRA resposta (conta o 'recebido' como definitiva)
+ℹ fail 1
+ℹ pass 7
+✖ X2 'recebido' antes da definitiva (sem responde_a): M3 = a ÚLTIMA (definitiva), a de recebimento vira int
