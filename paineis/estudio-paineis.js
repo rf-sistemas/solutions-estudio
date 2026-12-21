@@ -80,7 +80,7 @@
     if (s && typeof s.semdev === "boolean") { body().classList.toggle("semdev", s.semdev); ls.pôr("sol_semdev", s.semdev); }
     if (s && typeof s.recolhido === "boolean") { body().classList.toggle("recolhido", s.recolhido); ls.pôr("sol_recolhido", s.recolhido); }
   }
-  const visiveis = () => ({ lado: !!el.lado() && !estado.oculto.lado, conv: !!el.conv() && !estado.oculto.conv,
+  const visiveis = () => ({ lado: !!el.lado() && !estado.oculto.lado, conv: el.conv() ? !estado.oculto.conv : !!doc.querySelector("#conteudo > .vista"),   // telas de gestão (sem .chatcol) também são área central
     dev: !!el.dev() && !tem("semdev"), recolhido: tem("recolhido"), max: estado.max ? (estado.max === "dev" ? !!el.dev() : estado.max === "conv" ? !!el.conv() : true) : false });
 
   function aplicar() {

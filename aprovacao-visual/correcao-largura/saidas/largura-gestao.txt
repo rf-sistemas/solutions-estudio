@@ -1,0 +1,81 @@
+TAP version 13
+# \# dell-notebook antes {"painel":0,"projetos":0,"conversas":0,"ias":0,"dev":0,"auditoria":0,"testes":0,"aprovacoes":0,"infra":0,"equipe":0,"custos":0,"config":0} depois {"painel":1016,"projetos":1016,"conversas":1016,"ias":1016,"dev":1016,"auditoria":1016,"testes":1016,"aprovacoes":1016,"infra":1016,"equipe":1016,"custos":1016,"config":1016}
+# Subtest: L-dell-notebook: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+ok 1 - L-dell-notebook: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+  ---
+  duration_ms: 7951.319699
+  type: 'test'
+  ...
+# Subtest: C-dell-notebook: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+ok 2 - C-dell-notebook: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+  ---
+  duration_ms: 2353.230963
+  type: 'test'
+  ...
+# \# galaxy-tab-paisagem antes {"painel":0,"projetos":0,"conversas":0,"ias":0,"dev":0,"auditoria":0,"testes":0,"aprovacoes":0,"infra":0,"equipe":0,"custos":0,"config":0} depois {"painel":874,"projetos":874,"conversas":874,"ias":874,"dev":874,"auditoria":874,"testes":874,"aprovacoes":874,"infra":874,"equipe":874,"custos":874,"config":874}
+# Subtest: L-galaxy-tab-paisagem: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+ok 3 - L-galaxy-tab-paisagem: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+  ---
+  duration_ms: 7701.787222
+  type: 'test'
+  ...
+# Subtest: C-galaxy-tab-paisagem: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+ok 4 - C-galaxy-tab-paisagem: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+  ---
+  duration_ms: 2320.536544
+  type: 'test'
+  ...
+# \# tela-1920 antes {"painel":0,"projetos":0,"conversas":0,"ias":0,"dev":0,"auditoria":0,"testes":0,"aprovacoes":0,"infra":0,"equipe":0,"custos":0,"config":0} depois {"painel":1656,"projetos":1656,"conversas":1656,"ias":1656,"dev":1656,"auditoria":1656,"testes":1656,"aprovacoes":1656,"infra":1656,"equipe":1656,"custos":1656,"config":1656}
+# Subtest: L-tela-1920: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+ok 5 - L-tela-1920: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+  ---
+  duration_ms: 7686.128631
+  type: 'test'
+  ...
+# Subtest: C-tela-1920: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+ok 6 - C-tela-1920: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+  ---
+  duration_ms: 2335.886729
+  type: 'test'
+  ...
+# \# dell-tablet antes {"painel":0,"projetos":0,"conversas":0,"ias":0,"dev":0,"auditoria":0,"testes":0,"aprovacoes":0,"infra":0,"equipe":0,"custos":0,"config":0} depois {"painel":728,"projetos":728,"conversas":728,"ias":728,"dev":728,"auditoria":728,"testes":728,"aprovacoes":728,"infra":728,"equipe":728,"custos":728,"config":728}
+# Subtest: L-dell-tablet: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+ok 7 - L-dell-tablet: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+  ---
+  duration_ms: 7646.033099
+  type: 'test'
+  ...
+# Subtest: C-dell-tablet: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+ok 8 - C-dell-tablet: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+  ---
+  duration_ms: 2296.441767
+  type: 'test'
+  ...
+# \# galaxy-tab-retrato antes {"painel":712,"projetos":712,"conversas":712,"ias":712,"dev":712,"auditoria":712,"testes":712,"aprovacoes":712,"infra":712,"equipe":712,"custos":712,"config":712} depois {"painel":712,"projetos":712,"conversas":712,"ias":712,"dev":712,"auditoria":712,"testes":712,"aprovacoes":712,"infra":712,"equipe":712,"custos":712,"config":712}
+# Subtest: L-galaxy-tab-retrato: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+ok 9 - L-galaxy-tab-retrato: todas as telas de gestão com largura útil; antes da correção, em tela ≥ 761 px, ficavam com 0
+  ---
+  duration_ms: 7654.172582
+  type: 'test'
+  ...
+# Subtest: C-galaxy-tab-retrato: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+ok 10 - C-galaxy-tab-retrato: a tela de conversa (projeto aberto) fica exatamente igual com e sem a correção
+  ---
+  duration_ms: 2285.791365
+  type: 'test'
+  ...
+# Subtest: I-imagens: Painel geral no Dell e no Galaxy Tab deitado, antes e depois
+ok 11 - I-imagens: Painel geral no Dell e no Galaxy Tab deitado, antes e depois # SKIP
+  ---
+  duration_ms: 0.189014
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 50714.388328

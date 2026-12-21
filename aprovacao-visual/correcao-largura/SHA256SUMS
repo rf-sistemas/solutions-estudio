@@ -1,0 +1,9 @@
+a2e0d92615f72ffed0178ed44808ae979bf98c953bae5d58da963b22a2a09d64  ./LEIA-ME.md
+fb4328d9013753b5ebc9ead22714935f2bc4f84a34ce360dbddf17894f873f0e  ./correcao-largura-gestao.patch
+eb194a571f4e06ce352ba2380d1f5d8916a6ba47d1425c78bb7450ceea53572b  ./saidas/dell-notebook-painel-antes.png
+08fa4d6c67b286941b3586f027ad88434b5d9fa4ea41f51c53ec71d8f0b46e59  ./saidas/dell-notebook-painel-depois.png
+37ef3fe5fa1aa725ad90c5dc6b21b4a2f22141f15306e362305e05ee06bb47e5  ./saidas/galaxy-tab-paisagem-painel-antes.png
+8c71a73abce85aa9a13b4bff337ed2ff07bc38383ba6385cf7ca0e6773673424  ./saidas/galaxy-tab-paisagem-painel-depois.png
+a5a1247fa88cc0810270a344691afedd36d5e6234413008d842f634f81bdecca  ./saidas/largura-gestao.txt
+ca610d5c4d1ca3107fa734e59d23f5d1169a70b2cdda1af5a49a447a916da0f2  ./saidas/suites-d7.txt
+bf1dd071e77fb98c58e5d3cb5be33207db009ac5f118373b4903f973e5ed0651  ./teste/largura-gestao.test.mjs

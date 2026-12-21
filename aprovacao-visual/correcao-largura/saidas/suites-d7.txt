@@ -1,0 +1,4 @@
+testes/paineis/paineis.test.mjs # pass 14 # fail 0 
+testes/modos/modos.test.mjs # pass 10 # fail 0 
+testes/integracao-visual/integracao.test.mjs # pass 7 # fail 0 
+testes/etapa7/preparacao.test.mjs # pass 6 # fail 0 
