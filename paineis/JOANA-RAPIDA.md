@@ -132,3 +132,23 @@ Teste: V-01 em testes/joana-rapida/previa.test.mjs.
   - as rotas de histórico precisam entregar `autor_nome`;
   - a consulta REST precisa ser atualizada quando a coluna existir.
 - **Testes:** V-02 na prévia; J-04 e o F-1 do parecer ajustados ao novo cabeçalho.
+
+## PR 19 · ajuste final da conversa e painel de monitoramento (Renato via Joana, 21/12 22:08Z)
+Três commits, nesta ordem:
+1. **Conversa 1.0.2 do D5**, aplicada sem alteração (solutions-tests `ba608ec`, `integracao-d7/conversa-1.0.2-sobre-pr19.patch`). Corrige P19-1 (cada resposta definitiva com a própria bolha), P19-2 (rolagem) e P19-3 (leitura rápida por mais 30 s). O D7 não mexe no componente.
+2. **Painel "Comunicação da Joana" do D6** (`claude/d6-monitoramento-joana` `82309e9`): a pasta `aprovacao-visual/comunicacao/` byte a byte (SHA256SUMS confere) e a linha do patch no index.html. Testes do D6 sobre este ramo: 51/51.
+3. **Joana rápida 1.2.0** (D7):
+   - **Conversa limpa**, ligada por `data-conversa-limpa="1"` na linha de `estudio-joana-rapida.js`. É só CSS sobre o que o D5 desenha. Saem da conversa: o quadro de acompanhamento, o cronômetro e os tempos, os passos técnicos, o protocolo e o "Estado desconhecido" da caixa de envio. Ficam: nomes e símbolo, cores aprovadas, "Joana está digitando…" só com evidência (análise ou trecho gravado pela Joana; o recebimento técnico não conta), "Sem conexão com a Joana · Tentar agora" e "Não enviada · Reenviar agora".
+   - **Medições** continuam todas (sessionStorage `sol_medicao_joana_v1` e o evento `estudio:joana-medida`) e aparecem no painel do D6, que separa servidor e tela.
+   - **C-5 do D8 / P19-5 do D5**: cada mensagem tem a sua resposta e a sua medição. O vínculo segue as regras do D6: `responde_a` → `acompanhamento.resposta` (só se uma mensagem aponta) → ordem (só uma mensagem à espera). Fora disso, nenhuma resposta é atribuída e não há medição. O momento em que cada resposta ficou visível é guardado por resposta, então a medição fica certa mesmo fora de ordem.
+   - Voltar ao visual anterior: tirar `data-conversa-limpa="1"`. Tirar o painel: tirar a linha do D6.
+
+Testes: `node --test --test-concurrency=1 testes/joana-rapida/conversa-limpa.test.mjs` (L-01..L-05; `FOTOS=<pasta>` grava os PNGs).
+
+Dependências do backend (não são do D7):
+- D4: projetar `responde_a` na resposta em `_para_tela`. Sem ele, duas mensagens seguidas no HML de hoje (D4 v4) ficam "vínculo não comprovado" e não são medidas.
+- D1: gravar `responde_a = seq` na resposta (C-1/C-3 do D8). D4: C-3b (a resposta fecha só a própria mensagem).
+- Autoria no histórico: `autor_nome`/`autor_id` em `public.mensagens` e nas rotas de histórico (já informado).
+- Histórico único entre Galaxy Tab e Dell: a medição fica no aparelho; unificar exige gravar a medição no servidor (limite já descrito pelo D6).
+
+Achado para o D5 (P19-8): ao recarregar a página, a linha "Não enviada · Reenviar agora" é desenhada antes de o Estúdio redesenhar o fio e some. O texto continua na caixa e "Enviar à Joana" reenvia sem duplicar. A C-7 do D8 (reenvio automático, `c4fa4e3`) ainda não foi trazida: não estava nesta ordem.

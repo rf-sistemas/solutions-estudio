@@ -50,7 +50,7 @@ test("J-02 com o canal ligado: o registro do D8 na conversa abre o cartão; esta
     await p.evaluate(() => { window.joanaAqui = () => true; document.querySelector('#listaProj [data-p="mr"]').click(); });
     await p.waitForTimeout(400);
     await p.evaluate((x) => bolha("motor", "Registrado para a Joana com o protocolo " + x + ". Ela responde por aqui; nada foi enviado ao Motor."), prot);
-    try { await p.waitForSelector(`.ec-cartao[data-protocolo="${prot}"].ec-concluida`, { timeout: 6000 }); } catch (e) { throw new Error("diag: " + JSON.stringify(await p.evaluate(() => [EstudioConversa.rastros(), [...document.querySelectorAll(".ec-cartao")].map((c) => c.className + " " + c.textContent.slice(0, 160)), document.getElementById("fio").innerText.slice(-160)])) + " metodos=" + metodos.join(",")); }
+    try { await p.waitForSelector(`.ec-cartao[data-protocolo="${prot}"].ec-concluida`, { state: "attached", timeout: 6000 })   /* 1.2.0: o cartão existe, oculto pela conversa limpa */; } catch (e) { throw new Error("diag: " + JSON.stringify(await p.evaluate(() => [EstudioConversa.rastros(), [...document.querySelectorAll(".ec-cartao")].map((c) => c.className + " " + c.textContent.slice(0, 160)), document.getElementById("fio").innerText.slice(-160)])) + " metodos=" + metodos.join(",")); }
     assert.match(await p.textContent(`.ec-cartao[data-protocolo="${prot}"] .ec-tempo`), /Respondida em 1[01] s · dentro da meta/);
     await p.waitForTimeout(1200);
     assert.equal(await p.textContent(".ec-bolha .corpo"), "Combinado.");

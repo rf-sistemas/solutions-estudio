@@ -20,13 +20,24 @@
  *  - resposta visível: o cartão do D5 em "Resposta concluída" e a bolha da resposta com o texto inteiro desenhado e dentro da área visível.
  *  - O resultado aparece embaixo da bolha da resposta e fica em sessionStorage (sol_medicao_joana_v1; some ao fechar a aba e ao Sair).
  *
+ * 1.2.0 (21/12 22:08Z, padrão visual aprovado pelo Renato):
+ *  - Conversa limpa (data-conversa-limpa="1" na linha deste script): sem o quadro de acompanhamento do D5, sem cronômetro nem tempos, sem
+ *    passos técnicos, sem "Estado desconhecido" da rotina na caixa de envio. Ficam: nomes e símbolo, cores, falhas com "Tentar agora" e
+ *    "Reenviar agora", e "Joana está digitando…" SÓ com evidência (o próprio estado do D5: análise ou trecho gravado pela Joana).
+ *    É só CSS sobre o que o D5 desenha (o componente não muda). Os números continuam medidos e vão ao painel "Comunicação da Joana" (D6).
+ *  - C-5 do D8 / P19-5 do D5: cada mensagem tem a SUA resposta e a SUA medição, inclusive fora de ordem. O vínculo segue as regras do D6:
+ *    responde_a da resposta → acompanhamento.resposta da mensagem (se só ela aponta) → ordem (só havia esta mensagem à espera) →
+ *    senão "incerto": nenhuma resposta é atribuída e não há medição (não inventa). O momento em que cada resposta ficou inteira e visível
+ *    é guardado por resposta, então a medição sai certa mesmo quando o vínculo só se comprova depois.
+ *
  * Só leitura: não grava no banco, não chama o Motor, não escreve na caixa de texto, não fala pela Joana.
  * Desligar: tirar a linha deste script (a conversa do D5 volta à leitura incremental da rota do D4).
  */
 (function () {
   "use strict";
   if (window.EstudioJoanaRapida) return;
-  const VERSAO = "1.1.0";
+  const VERSAO = "1.2.0";
+  const SCRIPT = document.currentScript;
   const SDK = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
     integrity: "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" };   // o mesmo do conta.js (teste JR-01)
   const TABELA = { schema: "joana_memoria", table: "rascunhos" };
@@ -144,7 +155,7 @@
         const ev = await lerCadeia(m.protocolo), reg = canais.get(m.protocolo);
         if (reg && reg.aoChegar && ev.length) reg.aoChegar(ev);
         identificar(m, ev);
-        if (m.seq_resposta != null && !reg) m.fim = true;   // sem o componente do D5: a resposta já está na cadeia; a medição continua na tela
+        if (m.seq_resposta != null && !reg) m.fim = true;   // (a medição na tela só fecha com o vínculo comprovado: vigiar)   // sem o componente do D5: a resposta já está na cadeia; a medição continua na tela
       } catch (_) {}
       if (m.seq_resposta == null) setTimeout(passo, dt < 20000 ? 1000 : 2000);
     };
@@ -172,14 +183,46 @@
   function ligarSeq(prot, seq) {
     const p = pendentesDe(prot).filter((m) => m.seq_mensagem == null && seq > m.seq_base); if (p.length) p[p.length - 1].seq_mensagem = seq;
   }
-  /** pela cadeia do D4: qual é a mensagem deste envio (mesmo texto, depois da base) e qual resposta definitiva é dela */
+  const minha = (e) => e && (e.tipo === "pedido" || e.tipo === "mensagem_solicitante");
+  // resposta definitiva: a mesma regra do D5 (recebimento, trecho, análise e parcial da Central não são resposta)
+  const natDe = (e) => (e && (e.natureza || (e.dados && e.dados.natureza))) || "";
+  const parcial = (e) => (window.EstudioDia && EstudioDia.parcial ? EstudioDia.parcial(e) : e.parcial === true || natDe(e) === "recebimento" || !!(e.dados && e.dados.parcial === true));
+  const definitiva = (e) => !!e && e.tipo === "resposta_joana" && e.autor === "joana" && !parcial(e) && !["trecho", "analise"].includes(natDe(e));
+  const seqOk = (v) => (v != null && v !== "" && Number.isInteger(Number(v)) ? Number(v) : null);
+  /** C-5: cada mensagem com a sua resposta (regras do D6 1.1.0, aprovacao-visual/comunicacao/comunicacao-core.js parear) → Map seq da mensagem → { r, vinculo } */
+  function parear(ev) {
+    const lista = [...new Map((ev || []).filter((e) => e && Number.isFinite(Number(e.seq))).map((e) => [Number(e.seq), e])).values()].sort((a, b) => a.seq - b.seq);
+    const msgs = lista.filter(minha), resp = lista.filter((e) => e.tipo === "resposta_joana" && definitiva(e));
+    const pares = new Map(), dona = new Map();
+    const ligar = (m, r, vinculo) => { pares.set(m.seq, { r: r.seq, vinculo }); dona.set(r.seq, m.seq); };
+    for (const r of resp) {   // 1) a resposta diz qual mensagem responde
+      const ra = seqOk(r.responde_a ?? (r.dados || {}).responde_a); if (ra === null) continue;
+      const m = msgs.find((x) => x.seq === ra && x.seq < r.seq);
+      if (!m) dona.set(r.seq, null); else if (!pares.has(m.seq)) ligar(m, r, "responde_a"); else dona.set(r.seq, m.seq);
+    }
+    const apontam = new Map();   // 2) acompanhamento.resposta da mensagem, quando só ela aponta essa resposta
+    for (const m of msgs) { const a = seqOk((m.acompanhamento || {}).resposta), r = a === null ? null : resp.find((x) => x.seq === a && x.seq > m.seq); if (r && !pares.has(m.seq)) apontam.set(r.seq, [...(apontam.get(r.seq) || []), { m, r }]); }
+    for (const l of apontam.values()) if (l.length === 1 && !dona.has(l[0].r.seq)) ligar(l[0].m, l[0].r, "acompanhamento");
+    let bloco = [], fila = [];   // 3) ordem: só quando havia UMA mensagem à espera; duas ou mais → incerto (nenhuma recebe)
+    const fechar = () => { if (bloco.length === 1 && fila.length) ligar(bloco[0], fila[0], "ordem"); bloco = []; fila = []; };
+    for (const e of lista) {
+      if (minha(e)) { if (fila.length) fechar(); if (!pares.has(e.seq) && (e.acompanhamento || {}).estado !== "tratada") bloco.push(e); }
+      else if (resp.includes(e) && !dona.has(e.seq) && bloco.length) fila.push(e);
+    }
+    if (fila.length) fechar();
+    return pares;
+  }
+  /** pela cadeia do D4: qual é a mensagem deste envio (mesmo texto, depois da base) e qual resposta definitiva é comprovadamente dela */
   function identificar(m, ev) {
-    const minhas = ev.filter((e) => (e.tipo === "pedido" || e.tipo === "mensagem_solicitante") && e.seq > m.seq_base);
-    if (m.seq_mensagem == null) { const x = minhas.filter((e) => String(e.texto || "").trim() === m.texto).pop() || (minhas.length === 1 ? minhas[0] : null); if (x) m.seq_mensagem = x.seq; }
+    const minhas = ev.filter((e) => minha(e) && e.seq > m.seq_base);
+    if (m.seq_mensagem == null) {
+      const outras = new Set([...medidas.values()].filter((x) => x !== m && x.protocolo === m.protocolo && x.seq_mensagem != null).map((x) => x.seq_mensagem));
+      const livres = minhas.filter((e) => !outras.has(e.seq));
+      const x = livres.filter((e) => String(e.texto || "").trim() === m.texto)[0] || (livres.length === 1 ? livres[0] : null); if (x) m.seq_mensagem = x.seq;
+    }
     if (m.seq_mensagem == null || !window.EstudioConversa) return;
-    const ate = ev.filter((e) => e.seq <= m.seq_mensagem || !(e.tipo === "pedido" || e.tipo === "mensagem_solicitante"));   // não deixa a próxima mensagem "roubar" a resposta
-    const st = EstudioConversa.estadoDe(ate);
-    if (st.final && st.mensagem && st.mensagem.seq === m.seq_mensagem) m.seq_resposta = st.final.seq;
+    const p = parear(ev).get(m.seq_mensagem);
+    if (p) { m.seq_resposta = p.r; m.vinculo = p.vinculo; } else if (ev.some((e) => e.seq > m.seq_mensagem && e.tipo === "resposta_joana" && definitiva(e))) m.vinculo = "incerto";
   }
   function visivel(el) {
     if (!el || !el.isConnected) return false;
@@ -209,30 +252,31 @@
     const t = rotulo(m); if (s.textContent !== t) s.textContent = t;
     s.dataset.ms = String(Math.round(m.resposta_visivel_ms)); s.dataset.protocolo = m.protocolo; s.dataset.seq = String(m.seq_resposta ?? "");
   }
+  const vistas = new Map();   // "protocolo#seq" → momento em que a resposta definitiva ficou inteira e visível (performance.now())
   function vigiar() {
     for (const m of medidas.values()) {
       if (m.fim && m.resposta_visivel_ms != null) { const x = bolhasDe(m.protocolo).find((x) => x.ids.includes(m.seq_resposta)); if (x) marcar(x.b, m); continue; }
       if (m.resposta_visivel_ms != null) continue;
       const minimo = m.seq_mensagem != null ? m.seq_mensagem : m.seq_base;
-      const dela = bolhasDe(m.protocolo).filter((x) => x.ids.some((s) => s > minimo));
-      for (const { b, ids } of dela) {
+      for (const { b, ids } of bolhasDe(m.protocolo).filter((x) => x.ids.some((s) => s > minimo))) {
         if (!visivel(b)) continue;
         const corpo = b.querySelector(".corpo"), texto = corpo ? corpo.textContent || "" : "";
         const escrevendo = b.classList.contains("ec-escrevendo");
-        if (m.primeiro_trecho_ms == null && escrevendo && texto.length) m.primeiro_trecho_ms = agoraMs() - m.t0;
+        if (m.primeiro_trecho_ms == null && escrevendo && texto.length && pendentesDe(m.protocolo).length === 1) m.primeiro_trecho_ms = agoraMs() - m.t0;
         const inteira = !!corpo && (!corpo.dataset.alvo || corpo.dataset.alvo === texto) && texto.length > 0;
-        // definitiva: seq inteiro (evento da cadeia do D4) depois da mensagem deste envio; a do D5 já não está "escrevendo" e está inteira
-        const seqDef = ids.filter((s) => Number.isInteger(s) && s > minimo && (m.seq_resposta == null || s === m.seq_resposta));
-        if (!seqDef.length || escrevendo || !inteira) continue;
-        if (m.seq_mensagem == null && m.seq_resposta == null) continue;   // sem saber qual mensagem é esta, não mede (não inventa)
-        m.seq_resposta = m.seq_resposta ?? Math.min(...seqDef);
-        m.resposta_visivel_ms = agoraMs() - m.t0; m.resposta_em = new Date().toISOString(); m.fim = true;
-        const reg = canais.get(m.protocolo); m.via = reg && reg.estado === "subscribed" && reg.ultima_linha_em ? "realtime" : "leitura da rota";
-        m.dentro_da_meta = m.resposta_visivel_ms <= META_MS;
-        const { t0, texto: _t, ...salvo } = m; guardar(salvo); marcar(b, m);
-        document.dispatchEvent(new CustomEvent("estudio:joana-medida", { detail: salvo }));
-        break;
+        if (escrevendo || !inteira) continue;
+        // definitiva: seq inteiro (evento da cadeia do D4); guarda QUANDO ficou visível, mesmo antes de saber de qual mensagem é
+        for (const s of ids) if (Number.isInteger(s) && s > minimo && !vistas.has(m.protocolo + "#" + s)) vistas.set(m.protocolo + "#" + s, { t: agoraMs(), em: new Date().toISOString() });
       }
+      // C-5: só mede com o vínculo comprovado desta mensagem (responde_a, acompanhamento ou ordem com uma mensagem só à espera)
+      const v = m.seq_resposta != null ? vistas.get(m.protocolo + "#" + m.seq_resposta) : null;
+      if (!v) continue;
+      m.resposta_visivel_ms = Math.max(0, v.t - m.t0); m.resposta_em = v.em; m.fim = true;
+      const reg = canais.get(m.protocolo); m.via = reg && reg.estado === "subscribed" && reg.ultima_linha_em ? "realtime" : "leitura da rota";
+      m.dentro_da_meta = m.resposta_visivel_ms <= META_MS;
+      const { t0, texto: _t, ...salvo } = m; guardar(salvo);
+      const x = bolhasDe(m.protocolo).find((x) => x.ids.includes(m.seq_resposta)); if (x) marcar(x.b, m);
+      document.dispatchEvent(new CustomEvent("estudio:joana-medida", { detail: salvo }));
     }
   }
   function aoMudarFio(muts) {
@@ -247,12 +291,27 @@
       medidas.set(m.id, m); vigiarEnvio(m);
     }
   }
+  /* conversa limpa (1.2.0): só CSS sobre o cartão do D5 e o estado da caixa de envio; a medição continua e vai ao painel do D6 */
+  const limpa = () => g(() => SCRIPT.dataset.conversaLimpa === "1", false);
+  const L = "body.ejr-limpa ";
+  const LIMPA = [
+    L + ".ejr-medida{display:none!important}",                                            // cronômetro e tempos: só no painel do D6
+    L + "#fio .ec-cartao:not(:has(.ec-falha)):not(.ec-analisando):not(.ec-escrevendo){display:none!important}",   // quadro de acompanhamento
+    L + "#fio .ec-cartao>:not(.ec-falha){display:none!important}",                       // passos, protocolo, tempo, nota técnica, coordenação
+    L + "#fio .ec-cartao:not(:has(.ec-falha)){order:1;align-self:flex-start;background:none;border:0;box-shadow:none;padding:0 4px;margin:-6px 0 0;max-width:none}",
+    L + "#fio .ec-cartao.ec-analisando:not(:has(.ec-falha))::before," + L + "#fio .ec-cartao.ec-escrevendo:not(:has(.ec-falha))::before{content:\"Joana está digitando…\";font-size:13px;font-style:italic;color:var(--cinza2,#5b6b8c)}",
+    L + "#fio .ec-cartao:has(.ec-falha){background:none;border:0;box-shadow:none;padding:0;margin:-6px 0 0 auto}",
+    L + "#fio .ec-cartao .ec-falha{margin-top:0}",
+    L + "#fio .ec-bolha.ec-escrevendo .q::after{content:none}",                           // o aviso de digitação é um só
+    L + "#edEstado .ed-desconhecido{display:none!important}",                             // "Estado desconhecido" da rotina
+  ].join("");
   let ligado = false, obs = null, laco = null;
   function iniciarMedicao() {
     if (ligado) return; ligado = true;
     const css = document.createElement("style");
-    css.textContent = ".ejr-medida{display:block;margin-top:6px;font-size:12px;color:var(--cinza2,#5b6b8c);font-weight:600}";
+    css.textContent = ".ejr-medida{display:block;margin-top:6px;font-size:12px;color:var(--cinza2,#5b6b8c);font-weight:600}" + (limpa() ? LIMPA : "");
     document.head.appendChild(css);
+    if (limpa()) document.body.classList.add("ejr-limpa");
     document.addEventListener("pointerdown", (e) => { if (e.target && e.target.closest && e.target.closest("#btEnv")) aoTocar(); }, true);
     document.addEventListener("click", (e) => { if (e.target && e.target.closest && e.target.closest("#btEnv")) aoTocar(); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && e.target && e.target.id === "txt") aoTocar(); }, true);
@@ -265,6 +324,6 @@
   window.EstudioJoanaRapida = {
     VERSAO, SDK, TABELA, eventosDaLinha, assinar, limpar,
     fontes: () => ({ assinar }),
-    medidas: () => ler(), canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })), META_MS,
+    medidas: () => ler(), parear, limpa, canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })), META_MS,
   };
 })();

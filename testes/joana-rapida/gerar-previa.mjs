@@ -18,7 +18,7 @@ const versao = (readFileSync(join(RAIZ, "index.html"), "utf8").match(/<meta name
 rmSync(saida, { recursive: true, force: true });
 execFileSync("node", [join(RAIZ, "paineis/gerar-previa.mjs"), "--pacote", saida], { stdio: "inherit" });
 // pastas que o Estúdio carrega sob demanda (monitoramento D1–D8, demandas, cliente do D4 usado pelo encaixe)
-for (const d of ["aprovacao-visual/acompanhamento", "aprovacao-visual/demandas", "joana-estudio-d4/nucleo", "joana-estudio-d4/adaptador"])
+for (const d of ["aprovacao-visual/acompanhamento", "aprovacao-visual/comunicacao", "aprovacao-visual/demandas", "joana-estudio-d4/nucleo", "joana-estudio-d4/adaptador"])
   if (existsSync(join(RAIZ, d))) cpSync(join(RAIZ, d), join(saida, d), { recursive: true, filter: (f) => !/\/(saidas|node_modules)(\/|$)/.test(f.slice(RAIZ.length)) });
 // o --pacote do D7 não copia todos os scripts que o index.html chama (CJ-3 do D5; não mexido para não quebrar as prévias do D5):
 // copia os que faltarem, sem mudar nada, para a prévia rodar como o index deste ramo
