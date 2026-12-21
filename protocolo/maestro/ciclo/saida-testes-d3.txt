@@ -1,0 +1,13 @@
+ok 1 - DS-A1 CORRIGIR abre correção; APROVADO vira aprovada pelo auditor; sem parecer vinculado, de outra ordem ou outro commit → em decisão
+ok 2 - DS-A2 cada reentrega abre uma auditoria NOVA, sobre o commit novo
+ok 3 - DS-A3 independência na cadeia: autores de qualquer rodada não auditam; quem auditou não corrige; auditoria do próprio autor → em decisão
+ok 4 - DS-A4 dependência só é liberada pelo encerramento (ou pela aprovação independente, se pedido) — nunca pela entrega
+ok 5 - DS-A5 estado entre ciclos: salvo em texto e recarregado; conclusão repetida não é reaplicada; demanda reenviada não reinicia; adulteração é recusada
+ok 6 - DS-A6 disponibilidade real e vigente: sem data, retrato velho ou janela vencida → ninguém livre
+ok 7 - DS-B1 sessão parada vira impedimento à Joana, o agente segue ocupado e a demanda não é reatribuída
+ok 8 - DS-B2 dependência inexistente, de si mesma ou circular: impedimento, e quem depende delas também trava; o resto segue
+ok 9 - DS-B3 sem papel no Registro não executa; tipo de ordem sem papel definido vira impedimento
+ok 10 - DS-B4 ordem impedida ≠ execução ativa: o agente fica livre para OUTRA demanda; a demanda da ordem impedida continua reservada
+# pass 10
+# fail 0
+# skipped 0

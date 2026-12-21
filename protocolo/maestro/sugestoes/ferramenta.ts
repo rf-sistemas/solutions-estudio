@@ -7,7 +7,7 @@ import { maestroSugestoes, ESTADOS, VERSAO } from "./sugestoes.mjs";
 import { distribuir } from "../distribuicao/distribuicao.mjs";
 import { DESENVOLVEDORES, ESPECIALIDADES } from "../distribuicao/cenarios.mjs";
 import { classificarFila, conferirDuplicidade } from "../../../autonomia-d4/fila/classificar.mjs";
-import { lerEntrega } from "../../../autonomia-d4/coordenacao/proximo-passo.mjs";
+import { lerEntrega, lerParecerVinculado } from "../../../autonomia-d4/coordenacao/proximo-passo.mjs";
 // Registro de Agentes do D7 @ da249c4 (sem cópia: importado do commit fixado)
 import * as coreD7 from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/da249c479969192347518d333b7796881b58aeb7/registro-agentes/registro-core.mjs";
 import rD1 from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/da249c479969192347518d333b7796881b58aeb7/registro-agentes/agentes/dev1-claude.json" with { type: "json" };
@@ -43,7 +43,7 @@ export function registrarMaestroSugestoes(reg: Reg, rpc: Rpc, z: any, carregarRe
         lido_em: { painel: lido, janela: lido, tarefas: lido, decisoes: lido },
         desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, demandas: [],
       };
-      const dep = { avaliarAcionamento: R?.avaliarAcionamento ?? (() => ({ acionavel: "desconhecido", canais: [] })), classificarFila, conferirDuplicidade, lerEntrega, distribuir };
+      const dep = { avaliarAcionamento: R?.avaliarAcionamento ?? (() => ({ acionavel: "desconhecido", canais: [] })), classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, distribuir };
       const r: any = maestroSugestoes(fontes, dep, new Date());   // sem textoLivre: projeção fechada
       const falhas = ["painel", "janela", "tarefas", "decisoes"].filter((_, i) => lidas[i].status === "rejected");
       if (!R) falhas.push("registro");

@@ -7,16 +7,17 @@
 import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
 import { conferirConclusao, linhaEntrega } from "./entrega.mjs";
 import { situacaoDaDemanda, encerrar } from "./ciclo.mjs";
+import { salvarEstado, carregarEstado } from "./estado.mjs";
 import { estadoDosAgentes } from "../sugestoes/sugestoes.mjs";
 import { distribuir } from "../distribuicao/distribuicao.mjs";
 import { simulado } from "../distribuicao/cenarios.mjs";
 import { classificarFila, conferirDuplicidade } from "../../../autonomia-d4/fila/classificar.mjs";
-import { lerEntrega, lerAuditar, proximoPasso, textoDaOrdem } from "../../../autonomia-d4/coordenacao/proximo-passo.mjs";
+import { lerEntrega, lerAuditar, lerParecerVinculado, proximoPasso, textoDaOrdem } from "../../../autonomia-d4/coordenacao/proximo-passo.mjs";
 
 const REG = process.env.REGISTRO;
 const { avaliarAcionamento } = await import(pathToFileURL(path.join(REG, "registro-agentes/registro-core.mjs")).href);
 const escopo = JSON.parse(fs.readFileSync(path.join(REG, "registro-agentes/escopo.json"), "utf8"));
-export const dep = { avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerAuditar, conferirConclusao, proximoPasso, distribuir };
+export const dep = { avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerAuditar, lerParecerVinculado, conferirConclusao, proximoPasso, distribuir };
 
 export const TAREFA = "TSK-20261221-CICLO1", D1 = "dev1-claude", D3 = "desenvolvedor-3";
 export const COMMIT_1 = "31e9626a8de5f0bfc85fff0bab2b8885f0b00425", COMMIT_2 = "e22bd687780451919f0b9817fd42856359318283";
@@ -43,53 +44,64 @@ const opc = () => ({ autoria, autenticidade });
 export const rodadas = [];
 const passo = (h) => dep.proximoPasso(painel(), TAREFA, new Date(H(h)), opc());
 const estados = (h) => Object.fromEntries(estadoDosAgentes(fontes(h), dep, new Date(H(h))).map((a) => [a.dev, a.estado]));
-const registrar = (h, titulo, extra = {}) => { const p = passo(h); rodadas.push({ h: H(h), titulo, etapa: p.etapa, acao: p.acao, motivo: p.motivo, demanda: situacaoDaDemanda(p), agentes: estados(h), ...extra }); return p; };
+// O MAESTRO em cada passo: o estado da rodada anterior é salvo em texto (JSON + sha256) e recarregado (DS-A5); só demandas novas entram
+export let estadoSalvo = null; export const maestroLog = [];
+const maestro = (h, conclusoes = [], decisoes = []) => {
+  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, escopo, lido_em: H(h),
+    estado: estadoSalvo ? carregarEstado(estadoSalvo) : null, demandas: estadoSalvo ? [] : [DEMANDA], conclusoes, decisoes }, dep, new Date(H(h)));
+  estadoSalvo = salvarEstado(r.estado);
+  const sit = Object.fromEntries(r.estado.demandas.map((d) => [d.id, d.situacao]));
+  maestroLog.push({ h: H(h), demanda: sit[DEMANDA.id], demandas: sit, sugestoes: r.sugestoes.map((x) => `${x.apelido}: ${x.demanda}`), andamento: r.andamento, impedimentos: r.impedimentos });
+  return r;
+};
+const conc = (o) => ({ ordem: o.codigo, para: o.para, tarefa: TAREFA, finalidade: (o.texto.match(/\[finalidade: ([^\]]+)\]/) || [])[1] ?? "execucao", detalhe: o.atividade.filter((a) => a.fase === "conclusao").pop().detalhe });
+const registrar = (h, titulo, extra = {}) => { const p = passo(h); rodadas.push({ h: H(h), titulo, etapa: p.etapa, acao: p.acao, motivo: p.motivo, demanda: situacaoDaDemanda(p), agentes: estados(h), maestro: maestroLog.at(-1), ...extra }); return p; };
 
 // 0 · demanda nova: o Maestro sugere quem executa
-const r0 = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, demandas: [DEMANDA], escopo }, dep, new Date(H(0)));
+const r0 = maestro(0);
 registrar(0, "demanda nova", { sugestoes: r0.sugestoes.map((s) => `${s.apelido}: ${s.demanda} (${s.motivo.join("; ")})`) });
 // 1 · Joana emite a execução (SIMULADO) e o D1 recebe
 const A = emitir(D1, "executar", `[finalidade: execucao] ${DEMANDA.titulo}`, 1);
-registrar(1.1, `Joana emitiu ${A.codigo} ao D1; D1 recebeu`);
+maestro(1.1); registrar(1.1, `Joana emitiu ${A.codigo} ao D1; D1 recebeu`);
 // 2 · D1 conclui com a linha ENTREGA (commit real) → Maestro reconhece e abre a auditoria; o D4 manda encaminhar ao D3
 const det1 = `Entrega da fase 1. Testes 15/15.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "claude/d1-maestro-distribuicao", commit: COMMIT_1 })}`;
 concluir(A, det1, 2);
-const rec1 = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, demandas: [DEMANDA], escopo,
-  conclusoes: [{ tarefa: TAREFA, finalidade: "execucao", para: D1, detalhe: det1 }] }, dep, new Date(H(2)));
+const rec1 = maestro(2, [conc(A)]);
 const p2 = registrar(2, `D1 concluiu ${A.codigo} com ENTREGA`, { reconhecimento: conferirConclusao(det1, dep, { escopo }), andamento: rec1.andamento, sugestoes: rec1.sugestoes.map((s) => `${s.apelido}: ${s.demanda}`) });
 // 3 · Joana emite a auditoria com o texto que o D4 calculou (AUDITAR ENTREGA … execucao=A)
 const B = emitir(D3, "auditar", textoDaOrdem(p2, "auditar a entrega"), 3);
-registrar(3.1, `Joana emitiu ${B.codigo} ao D3 (rodada 1); D3 recebeu`);
+maestro(3.1); registrar(3.1, `Joana emitiu ${B.codigo} ao D3 (rodada 1); D3 recebeu`);
 // 4 · D3: CORRIGIR, vinculado à ordem e ao commit
 concluir(B, `PARECER: CORRIGIR ordem=${B.codigo} commit=${COMMIT_1} parecer=rf-sistemas/solutions-tests@${PARECER_SHA}/maestro/parecer-1.md sha256=${PARECER_256}\nR-1: projeção fechada na ferramenta.`, 4);
 autenticidade[B.codigo] = { autenticado: true };
-const p4 = registrar(4, `D3 concluiu ${B.codigo}: CORRIGIR`);
+maestro(4, [conc(B)]); const p4 = registrar(4, `D3 concluiu ${B.codigo}: CORRIGIR`);
 // 5 · correção do D1 com NOVA entrega (commit real, descendente)
 const C = emitir(D1, "executar", textoDaOrdem(p4, "corrigir R-1"), 5);
 const det2 = `Correção R-1 feita.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "claude/d1-maestro-sugestoes", commit: COMMIT_2 })}`;
 concluir(C, det2, 6);
-const p6 = registrar(6, `D1 concluiu a correção ${C.codigo} com nova ENTREGA`, { reconhecimento: conferirConclusao(det2, dep, { escopo }) });
+maestro(6, [conc(C)]); const p6 = registrar(6, `D1 concluiu a correção ${C.codigo} com nova ENTREGA`, { reconhecimento: conferirConclusao(det2, dep, { escopo }) });
 // 7 · 2ª auditoria: APROVADO (aprovação independente)
 const D = emitir(D3, "auditar", textoDaOrdem(p6, "reauditar"), 7);
 concluir(D, `PARECER: APROVADO ordem=${D.codigo} commit=${COMMIT_2} parecer=rf-sistemas/solutions-tests@${PARECER_SHA}/maestro/parecer-2.md sha256=${PARECER_256}`, 8);
 autenticidade[D.codigo] = { autenticado: true };
-const p8 = registrar(8, `D3 concluiu ${D.codigo}: APROVADO`);
+maestro(8, [conc(D)]); const p8 = registrar(8, `D3 concluiu ${D.codigo}: APROVADO`);
 // 9 · antes da decisão do Renato: não encerra
 export const antes = encerrar(DEMANDA, p8, [], dep, painel());
 // 10 · decisão do Renato (SIMULADA) sobre a MESMA referência e o MESMO commit → encerrada
 export const decisao = { demanda: DEMANDA.id, referencia: D.codigo, commit: COMMIT_2, resultado: "aprovar", por: "renato", em: H(9) };
 export const final = encerrar(DEMANDA, passo(9), [decisao], dep, painel());
-rodadas.push({ h: H(9), titulo: "decisão do Renato (SIMULADA)", etapa: "encerramento", acao: final.encerrada ? "encerrada" : "não encerrada", motivo: final.motivo, demanda: final.situacao, agentes: estados(9) });
+maestro(9, [], [decisao]);
+rodadas.push({ h: H(9), titulo: "decisão do Renato (SIMULADA)", etapa: "encerramento", acao: final.encerrada ? "encerrada" : "não encerrada", motivo: final.motivo, demanda: final.situacao, agentes: estados(9), maestro: maestroLog.at(-1) });
 // 11 · idempotência: recalcular não gera nada novo
-const depois = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, demandas: [{ ...DEMANDA, situacao: "concluida" }], escopo }, dep, new Date(H(10)));
-export const idempotente = { sugestoes: depois.sugestoes.length, passo: passo(10).etapa };
+const depois = maestro(10, [conc(A), conc(B), conc(C), conc(D)], [decisao]);   // tudo reenviado: nada é reaplicado (DS-A5)
+export const idempotente = { sugestoes: depois.sugestoes.length, passo: passo(10).etapa, ignoradas: depois.andamento.filter((x) => x.situacao === "ignorada").length, demanda: maestroLog.at(-1).demanda };
 export const ORD = { A, B, C, D }, painelFinal = painel();
 
 if (process.argv[2]) {
   const md = ["# Maestro · ciclo completo de uma demanda (demonstração)", "",
     "Só cálculo. Commits das entregas **reais** (`31e9626`, `e22bd68` em rf-sistemas/solutions-estudio). **Simulados:** ordens, sessões, canais, arquivo do parecer, autenticidade Ed25519, porta de autoria e decisão do Renato.", "",
-    "| Hora (UTC) | Evento | Passo do D4 | Ação | Demanda | D1 | D3 |", "|---|---|---|---|---|---|---|"];
-  for (const r of rodadas) md.push(`| ${r.h.slice(11, 16)} | ${r.titulo} | ${r.etapa} | ${r.acao} | ${r.demanda} | ${r.agentes.D1} | ${r.agentes.D3} |`);
+    "| Hora (UTC) | Evento | Passo do D4 | Ação | Demanda (D4) | Demanda (Maestro) | Sugestão do Maestro | D1 | D3 |", "|---|---|---|---|---|---|---|---|---|"];
+  for (const r of rodadas) md.push(`| ${r.h.slice(11, 16)} | ${r.titulo} | ${r.etapa} | ${r.acao} | ${r.demanda} | ${r.maestro?.demanda ?? "—"} | ${r.maestro?.sugestoes.join(", ") || "—"} | ${r.agentes.D1} | ${r.agentes.D3} |`);
   md.push("", "## Detalhes", "");
   for (const r of rodadas) {
     md.push(`- **${r.titulo}** — ${r.motivo}`);
@@ -98,6 +110,7 @@ if (process.argv[2]) {
     if (r.andamento) md.push(`  - andamento: ${r.andamento.map((a) => `${a.demanda} ${a.situacao}${a.motivo ? " (" + a.motivo + ")" : ""}`).join(" · ")}`);
   }
   md.push("", `Antes da decisão do Renato: **${antes.situacao}** — ${antes.motivo}`, `Depois: **${final.situacao}** — ${final.motivo}`,
-    `Recalcular depois do encerramento: ${idempotente.sugestoes} sugestões; passo do D4 continua em "${idempotente.passo}" (nada novo é emitido).`, "");
+    `Recalcular depois do encerramento, reenviando as 4 conclusões e a decisão: ${idempotente.ignoradas} conclusões ignoradas (já processadas), ${idempotente.sugestoes} sugestões, demanda continua "${idempotente.demanda}"; passo do D4 continua em "${idempotente.passo}".`,
+    "", "O estado do Maestro passou de um passo ao outro salvo em texto (JSON canônico + sha256) e recarregado — sem memória escondida entre as rodadas.", "");
   fs.writeFileSync(process.argv[2], md.join("\n"));
 }

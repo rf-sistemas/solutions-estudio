@@ -12,3 +12,4 @@ ok 11 - MS-11 Registro do D7 sem cópia: arquivos fixados por SHA-256 batem com 
 ok 12 - MS-12 entregas: com dados reais, conclusões sem a linha ENTREGA viram observação (não auditoria inventada)
 # pass 12
 # fail 0
+# skipped 0

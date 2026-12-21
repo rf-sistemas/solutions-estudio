@@ -134,7 +134,7 @@ export function maestroSugestoes(fontes, dep, agora = new Date(), opc = {}) {
   const disp = Object.fromEntries(agentes.map((a) => [a.id, a.estado === "disponivel"]));
   const r = dep.distribuir({ desenvolvedores: fontes.desenvolvedores, especialidades: fontes.especialidades, registro: fontes.registro || [],
     painel: fontes.painel || { ordens: [], canais: [] }, janela: disp, demandas: fontes.demandas || [], conclusoes: fontes.conclusoes || [],
-    janelaCentral: fontes.janela?.aberta ?? null }, dep, agora);
+    janelaCentral: fontes.janela?.aberta ?? null, lido_em: fontes.lido_em?.painel, estado: fontes.estado, escopo: fontes.escopo }, dep, agora);   // fase 3: vigência (DS-A6) e estado (DS-A5)
   // só disponível recebe sugestão (dupla trava: a fase 1 já recebeu janela=false para os demais)
   const sugestoes = r.sugestoes.filter((x) => disp[x.agente]);
   const impedimentos = [];

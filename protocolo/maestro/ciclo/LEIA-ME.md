@@ -2,7 +2,24 @@
 
 **Situação:** desenvolvido e testado. Nada foi implantado ou acionado, o HML não foi alterado e não houve despesas. A v18 e a comunicação automática (v0.2) não foram tocadas.
 
-**DS-A1 a DS-A5 e DS-B1 a DS-B4:** o parecer do D3 com esses itens não foi encontrado em nenhum ramo do solutions-estudio ou do solutions-tests, nem na PTS ou no Estúdio (busca feita só com leitura). Esses itens entram quando o texto ou o commit do parecer chegar. Este pacote cobre o que não depende dele.
+## 0. Parecer do D3 sobre 31e9626 — confronto e correções (21/12, tarde)
+
+Os achados chegaram pela Joana. Cada um foi conferido contra o código da fase 3 (`63a50e3`). Onde o próprio Maestro (`distribuir`) não cobria, a correção foi feita nele, não só no demo.
+
+| Achado | Como estava em 63a50e3 | O que mudou |
+|---|---|---|
+| DS-A1 interpretar CORRIGIR e APROVADO | só o passo do D4, no demo; o Maestro marcava a auditoria como concluída sem ler o parecer | o Maestro lê o PARECER vinculado (V-3 do D4): APROVADO → aprovada pelo auditor; CORRIGIR → demanda de correção; sem parecer, outra ordem ou outro commit → em decisão |
+| DS-A2 nova auditoria por reentrega | `<id>-AUD` fixo: a 2ª entrega não abria auditoria | `<id>-AUD<n>` com `auditoria-<n>` e o commit novo |
+| DS-A3 independência executor × auditor | só o último autor era excluído | a cadeia toda: autores de qualquer rodada não auditam; quem auditou não corrige; parecer do próprio autor → em decisão |
+| DS-A4 dependência só após aprovação | liberada na entrega | liberada no encerramento (decisão do Renato); opção `liberarApos: "aprovacao_independente"` |
+| DS-A5 estado entre ciclos | estado só em memória, conclusão reaplicável | `estado` versionado, salvo em texto com sha256 (`estado.mjs`), conclusão processada uma vez só, demanda reenviada não reinicia |
+| DS-A6 disponibilidade real e vigente | coberta só no `maestro_sugestoes` (fase 2) | também no `distribuir`: retrato sem data, com mais de 10 min ou janela vencida → ninguém livre |
+| DS-B1 sessões paradas | o silêncio do D4 virava só um rótulo | impedimento `sessao_parada` à Joana; a ordem continua reservada |
+| DS-B2 dependências inválidas ou circulares | esperava para sempre | `validarDependencias`: inexistente, de si mesma ou circular → impedimento; quem depende delas também trava |
+| DS-B3 execução sem papel | agente sem papel passava | sem papel → indisponível; tipo de ordem sem papel → impedimento `sem_papel` |
+| DS-B4 impedida × ativa, reserva | já separado; faltava prova e motivo claro | prova isolada: agente livre para outra demanda, demanda reservada sem duplicar |
+
+Provas: `correcoes-d3.test.mjs` 10/10 (um teste por achado); contraprova 26/26 (`saida-mutacoes-d3.txt`); fases 1, 2 e 3 sem regressão. Localização exata do reconhecimento da entrega para o D4: `PARA-O-D4.md`.
 
 ## 1. Padrão obrigatório da conclusão (`entrega.mjs`)
 
@@ -61,7 +78,9 @@ ENTREGA: repo=<dono/nome> ramo=<ramo> commit=<sha de 40 hexadecimais minúsculos
 | 7 | 2ª auditoria: **APROVADO**, vinculado à ordem e ao commit (aprovação independente) |
 | 8 | Sem a decisão do Renato, a demanda fica `aguardando_renato` |
 | 9 | Com a decisão (simulada) sobre a mesma referência e o mesmo commit, a demanda fica **encerrada** |
-| 10 | Recalcular não gera nada novo |
+| 10 | Reenviar as 4 conclusões e a decisão não reaplica nada (estado salvo em texto entre os passos) |
+
+Desde a correção do parecer D3, o próprio Maestro percorre o ciclo junto com o passo do D4 (coluna "Demanda (Maestro)" no `CICLO-DEMO.md`), com o estado salvo e recarregado a cada passo.
 
 **Encerramento exige três coisas:**
 - F-1: passo `fim-aprovado` do D4;

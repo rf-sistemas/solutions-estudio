@@ -22,12 +22,12 @@ test("DS-4 trabalho em andamento respeitado: D2 ocupado nas rodadas 1 e 2 não r
 });
 test("DS-5 auditoria nunca vai para o autor da entrega (segregação) e nunca para quem não tem 'auditar' no Registro", () => {
   for (const r of rodadas) for (const s of r.sugestoes.filter((x) => x.tipo === "auditar")) {
-    const dm = r.demandas.find((d) => d.id === s.demanda); assert.notEqual(s.agente, dm.autor_entrega, "auditor = autor"); assert.ok(["D3", "D5"].includes(s.apelido)); }
-  const aud = R.B3.sugestoes.find((s) => s.demanda === "DM-01-AUD"); assert.equal(aud.apelido, "D3");
+    const dm = r.demandas.find((d) => d.id === s.demanda); assert.ok(![].concat(dm.autor_entrega ?? []).includes(s.agente), "auditor = autor"); assert.ok(["D3", "D5"].includes(s.apelido)); }
+  const aud = R.B3.sugestoes.find((s) => s.demanda === "DM-01-AUD1"); assert.equal(aud.apelido, "D3");
 });
-test("DS-6 dependência: DM-07 só depois da entrega da DM-01", () => {
+test("DS-6 dependência (DS-A4): DM-07 NÃO é liberada pela entrega da DM-01 — só depois da aprovação", () => {
   assert.ok(R.B1.aguardando.some((a) => a.demanda === "DM-07" && /depende de DM-01/.test(a.motivo)));
-  assert.ok(R.B2.sugestoes.some((s) => s.demanda === "DM-07"));
+  for (const r of [R.B2, R.B3]) { assert.ok(!r.sugestoes.some((s) => s.demanda === "DM-07")); assert.ok(r.aguardando.some((a) => a.demanda === "DM-07" && /DM-01 \((entregue|aprovada_pelo_auditor)\).*só após aprovação/.test(a.motivo))); }
 });
 test("DS-7 duplicidade entre demandas: o pedido repetido DM-08 nunca vira sugestão", () => {
   for (const r of rodadas) assert.ok(!r.sugestoes.some((s) => s.demanda === "DM-08"));
@@ -39,7 +39,7 @@ test("DS-8 conclusão sem ENTREGA: a demanda fica em decisão, vai à Joana e n�
 });
 test("DS-9 entregas atualizam o andamento e abrem auditoria; ordem impedida e demanda sem especialista vão à Joana", () => {
   assert.deepEqual(R.B2.andamento.filter((x) => x.situacao === "entregue").map((x) => x.demanda), ["DM-01", "DM-03"]);
-  assert.ok(R.B2.andamento.some((x) => x.demanda === "DM-01-AUD" && x.situacao === "aberta"));
+  assert.ok(R.B2.andamento.some((x) => x.demanda === "DM-01-AUD1" && x.situacao === "aberta"));
   for (const r of rodadas) { assert.ok(r.impedimentos.some((i) => i.tipo === "ordem_impedida" && i.quem === "D8")); assert.ok(r.impedimentos.some((i) => i.tipo === "sem_especialista" && i.demanda === "DM-09")); }
 });
 test("DS-10 cada sugestão traz os motivos (prioridade, especialidade, disponibilidade e Registro)", () => {
@@ -64,7 +64,7 @@ const dm = (o) => ({ id: "Z-1", titulo: "z", prioridade: 1, criada_em: H(1), tar
 test("DS-13 segregação isolada: o autor (revisor apto) não audita a própria entrega; o outro revisor sim", () => {
   const reg = [simulado("x1", "X1", "revisor", ["auditar"]), simulado("x2", "X2", "revisor", ["auditar"])];
   const esp = { x1: { areas: ["auditoria"] }, x2: { areas: ["auditoria"] } };
-  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: jan,
+  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: jan, lido_em: H(7),
     demandas: [dm({ area: "auditoria", tipo: "auditar", finalidade: "auditoria-1", autor_entrega: "x1" })] }, dep, new Date(H(7)));
   assert.deepEqual(r.sugestoes.map((s) => s.agente), ["x2"]);
 });
@@ -72,13 +72,13 @@ test("DS-14 ordem viva em OUTRO agente: a mesma tarefa+finalidade não vai para 
   const reg = [simulado("x1", "X1", "executor", ["executar"]), simulado("x2", "X2", "executor", ["executar"])];
   const esp = { x1: { areas: ["backend"] }, x2: { areas: ["backend"] } };
   const painel = { ordens: [ord(1, "x1", "TSK-20261221-ZZZ001", "executar", "execucao", "em_execucao", 6, { atividade: [{ fase: "recebida", em: H(6) }] })] };
-  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel, janela: jan, demandas: [dm({ area: "backend", tipo: "executar" })] }, dep, new Date(H(7)));
-  assert.deepEqual(r.sugestoes, []); assert.match(r.aguardando[0].motivo, /ordem viva .* para x1: não duplicar/);
+  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel, janela: jan, lido_em: H(7), demandas: [dm({ area: "backend", tipo: "executar" })] }, dep, new Date(H(7)));
+  assert.deepEqual(r.sugestoes, []); assert.match(r.aguardando[0].motivo, /ordem viva .* para X1: não duplicar/);
 });
 test("DS-15 tipo de ordem do Registro isolado: revisor sem 'auditar' nos tipos não recebe auditoria", () => {
   const reg = [simulado("x1", "X1", "revisor", ["revisar", "informar"]), simulado("x2", "X2", "revisor", ["auditar"])];
   const esp = { x1: { areas: ["auditoria"] }, x2: { areas: ["auditoria"] } };
-  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: jan,
+  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: jan, lido_em: H(7),
     demandas: [dm({ area: "auditoria", tipo: "auditar", finalidade: "auditoria-1" })] }, dep, new Date(H(7)));
   assert.deepEqual(r.sugestoes.map((s) => s.agente), ["x2"]);
 });

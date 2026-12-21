@@ -1,0 +1,27 @@
+# contraprova das correções do parecer D3 (31e9626): cada correção desligada; a linha precisa listar ao menos um teste que falhou
+== DS-A1 aceita auditoria sem parecer vinculado: DS-A1 
+== DS-A1 trata CORRIGIR como APROVADO: CT-5 DS-A1 DS-A2 DS-A3 
+== DS-A1 aceita parecer de outra ordem: DS-A1 
+== DS-A1/A2 aceita parecer sobre outro commit: DS-A1 DS-A2 
+== DS-A2 reaproveita a auditoria anterior: CT-3 CT-5 DS-5 DS-9 DS-A1 DS-A2 DS-A3 
+== DS-A2 mesma finalidade em toda rodada: CT-5 DS-A2 
+== DS-A3 só exclui o último autor: DS-A3 
+== DS-A3 auditor pode ser sugerido para corrigir: DS-A3 
+== DS-A3 aceita parecer do próprio autor: DS-A3 
+== DS-A3 aceita correção entregue por quem auditou: DS-A3 
+== DS-A4 libera dependência na entrega: DS-6 DS-A4 
+== DS-A4 libera na aprovação do auditor sem pedir: DS-A4 
+== DS-A4 encerra com decisão divergente: DS-A4 
+== DS-A4 encerra com decisão de quem não é o Renato: DS-A4 
+== DS-A5 reaplica conclusão já processada: CT-5 DS-A5 
+== DS-A5 demanda reenviada reinicia o estado: DS-A5 
+== DS-A5 aceita estado adulterado: DS-A5 
+== DS-A6 ignora data e idade do retrato: DS-A6 
+== DS-A6 ignora janela vencida: DS-A6 
+== DS-B1 cala a sessão parada: DS-B1 
+== DS-B2 não trava dependência inválida ou circular: DS-B2 
+== DS-B2 não detecta ciclo: DS-B2 
+== DS-B3 aceita agente sem papel (as duas travas): DS-B3 
+== DS-B3 aceita tipo sem papel definido: DS-B3 
+== DS-B4 libera a reserva da ordem impedida: DS-B4 
+== DS-B4 trata impedida como execução ativa: DS-B4 

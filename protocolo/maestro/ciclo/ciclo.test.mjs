@@ -47,13 +47,13 @@ const devs = [{ id: "x1", apelido: "X1" }, { id: "x3", apelido: "X3" }];
 const reg = [simulado("x1", "X1", "executor", ["executar"]), simulado("x3", "X3", "auditor", ["auditar"])];
 const esp = { x1: { areas: ["backend"] }, x3: { areas: ["auditoria"] } };
 const DM = { id: "Z-1", titulo: "z", prioridade: 1, criada_em: H(1), tarefa: "TSK-20261221-ZZZ001", finalidade: "execucao", area: "backend", tipo: "executar" };
-const rodar = (detalhe) => distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: { x1: true, x3: true }, demandas: [DM], escopo,
-  conclusoes: [{ tarefa: DM.tarefa, finalidade: "execucao", para: "x1", detalhe }] }, dep, new Date(H(5)));
+const rodar = (detalhe) => distribuir({ desenvolvedores: devs, especialidades: esp, registro: reg, painel: { ordens: [] }, janela: { x1: true, x3: true }, demandas: [DM], escopo, lido_em: H(5),
+  conclusoes: [{ ordem: "ORD-20261221-ZZZZZ001", tarefa: DM.tarefa, finalidade: "execucao", para: "x1", detalhe }] }, dep, new Date(H(5)));
 test("CT-3 Maestro reconhece a ENTREGA válida: demanda entregue, auditoria aberta e sugerida ao auditor (nunca ao autor)", () => {
   const r = rodar("feito\n" + OK);
   assert.equal(r.andamento.find((a) => a.demanda === "Z-1").situacao, "entregue");
   assert.match(r.andamento.find((a) => a.demanda === "Z-1").entrega, /rf-sistemas\/solutions-estudio@31e9626/);
-  assert.deepEqual(r.sugestoes.map((s) => [s.agente, s.demanda]), [["x3", "Z-1-AUD"]]);
+  assert.deepEqual(r.sugestoes.map((s) => [s.agente, s.demanda]), [["x3", "Z-1-AUD1"]]);
 });
 test("CT-4 Maestro NÃO reconhece conclusão fora do padrão: demanda em decisão com o código do erro, sem reatribuir nem abrir auditoria", () => {
   for (const [nome, t, esperado] of CORPUS.filter((c) => c[2])) {
@@ -72,7 +72,10 @@ test("CT-5 ciclo completo: etapas na ordem, correção, aprovação independente
   assert.equal(demo.rodadas[1].agentes.D1, "trabalhando"); assert.equal(demo.rodadas[3].agentes.D3, "trabalhando");
   assert.deepEqual([demo.rodadas.at(-1).agentes.D1, demo.rodadas.at(-1).agentes.D3], ["disponivel", "disponivel"]);
   assert.equal(demo.antes.situacao, "aguardando_renato"); assert.equal(demo.final.situacao, "encerrada"); assert.equal(demo.final.trilha.commit, demo.COMMIT_2);
-  assert.deepEqual(demo.idempotente, { sugestoes: 0, passo: "fim-aprovado" });
+  assert.deepEqual(demo.idempotente, { sugestoes: 0, passo: "fim-aprovado", ignoradas: 4, demanda: "encerrada" });
+  // o próprio Maestro (estado salvo em texto entre os passos) acompanha o D4 passo a passo
+  assert.deepEqual(demo.maestroLog.map((m) => m.demanda), ["pendente", "pendente", "entregue", "entregue", "em_correcao", "entregue", "aprovada_pelo_auditor", "encerrada", "encerrada"]);
+  assert.deepEqual(demo.maestroLog.map((m) => m.sugestoes.join(",")), ["D1: DM-CICLO", "", "D3: DM-CICLO-AUD1", "", "D1: DM-CICLO-COR1", "D3: DM-CICLO-AUD2", "", "", ""]);
   assert.match(demo.ORD.B.texto, new RegExp(`AUDITAR ENTREGA: repo=rf-sistemas/solutions-estudio ramo=claude/d1-maestro-distribuicao commit=${demo.COMMIT_1} execucao=${demo.ORD.A.codigo}`));
   assert.match(demo.ORD.C.texto, /^\[finalidade: correcao-1\]/);
 });

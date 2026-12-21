@@ -22,7 +22,7 @@ function relatorio(titulo, r) {
 }
 const resultado = {};
 // ---------- A: Registro REAL de hoje ----------
-const rtA = { desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: reais, painel: PAINEL_R1, janela: JANELA_TODOS, demandas: DEMANDAS };
+const rtA = { desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: reais, painel: PAINEL_R1, janela: JANELA_TODOS, demandas: DEMANDAS, lido_em: H(7) };
 L("# Simulação do Maestro — distribuição entre D1–D8"); L(); L("Dados fictícios de tarefas e ordens. Nada foi acionado, emitido ou gravado."); L();
 L("## Cenário A — Registro de Agentes REAL (D7 `da249c4`), janela aberta para todos"); L();
 resultado.A = distribuir(rtA, dep, new Date(H(7))); relatorio("Rodada única", resultado.A);
@@ -34,25 +34,24 @@ const regB = [reais.find((a) => a.id === "dev1-claude"),
   simulado("desenvolvedor-8", "D8", "executor", ["executar", "informar", "parar"])];
 const janelaB = { ...JANELA_TODOS, "desenvolvedor-3": false };   // D3 fora da JANELA/2 nesta simulação (como no HML: canal inativo)
 L("## Cenário B — Registro completo (D2–D8 SIMULADOS como ativos), 3 rodadas"); L(); L("D3 fica fora da JANELA/2 (no HML o canal dele está inativo). D2 já trabalha na DM-02. D8 tem uma ordem impedida antiga."); L();
-const r1 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: PAINEL_R1, janela: janelaB, demandas: DEMANDAS }, dep, new Date(H(7)));
+const r1 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: PAINEL_R1, janela: janelaB, demandas: DEMANDAS , lido_em: H(7)}, dep, new Date(H(7)));
 relatorio("Rodada 1 (07:00 UTC)", r1);
 // Joana emite as sugestões da rodada 1 → viram ordens vivas; D1 e D4 entregam; D7 conclui sem a linha ENTREGA
 let n = 10; const emitidas = r1.sugestoes.map((s) => ord(++n, s.agente, s.ordem_proposta.tarefa, s.tipo, s.ordem_proposta.texto.match(/finalidade: ([^\]]+)/)[1], "em_execucao", 7, { atividade: [{ fase: "recebida", em: H(7) }] }));
-const conc = (para, tarefa, detalhe) => { const o = emitidas.find((x) => x.para === para && x.tarefa === tarefa); o.estado = "concluida"; o.atividade.push({ fase: "conclusao", em: H(8) }); return { para, tarefa, finalidade: "execucao", detalhe }; };
+const conc = (para, tarefa, detalhe) => { const o = emitidas.find((x) => x.para === para && x.tarefa === tarefa); o.estado = "concluida"; o.atividade.push({ fase: "conclusao", em: H(8) }); return { ordem: o.codigo, para, tarefa, finalidade: "execucao", detalhe }; };
 const sha = (c) => c.repeat(40).slice(0, 40);
 const conclusoes2 = [conc("dev1-claude", "TSK-20261221-SIM001", "pronto\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=claude/d1-mcp-v18 commit=" + sha("a")),
   conc("desenvolvedor-4", "TSK-20261221-SIM003", "pronto\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=claude/d4-v51 commit=" + sha("b")),
   conc("desenvolvedor-7", "TSK-20261221-SIM005", "terminei, sem link")];
 const painel2 = { ordens: [...PAINEL_R1.ordens, ...emitidas] };
-const demandas2 = DEMANDAS.map((d) => ({ ...d }));
-const r2 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: painel2, janela: janelaB, demandas: demandas2, conclusoes: conclusoes2 }, dep, new Date(H(9)));
+const r2 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: painel2, janela: janelaB, estado: r1.estado, demandas: [], conclusoes: conclusoes2 , lido_em: H(9)}, dep, new Date(H(9)));
 relatorio("Rodada 2 (09:00 UTC) — entregas de D1 e D4; D7 conclui sem ENTREGA", r2);
 // rodada 3: emitidas as sugestões da rodada 2; D2 termina a DM-02; D3 volta à janela
 const emitidas3 = r2.sugestoes.map((s) => ord(++n, s.agente, s.ordem_proposta.tarefa, s.tipo, s.ordem_proposta.texto.match(/finalidade: ([^\]]+)/)[1], "em_execucao", 9, { atividade: [{ fase: "recebida", em: H(9) }] }));
 const p3 = { ordens: [...painel2.ordens.map((o) => o.id === 1 ? { ...o, estado: "concluida", atividade: [...o.atividade, { fase: "conclusao", em: H(10) }] } : o), ...emitidas3] };
-const demandas3 = r2.demandas;   // o estado sai da rodada anterior (entregues, em decisão, auditorias abertas)
-const r3 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: p3, janela: { ...janelaB, "desenvolvedor-3": true }, demandas: demandas3,
-  conclusoes: [{ para: "desenvolvedor-2", tarefa: "TSK-20261221-SIM002", finalidade: "execucao", detalhe: "ENTREGA: repo=rf-sistemas/ia-propria-solutions ramo=claude/d2-m7 commit=" + sha("c") }] }, dep, new Date(H(11)));
+// DS-A5: o estado sai da rodada anterior (r1.estado → r2, r2.estado → r3); só demandas novas entram em rt.demandas
+const r3 = distribuir({ desenvolvedores: DESENVOLVEDORES, especialidades: ESPECIALIDADES, registro: regB, painel: p3, janela: { ...janelaB, "desenvolvedor-3": true }, estado: r2.estado, demandas: [],
+  conclusoes: [{ ordem: PAINEL_R1.ordens.find((o) => o.id === 1).codigo, para: "desenvolvedor-2", tarefa: "TSK-20261221-SIM002", finalidade: "execucao", detalhe: "ENTREGA: repo=rf-sistemas/ia-propria-solutions ramo=claude/d2-m7 commit=" + sha("c") }] , lido_em: H(11)}, dep, new Date(H(11)));
 relatorio("Rodada 3 (11:00 UTC) — D2 entrega a DM-02; D3 volta à janela", r3);
 Object.assign(resultado, { B1: r1, B2: r2, B3: r3 });
 const saida = process.argv[3]; if (saida) { fs.writeFileSync(saida, linhas.join("\n") + "\n"); fs.writeFileSync(saida.replace(/\.md$/, ".json"), JSON.stringify(resultado, null, 1)); }
