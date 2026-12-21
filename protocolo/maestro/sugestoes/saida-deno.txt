@@ -1,0 +1,6 @@
+# deno check ferramenta.ts
+rc=0
+# deno run: ferramenta com o retrato real (rpc simulado pelas respostas lidas)
+{"escrita":false,"chamadas":["pts_central:painel","pts_central_janela:situacao","pts_hml_joana:listar","pts_hml_joana:decisoes"],"resumo":{"Disponível para acionamento":[],"Trabalhando":[],"Aguardando decisão":["D1","D2"],"Canal inativo":["D3","D5","D7"],"Sem cadastro":["D4","D6","D8"],"Situação desconhecida":[]},"falhas":[],"sug":0,"LEITURAS":4}
+# deno check do index da v21 da v18 + PATCH-POS-V18-index.diff (árvore temporária, nada gravado na v18)
+rc=0

@@ -1,0 +1,14 @@
+ok 1 - MS-1 retrato REAL do HML: ninguém disponível; estados por agente; nenhuma sugestão
+ok 2 - MS-2 com todas as provas positivas o agente é disponível (controle positivo)
+ok 3 - MS-3 regra-mãe: sem atividade NÃO basta — tirar QUALQUER prova positiva derruba o 'disponível'
+ok 4 - MS-4 cada falta cai no estado certo (canal inativo × desconhecido)
+ok 5 - MS-5 sem cadastro só com as DUAS fontes lidas; cadastro numa fonte só = desconhecida
+ok 6 - MS-6 trabalhando: ordem em andamento vence canal desligado; pendente válida já destinada também ocupa
+ok 7 - MS-7 aguardando decisão: ordem impedida ou decisão pendente do Renato em tarefa que executa
+ok 8 - MS-8 sugestão só para disponível: a mesma demanda vai para X1 disponível e nunca para X2 com canal desligado
+ok 9 - MS-9 projeção fechada (padrão da ferramenta): texto livre do banco não sai; com textoLivre sai
+ok 10 - MS-10 só leitura: o núcleo não importa rede nem banco; a ferramenta só chama as 4 leituras e é registrada sem escrita
+ok 11 - MS-11 Registro do D7 sem cópia: arquivos fixados por SHA-256 batem com o commit da249c4
+ok 12 - MS-12 entregas: com dados reais, conclusões sem a linha ENTREGA viram observação (não auditoria inventada)
+# pass 12
+# fail 0

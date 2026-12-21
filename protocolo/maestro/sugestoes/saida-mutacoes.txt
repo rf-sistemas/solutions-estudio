@@ -1,0 +1,13 @@
+# contraprova maestro_sugestoes: cada regra desligada; a linha precisa listar ao menos um teste que falhou
+== regra-mãe (as duas travas juntas; cada uma sozinha é coberta pela outra): MS-3 
+== ignora idade da leitura: MS-3 MS-4 
+== ignora canal desligado: MS-4 
+== ignora saldo da Central: MS-4 
+== sem cadastro sem as duas fontes lidas: MS-5 
+== ignora cadastro só na Central: MS-5 
+== ignora trabalho em andamento: MS-6 
+== ignora ordem já destinada: MS-6 
+== ignora decisões pendentes: MS-7 
+== prende o revisor na decisão do executor: MS-1 MS-7 
+== vaza texto livre do banco: MS-9 
+== sugestão a não disponível (as duas travas juntas): MS-8 

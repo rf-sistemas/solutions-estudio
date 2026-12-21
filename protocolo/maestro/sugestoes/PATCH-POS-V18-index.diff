@@ -1,0 +1,20 @@
+diff --git a/supabase/functions/mcp-estudio-v21/index.ts b/supabase/functions/mcp-estudio-v21/index.ts
+index ab3d53f..3ac730a 100644
+--- a/supabase/functions/mcp-estudio-v21/index.ts
++++ b/supabase/functions/mcp-estudio-v21/index.ts
+@@ -25,6 +25,7 @@ import { registrarCentralFila, registrarProximoPasso, registrarRetomada, central
+ // v16 final (D4, item 9 / V-6 do parecer D3 db9a5df): autoria da entrega pela API do GitHub (a Edge não tem clone git)
+ import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
+ import { registrarAvisos } from "./avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
++import { registrarMaestroSugestoes } from "../../../protocolo/maestro/sugestoes/ferramenta.ts";   // pós-v18 (D1 21/12): maestro_sugestoes, só leitura
+ 
+ const VERSAO = "mcp-estudio v2.16 (v18 candidata: v17 916b55f + joana-estudio.ts do D4 fe1f0a3 (v5.1) + loginMcp: uid)";
+ const URL_SB = Deno.env.get("SUPABASE_URL")!;
+@@ -445,6 +446,7 @@ function montar(uid: string, clientId: string | null) {
+       identidades: (() => { try { return JSON.parse(Deno.env.get("D4_AUTORIA_IDENTIDADES_D3") ?? "null"); } catch { return null; } })() } as any) }));   // v16 (D1): o padrão "repos = []" do .mjs do D4 vira never[] no deno check (3 TS2322); só tipo, sem efeito
+   registrarRetomada(reg, central, centralD4, z, acionar);
+   registrarAvisos(reg, async (fn: string, args: Record<string, unknown>): Promise<any> => { const r: any = await (admin as any).rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; }, z);
++  registrarMaestroSugestoes(reg, async (fn: string, args: Record<string, unknown>): Promise<any> => { const r: any = await (admin as any).rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; }, z);
+   return server;
+ }
+ 
