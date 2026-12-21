@@ -1,0 +1,110 @@
+TAP version 13
+# P-01 {"e0":{"estado":"Ainda não aprovada. Aprovar não publica; depois da aprovação, o botão Publicar fica disponível.","bloqueado":"1","aviso":"","chaves":[],"sha":"cbd43704e37844670311a64897305f709f821d50458c72a89a8d253c7a73a1a1"},"e1":{"aviso":"Publicar só depois de aprovar esta prévia (ainda não aprovada)."},"e2":{"estado":"✓ Aprovada por usuario.a em 21/12/2026, 03:05:00 · ainda não publicada. Publicar é outro passo.","bloqueado":"0","aviso":"Prévia AAA v4 aprovada. Ainda não foi publicada.","chaves":["sol_aprovacao_v1:usuario.a:aaa:41"],"sha":"cbd43704e37844670311a64897305f709f821d50458c72a89a8d253c7a73a1a1"},"pub1":0,"pub2":0,"pub3":1,"dialogos":["Aprovar a prévia AAA v4?\\n\\nAprovar NÃO publica.","Publicar AAA v4 no sistema do cliente?"],"erros":[]}
+# Subtest: P-01 Publicar sem aprovação não chama o Motor; Aprovar não chama o Motor; Publicar depois da aprovação chama 1 vez, com confirmação
+ok 1 - P-01 Publicar sem aprovação não chama o Motor; Aprovar não chama o Motor; Publicar depois da aprovação chama 1 vez, com confirmação
+  ---
+  duration_ms: 4888.456504
+  type: 'test'
+  ...
+# P-02 {"v5":"Ainda não aprovada (a prévia mudou de versão depois da aprovação). Aprovar não publica; depois da aprovação, o botão Publicar fica disponível.","cont":"Ainda não aprovada (o conteúdo da prévia mudou depois da aprovação). Aprovar não publica; depois da aprovação, o botão Publicar fica disponível.","okAntes":"0","aj":{"bloqueado":"1","chaves":[]},"pubV":0,"pubC":0,"pubA":0}
+# Subtest: P-02 a aprovação cai quando a versão muda, quando o conteúdo da prévia muda e com Pedir ajuste
+ok 2 - P-02 a aprovação cai quando a versão muda, quando o conteúdo da prévia muda e com Pedir ajuste
+  ---
+  duration_ms: 10240.384795
+  type: 'test'
+  ...
+# P-03 {"deA":["sol_aprovacao_v1:usuario.a:aaa:41"],"deB":{"bloqueado":"1","chaves":[]},"pubB":0,"deA2":{"bloqueado":"1","chaves":[]},"pubA2":0}
+# Subtest: P-03 a aprovação é da pessoa: Sair apaga; B no mesmo aparelho não publica com a aprovação de A; A volta e precisa aprovar de novo
+ok 3 - P-03 a aprovação é da pessoa: Sair apaga; B no mesmo aparelho não publica com a aprovação de A; A volta e precisa aprovar de novo
+  ---
+  duration_ms: 10752.890628
+  type: 'test'
+  ...
+# P-04 {"true":{"estado":"Ainda não aprovada (a prévia ainda não foi conferida de novo; se ela não abrir, verifique ","bloqueado":"1","area":"Não consegui abrir a prévia.","publicou":0},"rede":{"estado":"Ainda não aprovada (a prévia ainda não foi conferida de novo; se ela não abrir, verifique ","bloqueado":"1","area":"Não consegui abrir a prévia.","publicou":0}}
+# Subtest: P-04 prévia que muda de conteúdo e NÃO carrega de novo (servidor 503 e queda de rede): Publicar fica liberado com o SHA-256 antigo?
+not ok 4 - P-04 prévia que muda de conteúdo e NÃO carrega de novo (servidor 503 e queda de rede): Publicar fica liberado com o SHA-256 antigo?
+  ---
+  duration_ms: 10603.814686
+  type: 'test'
+  location: '/home/user/solutions-tests/validacao/d5-etapa7-v14-c37355b/etapa7-d5.test.mjs:169:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    ACHADO (BAIXO): queda de rede mantém o SHA antigo; Publicar chama o Motor sem a prévia nova na tela
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/solutions-tests/validacao/d5-etapa7-v14-c37355b/etapa7-d5.test.mjs:182:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# P-05 {"a":{"eu":"usuario.a","papel":"desenvolvedor","marca":"ok","decide":403,"comparacao":"desenvolvedor","publicou":1},"renato":{"eu":"renato.couto","papel":"revisor","marca":"ok","decide":"ok","comparacao":"revisor","publicou":1}}
+# Subtest: P-05 papéis: só renato.couto decide na marcação e na comparação; os demais logados marcam e anotam, não decidem. Aprovar/Publicar do Estúdio não olha o papel
+ok 5 - P-05 papéis: só renato.couto decide na marcação e na comparação; os demais logados marcam e anotam, não decidem. Aprovar/Publicar do Estúdio não olha o papel
+  ---
+  duration_ms: 10249.125971
+  type: 'test'
+  ...
+# E-01 {"entrada":"recusa 400 áudio fora do formato (data URL base64 sem outros caracteres)","ok":"ok","forjou":true,"r":{"rodou":false,"tok":null,"lista":"1\\nRetângulo sem comentário\\nAnotar\\n2\\nRetângulo\\n\\nanotação boa(áudio inválido, não exibido) Usuário A\\n\\nAnotar","img":0,"aviso":""}}
+# Subtest: E-01 (E7-1) áudio com aspas é recusado na entrada; forjado direto no armazenamento, não executa ao recarregar (lista mostra 'áudio inválido')
+ok 6 - E-01 (E7-1) áudio com aspas é recusado na entrada; forjado direto no armazenamento, não executa ao recarregar (lista mostra 'áudio inválido')
+  ---
+  duration_ms: 5065.750369
+  type: 'test'
+  ...
+# E-02 {"res":["ok","ok","ok","ok","ok","ok","ok","ok"],"aviso":"Tela capturada aberta na marcação. A original fica guardada.","banco":{"n":9,"donos":["sol-d6-estudio-v1:usuario.a:AAA"],"mb":11.6},"ls":{"k":"sol-d6-estudio-v1:usuario.a:AAA","tam":11574,"refs":9},"volta":{"obs":8,"comAudio":8,"aviso":""}}
+# Subtest: E-02 (E7-2) 8 áudios de 1 MB (WAV inteiro, hash dos bytes) + tela grande: tudo volta depois de recarregar; IndexedDB guarda por pessoa+projeto
+ok 7 - E-02 (E7-2) 8 áudios de 1 MB (WAV inteiro, hash dos bytes) + tela grande: tudo volta depois de recarregar; IndexedDB guarda por pessoa+projeto
+  ---
+  duration_ms: 7152.72815
+  type: 'test'
+  ...
+# E-03 {"antes":2,"dbs":[],"chaves":[],"deB":{"eu":"usuario.b","vids":0,"lista":"Marque a tela: cada marcação ganha um número aqui.","html":false},"depois":[]}
+# Subtest: E-03 isolamento no aparelho: A grava tela e áudios grandes, Sair; B não encontra nada de A (localStorage, IndexedDB, tela, lista)
+ok 8 - E-03 isolamento no aparelho: A grava tela e áudios grandes, Sair; B não encontra nada de A (localStorage, IndexedDB, tela, lista)
+  ---
+  duration_ms: 5424.671703
+  type: 'test'
+  ...
+# E-04 {"meu":{"acao":"caneta","k":"q","fab":"p"},"deB":"p","deA":"q"}
+# Subtest: E-04 (E7-7) atalhos de A ficam depois do Sair só para A; B entra com os de fábrica
+ok 9 - E-04 (E7-7) atalhos de A ficam depois do Sair só para A; B entra com os de fábrica
+  ---
+  duration_ms: 6777.317149
+  type: 'test'
+  ...
+# G-01 {"n0":0,"n1":1,"n2":2,"n3":1,"n4":1,"n5":1,"gestos":["desfazer"],"erros":[]}
+# Subtest: G-01 no Estúdio, tela de toque: 1 dedo desenha (sem S Pen), 2 dedos desfazem, pinça curta NÃO desfaz, 4 dedos nada
+ok 10 - G-01 no Estúdio, tela de toque: 1 dedo desenha (sem S Pen), 2 dedos desfazem, pinça curta NÃO desfaz, 4 dedos nada
+  ---
+  duration_ms: 5556.952939
+  type: 'test'
+  ...
+# R-01 {"antes":{"idb":2},"prev":"","botoes":["Pedir ajuste","✓ Aprovar e publicar"],"d6v14":{"imagens":"0 img com idb:; quebradas 1","aviso":"","vids":1,"revs":2,"chaveTemIdb":false},"sobra":{"idb":[],"ls":[]},"erros":[]}
+# Subtest: R-01 reversão para a v14 (96ee6e3) com dados da etapa 7 no aparelho: abre sem erro, volta o botão único da v14; o que sobra de A depois do Sair da v14
+ok 11 - R-01 reversão para a v14 (96ee6e3) com dados da etapa 7 no aparelho: abre sem erro, volta o botão único da v14; o que sobra de A depois do Sair da v14
+  ---
+  duration_ms: 10531.324268
+  type: 'test'
+  ...
+# R-02 {"naV14":[],"depois":[]}
+# Subtest: R-02 volta para a candidata depois da reversão: o que sobrou de A no IndexedDB é apagado na 1ª abertura da marcação
+ok 12 - R-02 volta para a candidata depois da reversão: o que sobrou de A no IndexedDB é apagado na 1ª abertura da marcação
+  ---
+  duration_ms: 7824.733641
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 11
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95537.991843

@@ -1,0 +1,78 @@
++ git fetch origin main
+From /tmp/ressalvas-e7.61En/origem
+ * branch            main       -> FETCH_HEAD
++ git switch -c reverter-sol-v14-202612210252 origin/main
+Switched to a new branch 'reverter-sol-v14-202612210252'
+branch 'reverter-sol-v14-202612210252' set up to track 'origin/main'.
++ git revert --no-edit -m 1 af16955
+[reverter-sol-v14-202612210252 494d728] Revert "Merge pull request #999 from rf-sistemas/claude/d6-ressalvas-e7"
+ Date: Mon Dec 21 02:52:31 2026 +0000
+ 10 files changed, 8 insertions(+), 660 deletions(-)
+ delete mode 100644 aprovacao-visual/ressalvas-e7/LEIA-ME.md
+ delete mode 100644 aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh
+ delete mode 100644 aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs
+ delete mode 100644 aprovacao-visual/ressalvas-e7/reversao-v14.js
+ delete mode 100644 aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch
++ git revert --no-edit -m 1 2e85f20
+[reverter-sol-v14-202612210252 34974ec] Revert "SOL v15 — etapa 7 — Publicação autorizada"
+ Date: Mon Dec 21 02:52:31 2026 +0000
+ 67 files changed, 79 insertions(+), 4109 deletions(-)
+ delete mode 100644 aprovacao-visual/produtividade/produtividade-core.js
+ delete mode 100644 aprovacao-visual/produtividade/produtividade-marcacao.js
+ delete mode 100644 aprovacao-visual/prototipo/armazem-d6.js
+ delete mode 100644 aprovacao-visual/teste/amostras/LEIA-ME.md
+ delete mode 100644 aprovacao-visual/teste/amostras/chrome-mediarecorder.mp4
+ delete mode 100644 aprovacao-visual/teste/amostras/chrome-mediarecorder.webm
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.gif
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.mp3
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.ogg
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.wav
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.webp
+ delete mode 100644 aprovacao-visual/teste/correcoes-4761702-e2e.mjs
+ delete mode 100644 aprovacao-visual/teste/correcoes-4761702.test.cjs
+ delete mode 100644 aprovacao-visual/teste/produtividade-e2e.mjs
+ delete mode 100644 aprovacao-visual/teste/produtividade-sol.test.mjs
+ delete mode 100644 aprovacao-visual/teste/produtividade.test.cjs
+ delete mode 100644 paineis/ETAPA7-V14.md
+ delete mode 100644 paineis/MANIFESTO-V15.md
+ delete mode 100644 paineis/PROPOSTA-OBSERVACOES-DEMANDAS.md
+ delete mode 100644 paineis/ROTEIRO-TABLET.md
+ delete mode 100644 paineis/estudio-aprovacao.js
+ delete mode 100644 testes/etapa7/preparacao.test.mjs
+ delete mode 100755 testes/etapa7/rodar.sh
+ delete mode 100644 testes/etapa7/saidas/d6-anexos-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-anexos.txt
+ delete mode 100644 testes/etapa7/saidas/d6-aprovacao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-captura-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-captura.txt
+ delete mode 100644 testes/etapa7/saidas/d6-comparacao-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-comparacao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-correcoes-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-correcoes.txt
+ delete mode 100644 testes/etapa7/saidas/d6-ditado-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-ditado.txt
+ delete mode 100644 testes/etapa7/saidas/d6-integracao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-mutacoes.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade-sol.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade.txt
+ delete mode 100644 testes/etapa7/saidas/d6-tela-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/sol-conta.txt
+ delete mode 100644 testes/etapa7/saidas/sol-integracao.txt
+ delete mode 100644 testes/etapa7/saidas/sol-modos.txt
+ delete mode 100644 testes/etapa7/saidas/sol-paineis.txt
+ delete mode 100644 testes/etapa7/saidas/sol-parecer.txt
+ delete mode 100644 testes/etapa7/saidas/sol-preparacao.txt
+ delete mode 100644 testes/etapa7/saidas/sol-v14.txt
++ mkdir -p aprovacao-visual/ressalvas-e7 && cp /tmp/tmp.ki3Px5fNwr aprovacao-visual/ressalvas-e7/reversao-v14.js
++ sed -i '\#<script src="aprovacao-visual/anexos/integridade-anexos.js"></script>#a <script src="aprovacao-visual/ressalvas-e7/reversao-v14.js"></script>   <!-- R-01 do D5: só na reversão da etapa 7 (imagens grandes e sobras da etapa 7 no aparelho) -->' index.html
++ sed -i '\#^<script src="aprovacao-core.js"></script>#i <script src="../ressalvas-e7/reversao-v14.js"></script>   <!-- R-01 do D5: só na reversão da etapa 7 -->' aprovacao-visual/prototipo/index.html
++ test $(grep -c ressalvas-e7/reversao-v14.js index.html aprovacao-visual/prototipo/index.html | grep -c ':1$') = 2
++ git add aprovacao-visual/ressalvas-e7/reversao-v14.js index.html aprovacao-visual/prototipo/index.html
++ git commit -m 'Reversão para a SOL v14: compatibilidade de reversão da etapa 7 (R-01 do D5)'
+[reverter-sol-v14-202612210252 5e3d2de] Reversão para a SOL v14: compatibilidade de reversão da etapa 7 (R-01 do D5)
+ 3 files changed, 124 insertions(+)
+ create mode 100644 aprovacao-visual/ressalvas-e7/reversao-v14.js
+
+Depois de publicar: conferir rf-versao = 14.
+Com a compatibilidade, as imagens/áudios da etapa 7 abrem na v14 e as sobras (sol-d6-armazem, sol_aprovacao_v1:*) saem na abertura seguinte ao Sair. Pedir que cada pessoa Saia antes continua recomendado.
