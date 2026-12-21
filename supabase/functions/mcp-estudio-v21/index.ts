@@ -26,7 +26,7 @@ import { registrarCentralFila, registrarProximoPasso, registrarRetomada, central
 import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
 import { registrarAvisos } from "./avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
-const VERSAO = "mcp-estudio v2.15 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8 + CV-2 papel joana)";
+const VERSAO = "mcp-estudio v2.16 (v18 candidata: v17 916b55f + joana-estudio.ts do D4 fe1f0a3 (v5.1) + loginMcp: uid)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -239,12 +239,13 @@ function montar(uid: string, clientId: string | null) {
   // A conferência vem ANTES de qualquer chamada ao banco do canal.
   const SO_JOANA = new Set(["estudio_responder", "estudio_encaminhar"]);
   const exigirPapelJoana = async () => {
-    const { data } = await admin.from("mcp_acessos").select("papel").eq("user_id", uid).maybeSingle();
-    if (data?.papel !== "joana") throw new Error("só o login PRÓPRIO da Joana responde ou encaminha pedidos do Estúdio (este login é do papel " + (data?.papel || "?") + ")");
+    const { data } = await admin.from("mcp_acessos").select("papel,ativo").eq("user_id", uid).maybeSingle();   // v18 (V51-3): papel E ativo, como o banco v5.1
+    if (data?.papel !== "joana" || data?.ativo !== true) throw new Error("só o login PRÓPRIO e ativo da Joana responde ou encaminha pedidos do Estúdio (este login é do papel " + (data?.papel || "?") + ")");
   };
   ferramentasJoanaEstudio((nome, desc, schema, fn, escrita) => reg(nome, desc, schema as Record<string, z.ZodTypeAny>,
     SO_JOANA.has(nome) ? async (a: any) => { await exigirPapelJoana(); return fn(a); } : fn, escrita), z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
     criarTarefa: (p) => pts("criar", p),
+    loginMcp: uid,   // v18 (V51-1 do D3): o SQL v5.1 só aceita responder/encaminhar/guarda com o login PRÓPRIO da Joana (mcp_acessos papel joana e ativo)
     lerAnexo: async (caminho) => { const { data, error } = await admin.storage.from("estudio-joana").download(caminho); if (error) throw new Error(error.message); return new Uint8Array(await data.arrayBuffer()); },
     regBruto: (nome, desc, schema, fn) => server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: true, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();

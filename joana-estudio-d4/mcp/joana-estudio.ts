@@ -9,6 +9,9 @@
 //      chamada não cria segunda tarefa (só com nova=true);
 //   5. estudio_anexo (item 7): metadados de anexos, imagens marcadas (D6) e áudios; a imagem vem como imagem (se a ligação bruta for
 //      dada), conferida pelo SHA-256; do áudio vem só a TRANSCRIÇÃO feita no navegador (nenhuma transcrição paga, nenhum Motor).
+// v5 (etapa 8): estudio_encaminhar passa pela GUARDA DO MAESTRO quando o pedido é de uma demanda visual (DV-…): sem aprovação registrada
+// no servidor (C-2) = 428, aprovação de outro conteúdo ou revogada = 409 — conferido ANTES de criar a tarefa e de novo, sob trava, no vincular.
+// v5.1 (CV-2): responder e encaminhar levam o login do MCP; o BANCO confere que é o login PRÓPRIO da Joana (mcp_acessos.papel = 'joana').
 // Nenhuma destas ferramentas emite ordem, aciona agente, chama o Motor, autoriza o Motor ou publica.
 
 type Reg = (nome: string, desc: string, schema: Record<string, unknown>, fn: (a: any) => Promise<unknown>, escrita?: boolean) => void;
@@ -22,6 +25,9 @@ export type Opcoes = {
   lerAnexo?: (caminho: string) => Promise<Uint8Array>;
   /** registro que devolve conteúdo MCP cru (imagem); sem ele, estudio_anexo devolve só metadados */
   regBruto?: (nome: string, desc: string, schema: Record<string, unknown>, fn: (a: any) => Promise<Conteudo>) => void;
+  /** v5.1 · CV-2: o id (uuid) do login do MCP desta sessão. O banco só deixa responder/encaminhar como coordenação o login de papel
+   *  'joana' em mcp_acessos; sem ele (ou com o login do Renato) = 403, nada é gravado e nenhuma tarefa é criada. */
+  loginMcp?: string;
 };
 
 export const RE_PROT = /^DEM-\d{8}-[0-9A-Z]{8}$/;
@@ -38,6 +44,7 @@ export async function idemPadrao(protocolo: string, texto: string): Promise<stri
 }
 
 export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opcoes = {}) {
+  const login = op.loginMcp ? { login_mcp: op.loginMcp } : {};
   reg("estudio_caixa", "Caixa da Joana para o Solutions Estúdio: pedidos novos feitos na tela do Estúdio, mensagens e pedidos de correção dos solicitantes, impedimentos do Maestro e avisos de tarefa NÃO ligada, desde um cursor. Use 'desde' com o 'agora' da consulta anterior. Só leitura.",
     { desde: z.number().int().min(0).optional().describe("cursor 'agora' da consulta anterior; vazio = tudo") },
     async ({ desde }) => confere(await rpc("caixa_joana", { desde: desde ?? 0 })));
@@ -49,7 +56,7 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
   reg("estudio_responder", "Responde ao solicitante de um pedido do Estúdio (aparece na conversa dele). Não muda a demanda, não emite ordem e não chama o Motor. Para encaminhar ao Maestro use estudio_encaminhar.",
     { protocolo: z.string().regex(RE_PROT), texto: z.string().min(3).max(4000),
       idem: z.string().regex(/^jna-[0-9a-f]{24}$/).optional().describe("vazio = derivado do texto (a mesma resposta repetida não duplica)") },
-    async (a) => confere(await rpc("responder", { protocolo: a.protocolo, texto: a.texto, idem: a.idem || await idemPadrao(a.protocolo, a.texto) })), true);
+    async (a) => confere(await rpc("responder", { ...login, protocolo: a.protocolo, texto: a.texto, idem: a.idem || await idemPadrao(a.protocolo, a.texto) })), true);
 
   if (op.criarTarefa) {
     const criar = op.criarTarefa;
@@ -58,16 +65,20 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
         executor: z.enum(["dev1-claude", "motor-solutions", "ia-propria", "desenvolvedor-2"]), revisor: z.enum(["ia-propria", "revisor-auto", "desenvolvedor-3", "motor-solutions", "auditoria"]),
         tipo: z.enum(["desenvolvimento", "revisao", "auditoria", "teste", "infraestrutura", "analise", "classificacao", "resumo", "conteudo", "design", "outro"]).optional(),
         nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo", "medio", "alto", "critico"]).optional(),
-        nova: z.boolean().optional().describe("true = cria outra tarefa mesmo já havendo uma ligada") },
+        nova: z.boolean().optional().describe("true = cria outra tarefa mesmo já havendo uma ligada"),
+        hash_conteudo: z.string().regex(/^sha256:[0-9a-f]{64}$/).optional().describe("demanda visual (DV-…): o hash do conteúdo aprovado, que está no pedido ('Conteúdo: sha256:…'); a guarda do Maestro confere com o C-2") },
       async (a) => {
         const c = confere(await rpc("conversa", { protocolo: a.protocolo, leitor: "joana" }));
         if (Array.isArray(c.tarefas) && c.tarefas.length > 0 && a.nova !== true) return { ja_encaminhado: true, protocolo: a.protocolo, tarefas: c.tarefas, situacao: c.situacao };
         if (!["teste", "sol", "iap"].includes(c.projeto)) throw new Error(`o pedido é do projeto ${c.projeto}; na homologação o PTS aceita só teste, sol e iap — registre como demanda e avise o solicitante`);
+        // v5 · guarda do Maestro: demanda visual sem aprovação válida para ESTE conteúdo não vira tarefa (nada é criado no PTS)
+        const g = confere(await rpc("guarda_maestro", { ...login, protocolo: a.protocolo, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
+        if (g.ok !== true) throw new Error("Maestro recusou: " + String(g.erro || g.resultado || "sem aprovação"));
         const descricao = `Pedido do Solutions Estúdio ${a.protocolo} (demanda nº ${c.demanda}).` + (a.descricao ? "\n\n" + a.descricao : "");
         const t: any = await criar({ titulo: a.titulo, descricao, executor: a.executor, revisor: a.revisor, projeto: c.projeto, demanda: c.demanda,
           ...(a.tipo ? { tipo: a.tipo } : {}), ...(a.nivel ? { nivel: a.nivel } : {}), ...(a.risco ? { risco: a.risco } : {}) });
         if (!t || !t.tarefa) throw new Error("o PTS não devolveu a tarefa: " + JSON.stringify(t));
-        const v = confere(await rpc("vincular", { protocolo: a.protocolo, tarefa: t.tarefa }));
+        const v = confere(await rpc("vincular", { ...login, protocolo: a.protocolo, tarefa: t.tarefa, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
         return { protocolo: a.protocolo, tarefa: t.tarefa, situacao: v.situacao, proximo: "emitir a ordem com ordem_emitir (tarefa " + t.tarefa + ")" };
       }, true);
   }
