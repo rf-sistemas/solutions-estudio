@@ -1,0 +1,13 @@
+ok 1 - [v54c3c] C-6: service_role tem EXECUTE explícito na trava, recuperação, imagens e joana_integral (as chamadas deste teste rodam com esse papel)
+ok 2 - [v54c3c] C-1: a porta 'responder' recebe responde_a = seq da mensagem e, com login configurado, o login técnico
+ok 3 - [v54c3c] C-1 sem o login técnico: o D4 v5.x recusa (403) e a mensagem fica para a recuperação/devolução — nada é gravado
+ok 4 - [v54c3c] C-3: duas mensagens seguidas, respondidas em ordem — a resposta da 1ª não encerra a 2ª
+ok 5 - [v54c3c] respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua sendo atendida
+ok 6 - [v54c3c] SIMULTÂNEAS: duas seguidas + a 1ª chamada duas vezes + outra pessoa, tudo ao mesmo tempo — uma resposta por mensagem, sem vazar
+ok 7 - [v54c3c] RECUPERAÇÃO: a 1ª cai no meio, a 2ª é respondida; a agenda chama de novo SÓ a 1ª; no fim, uma resposta para cada
+ok 8 - [v54c3c] caminho anterior: resposta SEM vínculo (ChatGPT antigo) conta só para a última mensagem antes dela
+ok 9 - [v54c3c] queda ENTRE a resposta gravada e o 'concluir': a recuperação não responde de novo nem devolve ao ChatGPT
+ok 10 - [v54c3c] sem duplicidade com a Joana do ChatGPT: ela responde pela caixa (responde_a) antes — a integral não grava outra
+ok 11 - [v54c3c] imagens preservadas (v1.2): texto, imagem e novo texto no mesmo protocolo — a imagem vai só com a sua mensagem
+# pass 11
+# fail 0

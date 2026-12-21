@@ -1,0 +1,19 @@
+ok 1 - S-01 ciência: op real do D4; revogar corta o envio na mensagem seguinte e o caminho some; registrar de novo volta (OK)
+ok 2 - S-02 ACHADO: revogação DURANTE o preparo (espera de 300 ms) não é reconferida: a imagem sai mesmo já revogada
+ok 3 - S-03 isolamento entre PROJETOS: ciência do 'teste' não vale para 'outro'; mesmo arquivo, mesmo dono, nada sai (OK)
+ok 4 - S-04 isolamento SIMULTÂNEO: 2 usuários × 4 mensagens em paralelo, cada pedido ao modelo leva só a própria imagem (OK)
+not ok 5 - S-05 ACHADO: mesmo SHA declarado por outra pessoa sem subir o arquivo não alcança o arquivo alheio (OK) — mas o acesso revogado do solicitante não é conferido
+ok 6 - S-06 ACHADO: a ciência vale sem conferência da passkey (ECDSA) e com corpo assinado de OUTRO projeto
+not ok 7 - S-07 ACHADO: o NOME do arquivo entra sem limpeza no bloco 'Notas do sistema' (nota forjada), inclusive sem ciência
+not ok 8 - S-08 ACHADO: nenhuma regra diz que texto DENTRO da imagem é dado, não ordem; com 'ferramentas' ligada, a imagem vai junto com propor_memoria
+not ok 9 - S-09 ACHADO: pergunta seguinte sobre o print anterior vai SEM imagem, SEM nota e SEM as regras
+not ok 10 - S-10 ACHADO: falha ou recusa da consulta de imagens = resposta só texto, sem avisar que HAVIA imagem
+not ok 11 - S-11 ACHADO: print enviado enquanto a Joana responde a mensagem anterior nunca é lido (marcado 'ja_respondida')
+ok 12 - S-12 mesmo print reenviado no mesmo pedido: sem imagem e sem nota (I-10 do D1 confirmado); em OUTRO pedido funciona (OK)
+ok 13 - S-13 imagem na mensagem que ABRE o pedido e na correção solicitada também vão (OK)
+ok 14 - S-14 arquivo que o provedor recusa: nada é inventado; falha registrada e devolvida ao caminho atual na 3ª tentativa (OK)
+ok 15 - S-15 ACHADO: não fica registro no banco de QUAIS imagens foram ao provedor nem sob qual ciência
+not ok 16 - S-16 reversão: banco volta IGUAL ao de antes (funções, permissões, configuração, colunas, gatilhos); repetir a volta não quebra; reaplicar funciona (OK)
+not ok 17 - S-17 função v1.1 (a publicada hoje) com o SQL da v1.2 já aplicado: continua só texto — ordem SQL → função é segura (OK)
+# pass 9
+# fail 8
