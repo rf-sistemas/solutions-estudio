@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="paineis/estudio-paineis.css">
 <link rel="stylesheet" href="paineis/estudio-modos.css">   <!-- SOL v13 (D7): modos de visualização -->
 <link rel="stylesheet" href="paineis/estudio-dia.css">   <!-- D5: Central "Hoje" (pendências, Joana, falhas; destino Joana/Motor) -->
+<link rel="stylesheet" href="paineis/estudio-conversa.css">   <!-- D5: conversa com a Joana (estados, resposta progressiva, tempo real) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2a6b">
 <style>
@@ -292,6 +293,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto" data-ligado="1"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); LIGADO para o 1º teste real (Renato, 21/12); data-pessoas (D7) = só renato.couto. Volta: tirar data-ligado -->
 <script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
 <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
+<script src="paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };
@@ -408,6 +410,7 @@ $("nSalvar").onclick = async () => {
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
 function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
   if (window.EstudioDia) EstudioDia.limpar();   /* D5: a Central "Hoje" apaga o que guardou na aba */
+  if (window.EstudioConversa) EstudioConversa.desligar();   /* D5: a conversa com a Joana para de ler e some */
   if (window.EstudioVisual) EstudioVisual.aoSair({ automatico: !!msg, msg });   /* SOL v13 I-1 + v14 D-1/D-3: apaga do aparelho, guarda o ditado da pessoa e recarrega */ sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
@@ -488,6 +491,7 @@ async function iniciar() {
   desenharMenu(); ir("conversa");
   contadores(); ligarIAP();
   if (window.EstudioDia) EstudioDia.iniciar();   // D5: Central "Hoje" depois dos contadores (usa E, rest e joanaAqui do Estúdio)
+  if (window.EstudioConversa) EstudioConversa.iniciar();   // D5: estados da conversa com a Joana (lê a rota do D4, só GET)
 }
 /* SOL v5 (OD 015): IA Própria pelo cliente oficial do D2 (contratos/cliente-ia-solutions.js), com o login do próprio Estúdio.
    Só nos projetos internos (sol e teste): dado de cliente (MR) não vai à IA Própria. Disponibilidade medida de verdade. */
