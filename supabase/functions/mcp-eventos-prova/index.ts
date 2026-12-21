@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const u = new URL(req.url);
   if (u.pathname.endsWith("/.well-known/oauth-protected-resource"))
-    return json({ resource: FN, authorization_servers: [URL_SB + "/auth/v1"], bearer_methods_supported: ["header"], resource_name: "Solutions Estúdio — prova de eventos" });
+    return json({ resource: FN, authorization_servers: [URL_SB + "/auth/v1"], bearer_methods_supported: ["header"], resource_name: "Solutions Estúdio — eventos" });
   if (req.method === "GET" && u.searchParams.get("saude") === "1") return json({ ok: true, servidor: VERSAO });
   // despacho: só o banco chama, com o token de uso gerado na emissão (sem login)
   if (req.method === "POST" && u.pathname.endsWith("/despachar")) {
