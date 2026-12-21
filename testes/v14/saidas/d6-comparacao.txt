@@ -2,127 +2,127 @@ TAP version 13
 # Subtest: K01 imagens iguais: nenhuma alteração
 ok 1 - K01 imagens iguais: nenhuma alteração
   ---
-  duration_ms: 10.742133
+  duration_ms: 9.099754
   type: 'test'
   ...
 # Subtest: K02 elemento novo = adicionado; elemento que saiu = removido (caixa justa)
 ok 2 - K02 elemento novo = adicionado; elemento que saiu = removido (caixa justa)
   ---
-  duration_ms: 12.23991
+  duration_ms: 8.993275
   type: 'test'
   ...
 # Subtest: K03 mesma posição, cor diferente = alterado
 ok 3 - K03 mesma posição, cor diferente = alterado
   ---
-  duration_ms: 6.66633
+  duration_ms: 5.570001
   type: 'test'
   ...
 # Subtest: K04 deslocado longe: removido + adicionado iguais viram um deslocado, com dx e dy
 ok 4 - K04 deslocado longe: removido + adicionado iguais viram um deslocado, com dx e dy
   ---
-  duration_ms: 13.950332
+  duration_ms: 11.59244
   type: 'test'
   ...
 # Subtest: K05 deslocado perto (as duas posições se tocam) também é reconhecido
 ok 5 - K05 deslocado perto (as duas posições se tocam) também é reconhecido
   ---
-  duration_ms: 6.347409
+  duration_ms: 4.55239
   type: 'test'
   ...
 # Subtest: K06 removido e adicionado DIFERENTES não viram deslocado
 ok 6 - K06 removido e adicionado DIFERENTES não viram deslocado
   ---
-  duration_ms: 13.437795
+  duration_ms: 10.306517
   type: 'test'
   ...
 # Subtest: K07 bloco que se move em partes vira uma alteração só
 ok 7 - K07 bloco que se move em partes vira uma alteração só
   ---
-  duration_ms: 23.839952
+  duration_ms: 18.352465
   type: 'test'
   ...
 # Subtest: K08 ruído abaixo do limiar e pontinhos isolados são ignorados
 ok 8 - K08 ruído abaixo do limiar e pontinhos isolados são ignorados
   ---
-  duration_ms: 8.690091
+  duration_ms: 7.24266
   type: 'test'
   ...
 # Subtest: K09 tamanhos diferentes: a área nova aparece como adicionada
 ok 9 - K09 tamanhos diferentes: a área nova aparece como adicionada
   ---
-  duration_ms: 8.126362
+  duration_ms: 6.019012
   type: 'test'
   ...
 # Subtest: K10 ordem de leitura e ids A1..An
 ok 10 - K10 ordem de leitura e ids A1..An
   ---
-  duration_ms: 15.274249
+  duration_ms: 12.306496
   type: 'test'
   ...
 # Subtest: K11 transparência é comparada sobre branco (PNG com alfa não gera diferença falsa)
 ok 11 - K11 transparência é comparada sobre branco (PNG com alfa não gera diferença falsa)
   ---
-  duration_ms: 1.990654
+  duration_ms: 1.478048
   type: 'test'
   ...
 # Subtest: K12 decidir por alteração: só a revisora; ajuste exige o que ajustar; leitura só vê
 ok 12 - K12 decidir por alteração: só a revisora; ajuste exige o que ajustar; leitura só vê
   ---
-  duration_ms: 6.366961
+  duration_ms: 8.294329
   type: 'test'
   ...
 # Subtest: K13 comentário preso à região: valida a caixa e liga à alteração que ela cobre
 ok 13 - K13 comentário preso à região: valida a caixa e liga à alteração que ela cobre
   ---
-  duration_ms: 4.457066
+  duration_ms: 4.039531
   type: 'test'
   ...
 # Subtest: K14 apontar à mão o que a detecção não pegou; depois decide como as outras
 ok 14 - K14 apontar à mão o que a detecção não pegou; depois decide como as outras
   ---
-  duration_ms: 3.96076
+  duration_ms: 3.639528
   type: 'test'
   ...
 # Subtest: K15 nova rodada: aprovado que não mudou continua aprovado; ajuste é conferido (desfeito / corrigido / sem mudança)
 ok 15 - K15 nova rodada: aprovado que não mudou continua aprovado; ajuste é conferido (desfeito / corrigido / sem mudança)
   ---
-  duration_ms: 33.649417
+  duration_ms: 29.483504
   type: 'test'
   ...
 # Subtest: K16 registro encadeado: adulterar uma decisão é detectado ao reabrir
 ok 16 - K16 registro encadeado: adulterar uma decisão é detectado ao reabrir
   ---
-  duration_ms: 4.222848
+  duration_ms: 5.104892
   type: 'test'
   ...
 # Subtest: K17 nunca publica: publicar recusa (423) e o relatório sai com publicacao_autorizada false
 ok 17 - K17 nunca publica: publicar recusa (423) e o relatório sai com publicacao_autorizada false
   ---
-  duration_ms: 4.022717
+  duration_ms: 3.929906
   type: 'test'
   ...
 # Subtest: K18 relatório HTML: escapa textos, aceita só imagens data:image e mostra antes/depois de cada alteração
 ok 18 - K18 relatório HTML: escapa textos, aceita só imagens data:image e mostra antes/depois de cada alteração
   ---
-  duration_ms: 4.87406
+  duration_ms: 4.620919
   type: 'test'
   ...
 # Subtest: K19 comparação exige id, título e hash da atual; rodada exige hash da proposta
 ok 19 - K19 comparação exige id, título e hash da atual; rodada exige hash da proposta
   ---
-  duration_ms: 7.033549
+  duration_ms: 6.233476
   type: 'test'
   ...
 # Subtest: K20 aprovado que MUDOU na nova proposta volta a pendente (não herda a aprovação)
 ok 20 - K20 aprovado que MUDOU na nova proposta volta a pendente (não herda a aprovação)
   ---
-  duration_ms: 14.43272
+  duration_ms: 12.222086
   type: 'test'
   ...
 # Subtest: K21 aprovação presa à versão analisada: sem a versão é recusada; versão diferente da rodada é recusada; a decisão guarda os hashes
 ok 21 - K21 aprovação presa à versão analisada: sem a versão é recusada; versão diferente da rodada é recusada; a decisão guarda os hashes
   ---
-  duration_ms: 10.556078
+  duration_ms: 8.148587
   type: 'test'
   ...
 1..21
@@ -133,4 +133,4 @@ ok 21 - K21 aprovação presa à versão analisada: sem a versão é recusada; v
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 313.284205
+# duration_ms 269.397317

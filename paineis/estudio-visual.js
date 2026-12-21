@@ -24,7 +24,10 @@
   // As telas do D6 voltam a uma página em branco (nada fica na memória) e, no próximo login, recarregam
   // para a pessoa que entrou. Não chama servidor.
   const quadros = () => [window.D6NoEstudio && window.D6NoEstudio.quadro, window.CapturaNoEstudio && window.CapturaNoEstudio.quadro].filter(Boolean);
-  const PADROES = [/^sol-d6-/, /^sol-comparacao-/, /^sol_rascunho_v1:/, /^sol_joana:/];   // sol_joana: canal da Joana (encaixe do D8): envios guardados e conversa   // sol-comparacao-: etapa 5 do D6; o ditado é tratado à parte (D-1)
+  const PADROES = [/^sol-d6-/, /^sol-comparacao-/, /^sol_rascunho_v1:/, /^sol_aprovacao_v1:/, /^sol_joana:/];   // sol_joana: canal da Joana (encaixe do D8): envios guardados e conversa
+  // E7-7 (parecer D5 4761702): os atalhos personalizados da etapa 7 são preferência da PESSOA (a chave já leva o id dela,
+  // "sol-d6-estudio-atalhos-v1:<pessoa>") e não conteúdo de trabalho: ficam depois do Sair, como o modo de visualização.
+  const PRESERVAR = [/^sol-d6-estudio-atalhos-v1:/];   // sol-comparacao-: etapa 5 do D6; o ditado é tratado à parte (D-1)
   // ---- D-1 (SOL v14, parecer do D5 36fc512): o ditado é de cada pessoa ----
   // O módulo do D6 guarda a preferência em "sol-ditado-v1" (do aparelho). O Estúdio troca o conteúdo dessa chave
   // conforme quem entra: ao sair, guarda só "ligado" em nome da pessoa e APAGA a autorização externa; ao entrar,
@@ -56,10 +59,11 @@
   function limparAparelho() {
     const g = guarda(), manter = guardaValida(g) ? "sol_rascunho_v1:" + g.dono + ":" : null;
     if (!manter) ler(() => localStorage.removeItem(GUARDA), null);
-    try { Object.keys(localStorage).filter((k) => PADROES.some((r) => r.test(k)) && !(manter && k.startsWith(manter))).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+    try { Object.keys(localStorage).filter((k) => PADROES.some((r) => r.test(k)) && !PRESERVAR.some((r) => r.test(k)) && !(manter && k.startsWith(manter))).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
     try { sessionStorage.removeItem("sol_compartilhado_pendente"); sessionStorage.removeItem("sol_anexos_subidos_v1"); sessionStorage.removeItem("sol_joana_vistos_v1"); } catch (_) {}
     try { if (window.caches) caches.delete("sol-compartilhado-v1").catch(() => {}); } catch (_) {}
     try { if (window.indexedDB) indexedDB.deleteDatabase("sol-comparacao"); } catch (_) {}   // SOL v14: telas da comparação (etapa 5 do D6)
+    try { if (window.indexedDB) indexedDB.deleteDatabase("sol-d6-armazem"); } catch (_) {}   // etapa 7 (fc5bddd, E7-2): imagens e áudios da marcação
   }
   // Sair: apaga, guarda o ditado em nome da pessoa e RECARREGA a página (nada da sessão fica na memória:
   // autorização "só desta vez" do ditado, telas do D6, anexos). Na página nova a limpeza roda de novo,

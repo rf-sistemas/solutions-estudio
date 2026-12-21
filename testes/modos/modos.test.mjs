@@ -13,7 +13,7 @@ const RAIZ = new URL("../../", import.meta.url).pathname;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const { chromium } = await import(PW);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json" };
 const PC = { largura: 1440, altura: 900 }, TAB_H = { largura: 1280, altura: 800, toque: true }, TAB_V = { largura: 800, altura: 1280, toque: true };
 
 let srv, base, nav;
@@ -199,7 +199,8 @@ test("M-08 barra do D6 não cobre o sistema e \"Capturar\" e \"Importar print\" 
   // diferentes do main são os do próprio D6 (até a etapa 6, a5df514) e o delta do modo Estúdio já conhecido (2 arquivos).
   const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a]).toString().trim();
   const mudados = git("diff", "--name-only", "origin/main", "--", "aprovacao-visual").split("\n").filter(Boolean);
-  const doD6 = (f) => { try { return git("rev-parse", "a5df514:" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } };
+  // a5df514 = etapa 6; fc5bddd = etapa 7 corrigida (sol-v14-correcoes.patch do D6): cada arquivo tem de ser idêntico a um deles
+  const doD6 = (f) => ["a5df514", "fc5bddd"].some((ref) => { try { return git("rev-parse", ref + ":" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } });
   const fora = mudados.filter((f) => !doD6(f) && !["aprovacao-visual/prototipo/index.html", "aprovacao-visual/captura/index.html"].includes(f));
   assert.deepEqual(fora, [], "arquivos do D6 alterados fora do combinado");
 });

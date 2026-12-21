@@ -296,6 +296,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
 <script src="aprovacao-core.js"></script>
 <script src="../anexos/integridade-anexos.js"></script>   <!-- etapa 6: SHA-256 dos bytes e pacote conjunto de anexos -->
 <script src="dados-ficticios.js"></script>
+<script src="armazem-d6.js"></script>   <!-- correção E7-2 (parecer D5 4761702): imagens e áudios no IndexedDB, nada se perde com o localStorage cheio -->
 <script>
 (function () {
   "use strict";
@@ -305,7 +306,9 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   // O Estúdio (index.html) publica window.SOL_VISUAL = { modo: "estudio"|"demonstracao", pessoa: {id, nome} }.
   const VIS = (() => { try { return window.parent !== window ? window.parent.SOL_VISUAL || null : null; } catch (_) { return null; } })();
   const ESTUDIO = !!(VIS && VIS.modo === "estudio" && VIS.pessoa && VIS.pessoa.id);
-  const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: "revisor", rotulo: "Operador do Estúdio", cor: "#0a2a6b" } : null;
+  // C-1 (parecer D5 4761702): logado no Estúdio NÃO é revisor por padrão; decide só quem a ponte lista em data-revisores
+  const PAPEL_REAL = ESTUDIO ? (() => { try { const f = window.parent.D6NoEstudio && window.parent.D6NoEstudio.papelDe, p = f ? f(String(VIS.pessoa.id)) : null; return C.PAPEIS.includes(p) ? p : "desenvolvedor"; } catch (_) { return "desenvolvedor"; } })() : null;
+  const REAL = ESTUDIO ? { id: String(VIS.pessoa.id), nome: String(VIS.pessoa.nome || VIS.pessoa.id), papel: PAPEL_REAL, rotulo: PAPEL_REAL === "revisor" ? "Revisão (Estúdio)" : PAPEL_REAL === "leitura" ? "Só leitura (Estúdio)" : "Desenvolvimento (Estúdio)", cor: "#0a2a6b" } : null;
   if (ESTUDIO) document.documentElement.classList.add("modo-estudio");
   // F-2 (SOL v13): no endereço oficial esta tela só funciona dentro do Estúdio; aberta sozinha, não mostra dados de exemplo
   if (location.hostname === "rf-sistemas.github.io" && !VIS && new URLSearchParams(location.search).get("demo") !== "1") {
@@ -331,7 +334,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     catch (_) { return "fnv:" + C.fnv(txt); }
   }
   const pessoa = (id) => (REAL && id === REAL.id ? REAL : D.pessoas.find((p) => p.id === id)) || { id, nome: id, cor: "#8a97b2", rotulo: "" };
-  const PARTICIPANTES = () => (ESTUDIO ? { [REAL.id]: "revisor" } : { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" });
+  const PARTICIPANTES = () => (ESTUDIO ? { [REAL.id]: PAPEL_REAL } : { ana: "revisor", bruno: "desenvolvedor", carla: "leitura" });
   const inicial = (id) => esc(pessoa(id).nome[0] || "?");
   const hora = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (_) { return iso; } };
 
@@ -356,15 +359,19 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
       T.revs[def.id] = rev;
     }
   }
+  // E7-2 (parecer D5 4761702): o estado vai pelo ArmazemD6 (JSON leve no localStorage, imagens e áudios no IndexedDB)
+  const ARM = window.ArmazemD6 ? ArmazemD6.criar(CHAVE, { aviso: (t, erro) => aviso(t, erro) }) : null;
   function salvar() {
     if (!VIVO()) return;
-    try { const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar(); localStorage.setItem(CHAVE, JSON.stringify(o)); }
+    const o = { ativa: T.ativa, eu: T.eu, revs: {} }; for (const k in T.revs) o.revs[k] = T.revs[k].exportar();
+    if (ARM) return ARM.salvar(o);
+    try { localStorage.setItem(CHAVE, JSON.stringify(o)); }
     catch (e) { aviso("Não deu para guardar no navegador (imagem grande?). O trabalho continua nesta aba.", true); }
   }
-  function carregar() {
+  async function carregar() {
     try {
-      const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return false;
-      for (const k in o.revs) T.revs[k] = C.abrirRevisao(o.revs[k]);
+      const o = ARM ? await ARM.carregar() : JSON.parse(localStorage.getItem(CHAVE) || "null"); if (!o) return false;
+      for (const k in o.revs) { T.revs[k] = C.abrirRevisao(o.revs[k]); if (ESTUDIO) T.revs[k].estado.participantes[REAL.id] = PAPEL_REAL; }   // C-1: vale o papel de agora
       T.ativa = o.ativa; if (!q.get("como") && !ESTUDIO) T.eu = o.eu || T.eu; return true;
     } catch (e) { aviso("Dados salvos recusados: " + (e.motivo || e.message), true); T.revs = {}; return false; }
   }
@@ -905,12 +912,19 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
 
   // ---------- início ----------
   (async function () {
-    if (!carregar() || !Object.keys(T.revs).length) await semear();
+    if (window.ArmazemD6) await ArmazemD6.limparDeQuemSaiu().catch(() => 0);   // E7-2: o que ficou de quem saiu do Estúdio sai do aparelho
+    if (!(await carregar()) || !Object.keys(T.revs).length) await semear();
     T.ativa = q.get("rev") && T.revs[q.get("rev")] ? q.get("rev") : T.revs[T.ativa] ? T.ativa : Object.keys(T.revs)[0];
     $("selPessoa").value = T.eu; T.restaurando = true; escolherCor(CORES[0]); escolherEsp(4); T.restaurando = false; atualizarDedo();
     document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === T.modo)); $("alterna").classList.toggle("vis", T.modo === "alternar");
     restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar();
-    window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true };
+    window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true,
+      depois: depoisDeMudar, aviso, escolherFerr, pessoa, modal, fecharModal, abrirCard, marcarAlteracoes, tic, vivo: VIVO, armazem: ARM };
+    // etapa 7: produtividade no tablet e no notebook só liga com ?produtividade=1 e se o aparelho não a desligou ("sol-d6-produtividade" = "0")
+    const PROD = q.get("produtividade") === "1" && (() => { try { return localStorage.getItem("sol-d6-produtividade") !== "0"; } catch (_) { return true; } })();
+    if (PROD) ["../produtividade/produtividade-core.js", "../produtividade/produtividade-marcacao.js"]
+      .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
+      .catch(() => aviso("Produtividade (etapa 7) não encontrada nesta cópia.", true));
     avisarHost("pronto", { revisoes: Object.keys(T.revs) });
   })();
 })();

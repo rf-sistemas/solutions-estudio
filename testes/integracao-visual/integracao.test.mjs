@@ -13,7 +13,7 @@ const RAIZ = new URL("../../", import.meta.url).pathname;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const { chromium } = await import(PW);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json" };
 const FICTICIOS = /Ana Lima|Bruno|Carla|Clínica Horizonte|Sistema Exemplo|fictíci/;
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBAQAh9gIDXb5NAQAAAABJRU5ErkJggg==";
 
@@ -63,10 +63,10 @@ async function aba(p, a, trecho) {
   await p.waitForTimeout(600); return quadro(p, trecho);
 }
 
-test("I-01 SOL v14 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
+test("I-01 SOL v15 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)", async () => {
   const { p, c, erros } = await abrir();
   const r = await p.evaluate(() => ({ v: document.querySelector('meta[name="rf-versao"]').content, abas: [...document.querySelectorAll("#abas button")].map((b) => b.dataset.a), ep: document.body.classList.contains("ep-ativo"), modo: SOL_VISUAL.modo, manifest: !!document.querySelector('link[rel="manifest"]') }));
-  assert.equal(r.v, "14"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
+  assert.equal(r.v, "15"); assert.ok(r.ep, "painéis ligados"); assert.equal(r.modo, "demonstracao"); assert.ok(r.manifest);
   assert.ok(r.abas.includes("d6") && r.abas.includes("cap") && r.abas.includes("cmp"), "abas Marcar alterações, Navegar e capturar e Comparar versões: " + r.abas);
   const f = await aba(p, "d6", "prototipo/index.html");
   assert.ok(await f.evaluate(() => !!window.SolD6), "D6 carregou dentro da prévia");

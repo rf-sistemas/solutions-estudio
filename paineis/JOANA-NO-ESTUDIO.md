@@ -88,3 +88,14 @@ Nada disso foi feito. **Reversão:** descartar o ramo (nada publicado). Depois d
 - O J-13 prova a correção. A contraprova com o encaixe antigo falha no J-00 e no J-13 (`testes/joana/saidas/contraprova-cv1-encaixe-4cc3f05.txt`).
 - Resultado: `bash testes/joana/rodar-v4.sh` **14/14**. As suítes da v14 neste ramo seguem verdes. O canal continua **desligado**: não há `data-ligado` no `index.html`.
 - O INT-1 continua aberto no D4 v4. Não afeta a SOL, porque o painel confere os bytes (parecer do D5).
+
+## Entrada na SOL v15 (21/12, pedido do Renato e da Joana)
+
+- O ramo foi atualizado sobre o main f36753f: SOL v15, etapa 7 e tela de assinatura. No `paineis/estudio-visual.js`, o conflito foi resolvido mantendo as duas regras: o E7-7 (atalhos preservados) e a limpeza do `sol_joana:` no Sair.
+- O encaixe é o do D8 3589450, igual ao da 1c5d140.
+- O `index.html` agora tem **`data-ligado="1"`** e `data-pessoas="renato.couto"`. Para qualquer outra pessoa, a SOL funciona como na v15 (teste J-14).
+- O HML foi lido só por SELECT em 21/12: o schema `estudio_joana` existe, a função `estudio-joana` está ativa e há 1 cadastro assinado no projeto `teste`.
+- **Para desligar:** tirar `data-ligado="1"` da linha do `sol-canal-joana.js` no `index.html`. Para tirar tudo: `git revert -m 1 <merge>`.
+- Testes:
+  - os servidores de teste do D7 passaram a servir `.mjs` como `text/javascript`, como o GitHub Pages faz;
+  - nos testes do D6 rodados pela etapa 7, isso é feito por `testes/etapa7/mime-mjs.mjs`, sem alterar os arquivos do D6.

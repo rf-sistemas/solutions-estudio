@@ -39,6 +39,7 @@ test("J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (ne
 });
 const chamadas = { motor: [], joana: 0 };
 let ANA, BRUNO, CARLA, b, joana = {};
+let comoPublicado = false;
 const PESSOAS_TESTE = "ana.ficticia,bruno.ficticio,giane.ficticia";   // no lab, o papel do "renato.couto" do data-pessoas
 const sessoesMap = new Map();
 before(async () => {
@@ -60,7 +61,9 @@ before(async () => {
     const cam = decodeURIComponent(new URL(q.url, "http://x").pathname);
     let corpo = cam in troca ? troca[cam] : null;
     if (corpo === null) { const f = join(RAIZ, cam); if (!f.startsWith(RAIZ) || !existsSync(f)) { r.writeHead(404); return r.end(); } corpo = readFileSync(f); }
-    if (cam === "/index.html" && ligado) corpo = corpo.toString().replace('data-pessoas="renato.couto"></script>', `data-pessoas="${PESSOAS_TESTE}" data-ligado="1"></script>`);
+    // index.html publicado: ligado só para renato.couto. No lab: ligado → pessoas fictícias no lugar do Renato; desligado → sem data-ligado; comoPublicado → sem troca
+    const TAG = 'data-pessoas="renato.couto" data-ligado="1"></script>';
+    if (cam === "/index.html" && !comoPublicado) corpo = corpo.toString().replace(TAG, ligado ? `data-pessoas="${PESSOAS_TESTE}" data-ligado="1"></script>` : 'data-pessoas="renato.couto"></script>');
     r.writeHead(200, { "Content-Type": TIPOS[extname(cam)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(corpo);
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
@@ -229,8 +232,21 @@ test("J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho
   assert.deepEqual(erros, []); await ctx.close();
 });
 
-test("J-12 como fica no ramo: encaixe DESLIGADO e, quando ligado, só para renato.couto", () => {
+test("J-12 como vai ao ar: encaixe LIGADO (data-ligado=\"1\") e só para renato.couto", () => {
   const html = readFileSync(join(RAIZ, "index.html"), "utf8");
-  const tag = html.split("\n").find((l) => l.includes("sol-canal-joana.js")).split("</script>")[0];
-  assert.match(tag, /data-pessoas="renato\.couto"/); assert.doesNotMatch(tag, /data-ligado/);
+  const tags = html.split("\n").filter((l) => l.includes("sol-canal-joana.js"));
+  assert.equal(tags.length, 1); const tag = tags[0].split("</script>")[0];
+  assert.match(tag, /data-pessoas="renato\.couto"/); assert.match(tag, /data-ligado="1"/);
+});
+
+test("J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal", { skip: pular }, async () => {
+  comoPublicado = true; ligado = true; chamadas.motor = []; const antes = await nPedidos();
+  try {
+    const { p, ctx, erros } = await pagina("ana");
+    assert.equal(await p.evaluate(() => IAS.find((i) => i.id === "joana").ok), false, "Joana apareceu para quem não é o Renato");
+    assert.equal(await p.evaluate(() => window.solJoanaAqui ? window.solJoanaAqui() : false), false);
+    await escrever(p, "Pedido de quem não participa do 1º teste.", "auto"); await p.waitForTimeout(900);
+    assert.equal(chamadas.motor.length, 1); assert.equal(await nPedidos(), antes);
+    assert.deepEqual(erros, []); await ctx.close();
+  } finally { comoPublicado = false; }
 });
