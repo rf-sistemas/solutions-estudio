@@ -1,0 +1,18 @@
+ok 1 - J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)
+ok 2 - J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM
+ok 3 - J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o Motor não é chamado
+ok 4 - J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder
+ok 5 - J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não vai ao Motor nem à caixa de texto
+ok 6 - J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta UMA vez
+ok 7 - J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)
+ok 8 - J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
+ok 9 - J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana
+ok 10 - J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa
+ok 11 - J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)
+ok 12 - J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal
+ok 13 - J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado
+ok 14 - J-15 v17 (Central Hoje do D5) lê a rota real do D4 v4: o pedido aparece com o protocolo DEM e o estado nunca é 'automático' sem evidência
+ok 15 - J-12 como vai ao ar: encaixe LIGADO (data-ligado="1") e só para renato.couto
+ok 16 - J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal
+# pass 16
+# fail 0
