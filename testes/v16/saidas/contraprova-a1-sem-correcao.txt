@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: P-15 A-1 (D6): telas de gestão com 761 px ou mais ocupam a área central (Galaxy Tab e notebook); voltar à conversa preserva conversa, texto e prévia
+not ok 1 - P-15 A-1 (D6): telas de gestão com 761 px ou mais ocupam a área central (Galaxy Tab e notebook); voltar à conversa preserva conversa, texto e prévia
+  ---
+  duration_ms: 725.076673
+  type: 'test'
+  location: '/tmp/wt-v16/testes/paineis/paineis.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: '1280×800 · painel: área central com 0px (vista 36px) de 1280px'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/wt-v16/testes/paineis/paineis.test.mjs:251:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1109.872185

@@ -3,49 +3,49 @@ TAP version 13
 # Subtest: I01 plano: ajustes viram pedirCorrecao com origem e hash da imagem marcada
 ok 1 - I01 plano: ajustes viram pedirCorrecao com origem e hash da imagem marcada
   ---
-  duration_ms: 3.024106
+  duration_ms: 3.871453
   type: 'test'
   ...
 # Subtest: I02 plano: aprovação visual vira evidência de teste, nunca aprovar/publicar
 ok 2 - I02 plano: aprovação visual vira evidência de teste, nunca aprovar/publicar
   ---
-  duration_ms: 2.293243
+  duration_ms: 3.56628
   type: 'test'
   ...
 # Subtest: I03 executor recusa ação proibida e, desligado, não executa nada
 ok 3 - I03 executor recusa ação proibida e, desligado, não executa nada
   ---
-  duration_ms: 0.605042
+  duration_ms: 0.578602
   type: 'test'
   ...
 # Subtest: I04 pacote com registro quebrado não integra
 ok 4 - I04 pacote com registro quebrado não integra
   ---
-  duration_ms: 0.40083
+  duration_ms: 0.561762
   type: 'test'
   ...
 # Subtest: I05 D8 real: ajustes do D6 movem o trabalho para correção pedida
 ok 5 - I05 D8 real: ajustes do D6 movem o trabalho para correção pedida
   ---
-  duration_ms: 2.580873
+  duration_ms: 3.470213
   type: 'test'
   ...
 # Subtest: I06 D8 real: aprovação visual vira teste humano aprovado, e o trabalho NÃO fica aprovado nem publicado
 ok 6 - I06 D8 real: aprovação visual vira teste humano aprovado, e o trabalho NÃO fica aprovado nem publicado
   ---
-  duration_ms: 1.155233
+  duration_ms: 0.996728
   type: 'test'
   ...
 # Subtest: I07 D8 real: aprovação de outro commit é recusada pelo D8 (409)
 ok 7 - I07 D8 real: aprovação de outro commit é recusada pelo D8 (409)
   ---
-  duration_ms: 0.674014
+  duration_ms: 0.640138
   type: 'test'
   ...
 # Subtest: I08 D8 real: papel de leitura do D8 não pede correção pelo D6 (403)
 ok 8 - I08 D8 real: papel de leitura do D8 não pede correção pelo D6 (403)
   ---
-  duration_ms: 0.584312
+  duration_ms: 0.708084
   type: 'test'
   ...
 1..8
@@ -56,4 +56,4 @@ ok 8 - I08 D8 real: papel de leitura do D8 não pede correção pelo D6 (403)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 185.969501
+# duration_ms 211.521423

@@ -52,3 +52,9 @@ O que é: a etapa 8 do D6 (`claude/d6-etapa8-v15` @ca89a85) aplicada sobre o mai
 ## Reverter
 - `git revert -m 1 <merge>`: volta à v15 com a Joana e a tela de assinatura. No laboratório o resultado ficou idêntico ao main bcf76d9.
 - Até a v14: `bash paineis/reverter.sh v14 --executar`.
+
+## A-1: telas de gestão com largura 0 a partir de 761 px (achado do D6, claude/d6-acompanhamento-devs)
+- O D6 propôs uma correção de 1 linha (`proposta-d7-gestao-largura.patch`), em `paineis/estudio-paineis.js`, `visiveis()`: nas telas sem `.chatcol`, a `#conteudo > .vista` passa a contar como área central.
+- O defeito também está na v15 publicada. Lá, "Painel geral", "Desenvolvimento", "Equipe" etc. ficam com 0 px, e o menu ocupa a tela.
+- O teste P-15 (`testes/paineis`) cobre todas as telas de gestão, depois a volta ao projeto com a conversa visível e a prévia na mesma largura. Telas usadas: Galaxy Tab deitado (1280×800, toque), Galaxy Tab em pé (800×1280), Dell 1366×768 e 1920×1080. Sem a correção ele falha (`testes/v16/saidas/contraprova-a1-sem-correcao.txt`).
+- Capturas: `testes/v16/saidas/a1-painel-geral-*.png`.

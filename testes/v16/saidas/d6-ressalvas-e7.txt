@@ -3,70 +3,70 @@ TAP version 13
 # Subtest: P-04 queda de rede ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
 ok 1 - P-04 queda de rede ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
   ---
-  duration_ms: 5484.217675
+  duration_ms: 5559.904867
   type: 'test'
   ...
 # P-04 servidor 503 {"e0":"sha","aprovada":"0","depois":{"bloqueado":"1","sha":null,"area":"Não consegui abrir a prévia.","estado":"Ainda não aprovada (a prévia ainda não foi conferida de novo; se ela não abrir, "},"aviso":"Publicar só depois de aprovar esta prévia (a prévia ainda não foi conferida de novo; se el","publicou":0,"erros":[]}
 # Subtest: P-04 servidor 503 ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
 ok 2 - P-04 servidor 503 ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
   ---
-  duration_ms: 5337.015853
+  duration_ms: 5341.126586
   type: 'test'
   ...
 # P-04 igual {"bloqueado":"0","publicou":1,"dialogos":2}
 # Subtest: P-04 sem regressão: recarga normal com o MESMO conteúdo mantém a aprovação; Publicar chama o Motor 1 vez
 ok 3 - P-04 sem regressão: recarga normal com o MESMO conteúdo mantém a aprovação; Publicar chama o Motor 1 vez
   ---
-  duration_ms: 5365.4297
+  duration_ms: 5420.608731
   type: 'test'
   ...
 # P-04 corrida {"meio":"1","fim":"1","area":"","publicou":0}
 # Subtest: P-04 corrida: resposta ANTIGA (aprovada) chegando depois da nova (diferente) não revalida a aprovação
 ok 4 - P-04 corrida: resposta ANTIGA (aprovada) chegando depois da nova (diferente) não revalida a aprovação
   ---
-  duration_ms: 7325.781915
+  duration_ms: 7340.7912
   type: 'test'
   ...
 # P-04 carregando {"sha":null,"aviso":"A prévia ainda está carregando. Aprove depois que ela aparec"}
 # Subtest: P-04 Aprovar enquanto a prévia carrega continua recusado (sem SHA-256 não aprova)
 ok 5 - P-04 Aprovar enquanto a prévia carrega continua recusado (sem SHA-256 não aprova)
   ---
-  duration_ms: 6208.344275
+  duration_ms: 6231.321873
   type: 'test'
   ...
 # R-01 compat {"antes":{"ok":"ok","idb":2},"rel":{"aprovacoesApagadas":1,"registrosApagados":0,"estadosRecuperados":1,"referenciasPerdidas":0,"banco":"2 registro(s) em uso"},"v14":{"revs":2,"imagem":"data:image/png;","ajustado":true,"audio":"data:audio","guardado":162273},"regravado":{"cru":3057,"refs":2},"aprov":[],"erros":[],"avisos":[]}
 # Subtest: R-01 v15 corrigida → v14 revertida COM a compatibilidade: imagem grande e áudio voltam; o localStorage continua leve; sem erro
 ok 6 - R-01 v15 corrigida → v14 revertida COM a compatibilidade: imagem grande e áudio voltam; o localStorage continua leve; sem erro
   ---
-  duration_ms: 7548.080354
+  duration_ms: 7969.968466
   type: 'test'
   ...
 # R-01 sair {"idb":{"existe":false,"registros":[]},"ls":[]}
 # Subtest: R-01 Sair na v14 revertida: A sai, B entra — nada de A fica no IndexedDB nem em sol_aprovacao_v1
 ok 7 - R-01 Sair na v14 revertida: A sai, B entra — nada de A fica no IndexedDB nem em sol_aprovacao_v1
   ---
-  duration_ms: 8392.863977
+  duration_ms: 8400.967716
   type: 'test'
   ...
 # R-01 corrida {"durante":3057,"crua":3057,"recarregou":true,"v14":{"revs":2,"imagem":"data:image/png;","ajustado":true,"audio":"data:audio","guardado":162273}}
 # Subtest: R-01 quadro aberto ANTES da recuperação terminar: a v14 não regrava o estado e o quadro recarrega uma vez, já com a imagem
 ok 8 - R-01 quadro aberto ANTES da recuperação terminar: a v14 não regrava o estado e o quadro recarrega uma vez, já com a imagem
   ---
-  duration_ms: 11072.779788
+  duration_ms: 11159.437431
   type: 'test'
   ...
 # R-01 volta {"v15":{"revs":2,"imagem":"data:image/png;","ajustado":true,"audio":"data:audio","guardado":3057},"aviso":""}
 # Subtest: R-01 volta para a v15 corrigida depois da v14 revertida: a marcação abre com a imagem e o áudio (nada perdido)
 ok 9 - R-01 volta para a v15 corrigida depois da v14 revertida: a marcação abre com a imagem e o áudio (nada perdido)
   ---
-  duration_ms: 10289.228233
+  duration_ms: 10261.422892
   type: 'test'
   ...
 # R-01 contraprova {"v14":{"revs":2,"imagem":"idb:","ajustado":false,"audio":"idb:","guardado":3057},"sobra":{"idb":2,"ls":["sol_aprovacao_v1:usuario.a:aaa:41"]}}
 # Subtest: R-01 contraprova: v14 PURA (sem a compatibilidade) mostra o defeito do D5 — imagem como "idb:" e sobras depois do Sair
 ok 10 - R-01 contraprova: v14 PURA (sem a compatibilidade) mostra o defeito do D5 — imagem como "idb:" e sobras depois do Sair
   ---
-  duration_ms: 10010.484836
+  duration_ms: 10164.311853
   type: 'test'
   ...
 1..10
@@ -77,4 +77,4 @@ ok 10 - R-01 contraprova: v14 PURA (sem a compatibilidade) mostra o defeito do D
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 77436.733026
+# duration_ms 78296.815952

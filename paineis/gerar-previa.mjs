@@ -25,7 +25,7 @@ injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paine
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da etapa 7 corrigida (D6 fc5bddd) sobre a v14 publicada: Aprovar e Publicar separados na aba Prévia; produtividade do D6 em Marcar alterações. Modo demonstração: dados de exemplo.", 10000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v16: etapa 8 do D6 (Demandas visuais, Alt+J; conexão simulada), ressalvas da etapa 7 (P-04/R-01) e telas de gestão na largura certa (A-1). Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 `);

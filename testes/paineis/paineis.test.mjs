@@ -231,6 +231,34 @@ test("P-13 identidade visual: cores, fontes e marca iguais às do Estúdio atual
   await c.close();
 });
 
+test("P-15 A-1 (D6): telas de gestão com 761 px ou mais ocupam a área central (Galaxy Tab e notebook); voltar à conversa preserva a conversa e a largura da prévia", async () => {
+  for (const [largura, altura, toque] of [[1280, 800, true], [800, 1280, true], [1366, 768, false], [1920, 1080, false]]) {
+    const c = await nav.newContext({ viewport: { width: largura, height: altura }, hasTouch: toque }), p = await c.newPage(), erros = [];
+    p.on("pageerror", (e) => erros.push(e.message)); p.on("console", (m) => m.type() === "error" && erros.push(m.text()));
+    await p.goto(`${base}/paineis/previa.html?usuario=renato.couto`);
+    await p.waitForFunction(() => window.EstudioPaineis && document.querySelector(".ep-camada") && document.querySelector('#listaProj [data-p="mr"]'));
+    await p.evaluate(() => document.querySelector('#listaProj [data-p="mr"]').click());   // Sistema MR (tem prévia), como em abrir() await p.waitForSelector("#devp", { state: "attached" });
+    await p.evaluate(() => { if (document.body.classList.contains("semdev")) EstudioPaineis.reabrir("dev"); });
+    await p.waitForSelector("#pvArea iframe", { state: "attached" }); await p.waitForTimeout(150);
+    const proj = await p.evaluate(() => E.projeto.id);
+    const antes = await p.evaluate(() => ({ lado: Math.round(document.querySelector(".lado, #lado, aside")?.getBoundingClientRect().width || 0), dev: Math.round(document.getElementById("devp").getBoundingClientRect().width) }));
+    const itens = await p.$$eval("#menuGestao [data-v]", (b) => b.map((x) => x.dataset.v));
+    assert.ok(itens.length >= 5, "menu de gestão");
+    for (const v of itens) {
+      await p.evaluate((v) => document.querySelector(`#menuGestao [data-v="${v}"]`).click(), v); await quadro(p); await p.waitForTimeout(120);
+      const r = await p.evaluate(() => { const c = document.getElementById("conteudo").getBoundingClientRect(), l = document.querySelector("#conteudo > .vista");
+        return { cont: Math.round(c.width), vista: l ? Math.round(l.getBoundingClientRect().width) : 0, total: innerWidth }; });
+      assert.ok(r.cont >= r.total * 0.4 && r.vista >= r.total * 0.4, `${largura}×${altura} · ${v}: área central com ${r.cont}px (vista ${r.vista}px) de ${r.total}px`);
+    }
+    await p.evaluate((id) => document.querySelector(`#listaProj [data-p="${id}"]`).click(), proj); await p.waitForSelector("#txt"); await p.waitForSelector("#pvArea iframe", { state: "attached" }); await quadro(p); await p.waitForTimeout(250);
+    const volta = await p.evaluate(() => ({ conv: Math.round(document.querySelector(".chatcol").getBoundingClientRect().width), total: innerWidth,
+      fio: !!document.getElementById("fio"), dev: Math.round(document.getElementById("devp").getBoundingClientRect().width) }));
+    assert.ok(volta.conv >= 200, `${largura}×${altura}: conversa visível ao voltar (${volta.conv}px)`); assert.equal(volta.fio, true);
+    assert.ok(Math.abs(volta.dev - antes.dev) <= 2, `${largura}×${altura}: prévia com a mesma largura ao voltar (${antes.dev} → ${volta.dev})`);
+    assert.deepEqual(erros, []); await c.close();
+  }
+});
+
 test("P-14 integração (SOL v13): o index.html real liga o componente; sem as 3 linhas, nada dele sobra", async () => {
   const c = await nav.newContext({ viewport: { width: 1400, height: 800 } });
   const p = await c.newPage(); const erros = []; p.on("pageerror", (e) => erros.push(e.message));
