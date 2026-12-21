@@ -1,5 +1,8 @@
 # Acompanhamento dos desenvolvedores D1–D8 (D6, 21/12/2026)
 
+## Acompanhamento por demanda (21/12, ramo `claude/d6-acompanhamento-demandas`): prévia para aprovação
+Página própria `por-demanda/index.html`, que reaproveita o núcleo. O painel D1–D8 aprovado não mudou. Veja `por-demanda/LEIA-ME.md`.
+
 ## Resumo automático para a Joana (21/12, ramo `claude/d6-resumo-automatico`): proposta, não ligada
 Pasta `automatico/`: consulta pelo MCP (`acompanhamento_resumo`), eventos de início, conclusão, impedimento e disponibilidade (`ACOMPANHAMENTO-EVENTO/1`),
 aviso de conclusão pela trilha que já existe (`pts_hml.alertas` → `central_avisos` do D1), travas contra dado antigo e duplicidade.

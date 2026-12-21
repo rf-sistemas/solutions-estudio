@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: E01 galaxy-tab-paisagem: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+ok 1 - E01 galaxy-tab-paisagem: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+  ---
+  duration_ms: 1012.886652
+  type: 'test'
+  ...
+# Subtest: E01 galaxy-tab-retrato: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+ok 2 - E01 galaxy-tab-retrato: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+  ---
+  duration_ms: 391.97855
+  type: 'test'
+  ...
+# Subtest: E01 dell-notebook: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+ok 3 - E01 dell-notebook: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+  ---
+  duration_ms: 377.338256
+  type: 'test'
+  ...
+# Subtest: E01 dell-tablet: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+ok 4 - E01 dell-tablet: abre com as abertas, sem rolagem horizontal, sem erro, alvos de toque ≥ 44 px
+  ---
+  duration_ms: 369.891298
+  type: 'test'
+  ...
+# Subtest: E02 filtros por sinal mostram só as demandas daquele sinal; ícone + texto (não só cor)
+ok 5 - E02 filtros por sinal mostram só as demandas daquele sinal; ícone + texto (não só cor)
+  ---
+  duration_ms: 770.485248
+  type: 'test'
+  ...
+# Subtest: E03 cartão mostra os dez campos; sem percentual na tela
+ok 6 - E03 cartão mostra os dez campos; sem percentual na tela
+  ---
+  duration_ms: 275.310921
+  type: 'test'
+  ...
+# Subtest: E04 detalhe abre por toque e por teclado, Esc fecha e devolve o foco; mostra o histórico de cada campo
+ok 7 - E04 detalhe abre por toque e por teclado, Esc fecha e devolve o foco; mostra o histórico de cada campo
+  ---
+  duration_ms: 342.744011
+  type: 'test'
+  ...
+# Subtest: E05 limite de 'esquecida' configurável e guardado no aparelho
+ok 8 - E05 limite de 'esquecida' configurável e guardado no aparelho
+  ---
+  duration_ms: 382.608523
+  type: 'test'
+  ...
+# Subtest: E06 resumo para a Joana: texto e JSON ACOMPANHAMENTO-DEMANDAS/1
+ok 9 - E06 resumo para a Joana: texto e JSON ACOMPANHAMENTO-DEMANDAS/1
+  ---
+  duration_ms: 338.597071
+  type: 'test'
+  ...
+# Subtest: E07 no Estúdio: avisa que está pronto e só mostra o que a ponte entrega (nunca fictício)
+ok 10 - E07 no Estúdio: avisa que está pronto e só mostra o que a ponte entrega (nunca fictício)
+  ---
+  duration_ms: 277.769007
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4977.604209

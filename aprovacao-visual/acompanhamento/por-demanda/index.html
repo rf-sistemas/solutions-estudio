@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-componente" content="D6 · Acompanhamento por demanda">
+<title>Acompanhamento por demanda · Solutions Estúdio</title>
+<style>
+/* Mesmo padrão visual do painel D1–D8 (SOL v15/v16): variáveis, cartões, selos e filtros */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--roxo:#5b3fa8;--roxof:#efe9fb}
+html,body{min-height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.vista{padding:14px 16px;max-width:1600px;margin:0 auto}
+.cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cab h1{font-size:19px;color:var(--marinho)}
+.cab .sub{color:var(--cinza);font-size:12.5px}
+.cab .dir{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cab .dir label{font-size:12px;color:var(--cinza);display:inline-flex;gap:6px;align-items:center}
+.cab select{min-height:44px;border-radius:10px;border:2px solid var(--borda);background:#fff;color:var(--marinho);font:inherit;font-size:13px;font-weight:700;padding:4px 8px}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13.5px;background:var(--azul);color:#fff}
+.bt.l{background:#fff;border:2px solid var(--borda);color:var(--marinho)}
+.nota{display:flex;gap:10px;align-items:flex-start;background:#eef4ff;border:1px solid #cfdcff;border-radius:12px;padding:8px 12px;font-size:12.5px;color:#24407a;margin-bottom:10px}
+.nota.ficticio{background:#fff8eb;border-color:#ffe0a8;color:#6b4a00}
+.nota b{white-space:nowrap}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtros button{min-height:44px;padding:6px 13px;border-radius:22px;background:#e4eaf5;font-size:13px;font-weight:600;color:var(--cinza);display:inline-flex;gap:6px;align-items:center}
+.filtros button b{margin-left:2px;color:inherit}
+.filtros button.at{background:var(--azul);color:#fff;box-shadow:none!important}
+.filtros button.k-esquecida:not(.at){box-shadow:inset 0 0 0 2px #f0b44c;color:#8a4b00}
+.filtros button.k-atrasada:not(.at){box-shadow:inset 0 0 0 2px #f1a5a5;color:var(--verm)}
+.filtros button.k-semResponsavel:not(.at){box-shadow:inset 0 0 0 2px #c3b2ec;color:var(--roxo)}
+.filtros button.k-impedida:not(.at){box-shadow:inset 0 0 0 2px #f1a5a5;color:var(--verm)}
+.filtros button.k-aguardandoAprovacao:not(.at){box-shadow:inset 0 0 0 2px #f0c64c;color:#6b4a00}
+.filtros button.k-correcaoPendente:not(.at){box-shadow:inset 0 0 0 2px #f0b44c;color:#8a4b00}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin-bottom:14px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:14px;min-width:0}
+.card h3{font-size:12px;letter-spacing:1.5px;color:var(--cinza);text-transform:uppercase;margin-bottom:10px}
+.dem{display:flex;flex-direction:column;gap:7px;text-align:left;width:100%;border:2px solid transparent;border-left:5px solid #c9d3e6}
+.dem:hover,.dem:focus-visible{border-color:#bcd0ff;outline:0}
+.dem.s-impedida,.dem.s-atrasada{border-left-color:var(--verm)}.dem.s-esquecida,.dem.s-correcaoPendente{border-left-color:#e8a317}.dem.s-semResponsavel{border-left-color:var(--roxo)}
+.dem.s-aguardandoAprovacao{border-left-color:#e0c000}.dem.s-ok{border-left-color:var(--verde)}.dem.enc{opacity:.75;border-left-style:dashed}
+.dem .topo{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.num{min-width:40px;height:40px;padding:0 6px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;background:linear-gradient(135deg,var(--marinho),var(--azul2))}
+.dem .tit{min-width:0;flex:1;line-height:1.25}
+.dem .tit b{display:block;font-size:14.5px;color:var(--marinho);overflow-wrap:anywhere}
+.dem .tit small{color:var(--cinza);font-size:11.5px}
+.sinais{display:flex;gap:4px;flex-wrap:wrap}
+.si{display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.si.esquecida,.si.correcaoPendente{background:var(--ambarf);color:#8a4b00;box-shadow:inset 0 0 0 1.5px #f0b44c}
+.si.atrasada,.si.impedida{background:var(--verm);color:#fff}
+.si.semResponsavel{background:var(--roxof);color:var(--roxo);box-shadow:inset 0 0 0 1.5px #c3b2ec}
+.si.aguardandoAprovacao{background:#ffe08a;color:#5c3d00}
+.si.ok{background:var(--verdef);color:var(--verde)}
+.si.semResposta{background:#e4edff;color:var(--azul)}
+.lin{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.38;align-items:baseline}
+.lin>span:first-child{color:var(--cinza2);font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}
+.lin .f{color:var(--cinza2);font-size:11.5px}
+.lin .alerta{color:#8a4b00}
+.lin .no{color:var(--verm);font-weight:700}
+.tipo{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eef1f7;color:var(--cinza);margin-left:4px}
+.tipo.atual{background:var(--verdef);color:var(--verde)}.tipo.nenhum{background:var(--roxof);color:var(--roxo)}
+.etapas{display:inline-flex;gap:3px;align-items:center;vertical-align:middle;margin-right:6px}
+.etapas i{width:14px;height:8px;border-radius:3px;background:#e6ebf5}
+.etapas i.f{background:var(--azul)}.etapas.ok i.f{background:var(--verde)}
+.prox{background:#eef4ff;border-radius:10px;padding:7px 9px;font-size:12.5px;color:#1c3570}
+.prox b{color:var(--marinho)}
+.prox small{display:block;color:var(--cinza);font-size:11px}
+.fontes{font-size:12.5px;color:var(--cinza);display:flex;flex-direction:column;gap:4px}
+.selo{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;background:#eef1f7;color:var(--cinza)}
+.selo.ok{background:var(--verdef);color:var(--verde)}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:var(--verm)}
+.vazio{color:var(--cinza2);font-size:14px;padding:18px;text-align:center}
+.janela{position:fixed;inset:0;background:rgba(6,20,51,.45);display:none;place-items:center;z-index:50;padding:14px}
+.janela.on{display:grid}
+.jbox{background:#fff;border-radius:16px;max-width:860px;width:100%;max-height:calc(100dvh - 28px);overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.3)}
+.jbox h2{font-size:18px;color:var(--marinho);margin-bottom:2px}
+.jbox h4{font-size:12px;letter-spacing:1.3px;color:var(--cinza);text-transform:uppercase;margin:14px 0 6px}
+.jbox .it{padding:7px 0;border-bottom:1px solid #eef2f8;font-size:13px}
+.jbox .it small{color:var(--cinza);display:block}
+.fechar{position:sticky;top:0;float:right;min-width:44px;min-height:44px;border-radius:12px;background:#eef2f8;font-size:18px}
+.resumoTxt{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Consolas,monospace;background:#f4f7fd;border:1px solid var(--borda);border-radius:10px;padding:10px;max-height:56vh;overflow:auto}
+.regras{font-size:12px;color:var(--cinza);line-height:1.5}
+.regras li{margin-left:18px}
+@media (max-width:720px){.vista{padding:10px}.lista{grid-template-columns:1fr}.lin{grid-template-columns:96px minmax(0,1fr)}}
+@media (min-width:1500px){.lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main class="vista">
+  <div class="cab">
+    <div><h1>Acompanhamento por demanda</h1><div class="sub" id="sub">Lendo…</div></div>
+    <div class="dir">
+      <label>Esquecida após <select id="selEsq" aria-label="Considerar esquecida após"><option value="24">24 h</option><option value="48">48 h</option><option value="72">72 h</option><option value="168">7 dias</option></select></label>
+      <button class="bt l" id="btResumo" title="Resumo por demanda para a Joana (texto e JSON)">📋 Resumo para a Joana</button>
+    </div>
+  </div>
+  <div id="avisoModo"></div>
+  <div class="nota" id="regra"><b>Regra:</b><span>cada campo diz de onde veio e quando. Sem percentual: a etapa é a da fonte. "Responsável atual" só com ordem ou sessão aberta; o resto aparece como último registro ou indicação. Esquecida e atrasada são para conferir; nenhuma ordem sai daqui.</span></div>
+  <div class="filtros" id="filtros" role="group" aria-label="Filtrar demandas"></div>
+  <div class="lista" id="lista"><div class="card vazio">Lendo as demandas…</div></div>
+  <div class="card"><h3>Fontes desta leitura</h3><div class="fontes" id="fontes"></div></div>
+</main>
+<div class="janela" id="janela" role="dialog" aria-modal="true" aria-labelledby="jTitulo"><div class="jbox" id="jbox"></div></div>
+<script src="../sessoes/sessoes-manuais.js"></script>
+<script src="../acompanhamento-core.js"></script>
+<script src="demandas-acompanhamento.js"></script>
+<script>
+"use strict";
+(function () {
+  const C = window.AcompanhamentoCore, D = window.AcompanhamentoDemandas;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const q = new URLSearchParams(location.search);
+  const EMBUTIDO = window.parent !== window;
+  const MODO = q.get("modo") || (EMBUTIDO ? "estudio" : "previa");
+  const ALVO = location.origin === "null" ? "*" : location.origin;
+  let entrada = null, origem = null, r = null, filtro = "abertas", focoAntes = null;
+  const lerEsq = () => { try { const v = Number(localStorage.getItem("sol-d6-dem-esquecida")); return [24, 48, 72, 168].includes(v) ? v : 72; } catch (e) { return 72; } };
+  let esquecidaH = lerEsq();
+  $("selEsq").value = String(esquecidaH);
+  $("selEsq").onchange = () => { esquecidaH = Number($("selEsq").value); try { localStorage.setItem("sol-d6-dem-esquecida", String(esquecidaH)); } catch (e) { /* sem armazenamento */ } montar(); };
+
+  const SIN = { esquecida: ["⏳", "Esquecida"], atrasada: ["⏰", "Atrasada"], semResponsavel: ["👤", "Sem responsável"], impedida: ["⛔", "Impedida"], aguardandoAprovacao: ["✋", "Aguardando aprovação"], correcaoPendente: ["🛠", "Correção pendente"] };
+  const ROT = { atual: "atual", ultimo: "último registro", validacao: "etapa de validação", coordenacao: "coordenação", indicado: "indicado no registro", nenhum: "sem responsável" };
+  const quando = (t) => (t ? C.quando(t) : "—");
+  const chip = (k) => `<span class="si ${k}" data-sinal="${k}"><span aria-hidden="true">${SIN[k][0]}</span>${esc(SIN[k][1])}</span>`;
+  const etapas = (e, enc) => e.passo ? `<span class="etapas ${enc ? "ok" : ""}" aria-hidden="true">${Array.from({ length: e.de }, (_, i) => `<i class="${i < e.passo ? "f" : ""}"></i>`).join("")}</span>` : "";
+
+  function montar() {
+    if (!entrada) return;
+    r = D.montar(entrada, { esquecidaH });
+    desenhar();
+  }
+  function desenhar() {
+    const c = r.contagem;
+    $("sub").textContent = (origem === "ficticio" ? "Dados FICTÍCIOS de exemplo · " : origem === "instantaneo" ? "Instantâneo real lido em " : "Lido em ") + C.quando(r.geradoEm) + " (horário da Bahia) · " + c.abertas + " abertas, " + c.encerradas + " encerradas";
+    const F = { abertas: (d) => !d.encerrada, todas: () => true, encerradas: (d) => d.encerrada, ...Object.fromEntries(Object.keys(SIN).map((k) => [k, (d) => d.sinais[k]])) };
+    const nomes = [["abertas", "Abertas"], ...Object.keys(SIN).map((k) => [k, SIN[k][0] + " " + SIN[k][1]]), ["encerradas", "✓ Encerradas"], ["todas", "Todas"]];
+    $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="k-${k} ${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}">${esc(t)}<b>${r.demandas.filter(F[k]).length}</b></button>`).join("");
+    $("filtros").querySelectorAll("button").forEach((b) => (b.onclick = () => { filtro = b.dataset.f; desenhar(); }));
+    const lista = r.demandas.filter(F[filtro]);
+    $("lista").innerHTML = lista.length ? lista.map(cartao).join("") : `<div class="card vazio">Nenhuma demanda neste filtro.</div>`;
+    $("lista").querySelectorAll("[data-dem]").forEach((b) => (b.onclick = () => detalhe(Number(b.dataset.dem))));
+    $("fontes").innerHTML = (entrada.fontes || []).map((f) => `<div><span class="selo ${f.situacao === "ok" ? "ok" : f.situacao === "falha" ? "no" : "ag"}">${esc(f.situacao)}</span> <b>${esc(f.nome)}</b> · ${esc(f.detalhe || "")}</div>`).join("")
+      + `<div style="margin-top:6px">Só leitura: nada aqui altera a Central, o banco ou os repositórios, e nenhuma ordem é emitida.</div>`;
+  }
+
+  function cartao(d) {
+    const ativos = Object.keys(SIN).filter((k) => d.sinais[k]);
+    const cls = d.encerrada ? "enc" : "s-" + (ativos[0] || "ok");
+    const resp = d.responsavel;
+    const dep = d.dependencias.find((x) => x.atual) || null;
+    const reg = dep ? null : d.dependencias.find((x) => x.tipo === "condicao") || d.dependencias[0] || null;
+    const ent = d.entregas[0] || null;
+    const aud = d.auditoria.ultima;
+    return `<button class="card dem ${cls}" data-dem="${d.id}" aria-label="Demanda ${d.id}: ${esc(d.titulo)}. Abrir detalhe">
+      <div class="topo"><span class="num">${d.id}</span><span class="tit"><b>${esc(d.titulo)}</b><small>${[d.prioridade && "prioridade " + d.prioridade, d.projeto && "projeto " + d.projeto].filter(Boolean).map(esc).join(" · ")}</small></span></div>
+      ${ativos.length || d.semResposta ? `<div class="sinais">${ativos.map(chip).join("")}${d.semResposta ? `<span class="si semResposta">💬 Mensagem sem resposta</span>` : ""}</div>` : d.encerrada ? "" : `<div class="sinais"><span class="si ok">✓ Sem alerta</span></div>`}
+      <div class="lin"><span>Responsável</span><span>${resp.texto ? esc(resp.texto) : "—"}<span class="tipo ${resp.tipo}">${esc(ROT[resp.tipo])}</span>${resp.fonte ? ` <span class="f">· ${esc(resp.fonte)}</span>` : ""}</span></div>
+      <div class="lin"><span>Início</span><span>${d.inicio.trabalho ? "trabalho " + quando(d.inicio.trabalho) + ` <span class="f">· ${esc(d.inicio.fonteTrabalho)}</span>` : `<span class="f">sem registro de início de trabalho</span>`}${d.inicio.registro ? ` <span class="f">· registrada ${quando(d.inicio.registro)}</span>` : ""}</span></div>
+      <div class="lin"><span>Etapa</span><span>${etapas(d.etapa, d.encerrada)}${esc(d.etapa.rotulo)}${d.etapa.passo ? ` <span class="f">(${d.etapa.passo} de ${d.etapa.de})</span>` : ""}${d.etapa.nota ? `<br><span class="alerta">⚠ ${esc(d.etapa.nota)}</span>` : ""}</span></div>
+      <div class="lin"><span>Tempo</span><span>${esc(d.tempo.texto)}</span></div>
+      <div class="lin"><span>Última atualização</span><span>${d.ultima ? quando(d.ultima.em) + ` <span class="f">· ${esc(d.ultima.fonte)}</span>` : "—"}</span></div>
+      <div class="lin"><span>Dependências</span><span>${dep ? `<span class="${dep.tipo === "impedimento" ? "no" : "alerta"}">${dep.tipo === "impedimento" ? "⛔ " : "⏸ "}${esc(dep.texto)}</span> <span class="f">· ${esc(dep.fonte)}</span>` : reg ? `<span class="f">${reg.tipo === "condicao" ? "condição registrada" : "registro"} ${quando(reg.em)}:</span> ${esc(reg.texto)}` : `<span class="f">nenhuma atual registrada</span>`}</span></div>
+      <div class="lin"><span>Entregas</span><span>${ent ? d.entregas.length + (d.entregas.length > 1 ? " · última " : " · ") + quando(ent.em) + ` <span class="f">· ${esc(ent.dev || "")} ${ent.nota ? "(" + esc(ent.nota) + ")" : ""}</span>` : `<span class="f">nenhuma registrada</span>`}</span></div>
+      <div class="lin"><span>Auditoria</span><span>${aud ? `<span class="${aud.resultado === "não apto" ? "no" : ""}">${esc(aud.resultado)}</span> · ${esc(aud.dev)} ${quando(aud.em)}${d.auditoria.pendenteCorrecao ? ` · <span class="alerta">correção pendente</span>` : d.auditoria.correcoes.length ? ` <span class="f">· ${d.auditoria.correcoes.length} correção(ões)</span>` : ""}` : `<span class="f">nenhuma registrada</span>`}</span></div>
+      <div class="lin"><span>Aprovação</span><span>${d.aprovacao.pendente ? `<span class="alerta">✋ ${esc(d.aprovacao.texto)}</span>` : `<span class="f">${esc(d.aprovacao.texto)}</span>`}</span></div>
+      <div class="prox"><b>Próxima ação${d.proxima.quem ? " · " + esc(d.proxima.quem) : ""}:</b> ${esc(d.proxima.texto)}<small>${esc(d.proxima.regra)} · ${esc(d.proxima.nota)}</small></div>
+    </button>`;
+  }
+
+  function itens(lista, f) { return lista.length ? lista.map(f).join("") : `<div class="it"><small>Nenhum registro.</small></div>`; }
+  function detalhe(id) {
+    const d = r.demandas.find((x) => x.id === id); if (!d) return;
+    focoAntes = document.activeElement;
+    const resp = d.responsavel;
+    $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button><h2 id="jTitulo">Demanda ${d.id} · ${esc(d.titulo)}</h2>
+      <div style="color:var(--cinza);font-size:13px">${esc(d.etapa.rotulo)}${d.etapa.passo ? " (" + d.etapa.passo + " de " + d.etapa.de + ")" : ""} · ${esc(d.tempo.texto)} · ${d.eventos} registro(s) no histórico</div>
+      <h4>Responsável</h4><div class="it">${resp.texto ? esc(resp.texto) : "—"} <span class="tipo ${resp.tipo}">${esc(ROT[resp.tipo])}</span><small>${esc([resp.fonte, resp.em && quando(resp.em), resp.nota].filter(Boolean).join(" · "))}</small>
+        ${d.participantes.length ? `<small>Registraram trabalho: ${esc(d.participantes.join(", "))}</small>` : ""}${d.indicados.length ? `<small>Citados no registro da Joana: ${esc(d.indicados.join(", "))}</small>` : ""}</div>
+      <h4>Próxima ação</h4><div class="prox"><b>${esc(d.proxima.quem || "—")}:</b> ${esc(d.proxima.texto)}<small>${esc(d.proxima.regra)} · ${esc(d.proxima.nota)}</small></div>
+      <h4>Atraso</h4>${d.atraso.itens.length ? itens(d.atraso.itens, (x) => `<div class="it">${esc(x.texto)}<small>${esc(x.fonte)}</small></div>`) : `<div class="it"><small>${esc(d.atraso.texto)}</small></div>`}
+      <h4>Dependências e impedimentos</h4>${itens(d.dependencias, (x) => `<div class="it">${x.atual ? "<b>" + (x.tipo === "impedimento" ? "Impedimento atual" : "Dependência atual") + ":</b> " : ""}${esc(x.texto)}<small>${esc(x.fonte)} · ${quando(x.em)}${x.atual ? "" : x.tipo === "condicao" ? " · condição registrada no histórico" : " · registro no histórico (não confirma que continua)"}</small></div>`)}
+      <h4>Entregas realizadas</h4>${itens(d.entregas, (x) => `<div class="it">${esc(x.texto)}<small>${esc(x.dev || "")} · ${quando(x.em)} · ${esc(x.fonte)}${x.entrega && x.entrega.commit ? " · commit " + esc(String(x.entrega.commit).slice(0, 7)) : ""}${x.nota ? " · " + esc(x.nota) : ""}</small></div>`)}
+      <h4>Auditoria</h4>${itens(d.auditoria.auditorias, (x) => `<div class="it"><b>${esc(x.resultado)}</b> · ${esc(x.texto)}<small>${esc(x.dev || "")} · ${quando(x.em)} · ${esc(x.fonte)}</small></div>`)}
+      <h4>Correções</h4>${itens(d.auditoria.correcoes, (x) => `<div class="it">${esc(x.texto)}<small>${esc(x.dev || "")} ${quando(x.em)} · ${esc(x.fonte)}</small></div>`)}
+      <h4>Aprovação</h4><div class="it">${esc(d.aprovacao.texto)}${d.aprovacao.fonte ? `<small>${esc(d.aprovacao.fonte)}</small>` : ""}${d.aprovacao.ultima ? `<small>Última aprovação registrada: ${quando(d.aprovacao.ultima.em)} · ${esc(d.aprovacao.ultima.texto)}</small>` : ""}</div>
+      <h4>Regras</h4><ul class="regras">${r.regras.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    $("janela").classList.add("on");
+    $("jbox").querySelector("[data-fechar]").focus();
+  }
+  function fechar() { $("janela").classList.remove("on"); if (focoAntes && focoAntes.focus) focoAntes.focus(); }
+  $("janela").addEventListener("click", (e) => { if (e.target === $("janela") || e.target.closest("[data-fechar]")) fechar(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("janela").classList.contains("on")) fechar(); });
+
+  function copiar(txt, bt) {
+    const ok = () => { const t = bt.textContent; bt.textContent = "Copiado ✓"; setTimeout(() => (bt.textContent = t), 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => {});
+  }
+  $("btResumo").onclick = () => {
+    if (!r) return;
+    focoAntes = document.activeElement;
+    const j = D.resumoParaJoana(r);
+    $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button><h2 id="jTitulo">Resumo por demanda para a Joana</h2>
+      <div style="color:var(--cinza);font-size:13px;margin-bottom:8px">Texto pronto e JSON ${esc(j.formato)}. Só leitura.</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><button class="bt" id="cpT">Copiar texto</button><button class="bt l" id="cpJ">Copiar JSON</button></div>
+      <div class="resumoTxt" tabindex="0">${esc(j.texto)}</div>`;
+    $("cpT").onclick = () => copiar(j.texto, $("cpT"));
+    $("cpJ").onclick = () => copiar(JSON.stringify(j, null, 2), $("cpJ"));
+    $("janela").classList.add("on");
+    $("jbox").querySelector("[data-fechar]").focus();
+  };
+
+  function receber(e, de) {
+    try { entrada = e; origem = de; montar(); }
+    catch (err) { $("lista").innerHTML = `<div class="card vazio">Não consegui montar: ${esc(err.message)}</div>`; }
+  }
+  window.AcompanhamentoPorDemanda = { receber, estado: () => r, resumo: () => (r ? D.resumoParaJoana(r) : null), detalhe, fechar };
+
+  /* No Estúdio: os dados vêm da mesma ponte do painel D1–D8 (acompanhamento-no-estudio.js), sem fictícios */
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || (e.origin !== location.origin && location.origin !== "null")) return;
+    const m = e.data || {};
+    if (m.tipo === "acompanhamento:entrada" && m.entrada) receber(m.entrada, "estudio");
+  });
+  function carregarScript(src) { return new Promise((ok, falha) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = falha; document.head.appendChild(s); }); }
+  if (MODO === "estudio") window.parent.postMessage({ tipo: "acompanhamento:pronto", vista: "por-demanda" }, ALVO);
+  else {
+    const real = () => carregarScript(q.get("instantaneo") || "../instantaneo-real.js").then(() => receber(window.ACOMP_INSTANTANEO, "instantaneo"));
+    const ficticio = () => carregarScript("../teste/exemplo-ficticio.js").then(() => carregarScript("teste/exemplo-demandas.js")).then(() => {
+      $("avisoModo").innerHTML = `<div class="nota ficticio"><b>Dados fictícios:</b><span>exemplo dos testes. A prévia real usa o instantâneo lido das fontes; no Estúdio, a leitura é ao vivo.</span></div>`;
+      receber(window.ACOMP_DEMANDAS_FICTICIO, "ficticio");
+    });
+    (q.get("fonte") === "ficticio" ? ficticio() : real().catch(ficticio)).catch(() => { $("lista").innerHTML = `<div class="card vazio">Sem dados para mostrar.</div>`; });
+  }
+})();
+</script>
+</body>
+</html>

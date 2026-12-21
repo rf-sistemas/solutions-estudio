@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: P01 os dez campos pedidos existem em toda demanda, com fonte e horário
+ok 1 - P01 os dez campos pedidos existem em toda demanda, com fonte e horário
+  ---
+  duration_ms: 40.222424
+  type: 'test'
+  ...
+# Subtest: P02 sem percentual em lugar nenhum: etapa é a da fonte (passo X de 5)
+ok 2 - P02 sem percentual em lugar nenhum: etapa é a da fonte (passo X de 5)
+  ---
+  duration_ms: 5.419545
+  type: 'test'
+  ...
+# Subtest: P03 responsável atual só com ordem ou sessão aberta; auditor aberto é revisão
+ok 3 - P03 responsável atual só com ordem ou sessão aberta; auditor aberto é revisão
+  ---
+  duration_ms: 2.652229
+  type: 'test'
+  ...
+# Subtest: P04 citação solta de Dn no histórico não vira indicação; só distribuição/atribuição
+ok 4 - P04 citação solta de Dn no histórico não vira indicação; só distribuição/atribuição
+  ---
+  duration_ms: 1.231857
+  type: 'test'
+  ...
+# Subtest: P05 início, tempo em execução e última atualização vêm das evidências
+ok 5 - P05 início, tempo em execução e última atualização vêm das evidências
+  ---
+  duration_ms: 1.471691
+  type: 'test'
+  ...
+# Subtest: P06 esquecida: só sem registro de NENHUMA fonte acima do limite (configurável)
+ok 6 - P06 esquecida: só sem registro de NENHUMA fonte acima do limite (configurável)
+  ---
+  duration_ms: 6.21007
+  type: 'test'
+  ...
+# Subtest: P07 atrasada só com prazo da fonte; sem prazo = 'não calculável'
+ok 7 - P07 atrasada só com prazo da fonte; sem prazo = 'não calculável'
+  ---
+  duration_ms: 3.458193
+  type: 'test'
+  ...
+# Subtest: P08 sem responsável e próxima ação de designar; condição de início no histórico muda a ação
+ok 8 - P08 sem responsável e próxima ação de designar; condição de início no histórico muda a ação
+  ---
+  duration_ms: 4.280939
+  type: 'test'
+  ...
+# Subtest: P09 dependências e impedimentos: atual (Central/sessão) separado do registro no histórico
+ok 9 - P09 dependências e impedimentos: atual (Central/sessão) separado do registro no histórico
+  ---
+  duration_ms: 1.426285
+  type: 'test'
+  ...
+# Subtest: P10 entregas: conclusão da Central/sessão e envio ao ramo (rotulado), mais nova primeiro
+ok 10 - P10 entregas: conclusão da Central/sessão e envio ao ramo (rotulado), mais nova primeiro
+  ---
+  duration_ms: 1.237461
+  type: 'test'
+  ...
+# Subtest: P11 auditoria e correções: não apto sem correção depois = correção pendente; correção posterior limpa
+ok 11 - P11 auditoria e correções: não apto sem correção depois = correção pendente; correção posterior limpa
+  ---
+  duration_ms: 2.922221
+  type: 'test'
+  ...
+# Subtest: P12 aprovação pendente: status da fonte, pedido no histórico; aprovação posterior encerra o pedido
+ok 12 - P12 aprovação pendente: status da fonte, pedido no histórico; aprovação posterior encerra o pedido
+  ---
+  duration_ms: 3.738114
+  type: 'test'
+  ...
+# Subtest: P13 conversa pelo Estúdio: mensagem do solicitante sem resposta vira 'responder'
+ok 13 - P13 conversa pelo Estúdio: mensagem do solicitante sem resposta vira 'responder'
+  ---
+  duration_ms: 2.062738
+  type: 'test'
+  ...
+# Subtest: P14 etapa da fonte desatualizada é apontada (não corrigida por conta própria)
+ok 14 - P14 etapa da fonte desatualizada é apontada (não corrigida por conta própria)
+  ---
+  duration_ms: 1.35251
+  type: 'test'
+  ...
+# Subtest: P15 ordem: problemas primeiro, encerradas no fim; contagem só das abertas
+ok 15 - P15 ordem: problemas primeiro, encerradas no fim; contagem só das abertas
+  ---
+  duration_ms: 1.673383
+  type: 'test'
+  ...
+# Subtest: P16 resumo para a Joana: texto e JSON, só abertas no texto, sem percentual
+ok 16 - P16 resumo para a Joana: texto e JSON, só abertas no texto, sem percentual
+  ---
+  duration_ms: 2.829829
+  type: 'test'
+  ...
+# Subtest: P17 entradas incompletas não quebram (sem central, sem sessões, eventos como número, datas ruins)
+ok 17 - P17 entradas incompletas não quebram (sem central, sem sessões, eventos como número, datas ruins)
+  ---
+  duration_ms: 0.199512
+  type: 'test'
+  ...
+# Subtest: P18 só leitura: a entrada não é alterada
+ok 18 - P18 só leitura: a entrada não é alterada
+  ---
+  duration_ms: 3.444874
+  type: 'test'
+  ...
+# Subtest: P19 contraprovas de regra: fase escrita pela Central não é início; conclusão só com ordem concluída; nova auditoria apta limpa a pendência
+ok 19 - P19 contraprovas de regra: fase escrita pela Central não é início; conclusão só com ordem concluída; nova auditoria apta limpa a pendência
+  ---
+  duration_ms: 2.622701
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 168.351089

@@ -1,0 +1,30 @@
+D1 morta
+D2 morta
+D3 morta
+D4 morta
+D5 morta
+D6 morta
+D7 morta
+D8 morta
+D9 morta
+D10 morta
+D11 morta
+D12 morta
+D13 morta
+D14 morta
+D15 morta
+D16 morta
+D17 morta
+D18 morta
+D19 morta
+D20 morta
+D21 morta
+D22 morta
+D23 morta
+D24 morta
+D25 morta
+D26 morta
+D27 morta
+D28 morta
+controle sem mutação: passa
+mutações: 28 mortas de 28
