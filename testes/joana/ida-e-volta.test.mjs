@@ -144,6 +144,8 @@ test("J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não v
   const { p, ctx, erros } = await pagina();
   await p.evaluate(() => EstudioJoana.buscar());
   await p.waitForSelector(".m.joana", { timeout: 15000 });
+  // Joana rápida: com a conversa do D5, a resposta é desenhada de forma progressiva (só o texto que já chegou); espera o texto inteiro
+  await p.waitForFunction((t) => (document.querySelector(".m.joana .corpo") || {}).textContent === t, RESPOSTA, { timeout: 5000 });
   const b = await p.evaluate(() => { const d = document.querySelector(".m.joana"); return { q: d.querySelector(".q").textContent, corpo: d.querySelector(".corpo").textContent, origem: d.dataset.origem }; });
   assert.match(b.q, /JOANA · COORDENAÇÃO · DEM-/); assert.equal(b.corpo, RESPOSTA); assert.equal(b.origem, "joana");
   assert.equal(await p.inputValue("#txt"), "", "a resposta não pode ir para a caixa de texto");
@@ -180,8 +182,9 @@ test("J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
 
 test("J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana", { skip: pular }, async () => {
   ligado = true; const { p, ctx } = await pagina();
+  // a conversa do D5 também desenha bolhas da Joana (.m.joana) pela rota: espera a memória da aba, não só a bolha
   await p.evaluate(() => EstudioJoana.buscar()); await p.waitForSelector(".m.joana");
-  assert.ok(await p.evaluate(() => sessionStorage.getItem("sol_joana_vistos_v1") !== null));
+  await p.waitForFunction(() => { EstudioJoana.buscar(); return sessionStorage.getItem("sol_joana_vistos_v1") !== null; }, null, { timeout: 10000, polling: 300 });
   // lido no mesmo instante do Sair (antes da recarga: o ?token= do teste logaria de novo e a conversa voltaria, como deve)
   const r = await p.evaluate(() => { localStorage.setItem("sol_joana:teste", "1"); sair("Sessão encerrada (teste).");
     return { ls: Object.keys(localStorage).filter((k) => k.startsWith("sol_joana:")), ss: sessionStorage.getItem("sol_joana_vistos_v1") }; });
@@ -270,4 +273,89 @@ test("J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada
     assert.equal(chamadas.motor.length, 1); assert.equal(await nPedidos(), antes);
     assert.deepEqual(erros, []); await ctx.close();
   } finally { comoPublicado = false; }
+});
+
+/* ---------- Joana rápida (D7, 21/12 19:16Z): Realtime do D1 (joana_memoria.rascunhos) + conversa do D5 + medição na tela ----------
+   O Realtime é trocado por um canal de teste com a MESMA forma do supabase-js (channel().on("postgres_changes", …).subscribe()):
+   o teste entrega as linhas que a função do D1 gravaria. A resposta definitiva é a do D4 (estudio_responder), como em produção. */
+const RT_FALSO = () => {
+  window.__rt = { canais: [] };
+  window.supabase = { createClient: () => ({ realtime: { setAuth: async () => {} }, removeChannel: () => {},
+    channel: (nome) => { const c = { nome, on(t, cfg, cb) { c.cfg = cfg; c.cb = cb; return c; }, subscribe(cb) { window.__rt.canais.push(c); setTimeout(() => cb && cb("SUBSCRIBED"), 0); return c; } }; return c; } }) };
+};
+async function enviarEAcompanhar(p, texto) {
+  await p.evaluate(RT_FALSO);
+  // os cartões de pedidos anteriores do projeto também mostram protocolos: o deste envio é o que aparece de novo no "Registrado …"
+  const REG = /Registrado para a Joana com o protocolo (DEM-\d{8}-[0-9A-Z]{8})/g;
+  const antes = new Set([...(await p.textContent("#fio")).matchAll(REG)].map((m) => m[1]));
+  await p.evaluate(() => { E.ia = "joana"; }); await p.fill("#txt", texto); await p.click("#btEnv");
+  await p.waitForFunction(([a]) => [...document.getElementById("fio").textContent.matchAll(/Registrado para a Joana com o protocolo (DEM-\d{8}-[0-9A-Z]{8})/g)].some((m) => !a.includes(m[1])), [[...antes]], { timeout: 15000 });
+  const prot = [...(await p.textContent("#fio")).matchAll(REG)].map((m) => m[1]).filter((x) => !antes.has(x)).pop();
+  await p.waitForFunction((pr) => window.__rt.canais.some((c) => c.cfg && c.cfg.filter === "protocolo=eq." + pr), prot, { timeout: 10000 });
+  const seq = await p.evaluate(async (pr) => { const x = await fetch(FUNC.replace(/\/$/, "") + "/estudio-joana/estudio/v1/pedidos/" + pr + "?desde=0", { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } });
+    const ev = (await x.json()).eventos || []; return ev.filter((e) => e.tipo === "pedido" || e.tipo === "mensagem_solicitante").pop().seq; }, prot);
+  const linha = (r) => p.evaluate(([pr, r]) => { const c = window.__rt.canais.find((x) => x.cfg.filter === "protocolo=eq." + pr); c.cb({ new: { protocolo: pr, atualizado_em: new Date().toISOString(), ...r } }); }, [prot, r]);
+  const estado = () => p.evaluate((pr) => (document.querySelector(`.ec-cartao[data-protocolo="${pr}"] .ec-rot`) || {}).dataset?.estado || null, prot);
+  return { prot, seq, linha, estado };
+}
+
+test("JR-01 o SDK do Realtime é o mesmo do conta.js (versão travada e integridade) e a tabela é a do contrato do D1", () => {
+  const conta = readFileSync(join(RAIZ, "conta.js"), "utf8"), jr = readFileSync(join(RAIZ, "paineis/estudio-joana-rapida.js"), "utf8");
+  for (const k of ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js", "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"]) { assert.ok(conta.includes(k)); assert.ok(jr.includes(k)); }
+  assert.match(jr, /schema: "joana_memoria", table: "rascunhos"/);
+  const d1 = execFileSync("git", ["-C", RAIZ, "show", "5b5eea1:protocolo/joana-integral/tela/rascunho-ao-vivo.js"]).toString();
+  assert.match(d1, /schema: "joana_memoria", table: "rascunhos", filter: "protocolo=eq\." \+ protocolo/, "o contrato do D1 mudou");
+});
+
+test("JR-02 trechos pelo Realtime aparecem progressivamente; a linha FINAL não é resposta; a resposta definitiva (D4) fecha e a medição fica na tela", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = [];
+  const { p, ctx, erros } = await pagina();
+  const { prot, seq, linha, estado } = await enviarEAcompanhar(p, "Pergunta simples para a Joana rápida.");
+  await p.waitForFunction((pr) => document.querySelector(`.ec-cartao[data-protocolo="${pr}"]`), prot);
+  assert.equal(await estado(), "enviada", "sem linha do D1, só o envio");
+  await linha({ seq_origem: seq, texto: "", final: false });
+  await p.waitForFunction(() => document.querySelector('.ec-rot[data-estado="analisando"]'));
+  await linha({ seq_origem: seq, texto: "Olá", final: false });
+  await p.waitForFunction(() => { const b = document.querySelector(".ec-bolha.ec-escrevendo .corpo"); return b && b.textContent === "Olá"; });
+  assert.equal(await estado(), "escrevendo");
+  await linha({ seq_origem: seq, texto: "Olá, Renato. Estou montando a resposta", final: false });
+  await p.waitForFunction(() => /montando a resposta$/.test(document.querySelector(".ec-bolha .corpo").textContent));
+  // a linha final do rascunho NÃO é a resposta: sem resposta_joana na cadeia do D4, nada fica "concluída"
+  await linha({ seq_origem: seq, texto: "Olá, Renato. Estou montando a resposta completa.", final: true });
+  await p.waitForTimeout(1200);
+  assert.notEqual(await estado(), "concluida", "rascunho final tratado como resposta");
+  assert.equal(await p.evaluate(() => EstudioJoanaRapida.medidas().length), 0, "medição antes da resposta definitiva");
+  const r = await joana.estudio_responder({ protocolo: prot, texto: RESPOSTA }); assert.ok(r && !r.erro, JSON.stringify(r));
+  await p.waitForFunction(() => document.querySelector('.ec-rot[data-estado="concluida"]'), null, { timeout: 15000 });
+  await p.waitForFunction(() => document.querySelector(".ejr-medida"), null, { timeout: 5000 });
+  const m = await p.evaluate(() => EstudioJoanaRapida.medidas()[0]);
+  assert.equal(m.protocolo, prot); assert.ok(m.registro_ms > 0 && m.primeiro_trecho_ms > m.registro_ms && m.resposta_visivel_ms > m.primeiro_trecho_ms, JSON.stringify(m));
+  assert.equal(m.via, "realtime");
+  assert.equal(await p.textContent(".ec-bolha .corpo"), RESPOSTA, "o texto final é o da cadeia do D4, inteiro");
+  assert.match(await p.textContent(".ejr-medida"), /^Neste aparelho: toque em Enviar → resposta completa na tela em \d+,\d s \(1º trecho em \d+,\d s\)\.$/);
+  // a resposta aparece uma vez só (o módulo do D7 não desenha outra bolha)
+  await p.evaluate(() => EstudioJoana.buscar()); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate((pr) => [...document.querySelectorAll("#fio .m")].filter((x) => x.textContent.includes("Texto fixo gravado pelo teste") && String(x.dataset.joanaId || "").startsWith(pr)).length, prot), 1);
+  assert.equal(chamadas.motor.length, 0, "nada ao Motor");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("JR-03 sem linha do D1 (Joana integral desligada) nada é inventado; linha com erro vira falha; Sair apaga as medições", { skip: pular }, async () => {
+  ligado = true;
+  const { p, ctx, erros } = await pagina();
+  const { prot, seq, linha, estado } = await enviarEAcompanhar(p, "Pergunta sem resposta automática.");
+  await p.waitForTimeout(1500);
+  const bolhas = () => p.locator(`.ec-bolha[data-joana-id^="${prot}#"]`).count();   // respostas de pedidos anteriores do projeto podem estar na tela
+  assert.equal(await estado(), "enviada"); assert.equal(await bolhas(), 0); assert.equal(await p.locator(".ejr-medida").count(), 0);
+  await linha({ seq_origem: seq, texto: "", final: false, erro: "limite diário atingido" });
+  await p.waitForFunction(() => document.querySelector('.ec-rot[data-estado="falha"]'));
+  assert.match(await p.textContent(".ec-cartao .ec-falha"), /não conseguiu responder agora: limite diário atingido/);
+  // linha de outra mensagem (seq anterior) não mexe no estado desta
+  await linha({ seq_origem: seq - 1, texto: "texto de outro pedido", final: false });
+  await p.waitForTimeout(300); assert.equal(await bolhas(), 0); assert.equal(await estado(), "falha");
+  await p.evaluate(() => sessionStorage.setItem("sol_medicao_joana_v1", "[{\"protocolo\":\"x\"}]"));
+  await p.evaluate(() => { EstudioJoanaRapida.limpar(); });
+  assert.equal(await p.evaluate(() => sessionStorage.getItem("sol_medicao_joana_v1")), null);
+  assert.match(readFileSync(join(RAIZ, "index.html"), "utf8"), /EstudioJoanaRapida\.limpar\(\)/, "o Sair chama a limpeza");
+  assert.deepEqual(erros, []); await ctx.close();
 });

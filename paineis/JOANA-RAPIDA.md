@@ -1,0 +1,77 @@
+# Joana rápida no Estúdio — resposta progressiva e medição na tela (D7, 21/12/2026)
+
+Ramo `claude/d7-joana-rapida`, com base na candidata v18 `2fcd2e4` (PR nº 17), que fica intocada. Sem merge e sem publicação.
+
+## O que entra
+1. **Conversa com a Joana do D5** (EstudioConversa 1.0.0, solutions-tests `claude/d5-conversa-joana` 3b51c02): `paineis/estudio-conversa.js/.css`, com os mesmos SHA-256 do `SHA256SUMS.integrado` do D5, e as 4 linhas do `sol-v17-conversa.patch` no index.html (commit 8747fcb).
+2. **`paineis/estudio-joana-rapida.js`** (D7, 1.0.0): liga a conversa do D5 ao contrato do D1 ("Joana integral v1", 5b5eea1) pelo Supabase Realtime, e mede o tempo na tela.
+3. **CJ-4 do D5**: `estudio-joana.js` não desenha `resposta_joana` com natureza `trecho` ou `recebimento`, nem `recebimento_confirmado`.
+
+## Contrato do D1 e regra de evidência
+O D1 grava `joana_memoria.rascunhos` (protocolo, seq_origem, solicitante, texto, final, erro, atualizado_em). A tabela está na publicação `supabase_realtime`, e a RLS só entrega a linha a quem abriu o pedido. O canal é `joana-<protocolo>`, com `postgres_changes` filtrado por `protocolo=eq.<DEM>`, como em `rascunho-ao-vivo.js` do D1.
+
+| Linha recebida | O que a tela mostra |
+|---|---|
+| sem texto | Joana analisando (a função começou esta mensagem) |
+| com texto | Resposta em andamento (trecho: o texto acumulado que a função gravou) |
+| com erro | Falha, com o erro gravado |
+| final | **Não é a resposta.** A tela relê a rota do D4 na hora, até 8 vezes. |
+| nenhuma | Nada muda: o cartão fica em "Mensagem enviada" |
+
+- A **resposta definitiva** é só a `resposta_joana` gravada na cadeia do D4 (`estudio_joana`), pela regra do D5 e da Central Hoje 2.3.0.
+- Confirmação técnica (recebimento) nunca conta como resposta.
+- Uma linha de outra mensagem (seq_origem anterior) não altera o estado do envio atual.
+- Se o Realtime não conectar, a leitura incremental da rota do D5 continua valendo como rede de segurança. O SDK é o mesmo do conta.js (supabase-js 2.120.0 com integridade) e tenta de novo 3 vezes.
+
+## Medição (toque em Enviar → resposta definitiva visível)
+- **Início:** `pointerdown` ou clique em Enviar, ou Enter na caixa (`performance.now()`).
+- **Ligação ao envio:** a bolha "Registrado para a Joana com o protocolo DEM-…" liga o toque ao protocolo.
+- **1º trecho:** a bolha "escrevendo" tem texto e está dentro da área visível da conversa.
+- **Fim:** o cartão do D5 está em "Resposta concluída", a bolha não está mais "escrevendo", o texto inteiro já foi desenhado (`= data-alvo`) e a bolha está na área visível.
+- **Onde aparece:** uma linha embaixo da resposta: "Neste aparelho: toque em Enviar → resposta completa na tela em X s (1º trecho em Y s)."
+- **Onde fica guardado:** `sessionStorage` `sol_medicao_joana_v1` (no máximo 50), com via `realtime` ou `leitura da rota`. É apagado no Sair. A tela também dispara o evento `estudio:joana-medida`.
+- **Dois números diferentes:** o selo do D5 ("Respondida em N s") é o tempo entre os registros no servidor. A linha do D7 é o tempo real na tela do aparelho.
+
+## Estado no HML (SELECT, 21/12 20:10Z)
+- Função `joana-integral` ATIVA.
+- `joana_memoria.config`:
+  - `ligada = false`;
+  - D1 v1.1 às 19:51Z: modelo `gpt-5.4-nano`, esforço `none`, `projetos_ligados = ["teste"]`;
+  - tetos de 0,1 USD por dia e no total;
+  - `url_funcao` e `renato_uid` preenchidos.
+- `rascunhos`: 0 linhas. As colunas não mudaram.
+- `ensaio_api`: 30 pedidos entre 18:49 e 19:03Z. Média total de 0,69 s e do primeiro trecho de 0,59 s. A Joana informou 0,90 s; os dois números ficam registrados.
+
+## Prévia para o Galaxy Tab
+Gerada por `node testes/joana-rapida/gerar-previa.mjs <saida>`. É uma **simulação marcada** ("PRÉVIA D7 · SIMULAÇÃO … nada é enviado"):
+- a rota do D4 e o Realtime são simulados só nessa página;
+- o código que desenha e mede é o do ramo, sem alteração;
+- o módulo só aceita a marca da prévia em modo demonstração; com login, nunca.
+
+Cenários disponíveis: ≈0,9 s (como o ensaio), resposta longa (≈4 s), sem Realtime (8 s pela rota), falha gravada, e Joana integral desligada.
+
+## Achado para o D5 (CJ-5)
+A animação do componente leva até 1,2 s por trecho e 0,75 s na resposta final (passo de 30 ms, em 40 ou 25 etapas). Com a Joana a ≈0,9 s, a resposta completa só fica visível em ≈1,8 s no tablet (medido na prévia). O componente é do D5 e não foi alterado. A sugestão é encurtar a animação quando a resposta definitiva chega.
+
+## Dependências (não são do D7)
+- **D1 / Renato:**
+  - ligar a Joana integral (`ligada`);
+  - incluir os projetos reais em `projetos_ligados` (hoje só "teste");
+  - garantir que o mesmo pedido não receba também a resposta do caminho atual (ChatGPT), para não haver duas respostas.
+- **D4:** projetar `natureza` nos eventos da rota (R-1). Sem isso, trechos gravados na cadeia seriam tratados como resposta inteira. O Realtime do D1 não depende disso.
+- **Teste real no Galaxy Tab:** só com a Joana integral ligada para o projeto aberto. A medição na tela já está pronta para isso.
+
+## Testes
+- `bash testes/joana/rodar-v4.sh`: 19/19. Inclui JR-01..03 (Realtime falso no lab do D4 v4 + D8) e os ajustes J-04/J-08 para a bolha animada do D5.
+- `PREVIA=<saida> node --test testes/joana-rapida/previa.test.mjs`: 5/5.
+- `ESTUDIO=$PWD node --test testes/joana-rapida/d5-integrado.test.mjs`: 2/2. É a cópia do teste do D5, com a versão 18.
+
+Regressões verdes:
+- v14 e etapa 7 (fail 0); conta 29;
+- demandas 15, 11/11 e 5; ressalvas 10;
+- v18: monitoramento 8, Hoje 5, conjunto 4, intervalo 2;
+- D6: 32, e2e 13, automático 13, mutações 15/15;
+- D5: usabilidade 27/27, conversa 11/11.
+
+## Desligar
+Tirar a linha `paineis/estudio-joana-rapida.js` do index.html. A conversa do D5 volta à leitura da rota do D4.
