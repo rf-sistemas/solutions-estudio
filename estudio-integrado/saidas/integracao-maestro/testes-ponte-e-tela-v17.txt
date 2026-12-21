@@ -1,0 +1,25 @@
+✔ P-01 caminho completo (passos 1–8): pedido → identificação → disponibilidade → Maestro → D1 → auditoria D3 → aprovação do Renato → encerrada (2483.041937ms)
+✔ P-02 idempotência: repetir o ciclo em qualquer ponto não emite ordem nem repete aviso (4369.476579ms)
+✔ P-03 cenário REAL (sem autorização simulada): ninguém tem prova de disponibilidade → nenhuma ordem, nenhuma tarefa; a pessoa é avisada. Com a autorização (simulada) o MESMO estado retoma sem duplicar (1139.575044ms)
+✔ P-04 auditoria pede CORRIGIR: o Maestro devolve ao autor (D1), nova entrega, 2ª auditoria; aprovação de versão antiga é recusada; a nova encerra (3787.306537ms)
+✔ P-05 decisão só do Renato, só no formato e só na conversa do pedido: texto livre, outra pessoa e outro aparelho não aprovam (4915.108097ms)
+✔ P-06 conclusão sem a linha ENTREGA: o Maestro deixa em decisão (E-1), não abre auditoria; a pessoa é avisada (1302.390873ms)
+✔ P-07 dois pedidos para o mesmo especialista: o 2º espera na fila (sem 2ª ordem ao D1) e segue quando o D1 entrega o 1º (1701.804064ms)
+✔ P-08 o Renato pede correção (botão do D4) em vez de aprovar: o Maestro não encerra e leva à Joana como decisão (2108.259027ms)
+✔ P-09 arquivo da ponte adulterado: falha fechada (sha256 do estado do D1), nada é emitido (752.013641ms)
+✔ P-10 pedido de tela (frontend): sem especialista habilitado no Registro real (D7 proposto, D8 sem cadastro) → nada emitido, motivo à pessoa (562.006545ms)
+✔ P-11 APROVO escrito ANTES do aviso de aprovação (ao ver a entrega na conversa) não vale: a decisão é sobre o que a auditoria aprovou (2016.171458ms)
+✔ P-12 o Maestro indica um executor que o PTS não aceita (D7, com autorização simulada): nada é emitido, a demanda segue pendente e a pessoa é avisada (653.616932ms)
+✔ T-01 [passo 1] o Renato envia a demanda pela conversa da v17: vira DEM pela rota do D4 (Joana é o destino padrão); nada ao Motor (1088.242158ms)
+✔ T-02 [passos 2–5] a ponte: Joana recebe e identifica, o Maestro consulta a disponibilidade e encaminha ao D1; a conversa mostra os dois avisos (1058.50199ms)
+✔ T-03 [passos 6–7] o D1 registra início e conclusão com ENTREGA; o Maestro abre a auditoria para o D3, que aprova vinculado à ordem e ao commit (989.881702ms)
+✔ T-04 [passo 8] o resultado chega à conversa da v17 para aprovação; o Renato responde APROVO <versão> pela tela e a demanda é encerrada (2856.075744ms)
+✔ T-05 Central Hoje (D5, na v17) lê a rota do D4 e mostra o pedido como aprovado; nunca 'automático' (26431.298865ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58443.969595

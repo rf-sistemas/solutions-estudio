@@ -1,0 +1,11 @@
+PEGA  M1 emite para quem NÃO está disponível (as duas travas: janela do distribuir e filtro final) → P-03
+PEGA  M2 aceita decisão de quem não é o Renato → P-05
+PEGA  M3 aceita APROVO de outra versão → P-04
+PEGA  M4 sem tarefa provisória única (dois pedidos novos colidem) → P-01, P-02, P-03, P-04, P-05, P-06, P-07, P-08, P-09, P-11, P-12
+PEGA  M5 avisa 'na fila' mesmo com ordem já emitida → P-02
+PEGA  M6 'APROVO' em pedido novo vira demanda → P-05
+PEGA  M7 revisor da tarefa = auditor independente (R-PTS-09) → P-01, P-02, P-03, P-04, P-05, P-06, P-07, P-08, P-11
+PEGA  M8 não avisa a pessoa quando ninguém está disponível → P-03, P-10
+PEGA  M9 decisão lida antes do aviso de aprovação (ignora o marco) → P-11
+PEGA  M10 texto da ordem diferente do proposto pelo Maestro → P-01, P-02, P-04, P-05, P-06, P-07, P-08, P-11
+# contraprova: 10/10 regras desligadas e pegas

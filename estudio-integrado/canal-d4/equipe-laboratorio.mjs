@@ -59,7 +59,7 @@ export function criarEquipe({ sql, rpc, ferramentasJoanaEstudio, armazem, aleato
     caixa: (desde = 0) => joana.estudio_caixa({ desde }),
     pedido: (protocolo) => joana.estudio_pedido({ protocolo }),
     responder: (protocolo, texto) => joana.estudio_responder({ protocolo, texto }),
-    encaminhar: (protocolo, titulo, descricao) => joana.estudio_encaminhar({ protocolo, titulo, descricao, executor: "dev1-claude", revisor: "revisor-auto" }),
+    encaminhar: (protocolo, titulo, descricao, executor = "dev1-claude", revisor = "revisor-auto") => joana.estudio_encaminhar({ protocolo, titulo, descricao, executor, revisor }),
     anexo: (protocolo, sha) => joana.estudio_anexo({ protocolo, sha256: sha }),
     /** Maestro: ordem EXECUTAR emitida e o agente começa (recebida → sessão → execução) */
     async executar(protocolo, texto = "executar o pedido do Estúdio (fictício)") {
@@ -95,6 +95,10 @@ export function criarEquipe({ sql, rpc, ferramentasJoanaEstudio, armazem, aleato
     /** o que existe no banco do Motor pago (deve ser sempre zero: o canal nunca chega lá) */
     async pedidosMotor() { return Number((await um("select count(*)::int as n from public.pedidos")).n); },
     cadeia: () => rpc("conferir_cadeia", {}),
+    /** integração com o Maestro (integracao-maestro/): a ordem que o Maestro propôs, emitida pela Joana (assinatura SIMULADA como conferida),
+     *  e as fases gravadas por quem a recebeu (emissor do canal do agente na Central) */
+    emitirOrdem: (tarefa, para, tipo, texto) => emitir(tarefa, para, tipo, texto),
+    registrarFase: (codigo, f, detalhe, emissor) => fase(codigo, f, detalhe, emissor),
   };
   return acoes;
 }
