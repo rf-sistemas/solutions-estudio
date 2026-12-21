@@ -66,6 +66,18 @@
     return { status: r.status, j: await r.json().catch(() => ({})) };
   }
 
+  /** OAUTH-1 (21/12/2026): "encerrar as outras sessões" NÃO usa mais o logout scope=others do Auth, que apagava também a sessão OAuth
+   *  do ChatGPT (conector da Joana) e quebrava a renovação (refresh_token_not_found). A função do banco encerra só as outras sessões de
+   *  NAVEGADOR da conta; a atual e os aplicativos conectados ficam. Se ela falhar, nada é encerrado (sem recair no scope=others). */
+  async function encerrarOutrasNoServidor(token) {
+    if (!token) return false;
+    let r; try { r = await fetch(URL_AUTH + "/rest/v1/rpc/sol_encerrar_outras_sessoes", { method: "POST",
+      headers: { apikey: ANON, "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ p: {} }) }); }
+    catch (_) { return false; }
+    if (r.status !== 200) return false;
+    const j = await r.json().catch(() => ({})); return j?.ok === true;
+  }
+
   /** Login com senha pelo USUÁRIO: UMA tentativa, no e-mail real do mapa. Devolve { status, j } como o /token.
    *  Nunca guarda nem registra a senha. (C7: a 2ª tentativa no e-mail fabricado foi retirada.) */
   async function entrarComSenha(usuario, senha) {
@@ -73,7 +85,7 @@
   }
   /** Troca da própria senha: reautentica com a senha atual (sessão nova) e só então troca. Opcional: encerrar as OUTRAS sessões.
    *  S-3 (delta D3): a sessão em uso antes da troca (`tokenAtual`) é encerrada no servidor — a tela passa a usar a sessão nova, e a
-   *  antiga não fica órfã com o refresh token vivo. Com "encerrar as outras", o scope=others já a inclui. */
+   *  antiga não fica órfã com o refresh token vivo. Com "encerrar as outras", a função do banco já a inclui (OAUTH-1). */
   async function trocarSenha({ email, atual, nova, encerrarOutras = false, tokenAtual = null, usuarioMeta = null }) {
     const faltas = regras(nova, { usuario: usuarioDe(email, usuarioMeta), atual });
     if (faltas.length) return { ok: false, erro: "A nova senha precisa de: " + faltas.join("; ") + "." };
@@ -83,7 +95,7 @@
     const up = await chamar("user", { metodo: "PUT", token: re.j.access_token, corpo: { password: nova } });
     if (up.status !== 200) return { ok: false, erro: erroAuth(up.status, up.j) };
     let outras = null, anterior = null;
-    if (encerrarOutras) { const lo = await chamar("logout?scope=others", { token: re.j.access_token }); outras = lo.status === 204 || lo.status === 200; anterior = tokenAtual ? outras : null; }
+    if (encerrarOutras) { outras = await encerrarOutrasNoServidor(re.j.access_token); anterior = tokenAtual ? outras : null; }   // OAUTH-1: a anterior é sessão de navegador, cai junto
     else if (tokenAtual && tokenAtual !== re.j.access_token) { const lo = await chamar("logout?scope=local", { token: tokenAtual }); anterior = lo.status === 204 || lo.status === 200 || lo.status === 401; }
     return { ok: true, sessao: re.j, outrasEncerradas: outras, anteriorEncerrada: anterior };
   }
@@ -177,7 +189,7 @@
       return { ok: false, erro: erroAuth(e2.status ?? 400, { error_code: e2.code, msg: e2.message }), fim };
     }
     let outras = null;
-    if (encerrarOutras) { try { const { error } = await c.auth.signOut({ scope: "others" }); outras = !error; } catch (_) { outras = false; } }
+    if (encerrarOutras) { let tk = null; try { tk = (await c.auth.getSession()).data?.session?.access_token || null; } catch (_) { tk = null; } outras = await encerrarOutrasNoServidor(tk); }   // OAUTH-1
     const usuario = ativo.usuario; await descartar();
     return { ok: true, usuario, outrasEncerradas: outras };
   }

@@ -21,7 +21,7 @@ const auth = {
   reset() {
     this.contas = new Map([["teste.um@rflogistica.com.br", { id: "u1", senha: "SenhaAntiga2026x" }], ["joana.teste@rflogistica.com.br", { id: "u2", senha: "JoanaSenha2026y" }],
       ["comercial@rflogistica.com.br", { id: "a8900fbb", senha: "RenatoReal2026z", meta: { nome: "Renato", usuario: "renato.couto", primeiro_acesso: false } }]]);
-    this.tokens.clear(); this.fluxos.clear(); this.chamadas = []; this.correio = []; this.falharRede = false; this.recover429 = false;
+    this.tokens.clear(); this.fluxos.clear(); this.chamadas = []; this.correio = []; this.falharRede = false; this.recover429 = false; this.rpcFalha = false;
   },
   sessao(email) { const t = "tk_" + randomUUID(); this.tokens.set(t, email); return { access_token: t, token_type: "bearer", expires_in: 3600, refresh_token: "rt_" + randomUUID(), user: { id: this.contas.get(email).id, email, user_metadata: this.contas.get(email).meta || {} } }; },
   /** estado ANTES da correção 7789ef5: a conta do Renato ainda com o e-mail fabricado */
@@ -47,6 +47,9 @@ async function rotaAuth(route) {
   }
   if (p === "user" && req.method() === "GET") return quem ? R(200, { id: auth.contas.get(quem).id, email: quem }) : R(401, {});
   if (p === "logout") { if (!quem) return R(401, {}); return route.fulfill({ status: 204, body: "" }); }
+  // OAUTH-1: a função do banco que encerra só as outras sessões de NAVEGADOR (a do ChatGPT fica)
+  if (p.endsWith("/rest/v1/rpc/sol_encerrar_outras_sessoes")) { if (!quem) return R(401, {}); if (auth.rpcFalha) return R(404, { message: "function not found" });
+    return R(200, { ok: true, encerradas: 1, apps_encerrados: 0, apps_mantidos: 1 }); }
   if (p === "recover") {
     if (auth.recover429) return R(429, { error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" });
     const email = String(corpo?.email || "").toLowerCase();
@@ -78,7 +81,7 @@ async function abrir(pagina, { ctx = null, sessao = null } = {}) {
   const p = await ctx.newPage(); const log = [];
   p.on("console", (m) => log.push(m.text())); p.on("pageerror", (e) => log.push("ERRO " + e.message));
   await ctx.route("https://lxotkjkthjviuectamtl.supabase.co/auth/v1/**", rotaAuth);
-  await ctx.route("https://lxotkjkthjviuectamtl.supabase.co/rest/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await ctx.route("https://lxotkjkthjviuectamtl.supabase.co/rest/v1/**", (r) => (r.request().url().includes("/rest/v1/rpc/sol_encerrar_outras_sessoes") ? rotaAuth(r) : r.fulfill({ status: 200, contentType: "application/json", body: "[]" })));
   await ctx.route("https://lxotkjkthjviuectamtl.supabase.co/functions/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
   await ctx.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js", (r) => r.fulfill({ status: 200, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: readFileSync(SDK_JS) }));
   await ctx.route(/^https:\/\/(?!lxotkjkthjviuectamtl\.supabase\.co|cdn\.jsdelivr\.net)/, (r) => r.abort());
@@ -139,11 +142,13 @@ test("PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova ent
   await n.ctx.close(); await ctx.close();
 });
 
-test("PS-05 'Encerrar minhas outras sessões' só quando marcado (logout scope=others com a sessão nova)", async () => {
+test("PS-05 'Encerrar minhas outras sessões' só quando marcado (OAUTH-1: função do banco com a sessão nova, nunca logout scope=others)", async () => {
   auth.reset(); const { ctx, p } = await abrir("index.html"); await entrar(p, "teste.um", "SenhaAntiga2026x");
   await p.click("#avatar"); await p.click("#pSenha");
   await p.fill("#tsAtual", "SenhaAntiga2026x"); await p.fill("#tsNova", "NovaSenhaForte2027"); await p.fill("#tsNova2", "NovaSenhaForte2027"); await p.check("#tsOutras"); await p.click("#tsSalvar"); await p.waitForTimeout(300);
-  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.equal(lo.length, 1); assert.equal(lo[0].rota, "logout?scope=others"); assert.equal(lo[0].quem, "teste.um@rflogistica.com.br");
+  const rpc = auth.chamadas.filter((c) => c.rota.endsWith("rpc/sol_encerrar_outras_sessoes")); assert.equal(rpc.length, 1); assert.equal(rpc[0].quem, "teste.um@rflogistica.com.br");
+  assert.deepEqual(rpc[0].corpo, { p: {} }, "sem incluir_apps: o ChatGPT fica");
+  assert.equal(auth.chamadas.filter((c) => /^logout\?scope=(others|global)/.test(c.rota)).length, 0, "nunca o logout scope=others/global");
   await ctx.close();
 });
 
@@ -235,7 +240,9 @@ test("PS-15 código que cai na página inicial (URL de retorno não cadastrada) 
 test("PS-16 o código novo não usa service_role, rota de administração, SQL nem as rotas da passkey/Joana", () => {
   const t = ["conta.js", "redefinir.html"].map((f) => readFileSync(join(RAIZ, f), "utf8")).join("\n")
     .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");   // só código, sem comentários
-  for (const proibido of [/service_role/i, /\/auth\/v1\/admin/i, /auth\.users/i, /\/rest\/v1\//, /custodia/i, /oauth-consent|\/oauth\/|authorize\?/i, /console\.log\([^)]*(senha|token|password)/i])
+  // OAUTH-1: a ÚNICA rota /rest/v1/ permitida é a função que encerra só as sessões de navegador da própria conta
+  assert.equal((t.match(/\/rest\/v1\/[^"'`\s]*/g) || []).filter((x) => x !== "/rest/v1/rpc/sol_encerrar_outras_sessoes").length, 0, "nenhuma outra rota /rest/v1/");
+  for (const proibido of [/service_role/i, /\/auth\/v1\/admin/i, /auth\.users/i, /\/rest\/v1\/(?!rpc\/sol_encerrar_outras_sessoes)/, /custodia/i, /oauth-consent|\/oauth\/|authorize\?/i, /console\.log\([^)]*(senha|token|password)/i])
     assert.equal(proibido.test(t), false, String(proibido));
   assert.match(readFileSync(join(RAIZ, "conta.js"), "utf8"), /integrity: "sha384-/);
 });
@@ -264,22 +271,25 @@ test("PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recus
   assert.ok(partes[0].includes("não pode conter o seu usuário") && partes[1].includes("não pode conter o seu usuário"), "cada parte do usuário (renato, couto) conta");
   assert.deepEqual(partes[2], []); await ctx.close();
 });
-test("PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não", async () => {
+test("PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → função do banco (OAUTH-1) com a sessão da recuperação; desmarcado → não", async () => {
   auth.reset(); let { ctx, p } = await abrir("index.html"); let r = await linkPara(ctx, p);
   assert.equal(await r.isChecked("#outras"), true, "marcado por padrão");
   await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
-  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.deepEqual(lo.map((c) => c.rota), ["logout?scope=others", "logout?scope=local"]);
-  assert.ok(lo.every((c) => c.quem === "teste.um@rflogistica.com.br")); assert.match(await r.textContent("#txt"), /desconectados/); await ctx.close();
+  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.deepEqual(lo.map((c) => c.rota), ["logout?scope=local"]);
+  const rpc = auth.chamadas.filter((c) => c.rota.endsWith("rpc/sol_encerrar_outras_sessoes")); assert.equal(rpc.length, 1);
+  assert.ok([...lo, ...rpc].every((c) => c.quem === "teste.um@rflogistica.com.br")); assert.match(await r.textContent("#txt"), /desconectados/); await ctx.close();
   auth.reset(); ({ ctx, p } = await abrir("index.html")); r = await linkPara(ctx, p); await r.uncheck("#outras");
   await r.fill("#s1", "RecuperadaForte2027"); await r.fill("#s2", "RecuperadaForte2027"); await r.click("#salvar"); await r.waitForTimeout(500);
-  assert.deepEqual(auth.chamadas.filter((c) => c.rota.startsWith("logout")).map((c) => c.rota), ["logout?scope=local"]); await ctx.close();
+  assert.deepEqual(auth.chamadas.filter((c) => c.rota.startsWith("logout")).map((c) => c.rota), ["logout?scope=local"]);
+  assert.equal(auth.chamadas.filter((c) => c.rota.endsWith("rpc/sol_encerrar_outras_sessoes")).length, 0); await ctx.close();
 });
-test("PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)", async () => {
+test("PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (função do banco, OAUTH-1); sem, cai sozinha (scope=local com o token antigo)", async () => {
   auth.reset(); const { ctx, p } = await abrir("index.html"); await entrar(p, "teste.um", "SenhaAntiga2026x");
   const antes = await p.evaluate(() => JSON.parse(sessionStorage.getItem("sol_sessao")).access_token);
   const r = await p.evaluate((t) => SolConta.trocarSenha({ email: "teste.um@rflogistica.com.br", atual: "SenhaAntiga2026x", nova: "NovaSenhaForte2027", encerrarOutras: true, tokenAtual: t }), antes);
   assert.equal(r.ok, true); assert.equal(r.anteriorEncerrada, true);
-  const lo = auth.chamadas.filter((c) => c.rota.startsWith("logout")); assert.deepEqual(lo.map((c) => c.rota), ["logout?scope=others"]); assert.notEqual(lo[0].token, antes, "scope=others com a sessão NOVA, que derruba a antiga");
+  assert.equal(auth.chamadas.filter((c) => c.rota.startsWith("logout")).length, 0, "nenhum logout: nem scope=others");
+  const rpc = auth.chamadas.filter((c) => c.rota.endsWith("rpc/sol_encerrar_outras_sessoes")); assert.equal(rpc.length, 1); assert.notEqual(rpc[0].token, antes, "com a sessão NOVA, que encerra a antiga (navegador)");
   await ctx.close();
 });
 test("PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga", async () => {
@@ -362,4 +372,18 @@ test("PS-29 C8: schema.sql semeia o operador no e-mail REAL; nenhuma tela ou sem
   assert.match(sch, /insert into public\.operadores \(email, nome\) values \('comercial@rflogistica\.com\.br', 'Renato'\)/);
   for (const f of ["supabase/schema.sql", "index.html", "homologacao.html", "conta.js", "oauth-consent.html", "redefinir.html"])
     assert.equal(/renato\.couto@rflogistica/.test(readFileSync(join(RAIZ, f), "utf8")), false, f);
+});
+
+// ---------- OAUTH-1 (21/12/2026): a conexão do ChatGPT (sessão OAuth) não pode cair por "encerrar as outras sessões" ----------
+test("PS-30 OAUTH-1: nenhum caminho de senha chama o logout scope=others ou global (o que apagava a sessão OAuth do ChatGPT)", () => {
+  const fonte = readFileSync(join(RAIZ, "conta.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  assert.doesNotMatch(fonte, /scope\s*[:=]\s*["']?(others|global)/, "conta.js sem scope others/global no código");
+  assert.match(fonte, /rpc\/sol_encerrar_outras_sessoes/);
+});
+test("PS-31 OAUTH-1: se a função do banco falhar, nada é encerrado e não recai no logout scope=others; a troca da senha vale", async () => {
+  auth.reset(); auth.rpcFalha = true; const { ctx, p } = await abrir("index.html"); await entrar(p, "teste.um", "SenhaAntiga2026x");
+  const antes = await p.evaluate(() => JSON.parse(sessionStorage.getItem("sol_sessao")).access_token);
+  const r = await p.evaluate((t) => SolConta.trocarSenha({ email: "teste.um@rflogistica.com.br", atual: "SenhaAntiga2026x", nova: "NovaSenhaForte2027", encerrarOutras: true, tokenAtual: t }), antes);
+  assert.equal(r.ok, true); assert.equal(r.outrasEncerradas, false); assert.equal(auth.contas.get("teste.um@rflogistica.com.br").senha, "NovaSenhaForte2027");
+  assert.equal(auth.chamadas.filter((c) => /^logout\?scope=(others|global)/.test(c.rota)).length, 0); await ctx.close();
 });
