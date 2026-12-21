@@ -1,0 +1,20 @@
+== contraprova m1: when v.n_eventos > 1 or v.n_respostas > 1 or v.n_confirmados > 1 then 'falha'
+ℹ fail 1
+ℹ pass 9
+✖ I06 resposta duplicada: a Joana trata o mesmo evento duas vezes com textos diferentes → D-RESP
+== contraprova m2: when l2.n_eventos > 0 and l2.t2_entregue is null and par.agora - l2.t0 > par.sla_entrega then 'E-ENTREGA'
+ℹ fail 5
+ℹ pass 5
+✖ I04 falha de entrega: ChatGPT 500 → E-ENTREGA; nova tentativa do D1 (mesmo eventId) entrega �
+✖ I05 evento entregue sem ação da Joana: aguardando no prazo; passado o prazo → J-NAO-LEU, J-S
+✖ I06 resposta duplicada: a Joana trata o mesmo evento duas vezes com textos diferentes → D-RESP
+✖ I08 resposta pela caixa manual ANTES do evento: o instrumento distingue (J-RESPOSTA-ANTES-DO-EVE
+✖ I09 relatório: lê a saída do conector Supabase (texto com o JSON dentro) e a saída pura; nad
+== contraprova m3: where s.nome = 'solutions.estudio.mensagem' and s.criada_em <= m.t0 and s.verificada_em is not null
+ℹ fail 5
+ℹ pass 5
+✖ I02 caminho feliz: pedido e mensagem do Renato → evento → Joana lê, busca contexto, respond
+✖ I03 sem duplicidade: ciclo repetido não reemite, webhook repetido é recusado (409), confirmaç
+✖ I04 falha de entrega: ChatGPT 500 → E-ENTREGA; nova tentativa do D1 (mesmo eventId) entrega �
+✖ I08 resposta pela caixa manual ANTES do evento: o instrumento distingue (J-RESPOSTA-ANTES-DO-EVE
+✖ I09 relatório: lê a saída do conector Supabase (texto com o JSON dentro) e a saída pura; nad

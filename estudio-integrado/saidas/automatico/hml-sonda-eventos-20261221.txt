@@ -1,0 +1,5 @@
+PASS S1 saúde (versão publicada) → {"ok":true,"servidor":"mcp-eventos-prova v0.2"}
+PASS S2 sem token → 401 + WWW-Authenticate → 1
+PASS S3 /despachar com token falso → 403 → 403
+PASS S4 metadados OAuth do conector de eventos → 1
+sonda: tudo PASS (servidor de eventos pronto)

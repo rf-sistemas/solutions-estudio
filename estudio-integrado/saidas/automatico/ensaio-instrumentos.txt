@@ -1,0 +1,24 @@
+== laboratório: Postgres 16 descartável em /tmp/tmp.1lb5pBGDEm:55660 · d8lab (semente fictícia) · d8previa exportado para .banco/banco-v4-previa.sql (373016 bytes)
+psql:<stdin>:4: NOTICE:  schema "prova_eventos" already exists, skipping
+psql:<stdin>:8: NOTICE:  relation "assinaturas" already exists, skipping
+psql:<stdin>:12: NOTICE:  relation "envios" already exists, skipping
+psql:<stdin>:13: NOTICE:  relation "registro" already exists, skipping
+== SQL v0.2 do D1 @f3e6a01 aplicado no laboratório: md5 ada73bd4be94ab383e4a793b8d04e4e2
+✔ I01 prontidão ANTES do passo 3: login da Joana ok, sem assinatura → PENDENTE; mensagem anterior à assinatura fica 'fora' (269.66342ms)
+✔ I02 caminho feliz: pedido e mensagem do Renato → evento → Joana lê, busca contexto, responde e confirma → 6 cenários ok, tempos medidos (1384.497158ms)
+✔ I03 sem duplicidade: ciclo repetido não reemite, webhook repetido é recusado (409), confirmação repetida não conta duas vezes (300.325293ms)
+✔ I04 falha de entrega: ChatGPT 500 → E-ENTREGA; nova tentativa do D1 (mesmo eventId) entrega → 'atenção' E-NOVA-TENTATIVA, veredito com ressalvas (825.472746ms)
+✔ I05 evento entregue sem ação da Joana: aguardando no prazo; passado o prazo → J-NAO-LEU, J-SEM-RESPOSTA, J-SEM-CONFIRMAR (REPROVADO) (293.78442ms)
+✔ I06 resposta duplicada: a Joana trata o mesmo evento duas vezes com textos diferentes → D-RESPOSTA (cenário 6 em falha) (523.984111ms)
+✔ I07 duas conversas assinadas: prontidão acusa; cada mensagem vira 2 eventos → D-ASSINATURAS + D-EVENTO (870.281099ms)
+✔ I08 resposta pela caixa manual ANTES do evento: o instrumento distingue (J-RESPOSTA-ANTES-DO-EVENTO); sem estudio_responder no log → J-RESPOSTA-SEM-MCP (427.908486ms)
+✔ I09 relatório: lê a saída do conector Supabase (texto com o JSON dentro) e a saída pura; nada de texto de mensagem nem uuid (44.366496ms)
+✔ I10 os instrumentos são só leitura: rodar prontidão e acompanhamento não muda nenhuma tabela (182.235861ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5202.570361

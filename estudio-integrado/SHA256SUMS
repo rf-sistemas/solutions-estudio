@@ -19,6 +19,14 @@ e23c6eb44f953cd92afcd531d966b686c7ab88ede598b4b4c3cf4f8d5cab9b44  ./canal-d4/enc
 fe773a37d9fd923f6397cacc09ae14b71d1c638a344b8a156a6a85b7e81043d9  ./canal-d4/equipe-laboratorio.mjs
 82fc3ab2dc5a7474c1b8ae258e2a40d2a4b6c287a3bf1a6162c1e1c4983ccc7b  ./canal-d4/implantacao/ROTEIRO-1o-TESTE-REAL.md
 2e8d2e8ce666d487758dfeba938fdcc58915e407bd292b002de0be47f91710b0  ./canal-d4/implantacao/TESTE-ASSISTIDO-PONTA-A-PONTA.md
+13915c0a322d392f4d333366e9110d581242b99c488530b07ad83ead4a936517  ./canal-d4/implantacao/automatico/TESTE-AUTOMATICO-PONTA-A-PONTA.md
+41051589f6aed68f69e108fd3bbc91ee418bb0847b81434a863542a244e3777a  ./canal-d4/implantacao/automatico/acompanhar.sql
+10cb00f8a9ceaba14821343d8cba8d7127debc358014f33f0087ab9520304208  ./canal-d4/implantacao/automatico/ensaio/ensaiar-instrumentos.sh
+8fb639c52c7abc586901d452c976a04748b0519e12deab9be1027d2437b93ccf  ./canal-d4/implantacao/automatico/ensaio/instrumentos.test.mjs
+d9fce9bfdc893b41d486813854a3aab34f3b63f6b5ec7bf14c0c426718bd1826  ./canal-d4/implantacao/automatico/logs-hml.sql
+1502aa068dcd78f6094e8a2dc777bd3dc9e97f36891c18cfde6dd81abe23f1a3  ./canal-d4/implantacao/automatico/prontidao.sql
+a30af91e97ff41fae2e139f88f3d4313692e93a51a9aff75e33c7829560ca2e2  ./canal-d4/implantacao/automatico/relatorio.mjs
+4f5b90f0d057c8839d1e022240c9a83a26e130d7d25fb31b10096295651fa5d2  ./canal-d4/implantacao/automatico/sonda-eventos.sh
 88ff07f8152580fbf61af978693d5179c04bf27655908941711f4ca6e84610e8  ./canal-d4/implantacao/ensaio/ensaiar.mjs
 8761a2c7cb4688dd803bc6dde53d03796c8e2fd9023d75096fc9d0a3650a2516  ./canal-d4/implantacao/ensaio/ensaiar.sh
 5556e0e653f10442cb6b0e9d490fed0ebcfe412cfa947839674199a35244747c  ./canal-d4/implantacao/ensaio/index-ensaio.ts
@@ -84,6 +92,12 @@ f6c3ca36121f9d0234d475de1159a27959e41d84e7ec535c98e5f15c5c2c0279  ./imagens/20-c
 b510b0c4acbfd0bd3d27e2ebee319176701f707af0bcde63a67faf0d249c1972  ./index.html
 6521cedc5477545c6e8151b08df943bf46b2e2cf0252a2b2b4047eb2d5935791  ./integrado.css
 60d8c2956c7b811c8c94f1e2a2949307a1471957645417d1ca57963fd005c712  ./previa/entrada.html
+3c8a7ee3eaae1cae5c710e32b3d690ef117b690662abc526a2f6a6396c37a34e  ./saidas/automatico/EVIDENCIAS-HML-ANTES-DA-ATIVACAO.md
+3a09c7da08c101f92e8ce041e7d9068daf4c01c67153d0d011fcb01579d22464  ./saidas/automatico/contraprovas-instrumentos.txt
+d23e5590665022acf660dbe834aa20ccaefabfaa4b07a1c913d3b51818e827cb  ./saidas/automatico/ensaio-instrumentos.txt
+3deb9634b4e21f47977a84dc73fe71a244ff7fae2d2b341e7ebfb94b0e1aa530  ./saidas/automatico/hml-acompanhar-20261221.json
+e18c3c2473e5ef539500edc1eb1fe21110a998fd40029b757c3f9d0425419095  ./saidas/automatico/hml-prontidao-20261221.json
+55fd71e93ef3cbaa16e900ae2c76a5d40c67c79cb947f936b54fb8af547884b1  ./saidas/automatico/hml-sonda-eventos-20261221.txt
 11ac962d93101526aee204935de4c9ac7e2c904a1a3e4003b0085ca4ebd867bd  ./saidas/canal-d4-test.txt
 4c49caf11dd00152dfd3c18dd8a83a0b7c44cc2bb08b2adf191393378713f252  ./saidas/d6-1922bd5-captura-aprovacao.txt
 f76f16c404cc6ec46d68ae205991893846ef342381b0a0627c2ce9896cc89167  ./saidas/d6-1922bd5-captura-e2e.txt
