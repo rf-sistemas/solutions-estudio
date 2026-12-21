@@ -122,7 +122,12 @@ test("A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, conclu�
 
 test("A13 resumo geral bate com os cartões", () => {
   const r = C.montar(copia());
-  assert.deepEqual(r.resumo, { emAtividade: 1, comImpedimento: 1, impedimentos: 1, entregasAguardando: 1, ordensPendentes: 1, ordensConcluidas: 3, foraDaCentral: ["D4", "D5", "D6", "D7", "D8"] });
+  const { emAtividade, comImpedimento, impedimentos, entregasAguardando, ordensPendentes, ordensConcluidas, foraDaCentral, comprovados, semDados, indisponiveis } = r.resumo;
+  assert.deepEqual({ emAtividade, comImpedimento, impedimentos, entregasAguardando, ordensPendentes, ordensConcluidas, foraDaCentral },
+    { emAtividade: 1, comImpedimento: 1, impedimentos: 1, entregasAguardando: 1, ordensPendentes: 1, ordensConcluidas: 3, foraDaCentral: ["D4", "D5", "D6", "D7", "D8"] });
+  assert.deepEqual(comprovados, ["D1", "D4"]); assert.deepEqual(semDados, ["D2", "D5", "D6", "D8"]);
+  assert.deepEqual(indisponiveis, ["D2", "D3", "D4", "D7"]);
+  assert.deepEqual(r.resumo.maestro, { simulado: true, versao: "MAESTRO-DISTRIBUICAO/1", em: BASE.maestro.em, sugestoes: 1 });
 });
 
 test("A14 limpar: cifra, tokens longos, cabeçalho e tamanho", () => {
@@ -149,4 +154,81 @@ test("A16 nada do registro do D7 é exigido; cadastro com id novo também casa p
   const e = copia(); e.registro = [{ id: "d6-novo", apelido: "D6", papel: "interface", situacao: "proposto" }];
   const d6 = dev(C.montar(e), "D6");
   assert.equal(d6.papel, "interface"); assert.equal(d6.ids[0], "d6-novo");
+});
+
+test("A18 especialidades de referência do Renato (21/12) para D4, D6 e D8", () => {
+  const r = C.montar({});
+  assert.equal(dev(r, "D4").especialidade, "Comunicação e integração");
+  assert.equal(dev(r, "D6").especialidade, "Aprovação visual e painéis");
+  assert.equal(dev(r, "D8").especialidade, "Integração e validação ponta a ponta");
+  assert.equal(dev(r, "D4").especialidadeRef, true); assert.equal(dev(r, "D1").especialidadeRef, false);
+});
+
+test("A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulação marcada", () => {
+  const r = C.montar(copia());
+  const d1 = dev(r, "D1");
+  assert.equal(d1.maestro.estado, "livre"); assert.equal(d1.maestro.simulado, true);
+  assert.deepEqual(d1.maestro.sugestoes.map((x) => x.demanda), ["DM-FICT-1"]);
+  assert.ok(d1.fontes.includes("Maestro (D1)")); assert.deepEqual(d1.areas, ["backend", "mcp"]);
+  assert.equal(d1.disponibilidade.chave, "disponivel"); assert.equal(d1.disponibilidade.motivos[0].fonte, "Maestro (D1)");
+  const d4 = dev(r, "D4");
+  assert.equal(d4.disponibilidade.chave, "indisponivel"); assert.match(d4.disponibilidade.motivos[0].motivo, /Registro de Agentes/);
+  assert.equal(d4.maestro.avisos.length, 1);
+  assert.equal(dev(r, "D6").disponibilidade.chave, "a_confirmar");
+  assert.equal(dev(r, "D5").maestro.estado, null, "Maestro presente, mas sem avaliação deste desenvolvedor");
+  assert.equal(C.montar({}).desenvolvedores[0].maestro, null, "sem Maestro, sem bloco");
+});
+
+test("A20 Registro do D7 inteiro (REGISTRO-AGENTES/2): situação, bloqueio, tipos e especialidades", () => {
+  const n = C.normalizarCadastro({ versao: "REGISTRO-AGENTES/2", id: "desenvolvedor-2", apelido: "D2", papel: "executor", situacao: "suspenso",
+    ordens: { tipos: ["executar"] }, limites: { bloqueado: true }, canais: [{ id: "mcanal-v2", configurado: true, habilitado: { valor: false, fonte: "HML" } }], especialidades: ["ia"] });
+  assert.deepEqual(n, { id: "desenvolvedor-2", apelido: "D2", papel: "executor", situacao: "suspenso", areas: ["ia"], tipos: ["executar"], bloqueado: true, canais: [{ id: "mcanal-v2", configurado: true, habilitado: false }] });
+  const e = copia(); delete e.maestro; e.registro = [{ versao: "REGISTRO-AGENTES/2", id: "desenvolvedor-2", apelido: "D2", papel: "executor", situacao: "suspenso", limites: { bloqueado: true } }];
+  const d2 = dev(C.montar(e), "D2");
+  assert.equal(d2.disponibilidade.chave, "indisponivel");
+  assert.deepEqual(d2.disponibilidade.motivos.map((m) => m.fonte + ": " + m.motivo), ["Registro (D7): situação suspenso", "Registro (D7): bloqueado nos limites"]);
+  const e2 = copia(); delete e2.maestro;
+  assert.match(dev(C.montar(e2), "D7").disponibilidade.motivos[0].motivo, /proposto: ainda não recebe ordens/);
+  assert.equal(C.normalizarCadastro(null), null);
+});
+
+test("A21 comprovada × sem dados × indisponível nunca se misturam", () => {
+  const r = C.montar(copia());
+  const d4 = dev(r, "D4");   // envio há 1 h, mas fora do Registro: as duas coisas aparecem, cada uma com a sua fonte
+  assert.equal(d4.evidencia.chave, "comprovada"); assert.equal(d4.operacional.rotulo, "Atividade comprovada"); assert.equal(d4.disponibilidade.chave, "indisponivel");
+  const d5 = dev(r, "D5");   // nada em fonte nenhuma
+  assert.equal(d5.evidencia.chave, "sem_dados"); assert.equal(d5.operacional.chave, "sem_dados"); assert.equal(d5.disponibilidade.chave, "sem_dados");
+  const d7 = dev(r, "D7");   // envio há 20 h (antigo) e cadastro proposto
+  assert.equal(d7.evidencia.chave, "antiga"); assert.equal(d7.operacional.chave, "indisponivel");
+  const d6 = dev(r, "D6");   // sem envio e Maestro "a confirmar": não vira indisponível nem comprovada
+  assert.equal(d6.operacional.chave, "sem_dados"); assert.equal(d6.disponibilidade.chave, "a_confirmar");
+  const d3 = dev(r, "D3");   // canal desligado + marcado pela Central: indisponível com duas fontes de motivo
+  assert.deepEqual(d3.disponibilidade.motivos.map((m) => m.fonte), ["Central", "Central"]);
+  for (const d of r.desenvolvedores) {
+    if (d.operacional.chave === "comprovada" || d.operacional.chave === "em_atividade") assert.ok(d.evidencia.chave === "comprovada", d.apelido);
+    if (d.operacional.chave === "sem_dados") assert.equal(d.evidencia.chave, "sem_dados", d.apelido);
+    if (d.operacional.chave === "indisponivel") assert.equal(d.disponibilidade.chave, "indisponivel", d.apelido);
+  }
+});
+
+test("A22 progresso comprovado: só conclusão escrita pelo próprio agente; entrega lida da linha ENTREGA", () => {
+  const d1 = dev(C.montar(copia()), "D1");
+  assert.equal(d1.progressoComprovado.concluidas, 2); assert.equal(d1.progressoComprovado.total, 3); assert.equal(d1.progressoComprovado.pct, 67);
+  assert.deepEqual(d1.progressoComprovado.entregas.map((x) => [x.codigo, x.ramo, x.commit]), [["ORD-FICT-A2", "claude/d1-exemplo", "abcdef1234"]]);
+  const e = { agora: "2027-01-10T15:00:00Z", central: { canais: [], ordens: [{ codigo: "OX", para: "desenvolvedor-3", estado: "concluida", tarefa: "T", atividade: [{ fase: "conclusao", em: "2027-01-10T10:00:00Z", por: "central" }] }] } };
+  assert.equal(dev(C.montar(e), "D3").progressoComprovado.concluidas, 0, "concluída sem registro do próprio agente não é comprovada");
+  const d4 = dev(C.montar(copia()), "D4");
+  assert.equal(d4.progressoComprovado.tipo, "repositorio"); assert.equal(d4.progressoComprovado.envios7d, 2);
+  assert.equal(dev(C.montar(copia()), "D5").progressoComprovado.tipo, "sem_dados");
+  assert.deepEqual(C.lerEntrega("x ENTREGA: repo=a/b ramo=c commit=1234567"), { repo: "a/b", ramo: "c", commit: "1234567" }); assert.equal(C.lerEntrega("sem linha"), null); assert.equal(C.lerEntrega("ENTREGA: repo=a/b ramo=c commit=pendente"), null, "commit precisa ser hash");
+});
+
+test("A23 aviso do Maestro com vários desenvolvedores (\"D4, D8\") chega a cada um; sem Maestro nada muda", () => {
+  const r = C.montar(copia());
+  assert.equal(dev(r, "D4").maestro.avisos.length, 1); assert.equal(dev(r, "D8").maestro.avisos.length, 1); assert.equal(dev(r, "D1").maestro.avisos.length, 0);
+  const e = copia(); delete e.maestro;
+  const s = C.montar(e);
+  assert.equal(s.resumo.maestro, null);
+  for (const d of s.desenvolvedores) assert.equal(d.maestro, null, d.apelido);
+  assert.ok(!dev(s, "D6").disponibilidade.motivos.some((m) => m.fonte === "Maestro (D1)"));
 });

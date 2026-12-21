@@ -79,20 +79,100 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .jbox .it{padding:8px 0;border-bottom:1px solid #eef2f8;font-size:13px}
 .jbox .it small{color:var(--cinza);display:block}
 .fechar{position:sticky;top:0;float:right;min-width:44px;min-height:44px;border-radius:12px;background:#eef2f8;font-size:18px}
+/* ---- Visão executiva (8 cartões de uma vez quando a tela permite) ---- */
+.barraVis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.barraVis .filtros{margin-bottom:0;flex:1}
+.alterna{display:inline-flex;background:#e4eaf5;border-radius:22px;padding:3px;gap:2px;flex:none}
+.alterna button{min-height:44px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;color:var(--cinza)}
+.alterna button.at{background:#fff;color:var(--marinho);box-shadow:0 1px 4px rgba(10,40,100,.12)}
+.legenda{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--cinza);margin-bottom:10px}
+.legenda>span{display:inline-flex;gap:5px;align-items:center}
+.legenda b{color:var(--marinho)}
+.resumoEx{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.resumoEx .selo{font-size:12px;padding:4px 9px}
+.selo.sd{background:#fff;color:var(--cinza);box-shadow:inset 0 0 0 1.5px #c9d3e6}
+.selo.ind{background:#efe9fb;color:#5b3fa8}
+.exec{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+.ex{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;padding:11px 12px;border:2px solid transparent;border-left:5px solid #c9d3e6;overflow:hidden;min-height:0}
+.ex:hover,.ex:focus-visible{border-color:#bcd0ff;outline:0}
+.ex.c-comprovada{border-left-color:var(--verde)}.ex.c-impedido{border-left-color:var(--verm)}.ex.c-indisponivel{border-left-color:#7a5ccc}.ex.c-antiga{border-left-color:var(--cinza2)}.ex.c-sem_dados{border-left-style:dashed}
+.ex .topo{display:flex;gap:8px;align-items:center;min-width:0}
+.ex .sig{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none;background:linear-gradient(135deg,var(--marinho),var(--azul2))}
+.ex .sig.fora{background:linear-gradient(135deg,#5a6b8c,#8a97b2)}
+.ex .quem{min-width:0;flex:1;line-height:1.2}
+.ex .quem b{display:block;font-size:14px;color:var(--marinho);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .quem small{display:block;font-size:11.5px;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .estado{display:flex;gap:4px;flex-wrap:wrap}
+.ex .estado .selo{font-size:10.5px;padding:2px 7px}
+.el{font-size:12.5px;line-height:1.32;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}
+.el.l1{-webkit-line-clamp:1}
+.ex>*{flex-shrink:0}
+.el>b:first-child{color:var(--cinza2);font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;margin-right:5px}
+.el .fonte{color:var(--cinza2)}
+.el.pg{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.el.pg .prog{flex:1;min-width:0}
+.el.pg .prog small{overflow:hidden;text-overflow:ellipsis}
+.el.pg>span:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ex .mais{margin-top:auto;font-size:11px;color:var(--azul);font-weight:700}
+/* Cabe na tela: 4 colunas × 2 linhas ocupando a altura disponível (Galaxy Tab deitado, notebook, Estúdio em tela larga) */
+@media (min-width:840px) and (min-height:520px){
+  body.cabe .vista{padding:12px 14px}
+  body.cabe .topoEx{height:100dvh;display:flex;flex-direction:column;min-height:0}
+  body.cabe .cab{margin-bottom:6px;align-items:center}
+  body.cabe .cab>div:first-child{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  body.cabe .cab h1{font-size:18px;margin-bottom:0}
+  body.cabe .cab .bt{padding:6px 12px}
+  body.cabe .nota{padding:6px 10px;margin-bottom:8px;font-size:12px}
+  body.cabe .resumoEx{margin-bottom:8px}
+  body.cabe .barraVis{margin-bottom:6px}
+  body.cabe .filtros button{min-height:44px;padding:4px 12px}
+  body.cabe .legenda{margin-bottom:8px;font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.cabe .legenda>span{display:inline;margin-right:12px}
+  body.cabe .alterna button{min-height:44px;padding:4px 12px}
+  body.cabe .exec{flex:1;min-height:0;margin-bottom:0;padding-bottom:4px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  body.cabe .ex{gap:5px}
+}
+@media (min-width:840px) and (max-width:1050px) and (min-height:520px){
+  body.cabe .vista{padding:10px 10px}
+  body.cabe .ex{padding:8px 8px 8px 9px;gap:4px}
+  body.cabe .el{font-size:11.5px;-webkit-line-clamp:1}
+  body.cabe .el.l2{-webkit-line-clamp:2}
+  body.cabe .el>b:first-child{font-size:9.5px;margin-right:4px}
+  body.cabe .ex .quem b{font-size:13px}
+  body.cabe .ex .quem small{font-size:11px}
+  body.cabe .ex .sig{width:28px;height:28px;font-size:12px}
+  body.cabe .ex .estado{flex-wrap:nowrap;overflow:hidden}
+  body.cabe .ex .estado .selo{font-size:10px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+  body.cabe .ex .estado .selo:first-child{flex:none}
+  body.cabe .ex .estado [data-ev]{display:none}
+  body.cabe .resumoEx .selo{font-size:11px;padding:3px 7px}
+  body.cabe .filtros button,body.cabe .alterna button{font-size:12px;padding:4px 10px}
+  body.cabe .legenda{font-size:11px}
+}
+@media (min-width:840px) and (max-height:599px) and (min-height:520px){
+  body.cabe .el,body.cabe .el.l2{-webkit-line-clamp:1}
+  body.cabe .ex .estado [data-ev]{display:none}
+}
 @media (max-width:720px){.vista{padding:12px}.devs{grid-template-columns:1fr}.kpi b{font-size:24px}}
 @media (pointer:coarse){.dev{padding:16px}.cont i{padding:4px 9px}}
 </style>
 </head>
 <body>
 <main class="vista" id="vista">
+ <div class="topoEx" id="topoEx">
   <div class="cab">
     <div><h1>Acompanhamento dos desenvolvedores</h1><div class="sub" id="sub">Lendo…</div></div>
     <div class="dir"><button class="bt l" id="btAtualizar" hidden>Atualizar agora</button></div>
   </div>
   <div id="avisoModo"></div>
-  <div class="nota"><b>Regra:</b><span>sem atualização não quer dizer parado. O painel mostra há quanto tempo não há registro e de onde veio o último sinal. "Parado" só aparece se a própria Central marcar, citando a fonte.</span></div>
+  <div class="nota" id="regra"><b>Regra:</b><span>sem atualização não quer dizer parado. O painel mostra há quanto tempo não há registro e de onde veio o último sinal. "Parado" só aparece se a própria Central marcar, citando a fonte.</span></div>
   <div class="kpis" id="kpis"></div>
-  <div class="filtros" id="filtros"></div>
+  <div class="resumoEx" id="resumoEx" hidden></div>
+  <div class="barraVis"><div class="filtros" id="filtros"></div>
+    <div class="alterna" role="group" aria-label="Forma de ver"><button data-visao="executiva">Visão executiva</button><button data-visao="detalhada">Detalhada</button></div></div>
+  <div class="legenda" id="legenda"></div>
+  <div class="exec" id="exec" hidden></div>
+ </div>
   <div class="devs" id="devs"><div class="card vazio">Lendo a Central…</div></div>
   <div class="card" style="margin-bottom:16px"><h3>Progresso por demanda</h3><div class="rolar" id="demandas"></div></div>
   <div class="card"><h3>Fontes desta leitura</h3><div class="fontes" id="fontes"></div></div>
@@ -109,6 +189,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const EMBUTIDO = window.parent !== window;
   const MODO = q.get("modo") || (EMBUTIDO ? "estudio" : "previa");
   let filtro = "todos", painel = null, origem = null, focoAntes = null;
+  const VISOES = ["executiva", "detalhada"];
+  let visao = VISOES.includes(q.get("visao")) ? q.get("visao") : (() => { try { return VISOES.includes(localStorage.getItem("sol-d6-acomp-visao")) ? localStorage.getItem("sol-d6-acomp-visao") : "executiva"; } catch (e) { return "executiva"; } })();
+  const OPCLS = { comprovada: "ok", impedido: "no", indisponivel: "ind", antiga: "", sem_dados: "sd" };
+  const DISPCLS = { indisponivel: "ind", a_confirmar: "ag", disponivel: "ok", sem_dados: "sd" };
 
   const SELO = { em_atividade: "az", impedido: "no", aguardando_entrega: "ag", pendente: "ag", sem_ordem: "", fora_central: "" };
   const pct = (n) => (n == null ? "—" : n + "%");
@@ -128,15 +212,67 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       [r.foraDaCentral.length, "fora da Central: " + (r.foraDaCentral.join(", ") || "nenhum"), ""],
     ].map(([n, t, c]) => `<div class="card kpi ${c}"><b>${n}</b><span>${esc(t)}</span></div>`).join("");
     const F = { todos: () => true, impedidos: (d) => d.impedimentos.length > 0, central: (d) => d.naCentral, fora: (d) => !d.naCentral, entregas: (d) => d.entregas && d.entregas.length };
-    const nomes = [["todos", "Todos (8)"], ["impedidos", "Com impedimento"], ["entregas", "Com entrega aguardando"], ["central", "Na Central"], ["fora", "Fora da Central"]];
+    const nomes = [["todos", "Todos (8)"], ["impedidos", "Com impedimento"], ["entregas", "Com entrega"], ["central", "Na Central"], ["fora", "Fora da Central"]];
     $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}">${t}</button>`).join("");
     $("filtros").querySelectorAll("button").forEach((b) => (b.onclick = () => { filtro = b.dataset.f; desenhar(); }));
     const lista = painel.desenvolvedores.filter(F[filtro]);
-    $("devs").innerHTML = lista.length ? lista.map(cartao).join("") : `<div class="card vazio">Ninguém neste filtro.</div>`;
-    $("devs").querySelectorAll("[data-dev]").forEach((b) => (b.onclick = () => detalhe(b.dataset.dev)));
+    const ex = visao === "executiva";
+    document.body.classList.toggle("cabe", ex);
+    document.querySelectorAll("[data-visao]").forEach((b) => { b.classList.toggle("at", b.dataset.visao === visao); b.setAttribute("aria-pressed", String(b.dataset.visao === visao)); });
+    $("kpis").hidden = ex; $("regra").hidden = ex; $("resumoEx").hidden = !ex; $("exec").hidden = !ex; $("devs").hidden = ex;
+    $("resumoEx").innerHTML = resumoExecutivo(r);
+    $("legenda").innerHTML = legenda(r);
+    const vazio = `<div class="card vazio">Ninguém neste filtro.</div>`;
+    $(ex ? "devs" : "exec").innerHTML = "";   // só uma das visões existe por vez (sem cartões duplicados)
+    if (ex) $("exec").innerHTML = lista.length ? lista.map(cartaoExecutivo).join("") : vazio;
+    else $("devs").innerHTML = lista.length ? lista.map(cartao).join("") : vazio;
+    document.querySelectorAll("#exec [data-dev], #devs [data-dev]").forEach((b) => (b.onclick = () => detalhe(b.dataset.dev)));
     $("demandas").innerHTML = tabelaDemandas();
     $("fontes").innerHTML = (painel.fontes || []).map((f) => `<div class="f"><span class="selo ${f.situacao === "ok" ? "ok" : f.situacao === "falha" ? "no" : "ag"}">${esc(f.situacao)}</span><span><b>${esc(f.nome)}</b> · ${esc(f.detalhe || "")}</span></div>`).join("")
       + `<div style="margin-top:6px">Nada aqui altera a Central, o banco ou os repositórios: o painel só lê.</div>`;
+  }
+
+  function resumoExecutivo(r) {
+    const lista = (xs) => (xs && xs.length ? xs.join(", ") : "nenhum");
+    return [
+      `<span class="selo az">${r.emAtividade} em atividade</span>`,
+      `<span class="selo ok">Comprovada: ${esc(lista(r.comprovados))}</span>`,
+      `<span class="selo sd">Sem dados: ${esc(lista(r.semDados))}</span>`,
+      `<span class="selo ind">Indisponível: ${esc(lista(r.indisponiveis))}</span>`,
+      `<span class="selo ${r.impedimentos ? "no" : ""}">${r.impedimentos} impedimento${r.impedimentos === 1 ? "" : "s"}</span>`,
+      `<span class="selo ${r.entregasAguardando ? "ag" : ""}">${r.entregasAguardando} aguardando aprovação</span>`,
+      r.maestro ? `<span class="selo ${r.maestro.simulado ? "ag" : "az"}" title="Sugestões do Maestro do D1${r.maestro.em ? " · " + esc(C.quando(r.maestro.em)) : ""}">Maestro (D1)${r.maestro.simulado ? " · simulação" : ""}: ${r.maestro.sugestoes} sugestão(ões)</span>` : "",
+    ].join("");
+  }
+  function legenda(r) {
+    const h = painel.limiarH || 12;
+    return `<span><b>Comprovada</b> = registro próprio nas últimas ${h} h</span><span><b>Sem dados</b> = nada nas fontes lidas (não quer dizer parado)</span><span><b>Indisponível</b> = uma fonte afirma, com motivo</span>`;
+  }
+  function progressoCurto(pc) {
+    if (!pc || pc.tipo === "sem_dados") return `<span class="fonte">sem progresso registrado</span>`;
+    if (pc.tipo === "central") return `<div class="prog"><div class="barra ${pc.pct === 100 ? "ok" : ""}"><i style="width:${pc.pct || 0}%"></i></div><small>${pc.concluidas}/${pc.total} ordens${pc.entregas && pc.entregas.length ? " · " + pc.entregas.length + " entrega(s)" : ""}</small></div>`;
+    return `<span>${esc(pc.texto)} <span class="fonte">· repositório</span></span>`;
+  }
+  function cartaoExecutivo(d) {
+    const op = d.operacional, disp = d.disponibilidade, ev = d.evidencia, a = d.atividade, u = d.ultimaAtualizacao;
+    const chips = [`<span class="selo ${OPCLS[op.classe] != null ? OPCLS[op.classe] : ""}" data-op="${esc(op.chave)}">${esc(op.rotulo)}</span>`];
+    if (op.chave !== "indisponivel" && (disp.chave === "indisponivel" || disp.chave === "a_confirmar")) chips.push(`<span class="selo ${DISPCLS[disp.chave]}" data-disp="${esc(disp.chave)}" title="${esc(disp.motivos.map((m) => m.fonte + ": " + m.motivo).join(" · "))}">${esc(disp.rotulo)}</span>`);
+    if (op.chave !== "comprovada" && op.chave !== "sem_dados" && ev.chave === "sem_dados") chips.push(`<span class="selo sd" data-ev="sem_dados">sem dados de atividade</span>`);
+    if (d.estado.centralParado) chips.push(`<span class="selo ag" title="${esc(d.estado.centralParado)}">Central: parado</span>`);
+    const ativ = a ? `<b>${esc(a.fase)}</b>${a.codigo ? " · " + esc(a.codigo) : ""} · ${esc(a.texto)}` : `<span class="fonte">sem dados nas fontes lidas</span>`;
+    const ult = u ? `${esc(C.quando(u.em))} <span class="fonte">· ${esc(u.fonte)}</span>` : `<span class="fonte">sem registro</span>`;
+    const imp = d.impedimentos.length ? `<b style="color:var(--verm)">${d.impedimentos.length}</b> · ${esc(d.impedimentos[0].motivo)}` : d.naCentral ? `<span class="fonte">nenhum</span>` : `<span class="fonte">não registrado na Central</span>`;
+    const ent = d.entregas == null ? `<span class="fonte">não registrado na Central</span>` : d.entregas.length ? `<b>${d.entregas.length}</b> · ${esc(d.entregas[0].tarefa)}` : `<span class="fonte">nenhuma</span>`;
+    const esp = esc(d.especialidade);
+    return `<button class="card ex c-${esc(op.classe)}" data-dev="${esc(d.apelido)}" aria-label="${esc(d.apelido)}, ${esc(op.rotulo)}. Ver detalhes">
+      <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><small title="${esp}">${esp}</small></div></div>
+      <div class="estado">${chips.join("")}</div>
+      <div class="el l2"><b>Atividade</b>${ativ}</div>
+      <div class="el l1"><b>Atualizado</b>${ult}</div>
+      <div class="el pg"><b>Progresso</b>${progressoCurto(d.progressoComprovado)}</div>
+      <div class="el l2"><b>Impedimentos</b>${imp}</div>
+      <div class="el l1"><b>Aprovação</b>${ent}</div>
+    </button>`;
   }
 
   function cartao(d) {
@@ -164,6 +300,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     </button>`;
   }
 
+  document.querySelectorAll("[data-visao]").forEach((b) => (b.onclick = () => {
+    visao = b.dataset.visao; try { localStorage.setItem("sol-d6-acomp-visao", visao); } catch (e) { /* sem armazenamento */ }
+    desenhar();
+  }));
+
   function tabelaDemandas() {
     const ds = painel.demandas || [];
     if (!ds.length) return `<div class="vazio">As demandas não vieram nesta leitura.</div>`;
@@ -181,6 +322,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button>
       <h2 id="jTitulo">${esc(d.apelido)} · ${esc(d.nome)}</h2><div style="color:var(--cinza);font-size:13px">${esc(d.especialidade)}${d.papel ? " · papel " + esc(d.papel) : ""} · fontes: ${esc(d.fontes.join(", ") || "nenhuma")}</div>
       <h4>Situação</h4>${it(`<span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span> ${esc(d.tempo.texto)}`, esc(d.estado.explicacao) + (d.estado.centralParado ? "<br>" + esc(d.estado.centralParado) : ""))}
+      <h4>Estado operacional</h4>${it(`<span class="selo ${OPCLS[d.operacional.classe] || ""}">${esc(d.operacional.rotulo)}</span> <span class="selo ${d.evidencia.chave === "comprovada" ? "ok" : d.evidencia.chave === "sem_dados" ? "sd" : ""}">${esc(d.evidencia.rotulo)}</span> <span class="selo ${DISPCLS[d.disponibilidade.chave] || ""}">${esc(d.disponibilidade.rotulo)}</span>`,
+        esc(d.evidencia.texto) + (d.evidencia.detalhe ? " · " + esc(d.evidencia.detalhe) : ""))}
+      ${d.disponibilidade.motivos.map((m) => it(`<b>${esc(m.fonte)}</b>: ${esc(m.motivo)}`)).join("")}
+      <h4>Progresso comprovado</h4>${it(esc(d.progressoComprovado.texto), d.progressoComprovado.tipo === "central" ? "Conta só ordens com conclusão registrada pelo próprio agente (canceladas ficam fora)." : d.progressoComprovado.tipo === "repositorio" ? "Envios ao repositório nos últimos 7 dias; não mede quanto da demanda está pronto." : "Nenhuma fonte lida comprova progresso. Isso não quer dizer que não haja trabalho.")}
+      ${(d.progressoComprovado.entregas || []).map((x) => it(`Entrega <b>${esc(x.codigo)}</b> · ${esc(C.quando(x.em))}`, `${esc(x.repo)} · <code>${esc(x.ramo)}</code> @${esc(String(x.commit).slice(0, 7))}`)).join("")}
+      ${d.maestro ? `<h4>Maestro (D1)${d.maestro.simulado ? " · simulação" : ""}</h4>${it(`Estado no Maestro: <b>${esc(d.maestro.rotulo)}</b>${d.maestro.areas && d.maestro.areas.length ? " · áreas " + esc(d.maestro.areas.join(", ")) : ""}`, d.maestro.simulado ? "Saída de simulação do Maestro: as demandas são fictícias. Nada é distribuído a partir daqui." : "Sugestão do Maestro: só a coordenação decide.")}
+        ${d.maestro.sugestoes.map((x) => it(`Sugestão: <b>${esc(x.demanda)}</b> · ${esc(x.titulo)}${x.tipo ? " (" + esc(x.tipo) + ")" : ""}`, esc(x.motivos.join(" · ")))).join("")}
+        ${d.maestro.avisos.map((x) => it(`Aviso: ${esc(x.tipo)}${x.demanda ? " · " + esc(x.demanda) : ""}`, esc(x.motivo))).join("")}` : ""}
       ${d.batimento ? it("Batimento automático do agente: " + C.quando(d.batimento.em), "Sinal de que o endpoint do agente respondeu; não conta como atualização de trabalho.") : ""}
       ${d.canal ? it("Canal da Central: " + (d.canal.ativo ? "ligado" : "desligado") + " (" + esc(d.canal.tipo) + ")", d.naoEntregues ? d.naoEntregues + " ordem(ns) pendente(s) não chegaram ao desenvolvedor porque o canal está desligado." : "") : ""}
       <h4>Impedimentos abertos (${d.impedimentos.length})</h4>${d.impedimentos.map((x) => it(`<b>${esc(x.codigo)}</b> · ${C.quando(x.em)} · registrado por ${esc(x.por)}`, esc(x.motivo))).join("") || it("Nenhum.")}

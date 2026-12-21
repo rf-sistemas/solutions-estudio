@@ -27,7 +27,22 @@ const M = [
   ["const i = ETAPAS.indexOf(d.status);", "const i = ETAPAS.indexOf(d.status) + 1;"],
   ['s = s.replace(/\\b[0-9a-f]{32,}\\b/gi, "[…]")', "s = s"],
   ["return s.length > max ? s.slice(0, max - 1).trimEnd() + \"…\" : s;", "return s;"],
-  ['const cad = registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))) || null;', "const cad = null;"],
+  ['const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));', "const cad = null;"],
+  // evolução (visão executiva): comprovada × sem dados × indisponível, Maestro do D1, Registro do D7, progresso comprovado
+  ['if (mae.estado === "indisponivel" || mae.estado === "fora_do_registro")', 'if (mae.estado === "indisponivel")'],
+  ['else if (mae.estado === "a_confirmar") { aConfirmar = true;', 'else if (mae.estado === "a_confirmar") { aConfirmar = false;'],
+  ['if (cad && cad.situacao && cad.situacao !== "ativo" &&', "if (false &&"],
+  ['if (canal && canal.ativo === false) motivosInd.push', "if (false) motivosInd.push"],
+  ['(agora - ms(ultimo.em)) <= limiarH * 3600000 ? { chave: "comprovada"', 'true ? { chave: "comprovada"'],
+  ['if (o.estado === "concluida" && c) { concl++;', 'if (o.estado === "concluida") { concl++;'],
+  ['if (o.estado === "cancelada" || o.estado === "recusada") continue;', ";"],
+  ['else if (disponibilidade.chave === "indisponivel") operacional', "else if (false) operacional"],
+  ['else if (evidencia.chave === "comprovada") operacional', "else if (false) operacional"],
+  ['String(x.quem || "").split(/\\s*,\\s*/).some((q) => q === base.apelido || ids.includes(q))', "x.quem === base.apelido || ids.includes(x.quem)"],
+  ['especialidade: "Comunicação e integração", ref: true', 'especialidade: "Programação", ref: true'],
+  ['especialidade: "Integração e validação ponta a ponta", ref: true', 'especialidade: "Integração", ref: true'],
+  ['commit=([0-9a-f]{7,40})/i', 'commit=(\\S+)/i'],
+  ["const maestroSimulado = !!(maestro && (maestro.simulado || maestro._simulado));", "const maestroSimulado = false;"],
 ];
 let mortas = 0, vivas = 0;
 const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE], { stdio: "ignore" }); return true; } catch { return false; } };

@@ -13,6 +13,14 @@
  * tempo não há registro e de onde veio o último sinal; "parado" só aparece se a própria Central marcou o
  * agente assim (detecção por batimento) e, mesmo assim, citando a fonte.
  *
+ * Três situações que o painel nunca mistura (pedido do Renato, 21/12):
+ *   - atividade COMPROVADA: há registro datado do próprio desenvolvedor (fase na Central ou envio ao ramo dele);
+ *   - AUSÊNCIA DE DADOS: nenhuma fonte lida tem registro dele (não quer dizer nada sobre o trabalho);
+ *   - INDISPONIBILIDADE: uma fonte AFIRMA que ele não pode receber ordens (Maestro do D1, Registro do D7 ou Central), com o motivo.
+ *
+ * Entradas opcionais de integração: `registro` (cadastros REGISTRO-AGENTES/2 do D7, inteiros ou resumidos) e
+ * `maestro` (saída de distribuir() do Maestro do D1, MAESTRO-DISTRIBUICAO/1: agentes, sugestões, impedimentos).
+ *
  * Uso: AcompanhamentoCore.montar(entrada) → { geradoEm, desenvolvedores[8], resumo, demandas[], fontes[] }
  */
 (function (raiz, fabrica) {
@@ -27,11 +35,11 @@
     { apelido: "D1", nome: "Desenvolvedor 1", ids: ["dev1-claude"], especialidade: "Programação pelo PTS: Central, MCP da Joana e disparador" },
     { apelido: "D2", nome: "Desenvolvedor 2", ids: ["desenvolvedor-2"], especialidade: "IA própria Solutions (IAP) e Maestro" },
     { apelido: "D3", nome: "Desenvolvedor 3", ids: ["desenvolvedor-3"], especialidade: "Auditoria independente" },
-    { apelido: "D4", nome: "Desenvolvedor 4", ids: ["desenvolvedor-4"], especialidade: "Joana no Estúdio, Maestro e custos de IA" },
+    { apelido: "D4", nome: "Desenvolvedor 4", ids: ["desenvolvedor-4"], especialidade: "Comunicação e integração", ref: true },
     { apelido: "D5", nome: "Desenvolvedor 5", ids: ["desenvolvedor-5"], especialidade: "Revisão e validação independente (testes)" },
-    { apelido: "D6", nome: "Desenvolvedor 6", ids: ["desenvolvedor-6"], especialidade: "Experiência visual: prévias, marcação e comparação" },
+    { apelido: "D6", nome: "Desenvolvedor 6", ids: ["desenvolvedor-6"], especialidade: "Aprovação visual e painéis", ref: true },
     { apelido: "D7", nome: "Desenvolvedor 7", ids: ["desenvolvedor-7"], especialidade: "Infraestrutura e integração da SOL" },
-    { apelido: "D8", nome: "Desenvolvedor 8", ids: ["desenvolvedor-8"], especialidade: "Estúdio integral: encaixe da Joana e fluxo completo" },
+    { apelido: "D8", nome: "Desenvolvedor 8", ids: ["desenvolvedor-8"], especialidade: "Integração e validação ponta a ponta", ref: true },
   ];
   const PAPEL = { executor: "executor", auditor: "auditor", revisor: "revisor", infraestrutura: "infraestrutura" };
 
@@ -80,6 +88,25 @@
   function devDoRamo(ramo) { const m = /^claude\/d([1-8])-/.exec(String(ramo || "")); return m ? "D" + m[1] : null; }
   function demandaCitada(t) { const m = /Demanda\s*(?:n[º°o.]\s*)?(\d{1,4})/i.exec(String(t || "")); return m ? Number(m[1]) : null; }
 
+  /** linha de entrega do protocolo do D4 (lerEntrega): "ENTREGA: repo=<r> ramo=<b> commit=<sha>" */
+  function lerEntrega(t) {
+    const m = /ENTREGA:\s*repo=(\S+)\s+ramo=(\S+)\s+commit=([0-9a-f]{7,40})/i.exec(String(t || ""));
+    return m ? { repo: m[1], ramo: m[2], commit: m[3] } : null;
+  }
+
+  /** cadastro do Registro de Agentes (D7): aceita o REGISTRO-AGENTES/2 inteiro ou o resumo {id, apelido, papel, situacao} */
+  function normalizarCadastro(c) {
+    if (!c || typeof c !== "object") return null;
+    const canais = Array.isArray(c.canais) ? c.canais.map((k) => ({ id: k.id, configurado: k.configurado !== false,
+      habilitado: k.habilitado && typeof k.habilitado === "object" ? k.habilitado.valor : k.habilitado })) : null;
+    const areas = Array.isArray(c.especialidades) ? c.especialidades : Array.isArray(c.areas) ? c.areas : null;   // campo proposto pelo D1 ao D7
+    return { id: c.id, apelido: c.apelido, papel: c.papel || null, situacao: c.situacao || null, areas,
+      tipos: c.ordens && Array.isArray(c.ordens.tipos) ? c.ordens.tipos : null, bloqueado: !!(c.limites && c.limites.bloqueado), canais };
+  }
+
+  const SIT_INDISPONIVEL = new Set(["suspenso", "bloqueado", "encerrado", "inativo", "revogado", "desligado"]);
+  const ROT_MAESTRO = { livre: "livre para ordem", ocupado: "ocupado com ordem", indisponivel: "indisponível", a_confirmar: "acionamento a confirmar", fora_do_registro: "fora do Registro" };
+
   function ultimasClasses(cls) {
     if (!cls) return {};
     if (!Array.isArray(cls)) return cls;
@@ -113,9 +140,11 @@
     const registro = Array.isArray(E.registro) ? E.registro : [];
     const repo = Array.isArray(E.repositorio) ? E.repositorio : [];
     const tarefaPorId = Object.fromEntries(tarefas.map((t) => [t.id, t]));
+    const maestro = E.maestro && Array.isArray(E.maestro.agentes) ? E.maestro : null;
+    const maestroSimulado = !!(maestro && (maestro.simulado || maestro._simulado));
 
     const devs = EQUIPE.map((base) => {
-      const cad = registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))) || null;
+      const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));
       const ids = cad && cad.id && !base.ids.includes(cad.id) ? [cad.id, ...base.ids] : base.ids;
       const ag = agentes.find((a) => ids.includes(a.id)) || null;
       const canal = canais.find((c) => ids.includes(c.agente)) || null;
@@ -124,6 +153,8 @@
       const fontes = [];
       if (naCentral) fontes.push("Central");
       if (cad) fontes.push("Registro de Agentes (D7)");
+      const mae = maestro ? maestro.agentes.find((a) => a && (a.apelido === base.apelido || ids.includes(a.id))) || null : null;
+      if (mae) fontes.push("Maestro (D1)");
 
       /* ---- ordens ---- */
       const cont = { pendentes: 0, emExecucao: 0, impedidas: 0, concluidas: 0, canceladas: 0 };
@@ -232,9 +263,67 @@
         estado.explicacao += " A ausência de atualização não indica que esteja parado: o trabalho pode estar acontecendo fora das fontes lidas.";
       if (centralMarcouParado) estado.centralParado = "A Central marcou este agente como \"parado\" pela detecção de batimento (fonte: registro do PTS).";
 
+      /* ---- disponibilidade para ordens: só o que uma fonte AFIRMA (Maestro, Registro, Central) ---- */
+      const motivosInd = [], motivosOk = [];
+      let aConfirmar = false;
+      if (mae) {
+        const m = (mae.motivos || []).map((x) => limpar(x, 160));
+        if (mae.estado === "indisponivel" || mae.estado === "fora_do_registro") motivosInd.push(...m.map((x) => ({ fonte: "Maestro (D1)", motivo: x })));
+        else if (mae.estado === "a_confirmar") { aConfirmar = true; motivosInd.push(...m.map((x) => ({ fonte: "Maestro (D1)", motivo: x }))); }
+        else motivosOk.push({ fonte: "Maestro (D1)", motivo: ROT_MAESTRO[mae.estado] || mae.estado });
+      }
+      if (cad && cad.situacao && cad.situacao !== "ativo" && !(mae && mae.estado === "indisponivel" && (mae.motivos || []).some((x) => /situação/.test(x))))
+        motivosInd.push({ fonte: "Registro (D7)", motivo: cad.situacao === "proposto" ? "cadastro proposto: ainda não recebe ordens" : "situação " + cad.situacao });
+      if (cad && cad.bloqueado) motivosInd.push({ fonte: "Registro (D7)", motivo: "bloqueado nos limites" });
+      if (ag && ag.ativo === false) motivosInd.push({ fonte: "Central", motivo: "agente desligado no registro do PTS" });
+      if (ag && ag.ativo !== false && (ag.situacao === "indisponivel" || ag.situacao === "parado")) motivosInd.push({ fonte: "Central", motivo: "marcado " + ag.situacao + " pela detecção de batimento" });
+      if (canal && canal.ativo === false) motivosInd.push({ fonte: "Central", motivo: "canal de acionamento desligado" });
+      const disponibilidade = motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === "Maestro (D1)") ? "a_confirmar" : "indisponivel", motivos: motivosInd }
+        : motivosOk.length || (ag && ag.ativo !== false) || (cad && cad.situacao === "ativo") ? { chave: "disponivel", motivos: motivosOk.length ? motivosOk : [{ fonte: ag ? "Central" : "Registro (D7)", motivo: "ativo" }] }
+        : { chave: "sem_dados", motivos: [] };
+      disponibilidade.rotulo = { indisponivel: "indisponível para ordens", a_confirmar: "disponibilidade a confirmar", disponivel: "disponível para ordens", sem_dados: "sem dados de disponibilidade" }[disponibilidade.chave];
+
+      /* ---- evidência de trabalho: comprovada (recente), comprovada há mais tempo, ou ausência de dados ---- */
+      const evidencia = !ultimo ? { chave: "sem_dados", rotulo: "sem dados", texto: "nenhum registro nas fontes lidas" }
+        : (agora - ms(ultimo.em)) <= limiarH * 3600000 ? { chave: "comprovada", rotulo: "atividade comprovada", em: ultimo.em, fonte: ultimo.fonte, detalhe: ultimo.detalhe, texto: "comprovada há " + duracao(agora - ms(ultimo.em)) + " · " + ultimo.fonte }
+        : { chave: "antiga", rotulo: "última comprovação antiga", em: ultimo.em, fonte: ultimo.fonte, detalhe: ultimo.detalhe, texto: "última comprovação há " + duracao(agora - ms(ultimo.em)) + " · " + ultimo.fonte };
+
+      /* ---- progresso comprovado: só conclusões escritas pelo próprio agente (e entregas com a linha ENTREGA) ---- */
+      let concl = 0, base_ = 0; const entregasFeitas = [];
+      for (const { o, l } of lidas) {
+        if (o.estado === "cancelada" || o.estado === "recusada") continue;
+        base_++;
+        const c = [...l.at].reverse().find((a) => a.fase === "conclusao" && proprio(a));
+        if (o.estado === "concluida" && c) { concl++; const en = lerEntrega(c.detalhe); if (en) entregasFeitas.push({ codigo: o.codigo, ...en, em: c.em }); }
+      }
+      const semana = ramos.filter((r) => agora - ms(r.em) <= 7 * 864e5);
+      const progressoComprovado = naCentral && base_ ? { tipo: "central", concluidas: concl, total: base_, pct: Math.round((100 * concl) / base_), entregas: entregasFeitas,
+          texto: concl + " de " + base_ + " ordens concluídas com registro do próprio agente" }
+        : semana.length ? { tipo: "repositorio", envios7d: semana.length, ramos7d: [...new Set(semana.map((r) => r.ramo))].length, pct: null, entregas: [],
+          texto: semana.length + " envio(s) a " + [...new Set(semana.map((r) => r.ramo))].length + " ramo(s) em 7 dias" }
+        : { tipo: "sem_dados", pct: null, entregas: [], texto: "sem progresso registrado nas fontes lidas" };
+
+      /* ---- Maestro (D1): sugestão e avisos para este desenvolvedor ---- */
+      const maestroDev = maestro ? {
+        simulado: maestroSimulado, estado: mae ? mae.estado : null, rotulo: mae ? ROT_MAESTRO[mae.estado] || mae.estado : "não avaliado",
+        areas: mae && Array.isArray(mae.areas) ? mae.areas : [],
+        sugestoes: (maestro.sugestoes || []).filter((x) => x.apelido === base.apelido || ids.includes(x.agente)).map((x) => ({ demanda: x.demanda, titulo: limpar(x.titulo, 120), tipo: x.tipo, motivos: (x.motivo || []).map((m) => limpar(m, 160)) })),
+        avisos: (maestro.impedimentos || []).filter((x) => String(x.quem || "").split(/\s*,\s*/).some((q) => q === base.apelido || ids.includes(q))).map((x) => ({ tipo: x.tipo, demanda: x.demanda || null, motivo: limpar(x.motivo, 200) })),
+      } : null;
+
+      /* ---- estado operacional (um rótulo, com a classe que separa comprovada × sem dados × indisponível) ---- */
+      let operacional;
+      if (estado.chave === "em_atividade") operacional = { chave: "em_atividade", classe: "comprovada", rotulo: estado.rotulo === "em atividade" ? "Em atividade" : "Em atividade · além do prazo" };
+      else if (impedimentos.length) operacional = { chave: "impedido", classe: "impedido", rotulo: impedimentos.length > 1 ? impedimentos.length + " impedimentos" : "Impedido" };
+      else if (evidencia.chave === "comprovada") operacional = { chave: "comprovada", classe: "comprovada", rotulo: "Atividade comprovada" };
+      else if (disponibilidade.chave === "indisponivel") operacional = { chave: "indisponivel", classe: "indisponivel", rotulo: "Indisponível" };
+      else if (evidencia.chave === "antiga") operacional = { chave: "antiga", classe: "antiga", rotulo: "Sem atualização recente" };
+      else operacional = { chave: "sem_dados", classe: "sem_dados", rotulo: "Sem dados" };
+
       return {
         apelido: base.apelido, nome: base.nome, ids,
-        especialidade: base.especialidade,
+        especialidade: base.especialidade, especialidadeRef: !!base.ref, areas: (cad && cad.areas) || (maestroDev && maestroDev.areas.length ? maestroDev.areas : null),
+        disponibilidade, evidencia, progressoComprovado, maestro: maestroDev, operacional,
         papel: cad && cad.papel ? (PAPEL[cad.papel] || cad.papel) : null,
         situacaoRegistro: cad && cad.situacao ? cad.situacao : null,
         naCentral, fontes, canal: canal ? { ativo: !!canal.ativo, tipo: canal.tipo } : null,
@@ -261,10 +350,14 @@
       ordensPendentes: devs.reduce((s, d) => s + (d.ordens ? d.ordens.pendentes : 0), 0),
       ordensConcluidas: devs.reduce((s, d) => s + (d.ordens ? d.ordens.concluidas : 0), 0),
       foraDaCentral: devs.filter((d) => !d.naCentral).map((d) => d.apelido),
+      comprovados: devs.filter((d) => d.evidencia.chave === "comprovada").map((d) => d.apelido),
+      semDados: devs.filter((d) => d.evidencia.chave === "sem_dados").map((d) => d.apelido),
+      indisponiveis: devs.filter((d) => d.disponibilidade.chave === "indisponivel").map((d) => d.apelido),
+      maestro: maestro ? { simulado: maestroSimulado, versao: maestro.versao || null, em: maestro.em || null, sugestoes: (maestro.sugestoes || []).length } : null,
     };
     const fontes = Array.isArray(E.fontes) ? E.fontes : [];
     return { geradoEm: new Date(agora).toISOString(), limiarH, desenvolvedores: devs, resumo: resumoGeral, demandas, fontes };
   }
 
-  return { montar, limpar, duracao, quando, devDoRamo, demandaCitada, EQUIPE, ETAPAS };
+  return { montar, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS };
 });
