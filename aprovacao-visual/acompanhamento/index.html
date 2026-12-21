@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-componente" content="D6 · Acompanhamento dos desenvolvedores D1–D8">
+<title>Acompanhamento dos desenvolvedores · Solutions Estúdio</title>
+<style>
+/* Padrão visual da SOL v15 (mesmas variáveis, cartões, selos e filtros do index.html do Estúdio) */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4}
+html,body{min-height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.vista{padding:18px;max-width:1600px;margin:0 auto}
+.cab{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cab h1{font-size:20px;color:var(--marinho);margin-bottom:4px}
+.cab .sub{color:var(--cinza);font-size:13.5px}
+.cab .dir{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:16px;min-width:0}
+.card h3{font-size:12px;letter-spacing:1.5px;color:var(--cinza);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.selo{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;background:#eef1f7;color:var(--cinza)}
+.selo.ok{background:var(--verdef);color:var(--verde)}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:var(--verm)}.selo.az{background:#e4edff;color:var(--azul)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 14px;border-radius:10px;font-weight:700;font-size:13.5px;background:var(--azul);color:#fff}
+.bt.l{background:#fff;border:2px solid var(--borda);color:var(--marinho)}
+.bt:disabled{opacity:.45;cursor:default}
+.nota{display:flex;gap:10px;align-items:flex-start;background:#eef4ff;border:1px solid #cfdcff;border-radius:12px;padding:10px 12px;font-size:13px;color:#24407a;margin-bottom:14px}
+.nota.ficticio{background:#fff8eb;border-color:#ffe0a8;color:#6b4a00}
+.nota b{white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi b{font-size:28px;color:var(--marinho);display:block;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--cinza)}
+.kpi.alerta b{color:#e8590c}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtros button{min-height:44px;padding:6px 14px;border-radius:22px;background:#e4eaf5;font-size:13px;font-weight:600;color:var(--cinza)}
+.filtros button.at{background:var(--azul);color:#fff}
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:16px}
+.dev{display:flex;flex-direction:column;gap:10px;text-align:left;width:100%;border:2px solid transparent;transition:border-color .15s}
+.dev:hover,.dev:focus-visible{border-color:#bcd0ff;outline:0}
+.dev .topo{display:flex;align-items:flex-start;gap:10px}
+.dev .sig{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;background:linear-gradient(135deg,var(--marinho),var(--azul2))}
+.dev .sig.fora{background:linear-gradient(135deg,#5a6b8c,#8a97b2)}
+.dev .quem{min-width:0;flex:1}
+.dev .quem b{display:block;font-size:15px;color:var(--marinho)}
+.dev .quem small{display:block;color:var(--cinza);font-size:12.5px;line-height:1.3}
+.dev .estado{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.lin{display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.35;min-width:0}
+.lin>span:first-child{color:var(--cinza2);font-size:11px;letter-spacing:.6px;text-transform:uppercase;font-weight:700}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.clamp4{-webkit-line-clamp:4}
+.lin .fonte{color:var(--cinza2);font-size:11.5px}
+.cont{display:flex;gap:6px;flex-wrap:wrap}
+.cont i{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:#eef1f7;color:var(--cinza)}
+.cont i.p{background:var(--ambarf);color:var(--ambar)}.cont i.e{background:#e4edff;color:var(--azul)}.cont i.im{background:var(--vermf);color:var(--verm)}.cont i.c{background:var(--verdef);color:var(--verde)}
+.imp{font-size:12.5px;color:#7a1d1d;background:#fff5f5;border-radius:8px;padding:6px 8px}
+.barra{height:8px;border-radius:5px;background:#e6ebf5;overflow:hidden;flex:1;min-width:60px}
+.barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--azul),#5b8cff);border-radius:5px}
+.barra.ok>i{background:linear-gradient(90deg,#11a85b,#35c97a)}
+.prog{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.prog code{font-size:11.5px;color:var(--marinho);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:55%}
+.prog small{color:var(--cinza);white-space:nowrap}
+.relogio{font-size:12.5px;color:var(--cinza)}
+.relogio.longo{color:#6b5a2a}
+.tab{width:100%;border-collapse:collapse;font-size:13.5px}
+.tab th{text-align:left;font-size:11.5px;letter-spacing:.6px;color:var(--cinza);text-transform:uppercase;padding:8px;border-bottom:1px solid var(--borda);white-space:nowrap}
+.tab td{padding:9px 8px;border-bottom:1px solid #eef2f8;vertical-align:middle}
+.rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fontes{font-size:12.5px;color:var(--cinza);display:flex;flex-direction:column;gap:4px}
+.fontes .f{display:flex;gap:8px;align-items:baseline}
+.vazio{color:var(--cinza2);font-size:14px;padding:18px;text-align:center}
+.janela{position:fixed;inset:0;background:rgba(6,20,51,.45);display:none;place-items:center;z-index:50;padding:14px}
+.janela.on{display:grid}
+.jbox{background:#fff;border-radius:16px;max-width:820px;width:100%;max-height:calc(100dvh - 28px);overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.3)}
+.jbox h2{font-size:18px;color:var(--marinho);margin-bottom:2px}
+.jbox h4{font-size:12px;letter-spacing:1.3px;color:var(--cinza);text-transform:uppercase;margin:16px 0 8px}
+.jbox .it{padding:8px 0;border-bottom:1px solid #eef2f8;font-size:13px}
+.jbox .it small{color:var(--cinza);display:block}
+.fechar{position:sticky;top:0;float:right;min-width:44px;min-height:44px;border-radius:12px;background:#eef2f8;font-size:18px}
+/* ---- Visão executiva (8 cartões de uma vez quando a tela permite) ---- */
+.barraVis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.barraVis .filtros{margin-bottom:0;flex:1}
+.alterna{display:inline-flex;background:#e4eaf5;border-radius:22px;padding:3px;gap:2px;flex:none}
+.alterna button{min-height:44px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;color:var(--cinza)}
+.alterna button.at{background:#fff;color:var(--marinho);box-shadow:0 1px 4px rgba(10,40,100,.12)}
+.legenda{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--cinza);margin-bottom:10px}
+.legenda>span{display:inline-flex;gap:5px;align-items:center}
+.legenda b{color:var(--marinho)}
+.selo.sd{background:#fff;color:var(--cinza);box-shadow:inset 0 0 0 1.5px #c9d3e6}
+.selo.ind{background:#efe9fb;color:#5b3fa8}
+.exec{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+/* as cinco situações: cada uma com cor, ícone e contorno próprios (não dependem só da cor) */
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.25;padding:3px 8px;border-radius:8px;white-space:nowrap;max-width:100%}
+.ex .st{white-space:nowrap;min-width:0}
+.st i{font-style:normal;font-size:11px;width:13px;text-align:center;flex:none}
+.st.trabalhando{background:var(--azul);color:#fff}
+.st.trabalhando i{animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.st.trabalhando i{animation:none}}
+.st.comprovada{background:var(--verdef);color:var(--verde)}
+.st.impedido{background:var(--verm);color:#fff}
+.st.sem_info{background:#fff;color:var(--cinza);box-shadow:inset 0 0 0 1.5px #c9d3e6;border:0}
+.st.d-disponivel{background:#fff;color:#0b7a75;box-shadow:inset 0 0 0 1.5px #20a39e}
+.st.d-indisponivel{background:#efe9fb;color:#5b3fa8}
+.st.d-a_confirmar{background:var(--ambarf);color:var(--ambar)}
+.st.d-sem_dados{background:#fff;color:var(--cinza2);box-shadow:inset 0 0 0 1.5px #dfe5f0}
+.ex{display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;padding:10px 11px;border:2px solid transparent;border-left:5px solid #c9d3e6;overflow:hidden;min-height:0}
+.ex:hover,.ex:focus-visible{border-color:#bcd0ff;outline:0}
+.ex.p-trabalhando{border-left-color:var(--azul)}.ex.p-comprovada{border-left-color:var(--verde)}.ex.p-impedido{border-left-color:var(--verm)}.ex.p-sem_info{border-left-style:dashed}
+.ex>*{flex-shrink:0}
+.ex .topo{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.ex .sig{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12.5px;flex:none;background:linear-gradient(135deg,var(--marinho),var(--azul2))}
+.ex .sig.fora{background:linear-gradient(135deg,#5a6b8c,#8a97b2)}
+.ex .quem{min-width:0;flex:1;line-height:1.2}
+.ex .quem b{display:block;font-size:14px;color:var(--marinho)}
+.ex .quem .fit{font-size:11.5px;color:var(--cinza);--lh:14px}
+.ex .estado{display:flex;gap:4px;flex-wrap:wrap}
+/* linhas que se ajustam: o texto é resumido em palavra inteira para caber (nunca cortado no meio); o texto inteiro fica no detalhe */
+.fit{display:block;overflow:hidden;overflow-wrap:anywhere;line-height:var(--lh);max-height:calc(var(--lh) * var(--n, 2))}
+.el{font-size:12.5px;--lh:16px;min-width:0}
+.el>b:first-child{color:var(--cinza2);font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;margin-right:5px}
+.el .fonte{color:var(--cinza2)}
+.el.pg{display:flex;align-items:center;gap:6px;white-space:nowrap;max-height:none}
+.el.pg .barra{min-width:28px}
+.el.pg small{color:var(--cinza);flex:none}
+.el.pg{overflow:hidden}
+.cu{display:none}
+.leitura{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.leitura .lido{font-size:12.5px;color:var(--cinza);white-space:nowrap}
+.leitura .lido b{color:var(--marinho)}
+.leitura select{min-height:44px;border-radius:10px;border:2px solid var(--borda);background:#fff;color:var(--marinho);font:inherit;font-size:13px;font-weight:700;padding:4px 8px}
+.leitura label{font-size:12px;color:var(--cinza);display:inline-flex;gap:6px;align-items:center}
+.nota.antigo{background:var(--ambarf);border-color:#ffd38a;color:#6b4a00}
+.filtros .st{font-size:inherit;padding:0;background:none!important;box-shadow:none!important;color:inherit}
+.filtros button.k-trabalhando:not(.at){box-shadow:inset 0 0 0 2px var(--azul);color:var(--azul)}
+.filtros button.k-comprovada:not(.at){box-shadow:inset 0 0 0 2px #9fd8b8;color:var(--verde)}
+.filtros button.k-disponiveis:not(.at){box-shadow:inset 0 0 0 2px #20a39e;color:#0b7a75}
+.filtros button.k-impedido:not(.at){box-shadow:inset 0 0 0 2px #f1a5a5;color:var(--verm)}
+.filtros button.k-sem_info:not(.at){box-shadow:inset 0 0 0 2px #c9d3e6}
+.filtros button b{margin-left:4px}
+/* Cabe na tela: 4 colunas × 2 linhas ocupando a altura disponível (Galaxy Tab deitado, notebook, Estúdio em tela larga) */
+@media (min-width:760px) and (min-height:520px){
+  body.cabe .vista{padding:var(--pv) 14px;--pv:10px}
+  body.cabe .topoEx{height:calc(100dvh - 2 * var(--pv));display:flex;flex-direction:column;min-height:0}
+  body.cabe .cab{margin-bottom:6px;align-items:center;flex-wrap:nowrap}
+  body.cabe .cab>div:first-child{min-width:0;flex:1}
+  body.cabe .cab h1{font-size:18px;margin-bottom:0;white-space:nowrap}
+  body.cabe .cab .sub{display:none}
+  body.cabe .cab .dir{flex:none}
+  body.cabe .cab .bt{padding:6px 12px}
+  body.cabe .nota{padding:6px 10px;margin-bottom:6px;font-size:12px}
+  body.cabe .nota.antigo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;min-width:0}
+  body.cabe .barraVis{margin-bottom:8px;align-items:flex-start}
+  body.cabe .filtros button{min-height:44px;padding:4px 11px}
+  body.cabe .legenda{display:none}
+  body.cabe .alterna button{min-height:44px;padding:4px 12px}
+  body.cabe .exec{flex:1;min-height:0;margin-bottom:0;padding-bottom:4px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media (min-width:760px) and (max-width:1199px) and (min-height:520px){
+  body.cabe .lg{display:none}
+  body.cabe .cu{display:inline}
+}
+@media (min-width:760px) and (max-width:1050px) and (min-height:520px){
+  body.cabe .vista{padding:var(--pv) 10px;--pv:8px}
+  body.cabe .ex{padding:8px 8px 8px 9px;gap:4px}
+  body.cabe .el{font-size:11.5px;--lh:14.5px}
+  body.cabe .el>b:first-child{font-size:9.5px;margin-right:4px}
+  body.cabe .ex .quem b{font-size:13px}
+  body.cabe .ex .quem .fit{font-size:11px;--lh:13px}
+  body.cabe .ex .sig{width:26px;height:26px;font-size:11.5px}
+  body.cabe .st{font-size:10.5px;padding:2px 6px}
+  body.cabe .filtros button,body.cabe .alterna button{font-size:12px;padding:4px 9px}
+  body.cabe .cab h1{font-size:16px}
+  body.cabe .leitura{gap:6px}
+  body.cabe .leitura label{font-size:0;gap:0}
+  body.cabe .leitura .lido{font-size:11.5px}
+  body.cabe .leitura select{font-size:12px}
+}
+@media (max-width:720px){.vista{padding:12px}.devs{grid-template-columns:1fr}.kpi b{font-size:24px}}
+@media (pointer:coarse){.dev{padding:16px}.cont i{padding:4px 9px}}
+</style>
+</head>
+<body>
+<main class="vista" id="vista">
+ <div class="topoEx" id="topoEx">
+  <div class="cab">
+    <div><h1><span class="lg">Acompanhamento dos desenvolvedores</span><span class="cu">Acompanhamento D1–D8</span></h1><div class="sub" id="sub">Lendo…</div></div>
+    <div class="dir leitura"><span class="lido" id="lidoEm" aria-live="polite"></span>
+      <label id="rotIntervalo">Atualizar <select id="selIntervalo" aria-label="Atualização automática"><option value="0">desligada</option><option value="60">a cada 1 min</option><option value="120">a cada 2 min</option><option value="300">a cada 5 min</option><option value="900">a cada 15 min</option></select></label>
+      <button class="bt l" id="btAtualizar" hidden>Atualizar agora</button>
+      <div class="alterna" role="group" aria-label="Forma de ver"><button data-visao="executiva"><span class="lg">Visão </span>executiva</button><button data-visao="detalhada">Detalhada</button></div></div>
+  </div>
+  <div id="avisoModo"></div>
+  <div class="nota antigo" id="alertaAntigo" role="status" hidden></div>
+  <div class="nota" id="regra"><b>Regra:</b><span>sem atualização não quer dizer parado. O painel mostra há quanto tempo não há registro e de onde veio o último sinal. "Parado" só aparece se a própria Central marcar, citando a fonte.</span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="barraVis"><div class="filtros" id="filtros"></div></div>
+  <div class="legenda" id="legenda"></div>
+  <div class="exec" id="exec" hidden></div>
+ </div>
+  <div class="devs" id="devs"><div class="card vazio">Lendo a Central…</div></div>
+  <div class="card" style="margin-bottom:16px"><h3>Progresso por demanda</h3><div class="rolar" id="demandas"></div></div>
+  <div class="card"><h3>Fontes desta leitura</h3><div class="fontes" id="fontes"></div></div>
+</main>
+<div class="janela" id="janela" role="dialog" aria-modal="true" aria-labelledby="jTitulo"><div class="jbox" id="jbox"></div></div>
+<script src="acompanhamento-core.js"></script>
+<script>
+"use strict";
+(function () {
+  const C = window.AcompanhamentoCore;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const q = new URLSearchParams(location.search);
+  const EMBUTIDO = window.parent !== window;
+  const MODO = q.get("modo") || (EMBUTIDO ? "estudio" : "previa");
+  let filtro = "todos", painel = null, origem = null, focoAntes = null;
+  const VISOES = ["executiva", "detalhada"];
+  let visao = VISOES.includes(q.get("visao")) ? q.get("visao") : (() => { try { return VISOES.includes(localStorage.getItem("sol-d6-acomp-visao")) ? localStorage.getItem("sol-d6-acomp-visao") : "executiva"; } catch (e) { return "executiva"; } })();
+  const OPCLS = { comprovada: "ok", impedido: "no", indisponivel: "ind", antiga: "", sem_dados: "sd" };
+  const DISPCLS = { indisponivel: "ind", a_confirmar: "ag", disponivel: "ok", sem_dados: "sd" };
+
+  const SELO = { em_atividade: "az", impedido: "no", aguardando_entrega: "ag", pendente: "ag", sem_ordem: "", fora_central: "" };
+  const pct = (n) => (n == null ? "—" : n + "%");
+
+  const SIT = {
+    trabalhando: { i: "●", t: "Trabalhando agora", def: "ordem em execução com registro do próprio desenvolvedor nas últimas horas" },
+    comprovada: { i: "✓", t: "Última atividade comprovada", def: "registro do próprio desenvolvedor nas últimas 12 h, sem ordem em execução agora" },
+    impedido: { i: "!", t: "Impedido", def: "ordem impedida e sem evidência de que o impedimento venceu" },
+    sem_info: { i: "?", t: "Sem informação atual", def: "nenhum registro recente nas fontes lidas; não quer dizer parado" },
+  };
+  const DISP_I = { disponivel: "◎", indisponivel: "⊘", a_confirmar: "…", sem_dados: "–" };
+  const CURTO = { trabalhando: "Trabalhando agora", comprovada: "Comprovada", impedido: "Impedido", sem_info: "Sem informação" };
+  const DISP_CURTO = { disponivel: "Disponível p/ ordens", indisponivel: "Indisponível p/ ordens", a_confirmar: "Ordens: a confirmar", sem_dados: "Ordens: sem informação" };
+  const duplo = (longo, curto) => (longo === curto ? esc(longo) : `<span class="lg">${esc(longo)}</span><span class="cu">${esc(curto)}</span>`);
+  const badge = (k) => `<span class="st ${k}" data-sit="${k}" title="${esc(SIT[k].t + ": " + SIT[k].def)}"><i aria-hidden="true">${SIT[k].i}</i>${duplo(SIT[k].t, CURTO[k])}</span>`;
+  const badgeDisp = (q) => `<span class="st d-${q.disponibilidade}" data-disp="${q.disponibilidade}" title="${esc(q.dispRotulo)}"><i aria-hidden="true">${DISP_I[q.disponibilidade]}</i>${duplo(q.dispRotulo, DISP_CURTO[q.disponibilidade])}</span>`;
+
+  function desenhar() {
+    if (!painel) return;
+    const r = painel.resumo;
+    const lido = C.quando(painel.geradoEm);
+    $("sub").textContent = (origem === "instantaneo" ? "Instantâneo real da Central lido em " + lido + " (horário da Bahia)" :
+      origem === "ficticio" ? "Dados FICTÍCIOS de exemplo" : "Lido da Central às " + lido + " (horário da Bahia)");
+    $("kpis").innerHTML = [
+      [r.emAtividade, "em atividade registrada agora", ""],
+      [r.impedimentos, "impedimentos atuais (" + r.comImpedimento + " dev.)" + (r.impedimentosVencidos ? " · " + r.impedimentosVencidos + " vencido(s) com evidência" : ""), r.impedimentos ? "alerta" : ""],
+      [r.entregasAguardando, "entregas aguardando aprovação", r.entregasAguardando ? "alerta" : ""],
+      [r.ordensPendentes, "ordens pendentes", ""],
+      [r.ordensConcluidas, "ordens concluídas (período lido)", ""],
+      [r.foraDaCentral.length, "fora da Central: " + (r.foraDaCentral.join(", ") || "nenhum"), ""],
+    ].map(([n, t, c]) => `<div class="card kpi ${c}"><b>${n}</b><span>${esc(t)}</span></div>`).join("");
+    const ex = visao === "executiva";
+    const pr = (k) => (d) => d.quadro.principal.chave === k;
+    const F = { todos: () => true, impedidos: (d) => d.impedimentos.length > 0, central: (d) => d.naCentral, fora: (d) => !d.naCentral, entregas: (d) => d.entregas && d.entregas.length,
+      trabalhando: pr("trabalhando"), comprovada: pr("comprovada"), impedido: pr("impedido"), sem_info: pr("sem_info"), disponiveis: (d) => d.quadro.disponivel };
+    const nd = (k) => painel.desenvolvedores.filter(F[k]).length;
+    const nomes = ex
+      ? [["todos", "Todos"], ["trabalhando", "● Trabalhando agora|● Trabalhando"], ["comprovada", "✓ Última atividade comprovada|✓ Comprovada"], ["disponiveis", "◎ Disponíveis para novas ordens|◎ Disponíveis"], ["impedido", "! Impedidos"], ["sem_info", "? Sem informação atual|? Sem informação"], ["entregas", "Com entrega aguardando|Com entrega"]]
+      : [["todos", "Todos"], ["impedidos", "Com impedimento"], ["entregas", "Com entrega"], ["central", "Na Central"], ["fora", "Fora da Central"]];
+    if (!nomes.some(([k]) => k === filtro)) filtro = "todos";
+    $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="k-${k} ${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}" title="${esc(t.split("|")[0])}">${t.includes("|") ? `<span class="lg">${esc(t.split("|")[0])}</span><span class="cu">${esc(t.split("|")[1])}</span>` : esc(t)}<b>${nd(k)}</b></button>`).join("");
+    $("filtros").querySelectorAll("button").forEach((b) => (b.onclick = () => { filtro = b.dataset.f; desenhar(); }));
+    const lista = painel.desenvolvedores.filter(F[filtro]);
+    document.body.classList.toggle("cabe", ex);
+    document.querySelectorAll("[data-visao]").forEach((b) => { b.classList.toggle("at", b.dataset.visao === visao); b.setAttribute("aria-pressed", String(b.dataset.visao === visao)); });
+    $("kpis").hidden = ex; $("regra").hidden = ex; $("exec").hidden = !ex; $("devs").hidden = ex;
+    $("legenda").innerHTML = legenda(r);
+    const vazio = `<div class="card vazio">Ninguém neste filtro.</div>`;
+    $(ex ? "devs" : "exec").innerHTML = "";   // só uma das visões existe por vez (sem cartões duplicados)
+    if (ex) $("exec").innerHTML = lista.length ? lista.map(cartaoExecutivo).join("") : vazio;
+    else $("devs").innerHTML = lista.length ? lista.map(cartao).join("") : vazio;
+    document.querySelectorAll("#exec [data-dev], #devs [data-dev]").forEach((b) => (b.onclick = () => detalhe(b.dataset.dev)));
+    $("demandas").innerHTML = tabelaDemandas();
+    $("fontes").innerHTML = (painel.fontes || []).map((f) => `<div class="f"><span class="selo ${f.situacao === "ok" ? "ok" : f.situacao === "falha" ? "no" : "ag"}">${esc(f.situacao)}</span><span><b>${esc(f.nome)}</b> · ${esc(f.detalhe || "")}</span></div>`).join("")
+      + `<div style="margin-top:6px">Nada aqui altera a Central, o banco ou os repositórios: o painel só lê.</div>`;
+    relogio();   // antes de ajustar os textos: o alerta de dados antigos muda a altura disponível
+    if (ex) caber();
+  }
+
+  function legenda(r) {
+    const m = r.maestro ? `<span><b>Maestro (D1)${r.maestro.simulado ? " · simulação" : ""}</b> = ${r.maestro.sugestoes} sugestão(ões); só sugere</span>` : "";
+    return Object.keys(SIT).map((k) => `<span>${badge(k)} ${esc(SIT[k].def)}</span>`).join("")
+      + `<span><span class="st d-disponivel"><i>◎</i>Disponível para novas ordens</span> uma fonte afirma (Maestro, Registro ou Central)</span>` + m;
+  }
+
+  /* resume em palavra inteira até caber na linha/altura reservada; o texto inteiro fica no title e no detalhe.
+     Se o cartão ainda não couber, as linhas de menor prioridade cedem espaço (aprovação, impedimento, atividade, especialidade). */
+  function ajustar(el) {
+    const t = el.querySelector(".t"); if (!t) return;
+    const cheio = t.dataset.cheio != null ? t.dataset.cheio : (t.dataset.cheio = t.textContent);
+    const alts = [cheio, ...(el.dataset.alt ? JSON.parse(el.dataset.alt) : [])];   // formas completas, da mais longa à mais curta
+    const cabe = () => el.scrollHeight <= el.clientHeight + 1;
+    el.title = alts.length > 1 || el.dataset.titulo ? el.dataset.titulo || cheio : "";
+    for (const x of alts) { t.textContent = x; if (cabe()) { if (x === cheio && !el.dataset.titulo) el.removeAttribute("title"); return; } }
+    const w = alts[alts.length - 1].split(/ +/); let lo = 0, hi = w.length;   // nenhuma coube: resume a mais curta em palavra inteira
+    while (lo < hi) { const m = Math.ceil((lo + hi) / 2); t.textContent = w.slice(0, m).join(" ") + "…"; if (cabe()) lo = m; else hi = m - 1; }
+    t.textContent = lo ? w.slice(0, lo).join(" ").replace(/[\s,;:·—–-]+$/, "") + "…" : "…";
+    el.title = cheio;
+  }
+  const transborda = (card) => { const r = card.getBoundingClientRect(), u = card.lastElementChild; return !!u && u.getBoundingClientRect().bottom > r.bottom - parseFloat(getComputedStyle(card).paddingBottom) + 0.5; };
+  /* altura real de uma linha (com rótulo e número, a caixa da linha pode passar do line-height, conforme a fonte do aparelho) */
+  function linhaDe(f) {
+    const t = f.querySelector(".t"), guardado = t.textContent;
+    f.style.maxHeight = "none"; t.textContent = "x";
+    const h = f.getBoundingClientRect().height; t.textContent = guardado; return h || 15;
+  }
+  const limitar = (f, n) => { f.dataset.n = n; f.style.maxHeight = (Number(f.dataset.h) * n + 0.5) + "px"; ajustar(f); };
+  function caber() {
+    document.querySelectorAll("#exec .ex").forEach((card) => {
+      const fits = [...card.querySelectorAll(".fit")];
+      fits.forEach((f) => { const t = f.querySelector(".t"); if (t && t.dataset.cheio != null) t.textContent = t.dataset.cheio; f.dataset.h = linhaDe(f); });
+      fits.forEach((f) => limitar(f, Number(f.dataset.max || 2)));
+      const ordem = ["aprov", "atual", "imp", "ativ", "esp"];
+      const linhas = (f) => Math.round(f.getBoundingClientRect().height / Number(f.dataset.h));
+      for (let volta = 0; volta < 12 && transborda(card); volta++) {
+        const f = ordem.map((k) => card.querySelector(`.fit[data-k="${k}"]`)).find((x) => x && linhas(x) > 1);
+        if (!f) break;
+        limitar(f, linhas(f) - 1);
+      }
+      card.classList.toggle("apertado", transborda(card));
+    });
+  }
+  /* reajusta sempre que a área dos cartões muda de tamanho (girar o tablet, abrir/fechar painéis do Estúdio, alerta que aparece) */
+  let rq = null, tam = "";
+  const reajustar = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (visao === "executiva") caber(); }); };
+  if (window.ResizeObserver) new ResizeObserver(() => { const r = $("exec").getBoundingClientRect(), k = Math.round(r.width) + "x" + Math.round(r.height); if (k !== tam) { tam = k; reajustar(); } }).observe($("exec"));
+  window.addEventListener("resize", reajustar);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustar);
+
+  function progressoCurto(pc) {
+    if (!pc || pc.tipo === "sem_dados") return `<span class="fonte">sem registro</span>`;
+    if (pc.tipo === "central") return `<div class="barra ${pc.pct === 100 ? "ok" : ""}"><i style="width:${pc.pct || 0}%"></i></div><small>${pc.concluidas} de ${pc.total}</small>`;
+    return `<small>${pc.envios7d} envio${pc.envios7d === 1 ? "" : "s"} em 7 dias</small>`;
+  }
+  const dur = (x) => (x < 3600000 ? C.duracao(x) : x < 48 * 3600000 ? Math.floor(x / 3600000) + " h" : Math.floor(x / 864e5) + " dias").replace(/ /g, "\u00a0");   // curto, sem quebrar "22 h"
+  const FONTE_CURTA = { "repositório": "ramo" };
+  const linha = (k, rot, max, texto, pre, alts) => `<div class="el fit" data-k="${k}" data-max="${max}"${alts && alts.filter(Boolean).length ? ` data-alt="${esc(JSON.stringify(alts.filter(Boolean)))}" data-titulo="${esc(texto)}"` : ""}><b>${esc(rot)}</b>${pre || ""}<span class="t">${esc(texto)}</span></div>`;
+  function cartaoExecutivo(d) {
+    const q = d.quadro, a = d.atividade, u = d.ultimaAtualizacao;
+    const chips = [badge(q.principal.chave), badgeDisp(q)];
+    if (d.estado.centralParado) chips.push(`<span class="st d-a_confirmar" title="${esc(d.estado.centralParado)}">Central: parado</span>`);
+    const ativ = a ? (a.fase ? a.fase + " · " : "") + a.texto : "sem registro nas fontes lidas";
+    const idU = u ? Date.parse(painel.geradoEm) - Date.parse(u.em) : 0;
+    const haU = u ? (idU < 60000 ? "agora" : "há " + dur(idU)) : "";
+    const ult = u ? C.quando(u.em) + " · " + u.fonte + " · " + haU : "sem registro";
+    const nImp = d.impedimentos.length;
+    const imp = nImp ? d.impedimentos[0].motivo : d.naCentral ? "nenhum" : "fora da Central";
+    const nV = d.impedimentosVencidos.length, venc = nV ? " · " + nV + " vencido" + (nV > 1 ? "s" : "") + " com evidência" : "";
+    const ent = d.entregas == null ? "fora da Central" : d.entregas.length ? (d.entregas[0].titulo || d.entregas[0].tarefa) : "nenhuma";
+    return `<button class="card ex p-${q.principal.chave}" data-dev="${esc(d.apelido)}" aria-label="${esc(d.apelido)}: ${esc(q.principal.rotulo)}; ${esc(q.dispRotulo)}. Ver detalhes">
+      <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><span class="fit" data-k="esp" data-max="2" title="${esc(d.especialidade)}"><span class="t">${esc(d.especialidadeCurta)}</span></span></div></div>
+      <div class="estado">${chips.join("")}</div>
+      ${linha("ativ", "Atividade", 4, ativ, "", a && a.fase ? [a.texto] : [])}
+      ${linha("atual", "Atualizado", 2, ult, "", u ? [haU + " · " + u.fonte + " (" + C.quando(u.em) + ")", haU + " · " + u.fonte, haU + " · " + (FONTE_CURTA[u.fonte] || u.fonte)] : [])}
+      <div class="el pg"><b>Progresso</b>${progressoCurto(d.progressoComprovado)}</div>
+      ${linha("imp", "Impedimentos", 4, imp + venc, nImp ? `<b style="color:var(--verm);text-transform:none;font-size:12px;letter-spacing:0">${nImp}</b> · ` : "", nImp ? [d.impedimentos[0].motivo, "último há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em)), "há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em))] : nV ? [imp + " · " + nV + " vencido" + (nV > 1 ? "s" : ""), imp] : [])}
+      ${linha("aprov", "Aprovação", 3, ent, d.entregas && d.entregas.length ? `<b style="color:var(--ambar);text-transform:none;font-size:12px;letter-spacing:0">${d.entregas.length}</b> · ` : "", d.entregas && d.entregas.length ? ["toque para ver"] : [])}
+    </button>`;
+  }
+
+  function cartao(d) {
+    const a = d.atividade, u = d.ultimaAtualizacao, o = d.ordens;
+    const especialidade = esc(d.especialidade) + (d.papel ? " · " + esc(d.papel) : "") + (d.situacaoRegistro && d.situacaoRegistro !== "ativo" ? " · cadastro " + esc(d.situacaoRegistro) : "");
+    const ativ = a ? `<b>${esc(a.fase)}</b>${a.codigo ? " · " + esc(a.codigo) : ""}<br>${esc(a.texto)}${a.demanda ? ` <span class="selo az">Demanda ${a.demanda}</span>` : ""}` : `<span class="fonte">nada registrado nas fontes lidas</span>`;
+    const ult = u ? `${C.quando(u.em)} <span class="fonte">· ${esc(u.fonte)} · ${esc(u.detalhe)}</span>` : `<span class="fonte">sem registro</span>`;
+    const ords = o ? `<div class="cont"><i class="p">${o.pendentes} pendente${o.pendentes === 1 ? "" : "s"}</i><i class="e">${o.emExecucao} em execução</i><i class="im">${o.impedidas} impedida${o.impedidas === 1 ? "" : "s"}</i><i class="c">${o.concluidas} concluída${o.concluidas === 1 ? "" : "s"}</i></div>`
+      : `<span class="fonte">sem canal na Central</span>`;
+    const imp = d.impedimentos.length ? `<div class="imp"><span class="clamp clamp4"><b>${C.quando(d.impedimentos[0].em)}</b> · ${esc(d.impedimentos[0].motivo)}</span>${d.impedimentos.length > 1 ? `<small>+${d.impedimentos.length - 1} outro(s) · toque para ver todos</small>` : ""}</div>` : d.naCentral ? `<span class="fonte">nenhum</span>` : `<span class="fonte">não registrado na Central</span>`;
+    const ent = d.entregas == null ? `<span class="fonte">não registrado na Central</span>` : d.entregas.length ? `<b>${d.entregas.length}</b> <span class="fonte">· ${esc(d.entregas[0].tarefa)}${d.entregas.length > 1 ? " e outras" : ""}</span>` : `<span class="fonte">nenhuma</span>`;
+    const dem = d.demandas.length ? d.demandas.slice(0, 3).map((x) => `<div class="prog"><code title="${esc(x.tarefa)}">${esc(x.tarefa)}</code><div class="barra ${x.pct === 100 ? "ok" : ""}"><i style="width:${x.pct || 0}%"></i></div><small>${pct(x.pct)} · ${x.concluidas}/${x.total - x.canceladas}</small></div>`).join("")
+      : d.ramos.length ? `<span class="fonte">${d.ramos.length} ramo(s) recente(s); progresso por demanda depende de ordens na Central</span>` : `<span class="fonte">—</span>`;
+    const t = d.tempo;
+    return `<button class="card dev" data-dev="${esc(d.apelido)}" aria-label="Ver detalhes de ${esc(d.apelido)}">
+      <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><small>${especialidade}</small>
+        <div class="estado"><span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span>${d.estado.centralParado ? `<span class="selo ag" title="${esc(d.estado.centralParado)}">Central: parado</span>` : ""}</div></div></div>
+      <div class="lin"><span>Atividade atual</span><span class="clamp">${ativ}</span></div>
+      <div class="lin"><span>Última atualização</span><span>${ult}</span></div>
+      <div class="lin"><span>Tempo</span><span class="relogio ${t.tipo === "sem_atualizacao" ? "longo" : ""}">${esc(t.texto)}${d.acimaDoPrazo ? " · além do prazo previsto (" + esc(C.duracao(d.prazoMin * 60000)) + ")" : ""}</span></div>
+      <div class="lin"><span>Ordens</span><span>${ords}</span></div>
+      <div class="lin"><span>Impedimentos</span><span>${imp}</span></div>
+      <div class="lin"><span>Aguardando aprovação</span><span>${ent}</span></div>
+      <div class="lin"><span>Progresso por demanda</span><span style="display:flex;flex-direction:column;gap:5px">${dem}</span></div>
+    </button>`;
+  }
+
+  document.querySelectorAll("[data-visao]").forEach((b) => (b.onclick = () => {
+    visao = b.dataset.visao; try { localStorage.setItem("sol-d6-acomp-visao", visao); } catch (e) { /* sem armazenamento */ }
+    desenhar();
+  }));
+
+  function tabelaDemandas() {
+    const ds = painel.demandas || [];
+    if (!ds.length) return `<div class="vazio">As demandas não vieram nesta leitura.</div>`;
+    return `<table class="tab"><thead><tr><th>Nº</th><th>Demanda</th><th>Etapa</th><th style="min-width:160px">Progresso</th><th>Citada por</th><th>Última mudança</th></tr></thead><tbody>${ds.map((d) =>
+      `<tr><td><b>${d.id}</b></td><td>${esc(d.titulo)}${d.projeto ? ` <small style="color:var(--cinza)">· ${esc(d.projeto)}</small>` : ""}</td><td><span class="selo ${d.status === "concluida" ? "ok" : d.status === "aguardando_validacao" ? "ag" : "az"}">${esc(d.etapa)}</span></td>
+      <td><div class="prog"><div class="barra ${d.status === "concluida" ? "ok" : ""}"><i style="width:${d.pct || 0}%"></i></div><small>${d.passo ? d.passo + " de " + d.de : "—"}</small></div></td>
+      <td>${d.desenvolvedores.length ? d.desenvolvedores.map((x) => `<span class="selo">${esc(x)}</span>`).join(" ") : `<small style="color:var(--cinza2)">—</small>`}</td><td style="white-space:nowrap">${C.quando(d.atualizado_em)}</td></tr>`).join("")}</tbody></table>
+      <div style="font-size:12px;color:var(--cinza);margin-top:8px">Etapas da demanda: registrada → em desenvolvimento → em teste → aguardando validação → concluída. "Citada por" = desenvolvedores cujos commits recentes citam o número da demanda.</div>`;
+  }
+
+  function detalhe(ap) {
+    const d = painel.desenvolvedores.find((x) => x.apelido === ap); if (!d) return;
+    focoAntes = document.activeElement;
+    const it = (t, s) => `<div class="it">${t}${s ? `<small>${s}</small>` : ""}</div>`;
+    $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button>
+      <h2 id="jTitulo">${esc(d.apelido)} · ${esc(d.nome)}</h2><div style="color:var(--cinza);font-size:13px">${esc(d.especialidade)}${d.papel ? " · papel " + esc(d.papel) : ""} · fontes: ${esc(d.fontes.join(", ") || "nenhuma")}</div>
+      <h4>Situação</h4>${it(`<span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span> ${esc(d.tempo.texto)}`, esc(d.estado.explicacao) + (d.estado.centralParado ? "<br>" + esc(d.estado.centralParado) : ""))}
+      <h4>Situação agora</h4>${it(`${badge(d.quadro.principal.chave)} ${badgeDisp(d.quadro)}`, esc(d.quadro.principal.sub) + " · " + esc(SIT[d.quadro.principal.chave].def))}
+      <h4>Estado operacional</h4>${it(`<span class="selo ${OPCLS[d.operacional.classe] || ""}">${esc(d.operacional.rotulo)}</span> <span class="selo ${d.evidencia.chave === "comprovada" ? "ok" : d.evidencia.chave === "sem_dados" ? "sd" : ""}">${esc(d.evidencia.rotulo)}</span> <span class="selo ${DISPCLS[d.disponibilidade.chave] || ""}">${esc(d.disponibilidade.rotulo)}</span>`,
+        esc(d.evidencia.texto) + (d.evidencia.detalhe ? " · " + esc(d.evidencia.detalhe) : ""))}
+      ${d.disponibilidade.motivos.map((m) => it(`<b>${esc(m.fonte)}</b>: ${esc(m.motivo)}`)).join("")}
+      <h4>Progresso comprovado</h4>${it(esc(d.progressoComprovado.texto), d.progressoComprovado.tipo === "central" ? "Conta só ordens com conclusão registrada pelo próprio agente (canceladas ficam fora)." : d.progressoComprovado.tipo === "repositorio" ? "Envios ao repositório nos últimos 7 dias; não mede quanto da demanda está pronto." : "Nenhuma fonte lida comprova progresso. Isso não quer dizer que não haja trabalho.")}
+      ${(d.progressoComprovado.entregas || []).map((x) => it(`Entrega <b>${esc(x.codigo)}</b> · ${esc(C.quando(x.em))}`, `${esc(x.repo)} · <code>${esc(x.ramo)}</code> @${esc(String(x.commit).slice(0, 7))}`)).join("")}
+      ${d.maestro ? `<h4>Maestro (D1)${d.maestro.simulado ? " · simulação" : ""}</h4>${it(`Estado no Maestro: <b>${esc(d.maestro.rotulo)}</b>${d.maestro.areas && d.maestro.areas.length ? " · áreas " + esc(d.maestro.areas.join(", ")) : ""}`, d.maestro.simulado ? "Saída de simulação do Maestro: as demandas são fictícias. Nada é distribuído a partir daqui." : "Sugestão do Maestro: só a coordenação decide.")}
+        ${d.maestro.sugestoes.map((x) => it(`Sugestão: <b>${esc(x.demanda)}</b> · ${esc(x.titulo)}${x.tipo ? " (" + esc(x.tipo) + ")" : ""}`, esc(x.motivos.join(" · ")))).join("")}
+        ${d.maestro.avisos.map((x) => it(`Aviso: ${esc(x.tipo)}${x.demanda ? " · " + esc(x.demanda) : ""}`, esc(x.motivo))).join("")}` : ""}
+      ${d.batimento ? it("Batimento automático do agente: " + C.quando(d.batimento.em), "Sinal de que o endpoint do agente respondeu; não conta como atualização de trabalho.") : ""}
+      ${d.canal ? it("Canal da Central: " + (d.canal.ativo ? "ligado" : "desligado") + " (" + esc(d.canal.tipo) + ")", d.naoEntregues ? d.naoEntregues + " ordem(ns) pendente(s) não chegaram ao desenvolvedor porque o canal está desligado." : "") : ""}
+      <h4>Impedimentos atuais (${d.impedimentos.length})</h4>${d.impedimentos.map((x) => it(`<b>${esc(x.codigo)}</b> · ${C.quando(x.em)} · aberto há ${esc(x.aberto)} · registrado por ${esc(x.por)}`, esc(x.motivo) + (x.nota ? "<br><i>" + esc(x.nota) + "</i>" : ""))).join("") || it("Nenhum.")}
+      ${d.impedimentosVencidos.length ? `<h4>Impedimentos vencidos, com evidência (${d.impedimentosVencidos.length})</h4>` + d.impedimentosVencidos.map((x) => it(`<b>${esc(x.codigo)}</b> · ${C.quando(x.em)} · <span class="selo ok">vencido</span>`, "Evidência (" + esc(x.evidencia.regra) + "): " + esc(x.evidencia.texto) + "<br>Motivo original: " + esc(x.motivo))).join("") : ""}
+      <h4>Entregas aguardando aprovação</h4>${d.entregas == null ? it("Não registrado na Central.", "Este desenvolvedor não entrega pela Central; as aprovações dele ficam nas threads e no repositório.") : d.entregas.map((x) => it(`<b>${esc(x.tarefa)}</b>${x.titulo && x.titulo !== x.tarefa ? " · " + esc(x.titulo) : ""}`, esc(x.origem) + (x.decisao ? " nº " + x.decisao : "") + (x.desde ? " · desde " + C.quando(x.desde) : ""))).join("") || it("Nenhuma.")}
+      <h4>Progresso por demanda (tarefas da Central)</h4>${d.demandas.map((x) => it(`<div class="prog"><code>${esc(x.tarefa)}</code><div class="barra ${x.pct === 100 ? "ok" : ""}"><i style="width:${x.pct || 0}%"></i></div><small>${pct(x.pct)}</small></div>`,
+        `${x.concluidas} concluída(s), ${x.abertas} aberta(s), ${x.impedidas} impedida(s), ${x.canceladas} cancelada(s) · última mudança ${C.quando(x.ultima)}`)).join("") || it("Sem ordens na Central.")}
+      <h4>Envios recentes ao repositório</h4>${d.ramos.map((r) => it(`<code>${esc(r.ramo)}</code>${r.sha ? " @" + esc(String(r.sha).slice(0, 7)) : ""} · ${C.quando(r.em)}`, esc(r.repo || "") + (r.titulo ? " · " + esc(r.titulo) : ""))).join("") || it("Nenhum nas fontes lidas.")}`;
+    $("janela").classList.add("on");
+    $("jbox").querySelector("[data-fechar]").onclick = fechar;
+    $("jbox").querySelector("[data-fechar]").focus();
+  }
+  function fechar() { $("janela").classList.remove("on"); if (focoAntes && focoAntes.focus) focoAntes.focus(); }
+  $("janela").addEventListener("click", (e) => { if (e.target.id === "janela") fechar(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("janela").classList.contains("on")) fechar(); });
+
+  /* ---- leitura: horário, atualização automática configurável e alerta de dados antigos ---- */
+  const INTERVALOS = [0, 60, 120, 300, 900];
+  const lerPref = () => { try { const v = localStorage.getItem("sol-d6-acomp-intervalo"); return v != null && INTERVALOS.includes(Number(v)) ? Number(v) : null; } catch (e) { return null; } };
+  let intervaloS = lerPref(), antigoMin = 10, falha = null, lidoMs = null;
+  const ALVO = location.origin === "null" ? "*" : location.origin;
+  function relogio() {
+    if (!painel) return;
+    const agora = Date.now(), idade = agora - lidoMs;
+    const ha = idade < 60000 ? "agora há pouco" : "há " + C.duracao(idade);
+    $("lidoEm").innerHTML = (origem === "estudio" ? "Lida " : origem === "instantaneo" ? "Instantâneo " : "Exemplo ") + `<b>${esc(C.quando(new Date(lidoMs).toISOString()))}</b> · ${esc(ha)}`;
+    const ao = MODO === "estudio";
+    $("selIntervalo").disabled = !ao; $("rotIntervalo").title = ao ? "" : "Na prévia os dados são um instantâneo fixo; no Estúdio a leitura é ao vivo.";
+    if (ao) $("selIntervalo").value = String(intervaloS == null ? 60 : intervaloS);
+    else $("selIntervalo").value = "0";
+    const limite = ao && intervaloS ? Math.max(antigoMin * 60, 2 * intervaloS) * 1000 : antigoMin * 60000;
+    const antigo = idade > limite;
+    const al = $("alertaAntigo"), antes = al.hidden;
+    if (antigo || falha) {
+      const partes = [];
+      if (antigo) partes.push(`<b>Dados antigos:</b> última leitura ${esc(ha)} (${esc(C.quando(new Date(lidoMs).toISOString()))}); limite ${esc(C.duracao(limite))}.`);
+      if (falha) partes.push(`Falha ao ler a Central às ${esc(C.quando(falha.em))} (${esc(falha.detalhe)}): mantida a última leitura boa.`);
+      if (ao && !intervaloS) partes.push("A atualização automática está desligada.");
+      if (!ao && origem !== "ficticio") partes.push("Prévia: instantâneo fixo; no Estúdio a leitura é ao vivo.");
+      al.innerHTML = `<span>${partes.join(" ")}</span>`; al.title = al.textContent; al.hidden = false; al.dataset.antigo = String(antigo);
+    } else { al.hidden = true; al.innerHTML = ""; al.dataset.antigo = "false"; }
+    if (antes !== al.hidden && visao === "executiva") reajustar();
+  }
+  setInterval(relogio, 15000);
+  $("selIntervalo").onchange = () => {
+    intervaloS = Number($("selIntervalo").value);
+    try { localStorage.setItem("sol-d6-acomp-intervalo", String(intervaloS)); } catch (e) { /* sem armazenamento */ }
+    window.parent.postMessage({ tipo: "acompanhamento:intervalo", segundos: intervaloS }, ALVO);
+    relogio();
+  };
+
+  function receber(entrada, de) {
+    try {
+      const cfg = entrada.config || {};
+      if (Number(cfg.antigoMin) > 0) antigoMin = Number(cfg.antigoMin);
+      if (intervaloS == null && INTERVALOS.includes(Number(cfg.intervaloS))) intervaloS = Number(cfg.intervaloS);
+      const fc = (entrada.fontes || []).find((f) => /^Central/.test(f.nome || ""));
+      if (painel && de === "estudio" && fc && fc.situacao === "falha") {   // não apaga a última leitura boa por causa de uma falha
+        falha = { em: entrada.agora || new Date().toISOString(), detalhe: fc.detalhe || "sem resposta" }; relogio(); return;
+      }
+      painel = C.montar(entrada); origem = de; falha = null; lidoMs = Date.parse(painel.geradoEm); desenhar();
+    } catch (e) { $("devs").innerHTML = `<div class="card vazio">Não consegui montar o painel: ${esc(e.message)}</div>`; }
+  }
+  window.AcompanhamentoPainel = { receber, estado: () => painel, caber, transborda };
+
+  /* No Estúdio: os dados vêm da ponte (acompanhamento-no-estudio.js) com a sessão do operador. Nunca fictícios. */
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || (e.origin !== location.origin && location.origin !== "null")) return;
+    const m = e.data || {};
+    if (m.tipo === "acompanhamento:entrada" && m.entrada) receber(m.entrada, "estudio");
+    if (m.tipo === "acompanhamento:aviso") { $("avisoModo").innerHTML = `<div class="nota"><b>Aviso:</b><span>${esc(m.texto)}</span></div>`; if (!painel) $("devs").innerHTML = `<div class="card vazio">${esc(m.texto)}</div>`; }
+  });
+  $("btAtualizar").onclick = () => window.parent.postMessage({ tipo: "acompanhamento:atualizar" }, ALVO);
+
+  function carregarScript(src) { return new Promise((ok, falha) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = falha; document.head.appendChild(s); }); }
+  if (MODO === "estudio") {
+    $("btAtualizar").hidden = false;
+    window.parent.postMessage({ tipo: "acompanhamento:pronto", segundos: intervaloS }, ALVO);
+  } else {
+    const fonte = q.get("fonte") || "instantaneo";
+    const real = () => carregarScript(q.get("instantaneo") || "instantaneo-real.js").then(() => receber(window.ACOMP_INSTANTANEO, "instantaneo"));
+    const ficticio = () => carregarScript("teste/exemplo-ficticio.js").then(() => {
+      $("avisoModo").innerHTML = `<div class="nota ficticio"><b>Dados fictícios:</b><span>este é o exemplo dos testes. A prévia real usa o instantâneo da Central; no Estúdio, a leitura é ao vivo.</span></div>`;
+      receber(window.ACOMP_FICTICIO, "ficticio");
+    });
+    (fonte === "ficticio" ? ficticio() : real().catch(ficticio)).catch(() => { $("devs").innerHTML = `<div class="card vazio">Sem dados para mostrar.</div>`; });
+  }
+})();
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ const integrado = html.includes("paineis/estudio-paineis.js");   // depois da in
 // 1) estilo do componente (depois do estilo do Estúdio)
 if (!integrado) injetar("</head>", `<link rel="stylesheet" href="${pre}paineis/estudio-paineis.css">\n`);
 // 2) caminhos relativos dos recursos do Estúdio
-if (pre) html = html.replace(/(src|href|data-d6|data-captura|data-comparacao|data-demandas)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/|aprovacao-visual\/|estudio-integrado\/)/g, `$1="${pre}$2`);
+if (pre) html = html.replace(/(src|href|data-d6|data-captura|data-comparacao|data-demandas|data-acompanhamento)="(marca\/|ia\/|conta\.js|homologacao\.html|oauth-consent\.html|paineis\/|aprovacao-visual\/|estudio-integrado\/)/g, `$1="${pre}$2`);
 // a prévia não é instalável nem registra service worker (isso só vale no endereço oficial)
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, "").replace(' data-sw="sw.js"', "");
 // 3) componente + entrada automática no modo demonstração (só na prévia)
@@ -25,11 +25,11 @@ injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paine
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v16: etapa 8 do D6 (Demandas visuais, Alt+J; conexão simulada), ressalvas da etapa 7 (P-04/R-01) e telas de gestão na largura certa (A-1). Modo demonstração: dados de exemplo.", 10000), 400);
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v17 (candidata): Central Hoje 2.3 do D5 (Alt+H, atualiza a cada 30 s), Acompanhamento D1–D8 do D6 (atualiza a cada 5 min, alterável), etapa 8 do D6 (Demandas visuais, Alt+J; conexão simulada), ressalvas da etapa 7 (P-04/R-01) e telas de gestão na largura certa (A-1). Modo demonstração: dados de exemplo.", 10000), 400);
 })();
 </script>
 `);
-html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v16: etapa 8 do D6, demandas visuais (Demanda 20)</title>");
+html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v17 (candidata): Hoje, Acompanhamento D1–D8 e demandas visuais</title>");
 
 if (!pacote) { writeFileSync(join(RAIZ, "paineis/previa.html"), html); console.log("paineis/previa.html"); }
 else {

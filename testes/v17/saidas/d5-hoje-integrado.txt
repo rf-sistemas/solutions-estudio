@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: I-01 integrada na v16: liga sozinha no iniciar(), com as fontes reais (demo: Joana indisponível, Motor pago, nada inventado)
+ok 1 - I-01 integrada na v16: liga sozinha no iniciar(), com as fontes reais (demo: Joana indisponível, Motor pago, nada inventado)
+  ---
+  duration_ms: 1170.40604
+  type: 'test'
+  ...
+# Subtest: I-02 convive com as demandas visuais do D6 (Alt+J) e com os modos do D7: Alt+H abre e Esc fecha só a Central
+ok 2 - I-02 convive com as demandas visuais do D6 (Alt+J) e com os modos do D7: Alt+H abre e Esc fecha só a Central
+  ---
+  duration_ms: 1001.216813
+  type: 'test'
+  ...
+# Subtest: I-03 Sair apaga o que a Central guardou na aba
+ok 3 - I-03 Sair apaga o que a Central guardou na aba
+  ---
+  duration_ms: 647.83147
+  type: 'test'
+  ...
+# Subtest: I-04 EstudioDia.desligar() devolve a tela da v16 na hora
+ok 4 - I-04 EstudioDia.desligar() devolve a tela da v16 na hora
+  ---
+  duration_ms: 670.872665
+  type: 'test'
+  ...
+# Subtest: I-05 2.2.0 na v16 integrada, Galaxy Tab e Dell: registros do D4 (só GET) viram aguardando, falha, aprovação e espera, sem rolagem lateral
+ok 5 - I-05 2.2.0 na v16 integrada, Galaxy Tab e Dell: registros do D4 (só GET) viram aguardando, falha, aprovação e espera, sem rolagem lateral
+  ---
+  duration_ms: 3551.89591
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7381.695752
