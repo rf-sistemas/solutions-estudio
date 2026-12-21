@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-componente" content="D6 · Comunicação da Joana (monitoramento)">
+<title>Comunicação da Joana · Solutions Estúdio</title>
+<style>
+/* Mesmas variáveis e peças da SOL (index.html do Estúdio) */
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
+:root{color-scheme:light;--azul:#2f6bff;--marinho:#0a2a6b;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--verde:#11894b;--verdef:#e2f7ec;--ambar:#935800;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;
+  --srv:#2f6bff;--proc:#9a3fb5;--tela:#0f9f8f}   /* trio conferido: contraste ≥ 3:1 e distinguível nos três tipos de daltonismo; sempre com rótulo */
+body{font:15px/1.45 "Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);-webkit-text-size-adjust:100%}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;text-align:inherit}
+:focus-visible{outline:3px solid #9dbbff;outline-offset:2px}
+main{padding:18px;max-width:1240px;margin:0 auto}
+.cab{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.cab h1{font-size:21px;color:var(--marinho);line-height:1.2}
+.cab p{color:var(--cinza);font-size:13.5px}
+.cab .dir{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.bt,select{min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--borda);background:#fff;color:var(--marinho);font-weight:700;font-size:13.5px}
+.bt.p{background:var(--azul);border-color:var(--azul);color:#fff}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:16px;margin-bottom:14px}
+.nota{background:#eef4ff;border:1px solid #cfdcff;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#24407a;margin-bottom:14px}
+.estado{display:flex;gap:12px;align-items:center}
+.estado i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--verdef);color:var(--verde)}
+.estado i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.estado.no i{background:var(--vermf);color:var(--verm)}.estado.ag i{background:var(--ambarf);color:var(--ambar)}.estado.az i{background:#e4edff;color:var(--azul)}
+.estado b{font-size:18px;color:var(--marinho);display:block;line-height:1.25}
+.estado span{color:var(--cinza);font-size:14px}
+.al{list-style:none;margin-top:12px;border-top:1px solid var(--borda)}
+.al li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eef2f8}
+.al li:last-child{border:0;padding-bottom:0}
+.al div{flex:1 1 260px}.al small{display:block;color:var(--cinza);font-size:13px}
+.tempos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.tempos .card{margin:0}
+.tempos h2{font-size:14px;color:var(--texto);display:flex;gap:8px;align-items:center}
+.k{flex:none;width:12px;height:12px;border-radius:3px;background:var(--srv)}.k.p{background:var(--proc)}.k.t{background:var(--tela)}.k.d{background:linear-gradient(90deg,var(--srv) 45%,#fff 45% 55%,var(--tela) 55%)}
+.tempos strong{display:block;font-size:30px;line-height:1.15;color:var(--marinho);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.tempos p{font-size:13px;color:var(--cinza)}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.barra button{min-height:44px;padding:6px 14px;border-radius:22px;background:#e4eaf5;font-size:13.5px;font-weight:600;color:#44557a}
+.barra button.at{background:var(--marinho);color:#fff}
+.barra button b{font-variant-numeric:tabular-nums}
+.barra select{margin-left:auto}
+.linha,.eixo{display:grid;grid-template-columns:150px minmax(0,1fr) 92px 178px;gap:12px;align-items:center}
+.eixo{font-size:12.5px;color:var(--cinza);padding-bottom:4px}
+.eixo .r{position:relative;height:18px}.eixo .r span{position:absolute;transform:translateX(-50%);white-space:nowrap}.eixo .r span:first-child{transform:none}.eixo .r span.m{color:var(--texto);font-weight:700}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--cinza);margin-bottom:10px}.leg span{display:inline-flex;gap:6px;align-items:center}
+.dia{font-size:13px;font-weight:700;color:var(--cinza);padding:12px 0 2px}
+.msg{border-top:1px solid #eef2f8}
+.linha{width:100%;min-height:52px;padding:6px 0}
+.linha:hover{background:#f8faff}
+.quando b{font-variant-numeric:tabular-nums}.quando small{display:block;color:var(--cinza);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pista{position:relative;height:28px;display:flex;align-items:center;gap:2px;background:linear-gradient(90deg,transparent calc(50% - 1px),#8a97b2 calc(50% - 1px) calc(50% + .5px),transparent 0)}
+.pista i{height:16px;min-width:3px;background:var(--srv);position:relative}
+.pista i.p{background:var(--proc)}.pista i.t{background:var(--tela)}.pista i:last-of-type{border-radius:0 4px 4px 0}
+.pista i.e{background:repeating-linear-gradient(90deg,#b9c8ea 0 6px,#d9e3f7 6px 12px)}
+.pista i.x::after{content:"";position:absolute;right:9px;top:-3px;height:22px;width:4px;background:#fff;transform:skewX(-18deg)}
+.val{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.val small{display:block;white-space:normal;line-height:1.25;font-weight:400;font-size:12px;color:var(--cinza)}
+.selo{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:8px;background:#eef1f7;color:#4d5d7d}
+.selo.ok{background:var(--verdef);color:#0b6e3b}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:#a81f1f}.selo.az{background:#e4edff;color:#1d4fd0}
+.sit small{display:block;font-size:12.5px;color:var(--cinza);margin-top:2px}
+.det{padding:4px 0 16px 162px;font-size:14px}
+.det dl{display:grid;grid-template-columns:minmax(0,1fr) auto;max-width:560px;gap:0 16px}
+.det dt,.det dd{padding:6px 0;border-bottom:1px solid #eef2f8}.det dt{color:#44557a}.det dt.s{padding-left:16px}.det dd{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.det p{margin-top:8px;max-width:640px;color:#44557a}.det .bt{margin-top:10px}
+.vazio{padding:28px 8px;text-align:center;color:var(--cinza)}
+details.card summary{cursor:pointer;font-weight:700;color:var(--marinho);min-height:28px}
+details.card p,details.card li{font-size:14px;color:#44557a;margin-top:8px}details.card ul{padding-left:18px}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
+#copia{width:100%;height:220px;font:13px/1.45 Consolas,monospace;padding:10px;border:2px solid var(--borda);border-radius:10px;margin-top:10px}
+@media (max-width:860px){.tempos{grid-template-columns:repeat(2,minmax(0,1fr))}.linha,.eixo{grid-template-columns:104px minmax(0,1fr) 78px}.sit{grid-column:2/-1}.eixo>:last-child{display:none}.linha{row-gap:2px;padding:8px 0}.sit small{display:inline;margin-left:6px}.det{padding-left:0}}
+@media (max-width:620px){main{padding:12px}.tempos{grid-template-columns:1fr}.tempos .card{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}.tempos strong{margin:0;font-size:24px}.tempos p{grid-column:1/-1}.cab .dir{margin-left:0}.barra select{margin-left:0}.linha,.eixo{grid-template-columns:84px minmax(0,1fr) 70px;gap:8px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="cab"><div><h1>Comunicação da Joana</h1><p id="sub">Lendo os registros…</p></div>
+    <div class="dir"><select id="ritmo" aria-label="Atualização automática"><option value="15">A cada 15 s</option><option value="30" selected>A cada 30 s</option><option value="60">A cada 1 min</option><option value="300">A cada 5 min</option></select><button class="bt" id="btCopia">Copiar resumo</button><button class="bt p" id="btAtual">Atualizar</button></div></header>
+  <div class="nota" id="nota" hidden></div>
+  <div class="card" id="boxCopia" hidden><b>Resumo para a Joana</b><textarea id="copia" readonly aria-label="Resumo para copiar"></textarea></div>
+  <div id="corpo" hidden>
+    <section class="card" id="estado" aria-live="polite"></section>
+    <section class="tempos" id="tempos"></section>
+    <section class="card">
+      <div class="barra" id="filtros"></div>
+      <div class="leg"><span><i class="k"></i>Servidor</span><span><i class="k p"></i>Processamento (quando a função informa)</span><span><i class="k t"></i>Tela e rede</span><span>Toque em uma linha para ver as etapas</span></div>
+      <div id="lista"></div>
+    </section>
+    <details class="card"><summary>Fontes e como os tempos são medidos</summary><ul id="fontes"></ul>
+      <p><b>Servidor:</b> da sua mensagem gravada até a resposta definitiva da Joana gravada, pelo relógio do servidor. Confirmação de recebimento não conta como resposta.</p>
+      <p><b>Processamento:</b> o tempo do modelo, dentro do tempo do servidor. Só aparece quando a função da Joana informa esse tempo e respondeu na primeira tentativa.</p>
+      <p><b>Tela e rede:</b> o que falta para completar o tempo entre o toque em Enviar e a resposta inteira visível, medido neste aparelho. Sem medição, o campo fica vazio e a meta é conferida só pelo servidor.</p>
+      <p><b>De qual mensagem é a resposta:</b> comprovado quando a resposta indica a mensagem, quando a função informa a resposta que gravou ou quando o servidor ligou a resposta só àquela mensagem. Sem isso, uma resposta com uma única mensagem possível é ligada “por ordem”, sem comprovação; com duas ou mais mensagens possíveis, nenhuma recebe a resposta nem o tempo.</p>
+      <p><b>Conversa:</b> este painel não escreve nada nela e não mostra o texto das mensagens.</p></details>
+  </div>
+</main>
+<div id="aviso" role="status" hidden></div>
+<script src="comunicacao-core.js"></script>
+<script>
+{
+  const C = ComunicacaoJoana, $ = (id) => document.getElementById(id), dur = C.duracao, ESCALA = 30000;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const PERIODOS = [["3600000", "Última hora"], ["dia", "Hoje"], ["604800000", "7 dias"], ["2592000000", "30 dias"]];
+  const FILTROS = [["todas", "Todas"], ["atencao", "Pedem atenção"], ["atrasadas", "Atrasadas"], ["falhas", "Falhas"], ["sem_resposta", "Sem resposta"], ["sem_prova", "Vínculo não comprovado"]];
+  const PROVA = { responde_a: "comprovado: a própria resposta indica esta mensagem", funcao: "comprovado: a função da Joana informou a resposta que gravou", acompanhamento: "comprovado: o servidor ligou a resposta só a esta mensagem", ordem: "não comprovado: ligada por ordem, porque só havia esta mensagem à espera" };
+  const guarda = { ler: (k) => { try { return localStorage.getItem("sol-d6-comunicacao-" + k); } catch (_) { return null; } }, pôr: (k, v) => { try { localStorage.setItem("sol-d6-comunicacao-" + k, v); } catch (_) {} } };
+  const pai = window.parent !== window ? window.parent : null, ALVO = location.origin && location.origin !== "null" ? location.origin : "*";
+  const mandar = (m) => pai && pai.postMessage(m, ALVO);
+  let D = null, filtro = "todas", periodo = PERIODOS.some((p) => p[0] === guarda.ler("periodo")) ? guarda.ler("periodo") : "dia", recebido = 0; const abertas = new Set();
+  const ritmo = guarda.ler("ritmo"); if (ritmo && $("ritmo").querySelector(`[value="${CSS.escape(ritmo)}"]`)) $("ritmo").value = ritmo;
+
+  const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const nomeDia = (t) => { const d = new Date(t), h = new Date(), o = new Date(h); o.setDate(h.getDate() - 1); return d.toDateString() === h.toDateString() ? "Hoje" : d.toDateString() === o.toDateString() ? "Ontem" : d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
+  const proj = (id) => (D.projetos.find((p) => p.id === id) || {}).nome || id || "sem projeto";
+  const pl = (n, um, muitos) => n + " " + (n === 1 ? um : muitos);
+  const periodoMs = () => { if (periodo !== "dia") return Number(periodo); const h = new Date(D.analise.agora); return Math.max(1, h - new Date(h).setHours(0, 0, 0, 0)); };
+  const espera = (x) => x.aberta_ms + (Date.now() - recebido);
+
+  const TEXTO = {
+    sem_resposta: (x) => `Sem resposta da Joana há <span data-vivo="${esc(x.id)}">${dur(espera(x))}</span>`, atraso_em_curso: (x) => `Esperando há <span data-vivo="${esc(x.id)}">${dur(espera(x))}</span>, acima da meta`,
+    falha: (x) => "A resposta falhou: " + esc(x.motivo), nao_exibida: (x) => `A Joana respondeu às ${hora(x.nao_exibida_em || x.resposta_em)}, mas a resposta não apareceu na conversa`, sem_propria: (x) => `Fechada no servidor com a resposta de outra mensagem; esta ficou sem resposta própria`, nao_enviada: () => "Mensagem guardada no aparelho, ainda não enviada",
+  };
+  const frase = (g) => `${g.mensagens.length} mensagens seguidas e ${pl(g.respostas.length, "resposta", "respostas")}: ao menos ${g.faltam} ficou sem resposta própria`.replace(/ao menos (\d+) ficou/, (t, k) => (k === "1" ? t : `ao menos ${k} ficaram`));
+  function desenharEstado(l, r) {
+    const al = l.filter((x) => C.SITUACOES[x.situacao].alerta), q = D.analise.quedas.filter((x) => !x.ate), cj = D.analise.conjuntos.filter((g) => g.alerta), esp = l.filter((x) => x.situacao === "aguardando"), n = al.length + q.length + cj.length, meta = dur(D.analise.metaMs).replace(",0", "");
+    const taxa = r.respondidas ? `${r.no_prazo} de ${pl(r.respondidas, "resposta", "respostas")} dentro da meta de ${meta.replace(" ", "\u00a0")}` : "Nenhuma resposta neste período", prova = r.respondidas ? ` · vínculo comprovado em ${r.comprovadas} de ${r.respondidas}` : "";
+    const nv = q.length || al.some((x) => C.SITUACOES[x.situacao].nivel === "no") ? "no" : n ? "ag" : esp.length ? "az" : "";
+    const ic = nv === "" ? '<path d="M20 6 9 17l-5-5"/>' : nv === "az" ? '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/>' : '<path d="M12 6v7M12 17.5h.01"/>';
+    $("estado").innerHTML = `<div class="estado ${nv}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i><div><b>${n ? pl(n, "ponto pede atenção", "pontos pedem atenção") : esp.length ? "A Joana está respondendo" : "Nada pendente"}</b><span>${taxa}${prova}</span></div></div>`
+      + (n ? `<ul class="al">${q.map((x) => `<li><div>A rota da Joana não responde<small>desde ${hora(x.de)} · ${esc(x.erro)} · tentando de novo sozinho</small></div></li>`).join("")}${cj.map((g) => `<li><div>${frase(g)}<small>${esc(proj(g.projeto))} · registros ${g.mensagens.join(", ")} · última às ${hora(g.em)} · ${esc(g.protocolo)}</small></div>${g.projeto ? `<button class="bt" data-abrir="${esc(g.projeto)}">Abrir conversa</button>` : ""}</li>`).join("")}${al.map((x) => `<li><div>${TEXTO[x.situacao](x)}<small>${esc(proj(x.projeto))} · enviada ${nomeDia(x.em).toLowerCase()} às ${hora(x.em)}${x.protocolo ? " · " + esc(x.protocolo) : ""}</small></div>${x.projeto ? `<button class="bt" data-abrir="${esc(x.projeto)}">Abrir conversa</button>` : ""}</li>`).join("")}</ul>` : "");
+  }
+  function desenharTempos(r) {
+    const c = (k, t, s, vazio) => `<div class="card"><h2><i class="k ${k}"></i>${t}</h2><strong>${dur(s.mediana)}</strong><p>${s.n ? `mediana de ${pl(s.n, "resposta", "respostas")} · pior ${dur(s.pior)}` : vazio}</p></div>`;
+    const sem = "sem medição de tela neste período e aparelho";
+    $("tempos").innerHTML = c("", "Servidor", r.servidor, "nenhuma resposta no período") + c("p", "Processamento", r.processamento, "sem evidência: a função não informou o tempo do modelo") + c("t", "Tela e rede", r.tela, sem) + c("d", "Do toque até aparecer", r.total, sem);
+  }
+  const larg = (v) => Math.min(100, (v / ESCALA) * 100);
+  function pista(x) {
+    if (x.situacao === "nao_enviada") return "";
+    if (x.servidor_ms === null) return x.aberta_ms === null ? "" : `<i class="e ${espera(x) > ESCALA ? "x" : ""}" style="width:${larg(espera(x))}%"></i>`;
+    const t = x.tela_ms || 0, soma = x.servidor_ms + t;
+    const pr = x.processamento_ms, srv = (tot, corte) => (pr === null ? `<i class="${corte}" style="width:${tot}%"></i>` : `<i style="width:${(tot * x.so_servidor_ms) / x.servidor_ms}%"></i><i class="p ${corte}" style="width:${(tot * pr) / x.servidor_ms}%"></i>`);
+    if (soma <= ESCALA) return `${srv(larg(x.servidor_ms), "")}${t ? `<i class="t" style="width:${larg(t)}%"></i>` : ""}`;
+    const s = (x.servidor_ms / soma) * 100;   // passou da escala: ocupa a pista inteira, com corte, na proporção dos dois tempos
+    return `${srv(s, t ? "" : "x")}${t ? `<i class="t x" style="width:${100 - s}%"></i>` : ""}`;
+  }
+  function etapas(x) {
+    const l = [], p = (a, b, s) => b !== null && b !== undefined && l.push(`<dt${s ? ' class="s"' : ""}>${a}</dt><dd>${dur(b)}</dd>`);
+    p("Servidor: mensagem gravada → resposta gravada", x.servidor_ms); if (x.processamento_ms !== null) { p("servidor: espera, preparo e gravação", x.so_servidor_ms, 1); }
+    p("recebimento técnico confirmado em", x.recebimento_ms, 1); p("espera até a função começar", x.espera_ms, 1); p("processamento: modelo da Joana", x.processamento_ms, 1);
+    p("Tela e rede: envio, entrega e desenho", x.tela_ms); p("Toque em Enviar → registro confirmado", x.registro_ms, 1);
+    if (x.exibicao_max_ms !== null && x.exibicao_max_ms !== undefined) l.push(`<dt class="s">exibição no aparelho: resposta gravada → visível</dt><dd>${x.exibicao_min_ms === null || dur(x.exibicao_min_ms) === dur(x.exibicao_max_ms) ? "até " + dur(x.exibicao_max_ms) : "de " + dur(x.exibicao_min_ms).replace(/ s$/, "") + " a " + dur(x.exibicao_max_ms)}</dd>`);
+    p("Toque em Enviar → primeiro trecho visível", x.primeiro_ms, 1); p("Do toque até a resposta inteira visível", x.total_ms);
+    if (x.fora_ms > 1000) p("Tempo fora da conversa durante a espera", x.fora_ms);
+    const n = [x.vinculo === "incerto" ? `Vínculo não comprovado: ${x.candidatas.length === 1 ? "a resposta " + x.candidatas[0] + " pode ser desta mensagem ou de outra enviada" : "as respostas " + x.candidatas.join(", ") + " podem ser desta mensagem ou de outras enviadas"} em seguida. Por isso ela não recebe tempo próprio nem conta na meta.` : "",
+      x.conflito ? `As fontes discordam: a função informa a resposta ${x.conflito}. Vale o que a própria resposta indica.` : "", x.respostas_extra.length ? `${x.comprovado ? "Resposta repetida para a mesma mensagem" : "Houve mais respostas depois desta"}: ${x.respostas_extra.join(", ")}. O tempo é o da primeira.` : "",
+      x.situacao === "sem_propria" ? `O servidor deu esta mensagem como respondida pelo registro ${x.fechada_por}, que responde ${x.fechada_dona ? "à mensagem " + x.fechada_dona : "a outra mensagem"}.` : "", x.situacao === "tratada" ? "O servidor registrou esta mensagem como tratada, sem resposta." : "",
+      x.servidor_ms !== null && x.processamento_ms === null ? "Processamento não separado: falta a informação da função para esta resposta." : "", x.anexos ? `Enviada com ${pl(x.anexos, "anexo", "anexos")}; o envio dele${x.anexos > 1 ? "s" : ""} entra em “Toque em Enviar → registro confirmado”.` : "",
+      x.servidor_ms !== null && x.tela_ms === null && !x.nota ? "Sem medição de tela que seja comprovadamente desta resposta: outra mensagem esperava ao mesmo tempo, ou o envio foi em outro aparelho, em outra sessão ou antes do monitoramento." : "", x.nota,
+      x.situacao === "superada" ? "A conversa seguiu: a Joana respondeu a uma mensagem posterior, não a esta." : "", x.motivo ? "Motivo registrado: " + x.motivo + "." : "", x.tentativas > 1 ? `A função tentou ${x.tentativas} vezes.` : ""].filter(Boolean);
+    return `<div class="det">${l.length ? `<dl>${l.join("")}</dl>` : ""}${n.map((t) => `<p>${esc(t)}</p>`).join("")}<p>${x.protocolo ? "Protocolo " + esc(x.protocolo) + ", registro " + x.seq : "Ainda sem protocolo"}${x.resposta_seq ? ", respondida no registro " + x.resposta_seq + " (vínculo " + PROVA[x.vinculo] + ")" : ""}.</p>${x.projeto ? `<button class="bt" data-abrir="${esc(x.projeto)}">Abrir conversa</button>` : ""}</div>`;
+  }
+  function desenharLista(l) {
+    $("filtros").innerHTML = FILTROS.map(([k, t]) => `<button data-f="${k}" class="${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}">${t} <b>${C.filtrar(l, k).length}</b></button>`).join("") + `<select id="periodo" aria-label="Período">${PERIODOS.map(([v, t]) => `<option value="${v}" ${v === periodo ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    const f = C.filtrar(l, filtro), META = D.analise.metaMs; let dia = "";
+    if (!f.length) { $("lista").innerHTML = `<div class="vazio">${filtro === "todas" ? "Nenhuma mensagem neste período." : "Nenhuma mensagem neste filtro."}</div>`; return; }
+    $("lista").innerHTML = `<div class="eixo" aria-hidden="true"><span></span><div class="r"><span style="left:0">0</span><span class="m" style="left:${larg(META)}%">meta ${dur(META).replace(",0", "")}</span></div><span></span><span></span></div>` + f.slice(0, 200).map((x) => {
+      const s = C.SITUACOES[x.situacao], d = nomeDia(x.em), cab = d !== dia ? `<div class="dia">${d}</div>` : ""; dia = d; const ab = abertas.has(x.id);
+      const v = x.total_ms ?? x.servidor_ms, val = v !== null ? `${dur(v)}<small>${x.total_ms !== null ? "até aparecer" : "só servidor"}</small>` : x.aberta_ms !== null ? `<span data-vivo="${esc(x.id)}">${dur(espera(x))}</span><small>esperando</small>` : x.vinculo === "incerto" ? "—<small>sem tempo próprio</small>" : "—";
+      return `${cab}<div class="msg"><button class="linha" data-l="${esc(x.id)}" aria-expanded="${ab}"><span class="quando"><b>${hora(x.em)}</b><small>${x.seq ? "nº " + x.seq + (x.resposta_seq ? " → " + x.resposta_seq : "") : ""}</small><small>${esc(proj(x.projeto))}</small></span><span class="pista">${pista(x)}</span><span class="val">${val}</span><span class="sit"><span class="selo ${s.nivel}">${s.rotulo}</span>${x.causa && x.situacao === "atrasada" ? `<small>por causa ${x.causa === "tela" ? "da tela" : x.causa === "servidor" ? "do servidor" : x.causa === "processamento" ? "do processamento" : "do servidor e da tela"}</small>` : ""}${x.vinculo === "ordem" ? "<small>vínculo por ordem</small>" : ""}${x.anexos ? `<small>${pl(x.anexos, "anexo", "anexos")}</small>` : ""}</span></button>${ab ? etapas(x) : ""}</div>`;
+    }).join("");
+  }
+  function desenhar() {
+    if (!D) return; const l = C.recortar(D.analise, periodoMs()), r = C.resumir(l, D.analise.metaMs);
+    const foco = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {}, idFoco = document.activeElement && document.activeElement.id;
+    $("corpo").hidden = false; $("sub").textContent = D.leituraEm ? "Última leitura às " + hora(D.leituraEm) + (D.analise.relogio_ms ? ` · relógio deste aparelho ${D.analise.relogio_ms > 0 ? "adiantado" : "atrasado"} ${dur(Math.abs(D.analise.relogio_ms))} (já corrigido)` : "") : "Ainda sem leitura";
+    desenharEstado(l, r); desenharTempos(r); desenharLista(l);
+    $("fontes").innerHTML = D.fontes.map((f) => `<li><b>${esc(f.nome)}:</b> ${f.situacao === "ok" ? "" : f.situacao === "pendente" ? "ainda não ligada; " : "falha; "}${esc(f.detalhe)}</li>`).join("");
+    for (const k of ["l", "f"]) if (foco[k]) document.querySelector(`[data-${k}="${CSS.escape(foco[k])}"]`)?.focus({ preventScroll: true }); if (idFoco === "periodo") $("periodo").focus({ preventScroll: true });
+  }
+  function resumoTexto() {
+    const l = C.recortar(D.analise, periodoMs()), r = C.resumir(l, D.analise.metaMs), al = l.filter((x) => C.SITUACOES[x.situacao].alerta), cj = D.analise.conjuntos.filter((g) => g.alerta), t = (s) => (s.n ? `mediana ${dur(s.mediana)} · pior ${dur(s.pior)} · ${s.n} medida(s)` : "sem medição");
+    return ["COMUNICAÇÃO DA JOANA — RESUMO", `Leitura: ${D.leituraEm ? new Date(D.leituraEm).toLocaleString("pt-BR") : "—"}   Período: ${PERIODOS.find((p) => p[0] === periodo)[1]}`, "",
+      `Mensagens: ${r.mensagens}   Respondidas: ${r.respondidas}   Dentro da meta (${dur(D.analise.metaMs).replace(",0", "")}): ${r.no_prazo}`, `Atrasadas: ${r.atrasadas}   Falhas: ${r.falhas}   Sem resposta: ${r.sem_resposta}   Sem resposta própria: ${r.superadas}`, `Vínculo mensagem-resposta comprovado: ${r.comprovadas} de ${r.respondidas}   Sem vínculo comprovável (fora da meta): ${r.incertas}`, "",
+      `Servidor: ${t(r.servidor)}`, `Processamento (dentro do servidor): ${t(r.processamento)}`, `Tela e rede: ${t(r.tela)}`, `Do toque até aparecer: ${t(r.total)}`, "", al.length + cj.length ? "PEDEM ATENÇÃO:" : "Nada pendente.", ...cj.map((g) => `- ${frase(g)} · ${proj(g.projeto)} · ${g.protocolo} (registros ${g.mensagens.join(", ")})`),
+      ...al.map((x) => `- ${C.SITUACOES[x.situacao].rotulo} · ${proj(x.projeto)} · ${new Date(x.em).toLocaleString("pt-BR")}${x.protocolo ? " · " + x.protocolo + " (registro " + x.seq + ")" : ""}${x.motivo ? " · " + x.motivo : ""}`)].join("\n");
+  }
+  const aviso = (t) => { $("aviso").textContent = t; $("aviso").hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => ($("aviso").hidden = true), 2600); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.f) { filtro = b.dataset.f; desenhar(); }
+    else if (b.dataset.l) { abertas.has(b.dataset.l) ? abertas.delete(b.dataset.l) : abertas.add(b.dataset.l); desenhar(); }
+    else if (b.dataset.abrir) mandar({ tipo: "comunicacao:abrir", projeto: b.dataset.abrir });
+    else if (b.id === "btAtual") { mandar({ tipo: "comunicacao:atualizar" }); aviso("Lendo de novo…"); }
+    else if (b.id === "btCopia") { if (!D) return; $("copia").value = resumoTexto(); const mostrar = () => { $("boxCopia").hidden = false; $("copia").focus(); $("copia").select(); aviso("Selecionado: use copiar"); };
+      navigator.clipboard ? navigator.clipboard.writeText($("copia").value).then(() => aviso("Resumo copiado"), mostrar) : mostrar(); }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "periodo") { periodo = e.target.value; guarda.pôr("periodo", periodo); desenhar(); }
+    if (e.target.id === "ritmo") { guarda.pôr("ritmo", e.target.value); mandar({ tipo: "comunicacao:intervalo", segundos: Number(e.target.value) }); }
+  });
+  window.addEventListener("message", (e) => {
+    if (e.source !== pai || (ALVO !== "*" && e.origin !== ALVO)) return; const d = e.data || {};
+    if (d.tipo === "comunicacao:dados" && d.analise) { D = { ...d, projetos: d.projetos || [], fontes: d.fontes || [] }; recebido = Date.now(); $("nota").hidden = true; desenhar(); }
+    if (d.tipo === "comunicacao:aviso") { $("nota").textContent = d.texto; $("nota").hidden = false; $("corpo").hidden = true; $("sub").textContent = "Sem leitura"; D = null; }
+  });
+  setInterval(() => { if (D) for (const s of document.querySelectorAll("[data-vivo]")) { const x = D.analise.mensagens.find((y) => y.id === s.dataset.vivo); if (x) s.textContent = dur(espera(x)); } }, 1000);
+  if (pai) mandar({ tipo: "comunicacao:pronto", segundos: Number($("ritmo").value) }); else { $("nota").textContent = "Abra este painel pelo menu do Estúdio."; $("nota").hidden = false; }
+}
+</script>
+</body>
+</html>
