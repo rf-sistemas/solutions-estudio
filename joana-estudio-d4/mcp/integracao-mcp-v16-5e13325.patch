@@ -10,7 +10,7 @@ index 3d5f851..91894c5 100644
  import { resumoJanela, abertasDaFila } from "./janela-leitura.ts";
  import { protegerResumoJanela, limparTexto } from "./protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
  import { protegerPainelAtividade } from "./protecao-atividade.ts";
-@@ -229,6 +230,18 @@ function montar(uid: string, clientId: string | null) {
+@@ -229,6 +230,19 @@ function montar(uid: string, clientId: string | null) {
      if (r && r.erro) throw new Error(r.erro);
      return r;
    };
@@ -19,6 +19,7 @@ index 3d5f851..91894c5 100644
 +  ferramentasJoanaEstudio(reg, z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
 +    criarTarefa: (p) => pts("criar", p),
 +    lerAnexo: async (caminho) => { const { data, error } = await admin.storage.from("estudio-joana").download(caminho); if (error) throw new Error(error.message); return new Uint8Array(await data.arrayBuffer()); },
++    loginMcp: uid,   // v5.1 · CV-2: o banco só aceita responder/encaminhar do login de papel 'joana' (mcp_acessos)
 +    regBruto: (nome, desc, schema, fn) => server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: true, destructiveHint: false } } as any, async (args: any) => {
 +      const t0 = Date.now();
 +      try { const r = await fn(args || {}); await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: !r.isError, ms: Date.now() - t0 }); return r as any; }

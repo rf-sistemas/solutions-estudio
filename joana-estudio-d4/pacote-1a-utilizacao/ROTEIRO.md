@@ -55,6 +55,7 @@ O SQL vem logo depois. Ele é inerte até a rota existir.
 | 6 | D8 | Tela: canal Joana (`criarCanalJoanaD4`), "Automático" → canal Joana. **Não** ligar o "Automático" ao Motor. | selo "Joana · resposta agendada" | voltar ao canal simulado |
 | 7 | Renato | Teste assistido (§4), fora da janela do ensaio H-5 (C-5), e `06-conferir-encerramento.sql` | 0 ao Motor; cadeia ok | — |
 | — | — | Patch do MCP: **não na 1ª vez** (C-4) | — | — |
+| 7a | Renato | **v4 já implantada → v5.1:** seguir `../evolucao-v4-v5/ROTEIRO-V5.md` (conferir antes, SQL em uma transação, conferir depois). Pré-requisito do CV-2: login da Joana com papel `joana` em `mcp_acessos`. | pedidos e eventos iguais antes e depois; contrato `estudio_joana/4` | `../sql/d4_joana_estudio_volta_v5_para_v4.sql` (sem perda de dado) |
 | 8 | Renato | **Etapa 8 (v5, só depois do teste assistido):** na tela 2a, "Revisor visual" para quem decide; criar no cofre a chave do C-2 (`C2_CHAVE_PRIVADA_JWK`, credencial nova = decisão do Renato) e o D8 passa `criarAssinadorDeJwk(chave)` à rota | `GET /estudio/v1/aprovacoes/chave` → 200 sem `d`; `POST` sem revisor → 403; Maestro sem aprovação → 428 | `retirar_revisor`; tirar a chave (POST volta a 503, nada é gravado) |
 
 **Fumaça A (passo 1, sem gastar nada, sessão do Renato):**

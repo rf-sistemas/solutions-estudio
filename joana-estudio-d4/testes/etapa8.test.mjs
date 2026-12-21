@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
-import { banco, ANA, BRUNO, CARLA, pid, hex, linhaEntrega, CHAVE_TESTE, assinarPasskey, outraChave } from "./apoio/banco.mjs";
+import { banco, JOANA_MCP, ANA, BRUNO, CARLA, pid, hex, linhaEntrega, CHAVE_TESTE, assinarPasskey, outraChave } from "./apoio/banco.mjs";
 import { pRevisor, corpoRevisor } from "./apoio/assinar.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
@@ -81,16 +81,22 @@ test("E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corp
   assert.equal((await rota(ANA, "POST", "/estudio/v1/aprovacoes", decisao(), { semChave: true })).status, 503);
   assert.equal(Number(b.run("select count(*) from estudio_joana.aprovacoes_visuais")), antes);
   assert.equal((await rota(ANA, "POST", "/estudio/v1/aprovacoes", d, { semChave: true })).status, 200);
-  // corrida: preparar de duas decisões ao mesmo tempo; a segunda a gravar recebe "a cadeia mudou" e a rota prepara de novo
+  // corrida: preparar de duas decisões da MESMA demanda ao mesmo tempo; a segunda a gravar recebe "a cadeia mudou" e a rota prepara de novo
   let segurar = true; const fila = [];
   const rpcLento = async (op, p) => { if (op === "aprovacao_gravar" && segurar) await new Promise((ok) => fila.push(ok)); return b.rpcAsync(op, p); };
   const rLenta = (x) => rotaEstudioJoana("POST", "/estudio/v1/aprovacoes", JSON.stringify(x), { id: ANA, nome: "Ana" }, rpcLento, undefined, conferencia, assinador);
-  const pa = rLenta(decisao({ demanda: DV() })), pb = rLenta(decisao({ demanda: DV() }));
+  const dm = DV(), pa = rLenta(decisao({ demanda: dm, hash_conteudo: H("a " + dm) })), pb = rLenta(decisao({ demanda: dm, hash_conteudo: H("b " + dm) }));
   while (fila.length < 2) await new Promise((ok) => setTimeout(ok, 20));
   segurar = false; fila.forEach((ok) => ok());
   const [ra, rb] = await Promise.all([pa, pb]);
   assert.deepEqual([ra.status, rb.status].sort(), [201, 201]);
-  assert.equal(Math.abs(ra.corpo.recibo.evento.seq - rb.corpo.recibo.evento.seq), 1);
+  assert.deepEqual([ra.corpo.recibo.evento.seq, rb.corpo.recibo.evento.seq].sort(), [1, 2]);
+  // v5.1 (I-2): duas demandas diferentes NÃO disputam a mesma cadeia — cada uma começa em seq 1 com anterior zerado, ao mesmo tempo
+  segurar = true; fila.length = 0;
+  const pc = rLenta(decisao({ demanda: DV() })), pd = rLenta(decisao({ demanda: DV() }));
+  while (fila.length < 2) await new Promise((ok) => setTimeout(ok, 20));
+  segurar = false; fila.forEach((ok) => ok());
+  for (const r of await Promise.all([pc, pd])) { assert.equal(r.status, 201); assert.equal(r.corpo.recibo.evento.seq, 1); assert.equal(r.corpo.recibo.evento.anterior, "0".repeat(64)); }
   assert.equal(b.rpc("aprovacoes_historico", { pessoa: ANA, projeto: "teste" }).cadeia.ok, true);
 });
 
@@ -157,7 +163,7 @@ function canalDe(quem) {
 const zf = new Proxy({}, { get: () => (..._a) => zf });
 function mcp() {
   const criadas = [], regs = {};
-  ferramentasJoanaEstudio((n, _d, _s, fn) => (regs[n] = fn), zf, b.rpcAsync, { criarTarefa: async (p) => { criadas.push(p);
+  ferramentasJoanaEstudio((n, _d, _s, fn) => (regs[n] = fn), zf, b.rpcAsync, { loginMcp: JOANA_MCP, criarTarefa: async (p) => { criadas.push(p);
     return b.js(`select public.pts_hml_joana('criar', $j$${JSON.stringify({ titulo: p.titulo, executor: p.executor, revisor: p.revisor, projeto: p.projeto, demanda: p.demanda, descricao: p.descricao })}$j$::jsonb)`); } });
   return { regs, criadas };
 }

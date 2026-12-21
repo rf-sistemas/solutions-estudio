@@ -7,6 +7,10 @@ import { assinarPasskey } from "./assinar.mjs";
 export { assinarPasskey, outraChave, CHAVE_TESTE, pAcesso, pCiencia, corpoAcesso, corpoCiencia } from "./assinar.mjs";
 export const PSQL = process.env.D4_PSQL;
 if (!PSQL) throw new Error("rode pelo testes/rodar.sh (D4_PSQL ausente)");
+// v5.1 · CV-2: o login FICTÍCIO da Joana no MCP (mcp_acessos.papel = 'joana', criado por acessos-ficticios.mjs) e o login fictício do D1
+// chamado "Joana (fictícia)" que tem papel 'renato' (fixture 05_fixtures.sql do D1) — esse NÃO fala como a Joana.
+export const JOANA_MCP = "00000000-0000-4000-a000-00000000d0a1", OUTRO_LOGIN_MCP = "00000000-0000-4000-a000-00000000d004";
+const OPS_DA_JOANA = new Set(["responder", "vincular", "guarda_maestro"]);
 export const ANA = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", CARLA = "00000000-0000-4000-a000-00000000c003";
 const q = (s) => s.replace(/\$j\$/g, "$ j$");
 export const DB = process.env.D4_DB || "d4";   // rodar.sh roda as suítes de banco em d4 (base 51e61a1) e em d4v16 (v16 e68da73)
@@ -14,10 +18,14 @@ export function banco(db = DB) {
   const run = (sql, fx = true) => execSync(`${PSQL} -d ${db} -At -q -v ON_ERROR_STOP=1 -f -`, { input: (fx ? "set pts_hml.fixture_local = on;\n" : "") + sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
   const js = (sql, fx) => JSON.parse(run(sql, fx).split("\n").pop());
   const tenta = (sql) => { try { return { ok: true, v: run(sql, false) }; } catch (e) { return { ok: false, erro: String(e.stderr || e.message) }; } };
-  const rpc = (op, p = {}) => js(`select public.estudio_joana('${op}', $j$${q(JSON.stringify(p))}$j$::jsonb)`);
-  const rpcAsync = async (op, p) => rpc(op, p);
+  const rpcCru = (op, p = {}) => js(`select public.estudio_joana('${op}', $j$${q(JSON.stringify(p))}$j$::jsonb)`);
+  // chamadas diretas de teste às operações da Joana levam o login dela (como o MCP manda); para testar outro login, passe login_mcp
+  const rpc = (op, p = {}) => rpcCru(op, OPS_DA_JOANA.has(op) && !("login_mcp" in p) ? { login_mcp: JOANA_MCP, ...p } : p);
+  const rpcAsync = async (op, p) => rpcCru(op, p);   // rota e MCP: SEM injeção (o MCP tem de mandar o login sozinho — loginMcp)
   // ---- o que a Joana faz hoje pelo MCP 51e61a1 ----
-  const comentarDemanda = (demanda, texto) => run(`insert into public.demanda_eventos (demanda, por, texto) values (${Number(demanda)}, 'joana', $j$${q(texto)}$j$)`);
+  // comentar_demanda do MCP do D1: grava por = 'joana' (para qualquer login) e o próprio servidor MCP registra em mcp_log quem chamou
+  const comentarDemanda = (demanda, texto, login = JOANA_MCP) => run(`insert into public.demanda_eventos (demanda, por, texto) values (${Number(demanda)}, 'joana', $j$${q(texto)}$j$);
+    insert into public.mcp_log (user_id, client_id, ferramenta, args, ok, ms) values ('${login}', 'chatgpt-ficticio', 'comentar_demanda', jsonb_build_object('id', ${Number(demanda)}, 'texto', $j$${q(texto)}$j$), true, 5);`);
   // pts_criar_tarefa como a Joana faz hoje; com `protocolo`, ele vai na descrição (A-1: só assim a tarefa se liga ao pedido sozinha)
   const criarTarefa = (demanda, { protocolo, executor = "dev1-claude", revisor = "revisor-auto", projeto = "teste", descricao } = {}) =>
     js(`select public.pts_hml_joana('criar', $j$${q(JSON.stringify({ titulo: "Pedido do Estúdio (fictício)", executor, revisor, projeto, demanda,
@@ -51,7 +59,7 @@ export function banco(db = DB) {
   // a guarda do Motor no laboratório: o banco é este, a chave é a de teste
   const bancoMotor = { autorizacoes: async (p) => rpc("pode_motor", p), consumir: async (p) => rpc("consumir_motor", p),
     vincular: async (p) => rpc("vincular_motor", p), continuar: async (p) => rpc("continuar_motor", p) };   // v4 (N-1)
-  return { run, js, tenta, rpc, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3, bancoMotor };
+  return { run, js, tenta, rpc, rpcCru, rpcAsync, comentarDemanda, criarTarefa, corpoMotor, autorizarMotor, emitir, fase, parecerD3, bancoMotor };
 }
 // M-1 (VINCULO/1.1, R-V1): a linha formal de entrega na conclusão da ordem EXECUTAR
 export const linhaEntrega = (commit, ramo = "entrega/ord-ficticia") => `ENTREGA: repo=rf-sistemas/solutions-tests ramo=${ramo} commit=${commit}`;

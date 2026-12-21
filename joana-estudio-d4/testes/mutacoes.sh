@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 · 2ª missão (+3ª e v4) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
+# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5 e v5.1) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
 # Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
@@ -56,7 +56,7 @@ muta S11 $S "begin raise exception 'estudio_joana.eventos é só de inserção';
 muta S12 $S "if found then return jsonb_build_object('seq', ja, 'novo', false); end if;" "" $TB
 muta S13 $S "grant execute on function public.estudio_joana(text, jsonb) to service_role;" "grant execute on function public.estudio_joana(text, jsonb) to authenticated, service_role;" $TB
 muta S15 $S "and em > clock_timestamp() - interval '2 minutes'" "and false" $TB
-muta S16 $S "values (pd.demanda, 'joana:estudio', btrim(p->>'texto'))" "values (pd.demanda, 'joana', btrim(p->>'texto'))" $TB
+muta S16 $S "values (pd.demanda, 'joana:estudio', btrim(p->>'texto'))" "values (pd.demanda, 'joana', btrim(p->>'texto'))" $TB $D/testes/conferencia-4040970.test.mjs
 muta S17 $S "if pd.texto_sha256 = sha and pd.projeto" "if pd.projeto" $TB
 muta S18 $S "tipo := case when r.fase = 'conclusao' and ent is not null then 'entrega' when r.fase = 'conclusao' then 'andamento'" "tipo := case when r.fase = 'conclusao' then 'entrega' when false then 'andamento'" $TB
 muta S19 $S "if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'só o solicitante do pedido escreve nele'); end if;" "" $TB
@@ -69,7 +69,7 @@ muta S23 $S "if pj.projeto is distinct from pd.projeto then return jsonb_build_o
 muta S14 $S "m := estudio_joana._membro(pd.projeto, pd.solicitante, 'ver'); if m is not null then return m; end if;   -- A-5" "" $TB
 muta S31 $S "if not pap = any(pode) then" "if false then" $TB
 muta S32 $S "if n <> 3 then return" "if false then return" $TB
-muta S33 $S "'demanda_evento:' || r.id, r.quando);" "'demanda_evento:' || r.id);" $TB
+muta S33 $S "'demanda_evento:' || r.id, r.quando);" "'demanda_evento:' || r.id);" $TB $D/testes/conferencia-4040970.test.mjs
 muta S41 $S "select regexp_replace(btrim(coalesce(t, '')), '\s+', ' ', 'g')" "select btrim(coalesce(t, ''))" $TB
 muta S42 $S "if coalesce(p->>'repetir', '') <> 'true' and exists" "if exists" $TB
 muta S34 $S "then (p->>'desde')::bigint else -1 end" "then (p->>'desde')::bigint else 0 end" $TB
@@ -209,4 +209,35 @@ muta J52 nucleo/cliente-estudio.mjs "      ...(item.demanda_visual ? { demanda_v
 muta J53 rota/estudio-joana.ts "  if (c2) { try { return await rotaAprovacoes(" "  if (false) { try { return await rotaAprovacoes(" $E8
 muta J54 adaptador/canal-joana-d4.mjs "      if (q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))) continue;" "" $E8
 muta J55 adaptador/canal-joana-d4.mjs "    if (_hash_d6 && _hash_d6 !== local) throw" "    if (_hash_d6 && _hash_d6 === local) throw" $IN
+# ---- v5.1: conferência do 4040970 (CV-2, I-1, I-2) — as sondas rodam em bancos novos feitos do SQL (mutado) desta cópia
+CF=$D/testes/conferencia-4040970.test.mjs
+controle C03 sql/d4_joana_estudio.sql "-- v5.1 · I-1 (D5): permissões." "-- v5.1 · i-1 (D5): permissões." $CF
+muta S93 $S "if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação')" "if false then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação')" $CF
+muta S94 $S "-- v5.1 · CV-2: o encaminhamento aparece ao solicitante como da Joana; só o login próprio dela
+    if not estudio_joana._login_joana(p->>'login_mcp') then" "-- v5.1 · CV-2: o encaminhamento aparece ao solicitante como da Joana; só o login próprio dela
+    if false then" $CF
+muta S95 $S "-- v5.1 · CV-2: só o login próprio da Joana encaminha (recusado aqui, nenhuma tarefa chega a ser criada)
+    if not estudio_joana._login_joana(p->>'login_mcp') then" "-- v5.1 · CV-2: só o login próprio da Joana encaminha (recusado aqui, nenhuma tarefa chega a ser criada)
+    if false then" $CF
+muta S96 $S "where user_id = \$1 and papel = ''joana'' and ativo)' into ok" "where user_id = \$1 and ativo)' into ok" $CF
+muta S97 $S "where user_id = \$1 and papel = ''joana'' and ativo)' into ok" "where user_id = \$1 and papel = ''joana'')' into ok" $CF
+muta S98 $S "and por = 'joana'
+             and estudio_joana._comentario_da_joana(pd.demanda, texto, quando) order by id loop" "and por = 'joana'
+             order by id loop" $CF
+muta S99 $S "join public.mcp_acessos a on a.user_id = l.user_id and a.papel = ''joana''
+             where l.ferramenta" "join public.mcp_acessos a on a.user_id = l.user_id
+             where l.ferramenta" $CF
+muta S100 $S "and l.args->>''texto'' = \$2" "and \$2 is not null" $CF
+muta S101 $S "if falhas <> '' then raise exception" "if false then raise exception" $CF
+muta S102 $S "revoke all on all sequences in schema estudio_joana from public, anon, authenticated, service_role;" "" $CF
+muta S103 $S "revoke all on all functions in schema estudio_joana from public, anon, authenticated, service_role;" "revoke all on all functions in schema estudio_joana from public, anon, authenticated;" $CF
+muta S104 $S "where projeto = p->>'projeto' and revisao = p->>'revisao' and demanda = p->>'demanda' and idem = p->>'idem';" "where idem = p->>'idem';" $CF
+muta S105 $S "where projeto = p->>'projeto' and revisao = p->>'revisao' and demanda = p->>'demanda' order by seq desc limit 1;" "where true order by seq desc limit 1;" $CF
+muta S106 $S "where p_projeto is null or projeto = p_projeto order by projeto, revisao, demanda, seq loop" "order by projeto, revisao, demanda, seq loop" $CF
+muta S107 $S "and (p->>'demanda' is null or a.demanda = p->>'demanda')" "" $CF
+muta J56 rota/aprovacoes.ts "if (e.projeto !== projeto || (revisao && e.revisao !== revisao) || (demanda && e.demanda !== demanda)) return resp(502" "if (false) return resp(502" $CF
+muta J57 mcp/joana-estudio.ts "  const login = op.loginMcp ? { login_mcp: op.loginMcp } : {};" "  const login = {};" $CF
+muta J58 rota/aprovacoes.ts "...(revisao ? { revisao } : {}), ...(demanda ? { demanda } : {}) });" "...(revisao ? { revisao } : {}) });" $CF
 echo "== mutações: $mortas mortas, $vivas vivas"

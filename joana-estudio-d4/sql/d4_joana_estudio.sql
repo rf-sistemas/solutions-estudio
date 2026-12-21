@@ -1,5 +1,8 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5 (etapa 8), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.1 (etapa 8), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
+-- v5.1 (conferência do 4040970): CV-2 só o login próprio da Joana (mcp_acessos.papel = 'joana') responde/encaminha e só os comentários dela
+--   (mcp_log) aparecem ao solicitante; I-1 só o service_role executa a porta, conferência no fim ABORTA se sobrar permissão (psql -1);
+--   I-2 cadeia, idem e trava do C-2 por (projeto, revisão, demanda). Evolução da v4 implantada: evolucao-v4-v5/ROTEIRO-V5.md.
 -- v5 (etapa 8, aprovada pelo Renato): C-2 + guarda do Maestro + uma conversa por demanda. Motor, chaves e controles de custo intocados.
 --   C-2  estudio_joana.revisores_visuais (cadastro ESTUDIO-CADASTRO/1 revisor … assinado pela passkey, como o B-1) e aprovacoes_visuais
 --        (SÓ DE INSERÇÃO, cadeia SHA-256 própria, publicacao_autorizada sempre falso). Decide só quem tem acesso dono/coordenacao E é revisor.
@@ -191,11 +194,15 @@ create table if not exists estudio_joana.revisores_visuais (
   assinatura jsonb not null,
   primary key (projeto, pessoa));
 
--- v5 · C-2: histórico persistente das decisões (sol.aprovacoes-visuais/1). SÓ DE INSERÇÃO; cadeia própria (anterior → hash); o `evento` é o
--- objeto exatamente como foi assinado; `canonico` é o texto (chaves ordenadas, como DemandasCore.canonico) cujo SHA-256 é o `hash`.
+-- v5 · C-2: histórico persistente das decisões (sol.aprovacoes-visuais/1). SÓ DE INSERÇÃO; o `evento` é o objeto exatamente como foi
+-- assinado; `canonico` é o texto (chaves ordenadas, como DemandasCore.canonico) cujo SHA-256 é o `hash`.
+-- v5.1 (I-2): UMA CADEIA POR (projeto, revisão, demanda) — seq e anterior contam só dentro dela; o idem também vale só dentro dela.
+-- Assim nada de outro projeto, revisão ou demanda aparece num recibo (nem o hash anterior, nem a contagem), nenhuma decisão de uma
+-- demanda trava ou recusa a de outra, e o idem do D6 (pessoa, tipo, demanda, hash — sem projeto nem revisão) não colide entre revisões.
 create table if not exists estudio_joana.aprovacoes_visuais (
-  seq bigint primary key check (seq >= 1),
-  idem text not null unique check (idem ~ '^apv-[0-9a-f]{24}$'),
+  id bigint generated always as identity primary key,
+  seq bigint not null check (seq >= 1),
+  idem text not null check (idem ~ '^apv-[0-9a-f]{24}$'),
   tipo text not null check (tipo in ('aprovacao','pedido_correcao','aceite_entrega','revogacao')),
   por uuid not null,
   papel text not null check (papel in ('dono','coordenacao')),
@@ -206,13 +213,15 @@ create table if not exists estudio_joana.aprovacoes_visuais (
   hash_conteudo text not null check (hash_conteudo ~ '^sha256:[0-9a-f]{64}$'),
   evento jsonb not null,
   canonico text not null,
-  anterior text not null unique,
+  anterior text not null,
   hash text not null unique check (hash ~ '^sha256:[0-9a-f]{64}$'),
   assinatura text not null check (assinatura ~ '^[A-Za-z0-9+/]{40,200}={0,2}$'),
   kid text not null check (kid ~ '^c2-[0-9a-f]{16}$'),
   publicacao_autorizada boolean not null default false check (publicacao_autorizada = false),
-  gravado_em timestamptz not null default clock_timestamp());
-create index if not exists aprovacoes_demanda on estudio_joana.aprovacoes_visuais (projeto, revisao, demanda, seq);
+  gravado_em timestamptz not null default clock_timestamp(),
+  unique (projeto, revisao, demanda, seq),
+  unique (projeto, revisao, demanda, anterior),
+  unique (projeto, revisao, demanda, idem));
 
 -- A-16: marcas d'água da sincronização incremental (com sobreposição de 10 min; tudo é idempotente pela fonte)
 create table if not exists estudio_joana.marcas (chave text primary key, valor timestamptz not null);
@@ -411,6 +420,34 @@ language sql stable security definer set search_path = estudio_joana, public, pg
   select exists (select 1 from estudio_joana.revisores_visuais r where r.projeto = p_projeto and r.pessoa = p_pessoa and r.revogado_em is null
     and r.corpo ~ ('^ESTUDIO-CADASTRO/1 revisor ' || p_projeto || ' ' || p_pessoa::text || ' [^ ]+$') and estudio_joana._assinatura_ligada(r.assinatura, r.corpo)) $$;
 
+-- v5.1 · CV-2: só a PRÓPRIA Joana responde como coordenação. O login do MCP tem papel em public.mcp_acessos (C-05 da Central: só o
+-- papel 'joana' emite ordens como Joana); aqui vale o mesmo para responder ao solicitante e encaminhar ao Maestro. O login do Renato
+-- (papel 'renato') e qualquer outro NÃO falam como a Joana. Sem mcp_acessos no banco = ninguém (falha fechada).
+create or replace function estudio_joana._login_joana(p_uid text) returns boolean
+language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare ok boolean;
+begin
+  if coalesce(p_uid, '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or to_regclass('public.mcp_acessos') is null then return false; end if;
+  execute 'select exists (select 1 from public.mcp_acessos where user_id = $1 and papel = ''joana'' and ativo)' into ok using p_uid::uuid;
+  return coalesce(ok, false);
+exception when others then return false;
+end $$;
+
+-- v5.1 · CV-2: uma linha de public.demanda_eventos com por = 'joana' (comentar_demanda do MCP do D1, que grava 'joana' para QUALQUER login)
+-- só vira resposta da Joana na conversa se o registro do MCP (mcp_log, gravado pelo próprio servidor MCP) mostra o comentar_demanda
+-- desta demanda e deste texto, com sucesso, por um login de papel 'joana', até 2 minutos depois. Sem isso, não aparece ao solicitante.
+create or replace function estudio_joana._comentario_da_joana(p_demanda bigint, p_texto text, p_quando timestamptz) returns boolean
+language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare ok boolean;
+begin
+  if to_regclass('public.mcp_log') is null or to_regclass('public.mcp_acessos') is null then return false; end if;
+  execute 'select exists (select 1 from public.mcp_log l join public.mcp_acessos a on a.user_id = l.user_id and a.papel = ''joana''
+             where l.ferramenta = ''comentar_demanda'' and l.ok and l.args->>''id'' = $1::text and l.args->>''texto'' = $2
+               and l.quando between $3 and $3 + interval ''2 minutes'')' into ok using p_demanda, p_texto, p_quando;
+  return coalesce(ok, false);
+exception when others then return false;
+end $$;
+
 -- v5 · guarda do Maestro (INTEGRACAO-D4-D7 §3.2): só encaminha a demanda visual cuja ÚLTIMA decisão (fora o aceite da entrega) é a
 -- aprovação — ou o pedido de correção — DESTE MESMO conteúdo. ok | sem_aprovacao (428) | revogada / outro_conteudo (409).
 create or replace function estudio_joana.guarda_maestro_visual(p_projeto text, p_revisao text, p_demanda text, p_hash text) returns jsonb
@@ -426,15 +463,20 @@ begin
   return jsonb_build_object('ok', true, 'status', 200, 'resultado', 'ok', 'evento', u.hash, 'tipo', u.tipo);
 end $$;
 
--- v5 · C-2: confere a cadeia inteira das decisões (anterior → hash, hash = SHA-256 do canônico, canônico = evento sem o hash)
-create or replace function estudio_joana._cadeia_aprovacoes() returns jsonb language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
-declare a record; ant text := repeat('0', 64); n int := 0; cur bigint := 0;
+-- v5 · C-2: confere as cadeias das decisões (anterior → hash, hash = SHA-256 do canônico, canônico = evento sem o hash).
+-- v5.1 (I-2): uma cadeia por (projeto, revisão, demanda); só as do projeto pedido (null = todas, para a conferência do Renato).
+-- A contagem devolvida é só a desse projeto (nada de outro projeto vaza pela conferência).
+drop function if exists estudio_joana._cadeia_aprovacoes();
+create or replace function estudio_joana._cadeia_aprovacoes(p_projeto text) returns jsonb language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare a record; ant text; n int := 0; k int := 0; ch text := null; cur text := null;
 begin
-  for a in select * from estudio_joana.aprovacoes_visuais order by seq loop
-    n := n + 1; cur := a.seq;
-    if a.seq <> n or a.anterior <> ant or a.hash <> 'sha256:' || estudio_joana._sha(a.canonico) or a.canonico::jsonb <> a.evento - 'hash'
-       or a.evento->>'hash' <> a.hash or a.evento->>'anterior' <> a.anterior or (a.evento->>'seq')::bigint <> a.seq then
-      return jsonb_build_object('ok', false, 'quebra', a.seq); end if;
+  for a in select * from estudio_joana.aprovacoes_visuais where p_projeto is null or projeto = p_projeto order by projeto, revisao, demanda, seq loop
+    if ch is distinct from (a.projeto || '|' || a.revisao || '|' || a.demanda) then ch := a.projeto || '|' || a.revisao || '|' || a.demanda; ant := repeat('0', 64); k := 0; end if;
+    n := n + 1; k := k + 1; cur := a.revisao || ' ' || a.demanda || ' #' || a.seq;
+    if a.seq <> k or a.anterior <> ant or a.hash <> 'sha256:' || estudio_joana._sha(a.canonico) or a.canonico::jsonb <> a.evento - 'hash'
+       or a.evento->>'hash' <> a.hash or a.evento->>'anterior' <> a.anterior or (a.evento->>'seq')::bigint <> a.seq
+       or a.evento->>'projeto' <> a.projeto or a.evento->>'revisao' <> a.revisao or a.evento->>'demanda' <> a.demanda then
+      return jsonb_build_object('ok', false, 'quebra', cur); end if;
     ant := a.hash;
   end loop;
   return jsonb_build_object('ok', true, 'eventos', n);
@@ -449,7 +491,9 @@ begin
   select * into pd from estudio_joana.pedidos where protocolo = p_protocolo;
   if pd.protocolo is null then return 0; end if;
   -- 1. respostas da Joana pelo comentar_demanda de hoje (por = 'joana'); as do estudio_responder entram direto ('joana:estudio')
-  for r in select id, texto, quando from public.demanda_eventos where demanda = pd.demanda and por = 'joana' order by id loop
+  --    v5.1 · CV-2: só as que o registro do MCP mostra vindas do login PRÓPRIO da Joana (_comentario_da_joana)
+  for r in select id, texto, quando from public.demanda_eventos where demanda = pd.demanda and por = 'joana'
+             and estudio_joana._comentario_da_joana(pd.demanda, texto, quando) order by id loop
     x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', left(r.texto, 4000), '{}'::jsonb, 'demanda_evento:' || r.id, r.quando);
     n := n + (x->>'novo')::boolean::int;
   end loop;
@@ -768,6 +812,9 @@ begin
     return jsonb_build_object('status', 201, 'trabalho', p->>'trabalho');
 
   elsif op = 'responder' then
+    -- v5.1 · CV-2: só o login próprio da Joana (mcp_acessos.papel = 'joana', ativo) responde como coordenação
+    if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação'); end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
     if coalesce(p->>'idem', '') !~ '^[a-z]{3}-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'idem inválido'); end if;
@@ -785,6 +832,9 @@ begin
 
   elsif op = 'vincular' then
     -- A-1: a Joana liga explicitamente a tarefa ao pedido (estudio_encaminhar). Mesmo projeto, mesma demanda, tarefa sem outro dono.
+    -- v5.1 · CV-2: o encaminhamento aparece ao solicitante como da Joana; só o login próprio dela
+    if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana encaminha como coordenação'); end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
     select id, projeto, envelope #>> '{tarefa,demanda}' dm into pj from pts_hml.tarefas where id = p->>'tarefa';
@@ -808,6 +858,9 @@ begin
 
   elsif op = 'guarda_maestro' then
     -- v5: consulta da guarda ANTES de criar a tarefa (estudio_encaminhar). Pedido sem demanda visual: a guarda não se aplica.
+    -- v5.1 · CV-2: só o login próprio da Joana encaminha (recusado aqui, nenhuma tarefa chega a ser criada)
+    if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana encaminha como coordenação'); end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
     if pd.demanda_visual is null then return jsonb_build_object('status', 200, 'ok', true, 'visual', false); end if;
@@ -1062,8 +1115,10 @@ begin
                    and x0.protocolo <> pd.protocolo) then
         return jsonb_build_object('status', 409, 'erro', 'a demanda ' || (p->>'demanda') || ' já tem outro protocolo'); end if;
     end if;
-    perform pg_advisory_xact_lock(hashtext('estudio_joana.aprovacoes'));
-    select * into av from estudio_joana.aprovacoes_visuais where idem = p->>'idem';
+    -- v5.1 (I-2): trava, idem e cadeia só desta (projeto, revisão, demanda)
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.aprovacoes:' || (p->>'projeto') || '|' || (p->>'revisao') || '|' || (p->>'demanda')));
+    select * into av from estudio_joana.aprovacoes_visuais
+     where projeto = p->>'projeto' and revisao = p->>'revisao' and demanda = p->>'demanda' and idem = p->>'idem';
     if found then
       -- o mesmo idem com o MESMO corpo e a mesma pessoa = o mesmo recibo; qualquer diferença = 409
       if av.por = (p->>'pessoa')::uuid and av.tipo = p->>'tipo' and av.projeto = p->>'projeto' and av.revisao = p->>'revisao' and av.demanda = p->>'demanda'
@@ -1072,7 +1127,8 @@ begin
         return jsonb_build_object('status', 200, 'ja_existia', true, 'recibo', jsonb_build_object('evento', av.evento, 'assinatura', av.assinatura, 'kid', av.kid)); end if;
       return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro conteúdo');
     end if;
-    select seq, hash into s, ult from estudio_joana.aprovacoes_visuais order by seq desc limit 1;
+    select seq, hash into s, ult from estudio_joana.aprovacoes_visuais
+     where projeto = p->>'projeto' and revisao = p->>'revisao' and demanda = p->>'demanda' order by seq desc limit 1;
     s := coalesce(s, 0); ult := coalesce(ult, repeat('0', 64));
     if op = 'aprovacao_preparar' then
       return jsonb_build_object('status', 200, 'contrato', 'estudio_joana.aprovacoes/1', 'seq', s + 1, 'anterior', ult, 'papel', pap,
@@ -1120,9 +1176,11 @@ begin
     if coalesce(p->>'pessoa', '') !~ '^[0-9a-f-]{36}$' then return jsonb_build_object('status', 401, 'erro', 'sem sessão'); end if;
     if coalesce(p->>'projeto', '') !~ '^[a-z0-9-]{1,40}$' then return jsonb_build_object('status', 422, 'erro', 'projeto obrigatório'); end if;
     m := estudio_joana._membro(p->>'projeto', (p->>'pessoa')::uuid, 'ver'); if m is not null then return m; end if;
-    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana.aprovacoes/1', 'cadeia', estudio_joana._cadeia_aprovacoes(),
-      'recibos', coalesce((select jsonb_agg(jsonb_build_object('evento', a.evento, 'assinatura', a.assinatura, 'kid', a.kid) order by a.seq)
-        from estudio_joana.aprovacoes_visuais a where a.projeto = p->>'projeto' and (p->>'revisao' is null or a.revisao = p->>'revisao')), '[]'::jsonb));
+    if p->>'demanda' is not null and p->>'demanda' !~ '^DV-[0-9]{3}$' then return jsonb_build_object('status', 422, 'erro', 'demanda inválida'); end if;
+    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana.aprovacoes/1', 'cadeia', estudio_joana._cadeia_aprovacoes(p->>'projeto'),
+      'recibos', coalesce((select jsonb_agg(jsonb_build_object('evento', a.evento, 'assinatura', a.assinatura, 'kid', a.kid) order by a.revisao, a.demanda, a.seq)
+        from estudio_joana.aprovacoes_visuais a where a.projeto = p->>'projeto' and (p->>'revisao' is null or a.revisao = p->>'revisao')
+         and (p->>'demanda' is null or a.demanda = p->>'demanda')), '[]'::jsonb));
 
   elsif op = 'conferir_cadeia' then
     select count(*) into n from (select e.seq, e.hash, e.anterior, lag(e.hash, 1, repeat('0', 64)) over (order by e.seq) ant, e from estudio_joana.eventos e) z
@@ -1132,6 +1190,35 @@ begin
   return jsonb_build_object('status', 400, 'erro', 'operação desconhecida');
 end $$;
 
+-- v5.1 · I-1 (D5): permissões. Só o service_role (a rota e o MCP, no servidor) executa a porta única public.estudio_joana; nada do esquema
+-- estudio_joana é executável, legível ou gravável por public, anon ou authenticated — nem pelo que a instalação concede por padrão
+-- (privilégios padrão do Supabase). A conferência no fim ABORTA a aplicação se sobrar qualquer permissão (rode com psql -1).
 revoke all on function public.estudio_joana(text, jsonb) from public, anon, authenticated;
 grant execute on function public.estudio_joana(text, jsonb) to service_role;
-revoke all on all functions in schema estudio_joana from public, anon, authenticated;
+revoke all on schema estudio_joana from public, anon, authenticated;
+revoke all on all functions in schema estudio_joana from public, anon, authenticated, service_role;
+revoke all on all tables in schema estudio_joana from public, anon, authenticated, service_role;
+revoke all on all sequences in schema estudio_joana from public, anon, authenticated, service_role;
+alter default privileges in schema estudio_joana revoke all on functions from public, anon, authenticated, service_role;
+alter default privileges in schema estudio_joana revoke all on tables from public, anon, authenticated, service_role;
+alter default privileges in schema estudio_joana revoke all on sequences from public, anon, authenticated, service_role;
+do $$
+declare r record; falhas text := '';
+begin
+  for r in select x.rolname from (values ('anon'), ('authenticated'), ('service_role')) x(rolname) where exists (select 1 from pg_roles where rolname = x.rolname) loop
+    if has_schema_privilege(r.rolname, 'estudio_joana', 'usage') or has_schema_privilege(r.rolname, 'estudio_joana', 'create') then falhas := falhas || ' ' || r.rolname || ':esquema'; end if;
+    if r.rolname <> 'service_role' and has_function_privilege(r.rolname, 'public.estudio_joana(text, jsonb)', 'execute') then falhas := falhas || ' ' || r.rolname || ':porta'; end if;
+    select falhas || coalesce(string_agg(' ' || r.rolname || ':' || p.oid::regprocedure::text, ''), '') into falhas from pg_proc p
+      where p.pronamespace = 'estudio_joana'::regnamespace and has_function_privilege(r.rolname, p.oid, 'execute');
+    select falhas || coalesce(string_agg(' ' || r.rolname || ':' || c.oid::regclass::text, ''), '') into falhas from pg_class c
+      where c.relnamespace = 'estudio_joana'::regnamespace and c.relkind in ('r','p','v','m','S')
+        and (has_table_privilege(r.rolname, c.oid, 'select,insert,update,delete,truncate,references,trigger')
+             or (c.relkind = 'S' and has_sequence_privilege(r.rolname, c.oid, 'usage,select,update')));
+  end loop;
+  if exists (select 1 from pg_roles where rolname = 'service_role') and not has_function_privilege('service_role', 'public.estudio_joana(text, jsonb)', 'execute') then
+    falhas := falhas || ' service_role:sem a porta'; end if;
+  if exists (select 1 from pg_proc p where p.pronamespace = 'estudio_joana'::regnamespace and p.proacl is null) then
+    falhas := falhas || ' função com permissão padrão (PUBLIC)'; end if;
+  if (select proacl is null from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure) then falhas := falhas || ' porta com permissão padrão (PUBLIC)'; end if;
+  if falhas <> '' then raise exception 'I-1: permissão além do service_role:%', falhas; end if;
+end $$;

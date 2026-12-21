@@ -8,4 +8,6 @@ const sel = (op, p) => "select public.estudio_joana('" + op + "', $j$" + q(p) + 
 const linhas = [["00000000-0000-4000-a000-00000000a001", "dono"], ["00000000-0000-4000-a000-00000000b002", "desenvolvimento"],
   ["00000000-0000-4000-a000-00000000c003", "desenvolvimento"]].map(([pessoa, papel]) => sel("autorizar_acesso", pAcesso("teste", pessoa, papel)));
 linhas.push(sel("registrar_ciencia", pCiencia("teste")));
+// v5.1 · CV-2: o login FICTÍCIO da Joana no MCP (papel 'joana'); o "Joana (fictícia)" do D1 (…d004) segue com papel 'renato'
+linhas.push("insert into public.mcp_acessos (user_id, nome, ativo, papel) values ('00000000-0000-4000-a000-00000000d0a1', 'Joana (login MCP fictício)', true, 'joana') on conflict (user_id) do nothing;");
 process.stdout.write("-- gerado por acessos-ficticios.mjs (passkey FICTÍCIA de teste)\n" + linhas.join("\n") + "\n");

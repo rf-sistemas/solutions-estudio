@@ -4,7 +4,7 @@
 // ('criar') = pts_criar_tarefa; pts_central('emitir'/'fase') = Maestro; registrar_evento do d3-hml = parecer do D3.
 // SIMULADO (e dito na saída): assinatura Ed25519 da ordem (o MCP confere antes; aqui entra como conferida), passkey do Renato, trabalho
 // dos agentes (as fases são gravadas como o agente gravaria) e o Storage (um Map). Nenhuma rede, nenhum Motor, nenhuma despesa.
-import { banco, ANA, BRUNO, CHAVE_TESTE, linhaEntrega } from "../testes/apoio/banco.mjs";
+import { banco, JOANA_MCP, ANA, BRUNO, CHAVE_TESTE, linhaEntrega } from "../testes/apoio/banco.mjs";
 import { criarCliente } from "../nucleo/cliente-estudio.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
@@ -39,7 +39,7 @@ export async function executarCiclo(log = console.log, db = process.env.D4_DB ||
   const canal = criarCanalJoanaD4({ cliente: ana.cliente, guarda: ana.guarda, lerAnexo: async (sha) => anexosAparelho.get(sha) || null });
   const zf = new Proxy({}, { get: () => () => zf });   // só a forma do zod; o MCP real valida com zod 3.25.76
   const joana = {};
-  ferramentasJoanaEstudio((nome, _d, _s, fn) => (joana[nome] = fn), zf, b.rpcAsync, {
+  ferramentasJoanaEstudio((nome, _d, _s, fn) => (joana[nome] = fn), zf, b.rpcAsync, { loginMcp: JOANA_MCP,   // v5.1 · CV-2: o login próprio da Joana no MCP
     criarTarefa: async (p) => b.js(`select public.pts_hml_joana('criar', $j$${JSON.stringify(p).replace(/\$j\$/g, "$ j$")}$j$::jsonb)`),
     lerAnexo: async (c) => armazem.get(c), regBruto: (nome, _d, _s, fn) => (joana[nome] = fn) });
   const fase = (c, f, d = "") => { const r = b.fase(c, f, d); if (r.status !== 201) throw new Error(`fase ${f} recusada: ${JSON.stringify(r)}`); };

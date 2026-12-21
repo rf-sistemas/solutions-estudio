@@ -74,13 +74,17 @@ export async function rotaAprovacoes(metodo: string, url: string, corpoTxt: stri
   if (cam !== ROTA_APROVACOES) return resp(404, { erro: "rota inexistente" });
 
   if (metodo === "GET") {
-    const projeto = u.searchParams.get("projeto") || "", revisao = u.searchParams.get("revisao");
+    const projeto = u.searchParams.get("projeto") || "", revisao = u.searchParams.get("revisao"), demanda = u.searchParams.get("demanda");
     if (!RE_PROJ.test(projeto)) return resp(422, { erro: "projeto obrigatório" });
     if (revisao !== null && (revisao.length < 1 || revisao.length > 120)) return resp(422, { erro: "revisão inválida" });
-    const r = await rpc("aprovacoes_historico", { pessoa: usuario.id, projeto, ...(revisao ? { revisao } : {}) });
+    if (demanda !== null && !RE_DV.test(demanda)) return resp(422, { erro: "demanda inválida" });
+    const r = await rpc("aprovacoes_historico", { pessoa: usuario.id, projeto, ...(revisao ? { revisao } : {}), ...(demanda ? { demanda } : {}) });
     if (!r || r.status !== 200) return daBanco(r);
     if (r.contrato !== CONTRATO_BANCO_C2 || !Array.isArray(r.recibos)) return resp(502, { erro: "banco fora do contrato " + CONTRATO_BANCO_C2 });
     // a cadeia é conferida no banco E aqui (o canônico de cada evento devolvido tem de dar o hash gravado)
+    // v5.1 (I-2): nenhum recibo de outro projeto, revisão ou demanda sai daqui, mesmo que o banco devolva (falha fechada: 502)
+    for (const x of r.recibos) { const e = x?.evento || {};
+      if (e.projeto !== projeto || (revisao && e.revisao !== revisao) || (demanda && e.demanda !== demanda)) return resp(502, { erro: "o banco devolveu decisão fora do filtro; nada foi mostrado" }); }
     let ok = r.cadeia?.ok === true;
     for (const x of r.recibos) { const { hash, ...resto } = x?.evento || {}; if (hash !== "sha256:" + await sha256(canonico(resto))) { ok = false; break; } }
     return resp(200, { contrato: CONTRATO_C2, eventos: r.recibos.map((x: any) => x.evento), recibos: r.recibos, cadeia: { ...r.cadeia, ok }, kid: assinador?.kid ?? null });

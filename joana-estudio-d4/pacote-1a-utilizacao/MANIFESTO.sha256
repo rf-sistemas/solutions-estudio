@@ -1,4 +1,4 @@
-b070db718a759de062cc1de237597b87f7e844f27ce134fb3478b69968285da0  joana-estudio-d4/pacote-1a-utilizacao/ROTEIRO.md
+f1c791b27da74865a942bf81728965de36f84172288d5880a3256f7759c045c9  joana-estudio-d4/pacote-1a-utilizacao/ROTEIRO.md
 e7b79892ab1fee8c0fc721451a1db9642e20b912eb6992e9be86cd2b92e8972f  joana-estudio-d4/pacote-1a-utilizacao/00-conferir-antes.sql
 93e8cfbb6d7df6f374a582687fe8e045ce6bb1e0999deea2a5c8bb6a512e1c31  joana-estudio-d4/pacote-1a-utilizacao/01-projeto-teste.sql
 a9efa8e3601591c0db9235454e9d29352284d21e5220c52a36ca39efef0284b6  joana-estudio-d4/pacote-1a-utilizacao/03-bucket-privado.sql
@@ -6,8 +6,8 @@ a6bd47d8e29da7f830e08959944738a167601c13bcc1eec4f84fd02fd09c229a  joana-estudio-
 90164075264e4b77bf81d14726e6587f444487ceb664235f524726fee4c15b41  joana-estudio-d4/pacote-1a-utilizacao/06-conferir-encerramento.sql
 67929dfd431c0490dee3a7062281a3a9f9aafb201981311dba89bf8cd2ac23e7  joana-estudio-d4/pacote-1a-utilizacao/07-volta-completa.sql
 f3666cbe4dd6347889fd720680aeef11455135963bcb3ab9a9e8b834b49f436f  joana-estudio-d4/pacote-1a-utilizacao/wrapper-estudio-motor-hml.ts
-312240d073980f2ff9be022b1dda07719a1ad46cb554323a3cb3091bd3fbf632  joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
-82801a7543fc0ded98ada4eae9b95713a0c7e27fc300beecc375698894af1789  joana-estudio-d4/sql/d4_joana_estudio.sql
+a2b321f067bc217f5d8394b966423c534b8dda19347cf6eca1852a69829eedfd  joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
+d1f4b301bc389e611c23737945b4d0d2c10bdbf973e8ea6fea74583b7941c5b0  joana-estudio-d4/sql/d4_joana_estudio.sql
 71ba1309b9fbe8deac1f6896ec2150e4d40c24753ac781f727f1753e2a8139b3  joana-estudio-d4/sql/d4_joana_estudio_volta.sql
 4ec8e699293b55741b9aa0ec62925a40cfcdc2b28147ad8857593bc5a3abcbf7  joana-estudio-d4/implantacao/estudio-motor/index.ts
 eab06e064181a102a9d8c06030f87cd4da876b6669ec97cdc59eafc401a289c4  joana-estudio-d4/implantacao/estudio-motor/guarda-sobre-59075ff.patch
@@ -16,7 +16,13 @@ eab06e064181a102a9d8c06030f87cd4da876b6669ec97cdc59eafc401a289c4  joana-estudio-
 90a4f734e62e83216c5564c9bad09ebb662e9c354394407ae3756d8fbe1c7342  custodia/ordens-core.mjs
 702c5cefbbb8c92391b7631d61f21211ba0952cdbf4fe27ff6e53ae25e30d247  joana-estudio-d4/rota/estudio-joana.ts
 4a642091b28bd202d077541405779d3c38464e5ae89601c12edccbf4c72d5033  joana-estudio-d4/rota/conferir-cadastro.ts
-0bedb53156e3162401b25b5bd262c4ad5d120a52a5747b7b932e5038516a1273  joana-estudio-d4/rota/aprovacoes.ts
+84c3abc5f898a4211296ea54399ff3dc35b299fc637a08052aad76a870641420  joana-estudio-d4/rota/aprovacoes.ts
 6e2da73be8cabacdc4d4dc7c7162e7a435274e22770b37cacb6a7fa8f6cae1fa  joana-estudio-d4/assinatura/assinar-estudio.html
 8ecab4895405cd9a13a47205f518bbd31b20d77a0e536591418a7ad33cad5906  joana-estudio-d4/assinatura/assinar-estudio.mjs
 859bcff55a84b9fc99c42fad2ab0fe55be454a59e893b0a25bc4996a9629a505  joana-estudio-d4/assinatura/corpos.mjs
+4afe778ed1385c497266ff716c3993ad6eadd9607377e113926d939c16c5a459  joana-estudio-d4/sql/d4_joana_estudio_volta_v5_para_v4.sql
+c9a9e782a3001ef37e86238a3deba698364f28b3462338c80c9f84fdecbd3796  joana-estudio-d4/mcp/joana-estudio.ts
+213e0bf8cd6e0f099ce208532c4caa7a1b47f9722dd6571a8e20ce880e15727c  joana-estudio-d4/mcp/integracao-mcp-v16-5e13325.patch
+e0ce22724080b5c8af043ee84940e55c4b15af8dd89a8c40936a4b7edf134ecb  joana-estudio-d4/evolucao-v4-v5/ROTEIRO-V5.md
+5514959d0f878669200762d1ef1d63be757a79a473f02f8e4877393c17b07439  joana-estudio-d4/evolucao-v4-v5/00-conferir-antes-v5.sql
+7eb2fb88131714cdf3d18b79cdc4ce40b17f311cb293c7f5f003b2e38ddf5bc4  joana-estudio-d4/evolucao-v4-v5/02-conferir-depois-v5.sql

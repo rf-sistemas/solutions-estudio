@@ -1,5 +1,9 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**v5.1 (conferência do 4040970):** CV-2 (só o login próprio da Joana responde e encaminha), I-1 do D5 (só o service_role, com
+conferência que aborta a aplicação) e I-2 (aprovações isoladas por projeto, revisão e demanda), com contraprovas sobre o SQL do 4040970,
+e a evolução segura da v4 implantada para a v5.1, com volta sem perda de dado (`CONFERENCIA-4040970.md`, `evolucao-v4-v5/`).
+
 **v5 (etapa 8, aprovada pelo Renato):** INT-1 (hash do D6 = SHA-256 dos bytes), C-2 (histórico de aprovações validado e assinado pelo
 servidor), uma conversa por demanda, guarda do Maestro (428/409) e teste integrado com o código real do D6 39ef4ca e do D7 280c991.
 Motor e controles de custo sem mudança. Ver `ETAPA8-INTEGRACAO.md`.
@@ -23,6 +27,8 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `CONFERENCIA-4040970.md` | **v5.1:** CV-2, I-1 (D5), I-2 — conferência, correção, contraprovas; evolução v4 → v5.1 e volta |
+| `evolucao-v4-v5/` | roteiro da evolução, conferências antes/depois (só SELECT); volta em `sql/d4_joana_estudio_volta_v5_para_v4.sql` |
 | `ETAPA8-INTEGRACAO.md` | **v5 (etapa 8):** INT-1, C-2, uma conversa por demanda, guarda do Maestro, teste integrado D6/D7 |
 | `SEGURANCA-FINAL-CANAL.md` | **v4:** N-1, N-2, V-1, B-1 (D3 966e5eb), G-3/G-5/G-10 (D5 1dacd07, lado D4), AUTORIZA-IA/1, roteiro sem retirar chaves, defeito do harness de mutações |
 | `TERCEIRA-MISSAO-RESOLUCAO.md` | **3ª missão:** I-1..I-5, M-1..M-4, B-1..B-4 do D3 0281c11, SOL v12, ordem de implantação, testes |

@@ -16,7 +16,7 @@ import { join, dirname, extname } from "node:path";
 import { createRequire } from "node:module";
 import { createHash, webcrypto } from "node:crypto";
 import { createServer } from "node:http";
-import { banco, ANA, CARLA, hex, linhaEntrega, CHAVE_TESTE } from "./apoio/banco.mjs";
+import { banco, JOANA_MCP, ANA, CARLA, hex, linhaEntrega, CHAVE_TESTE } from "./apoio/banco.mjs";
 import { pRevisor } from "./apoio/assinar.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
@@ -63,7 +63,7 @@ function aparelho(quem) {
 }
 const zf = new Proxy({}, { get: () => (..._a) => zf });
 const joana = (() => { const regs = {}, criadas = [];
-  ferramentasJoanaEstudio((n, _d, _s, fn) => (regs[n] = fn), zf, b.rpcAsync, { criarTarefa: async (p) => { criadas.push(p);
+  ferramentasJoanaEstudio((n, _d, _s, fn) => (regs[n] = fn), zf, b.rpcAsync, { loginMcp: JOANA_MCP, criarTarefa: async (p) => { criadas.push(p);
     return b.js(`select public.pts_hml_joana('criar', $j$${JSON.stringify({ titulo: p.titulo, executor: p.executor, revisor: p.revisor, projeto: p.projeto, demanda: p.demanda, descricao: p.descricao })}$j$::jsonb)`); } });
   return { ...regs, criadas }; })();
 const ORG = { titulo: "Botão Novo agendamento fora do padrão", descricao: "Ajustar a cor e o contorno do botão marcado (fictício).",
