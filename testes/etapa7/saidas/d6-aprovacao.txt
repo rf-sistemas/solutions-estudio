@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: 01 dados fictícios: 3 pessoas, 3 revisões, imagens SVG embutidas (sem rede)
+ok 1 - 01 dados fictícios: 3 pessoas, 3 revisões, imagens SVG embutidas (sem rede)
+  ---
+  duration_ms: 2.169716
+  type: 'test'
+  ...
+# Subtest: 02 importar versão guarda hash e congela a imagem original
+ok 2 - 02 importar versão guarda hash e congela a imagem original
+  ---
+  duration_ms: 1.387595
+  type: 'test'
+  ...
+# Subtest: 03 importar exige papel, imagem e hash
+ok 3 - 03 importar exige papel, imagem e hash
+  ---
+  duration_ms: 0.43101
+  type: 'test'
+  ...
+# Subtest: 04 marcar todos os tipos com autoria e versão
+ok 4 - 04 marcar todos os tipos com autoria e versão
+  ---
+  duration_ms: 0.861774
+  type: 'test'
+  ...
+# Subtest: 05 validação de marcação: tipo, cor, espessura, pontos, texto
+ok 5 - 05 validação de marcação: tipo, cor, espessura, pontos, texto
+  ---
+  duration_ms: 0.591144
+  type: 'test'
+  ...
+# Subtest: 06 desfazer e refazer (incluindo borracha) e refazer zera após nova marcação
+ok 6 - 06 desfazer e refazer (incluindo borracha) e refazer zera após nova marcação
+  ---
+  duration_ms: 1.147607
+  type: 'test'
+  ...
+# Subtest: 07 desfazer/refazer separados por versão
+ok 7 - 07 desfazer/refazer separados por versão
+  ---
+  duration_ms: 0.665389
+  type: 'test'
+  ...
+# Subtest: 08 borracha por ponto acerta caneta, seta, retângulo, círculo e texto e não apaga o que está longe
+ok 8 - 08 borracha por ponto acerta caneta, seta, retângulo, círculo e texto e não apaga o que está longe
+  ---
+  duration_ms: 1.023319
+  type: 'test'
+  ...
+# Subtest: 09 papéis: leitura não marca nem comenta; desenvolvedor não decide; estranho é recusado e registrado
+ok 9 - 09 papéis: leitura não marca nem comenta; desenvolvedor não decide; estranho é recusado e registrado
+  ---
+  duration_ms: 0.634372
+  type: 'test'
+  ...
+# Subtest: 10 aprovar registra hash da versão, marcações e publicacao_autorizada=false
+ok 10 - 10 aprovar registra hash da versão, marcações e publicacao_autorizada=false
+  ---
+  duration_ms: 0.545417
+  type: 'test'
+  ...
+# Subtest: 11 aprovação visual nunca publica
+ok 11 - 11 aprovação visual nunca publica
+  ---
+  duration_ms: 1.154944
+  type: 'test'
+  ...
+# Subtest: 12 ajustes e rejeição exigem motivo
+ok 12 - 12 ajustes e rejeição exigem motivo
+  ---
+  duration_ms: 0.362379
+  type: 'test'
+  ...
+# Subtest: 13 não decide duas vezes; nova proposta reabre a revisão
+ok 13 - 13 não decide duas vezes; nova proposta reabre a revisão
+  ---
+  duration_ms: 0.240789
+  type: 'test'
+  ...
+# Subtest: 14 voltar à versão anterior não apaga nada e reabre; avançar volta à mais nova
+ok 14 - 14 voltar à versão anterior não apaga nada e reabre; avançar volta à mais nova
+  ---
+  duration_ms: 0.420835
+  type: 'test'
+  ...
+# Subtest: 15 comentários: autoria, versão, texto vazio recusado
+ok 15 - 15 comentários: autoria, versão, texto vazio recusado
+  ---
+  duration_ms: 0.193948
+  type: 'test'
+  ...
+# Subtest: 16 envio da imagem marcada guarda hash do original e da marcada, sem tocar o original
+ok 16 - 16 envio da imagem marcada guarda hash do original e da marcada, sem tocar o original
+  ---
+  duration_ms: 0.296722
+  type: 'test'
+  ...
+# Subtest: 17 registro encadeado: íntegro, e qualquer adulteração é detectada
+ok 17 - 17 registro encadeado: íntegro, e qualquer adulteração é detectada
+  ---
+  duration_ms: 0.721365
+  type: 'test'
+  ...
+# Subtest: 18 exportar e reabrir preserva marcações, pilhas de desfazer, decisões e autoria
+ok 18 - 18 exportar e reabrir preserva marcações, pilhas de desfazer, decisões e autoria
+  ---
+  duration_ms: 0.461417
+  type: 'test'
+  ...
+# Subtest: 19 pacote de integração: formato, sem imagens por padrão, com hashes e cadeia
+ok 19 - 19 pacote de integração: formato, sem imagens por padrão, com hashes e cadeia
+  ---
+  duration_ms: 0.278503
+  type: 'test'
+  ...
+# Subtest: 20 geometria: distância a segmento e caixa do texto
+ok 20 - 20 geometria: distância a segmento e caixa do texto
+  ---
+  duration_ms: 0.23394
+  type: 'test'
+  ...
+# Subtest: 21 desenharForma chama o canvas para cada tipo (pressão da caneta muda a largura)
+ok 21 - 21 desenharForma chama o canvas para cada tipo (pressão da caneta muda a largura)
+  ---
+  duration_ms: 0.577673
+  type: 'test'
+  ...
+# Subtest: 22 limpar apaga tudo numa só ação desfazível
+ok 22 - 22 limpar apaga tudo numa só ação desfazível
+  ---
+  duration_ms: 0.191508
+  type: 'test'
+  ...
+# Subtest: 23 conversa: texto, imagem marcada e áudio com hash; mensagem vazia recusada; leitura não escreve
+ok 23 - 23 conversa: texto, imagem marcada e áudio com hash; mensagem vazia recusada; leitura não escreve
+  ---
+  duration_ms: 0.729388
+  type: 'test'
+  ...
+# Subtest: 24 decisão guarda as marcações da tela atual e da proposta
+ok 24 - 24 decisão guarda as marcações da tela atual e da proposta
+  ---
+  duration_ms: 0.253496
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.08376

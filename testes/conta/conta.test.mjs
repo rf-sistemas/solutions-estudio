@@ -242,7 +242,7 @@ test("PS-16 o código novo não usa service_role, rota de administração, SQL n
 
 test("PS-17 identificação: SOL v13 (série inteira, N-1; v11 = painéis, v12 = integração visual, v13 = modos de visualização; v10 reservada ao D1), hml 8.1 e red 2 nos 4 lugares", () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8"), hml = readFileSync(join(RAIZ, "homologacao.html"), "utf8"), red = readFileSync(join(RAIZ, "redefinir.html"), "utf8");
-  assert.match(idx, /rf-versao" content="14"/); assert.match(idx, /versao: 14, data: "2026-12-20"/);
+  assert.match(idx, /rf-versao" content="15"/); assert.match(idx, /versao: 15, data: "2026-12-20"/);
   assert.match(hml, /rf-versao" content="hml 8.1"/); assert.match(hml, /versao: "hml 8.1"/);
   assert.match(red, /rf-versao" content="red 2"/); assert.match(red, /versao: "red 2"/);
 });

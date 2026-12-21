@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="14">
+<meta name="rf-versao" content="15">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
 <title>Solutions · Estúdio de Desenvolvimento</title>
@@ -94,6 +94,7 @@ body.apr .so-op{display:none!important}
 .bt.l{background:#fff;border:2px solid var(--borda);color:var(--marinho)}
 .bt:disabled{opacity:.45;cursor:default}
 .acoes{display:flex;gap:8px;flex-wrap:wrap}
+.ap-estado{margin-top:8px;font-size:13px;color:var(--cinza)}#btAp[data-bloqueado="1"]{opacity:.55}
 .campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--cinza);font-weight:600}
 .campo input,.campo select,.campo textarea{border:2px solid var(--borda);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--texto);font-weight:400;background:#fff}
 .filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -279,14 +280,16 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="aprovacao-visual/anexos/integridade-anexos.js"></script>   <!-- Demanda 20 etapa 6 (D6): anexos com SHA-256 dos bytes, sem descarte silencioso -->
 <script src="paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
 <script src="paineis/estudio-avisos.js"></script>   <!-- SOL v14 D-5 (D7): avisos acima da caixa de texto, sem cobrir controles -->
-<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+<script src="paineis/estudio-aprovacao.js"></script>   <!-- D7: Aprovar e Publicar separados (aprovar não publica) -->
+<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html" data-produtividade="1" data-revisores="renato.couto"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
 <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
 <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
-<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
+<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
 <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 14, data: "2026-12-20" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 15, data: "2026-12-20" };
+/* SOL v15 (20/12/2026, Demanda 20, D7; numeração confirmada pelo Renato às 23:09Z): etapa 7 do D6 (candidata corrigida fc5bddd, sol-v14-correcoes.patch), Aprovar e Publicar separados, E7-7 (atalhos da pessoa ficam no Sair) e Sair apaga o armazém sol-d6-armazem. Reversão: bash paineis/reverter.sh v14. */
 /* SOL v14 (20/12/2026, Demanda 20, D7): parecer D5 36fc512 (D-1 a D-5), rascunho ao tocar de novo no mesmo projeto, comparação visual do D6 (etapa 5, ee38cdb) e integridade dos anexos (etapa 6, a5df514). Reversão: paineis/REVERSAO.md. */
 /* SOL v13 (20/12/2026, Demanda 20, D7): modos de visualização (paineis/estudio-modos.js/.css), depois do primeiro teste real da v12. Reversão: git revert do merge. */
 /* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),
@@ -737,12 +740,16 @@ async function desenharAba() {
   if (a === "previa") {
     const tem = E.pedido && E.pedido.etapa === 4;
     d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>
-      <div class="acoes" style="margin-top:12px"><button class="bt l" id="btAj" ${tem ? "" : "disabled"}>Pedir ajuste</button><button class="bt v" id="btAp" ${tem ? "" : "disabled"}>✓ Aprovar e publicar</button></div>`;
-    $("btAj").onclick = () => { $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
-    $("btAp").onclick = aprovarPedido;
+      <div class="acoes" style="margin-top:12px"><button class="bt l" id="btAj" ${tem ? "" : "disabled"}>Pedir ajuste</button><button class="bt v" id="btAprovar" ${tem ? "" : "disabled"}>✓ Aprovar</button><button class="bt l" id="btAp" ${tem ? "" : "disabled"} data-bloqueado="1" aria-describedby="apEstado">Publicar</button></div>
+      <div class="ap-estado" id="apEstado" ${tem ? "" : "hidden"}></div>`;
+    /* Aprovar e Publicar separados (D7): aprovar não publica; publicar só depois da aprovação desta versão e deste conteúdo */
+    $("btAj").onclick = () => { if (window.EstudioAprovacao) EstudioAprovacao.retirar(previaAtual()); desenharEstadoAprovacao(); $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
+    $("btAprovar").onclick = aprovarPrevia;
+    $("btAp").onclick = publicarPedido;
+    desenharEstadoAprovacao();
     if (tem && E.pedido.previa_url) {
       const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
-      fetch(E.pedido.previa_url).then((r) => r.text()).then((h) => { const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+      fetch(E.pedido.previa_url).then((r) => r.text()).then(async (h) => { E.previaSha = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
         .catch(() => { $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
     } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
   }
@@ -778,7 +785,29 @@ async function desenharAba() {
     d.innerHTML = `<div class="card"><h3>Histórico de versões e entregas · ${esc(p.codigo)}</h3>${vs.length ? vs.slice(0, 40).map((v) => { const [c, t] = rot[v.status] || ["", v.status]; return `<div class="ver"><b>${esc(p.codigo)} v${v.v}</b><span>${esc(v.titulo)}</span><span class="selo ${c}">${t}</span></div>`; }).join("") : `<div class="vazio">Ainda sem versões registradas no Estúdio para este projeto.</div>`}</div>`;
   }
 }
-async function aprovarPedido() {
+const previaAtual = () => E.pedido && E.projeto ? { projeto: E.projeto.id, codigo: E.projeto.codigo, pedido: E.pedido.id || "demo", versao: E.pedido.versao, previa_sha256: E.pedido.previa_url ? E.previaSha || null : null } : null;
+function desenharEstadoAprovacao() {
+  const el = $("apEstado"), bt = $("btAp"); if (!el || !bt || !window.EstudioAprovacao) return;
+  const st = EstudioAprovacao.estado(previaAtual());
+  bt.dataset.bloqueado = st.valida ? "0" : "1";   /* continua clicável: sem aprovação, explica o que falta */ bt.classList.toggle("v", st.valida); bt.classList.toggle("l", !st.valida);
+  el.innerHTML = st.valida ? `✓ Aprovada por <b>${esc(st.r.por)}</b> em ${new Date(st.r.em).toLocaleString("pt-BR")} · ainda <b>não publicada</b>. Publicar é outro passo.`
+    : `Ainda não aprovada${st.r ? ` (${esc(st.motivo)})` : ""}. Aprovar não publica; depois da aprovação, o botão Publicar fica disponível.`;
+}
+async function aprovarPrevia() {
+  const p = previaAtual(); if (!p || !window.EstudioAprovacao) return;
+  if (E.pedido.previa_url && !E.previaSha) { aviso("A prévia ainda está carregando. Aprove depois que ela aparecer."); return; }
+  const aj = EstudioAprovacao.ajustesPendentes();
+  if (!confirm(`Aprovar a prévia ${p.codigo} v${p.versao}?${aj ? `\n\nAtenção: há ${aj} ajuste(s) pedido(s) na comparação de versões.` : ""}\n\nAprovar NÃO publica.`)) return;
+  const r = EstudioAprovacao.aprovar(p); if (!r) { aviso("Não consegui registrar a aprovação neste aparelho."); return; }
+  aviso(`Prévia ${p.codigo} v${p.versao} aprovada. Ainda não foi publicada.`); desenharEstadoAprovacao();
+}
+async function publicarPedido() {
+  if (!E.pedido) return;
+  const st = window.EstudioAprovacao ? EstudioAprovacao.estado(previaAtual()) : { valida: false, motivo: "aprovação indisponível" };
+  if (!st.valida) { aviso(`Publicar só depois de aprovar esta prévia (${st.motivo}).`, 6000); const b = $("btAprovar"); if (b) b.focus(); return; }
+  return aprovarPedido();
+}
+async function aprovarPedido() {   /* publica (o Motor chama isso de "aprovar"); só é chamado por publicarPedido, depois da aprovação */
   if (!E.pedido) return;
   if (E.pedido.demo) { E.pedido.etapa = 5; passos(); bolha("motor", `Versão ${E.projeto.codigo} v${E.pedido.versao} publicada (demonstração).`); desenharAba(); return; }
   if (!confirm(`Publicar ${E.projeto.codigo} v${E.pedido.versao} no sistema do cliente?`)) return;

@@ -74,7 +74,7 @@ function png(w, h) {   // tela fictícia: faixa azul no topo, fundo claro
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih.set([8, 6, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ch("IHDR", ih), ch("IDAT", deflateSync(Buffer.concat(linhas))), ch("IEND", Buffer.alloc(0))]);
 }
-const WEBM = "data:audio/webm;codecs=opus;base64," + Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(3000, 9)]).toString("base64");
+const WEBM = "data:audio/webm;codecs=opus;base64," + readFileSync(join(AQUI, "amostras/chrome-mediarecorder.webm")).toString("base64");   // áudio real do MediaRecorder (I-1)
 
 if (!SO_SOL) {
   await caso("A01 marcação real: “mensagem” sem mudança + “anexos” (original, marcada, áudio, texto, projeto/versão), SHA-256 dos bytes", async () => {

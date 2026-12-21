@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: K01 tela do próprio Estúdio abre com leitura; outro sistema no mesmo site abre isolado
+ok 1 - K01 tela do próprio Estúdio abre com leitura; outro sistema no mesmo site abre isolado
+  ---
+  duration_ms: 1.640251
+  type: 'test'
+  ...
+# Subtest: K02 outro site abre isolado; javascript:, data: e http externo são recusados
+ok 2 - K02 outro site abre isolado; javascript:, data: e http externo são recusados
+  ---
+  duration_ms: 0.306643
+  type: 'test'
+  ...
+# Subtest: K03 confiável só por prefixo do Estúdio: caminho parecido não engana
+ok 3 - K03 confiável só por prefixo do Estúdio: caminho parecido não engana
+  ---
+  duration_ms: 0.187151
+  type: 'test'
+  ...
+# Subtest: K04 métodos de captura em ordem, print sempre como reserva
+ok 4 - K04 métodos de captura em ordem, print sempre como reserva
+  ---
+  duration_ms: 0.552264
+  type: 'test'
+  ...
+# Subtest: K05 falhas do navegador viram orientação para importar o print
+ok 5 - K05 falhas do navegador viram orientação para importar o print
+  ---
+  duration_ms: 0.150411
+  type: 'test'
+  ...
+# Subtest: K06 região: normaliza arrasto ao contrário, prende na tela e ignora toque sem querer
+ok 6 - K06 região: normaliza arrasto ao contrário, prende na tela e ignora toque sem querer
+  ---
+  duration_ms: 0.142224
+  type: 'test'
+  ...
+# Subtest: K07 região escalada para os pixels reais (tablet densidade 2)
+ok 7 - K07 região escalada para os pixels reais (tablet densidade 2)
+  ---
+  duration_ms: 0.11102
+  type: 'test'
+  ...
+# Subtest: K08 projeto e versão: página + Estúdio + cadastro concordam → confiável
+ok 8 - K08 projeto e versão: página + Estúdio + cadastro concordam → confiável
+  ---
+  duration_ms: 0.17597
+  type: 'test'
+  ...
+# Subtest: K09 cadastro: vence o endereço mais específico
+ok 9 - K09 cadastro: vence o endereço mais específico
+  ---
+  duration_ms: 0.221702
+  type: 'test'
+  ...
+# Subtest: K10 sem fonte → não identificado; projetos diferentes → divergente; versões diferentes → divergente sem versão
+ok 10 - K10 sem fonte → não identificado; projetos diferentes → divergente; versões diferentes → divergente sem versão
+  ---
+  duration_ms: 0.29359
+  type: 'test'
+  ...
+# Subtest: K11 só o Estúdio informa (sistema isolado): vale, com a fonte dita
+ok 11 - K11 só o Estúdio informa (sistema isolado): vale, com a fonte dita
+  ---
+  duration_ms: 0.100539
+  type: 'test'
+  ...
+# Subtest: K12 navegar × desenhar: voltar a navegar com traços pede decisão
+ok 12 - K12 navegar × desenhar: voltar a navegar com traços pede decisão
+  ---
+  duration_ms: 0.49839
+  type: 'test'
+  ...
+# Subtest: K13 barra sempre inteira dentro da área e grudando na borda
+ok 13 - K13 barra sempre inteira dentro da área e grudando na borda
+  ---
+  duration_ms: 0.122934
+  type: 'test'
+  ...
+# Subtest: K14 pedido completo: imagem, região, áudio, autoria e nunca publica
+ok 14 - K14 pedido completo: imagem, região, áudio, autoria e nunca publica
+  ---
+  duration_ms: 0.323069
+  type: 'test'
+  ...
+# Subtest: K15 pedido recusa: sem autor, vazio, anexo sem hash, tipo trocado, áudio longo, recorte sem original, excesso
+ok 15 - K15 pedido recusa: sem autor, vazio, anexo sem hash, tipo trocado, áudio longo, recorte sem original, excesso
+  ---
+  duration_ms: 26.552965
+  type: 'test'
+  ...
+# Subtest: K16 projeto não confiável exige confirmação da pessoa
+ok 16 - K16 projeto não confiável exige confirmação da pessoa
+  ---
+  duration_ms: 0.580263
+  type: 'test'
+  ...
+# Subtest: K17 traços da tela viram marcações do D6 na escala da imagem (pressão da S Pen preservada)
+ok 17 - K17 traços da tela viram marcações do D6 na escala da imagem (pressão da S Pen preservada)
+  ---
+  duration_ms: 3.75238
+  type: 'test'
+  ...
+# Subtest: K18 equipamento: Dell 2 em 1 (toque + mouse), Galaxy Tab e computador
+ok 18 - K18 equipamento: Dell 2 em 1 (toque + mouse), Galaxy Tab e computador
+  ---
+  duration_ms: 0.19793
+  type: 'test'
+  ...
+# Subtest: K19 palma: toque logo depois da caneta não risca; depois de 2 s volta a riscar
+ok 19 - K19 palma: toque logo depois da caneta não risca; depois de 2 s volta a riscar
+  ---
+  duration_ms: 0.078716
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.809937

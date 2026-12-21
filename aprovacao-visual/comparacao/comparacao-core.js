@@ -7,7 +7,7 @@
  *                  comentários presos a uma região da tela, histórico das correções entre rodadas, registro encadeado.
  *   3. relatório → relatorio() e relatorioHtml(): antes e depois de cada alteração, decisões, comentários e histórico.
  *
- * Reaproveita do D6: Recusa, fnv (registro encadeado) e os papéis (revisor, desenvolvedor, leitura) da marcação (etapas 1–3).
+ * Reaproveita do D6: Recusa, SHA-256 da etapa 6 (registro encadeado com sal; FNV só para abrir comparações antigas) e os papéis (revisor, desenvolvedor, leitura) da marcação (etapas 1–3).
  * Funciona no navegador (script clássico) e no Node (module.exports). Sem rede, sem banco, sem dependências externas.
  * REGRA: aprovar uma alteração NÃO autoriza publicação (publicacao_autorizada: false em tudo).
  */
@@ -16,6 +16,14 @@
   const AC = typeof module === "object" && module.exports ? require("../prototipo/aprovacao-core.js") : raiz.AprovacaoCore;
   if (!AC) throw new Error("comparação precisa de prototipo/aprovacao-core.js carregado antes");
   const { Recusa, fnv } = AC;
+  // C-3 (parecer D5 4761702): a cadeia nova é SHA-256 (não FNV), começa com um sal aleatório gravado no 1º evento
+  // e, ao abrir, o estado (rodadas, decisões, comentários) é conferido contra os eventos do registro.
+  const IA = typeof module === "object" && module.exports ? require("../anexos/integridade-anexos.js") : raiz.IntegridadeAnexosD6;
+  const sha = (t) => { if (!IA) throw new Recusa(503, "comparação precisa de anexos/integridade-anexos.js (SHA-256)"); return IA.sha256Js(new TextEncoder().encode(t)); };
+  function salAleatorio() {
+    const b = new Uint8Array(16), c = raiz.crypto || (typeof require === "function" ? require("crypto").webcrypto : null);
+    c.getRandomValues(b); return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
 
   const FORMATO = "sol.comparacao/1";
   const TIPOS = ["adicionado", "removido", "alterado", "deslocado", "apontada"];
@@ -161,24 +169,70 @@
     if (!s.atual || !s.atual.hash) throw new Recusa(400, "versão atual sem hash");
     s.formato = FORMATO; s.publicacao_autorizada = false;
     s.participantes = s.participantes || {}; s.rodadas = s.rodadas || []; s.comentarios = s.comentarios || []; s.registro = s.registro || [];
+    // comparações antigas (etapa 5, cadeia FNV de 8 dígitos) continuam abrindo; as novas são SHA-256 com sal
+    if (!s.cadeia) s.cadeia = s.registro.length && /^[0-9a-f]{8}$/.test(String(s.registro[0].hash)) ? "fnv" : "sha256";
+    if (s.cadeia === "sha256" && !s.registro.length && !s.sal) s.sal = salAleatorio();
+    const ZERO = s.cadeia === "fnv" ? "0".repeat(8) : "0".repeat(64);
+    const elo = (ant, ev) => { const t = ant + JSON.stringify([ev.n, ev.por, ev.tipo, ev.dados, ev.em]); return s.cadeia === "fnv" ? fnv(t) : sha(t); };
     let relogio = s.relogio ? Date.parse(s.relogio) : null;
     const agora = () => { if (relogio == null) return new Date().toISOString(); relogio += 1000; return new Date(relogio).toISOString(); };
     let seq = s.registro.length + s.comentarios.length + 1;
 
     function registrar(por, tipo, dados) {
-      const ant = s.registro.length ? s.registro[s.registro.length - 1].hash : "0".repeat(8);
+      const ant = s.registro.length ? s.registro[s.registro.length - 1].hash : ZERO;
       const ev = { n: s.registro.length + 1, por, tipo, dados, em: agora(), anterior: ant };
-      ev.hash = fnv(ant + JSON.stringify([ev.n, ev.por, ev.tipo, ev.dados, ev.em]));
+      ev.hash = elo(ant, ev);
       s.registro.push(ev); return ev;
     }
     function conferirCadeia() {
-      let ant = "0".repeat(8);
+      let ant = ZERO;
       for (const ev of s.registro) {
-        const h = fnv(ant + JSON.stringify([ev.n, ev.por, ev.tipo, ev.dados, ev.em]));
-        if (ev.anterior !== ant || ev.hash !== h) return { ok: false, quebra: ev.n };
+        if (!ev || ev.anterior !== ant || ev.hash !== elo(ant, ev)) return { ok: false, quebra: ev ? ev.n : "?" };
         ant = ev.hash;
       }
-      return { ok: true, eventos: s.registro.length };
+      const r = conferirEstado();
+      if (!r.ok) return { ok: false, quebra: r.quebra, motivo: r.motivo, algoritmo: s.cadeia };
+      return { ok: true, eventos: s.registro.length, algoritmo: s.cadeia };
+    }
+    // o estado guardado tem de ser exatamente o que os eventos do registro contam (quem troca só o estado, ou cola o
+    // registro de uma comparação gêmea, é pego aqui)
+    function conferirEstado() {
+      const R = s.registro, falha = (quebra, motivo) => ({ ok: false, quebra, motivo });
+      if (!R.length) return { ok: true };
+      const c0 = R[0];
+      if (c0.tipo !== "comparacao_criada" || !c0.dados || c0.dados.id !== s.id || c0.dados.atual !== s.atual.hash) return falha(1, "o 1º evento não é a criação desta comparação");
+      if (s.cadeia === "sha256" && (!s.sal || c0.dados.sal !== s.sal)) return falha(1, "o sal da comparação não confere com o 1º evento (registro de outra comparação)");
+      const rods = R.filter((e) => e.tipo === "rodada");
+      if (rods.length !== s.rodadas.length) return falha("rodadas", "número de rodadas diferente do registro");
+      for (let i = 0; i < rods.length; i++) {
+        const r = s.rodadas[i], e = rods[i].dados;
+        if (r.n !== i + 1 || e.n !== r.n || e.proposta !== r.proposta.hash) return falha(rods[i].n, "rodada " + (i + 1) + " não confere com o registro");
+      }
+      const dec = R.filter((e) => e.tipo === "decidiu");
+      const contadas = new Set();
+      for (const r of s.rodadas) for (const a of r.alteracoes) {
+        const evs = dec.filter((e) => e.dados.rodada === r.n && e.dados.id === a.id);
+        evs.forEach((e) => contadas.add(e.n));
+        if (evs.length !== (a.decisoes || []).length) return falha("R" + r.n + "/" + a.id, "decisões de " + a.id + " diferentes do registro");
+        for (let k = 0; k < evs.length; k++) {
+          const d = a.decisoes[k], e = evs[k];
+          if (d.por !== e.por || d.decisao !== e.dados.decisao || (d.nota || "") !== (e.dados.nota || "") || d.rodada !== r.n) return falha(e.n, "decisão de " + a.id + " diferente do registro");
+        }
+        const ult = evs[evs.length - 1];
+        const esperado = ult ? (ult.dados.decisao === "aprovar" ? "aprovada" : "ajuste") : null;
+        if (esperado && a.estado !== esperado) return falha("R" + r.n + "/" + a.id, "estado de " + a.id + " diferente da última decisão registrada");
+        if (!esperado && a.estado !== "pendente") {
+          const ant = a.herdada && s.rodadas.find((x) => x.n === a.herdada.rodada), velha = ant && ant.alteracoes.find((x) => x.id === a.herdada.id);
+          if (!(a.estado === "aprovada" && velha && velha.estado === "aprovada" && a.herdada.rodada === r.n - 1)) return falha("R" + r.n + "/" + a.id, a.id + " aprovada sem decisão nem herança válida");
+        }
+      }
+      if (contadas.size !== dec.length) return falha("decisões", "há decisões no registro que não estão no estado");
+      const com = R.filter((e) => e.tipo === "comentou");
+      if (com.length !== s.comentarios.length || s.comentarios.some((c, i) => c.id !== com[i].dados.id || c.autor !== com[i].por || c.rodada !== com[i].dados.rodada))
+        return falha("comentários", "comentários diferentes do registro");
+      const apo = R.filter((e) => e.tipo === "apontou"), apEst = s.rodadas.flatMap((r) => r.alteracoes.filter((a) => a.tipo === "apontada").map((a) => r.n + ":" + a.id));
+      if (apo.map((e) => e.dados.rodada + ":" + e.dados.id).join() !== apEst.join()) return falha("apontadas", "regiões apontadas diferentes do registro");
+      return { ok: true };
     }
     function exigir(u, acao) {
       const papel = s.participantes[u];
@@ -279,7 +333,7 @@
         ultimo_evento: s.registro.length ? s.registro[s.registro.length - 1].hash : null, publicacao_autorizada: false };
     }
     function publicar() { throw new Recusa(423, "aprovação visual não autoriza publicação"); }
-    if (!s.registro.length) registrar(s.criado_por || "sistema", "comparacao_criada", { id: s.id, atual: s.atual.hash });
+    if (!s.registro.length) registrar(s.criado_por || "sistema", "comparacao_criada", s.cadeia === "sha256" ? { id: s.id, atual: s.atual.hash, sal: s.sal } : { id: s.id, atual: s.atual.hash });
     return {
       get estado() { return s; }, rodada, resumo, relatorio, novaRodada, decidir, comentar, apontar, publicar, conferirCadeia,
       pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]),
@@ -288,7 +342,7 @@
   }
   function abrirComparacao(salva) {
     const c = criarComparacao(salva), k = c.conferirCadeia();
-    if (!k.ok) throw new Recusa(422, "registro adulterado no evento " + k.quebra);
+    if (!k.ok) throw new Recusa(422, "registro adulterado no evento " + k.quebra + (k.motivo ? ": " + k.motivo : ""));
     return c;
   }
 
