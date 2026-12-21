@@ -2,49 +2,49 @@ TAP version 13
 # Subtest: A-1 ditado com privacidade do D6: módulo carregado, microfone desligado até a pessoa escolher, sem SpeechRecognition direto
 ok 1 - A-1 ditado com privacidade do D6: módulo carregado, microfone desligado até a pessoa escolher, sem SpeechRecognition direto
   ---
-  duration_ms: 1031.887037
+  duration_ms: 977.716166
   type: 'test'
   ...
 # Subtest: I-1 Sair apaga do aparelho marcações, imagens, áudios, rascunhos e print pendente; as telas do D6 esvaziam e voltam no próximo login
 ok 2 - I-1 Sair apaga do aparelho marcações, imagens, áudios, rascunhos e print pendente; as telas do D6 esvaziam e voltam no próximo login
   ---
-  duration_ms: 5669.796342
+  duration_ms: 5631.414499
   type: 'test'
   ...
 # Subtest: I-2 marcações separadas por usuário E projeto: A não aparece em B e volta ao abrir A de novo
 ok 3 - I-2 marcações separadas por usuário E projeto: A não aparece em B e volta ao abrir A de novo
   ---
-  duration_ms: 7330.403845
+  duration_ms: 7263.387545
   type: 'test'
   ...
 # Subtest: I-3 + D-2 (v14) print que chegou na tela de entrada é descartado na hora: ninguém recebe, nem confirmando; aviso depois do login
 ok 4 - I-3 + D-2 (v14) print que chegou na tela de entrada é descartado na hora: ninguém recebe, nem confirmando; aviso depois do login
   ---
-  duration_ms: 2276.617017
+  duration_ms: 2192.994203
   type: 'test'
   ...
 # Subtest: I-3 print que chegou com a pessoa A no Estúdio nunca vai para B; print velho (mais de 10 min) não vai para ninguém
 ok 5 - I-3 print que chegou com a pessoa A no Estúdio nunca vai para B; print velho (mais de 10 min) não vai para ninguém
   ---
-  duration_ms: 2588.103567
+  duration_ms: 2524.153326
   type: 'test'
   ...
 # Subtest: F-1 o que vem do D6 é RASCUNHO: não aparece como PEDIDO; volta depois de recarregar e de envio que falhou; sai só com a confirmação do Motor
 ok 6 - F-1 o que vem do D6 é RASCUNHO: não aparece como PEDIDO; volta depois de recarregar e de envio que falhou; sai só com a confirmação do Motor
   ---
-  duration_ms: 7433.442867
+  duration_ms: 7290.328795
   type: 'test'
   ...
 # Subtest: F-2 captura no Estúdio começa com o projeto real; no endereço oficial, as telas do D6 sozinhas não mostram dados de exemplo
 ok 7 - F-2 captura no Estúdio começa com o projeto real; no endereço oficial, as telas do D6 sozinhas não mostram dados de exemplo
   ---
-  duration_ms: 3342.643047
+  duration_ms: 3202.205364
   type: 'test'
   ...
 # Subtest: R-1 reversão: o desligador tira o service worker e o cache de prints; o script de reversão só mostra os passos sem --executar
 ok 8 - R-1 reversão: o desligador tira o service worker e o cache de prints; o script de reversão só mostra os passos sem --executar
   ---
-  duration_ms: 2888.980524
+  duration_ms: 2855.800276
   type: 'test'
   ...
 1..8
@@ -55,4 +55,4 @@ ok 8 - R-1 reversão: o desligador tira o service worker e o cache de prints; o 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 32939.797913
+# duration_ms 32243.945855

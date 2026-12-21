@@ -1,0 +1,104 @@
+/* D5 · componente "Hoje" (proposta de usabilidade sobre a SOL v15). Só vale com body.ed-ativo. Usa as variáveis do Estúdio. */
+body.ed-ativo .ed-hoje{position:relative}
+.ed-hoje .ed-n,.ed-barra .ed-n{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff8a00;color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
+.ed-hoje .ed-n[hidden],.ed-barra .ed-n[hidden]{display:none}
+
+/* faixa de pendências acima da conversa */
+.ed-faixa{display:flex;align-items:center;gap:8px;width:100%;padding:9px 58px 9px 18px;background:var(--claro);border-bottom:1px solid var(--borda);color:var(--marinho);font-size:14px;text-align:left}
+.ed-faixa b{font-weight:700}
+.ed-faixa span{margin-left:auto;color:var(--azul);font-weight:700}
+.ed-faixa.alerta{background:var(--ambarf);color:#6b4100}
+.ed-faixa:hover{filter:brightness(.98)}
+
+/* para quem vai */
+.ed-destino{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 8px;border-bottom:1px dashed var(--borda);margin-bottom:6px}
+.ed-destino .ed-rot{font-size:12.5px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.04em}
+.ed-destino button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--borda);background:#fff;color:var(--texto);font-weight:600;font-size:13.5px}
+.ed-destino button small{font-weight:500;color:var(--cinza);font-size:12px}
+.ed-destino button.at{border-color:var(--azul);background:#eaf1ff;color:var(--azul2)}
+.ed-destino button.at[data-d="joana"]{border-color:#f59e0b;background:#fff7ed;color:#9a3412}
+.ed-destino button:disabled{opacity:.45;cursor:not-allowed}
+.ed-destino .ed-nota{font-size:12px;color:var(--cinza2)}
+
+/* estado do canal da Joana e aviso do Motor pago (v2) */
+.ed-estado{flex:1 1 100%;grid-column:1/-1;font-size:12.5px;line-height:1.4}
+.ed-estado:empty{display:none}
+.ed-canal{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.ed-canal i{width:9px;height:9px;border-radius:50%;flex:none;align-self:center;background:var(--cinza2)}
+.ed-canal b{font-weight:700;color:var(--texto)}
+.ed-canal small{color:var(--cinza);font-size:12px}
+.ed-canal.ed-automatico i{background:var(--verde);box-shadow:0 0 6px rgba(17,137,75,.5)}
+.ed-canal.ed-manual i{background:var(--ambar)}
+.ed-canal.ed-indisponivel i{background:var(--verm)}
+.ed-canal.ed-indisponivel b{color:var(--verm)}
+.ed-canal.ed-desconhecido i{background:transparent;border:2px solid var(--cinza2);box-sizing:border-box}
+.ed-motor{display:block;background:var(--ambarf);color:#6b4100;border-radius:10px;padding:7px 10px}
+.ed-bloco .ed-canal{background:var(--claro);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.ed-envios{margin:4px 0 6px}
+.ed-leg{display:block;font-size:12px;color:var(--cinza2);margin:6px 0 2px}
+.ed-envio{padding:7px 0;border-top:1px solid var(--claro)}
+.ed-envio b{font-size:13.5px;color:var(--texto)}
+.ed-passos{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ed-passo{font-size:12px;padding:2px 8px;border-radius:8px;background:#eef1f7;color:var(--cinza)}
+.ed-passo.ok{background:var(--verdef);color:var(--verde)}
+.ed-evid{align-items:center;margin:2px 0 4px}.ed-evid .ed-leg{margin:0 2px 0 0}
+.ed-hist{font-size:12px;color:var(--cinza);background:#f6f7fb;border-left:3px solid var(--cinza2);border-radius:6px;padding:5px 8px;margin:4px 0}
+
+/* central do dia */
+.ed-central{position:fixed;inset:0;z-index:90}
+.ed-central[hidden]{display:none}
+.ed-fundo{position:absolute;inset:0;background:rgba(6,20,51,.32)}
+.ed-gaveta{position:absolute;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--fundo);box-shadow:-12px 0 34px rgba(6,20,51,.22);display:flex;flex-direction:column}
+.ed-gaveta header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(90deg,var(--noite),var(--marinho));color:#fff}
+.ed-gaveta h2{font-size:18px}
+.ed-sub{font-size:13px;opacity:.85}
+.ed-x{margin-left:auto;width:40px;height:40px;border-radius:20px;color:#fff;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.ed-corpo{flex:1;overflow:auto;padding:12px 14px 24px}
+.ed-bloco{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.ed-bloco h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--marinho);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ed-q{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+.ed-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--claro)}
+.ed-item:first-of-type{border-top:0}
+.ed-item .ed-tx{flex:1;min-width:0}
+.ed-item b{display:block;font-size:14.5px;color:var(--texto)}
+.ed-item small{display:block;font-size:13px;color:var(--cinza);margin-top:2px;overflow-wrap:anywhere}
+.ed-item small i{color:var(--cinza2);font-style:normal}
+.ed-item.alerta b{color:var(--verm)}
+.ed-item.ok b::before{content:"✓ ";color:var(--verde)}
+.ed-item .bt{white-space:nowrap}
+.ed-vazio{font-size:13.5px;color:var(--cinza2);padding:4px 0}
+.ed-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.ed-linha small{font-size:12px;color:var(--cinza2)}
+
+/* barra inferior: só no celular */
+.ed-barra{display:none}
+@media (max-width:760px){
+  body.ed-ativo .app{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
+  body.ed-ativo .devp{bottom:60px!important}
+  .ed-barra{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:60px;z-index:80;background:#fff;border-top:1px solid var(--borda);padding-bottom:env(safe-area-inset-bottom)}
+  .ed-barra button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--cinza);position:relative}
+  .ed-barra button svg{width:22px;height:22px}
+  .ed-barra .ed-n{position:absolute;top:5px;left:calc(50% + 6px)}
+  .ed-gaveta{width:100vw;bottom:60px}
+  body.ed-ativo .tbtn.ed-hoje{display:none}
+  body.ed-ativo .busca,body.ed-ativo .busca input{min-width:0}
+  .ed-faixa{padding:8px 12px;font-size:13.5px}
+  .ed-destino{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px}
+  .ed-destino .ed-nota{display:none}
+  .ed-destino button{justify-content:center;padding:0 8px;min-width:0}
+  .ed-destino button small{display:none}
+  .ed-destino button[data-d="motor"] small{display:inline}
+  .ed-item{flex-wrap:wrap}.ed-item .ed-ac{width:100%}.ed-item .bt{width:100%;justify-content:center}
+}
+/* Galaxy Tab, celular e S Pen: alvos de toque de 44 px */
+@media (pointer:coarse){
+  body.ed-ativo .ferr{width:44px;height:44px}
+  body.ed-ativo .enviar{min-height:44px}
+  .ed-destino button{height:44px;border-radius:22px;padding:0 16px;font-size:14.5px}
+  .ed-item .bt{min-height:44px}
+  body.ed-ativo .tbtn.ed-hoje{height:40px}
+}
+/* celular de 390 px: a barra de cima da v15 precisa de 396 px e a página inteira fica ~1,5% reduzida (achado U-7); 4 px de folga resolvem */
+@media (max-width:420px){body.ed-ativo .top{gap:4px}}
+/* tablet em pé (761–1024 px): "Hoje" só com ícone e número, para a barra de cima caber (o avatar não é empurrado) */
+@media (max-width:1024px){body.ed-ativo .tbtn.ed-hoje .txt{display:none}body.ed-ativo .tbtn.ed-hoje{padding:0 10px}}

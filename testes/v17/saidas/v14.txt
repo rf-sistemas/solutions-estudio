@@ -1,0 +1,29 @@
+/tmp/wt-v17/testes/v14/saidas/d6-anexos-e2e.txt:saida: 0
+/tmp/wt-v17/testes/v14/saidas/d6-anexos.txt:# pass 12
+/tmp/wt-v17/testes/v14/saidas/d6-anexos.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-aprovacao.txt:# pass 24
+/tmp/wt-v17/testes/v14/saidas/d6-aprovacao.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-captura-e2e.txt:saida: 0
+/tmp/wt-v17/testes/v14/saidas/d6-captura.txt:# pass 19
+/tmp/wt-v17/testes/v14/saidas/d6-captura.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-comparacao-e2e.txt:saida: 0
+/tmp/wt-v17/testes/v14/saidas/d6-comparacao.txt:# pass 21
+/tmp/wt-v17/testes/v14/saidas/d6-comparacao.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-ditado-e2e.txt:saida: 0
+/tmp/wt-v17/testes/v14/saidas/d6-ditado.txt:# pass 12
+/tmp/wt-v17/testes/v14/saidas/d6-ditado.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-integracao.txt:# pass 8
+/tmp/wt-v17/testes/v14/saidas/d6-integracao.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/d6-tela-e2e.txt:saida: 0
+/tmp/wt-v17/testes/v14/saidas/sol-conta.txt:# pass 29
+/tmp/wt-v17/testes/v14/saidas/sol-conta.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/sol-integracao.txt:# pass 7
+/tmp/wt-v17/testes/v14/saidas/sol-integracao.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/sol-modos.txt:# pass 10
+/tmp/wt-v17/testes/v14/saidas/sol-modos.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/sol-paineis.txt:# pass 15
+/tmp/wt-v17/testes/v14/saidas/sol-paineis.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/sol-parecer.txt:# pass 8
+/tmp/wt-v17/testes/v14/saidas/sol-parecer.txt:# fail 0
+/tmp/wt-v17/testes/v14/saidas/sol-v14.txt:# pass 10
+/tmp/wt-v17/testes/v14/saidas/sol-v14.txt:# fail 0

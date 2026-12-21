@@ -101,7 +101,12 @@ async function pagina(u = "ana") {
   if (ligado) await p.waitForFunction(() => window.SolCanalJoana && SolCanalJoana.decidir({ ia: "auto", projeto: "teste", token: "x" }), null, { timeout: 20000 });
   return { p, ctx, erros };
 }
-const escrever = async (p, t, ia = "joana") => { await p.evaluate((ia) => { E.ia = ia; }, ia); await p.fill("#txt", t); await p.click("#btEnv"); };
+// v17: com a Central Hoje do D5 a Joana é o destino padrão; o Motor só vale por escolha explícita da pessoa (botão "Motor pago")
+const escrever = async (p, t, ia = "joana") => {
+  const comHoje = await p.evaluate(() => !!window.EstudioDia && EstudioDia.estado().ligado);
+  if (ia === "motor" && comHoje) { await p.waitForSelector('#edDestino [data-d="motor"]'); await p.click('#edDestino [data-d="motor"]'); }
+  else await p.evaluate((ia) => { E.ia = ia; }, ia);
+  await p.fill("#txt", t); await p.click("#btEnv"); };
 const nPedidos = async () => Number(b.run("select count(*) from estudio_joana.pedidos", false));
 
 test("J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM", { skip: pular }, async () => {
@@ -228,6 +233,22 @@ test("J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho
   const r = await p.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), k);
   assert.ok(r, "o rascunho que não estava na caixa sumiu");
   assert.deepEqual(r.itens.map((i) => i.id), ["b"], "o rascunho enviado à Joana continuou pendente (voltaria à caixa e seria enviado de novo)");
+  assert.equal(chamadas.motor.length, 0, "nada ao Motor");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("J-15 v17 (Central Hoje do D5) lê a rota real do D4 v4: o pedido aparece com o protocolo DEM e o estado nunca é 'automático' sem evidência", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = [];
+  const { p, ctx, erros } = await pagina();
+  assert.equal(await p.evaluate(() => EstudioDia.estado().destino), "joana", "Joana não é o destino padrão para quem está no teste");
+  await escrever(p, "Pedido para conferir a Central Hoje.");
+  await p.waitForFunction(() => /protocolo DEM-\d{8}-[0-9A-Z]{8}/.test(document.getElementById("fio").textContent), null, { timeout: 15000 });
+  const prot = (await p.textContent("#fio")).match(/DEM-\d{8}-[0-9A-Z]{8}/g).pop();
+  const r = await p.evaluate(async () => { await new Promise((ok) => setTimeout(ok, 26000)); const d = await EstudioDia.atualizar(); return d && d.canal; });
+  assert.ok(r, "a Central não leu o canal");
+  assert.notEqual(r.estado, "indisponivel", "rota do D4 v4 não respondeu: " + r.motivo);
+  assert.notEqual(r.estado, "automatico", "marcou automático sem assinatura, agenda e funcionamento");
+  assert.ok(r.pedidos.some((x) => x.protocolo === prot), "o pedido " + prot + " não apareceu na Central");
   assert.equal(chamadas.motor.length, 0, "nada ao Motor");
   assert.deepEqual(erros, []); await ctx.close();
 });

@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
+ok 1 - A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
+  ---
+  duration_ms: 2.822933
+  type: 'test'
+  ...
+# Subtest: A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
+ok 2 - A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
+  ---
+  duration_ms: 1.84134
+  type: 'test'
+  ...
+# Subtest: A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
+ok 3 - A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
+  ---
+  duration_ms: 0.479125
+  type: 'test'
+  ...
+# Subtest: A04 progresso por demanda = concluídas ÷ (total − canceladas)
+ok 4 - A04 progresso por demanda = concluídas ÷ (total − canceladas)
+  ---
+  duration_ms: 1.308796
+  type: 'test'
+  ...
+# Subtest: A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
+ok 5 - A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
+  ---
+  duration_ms: 0.66769
+  type: 'test'
+  ...
+# Subtest: A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
+ok 6 - A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
+  ---
+  duration_ms: 0.254817
+  type: 'test'
+  ...
+# Subtest: A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
+ok 7 - A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
+  ---
+  duration_ms: 0.496074
+  type: 'test'
+  ...
+# Subtest: A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
+ok 8 - A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
+  ---
+  duration_ms: 0.351843
+  type: 'test'
+  ...
+# Subtest: A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
+ok 9 - A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
+  ---
+  duration_ms: 1.618662
+  type: 'test'
+  ...
+# Subtest: A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
+ok 10 - A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
+  ---
+  duration_ms: 0.341078
+  type: 'test'
+  ...
+# Subtest: A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
+ok 11 - A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
+  ---
+  duration_ms: 0.209801
+  type: 'test'
+  ...
+# Subtest: A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
+ok 12 - A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
+  ---
+  duration_ms: 0.279323
+  type: 'test'
+  ...
+# Subtest: A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
+ok 13 - A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
+  ---
+  duration_ms: 0.235464
+  type: 'test'
+  ...
+# Subtest: A13 resumo geral bate com os cartões
+ok 14 - A13 resumo geral bate com os cartões
+  ---
+  duration_ms: 0.176724
+  type: 'test'
+  ...
+# Subtest: A14 limpar: cifra, tokens longos, cabeçalho e tamanho
+ok 15 - A14 limpar: cifra, tokens longos, cabeçalho e tamanho
+  ---
+  duration_ms: 0.086024
+  type: 'test'
+  ...
+# Subtest: A15 duração e horário da Bahia
+ok 16 - A15 duração e horário da Bahia
+  ---
+  duration_ms: 17.151951
+  type: 'test'
+  ...
+# Subtest: A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
+ok 17 - A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
+  ---
+  duration_ms: 0.42524
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.439145

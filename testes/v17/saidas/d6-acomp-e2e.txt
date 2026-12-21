@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: E-galaxy-tab-paisagem: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+ok 1 - E-galaxy-tab-paisagem: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+  ---
+  duration_ms: 932.680134
+  type: 'test'
+  ...
+# Subtest: E-galaxy-tab-retrato: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+ok 2 - E-galaxy-tab-retrato: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+  ---
+  duration_ms: 401.155125
+  type: 'test'
+  ...
+# Subtest: E-dell-notebook: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+ok 3 - E-dell-notebook: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+  ---
+  duration_ms: 434.268933
+  type: 'test'
+  ...
+# Subtest: E-dell-tablet: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+ok 4 - E-dell-tablet: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+  ---
+  duration_ms: 419.354648
+  type: 'test'
+  ...
+# Subtest: E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
+ok 5 - E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
+  ---
+  duration_ms: 3507.378566
+  type: 'test'
+  ...
+# Subtest: E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
+ok 6 - E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
+  ---
+  duration_ms: 2190.046037
+  type: 'test'
+  ...
+# Subtest: E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
+ok 7 - E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
+  ---
+  duration_ms: 1143.094964
+  type: 'test'
+  ...
+# Subtest: E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
+ok 8 - E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
+  ---
+  duration_ms: 1146.474506
+  type: 'test'
+  ...
+# Subtest: E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
+ok 9 - E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
+  ---
+  duration_ms: 2108.909087
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12681.29011

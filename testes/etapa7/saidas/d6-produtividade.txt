@@ -2,55 +2,55 @@ TAP version 13
 # Subtest: Q01 atalhos: padrão = os que já existiam + os novos; letra/algarismo, sem repetir, sem tecla reservada; vazio permitido
 ok 1 - Q01 atalhos: padrão = os que já existiam + os novos; letra/algarismo, sem repetir, sem tecla reservada; vazio permitido
   ---
-  duration_ms: 1.33155
+  duration_ms: 1.26334
   type: 'test'
   ...
 # Subtest: Q02 palma: caneta encostada/pairando, janela depois da caneta e contato largo são palma; dedo normal e mouse passam
 ok 2 - Q02 palma: caneta encostada/pairando, janela depois da caneta e contato largo são palma; dedo normal e mouse passam
   ---
-  duration_ms: 0.887362
+  duration_ms: 0.7219
   type: 'test'
   ...
 # Subtest: Q03 gestos: toque rápido com 2 dedos = desfazer, 3 = refazer; demorado, mexido ou 1 dedo = nada
 ok 3 - Q03 gestos: toque rápido com 2 dedos = desfazer, 3 = refazer; demorado, mexido ou 1 dedo = nada
   ---
-  duration_ms: 0.452824
+  duration_ms: 0.321464
   type: 'test'
   ...
 # Subtest: Q04 navegação e enquadramento: dá a volta nos dois sentidos; a observação fica no centro, sem passar de 4×
 ok 4 - Q04 navegação e enquadramento: dá a volta nos dois sentidos; a observação fica no centro, sem passar de 4×
   ---
-  duration_ms: 0.235946
+  duration_ms: 0.215204
   type: 'test'
   ...
 # Subtest: Q05 lupa: fica acima e à esquerda do ponto (a mão não cobre) e vira quando não cabe; mostra 1/3 da área (3×)
 ok 5 - Q05 lupa: fica acima e à esquerda do ponto (a mão não cobre) e vira quando não cabe; mostra 1/3 da área (3×)
   ---
-  duration_ms: 0.175516
+  duration_ms: 0.142248
   type: 'test'
   ...
 # Subtest: Q06 anotação presa à marcação: texto e/ou áudio; permissões; marcação inexistente; registrada na cadeia
 ok 6 - Q06 anotação presa à marcação: texto e/ou áudio; permissões; marcação inexistente; registrada na cadeia
   ---
-  duration_ms: 26.43487
+  duration_ms: 21.95629
   type: 'test'
   ...
 # Subtest: Q07 observações numeradas na ordem das marcações; numeração refeita ao desfazer/apagar sem perder a anotação
 ok 7 - Q07 observações numeradas na ordem das marcações; numeração refeita ao desfazer/apagar sem perder a anotação
   ---
-  duration_ms: 1.052574
+  duration_ms: 0.950778
   type: 'test'
   ...
 # Subtest: Q08 compatível com o que já existe: revisão salva antes da etapa 7 abre (sem anotações) e o pacote leva as anotações (áudio como ref sem imagens)
 ok 8 - Q08 compatível com o que já existe: revisão salva antes da etapa 7 abre (sem anotações) e o pacote leva as anotações (áudio como ref sem imagens)
   ---
-  duration_ms: 8.911587
+  duration_ms: 4.638319
   type: 'test'
   ...
 # Subtest: Q09 relatório consolidado: conteúdo escapado, sem script, só imagens/áudios em data URL, nunca autoriza publicação
 ok 9 - Q09 relatório consolidado: conteúdo escapado, sem script, só imagens/áudios em data URL, nunca autoriza publicação
   ---
-  duration_ms: 14.425732
+  duration_ms: 12.287761
   type: 'test'
   ...
 1..9
@@ -61,4 +61,4 @@ ok 9 - Q09 relatório consolidado: conteúdo escapado, sem script, só imagens/�
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 118.20131
+# duration_ms 93.614387
