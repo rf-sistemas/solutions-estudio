@@ -67,3 +67,23 @@ test("P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (
   assert.equal(m.via, "leitura da rota"); assert.equal(m.primeiro_trecho_ms, null); assert.ok(m.resposta_visivel_ms >= 8000 && m.resposta_visivel_ms < 11000, JSON.stringify(m));
   assert.deepEqual(erros, []); await ctx.close();
 });
+
+// ajuste visual (Joana/Renato, 21/12 20:59Z)
+test("V-01 registro automático oculto (continua no fio); cabeçalho sem protocolo (guardado na bolha); Joana em azul-claro; Renato em azul-escuro; cronômetro mantido", async () => {
+  const { p, ctx, erros } = await pagina("rapida");
+  await p.waitForSelector(".ejr-medida", { timeout: 8000 });
+  const r = await p.evaluate(() => {
+    const reg = [...document.querySelectorAll("#fio .m")].find((m) => /Registrado para a Joana com o protocolo DEM-/.test(m.textContent));
+    const j = [...document.querySelectorAll("#fio .m.joana")].pop(), c = [...document.querySelectorAll("#fio .m.c")].pop();
+    return { regExiste: !!reg, regVisivel: !!reg && reg.getBoundingClientRect().height > 0, q: j.querySelector(".q").innerText.trim(), prot: j.dataset.protocolo, id: j.dataset.joanaId,
+      fundoJoana: getComputedStyle(j).backgroundColor, fundoRenato: getComputedStyle(c).backgroundColor, medida: !!j.querySelector(".ejr-medida"),
+      cartao: (document.querySelector(".ec-cartao .ec-rot") || {}).dataset?.estado };
+  });
+  assert.equal(r.regExiste, true); assert.equal(r.regVisivel, false);
+  assert.ok(/^JOANA · COORDENAÇÃO/.test(r.q) && !/DEM-/.test(r.q), r.q);
+  assert.match(r.prot, /^DEM-/); assert.match(r.id, /^DEM-\d{8}-[0-9A-Z]{8}#\d+$/);
+  assert.equal(r.fundoJoana, "rgb(234, 243, 255)");
+  const [R, G, B] = r.fundoRenato.match(/\d+/g).map(Number); assert.ok(R < 60 && G < 80 && B > 70 && B > R, "Renato deixou de ser azul-escuro: " + r.fundoRenato);
+  assert.equal(r.medida, true); assert.equal(r.cartao, "concluida");
+  assert.deepEqual(erros, []); await ctx.close();
+});

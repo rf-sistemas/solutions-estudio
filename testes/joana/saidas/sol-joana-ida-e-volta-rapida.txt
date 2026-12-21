@@ -2,127 +2,127 @@ TAP version 13
 # Subtest: J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)
 ok 1 - J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)
   ---
-  duration_ms: 332.367223
+  duration_ms: 384.65771
   type: 'test'
   ...
 # Subtest: J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM
 ok 2 - J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM
   ---
-  duration_ms: 1245.59879
+  duration_ms: 1261.935499
   type: 'test'
   ...
 # Subtest: J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o Motor não é chamado
 ok 3 - J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o Motor não é chamado
   ---
-  duration_ms: 662.471462
+  duration_ms: 634.207491
   type: 'test'
   ...
 # Subtest: J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder
 ok 4 - J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder
   ---
-  duration_ms: 65.831492
+  duration_ms: 67.420897
   type: 'test'
   ...
-# Subtest: J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não vai ao Motor nem à caixa de texto
-ok 5 - J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não vai ao Motor nem à caixa de texto
+# Subtest: J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · COORDENAÇÃO (protocolo guardado na bolha, fora do cabeçalho); não vai ao Motor nem à caixa de texto
+ok 5 - J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · COORDENAÇÃO (protocolo guardado na bolha, fora do cabeçalho); não vai ao Motor nem à caixa de texto
   ---
-  duration_ms: 2162.526106
+  duration_ms: 2141.994136
   type: 'test'
   ...
 # Subtest: J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta UMA vez
 ok 6 - J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta UMA vez
   ---
-  duration_ms: 1313.023059
+  duration_ms: 1439.599817
   type: 'test'
   ...
 # Subtest: J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)
 ok 7 - J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)
   ---
-  duration_ms: 1231.717513
+  duration_ms: 1369.49325
   type: 'test'
   ...
 # Subtest: J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
 ok 8 - J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
   ---
-  duration_ms: 1569.875661
+  duration_ms: 1608.19006
   type: 'test'
   ...
 # Subtest: J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana
 ok 9 - J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana
   ---
-  duration_ms: 926.045561
+  duration_ms: 1125.542424
   type: 'test'
   ...
 # Subtest: J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa
 ok 10 - J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa
   ---
-  duration_ms: 1739.666003
+  duration_ms: 1734.112673
   type: 'test'
   ...
 # Subtest: J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)
 ok 11 - J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)
   ---
-  duration_ms: 1197.685719
+  duration_ms: 1219.077338
   type: 'test'
   ...
 # Subtest: J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal
 ok 12 - J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal
   ---
-  duration_ms: 1261.466439
+  duration_ms: 1265.036071
   type: 'test'
   ...
 # Subtest: J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado
 ok 13 - J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado
   ---
-  duration_ms: 1465.682436
+  duration_ms: 1679.124603
   type: 'test'
   ...
 # Subtest: J-15 v17 (Central Hoje do D5) lê a rota real do D4 v4: o pedido aparece com o protocolo DEM e o estado nunca é 'automático' sem evidência
 ok 14 - J-15 v17 (Central Hoje do D5) lê a rota real do D4 v4: o pedido aparece com o protocolo DEM e o estado nunca é 'automático' sem evidência
   ---
-  duration_ms: 27734.093294
+  duration_ms: 27817.08042
   type: 'test'
   ...
 # Subtest: J-12 como vai ao ar: encaixe LIGADO (data-ligado="1") e só para renato.couto
 ok 15 - J-12 como vai ao ar: encaixe LIGADO (data-ligado="1") e só para renato.couto
   ---
-  duration_ms: 0.966563
+  duration_ms: 0.829061
   type: 'test'
   ...
 # Subtest: J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal
 ok 16 - J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal
   ---
-  duration_ms: 1238.16388
+  duration_ms: 1204.305831
   type: 'test'
   ...
 # Subtest: JR-01 o SDK do Realtime é o mesmo do conta.js (versão travada e integridade) e a tabela é a do contrato do D1
 ok 17 - JR-01 o SDK do Realtime é o mesmo do conta.js (versão travada e integridade) e a tabela é a do contrato do D1
   ---
-  duration_ms: 44.655616
+  duration_ms: 45.692588
   type: 'test'
   ...
 # Subtest: JR-02 trechos pelo Realtime aparecem progressivamente; a linha FINAL não é resposta; a resposta definitiva (D4) fecha e a medição fica na tela
 ok 18 - JR-02 trechos pelo Realtime aparecem progressivamente; a linha FINAL não é resposta; a resposta definitiva (D4) fecha e a medição fica na tela
   ---
-  duration_ms: 5437.93471
+  duration_ms: 6235.833485
   type: 'test'
   ...
 # Subtest: JR-03 sem linha do D1 (Joana integral desligada) nada é inventado; linha com erro vira falha; Sair apaga as medições
 ok 19 - JR-03 sem linha do D1 (Joana integral desligada) nada é inventado; linha com erro vira falha; Sair apaga as medições
   ---
-  duration_ms: 3443.192991
+  duration_ms: 3623.221514
   type: 'test'
   ...
 # Subtest: JR-04 nova mensagem no MESMO protocolo, sem linha do Realtime: resposta completa na tela em poucos segundos; cartão, bolha e medição ligados ao protocolo E à sequência
 ok 20 - JR-04 nova mensagem no MESMO protocolo, sem linha do Realtime: resposta completa na tela em poucos segundos; cartão, bolha e medição ligados ao protocolo E à sequência
   ---
-  duration_ms: 5964.211194
+  duration_ms: 6498.94637
   type: 'test'
   ...
 # Subtest: JR-05 continuidade COM anexo no mesmo protocolo: a imagem chega com o mesmo SHA-256 na MESMA DEM, o cartão acompanha a nova mensagem e a resposta aparece dentro da meta
 ok 21 - JR-05 continuidade COM anexo no mesmo protocolo: a imagem chega com o mesmo SHA-256 na MESMA DEM, o cartão acompanha a nova mensagem e a resposta aparece dentro da meta
   ---
-  duration_ms: 3402.906372
+  duration_ms: 3821.359383
   type: 'test'
   ...
 1..21
@@ -133,4 +133,4 @@ ok 21 - JR-05 continuidade COM anexo no mesmo protocolo: a imagem chega com o me
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 62584.614352
+# duration_ms 65328.434065

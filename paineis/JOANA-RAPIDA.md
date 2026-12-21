@@ -100,3 +100,16 @@ Teste real do Renato no TST, DEM-20261221-FPQS6ZSW: a mensagem seq 17 foi gravad
 - **Testes:** JR-04 (duas mensagens seguidas no mesmo protocolo, sem linha do Realtime) e JR-05 (continuidade com anexo de imagem: mesmo SHA-256 na mesma DEM).
   - Os dois passam com a correção.
   - Os dois falham na versão publicada b5d3d7d: a resposta não aparece em 8 s.
+
+## Ajuste visual (pedido em 21/12 às 20:59Z, no mesmo ramo)
+1. A mensagem automática "Registrado para a Joana com o protocolo …" fica oculta (`.m.registro-joana`, sem altura na tela). Ela continua no fio, porque a conversa e a medição dependem dela. O envio aparece no cartão ("Mensagem enviada").
+2. O cabeçalho das respostas mostra só "JOANA · COORDENAÇÃO".
+   - O protocolo fica guardado na bolha: `data-protocolo` e `data-joana-id = DEM#seq`.
+   - Também fica num `<span class="prot" hidden>` do cabeçalho, para quem lê o texto da conversa. O U-09 do D5 depende disso.
+3. As mensagens da Joana ficam com fundo azul-claro (#eaf3ff, borda #bfdbfe, título #1d4ed8).
+4. As mensagens do Renato continuam em azul-escuro, sem nenhuma mudança.
+5. A comunicação rápida e o cronômetro foram preservados: a linha "Neste aparelho…" continua, assim como o tempo do cartão.
+
+O cartão de estado do D5 continua mostrando o protocolo. Ele não é o cabeçalho da resposta.
+
+Teste: V-01 em testes/joana-rapida/previa.test.mjs.

@@ -121,7 +121,7 @@ body.apr .m{font-size:17px}
 .m.s{background:#f1f5fc;border-bottom-left-radius:4px}
 .m .q{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--azul);margin-bottom:4px;display:flex;align-items:center;gap:6px;white-space:normal}
 .m .q img{height:16px}
-.m.c .q{color:#9cc0ff}.m.joana{background:#fff7ed;border:1px solid #fed7aa}.m.joana .q{color:#9a3412}
+.m.c .q{color:#9cc0ff}.m.joana{background:#eaf3ff;border:1px solid #bfdbfe}.m.joana .q{color:#1d4ed8}.m.registro-joana{display:none}
 .m.pensa{color:var(--cinza);font-style:italic}
 .m .cop{position:absolute;top:6px;right:6px;opacity:0;padding:4px;border-radius:6px;color:var(--cinza)}
 .m.c .cop{color:#cfe0ff}
@@ -634,9 +634,10 @@ function bolha(de, texto, o = {}) {
   const fio = $("fio"); fio.querySelector(".vazio")?.remove();
   const d = document.createElement("div");
   d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
-  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "joana" ? `<div class="q">JOANA · COORDENAÇÃO${o.rota ? " · " + esc(o.rota) : ""}</div>` : de === "iap" ? `<div class="q"><img src="../marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="../marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "joana" ? `<div class="q">JOANA · COORDENAÇÃO${o.rota ? `<span class="prot" hidden> · ${esc(o.rota)}</span>` : ""}</div>` : de === "iap" ? `<div class="q"><img src="../marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="../marca/simbolo.png" alt="">SOLUTIONS</div>`;
   const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
   d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
+  if (de === "joana" && o.rota) d.dataset.protocolo = o.rota;   // ajuste visual 21/12: o protocolo sai do cabeçalho visível (fica oculto nele e na bolha)
   d.querySelector(".cop").onclick = () => copiar(texto);
   d.querySelectorAll("[data-anexo]").forEach((x) => (x.onclick = () => verAnexo(Number(x.dataset.anexo))));
   fio.appendChild(d); $("msgs").scrollTop = 1e9; return d;
@@ -730,7 +731,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
   const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`); }
+  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
   else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
   $("btEnv").disabled = false;
 }

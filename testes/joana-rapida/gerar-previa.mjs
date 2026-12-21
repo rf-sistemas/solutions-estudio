@@ -82,7 +82,7 @@ const SIM = String.raw`
     const prot = "DEM-20261221-PREV" + String(++n).padStart(4, "0");
     pedidos[prot] = { projeto: E.projeto.id, t0: Date.now(), cen: cenario, texto: t };
     bolha("cliente", t); document.getElementById("txt").value = "";
-    bolha("motor", "Registrado para a Joana com o protocolo " + prot + ". Ela responde por aqui; nada foi enviado ao Motor.");
+    bolha("motor", "Registrado para a Joana com o protocolo " + prot + ". Ela responde por aqui; nada foi enviado ao Motor.", { cls: "registro-joana" });   // como o index.html (oculta)
   }
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#btEnv")) enviar(e); }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && e.target && e.target.id === "txt") enviar(e); }, true);
