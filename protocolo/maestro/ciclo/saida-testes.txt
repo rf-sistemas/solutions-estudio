@@ -1,0 +1,13 @@
+ok 1 - CT-1 linhaEntrega monta o padrão e recusa campo inválido (não conserta)
+ok 2 - CT-2 conferirConclusao: cada caso do corpus no código certo; sem escopo falha fechado
+ok 3 - CT-3 Maestro reconhece a ENTREGA válida: demanda entregue, auditoria aberta e sugerida ao auditor (nunca ao autor)
+ok 4 - CT-4 Maestro NÃO reconhece conclusão fora do padrão: demanda em decisão com o código do erro, sem reatribuir nem abrir auditoria
+ok 5 - CT-5 ciclo completo: etapas na ordem, correção, aprovação independente, decisão do Renato, encerrada e idempotente
+ok 6 - CT-6 encerramento só com aprovação independente + decisão do Renato sobre a MESMA referência e o MESMO commit
+ok 7 - CT-7 conciliação REAL: as 14 conclusões sem ENTREGA conciliadas por evidência do git; histórico intocado
+ok 8 - CT-8 visão conciliada: só com aceite (Joana/Renato) e mesmo commit; o D4 passa a reconhecer a entrega antiga
+ok 9 - CT-9 conciliação recusa o que não comprova (sintético): ramo de outra ordem, commit fora do ramo, sem citação, sha curto ambíguo
+ok 10 - CT-10 paridade SQL × JS da trava ENTREGA (PG16 local descartável; nada no HML)
+# pass 10
+# fail 0
+# skipped 0

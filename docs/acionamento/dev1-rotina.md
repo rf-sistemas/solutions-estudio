@@ -45,6 +45,7 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
        registre `impedimento` "repositório <nome> fora do ambiente da rotina" e pare;
      - siga o critério de pronto escrito na ordem; rode os testes que existirem para o que mudou;
      - `conclusao` só com o ramo e o commit COMPLETO (40 caracteres) já no GitHub (`git ls-remote origin entrega/...` igual ao seu `HEAD`), a lista de arquivos alterados e o resultado dos testes;
+     - **obrigatório (Maestro fase 3, 21/12):** a conclusão de ordem `executar` termina com UMA linha, sozinha, exatamente assim: `ENTREGA: repo=<dono/nome> ramo=<ramo> commit=<sha de 40 hexadecimais minúsculos>` (ex.: `ENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/ord-20261221-xxxxxxxx commit=<40 hex>`). Sem ela, ou com ela malformada, o Maestro deixa a demanda em decisão e a auditoria não é aberta (`protocolo/maestro/ciclo/entrega.mjs`, regras E-1 a E-5);
      - se o push do ramo for recusado ou o critério de pronto não for atingido: `impedimento` dizendo exatamente o que falta — nunca uma conclusão parcial;
      - publicar, implantar e aprovar continuam só do Renato, depois da auditoria do D3.
 5. Limites, sempre:

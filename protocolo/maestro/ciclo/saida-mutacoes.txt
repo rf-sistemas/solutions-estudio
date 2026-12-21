@@ -1,0 +1,25 @@
+# contraprova fase 3: cada regra desligada; a linha precisa listar ao menos um teste que falhou
+== E-1 aceita conclusão sem a linha: CT-2 CT-4 CT-7 CT-8 CT-9 CT-10 
+== E-2 aceita duas entregas diferentes: CT-2 CT-4 CT-10 
+== E-3 ignora linha malformada: CT-2 CT-4 CT-10 
+== E-3 aceita espaço não ASCII (NBSP): CT-2 CT-4 CT-10 
+== E-4 aceita repositório fora do escopo: CT-2 CT-4 CT-10 
+== E-4 sem escopo não falha fechado: CT-2 
+== E-5 aceita ramo protegido: CT-2 CT-4 CT-10 
+== Maestro volta ao leitor simples (sem as conferências): CT-4 
+== conclusão inválida não fica em decisão: CT-4 
+== F-1 encerra sem aprovação independente: CT-6 
+== F-2 aceita decisão de outra referência: CT-6 
+== F-3 aceita decisão sobre outro commit: CT-6 
+== encerra com rejeição: CT-6 
+== aceita decisão de quem não é o Renato: CT-6 
+== C-6 aceita ramo de outra ordem: CT-9 
+== C-5 aceita commit fora do ramo: CT-9 
+== C-2 aceita sha curto ambíguo: CT-9 
+== C-7 aceita autoria do D3: CT-9 
+== visão usa aceite sem conferir commit e quem aceitou: CT-8 
+== visão altera o painel original: CT-8 
+== proposta se passa por ENTREGA original: CT-7 
+== SQL E-2 desligada (paridade): CT-10 
+== SQL E-3 desligada (paridade): CT-10 
+== SQL E-5 desligada (paridade): CT-10 

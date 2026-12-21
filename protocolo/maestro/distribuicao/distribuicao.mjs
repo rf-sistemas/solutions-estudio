@@ -52,11 +52,17 @@ export function distribuir(rt, dep, agora = new Date()) {
   const demandas = (rt.demandas || []).map((x) => ({ ...x })), andamento = [], impedimentos = [];
   // 2. entregas recebidas
   for (const c of rt.conclusoes || []) {
-    const ent = dep.lerEntrega(c.detalhe), dm = demandas.find((x) => x.tarefa === c.tarefa && x.finalidade === c.finalidade);
+    const dm = demandas.find((x) => x.tarefa === c.tarefa && x.finalidade === c.finalidade);
     if (!dm) continue;
-    if (!ent) {   // não reatribui por conta própria: a demanda espera a decisão da Joana (aceitar, pedir a linha ENTREGA ou reabrir)
-      dm.situacao = "em_decisao"; andamento.push({ demanda: dm.id, situacao: "em_decisao", por: c.para, motivo: "concluída sem a linha ENTREGA" });
-      impedimentos.push({ tipo: "conclusao_sem_entrega", quem: c.para, demanda: dm.id, motivo: `conclusão de ${c.para} sem a linha ENTREGA: repo= ramo= commit= — a demanda fica em decisão (não é reatribuída)`, para: "joana" }); continue; }
+    // fase 3: com dep.conferirConclusao (protocolo/maestro/ciclo/entrega.mjs) a linha também é conferida (uma só, escopo, ramo isolado);
+    // conclusão de auditoria não leva ENTREGA (o parecer segue o ciclo do D4)
+    const conf = dm.tipo !== "executar" ? { ok: true, entrega: null, erros: [] }
+      : dep.conferirConclusao ? dep.conferirConclusao(c.detalhe, dep, { escopo: rt.escopo })
+      : ((e) => ({ ok: !!e, entrega: e, erros: e ? [] : ["sem a linha ENTREGA"] }))(dep.lerEntrega(c.detalhe));
+    const ent = conf.entrega;
+    if (!conf.ok) {   // não reatribui por conta própria: a demanda espera a decisão da Joana (aceitar, pedir a linha ENTREGA ou reabrir)
+      dm.situacao = "em_decisao"; andamento.push({ demanda: dm.id, situacao: "em_decisao", por: c.para, motivo: "conclusão fora do padrão ENTREGA: " + conf.erros.join("; ") });
+      impedimentos.push({ tipo: "conclusao_sem_entrega", quem: c.para, demanda: dm.id, motivo: `conclusão de ${c.para} sem a linha ENTREGA válida (${conf.erros.join("; ")}) — a demanda fica em decisão (não é reatribuída)`, para: "joana" }); continue; }
     if (dm.tipo === "executar") {
       dm.situacao = "entregue"; dm.entrega = ent;
       andamento.push({ demanda: dm.id, situacao: "entregue", por: c.para, entrega: `${ent.repo}@${ent.commit.slice(0, 7)} (${ent.ramo})` });
