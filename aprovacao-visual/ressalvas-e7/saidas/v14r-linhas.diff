@@ -1,0 +1,24 @@
+diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
+index 1b6f90f..fcb57b4 100644
+--- a/aprovacao-visual/prototipo/index.html
++++ b/aprovacao-visual/prototipo/index.html
+@@ -293,6 +293,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+ <div class="veu" id="veu"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+ <div class="aviso" id="aviso" role="status"></div>
+ 
++<script src="../ressalvas-e7/reversao-v14.js"></script>   <!-- R-01 do D5: só na reversão da etapa 7 -->
+ <script src="aprovacao-core.js"></script>
+ <script src="../anexos/integridade-anexos.js"></script>   <!-- etapa 6: SHA-256 dos bytes e pacote conjunto de anexos -->
+ <script src="dados-ficticios.js"></script>
+diff --git a/index.html b/index.html
+index 6700908..56f0743 100644
+--- a/index.html
++++ b/index.html
+@@ -277,6 +277,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="paineis/estudio-modos.js"></script>   <!-- SOL v13 (D7): Estúdio completo · 30/70 · sistema em tela cheia · janela independente -->
+ <script src="paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+ <script src="aprovacao-visual/anexos/integridade-anexos.js"></script>   <!-- Demanda 20 etapa 6 (D6): anexos com SHA-256 dos bytes, sem descarte silencioso -->
++<script src="aprovacao-visual/ressalvas-e7/reversao-v14.js"></script>   <!-- R-01 do D5: só na reversão da etapa 7 (imagens grandes e sobras da etapa 7 no aparelho) -->
+ <script src="paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
+ <script src="paineis/estudio-avisos.js"></script>   <!-- SOL v14 D-5 (D7): avisos acima da caixa de texto, sem cobrir controles -->
+ <script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->

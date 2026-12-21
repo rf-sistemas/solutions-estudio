@@ -1,0 +1,39 @@
+d6-anexos-e2e.txt:saida: 1
+d6-anexos.txt:# fail 0
+d6-anexos.txt:# pass 4
+d6-aprovacao.txt:# fail 0
+d6-aprovacao.txt:# pass 24
+d6-captura-e2e.txt:saida: 0
+d6-captura.txt:# fail 0
+d6-captura.txt:# pass 19
+d6-comparacao-e2e.txt:saida: 0
+d6-comparacao.txt:# fail 0
+d6-comparacao.txt:# pass 21
+d6-correcoes-e2e.txt:saida: 0
+d6-correcoes.txt:# fail 0
+d6-correcoes.txt:# pass 17
+d6-ditado-e2e.txt:saida: 0
+d6-ditado.txt:# fail 0
+d6-ditado.txt:# pass 12
+d6-integracao.txt:# fail 0
+d6-integracao.txt:# pass 4
+d6-produtividade-e2e.txt:saida: 0
+d6-produtividade-sol.txt:# fail 0
+d6-produtividade-sol.txt:# pass 6
+d6-produtividade.txt:# fail 0
+d6-produtividade.txt:# pass 9
+d6-tela-e2e.txt:saida: 0
+sol-conta.txt:# fail 1
+sol-conta.txt:# pass 0
+sol-integracao.txt:# fail 0
+sol-integracao.txt:# pass 7
+sol-modos.txt:# fail 1
+sol-modos.txt:# pass 9
+sol-paineis.txt:# fail 0
+sol-paineis.txt:# pass 14
+sol-parecer.txt:# fail 0
+sol-parecer.txt:# pass 8
+sol-preparacao.txt:# fail 0
+sol-preparacao.txt:# pass 6
+sol-v14.txt:# fail 0
+sol-v14.txt:# pass 10

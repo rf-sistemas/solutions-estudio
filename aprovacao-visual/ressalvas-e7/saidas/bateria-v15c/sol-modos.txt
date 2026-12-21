@@ -1,0 +1,109 @@
+TAP version 13
+# Subtest: M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
+ok 1 - M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
+  ---
+  duration_ms: 1627.31127
+  type: 'test'
+  ...
+# Subtest: M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
+ok 2 - M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
+  ---
+  duration_ms: 3387.824921
+  type: 'test'
+  ...
+# Subtest: M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
+ok 3 - M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
+  ---
+  duration_ms: 2649.652224
+  type: 'test'
+  ...
+# Subtest: M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
+ok 4 - M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
+  ---
+  duration_ms: 2908.732778
+  type: 'test'
+  ...
+# Subtest: M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
+ok 5 - M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
+  ---
+  duration_ms: 3638.051027
+  type: 'test'
+  ...
+# Subtest: M-06 memória por usuário e por aparelho (tipo de tela e orientação)
+ok 6 - M-06 memória por usuário e por aparelho (tipo de tela e orientação)
+  ---
+  duration_ms: 4378.459587
+  type: 'test'
+  ...
+# Subtest: M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
+ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
+  ---
+  duration_ms: 1514.970441
+  type: 'test'
+  ...
+# fatal: path 'aprovacao-visual/ressalvas-e7/LEIA-ME.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/LEIA-ME.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/reversao-v14.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/reversao-v14.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch' exists on disk, but not in 'fc5bddd'
+# Subtest: M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+not ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+  ---
+  duration_ms: 10179.338032
+  type: 'test'
+  location: '/tmp/ressalvas-e7.61En/v15c/testes/modos/modos.test.mjs:182:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    arquivos do D6 alterados fora do combinado
+    + actual - expected
+    
+    + [
+    +   'aprovacao-visual/ressalvas-e7/LEIA-ME.md',
+    +   'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh',
+    +   'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs',
+    +   'aprovacao-visual/ressalvas-e7/reversao-v14.js',
+    +   'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'aprovacao-visual/ressalvas-e7/LEIA-ME.md'
+    1: 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh'
+    2: 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs'
+    3: 'aprovacao-visual/ressalvas-e7/reversao-v14.js'
+    4: 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/ressalvas-e7.61En/v15c/testes/modos/modos.test.mjs:205:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
+ok 9 - M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
+  ---
+  duration_ms: 3773.35436
+  type: 'test'
+  ...
+# Subtest: M-10 desligar() devolve a tela como era, sem recarregar
+ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
+  ---
+  duration_ms: 1538.212437
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36008.306204

@@ -1,0 +1,115 @@
+TAP version 13
+# P-04 queda de rede {"e0":"sha","aprovada":"0","depois":{"bloqueado":"0","sha":"5fdf57af16833a95545ee8f4089abd2afe7b533de270cc8bf2100c76c6ea4dd6","area":"Não consegui abrir a prévia.","estado":"✓ Aprovada por usuario.a em 21/12/2026, 02:53:53 · ainda não publicada. Publicar"},"aviso":"Prévia AAA v4 aprovada. Ainda não foi publicada.","publicou":1,"erros":[]}
+# Subtest: P-04 queda de rede ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
+not ok 1 - P-04 queda de rede ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
+  ---
+  duration_ms: 5798.742577
+  type: 'test'
+  location: '/home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:95:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    sem prévia conferida, sem SHA-256
+    + actual - expected
+    
+    + '5fdf57af16833a95545ee8f4089abd2afe7b533de270cc8bf2100c76c6ea4dd6'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: '5fdf57af16833a95545ee8f4089abd2afe7b533de270cc8bf2100c76c6ea4dd6'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:104:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# P-04 servidor 503 {"e0":"sha","aprovada":"0","depois":{"bloqueado":"1","sha":"fdeeb95c9a157b368d0b92905b71a2cbe1e2b5d63f02c0bba04e23cc613ff024","area":"","estado":"Ainda não aprovada (o conteúdo da prévia mudou depois da aprovação). Aprovar não"},"aviso":"Publicar só depois de aprovar esta prévia (o conteúdo da prévia mudou depois da aprovação)","publicou":0,"erros":[]}
+# Subtest: P-04 servidor 503 ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
+not ok 2 - P-04 servidor 503 ao recarregar a prévia depois de aprovar: o SHA-256 antigo não vale e Publicar NÃO chama o Motor
+  ---
+  duration_ms: 5314.947828
+  type: 'test'
+  location: '/home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:95:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    sem prévia conferida, sem SHA-256
+    + actual - expected
+    
+    + 'fdeeb95c9a157b368d0b92905b71a2cbe1e2b5d63f02c0bba04e23cc613ff024'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'fdeeb95c9a157b368d0b92905b71a2cbe1e2b5d63f02c0bba04e23cc613ff024'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:104:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# P-04 igual {"bloqueado":"0","publicou":1,"dialogos":2}
+# Subtest: P-04 sem regressão: recarga normal com o MESMO conteúdo mantém a aprovação; Publicar chama o Motor 1 vez
+ok 3 - P-04 sem regressão: recarga normal com o MESMO conteúdo mantém a aprovação; Publicar chama o Motor 1 vez
+  ---
+  duration_ms: 5303.210352
+  type: 'test'
+  ...
+# P-04 corrida {"meio":"1","fim":"0","area":"","publicou":1}
+# Subtest: P-04 corrida: resposta ANTIGA (aprovada) chegando depois da nova (diferente) não revalida a aprovação
+not ok 4 - P-04 corrida: resposta ANTIGA (aprovada) chegando depois da nova (diferente) não revalida a aprovação
+  ---
+  duration_ms: 7289.390941
+  type: 'test'
+  location: '/home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:117:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a resposta antiga não volta a liberar Publicar
+    
+    '0' !== '1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '1'
+  actual: '0'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:127:45)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# P-04 carregando {"sha":"b57165746d2ad61216664be52127516004cb949ea2f87bcb3b7a9257a0fd8e5c","aviso":"Prévia AAA v4 aprovada. Ainda não foi publicada."}
+# Subtest: P-04 Aprovar enquanto a prévia carrega continua recusado (sem SHA-256 não aprova)
+not ok 5 - P-04 Aprovar enquanto a prévia carrega continua recusado (sem SHA-256 não aprova)
+  ---
+  duration_ms: 6180.128595
+  type: 'test'
+  location: '/home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'b57165746d2ad61216664be52127516004cb949ea2f87bcb3b7a9257a0fd8e5c'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'b57165746d2ad61216664be52127516004cb949ea2f87bcb3b7a9257a0fd8e5c'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/solutions-estudio/aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs:134:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 1
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30439.083751

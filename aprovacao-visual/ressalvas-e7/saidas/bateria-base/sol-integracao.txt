@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: I-01 SOL v15 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)
+ok 1 - I-01 SOL v15 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)
+  ---
+  duration_ms: 1414.07339
+  type: 'test'
+  ...
+# Subtest: I-02 abas e etapas nunca cortadas: computador, tablet (toque) e prévia no mínimo
+ok 2 - I-02 abas e etapas nunca cortadas: computador, tablet (toque) e prévia no mínimo
+  ---
+  duration_ms: 2803.009688
+  type: 'test'
+  ...
+# Subtest: I-03 modo Estúdio com login: D6 e captura usam a pessoa e o projeto reais, sem dados fictícios
+ok 3 - I-03 modo Estúdio com login: D6 e captura usam a pessoa e o projeto reais, sem dados fictícios
+  ---
+  duration_ms: 3082.776722
+  type: 'test'
+  ...
+# Subtest: I-04 modo demonstração e D6 isolado continuam como o D6 entregou (exemplos só fora do login)
+ok 4 - I-04 modo demonstração e D6 isolado continuam como o D6 entregou (exemplos só fora do login)
+  ---
+  duration_ms: 1365.590139
+  type: 'test'
+  ...
+# Subtest: I-05 arrastar (caneta e dedo), maximizar e ocultar não recarregam a marcação nem a captura
+ok 5 - I-05 arrastar (caneta e dedo), maximizar e ocultar não recarregam a marcação nem a captura
+  ---
+  duration_ms: 2696.530042
+  type: 'test'
+  ...
+# Subtest: I-06 Compartilhar do Android: o service worker recebe o print e a captura abre com ele depois do login
+ok 6 - I-06 Compartilhar do Android: o service worker recebe o print e a captura abre com ele depois do login
+  ---
+  duration_ms: 1942.466618
+  type: 'test'
+  ...
+# Subtest: I-07 login, senha e conta preservados: a tela de entrada aparece sem sessão e nada do D6 abre antes
+ok 7 - I-07 login, senha e conta preservados: a tela de entrada aparece sem sessão e nada do D6 abre antes
+  ---
+  duration_ms: 281.127488
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14039.309343

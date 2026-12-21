@@ -1,0 +1,7 @@
+ aprovacao-visual/prototipo/index.html            |   1 +
+ aprovacao-visual/ressalvas-e7/reversao-v14.js    | 122 +++++++++++++++++++++++
+ index.html                                       |   1 +
+ joana-estudio-d4/assinatura/assinar-estudio.html |  51 ++++++++++
+ joana-estudio-d4/assinatura/assinar-estudio.mjs  |  62 ++++++++++++
+ joana-estudio-d4/assinatura/corpos.mjs           |  49 +++++++++
+ 6 files changed, 286 insertions(+)
