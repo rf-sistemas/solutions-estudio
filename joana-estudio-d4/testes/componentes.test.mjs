@@ -232,7 +232,8 @@ const zf = new Proxy({}, { get: () => (..._a) => zf });
 test("M01 ferramentas da Joana: leitura com leitor joana; só responder/encaminhar escrevem; resposta repetida = mesmo idem", async () => {
   const regs = [], chamadas = [];
   ferramentasJoanaEstudio((nome, _d, _s, fn, escrita = false) => regs.push({ nome, fn, escrita }), zf, async (op, p) => { chamadas.push({ op, p }); return { status: 200, itens: [] }; });
-  assert.deepEqual(regs.map((r) => [r.nome, r.escrita]), [["estudio_caixa", false], ["estudio_pedido", false], ["estudio_responder", true], ["estudio_anexo", false]]);
+  assert.deepEqual(regs.map((r) => [r.nome, r.escrita]), [["estudio_caixa", false], ["estudio_pedido", false], ["estudio_responder", true], ["estudio_anexo", false],
+    ["estudio_recebimento", true], ["estudio_tratar", true], ["estudio_recebimento_situacao", false], ["estudio_tempos", false]]);   // v5.2: recebimento/1
   await regs[1].fn({ protocolo: PROT }); assert.deepEqual(chamadas.at(-1), { op: "conversa", p: { protocolo: PROT, leitor: "joana" } });
   await regs[2].fn({ protocolo: PROT, texto: "Recebido." }); await regs[2].fn({ protocolo: PROT, texto: " Recebido. " });
   assert.equal(chamadas.at(-1).p.idem, chamadas.at(-2).p.idem); assert.match(chamadas.at(-1).p.idem, /^jna-[0-9a-f]{24}$/);

@@ -214,7 +214,7 @@ test("V01 evolução v4 → v5.1: nada da v4 muda (mesma foto das tabelas, cadei
   const passo2 = psql(`-d ${db} -At -v ON_ERROR_STOP=1 -f -`, readFileSync(join(D4DIR, "evolucao-v4-v5/02-conferir-depois-v5.sql"), "utf8"));
   assert.match(passo2, /continua estudio_joana\/4.*\|t/); assert.match(passo2, /C-2 presente\|t/); assert.match(passo2, /cadeia de eventos íntegra\|t/);
   assert.equal(b.rpc("conferir_cadeia").ok, true);
-  assert.deepEqual(b.rpc("versao"), { status: 200, contrato: "estudio_joana/4", aprovacoes: "estudio_joana.aprovacoes/1" });
+  assert.deepEqual(b.rpc("versao"), { status: 200, contrato: "estudio_joana/4", aprovacoes: "estudio_joana.aprovacoes/1", recebimento: "estudio_joana.recebimento/1" });
   const c = b.rpc("conversa", { protocolo: dadosV4.r.protocolo, solicitante: CARLA });
   assert.deepEqual(c.eventos.filter((e) => e.tipo === "resposta_joana").map((e) => e.texto), ["Resposta da Joana ainda na v4", "Resposta pelo responder da v4"]);
   psql(`-d ${db} -q -1 -v ON_ERROR_STOP=1 -f -`, SQL_ATUAL);   // reaplicar não muda nada
@@ -242,7 +242,7 @@ test("V03 volta v5.1 → v4 sem perder dado: a porta volta a ser a da v4 (byte a
   psql(`-d ${db} -q -1 -v ON_ERROR_STOP=1 -f -`, volta);
   assert.deepEqual(b.rpc("versao"), { status: 200, contrato: "estudio_joana/4" });
   assert.equal(foto(b), antes); assert.equal(b.run("select count(*) from estudio_joana.aprovacoes_visuais", false), nAp);
-  assert.equal(b.run("select count(*) from pg_proc where pronamespace = 'estudio_joana'::regnamespace and proname in ('guarda_maestro_visual','_revisor_valido','_cadeia_aprovacoes','_login_joana','_comentario_da_joana')", false), "0");
+  assert.equal(b.run("select count(*) from pg_proc where pronamespace = 'estudio_joana'::regnamespace and proname in ('guarda_maestro_visual','_revisor_valido','_cadeia_aprovacoes','_login_joana','_comentario_da_joana','_recebimento_evento','_recebimento_protegido','_item_recebimento','_tipo_entrada')", false), "0");
   assert.equal(b.run("select md5(prosrc) from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure", false),
     novoBanco("v4puro", SQL_V4, { fixture: false }).b.run("select md5(prosrc) from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure", false));
   assert.equal(reg(b).status, 201);                                                                       // a v4 segue atendendo

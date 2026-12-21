@@ -1,5 +1,8 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.1 (etapa 8), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.2 (etapa 8 + recebimento automático), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
+-- v5.2 (recebimento automático, estudio_joana.recebimento/1): caixa por mensagem (sem cursor), reserva do recebedor, reentrega depois de
+--   queda, resposta ligada à mensagem (responde_a: reentrega não duplica), situação recebida/respondida/pendente, tempos, reserva do
+--   encaminhamento (uma tarefa por pedido). Contrato do canal estudio_joana/4 inalterado (Motor intocado).
 -- v5.1 (conferência do 4040970): CV-2 só o login próprio da Joana (mcp_acessos.papel = 'joana') responde/encaminha e só os comentários dela
 --   (mcp_log) aparecem ao solicitante; I-1 só o service_role executa a porta, conferência no fim ABORTA se sobrar permissão (psql -1);
 --   I-2 cadeia, idem e trava do C-2 por (projeto, revisão, demanda). Evolução da v4 implantada: evolucao-v4-v5/ROTEIRO-V5.md.
@@ -223,6 +226,33 @@ create table if not exists estudio_joana.aprovacoes_visuais (
   unique (projeto, revisao, demanda, anterior),
   unique (projeto, revisao, demanda, idem));
 
+-- v5.2 · RECEBIMENTO AUTOMÁTICO (estudio_joana.recebimento/1), para o recebimento automático da Joana (D1). Uma linha por mensagem ou
+-- aviso que chega à Joana, criada pelo gatilho dos eventos (não depende de cursor: nada se perde se dois eventos gravam fora de ordem).
+-- Situação: pendente (nunca entregue) → recebida (entregue ao recebedor, sem resposta) → respondida | tratada. A reserva (reservado_ate)
+-- impede dois recebedores de tratar a mesma mensagem; vencida a reserva, ela volta a ser entregue (recuperação depois de queda).
+-- Tempos: disponivel_em (chegou ao servidor), primeira_entrega (o recebedor pegou), respondido_em/tratado_em.
+create table if not exists estudio_joana.recebimento (
+  evento bigint primary key references estudio_joana.eventos(seq),
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  tipo text not null,
+  exige_resposta boolean not null,
+  disponivel_em timestamptz not null,
+  situacao text not null default 'pendente' check (situacao in ('pendente','respondida','tratada')),
+  entregas int not null default 0 check (entregas >= 0),
+  primeira_entrega timestamptz, ultima_entrega timestamptz,
+  reservado_por text check (reservado_por ~ '^[a-z0-9][a-z0-9._-]{0,39}$'), reservado_ate timestamptz,
+  respondido_em timestamptz, resposta bigint references estudio_joana.eventos(seq),
+  tratado_em timestamptz, tratado_por text, motivo text check (length(motivo) <= 500), tarefa text,
+  check ((situacao = 'respondida') = (respondido_em is not null and resposta is not null)),
+  check ((situacao = 'tratada') = (tratado_em is not null)));
+create index if not exists recebimento_pendentes on estudio_joana.recebimento (situacao, evento) where situacao = 'pendente';
+create index if not exists recebimento_protocolo on estudio_joana.recebimento (protocolo, evento);
+-- v5.2 · item 5: um encaminhamento por vez para cada pedido (dois recebedores, ou uma reentrega, não criam duas tarefas)
+create table if not exists estudio_joana.reservas_encaminhamento (
+  protocolo text primary key references estudio_joana.pedidos(protocolo),
+  chave text not null check (chave ~ '^[a-z0-9-]{8,64}$'),
+  em timestamptz not null default clock_timestamp());
+
 -- A-16: marcas d'água da sincronização incremental (com sobreposição de 10 min; tudo é idempotente pela fonte)
 create table if not exists estudio_joana.marcas (chave text primary key, valor timestamptz not null);
 
@@ -241,6 +271,8 @@ alter table estudio_joana.acessos enable row level security;
 alter table estudio_joana.ciencias enable row level security;
 alter table estudio_joana.revisores_visuais enable row level security;
 alter table estudio_joana.aprovacoes_visuais enable row level security;
+alter table estudio_joana.recebimento enable row level security;
+alter table estudio_joana.reservas_encaminhamento enable row level security;
 revoke all on all tables in schema estudio_joana from public, anon, authenticated;
 
 create or replace function estudio_joana._imutavel() returns trigger language plpgsql as $$
@@ -483,6 +515,67 @@ begin
 exception when others then return jsonb_build_object('ok', false, 'quebra', cur);
 end $$;
 
+-- v5.2 · recebimento/1: o que entra na caixa da Joana. Mensagem do solicitante exige RESPOSTA; os avisos (impedimento, vínculo recusado,
+-- aprovado, aprovação visual) exigem só TRATAMENTO. Uma resposta da Joana (responder OU comentar_demanda importado) responde todas as
+-- mensagens pendentes daquele pedido que vieram antes dela — é o fio da conversa.
+create or replace function estudio_joana._tipo_entrada(t text) returns text language sql immutable as $$
+  select case when t in ('pedido','mensagem_solicitante','correcao_solicitada') then 'resposta'
+              when t in ('impedimento','vinculo_recusado','aprovado','aprovacao_visual') then 'tratamento' end $$;
+create or replace function estudio_joana._recebimento_evento() returns trigger language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+begin
+  if estudio_joana._tipo_entrada(new.tipo) is not null then
+    insert into estudio_joana.recebimento (evento, protocolo, tipo, exige_resposta, disponivel_em)
+      values (new.seq, new.protocolo, new.tipo, estudio_joana._tipo_entrada(new.tipo) = 'resposta', new.em) on conflict (evento) do nothing;
+  elsif new.tipo = 'resposta_joana' then
+    update estudio_joana.recebimento set situacao = 'respondida', respondido_em = new.em, resposta = new.seq, reservado_por = null, reservado_ate = null
+     where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq;
+  end if;
+  return null;
+end $$;
+drop trigger if exists eventos_recebimento on estudio_joana.eventos;
+create trigger eventos_recebimento after insert on estudio_joana.eventos for each row execute function estudio_joana._recebimento_evento();
+-- a linha do recebimento não volta atrás: o evento, o pedido, o tipo e a hora de chegada nunca mudam; respondida/tratada não reabre
+create or replace function estudio_joana._recebimento_protegido() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'recebimento: não se apaga (evento %)', old.evento; end if;
+  if new.evento <> old.evento or new.protocolo <> old.protocolo or new.tipo <> old.tipo or new.exige_resposta <> old.exige_resposta
+     or new.disponivel_em <> old.disponivel_em or new.primeira_entrega is distinct from coalesce(old.primeira_entrega, new.primeira_entrega)
+     or new.entregas < old.entregas then raise exception 'recebimento: campo de origem não muda (evento %)', old.evento; end if;
+  if old.situacao <> 'pendente' and (new.situacao <> old.situacao or new.resposta is distinct from old.resposta or new.respondido_em is distinct from old.respondido_em
+     or new.tratado_em is distinct from old.tratado_em) then raise exception 'recebimento: % não reabre (evento %)', old.situacao, old.evento; end if;
+  return new;
+end $$;
+drop trigger if exists recebimento_protegido on estudio_joana.recebimento;
+create trigger recebimento_protegido before update or delete on estudio_joana.recebimento for each row execute function estudio_joana._recebimento_protegido();
+-- carga inicial (sobre a v4/v5.1 já com dados): mensagem já seguida de resposta = respondida; aviso antigo = tratado (anterior ao
+-- recebimento/1); mensagem antiga SEM resposta fica pendente (é exatamente o que a Joana ainda deve)
+insert into estudio_joana.recebimento (evento, protocolo, tipo, exige_resposta, disponivel_em, situacao, respondido_em, resposta, tratado_em, tratado_por, motivo)
+select e.seq, e.protocolo, e.tipo, estudio_joana._tipo_entrada(e.tipo) = 'resposta', e.em,
+       case when estudio_joana._tipo_entrada(e.tipo) = 'resposta' then case when r.seq is null then 'pendente' else 'respondida' end else 'tratada' end,
+       case when estudio_joana._tipo_entrada(e.tipo) = 'resposta' then r.em end, case when estudio_joana._tipo_entrada(e.tipo) = 'resposta' then r.seq end,
+       case when estudio_joana._tipo_entrada(e.tipo) = 'tratamento' then e.em end, case when estudio_joana._tipo_entrada(e.tipo) = 'tratamento' then 'carga' end,
+       case when estudio_joana._tipo_entrada(e.tipo) = 'tratamento' then 'anterior ao recebimento/1' end
+  from estudio_joana.eventos e
+  left join lateral (select x.seq, x.em from estudio_joana.eventos x where x.protocolo = e.protocolo and x.tipo = 'resposta_joana' and x.seq > e.seq order by x.seq limit 1) r on true
+ where estudio_joana._tipo_entrada(e.tipo) is not null
+on conflict (evento) do nothing;
+
+-- o item como o recebedor o vê: a mensagem, o pedido e o CONTEXTO (as últimas 30 falas da conversa, visão integral da Joana)
+create or replace function estudio_joana._item_recebimento(rc estudio_joana.recebimento) returns jsonb
+language sql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+  select jsonb_build_object('evento', rc.evento, 'protocolo', rc.protocolo, 'tipo', rc.tipo, 'exige', case when rc.exige_resposta then 'resposta' else 'tratamento' end,
+    'situacao', case when rc.situacao = 'pendente' and rc.entregas > 0 then 'recebida' else rc.situacao end, 'entregas', rc.entregas, 'reentrega', rc.entregas > 1,
+    'disponivel_em', rc.disponivel_em, 'primeira_entrega', rc.primeira_entrega, 'reservado_ate', rc.reservado_ate,
+    'idem_resposta', 'jna-' || left(estudio_joana._sha('estudio_joana.recebimento/1 resposta ' || rc.evento), 24),
+    'mensagem', (select estudio_joana._para_tela(e) from estudio_joana.eventos e where e.seq = rc.evento),
+    'pedido', (select jsonb_strip_nulls(jsonb_build_object('projeto', x.projeto, 'demanda', x.demanda, 'solicitante_nome', x.solicitante_nome,
+                 'demanda_visual', x.demanda_visual, 'revisao_visual', x.revisao_visual, 'situacao', estudio_joana._situacao(x.protocolo),
+                 'tarefas', (select jsonb_agg(en.tarefa order by en.em) from estudio_joana.encaminhamentos en where en.protocolo = x.protocolo)))
+               from estudio_joana.pedidos x where x.protocolo = rc.protocolo),
+    'contexto', (select coalesce(jsonb_agg(estudio_joana._para_tela(z) order by z.seq), '[]'::jsonb)
+                   from (select * from estudio_joana.eventos e where e.protocolo = rc.protocolo and e.seq <= greatest(rc.evento, coalesce(rc.resposta, 0))
+                         order by e.seq desc limit 30) z)) $$;
+
 -- traz para o pedido o que aconteceu fora; idempotente pela fonte; a hora de origem vem da origem
 create or replace function estudio_joana._sincronizar(p_protocolo text) returns int
 language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
@@ -660,7 +753,7 @@ language plpgsql security definer set search_path = estudio_joana, public, pg_te
 declare
   pd estudio_joana.pedidos; pj record; sha text; prot text; dem bigint; nome text; tit text; x jsonb; dia text; n int; ult text; m jsonb;
   au estudio_joana.autorizacoes_motor; ds bigint; tp text; s bigint; exp timestamptz; v_usos int; r record; ca text[];
-  av estudio_joana.aprovacoes_visuais; ev jsonb; vm text; ve text; nt text; pap text;
+  av estudio_joana.aprovacoes_visuais; ev jsonb; vm text; ve text; nt text; pap text; rc estudio_joana.recebimento; ids bigint[];
 begin
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('status', 400, 'erro', 'parâmetros devem ser um objeto'); end if;
 
@@ -819,6 +912,19 @@ begin
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
     if coalesce(p->>'idem', '') !~ '^[a-z]{3}-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'idem inválido'); end if;
     if length(btrim(coalesce(p->>'texto', ''))) not between 3 and 4000 then return jsonb_build_object('status', 422, 'erro', 'texto de 3 a 4000 caracteres'); end if;
+    -- v5.2 · item 1: resposta a UMA mensagem da caixa (responde_a = evento). Reentregue a mesma mensagem, a segunda resposta — mesmo com
+    -- outro texto — devolve a primeira (200 ja_respondida) e nada é gravado. A linha do recebimento é travada: duas respostas ao mesmo
+    -- tempo viram uma.
+    if p ? 'responde_a' then
+      if coalesce(p->>'responde_a', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'erro', 'responde_a deve ser o número do evento'); end if;
+      select * into rc from estudio_joana.recebimento where evento = (p->>'responde_a')::bigint and protocolo = pd.protocolo for update;
+      if rc.evento is null then return jsonb_build_object('status', 404, 'erro', 'essa mensagem não está na caixa deste pedido'); end if;
+      if not rc.exige_resposta then return jsonb_build_object('status', 422, 'erro', 'é um aviso: use recebimento_tratar'); end if;
+      if rc.situacao = 'respondida' then
+        return jsonb_build_object('status', 200, 'ja_existia', true, 'ja_respondida', true, 'resposta', rc.resposta,
+          'texto', (select texto from estudio_joana.eventos where seq = rc.resposta), 'respondido_em', rc.respondido_em); end if;
+      if rc.situacao = 'tratada' then return jsonb_build_object('status', 409, 'erro', 'mensagem já tratada sem resposta (' || coalesce(rc.motivo, '') || ')'); end if;
+    end if;
     perform pg_advisory_xact_lock(hashtext('estudio_joana.idem:' || (p->>'idem')));
     select texto into ult from estudio_joana.eventos where fonte = 'responder:' || (p->>'idem');
     if found then
@@ -826,9 +932,12 @@ begin
       return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro texto');
     end if;
     perform estudio_joana._sincronizar(pd.protocolo);
-    perform estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'), '{}'::jsonb, 'responder:' || (p->>'idem'));
+    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'),
+      case when p ? 'responde_a' then jsonb_build_object('responde_a', (p->>'responde_a')::bigint) else '{}'::jsonb end, 'responder:' || (p->>'idem'));
     insert into public.demanda_eventos (demanda, por, texto) values (pd.demanda, 'joana:estudio', btrim(p->>'texto'));
-    return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo));
+    return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo))
+      || case when p ? 'responde_a' then jsonb_build_object('respondidas', (select coalesce(jsonb_agg(evento order by evento), '[]'::jsonb)
+           from estudio_joana.recebimento where resposta = (select seq from estudio_joana.eventos where fonte = 'responder:' || (p->>'idem')))) else '{}'::jsonb end;
 
   elsif op = 'vincular' then
     -- A-1: a Joana liga explicitamente a tarefa ao pedido (estudio_encaminhar). Mesmo projeto, mesma demanda, tarefa sem outro dono.
@@ -852,6 +961,7 @@ begin
       if not (x->>'ok')::boolean then return jsonb_build_object('status', (x->>'status')::int, 'erro', 'Maestro recusou: ' || (x->>'erro'), 'resultado', x->>'resultado'); end if;
     end if;
     insert into estudio_joana.encaminhamentos (protocolo, tarefa, modo, aprovacao) values (pd.protocolo, pj.id, 'vinculo_joana', x->>'evento') on conflict do nothing;
+    delete from estudio_joana.reservas_encaminhamento where protocolo = pd.protocolo;   -- v5.2 · item 5: encaminhado, a reserva acaba
     perform estudio_joana._sincronizar(pd.protocolo);
     return jsonb_build_object('status', case when prot is null then 201 else 200 end, 'tarefa', pj.id, 'situacao', estudio_joana._situacao(pd.protocolo))
       || case when x is not null then jsonb_build_object('aprovacao', x->>'evento') else '{}'::jsonb end;
@@ -1014,7 +1124,86 @@ begin
     return jsonb_build_object('status', 200, 'revogadas', n);
 
   elsif op = 'versao' then
-    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'aprovacoes', 'estudio_joana.aprovacoes/1');
+    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'aprovacoes', 'estudio_joana.aprovacoes/1', 'recebimento', 'estudio_joana.recebimento/1');
+
+  elsif op in ('recebimento_proximos', 'recebimento_tratar', 'recebimento_situacao', 'recebimento_tempos', 'reservar_encaminhamento') then
+    -- v5.2 · recebimento/1: só o login próprio da Joana (o recebedor automático do D1 roda com ele; CV-2)
+    if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana usa a caixa do recebimento'); end if;
+    if op = 'recebimento_proximos' then
+      -- itens 1 e 4: entrega o que está pendente (nunca entregue, ou entregue e com a reserva vencida, ou reservado por ESTE recebedor) e
+      -- reserva por `reserva_s` segundos. Queda no meio = a reserva vence e a mensagem volta. Não há cursor a perder.
+      if coalesce(p->>'consumidor', '') !~ '^[a-z0-9][a-z0-9._-]{0,39}$' then return jsonb_build_object('status', 422, 'erro', 'consumidor obrigatório (a-z0-9._-)'); end if;
+      n := coalesce(nullif(p->>'limite', '')::int, 10); if n not between 1 and 50 then return jsonb_build_object('status', 422, 'erro', 'limite de 1 a 50'); end if;
+      s := coalesce(nullif(p->>'reserva_s', '')::int, 300); if s not between 30 and 3600 then return jsonb_build_object('status', 422, 'erro', 'reserva de 30 a 3600 segundos'); end if;
+      perform estudio_joana._sincronizar_novidades();
+      select array_agg(z.evento order by z.evento) into ids from (select r0.evento from estudio_joana.recebimento r0
+        where r0.situacao = 'pendente' and (r0.reservado_ate is null or r0.reservado_ate < clock_timestamp() or r0.reservado_por = p->>'consumidor')
+        order by r0.evento limit n for update skip locked) z;
+      update estudio_joana.recebimento r1 set entregas = r1.entregas + 1, primeira_entrega = coalesce(r1.primeira_entrega, clock_timestamp()),
+             ultima_entrega = clock_timestamp(), reservado_por = p->>'consumidor', reservado_ate = clock_timestamp() + make_interval(secs => s)
+       where r1.evento = any(coalesce(ids, '{}'));
+      return jsonb_build_object('status', 200, 'contrato', 'estudio_joana.recebimento/1', 'agora', clock_timestamp(), 'itens',
+        coalesce((select jsonb_agg(estudio_joana._item_recebimento(r1) order by r1.evento) from estudio_joana.recebimento r1 where r1.evento = any(coalesce(ids, '{}'))), '[]'::jsonb));
+    elsif op = 'recebimento_tratar' then
+      -- aviso tratado (ou mensagem que não pede resposta escrita, com motivo); reentrega do mesmo pedido = 200 ja_tratada
+      if coalesce(p->>'evento', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'erro', 'evento obrigatório'); end if;
+      if length(btrim(coalesce(p->>'motivo', ''))) not between 3 and 500 then return jsonb_build_object('status', 422, 'erro', 'motivo de 3 a 500 caracteres'); end if;
+      if p->>'tarefa' is not null and p->>'tarefa' !~ '^TSK-[0-9]{8}-[A-Z0-9]{6}$' then return jsonb_build_object('status', 422, 'erro', 'tarefa inválida'); end if;
+      select * into rc from estudio_joana.recebimento where evento = (p->>'evento')::bigint for update;
+      if rc.evento is null then return jsonb_build_object('status', 404, 'erro', 'evento fora da caixa'); end if;
+      if rc.situacao = 'tratada' then return jsonb_build_object('status', 200, 'ja_tratada', true, 'item', estudio_joana._item_recebimento(rc)); end if;
+      if rc.situacao = 'respondida' then return jsonb_build_object('status', 409, 'erro', 'mensagem já respondida'); end if;
+      update estudio_joana.recebimento set situacao = 'tratada', tratado_em = clock_timestamp(), tratado_por = coalesce(nullif(p->>'consumidor', ''), 'joana'),
+             motivo = btrim(p->>'motivo'), tarefa = p->>'tarefa', reservado_por = null, reservado_ate = null where evento = rc.evento returning * into rc;
+      return jsonb_build_object('status', 201, 'item', estudio_joana._item_recebimento(rc));
+    elsif op = 'recebimento_situacao' then
+      -- item 3: recebidas, respondidas e pendentes (por pedido, ou a caixa inteira)
+      if p->>'protocolo' is not null and p->>'protocolo' !~ '^DEM-[0-9]{8}-[0-9A-Z]{8}$' then return jsonb_build_object('status', 422, 'erro', 'protocolo inválido'); end if;
+      return jsonb_build_object('status', 200, 'contagem', (select jsonb_build_object(
+          'pendentes', count(*) filter (where situacao = 'pendente' and entregas = 0), 'recebidas', count(*) filter (where situacao = 'pendente' and entregas > 0),
+          'respondidas', count(*) filter (where situacao = 'respondida'), 'tratadas', count(*) filter (where situacao = 'tratada'),
+          'reentregues', count(*) filter (where entregas > 1))
+          from estudio_joana.recebimento where p->>'protocolo' is null or protocolo = p->>'protocolo'),
+        'abertas', coalesce((select jsonb_agg(estudio_joana._item_recebimento(r2) - 'contexto' order by r2.evento) from estudio_joana.recebimento r2
+                   where r2.situacao = 'pendente' and (p->>'protocolo' is null or r2.protocolo = p->>'protocolo')), '[]'::jsonb));
+    elsif op = 'recebimento_tempos' then
+      -- item 6: tempo entre a chegada (disponivel_em) e a resposta/tratamento, e até o recebedor pegar (primeira_entrega)
+      return jsonb_build_object('status', 200, 'tempos', (select jsonb_build_object(
+          'respondidas', count(*) filter (where situacao = 'respondida'),
+          'resposta_mediana_s', round(extract(epoch from percentile_cont(0.5) within group (order by respondido_em - disponivel_em) filter (where situacao = 'respondida'))::numeric, 1),
+          'resposta_p90_s', round(extract(epoch from percentile_cont(0.9) within group (order by respondido_em - disponivel_em) filter (where situacao = 'respondida'))::numeric, 1),
+          'resposta_max_s', round(extract(epoch from max(respondido_em - disponivel_em) filter (where situacao = 'respondida'))::numeric, 1),
+          'entrega_mediana_s', round(extract(epoch from percentile_cont(0.5) within group (order by primeira_entrega - disponivel_em) filter (where primeira_entrega is not null))::numeric, 1),
+          'pendentes', count(*) filter (where situacao = 'pendente'),
+          'pendente_mais_antiga_s', round(extract(epoch from clock_timestamp() - min(disponivel_em) filter (where situacao = 'pendente'))::numeric, 1))
+          from estudio_joana.recebimento where (p->>'desde' is null or disponivel_em >= estudio_joana._ts(p->>'desde')) and (p->>'protocolo' is null or protocolo = p->>'protocolo')),
+        'itens', case when p->>'protocolo' is null then null else (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('evento', evento, 'tipo', tipo, 'situacao', situacao,
+            'disponivel_em', disponivel_em, 'primeira_entrega', primeira_entrega, 'respondido_em', respondido_em, 'tratado_em', tratado_em,
+            'ate_entrega_s', round(extract(epoch from primeira_entrega - disponivel_em)::numeric, 1),
+            'ate_resposta_s', round(extract(epoch from coalesce(respondido_em, tratado_em) - disponivel_em)::numeric, 1))) order by evento), '[]'::jsonb)
+          from estudio_joana.recebimento where protocolo = p->>'protocolo') end);
+    else
+      -- item 5: reserva do encaminhamento ao Maestro. Já encaminhado = devolve as tarefas (nada novo); outra reserva viva (10 min) = 409;
+      -- a mesma chave (repetição do mesmo recebedor) segue. A reserva some quando a tarefa é ligada (vincular).
+      select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+      if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+      if coalesce(p->>'chave', '') !~ '^[a-z0-9-]{8,64}$' then return jsonb_build_object('status', 422, 'erro', 'chave da reserva inválida'); end if;
+      perform pg_advisory_xact_lock(hashtext('estudio_joana.encaminhar:' || pd.protocolo));
+      if coalesce(p->>'liberar', '') = 'true' then   -- a tentativa falhou antes de criar a tarefa: solta só a PRÓPRIA reserva
+        delete from estudio_joana.reservas_encaminhamento where protocolo = pd.protocolo and chave = p->>'chave';
+        return jsonb_build_object('status', 200, 'liberado', found); end if;
+      perform estudio_joana._sincronizar(pd.protocolo);
+      if exists (select 1 from estudio_joana.encaminhamentos where protocolo = pd.protocolo) and coalesce(p->>'nova', '') <> 'true' then
+        return jsonb_build_object('status', 200, 'ja_encaminhado', true,
+          'tarefas', (select jsonb_agg(tarefa order by em) from estudio_joana.encaminhamentos where protocolo = pd.protocolo)); end if;
+      select chave, em into tit, exp from estudio_joana.reservas_encaminhamento where protocolo = pd.protocolo;
+      if tit is not null and tit <> p->>'chave' and exp > clock_timestamp() - interval '10 minutes' then
+        return jsonb_build_object('status', 409, 'erro', 'outro encaminhamento deste pedido está em andamento', 'desde', exp); end if;
+      insert into estudio_joana.reservas_encaminhamento (protocolo, chave) values (pd.protocolo, p->>'chave')
+        on conflict (protocolo) do update set chave = excluded.chave, em = clock_timestamp();
+      return jsonb_build_object('status', 200, 'reservado', true, 'ja_encaminhado', false);
+    end if;
 
   elsif op in ('autorizar_acesso', 'revogar_acesso') then
     -- I-3/M-3: o cadastro é individual (pessoa + projeto + papel) e só o Renato o faz (SQL dele ou ferramenta futura com passkey)

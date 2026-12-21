@@ -1,5 +1,10 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**v5.2 (recebimento automático, ramo `claude/d4-recebimento-joana`):** prepara o canal para o recebimento automático v0.2 do D1
+(não encontrado nos repositórios): caixa por mensagem sem cursor, reserva e reentrega, resposta única por mensagem (`responde_a`),
+contexto do pedido, situação recebidas/respondidas/pendentes, uma tarefa por pedido e tempos. Contrato novo `estudio_joana.recebimento/1`;
+`estudio_joana/4` e a guarda do Motor sem mudança. Ver `RECEBIMENTO-AUTOMATICO.md` e `recebimento/recebedor-joana.mjs`.
+
 **v5.1 (conferência do 4040970):** CV-2 (só o login próprio da Joana responde e encaminha), I-1 do D5 (só o service_role, com
 conferência que aborta a aplicação) e I-2 (aprovações isoladas por projeto, revisão e demanda), com contraprovas sobre o SQL do 4040970,
 e a evolução segura da v4 implantada para a v5.1, com volta sem perda de dado (`CONFERENCIA-4040970.md`, `evolucao-v4-v5/`).
@@ -27,6 +32,7 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `RECEBIMENTO-AUTOMATICO.md` | **v5.2:** pacote de integração do recebimento automático (6 pontos, operações, MCP, recebedor, aplicação) |
 | `CONFERENCIA-4040970.md` | **v5.1:** CV-2, I-1 (D5), I-2 — conferência, correção, contraprovas; evolução v4 → v5.1 e volta |
 | `evolucao-v4-v5/` | roteiro da evolução, conferências antes/depois (só SELECT); volta em `sql/d4_joana_estudio_volta_v5_para_v4.sql` |
 | `ETAPA8-INTEGRACAO.md` | **v5 (etapa 8):** INT-1, C-2, uma conversa por demanda, guarda do Maestro, teste integrado D6/D7 |

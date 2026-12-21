@@ -38,6 +38,13 @@ const hexa = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0"
 const sha256 = async (b: Uint8Array) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource)));
 const base64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
+/** v5.2 · recebimento/1: idem da resposta a UMA mensagem da caixa (igual ao `idem_resposta` que o banco devolve no item) */
+export async function idemDaMensagem(evento: number): Promise<string> {
+  return "jna-" + (await sha256(new TextEncoder().encode("estudio_joana.recebimento/1 resposta " + evento))).slice(0, 24);
+}
+/** chave aleatória da reserva do encaminhamento (cada tentativa a sua: duas ao mesmo tempo se excluem) */
+const chaveReserva = () => "enc-" + hexa(crypto.getRandomValues(new Uint8Array(12)));
+
 /** idem padrão = SHA-256 de protocolo + texto: a MESMA resposta repetida pelo ChatGPT nunca entra duas vezes */
 export async function idemPadrao(protocolo: string, texto: string): Promise<string> {
   return "jna-" + (await sha256(new TextEncoder().encode("jna:" + protocolo + "\n" + texto.trim()))).slice(0, 24);
@@ -55,8 +62,10 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
 
   reg("estudio_responder", "Responde ao solicitante de um pedido do Estúdio (aparece na conversa dele). Não muda a demanda, não emite ordem e não chama o Motor. Para encaminhar ao Maestro use estudio_encaminhar.",
     { protocolo: z.string().regex(RE_PROT), texto: z.string().min(3).max(4000),
-      idem: z.string().regex(/^jna-[0-9a-f]{24}$/).optional().describe("vazio = derivado do texto (a mesma resposta repetida não duplica)") },
-    async (a) => confere(await rpc("responder", { ...login, protocolo: a.protocolo, texto: a.texto, idem: a.idem || await idemPadrao(a.protocolo, a.texto) })), true);
+      idem: z.string().regex(/^jna-[0-9a-f]{24}$/).optional().describe("vazio = derivado do texto (a mesma resposta repetida não duplica)"),
+      responde_a: z.number().int().positive().optional().describe("o 'evento' da mensagem vinda de estudio_recebimento: a mesma mensagem reentregue nunca recebe duas respostas") },
+    async (a) => confere(await rpc("responder", { ...login, protocolo: a.protocolo, texto: a.texto, ...(a.responde_a ? { responde_a: a.responde_a } : {}),
+      idem: a.idem || (a.responde_a ? await idemDaMensagem(a.responde_a) : await idemPadrao(a.protocolo, a.texto)) })), true);
 
   if (op.criarTarefa) {
     const criar = op.criarTarefa;
@@ -74,10 +83,19 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
         // v5 · guarda do Maestro: demanda visual sem aprovação válida para ESTE conteúdo não vira tarefa (nada é criado no PTS)
         const g = confere(await rpc("guarda_maestro", { ...login, protocolo: a.protocolo, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
         if (g.ok !== true) throw new Error("Maestro recusou: " + String(g.erro || g.resultado || "sem aprovação"));
+        // v5.2 · item 5: reserva o encaminhamento deste pedido (outra tentativa ao mesmo tempo, ou reentrega, não cria segunda tarefa)
+        const chave = chaveReserva();
+        const rs = confere(await rpc("reservar_encaminhamento", { ...login, protocolo: a.protocolo, chave, ...(a.nova === true ? { nova: true } : {}) }));
+        if (rs.ja_encaminhado === true) return { ja_encaminhado: true, protocolo: a.protocolo, tarefas: rs.tarefas, situacao: c.situacao };
         const descricao = `Pedido do Solutions Estúdio ${a.protocolo} (demanda nº ${c.demanda}).` + (a.descricao ? "\n\n" + a.descricao : "");
-        const t: any = await criar({ titulo: a.titulo, descricao, executor: a.executor, revisor: a.revisor, projeto: c.projeto, demanda: c.demanda,
-          ...(a.tipo ? { tipo: a.tipo } : {}), ...(a.nivel ? { nivel: a.nivel } : {}), ...(a.risco ? { risco: a.risco } : {}) });
-        if (!t || !t.tarefa) throw new Error("o PTS não devolveu a tarefa: " + JSON.stringify(t));
+        let t: any;
+        try {
+          t = await criar({ titulo: a.titulo, descricao, executor: a.executor, revisor: a.revisor, projeto: c.projeto, demanda: c.demanda,
+            ...(a.tipo ? { tipo: a.tipo } : {}), ...(a.nivel ? { nivel: a.nivel } : {}), ...(a.risco ? { risco: a.risco } : {}) });
+          if (!t || !t.tarefa) throw new Error("o PTS não devolveu a tarefa: " + JSON.stringify(t));
+        } catch (e) {   // nada criado: solta a reserva desta tentativa (só ela; a de outra tentativa fica)
+          await rpc("reservar_encaminhamento", { ...login, protocolo: a.protocolo, chave, liberar: true }).catch(() => null); throw e;
+        }
         const v = confere(await rpc("vincular", { ...login, protocolo: a.protocolo, tarefa: t.tarefa, ...(a.hash_conteudo ? { hash_conteudo: a.hash_conteudo } : {}) }));
         return { protocolo: a.protocolo, tarefa: t.tarefa, situacao: v.situacao, proximo: "emitir a ordem com ordem_emitir (tarefa " + t.tarefa + ")" };
       }, true);
@@ -106,4 +124,19 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
   } else {
     reg("estudio_anexo", desc, esquema, anexo);
   }
+
+  // ---- v5.2 · recebimento/1 (para o recebimento automático da Joana): caixa por mensagem, com reserva, reentrega, situação e tempos ----
+  reg("estudio_recebimento", "Próximas mensagens e avisos do Estúdio para a Joana, cada um com o pedido e o CONTEXTO da conversa. Cada item fica reservado a este recebedor por alguns minutos; se não for respondido nem tratado, volta (reentrega, sem perder nada). Responda com estudio_responder passando responde_a = evento; aviso sem resposta: estudio_tratar.",
+    { consumidor: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,39}$/).optional().describe("nome do recebedor (padrão 'joana-chatgpt')"),
+      limite: z.number().int().min(1).max(50).optional(), reserva_s: z.number().int().min(30).max(3600).optional() },
+    async (a) => confere(await rpc("recebimento_proximos", { ...login, consumidor: a.consumidor || "joana-chatgpt", ...(a.limite ? { limite: a.limite } : {}), ...(a.reserva_s ? { reserva_s: a.reserva_s } : {}) })), true);
+  reg("estudio_tratar", "Marca um AVISO da caixa do Estúdio (impedimento, vínculo recusado, aprovado, aprovação visual) — ou uma mensagem que não pede resposta escrita — como tratado, com o motivo (e a tarefa, se encaminhou). Repetir não duplica.",
+    { evento: z.number().int().positive(), motivo: z.string().min(3).max(500), tarefa: z.string().regex(/^TSK-\d{8}-[A-Z0-9]{6}$/).optional() },
+    async (a) => confere(await rpc("recebimento_tratar", { ...login, evento: a.evento, motivo: a.motivo, ...(a.tarefa ? { tarefa: a.tarefa } : {}) })), true);
+  reg("estudio_recebimento_situacao", "Quantas mensagens do Estúdio estão pendentes (nunca entregues), recebidas (entregues e sem resposta), respondidas e tratadas — da caixa inteira ou de um pedido — e a lista das abertas. Só leitura.",
+    { protocolo: z.string().regex(RE_PROT).optional() },
+    async (a) => confere(await rpc("recebimento_situacao", { ...login, ...(a.protocolo ? { protocolo: a.protocolo } : {}) })));
+  reg("estudio_tempos", "Tempo entre a chegada de cada mensagem do Estúdio e a resposta (mediana, p90, máximo), até o recebedor pegar, e a pendente mais antiga. Com protocolo, item a item. Só leitura.",
+    { protocolo: z.string().regex(RE_PROT).optional(), desde: z.string().optional().describe("ISO 8601") },
+    async (a) => confere(await rpc("recebimento_tempos", { ...login, ...(a.protocolo ? { protocolo: a.protocolo } : {}), ...(a.desde ? { desde: a.desde } : {}) })));
 }

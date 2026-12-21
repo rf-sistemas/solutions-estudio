@@ -1,4 +1,4 @@
-# Evolução segura do canal v4 (implantado) para a v5.1 — D4 · Demanda nº 20
+# Evolução segura do canal v4 (implantado) para a v5.1/v5.2 — D4 · Demanda nº 20
 
 Nada aqui foi aplicado. Tudo foi ensaiado só no Postgres 16 descartável (`testes/conferencia-4040970.test.mjs`, V01–V04).
 A v4 implantada (`9835cf8`, SQL sha256 `604090d1…a95be0`) **não é alterada** por este roteiro até o passo 1, e o passo 4 a devolve.
@@ -12,6 +12,7 @@ A v4 implantada (`9835cf8`, SQL sha256 `604090d1…a95be0`) **não é alterada**
 | Tabelas novas | — | `revisores_visuais`, `aprovacoes_visuais` (vazias, só de inserção) |
 | Rota e tela da v4 | — | Continuam funcionando sobre o SQL v5.1 (teste V02 roda a rota da v4 de `9835cf8` contra o banco evoluído) |
 | Resposta da Joana (CV-2) | qualquer login do MCP grava como Joana | só o login de papel `joana` em `mcp_acessos`. **Conferir no passo 0 que ele existe.** |
+| Recebimento (v5.2) | — | tabelas `recebimento` e `reservas_encaminhamento` com **carga inicial** na aplicação: mensagem já respondida = respondida, sem resposta = pendente, aviso antigo = tratada. Nenhuma linha da v4 muda (teste R09). Ver `../RECEBIMENTO-AUTOMATICO.md` |
 | Permissões (I-1) | porta só do service_role | idem + sequências e privilégios padrão cobertos + conferência que **aborta** a aplicação se sobrar permissão |
 
 ## Passos

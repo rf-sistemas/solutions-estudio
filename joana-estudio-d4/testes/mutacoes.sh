@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5 e v5.1) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
+# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1 e v5.2) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
 # Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
@@ -240,4 +240,33 @@ muta S107 $S "and (p->>'demanda' is null or a.demanda = p->>'demanda')" "" $CF
 muta J56 rota/aprovacoes.ts "if (e.projeto !== projeto || (revisao && e.revisao !== revisao) || (demanda && e.demanda !== demanda)) return resp(502" "if (false) return resp(502" $CF
 muta J57 mcp/joana-estudio.ts "  const login = op.loginMcp ? { login_mcp: op.loginMcp } : {};" "  const login = {};" $CF
 muta J58 rota/aprovacoes.ts "...(revisao ? { revisao } : {}), ...(demanda ? { demanda } : {}) });" "...(revisao ? { revisao } : {}) });" $CF
+# ---- v5.2: recebimento automático (recebimento/1) — reentrega, caixa, reserva do encaminhamento, recebedor
+TR=$D/testes/recebimento.test.mjs
+controle C04 sql/d4_joana_estudio.sql "-- v5.2 · recebimento/1: o que entra" "-- v5.2 · Recebimento/1: o que entra" $TR
+muta S108 $S "if rc.situacao = 'respondida' then
+        return jsonb_build_object('status', 200, 'ja_existia', true, 'ja_respondida'" "if false then
+        return jsonb_build_object('status', 200, 'ja_existia', true, 'ja_respondida'" $TR
+muta S109 $S "where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq;" "where false;" $TR
+muta S110 $S " and (r0.reservado_ate is null or r0.reservado_ate < clock_timestamp() or r0.reservado_por = p->>'consumidor')" "" $TR
+# S111 (tirar "for update skip locked" de recebimento_proximos) é EQUIVALENTE hoje: _sincronizar_novidades, chamada antes, já pega a
+# trava "estudio_joana.marca" e serializa os recebedores; o skip locked fica como 2ª camada. R10 prova o comportamento (B não pega o item de A).
+muta S112 $S "if tit is not null and tit <> p->>'chave' and exp >" "if false and tit <> p->>'chave' and exp >" $TR
+muta S113 $S "if not estudio_joana._login_joana(p->>'login_mcp') then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana usa a caixa" "if false then
+      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana usa a caixa" $TR
+muta S114 $S "if tg_op = 'DELETE' then raise exception 'recebimento: não se apaga" "if false then raise exception 'recebimento: não se apaga" $TR
+muta S115 $S "if old.situacao <> 'pendente' and (new.situacao" "if false and (new.situacao" $TR
+muta S116 $S "or new.entregas < old.entregas then" "or false then" $TR
+muta S117 $S "if rc.situacao = 'tratada' then return jsonb_build_object('status', 409" "if false then return jsonb_build_object('status', 409" $TR
+muta S118 $S "and protocolo = pd.protocolo for update;" "and protocolo = pd.protocolo;" $TR
+muta S121 $S "if rc.situacao = 'tratada' then return jsonb_build_object('status', 200, 'ja_tratada'" "if false then return jsonb_build_object('status', 200, 'ja_tratada'" $TR
+muta S122 $S "if rc.situacao = 'respondida' then return jsonb_build_object('status', 409, 'erro', 'mensagem já respondida')" "if false then return jsonb_build_object('status', 409, 'erro', 'mensagem já respondida')" $TR
+muta S119 $S "if exists (select 1 from estudio_joana.encaminhamentos where protocolo = pd.protocolo) and coalesce(p->>'nova', '') <> 'true' then" "if false then" $TR
+muta S120 $S "delete from estudio_joana.reservas_encaminhamento where protocolo = pd.protocolo and chave = p->>'chave';" "delete from estudio_joana.reservas_encaminhamento where protocolo = pd.protocolo;" $TR
+muta J59 mcp/joana-estudio.ts "const rs = confere(await rpc(\"reservar_encaminhamento\", { ...login, protocolo: a.protocolo, chave, ...(a.nova === true ? { nova: true } : {}) }));" "const rs: any = {};" $TR $D/testes/etapa8.test.mjs
+muta J60 mcp/joana-estudio.ts "await rpc(\"reservar_encaminhamento\", { ...login, protocolo: a.protocolo, chave, liberar: true }).catch(() => null); throw e;" "throw e;" $TR $D/testes/etapa8.test.mjs
+muta J61 mcp/joana-estudio.ts "(a.responde_a ? await idemDaMensagem(a.responde_a) : await idemPadrao(a.protocolo, a.texto))" "await idemPadrao(a.protocolo, a.texto)" $TR
+muta J62 mcp/joana-estudio.ts "...(a.responde_a ? { responde_a: a.responde_a } : {})," "" $TR
+muta J63 recebimento/recebedor-joana.mjs "responde_a: item.evento, idem: item.idem_resposta" "idem: item.idem_resposta" $TR
+muta J64 recebimento/recebedor-joana.mjs "try { return await rpc(op, p); } catch (e) { erro = e; if (i < tentativas - 1) await espera(base_ms * 2 ** i); }" "return await rpc(op, p);" $TR
 echo "== mutações: $mortas mortas, $vivas vivas"
