@@ -7,6 +7,7 @@ declare i bigint; begin insert into net.chamadas (url, body, headers) values (ur
 create view vault.decrypted_secrets as select 'joana_integral_segredo'::text as name, 'segredo-de-teste'::text as decrypted_secret;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 create schema if not exists pts_hml;
 create table if not exists pts_hml.tarefas (id text primary key, projeto text, criado_em timestamptz default now(), envelope jsonb, estado text);
 alter table pts_hml.tarefas add column if not exists executor text, add column if not exists revisor text;
