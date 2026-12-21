@@ -1,5 +1,10 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**v5.5 (ajuste prioritário da Joana, ramo `claude/d4-v55-ajuste-joana`):** confirmação técnica só no registro interno (nada
+automático na conversa); texto da Joana sem protocolo, registro nem auditoria na tela (cadeia intacta); anexo vinculado a cada mensagem
+(recuperação com anexo); compatível com a Joana rápida/integral do D1 (ebefe36) e o PR 19 do D7 (ee266bf); nenhuma mensagem perdida ou
+respondida duas vezes. Ver `V55-AJUSTE-JOANA.md`.
+
 **v5.4 (sessões manuais, tela e recuperação, ramo `claude/d4-v54-sessoes-recuperacao`; V-1b/FS-6 no ramo `claude/d4-v1b-fs6`):**
 contrato SESSAO-MANUAL/1 do D6 (6dff85a) reconhecido no canal com o leitor literal do D6; caixa de saída e cliente das rotas de sessões
 do D1 (o D1 ainda não tem esse lado); a conversa distingue recebimento técnico de resposta definitiva; recuperação das mensagens entregues
@@ -43,6 +48,7 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `V55-AJUSTE-JOANA.md` | **v5.5:** ajuste prioritário da Joana (5 itens), achados para D1/D5/D7, evidências |
 | `V54-SESSOES-E-RECUPERACAO.md` | **v5.4:** V-1b/FS-6 (outro ramo), SESSAO-MANUAL/1, sessões ao D1, tela técnico × definitiva, recuperação, trava do D1 040253f |
 | `INTEGRACAO-RECEBIMENTO-V02.md` | **v5.3:** integração ao v0.2 original do D1, confirmação técnica, monitor do D5 e validação da trava ENTREGA do D1 |
 | `RECEBIMENTO-AUTOMATICO.md` | **v5.2:** pacote de integração do recebimento automático (6 pontos, operações, MCP, recebedor, aplicação) |

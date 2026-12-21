@@ -51,6 +51,9 @@ Dois ramos, para não misturar código:
 
 ## 4. Tela: recebimento técnico × resposta definitiva
 
+> **v5.5 (ajuste da Joana):** o recebimento técnico deixou de ser mensagem na conversa e no adaptador; fica só no registro interno e
+> como estado da mensagem. Ver `V55-AJUSTE-JOANA.md`.
+
 - Cada evento da conversa traz `natureza` e `definitiva`:
   - `recebimento_confirmado` → `recebimento_tecnico`, `definitiva: false`, autor `sistema`;
   - `resposta_joana` → `resposta_definitiva`, `definitiva: true`.

@@ -29,7 +29,7 @@ O canal **só lê** as tabelas do D1. Nenhum `insert`, `update` ou `delete` em `
 
 - **Quando nasce:** quando o v0.2 entrega com HTTP 2xx o evento de uma mensagem, a mensagem ganha a confirmação técnica.
   - A hora registrada é a da entrega (`envios.entregue_em`).
-  - Isso gera, na conversa do solicitante, o evento `recebimento_confirmado` com o texto "Confirmação automática: sua mensagem chegou ao canal da Joana. Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida." (texto da v5.4; na v5.3 era "Recebemos sua mensagem. A Joana vai responder em seguida.")
+  - Isso gera, na conversa do solicitante, o evento `recebimento_confirmado` com o texto "Confirmação automática: sua mensagem chegou ao canal da Joana. Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida." (texto da v5.4; na v5.3 era "Recebemos sua mensagem. A Joana vai responder em seguida."). **v5.5: o evento deixou de existir — a confirmação fica só no registro interno (`recebimento.confirmado_em`/`confirmacao_origem`); ver `V55-AJUSTE-JOANA.md`.**
 - **O que não muda:** a confirmação não altera a situação da mensagem. A mensagem continua `pendente` na caixa da Joana, não conta como
   resposta e não satisfaz o `responde_a`.
 - **Prevenção de duplicidades, preservada:**

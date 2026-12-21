@@ -85,7 +85,8 @@ test("T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestr
   for (const s of ["sk-ant", "token=", "/home/user", "rtn_", "supabase.co", "dev1-claude"]) assert.ok(!tela.includes(s), s);
   const ev = conv(r).eventos;
   assert.match(ev.find((e) => e.tipo === "impedimento").texto, /impedimento\. A Joana vai avaliar/);
-  assert.match(ev.find((e) => e.tipo === "entrega").texto, /^Entrega registrada \(versão bbbbbbb\)/);
+  // v5.5 (ajuste da Joana, item 2): o commit sai do texto da tela (antes "Entrega registrada (versão bbbbbbb)"); fica no campo e na cadeia
+  assert.match(ev.find((e) => e.tipo === "entrega").texto, /^Entrega registrada\. Confira/); assert.equal(ev.find((e) => e.tipo === "entrega").commit.slice(0, 7), "bbbbbbb");
   assert.ok(ev.filter((e) => e.autor === "maestro").every((e) => e.por === "equipe"));
   const joana = JSON.stringify(b.rpc("conversa", { protocolo: r.protocolo, leitor: "joana" }));
   assert.ok(joana.includes("sk-ant-api03-FICTICIO") && joana.includes("dev1-claude"));                              // a Joana precisa do integral

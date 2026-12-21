@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { banco, PSQL, JOANA_MCP, OUTRO_LOGIN_MCP, ANA, CARLA, CHAVE_TESTE, hex, pid } from "./apoio/banco.mjs";
 import { criarSessoesCanal, criarClienteSessoesD1, SessoesManuais, ehLinhaDeSessao } from "../sessoes/sessoes-canal.mjs";
-import { criarCanalJoanaD4, TEXTO_RECEBIMENTO_TECNICO } from "../adaptador/canal-joana-d4.mjs";
+import { criarCanalJoanaD4 } from "../adaptador/canal-joana-d4.mjs";
 import { criarRecebedor } from "../recebimento/recebedor-joana.mjs";
 import { rotaEstudioJoana } from "../rota/estudio-joana.ts";
 import { criarConferenciaCadastro } from "../rota/conferir-cadastro.ts";
@@ -150,14 +150,14 @@ test("S07 caixa de saída por dentro: 2xx com ok:false = recusada; resultado rep
   assert.deepEqual([dois.status, dois.corpo.erro], [422, "envie linha ou evento"]);
 });
 
-test("T01 tela (conversa do banco): o recebimento técnico vem marcado como NÃO definitivo; a resposta da Joana como definitiva; cada mensagem diz em que ponto está", () => {
+test("T01 tela (conversa do banco): o recebimento técnico não vira mensagem (v5.5); a resposta da Joana como definitiva; cada mensagem diz em que ponto está", () => {
   const r = reg(); const conv = () => b.rpc("conversa", { protocolo: r.protocolo, solicitante: ANA });
   const ped = () => conv().eventos.find((e) => e.tipo === "pedido");
   assert.equal(ped().acompanhamento.estado, "enviada");
   const ev = Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${r.protocolo}'`, false));
   assert.equal(J("recebimento_confirmar", { evento: ev }).status, 201);
-  const tec = conv().eventos.find((e) => e.tipo === "recebimento_confirmado");
-  assert.deepEqual([tec.natureza, tec.definitiva, tec.autor], ["recebimento_tecnico", false, "sistema"]); assert.match(tec.texto, /Ainda não é a resposta/);
+  // v5.5 (ajuste da Joana, item 1): o recebimento técnico NÃO é mais mensagem na conversa; fica só como estado da mensagem
+  assert.ok(!conv().eventos.some((e) => e.tipo === "recebimento_confirmado"));
   assert.equal(ped().acompanhamento.estado, "recebida_tecnicamente"); assert.ok(ped().acompanhamento.recebida_tecnicamente_em);
   const it = J("recebimento_proximos", { consumidor: "t01", limite: 50 }).itens.find((i) => i.protocolo === r.protocolo);
   assert.equal(J("responder", { protocolo: r.protocolo, texto: "Resposta definitiva (fictícia).", responde_a: it.evento, idem: it.idem_resposta }).status, 201);
@@ -166,15 +166,14 @@ test("T01 tela (conversa do banco): o recebimento técnico vem marcado como NÃO
   const a = ped().acompanhamento; assert.equal(a.estado, "respondida"); assert.equal(a.resposta, resp.seq); assert.ok(Date.parse(a.respondida_em) >= Date.parse(a.recebida_tecnicamente_em));
 });
 
-test("T02 tela pelo adaptador sol.canal-joana/1: o recebimento técnico aparece como 'sistema' (nunca como fala da Joana) e com o texto que diz que não é a resposta", async () => {
+test("T02 tela pelo adaptador sol.canal-joana/1: o recebimento técnico não aparece (v5.5); a resposta da Joana é a única definitiva", async () => {
   const r = reg(); const ev = Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${r.protocolo}'`, false));
   J("recebimento_confirmar", { evento: ev });
   const cliente = { meusPedidos: async (projeto) => ({ ok: true, ...b.rpc("meus_pedidos", { solicitante: ANA, projeto }) }),
     acompanhar: async (protocolo) => ({ ok: true, ...b.rpc("conversa", { protocolo, solicitante: ANA }) }) };
   const canal = criarCanalJoanaD4({ cliente, guarda: { ler: () => null, pôr: () => {} } });
   const n1 = (await canal.novidades({ projeto: "teste", pessoa: ANA })).filter((x) => x.protocolo === r.protocolo);
-  assert.equal(n1.length, 1); assert.deepEqual([n1[0].de, n1[0].tipo, n1[0].natureza, n1[0].definitiva], ["sistema", "recebimento_confirmado", "recebimento_tecnico", false]);
-  assert.equal(n1[0].texto, TEXTO_RECEBIMENTO_TECNICO); assert.match(n1[0].texto, /Ainda não é a resposta da Joana/);
+  assert.equal(n1.length, 0, "v5.5 · item 1: nenhuma mensagem automática (antes: a confirmação como 'sistema')");
   const it = J("recebimento_proximos", { consumidor: "t02", limite: 50 }).itens.find((i) => i.protocolo === r.protocolo);
   J("responder", { protocolo: r.protocolo, texto: "Resposta definitiva (fictícia).", responde_a: it.evento, idem: it.idem_resposta });
   const n2 = (await canal.novidades({ projeto: "teste", pessoa: ANA })).filter((x) => x.protocolo === r.protocolo);

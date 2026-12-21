@@ -1,4 +1,4 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.4 (etapa 8 + recebimento automático v0.2 do D1 + monitor + sessões manuais + recuperação), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.5 (etapa 8 + recebimento automático v0.2 do D1 + monitor + sessões manuais + recuperação + ajuste da conversa), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
 -- v5.2 (recebimento automático, estudio_joana.recebimento/1): caixa por mensagem (sem cursor), reserva do recebedor, reentrega depois de
 --   queda, resposta ligada à mensagem (responde_a: reentrega não duplica), situação recebida/respondida/pendente, tempos, reserva do
@@ -129,6 +129,16 @@ create table if not exists estudio_joana.anexos (
   transcricao text check (length(transcricao) <= 4000),           -- do reconhecimento de voz do PRÓPRIO navegador (sem custo)
   hash_original text check (hash_original ~ '^[0-9a-f]{64}$'),    -- imagem marcada do D6: hash da versão sem marcação
   primary key (protocolo, sha256));
+-- v5.5 · item 3: o MESMO arquivo (mesmo SHA-256) enviado de novo noutra mensagem do mesmo pedido era guardado uma vez só (chave
+-- protocolo+sha256, da v4) e a 2ª mensagem ficava SEM o anexo: a Joana recebia a mensagem sem a imagem. Agora cada mensagem tem o seu
+-- vínculo (só inclusão); o arquivo continua guardado uma vez, e `anexos.seq_evento` continua sendo a 1ª mensagem (como na v4).
+create table if not exists estudio_joana.anexos_mensagens (
+  protocolo text not null, sha256 text not null, seq_evento bigint not null,
+  em timestamptz not null default clock_timestamp(),
+  primary key (protocolo, sha256, seq_evento),
+  foreign key (protocolo, sha256) references estudio_joana.anexos (protocolo, sha256));
+insert into estudio_joana.anexos_mensagens (protocolo, sha256, seq_evento) select protocolo, sha256, seq_evento from estudio_joana.anexos
+  on conflict do nothing;
 
 -- A-2: autorização do Motor pago — individual, limitada e rastreável
 create table if not exists estudio_joana.autorizacoes_motor (
@@ -257,6 +267,9 @@ create table if not exists estudio_joana.reservas_encaminhamento (
 -- v5.3 · confirmação TÉCNICA de recebimento (separada da resposta da Joana): uma por mensagem, nunca duas (reentrega não repete)
 alter table estudio_joana.recebimento add column if not exists confirmado_em timestamptz,
   add column if not exists confirmacao bigint references estudio_joana.eventos(seq);
+-- v5.5 · item 1: a confirmação técnica fica SÓ no registro interno (esta linha, protegida): de onde veio (v0.2 = entrega 2xx do evento à
+-- Joana; manual = op recebimento_confirmar). Nenhuma mensagem automática entra na conversa. `confirmacao` (o evento da v5.3) fica nulo.
+alter table estudio_joana.recebimento add column if not exists confirmacao_origem text check (confirmacao_origem in ('v0.2', 'manual'));
 -- v5.4 · RECUPERAÇÃO de mensagem ENTREGUE (à Joana pelo v0.2, ou ao recebedor pela caixa) que ficou sem resposta nem tratamento:
 -- quantas vezes voltou à frente da caixa e quando (o contador só sobe)
 alter table estudio_joana.recebimento add column if not exists recuperacoes int not null default 0 check (recuperacoes >= 0),
@@ -387,7 +400,8 @@ begin
 end $$;
 
 -- tipos que o SOLICITANTE não vê (operação interna da Joana e do Motor); a Joana vê tudo
-create or replace function estudio_joana._interno(t text) returns boolean language sql immutable as $$ select t in ('vinculo_recusado','motor_recusado') $$;
+create or replace function estudio_joana._interno(t text) returns boolean language sql immutable as $$ select t in ('vinculo_recusado','motor_recusado','recebimento_confirmado') $$;
+-- v5.5 · item 1: recebimento_confirmado (só existe em banco que rodou a v5.3/v5.4) é interno: o solicitante não o vê na conversa.
 
 -- M-2: o que o SOLICITANTE lê nos fatos do Maestro e da revisão é texto PADRONIZADO (lista fechada); o integral fica só para a Joana
 create or replace function estudio_joana._texto_solicitante(e estudio_joana.eventos) returns text language sql immutable as $$
@@ -398,26 +412,47 @@ create or replace function estudio_joana._texto_solicitante(e estudio_joana.even
     when 'impedimento' then case e.dados->>'fase' when 'cancelada' then 'Ordem cancelada. A Joana vai avaliar e falar com você.'
       when 'acionamento_falhou' then 'O agente não pôde ser acionado. A Joana vai avaliar e falar com você.'
       else 'A equipe registrou um impedimento. A Joana vai avaliar e falar com você.' end
-    when 'entrega' then 'Entrega registrada' || coalesce(' (versão ' || left(e.dados->>'commit', 7) || ')', '') || '. Confira e, se precisar, peça correção.'
+    when 'entrega' then 'Entrega registrada. Confira e, se precisar, peça correção.'   -- v5.5 · item 2: o commit fica no registro, não na mensagem
     when 'revisao' then 'A entrega está em revisão.'
     when 'aprovado' then 'A revisão aprovou a entrega.'
     when 'correcao_solicitada' then 'A revisão pediu correções. A equipe vai ajustar.'
     else 'Atualização da equipe.' end $$;
 
+-- v5.5 · item 2: o que a JOANA escreve chega ao solicitante sem protocolo, registro nem auditoria (o texto gravado na cadeia NÃO muda:
+-- a Joana, a auditoria e o Maestro continuam lendo o original; isto é só a projeção para a tela). Saem: linhas técnicas inteiras
+-- (ENTREGA:, PARECER:, SESSÃO:, PROTOCOLO:, REGISTRO:, AUDITORIA:, EVENTO:, IDEM:, HASH:, SHA256:, COMMIT:, RAMO:, SELO:, RECIBO:,
+-- ASSINATURA:), "protocolo DEM-…" e o próprio DEM-…, hashes/commits (40 ou 64 hex), ids de evento (evt_…) e de idempotência (abc-<24 hex>).
+create or replace function estudio_joana._texto_sem_registro(t text) returns text language sql immutable as $$
+  select coalesce(nullif(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
+           regexp_replace(coalesce(t, ''), E'\r\n?', E'\n', 'g'),
+           '^[ \t]*(ENTREGA|PARECER|SESS[ÃA]O|PROTOCOLO|REGISTRO|AUDITORIA|EVENTO|IDEM|HASH|SHA-?256|COMMIT|RAMO|SELO|RECIBO|ASSINATURA)[ \t]*:[^\n]*(\n|$)', '', 'gin'),
+           '[ \t]*\(?(com o |no |do |o |pelo |sob o )?protocolo:?[ \t]+DEM-[0-9]{8}-[0-9A-Z]{8}\)?', '', 'gi'),
+           '[ \t]*\(?DEM-[0-9]{8}-[0-9A-Z]{8}\)?', '', 'g'),
+           '[ \t]*\(?\m([0-9a-f]{64}|[0-9a-f]{40}|evt_[a-z]+_[0-9a-f]{8,}|[a-z]{3}-[0-9a-f]{24})\M\)?', '', 'g'),
+           '[ \t]+([.,;:!?])', '\1', 'g'),
+           '[ \t]{2,}', ' ', 'g'),
+           E'\n{3,}', E'\n\n', 'g'),
+           '\(\s*\)', '', 'g')), ''), 'Mensagem registrada.') $$;
+
 -- projeção FECHADA: nada de uuid, hash, fonte, texto de ordem, selo, sessão ou caminho de arquivo. integral = leitor Joana (vê o texto cru)
 create or replace function estudio_joana._para_tela(e estudio_joana.eventos, integral boolean default true) returns jsonb language sql stable as $$
   select jsonb_strip_nulls(jsonb_build_object('seq', e.seq, 'tipo', e.tipo, 'autor', e.autor,
     'por', case when not integral and e.autor in ('maestro','revisor') then 'equipe' else e.por end,
-    'texto', case when not integral and e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e) else e.texto end, 'em', e.origem_em,
+    'texto', case when integral then e.texto when e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e)
+                  when e.tipo = 'encaminhado' then 'Pedido encaminhado à equipe.'                         -- v5.5 · item 2: sem o número da tarefa
+                  when e.autor = 'joana' then estudio_joana._texto_sem_registro(e.texto) else e.texto end, 'em', e.origem_em,
+    'texto_ajustado', case when not integral and e.autor = 'joana' and e.tipo <> 'encaminhado' and estudio_joana._texto_sem_registro(e.texto) <> e.texto then true end,
     'ordem', e.dados->>'ordem', 'fase', e.dados->>'fase', 'tarefa', e.dados->>'tarefa', 'commit', e.dados->>'commit', 'veredito', e.dados->>'veredito',
     'restante', e.dados->'restante', 'expira_em', e.dados->>'expira_em',
     'vinculo_recusado', case when integral then e.dados->>'vinculo_recusado' end,                 -- V-1 (v4): motivo só para a Joana
     'demanda_visual', e.dados->>'demanda_visual', 'decisao', e.dados->>'decisao', 'hash_conteudo', e.dados->>'hash_conteudo',   -- v5 · C-2
     'recibo', e.dados->>'recibo',
-    -- v5.4 · item 4: a tela distingue o RECEBIMENTO TÉCNICO (automático, não é a resposta) da RESPOSTA DEFINITIVA da Joana, e mostra
-    -- em cada mensagem do solicitante em que ponto ela está (enviada → recebida tecnicamente → respondida/tratada)
-    'natureza', case e.tipo when 'recebimento_confirmado' then 'recebimento_tecnico' when 'resposta_joana' then 'resposta_definitiva' end,
-    'definitiva', case e.tipo when 'recebimento_confirmado' then false when 'resposta_joana' then true end,
+    -- v5.4 · item 4 / v5.5 · item 1: só a RESPOSTA DEFINITIVA da Joana é marcada (natureza resposta_definitiva = "concluída" na regra do
+    -- D5/Central 2.3.0); o recebimento técnico não é mais mensagem: vira só o ESTADO da mensagem do solicitante (enviada → recebida
+    -- tecnicamente → respondida/tratada), sem texto automático
+    'natureza', case e.tipo when 'resposta_joana' then 'resposta_definitiva' end,
+    'definitiva', case e.tipo when 'resposta_joana' then true end,
+    'responde_a', (e.dados->>'responde_a')::bigint,   -- v5.5 · item 5: a resposta diz a que mensagem responde (quando se sabe)
     'acompanhamento', (select jsonb_strip_nulls(jsonb_build_object(
         'estado', case rc.situacao when 'respondida' then 'respondida' when 'tratada' then 'tratada'
                     else case when rc.confirmado_em is not null then 'recebida_tecnicamente' else 'enviada' end end,
@@ -425,7 +460,9 @@ create or replace function estudio_joana._para_tela(e estudio_joana.eventos, int
       from estudio_joana.recebimento rc where rc.evento = e.seq and rc.exige_resposta),
     'anexos', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('sha256', a.sha256, 'nome', a.nome, 'tipo', a.tipo, 'tamanho', a.tamanho,
                  'origem', a.origem, 'duracao_s', a.duracao_s, 'transcricao', a.transcricao, 'hash_original', a.hash_original)) order by a.nome, a.sha256)
-               from estudio_joana.anexos a where a.protocolo = e.protocolo and a.seq_evento = e.seq))) $$;
+               from estudio_joana.anexos a where a.protocolo = e.protocolo
+                and (a.seq_evento = e.seq or exists (select 1 from estudio_joana.anexos_mensagens v   -- v5.5 · item 3: o vínculo desta mensagem
+                                                      where v.protocolo = a.protocolo and v.sha256 = a.sha256 and v.seq_evento = e.seq))))) $$;
 
 -- A-7: situação pela hora de ORIGEM e por precedência: um fato do fluxo (Maestro, revisão, correção) vence a conversa
 create or replace function estudio_joana._situacao(p_protocolo text) returns text language sql stable as $$
@@ -571,8 +608,12 @@ begin
     insert into estudio_joana.recebimento (evento, protocolo, tipo, exige_resposta, disponivel_em)
       values (new.seq, new.protocolo, new.tipo, estudio_joana._tipo_entrada(new.tipo) = 'resposta', new.em) on conflict (evento) do nothing;
   elsif new.tipo = 'resposta_joana' then
+    -- v5.5 · item 5: a resposta só cobre o que ela pode ter respondido. Com responde_a (MCP, recebedor ou Joana integral do D1): o fio
+    -- ATÉ aquela mensagem; a mensagem que chegou depois dela (enquanto a resposta era escrita) continua pendente — antes era dada como
+    -- respondida e se perdia. Sem responde_a (comentário importado, porta antiga): só o que chegou até a hora de ORIGEM da resposta.
     update estudio_joana.recebimento set situacao = 'respondida', respondido_em = new.em, resposta = new.seq, reservado_por = null, reservado_ate = null
-     where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq;
+     where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq
+       and case when new.dados ? 'responde_a' then evento <= (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end;
   end if;
   return null;
 end $$;
@@ -587,7 +628,8 @@ begin
      or new.entregas < old.entregas then raise exception 'recebimento: campo de origem não muda (evento %)', old.evento; end if;
   if old.situacao <> 'pendente' and (new.situacao <> old.situacao or new.resposta is distinct from old.resposta or new.respondido_em is distinct from old.respondido_em
      or new.tratado_em is distinct from old.tratado_em) then raise exception 'recebimento: % não reabre (evento %)', old.situacao, old.evento; end if;
-  if old.confirmado_em is not null and (new.confirmado_em is distinct from old.confirmado_em or new.confirmacao is distinct from old.confirmacao) then
+  if old.confirmado_em is not null and (new.confirmado_em is distinct from old.confirmado_em or new.confirmacao is distinct from old.confirmacao
+     or new.confirmacao_origem is distinct from old.confirmacao_origem) then
     raise exception 'recebimento: a confirmação de recebimento não muda (evento %)', old.evento; end if;
   if new.recuperacoes < old.recuperacoes then raise exception 'recebimento: o contador de recuperações só sobe (evento %)', old.evento; end if;
   return new;
@@ -633,12 +675,12 @@ declare x jsonb;
 begin
   if not rc.exige_resposta then return jsonb_build_object('status', 422, 'erro', 'é um aviso interno: não há o que confirmar ao solicitante'); end if;
   if rc.confirmado_em is not null then
-    return jsonb_build_object('status', 200, 'ja_confirmado', true, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em); end if;
+    return jsonb_build_object('status', 200, 'ja_confirmado', true, 'evento', rc.evento, 'confirmado_em', rc.confirmado_em, 'origem', rc.confirmacao_origem); end if;
   if rc.situacao <> 'pendente' then return jsonb_build_object('status', 200, 'dispensada', true, 'evento', rc.evento, 'situacao', rc.situacao); end if;
-  x := estudio_joana._evento(rc.protocolo, 'recebimento_confirmado', 'sistema', 'estudio',
-         'Confirmação automática: sua mensagem chegou ao canal da Joana. Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida.', jsonb_build_object('mensagem', rc.evento), 'recebimento_confirmado:' || rc.evento, p_quando);
-  update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao = (x->>'seq')::bigint where evento = rc.evento returning * into rc;
-  return jsonb_build_object('status', 201, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em);
+  -- v5.5 · item 1: nada entra na conversa (antes: evento recebimento_confirmado com texto automático); só o registro interno
+  update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao_origem = case when p_quando is null then 'manual' else 'v0.2' end
+   where evento = rc.evento returning * into rc;
+  return jsonb_build_object('status', 201, 'evento', rc.evento, 'confirmado_em', rc.confirmado_em, 'origem', rc.confirmacao_origem, 'na_conversa', false);
 end $$;
 
 -- v5.3 · a confirmação técnica vem do RECEBIMENTO AUTOMÁTICO v0.2 do D1 (prova_eventos, f3e6a01), SÓ LENDO as tabelas dele: quando um
@@ -811,7 +853,11 @@ language sql security definer set search_path = estudio_joana, public, pg_temp a
   select p_protocolo, x->>'sha256', p_seq, x->>'nome', x->>'tipo', (x->>'tamanho')::bigint, coalesce(x->>'origem', 'anexo'),
          (x->>'duracao_s')::int, nullif(x->>'transcricao', ''), x->>'hash_original'
     from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x
-  on conflict (protocolo, sha256) do nothing $$;
+  on conflict (protocolo, sha256) do nothing;
+  -- v5.5 · item 3: toda mensagem guarda o vínculo com os SEUS anexos, mesmo o arquivo já existindo no pedido
+  insert into estudio_joana.anexos_mensagens (protocolo, sha256, seq_evento)
+  select p_protocolo, x->>'sha256', p_seq from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x
+  on conflict do nothing $$;
 
 -- hora ISO em UTC (…Z); qualquer outra coisa = null (nunca exceção)
 create or replace function estudio_joana._ts(t text) returns timestamptz language plpgsql stable as $$
@@ -843,6 +889,26 @@ end $$;
 create or replace function estudio_joana._usados(p_aut bigint) returns int language sql stable as $$
   select greatest((select count(*) from estudio_joana.usos_motor u where u.autorizacao = p_aut),
                   (select count(*) from estudio_joana.eventos e where e.tipo = 'motor_uso' and e.dados->>'autorizacao' = p_aut::text))::int $$;
+
+-- v5.5 · item 4: a Joana integral do D1 está atendendo AGORA esta mensagem? Devolve o seq da mensagem (ou nulo). Só LÊ joana_memoria
+-- (sem ela no banco = nulo, nada muda). O idem tem de ser o que o núcleo do D1 calcula para essa mensagem: jin- + sha256('protocolo|seq').
+create or replace function estudio_joana._joana_integral_atende(p_protocolo text, p_idem text) returns bigint
+language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare sq bigint;
+begin
+  if to_regclass('joana_memoria.chamadas') is null or coalesce(p_idem, '') !~ '^jin-[0-9a-f]{24}$' then return null; end if;
+  execute $q$select c.seq_origem from joana_memoria.chamadas c
+              where c.protocolo = $1 and c.lease_ate > clock_timestamp() and c.concluida_em is null and c.devolvida_em is null
+                and 'jin-' || left(encode(sha256(convert_to(c.protocolo || '|' || c.seq_origem, 'UTF8')), 'hex'), 24) = $2
+              order by c.seq_origem desc limit 1$q$ into sq using p_protocolo, p_idem;
+  return sq;
+end $$;
+-- v5.5 · item 5 (para o D1): a mensagem (protocolo, seq) já foi respondida ou tratada? Pela linha do recebimento (uma resposta por
+-- mensagem), não por "existe alguma resposta depois dela" — que dá como respondida a mensagem que chegou durante a resposta anterior.
+create or replace function estudio_joana.mensagem_respondida(p_protocolo text, p_seq bigint) returns boolean
+language sql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+  select coalesce((select rc.situacao <> 'pendente' from estudio_joana.recebimento rc where rc.protocolo = p_protocolo and rc.evento = p_seq), false) $$;
+revoke all on function estudio_joana.mensagem_respondida(text, bigint) from public;
 
 create or replace function public.estudio_joana(op text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
@@ -960,7 +1026,11 @@ begin
     -- segundo toque DEPOIS da primeira chamada terminar: o mesmo texto há menos de 2 minutos não entra de novo, salvo `repetir` (a pessoa confirmou)
     if coalesce(p->>'repetir', '') <> 'true' and exists (select 1 from estudio_joana.eventos where protocolo = pd.protocolo and autor = 'solicitante'
          and estudio_joana._norm(texto) = estudio_joana._norm(p->>'texto') and tipo = case op when 'pedir_correcao' then 'correcao_solicitada' else 'mensagem_solicitante' end
-         and em > clock_timestamp() - interval '2 minutes') then
+         and em > clock_timestamp() - interval '2 minutes'
+         -- v5.5 · item 3: mesmo texto com OUTRO anexo é outra mensagem (antes a 2ª imagem ficava de fora como "provável duplicata")
+         and coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}')
+           = coalesce((select array_agg(distinct v.sha256 order by v.sha256) from estudio_joana.anexos_mensagens v
+                        where v.protocolo = pd.protocolo and v.seq_evento = estudio_joana.eventos.seq), '{}')) then
       return jsonb_build_object('status', 200, 'ja_existia', true, 'provavel_duplicata', true, 'situacao', estudio_joana._situacao(pd.protocolo),
         'aviso', 'a mesma mensagem foi enviada há menos de 2 minutos; para mandar de novo de propósito, confirme (repetir)'); end if;
     insert into public.demanda_eventos (demanda, por, texto)
@@ -1001,9 +1071,18 @@ begin
     return jsonb_build_object('status', 201, 'trabalho', p->>'trabalho');
 
   elsif op = 'responder' then
-    -- v5.1 · CV-2: só o login próprio da Joana (mcp_acessos.papel = 'joana', ativo) responde como coordenação
+    -- v5.1 · CV-2: só o login próprio da Joana (mcp_acessos.papel = 'joana', ativo) responde como coordenação.
+    -- v5.5 · item 4: OU a Joana integral (Joana rápida) do D1 (claude/d1-joana-integral-tst ebefe36), que chama esta porta sem login MCP:
+    -- vale só com a trava DELA segurando esta mensagem agora (joana_memoria.chamadas: lease vigente, não concluída, não devolvida; a
+    -- trava só se pega com o segredo do Vault) e com o idem que o núcleo do D1 calcula para ela (jin- + sha256(protocolo|seq)). A resposta
+    -- fica ligada a essa mensagem (responde_a). Resposta atrasada, depois de a mensagem ser devolvida ao ChatGPT, é recusada (403).
     if not estudio_joana._login_joana(p->>'login_mcp') then
-      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação'); end if;
+      s := estudio_joana._joana_integral_atende(p->>'protocolo', p->>'idem');
+      if s is null then return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação'); end if;
+      if p ? 'responde_a' and p->>'responde_a' is distinct from s::text then
+        return jsonb_build_object('status', 409, 'erro', 'a Joana integral só responde a mensagem que ela está atendendo'); end if;
+      p := p || jsonb_build_object('responde_a', s);
+    end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
     if coalesce(p->>'idem', '') !~ '^[a-z]{3}-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'idem inválido'); end if;
@@ -1027,6 +1106,14 @@ begin
       if ult = btrim(p->>'texto') then return jsonb_build_object('status', 200, 'ja_existia', true); end if;
       return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro texto');
     end if;
+    -- v5.5 · item 5: sem responde_a e sem NENHUMA mensagem pendente neste pedido, é a 2ª resposta à mesma mensagem (ex.: a Joana integral
+    -- respondeu e o caminho do ChatGPT responde depois): nada é gravado. Mensagem por iniciativa da Joana, de propósito: avulsa = true.
+    if not p ? 'responde_a' and coalesce(p->>'avulsa', '') <> 'true'
+       and exists (select 1 from estudio_joana.recebimento where protocolo = pd.protocolo and exige_resposta)
+       and not exists (select 1 from estudio_joana.recebimento where protocolo = pd.protocolo and exige_resposta and situacao = 'pendente') then
+      return jsonb_build_object('status', 409, 'erro', 'nenhuma mensagem pendente neste pedido: a última já foi respondida',
+        'ultima_resposta', (select max(resposta) from estudio_joana.recebimento where protocolo = pd.protocolo),
+        'aviso', 'para escrever mesmo assim (mensagem por iniciativa da Joana), envie avulsa = true'); end if;
     perform estudio_joana._sincronizar(pd.protocolo);
     x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'),
       case when p ? 'responde_a' then jsonb_build_object('responde_a', (p->>'responde_a')::bigint) else '{}'::jsonb end, 'responder:' || (p->>'idem'));

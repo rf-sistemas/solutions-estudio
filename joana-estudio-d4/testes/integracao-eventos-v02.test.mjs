@@ -68,7 +68,8 @@ async function ciclo() {
 const reg = (t = "Pedido fictício " + hex(6)) => b.rpc("registrar", { pedido_id: pid(), projeto: "teste", solicitante: CARLA, solicitante_nome: "Carla Fictícia", texto: t });
 const msg = (prot, texto) => b.rpc("mensagem", { protocolo: prot, solicitante: CARLA, idem: "msg-" + hex(24), texto });
 const conversa = (prot) => b.rpc("conversa", { protocolo: prot, solicitante: CARLA });
-const confirmacoes = (prot) => Number(b.run(`select count(*) from estudio_joana.eventos where protocolo = '${prot}' and tipo = 'recebimento_confirmado'`, false));
+// v5.5 · item 1: a confirmação técnica é só o registro interno (recebimento.confirmado_em); nada entra na cadeia da conversa
+const confirmacoes = (prot) => Number(b.run(`select count(*) from estudio_joana.recebimento where protocolo = '${prot}' and confirmado_em is not null`, false));
 const deste = (prot) => callback.recebidos.filter((x) => x.corpo.data?.protocolo === prot);
 const zf = new Proxy({}, { get: () => (..._a) => zf });
 const mcp = {}; ferramentasJoanaEstudio((n, _d, _s, fn) => (mcp[n] = fn), zf, b.rpcAsync, { loginMcp: JOANA_MCP });
@@ -104,7 +105,9 @@ test("V03 confirmação TÉCNICA (entrega 2xx do evento) separada da resposta DE
   const [e] = deste(r.protocolo); assert.ok(e);
   let c = conversa(r.protocolo);
   const conf = c.eventos.filter((x) => x.tipo === "recebimento_confirmado");
-  assert.equal(conf.length, 1); assert.equal(conf[0].autor, "sistema"); assert.match(conf[0].texto, /^Confirmação automática/);
+  assert.equal(conf.length, 0, "v5.5: nenhuma mensagem automática na conversa"); assert.equal(confirmacoes(r.protocolo), 1);
+  assert.equal(b.run(`select confirmacao_origem from estudio_joana.recebimento where evento = ${e.corpo.data.seq}`, false), "v0.2");
+  assert.equal(b.run(`select count(*) from estudio_joana.eventos where protocolo = '${r.protocolo}' and tipo = 'recebimento_confirmado'`, false), "0");
   assert.equal(c.situacao, "recebido", "a confirmação técnica não é resposta: o pedido continua esperando a Joana");
   const entregue = b.run(`select entregue_em from prova_eventos.envios where event_id = '${e.corpo.eventId}'`, false);
   assert.equal(Date.parse(b.run(`select confirmado_em from estudio_joana.recebimento where evento = ${e.corpo.data.seq}`, false)), Date.parse(entregue), "hora da entrega");

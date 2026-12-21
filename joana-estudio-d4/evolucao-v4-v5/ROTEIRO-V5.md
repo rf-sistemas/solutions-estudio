@@ -1,4 +1,4 @@
-# Evolução segura do canal v4 (implantado) para a v5.1/v5.2/v5.3/v5.4 — D4 · Demanda nº 20
+# Evolução segura do canal v4 (implantado) para a v5.1/v5.2/v5.3/v5.4/v5.5 — D4 · Demanda nº 20
 
 Nada aqui foi aplicado. Tudo foi ensaiado só no Postgres 16 descartável (`testes/conferencia-4040970.test.mjs`, V01–V04).
 A v4 implantada (`9835cf8`, SQL sha256 `604090d1…a95be0`) **não é alterada** por este roteiro até o passo 1, e o passo 4 a devolve.
@@ -15,6 +15,7 @@ A v4 implantada (`9835cf8`, SQL sha256 `604090d1…a95be0`) **não é alterada**
 | Recebimento (v5.2) | — | tabelas `recebimento` e `reservas_encaminhamento` com **carga inicial** na aplicação: mensagem já respondida = respondida, sem resposta = pendente, aviso antigo = tratada. Nenhuma linha da v4 muda (teste R09). Ver `../RECEBIMENTO-AUTOMATICO.md` |
 | Integração v0.2 do D1 (v5.3) | — | colunas `recebimento.confirmado_em`/`confirmacao`, tipo de evento `recebimento_confirmado`, `_confirmar_pelos_eventos` (só LÊ `prova_eventos`, se existir) e o monitor `public.estudio_joana_monitor` com o papel sem login `estudio_monitor_leitura`. A volta v5→v4 apaga as funções e mantém colunas e papel. Ver `../INTEGRACAO-RECEBIMENTO-V02.md` |
 | Sessões e recuperação (v5.4) | — | tabela `sessoes_saida` (vazia; caixa de saída das sessões manuais para o D1) e colunas `recebimento.recuperacoes`/`recuperado_em` (0/vazio). A volta v5→v4 tira o gatilho `_sessao_protegida` e mantém tabela e colunas. Ver `../V54-SESSOES-E-RECUPERACAO.md` |
+| Ajuste da Joana (v5.5) | — | tabela `anexos_mensagens` (carga com os vínculos já existentes) e coluna `recebimento.confirmacao_origem` (vazia). A porta passa a aceitar a Joana integral do D1 só com a trava dela. A volta v5→v4 tira as 3 funções novas e mantém tabela e coluna. Ver `../V55-AJUSTE-JOANA.md` |
 | Permissões (I-1) | porta só do service_role | idem + sequências e privilégios padrão cobertos + conferência que **aborta** a aplicação se sobrar permissão |
 
 ## Passos

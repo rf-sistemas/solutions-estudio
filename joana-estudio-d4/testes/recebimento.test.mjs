@@ -269,11 +269,13 @@ test("R11 [v5.3] confirmação técnica manual separada da resposta: uma por men
   assert.equal(J("recebimento_confirmar", { evento: "x" }).status, 422);
   assert.equal(J("recebimento_confirmar", { evento: 999999999 }).status, 404);
   const c1 = J("recebimento_confirmar", { evento: ev2 }); assert.equal(c1.status, 201);
-  const c2 = J("recebimento_confirmar", { evento: ev2 }); assert.deepEqual([c2.status, c2.ja_confirmado, c2.confirmacao], [200, true, c1.confirmacao]);
+  const c2 = J("recebimento_confirmar", { evento: ev2 }); assert.deepEqual([c2.status, c2.ja_confirmado, c2.confirmado_em, c2.origem], [200, true, c1.confirmado_em, "manual"]);   // v5.5: registro interno
   assert.equal(b.run(`select situacao from estudio_joana.recebimento where evento = ${ev2}`, false), "pendente", "continua aguardando a Joana");
   const conv = b.rpc("conversa", { protocolo: r2.protocolo, solicitante: CARLA });
   const conf = conv.eventos.filter((x) => x.tipo === "recebimento_confirmado");
-  assert.equal(conf.length, 1); assert.match(conf[0].texto, /^Confirmação automática: .*Ainda não é a resposta/);
+  assert.equal(conf.length, 0, "v5.5 · item 1: a confirmação técnica não aparece na conversa"); assert.equal(c1.na_conversa, false);
+  assert.equal(b.run(`select count(*) from estudio_joana.eventos where protocolo = '${r2.protocolo}' and tipo = 'recebimento_confirmado'`, false), "0", "nem na cadeia");
+  assert.equal(conv.eventos.find((x) => x.seq === ev2).acompanhamento.estado, "recebida_tecnicamente", "fica como ESTADO da mensagem, não como mensagem");
   assert.ok(!conv.eventos.some((x) => x.tipo === "resposta_joana"), "não é a resposta definitiva");
   assert.ok(meus(J("recebimento_proximos", { consumidor: "r11", limite: 50 }).itens, r2.protocolo).length >= 1, "segue na caixa");
   assert.throws(() => b.run(`update estudio_joana.recebimento set confirmado_em = now() - interval '1 day' where evento = ${ev2}`, false), /confirmação de recebimento não muda/);

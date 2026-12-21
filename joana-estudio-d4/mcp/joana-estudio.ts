@@ -63,8 +63,9 @@ export function ferramentasJoanaEstudio(reg: Reg, z: Z, rpc: RpcEstudio, op: Opc
   reg("estudio_responder", "Responde ao solicitante de um pedido do Estúdio (aparece na conversa dele). Não muda a demanda, não emite ordem e não chama o Motor. Para encaminhar ao Maestro use estudio_encaminhar.",
     { protocolo: z.string().regex(RE_PROT), texto: z.string().min(3).max(4000),
       idem: z.string().regex(/^jna-[0-9a-f]{24}$/).optional().describe("vazio = derivado do texto (a mesma resposta repetida não duplica)"),
-      responde_a: z.number().int().positive().optional().describe("o 'evento' da mensagem vinda de estudio_recebimento: a mesma mensagem reentregue nunca recebe duas respostas") },
-    async (a) => confere(await rpc("responder", { ...login, protocolo: a.protocolo, texto: a.texto, ...(a.responde_a ? { responde_a: a.responde_a } : {}),
+      responde_a: z.number().int().positive().optional().describe("o 'evento' da mensagem vinda de estudio_recebimento: a mesma mensagem reentregue nunca recebe duas respostas"),
+      avulsa: z.boolean().optional().describe("v5.5: mensagem por iniciativa da Joana quando não há mensagem pendente no pedido (sem isso, uma 2ª resposta à mesma mensagem é recusada com 409)") },
+    async (a) => confere(await rpc("responder", { ...login, protocolo: a.protocolo, texto: a.texto, ...(a.responde_a ? { responde_a: a.responde_a } : {}), ...(a.avulsa ? { avulsa: true } : {}),
       idem: a.idem || (a.responde_a ? await idemDaMensagem(a.responde_a) : await idemPadrao(a.protocolo, a.texto)) })), true);
 
   if (op.criarTarefa) {

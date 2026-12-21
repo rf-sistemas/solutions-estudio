@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1, v5.2, v5.3 e v5.4) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
+# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1, v5.2, v5.3, v5.4 e v5.5) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
 # Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
@@ -76,7 +76,7 @@ muta S34 $S "then (p->>'desde')::bigint else -1 end" "then (p->>'desde')::bigint
 muta S37 $S "if p ? 'trabalho' and exists (select 1 from estudio_joana.pedidos where trabalho = p->>'trabalho') then" "if false then" $TB
 muta S38 $S "to_char(clock_timestamp(), 'YYYYMMDDHH24MI'));   -- A-16: 1 por minuto" "clock_timestamp()::text);" $TB
 muta S39 $S "where d.quando >= desde and d.por = 'joana'" "where d.por = 'joana'" $TB
-muta S30 $S "select t in ('vinculo_recusado','motor_recusado')" "select false" $TB
+muta S30 $S "select t in ('vinculo_recusado','motor_recusado','recebimento_confirmado')" "select false" $TB   # v5.5: reapontada (lista ganhou recebimento_confirmado)
 # ---- Motor pago (A-2/A-3)
 muta S08 $S "if coalesce(p->>'humano', '') <> 'renato.couto' then
       perform" "if false then
@@ -97,7 +97,7 @@ muta S36 $S "if pd.solicitante::text <> coalesce(p->>'solicitante', '') then ret
 muta S43 $S "if pap is null then return jsonb_build_object('status', 403, 'erro', 'sem autorização individual" "if false then return jsonb_build_object('status', 403, 'erro', 'sem autorização individual" $TB
 muta S44 $S "tipo := case when par[1] = 'CORRIGIR' then 'correcao_solicitada'" "tipo := case when par[1] = 'CORRIGIR' then 'entrega'" $TB
 muta S45 $S "if r.otipo = 'executar' then" "if true then" $TB
-muta S46 $S "'texto', case when not integral and e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e) else e.texto end" "'texto', e.texto" $TB
+muta S46 $S "when e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e)" "when false then estudio_joana._texto_solicitante(e)" $TB   # v5.5: reapontada
 muta S47 $S "'caminho', pd.projeto || '/' || pd.solicitante || '/' || a.sha256)" "'caminho', pd.projeto || '/' || a.sha256)" $TB
 muta S48 $S "elsif not exists (select 1 from estudio_joana.ciencias c" "elsif false and not exists (select 1 from estudio_joana.ciencias c" $TB
 muta S49 $S "and (not p ? 'autorizacao' or a.id = (p->>'autorizacao')::bigint)" "" $TB
@@ -213,8 +213,8 @@ muta J55 adaptador/canal-joana-d4.mjs "    if (_hash_d6 && _hash_d6 !== local) t
 CF=$D/testes/conferencia-4040970.test.mjs
 controle C03 sql/d4_joana_estudio.sql "-- v5.1 · I-1 (D5): permissões." "-- v5.1 · i-1 (D5): permissões." $CF
 muta S93 $S "if not estudio_joana._login_joana(p->>'login_mcp') then
-      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação')" "if false then
-      return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação')" $CF
+      s := estudio_joana._joana_integral_atende" "if false then
+      s := estudio_joana._joana_integral_atende" $CF   # v5.5: reapontada (CV-2 agora com a via da Joana integral)
 muta S94 $S "-- v5.1 · CV-2: o encaminhamento aparece ao solicitante como da Joana; só o login próprio dela
     if not estudio_joana._login_joana(p->>'login_mcp') then" "-- v5.1 · CV-2: o encaminhamento aparece ao solicitante como da Joana; só o login próprio dela
     if false then" $CF
@@ -246,7 +246,9 @@ controle C04 sql/d4_joana_estudio.sql "-- v5.2 · recebimento/1: o que entra" "-
 muta S108 $S "if rc.situacao = 'respondida' then
         return jsonb_build_object('status', 200, 'ja_existia', true, 'ja_respondida'" "if false then
         return jsonb_build_object('status', 200, 'ja_existia', true, 'ja_respondida'" $TR
-muta S109 $S "where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq;" "where false;" $TR
+muta S109 $S "where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq
+       and case" "where false
+       and case" $TR   # v5.5: reapontada
 muta S110 $S " and (r0.reservado_ate is null or r0.reservado_ate < clock_timestamp() or r0.reservado_por = p->>'consumidor')" "" $TR
 # S111 (tirar "for update skip locked" de recebimento_proximos) é EQUIVALENTE hoje: _sincronizar_novidades, chamada antes, já pega a
 # trava "estudio_joana.marca" e serializa os recebedores; o skip locked fica como 2ª camada. R10 prova o comportamento (B não pega o item de A).
@@ -324,15 +326,14 @@ muta S160 $S "if new.chave <> old.chave or new.evento <> old.evento or" "if new.
 muta S161 $S "if x.enviado_em is not null or x.recusado_em is not null then return jsonb_build_object('status', 200, 'ja_final'" "if false then return jsonb_build_object('status', 200, 'ja_final'" $T54
 muta S162 $S "set proxima_em = clock_timestamp() + interval '2 minutes'" "set proxima_em = s.proxima_em" $T54
 muta S163 $S "or coalesce(ev->>'dev', '') !~ '^D[1-8]\$'" "" $T54
-muta S164 $S "when 'recebimento_confirmado' then 'recebimento_tecnico' when" "when 'recebimento_confirmado' then 'resposta_definitiva' when" $T54
-muta S165 $S "when 'recebimento_confirmado' then false when 'resposta_joana' then true end" "when 'recebimento_confirmado' then true when 'resposta_joana' then true end" $T54
+muta S164 $S "'natureza', case e.tipo when 'resposta_joana' then 'resposta_definitiva' end," "'natureza', case e.tipo when 'resposta_joana' then 'trecho' end," $T54 $D/testes/v55.test.mjs   # v5.5: reapontada
+muta S165 $S "'definitiva', case e.tipo when 'resposta_joana' then true end," "'definitiva', case e.tipo when 'resposta_joana' then false end," $T54   # v5.5: reapontada
 muta S166 $S "else case when rc.confirmado_em is not null then 'recebida_tecnicamente' else 'enviada' end end" "else 'enviada' end" $T54
-muta S167 $S "Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida." "A resposta vem aqui." $T54
+muta S167 $S "  update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao_origem" "  perform estudio_joana._evento(rc.protocolo, 'recebimento_confirmado', 'sistema', 'estudio', 'Confirmação automática.', '{}'::jsonb, 'rc:' || rc.evento, p_quando);
+  update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao_origem" $T54 $D/testes/v55.test.mjs $TR $TV   # v5.5: a confirmação volta a virar evento
 muta S168 $S "if coalesce((caixa->>'entregues_sem_tratamento_ha_mais_de_30_min')::int, 0) > 0 then" "if false then" $T54
 muta S169 $S "if coalesce((caixa->>'para_escalar')::int, 0) > 0 then" "if false then" $T54
 muta S170 $S "if coalesce((sess->>'na_fila_ha_mais_de_30_min')::int, 0) > 0 then" "if false then" $T54
-muta J67 adaptador/canal-joana-d4.mjs "de: \"sistema\", texto: TEXTO_RECEBIMENTO_TECNICO" "de: \"joana\", texto: TEXTO_RECEBIMENTO_TECNICO" $T54
-muta J68 adaptador/canal-joana-d4.mjs "if (e.tipo === \"recebimento_confirmado\") {" "if (false) {" $T54
 muta J69 adaptador/canal-joana-d4.mjs "definitiva: e.tipo === \"resposta_joana\" });" "definitiva: true });" $T54
 muta J70 rota/estudio-joana.ts "if (sessoes && resto[1] === \"mensagens\" && typeof corpo.texto === \"string\" && RE_LINHA_SESSAO.test(corpo.texto)) {" "if (false) {" $T54
 muta J71 rota/estudio-joana.ts "if (!c || c.status !== 200) return daBanco(c);
@@ -348,4 +349,37 @@ muta J78 sessoes/sessoes-canal.mjs "if (!v.ok) return { status: 422, erro: \"ses
 muta J80 recebimento/recebedor-joana.mjs "if (recuperar) {" "if (false) {" $T54
 muta J81 recebimento/recebedor-joana.mjs "r.itens.filter((i) => i.escalar)" "r.itens.filter((i) => true)" $T54
 muta J82 recebimento/recebedor-joana.mjs "max_recuperacoes: recuperar.max_recuperacoes ?? 3" "max_recuperacoes: 20" $T54
+# ---- v5.5: ajuste prioritário da Joana (confirmação só interna, texto sem registro, anexo por mensagem, Joana integral do D1, nenhuma perdida/duplicada)
+T55=$D/testes/v55.test.mjs
+controle C07 sql/d4_joana_estudio.sql "-- v5.5 · item 2: o que a JOANA escreve" "-- v5.5 · item 2: o que a Joana escreve" $T55
+muta S171 $S "'motor_recusado','recebimento_confirmado') \$\$;" "'motor_recusado') \$\$;" $T55
+muta S172 $S "     or new.confirmacao_origem is distinct from old.confirmacao_origem) then" ") then" $T55
+muta S173 $S "confirmacao_origem = case when p_quando is null then 'manual' else 'v0.2' end" "confirmacao_origem = 'manual'" $T55 $TV
+muta S174 $S "(ENTREGA|PARECER|SESS" "(XENTREGA|PARECER|SESS" $T55
+muta S175 $S "'[ \t]*\(?DEM-[0-9]{8}-[0-9A-Z]{8}\)?', '', 'g')," "'[ \t]*\(?NUNCA-[0-9]{8}\)?', '', 'g')," $T55
+muta S176 $S "([0-9a-f]{64}|[0-9a-f]{40}|evt_" "([0-9a-f]{64}|evt_" $T55
+muta S177 $S "|[a-z]{3}-[0-9a-f]{24})\M" ")\M" $T55
+muta S178 $S "), ''), 'Mensagem registrada.') \$\$;" "), ''), '') \$\$;" $T55
+muta S179 $S "'texto', case when integral then e.texto when" "'texto', case when false then e.texto when" $T55
+muta S180 $S "when e.autor = 'joana' then estudio_joana._texto_sem_registro(e.texto) else e.texto end" "else e.texto end" $T55
+muta S181 $S "when e.tipo = 'encaminhado' then 'Pedido encaminhado à equipe.'" "when false then ''" $T55
+muta S182 $S "when 'entrega' then 'Entrega registrada. Confira e, se precisar, peça correção.'" "when 'entrega' then 'Entrega registrada (versão ' || left(e.dados->>'commit', 7) || '). Confira e, se precisar, peça correção.'" $T55 $D/testes/terceira.test.mjs
+muta S183 $S "(a.seq_evento = e.seq or exists" "(a.seq_evento = e.seq or false and exists" $T55
+muta S184 $S "  select p_protocolo, x->>'sha256', p_seq from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x
+  on conflict do nothing \$\$;" "  select p_protocolo, x->>'sha256', p_seq from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x where false
+  on conflict do nothing \$\$;" $T55
+muta S185 $S "where v.protocolo = pd.protocolo and v.seq_evento = estudio_joana.eventos.seq), '{}')) then" "where false), coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}'))) then" $T55
+muta S186 $S "case when new.dados ? 'responde_a' then evento <= (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end" "true" $T55
+muta S187 $S "else disponivel_em <= new.origem_em end" "else true end" $T55
+muta S188 $S "where c.protocolo = \$1 and c.lease_ate > clock_timestamp() and" "where c.protocolo = \$1 and" $T55
+muta S189 $S "and c.concluida_em is null and c.devolvida_em is null" "and c.concluida_em is null" $T55
+muta S190 $S "and 'jin-' || left(encode(sha256(convert_to(c.protocolo || '|' || c.seq_origem, 'UTF8')), 'hex'), 24) = \$2" "" $T55
+muta S191 $S "if p ? 'responde_a' and p->>'responde_a' is distinct from s::text then" "if false then" $T55
+muta S192 $S "      p := p || jsonb_build_object('responde_a', s);" "" $T55
+muta S193 $S "if not p ? 'responde_a' and coalesce(p->>'avulsa', '') <> 'true'" "if false and coalesce(p->>'avulsa', '') <> 'true'" $T55
+muta S194 $S "and coalesce(p->>'avulsa', '') <> 'true'" "and true" $T55
+muta S195 $S "select coalesce((select rc.situacao <> 'pendente' from" "select coalesce((select true from" $T55
+muta S196 $S "and not exists (select 1 from estudio_joana.recebimento where protocolo = pd.protocolo and exige_resposta and situacao = 'pendente') then" "then" $T55
+# J67/J68 da v5.4 (o recebimento técnico como 'sistema' no adaptador) deixaram de existir: o adaptador só PULA recebimento_confirmado, e
+# tirar esse salto é EQUIVALENTE (o evento antigo é de autor 'sistema', que a linha seguinte já pula, e a rota não o manda mais: S171).
 echo "== mutações: $mortas mortas, $vivas vivas"

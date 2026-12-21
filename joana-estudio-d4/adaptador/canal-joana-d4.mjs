@@ -7,8 +7,9 @@
 //                  nunca gera duas mensagens, nem depois de recarregar a página (sem memória local).
 //   novidades(q) → respostas da Joana e retornos do Maestro/revisão (andamento, entrega, impedimento, correção) como mensagens
 //                  { id, de: "joana", texto, em, protocolo, tipo }. `tipo` é extensão (o D8 pode ignorar).
-//                  v5.4: + natureza/definitiva (resposta_definitiva = true só para a resposta da Joana) e o RECEBIMENTO TÉCNICO como
-//                  { de: "sistema", tipo: "recebimento_confirmado", natureza: "recebimento_tecnico", definitiva: false } — nunca de: "joana".
+//                  v5.4: + natureza/definitiva (resposta_definitiva = true só para a resposta da Joana).
+//                  v5.5 (ajuste da Joana): a confirmação técnica NÃO aparece na conversa (fica só no registro interno do canal) e o
+//                  texto da Joana chega sem protocolo, registro nem auditoria (a rota já projeta assim; aqui só não se desfaz).
 // Anexos do D8 ({nome,tipo,tamanho,sha256,print?}): o conteúdo sai do aparelho (lerAnexo, injetado) para /estudio/v1/anexos e o
 // SHA-256 devolvido pelo servidor tem de ser o mesmo. Mensagens do D6 (imagem marcada, áudio): deMensagemD6() transforma em anexos.
 // Nada aqui conhece o Motor pago.
@@ -30,7 +31,6 @@ const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 const falha = (codigo, erro) => Object.assign(new Error(erro), { codigo, ...(codigo === 0 ? { offline: true } : {}) });
 const RE_DEMANDA = /^DV-\d{3}$/;
-export const TEXTO_RECEBIMENTO_TECNICO = "Recebido pelo canal (confirmação automática). Ainda não é a resposta da Joana: ela responde aqui, em seguida.";
 const TEXTO_RETORNO = { aprovacao_visual: "Aprovação visual", andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
 
 const bytesDe64 = (b64) => { const t = atob(b64); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
@@ -196,13 +196,8 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
       if (!c.ok) continue;
       for (const e of c.eventos || []) {
         if (!Number.isNaN(desde) && Date.parse(e.em) <= desde) continue;
-        // v5.4 · item 4: o RECEBIMENTO TÉCNICO aparece, mas NUNCA como fala da Joana: de "sistema", natureza recebimento_tecnico,
-        // definitiva:false e o texto diz que ainda não é a resposta (vale mesmo numa tela que ignore os campos de extensão)
-        if (e.tipo === "recebimento_confirmado") {
-          out.push({ id: `${p.protocolo}#${e.seq}`, de: "sistema", texto: TEXTO_RECEBIMENTO_TECNICO, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
-            natureza: "recebimento_tecnico", definitiva: false });
-          continue;
-        }
+        // v5.5 · item 1: mensagem automática (confirmação técnica, de banco antigo) nunca vira mensagem na conversa
+        if (e.tipo === "recebimento_confirmado") continue;
         if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
         const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
         out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
