@@ -1,0 +1,9 @@
+diff --git a/paineis/estudio-paineis.js b/paineis/estudio-paineis.js
+index 7848775..c9f4fe7 100644
+--- a/paineis/estudio-paineis.js
++++ b/paineis/estudio-paineis.js
+@@ -82,3 +82,3 @@
+   }
+-  const visiveis = () => ({ lado: !!el.lado() && !estado.oculto.lado, conv: !!el.conv() && !estado.oculto.conv,
++  const visiveis = () => ({ lado: !!el.lado() && !estado.oculto.lado, conv: el.conv() ? !estado.oculto.conv : !!doc.querySelector("#conteudo > .vista"),   // telas de gestão (sem .chatcol) também são área central
+     dev: !!el.dev() && !tem("semdev"), recolhido: tem("recolhido"), max: estado.max ? (estado.max === "dev" ? !!el.dev() : estado.max === "conv" ? !!el.conv() : true) : false });

@@ -1,0 +1,199 @@
+// Acompanhamento D1–D8 (D6) no navegador real (Chromium), sem internet: Supabase e GitHub SIMULADOS por interceptação.
+// Uso: node --test aprovacao-visual/acompanhamento/teste/acompanhamento-e2e.mjs        (SALVAR_IMAGENS=1 grava as telas em ../saidas/)
+//  Parte 1: o quadro sozinho, com o exemplo fictício, em Galaxy Tab (paisagem/retrato) e Dell 2 em 1 (notebook/tablet), toque e teclado.
+//  Parte 2: a SOL v15 (index.html do main) com a linha do patch, logada: menu, vista, leitura real simulada, atualização, modo demonstração.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { join, extname } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const AQUI = new URL("./", import.meta.url).pathname;
+const RAIZ = new URL("../../../", import.meta.url).pathname;
+const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
+const { chromium } = await import(PW);
+const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
+const FIC = require("./exemplo-ficticio.js");
+const SAIDAS = join(AQUI, "../saidas"); const IMG = process.env.SALVAR_IMAGENS === "1";
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+// a linha é a do pacote do D7 (integracao/sol-v15-acompanhamento.patch), não uma cópia escrita no teste
+const LINHA = readFileSync(join(AQUI, "../integracao/sol-v15-acompanhamento.patch"), "utf8").split("\n").find((l) => l.startsWith("+<script")).slice(1);
+const APARELHOS = {
+  "galaxy-tab-paisagem": { viewport: { width: 1138, height: 712 }, deviceScaleFactor: 2.25, hasTouch: true, isMobile: true },
+  "galaxy-tab-retrato": { viewport: { width: 712, height: 1138 }, deviceScaleFactor: 2.25, hasTouch: true, isMobile: true },
+  "dell-notebook": { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, hasTouch: true },
+  "dell-tablet": { viewport: { width: 800, height: 1280 }, deviceScaleFactor: 1.5, hasTouch: true },
+};
+const PROJETOS = [{ id: "aaa", sigla: "AA", nome: "Projeto A (teste)", codigo: "AAA", versao: 3, cor: "#2f6bff", repo: "x/a", arquivo: "index.html", site: "", ordem: 1, ativo: true }];
+const SESSAO = { access_token: "TOKEN-DE-TESTE-NAO-PODE-VAZAR", user: { email: "usuario.a@teste.invalid", user_metadata: { usuario: "usuario.a", nome: "Usuário A" } } };
+
+let srv, base, nav, troca = {}, PAINEIS_CORRIGIDO = "";
+const comCorrecaoD7 = (sim) => { if (sim) troca["/paineis/estudio-paineis.js"] = PAINEIS_CORRIGIDO; else delete troca["/paineis/estudio-paineis.js"]; };
+before(async () => {
+  const idx = readFileSync(join(RAIZ, "index.html"), "utf8");
+  if (idx.includes(LINHA)) troca["/index.html"] = idx;   // ensaio: o patch já foi aplicado de verdade
+  else {
+    const ancora = idx.split("\n").find((l) => l.includes("comparacao-no-estudio.js"));
+    assert.ok(ancora, "a SOL v15 tem a linha da comparação (âncora do patch)");
+    troca["/index.html"] = idx.replace(ancora, ancora + "\n" + LINHA);
+  }
+  // proposta ao D7 (integracao/proposta-d7-gestao-largura.patch): aplicada só onde o teste diz "com a correção do D7"
+  const pt = readFileSync(join(AQUI, "../integracao/proposta-d7-gestao-largura.patch"), "utf8").split("\n");
+  const menos = pt.find((l) => l.startsWith("-  ")).slice(1), mais = pt.find((l) => l.startsWith("+  ")).slice(1);
+  const ep = readFileSync(join(RAIZ, "paineis/estudio-paineis.js"), "utf8"); assert.ok(ep.includes(menos), "a proposta ainda casa com o arquivo do D7");
+  PAINEIS_CORRIGIDO = ep.replace(menos, mais);
+  srv = createServer((q, r) => {
+    const cam = decodeURIComponent(new URL(q.url, "http://x").pathname);
+    if (cam in troca) { r.writeHead(200, { "Content-Type": TIPOS[extname(cam)] || "text/html; charset=utf-8", "Cache-Control": "no-store" }); return r.end(troca[cam]); }
+    const f = join(RAIZ, cam);
+    if (!f.startsWith(RAIZ) || !existsSync(f)) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { "Content-Type": TIPOS[extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(readFileSync(f));
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  base = `http://127.0.0.1:${srv.address().port}`;
+  nav = await chromium.launch({ executablePath: CHROME });
+  if (IMG) mkdirSync(SAIDAS, { recursive: true });
+});
+after(async () => { await nav?.close(); srv?.close(); });
+
+const pronto = async (p) => { await p.waitForSelector("#menuGestao [data-v]", { state: "attached", timeout: 15000 }); await p.waitForSelector("#devp", { state: "attached", timeout: 15000 }); await p.waitForTimeout(800); };
+const semRolagemLateral = (p) => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+for (const [nome, ap] of Object.entries(APARELHOS)) {
+  test(`E-${nome}: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe`, async () => {
+    const c = await nav.newContext(ap); const p = await c.newPage(), erros = [];
+    p.on("pageerror", (e) => erros.push(e.message));
+    await c.route((u) => !u.href.startsWith(base), (r) => r.abort());
+    await p.goto(base + "/aprovacao-visual/acompanhamento/index.html?fonte=ficticio");
+    await p.waitForSelector(".dev");
+    assert.equal(await p.locator(".dev").count(), 8);
+    assert.ok(await semRolagemLateral(p), "sem rolagem lateral");
+    assert.match(await p.textContent("#avisoModo"), /Dados fictícios/);
+    const pequenos = await p.evaluate(() => [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim()));
+    assert.deepEqual(pequenos, []);
+    const selos = await p.$$eval(".dev .selo", (s) => s.map((x) => x.textContent));
+    assert.ok(!selos.some((t) => /parad/i.test(t) && t !== "Central: parado"), "só a marcação da Central pode dizer parado: " + selos.join(" | "));
+    if (IMG) await p.screenshot({ path: join(SAIDAS, `acomp-${nome}.png`), fullPage: false });
+    // toque no filtro e no cartão
+    await p.locator('#filtros [data-f="impedidos"]').tap();
+    assert.deepEqual(await p.$$eval(".dev .sig", (s) => s.map((x) => x.textContent)), ["D2"]);
+    await p.locator('[data-dev="D2"]').tap();
+    await p.waitForSelector("#janela.on");
+    assert.match(await p.textContent("#jbox"), /Impedimentos abertos \(1\)[\s\S]*cifra guardada/);
+    assert.ok(await p.evaluate(() => { const b = document.getElementById("jbox").getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0; }), "detalhe cabe na tela");
+    await p.locator("[data-fechar]").tap();
+    assert.equal(await p.locator("#janela.on").count(), 0);
+    // teclado (Dell): Tab até um cartão, Enter abre, Esc fecha e devolve o foco
+    await p.locator('#filtros [data-f="todos"]').click();
+    await p.locator('[data-dev="D1"]').focus(); await p.keyboard.press("Enter");
+    await p.waitForSelector("#janela.on"); await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.dataset.dev), "D1");
+    assert.deepEqual(erros, []); await c.close();
+  });
+}
+
+function rotas(c, registro) {
+  c.lidos = []; c.mensagens = [];
+  return c.route((u) => !u.href.startsWith(base), (r) => {
+    const u = r.request().url();
+    if (u.startsWith("https://api.github.com/repos/")) { c.lidos.push("github"); return r.fulfill({ json: FIC.repositorio.map((x) => ({ ref: "refs/heads/" + x.ramo, after: x.sha, timestamp: x.em })) }); }
+    if (!/supabase\.co/.test(u)) return r.abort();
+    if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return r.fulfill({ json: FIC.central }); }
+    if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
+    if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
+    if (u.includes("/rest/v1/aprovacoes_classe")) return r.fulfill({ json: FIC.classes });
+    if (u.includes("/rest/v1/demandas")) { c.lidos.push("demandas"); return r.fulfill({ json: FIC.demandas }); }
+    if (u.includes("/rest/v1/")) return r.fulfill({ json: [] });
+    if (/(\/insert|\/update|\/delete)|method=(post|patch|delete)/i.test(u)) c.lidos.push("ESCRITA " + u);
+    return r.fulfill({ json: {} });
+  });
+}
+
+test("E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve", async () => {
+  const largura = async (corrigido) => {
+    comCorrecaoD7(corrigido);
+    const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
+    const p = await c.newPage(); await p.goto(base + "/index.html?demo=1"); await pronto(p);
+    await p.evaluate(() => document.querySelector('#menuGestao [data-v="painel"]').click()); await p.waitForTimeout(700);
+    const w = await p.evaluate(() => Math.round(document.getElementById("conteudo").getBoundingClientRect().width));
+    if (IMG) await p.screenshot({ path: join(SAIDAS, `achado-gestao-${corrigido ? "corrigido" : "v15"}.png`) });
+    await c.close(); return w;
+  };
+  assert.equal(await largura(false), 0, "Painel geral (tela já existente) some no main atual: não é efeito do acompanhamento");
+  assert.ok(await largura(true) > 900, "com a linha proposta ao D7 a tela de gestão volta a aparecer");
+  comCorrecaoD7(false);
+});
+
+test("E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro", async () => {
+  comCorrecaoD7(true);
+  const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  await c.exposeBinding("__msg", (_, m) => c.mensagens.push(m));
+  await c.addInitScript(() => { if (window.top !== window) window.addEventListener("message", (e) => window.__msg(JSON.stringify(e.data))); });
+  const p = await c.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(base + "/index.html"); await pronto(p);
+  const menu = await p.$$eval("#menuGestao [data-v]", (b) => b.map((x) => x.dataset.v));
+  assert.equal(menu[menu.indexOf("dev") + 1], "acompanhamento", menu.join(","));
+  assert.equal(menu.filter((m) => m === "acompanhamento").length, 1);
+  assert.ok(await p.evaluate(() => !!document.querySelector('#menuGestao [data-v="acompanhamento"] svg path, #menuGestao [data-v="acompanhamento"] svg circle')), "ícone próprio");
+  await p.evaluate(() => document.querySelector('#menuGestao [data-v="acompanhamento"]').click());
+  assert.equal(await p.textContent("#local"), "Acompanhamento D1–D8");
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
+  await f.waitForSelector(".dev", { timeout: 10000 });
+  assert.equal(await f.locator(".dev").count(), 8);
+  assert.match(await f.textContent('[data-dev="D1"]'), /em atividade/);
+  assert.match(await f.textContent("#fontes"), /Central[\s\S]*ok[\s\S]*Repositórios/);
+  assert.doesNotMatch(await f.textContent("#fontes"), /falha/);
+  assert.equal((await f.textContent("#avisoModo")).trim(), "", "no Estúdio não há aviso de dados fictícios (nem exemplo)");
+  assert.ok(c.lidos.includes("central") && c.lidos.includes("resumo") && c.lidos.includes("demandas") && c.lidos.includes("github"));
+  assert.ok(!c.mensagens.some((m) => m.includes(SESSAO.access_token)), "o token nunca vai ao quadro");
+  assert.ok(!c.lidos.some((x) => x.startsWith("ESCRITA")), "só leitura");
+  const antes = c.lidos.filter((x) => x === "central").length;
+  await f.click("#btAtualizar"); await p.waitForTimeout(600);
+  assert.equal(c.lidos.filter((x) => x === "central").length, antes + 1, "Atualizar lê a Central de novo");
+  if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-v15-dell.png") });
+  // sair da vista para outra e voltar: sem leitura órfã
+  await p.evaluate(() => document.querySelector('#menuGestao [data-v="dev"]').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('#menuGestao [data-v="acompanhamento"]').click());
+  await (await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame()).waitForSelector(".dev");
+  assert.deepEqual(erros, []); await c.close(); comCorrecaoD7(false);
+});
+
+test("E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio", async () => {
+  const c = await nav.newContext({ ...APARELHOS["galaxy-tab-retrato"] }); await rotas(c);
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const p = await c.newPage(); await p.goto(base + "/index.html"); await pronto(p);
+  await p.evaluate(() => ir("acompanhamento"));
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
+  await f.waitForSelector(".dev");
+  assert.ok(await f.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+  if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-v15-galaxy-retrato.png") });
+  await c.close();
+});
+
+test("E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central", async () => {
+  comCorrecaoD7(true);
+  const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
+  const p = await c.newPage(); await p.goto(base + "/index.html?demo=1"); await pronto(p);
+  await p.evaluate(() => document.querySelector('#menuGestao [data-v="acompanhamento"]').click());
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
+  await f.waitForFunction(() => /Modo demonstração/.test(document.body.textContent));
+  assert.equal(await f.locator(".dev").count(), 0);
+  assert.ok(!c.lidos.includes("central"));
+  await c.close(); comCorrecaoD7(false);
+});
+
+test("E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda", async () => {
+  const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const salvo = troca["/index.html"];
+  troca["/index.html"] = salvo.replace(LINHA, LINHA + "\n" + LINHA);
+  let p = await c.newPage(); await p.goto(base + "/index.html"); await pronto(p);
+  assert.equal((await p.$$eval("#menuGestao [data-v]", (b) => b.map((x) => x.dataset.v))).filter((m) => m === "acompanhamento").length, 1);
+  troca["/index.html"] = salvo.replace("\n" + LINHA, "");
+  p = await c.newPage(); await p.goto(base + "/index.html"); await pronto(p);
+  assert.ok(!(await p.$$eval("#menuGestao [data-v]", (b) => b.map((x) => x.dataset.v))).includes("acompanhamento"));
+  troca["/index.html"] = salvo; await c.close();
+});

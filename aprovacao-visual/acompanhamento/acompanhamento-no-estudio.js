@@ -1,0 +1,107 @@
+/*
+ * "Acompanhamento D1–D8" no Solutions Estúdio (D6, 21/12/2026) — ponte de 1 linha, aplicada pelo D7.
+ *
+ *  - Acrescenta o item "Acompanhamento D1–D8" no menu de gestão (logo depois de "Desenvolvimento") e a vista
+ *    correspondente. Não altera nenhuma vista existente: "Agentes", "Inteligências artificiais", "Desenvolvimento"
+ *    e a Central (atividade.html) continuam como estão; o painel só LÊ as mesmas rotas que elas já usam.
+ *  - Dados reais, com a sessão do operador: pts("/pts/v1/painel/central?dias=N") (Central), pts("/pts/v1/painel/resumo")
+ *    (registro do PTS), rest("aprovacoes_classe"), rest("demandas") e, sem credencial, a atividade pública dos ramos
+ *    claude/dN-* do GitHub (data-repos). Modo demonstração do Estúdio: nenhum dado fictício; o painel avisa.
+ *  - O quadro (index.html) roda num iframe da mesma origem e nunca recebe token: só a entrada já lida.
+ *  - Atualiza a cada data-intervalo segundos (padrão 60) enquanto a vista estiver aberta e a aba visível.
+ *  - Registro de Agentes do D7: quando ele estiver publicado, data-registro="<url de um JSON [{id,apelido,papel,situacao}]>".
+ *
+ * Uso: <script src="aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js" data-acompanhamento="aprovacao-visual/acompanhamento/index.html"></script>
+ * Reversão: tirar a linha. Não grava nada (nem no banco, nem no navegador).
+ */
+(function () {
+  "use strict";
+  if (window.AcompanhamentoNoEstudio) return;                  // linha duplicada: não liga duas vezes
+  const eu = document.currentScript;
+  const ds = (eu && eu.dataset) || {};
+  const SRC = ds.acompanhamento || "aprovacao-visual/acompanhamento/index.html";
+  const ROTULO = ds.rotulo || "Acompanhamento D1–D8";
+  const DIAS = Math.min(90, Math.max(1, Number(ds.dias) || 30));
+  const INTERVALO = Math.max(30, Number(ds.intervalo) || 60) * 1000;
+  const REPOS = String(ds.repos == null ? "rf-sistemas/solutions-estudio" : ds.repos).split(",").map((s) => s.trim()).filter((s) => /^[\w.-]+\/[\w.-]+$/.test(s));
+  const REGISTRO = ds.registro || "";
+  const ICONE = '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0"/>';
+  const ALVO = location.origin && location.origin !== "null" ? location.origin : "*";
+  let quadro = null, relogio = null, repoCache = { em: 0, dados: null, situacao: null };
+
+  /* global MENU, VISTAS, I, E, desenharMenu, demo, pts, rest, ir */   // declarados pelo script principal do Estúdio (opcionais)
+
+  function ligar() {
+    if (typeof MENU === "undefined" || typeof VISTAS === "undefined") return false;
+    if (!MENU.some((m) => m[0] === "acompanhamento")) {
+      const i = MENU.findIndex((m) => m[0] === "dev");
+      MENU.splice(i < 0 ? MENU.length : i + 1, 0, ["acompanhamento", ROTULO]);
+    }
+    if (typeof I === "object" && I && !I.acompanhamento) I.acompanhamento = ICONE;
+    VISTAS.acompanhamento = vista;
+    try { if (typeof E === "object" && E && E.projetos && typeof desenharMenu === "function") desenharMenu(); } catch (_) {}
+    return true;
+  }
+
+  async function vista(v) {
+    pararRelogio();
+    v.innerHTML = `<iframe title="${ROTULO}" src="${SRC}?modo=estudio" style="border:0;width:100%;height:calc(100dvh - 60px - 36px);min-height:520px;display:block;border-radius:14px;background:#eef2f8"></iframe>`;
+    quadro = v.querySelector("iframe");
+  }
+
+  function ainda() { return quadro && quadro.isConnected; }
+  function enviar(m) { if (ainda() && quadro.contentWindow) quadro.contentWindow.postMessage(m, ALVO); }
+  function pararRelogio() { if (relogio) clearInterval(relogio); relogio = null; }
+
+  async function lerRepos() {
+    if (!REPOS.length) return { dados: [], situacao: null };
+    if (repoCache.dados && Date.now() - repoCache.em < 5 * 60000) return repoCache;   // GitHub sem credencial: 60 leituras/h
+    const dados = [], falhas = [];
+    for (const r of REPOS) {
+      try {
+        const x = await fetch(`https://api.github.com/repos/${r}/activity?per_page=100&activity_type=push`, { headers: { Accept: "application/vnd.github+json" }, credentials: "omit" });
+        if (!x.ok) { falhas.push(r + " " + x.status); continue; }
+        for (const a of await x.json()) dados.push({ repo: r, ramo: String(a.ref || "").replace(/^refs\/heads\//, ""), sha: a.after, em: a.timestamp, titulo: "" });
+      } catch (e) { falhas.push(r + " sem rede"); }
+    }
+    repoCache = { em: Date.now(), dados, situacao: falhas.length ? "falha: " + falhas.join(", ") : null };
+    return repoCache;
+  }
+
+  async function ler() {
+    if (!ainda()) return pararRelogio();
+    if (typeof demo !== "undefined" && demo) { enviar({ tipo: "acompanhamento:aviso", texto: "Modo demonstração do Estúdio: o acompanhamento só mostra dados reais da Central. Entre com a sua conta para ver." }); return; }
+    if (typeof pts !== "function" || typeof rest !== "function") { enviar({ tipo: "acompanhamento:aviso", texto: "Esta versão do Estúdio não tem as rotas da Central disponíveis para o painel." }); return; }
+    const fontes = [];
+    let n = 0;   // fontes na ordem fixa da lista, não na ordem em que respondem
+    const tentar = async (nome, f) => { const i = n++; try { const r = await f(); fontes[i] = { nome, situacao: "ok", detalhe: r.detalhe }; return r.dados; } catch (e) { fontes[i] = { nome, situacao: "falha", detalhe: String((e && e.message) || e).slice(0, 120) }; return null; } };
+    const [central, resumo, classes, demandas, repo, registro] = await Promise.all([
+      tentar("Central (ordens, fases, alertas, canais)", async () => {
+        let r = await pts("/pts/v1/painel/central?dias=" + DIAS);
+        if (r.status !== 200 && DIAS !== 7) r = await pts("/pts/v1/painel/central?dias=7");
+        if (r.status !== 200) throw new Error("respondeu " + r.status);
+        return { dados: r.j, detalhe: (r.j.ordens || []).length + " ordens" };
+      }),
+      tentar("Registro do PTS (agentes, tarefas, decisões)", async () => {
+        const r = await pts("/pts/v1/painel/resumo"); if (r.status !== 200) throw new Error("respondeu " + r.status);
+        return { dados: r.j, detalhe: (r.j.agentes || []).length + " agentes, " + (r.j.tarefas || []).length + " tarefas" };
+      }),
+      tentar("Classificação das decisões", async () => { const d = await rest("aprovacoes_classe?select=decisao,classe,id&order=id.desc"); return { dados: d, detalhe: d.length + " registros" }; }),
+      tentar("Demandas da Joana", async () => { const d = await rest("demandas?select=id,projeto,titulo,tipo,prioridade,status,origem,criado_em,atualizado_em&order=id"); return { dados: d, detalhe: d.length + " demandas" }; }),
+      tentar("Repositórios (ramos claude/dN-*)", async () => { const r = await lerRepos(); if (r.situacao) throw new Error(r.situacao); return { dados: r.dados, detalhe: r.dados.length + " envios recentes em " + REPOS.join(", ") }; }),
+      REGISTRO ? tentar("Registro de Agentes (D7)", async () => { const x = await fetch(REGISTRO, { credentials: "same-origin" }); if (!x.ok) throw new Error("respondeu " + x.status); const d = await x.json(); return { dados: d, detalhe: d.length + " cadastros" }; }) : Promise.resolve(null),
+    ]);
+    if (!ainda()) return;
+    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, fontes: fontes.filter(Boolean) } });
+  }
+
+  window.addEventListener("message", (e) => {
+    if (!ainda() || e.source !== quadro.contentWindow) return;
+    const t = e.data && e.data.tipo;
+    if (t === "acompanhamento:pronto") { ler(); pararRelogio(); relogio = setInterval(() => { if (!ainda()) return pararRelogio(); if (document.visibilityState === "visible") ler(); }, INTERVALO); }
+    if (t === "acompanhamento:atualizar") { repoCache.em = 0; ler(); }
+  });
+
+  if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
+  window.AcompanhamentoNoEstudio = { versao: "1", abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler };
+})();
