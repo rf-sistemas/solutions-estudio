@@ -4,7 +4,7 @@ Ramo isolado `claude/d7-sol-v17`, sobre a v16 corrigida `91f208c` (PR nº 14, qu
 Sem merge e sem publicação.
 
 ## O que entra
-> Atualizada em 21/12, por volta de 17:45Z: só a Central Hoje passou para a 2.3.0 (D5 `34d179d`). Antes, por volta de 17:15Z: Central Hoje **2.2.0** (D5 `68e9a0f`) e Acompanhamento D6 `57c353b`, com atualização
+> Atualizada em 21/12, por volta de 17:35Z: só a Central Hoje passou para a 2.3.0 (D5 `34d179d`). Antes, por volta de 17:15Z: Central Hoje **2.2.0** (D5 `68e9a0f`) e Acompanhamento D6 `57c353b`, com atualização
 > padrão de 5 min (alterável). Os resultados abaixo são do conjunto atualizado.
 
 1. **Central Hoje 2.3.0 do D5** (solutions-tests `34d179d`; antes 2.2.0 `68e9a0f` e 2.1.0 `caca77a`, pasta `usabilidade/d5-sol-v15-bcf76d9/`): `paineis/estudio-dia.js` e `.css`
