@@ -1,0 +1,17 @@
+A1 morta
+A2 morta
+A3 morta
+A4 morta
+A5 morta
+A6 morta
+A7 morta
+A8 morta
+A9 morta
+A10 morta
+A11 morta
+A12 morta
+A13 morta
+A14 morta
+A15 morta
+controle sem mutação: passa
+mutações: 15 mortas de 15

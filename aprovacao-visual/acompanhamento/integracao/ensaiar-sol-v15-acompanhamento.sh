@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Ensaio da integração do "Acompanhamento D1–D8" (D6) na SOL v15 ou v16, num main de laboratório (git worktree descartável).
 # Uso (na raiz do repositório, no ramo do D6):  bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh [BASE]
-#   SOL=v16 (ou ensaiar-sol-v16-acompanhamento.sh) usa sol-v16-acompanhamento.patch e, por padrão, BASE = origin/claude/d7-sol-v16.
-#   BASE padrão na v15: origin/main. Nada é enviado, nada é gravado fora da pasta temporária; o worktree é removido no fim.
+#   SOL=v16 (ou ensaiar-sol-v16-acompanhamento.sh) usa sol-v16-acompanhamento.patch e, por padrão, BASE = origin/main (v16, b56fc83).
+#   BASE padrão na v15: bcf76d9 (o main da v15). Nada é enviado, nada é gravado fora da pasta temporária; o worktree é removido no fim.
 set -uo pipefail
 RAIZ=$(git rev-parse --show-toplevel); cd "$RAIZ"
-SOL=${SOL:-v15}; case "$SOL" in v15) PADRAO=origin/main ;; v16) PADRAO=origin/claude/d7-sol-v16 ;; *) echo "SOL=$SOL desconhecida"; exit 2 ;; esac
+SOL=${SOL:-v15}; case "$SOL" in v15) PADRAO=bcf76d9 ;; v16) PADRAO=origin/main ;; *) echo "SOL=$SOL desconhecida"; exit 2 ;; esac   # 21/12: a v16 (com a A-1 do D7, 91f208c) já é o main b56fc83
 BASE=${1:-$PADRAO}; ESTE=$(git rev-parse HEAD)
 PASTA=aprovacao-visual/acompanhamento; PATCH=$PASTA/integracao/sol-$SOL-acompanhamento.patch; PROP=$PASTA/integracao/proposta-d7-gestao-largura.patch
 LAB=$(mktemp -d /tmp/lab-acomp.XXXXXX); OKS=0; FALHAS=0
@@ -56,6 +56,7 @@ if git -C "$LAB" apply --check "$RAIZ/$PROP" 2>/dev/null; then
   git -C "$LAB" apply "$RAIZ/$PROP"
   ( cd "$LAB" && node --test testes/paineis/paineis.test.mjs ) > "$LAB/s.txt" 2>&1; grep -q "^# fail 0" "$LAB/s.txt" && ok "D7 paineis com a correção proposta: $(grep '^# pass' "$LAB/s.txt")" || { nok "correção proposta quebra paineis"; grep "^not ok" "$LAB/s.txt" | head; }
   ( cd "$LAB" && node --test testes/modos/modos.test.mjs ) > "$LAB/s.txt" 2>&1; grep -q "^# fail 0" "$LAB/s.txt" && ok "D7 modos com a correção proposta: $(grep '^# pass' "$LAB/s.txt")" || { nok "correção proposta quebra modos"; grep "^not ok" "$LAB/s.txt" | head; }
+elif git -C "$LAB" apply -R --check "$RAIZ/$PROP" 2>/dev/null; then ok "correção A-1 já está na base (integrada pelo D7): nada a aplicar"
 else nok "proposta-d7-gestao-largura.patch não aplica"; fi
 
 # 6. reversão: tirar a linha devolve o index.html do main byte a byte

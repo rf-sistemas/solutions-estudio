@@ -1,4 +1,5 @@
 // D5 · Central "Hoje" 2.3.0 × "Acompanhamento D1–D8" do D6 (57c353b) JUNTOS na SOL v16 @91f208c (com a correção A-1), modo demonstração.
+// Cópia do conjunto.test.mjs do D5 (34d179d) para a SOL v18: única mudança, a versão da ponte do D6 passa de "3" para "4" (6dff85a).
 // Uso: ESTUDIO=<clone em 91f208c com sol-v16-hoje.patch E sol-v16-acompanhamento.patch aplicados> node --test integracao-d7/conjunto.test.mjs
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -31,7 +32,7 @@ const vistaAcomp = (p) => p.evaluate(() => AcompanhamentoNoEstudio.abrir());
 test("K-01 os dois ligam juntos, sem erro, sem nome repetido e sem pedir nada fora do aparelho", async () => {
   const p = await abrir();
   const r = await p.evaluate(() => ({ hoje: EstudioDia.VERSAO, acomp: AcompanhamentoNoEstudio.versao, ids: [...document.querySelectorAll("[id]")].map((e) => e.id) }));
-  assert.equal(r.hoje, "2.3.0"); assert.equal(r.acomp, "3");
+  assert.equal(r.hoje, "2.3.0"); assert.equal(r.acomp, "4");   // D7 (v18): a ponte do D6 6dff85a é a versão 4 (sessões manuais e resumo)
   const rep = r.ids.filter((x, i) => r.ids.indexOf(x) !== i); assert.deepEqual(rep, [], "ids repetidos");
   assert.equal(await p.locator("#menuGestao [data-v=acompanhamento], [data-v=acompanhamento]").count() >= 1, true);
   assert.deepEqual(p.erros, []); assert.deepEqual(p.fora, []);

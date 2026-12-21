@@ -81,20 +81,25 @@ for (const [nome, ap] of Object.entries(APARELHOS)) {
       assert.ok(caixas.every((x) => !x.corta), "nenhum cartão com conteúdo cortado");
     }
     const txt = await p.textContent("#exec");
-    for (const rot of ["Atividade", "Atualizado", "Progresso", "Impedimentos", "Aprovação"]) assert.ok(txt.includes(rot), rot);
+    for (const rot of ["Atividade", "Início", "Atualizado", "Motivo", "Aguarda", "Entrega", "Demandas"]) assert.ok(txt.includes(rot), rot);
     assert.match(await p.textContent('[data-dev="D4"]'), /Comunicação e integração/);
     assert.match(await p.textContent('[data-dev="D6"]'), /Aprovação visual e painéis/);
     assert.match(await p.textContent('[data-dev="D8"]'), /Integração e validação ponta a ponta/);
-    // as cinco situações, cada uma com marca própria (classe e ícone), e nenhuma linha resumida no meio de uma palavra
-    assert.deepEqual(await p.$$eval("#exec .ex", (xs) => xs.map((x) => x.querySelector("[data-sit]").dataset.sit)), ["trabalhando", "impedido", "sem_info", "comprovada", "sem_info", "sem_info", "sem_info", "sem_info"]);
-    assert.deepEqual(await p.$$eval("#exec .ex", (xs) => xs.map((x) => x.querySelector("[data-disp]").dataset.disp)), ["disponivel", "indisponivel", "indisponivel", "indisponivel", "sem_dados", "a_confirmar", "indisponivel", "sem_dados"]);
-    const f = await p.textContent("#filtros");
-    for (const k of ["trabalhando", "comprovada", "disponiveis", "impedido", "sem_info"]) assert.equal(await p.locator(`#filtros [data-f="${k}"]`).count(), 1, k);
-    assert.match(f, /Trabalhando[\s\S]*1[\s\S]*Comprovada[\s\S]*Disponíveis[\s\S]*Impedidos[\s\S]*Sem informação/);
+    // as cinco situações do monitoramento (🟢 🔴 🟡 🔵 ⚪), cada uma com marca própria (classe, emoji e contorno), e o alerta à parte
+    assert.deepEqual(await p.$$eval("#exec .ex", (xs) => xs.map((x) => x.querySelector("[data-sit]").dataset.sit)), ["trabalhando", "impedido", "aguardando", "trabalhando", "aguardando", "disponivel", "sem_info", "impedido"]);
+    assert.deepEqual(await p.$$eval("#exec .ex", (xs) => xs.map((x) => !!x.querySelector("[data-alerta]"))), [true, false, false, false, false, false, false, false]);
+    const contagem = {};
+    for (const k of ["trabalhando", "impedido", "aguardando", "disponivel", "sem_info", "alerta"]) contagem[k] = Number(await p.locator(`#filtros [data-f="${k}"] b`).textContent());
+    assert.deepEqual(contagem, { trabalhando: 2, impedido: 2, aguardando: 2, disponivel: 1, sem_info: 1, alerta: 1 });
+    assert.equal(await p.getAttribute('#filtros [data-f="disponivel"]', "title"), "Disponível para nova atividade");
+    assert.match(await p.textContent('#exec [data-dev="D8"]'), /ambiente de homologação fictício fora do ar/, "motivo do impedimento manual");
+    assert.match(await p.textContent('#exec [data-dev="D4"]'), /Demanda nº 101[\s\S]*também com D5|Demanda 101/, "demanda atribuída");
     const cortes = await p.$$eval("#exec .fit", (xs) => xs.filter((x) => x.scrollHeight > x.clientHeight + 1).length);
     assert.equal(cortes, 0, "nenhuma linha transbordando");
     assert.match(await p.textContent('#exec [data-dev="D1"]'), /Montar a tela fictícia de cadastro/, "D1: atividade inteira quando cabe");
-    await p.locator('#filtros [data-f="disponiveis"]').tap();
+    await p.locator('#filtros [data-f="disponivel"]').tap();
+    assert.deepEqual(await p.$$eval("#exec .sig", (s) => s.map((x) => x.textContent)), ["D6"]);
+    await p.locator('#filtros [data-f="alerta"]').tap();
     assert.deepEqual(await p.$$eval("#exec .sig", (s) => s.map((x) => x.textContent)), ["D1"]);
     await p.locator('#filtros [data-f="todos"]').tap();
     const pequenosEx = await p.evaluate(() => [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim()));
@@ -103,7 +108,7 @@ for (const [nome, ap] of Object.entries(APARELHOS)) {
     // cartão executivo abre os detalhes já existentes + estado operacional, progresso comprovado e Maestro
     await p.locator('#exec [data-dev="D1"]').tap();
     await p.waitForSelector("#janela.on");
-    assert.match(await p.textContent("#jbox"), /Situação agora[\s\S]*Trabalhando agora[\s\S]*Estado operacional[\s\S]*Progresso comprovado[\s\S]*Maestro \(D1\) · simulação[\s\S]*Impedimentos atuais/);
+    assert.match(await p.textContent("#jbox"), /Monitoramento agora[\s\S]*Trabalhando agora[\s\S]*Base: Central[\s\S]*sem atualização há 4 h[\s\S]*Sessões manuais \(0\)[\s\S]*Situação na Central[\s\S]*Estado operacional[\s\S]*Progresso comprovado[\s\S]*Maestro \(D1\) · simulação[\s\S]*Impedimentos atuais/);
     await p.locator("[data-fechar]").tap();
     assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.dataset.dev), "D1");
     // visão detalhada (a da primeira entrega), lembrada no aparelho
@@ -144,6 +149,8 @@ function rotas(c, registro) {
     if (!/supabase\.co/.test(u)) return r.abort();
     if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: FIC.central }); }
     if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
+    if (u.includes("/pts-hml/pts/v1/painel/sessoes")) { c.lidos.push("sessoes"); return r.fulfill({ json: { formato: "SESSAO-MANUAL/1", eventos: c.sessoes || FIC.sessoes } }); }
+    if (u.includes("/pts-hml/pts/v1/sessoes") && r.request().method() === "POST") { (c.gravados = c.gravados || []).push({ corpo: JSON.parse(r.request().postData()), auth: r.request().headers().authorization }); return r.fulfill({ json: { ok: true, id: 1 } }); }
     if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
     if (u.includes("/rest/v1/aprovacoes_classe")) return r.fulfill({ json: FIC.classes });
     if (u.includes("/rest/v1/demandas")) { c.lidos.push("demandas"); return r.fulfill({ json: FIC.demandas }); }
@@ -261,7 +268,8 @@ test("E-SOL-05 integração preparada: data-registro (Registro do D7) e data-mae
   assert.match(fontes, /Registro de Agentes \(D7\)[\s\S]*cadastros/); assert.match(fontes, /Sugestões do Maestro \(D1\)[\s\S]*SIMULAÇÃO[\s\S]*cenário A/);
   assert.doesNotMatch(fontes, /falha/);
   assert.match(await f.textContent("#legenda"), /Maestro \(D1\) · simulação/);
-  assert.match(await f.textContent('[data-dev="D7"]'), /indisponível/i, "cadastro proposto no Registro");
+  assert.equal(await f.evaluate(() => window.AcompanhamentoPainel.estado().desenvolvedores[6].disponibilidade.chave), "indisponivel", "cadastro proposto no Registro");
+  assert.match(fontes, /Sessões manuais \(D1\/D4\)[\s\S]*rota de leitura do D1 ainda não publicada/, "sem data-sessoes: fonte pendente, dito com clareza");
   const tam = await f.evaluate(() => [innerWidth, innerHeight]); console.log("# quadro no Estúdio (Galaxy Tab deitado): " + tam.join("x"));
   if (tam[0] >= 760 && tam[1] >= 520) assert.ok(await f.evaluate(() => [...document.querySelectorAll("#exec .ex")].every((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5 && x.scrollHeight <= x.clientHeight + 1; })), "os 8 cabem no Estúdio, sem corte");
   if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-galaxy-paisagem-exec.png") });
@@ -316,4 +324,97 @@ test("E-SOL-06 atualização automática configurável, horário da última leit
   if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-galaxy-dados-antigos.png") });
   assert.deepEqual(erros, []);
   await c.close(); comCorrecaoD7(false);
+});
+
+test("E-MON-01 monitoramento na prévia: resumo para a Joana (texto e JSON) e sessão manual em SIMULAÇÃO, com aviso de demanda já atribuída", async () => {
+  const c = await nav.newContext({ ...APARELHOS["galaxy-tab-paisagem"], permissions: ["clipboard-read", "clipboard-write"] }); const p = await c.newPage(), erros = [];
+  p.on("pageerror", (e) => erros.push(e.message));
+  await c.route((u) => !u.href.startsWith(base), (r) => r.abort());
+  await p.goto(base + "/aprovacao-visual/acompanhamento/index.html?fonte=ficticio");
+  await p.waitForSelector("#exec .ex");
+  // resumo estruturado
+  await p.locator("#btResumo").tap(); await p.waitForSelector("#janela.on #resumoTxt");
+  const t = await p.textContent("#resumoTxt");
+  assert.match(t, /^ACOMPANHAMENTO D1–D8/); assert.match(t, /🔵 D6 — Disponível para nova atividade/); assert.match(t, /⚠ atividade sem atualização há 4 h/);
+  assert.match(t, /nunca indica parado nem disponível/);
+  assert.ok(await p.evaluate(() => { const b = document.getElementById("jbox").getBoundingClientRect(); return b.bottom <= innerHeight && b.right <= innerWidth; }), "resumo cabe na tela");
+  await p.locator("#cpJson").tap();
+  const json = JSON.parse(await p.evaluate(() => navigator.clipboard.readText()));
+  assert.equal(json.formato, "ACOMPANHAMENTO-RESUMO/1"); assert.equal(json.desenvolvedores.length, 8); assert.equal(json.texto, undefined);
+  await p.locator("[data-fechar]").tap();
+  // sessão manual simulada: D7 inicia a demanda 101 (já com D4 e D5) → aviso; vira 🟢; desfazer volta a ⚪
+  await p.locator("#btSessao").tap(); await p.waitForSelector("#fSessao");
+  assert.match(await p.textContent("#jbox"), /Simulação:[\s\S]*não grava em lugar nenhum/);
+  await p.selectOption('#fSessao [name="dev"]', "D7");
+  await p.fill('#fSessao [name="demanda"]', "101");
+  assert.match(await p.textContent("#msgSessao"), /já está atribuída a D4, D5/);
+  await p.fill('#fSessao [name="texto"]', "Integração fictícia da demanda 101");
+  await p.locator('#fSessao [type="submit"]').tap();
+  assert.match(await p.textContent("#msgSessao"), /Simulado: D7 · inicio · atenção: demanda também com D4, D5/);
+  // impedimento sem motivo é recusado
+  await p.selectOption('#fSessao [name="tipo"]', "impedimento"); await p.fill('#fSessao [name="texto"]', "");
+  await p.locator('#fSessao [type="submit"]').tap();
+  assert.match(await p.textContent("#msgSessao"), /Não registrado: impedimento exige o motivo/);
+  // linha do canal
+  await p.fill('#fSessao [name="linha"]', "SESSÃO: andamento dev=D7 | metade feita");
+  await p.locator('#fSessao [type="submit"]').tap();
+  assert.match(await p.textContent("#msgSessao"), /Simulado: D7 · andamento/);
+  await p.locator("[data-fechar]").tap();
+  assert.equal(await p.getAttribute('#exec [data-dev="D7"]', "data-situacao"), "trabalhando");
+  assert.match(await p.textContent("#avisoSimulacao"), /2 evento\(s\)/);
+  const caixas = await p.$$eval("#exec .ex", (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight + 0.5 && !window.AcompanhamentoPainel.transborda(x); }));
+  assert.deepEqual(caixas, Array(8).fill(true), "os 8 continuam cabendo com o aviso de simulação");
+  await p.locator("#btDesfazer").tap();
+  assert.equal(await p.getAttribute('#exec [data-dev="D7"]', "data-situacao"), "sem_info");
+  assert.ok(await p.locator("#avisoSimulacao").isHidden());
+  if (IMG) { await p.locator("#btResumo").tap(); await p.waitForSelector("#resumoTxt"); await p.screenshot({ path: join(SAIDAS, "monitor-resumo-galaxy-ficticio.png") }); await p.locator("[data-fechar]").tap(); }
+  assert.deepEqual(erros, []); await c.close();
+});
+
+test("E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sessoes-registrar grava pelo POST da Central; sem eles, nada grava", async () => {
+  comCorrecaoD7(true);
+  const salvo = troca["/index.html"];
+  troca["/index.html"] = salvo.replace(LINHA, LINHA.replace("<script ", '<script data-sessoes="/pts/v1/painel/sessoes?horas=48" data-sessoes-registrar="/pts/v1/sessoes" data-alerta-min="45" '));
+  const c = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c);
+  const agoraReal = Date.now();
+  c.sessoes = [{ formato: "SESSAO-MANUAL/1", sessao_id: "manual-d5-real", dev: "D5", tipo: "inicio", em: new Date(agoraReal - 20 * 60000).toISOString(), demanda: 7, texto: "Revisão fictícia" }];
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const p = await c.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(base + "/index.html"); await pronto(p);
+  await p.evaluate(() => ir("acompanhamento"));
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
+  await f.waitForSelector('#exec [data-dev="D5"][data-situacao="trabalhando"]');
+  assert.ok(c.lidos.includes("sessoes"));
+  assert.match(await f.textContent("#fontes"), /Sessões manuais \(D1\/D4\)[\s\S]*1 evento/);
+  assert.equal(await f.evaluate(() => window.AcompanhamentoPainel.estado().alertaMin), 45);
+  assert.deepEqual(await p.evaluate(() => window.AcompanhamentoNoEstudio.sessoes), { leitura: "/pts/v1/painel/sessoes?horas=48", gravacao: "/pts/v1/sessoes", alertaMin: 45 });
+  // gravação real (rota simulada no teste): POST com o token só na ponte, nunca dentro do quadro
+  await f.click("#btSessao"); await f.waitForSelector("#fSessao");
+  assert.match(await f.textContent("#jbox"), /Grava:/);
+  await f.selectOption('#fSessao [name="dev"]', "D5"); await f.selectOption('#fSessao [name="tipo"]', "conclusao");
+  await f.fill('#fSessao [name="texto"]', "revisão entregue"); await f.check('#fSessao [name="disponivel"]');
+  await f.fill('#fSessao [name="entrega"]', "exemplo/ficticio@claude/d5-x@abcdef1");
+  await f.click('#fSessao [type="submit"]');
+  await p.waitForFunction(() => true); await f.waitForTimeout(600);
+  assert.equal(c.gravados.length, 1); const g = c.gravados[0];
+  assert.equal(g.corpo.dev, "D5"); assert.equal(g.corpo.tipo, "conclusao"); assert.equal(g.corpo.sessao_id, "manual-d5-real"); assert.equal(g.corpo.disponivel, true);
+  assert.equal(g.auth, "Bearer " + SESSAO.access_token);
+  assert.ok(!(await f.evaluate(() => JSON.stringify(window.AcompanhamentoPainel.estado()))).includes(SESSAO.access_token), "token nunca entra no quadro");
+  // abrir o resumo deixa uma cópia na ponte (para a Joana/Estúdio)
+  await f.click("[data-fechar]"); await f.click("#btResumo"); await f.waitForSelector("#resumoTxt");
+  await p.waitForFunction(() => window.AcompanhamentoNoEstudio.resumo() && window.AcompanhamentoNoEstudio.resumo().formato === "ACOMPANHAMENTO-RESUMO/1");
+  assert.ok(!c.lidos.some((x) => x.startsWith("ESCRITA")));
+  // sem data-sessoes-registrar: botão indisponível, nada é gravado
+  troca["/index.html"] = salvo;
+  const c2 = await nav.newContext({ ...APARELHOS["dell-notebook"] }); await rotas(c2);
+  await c2.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const p2 = await c2.newPage(); await p2.goto(base + "/index.html"); await pronto(p2);
+  await p2.evaluate(() => ir("acompanhamento"));
+  const f2 = await (await p2.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
+  await f2.waitForSelector("#exec .ex"); await f2.click("#btSessao"); await f2.waitForSelector("#fSessao");
+  assert.match(await f2.textContent("#jbox"), /Indisponível:[\s\S]*data-sessoes-registrar/);
+  assert.ok(await f2.locator('#fSessao [type="submit"]').isDisabled());
+  assert.ok(!c2.lidos.includes("sessoes")); assert.equal((c2.gravados || []).length, 0);
+  assert.deepEqual(erros, []);
+  await c.close(); await c2.close(); comCorrecaoD7(false);
 });

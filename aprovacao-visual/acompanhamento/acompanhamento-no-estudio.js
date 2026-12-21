@@ -17,8 +17,15 @@
  *    data-maestro-cenario="A" escolhe um cenário de um arquivo de simulação ({A:{...},B1:{...}}); data-maestro-simulado="1"
  *    (ou campo "simulado": true no JSON) marca a leitura como SIMULAÇÃO no painel. O painel só mostra; nada é distribuído.
  *
+ *  - Sessões manuais (monitoramento, 21/12): data-sessoes="/pts/v1/painel/sessoes?horas=48" (rota que o D1 publica na Central,
+ *    lida com pts(); resposta {formato:"SESSAO-MANUAL/1", eventos:[…]}). Sem o atributo, o painel mostra a fonte como "pendente".
+ *    data-sessoes-registrar="/pts/v1/sessoes" liga o botão "Sessão manual" para GRAVAR (POST pela Central, com a sessão do operador);
+ *    sem ele, o botão fica indisponível no Estúdio (na prévia é só simulação). data-alerta-min (padrão 60) = minutos sem atualização
+ *    de uma atividade aberta até o alerta ⚠ (a sessão pode combinar outro valor em proximo_sinal_min).
+ *  - Resumo para a Joana: o quadro manda {tipo:"acompanhamento:resumo", resumo} quando é aberto; fica em AcompanhamentoNoEstudio.resumo().
+ *
  * Uso: <script src="aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js" data-acompanhamento="aprovacao-visual/acompanhamento/index.html"></script>
- * Reversão: tirar a linha. Não grava nada (nem no banco, nem no navegador).
+ * Reversão: tirar a linha. Só grava se data-sessoes-registrar estiver presente (e então só pela rota da Central); sem ele, não grava nada.
  */
 (function () {
   "use strict";
@@ -37,6 +44,11 @@
   const MAESTRO = ds.maestro || "";
   const MAESTRO_CENARIO = ds.maestroCenario || "";
   const MAESTRO_SIMULADO = ds.maestroSimulado === "1";
+  const caminho = (v) => (/^\/pts\/v1\/[\w/?=&.-]+$/.test(String(v || "")) ? String(v) : "");   // só rotas da Central (pts), nada de URL externa
+  const SESSOES = caminho(ds.sessoes);
+  const SESSOES_REGISTRAR = caminho(ds.sessoesRegistrar);
+  const ALERTA_MIN = Math.min(1440, Math.max(5, Number(ds.alertaMin) || 60));
+  let ultimoResumo = null;
   const ICONE = '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0"/>';
   const ALVO = location.origin && location.origin !== "null" ? location.origin : "*";
   let quadro = null, relogio = null, repoCache = { em: 0, dados: null, situacao: null };
@@ -88,7 +100,7 @@
     let n = 0;   // fontes na ordem fixa da lista, não na ordem em que respondem
     const tentar = async (nome, f) => { const i = n++; try { const r = await f(); fontes[i] = { nome, situacao: "ok", detalhe: r.detalhe }; return r.dados; } catch (e) { fontes[i] = { nome, situacao: "falha", detalhe: String((e && e.message) || e).slice(0, 120) }; return null; } };
     const lerJson = async (url) => { const x = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!x.ok) throw new Error("respondeu " + x.status); return x.json(); };
-    const [central, resumo, classes, demandas, repo, registro, maestro] = await Promise.all([
+    const [central, resumo, classes, demandas, repo, registro, maestro, sessoes] = await Promise.all([
       tentar("Central (ordens, fases, alertas, canais)", async () => {
         let r = await pts("/pts/v1/painel/central?dias=" + DIAS);
         if (r.status !== 200 && DIAS !== 7) r = await pts("/pts/v1/painel/central?dias=7");
@@ -112,10 +124,28 @@
         const simulado = MAESTRO_SIMULADO || j.simulado === true;
         return { dados: Object.assign({}, j, { simulado }), detalhe: (simulado ? "SIMULAÇÃO · " : "") + (j.versao || "?") + " · " + (j.sugestoes || []).length + " sugestão(ões)" + (MAESTRO_CENARIO ? " · cenário " + MAESTRO_CENARIO : "") };
       }) : Promise.resolve(null),
+      SESSOES ? tentar("Sessões manuais (D1/D4)", async () => {
+        const r = await pts(SESSOES); if (r.status !== 200) throw new Error("respondeu " + r.status);
+        const ev = r.j && Array.isArray(r.j.eventos) ? r.j.eventos : null;
+        if (!ev || (r.j.formato && r.j.formato !== "SESSAO-MANUAL/1")) throw new Error("formato não reconhecido (esperado SESSAO-MANUAL/1)");
+        return { dados: ev, detalhe: ev.length + " evento(s)" };
+      }) : (fontes[n++] = { nome: "Sessões manuais (D1/D4)", situacao: "pendente", detalhe: "rota de leitura do D1 ainda não publicada (data-sessoes); trabalho fora do Maestro não aparece" }, Promise.resolve(null)),
     ]);
     if (!ainda()) return;
-    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, fontes: fontes.filter(Boolean),
-      config: { intervaloS, antigoMin: ANTIGO } } });
+    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, sessoes: sessoes || [], fontes: fontes.filter(Boolean),
+      alertaSemAtualizacaoMin: ALERTA_MIN, config: { intervaloS, antigoMin: ANTIGO },
+      registrar: SESSOES_REGISTRAR ? { modo: "real" } : { modo: "off", motivo: "a gravação pelo painel não está ligada (data-sessoes-registrar); registre pelo canal do D4 ou pelo MCP do D1." } } });
+  }
+
+  async function gravarSessao(evento) {
+    if (!SESSOES_REGISTRAR || typeof pts !== "function" || (typeof demo !== "undefined" && demo)) return { ok: false, erro: "gravação desligada" };
+    try {
+      const r = await pts(SESSOES_REGISTRAR, { method: "POST", body: JSON.stringify(evento) });
+      const ok = r.status >= 200 && r.status < 300 && r.j && r.j.ok !== false;
+      enviar({ tipo: "acompanhamento:aviso", texto: ok ? "Sessão manual registrada (" + evento.dev + " · " + evento.tipo + ")." : "A Central recusou o registro: " + String((r.j && r.j.erro) || r.status).slice(0, 160) });
+      if (ok) ler();
+      return { ok, status: r.status };
+    } catch (e) { enviar({ tipo: "acompanhamento:aviso", texto: "Sem resposta da Central ao registrar a sessão." }); return { ok: false }; }
   }
 
   function armar() {   // (re)liga o relógio com o intervalo escolhido; 0 = só "Atualizar agora"
@@ -128,8 +158,11 @@
     if (t === "acompanhamento:pronto") { const v = Number(e.data.segundos); if (e.data.segundos != null && PERMITIDOS.includes(v)) intervaloS = v; ler(); armar(); }
     if (t === "acompanhamento:intervalo") { const v = Number(e.data.segundos); if (PERMITIDOS.includes(v)) { intervaloS = v; armar(); } }
     if (t === "acompanhamento:atualizar") { repoCache.em = 0; ler(); }
+    if (t === "acompanhamento:sessao" && e.data.evento) gravarSessao(e.data.evento);
+    if (t === "acompanhamento:resumo" && e.data.resumo) ultimoResumo = e.data.resumo;
   });
 
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  window.AcompanhamentoNoEstudio = { versao: "3", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler };
+  window.AcompanhamentoNoEstudio = { versao: "4", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
+    resumo: () => ultimoResumo, sessoes: { leitura: SESSOES || null, gravacao: SESSOES_REGISTRAR || null, alertaMin: ALERTA_MIN } };
 })();

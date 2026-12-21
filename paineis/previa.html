@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
-<meta name="rf-versao" content="17">
+<meta name="rf-versao" content="18">
 <meta name="rf-data" content="2026-12-20">
 <meta name="rf-cliente" content="RF Sistemas (uso interno)">
-<title>Solutions · Estúdio · Prévia da SOL v17 (candidata): Hoje, Acompanhamento D1–D8 e demandas visuais</title>
+<title>Solutions · Estúdio · Prévia da SOL v18 (candidata): monitoramento operacional D1–D8</title>
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="../paineis/estudio-paineis.css">
 <link rel="stylesheet" href="../paineis/estudio-modos.css">   <!-- SOL v13 (D7): modos de visualização -->
@@ -293,8 +293,9 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="../paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 17, data: "2026-12-21" };
-/* SOL v17 (CANDIDATA, 21/12/2026, D7): sobre a v16 corrigida (91f208c) — Central "Hoje" 2.1.0 do D5 (Alt+H), "Acompanhamento D1–D8" do D6 (a1a6271) no menu de gestão; canal da Joana (D4 v4) e demandas visuais (simuladas) inalterados. */
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };
+/* SOL v18 (CANDIDATA, 21/12/2026, D7): monitoramento operacional do D6 (6dff85a, base d206f76) no "Acompanhamento D1–D8": oito cartões na mesma tela, cinco situações, "Resumo para a Joana". Sessões manuais (data-sessoes / data-sessoes-registrar) DESLIGADAS até o D1 publicar as rotas da Central e o D4 o canal: a fonte aparece como "pendente", nada é simulado. */
+/* SOL v17 (21/12/2026, D7; publicada no merge 63afe72): sobre a v16 corrigida (91f208c) — Central "Hoje" 2.3.0 do D5 (34d179d; Alt+H, 30 s), "Acompanhamento D1–D8" do D6 (57c353b; 5 min, alterável) no menu de gestão; canal da Joana (D4 v4) e demandas visuais (simuladas) inalterados. */
 /* SOL v16 (21/12/2026, Demanda 20, D7): etapa 8 do D6 (ca89a85, demandas visuais, Alt+J) sobre a v15 com a Joana e a tela de assinatura. Conexão SIMULADA (data-conexao padrão): C-2 e rotas do D4 v5/v5.1 (fe1f0a3) não são usados em produção. */
 /* SOL v15 (20/12/2026, Demanda 20, D7; numeração confirmada pelo Renato às 23:09Z): etapa 7 do D6 (candidata corrigida fc5bddd, sol-v14-correcoes.patch), Aprovar e Publicar separados, E7-7 (atalhos da pessoa ficam no Sair) e Sair apaga o armazém sol-d6-armazem. Reversão: bash paineis/reverter.sh v14. */
 /* SOL v14 (20/12/2026, Demanda 20, D7): parecer D5 36fc512 (D-1 a D-5), rascunho ao tocar de novo no mesmo projeto, comparação visual do D6 (etapa 5, ee38cdb) e integridade dos anexos (etapa 6, a5df514). Reversão: paineis/REVERSAO.md. */
@@ -1122,7 +1123,11 @@ else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null");
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v17 (candidata): Central Hoje 2.3 do D5 (Alt+H, atualiza a cada 30 s), Acompanhamento D1–D8 do D6 (atualiza a cada 5 min, alterável), etapa 8 do D6 (Demandas visuais, Alt+J; conexão simulada), ressalvas da etapa 7 (P-04/R-01) e telas de gestão na largura certa (A-1). Modo demonstração: dados de exemplo.", 10000), 400);
+  // SOL v18, só na prévia: no modo demonstração o Estúdio não lê a Central; o quadro do Acompanhamento abre com o exemplo FICTÍCIO
+  // dos testes do D6 (marcado "Dados fictícios" no próprio quadro). No Estúdio publicado a linha é a mesma e a leitura é ao vivo.
+  new MutationObserver(() => document.querySelectorAll('iframe[src*="acompanhamento/index.html?modo=estudio"]').forEach((f) => { f.src = f.getAttribute("src").replace("?modo=estudio", "?modo=previa&fonte=ficticio"); }))
+    .observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v18 (candidata): monitoramento operacional no Acompanhamento D1–D8 (oito cartões, cinco situações, Resumo para a Joana; nesta prévia com os DADOS FICTÍCIOS dos testes do D6), Central Hoje 2.3 (Alt+H) e demandas visuais (Alt+J). Sessões manuais ficam pendentes até o D1 e o D4. Modo demonstração.", 10000), 400);
 })();
 </script>
 </body>

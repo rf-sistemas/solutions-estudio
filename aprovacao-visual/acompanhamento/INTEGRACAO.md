@@ -29,13 +29,25 @@ A linha liga o item "Acompanhamento D1–D8" no menu de gestão, depois de "Dese
 - `pts("/pts/v1/painel/central?dias=N")` e `pts("/pts/v1/painel/resumo")` (as mesmas da Central e da aba Agentes).
 - `rest("aprovacoes_classe…")` e `rest("demandas…")`.
 - `https://api.github.com/repos/<repo>/activity?activity_type=push` sem credencial.
-- Nenhuma escrita. O quadro (iframe da mesma origem) recebe só os dados lidos; o token nunca sai do Estúdio (teste E-SOL-01).
+- Sessões manuais (opcional): `pts(data-sessoes)`, por exemplo `/pts/v1/painel/sessoes?horas=48` (rota a publicar pelo D1).
+- Nenhuma escrita, exceto, se `data-sessoes-registrar` for ligado, o POST da sessão manual pela rota da Central (E-SOL-07). O quadro (iframe da mesma origem) recebe só os dados lidos; o token nunca sai do Estúdio (E-SOL-01, E-SOL-07).
 - Modo demonstração: aviso, nenhum dado fictício, nenhuma leitura (E-SOL-03).
 
 ## Mensagens entre a ponte e o quadro (mesma origem)
 `acompanhamento:pronto {segundos}` e `acompanhamento:intervalo {segundos}` (quadro → ponte; só 0, 60, 120, 300, 900),
 `acompanhamento:atualizar` (quadro → ponte), `acompanhamento:entrada {entrada, config:{intervaloS, antigoMin}}` e
-`acompanhamento:aviso` (ponte → quadro). O token nunca vai ao quadro.
+`acompanhamento:aviso` (ponte → quadro). Monitoramento: `acompanhamento:sessao {evento}` (quadro → ponte, só com gravação ligada),
+`acompanhamento:resumo {resumo}` (quadro → ponte, ao abrir o resumo; fica em `AcompanhamentoNoEstudio.resumo()`), e a entrada passa a levar
+`sessoes`, `alertaSemAtualizacaoMin` e `registrar {modo: real|off}`. O token nunca vai ao quadro.
+
+## Monitoramento D1–D8 (21/12, prioridade máxima) — atributos novos, todos opcionais
+| Atributo | Padrão | Efeito |
+|---|---|---|
+| `data-sessoes` | (ausente) | rota da Central com as sessões manuais (`SESSAO-MANUAL/1`); ausente = fonte "pendente" |
+| `data-sessoes-registrar` | (ausente) | rota do POST da sessão manual; ausente = botão "Sessão manual" indisponível no Estúdio |
+| `data-alerta-min` | 60 | minutos sem atualização de uma atividade aberta até o alerta ⚠ (5–1440) |
+Só aceitam caminhos `/pts/v1/…` (nada de URL externa). Contrato completo e papéis de D1 e D4: `sessoes/CONTRATO-SESSOES-MANUAIS.md`.
+O que falta para funcionar de verdade: `DEPENDENCIAS-FUNCIONAMENTO-REAL.md`. Levantamento das fontes: `FONTES-AUTOMATICAS.md`.
 
 ## Maestro do D1 e Registro do D7 (preparado)
 Nenhum dos dois está publicado como rota do Estúdio hoje. Quando estiverem, basta acrescentar os atributos na mesma linha, por exemplo
@@ -46,14 +58,17 @@ só mostra a sugestão e os avisos (especialista indisponível etc.) no detalhe 
 ## Achado A-1 (D7, independente desta entrega)
 No `main` atual (bcf76d9), com tela de 761 px ou mais e os painéis ligados, **qualquer tela de gestão** ("Painel geral", "Desenvolvimento", "Equipe"…) fica com largura 0: o menu ocupa a tela inteira. Causa: `paineis/estudio-paineis.js`, `visiveis()` só conta a conversa (`.chatcol`) como área central; nas telas de gestão não há `.chatcol`, e `calcular()` cai em "só o menu à vista" (`lado = total`). Telas: `saidas/achado-gestao-v15.png` × `saidas/achado-gestao-corrigido.png`; teste E-SOL-00.
 
-Continua na v16 (272b2e9). **Testado em ramo isolado** `claude/d6-correcao-largura-gestao` (base v16 + a linha): as 12 telas de gestão passam de 0 px para a largura útil no Dell (1016 px), no Galaxy Tab deitado (874 px), em 1920 (1656 px) e no Dell em pé (728 px); retrato 712 px e tela de conversa ficam idênticos; suítes do D7 paineis 14/14, modos 10/10, integração visual 7/7, etapa 7 6/6. Com a correção, os 8 cartões cabem no Estúdio do Galaxy Tab deitado sem nenhuma troca.
+**Atualização 21/12 (tarde): o D7 integrou a correção na v16 (91f208c), que já é o `main` b56fc83.** O ensaio v16 confere que ela está na base.
+
+Histórico: continuava na v16 272b2e9. **Testado em ramo isolado** `claude/d6-correcao-largura-gestao` (base v16 + a linha): as 12 telas de gestão passam de 0 px para a largura útil no Dell (1016 px), no Galaxy Tab deitado (874 px), em 1920 (1656 px) e no Dell em pé (728 px); retrato 712 px e tela de conversa ficam idênticos; suítes do D7 paineis 14/14, modos 10/10, integração visual 7/7, etapa 7 6/6. Com a correção, os 8 cartões cabem no Estúdio do Galaxy Tab deitado sem nenhuma troca.
 
 Proposta (arquivo do D7, decisão do D7): `integracao/proposta-d7-gestao-largura.patch`, 1 linha: nas telas sem `.chatcol`, `#conteudo > .vista` conta como área central. Com ela, `testes/paineis` e `testes/modos` do D7 continuam passando (ensaio). Sem ela, o acompanhamento funciona no tablet em retrato e abaixo de 761 px, mas some no notebook, como as demais telas de gestão.
 
 ## Ensaio
 ```
-bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh   # BASE padrão origin/main
-bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh   # BASE padrão origin/claude/d7-sol-v16
+bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh   # BASE padrão origin/main (v16, b56fc83)
+bash aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh   # BASE padrão bcf76d9 (main da v15)
+bash aprovacao-visual/acompanhamento/sessoes/sql/ensaiar-sql.sh                       # SQL proposto em Postgres 16 descartável
 ```
 Num `main` de laboratório: confere que a entrega só acrescenta a pasta, aplica o patch (+1/−0), confere a convivência com as candidatas do D6 ainda não integradas (etapa 8 `sol-v15-demandas.patch` e ressalvas `sol-v15-ressalvas-e7.patch`), roda os testes do acompanhamento, as suítes `paineis` e `modos` do D7 (com o patch e com a proposta A-1) e a reversão. Saídas em `saidas/ensaio-sol-v15.txt` e `saidas/ensaio-sol-v16.txt` (na v16, confere também que as pontes da etapa 8 e da comparação continuam uma vez cada).
 

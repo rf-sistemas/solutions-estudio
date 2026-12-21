@@ -46,5 +46,28 @@ M45 morta
 M46 morta
 M47 morta
 M48 morta
+M49 morta
+M50 morta
+M51 morta
+M52 morta
+M53 morta
+M54 morta
+M55 morta
+M56 morta
+M57 morta
+M58 morta
+M59 morta
+M60 morta
+M61 morta
+M62 morta
+M63 morta
+M64 morta
+M65 morta
+M66 morta
+M67 morta
+M68 morta
+M69 morta
+M70 morta
+M71 morta
 controle sem mutação: passa
-mutações: 48 mortas de 48
+mutações: 71 mortas de 71

@@ -27,7 +27,7 @@ async function abrir(vp = { width: 1280, height: 800 }) {
 test("I-01 integrada na v16: liga sozinha no iniciar(), com as fontes reais (demo: Joana indisponível, Motor pago, nada inventado)", async () => {
   const p = await abrir();
   const d = await p.evaluate(() => EstudioDia.atualizar());
-  assert.equal(await p.evaluate(() => document.querySelector('meta[name="rf-versao"]').content), "17");
+  assert.equal(await p.evaluate(() => document.querySelector('meta[name="rf-versao"]').content), "18");
   assert.equal(d.canal.estado, "indisponivel"); assert.equal(d.joana.length, 0); assert.equal(d.aprovar.length, 1);
   assert.equal(await p.isDisabled('#edDestino [data-d="joana"]'), true);
   assert.equal(await p.textContent("#btEnv span"), "Enviar ao Motor (pago)");

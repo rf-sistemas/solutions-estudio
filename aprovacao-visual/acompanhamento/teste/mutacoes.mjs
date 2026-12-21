@@ -1,6 +1,7 @@
 // Contraprova: cada mutação no núcleo tem de derrubar pelo menos um teste. Uso: node aprovacao-visual/acompanhamento/teste/mutacoes.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+const ARQ_S = new URL("../sessoes/sessoes-manuais.js", import.meta.url).pathname, ORIG_S = readFileSync(ARQ_S, "utf8");
 const ARQ = new URL("../acompanhamento-core.js", import.meta.url).pathname, TESTE = new URL("./acompanhamento.test.cjs", import.meta.url).pathname;
 const ORIG = readFileSync(ARQ, "utf8");
 const M = [
@@ -51,18 +52,45 @@ const M = [
   ["const volta = minhasFases.filter((f) => f.codigo !== i.codigo && ms(f.em) > lib)", "const volta = minhasFases.filter((f) => f.codigo !== i.codigo)"],
   ["if (!m) return ms(em);", "if (!m) return 0;"],
   ["if (ev) impedimentosVencidos.push({ ...i, evidencia: ev }); else impedimentos.push(i);", "impedimentos.push(i);"],
-  ['if (estado.chave === "em_atividade" && recente)', 'if (estado.chave === "em_atividade")'],
-  ["quadro = { principal, disponivel: disponibilidade.chave === \"disponivel\",", "quadro = { principal, disponivel: disponibilidade.chave !== \"indisponivel\","],
-  ['else if (impedimentos.length)\n        principal', 'else if (false)\n        principal'],
+  // ---- monitoramento (21/12): cinco situações, alerta, entrega, atribuição, resumo ----
+  ["const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;", "const recenteAtual = !!atual;"],
+  ["if (recenteAtual) {", "if (recenteAtual || ramos.length) {"],
+  ['} else if (impedimentos.length || (ab && ab.estado === "impedida")) {', "} else if (impedimentos.length) {"],
+  ['} else if ((ab && ab.estado === "aguardando") || (entregas && entregas.length) || naoEntregues) {', "} else if (ab && ab.estado === \"aguardando\") {"],
+  ["if (semAberto && ultS && ultS.disponivel === true", "if (semAberto && ultS"],
+  ["const fMae = maestroSimulado ? null : mae;", "const fMae = mae;"],
+  ['else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))', 'else if (semAberto && ag && ag.situacao === "disponivel" && (provaEm = (concluiuRecente || {}).em || agora))'],
+  ['const semAberto = !ab && !(cont.pendentes || cont.emExecucao || cont.impedidas) && disponibilidade.chave !== "indisponivel";', "const semAberto = true;"],
+  ["const limiteMin = atual && atual.sinalMin ? atual.sinalMin : alertaMin;", "const limiteMin = alertaMin;"],
+  ["const alerta = atual && semAtu > limiteMin * 60000", "const alerta = atual && semAtu > limiarH * 3600000"],
+  ["const alertaMin = Number(E.alertaSemAtualizacaoMin) > 0 ? Number(E.alertaSemAtualizacaoMin) : 60;", "const alertaMin = 60;"],
+  ["const ultimaEntrega = entregasReg[0] || (ramos.length", "const ultimaEntrega = (ramos.length"],
+  ["for (const { o } of lidas) if (!FINAIS.has(o.estado)) {", "for (const { o } of lidas) {"],
+  ['for (const s of ses ? ses.sessoes : []) if (s.estado !== "concluida") {', "for (const s of ses ? ses.sessoes : []) {"],
+  ["const conflitos = Object.values(atribuicoes).filter((x) => x.desenvolvedores.length > 1);", "const conflitos = Object.values(atribuicoes);"],
+  ["candidatas.sort((a, b) => ms(b.ultima) - ms(a.ultima))[0]", "candidatas[0]"],
+  ['if (ab && ab.estado === "em_andamento") candidatas.push', "if (ab) candidatas.push"],
+  ['regra: "Ausência de commits ou de atualização nunca indica parado nem disponível; disponível só quando uma fonte afirma."', 'regra: ""'],
+  // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
+  ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
+  ['if (vistos.has(chave)) continue;', ";", "S"],
+  ['if (s && s.estado === "concluida") { ignorados.push', 'if (false) { ignorados.push', "S"],
+  ['s.motivo = e.tipo === "impedimento" || e.tipo === "aguardando" ? e.texto : null;', 'if (e.tipo === "impedimento" || e.tipo === "aguardando") s.motivo = e.texto;', "S"],
+  ['if (tipo !== "conclusao") erros.push("disponivel só na conclusão");', ";", "S"],
+  ['!(Number.isInteger(sinal) && sinal >= 5 && sinal <= 1440)', "false", "S"],
+  ['/^(?:d|dev|desenvolvedor[-\\s]?)?\\s*([1-8])$/i', '/([0-9])/', "S"],
+  ['else if (e.tipo === "inicio") { ignorados.push', 'else if (false) { ignorados.push', "S"],
 ];
 let mortas = 0, vivas = 0;
 const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE], { stdio: "ignore" }); return true; } catch { return false; } };
 try {
-  M.forEach(([de, para], i) => {
-    if (!ORIG.includes(de)) { console.log(`M${i + 1} NÃO APLICOU: ${de}`); vivas++; return; }
-    writeFileSync(ARQ, ORIG.replace(de, para));
-    if (passa()) { console.log(`M${i + 1} VIVA: ${de}`); vivas++; } else { console.log(`M${i + 1} morta`); mortas++; }
+  M.forEach(([de, para, alvo], i) => {
+    const [arq, orig] = alvo === "S" ? [ARQ_S, ORIG_S] : [ARQ, ORIG];
+    if (!orig.includes(de)) { console.log(`M${i + 1} NÃO APLICOU: ${de}`); vivas++; return; }
+    writeFileSync(arq, orig.replace(de, para));
+    const p = passa(); writeFileSync(arq, orig);
+    if (p) { console.log(`M${i + 1} VIVA: ${de}`); vivas++; } else { console.log(`M${i + 1} morta`); mortas++; }
   });
-} finally { writeFileSync(ARQ, ORIG); }
+} finally { writeFileSync(ARQ, ORIG); writeFileSync(ARQ_S, ORIG_S); }
 console.log(passa() ? "controle sem mutação: passa" : "controle sem mutação FALHOU");
 console.log(`mutações: ${mortas} mortas de ${M.length}`); process.exit(vivas ? 1 : 0);

@@ -23,13 +23,16 @@ after(async () => { await nav?.close(); srv?.close(); });
 
 async function abrir(ctx) {
   const p = await ctx.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(base + "/paineis/previa.html?usuario=renato.couto");
-  await p.waitForFunction(() => window.AcompanhamentoNoEstudio && document.querySelector('#menuGestao [data-v="acompanhamento"]'));
+  // v18: o index.html do ramo (a prévia gerada troca o quadro pelo exemplo fictício do D6, que não tem atualização automática)
+  await p.goto(base + "/index.html");
+  await p.waitForFunction(() => window.AcompanhamentoNoEstudio && typeof MENU !== "undefined");
+  await p.evaluate(() => document.getElementById("lDemo").click());
+  await p.waitForFunction(() => document.querySelector('#menuGestao [data-v="acompanhamento"]'));
   await p.evaluate(() => ir("acompanhamento"));
   const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame();
   await f.waitForSelector("#selIntervalo");
   // como logado: fora do modo demonstração, com a Central e o REST respondendo vazio (nenhuma rede real)
-  await p.evaluate(() => { demo = false; window.pts = async () => ({}); window.rest = async () => []; return AcompanhamentoNoEstudio.ler(); });
+  await p.evaluate(() => { demo = false; window.pts = async () => ({ status: 200, j: {} }); window.rest = async () => []; return AcompanhamentoNoEstudio.ler(); });
   await f.waitForFunction(() => !document.getElementById("selIntervalo").disabled);
   return { p, f, erros };
 }

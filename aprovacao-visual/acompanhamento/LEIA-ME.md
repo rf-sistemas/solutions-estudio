@@ -1,5 +1,35 @@
 # Acompanhamento dos desenvolvedores D1–D8 (D6, 21/12/2026)
 
+## Resumo automático para a Joana (21/12, ramo `claude/d6-resumo-automatico`): proposta, não ligada
+Pasta `automatico/`: consulta pelo MCP (`acompanhamento_resumo`), eventos de início, conclusão, impedimento e disponibilidade (`ACOMPANHAMENTO-EVENTO/1`),
+aviso de conclusão pela trilha que já existe (`pts_hml.alertas` → `central_avisos` do D1), travas contra dado antigo e duplicidade.
+Contrato: `automatico/CONTRATO-RESUMO-AUTOMATICO.md`. O painel não muda de aparência. No núcleo só entraram dois campos novos no monitor
+(`situacao.provaEm`, `conclusoes[]`), compatíveis com a v17.
+
+## Monitoramento de atividade (Joana, 21/12, prioridade máxima) — o que vale agora
+Uma situação por desenvolvedor, sempre com a prova (fonte e horário), nos **oito cartões na mesma tela**:
+
+| Situação | Quando | Nunca |
+|---|---|---|
+| 🟢 Trabalhando agora | ordem em curso na Central ou **sessão manual** aberta, com registro do próprio dev nas últimas 12 h | por commits |
+| 🔴 Impedido | impedimento atual (Central, regras V1–V3 de vencimento) ou sessão manual impedida, **com o motivo** | |
+| 🟡 Aguardando aprovação ou dependência | entrega aguardando aprovação (PTS), sessão "aguardando" (motivo) ou ordens sem canal | |
+| 🔵 Disponível para nova atividade | só quando uma fonte **afirma**: conclusão de sessão com `disponivel=true`, Maestro real "livre", ou Central (ativo + canal ligado + conclusão própria nas últimas 12 h + nada aberto) | pela ausência de commits ou de registro; simulação do Maestro não conta |
+| ⚪ Sem informação atual | o resto | não quer dizer parado nem disponível |
+
+Cada cartão: atividade atual (com a demanda) · início e tempo em execução · última atualização e fonte · motivo (impedimento/aguardando) ·
+última entrega (conclusão; envio ao ramo só na falta, marcado "envio") · demandas atribuídas (com "também com Dx" quando duas pessoas têm a mesma) ·
+⚠ alerta de atividade sem atualização (sinal combinado na sessão ou 60 min; é para conferir, não indica parado). Filtros por situação e por ⚠.
+Botões **📋 Resumo para a Joana** (texto pronto e JSON `ACOMPANHAMENTO-RESUMO/1` para copiar) e **＋ Sessão manual** (formulário ou linha
+`SESSÃO: …`; avisa se a demanda já está com outra pessoa; na prévia é simulação local, com "Desfazer").
+
+- Sessões manuais: `sessoes/sessoes-manuais.js` (contrato `SESSAO-MANUAL/1`), `sessoes/CONTRATO-SESSOES-MANUAIS.md` (D1 e D4),
+  SQL proposto `sessoes/sql/` (não aplicado; ensaio em Postgres descartável 22/22).
+- `FONTES-AUTOMATICAS.md`: o que já vem sozinho das fontes (e o que não vem). `DEPENDENCIAS-FUNCIONAMENTO-REAL.md`: o que falta e de quem.
+- Testes: núcleo 32 (`teste/acompanhamento.test.cjs`), navegador 13 (`teste/acompanhamento-e2e.mjs`), mutações 71/71, SQL 22/22.
+
+As seções abaixo registram as entregas anteriores (mesmo painel).
+
 Prévia funcional de um painel, dentro do Solutions Estúdio, que mostra para cada desenvolvedor (D1 a D8):
 
 | Pedido | Onde aparece | De onde vem (dado real) |
