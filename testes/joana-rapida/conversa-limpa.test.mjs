@@ -20,7 +20,7 @@ before(async () => {
   srv = createServer((q, r) => {
     const c0 = decodeURIComponent(new URL(q.url, "http://x").pathname), c = c0 === "/" ? "/index.html" : c0; if (c.includes("..")) { r.writeHead(400); return r.end(); }
     const f = join(RAIZ, c); if (!existsSync(f)) { r.writeHead(404); return r.end(); }
-    let b = readFileSync(f); if (c === "/index.html" && !limpa) b = Buffer.from(b.toString().replace(' data-conversa-limpa="1"', ""));
+    let b = readFileSync(f); if (c === "/index.html" && !limpa) b = Buffer.from(b.toString().replaceAll(' data-conversa-limpa="1"', ""));   // a do D7 e a do D6 1.2.0
     r.writeHead(200, { "Content-Type": T[extname(c)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(b);
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); base = `http://127.0.0.1:${srv.address().port}`;
@@ -31,7 +31,7 @@ after(async () => { await nav?.close(); srv?.close(); });
 const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".x", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Renato Couto" } } };
 /** SOL com login simulado e a rota do D4 em memória. `joana(ev, msg, seq)` decide o que a Joana grava depois de cada mensagem. */
 async function sol({ ap = "galaxy-tab-paisagem", joana = null, postFalha = false } = {}) {
-  const c = await nav.newContext({ ...AP[ap], serviceWorkers: "block" }), ev = [], est = { cai: false }; let seq = 0;
+  const c = await nav.newContext({ ...AP[ap], serviceWorkers: "block" }), ev = [], est = { cai: false, postFalha, posts: 0 }; let seq = 0;
   const gravar = (prot, e, ms) => setTimeout(() => ev.push({ prot, seq: ++seq, em: new Date().toISOString(), ...e }), ms);
   await c.route((u) => !u.href.startsWith(base), async (r) => {
     const q = r.request(), u = new URL(q.url()); if (!u.hostname.endsWith(".supabase.co")) return r.abort();
@@ -39,7 +39,8 @@ async function sol({ ap = "galaxy-tab-paisagem", joana = null, postFalha = false
     if (m) {
       if (est.cai) return r.abort();
       if (q.method() === "POST") {
-        if (postFalha) return r.abort();
+        if (est.postFalha) return r.abort();
+        est.posts++;
         const b = JSON.parse(q.postData()), prot = m[1] || "DEM-20261221-LIMPA001", msg = { prot, seq: ++seq, tipo: m[1] ? "mensagem_solicitante" : "pedido", autor: "solicitante", texto: b.texto, em: new Date().toISOString() };
         ev.push(msg);
         if (joana) joana(msg, (e, ms) => gravar(prot, { autor: "joana", ...e }, ms)); else gravar(prot, { tipo: "resposta_joana", autor: "joana", texto: "Resposta da Joana (exemplo do teste): entendi e já encaminhei." }, 1200);
@@ -153,11 +154,27 @@ test("L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem respo
     assert.deepEqual(erros, []); await c.close(); }
 });
 
-test("L-05 volta: sem data-conversa-limpa a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte", async () => {
+test("L-05 volta: sem data-conversa-limpa (D7 e D6) a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte", async () => {
   limpa = false; const { c, p, erros } = await sol(); limpa = true;
   await mandar(p, "Mensagem com o visual anterior"); await p.waitForFunction(() => EstudioJoanaRapida.medidas().length === 1, null, { timeout: 20000 }); await p.waitForTimeout(500);
   const v = await visivel(p); assert.ok(v.cartoes >= 1); assert.equal(v.medidaNaTela, 1);
   const patch = readFileSync(join(RAIZ, "aprovacao-visual/comunicacao/integracao/sol-v18-comunicacao.patch"), "utf8").split("\n").find((l) => l.startsWith("+<script")).slice(1);
   assert.ok(readFileSync(join(RAIZ, "index.html"), "utf8").split("\n").includes(patch));
+  assert.deepEqual(erros, []); await c.close();
+});
+
+test("L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e ele sai sozinho UMA vez, volta à conversa, a caixa é limpa e a Joana responde", async () => {
+  const { c, p, erros, est, ev } = await sol({ postFalha: true });
+  const ENC = readFileSync(join(RAIZ, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"), "utf8"); assert.match(ENC, /sol-canal-joana:reenvio/); assert.match(ENC, /precisa_anexar/);
+  await mandar(p, "Pedido feito sem rede");
+  await p.waitForFunction(() => (SolCanalJoana.pendentes() || []).length === 1, null, { timeout: 15000 });
+  assert.equal(await p.inputValue("#txt"), "Pedido feito sem rede");
+  est.postFalha = false; await p.evaluate(() => { window.dispatchEvent(new Event("online")); window.dispatchEvent(new Event("online")); });
+  await p.waitForFunction(() => (SolCanalJoana.pendentes() || []).length === 0, null, { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelectorAll("#fio .m.joana").length >= 1, null, { timeout: 20000 }); await p.waitForTimeout(800);
+  assert.equal(est.posts, 1, "reenviou mais de uma vez"); assert.equal(ev.filter((e) => e.autor === "solicitante").length, 1);
+  assert.equal(await p.inputValue("#txt"), "", "a caixa tinha de ser limpa");
+  const v = await visivel(p); assert.match(v.fio, /Renato[\s\S]*Pedido feito sem rede[\s\S]*Joana · Coordenação[\s\S]*Resposta da Joana/); assert.doesNotMatch(v.fio, TECNICO);
+  await foto(p, "pr19-conversa-reenvio-automatico");
   assert.deepEqual(erros, []); await c.close();
 });

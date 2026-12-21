@@ -298,7 +298,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
 <script src="paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
 <script src="paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
-<script src="aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
+<script src="aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120" data-conversa-limpa="1"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };
@@ -757,9 +757,23 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
   if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
-  else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+  else { b.remove(); if (r.guardado) guardadosJoana.set(t, E.projeto.id); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
   $("btEnv").disabled = false;
 }
+// C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta. Na conversa do projeto em que foi escrito,
+// a mensagem volta ao fio, a caixa é limpa (se ainda tem o mesmo texto) e o registro oculto liga o protocolo à conversa do D5.
+// Mensagem com anexo que precisa ser anexada de novo não sai (a faixa fixa do encaixe pede o arquivo).
+const guardadosJoana = new Map();   // texto → projeto, só nesta página
+window.addEventListener("sol-canal-joana:reenvio", (ev) => {
+  for (const x of (ev && ev.detail) || []) {
+    if (!x || !x.ok || !x.protocolo) continue;
+    const proj = guardadosJoana.get(x.texto); guardadosJoana.delete(x.texto);
+    if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
+    if (!E.projeto || (proj && proj !== E.projeto.id) || E.vista !== "conversa") continue;
+    bolha("cliente", x.texto || "");
+    bolha("motor", `Registrado para a Joana com o protocolo ${x.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" });
+  }
+});
 let vigia = null;
 function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
   clearInterval(vigia);

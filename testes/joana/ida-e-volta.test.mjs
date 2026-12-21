@@ -17,7 +17,7 @@ import { join, extname } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
-const D8WT = process.env.D8_WT, D4WT = process.env.D4_WT, D8C = "3589450", D4C = "9835cf8";
+const D8WT = process.env.D8_WT, D4WT = process.env.D4_WT, D8C = "3589450", D4C = "9835cf8", D8ENC = "c4fa4e3";   // D8ENC: encaixe com a C-7 de anexos (PR 19, 21/12 23:08Z); o anfitrião do laboratório segue no worktree 3589450
 const pular = !D8WT || !D4WT || !process.env.D4_PSQL ? "rode por testes/joana/rodar-v4.sh (D4_WT, D8_WT e D4_PSQL)" : false;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
@@ -33,7 +33,7 @@ function doDono(commit, rel) {   // conteúdo exatamente igual ao blob do dono
 
 let srv, base, nav, L, troca = {}, ligado = false;
 const ORIGEM = "http://estudio.laboratorio.invalid";
-export const DOS_DONOS = [[D8C, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"], [D4C, "joana-estudio-d4/nucleo/cliente-estudio.mjs"], [D4C, "joana-estudio-d4/adaptador/canal-joana-d4.mjs"]];
+export const DOS_DONOS = [[D8ENC, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"], [D4C, "joana-estudio-d4/nucleo/cliente-estudio.mjs"], [D4C, "joana-estudio-d4/adaptador/canal-joana-d4.mjs"]];
 test("J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)", () => {
   for (const [c, f] of DOS_DONOS) assert.equal(execFileSync("git", ["hash-object", join(RAIZ, f)]).toString().trim(), git("rev-parse", `${c}:${f}`).toString().trim(), f);
 });
