@@ -9,7 +9,8 @@ import { proximoPasso, textoDaOrdem } from "./proximo-passo.mjs";
  * @param {{ painel: () => Promise<any>|any, situacao: () => Promise<any>|any, retomaveis: () => Promise<any[]>|any[],
  *           emitir: (ordem: any) => Promise<any>|any, retomar: (id: number, codigo: string) => Promise<any>|any }} portas
  * @param {string[]} tarefas
- * @param {{ corpo?: (passo: any) => string, agora?: () => Date, maxRodadas?: number }} [opc]
+ * @param {{ corpo?: (passo: any) => string, agora?: () => Date, maxRodadas?: number, aceitarSemEd25519?: boolean,
+ *           conferirConclusao?: Function, escopo?: any, pontas?: any }} [opc]  (V-1b: conferirConclusao + escopo do Registro)
  */
 export async function tique(portas, tarefas, opc = {}) {
   const feitos = [], paraHumano = [];
@@ -18,7 +19,10 @@ export async function tique(portas, tarefas, opc = {}) {
     const [painel, sit, ret] = await Promise.all([portas.historico ? portas.historico(tarefa) : portas.painel(), portas.situacao(), portas.retomaveis()]);
     const autoria = {}, autenticidade = {};
     const calc = () => proximoPasso(painel, tarefa, opc.agora ? opc.agora() : new Date(), { saldos: sit?.saldos, retomaveis: ret, maxRodadas: opc.maxRodadas,
-      autoria, autenticidade, aceitarSemEd25519: opc.aceitarSemEd25519 });
+      autoria, autenticidade, aceitarSemEd25519: opc.aceitarSemEd25519,
+      // V-1b (FS-6): com o padrão ENTREGA do D1 injetado (protocolo/maestro/ciclo/entrega.mjs → conferirConclusao) e o escopo do Registro,
+      // a entrega fora do padrão vai ao humano em vez de seguir para o D3. Sem a injeção, nada muda.
+      conferirConclusao: opc.conferirConclusao, escopo: opc.escopo, pontas: opc.pontas });
     let p = calc();
     // V-5/V-6: conferências externas — consulta a porta e recalcula (no máximo 2 vezes); sem porta, vai ao humano
     for (let i = 0; i < 2 && p.acao === "conferir"; i++) {

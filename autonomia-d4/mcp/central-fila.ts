@@ -38,7 +38,9 @@ export async function travaDuplicidade(central: Central, campos: Record<string, 
 /** "central_proximo_passo": o que a Joana deve fazer agora numa tarefa (Joana → D1 → D3 → D1), calculado só do histórico das ordens.
  *  Uma Joana nova, sem memória da conversa anterior, chega ao mesmo passo; repetir a consulta nunca sugere ordem duplicada. */
 export function registrarProximoPasso(reg: Reg, central: Central, z: any, extras: { situacao?: () => Promise<any>; retomaveis?: () => Promise<any[]>;
-  historico?: (tarefa: string) => Promise<any>; autenticidade?: (codigo: string) => Promise<any>; autoria?: (entrega: any) => Promise<any> } = {}) {
+  historico?: (tarefa: string) => Promise<any>; autenticidade?: (codigo: string) => Promise<any>; autoria?: (entrega: any) => Promise<any>;
+  // V-1b (FS-6): padrão ENTREGA do D1 (conferirConclusao de protocolo/maestro/ciclo/entrega.mjs) com o escopo do Registro; pontas = evidência git (E-7)
+  padraoEntrega?: { conferirConclusao: (...a: any[]) => any; escopo: () => Promise<any> | any; pontas?: () => Promise<any> | any } } = {}) {
   reg("central_proximo_passo", "Central do Estúdio (só leitura): para uma tarefa, diz em que etapa do ciclo Joana → D1 → D3 → D1 ela está e o próximo passo da Joana (emitir ao D1, encaminhar ao D3, devolver correção, aguardar, resolver impedimento, levar ao Renato), com a ordem sugerida já com a marca [finalidade: …]. Não emite nada.", {
     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/),
   }, async (a: any) => {
@@ -46,6 +48,8 @@ export function registrarProximoPasso(reg: Reg, central: Central, z: any, extras
     const [painel, sit, ret] = await Promise.all([extras.historico ? extras.historico(a.tarefa) : central("painel", { dias: DIAS_FILA }),
       extras.situacao?.().catch(() => null), extras.retomaveis?.().catch(() => null)]);
     const opc: any = { saldos: sit?.saldos, retomaveis: ret ?? undefined, autenticidade: {}, autoria: {} };
+    if (extras.padraoEntrega) Object.assign(opc, { conferirConclusao: extras.padraoEntrega.conferirConclusao, escopo: await extras.padraoEntrega.escopo(),
+      pontas: extras.padraoEntrega.pontas ? await extras.padraoEntrega.pontas() : undefined });
     let p: any = proximoPasso(painel, a.tarefa, new Date(), opc);
     // V-5 (autenticidade no canal direto) e V-6 (autoria pela API do GitHub, v16 final): consulta a porta e recalcula, no máximo 2 vezes;
     // sem a porta, o passo fica "conferir" (a Joana não encaminha ao D3 sem a conferência). A porta falha fechado → pedir_decisao.
