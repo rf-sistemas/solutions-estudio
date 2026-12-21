@@ -42,6 +42,19 @@ body.ed-ativo .ed-hoje{position:relative}
 .ed-passo{font-size:12px;padding:2px 8px;border-radius:8px;background:#eef1f7;color:var(--cinza)}
 .ed-passo.ok{background:var(--verdef);color:var(--verde)}
 .ed-evid{align-items:center;margin:2px 0 4px}.ed-evid .ed-leg{margin:0 2px 0 0}
+/* 2.2.0: espera (mesmas cores do Estúdio: cinza normal, âmbar atenção, vermelho atraso) e resumo da comunicação */
+.ed-espera{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:8px;background:#eef1f7;color:var(--cinza);white-space:nowrap}
+.ed-espera.ed-atencao{background:var(--ambarf);color:#6b4100}
+.ed-espera.ed-atraso{background:var(--vermf);color:var(--verm)}
+.ed-envio .ed-espera{margin-left:6px}
+.ed-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.ed-r{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:7px 8px;font-size:12px;color:var(--cinza);line-height:1.25}
+.ed-r b{display:block;font-size:17px;color:var(--cinza2)}
+.ed-r.on b{color:var(--marinho)}
+.ed-r.on.alerta{border-color:var(--verm)}.ed-r.on.alerta b{color:var(--verm)}
+.ed-r.ed-atencao{background:var(--ambarf);color:#6b4100}.ed-r.ed-atraso{background:var(--vermf);color:var(--verm)}
+.ed-r[data-k="espera"] b{font-size:13px;color:inherit}
+@media (max-width:380px){.ed-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ed-hist{font-size:12px;color:var(--cinza);background:#f6f7fb;border-left:3px solid var(--cinza2);border-radius:6px;padding:5px 8px;margin:4px 0}
 
 /* central do dia */

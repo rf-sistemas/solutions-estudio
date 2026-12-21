@@ -2,43 +2,43 @@ TAP version 13
 # Subtest: M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
 ok 1 - M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
   ---
-  duration_ms: 1569.567556
+  duration_ms: 1519.569082
   type: 'test'
   ...
 # Subtest: M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
 ok 2 - M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
   ---
-  duration_ms: 3300.215591
+  duration_ms: 3251.561305
   type: 'test'
   ...
 # Subtest: M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
 ok 3 - M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
   ---
-  duration_ms: 2557.203672
+  duration_ms: 2518.976784
   type: 'test'
   ...
 # Subtest: M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
 ok 4 - M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
   ---
-  duration_ms: 2867.957524
+  duration_ms: 2831.896007
   type: 'test'
   ...
 # Subtest: M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
 ok 5 - M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
   ---
-  duration_ms: 3641.987922
+  duration_ms: 3533.921584
   type: 'test'
   ...
 # Subtest: M-06 memória por usuário e por aparelho (tipo de tela e orientação)
 ok 6 - M-06 memória por usuário e por aparelho (tipo de tela e orientação)
   ---
-  duration_ms: 4263.796848
+  duration_ms: 4346.610484
   type: 'test'
   ...
 # Subtest: M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
 ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
   ---
-  duration_ms: 1269.275231
+  duration_ms: 1307.366441
   type: 'test'
   ...
 # fatal: path 'aprovacao-visual/acompanhamento/.gitignore' exists on disk, but not in 'a5df514'
@@ -73,10 +73,20 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/acompanhamento/index.html' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/index.html' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/index.html' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/PACOTE-D7.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/PACOTE-D7.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/PACOTE-D7.md' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/PACOTE-D7.md' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/PACOTE-D7.md' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v15-acompanhamento.sh' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/ensaiar-sol-v16-acompanhamento.sh' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/proposta-d7-gestao-largura.patch' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/proposta-d7-gestao-largura.patch' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/proposta-d7-gestao-largura.patch' exists on disk, but not in 'ca89a85'
@@ -85,6 +95,11 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v15-acompanhamento.patch' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v15-acompanhamento.patch' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v15-acompanhamento.patch' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v16-acompanhamento.patch' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v16-acompanhamento.patch' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v16-acompanhamento.patch' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v16-acompanhamento.patch' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/integracao/sol-v16-acompanhamento.patch' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/montar-previa.sh' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/montar-previa.sh' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/montar-previa.sh' exists on disk, but not in 'ca89a85'
@@ -109,6 +124,26 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-dell-tablet.png' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-dell-tablet.png' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-dell-tablet.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-notebook.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-notebook.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-notebook.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-notebook.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-notebook.png' exists on disk, but not in 'a1a6271'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-tablet.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-tablet.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-tablet.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-tablet.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-dell-tablet.png' exists on disk, but not in 'a1a6271'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-paisagem.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-paisagem.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-paisagem.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-paisagem.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-paisagem.png' exists on disk, but not in 'a1a6271'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-retrato.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-retrato.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-retrato.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-retrato.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-exec-galaxy-tab-retrato.png' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-paisagem.png' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-paisagem.png' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-paisagem.png' exists on disk, but not in 'ca89a85'
@@ -117,6 +152,16 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-retrato.png' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-retrato.png' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-galaxy-tab-retrato.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-dados-antigos.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-dados-antigos.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-dados-antigos.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-dados-antigos.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-dados-antigos.png' exists on disk, but not in 'a1a6271'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-paisagem-exec.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-paisagem-exec.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-paisagem-exec.png' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-paisagem-exec.png' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-galaxy-paisagem-exec.png' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-v15-dell.png' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-v15-dell.png' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/acomp-sol-v15-dell.png' exists on disk, but not in 'ca89a85'
@@ -129,6 +174,11 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v15.txt' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v15.txt' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v15.txt' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v16.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v16.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v16.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v16.txt' exists on disk, but not in 'b0a0cf8'
+# fatal: path 'aprovacao-visual/acompanhamento/saidas/ensaio-sol-v16.txt' exists on disk, but not in 'a1a6271'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/mutacoes.txt' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/mutacoes.txt' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/acompanhamento/saidas/mutacoes.txt' exists on disk, but not in 'ca89a85'
@@ -453,19 +503,19 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # Subtest: M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
 ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
   ---
-  duration_ms: 14086.732911
+  duration_ms: 15370.790485
   type: 'test'
   ...
 # Subtest: M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
 ok 9 - M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
   ---
-  duration_ms: 3622.300588
+  duration_ms: 3740.047524
   type: 'test'
   ...
 # Subtest: M-10 desligar() devolve a tela como era, sem recarregar
 ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
   ---
-  duration_ms: 1436.169784
+  duration_ms: 1530.703967
   type: 'test'
   ...
 1..10
@@ -476,4 +526,4 @@ ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 38964.315827
+# duration_ms 40271.81892

@@ -2,175 +2,175 @@ TAP version 13
 # Subtest: PS-01 avatar abre o menu de perfil com a conta da sessão; Esc fecha; Configurações tem 'Alterar minha senha'
 ok 1 - PS-01 avatar abre o menu de perfil com a conta da sessão; Esc fecha; Configurações tem 'Alterar minha senha'
   ---
-  duration_ms: 1304.106336
+  duration_ms: 1351.872485
   type: 'test'
   ...
 # Subtest: PS-02 senha atual errada: mensagem clara e nada muda
 ok 2 - PS-02 senha atual errada: mensagem clara e nada muda
   ---
-  duration_ms: 1099.222676
+  duration_ms: 1218.414686
   type: 'test'
   ...
 # Subtest: PS-03 regras de força: fraca, sem número, com o usuário, igual à atual ou diferente na repetição → botão travado
 ok 3 - PS-03 regras de força: fraca, sem número, com o usuário, igual à atual ou diferente na repetição → botão travado
   ---
-  duration_ms: 876.60545
+  duration_ms: 959.696889
   type: 'test'
   ...
 # Subtest: PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova entra; só a própria conta, só o campo password
 ok 4 - PS-04 troca com reautenticação: senha antiga deixa de entrar, a nova entra; só a própria conta, só o campo password
   ---
-  duration_ms: 2281.472709
+  duration_ms: 2343.079586
   type: 'test'
   ...
 # Subtest: PS-05 'Encerrar minhas outras sessões' só quando marcado (logout scope=others com a sessão nova)
 ok 5 - PS-05 'Encerrar minhas outras sessões' só quando marcado (logout scope=others com a sessão nova)
   ---
-  duration_ms: 1244.90419
+  duration_ms: 1383.23002
   type: 'test'
   ...
 # Subtest: PS-06 conta alheia: trocar a senha de outra conta exige a senha dela; com a minha senha é recusado e nada muda
 ok 6 - PS-06 conta alheia: trocar a senha de outra conta exige a senha dela; com a minha senha é recusado e nada muda
   ---
-  duration_ms: 814.973197
+  duration_ms: 859.838268
   type: 'test'
   ...
 # Subtest: PS-07 erro de rede na troca: mensagem explícita e nada muda
 ok 7 - PS-07 erro de rede na troca: mensagem explícita e nada muda
   ---
-  duration_ms: 1221.433166
+  duration_ms: 1199.234463
   type: 'test'
   ...
 # Subtest: PS-08 'Esqueci minha senha': resposta NEUTRA igual para conta existente e inexistente; PKCE S256; volta para redefinir.html
 ok 8 - PS-08 'Esqueci minha senha': resposta NEUTRA igual para conta existente e inexistente; PKCE S256; volta para redefinir.html
   ---
-  duration_ms: 1814.974102
+  duration_ms: 1802.756422
   type: 'test'
   ...
 # Subtest: PS-09 'Esqueci': erro de rede e excesso de tentativas aparecem (sem revelar se a conta existe)
 ok 9 - PS-09 'Esqueci': erro de rede e excesso de tentativas aparecem (sem revelar se a conta existe)
   ---
-  duration_ms: 1785.229926
+  duration_ms: 1731.152877
   type: 'test'
   ...
 # Subtest: PS-10 redefinição completa: link do e-mail no MESMO navegador troca a senha; URL limpa; verificador apagado; nada vaza
 ok 10 - PS-10 redefinição completa: link do e-mail no MESMO navegador troca a senha; URL limpa; verificador apagado; nada vaza
   ---
-  duration_ms: 2319.598731
+  duration_ms: 2291.878567
   type: 'test'
   ...
 # Subtest: PS-11 link usado de novo → 'já foi usado'; senha não muda de novo
 ok 11 - PS-11 link usado de novo → 'já foi usado'; senha não muda de novo
   ---
-  duration_ms: 1756.235584
+  duration_ms: 1813.320966
   type: 'test'
   ...
 # Subtest: PS-12 link vencido → 'venceu'; senha não muda
 ok 12 - PS-12 link vencido → 'venceu'; senha não muda
   ---
-  duration_ms: 1758.781011
+  duration_ms: 1764.122004
   type: 'test'
   ...
 # Subtest: PS-13 link aberto em OUTRO navegador (sem o verificador) → recusado; senha não muda
 ok 13 - PS-13 link aberto em OUTRO navegador (sem o verificador) → recusado; senha não muda
   ---
-  duration_ms: 2152.29398
+  duration_ms: 2188.328667
   type: 'test'
   ...
 # Subtest: PS-14 link antigo com token na URL (\#access_token) e código malformado → recusados sem usar nada
 ok 14 - PS-14 link antigo com token na URL (\#access_token) e código malformado → recusados sem usar nada
   ---
-  duration_ms: 666.765318
+  duration_ms: 704.121691
   type: 'test'
   ...
 # Subtest: PS-15 código que cai na página inicial (URL de retorno não cadastrada) é levado para redefinir.html
 ok 15 - PS-15 código que cai na página inicial (URL de retorno não cadastrada) é levado para redefinir.html
   ---
-  duration_ms: 464.39745
+  duration_ms: 534.712062
   type: 'test'
   ...
 # Subtest: PS-16 o código novo não usa service_role, rota de administração, SQL nem as rotas da passkey/Joana
 ok 16 - PS-16 o código novo não usa service_role, rota de administração, SQL nem as rotas da passkey/Joana
   ---
-  duration_ms: 0.738793
+  duration_ms: 1.000243
   type: 'test'
   ...
 # Subtest: PS-17 identificação: SOL v13 (série inteira, N-1; v11 = painéis, v12 = integração visual, v13 = modos de visualização; v10 reservada ao D1), hml 8.1 e red 2 nos 4 lugares
 ok 17 - PS-17 identificação: SOL v13 (série inteira, N-1; v11 = painéis, v12 = integração visual, v13 = modos de visualização; v10 reservada ao D1), hml 8.1 e red 2 nos 4 lugares
   ---
-  duration_ms: 0.411688
+  duration_ms: 0.566719
   type: 'test'
   ...
 # Subtest: PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recusada não queima o link; depois a válida grava
 ok 18 - PS-18 S-1: regra 'sem o seu usuário' aparece ANTES de salvar; senha recusada não queima o link; depois a válida grava
   ---
-  duration_ms: 2211.28731
+  duration_ms: 2362.610464
   type: 'test'
   ...
 # Subtest: PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não
 ok 19 - PS-19 S-2: 'encerrar nos outros aparelhos' vem MARCADO; marcado → logout scope=others com a sessão da recuperação; desmarcado → não
   ---
-  duration_ms: 4564.092444
+  duration_ms: 4712.756754
   type: 'test'
   ...
 # Subtest: PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)
 ok 20 - PS-20 S-3: com 'encerrar as outras' a sessão anterior cai junto (scope=others); sem, cai sozinha (scope=local com o token antigo)
   ---
-  duration_ms: 761.523245
+  duration_ms: 811.481343
   type: 'test'
   ...
 # Subtest: PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga
 ok 21 - PS-21 S-4: verificador de recuperação não concluída vence em 1 h; login com senha também apaga
   ---
-  duration_ms: 2785.610274
+  duration_ms: 2902.08996
   type: 'test'
   ...
 # Subtest: PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres
 ok 22 - PS-22 S-5: limite de 72 BYTES (UTF-8), não 72 caracteres
   ---
-  duration_ms: 429.016633
+  duration_ms: 475.952503
   type: 'test'
   ...
 # Subtest: PS-23 login pelo usuário renato.couto vai ao e-mail REAL (comercial@), numa tentativa; perfil mostra usuário e e-mail separados
 ok 23 - PS-23 login pelo usuário renato.couto vai ao e-mail REAL (comercial@), numa tentativa; perfil mostra usuário e e-mail separados
   ---
-  duration_ms: 1504.205452
+  duration_ms: 1518.218949
   type: 'test'
   ...
 # Subtest: PS-24 C7 sem transição: o e-mail fabricado NUNCA é tentado (nem se existir conta nele); 1 chamada ao /token por login
 ok 24 - PS-24 C7 sem transição: o e-mail fabricado NUNCA é tentado (nem se existir conta nele); 1 chamada ao /token por login
   ---
-  duration_ms: 2995.546442
+  duration_ms: 3233.113587
   type: 'test'
   ...
 # Subtest: PS-25 'Esqueci' com renato.couto manda o link para o e-mail REAL; a redefinição mostra a conta renato.couto e barra 'renato'/'couto'
 ok 25 - PS-25 'Esqueci' com renato.couto manda o link para o e-mail REAL; a redefinição mostra a conta renato.couto e barra 'renato'/'couto'
   ---
-  duration_ms: 3100.692525
+  duration_ms: 3152.426437
   type: 'test'
   ...
 # Subtest: PS-26 alterar senha logado como renato.couto: reautentica no e-mail real e as regras usam o usuário
 ok 26 - PS-26 alterar senha logado como renato.couto: reautentica no e-mail real e as regras usam o usuário
   ---
-  duration_ms: 1315.132952
+  duration_ms: 1334.455928
   type: 'test'
   ...
 # Subtest: PS-27 o mapa usuário→e-mail do oauth-consent (Joana) é o MESMO do conta.js; a Joana (renato.couto+joana) não muda
 ok 27 - PS-27 o mapa usuário→e-mail do oauth-consent (Joana) é o MESMO do conta.js; a Joana (renato.couto+joana) não muda
   ---
-  duration_ms: 0.588906
+  duration_ms: 1.007467
   type: 'test'
   ...
 # Subtest: PS-28 usuário nunca é deduzido do e-mail real: mapa reverso e metadados
 ok 28 - PS-28 usuário nunca é deduzido do e-mail real: mapa reverso e metadados
   ---
-  duration_ms: 438.905249
+  duration_ms: 499.446091
   type: 'test'
   ...
 # Subtest: PS-29 C8: schema.sql semeia o operador no e-mail REAL; nenhuma tela ou semente usa o e-mail fabricado
 ok 29 - PS-29 C8: schema.sql semeia o operador no e-mail REAL; nenhuma tela ou semente usa o e-mail fabricado
   ---
-  duration_ms: 1.254402
+  duration_ms: 2.017589
   type: 'test'
   ...
 1..29
@@ -181,4 +181,4 @@ ok 29 - PS-29 C8: schema.sql semeia o operador no e-mail REAL; nenhuma tela ou s
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 41999.298822
+# duration_ms 43565.048629

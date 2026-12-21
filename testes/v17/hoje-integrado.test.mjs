@@ -1,4 +1,3 @@
-// Cópia do integrado.test.mjs do D5 (solutions-tests caca77a, integracao-d7/), só com a versão esperada trocada de 16 para 17 (SOL v17).
 // D5 → D7: a Central "Hoje" INTEGRADA no index.html da SOL v16 (depois de aplicar.sh), em navegador real, no modo demonstração.
 // Uso: ESTUDIO=<clone com o patch aplicado> [PLAYWRIGHT=...] node --test integracao-d7/integrado.test.mjs
 import { test, before, after } from "node:test";
@@ -25,7 +24,7 @@ async function abrir(vp = { width: 1280, height: 800 }) {
   await p.waitForFunction(() => window.EstudioDia && EstudioDia.estado().ligado && document.getElementById("edDestino"), null, { timeout: 15000 });
   await p.waitForTimeout(400); return p;
 }
-test("I-01 integrada na v17: liga sozinha no iniciar(), com as fontes reais (demo: Joana indisponível, Motor pago, nada inventado)", async () => {
+test("I-01 integrada na v16: liga sozinha no iniciar(), com as fontes reais (demo: Joana indisponível, Motor pago, nada inventado)", async () => {
   const p = await abrir();
   const d = await p.evaluate(() => EstudioDia.atualizar());
   assert.equal(await p.evaluate(() => document.querySelector('meta[name="rf-versao"]').content), "17");
@@ -57,4 +56,31 @@ test("I-04 EstudioDia.desligar() devolve a tela da v16 na hora", async () => {
   assert.equal(await p.evaluate(() => document.querySelectorAll('[id^="ed"]').length), 0);
   assert.equal(await p.isVisible("#tIa"), true); assert.equal(await p.textContent("#btEnv span"), "Enviar");
   await p.context().close();
+});
+
+test("I-05 2.2.0 na v16 integrada, Galaxy Tab e Dell: registros do D4 (só GET) viram aguardando, falha, aprovação e espera, sem rolagem lateral", async () => {
+  const hr = (n) => new Date(Date.now() - n * 36e5).toISOString();
+  const DET = { "DEM-20261221-INTG0001": { situacao: "impedido", motor: { autorizado: false }, eventos: [
+      { seq: 1, tipo: "pedido", autor: "solicitante", por: "renato.couto", em: hr(27) },
+      { seq: 2, tipo: "impedimento", autor: "sistema", por: "servidor", texto: "anexo recusado", em: hr(26) }] },
+    "DEM-20261221-INTG0002": { situacao: "entregue", motor: { autorizado: false }, eventos: [
+      { seq: 1, tipo: "pedido", autor: "solicitante", por: "renato.couto", em: hr(8) },
+      { seq: 2, tipo: "resposta_joana", autor: "joana", por: "joana_mcp", em: hr(7) },
+      { seq: 3, tipo: "entrega", autor: "maestro", por: "maestro", em: hr(5) }] } };
+  for (const [nome, vp] of [["Galaxy Tab paisagem", { width: 1280, height: 800 }], ["Galaxy Tab retrato", { width: 800, height: 1280 }], ["Dell 1366", { width: 1366, height: 768 }], ["Dell Full HD", { width: 1920, height: 1080 }]]) {
+    const p = await abrir(vp), metodos = [];
+    await p.route(/\/estudio-joana\/estudio\/v1\/pedidos/, (rota) => {
+      const q = rota.request(); metodos.push(q.method()); const u = new URL(q.url());
+      if (u.pathname.endsWith("/pedidos")) return rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ pedidos: Object.keys(DET).map((k) => ({ protocolo: k, projeto: "mr", criado_em: DET[k].eventos[0].em })) }) });
+      return rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DET[decodeURIComponent(u.pathname.split("/").pop())]) });
+    });
+    const d = await p.evaluate(async () => { window.joanaAqui = () => true; EstudioDia.desligar(); EstudioDia.iniciar(); EstudioDia.abrir(); return EstudioDia.atualizar(); });
+    assert.equal(d.aguardando.length, 1, nome); assert.equal(d.falhasCanal.length, 1, nome); assert.equal(d.entregas.length, 1, nome); assert.equal(d.maior.nivel, "atraso", nome);
+    await p.waitForTimeout(200);
+    assert.match(await p.textContent("#edResumo"), /1 aguardando resposta.*falha.*aprova.*Maior espera há 1 dia 3 h/, nome);
+    const lateral = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(lateral <= 0, `${nome}: ${lateral}px`);
+    assert.ok(metodos.length >= 3 && metodos.every((m) => m === "GET"), metodos.join(","));
+    assert.deepEqual(p.erros, [], nome);
+    await p.context().close();
+  }
 });

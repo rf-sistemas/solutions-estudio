@@ -13,6 +13,10 @@
  *     Estado do canal (Automático ativo · Manual · Indisponível · Desconhecido) e as confirmações Enviado → Recebido → Respondido vêm
  *     SÓ dos registros da rota do D4 (GET /estudio/v1/pedidos e /{protocolo}); sem registro, aparece "desconhecido" ou "aguardando".
  *  3. Faixa de pendências acima da conversa (só quando há algo) e barra inferior no celular (Conversa · Hoje · Prévia · Menu).
+ *  2.2.0 (pedido da Joana 21/12 16:24Z): com os MESMOS registros do D4, a Central identifica o que espera e há quanto tempo —
+ *     resumo no topo (aguardando resposta · falhas · aprovações · maior espera), "Aguardando resposta da Joana há X" em cada envio,
+ *     entregas sem aprovação em "Precisa de você", impedimento/recusas do canal em "Falhas", tudo do mais antigo para o mais novo.
+ *     Nível da espera: normal < 4 h ≤ atenção < 24 h ≤ atraso. Sem hora no registro, nenhuma espera é mostrada.
  *  4. Alvos de toque de 44 px no Galaxy Tab/celular (ponteiro grosso). Atalho Alt+H abre/fecha a Central; Esc fecha.
  *
  * Só leitura: usa rest() (SELECT com a sessão do operador), E, ir(), joanaAqui(), guarda — todos do script do Estúdio —
@@ -24,7 +28,7 @@
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.1.0", ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.2.0", ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -43,7 +47,24 @@
   const ROTULO = { automatico: "Recebimento automático ativo", manual: "Recebimento manual", indisponivel: "Indisponível", desconhecido: "Estado desconhecido" };
   const RE_ROTINA = /disparador|rotina|autom/i;
   const hora = (s) => g(() => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), "");
-  /** registro do pedido (GET /estudio/v1/pedidos/{protocolo}) → envio, recebimento e resposta com a hora de cada um, ou null se não houver registro */
+  /** tempo de espera: texto curto e nível (normal < 4 h ≤ atencao < 24 h ≤ atraso). Hora inválida = null (nunca inventa espera). */
+  const ATENCAO_MS = 4 * 36e5;
+  function espera(desde, agora = Date.now()) {
+    const t = Date.parse(desde); if (!desde || !Number.isFinite(t)) return null;
+    const ms = Math.max(0, agora - t), min = Math.floor(ms / 6e4), h = Math.floor(min / 60), d = Math.floor(h / 24);
+    const texto = min < 1 ? "agora há pouco" : min < 60 ? `há ${min} min` : h < 24 ? `há ${h} h${min % 60 ? ` ${min % 60} min` : ""}` : `há ${d} ${d === 1 ? "dia" : "dias"}${h % 24 ? ` ${h % 24} h` : ""}`;
+    return { ms, texto, nivel: ms >= DIA_MS ? "atraso" : ms >= ATENCAO_MS ? "atencao" : "normal" };
+  }
+  /* tipos de evento do D4 (estudio_joana.eventos): o que é falha, o que é progresso e o que fecha uma entrega */
+  const EV_FALHA = ["impedimento", "motor_recusado", "vinculo_recusado"];
+  const EV_PROGRESSO = ["encaminhado", "andamento", "entrega", "resposta_joana", "revisao", "aprovado", "aprovacao_visual", "motor_autorizado", "motor_uso"];
+  const EV_FECHA_ENTREGA = ["aprovado", "aprovacao_visual", "correcao_solicitada", "revisao"];
+  const NOME_FALHA = { impedimento: "Impedimento registrado", motor_recusado: "Motor recusado", vinculo_recusado: "Vínculo recusado" };
+  /** registro do pedido (GET /estudio/v1/pedidos/{protocolo}) → envio, recebimento e resposta com a hora de cada um, ou null se não houver registro.
+   *  2.2.0: também o que está ESPERANDO, desde quando, só pelos eventos:
+   *   aguardando_desde  = 1ª mensagem sua (pedido/mensagem_solicitante) depois do último evento da própria Joana; null se ela já tratou
+   *   falha             = último evento de falha (impedimento, motor_recusado, vinculo_recusado) sem progresso depois
+   *   aprovacao_desde   = entrega sem aprovação, correção ou revisão depois */
   function resumirPedido(p, d) {
     const ev = ((d && d.eventos) || []).slice().sort((a, b) => Date.parse(a.em) - Date.parse(b.em));
     // leitura pela Joana: SÓ evento de autoria da própria Joana (responder, encaminhar ou um registro de leitura dela). Maestro, revisão e a
@@ -55,7 +76,17 @@
       enviado_em: p.criado_em || (ev.find((e) => e.tipo === "pedido") || {}).em || null,
       recebido_em: deles.length ? deles[0].em : null, recebido: !!deles.length,
       respondido_em: resp ? resp.em : null, motor: (d && d.motor) || null,
-      joana: ev.filter((e) => e.autor === "joana").map((e) => ({ em: e.em, por: e.por || "", tipo: e.tipo })) };
+      joana: ev.filter((e) => e.autor === "joana").map((e) => ({ em: e.em, por: e.por || "", tipo: e.tipo })),
+      ...esperas(ev, d) };
+  }
+  function esperas(ev, d) {
+    if (!d) return { aguardando_desde: null, falha: null, aprovacao_desde: null, registro: false };
+    const ultJoana = ev.filter((e) => e.autor === "joana").pop();
+    const meus = ev.filter((e) => (e.tipo === "pedido" || e.tipo === "mensagem_solicitante") && (!ultJoana || Date.parse(e.em) > Date.parse(ultJoana.em)));
+    const marcos = ev.filter((e) => EV_FALHA.includes(e.tipo) || EV_PROGRESSO.includes(e.tipo)), ult = marcos[marcos.length - 1];
+    const falha = ult && EV_FALHA.includes(ult.tipo) ? { tipo: ult.tipo, nome: NOME_FALHA[ult.tipo], em: ult.em, texto: String(ult.texto || "").slice(0, 160) } : null;
+    const ent = ev.filter((e) => e.tipo === "entrega" || EV_FECHA_ENTREGA.includes(e.tipo)).pop();
+    return { aguardando_desde: meus.length ? meus[0].em : null, falha, aprovacao_desde: ent && ent.tipo === "entrega" ? ent.em : null, registro: true };
   }
   /** evidência ATUAL da rotina de recebimento: assinatura válida, agenda ativa e funcionamento (última execução com sucesso), cada uma
    *  observada há no máximo 15 min. Formato (contrato proposto ao D4/D1; hoje nenhuma rota fornece, então é sempre null):
@@ -143,9 +174,16 @@
     const envios = (F.envios() || []).map((x) => ({ ...x, nome: nome(x.projeto) }));
     const decisoes = F.decisoes() || [];
     let canal; try { canal = (await F.canal()) || classificar({ disponivel: false }); } catch (_) { canal = classificar({ disponivel: false, motivo: "estado do canal ilegível" }); }
-    canal.pedidos = (canal.pedidos || []).map((x) => ({ ...x, nome: nome(x.projeto) }));
-    const total = aprovar.length + decisoes.length + joana.length + envios.length + falhas.length;
-    return (ultimo = { aprovar, decisoes, joana, envios, falhas: falhas.slice(), andamento, recentes, total, canal });
+    const agora = Date.now(), ms = (t) => (espera(t, agora) || { ms: -1 }).ms, maisAntigo = (k) => (a, b) => ms(b[k]) - ms(a[k]);
+    canal.pedidos = (canal.pedidos || []).map((x) => ({ ...x, nome: nome(x.projeto) })).sort((a, b) => ms(b.aguardando_desde) - ms(a.aguardando_desde));
+    // comunicação (registros do D4): mais antigo primeiro, para o que espera há mais tempo aparecer no topo
+    const aguardando = canal.pedidos.filter((x) => x.aguardando_desde).sort(maisAntigo("aguardando_desde"));
+    const entregas = canal.pedidos.filter((x) => x.aprovacao_desde).sort(maisAntigo("aprovacao_desde"));
+    const falhasCanal = canal.pedidos.filter((x) => x.falha).map((x) => ({ ...x, falha_em: x.falha.em })).sort(maisAntigo("falha_em"));
+    const maior = [...aguardando.map((x) => x.aguardando_desde), ...entregas.map((x) => x.aprovacao_desde), ...falhasCanal.map((x) => x.falha_em)]
+      .map((t) => espera(t, agora)).filter(Boolean).sort((a, b) => b.ms - a.ms)[0] || null;
+    const total = aprovar.length + decisoes.length + entregas.length + joana.length + envios.length + falhas.length + falhasCanal.length;
+    return (ultimo = { aprovar, decisoes, entregas, joana, envios, falhas: falhas.slice(), falhasCanal, aguardando, maior, agora, andamento, recentes, total, canal });
   }
 
   /* ---------- ações (sempre pelos caminhos que o Estúdio já tem) ---------- */
@@ -222,12 +260,20 @@
     const c = $("edCorpo"); if (!c) return;
     $("edSub").textContent = d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : "Nada pendente";
     const quando = (s) => g(() => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), "");
-    const ap = d.aprovar.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: esc(p.titulo), acao: "previa:" + p.projeto, rotulo: "Ver prévia e aprovar", estilo: "v" })).join("")
+    const pilula = (t, rot) => { const e = espera(t, d.agora); return e ? `<span class="ed-espera ed-${e.nivel}" data-espera="${e.ms}">${esc(rot)} ${esc(e.texto)}</span>` : ""; };
+    const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
+    const resumo = `<div class="ed-resumo" id="edResumo" role="group" aria-label="Resumo da comunicação">`
+      + `<span class="ed-r ${d.aguardando.length ? "on" : ""}" data-k="aguardando"><b>${d.aguardando.length}</b> aguardando resposta</span>`
+      + `<span class="ed-r ${nFa ? "on alerta" : ""}" data-k="falhas"><b>${nFa}</b> ${nFa === 1 ? "falha" : "falhas"}</span>`
+      + `<span class="ed-r ${nAp ? "on" : ""}" data-k="aprovacoes"><b>${nAp}</b> ${nAp === 1 ? "aprovação" : "aprovações"}</span>`
+      + `<span class="ed-r ${d.maior ? "ed-" + d.maior.nivel : ""}" data-k="espera">${d.maior ? `Maior espera <b>${esc(d.maior.texto)}</b>` : "Sem espera registrada"}</span></div>`;
+    const ap = d.entregas.map((x) => item({ titulo: `${esc(x.nome)} · ${esc(x.protocolo)}`, sub: `Entrega registrada pela equipe, aguardando sua aprovação ${pilula(x.aprovacao_desde, "esperando")}`, acao: "joana:" + x.projeto, rotulo: "Abrir conversa", cls: "ed-entrega" })).join("")
+      + d.aprovar.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: esc(p.titulo), acao: "previa:" + p.projeto, rotulo: "Ver prévia e aprovar", estilo: "v" })).join("")
       + (d.decisoes.length ? item({ titulo: `${d.decisoes.length} decisão(ões) no registro de homologação`, sub: d.decisoes.slice(0, 2).map((x) => esc(x.titulo)).join(" · "), acao: "ir:aprovacoes", rotulo: "Abrir Aprovações" }) : "");
     const jo = d.joana.slice(0, 6).map((m) => item({ titulo: `${esc(m.nome)}${m.protocolo ? ` · ${esc(m.protocolo)}` : ""}`, sub: esc(String(m.texto).slice(0, 140)) + (String(m.texto).length > 140 ? "…" : "") + (m.em ? ` <i>${esc(quando(m.em))}</i>` : ""), acao: "joana:" + m.projeto, rotulo: "Abrir conversa" })).join("");
     const disp = F.joanaDisponivel(), cn = d.canal;
     const passo = (ok, txt) => `<span class="ed-passo ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${txt}</span>`;
-    const envs = (cn.pedidos || []).slice(0, 5).map((x) => `<div class="ed-envio"><b>${esc(x.protocolo)} · ${esc(x.nome)}</b><div class="ed-passos">`
+    const envs = (cn.pedidos || []).slice(0, 5).map((x) => `<div class="ed-envio${x.aguardando_desde ? " ed-aguarda" : ""}"><b>${esc(x.protocolo)} · ${esc(x.nome)}</b>${x.aguardando_desde ? pilula(x.aguardando_desde, "Aguardando resposta da Joana") : ""}<div class="ed-passos">`
       + passo(!!x.enviado_em, x.enviado_em ? "Enviado " + esc(hora(x.enviado_em)) : "Enviado")
       + passo(x.recebido, x.recebido ? "Recebido pela Joana " + esc(hora(x.recebido_em)) : "Recebimento pela Joana: desconhecido (sem registro de leitura dela)")
       + passo(!!x.respondido_em, x.respondido_em ? "Respondido " + esc(hora(x.respondido_em)) : "Sem resposta ainda") + `</div></div>`).join("");
@@ -237,13 +283,14 @@
       + (cn.historico || []).map((t) => `<div class="ed-hist" data-historico>${esc(t)}</div>`).join("")
       + (envs ? `<div class="ed-envios"><small class="ed-leg">Seus envios (registros da rota da Joana)</small>${envs}</div>` : "");
     const joanaRodape = `<div class="ed-linha"><button class="bt l" data-acao="escrever:joana" ${disp ? "" : "disabled"}>${ic("joana")}Escrever à Joana</button>${disp ? "" : `<small>Canal da Joana desligado neste login (o encaixe do D8 só liga para quem está no teste).</small>`}</div>`;
-    const fa = d.envios.map((x) => item({ titulo: `Envio sem protocolo · ${esc(x.nome)}`, sub: `“${esc(String(x.texto).slice(0, 100))}” · guardado ${esc(quando(x.em))}${x.anexos?.length ? " · os anexos não ficam no aparelho: reanexe" : ""}`, acao: "reenviar:" + x.projeto, rotulo: "Reenviar agora", cls: "alerta", estilo: "" })).join("")
-      + d.falhas.map((x, i) => item({ titulo: esc(x.texto), sub: `${esc(x.onde)} · ${esc(quando(x.em))}`, acao: "dispensar:" + i, rotulo: "Dispensar", cls: "alerta" })).join("");
+    const fa = d.falhasCanal.map((x) => item({ titulo: `${esc(x.falha.nome)} · ${esc(x.protocolo)}`, sub: `${esc(x.nome)}${x.falha.texto ? ` · “${esc(x.falha.texto)}”` : ""} ${pilula(x.falha.em, "registrado")}`, acao: "joana:" + x.projeto, rotulo: "Abrir conversa", cls: "alerta ed-falha-canal" })).join("")
+      + d.envios.map((x) => item({ titulo: `Envio sem protocolo · ${esc(x.nome)}`, sub: `“${esc(String(x.texto).slice(0, 100))}” · guardado ${esc(quando(x.em))}${x.anexos?.length ? " · os anexos não ficam no aparelho: reanexe" : ""} ${pilula(x.em, "parado")}`, acao: "reenviar:" + x.projeto, rotulo: "Reenviar agora", cls: "alerta", estilo: "" })).join("")
+      + d.falhas.map((x, i) => item({ titulo: esc(x.texto), sub: `${esc(x.onde)} · ${esc(quando(x.em))} ${pilula(x.em, "")}`, acao: "dispensar:" + i, rotulo: "Dispensar", cls: "alerta" })).join("");
     const an = d.andamento.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.titulo)}`, sub: ["", "Pedido recebido", "Em análise", "Em desenvolvimento"][p.etapa] || "", acao: "abrir:" + p.projeto, rotulo: "Abrir" })).join("")
       + d.recentes.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: `Publicada${p.publicado_em ? " em " + esc(quando(p.publicado_em)) : ""} · ${esc(p.titulo)}`, cls: "ok" })).join("");
-    c.innerHTML = bloco("Precisa de você", d.aprovar.length + d.decisoes.length, ap, "Nenhuma aprovação esperando.")
+    c.innerHTML = resumo + bloco("Precisa de você", nAp, ap, "Nenhuma aprovação esperando.")
       + bloco("Joana", d.joana.length, estadoJoana + jo, "Nenhuma resposta nova da Joana.").replace(/<\/div>$/, joanaRodape + "</div>")
-      + bloco("Falhas e envios parados", d.envios.length + d.falhas.length, fa, "Nenhuma falha.")
+      + bloco("Falhas e envios parados", nFa, fa, "Nenhuma falha.")
       + bloco("Em andamento e entregas", 0, an, "Nada em andamento.");
     c.querySelectorAll("[data-acao]").forEach((b) => (b.onclick = () => acao(b.dataset.acao, b)));
   }
@@ -261,10 +308,11 @@
   function faixa(d) {
     const fio = $("msgs"); if (!fio) return;
     let f = $("edFaixa");
-    const partes = [d.aprovar.length + d.decisoes.length && `${d.aprovar.length + d.decisoes.length} para aprovar`, d.joana.length && `${d.joana.length} da Joana`, (d.envios.length + d.falhas.length) && `${d.envios.length + d.falhas.length} falha(s)`].filter(Boolean);
+    const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
+    const partes = [nAp && `${nAp} para aprovar`, d.joana.length && `${d.joana.length} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, nFa && `${nFa} falha(s)`].filter(Boolean);
     if (!partes.length) { f?.remove(); return; }
     if (!f) { f = document.createElement("button"); f.id = "edFaixa"; f.type = "button"; f.className = "ed-faixa"; f.onclick = abrirCentral; fio.parentNode.insertBefore(f, fio); }
-    f.classList.toggle("alerta", !!(d.envios.length || d.falhas.length));
+    f.classList.toggle("alerta", !!(nFa || (d.maior && d.maior.nivel === "atraso")));
     f.innerHTML = `<b>Hoje:</b> ${partes.join(" · ")} <span>Ver</span>`;
   }
 
@@ -293,7 +341,7 @@
     if (est) {
       if (dest === "joana" || (dest !== "motor" && cn)) est.innerHTML = cn ? `<span class="ed-canal ed-${cn.estado}"><i></i><b>${ROTULO[cn.estado]}</b><small>${esc(cn.motivo || "")}</small></span>` : `<span class="ed-canal ed-desconhecido"><i></i><b>${ROTULO.desconhecido}</b><small>lendo os registros…</small></span>`;
       else if (dest === "motor") {
-        const pid = g(() => E.projeto.id, null), pr = ((cn && cn.pedidos) || []).find((x) => x.projeto === pid && x.motor);
+        const pid = g(() => E.projeto.id, null), pr = ((cn && cn.pedidos) || []).find((x) => x.projeto === pid && x.motor && x.motor.autorizado);   // qualquer protocolo autorizado do projeto, não o 1º da lista
         const aut = pr && pr.motor && pr.motor.autorizado;
         est.innerHTML = `<span class="ed-motor"><b>Motor pago:</b> pode consumir crédito de IA (Claude). Só segue com protocolo DEM autorizado pelo Renato com a passkey. `
           + (aut ? `Autorizado para ${esc(pr.protocolo)}: ${esc(pr.motor.restante)} uso(s)${pr.motor.expira_em ? " até " + esc(hora(pr.motor.expira_em)) : ""}.` : `Sem autorização registrada para este projeto: o envio será recusado antes de qualquer consumo.`) + `</span>`;
@@ -357,6 +405,6 @@
   }
   /** Sair do Estúdio: apaga o que o componente guardou na aba (respostas vistas e escolha de destino) */
   function limpar() { g(() => { sessionStorage.removeItem(VISTAS); sessionStorage.removeItem(ESCOLHA); }); }
-  const api = { VERSAO, ROTULO, ATUAL_MS, classificar, resumirPedido, rotinaAtual, limpar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
+  const api = { VERSAO, ROTULO, ATUAL_MS, classificar, resumirPedido, espera, rotinaAtual, limpar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
   window.EstudioDia = api;
 })();
