@@ -35,15 +35,16 @@ for (const [nome, ap] of Object.entries(AP)) test(`P-${nome}: painel com servido
   await p.goto(base + PASTA + "previa-estudio.html"); const f = await painel(p);
   await f.selectOption("#periodo", "3600000");
   await f.waitForFunction(() => /Última leitura às/.test(document.getElementById("sub").textContent));   assert.ok(await lateral(f)); assert.ok(await lateral(p));
-  assert.equal(await f.locator(".msg").count(), 13);
-  assert.match(await f.textContent("#estado"), /Nada pendente[\s\S]*8 de 10 respostas dentro da meta de 15\ss · vínculo comprovado em 10 de 10/);
+  assert.equal(await f.locator(".msg").count(), 14);
+  assert.match(await f.textContent("#estado"), /Nenhum alerta[\s\S]*8 de 10 respostas dentro da meta de 15\ss · 3 mensagens com vínculo não comprovado, fora da meta/);
+  assert.deepEqual(await f.$$eval("#vinculos button b", (b) => b.map((x) => Number(x.textContent))), [10, 1, 2, 1]);
   assert.match(await f.textContent("#tempos"), /Servidor[\s\S]*mediana de 10 respostas · pior 21 s[\s\S]*Processamento[\s\S]*mediana de 10 respostas · pior 21 s[\s\S]*Tela e rede[\s\S]*mediana de 9 respostas · pior 17 s/);
   assert.match(await f.textContent("#lista"), /por causa da tela/); assert.match(await f.textContent("#lista"), /por causa do processamento/); assert.match(await f.textContent("#lista"), /1 anexo/); assert.equal(await f.locator(".pista i.p").count(), 10);
   assert.deepEqual(await f.evaluate(() => [...document.querySelectorAll("button,select")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent)), []);
   await foto(p, "previa-" + nome);
   await f.locator('[data-f="atrasadas"]').tap(); assert.equal(await f.locator(".msg").count(), 2);
-  await f.locator('[data-f="sem_resposta"]').tap(); assert.equal(await f.locator(".msg").count(), 1); await f.locator('[data-f="sem_prova"]').tap(); assert.equal(await f.locator(".msg").count(), 2); await f.locator(".linha").first().tap(); assert.match(await f.textContent(".det"), /Vínculo não comprovado[\s\S]*não recebe tempo próprio/); await f.locator(".linha").first().tap(); await f.locator('[data-f="todas"]').tap();
-  await f.locator(".linha").nth(2).tap(); assert.match(await f.textContent(".det"), /Servidor: mensagem gravada[\s\S]*processamento: modelo[\s\S]*Tela e rede[\s\S]*exibição no aparelho[\s\S]*Protocolo DEM-[\s\S]*vínculo comprovado/); assert.ok(await lateral(f));
+  await f.locator('[data-f="sem_resposta"]').tap(); assert.equal(await f.locator(".msg").count(), 1); await f.locator('[data-f="estimada"]').tap(); assert.equal(await f.locator(".msg").count(), 1); await f.locator(".linha").first().tap(); assert.match(await f.textContent("#lista"), /Vínculo não comprovado[\s\S]*estimada por ordem[\s\S]*Não conta na meta nem como respondida/); await f.locator(".linha").first().tap(); await f.locator('[data-f="indeterminada"]').tap(); assert.equal(await f.locator(".msg").count(), 2); await f.locator(".linha").first().tap(); assert.match(await f.textContent(".det"), /situação indeterminada[\s\S]*não recebe tempo próprio/); await f.locator(".linha").first().tap(); await f.locator('[data-f="todas"]').tap();
+  await f.locator(".linha").nth(2).tap(); await foto(p, "previa-" + nome + "-lista"); assert.match(await f.textContent(".det"), /Servidor: mensagem gravada[\s\S]*processamento: modelo[\s\S]*Tela e rede[\s\S]*exibição no aparelho[\s\S]*Protocolo DEM-[\s\S]*vínculo comprovado/); assert.ok(await lateral(f));
   assert.deepEqual(erros, []); await c.close();
 });
 
@@ -80,7 +81,7 @@ test("P-vínculos: duas seguidas (2ª perdida, fora de ordem, sem vínculo) e co
 /* ---------- SOL real ---------- */
 const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".TOKEN-NAO-PODE-VAZAR", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Teste" } } };
 const SEGREDO = "TEXTO-DA-CONVERSA-NAO-PODE-IR-AO-PAINEL";
-async function sol({ v54 = null, sessao = SESSAO, espera = 1500, ap = "dell-notebook", responder = true, demo = false } = {}) {
+async function sol({ prova = true, v54 = null, sessao = SESSAO, espera = 1500, ap = "dell-notebook", responder = true, demo = false } = {}) {
   const c = await nav.newContext({ ...AP[ap], serviceWorkers: "block" }), ev = [], est = { cai: false, metodos: [], painel: [], outras: [] }; let seq = 0;
   await c.route((u) => !u.href.startsWith(base), async (r) => {
     const q = r.request(), u = new URL(q.url()); if (!u.hostname.endsWith(".supabase.co")) return r.abort();
@@ -88,7 +89,7 @@ async function sol({ v54 = null, sessao = SESSAO, espera = 1500, ap = "dell-note
     if (m) {
       est.metodos.push(q.method() + (q.headers().authorization === "Bearer " + SESSAO.access_token ? "" : " sem-sessao")); if (est.cai) return r.abort();
       if (q.method() === "POST") { const b = JSON.parse(q.postData()), prot = m[1] || "DEM-20261221-TESTE001", s = ++seq; ev.push({ prot, seq: s, tipo: m[1] ? "mensagem_solicitante" : "pedido", autor: "solicitante", texto: b.texto, em: new Date().toISOString() });
-        if (v54) v54(ev, ev[ev.length - 1], () => ++seq); else if (responder) setTimeout(() => ev.push({ prot, seq: ++seq, tipo: "resposta_joana", autor: "joana", texto: SEGREDO + " resposta fixa do teste", em: new Date().toISOString() }), espera);
+        if (v54) v54(ev, ev[ev.length - 1], () => ++seq); else if (responder) setTimeout(() => ev.push({ prot, seq: ++seq, tipo: "resposta_joana", autor: "joana", ...(prova ? { responde_a: s } : {}), texto: SEGREDO + " resposta fixa do teste", em: new Date().toISOString() }), espera);
         return r.fulfill({ status: 201, json: { protocolo: prot, situacao: "recebido" } }); }
       if (m[1]) return r.fulfill({ json: { situacao: "em_conversa", eventos: ev.filter((e) => e.prot === m[1] && e.seq > Number(u.searchParams.get("desde") || 0)).map(({ prot, ...e }) => e) } });
       return r.fulfill({ json: { pedidos: [...new Set(ev.map((e) => e.prot))].map((x) => ({ protocolo: x, projeto: "teste", criado_em: ev.find((e) => e.prot === x).em })) } });
@@ -125,8 +126,8 @@ test("S-02 conversa limpa: o fio fica igual com e sem o monitoramento", async ()
     const r = await x.p.evaluate(() => ({ fio: [...document.querySelectorAll("#fio *")].map((e) => e.tagName + "." + [...e.classList].join(".")), corpo: [...document.body.children].map((e) => e.tagName + "#" + e.id).filter((t) => !t.startsWith("SCRIPT")) })); await x.c.close(); return r; };
   const com = await foto(true), sem = await foto(false); comLinha = true; assert.ok(sem.fio.length > 5); assert.deepEqual(com, sem);
 });
-test("S-03 data-conversa-limpa esconde só a linha técnica do D7; a medição continua", async () => {
-  linha = LINHA.replace("data-meta=", 'data-conversa-limpa="1" data-meta='); const x = await sol({ espera: 700 }); linha = LINHA; await mandar(x.p, "Mensagem de teste da conversa limpa");
+test("S-03 conversa limpa (ligada no patch): a linha técnica do D7 sai da conversa e a medição continua no painel", async () => {
+  assert.match(LINHA, /data-conversa-limpa="1"/); const x = await sol({ espera: 700 }); await mandar(x.p, "Mensagem de teste da conversa limpa");
   await x.p.waitForSelector(".ejr-medida", { state: "attached", timeout: 25000 }); assert.equal(await x.p.isVisible(".ejr-medida"), false); assert.equal(await x.p.evaluate(() => EstudioJoanaRapida.medidas().length), 1); await x.c.close();
 });
 test("S-04 resposta gravada que não aparece na conversa vira alerta no menu (sem tocar na conversa) e some quando aparece", async () => {
@@ -167,4 +168,9 @@ test("S-09 acompanhamento que muda depois de lido: a ponte relê a mensagem aber
     setTimeout(() => { const s = prox(); ev.push({ prot: m.prot, seq: s, tipo: "resposta_joana", autor: "joana", responde_a: minhas[0].seq, texto: "Resposta da primeira", em: new Date().toISOString() }); for (const q of minhas) q.acompanhamento = { estado: "respondida", resposta: s }; }, 5000); };
   const x = await sol({ v54 }); const { p } = x; await mandar(p, "Primeira mensagem do teste"); await p.waitForFunction(() => document.getElementById("txt").value === "" && ComunicacaoNoEstudio.analise()?.mensagens.length === 1, null, { timeout: 20000 }); await mandar(p, "Segunda mensagem do teste");
   await p.waitForFunction(() => ComunicacaoNoEstudio.analise()?.mensagens[0]?.situacao === "sem_propria", null, { timeout: 40000 }); assert.deepEqual(await p.evaluate(() => [ComunicacaoNoEstudio.analise().alertas, ComunicacaoNoEstudio.analise().mensagens[1].vinculo]), [1, "responde_a"]); assert.deepEqual(x.erros, []); await x.c.close();
+});
+test("S-10 rota de hoje, sem responde_a nem acompanhamento: vira estimativa, fora da meta oficial, sem alerta falso", async () => {
+  const x = await sol({ prova: false, espera: 700 }); const { p } = x; await mandar(p, "Mensagem de teste sem vínculo"); await p.waitForFunction(() => ComunicacaoNoEstudio.analise()?.mensagens[0]?.situacao === "estimada", null, { timeout: 25000 });
+  const f = await abrir(p); assert.deepEqual(await f.$$eval("#vinculos button b", (b) => b.map((y) => Number(y.textContent))), [0, 1, 0, 0]); assert.match(await f.textContent("#estado"), /Nenhum alerta[\s\S]*sem cálculo: nenhuma resposta com vínculo comprovado/);
+  assert.equal(await p.evaluate(() => ComunicacaoNoEstudio.analise().alertas), 0); assert.deepEqual(x.erros, []); await x.c.close();
 });

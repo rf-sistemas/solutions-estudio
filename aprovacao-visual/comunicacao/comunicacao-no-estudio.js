@@ -145,7 +145,7 @@
       if (x.projeto !== proj || Date.parse(x.em) < inicio - 5000) continue;   // só o que foi enviado com esta página aberta
       for (const seq of x.resposta_seq !== null ? [x.resposta_seq] : x.candidatas) {
       const k = x.protocolo + "#" + seq; if (vistas.has(k)) continue;
-      const naTela = !!document.querySelector('#fio [data-joana-id="' + CSS.escape(k) + '"]'), v = esperandoTela.get(k);
+      const naTela = [...document.querySelectorAll('#fio [data-joana-id="' + CSS.escape(k) + '"]')].some((b) => !b.closest("[hidden]")), v = esperandoTela.get(k);
       if (naTela) { vistas.add(k); if (v) { esperandoTela.delete(k); mudou = mudou || v.confirmada; } }
       else if (!v) esperandoTela.set(k, { desde: agora, confirmada: false });
       else if (!v.confirmada && agora - v.desde >= NAO_EXIBIDA_MS) { v.confirmada = true; mudou = true; }
@@ -195,5 +195,5 @@
   }
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
   function reiniciar() { cadeias.clear(); esperandoTela.clear(); vistas.clear(); quedas.length = 0; ultima = servidor = dono = null; falhas = voltas = 0; leituraEm = null; proxima = 0; }   // troca de conta ou de fonte (prévia)
-  window.ComunicacaoNoEstudio = { versao: "1.1.0", ler, reiniciar, vigiarEnvio, analise: () => ultima, abrir: () => g(() => ir(VISTA), null), config: { metaMs: META_MS, semRespostaMs: LIMITE_MS, servidor: RPC || null, conversaLimpa: ds.conversaLimpa === "1" } };
+  window.ComunicacaoNoEstudio = { versao: "1.2.0", ler, reiniciar, vigiarEnvio, analise: () => ultima, abrir: () => g(() => ir(VISTA), null), config: { metaMs: META_MS, semRespostaMs: LIMITE_MS, servidor: RPC || null, conversaLimpa: ds.conversaLimpa === "1" } };
 })();

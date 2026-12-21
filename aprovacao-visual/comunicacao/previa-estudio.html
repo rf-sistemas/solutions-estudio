@@ -129,6 +129,7 @@ async function dupla(cen, digitado) {
     const m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(em), antigo: true, texto: "", srv: { tentativas: 1 } }); if (s === null) return;
     const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(em + s), antigo: true, texto: "" }); Object.assign(m.srv, { resposta_seq: r.seq, espera_ms: 230, modelo_ms: s - 400 });
     if (t !== null) medidasPrevia.push({ protocolo: p, toque_em: iso(em - 210), registro_ms: 380, resposta_visivel_ms: s + t, resposta_em: iso(em + s + t), seq_mensagem: m.seq, seq_resposta: r.seq }); if (i === 8) m.anexos = [{ nome: "tela.png" }]; });
+  p = novoProt(A - 13 * 60e3); registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(A - 13 * 60e3), antigo: true, texto: "", srv: { tentativas: 1 } }); registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(A - 13 * 60e3 + 4200), antigo: true, texto: "" });   // sem vínculo gravado, uma só mensagem possível: estimativa
   p = novoProt(A - 6 * 60e3); for (const d of [0, 900]) registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(A - 6 * 60e3 + d), antigo: true, texto: "", srv: { tentativas: 1 } });   // duas seguidas, sem vínculo comprovável
   for (const d of [2600, 3900]) registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(A - 6 * 60e3 + d), antigo: true, texto: "" });
 })();
