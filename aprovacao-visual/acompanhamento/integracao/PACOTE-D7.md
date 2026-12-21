@@ -28,7 +28,7 @@ Sem ela, em telas de 761 px ou mais, as telas de gestão (inclusive esta) ficam 
 `integracao/proposta-d7-gestao-largura.patch`.
 
 ## Conferido neste pacote
-- Ensaio v16:  OK · ensaio v15:  OK (`saidas/ensaio-sol-v16.txt`, `saidas/ensaio-sol-v15.txt`).
+- Ensaio v16: 13/13 OK · ensaio v15: 12/12 OK (`saidas/ensaio-sol-v16.txt`, `saidas/ensaio-sol-v15.txt`).
 - Núcleo 25/25 · navegador 11/11 (Galaxy Tab deitado e em pé, Dell notebook e em pé, Estúdio logado, demonstração,
   linha duplicada, Maestro e Registro, atualização automática, falha da Central, dados antigos) · mutações 48/48.
 - Suítes do D7 com o patch: paineis 14/14, modos 10/10 (e com a correção A-1).
