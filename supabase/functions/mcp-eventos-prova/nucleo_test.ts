@@ -26,14 +26,14 @@ const rpc = (method: string, params: unknown = {}, id: number | undefined = 1) =
 const sub = (url = "https://callback.exemplo.com/h/abc", x: Record<string, unknown> = {}) => rpc("events/subscribe", { name: EVENTO, arguments: {}, delivery: { mode: "webhook", url, secret: SEG }, cursor: null, ...x });
 const confere = (h: Record<string, string>, body: string) => "v1," + createHmac("sha256", Buffer.from(SEG.slice(6), "base64")).update(`${h["webhook-id"]}.${h["webhook-timestamp"]}.${body}`).digest("base64") === h["webhook-signature"];
 
-Deno.test("initialize anuncia events; discover 2026-07-28; list traz 1 evento e 1 ferramenta; notificação sem resposta", async () => {
+Deno.test("initialize anuncia events; discover 2026-07-28; list traz 2 eventos (v0.2: + solutions.estudio.mensagem) e 3 ferramentas; notificação sem resposta", async () => {
   const { d } = mundo();
   const i = await tratar(rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "t" } }), UID, d);
   eq(i.result.capabilities, { tools: {}, events: {} }); eq(i.result.protocolVersion, "2025-06-18");
   eq((await tratar(rpc("initialize", { protocolVersion: "1999" }), UID, d)).result.protocolVersion, "2025-03-26");
   eq((await tratar(rpc("server/discover"), UID, d)).result.supportedVersions, ["2026-07-28"]);
-  const l = (await tratar(rpc("events/list"), UID, d)).result.events; eq(l.length, 1); eq(l[0].name, EVENTO); eq(l[0].delivery, ["webhook"]); ok(l[0].inputSchema && l[0].payloadSchema);
-  eq((await tratar(rpc("tools/list"), UID, d)).result.tools.map((t: any) => t.name), ["prova_confirmar"]);
+  const l = (await tratar(rpc("events/list"), UID, d)).result.events; eq(l.length, 2); eq(l[0].name, EVENTO); eq(l[1].name, "solutions.estudio.mensagem"); eq(l[0].delivery, ["webhook"]); ok(l[0].inputSchema && l[0].payloadSchema);
+  eq((await tratar(rpc("tools/list"), UID, d)).result.tools.map((t: any) => t.name), ["prova_confirmar", "estudio_mensagem", "estudio_confirmar"]);
   eq(await tratar({ jsonrpc: "2.0", method: "notifications/initialized" }, UID, d), null);
   eq((await tratar(rpc("resources/list"), UID, d)).error.code, -32601);
 });
