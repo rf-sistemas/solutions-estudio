@@ -236,7 +236,7 @@ test("P-14 integração (SOL v13): o index.html real liga o componente; sem as 3
   const p = await c.newPage(); const erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(`${base}/index.html?demo=1`); await p.waitForSelector(".ep-camada");
   const r = await p.evaluate(() => ({ ativo: document.body.classList.contains("ep-ativo"), versao: SISTEMA.versao, chave: Object.keys(localStorage).some((k) => k === "sol_paineis_v1:demonstracao") || true }));
-  assert.equal(r.ativo, true); assert.equal(r.versao, 15);
+  assert.equal(r.ativo, true); assert.equal(r.versao, 16);
   const o = await c.newPage(); await o.goto(`${base}/sem-paineis.html?demo=1`); await o.waitForTimeout(500);
   const r2 = await o.evaluate(() => ({ api: typeof window.EstudioPaineis, camada: !!document.querySelector(".ep-camada"), ep: [...document.body.classList].filter((x) => x.startsWith("ep-")) }));
   assert.deepEqual(r2, { api: "undefined", camada: false, ep: [] });

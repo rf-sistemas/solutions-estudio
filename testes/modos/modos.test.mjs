@@ -199,8 +199,8 @@ test("M-08 barra do D6 não cobre o sistema e \"Capturar\" e \"Importar print\" 
   // diferentes do main são os do próprio D6 (até a etapa 6, a5df514) e o delta do modo Estúdio já conhecido (2 arquivos).
   const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a]).toString().trim();
   const mudados = git("diff", "--name-only", "origin/main", "--", "aprovacao-visual").split("\n").filter(Boolean);
-  // a5df514 = etapa 6; fc5bddd = etapa 7 corrigida (sol-v14-correcoes.patch do D6): cada arquivo tem de ser idêntico a um deles
-  const doD6 = (f) => ["a5df514", "fc5bddd"].some((ref) => { try { return git("rev-parse", ref + ":" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } });
+  // a5df514 = etapa 6; fc5bddd = etapa 7 corrigida; ca89a85 = etapa 8 sobre a v15 (SOL v16): cada arquivo tem de ser idêntico a um deles
+  const doD6 = (f) => ["a5df514", "fc5bddd", "ca89a85"].some((ref) => { try { return git("rev-parse", ref + ":" + f) === git("hash-object", join(RAIZ, f)); } catch (_) { return false; } });
   const fora = mudados.filter((f) => !doD6(f) && !["aprovacao-visual/prototipo/index.html", "aprovacao-visual/captura/index.html"].includes(f));
   assert.deepEqual(fora, [], "arquivos do D6 alterados fora do combinado");
 });

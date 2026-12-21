@@ -1,0 +1,28 @@
+psql:/home/user/solutions-estudio/aprovacao-visual/demandas/c2/c2-aprovacoes-proposta.sql:40: NOTICE:  trigger "aprovacoes_so_insercao" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+ seq |   tipo    
+-----+-----------
+   1 | aprovacao
+(1 row)
+
+ mesmo_idem_mesma_linha 
+------------------------
+                      1
+(1 row)
+
+ ok |     outro      |      sem      
+----+----------------+---------------
+ ok | outro_conteudo | sem_aprovacao
+(1 row)
+
+NOTICE:  OK desenvolvimento recusado: não é revisor
+NOTICE:  OK update recusado: aprovacoes_visuais: só inserção (UPDATE recusado)
+NOTICE:  OK delete recusado: aprovacoes_visuais: só inserção (DELETE recusado)
+NOTICE:  OK cadeia velha recusada: cadeia mudou: recalcule
+NOTICE:  OK pedido de correção sem nota recusado
+NOTICE:  OK publicacao_autorizada=true recusado
+ eventos 
+---------
+       1
+(1 row)
+
+ENSAIO SQL C-2 OK (PostgreSQL 16 descartável)

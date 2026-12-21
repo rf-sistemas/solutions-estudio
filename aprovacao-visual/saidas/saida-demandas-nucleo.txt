@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: E8-01 fluxo completo 1→8: marcar, orientar (voz+texto), transcrever com consentimento, Joana, aprovar (C-2), Maestro, entrega volta à marcação, antes×depois, aceitar
+ok 1 - E8-01 fluxo completo 1→8: marcar, orientar (voz+texto), transcrever com consentimento, Joana, aprovar (C-2), Maestro, entrega volta à marcação, antes×depois, aceitar
+  ---
+  duration_ms: 32.285033
+  type: 'test'
+  ...
+# Subtest: E8-02 consentimento: sem ele nada vai à IA (403, registrado); “só no aparelho” recusa transcrição no servidor; “só desta vez” vale uma vez
+ok 2 - E8-02 consentimento: sem ele nada vai à IA (403, registrado); “só no aparelho” recusa transcrição no servidor; “só desta vez” vale uma vez
+  ---
+  duration_ms: 2.058937
+  type: 'test'
+  ...
+# Subtest: E8-03 aprovação presa ao conteúdo: só revisor aprova; hash velho = 409; editar depois de aprovar derruba a aprovação
+ok 3 - E8-03 aprovação presa ao conteúdo: só revisor aprova; hash velho = 409; editar depois de aprovar derruba a aprovação
+  ---
+  duration_ms: 5.040957
+  type: 'test'
+  ...
+# Subtest: E8-04 Maestro (guarda do C-2 no D4): sem aprovação no servidor = 428; aprovação de conteúdo antigo = 409; revogada = 409
+ok 4 - E8-04 Maestro (guarda do C-2 no D4): sem aprovação no servidor = 428; aprovação de conteúdo antigo = 409; revogada = 409
+  ---
+  duration_ms: 4.796035
+  type: 'test'
+  ...
+# Subtest: E8-05 C-2 servidor de aprovações: login manda (não o corpo), lista fechada, C-1 no servidor, idempotência, recibo assinado, cadeia só de inserção
+ok 5 - E8-05 C-2 servidor de aprovações: login manda (não o corpo), lista fechada, C-1 no servidor, idempotência, recibo assinado, cadeia só de inserção
+  ---
+  duration_ms: 2.982275
+  type: 'test'
+  ...
+# Subtest: E8-06 C-2 fecha o limite do C-3: aprovação forjada no aparelho (sem recibo, recibo de outro conteúdo ou de outra decisão) é apontada
+ok 6 - E8-06 C-2 fecha o limite do C-3: aprovação forjada no aparelho (sem recibo, recibo de outro conteúdo ou de outra decisão) é apontada
+  ---
+  duration_ms: 5.802774
+  type: 'test'
+  ...
+# Subtest: E8-07 retorno e correção: entrega sem commit ou com a mesma tela é recusada; pedir correção volta ao Maestro (rodada 2) e a nova entrega é aceita
+ok 7 - E8-07 retorno e correção: entrega sem commit ou com a mesma tela é recusada; pedir correção volta ao Maestro (rodada 2) e a nova entrega é aceita
+  ---
+  duration_ms: 5.617836
+  type: 'test'
+  ...
+# Subtest: E8-08 registro do fluxo: estado mexido ou aprovação sem evento = 422 ao reabrir; publicar = 423
+ok 8 - E8-08 registro do fluxo: estado mexido ou aprovação sem evento = 422 ao reabrir; publicar = 423
+  ---
+  duration_ms: 6.006374
+  type: 'test'
+  ...
+# Subtest: E8-09 orientação: áudio pelo contrato da etapa 6 (falso 422, hash 409, imagem 415); texto acima do limite recusado com o tamanho; observação em duas demandas = 409
+ok 9 - E8-09 orientação: áudio pelo contrato da etapa 6 (falso 422, hash 409, imagem 415); texto acima do limite recusado com o tamanho; observação em duas demandas = 409
+  ---
+  duration_ms: 2.103372
+  type: 'test'
+  ...
+# Subtest: E8-10 sem IA: IA própria indisponível (503) ou teto atingido (429) — a orientação escrita segue o fluxo igual; roteamento sugere o destino com motivo
+ok 10 - E8-10 sem IA: IA própria indisponível (503) ou teto atingido (429) — a orientação escrita segue o fluxo igual; roteamento sugere o destino com motivo
+  ---
+  duration_ms: 0.734425
+  type: 'test'
+  ...
+# Subtest: E8-11 canal do D4: cópia SEM MUDANÇA do adaptador (hash), e cada demanda vira o seu pedido (protocolo próprio), idempotente
+ok 11 - E8-11 canal do D4: cópia SEM MUDANÇA do adaptador (hash), e cada demanda vira o seu pedido (protocolo próprio), idempotente
+  ---
+  duration_ms: 39.301331
+  type: 'test'
+  ...
+# Subtest: E8-12 contraprovas das mutações: conteúdo mexido por fora não é encaminhado; coordenação fora de data-revisores não decide; correção sem nota no servidor = 422
+ok 12 - E8-12 contraprovas das mutações: conteúdo mexido por fora não é encaminhado; coordenação fora de data-revisores não decide; correção sem nota no servidor = 422
+  ---
+  duration_ms: 4.899774
+  type: 'test'
+  ...
+# Subtest: E8-13 eventos do canal → fluxo (mesmo caminho na simulação e no D4 real): idempotente, entrega espera a nova tela, transição fora de hora é recusada sem travar
+ok 13 - E8-13 eventos do canal → fluxo (mesmo caminho na simulação e no D4 real): idempotente, entrega espera a nova tela, transição fora de hora é recusada sem travar
+  ---
+  duration_ms: 4.617832
+  type: 'test'
+  ...
+# Subtest: E8-14 conexão REAL pronta: cliente HTTP do C-2 segue o contrato (Bearer, sem “por”, rotas, chave pública) e recusa sem o cliente do canal do D4
+ok 14 - E8-14 conexão REAL pronta: cliente HTTP do C-2 segue o contrato (Bearer, sem “por”, rotas, chave pública) e recusa sem o cliente do canal do D4
+  ---
+  duration_ms: 2.233423
+  type: 'test'
+  ...
+# Subtest: E8-15 D4 v5 (4040970): a resposta da Joana chega em TEXTO e vira a solicitação só no formato combinado; eventos reais (tarefa do PTS, fases, C-2) não quebram o fluxo
+ok 15 - E8-15 D4 v5 (4040970): a resposta da Joana chega em TEXTO e vira a solicitação só no formato combinado; eventos reais (tarefa do PTS, fases, C-2) não quebram o fluxo
+  ---
+  duration_ms: 1.266468
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 169.525328

@@ -2,37 +2,37 @@ TAP version 13
 # Subtest: E7-01 Publicar sem aprovar não publica: o Motor não é chamado e a pessoa é orientada a aprovar
 ok 1 - E7-01 Publicar sem aprovar não publica: o Motor não é chamado e a pessoa é orientada a aprovar
   ---
-  duration_ms: 2736.612137
+  duration_ms: 2873.665064
   type: 'test'
   ...
 # Subtest: E7-02 Aprovar não publica; Publicar depois da aprovação chama o Motor uma vez
 ok 2 - E7-02 Aprovar não publica; Publicar depois da aprovação chama o Motor uma vez
   ---
-  duration_ms: 2975.386357
+  duration_ms: 3091.222935
   type: 'test'
   ...
 # Subtest: E7-03 a aprovação vale só para a versão e o conteúdo aprovados; Pedir ajuste retira
 ok 3 - E7-03 a aprovação vale só para a versão e o conteúdo aprovados; Pedir ajuste retira
   ---
-  duration_ms: 6192.914696
+  duration_ms: 6348.173665
   type: 'test'
   ...
 # Subtest: E7-04 ajuste pedido na comparação do D6 aparece no aviso de Aprovar; Sair apaga a aprovação
 ok 4 - E7-04 ajuste pedido na comparação do D6 aparece no aviso de Aprovar; Sair apaga a aprovação
   ---
-  duration_ms: 2342.607027
+  duration_ms: 2426.496114
   type: 'test'
   ...
 # Subtest: E7-05 etapa 7 (fc5bddd) integrada: a marcação abre com a produtividade do D6; atalhos do Estúdio e do D6 não colidem
 ok 5 - E7-05 etapa 7 (fc5bddd) integrada: a marcação abre com a produtividade do D6; atalhos do Estúdio e do D6 não colidem
   ---
-  duration_ms: 3463.615768
+  duration_ms: 3528.838771
   type: 'test'
   ...
 # Subtest: E7-06 E7-7: Sair mantém os atalhos personalizados da pessoa e apaga o resto do D6 e o armazém de imagens/áudios
 ok 6 - E7-06 E7-7: Sair mantém os atalhos personalizados da pessoa e apaga o resto do D6 e o armazém de imagens/áudios
   ---
-  duration_ms: 994.696376
+  duration_ms: 1083.596094
   type: 'test'
   ...
 1..6
@@ -43,4 +43,4 @@ ok 6 - E7-06 E7-7: Sair mantém os atalhos personalizados da pessoa e apaga o re
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 19080.590624
+# duration_ms 19774.320955

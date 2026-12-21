@@ -2,61 +2,141 @@ TAP version 13
 # Subtest: M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
 ok 1 - M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
   ---
-  duration_ms: 1624.494581
+  duration_ms: 1634.839398
   type: 'test'
   ...
 # Subtest: M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
 ok 2 - M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
   ---
-  duration_ms: 3319.666345
+  duration_ms: 3416.82117
   type: 'test'
   ...
 # Subtest: M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
 ok 3 - M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
   ---
-  duration_ms: 2617.907409
+  duration_ms: 2654.449575
   type: 'test'
   ...
 # Subtest: M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
 ok 4 - M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
   ---
-  duration_ms: 2878.742211
+  duration_ms: 2926.411601
   type: 'test'
   ...
 # Subtest: M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
 ok 5 - M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
   ---
-  duration_ms: 3611.149237
+  duration_ms: 3812.159173
   type: 'test'
   ...
 # Subtest: M-06 memória por usuário e por aparelho (tipo de tela e orientação)
 ok 6 - M-06 memória por usuário e por aparelho (tipo de tela e orientação)
   ---
-  duration_ms: 4368.145748
+  duration_ms: 4512.20357
   type: 'test'
   ...
 # Subtest: M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
 ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
   ---
-  duration_ms: 1356.234625
+  duration_ms: 1389.959863
   type: 'test'
   ...
+# fatal: path 'aprovacao-visual/demandas/INTEGRACAO-D4-D7.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/INTEGRACAO-D4-D7.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/PROPOSTA-ETAPA8.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/PROPOSTA-ETAPA8.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/c2/CONTRATO-C2-APROVACOES.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/c2/CONTRATO-C2-APROVACOES.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/c2/c2-aprovacoes-proposta.sql' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/c2/c2-aprovacoes-proposta.sql' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/c2/ensaiar-sql-c2.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/c2/ensaiar-sql-c2.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/conexoes.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/conexoes.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/d4/ORIGEM.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/d4/ORIGEM.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/d4/canal-joana-d4.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/d4/canal-joana-d4.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/demandas-core.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/demandas-core.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/demandas-no-estudio.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/demandas-no-estudio.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/estudio-simulado.html' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/estudio-simulado.html' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/index.html' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/index.html' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/montar-previa.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/montar-previa.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-01-inicio.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-01-inicio.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-02-consentimento.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-02-consentimento.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-03-revisar.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-03-revisar.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-04-antes-depois.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-04-antes-depois.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-05-aceita.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-05-aceita.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-06-tablet.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-06-tablet.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-07-demonstracao-rodada2.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-07-demonstracao-rodada2.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-08-p07.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-08-p07.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-sol-01-rodada2.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-sol-01-rodada2.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/imagens/e8-sol-02-marcacao-com-entregas.png' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/imagens/e8-sol-02-marcacao-com-entregas.png' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/integracao/ensaiar-sol-v15-demandas.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/integracao/ensaiar-sol-v15-demandas.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/integracao/gerar-patch-demandas.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/integracao/gerar-patch-demandas.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/integracao/laboratorio-d4.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/integracao/laboratorio-d4.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/integracao/marcacao-entrega.py' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/integracao/marcacao-entrega.py' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/integracao/sol-v15-demandas.patch' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/integracao/sol-v15-demandas.patch' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/saidas/saida-demandas-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/saidas/saida-demandas-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/saidas/saida-demandas-nucleo.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/saidas/saida-demandas-nucleo.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/saidas/saida-ensaio-sol-v15-demandas.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/saidas/saida-ensaio-sol-v15-demandas.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/saidas/saida-ensaio-sql-c2.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/saidas/saida-ensaio-sql-c2.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/saidas/saida-laboratorio-d4.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/saidas/saida-laboratorio-d4.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/teste/demandas-e2e.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/teste/demandas-e2e.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/teste/demandas-lab-d4.test.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/teste/demandas-lab-d4.test.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/teste/demandas-sol.test.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/teste/demandas-sol.test.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/teste/demandas.test.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/teste/demandas.test.mjs' exists on disk, but not in 'fc5bddd'
 # Subtest: M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
 ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
   ---
-  duration_ms: 10179.935477
+  duration_ms: 11749.302191
   type: 'test'
   ...
 # Subtest: M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
 ok 9 - M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
   ---
-  duration_ms: 3764.520703
+  duration_ms: 3879.21299
   type: 'test'
   ...
 # Subtest: M-10 desligar() devolve a tela como era, sem recarregar
 ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
   ---
-  duration_ms: 1468.917936
+  duration_ms: 1677.601928
   type: 'test'
   ...
 1..10
@@ -67,4 +147,4 @@ ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 35573.138566
+# duration_ms 38077.633068
