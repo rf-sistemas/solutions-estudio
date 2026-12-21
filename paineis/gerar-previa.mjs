@@ -25,11 +25,15 @@ injetar("</body>", `${integrado ? "" : `<script src="${pre}paineis/estudio-paine
   const u = (new URLSearchParams(location.search).get("usuario") || "renato.couto").replace(/[^a-z0-9._-]/gi, "").slice(0, 40) || "renato.couto";
   document.getElementById("lDemo").click();
   EstudioPaineis.iniciar({ usuario: u });
-  setTimeout(() => window.aviso && aviso("Prévia da SOL v17 (candidata): Central Hoje 2.3 do D5 (Alt+H, atualiza a cada 30 s), Acompanhamento D1–D8 do D6 (atualiza a cada 5 min, alterável), etapa 8 do D6 (Demandas visuais, Alt+J; conexão simulada), ressalvas da etapa 7 (P-04/R-01) e telas de gestão na largura certa (A-1). Modo demonstração: dados de exemplo.", 10000), 400);
+  // SOL v18, só na prévia: no modo demonstração o Estúdio não lê a Central; o quadro do Acompanhamento abre com o exemplo FICTÍCIO
+  // dos testes do D6 (marcado "Dados fictícios" no próprio quadro). No Estúdio publicado a linha é a mesma e a leitura é ao vivo.
+  new MutationObserver(() => document.querySelectorAll('iframe[src*="acompanhamento/index.html?modo=estudio"]').forEach((f) => { f.src = f.getAttribute("src").replace("?modo=estudio", "?modo=previa&fonte=ficticio"); }))
+    .observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => window.aviso && aviso("Prévia da SOL v18 (candidata): monitoramento operacional no Acompanhamento D1–D8 (oito cartões, cinco situações, Resumo para a Joana; nesta prévia com os DADOS FICTÍCIOS dos testes do D6), Central Hoje 2.3 (Alt+H) e demandas visuais (Alt+J). Sessões manuais ficam pendentes até o D1 e o D4. Modo demonstração.", 10000), 400);
 })();
 </script>
 `);
-html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v17 (candidata): Hoje, Acompanhamento D1–D8 e demandas visuais</title>");
+html = html.replace("<title>Solutions · Estúdio de Desenvolvimento</title>", "<title>Solutions · Estúdio · Prévia da SOL v18 (candidata): monitoramento operacional D1–D8</title>");
 
 if (!pacote) { writeFileSync(join(RAIZ, "paineis/previa.html"), html); console.log("paineis/previa.html"); }
 else {

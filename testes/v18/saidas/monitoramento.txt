@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: V18-01 index: versão 18; a linha do Acompanhamento é uma só, mantém 5 min e NÃO liga as sessões manuais (D1/D4)
+ok 1 - V18-01 index: versão 18; a linha do Acompanhamento é uma só, mantém 5 min e NÃO liga as sessões manuais (D1/D4)
+  ---
+  duration_ms: 139.700288
+  type: 'test'
+  ...
+# Subtest: V18-02 R-2 do D5: o comentário da v17 cita a Central Hoje 2.3.0 (34d179d) e o D6 57c353b; nenhum resto de 2.1.0 / a1a6271
+ok 2 - V18-02 R-2 do D5: o comentário da v17 cita a Central Hoje 2.3.0 (34d179d) e o D6 57c353b; nenhum resto de 2.1.0 / a1a6271
+  ---
+  duration_ms: 1.833891
+  type: 'test'
+  ...
+# Subtest: V18-03 Central Hoje 2.3.0 preservada (30 s) e iniciada pelo Estúdio
+ok 3 - V18-03 Central Hoje 2.3.0 preservada (30 s) e iniciada pelo Estúdio
+  ---
+  duration_ms: 1.120831
+  type: 'test'
+  ...
+# Subtest: V18-04 galaxy-tab-deitado: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+ok 4 - V18-04 galaxy-tab-deitado: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+  ---
+  duration_ms: 432.308359
+  type: 'test'
+  ...
+# Subtest: V18-04 galaxy-tab-em-pe: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+ok 5 - V18-04 galaxy-tab-em-pe: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+  ---
+  duration_ms: 394.220476
+  type: 'test'
+  ...
+# Subtest: V18-04 dell-1366: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+ok 6 - V18-04 dell-1366: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+  ---
+  duration_ms: 396.123805
+  type: 'test'
+  ...
+# Subtest: V18-04 dell-fhd: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+ok 7 - V18-04 dell-fhd: oito cartões, cinco situações possíveis, sessões manuais "pendente", nada simulado, Resumo para a Joana, área A-1
+  ---
+  duration_ms: 438.359634
+  type: 'test'
+  ...
+# Subtest: V18-05 Resumo para a Joana: o quadro entrega o ACOMPANHAMENTO-RESUMO/1 à ponte, sem gravar nada
+ok 8 - V18-05 Resumo para a Joana: o quadro entrega o ACOMPANHAMENTO-RESUMO/1 à ponte, sem gravar nada
+  ---
+  duration_ms: 478.872498
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2644.024198
