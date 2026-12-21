@@ -125,6 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .el.pg{display:flex;align-items:center;gap:6px;white-space:nowrap;max-height:none}
 .el.pg .barra{min-width:28px}
 .el.pg small{color:var(--cinza);flex:none}
+.el.pg{overflow:hidden}
 .cu{display:none}
 .leitura{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .leitura .lido{font-size:12.5px;color:var(--cinza);white-space:nowrap}
@@ -299,25 +300,37 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     el.title = cheio;
   }
   const transborda = (card) => { const r = card.getBoundingClientRect(), u = card.lastElementChild; return !!u && u.getBoundingClientRect().bottom > r.bottom - parseFloat(getComputedStyle(card).paddingBottom) + 0.5; };
+  /* altura real de uma linha (com rótulo e número, a caixa da linha pode passar do line-height, conforme a fonte do aparelho) */
+  function linhaDe(f) {
+    const t = f.querySelector(".t"), guardado = t.textContent;
+    f.style.maxHeight = "none"; t.textContent = "x";
+    const h = f.getBoundingClientRect().height; t.textContent = guardado; return h || 15;
+  }
+  const limitar = (f, n) => { f.dataset.n = n; f.style.maxHeight = (Number(f.dataset.h) * n + 0.5) + "px"; ajustar(f); };
   function caber() {
     document.querySelectorAll("#exec .ex").forEach((card) => {
       const fits = [...card.querySelectorAll(".fit")];
-      fits.forEach((f) => { f.style.setProperty("--n", f.dataset.max || 2); ajustar(f); });
+      fits.forEach((f) => { const t = f.querySelector(".t"); if (t && t.dataset.cheio != null) t.textContent = t.dataset.cheio; f.dataset.h = linhaDe(f); });
+      fits.forEach((f) => limitar(f, Number(f.dataset.max || 2)));
       const ordem = ["aprov", "atual", "imp", "ativ", "esp"];
-      const linhas = (f) => Math.round(f.getBoundingClientRect().height / (parseFloat(getComputedStyle(f).lineHeight) || 14));
-      for (let volta = 0; volta < 10 && transborda(card); volta++) {
+      const linhas = (f) => Math.round(f.getBoundingClientRect().height / Number(f.dataset.h));
+      for (let volta = 0; volta < 12 && transborda(card); volta++) {
         const f = ordem.map((k) => card.querySelector(`.fit[data-k="${k}"]`)).find((x) => x && linhas(x) > 1);
         if (!f) break;
-        f.style.setProperty("--n", linhas(f) - 1); ajustar(f);
+        limitar(f, linhas(f) - 1);
       }
       card.classList.toggle("apertado", transborda(card));
     });
   }
-  let rq = null;
-  window.addEventListener("resize", () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (visao === "executiva") caber(); }); });
+  /* reajusta sempre que a área dos cartões muda de tamanho (girar o tablet, abrir/fechar painéis do Estúdio, alerta que aparece) */
+  let rq = null, tam = "";
+  const reajustar = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (visao === "executiva") caber(); }); };
+  if (window.ResizeObserver) new ResizeObserver(() => { const r = $("exec").getBoundingClientRect(), k = Math.round(r.width) + "x" + Math.round(r.height); if (k !== tam) { tam = k; reajustar(); } }).observe($("exec"));
+  window.addEventListener("resize", reajustar);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustar);
 
   function progressoCurto(pc) {
-    if (!pc || pc.tipo === "sem_dados") return `<span class="fonte">sem progresso registrado</span>`;
+    if (!pc || pc.tipo === "sem_dados") return `<span class="fonte">sem registro</span>`;
     if (pc.tipo === "central") return `<div class="barra ${pc.pct === 100 ? "ok" : ""}"><i style="width:${pc.pct || 0}%"></i></div><small>${pc.concluidas} de ${pc.total}</small>`;
     return `<small>${pc.envios7d} envio${pc.envios7d === 1 ? "" : "s"} em 7 dias</small>`;
   }
@@ -331,10 +344,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const ativ = a ? (a.fase ? a.fase + " · " : "") + a.texto : "sem registro nas fontes lidas";
     const idU = u ? Date.parse(painel.geradoEm) - Date.parse(u.em) : 0;
     const haU = u ? (idU < 60000 ? "agora" : "há " + dur(idU)) : "";
-    const ult = u ? C.quando(u.em) + " · " + u.fonte + " · " + haU : "sem registro nas fontes lidas";
+    const ult = u ? C.quando(u.em) + " · " + u.fonte + " · " + haU : "sem registro";
     const nImp = d.impedimentos.length;
     const imp = nImp ? d.impedimentos[0].motivo : d.naCentral ? "nenhum" : "fora da Central";
-    const venc = d.impedimentosVencidos.length ? " (+" + d.impedimentosVencidos.length + " vencido" + (d.impedimentosVencidos.length > 1 ? "s" : "") + ")" : "";
+    const nV = d.impedimentosVencidos.length, venc = nV ? " · " + nV + " vencido" + (nV > 1 ? "s" : "") + " com evidência" : "";
     const ent = d.entregas == null ? "fora da Central" : d.entregas.length ? (d.entregas[0].titulo || d.entregas[0].tarefa) : "nenhuma";
     return `<button class="card ex p-${q.principal.chave}" data-dev="${esc(d.apelido)}" aria-label="${esc(d.apelido)}: ${esc(q.principal.rotulo)}; ${esc(q.dispRotulo)}. Ver detalhes">
       <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><span class="fit" data-k="esp" data-max="2" title="${esc(d.especialidade)}"><span class="t">${esc(d.especialidadeCurta)}</span></span></div></div>
@@ -342,7 +355,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       ${linha("ativ", "Atividade", 4, ativ, "", a && a.fase ? [a.texto] : [])}
       ${linha("atual", "Atualizado", 2, ult, "", u ? [haU + " · " + u.fonte + " (" + C.quando(u.em) + ")", haU + " · " + u.fonte, haU + " · " + (FONTE_CURTA[u.fonte] || u.fonte)] : [])}
       <div class="el pg"><b>Progresso</b>${progressoCurto(d.progressoComprovado)}</div>
-      ${linha("imp", "Impedimentos", 4, imp + venc, nImp ? `<b style="color:var(--verm);text-transform:none;font-size:12px;letter-spacing:0">${nImp}</b> · ` : "", nImp ? [d.impedimentos[0].motivo, "último há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em))] : [])}
+      ${linha("imp", "Impedimentos", 4, imp + venc, nImp ? `<b style="color:var(--verm);text-transform:none;font-size:12px;letter-spacing:0">${nImp}</b> · ` : "", nImp ? [d.impedimentos[0].motivo, "último há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em)), "há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em))] : nV ? [imp + " · " + nV + " vencido" + (nV > 1 ? "s" : ""), imp] : [])}
       ${linha("aprov", "Aprovação", 3, ent, d.entregas && d.entregas.length ? `<b style="color:var(--ambar);text-transform:none;font-size:12px;letter-spacing:0">${d.entregas.length}</b> · ` : "", d.entregas && d.entregas.length ? ["toque para ver"] : [])}
     </button>`;
   }
@@ -444,7 +457,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       if (!ao && origem !== "ficticio") partes.push("Prévia: instantâneo fixo; no Estúdio a leitura é ao vivo.");
       al.innerHTML = `<span>${partes.join(" ")}</span>`; al.title = al.textContent; al.hidden = false; al.dataset.antigo = String(antigo);
     } else { al.hidden = true; al.innerHTML = ""; al.dataset.antigo = "false"; }
-    if (antes !== al.hidden && visao === "executiva") requestAnimationFrame(caber);
+    if (antes !== al.hidden && visao === "executiva") reajustar();
   }
   setInterval(relogio, 15000);
   $("selIntervalo").onchange = () => {

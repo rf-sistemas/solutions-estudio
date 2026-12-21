@@ -310,6 +310,9 @@ test("E-SOL-06 atualização automática configurável, horário da última leit
   assert.match(await f.textContent("#alertaAntigo"), /Dados antigos: última leitura há 35 min[\s\S]*limite 10 min/);
   assert.equal(await f.locator("#exec .ex").count(), 8);
   assert.ok(await f.evaluate(() => [...document.querySelectorAll("#exec .ex")].every((x) => !window.AcompanhamentoPainel.transborda(x) && x.getBoundingClientRect().bottom <= innerHeight + 0.5)), "com o alerta, os 8 continuam cabendo sem corte");
+  await f.waitForTimeout(300);
+  assert.match(await f.textContent('#exec [data-dev="D1"]'), /Montar a tela fictícia de cadastro/, "D1 com a atividade inteira no Galaxy Tab deitado, dentro do Estúdio");
+  assert.equal(await f.$$eval("#exec .el.pg", (xs) => xs.filter((x) => x.scrollWidth > x.clientWidth + 1).length), 0, "progresso sem corte lateral");
   if (IMG) await p.screenshot({ path: join(SAIDAS, "acomp-sol-galaxy-dados-antigos.png") });
   assert.deepEqual(erros, []);
   await c.close(); comCorrecaoD7(false);
