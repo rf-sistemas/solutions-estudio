@@ -26,7 +26,7 @@
 (function () {
   "use strict";
   if (window.EstudioJoanaRapida) return;
-  const VERSAO = "1.0.0";
+  const VERSAO = "1.1.0";
   const SDK = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
     integrity: "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" };   // o mesmo do conta.js (teste JR-01)
   const TABELA = { schema: "joana_memoria", table: "rascunhos" };
@@ -89,42 +89,97 @@
     return false;
   }
 
-  /** fontes.assinar do componente do D5: (protocolo, aoChegar(eventos)) → desligar */
+  /** fontes.assinar do componente do D5: (protocolo, aoChegar(eventos)) → desligar
+   *  21/12 (teste real DEM-20261221-FPQS6ZSW): o Realtime do HML estava "frio" e só ficou pronto depois da linha gravada; a linha se perdeu.
+   *  Por isso: (1) ao ficar SUBSCRIBED relê a cadeia na hora; (2) erro/queda do canal reconecta; (3) o canal ainda não liberado
+   *  (login ou canal da Joana carregando) tenta de novo em vez de desistir; (4) cada envio tem a sua leitura rápida (vigiarEnvio). */
+  let nCanal = 0;
   function assinar(prot, aoChegar) {
-    if (!RE_PROT.test(String(prot)) || !podeAssinar()) return () => {};
+    if (!RE_PROT.test(String(prot))) return () => {};
+    const anterior = canais.get(prot); if (anterior) anterior.parar();
     let parado = false;
-    const reg = { canal: null, estado: "conectando", n: 0 };
+    const reg = { canal: null, estado: "aguardando", n: 0, aoChegar, parar: null };
     canais.set(prot, reg);
-    // se o SDK não carregar (rede do tablet oscilando), tenta de novo algumas vezes; enquanto isso a leitura normal do D5 segue valendo
-    const conectar = (tentativa) => obterCliente().then((c) => {
+    const relerAgora = () => lerCadeia(prot).then((ev) => { if (!parado && ev.length) aoChegar(ev); }).catch(() => {});
+    const conectar = (tentativa) => {
       if (parado) return;
-      reg.canal = c.channel("joana-" + prot)
-        .on("postgres_changes", { event: "*", ...TABELA, filter: "protocolo=eq." + prot }, ({ new: r }) => {
+      if (!podeAssinar()) { if (tentativa < 30) setTimeout(() => conectar(tentativa + 1), 1000); return; }   // login/canal ainda carregando
+      reg.estado = "conectando";
+      obterCliente().then((c) => {
+        if (parado) return;
+        if (reg.canal) g(() => c.removeChannel(reg.canal));
+        const ch = c.channel("joana-" + prot + "-" + (++nCanal));   // nome único: nunca reaproveita um canal já inscrito
+        reg.canal = ch;
+        ch.on("postgres_changes", { event: "*", ...TABELA, filter: "protocolo=eq." + prot }, ({ new: r }) => {
           if (parado || !r) return;
+          reg.ultima_linha_em = Date.now();
           const { eventos, final } = eventosDaLinha(r, r.texto ? ++reg.n : reg.n);
+          if (Number.isFinite(Number(r.seq_origem))) ligarSeq(prot, Number(r.seq_origem));
           if (eventos.length) aoChegar(eventos);
           if (final) buscarDefinitiva(prot, aoChegar);
-        })
-        .subscribe((st) => { reg.estado = String(st || "").toLowerCase(); });
-    }).catch(() => { reg.estado = "sem_sdk"; if (!parado && tentativa < 3) setTimeout(() => { if (!parado) conectar(tentativa + 1); }, 5000 * (tentativa + 1)); });
+        }).subscribe((st) => {
+          if (parado || reg.canal !== ch) return;
+          reg.estado = String(st || "").toLowerCase();
+          if (st === "SUBSCRIBED") relerAgora();                               // o que foi gravado antes de o canal ficar pronto
+          else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") {
+            const espera = Math.min(30000, 2000 * 2 ** Math.min(tentativa, 4));
+            setTimeout(() => { if (!parado && reg.canal === ch) conectar(tentativa + 1); }, espera);
+          }
+        });
+      }).catch(() => { reg.estado = "sem_sdk"; if (!parado && tentativa < 3) setTimeout(() => conectar(tentativa + 1), 5000 * (tentativa + 1)); });
+    };
     conectar(0);
-    return () => { parado = true; canais.delete(prot); if (reg.canal && cliente) g(() => cliente.removeChannel(reg.canal)); };
+    reg.parar = () => { parado = true; if (canais.get(prot) === reg) canais.delete(prot); if (reg.canal && cliente) g(() => cliente.removeChannel(reg.canal)); };
+    return reg.parar;
   }
 
-  /* ---------------- medição: toque em Enviar → resposta definitiva visível ---------------- */
+  /** leitura rápida da rota do D4 para UM envio: 1 s nos primeiros 20 s, depois 2 s até 2 min, até a resposta definitiva desse envio.
+   *  É a garantia quando o Realtime falha, demora a conectar ou a Joana integral está desligada para o projeto. */
+  function vigiarEnvio(m) {
+    const inicio = Date.now();
+    const passo = async () => {
+      if (!medidas.has(m.id) || m.fim) return;
+      const dt = Date.now() - inicio; if (dt > 120000) return;
+      try {
+        const ev = await lerCadeia(m.protocolo), reg = canais.get(m.protocolo);
+        if (reg && reg.aoChegar && ev.length) reg.aoChegar(ev);
+        identificar(m, ev);
+        if (m.seq_resposta != null && !reg) m.fim = true;   // sem o componente do D5: a resposta já está na cadeia; a medição continua na tela
+      } catch (_) {}
+      if (m.seq_resposta == null) setTimeout(passo, dt < 20000 ? 1000 : 2000);
+    };
+    setTimeout(passo, 300);
+  }
+
+  /* ---------------- medição: toque em Enviar → resposta definitiva visível (por protocolo E sequência) ---------------- */
   const toques = [];        // toques ainda sem protocolo
-  const medidas = new Map(); // protocolo → medida
+  const medidas = new Map(); // id (protocolo@toque) → medida
   const agoraMs = () => performance.now();
+  const META_MS = 15000;
   function ler() { return g(() => JSON.parse(sessionStorage.getItem(CHAVE_MEDIDAS) || "[]"), []); }
   function guardar(m) {
-    const lista = ler().filter((x) => x.protocolo !== m.protocolo); lista.push(m);
+    const lista = ler().filter((x) => x.id !== m.id); lista.push(m);
     g(() => sessionStorage.setItem(CHAVE_MEDIDAS, JSON.stringify(lista.slice(-50))));
   }
   function aoTocar() {
     const t = $("txt"); if (!t || !String(t.value || "").trim()) return;
     if (toques.length && agoraMs() - toques[toques.length - 1].t0 < 400) return;   // pointerdown + click do mesmo toque
-    toques.push({ t0: agoraMs(), toque_em: new Date().toISOString(), pessoa: g(() => sessao.user.email.split("@")[0], null) });
+    toques.push({ t0: agoraMs(), toque_em: new Date().toISOString(), texto: String(t.value).trim(), pessoa: g(() => sessao.user.email.split("@")[0], null) });
     if (toques.length > 5) toques.shift();
+  }
+  const pendentesDe = (prot) => [...medidas.values()].filter((m) => m.protocolo === prot && !m.fim);
+  /** a linha do Realtime diz a sequência da mensagem que está sendo respondida */
+  function ligarSeq(prot, seq) {
+    const p = pendentesDe(prot).filter((m) => m.seq_mensagem == null && seq > m.seq_base); if (p.length) p[p.length - 1].seq_mensagem = seq;
+  }
+  /** pela cadeia do D4: qual é a mensagem deste envio (mesmo texto, depois da base) e qual resposta definitiva é dela */
+  function identificar(m, ev) {
+    const minhas = ev.filter((e) => (e.tipo === "pedido" || e.tipo === "mensagem_solicitante") && e.seq > m.seq_base);
+    if (m.seq_mensagem == null) { const x = minhas.filter((e) => String(e.texto || "").trim() === m.texto).pop() || (minhas.length === 1 ? minhas[0] : null); if (x) m.seq_mensagem = x.seq; }
+    if (m.seq_mensagem == null || !window.EstudioConversa) return;
+    const ate = ev.filter((e) => e.seq <= m.seq_mensagem || !(e.tipo === "pedido" || e.tipo === "mensagem_solicitante"));   // não deixa a próxima mensagem "roubar" a resposta
+    const st = EstudioConversa.estadoDe(ate);
+    if (st.final && st.mensagem && st.mensagem.seq === m.seq_mensagem) m.seq_resposta = st.final.seq;
   }
   function visivel(el) {
     if (!el || !el.isConnected) return false;
@@ -133,34 +188,50 @@
     const topo = Math.max(0, area.top), base = Math.min(innerHeight, area.bottom);
     return b.bottom > topo && b.top < base && b.right > 0 && b.left < innerWidth;
   }
-  const bolhaDe = (prot) => [...document.querySelectorAll(".ec-bolha, .m.joana")].reverse().find((b) => String(b.dataset.joanaId || "").startsWith(prot + "#")) || null;
+  const seqDe = (id, prot) => { const s = String(id || ""); return s.startsWith(prot + "#") ? Number(s.slice(prot.length + 1)) : NaN; };
+  /** bolhas de resposta deste protocolo (do D5 ou do D7) com o maior seq que carregam */
+  function bolhasDe(prot) {
+    return [...document.querySelectorAll("#fio .m.joana, #fio .ec-bolha")].map((b) => {
+      const ids = [b.dataset.joanaId, ...[...b.querySelectorAll("i[data-joana-id]")].map((i) => i.dataset.joanaId)].map((x) => seqDe(x, prot)).filter(Number.isFinite);
+      return ids.length ? { b, seq: seqDe(b.dataset.joanaId, prot), ids } : null;
+    }).filter(Boolean);
+  }
+  const baseDe = (prot) => bolhasDe(prot).reduce((a, x) => Math.max(a, ...x.ids.filter(Number.isInteger)), 0);
   const s1 = (ms) => (ms / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
   function rotulo(m) {
     return `Neste aparelho: toque em Enviar → resposta completa na tela em ${s1(m.resposta_visivel_ms)}`
-      + (m.primeiro_trecho_ms != null ? ` (1º trecho em ${s1(m.primeiro_trecho_ms)})` : "") + ".";
+      + (m.primeiro_trecho_ms != null ? ` (1º trecho em ${s1(m.primeiro_trecho_ms)})` : "")
+      + (m.resposta_visivel_ms > META_MS ? " · acima da meta de 15 s" : "") + ".";
   }
   function marcar(b, m) {
     let s = b.querySelector(".ejr-medida");
     if (!s) { s = document.createElement("small"); s.className = "ejr-medida"; b.appendChild(s); }
     const t = rotulo(m); if (s.textContent !== t) s.textContent = t;
-    s.dataset.ms = String(Math.round(m.resposta_visivel_ms));
+    s.dataset.ms = String(Math.round(m.resposta_visivel_ms)); s.dataset.protocolo = m.protocolo; s.dataset.seq = String(m.seq_resposta ?? "");
   }
   function vigiar() {
-    for (const [prot, m] of medidas) {
-      if (m.resposta_visivel_ms != null) { const b = bolhaDe(prot); if (b) marcar(b, m); continue; }
-      const b = bolhaDe(prot); if (!b || !visivel(b)) continue;
-      const corpo = b.querySelector(".corpo"), texto = corpo ? corpo.textContent || "" : "";
-      const escrevendo = b.classList.contains("ec-escrevendo");
-      if (m.primeiro_trecho_ms == null && escrevendo && texto.length) m.primeiro_trecho_ms = agoraMs() - m.t0;
-      const card = document.querySelector(`.ec-cartao[data-protocolo="${prot}"] .ec-rot[data-estado="concluida"]`);
-      const inteira = corpo && (!corpo.dataset.alvo || corpo.dataset.alvo === texto) && texto.length > 0;
-      // definitiva: o cartão do D5 em "Resposta concluída" e o texto inteiro desenhado; sem o componente do D5, a bolha do D7 (já definitiva)
-      const definitiva = window.EstudioConversa ? (!!card && !escrevendo && inteira) : (b.classList.contains("joana") && !b.classList.contains("ec-bolha") && texto.length > 0);
-      if (definitiva) {
-        m.resposta_visivel_ms = agoraMs() - m.t0; m.resposta_em = new Date().toISOString();
-        const reg = canais.get(prot); m.via = reg && reg.estado === "subscribed" ? "realtime" : "leitura da rota";
-        const { t0, ...salvo } = m; guardar(salvo); marcar(b, m);
+    for (const m of medidas.values()) {
+      if (m.fim && m.resposta_visivel_ms != null) { const x = bolhasDe(m.protocolo).find((x) => x.ids.includes(m.seq_resposta)); if (x) marcar(x.b, m); continue; }
+      if (m.resposta_visivel_ms != null) continue;
+      const minimo = m.seq_mensagem != null ? m.seq_mensagem : m.seq_base;
+      const dela = bolhasDe(m.protocolo).filter((x) => x.ids.some((s) => s > minimo));
+      for (const { b, ids } of dela) {
+        if (!visivel(b)) continue;
+        const corpo = b.querySelector(".corpo"), texto = corpo ? corpo.textContent || "" : "";
+        const escrevendo = b.classList.contains("ec-escrevendo");
+        if (m.primeiro_trecho_ms == null && escrevendo && texto.length) m.primeiro_trecho_ms = agoraMs() - m.t0;
+        const inteira = !!corpo && (!corpo.dataset.alvo || corpo.dataset.alvo === texto) && texto.length > 0;
+        // definitiva: seq inteiro (evento da cadeia do D4) depois da mensagem deste envio; a do D5 já não está "escrevendo" e está inteira
+        const seqDef = ids.filter((s) => Number.isInteger(s) && s > minimo && (m.seq_resposta == null || s === m.seq_resposta));
+        if (!seqDef.length || escrevendo || !inteira) continue;
+        if (m.seq_mensagem == null && m.seq_resposta == null) continue;   // sem saber qual mensagem é esta, não mede (não inventa)
+        m.seq_resposta = m.seq_resposta ?? Math.min(...seqDef);
+        m.resposta_visivel_ms = agoraMs() - m.t0; m.resposta_em = new Date().toISOString(); m.fim = true;
+        const reg = canais.get(m.protocolo); m.via = reg && reg.estado === "subscribed" && reg.ultima_linha_em ? "realtime" : "leitura da rota";
+        m.dentro_da_meta = m.resposta_visivel_ms <= META_MS;
+        const { t0, texto: _t, ...salvo } = m; guardar(salvo); marcar(b, m);
         document.dispatchEvent(new CustomEvent("estudio:joana-medida", { detail: salvo }));
+        break;
       }
     }
   }
@@ -168,11 +239,12 @@
     for (const mu of muts) for (const n of mu.addedNodes) {
       if (!(n instanceof HTMLElement) || !n.classList.contains("m")) continue;
       const k = ((n.querySelector(".corpo") || n).textContent || "").match(RE_REG);
-      if (k && !medidas.has(k[1]) && toques.length) {
-        const t = toques.pop(); toques.length = 0;   // o toque mais recente é o deste envio; toques antigos (ex.: Motor) não contam
-        if (agoraMs() - t.t0 > 60000) continue;
-        medidas.set(k[1], { protocolo: k[1], t0: t.t0, toque_em: t.toque_em, registro_ms: agoraMs() - t.t0, primeiro_trecho_ms: null, resposta_visivel_ms: null });
-      }
+      if (!k || !toques.length) continue;
+      const t = toques.pop(); toques.length = 0;   // o toque mais recente é o deste envio; toques antigos (ex.: Motor) não contam
+      if (agoraMs() - t.t0 > 60000) continue;
+      const m = { id: k[1] + "@" + Math.round(t.t0), protocolo: k[1], t0: t.t0, toque_em: t.toque_em, texto: t.texto, seq_base: baseDe(k[1]),
+        seq_mensagem: null, seq_resposta: null, registro_ms: agoraMs() - t.t0, primeiro_trecho_ms: null, resposta_visivel_ms: null };
+      medidas.set(m.id, m); vigiarEnvio(m);
     }
   }
   let ligado = false, obs = null, laco = null;
@@ -187,12 +259,12 @@
     obs = new MutationObserver(aoMudarFio); obs.observe(document.body, { childList: true, subtree: true });
     laco = setInterval(vigiar, 50);
   }
-  function limpar() { medidas.clear(); toques.length = 0; g(() => sessionStorage.removeItem(CHAVE_MEDIDAS)); for (const [p] of canais) canais.delete(p); }
+  function limpar() { medidas.clear(); toques.length = 0; g(() => sessionStorage.removeItem(CHAVE_MEDIDAS)); for (const [, r] of canais) g(() => r.parar()); canais.clear(); }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarMedicao); else iniciarMedicao();
   window.EstudioJoanaRapida = {
     VERSAO, SDK, TABELA, eventosDaLinha, assinar, limpar,
     fontes: () => ({ assinar }),
-    medidas: () => ler(), canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })),
+    medidas: () => ler(), canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })), META_MS,
   };
 })();

@@ -31,7 +31,7 @@
 (function () {
   "use strict";
   if (window.EstudioConversa) return;
-  const VERSAO = "1.0.0", META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
+  const VERSAO = "1.0.1", META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -116,7 +116,11 @@
   }
   function agendar(prot, ms) { const r = rastros.get(prot); if (!r) return; clearTimeout(r.t); r.proxima = Date.now() + ms; r.t = setTimeout(() => ler(prot), ms); }
   function acompanhar(prot, depoisDe) {
-    if (!prot || rastros.has(prot)) return rastros.get(prot);
+    if (!prot) return undefined;
+    // D7 (21/12, teste real DEM-20261221-FPQS6ZSW): NOVA mensagem num protocolo já acompanhado. Antes voltava aqui sem fazer nada:
+    // a leitura seguia lenta (20 s) ou parada (protocolo já concluído) e o cartão ficava preso à mensagem anterior.
+    // Agora o cartão vai para depois do novo registro, a resposta anterior fica como está e a leitura volta a ser imediata e rápida.
+    if (rastros.has(prot)) { const r = rastros.get(prot); if (depoisDe) rearmar(prot, r, depoisDe); return r; }
     const r = { eventos: [], seq: 0, erro: null, tentativas: 0, proxima: 0, recuperadaEm: 0, desde: Date.now(), card: null, bolha: null, ancora: depoisDe || null, t: null, parar: null };
     rastros.set(prot, r);
     if (typeof F.assinar === "function") {
@@ -124,6 +128,17 @@
     }
     ler(prot);
     return r;
+  }
+
+  function rearmar(prot, r, depoisDe) {
+    r.ancora = depoisDe; r.desde = Date.now(); r.erro = null; r.tentativas = 0; r.recuperadaEm = 0;
+    if (r.card && r.card.isConnected) depoisDe.after(r.card);
+    r.bolha = null;   // a resposta da mensagem anterior fica onde está; a desta mensagem ganha bolha própria
+    if (typeof F.assinar === "function") {
+      r.parar && r.parar();
+      r.parar = F.assinar(prot, (eventos) => { for (const e of eventos || []) if (!r.eventos.some((x) => x.seq === e.seq)) r.eventos.push(e); r.seq = Math.max(r.seq, ...r.eventos.map((e) => e.seq || 0)); desenhar(prot); });
+    }
+    clearTimeout(r.t); ler(prot);
   }
 
   /* ---------- desenho ---------- */

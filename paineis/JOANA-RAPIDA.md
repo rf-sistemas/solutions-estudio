@@ -75,3 +75,28 @@ Regressões verdes:
 
 ## Desligar
 Tirar a linha `paineis/estudio-joana-rapida.js` do index.html. A conversa do D5 volta à leitura da rota do D4.
+
+## Correção 1.1.0 — continuidade no mesmo protocolo (21/12, ramo claude/d7-joana-rapida-correcao)
+Teste real do Renato no TST, DEM-20261221-FPQS6ZSW: a mensagem seq 17 foi gravada às 20:21:52Z e a resposta seq 18 às 20:21:54Z (2,66 s), mas a resposta demorou a aparecer no tablet.
+- **Causa provável:** a mensagem nova entrou num protocolo já aberto. Na versão publicada, a conversa do D5 (1.0.0) não voltava a acompanhar esse protocolo (`acompanhar` retornava sem fazer nada):
+  - a leitura seguia lenta (20 s), ou ficava parada se a mensagem anterior já tinha resposta;
+  - o cartão ficava preso à mensagem anterior.
+  - O Realtime do HML abriu a conexão às 20:21:48Z, com o serviço ainda inicializando no servidor.
+- **Conversa (`estudio-conversa.js` 1.0.1):** uma nova mensagem no mesmo protocolo rearma o acompanhamento:
+  - o cartão vai para depois do novo registro;
+  - a resposta anterior fica intacta e a nova ganha bolha própria;
+  - a leitura volta a ser imediata;
+  - o Realtime é assinado de novo.
+  - A mudança é de 1 função, no arquivo do D5; está proposta ao D5 como CJ-6.
+- **Joana rápida (`estudio-joana-rapida.js` 1.1.0):**
+  - cada envio ganha a própria leitura rápida da rota do D4: a cada 1 s nos primeiros 20 s e a cada 2 s até 2 min, até a resposta definitiva **desse** envio;
+  - o Realtime relê a cadeia ao ficar SUBSCRIBED e reconecta se o canal cair;
+  - cada canal tem nome único;
+  - o Realtime espera o login e o canal da Joana, em vez de desistir.
+- **Medição por protocolo E sequência:**
+  - cada toque vira uma medida própria (`id = protocolo@toque`), com `seq_mensagem` (pelo texto na cadeia ou pelo `seq_origem` do Realtime) e `seq_resposta` (a resposta definitiva dessa mensagem);
+  - uma resposta anterior do mesmo protocolo nunca conta;
+  - acima de 15 s, a linha diz "acima da meta de 15 s".
+- **Testes:** JR-04 (duas mensagens seguidas no mesmo protocolo, sem linha do Realtime) e JR-05 (continuidade com anexo de imagem: mesmo SHA-256 na mesma DEM).
+  - Os dois passam com a correção.
+  - Os dois falham na versão publicada b5d3d7d: a resposta não aparece em 8 s.

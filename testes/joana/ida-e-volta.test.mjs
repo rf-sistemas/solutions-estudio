@@ -285,12 +285,12 @@ const RT_FALSO = () => {
 };
 async function enviarEAcompanhar(p, texto) {
   await p.evaluate(RT_FALSO);
-  // os cartões de pedidos anteriores do projeto também mostram protocolos: o deste envio é o que aparece de novo no "Registrado …"
-  const REG = /Registrado para a Joana com o protocolo (DEM-\d{8}-[0-9A-Z]{8})/g;
-  const antes = new Set([...(await p.textContent("#fio")).matchAll(REG)].map((m) => m[1]));
+  // os cartões de pedidos anteriores do projeto também mostram protocolos: o deste envio é o do NOVO "Registrado …" (pode ser o mesmo protocolo)
+  const regs = () => p.evaluate(() => [...document.querySelectorAll("#fio .m")].map((m) => (m.textContent.match(/Registrado para a Joana com o protocolo (DEM-\d{8}-[0-9A-Z]{8})/) || [])[1]).filter(Boolean));
+  const antes = (await regs()).length;
   await p.evaluate(() => { E.ia = "joana"; }); await p.fill("#txt", texto); await p.click("#btEnv");
-  await p.waitForFunction(([a]) => [...document.getElementById("fio").textContent.matchAll(/Registrado para a Joana com o protocolo (DEM-\d{8}-[0-9A-Z]{8})/g)].some((m) => !a.includes(m[1])), [[...antes]], { timeout: 15000 });
-  const prot = [...(await p.textContent("#fio")).matchAll(REG)].map((m) => m[1]).filter((x) => !antes.has(x)).pop();
+  await p.waitForFunction((n) => [...document.querySelectorAll("#fio .m")].filter((m) => /Registrado para a Joana com o protocolo DEM-/.test(m.textContent)).length > n, antes, { timeout: 15000 });
+  const prot = (await regs()).pop();
   await p.waitForFunction((pr) => window.__rt.canais.some((c) => c.cfg && c.cfg.filter === "protocolo=eq." + pr), prot, { timeout: 10000 });
   const seq = await p.evaluate(async (pr) => { const x = await fetch(FUNC.replace(/\/$/, "") + "/estudio-joana/estudio/v1/pedidos/" + pr + "?desde=0", { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } });
     const ev = (await x.json()).eventos || []; return ev.filter((e) => e.tipo === "pedido" || e.tipo === "mensagem_solicitante").pop().seq; }, prot);
@@ -358,4 +358,64 @@ test("JR-03 sem linha do D1 (Joana integral desligada) nada é inventado; linha 
   assert.equal(await p.evaluate(() => sessionStorage.getItem("sol_medicao_joana_v1")), null);
   assert.match(readFileSync(join(RAIZ, "index.html"), "utf8"), /EstudioJoanaRapida\.limpar\(\)/, "o Sair chama a limpeza");
   assert.deepEqual(erros, []); await ctx.close();
+});
+
+// 21/12 20:21Z, teste real DEM-20261221-FPQS6ZSW: nova mensagem num protocolo JÁ aberto, Realtime sem linha (canal frio).
+// Antes: o cartão do D5 ficava na mensagem anterior e a resposta só aparecia na leitura de 20 s. Agora: leitura de 1 s por envio.
+test("JR-04 nova mensagem no MESMO protocolo, sem linha do Realtime: resposta completa na tela em poucos segundos; cartão, bolha e medição ligados ao protocolo E à sequência", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = [];
+  const { p, ctx, erros } = await pagina();
+  const seqs = async (pr) => p.evaluate(async (pr) => { const x = await fetch(FUNC.replace(/\/$/, "") + "/estudio-joana/estudio/v1/pedidos/" + pr + "?desde=0", { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } }); return ((await x.json()).eventos || []).map((e) => ({ seq: e.seq, tipo: e.tipo, texto: e.texto })); }, pr);
+  const medidas = [];
+  for (const [i, pergunta] of ["Joana, quanto é 17 + 26? Primeira desta página.", "Joana, e 30 + 12? Segunda, mesmo protocolo."].entries()) {
+    const { prot, seq } = await enviarEAcompanhar(p, pergunta);
+    const ev = await seqs(prot); assert.equal(ev.filter((e) => e.seq === seq)[0].texto, pergunta, "seq da mensagem deste envio");
+    await p.waitForTimeout(500);
+    const texto = `Renato, resposta ${i + 1} (teste JR-04, gravada pelo estudio_responder do D4).`;
+    const t0 = Date.now(); const r = await joana.estudio_responder({ protocolo: prot, texto }); assert.ok(r && !r.erro, JSON.stringify(r));
+    await p.waitForFunction(([pr, txt]) => [...document.querySelectorAll(".ec-bolha .corpo")].some((c) => c.textContent === txt), [prot, texto], { timeout: 8000 });
+    const ms = Date.now() - t0;
+    assert.ok(ms < 5000, `resposta levou ${ms} ms para aparecer inteira (antes: até 20 s)`);
+    assert.equal(await p.evaluate((pr) => (document.querySelector(`.ec-cartao[data-protocolo="${pr}"] .ec-rot`) || {}).dataset?.estado, prot), "concluida");
+    // o cartão fica DEPOIS do registro deste envio (não preso à mensagem anterior)
+    assert.ok(await p.evaluate((pr) => { const regs = [...document.querySelectorAll("#fio .m")].filter((m) => m.textContent.includes("Registrado para a Joana com o protocolo " + pr)); const c = document.querySelector(`.ec-cartao[data-protocolo="${pr}"]`); return !!(regs.length && c && (regs.pop().compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)); }, prot));
+    await p.waitForFunction((n) => EstudioJoanaRapida.medidas().length >= n, i + 1, { timeout: 5000 });
+    const m = (await p.evaluate(() => EstudioJoanaRapida.medidas())).pop();
+    const ev2 = await seqs(prot), resp = ev2.filter((e) => e.tipo === "resposta_joana" && e.texto === texto)[0];
+    assert.equal(m.protocolo, prot); assert.equal(m.seq_mensagem, seq); assert.equal(m.seq_resposta, resp.seq, JSON.stringify(m));
+    assert.ok(m.resposta_visivel_ms < 15000 && m.dentro_da_meta === true, JSON.stringify(m));
+    medidas.push(m);
+  }
+  // cada envio tem a sua medição; a primeira resposta continua na tela, intacta
+  assert.notEqual(medidas[0].id, medidas[1].id); assert.ok(medidas[1].seq_mensagem > medidas[0].seq_resposta);
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll(".ec-bolha .corpo")].filter((c) => /resposta 1 \(teste JR-04/.test(c.textContent)).length), 1);
+  assert.equal(await p.evaluate(() => document.querySelectorAll(".ejr-medida").length), 2);
+  assert.equal(chamadas.motor.length, 0, "nada ao Motor");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+// 21/12 20:51Z (Joana: "corrigir a comunicação com anexos", parte do D7 = continuidade no mesmo protocolo)
+test("JR-05 continuidade COM anexo no mesmo protocolo: a imagem chega com o mesmo SHA-256 na MESMA DEM, o cartão acompanha a nova mensagem e a resposta aparece dentro da meta", { skip: pular }, async () => {
+  ligado = true; chamadas.motor = [];
+  const { p, ctx, erros } = await pagina();
+  const primeiro = await enviarEAcompanhar(p, "Joana, primeira mensagem antes do anexo.");
+  await joana.estudio_responder({ protocolo: primeiro.prot, texto: "Renato, recebi a primeira (JR-05)." });
+  await p.waitForFunction(() => [...document.querySelectorAll(".ec-bolha .corpo")].some((c) => c.textContent === "Renato, recebi a primeira (JR-05)."), null, { timeout: 8000 });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBAQAh9gIDXb5NAQAAAABJRU5ErkJggg==", "base64");
+  const sha = (await import("node:crypto")).createHash("sha256").update(png).digest("hex");
+  await p.setInputFiles("#fArquivo", { name: "tela-jr05.png", mimeType: "image/png", buffer: png });
+  const segundo = await enviarEAcompanhar(p, "Joana, segue a tela com o problema (JR-05).");
+  assert.equal(segundo.prot, primeiro.prot, "a continuidade fica na MESMA DEM");
+  assert.ok(segundo.seq > primeiro.seq);
+  const conv = JSON.stringify(await joana.estudio_pedido({ protocolo: segundo.prot }));
+  assert.ok(conv.includes(sha), "o anexo não chegou com o mesmo SHA-256 à conversa que a Joana lê");
+  const texto = "Renato, vi a tela anexada (JR-05).";
+  const t0 = Date.now(); await joana.estudio_responder({ protocolo: segundo.prot, texto });
+  await p.waitForFunction((txt) => [...document.querySelectorAll(".ec-bolha .corpo")].some((c) => c.textContent === txt), texto, { timeout: 8000 });
+  assert.ok(Date.now() - t0 < 5000, "resposta da continuidade demorou " + (Date.now() - t0) + " ms");
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll(".ec-bolha .corpo")].filter((c) => c.textContent === "Renato, recebi a primeira (JR-05).").length), 1, "a resposta anterior ficou intacta");
+  await p.waitForFunction(() => EstudioJoanaRapida.medidas().length >= 2, null, { timeout: 5000 });
+  const m = (await p.evaluate(() => EstudioJoanaRapida.medidas())).pop();
+  assert.equal(m.protocolo, segundo.prot); assert.equal(m.seq_mensagem, segundo.seq); assert.ok(m.seq_resposta > segundo.seq && m.dentro_da_meta, JSON.stringify(m));
+  assert.equal(chamadas.motor.length, 0); assert.deepEqual(erros, []); await ctx.close();
 });

@@ -57,12 +57,13 @@ test("P-04 erro gravado pela função vira 'Falha' com o texto do erro; nenhuma 
   assert.deepEqual(await p.evaluate(() => EstudioJoanaRapida.medidas()), []);
   assert.deepEqual(erros, []); await ctx.close();
 });
-test("P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal); a resposta só chega pela rota", async () => {
+test("P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal aberto); a resposta chega pela leitura rápida da rota", async () => {
   const { p, ctx, erros } = await pagina("semrt", () => { window.SOL_PREVIA_JOANA_RAPIDA = false; });
   await p.waitForTimeout(1000);
-  assert.deepEqual(await p.evaluate(() => EstudioJoanaRapida.canais()), []);
+  // 1.1.0: o protocolo fica "aguardando" (tenta de novo se o login/canal ainda carregam), mas nenhum canal do Realtime é aberto
+  assert.ok((await p.evaluate(() => EstudioJoanaRapida.canais())).every((c) => c.estado === "aguardando"));
   await p.waitForSelector(".ejr-medida", { timeout: 20000 });
   const m = (await p.evaluate(() => EstudioJoanaRapida.medidas())).pop();
-  assert.equal(m.via, "leitura da rota"); assert.equal(m.primeiro_trecho_ms, null); assert.ok(m.resposta_visivel_ms >= 8000);
+  assert.equal(m.via, "leitura da rota"); assert.equal(m.primeiro_trecho_ms, null); assert.ok(m.resposta_visivel_ms >= 8000 && m.resposta_visivel_ms < 11000, JSON.stringify(m));
   assert.deepEqual(erros, []); await ctx.close();
 });
