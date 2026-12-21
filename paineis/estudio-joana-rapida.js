@@ -49,11 +49,13 @@
     });
     return sdkPromessa;
   }
-  const podeAssinar = () => g(() => !demo && !!(sessao && sessao.access_token) && typeof joanaAqui === "function" && joanaAqui(), false);
+  // prévia (testes/joana-rapida/gerar-previa.mjs): só em modo demonstração e com o simulador da prévia na página; com login, nunca
+  const previa = () => g(() => demo === true && window.SOL_PREVIA_JOANA_RAPIDA === true, false);
+  const podeAssinar = () => previa() || g(() => !demo && !!(sessao && sessao.access_token) && typeof joanaAqui === "function" && joanaAqui(), false);
   async function obterCliente() {
-    const S = await sdk(), token = sessao.access_token;
+    const S = await sdk(), token = g(() => sessao.access_token, null);
     if (!cliente) cliente = S.createClient(CONFIG.url, CONFIG.anon, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-    if (tokenCliente !== token) { await cliente.realtime.setAuth(token); tokenCliente = token; }
+    if (token && tokenCliente !== token) { await cliente.realtime.setAuth(token); tokenCliente = token; }
     return cliente;
   }
 
@@ -71,7 +73,7 @@
 
   const rota = () => { const r = (document.querySelector("script[data-rota]") || {}).dataset?.rota || "estudio-joana"; return g(() => FUNC.replace(/\/$/, ""), "") + "/" + r + "/estudio/v1/pedidos"; };
   async function lerCadeia(prot) {
-    const x = await fetch(rota() + "/" + encodeURIComponent(prot) + "?desde=0", { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } });
+    const x = await fetch(rota() + "/" + encodeURIComponent(prot) + "?desde=0", { headers: { apikey: g(() => CONFIG.anon, ""), Authorization: "Bearer " + g(() => sessao.access_token, "") } });
     if (!x.ok) throw new Error("a rota da Joana respondeu " + x.status);
     return ((await x.json()) || {}).eventos || [];
   }
