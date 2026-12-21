@@ -1,4 +1,4 @@
-== SOL v15 · base bcf76d9 · entrega 6aa1106
+== SOL v15 · base bcf76d9 · entrega ab76134
 OK   entrega só acrescenta aprovacao-visual/acompanhamento/ (nenhum arquivo do D7 ou de outro desenvolvedor)
 OK   sol-v15-acompanhamento.patch aplica no origin/main
 OK   index.html: +1/-0 (só a linha da ponte)

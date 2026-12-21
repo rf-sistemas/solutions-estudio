@@ -1,4 +1,4 @@
-== SOL v16 · base 272b2e9 · entrega 6aa1106
+== SOL v16 · base 272b2e9 · entrega ab76134
 OK   entrega só acrescenta aprovacao-visual/acompanhamento/ (nenhum arquivo do D7 ou de outro desenvolvedor)
 OK   sol-v16-acompanhamento.patch aplica no origin/claude/d7-sol-v16
 OK   index.html: +1/-0 (só a linha da ponte)

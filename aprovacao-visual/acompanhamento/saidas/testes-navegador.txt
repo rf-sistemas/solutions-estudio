@@ -2,68 +2,68 @@ TAP version 13
 # Subtest: E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 1 - E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1202.992648
+  duration_ms: 1425.220625
   type: 'test'
   ...
 # Subtest: E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 2 - E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1052.786674
+  duration_ms: 1181.394004
   type: 'test'
   ...
 # Subtest: E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 3 - E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 975.398071
+  duration_ms: 1098.167719
   type: 'test'
   ...
 # Subtest: E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 4 - E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1026.67335
+  duration_ms: 1091.454561
   type: 'test'
   ...
 # Subtest: E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
 ok 5 - E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
   ---
-  duration_ms: 3682.977933
+  duration_ms: 3674.701738
   type: 'test'
   ...
 # Subtest: E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
 ok 6 - E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
   ---
-  duration_ms: 2359.837909
+  duration_ms: 2442.195269
   type: 'test'
   ...
 # Subtest: E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
 ok 7 - E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
   ---
-  duration_ms: 1322.523235
+  duration_ms: 1363.106093
   type: 'test'
   ...
 # Subtest: E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
 ok 8 - E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
   ---
-  duration_ms: 1110.379214
+  duration_ms: 1181.14601
   type: 'test'
   ...
 # Subtest: E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
 ok 9 - E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
   ---
-  duration_ms: 2087.573836
+  duration_ms: 2112.793897
   type: 'test'
   ...
 # \# quadro no Estúdio (Galaxy Tab deitado): 838x616
 # Subtest: E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
 ok 10 - E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
   ---
-  duration_ms: 1437.171042
+  duration_ms: 1505.905325
   type: 'test'
   ...
 # Subtest: E-SOL-06 atualização automática configurável, horário da última leitura, alerta de dados antigos e falha que não apaga a última leitura boa
 ok 11 - E-SOL-06 atualização automática configurável, horário da última leitura, alerta de dados antigos e falha que não apaga a última leitura boa
   ---
-  duration_ms: 1614.785557
+  duration_ms: 2033.350535
   type: 'test'
   ...
 1..11
@@ -74,4 +74,4 @@ ok 11 - E-SOL-06 atualização automática configurável, horário da última le
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 18246.476873
+# duration_ms 19568.596824
