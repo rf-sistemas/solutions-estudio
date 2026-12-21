@@ -1,5 +1,6 @@
 // D5 → D7: a conversa com a Joana INTEGRADA no index.html da SOL v17 (depois de aplicar.sh), modo demonstração, rota do D4 simulada (só GET).
 // D7 21/12: componente 1.0.1 (correção da nova mensagem no mesmo protocolo, teste real DEM-20261221-FPQS6ZSW)
+// D7 21/12 22:30Z: componente 1.0.2 do D5 (solutions-tests ba608ec, P19-1..3), aplicado sem alteração
 // Uso: ESTUDIO=<clone com o patch aplicado> [PLAYWRIGHT=...] node --test integracao-d7/integrado.test.mjs
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +31,7 @@ const hr = (s) => new Date(Date.now() - s * 1000).toISOString();
 test("J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido", async () => {
   const p = await abrir();
   const r = await p.evaluate(() => ({ v: EstudioConversa.VERSAO, ativo: document.body.classList.contains("ec-ativo"), cartoes: document.querySelectorAll(".ec-cartao").length, hoje: EstudioDia.VERSAO, versao: SISTEMA.versao }));
-  assert.deepEqual(r, { v: "1.0.1", ativo: true, cartoes: 0, hoje: "2.3.0", versao: 18 });
+  assert.deepEqual(r, { v: "1.0.2", ativo: true, cartoes: 0, hoje: "2.3.0", versao: 18 });
   assert.deepEqual(p.erros, []); assert.deepEqual(p.fora, []);
   await p.context().close();
 });
