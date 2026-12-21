@@ -20,15 +20,17 @@
  *   responde_a      a própria resposta diz qual mensagem ela responde                                   comprovado
  *   funcao          a função do D1 informa a resposta que gravou para a mensagem (resposta_seq)         comprovado
  *   acompanhamento  o servidor ligou a resposta a esta mensagem, e só a ela                             comprovado
- *   ordem           há só uma mensagem possível para a resposta                                         NÃO comprovado; é dito na tela
+ *   ordem           há só uma mensagem possível para a resposta                                         NÃO comprovado; vira ESTIMATIVA à parte
  *   incerto         duas ou mais mensagens possíveis: nenhuma recebe a resposta nem tempo próprio       NÃO comprovado
+ * Só o comprovado entra na meta oficial, nos tempos e na conta de respondidas. Cada mensagem cai em um só grupo (classe):
+ *   comprovada · estimada (ordem) · indeterminada (incerto) · sem_confirmada (nenhuma resposta ligada a ela)
  * acompanhamento.resposta sozinho não basta quando várias mensagens apontam a mesma resposta: até a correção C-3b do D8, o servidor fecha
  * com uma resposta também as mensagens que chegaram depois da respondida.
  * Sem medição neste aparelho, "tela" e "total" ficam vazios: nada é estimado, e a meta é conferida só pelo servidor.
  */
 (function (raiz, fab) { if (typeof module === "object" && module.exports) module.exports = fab(); else raiz.ComunicacaoJoana = fab(); })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  const VERSAO = "1.1.0", META_MS = 15000, SEM_RESPOSTA_MS = 120000;   // 120 s = devolver_apos_s da função do D1
+  const VERSAO = "1.2.0", META_MS = 15000, SEM_RESPOSTA_MS = 120000;   // 120 s = devolver_apos_s da função do D1
   const MINHAS = ["pedido", "mensagem_solicitante", "correcao_solicitada"];
   const FALHAS = ["impedimento", "motor_recusado", "vinculo_recusado"];
   const PROGRESSO = ["encaminhado", "andamento", "entrega", "revisao", "aprovado", "aprovacao_visual"];
@@ -40,8 +42,9 @@
     sem_resposta: { rotulo: "Sem resposta", nivel: "no", alerta: true },
     sem_propria: { rotulo: "Fechada sem resposta própria", nivel: "no", alerta: true },
     superada: { rotulo: "Sem resposta própria", nivel: "" },
-    incerta: { rotulo: "Vínculo não comprovado", nivel: "" },
-    incerta_falta: { rotulo: "Falta resposta no conjunto", nivel: "ag" },   // o alerta é um só, do conjunto
+    estimada: { rotulo: "Vínculo não comprovado", nivel: "", detalhe: "estimada por ordem" },
+    incerta: { rotulo: "Vínculo não comprovado", nivel: "", detalhe: "indeterminada" },
+    incerta_falta: { rotulo: "Vínculo não comprovado", nivel: "ag", detalhe: "indeterminada; falta resposta" },   // o alerta é um só, do conjunto
     tratada: { rotulo: "Tratada sem resposta", nivel: "" },
     falha: { rotulo: "Falha", nivel: "no", alerta: true },
     falha_superada: { rotulo: "Falha (conversa seguiu)", nivel: "" },
@@ -133,7 +136,7 @@
 
   /** divide servidor × processamento × exibição. Cada parte só é preenchida com evidência; senão fica null e a tela diz por quê. */
   function separar(x, s) {
-    if (s && num(s.modelo_ms) !== null && x.tentativas === 1 && x.comprovado && x.modelo_ms <= x.servidor_ms) { x.processamento_ms = x.modelo_ms; x.so_servidor_ms = x.servidor_ms - x.modelo_ms; }
+    if (s && num(s.modelo_ms) !== null && x.tentativas === 1 && x.modelo_ms <= x.servidor_ms) { x.processamento_ms = x.modelo_ms; x.so_servidor_ms = x.servidor_ms - x.modelo_ms; }
     // o registro no servidor aconteceu em algum ponto do envio (registro_ms); por isso a exibição sai como faixa, sem comparar relógios
     if (x.tela_ms !== null) { x.exibicao_max_ms = x.tela_ms; x.exibicao_min_ms = x.registro_ms === null ? null : Math.max(0, x.tela_ms - x.registro_ms); }
   }
@@ -148,11 +151,11 @@
       const daFuncao = new Map(); for (const s of srv.values()) if (s.protocolo === p.protocolo && num(s.resposta_seq) !== null) daFuncao.set(Number(s.seq), Number(s.resposta_seq));
       const { ev, msgs, pares, fechadas, conflitos, conjuntos: cjs } = parear(p.eventos, daFuncao), porSeq = new Map(ev.map((e) => [e.seq, e]));
       const doConjunto = new Map(); for (const c of cjs) { const g = { protocolo: p.protocolo, projeto: p.projeto || "", ...c, em: porSeq.get(c.mensagens[c.mensagens.length - 1]).em, seguiu: msgs.some((m) => m.seq > c.respostas[c.respostas.length - 1]) }; conjuntos.push(g); for (const q of c.mensagens) doConjunto.set(q, g); }
-      const respondida = (m) => pares.has(m.seq) || doConjunto.has(m.seq);
+      const comProva = (m) => pares.has(m.seq) && PROVAS.includes(pares.get(m.seq).vinculo), respondida = (m) => pares.has(m.seq) || doConjunto.has(m.seq);
       msgs.forEach((m, i) => {
-        const par = pares.get(m.seq), r = par ? par.r : null, prox = msgs[i + 1] || null, s = srv.get(p.protocolo + "#" + m.seq) || null, ac = acomp(m), rec = ms(ac.recebida_tecnicamente_em);
+        const par = pares.get(m.seq), provado = !!par && comProva(m), r = provado ? par.r : null, est = par && !provado ? par.r : null, prox = msgs[i + 1] || null, s = srv.get(p.protocolo + "#" + m.seq) || null, ac = acomp(m), rec = ms(ac.recebida_tecnicamente_em);
         const x = { id: p.protocolo + "#" + m.seq, protocolo: p.protocolo, projeto: p.projeto || "", seq: m.seq, em: m.em, anexos: num(m.anexos) || 0, resposta_seq: r ? r.seq : null, resposta_em: r ? r.em : null,
-          vinculo: par ? par.vinculo : null, comprovado: !!par && PROVAS.includes(par.vinculo), respostas_extra: par ? par.extras : [], candidatas: [], faixa_ms: null, conflito: conflitos.get(m.seq) ?? null,
+          vinculo: par ? par.vinculo : null, comprovado: provado, classe: provado ? "comprovada" : est ? "estimada" : doConjunto.has(m.seq) ? "indeterminada" : "sem_confirmada", estimativa: null, respostas_extra: par ? par.extras : [], candidatas: [], faixa_ms: null, conflito: conflitos.get(m.seq) ?? null,
           servidor_ms: r ? Math.max(0, ms(r.em) - ms(m.em)) : null, so_servidor_ms: null, processamento_ms: null, tela_ms: null, exibicao_min_ms: null, exibicao_max_ms: null, total_ms: null, registro_ms: null, primeiro_ms: null, fora_ms: 0,
           recebimento_ms: rec !== null ? Math.max(0, rec - ms(m.em)) : null, espera_ms: s ? num(s.espera_ms) : null, modelo_ms: s ? num(s.modelo_ms) : null, tentativas: s ? num(s.tentativas) : null, situacao: null, causa: null, motivo: "", nota: "", base: null, aberta_ms: null };
         const g = doConjunto.get(m.seq), fechada = fechadas.get(m.seq);
@@ -169,6 +172,13 @@
           if (s && s.falha) x.nota = "Houve falha antes da resposta: " + s.falha + ".";
           if (x.fora_ms > 1000) x.nota = "Você saiu da conversa durante a espera; por isso só o tempo de servidor conta para a meta.";
           if (naoEx.has(p.protocolo + "#" + r.seq)) naoExibida(x, r);
+        } else if (est) {
+          // por ordem: a associação é só uma estimativa. Nenhum campo oficial (resposta, servidor, tela, total, meta) é preenchido.
+          const e = { resposta_seq: est.seq, resposta_em: est.em, servidor_ms: Math.max(0, ms(est.em) - ms(m.em)), total_ms: null }, md = medidaDe(medidas, p.protocolo, m, est, usadas, true);
+          if (md) { comMedida.push({ medida: md, em: ms(m.em) }); const t = num(md.resposta_visivel_ms); if (t - e.servidor_ms >= -250 && !((num(md.fora_ms) || 0) > 1000)) e.total_ms = t; }
+          x.estimativa = e; x.candidatas = [est.seq]; x.situacao = "estimada";
+          if (s && s.falha) { const seguiu = msgs.some((y) => y.seq > m.seq && comProva(y)); x.situacao = seguiu ? "falha_superada" : "falha"; x.motivo = String(s.falha); if (!seguiu) x.causa = "servidor"; }   // estimativa não encerra a falha
+          if (naoEx.has(p.protocolo + "#" + est.seq)) naoExibida(x, est);
         } else if (g) {
           x.vinculo = "incerto"; x.candidatas = g.respostas; const v = g.respostas.map((q) => ms(porSeq.get(q).em) - ms(m.em)); x.faixa_ms = [Math.min(...v), Math.max(...v)];
           x.situacao = g.faltam ? "incerta_falta" : "incerta";
@@ -181,7 +191,7 @@
         else {
           const janela = ev.filter((e) => e.seq > m.seq && (!prox || e.seq < prox.seq) && (FALHAS.includes(e.tipo) || PROGRESSO.includes(e.tipo))), ult = janela[janela.length - 1];
           const erro = s && s.falha ? String(s.falha) : ult && FALHAS.includes(ult.tipo) ? { impedimento: "impedimento registrado", motor_recusado: "Motor recusado", vinculo_recusado: "vínculo recusado" }[ult.tipo] : null;
-          const seguiu = msgs.some((y) => y.seq > m.seq && respondida(y));
+          const seguiu = msgs.some((y) => y.seq > m.seq && comProva(y));   // estimativa não prova que a conversa seguiu
           x.motivo = erro || ""; if (erro) { x.situacao = seguiu ? "falha_superada" : "falha"; x.causa = seguiu ? null : "servidor"; }
           x._aberta = seguiu ? "seguiu" : "sim";
         }
@@ -203,7 +213,7 @@
       if (g.alerta) for (const x of mensagens) if (x.protocolo === g.protocolo && g.mensagens.includes(x.seq)) x.no_alerta = true;
       if (g.situacao === "aguardando") for (const x of mensagens) if (x.protocolo === g.protocolo && x.situacao === "incerta_falta" && g.mensagens.includes(x.seq)) x.situacao = "incerta";
     }
-    for (const [i, q] of (ent.pendentes || []).entries()) mensagens.push({ id: "aparelho#" + i + "#" + q.em, protocolo: "", projeto: q.projeto || "", seq: null, em: q.em, anexos: 0, resposta_seq: null, resposta_em: null, vinculo: null, comprovado: false, respostas_extra: [], candidatas: [], servidor_ms: null, tela_ms: null, total_ms: null,
+    for (const [i, q] of (ent.pendentes || []).entries()) mensagens.push({ id: "aparelho#" + i + "#" + q.em, protocolo: "", projeto: q.projeto || "", seq: null, em: q.em, anexos: 0, resposta_seq: null, resposta_em: null, vinculo: null, comprovado: false, classe: "sem_confirmada", estimativa: null, respostas_extra: [], candidatas: [], servidor_ms: null, tela_ms: null, total_ms: null,
       situacao: "nao_enviada", causa: "tela", motivo: "guardada no aparelho, sem protocolo", nota: "", fora_ms: 0, aberta_ms: Math.max(0, agora - (ms(q.em) ?? agora)) });
     mensagens.sort((a, b) => (ms(b.em) || 0) - (ms(a.em) || 0) || (b.seq || 0) - (a.seq || 0));
     const quedas = ((ent.rota && ent.rota.quedas) || []).slice();
@@ -217,17 +227,19 @@
     return a.mensagens.filter((x) => (ms(x.em) || 0) >= corte || SITUACOES[x.situacao].alerta || x.no_alerta);
   }
   function resumir(lista, metaMs = META_MS) {
-    const resp = lista.filter((x) => x.servidor_ms !== null), med = resp.filter((x) => x.tela_ms !== null), telaOk = med.filter((x) => (x.fora_ms || 0) <= 1000);
-    const parte = (l, k) => ({ n: l.length, mediana: mediana(l.map((x) => x[k])), pior: max(l.map((x) => x[k])) }), max = (l) => (l.length ? Math.max(...l) : null), n = (...s) => lista.filter((x) => s.includes(x.situacao)).length;
+    const resp = lista.filter((x) => x.comprovado), med = resp.filter((x) => x.tela_ms !== null), telaOk = med.filter((x) => (x.fora_ms || 0) <= 1000);
+    const classe = (c) => lista.filter((x) => x.classe === c), parte = (l, k) => ({ n: l.length, mediana: mediana(l.map((x) => x[k])), pior: max(l.map((x) => x[k])) }), max = (l) => (l.length ? Math.max(...l) : null), n = (...s) => lista.filter((x) => s.includes(x.situacao)).length;
     return { mensagens: lista.length, respondidas: resp.length, no_prazo: resp.filter((x) => x.situacao === "no_prazo").length, atrasadas: n("atrasada", "atraso_em_curso"), falhas: n("falha", "falha_superada", "nao_enviada", "nao_exibida"),
-      sem_resposta: n("sem_resposta"), superadas: n("superada", "sem_propria"), incertas: lista.filter((x) => x.vinculo === "incerto").length, comprovadas: resp.filter((x) => x.comprovado).length, com_anexo: lista.filter((x) => x.anexos > 0).length, aguardando: n("aguardando"),
+      sem_resposta: n("sem_resposta"), superadas: n("superada", "sem_propria"), vinculos: { comprovadas: classe("comprovada").length, estimadas: classe("estimada").length, indeterminadas: classe("indeterminada").length, sem_confirmada: classe("sem_confirmada").length },
+      estimativa: { ...parte(classe("estimada").map((x) => x.estimativa), "servidor_ms"), ate_meta: classe("estimada").filter((x) => (x.estimativa.total_ms ?? x.estimativa.servidor_ms) <= metaMs).length }, com_anexo: lista.filter((x) => x.anexos > 0).length, aguardando: n("aguardando"),
       servidor: { n: resp.length, mediana: mediana(resp.map((x) => x.servidor_ms)), pior: max(resp.map((x) => x.servidor_ms)), acima: resp.filter((x) => x.servidor_ms > metaMs).length },
       processamento: parte(resp.filter((x) => x.processamento_ms != null), "processamento_ms"), so_servidor: parte(resp.filter((x) => x.processamento_ms != null), "so_servidor_ms"),
       tela: { n: telaOk.length, mediana: mediana(telaOk.map((x) => x.tela_ms)), pior: max(telaOk.map((x) => x.tela_ms)) },
       total: { n: telaOk.length, mediana: mediana(telaOk.map((x) => x.total_ms)), pior: max(telaOk.map((x) => x.total_ms)) } };
   }
   const GRUPOS = { todas: null, atencao: Object.keys(SITUACOES).filter((k) => SITUACOES[k].alerta), atrasadas: ["atrasada", "atraso_em_curso"], falhas: ["falha", "falha_superada", "nao_enviada", "nao_exibida"], sem_resposta: ["sem_resposta", "sem_propria", "superada", "incerta_falta"], sem_prova: null };
-  const filtrar = (lista, g) => (g === "atencao" ? lista.filter((x) => SITUACOES[x.situacao].alerta || x.no_alerta) : g === "sem_prova" ? lista.filter((x) => x.vinculo && !x.comprovado) : GRUPOS[g] ? lista.filter((x) => GRUPOS[g].includes(x.situacao)) : lista);
+  const CLASSES = ["comprovada", "estimada", "indeterminada", "sem_confirmada"];
+  const filtrar = (lista, g) => (g === "atencao" ? lista.filter((x) => SITUACOES[x.situacao].alerta || x.no_alerta) : g === "sem_prova" ? lista.filter((x) => x.classe === "estimada" || x.classe === "indeterminada") : CLASSES.includes(g) ? lista.filter((x) => x.classe === g) : GRUPOS[g] ? lista.filter((x) => GRUPOS[g].includes(x.situacao)) : lista);
 
   /** "1,4 s" · "45 s" · "2 min 16 s" · "1 h 5 min" · "3 dias" */
   function duracao(v) {
@@ -238,5 +250,5 @@
     const h = Math.floor(m / 60); if (h < 48) return h + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
     return Math.floor(h / 24) + " dias";
   }
-  return { VERSAO, META_MS, SEM_RESPOSTA_MS, SITUACOES, GRUPOS, analisar, parear, recortar, resumir, filtrar, mediana, duracao };
+  return { VERSAO, META_MS, SEM_RESPOSTA_MS, SITUACOES, GRUPOS, CLASSES, analisar, parear, recortar, resumir, filtrar, mediana, duracao };
 });
