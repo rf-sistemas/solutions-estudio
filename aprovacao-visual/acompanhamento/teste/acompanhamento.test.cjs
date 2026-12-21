@@ -4,7 +4,10 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../acompanhamento-core.js");
 const BASE = require("./exemplo-ficticio.js");
-const copia = () => JSON.parse(JSON.stringify(BASE));
+// copia(): a base SEM sessões manuais (testes A01–A24, anteriores ao monitoramento); comSessoes(): a base completa
+const copia = () => { const c = JSON.parse(JSON.stringify(BASE)); delete c.sessoes; return c; };
+const comSessoes = () => JSON.parse(JSON.stringify(BASE));
+const S = require("../sessoes/sessoes-manuais.js");
 const dev = (r, ap) => r.desenvolvedores.find((d) => d.apelido === ap);
 
 test("A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte", () => {
@@ -276,15 +279,146 @@ test("A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem q
   assert.equal(r.resumo.impedimentos, 1); assert.equal(r.resumo.impedimentosVencidos, 1);
 });
 
-test("A25 cinco situações separadas: trabalhando agora, última comprovada, disponível, impedido, sem informação atual", () => {
-  const r = C.montar(copia());
-  assert.deepEqual(r.resumo.quadro, { trabalhando: ["D1"], comprovada: ["D4"], impedido: ["D2"], sem_info: ["D3", "D5", "D6", "D7", "D8"] });
-  assert.deepEqual(r.resumo.disponiveis, ["D1"]);
-  assert.equal(dev(r, "D1").quadro.dispRotulo, "Disponível para novas ordens");
-  assert.equal(dev(r, "D5").quadro.dispRotulo, "Disponibilidade não informada", "sem afirmação de fonte não se presume disponível");
-  // ordem em execução, mas o último registro do agente é antigo: não é "trabalhando agora"
+test("A25 monitoramento: cinco situações (🟢 🔴 🟡 🔵 ⚪), cada uma com a sua prova", () => {
+  const r = C.montar(comSessoes());
+  assert.deepEqual(r.resumo.situacoes, { trabalhando: ["D1", "D4"], impedido: ["D2", "D8"], aguardando: ["D3", "D5"], disponivel: ["D6"], sem_info: ["D7"] });
+  for (const d of r.desenvolvedores) {
+    assert.ok(d.monitor.situacao.provas.length >= 1, d.apelido + " sem prova");
+    assert.ok(!/parad/i.test(d.monitor.situacao.rotulo + d.monitor.situacao.sub), d.apelido);
+    assert.equal(d.quadro.principal.chave, d.monitor.situacao.chave);
+  }
+  assert.equal(dev(r, "D8").monitor.motivo.texto, "ambiente de homologação fictício fora do ar");
+  assert.equal(dev(r, "D8").monitor.motivo.fonte, "sessão manual");
+  assert.match(dev(r, "D5").monitor.motivo.texto, /aguardando a entrega do D4/);
+  assert.match(dev(r, "D3").monitor.motivo.texto, /canal de acionamento desligado/);
+  assert.match(dev(r, "D6").monitor.situacao.provas[0], /disponível" declarado/);
+  // sem sessões: ninguém fica 🔵 por falta de registro; D4 (só commits) é ⚪, nunca 🟢 nem 🔵
+  const b = C.montar(copia());
+  assert.deepEqual(b.resumo.situacoes.disponivel, []);
+  assert.equal(dev(b, "D4").monitor.situacao.chave, "sem_info");
+  assert.match(dev(b, "D4").monitor.dicas.join(" "), /não diz se está trabalhando agora nem se está disponível/);
+  // ordem em execução, mas o último registro do agente é antigo (> 12 h): não é "trabalhando agora"
   const e = copia(); e.agora = "2027-01-11T15:00:00Z";
   const d1 = dev(C.montar(e), "D1");
-  assert.equal(d1.estado.chave, "em_atividade"); assert.equal(d1.quadro.principal.chave, "sem_info");
-  for (const d of r.desenvolvedores) assert.ok(!/parad/i.test(d.quadro.principal.rotulo + d.quadro.principal.sub), d.apelido);
+  assert.equal(d1.estado.chave, "em_atividade"); assert.notEqual(d1.monitor.situacao.chave, "trabalhando");
+});
+
+test("A26 nunca disponível nem parado pela ausência de commits: sem nenhuma fonte, todos ⚪", () => {
+  const r = C.montar({ agora: "2027-01-10T15:00:00Z", repositorio: [] });
+  for (const d of r.desenvolvedores) { assert.equal(d.monitor.situacao.chave, "sem_info"); assert.equal(d.monitor.alerta, null); }
+  // commits recentes não viram 🟢 nem 🔵
+  const c = C.montar({ agora: "2027-01-10T15:00:00Z", repositorio: [{ repo: "x/y", ramo: "claude/d5-a", sha: "abcdef1", em: "2027-01-10T14:59:00Z", titulo: "D5 · passo" }] });
+  assert.equal(dev(c, "D5").monitor.situacao.chave, "sem_info");
+  assert.equal(dev(c, "D5").monitor.ultimaEntrega.tipo, "envio", "envio ao ramo não se passa por conclusão");
+});
+
+test("A27 🔵 só com afirmação: sessão concluída com disponivel=true, Maestro REAL livre, ou Central ativa + canal ligado + conclusão própria recente", () => {
+  // simulação do Maestro dizendo "livre" não basta
+  const s = copia(); s.central.ordens = s.central.ordens.filter((o) => o.para !== "dev1-claude"); s.resumo.tarefas = [];
+  assert.equal(dev(C.montar(s), "D1").monitor.situacao.chave, "sem_info", "Maestro em simulação, canal ligado, nada aberto: ainda assim sem afirmação real");
+  assert.match(dev(C.montar(s), "D1").monitor.dicas.join(" "), /simulação/);
+  // Maestro real "livre" e recente, sem nada aberto
+  const m = JSON.parse(JSON.stringify(s)); m.maestro.simulado = false;
+  assert.equal(dev(C.montar(m), "D1").monitor.situacao.chave, "disponivel");
+  // mas se alguma fonte diz indisponível, não
+  m.central.canais[0].ativo = false;
+  assert.equal(dev(C.montar(m), "D1").monitor.situacao.chave, "sem_info");
+  // Central: ativo + disponível + canal ligado + conclusão própria há 1 h + nada aberto
+  const c = copia(); c.maestro = null; c.resumo.tarefas = [];
+  c.central.ordens = c.central.ordens.filter((o) => o.para !== "dev1-claude");
+  c.central.ordens.push({ codigo: "ORD-FICT-Z", para: "dev1-claude", tipo: "executar", estado: "concluida", tarefa: "TSK-Z", texto: "fictícia", criada_em: "2027-01-10T12:00:00Z", atualizada_em: "2027-01-10T14:00:00Z",
+    atividade: [{ fase: "emitida", em: "2027-01-10T12:00:00Z", por: "joana" }, { fase: "conclusao", em: "2027-01-10T14:00:00Z", por: "dev1-claude", detalhe: "ok" }] });
+  assert.equal(dev(C.montar(c), "D1").monitor.situacao.chave, "disponivel");
+  c.central.ordens[c.central.ordens.length - 1].atividade[1].em = "2027-01-09T14:00:00Z";   // conclusão antiga (> 12 h): sem afirmação atual
+  assert.equal(dev(C.montar(c), "D1").monitor.situacao.chave, "sem_info");
+  // sessão concluída SEM disponivel=true não afirma nada
+  const d = comSessoes(); d.sessoes.find((x) => x.dev === "D6" && x.tipo === "conclusao").disponivel = false;
+  assert.equal(dev(C.montar(d), "D6").monitor.situacao.chave, "sem_info");
+});
+
+test("A28 início, última atualização, tempo em execução e alerta sem atualização (sinal combinado ou padrão de 60 min)", () => {
+  const r = C.montar(comSessoes());
+  const d4 = dev(r, "D4").monitor;
+  assert.equal(d4.atual.fonte, "sessão manual"); assert.equal(d4.inicio, "2027-01-10T13:00:00.000Z");
+  assert.equal(d4.tempoExecucao.ms, 2 * 3600000); assert.equal(d4.ultimaAtualizacao.fonte, "sessão manual");
+  assert.equal(d4.alerta, null, "18 min < sinal combinado de 30 min");
+  const d1 = dev(r, "D1").monitor;
+  assert.equal(d1.alerta.chave, "sem_atualizacao"); assert.equal(d1.alerta.limiteMin, 60); assert.match(d1.alerta.nota, /não indica que esteja parado/);
+  assert.equal(dev(r, "D1").monitor.situacao.chave, "trabalhando", "o alerta não muda a situação");
+  const e = comSessoes(); e.agora = "2027-01-10T15:45:00Z";
+  assert.equal(dev(C.montar(e), "D4").monitor.alerta.limiteMin, 30);
+  const f = comSessoes(); f.alertaSemAtualizacaoMin = 300;
+  assert.equal(dev(C.montar(f), "D1").monitor.alerta, null);
+  assert.deepEqual(r.resumo.alertas, ["D1"]);
+  // ordem em curso na Central E sessão manual aberta: vale o registro mais recente, e o outro fica citado
+  const g = comSessoes(); g.sessoes.push({ sessao_id: "manual-d1-x", dev: "D1", tipo: "inicio", em: "2027-01-10T14:30:00Z", texto: "Sessão manual fictícia do D1", demanda: 55 });
+  const m1 = dev(C.montar(g), "D1").monitor;
+  assert.equal(m1.atual.fonte, "sessão manual"); assert.match(m1.atual.outra, /ordem em curso na Central \(ORD-FICT-A1\)/); assert.equal(m1.alerta, null);
+  g.sessoes[g.sessoes.length - 1].em = "2027-01-10T10:00:00Z";
+  assert.equal(dev(C.montar(g), "D1").monitor.atual.fonte, "Central");
+});
+
+test("A29 última entrega: conclusão própria (Central) ou de sessão; envio ao ramo só na falta, marcado como envio", () => {
+  const r = C.montar(comSessoes());
+  assert.equal(dev(r, "D6").monitor.ultimaEntrega.fonte, "sessão manual");
+  assert.deepEqual(dev(r, "D6").monitor.ultimaEntrega.entrega, { repo: "exemplo/ficticio", ramo: "claude/d6-exemplo", commit: "1234abc" });
+  assert.equal(dev(r, "D1").monitor.ultimaEntrega.ordem, "ORD-FICT-A4");
+  assert.equal(dev(r, "D7").monitor.ultimaEntrega.tipo, "envio");
+  assert.equal(dev(r, "D5").monitor.ultimaEntrega, null);
+});
+
+test("A30 demanda já atribuída: ordens abertas, tarefas do PTS e sessões; conflito quando duas pessoas têm a mesma", () => {
+  const r = C.montar(comSessoes());
+  assert.deepEqual(r.conflitos.map((c) => [c.rotulo, c.desenvolvedores]), [["Demanda nº 101", ["D4", "D5"]]]);
+  assert.deepEqual(dev(r, "D4").monitor.demandasAtribuidas[0].tambemCom, ["D5"]);
+  assert.deepEqual(C.jaAtribuida(r, "101"), ["D4", "D5"]);
+  assert.deepEqual(C.jaAtribuida(r, "Demanda nº 101"), ["D4", "D5"]);
+  assert.deepEqual(C.jaAtribuida(r, "TSK-FICT-ALFA"), ["D1"]);
+  assert.deepEqual(C.jaAtribuida(r, "999"), []);
+  assert.ok(!dev(r, "D6").monitor.demandasAtribuidas.length, "sessão concluída não deixa demanda atribuída");
+  assert.ok(!dev(r, "D1").monitor.demandasAtribuidas.some((a) => /A2|A4/.test(a.origens.join())), "ordem concluída não conta");
+});
+
+test("A31 resumo para a Joana: JSON ACOMPANHAMENTO-RESUMO/1 estável + texto pronto, com a regra", () => {
+  const r = C.montar(comSessoes());
+  const j = C.resumoParaJoana(r);
+  assert.equal(j.formato, "ACOMPANHAMENTO-RESUMO/1");
+  assert.equal(j.desenvolvedores.length, 8);
+  assert.deepEqual(Object.keys(j.desenvolvedores[0]), ["dev", "especialidade", "situacao", "rotulo", "emoji", "prova", "atividade", "fonte", "demanda", "ordem", "inicio",
+    "ultimaAtualizacao", "fonteUltimaAtualizacao", "tempoExecucaoMin", "ultimaEntrega", "motivo", "alerta", "demandasAtribuidas"]);
+  assert.deepEqual(j.situacoes, r.resumo.situacoes);
+  assert.deepEqual(j.alertas.map((a) => a.dev), ["D1"]);
+  assert.match(j.texto, /^ACOMPANHAMENTO D1–D8 — 10\/01 12:00/);
+  assert.match(j.texto, /🔵 D6 — Disponível para nova atividade/);
+  assert.match(j.texto, /Demanda nº 101 \(também com D5\)/);
+  assert.match(j.texto, /nunca indica parado nem disponível/);
+  assert.ok(!/\{|cifra"/.test(j.texto.replace(/\[cifra guardada\]/g, "")), "sem cifra");
+});
+
+test("A32 sessões manuais: validação, linha SESSÃO:, sessão 'atual', reenvio idempotente, eventos rejeitados contados", () => {
+  assert.equal(S.validar({ sessao_id: "manual-x", dev: "D9", tipo: "inicio", em: "2027-01-10T10:00:00Z" }).ok, false);
+  assert.match(S.validar({ sessao_id: "manual-x", dev: "D2", tipo: "impedimento", em: "2027-01-10T10:00:00Z" }).erros.join(), /exige o motivo/);
+  assert.match(S.validar({ sessao_id: "manual-x", dev: "D2", tipo: "andamento", em: "2027-01-10T10:00:00Z", disponivel: true }).erros.join(), /só na conclusão/);
+  assert.match(S.validar({ sessao_id: "manual-x", dev: "D2", tipo: "conclusao", em: "2027-01-10T10:00:00Z", entrega: { repo: "a/b", ramo: "r", commit: "zz" } }).erros.join(), /commit/);
+  assert.match(S.validar({ sessao_id: "manual-x", dev: "D2", tipo: "inicio", em: "2027-01-10T10:00:00Z", proximo_sinal_min: 2 }).erros.join(), /proximo_sinal_min/);
+  const l = S.lerLinha("SESSÃO: inicio dev=d3 demanda=20 sinal=45 | Auditoria fictícia", { agora: "2027-01-10T10:00:00Z", por: "joana" });
+  assert.equal(l.ok, true); assert.equal(l.evento.sessao_id, "manual-d3-202701101000"); assert.equal(l.evento.dev, "D3"); assert.equal(l.evento.demanda, 20); assert.equal(l.evento.proximo_sinal_min, 45); assert.equal(l.evento.por, "joana");
+  const c = S.lerLinha("SESSÃO: conclusão dev=D3 entrega=rf/x@claude/d3-a@abcdef1 disponivel=sim | parecer", { agora: "2027-01-10T11:00:00Z" });
+  assert.equal(c.ok, true); assert.equal(c.evento.sessao_id, "atual"); assert.equal(c.evento.disponivel, true);
+  assert.equal(S.lerLinha("oi", {}).ok, false);
+  assert.equal(S.lerLinha("SESSÃO: andamento dev=D3 solto | x", {}).ok, false, "campo sem =");
+  const g = S.agrupar([l.evento, l.evento, c.evento, { ...c.evento, em: "2027-01-10T12:00:00Z", tipo: "andamento", disponivel: undefined, entrega: undefined }]);
+  assert.equal(g.porDev.D3.sessoes.length, 1); assert.equal(g.porDev.D3.sessoes[0].eventos.length, 2, "reenvio idêntico conta uma vez");
+  assert.equal(g.porDev.D3.aberta, null); assert.equal(g.porDev.D3.ultimaConcluida.entrega.commit, "abcdef1");
+  assert.equal(g.ignorados.length, 1, "evento depois da conclusão é ignorado com motivo");
+  const r = C.montar(comSessoes());
+  assert.equal(r.resumo.sessoes.invalidas, 1); assert.equal(r.resumo.sessoes.ignoradas, 1); assert.equal(r.sessoesRejeitadas.length, 2);
+  // evento com sessao_id explícito depois da conclusão e início repetido: ignorados, com o motivo
+  const k = S.agrupar([l.evento, { ...l.evento, em: "2027-01-10T10:05:00Z" }, { ...l.evento, tipo: "conclusao", em: "2027-01-10T10:30:00Z" }, { ...l.evento, tipo: "andamento", em: "2027-01-10T10:40:00Z" }]);
+  assert.deepEqual(k.ignorados.map((x) => x.motivo), ["início repetido da sessão manual-d3-202701101000", "sessão manual-d3-202701101000 já concluída"]);
+  assert.equal(k.porDev.D3.sessoes[0].eventos.length, 2);
+  // impedimento → andamento: volta a "em andamento"
+  const h = S.agrupar([{ sessao_id: "s-1234", dev: "D2", tipo: "inicio", em: "2027-01-10T10:00:00Z", texto: "a" }, { sessao_id: "s-1234", dev: "D2", tipo: "impedimento", em: "2027-01-10T10:10:00Z", texto: "b" },
+    { sessao_id: "s-1234", dev: "D2", tipo: "andamento", em: "2027-01-10T10:20:00Z", texto: "c" }]);
+  assert.equal(h.porDev.D2.aberta.estado, "em_andamento"); assert.equal(h.porDev.D2.aberta.motivo, null); assert.equal(h.porDev.D2.aberta.titulo, "a");
 });

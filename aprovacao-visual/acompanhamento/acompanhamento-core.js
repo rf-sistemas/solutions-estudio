@@ -21,12 +21,22 @@
  * Entradas opcionais de integração: `registro` (cadastros REGISTRO-AGENTES/2 do D7, inteiros ou resumidos) e
  * `maestro` (saída de distribuir() do Maestro do D1, MAESTRO-DISTRIBUICAO/1: agentes, sugestões, impedimentos).
  *
- * Uso: AcompanhamentoCore.montar(entrada) → { geradoEm, desenvolvedores[8], resumo, demandas[], fontes[] }
+ * Monitoramento (Joana, 21/12, prioridade máxima): uma situação por desenvolvedor, cada uma com a sua prova —
+ *   🟢 trabalhando agora (ordem em curso na Central ou sessão manual aberta, com registro recente);
+ *   🔴 impedido (impedimento atual na Central ou sessão manual impedida, com o motivo);
+ *   🟡 aguardando aprovação ou dependência (entrega aguardando aprovação, sessão "aguardando", ordens sem canal);
+ *   🔵 disponível para nova atividade (SÓ quando uma fonte AFIRMA: conclusão de sessão com disponivel=true,
+ *      Maestro real "livre" ou Central ativa+canal ligado logo após uma conclusão própria);
+ *   ⚪ sem informação atual (todo o resto). A falta de commits nunca leva a "parado" nem a "disponível".
+ * Entrada opcional `sessoes`: eventos SESSAO-MANUAL/1 (sessoes/sessoes-manuais.js), gravados pelo D1 (Central/MCP) e pelo D4 (canal).
+ *
+ * Uso: AcompanhamentoCore.montar(entrada) → { geradoEm, desenvolvedores[8], resumo, demandas[], fontes[], atribuicoes, conflitos }
+ *      AcompanhamentoCore.resumoParaJoana(painel) → { formato: "ACOMPANHAMENTO-RESUMO/1", …, texto }
  */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.AcompanhamentoCore = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./sessoes/sessoes-manuais.js"));
+  else raiz.AcompanhamentoCore = fabrica(raiz.SessoesManuais || null);
+})(typeof self !== "undefined" ? self : this, function (SM) {
   "use strict";
 
   /* Quem é quem. ids = como aparecem na Central/PTS. A especialidade vem do cadastro do D7 quando ele existir;
@@ -52,6 +62,16 @@
   const ROT_FASE = { emitida: "emitida", acionamento: "acionada", recebida: "recebida", sessao_iniciada: "sessão iniciada", execucao: "em execução",
     impedimento: "impedimento", conclusao: "concluída", retomada: "retomada", cancelada: "cancelada" };
 
+  const ROT_EVENTO = { inicio: "início", andamento: "andamento", conclusao: "conclusão", impedimento: "impedimento", aguardando: "aguardando" };
+  /* as cinco situações do monitoramento (Joana, 21/12): ordem de precedência e rótulos */
+  const SITUACOES = [
+    { chave: "trabalhando", emoji: "🟢", rotulo: "Trabalhando agora", curto: "Trabalhando" },
+    { chave: "impedido", emoji: "🔴", rotulo: "Impedido", curto: "Impedido" },
+    { chave: "aguardando", emoji: "🟡", rotulo: "Aguardando aprovação ou dependência", curto: "Aguardando" },
+    { chave: "disponivel", emoji: "🔵", rotulo: "Disponível para nova atividade", curto: "Disponível" },
+    { chave: "sem_info", emoji: "⚪", rotulo: "Sem informação atual", curto: "Sem informação" },
+  ];
+  const SIT = Object.fromEntries(SITUACOES.map((x) => [x.chave, x]));
   const ms = (t) => { const n = Date.parse(t); return Number.isFinite(n) ? n : null; };
   const maisNovo = (a, b) => (!a ? b : !b ? a : (ms(b.em) > ms(a.em) ? b : a));
 
@@ -154,6 +174,9 @@
     const tarefaPorId = Object.fromEntries(tarefas.map((t) => [t.id, t]));
     const maestro = E.maestro && Array.isArray(E.maestro.agentes) ? E.maestro : null;
     const maestroSimulado = !!(maestro && (maestro.simulado || maestro._simulado));
+    const alertaMin = Number(E.alertaSemAtualizacaoMin) > 0 ? Number(E.alertaSemAtualizacaoMin) : 60;
+    const agrup = SM && Array.isArray(E.sessoes) ? SM.agrupar(E.sessoes) : { porDev: {}, invalidos: [], ignorados: [] };
+    const sessoesPorDev = agrup.porDev;
 
     const devs = EQUIPE.map((base) => {
       const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));
@@ -223,7 +246,7 @@
         .sort((a, b) => ms(b.l.ult.em) - ms(a.l.ult.em))[0];
       if (emCurso) {
         atividade = { tipo: "ordem", codigo: emCurso.o.codigo, tarefa: emCurso.o.tarefa || null, fase: ROT_FASE[emCurso.l.ult.fase] || emCurso.l.ult.fase,
-          texto: limpar(emCurso.o.texto), desde: (emCurso.l.inicio || emCurso.l.ult).em, fonte: "Central" };
+          texto: limpar(emCurso.o.texto), desde: (emCurso.l.inicio || emCurso.l.ult).em, ultima: emCurso.l.ult.em, fonte: "Central" };
       } else if (impedimentos.length) {
         const o = minhas.find((x) => x.codigo === impedimentos[0].codigo);
         atividade = { tipo: "impedida", codigo: o.codigo, tarefa: o.tarefa || null, fase: "impedida", texto: limpar(o.texto), desde: impedimentos[0].em, fonte: "Central" };
@@ -242,6 +265,12 @@
         ultimo = maisNovo(ultimo, { em: ramos[0].em, fonte: "repositório", detalhe: ramos[0].ramo + (ramos[0].sha ? " @" + String(ramos[0].sha).slice(0, 7) : "") });
         if (!atividade) atividade = { tipo: "repositorio", codigo: null, tarefa: null, fase: "último envio ao repositório", texto: limpar(ramos[0].titulo || ramos[0].ramo),
           ramo: ramos[0].ramo, repo: ramos[0].repo, desde: ramos[0].em, fonte: "repositório", demanda: demandaCitada(ramos[0].titulo) };
+      }
+      /* ---- sessões manuais (fora do Maestro): cada evento é registro do próprio trabalho ---- */
+      const ses = sessoesPorDev[base.apelido] || null;
+      if (ses && ses.sessoes.length) {
+        fontes.push("sessão manual");
+        for (const s of ses.sessoes) for (const ev of s.eventos) ultimo = maisNovo(ultimo, { em: ev.em, fonte: "sessão manual", detalhe: ROT_EVENTO[ev.tipo] + " · " + s.sessao_id });
       }
       const batimento = ag && ag.ultimo_batimento ? { em: ag.ultimo_batimento, automatico: true } : null;
 
@@ -360,25 +389,108 @@
       else if (evidencia.chave === "antiga") operacional = { chave: "antiga", classe: "antiga", rotulo: "Sem atualização recente" };
       else operacional = { chave: "sem_dados", classe: "sem_dados", rotulo: "Sem dados" };
 
-      /* ---- as cinco situações do quadro executivo (Joana, 21/12): separadas, cada uma com a sua prova ----
-         principal (uma só): trabalhando agora > impedido > última atividade comprovada > sem informação atual;
-         à parte: disponível para novas ordens (só quando uma fonte afirma; sem afirmação não se presume). */
-      const recente = evidencia.chave === "comprovada";
-      let principal;
-      if (estado.chave === "em_atividade" && recente)
-        principal = { chave: "trabalhando", rotulo: "Trabalhando agora", sub: (atividade.fase || "em execução") + " há " + duracao(agora - ms(atividade.desde)) };
-      else if (impedimentos.length)
-        principal = { chave: "impedido", rotulo: impedimentos.length > 1 ? impedimentos.length + " impedimentos" : "Impedido", sub: "aberto há " + impedimentos[0].aberto };
-      else if (recente)
-        principal = { chave: "comprovada", rotulo: "Última atividade comprovada", sub: "há " + duracao(agora - ms(evidencia.em)) + " · " + evidencia.fonte };
-      else
-        principal = { chave: "sem_info", rotulo: "Sem informação atual",
-          sub: evidencia.chave === "antiga" ? "último registro há " + duracao(agora - ms(evidencia.em)) : "nenhum registro nas fontes lidas" };
-      const quadro = { principal, disponivel: disponibilidade.chave === "disponivel", disponibilidade: disponibilidade.chave,
+      /* ---- quadro: a situação principal é a do monitoramento (abaixo); aqui fica a disponibilidade para ORDENS (Maestro, Registro, Central) ---- */
+      const quadro = { principal: null, disponibilidade: disponibilidade.chave,
         dispRotulo: { disponivel: "Disponível para novas ordens", indisponivel: "Indisponível para novas ordens", a_confirmar: "Disponibilidade a confirmar", sem_dados: "Disponibilidade não informada" }[disponibilidade.chave] };
 
+      /* ======== MONITORAMENTO (Joana, 21/12): atividade, início, última atualização, tempo, entrega, motivo, alerta, atribuição ======== */
+      const ab = ses ? ses.aberta : null;
+      const H = (t) => (t == null ? null : agora - ms(t));
+      // atividade atual: a ordem em curso na Central ou a sessão manual aberta (a de registro mais recente)
+      const candidatas = [];
+      if (atividade && atividade.tipo === "ordem") candidatas.push({ fonte: "Central", texto: atividade.texto, ordem: atividade.codigo, tarefa: atividade.tarefa,
+        demanda: demandaCitada(atividade.texto), fase: atividade.fase, inicio: atividade.desde, ultima: atividade.ultima || atividade.desde, sinalMin: null });
+      if (ab && ab.estado === "em_andamento") candidatas.push({ fonte: "sessão manual", texto: limpar(ab.titulo || ab.texto || "sessão manual sem descrição", 180), andamento: ab.texto && ab.texto !== ab.titulo ? limpar(ab.texto, 180) : null,
+        ordem: ab.ordem, tarefa: null, demanda: ab.demanda, fase: ab.semInicio ? "em andamento (início não registrado)" : "em andamento", inicio: ab.inicio, ultima: ab.ultima, sinalMin: ab.proximo_sinal_min, sessao: ab.sessao_id });
+      const atual = candidatas.sort((a, b) => ms(b.ultima) - ms(a.ultima))[0] || null;
+      if (atual && candidatas.length > 1) atual.outra = candidatas[1].fonte === "Central" ? "também há ordem em curso na Central (" + candidatas[1].ordem + ")" : "também há sessão manual aberta (" + candidatas[1].sessao + ")";
+      const limiteMin = atual && atual.sinalMin ? atual.sinalMin : alertaMin;
+      const semAtu = atual ? H(atual.ultima) : null;
+      const alerta = atual && semAtu > limiteMin * 60000
+        ? { chave: "sem_atualizacao", minutos: Math.floor(semAtu / 60000), limiteMin, texto: "atividade sem atualização há " + duracao(semAtu) + " (esperado a cada " + duracao(limiteMin * 60000) + ")",
+            nota: "Alerta para conferir com o desenvolvedor; não indica que esteja parado." }
+        : ab && ab.estado !== "em_andamento" && H(ab.ultima) > limiarH * 3600000
+          ? { chave: "sem_atualizacao", minutos: Math.floor(H(ab.ultima) / 60000), limiteMin: limiarH * 60, texto: "sessão " + (ab.estado === "impedida" ? "impedida" : "aguardando") + " sem atualização há " + duracao(H(ab.ultima)),
+              nota: "Alerta para conferir com o desenvolvedor; não indica que esteja parado." }
+          : null;
+      // última entrega realizada: conclusão do próprio agente (Central) ou conclusão de sessão; envio ao repositório só na falta delas
+      const entregasReg = [];
+      for (const { o, l } of lidas) {
+        const c = [...l.at].reverse().find((a) => a.fase === "conclusao" && proprio(a));
+        if (o.estado === "concluida" && c) entregasReg.push({ em: c.em, fonte: "Central", tipo: "conclusao", ordem: o.codigo, texto: limpar(o.texto, 160), entrega: lerEntrega(c.detalhe) });
+      }
+      for (const s of ses ? ses.sessoes : []) if (s.estado === "concluida")
+        entregasReg.push({ em: s.concluidaEm, fonte: "sessão manual", tipo: "conclusao", ordem: s.ordem, demanda: s.demanda, texto: limpar(s.texto || s.titulo || "sessão concluída", 160), entrega: s.entrega, sessao: s.sessao_id });
+      entregasReg.sort((a, b) => ms(b.em) - ms(a.em));
+      const ultimaEntrega = entregasReg[0] || (ramos.length ? { em: ramos[0].em, fonte: "repositório", tipo: "envio", texto: limpar(ramos[0].titulo || ramos[0].ramo, 160),
+        entrega: { repo: ramos[0].repo, ramo: ramos[0].ramo, commit: ramos[0].sha || null }, nota: "envio ao ramo; não é conclusão registrada" } : null);
+      // demandas atribuídas (abertas): ordens não finalizadas, tarefas atribuídas no PTS e a sessão manual aberta
+      const atrib = new Map();
+      const atribuir = (chave, rotulo, origem) => { if (!atrib.has(chave)) atrib.set(chave, { chave, rotulo, origens: [] }); const x = atrib.get(chave); if (!x.origens.includes(origem)) x.origens.push(origem); };
+      for (const { o } of lidas) if (!FINAIS.has(o.estado)) {
+        const n = demandaCitada(o.texto);
+        if (n) atribuir("demanda:" + n, "Demanda nº " + n, "ordem " + o.codigo); else if (o.tarefa) atribuir("tarefa:" + o.tarefa, "tarefa " + o.tarefa, "ordem " + o.codigo);
+      }
+      for (const t of tarefas) if (ids.includes(t.executor) && (t.estado === "atribuida" || t.estado === "em_execucao")) atribuir("tarefa:" + t.id, "tarefa " + t.id, "registro do PTS");
+      for (const s of ses ? ses.sessoes : []) if (s.estado !== "concluida") {
+        if (s.demanda != null) atribuir(/^\d+$/.test(String(s.demanda)) ? "demanda:" + s.demanda : "demanda:" + String(s.demanda).toLowerCase(), /^\d+$/.test(String(s.demanda)) ? "Demanda nº " + s.demanda : "demanda " + s.demanda, "sessão " + s.sessao_id);
+        if (s.ordem) atribuir("ordem:" + s.ordem, "ordem " + s.ordem, "sessão " + s.sessao_id);
+      }
+      const demandasAtribuidas = [...atrib.values()];
+
+      // a situação: uma só, com a prova
+      const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
+      const fMae = maestroSimulado ? null : mae;   // simulação nunca decide
+      let sit, motivo = null, provas = [];
+      if (recenteAtual) {
+        sit = "trabalhando"; provas.push(atual.fonte + ": " + atual.fase + (atual.ordem ? " · " + atual.ordem : "") + " · último registro há " + duracao(H(atual.ultima)));
+      } else if (impedimentos.length || (ab && ab.estado === "impedida")) {
+        sit = "impedido";
+        const sImp = ab && ab.estado === "impedida" ? { motivo: limpar(ab.motivo, 260), em: ab.ultima, fonte: "sessão manual" } : null;
+        const cImp = impedimentos.length ? { motivo: impedimentos[0].motivo, em: impedimentos[0].em, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)" } : null;
+        const m = [sImp, cImp].filter(Boolean).sort((a, b) => ms(b.em) - ms(a.em))[0];
+        motivo = { tipo: "impedimento", texto: m.motivo, fonte: m.fonte, em: m.em, total: impedimentos.length + (sImp ? 1 : 0) };
+        provas.push(m.fonte + ": impedimento registrado há " + duracao(H(m.em)));
+      } else if ((ab && ab.estado === "aguardando") || (entregas && entregas.length) || naoEntregues) {
+        sit = "aguardando";
+        if (ab && ab.estado === "aguardando") motivo = { tipo: "dependencia", texto: limpar(ab.motivo, 260), fonte: "sessão manual", em: ab.ultima };
+        else if (entregas && entregas.length) motivo = { tipo: "aprovacao", texto: entregas.length + (entregas.length > 1 ? " entregas aguardando aprovação" : " entrega aguardando aprovação") + ": " + entregas[0].titulo, fonte: "registro do PTS", em: entregas[0].desde };
+        else motivo = { tipo: "dependencia", texto: naoEntregues + " ordem(ns) emitida(s) sem entrega: canal de acionamento desligado", fonte: "Central", em: null };
+        provas.push(motivo.fonte + ": " + motivo.texto);
+      } else {
+        // 🔵 só por afirmação de fonte, nunca pela falta de registro ou de commits
+        const semAberto = !ab && !(cont.pendentes || cont.emExecucao || cont.impedidas) && disponibilidade.chave !== "indisponivel";
+        const ultS = ses && ses.ultimaConcluida;
+        const concluiuRecente = entregasReg.find((x) => x.fonte === "Central" && H(x.em) <= limiarH * 3600000);
+        if (semAberto && ultS && ultS.disponivel === true && H(ultS.concluidaEm) <= limiarH * 3600000 && (!ab))
+          provas.push("sessão manual " + ultS.sessao_id + " concluída há " + duracao(H(ultS.concluidaEm)) + " com \"disponível\" declarado");
+        else if (semAberto && fMae && fMae.estado === "livre" && H(maestro.em) != null && H(maestro.em) <= limiarH * 3600000)
+          provas.push("Maestro (D1): livre para ordem (" + limpar((fMae.motivos || []).join("; "), 140) + ")");
+        else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente)
+          provas.push("Central: agente ativo e disponível, canal ligado, última conclusão própria há " + duracao(H(concluiuRecente.em)) + " e nenhuma ordem aberta");
+        sit = provas.length ? "disponivel" : "sem_info";
+        if (sit === "sem_info") provas.push(evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em)) + " · " + evidencia.fonte + "; nenhuma fonte afirma disponibilidade");
+      }
+      const situacao = { ...SIT[sit], provas, motivo, alerta: !!alerta };
+      situacao.sub = sit === "trabalhando" ? (atual.fase || "em execução") + " há " + duracao(H(atual.inicio))
+        : sit === "impedido" ? "aberto há " + duracao(H(motivo.em))
+        : sit === "aguardando" ? (motivo.em ? "há " + duracao(H(motivo.em)) : motivo.fonte)
+        : sit === "disponivel" ? provas[0].split(":")[0]
+        : evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em));
+      const dicas = [];
+      if (maestroSimulado && mae && mae.estado === "livre") dicas.push("Maestro (simulação) indica \"livre\": não conta como disponibilidade real.");
+      if (sit === "sem_info" && ramos.length) dicas.push("Há envios recentes ao repositório: isso comprova trabalho, mas não diz se está trabalhando agora nem se está disponível.");
+      const monitor = {
+        situacao, atual, inicio: atual ? atual.inicio : null, ultimaAtualizacao: ultimo ? { em: ultimo.em, fonte: ultimo.fonte, detalhe: ultimo.detalhe } : null,
+        tempoExecucao: atual ? { ms: H(atual.inicio), texto: duracao(H(atual.inicio)) } : null,
+        ultimaEntrega, motivo, alerta, demandasAtribuidas, sessaoAberta: ab ? { sessao_id: ab.sessao_id, estado: ab.estado, rotulo: ab.rotulo, inicio: ab.inicio, ultima: ab.ultima, demanda: ab.demanda, ordem: ab.ordem } : null,
+        sessoes: ses ? ses.sessoes.slice(0, 5).map((s) => ({ sessao_id: s.sessao_id, estado: s.estado, rotulo: s.rotulo, inicio: s.inicio, ultima: s.ultima, titulo: s.titulo && limpar(s.titulo, 140), demanda: s.demanda, eventos: s.eventos.length })) : [],
+        dicas,
+      };
+      quadro.principal = { chave: sit, rotulo: SIT[sit].rotulo, sub: situacao.sub, emoji: SIT[sit].emoji };
+
       return {
-        apelido: base.apelido, nome: base.nome, ids,
+        apelido: base.apelido, nome: base.nome, ids, monitor,
         especialidade: base.especialidade, especialidadeCurta: base.curta || base.especialidade, especialidadeRef: !!base.ref, areas: (cad && cad.areas) || (maestroDev && maestroDev.areas.length ? maestroDev.areas : null),
         disponibilidade, evidencia, progressoComprovado, maestro: maestroDev, operacional, quadro,
         papel: cad && cad.papel ? (PAPEL[cad.papel] || cad.papel) : null,
@@ -410,14 +522,75 @@
       comprovados: devs.filter((d) => d.evidencia.chave === "comprovada").map((d) => d.apelido),
       semDados: devs.filter((d) => d.evidencia.chave === "sem_dados").map((d) => d.apelido),
       indisponiveis: devs.filter((d) => d.disponibilidade.chave === "indisponivel").map((d) => d.apelido),
-      quadro: Object.fromEntries(["trabalhando", "comprovada", "impedido", "sem_info"].map((k) => [k, devs.filter((d) => d.quadro.principal.chave === k).map((d) => d.apelido)])),
-      disponiveis: devs.filter((d) => d.quadro.disponivel).map((d) => d.apelido),
+      quadro: Object.fromEntries(SITUACOES.map((x) => [x.chave, devs.filter((d) => d.quadro.principal.chave === x.chave).map((d) => d.apelido)])),
       impedimentosVencidos: devs.reduce((s, d) => s + d.impedimentosVencidos.length, 0),
       maestro: maestro ? { simulado: maestroSimulado, versao: maestro.versao || null, em: maestro.em || null, sugestoes: (maestro.sugestoes || []).length } : null,
     };
+    /* ---- demanda já atribuída: quem está com cada demanda/tarefa aberta; conflito = duas pessoas ou mais ---- */
+    const atribuicoes = {};
+    for (const d of devs) for (const a of d.monitor.demandasAtribuidas) {
+      const x = (atribuicoes[a.chave] = atribuicoes[a.chave] || { chave: a.chave, rotulo: a.rotulo, desenvolvedores: [] });
+      if (!x.desenvolvedores.includes(d.apelido)) x.desenvolvedores.push(d.apelido);
+    }
+    const conflitos = Object.values(atribuicoes).filter((x) => x.desenvolvedores.length > 1);
+    for (const d of devs) for (const a of d.monitor.demandasAtribuidas) a.tambemCom = atribuicoes[a.chave].desenvolvedores.filter((x) => x !== d.apelido);
+    resumoGeral.situacoes = resumoGeral.quadro;
+    resumoGeral.alertas = devs.filter((d) => d.monitor.alerta).map((d) => d.apelido);
+    resumoGeral.conflitos = conflitos.length;
+    resumoGeral.sessoes = { abertas: devs.filter((d) => d.monitor.sessaoAberta).map((d) => d.apelido), invalidas: agrup.invalidos.length, ignoradas: agrup.ignorados.length };
     const fontes = Array.isArray(E.fontes) ? E.fontes : [];
-    return { geradoEm: new Date(agora).toISOString(), limiarH, desenvolvedores: devs, resumo: resumoGeral, demandas, fontes };
+    return { geradoEm: new Date(agora).toISOString(), limiarH, alertaMin, desenvolvedores: devs, resumo: resumoGeral, demandas, fontes, atribuicoes, conflitos,
+      sessoesRejeitadas: [...agrup.invalidos.map((x) => ({ motivo: x.erros.join("; ") })), ...agrup.ignorados.map((x) => ({ motivo: x.motivo }))] };
   }
 
-  return { montar, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS };
+  /** procura quem já está com uma demanda/tarefa/ordem: "20", "Demanda nº 20", "TSK-…", "ORD-…" → [apelidos] */
+  function jaAtribuida(painel, ref) {
+    const r = String(ref == null ? "" : ref).trim(); if (!r || !painel || !painel.atribuicoes) return [];
+    const n = demandaCitada(r);   // "Demanda nº 20" → 20; "20" sozinho cai em "demanda:20" logo abaixo
+    const chaves = n ? ["demanda:" + n] : ["tarefa:" + r, "ordem:" + r, "demanda:" + r.toLowerCase()];
+    return [...new Set(chaves.flatMap((k) => (painel.atribuicoes[k] ? painel.atribuicoes[k].desenvolvedores : [])))];
+  }
+
+  /** resumo estruturado para a Joana: JSON estável (ACOMPANHAMENTO-RESUMO/1) + texto pronto para colar */
+  function resumoParaJoana(painel) {
+    const p = painel || {}; const devs = p.desenvolvedores || [];
+    const agora = ms(p.geradoEm) ?? Date.now();
+    const hh = (t) => (t ? quando(t) : null);
+    const lin = devs.map((d) => {
+      const m = d.monitor, s = m.situacao;
+      return { dev: d.apelido, especialidade: d.especialidadeCurta, situacao: s.chave, rotulo: s.rotulo, emoji: s.emoji, prova: s.provas[0] || null,
+        atividade: m.atual ? m.atual.texto : null, fonte: m.atual ? m.atual.fonte : null, demanda: m.atual && m.atual.demanda != null ? m.atual.demanda : null, ordem: m.atual ? m.atual.ordem || null : null,
+        inicio: m.inicio, ultimaAtualizacao: m.ultimaAtualizacao ? m.ultimaAtualizacao.em : null, fonteUltimaAtualizacao: m.ultimaAtualizacao ? m.ultimaAtualizacao.fonte : null,
+        tempoExecucaoMin: m.tempoExecucao ? Math.floor(m.tempoExecucao.ms / 60000) : null,
+        ultimaEntrega: m.ultimaEntrega ? { em: m.ultimaEntrega.em, fonte: m.ultimaEntrega.fonte, tipo: m.ultimaEntrega.tipo, texto: m.ultimaEntrega.texto, entrega: m.ultimaEntrega.entrega || null } : null,
+        motivo: m.motivo ? { tipo: m.motivo.tipo, texto: m.motivo.texto, fonte: m.motivo.fonte } : null,
+        alerta: m.alerta ? m.alerta.texto : null,
+        demandasAtribuidas: m.demandasAtribuidas.map((a) => ({ rotulo: a.rotulo, tambemCom: a.tambemCom || [] })) };
+    });
+    const cont = Object.fromEntries(SITUACOES.map((x) => [x.chave, lin.filter((l) => l.situacao === x.chave).map((l) => l.dev)]));
+    const out = { formato: "ACOMPANHAMENTO-RESUMO/1", geradoEm: p.geradoEm, situacoes: cont, alertas: lin.filter((l) => l.alerta).map((l) => ({ dev: l.dev, texto: l.alerta })),
+      conflitos: (p.conflitos || []).map((c) => ({ rotulo: c.rotulo, desenvolvedores: c.desenvolvedores })), desenvolvedores: lin,
+      regra: "Ausência de commits ou de atualização nunca indica parado nem disponível; disponível só quando uma fonte afirma." };
+    const t = [];
+    t.push("ACOMPANHAMENTO D1–D8 — " + hh(p.geradoEm) + " (horário da Bahia)");
+    t.push(SITUACOES.map((x) => x.emoji + " " + x.curto + ": " + (cont[x.chave].length ? cont[x.chave].join(", ") : "—")).join(" · "));
+    for (const l of lin) {
+      t.push("");
+      t.push(l.emoji + " " + l.dev + " — " + l.rotulo + (l.alerta ? " ⚠" : ""));
+      if (l.atividade) t.push("   Atividade: " + l.atividade + (l.demanda != null ? " (Demanda " + l.demanda + ")" : "") + " · " + l.fonte);
+      if (l.inicio) t.push("   Início: " + hh(l.inicio) + " · em execução há " + duracao(l.tempoExecucaoMin * 60000));
+      t.push("   Última atualização: " + (l.ultimaAtualizacao ? hh(l.ultimaAtualizacao) + " · " + l.fonteUltimaAtualizacao + " (há " + duracao(agora - ms(l.ultimaAtualizacao)) + ")" : "sem registro nas fontes lidas"));
+      if (l.motivo) t.push("   Motivo: " + l.motivo.texto + " · " + l.motivo.fonte);
+      t.push("   Última entrega: " + (l.ultimaEntrega ? hh(l.ultimaEntrega.em) + " · " + l.ultimaEntrega.texto + " · " + l.ultimaEntrega.fonte + (l.ultimaEntrega.tipo === "envio" ? " (envio, não conclusão)" : "") : "nenhuma registrada"));
+      if (l.demandasAtribuidas.length) t.push("   Atribuídas: " + l.demandasAtribuidas.map((a) => a.rotulo + (a.tambemCom.length ? " (também com " + a.tambemCom.join(", ") + ")" : "")).join("; "));
+      if (l.alerta) t.push("   ⚠ " + l.alerta + " — conferir; não indica parado.");
+      if (l.prova) t.push("   Base: " + l.prova);
+    }
+    if (out.conflitos.length) { t.push(""); t.push("Demandas com mais de um desenvolvedor: " + out.conflitos.map((c) => c.rotulo + " (" + c.desenvolvedores.join(", ") + ")").join("; ")); }
+    t.push(""); t.push(out.regra);
+    out.texto = t.join("\n");
+    return out;
+  }
+
+  return { montar, resumoParaJoana, jaAtribuida, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS, SITUACOES };
 });
