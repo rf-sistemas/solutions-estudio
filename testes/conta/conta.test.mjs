@@ -12,7 +12,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT || ["/opt/npm-tools/nod
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const SDK_JS = process.env.SDK_JS; if (!SDK_JS || !existsSync(SDK_JS)) throw new Error("defina SDK_JS");
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css" };
 let srv, BASE, browser;
 
 // ---------- Supabase Auth simulado (contas de teste) ----------

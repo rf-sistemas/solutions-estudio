@@ -13,7 +13,7 @@ const RAIZ = new URL("../../", import.meta.url).pathname;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const { chromium } = await import(PW);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json" };
 const PC = { largura: 1440, altura: 900 }, TAB_H = { largura: 1280, altura: 800, toque: true }, TAB_V = { largura: 800, altura: 1280, toque: true };
 
 let srv, base, nav;

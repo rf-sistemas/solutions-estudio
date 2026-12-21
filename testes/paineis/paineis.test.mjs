@@ -15,7 +15,7 @@ const RAIZ = new URL("../../", import.meta.url).pathname;
 const PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const { chromium } = await import(PW);
 const CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".css": "text/css" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css" };
 
 let srv, base, nav;
 const semPaineis = () => readFileSync(join(RAIZ, "index.html"), "utf8").split("\n").filter((l) => !/estudio-paineis\.(css|js)"|EstudioPaineis\.iniciar/.test(l)).join("\n");

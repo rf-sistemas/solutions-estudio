@@ -13,5 +13,5 @@ node --test $A/produtividade.test.cjs > "$S/d6-produtividade.txt" 2>&1
 node $A/produtividade-e2e.mjs > "$S/d6-produtividade-e2e.txt" 2>&1; echo "saida: $?" >> "$S/d6-produtividade-e2e.txt"
 node --test $A/correcoes-4761702.test.cjs > "$S/d6-correcoes.txt" 2>&1
 node $A/correcoes-4761702-e2e.mjs > "$S/d6-correcoes-e2e.txt" 2>&1; echo "saida: $?" >> "$S/d6-correcoes-e2e.txt"
-node --test --test-concurrency=1 $A/produtividade-sol.test.mjs > "$S/d6-produtividade-sol.txt" 2>&1
+NODE_OPTIONS="--import=$PWD/testes/etapa7/mime-mjs.mjs" node --test --test-concurrency=1 $A/produtividade-sol.test.mjs > "$S/d6-produtividade-sol.txt" 2>&1
 grep -HE "^# (pass|fail) |^saida: " "$S"/*.txt

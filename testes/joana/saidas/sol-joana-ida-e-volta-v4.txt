@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)
+ok 1 - J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)
+  ---
+  duration_ms: 1406.154303
+  type: 'test'
+  ...
+# Subtest: J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM
+ok 2 - J-01 desligado (padrão do ramo): a SOL faz o que a v14 publicada faz; nenhuma bolha da Joana, nenhum DEM
+  ---
+  duration_ms: 1799.024028
+  type: 'test'
+  ...
+# Subtest: J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o Motor não é chamado
+ok 3 - J-02 IDA: escolhendo Joana, o pedido vira demanda DEM pela rota do D4; o Motor não é chamado
+  ---
+  duration_ms: 600.573898
+  type: 'test'
+  ...
+# Subtest: J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder
+ok 4 - J-03 lado da Joana: a caixa do conector (estudio_caixa do D4) mostra o pedido e a resposta entra por estudio_responder
+  ---
+  duration_ms: 91.968463
+  type: 'test'
+  ...
+# Subtest: J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não vai ao Motor nem à caixa de texto
+ok 5 - J-04 VOLTA: a resposta aparece na conversa como bolha JOANA · DEM; não vai ao Motor nem à caixa de texto
+  ---
+  duration_ms: 1354.199415
+  type: 'test'
+  ...
+# Subtest: J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta UMA vez
+ok 6 - J-05 sem duplicar: reabrir o projeto e buscar de novo mostram a resposta UMA vez
+  ---
+  duration_ms: 1173.845937
+  type: 'test'
+  ...
+# Subtest: J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)
+ok 7 - J-06 outra pessoa do projeto (Bruno, cadastrado) não vê a conversa de quem pediu (rota do D4: só o solicitante)
+  ---
+  duration_ms: 1156.826824
+  type: 'test'
+  ...
+# Subtest: J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
+ok 8 - J-07 Motor escolhido sem protocolo autorizado: bloqueado pelo D4, nada sai
+  ---
+  duration_ms: 1327.659948
+  type: 'test'
+  ...
+# Subtest: J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana
+ok 9 - J-08 Sair apaga o que o canal guardou no aparelho (sol_joana:) e o que a aba viu da Joana
+  ---
+  duration_ms: 579.07968
+  type: 'test'
+  ...
+# Subtest: J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa
+ok 10 - J-09 v4 (B-1): pessoa SEM cadastro assinado não conversa — nada é gravado e o texto volta para a caixa
+  ---
+  duration_ms: 1723.430095
+  type: 'test'
+  ...
+# Subtest: J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)
+ok 11 - J-10 anexo pela conversa: os bytes chegam com o mesmo SHA-256 e a Joana vê o anexo no pedido (estudio_pedido)
+  ---
+  duration_ms: 909.924832
+  type: 'test'
+  ...
+# Subtest: J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal
+ok 12 - J-11 teste só com quem está em data-pessoas: Carla (cadastrada no D4, fora da lista) usa a SOL como na v14 — Automático vai ao Motor, Joana desligada, nada no canal
+  ---
+  duration_ms: 1315.042075
+  type: 'test'
+  ...
+# Subtest: J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado
+ok 13 - J-13 CV-1 (D8 3589450): pedido aceito pela Joana (DEM) confirma o rascunho do D6 como o aceite do Motor; o que não estava na caixa fica guardado
+  ---
+  duration_ms: 1076.476609
+  type: 'test'
+  ...
+# Subtest: J-12 como vai ao ar: encaixe LIGADO (data-ligado="1") e só para renato.couto
+ok 14 - J-12 como vai ao ar: encaixe LIGADO (data-ligado="1") e só para renato.couto
+  ---
+  duration_ms: 1.088195
+  type: 'test'
+  ...
+# Subtest: J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal
+ok 15 - J-14 index.html como publicado: quem não é renato.couto (Ana, cadastrada no D4) usa a SOL como na v15 — Joana desligada, Automático vai ao Motor, nada no canal
+  ---
+  duration_ms: 1311.976491
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16012.542961
