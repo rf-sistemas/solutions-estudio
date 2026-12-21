@@ -1,0 +1,182 @@
+{
+  "E-00": {
+    "mensagem": {
+      "seq": 1,
+      "protocolo": "DEM-20261221-DCVTCV48",
+      "tipo": "pedido",
+      "s": null,
+      "dono": "00000000-0000-4000-a000-00000000a001",
+      "anexos": [
+        "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+      ]
+    }
+  },
+  "E-01": {
+    "aviso": "Sem conexão agora: o pedido ficou guardado e será reenviado. sem conexão: Failed to fetch O anexo (tela-e01.png) só fica nesta página: se ela for fechada ou atualizada antes de a rede voltar, será preciso anexar de novo.",
+    "guardado": [
+      {
+        "chave": "sol-c286ecfe795b6b01b7534d54",
+        "projeto": "teste",
+        "pessoa": "00000000-0000-4000-a000-00000000a001",
+        "texto": "Joana, segue a tela com o erro (E-01, MXXTH3E0ZD3).",
+        "em": "2026-12-21T21:58:37.505Z",
+        "anexos": [
+          {
+            "nome": "tela-e01.png",
+            "tipo": "image/png",
+            "tamanho": 79,
+            "sha256": "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+          }
+        ]
+      }
+    ],
+    "servidor": [
+      {
+        "seq": 3,
+        "protocolo": "DEM-20261221-3DHAHN81",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+        ]
+      }
+    ]
+  },
+  "E-02": {
+    "a": [
+      {
+        "seq": 5,
+        "protocolo": "DEM-20261221-GQRS8CRF",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+        ]
+      }
+    ],
+    "b": [
+      {
+        "seq": 6,
+        "protocolo": "DEM-20261221-GQRS8CRF",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "2a51465d08d82fa04bfa59ae32799ad9660e5ec0c96bdb405248ee46f5674186"
+        ]
+      }
+    ],
+    "anexos_subidos_antes_da_queda": 3
+  },
+  "E-03": {
+    "texto_puro": [
+      {
+        "seq": 8,
+        "protocolo": "DEM-20261221-KME2P3C9",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": []
+      }
+    ],
+    "aviso_fixo": "Mensagem não enviada: falta anexar de novo “tela-e03.png”. Texto: “Joana, com imagem antes de fechar (E-03, MXXTHXA2PZ3).”. Por privacidade a imagem não fica guardada no aparelho: anexe o mesmo arquivo e toque em Enviar com o mesmo texto. Descartar",
+    "retomar": {
+      "chave": "sol-fec488b3115979ed38b440f4",
+      "texto": "Joana, com imagem antes de fechar (E-03, MXXTHXA2PZ3).",
+      "ok": false,
+      "codigo": 428,
+      "guardado": true,
+      "precisa_anexar": true,
+      "faltam": [
+        "tela-e03.png"
+      ],
+      "motivo": "Não enviada: falta anexar de novo “tela-e03.png”. Por privacidade a imagem não fica guardada no aparelho; anexe o mesmo arquivo e toque em Enviar com o mesmo texto."
+    },
+    "com_imagem": [
+      {
+        "seq": 9,
+        "protocolo": "DEM-20261221-KME2P3C9",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+        ]
+      }
+    ]
+  },
+  "E-04": {
+    "servidor": [
+      {
+        "seq": 11,
+        "protocolo": "DEM-20261221-B17NN832",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "2a51465d08d82fa04bfa59ae32799ad9660e5ec0c96bdb405248ee46f5674186"
+        ]
+      }
+    ]
+  },
+  "E-05": {
+    "servidor": [
+      {
+        "seq": 13,
+        "protocolo": "DEM-20261221-FN5AY98D",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": []
+      },
+      {
+        "seq": 14,
+        "protocolo": "DEM-20261221-FN5AY98D",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "2a51465d08d82fa04bfa59ae32799ad9660e5ec0c96bdb405248ee46f5674186"
+        ]
+      },
+      {
+        "seq": 15,
+        "protocolo": "DEM-20261221-FN5AY98D",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": []
+      }
+    ]
+  },
+  "E-06": {
+    "texto_da_ana": [
+      {
+        "seq": 17,
+        "protocolo": "DEM-20261221-WZQ6YQTZ",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": []
+      }
+    ],
+    "bruno_retomar": []
+  },
+  "E-07": {
+    "servidor": [
+      {
+        "seq": 19,
+        "protocolo": "DEM-20261221-RMWQ0BH2",
+        "tipo": "mensagem_solicitante",
+        "s": null,
+        "dono": "00000000-0000-4000-a000-00000000a001",
+        "anexos": [
+          "05b69e300c068a406d53686637ab012bb6523bb2b69e0579d0b247019b50cac3"
+        ]
+      }
+    ],
+    "chamadas_post": 34
+  }
+}

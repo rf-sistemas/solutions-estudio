@@ -2,7 +2,7 @@
 # D8 · integração D1 × D4 × D7 em LABORATÓRIO. Monta os worktrees dos commits conferidos, o Postgres 16 DESCARTÁVEL (bin/banco-integrado.sh)
 # e roda teste/integrado.test.mjs. Nada sai da máquina; nada é implantado; dados fictícios; o modelo da Joana integral é SIMULADO.
 # Uso (da raiz do solutions-estudio): bash estudio-integrado/canal-d4/integracao-d1d4d7/bin/rodar-integrado.sh [saida-dir]
-# Variáveis: D4_PAGINA=v4|v54 (arquivos do D4 que a página carrega: os do ramo do D7 ou os do D4 v5.4); T_REPO (clone do solutions-tests)
+# Variáveis: D8_TESTE=integrado|anexos-c7 (arquivo de teste); D8_ENCAIXE=novo (encaixe deste ramo); D4_PAGINA=v4|v54 (arquivos do D4 que a página carrega: os do ramo do D7 ou os do D4 v5.4); T_REPO (clone do solutions-tests)
 set -euo pipefail
 I=$(cd "$(dirname "$0")/.." && pwd); RAIZ=$(cd "$I/../../.." && pwd); SAIDA=${1:-$RAIZ/estudio-integrado/saidas/integracao-d1d4d7}
 D1C=${D1C:-ebefe36}; D4C=${D4C:-c7ad67c}; D7C=${D7C:-ee266bf}; TC=${TC:-9861c06}; T_REPO=${T_REPO:-$(cd "$RAIZ/../solutions-tests" 2>/dev/null && pwd)}
@@ -25,5 +25,5 @@ if $PSQL -d int_ordem -q -v ON_ERROR_STOP=1 -1 -f "$D4_WT/joana-estudio-d4/sql/d
 else echo "FALHA D4 v5.4 reaplicado depois da Joana integral: $(grep -v NOTICE "$TMPPG/ordem.log" | head -3 | tr '\n' ' ')" >> "$SAIDA_BANCO"; fi
 export PG_MODULO=$TMPPG/npm/package.json PGSOCK=$TMPPG PGPORT=$PORTA PGUSER=postgres D4_DB=$INT_DB D4_PSQL="$PSQL"
 cd "$RAIZ"; set +e
-node --no-warnings --test --test-concurrency=1 --test-reporter=spec ${D8_FILTRO:+--test-name-pattern="$D8_FILTRO"} "$I/teste/integrado.test.mjs" > "$SAIDA/testes-${D4_PAGINA:-v4}.txt" 2>&1; rc=$?
-grep -E "^(✔|✖)|^ℹ (pass|fail)" "$SAIDA/testes-${D4_PAGINA:-v4}.txt"; exit $rc
+node --no-warnings --test --test-concurrency=1 --test-reporter=spec ${D8_FILTRO:+--test-name-pattern="$D8_FILTRO"} "$I/teste/${D8_TESTE:-integrado}.test.mjs" > "$SAIDA/testes-${D8_TESTE:+$D8_TESTE-}${D4_PAGINA:-v4}.txt" 2>&1; rc=$?
+grep -E "^(✔|✖)|^ℹ (pass|fail)" "$SAIDA/testes-${D8_TESTE:+$D8_TESTE-}${D4_PAGINA:-v4}.txt"; exit $rc

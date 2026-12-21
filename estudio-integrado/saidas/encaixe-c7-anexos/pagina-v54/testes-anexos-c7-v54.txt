@@ -1,0 +1,16 @@
+✔ E-00 base: com rede, texto + imagem chegam juntos (a mensagem tem o anexo com o mesmo SHA-256) e nada fica guardado (1652.980386ms)
+✔ E-01 queda de internet DURANTE o envio de imagem: nada chega sem o anexo; aviso claro; quando a rede volta, texto + imagem chegam UMA vez (4938.638907ms)
+✔ E-02 queda DEPOIS de subir o anexo e ANTES do texto: a mensagem não é dada como enviada; o reenvio leva texto + anexo, uma vez — também quando o servidor gravou e a resposta se perdeu (33703.622624ms)
+✔ E-03 FECHAR e REABRIR o navegador: o texto puro volta sozinho; a mensagem com imagem NÃO vai sem a imagem — aviso fixo pede para anexar de novo; anexado o mesmo arquivo, chega uma vez (9313.441844ms)
+✔ E-04 ATUALIZAÇÃO da página durante o envio: a imagem estava subindo; depois de atualizar, nada vai sem ela; aviso pede o arquivo; outro arquivo com o mesmo texto substitui (não ficam dois) (6926.245839ms)
+✔ E-05 volta da conexão com VÁRIAS mensagens pendentes (texto, texto + imagem, texto): todas chegam, cada uma uma vez, na ordem, a do meio com a imagem (5101.840773ms)
+✔ E-06 TROCA DE USUÁRIO no mesmo aparelho: o Bruno não vê nem reenvia o que a Ana deixou guardado; nada sai com o login dele; a Ana, de volta, recebe o aviso do anexo e o texto dela segue com o login dela (13173.367329ms)
+✔ E-07 PREVENÇÃO DE DUPLICIDADE no reenvio: rede volta + vários avisos 'online' + a pessoa toca Enviar de novo ao mesmo tempo → uma mensagem, com a imagem (9162.606992ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84180.647535

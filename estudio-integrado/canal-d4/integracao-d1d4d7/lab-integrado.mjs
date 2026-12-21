@@ -124,7 +124,7 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
   const rota = (m, u, t, usr, rpc, arm) => rotaEstudioJoana(m, u, t, usr, rpc, arm, cadastro);
   const sessoesMap = new Map();
   const atenderRota = criarAnfitriao({ rota, sessoes: { async conferir(t) { return sessoesMap.get(t) || null; } }, rpc: b.rpcAsync, armazem: armazemMemoria(), origens: [ORIGEM] });
-  const chamadasRota = []; let rotaFora = false;
+  const chamadasRota = []; let rotaFora = false, regraRede = null;
   const PESSOAS = "ana.ficticia,bruno.ficticio,giane.ficticia";
   const TAG = 'data-pessoas="renato.couto" data-ligado="1"></script>';
   const srv = createServer((q, r) => {
@@ -142,8 +142,8 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
   const { chromium } = await import(PW); const nav = await chromium.launch({ executablePath: CHROME });
 
   const IDS = { ana: apoio.ANA, bruno: apoio.BRUNO, carla: apoio.CARLA }, USR = { ana: "ana.ficticia", bruno: "bruno.ficticio", carla: "carla.ficticia" };
-  async function pagina(u = "ana", { contexto } = {}) {
-    const ctx = contexto || await nav.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
+  async function pagina(u = "ana", { contexto, estado } = {}) {
+    const ctx = contexto || await nav.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block", ...(estado ? { storageState: estado } : {}) });
     const p = await ctx.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
     if (!contexto) await ctx.route((x) => !x.href.startsWith(base), async (rt) => {
       const q = rt.request(), url = new URL(q.url());
@@ -151,8 +151,14 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
       const m = /^\/functions\/v1\/estudio-joana(\/estudio\/v1\/.*)$/.exec(url.pathname);
       if (m) {
         if (rotaFora) return rt.abort("internetdisconnected");
+        // regra de falha por chamada (testes de queda): "abortar" (não chega ao servidor), "perder_resposta" (o servidor grava, a resposta
+        // não volta), { atrasar: ms } (chega depois)
+        const regra = regraRede ? regraRede({ u, metodo: q.method(), cam: m[1] }) : null;
+        if (regra === "abortar") { chamadasRota.push({ u, metodo: q.method(), cam: m[1], em: Date.now(), abortada: true }); return rt.abort("internetdisconnected"); }
+        if (regra && regra.atrasar) await new Promise((r) => setTimeout(r, regra.atrasar));
         chamadasRota.push({ u, metodo: q.method(), cam: m[1], em: Date.now() });
         const x = await atenderRota({ metodo: q.method(), url: m[1] + url.search, cabecalhos: { ...q.headers(), origin: ORIGEM }, corpo: q.postData() });
+        if (regra === "perder_resposta") return rt.abort("connectionreset").catch(() => {});
         return rt.fulfill({ status: x.status, headers: { ...x.cabecalhos, "access-control-allow-origin": "*" }, body: JSON.stringify(x.corpo) });
       }
       if (url.pathname === "/functions/v1/estudio-motor") return rt.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ pedido: null, mensagens: [], versoes: [] }) });
@@ -168,7 +174,7 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
     await p.waitForFunction(() => window.SolCanalJoana && SolCanalJoana.decidir({ ia: "auto", projeto: "teste", token: "x" }), null, { timeout: 20000 });
     await p.evaluate(RT_FALSO);
     const a = { page: p, uid: id }; assinantes.add(a);
-    return { p, ctx, erros, sair: async () => { assinantes.delete(a); if (!contexto) await ctx.close(); else await p.close(); } };
+    return { p, ctx, erros, u, sair: async () => { assinantes.delete(a); if (!contexto) await ctx.close(); else await p.close(); } };
   }
 
   // envio pela caixa da conversa (o caminho do toque em Enviar); devolve o protocolo e a seq DESTA mensagem
@@ -195,5 +201,5 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
 
   async function fechar() { clearInterval(rtLaco); await ocioso(); await nav.close(); srv.close(); await ouvinte.end(); await pool.end(); }
   return { b, apoio, sql, rpcServico, configurar, ligarIntegral, fx, executar, ocioso, pagina, enviar, eventos, seqDe, bolhas, esperarBolha, estadoCartao, registros, joana,
-    chamadasRota, rede: { fora: (v) => { rotaFora = v; } }, realtime: { parar: (v) => { rtParado = v; } }, fechar, d4Pagina };
+    chamadasRota, rede: { fora: (v) => { rotaFora = v; }, regra: (f) => { regraRede = f; } }, nav, base, realtime: { parar: (v) => { rtParado = v; } }, fechar, d4Pagina };
 }
