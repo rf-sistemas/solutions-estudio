@@ -9,7 +9,9 @@
 //  4. queda de conexão: nada depende de cursor local; o que não foi concluído volta quando a reserva vence; falha de rede é repetida com
 //     espera crescente e, se persistir, a rodada para SEM marcar nada (o item volta na próxima);
 //  5. um pedido não vira duas tarefas: o encaminhamento passa pela reserva do banco (pela ferramenta estudio_encaminhar do MCP);
-//  6. tempos: `tempos()` (chegada → entrega → resposta).
+//  6. tempos: `tempos()` (chegada → entrega → confirmação → resposta).
+//  v5.3: CONFIRMAÇÃO TÉCNICA de recebimento ("recebemos sua mensagem") antes de decidir, separada da resposta definitiva da Joana:
+//     uma por mensagem (o banco devolve a mesma na reentrega); não conta como resposta nem muda a situação (`confirmar: false` desliga).
 //
 // rpc(op, p) = a porta public.estudio_joana com o service_role, no servidor do D1. `loginMcp` = uuid do login da Joana (papel 'joana').
 
@@ -27,7 +29,7 @@ export function comRepeticao(rpc, { tentativas = 4, base_ms = 250 } = {}) {
   };
 }
 
-export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", limite = 10, reserva_s = 300, decidir, tentativas = 4, base_ms = 250, registrar = () => {} }) {
+export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", limite = 10, reserva_s = 300, decidir, confirmar = true, tentativas = 4, base_ms = 250, registrar = () => {} }) {
   if (typeof rpc !== "function" || typeof decidir !== "function") throw new Error("rpc e decidir são obrigatórios");
   if (!/^[0-9a-f-]{36}$/.test(String(loginMcp || ""))) throw new Error("loginMcp (uuid do login da Joana) obrigatório");
   const chamar = comRepeticao(rpc, { tentativas, base_ms });
@@ -39,7 +41,7 @@ export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", l
 
   /** uma rodada: pega os próximos itens, decide cada um e grava a resposta/tratamento. Devolve o resumo da rodada. */
   async function rodada() {
-    const resumo = { entregues: 0, respondidas: 0, ja_respondidas: 0, tratadas: 0, adiadas: 0, falhas: [] };
+    const resumo = { entregues: 0, confirmadas: 0, respondidas: 0, ja_respondidas: 0, tratadas: 0, adiadas: 0, falhas: [] };
     let caixa;
     try { caixa = await banco("recebimento_proximos", { consumidor, limite, reserva_s }); }
     catch (e) { resumo.falhas.push({ etapa: "caixa", erro: String(e?.message || e) }); return resumo; }   // queda: nada foi marcado
@@ -47,6 +49,12 @@ export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", l
     if (caixa.contrato !== CONTRATO_RECEBIMENTO) { resumo.falhas.push({ etapa: "caixa", erro: "banco fora do contrato " + CONTRATO_RECEBIMENTO }); return resumo; }
     for (const item of caixa.itens) {
       resumo.entregues++;
+      if (confirmar && item.exige === "resposta" && !item.confirmado_em) {
+        // v5.3: a confirmação técnica sai antes da decisão; se falhar, a decisão segue e a confirmação volta na reentrega
+        try { const c = await banco("recebimento_confirmar", { evento: item.evento }); if (c.status === 201) resumo.confirmadas++;
+          else if (c.status !== 200) resumo.falhas.push({ etapa: "confirmar", evento: item.evento, status: c.status }); }
+        catch (e) { resumo.falhas.push({ etapa: "confirmar", evento: item.evento, erro: String(e?.message || e) }); }
+      }
       try {
         const d = await decidir(item);   // { responder: "texto" } | { tratar: "motivo", tarefa? } | null (deixa a reserva vencer)
         if (!d) { resumo.adiadas++; continue; }
@@ -71,6 +79,7 @@ export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", l
   }
   return {
     rodada,
+    consumidor,
     situacao: (protocolo) => banco("recebimento_situacao", protocolo ? { protocolo } : {}),
     tempos: (filtro = {}) => banco("recebimento_tempos", filtro),
   };

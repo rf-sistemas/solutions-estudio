@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda 20 · v5.2 (recebimento automático; base v5.1) — confere o pacote da 1ª utilização sem rede e sem alterar nada. Uso (da raiz do repositório):
+# D4 · Demanda 20 · v5.3 (integração ao recebimento v0.2 do D1; base v5.2) — confere o pacote da 1ª utilização sem rede e sem alterar nada. Uso (da raiz do repositório):
 #   bash joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"

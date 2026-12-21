@@ -242,7 +242,8 @@ test("V03 volta v5.1 → v4 sem perder dado: a porta volta a ser a da v4 (byte a
   psql(`-d ${db} -q -1 -v ON_ERROR_STOP=1 -f -`, volta);
   assert.deepEqual(b.rpc("versao"), { status: 200, contrato: "estudio_joana/4" });
   assert.equal(foto(b), antes); assert.equal(b.run("select count(*) from estudio_joana.aprovacoes_visuais", false), nAp);
-  assert.equal(b.run("select count(*) from pg_proc where pronamespace = 'estudio_joana'::regnamespace and proname in ('guarda_maestro_visual','_revisor_valido','_cadeia_aprovacoes','_login_joana','_comentario_da_joana','_recebimento_evento','_recebimento_protegido','_item_recebimento','_tipo_entrada')", false), "0");
+  assert.equal(b.run("select count(*) from pg_proc where pronamespace = 'estudio_joana'::regnamespace and proname in ('guarda_maestro_visual','_revisor_valido','_cadeia_aprovacoes','_login_joana','_comentario_da_joana','_recebimento_evento','_recebimento_protegido','_item_recebimento','_tipo_entrada','_confirmar_recebimento','_confirmar_pelos_eventos')", false), "0");
+  assert.equal(b.run("select count(*) from pg_proc where proname = 'estudio_joana_monitor'", false), "0");
   assert.equal(b.run("select md5(prosrc) from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure", false),
     novoBanco("v4puro", SQL_V4, { fixture: false }).b.run("select md5(prosrc) from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure", false));
   assert.equal(reg(b).status, 201);                                                                       // a v4 segue atendendo

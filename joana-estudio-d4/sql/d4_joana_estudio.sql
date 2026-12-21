@@ -1,4 +1,4 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.2 (etapa 8 + recebimento automático), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.3 (etapa 8 + recebimento automático v0.2 do D1 + monitor), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
 -- v5.2 (recebimento automático, estudio_joana.recebimento/1): caixa por mensagem (sem cursor), reserva do recebedor, reentrega depois de
 --   queda, resposta ligada à mensagem (responde_a: reentrega não duplica), situação recebida/respondida/pendente, tempos, reserva do
@@ -89,7 +89,7 @@ create table if not exists estudio_joana.eventos (
   protocolo text not null references estudio_joana.pedidos(protocolo),
   tipo text not null check (tipo in ('pedido','mensagem_solicitante','resposta_joana','encaminhado','andamento','entrega','impedimento',
                                      'correcao_solicitada','motor_autorizado','motor_uso','motor_revogado','motor_recusado','vinculo_recusado',
-                                     'revisao','aprovado','aprovacao_visual')),
+                                     'revisao','aprovado','aprovacao_visual','recebimento_confirmado')),
   autor text not null check (autor in ('solicitante','joana','maestro','revisor','renato','sistema','servidor')),
   por text not null,
   texto text check (length(texto) <= 4000),
@@ -102,7 +102,8 @@ create index if not exists eventos_protocolo on estudio_joana.eventos (protocolo
 -- v5: sobre um banco com a v4 já aplicada, os dois checks ganham o tipo aprovacao_visual e o autor servidor
 alter table estudio_joana.eventos drop constraint if exists eventos_tipo_check, drop constraint if exists eventos_autor_check;
 alter table estudio_joana.eventos add constraint eventos_tipo_check check (tipo in ('pedido','mensagem_solicitante','resposta_joana','encaminhado','andamento',
-  'entrega','impedimento','correcao_solicitada','motor_autorizado','motor_uso','motor_revogado','motor_recusado','vinculo_recusado','revisao','aprovado','aprovacao_visual')),
+  'entrega','impedimento','correcao_solicitada','motor_autorizado','motor_uso','motor_revogado','motor_recusado','vinculo_recusado','revisao','aprovado','aprovacao_visual',
+  'recebimento_confirmado')),
   add constraint eventos_autor_check check (autor in ('solicitante','joana','maestro','revisor','renato','sistema','servidor'));
 
 create table if not exists estudio_joana.encaminhamentos (
@@ -252,6 +253,10 @@ create table if not exists estudio_joana.reservas_encaminhamento (
   protocolo text primary key references estudio_joana.pedidos(protocolo),
   chave text not null check (chave ~ '^[a-z0-9-]{8,64}$'),
   em timestamptz not null default clock_timestamp());
+
+-- v5.3 · confirmação TÉCNICA de recebimento (separada da resposta da Joana): uma por mensagem, nunca duas (reentrega não repete)
+alter table estudio_joana.recebimento add column if not exists confirmado_em timestamptz,
+  add column if not exists confirmacao bigint references estudio_joana.eventos(seq);
 
 -- A-16: marcas d'água da sincronização incremental (com sobreposição de 10 min; tudo é idempotente pela fonte)
 create table if not exists estudio_joana.marcas (chave text primary key, valor timestamptz not null);
@@ -543,9 +548,12 @@ begin
      or new.entregas < old.entregas then raise exception 'recebimento: campo de origem não muda (evento %)', old.evento; end if;
   if old.situacao <> 'pendente' and (new.situacao <> old.situacao or new.resposta is distinct from old.resposta or new.respondido_em is distinct from old.respondido_em
      or new.tratado_em is distinct from old.tratado_em) then raise exception 'recebimento: % não reabre (evento %)', old.situacao, old.evento; end if;
+  if old.confirmado_em is not null and (new.confirmado_em is distinct from old.confirmado_em or new.confirmacao is distinct from old.confirmacao) then
+    raise exception 'recebimento: a confirmação de recebimento não muda (evento %)', old.evento; end if;
   return new;
 end $$;
 drop trigger if exists recebimento_protegido on estudio_joana.recebimento;
+
 create trigger recebimento_protegido before update or delete on estudio_joana.recebimento for each row execute function estudio_joana._recebimento_protegido();
 -- carga inicial (sobre a v4/v5.1 já com dados): mensagem já seguida de resposta = respondida; aviso antigo = tratado (anterior ao
 -- recebimento/1); mensagem antiga SEM resposta fica pendente (é exatamente o que a Joana ainda deve)
@@ -565,7 +573,7 @@ create or replace function estudio_joana._item_recebimento(rc estudio_joana.rece
 language sql stable security definer set search_path = estudio_joana, public, pg_temp as $$
   select jsonb_build_object('evento', rc.evento, 'protocolo', rc.protocolo, 'tipo', rc.tipo, 'exige', case when rc.exige_resposta then 'resposta' else 'tratamento' end,
     'situacao', case when rc.situacao = 'pendente' and rc.entregas > 0 then 'recebida' else rc.situacao end, 'entregas', rc.entregas, 'reentrega', rc.entregas > 1,
-    'disponivel_em', rc.disponivel_em, 'primeira_entrega', rc.primeira_entrega, 'reservado_ate', rc.reservado_ate,
+    'disponivel_em', rc.disponivel_em, 'primeira_entrega', rc.primeira_entrega, 'reservado_ate', rc.reservado_ate, 'confirmado_em', rc.confirmado_em,
     'idem_resposta', 'jna-' || left(estudio_joana._sha('estudio_joana.recebimento/1 resposta ' || rc.evento), 24),
     'mensagem', (select estudio_joana._para_tela(e) from estudio_joana.eventos e where e.seq = rc.evento),
     'pedido', (select jsonb_strip_nulls(jsonb_build_object('projeto', x.projeto, 'demanda', x.demanda, 'solicitante_nome', x.solicitante_nome,
@@ -575,6 +583,44 @@ language sql stable security definer set search_path = estudio_joana, public, pg
     'contexto', (select coalesce(jsonb_agg(estudio_joana._para_tela(z) order by z.seq), '[]'::jsonb)
                    from (select * from estudio_joana.eventos e where e.protocolo = rc.protocolo and e.seq <= greatest(rc.evento, coalesce(rc.resposta, 0))
                          order by e.seq desc limit 30) z)) $$;
+
+-- v5.3 · confirmação TÉCNICA de uma mensagem (linha já travada por quem chama). Uma só por mensagem: a fonte do evento é única e a linha
+-- guarda a confirmação; não muda a situação nem conta como resposta. Resposta já dada = dispensada (nada é gravado).
+create or replace function estudio_joana._confirmar_recebimento(rc estudio_joana.recebimento, p_quando timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare x jsonb;
+begin
+  if not rc.exige_resposta then return jsonb_build_object('status', 422, 'erro', 'é um aviso interno: não há o que confirmar ao solicitante'); end if;
+  if rc.confirmado_em is not null then
+    return jsonb_build_object('status', 200, 'ja_confirmado', true, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em); end if;
+  if rc.situacao <> 'pendente' then return jsonb_build_object('status', 200, 'dispensada', true, 'evento', rc.evento, 'situacao', rc.situacao); end if;
+  x := estudio_joana._evento(rc.protocolo, 'recebimento_confirmado', 'sistema', 'estudio',
+         'Recebemos sua mensagem. A Joana vai responder em seguida.', jsonb_build_object('mensagem', rc.evento), 'recebimento_confirmado:' || rc.evento, p_quando);
+  update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao = (x->>'seq')::bigint where evento = rc.evento returning * into rc;
+  return jsonb_build_object('status', 201, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em);
+end $$;
+
+-- v5.3 · a confirmação técnica vem do RECEBIMENTO AUTOMÁTICO v0.2 do D1 (prova_eventos, f3e6a01), SÓ LENDO as tabelas dele: quando um
+-- evento solutions.estudio.mensagem desta mensagem foi ENTREGUE (HTTP 2xx no callback da Joana), a mensagem ganha a confirmação técnica
+-- com a hora da entrega. Reentrega, nova tentativa ou duas assinaturas = a mesma confirmação (uma por mensagem). Sem o v0.2 no banco, nada.
+create or replace function estudio_joana._confirmar_pelos_eventos(p_protocolo text default null) returns int
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare r record; rc estudio_joana.recebimento; n int := 0;
+begin
+  if to_regclass('prova_eventos.envios') is null or to_regclass('prova_eventos.assinaturas') is null then return 0; end if;
+  for r in execute $q$
+    select rc0.evento, min(v.entregue_em) quando from estudio_joana.recebimento rc0
+      join prova_eventos.envios v on v.event_id like 'evt_est_%' and v.entregue_em is not null
+       and (v.corpo::jsonb #>> '{data,protocolo}') = rc0.protocolo and (v.corpo::jsonb #>> '{data,seq}') = rc0.evento::text
+      join prova_eventos.assinaturas s on s.id = v.assinatura and s.nome = 'solutions.estudio.mensagem'
+     where rc0.situacao = 'pendente' and rc0.exige_resposta and rc0.confirmado_em is null and ($1 is null or rc0.protocolo = $1)
+     group by rc0.evento order by rc0.evento$q$ using p_protocolo loop
+    select * into rc from estudio_joana.recebimento where evento = r.evento and confirmado_em is null and situacao = 'pendente' for update skip locked;
+    if rc.evento is not null then perform estudio_joana._confirmar_recebimento(rc, r.quando); n := n + 1; end if;
+    rc := null;
+  end loop;
+  return n;
+end $$;
 
 -- traz para o pedido o que aconteceu fora; idempotente pela fonte; a hora de origem vem da origem
 create or replace function estudio_joana._sincronizar(p_protocolo text) returns int
@@ -625,7 +671,13 @@ begin
             order by a.id loop
     ent := null; par := null;
     if r.otipo = 'executar' then
-      if r.fase = 'conclusao' then ent := substring(coalesce(r.detalhe, '') from '(?n)^ENTREGA: repo=[^ \t]+ ramo=[^ \t]+ commit=([0-9a-f]{40})[ \t]*$'); end if;
+      -- v5.3: a forma é a da trava original do D1 (63a50e3, pts_hml.d1_entrega_motivo) e do leitor do laço (lerEntrega): espaços e tabs
+      -- entre os campos, repo dono/nome, sha de 40 minúsculos; vale a ÚLTIMA linha. Antes (v5.2) só a forma exata: a entrega aceita pela
+      -- trava do D1 com espaço a mais virava "andamento" para o solicitante. O \r final cobre a conclusão em CRLF: a trava do D1 parte as
+      -- linhas em \r?\n e aceita; a Central grava o \r; sem ele aqui o solicitante veria "andamento" (sonda TE-2, caso CRLF).
+      if r.fase = 'conclusao' then ent := (select t.m[1] from regexp_matches(coalesce(r.detalhe, ''),
+          '(?n)^[ \t]*ENTREGA:[ \t]*repo=[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+[ \t]+ramo=[^ \t]+[ \t]+commit=([0-9a-f]{40})[ \t\r]*$', 'g') with ordinality t(m, i)
+          order by t.i desc limit 1); end if;
       tipo := case when r.fase = 'conclusao' and ent is not null then 'entrega' when r.fase = 'conclusao' then 'andamento'
                    when r.fase in ('impedimento','acionamento_falhou','cancelada') then 'impedimento' else 'andamento' end;
       autor := 'maestro';
@@ -665,6 +717,8 @@ begin
            jsonb_build_object('tarefa', r.tarefa, 'commit', r.commit), 'pts:' || r.tarefa || ':' || r.seq, r.gravado_em);
     n := n + (x->>'novo')::boolean::int;
   end loop;
+  -- 5. v5.3: confirmação técnica pelas entregas do recebimento automático v0.2 do D1 (só leitura das tabelas dele)
+  n := n + estudio_joana._confirmar_pelos_eventos(pd.protocolo);
   return n;
 end $$;
 
@@ -682,6 +736,7 @@ begin
     union select en.protocolo from estudio_joana.encaminhamentos en join pts_hml.ordens o on o.tarefa = en.tarefa join pts_hml.ordem_atividade a on a.ordem = o.id where a.em >= desde
     union select en.protocolo from estudio_joana.encaminhamentos en join pts_hml.eventos ev on ev.tarefa = en.tarefa where ev.gravado_em >= desde and ev.emissor = 'd3-hml'
   loop n := n + 1; perform estudio_joana._sincronizar(prot); end loop;
+  perform estudio_joana._confirmar_pelos_eventos(null);   -- v5.3: entregas do v0.2 do D1 (o evento não muda nada do PTS, por isso fora da marca)
   insert into estudio_joana.marcas (chave, valor) values ('caixa', agora) on conflict (chave) do update set valor = excluded.valor;
   return n;
 end $$;
@@ -1126,7 +1181,8 @@ begin
   elsif op = 'versao' then
     return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'aprovacoes', 'estudio_joana.aprovacoes/1', 'recebimento', 'estudio_joana.recebimento/1');
 
-  elsif op in ('recebimento_proximos', 'recebimento_tratar', 'recebimento_situacao', 'recebimento_tempos', 'reservar_encaminhamento') then
+  elsif op in ('recebimento_proximos', 'recebimento_tratar', 'recebimento_situacao', 'recebimento_tempos', 'reservar_encaminhamento',
+               'recebimento_confirmar') then
     -- v5.2 · recebimento/1: só o login próprio da Joana (o recebedor automático do D1 roda com ele; CV-2)
     if not estudio_joana._login_joana(p->>'login_mcp') then
       return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana usa a caixa do recebimento'); end if;
@@ -1157,6 +1213,14 @@ begin
       update estudio_joana.recebimento set situacao = 'tratada', tratado_em = clock_timestamp(), tratado_por = coalesce(nullif(p->>'consumidor', ''), 'joana'),
              motivo = btrim(p->>'motivo'), tarefa = p->>'tarefa', reservado_por = null, reservado_ate = null where evento = rc.evento returning * into rc;
       return jsonb_build_object('status', 201, 'item', estudio_joana._item_recebimento(rc));
+    elsif op = 'recebimento_confirmar' then
+      -- v5.3 · confirmação TÉCNICA ("recebemos sua mensagem"), separada da resposta definitiva da Joana: NÃO muda a situação (a mensagem
+      -- continua aguardando a Joana), não conta como resposta e sai UMA vez por mensagem — reentrega, repetição ou dois recebedores ao mesmo
+      -- tempo devolvem a mesma (fonte única 'recebimento_confirmado:<evento>' + trava da linha). Resposta já dada = dispensada.
+      if coalesce(p->>'evento', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'erro', 'evento obrigatório'); end if;
+      select * into rc from estudio_joana.recebimento where evento = (p->>'evento')::bigint for update;
+      if rc.evento is null then return jsonb_build_object('status', 404, 'erro', 'evento fora da caixa'); end if;
+      return estudio_joana._confirmar_recebimento(rc);
     elsif op = 'recebimento_situacao' then
       -- item 3: recebidas, respondidas e pendentes (por pedido, ou a caixa inteira)
       if p->>'protocolo' is not null and p->>'protocolo' !~ '^DEM-[0-9]{8}-[0-9A-Z]{8}$' then return jsonb_build_object('status', 422, 'erro', 'protocolo inválido'); end if;
@@ -1175,11 +1239,13 @@ begin
           'resposta_p90_s', round(extract(epoch from percentile_cont(0.9) within group (order by respondido_em - disponivel_em) filter (where situacao = 'respondida'))::numeric, 1),
           'resposta_max_s', round(extract(epoch from max(respondido_em - disponivel_em) filter (where situacao = 'respondida'))::numeric, 1),
           'entrega_mediana_s', round(extract(epoch from percentile_cont(0.5) within group (order by primeira_entrega - disponivel_em) filter (where primeira_entrega is not null))::numeric, 1),
+          'confirmacao_mediana_s', round(extract(epoch from percentile_cont(0.5) within group (order by confirmado_em - disponivel_em) filter (where confirmado_em is not null))::numeric, 1),
           'pendentes', count(*) filter (where situacao = 'pendente'),
           'pendente_mais_antiga_s', round(extract(epoch from clock_timestamp() - min(disponivel_em) filter (where situacao = 'pendente'))::numeric, 1))
           from estudio_joana.recebimento where (p->>'desde' is null or disponivel_em >= estudio_joana._ts(p->>'desde')) and (p->>'protocolo' is null or protocolo = p->>'protocolo')),
         'itens', case when p->>'protocolo' is null then null else (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('evento', evento, 'tipo', tipo, 'situacao', situacao,
-            'disponivel_em', disponivel_em, 'primeira_entrega', primeira_entrega, 'respondido_em', respondido_em, 'tratado_em', tratado_em,
+            'disponivel_em', disponivel_em, 'primeira_entrega', primeira_entrega, 'confirmado_em', confirmado_em, 'respondido_em', respondido_em, 'tratado_em', tratado_em,
+            'ate_confirmacao_s', round(extract(epoch from confirmado_em - disponivel_em)::numeric, 1),
             'ate_entrega_s', round(extract(epoch from primeira_entrega - disponivel_em)::numeric, 1),
             'ate_resposta_s', round(extract(epoch from coalesce(respondido_em, tratado_em) - disponivel_em)::numeric, 1))) order by evento), '[]'::jsonb)
           from estudio_joana.recebimento where protocolo = p->>'protocolo') end);
@@ -1379,6 +1445,80 @@ begin
   return jsonb_build_object('status', 400, 'erro', 'operação desconhecida');
 end $$;
 
+-- v5.3 · FONTE DE LEITURA DO D5 (estudio_joana.monitor/1) sobre o RECEBIMENTO AUTOMÁTICO v0.2 do D1 (f3e6a01), só leitura, projeção
+-- FECHADA (sem texto, sem pessoa, sem URL, sem segredo):
+--   assinatura          inscrição solutions.estudio.mensagem (prova_eventos.assinaturas): ativa, válida até (refresh_before), verificada em
+--   agenda              cron.job 'eventos-estudio' (existe, ativa, periodicidade)
+--   ultima_verificacao  última rodada da agenda (cron.job_run_details: início e resultado)
+--   ultima_execucao_ok  última rodada bem-sucedida da agenda e a última ENTREGA 2xx de evento do Estúdio
+--   envios              aguardando nova tentativa e esgotados (5 tentativas, 410 ou 413) · caixa: pendentes, sem confirmação técnica
+--   situacao            ok | atencao | parado, com os motivos
+-- Executa: service_role e o papel SEM LOGIN estudio_monitor_leitura (criado aqui, sem senha e sem login; o Renato o concede a um login
+-- de leitura do D5 se decidir). Nada do D1 é alterado: só SELECT, e só se as tabelas dele existirem.
+create or replace function public.estudio_joana_monitor(p_tolerancia_min int default 5) returns jsonb
+language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare tol int := least(greatest(coalesce(p_tolerancia_min, 5), 1), 120); ass jsonb := jsonb_build_object('instalado', false);
+  agenda jsonb := jsonb_build_object('existe', false, 'motivo', 'pg_cron ausente neste banco'); ver jsonb; okx jsonb; env jsonb := '{}'::jsonb;
+  ult_ent timestamptz; motivos text[] := '{}'; situ text; job bigint; caixa jsonb;
+begin
+  if to_regclass('prova_eventos.assinaturas') is not null and to_regclass('prova_eventos.envios') is not null then
+    execute $q$select jsonb_build_object('instalado', true, 'evento', 'solutions.estudio.mensagem',
+        'ativas', count(*) filter (where cancelada_em is null and verificada_em is not null and refresh_before > now()),
+        'canceladas', count(*) filter (where cancelada_em is not null),
+        'valida', coalesce(bool_or(cancelada_em is null and verificada_em is not null and refresh_before > now()), false),
+        'valida_ate', max(refresh_before) filter (where cancelada_em is null and verificada_em is not null),
+        'horas_restantes', round((extract(epoch from max(refresh_before) filter (where cancelada_em is null and verificada_em is not null) - now()) / 3600)::numeric, 1),
+        'verificada_em', max(verificada_em))
+      from prova_eventos.assinaturas where nome = 'solutions.estudio.mensagem'$q$ into ass;
+    execute $q$select jsonb_build_object('total_24h', count(*) filter (where v.criado_em > now() - interval '24 hours'),
+        'entregues_24h', count(*) filter (where v.entregue_em > now() - interval '24 hours'),
+        'aguardando', count(*) filter (where v.entregue_em is null and v.tentativas < 5 and coalesce(v.status_http, 0) not in (410, 413)),
+        'esgotados', count(*) filter (where v.entregue_em is null and (v.tentativas >= 5 or coalesce(v.status_http, 0) in (410, 413))),
+        'esgotados_sem_resposta', count(*) filter (where v.entregue_em is null and (v.tentativas >= 5 or coalesce(v.status_http, 0) in (410, 413))
+          and exists (select 1 from estudio_joana.recebimento rc where rc.evento::text = v.corpo::jsonb #>> '{data,seq}' and rc.situacao = 'pendente')),
+        'confirmados_pela_joana', count(*) filter (where v.confirmado_em is not null)),
+        max(v.entregue_em)
+      from prova_eventos.envios v where v.event_id like 'evt_est_%'$q$ into env, ult_ent;
+  end if;
+  if to_regclass('cron.job') is not null then
+    execute $q$select j.jobid, jsonb_build_object('existe', true, 'job', 'eventos-estudio', 'ativa', (to_jsonb(j)->>'active')::boolean, 'periodicidade', to_jsonb(j)->>'schedule')
+      from cron.job j where j.jobname = 'eventos-estudio' order by j.jobid desc limit 1$q$ into job, agenda;
+    agenda := coalesce(agenda, jsonb_build_object('existe', false, 'job', 'eventos-estudio', 'motivo', 'agenda eventos-estudio não criada'));
+  end if;
+  if job is not null and to_regclass('cron.job_run_details') is not null then
+    execute $q$select jsonb_build_object('em', d.start_time, 'fim', d.end_time, 'resultado', d.status) from cron.job_run_details d where d.jobid = $1
+      order by d.start_time desc limit 1$q$ into ver using job;
+    execute $q$select jsonb_build_object('em', d.end_time, 'iniciada_em', d.start_time) from cron.job_run_details d where d.jobid = $1 and d.status = 'succeeded'
+      order by d.start_time desc limit 1$q$ into okx using job;
+  end if;
+  select jsonb_build_object('pendentes', count(*) filter (where situacao = 'pendente'),
+      'sem_confirmacao', count(*) filter (where situacao = 'pendente' and exige_resposta and confirmado_em is null),
+      'sem_confirmacao_ha_mais_de_10_min', count(*) filter (where situacao = 'pendente' and exige_resposta and confirmado_em is null and disponivel_em < clock_timestamp() - interval '10 minutes'),
+      'pendente_mais_antiga_s', round(extract(epoch from clock_timestamp() - min(disponivel_em) filter (where situacao = 'pendente'))::numeric, 1))
+    into caixa from estudio_joana.recebimento;
+  -- regras
+  if not coalesce((ass->>'instalado')::boolean, false) then motivos := array_append(motivos, 'recebimento automático v0.2 não instalado neste banco');
+  elsif not coalesce((ass->>'valida')::boolean, false) then motivos := array_append(motivos, 'nenhuma assinatura válida do evento solutions.estudio.mensagem');
+  elsif (ass->>'valida_ate')::timestamptz < clock_timestamp() + interval '2 hours' then motivos := array_append(motivos, 'assinatura vence em menos de 2 h (renovar)'); end if;
+  if not coalesce((agenda->>'existe')::boolean, false) then motivos := array_append(motivos, 'agenda eventos-estudio inexistente');
+  elsif (agenda->>'ativa') is distinct from 'true' then motivos := array_append(motivos, 'agenda eventos-estudio inativa'); end if;
+  if ver is null then motivos := array_append(motivos, 'sem histórico de execução da agenda');
+  elsif (ver->>'em')::timestamptz < clock_timestamp() - make_interval(mins => tol) then motivos := array_append(motivos, 'última verificação há mais de ' || tol || ' min');
+  elsif ver->>'resultado' is distinct from 'succeeded' and ver->>'resultado' is distinct from 'running' then motivos := array_append(motivos, 'última verificação falhou'); end if;
+  if coalesce((env->>'esgotados_sem_resposta')::int, 0) > 0 then motivos := array_append(motivos, 'há eventos esgotados sem resposta (a mensagem continua na caixa da Joana)'); end if;
+  if coalesce((caixa->>'sem_confirmacao_ha_mais_de_10_min')::int, 0) > 0 then motivos := array_append(motivos, 'mensagem sem confirmação técnica há mais de 10 min'); end if;
+  situ := case when not coalesce((ass->>'valida')::boolean, false) or not coalesce((agenda->>'existe')::boolean, false) or (agenda->>'ativa') is distinct from 'true'
+                 or (ver is not null and (ver->>'em')::timestamptz < clock_timestamp() - make_interval(mins => tol)) then 'parado'
+               when cardinality(motivos) > 0 then 'atencao' else 'ok' end;
+  return jsonb_build_object('contrato', 'estudio_joana.monitor/1', 'fonte', 'mcp-eventos-prova v0.2 (D1 f3e6a01)', 'gerado_em', clock_timestamp(),
+    'tolerancia_min', tol, 'situacao', situ, 'motivos', to_jsonb(motivos), 'assinatura', ass, 'agenda', agenda, 'ultima_verificacao', ver,
+    'ultima_execucao_ok', jsonb_build_object('agenda', okx, 'ultima_entrega_2xx', ult_ent), 'envios', env, 'caixa', caixa);
+end $$;
+do $$ begin if not exists (select 1 from pg_roles where rolname = 'estudio_monitor_leitura') then create role estudio_monitor_leitura nologin; end if; end $$;
+revoke all on function public.estudio_joana_monitor(int) from public, anon, authenticated;
+grant execute on function public.estudio_joana_monitor(int) to estudio_monitor_leitura;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.estudio_joana_monitor(int) to service_role; end if; end $$;
+
 -- v5.1 · I-1 (D5): permissões. Só o service_role (a rota e o MCP, no servidor) executa a porta única public.estudio_joana; nada do esquema
 -- estudio_joana é executável, legível ou gravável por public, anon ou authenticated — nem pelo que a instalação concede por padrão
 -- (privilégios padrão do Supabase). A conferência no fim ABORTA a aplicação se sobrar qualquer permissão (rode com psql -1).
@@ -1409,5 +1549,11 @@ begin
   if exists (select 1 from pg_proc p where p.pronamespace = 'estudio_joana'::regnamespace and p.proacl is null) then
     falhas := falhas || ' função com permissão padrão (PUBLIC)'; end if;
   if (select proacl is null from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure) then falhas := falhas || ' porta com permissão padrão (PUBLIC)'; end if;
+  -- v5.3: o monitor do D5 só para service_role e estudio_monitor_leitura (nunca PUBLIC, anon ou authenticated)
+  if (select proacl is null from pg_proc where oid = 'public.estudio_joana_monitor(int)'::regprocedure) then falhas := falhas || ' monitor com permissão padrão (PUBLIC)'; end if;
+  for r in select x.rolname from (values ('anon'), ('authenticated')) x(rolname) where exists (select 1 from pg_roles where rolname = x.rolname) loop
+    if has_function_privilege(r.rolname, 'public.estudio_joana_monitor(int)', 'execute') then falhas := falhas || ' ' || r.rolname || ':monitor'; end if;
+  end loop;
+  if exists (select 1 from pg_roles where rolname = 'estudio_monitor_leitura' and (rolcanlogin or rolsuper)) then falhas := falhas || ' estudio_monitor_leitura com login'; end if;
   if falhas <> '' then raise exception 'I-1: permissão além do service_role:%', falhas; end if;
 end $$;

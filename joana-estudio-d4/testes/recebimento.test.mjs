@@ -260,3 +260,43 @@ test("R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o 
   assert.equal(b.run(`select count(*) from estudio_joana.reservas_encaminhamento where protocolo = '${r3.protocolo}'`, false), "0");
   esvaziar();
 });
+
+test("R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir", async () => {
+  esvaziar();
+  const r2 = reg(); const ev2 = Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${r2.protocolo}' and tipo = 'pedido'`, false));
+  assert.equal(b.rpc("recebimento_confirmar", { login_mcp: OUTRO_LOGIN_MCP, evento: ev2 }).status, 403);
+  assert.equal(b.rpcCru("recebimento_confirmar", { evento: ev2 }).status, 403);
+  assert.equal(J("recebimento_confirmar", { evento: "x" }).status, 422);
+  assert.equal(J("recebimento_confirmar", { evento: 999999999 }).status, 404);
+  const c1 = J("recebimento_confirmar", { evento: ev2 }); assert.equal(c1.status, 201);
+  const c2 = J("recebimento_confirmar", { evento: ev2 }); assert.deepEqual([c2.status, c2.ja_confirmado, c2.confirmacao], [200, true, c1.confirmacao]);
+  assert.equal(b.run(`select situacao from estudio_joana.recebimento where evento = ${ev2}`, false), "pendente", "continua aguardando a Joana");
+  const conv = b.rpc("conversa", { protocolo: r2.protocolo, solicitante: CARLA });
+  const conf = conv.eventos.filter((x) => x.tipo === "recebimento_confirmado");
+  assert.equal(conf.length, 1); assert.match(conf[0].texto, /^Recebemos sua mensagem/);
+  assert.ok(!conv.eventos.some((x) => x.tipo === "resposta_joana"), "não é a resposta definitiva");
+  assert.ok(meus(J("recebimento_proximos", { consumidor: "r11", limite: 50 }).itens, r2.protocolo).length >= 1, "segue na caixa");
+  assert.throws(() => b.run(`update estudio_joana.recebimento set confirmado_em = now() - interval '1 day' where evento = ${ev2}`, false), /confirmação de recebimento não muda/);
+  // respondida = dispensada (nada gravado); aviso interno = 422
+  const r3 = reg(); const ev3 = Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${r3.protocolo}' and tipo = 'pedido'`, false));
+  const i3 = meus(J("recebimento_proximos", { consumidor: "r11", limite: 50 }).itens, r3.protocolo)[0];
+  assert.equal(J("responder", { protocolo: r3.protocolo, texto: "Resposta definitiva (fictícia).", responde_a: i3.evento, idem: i3.idem_resposta }).status, 201);
+  const d = J("recebimento_confirmar", { evento: ev3 }); assert.deepEqual([d.status, d.dispensada], [200, true]);
+  assert.equal(b.run(`select count(*) from estudio_joana.eventos where protocolo = '${r3.protocolo}' and tipo = 'recebimento_confirmado'`, false), "0");
+  b.run(`select estudio_joana._evento('${r3.protocolo}', 'impedimento', 'maestro', 'dev1-claude', 'Impedimento fictício', '{}'::jsonb, 'r11-aviso-${hex(8)}')`, false);
+  const av = Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${r3.protocolo}' and not exige_resposta`, false));
+  assert.equal(J("recebimento_confirmar", { evento: av }).status, 422);
+  esvaziar();
+  // o recebedor: confirma ANTES de decidir (a decisão vê o item já confirmado no banco); confirmar:false não confirma
+  const r4 = reg(), r5 = reg(); const vistos = [];
+  const rec = criarRecebedor({ rpc: b.rpcAsync, loginMcp: JOANA_MCP, consumidor: "r11-rec", limite: 50, base_ms: 1,
+    decidir: async (item) => { if (item.protocolo !== r4.protocolo) return null;
+      vistos.push(b.run(`select confirmado_em is not null from estudio_joana.recebimento where evento = ${item.evento}`, false)); return { responder: "Certo, combinado." }; } });
+  const s = await rec.rodada();
+  assert.ok(s.confirmadas >= 2, JSON.stringify(s)); assert.deepEqual(vistos, ["t"]);
+  const sem = criarRecebedor({ rpc: b.rpcAsync, loginMcp: JOANA_MCP, consumidor: "r11-sem", limite: 50, base_ms: 1, confirmar: false, decidir: async () => null });
+  const r6 = reg(); b.run(`update estudio_joana.recebimento set reservado_ate = now() - interval '1 second' where protocolo in ('${r5.protocolo}', '${r6.protocolo}')`, false);
+  assert.equal((await sem.rodada()).confirmadas, 0);
+  assert.equal(b.run(`select confirmado_em is null from estudio_joana.recebimento where protocolo = '${r6.protocolo}' and tipo = 'pedido'`, false), "t");
+  esvaziar();
+});

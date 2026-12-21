@@ -1,10 +1,12 @@
--- D4 · Demanda nº 20 · v5.1/v5.2 — VOLTA da v5 para a v4 JÁ IMPLANTADA (9835cf8), SEM PERDER DADO. Rodar numa transação só:
+-- D4 · Demanda nº 20 · v5.1/v5.2/v5.3 — VOLTA da v5 para a v4 JÁ IMPLANTADA (9835cf8), SEM PERDER DADO. Rodar numa transação só:
 --   psql -1 -v ON_ERROR_STOP=1 -f joana-estudio-d4/sql/d4_joana_estudio_volta_v5_para_v4.sql
 -- 1. reaplica, BYTE A BYTE, o SQL da v4 (9835cf8:joana-estudio-d4/sql/d4_joana_estudio.sql, sha256 604090d1abbbaa7e52677b8ee44b8869d48bb6b5d2992bc870a7b360a1a95be0), entre as marcas abaixo:
 --    as funções voltam a ser as da v4 (contrato estudio_joana/4, o mesmo que a guarda do Motor implantada confere);
--- 2. apaga só as funções que a v5 criou (guarda do Maestro, revisor visual, cadeia C-2, conferências da Joana do CV-2, recebimento/1 da v5.2);
+-- 2. apaga só as funções que a v5 criou (guarda do Maestro, revisor visual, cadeia C-2, conferências da Joana do CV-2, recebimento/1 da v5.2,
+--    confirmação técnica e monitor do D5 da v5.3);
 -- 3. NÃO apaga tabela nem coluna: pedidos.demanda_visual/revisao_visual, encaminhamentos.aprovacao, revisores_visuais,
---    aprovacoes_visuais, recebimento e reservas_encaminhamento ficam (histórico só de inserção, sem acesso de ninguém além do dono), e a v5 pode ser reaplicada depois.
+--    aprovacoes_visuais, recebimento, reservas_encaminhamento e as colunas recebimento.confirmado_em/confirmacao ficam (o papel sem login estudio_monitor_leitura também)
+--    (histórico só de inserção, sem acesso de ninguém além do dono), e a v5 pode ser reaplicada depois.
 -- Para a volta COMPLETA do canal (apaga tudo), continua valendo d4_joana_estudio_volta.sql.
 -- ===== INÍCIO DA V4 (9835cf8) =====
 -- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v4 (segurança final do canal), NÃO APLICADA. Contrato: estudio_joana/4.
@@ -890,6 +892,9 @@ drop function if exists estudio_joana._recebimento_evento();
 drop function if exists estudio_joana._recebimento_protegido();
 drop function if exists estudio_joana._item_recebimento(estudio_joana.recebimento);
 drop function if exists estudio_joana._tipo_entrada(text);
+drop function if exists estudio_joana._confirmar_pelos_eventos(text);
+drop function if exists estudio_joana._confirmar_recebimento(estudio_joana.recebimento, timestamptz);
+drop function if exists public.estudio_joana_monitor(int);
 do $$ begin
   if (public.estudio_joana('versao', '{}'::jsonb)) ? 'aprovacoes' then raise exception 'volta: a porta ainda é a da v5'; end if;
   if (public.estudio_joana('versao', '{}'::jsonb))->>'contrato' <> 'estudio_joana/4' then raise exception 'volta: contrato diferente de estudio_joana/4'; end if;

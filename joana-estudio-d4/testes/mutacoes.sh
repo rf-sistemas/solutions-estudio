@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1 e v5.2) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
+# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1, v5.2 e v5.3) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
 # Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
@@ -269,4 +269,34 @@ muta J61 mcp/joana-estudio.ts "(a.responde_a ? await idemDaMensagem(a.responde_a
 muta J62 mcp/joana-estudio.ts "...(a.responde_a ? { responde_a: a.responde_a } : {})," "" $TR
 muta J63 recebimento/recebedor-joana.mjs "responde_a: item.evento, idem: item.idem_resposta" "idem: item.idem_resposta" $TR
 muta J64 recebimento/recebedor-joana.mjs "try { return await rpc(op, p); } catch (e) { erro = e; if (i < tentativas - 1) await espera(base_ms * 2 ** i); }" "return await rpc(op, p);" $TR
+# ---- v5.3: integração ao recebimento automático v0.2 ORIGINAL do D1 (f3e6a01), confirmação técnica, monitor do D5 e leitor M-1 × trava do D1 (63a50e3)
+TV=$D/testes/integracao-eventos-v02.test.mjs; TT=$D/testes/trava-entrega.test.mjs
+controle C05 sql/d4_joana_estudio.sql "-- v5.3 · confirmação TÉCNICA de uma mensagem" "-- v5.3 · Confirmação TÉCNICA de uma mensagem" $TV $TR $TT
+muta S123 $S "if old.confirmado_em is not null and (new.confirmado_em" "if false and (new.confirmado_em" $TR
+muta S124 $S "if rc.confirmado_em is not null then
+    return jsonb_build_object('status', 200, 'ja_confirmado'" "if false then
+    return jsonb_build_object('status', 200, 'ja_confirmado'" $TR $TV
+muta S125 $S "if rc.situacao <> 'pendente' then return jsonb_build_object('status', 200, 'dispensada'" "if false then return jsonb_build_object('status', 200, 'dispensada'" $TR $TV
+muta S126 $S "if not rc.exige_resposta then return jsonb_build_object('status', 422" "if false then return jsonb_build_object('status', 422" $TR
+muta S127 $S "v.event_id like 'evt_est_%' and v.entregue_em is not null" "v.event_id like 'evt_est_%'" $TV
+muta S128 $S "join prova_eventos.assinaturas s on s.id = v.assinatura and s.nome = 'solutions.estudio.mensagem'" "join prova_eventos.assinaturas s on s.id = v.assinatura" $TV
+muta S129 $S " and (v.corpo::jsonb #>> '{data,seq}') = rc0.evento::text" "" $TV
+muta S130 $S "select rc0.evento, min(v.entregue_em) quando" "select rc0.evento, max(v.entregue_em) quando" $TV
+muta S131 $S "  n := n + estudio_joana._confirmar_pelos_eventos(pd.protocolo);" "" $TV
+muta S132 $S "  perform estudio_joana._confirmar_pelos_eventos(null);" "" $TV
+muta S133 $S "if coalesce((env->>'esgotados_sem_resposta')::int, 0) > 0 then" "if false then" $TV
+muta S134 $S "or (ver is not null and (ver->>'em')::timestamptz < clock_timestamp() - make_interval(mins => tol)) then 'parado'" "then 'parado'" $TV
+muta S135 $S "< clock_timestamp() + interval '2 hours' then" "< clock_timestamp() then" $TV
+muta S136 $S "or (agenda->>'ativa') is distinct from 'true'" "or false" $TV
+muta S137 $S "elsif ver->>'resultado' is distinct from 'succeeded' and" "elsif false and" $TV
+muta S138 $S "grant execute on function public.estudio_joana_monitor(int) to estudio_monitor_leitura;" "" $TV
+muta S139 $S "revoke all on function public.estudio_joana_monitor(int) from public, anon, authenticated;" "" $TV $D/testes/banco.test.mjs
+muta S140 $S "commit=([0-9a-f]{40})[ \t\r]*\$', 'g')" "commit=([0-9a-f]{40})[ \t]*\$', 'g')" $TT
+muta S141 $S "order by t.i desc limit 1); end if;" "order by t.i limit 1); end if;" $TT
+muta S142 $S "'(?n)^[ \t]*ENTREGA:[ \t]*repo=" "'(?n)^ENTREGA: repo=" $TT
+muta S143 $S "'recebimento_confirmar') then" "'recebimento_confirmar_x') then" $TR $TV
+# S144 (fonte do evento de confirmação não única) é EQUIVALENTE hoje: os dois caminhos travam a linha (for update / skip locked) e conferem
+# confirmado_em antes de gravar, e o gatilho recebimento_protegido recusa mudar a confirmação; a fonte única fica como 2ª camada (V04, V05, R11).
+muta J65 recebimento/recebedor-joana.mjs "if (confirmar && item.exige === \"resposta\" && !item.confirmado_em) {" "if (false) {" $TR
+muta J66 recebimento/recebedor-joana.mjs "if (c.status === 201) resumo.confirmadas++;" "if (c.status === 201) resumo.confirmadas += 0;" $TR
 echo "== mutações: $mortas mortas, $vivas vivas"

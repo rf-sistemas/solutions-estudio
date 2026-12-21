@@ -1,5 +1,11 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**v5.3 (integração ao recebimento automático v0.2 ORIGINAL do D1, ramo `claude/d4-integracao-recebimento-d1`):** o canal usa o
+v0.2 do D1 (f3e6a01) como está, só lendo; confirmação técnica de recebimento separada da resposta da Joana (uma por mensagem); fonte de
+leitura do D5 `public.estudio_joana_monitor` (`estudio_joana.monitor/1`: validade da assinatura, agenda, última execução bem-sucedida,
+última verificação); validação da trava SQL original do D1 (63a50e3) com achados F-1, F-2, F-4 e a paridade do leitor M-1 corrigida.
+Ver `INTEGRACAO-RECEBIMENTO-V02.md`.
+
 **v5.2 (recebimento automático, ramo `claude/d4-recebimento-joana`):** prepara o canal para o recebimento automático v0.2 do D1
 (não encontrado nos repositórios): caixa por mensagem sem cursor, reserva e reentrega, resposta única por mensagem (`responde_a`),
 contexto do pedido, situação recebidas/respondidas/pendentes, uma tarefa por pedido e tempos. Contrato novo `estudio_joana.recebimento/1`;
@@ -32,6 +38,7 @@ Nenhum arquivo fora desta pasta foi alterado.
 ## Documentos
 | Arquivo | Conteúdo |
 |---|---|
+| `INTEGRACAO-RECEBIMENTO-V02.md` | **v5.3:** integração ao v0.2 original do D1, confirmação técnica, monitor do D5 e validação da trava ENTREGA do D1 |
 | `RECEBIMENTO-AUTOMATICO.md` | **v5.2:** pacote de integração do recebimento automático (6 pontos, operações, MCP, recebedor, aplicação) |
 | `CONFERENCIA-4040970.md` | **v5.1:** CV-2, I-1 (D5), I-2 — conferência, correção, contraprovas; evolução v4 → v5.1 e volta |
 | `evolucao-v4-v5/` | roteiro da evolução, conferências antes/depois (só SELECT); volta em `sql/d4_joana_estudio_volta_v5_para_v4.sql` |

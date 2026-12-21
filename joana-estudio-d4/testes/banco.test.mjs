@@ -226,7 +226,7 @@ test("B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido 
 test("B16 a proposta não altera nada existente e a volta remove só o que criou", () => {
   const sql = execSync(`cat ${new URL("../sql/d4_joana_estudio.sql", import.meta.url).pathname}`, { encoding: "utf8" });
   assert.ok(!/\b(alter|drop)\s+(table|function|policy)\s+(if exists\s+)?(public|pts_hml)\./i.test(sql));
-  assert.ok(!/create or replace function (pts_hml|public)\.(?!estudio_joana\b)/i.test(sql));
+  assert.ok(!/create or replace function (pts_hml|public)\.(?!estudio_joana\b|estudio_joana_monitor\b)/i.test(sql));   // v5.3: + monitor do D5
   const semComentario = sql.replace(/--.*$/gm, "");
   assert.ok(!/pts_central\s*\(|net\.http|anthropic/i.test(semComentario)); assert.ok(!/estudio-motor/.test(semComentario));
   b.run(`drop database if exists d4volta`, false); b.run(`create database d4volta template ${DB}`, false);
@@ -235,6 +235,7 @@ test("B16 a proposta não altera nada existente e a volta remove só o que criou
   v.run(execSync(`cat ${new URL("../sql/d4_joana_estudio_volta.sql", import.meta.url).pathname}`, { encoding: "utf8" }), false);
   assert.equal(v.run("select count(*) from pg_namespace where nspname = 'estudio_joana'"), "0");
   assert.equal(v.run("select count(*) from pg_proc where proname = 'estudio_joana'"), "0");
+  assert.equal(v.run("select count(*) from pg_proc where proname = 'estudio_joana_monitor'"), "0");
   assert.equal(v.run("select count(*) from public.demandas"), antes);
   assert.ok(v.run("select count(*) from pts_hml.ordens") !== "");
 });

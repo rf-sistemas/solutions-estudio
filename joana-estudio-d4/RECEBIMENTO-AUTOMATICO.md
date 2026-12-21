@@ -1,5 +1,8 @@
 # Recebimento automático da Joana · canal D4 v5.2 — pacote de integração (contrato `estudio_joana.recebimento/1`)
 
+> **v5.3:** o recebimento automático v0.2 do D1 foi localizado (f3e6a01, ramo `claude/d1-eventos-estudio`) e integrado como está.
+> Ver `INTEGRACAO-RECEBIMENTO-V02.md` (confirmação técnica, monitor do D5 e validação da trava ENTREGA do D1).
+
 Demanda nº 20 · D4 · ordem "ROBUSTEZ DA COMUNICAÇÃO JOANA × SOLUTIONS". Ramo isolado `claude/d4-recebimento-joana`
 (base `fe1f0a3`, v5.1). Nada aplicado, implantado, publicado ou ativado. Sem credencial nova, sem despesa, sem merge. Dados fictícios.
 
