@@ -1,12 +1,12 @@
-== base bcf76d9 · entrega 7627dce
+== SOL v15 · base bcf76d9 · entrega b521f4b
 OK   entrega só acrescenta aprovacao-visual/acompanhamento/ (nenhum arquivo do D7 ou de outro desenvolvedor)
 OK   sol-v15-acompanhamento.patch aplica no origin/main
 OK   index.html: +1/-0 (só a linha da ponte)
 OK   a linha aparece uma vez
 --   sol-v15-demandas.patch não aplica sozinho em origin/main (fora deste ensaio)
 OK   aplica também depois de sol-v15-ressalvas-e7.patch
-OK   núcleo: # pass 17
-OK   navegador (Galaxy Tab, Dell, SOL v15): # pass 9
+OK   núcleo: # pass 23
+OK   navegador (Galaxy Tab, Dell, SOL v15): # pass 10
 OK   D7 testes/paineis/paineis.test.mjs com o patch: # pass 14
 OK   D7 testes/modos/modos.test.mjs com o patch: # pass 10
 OK   D7 paineis com a correção proposta: # pass 14
@@ -14,6 +14,3 @@ OK   D7 modos com a correção proposta: # pass 10
 OK   reversão (git apply -R) devolve o index.html do origin/main
 == 12 OK, 0 falha(s)
 ENSAIO OK
-
-Complemento (manual, 21/12): sol-v15-demandas.patch (etapa 8, ca89a85) foi gerado sobre f36753f e não aplica mais no main bcf76d9 (linha 288 do index.html mudou com a Joana do D7).
-Sobre f36753f + sol-v15-demandas.patch, o sol-v15-acompanhamento.patch aplica (git apply --check OK).

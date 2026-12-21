@@ -1,0 +1,16 @@
+== SOL v16 · base 272b2e9 · entrega b521f4b
+OK   entrega só acrescenta aprovacao-visual/acompanhamento/ (nenhum arquivo do D7 ou de outro desenvolvedor)
+OK   sol-v16-acompanhamento.patch aplica no origin/claude/d7-sol-v16
+OK   index.html: +1/-0 (só a linha da ponte)
+OK   a linha aparece uma vez
+OK   v16: demandas-no-estudio.js continua uma vez
+OK   v16: comparacao-no-estudio.js continua uma vez
+OK   núcleo: # pass 23
+OK   navegador (Galaxy Tab, Dell, SOL v16): # pass 10
+OK   D7 testes/paineis/paineis.test.mjs com o patch: # pass 14
+OK   D7 testes/modos/modos.test.mjs com o patch: # pass 10
+OK   D7 paineis com a correção proposta: # pass 14
+OK   D7 modos com a correção proposta: # pass 10
+OK   reversão (git apply -R) devolve o index.html do origin/claude/d7-sol-v16
+== 13 OK, 0 falha(s)
+ENSAIO OK

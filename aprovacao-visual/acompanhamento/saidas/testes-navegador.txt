@@ -1,64 +1,71 @@
 TAP version 13
-# Subtest: E-galaxy-tab-paisagem: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
-ok 1 - E-galaxy-tab-paisagem: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+# Subtest: E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
+ok 1 - E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 585.23335
+  duration_ms: 1237.636611
   type: 'test'
   ...
-# Subtest: E-galaxy-tab-retrato: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
-ok 2 - E-galaxy-tab-retrato: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+# Subtest: E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
+ok 2 - E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 429.305128
+  duration_ms: 977.285041
   type: 'test'
   ...
-# Subtest: E-dell-notebook: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
-ok 3 - E-dell-notebook: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+# Subtest: E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
+ok 3 - E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 398.132065
+  duration_ms: 954.513635
   type: 'test'
   ...
-# Subtest: E-dell-tablet: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
-ok 4 - E-dell-tablet: 8 cartões, sem rolagem lateral, alvos de toque ≥ 44 px, toque abre e fecha o detalhe
+# Subtest: E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
+ok 4 - E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 415.099504
+  duration_ms: 896.932574
   type: 'test'
   ...
-# Subtest: E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
-ok 5 - E-SOL-00 achado na SOL v15 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
+# Subtest: E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
+ok 5 - E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
   ---
-  duration_ms: 3473.944864
+  duration_ms: 3751.588062
   type: 'test'
   ...
-# Subtest: E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
-ok 6 - E-SOL-01 SOL v15 logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
+# Subtest: E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
+ok 6 - E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
   ---
-  duration_ms: 2206.899345
+  duration_ms: 2305.995081
   type: 'test'
   ...
-# Subtest: E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
-ok 7 - E-SOL-02 SOL v15 em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
+# Subtest: E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
+ok 7 - E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
   ---
-  duration_ms: 1125.327423
+  duration_ms: 1307.530141
   type: 'test'
   ...
 # Subtest: E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
 ok 8 - E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
   ---
-  duration_ms: 1153.325885
+  duration_ms: 1150.692261
   type: 'test'
   ...
 # Subtest: E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
 ok 9 - E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
   ---
-  duration_ms: 2098.840715
+  duration_ms: 2152.274237
   type: 'test'
   ...
-1..9
-# tests 9
+# \# quadro no Estúdio (Galaxy Tab deitado): 838x616
+# Subtest: E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
+ok 10 - E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
+  ---
+  duration_ms: 1459.82667
+  type: 'test'
+  ...
+1..10
+# tests 10
 # suites 0
-# pass 9
+# pass 10
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 12253.312349
+# duration_ms 16659.885685
