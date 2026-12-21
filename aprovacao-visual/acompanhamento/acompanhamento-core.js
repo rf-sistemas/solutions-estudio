@@ -1,0 +1,270 @@
+/*
+ * Acompanhamento dos desenvolvedores D1–D8 (D6, 21/12/2026) — núcleo sem dependências.
+ *
+ * Junta, sem inventar nada, o que já existe:
+ *   - Central de Acionamento (GET /pts/v1/painel/central): ordens, fases (ordem_atividade), alertas e canais.
+ *   - Registro do PTS (GET /pts/v1/painel/resumo): agentes (situação, batimento, prazo), tarefas e decisões.
+ *   - Classificação das decisões (public.aprovacoes_classe): "teste_tecnico" não é entrega aguardando o Renato.
+ *   - Demandas da Joana (public.demandas): etapa de cada demanda.
+ *   - Registro de Agentes do D7 (registro-agentes/agentes/*.json), quando houver: apelido, papel e situação.
+ *   - Sinal do repositório (pushes em ramos claude/dN-*): só para quem não tem canal na Central (hoje D4–D8).
+ *
+ * Regra principal (pedido do Renato): ausência de atualização NUNCA vira "parado". O painel diz há quanto
+ * tempo não há registro e de onde veio o último sinal; "parado" só aparece se a própria Central marcou o
+ * agente assim (detecção por batimento) e, mesmo assim, citando a fonte.
+ *
+ * Uso: AcompanhamentoCore.montar(entrada) → { geradoEm, desenvolvedores[8], resumo, demandas[], fontes[] }
+ */
+(function (raiz, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica();
+  else raiz.AcompanhamentoCore = fabrica();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  /* Quem é quem. ids = como aparecem na Central/PTS. A especialidade vem do cadastro do D7 quando ele existir;
+     aqui fica o texto de apoio, tirado dos ramos e das entregas de cada um (conferido em 21/12). */
+  const EQUIPE = [
+    { apelido: "D1", nome: "Desenvolvedor 1", ids: ["dev1-claude"], especialidade: "Programação pelo PTS: Central, MCP da Joana e disparador" },
+    { apelido: "D2", nome: "Desenvolvedor 2", ids: ["desenvolvedor-2"], especialidade: "IA própria Solutions (IAP) e Maestro" },
+    { apelido: "D3", nome: "Desenvolvedor 3", ids: ["desenvolvedor-3"], especialidade: "Auditoria independente" },
+    { apelido: "D4", nome: "Desenvolvedor 4", ids: ["desenvolvedor-4"], especialidade: "Joana no Estúdio, Maestro e custos de IA" },
+    { apelido: "D5", nome: "Desenvolvedor 5", ids: ["desenvolvedor-5"], especialidade: "Revisão e validação independente (testes)" },
+    { apelido: "D6", nome: "Desenvolvedor 6", ids: ["desenvolvedor-6"], especialidade: "Experiência visual: prévias, marcação e comparação" },
+    { apelido: "D7", nome: "Desenvolvedor 7", ids: ["desenvolvedor-7"], especialidade: "Infraestrutura e integração da SOL" },
+    { apelido: "D8", nome: "Desenvolvedor 8", ids: ["desenvolvedor-8"], especialidade: "Estúdio integral: encaixe da Joana e fluxo completo" },
+  ];
+  const PAPEL = { executor: "executor", auditor: "auditor", revisor: "revisor", infraestrutura: "infraestrutura" };
+
+  const FINAIS = new Set(["concluida", "cancelada", "recusada"]);
+  const TRABALHO = new Set(["recebida", "sessao_iniciada", "execucao"]);   // fases que só o próprio agente escreve
+  const DE_FORA = new Set(["central", "joana", "renato", "operador"]);       // quem escreve emitida/acionamento/retomada/cancelada
+  const proprio = (a) => !!(a && a.por && !DE_FORA.has(a.por));
+  const ETAPAS = ["registrada", "em_desenvolvimento", "em_teste", "aguardando_validacao", "concluida"];
+  const ROT_ETAPA = { registrada: "registrada", em_desenvolvimento: "em desenvolvimento", em_teste: "em teste", aguardando_validacao: "aguardando validação", concluida: "concluída" };
+  const ROT_FASE = { emitida: "emitida", acionamento: "acionada", recebida: "recebida", sessao_iniciada: "sessão iniciada", execucao: "em execução",
+    impedimento: "impedimento", conclusao: "concluída", retomada: "retomada", cancelada: "cancelada" };
+
+  const ms = (t) => { const n = Date.parse(t); return Number.isFinite(n) ? n : null; };
+  const maisNovo = (a, b) => (!a ? b : !b ? a : (ms(b.em) > ms(a.em) ? b : a));
+
+  /** texto vindo do banco → seguro para exibir: sem cifra, sem tokens longos, sem o cabeçalho "DESTINATÁRIO…", curto */
+  function limpar(t, max = 180) {
+    let s = String(t == null ? "" : t);
+    s = s.replace(/\{[\s\S]*$/, "[cifra guardada]");                         // igual à Central (atividade.html)
+    s = s.replace(/\b[0-9a-f]{32,}\b/gi, "[…]").replace(/[A-Za-z0-9+/_-]{48,}={0,2}/g, "[…]");
+    s = s.replace(/^\s*\[nota convertida\]\s*/i, "");
+    s = s.replace(/^\s*DESTINAT[ÁA]RIO\s*[:—-]?\s*[^—|.\n]{0,60}?(?:\s[—|-]\s|[|.]\s|\n)/i, "");
+    s = s.replace(/\s+/g, " ").trim();
+    return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
+  }
+
+  /** "há 3 h 20 min" — sem juízo de valor */
+  function duracao(d) {
+    if (d == null || !Number.isFinite(d)) return "—";
+    const m = Math.max(0, Math.floor(d / 60000));
+    if (m < 1) return "menos de 1 min";
+    if (m < 60) return m + " min";
+    const h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return h + " h" + (r ? " " + r + " min" : "");
+    const dd = Math.floor(h / 24), rh = h % 24;
+    return dd + (dd === 1 ? " dia" : " dias") + (rh ? " " + rh + " h" : "");
+  }
+
+  function quando(t, fuso = "America/Bahia") {
+    const n = ms(t); if (n == null) return "—";
+    try {
+      return new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(n)).replace(",", "");
+    } catch (_) { return new Date(n).toISOString().slice(0, 16).replace("T", " "); }
+  }
+
+  function devDoRamo(ramo) { const m = /^claude\/d([1-8])-/.exec(String(ramo || "")); return m ? "D" + m[1] : null; }
+  function demandaCitada(t) { const m = /Demanda\s*(?:n[º°o.]\s*)?(\d{1,4})/i.exec(String(t || "")); return m ? Number(m[1]) : null; }
+
+  function ultimasClasses(cls) {
+    if (!cls) return {};
+    if (!Array.isArray(cls)) return cls;
+    const u = {}; [...cls].sort((a, b) => (b.id || 0) - (a.id || 0)).forEach((c) => { if (!(c.decisao in u)) u[c.decisao] = c.classe; });
+    return u;
+  }
+
+  /** estado do agente pela ordem: o que está aberto e em que fase */
+  function lerOrdem(o) {
+    const at = Array.isArray(o.atividade) ? [...o.atividade].sort((a, b) => ms(a.em) - ms(b.em)) : [];
+    const ult = at[at.length - 1] || null;
+    const proprias = at.filter((a) => proprio(a) && (TRABALHO.has(a.fase) || a.fase === "impedimento" || a.fase === "conclusao"));
+    let inicio = null;
+    for (let i = at.length - 1; i >= 0; i--) { if (TRABALHO.has(at[i].fase) && proprio(at[i])) inicio = at[i]; else if (inicio) break; }
+    const imp = [...at].reverse().find((a) => a.fase === "impedimento") || null;
+    return { at, ult, proprias, inicio, imp };
+  }
+
+  function montar(entrada) {
+    const E = entrada || {};
+    const agora = ms(E.agora) ?? Date.now();
+    const limiarH = Number(E.limiarSemAtualizacaoH) > 0 ? Number(E.limiarSemAtualizacaoH) : 12;
+    const central = E.central || null, resumo = E.resumo || null;
+    const ordens = (central && Array.isArray(central.ordens) ? central.ordens : []).filter((o) => o && o.tipo !== "controle");
+    const alertas = central && Array.isArray(central.alertas) ? central.alertas : [];
+    const canais = central && Array.isArray(central.canais) ? central.canais : [];
+    const agentes = resumo && Array.isArray(resumo.agentes) ? resumo.agentes : [];
+    const tarefas = resumo && Array.isArray(resumo.tarefas) ? resumo.tarefas : [];
+    const decisoes = resumo && Array.isArray(resumo.decisoes) ? resumo.decisoes : [];
+    const classes = ultimasClasses(E.classes);
+    const registro = Array.isArray(E.registro) ? E.registro : [];
+    const repo = Array.isArray(E.repositorio) ? E.repositorio : [];
+    const tarefaPorId = Object.fromEntries(tarefas.map((t) => [t.id, t]));
+
+    const devs = EQUIPE.map((base) => {
+      const cad = registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))) || null;
+      const ids = cad && cad.id && !base.ids.includes(cad.id) ? [cad.id, ...base.ids] : base.ids;
+      const ag = agentes.find((a) => ids.includes(a.id)) || null;
+      const canal = canais.find((c) => ids.includes(c.agente)) || null;
+      const minhas = ordens.filter((o) => ids.includes(o.para));
+      const naCentral = !!(ag || canal || minhas.length);
+      const fontes = [];
+      if (naCentral) fontes.push("Central");
+      if (cad) fontes.push("Registro de Agentes (D7)");
+
+      /* ---- ordens ---- */
+      const cont = { pendentes: 0, emExecucao: 0, impedidas: 0, concluidas: 0, canceladas: 0 };
+      const lidas = minhas.map((o) => ({ o, l: lerOrdem(o) }));
+      for (const { o, l } of lidas) {
+        if (o.estado === "concluida") cont.concluidas++;
+        else if (o.estado === "cancelada" || o.estado === "recusada") cont.canceladas++;
+        else if (o.estado === "impedida") cont.impedidas++;
+        else if (o.estado === "em_execucao" || (l.ult && proprio(l.ult) && TRABALHO.has(l.ult.fase) && l.ult.fase !== "recebida")) cont.emExecucao++;
+        else cont.pendentes++;
+      }
+
+      /* ---- impedimentos abertos (só ordens impedidas; motivo = último registro de impedimento) ---- */
+      const impedimentos = lidas.filter(({ o }) => o.estado === "impedida").map(({ o, l }) => {
+        const al = alertas.find((a) => a.tipo === "ordem_impedida" && String(a.detalhe || "").includes(o.codigo));
+        return { codigo: o.codigo, tarefa: o.tarefa || null, em: (l.imp && l.imp.em) || o.atualizada_em || o.criada_em,
+          por: l.imp ? (l.imp.por === "central" ? "Central" : base.apelido) : "Central",
+          motivo: limpar((l.imp && l.imp.detalhe) || (al && al.detalhe) || "motivo não registrado", 260).replace(/^central:\s*/i, "") };
+      }).sort((a, b) => ms(b.em) - ms(a.em));
+
+      /* ---- ordens que não chegam: pendentes com canal desligado (o agente não tem como saber) ---- */
+      const naoEntregues = canal && canal.ativo === false ? lidas.filter(({ o }) => o.estado === "pendente").length : 0;
+
+      /* ---- atividade atual ---- */
+      let atividade = null;
+      const emCurso = lidas.filter(({ o, l }) => !FINAIS.has(o.estado) && o.estado !== "impedida" && l.ult && proprio(l.ult) && TRABALHO.has(l.ult.fase))
+        .sort((a, b) => ms(b.l.ult.em) - ms(a.l.ult.em))[0];
+      if (emCurso) {
+        atividade = { tipo: "ordem", codigo: emCurso.o.codigo, tarefa: emCurso.o.tarefa || null, fase: ROT_FASE[emCurso.l.ult.fase] || emCurso.l.ult.fase,
+          texto: limpar(emCurso.o.texto), desde: (emCurso.l.inicio || emCurso.l.ult).em, fonte: "Central" };
+      } else if (impedimentos.length) {
+        const o = minhas.find((x) => x.codigo === impedimentos[0].codigo);
+        atividade = { tipo: "impedida", codigo: o.codigo, tarefa: o.tarefa || null, fase: "impedida", texto: limpar(o.texto), desde: impedimentos[0].em, fonte: "Central" };
+      } else {
+        const pend = lidas.filter(({ o }) => !FINAIS.has(o.estado)).sort((a, b) => ms(b.o.criada_em) - ms(a.o.criada_em))[0];
+        if (pend) atividade = { tipo: "pendente", codigo: pend.o.codigo, tarefa: pend.o.tarefa || null, fase: "aguardando " + (naoEntregues ? "entrega (canal desligado)" : "recebimento"),
+          texto: limpar(pend.o.texto), desde: pend.o.criada_em, fonte: "Central" };
+      }
+
+      /* ---- sinais: o que o próprio desenvolvedor registrou (fases) + pushes nos ramos dele ---- */
+      let ultimo = null;
+      for (const { o, l } of lidas) for (const a of l.proprias) ultimo = maisNovo(ultimo, { em: a.em, fonte: "Central", detalhe: (ROT_FASE[a.fase] || a.fase) + " · " + o.codigo });
+      const ramos = repo.filter((r) => devDoRamo(r.ramo) === base.apelido).sort((a, b) => ms(b.em) - ms(a.em));
+      if (ramos.length) {
+        fontes.push("repositório");
+        ultimo = maisNovo(ultimo, { em: ramos[0].em, fonte: "repositório", detalhe: ramos[0].ramo + (ramos[0].sha ? " @" + String(ramos[0].sha).slice(0, 7) : "") });
+        if (!atividade) atividade = { tipo: "repositorio", codigo: null, tarefa: null, fase: "último envio ao repositório", texto: limpar(ramos[0].titulo || ramos[0].ramo),
+          ramo: ramos[0].ramo, repo: ramos[0].repo, desde: ramos[0].em, fonte: "repositório", demanda: demandaCitada(ramos[0].titulo) };
+      }
+      const batimento = ag && ag.ultimo_batimento ? { em: ag.ultimo_batimento, automatico: true } : null;
+
+      /* ---- tempo ---- */
+      let tempo;
+      if (atividade && atividade.tipo === "ordem") tempo = { tipo: "em_atividade", ms: agora - ms(atividade.desde), texto: "em atividade há " + duracao(agora - ms(atividade.desde)) };
+      else if (ultimo) {
+        const d = agora - ms(ultimo.em);
+        tempo = { tipo: d > limiarH * 3600000 ? "sem_atualizacao" : "atualizado", ms: d, texto: (d > limiarH * 3600000 ? "sem atualização registrada há " : "última atualização há ") + duracao(d) };
+      } else tempo = { tipo: "sem_registro", ms: null, texto: "sem atualização registrada nas fontes lidas" };
+      const prazoMin = ag && Number(ag.prazo_execucao_min) > 0 ? Number(ag.prazo_execucao_min) : null;
+      const acimaDoPrazo = !!(tempo.tipo === "em_atividade" && prazoMin && tempo.ms > prazoMin * 60000);
+
+      /* ---- entregas aguardando aprovação (tarefas do PTS; decisões de teste técnico ficam fora) ---- */
+      let entregas = null;
+      if (naCentral) {
+        const tecnicas = new Set(decisoes.filter((d) => classes[d.id] === "teste_tecnico").map((d) => d.tarefa));
+        const m = new Map();
+        for (const t of tarefas) if (ids.includes(t.executor) && t.estado === "aguardando_aprovacao" && !tecnicas.has(t.id))
+          m.set(t.id, { tarefa: t.id, titulo: limpar(t.titulo || t.id, 120), desde: t.atualizado_em || null, origem: "tarefa" });
+        for (const d of decisoes) {
+          const t = tarefaPorId[d.tarefa]; const exec = d.executor || (t && t.executor);
+          if (!ids.includes(exec) || classes[d.id] === "teste_tecnico" || d.decisao) continue;
+          const x = m.get(d.tarefa) || { tarefa: d.tarefa, titulo: limpar(d.titulo || (t && t.titulo) || d.tarefa, 120), desde: d.criado_em || null, origem: "decisão" };
+          x.decisao = d.id; x.motivo = d.motivo || null; m.set(d.tarefa, x);
+        }
+        entregas = [...m.values()].sort((a, b) => (ms(b.desde) || 0) - (ms(a.desde) || 0));
+      }
+
+      /* ---- progresso por demanda (tarefa do PTS): concluídas ÷ (total − canceladas) ---- */
+      const porTarefa = new Map();
+      for (const { o } of lidas) {
+        const k = o.tarefa || "sem tarefa";
+        const x = porTarefa.get(k) || { tarefa: k, total: 0, concluidas: 0, canceladas: 0, impedidas: 0, abertas: 0, ultima: null };
+        x.total++;
+        if (o.estado === "concluida") x.concluidas++; else if (o.estado === "cancelada" || o.estado === "recusada") x.canceladas++;
+        else if (o.estado === "impedida") x.impedidas++; else x.abertas++;
+        const u = o.atualizada_em || o.criada_em; if (!x.ultima || ms(u) > ms(x.ultima)) x.ultima = u;
+        porTarefa.set(k, x);
+      }
+      const demandas = [...porTarefa.values()].map((x) => {
+        const base_ = x.total - x.canceladas;
+        return { ...x, titulo: tarefaPorId[x.tarefa] ? limpar(tarefaPorId[x.tarefa].titulo || "", 90) : "", pct: base_ > 0 ? Math.round((100 * x.concluidas) / base_) : null };
+      }).sort((a, b) => ms(b.ultima) - ms(a.ultima));
+
+      /* ---- situação (rótulo neutro; nunca "parado" por falta de registro) ---- */
+      let estado;
+      const centralMarcouParado = !!(ag && ag.ativo !== false && ag.situacao === "parado");
+      if (!naCentral) estado = { chave: "fora_central", rotulo: ramos.length ? "fora da Central · ativo no repositório" : "fora da Central",
+        explicacao: "Não tem canal nem ordens na Central. " + (ramos.length ? "O acompanhamento vem dos envios aos ramos claude/" + base.apelido.toLowerCase() + "-*." : "Nenhum sinal nas fontes lidas; isso não quer dizer que esteja parado.") };
+      else if (atividade && atividade.tipo === "ordem") estado = { chave: "em_atividade", rotulo: acimaDoPrazo ? "em atividade · além do prazo previsto" : "em atividade",
+        explicacao: acimaDoPrazo ? "A execução passou do prazo do registro (" + duracao(prazoMin * 60000) + "). Isso pede conferência, não indica parada." : "Há ordem em curso registrada pelo próprio desenvolvedor." };
+      else if (impedimentos.length) estado = { chave: "impedido", rotulo: impedimentos.length > 1 ? impedimentos.length + " impedimentos" : "impedido", explicacao: "Motivo: " + impedimentos[0].motivo };
+      else if (naoEntregues) estado = { chave: "aguardando_entrega", rotulo: "ordens não entregues", explicacao: naoEntregues + " ordem(ns) pendente(s) e o canal está desligado: o desenvolvedor não foi avisado." };
+      else if (cont.pendentes) estado = { chave: "pendente", rotulo: "ordens a receber", explicacao: "Há ordens emitidas ainda sem recebimento registrado." };
+      else estado = { chave: "sem_ordem", rotulo: "sem ordem aberta", explicacao: "Nenhuma ordem aberta na Central. Pode estar trabalhando fora dela." };
+      if (tempo.tipo === "sem_atualizacao" || tempo.tipo === "sem_registro")
+        estado.explicacao += " A ausência de atualização não indica que esteja parado: o trabalho pode estar acontecendo fora das fontes lidas.";
+      if (centralMarcouParado) estado.centralParado = "A Central marcou este agente como \"parado\" pela detecção de batimento (fonte: registro do PTS).";
+
+      return {
+        apelido: base.apelido, nome: base.nome, ids,
+        especialidade: base.especialidade,
+        papel: cad && cad.papel ? (PAPEL[cad.papel] || cad.papel) : null,
+        situacaoRegistro: cad && cad.situacao ? cad.situacao : null,
+        naCentral, fontes, canal: canal ? { ativo: !!canal.ativo, tipo: canal.tipo } : null,
+        atividade, ultimaAtualizacao: ultimo, batimento, tempo, acimaDoPrazo, prazoMin,
+        ordens: naCentral ? cont : null, naoEntregues, impedimentos, entregas, demandas, ramos: ramos.slice(0, 6), estado,
+      };
+    });
+
+    /* ---- demandas da Joana: etapa X de 5 (+ quem cita a demanda nos commits) ---- */
+    const citam = {};
+    for (const r of repo) { const n = demandaCitada(r.titulo), d = devDoRamo(r.ramo); if (n && d) (citam[n] = citam[n] || new Set()).add(d); }
+    const demandas = (Array.isArray(E.demandas) ? E.demandas : []).map((d) => {
+      const i = ETAPAS.indexOf(d.status);
+      return { id: d.id, titulo: limpar(d.titulo, 120), projeto: d.projeto || null, tipo: d.tipo, prioridade: d.prioridade, status: d.status,
+        etapa: ROT_ETAPA[d.status] || d.status, passo: i >= 0 ? i + 1 : null, de: ETAPAS.length, pct: i >= 0 ? Math.round(((i + 1) / ETAPAS.length) * 100) : null,
+        atualizado_em: d.ultimo_evento || d.atualizado_em, desenvolvedores: citam[d.id] ? [...citam[d.id]].sort() : [] };
+    }).sort((a, b) => (a.status === "concluida") - (b.status === "concluida") || ms(b.atualizado_em) - ms(a.atualizado_em));
+
+    const resumoGeral = {
+      emAtividade: devs.filter((d) => d.estado.chave === "em_atividade").length,
+      comImpedimento: devs.filter((d) => d.impedimentos.length).length,
+      impedimentos: devs.reduce((s, d) => s + d.impedimentos.length, 0),
+      entregasAguardando: devs.reduce((s, d) => s + (d.entregas ? d.entregas.length : 0), 0),
+      ordensPendentes: devs.reduce((s, d) => s + (d.ordens ? d.ordens.pendentes : 0), 0),
+      ordensConcluidas: devs.reduce((s, d) => s + (d.ordens ? d.ordens.concluidas : 0), 0),
+      foraDaCentral: devs.filter((d) => !d.naCentral).map((d) => d.apelido),
+    };
+    const fontes = Array.isArray(E.fontes) ? E.fontes : [];
+    return { geradoEm: new Date(agora).toISOString(), limiarH, desenvolvedores: devs, resumo: resumoGeral, demandas, fontes };
+  }
+
+  return { montar, limpar, duracao, quando, devDoRamo, demandaCitada, EQUIPE, ETAPAS };
+});
