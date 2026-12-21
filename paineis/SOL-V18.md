@@ -35,7 +35,7 @@ e ninguém aparece "trabalhando" sem registro. Depois que o D1 e o D4 publicarem
 
 ## Testes (saídas em testes/v18/saidas/), todos verdes
 - Novos: `testes/v18/monitoramento.test.mjs` 8/8 (V18-01..05; Galaxy Tab deitado e em pé, Dell 1366 e Full HD).
-- D6: núcleo 32/32; navegador 13/13 (numa cópia com a A-1 desfeita e a linha original, como na v17); resumo automático 13/13 e mutações.
+- D6: núcleo 32/32; navegador 13/13 (numa cópia com a A-1 desfeita e a linha original, como na v17); resumo automático 13/13 e mutações 15/15.
 - D5: Central Hoje integrada 5/5; conjunto Hoje × Acompanhamento 4/4 (cópia; a ponte do D6 agora é a versão 4); usabilidade 27/27.
 - D7: v14/rodar.sh e etapa7/rodar.sh com fail 0 (conta 29, painéis 15, modos 10, D6 e2e 6–27, mutações 142/142); demandas 15/15, 11/11 e 5/5;
   ressalvas da etapa 7 10/10; Joana com a D4 v4 real 16/16; intervalo de 5 min 2/2 (agora no index.html, porque a prévia usa o exemplo fictício).
