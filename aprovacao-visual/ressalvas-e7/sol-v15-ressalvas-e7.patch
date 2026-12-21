@@ -1,0 +1,111 @@
+diff --git a/index.html b/index.html
+index 9030551..55fa518 100644
+--- a/index.html
++++ b/index.html
+@@ -749,8 +749,9 @@ async function desenharAba() {
+     desenharEstadoAprovacao();
+     if (tem && E.pedido.previa_url) {
+       const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
+-      fetch(E.pedido.previa_url).then((r) => r.text()).then(async (h) => { E.previaSha = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+-        .catch(() => { $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
++      const vez = E.previaVez = (E.previaVez || 0) + 1; E.previaSha = null; desenharEstadoAprovacao();   /* P-04 (D5 43d4556): o SHA-256 só vale para a prévia baixada AGORA; queda de rede ou erro não deixa o antigo valendo */
++      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
++        .catch(() => { if (vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
+     } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
+   }
+   if (a === "codigo") {
+diff --git a/paineis/REVERSAO.md b/paineis/REVERSAO.md
+index 7ed7028..08e6daf 100644
+--- a/paineis/REVERSAO.md
++++ b/paineis/REVERSAO.md
+@@ -45,5 +45,12 @@ O teste `testes/parecer-d5/parecer.test.mjs` (R-1) prova o desligador em laborat
+ - Dados que a etapa 7 grava a mais: `sol_aprovacao_v1:<pessoa>:<proj>:<pedido>` (Aprovar; apagado no Sair), IndexedDB `sol-d6-armazem`
+   (imagens e áudios da marcação; apagado no Sair) e `sol-d6-estudio-atalhos-v1:<pessoa>` (atalhos da pessoa; FICA depois do Sair, E7-7).
+   Na v14 eles ficam sem uso. Antes de reverter, cada pessoa deve Sair.
++- **Ressalvas da etapa 7 (P-04 e R-01 do D5, D6 `claude/d6-ressalvas-e7`).** Se o merge delas estiver no main (achado por "ressalvas da etapa 7",
++  ou `MERGE_E7R=<merge>`), `reverter.sh v14` reverte esse merge PRIMEIRO e depois a etapa 7. Em seguida cria o commit
++  "compatibilidade de reversão": 1 arquivo (`aprovacao-visual/ressalvas-e7/reversao-v14.js`) e 1 linha em `index.html` e em
++  `aprovacao-visual/prototipo/index.html`. Com ele, na v14: as imagens grandes e os áudios guardados pela etapa 7 abrem (R-01) e,
++  a cada abertura, saem as aprovações `sol_aprovacao_v1:*` e o que ninguém mais usa no `sol-d6-armazem` (o Sair da v14 recarrega a página).
++  A árvore fica igual à 96ee6e3 + esse commit (+ o que entrou no main depois e não é etapa 7). `COMPAT_V14=0` volta à v14 pura.
++  Só as ressalvas: `git revert -m 1 <merge das ressalvas>` (ou `git apply -R aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch`).
+ - `reverter.sh v13` agora recusa concluir "não há o que reverter" quando o main está numa versão mais nova e o merge da v14 não é achado
+   pelo título (parecer D5, V14-4): pede `MERGE_V14`.
+diff --git a/paineis/estudio-aprovacao.js b/paineis/estudio-aprovacao.js
+index c540c99..edc0e79 100644
+--- a/paineis/estudio-aprovacao.js
++++ b/paineis/estudio-aprovacao.js
+@@ -24,6 +24,8 @@
+     if (!r) return { valida: false, motivo: "ainda não aprovada" };
+     if (String(r.versao) !== String(p.versao)) return { valida: false, motivo: "a prévia mudou de versão depois da aprovação", r };
+     if (r.previa_sha256 && p.previa_sha256 && r.previa_sha256 !== p.previa_sha256) return { valida: false, motivo: "o conteúdo da prévia mudou depois da aprovação", r };
++    // P-04 (D5 43d4556): aprovação com SHA-256 e prévia ainda não conferida de novo (carregando, sem rede ou erro do servidor) não vale
++    if (r.previa_sha256 && !p.previa_sha256) return { valida: false, motivo: "a prévia ainda não foi conferida de novo; se ela não abrir, verifique a conexão", r };
+     return { valida: true, r };
+   }
+   function aprovar(p) {
+diff --git a/paineis/previa.html b/paineis/previa.html
+index d676080..11938bd 100644
+--- a/paineis/previa.html
++++ b/paineis/previa.html
+@@ -748,8 +748,9 @@ async function desenharAba() {
+     desenharEstadoAprovacao();
+     if (tem && E.pedido.previa_url) {
+       const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
+-      fetch(E.pedido.previa_url).then((r) => r.text()).then(async (h) => { E.previaSha = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+-        .catch(() => { $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
++      const vez = E.previaVez = (E.previaVez || 0) + 1; E.previaSha = null; desenharEstadoAprovacao();   /* P-04 (D5 43d4556): o SHA-256 só vale para a prévia baixada AGORA; queda de rede ou erro não deixa o antigo valendo */
++      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
++        .catch(() => { if (vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
+     } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
+   }
+   if (a === "codigo") {
+diff --git a/paineis/reverter.sh b/paineis/reverter.sh
+index f1b2ab4..ff12062 100755
+--- a/paineis/reverter.sh
++++ b/paineis/reverter.sh
+@@ -5,19 +5,40 @@
+ #   bash paineis/reverter.sh v13 [--executar]   → tira a v14 (depois que ela for publicada) e volta à v13
+ #   bash paineis/reverter.sh v12 [--executar]   → volta à SOL v12 (o service worker da v12 continua igual)
+ #   bash paineis/reverter.sh v11 [--executar]   → volta à SOL v11 e DESLIGA o service worker nos aparelhos (R-1)
+-# Variáveis: MERGE_E7 (merge da etapa 7; achado pelo título "etapa 7"), MERGE_V14 e MERGE_V13 (merges no main; achados pelo título), MERGE_V12 (96b1317), CORRECAO_V12 (aba1ad3).
++# Variáveis: MERGE_E7 (merge da etapa 7; achado pelo título "etapa 7"), MERGE_E7R (merge das ressalvas da etapa 7, P-04/R-01 do D5; achado por "ressalvas da etapa 7", sem diferenciar maiúsculas),
++#   COMPAT_V14=0 (volta à v14 sem a compatibilidade de reversão do D6; padrão 1), MERGE_V14 e MERGE_V13 (merges no main; achados pelo título), MERGE_V12 (96b1317), CORRECAO_V12 (aba1ad3).
+ set -euo pipefail
+ ALVO="${1:-}"; EXEC="${2:-}"
+ MERGE_V12="${MERGE_V12:-96b1317}"; CORRECAO_V12="${CORRECAO_V12:-aba1ad3}"
+ achar() { git log --merges --format=%h -n1 --grep="$1" origin/main 2>/dev/null || true; }
+-MERGE_V13="${MERGE_V13:-$(achar 'SOL v13')}"; MERGE_V14="${MERGE_V14:-$(achar 'SOL v14')}"; MERGE_E7="${MERGE_E7:-$(git log --merges --format=%h -n1 --grep='etapa 7' 96ee6e3..origin/main 2>/dev/null || true)}"   # só merges DEPOIS da v14 (o título da v14 diz "sem etapa 7")
++MERGE_V13="${MERGE_V13:-$(achar 'SOL v13')}"; MERGE_V14="${MERGE_V14:-$(achar 'SOL v14')}"; MERGE_E7R="${MERGE_E7R:-$(git log --merges --format=%h -n1 -i --grep='ressalvas da etapa 7' 96ee6e3..origin/main 2>/dev/null || true)}"
++# só merges DEPOIS da v14 (o título da v14 diz "sem etapa 7"); o merge das ressalvas também diz "etapa 7" e fica de fora
++MERGE_E7="${MERGE_E7:-$(for h in $(git log --merges --format=%h --grep='etapa 7' 96ee6e3..origin/main 2>/dev/null); do git log -1 --format=%B "$h" | grep -qi 'ressalvas da etapa 7' || { echo "$h"; break; }; done)}"
+ case "$ALVO" in v14|v13|v12|v11) ;; *) echo "uso: $0 v14|v13|v12|v11 [--executar]"; exit 2;; esac
+ # parecer D5 (V14-4): sem o título esperado o script não pode concluir que "não há o que reverter" — se a versão no main for mais nova, pede o merge
+ VER_MAIN=$(git show origin/main:index.html 2>/dev/null | sed -n 's/.*rf-versao" content="\([0-9]*\)".*/\1/p' | head -1)
+ if [ "$ALVO" = v14 ]; then
+   [ -n "$MERGE_E7" ] || { echo "defina MERGE_E7 (merge da etapa 7 no main; o título não tem \"etapa 7\")"; exit 2; }
+-  for p in "git fetch origin main" "git switch -c reverter-sol-v14-$(date +%Y%m%d%H%M) origin/main" "git revert --no-edit -m 1 $MERGE_E7"; do echo "+ $p"; [ "$EXEC" = --executar ] && bash -c "$p"; done
+-  echo; echo "Depois de publicar: conferir rf-versao = 14. Antes, cada pessoa deve Sair (a versão com a etapa 7 apaga o armazém de imagens/áudios; a v14 não)."
++  passos=("git fetch origin main" "git switch -c reverter-sol-v14-$(date +%Y%m%d%H%M) origin/main")
++  # R-01 (D5 43d4556): o arquivo de compatibilidade vem do main ANTES dos reverts (o revert das ressalvas o tira da árvore)
++  COMPAT_JS=aprovacao-visual/ressalvas-e7/reversao-v14.js; COMPAT_TMP=""
++  if [ "${COMPAT_V14:-1}" = 1 ] && git cat-file -e "origin/main:$COMPAT_JS" 2>/dev/null; then COMPAT_TMP=$(mktemp); git show "origin/main:$COMPAT_JS" > "$COMPAT_TMP"; fi
++  [ -n "$MERGE_E7R" ] && passos+=("git revert --no-edit -m 1 $MERGE_E7R")   # primeiro as ressalvas (mexem em linhas da etapa 7)
++  passos+=("git revert --no-edit -m 1 $MERGE_E7")
++  if [ -n "$COMPAT_TMP" ]; then
++    # 1 arquivo + 2 linhas na v14: recupera as imagens grandes/áudios guardados pela etapa 7 e apaga as sobras dela (Sair da v14 não apaga)
++    passos+=("mkdir -p aprovacao-visual/ressalvas-e7 && cp $COMPAT_TMP $COMPAT_JS"
++      "sed -i '\\#<script src=\"aprovacao-visual/anexos/integridade-anexos.js\"></script>#a <script src=\"$COMPAT_JS\"></script>   <!-- R-01 do D5: só na reversão da etapa 7 (imagens grandes e sobras da etapa 7 no aparelho) -->' index.html"
++      "sed -i '\\#^<script src=\"aprovacao-core.js\"></script>#i <script src=\"../ressalvas-e7/reversao-v14.js\"></script>   <!-- R-01 do D5: só na reversão da etapa 7 -->' aprovacao-visual/prototipo/index.html"
++      "test \$(grep -c ressalvas-e7/reversao-v14.js index.html aprovacao-visual/prototipo/index.html | grep -c ':1\$') = 2"
++      "git add $COMPAT_JS index.html aprovacao-visual/prototipo/index.html"
++      "git commit -m 'Reversão para a SOL v14: compatibilidade de reversão da etapa 7 (R-01 do D5)'")
++  else echo "(sem a compatibilidade de reversão: COMPAT_V14=0 ou $COMPAT_JS fora do main; imagens grandes da etapa 7 ficam quebradas na v14 e o Sair da v14 não apaga o armazém)"; fi
++  for p in "${passos[@]}"; do echo "+ $p"; [ "$EXEC" = --executar ] && bash -c "$p"; done
++  [ -n "$COMPAT_TMP" ] && rm -f "$COMPAT_TMP"
++  echo; echo "Depois de publicar: conferir rf-versao = 14."
++  if [ -n "$COMPAT_TMP" ]; then echo "Com a compatibilidade, as imagens/áudios da etapa 7 abrem na v14 e as sobras (sol-d6-armazem, sol_aprovacao_v1:*) saem na abertura seguinte ao Sair. Pedir que cada pessoa Saia antes continua recomendado."
++  else echo "Antes, cada pessoa deve Sair (a versão com a etapa 7 apaga o armazém de imagens/áudios; a v14 não)."; fi
+   [ "$EXEC" = --executar ] || echo "(nada foi feito: rode com --executar para criar o ramo e o commit)"; exit 0
+ fi
+ [ -n "$MERGE_E7" ] && echo "atenção: a etapa 7 está no main ($MERGE_E7); reverta primeiro com: $0 v14"

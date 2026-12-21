@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
+ok 1 - M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
+  ---
+  duration_ms: 1636.967657
+  type: 'test'
+  ...
+# Subtest: M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
+ok 2 - M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
+  ---
+  duration_ms: 3403.388308
+  type: 'test'
+  ...
+# Subtest: M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
+ok 3 - M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
+  ---
+  duration_ms: 2698.324243
+  type: 'test'
+  ...
+# Subtest: M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
+ok 4 - M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
+  ---
+  duration_ms: 2881.707039
+  type: 'test'
+  ...
+# Subtest: M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
+ok 5 - M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
+  ---
+  duration_ms: 3617.691643
+  type: 'test'
+  ...
+# Subtest: M-06 memória por usuário e por aparelho (tipo de tela e orientação)
+ok 6 - M-06 memória por usuário e por aparelho (tipo de tela e orientação)
+  ---
+  duration_ms: 4455.356783
+  type: 'test'
+  ...
+# Subtest: M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
+ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
+  ---
+  duration_ms: 1495.954618
+  type: 'test'
+  ...
+# Subtest: M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+  ---
+  duration_ms: 10210.245023
+  type: 'test'
+  ...
+# Subtest: M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
+ok 9 - M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
+  ---
+  duration_ms: 3791.711702
+  type: 'test'
+  ...
+# Subtest: M-10 desligar() devolve a tela como era, sem recarregar
+ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
+  ---
+  duration_ms: 1594.654479
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36238.392562

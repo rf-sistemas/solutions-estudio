@@ -1,0 +1,14 @@
+K02 {"res":["ok:1792044","ok:1808044","ok:1824044","ok:1840044"],"localStorageChars":57586,"volta":{"obs":5,"anot":4,"audios":4}}
+K03 {"blocos":118,"aviso":"Não deu para guardar neste aparelho (QuotaExceededError). Nada foi apagado: o trabalho continua nesta aba e cada mudança","volta":2}
+K05 {"r":{"papel":"desenvolvedor","eu":"joao.dev","decidir":403,"botao":false},"r2":{"papel":"revisor","pode":true}}
+K07 {"joao.dev":{"eu":"joao.dev","papel":"desenvolvedor","decide":false,"marca":true},"renato.couto":{"eu":"renato.couto","papel":"revisor","decide":true,"marca":true}}
+PASS K01 E7-1 áudio com aspas/HTML posto direto no estado (fora do núcleo) não executa na lista, nem depois de recarregar
+PASS K02 E7-2 armazenamento: 4 anotações com áudio real de ~1,8 MB + marcação depois → tudo volta ao recarregar (áudio no IndexedDB)
+PASS K03 E7-2 com o localStorage quase cheio (outros sistemas): a marcação seguinte é guardada ou avisa e tenta de novo — nada some calado
+PASS K04 E7-8 anotação: contador visível; acima de 2000 caracteres o Salvar fica desligado e diz quanto tirar (nada é cortado)
+PASS K05 C-1 comparação no Estúdio: logado fora de data-revisores entra como desenvolvedor e não decide; renato.couto (na lista) decide
+PASS K06 C-4 comparação: o hash da tela é o SHA-256 dos BYTES da imagem (não do texto do data URL)
+PASS K07 C-1 marcação no Estúdio: logado fora de data-revisores não decide (desenvolvedor); renato.couto decide
+PASS K99 nenhum erro de JavaScript
+8/8 PASS
+saida: 0

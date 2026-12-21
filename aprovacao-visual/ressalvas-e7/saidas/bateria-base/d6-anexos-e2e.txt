@@ -1,0 +1,9 @@
+PASS A01 marcação real: “mensagem” sem mudança + “anexos” (original, marcada, áudio, texto, projeto/versão), SHA-256 dos bytes
+PASS A02 pacote do canal com imagens (comImagens:true): o deMensagemD6 do D4 recebe a imagem marcada e o áudio, iguais
+PASS A03 captura real: pedido com original + recorte + áudio + texto longo → “anexos” completo; hashes do pedido já são dos bytes
+PASS A04 captura com anexo corrompido: aviso claro na tela, conteúdo preservado no pacote, o resto segue
+FAIL A05 D8 real no navegador: Anexos.guardar do D8 grava os mesmos bytes (SHA-256 e tamanho) e lê de volta iguais — cliente-estudio.js do D8 não encontrado no git
+PASS A99 nenhum erro de JavaScript em toda a execução
+
+5/6 PASS
+saida: 1
