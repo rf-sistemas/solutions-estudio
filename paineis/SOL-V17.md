@@ -4,10 +4,10 @@ Ramo isolado `claude/d7-sol-v17`, sobre a v16 corrigida `91f208c` (PR nº 14, qu
 Sem merge e sem publicação.
 
 ## O que entra
-> Atualizada em 21/12, por volta de 17:15Z: Central Hoje **2.2.0** (D5 `68e9a0f`) e Acompanhamento D6 `57c353b`, com atualização
+> Atualizada em 21/12, por volta de 17:45Z: só a Central Hoje passou para a 2.3.0 (D5 `34d179d`). Antes, por volta de 17:15Z: Central Hoje **2.2.0** (D5 `68e9a0f`) e Acompanhamento D6 `57c353b`, com atualização
 > padrão de 5 min (alterável). Os resultados abaixo são do conjunto atualizado.
 
-1. **Central Hoje 2.2.0 do D5** (solutions-tests `68e9a0f`, antes `caca77a`, pasta `usabilidade/d5-sol-v15-bcf76d9/`): `paineis/estudio-dia.js` e `.css`
+1. **Central Hoje 2.3.0 do D5** (solutions-tests `34d179d`; antes 2.2.0 `68e9a0f` e 2.1.0 `caca77a`, pasta `usabilidade/d5-sol-v15-bcf76d9/`): `paineis/estudio-dia.js` e `.css`
    iguais aos do pacote, mais os trechos do index de `integracao-d7/sol-v16-hoje.patch` (CSS, script, `EstudioDia.iniciar()` no fim do
    `iniciar()` e `EstudioDia.limpar()` no `sair()`). Atalho Alt+H; Esc fecha. Só leitura (rota do D4 `GET /estudio/v1/pedidos`).
 2. **Acompanhamento D1–D8 do D6** (`57c353b`): pasta `aprovacao-visual/acompanhamento/` sem alteração e 1 linha do
@@ -21,7 +21,9 @@ Sem merge e sem publicação.
    conexão simulada (C-2 desligado) e passam no lab com a D4 v5.1 `fe1f0a3`.
 
 ## Testes (saídas em testes/v17/saidas/)
-- D5 usabilidade 24/24 e integrado 5/5 (cópia com versão 17 em testes/v17/hoje-integrado.test.mjs).
+- D5 (2.3.0): usabilidade 27/27 (U-25, U-26 e U-27 são as diferenças da 2.3.0), integrado 5/5 e conjunto Hoje × Acompanhamento 4/4
+  (testes/v17/hoje-acompanhamento-conjunto.test.mjs, cópia do D5). C-2 (trava M-08) e C-3 (caminho do iframe na prévia) seguem
+  resolvidas: modos 10/10 e painéis 15/15 com P-15 (cópia com versão 17 em testes/v17/hoje-integrado.test.mjs).
 - D6 acompanhamento: núcleo 25/25; e2e 11/11 numa cópia de trabalho com a A-1 desfeita e a linha sem `data-intervalo` (o teste do
   D6 aplica a correção e procura a linha original). O padrão de 5 min e a troca pela pessoa: testes/v17/acompanhamento-intervalo 2/2.
 - v14/rodar.sh e etapa7/rodar.sh: todos os arquivos com fail 0 (conta 29, integração 7, modos 10, painéis 15, parecer 8, v14 10...).
