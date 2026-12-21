@@ -26,7 +26,7 @@ import { registrarCentralFila, registrarProximoPasso, registrarRetomada, central
 import { portaAutoriaGitHub } from "../../../autonomia-d4/coordenacao/autoria-github.mjs";
 import { registrarAvisos } from "./avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
-const VERSAO = "mcp-estudio v2.14 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8)";
+const VERSAO = "mcp-estudio v2.15 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8 + CV-2 papel joana)";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -234,8 +234,16 @@ function montar(uid: string, clientId: string | null) {
   };
   // ---------------- ESTÚDIO · canal da Joana (D4 · Demanda 20 · 2ª missão): caixa, pedido, resposta, encaminhamento e anexos ----------------
   // nada aqui emite ordem, aciona agente, chama ou autoriza o Motor pago; estudio_anexo devolve imagem como imagem (registro bruto, com o mesmo mcp_log)
-  // v17 (D1): adaptador de assinatura (o Reg do D4 tipa schema como Record<string, unknown>); só tipo, mesmo reg
-  ferramentasJoanaEstudio((nome, desc, schema, fn, escrita) => reg(nome, desc, schema as Record<string, z.ZodTypeAny>, fn, escrita), z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
+  // v17 (D1): adaptador de assinatura (o Reg do D4 tipa schema como Record<string, unknown>) + CV-2 do D3: responder e encaminhar
+  // (as que escrevem em nome da Joana) exigem o papel "joana" em mcp_acessos, como o ordem_emitir; leitura continua para todo login liberado.
+  // A conferência vem ANTES de qualquer chamada ao banco do canal.
+  const SO_JOANA = new Set(["estudio_responder", "estudio_encaminhar"]);
+  const exigirPapelJoana = async () => {
+    const { data } = await admin.from("mcp_acessos").select("papel").eq("user_id", uid).maybeSingle();
+    if (data?.papel !== "joana") throw new Error("só o login PRÓPRIO da Joana responde ou encaminha pedidos do Estúdio (este login é do papel " + (data?.papel || "?") + ")");
+  };
+  ferramentasJoanaEstudio((nome, desc, schema, fn, escrita) => reg(nome, desc, schema as Record<string, z.ZodTypeAny>,
+    SO_JOANA.has(nome) ? async (a: any) => { await exigirPapelJoana(); return fn(a); } : fn, escrita), z, async (op, p) => ok(await admin.rpc("estudio_joana", { op, p }) as any), {
     criarTarefa: (p) => pts("criar", p),
     lerAnexo: async (caminho) => { const { data, error } = await admin.storage.from("estudio-joana").download(caminho); if (error) throw new Error(error.message); return new Uint8Array(await data.arrayBuffer()); },
     regBruto: (nome, desc, schema, fn) => server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: true, destructiveHint: false } } as any, async (args: any) => {
