@@ -82,3 +82,5 @@ bash estudio-integrado/canal-d4/integracao-maestro/bin/rodar-integracao.sh --con
 - commits (sha256 do código da ordem).
 
 Pessoas e projeto são fictícios. Nada sai da máquina.
+
+> **v2 (21/12/2026):** Maestro `040253f`, SOL v17 `bbe6bb0`, FS-5/FS-6/FS-9, retomada e simultâneas — ver `DIFERENCAS-V2.md`.

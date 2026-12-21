@@ -1,5 +1,5 @@
-// D8 · integração ponta a ponta NA TELA da SOL v17 candidata (D7 @5e12400): o Renato pede pela conversa do Estúdio, a Joana recebe e
-// identifica, o Maestro (D1 @82592d5) escolhe quem está disponível, o desenvolvedor e o auditor (simulados) registram as fases na Central
+// D8 · integração ponta a ponta NA TELA da SOL v17 candidata (D7 @bbe6bb0; antes @5e12400): o Renato pede pela conversa do Estúdio, a Joana recebe e
+// identifica, o Maestro (D1 @040253f) escolhe quem está disponível, o desenvolvedor e o auditor (simulados) registram as fases na Central
 // do laboratório, e o resultado volta para a MESMA conversa, onde o Renato aprova. Tudo de verdade, menos as pessoas e os agentes:
 //   página = index.html da v17 tal como está no commit (encaixe do D8 e cliente do D4 que o próprio D7 conferiu em J-00), sem troca de texto;
 //   rota   = rota HTTP do D4 v4 atrás do anfitrião do D8; banco = estudio_joana/4 + Central no Postgres 16 DESCARTÁVEL;
@@ -17,7 +17,7 @@ import { bancoPsql, Pessoas, ORIGEM } from "../../teste/apoio.mjs";
 import { laboratorioMaestro } from "../laboratorio-maestro.mjs";
 
 const RAIZ = resolve(new URL("../../../..", import.meta.url).pathname);
-const V17 = process.env.D8_V17 || "5e12400", WT = process.env.D8_WT_V17 || `/tmp/d8-wt-v17-${V17}`;
+const V17 = process.env.D8_V17 || "bbe6bb0", WT = process.env.D8_WT_V17 || `/tmp/d8-wt-v17-${V17}`;
 const IMG = process.env.D8_IMG || null;
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json" };
 let srv, base, nav, X, prot, commit, ordemAud, aparelho = null;
@@ -100,6 +100,7 @@ test("T-02 [passos 2–5] a ponte: Joana recebe e identifica, o Maestro consulta
 
 test("T-03 [passos 6–7] o D1 registra início e conclusão com ENTREGA; o Maestro abre a auditoria para o D3, que aprova vinculado à ordem e ao commit", async () => {
   const exec = X.registro.find((x) => x.tipo === "ordem" && x.agente === "dev1-claude");
+  // FS-5: a entrega vai para o ramo da própria ordem (entrega/<código>)
   await X.dev.iniciar(exec.ordem); ({ commit } = await X.dev.concluir(exec.ordem));
   const r = await X.ponte.ciclo();
   assert.equal(r.emitidas.length, 1); assert.equal(r.emitidas[0].agente, "desenvolvedor-3"); assert.equal(r.emitidas[0].tipo, "auditar");
@@ -109,22 +110,24 @@ test("T-03 [passos 6–7] o D1 registra início e conclusão com ENTREGA; o Maes
   assert.equal(r2.demandas.find((d) => d.protocolo === prot).situacao, "aprovada_pelo_auditor");
 });
 
-test("T-04 [passo 8] o resultado chega à conversa da v17 para aprovação; o Renato responde APROVO <versão> pela tela e a demanda é encerrada", async () => {
+test("T-04 [passo 8] o resultado chega à conversa para aprovação; APROVO escrito na tela NÃO encerra (FS-9); a aprovação do Renato na PTS encerra e volta à conversa", async () => {
   const { p, ctx, erros } = await tela(), c7 = commit.slice(0, 7);
-  const b = await bolhasJoana(p, "Para aprovar");
-  assert.ok(b.some((t) => t.includes(`Para aprovar, responda exatamente: APROVO ${c7}`)), JSON.stringify(b));
+  const b = await bolhasJoana(p, "Pronto para a sua aprovação");
+  const tarefa = X.ponte.estado().demandas.find((d) => d.protocolo === prot).tarefa;
+  assert.ok(b.some((t) => t.includes(`aprove a tarefa ${tarefa} na Central (PTS)`)), JSON.stringify(b));
   await foto(p, "t04-pronto-para-aprovacao.png");
   await escrever(p, `APROVO ${c7}`);
   await p.waitForTimeout(1500);
-  if (process.env.D8_DEPURAR) console.log(JSON.stringify(await X.L.banco.sql("select protocolo, seq, tipo, autor, left(texto,60) t from estudio_joana.eventos order by seq")), await p.textContent("#aviso"), await p.textContent("#fio"));
-  const r = await X.ponte.ciclo();
-  assert.equal(r.decisoes.length, 1, "a decisão escrita na tela não chegou ao Maestro"); assert.equal(r.decisoes[0].resultado, "aprovar");
+  let r = await X.ponte.ciclo();
+  assert.equal(r.demandas.find((d) => d.protocolo === prot).situacao, "aprovada_pelo_auditor", "APROVO na conversa encerrou");
+  assert.ok((await bolhasJoana(p, "não encerra a demanda")).some((t) => t.includes("não encerra a demanda")));
+  await X.pts.decidir(tarefa);   // SIMULADO: a linha que pts_hml.decidir grava quando o Renato aprova na Central
+  r = await X.ponte.ciclo();
   const dm = r.demandas.find((d) => d.protocolo === prot);
   assert.equal(dm.situacao, "encerrada"); assert.equal(dm.aprovacao.commit, commit); assert.equal(dm.aprovacao.ordem, ordemAud);
-  const b2 = await bolhasJoana(p, "Encerrado:");
-  assert.ok(b2.some((t) => t.startsWith("Encerrado: aprovado pela auditoria")), JSON.stringify(b2));
+  assert.equal(r.decisoes[0].prova.tipo, "pts_decisao");
+  assert.ok((await bolhasJoana(p, "Encerrado:")).some((t) => t.startsWith("Encerrado: aprovado pela auditoria")));
   await foto(p, "t04-encerrado.png");
-  // a mesma conversa (um protocolo só) e nenhuma chamada ao Motor
   assert.equal(Number((await X.L.banco.sql("select count(*)::int n from estudio_joana.pedidos"))[0].n), 1);
   assert.equal(chamadas.motor.length, 0); assert.deepEqual(erros, []); await ctx.close();
 });

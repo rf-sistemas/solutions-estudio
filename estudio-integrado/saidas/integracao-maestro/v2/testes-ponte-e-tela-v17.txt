@@ -1,0 +1,29 @@
+✔ P-01 caminho completo (passos 1–8) com o Maestro @040253f: … → auditoria D3 → aprovação do Renato NA PTS (prova FS-9) → encerrada (3096.493561ms)
+✔ P-02 idempotência: repetir o ciclo em qualquer ponto não emite ordem nem repete aviso (5383.256541ms)
+✔ P-03 cenário REAL (sem autorização simulada): ninguém disponível → nenhuma ordem nem tarefa; com a autorização (simulada) o MESMO estado retoma sem duplicar (1403.701449ms)
+✔ P-04 auditoria pede CORRIGIR: correção ao autor (D1) no ramo da nova ordem, 2ª auditoria e decisão na PTS sobre a versão nova (4160.33614ms)
+✔ P-05 FS-9: APROVO na conversa, decisão de outra pessoa, de outra tarefa ou anterior à auditoria NÃO encerram; só a decisão do Renato na PTS, depois da aprovação (5210.616088ms)
+✔ P-06 conclusão sem a linha ENTREGA: em decisão (E-1), sem auditoria; a pessoa é avisada (1706.387809ms)
+✔ P-07 dois pedidos para o mesmo especialista: o 2º espera (sem 2ª ordem ao D1) e segue quando o D1 entrega o 1º (2274.614096ms)
+✔ P-08 o Renato rejeita na PTS: o Maestro não encerra e leva à Joana como decisão (2704.983459ms)
+✔ P-09 arquivo da ponte adulterado: falha fechada (sha256 do estado do D1), nada é emitido (1064.393416ms)
+✔ P-10 pedido de tela (frontend): sem especialista habilitado no Registro real → nada emitido, motivo à pessoa (727.034964ms)
+✔ P-11 FS-5/FS-6: entrega fora do ramo da ordem ou fora da ponta → em decisão (E-6/E-7), sem auditoria; o passo do D4 andaria, o conferido segura (3371.135491ms)
+✔ P-12 o Maestro indica um executor que o PTS não aceita (D7 com autorização simulada): nada é emitido, a pessoa é avisada (780.503303ms)
+✔ P-13 RETOMADA: o processo cai logo depois de emitir a ordem (antes de salvar); outra ponte com o mesmo arquivo retoma sem 2ª ordem e conclui (3365.668687ms)
+✔ P-14 RETOMADA: queda logo depois do encaminhamento (tarefa criada, ordem não); a retomada reusa a MESMA tarefa e emite uma ordem só (1467.133687ms)
+✔ P-15 duas demandas SIMULTÂNEAS em duas pontes ao mesmo tempo (D1 e D2 disponíveis): uma ordem por demanda, agentes diferentes, nada duplicado, as duas encerram (6522.894387ms)
+✔ P-16 duas pontes SEM a trava (configuração errada) sobre o mesmo pedido: a conferência da Central antes de emitir ainda impede a 2ª ordem (1563.117564ms)
+✔ T-01 [passo 1] o Renato envia a demanda pela conversa da v17: vira DEM pela rota do D4 (Joana é o destino padrão); nada ao Motor (1248.282899ms)
+✔ T-02 [passos 2–5] a ponte: Joana recebe e identifica, o Maestro consulta a disponibilidade e encaminha ao D1; a conversa mostra os dois avisos (1236.284901ms)
+✔ T-03 [passos 6–7] o D1 registra início e conclusão com ENTREGA; o Maestro abre a auditoria para o D3, que aprova vinculado à ordem e ao commit (1385.992907ms)
+✔ T-04 [passo 8] o resultado chega à conversa para aprovação; APROVO escrito na tela NÃO encerra (FS-9); a aprovação do Renato na PTS encerra e volta à conversa (3856.978344ms)
+✔ T-05 Central Hoje (D5, na v17) lê a rota do D4 e mostra o pedido como aprovado; nunca 'automático' (26533.812255ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79324.963309

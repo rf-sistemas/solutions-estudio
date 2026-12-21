@@ -39,7 +39,9 @@ export function bancoPsql(psql = process.env.D4_PSQL, db = process.env.D8_DB || 
     return JSON.parse(run(`select coalesce(json_agg(t), '[]') from (${t}) t;`).split("\n").pop());
   };
   const rpc = async (op, p = {}) => (await sql("select public.estudio_joana($1, $2::jsonb) as r", [op, JSON.stringify(p)]))[0].r;
-  return { sql, rpc, nome: "Postgres 16 descartável (" + db + ")" };
+  /** comando com escrita fora de subconsulta (INSERT … RETURNING): devolve a última linha de saída */
+  const exec = async (q, p = []) => run(q.replace(/\$(\d+)/g, (_, i) => lit(p[Number(i) - 1])) + ";").split("\n").pop();
+  return { sql, rpc, exec, nome: "Postgres 16 descartável (" + db + ")" };
 }
 
 /** o mesmo banco no PGlite (o que a prévia carrega no navegador) */

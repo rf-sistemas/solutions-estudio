@@ -1,0 +1,17 @@
+PEGA  M1 emite para quem NÃO está disponível (as duas travas) → P-03
+PEGA  M2 FS-9 desligado: decisão sem conferir a prova da PTS → P-05
+PEGA  M3 decisão da PTS de qualquer motivo ou ainda não decidida → P-08
+PEGA  M4 sem tarefa provisória única → P-01, P-02, P-03, P-04, P-05, P-06, P-07, P-08, P-09, P-11, P-12, P-13, P-14, P-15, P-16
+PEGA  M5 avisa 'na fila' mesmo com ordem já emitida → P-02
+PEGA  M6 'APROVO' em pedido novo vira demanda → P-05
+PEGA  M7 revisor da tarefa = auditor independente (R-PTS-09) → P-01, P-02, P-03, P-04, P-05, P-06, P-07, P-08, P-11, P-13, P-14, P-15, P-16
+PEGA  M8 não avisa a pessoa quando ninguém está disponível → P-03, P-10
+PEGA  M9 FS-5 E-7 desligado: sem a evidência do git → P-11
+PEGA  M10 texto da ordem diferente do proposto pelo Maestro → P-01, P-02, P-04, P-05, P-06, P-07, P-08, P-11, P-13, P-15, P-16
+PEGA  M11 retomada sem religar a tarefa do D4 → P-14
+PEGA  M12 sem conferir a Central antes de emitir → P-16
+PEGA  M13 queda de rede tratada como recusa do PTS → P-14
+PEGA  M14 sem a vez única (trava) entre pontes → P-15
+PEGA  M15 FS-6 sem o histórico da tarefa → P-11
+PEGA  M16 'já encaminhado' do D4 lido só por .tarefa → P-16
+# contraprova: 16/16 regras desligadas e pegas

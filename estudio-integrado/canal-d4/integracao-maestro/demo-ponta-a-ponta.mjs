@@ -41,19 +41,23 @@ const dm = r3.demandas.find((d) => d.protocolo === prot);
 passo(7, "Maestro → D3 (simulado)", "reconhece a entrega, abre a auditoria independente; o D3 aprova vinculado à ordem e ao commit",
   `${r2.andamento.filter((x) => x.situacao === "aberta").map((x) => x.motivo).join("; ")} · ordem ${aud.ordem} · demanda ${dm.situacao}`);
 
-// 8 · Renato recebe o resultado e aprova
+// 8 · Renato recebe o resultado; "APROVO" na conversa não encerra (FS-9); a aprovação na PTS (prova) encerra
 const conv = await a.cliente.acompanhar(prot);
 const aviso = conv.eventos.filter((e) => e.tipo === "resposta_joana").at(-1).texto;
 a.fila.enfileirar(a.u, "conversar", { projeto: "teste", texto: `APROVO ${commit.slice(0, 7)}`, anexos: [] }); await a.fila.esvaziar(a.u);
 const r4 = await X.ponte.ciclo();
-const fim = r4.demandas.find((d) => d.protocolo === prot);
-passo(8, "Renato", "recebe o resultado na mesma conversa e aprova (APROVO <versão>)", `aviso: "${aviso}" → decisão ${r4.decisoes[0]?.resultado} → demanda ${fim.situacao}`);
+passo("8a", "Renato", "escreve APROVO <versão> na conversa", `não encerra (FS-9): demanda ${r4.demandas.find((d) => d.protocolo === prot).situacao}; a Joana explica que a aprovação é na Central (PTS)`);
+const idDec = await X.pts.decidir(dm.tarefa);
+const r5 = await X.ponte.ciclo();
+const fim = r5.demandas.find((d) => d.protocolo === prot);
+passo("8b", "Renato", "recebe o resultado e aprova a tarefa na Central (PTS) — SIMULADO: a linha que pts_hml.decidir grava",
+  `aviso: "${aviso}" → decisão PTS ${idDec} (renato.couto, motivo aprovacao) conferida pelo verificarDecisaoPTS do D1 → ${fim.situacao} (ordem ${fim.aprovacao.ordem}, commit ${fim.aprovacao.commit.slice(0, 7)})`);
 
 const conversa = (await a.cliente.acompanhar(prot)).eventos.map((e) => `- ${e.autor === "solicitante" ? "Renato" : e.autor === "joana" ? "Joana" : e.autor} (${e.tipo}): ${String(e.texto).replace(/\n/g, " ")}`);
 const ordens = (await X.ler.painel()).ordens.map((o) => `- ${o.codigo} · ${o.tipo} · ${o.para} · ${o.estado} · ${o.texto}`);
 const md = ["# Demonstração · integração ponta a ponta (Joana × Estúdio × Maestro) — laboratório isolado", "",
-  `Gerado em ${new Date().toISOString().slice(0, 19)}Z, em ${seg()} s. Maestro do D1 @${X.M.commits.maestro}, Registro do D7 @${X.M.commits.registro}, canal do D4 v4 @9835cf8 (banco estudio_joana/4 no Postgres 16 descartável).`,
-  "**Simulado:** autorização do D1 e do D3 (Registro ativo, canal ligado, janela aberta), assinatura da ordem, o trabalho dos agentes e os commits. Nada sai da máquina; Motor não chamado.", "",
+  `Gerado em ${new Date().toISOString().slice(0, 19)}Z, em ${seg()} s. Maestro do D1 @${X.M.commits.maestro} (${X.M.VERSAO_CICLO}), Registro do D7 @${X.M.commits.registro}, canal do D4 v4 @9835cf8, ponte ${(await import("./ponte-maestro.mjs")).VERSAO} (banco estudio_joana/4 no Postgres 16 descartável).`,
+  "**Simulado:** autorização do D1 e do D3 (Registro ativo, canal ligado, janela aberta), assinatura da ordem, o trabalho dos agentes, os commits e o \"git remoto\" (evidência E-7), e a linha da decisão na PTS (no real só a rota de decisão com o login do Renato a grava). Nada sai da máquina; Motor não chamado.", "",
   "| Passo | Quem | O que aconteceu | Evidência | s |", "|---|---|---|---|---|",
   ...linhas.map((l) => `| ${l.n} | ${l.quem} | ${l.oque} | ${String(l.evidencia).replace(/\|/g, "/").replace(/\n/g, " ")} | ${l.s} |`), "",
   "## O que o Renato viu na conversa (textos do D4 + avisos da ponte)", "", ...conversa, "",

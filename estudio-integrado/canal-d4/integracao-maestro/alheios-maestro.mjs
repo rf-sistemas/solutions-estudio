@@ -2,7 +2,7 @@
 // cada arquivo é lido do commit do dono (git show), conferido pelo blob (git hash-object = rev-parse) e escrito num diretório de
 // trabalho fora do controle de versão (.alheios-maestro/). As árvores mantêm os caminhos originais, para os imports relativos do D1
 // (../../../autonomia-d4/...) continuarem valendo sem nenhuma edição.
-//   D1  Maestro @82592d5 (claude/d1-maestro-correcoes-d3): protocolo/maestro/{distribuicao,sugestoes,ciclo} + autonomia-d4 que ele importa
+//   D1  Maestro @040253f (claude/d1-maestro-piloto; antes @82592d5): protocolo/maestro/{distribuicao,sugestoes,ciclo} + autonomia-d4 que ele importa
 //   D7  Registro de Agentes @da249c4: registro-agentes/ (core, agentes, escopo) — o mesmo commit fixado pelo D1
 // Uso: node alheios-maestro.mjs [destino]   (MAESTRO_COMMIT / REGISTRO_COMMIT trocam a versão para um ensaio posterior)
 import { execFileSync } from "node:child_process";
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const AQUI = dirname(fileURLToPath(import.meta.url));
 export const RAIZ = resolve(AQUI, "../../..");
 export const DESTINO_PADRAO = resolve(AQUI, "../.alheios-maestro");
-export const MAESTRO = { dono: "D1 (Maestro: distribuição, sugestões, ciclo e estado)", commit: process.env.MAESTRO_COMMIT || "82592d5", ramo: "claude/d1-maestro-correcoes-d3",
+export const MAESTRO = { dono: "D1 (Maestro: distribuição, sugestões, ciclo e estado)", commit: process.env.MAESTRO_COMMIT || "040253f", ramo: "claude/d1-maestro-piloto",
   pastas: ["protocolo/maestro/distribuicao", "protocolo/maestro/sugestoes", "protocolo/maestro/ciclo", "autonomia-d4/fila", "autonomia-d4/coordenacao"],
   filtro: (f) => f.endsWith(".mjs") && !f.endsWith(".test.mjs") };
 export const REGISTRO = { dono: "D7 (Registro de Agentes)", commit: process.env.REGISTRO_COMMIT || "da249c4", ramo: "claude/d7-registro-agentes",
