@@ -2,76 +2,88 @@ TAP version 13
 # Subtest: E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 1 - E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1425.220625
+  duration_ms: 1552.706955
   type: 'test'
   ...
 # Subtest: E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 2 - E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1181.394004
+  duration_ms: 1271.179422
   type: 'test'
   ...
 # Subtest: E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 3 - E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1098.167719
+  duration_ms: 1208.708498
   type: 'test'
   ...
 # Subtest: E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
 ok 4 - E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
   ---
-  duration_ms: 1091.454561
+  duration_ms: 1157.57394
   type: 'test'
   ...
 # Subtest: E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
 ok 5 - E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
   ---
-  duration_ms: 3674.701738
+  duration_ms: 3738.200278
   type: 'test'
   ...
 # Subtest: E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
 ok 6 - E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
   ---
-  duration_ms: 2442.195269
+  duration_ms: 2476.285541
   type: 'test'
   ...
 # Subtest: E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
 ok 7 - E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
   ---
-  duration_ms: 1363.106093
+  duration_ms: 1393.649719
   type: 'test'
   ...
 # Subtest: E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
 ok 8 - E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
   ---
-  duration_ms: 1181.14601
+  duration_ms: 1148.178134
   type: 'test'
   ...
 # Subtest: E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
 ok 9 - E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
   ---
-  duration_ms: 2112.793897
+  duration_ms: 2083.273788
   type: 'test'
   ...
 # \# quadro no Estúdio (Galaxy Tab deitado): 838x616
 # Subtest: E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
 ok 10 - E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
   ---
-  duration_ms: 1505.905325
+  duration_ms: 1491.8843
   type: 'test'
   ...
 # Subtest: E-SOL-06 atualização automática configurável, horário da última leitura, alerta de dados antigos e falha que não apaga a última leitura boa
 ok 11 - E-SOL-06 atualização automática configurável, horário da última leitura, alerta de dados antigos e falha que não apaga a última leitura boa
   ---
-  duration_ms: 2033.350535
+  duration_ms: 2112.947146
   type: 'test'
   ...
-1..11
-# tests 11
+# Subtest: E-MON-01 monitoramento na prévia: resumo para a Joana (texto e JSON) e sessão manual em SIMULAÇÃO, com aviso de demanda já atribuída
+ok 12 - E-MON-01 monitoramento na prévia: resumo para a Joana (texto e JSON) e sessão manual em SIMULAÇÃO, com aviso de demanda já atribuída
+  ---
+  duration_ms: 1234.06907
+  type: 'test'
+  ...
+# Subtest: E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sessoes-registrar grava pelo POST da Central; sem eles, nada grava
+ok 13 - E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sessoes-registrar grava pelo POST da Central; sem eles, nada grava
+  ---
+  duration_ms: 3444.298929
+  type: 'test'
+  ...
+1..13
+# tests 13
 # suites 0
-# pass 11
+# pass 13
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 19568.596824
+# duration_ms 24712.939693

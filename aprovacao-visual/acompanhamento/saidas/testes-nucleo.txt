@@ -2,159 +2,201 @@ TAP version 13
 # Subtest: A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
 ok 1 - A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
   ---
-  duration_ms: 4.615818
+  duration_ms: 4.268025
   type: 'test'
   ...
 # Subtest: A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
 ok 2 - A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
   ---
-  duration_ms: 27.283905
+  duration_ms: 16.680791
   type: 'test'
   ...
 # Subtest: A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
 ok 3 - A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
   ---
-  duration_ms: 1.23682
+  duration_ms: 1.2552
   type: 'test'
   ...
 # Subtest: A04 progresso por demanda = concluídas ÷ (total − canceladas)
 ok 4 - A04 progresso por demanda = concluídas ÷ (total − canceladas)
   ---
-  duration_ms: 1.335959
+  duration_ms: 1.397681
   type: 'test'
   ...
 # Subtest: A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
 ok 5 - A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
   ---
-  duration_ms: 1.872898
+  duration_ms: 1.90257
   type: 'test'
   ...
 # Subtest: A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
 ok 6 - A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
   ---
-  duration_ms: 1.5884
+  duration_ms: 0.713617
   type: 'test'
   ...
 # Subtest: A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
 ok 7 - A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
   ---
-  duration_ms: 1.742992
+  duration_ms: 1.311889
   type: 'test'
   ...
 # Subtest: A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
 ok 8 - A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
   ---
-  duration_ms: 0.941844
+  duration_ms: 0.866777
   type: 'test'
   ...
 # Subtest: A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
 ok 9 - A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
   ---
-  duration_ms: 3.192176
+  duration_ms: 2.994713
   type: 'test'
   ...
 # Subtest: A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
 ok 10 - A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
   ---
-  duration_ms: 0.760063
+  duration_ms: 0.441414
   type: 'test'
   ...
 # Subtest: A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
 ok 11 - A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
   ---
-  duration_ms: 0.436537
+  duration_ms: 0.265267
   type: 'test'
   ...
 # Subtest: A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
 ok 12 - A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
   ---
-  duration_ms: 0.982084
+  duration_ms: 0.677024
   type: 'test'
   ...
 # Subtest: A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
 ok 13 - A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
   ---
-  duration_ms: 1.078811
+  duration_ms: 0.683887
   type: 'test'
   ...
 # Subtest: A13 resumo geral bate com os cartões
 ok 14 - A13 resumo geral bate com os cartões
   ---
-  duration_ms: 1.367947
+  duration_ms: 0.75655
   type: 'test'
   ...
 # Subtest: A14 limpar: cifra, tokens longos, cabeçalho e tamanho
 ok 15 - A14 limpar: cifra, tokens longos, cabeçalho e tamanho
   ---
-  duration_ms: 0.17355
+  duration_ms: 0.13532
   type: 'test'
   ...
 # Subtest: A15 duração e horário da Bahia
 ok 16 - A15 duração e horário da Bahia
   ---
-  duration_ms: 0.280462
+  duration_ms: 0.181801
   type: 'test'
   ...
 # Subtest: A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
 ok 17 - A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
   ---
-  duration_ms: 0.871603
+  duration_ms: 0.738695
   type: 'test'
   ...
 # Subtest: A18 especialidades de referência do Renato (21/12) para D4, D6 e D8
 ok 18 - A18 especialidades de referência do Renato (21/12) para D4, D6 e D8
   ---
-  duration_ms: 0.190476
+  duration_ms: 0.153785
   type: 'test'
   ...
 # Subtest: A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulação marcada
 ok 19 - A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulação marcada
   ---
-  duration_ms: 0.916381
+  duration_ms: 0.817775
   type: 'test'
   ...
 # Subtest: A20 Registro do D7 inteiro (REGISTRO-AGENTES/2): situação, bloqueio, tipos e especialidades
 ok 20 - A20 Registro do D7 inteiro (REGISTRO-AGENTES/2): situação, bloqueio, tipos e especialidades
   ---
-  duration_ms: 1.533157
+  duration_ms: 1.899862
   type: 'test'
   ...
 # Subtest: A21 comprovada × sem dados × indisponível nunca se misturam
 ok 21 - A21 comprovada × sem dados × indisponível nunca se misturam
   ---
-  duration_ms: 0.967497
+  duration_ms: 0.750426
   type: 'test'
   ...
 # Subtest: A22 progresso comprovado: só conclusão escrita pelo próprio agente; entrega lida da linha ENTREGA
 ok 22 - A22 progresso comprovado: só conclusão escrita pelo próprio agente; entrega lida da linha ENTREGA
   ---
-  duration_ms: 2.499148
+  duration_ms: 1.9715
   type: 'test'
   ...
 # Subtest: A23 aviso do Maestro com vários desenvolvedores ("D4, D8") chega a cada um; sem Maestro nada muda
 ok 23 - A23 aviso do Maestro com vários desenvolvedores ("D4, D8") chega a cada um; sem Maestro nada muda
   ---
-  duration_ms: 2.043355
+  duration_ms: 1.221457
   type: 'test'
   ...
 # Subtest: A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem que cita e foi concluída (V2), condição temporária + retomada (V3); só o tempo não basta
 ok 24 - A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem que cita e foi concluída (V2), condição temporária + retomada (V3); só o tempo não basta
   ---
-  duration_ms: 2.356572
+  duration_ms: 2.277361
   type: 'test'
   ...
-# Subtest: A25 cinco situações separadas: trabalhando agora, última comprovada, disponível, impedido, sem informação atual
-ok 25 - A25 cinco situações separadas: trabalhando agora, última comprovada, disponível, impedido, sem informação atual
+# Subtest: A25 monitoramento: cinco situações (🟢 🔴 🟡 🔵 ⚪), cada uma com a sua prova
+ok 25 - A25 monitoramento: cinco situações (🟢 🔴 🟡 🔵 ⚪), cada uma com a sua prova
   ---
-  duration_ms: 1.498137
+  duration_ms: 3.326958
   type: 'test'
   ...
-1..25
-# tests 25
+# Subtest: A26 nunca disponível nem parado pela ausência de commits: sem nenhuma fonte, todos ⚪
+ok 26 - A26 nunca disponível nem parado pela ausência de commits: sem nenhuma fonte, todos ⚪
+  ---
+  duration_ms: 0.314252
+  type: 'test'
+  ...
+# Subtest: A27 🔵 só com afirmação: sessão concluída com disponivel=true, Maestro REAL livre, ou Central ativa + canal ligado + conclusão própria recente
+ok 27 - A27 🔵 só com afirmação: sessão concluída com disponivel=true, Maestro REAL livre, ou Central ativa + canal ligado + conclusão própria recente
+  ---
+  duration_ms: 4.128191
+  type: 'test'
+  ...
+# Subtest: A28 início, última atualização, tempo em execução e alerta sem atualização (sinal combinado ou padrão de 60 min)
+ok 28 - A28 início, última atualização, tempo em execução e alerta sem atualização (sinal combinado ou padrão de 60 min)
+  ---
+  duration_ms: 3.460658
+  type: 'test'
+  ...
+# Subtest: A29 última entrega: conclusão própria (Central) ou de sessão; envio ao ramo só na falta, marcado como envio
+ok 29 - A29 última entrega: conclusão própria (Central) ou de sessão; envio ao ramo só na falta, marcado como envio
+  ---
+  duration_ms: 1.389656
+  type: 'test'
+  ...
+# Subtest: A30 demanda já atribuída: ordens abertas, tarefas do PTS e sessões; conflito quando duas pessoas têm a mesma
+ok 30 - A30 demanda já atribuída: ordens abertas, tarefas do PTS e sessões; conflito quando duas pessoas têm a mesma
+  ---
+  duration_ms: 1.167487
+  type: 'test'
+  ...
+# Subtest: A31 resumo para a Joana: JSON ACOMPANHAMENTO-RESUMO/1 estável + texto pronto, com a regra
+ok 31 - A31 resumo para a Joana: JSON ACOMPANHAMENTO-RESUMO/1 estável + texto pronto, com a regra
+  ---
+  duration_ms: 2.512711
+  type: 'test'
+  ...
+# Subtest: A32 sessões manuais: validação, linha SESSÃO:, sessão 'atual', reenvio idempotente, eventos rejeitados contados
+ok 32 - A32 sessões manuais: validação, linha SESSÃO:, sessão 'atual', reenvio idempotente, eventos rejeitados contados
+  ---
+  duration_ms: 1.889254
+  type: 'test'
+  ...
+1..32
+# tests 32
 # suites 0
-# pass 25
+# pass 32
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 138.53094
+# duration_ms 145.348043
