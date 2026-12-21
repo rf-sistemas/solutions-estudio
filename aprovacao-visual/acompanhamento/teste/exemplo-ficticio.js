@@ -9,12 +9,13 @@
     central: {
       ordens: [
         ord("ORD-FICT-A1", "dev1-claude", "em_execucao", "TSK-FICT-ALFA", "DESTINATÁRIO: DESENVOLVEDOR 1 — Montar a tela fictícia de cadastro", [["emitida", H(5), "joana"], ["acionamento", H(4.9), "central"], ["recebida", H(4.5), "dev1-claude"], ["sessao_iniciada", H(4.4), "dev1-claude"], ["execucao", H(4), "dev1-claude"]]),
-        ord("ORD-FICT-A2", "dev1-claude", "concluida", "TSK-FICT-ALFA", "Primeira parte da tela fictícia", [["emitida", H(30), "joana"], ["recebida", H(29), "dev1-claude"], ["conclusao", H(26), "dev1-claude", "entregue no ramo fictício"]]),
+        ord("ORD-FICT-A2", "dev1-claude", "concluida", "TSK-FICT-ALFA", "Primeira parte da tela fictícia", [["emitida", H(30), "joana"], ["recebida", H(29), "dev1-claude"], ["conclusao", H(26), "dev1-claude", "entregue no ramo fictício. ENTREGA: repo=exemplo/ficticio ramo=claude/d1-exemplo commit=abcdef1234"]]),
         ord("ORD-FICT-A3", "dev1-claude", "cancelada", "TSK-FICT-ALFA", "Pedido repetido", [["emitida", H(31), "joana"], ["cancelada", H(30.5), "joana"]]),
         ord("ORD-FICT-A4", "dev1-claude", "concluida", "TSK-FICT-ALFA", "Ajuste de texto", [["emitida", H(20), "joana"], ["recebida", H(19), "dev1-claude"], ["conclusao", H(18), "dev1-claude"]]),
         ord("ORD-FICT-B1", "desenvolvedor-2", "impedida", "TSK-FICT-BETA", "[nota convertida] DESTINATÁRIO — D2 · Conferir a fila fictícia", [["emitida", H(50), "joana"], ["impedimento", H(49), "central", "central: agente bloqueado pela política: exemplo fictício de bloqueio {\"cifra\":\"x\"}"]], "informar"),
         ord("ORD-FICT-C1", "desenvolvedor-3", "pendente", "TSK-FICT-GAMA", "Auditar a entrega fictícia", [["emitida", H(40), "joana"]], "auditar"),
         ord("ORD-FICT-C2", "desenvolvedor-3", "concluida", "TSK-FICT-GAMA", "Parecer fictício", [["emitida", H(60), "joana"], ["recebida", H(59), "d3-hml"], ["execucao", H(58.5), "d3-hml"], ["conclusao", H(58), "d3-hml", "parecer 0000000"]], "auditar"),
+        ord("ORD-FICT-C3", "desenvolvedor-3", "impedida", "TSK-FICT-GAMA", "Pedido fictício anterior ao parecer", [["emitida", H(62), "joana"], ["impedimento", H(61.9), "central", "intervalo mínimo do canal (30 min) desde o último acionamento"]], "auditar"),
         ord("ORD-FICT-X", "dev1-claude", "concluida", null, "controle da janela", [["emitida", H(2), "central"]], "controle"),
       ],
       alertas: [{ tipo: "ordem_impedida", agente: "desenvolvedor-2", em: H(49), detalhe: "ordem ORD-FICT-B1 impedida pela central (bloqueado)" }],
@@ -47,6 +48,15 @@
       { repo: "exemplo/ficticio", ramo: "outro-ramo", sha: "ddddddd", em: H(0.5), titulo: "sem dono" },
     ],
     registro: [{ id: "dev1-claude", apelido: "D1", papel: "executor", situacao: "ativo" }, { id: "desenvolvedor-7", apelido: "D7", papel: "infraestrutura", situacao: "proposto" }],
+    maestro: { versao: "MAESTRO-DISTRIBUICAO/1", em: H(0.1), simulado: true,
+      agentes: [
+        { id: "dev1-claude", apelido: "D1", areas: ["backend", "mcp"], estado: "livre", motivos: ["acionável pelo canal ponte-v2", "carga 24 h: 1/12"] },
+        { id: "desenvolvedor-2", apelido: "D2", areas: ["ia"], estado: "indisponivel", motivos: ["Registro: situação suspenso"] },
+        { id: "desenvolvedor-4", apelido: "D4", areas: ["coordenacao", "canal"], estado: "fora_do_registro", motivos: ["não está no Registro de Agentes"] },
+        { id: "desenvolvedor-6", apelido: "D6", areas: ["visual"], estado: "a_confirmar", motivos: ["canal com estado desconhecido"] },
+      ],
+      sugestoes: [{ agente: "dev1-claude", apelido: "D1", demanda: "DM-FICT-1", titulo: "Demanda fictícia sugerida", tipo: "executar", motivo: ["prioridade 4", "especialidade principal (mcp)"] }],
+      impedimentos: [{ tipo: "fora_do_registro", quem: "D4, D8", motivo: "não está no Registro de Agentes — cadastrar (D7) e autorizar (Renato)", para: "joana" }] },
     fontes: [{ nome: "Exemplo fictício", situacao: "ok", detalhe: "dados inventados para teste" }],
   };
   if (typeof module === "object" && module.exports) module.exports = entrada; else raiz.ACOMP_FICTICIO = entrada;

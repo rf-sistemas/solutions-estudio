@@ -6,7 +6,8 @@
 //   <pasta>/classes.json        [{decisao, classe, id}]                     (public.aprovacoes_classe)
 //   <pasta>/demandas.json       [{id, titulo, status, ...}]                  (public.demandas + último demanda_eventos)
 //   <pasta>/ramos.tsv           repo \t ramo \t sha \t data \t título       (gh api …/commits/<ramo>)
-//   <pasta>/registro.json       [{id, apelido, papel, situacao}]             (registro-agentes/agentes/*.json do D7)
+//   <pasta>/registro.json       [{id, apelido, papel, situacao, bloqueado, tipos, canais}] (registro-agentes/agentes/*.json do D7, resumido)
+//   <pasta>/maestro.json        saída de distribuir() do Maestro do D1 (opcional; SIMULACAO.json cenário A, com "simulado": true)
 // Os textos já saem cortados e limpos (mesma regra do núcleo: sem cifra, sem tokens longos).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -39,11 +40,13 @@ const entrada = {
   demandas: ler("demandas.json", []),
   repositorio: ramos,
   registro: ler("registro.json", []),
+  maestro: ler("maestro.json", null),   // saída de distribuir() do Maestro do D1 (SIMULACAO.json, cenário A): marcada como simulação
   fontes: [
     { nome: "Central (ordens, fases, alertas, canais)", situacao: "ok", detalhe: (c.ordens || []).length + " ordens dos últimos 30 dias" },
     { nome: "Registro do PTS (agentes, tarefas, decisões)", situacao: "ok", detalhe: (c.agentes || []).length + " agentes, " + (c.tarefas || []).length + " tarefas" },
     { nome: "Demandas da Joana", situacao: "ok", detalhe: ler("demandas.json", []).length + " demandas" },
-    { nome: "Registro de Agentes (D7, ramo claude/d7-registro-agentes)", situacao: "ok", detalhe: ler("registro.json", []).length + " cadastros (preparação)" },
+    { nome: "Registro de Agentes (D7, ramo claude/d7-registro-agentes da249c4)", situacao: "ok", detalhe: ler("registro.json", []).length + " cadastros (preparação; só id, apelido, papel, situação, bloqueio, tipos e canais)" },
+    ...(ler("maestro.json", null) ? [{ nome: "Sugestões do Maestro (D1, ramo claude/d1-maestro-distribuicao 31e9626)", situacao: "ok", detalhe: "SIMULAÇÃO · cenário " + (ler("maestro.json", {}).cenario || "?") + " · " + (ler("maestro.json", {}).sugestoes || []).length + " sugestão(ões) · demandas fictícias, Registro real" }] : []),
     { nome: "Repositórios (ramos claude/dN-*)", situacao: "ok", detalhe: ramos.length + " ramos em solutions-estudio e solutions-tests" },
   ],
 };
