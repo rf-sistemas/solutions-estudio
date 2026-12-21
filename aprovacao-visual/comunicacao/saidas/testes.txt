@@ -4,9 +4,9 @@ ok 3 - C-03 meta de 15 s é máxima: 15,000 s está dentro; 15,001 s está fora
 ok 4 - C-04 causa do atraso: servidor, tela, os dois, e a soma
 ok 5 - C-05 mensagem aberta: aguardando → atrasada agora → sem resposta (15 s e 120 s)
 ok 6 - C-06 recebimento, trecho, análise e parcial não são resposta
-ok 7 - C-07 a resposta é da última mensagem; a anterior fica 'sem resposta própria' e não alerta (caso real 16/17/18)
-ok 8 - C-08 duas mensagens em sequência e duas respostas: uma para cada; separadas por mais de 60 s, não
-ok 9 - C-09 vínculo exato do servidor vale mais que a ordem
+ok 7 - C-07 duas mensagens e uma resposta, sem prova: nenhuma recebe a resposta nem tempo; ao menos uma ficou sem resposta própria
+ok 8 - C-08 duas mensagens e duas respostas sem prova: não falta resposta, mas a ordem não é inventada
+ok 9 - C-09 vínculo informado pela função do D1 é comprovado; o da ordem não é
 ok 10 - C-10 falha: da função (classificada) e da cadeia; resposta posterior encerra a falha
 ok 11 - C-11 resposta gravada que não apareceu na conversa é alerta da tela
 ok 12 - C-12 fora da conversa durante a espera: não vira atraso de tela nem entra na mediana de tela
@@ -17,12 +17,29 @@ ok 16 - C-16 não enviada e queda da rota contam como alerta; queda encerrada n�
 ok 17 - C-17 período: o que pede atenção aparece mesmo fora dele
 ok 18 - C-18 resumo e filtros batem com a lista
 ok 19 - C-19 duração por extenso
+ok 20 - V-01 responde_a: cada mensagem com a sua resposta, mesmo fora de ordem
+ok 21 - V-02 fora de ordem, enquanto a outra não chega: aguardando até a meta; depois, sem resposta própria
+ok 22 - V-03 C-3: a 2ª mensagem não é dada como respondida pela resposta da 1ª
+ok 23 - V-04 C-3b: servidor fecha a 2ª com a resposta da 1ª → alerta na hora; some quando a conversa segue
+ok 24 - V-05 acompanhamento.resposta: comprova quando só uma mensagem aponta a resposta; duas apontando a mesma, não
+ok 25 - V-06 mensagem que o servidor diz pendente não recebe resposta por ordem; 'tratada' não vira 'sem resposta'
+ok 26 - V-07 respostas duplicadas: vale a primeira, a repetida é contada e não serve a outra mensagem
+ok 27 - V-08 resposta atrasada, depois de outra mensagem já respondida, volta para a mensagem certa
+ok 28 - V-09 vínculo inválido ou de mensagem ausente não é aproveitado para outra; fontes em conflito são ditas
+ok 29 - V-10 definitiva:false e recebimento técnico do D4 v5.4 não são resposta
+ok 30 - V-11 anexos: contam por mensagem e não mudam o vínculo
+ok 31 - V-12 servidor, processamento e exibição só se separam com evidência
+ok 32 - V-13 causa do atraso distingue processamento de servidor
+ok 33 - V-14 C-5: a tela mede as duas pela 1ª resposta; a 2ª mensagem não herda essa medição
+ok 34 - V-16 medição sem a sequência da resposta só vale se a mensagem esperava sozinha
+ok 35 - V-15 resposta de conjunto incerto que não apareceu alerta uma vez só; filtro reúne o que não tem prova
 ok 1 - P-galaxy-paisagem: painel com servidor e tela separados, filtros, etapas, toque ≥ 44 px, sem rolagem lateral
 ok 2 - P-galaxy-retrato: painel com servidor e tela separados, filtros, etapas, toque ≥ 44 px, sem rolagem lateral
 ok 3 - P-dell-notebook: painel com servidor e tela separados, filtros, etapas, toque ≥ 44 px, sem rolagem lateral
 ok 4 - P-dell-tablet: painel com servidor e tela separados, filtros, etapas, toque ≥ 44 px, sem rolagem lateral
 ok 5 - P-celular: painel com servidor e tela separados, filtros, etapas, toque ≥ 44 px, sem rolagem lateral
 ok 1 - P-situações: cada botão da prévia chega à situação certa e a conversa só tem mensagens
+ok 1 - P-vínculos: duas seguidas (2ª perdida, fora de ordem, sem vínculo) e com anexo
 ok 1 - S-01 SOL real: envio de verdade pela tela, medição do D7, painel separa servidor e tela; nem token nem texto chegam ao painel
 ok 2 - S-02 conversa limpa: o fio fica igual com e sem o monitoramento
 ok 3 - S-03 data-conversa-limpa esconde só a linha técnica do D7; a medição continua
@@ -30,4 +47,6 @@ ok 4 - S-04 resposta gravada que não aparece na conversa vira alerta no menu (s
 ok 1 - S-05 rota fora do ar: alerta na 2ª falha seguida, última leitura mantida, recuperação sozinha
 ok 2 - S-06 conta fora do teste da Joana e modo demonstração: nenhuma leitura, aviso no painel
 ok 3 - S-07 Sair apaga a medição guardada no aparelho
-== 32 passaram, 0 falharam
+ok 1 - S-08 SOL real, duas mensagens seguidas com a rota do D4 v5.4: cada uma com a sua resposta, texto e anexo fora do painel
+ok 2 - S-09 acompanhamento que muda depois de lido: a ponte relê a mensagem aberta e acusa a 2ª fechada sem resposta própria (C-3b)
+== 51 passaram, 0 falharam

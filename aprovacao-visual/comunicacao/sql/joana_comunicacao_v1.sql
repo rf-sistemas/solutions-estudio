@@ -1,6 +1,6 @@
 -- COMUNICACAO-SERVIDOR/1 (D6, 21/12/2026) — PROPOSTA AO D1 E AO D4. NÃO APLICADA.
 -- Só leitura, só metadados das mensagens da própria pessoa (auth.uid()): nenhum texto de mensagem, resposta ou erro bruto.
--- Traz o que a rota do D4 não mostra: vínculo exato resposta ↔ mensagem (idem "jin-" do D1), espera até a função começar,
+-- Traz o que a rota do D4 não mostra: vínculo exato resposta ↔ mensagem (dados.responde_a do D4 v5.2+; senão, o idem "jin-" do D1), espera até a função começar,
 -- tempo do modelo, tentativas e falhas internas (hoje a falha fica só em joana_memoria.rascunhos e a tela vê "sem resposta").
 -- O erro sai CLASSIFICADO: o texto bruto do provedor pode trazer pedaço de credencial.
 create or replace function public.joana_comunicacao(horas int default 168) returns jsonb
@@ -22,7 +22,9 @@ language sql stable security definer set search_path = '' as $$
       left join joana_memoria.rascunhos d on d.protocolo = e.protocolo and d.seq_origem = e.seq
       left join lateral (select x.ms_total, x.ms_primeiro from joana_memoria.uso x where x.protocolo = e.protocolo and x.seq_origem = e.seq order by x.id desc limit 1) u on true
       left join lateral (select y.seq from estudio_joana.eventos y where y.protocolo = e.protocolo and y.seq > e.seq and y.tipo = 'resposta_joana'
-                           and y.fonte = 'responder:jin-' || left(encode(sha256(convert_to(e.protocolo || '|' || e.seq, 'UTF8')), 'hex'), 24) limit 1) r on true
+                           and (y.dados->>'responde_a' = e.seq::text or (y.dados->>'responde_a' is null
+                             and y.fonte = 'responder:jin-' || left(encode(sha256(convert_to(e.protocolo || '|' || e.seq, 'UTF8')), 'hex'), 24)))
+                          order by y.seq limit 1) r on true
      where p.solicitante = auth.uid() and e.autor = 'solicitante' and e.tipo in ('pedido', 'mensagem_solicitante', 'correcao_solicitada')
        and estudio_joana._membro(p.projeto, p.solicitante, 'ver') is null
        and e.em > now() - make_interval(hours => least(greatest(coalesce(horas, 168), 1), 720))

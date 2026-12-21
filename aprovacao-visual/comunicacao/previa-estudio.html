@@ -53,7 +53,7 @@ const I = { conversas: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 
 const joanaAqui = () => true;
 let FONTE = "sim", BANCO = [], SEQ = 100, medidasPrevia = [], rotaFora = 0;
 const iso = (t) => new Date(t).toISOString();
-const CENARIOS = [["rapida", "Resposta rápida"], ["servidor", "Servidor lento (18 s)"], ["tela", "Tela lenta (17 s)"], ["falha", "Falha"], ["sem", "Sem resposta"], ["naoaparece", "Não aparece"], ["rota", "Rota fora do ar (20 s)"]];
+const CENARIOS = [["rapida", "Resposta rápida"], ["perdida", "Duas seguidas: 2ª perdida"], ["troca", "Duas seguidas: fora de ordem"], ["semprova", "Duas seguidas: sem vínculo"], ["servidor", "Servidor lento (18 s)"], ["tela", "Tela lenta (17 s)"], ["falha", "Falha"], ["sem", "Sem resposta"], ["naoaparece", "Não aparece"], ["anexo", "Com anexo"], ["rota", "Rota fora do ar (20 s)"]], DUPLAS = ["perdida", "troca", "semprova"];
 
 function bolha(de, texto, id) { const d = document.createElement("div"); d.className = "m " + (de === "eu" ? "c" : "joana"); d.innerHTML = de === "eu" ? '<div class="corpo"></div>' : '<div class="q">JOANA · COORDENAÇÃO</div><div class="corpo"></div>'; d.querySelector(".corpo").textContent = texto; if (id) d.dataset.joanaId = id; $("fio")?.appendChild(d); if ($("msgs")) $("msgs").scrollTop = 1e9; return d; }
 function desenharConversa() {
@@ -94,14 +94,15 @@ async function enviar(cen) {
   const t0 = performance.now(), toque = Date.now(), nome = CENARIOS.find((c) => c[0] === cen)[1], digitado = $("txt").value.trim(); $("txt").value = "";
   ComunicacaoNoEstudio.vigiarEnvio();
   if (cen === "rota") { rotaFora = Date.now() + 20000; bolha("eu", digitado || "Mensagem de teste durante a queda da rota"); return; }
+  if (DUPLAS.includes(cen)) return dupla(cen, digitado);
   const texto = digitado || `Mensagem de teste ${++conta} · ${nome.toLowerCase()}`; bolha("eu", texto);
   await new Promise((ok) => setTimeout(ok, 250)); if (cen !== "rapida" || !protocolo) protocolo = novoProt(Date.now());
-  const p = protocolo, m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(Date.now()), texto, srv: { tentativas: 1 } }), registro_ms = performance.now() - t0;
+  const p = protocolo, m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(Date.now()), texto, srv: { tentativas: 1 }, ...(cen === "anexo" ? { anexos: [{ nome: "tela.png" }] } : {}) }), registro_ms = performance.now() - t0;
   if (cen === "sem") return;
   if (cen === "falha") { setTimeout(() => { m.srv.falha = "o modelo recusou (429)"; m.srv.tentativas = 3; }, 2500); return; }
   const srv = cen === "servidor" ? 18000 : 1700, atraso = cen === "tela" ? 15300 : 120;
   setTimeout(() => {
-    const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(Date.now()), texto: "Resposta simulada pela prévia, sem a Joana real.", oculta: true });
+    const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(Date.now()), texto: "Resposta simulada pela prévia, sem a Joana real.", oculta: true, responde_a: m.seq });
     Object.assign(m.srv, { resposta_seq: r.seq, espera_ms: 240, modelo_ms: srv - 420 });
     if (cen === "naoaparece") return;
     setTimeout(() => {
@@ -111,13 +112,25 @@ async function enviar(cen) {
     }, atraso);
   }, srv);
 }
+/* duas mensagens seguidas no mesmo protocolo, com os campos responde_a e acompanhamento.resposta do D4 v5.4 (achados C-3 e C-3b do D8) */
+async function dupla(cen, digitado) {
+  const p = (protocolo = novoProt(Date.now())), espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), m = [];
+  for (const n of ["1ª", "2ª"]) { const texto = (digitado || "Mensagens de teste seguidas") + ` (${n})`; bolha("eu", texto); await espera(200); m.push(registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(Date.now()), texto, srv: { tentativas: 1 }, ...(cen === "semprova" ? {} : { acompanhamento: { estado: "enviada" } }) })); }
+  const responder = (de, prova, fecha) => { const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(Date.now()), texto: `Resposta simulada${prova ? ` à ${m.indexOf(de) + 1}ª mensagem` : ""}.`, ...(prova ? { responde_a: de.seq } : {}) }); for (const x of fecha) x.acompanhamento = { estado: "respondida", resposta: r.seq }; if (E.vista === "conversa" && FONTE === "sim") bolha("joana", r.texto, p + "#" + r.seq); };
+  await espera(1500);
+  if (cen === "perdida") responder(m[0], true, m);
+  if (cen === "semprova") responder(m[0], false, []);
+  if (cen === "troca") { responder(m[1], true, [m[1]]); await espera(2500); responder(m[0], true, [m[0]]); }
+}
 /* histórico fictício para o painel abrir em uso */
 (function semear() {
   const A = Date.now(), ex = [[42, 1500, 650], [38, 1900, 800], [35, 1400, null], [31, 21000, 900], [27, 1600, 17200], [24, 2300, 700], [20, null, null], [19.6, 1500, 600], [15, 1700, 900], [11, 1300, 550], [8, 2600, 1100]]; let p = novoProt(A - 42 * 60e3);
   ex.forEach(([min, s, t], i) => { const em = A - min * 60e3; if (i === 6) p = novoProt(em);
     const m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(em), antigo: true, texto: "", srv: { tentativas: 1 } }); if (s === null) return;
     const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(em + s), antigo: true, texto: "" }); Object.assign(m.srv, { resposta_seq: r.seq, espera_ms: 230, modelo_ms: s - 400 });
-    if (t !== null) medidasPrevia.push({ protocolo: p, toque_em: iso(em - 210), registro_ms: 380, resposta_visivel_ms: s + t, resposta_em: iso(em + s + t), seq_mensagem: m.seq, seq_resposta: r.seq }); });
+    if (t !== null) medidasPrevia.push({ protocolo: p, toque_em: iso(em - 210), registro_ms: 380, resposta_visivel_ms: s + t, resposta_em: iso(em + s + t), seq_mensagem: m.seq, seq_resposta: r.seq }); if (i === 8) m.anexos = [{ nome: "tela.png" }]; });
+  p = novoProt(A - 6 * 60e3); for (const d of [0, 900]) registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(A - 6 * 60e3 + d), antigo: true, texto: "", srv: { tentativas: 1 } });   // duas seguidas, sem vínculo comprovável
+  for (const d of [2600, 3900]) registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(A - 6 * 60e3 + d), antigo: true, texto: "" });
 })();
 function trocarFonte(f) { FONTE = f; document.querySelectorAll("[data-fonte]").forEach((b) => b.classList.toggle("at", b.dataset.fonte === f)); sessao.user.id = "previa-" + f; try { localStorage.removeItem("sol-d6-comunicacao-v1:previa-" + f); localStorage.setItem("sol-d6-comunicacao-periodo", f === "real" ? "2592000000" : "3600000"); } catch (_) {} if (window.ComunicacaoNoEstudio) { ComunicacaoNoEstudio.reiniciar(); ir("comunicacao"); } }
 $("enviarSim").insertAdjacentHTML("beforeend", CENARIOS.map(([k, t]) => `<button data-c="${k}">${t}</button>`).join(""));

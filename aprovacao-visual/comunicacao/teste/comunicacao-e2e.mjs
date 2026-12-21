@@ -35,15 +35,15 @@ for (const [nome, ap] of Object.entries(AP)) test(`P-${nome}: painel com servido
   await p.goto(base + PASTA + "previa-estudio.html"); const f = await painel(p);
   await f.selectOption("#periodo", "3600000");
   await f.waitForFunction(() => /Última leitura às/.test(document.getElementById("sub").textContent));   assert.ok(await lateral(f)); assert.ok(await lateral(p));
-  assert.equal(await f.locator(".msg").count(), 11);
-  assert.match(await f.textContent("#estado"), /Nada pendente[\s\S]*8 de 10 respostas dentro da meta de 15\ss/);
-  assert.match(await f.textContent("#tempos"), /Servidor[\s\S]*mediana de 10 respostas · pior 21 s[\s\S]*Tela e rede[\s\S]*mediana de 9 respostas · pior 17 s/);
-  assert.match(await f.textContent("#lista"), /por causa da tela/); assert.match(await f.textContent("#lista"), /por causa do servidor/);
+  assert.equal(await f.locator(".msg").count(), 13);
+  assert.match(await f.textContent("#estado"), /Nada pendente[\s\S]*8 de 10 respostas dentro da meta de 15\ss · vínculo comprovado em 10 de 10/);
+  assert.match(await f.textContent("#tempos"), /Servidor[\s\S]*mediana de 10 respostas · pior 21 s[\s\S]*Processamento[\s\S]*mediana de 10 respostas · pior 21 s[\s\S]*Tela e rede[\s\S]*mediana de 9 respostas · pior 17 s/);
+  assert.match(await f.textContent("#lista"), /por causa da tela/); assert.match(await f.textContent("#lista"), /por causa do processamento/); assert.match(await f.textContent("#lista"), /1 anexo/); assert.equal(await f.locator(".pista i.p").count(), 10);
   assert.deepEqual(await f.evaluate(() => [...document.querySelectorAll("button,select")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent)), []);
   await foto(p, "previa-" + nome);
   await f.locator('[data-f="atrasadas"]').tap(); assert.equal(await f.locator(".msg").count(), 2);
-  await f.locator('[data-f="sem_resposta"]').tap(); assert.equal(await f.locator(".msg").count(), 1); await f.locator('[data-f="todas"]').tap();
-  await f.locator(".linha").first().tap(); assert.match(await f.textContent(".det"), /Servidor: mensagem gravada[\s\S]*Tela e rede[\s\S]*Protocolo DEM-/); assert.ok(await lateral(f));
+  await f.locator('[data-f="sem_resposta"]').tap(); assert.equal(await f.locator(".msg").count(), 1); await f.locator('[data-f="sem_prova"]').tap(); assert.equal(await f.locator(".msg").count(), 2); await f.locator(".linha").first().tap(); assert.match(await f.textContent(".det"), /Vínculo não comprovado[\s\S]*não recebe tempo próprio/); await f.locator(".linha").first().tap(); await f.locator('[data-f="todas"]').tap();
+  await f.locator(".linha").nth(2).tap(); assert.match(await f.textContent(".det"), /Servidor: mensagem gravada[\s\S]*processamento: modelo[\s\S]*Tela e rede[\s\S]*exibição no aparelho[\s\S]*Protocolo DEM-[\s\S]*vínculo comprovado/); assert.ok(await lateral(f));
   assert.deepEqual(erros, []); await c.close();
 });
 
@@ -65,10 +65,22 @@ test("P-situações: cada botão da prévia chega à situação certa e a conver
   assert.deepEqual(erros, []); await c.close();
 });
 
+test("P-vínculos: duas seguidas (2ª perdida, fora de ordem, sem vínculo) e com anexo", { timeout: 90000 }, async () => {
+  const c = await nav.newContext(AP["galaxy-paisagem"]), p = await c.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message)); await p.goto(base + PASTA + "previa-estudio.html"); await painel(p);
+  const dois = () => p.evaluate(() => ComunicacaoNoEstudio.analise().mensagens.slice(0, 2).reverse().map((x) => [x.situacao, x.vinculo])), n = () => p.evaluate(() => ComunicacaoNoEstudio.analise().alertas);
+  const ate = async (quer, ms = 30000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await dois(); if (JSON.stringify(v) === JSON.stringify(quer)) return; await p.waitForTimeout(200); } assert.fail(JSON.stringify(v)); };
+  await p.click('[data-c="troca"]'); await ate([["no_prazo", "responde_a"], ["no_prazo", "responde_a"]]); const [a, b] = await p.evaluate(() => ComunicacaoNoEstudio.analise().mensagens.slice(0, 2).map((x) => x.resposta_seq)); assert.ok(a < b, "a 2ª foi respondida antes da 1ª"); assert.equal(await n(), 0);
+  await p.click('[data-c="perdida"]'); await ate([["no_prazo", "responde_a"], ["sem_propria", null]]); assert.equal(await n(), 1);
+  await p.click('[data-c="anexo"]'); await p.waitForFunction(() => { const m = ComunicacaoNoEstudio.analise().mensagens[0]; return m.anexos === 1 && m.situacao === "no_prazo"; }, null, { timeout: 15000 });
+  await p.click('[data-c="semprova"]'); await ate([["incerta", "incerto"], ["incerta", "incerto"]]); await ate([["incerta_falta", "incerto"], ["incerta_falta", "incerto"]], 60000); assert.equal(await n(), 2);
+  await p.click('[data-v="comunicacao"]'); const f = await painel(p); await f.waitForFunction(() => /2 mensagens seguidas e 1 resposta: ao menos 1 ficou sem resposta própria/.test(document.getElementById("estado").textContent) && /resposta de outra mensagem/.test(document.getElementById("estado").textContent)); await foto(p, "previa-vinculos");
+  assert.ok(await lateral(f)); assert.deepEqual(erros, []); await c.close();
+});
+
 /* ---------- SOL real ---------- */
 const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".TOKEN-NAO-PODE-VAZAR", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Teste" } } };
 const SEGREDO = "TEXTO-DA-CONVERSA-NAO-PODE-IR-AO-PAINEL";
-async function sol({ sessao = SESSAO, espera = 1500, ap = "dell-notebook", responder = true, demo = false } = {}) {
+async function sol({ v54 = null, sessao = SESSAO, espera = 1500, ap = "dell-notebook", responder = true, demo = false } = {}) {
   const c = await nav.newContext({ ...AP[ap], serviceWorkers: "block" }), ev = [], est = { cai: false, metodos: [], painel: [], outras: [] }; let seq = 0;
   await c.route((u) => !u.href.startsWith(base), async (r) => {
     const q = r.request(), u = new URL(q.url()); if (!u.hostname.endsWith(".supabase.co")) return r.abort();
@@ -76,7 +88,7 @@ async function sol({ sessao = SESSAO, espera = 1500, ap = "dell-notebook", respo
     if (m) {
       est.metodos.push(q.method() + (q.headers().authorization === "Bearer " + SESSAO.access_token ? "" : " sem-sessao")); if (est.cai) return r.abort();
       if (q.method() === "POST") { const b = JSON.parse(q.postData()), prot = m[1] || "DEM-20261221-TESTE001", s = ++seq; ev.push({ prot, seq: s, tipo: m[1] ? "mensagem_solicitante" : "pedido", autor: "solicitante", texto: b.texto, em: new Date().toISOString() });
-        if (responder) setTimeout(() => ev.push({ prot, seq: ++seq, tipo: "resposta_joana", autor: "joana", texto: SEGREDO + " resposta fixa do teste", em: new Date().toISOString() }), espera);
+        if (v54) v54(ev, ev[ev.length - 1], () => ++seq); else if (responder) setTimeout(() => ev.push({ prot, seq: ++seq, tipo: "resposta_joana", autor: "joana", texto: SEGREDO + " resposta fixa do teste", em: new Date().toISOString() }), espera);
         return r.fulfill({ status: 201, json: { protocolo: prot, situacao: "recebido" } }); }
       if (m[1]) return r.fulfill({ json: { situacao: "em_conversa", eventos: ev.filter((e) => e.prot === m[1] && e.seq > Number(u.searchParams.get("desde") || 0)).map(({ prot, ...e }) => e) } });
       return r.fulfill({ json: { pedidos: [...new Set(ev.map((e) => e.prot))].map((x) => ({ protocolo: x, projeto: "teste", criado_em: ev.find((e) => e.prot === x).em })) } });
@@ -138,4 +150,21 @@ test("S-06 conta fora do teste da Joana e modo demonstração: nenhuma leitura, 
 test("S-07 Sair apaga a medição guardada no aparelho", async () => {
   const x = await sol({ espera: 500 }); await mandar(x.p, "Mensagem antes de sair do Estúdio"); await x.p.waitForFunction(() => localStorage.getItem("sol-d6-comunicacao-v1:u-1"), null, { timeout: 25000 });
   await x.p.evaluate(() => { document.getElementById("txt").value = ""; sair("Sessão encerrada no teste."); }); await x.p.waitForTimeout(2500); assert.equal(await x.p.evaluate(() => localStorage.getItem("sol-d6-comunicacao-v1:u-1")), null); await x.c.close();
+});
+test("S-08 SOL real, duas mensagens seguidas com a rota do D4 v5.4: cada uma com a sua resposta, texto e anexo fora do painel", async () => {
+  // as respostas só saem depois das duas mensagens, e a da 2ª vem primeiro; o acompanhamento muda na mensagem já lida pela ponte
+  const v54 = (ev, m, prox) => { m.acompanhamento = { estado: "enviada" }; m.anexos = [{ nome: SEGREDO + ".png", sha256: "NAO-PODE" }]; const minhas = ev.filter((e) => e.autor === "solicitante"); if (minhas.length !== 2) return;
+    const responde = (q, ms) => setTimeout(() => { const s = prox(); ev.push({ prot: q.prot, seq: s, tipo: "resposta_joana", autor: "joana", natureza: "resposta_definitiva", definitiva: true, responde_a: q.seq, texto: SEGREDO + " resposta " + q.seq, em: new Date().toISOString() }); q.acompanhamento = { estado: "respondida", resposta: s }; }, ms); responde(minhas[1], 5000); responde(minhas[0], 7000); };
+  const x = await sol({ v54 }); const { p } = x; await mandar(p, "Primeira mensagem do teste"); await p.waitForFunction(() => document.getElementById("txt").value === "", null, { timeout: 15000 });
+  await p.waitForFunction(() => { const a = ComunicacaoNoEstudio.analise(); return a && a.mensagens.length === 1; }, null, { timeout: 15000 }); await mandar(p, "Segunda mensagem do teste");
+  await p.waitForFunction(() => { const a = ComunicacaoNoEstudio.analise(); return a && a.mensagens.length === 2 && a.mensagens.every((m) => m.vinculo === "responde_a"); }, null, { timeout: 40000 });
+  const m = await p.evaluate(() => ComunicacaoNoEstudio.analise().mensagens.reverse().map((y) => [y.protocolo, y.seq, y.resposta_seq, y.anexos, y.total_ms])); assert.equal(new Set(m.map((y) => y[0])).size, 1, "mesmo protocolo"); assert.ok(m[0][2] > m[1][2], "fora de ordem"); assert.deepEqual(m.map((y) => y[3]), [1, 1]);
+  const med = await p.evaluate(() => EstudioJoanaRapida.medidas().map((y) => [y.seq_mensagem ?? null, y.seq_resposta ?? null])); assert.ok(m.every((y) => y[4] === null || med.some((z) => z[0] === y[1] && z[1] === y[2])), "só medição comprovadamente desta resposta: " + JSON.stringify({ med, m }));
+  await abrir(p); await p.waitForTimeout(500); assert.ok(x.est.painel.length && !x.est.painel.some((y) => y.includes("NAO-PODE"))); assert.deepEqual(x.erros, []); await x.c.close();
+});
+test("S-09 acompanhamento que muda depois de lido: a ponte relê a mensagem aberta e acusa a 2ª fechada sem resposta própria (C-3b)", async () => {
+  const v54 = (ev, m, prox) => { m.acompanhamento = { estado: "recebida_tecnicamente" }; const minhas = ev.filter((e) => e.autor === "solicitante"); if (minhas.length !== 2) return;
+    setTimeout(() => { const s = prox(); ev.push({ prot: m.prot, seq: s, tipo: "resposta_joana", autor: "joana", responde_a: minhas[0].seq, texto: "Resposta da primeira", em: new Date().toISOString() }); for (const q of minhas) q.acompanhamento = { estado: "respondida", resposta: s }; }, 5000); };
+  const x = await sol({ v54 }); const { p } = x; await mandar(p, "Primeira mensagem do teste"); await p.waitForFunction(() => document.getElementById("txt").value === "" && ComunicacaoNoEstudio.analise()?.mensagens.length === 1, null, { timeout: 20000 }); await mandar(p, "Segunda mensagem do teste");
+  await p.waitForFunction(() => ComunicacaoNoEstudio.analise()?.mensagens[0]?.situacao === "sem_propria", null, { timeout: 40000 }); assert.deepEqual(await p.evaluate(() => [ComunicacaoNoEstudio.analise().alertas, ComunicacaoNoEstudio.analise().mensagens[1].vinculo]), [1, "responde_a"]); assert.deepEqual(x.erros, []); await x.c.close();
 });

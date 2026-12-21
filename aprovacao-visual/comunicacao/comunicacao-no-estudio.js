@@ -4,7 +4,7 @@
  *  - NÃO escreve nada na conversa: nenhum cartão, bolha, aviso ou som. O D5 (conversa) e o D7 (Joana rápida) continuam como estão.
  *  - Lê: a rota do D4 (GET pedidos e eventos, com a sessão da pessoa), a medição do D7 (EstudioJoanaRapida.medidas() e o evento
  *    "estudio:joana-medida") e os envios guardados do D8 (SolCanalJoana.pendentes). O texto das mensagens é descartado na leitura:
- *    só seq, tipo, autor e hora vão ao painel. O painel (iframe da mesma origem) nunca recebe token.
+ *    só seq, tipo, autor, hora, a quantidade de anexos e o vínculo entre mensagem e resposta (responde_a e acompanhamento) vão ao painel. O painel (iframe da mesma origem) nunca recebe token.
  *  - No aparelho fica só a medição (protocolo, horários e milissegundos), em localStorage "sol-d6-comunicacao-v1:<pessoa>"; o Sair apaga (regra /^sol-d6-/ do D7).
  *  - Ritmo: painel aberto = a cada 5 s com mensagem em espera, senão no intervalo escolhido; fechado = 15 s com espera, senão data-intervalo (60 s). Aba oculta não lê.
  *
@@ -30,6 +30,7 @@
   const cadeias = new Map();        // protocolo → { projeto, criado_em, seq, eventos:[{seq,tipo,autor,em}] }
   const ausencias = [];             // [ini, fim] em que a conversa não estava à vista (relógio do aparelho)
   const esperandoTela = new Map();  // "prot#seq" → { desde, confirmada }
+  const vistas = new Set();         // "prot#seq" de resposta que já apareceu na conversa (a tela pode trocar a bolha depois)
   const quedas = [];
   let quadro = null, medidas = null, dono = null, servidor = null, ultima = null, lendo = null, proxima = 0, falhas = 0, vivoAte = 0, abertoS = 30, voltas = 0, fontes = [], leituraEm = null;
   const inicio = Date.now();
@@ -44,7 +45,7 @@
   const chave = () => "sol-d6-comunicacao-v1:" + pessoa();
   const CAMPOS = ["protocolo", "toque_em", "registro_ms", "primeiro_trecho_ms", "resposta_visivel_ms", "resposta_em", "seq_mensagem", "seq_resposta", "via", "fora_ms"];
   function carregarMedidas() {
-    if (dono !== pessoa()) { if (dono) { cadeias.clear(); esperandoTela.clear(); servidor = null; } dono = pessoa(); medidas = g(() => JSON.parse(localStorage.getItem(chave()) || "[]"), []); if (!Array.isArray(medidas)) medidas = []; }
+    if (dono !== pessoa()) { if (dono) { cadeias.clear(); esperandoTela.clear(); vistas.clear(); servidor = null; } dono = pessoa(); medidas = g(() => JSON.parse(localStorage.getItem(chave()) || "[]"), []); if (!Array.isArray(medidas)) medidas = []; }
     for (const m of g(() => window.EstudioJoanaRapida.medidas(), []) || []) guardar(m, false);
   }
   function foraEntre(a, b) { let t = 0; for (const [i, f] of ausencias) t += Math.max(0, Math.min(b, f ?? Date.now()) - Math.max(a, i)); return t; }
@@ -68,16 +69,31 @@
     const r = await fetch(url, { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token }, cache: "no-store" });
     if (!r.ok) throw new Error("a rota da Joana respondeu " + r.status); return r.json();
   }
-  const limpo = (e) => { const n = e.natureza || (e.dados && e.dados.natureza); return { seq: Number(e.seq), tipo: String(e.tipo || ""), autor: String(e.autor || ""), em: String(e.em || ""), ...(n ? { natureza: String(n) } : {}), ...(e.parcial === true || (e.dados && e.dados.parcial === true) ? { parcial: true } : {}) }; };
+  const seqOk = (v) => (/^[1-9]\d{0,17}$/.test(String(v ?? "")) ? Number(v) : null);
+  function limpo(e) {
+    const d = e.dados || {}, x = { seq: Number(e.seq), tipo: String(e.tipo || ""), autor: String(e.autor || ""), em: String(e.em || "") }, n = e.natureza || d.natureza, ra = seqOk(e.responde_a ?? d.responde_a), a = e.acompanhamento;
+    if (n) x.natureza = String(n);
+    if (e.parcial === true || d.parcial === true) x.parcial = true;
+    if (typeof e.definitiva === "boolean") x.definitiva = e.definitiva;
+    if (ra !== null) x.responde_a = ra;
+    if (a && typeof a === "object") { x.acompanhamento = { estado: String(a.estado || "") }; if (seqOk(a.resposta) !== null) x.acompanhamento.resposta = seqOk(a.resposta); if (a.recebida_tecnicamente_em) x.acompanhamento.recebida_tecnicamente_em = String(a.recebida_tecnicamente_em); }
+    if (Array.isArray(e.anexos) && e.anexos.length) x.anexos = e.anexos.length;   // nunca nome, hash ou transcrição
+    return x;
+  }
+  /** de onde ler: o acompanhamento muda na própria mensagem DEPOIS de lida; enquanto ela não fecha, é lida de novo */
+  function desdeDe(c, completa) {
+    const corte = Date.now() - 864e5, abertas = c.eventos.filter((e) => e.autor === "solicitante" && Date.parse(e.em) >= corte && (e.acompanhamento ? !["respondida", "tratada"].includes(e.acompanhamento.estado) : completa));
+    return abertas.reduce((a, e) => Math.min(a, e.seq - 1), c.seq);
+  }
   async function lerCadeias() {
     const lista = (await get(base())).pedidos || [];
     const ordenada = lista.filter((p) => p && p.protocolo).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
-    const completa = voltas++ % 10 === 0, abertas = new Set((ultima ? ultima.mensagens : []).filter((x) => x.aberta_ms !== null).map((x) => x.protocolo));
+    const completa = voltas++ % 10 === 0, abertas = new Set((ultima ? ultima.mensagens : []).filter((x) => x.aberta_ms !== null || x.vinculo === "incerto" && Date.now() - Date.parse(x.em) < 36e5).map((x) => x.protocolo));
     const alvo = ordenada.filter((p, i) => completa ? i < 60 : i < 8 || !cadeias.has(p.protocolo) && i < 60 || abertas.has(p.protocolo));   // conversa antiga pode ganhar mensagem nova: leitura completa a cada 10 voltas
     for (let i = 0; i < alvo.length; i += 4) await Promise.all(alvo.slice(i, i + 4).map(async (p) => {
       const c = cadeias.get(p.protocolo) || { projeto: String(p.projeto || ""), criado_em: p.criado_em, seq: 0, eventos: [] };
-      const d = await get(base() + "/" + encodeURIComponent(p.protocolo) + "?desde=" + c.seq);
-      for (const e of (d.eventos || []).map(limpo)) if (Number.isFinite(e.seq) && !c.eventos.some((x) => x.seq === e.seq)) c.eventos.push(e);
+      const d = await get(base() + "/" + encodeURIComponent(p.protocolo) + "?desde=" + desdeDe(c, completa));
+      for (const e of (d.eventos || []).map(limpo)) if (Number.isFinite(e.seq)) { const i = c.eventos.findIndex((x) => x.seq === e.seq); if (i < 0) c.eventos.push(e); else c.eventos[i] = e; }
       c.seq = c.eventos.reduce((a, e) => Math.max(a, e.seq), c.seq); cadeias.set(p.protocolo, c);
     }));
     for (const k of cadeias.keys()) if (!lista.some((p) => p.protocolo === k)) cadeias.delete(k);
@@ -115,7 +131,7 @@
       fontes.push(window.EstudioJoanaRapida ? { nome: "Medição na tela (D7)", situacao: "ok", detalhe: n + " neste aparelho" } : { nome: "Medição na tela (D7)", situacao: "falha", detalhe: "módulo ausente; só o tempo de servidor é medido" });
       analisar(); entregar();
     })().catch((e) => console.warn("comunicação da Joana:", e)).finally(() => {
-      lendo = null; const espera = Date.now() < vivoAte || !!(ultima && ultima.mensagens.some((x) => x.situacao === "aguardando" || x.situacao === "atraso_em_curso"));
+      lendo = null; const espera = Date.now() < vivoAte || !!(ultima && ultima.mensagens.some((x) => x.situacao === "aguardando" || x.situacao === "atraso_em_curso") || ultima && ultima.conjuntos.some((g) => g.situacao === "aguardando"));
       proxima = Date.now() + 1000 * (falhas ? Math.min(60, 5 * 2 ** Math.min(falhas - 1, 4)) : aberto() ? (espera ? 5 : abertoS) : espera ? 15 : FUNDO_S);
     });
     return lendo;
@@ -126,11 +142,14 @@
     if (!ultima || !naConversa()) return;
     const proj = g(() => E.projeto.id, null), agora = Date.now(); let mudou = false;
     for (const x of ultima.mensagens) {
-      if (x.resposta_seq === null || x.projeto !== proj || Date.parse(x.em) < inicio - 5000) continue;   // só o que foi enviado com esta página aberta
-      const k = x.protocolo + "#" + x.resposta_seq, naTela = !!document.querySelector('#fio [data-joana-id="' + CSS.escape(k) + '"]'), v = esperandoTela.get(k);
-      if (naTela) { if (v) { esperandoTela.delete(k); mudou = mudou || v.confirmada; } }
+      if (x.projeto !== proj || Date.parse(x.em) < inicio - 5000) continue;   // só o que foi enviado com esta página aberta
+      for (const seq of x.resposta_seq !== null ? [x.resposta_seq] : x.candidatas) {
+      const k = x.protocolo + "#" + seq; if (vistas.has(k)) continue;
+      const naTela = !!document.querySelector('#fio [data-joana-id="' + CSS.escape(k) + '"]'), v = esperandoTela.get(k);
+      if (naTela) { vistas.add(k); if (v) { esperandoTela.delete(k); mudou = mudou || v.confirmada; } }
       else if (!v) esperandoTela.set(k, { desde: agora, confirmada: false });
       else if (!v.confirmada && agora - v.desde >= NAO_EXIBIDA_MS) { v.confirmada = true; mudou = true; }
+      }
     }
     if (mudou) { analisar(); entregar(); }
   }
@@ -175,6 +194,6 @@
     return true;
   }
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  function reiniciar() { cadeias.clear(); esperandoTela.clear(); quedas.length = 0; ultima = servidor = dono = null; falhas = voltas = 0; leituraEm = null; proxima = 0; }   // troca de conta ou de fonte (prévia)
-  window.ComunicacaoNoEstudio = { versao: "1.0.0", ler, reiniciar, vigiarEnvio, analise: () => ultima, abrir: () => g(() => ir(VISTA), null), config: { metaMs: META_MS, semRespostaMs: LIMITE_MS, servidor: RPC || null, conversaLimpa: ds.conversaLimpa === "1" } };
+  function reiniciar() { cadeias.clear(); esperandoTela.clear(); vistas.clear(); quedas.length = 0; ultima = servidor = dono = null; falhas = voltas = 0; leituraEm = null; proxima = 0; }   // troca de conta ou de fonte (prévia)
+  window.ComunicacaoNoEstudio = { versao: "1.1.0", ler, reiniciar, vigiarEnvio, analise: () => ultima, abrir: () => g(() => ir(VISTA), null), config: { metaMs: META_MS, semRespostaMs: LIMITE_MS, servidor: RPC || null, conversaLimpa: ds.conversaLimpa === "1" } };
 })();
