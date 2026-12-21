@@ -21,6 +21,9 @@
 //   POST /estudio/v1/pedidos/{prot}/trabalho      {trabalho}   (A-14: id do trabalho no núcleo do D8, ex.: AGD-20261221-0001)
 //   GET  /estudio/v1/pedidos/{prot}/anexos/{sha}  o arquivo (base64) conferido pelo SHA-256
 //   POST|GET /estudio/v1/aprovacoes, GET /estudio/v1/aprovacoes/chave   v5 · C-2 (rota/aprovacoes.ts)
+//   POST /estudio/v1/sessoes                      {linha} ou {evento}   v5.4 · SESSAO-MANUAL/1 do D6 → D1 (sessoes/sessoes-canal.mjs)
+// v5.4 · sessoes (injetado, opcional): com ele, a mensagem da conversa que começa com "SESSÃO:" NÃO vira fala para a Joana: passa pelo leitor
+// do D6 e vai ao D1 (202 = enviada ou na fila do canal; 422 = erros do leitor, para a pessoa corrigir). Sem ele, tudo como antes.
 
 import { rotaAprovacoes, ROTA_APROVACOES, type AssinadorC2 } from "./aprovacoes.ts";
 
@@ -32,6 +35,12 @@ export type Armazem = {
   info: (caminho: string) => Promise<{ tamanho: number } | null>;
   ler: (caminho: string) => Promise<Uint8Array>;
 };
+/** v5.4 · sessões manuais (sessoes/sessoes-canal.mjs → criarSessoesCanal) */
+export type SessoesCanal = {
+  registrarLinha: (linha: string, o: { por: string }) => Promise<Record<string, any>>;
+  registrarEvento: (evento: Record<string, unknown>, o: { por: string }) => Promise<Record<string, any>>;
+};
+const SESSOES = "/estudio/v1/sessoes", RE_LINHA_SESSAO = /^\s*SESS[ÃA]O\s*:/i;
 /** B-1 (v4): null = todas as linhas ativas de cadastro da pessoa têm a passkey do Renato conferida; senão a recusa */
 export type ConferenciaCadastro = (pessoa: string) => Promise<{ status: number; erro: string } | null>;
 
@@ -71,11 +80,11 @@ export function confereTipo(b: Uint8Array, tipo: string): boolean {
 }
 
 export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: string | null, usuario: Usuario | null, rpc: Rpc, armazem?: Armazem,
-                                       cadastro?: ConferenciaCadastro, assinadorC2?: AssinadorC2): Promise<Resposta> {
+                                       cadastro?: ConferenciaCadastro, assinadorC2?: AssinadorC2, sessoes?: SessoesCanal): Promise<Resposta> {
   if (!usuario || !/^[0-9a-f-]{36}$/.test(usuario.id)) return resp(401, { erro: "faça o login no Estúdio" });
   const u = new URL(url, "http://local"); const cam = u.pathname.replace(/\/+$/, "");
   const c2 = cam === ROTA_APROVACOES || cam.startsWith(ROTA_APROVACOES + "/");
-  if (cam !== ANEXOS && !c2 && !cam.startsWith(BASE)) return resp(404, { erro: "rota inexistente" });
+  if (cam !== ANEXOS && cam !== SESSOES && !c2 && !cam.startsWith(BASE)) return resp(404, { erro: "rota inexistente" });
   // B-1 (v4): o cadastro da pessoa só vale com a passkey do Renato conferida pela chave fixada (linha gravada por fora = acesso suspenso)
   if (!cadastro) return resp(503, { erro: "conferência do cadastro indisponível nesta instalação; nada foi feito" });
   try { const c = await cadastro(usuario.id); if (c) return resp(c.status, { erro: c.erro }); }
@@ -96,7 +105,16 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
     }
     return null;
   };
+  const porCanal = "canal-d4:" + usuario.id;   // SESSAO-MANUAL/1: "por = identificação do canal + pessoa"
   try {
+    if (cam === SESSOES) {
+      if (metodo !== "POST") return resp(404, { erro: "rota inexistente" });
+      if (!sessoes) return resp(503, { erro: "sessões manuais indisponíveis nesta instalação" });
+      if (!so(corpo, ["linha", "evento"]) || (corpo.linha === undefined) === (corpo.evento === undefined)) return resp(422, { erro: "envie linha ou evento" });
+      const r = corpo.linha !== undefined ? await sessoes.registrarLinha(String(corpo.linha), { por: porCanal })
+                                          : await sessoes.registrarEvento(corpo.evento, { por: porCanal });
+      const { status, ...rr } = r; return resp(Number(status) || 503, rr);
+    }
     if (cam === ANEXOS) {
       if (metodo !== "POST") return resp(404, { erro: "rota inexistente" });
       if (!armazem) return resp(503, { erro: "anexos indisponíveis nesta instalação" });
@@ -141,6 +159,13 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
     if (resto.length === 2 && metodo === "POST" && (resto[1] === "mensagens" || resto[1] === "correcoes")) {
       if (!so(corpo, ["idem", "texto", "anexos", "repetir"])) return resp(422, { erro: "campos aceitos: idem, texto, anexos, repetir" });
       if (corpo.repetir !== undefined && typeof corpo.repetir !== "boolean") return resp(422, { erro: "repetir deve ser true ou false" });
+      if (sessoes && resto[1] === "mensagens" && typeof corpo.texto === "string" && RE_LINHA_SESSAO.test(corpo.texto)) {
+        // v5.4 · a linha SESSÃO: na conversa (só quem lê este pedido): não é fala para a Joana, é registro de sessão para o D1
+        const c = await rpc("conversa", { protocolo: prot, ...eu, desde: 999999999999999 });
+        if (!c || c.status !== 200) return daBanco(c);
+        const { status, ...r } = await sessoes.registrarLinha(corpo.texto, { por: porCanal });
+        return resp(Number(status) || 503, { ...r, sessao: true });
+      }
       if (corpo.anexos !== undefined) {
         const c = await rpc("conversa", { protocolo: prot, ...eu, desde: 999999999999999 });   // confere dono/membro e descobre o projeto
         if (!c || c.status !== 200) return daBanco(c);

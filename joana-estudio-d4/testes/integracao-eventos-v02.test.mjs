@@ -104,7 +104,7 @@ test("V03 confirmação TÉCNICA (entrega 2xx do evento) separada da resposta DE
   const [e] = deste(r.protocolo); assert.ok(e);
   let c = conversa(r.protocolo);
   const conf = c.eventos.filter((x) => x.tipo === "recebimento_confirmado");
-  assert.equal(conf.length, 1); assert.equal(conf[0].autor, "sistema"); assert.match(conf[0].texto, /Recebemos sua mensagem/);
+  assert.equal(conf.length, 1); assert.equal(conf[0].autor, "sistema"); assert.match(conf[0].texto, /^Confirmação automática/);
   assert.equal(c.situacao, "recebido", "a confirmação técnica não é resposta: o pedido continua esperando a Joana");
   const entregue = b.run(`select entregue_em from prova_eventos.envios where event_id = '${e.corpo.eventId}'`, false);
   assert.equal(Date.parse(b.run(`select confirmado_em from estudio_joana.recebimento where evento = ${e.corpo.data.seq}`, false)), Date.parse(entregue), "hora da entrega");

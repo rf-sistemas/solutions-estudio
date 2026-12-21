@@ -12,6 +12,8 @@
 //  6. tempos: `tempos()` (chegada → entrega → confirmação → resposta).
 //  v5.3: CONFIRMAÇÃO TÉCNICA de recebimento ("recebemos sua mensagem") antes de decidir, separada da resposta definitiva da Joana:
 //     uma por mensagem (o banco devolve a mesma na reentrega); não conta como resposta nem muda a situação (`confirmar: false` desliga).
+//  v5.4: RECUPERAÇÃO (`recuperar: { limite_min: 30, max_recuperacoes: 3 }`, desligada por padrão): a mensagem entregue e sem resposta
+//     nem tratamento volta à frente da caixa (mesmo idem de resposta: nada duplica); a que passou do máximo sai em resumo.escalar.
 //
 // rpc(op, p) = a porta public.estudio_joana com o service_role, no servidor do D1. `loginMcp` = uuid do login da Joana (papel 'joana').
 
@@ -29,7 +31,7 @@ export function comRepeticao(rpc, { tentativas = 4, base_ms = 250 } = {}) {
   };
 }
 
-export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", limite = 10, reserva_s = 300, decidir, confirmar = true, tentativas = 4, base_ms = 250, registrar = () => {} }) {
+export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", limite = 10, reserva_s = 300, decidir, confirmar = true, recuperar = null, tentativas = 4, base_ms = 250, registrar = () => {} }) {
   if (typeof rpc !== "function" || typeof decidir !== "function") throw new Error("rpc e decidir são obrigatórios");
   if (!/^[0-9a-f-]{36}$/.test(String(loginMcp || ""))) throw new Error("loginMcp (uuid do login da Joana) obrigatório");
   const chamar = comRepeticao(rpc, { tentativas, base_ms });
@@ -41,7 +43,16 @@ export function criarRecebedor({ rpc, loginMcp, consumidor = "d1-recebimento", l
 
   /** uma rodada: pega os próximos itens, decide cada um e grava a resposta/tratamento. Devolve o resumo da rodada. */
   async function rodada() {
-    const resumo = { entregues: 0, confirmadas: 0, respondidas: 0, ja_respondidas: 0, tratadas: 0, adiadas: 0, falhas: [] };
+    const resumo = { entregues: 0, confirmadas: 0, recuperadas: 0, escalar: [], respondidas: 0, ja_respondidas: 0, tratadas: 0, adiadas: 0, falhas: [] };
+    if (recuperar) {
+      // v5.4 · item 5: antes de pegar a caixa, a mensagem ENTREGUE e esquecida (sem resposta nem tratamento há mais de limite_min) volta à
+      // frente; a que passou de max_recuperacoes sai em resumo.escalar para a Joana/Renato. Falha aqui não impede a rodada.
+      try {
+        const r = await banco("recebimento_recuperar", { limite_min: recuperar.limite_min ?? 30, max_recuperacoes: recuperar.max_recuperacoes ?? 3 });
+        if (r.status === 200) { resumo.recuperadas = r.recuperadas; resumo.escalar = r.itens.filter((i) => i.escalar).map((i) => ({ evento: i.evento, protocolo: i.protocolo, motivo: i.motivo })); }
+        else resumo.falhas.push({ etapa: "recuperar", status: r.status, erro: r.erro });
+      } catch (e) { resumo.falhas.push({ etapa: "recuperar", erro: String(e?.message || e) }); }
+    }
     let caixa;
     try { caixa = await banco("recebimento_proximos", { consumidor, limite, reserva_s }); }
     catch (e) { resumo.falhas.push({ etapa: "caixa", erro: String(e?.message || e) }); return resumo; }   // queda: nada foi marcado

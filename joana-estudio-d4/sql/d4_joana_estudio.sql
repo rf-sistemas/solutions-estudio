@@ -1,4 +1,4 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.3 (etapa 8 + recebimento automático v0.2 do D1 + monitor), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.4 (etapa 8 + recebimento automático v0.2 do D1 + monitor + sessões manuais + recuperação), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
 -- v5.2 (recebimento automático, estudio_joana.recebimento/1): caixa por mensagem (sem cursor), reserva do recebedor, reentrega depois de
 --   queda, resposta ligada à mensagem (responde_a: reentrega não duplica), situação recebida/respondida/pendente, tempos, reserva do
@@ -257,6 +257,36 @@ create table if not exists estudio_joana.reservas_encaminhamento (
 -- v5.3 · confirmação TÉCNICA de recebimento (separada da resposta da Joana): uma por mensagem, nunca duas (reentrega não repete)
 alter table estudio_joana.recebimento add column if not exists confirmado_em timestamptz,
   add column if not exists confirmacao bigint references estudio_joana.eventos(seq);
+-- v5.4 · RECUPERAÇÃO de mensagem ENTREGUE (à Joana pelo v0.2, ou ao recebedor pela caixa) que ficou sem resposta nem tratamento:
+-- quantas vezes voltou à frente da caixa e quando (o contador só sobe)
+alter table estudio_joana.recebimento add column if not exists recuperacoes int not null default 0 check (recuperacoes >= 0),
+  add column if not exists recuperado_em timestamptz;
+
+-- v5.4 · SESSÕES MANUAIS (contrato SESSAO-MANUAL/1 do D6, 6dff85a): a linha "SESSÃO:" reconhecida no canal vira evento e vai ao D1
+-- (dono da gravação, POST /pts/v1/sessoes). Esta é só a CAIXA DE SAÍDA do canal: guarda o evento até o D1 confirmar (rota do D1 ainda não
+-- publicada = fica na fila; reenvio idêntico não duplica, a chave é a do contrato: sessao_id|tipo|em|dev). O canal não grava sessão própria.
+create table if not exists estudio_joana.sessoes_saida (
+  chave text primary key check (length(chave) between 10 and 200),
+  evento jsonb not null check (evento->>'formato' = 'SESSAO-MANUAL/1'),
+  por text not null check (por ~ '^[A-Za-z0-9._:-]{3,60}$'),
+  criado_em timestamptz not null default clock_timestamp(),
+  tentativas int not null default 0 check (tentativas >= 0),
+  proxima_em timestamptz not null default clock_timestamp(),
+  ultimo_status int, ultimo_erro text check (length(ultimo_erro) <= 300),
+  enviado_em timestamptz, resposta jsonb,
+  recusado_em timestamptz);
+create index if not exists sessoes_saida_pendentes on estudio_joana.sessoes_saida (proxima_em) where enviado_em is null and recusado_em is null;
+create or replace function estudio_joana._sessao_protegida() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'sessoes_saida: não se apaga (%)', old.chave; end if;
+  if new.chave <> old.chave or new.evento <> old.evento or new.por <> old.por or new.criado_em <> old.criado_em or new.tentativas < old.tentativas then
+    raise exception 'sessoes_saida: o evento guardado não muda (%)', old.chave; end if;
+  if (old.enviado_em is not null or old.recusado_em is not null) and (new.enviado_em is distinct from old.enviado_em or new.recusado_em is distinct from old.recusado_em) then
+    raise exception 'sessoes_saida: resultado final não muda (%)', old.chave; end if;
+  return new;
+end $$;
+drop trigger if exists sessao_protegida on estudio_joana.sessoes_saida;
+create trigger sessao_protegida before update or delete on estudio_joana.sessoes_saida for each row execute function estudio_joana._sessao_protegida();
 
 -- A-16: marcas d'água da sincronização incremental (com sobreposição de 10 min; tudo é idempotente pela fonte)
 create table if not exists estudio_joana.marcas (chave text primary key, valor timestamptz not null);
@@ -384,6 +414,15 @@ create or replace function estudio_joana._para_tela(e estudio_joana.eventos, int
     'vinculo_recusado', case when integral then e.dados->>'vinculo_recusado' end,                 -- V-1 (v4): motivo só para a Joana
     'demanda_visual', e.dados->>'demanda_visual', 'decisao', e.dados->>'decisao', 'hash_conteudo', e.dados->>'hash_conteudo',   -- v5 · C-2
     'recibo', e.dados->>'recibo',
+    -- v5.4 · item 4: a tela distingue o RECEBIMENTO TÉCNICO (automático, não é a resposta) da RESPOSTA DEFINITIVA da Joana, e mostra
+    -- em cada mensagem do solicitante em que ponto ela está (enviada → recebida tecnicamente → respondida/tratada)
+    'natureza', case e.tipo when 'recebimento_confirmado' then 'recebimento_tecnico' when 'resposta_joana' then 'resposta_definitiva' end,
+    'definitiva', case e.tipo when 'recebimento_confirmado' then false when 'resposta_joana' then true end,
+    'acompanhamento', (select jsonb_strip_nulls(jsonb_build_object(
+        'estado', case rc.situacao when 'respondida' then 'respondida' when 'tratada' then 'tratada'
+                    else case when rc.confirmado_em is not null then 'recebida_tecnicamente' else 'enviada' end end,
+        'recebida_tecnicamente_em', rc.confirmado_em, 'respondida_em', rc.respondido_em, 'resposta', rc.resposta, 'tratada_em', rc.tratado_em))
+      from estudio_joana.recebimento rc where rc.evento = e.seq and rc.exige_resposta),
     'anexos', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('sha256', a.sha256, 'nome', a.nome, 'tipo', a.tipo, 'tamanho', a.tamanho,
                  'origem', a.origem, 'duracao_s', a.duracao_s, 'transcricao', a.transcricao, 'hash_original', a.hash_original)) order by a.nome, a.sha256)
                from estudio_joana.anexos a where a.protocolo = e.protocolo and a.seq_evento = e.seq))) $$;
@@ -550,6 +589,7 @@ begin
      or new.tratado_em is distinct from old.tratado_em) then raise exception 'recebimento: % não reabre (evento %)', old.situacao, old.evento; end if;
   if old.confirmado_em is not null and (new.confirmado_em is distinct from old.confirmado_em or new.confirmacao is distinct from old.confirmacao) then
     raise exception 'recebimento: a confirmação de recebimento não muda (evento %)', old.evento; end if;
+  if new.recuperacoes < old.recuperacoes then raise exception 'recebimento: o contador de recuperações só sobe (evento %)', old.evento; end if;
   return new;
 end $$;
 drop trigger if exists recebimento_protegido on estudio_joana.recebimento;
@@ -574,6 +614,7 @@ language sql stable security definer set search_path = estudio_joana, public, pg
   select jsonb_build_object('evento', rc.evento, 'protocolo', rc.protocolo, 'tipo', rc.tipo, 'exige', case when rc.exige_resposta then 'resposta' else 'tratamento' end,
     'situacao', case when rc.situacao = 'pendente' and rc.entregas > 0 then 'recebida' else rc.situacao end, 'entregas', rc.entregas, 'reentrega', rc.entregas > 1,
     'disponivel_em', rc.disponivel_em, 'primeira_entrega', rc.primeira_entrega, 'reservado_ate', rc.reservado_ate, 'confirmado_em', rc.confirmado_em,
+    'recuperacoes', rc.recuperacoes, 'recuperado_em', rc.recuperado_em,
     'idem_resposta', 'jna-' || left(estudio_joana._sha('estudio_joana.recebimento/1 resposta ' || rc.evento), 24),
     'mensagem', (select estudio_joana._para_tela(e) from estudio_joana.eventos e where e.seq = rc.evento),
     'pedido', (select jsonb_strip_nulls(jsonb_build_object('projeto', x.projeto, 'demanda', x.demanda, 'solicitante_nome', x.solicitante_nome,
@@ -595,7 +636,7 @@ begin
     return jsonb_build_object('status', 200, 'ja_confirmado', true, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em); end if;
   if rc.situacao <> 'pendente' then return jsonb_build_object('status', 200, 'dispensada', true, 'evento', rc.evento, 'situacao', rc.situacao); end if;
   x := estudio_joana._evento(rc.protocolo, 'recebimento_confirmado', 'sistema', 'estudio',
-         'Recebemos sua mensagem. A Joana vai responder em seguida.', jsonb_build_object('mensagem', rc.evento), 'recebimento_confirmado:' || rc.evento, p_quando);
+         'Confirmação automática: sua mensagem chegou ao canal da Joana. Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida.', jsonb_build_object('mensagem', rc.evento), 'recebimento_confirmado:' || rc.evento, p_quando);
   update estudio_joana.recebimento set confirmado_em = coalesce(p_quando, clock_timestamp()), confirmacao = (x->>'seq')::bigint where evento = rc.evento returning * into rc;
   return jsonb_build_object('status', 201, 'evento', rc.evento, 'confirmacao', rc.confirmacao, 'confirmado_em', rc.confirmado_em);
 end $$;
@@ -1178,11 +1219,65 @@ begin
       'motor_revogado:' || pd.protocolo || ':' || clock_timestamp()::text); end if;
     return jsonb_build_object('status', 200, 'revogadas', n);
 
+  elsif op = 'sessao_registrar' then
+    -- v5.4 · SESSAO-MANUAL/1: o evento JÁ VALIDADO pelo leitor do D6 (sessoes-manuais.js) entra na caixa de saída para o D1; aqui só as
+    -- travas de formato (o D1 confere tudo de novo ao gravar). Reenvio idêntico = o mesmo registro.
+    declare ev jsonb := p->'evento'; ch text; novo text; x estudio_joana.sessoes_saida;
+    begin
+      if jsonb_typeof(ev) <> 'object' or ev->>'formato' is distinct from 'SESSAO-MANUAL/1' then return jsonb_build_object('status', 422, 'erro', 'evento SESSAO-MANUAL/1 obrigatório'); end if;
+      if coalesce(ev->>'sessao_id', '') !~ '^[A-Za-z0-9._:-]{4,80}$' or coalesce(ev->>'dev', '') !~ '^D[1-8]$'
+         or coalesce(ev->>'tipo', '') not in ('inicio','andamento','conclusao','impedimento','aguardando') or coalesce(ev->>'em', '') !~ '^\d{4}-\d{2}-\d{2}T' then
+        return jsonb_build_object('status', 422, 'erro', 'evento fora do contrato SESSAO-MANUAL/1'); end if;
+      if coalesce(p->>'por', '') !~ '^[A-Za-z0-9._:-]{3,60}$' then return jsonb_build_object('status', 422, 'erro', 'por obrigatório'); end if;
+      if length(ev::text) > 4000 then return jsonb_build_object('status', 413, 'erro', 'evento grande demais'); end if;
+      ch := (ev->>'sessao_id') || '|' || (ev->>'tipo') || '|' || (ev->>'em') || '|' || (ev->>'dev');
+      insert into estudio_joana.sessoes_saida (chave, evento, por) values (ch, ev || jsonb_build_object('por', p->>'por'), p->>'por')
+        on conflict (chave) do nothing returning chave into novo;
+      select * into x from estudio_joana.sessoes_saida where chave = ch;
+      return jsonb_build_object('status', case when novo is not null then 201 else 200 end, 'chave', ch, 'repetido', novo is null,
+        'situacao', case when x.enviado_em is not null then 'enviada' when x.recusado_em is not null then 'recusada' else 'na_fila' end);
+    end;
+  elsif op = 'sessao_pendentes' then
+    -- o despachante pega as que estão na vez e as segura por 2 min (dois despachantes não mandam a mesma ao mesmo tempo)
+    declare j jsonb;
+    begin
+      with s0 as (update estudio_joana.sessoes_saida s set proxima_em = clock_timestamp() + interval '2 minutes'
+             where s.chave in (select y.chave from estudio_joana.sessoes_saida y where y.enviado_em is null and y.recusado_em is null and y.proxima_em <= clock_timestamp()
+                               order by y.criado_em limit least(greatest(coalesce(nullif(p->>'limite', '')::int, 20), 1), 100) for update skip locked)
+            returning s.*)
+      select coalesce(jsonb_agg(jsonb_build_object('chave', s0.chave, 'evento', s0.evento, 'tentativas', s0.tentativas) order by s0.criado_em), '[]'::jsonb) into j from s0;
+      return jsonb_build_object('status', 200, 'itens', j);
+    end;
+  elsif op = 'sessao_resultado' then
+    -- 2xx com ok = enviada (fim); 4xx de conteúdo (400/409/422) ou ok:false = recusada pelo D1 (fim, com o motivo); o resto (0 = rede, 404 = rota
+    -- ainda não publicada, 408, 429, 5xx) = nova tentativa com espera 2^n min (até 60), sem limite de tentativas: a sessão não se perde
+    declare x estudio_joana.sessoes_saida; st int := coalesce(nullif(p->>'status_http', '')::int, 0);
+    begin
+      select * into x from estudio_joana.sessoes_saida where chave = p->>'chave' for update;
+      if x.chave is null then return jsonb_build_object('status', 404, 'erro', 'sessão fora da caixa de saída'); end if;
+      if x.enviado_em is not null or x.recusado_em is not null then return jsonb_build_object('status', 200, 'ja_final', true, 'situacao', case when x.enviado_em is not null then 'enviada' else 'recusada' end); end if;
+      if st between 200 and 299 and coalesce(p->'resposta'->>'ok', 'true') = 'true' then
+        update estudio_joana.sessoes_saida set tentativas = tentativas + 1, ultimo_status = st, ultimo_erro = null, enviado_em = clock_timestamp(), resposta = p->'resposta' where chave = x.chave;
+        return jsonb_build_object('status', 200, 'situacao', 'enviada');
+      elsif (st between 200 and 299) or st in (400, 409, 422) then
+        update estudio_joana.sessoes_saida set tentativas = tentativas + 1, ultimo_status = st, recusado_em = clock_timestamp(), resposta = p->'resposta',
+               ultimo_erro = left(coalesce(p->'resposta'->>'erro', p->>'erro', 'recusada pelo D1'), 300) where chave = x.chave;
+        return jsonb_build_object('status', 200, 'situacao', 'recusada', 'erro', left(coalesce(p->'resposta'->>'erro', p->>'erro', 'recusada pelo D1'), 300));
+      end if;
+      update estudio_joana.sessoes_saida set tentativas = tentativas + 1, ultimo_status = st, ultimo_erro = left(coalesce(p->>'erro', 'HTTP ' || st), 300),
+             proxima_em = clock_timestamp() + make_interval(mins => least(60, (2 ^ least(x.tentativas, 6))::int)) where chave = x.chave;
+      return jsonb_build_object('status', 200, 'situacao', 'na_fila', 'tentativas', x.tentativas + 1);
+    end;
+  elsif op = 'sessoes_situacao' then
+    return (select jsonb_build_object('status', 200, 'contrato', 'SESSAO-MANUAL/1', 'na_fila', count(*) filter (where enviado_em is null and recusado_em is null),
+      'enviadas', count(*) filter (where enviado_em is not null), 'recusadas', count(*) filter (where recusado_em is not null),
+      'mais_antiga_na_fila_s', round(extract(epoch from clock_timestamp() - min(criado_em) filter (where enviado_em is null and recusado_em is null)))::int)
+      from estudio_joana.sessoes_saida);
   elsif op = 'versao' then
     return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'aprovacoes', 'estudio_joana.aprovacoes/1', 'recebimento', 'estudio_joana.recebimento/1');
 
   elsif op in ('recebimento_proximos', 'recebimento_tratar', 'recebimento_situacao', 'recebimento_tempos', 'reservar_encaminhamento',
-               'recebimento_confirmar') then
+               'recebimento_confirmar', 'recebimento_recuperar') then
     -- v5.2 · recebimento/1: só o login próprio da Joana (o recebedor automático do D1 roda com ele; CV-2)
     if not estudio_joana._login_joana(p->>'login_mcp') then
       return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana usa a caixa do recebimento'); end if;
@@ -1221,6 +1316,35 @@ begin
       select * into rc from estudio_joana.recebimento where evento = (p->>'evento')::bigint for update;
       if rc.evento is null then return jsonb_build_object('status', 404, 'erro', 'evento fora da caixa'); end if;
       return estudio_joana._confirmar_recebimento(rc);
+    elsif op = 'recebimento_recuperar' then
+      -- v5.4 · item 5: RECUPERAÇÃO da mensagem ENTREGUE (2xx do v0.2 à Joana = confirmado_em, ou entregue a um recebedor pela caixa) que
+      -- continua sem resposta e sem tratamento há mais de `limite_min` (padrão 30): a reserva vencida ou esquecida é solta, a mensagem volta à
+      -- frente da caixa (recebimento_proximos entrega de novo, como reentrega, com o mesmo idem de resposta: nada duplica) e o contador sobe.
+      -- Uma vez por janela de `limite_min`; reserva AINDA VÁLIDA de um recebedor não é tocada. Passou de `max_recuperacoes` (padrão 3) = escalar.
+      declare lim int; mx int; qt int; itens jsonb := '[]'::jsonb; r0 record;
+      begin
+        if coalesce(p->>'limite_min', '') !~ '^([0-9]{1,4})?$' or coalesce(p->>'max_recuperacoes', '') !~ '^([0-9]{1,2})?$' or coalesce(p->>'limite', '') !~ '^([0-9]{1,3})?$' then
+          return jsonb_build_object('status', 422, 'erro', 'limite_min, max_recuperacoes e limite são números inteiros'); end if;
+        lim := least(greatest(coalesce(nullif(p->>'limite_min', '')::int, 30), 5), 1440);
+        mx := least(greatest(coalesce(nullif(p->>'max_recuperacoes', '')::int, 3), 1), 20);
+        qt := least(greatest(coalesce(nullif(p->>'limite', '')::int, 50), 1), 200);
+        perform estudio_joana._sincronizar_novidades();
+        for r0 in select x.evento from estudio_joana.recebimento x
+                   where x.situacao = 'pendente' and (x.primeira_entrega is not null or x.confirmado_em is not null)
+                     and greatest(x.ultima_entrega, x.confirmado_em) < clock_timestamp() - make_interval(mins => lim)
+                     and (x.recuperado_em is null or x.recuperado_em < clock_timestamp() - make_interval(mins => lim))
+                     and (x.reservado_ate is null or x.reservado_ate < clock_timestamp())
+                   order by x.evento limit qt for update skip locked loop
+          update estudio_joana.recebimento set recuperacoes = recuperacoes + 1, recuperado_em = clock_timestamp(), reservado_por = null, reservado_ate = null
+           where evento = r0.evento returning * into rc;
+          itens := itens || jsonb_build_object('evento', rc.evento, 'protocolo', rc.protocolo, 'tipo', rc.tipo, 'recuperacoes', rc.recuperacoes,
+            'entregue_em', greatest(rc.ultima_entrega, rc.confirmado_em), 'escalar', rc.recuperacoes > mx,
+            'motivo', case when rc.recuperacoes > mx then 'entregue e sem tratamento depois de ' || mx || ' recuperações: levar à Joana/Renato'
+                           else 'entregue e sem tratamento há mais de ' || lim || ' min: volta à frente da caixa' end);
+        end loop;
+        return jsonb_build_object('status', 200, 'contrato', 'estudio_joana.recebimento/1', 'limite_min', lim, 'max_recuperacoes', mx,
+          'recuperadas', jsonb_array_length(itens), 'escalar', (select count(*) from jsonb_array_elements(itens) i where (i->>'escalar')::boolean), 'itens', itens);
+      end;
     elsif op = 'recebimento_situacao' then
       -- item 3: recebidas, respondidas e pendentes (por pedido, ou a caixa inteira)
       if p->>'protocolo' is not null and p->>'protocolo' !~ '^DEM-[0-9]{8}-[0-9A-Z]{8}$' then return jsonb_build_object('status', 422, 'erro', 'protocolo inválido'); end if;
@@ -1459,7 +1583,7 @@ create or replace function public.estudio_joana_monitor(p_tolerancia_min int def
 language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
 declare tol int := least(greatest(coalesce(p_tolerancia_min, 5), 1), 120); ass jsonb := jsonb_build_object('instalado', false);
   agenda jsonb := jsonb_build_object('existe', false, 'motivo', 'pg_cron ausente neste banco'); ver jsonb; okx jsonb; env jsonb := '{}'::jsonb;
-  ult_ent timestamptz; motivos text[] := '{}'; situ text; job bigint; caixa jsonb;
+  ult_ent timestamptz; motivos text[] := '{}'; situ text; job bigint; caixa jsonb; sess jsonb;
 begin
   if to_regclass('prova_eventos.assinaturas') is not null and to_regclass('prova_eventos.envios') is not null then
     execute $q$select jsonb_build_object('instalado', true, 'evento', 'solutions.estudio.mensagem',
@@ -1494,8 +1618,17 @@ begin
   select jsonb_build_object('pendentes', count(*) filter (where situacao = 'pendente'),
       'sem_confirmacao', count(*) filter (where situacao = 'pendente' and exige_resposta and confirmado_em is null),
       'sem_confirmacao_ha_mais_de_10_min', count(*) filter (where situacao = 'pendente' and exige_resposta and confirmado_em is null and disponivel_em < clock_timestamp() - interval '10 minutes'),
-      'pendente_mais_antiga_s', round(extract(epoch from clock_timestamp() - min(disponivel_em) filter (where situacao = 'pendente'))::numeric, 1))
+      'pendente_mais_antiga_s', round(extract(epoch from clock_timestamp() - min(disponivel_em) filter (where situacao = 'pendente'))::numeric, 1),
+      -- v5.4 · item 5: entregue (v0.2 ou caixa) e sem resposta/tratamento há mais de 30 min; e as que já passaram de 3 recuperações
+      'entregues_sem_tratamento_ha_mais_de_30_min', count(*) filter (where situacao = 'pendente' and (primeira_entrega is not null or confirmado_em is not null)
+          and greatest(ultima_entrega, confirmado_em) < clock_timestamp() - interval '30 minutes'),
+      'para_escalar', count(*) filter (where situacao = 'pendente' and recuperacoes > 3))
     into caixa from estudio_joana.recebimento;
+  select jsonb_build_object('na_fila', count(*) filter (where enviado_em is null and recusado_em is null), 'enviadas', count(*) filter (where enviado_em is not null),
+      'recusadas', count(*) filter (where recusado_em is not null),
+      'na_fila_ha_mais_de_30_min', count(*) filter (where enviado_em is null and recusado_em is null and criado_em < clock_timestamp() - interval '30 minutes'),
+      'ultima_enviada_em', max(enviado_em))
+    into sess from estudio_joana.sessoes_saida;
   -- regras
   if not coalesce((ass->>'instalado')::boolean, false) then motivos := array_append(motivos, 'recebimento automático v0.2 não instalado neste banco');
   elsif not coalesce((ass->>'valida')::boolean, false) then motivos := array_append(motivos, 'nenhuma assinatura válida do evento solutions.estudio.mensagem');
@@ -1507,12 +1640,15 @@ begin
   elsif ver->>'resultado' is distinct from 'succeeded' and ver->>'resultado' is distinct from 'running' then motivos := array_append(motivos, 'última verificação falhou'); end if;
   if coalesce((env->>'esgotados_sem_resposta')::int, 0) > 0 then motivos := array_append(motivos, 'há eventos esgotados sem resposta (a mensagem continua na caixa da Joana)'); end if;
   if coalesce((caixa->>'sem_confirmacao_ha_mais_de_10_min')::int, 0) > 0 then motivos := array_append(motivos, 'mensagem sem confirmação técnica há mais de 10 min'); end if;
+  if coalesce((caixa->>'entregues_sem_tratamento_ha_mais_de_30_min')::int, 0) > 0 then motivos := array_append(motivos, 'mensagem entregue sem resposta nem tratamento há mais de 30 min (recuperar)'); end if;
+  if coalesce((caixa->>'para_escalar')::int, 0) > 0 then motivos := array_append(motivos, 'mensagem recuperada mais de 3 vezes sem tratamento (levar à Joana/Renato)'); end if;
+  if coalesce((sess->>'na_fila_ha_mais_de_30_min')::int, 0) > 0 then motivos := array_append(motivos, 'sessões manuais na fila do canal há mais de 30 min sem chegar ao D1'); end if;
   situ := case when not coalesce((ass->>'valida')::boolean, false) or not coalesce((agenda->>'existe')::boolean, false) or (agenda->>'ativa') is distinct from 'true'
                  or (ver is not null and (ver->>'em')::timestamptz < clock_timestamp() - make_interval(mins => tol)) then 'parado'
                when cardinality(motivos) > 0 then 'atencao' else 'ok' end;
   return jsonb_build_object('contrato', 'estudio_joana.monitor/1', 'fonte', 'mcp-eventos-prova v0.2 (D1 f3e6a01)', 'gerado_em', clock_timestamp(),
     'tolerancia_min', tol, 'situacao', situ, 'motivos', to_jsonb(motivos), 'assinatura', ass, 'agenda', agenda, 'ultima_verificacao', ver,
-    'ultima_execucao_ok', jsonb_build_object('agenda', okx, 'ultima_entrega_2xx', ult_ent), 'envios', env, 'caixa', caixa);
+    'ultima_execucao_ok', jsonb_build_object('agenda', okx, 'ultima_entrega_2xx', ult_ent), 'envios', env, 'caixa', caixa, 'sessoes', sess);
 end $$;
 do $$ begin if not exists (select 1 from pg_roles where rolname = 'estudio_monitor_leitura') then create role estudio_monitor_leitura nologin; end if; end $$;
 revoke all on function public.estudio_joana_monitor(int) from public, anon, authenticated;

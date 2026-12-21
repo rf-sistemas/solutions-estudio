@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1, v5.2 e v5.3) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
+# D4 · Demanda nº 20 · 2ª missão (+3ª, v4, v5, v5.1, v5.2, v5.3 e v5.4) — mutações: desliga UMA regra de cada vez e confere que os testes pegam.
 # A-15: tudo numa CÓPIA temporária da pasta (o original nunca é alterado, nem por um instante) e num Postgres próprio (PORTA 55630):
 # outra suíte rodando ao mesmo tempo não carrega SQL mutado. Saída no terminal; em evidencias/ só com D4_EVIDENCIAS=1 (pelo chamador).
 # Uso (da raiz do repositório): bash joana-estudio-d4/testes/mutacoes.sh   (D4_MUTA='S10|J25' roda só as escolhidas)
@@ -294,9 +294,58 @@ muta S139 $S "revoke all on function public.estudio_joana_monitor(int) from publ
 muta S140 $S "commit=([0-9a-f]{40})[ \t\r]*\$', 'g')" "commit=([0-9a-f]{40})[ \t]*\$', 'g')" $TT
 muta S141 $S "order by t.i desc limit 1); end if;" "order by t.i limit 1); end if;" $TT
 muta S142 $S "'(?n)^[ \t]*ENTREGA:[ \t]*repo=" "'(?n)^ENTREGA: repo=" $TT
-muta S143 $S "'recebimento_confirmar') then" "'recebimento_confirmar_x') then" $TR $TV
+muta S143 $S "'recebimento_confirmar', 'recebimento_recuperar') then" "'recebimento_confirmar_x', 'recebimento_recuperar') then" $TR $TV
 # S144 (fonte do evento de confirmação não única) é EQUIVALENTE hoje: os dois caminhos travam a linha (for update / skip locked) e conferem
 # confirmado_em antes de gravar, e o gatilho recebimento_protegido recusa mudar a confirmação; a fonte única fica como 2ª camada (V04, V05, R11).
 muta J65 recebimento/recebedor-joana.mjs "if (confirmar && item.exige === \"resposta\" && !item.confirmado_em) {" "if (false) {" $TR
 muta J66 recebimento/recebedor-joana.mjs "if (c.status === 201) resumo.confirmadas++;" "if (c.status === 201) resumo.confirmadas += 0;" $TR
+# ---- v5.4: sessões manuais (SESSAO-MANUAL/1 do D6 6dff85a → D1), tela técnico × definitiva, recuperação; trava revalidada no D1 040253f (S140–S142 acima)
+T54=$D/testes/v54.test.mjs
+controle C06 sql/d4_joana_estudio.sql "-- v5.4 · SESSÕES MANUAIS (contrato" "-- v5.4 · Sessões MANUAIS (contrato" $T54
+muta S145 $S "and greatest(x.ultima_entrega, x.confirmado_em) < clock_timestamp() - make_interval(mins => lim)" "and true" $T54
+muta S146 $S "and (x.recuperado_em is null or x.recuperado_em < clock_timestamp() - make_interval(mins => lim))" "" $T54
+muta S147 $S "and (x.reservado_ate is null or x.reservado_ate < clock_timestamp())
+                   order by x.evento" "order by x.evento" $T54
+# S148 (tirar "entregue" da recuperação) é EQUIVALENTE: sem entrega nem confirmação, greatest(ultima_entrega, confirmado_em) é nulo e a
+# janela já exclui; a condição fica explícita só por clareza. J79 (tirar ehLinhaDeSessao em registrarLinha) também: o leitor do D6 recusa a
+# mesma linha com a mesma regex (422 nos dois casos); fica como defesa em profundidade.
+muta S149 $S "'escalar', rc.recuperacoes > mx," "'escalar', false," $T54
+muta S150 $S "where x.situacao = 'pendente' and (x.primeira_entrega" "where (x.primeira_entrega" $T54
+muta S151 $S "if new.recuperacoes < old.recuperacoes then raise" "if false then raise" $T54
+muta S152 $S "'recebimento_confirmar', 'recebimento_recuperar') then" "'recebimento_confirmar') then" $T54
+muta S153 $S "ch := (ev->>'sessao_id') || '|' || (ev->>'tipo') || '|' || (ev->>'em') || '|' || (ev->>'dev');" "ch := (ev->>'sessao_id') || '|' || (ev->>'tipo') || '|' || clock_timestamp()::text || '|' || (ev->>'dev');" $T54
+muta S154 $S "'status', case when novo is not null then 201 else 200 end" "'status', 201" $T54
+muta S155 $S "elsif (st between 200 and 299) or st in (400, 409, 422) then" "elsif (st between 200 and 299) then" $T54
+muta S156 $S "coalesce(p->'resposta'->>'ok', 'true') = 'true'" "true" $T54
+muta S157 $S "proxima_em = clock_timestamp() + make_interval(mins => least(60, (2 ^ least(x.tentativas, 6))::int))" "proxima_em = clock_timestamp()" $T54
+muta S158 $S "if (old.enviado_em is not null or old.recusado_em is not null) and" "if false and" $T54
+muta S159 $S "if tg_op = 'DELETE' then raise exception 'sessoes_saida: não se apaga" "if false then raise exception 'sessoes_saida: não se apaga" $T54
+muta S160 $S "if new.chave <> old.chave or new.evento <> old.evento or" "if new.chave <> old.chave or" $T54
+muta S161 $S "if x.enviado_em is not null or x.recusado_em is not null then return jsonb_build_object('status', 200, 'ja_final'" "if false then return jsonb_build_object('status', 200, 'ja_final'" $T54
+muta S162 $S "set proxima_em = clock_timestamp() + interval '2 minutes'" "set proxima_em = s.proxima_em" $T54
+muta S163 $S "or coalesce(ev->>'dev', '') !~ '^D[1-8]\$'" "" $T54
+muta S164 $S "when 'recebimento_confirmado' then 'recebimento_tecnico' when" "when 'recebimento_confirmado' then 'resposta_definitiva' when" $T54
+muta S165 $S "when 'recebimento_confirmado' then false when 'resposta_joana' then true end" "when 'recebimento_confirmado' then true when 'resposta_joana' then true end" $T54
+muta S166 $S "else case when rc.confirmado_em is not null then 'recebida_tecnicamente' else 'enviada' end end" "else 'enviada' end" $T54
+muta S167 $S "Ainda não é a resposta dela; a resposta definitiva vem aqui, em seguida." "A resposta vem aqui." $T54
+muta S168 $S "if coalesce((caixa->>'entregues_sem_tratamento_ha_mais_de_30_min')::int, 0) > 0 then" "if false then" $T54
+muta S169 $S "if coalesce((caixa->>'para_escalar')::int, 0) > 0 then" "if false then" $T54
+muta S170 $S "if coalesce((sess->>'na_fila_ha_mais_de_30_min')::int, 0) > 0 then" "if false then" $T54
+muta J67 adaptador/canal-joana-d4.mjs "de: \"sistema\", texto: TEXTO_RECEBIMENTO_TECNICO" "de: \"joana\", texto: TEXTO_RECEBIMENTO_TECNICO" $T54
+muta J68 adaptador/canal-joana-d4.mjs "if (e.tipo === \"recebimento_confirmado\") {" "if (false) {" $T54
+muta J69 adaptador/canal-joana-d4.mjs "definitiva: e.tipo === \"resposta_joana\" });" "definitiva: true });" $T54
+muta J70 rota/estudio-joana.ts "if (sessoes && resto[1] === \"mensagens\" && typeof corpo.texto === \"string\" && RE_LINHA_SESSAO.test(corpo.texto)) {" "if (false) {" $T54
+muta J71 rota/estudio-joana.ts "if (!c || c.status !== 200) return daBanco(c);
+        const { status, ...r } = await sessoes.registrarLinha" "const { status, ...r } = await sessoes.registrarLinha" $T54
+muta J72 rota/estudio-joana.ts "const porCanal = \"canal-d4:\" + usuario.id;" "const porCanal = \"canal-d4:pessoa\";" $T54
+muta J73 rota/estudio-joana.ts "|| (corpo.linha === undefined) === (corpo.evento === undefined)) return resp(422" ") return resp(422" $T54
+muta J74 sessoes/sessoes-canal.mjs "status: e.situacao === \"recusada\" ? 422 : 202" "status: 202" $T54
+muta J75 sessoes/sessoes-canal.mjs "if (e.situacao === \"enviada\") r.enviadas++;" "if (false) r.enviadas++;" $T54
+muta J76 sessoes/sessoes-canal.mjs "if (!/^https:\\/\\/[^/\\s]+(\\/[^\\s]*)?\$/.test(String(base || \"\")) && " "if (false && " $T54
+muta J77 sessoes/sessoes-canal.mjs "if (r.corpo.formato !== FORMATO || " "if (" $T54
+muta J78 sessoes/sessoes-canal.mjs "if (!v.ok) return { status: 422, erro: \"sessão fora do contrato \" + FORMATO, erros: v.erros };
+    return registrarEvento" "return registrarEvento" $T54
+muta J80 recebimento/recebedor-joana.mjs "if (recuperar) {" "if (false) {" $T54
+muta J81 recebimento/recebedor-joana.mjs "r.itens.filter((i) => i.escalar)" "r.itens.filter((i) => true)" $T54
+muta J82 recebimento/recebedor-joana.mjs "max_recuperacoes: recuperar.max_recuperacoes ?? 3" "max_recuperacoes: 20" $T54
 echo "== mutações: $mortas mortas, $vivas vivas"

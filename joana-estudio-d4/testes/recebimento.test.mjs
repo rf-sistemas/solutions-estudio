@@ -273,7 +273,7 @@ test("R11 [v5.3] confirmação técnica manual separada da resposta: uma por men
   assert.equal(b.run(`select situacao from estudio_joana.recebimento where evento = ${ev2}`, false), "pendente", "continua aguardando a Joana");
   const conv = b.rpc("conversa", { protocolo: r2.protocolo, solicitante: CARLA });
   const conf = conv.eventos.filter((x) => x.tipo === "recebimento_confirmado");
-  assert.equal(conf.length, 1); assert.match(conf[0].texto, /^Recebemos sua mensagem/);
+  assert.equal(conf.length, 1); assert.match(conf[0].texto, /^Confirmação automática: .*Ainda não é a resposta/);
   assert.ok(!conv.eventos.some((x) => x.tipo === "resposta_joana"), "não é a resposta definitiva");
   assert.ok(meus(J("recebimento_proximos", { consumidor: "r11", limite: 50 }).itens, r2.protocolo).length >= 1, "segue na caixa");
   assert.throws(() => b.run(`update estudio_joana.recebimento set confirmado_em = now() - interval '1 day' where evento = ${ev2}`, false), /confirmação de recebimento não muda/);
