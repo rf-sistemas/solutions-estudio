@@ -1,0 +1,55 @@
+{
+ "versao": "BANCADA-LATENCIA/1",
+ "em": "2026-12-21T17:34:22.678Z",
+ "repeticoes": 15,
+ "perfis": {
+  "so-infra (modelo instantâneo)": {
+   "primeiro_texto_ms": {
+    "p50": 15,
+    "p95": 46,
+    "max": 46
+   },
+   "resposta_completa_ms": {
+    "p50": 65,
+    "p95": 90,
+    "max": 90
+   }
+  },
+  "modelo rápido sem raciocínio (premissa: 1º trecho 0,8 s; 80 tok/s; 150 tokens)": {
+   "primeiro_texto_ms": {
+    "p50": 807,
+    "p95": 809,
+    "max": 809
+   },
+   "resposta_completa_ms": {
+    "p50": 2720,
+    "p95": 2722,
+    "max": 2722
+   }
+  },
+  "modelo com raciocínio curto (premissa: 1º trecho 4 s; 60 tok/s; 150 tokens)": {
+   "primeiro_texto_ms": {
+    "p50": 4008,
+    "p95": 4010,
+    "max": 4010
+   },
+   "resposta_completa_ms": {
+    "p50": 6522,
+    "p95": 6529,
+    "max": 6529
+   }
+  },
+  "modelo com raciocínio longo (premissa: 1º trecho 12 s; 50 tok/s; 200 tokens)": {
+   "primeiro_texto_ms": {
+    "p50": 12009,
+    "p95": 12010,
+    "max": 12010
+   },
+   "resposta_completa_ms": {
+    "p50": 16050,
+    "p95": 16053,
+    "max": 16053
+   }
+  }
+ }
+}
