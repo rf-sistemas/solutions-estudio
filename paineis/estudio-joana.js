@@ -48,6 +48,9 @@
       const ids = new Set(ja.lista.map((x) => x.id)), entraram = [];
       for (const m of novas || []) {
         if (!m || m.de !== "joana" || ids.has(m.id)) continue;
+        // CJ-4 (D5): trecho da resposta e confirmação de recebimento não são resposta: a conversa do D5 mostra como estado, não como bolha
+        const natureza = String(m.natureza || (m.dados && m.dados.natureza) || "");
+        if (natureza === "trecho" || natureza === "recebimento" || m.tipo === "recebimento_confirmado") continue;
         const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || "") };
         ja.lista.push(x); ids.add(x.id); entraram.push(x);
         if (!ja.ate || Date.parse(x.em) > Date.parse(ja.ate)) ja.ate = x.em;
