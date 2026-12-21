@@ -16,7 +16,8 @@ A linha liga o item "Acompanhamento D1–D8" no menu de gestão, depois de "Dese
 | Atributo | Padrão | Para quê |
 |---|---|---|
 | `data-dias` | 30 | período lido da Central (cai para 7 se o servidor recusar) |
-| `data-intervalo` | 60 | segundos entre leituras com a vista aberta e a aba visível |
+| `data-intervalo` | 60 | segundos entre leituras com a vista aberta e a aba visível (0 desliga). O operador muda no quadro: desligada, 1, 2, 5 ou 15 min |
+| `data-antigo` | 10 | minutos até o quadro avisar "dados antigos" (com atualização ligada vale o maior entre ele e 2 intervalos) |
 | `data-repos` | `rf-sistemas/solutions-estudio` | repositórios públicos para o sinal dos ramos `claude/dN-*` (vazio desliga) |
 | `data-registro` | — | URL de um JSON do Registro de Agentes do D7: lista REGISTRO-AGENTES/2 (inteira ou resumida `{id, apelido, papel, situacao, bloqueado, tipos, canais}`) ou `{agentes:[…]}` |
 | `data-maestro` | — | URL de um JSON com a saída de `distribuir()` do Maestro do D1 (MAESTRO-DISTRIBUICAO/1) |
@@ -30,6 +31,11 @@ A linha liga o item "Acompanhamento D1–D8" no menu de gestão, depois de "Dese
 - `https://api.github.com/repos/<repo>/activity?activity_type=push` sem credencial.
 - Nenhuma escrita. O quadro (iframe da mesma origem) recebe só os dados lidos; o token nunca sai do Estúdio (teste E-SOL-01).
 - Modo demonstração: aviso, nenhum dado fictício, nenhuma leitura (E-SOL-03).
+
+## Mensagens entre a ponte e o quadro (mesma origem)
+`acompanhamento:pronto {segundos}` e `acompanhamento:intervalo {segundos}` (quadro → ponte; só 0, 60, 120, 300, 900),
+`acompanhamento:atualizar` (quadro → ponte), `acompanhamento:entrada {entrada, config:{intervaloS, antigoMin}}` e
+`acompanhamento:aviso` (ponte → quadro). O token nunca vai ao quadro.
 
 ## Maestro do D1 e Registro do D7 (preparado)
 Nenhum dos dois está publicado como rota do Estúdio hoje. Quando estiverem, basta acrescentar os atributos na mesma linha, por exemplo

@@ -8,7 +8,9 @@
  *    (registro do PTS), rest("aprovacoes_classe"), rest("demandas") e, sem credencial, a atividade pública dos ramos
  *    claude/dN-* do GitHub (data-repos). Modo demonstração do Estúdio: nenhum dado fictício; o painel avisa.
  *  - O quadro (index.html) roda num iframe da mesma origem e nunca recebe token: só a entrada já lida.
- *  - Atualiza a cada data-intervalo segundos (padrão 60) enquanto a vista estiver aberta e a aba visível.
+ *  - Atualiza sozinho a cada data-intervalo segundos (padrão 60; 0 desliga) enquanto a vista estiver aberta e a aba visível.
+ *    O operador muda no próprio quadro (desligada, 1, 2, 5 ou 15 min; fica no aparelho). data-antigo (minutos, padrão 10)
+ *    é o limite para o quadro avisar "dados antigos"; com atualização ligada, vale o maior entre ele e 2 intervalos.
  *  - Registro de Agentes do D7: data-registro="<url de um JSON>" — lista de cadastros REGISTRO-AGENTES/2 (inteiros ou
  *    resumidos {id,apelido,papel,situacao}) ou objeto {agentes:[...]}. Só leitura.
  *  - Sugestões do Maestro do D1: data-maestro="<url de um JSON>" com a saída de distribuir() (MAESTRO-DISTRIBUICAO/1).
@@ -26,7 +28,10 @@
   const SRC = ds.acompanhamento || "aprovacao-visual/acompanhamento/index.html";
   const ROTULO = ds.rotulo || "Acompanhamento D1–D8";
   const DIAS = Math.min(90, Math.max(1, Number(ds.dias) || 30));
-  const INTERVALO = Math.max(30, Number(ds.intervalo) || 60) * 1000;
+  const PERMITIDOS = [0, 60, 120, 300, 900];
+  const INTERVALO_PADRAO = ds.intervalo === "0" ? 0 : Math.max(30, Number(ds.intervalo) || 60);   // segundos
+  const ANTIGO = Math.max(1, Number(ds.antigo) || 10);                                              // minutos
+  let intervaloS = INTERVALO_PADRAO;
   const REPOS = String(ds.repos == null ? "rf-sistemas/solutions-estudio" : ds.repos).split(",").map((s) => s.trim()).filter((s) => /^[\w.-]+\/[\w.-]+$/.test(s));
   const REGISTRO = ds.registro || "";
   const MAESTRO = ds.maestro || "";
@@ -109,16 +114,22 @@
       }) : Promise.resolve(null),
     ]);
     if (!ainda()) return;
-    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, fontes: fontes.filter(Boolean) } });
+    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, fontes: fontes.filter(Boolean),
+      config: { intervaloS, antigoMin: ANTIGO } } });
   }
 
+  function armar() {   // (re)liga o relógio com o intervalo escolhido; 0 = só "Atualizar agora"
+    pararRelogio();
+    if (intervaloS > 0) relogio = setInterval(() => { if (!ainda()) return pararRelogio(); if (document.visibilityState === "visible") ler(); }, intervaloS * 1000);
+  }
   window.addEventListener("message", (e) => {
     if (!ainda() || e.source !== quadro.contentWindow) return;
     const t = e.data && e.data.tipo;
-    if (t === "acompanhamento:pronto") { ler(); pararRelogio(); relogio = setInterval(() => { if (!ainda()) return pararRelogio(); if (document.visibilityState === "visible") ler(); }, INTERVALO); }
+    if (t === "acompanhamento:pronto") { const v = Number(e.data.segundos); if (e.data.segundos != null && PERMITIDOS.includes(v)) intervaloS = v; ler(); armar(); }
+    if (t === "acompanhamento:intervalo") { const v = Number(e.data.segundos); if (PERMITIDOS.includes(v)) { intervaloS = v; armar(); } }
     if (t === "acompanhamento:atualizar") { repoCache.em = 0; ler(); }
   });
 
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  window.AcompanhamentoNoEstudio = { versao: "2", abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler };
+  window.AcompanhamentoNoEstudio = { versao: "3", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler };
 })();

@@ -44,6 +44,16 @@ const M = [
   ['commit=([0-9a-f]{7,40})/i', 'commit=(\\S+)/i'],
   ["const maestroSimulado = !!(maestro && (maestro.simulado || maestro._simulado));", "const maestroSimulado = false;"],
   ['const FM = maestroSimulado ? "Maestro (D1 · simulação)" : "Maestro (D1)";', 'const FM = "Maestro (D1)";'],
+  // ajustes Joana 21/12: impedimento vencido só com evidência; cinco situações
+  ["if (t && TAREFA_ENCERRADA.has(t.estado)) ev =", "if (t) ev ="],
+  ['l.at.some((a) => a.fase === "conclusao" && proprio(a) && ms(a.em) > ms(i.em)));', 'true);'],
+  ['if (!ev && i.por === "Central" && TEMPORARIA.test(i._bruto)) {', "if (!ev && TEMPORARIA.test(i._bruto)) {"],
+  ["const volta = minhasFases.filter((f) => f.codigo !== i.codigo && ms(f.em) > lib)", "const volta = minhasFases.filter((f) => f.codigo !== i.codigo)"],
+  ["if (!m) return ms(em);", "if (!m) return 0;"],
+  ["if (ev) impedimentosVencidos.push({ ...i, evidencia: ev }); else impedimentos.push(i);", "impedimentos.push(i);"],
+  ['if (estado.chave === "em_atividade" && recente)', 'if (estado.chave === "em_atividade")'],
+  ["quadro = { principal, disponivel: disponibilidade.chave === \"disponivel\",", "quadro = { principal, disponivel: disponibilidade.chave !== \"indisponivel\","],
+  ['else if (impedimentos.length)\n        principal', 'else if (false)\n        principal'],
 ];
 let mortas = 0, vivas = 0;
 const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE], { stdio: "ignore" }); return true; } catch { return false; } };

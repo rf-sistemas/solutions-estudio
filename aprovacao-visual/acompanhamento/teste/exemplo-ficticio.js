@@ -15,6 +15,7 @@
         ord("ORD-FICT-B1", "desenvolvedor-2", "impedida", "TSK-FICT-BETA", "[nota convertida] DESTINATÁRIO — D2 · Conferir a fila fictícia", [["emitida", H(50), "joana"], ["impedimento", H(49), "central", "central: agente bloqueado pela política: exemplo fictício de bloqueio {\"cifra\":\"x\"}"]], "informar"),
         ord("ORD-FICT-C1", "desenvolvedor-3", "pendente", "TSK-FICT-GAMA", "Auditar a entrega fictícia", [["emitida", H(40), "joana"]], "auditar"),
         ord("ORD-FICT-C2", "desenvolvedor-3", "concluida", "TSK-FICT-GAMA", "Parecer fictício", [["emitida", H(60), "joana"], ["recebida", H(59), "d3-hml"], ["execucao", H(58.5), "d3-hml"], ["conclusao", H(58), "d3-hml", "parecer 0000000"]], "auditar"),
+        ord("ORD-FICT-C3", "desenvolvedor-3", "impedida", "TSK-FICT-GAMA", "Pedido fictício anterior ao parecer", [["emitida", H(62), "joana"], ["impedimento", H(61.9), "central", "intervalo mínimo do canal (30 min) desde o último acionamento"]], "auditar"),
         ord("ORD-FICT-X", "dev1-claude", "concluida", null, "controle da janela", [["emitida", H(2), "central"]], "controle"),
       ],
       alertas: [{ tipo: "ordem_impedida", agente: "desenvolvedor-2", em: H(49), detalhe: "ordem ORD-FICT-B1 impedida pela central (bloqueado)" }],

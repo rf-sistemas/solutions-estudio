@@ -232,3 +232,59 @@ test("A23 aviso do Maestro com vários desenvolvedores (\"D4, D8\") chega a cada
   for (const d of s.desenvolvedores) assert.equal(d.maestro, null, d.apelido);
   assert.ok(!dev(s, "D6").disponibilidade.motivos.some((m) => /^Maestro/.test(m.fonte)));
 });
+
+test("A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem que cita e foi concluída (V2), condição temporária + retomada (V3); só o tempo não basta", () => {
+  const T = (h) => new Date(Date.parse("2027-01-10T15:00:00Z") - h * 3600000).toISOString();
+  const o = (codigo, estado, tarefa, texto, at) => ({ codigo, para: "dev1-claude", tipo: "executar", estado, tarefa, texto, criada_em: at[0][1], atualizada_em: at[at.length - 1][1],
+    atividade: at.map(([fase, em, por, detalhe]) => ({ fase, em, por, detalhe: detalhe || "" })) });
+  const base = (ordens, tarefas = []) => ({ agora: "2027-01-10T15:00:00Z", central: { canais: [], ordens }, resumo: { agentes: [], tarefas, decisoes: [] } });
+  const im = (r) => dev(C.montar(r), "D1");
+  // V1
+  let d = im(base([o("I1", "impedida", "TF1", "x", [["emitida", T(30), "joana"], ["impedimento", T(29), "dev1-claude", "falta acesso"]])], [{ id: "TF1", estado: "concluida", executor: "dev1-claude" }]));
+  assert.equal(d.impedimentos.length, 0); assert.equal(d.impedimentosVencidos[0].evidencia.regra, "V1");
+  d = im(base([o("I1", "impedida", "TF1", "x", [["emitida", T(30), "joana"], ["impedimento", T(29), "dev1-claude", "falta acesso"]])], [{ id: "TF1", estado: "em_andamento", executor: "dev1-claude" }]));
+  assert.equal(d.impedimentos.length, 1, "tarefa ainda aberta não vence o impedimento");
+  // V2: outra ordem cita I2 e foi concluída pelo próprio agente DEPOIS do impedimento
+  d = im(base([o("I2", "impedida", "TF2", "x", [["emitida", T(30), "joana"], ["impedimento", T(29), "dev1-claude", "falta acesso"]]),
+    o("R2", "concluida", "TF2", "refazer I2 com acesso", [["emitida", T(20), "joana"], ["recebida", T(19), "dev1-claude"], ["conclusao", T(18), "dev1-claude"]])]));
+  assert.equal(d.impedimentos.length, 0); assert.equal(d.impedimentosVencidos[0].evidencia.regra, "V2");
+  // concluída ANTES do impedimento não prova nada
+  d = im(base([o("I2", "impedida", "TF2", "x", [["emitida", T(30), "joana"], ["impedimento", T(10), "dev1-claude", "falta acesso"]]),
+    o("R2", "concluida", "TF2", "refazer I2", [["emitida", T(20), "joana"], ["recebida", T(19), "dev1-claude"], ["conclusao", T(18), "dev1-claude"]])]));
+  assert.equal(d.impedimentos.length, 1, "conclusão anterior ao impedimento não o vence");
+  // V3: temporária da Central + o agente trabalhou depois da liberação
+  const tmp = (det) => o("I3", "impedida", "TF3", "x", [["emitida", T(40), "joana"], ["impedimento", T(39), "central", det]]);
+  const depois = o("W3", "em_execucao", "TF3", "outra", [["emitida", T(5), "joana"], ["recebida", T(4), "dev1-claude"]]);
+  d = im(base([tmp("validade insuficiente: a ordem vence às 10:00Z"), depois]));
+  assert.equal(d.impedimentosVencidos[0].evidencia.regra, "V3"); assert.match(d.impedimentosVencidos[0].evidencia.texto, /voltou a trabalhar/);
+  // só o tempo: temporária, liberação passou, nenhuma retomada → continua atual, com nota
+  d = im(base([tmp("intervalo mínimo do canal (30 min) desde o último acionamento")]));
+  assert.equal(d.impedimentos.length, 1); assert.match(d.impedimentos[0].nota, /não há registro de retomada/);
+  // trabalho só ANTES do impedimento não prova retomada
+  const antes = o("W0", "concluida", "TF3", "anterior", [["emitida", T(60), "joana"], ["recebida", T(59), "dev1-claude"], ["conclusao", T(58), "dev1-claude"]]);
+  d = im(base([tmp("validade insuficiente: a ordem vence às 10:00Z"), antes]));
+  assert.equal(d.impedimentos.length, 1, "atividade anterior ao impedimento não o vence");
+  // "libera às": trabalho ANTES da liberação não conta
+  d = im(base([tmp("teto das últimas 24 h atingido (3 de 3); libera às 10/01 13:00 (Bahia)"), depois]));   // 13:00 Bahia = 16:00Z, depois de T(4)=11:00Z
+  assert.equal(d.impedimentos.length, 1, "retomada antes da liberação não prova");
+  // impedimento escrito pelo próprio agente não é "temporário da Central"
+  d = im(base([o("I4", "impedida", "TF4", "x", [["emitida", T(40), "joana"], ["impedimento", T(39), "dev1-claude", "intervalo mínimo do canal"]]), depois]));
+  assert.equal(d.impedimentos.length, 1);
+  // fixture: C3 do D3 vencido por V3; o resumo não conta vencidos
+  const r = C.montar(copia());
+  assert.deepEqual(dev(r, "D3").impedimentosVencidos.map((x) => [x.codigo, x.evidencia.regra]), [["ORD-FICT-C3", "V3"]]);
+  assert.equal(r.resumo.impedimentos, 1); assert.equal(r.resumo.impedimentosVencidos, 1);
+});
+
+test("A25 cinco situações separadas: trabalhando agora, última comprovada, disponível, impedido, sem informação atual", () => {
+  const r = C.montar(copia());
+  assert.deepEqual(r.resumo.quadro, { trabalhando: ["D1"], comprovada: ["D4"], impedido: ["D2"], sem_info: ["D3", "D5", "D6", "D7", "D8"] });
+  assert.deepEqual(r.resumo.disponiveis, ["D1"]);
+  assert.equal(dev(r, "D1").quadro.dispRotulo, "Disponível para novas ordens");
+  assert.equal(dev(r, "D5").quadro.dispRotulo, "Disponibilidade não informada", "sem afirmação de fonte não se presume disponível");
+  // ordem em execução, mas o último registro do agente é antigo: não é "trabalhando agora"
+  const e = copia(); e.agora = "2027-01-11T15:00:00Z";
+  const d1 = dev(C.montar(e), "D1");
+  assert.equal(d1.estado.chave, "em_atividade"); assert.equal(d1.quadro.principal.chave, "sem_info");
+  for (const d of r.desenvolvedores) assert.ok(!/parad/i.test(d.quadro.principal.rotulo + d.quadro.principal.sub), d.apelido);
+});

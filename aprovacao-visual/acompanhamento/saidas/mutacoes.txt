@@ -37,5 +37,14 @@ M36 morta
 M37 morta
 M38 morta
 M39 morta
+M40 morta
+M41 morta
+M42 morta
+M43 morta
+M44 morta
+M45 morta
+M46 morta
+M47 morta
+M48 morta
 controle sem mutação: passa
-mutações: 39 mortas de 39
+mutações: 48 mortas de 48

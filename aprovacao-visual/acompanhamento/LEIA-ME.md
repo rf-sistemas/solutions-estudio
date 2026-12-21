@@ -37,6 +37,30 @@ Pedido "Evolução do painel D1–D8". A identidade visual é a mesma (cores, se
 - **SOL v16**: `integracao/sol-v16-acompanhamento.patch` (+1 linha, base `claude/d7-sol-v16` 272b2e9) e ensaio próprio.
 - **Correção de largura (A-1)** testada em ramo isolado: `claude/d6-correcao-largura-gestao` (ver `aprovacao-visual/correcao-largura/LEIA-ME.md` lá).
 
+## Ajustes de 21/12 à tarde (Joana, depois da conferência no Galaxy Tab)
+A estrutura 4×2 foi mantida.
+- **Cinco situações separadas**, cada uma com cor, ícone e contorno próprios (não dependem só da cor), nos cartões e nos filtros com contagem:
+  `● Trabalhando agora` (ordem em execução com registro do próprio desenvolvedor nas últimas 12 h) ·
+  `✓ Última atividade comprovada` (registro próprio nas últimas 12 h, sem ordem em execução agora) ·
+  `◎ Disponível para novas ordens` (só quando uma fonte afirma; sem afirmação aparece "não informada") ·
+  `! Impedido` (ordem impedida sem evidência de vencimento) ·
+  `? Sem informação atual` (nenhum registro recente; não quer dizer parado).
+  A situação principal é uma só (trabalhando > impedido > comprovada > sem informação); a disponibilidade fica ao lado.
+- **Textos sem corte**: cada linha do cartão tem formas completas da mais longa para a mais curta (por exemplo
+  "há 5 h · repositório (21/12 00:08)" → "há 5 h · repositório" → "há 5 h · ramo") e só resume em palavra inteira quando nenhuma cabe;
+  o texto inteiro fica no toque longo (title) e no detalhe. Se o cartão ainda não couber, cedem espaço, nesta ordem: aprovação,
+  atualizado, impedimentos, atividade, especialidade. D1 ganhou especialidade curta no cartão ("Programação PTS: Central e MCP");
+  a completa continua no detalhe. Teste: nenhum cartão transborda no Galaxy Tab deitado, no Dell e dentro do Estúdio, com dados reais e fictícios.
+- **Atualização automática configurável** no próprio quadro: desligada, 1, 2, 5 ou 15 min (fica no aparelho). Cabeçalho com o
+  horário da última leitura ("Lida 21/12 13:05 · há 2 min", atualizado a cada 15 s). **Alerta de dados antigos** quando a última leitura
+  passa do limite (o maior entre `data-antigo`, padrão 10 min, e 2 intervalos). Se a Central falhar numa atualização, o quadro mantém a
+  última leitura boa e avisa a falha; não apaga os cartões.
+- **Impedimento vencido só com evidência** (o tempo passar, sozinho, não basta):
+  V1 a tarefa está encerrada no registro do PTS; V2 outra ordem que cita o código do impedimento foi concluída pelo próprio agente depois
+  dele; V3 a condição era temporária da Central (validade insuficiente, intervalo mínimo, teto de 24 h) e o agente voltou a trabalhar
+  depois da liberação ("libera às …" é lido no horário da Bahia). Os vencidos saem da contagem e aparecem no detalhe com a evidência;
+  os temporários cuja liberação passou sem retomada continuam atuais, com nota. Na leitura real de 21/12: D1 9 atuais (2 vencidos), D3 0 atuais (3 vencidos).
+
 ## Regra: sem atualização não quer dizer parado
 - Nenhum rótulo do painel diz "parado" por falta de registro. O painel diz **há quanto tempo** não há registro e **de onde** veio o último sinal.
 - "Parado" só aparece num selo à parte, **"Central: parado"**, quando a própria Central marcou o agente assim pela detecção de batimento, citando a fonte.
