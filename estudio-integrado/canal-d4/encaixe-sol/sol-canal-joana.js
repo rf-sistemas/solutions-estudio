@@ -14,6 +14,9 @@
  *        → { ok:true, protocolo, recebida_em } | { ok:false, codigo, motivo, guardado }   (nunca "ok" sem protocolo DEM)
  *   SolCanalJoana.novidades({ projeto, pessoa, token, func, anon, desde }) → [{ id, de:"joana", texto, em, protocolo, tipo }]
  *   SolCanalJoana.pendentes(projeto)                       → envios guardados no aparelho que ainda não têm protocolo
+ * C-7 (21/12/2026, integração D1×D4×D7): o que ficou guardado por queda de rede é REENVIADO sozinho quando a rede volta (evento
+ *   "online" do navegador e uma nova tentativa a cada 15 s enquanto houver guardado), com a MESMA chave (o D4 não duplica). Só texto: os
+ *   bytes dos anexos não ficam no aparelho. Resultado avisado à página pelo evento "sol-canal-joana:reenvio" ({ detail: [{ ok, protocolo, chave, texto }] }).
  */
 (function (raiz) {
   "use strict";
@@ -73,9 +76,12 @@
     } catch (_) { /* sem o componente do D7: nada a confirmar */ }
   }
 
+  const reenviados = new Map();   // C-7: chave → envio entregue pelo reenvio automático (só em memória, 10 min)
+  let sessaoEnvio = null;   // C-7: token/func/anon do último envio, SÓ em memória (nunca no aparelho), para o reenvio automático
   async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave }) {
     if (!LIGADO) return { ok: false, codigo: 0, motivo: "canal da Joana desligado", guardado: false };
     await pronto; if (!D4) return { ok: false, codigo: 0, motivo: "canal da Joana indisponível", guardado: false };
+    sessaoEnvio = { token, func, anon };
     const c = canalDe({ token, func, anon }), quem = pessoaDe(pessoa, token);
     const anexos = [];
     for (const f of arquivos) {
@@ -84,7 +90,9 @@
     }
     // a chave é gravada ANTES de enviar: recarregar ou repetir o toque reenvia a MESMA chave (o D4 não duplica)
     // o mesmo texto guardado sem protocolo (rede caiu e a pessoa tocou de novo) reaproveita a chave: chega UMA vez
-    const igual = !chave && !anexos.length && pendentes(projeto).find((y) => y.pessoa === quem && y.texto === String(texto || ""));
+    // C-7: o mesmo texto que o reenvio automático acabou de entregar (a caixa da página ainda o mostra) também reaproveita a chave
+    const igual = !chave && !anexos.length && (pendentes(projeto).find((y) => y.pessoa === quem && y.texto === String(texto || ""))
+      || [...reenviados.values()].find((y) => y.projeto === projeto && y.pessoa === quem && y.texto === String(texto || "") && Date.now() - y.ate < 10 * 60e3));
     const x = { chave: chave || (igual && igual.chave) || "sol-" + hex(aleatorio(12)), projeto, pessoa: quem, texto: String(texto || ""), anexos, em: new Date().toISOString() };
     guardarEnvio(x);
     try {
@@ -94,6 +102,7 @@
     } catch (e) {
       const codigo = Number(e.codigo) || 0, rede = codigo === 0 || codigo >= 500;
       if (!rede) tirarEnvio(x.chave);                                            // recusa definitiva (4xx): nada fica "enviado"; o texto volta à pessoa
+      if (rede) agendarReenvio();
       return { ok: false, codigo, motivo: String(e.message || e), guardado: rede };
     } finally { for (const a of anexos) c.arquivos.delete(a.sha256); }
   }
@@ -103,6 +112,28 @@
     for (const x of pendentes(projeto)) out.push({ chave: x.chave, ...(await enviar({ projeto: x.projeto, pessoa: x.pessoa, texto: x.texto, token, func, anon, chave: x.chave })) });
     return out;
   }
+  // C-7: reenvio automático do que ficou guardado (uma vez por vez; para quando não sobra nada ou a sessão acabou)
+  let reenviando = false, relogio = null;
+  async function reenviarGuardados() {
+    clearTimeout(relogio); relogio = null;
+    if (reenviando || !sessaoEnvio || !pendentes().length) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return agendarReenvio();
+    reenviando = true; const res = [];
+    try {
+      for (const p of [...new Set(pendentes().map((x) => x.projeto))]) {
+        const guardados = new Map(pendentes(p).map((x) => [x.chave, x]));
+        for (const r of await retomar({ projeto: p, ...sessaoEnvio })) {
+          const x = guardados.get(r.chave); res.push({ ...r, texto: x && x.texto });
+          if (r.ok && x) reenviados.set(r.chave, { ...x, ate: Date.now() });
+        }
+      }
+    } catch (_) { /* tenta de novo no próximo aviso */ } finally { reenviando = false; }
+    if (res.length) try { raiz.dispatchEvent(new CustomEvent("sol-canal-joana:reenvio", { detail: res })); } catch (_) {}
+    if (pendentes().length) agendarReenvio();
+  }
+  function agendarReenvio() { if (!relogio) relogio = setTimeout(reenviarGuardados, 15000); }
+  if (LIGADO && typeof raiz.addEventListener === "function") raiz.addEventListener("online", () => { reenviarGuardados(); });
+
   async function novidades({ projeto, pessoa, token, func, anon, desde }) {
     if (!LIGADO) return []; await pronto; if (!D4) return [];
     return canalDe({ token, func, anon }).canal.novidades({ projeto, pessoa: pessoaDe(pessoa, token), desde });

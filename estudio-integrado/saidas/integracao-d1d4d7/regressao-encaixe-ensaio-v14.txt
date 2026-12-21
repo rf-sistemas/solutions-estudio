@@ -1,0 +1,9 @@
+chamadas ao Supabase respondidas localmente (fictícias): GET /functions/v1/ia-solutions/ia/v1/saude, GET /functions/v1/pts-hml/pts/v1/painel/resumo, GET /rest/v1/aprovacoes_classe, GET /rest/v1/pedidos, GET /functions/v1/ia-solutions/ia/v1/conversas
+PASS S01 patch aplica limpo na v14 publicada do D7 (@96ee6e3, main) — só numa cópia; muda apenas index.html
+PASS S02 desligado (como no patch): a SOL faz o que a v14 faz — Automático vai ao Motor, nenhum DEM
+PASS S03 ligado: Automático → Joana pela rota autenticada; protocolo DEM na conversa; Motor 0; IAS mostra a Joana disponível
+PASS S04 ligado: Motor escolhido sem protocolo autorizado é bloqueado (escolherCanal do D4); nada sai
+PASS S05 ligado: sem conexão o pedido fica guardado e o texto continua na caixa; o segundo toque, com a rede de volta, chega UMA vez
+PASS S06 ligado, com o rascunho do D7 (paineis/estudio-rascunho.js, v14): marcação do D6 vira rascunho com imagem; Enviar leva texto + imagem à Joana com o MESMO SHA-256 dos bytes; o rascunho é confirmado pelo DEM (não volta)
+
+6/6 PASS

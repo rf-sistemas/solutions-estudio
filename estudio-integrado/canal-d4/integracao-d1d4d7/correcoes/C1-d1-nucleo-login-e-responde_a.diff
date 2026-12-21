@@ -1,0 +1,14 @@
+# C-1 (proposta ao D1 — protocolo/joana-integral/v11/funcao/nucleo.mjs @ebefe36). PROVADA no laboratório do D8 pelo adaptador
+# do executor (lab-integrado.mjs, modo "corrigido"), sem mudar o núcleo. Depende da decisão D4/Renato sobre o login (ver C-1 no documento).
+--- a/protocolo/joana-integral/v11/funcao/nucleo.mjs
++++ b/protocolo/joana-integral/v11/funcao/nucleo.mjs
+@@ responder(msg, dep)
+     const idem = await idemDe(msg.protocolo, msg.seq, dep.sha256hex);
+-    const resp = await dep.rpc("estudio_joana", { op: "responder", p: { protocolo: msg.protocolo, idem, texto } });
+-    if (![200, 201].includes(resp.status)) throw new Error(`responder ${resp.status}: ${resp.erro}`);
++    // D4 v5.1+ (CV-2): só o login de papel 'joana' responde; v5.2+: responde_a liga a resposta à mensagem (e a caixa não duplica)
++    const resp = await dep.rpc("estudio_joana", { op: "responder", p: { protocolo: msg.protocolo, idem, texto, login_mcp: ctx.login_mcp, responde_a: msg.seq } });
++    if (resp.status === 200 && resp.ja_respondida) { await r("rascunho", { ...base, texto: "", erro: "já respondida por outro caminho" }); return { feito: false, motivo: "contexto 409: já respondida" }; }
++    if (![200, 201].includes(resp.status)) throw new Error(`responder ${resp.status}: ${resp.erro}`);
+# e no SQL do D1 (op 'contexto' de public.joana_integral): devolver 'login_mcp', cfg('login_mcp') #>> '{}'
+#   insert into joana_memoria.config (chave, valor, por) values ('login_mcp', to_jsonb('<uuid do login técnico de papel joana>'::text), 'd1-v1.2');

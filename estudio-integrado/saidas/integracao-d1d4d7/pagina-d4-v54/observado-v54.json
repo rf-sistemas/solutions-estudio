@@ -1,0 +1,78 @@
+{
+  "I-05": {
+    "m1": 10,
+    "m2": 11,
+    "resposta": 12,
+    "responde_a": 10,
+    "perdida": 11,
+    "resultados": [
+      {
+        "protocolo": "DEM-20261221-HC91H519",
+        "seq": 10,
+        "feito": true,
+        "ms_primeiro": 364,
+        "ms_total": 1249,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      },
+      {
+        "protocolo": "DEM-20261221-HC91H519",
+        "seq": 11,
+        "feito": true,
+        "ms_primeiro": 422,
+        "ms_total": 1229,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      }
+    ]
+  },
+  "I-06": {
+    "a1": 14,
+    "a2": 15,
+    "b1": 13,
+    "resp": {
+      "13": 16,
+      "14": 17,
+      "15": 18
+    },
+    "faltam": [
+      15
+    ],
+    "parado": [],
+    "medErrada": [
+      15
+    ],
+    "medidas": [
+      {
+        "seq_mensagem": 14,
+        "seq_resposta": 17
+      },
+      {
+        "seq_mensagem": 14,
+        "seq_resposta": 17
+      }
+    ]
+  },
+  "I-07": {
+    "encaixe": "o do D7 (3589450)",
+    "telaOffline": {
+      "caixa": "Joana, enviada SEM rede (I-07, MXXSALIF).",
+      "guardados": 1,
+      "cartaoNaoEnviada": 0
+    },
+    "reenvioManual": true,
+    "respostaNaTela": true,
+    "depois": {
+      "caixa": "",
+      "reenvio": null,
+      "guardados": 0
+    }
+  },
+  "I-08": {
+    "seq": 23,
+    "via": "leitura da rota",
+    "resposta_visivel_ms": 2394.899999999907
+  }
+}

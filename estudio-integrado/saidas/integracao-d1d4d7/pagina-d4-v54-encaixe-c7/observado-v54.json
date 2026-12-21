@@ -1,0 +1,87 @@
+{
+  "I-05": {
+    "m1": 10,
+    "m2": 11,
+    "resposta": 12,
+    "responde_a": 10,
+    "perdida": 11,
+    "resultados": [
+      {
+        "protocolo": "DEM-20261221-9Q0HPTEA",
+        "seq": 10,
+        "feito": true,
+        "ms_primeiro": 339,
+        "ms_total": 1264,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      },
+      {
+        "protocolo": "DEM-20261221-9Q0HPTEA",
+        "seq": 11,
+        "feito": true,
+        "ms_primeiro": 420,
+        "ms_total": 1219,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      }
+    ]
+  },
+  "I-06": {
+    "a1": 13,
+    "a2": 15,
+    "b1": 14,
+    "resp": {
+      "13": 16,
+      "14": 17,
+      "15": 18
+    },
+    "faltam": [
+      15
+    ],
+    "parado": [],
+    "medErrada": [
+      15
+    ],
+    "medidas": [
+      {
+        "seq_mensagem": 13,
+        "seq_resposta": 16
+      },
+      {
+        "seq_mensagem": 13,
+        "seq_resposta": 16
+      }
+    ]
+  },
+  "I-07": {
+    "encaixe": "D8 com C-7",
+    "telaOffline": {
+      "caixa": "Joana, enviada SEM rede (I-07, MXXSC1EF).",
+      "guardados": 1,
+      "cartaoNaoEnviada": 0
+    },
+    "reenvioManual": false,
+    "respostaNaTela": true,
+    "depois": {
+      "caixa": "Joana, enviada SEM rede (I-07, MXXSC1EF).",
+      "reenvio": [
+        {
+          "chave": "sol-d8aea16ed6ea5f46cfd15594",
+          "ok": true,
+          "protocolo": "DEM-20261221-XM9JMRXH",
+          "recebida_em": "2026-12-21T21:26:44.627Z",
+          "texto": "Joana, enviada SEM rede (I-07, MXXSC1EF)."
+        }
+      ],
+      "guardados": 0
+    },
+    "segundoToque": 1
+  },
+  "I-08": {
+    "seq": 23,
+    "via": "leitura da rota",
+    "resposta_visivel_ms": 3560.5999999998603
+  }
+}

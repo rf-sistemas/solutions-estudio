@@ -1,0 +1,7 @@
+-- C-4 (proposta ao D4, NÃO aplicada no laboratório): enquanto a Joana integral cuida de uma mensagem, a caixa do ChatGPT
+-- (op recebimento_proximos, estudio_recebimento) não a entrega; quando a integral devolve (tentativas/prazo), ela volta à caixa.
+-- O D1 já expõe a regra em joana_memoria._integral_cuida(protocolo, seq) (v1.1). No WHERE da seleção dos próximos itens:
+--   and not (to_regprocedure('joana_memoria._integral_cuida(text,bigint)') is not null
+--            and joana_memoria._integral_cuida(r.protocolo, r.evento))
+-- (chamada por EXECUTE para o D4 não depender do esquema do D1 quando ele não existir). Sem C-4, com C-1/C-3 aplicadas, só uma
+-- resposta entra (responde_a), mas as duas Joanas trabalham e a do ChatGPT pode responder antes com outro texto (I-11).

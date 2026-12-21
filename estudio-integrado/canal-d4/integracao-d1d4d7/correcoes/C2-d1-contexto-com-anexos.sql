@@ -1,0 +1,9 @@
+-- C-2 (proposta ao D1, NÃO aplicada no laboratório): o 'contexto' da Joana integral passa a dizer que a mensagem tem anexo.
+-- Hoje a conversa enviada ao modelo só tem o texto: na mensagem com imagem o modelo responde sem saber da imagem (I-04).
+-- Mínimo (só metadados, como o estudio_pedido do D4 já mostra à Joana do ChatGPT), no SELECT da 'conversa' de public.joana_integral:
+--   jsonb_build_object('seq', h.seq, 'autor', h.autor, 'tipo', h.tipo, 'texto', h.texto, 'em', h.em,
+--     'anexos', (select jsonb_agg(jsonb_build_object('nome', a.nome, 'tipo', a.tipo, 'sha256', a.sha256, 'transcricao', a.transcricao) order by a.nome)
+--                  from estudio_joana.anexos a where a.protocolo = h.protocolo and a.seq_evento = h.seq))
+-- e no nucleo.mjs (montarPedido): acrescentar ao conteúdo do usuário "[anexo: <nome> (<tipo>)]" e, para imagem, a parte
+-- { type: "input_image", image_url: <URL assinada curta do bucket privado do D4> } — decisão de custo e de privacidade do Renato
+-- (a imagem passa a ir à OpenAI). Sem isso, a Joana integral deve ao menos dizer "recebi um anexo que não consigo ver por aqui".

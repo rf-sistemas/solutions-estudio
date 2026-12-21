@@ -45,3 +45,7 @@ Fila de saída com anexos guardados no aparelho, aba **Joana · DEM**, vínculo 
 - O patch foi gerado de novo sobre 96ee6e3 (`git apply --check` limpo). As 4 edições são as mesmas.
 - O rascunho do D7 (`paineis/estudio-rascunho.js`) segura o conteúdo do D6 até o Motor responder. Quando o pedido vai à Joana, o encaixe confirma o rascunho pelo DEM. Usa só a API pública `EstudioRascunho.chave/pendentes` e `SOL_VISUAL`. O que não estava na caixa de texto continua guardado.
 - Ligar (`data-ligado="1"`) só depois de a função `estudio-joana` estar no ar (ver `../implantacao/ROTEIRO-1o-TESTE-REAL.md`).
+
+## C-7 (21/12/2026, integração D1 × D4 × D7)
+
+O envio guardado por queda de rede volta **sozinho** quando a rede volta (evento `online` e a cada 15 s), com a mesma chave (o D4 não duplica); o mesmo texto tocado de novo logo depois também reaproveita a chave. A página recebe `window` → `sol-canal-joana:reenvio` com `detail = [{ ok, protocolo, chave, texto }]`: **a SOL do D7 deve, nesse evento, limpar a caixa de texto e mostrar "Registrado para a Joana com o protocolo …"** (a conversa do D5 passa a acompanhar). Anexos não voltam sozinhos (os bytes não ficam no aparelho). Prova: `integracao-d1d4d7`, I-07 com `D8_ENCAIXE=novo`.

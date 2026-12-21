@@ -1,0 +1,78 @@
+{
+  "I-05": {
+    "m1": 10,
+    "m2": 11,
+    "resposta": 12,
+    "responde_a": 10,
+    "perdida": 11,
+    "resultados": [
+      {
+        "protocolo": "DEM-20261221-WQCFHQQW",
+        "seq": 10,
+        "feito": true,
+        "ms_primeiro": 513,
+        "ms_total": 1327,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      },
+      {
+        "protocolo": "DEM-20261221-WQCFHQQW",
+        "seq": 11,
+        "feito": true,
+        "ms_primeiro": 299,
+        "ms_total": 1131,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "tentativa": 1
+      }
+    ]
+  },
+  "I-06": {
+    "a1": 14,
+    "a2": 15,
+    "b1": 13,
+    "resp": {
+      "13": 17,
+      "14": 16,
+      "15": 18
+    },
+    "faltam": [
+      15
+    ],
+    "parado": [],
+    "medErrada": [
+      15
+    ],
+    "medidas": [
+      {
+        "seq_mensagem": 14,
+        "seq_resposta": 16
+      },
+      {
+        "seq_mensagem": 15,
+        "seq_resposta": 16
+      }
+    ]
+  },
+  "I-07": {
+    "encaixe": "o do D7 (3589450)",
+    "telaOffline": {
+      "caixa": "Joana, enviada SEM rede (I-07, MXXS96JB).",
+      "guardados": 1,
+      "cartaoNaoEnviada": 0
+    },
+    "reenvioManual": true,
+    "respostaNaTela": true,
+    "depois": {
+      "caixa": "",
+      "reenvio": null,
+      "guardados": 0
+    }
+  },
+  "I-08": {
+    "seq": 23,
+    "via": "leitura da rota",
+    "resposta_visivel_ms": 3462.8000000000466
+  }
+}
