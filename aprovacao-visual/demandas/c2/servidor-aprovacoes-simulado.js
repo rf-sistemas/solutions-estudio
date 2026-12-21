@@ -82,8 +82,9 @@
       return { ok: true, eventos: eventos.length };
     }
     /** Guarda do Maestro no D4: encaminha só demanda cuja ÚLTIMA decisão é aprovação deste mesmo conteúdo (ou correção pedida da entrega) */
-    function guardaMaestro({ projeto, demanda, hash_conteudo }) {
-      const ult = eventos.filter((e) => e.projeto === projeto && e.demanda === demanda && e.tipo !== "aceite_entrega").pop();
+    // D4 v5: a revisão entra na chave (o D6 numera DV-001… por revisão; sem ela, a aprovação de uma revisão liberaria a mesma DV de outra)
+    function guardaMaestro({ projeto, revisao, demanda, hash_conteudo }) {
+      const ult = eventos.filter((e) => e.projeto === projeto && (revisao === undefined || e.revisao === revisao) && e.demanda === demanda && e.tipo !== "aceite_entrega").pop();
       if (!ult) return { ok: false, status: 428, erro: "sem aprovação registrada no servidor" };
       if (ult.tipo === "revogacao") return { ok: false, status: 409, erro: "aprovação revogada" };
       if (ult.hash_conteudo !== hash_conteudo) return { ok: false, status: 409, erro: "a aprovação registrada é de outro conteúdo" };

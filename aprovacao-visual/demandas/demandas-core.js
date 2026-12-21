@@ -296,7 +296,7 @@
    * Pedido no formato da CAPTURA do D6 (`sol.captura/1`), que o canal do D4 já lê (`dePedidoCapturaD6`): texto estruturado +
    * imagem marcada + áudio. Usado no passo 4 (vai para a Joana) — nada do formato do D4 muda.
    */
-  function paraPedidoCanal(d, { imagemMarcada, hashOriginal } = {}) {
+  function paraPedidoCanal(d, { imagemMarcada, hashOriginal, hashMarcada } = {}) {
     const o = d.organizada, linhas = [`[DEMANDA VISUAL ${d.id}] ${o ? o.titulo : "(a organizar)"}`];
     linhas.push(`Revisão ${d.revisao} · versão ${d.versao} · observações nº ${d.observacoes.map((x) => x.n).join(", ")}`);
     if (d.orientacao.texto) linhas.push("Orientação escrita: " + d.orientacao.texto);
@@ -304,10 +304,10 @@
     if (o) { linhas.push("Descrição: " + o.descricao); linhas.push("Critérios de aceite:"); o.criterios.forEach((c, i) => linhas.push(`${i + 1}. ${c}`)); linhas.push(`Prioridade: ${o.prioridade} · destino sugerido: ${o.destino}`); }
     linhas.push(`Conteúdo: ${hashConteudo(d)} · não autoriza publicação`);
     const anexos = [];
-    if (imagemMarcada) anexos.push({ tipo: "marcada", nome: `marcada-${d.id}`, dados: imagemMarcada, origem: hashOriginal ? { hash_original: hashOriginal } : undefined });
-    // sem o campo "hash": o canal do D4 (v4) lê "hash" como o hash ANTIGO do D6 (sobre o texto do data URL); sem ele, o próprio canal
-    // calcula o SHA-256 dos BYTES no aparelho e exige o mesmo do servidor — que é o hash que a etapa 8 guarda (d.orientacao.audio.hash)
-    if (d.orientacao.audio) anexos.push({ tipo: "audio", nome: `orientacao-${d.id}`, dados: d.orientacao.audio.dados, duracao: d.orientacao.audio.duracao });
+    // D4 v5 (INT-1): o campo "hash" é o SHA-256 dos BYTES (o critério do D6 desde a etapa 6) e o canal o confere contra os bytes antes de
+    // subir; não confere = 409, nada é enviado. O canal também exige do servidor o mesmo SHA-256 que calculou no aparelho (G-10).
+    if (imagemMarcada) anexos.push({ tipo: "marcada", nome: `marcada-${d.id}`, dados: imagemMarcada, ...(hashMarcada ? { hash: hashMarcada } : {}), origem: hashOriginal ? { hash_original: hashOriginal } : undefined });
+    if (d.orientacao.audio) anexos.push({ tipo: "audio", nome: `orientacao-${d.id}`, dados: d.orientacao.audio.dados, ...(d.orientacao.audio.hash ? { hash: d.orientacao.audio.hash } : {}), duracao: d.orientacao.audio.duracao });
     return { texto: linhas.join("\n"), projeto: d.projeto, versao: d.versao, anexos };
   }
 

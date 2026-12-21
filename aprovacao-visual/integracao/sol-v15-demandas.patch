@@ -1,9 +1,9 @@
 diff --git a/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js b/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js
 new file mode 100644
-index 0000000..f0bf20f
+index 0000000..20fe8b7
 --- /dev/null
 +++ b/aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,132 @@
 +/*
 + * C-2 (parecer D5) · PROPOSTA de histórico persistente de aprovações VALIDADO PELO SERVIDOR — SIMULAÇÃO NO APARELHO.
 + * Nada aqui fala com servidor real, banco ou Supabase. Este arquivo faz, em memória, o que a rota proposta em
@@ -88,8 +88,9 @@ index 0000000..f0bf20f
 +      return { ok: true, eventos: eventos.length };
 +    }
 +    /** Guarda do Maestro no D4: encaminha só demanda cuja ÚLTIMA decisão é aprovação deste mesmo conteúdo (ou correção pedida da entrega) */
-+    function guardaMaestro({ projeto, demanda, hash_conteudo }) {
-+      const ult = eventos.filter((e) => e.projeto === projeto && e.demanda === demanda && e.tipo !== "aceite_entrega").pop();
++    // D4 v5: a revisão entra na chave (o D6 numera DV-001… por revisão; sem ela, a aprovação de uma revisão liberaria a mesma DV de outra)
++    function guardaMaestro({ projeto, revisao, demanda, hash_conteudo }) {
++      const ult = eventos.filter((e) => e.projeto === projeto && (revisao === undefined || e.revisao === revisao) && e.demanda === demanda && e.tipo !== "aceite_entrega").pop();
 +      if (!ult) return { ok: false, status: 428, erro: "sem aprovação registrada no servidor" };
 +      if (ult.tipo === "revogacao") return { ok: false, status: 409, erro: "aprovação revogada" };
 +      if (ult.hash_conteudo !== hash_conteudo) return { ok: false, status: 409, erro: "a aprovação registrada é de outro conteúdo" };
@@ -137,10 +138,10 @@ index 0000000..f0bf20f
 +})(typeof globalThis !== "undefined" ? globalThis : this);
 diff --git a/aprovacao-visual/demandas/conexoes.js b/aprovacao-visual/demandas/conexoes.js
 new file mode 100644
-index 0000000..b4f7a7f
+index 0000000..649d2c3
 --- /dev/null
 +++ b/aprovacao-visual/demandas/conexoes.js
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,179 @@
 +/*
 + * Conexões da etapa 8 (D6, Demanda nº 20) — o ÚNICO ponto que muda quando a simulação der lugar ao D4 real.
 + *
@@ -221,8 +222,9 @@ index 0000000..b4f7a7f
 +      historico: ({ projeto, revisao } = {}) => chamar("GET", "/estudio/v1/aprovacoes?" + new URLSearchParams({ projeto: projeto || "", ...(revisao ? { revisao } : {}) })),
 +      async carregarChave() {
 +        const r = await chamar("GET", "/estudio/v1/aprovacoes/chave");
-+        if (!r.ok || !r.chave_publica) throw falha(r.status || 503, r.erro || "chave pública do servidor de aprovações indisponível");
-+        c.chavePublica = r.chave_publica; c.kid = r.kid; return r;
++        const chave = r.chave || r.chave_publica;   // D4 v5 (rota/aprovacoes.ts) devolve {kid, chave}
++        if (!r.ok || !chave) throw falha(r.status || 503, r.erro || "chave pública do servidor de aprovações indisponível");
++        c.chavePublica = chave; c.kid = r.kid; return r;
 +      },
 +    };
 +    return c;
@@ -232,12 +234,52 @@ index 0000000..b4f7a7f
 +   * REAL (pronto, desligado até o D4 publicar as rotas). cliente = criarCliente(...) de joana-estudio-d4/nucleo/cliente-estudio.mjs.
 +   * iap = cliente da IA própria (ia/cliente-ia-solutions.js) ou null: sem IAP a orientação escrita segue sozinha.
 +   */
-+  async function reais({ base = "", token, fetch: f, cliente, lerAnexo = null, iap = null } = {}) {
++  async function reais({ base = "", token, fetch: f, cliente, lerAnexo = null, iap = null, idLogin = null } = {}) {
 +    for (const k of ["meusPedidos", "enviarAnexo", "enviarPedido", "pedirCorrecao", "acompanhar"]) if (!cliente || typeof cliente[k] !== "function") throw falha(503, "conexão real do D4 não configurada (falta o cliente do canal: " + k + ")");
-+    const c2 = clienteC2Http({ base, token, fetch: f });
++    // D4 v5 (4040970): o próprio cliente do canal fala com o C-2 (mesma sessão, mesmo endereço) — preferido; sem ele, o cliente HTTP daqui
++    const c2 = typeof cliente.registrarAprovacao === "function" ? c2DoCliente(cliente) : clienteC2Http({ base, token, fetch: f });
 +    await c2.carregarChave();
-+    return { tipo: "real", c2, cliente, lerAnexo, iap: iap && typeof iap.transcrever === "function" ? iap : null, simular: null };
++    return { tipo: "real", c2, cliente, lerAnexo, idLogin: typeof idLogin === "function" ? idLogin : () => idLogin, iap: iap && typeof iap.transcrever === "function" ? iap : null, simular: null };
 +  }
++
++  /** C-2 pelo cliente do D4 v5 (registrarAprovacao, historicoAprovacoes, chaveAprovacoes) na forma de c2 desta página */
++  function c2DoCliente(cliente) {
++    const c = {
++      chavePublica: null,
++      registrar: (corpo) => cliente.registrarAprovacao(corpo),
++      historico: ({ projeto, revisao } = {}) => cliente.historicoAprovacoes(projeto, revisao),
++      async carregarChave() {
++        const r = await cliente.chaveAprovacoes(); const chave = r && (r.chave || r.chave_publica);
++        if (!r || !r.ok || !chave) throw falha((r && r.status) || 503, (r && r.erro) || "chave pública do servidor de aprovações indisponível");
++        c.chavePublica = chave; c.kid = r.kid; return r;
++      },
++    };
++    return c;
++  }
++
++  /**
++   * A Joana real responde em TEXTO (estudio_responder do D4). Uma resposta é a solicitação organizada quando traz o bloco combinado:
++   *   Título: …            (obrigatório)
++   *   Descrição: …         (opcional; sem ela, a descrição é a própria orientação)
++   *   Critérios de aceite: (obrigatório) e depois "1. …", "2. …"
++   *   Prioridade: baixa|normal|alta|urgente · destino sugerido: D4|D6|D7|D8   (opcional: normal e o destino da demanda)
++   * Qualquer outra resposta (uma pergunta, um aviso) é conversa: aparece no painel e a demanda continua esperando. Devolve null nesse caso.
++   */
++  function organizadaDoTexto(texto, { destinoPadrao = "D6", descricaoPadrao = "" } = {}) {
++    const t = String(texto || "").replace(/\r/g, ""), L = t.split("\n").map((x) => x.trim());
++    const campo = (re) => { const l = L.find((x) => re.test(x)); return l ? l.replace(re, "").trim() : ""; };
++    const titulo = campo(/^t[ií]tulo\s*:\s*/i);
++    const i = L.findIndex((x) => /^crit[ée]rios( de aceite)?\s*:?\s*$/i.test(x));
++    if (!titulo || i < 0) return null;
++    const criterios = [];
++    for (const x of L.slice(i + 1)) { const m = x.match(/^\d+[.)-]\s*(.+)$/); if (m) criterios.push(m[1].trim()); else if (criterios.length && x) break; }
++    if (!criterios.length) return null;
++    const pr = (t.match(/prioridade\s*:\s*(baixa|normal|alta|urgente)/i) || [])[1], de = (t.match(/destino[^:\n]*:\s*(D[4678])\b/i) || [])[1];
++    return { titulo: titulo.slice(0, 120), descricao: (campo(/^descri[çc][ãa]o\s*:\s*/i) || descricaoPadrao || titulo).slice(0, 4000), criterios: criterios.slice(0, 10).map((c) => c.slice(0, 300)),
++      prioridade: pr ? pr.toLowerCase() : "normal", destino: de ? de.toUpperCase() : destinoPadrao };
++  }
++  const INFORMATIVOS = ["pedido", "mensagem_solicitante", "aprovacao_visual", "correcao_solicitada", "revisao", "aprovado"];
++  const RE_TRAB = /^AGD-\d{8}-\d{4}$/;
 +
 +  /**
 +   * Leva os eventos do pedido (cliente.acompanhar) ao fluxo. protocolo = o DEM-… do pedido (antes da Joana a demanda ainda não o tem). ja = Set de "protocolo#seq" já aplicados (a página guarda).
@@ -251,9 +293,16 @@ index 0000000..b4f7a7f
 +      const k = prot + "#" + e.seq; if (ja.has(k)) continue;
 +      const est = () => fluxo.demanda(d.id).estado;
 +      try {
-+        if (e.tipo === "resposta_joana" && e.organizada && ["rascunho", "transcrita"].includes(est())) { fluxo.organizar("joana", d.id, e.organizada, { protocolo: prot }); r.aplicados.push("organizada"); }
-+        else if (e.tipo === "encaminhado" && ["aprovada", "correcao_pedida"].includes(est())) { fluxo.encaminhar("maestro", d.id, { protocolo: prot, trabalho: e.tarefa || e.trabalho || null, destino: e.destino, recibo_conferido: e.recibo || null }); r.aplicados.push("encaminhada"); }
-+        else if (e.tipo === "andamento" && e.fase === "em_execucao" && ["encaminhada", "impedida"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: e.texto || "A equipe está trabalhando no pedido." }); r.aplicados.push("andamento"); }
++        if (INFORMATIVOS.includes(e.tipo)) { /* já está no fluxo (foi esta página que fez) ou é só conversa */ }
++        else if (e.tipo === "resposta_joana" && ["rascunho", "transcrita"].includes(est())) {
++          const org = e.organizada || organizadaDoTexto(e.texto, { destinoPadrao: (d.organizada && d.organizada.destino) || "D6", descricaoPadrao: [d.orientacao && d.orientacao.texto, d.transcricao && d.transcricao.texto].filter(Boolean).join(" ") });
++          if (org) { fluxo.organizar("joana", d.id, org, { protocolo: prot }); r.aplicados.push("organizada"); } else r.aplicados.push("conversa");
++        }
++        else if (e.tipo === "encaminhado" && ["aprovada", "correcao_pedida"].includes(est())) {
++          const trab = [e.trabalho, e.tarefa].find((x) => RE_TRAB.test(String(x || ""))) || null;   // a tarefa do PTS (D4) não é um AGD-… do D8
++          fluxo.encaminhar("maestro", d.id, { protocolo: prot, trabalho: trab, destino: e.destino || (d.organizada && d.organizada.destino) || "D6", recibo_conferido: e.recibo || null }); r.aplicados.push("encaminhada");
++        }
++        else if (e.tipo === "andamento" && (e.fase === "em_execucao" || e.fase === "execucao" || e.fase === "sessao_iniciada" || e.fase === "retomada") && ["encaminhada", "impedida"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: e.texto || "A equipe está trabalhando no pedido." }); r.aplicados.push("andamento"); }
 +        else if (e.tipo === "impedimento" && ["encaminhada", "em_execucao"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "impedimento", texto: e.texto || "A equipe registrou um impedimento." }); r.aplicados.push("impedimento"); }
 +        else if (e.tipo === "entrega" && ["encaminhada", "em_execucao", "impedida"].includes(est())) {
 +          const commit = e.commit || ((String(e.linha || e.texto || "").match(RE_COMMIT) || [])[1]);
@@ -269,30 +318,32 @@ index 0000000..b4f7a7f
 +    return r;
 +  }
 +
-+  const api = { simuladas, reais, clienteC2Http, aplicarEventos, acessosDe };
++  const api = { simuladas, reais, clienteC2Http, c2DoCliente, aplicarEventos, acessosDe, organizadaDoTexto };
 +  if (NODE) module.exports = api; else raiz.DemandasConexoes = api;
 +})(typeof globalThis !== "undefined" ? globalThis : this);
 diff --git a/aprovacao-visual/demandas/d4/ORIGEM.md b/aprovacao-visual/demandas/d4/ORIGEM.md
 new file mode 100644
-index 0000000..abeb1dd
+index 0000000..dffc6d8
 --- /dev/null
 +++ b/aprovacao-visual/demandas/d4/ORIGEM.md
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,11 @@
 +# Cópia SEM MUDANÇA do adaptador do canal do D4
 +
-+`canal-joana-d4.mjs` = `joana-estudio-d4/adaptador/canal-joana-d4.mjs` do ramo `claude/d4-joana-estudio-maestro` @`9835cf8`
-+(v4, “segurança final do canal”). SHA-256 do arquivo: `aa48e85059bd97491293324fdd938322eeda97e3cf002677ae31b38a0ee3675f`.
++`canal-joana-d4.mjs` = `joana-estudio-d4/adaptador/canal-joana-d4.mjs` do ramo `claude/d4-joana-estudio-maestro` @`4040970`
++(v5, etapa 8: INT-1 por bytes, uma conversa por demanda). SHA-256 do arquivo: `b7f6801252570508914f41c1dbc991e945831d6007c39ad39aa86d473849209a`.
++A cópia anterior era a v4 @`9835cf8` (`aa48e850…`).
 +
-+Por que uma cópia: o protótipo da etapa 8 roda sozinho (sem o ramo do D4) e precisa do adaptador de verdade, não de um imitador.
++Por que uma cópia: a prévia e a simulação rodam sem o ramo do D4 e precisam do adaptador de verdade, não de um imitador.
 +Nada foi alterado: o teste `teste/demandas.test.mjs` confere o SHA-256 acima e, se o ramo do D4 estiver no clone, compara byte a byte
-+com `git show 9835cf8:…`. O D6 nunca edita este arquivo; versão nova do D4 = nova cópia, com novo hash.
-+O lado servidor é simulado em `simulacao/servidor-d4-simulado.js` (mesma forma do `criarCliente` de `nucleo/cliente-estudio.mjs`).
++com `git show 4040970:…`. O D6 nunca edita este arquivo; versão nova do D4 = nova cópia, com novo hash.
++Com o D4 real (`data-conexao="real"`), a página usa o cliente do D4 (`nucleo/cliente-estudio.mjs`) da própria SOL; o laboratório
++`teste/demandas-lab-d4.test.mjs` roda com o código do D4 lido por `git show 4040970`, sem cópia.
 diff --git a/aprovacao-visual/demandas/d4/canal-joana-d4.mjs b/aprovacao-visual/demandas/d4/canal-joana-d4.mjs
 new file mode 100644
-index 0000000..2342d16
+index 0000000..c610d81
 --- /dev/null
 +++ b/aprovacao-visual/demandas/d4/canal-joana-d4.mjs
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,214 @@
 +// D4 · Demanda nº 20 · 2ª missão — adaptador REAL do canal Joana para a tela do D8, no contrato `sol.canal-joana/1`
 +// (estudio-integrado/CONTRATO-VISUAL-D4.md e canal-joana.js do D8 @2bace24). Entra no lugar de `simJoana` sem mudar a tela nem a fila
 +// de saída do D8. Não altera nenhum arquivo do D8, D6 ou D7. Sem tela, sem credencial: usa a sessão da pessoa pela rota do Estúdio.
@@ -307,8 +358,14 @@ index 0000000..2342d16
 +// Nada aqui conhece o Motor pago.
 +// v4 (segurança final, D5 1dacd07 no lado do D4): G-3 a mensagem do D6 no formato que ele entrega à SOL ({mensagem, texto, imagem, audio,
 +// duracao, hash_marcada}, data URL soltos) também é aceita; imagem/áudio que não dá para ler = 422, NUNCA descarte em silêncio.
-+// G-10 o hash do D6 ("sha256:" sobre o TEXTO do data URL) é conferido aqui contra o próprio data URL e o SHA-256 dos BYTES é calculado no
-+// aparelho e conferido com o que o servidor gravou (409 se diferir). Campos internos (_dataurl, _hash_d6) nunca vão ao servidor.
++// G-10 o SHA-256 dos BYTES é calculado no aparelho e conferido com o que o servidor gravou (409 se diferir). Campo interno (_hash_d6) nunca vai
++// ao servidor.
++// Etapa 8 (v5): INT-1 (D5 sol-v14) o hash que o D6 manda (`hash`, `hash_marcada`, "sha256:…") é o SHA-256 dos BYTES desde a etapa 6 e é
++// conferido contra os BYTES do conteúdo (o critério antigo, sobre o TEXTO do data URL, recusava todo pedido da v14 com 409). Hash que não
++// confere com os bytes continua 409, sem nada enviado. Uma conversa por DEMANDA: `enviar`/`novidades`/`ligarTrabalho` aceitam `demanda`
++// (DV-001…, a demanda visual do D6) com a `revisao` dela (o D6 numera as demandas por revisão): a conversa fica em
++// joana_conversa:<pessoa>:<projeto>:<revisao>:<demanda> e o pedido nasce ligado à demanda no servidor (demanda_visual + revisao_visual), o que
++// liga a guarda do Maestro (só encaminha com aprovação registrada no C-2).
 +
 +export const CONTRATO = "sol.canal-joana/1";
 +const RE_CHAVE = /^[A-Za-z0-9_-]{8,80}$/;
@@ -316,13 +373,12 @@ index 0000000..2342d16
 +const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 +const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 +const falha = (codigo, erro) => Object.assign(new Error(erro), { codigo, ...(codigo === 0 ? { offline: true } : {}) });
-+const TEXTO_RETORNO = { andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
++const RE_DEMANDA = /^DV-\d{3}$/;
++const TEXTO_RETORNO = { aprovacao_visual: "Aprovação visual", andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
 +
 +const bytesDe64 = (b64) => { const t = atob(b64); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
 +/** SHA-256 (hex) dos BYTES de um conteúdo em base64 — o mesmo que o servidor calcula e grava (G-10) */
 +export const hashDosBytes = async (b64) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", bytesDe64(b64))));
-+/** SHA-256 (hex) do TEXTO de um data URL — o que o D6 chama de hash_marcada/hash_original (G-10) */
-+export const hashDoDataUrl = (u) => sha256txt(String(u));
 +const hashD6 = (h) => { const x = String(h || "").replace(/^sha256:/, ""); return /^[0-9a-f]{64}$/.test(x) ? x : null; };
 +
 +/** data URL → { tipo, dados(base64) } */
@@ -346,7 +402,7 @@ index 0000000..2342d16
 +    if (!d) throw falha(422, "imagem marcada do D6 ilegível (data URL esperado); nada foi enviado");
 +    const ho = hashD6(msg.hash_original), hm = hashD6(msg.hash_marcada);
 +    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados,
-+      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm, _dataurl: String(msg.imagem) } : {}) });
++      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm } : {}) });
 +  }
 +  if (typeof msg.audio === "string") {
 +    const d = deDataUrl(msg.audio);
@@ -363,7 +419,7 @@ index 0000000..2342d16
 +    const ho = String(e.hash_original || "").replace(/^sha256:/, "");
 +    const hm = hashD6(e.hash_marcada);
 +    anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(e.id)}.png`.slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "imagem_marcada", ...( /^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
-+      ...(hm ? { _hash_d6: hm, _dataurl: String(e.imagem) } : {}) });
++      ...(hm ? { _hash_d6: hm } : {}) });
 +  }
 +  if (msg.audio && typeof msg.audio === "object" && typeof msg.audio.dados === "string") {
 +    const d = deDataUrl(msg.audio.dados);
@@ -391,7 +447,7 @@ index 0000000..2342d16
 +      ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) };
 +    const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, ""), h6 = hashD6(a.hash);
 +    return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
-+      ...(h6 ? { _hash_d6: h6, _dataurl: String(a.dados) } : {}) };
++      ...(h6 ? { _hash_d6: h6 } : {}) };
 +  });
 +  const ref = [p.projeto && "projeto " + p.projeto, p.versao && "versão " + p.versao].filter(Boolean).join(", ");
 +  const texto = (String(p.texto || "").trim() || "Pedido com " + (anexos.some((a) => a.origem === "audio") ? "áudio" : "imagem") + " (captura do D6).") + (ref ? ` [${ref}]` : "");
@@ -404,7 +460,7 @@ index 0000000..2342d16
 + * lerAnexo = (sha256) → Promise<string base64 | null> (no D8: Anexos.ler(sha256) → blob → base64)
 + */
 +export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
-+  const kConversa = (pessoa, projeto) => `joana_conversa:${pessoa}:${projeto}`;
++  const kConversa = (pessoa, projeto, demanda, revisao) => `joana_conversa:${pessoa}:${projeto}` + (demanda ? ":" + revisao + ":" + demanda : "");
 +
 +  async function estado() {
 +    const r = await cliente.meusPedidos();
@@ -412,10 +468,11 @@ index 0000000..2342d16
 +  }
 +
 +  async function subir(projeto, a0) {
-+    const { _hash_d6, _dataurl, ...a } = a0;   // G-10: campos internos não vão ao servidor
-+    if (_hash_d6 && await hashDoDataUrl(_dataurl) !== _hash_d6) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6; nada foi enviado");
++    const { _hash_d6, ...a } = a0;   // G-10: campo interno não vai ao servidor
 +    const local = a.dados ? await hashDosBytes(a.dados).catch(() => null) : null;
 +    if (a.dados && !local) throw falha(422, "conteúdo de " + a.nome + " ilegível (base64)");
++    // INT-1 (v5): o hash do D6 é o SHA-256 dos BYTES (etapa 6 em diante) — conferido contra os bytes, nunca contra o texto do data URL
++    if (_hash_d6 && _hash_d6 !== local) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6 (SHA-256 dos bytes); nada foi enviado");
 +    let corpo = a;
 +    if (!a.dados) {   // anexo do D8: o conteúdo está no aparelho
 +      if (!TIPOS.includes(a.tipo)) throw falha(415, "tipo de anexo não aceito: " + a.tipo);
@@ -430,21 +487,25 @@ index 0000000..2342d16
 +    return r.anexo;
 +  }
 +
-+  /** m = { projeto, pessoa, texto, anexos[], chave } (+ opcional d6: { mensagem, pacote, transcricao }) */
++  /** m = { projeto, pessoa, texto, anexos[], chave, demanda?, revisao? } (+ opcional d6: { mensagem | pedido, pacote, transcricao })
++   *  demanda = DV-001… e revisao = a revisão do D6 (etapa 8): uma conversa (um pedido) por demanda visual; sem elas, uma conversa por
++   *  pessoa e projeto, como antes */
 +  async function enviar(m) {
 +    if (!m || !RE_CHAVE.test(String(m.chave || ""))) throw falha(422, "chave de idempotência inválida");
 +    if (!m.projeto || !m.pessoa) throw falha(422, "projeto e pessoa obrigatórios");
++    if (m.demanda !== undefined && m.demanda !== null && !RE_DEMANDA.test(String(m.demanda))) throw falha(422, "demanda inválida (DV-001…)");
++    if (m.demanda && !(typeof m.revisao === "string" && m.revisao.length >= 1 && m.revisao.length <= 120)) throw falha(422, "demanda visual sem a revisão do D6");
 +    let texto = String(m.texto || "").trim(), brutos = [...(m.anexos || [])];
 +    if (m.d6) {   // mensagem da aprovação visual ({mensagem, pacote}) ou pedido da captura ({pedido}) do D6
 +      const x = m.d6.pedido ? dePedidoCapturaD6(m.d6.pedido, { transcricao: m.d6.transcricao }) : deMensagemD6(m.d6.mensagem, m.d6.pacote, { transcricao: m.d6.transcricao });
 +      texto = texto || x.texto; brutos = brutos.concat(x.anexos);
 +    }
 +    if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
-+    const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}`);
++    const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}` + (m.demanda ? "\n" + m.revisao + "\n" + m.demanda : ""));
 +    const kFeito = "joana_chave:" + sem.slice(0, 32);
 +    const feito = guarda.ler(kFeito);
 +    if (feito && feito.protocolo) return feito;   // a fila do D8 reenviou uma chave já aceita (mesmo armazenamento do aparelho que a fila)
-+    const k = kConversa(m.pessoa, m.projeto);
++    const k = kConversa(m.pessoa, m.projeto, m.demanda, m.revisao);
 +    const anexos = [];
 +    for (const a of brutos) anexos.push(await subir(m.projeto, a));
 +    const aceito = (protocolo) => { const v = { protocolo, recebida_em: new Date().toISOString() }; guarda.pôr(kFeito, v); return v; };
@@ -458,13 +519,14 @@ index 0000000..2342d16
 +      throw falha(r.status, r.erro);
 +    }
 +    if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
-+    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}) });
++    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
++      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
 +    if (!r.ok) throw falha(r.status, r.erro);
 +    guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
 +    return aceito(r.protocolo);
 +  }
 +
-+  /** q = { projeto, pessoa, desde } — desde = hora ISO (só o que veio depois) ou vazio (tudo) */
++  /** q = { projeto, pessoa, desde, demanda?, revisao? } — desde = hora ISO (só o que veio depois) ou vazio (tudo); demanda = só a conversa dela */
 +  async function novidades(q) {
 +    if (!q || !q.projeto) throw falha(422, "projeto obrigatório");
 +    const lista = await cliente.meusPedidos(q.projeto);
@@ -472,6 +534,7 @@ index 0000000..2342d16
 +    const desde = q.desde ? Date.parse(q.desde) : NaN;
 +    const out = [];
 +    for (const p of lista.pedidos || []) {
++      if (q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))) continue;
 +      const c = await cliente.acompanhar(p.protocolo);
 +      if (!c.ok) continue;
 +      for (const e of c.eventos || []) {
@@ -485,8 +548,8 @@ index 0000000..2342d16
 +  }
 +
 +  /** "Transformar em demanda" no D8 → liga o trabalho (AGD-…) ao protocolo aberto (A-14) */
-+  async function ligarTrabalho({ projeto, pessoa, trabalho }) {
-+    const aberto = guarda.ler(kConversa(pessoa, projeto));
++  async function ligarTrabalho({ projeto, pessoa, trabalho, demanda, revisao }) {
++    const aberto = guarda.ler(kConversa(pessoa, projeto, demanda, revisao));
 +    if (!aberto?.protocolo) throw falha(409, "não há conversa aberta com a Joana neste projeto");
 +    const r = await cliente.ligarTrabalho(aberto.protocolo, trabalho);
 +    if (!r.ok) throw falha(r.status, r.erro);
@@ -497,7 +560,7 @@ index 0000000..2342d16
 +}
 diff --git a/aprovacao-visual/demandas/demandas-core.js b/aprovacao-visual/demandas/demandas-core.js
 new file mode 100644
-index 0000000..326d0de
+index 0000000..2ec58f9
 --- /dev/null
 +++ b/aprovacao-visual/demandas/demandas-core.js
 @@ -0,0 +1,317 @@
@@ -799,7 +862,7 @@ index 0000000..326d0de
 +   * Pedido no formato da CAPTURA do D6 (`sol.captura/1`), que o canal do D4 já lê (`dePedidoCapturaD6`): texto estruturado +
 +   * imagem marcada + áudio. Usado no passo 4 (vai para a Joana) — nada do formato do D4 muda.
 +   */
-+  function paraPedidoCanal(d, { imagemMarcada, hashOriginal } = {}) {
++  function paraPedidoCanal(d, { imagemMarcada, hashOriginal, hashMarcada } = {}) {
 +    const o = d.organizada, linhas = [`[DEMANDA VISUAL ${d.id}] ${o ? o.titulo : "(a organizar)"}`];
 +    linhas.push(`Revisão ${d.revisao} · versão ${d.versao} · observações nº ${d.observacoes.map((x) => x.n).join(", ")}`);
 +    if (d.orientacao.texto) linhas.push("Orientação escrita: " + d.orientacao.texto);
@@ -807,10 +870,10 @@ index 0000000..326d0de
 +    if (o) { linhas.push("Descrição: " + o.descricao); linhas.push("Critérios de aceite:"); o.criterios.forEach((c, i) => linhas.push(`${i + 1}. ${c}`)); linhas.push(`Prioridade: ${o.prioridade} · destino sugerido: ${o.destino}`); }
 +    linhas.push(`Conteúdo: ${hashConteudo(d)} · não autoriza publicação`);
 +    const anexos = [];
-+    if (imagemMarcada) anexos.push({ tipo: "marcada", nome: `marcada-${d.id}`, dados: imagemMarcada, origem: hashOriginal ? { hash_original: hashOriginal } : undefined });
-+    // sem o campo "hash": o canal do D4 (v4) lê "hash" como o hash ANTIGO do D6 (sobre o texto do data URL); sem ele, o próprio canal
-+    // calcula o SHA-256 dos BYTES no aparelho e exige o mesmo do servidor — que é o hash que a etapa 8 guarda (d.orientacao.audio.hash)
-+    if (d.orientacao.audio) anexos.push({ tipo: "audio", nome: `orientacao-${d.id}`, dados: d.orientacao.audio.dados, duracao: d.orientacao.audio.duracao });
++    // D4 v5 (INT-1): o campo "hash" é o SHA-256 dos BYTES (o critério do D6 desde a etapa 6) e o canal o confere contra os bytes antes de
++    // subir; não confere = 409, nada é enviado. O canal também exige do servidor o mesmo SHA-256 que calculou no aparelho (G-10).
++    if (imagemMarcada) anexos.push({ tipo: "marcada", nome: `marcada-${d.id}`, dados: imagemMarcada, ...(hashMarcada ? { hash: hashMarcada } : {}), origem: hashOriginal ? { hash_original: hashOriginal } : undefined });
++    if (d.orientacao.audio) anexos.push({ tipo: "audio", nome: `orientacao-${d.id}`, dados: d.orientacao.audio.dados, ...(d.orientacao.audio.hash ? { hash: d.orientacao.audio.hash } : {}), duracao: d.orientacao.audio.duracao });
 +    return { texto: linhas.join("\n"), projeto: d.projeto, versao: d.versao, anexos };
 +  }
 +
@@ -820,10 +883,10 @@ index 0000000..326d0de
 +})(typeof globalThis !== "undefined" ? globalThis : this);
 diff --git a/aprovacao-visual/demandas/demandas-no-estudio.js b/aprovacao-visual/demandas/demandas-no-estudio.js
 new file mode 100644
-index 0000000..7888683
+index 0000000..a0a11f8
 --- /dev/null
 +++ b/aprovacao-visual/demandas/demandas-no-estudio.js
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,155 @@
 +/*
 + * "Demandas visuais" no Solutions Estúdio (D6, Demanda nº 20, etapa 8) — ponte de 1 linha, aplicada pelo D7.
 + *
@@ -850,7 +913,9 @@ index 0000000..7888683
 +  const SRC = ds.demandas || "aprovacao-visual/demandas/index.html";
 +  const REVISORES = String(ds.revisores || "").split(",").map((x) => x.trim()).filter(Boolean);
 +  const CONEXAO = ds.conexao === "real" ? "real" : "simulada";
-+  const REAL = { base: ds.api || "", cliente: ds.clienteD4 || null };
++  // D4 real: rota do D4 hospedada na função do Estúdio (FUNC + "/estudio-joana", como o encaixe do D8) e o cliente do canal na raiz da SOL
++  const real = () => ({ base: ds.api || ler(() => FUNC + "/" + (ds.rota || "estudio-joana"), ""),   // eslint-disable-line no-undef
++    cliente: new URL(ds.clienteD4 || "joana-estudio-d4/nucleo/cliente-estudio.mjs", document.baseURI).href });
 +  const ATALHO = lerAtalho(ds.atalho || "Alt+J");
 +  const ALVO = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
 +  const $ = (id) => document.getElementById(id);
@@ -891,7 +956,7 @@ index 0000000..7888683
 +  function contexto() {
 +    const r = revisoes();
 +    return { tipo: "contexto", modo: modo(), usuario: usuario(), nome: nome(), revisores: REVISORES, projeto: projeto(), conexao: CONEXAO,
-+      real: CONEXAO === "real" ? REAL : null, revisoes: r.lista.slice(-40), revisao: r.ativa, fonte: r.fonte,
++      real: CONEXAO === "real" ? real() : null, projetoId: ler(() => E.projeto.id, null), revisoes: r.lista.slice(-40), revisao: r.ativa, fonte: r.fonte,
 +      atalho: { alt: ATALHO.alt, ctrl: ATALHO.ctrl, shift: ATALHO.shift, code: ATALHO.code } };
 +  }
 +
@@ -970,6 +1035,8 @@ index 0000000..7888683
 +    abrir, fechar, alternar, atalho: ATALHO.texto, revisores: REVISORES.slice(), conexao: CONEXAO,
 +    /** só para a página das demandas (mesma origem), com o D4 real: o token da sessão nunca passa por postMessage */
 +    token: () => ler(() => sessao.access_token, null),   // eslint-disable-line no-undef
++    apikey: () => ler(() => CONFIG.anon, null),   // eslint-disable-line no-undef
++    idLogin: () => ler(() => sessao.user.id, null),   // eslint-disable-line no-undef — quem decide no C-2 do D4 é o id do login
 +    iap: () => ler(() => window.IAPSolutions || null, null),
 +    get aberto() { return aberto; }, get quadro() { return quadro; },
 +  };
@@ -977,10 +1044,10 @@ index 0000000..7888683
 +})();
 diff --git a/aprovacao-visual/demandas/index.html b/aprovacao-visual/demandas/index.html
 new file mode 100644
-index 0000000..be64278
+index 0000000..f4b3ecd
 --- /dev/null
 +++ b/aprovacao-visual/demandas/index.html
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,686 @@
 +<!DOCTYPE html>
 +<html lang="pt-BR">
 +<head>
@@ -1102,7 +1169,7 @@ index 0000000..be64278
 +<script src="c2/servidor-aprovacoes-simulado.js"></script>
 +<script src="conexoes.js"></script>
 +<script type="module">
-+import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v4 9835cf8)
++import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v5 4040970)
 +const AC = window.AprovacaoCore, IA = window.IntegridadeAnexosD6, K = window.ComparacaoCore, TF = window.TelasComparacao, DC = window.DemandasCore;
 +const SIM = window.SimulacaoIAJoana, SD4 = window.ServidorD4Simulado, C2 = window.C2Aprovacoes, CXN = window.DemandasConexoes;
 +const Q = new URLSearchParams(location.search), EMB = Q.get("embutido") === "1";   // embutido = dentro do Estúdio, pela ponte demandas-no-estudio.js
@@ -1110,7 +1177,8 @@ index 0000000..be64278
 +const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 +let PESSOAS = [{ id: "renato.couto", nome: "Renato", papel: "revisor", rotulo: "revisor" }, { id: "bruno.dev", nome: "Bruno (fictício)", papel: "desenvolvedor", rotulo: "desenvolvedor" }, { id: "carla.leitura", nome: "Carla (fictícia)", papel: "leitura", rotulo: "só leitura" }];
 +const ACESSOS = { "renato.couto": "dono", "bruno.dev": "desenvolvimento", "carla.leitura": "leitura" };
-+let PROJ = "EXE"; const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
++let PROJ = "EXE", PROJ_D4 = null;   // PROJ = código do projeto (tela); PROJ_D4 = id do projeto no D4 (E.projeto.id, minúsculo)
++ const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
 +const T = window.SolDemandas = { pronto: false, eu: "renato.couto", sel: null, vista: "marcada", imgs: {}, z: 1, ox: 0, oy: 0, arrasto: null, canalMsgs: [] };
 +
 +let avisoT = null;
@@ -1144,7 +1212,7 @@ index 0000000..be64278
 +async function ligarConexao(cx) {
 +  T.cx = cx; T.c2 = cx.servidorC2 || null; T.d4 = cx.d4 || null; T.iap = cx.iap; T.ja = T.ja || new Set(); T.prot = T.prot || {};
 +  const g = guardaCanal();
-+  T.canalDa = (id) => criarCanalJoanaD4({ cliente: cx.cliente, guarda: { ler: (k) => g.ler(k.startsWith("joana_conversa:") ? k + ":" + id : k), pôr: (k, v) => g.pôr(k.startsWith("joana_conversa:") ? k + ":" + id : k, v) }, lerAnexo: cx.lerAnexo });
++  T.canal = criarCanalJoanaD4({ cliente: cx.cliente, guarda: g, lerAnexo: cx.lerAnexo });   // D4 v5: uma conversa por demanda (demanda + revisao no enviar)
 +  T.audioAmostra = null;
 +}
 +// conversa do canal: na simulação só em memória; com o D4 real fica no aparelho (mesmo papel do localStorage no adaptador do D4)
@@ -1164,7 +1232,17 @@ index 0000000..be64278
 +const pessoaAtual = () => PESSOAS.find((p) => p.id === T.eu) || { id: T.eu, nome: T.eu, papel: "leitura", rotulo: "só leitura" };
 +const papel = () => pessoaAtual().papel;
 +const recibosOk = {};
-+async function conferir(recibo) { if (!recibo) return null; const k = recibo.evento.hash; if (!(k in recibosOk)) recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok; return recibosOk[k]; }
++const pd4 = () => PROJ_D4 || PROJ;
++// revisão para o D4 e o C-2: o id da revisão da marcação (CAP-0001…) é numerado em cada aparelho; com os 12 primeiros dígitos do SHA-256
++// da tela marcada ela não se confunde com a CAP-0001 de outro aparelho (o D4 junta pedidos e decisões por projeto + revisão + DV-…)
++// e, no Estúdio, com o sufixo aleatório do fluxo (FLX-<revisão>-<6>): a mesma tela marcada de novo em outro fluxo abre outra conversa
++const rv = (d) => d.revisao + "@" + String(d.hash_versao || "").replace(/^sha256:/, "").slice(0, 12) + ((T.fluxo.estado.id.match(/-([a-z0-9]{6})$/) || [])[0] || "");
++// recibo: assinatura do servidor e, com o D4 real, quem decidiu = o id do login desta sessão (o D4 grava o uuid do JWT, não o usuário)
++async function conferir(recibo) {
++  if (!recibo) return null; const k = recibo.evento.hash;
++  if (!(k in recibosOk)) { const eu = T.cx.idLogin ? T.cx.idLogin() : null; recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok && (!eu || recibo.evento.por === eu); }
++  return recibosOk[k];
++}
 +
 +// ---------- tela (canvas) ----------
 +const cv = $("cv"), g = cv.getContext("2d");
@@ -1260,7 +1338,7 @@ index 0000000..be64278
 +  }
 +  if (d.estado === "aprovada" || d.estado === "correcao_pedida") h += bloco("6 · " + TITULOS[6], `<p>O Maestro só encaminha se a última decisão no servidor for deste mesmo conteúdo.</p><div class="acoes">${T.cx.simular ? `<button class="tb bt pri" id="btMaestro">Encaminhar (simulação do Maestro)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
 +  if (d.encaminhamento) h += bloco("Encaminhamento", `<p>${esc(d.encaminhamento.protocolo)} → ${esc(d.encaminhamento.destino)} · trabalho ${esc(d.encaminhamento.trabalho || "—")} · rodada ${d.encaminhamento.rodada}</p>`);
-+  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
++  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>${EMB ? `<label class="tb bt" id="btTrazer">📷 Tela entregue<input type="file" accept="image/*" id="arqTela" hidden></label>` : ""}`}</div>`);
 +  if (d.entrega) h += bloco("Entrega", `<p>Commit <span class="hash">${esc(d.entrega.commit.slice(0, 12))}</span> · ${esc(d.entrega.versao_entregue.rotulo)} · voltou à revisão ${esc(d.revisao)} como nova versão.</p>`);
 +  if (d.estado === "entregue") h += bloco("8 · " + TITULOS[8], `<p>Compara a tela marcada com a entregue e diz, observação por observação, se a região mudou.</p><div class="acoes"><button class="tb bt pri" id="btComparar">Comparar antes e depois</button></div>`);
 +  if (d.comparacao) {
@@ -1299,6 +1377,7 @@ index 0000000..be64278
 +  on("btAtualizar", async () => { await sincronizar(d); atualizar(); aviso("Pedido conferido no canal."); });
 +  on("btImpedimento", () => equipe(d, "impedimento"));
 +  on("btEntrega", () => entregar(d));
++  const arq = $("arqTela"); if (arq) arq.onchange = () => tenta(() => trazerTela(d, arq.files[0]));
 +  on("btComparar", () => comparar(d));
 +  on("btAceitar", () => concluir(d, "aceitar"));
 +  on("btCorrecao", () => concluir(d, "pedir_correcao"));
@@ -1367,8 +1446,8 @@ index 0000000..be64278
 +async function joana(d) {
 +  if ($("orTxt") && $("orTxt").value.trim() !== (d.orientacao.texto || "")) T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined });
 +  if (!d.orientacao.texto && !d.transcricao) throw new Error("A Joana precisa de uma orientação escrita ou transcrita.");
-+  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao });
-+  const env = await T.canalDa(d.id).enviar({ projeto: PROJ, pessoa: T.eu, texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
++  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao, hashMarcada: "sha256:" + IA.sha256Js(IA.deBase64(marcada.split(",")[1])) });
++  const env = await T.canal.enviar({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d), texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
 +  T.prot[d.id] = env.protocolo;
 +  if (T.cx.simular) T.cx.simular.joana(env.protocolo, d);   // no D4 real a Joana responde pelo canal; a página só lê
 +  await sincronizar(d);
@@ -1382,7 +1461,7 @@ index 0000000..be64278
 +async function aprovar(d) {
 +  if (!T.fluxo.pode(T.eu, "aprovar")) throw new Error("Só o revisor aprova.");
 +  const h = T.fluxo.hashConteudo(d.id);
-+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
++  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
 +  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
 +  T.fluxo.aprovar(T.eu, d.id, { hash_conteudo: h, recibo: r.recibo });
 +  if (d.protocolo && T.cx.simular) T.cx.simular.aprovacaoNoPedido(d.protocolo, r.recibo);   // no D4 real o servidor do C-2 grava o evento
@@ -1431,10 +1510,10 @@ index 0000000..be64278
 +  const nota = ($("nota") || {}).value || "", h = T.fluxo.hashConteudo(d.id), tipo = decisao === "aceitar" ? "aceite_entrega" : "pedido_correcao";
 +  if (decisao === "pedir_correcao" && !nota.trim()) throw new Error("Diga o que ainda falta corrigir.");
 +  if (!T.fluxo.pode(T.eu, "concluir")) throw new Error("Só o revisor aceita ou pede correção.");
-+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
++  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
 +  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
 +  T.fluxo.concluir(T.eu, d.id, decisao, { nota, recibo: r.recibo });
-+  if (decisao === "pedir_correcao") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
++  if (decisao === "pedir_correcao" && T.cx.tipo !== "real") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
 +  salvar(); aviso(decisao === "aceitar" ? "Entrega aceita (só visual; não autoriza publicação)." : "Correção pedida: volta ao Maestro."); atualizar();
 +}
 +// lê o pedido no D4 (simulado ou real) e leva cada evento novo ao fluxo — o mesmo caminho nos dois casos
@@ -1455,10 +1534,31 @@ index 0000000..be64278
 +    const v = (T.ctxRevisoes || []).flatMap((x) => (x.estado.versoes || [])).find((v) => v.hash === e.tela && typeof v.imagem === "string");
 +    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
 +  }
++  // D4 real: a linha ENTREGA não traz a tela (só o commit). Vale a tela que a pessoa trouxe aqui (botão do passo 7) ou, na falta dela,
++  // a versão mais nova que entrou NESTA revisão da marcação depois da tela marcada e da entrega anterior (pela ordem da revisão: o
++  // relógio da marcação é o da revisão, não o do aparelho).
++  if (!e.tela && EMB) {
++    const antes = new Set([d.hash_versao, d.entrega && d.entrega.versao_entregue.hash].filter(Boolean));
++    const m = T.telaManual && T.telaManual[d.id];
++    if (m && !antes.has(m) && T.srcPorHash[m]) return { hash: m, rotulo: "Entrega " + String(e.commit || "").slice(0, 7) };
++    const r = (T.ctxRevisoes || []).find((x) => x.id === d.revisao), vs = r ? r.estado.versoes || [] : [];
++    const desde = Math.max(...vs.map((v, i) => (antes.has(v.hash) ? i : -1)));
++    const v = vs.slice(desde + 1).filter((v) => typeof v.imagem === "string" && v.hash && !antes.has(v.hash)).pop();
++    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
++  }
 +  return null;
 +}
++// passo 7 com o D4 real: a pessoa traz a tela entregue (arquivo ou print); ela entra na MESMA revisão da marcação e a entrega segue
++async function trazerTela(d, arquivo) {
++  if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error("Escolha uma imagem (print da tela entregue).");
++  const src = await new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => erro(new Error("não deu para ler a imagem")); f.readAsDataURL(arquivo); });
++  const px = await pixels(src); if (px.hash === d.hash_versao) throw new Error("Essa é a mesma tela que foi marcada.");
++  T.srcPorHash[px.hash] = src; (T.telaManual = T.telaManual || {})[d.id] = px.hash; T.versaoMarcacao[px.hash] = true;
++  host("entrega", { revisao: d.revisao, imagem: src, hash: px.hash, rotulo: "Tela entregue · " + d.id, demanda: d.id, protocolo: d.protocolo, observacoes: d.observacoes.map((o) => o.n) });
++  await sincronizar(d); atualizar(); aviso(d.estado === "entregue" ? "Tela entregue ligada à demanda." : "Tela guardada; a demanda segue quando a equipe registrar a entrega.");
++}
 +async function sincronizarTodas() { for (const d of T.fluxo.demandas()) if ((d.protocolo || T.prot[d.id]) && !["aceita", "descartada"].includes(d.estado)) await tenta(() => sincronizar(d)); atualizar(); }
-+async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canalDa(d.id).novidades({ projeto: PROJ, pessoa: T.eu })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
++async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canal.novidades({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d) })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
 +
 +// ---------- fluxo inteiro (demonstração) ----------
 +// Roda os 8 passos, pede correção (rodada 1 veio parcial) e faz a rodada 2. Para no passo 8 da rodada 2: aceitar fica com a pessoa.
@@ -1510,13 +1610,18 @@ index 0000000..be64278
 +async function conexaoDoEstudio(ctx, revisores) {
 +  if (ctx.conexao !== "real") return CXN.simuladas({ pessoa: () => T.eu, acessos: CXN.acessosDe([T.eu], revisores), revisores });
 +  const ponte = window.parent && window.parent.DemandasNoEstudio;   // mesma origem: o token da sessão nunca passa por mensagem
-+  const token = () => (ponte && ponte.token ? ponte.token() : null), base = ctx.real && ctx.real.base || "";
++  const token = () => (ponte && ponte.token ? ponte.token() : null), base = (ctx.real && ctx.real.base || "").replace(/\/$/, ""), chave = ponte && ponte.apikey ? ponte.apikey() : null;
 +  const mod = await import(new URL(ctx.real && ctx.real.cliente || "../../joana-estudio-d4/nucleo/cliente-estudio.mjs", location.href).href);
-+  const chamar = async (metodo, caminho, corpo) => { const r = await fetch(base + caminho, { method: metodo, headers: { "content-type": "application/json", authorization: "Bearer " + (await token()) }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) }); let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j }; };
++  // mesma chamada do encaixe do D8 (sol-canal-joana.js): apikey + Bearer da sessão; sem rede = status 0 (o cliente do D4 guarda e reenvia)
++  const chamar = async (metodo, caminho, corpo) => {
++    let r; try { r = await fetch(base + caminho, { method: metodo, headers: { ...(chave ? { apikey: chave } : {}), authorization: "Bearer " + (await token()), ...(corpo === undefined ? {} : { "content-type": "application/json" }) }, ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }) }); }
++    catch (_) { return { status: 0, j: { erro: "sem conexão com o servidor" } }; }
++    let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j };
++  };
 +  const guarda = guardaCanalReal();
 +  const cliente = mod.criarCliente({ chamar, guarda, aleatorio: (n) => crypto.getRandomValues(new Uint8Array(n)) });
 +  const lerAnexo = async (h) => { const r = await chamar("GET", "/estudio/v1/anexos/" + encodeURIComponent(h)); return r.status === 200 ? r.j.dados || null : null; };
-+  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null });
++  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null, idLogin: () => (ponte && ponte.idLogin ? ponte.idLogin() : null) });
 +}
 +function guardaCanalReal() { const pre = "sol-d6-demandas-canal-v1:" + T.eu + ":"; return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { v == null ? localStorage.removeItem(pre + k) : localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } }; }
 +async function abrirRevisaoEstudio(id) {
@@ -1524,7 +1629,7 @@ index 0000000..be64278
 +  const rev = AC.abrirRevisao(r.estado), s = rev.estado, v = (s.versoes || []).find((x) => x.id === s.proposta) || (s.versoes || []).slice(-1)[0];
 +  if (!v || typeof v.imagem !== "string") throw new Error("Esta revisão ainda não tem tela.");
 +  T.rev = rev; T.versao = v; T.antes = await pixels(v.imagem); T.srcPorHash[T.antes.hash] = v.imagem; T.sel = null; T.nova = false;
-+  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id, projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
++  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id + "-" + [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""), projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
 +  return true;
 +}
 +async function montarEstudio(ctx) {
@@ -1533,7 +1638,7 @@ index 0000000..be64278
 +  if (!T.eu) throw new Error("Entre no Estúdio para usar as Demandas visuais.");
 +  const ehRev = revisores.includes(T.eu);
 +  PESSOAS = [{ id: T.eu, nome: ctx.nome || T.eu, papel: ehRev ? "revisor" : "desenvolvedor", rotulo: ehRev ? "revisor" : "desenvolvedor (não decide)" }];
-+  PROJ = ctx.projeto || "SOL"; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
++  PROJ = ctx.projeto || "SOL"; PROJ_D4 = ctx.projetoId || null; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
 +  T.ctxRevisoes = (ctx.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
 +  await ligarConexao(await conexaoDoEstudio(ctx, revisores));
 +  $("selo").textContent = T.cx.tipo === "real" ? "Conectado ao D4 · decisões no servidor de aprovações" : "Conexão simulada · nada é enviado";
@@ -1625,7 +1730,7 @@ index 0000000..be64278
 +  });
 +  host("pronto");
 +}
-+Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
++Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, sincronizarTodas, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
 +</script>
 +</body>
 +</html>
@@ -1702,10 +1807,10 @@ index 0000000..f771772
 +})(typeof globalThis !== "undefined" ? globalThis : this);
 diff --git a/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js b/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js
 new file mode 100644
-index 0000000..f0a925c
+index 0000000..8e125bc
 --- /dev/null
 +++ b/aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,113 @@
 +/*
 + * SIMULAÇÃO (etapa 8, D6) do lado SERVIDOR do canal do D4, em memória: a mesma forma de `criarCliente` do
 + * joana-estudio-d4/nucleo/cliente-estudio.mjs (be0b5be), para que o ADAPTADOR REAL do D4 (d4/canal-joana-d4.mjs, cópia
@@ -1738,7 +1843,7 @@ index 0000000..f0a925c
 +    const cliente = {
 +      async meusPedidos(projeto) {
 +        if (!acessos[pessoa]) return { ok: false, status: 403, erro: "sem cadastro" };
-+        return { ok: true, status: 200, pedidos: [...pedidos.values()].filter((p) => !projeto || p.projeto === projeto).map((p) => ({ protocolo: p.protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, criado_em: p.criado_em, situacao: p.situacao })) };
++        return { ok: true, status: 200, pedidos: [...pedidos.values()].filter((p) => !projeto || p.projeto === projeto).map((p) => ({ protocolo: p.protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, criado_em: p.criado_em, situacao: p.situacao, ...(p.demanda_visual ? { demanda_visual: p.demanda_visual, revisao_visual: p.revisao_visual } : {}) })) };
 +      },
 +      async enviarAnexo({ projeto, nome, tipo, dados, origem, duracao_s, transcricao, hash_original }) {
 +        if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
@@ -1748,12 +1853,15 @@ index 0000000..f0a925c
 +        const h = IA.sha256Js(b), a = { sha256: h, nome, tipo, tamanho: b.length, origem: origem || "anexo", ...(duracao_s ? { duracao_s } : {}), ...(transcricao ? { transcricao } : {}), ...(hash_original ? { hash_original } : {}) };
 +        anexos.set(h, { ...a, dados }); return { ok: true, status: 201, anexo: a };
 +      },
-+      async enviarPedido({ projeto, texto, pedido_id, trabalho, anexos: ax }) {
++      // D4 v5 (4040970): demanda_visual + revisao_visual = uma conversa por demanda visual (a mesma demanda da mesma revisão cai no mesmo pedido)
++      async enviarPedido({ projeto, texto, pedido_id, trabalho, anexos: ax, demanda_visual, revisao_visual }) {
 +        if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
 +        if (String(texto || "").trim().length < 10) return { ok: false, status: 422, erro: "texto curto" };
-+        for (const p of pedidos.values()) if (p.pedido_id === pedido_id) return { ok: true, status: 200, protocolo: p.protocolo, ja_existia: true, situacao: p.situacao };
++        if (demanda_visual !== undefined && !/^DV-\d{3}$/.test(String(demanda_visual))) return { ok: false, status: 422, erro: "demanda_visual inválida" };
++        if ((demanda_visual === undefined) !== (revisao_visual === undefined)) return { ok: false, status: 422, erro: "demanda_visual vai sempre com revisao_visual" };
++        for (const p of pedidos.values()) if (p.pedido_id === pedido_id || (demanda_visual && p.projeto === projeto && p.demanda_visual === demanda_visual && p.revisao_visual === revisao_visual)) return { ok: true, status: 200, protocolo: p.protocolo, ja_existia: true, situacao: p.situacao };
 +        const d = new Date(rel), protocolo = "DEM-" + d.toISOString().slice(0, 10).replace(/-/g, "") + "-" + sha(pedido_id).slice(0, 8).toUpperCase();
-+        const p = { protocolo, pedido_id, projeto, demanda: pedidos.size + 1, trabalho: trabalho || null, criado_em: agora(), situacao: "recebido", eventos: [], anexos: (ax || []).map((a) => a.sha256), texto };
++        const p = { protocolo, pedido_id, projeto, demanda: pedidos.size + 1, trabalho: trabalho || null, criado_em: agora(), situacao: "recebido", eventos: [], anexos: (ax || []).map((a) => a.sha256), texto, ...(demanda_visual ? { demanda_visual, revisao_visual } : {}) };
 +        pedidos.set(protocolo, p); evento(p, "pedido", "solicitante", texto, { anexos: p.anexos });
 +        return { ok: true, status: 201, protocolo, demanda: p.demanda, situacao: p.situacao };
 +      },
@@ -1783,15 +1891,16 @@ index 0000000..f0a925c
 +      /** Joana responde ao pedido com a solicitação organizada (no D4 real: estudio_responder, pelo MCP) */
 +      joanaResponder(protocolo, organizada) {
 +        const p = exigir(protocolo);
-+        const texto = `Organizei a sua solicitação:\nTítulo: ${organizada.titulo}\nCritérios de aceite:\n${organizada.criterios.map((c, i) => `${i + 1}. ${c}`).join("\n")}\nPrioridade: ${organizada.prioridade} · destino sugerido: ${organizada.destino}\nConfira e aprove na marcação.`;
-+        return evento(p, "resposta_joana", "joana", texto, { organizada });
++        // como no D4 real (estudio_responder): só TEXTO, no formato combinado; a página tira a solicitação do texto (organizadaDoTexto)
++        const texto = `Organizei a sua solicitação:\nTítulo: ${organizada.titulo}\nDescrição: ${String(organizada.descricao).replace(/\s*\n\s*/g, " ")}\nCritérios de aceite:\n${organizada.criterios.map((c, i) => `${i + 1}. ${c}`).join("\n")}\nPrioridade: ${organizada.prioridade} · destino sugerido: ${organizada.destino}\nConfira e aprove na marcação.`;
++        return evento(p, "resposta_joana", "joana", texto);
 +      },
 +      /** O registro do C-2 chega ao pedido como evento visível (proposta: tipo aprovacao_visual) */
 +      registrarAprovacao(protocolo, recibo) { const p = exigir(protocolo); return evento(p, "aprovacao_visual", "renato", `Aprovação visual registrada (${recibo.evento.hash.slice(7, 19)}). Não autoriza publicação.`, { recibo: recibo.evento.hash }); },
 +      /** Maestro encaminha (no D4 real: estudio_encaminhar + ordem_emitir) — só com aprovação válida no servidor de aprovações */
 +      maestroEncaminhar(protocolo, { demanda, hash_conteudo, destino }) {
 +        const p = exigir(protocolo);
-+        if (guarda) { const g = guarda.guardaMaestro({ projeto: p.projeto, demanda, hash_conteudo }); if (!g.ok) throw Object.assign(new Error("Maestro recusou: " + g.erro), { codigo: g.status }); }
++        if (guarda) { const g = guarda.guardaMaestro({ projeto: p.projeto, revisao: p.revisao_visual, demanda, hash_conteudo }); if (!g.ok) throw Object.assign(new Error("Maestro recusou: " + g.erro), { codigo: g.status }); }
 +        const trabalho = "AGD-" + new Date(rel).toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(++nTrab).padStart(4, "0");
 +        if (!p.trabalho) p.trabalho = trabalho;
 +        evento(p, "encaminhado", "maestro", TEXTO.encaminhado, { destino, tarefa: p.trabalho });
@@ -1816,10 +1925,10 @@ index 0000000..f0a925c
 +  if (NODE) module.exports = api; else raiz.ServidorD4Simulado = api;
 +})(typeof globalThis !== "undefined" ? globalThis : this);
 diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
-index 1b6f90f..7405077 100644
+index 149667e..e07db02 100644
 --- a/aprovacao-visual/prototipo/index.html
 +++ b/aprovacao-visual/prototipo/index.html
-@@ -877,10 +877,29 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+@@ -884,10 +884,29 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
      if (m.tipo === "ferramentas") marcarAlteracoes(!!m.ligado);
      if (m.tipo === "pacote") e.source.postMessage({ origem: "sol-d6", tipo: "pacote", dados: r().pacoteIntegracao({ comImagens: !!m.comImagens }) }, ORIGEM_HOST);   // etapa 6: comImagens:true → envios e áudios com conteúdo (D4 deMensagemD6)
      if (m.tipo === "importar") importarCaptura(m.dados || {});
@@ -1850,10 +1959,10 @@ index 1b6f90f..7405077 100644
      try {
        if (!r().pode(T.eu, "importar")) throw new C.Recusa(403, `${pessoa(T.eu).nome} não pode importar telas (só leitura).`);
 diff --git a/index.html b/index.html
-index 6700908..5d650ea 100644
+index 9030551..fef6c39 100644
 --- a/index.html
 +++ b/index.html
-@@ -286,2 +286,3 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+@@ -288,2 +288,3 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
  <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
 +<script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
  <script>

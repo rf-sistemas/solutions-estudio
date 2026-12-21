@@ -119,7 +119,7 @@ textarea{min-height:80px;resize:vertical}
 <script src="c2/servidor-aprovacoes-simulado.js"></script>
 <script src="conexoes.js"></script>
 <script type="module">
-import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v4 9835cf8)
+import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v5 4040970)
 const AC = window.AprovacaoCore, IA = window.IntegridadeAnexosD6, K = window.ComparacaoCore, TF = window.TelasComparacao, DC = window.DemandasCore;
 const SIM = window.SimulacaoIAJoana, SD4 = window.ServidorD4Simulado, C2 = window.C2Aprovacoes, CXN = window.DemandasConexoes;
 const Q = new URLSearchParams(location.search), EMB = Q.get("embutido") === "1";   // embutido = dentro do Estúdio, pela ponte demandas-no-estudio.js
@@ -127,7 +127,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let PESSOAS = [{ id: "renato.couto", nome: "Renato", papel: "revisor", rotulo: "revisor" }, { id: "bruno.dev", nome: "Bruno (fictício)", papel: "desenvolvedor", rotulo: "desenvolvedor" }, { id: "carla.leitura", nome: "Carla (fictícia)", papel: "leitura", rotulo: "só leitura" }];
 const ACESSOS = { "renato.couto": "dono", "bruno.dev": "desenvolvimento", "carla.leitura": "leitura" };
-let PROJ = "EXE"; const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
+let PROJ = "EXE", PROJ_D4 = null;   // PROJ = código do projeto (tela); PROJ_D4 = id do projeto no D4 (E.projeto.id, minúsculo)
+ const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
 const T = window.SolDemandas = { pronto: false, eu: "renato.couto", sel: null, vista: "marcada", imgs: {}, z: 1, ox: 0, oy: 0, arrasto: null, canalMsgs: [] };
 
 let avisoT = null;
@@ -161,7 +162,7 @@ async function montar() {
 async function ligarConexao(cx) {
   T.cx = cx; T.c2 = cx.servidorC2 || null; T.d4 = cx.d4 || null; T.iap = cx.iap; T.ja = T.ja || new Set(); T.prot = T.prot || {};
   const g = guardaCanal();
-  T.canalDa = (id) => criarCanalJoanaD4({ cliente: cx.cliente, guarda: { ler: (k) => g.ler(k.startsWith("joana_conversa:") ? k + ":" + id : k), pôr: (k, v) => g.pôr(k.startsWith("joana_conversa:") ? k + ":" + id : k, v) }, lerAnexo: cx.lerAnexo });
+  T.canal = criarCanalJoanaD4({ cliente: cx.cliente, guarda: g, lerAnexo: cx.lerAnexo });   // D4 v5: uma conversa por demanda (demanda + revisao no enviar)
   T.audioAmostra = null;
 }
 // conversa do canal: na simulação só em memória; com o D4 real fica no aparelho (mesmo papel do localStorage no adaptador do D4)
@@ -181,7 +182,17 @@ const dem = () => (T.sel ? T.fluxo.demanda(T.sel) : null);
 const pessoaAtual = () => PESSOAS.find((p) => p.id === T.eu) || { id: T.eu, nome: T.eu, papel: "leitura", rotulo: "só leitura" };
 const papel = () => pessoaAtual().papel;
 const recibosOk = {};
-async function conferir(recibo) { if (!recibo) return null; const k = recibo.evento.hash; if (!(k in recibosOk)) recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok; return recibosOk[k]; }
+const pd4 = () => PROJ_D4 || PROJ;
+// revisão para o D4 e o C-2: o id da revisão da marcação (CAP-0001…) é numerado em cada aparelho; com os 12 primeiros dígitos do SHA-256
+// da tela marcada ela não se confunde com a CAP-0001 de outro aparelho (o D4 junta pedidos e decisões por projeto + revisão + DV-…)
+// e, no Estúdio, com o sufixo aleatório do fluxo (FLX-<revisão>-<6>): a mesma tela marcada de novo em outro fluxo abre outra conversa
+const rv = (d) => d.revisao + "@" + String(d.hash_versao || "").replace(/^sha256:/, "").slice(0, 12) + ((T.fluxo.estado.id.match(/-([a-z0-9]{6})$/) || [])[0] || "");
+// recibo: assinatura do servidor e, com o D4 real, quem decidiu = o id do login desta sessão (o D4 grava o uuid do JWT, não o usuário)
+async function conferir(recibo) {
+  if (!recibo) return null; const k = recibo.evento.hash;
+  if (!(k in recibosOk)) { const eu = T.cx.idLogin ? T.cx.idLogin() : null; recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok && (!eu || recibo.evento.por === eu); }
+  return recibosOk[k];
+}
 
 // ---------- tela (canvas) ----------
 const cv = $("cv"), g = cv.getContext("2d");
@@ -277,7 +288,7 @@ async function painel() {
   }
   if (d.estado === "aprovada" || d.estado === "correcao_pedida") h += bloco("6 · " + TITULOS[6], `<p>O Maestro só encaminha se a última decisão no servidor for deste mesmo conteúdo.</p><div class="acoes">${T.cx.simular ? `<button class="tb bt pri" id="btMaestro">Encaminhar (simulação do Maestro)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
   if (d.encaminhamento) h += bloco("Encaminhamento", `<p>${esc(d.encaminhamento.protocolo)} → ${esc(d.encaminhamento.destino)} · trabalho ${esc(d.encaminhamento.trabalho || "—")} · rodada ${d.encaminhamento.rodada}</p>`);
-  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
+  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>${EMB ? `<label class="tb bt" id="btTrazer">📷 Tela entregue<input type="file" accept="image/*" id="arqTela" hidden></label>` : ""}`}</div>`);
   if (d.entrega) h += bloco("Entrega", `<p>Commit <span class="hash">${esc(d.entrega.commit.slice(0, 12))}</span> · ${esc(d.entrega.versao_entregue.rotulo)} · voltou à revisão ${esc(d.revisao)} como nova versão.</p>`);
   if (d.estado === "entregue") h += bloco("8 · " + TITULOS[8], `<p>Compara a tela marcada com a entregue e diz, observação por observação, se a região mudou.</p><div class="acoes"><button class="tb bt pri" id="btComparar">Comparar antes e depois</button></div>`);
   if (d.comparacao) {
@@ -316,6 +327,7 @@ function ligar(d) {
   on("btAtualizar", async () => { await sincronizar(d); atualizar(); aviso("Pedido conferido no canal."); });
   on("btImpedimento", () => equipe(d, "impedimento"));
   on("btEntrega", () => entregar(d));
+  const arq = $("arqTela"); if (arq) arq.onchange = () => tenta(() => trazerTela(d, arq.files[0]));
   on("btComparar", () => comparar(d));
   on("btAceitar", () => concluir(d, "aceitar"));
   on("btCorrecao", () => concluir(d, "pedir_correcao"));
@@ -384,8 +396,8 @@ async function transcrever(d) {
 async function joana(d) {
   if ($("orTxt") && $("orTxt").value.trim() !== (d.orientacao.texto || "")) T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined });
   if (!d.orientacao.texto && !d.transcricao) throw new Error("A Joana precisa de uma orientação escrita ou transcrita.");
-  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao });
-  const env = await T.canalDa(d.id).enviar({ projeto: PROJ, pessoa: T.eu, texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
+  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao, hashMarcada: "sha256:" + IA.sha256Js(IA.deBase64(marcada.split(",")[1])) });
+  const env = await T.canal.enviar({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d), texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
   T.prot[d.id] = env.protocolo;
   if (T.cx.simular) T.cx.simular.joana(env.protocolo, d);   // no D4 real a Joana responde pelo canal; a página só lê
   await sincronizar(d);
@@ -399,7 +411,7 @@ async function imagemMarcada(d) {   // PNG da tela com as regiões desta demanda
 async function aprovar(d) {
   if (!T.fluxo.pode(T.eu, "aprovar")) throw new Error("Só o revisor aprova.");
   const h = T.fluxo.hashConteudo(d.id);
-  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
   if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
   T.fluxo.aprovar(T.eu, d.id, { hash_conteudo: h, recibo: r.recibo });
   if (d.protocolo && T.cx.simular) T.cx.simular.aprovacaoNoPedido(d.protocolo, r.recibo);   // no D4 real o servidor do C-2 grava o evento
@@ -448,10 +460,10 @@ async function concluir(d, decisao) {
   const nota = ($("nota") || {}).value || "", h = T.fluxo.hashConteudo(d.id), tipo = decisao === "aceitar" ? "aceite_entrega" : "pedido_correcao";
   if (decisao === "pedir_correcao" && !nota.trim()) throw new Error("Diga o que ainda falta corrigir.");
   if (!T.fluxo.pode(T.eu, "concluir")) throw new Error("Só o revisor aceita ou pede correção.");
-  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: PROJ, revisao: d.revisao, demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
   if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
   T.fluxo.concluir(T.eu, d.id, decisao, { nota, recibo: r.recibo });
-  if (decisao === "pedir_correcao") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
+  if (decisao === "pedir_correcao" && T.cx.tipo !== "real") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
   salvar(); aviso(decisao === "aceitar" ? "Entrega aceita (só visual; não autoriza publicação)." : "Correção pedida: volta ao Maestro."); atualizar();
 }
 // lê o pedido no D4 (simulado ou real) e leva cada evento novo ao fluxo — o mesmo caminho nos dois casos
@@ -472,10 +484,31 @@ async function telaDaEntrega(d, e) {
     const v = (T.ctxRevisoes || []).flatMap((x) => (x.estado.versoes || [])).find((v) => v.hash === e.tela && typeof v.imagem === "string");
     if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
   }
+  // D4 real: a linha ENTREGA não traz a tela (só o commit). Vale a tela que a pessoa trouxe aqui (botão do passo 7) ou, na falta dela,
+  // a versão mais nova que entrou NESTA revisão da marcação depois da tela marcada e da entrega anterior (pela ordem da revisão: o
+  // relógio da marcação é o da revisão, não o do aparelho).
+  if (!e.tela && EMB) {
+    const antes = new Set([d.hash_versao, d.entrega && d.entrega.versao_entregue.hash].filter(Boolean));
+    const m = T.telaManual && T.telaManual[d.id];
+    if (m && !antes.has(m) && T.srcPorHash[m]) return { hash: m, rotulo: "Entrega " + String(e.commit || "").slice(0, 7) };
+    const r = (T.ctxRevisoes || []).find((x) => x.id === d.revisao), vs = r ? r.estado.versoes || [] : [];
+    const desde = Math.max(...vs.map((v, i) => (antes.has(v.hash) ? i : -1)));
+    const v = vs.slice(desde + 1).filter((v) => typeof v.imagem === "string" && v.hash && !antes.has(v.hash)).pop();
+    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
+  }
   return null;
 }
+// passo 7 com o D4 real: a pessoa traz a tela entregue (arquivo ou print); ela entra na MESMA revisão da marcação e a entrega segue
+async function trazerTela(d, arquivo) {
+  if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error("Escolha uma imagem (print da tela entregue).");
+  const src = await new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => erro(new Error("não deu para ler a imagem")); f.readAsDataURL(arquivo); });
+  const px = await pixels(src); if (px.hash === d.hash_versao) throw new Error("Essa é a mesma tela que foi marcada.");
+  T.srcPorHash[px.hash] = src; (T.telaManual = T.telaManual || {})[d.id] = px.hash; T.versaoMarcacao[px.hash] = true;
+  host("entrega", { revisao: d.revisao, imagem: src, hash: px.hash, rotulo: "Tela entregue · " + d.id, demanda: d.id, protocolo: d.protocolo, observacoes: d.observacoes.map((o) => o.n) });
+  await sincronizar(d); atualizar(); aviso(d.estado === "entregue" ? "Tela entregue ligada à demanda." : "Tela guardada; a demanda segue quando a equipe registrar a entrega.");
+}
 async function sincronizarTodas() { for (const d of T.fluxo.demandas()) if ((d.protocolo || T.prot[d.id]) && !["aceita", "descartada"].includes(d.estado)) await tenta(() => sincronizar(d)); atualizar(); }
-async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canalDa(d.id).novidades({ projeto: PROJ, pessoa: T.eu })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
+async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canal.novidades({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d) })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
 
 // ---------- fluxo inteiro (demonstração) ----------
 // Roda os 8 passos, pede correção (rodada 1 veio parcial) e faz a rodada 2. Para no passo 8 da rodada 2: aceitar fica com a pessoa.
@@ -527,13 +560,18 @@ function carregarFluxo(rev) {
 async function conexaoDoEstudio(ctx, revisores) {
   if (ctx.conexao !== "real") return CXN.simuladas({ pessoa: () => T.eu, acessos: CXN.acessosDe([T.eu], revisores), revisores });
   const ponte = window.parent && window.parent.DemandasNoEstudio;   // mesma origem: o token da sessão nunca passa por mensagem
-  const token = () => (ponte && ponte.token ? ponte.token() : null), base = ctx.real && ctx.real.base || "";
+  const token = () => (ponte && ponte.token ? ponte.token() : null), base = (ctx.real && ctx.real.base || "").replace(/\/$/, ""), chave = ponte && ponte.apikey ? ponte.apikey() : null;
   const mod = await import(new URL(ctx.real && ctx.real.cliente || "../../joana-estudio-d4/nucleo/cliente-estudio.mjs", location.href).href);
-  const chamar = async (metodo, caminho, corpo) => { const r = await fetch(base + caminho, { method: metodo, headers: { "content-type": "application/json", authorization: "Bearer " + (await token()) }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) }); let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j }; };
+  // mesma chamada do encaixe do D8 (sol-canal-joana.js): apikey + Bearer da sessão; sem rede = status 0 (o cliente do D4 guarda e reenvia)
+  const chamar = async (metodo, caminho, corpo) => {
+    let r; try { r = await fetch(base + caminho, { method: metodo, headers: { ...(chave ? { apikey: chave } : {}), authorization: "Bearer " + (await token()), ...(corpo === undefined ? {} : { "content-type": "application/json" }) }, ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }) }); }
+    catch (_) { return { status: 0, j: { erro: "sem conexão com o servidor" } }; }
+    let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j };
+  };
   const guarda = guardaCanalReal();
   const cliente = mod.criarCliente({ chamar, guarda, aleatorio: (n) => crypto.getRandomValues(new Uint8Array(n)) });
   const lerAnexo = async (h) => { const r = await chamar("GET", "/estudio/v1/anexos/" + encodeURIComponent(h)); return r.status === 200 ? r.j.dados || null : null; };
-  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null });
+  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null, idLogin: () => (ponte && ponte.idLogin ? ponte.idLogin() : null) });
 }
 function guardaCanalReal() { const pre = "sol-d6-demandas-canal-v1:" + T.eu + ":"; return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { v == null ? localStorage.removeItem(pre + k) : localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } }; }
 async function abrirRevisaoEstudio(id) {
@@ -541,7 +579,7 @@ async function abrirRevisaoEstudio(id) {
   const rev = AC.abrirRevisao(r.estado), s = rev.estado, v = (s.versoes || []).find((x) => x.id === s.proposta) || (s.versoes || []).slice(-1)[0];
   if (!v || typeof v.imagem !== "string") throw new Error("Esta revisão ainda não tem tela.");
   T.rev = rev; T.versao = v; T.antes = await pixels(v.imagem); T.srcPorHash[T.antes.hash] = v.imagem; T.sel = null; T.nova = false;
-  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id, projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
+  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id + "-" + [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""), projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
   return true;
 }
 async function montarEstudio(ctx) {
@@ -550,7 +588,7 @@ async function montarEstudio(ctx) {
   if (!T.eu) throw new Error("Entre no Estúdio para usar as Demandas visuais.");
   const ehRev = revisores.includes(T.eu);
   PESSOAS = [{ id: T.eu, nome: ctx.nome || T.eu, papel: ehRev ? "revisor" : "desenvolvedor", rotulo: ehRev ? "revisor" : "desenvolvedor (não decide)" }];
-  PROJ = ctx.projeto || "SOL"; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
+  PROJ = ctx.projeto || "SOL"; PROJ_D4 = ctx.projetoId || null; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
   T.ctxRevisoes = (ctx.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
   await ligarConexao(await conexaoDoEstudio(ctx, revisores));
   $("selo").textContent = T.cx.tipo === "real" ? "Conectado ao D4 · decisões no servidor de aprovações" : "Conexão simulada · nada é enviado";
@@ -642,7 +680,7 @@ else {
   });
   host("pronto");
 }
-Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
+Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, sincronizarTodas, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
 </script>
 </body>
 </html>

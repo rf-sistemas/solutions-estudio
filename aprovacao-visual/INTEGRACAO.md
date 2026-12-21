@@ -278,3 +278,22 @@ Proposta para quando for aprovada:
 | D8 | nenhum componente alterado |
 
 **Reversão:** nada a reverter na SOL. O protótipo grava só na memória da página.
+
+## 16. Etapa 8 · ponte na SOL v15 com o D4 real (4040970)
+
+Ramo `claude/d6-etapa8-v15` (SOL v15 `2e85f20` + etapa 8). Substitui o `sol-v14-demandas.patch` do ramo `claude/d6-etapa8-demandas`.
+
+| Passo do D7 | Comando |
+|---|---|
+| Aplicar | `git apply aprovacao-visual/integracao/sol-v15-demandas.patch` (index.html: 1 linha, depois da ponte Compartilhar) |
+| Ensaiar | `bash aprovacao-visual/integracao/ensaiar-sol-v15-demandas.sh` → `ENSAIO OK` (inclui o laboratório com o D4 real) |
+| Ligar o D4 real | na linha da ponte, `data-conexao="real"` (rota padrão `FUNC + "/estudio-joana"`, cliente `joana-estudio-d4/nucleo/cliente-estudio.mjs`; `data-api`, `data-rota` e `data-cliente-d4` mudam isso) |
+| Reverter | tirar `data-conexao="real"` (volta à simulação) ou `git apply -R aprovacao-visual/integracao/sol-v15-demandas.patch` |
+
+Compatibilidade com o D4 v5 resolvida no D6 (nada do D4 alterado): uma conversa por demanda (`demanda` + `revisao`; a revisão vai como
+`<revisão>@<12 do SHA-256 da tela marcada>-<sufixo do fluxo>`); `hash` dos anexos = SHA-256 dos bytes (INT-1); C-2 pelo próprio cliente do
+D4 (`registrarAprovacao`, `historicoAprovacoes`, `chaveAprovacoes` → `{kid, chave}`); recibo conferido também por `por` = id do login;
+projeto do D4 = `E.projeto.id`; `apikey` + Bearer como o encaixe do D8; a correção pedida não é repetida no canal (o C-2 já a põe no pedido).
+A Joana responde em texto: vira solicitação quando traz `Título:`, `Critérios de aceite:` com itens numerados e, se quiser,
+`Descrição:` e `Prioridade: … · destino sugerido: D…`; qualquer outra resposta é conversa. A linha ENTREGA do D4 não traz a tela:
+vale a tela trazida no passo 7 (📷 Tela entregue) ou a versão mais nova que entrou na mesma revisão da marcação.

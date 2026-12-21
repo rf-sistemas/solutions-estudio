@@ -1,5 +1,5 @@
-== base: origin/main @96ee6e3 · D6: HEAD @39ef4ca · patch sha256 e9335716e366ab6e
-OK    base é a SOL v14
+== base: origin/main @2e85f20 · D6: HEAD @8a3f036 · patch sha256 ca11ffbd86b6c59d
+OK    base é a SOL v15
 OK    patch da etapa 8 aplicado na cópia
 OK    index.html: só 1 linha nova (1+/0-)
       +<script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
@@ -15,41 +15,49 @@ OK    intacto: aprovacao-visual/captura/
 OK    intacto: aprovacao-visual/ditado/
 OK    intacto: aprovacao-visual/comparacao/
 OK    intacto: aprovacao-visual/anexos/
+OK    intacto: aprovacao-visual/produtividade/
 OK    intacto: aprovacao-visual/integracao/
 OK    intacto: aprovacao-visual/prototipo/aprovacao-core.js
-OK    canal do D4: cópia literal de 9835cf8 (sha256 confere)
-== regressão do D7 (suítes da v14) na cópia com o patch
+OK    canal do D4: cópia literal de 4040970 (sha256 confere com o git show)
+== regressão do D7 (suítes da v15) na cópia com o patch
 OK    D7 v14/v14: 10 aprovados
 OK    D7 parecer-d5/parecer: 8 aprovados
 OK    D7 paineis/paineis: 14 aprovados
 OK    D7 integracao-visual/integracao: 7 aprovados
 OK    D7 conta/conta: 29 aprovados
+OK    D7 etapa7/preparacao: 6 aprovados
 OK    D7 modos: 10 aprovados
-== regressão do D6 que está na cópia (etapas 1 a 6) + etapa 8
+== regressão do D6 que está na cópia (etapas 1 a 7 e correções) + etapa 8
 OK    D6 aprovacao.test.cjs: 24 aprovados
 OK    D6 captura.test.cjs: 19 aprovados
 OK    D6 integracao.test.cjs: 8 aprovados
 OK    D6 ditado.test.cjs: 12 aprovados
 OK    D6 comparacao.test.cjs: 21 aprovados
 OK    D6 anexos.test.mjs: 12 aprovados
+OK    D6 produtividade.test.cjs: 9 aprovados
+OK    D6 correcoes-4761702.test.cjs: 17 aprovados
 OK    D6 tela-e2e (navegador): 27/27 PASS
 OK    D6 captura-e2e (navegador): 22/22 PASS
 OK    D6 ditado-e2e (navegador): 12/12 PASS
 OK    D6 comparacao-e2e (navegador): 14/14 PASS
 OK    D6 anexos-e2e (navegador): 6/6 PASS
-OK    D6 etapa 8 núcleo/C-2/canal (arquivos da v14): 14 aprovados
+OK    D6 produtividade-e2e (navegador): 12/12 PASS
+OK    D6 correcoes-4761702-e2e (navegador): 8/8 PASS
+OK    D6 etapa 7 dentro do Estúdio: 6 aprovados
+OK    D6 etapa 8 núcleo/C-2/canal (arquivos da v15): 15 aprovados
 OK    D6 etapa 8 protótipo (navegador): 11/11 PASS
-OK    D6 etapa 8 DENTRO do Estúdio v14: 5 aprovados
+OK    D6 etapa 8 DENTRO do Estúdio v15: 5 aprovados
       ok 1 - S01 a ponte abre “Demandas visuais” com a pessoa logada (revisor por data-revisores), as telas marcadas da aba do D6 e a conexão simulada
       ok 2 - S02 fluxo completo em DUAS rodadas dentro do Estúdio: áudio da conversa, transcrição com consentimento, C-2, Maestro, entrega volta à MESMA revisão do D6, antes×depois, correção, rodada 2 e aceite
       ok 3 - S03 quem não está em data-revisores cria e orienta, mas não aprova (sem botão, 403 no núcleo e no servidor de aprovações)
       ok 4 - S04 entradas: Alt+J abre e fecha, Esc fecha (também com o foco dentro), reabrir mantém as demandas; “Marcar alterações” volta à aba do D6
       ok 5 - S05 Galaxy Tab (1280×800 e em pé 800×1280, toque) e Dell 2 em 1 (1366×768): barra sem corte, painel sem rolagem lateral, alvos ≥ 40 px
-== compatibilidade: a ponte por cima da candidata fc5bddd (correções 4761702)
-OK    sol-v14-correcoes.patch + sol-v14-demandas.patch aplicam juntos (nesta ordem)
-OK    D6 etapa 8 DENTRO do Estúdio com a candidata: 5 aprovados
+== laboratório com o D4 REAL (4040970): a troca data-conexao="real" sobre esta mesma ref
+OK    laboratório D4 4040970: 2 aprovados (rota HTTP + C-2 + guarda do Maestro + canal v5 + Postgres 16)
+      ✔ L01 D4 REAL (4040970) + SOL v15: os 8 passos em DUAS rodadas — pedido por demanda com hash dos bytes, Joana em texto, C-2 assinado pelo D4, guarda do Maestro, entrega na mesma revisão, correção e aceite (7998.576513ms)
+      ✔ L02 o que fica no aparelho com o D4 real: recarregar a página e voltar às Demandas mantém a demanda, o protocolo e o recibo conferido (3275.61183ms)
 == reversão
 OK    git apply -R aplicado
 OK    a cópia voltou exatamente ao original (git status limpo)
 
-ENSAIO OK: a ponte da etapa 8 entra na SOL v14 com 1 linha no index.html, a pasta demandas/ e a mensagem “entrega” na marcação, sem tocar no D7/D8/D4; passa a regressão, roda o fluxo em duas rodadas dentro do Estúdio, convive com a candidata fc5bddd e sai inteira com git apply -R.
+ENSAIO OK: a ponte da etapa 8 entra na SOL v15 com 1 linha no index.html, a pasta demandas/ e a mensagem “entrega” na marcação, sem tocar no D7/D8/D4; passa a regressão, roda o fluxo em duas rodadas dentro do Estúdio (simulado e com o D4 real 4040970) e sai inteira com git apply -R.

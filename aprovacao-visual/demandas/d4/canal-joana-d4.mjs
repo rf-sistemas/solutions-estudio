@@ -12,8 +12,14 @@
 // Nada aqui conhece o Motor pago.
 // v4 (segurança final, D5 1dacd07 no lado do D4): G-3 a mensagem do D6 no formato que ele entrega à SOL ({mensagem, texto, imagem, audio,
 // duracao, hash_marcada}, data URL soltos) também é aceita; imagem/áudio que não dá para ler = 422, NUNCA descarte em silêncio.
-// G-10 o hash do D6 ("sha256:" sobre o TEXTO do data URL) é conferido aqui contra o próprio data URL e o SHA-256 dos BYTES é calculado no
-// aparelho e conferido com o que o servidor gravou (409 se diferir). Campos internos (_dataurl, _hash_d6) nunca vão ao servidor.
+// G-10 o SHA-256 dos BYTES é calculado no aparelho e conferido com o que o servidor gravou (409 se diferir). Campo interno (_hash_d6) nunca vai
+// ao servidor.
+// Etapa 8 (v5): INT-1 (D5 sol-v14) o hash que o D6 manda (`hash`, `hash_marcada`, "sha256:…") é o SHA-256 dos BYTES desde a etapa 6 e é
+// conferido contra os BYTES do conteúdo (o critério antigo, sobre o TEXTO do data URL, recusava todo pedido da v14 com 409). Hash que não
+// confere com os bytes continua 409, sem nada enviado. Uma conversa por DEMANDA: `enviar`/`novidades`/`ligarTrabalho` aceitam `demanda`
+// (DV-001…, a demanda visual do D6) com a `revisao` dela (o D6 numera as demandas por revisão): a conversa fica em
+// joana_conversa:<pessoa>:<projeto>:<revisao>:<demanda> e o pedido nasce ligado à demanda no servidor (demanda_visual + revisao_visual), o que
+// liga a guarda do Maestro (só encaminha com aprovação registrada no C-2).
 
 export const CONTRATO = "sol.canal-joana/1";
 const RE_CHAVE = /^[A-Za-z0-9_-]{8,80}$/;
@@ -21,13 +27,12 @@ const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif", "applicatio
 const hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256txt = async (t) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 const falha = (codigo, erro) => Object.assign(new Error(erro), { codigo, ...(codigo === 0 ? { offline: true } : {}) });
-const TEXTO_RETORNO = { andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
+const RE_DEMANDA = /^DV-\d{3}$/;
+const TEXTO_RETORNO = { aprovacao_visual: "Aprovação visual", andamento: "Andamento", entrega: "Entrega", impedimento: "Impedimento", correcao_solicitada: "Correção pedida pela revisão", encaminhado: "Encaminhado ao Maestro" };
 
 const bytesDe64 = (b64) => { const t = atob(b64); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
 /** SHA-256 (hex) dos BYTES de um conteúdo em base64 — o mesmo que o servidor calcula e grava (G-10) */
 export const hashDosBytes = async (b64) => hexa(new Uint8Array(await crypto.subtle.digest("SHA-256", bytesDe64(b64))));
-/** SHA-256 (hex) do TEXTO de um data URL — o que o D6 chama de hash_marcada/hash_original (G-10) */
-export const hashDoDataUrl = (u) => sha256txt(String(u));
 const hashD6 = (h) => { const x = String(h || "").replace(/^sha256:/, ""); return /^[0-9a-f]{64}$/.test(x) ? x : null; };
 
 /** data URL → { tipo, dados(base64) } */
@@ -51,7 +56,7 @@ export function deMensagemD6(msg, pacote, { transcricao } = {}) {
     if (!d) throw falha(422, "imagem marcada do D6 ilegível (data URL esperado); nada foi enviado");
     const ho = hashD6(msg.hash_original), hm = hashD6(msg.hash_marcada);
     anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(msg.mensagem || msg.id || "d6")}.${d.tipo.split("/")[1]}`.replace(/[^\wÀ-ú .-]/g, "").slice(0, 200), tipo: d.tipo, dados: d.dados,
-      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm, _dataurl: String(msg.imagem) } : {}) });
+      origem: "imagem_marcada", ...(ho ? { hash_original: ho } : {}), ...(hm ? { _hash_d6: hm } : {}) });
   }
   if (typeof msg.audio === "string") {
     const d = deDataUrl(msg.audio);
@@ -68,7 +73,7 @@ export function deMensagemD6(msg, pacote, { transcricao } = {}) {
     const ho = String(e.hash_original || "").replace(/^sha256:/, "");
     const hm = hashD6(e.hash_marcada);
     anexos.push({ nome: `marcada-${msg.versao || "versao"}-${String(e.id)}.png`.slice(0, 200), tipo: d.tipo, dados: d.dados, origem: "imagem_marcada", ...( /^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
-      ...(hm ? { _hash_d6: hm, _dataurl: String(e.imagem) } : {}) });
+      ...(hm ? { _hash_d6: hm } : {}) });
   }
   if (msg.audio && typeof msg.audio === "object" && typeof msg.audio.dados === "string") {
     const d = deDataUrl(msg.audio.dados);
@@ -96,7 +101,7 @@ export function dePedidoCapturaD6(p, { transcricao } = {}) {
       ...(transcricao ? { transcricao: String(transcricao).slice(0, 4000) } : {}) };
     const ho = String(a.origem?.hash_original || "").replace(/^sha256:/, ""), h6 = hashD6(a.hash);
     return { nome, tipo: d.tipo, dados: d.dados, origem: a.tipo === "marcada" || a.tipo === "regiao" ? "imagem_marcada" : "anexo", ...(/^[0-9a-f]{64}$/.test(ho) ? { hash_original: ho } : {}),
-      ...(h6 ? { _hash_d6: h6, _dataurl: String(a.dados) } : {}) };
+      ...(h6 ? { _hash_d6: h6 } : {}) };
   });
   const ref = [p.projeto && "projeto " + p.projeto, p.versao && "versão " + p.versao].filter(Boolean).join(", ");
   const texto = (String(p.texto || "").trim() || "Pedido com " + (anexos.some((a) => a.origem === "audio") ? "áudio" : "imagem") + " (captura do D6).") + (ref ? ` [${ref}]` : "");
@@ -109,7 +114,7 @@ export function dePedidoCapturaD6(p, { transcricao } = {}) {
  * lerAnexo = (sha256) → Promise<string base64 | null> (no D8: Anexos.ler(sha256) → blob → base64)
  */
 export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
-  const kConversa = (pessoa, projeto) => `joana_conversa:${pessoa}:${projeto}`;
+  const kConversa = (pessoa, projeto, demanda, revisao) => `joana_conversa:${pessoa}:${projeto}` + (demanda ? ":" + revisao + ":" + demanda : "");
 
   async function estado() {
     const r = await cliente.meusPedidos();
@@ -117,10 +122,11 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
   }
 
   async function subir(projeto, a0) {
-    const { _hash_d6, _dataurl, ...a } = a0;   // G-10: campos internos não vão ao servidor
-    if (_hash_d6 && await hashDoDataUrl(_dataurl) !== _hash_d6) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6; nada foi enviado");
+    const { _hash_d6, ...a } = a0;   // G-10: campo interno não vai ao servidor
     const local = a.dados ? await hashDosBytes(a.dados).catch(() => null) : null;
     if (a.dados && !local) throw falha(422, "conteúdo de " + a.nome + " ilegível (base64)");
+    // INT-1 (v5): o hash do D6 é o SHA-256 dos BYTES (etapa 6 em diante) — conferido contra os bytes, nunca contra o texto do data URL
+    if (_hash_d6 && _hash_d6 !== local) throw falha(409, "o conteúdo de " + a.nome + " não confere com o hash do D6 (SHA-256 dos bytes); nada foi enviado");
     let corpo = a;
     if (!a.dados) {   // anexo do D8: o conteúdo está no aparelho
       if (!TIPOS.includes(a.tipo)) throw falha(415, "tipo de anexo não aceito: " + a.tipo);
@@ -135,21 +141,25 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     return r.anexo;
   }
 
-  /** m = { projeto, pessoa, texto, anexos[], chave } (+ opcional d6: { mensagem, pacote, transcricao }) */
+  /** m = { projeto, pessoa, texto, anexos[], chave, demanda?, revisao? } (+ opcional d6: { mensagem | pedido, pacote, transcricao })
+   *  demanda = DV-001… e revisao = a revisão do D6 (etapa 8): uma conversa (um pedido) por demanda visual; sem elas, uma conversa por
+   *  pessoa e projeto, como antes */
   async function enviar(m) {
     if (!m || !RE_CHAVE.test(String(m.chave || ""))) throw falha(422, "chave de idempotência inválida");
     if (!m.projeto || !m.pessoa) throw falha(422, "projeto e pessoa obrigatórios");
+    if (m.demanda !== undefined && m.demanda !== null && !RE_DEMANDA.test(String(m.demanda))) throw falha(422, "demanda inválida (DV-001…)");
+    if (m.demanda && !(typeof m.revisao === "string" && m.revisao.length >= 1 && m.revisao.length <= 120)) throw falha(422, "demanda visual sem a revisão do D6");
     let texto = String(m.texto || "").trim(), brutos = [...(m.anexos || [])];
     if (m.d6) {   // mensagem da aprovação visual ({mensagem, pacote}) ou pedido da captura ({pedido}) do D6
       const x = m.d6.pedido ? dePedidoCapturaD6(m.d6.pedido, { transcricao: m.d6.transcricao }) : deMensagemD6(m.d6.mensagem, m.d6.pacote, { transcricao: m.d6.transcricao });
       texto = texto || x.texto; brutos = brutos.concat(x.anexos);
     }
     if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
-    const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}`);
+    const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}` + (m.demanda ? "\n" + m.revisao + "\n" + m.demanda : ""));
     const kFeito = "joana_chave:" + sem.slice(0, 32);
     const feito = guarda.ler(kFeito);
     if (feito && feito.protocolo) return feito;   // a fila do D8 reenviou uma chave já aceita (mesmo armazenamento do aparelho que a fila)
-    const k = kConversa(m.pessoa, m.projeto);
+    const k = kConversa(m.pessoa, m.projeto, m.demanda, m.revisao);
     const anexos = [];
     for (const a of brutos) anexos.push(await subir(m.projeto, a));
     const aceito = (protocolo) => { const v = { protocolo, recebida_em: new Date().toISOString() }; guarda.pôr(kFeito, v); return v; };
@@ -163,13 +173,14 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
       throw falha(r.status, r.erro);
     }
     if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
-    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}) });
+    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
+      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
     if (!r.ok) throw falha(r.status, r.erro);
     guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
     return aceito(r.protocolo);
   }
 
-  /** q = { projeto, pessoa, desde } — desde = hora ISO (só o que veio depois) ou vazio (tudo) */
+  /** q = { projeto, pessoa, desde, demanda?, revisao? } — desde = hora ISO (só o que veio depois) ou vazio (tudo); demanda = só a conversa dela */
   async function novidades(q) {
     if (!q || !q.projeto) throw falha(422, "projeto obrigatório");
     const lista = await cliente.meusPedidos(q.projeto);
@@ -177,6 +188,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     const desde = q.desde ? Date.parse(q.desde) : NaN;
     const out = [];
     for (const p of lista.pedidos || []) {
+      if (q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))) continue;
       const c = await cliente.acompanhar(p.protocolo);
       if (!c.ok) continue;
       for (const e of c.eventos || []) {
@@ -190,8 +202,8 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
   }
 
   /** "Transformar em demanda" no D8 → liga o trabalho (AGD-…) ao protocolo aberto (A-14) */
-  async function ligarTrabalho({ projeto, pessoa, trabalho }) {
-    const aberto = guarda.ler(kConversa(pessoa, projeto));
+  async function ligarTrabalho({ projeto, pessoa, trabalho, demanda, revisao }) {
+    const aberto = guarda.ler(kConversa(pessoa, projeto, demanda, revisao));
     if (!aberto?.protocolo) throw falha(409, "não há conversa aberta com a Joana neste projeto");
     const r = await cliente.ligarTrabalho(aberto.protocolo, trabalho);
     if (!r.ok) throw falha(r.status, r.erro);

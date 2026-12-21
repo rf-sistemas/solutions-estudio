@@ -78,8 +78,9 @@
       historico: ({ projeto, revisao } = {}) => chamar("GET", "/estudio/v1/aprovacoes?" + new URLSearchParams({ projeto: projeto || "", ...(revisao ? { revisao } : {}) })),
       async carregarChave() {
         const r = await chamar("GET", "/estudio/v1/aprovacoes/chave");
-        if (!r.ok || !r.chave_publica) throw falha(r.status || 503, r.erro || "chave pública do servidor de aprovações indisponível");
-        c.chavePublica = r.chave_publica; c.kid = r.kid; return r;
+        const chave = r.chave || r.chave_publica;   // D4 v5 (rota/aprovacoes.ts) devolve {kid, chave}
+        if (!r.ok || !chave) throw falha(r.status || 503, r.erro || "chave pública do servidor de aprovações indisponível");
+        c.chavePublica = chave; c.kid = r.kid; return r;
       },
     };
     return c;
@@ -89,12 +90,52 @@
    * REAL (pronto, desligado até o D4 publicar as rotas). cliente = criarCliente(...) de joana-estudio-d4/nucleo/cliente-estudio.mjs.
    * iap = cliente da IA própria (ia/cliente-ia-solutions.js) ou null: sem IAP a orientação escrita segue sozinha.
    */
-  async function reais({ base = "", token, fetch: f, cliente, lerAnexo = null, iap = null } = {}) {
+  async function reais({ base = "", token, fetch: f, cliente, lerAnexo = null, iap = null, idLogin = null } = {}) {
     for (const k of ["meusPedidos", "enviarAnexo", "enviarPedido", "pedirCorrecao", "acompanhar"]) if (!cliente || typeof cliente[k] !== "function") throw falha(503, "conexão real do D4 não configurada (falta o cliente do canal: " + k + ")");
-    const c2 = clienteC2Http({ base, token, fetch: f });
+    // D4 v5 (4040970): o próprio cliente do canal fala com o C-2 (mesma sessão, mesmo endereço) — preferido; sem ele, o cliente HTTP daqui
+    const c2 = typeof cliente.registrarAprovacao === "function" ? c2DoCliente(cliente) : clienteC2Http({ base, token, fetch: f });
     await c2.carregarChave();
-    return { tipo: "real", c2, cliente, lerAnexo, iap: iap && typeof iap.transcrever === "function" ? iap : null, simular: null };
+    return { tipo: "real", c2, cliente, lerAnexo, idLogin: typeof idLogin === "function" ? idLogin : () => idLogin, iap: iap && typeof iap.transcrever === "function" ? iap : null, simular: null };
   }
+
+  /** C-2 pelo cliente do D4 v5 (registrarAprovacao, historicoAprovacoes, chaveAprovacoes) na forma de c2 desta página */
+  function c2DoCliente(cliente) {
+    const c = {
+      chavePublica: null,
+      registrar: (corpo) => cliente.registrarAprovacao(corpo),
+      historico: ({ projeto, revisao } = {}) => cliente.historicoAprovacoes(projeto, revisao),
+      async carregarChave() {
+        const r = await cliente.chaveAprovacoes(); const chave = r && (r.chave || r.chave_publica);
+        if (!r || !r.ok || !chave) throw falha((r && r.status) || 503, (r && r.erro) || "chave pública do servidor de aprovações indisponível");
+        c.chavePublica = chave; c.kid = r.kid; return r;
+      },
+    };
+    return c;
+  }
+
+  /**
+   * A Joana real responde em TEXTO (estudio_responder do D4). Uma resposta é a solicitação organizada quando traz o bloco combinado:
+   *   Título: …            (obrigatório)
+   *   Descrição: …         (opcional; sem ela, a descrição é a própria orientação)
+   *   Critérios de aceite: (obrigatório) e depois "1. …", "2. …"
+   *   Prioridade: baixa|normal|alta|urgente · destino sugerido: D4|D6|D7|D8   (opcional: normal e o destino da demanda)
+   * Qualquer outra resposta (uma pergunta, um aviso) é conversa: aparece no painel e a demanda continua esperando. Devolve null nesse caso.
+   */
+  function organizadaDoTexto(texto, { destinoPadrao = "D6", descricaoPadrao = "" } = {}) {
+    const t = String(texto || "").replace(/\r/g, ""), L = t.split("\n").map((x) => x.trim());
+    const campo = (re) => { const l = L.find((x) => re.test(x)); return l ? l.replace(re, "").trim() : ""; };
+    const titulo = campo(/^t[ií]tulo\s*:\s*/i);
+    const i = L.findIndex((x) => /^crit[ée]rios( de aceite)?\s*:?\s*$/i.test(x));
+    if (!titulo || i < 0) return null;
+    const criterios = [];
+    for (const x of L.slice(i + 1)) { const m = x.match(/^\d+[.)-]\s*(.+)$/); if (m) criterios.push(m[1].trim()); else if (criterios.length && x) break; }
+    if (!criterios.length) return null;
+    const pr = (t.match(/prioridade\s*:\s*(baixa|normal|alta|urgente)/i) || [])[1], de = (t.match(/destino[^:\n]*:\s*(D[4678])\b/i) || [])[1];
+    return { titulo: titulo.slice(0, 120), descricao: (campo(/^descri[çc][ãa]o\s*:\s*/i) || descricaoPadrao || titulo).slice(0, 4000), criterios: criterios.slice(0, 10).map((c) => c.slice(0, 300)),
+      prioridade: pr ? pr.toLowerCase() : "normal", destino: de ? de.toUpperCase() : destinoPadrao };
+  }
+  const INFORMATIVOS = ["pedido", "mensagem_solicitante", "aprovacao_visual", "correcao_solicitada", "revisao", "aprovado"];
+  const RE_TRAB = /^AGD-\d{8}-\d{4}$/;
 
   /**
    * Leva os eventos do pedido (cliente.acompanhar) ao fluxo. protocolo = o DEM-… do pedido (antes da Joana a demanda ainda não o tem). ja = Set de "protocolo#seq" já aplicados (a página guarda).
@@ -108,9 +149,16 @@
       const k = prot + "#" + e.seq; if (ja.has(k)) continue;
       const est = () => fluxo.demanda(d.id).estado;
       try {
-        if (e.tipo === "resposta_joana" && e.organizada && ["rascunho", "transcrita"].includes(est())) { fluxo.organizar("joana", d.id, e.organizada, { protocolo: prot }); r.aplicados.push("organizada"); }
-        else if (e.tipo === "encaminhado" && ["aprovada", "correcao_pedida"].includes(est())) { fluxo.encaminhar("maestro", d.id, { protocolo: prot, trabalho: e.tarefa || e.trabalho || null, destino: e.destino, recibo_conferido: e.recibo || null }); r.aplicados.push("encaminhada"); }
-        else if (e.tipo === "andamento" && e.fase === "em_execucao" && ["encaminhada", "impedida"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: e.texto || "A equipe está trabalhando no pedido." }); r.aplicados.push("andamento"); }
+        if (INFORMATIVOS.includes(e.tipo)) { /* já está no fluxo (foi esta página que fez) ou é só conversa */ }
+        else if (e.tipo === "resposta_joana" && ["rascunho", "transcrita"].includes(est())) {
+          const org = e.organizada || organizadaDoTexto(e.texto, { destinoPadrao: (d.organizada && d.organizada.destino) || "D6", descricaoPadrao: [d.orientacao && d.orientacao.texto, d.transcricao && d.transcricao.texto].filter(Boolean).join(" ") });
+          if (org) { fluxo.organizar("joana", d.id, org, { protocolo: prot }); r.aplicados.push("organizada"); } else r.aplicados.push("conversa");
+        }
+        else if (e.tipo === "encaminhado" && ["aprovada", "correcao_pedida"].includes(est())) {
+          const trab = [e.trabalho, e.tarefa].find((x) => RE_TRAB.test(String(x || ""))) || null;   // a tarefa do PTS (D4) não é um AGD-… do D8
+          fluxo.encaminhar("maestro", d.id, { protocolo: prot, trabalho: trab, destino: e.destino || (d.organizada && d.organizada.destino) || "D6", recibo_conferido: e.recibo || null }); r.aplicados.push("encaminhada");
+        }
+        else if (e.tipo === "andamento" && (e.fase === "em_execucao" || e.fase === "execucao" || e.fase === "sessao_iniciada" || e.fase === "retomada") && ["encaminhada", "impedida"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "andamento", texto: e.texto || "A equipe está trabalhando no pedido." }); r.aplicados.push("andamento"); }
         else if (e.tipo === "impedimento" && ["encaminhada", "em_execucao"].includes(est())) { fluxo.retornar("equipe", d.id, { tipo: "impedimento", texto: e.texto || "A equipe registrou um impedimento." }); r.aplicados.push("impedimento"); }
         else if (e.tipo === "entrega" && ["encaminhada", "em_execucao", "impedida"].includes(est())) {
           const commit = e.commit || ((String(e.linha || e.texto || "").match(RE_COMMIT) || [])[1]);
@@ -126,6 +174,6 @@
     return r;
   }
 
-  const api = { simuladas, reais, clienteC2Http, aplicarEventos, acessosDe };
+  const api = { simuladas, reais, clienteC2Http, c2DoCliente, aplicarEventos, acessosDe, organizadaDoTexto };
   if (NODE) module.exports = api; else raiz.DemandasConexoes = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

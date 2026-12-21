@@ -30,7 +30,7 @@
     const cliente = {
       async meusPedidos(projeto) {
         if (!acessos[pessoa]) return { ok: false, status: 403, erro: "sem cadastro" };
-        return { ok: true, status: 200, pedidos: [...pedidos.values()].filter((p) => !projeto || p.projeto === projeto).map((p) => ({ protocolo: p.protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, criado_em: p.criado_em, situacao: p.situacao })) };
+        return { ok: true, status: 200, pedidos: [...pedidos.values()].filter((p) => !projeto || p.projeto === projeto).map((p) => ({ protocolo: p.protocolo, projeto: p.projeto, demanda: p.demanda, trabalho: p.trabalho, criado_em: p.criado_em, situacao: p.situacao, ...(p.demanda_visual ? { demanda_visual: p.demanda_visual, revisao_visual: p.revisao_visual } : {}) })) };
       },
       async enviarAnexo({ projeto, nome, tipo, dados, origem, duracao_s, transcricao, hash_original }) {
         if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
@@ -40,12 +40,15 @@
         const h = IA.sha256Js(b), a = { sha256: h, nome, tipo, tamanho: b.length, origem: origem || "anexo", ...(duracao_s ? { duracao_s } : {}), ...(transcricao ? { transcricao } : {}), ...(hash_original ? { hash_original } : {}) };
         anexos.set(h, { ...a, dados }); return { ok: true, status: 201, anexo: a };
       },
-      async enviarPedido({ projeto, texto, pedido_id, trabalho, anexos: ax }) {
+      // D4 v5 (4040970): demanda_visual + revisao_visual = uma conversa por demanda visual (a mesma demanda da mesma revisão cai no mesmo pedido)
+      async enviarPedido({ projeto, texto, pedido_id, trabalho, anexos: ax, demanda_visual, revisao_visual }) {
         if (!membro(projeto)) return { ok: false, status: 403, erro: "não é membro" };
         if (String(texto || "").trim().length < 10) return { ok: false, status: 422, erro: "texto curto" };
-        for (const p of pedidos.values()) if (p.pedido_id === pedido_id) return { ok: true, status: 200, protocolo: p.protocolo, ja_existia: true, situacao: p.situacao };
+        if (demanda_visual !== undefined && !/^DV-\d{3}$/.test(String(demanda_visual))) return { ok: false, status: 422, erro: "demanda_visual inválida" };
+        if ((demanda_visual === undefined) !== (revisao_visual === undefined)) return { ok: false, status: 422, erro: "demanda_visual vai sempre com revisao_visual" };
+        for (const p of pedidos.values()) if (p.pedido_id === pedido_id || (demanda_visual && p.projeto === projeto && p.demanda_visual === demanda_visual && p.revisao_visual === revisao_visual)) return { ok: true, status: 200, protocolo: p.protocolo, ja_existia: true, situacao: p.situacao };
         const d = new Date(rel), protocolo = "DEM-" + d.toISOString().slice(0, 10).replace(/-/g, "") + "-" + sha(pedido_id).slice(0, 8).toUpperCase();
-        const p = { protocolo, pedido_id, projeto, demanda: pedidos.size + 1, trabalho: trabalho || null, criado_em: agora(), situacao: "recebido", eventos: [], anexos: (ax || []).map((a) => a.sha256), texto };
+        const p = { protocolo, pedido_id, projeto, demanda: pedidos.size + 1, trabalho: trabalho || null, criado_em: agora(), situacao: "recebido", eventos: [], anexos: (ax || []).map((a) => a.sha256), texto, ...(demanda_visual ? { demanda_visual, revisao_visual } : {}) };
         pedidos.set(protocolo, p); evento(p, "pedido", "solicitante", texto, { anexos: p.anexos });
         return { ok: true, status: 201, protocolo, demanda: p.demanda, situacao: p.situacao };
       },
@@ -75,15 +78,16 @@
       /** Joana responde ao pedido com a solicitação organizada (no D4 real: estudio_responder, pelo MCP) */
       joanaResponder(protocolo, organizada) {
         const p = exigir(protocolo);
-        const texto = `Organizei a sua solicitação:\nTítulo: ${organizada.titulo}\nCritérios de aceite:\n${organizada.criterios.map((c, i) => `${i + 1}. ${c}`).join("\n")}\nPrioridade: ${organizada.prioridade} · destino sugerido: ${organizada.destino}\nConfira e aprove na marcação.`;
-        return evento(p, "resposta_joana", "joana", texto, { organizada });
+        // como no D4 real (estudio_responder): só TEXTO, no formato combinado; a página tira a solicitação do texto (organizadaDoTexto)
+        const texto = `Organizei a sua solicitação:\nTítulo: ${organizada.titulo}\nDescrição: ${String(organizada.descricao).replace(/\s*\n\s*/g, " ")}\nCritérios de aceite:\n${organizada.criterios.map((c, i) => `${i + 1}. ${c}`).join("\n")}\nPrioridade: ${organizada.prioridade} · destino sugerido: ${organizada.destino}\nConfira e aprove na marcação.`;
+        return evento(p, "resposta_joana", "joana", texto);
       },
       /** O registro do C-2 chega ao pedido como evento visível (proposta: tipo aprovacao_visual) */
       registrarAprovacao(protocolo, recibo) { const p = exigir(protocolo); return evento(p, "aprovacao_visual", "renato", `Aprovação visual registrada (${recibo.evento.hash.slice(7, 19)}). Não autoriza publicação.`, { recibo: recibo.evento.hash }); },
       /** Maestro encaminha (no D4 real: estudio_encaminhar + ordem_emitir) — só com aprovação válida no servidor de aprovações */
       maestroEncaminhar(protocolo, { demanda, hash_conteudo, destino }) {
         const p = exigir(protocolo);
-        if (guarda) { const g = guarda.guardaMaestro({ projeto: p.projeto, demanda, hash_conteudo }); if (!g.ok) throw Object.assign(new Error("Maestro recusou: " + g.erro), { codigo: g.status }); }
+        if (guarda) { const g = guarda.guardaMaestro({ projeto: p.projeto, revisao: p.revisao_visual, demanda, hash_conteudo }); if (!g.ok) throw Object.assign(new Error("Maestro recusou: " + g.erro), { codigo: g.status }); }
         const trabalho = "AGD-" + new Date(rel).toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(++nTrab).padStart(4, "0");
         if (!p.trabalho) p.trabalho = trabalho;
         evento(p, "encaminhado", "maestro", TEXTO.encaminhado, { destino, tarefa: p.trabalho });

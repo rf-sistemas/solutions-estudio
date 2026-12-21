@@ -42,8 +42,9 @@ async function ambiente() {
   const c2 = await C2.criarServidorAprovacoes({ acessos: ACESSOS, revisores: ["renato.couto"], relogio: "2026-12-21T09:00:00Z" });
   const d4 = SD4.criarServidorD4Simulado({ pessoa: "renato.couto", acessos: ACESSOS, guarda: c2 });
   const g = SD4.guardaMemoria();
-  // 1 pedido por demanda: a conversa do canal (1 por pessoa+projeto no D4) é separada pela demanda, sem mudar o D4
-  const canalDa = (id) => criarCanalJoanaD4({ cliente: d4.cliente, guarda: { ler: (k) => g.ler(k.startsWith("joana_conversa:") ? k + ":" + id : k), pôr: (k, v) => g.pôr(k.startsWith("joana_conversa:") ? k + ":" + id : k, v) }, lerAnexo: d4.lerAnexo });
+  // D4 v5 (4040970): 1 pedido por demanda no próprio canal (demanda + revisao no enviar e no novidades)
+  const canal = criarCanalJoanaD4({ cliente: d4.cliente, guarda: g, lerAnexo: d4.lerAnexo });
+  const canalDa = (id) => ({ enviar: (m) => canal.enviar({ ...m, demanda: id, revisao: "REV-E8" }), novidades: (q) => canal.novidades({ ...q, demanda: id, revisao: "REV-E8" }) });
   const iap = SIM.criarIAPSimulada({ transcricoes: { [AUDIO.hash]: TRANSCRICAO } });
   return { c2, d4, canalDa, iap };
 }
@@ -266,7 +267,7 @@ test("E8-11 canal do D4: cópia SEM MUDANÇA do adaptador (hash), e cada demanda
   const txt = readFileSync(AQUI + "../demandas/d4/canal-joana-d4.mjs");
   const orig = /SHA-256 do arquivo: `([0-9a-f]{64})`/.exec(readFileSync(AQUI + "../demandas/d4/ORIGEM.md", "utf8"))[1];
   assert.equal(sha(txt), orig);
-  try { const git = execFileSync("git", ["show", "9835cf8:joana-estudio-d4/adaptador/canal-joana-d4.mjs"], { cwd: AQUI, stdio: ["ignore", "pipe", "ignore"] }); assert.equal(sha(git), orig, "igual ao ramo do D4"); }
+  try { const git = execFileSync("git", ["show", "4040970:joana-estudio-d4/adaptador/canal-joana-d4.mjs"], { cwd: AQUI, stdio: ["ignore", "pipe", "ignore"] }); assert.equal(sha(git), orig, "igual ao ramo do D4"); }
   catch (e) { if (e.code === "ERR_ASSERTION") throw e; /* clone sem o ramo do D4: vale o hash */ }
   const amb = await ambiente(), f = fluxo(), { obs, v } = marcacao();
   const ds = obs.map((o) => f.criarDemanda("renato.couto", { versao: v.id, hash_versao: HIMG, observacoes: [o], orientacao: { texto: "Ajustar a observação " + o.n + " da agenda" } }));
@@ -332,4 +333,26 @@ test("E8-14 conexão REAL pronta: cliente HTTP do C-2 segue o contrato (Bearer, 
   const semSessao = CXN.clienteC2Http({ base: "https://api", token: () => null, fetch }); assert.equal((await semSessao.registrar(corpo)).status, 401);
   const caiu = CXN.clienteC2Http({ base: "https://api", token: () => "jwt-renato", fetch: async () => { throw new Error("offline"); } });
   assert.equal((await caiu.registrar(corpo)).status, 0, "queda de rede vira status 0, não exceção");
+});
+
+test("E8-15 D4 v5 (4040970): a resposta da Joana chega em TEXTO e vira a solicitação só no formato combinado; eventos reais (tarefa do PTS, fases, C-2) não quebram o fluxo", async () => {
+  const org = CXN.organizadaDoTexto("Organizei a sua solicitação:\nTítulo: Botão no padrão da marca\nDescrição: Ajustar a cor (fictício).\nCritérios de aceite:\n1. Cor da marca\n2) Contorno de 1 px\nPrioridade: alta · destino sugerido: D7\nConfira.");
+  assert.deepEqual(org, { titulo: "Botão no padrão da marca", descricao: "Ajustar a cor (fictício).", criterios: ["Cor da marca", "Contorno de 1 px"], prioridade: "alta", destino: "D7" });
+  assert.equal(CXN.organizadaDoTexto("Recebi, já vou organizar."), null, "conversa não é solicitação");
+  assert.equal(CXN.organizadaDoTexto("Título: X sem critérios"), null);
+  assert.equal(CXN.organizadaDoTexto("Título: Ajuste da agenda\nCritérios de aceite:\n1. ok", { destinoPadrao: "D6", descricaoPadrao: "orientação" }).descricao, "orientação");
+  // eventos como a rota do D4 devolve ao solicitante (projeção _para_tela): sem "organizada", tarefa do PTS, fase "execucao", entrega só com commit
+  const f = fluxo(), { obs, v } = marcacao();
+  const d = f.criarDemanda("renato.couto", { versao: v.id, hash_versao: HIMG, observacoes: obs, orientacao: { texto: "Ajustar os botões da agenda" } });
+  const P = "DEM-20261221-ABCDEFGH", ja = new Set(), C = "c".repeat(40);
+  const r1 = await CXN.aplicarEventos(f, d, [{ seq: 1, tipo: "pedido", autor: "solicitante" }, { seq: 2, tipo: "resposta_joana", autor: "joana", texto: "Recebi." },
+    { seq: 3, tipo: "resposta_joana", autor: "joana", texto: "Título: Botões da agenda\nCritérios de aceite:\n1. Cor da marca\nPrioridade: normal · destino sugerido: D6" }], { protocolo: P, ja });
+  assert.deepEqual(r1.aplicados, ["conversa", "organizada"]); assert.equal(d.estado, "organizada");
+  f.aprovar("renato.couto", d.id, { hash_conteudo: f.hashConteudo(d.id) });
+  const r2 = await CXN.aplicarEventos(f, d, [{ seq: 4, tipo: "aprovacao_visual", autor: "servidor" }, { seq: 5, tipo: "encaminhado", autor: "maestro", tarefa: "T-77" },
+    { seq: 6, tipo: "andamento", fase: "execucao" }, { seq: 7, tipo: "entrega", commit: C, texto: "Entrega registrada (versão ccccccc)." }], { protocolo: P, ja, telaEntregue: async () => null });
+  assert.deepEqual(r2.aplicados, ["encaminhada", "andamento"]); assert.deepEqual(r2.recusados, []); assert.equal(r2.esperando.length, 1, "entrega sem a tela espera");
+  assert.equal(d.encaminhamento.trabalho, null, "tarefa do PTS não é AGD-… do D8"); assert.equal(d.encaminhamento.destino, "D6");
+  const r3 = await CXN.aplicarEventos(f, d, [{ seq: 7, tipo: "entrega", commit: C }], { protocolo: P, ja, telaEntregue: async () => ({ hash: "sha256:" + "e".repeat(64), rotulo: "Entrega" }) });
+  assert.deepEqual([r3.aplicados, r3.recusados, r3.esperando], [["entregue"], [], []]); assert.equal(d.estado, "entregue");
 });

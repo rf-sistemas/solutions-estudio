@@ -24,7 +24,9 @@
   const SRC = ds.demandas || "aprovacao-visual/demandas/index.html";
   const REVISORES = String(ds.revisores || "").split(",").map((x) => x.trim()).filter(Boolean);
   const CONEXAO = ds.conexao === "real" ? "real" : "simulada";
-  const REAL = { base: ds.api || "", cliente: ds.clienteD4 || null };
+  // D4 real: rota do D4 hospedada na função do Estúdio (FUNC + "/estudio-joana", como o encaixe do D8) e o cliente do canal na raiz da SOL
+  const real = () => ({ base: ds.api || ler(() => FUNC + "/" + (ds.rota || "estudio-joana"), ""),   // eslint-disable-line no-undef
+    cliente: new URL(ds.clienteD4 || "joana-estudio-d4/nucleo/cliente-estudio.mjs", document.baseURI).href });
   const ATALHO = lerAtalho(ds.atalho || "Alt+J");
   const ALVO = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
   const $ = (id) => document.getElementById(id);
@@ -65,7 +67,7 @@
   function contexto() {
     const r = revisoes();
     return { tipo: "contexto", modo: modo(), usuario: usuario(), nome: nome(), revisores: REVISORES, projeto: projeto(), conexao: CONEXAO,
-      real: CONEXAO === "real" ? REAL : null, revisoes: r.lista.slice(-40), revisao: r.ativa, fonte: r.fonte,
+      real: CONEXAO === "real" ? real() : null, projetoId: ler(() => E.projeto.id, null), revisoes: r.lista.slice(-40), revisao: r.ativa, fonte: r.fonte,
       atalho: { alt: ATALHO.alt, ctrl: ATALHO.ctrl, shift: ATALHO.shift, code: ATALHO.code } };
   }
 
@@ -144,6 +146,8 @@
     abrir, fechar, alternar, atalho: ATALHO.texto, revisores: REVISORES.slice(), conexao: CONEXAO,
     /** só para a página das demandas (mesma origem), com o D4 real: o token da sessão nunca passa por postMessage */
     token: () => ler(() => sessao.access_token, null),   // eslint-disable-line no-undef
+    apikey: () => ler(() => CONFIG.anon, null),   // eslint-disable-line no-undef
+    idLogin: () => ler(() => sessao.user.id, null),   // eslint-disable-line no-undef — quem decide no C-2 do D4 é o id do login
     iap: () => ler(() => window.IAPSolutions || null, null),
     get aberto() { return aberto; }, get quadro() { return quadro; },
   };

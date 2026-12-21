@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Gera integracao/sol-v14-demandas.patch (etapa 8) contra a SOL v14 publicada (origin/main) ou outra ref. Não mexe no ramo atual.
+# Gera integracao/sol-v15-demandas.patch (etapa 8) contra a SOL v15 publicada (origin/main) ou outra ref. Não mexe no ramo atual.
 # index.html: 1 linha nova logo depois da ponte "Compartilhar" do D7 (antes do script principal), com 1 linha de contexto,
-# para entrar também por cima da candidata fc5bddd (que troca as linhas das pontes do D6 e da comparação).
+# (a v15 já tem a etapa 7 e a candidata fc5bddd).
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$AQUI"
 BASE="${1:-origin/main}"; S="$AQUI/aprovacao-visual"; TMP="$(mktemp -d)"; W="$TMP/w"
@@ -20,6 +20,6 @@ s=s[:j]+'<script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-dem
 open(f,"w").write(s)
 PY
 cd "$W" && git add -N aprovacao-visual/demandas
-{ git diff --binary -- aprovacao-visual; git diff -U1 -- index.html; } > "$S/integracao/sol-v14-demandas.patch"
-echo "patch: $(git diff --stat | tail -1) · sha256 $(sha256sum "$S/integracao/sol-v14-demandas.patch" | cut -c1-16)"
+{ git diff --binary -- aprovacao-visual; git diff -U1 -- index.html; } > "$S/integracao/sol-v15-demandas.patch"
+echo "patch: $(git diff --stat | tail -1) · sha256 $(sha256sum "$S/integracao/sol-v15-demandas.patch" | cut -c1-16)"
 cd "$AQUI"
