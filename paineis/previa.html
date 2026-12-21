@@ -782,8 +782,9 @@ async function desenharAba() {
     desenharEstadoAprovacao();
     if (tem && E.pedido.previa_url) {
       const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
-      fetch(E.pedido.previa_url).then((r) => r.text()).then(async (h) => { E.previaSha = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
-        .catch(() => { $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
+      const vez = E.previaVez = (E.previaVez || 0) + 1; E.previaSha = null; desenharEstadoAprovacao();   /* P-04 (D5 43d4556): o SHA-256 só vale para a prévia baixada AGORA; queda de rede ou erro não deixa o antigo valendo */
+      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+        .catch(() => { if (vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
     } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
   }
   if (a === "codigo") {

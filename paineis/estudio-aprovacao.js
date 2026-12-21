@@ -24,6 +24,8 @@
     if (!r) return { valida: false, motivo: "ainda não aprovada" };
     if (String(r.versao) !== String(p.versao)) return { valida: false, motivo: "a prévia mudou de versão depois da aprovação", r };
     if (r.previa_sha256 && p.previa_sha256 && r.previa_sha256 !== p.previa_sha256) return { valida: false, motivo: "o conteúdo da prévia mudou depois da aprovação", r };
+    // P-04 (D5 43d4556): aprovação com SHA-256 e prévia ainda não conferida de novo (carregando, sem rede ou erro do servidor) não vale
+    if (r.previa_sha256 && !p.previa_sha256) return { valida: false, motivo: "a prévia ainda não foi conferida de novo; se ela não abrir, verifique a conexão", r };
     return { valida: true, r };
   }
   function aprovar(p) {

@@ -2,85 +2,85 @@ TAP version 13
 # Subtest: P-01 núcleo: padrão e soma das larguras = largura total
 ok 1 - P-01 núcleo: padrão e soma das larguras = largura total
   ---
-  duration_ms: 154.969214
+  duration_ms: 161.464581
   type: 'test'
   ...
 # Subtest: P-02 núcleo: redistribuição automática ao ocultar e ao faltar espaço
 ok 2 - P-02 núcleo: redistribuição automática ao ocultar e ao faltar espaço
   ---
-  duration_ms: 1.094837
+  duration_ms: 1.507143
   type: 'test'
   ...
 # Subtest: P-03 núcleo: estado salvo inválido ou adulterado volta ao padrão
 ok 3 - P-03 núcleo: estado salvo inválido ou adulterado volta ao padrão
   ---
-  duration_ms: 0.28024
+  duration_ms: 0.370274
   type: 'test'
   ...
 # Subtest: P-04 mouse: as duas divisórias movem e a configuração fica salva por usuário
 ok 4 - P-04 mouse: as duas divisórias movem e a configuração fica salva por usuário
   ---
-  duration_ms: 1135.357658
+  duration_ms: 1237.083928
   type: 'test'
   ...
 # Subtest: P-05 dedo (toque) no tablet: arrastar a divisória da prévia
 ok 5 - P-05 dedo (toque) no tablet: arrastar a divisória da prévia
   ---
-  duration_ms: 758.30293
+  duration_ms: 858.290016
   type: 'test'
   ...
 # Subtest: P-06 caneta (pointerType pen): arrastar a divisória do menu
 ok 6 - P-06 caneta (pointerType pen): arrastar a divisória do menu
   ---
-  duration_ms: 651.533704
+  duration_ms: 541.273844
   type: 'test'
   ...
 # Subtest: P-07 ocultar, reabrir e maximizar cada painel (e nunca ficar sem nenhum)
 ok 7 - P-07 ocultar, reabrir e maximizar cada painel (e nunca ficar sem nenhum)
   ---
-  duration_ms: 1679.368315
+  duration_ms: 1788.291054
   type: 'test'
   ...
 # Subtest: P-08 preserva texto digitado, anexos, conversa e prévia (mesmos nós, sem recarregar)
 ok 8 - P-08 preserva texto digitado, anexos, conversa e prévia (mesmos nós, sem recarregar)
   ---
-  duration_ms: 1698.309002
+  duration_ms: 1656.23131
   type: 'test'
   ...
 # Subtest: P-09 memória individual por usuário + restaurar padrão
 ok 9 - P-09 memória individual por usuário + restaurar padrão
   ---
-  duration_ms: 2083.795921
+  duration_ms: 2047.97973
   type: 'test'
   ...
 # Subtest: P-10 teclado: setas, Home/End e Enter na divisória
 ok 10 - P-10 teclado: setas, Home/End e Enter na divisória
   ---
-  duration_ms: 699.509913
+  duration_ms: 660.928271
   type: 'test'
   ...
 # Subtest: P-11 celular (≤760px): componente desligado, layout original
 ok 11 - P-11 celular (≤760px): componente desligado, layout original
   ---
-  duration_ms: 463.888451
+  duration_ms: 469.494678
   type: 'test'
   ...
 # Subtest: P-12 desligar() devolve a tela exatamente como era (reversão sem recarregar)
 ok 12 - P-12 desligar() devolve a tela exatamente como era (reversão sem recarregar)
   ---
-  duration_ms: 733.735804
+  duration_ms: 732.174248
   type: 'test'
   ...
 # Subtest: P-13 identidade visual: cores, fontes e marca iguais às do Estúdio atual
 ok 13 - P-13 identidade visual: cores, fontes e marca iguais às do Estúdio atual
   ---
-  duration_ms: 747.820763
+  duration_ms: 837.569994
   type: 'test'
   ...
 # Subtest: P-14 integração (SOL v13): o index.html real liga o componente; sem as 3 linhas, nada dele sobra
 ok 14 - P-14 integração (SOL v13): o index.html real liga o componente; sem as 3 linhas, nada dele sobra
   ---
-  duration_ms: 939.956518
+  duration_ms: 973.290466
   type: 'test'
   ...
 1..14
@@ -91,4 +91,4 @@ ok 14 - P-14 integração (SOL v13): o index.html real liga o componente; sem as
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 12182.381608
+# duration_ms 12367.622161

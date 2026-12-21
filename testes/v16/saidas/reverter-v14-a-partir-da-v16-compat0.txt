@@ -1,0 +1,218 @@
+(sem a compatibilidade de reversão: COMPAT_V14=0 ou aprovacao-visual/ressalvas-e7/reversao-v14.js fora do main; imagens grandes da etapa 7 ficam quebradas na v14 e o Sair da v14 não apaga o armazém)
++ git fetch origin main
+From /tmp/labv16/origin
+ * branch            main       -> FETCH_HEAD
++ git switch -c reverter-sol-v14-202612210328 origin/main
+Switched to a new branch 'reverter-sol-v14-202612210328'
+branch 'reverter-sol-v14-202612210328' set up to track 'origin/main'.
++ git revert --no-edit -m 1 977c074
+[reverter-sol-v14-202612210328 7d48298] Revert "Merge pull request #14 from rf-sistemas/claude/d7-sol-v16"
+ Date: Mon Dec 21 03:28:00 2026 +0000
+ 166 files changed, 473 insertions(+), 11335 deletions(-)
+ delete mode 100644 aprovacao-visual/demandas/INTEGRACAO-D4-D7.md
+ delete mode 100644 aprovacao-visual/demandas/PROPOSTA-ETAPA8.md
+ delete mode 100644 aprovacao-visual/demandas/c2/CONTRATO-C2-APROVACOES.md
+ delete mode 100644 aprovacao-visual/demandas/c2/c2-aprovacoes-proposta.sql
+ delete mode 100644 aprovacao-visual/demandas/c2/ensaiar-sql-c2.sh
+ delete mode 100644 aprovacao-visual/demandas/c2/servidor-aprovacoes-simulado.js
+ delete mode 100644 aprovacao-visual/demandas/conexoes.js
+ delete mode 100644 aprovacao-visual/demandas/d4/ORIGEM.md
+ delete mode 100644 aprovacao-visual/demandas/d4/canal-joana-d4.mjs
+ delete mode 100644 aprovacao-visual/demandas/demandas-core.js
+ delete mode 100644 aprovacao-visual/demandas/demandas-no-estudio.js
+ delete mode 100644 aprovacao-visual/demandas/estudio-simulado.html
+ delete mode 100644 aprovacao-visual/demandas/index.html
+ delete mode 100644 aprovacao-visual/demandas/montar-previa.sh
+ delete mode 100644 aprovacao-visual/demandas/simulacao/ia-joana-simuladas.js
+ delete mode 100644 aprovacao-visual/demandas/simulacao/servidor-d4-simulado.js
+ delete mode 100644 aprovacao-visual/imagens/e8-01-inicio.png
+ delete mode 100644 aprovacao-visual/imagens/e8-02-consentimento.png
+ delete mode 100644 aprovacao-visual/imagens/e8-03-revisar.png
+ delete mode 100644 aprovacao-visual/imagens/e8-04-antes-depois.png
+ delete mode 100644 aprovacao-visual/imagens/e8-05-aceita.png
+ delete mode 100644 aprovacao-visual/imagens/e8-06-tablet.png
+ delete mode 100644 aprovacao-visual/imagens/e8-07-demonstracao-rodada2.png
+ delete mode 100644 aprovacao-visual/imagens/e8-08-p07.png
+ delete mode 100644 aprovacao-visual/imagens/e8-sol-01-rodada2.png
+ delete mode 100644 aprovacao-visual/imagens/e8-sol-02-marcacao-com-entregas.png
+ delete mode 100644 aprovacao-visual/integracao/ensaiar-sol-v15-demandas.sh
+ delete mode 100644 aprovacao-visual/integracao/gerar-patch-demandas.sh
+ delete mode 100644 aprovacao-visual/integracao/laboratorio-d4.sh
+ delete mode 100644 aprovacao-visual/integracao/marcacao-entrega.py
+ delete mode 100644 aprovacao-visual/integracao/sol-v15-demandas.patch
+ delete mode 100644 aprovacao-visual/ressalvas-e7/LEIA-ME.md
+ delete mode 100644 aprovacao-visual/ressalvas-e7/SHA256SUMS
+ delete mode 100644 aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh
+ delete mode 100644 aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs
+ delete mode 100644 aprovacao-visual/ressalvas-e7/reversao-v14.js
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat0.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat1.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-reversao-sw.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v12.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v13.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-aprovacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-integracao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-mutacoes.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-sol.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-tela-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-conta.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-integracao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-modos.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-paineis.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-parecer.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-preparacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-v14.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-reversao-sw.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v12.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v13.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-aprovacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-integracao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-mutacoes.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-sol.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-tela-e2e.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-conta.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-integracao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-modos.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-paineis.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-parecer.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-preparacao.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-v14.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/contraprova-p04-base.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/d5-etapa7-v14r.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/ensaio.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/ressalvas-e7.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat0.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat1.txt
+ delete mode 100644 aprovacao-visual/ressalvas-e7/saidas/v14r-linhas.diff
+ delete mode 100644 aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch
+ delete mode 100644 aprovacao-visual/saidas/saida-demandas-e2e.txt
+ delete mode 100644 aprovacao-visual/saidas/saida-demandas-nucleo.txt
+ delete mode 100644 aprovacao-visual/saidas/saida-ensaio-sol-v15-demandas.txt
+ delete mode 100644 aprovacao-visual/saidas/saida-ensaio-sql-c2.txt
+ delete mode 100644 aprovacao-visual/saidas/saida-laboratorio-d4.txt
+ delete mode 100644 aprovacao-visual/teste/demandas-e2e.mjs
+ delete mode 100644 aprovacao-visual/teste/demandas-lab-d4.test.mjs
+ delete mode 100644 aprovacao-visual/teste/demandas-sol.test.mjs
+ delete mode 100644 aprovacao-visual/teste/demandas.test.mjs
+ delete mode 100644 paineis/SOL-V16.md
+ delete mode 100644 testes/v16/laboratorio-d4-v16.sh
+ delete mode 100644 testes/v16/saidas/d6-demandas-e2e.txt
+ delete mode 100644 testes/v16/saidas/d6-demandas-nucleo.txt
+ delete mode 100644 testes/v16/saidas/d6-demandas-sol.txt
+ delete mode 100644 testes/v16/saidas/d6-lab-d4-v5.txt
+ delete mode 100644 testes/v16/saidas/d6-lab-d4-v51.txt
+ delete mode 100644 testes/v16/saidas/d6-ressalvas-e7.txt
++ git revert --no-edit -m 1 bcf76d9
+[reverter-sol-v14-202612210328 3d3209d] Revert "Merge pull request #13 from rf-sistemas/claude/d7-joana-estudio"
+ Date: Mon Dec 21 03:28:00 2026 +0000
+ 71 files changed, 460 insertions(+), 3145 deletions(-)
+ delete mode 100644 estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
+ delete mode 100644 joana-estudio-d4/adaptador/canal-joana-d4.mjs
+ delete mode 100644 joana-estudio-d4/nucleo/cliente-estudio.mjs
+ delete mode 100644 paineis/JOANA-NO-ESTUDIO.md
+ delete mode 100644 paineis/JOANA-TESTE-REAL.md
+ delete mode 100644 paineis/estudio-joana.js
+ delete mode 100644 testes/etapa7/mime-mjs.mjs
+ delete mode 100644 testes/joana/ida-e-volta.test.mjs
+ delete mode 100755 testes/joana/rodar-v4.sh
+ delete mode 100644 testes/joana/saidas/contraprova-cv1-encaixe-4cc3f05.txt
+ delete mode 100644 testes/joana/saidas/d6-anexos-e2e.txt
+ delete mode 100644 testes/joana/saidas/d6-anexos.txt
+ delete mode 100644 testes/joana/saidas/d6-aprovacao.txt
+ delete mode 100644 testes/joana/saidas/d6-captura-e2e.txt
+ delete mode 100644 testes/joana/saidas/d6-captura.txt
+ delete mode 100644 testes/joana/saidas/d6-comparacao-e2e.txt
+ delete mode 100644 testes/joana/saidas/d6-comparacao.txt
+ delete mode 100644 testes/joana/saidas/d6-ditado-e2e.txt
+ delete mode 100644 testes/joana/saidas/d6-ditado.txt
+ delete mode 100644 testes/joana/saidas/d6-integracao.txt
+ delete mode 100644 testes/joana/saidas/d6-mutacoes.txt
+ delete mode 100644 testes/joana/saidas/d6-tela-e2e.txt
+ delete mode 100644 testes/joana/saidas/sol-conta.txt
+ delete mode 100644 testes/joana/saidas/sol-integracao.txt
+ delete mode 100644 testes/joana/saidas/sol-joana-ida-e-volta-v3.txt
+ delete mode 100644 testes/joana/saidas/sol-joana-ida-e-volta-v4.txt
+ delete mode 100644 testes/joana/saidas/sol-modos.txt
+ delete mode 100644 testes/joana/saidas/sol-paineis.txt
+ delete mode 100644 testes/joana/saidas/sol-parecer.txt
+ delete mode 100644 testes/joana/saidas/sol-v14.txt
++ git revert --no-edit -m 1 2e85f20
+[reverter-sol-v14-202612210328 8e636f4] Revert "SOL v15 — etapa 7 — Publicação autorizada"
+ Date: Mon Dec 21 03:28:01 2026 +0000
+ 67 files changed, 79 insertions(+), 4109 deletions(-)
+ delete mode 100644 aprovacao-visual/produtividade/produtividade-core.js
+ delete mode 100644 aprovacao-visual/produtividade/produtividade-marcacao.js
+ delete mode 100644 aprovacao-visual/prototipo/armazem-d6.js
+ delete mode 100644 aprovacao-visual/teste/amostras/LEIA-ME.md
+ delete mode 100644 aprovacao-visual/teste/amostras/chrome-mediarecorder.mp4
+ delete mode 100644 aprovacao-visual/teste/amostras/chrome-mediarecorder.webm
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.gif
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.mp3
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.ogg
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.wav
+ delete mode 100644 aprovacao-visual/teste/amostras/ffmpeg.webp
+ delete mode 100644 aprovacao-visual/teste/correcoes-4761702-e2e.mjs
+ delete mode 100644 aprovacao-visual/teste/correcoes-4761702.test.cjs
+ delete mode 100644 aprovacao-visual/teste/produtividade-e2e.mjs
+ delete mode 100644 aprovacao-visual/teste/produtividade-sol.test.mjs
+ delete mode 100644 aprovacao-visual/teste/produtividade.test.cjs
+ delete mode 100644 paineis/ETAPA7-V14.md
+ delete mode 100644 paineis/MANIFESTO-V15.md
+ delete mode 100644 paineis/PROPOSTA-OBSERVACOES-DEMANDAS.md
+ delete mode 100644 paineis/ROTEIRO-TABLET.md
+ delete mode 100644 paineis/estudio-aprovacao.js
+ delete mode 100644 testes/etapa7/preparacao.test.mjs
+ delete mode 100755 testes/etapa7/rodar.sh
+ delete mode 100644 testes/etapa7/saidas/d6-anexos-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-anexos.txt
+ delete mode 100644 testes/etapa7/saidas/d6-aprovacao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-captura-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-captura.txt
+ delete mode 100644 testes/etapa7/saidas/d6-comparacao-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-comparacao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-correcoes-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-correcoes.txt
+ delete mode 100644 testes/etapa7/saidas/d6-ditado-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-ditado.txt
+ delete mode 100644 testes/etapa7/saidas/d6-integracao.txt
+ delete mode 100644 testes/etapa7/saidas/d6-mutacoes.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade-sol.txt
+ delete mode 100644 testes/etapa7/saidas/d6-produtividade.txt
+ delete mode 100644 testes/etapa7/saidas/d6-tela-e2e.txt
+ delete mode 100644 testes/etapa7/saidas/sol-conta.txt
+ delete mode 100644 testes/etapa7/saidas/sol-integracao.txt
+ delete mode 100644 testes/etapa7/saidas/sol-modos.txt
+ delete mode 100644 testes/etapa7/saidas/sol-paineis.txt
+ delete mode 100644 testes/etapa7/saidas/sol-parecer.txt
+ delete mode 100644 testes/etapa7/saidas/sol-preparacao.txt
+ delete mode 100644 testes/etapa7/saidas/sol-v14.txt
+
+Depois de publicar: conferir rf-versao = 14.
+Antes, cada pessoa deve Sair (a versão com a etapa 7 apaga o armazém de imagens/áudios; a v14 não).

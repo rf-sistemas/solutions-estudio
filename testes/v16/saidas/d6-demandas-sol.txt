@@ -2,31 +2,31 @@ TAP version 13
 # Subtest: S01 a ponte abre “Demandas visuais” com a pessoa logada (revisor por data-revisores), as telas marcadas da aba do D6 e a conexão simulada
 ok 1 - S01 a ponte abre “Demandas visuais” com a pessoa logada (revisor por data-revisores), as telas marcadas da aba do D6 e a conexão simulada
   ---
-  duration_ms: 906.107587
+  duration_ms: 1009.766463
   type: 'test'
   ...
 # Subtest: S02 fluxo completo em DUAS rodadas dentro do Estúdio: áudio da conversa, transcrição com consentimento, C-2, Maestro, entrega volta à MESMA revisão do D6, antes×depois, correção, rodada 2 e aceite
 ok 2 - S02 fluxo completo em DUAS rodadas dentro do Estúdio: áudio da conversa, transcrição com consentimento, C-2, Maestro, entrega volta à MESMA revisão do D6, antes×depois, correção, rodada 2 e aceite
   ---
-  duration_ms: 1392.856181
+  duration_ms: 1442.604571
   type: 'test'
   ...
 # Subtest: S03 quem não está em data-revisores cria e orienta, mas não aprova (sem botão, 403 no núcleo e no servidor de aprovações)
 ok 3 - S03 quem não está em data-revisores cria e orienta, mas não aprova (sem botão, 403 no núcleo e no servidor de aprovações)
   ---
-  duration_ms: 1324.832437
+  duration_ms: 1411.173325
   type: 'test'
   ...
 # Subtest: S04 entradas: Alt+J abre e fecha, Esc fecha (também com o foco dentro), reabrir mantém as demandas; “Marcar alterações” volta à aba do D6
 ok 4 - S04 entradas: Alt+J abre e fecha, Esc fecha (também com o foco dentro), reabrir mantém as demandas; “Marcar alterações” volta à aba do D6
   ---
-  duration_ms: 1785.039651
+  duration_ms: 1887.935006
   type: 'test'
   ...
 # Subtest: S05 Galaxy Tab (1280×800 e em pé 800×1280, toque) e Dell 2 em 1 (1366×768): barra sem corte, painel sem rolagem lateral, alvos ≥ 40 px
 ok 5 - S05 Galaxy Tab (1280×800 e em pé 800×1280, toque) e Dell 2 em 1 (1366×768): barra sem corte, painel sem rolagem lateral, alvos ≥ 40 px
   ---
-  duration_ms: 3044.325249
+  duration_ms: 3219.825314
   type: 'test'
   ...
 1..5
@@ -37,4 +37,4 @@ ok 5 - S05 Galaxy Tab (1280×800 e em pé 800×1280, toque) e Dell 2 em 1 (1366�
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 8842.803782
+# duration_ms 9408.656134

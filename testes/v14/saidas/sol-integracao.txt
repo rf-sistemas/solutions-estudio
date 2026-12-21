@@ -2,43 +2,43 @@ TAP version 13
 # Subtest: I-01 SOL v16 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)
 ok 1 - I-01 SOL v16 com as abas do D6 e os painéis do D7, sem erros (modo demonstração)
   ---
-  duration_ms: 1468.363717
+  duration_ms: 1432.862025
   type: 'test'
   ...
 # Subtest: I-02 abas e etapas nunca cortadas: computador, tablet (toque) e prévia no mínimo
 ok 2 - I-02 abas e etapas nunca cortadas: computador, tablet (toque) e prévia no mínimo
   ---
-  duration_ms: 2855.333636
+  duration_ms: 2856.323871
   type: 'test'
   ...
 # Subtest: I-03 modo Estúdio com login: D6 e captura usam a pessoa e o projeto reais, sem dados fictícios
 ok 3 - I-03 modo Estúdio com login: D6 e captura usam a pessoa e o projeto reais, sem dados fictícios
   ---
-  duration_ms: 3138.568596
+  duration_ms: 3092.57004
   type: 'test'
   ...
 # Subtest: I-04 modo demonstração e D6 isolado continuam como o D6 entregou (exemplos só fora do login)
 ok 4 - I-04 modo demonstração e D6 isolado continuam como o D6 entregou (exemplos só fora do login)
   ---
-  duration_ms: 1326.261713
+  duration_ms: 1445.69234
   type: 'test'
   ...
 # Subtest: I-05 arrastar (caneta e dedo), maximizar e ocultar não recarregam a marcação nem a captura
 ok 5 - I-05 arrastar (caneta e dedo), maximizar e ocultar não recarregam a marcação nem a captura
   ---
-  duration_ms: 2636.876957
+  duration_ms: 2601.068444
   type: 'test'
   ...
 # Subtest: I-06 Compartilhar do Android: o service worker recebe o print e a captura abre com ele depois do login
 ok 6 - I-06 Compartilhar do Android: o service worker recebe o print e a captura abre com ele depois do login
   ---
-  duration_ms: 1986.007249
+  duration_ms: 1966.680355
   type: 'test'
   ...
 # Subtest: I-07 login, senha e conta preservados: a tela de entrada aparece sem sessão e nada do D6 abre antes
 ok 7 - I-07 login, senha e conta preservados: a tela de entrada aparece sem sessão e nada do D6 abre antes
   ---
-  duration_ms: 262.160954
+  duration_ms: 247.09839
   type: 'test'
   ...
 1..7
@@ -49,4 +49,4 @@ ok 7 - I-07 login, senha e conta preservados: a tela de entrada aparece sem sess
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 14070.711586
+# duration_ms 14061.534426

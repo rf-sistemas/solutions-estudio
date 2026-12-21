@@ -2,43 +2,43 @@ TAP version 13
 # Subtest: M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
 ok 1 - M-01 quatro modos e botão destacado "Ampliar sistema" no painel do sistema (computador)
   ---
-  duration_ms: 1634.839398
+  duration_ms: 1672.842936
   type: 'test'
   ...
 # Subtest: M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
 ok 2 - M-02 Desenvolvimento 30/70: menu oculto, conversa ~30% e sistema ~70% (computador e Galaxy Tab deitado)
   ---
-  duration_ms: 3416.82117
+  duration_ms: 3601.330887
   type: 'test'
   ...
 # Subtest: M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
 ok 3 - M-03 Sistema em tela cheia: só o sistema e a faixa "Voltar ao Estúdio"; Voltar devolve o layout pessoal
   ---
-  duration_ms: 2654.449575
+  duration_ms: 2743.976036
   type: 'test'
   ...
 # Subtest: M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
 ok 4 - M-04 alternar modos preserva projeto, rascunho, anexo, navegação e marcações (mesmos quadros, sem recarregar)
   ---
-  duration_ms: 2926.411601
+  duration_ms: 2953.397378
   type: 'test'
   ...
 # Subtest: M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
 ok 5 - M-05 atalhos de teclado (também com o foco dentro da captura do D6) e atalhos por toque
   ---
-  duration_ms: 3812.159173
+  duration_ms: 3650.186921
   type: 'test'
   ...
 # Subtest: M-06 memória por usuário e por aparelho (tipo de tela e orientação)
 ok 6 - M-06 memória por usuário e por aparelho (tipo de tela e orientação)
   ---
-  duration_ms: 4512.20357
+  duration_ms: 4377.301368
   type: 'test'
   ...
 # Subtest: M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
 ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no Estúdio
   ---
-  duration_ms: 1389.959863
+  duration_ms: 1353.967744
   type: 'test'
   ...
 # fatal: path 'aprovacao-visual/demandas/INTEGRACAO-D4-D7.md' exists on disk, but not in 'a5df514'
@@ -103,6 +103,219 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # fatal: path 'aprovacao-visual/integracao/marcacao-entrega.py' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/integracao/sol-v15-demandas.patch' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/integracao/sol-v15-demandas.patch' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/LEIA-ME.md' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/LEIA-ME.md' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/LEIA-ME.md' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/SHA256SUMS' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/SHA256SUMS' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/SHA256SUMS' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ensaiar-sol-v15-ressalvas.sh' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/ressalvas-e7.test.mjs' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/reversao-v14.js' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/reversao-v14.js' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/reversao-v14.js' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat0.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat0.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat0.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat1.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat1.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/arvore-v14-compat1.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-reversao-sw.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-reversao-sw.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-reversao-sw.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v12.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v12.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v12.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v13.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v13.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d5-sondas-v13.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-anexos.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-aprovacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-aprovacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-aprovacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-captura.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-comparacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-correcoes.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-ditado.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-integracao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-integracao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-integracao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-mutacoes.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-mutacoes.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-mutacoes.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-sol.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-sol.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade-sol.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-produtividade.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-tela-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-tela-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/d6-tela-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-conta.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-conta.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-conta.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-integracao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-integracao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-integracao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-modos.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-modos.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-modos.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-paineis.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-paineis.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-paineis.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-parecer.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-parecer.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-parecer.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-preparacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-preparacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-preparacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-v14.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-v14.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-base/sol-v14.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-reversao-sw.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-reversao-sw.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-reversao-sw.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v12.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v12.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v12.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v13.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v13.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d5-sondas-v13.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-anexos.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-aprovacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-aprovacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-aprovacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-captura.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-comparacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-correcoes.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-ditado.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-integracao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-integracao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-integracao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-mutacoes.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-mutacoes.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-mutacoes.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-sol.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-sol.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade-sol.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-produtividade.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-tela-e2e.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-tela-e2e.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/d6-tela-e2e.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-conta.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-conta.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-conta.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-integracao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-integracao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-integracao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-modos.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-modos.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-modos.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-paineis.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-paineis.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-paineis.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-parecer.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-parecer.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-parecer.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-preparacao.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-preparacao.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-preparacao.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-v14.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-v14.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/bateria-v15c/sol-v14.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/contraprova-p04-base.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/contraprova-p04-base.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/contraprova-p04-base.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/d5-etapa7-v14r.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/d5-etapa7-v14r.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/d5-etapa7-v14r.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ensaio.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ensaio.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ensaio.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ressalvas-e7.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ressalvas-e7.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/ressalvas-e7.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat0.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat0.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat0.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat1.txt' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat1.txt' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/reverter-v14-compat1.txt' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/v14r-linhas.diff' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/v14r-linhas.diff' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/saidas/v14r-linhas.diff' exists on disk, but not in 'ca89a85'
+# fatal: path 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch' exists on disk, but not in 'a5df514'
+# fatal: path 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch' exists on disk, but not in 'fc5bddd'
+# fatal: path 'aprovacao-visual/ressalvas-e7/sol-v15-ressalvas-e7.patch' exists on disk, but not in 'ca89a85'
 # fatal: path 'aprovacao-visual/saidas/saida-demandas-e2e.txt' exists on disk, but not in 'a5df514'
 # fatal: path 'aprovacao-visual/saidas/saida-demandas-e2e.txt' exists on disk, but not in 'fc5bddd'
 # fatal: path 'aprovacao-visual/saidas/saida-demandas-nucleo.txt' exists on disk, but not in 'a5df514'
@@ -124,19 +337,19 @@ ok 7 - M-07 janela independente: abre o sistema isolado (noopener) sem mexer no 
 # Subtest: M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
 ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
   ---
-  duration_ms: 11749.302191
+  duration_ms: 14462.474481
   type: 'test'
   ...
 # Subtest: M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
 ok 9 - M-09 Galaxy Tab (toque), deitado e em pé: tocar em Ampliar, alvos de 44px, nada cortado
   ---
-  duration_ms: 3879.21299
+  duration_ms: 4078.947819
   type: 'test'
   ...
 # Subtest: M-10 desligar() devolve a tela como era, sem recarregar
 ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
   ---
-  duration_ms: 1677.601928
+  duration_ms: 1567.061273
   type: 'test'
   ...
 1..10
@@ -147,4 +360,4 @@ ok 10 - M-10 desligar() devolve a tela como era, sem recarregar
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 38077.633068
+# duration_ms 40870.333854

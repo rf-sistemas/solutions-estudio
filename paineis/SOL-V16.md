@@ -34,5 +34,21 @@ O que é: a etapa 8 do D6 (`claude/d6-etapa8-v15` @ca89a85) aplicada sobre o mai
   - Joana 15/15.
 - Saídas em `testes/v16/saidas/`.
 
+## Ressalvas da etapa 7 (D6 b0a0cf8, P-04 e R-01 do D5)
+- A pasta `aprovacao-visual/ressalvas-e7/` entra sem alteração. O patch do D6 (`sol-v15-ressalvas-e7.patch`) foi aplicado em 5 arquivos do D7:
+  - `index.html` e `paineis/previa.html`: o SHA-256 da prévia é zerado antes de recarregar, erro HTTP não vira prévia e resposta antiga é ignorada;
+  - `paineis/estudio-aprovacao.js`: aprovação sem prévia conferida não vale;
+  - `paineis/reverter.sh` e `paineis/REVERSAO.md`: compatibilidade de reversão R-01.
+- Ajustes do D7 no `reverter.sh`:
+  - a busca dos merges usa `--first-parent`;
+  - no alvo v14, a Joana (PR nº 13) sai antes da etapa 7.
+- O M-08 aceita b0a0cf8.
+- Testes:
+  - `ressalvas-e7.test.mjs` **10/10**, com a v14 revertida em laboratório a partir da v16 (V14R) e a v14 pura (V14);
+  - `reverter.sh v14` a partir da v16 em laboratório:
+    - sem a compatibilidade: = 96ee6e3 + tela de assinatura;
+    - com a compatibilidade: + 1 arquivo + 2 linhas.
+
 ## Reverter
-`git revert -m 1 <merge>`: volta à v15 com a Joana e a tela de assinatura.
+- `git revert -m 1 <merge>`: volta à v15 com a Joana e a tela de assinatura. No laboratório o resultado ficou idêntico ao main bcf76d9.
+- Até a v14: `bash paineis/reverter.sh v14 --executar`.
