@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia · Comunicação da Joana no Solutions Estúdio</title>
+<meta name="claude:search" content="Prévia funcional de um painel que monitora a comunicação com uma coordenadora virtual dentro de um estúdio de desenvolvimento. Mostra tempo de servidor e tempo de tela por mensagem, meta de 15 segundos, atrasos, falhas e mensagens sem resposta, com uma conversa simulada para testar cada situação. Visual azul-marinho com menu lateral.">
+<style>
+/* Moldura da prévia: topo, menu e conversa no visual da SOL. O Estúdio real NÃO é carregado e nada sai desta página. */
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{color-scheme:light;--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--cinza:#5a6b8c;--borda:#dbe3f2;--texto:#0f1b33}
+body{font:15px/1.45 "Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);height:100vh;height:100dvh;overflow:hidden}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #9dbbff;outline-offset:2px}
+.app{display:grid;grid-template:60px auto minmax(0,1fr)/230px minmax(0,1fr);height:100%}
+.top{grid-column:1/-1;background:linear-gradient(90deg,var(--noite),var(--marinho) 55%,var(--azul2));display:flex;align-items:center;gap:14px;padding:0 16px;color:#fff}
+.top b{font-size:19px;letter-spacing:3px}.top #local{font-weight:600;padding-left:14px;border-left:1px solid #ffffff55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .s{margin-left:auto;font-size:13px;background:#ffffff24;padding:6px 12px;border-radius:16px;white-space:nowrap}
+.sim{grid-column:1/-1;background:#fff8eb;border-bottom:1px solid #ffe0a8;color:#5c4100;padding:8px 16px;display:flex;gap:8px;align-items:center;overflow-x:auto;font-size:13.5px}
+.sim>*,.sim span>*{flex:none;white-space:nowrap}.sim button{min-height:44px;padding:6px 13px;border-radius:22px;background:#fff;border:1.5px solid #e9c987;font-weight:600}
+.sim button.at{background:#5c4100;color:#fff;border-color:#5c4100}.sim .sep{width:1px;height:28px;background:#e9c987}
+nav{background:#fff;border-right:1px solid var(--borda);padding:10px 8px;overflow:auto}
+nav h2{font-size:12.5px;color:var(--cinza);padding:10px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:14px;font-weight:600;min-height:44px}
+.item.at{background:#e4edff;color:var(--marinho)}.item svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.item .n{margin-left:auto;background:#e8590c;color:#fff;border-radius:10px;font-size:12px;padding:2px 8px}
+#conteudo{overflow:hidden;height:100%}
+.vista{padding:12px;height:100%;overflow:auto}.vista iframe{height:100%!important;min-height:0!important}
+.conversa{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;max-width:900px;margin:0 auto}
+#msgs{overflow:auto;padding:18px}#fio{display:flex;flex-direction:column;gap:12px}
+.m{max-width:78%;padding:11px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 5px rgba(10,40,100,.08)}
+.m.c{align-self:flex-end;background:#0d3f9e;color:#fff}.m .q{font-size:12px;font-weight:700;color:#9a3412;margin-bottom:3px}.m.joana{background:#fff7ed;border:1px solid #fed7aa;align-self:flex-start}
+.comp{display:flex;gap:10px;padding:12px 18px 18px}.comp textarea{flex:1;border:2px solid var(--borda);border-radius:12px;padding:11px 12px;font-size:16px;resize:none;height:52px;background:#fff}
+.comp button{min-width:92px;border-radius:12px;background:var(--azul);color:#fff;font-weight:700}
+@media (max-width:900px){.app{grid-template:56px auto auto minmax(0,1fr)/minmax(0,1fr)}nav{border:0;border-bottom:1px solid var(--borda);display:flex;gap:6px;padding:6px 10px;overflow-x:auto}nav h2{display:none}nav div{display:flex;gap:6px}.item{width:auto;white-space:nowrap}.top b{font-size:15px;letter-spacing:2px}.top #local{display:none}.vista{padding:6px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><b>SOLUTIONS</b><span id="local"></span><span class="s">Prévia D6 · só leitura</span></header>
+  <div class="sim"><b>Dados</b><button data-fonte="sim">Simulação</button><button data-fonte="real" id="btReal" hidden>Reais (só horários)</button><span class="sep"></span><span id="enviarSim" style="display:contents"><b>Enviar mensagem e simular:</b></span></div>
+  <nav aria-label="Menu"><h2>Projetos</h2><div id="listaProj"></div><h2>Gestão</h2><div id="menuGestao"></div></nav>
+  <main id="conteudo"></main>
+</div>
+<script src="comunicacao-core.js"></script>
+<script src="instantaneo-real.js"></script>
+<script>
+/* Estúdio de mentira: mesmos nomes que a ponte usa na SOL (E, MENU, VISTAS, ir, demo, sessao, rest, fetch). Rota do D4, função do D1 e respostas são SIMULADAS aqui. */
+const $ = (id) => document.getElementById(id), CONFIG = { url: "https://simulado.invalid", anon: "simulado" }, FUNC = "https://simulado.invalid/functions/v1";
+let demo = false, sessao = { access_token: "simulado", user: { id: "previa" } };
+const E = { vista: "conversa", projetos: [{ id: "teste", nome: "Projeto de teste" }], projeto: null, cont: {} }; E.projeto = E.projetos[0];
+const I = { conversas: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>' }, MENU = [["conversas", "Conversas"]], VISTAS = {};
+const joanaAqui = () => true;
+let FONTE = "sim", BANCO = [], SEQ = 100, medidasPrevia = [], rotaFora = 0;
+const iso = (t) => new Date(t).toISOString();
+const CENARIOS = [["rapida", "Resposta rápida"], ["servidor", "Servidor lento (18 s)"], ["tela", "Tela lenta (17 s)"], ["falha", "Falha"], ["sem", "Sem resposta"], ["naoaparece", "Não aparece"], ["rota", "Rota fora do ar (20 s)"]];
+
+function bolha(de, texto, id) { const d = document.createElement("div"); d.className = "m " + (de === "eu" ? "c" : "joana"); d.innerHTML = de === "eu" ? '<div class="corpo"></div>' : '<div class="q">JOANA · COORDENAÇÃO</div><div class="corpo"></div>'; d.querySelector(".corpo").textContent = texto; if (id) d.dataset.joanaId = id; $("fio")?.appendChild(d); if ($("msgs")) $("msgs").scrollTop = 1e9; return d; }
+function desenharConversa() {
+  $("conteudo").innerHTML = '<div class="conversa"><div id="msgs"><div id="fio"></div></div><div class="comp"><textarea id="txt" aria-label="Mensagem para a Joana" placeholder="Escreva para a Joana"></textarea><button id="btEnv">Enviar</button></div></div>';
+  if (FONTE === "real") { bolha("joana", "Com os dados reais, esta prévia mostra só horários; o texto das conversas não foi copiado. Abra “Comunicação da Joana” no menu."); $("txt").disabled = $("btEnv").disabled = true; return; }
+  for (const e of BANCO) { if (e.antigo || e.oculta) continue; bolha(e.autor === "joana" ? "joana" : "eu", e.texto, e.autor === "joana" ? e.protocolo + "#" + e.seq : null); }
+  $("btEnv").onclick = () => enviar("rapida");
+}
+function desenharMenu() {
+  const bt = (k, t, at, ic, n) => `<button class="item ${at ? "at" : ""}" data-v="${k}">${ic ? `<svg viewBox="0 0 24 24">${ic}</svg>` : ""}<span>${t}</span>${n ? `<span class="n">${n}</span>` : ""}</button>`;
+  $("listaProj").innerHTML = bt("conversa", "Projeto de teste", E.vista === "conversa", I.conversas);
+  $("menuGestao").innerHTML = MENU.filter((m) => VISTAS[m[0]]).map(([k, t]) => bt(k, t, E.vista === k, I[k], (E.cont || {})[k])).join("");
+  document.querySelectorAll("nav [data-v]").forEach((b) => (b.onclick = () => ir(b.dataset.v)));
+}
+async function ir(v) { E.vista = v; desenharMenu(); $("local").textContent = v === "conversa" ? "Projeto de teste" : (MENU.find((m) => m[0] === v) || [])[1]; if (v === "conversa") return desenharConversa(); $("conteudo").innerHTML = '<section class="vista"></section>'; await VISTAS[v]($("conteudo").firstElementChild); }
+
+/* rota do D4 e função do D1, simuladas */
+const doBanco = () => (FONTE === "real" ? window.COMUNICACAO_REAL.eventos : BANCO);
+const fetchReal = window.fetch.bind(window);
+window.fetch = async (url, o) => {
+  const u = new URL(url, location.href); if (!u.pathname.includes("/estudio/v1/pedidos")) return fetchReal(url, o);
+  if (Date.now() < rotaFora) throw new TypeError("simulado: rota fora do ar");
+  const prot = (u.pathname.split("/pedidos/")[1] || ""), ev = doBanco().filter((e) => Date.parse(e.em) <= Date.now()); let j;
+  if (prot) j = { eventos: ev.filter((e) => e.protocolo === prot && e.seq > Number(u.searchParams.get("desde") || 0)) };
+  else { const m = new Map(); for (const e of ev) if (!m.has(e.protocolo)) m.set(e.protocolo, { protocolo: e.protocolo, projeto: "teste", criado_em: e.em }); j = { pedidos: [...m.values()] }; }
+  return new Response(JSON.stringify(j), { status: 200, headers: { "Content-Type": "application/json" } });
+};
+async function rest() { return FONTE === "real" ? { ...window.COMUNICACAO_REAL.servidor, agora: iso(Date.now()) } : { formato: "COMUNICACAO-SERVIDOR/1", agora: iso(Date.now()), mensagens: BANCO.filter((e) => e.autor === "solicitante").map((e) => ({ protocolo: e.protocolo, seq: e.seq, ...(e.srv || {}) })) }; }
+window.EstudioJoanaRapida = { medidas: () => (FONTE === "real" ? [] : medidasPrevia) };
+
+/* envio simulado */
+let protocolo = null, conta = 0;
+const hex = () => Array.from({ length: 8 }, () => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[(Math.random() * 32) | 0]).join("");
+const novoProt = (t) => "DEM-" + iso(t).slice(0, 10).replace(/-/g, "") + "-" + hex();
+function registrar(o) { const e = { seq: ++SEQ, ...o }; BANCO.push(e); return e; }
+async function enviar(cen) {
+  if (FONTE === "real") trocarFonte("sim"); if (E.vista !== "conversa") await ir("conversa");
+  const t0 = performance.now(), toque = Date.now(), nome = CENARIOS.find((c) => c[0] === cen)[1], digitado = $("txt").value.trim(); $("txt").value = "";
+  ComunicacaoNoEstudio.vigiarEnvio();
+  if (cen === "rota") { rotaFora = Date.now() + 20000; bolha("eu", digitado || "Mensagem de teste durante a queda da rota"); return; }
+  const texto = digitado || `Mensagem de teste ${++conta} · ${nome.toLowerCase()}`; bolha("eu", texto);
+  await new Promise((ok) => setTimeout(ok, 250)); if (cen !== "rapida" || !protocolo) protocolo = novoProt(Date.now());
+  const p = protocolo, m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(Date.now()), texto, srv: { tentativas: 1 } }), registro_ms = performance.now() - t0;
+  if (cen === "sem") return;
+  if (cen === "falha") { setTimeout(() => { m.srv.falha = "o modelo recusou (429)"; m.srv.tentativas = 3; }, 2500); return; }
+  const srv = cen === "servidor" ? 18000 : 1700, atraso = cen === "tela" ? 15300 : 120;
+  setTimeout(() => {
+    const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(Date.now()), texto: "Resposta simulada pela prévia, sem a Joana real.", oculta: true });
+    Object.assign(m.srv, { resposta_seq: r.seq, espera_ms: 240, modelo_ms: srv - 420 });
+    if (cen === "naoaparece") return;
+    setTimeout(() => {
+      r.oculta = false; if (E.vista === "conversa" && FONTE === "sim") bolha("joana", r.texto, p + "#" + r.seq);
+      const md = { protocolo: p, toque_em: iso(toque), registro_ms, resposta_visivel_ms: performance.now() - t0, resposta_em: iso(Date.now()), seq_mensagem: m.seq, seq_resposta: r.seq, via: "realtime" };
+      medidasPrevia.push(md); document.dispatchEvent(new CustomEvent("estudio:joana-medida", { detail: md }));
+    }, atraso);
+  }, srv);
+}
+/* histórico fictício para o painel abrir em uso */
+(function semear() {
+  const A = Date.now(), ex = [[42, 1500, 650], [38, 1900, 800], [35, 1400, null], [31, 21000, 900], [27, 1600, 17200], [24, 2300, 700], [20, null, null], [19.6, 1500, 600], [15, 1700, 900], [11, 1300, 550], [8, 2600, 1100]]; let p = novoProt(A - 42 * 60e3);
+  ex.forEach(([min, s, t], i) => { const em = A - min * 60e3; if (i === 6) p = novoProt(em);
+    const m = registrar({ protocolo: p, tipo: "mensagem_solicitante", autor: "solicitante", em: iso(em), antigo: true, texto: "", srv: { tentativas: 1 } }); if (s === null) return;
+    const r = registrar({ protocolo: p, tipo: "resposta_joana", autor: "joana", em: iso(em + s), antigo: true, texto: "" }); Object.assign(m.srv, { resposta_seq: r.seq, espera_ms: 230, modelo_ms: s - 400 });
+    if (t !== null) medidasPrevia.push({ protocolo: p, toque_em: iso(em - 210), registro_ms: 380, resposta_visivel_ms: s + t, resposta_em: iso(em + s + t), seq_mensagem: m.seq, seq_resposta: r.seq }); });
+})();
+function trocarFonte(f) { FONTE = f; document.querySelectorAll("[data-fonte]").forEach((b) => b.classList.toggle("at", b.dataset.fonte === f)); sessao.user.id = "previa-" + f; try { localStorage.removeItem("sol-d6-comunicacao-v1:previa-" + f); localStorage.setItem("sol-d6-comunicacao-periodo", f === "real" ? "2592000000" : "3600000"); } catch (_) {} if (window.ComunicacaoNoEstudio) { ComunicacaoNoEstudio.reiniciar(); ir("comunicacao"); } }
+$("enviarSim").insertAdjacentHTML("beforeend", CENARIOS.map(([k, t]) => `<button data-c="${k}">${t}</button>`).join(""));
+document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => enviar(b.dataset.c)));
+if (window.COMUNICACAO_REAL) { $("btReal").hidden = false; $("btReal").textContent = "Reais de " + window.COMUNICACAO_REAL.lido + " (só horários)"; }
+document.querySelectorAll("[data-fonte]").forEach((b) => (b.onclick = () => trocarFonte(b.dataset.fonte)));
+</script>
+<!-- a ponte é a MESMA da entrega; só o limite de "sem resposta" é menor na prévia (40 s em vez de 120 s), para dar tempo de ver -->
+<script src="comunicacao-no-estudio.js" data-comunicacao="index.html" data-servidor="rpc/joana_comunicacao" data-sem-resposta="40"></script>
+<script>desenharMenu(); trocarFonte("sim");</script>
+</body>
+</html>
