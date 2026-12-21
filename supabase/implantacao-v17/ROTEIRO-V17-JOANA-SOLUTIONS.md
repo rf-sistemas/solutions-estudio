@@ -19,7 +19,7 @@ Não aplicar o R-A do D1 (`371f292`): o canal é o do D4.
 | 0a | ★ Renato | tirar o C-4 do roteiro do D4 neste teste (resposta **pelo MCP**) | decisão registrada |
 | 1 | ★ Renato + D4 | passos 0–4 do D4: conferência, guarda do Motor, SQL `estudio_joana/4`, D7 publica a tela de assinatura, bucket privado `estudio-joana`, projeto `teste`, cadastro assinado do Renato | fumaças A e B do D4 |
 | 2 | ★ Renato | `supabase/pts_hml_v17_avisos.sql` | `has_function_privilege`: só service_role executa `pts_central_avisos` |
-| 3 | D1 | `bash conferir-v17.sh SHA256SUMS-V17 c60dbb3b0dc63fb3030ab9c51a75f5159fed7b5c` **antes** de publicar | 16/16 |
+| 3 | D1 | `bash conferir-v17.sh SHA256SUMS-V17 916b55facd3a19de0a9e8828d993780d8db20876` **antes** de publicar | 16/16 |
 | 4 | ★ Renato | publicar `mcp-estudio` com o conteúdo de `mcp-estudio-wrapper-v17.ts` (mesmas configurações da v16) | saúde 200; sem login 401; `tools/list` = **39**, com as 6 novas |
 | 5 | ★ Renato / Joana | reconectar o conector da Joana (lista nova); `mcp_acessos` ativo para ela | uma chamada a `estudio_caixa` no `mcp_log` |
 | 6 | ★ Renato + D8 | publicar a função `estudio-joana` (wrapper do D8 no commit conferido) | `GET /estudio/v1/pedidos` do Renato 200; outro login 403 |
