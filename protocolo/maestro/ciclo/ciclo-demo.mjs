@@ -1,12 +1,13 @@
 // Maestro fase 3 · demonstração do ciclo completo de uma demanda (D1, 21/12/2026). SÓ CÁLCULO, nada acionado nem gravado.
 // demanda → sugestão (Maestro) → execução do D1 com ENTREGA → reconhecimento → auditoria do D3 (CORRIGIR) → correção com nova
 // ENTREGA → 2ª auditoria (APROVADO, independente) → decisão do Renato → demanda ENCERRADA.
-// Commits das entregas são REAIS (rf-sistemas/solutions-estudio: 31e9626 = fase 1, e22bd68 = fase 2, este descende daquele).
-// Simulado (marcado SIMULADO): ordens, sessões, canais, o arquivo do parecer do D3, a autenticidade Ed25519 e a decisão do Renato.
+// Desde o parecer D3 sobre 63a50e3 (FS-5), a entrega tem de estar no ramo entrega/<código da ordem> e ser a ponta dele; como as ordens
+// do demo são fictícias, os commits e as pontas também são (SIMULADO). Simulado também: ordens, sessões, canais, arquivo do parecer,
+// autenticidade Ed25519, porta de autoria e a decisão do Renato (com a linha da PTS que a prova, FS-9).
 // Uso: REGISTRO=<dir registro-agentes D7 da249c4> node ciclo-demo.mjs [saida.md]
 import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
 import { conferirConclusao, linhaEntrega } from "./entrega.mjs";
-import { situacaoDaDemanda, encerrar } from "./ciclo.mjs";
+import { situacaoDaDemanda, encerrar, proximoPassoConferido, verificarDecisaoPTS } from "./ciclo.mjs";
 import { salvarEstado, carregarEstado } from "./estado.mjs";
 import { estadoDosAgentes } from "../sugestoes/sugestoes.mjs";
 import { distribuir } from "../distribuicao/distribuicao.mjs";
@@ -20,7 +21,7 @@ const escopo = JSON.parse(fs.readFileSync(path.join(REG, "registro-agentes/escop
 export const dep = { avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerAuditar, lerParecerVinculado, conferirConclusao, proximoPasso, distribuir };
 
 export const TAREFA = "TSK-20261221-CICLO1", D1 = "dev1-claude", D3 = "desenvolvedor-3";
-export const COMMIT_1 = "31e9626a8de5f0bfc85fff0bab2b8885f0b00425", COMMIT_2 = "e22bd687780451919f0b9817fd42856359318283";
+export const COMMIT_1 = "c1".repeat(20), COMMIT_2 = "c2".repeat(20);   // SIMULADOS
 const H = (h) => new Date(Date.UTC(2026, 11, 21, 6, 0, 0) + h * 3600e3).toISOString();
 const PARECER_SHA = "a".repeat(40), PARECER_256 = "b".repeat(64);   // SIMULADO: arquivo do parecer do D3
 const devs = [{ id: D1, apelido: "D1" }, { id: D3, apelido: "D3" }];
@@ -39,15 +40,18 @@ const fontes = (h) => ({ desenvolvedores: devs, especialidades: esp, registro, p
   lido_em: { painel: H(h), janela: H(h), tarefas: H(h), decisoes: H(h) } });
 const autoria = { [COMMIT_1]: { verificado: true, d3: false, commits: [COMMIT_1] }, [COMMIT_2]: { verificado: true, d3: false, commits: [COMMIT_2] } };   // SIMULADO: porta V-6 do D4
 const autenticidade = {};   // SIMULADO: registro válido do canal direto Ed25519 (V-5)
-const opc = () => ({ autoria, autenticidade });
+const pontas = { "rf-sistemas/solutions-estudio": {} };   // SIMULADO: o que o ls-remote mostraria (E-7)
+const opc = () => ({ autoria, autenticidade, escopo, pontas });
+export const LINHAS_PTS = [];   // SIMULADO: pts_hml.decisoes (a linha entra quando o Renato decide)
+dep.verificarDecisao = verificarDecisaoPTS(LINHAS_PTS);
 
 export const rodadas = [];
-const passo = (h) => dep.proximoPasso(painel(), TAREFA, new Date(H(h)), opc());
+const passo = (h) => proximoPassoConferido(painel(), TAREFA, new Date(H(h)), opc(), dep);   // FS-6: passo do D4 + conferência da entrega
 const estados = (h) => Object.fromEntries(estadoDosAgentes(fontes(h), dep, new Date(H(h))).map((a) => [a.dev, a.estado]));
 // O MAESTRO em cada passo: o estado da rodada anterior é salvo em texto (JSON + sha256) e recarregado (DS-A5); só demandas novas entram
 export let estadoSalvo = null; export const maestroLog = [];
 const maestro = (h, conclusoes = [], decisoes = []) => {
-  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, escopo, lido_em: H(h),
+  const r = distribuir({ desenvolvedores: devs, especialidades: esp, registro, painel: painel(), janela: { [D1]: true, [D3]: true }, escopo, pontas, lido_em: H(h),
     estado: estadoSalvo ? carregarEstado(estadoSalvo) : null, demandas: estadoSalvo ? [] : [DEMANDA], conclusoes, decisoes }, dep, new Date(H(h)));
   estadoSalvo = salvarEstado(r.estado);
   const sit = Object.fromEntries(r.estado.demandas.map((d) => [d.id, d.situacao]));
@@ -64,7 +68,8 @@ registrar(0, "demanda nova", { sugestoes: r0.sugestoes.map((s) => `${s.apelido}:
 const A = emitir(D1, "executar", `[finalidade: execucao] ${DEMANDA.titulo}`, 1);
 maestro(1.1); registrar(1.1, `Joana emitiu ${A.codigo} ao D1; D1 recebeu`);
 // 2 · D1 conclui com a linha ENTREGA (commit real) → Maestro reconhece e abre a auditoria; o D4 manda encaminhar ao D3
-const det1 = `Entrega da fase 1. Testes 15/15.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "claude/d1-maestro-distribuicao", commit: COMMIT_1 })}`;
+pontas["rf-sistemas/solutions-estudio"]["entrega/" + A.codigo.toLowerCase()] = COMMIT_1;
+const det1 = `Entrega da fase 1. Testes 15/15.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "entrega/" + A.codigo.toLowerCase(), commit: COMMIT_1 })}`;
 concluir(A, det1, 2);
 const rec1 = maestro(2, [conc(A)]);
 const p2 = registrar(2, `D1 concluiu ${A.codigo} com ENTREGA`, { reconhecimento: conferirConclusao(det1, dep, { escopo }), andamento: rec1.andamento, sugestoes: rec1.sugestoes.map((s) => `${s.apelido}: ${s.demanda}`) });
@@ -77,7 +82,8 @@ autenticidade[B.codigo] = { autenticado: true };
 maestro(4, [conc(B)]); const p4 = registrar(4, `D3 concluiu ${B.codigo}: CORRIGIR`);
 // 5 · correção do D1 com NOVA entrega (commit real, descendente)
 const C = emitir(D1, "executar", textoDaOrdem(p4, "corrigir R-1"), 5);
-const det2 = `Correção R-1 feita.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "claude/d1-maestro-sugestoes", commit: COMMIT_2 })}`;
+pontas["rf-sistemas/solutions-estudio"]["entrega/" + C.codigo.toLowerCase()] = COMMIT_2;
+const det2 = `Correção R-1 feita.\n${linhaEntrega({ repo: "rf-sistemas/solutions-estudio", ramo: "entrega/" + C.codigo.toLowerCase(), commit: COMMIT_2 })}`;
 concluir(C, det2, 6);
 maestro(6, [conc(C)]); const p6 = registrar(6, `D1 concluiu a correção ${C.codigo} com nova ENTREGA`, { reconhecimento: conferirConclusao(det2, dep, { escopo }) });
 // 7 · 2ª auditoria: APROVADO (aprovação independente)
@@ -88,7 +94,8 @@ maestro(8, [conc(D)]); const p8 = registrar(8, `D3 concluiu ${D.codigo}: APROVAD
 // 9 · antes da decisão do Renato: não encerra
 export const antes = encerrar(DEMANDA, p8, [], dep, painel());
 // 10 · decisão do Renato (SIMULADA) sobre a MESMA referência e o MESMO commit → encerrada
-export const decisao = { demanda: DEMANDA.id, referencia: D.codigo, commit: COMMIT_2, resultado: "aprovar", por: "renato", em: H(9) };
+LINHAS_PTS.push({ id: 101, tarefa: TAREFA, motivo: "aprovacao", por: "renato.couto", decisao: "aprovada", decidido_em: H(9) });   // SIMULADO
+export const decisao = { demanda: DEMANDA.id, referencia: D.codigo, commit: COMMIT_2, resultado: "aprovar", por: "renato", em: H(9), prova: { tipo: "pts_decisao", id: 101 } };
 export const final = encerrar(DEMANDA, passo(9), [decisao], dep, painel());
 maestro(9, [], [decisao]);
 rodadas.push({ h: H(9), titulo: "decisão do Renato (SIMULADA)", etapa: "encerramento", acao: final.encerrada ? "encerrada" : "não encerrada", motivo: final.motivo, demanda: final.situacao, agentes: estados(9), maestro: maestroLog.at(-1) });
@@ -99,7 +106,7 @@ export const ORD = { A, B, C, D }, painelFinal = painel();
 
 if (process.argv[2]) {
   const md = ["# Maestro · ciclo completo de uma demanda (demonstração)", "",
-    "Só cálculo. Commits das entregas **reais** (`31e9626`, `e22bd68` em rf-sistemas/solutions-estudio). **Simulados:** ordens, sessões, canais, arquivo do parecer, autenticidade Ed25519, porta de autoria e decisão do Renato.", "",
+    "Só cálculo. **Simulados:** ordens, commits e pontas dos ramos `entrega/<código>` (exigidos desde o FS-5), sessões, canais, arquivo do parecer, autenticidade Ed25519, porta de autoria e a decisão do Renato com a linha da PTS que a prova (FS-9).", "",
     "| Hora (UTC) | Evento | Passo do D4 | Ação | Demanda (D4) | Demanda (Maestro) | Sugestão do Maestro | D1 | D3 |", "|---|---|---|---|---|---|---|---|---|"];
   for (const r of rodadas) md.push(`| ${r.h.slice(11, 16)} | ${r.titulo} | ${r.etapa} | ${r.acao} | ${r.demanda} | ${r.maestro?.demanda ?? "—"} | ${r.maestro?.sugestoes.join(", ") || "—"} | ${r.agentes.D1} | ${r.agentes.D3} |`);
   md.push("", "## Detalhes", "");

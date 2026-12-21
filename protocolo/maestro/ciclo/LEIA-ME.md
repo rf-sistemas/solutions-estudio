@@ -2,6 +2,20 @@
 
 **Situação:** desenvolvido e testado. Nada foi implantado ou acionado, o HML não foi alterado e não houve despesas. A v18 e a comunicação automática (v0.2) não foram tocadas.
 
+## 00. Parecer do D3 sobre 63a50e3 — FS-5 a FS-9 (21/12, tarde)
+
+FS-1 a FS-4 e FS-10 já estavam resolvidos no `82592d5`: a Joana rodou os 10 testes, 10/10. Ficaram FS-5 a FS-9:
+
+| Id | Correção |
+|---|---|
+| FS-5 | E-4 aceita só repositório de classe `execucao`; E-6 exige o ramo da própria ordem (`entrega/<código>`); E-7 exige que o commit seja a ponta do ramo quando há evidência do git. A trava SQL acompanha E-4 e E-6, com paridade no PG16 |
+| FS-6 | sem mexer no arquivo do D4: `proximoPassoConferido` segura o passo do D4 quando a entrega está fora do padrão. Na origem: `PROPOSTA-D4-V1b.diff`, que é decisão do D4 |
+| FS-7 | `auditadas-fora.json`: VJFB9R só é aceita com o parecer D3 existente e não vira ENTREGA (o D4 não reaudita); MRRZGC fica recusada até informarem o parecer |
+| FS-8 | a conciliação usa a última citação "commit X" e exige a ponta do ramo (contido não basta). As 14 reais continuam conciliadas |
+| FS-9 | encerramento, decisões do Maestro e aceite das conciliações exigem prova verificável. Para o piloto, a prova é a linha da PTS decidida por `renato.couto` |
+
+Provas: ciclo 12/12 (com CT-11 e CT-12), correções 10/10, fases 1 e 2 15/15 e 12/12. Contraprova FS: 20/20 (`saida-mutacoes-fs.txt`). Caminho do piloto: `PILOTO.md`. PR da regra: #16.
+
 ## 0. Parecer do D3 sobre 31e9626 — confronto e correções (21/12, tarde)
 
 Os achados chegaram pela Joana. Cada um foi conferido contra o código da fase 3 (`63a50e3`). Onde o próprio Maestro (`distribuir`) não cobria, a correção foi feita nele, não só no demo.

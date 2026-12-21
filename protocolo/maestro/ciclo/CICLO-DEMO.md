@@ -1,6 +1,6 @@
 # Maestro · ciclo completo de uma demanda (demonstração)
 
-Só cálculo. Commits das entregas **reais** (`31e9626`, `e22bd68` em rf-sistemas/solutions-estudio). **Simulados:** ordens, sessões, canais, arquivo do parecer, autenticidade Ed25519, porta de autoria e decisão do Renato.
+Só cálculo. **Simulados:** ordens, commits e pontas dos ramos `entrega/<código>` (exigidos desde o FS-5), sessões, canais, arquivo do parecer, autenticidade Ed25519, porta de autoria e a decisão do Renato com a linha da PTS que a prova (FS-9).
 
 | Hora (UTC) | Evento | Passo do D4 | Ação | Demanda (D4) | Demanda (Maestro) | Sugestão do Maestro | D1 | D3 |
 |---|---|---|---|---|---|---|---|---|
@@ -20,12 +20,12 @@ Só cálculo. Commits das entregas **reais** (`31e9626`, `e22bd68` em rf-sistema
 - **Joana emitiu ORD-20261221-CICLO001 ao D1; D1 recebeu** — D1 com a ordem ORD-20261221-CICLO001 (em_andamento)
 - **D1 concluiu ORD-20261221-CICLO001 com ENTREGA** — D1 concluiu ORD-20261221-CICLO001: encaminhar ao D3 (rodada 1)
   - sugestões do Maestro: D3: DM-CICLO-AUD1
-  - reconhecimento da ENTREGA: ok → rf-sistemas/solutions-estudio@31e9626 (claude/d1-maestro-distribuicao)
-  - andamento: DM-CICLO entregue · DM-CICLO-AUD1 aberta (entrega 31e9626 de D1 precisa de auditoria independente (rodada 1))
+  - reconhecimento da ENTREGA: E-6 sem o código da ordem para conferir o ramo
+  - andamento: DM-CICLO entregue · DM-CICLO-AUD1 aberta (entrega c1c1c1c de D1 precisa de auditoria independente (rodada 1))
 - **Joana emitiu ORD-20261221-CICLO002 ao D3 (rodada 1); D3 recebeu** — D3 com a ordem ORD-20261221-CICLO002 (em_andamento)
 - **D3 concluiu ORD-20261221-CICLO002: CORRIGIR** — D3 pediu correção em ORD-20261221-CICLO002: devolver ao D1
 - **D1 concluiu a correção ORD-20261221-CICLO003 com nova ENTREGA** — D1 concluiu ORD-20261221-CICLO003: encaminhar ao D3 (rodada 2)
-  - reconhecimento da ENTREGA: ok → rf-sistemas/solutions-estudio@e22bd68 (claude/d1-maestro-sugestoes)
+  - reconhecimento da ENTREGA: E-6 sem o código da ordem para conferir o ramo
 - **D3 concluiu ORD-20261221-CICLO004: APROVADO** — D3 aprovou em ORD-20261221-CICLO004: a decisão final é do Renato
 - **decisão do Renato (SIMULADA)** — aprovada pelo D3 em ORD-20261221-CICLO004 e pelo Renato em 2026-12-21T15:00:00.000Z
 

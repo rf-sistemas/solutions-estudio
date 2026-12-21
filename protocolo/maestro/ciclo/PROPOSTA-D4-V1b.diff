@@ -1,0 +1,18 @@
+diff --git a/autonomia-d4/coordenacao/proximo-passo.mjs b/autonomia-d4/coordenacao/proximo-passo.mjs
+index 8e4acbc..7a22393 100644
+--- a/autonomia-d4/coordenacao/proximo-passo.mjs
++++ b/autonomia-d4/coordenacao/proximo-passo.mjs
+@@ -104,6 +104,13 @@ export function proximoPasso(painel, tarefa, agora = new Date(), opc = {}) {
+     if (n > max) return res("limite", n, "pedir_decisao", `já foram ${max} rodadas de auditoria: levar ao Renato`, { referencia: o.codigo });
+     const ent = lerEntrega(conclusao(o)?.detalhe);   // V-1
+     if (!ent) return res("entrega-sem-vinculo", n, "pedir_decisao", `a conclusão de ${o.codigo} não traz a linha "ENTREGA: repo=<dono/nome> ramo=<ramo> commit=<sha40>" (V-1): não há o que auditar com vínculo`, { referencia: o.codigo });
++    // V-1b (proposta D1, FS-6 do parecer D3 sobre 63a50e3): com opc.conferirConclusao (protocolo/maestro/ciclo/entrega.mjs) a linha
++    // também passa por E-2..E-7 (uma só entrega, repositório de execução do escopo, ramo da própria ordem, ponta do ramo). Sem a opção,
++    // o comportamento é o de hoje.
++    if (opc.conferirConclusao) {
++      const cf = opc.conferirConclusao(conclusao(o)?.detalhe, { lerEntrega }, { escopo: opc.escopo, ordem: o.codigo, pontas: opc.pontas });
++      if (!cf.ok) return res("entrega-fora-do-padrao", n, "pedir_decisao", `a entrega de ${o.codigo} não passa no padrão ENTREGA (${cf.erros.join("; ")}) (V-1b)`, { referencia: o.codigo });
++    }
+     const au = opc.autoria?.[ent.commit];             // V-6
+     if (!au) return res("conferir-autoria", n, "conferir", `conferir a autoria dos commits de ${ent.repo}@${ent.commit.slice(0, 7)} antes de encaminhar ao D3 (V-6)`, { referencia: o.codigo, conferir: { tipo: "autoria", entrega: ent } });
+     if (!au.verificado) return res("autoria-nao-verificada", n, "pedir_decisao", `não foi possível verificar a autoria de ${ent.commit.slice(0, 7)}: ${au.motivo || "sem detalhe"} (V-6)`, { referencia: o.codigo });

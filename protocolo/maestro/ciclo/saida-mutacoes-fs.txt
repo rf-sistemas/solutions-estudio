@@ -1,0 +1,21 @@
+# contraprova FS-5..FS-9 (parecer D3 sobre 63a50e3): cada correção desligada; a linha precisa listar ao menos um teste que falhou
+== FS-5 E-4 aceita repositório que não é de execução: CT-10 CT-2 CT-4 
+== FS-5 E-6 aceita sem o código da ordem: CT-2 
+== FS-5 E-6 aceita ramo de outra ordem: CT-10 CT-11 CT-2 CT-4 
+== FS-5 E-7 aceita commit que não é a ponta: CT-2 
+== FS-5 E-7 aceita ramo inexistente: CT-2 
+== FS-5 SQL sem a classe (paridade): CT-10 
+== FS-5 SQL sem E-6 (paridade): CT-10 
+== FS-5 Maestro não passa a ordem (E-6 desligado): CT-4 
+== FS-6 segue o passo do D4 mesmo fora do padrão: CT-11 
+== FS-8 volta à 1ª citação: CT-9 
+== FS-8 aceita commit só contido: CT-9 
+== FS-7 aceite de auditada fora vira ENTREGA: CT-8 
+== FS-7 aceita sem o parecer existente: CT-8 
+== FS-9 aceite sem prova: CT-8 
+== FS-9 encerrar sem prova: CT-6 
+== FS-9 prova de quem não é o Renato: CT-6 
+== FS-9 prova de outra tarefa: CT-6 
+== FS-9 prova anterior à aprovação do D3: CT-6 
+== FS-9 prova de outro motivo: CT-6 
+== FS-9 Maestro encerra sem prova: DS-A4 

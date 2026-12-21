@@ -1,0 +1,6 @@
+{
+ "_leia": "FS-7 (parecer D3 sobre 63a50e3): entregas conciliadas que JÁ foram auditadas fora da Central. O aceite delas precisa anexar exatamente este parecer; elas não viram 'ENTREGA:' na visão, para o D4 não emitir nova auditoria. parecer null = ainda não localizado: o aceite fica recusado até a Joana/D3 informar.",
+ "ORD-20261218-802LWDAQ": { "tarefa": "TSK-20261217-VJFB9R", "commit": "ef7ae54ed6e31011bcab3d4e22fd86412f0cdbd9",
+   "parecer": "rf-sistemas/solutions-tests@b0331940757e59d4fd77b8e58b5e11c9840f084b/homologacao/od016/piloto-sol-ef7ae54/PARECER-D3-PILOTO-SOL-ef7ae54.md" },
+ "ORD-20261218-H0ATTCKD": { "tarefa": "TSK-20261217-MRRZGC", "commit": "91917a0694eaad141f5ca8765f81b418479d7c8e", "parecer": null }
+}

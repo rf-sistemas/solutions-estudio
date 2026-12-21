@@ -124,7 +124,7 @@ export function distribuir(rt, dep, agora = new Date()) {
     if (!dm) continue;
     processadas[k] = rodada;
     if (dm.tipo === "executar") {
-      const conf = dep.conferirConclusao ? dep.conferirConclusao(c.detalhe, dep, { escopo: rt.escopo })
+      const conf = dep.conferirConclusao ? dep.conferirConclusao(c.detalhe, dep, { escopo: rt.escopo, ordem: c.ordem, pontas: rt.pontas })
         : ((e) => ({ ok: !!e, entrega: e, erros: e ? [] : ["sem a linha ENTREGA"] }))(dep.lerEntrega(c.detalhe));
       if (!conf.ok) { emDecisao(dm, `conclusão de ${apelido(c.para)} fora do padrão ENTREGA (${conf.erros.join("; ")})`, "conclusao_sem_entrega", c.para); continue; }
       const ent = conf.entrega, origem = dm.origem ? demandas.find((x) => x.id === dm.origem) : dm;
@@ -148,7 +148,7 @@ export function distribuir(rt, dep, agora = new Date()) {
       if (!origem) { dm.situacao = p.veredito === "APROVADO" ? "encerrada" : "em_decisao"; continue; }   // auditoria avulsa
       origem.auditores = [...new Set([...lista(origem.auditores), c.para])];
       if (p.veredito === "APROVADO") {
-        origem.situacao = "aprovada_pelo_auditor"; origem.aprovacao = { ordem: p.ordem, commit: p.commit, por: c.para, auditoria: dm.id };
+        origem.situacao = "aprovada_pelo_auditor"; origem.aprovacao = { ordem: p.ordem, commit: p.commit, por: c.para, auditoria: dm.id, em: c.em ?? agora.toISOString() };
         andamento.push({ demanda: origem.id, situacao: "aprovada_pelo_auditor", motivo: `aprovada por ${apelido(c.para)} em ${p.ordem}; falta a decisão do Renato` });
       } else {
         const n = dm.rodada ?? lista(origem.entregas).length;
@@ -168,6 +168,9 @@ export function distribuir(rt, dep, agora = new Date()) {
     const dm = demandas.find((x) => x.id === d.demanda);
     if (!dm || dm.situacao !== "aprovada_pelo_auditor" || d.por !== "renato") continue;
     if (d.referencia !== dm.aprovacao.ordem || d.commit !== dm.aprovacao.commit) { emDecisao(dm, `decisão do Renato não corresponde à aprovação (${dm.aprovacao.ordem} @ ${dm.aprovacao.commit.slice(0, 7)})`, "decisao_divergente", null); continue; }
+    const v = dep.verificarDecisao ? dep.verificarDecisao(d, { tarefa: dm.tarefa, referencia: dm.aprovacao.ordem, commit: dm.aprovacao.commit, aprovado_em: dm.aprovacao.em })
+      : { ok: false, motivo: "sem verificador de prova da decisão" };   // FS-9 (parecer D3 sobre 63a50e3)
+    if (!v.ok) { andamento.push({ demanda: dm.id, situacao: "aprovada_pelo_auditor", motivo: "decisão do Renato sem prova válida: " + v.motivo }); continue; }
     if (d.resultado === "aprovar") { dm.situacao = "encerrada"; dm.encerrada_em = d.em; andamento.push({ demanda: dm.id, situacao: "encerrada", motivo: `aprovada pelo auditor e pelo Renato (${d.em})` }); }
     else emDecisao(dm, `Renato ${d.resultado} em ${d.em}`, "decisao_renato", null);
   }

@@ -95,15 +95,18 @@ test("MS-10 só leitura: o núcleo não importa rede nem banco; a ferramenta só
   const nucleo = fs.readFileSync(path.join(AQUI, "sugestoes.mjs"), "utf8");
   assert.ok(!/^\s*import\s/m.test(nucleo) && !/fetch\(|\.rpc\(|createClient|insert|update\(|delete\(/.test(nucleo));
   const fer = fs.readFileSync(path.join(AQUI, "ferramenta.ts"), "utf8");
-  const nomes = [...fer.matchAll(/\["(pts_[a-z_]+)", \{ (?:op|p_acao): "([a-z]+)"/g)].map((m) => m[1] + ":" + m[2]);
-  assert.deepEqual(nomes, ["pts_central:painel", "pts_central_janela:situacao", "pts_hml_joana:listar", "pts_hml_joana:decisoes"]);
-  assert.ok(!/"(emitir|avaliar|abrir|encerrar|ciclo|retomar|cancelar|pedir_decisao|criar|nota|autorizacao_registrar)"/.test(fer.replace(/\/\/.*$|"Maestro \(só leitura\)[^"]*"/gm, "")), "a ferramenta cita operação de escrita");
+  const nomes = [...fer.matchAll(/\["(pts_[a-z_0-9]+)", \{ (?:op|p_acao): "([a-z_]+)"/g)].map((m) => m[1] + ":" + m[2]);
+  assert.deepEqual(nomes, ["pts_central:painel", "pts_central_janela:situacao", "pts_hml_joana:listar", "pts_hml_joana:decisoes",
+    "pts_central_d4:historico_tarefa", "pts_central_d4:parecer_autenticado"]);   // as duas últimas só com o parâmetro tarefa (ligação do piloto)
+  const chamadas = [...fer.matchAll(/rpc\("([a-z_0-9]+)", \{ op: "([a-z_]+)"/g)].map((m) => m[1] + ":" + m[2]);
+  assert.deepEqual([...new Set(chamadas)].sort(), ["pts_central_d4:historico_tarefa", "pts_central_d4:parecer_autenticado"]);
+  assert.ok(!/"(emitir|avaliar|abrir|encerrar|ciclo|retomar|cancelar|pedir_decisao|criar|nota|autorizacao_registrar)"/.test(fer.replace(/\/\/.*$|"Maestro \(só leitura\)[^"]*"|acao: "[a-z_]+"/gm, "")   /* rótulo de passo do D4 (acao) não é chamada */), "a ferramenta cita operação de escrita");
   assert.ok(/reg\("maestro_sugestoes",[\s\S]*?\}\);\n\}/.test(fer) && !/,\s*true\);\s*\n\}/.test(fer.slice(fer.indexOf('reg("maestro_sugestoes"'))), "registrada como escrita");
 });
 test("MS-11 Registro do D7 sem cópia: arquivos fixados por SHA-256 batem com o commit da249c4", async () => {
   const fer = fs.readFileSync(path.join(AQUI, "ferramenta.ts"), "utf8"), crypto = await import("node:crypto");
   const pares = [...fer.matchAll(/"((?:agentes\/)?[a-z0-9-]+\.(?:json|mjs))": "([0-9a-f]{64})"/g)];
-  assert.equal(pares.length, 6);
+  assert.equal(pares.length, 7);   // núcleo, 5 agentes e o escopo.json (ligação do piloto)
   for (const [, f, h] of pares) assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(REG, "registro-agentes", f))).digest("hex"), h, f);
   assert.ok(!fs.existsSync(path.join(AQUI, "registro-core.mjs")), "cópia do núcleo do D7 dentro do Maestro");
 });

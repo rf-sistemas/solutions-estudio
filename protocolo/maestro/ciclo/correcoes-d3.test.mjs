@@ -6,21 +6,24 @@ import { distribuir, validarDependencias } from "../distribuicao/distribuicao.mj
 import { simulado, H, ord } from "../distribuicao/cenarios.mjs";
 import { conferirConclusao } from "./entrega.mjs";
 import { salvarEstado, carregarEstado } from "./estado.mjs";
+import { verificarDecisaoPTS } from "./ciclo.mjs";
 import { classificarFila, conferirDuplicidade } from "../../../autonomia-d4/fila/classificar.mjs";
 import { lerEntrega, lerParecerVinculado } from "../../../autonomia-d4/coordenacao/proximo-passo.mjs";
 const REG = process.env.REGISTRO;
 const { avaliarAcionamento } = await import(pathToFileURL(path.join(REG, "registro-agentes/registro-core.mjs")).href);
 const escopo = JSON.parse(fs.readFileSync(path.join(REG, "registro-agentes/escopo.json"), "utf8"));
-const dep = { avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao };
+// decisão do Renato com prova (FS-9): linha da PTS SIMULADA para os testes
+const LINHAS_PTS = [{ id: 1, tarefa: "TSK-20261221-ZZZ001", motivo: "aprovacao", por: "renato.couto", decisao: "aprovada", decidido_em: H(3) }];
+const dep = { avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao, verificarDecisao: verificarDecisaoPTS(LINHAS_PTS) };
 const S1 = "1".repeat(40), S2 = "2".repeat(40), P40 = "a".repeat(40), P64 = "b".repeat(64), T = "TSK-20261221-ZZZ001";
 const devs = ["x1", "x2", "x3", "x4"].map((id) => ({ id, apelido: id.toUpperCase() }));
 const REGB = [simulado("x1", "X1", "executor", ["executar"]), simulado("x2", "X2", "executor", ["executar"]), simulado("x3", "X3", "auditor", ["auditar"]), simulado("x4", "X4", "auditor", ["auditar"])];
 const ESP = { x1: { areas: ["backend"] }, x2: { areas: ["backend"] }, x3: { areas: ["auditoria"] }, x4: { areas: ["auditoria"] } };
 const JAN = { x1: true, x2: true, x3: true, x4: true };
 const DM = { id: "Z", titulo: "z", area: "backend", tipo: "executar", prioridade: 2, criada_em: H(0), tarefa: T, finalidade: "execucao" };
-const ent = (sha, ramo = "claude/x") => `feito\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=${ramo} commit=${sha}`;
+const ent = (sha) => `feito\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=@ORD commit=${sha}`;   // @ORD → entrega/<código da ordem> (E-6)
 const par = (v, ordem, sha) => `PARECER: ${v} ordem=${ordem} commit=${sha} parecer=rf-sistemas/solutions-tests@${P40}/p.md sha256=${P64}`;
-const C = (ordem, para, fin, detalhe) => ({ ordem, para, tarefa: T, finalidade: fin, detalhe });
+const C = (ordem, para, fin, detalhe) => ({ ordem, para, tarefa: T, finalidade: fin, detalhe: detalhe.replace("ramo=@ORD", "ramo=entrega/" + ordem.toLowerCase()) });
 // roda uma sequência de rodadas, passando o estado SALVO EM TEXTO de uma para a outra (como em produção)
 function rodadas(passos, base = {}) {
   let txt = null; const out = [];
@@ -88,7 +91,7 @@ test("DS-A3 independência na cadeia: autores de qualquer rodada não auditam; q
 test("DS-A4 dependência só é liberada pelo encerramento (ou pela aprovação independente, se pedido) — nunca pela entrega", () => {
   const W = { id: "W", titulo: "w", area: "backend", tipo: "executar", prioridade: 9, criada_em: H(0), tarefa: "TSK-20261221-ZZZ002", finalidade: "execucao", depende_de: ["Z"] };
   const passos = [[1, { demandas: [DM, W], conclusoes: [C("ORD-1", "x1", "execucao", ent(S1))] }], [2, { conclusoes: [C("ORD-2", "x3", "auditoria-1", par("APROVADO", "ORD-2", S1))] }],
-    [3, { decisoes: [{ demanda: "Z", referencia: "ORD-2", commit: S1, resultado: "aprovar", por: "renato", em: H(3) }] }]];
+    [3, { decisoes: [{ demanda: "Z", referencia: "ORD-2", commit: S1, resultado: "aprovar", por: "renato", em: H(3), prova: { tipo: "pts_decisao", id: 1 } }] }]];
   const r = rodadas(passos);
   assert.ok(!sug(r[0]).some(([, d]) => d === "W")); assert.ok(r[0].aguardando.some((a) => a.demanda === "W" && /Z \(entregue\)/.test(a.motivo)));
   assert.ok(!sug(r[1]).some(([, d]) => d === "W")); assert.ok(r[1].aguardando.some((a) => a.demanda === "W" && /Z \(aprovada_pelo_auditor\)/.test(a.motivo)));
@@ -96,8 +99,9 @@ test("DS-A4 dependência só é liberada pelo encerramento (ou pela aprovação 
   const ind = rodadas(passos, { liberarApos: "aprovacao_independente" });
   assert.ok(!sug(ind[0]).some(([, d]) => d === "W")); assert.ok(sug(ind[1]).some(([, d]) => d === "W"));
   // decisão de outro commit, de outra referência ou de quem não é o Renato não encerra
-  for (const d of [{ referencia: "ORD-2", commit: S2, por: "renato" }, { referencia: "ORD-9", commit: S1, por: "renato" }, { referencia: "ORD-2", commit: S1, por: "joana" }]) {
-    const x = rodadas([...passos.slice(0, 2), [3, { decisoes: [{ demanda: "Z", resultado: "aprovar", em: H(3), ...d }] }]]);
+  for (const d of [{ referencia: "ORD-2", commit: S2, por: "renato" }, { referencia: "ORD-9", commit: S1, por: "renato" }, { referencia: "ORD-2", commit: S1, por: "joana" },
+    { referencia: "ORD-2", commit: S1, por: "renato", prova: undefined }, { referencia: "ORD-2", commit: S1, por: "renato", prova: { tipo: "pts_decisao", id: 99 } }]) {   // FS-9: sem prova / prova inexistente
+    const x = rodadas([...passos.slice(0, 2), [3, { decisoes: [{ demanda: "Z", resultado: "aprovar", em: H(3), prova: { tipo: "pts_decisao", id: 1 }, ...d }] }]]);
     assert.notEqual(sit(x[2], "Z"), "encerrada", JSON.stringify(d)); assert.ok(!sug(x[2]).some(([, dd]) => dd === "W"));
   }
 });

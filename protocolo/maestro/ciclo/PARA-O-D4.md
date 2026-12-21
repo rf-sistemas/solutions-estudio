@@ -12,3 +12,14 @@ Repositório `rf-sistemas/solutions-estudio`, ramo `claude/d1-maestro-correcoes-
 
 Entrada esperada por `distribuir` em `rt.conclusoes`: `{ ordem, para, tarefa, finalidade, detalhe }`. O `ordem` (código) é obrigatório
 para o parecer (vínculo V-3) e é a chave que impede reprocessar a mesma conclusão (DS-A5).
+
+## Proposta para o D4 (FS-6 na origem) — decisão do D4
+
+- **Arquivo:** `protocolo/maestro/ciclo/PROPOSTA-D4-V1b.diff`. Mexe em 7 linhas de `autonomia-d4/coordenacao/proximo-passo.mjs`, logo depois da V-1.
+- **O que faz:** com `opc.conferirConclusao` (e `opc.escopo`, `opc.pontas`), a entrega passa por E-2..E-7 e, fora do padrão, vira `entrega-fora-do-padrao` (pedir_decisao). Sem a opção, nada muda.
+- **Provas:**
+  - aplica limpo (`git apply`);
+  - testes do D4 (coordenacao, ciclo, noturno, quarta) com 15/15 antes e depois;
+  - CT-12 do Maestro exercita os dois caminhos.
+- **Enquanto não for aplicada:** o Maestro usa `proximoPassoConferido` (`ciclo.mjs`), com o mesmo efeito, sem tocar no arquivo do D4.
+- **Leituras usadas pela ligação do piloto** (`ferramenta.ts` → `cicloDaTarefa`): `pts_central_d4('historico_tarefa')` e `pts_central_d4('parecer_autenticado')`. As duas já existem no HML e só fazem select.
