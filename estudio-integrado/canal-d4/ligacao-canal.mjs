@@ -69,7 +69,7 @@ export async function ligar({ rede = () => navigator.onLine, aoMudar = () => {} 
     const token = await sessoes.entrar(u, nome);
     const origem = location.origin;   // no modo servidor o navegador manda o Origin dele mesmo (cabeçalho proibido ao fetch)
     const { cliente, canal } = montarCanal({ d4, atender, token: () => token, origem, guarda, lerArquivo, aleatorio, rede, latencia: 60 });
-    const ponte = criarPonteFila({ canal, cliente, outro, pessoaDe: (x) => x, lerArquivo });
+    const ponte = criarPonteFila({ canal, cliente, outro, pessoaDe: (x) => x, lerArquivo, hashD6: typeof d4.hashDoDataUrl === "function" ? "texto" : "bytes" });
     const p = { cliente, canal, ponte, u };
     porPessoa.set(u, p); return p;
   }

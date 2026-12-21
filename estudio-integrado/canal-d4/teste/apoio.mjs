@@ -77,7 +77,7 @@ export function laboratorio(banco) {
   function aba(u, ap = aparelho(), { rede = { ok: true } } = {}) {
     const token = sessoes.entrar(u, u + " (fictício)");
     const { cliente, canal, chamar } = montarCanal({ d4: D4, atender, token: () => token, origem: ORIGEM, guarda: ap.guarda, lerArquivo: async (s) => ap.arquivos.get(s) || null, aleatorio, rede: () => rede.ok });
-    const ponte = criarPonteFila({ canal, cliente, outro, pessoaDe: (x) => x, lerArquivo: async (s) => ap.arquivos.get(s) || null });
+    const ponte = criarPonteFila({ canal, cliente, outro, pessoaDe: (x) => x, lerArquivo: async (s) => ap.arquivos.get(s) || null, hashD6: typeof D4.hashDoDataUrl === "function" ? "texto" : "bytes" });
     const fila = ClienteEstudio.criarCliente({ servidor: ponte, armazenamento: ap.ls, online: () => rede.ok });
     return { u, ap, token, cliente, canal, chamar, ponte, fila, rede };
   }

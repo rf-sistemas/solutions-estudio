@@ -6,8 +6,9 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { readdirSync } from "node:fs";
 import { supabaseSimulado } from "./supabase-simulado.mjs";
-const AQUI = dirname(fileURLToPath(import.meta.url)), PKG = join(AQUI, "../estudio-joana");
+const AQUI = dirname(fileURLToPath(import.meta.url)), PKG = join(AQUI, "../estudio-joana"), ALVO = join(AQUI, process.env.D8_PACOTE || "../estudio-joana");   // D8_PACOTE: outro pacote (ex.: ../estudio-joana-v51)
 const { bancoPsql, Pessoas, aleatorio } = await import(join(AQUI, "../../teste/apoio.mjs"));
 const DENO = process.env.DENO || "deno", WRAPPER = process.argv.includes("--wrapper");
 const banco = bancoPsql(), U = (u) => Pessoas.PESSOAS[u];
@@ -43,7 +44,7 @@ try {
   const de = await req(A, "/estudio/v1/pedidos/" + jp.protocolo, { tok: T_REN });
   ver("A4 o Renato acompanha o próprio pedido", de.status === 200 && (await de.text()).includes("Ensaio no Deno"));
   // B. montagem definitiva
-  const alvo = WRAPPER ? join(PKG, "wrapper-estudio-joana-hml.ts") : join(PKG, "index.ts");
+  const alvo = WRAPPER ? join(ALVO, readdirSync(ALVO).find((f) => /^wrapper-.*\.ts$/.test(f))) : join(ALVO, "index.ts");
   sup.chamadas.length = 0;
   procs.push(await subir(alvo, {}, "Listening"));
   const B = "http://127.0.0.1:8000";

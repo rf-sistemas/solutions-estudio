@@ -19,7 +19,7 @@ const B64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s 
 
 // A tabela situação do D4 → estado do D8 (G-8) fica no contrato da tela: canal-joana.js (SITUACAO_D4, ROTULO_SITUACAO_D4).
 
-export function criarPonteFila({ canal, cliente, outro, pessoaDe = (u) => u, lerArquivo }) {
+export function criarPonteFila({ canal, cliente, outro, pessoaDe = (u) => u, lerArquivo, hashD6 = "texto" }) {   // hashD6: "texto" = D4 v4 (G-10 sobre o data URL); "bytes" = D4 v5+ (INT-1)
   const falhaRede = (e) => e && (e.offline || e.codigo === 0 || !e.codigo || e.codigo >= 500);
   const recusa = (e) => ({ ok: false, codigo: e.codigo, motivo: e.message });
   async function d6ComDados(d6) {   // o pedido do D6 fica na fila SEM os bytes (cabem no IndexedDB, não no localStorage); aqui voltam
@@ -32,7 +32,7 @@ export function criarPonteFila({ canal, cliente, outro, pessoaDe = (u) => u, ler
       // O D4 ainda confere os bytes com o que o servidor gravou: as duas conferências continuam valendo.
       if (await sha256bytes(b) !== String(a.sha256).replace(/^sha256:/, "")) throw Object.assign(new Error("o anexo " + a.nome + " mudou neste aparelho (SHA-256 dos bytes); nada foi enviado"), { codigo: 409 });
       const { sha256: _s, hash: _h, ...resto } = a, dados = `data:${a.mime};base64,` + B64(b);
-      anexos.push({ ...resto, dados, hash: "sha256:" + await sha256txt(dados) });
+      anexos.push({ ...resto, dados, hash: hashD6 === "bytes" ? "sha256:" + String(a.sha256).replace(/^sha256:/, "") : "sha256:" + await sha256txt(dados) });   // v5 (INT-1): o próprio hash dos bytes do D6
     }
     return { ...d6, pedido: { ...d6.pedido, anexos } };
   }

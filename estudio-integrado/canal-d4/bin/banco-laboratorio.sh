@@ -8,7 +8,7 @@
 # Uso: source estudio-integrado/canal-d4/bin/banco-laboratorio.sh   (deixa D4_PSQL e D8_DB=d8lab; o Postgres para quando o shell sai)
 set -euo pipefail
 _C=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); _R=$(cd "$_C/../.." && pwd)
-D4_COMMIT=9835cf8
+D4_COMMIT=${D8_D4_BANCO:-9835cf8}   # D8_D4_BANCO: ensaio de compatibilidade com o SQL de outra versão do D4 (ex.: v5.1 fe1f0a3)
 WT=${D8_WT_D4:-/tmp/d8-wt-d4-$D4_COMMIT}
 if [ ! -d "$WT/joana-estudio-d4" ]; then
   git -C "$_R" cat-file -e "$D4_COMMIT" 2>/dev/null || git -C "$_R" fetch -q origin claude/d4-joana-estudio-maestro

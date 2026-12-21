@@ -14,7 +14,10 @@ export const linhaParecer = (veredito, ordem, commit) =>
   `PARECER: ${veredito} ordem=${ordem} commit=${commit} parecer=rf-sistemas/solutions-tests@${"b".repeat(40)}/parecer-ficticio.md sha256=${"c".repeat(64)}`;
 
 /** sql(texto, params) → linhas; rpc(op, p) → resposta de public.estudio_joana; ferramentas = ferramentasJoanaEstudio do D4 */
-export function criarEquipe({ sql, rpc, ferramentasJoanaEstudio, armazem, aleatorio = (n) => crypto.getRandomValues(new Uint8Array(n)) }) {
+// v5.1 (CV-2 do D4): o banco só aceita resposta/encaminhamento do login de papel 'joana' em mcp_acessos. LOGIN_JOANA_FICTICIO é o login
+// FICTÍCIO de teste do próprio D4 (testes/apoio/acessos-ficticios.mjs). Na v4 o campo é ignorado.
+export const LOGIN_JOANA_FICTICIO = "00000000-0000-4000-a000-00000000d0a1";
+export function criarEquipe({ sql, rpc, ferramentasJoanaEstudio, armazem, aleatorio = (n) => crypto.getRandomValues(new Uint8Array(n)), loginMcp = LOGIN_JOANA_FICTICIO }) {
   const um = async (q, p) => (await sql(q, p))[0];
   const joana = {};
   const zf = new Proxy({}, { get: () => () => zf });   // só a forma do zod (o MCP real valida com zod)
@@ -22,6 +25,7 @@ export function criarEquipe({ sql, rpc, ferramentasJoanaEstudio, armazem, aleato
     criarTarefa: async (p) => (await um("select public.pts_hml_joana('criar', $1::jsonb) as r", [JSON.stringify(p)])).r,
     lerAnexo: armazem ? (c) => armazem.ler(c) : undefined,
     regBruto: (nome, _d, _s, fn) => (joana[nome] = fn),
+    loginMcp,
   });
   const novaOrdem = () => "ORD-20261221-" + Array.from(aleatorio(8), (x) => A32[x % 32]).join("");
   async function emitir(tarefa, para, tipo, texto0) {
