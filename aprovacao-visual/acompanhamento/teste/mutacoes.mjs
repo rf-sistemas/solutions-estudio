@@ -59,7 +59,7 @@ const M = [
   ['} else if ((ab && ab.estado === "aguardando") || (entregas && entregas.length) || naoEntregues) {', "} else if (ab && ab.estado === \"aguardando\") {"],
   ["if (semAberto && ultS && ultS.disponivel === true", "if (semAberto && ultS"],
   ["const fMae = maestroSimulado ? null : mae;", "const fMae = mae;"],
-  ['else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente)', 'else if (semAberto && ag && ag.situacao === "disponivel")'],
+  ['else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))', 'else if (semAberto && ag && ag.situacao === "disponivel" && (provaEm = (concluiuRecente || {}).em || agora))'],
   ['const semAberto = !ab && !(cont.pendentes || cont.emExecucao || cont.impedidas) && disponibilidade.chave !== "indisponivel";', "const semAberto = true;"],
   ["const limiteMin = atual && atual.sinalMin ? atual.sinalMin : alertaMin;", "const limiteMin = alertaMin;"],
   ["const alerta = atual && semAtu > limiteMin * 60000", "const alerta = atual && semAtu > limiarH * 3600000"],

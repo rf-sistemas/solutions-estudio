@@ -441,7 +441,7 @@
       // a situação: uma só, com a prova
       const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
       const fMae = maestroSimulado ? null : mae;   // simulação nunca decide
-      let sit, motivo = null, provas = [];
+      let sit, motivo = null, provas = [], provaEm = null;
       if (recenteAtual) {
         sit = "trabalhando"; provas.push(atual.fonte + ": " + atual.fase + (atual.ordem ? " · " + atual.ordem : "") + " · último registro há " + duracao(H(atual.ultima)));
       } else if (impedimentos.length || (ab && ab.estado === "impedida")) {
@@ -462,16 +462,16 @@
         const semAberto = !ab && !(cont.pendentes || cont.emExecucao || cont.impedidas) && disponibilidade.chave !== "indisponivel";
         const ultS = ses && ses.ultimaConcluida;
         const concluiuRecente = entregasReg.find((x) => x.fonte === "Central" && H(x.em) <= limiarH * 3600000);
-        if (semAberto && ultS && ultS.disponivel === true && H(ultS.concluidaEm) <= limiarH * 3600000 && (!ab))
+        if (semAberto && ultS && ultS.disponivel === true && H(ultS.concluidaEm) <= limiarH * 3600000 && (!ab) && (provaEm = ultS.concluidaEm))
           provas.push("sessão manual " + ultS.sessao_id + " concluída há " + duracao(H(ultS.concluidaEm)) + " com \"disponível\" declarado");
-        else if (semAberto && fMae && fMae.estado === "livre" && H(maestro.em) != null && H(maestro.em) <= limiarH * 3600000)
+        else if (semAberto && fMae && fMae.estado === "livre" && H(maestro.em) != null && H(maestro.em) <= limiarH * 3600000 && (provaEm = maestro.em))
           provas.push("Maestro (D1): livre para ordem (" + limpar((fMae.motivos || []).join("; "), 140) + ")");
-        else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente)
+        else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))
           provas.push("Central: agente ativo e disponível, canal ligado, última conclusão própria há " + duracao(H(concluiuRecente.em)) + " e nenhuma ordem aberta");
         sit = provas.length ? "disponivel" : "sem_info";
         if (sit === "sem_info") provas.push(evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em)) + " · " + evidencia.fonte + "; nenhuma fonte afirma disponibilidade");
       }
-      const situacao = { ...SIT[sit], provas, motivo, alerta: !!alerta };
+      const situacao = { ...SIT[sit], provas, motivo, alerta: !!alerta, provaEm };
       situacao.sub = sit === "trabalhando" ? (atual.fase || "em execução") + " há " + duracao(H(atual.inicio))
         : sit === "impedido" ? "aberto há " + duracao(H(motivo.em))
         : sit === "aguardando" ? (motivo.em ? "há " + duracao(H(motivo.em)) : motivo.fonte)
@@ -486,6 +486,7 @@
         ultimaEntrega, motivo, alerta, demandasAtribuidas, sessaoAberta: ab ? { sessao_id: ab.sessao_id, estado: ab.estado, rotulo: ab.rotulo, inicio: ab.inicio, ultima: ab.ultima, demanda: ab.demanda, ordem: ab.ordem } : null,
         sessoes: ses ? ses.sessoes.slice(0, 5).map((s) => ({ sessao_id: s.sessao_id, estado: s.estado, rotulo: s.rotulo, inicio: s.inicio, ultima: s.ultima, titulo: s.titulo && limpar(s.titulo, 140), demanda: s.demanda, eventos: s.eventos.length })) : [],
         dicas,
+        conclusoes: entregasReg.slice(0, 20).map((x) => ({ em: x.em, fonte: x.fonte, ordem: x.ordem || null, sessao: x.sessao || null, demanda: x.demanda ?? null, texto: x.texto, entrega: x.entrega || null })),
       };
       quadro.principal = { chave: sit, rotulo: SIT[sit].rotulo, sub: situacao.sub, emoji: SIT[sit].emoji };
 

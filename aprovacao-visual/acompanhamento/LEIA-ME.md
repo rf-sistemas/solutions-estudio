@@ -1,5 +1,11 @@
 # Acompanhamento dos desenvolvedores D1–D8 (D6, 21/12/2026)
 
+## Resumo automático para a Joana (21/12, ramo `claude/d6-resumo-automatico`): proposta, não ligada
+Pasta `automatico/`: consulta pelo MCP (`acompanhamento_resumo`), eventos de início, conclusão, impedimento e disponibilidade (`ACOMPANHAMENTO-EVENTO/1`),
+aviso de conclusão pela trilha que já existe (`pts_hml.alertas` → `central_avisos` do D1), travas contra dado antigo e duplicidade.
+Contrato: `automatico/CONTRATO-RESUMO-AUTOMATICO.md`. O painel não muda de aparência. No núcleo só entraram dois campos novos no monitor
+(`situacao.provaEm`, `conclusoes[]`), compatíveis com a v17.
+
 ## Monitoramento de atividade (Joana, 21/12, prioridade máxima) — o que vale agora
 Uma situação por desenvolvedor, sempre com a prova (fonte e horário), nos **oito cartões na mesma tela**:
 
