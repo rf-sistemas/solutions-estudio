@@ -7,6 +7,7 @@
 //   <pasta>/demandas.json       [{id, titulo, status, ...}]                  (public.demandas + último demanda_eventos)
 //   <pasta>/ramos.tsv           repo \t ramo \t sha \t data \t título       (gh api …/commits/<ramo>)
 //   <pasta>/registro.json       [{id, apelido, papel, situacao, bloqueado, tipos, canais}] (registro-agentes/agentes/*.json do D7, resumido)
+//   <pasta>/sessoes.json        eventos SESSAO-MANUAL/1 (opcional; só quando houver a rota do D1)
 //   <pasta>/maestro.json        saída de distribuir() do Maestro do D1 (opcional; SIMULACAO.json cenário A, com "simulado": true)
 // Os textos já saem cortados e limpos (mesma regra do núcleo: sem cifra, sem tokens longos).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -48,7 +49,11 @@ const entrada = {
     { nome: "Registro de Agentes (D7, ramo claude/d7-registro-agentes da249c4)", situacao: "ok", detalhe: ler("registro.json", []).length + " cadastros (preparação; só id, apelido, papel, situação, bloqueio, tipos e canais)" },
     ...(ler("maestro.json", null) ? [{ nome: "Sugestões do Maestro (D1, ramo claude/d1-maestro-distribuicao 31e9626)", situacao: "ok", detalhe: "SIMULAÇÃO · cenário " + (ler("maestro.json", {}).cenario || "?") + " · " + (ler("maestro.json", {}).sugestoes || []).length + " sugestão(ões) · demandas fictícias, Registro real" }] : []),
     { nome: "Repositórios (ramos claude/dN-*)", situacao: "ok", detalhe: ramos.length + " ramos em solutions-estudio e solutions-tests" },
+    existsSync(join(pasta, "sessoes.json"))
+      ? { nome: "Sessões manuais (D1/D4)", situacao: "ok", detalhe: ler("sessoes.json", []).length + " evento(s)" }
+      : { nome: "Sessões manuais (D1/D4)", situacao: "pendente", detalhe: "rota de leitura do D1 ainda não publicada; trabalho fora do Maestro não aparece" },
   ],
+  sessoes: ler("sessoes.json", []),   // eventos SESSAO-MANUAL/1 (quando o D1 publicar a rota)
 };
 writeFileSync(saida, "/* Instantâneo REAL lido em " + c.lido_em + " (somente leitura). Gerado por gerar-instantaneo.mjs; não versionar. */\nwindow.ACOMP_INSTANTANEO = " + JSON.stringify(entrada) + ";\n");
 console.log("ok", saida, ordens.length, "ordens,", ramos.length, "ramos");

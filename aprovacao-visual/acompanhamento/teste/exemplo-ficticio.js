@@ -57,6 +57,20 @@
       ],
       sugestoes: [{ agente: "dev1-claude", apelido: "D1", demanda: "DM-FICT-1", titulo: "Demanda fictícia sugerida", tipo: "executar", motivo: ["prioridade 4", "especialidade principal (mcp)"] }],
       impedimentos: [{ tipo: "fora_do_registro", quem: "D4, D8", motivo: "não está no Registro de Agentes — cadastrar (D7) e autorizar (Renato)", para: "joana" }] },
+    /* sessões manuais fictícias (SESSAO-MANUAL/1): trabalho fora do Maestro registrado pelo próprio desenvolvedor */
+    sessoes: [
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d4-ficticia", dev: "D4", tipo: "inicio", em: H(2), demanda: 101, proximo_sinal_min: 30, texto: "Integrar o canal fictício ao painel" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d4-ficticia", dev: "D4", tipo: "andamento", em: H(0.3), texto: "canal respondendo; faltam os testes" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d5-ficticia", dev: "D5", tipo: "inicio", em: H(6), demanda: 101, texto: "Revisar a demanda fictícia 101" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d5-ficticia", dev: "D5", tipo: "aguardando", em: H(1), texto: "aguardando a entrega do D4 para revisar" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d6-ficticia", dev: "D6", tipo: "inicio", em: H(5), demanda: 102, texto: "Ajustar a tela fictícia" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d6-ficticia", dev: "D6", tipo: "conclusao", em: H(0.5), texto: "tela fictícia entregue", disponivel: true,
+        entrega: { repo: "exemplo/ficticio", ramo: "claude/d6-exemplo", commit: "1234abc" } },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d8-ficticia", dev: "D8", tipo: "inicio", em: H(9), texto: "Validação ponta a ponta fictícia" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d8-ficticia", dev: "D8", tipo: "impedimento", em: H(8), texto: "ambiente de homologação fictício fora do ar" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "manual-d9-invalida", dev: "D9", tipo: "inicio", em: H(1), texto: "evento inválido (não existe D9)" },
+      { formato: "SESSAO-MANUAL/1", sessao_id: "atual", dev: "D7", tipo: "andamento", em: H(1), texto: "sem sessão aberta: ignorado" },
+    ],
     fontes: [{ nome: "Exemplo fictício", situacao: "ok", detalhe: "dados inventados para teste" }],
   };
   if (typeof module === "object" && module.exports) module.exports = entrada; else raiz.ACOMP_FICTICIO = entrada;

@@ -95,11 +95,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.25;padding:3px 8px;border-radius:8px;white-space:nowrap;max-width:100%}
 .ex .st{white-space:nowrap;min-width:0}
 .st i{font-style:normal;font-size:11px;width:13px;text-align:center;flex:none}
-.st.trabalhando{background:var(--azul);color:#fff}
+.st.trabalhando{background:var(--verde);color:#fff}
 .st.trabalhando i{animation:pulso 1.6s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.st.trabalhando i{animation:none}}
-.st.comprovada{background:var(--verdef);color:var(--verde)}
+.st.aguardando{background:#ffe08a;color:#5c3d00}
+.st.disponivel{background:var(--azul);color:#fff}
+.st.alerta{background:var(--ambarf);color:#8a4b00;box-shadow:inset 0 0 0 1.5px #f0b44c}
 .st.impedido{background:var(--verm);color:#fff}
 .st.sem_info{background:#fff;color:var(--cinza);box-shadow:inset 0 0 0 1.5px #c9d3e6;border:0}
 .st.d-disponivel{background:#fff;color:#0b7a75;box-shadow:inset 0 0 0 1.5px #20a39e}
@@ -108,7 +110,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .st.d-sem_dados{background:#fff;color:var(--cinza2);box-shadow:inset 0 0 0 1.5px #dfe5f0}
 .ex{display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;padding:10px 11px;border:2px solid transparent;border-left:5px solid #c9d3e6;overflow:hidden;min-height:0}
 .ex:hover,.ex:focus-visible{border-color:#bcd0ff;outline:0}
-.ex.p-trabalhando{border-left-color:var(--azul)}.ex.p-comprovada{border-left-color:var(--verde)}.ex.p-impedido{border-left-color:var(--verm)}.ex.p-sem_info{border-left-style:dashed}
+.ex.p-trabalhando{border-left-color:var(--verde)}.ex.p-disponivel{border-left-color:var(--azul)}.ex.p-aguardando{border-left-color:#e0a800}.ex.p-impedido{border-left-color:var(--verm)}.ex.p-sem_info{border-left-style:dashed}
+.ex.com-alerta{background:linear-gradient(180deg,#fffaf0,#fff 40%)}
+.el.al .t{color:#8a4b00}
+.el .tb{color:var(--verm);font-weight:700}
+.st i.em{width:auto;font-size:10px}
 .ex>*{flex-shrink:0}
 .ex .topo{display:flex;gap:8px;align-items:flex-start;min-width:0}
 .ex .sig{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12.5px;flex:none;background:linear-gradient(135deg,var(--marinho),var(--azul2))}
@@ -134,9 +140,22 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .leitura label{font-size:12px;color:var(--cinza);display:inline-flex;gap:6px;align-items:center}
 .nota.antigo{background:var(--ambarf);border-color:#ffd38a;color:#6b4a00}
 .filtros .st{font-size:inherit;padding:0;background:none!important;box-shadow:none!important;color:inherit}
-.filtros button.k-trabalhando:not(.at){box-shadow:inset 0 0 0 2px var(--azul);color:var(--azul)}
-.filtros button.k-comprovada:not(.at){box-shadow:inset 0 0 0 2px #9fd8b8;color:var(--verde)}
-.filtros button.k-disponiveis:not(.at){box-shadow:inset 0 0 0 2px #20a39e;color:#0b7a75}
+.filtros button.k-trabalhando:not(.at){box-shadow:inset 0 0 0 2px #9fd8b8;color:var(--verde)}
+.filtros button.k-aguardando:not(.at){box-shadow:inset 0 0 0 2px #f0c64c;color:#6b4a00}
+.filtros button.k-disponivel:not(.at){box-shadow:inset 0 0 0 2px #9fbaff;color:var(--azul)}
+.filtros button.k-alerta:not(.at){box-shadow:inset 0 0 0 2px #f0b44c;color:#8a4b00}
+.acoes{display:flex;gap:6px;flex:none}
+.acoes .bt{min-height:44px;padding:6px 12px;font-size:13px}
+.resumoTxt{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Consolas,monospace;background:#f4f7fd;border:1px solid var(--borda);border-radius:10px;padding:10px;max-height:52vh;overflow:auto}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--cinza);font-weight:700}
+.form input,.form select,.form textarea{font:inherit;font-size:14px;min-height:44px;border:2px solid var(--borda);border-radius:10px;padding:6px 10px;color:var(--texto);background:#fff;font-weight:400}
+.form textarea{min-height:64px;resize:vertical}
+.form .larga{grid-column:1/-1}
+.form label.chk{flex-direction:row;align-items:center;gap:8px}
+.form label.chk input{min-height:0;width:22px;height:22px}
+.msgForm{font-size:13px;margin-top:8px}
+.msgForm.no{color:var(--verm)}.msgForm.ag{color:#8a4b00}.msgForm.ok{color:var(--verde)}
 .filtros button.k-impedido:not(.at){box-shadow:inset 0 0 0 2px #f1a5a5;color:var(--verm)}
 .filtros button.k-sem_info:not(.at){box-shadow:inset 0 0 0 2px #c9d3e6}
 .filtros button b{margin-left:4px}
@@ -196,7 +215,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="nota antigo" id="alertaAntigo" role="status" hidden></div>
   <div class="nota" id="regra"><b>Regra:</b><span>sem atualização não quer dizer parado. O painel mostra há quanto tempo não há registro e de onde veio o último sinal. "Parado" só aparece se a própria Central marcar, citando a fonte.</span></div>
   <div class="kpis" id="kpis"></div>
-  <div class="barraVis"><div class="filtros" id="filtros"></div></div>
+  <div class="barraVis"><div class="filtros" id="filtros"></div><div class="acoes"><button class="bt l" id="btResumo" title="Resumo estruturado para a Joana (texto e JSON para copiar)">📋<span class="lg"> Resumo para a Joana</span><span class="cu"> Resumo</span></button><button class="bt l" id="btSessao" title="Registrar início, andamento ou conclusão de sessão manual (fora do Maestro)">＋<span class="lg"> Sessão manual</span><span class="cu"> Sessão</span></button></div></div>
+  <div class="nota ficticio" id="avisoSimulacao" hidden></div>
   <div class="legenda" id="legenda"></div>
   <div class="exec" id="exec" hidden></div>
  </div>
@@ -205,6 +225,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="card"><h3>Fontes desta leitura</h3><div class="fontes" id="fontes"></div></div>
 </main>
 <div class="janela" id="janela" role="dialog" aria-modal="true" aria-labelledby="jTitulo"><div class="jbox" id="jbox"></div></div>
+<script src="sessoes/sessoes-manuais.js"></script>
 <script src="acompanhamento-core.js"></script>
 <script>
 "use strict";
@@ -215,7 +236,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const q = new URLSearchParams(location.search);
   const EMBUTIDO = window.parent !== window;
   const MODO = q.get("modo") || (EMBUTIDO ? "estudio" : "previa");
-  let filtro = "todos", painel = null, origem = null, focoAntes = null;
+  let filtro = "todos", painel = null, origem = null, focoAntes = null, entradaAtual = null, simuladas = [];
+  // registro de sessão manual: "simulacao" na prévia; no Estúdio a ponte informa "real" (endereço do D1 publicado) ou "off"
+  let registrar = MODO === "estudio" ? { modo: "off", motivo: "o endereço de gravação do D1 ainda não foi publicado; registre pelo canal do D4 ou pelo MCP do D1." } : { modo: "simulacao" };
   const VISOES = ["executiva", "detalhada"];
   let visao = VISOES.includes(q.get("visao")) ? q.get("visao") : (() => { try { return VISOES.includes(localStorage.getItem("sol-d6-acomp-visao")) ? localStorage.getItem("sol-d6-acomp-visao") : "executiva"; } catch (e) { return "executiva"; } })();
   const OPCLS = { comprovada: "ok", impedido: "no", indisponivel: "ind", antiga: "", sem_dados: "sd" };
@@ -224,18 +247,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const SELO = { em_atividade: "az", impedido: "no", aguardando_entrega: "ag", pendente: "ag", sem_ordem: "", fora_central: "" };
   const pct = (n) => (n == null ? "—" : n + "%");
 
+  /* as cinco situações do monitoramento (Joana, 21/12): emoji + cor + contorno (não dependem só da cor) */
   const SIT = {
-    trabalhando: { i: "●", t: "Trabalhando agora", def: "ordem em execução com registro do próprio desenvolvedor nas últimas horas" },
-    comprovada: { i: "✓", t: "Última atividade comprovada", def: "registro do próprio desenvolvedor nas últimas 12 h, sem ordem em execução agora" },
-    impedido: { i: "!", t: "Impedido", def: "ordem impedida e sem evidência de que o impedimento venceu" },
-    sem_info: { i: "?", t: "Sem informação atual", def: "nenhum registro recente nas fontes lidas; não quer dizer parado" },
+    trabalhando: { i: "🟢", t: "Trabalhando agora", c: "Trabalhando", def: "ordem em curso na Central ou sessão manual aberta, com registro recente do próprio desenvolvedor" },
+    impedido: { i: "🔴", t: "Impedido", c: "Impedido", def: "impedimento atual registrado (Central ou sessão manual), com o motivo" },
+    aguardando: { i: "🟡", t: "Aguardando aprovação ou dependência", c: "Aguardando", def: "entrega aguardando aprovação, sessão em espera ou ordens sem canal" },
+    disponivel: { i: "🔵", t: "Disponível para nova atividade", c: "Disponível", def: "só quando uma fonte afirma (conclusão com \"disponível\", Maestro real ou Central)" },
+    sem_info: { i: "⚪", t: "Sem informação atual", c: "Sem informação", def: "nenhuma fonte afirma o que está acontecendo agora; não quer dizer parado nem disponível" },
   };
   const DISP_I = { disponivel: "◎", indisponivel: "⊘", a_confirmar: "…", sem_dados: "–" };
-  const CURTO = { trabalhando: "Trabalhando agora", comprovada: "Comprovada", impedido: "Impedido", sem_info: "Sem informação" };
-  const DISP_CURTO = { disponivel: "Disponível p/ ordens", indisponivel: "Indisponível p/ ordens", a_confirmar: "Ordens: a confirmar", sem_dados: "Ordens: sem informação" };
   const duplo = (longo, curto) => (longo === curto ? esc(longo) : `<span class="lg">${esc(longo)}</span><span class="cu">${esc(curto)}</span>`);
-  const badge = (k) => `<span class="st ${k}" data-sit="${k}" title="${esc(SIT[k].t + ": " + SIT[k].def)}"><i aria-hidden="true">${SIT[k].i}</i>${duplo(SIT[k].t, CURTO[k])}</span>`;
-  const badgeDisp = (q) => `<span class="st d-${q.disponibilidade}" data-disp="${q.disponibilidade}" title="${esc(q.dispRotulo)}"><i aria-hidden="true">${DISP_I[q.disponibilidade]}</i>${duplo(q.dispRotulo, DISP_CURTO[q.disponibilidade])}</span>`;
+  const badge = (k) => `<span class="st ${k}" data-sit="${k}" title="${esc(SIT[k].t + ": " + SIT[k].def)}"><i aria-hidden="true">${SIT[k].i}</i>${duplo(SIT[k].t, SIT[k].c)}</span>`;
+  const badgeDisp = (q) => `<span class="st d-${q.disponibilidade}" data-disp="${q.disponibilidade}" title="${esc(q.dispRotulo)}"><i aria-hidden="true">${DISP_I[q.disponibilidade]}</i>${esc(q.dispRotulo)}</span>`;
+  const badgeAlerta = (al) => { const h = al.minutos != null ? dur(al.minutos * 60000) : ""; return `<span class="st alerta" data-alerta="1" title="${esc(al.texto + ". " + al.nota)}"><i aria-hidden="true" class="em">⚠</i>${duplo("sem atualização" + (h ? " há " + h : ""), h || "sem atualização")}</span>`; };
+  const ms_ = (t) => Date.parse(painel.geradoEm) - Date.parse(t);
 
   function desenhar() {
     if (!painel) return;
@@ -244,7 +269,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     $("sub").textContent = (origem === "instantaneo" ? "Instantâneo real da Central lido em " + lido + " (horário da Bahia)" :
       origem === "ficticio" ? "Dados FICTÍCIOS de exemplo" : "Lido da Central às " + lido + " (horário da Bahia)");
     $("kpis").innerHTML = [
-      [r.emAtividade, "em atividade registrada agora", ""],
+      ...Object.keys(SIT).map((k) => [r.situacoes[k].length, SIT[k].i + " " + SIT[k].t + (r.situacoes[k].length ? ": " + r.situacoes[k].join(", ") : ""), k === "impedido" && r.situacoes[k].length ? "alerta" : ""]),
+      [r.alertas.length, "⚠ atividade sem atualização" + (r.alertas.length ? ": " + r.alertas.join(", ") : ""), r.alertas.length ? "alerta" : ""],
+      [r.conflitos, "demanda(s) com mais de um desenvolvedor", r.conflitos ? "alerta" : ""],
       [r.impedimentos, "impedimentos atuais (" + r.comImpedimento + " dev.)" + (r.impedimentosVencidos ? " · " + r.impedimentosVencidos + " vencido(s) com evidência" : ""), r.impedimentos ? "alerta" : ""],
       [r.entregasAguardando, "entregas aguardando aprovação", r.entregasAguardando ? "alerta" : ""],
       [r.ordensPendentes, "ordens pendentes", ""],
@@ -254,13 +281,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const ex = visao === "executiva";
     const pr = (k) => (d) => d.quadro.principal.chave === k;
     const F = { todos: () => true, impedidos: (d) => d.impedimentos.length > 0, central: (d) => d.naCentral, fora: (d) => !d.naCentral, entregas: (d) => d.entregas && d.entregas.length,
-      trabalhando: pr("trabalhando"), comprovada: pr("comprovada"), impedido: pr("impedido"), sem_info: pr("sem_info"), disponiveis: (d) => d.quadro.disponivel };
+      trabalhando: pr("trabalhando"), impedido: pr("impedido"), aguardando: pr("aguardando"), disponivel: pr("disponivel"), sem_info: pr("sem_info"), alerta: (d) => !!d.monitor.alerta };
     const nd = (k) => painel.desenvolvedores.filter(F[k]).length;
     const nomes = ex
-      ? [["todos", "Todos"], ["trabalhando", "● Trabalhando agora|● Trabalhando"], ["comprovada", "✓ Última atividade comprovada|✓ Comprovada"], ["disponiveis", "◎ Disponíveis para novas ordens|◎ Disponíveis"], ["impedido", "! Impedidos"], ["sem_info", "? Sem informação atual|? Sem informação"], ["entregas", "Com entrega aguardando|Com entrega"]]
+      ? [["todos", "Todos"], ...Object.keys(SIT).map((k) => [k, SIT[k].i + " " + SIT[k].c + "|" + SIT[k].i]), ["alerta", "⚠ Sem atualização|⚠"]]
       : [["todos", "Todos"], ["impedidos", "Com impedimento"], ["entregas", "Com entrega"], ["central", "Na Central"], ["fora", "Fora da Central"]];
     if (!nomes.some(([k]) => k === filtro)) filtro = "todos";
-    $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="k-${k} ${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}" title="${esc(t.split("|")[0])}">${t.includes("|") ? `<span class="lg">${esc(t.split("|")[0])}</span><span class="cu">${esc(t.split("|")[1])}</span>` : esc(t)}<b>${nd(k)}</b></button>`).join("");
+    $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="k-${k} ${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}" title="${esc(SIT[k] ? SIT[k].t : t.split("|")[0])}">${t.includes("|") ? `<span class="lg">${esc(t.split("|")[0])}</span><span class="cu">${esc(t.split("|")[1])}</span>` : esc(t)}<b>${nd(k)}</b></button>`).join("");
     $("filtros").querySelectorAll("button").forEach((b) => (b.onclick = () => { filtro = b.dataset.f; desenhar(); }));
     const lista = painel.desenvolvedores.filter(F[filtro]);
     document.body.classList.toggle("cabe", ex);
@@ -275,6 +302,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     $("demandas").innerHTML = tabelaDemandas();
     $("fontes").innerHTML = (painel.fontes || []).map((f) => `<div class="f"><span class="selo ${f.situacao === "ok" ? "ok" : f.situacao === "falha" ? "no" : "ag"}">${esc(f.situacao)}</span><span><b>${esc(f.nome)}</b> · ${esc(f.detalhe || "")}</span></div>`).join("")
       + `<div style="margin-top:6px">Nada aqui altera a Central, o banco ou os repositórios: o painel só lê.</div>`;
+    const nSim = simuladas.length;
+    $("avisoSimulacao").hidden = !nSim;
+    $("avisoSimulacao").innerHTML = nSim ? `<b>Simulação:</b><span>${nSim} evento(s) de sessão manual registrados só nesta tela (não gravam em lugar nenhum). <button class="bt l" id="btDesfazer" style="min-height:36px;padding:2px 10px">Desfazer simulação</button></span>` : "";
+    if (nSim) $("btDesfazer").onclick = () => { simuladas = []; guardarSimuladas(); remontar(); };
+    $("btSessao").title = registrar.modo === "real" ? "Registrar sessão manual (grava pela Central)" : "Registrar sessão manual — " + (registrar.modo === "simulacao" ? "SIMULAÇÃO local" : "indisponível: " + registrar.motivo);
     relogio();   // antes de ajustar os textos: o alerta de dados antigos muda a altura disponível
     if (ex) caber();
   }
@@ -282,7 +314,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   function legenda(r) {
     const m = r.maestro ? `<span><b>Maestro (D1)${r.maestro.simulado ? " · simulação" : ""}</b> = ${r.maestro.sugestoes} sugestão(ões); só sugere</span>` : "";
     return Object.keys(SIT).map((k) => `<span>${badge(k)} ${esc(SIT[k].def)}</span>`).join("")
-      + `<span><span class="st d-disponivel"><i>◎</i>Disponível para novas ordens</span> uma fonte afirma (Maestro, Registro ou Central)</span>` + m;
+      + `<span>${badgeAlerta({ texto: "atividade sem atualização", nota: "" })} atividade aberta sem registro além do sinal combinado (padrão ${painel.alertaMin} min); conferir, não indica parado</span>` + m;
   }
 
   /* resume em palavra inteira até caber na linha/altura reservada; o texto inteiro fica no title e no detalhe.
@@ -312,7 +344,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       const fits = [...card.querySelectorAll(".fit")];
       fits.forEach((f) => { const t = f.querySelector(".t"); if (t && t.dataset.cheio != null) t.textContent = t.dataset.cheio; f.dataset.h = linhaDe(f); });
       fits.forEach((f) => limitar(f, Number(f.dataset.max || 2)));
-      const ordem = ["aprov", "atual", "imp", "ativ", "esp"];
+      const ordem = ["dem", "ent", "atual", "ativ", "mot", "esp"];
       const linhas = (f) => Math.round(f.getBoundingClientRect().height / Number(f.dataset.h));
       for (let volta = 0; volta < 12 && transborda(card); volta++) {
         const f = ordem.map((k) => card.querySelector(`.fit[data-k="${k}"]`)).find((x) => x && linhas(x) > 1);
@@ -336,28 +368,52 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   }
   const dur = (x) => (x < 3600000 ? C.duracao(x) : x < 48 * 3600000 ? Math.floor(x / 3600000) + " h" : Math.floor(x / 864e5) + " dias").replace(/ /g, "\u00a0");   // curto, sem quebrar "22 h"
   const FONTE_CURTA = { "repositório": "ramo" };
-  const linha = (k, rot, max, texto, pre, alts) => `<div class="el fit" data-k="${k}" data-max="${max}"${alts && alts.filter(Boolean).length ? ` data-alt="${esc(JSON.stringify(alts.filter(Boolean)))}" data-titulo="${esc(texto)}"` : ""}><b>${esc(rot)}</b>${pre || ""}<span class="t">${esc(texto)}</span></div>`;
+  const linha = (k, rot, max, texto, pre, alts, cls) => `<div class="el fit ${cls || ""}" data-k="${k}" data-max="${max}"${alts && alts.filter(Boolean).length ? ` data-alt="${esc(JSON.stringify(alts.filter(Boolean)))}" data-titulo="${esc(texto)}"` : ""}><b>${esc(rot)}</b>${pre || ""}<span class="t">${esc(texto)}</span></div>`;
   function cartaoExecutivo(d) {
-    const q = d.quadro, a = d.atividade, u = d.ultimaAtualizacao;
-    const chips = [badge(q.principal.chave), badgeDisp(q)];
+    const m = d.monitor, sit = m.situacao, a = m.atual, u = m.ultimaAtualizacao;
+    const chips = [badge(sit.chave)];
+    if (m.alerta) chips.push(badgeAlerta(m.alerta));
     if (d.estado.centralParado) chips.push(`<span class="st d-a_confirmar" title="${esc(d.estado.centralParado)}">Central: parado</span>`);
-    const ativ = a ? (a.fase ? a.fase + " · " : "") + a.texto : "sem registro nas fontes lidas";
-    const idU = u ? Date.parse(painel.geradoEm) - Date.parse(u.em) : 0;
-    const haU = u ? (idU < 60000 ? "agora" : "há " + dur(idU)) : "";
-    const ult = u ? C.quando(u.em) + " · " + u.fonte + " · " + haU : "sem registro";
-    const nImp = d.impedimentos.length;
-    const imp = nImp ? d.impedimentos[0].motivo : d.naCentral ? "nenhum" : "fora da Central";
-    const nV = d.impedimentosVencidos.length, venc = nV ? " · " + nV + " vencido" + (nV > 1 ? "s" : "") + " com evidência" : "";
-    const ent = d.entregas == null ? "fora da Central" : d.entregas.length ? (d.entregas[0].titulo || d.entregas[0].tarefa) : "nenhuma";
-    return `<button class="card ex p-${q.principal.chave}" data-dev="${esc(d.apelido)}" aria-label="${esc(d.apelido)}: ${esc(q.principal.rotulo)}; ${esc(q.dispRotulo)}. Ver detalhes">
+    // atividade: o que está em curso; sem atividade aberta, o que a fonte diz (sessão impedida/aguardando, ordem impedida/pendente)
+    const dm = a && a.demanda != null ? "Demanda " + a.demanda + " · " : "";
+    const fonteA = a ? " · " + (a.fonte === "sessão manual" ? "sessão manual" : "Central") : "";
+    const ativ = a ? dm + a.texto + fonteA
+      : m.sessaoAberta ? "sessão " + m.sessaoAberta.rotulo + (m.sessaoAberta.demanda != null ? " · Demanda " + m.sessaoAberta.demanda : "")
+      : d.atividade && d.atividade.tipo !== "repositorio" ? d.atividade.fase + " · " + d.atividade.texto
+      : "nenhuma atividade aberta registrada";
+    const ini = a ? C.quando(a.inicio) + " · " + C.duracao(m.tempoExecucao.ms) : "—";
+    const haU = u ? (ms_(u.em) < 60000 ? "agora" : "há " + dur(ms_(u.em))) : "";
+    const ult = u ? C.quando(u.em) + " · " + u.fonte + " · " + haU : "sem registro nas fontes lidas";
+    const mot = m.motivo ? m.motivo.texto : "";
+    const e = m.ultimaEntrega;
+    const ent = e ? C.quando(e.em) + " · " + e.texto + (e.tipo === "envio" ? " (envio ao ramo)" : "") : "nenhuma registrada";
+    const dems = m.demandasAtribuidas;
+    const conf = dems.filter((x) => x.tambemCom && x.tambemCom.length);
+    const dem = dems.length ? (conf.length ? conf.map((x) => x.rotulo + " (também com " + x.tambemCom.join(", ") + ")") : dems.map((x) => x.rotulo)).join("; ") + (dems.length > 1 && !conf.length ? "" : "") : "nenhuma";
+    const lbl = { impedimento: "Motivo", aprovacao: "Aguarda", dependencia: "Aguarda" };
+    return `<button class="card ex p-${sit.chave}${m.alerta ? " com-alerta" : ""}" data-dev="${esc(d.apelido)}" data-situacao="${sit.chave}" aria-label="${esc(d.apelido)}: ${esc(sit.rotulo)}${m.alerta ? "; " + esc(m.alerta.texto) : ""}. Ver detalhes">
       <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><span class="fit" data-k="esp" data-max="2" title="${esc(d.especialidade)}"><span class="t">${esc(d.especialidadeCurta)}</span></span></div></div>
       <div class="estado">${chips.join("")}</div>
-      ${linha("ativ", "Atividade", 4, ativ, "", a && a.fase ? [a.texto] : [])}
-      ${linha("atual", "Atualizado", 2, ult, "", u ? [haU + " · " + u.fonte + " (" + C.quando(u.em) + ")", haU + " · " + u.fonte, haU + " · " + (FONTE_CURTA[u.fonte] || u.fonte)] : [])}
-      <div class="el pg"><b>Progresso</b>${progressoCurto(d.progressoComprovado)}</div>
-      ${linha("imp", "Impedimentos", 4, imp + venc, nImp ? `<b style="color:var(--verm);text-transform:none;font-size:12px;letter-spacing:0">${nImp}</b> · ` : "", nImp ? [d.impedimentos[0].motivo, "último há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em)), "há " + dur(Date.parse(painel.geradoEm) - Date.parse(d.impedimentos[0].em))] : nV ? [imp + " · " + nV + " vencido" + (nV > 1 ? "s" : ""), imp] : [])}
-      ${linha("aprov", "Aprovação", 3, ent, d.entregas && d.entregas.length ? `<b style="color:var(--ambar);text-transform:none;font-size:12px;letter-spacing:0">${d.entregas.length}</b> · ` : "", d.entregas && d.entregas.length ? ["toque para ver"] : [])}
+      ${linha("ativ", "Atividade", 3, ativ, "", a ? [dm + a.texto, a.texto] : [])}
+      ${a ? linha("ini", "Início", 1, ini, "", [C.duracao(m.tempoExecucao.ms) + " · desde " + C.quando(a.inicio).slice(6), dur(m.tempoExecucao.ms)]) : ""}
+      ${linha("atual", "Atualizado", 2, ult, "", u ? [haU + " · " + u.fonte + " (" + C.quando(u.em) + ")", haU + " · " + u.fonte, haU + " · " + (FONTE_CURTA[u.fonte] || u.fonte)] : [], m.alerta ? "al" : "")}
+      ${mot ? linha("mot", lbl[m.motivo.tipo] || "Motivo", 3, mot, m.motivo.total > 1 ? `<span class="tb">${m.motivo.total}</span> · ` : "", []) : ""}
+      ${linha("ent", "Entrega", 2, ent, "", e ? [e.texto, C.quando(e.em) + " · " + (e.fonte === "repositório" ? "envio" : e.fonte)] : [])}
+      ${linha("dem", "Demandas", 2, dem, dems.length > 1 ? `<b style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--marinho)">${dems.length}</b> · ` : "", dems.length > 1 ? [dems[0].rotulo + " e outras"] : [])}
     </button>`;
+  }
+
+  function blocoMonitor(d) {
+    const m = d.monitor, a = m.atual, e = m.ultimaEntrega;
+    const L = (t, v) => `<div class="lin"><span>${t}</span><span>${v}</span></div>`;
+    return [
+      a ? L("Atividade atual", `<span class="clamp">${a.demanda != null ? `<span class="selo az">Demanda ${esc(a.demanda)}</span> ` : ""}${esc(a.texto)} <span class="fonte">· ${esc(a.fonte)}${a.ordem ? " · " + esc(a.ordem) : ""}</span></span>`) : "",
+      a ? L("Início · tempo em execução", `${C.quando(a.inicio)} · ${esc(C.duracao(m.tempoExecucao.ms))}`) : "",
+      m.motivo ? L(m.motivo.tipo === "impedimento" ? "Motivo do impedimento" : "Aguardando", `<span class="clamp">${esc(m.motivo.texto)} <span class="fonte">· ${esc(m.motivo.fonte)}</span></span>`) : "",
+      m.alerta ? L("Alerta", `<span class="relogio longo">⚠ ${esc(m.alerta.texto)}</span>`) : "",
+      L("Última entrega", e ? `${C.quando(e.em)} · ${esc(e.texto)} <span class="fonte">· ${esc(e.fonte)}${e.tipo === "envio" ? " (envio, não conclusão)" : ""}</span>` : `<span class="fonte">nenhuma registrada</span>`),
+      L("Demandas atribuídas", m.demandasAtribuidas.length ? m.demandasAtribuidas.map((x) => esc(x.rotulo) + (x.tambemCom.length ? ` <span class="selo ag">também com ${esc(x.tambemCom.join(", "))}</span>` : "")).join(" · ") : `<span class="fonte">nenhuma aberta</span>`),
+    ].join("");
   }
 
   function cartao(d) {
@@ -374,8 +430,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const t = d.tempo;
     return `<button class="card dev" data-dev="${esc(d.apelido)}" aria-label="Ver detalhes de ${esc(d.apelido)}">
       <div class="topo"><div class="sig ${d.naCentral ? "" : "fora"}">${esc(d.apelido)}</div><div class="quem"><b>${esc(d.nome)}</b><small>${especialidade}</small>
-        <div class="estado"><span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span>${d.estado.centralParado ? `<span class="selo ag" title="${esc(d.estado.centralParado)}">Central: parado</span>` : ""}</div></div></div>
-      <div class="lin"><span>Atividade atual</span><span class="clamp">${ativ}</span></div>
+        <div class="estado">${badge(d.monitor.situacao.chave)}${d.monitor.alerta ? badgeAlerta(d.monitor.alerta) : ""}<span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span>${d.estado.centralParado ? `<span class="selo ag" title="${esc(d.estado.centralParado)}">Central: parado</span>` : ""}</div></div></div>
+      ${blocoMonitor(d)}
+      <div class="lin"><span>Atividade na Central / repositório</span><span class="clamp">${ativ}</span></div>
       <div class="lin"><span>Última atualização</span><span>${ult}</span></div>
       <div class="lin"><span>Tempo</span><span class="relogio ${t.tipo === "sem_atualizacao" ? "longo" : ""}">${esc(t.texto)}${d.acimaDoPrazo ? " · além do prazo previsto (" + esc(C.duracao(d.prazoMin * 60000)) + ")" : ""}</span></div>
       <div class="lin"><span>Ordens</span><span>${ords}</span></div>
@@ -406,8 +463,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const it = (t, s) => `<div class="it">${t}${s ? `<small>${s}</small>` : ""}</div>`;
     $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button>
       <h2 id="jTitulo">${esc(d.apelido)} · ${esc(d.nome)}</h2><div style="color:var(--cinza);font-size:13px">${esc(d.especialidade)}${d.papel ? " · papel " + esc(d.papel) : ""} · fontes: ${esc(d.fontes.join(", ") || "nenhuma")}</div>
-      <h4>Situação</h4>${it(`<span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span> ${esc(d.tempo.texto)}`, esc(d.estado.explicacao) + (d.estado.centralParado ? "<br>" + esc(d.estado.centralParado) : ""))}
-      <h4>Situação agora</h4>${it(`${badge(d.quadro.principal.chave)} ${badgeDisp(d.quadro)}`, esc(d.quadro.principal.sub) + " · " + esc(SIT[d.quadro.principal.chave].def))}
+      <h4>Monitoramento agora</h4>${it(`${badge(d.monitor.situacao.chave)} ${d.monitor.alerta ? badgeAlerta(d.monitor.alerta) : ""}`, esc(SIT[d.monitor.situacao.chave].def))}
+      ${d.monitor.situacao.provas.map((x) => it("Base: " + esc(x))).join("")}
+      ${d.monitor.alerta ? it("⚠ " + esc(d.monitor.alerta.texto), esc(d.monitor.alerta.nota)) : ""}
+      ${d.monitor.dicas.map((x) => it(`<i>${esc(x)}</i>`)).join("")}
+      ${d.monitor.atual && d.monitor.atual.andamento ? it("Último andamento: " + esc(d.monitor.atual.andamento)) : ""}
+      ${d.monitor.atual && d.monitor.atual.outra ? it(esc(d.monitor.atual.outra)) : ""}
+      <div style="font-size:13px">${blocoMonitor(d)}</div>
+      <h4>Sessões manuais (${d.monitor.sessoes.length})</h4>${d.monitor.sessoes.map((x) => it(`<b>${esc(x.sessao_id)}</b> · ${esc(x.rotulo)}${x.demanda != null ? " · Demanda " + esc(x.demanda) : ""}`, `início ${C.quando(x.inicio)} · último registro ${C.quando(x.ultima)} · ${x.eventos} evento(s)${x.titulo ? " · " + esc(x.titulo) : ""}`)).join("") || it("Nenhuma sessão manual registrada.", "Trabalho fora do Maestro aparece aqui quando o D1 (Central/MCP) ou o D4 (canal) registram início, andamento e conclusão.")}
+      <h4>Situação na Central</h4>${it(`<span class="selo ${SELO[d.estado.chave] || ""}">${esc(d.estado.rotulo)}</span> ${esc(d.tempo.texto)}`, esc(d.estado.explicacao) + (d.estado.centralParado ? "<br>" + esc(d.estado.centralParado) : ""))}
+      <h4>Disponibilidade para ordens (Maestro, Registro, Central)</h4>${it(badgeDisp(d.quadro), "Informação das fontes de distribuição; a situação acima é que diz se está disponível para nova atividade.")}
       <h4>Estado operacional</h4>${it(`<span class="selo ${OPCLS[d.operacional.classe] || ""}">${esc(d.operacional.rotulo)}</span> <span class="selo ${d.evidencia.chave === "comprovada" ? "ok" : d.evidencia.chave === "sem_dados" ? "sd" : ""}">${esc(d.evidencia.rotulo)}</span> <span class="selo ${DISPCLS[d.disponibilidade.chave] || ""}">${esc(d.disponibilidade.rotulo)}</span>`,
         esc(d.evidencia.texto) + (d.evidencia.detalhe ? " · " + esc(d.evidencia.detalhe) : ""))}
       ${d.disponibilidade.motivos.map((m) => it(`<b>${esc(m.fonte)}</b>: ${esc(m.motivo)}`)).join("")}
@@ -476,10 +541,103 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       if (painel && de === "estudio" && fc && fc.situacao === "falha") {   // não apaga a última leitura boa por causa de uma falha
         falha = { em: entrada.agora || new Date().toISOString(), detalhe: fc.detalhe || "sem resposta" }; relogio(); return;
       }
-      painel = C.montar(entrada); origem = de; falha = null; lidoMs = Date.parse(painel.geradoEm); desenhar();
+      entradaAtual = entrada; origem = de; falha = null; lidoMs = Date.parse(entrada.agora) || Date.now();
+      if (entrada.registrar) registrar = entrada.registrar;
+      remontar();
+      lidoMs = Date.parse(painel.geradoEm);
     } catch (e) { $("devs").innerHTML = `<div class="card vazio">Não consegui montar o painel: ${esc(e.message)}</div>`; }
   }
-  window.AcompanhamentoPainel = { receber, estado: () => painel, caber, transborda };
+  function remontar() {
+    painel = C.montar(simuladas.length ? { ...entradaAtual, sessoes: [...(entradaAtual.sessoes || []), ...simuladas] } : entradaAtual);
+    desenhar();
+  }
+
+  /* ---- resumo estruturado para a Joana: texto pronto e JSON (ACOMPANHAMENTO-RESUMO/1) ---- */
+  function copiar(txt, bt) {
+    const ok = () => { bt.textContent = "Copiado ✓"; setTimeout(() => (bt.textContent = bt.dataset.rot), 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => selecionar(bt));
+    else selecionar(bt);
+  }
+  function selecionar(bt) { const pre = $("jbox").querySelector(".resumoTxt"); const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); bt.textContent = "Selecionado: use Ctrl+C"; }
+  function abrirResumo() {
+    if (!painel) return;
+    const j = C.resumoParaJoana(painel);
+    focoAntes = document.activeElement;
+    const json = JSON.stringify((({ texto, ...x }) => x)(j), null, 2);
+    $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button><h2 id="jTitulo">Resumo para a Joana</h2>
+      <div style="color:var(--cinza);font-size:13px;margin-bottom:8px">${esc(j.formato)} · ${esc(C.quando(j.geradoEm))}${simuladas.length ? " · inclui eventos SIMULADOS" : ""}${origem === "ficticio" ? " · dados FICTÍCIOS" : ""}</div>
+      <div class="acoes" style="margin-bottom:8px"><button class="bt" id="cpTexto" data-rot="Copiar texto">Copiar texto</button><button class="bt l" id="cpJson" data-rot="Copiar JSON">Copiar JSON</button></div>
+      <div class="resumoTxt" id="resumoTxt" tabindex="0">${esc(j.texto)}</div>`;
+    $("janela").classList.add("on");
+    $("jbox").querySelector("[data-fechar]").onclick = fechar;
+    $("cpTexto").onclick = () => copiar(j.texto, $("cpTexto"));
+    $("cpJson").onclick = () => copiar(json, $("cpJson"));
+    $("cpTexto").focus();
+    if (MODO === "estudio") window.parent.postMessage({ tipo: "acompanhamento:resumo", resumo: (({ texto, ...x }) => x)(j) }, ALVO);
+  }
+  $("btResumo").onclick = abrirResumo;
+
+  /* ---- sessão manual: formulário (ou linha "SESSÃO: …"). Na prévia é SIMULAÇÃO local; no Estúdio só grava se a ponte tiver o endereço do D1 ---- */
+  function abrirSessao() {
+    if (!painel) return;
+    focoAntes = document.activeElement;
+    const SM = window.SessoesManuais;
+    const real = registrar.modo === "real";
+    const opDev = painel.desenvolvedores.map((d) => `<option value="${d.apelido}">${d.apelido} · ${esc(d.especialidadeCurta)}</option>`).join("");
+    $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button><h2 id="jTitulo">Sessão manual (fora do Maestro)</h2>
+      <div class="nota ${real ? "" : "ficticio"}" style="margin-top:8px"><b>${real ? "Grava:" : registrar.modo === "simulacao" ? "Simulação:" : "Indisponível:"}</b><span>${real ? "o evento vai para a Central (contrato SESSAO-MANUAL/1)." : registrar.modo === "simulacao" ? "o evento fica só nesta tela, para demonstrar; não grava em lugar nenhum." : esc(registrar.motivo)}</span></div>
+      <form class="form" id="fSessao" autocomplete="off">
+        <label>Desenvolvedor<select name="dev">${opDev}</select></label>
+        <label>Registro<select name="tipo"><option value="inicio">Início</option><option value="andamento">Andamento</option><option value="aguardando">Aguardando (aprovação/dependência)</option><option value="impedimento">Impedimento</option><option value="conclusao">Conclusão</option></select></label>
+        <label>Demanda (nº ou código)<input name="demanda" inputmode="text" placeholder="ex.: 20"></label>
+        <label>Ordem (opcional)<input name="ordem" placeholder="ex.: ORD-…"></label>
+        <label class="larga">Texto (no impedimento e no aguardando, é o motivo)<textarea name="texto" maxlength="500"></textarea></label>
+        <label>Próximo sinal em (min)<input name="sinal" type="number" min="5" max="1440" placeholder="padrão ${painel.alertaMin}"></label>
+        <label class="chk"><input type="checkbox" name="disponivel">Disponível para nova atividade (só na conclusão)</label>
+        <label class="larga">Entrega (só na conclusão): repo@ramo@commit<input name="entrega" placeholder="dono/repo@claude/dN-…@abc1234"></label>
+        <label class="larga">…ou cole a linha do canal<input name="linha" placeholder="SESSÃO: inicio dev=D6 demanda=20 sinal=30 | texto"></label>
+        <div class="larga acoes"><button class="bt" type="submit" ${registrar.modo === "off" ? "disabled" : ""}>${real ? "Registrar" : "Registrar (simulação)"}</button></div>
+      </form><div class="msgForm" id="msgSessao" role="status" aria-live="polite"></div>`;
+    $("janela").classList.add("on");
+    $("jbox").querySelector("[data-fechar]").onclick = fechar;
+    const f = $("fSessao"), msg = $("msgSessao");
+    const avisar = (t, c) => { msg.className = "msgForm " + c; msg.textContent = t; };
+    f.demanda.oninput = () => { const ja = C.jaAtribuida(painel, f.demanda.value).filter((x) => x !== f.dev.value); if (ja.length) avisar("Atenção: esta demanda já está atribuída a " + ja.join(", ") + ".", "ag"); else msg.textContent = ""; };
+    f.dev.onchange = f.demanda.oninput;
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const agoraIso = origem === "estudio" ? new Date().toISOString() : new Date(Date.parse(painel.geradoEm) + 60000 * (simuladas.length + 1)).toISOString();
+      let r;
+      if (f.linha.value.trim()) r = SM.lerLinha(f.linha.value, { agora: agoraIso, por: "painel" });
+      else {
+        const dev = f.dev.value, tipo = f.tipo.value;
+        const aberta = (painel.desenvolvedores.find((d) => d.apelido === dev) || {}).monitor.sessaoAberta;
+        const [repo, ramo, commit] = f.entrega.value.trim() ? f.entrega.value.trim().split("@") : [];
+        r = SM.validar({ formato: SM.FORMATO, dev, tipo, em: agoraIso, sessao_id: tipo === "inicio" ? "manual-" + dev.toLowerCase() + "-" + agoraIso.replace(/[-:T]/g, "").slice(0, 12) : aberta ? aberta.sessao_id : "atual",
+          texto: f.texto.value, demanda: f.demanda.value.trim() || null, ordem: f.ordem.value.trim() || null, proximo_sinal_min: f.sinal.value || null,
+          disponivel: tipo === "conclusao" && f.disponivel.checked ? true : undefined, entrega: tipo === "conclusao" && repo ? { repo, ramo, commit } : undefined, por: "painel" });
+      }
+      if (!r.ok) return avisar("Não registrado: " + r.erros.join("; ") + ".", "no");
+      const ja = r.evento.demanda != null ? C.jaAtribuida(painel, String(r.evento.demanda)).filter((x) => x !== r.evento.dev) : [];
+      if (real) {
+        window.parent.postMessage({ tipo: "acompanhamento:sessao", evento: r.evento }, ALVO);
+        avisar("Enviado para a Central. O quadro atualiza na próxima leitura." + (ja.length ? " Demanda também com " + ja.join(", ") + "." : ""), "ok");
+        return;
+      }
+      const antes = simuladas.length;
+      simuladas.push(r.evento);
+      const g = SM.agrupar([...(entradaAtual.sessoes || []), ...simuladas]);
+      if (g.ignorados.some((x) => x.evento.em === r.evento.em && x.evento.dev === r.evento.dev)) { simuladas.length = antes; return avisar("Não registrado: " + g.ignorados.find((x) => x.evento.em === r.evento.em).motivo + ".", "no"); }
+      guardarSimuladas(); remontar();
+      avisar("Simulado: " + r.evento.dev + " · " + r.evento.tipo + (ja.length ? " · atenção: demanda também com " + ja.join(", ") : "") + ".", ja.length ? "ag" : "ok");
+    };
+    f.dev.focus();
+  }
+  $("btSessao").onclick = abrirSessao;
+  function guardarSimuladas() { try { sessionStorage.setItem("sol-d6-acomp-simuladas-" + origem, JSON.stringify(simuladas)); } catch (e) { /* sem armazenamento */ } }
+  function lerSimuladas(de) { try { const v = JSON.parse(sessionStorage.getItem("sol-d6-acomp-simuladas-" + de) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+
+  window.AcompanhamentoPainel = { receber, estado: () => painel, caber, transborda, resumo: () => (painel ? C.resumoParaJoana(painel) : null), abrirResumo, abrirSessao };
 
   /* No Estúdio: os dados vêm da ponte (acompanhamento-no-estudio.js) com a sessão do operador. Nunca fictícios. */
   window.addEventListener("message", (e) => {
@@ -496,10 +654,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     window.parent.postMessage({ tipo: "acompanhamento:pronto", segundos: intervaloS }, ALVO);
   } else {
     const fonte = q.get("fonte") || "instantaneo";
-    const real = () => carregarScript(q.get("instantaneo") || "instantaneo-real.js").then(() => receber(window.ACOMP_INSTANTANEO, "instantaneo"));
+    const real = () => carregarScript(q.get("instantaneo") || "instantaneo-real.js").then(() => { simuladas = lerSimuladas("instantaneo"); receber(window.ACOMP_INSTANTANEO, "instantaneo"); });
     const ficticio = () => carregarScript("teste/exemplo-ficticio.js").then(() => {
       $("avisoModo").innerHTML = `<div class="nota ficticio"><b>Dados fictícios:</b><span>este é o exemplo dos testes. A prévia real usa o instantâneo da Central; no Estúdio, a leitura é ao vivo.</span></div>`;
-      receber(window.ACOMP_FICTICIO, "ficticio");
+      simuladas = lerSimuladas("ficticio"); receber(window.ACOMP_FICTICIO, "ficticio");
     });
     (fonte === "ficticio" ? ficticio() : real().catch(ficticio)).catch(() => { $("devs").innerHTML = `<div class="card vazio">Sem dados para mostrar.</div>`; });
   }
