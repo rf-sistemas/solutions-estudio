@@ -17,7 +17,7 @@ Função, banco v4, bucket, projeto `teste`, cadastro assinado e MCP v17: **pron
 1. **Abrir o Estúdio.** No Galaxy Tab, abrir no Chrome `https://rf-sistemas.github.io/solutions-estudio/`. Se o Estúdio estiver instalado como app, usar o app.
    - Recarregar uma vez, para o app pegar a versão nova.
    - Fazer o login normal do Renato.
-2. **Abrir o projeto.** Escolher o projeto **Projeto interno de teste** (`teste`) e abrir a **Conversa**. O seletor deve estar em **Automático**.
+2. **Abrir o projeto.** Escolher o projeto **Projeto interno de teste do canal Joana** (`teste`) e abrir a **Conversa**. O seletor deve estar em **Automático**.
    - Esperado: o aviso "Joana · resposta agendada" e a Joana como disponível.
    - Conferência (log): a função registra `GET /estudio/v1/pedidos`, pessoa = uuid do Renato, **status 200** (= **F1**).
 3. **Enviar o 1º pedido, só texto.** "Teste 1 do canal pelo Galaxy Tab: Joana, confirme que recebeu."
