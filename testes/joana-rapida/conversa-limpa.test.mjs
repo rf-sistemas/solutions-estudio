@@ -84,11 +84,12 @@ test("L-01 conversa limpa: sem quadro, cronômetro, tempos, protocolo nem 'Estad
       return { j: getComputedStyle(j).backgroundColor, r: getComputedStyle(r).backgroundColor, marcas: [...document.querySelectorAll("#fio .m .q .marca-autor")].filter((i) => i.getBoundingClientRect().width === 20 && i.naturalWidth > 0).length }; });
     assert.equal(cores.j, "rgb(234, 243, 255)"); const [R, G, B] = cores.r.match(/\d+/g).map(Number); assert.ok(R < 60 && G < 80 && B > 70, cores.r); assert.ok(cores.marcas >= 2, "símbolo ao lado dos nomes");
     assert.equal(m.seq_mensagem, 1); assert.equal(m.seq_resposta, 2); assert.equal(m.vinculo, "ordem"); assert.ok(m.resposta_visivel_ms >= 1200 && m.resposta_visivel_ms < 15000, JSON.stringify(m));
-    await p.waitForFunction(() => { const a = ComunicacaoNoEstudio.analise(); return a && a.mensagens.length === 1 && a.mensagens[0].total_ms !== null; }, null, { timeout: 15000 });
+    // D6 1.2.0: vínculo só por ordem (a rota de hoje não traz responde_a) = ESTIMATIVA, fora da meta oficial; o tempo de tela vai junto
+    await p.waitForFunction(() => { const a = ComunicacaoNoEstudio.analise(); return a && a.mensagens.length === 1 && a.mensagens[0].estimativa && a.mensagens[0].estimativa.total_ms !== null; }, null, { timeout: 15000 });
     const a = await p.evaluate(() => ComunicacaoNoEstudio.analise().mensagens[0]);
-    assert.equal(a.total_ms, Math.round(m.resposta_visivel_ms)); assert.equal(a.situacao, "no_prazo");
+    assert.equal(a.estimativa.total_ms, Math.round(m.resposta_visivel_ms)); assert.equal(a.situacao, "estimada"); assert.equal(a.classe, "estimada");
     await foto(p, "pr19-conversa-limpa-" + ap);
-    const f = await painel(p); await f.waitForFunction(() => /Dentro da meta/.test(document.getElementById("lista").textContent), null, { timeout: 10000 });
+    const f = await painel(p); await f.waitForFunction(() => /estimada por ordem|Vínculo não comprovado/.test(document.getElementById("lista").textContent), null, { timeout: 10000 });
     await f.locator(".linha").first().click(); await f.waitForSelector(".det"); await p.waitForTimeout(300);
     await foto(p, "pr19-painel-comunicacao-" + ap);
     assert.deepEqual(erros, []); await c.close();
@@ -151,6 +152,10 @@ test("L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem respo
     assert.deepEqual(ms.map((m) => [m.seq_mensagem, m.seq_resposta, m.vinculo]), [[1, 4, "responde_a"], [2, 3, "responde_a"]]);
     assert.ok(ms[1].resposta_visivel_ms < ms[0].resposta_visivel_ms, "a 2ª foi respondida antes: " + JSON.stringify(ms));
     assert.equal(new Set(ms.map((m) => m.seq_resposta)).size, 2, "cada mensagem com a sua resposta");
+    await p.waitForFunction(() => { const a = ComunicacaoNoEstudio.analise(); return a && a.mensagens.filter((x) => x.classe === "comprovada" && x.total_ms !== null).length === 2; }, null, { timeout: 15000 });
+    await foto(p, "pr19-conversa-fora-de-ordem");
+    const f = await painel(p); await f.waitForFunction(() => document.querySelectorAll(".msg").length === 2, null, { timeout: 10000 }); await p.waitForTimeout(300);
+    await foto(p, "pr19-painel-comunicacao-comprovado");
     assert.deepEqual(erros, []); await c.close(); }
 });
 

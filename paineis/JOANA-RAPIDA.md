@@ -152,3 +152,16 @@ Dependências do backend (não são do D7):
 - Histórico único entre Galaxy Tab e Dell: a medição fica no aparelho; unificar exige gravar a medição no servidor (limite já descrito pelo D6).
 
 Achado para o D5 (P19-8): ao recarregar a página, a linha "Não enviada · Reenviar agora" é desenhada antes de o Estúdio redesenhar o fio e some. O texto continua na caixa e "Enviar à Joana" reenvia sem duplicar. A C-7 do D8 (reenvio automático, `c4fa4e3`) ainda não foi trazida: não estava nesta ordem.
+
+## PR 19 · consolidação final (Renato via Joana, 21/12 23:08Z)
+- **Painel do D6 1.2.0** (`9886dfd`): a pasta foi trazida byte a byte e a linha nova do patch entrou no index (`data-conversa-limpa="1"` também no D6). Testes do D6: 57/57.
+- **C-7 de anexos do D8** (`c4fa4e3`): o encaixe foi trazido byte a byte; o J-00 confere esse commit.
+  - O index trata `sol-canal-joana:reenvio`: a mensagem volta ao fio do projeto em que foi escrita, a caixa é limpa e o registro oculto liga o protocolo à conversa do D5.
+  - Mensagem com anexo, depois de fechar ou atualizar a página, não sai sem o arquivo: a faixa do encaixe pede para anexar de novo.
+  - Teste: L-06.
+- **Suíte do D5 (1.0.2)**: `testes/joana-rapida/d5-cobertura.sh`.
+  - Sem a camada visual, 11/11: o componente é o mesmo.
+  - Com a conversa limpa, falham só C-03, C-04, C-06, C-07, C-10 e C-11. Eles exigem o quadro ou o tempo visível, que agora fica oculto por decisão do Renato.
+  - O que a pessoa vê fica coberto por L-01..L-06.
+- **L-01 com o D6 1.2.0**: sem `responde_a` (a rota de hoje), uma mensagem só à espera aparece no painel como "estimada por ordem", fora da meta oficial. Com `responde_a`, ela é "comprovada" e conta na meta (L-04).
+- **Botão "+ Nova"**: aguardando o pacote Nova-Conversa.zip. Ele não chegou aos arquivos do projeto nem aos ramos.
