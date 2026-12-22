@@ -1,35 +1,35 @@
 PASS  S01 camada Seta no meio da linha 3
-PASS  S01 print  Seta no meio da linha 3 · ponta a 1.12 px
+PASS  S01 print  Seta no meio da linha 3 · ponta a 1.03 px
 PASS  S02 camada Seta ENTRE as linhas 3 e 4 (na divisa)
-PASS  S02 print  Seta ENTRE as linhas 3 e 4 (na divisa) · ponta a 1.12 px
+PASS  S02 print  Seta ENTRE as linhas 3 e 4 (na divisa) · ponta a 0.67 px
 PASS  S03 camada Seta 5 px abaixo da divisa das linhas 3 e 4
-PASS  S03 print  Seta 5 px abaixo da divisa das linhas 3 e 4 · ponta a 1.12 px
+PASS  S03 print  Seta 5 px abaixo da divisa das linhas 3 e 4 · ponta a 0.98 px
 PASS  S04 camada Seta vinda de fora, parou antes da tabela
-PASS  S04 print  Seta vinda de fora, parou antes da tabela · ponta a 2 px
+PASS  S04 print  Seta vinda de fora, parou antes da tabela · ponta a 0.5 px
 PASS  S05 camada Tabela zebrada sem divisas, seta na divisa 2 e 3
-PASS  S05 print  Tabela zebrada sem divisas, seta na divisa 2 e 3 · ponta a 2.06 px
+PASS  S05 print  Tabela zebrada sem divisas, seta na divisa 2 e 3 · ponta a 1.43 px
 PASS  S06 camada Tabela zebrada, seta clara na linha 6
-PASS  S06 print  Tabela zebrada, seta clara na linha 6 · ponta a 1.12 px
+PASS  S06 print  Tabela zebrada, seta clara na linha 6 · ponta a 0.98 px
 PASS  S07 camada Linhas baixas (26 px), seta no meio da linha 7
-PASS  S07 print  Linhas baixas (26 px), seta no meio da linha 7 · ponta a 2.35 px
+PASS  S07 print  Linhas baixas (26 px), seta no meio da linha 7 · ponta a 0.82 px
 PASS  S08 camada Linhas baixas (26 px), seta entre 7 e 8
-PASS  S08 print  Linhas baixas (26 px), seta entre 7 e 8 · ponta a 2.06 px
+PASS  S08 print  Linhas baixas (26 px), seta entre 7 e 8 · ponta a 0.63 px
 PASS  S09 camada Seta entre o cabeçalho e a linha 1
-PASS  S09 print  Seta entre o cabeçalho e a linha 1 · ponta a 2.06 px
+PASS  S09 print  Seta entre o cabeçalho e a linha 1 · ponta a 0.81 px
 PASS  S10 camada Seta de cima para baixo, ponta na linha 2
-PASS  S10 print  Seta de cima para baixo, ponta na linha 2 · ponta a 2.34 px
+PASS  S10 print  Seta de cima para baixo, ponta na linha 2 · ponta a 1.08 px
 PASS  S11 camada Tabela com grade, seta na divisa das colunas 2 e 3
-PASS  S11 print  Tabela com grade, seta na divisa das colunas 2 e 3 · ponta a 2 px
+PASS  S11 print  Tabela com grade, seta na divisa das colunas 2 e 3 · ponta a 0.2 px
 PASS  S12 camada Tema escuro, seta na linha 4
-PASS  S12 print  Tema escuro, seta na linha 4 · ponta a 2.35 px
+PASS  S12 print  Tema escuro, seta na linha 4 · ponta a 0.76 px
 PASS  S13 camada Print de tablet 2560×1600, seta entre 5 e 6
-PASS  S13 print  Print de tablet 2560×1600, seta entre 5 e 6 · ponta a 2.06 px
+PASS  S13 print  Print de tablet 2560×1600, seta entre 5 e 6 · ponta a 0.71 px
 PASS  S14 camada Print de tablet 2560×1600, seta na linha 8
-PASS  S14 print  Print de tablet 2560×1600, seta na linha 8 · ponta a 1.12 px
+PASS  S14 print  Print de tablet 2560×1600, seta na linha 8 · ponta a 0.85 px
 PASS  S15 camada Tabela só com texto alinhado (sem divisa nem fundo)
-PASS  S15 print  Tabela só com texto alinhado (sem divisa nem fundo) · ponta a 1.97 px
+PASS  S15 print  Tabela só com texto alinhado (sem divisa nem fundo) · ponta a 1.03 px
 PASS  S16 camada Duas setas: linha 1 clara e divisa 5 e 6
-PASS  S16 print  Duas setas: linha 1 clara e divisa 5 e 6 · ponta a 1.12 px
+PASS  S16 print  Duas setas: linha 1 clara e divisa 5 e 6 · ponta a 1.03 px
 PASS  S17 camada Seta à mão (haste e ponta separadas) na linha 2
 PASS  S17 print  Seta à mão (haste e ponta separadas) na linha 2
 PASS  S18 camada Seta à mão entre as linhas 4 e 5
@@ -37,17 +37,17 @@ PASS  S18 print  Seta à mão entre as linhas 4 e 5
 PASS  S19 camada Traço reto sem ponta desenhada
 PASS  S19 print  Traço reto sem ponta desenhada
 PASS  S20 camada Só fundo no cabeçalho; linha 2 destacada e seta logo abaixo dela
-PASS  S20 print  Só fundo no cabeçalho; linha 2 destacada e seta logo abaixo dela · ponta a 1.12 px
+PASS  S20 print  Só fundo no cabeçalho; linha 2 destacada e seta logo abaixo dela · ponta a 0.63 px
 PASS  S21 camada Só fundo no cabeçalho, seta na linha 5
-PASS  S21 print  Só fundo no cabeçalho, seta na linha 5 · ponta a 1.12 px
+PASS  S21 print  Só fundo no cabeçalho, seta na linha 5 · ponta a 0.98 px
 PASS  B01 camada Seta para o botão Salvar
 PASS  B01 print  Seta para o botão Salvar · ponta a 0.71 px
 PASS  B02 camada Seta no vão entre dois botões
-PASS  B02 print  Seta no vão entre dois botões · ponta a 2 px
+PASS  B02 print  Seta no vão entre dois botões · ponta a 0.5 px
 PASS  B03 camada Seta para o vazio
-PASS  B03 print  Seta para o vazio · ponta a 0.71 px
+PASS  B03 print  Seta para o vazio · ponta a 0.42 px
 PASS  B04 camada Seta apontando para um círculo que já marca o botão
-PASS  B04 print  Seta apontando para um círculo que já marca o botão · ponta a 1.12 px
+PASS  B04 print  Seta apontando para um círculo que já marca o botão · ponta a 0.51 px
 PASS  C01 camada Círculo em volta do valor da linha 2
 PASS  C01 print  Círculo em volta do valor da linha 2
 PASS  C02 camada Círculo centrado na divisa 3 e 4
@@ -81,12 +81,12 @@ PASS  zebra 34 px, camada, seta com 60 px de inclinação: 271 posições · 159
 PASS  grade 56 px, camada, seta com 60 px de inclinação: 335 posições · 204 certas · 131 perguntas · 0 erradas · ponta a até 0 px
 PASS  divisas 40 px, camada, seta com -60 px de inclinação: 239 posições · 152 certas · 87 perguntas · 0 erradas · ponta a até 0 px
 PASS  alinhada 40 px, camada, seta com 60 px de inclinação: 239 posições · 145 certas · 94 perguntas · 0 erradas · ponta a até 0 px
-PASS  divisas 40 px, print, seta com 60 px de inclinação: 80 posições · 42 certas · 38 perguntas · 0 erradas · ponta a até 2.06 px
-PASS  divisas 26 px, print, seta com 60 px de inclinação: 87 posições · 40 certas · 47 perguntas · 0 erradas · ponta a até 2.06 px
-PASS  zebra 34 px, print, seta com -50 px de inclinação: 91 posições · 46 certas · 45 perguntas · 0 erradas · ponta a até 2.06 px
-PASS  divisas 40 px, print, seta com 4 px de inclinação: 80 posições · 43 certas · 37 perguntas · 0 erradas · ponta a até 2 px
-PASS  zebra 34 px, print, seta com -8 px de inclinação: 91 posições · 43 certas · 48 perguntas · 0 erradas · ponta a até 2 px
-PASS  alinhada 38 px, print, seta com 30 px de inclinação: 76 posições · 39 certas · 37 perguntas · 0 erradas · ponta a até 2.35 px
+PASS  divisas 40 px, print, seta com 60 px de inclinação: 80 posições · 40 certas · 40 perguntas · 0 erradas · ponta a até 0.81 px
+PASS  divisas 26 px, print, seta com 60 px de inclinação: 87 posições · 39 certas · 48 perguntas · 0 erradas · ponta a até 0.63 px
+PASS  zebra 34 px, print, seta com -50 px de inclinação: 91 posições · 43 certas · 48 perguntas · 0 erradas · ponta a até 0.32 px
+PASS  divisas 40 px, print, seta com 4 px de inclinação: 80 posições · 41 certas · 39 perguntas · 0 erradas · ponta a até 1.1 px
+PASS  zebra 34 px, print, seta com -8 px de inclinação: 91 posições · 43 certas · 48 perguntas · 0 erradas · ponta a até 1.2 px
+PASS  alinhada 38 px, print, seta com 30 px de inclinação: 76 posições · 39 certas · 37 perguntas · 0 erradas · ponta a até 1.14 px
 
 2087 posições · 0 linhas erradas afirmadas · 0 setas não achadas · 0 perguntas com a ponta no miolo da linha
 

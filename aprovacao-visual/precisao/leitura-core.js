@@ -228,6 +228,8 @@
       }
       const cob = bins.reduce((a, b) => a + b, 0) / 36; eE /= n; eR /= n;
       if (cob >= 0.86 && miolo / n < 0.05 && Math.min(eE, eR) < 0.17) return { tipo: eR < eE * 0.8 ? "retangulo" : "circulo", caixa, confianca: Math.abs(eE - eR) > 0.04 ? "alta" : "media" };
+      if (cob >= 0.7 && miolo / n < 0.04 && Math.min(eE, eR) < 0.13) return { tipo: eR < eE * 0.7 ? "retangulo" : "circulo", caixa, confianca: "media", aberto: true };   // volta à mão que não fechou
+      if (cob >= 0.95 && miolo / n < 0.12 && eE < 0.24) return { tipo: "circulo", caixa, confianca: "media" };                                                              // volta e meia, com as pontas para dentro
     }
     // reta (seta, sublinhado ou linha): eixo principal e largura ao longo dele
     const gx = sx / n, gy = sy / n; let a = 0, b = 0, c = 0;
@@ -239,27 +241,45 @@
     for (const [t, u] of tu) { const k = Math.min(N - 1, Math.floor((t - t0) / C * N)); if (u < mi[k]) mi[k] = u; if (u > ma[k]) ma[k] = u; }
     const lg = mi.map((m, k) => (ma[k] >= m ? ma[k] - m : 0)), corpo = med(lg), meio = mi.map((m, k) => (ma[k] >= m ? (ma[k] + m) / 2 : null)).slice(6, 18).filter((v) => v != null);
     const curva = Math.max(...meio, 0) - Math.min(...meio, 0);
-    if (corpo > Math.max(2.4 * w, 0.14 * C) || curva > Math.max(2 * w, 0.16 * C)) return { tipo: "livre", caixa, confianca: "baixa" };
+    if (corpo > Math.max(2.4 * w, 0.14 * C) || curva > Math.max(2 * w, 0.16 * C)) return setaCurva(pts, w, caixa) || { tipo: "livre", caixa, confianca: "baixa" };
     const ka = Math.max(...lg.slice(0, 11)), kb = Math.max(...lg.slice(13)), base = Math.max(corpo, w), maior = Math.max(ka, kb), menor = Math.min(ka, kb);
     const extremo = (lado) => { const alvo = lado > 0 ? t1 : t0, q = pts.filter((_, i) => Math.abs(tu[i][0] - alvo) <= 1.2); return [q.reduce((r, p) => r + p[0], 0) / q.length, q.reduce((r, p) => r + p[1], 0) / q.length]; };
     if (maior >= Math.max(1.8 * base, base + 5) && maior >= menor * 1.35) {
-      const lado = kb > ka ? 1 : -1; return { tipo: "seta", caixa, ponta: extremo(lado), cauda: extremo(-lado), confianca: "alta" };
+      const lado = kb > ka ? 1 : -1; return { tipo: "seta", caixa, ponta: bico(pts, tu, lado, lado > 0 ? t1 : t0, extremo(lado), [ux * lado, uy * lado], maior), cauda: extremo(-lado), confianca: "alta" };
     }
     if (maior >= Math.max(1.8 * base, base + 5)) return { tipo: "linha", caixa, extremos: [extremo(-1), extremo(1)], confianca: "baixa" };   // duas pontas parecidas
     return { tipo: Math.abs(uy) < 0.21 ? "sublinhado" : "linha", caixa, extremos: [extremo(-1), extremo(1)], confianca: "media" };
   }
 
+  /** o bico da seta é fino demais para ter cor cheia e some na borda suavizada: a largura dos últimos pixels diz onde ele termina de verdade */
+  function bico(pts, tu, lado, fim, p, dir, cabeca) {
+    const D = Math.min(16, Math.max(5, cabeca * 0.6)), q = new Float32Array(Math.ceil(D) + 1); for (const [t] of tu) { const d = (fim - t) * lado; if (d >= 0 && d < q.length) q[Math.floor(d)]++; } const passo = med([...q].filter((v) => v > 0)) ? pts.passo || 1 : 1;
+    let n = 0, sx = 0, sy = 0, xx = 0, xy = 0; for (let d = 1; d < D; d++) { const l = q[d] * passo; if (!l) continue; n++; sx += d + 0.5; sy += l; xx += (d + 0.5) ** 2; xy += (d + 0.5) * l; } if (n < 4) return p; const m = (n * xy - sx * sy) / (n * xx - sx * sx), b = (sy - m * sx) / n; if (m < 0.35 || m > 2.4 || b < 0) return p;
+    const k = Math.min(4, b / m); return [p[0] + dir[0] * k, p[1] + dir[1] * k];
+  }
+  /** seta curva feita à mão: segue o traço de uma ponta à outra; a cabeça é o lado com mais tinta */
+  function setaCurva(pts, w, caixa) {
+    const q = Math.max(2, Math.round(w / 2)), M = new Map(); for (const [x, y] of pts) { const k = Math.floor(x / q) + "," + Math.floor(y / q), c = M.get(k); if (c) { c.x += x; c.y += y; c.n++; } else M.set(k, { x, y, n: 1, i: Math.floor(x / q), j: Math.floor(y / q) }); } const C = [...M.values()]; if (C.length < 12) return null; C.forEach((c) => { c.x /= c.n; c.y /= c.n; });
+    const longe = (de) => { for (const c of C) c.d = -1; de.d = 0; const f = [de]; let u = de; for (let h = 0; h < f.length; h++) { const c = f[h]; u = c; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = M.get((c.i + a) + "," + (c.j + b)); if (k && k.d < 0) { k.d = c.d + 1; k.pai = c; f.push(k); } } } return { u, vistos: f.length }; };
+    const A = longe(C[0]).u, r = longe(A), B = r.u, comp = B.d * q; if (r.vistos < 0.85 * C.length || comp < 40 || Math.hypot(A.x - B.x, A.y - B.y) < 0.45 * comp) return null; const R = Math.min(30, Math.max(12, 4.5 * w)), tinta = (p) => C.reduce((t, c) => t + (Math.hypot(c.x - p.x, c.y - p.y) < R ? c.n : 0), 0), a = tinta(A), b = tinta(B); if (Math.max(a, b) < 1.4 * Math.min(a, b)) return null;
+    const p = b > a ? B : A, o = b > a ? A : B; longe(o); const cam = []; for (let c = p; c; c = c === o ? null : c.pai) cam.push(c); const i0 = cam.find((c) => Math.hypot(c.x - p.x, c.y - p.y) > R * 1.1) || o, i1 = cam.find((c) => Math.hypot(c.x - p.x, c.y - p.y) > R * 2.4) || o, L = Math.hypot(i0.x - i1.x, i0.y - i1.y) || 1, ux = (i0.x - i1.x) / L, uy = (i0.y - i1.y) / L;
+    // resto fora do caminho e longe da cabeça: não é seta, é rabisco
+    const fora = C.filter((c) => !cam.some((k) => Math.abs(k.x - c.x) + Math.abs(k.y - c.y) < 2.5 * w + q) && Math.hypot(c.x - p.x, c.y - p.y) > 1.6 * R).length; if (fora > 0.12 * C.length) return null;
+    let m = -1e9; const perto = pts.filter(([x, y]) => Math.hypot(x - p.x, y - p.y) < R * 1.5); for (const [x, y] of perto) m = Math.max(m, x * ux + y * uy); const f = perto.filter(([x, y]) => x * ux + y * uy > m - 1.5), ponta = [f.reduce((t, k) => t + k[0], 0) / f.length, f.reduce((t, k) => t + k[1], 0) / f.length];
+    return { tipo: "seta", caixa, ponta, cauda: [o.x, o.y], rumo: [ux, uy], curva: true, confianca: "media" };
+  }
+
   // ---------------------------------------------------------------- marcações já desenhadas dentro do print
-  function classeCor(r, g, b) {
+  function classeCor(r, g, b, foto) {
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 45) return 0;
-    const L = (r * 77 + g * 150 + b * 29) >> 8, forte = d >= 105; if (!forte && L < 160) return 0;
+    const L = (r * 77 + g * 150 + b * 29) >> 8, forte = d >= (foto ? 78 : 105); if (!forte && L < 160) return 0;
     let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
     const m = h < 20 || h >= 340 ? 1 : h < 72 ? 2 : h < 170 ? 3 : h < 260 ? 4 : 5;
     return forte ? m : m + 5;                                       // 1–5 traço forte; 6–10 cor clara (destacador transparente)
   }
-  function lerPrint(img) {
+  function lerPrint(img, { foto = false } = {}) {
     const W = img.width, H = img.height, d = img.data, s = escala(W), K = new Uint8Array(W * H), ign = new Uint8Array(W * H), marcas = [], soltos = [], solidos = [];
-    for (let i = 0, j = 0; i < K.length; i++, j += 4) K[i] = classeCor(d[j], d[j + 1], d[j + 2]);
+    for (let i = 0, j = 0; i < K.length; i++, j += 4) K[i] = classeCor(d[j], d[j + 1], d[j + 2], foto);
     const usadas = new Set(K); usadas.delete(0);
     for (const cl of usadas) {
       const M = new Uint8Array(K.length); for (let i = 0; i < K.length; i++) if (K[i] === cl) M[i] = 1;
@@ -277,12 +297,14 @@
         if (cl > 5) continue;                                          // cor clara que não é faixa: sombra, selo, contorno suavizado
         if (Math.max(bw, bh) < 26 * s) { if (bh >= 4) soltos.push({ caixa, classe: cl - 1, cor, px: c.px }); continue; }
         if (cheio > 0.6 && w > 9) { if (bh <= 80 * s && bw <= W * 0.5) solidos.push(caixa); continue; }   // botão ou faixa colorida da própria tela
-        const passo = Math.max(1, Math.floor(A / 6000)), pts = []; for (let k = 0; k < A; k += passo) pts.push([c.px[k] % W + 0.5, ((c.px[k] / W) | 0) + 0.5]);
+        const passo = Math.max(1, Math.floor(A / 6000)), pts = []; for (let k = 0; k < A; k += passo) pts.push([c.px[k] % W + 0.5, ((c.px[k] / W) | 0) + 0.5]); pts.passo = passo;
         const f = classificar(pts, w); if (f.tipo === "livre" && bh <= 40 * s && bw <= 90 * s) { soltos.push({ caixa, classe: cl - 1, cor, px: c.px }); continue; }
         if (w < 2.6 * s && ["sublinhado", "linha", "retangulo"].includes(f.tipo)) continue;   // reta fina: contorno de campo ou divisória da própria tela
         guardar({ ...f, caixa });
       }
     }
+    if (foto) for (let k = marcas.length - 1; k >= 0; k--) { const m = marcas[k], iguais = marcas.filter((q) => q.classe === m.classe && q.tipo === m.tipo).length; if ((m.tipo === "linha" || m.tipo === "sublinhado" || m.tipo === "livre") && (m.espessura < 3 * s || iguais > 6)) marcas.splice(k, 1); }   // textura da foto (moiré, mesa) não é marca
+    for (let k = marcas.length - 1; k >= 0; k--) { const m = marcas[k]; if (m.tipo !== "destacador") continue; const o = marcas.find((q, j) => j < k && q.tipo === "destacador" && q.classe === m.classe && Math.min(q.caixa.y1, m.caixa.y1) - Math.max(q.caixa.y0, m.caixa.y0) > 0.6 * Math.min(q.caixa.y1 - q.caixa.y0, m.caixa.y1 - m.caixa.y0) && Math.max(q.caixa.x0, m.caixa.x0) - Math.min(q.caixa.x1, m.caixa.x1) < 40 * s); if (o) { o.caixa = cx4(Math.min(o.caixa.x0, m.caixa.x0), Math.min(o.caixa.y0, m.caixa.y0), Math.max(o.caixa.x1, m.caixa.x1), Math.max(o.caixa.y1, m.caixa.y1)); marcas.splice(k, 1); } }   // a mesma faixa partida em pedaços
     // letras soltas da mesma cor de uma marca, perto dela: escrita (o conteúdo não é lido)
     const grupos = [];
     for (const l of soltos.sort((p, q) => p.caixa.x0 - q.caixa.x0)) {
@@ -327,7 +349,7 @@
   const refRegiao = (c) => ({ tipo: "regiao", caixa: cx4(arr1(c.x0), arr1(c.y0), arr1(c.x1), arr1(c.y1)) });
   const idAlvo = (a) => (a.tipo === "linha" ? `${a.tabela}.${a.cabecalho ? "cab" : "L" + a.linha}` : a.tipo === "entre" ? `${a.tabela}.${a.entre.join("|")}` : a.tipo === "bloco" ? a.bloco : `R${Math.round(a.caixa.x0)},${Math.round(a.caixa.y0)}`);
   function descreverAlvo(a, E) {
-    const varias = E && E.tabelas.length > 1, t = E && E.tabelas.find((k) => k.id === a.tabela), tab = varias ? `da tabela ${a.tabela.slice(1)}` : "da tabela";
+    const varias = E && E.tabelas.length > 1, t = E && E.tabelas.find((k) => k.id === a.tabela), tab = varias && a.tabela ? `da tabela ${a.tabela.slice(1)}` : "da tabela";
     if (a.tipo === "linha") return (a.cabecalho ? `cabeçalho ${tab}` : `linha ${a.linha} ${tab} (${t && t.cabecalho ? "sem contar o cabeçalho" : "contando de cima"})`) + (a.coluna ? `, coluna ${a.coluna}` : "");
     if (a.tipo === "entre") return `espaço entre ${a.entre.map((l) => (l === 0 ? "o cabeçalho" : "a linha " + l)).join(" e ")} ${tab}`;
     const c = a.caixa, r = `(${Math.round(c.x0)}, ${Math.round(c.y0)}) a (${Math.round(c.x1)}, ${Math.round(c.y1)})`;
@@ -421,7 +443,7 @@
    * formas: lista do AprovacaoCore na ordem da tela (o número é a posição + 1); doPrint: marcas de lerPrint();
    * anotacoes: [{marcacao, texto}] (etapa 7); respostas: [{chave, resposta}] (esclarecimentos já dados pela pessoa).
    */
-  function ler({ imagem, estrutura: E, formas = [], doPrint = [], anotacoes = [], respostas = [] }) {
+  function ler({ imagem, estrutura: E, formas = [], doPrint = [], anotacoes = [], respostas = [], incerteza = 0 }) {   // incerteza: px a mais quando a imagem foi endireitada (foto)
     const W = imagem.largura, H = imagem.altura, s = escala(W), resp = new Map(respostas.map((r) => [r.chave, r.resposta])), conflitos = [], usadas = [];
     const semE = !E, EE = E || { largura: W, altura: H, tabelas: [], blocos: [] };
     const caneta = formas.map((f, i) => ({ f, n: i + 1 })).filter((k) => k.f.tipo === "caneta");
@@ -440,7 +462,7 @@
     const descartados = new Set();
     const areas = [];                                                  // círculos, retângulos e destacadores vêm antes: uma seta pode apontar para eles
     for (const i of [...itens.filter((k) => k.tipo !== "seta" && k.tipo !== "linha"), ...itens.filter((k) => k.tipo === "seta" || k.tipo === "linha")]) {
-      i.incerteza_px = i.origem === "print" ? arr1(Math.max(1.5, i.espessura / 2)) : i.a_mao ? 2 : 0.5;
+      i.incerteza_px = i.origem === "print" ? arr1(Math.max(1.5, i.espessura / 2)) : i.a_mao ? 2 : 0.5; i.incerteza_px = arr1(i.incerteza_px + incerteza);
       if (i.tipo === "linha") {
         const [a, b] = i.extremos, rot = (p) => `A ponta é em (${Math.round(p[0])}, ${Math.round(p[1])})`;
         const r = perguntar("sem_ponta", [i], `${nome(i)}: não dá para saber qual lado é a ponta. Para onde ela aponta?`, [{ id: "A", rotulo: rot(a), caixa: refPonto(a) }, { id: "B", rotulo: rot(b), caixa: refPonto(b) }, { id: "descartar", rotulo: "Não é uma seta: ignorar este traço" }]);
@@ -449,7 +471,7 @@
       if (i.tipo === "texto" || i.tipo === "escrita") continue;
       let q;
       if (i.tipo === "seta") {
-        const dx = i.ponta[0] - i.cauda[0], dy = i.ponta[1] - i.cauda[1], m = Math.hypot(dx, dy) || 1; i.direcao = direcao(dx, dy);
+        const [dx, dy] = i.rumo || [i.ponta[0] - i.cauda[0], i.ponta[1] - i.cauda[1]], m = Math.hypot(dx, dy) || 1; i.direcao = direcao(dx, dy);
         q = semE ? { alvos: [], motivo: "sem_estrutura" } : alvoDaPonta(i.ponta, [dx / m, dy / m], EE, i.incerteza_px);
         const rumo = areas.map((a) => { for (let k = 0; k <= LIM.ALCANCE * s; k++) if (dentro(a.caixa, i.ponta[0] + dx / m * k, i.ponta[1] + dy / m * k)) return { a, d: k }; return null; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
         if (rumo && !semE) {

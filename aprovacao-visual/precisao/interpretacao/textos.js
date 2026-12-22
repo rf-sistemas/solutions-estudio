@@ -1,0 +1,54 @@
+/* D6 · interpretação de imagens — leitura de textos no próprio aparelho (Tesseract, código aberto, sem rede e sem custo).
+ * Cada trecho é lido TRÊS vezes, em tamanhos diferentes. Só vale sem perguntar quando as leituras concordam e o formato fecha.
+ *   recorte(img, caixa, altura)     o pedaço em cinza, letra escura em fundo claro, na altura que o leitor prefere
+ *   decidir(leituras)               { texto, certeza: "alta" | "media" | "nenhuma", opcoes }
+ *   criar(motor)                    motor = { reconhecer(bytesPGM) → { texto, confianca } }; guarda o que já leu
+ */
+(function (raiz) {
+  "use strict";
+  const LEITURAS = [[40, 1], [30, 1], [34, 0.7]];
+  function recorte(img, c, alt, { gama = 1, margem = 10, ignorar } = {}) {
+    const W0 = img.width, x0 = Math.max(0, Math.floor(c.x0)), y0 = Math.max(0, Math.floor(c.y0)), x1 = Math.min(W0, Math.ceil(c.x1)), y1 = Math.min(img.height, Math.ceil(c.y1)), w = x1 - x0, h = y1 - y0; if (w < 3 || h < 4) return null;
+    const L = new Float32Array(w * h), d = img.data, hist = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * W0 + x + x0, k = i * 4, l = d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114; L[y * w + x] = l; hist[l | 0]++; }
+    // fundo: faixa mais comum (soma vizinhos, por causa do ruído da foto), medida em 4 partes na horizontal para acompanhar a luz
+    const moda = (H) => { let b = 0, m = -1; for (let i = 0; i < 256; i++) { let s = 0; for (let j = -3; j <= 3; j++) s += H[i + j] || 0; if (s > m) { m = s; b = i; } } return b; }, bg = moda(hist), P = Math.max(1, Math.min(6, Math.round(w / 90))), bgs = Array.from({ length: P }, (_, p) => { const H = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = Math.floor(p * w / P); x < (p + 1) * w / P; x++) H[L[y * w + x] | 0]++; const b = moda(H); return Math.abs(b - bg) < 40 ? b : bg; });
+    const fundo = (x) => { const u = Math.max(0, Math.min(P - 1, x / w * P - 0.5)), i = Math.floor(u), f = u - i; return bgs[i] * (1 - f) + (bgs[i + 1] ?? bgs[i]) * f; };
+    const ds = new Float32Array(w * h), ord = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = L[y * w + x] - fundo(x); ds[y * w + x] = v; ord.push(v); } ord.sort((a, b) => a - b); const mn = -ord[Math.floor(ord.length * 0.01)], mx = ord[Math.floor(ord.length * 0.99)], esc = mn >= mx, amp = Math.max(mn, mx); if (amp < 14) return null;
+    const T = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : Math.max(0, Math.min(1, (esc ? -ds[y * w + x] : ds[y * w + x]) / amp))); let a0 = w, a1 = -1, b0 = h, b1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (T(x, y) > 0.42) { if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; } const tw = a1 - a0 + 1, th = b1 - b0 + 1; if (tw < 2 || th < 4) return null;
+    const z = Math.min(6, alt / th), W = Math.round(tw * z) + 2 * margem, H = Math.round(th * z) + 2 * margem, cub = (t) => { t = Math.abs(t); return t < 1 ? 1.5 * t * t * t - 2.5 * t * t + 1 : t < 2 ? -0.5 * t * t * t + 2.5 * t * t - 4 * t + 2 : 0; };
+    const cab = `P5\n${W} ${H}\n255\n`, o = new Uint8Array(cab.length + W * H); for (let i = 0; i < cab.length; i++) o[i] = cab.charCodeAt(i);
+    for (let y = 0; y < H; y++) { const v = (y - margem + 0.5) / z - 0.5 + b0, j = Math.floor(v), cy = [-1, 0, 1, 2].map((m) => cub(v - j - m)); for (let x = 0; x < W; x++) { const u = (x - margem + 0.5) / z - 0.5 + a0, i = Math.floor(u); let s = 0; for (let n = -1; n < 3; n++) { const cx = cub(u - i - n); if (cx) for (let m = -1; m < 3; m++) s += T(i + n, j + m) * cx * cy[m + 1]; } o[cab.length + y * W + x] = 255 - Math.round(Math.max(0, Math.min(1, s)) ** gama * 255); } }
+    return { pgm: o, largura: W, altura: H, escala: z, contraste: amp, altura_letra: th, tinta: { x0: x0 + a0, y0: y0 + b0, x1: x0 + a1 + 1, y1: y0 + b1 + 1 } };
+  }
+  // ---------- formatos em que um engano fica visível
+  const limpo = (t) => String(t || "").replace(/[\u2018\u2019\u201c\u201d"'`|_~]+/g, "").replace(/\s+/g, " ").replace(/^[\s.,;:\-—–]+|[\s;:\-—–]+$/g, "").trim(), junto = (t) => limpo(t).replace(/\s+/g, "").toLowerCase();
+  function formato(t) { // "ok" confirma · "ruim" contradiz · null não diz nada
+    const x = limpo(t); if (!/\d/.test(x)) return null;
+    if (/R\s*[\$S5]/i.test(x) || /,\d{2}$/.test(x)) return /^-?\(?(R\$ ?)?-?\d{1,3}(\.\d{3})*,\d{2}\)?$/.test(x) ? "ok" : "ruim";
+    let m = x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})( \d{1,2}:\d{2})?$/); if (m) return +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && m[1].length === 2 && m[2].length === 2 && m[3].length !== 3 ? "ok" : "ruim";
+    if (/^[\d.,/\-:() %+]+$/.test(x)) return /[.,/\-:]{2}|^[.,/]|[.,/\-]$/.test(x) || (/\/\d+\//.test(x) && !/^\d{2,3}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(x)) ? "ruim" : null;
+    return null;
+  }
+  /** leituras: [{ texto, confianca }] na ordem de LEITURAS */
+  function decidir(ls) {
+    const v = ls.map((l) => ({ t: limpo(l.texto), c: l.confianca || 0 })).filter((l) => l.t && /[\p{L}\p{N}]/u.test(l.t)); if (!v.length) return { texto: null, certeza: "nenhuma", opcoes: [] };
+    const g = new Map(); for (const l of v) { const k = junto(l.t), e = g.get(k) || { t: l.t, q: 0, c: 0 }; e.q++; if (l.c > e.c) { e.c = l.c; e.t = l.t; } g.set(k, e); }
+    const o = [...g.values()].map((e) => ({ ...e, f: formato(e.t) })).sort((a, b) => (b.f === "ruim" ? 0 : 1) - (a.f === "ruim" ? 0 : 1) || b.q - a.q || b.c - a.c), a = o[0], num = /\d/.test(a.t);
+    const alta = a.f !== "ruim" && a.q === ls.length && a.c >= (num ? 60 : 50), quase = a.f === "ok" && a.q >= 2 && a.c >= 70 && o.slice(1).every((e) => e.f === "ruim");
+    const soLetras = !num && a.q >= 2 && a.c >= 80 && o.slice(1).every((e) => e.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() === a.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase());   // só o acento diverge
+    return { texto: a.t, certeza: alta || quase || soLetras ? "alta" : a.c >= 30 || a.q > 1 ? "media" : "nenhuma", confianca: Math.round(a.c), opcoes: o.filter((e) => e.c >= 20 || e.q > 1).slice(0, 3).map((e) => e.t) };
+  }
+  function criar(motor) {
+    const feito = new Map();
+    async function ler(img, caixa, chave = "") {
+      const k = chave + [caixa.x0, caixa.y0, caixa.x1, caixa.y1].map(Math.round).join(","); if (feito.has(k)) return feito.get(k);
+      const p = (async () => { const ls = []; let r0 = null; for (const [alt, gama] of LEITURAS) { const r = recorte(img, caixa, alt, { gama }); if (!r) break; r0 = r0 || r; ls.push(await motor.reconhecer(r.pgm)); } const d = ls.length ? decidir(ls) : { texto: null, certeza: "vazio", opcoes: [] };
+        if (r0 && r0.altura_letra < 7 && d.certeza === "alta" && /\d/.test(d.texto)) d.certeza = "media";                          // letra pequena demais: número não vale sem confirmar
+        return { ...d, tinta: r0 && r0.tinta }; })(); feito.set(k, p); return p;
+    }
+    return { ler, limpar: () => feito.clear() };
+  }
+  const api = { LEITURAS, recorte, decidir, formato, limpo, junto, criar };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.TextosD6 = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
