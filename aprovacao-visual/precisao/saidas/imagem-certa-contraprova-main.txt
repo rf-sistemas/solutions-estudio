@@ -1,0 +1,9 @@
+FALHA I01 três capturas seguidas: cada uma mostra e anexa a sua imagem → na tela + actual - expected + '200,30,30' - '30,30,200' 
+FALHA I02 ir e voltar entre as capturas: a imagem acompanha a tela aberta → Expected values to be strictly equal: + actual - expected + '200,30,30' - '20,140,60' ^ 
+FALHA I03 tamanhos diferentes: a segunda captura não herda a medida da primeira → Expected values to be strictly equal: + actual - expected + '400x300' - '900x500' 
+PASS  I04 trocar de tela no instante de anexar: a imagem não cai na outra tela
+FALHA I05 anexar e trocar logo em seguida: o anexo espera na tela dele → Expected values to be strictly equal: + actual - expected + null - '30,30,200' 
+FALHA I06 duas capturas ao mesmo tempo: nenhuma some nem toma o lugar da outra → Expected values to be strictly equal: 1 !== 2 
+FALHA I07 fechar e abrir de novo: cada captura continua com a sua imagem → Expected values to be strictly equal: + actual - expected + '30,30,200' - '200,30,30' 
+
+1/7 PASS

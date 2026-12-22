@@ -1,0 +1,9 @@
+PASS  I01 três capturas seguidas: cada uma mostra e anexa a sua imagem
+PASS  I02 ir e voltar entre as capturas: a imagem acompanha a tela aberta
+PASS  I03 tamanhos diferentes: a segunda captura não herda a medida da primeira
+PASS  I04 trocar de tela no instante de anexar: a imagem não cai na outra tela
+PASS  I05 anexar e trocar logo em seguida: o anexo espera na tela dele
+PASS  I06 duas capturas ao mesmo tempo: nenhuma some nem toma o lugar da outra
+PASS  I07 fechar e abrir de novo: cada captura continua com a sua imagem
+
+7/7 PASS
