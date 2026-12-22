@@ -1,8 +1,26 @@
 diff --git a/joana-estudio-d4/adaptador/canal-joana-d4.mjs b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
-index ebe213d..d8aacec 100644
+index ebe213d..f925397 100644
 --- a/joana-estudio-d4/adaptador/canal-joana-d4.mjs
 +++ b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
-@@ -158,6 +158,9 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+@@ -147,7 +147,17 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+   /** m = { projeto, pessoa, texto, anexos[], chave, demanda?, revisao? } (+ opcional d6: { mensagem | pedido, pacote, transcricao })
+    *  demanda = DV-001… e revisao = a revisão do D6 (etapa 8): uma conversa (um pedido) por demanda visual; sem elas, uma conversa por
+    *  pessoa e projeto, como antes */
++  // RC2 · A-2 (proposta do D5 6627da0, refeita à mão): enquanto a conversa não existe, um envio por vez — o 1º vira o pedido e os
++  // seguintes entram nele (antes: primeiras mensagens juntas abriam uma conversa cada)
++  const vez = new Map();
+   async function enviar(m) {
++    const k = m && m.pessoa && m.projeto ? kConversa(m.pessoa, m.projeto, m.demanda, m.revisao) : null;
++    if (!k || guarda.ler(k)?.protocolo) return enviarUm(m);
++    const p = (vez.get(k) || Promise.resolve()).catch(() => {}).then(() => enviarUm(m));
++    vez.set(k, p); p.finally(() => { if (vez.get(k) === p) vez.delete(k); }).catch(() => {});
++    return p;
++  }
++  async function enviarUm(m) {
+     if (!m || !RE_CHAVE.test(String(m.chave || ""))) throw falha(422, "chave de idempotência inválida");
+     if (!m.projeto || !m.pessoa) throw falha(422, "projeto e pessoa obrigatórios");
+     if (m.demanda !== undefined && m.demanda !== null && !RE_DEMANDA.test(String(m.demanda))) throw falha(422, "demanda inválida (DV-001…)");
+@@ -158,6 +168,9 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
        texto = texto || x.texto; brutos = brutos.concat(x.anexos);
      }
      if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
@@ -12,12 +30,26 @@ index ebe213d..d8aacec 100644
      const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}` + (m.demanda ? "\n" + m.revisao + "\n" + m.demanda : ""));
      const kFeito = "joana_chave:" + sem.slice(0, 32);
      const feito = guarda.ler(kFeito);
-@@ -176,8 +179,14 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+@@ -166,8 +179,10 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+     const anexos = [];
+     for (const a of brutos) anexos.push(await subir(m.projeto, a));
+     const aceito = (protocolo) => { const v = { protocolo, recebida_em: new Date().toISOString() }; guarda.pôr(kFeito, v); return v; };
+-    const aberto = guarda.ler(k);
+-    if (aberto && aberto.protocolo) {
++    // RC2 · A-1 (proposta do D5): a chave já tentada como PEDIDO (resposta perdida) repete como PEDIDO — o servidor devolve o mesmo protocolo
++    // pelo pedido_id —, nunca como mensagem de outra conversa (antes: a 1ª mensagem era gravada de novo em outro protocolo)
++    const aberto = guarda.ler(k), kPedido = "joana_como_pedido:" + sem.slice(0, 32), tentado = guarda.ler(kPedido);
++    if (aberto && aberto.protocolo && !tentado) {
+       // `repetir`: no D8 a chave já separa o segundo toque (mesma chave) da mensagem repetida de propósito (outra chave)
+       const r = await cliente.enviarMensagem(aberto.protocolo, texto, { idem: "msg-" + sem.slice(0, 24), repetir: true, ...(anexos.length ? { anexos } : {}) });
+       if (r.ok) return aceito(aberto.protocolo);
+@@ -176,10 +191,22 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
        throw falha(r.status, r.erro);
      }
      if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
 -    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
 -      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
++    if (!tentado) guarda.pôr(kPedido, { em: new Date().toISOString() });
 +    // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
 +    // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
 +    // protocolo antigo e os anexos da nova se perdiam)
@@ -26,6 +58,22 @@ index ebe213d..d8aacec 100644
 +    let r = await cliente.enviarPedido(m.demanda ? pedido : { ...pedido, nova_conversa: true });
 +    // rota que ainda não conhece o campo (canal v4 de hoje responde 422 "campos aceitos: …" sem nova_conversa): o MESMO pedido sem ele
 +    if (!r.ok && r.status === 422 && !m.demanda && /^campos aceitos/.test(String(r.erro || "")) && !/nova_conversa/.test(String(r.erro || ""))) r = await cliente.enviarPedido(pedido);
++    if (r.ok || (r.status >= 400 && r.status < 500)) guarda.pôr(kPedido, null);
      if (!r.ok) throw falha(r.status, r.erro);
-     guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
+-    guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
++    // RC2 · item 5: a resposta do reenvio pela chave original é reconhecida (mesmo protocolo, nada duplica), mas só vira a conversa ABERTA
++    // se nenhuma outra foi aberta nem houve "+ Nova" depois da 1ª tentativa — conversa encerrada pelo "+ Nova" nunca é reaberta
++    const nova = guarda.ler("joana_nova:" + m.pessoa + ":" + m.projeto);
++    const encerrada = tentado && nova && Date.parse(nova) >= Date.parse(tentado.em);
++    if (!guarda.ler(k)?.protocolo && !encerrada) guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
      return aceito(r.protocolo);
+   }
+ 
+@@ -201,6 +228,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+         if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
+         const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
+         out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
++          ...(e.responde_a != null ? { responde_a: Number(e.responde_a) } : {}),   // RC2 · A-5: a qual mensagem a Joana respondeu
+           natureza: e.tipo === "resposta_joana" ? "resposta_definitiva" : "retorno_do_fluxo", definitiva: e.tipo === "resposta_joana" });
+       }
+     }
