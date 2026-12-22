@@ -1,4 +1,4 @@
-consolidação a05bed8 · v2.14 ec0bc55 · D4 825bd24
+consolidação a05bed8 · v2.14 ec0bc55 · D4 3453db7
 ✔ CO-1 a consolidação traz a fonte da pts-hml v2.2
 ✔ CO-2 na v2.2 o patch da decisão é recusado por inteiro (não entra pela metade)
 ✔ CO-3 num banco que só tem o SQL da consolidação (até v3) o SQL da decisão recusa e não deixa resto
@@ -66,4 +66,3 @@ trazidos da v2.14 (e, deste ramo, a ponte da Joana v2 e o MCP v21):
 ✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado
 ✔ CO-8 a Joana do D4 na consolidação passa nas 3 rodadas, a 2ª com a decisão segura no mesmo banco
 ℹ pass 175 ℹ fail 0 ℹ pass 86 ℹ fail 0 ℹ pass 86 ℹ fail 0 
-rc 0
