@@ -14,6 +14,7 @@ Módulo do D6. Ramo `claude/d6-interpretacao-imagens`, a partir de `42b8116`. De
 
 - Protótipo: `prototipo/index.html?precisao=2`. `?precisao=1` continua só com posições, como na entrega anterior.
 - Demonstração: `node precisao/interpretacao/gerar-demonstracao.mjs <destino.html>` (arquivo único, abre sem internet; não vai para o repositório pelo tamanho).
+- A demonstração tem uma faixa de guia embaixo (exemplos, “Ler marcas”, “Usar minha foto”). Ela só existe na demonstração. A foto do aparelho é reduzida para 2000 px no maior lado.
 - Estúdio: `../integracao/ligar-interpretacao-no-estudio.patch` (1 linha do `index.html` da raiz, que é do D7). **Não aplicado**, e só depois do ramo.
 - Desligar num aparelho: `localStorage` `sol-d6-precisao` = `0`.
 - Sem os arquivos do leitor, ou sem suporte do navegador, a tela segue sozinha pelas posições.

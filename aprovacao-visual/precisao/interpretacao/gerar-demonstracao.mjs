@@ -15,6 +15,6 @@ troca('<script src="armazem-d6.js"></script>', js("prototipo/armazem-d6.js"));
 h = h.split("e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e);").join("e.textContent = window.MODULOS_D6[src]; document.head.appendChild(e); ok();"); if (/e\.src = src/.test(h)) throw new Error("sobrou carregamento externo");
 troca("const q = new URLSearchParams(location.search);", 'const q = new URLSearchParams("produtividade=1&precisao=2&ferramentas=1");');
 troca('"sol-d6-aprovacao-visual-v1"', '"sol-d6-demo-interpretacao-v1"'); h = h.split('"sol-d6-rascunhos-v1"').join('"sol-d6-demo-interpretacao-rascunhos-v1"');
-troca("<title>Solutions · Prévia e aprovação visual (protótipo)</title>", "<title>Demonstração · Interpretação de imagens (dados fictícios)</title>");
+troca("<title>Solutions · Prévia e aprovação visual (protótipo)</title>", `<title>Demonstração · Interpretação de imagens (dados fictícios)</title>\n<meta name="claude:search" content="Demonstração de leitura de marcações em imagens de telas, com dados fictícios. A pessoa abre um exemplo ou uma foto, marca com setas e círculos e vê qual linha, coluna, campo ou texto foi apontado. Em caso de dúvida, a página pergunta. Tudo roda no aparelho.">`);
 if (/supabase\.co|eyJhbGci|sb_publishable_/.test(h) || /<(script|link|img)[^>]+(src|href)="(?!data:|#)/.test(h.replace(/<script>[\s\S]*?<\/script>/g, ""))) throw new Error("a demonstração não pode ter endereço externo nem chave");
 writeFileSync(resolve(destino), h); console.log(`${resolve(destino)} (${(h.length / 1048576).toFixed(1)} MB)`);
