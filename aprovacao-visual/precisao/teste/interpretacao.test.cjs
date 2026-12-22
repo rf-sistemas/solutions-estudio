@@ -1,0 +1,30 @@
+// Partes puras da interpretação de imagens (precisao=2). Uso: node --test precisao/teste/interpretacao.test.cjs
+const test = require("node:test"), assert = require("node:assert/strict"), B = "../interpretacao/", G = require(B + "geometria.js"), X = require(B + "textos.js"), I = require(B + "interpretar.js");
+const perto = (a, b, t) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= t, `${a} longe de ${b}`);
+/** tela simples desenhada em memória: tabela de riscos com "texto" (blocos de traços) em cada célula */
+function tela(W = 900, H = 520, { linhas = 8, h = 40, xs = [60, 260, 460, 660, 840] } = {}) {
+  const d = new Uint8ClampedArray(W * H * 4).fill(255), px = (x, y, c) => { const i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = c; };
+  for (let l = 0; l <= linhas; l++) for (let x = xs[0]; x < xs.at(-1); x++) px(x, 60 + l * h, 190);
+  for (let l = 0; l < linhas; l++) for (const x0 of xs.slice(0, -1)) for (let k = 0; k < 8; k++) for (let y = 0; y < 13; y++) for (let t = 0; t < 3; t++) { px(x0 + 12 + k * 9 + t, 74 + l * h + y, 30); if (y % 6 === 0) for (let u = 0; u < 7; u++) px(x0 + 12 + k * 9 + u, 74 + l * h + y, 30); }
+  return { data: d, width: W, height: H, linhas, h, xs };
+}
+const leitorFalso = (f) => ({ ler: async (_, c) => f(c) }), nada = leitorFalso(() => ({ texto: null, certeza: "nenhuma", opcoes: [] }));
+const seta = (a, b, id = "M1") => ({ id, tipo: "seta", pontos: [a, b], cor: "#e53935", espessura: 4 });
+test("N01 homografia: ida e volta não perde o ponto", () => { const M = [1.1, 0.12, 30, -0.08, 0.95, 12, 0.0001, 0.0002, 1], inv = G.inversa(M); for (const p of [[0, 0], [500, 300], [899, 10]]) perto(G.aplicar(inv, ...G.aplicar(M, ...p)), p, 1e-6); });
+test("N02 tela reta continua reta e a tabela sai com as linhas certas", () => { const t = tela(), T = I.preparar(t); assert.equal(T.geometria.tipo, "reta"); assert.equal(T.estrutura.tabelas.length, 1); assert.equal(T.estrutura.tabelas[0].linhas.length, 8); assert.equal(T.estrutura.tabelas[0].colunas.length, 4); });
+for (const graus of [-9, 6, 13]) test(`N03 inclinada ${graus}°: endireita e o alvo volta em coordenadas da imagem original`, async () => {
+  const t = tela(), a = graus * Math.PI / 180, W = 1150, H = 800, M = G.mul([1, 0, W / 2, 0, 1, H / 2, 0, 0, 1], G.mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [1, 0, -450, 0, 1, -260, 0, 0, 1])), im = G.retificar(t, G.inversa(M), W, H, 1), T = I.preparar(im); assert.notEqual(T.geometria.tipo, "reta");
+  const alvo = [560, 60 + 4 * 40 + 20], l = await I.interpretar(T, { formas: [seta(G.aplicar(M, 700, 450), G.aplicar(M, ...alvo))] }, null), i = l.itens[0]; perto([i.ponta.x, i.ponta.y], G.aplicar(M, ...alvo), 0.6); assert.equal(i.alvos.length, 1); assert.equal(i.alvos[0].tipo, "linha");
+  const c = i.alvos[0].cantos, m = [c.reduce((s, p) => s + p[0], 0) / 4, c.reduce((s, p) => s + p[1], 0) / 4], o = G.aplicar(G.inversa(M), ...m); assert.ok(Math.abs(o[1] - alvo[1]) < 8, "linha errada: " + o); });
+test("N04 ponta na divisa: pergunta, não escolhe", async () => { const T = I.preparar(tela()), l = await I.interpretar(T, { formas: [seta([700, 480], [560, 220])] }, null); assert.equal(l.pronto, false); assert.equal(l.conflitos[0].tipo, "entre_linhas"); });
+test("N05 texto com dúvida vira pergunta; a resposta escrita pela pessoa é aceita e fecha a dúvida", async () => {
+  const T = I.preparar(tela()), d = leitorFalso(() => ({ texto: "Galpâo", certeza: "media", opcoes: ["Galpâo", "Galpão"] })), formas = [seta([700, 480], [560, 200])], l = await I.interpretar(T, { formas }, d), c = l.conflitos.find((k) => k.tipo === "confirmar_texto"); assert.ok(c); assert.equal(l.pronto, false);
+  let r = [{ chave: c.chave, resposta: "=Galpão B" }], q = await I.interpretar(T, { formas, respostas: r }, d); for (let v = 0; v < 3 && !q.pronto; v++) { r = [...r, { chave: q.conflitos.find((k) => !k.resposta).chave, resposta: "posicao" }]; q = await I.interpretar(T, { formas, respostas: r }, d); } assert.equal(q.pronto, true); assert.match(JSON.stringify(q.itens[0].alvos), /Galpão B/); });
+test("N06 sem leitor de textos, a posição segue valendo", async () => { const T = I.preparar(tela()), l = await I.interpretar(T, { formas: [seta([700, 480], [560, 200])] }, null); assert.equal(l.textos_lidos, false); assert.equal(l.itens[0].alvos[0].tipo, "linha"); assert.equal(l.pronto, true); });
+test("N07 marca bem maior que o elemento e com o centro fora dele: pergunta", async () => { const t = tela(), T = I.preparar(t); T.estrutura = { ...T.estrutura, tabelas: [], blocos: [{ id: "B1", x0: 100, y0: 100, x1: 160, y1: 120 }] }; const l = await I.interpretar(T, { formas: [{ id: "M1", tipo: "circulo", pontos: [[90, 90], [600, 130]], cor: "#e53935", espessura: 4 }] }, nada); assert.equal(l.conflitos[0].tipo, "marca_maior"); });
+test("N08 quatro cantos dados pela pessoa mandam na geometria", () => { const T = I.preparar(tela(), { cantos: [[50, 50], [850, 60], [845, 470], [55, 460]] }); assert.equal(T.geometria.tipo, "cantos"); perto(I.ponto(T, 0, 0), [50, 50], 1); });
+const D = (...v) => X.decidir(v.map(([texto, confianca = 95]) => ({ texto, confianca })));
+test("N09 só afirma quando as leituras concordam", () => { assert.equal(D(["1.234,56"], ["1.234,56"], ["1.234,56"]).certeza, "alta"); assert.notEqual(D(["1.234,56"], ["1.284,56"], ["1.234,58"]).certeza, "alta"); });
+test("N10 formato impossível não é afirmado", () => { for (const t of ["89:15", "12:75", "4o", "n", "sm", "30.895,!", "(11 5555"]) assert.equal(X.formato(t), "ruim", t); for (const t of ["09:15", "31/12/2026", "R$ 1.234,56", "Galpão B", "OK", "SP"]) assert.notEqual(X.formato(t), "ruim", t); });
+test("N12 três leituras iguais de um horário impossível não viram certeza", () => { assert.notEqual(D(["89:15"], ["89:15"], ["89:15"]).certeza, "alta"); });
+test("N11 palavra a uma letra de outra conhecida: oferece as duas", () => { const d = D(["Entrega"], ["Entrega"], ["Entrega"]), e = D(["Solvar"], ["Solvar"], ["Solvar"]); assert.equal(d.certeza, "alta"); assert.equal(e.certeza, "media"); assert.ok(e.opcoes.includes("Salvar")); });

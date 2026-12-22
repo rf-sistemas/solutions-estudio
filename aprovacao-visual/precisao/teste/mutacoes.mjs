@@ -1,6 +1,6 @@
 // Mutações da leitura: desliga uma regra por vez numa cópia e exige que algum teste de regra falhe. Uso: node precisao/teste/mutacoes.mjs
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"; import { join } from "node:path"; import { tmpdir } from "node:os"; import { spawn } from "node:child_process"; import { RAIZ } from "./navegador.mjs";
-const AV = join(RAIZ, "aprovacao-visual"), LE = "precisao/leitura-core.js", NU = "prototipo/aprovacao-core.js";
+const AV = join(RAIZ, "aprovacao-visual"), LE = "precisao/leitura-core.js", NU = "prototipo/aprovacao-core.js", IN = "precisao/interpretacao/interpretar.js", TX = "precisao/interpretacao/textos.js", GE = "precisao/interpretacao/geometria.js";
 const M = [
   [LE, "ponta na divisa deixa de perguntar", "if (viz) { const [a, b]", "if (false) { const [a, b]"],
   [LE, "faixa de dúvida quase some", "TOL_FRACAO: 0.2, TOL_MIN: 3,", "TOL_FRACAO: 0.01, TOL_MIN: 1,"],
@@ -31,12 +31,20 @@ const M = [
   [NU, "ajuste fino não desfaz", "const para = sentido === 1 ? cmd.depois : cmd.antes", "const para = cmd.depois"],
   [NU, "só leitura responde a dúvida", 'function esclarecer(u, vid, { chave, tipo, pergunta, resposta, rotulo } = {}) {\n      exigir(u, "comentar");', "function esclarecer(u, vid, { chave, tipo, pergunta, resposta, rotulo } = {}) {"],
   [NU, "resposta não fica no registro", 'registrar(u, "esclareceu",', '(() => {})(u, "esclareceu",'],
+  [TX, "afirma o texto mesmo quando as leituras discordam", "a.q === ls.length && a.c >=", "a.q >= 1 && a.c >="],
+  [TX, "formato impossível é afirmado", 'alta = a.f !== "ruim" &&', "alta = true &&"],
+  [TX, "palavra a uma letra de outra passa sem perguntar", "if (e && !plural) {", "if (false) {"],
+  [IN, "fica pronta com dúvida de texto aberta", "l.pronto = l.abertos === 0;", "l.pronto = true;"],
+  [IN, "marca maior que o elemento não pergunta", 'if (!varios && ((x > a.caixa.x0', 'if (true || ((x > a.caixa.x0'],
+  [IN, "cantos dados pela pessoa são ignorados", "G.endireitar(", "((i, o) => G.endireitar(i, { ...o, cantos: null }))("],
+  [IN, "alvo volta em coordenadas da imagem endireitada", "[c.x0, c.y1]].map(([x, y]) => G.aplicar(T.H, x, y)", "[c.x0, c.y1]].map(([x, y]) => [x, y]"],
+  [GE, "inclinação não é corrigida", 'if (a.tipo === "reta" || a.tipo === "indefinida" || op.cantos)', "if (true)"],
 ];
 const T = mkdtempSync(join(tmpdir(), "d6mut-")); let pega = 0, k = 0; const linhas = [];
 const uma = async (j) => {
-  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
+  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
   const f = join(dir, arq), t = readFileSync(f, "utf8"); if (t.split(de).length !== 2) throw new Error("trecho não é único: " + nome); writeFileSync(f, t.replace(de, () => para));
-  const cod = await new Promise((r) => spawn("node", ["--test", join(dir, "precisao/teste/leitura.test.cjs")], { stdio: "ignore" }).on("close", r)); if (cod) pega++; linhas[j] = `${cod ? "PEGA   " : "ESCAPOU"} ${nome}`;
+  const cod = await new Promise((r) => spawn("node", ["--test", join(dir, `precisao/teste/${arq.includes("interpretacao") ? "interpretacao" : "leitura"}.test.cjs`)], { stdio: "ignore" }).on("close", r)); if (cod) pega++; linhas[j] = `${cod ? "PEGA   " : "ESCAPOU"} ${nome}`;
 };
 await Promise.all(Array.from({ length: 3 }, async () => { while (k < M.length) await uma(k++); }));
 rmSync(T, { recursive: true, force: true }); const txt = linhas.join("\n") + `\n${pega}/${M.length} mutações pegas\n`; process.stdout.write(txt); writeFileSync(join(AV, "precisao/saidas/mutacoes.txt"), txt); process.exit(pega === M.length ? 0 : 1);

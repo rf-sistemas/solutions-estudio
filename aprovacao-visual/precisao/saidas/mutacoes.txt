@@ -27,4 +27,12 @@ PEGA    contorno fino de campo vira marca
 PEGA    ajuste fino não desfaz
 PEGA    só leitura responde a dúvida
 PEGA    resposta não fica no registro
-29/29 mutações pegas
+PEGA    afirma o texto mesmo quando as leituras discordam
+PEGA    formato impossível é afirmado
+PEGA    palavra a uma letra de outra passa sem perguntar
+PEGA    fica pronta com dúvida de texto aberta
+PEGA    marca maior que o elemento não pergunta
+PEGA    cantos dados pela pessoa são ignorados
+PEGA    alvo volta em coordenadas da imagem endireitada
+PEGA    inclinação não é corrigida
+37/37 mutações pegas

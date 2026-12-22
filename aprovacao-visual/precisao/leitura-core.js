@@ -178,6 +178,8 @@
       const y = Math.round((Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1)) / 2), x0 = Math.max(a.x0, b.x0); let tap = 0; for (let x = x0; x < x0 + lx; x++) if (ign[y * W + x] === 1) tap++;
       if (tap >= 0.4 * lx) { out[i] = cx4(Math.min(a.x0, b.x0), Math.min(a.y0, b.y0), Math.max(a.x1, b.x1), Math.max(a.y1, b.y1)); out.splice(j, 1); j = out.length; }
     }
+    // o mesmo botão achado pelo contorno e pela cor conta uma vez só
+    for (let i = 0; i < out.length; i++) for (let j = out.length - 1; j > i; j--) { const q = areaInter(out[i], out[j]); if (q > 0.7 * (area(out[i]) + area(out[j]) - q)) out.splice(j, 1); }
     // o texto de dentro de um botão ou campo é o próprio botão
     return out.filter((b) => !out.some((a) => a !== b && area(a) > area(b) && a.y1 - a.y0 <= 80 * s && areaInter(a, b) >= area(b) * 0.98));
   }

@@ -1,0 +1,100 @@
+Telas: ineditas · 12 telas · semente 52
+
+Marcas com alvo claro
+  todas               359 marcas · certo 52.1% · perguntou 34.5% (com a certa entre as opções: 63/124) · parcial 9.2% · não achou 3.1% · ERROU 4 (1.1%)
+  limpa                89 marcas · certo 80.9% · perguntou 14.6% (com a certa entre as opções: 7/13) · parcial 3.4% · não achou 1.1% · ERROU 0 (0.0%)
+  inclinada            92 marcas · certo 66.3% · perguntou 26.1% (com a certa entre as opções: 19/24) · parcial 5.4% · não achou 0.0% · ERROU 2 (2.2%)
+  foto                 90 marcas · certo 31.1% · perguntou 54.4% (com a certa entre as opções: 21/49) · parcial 6.7% · não achou 5.6% · ERROU 2 (2.2%)
+  baixa                88 marcas · certo 29.5% · perguntou 43.2% (com a certa entre as opções: 16/38) · parcial 21.6% · não achou 5.7% · ERROU 0 (0.0%)
+  na tela             192 marcas · certo 60.4% · perguntou 30.7% (com a certa entre as opções: 27/59) · parcial 7.8% · não achou 0.0% · ERROU 2 (1.0%)
+  digital no print     85 marcas · certo 49.4% · perguntou 31.8% (com a certa entre as opções: 15/27) · parcial 9.4% · não achou 7.1% · ERROU 2 (2.4%)
+  à mão                82 marcas · certo 35.4% · perguntou 46.3% (com a certa entre as opções: 21/38) · parcial 12.2% · não achou 6.1% · ERROU 0 (0.0%)
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                65 marcas · certo 0.0% · perguntou 96.9% (com a certa entre as opções: 61/63) · parcial 0.0% · não achou 3.1% · ERROU 0 (0.0%)
+
+Ponta da seta já desenhada: erro mediano 2.4 px, 90% até 6.1 px, pior 69.1 px (114 setas)
+Marcas a mais (coisa da tela tomada por marca): 85
+Tempo mediano: preparar 2564 ms, ler 3822 ms
+
+Falhas (80):
+  perguntou · gradeAntiga5200 limpa digital no print seta→linha · sem_alvo · reta · 
+  não achou · gradeAntiga5200 limpa digital no print seta→entre ·  · reta · 
+  perguntou · gradeAntiga5200 limpa à mão seta→linha · sem_alvo · reta · 
+  não achou · gradeAntiga5200 limpa à mão seta→entre ·  · reta · 
+  perguntou · gradeAntiga5200 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 10 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Broca 8 mm”
+  perguntou · gradeAntiga5200 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (509, 579) a (608, 605)
+  perguntou · gradeAntiga5200 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 11 da tabela (contando de cima), coluna 3
+  perguntou · gradeAntiga5200 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 10 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · gradeAntiga5200 baixa na tela seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · gradeAntiga5200 baixa na tela circulo→linha · confirmar_texto · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · gradeAntiga5200 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (133, 181) a (170, 195)
+  perguntou · gradeAntiga5200 baixa digital no print seta→entre · sem_alvo · reta · 
+  não achou · gradeAntiga5200 baixa digital no print seta→linha ·  · reta · 
+  perguntou · campoRisco5204 limpa à mão seta→botao · sem_ponta · reta · 
+  perguntou · campoRisco5204 inclinada digital no print seta→botao · sem_ponta · perspectiva · 
+  perguntou · campoRisco5204 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (24, 156) a (89, 178)
+  perguntou · duasTabelas5208 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 3 · coluna “Peso”
+  perguntou · duasTabelas5208 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 2 da tabela 1 (sem contar o cabeçalho), coluna 3 · coluna “Saida”
+  perguntou · duasTabelas5208 foto na tela seta→linha · confirmar_texto · perspectiva · linha 7 da tabela 2 (contando de cima), coluna 3
+  perguntou · duasTabelas5208 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 5 da tabela 2 (contando de cima), coluna 3
+  perguntou · duasTabelas5208 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (168, 714) a (257, 769)
+  não achou · duasTabelas5208 foto digital no print seta→botao ·  · perspectiva · 
+  perguntou · duasTabelas5208 baixa na tela seta→linha · confirmar_texto · reta · linha 2 da tabela 1 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas5208 baixa na tela circulo→linha · confirmar_texto · reta · linha 5 da tabela 1 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas5208 baixa na tela seta→linha · confirmar_texto · reta · linha 2 da tabela 2 (sem contar o cabeçalho), coluna 3
+  perguntou · duasTabelas5208 baixa na tela circulo→linha · confirmar_texto · reta · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas5208 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (17, 322) a (64, 342)
+  perguntou · duasTabelas5208 baixa digital no print circulo→linha · confirmar_texto · reta · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas5208 baixa à mão circulo→linha · confirmar_texto · reta · linha 5 da tabela 1 (sem contar o cabeçalho), coluna 3
+  perguntou · listaComSelos5201 foto na tela seta→linha · confirmar_texto · perspectiva · linha 9 da tabela (contando de cima), coluna 3
+  perguntou · listaComSelos5201 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (contando de cima), coluna 2
+  perguntou · listaComSelos5201 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (139, 723) a (310, 762)
+  perguntou · listaComSelos5201 foto à mão seta→botao · confirmar_texto · perspectiva · elemento na área (139, 723) a (310, 762)
+  perguntou · listaComSelos5201 foto à mão seta→linha · confirmar_texto · perspectiva · linha 9 da tabela (contando de cima), coluna 3
+  não achou · painelEscuro5205 foto digital no print circulo→linha ·  · perspectiva · 
+  perguntou · painelEscuro5205 foto à mão seta→entre · entre_linhas · perspectiva · 
+  não achou · painelEscuro5205 foto à mão circulo→linha ·  · perspectiva · 
+  não achou · painelEscuro5205 baixa digital no print destacador→linha ·  · inclinada · 
+  não achou · painelEscuro5205 baixa digital no print circulo→linha ·  · inclinada · 
+  não achou · painelEscuro5205 baixa à mão destacador→linha ·  · reta · 
+  ERROU · fichaTres5209 foto na tela seta→campo · lugar errado · perspectiva · “Transportadora” na área (460, 196) a (841, 264)
+  perguntou · fichaTres5209 foto à mão circulo→campo · confirmar_texto · perspectiva · campo “Limite de crédito” na área (126, 113) a (440, 178)
+  não achou · duasTabelas5202 limpa à mão seta→linha ·  · reta · 
+  perguntou · duasTabelas5202 foto na tela seta→linha · confirmar_texto · perspectiva · linha 4 da tabela 1 (contando de cima), coluna 4
+  perguntou · duasTabelas5202 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 5 da tabela 1 (contando de cima), coluna 4
+  perguntou · duasTabelas5202 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela 2 (contando de cima), coluna 3
+  perguntou · duasTabelas5202 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (202, 723) a (319, 759)
+  perguntou · duasTabelas5202 foto digital no print seta→botao · confirmar_texto · perspectiva · elemento na área (202, 723) a (319, 759)
+  perguntou · duasTabelas5202 foto à mão seta→linha · confirmar_texto · perspectiva · linha 4 da tabela 1 (contando de cima), coluna 4
+  não achou · duasTabelas5202 foto à mão destacador→linha ·  · perspectiva · 
+  perguntou · duasTabelas5202 baixa na tela circulo→linha · confirmar_texto · reta · linha 3 da tabela 1 (sem contar o cabeçalho), coluna 2 · coluna “Placa”
+  perguntou · duasTabelas5202 baixa na tela seta→linha · confirmar_texto · reta · linha 4 da tabela 2 (contando de cima), coluna 2
+  perguntou · duasTabelas5202 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (16, 224) a (60, 242)
+  perguntou · duasTabelas5202 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (17, 224) a (60, 242)
+  perguntou · duasTabelas5202 baixa digital no print seta→linha · sem_ponta · reta · 
+  perguntou · gradeAntiga5206 foto na tela seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Custo”
+  perguntou · gradeAntiga5206 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Custo”
+  perguntou · gradeAntiga5206 foto na tela seta→botao · alvo_parcial · perspectiva · 
+  perguntou · gradeAntiga5206 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · gradeAntiga5206 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (126, 191) a (177, 210)
+  perguntou · gradeAntiga5206 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (126, 191) a (177, 210)
+  perguntou · campoRisco5210 limpa digital no print seta→botao · sem_ponta · reta · 
+  perguntou · campoRisco5210 limpa à mão seta→botao · sem_ponta · reta · 
+  perguntou · campoRisco5210 inclinada digital no print seta→botao · confirmar_texto · inclinada · elemento na área (61, 309) a (163, 339)
+  perguntou · campoRisco5210 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (24, 154) a (87, 175)
+  perguntou · campoRisco5210 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (23, 154) a (88, 175)
+  perguntou · fichaTres5203 limpa à mão seta→botao · sem_ponta · reta · 
+  ERROU · fichaTres5203 foto na tela seta→campo · lugar errado · perspectiva · “Transportadora” na área (636, 234) a (1050, 287)
+  não achou · fichaTres5203 foto à mão circulo→campo ·  · perspectiva · 
+  perguntou · fichaTres5203 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (17, 170) a (124, 191)
+  perguntou · listaComSelos5207 inclinada digital no print seta→botao · confirmar_texto · inclinada · elemento na área (79, 504) a (205, 554)
+  perguntou · listaComSelos5207 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (contando de cima), coluna 4
+  perguntou · listaComSelos5207 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (250, 637) a (421, 657)
+  perguntou · listaComSelos5207 foto à mão seta→linha · confirmar_texto · perspectiva · linha 4 da tabela (contando de cima), coluna 2
+  perguntou · listaComSelos5207 baixa à mão circulo→linha · confirmar_texto · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Nair Fontes” · coluna “Entrada”
+  ERROU · painelEscuro5211 inclinada digital no print seta→linha · número da linha 9 no lugar de 10 · inclinada · linha 9 da tabela (contando de cima), coluna 5
+  ERROU · painelEscuro5211 inclinada digital no print circulo→linha · número da linha 7 no lugar de 8 · inclinada · linha 7 da tabela (contando de cima), coluna 2 · texto ilegível na imagem
+  perguntou · painelEscuro5211 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  perguntou · painelEscuro5211 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  não achou · painelEscuro5211 baixa digital no print circulo→linha ·  · inclinada · 
