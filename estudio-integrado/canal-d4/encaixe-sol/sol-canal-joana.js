@@ -215,7 +215,8 @@
   // C-11 (consolidação D1, proposta ao D8/D7): "+ Nova" esquece as mensagens JÁ ENTREGUES desta pessoa e projeto nesta página. Sem isso, o
   // mesmo texto com o mesmo anexo numa conversa nova era tratado como "toque repetido" (10 min) e devolvia o protocolo ANTIGO sem enviar nada.
   // Não toca nos envios guardados (C-7): esses continuam bloqueando o "+ Nova" pela própria tela.
-  function novaConversa(projeto, pessoa) { for (const [k, v] of entregues) if (v.envio.projeto === projeto && (!pessoa || v.envio.pessoa === pessoa)) entregues.delete(k); }
+  function novaConversa(projeto, pessoa) { for (const [k, v] of entregues) if (v.envio.projeto === projeto && (!pessoa || v.envio.pessoa === pessoa)) entregues.delete(k);
+    if (pessoa) guarda.pôr("joana_nova:" + pessoa + ":" + projeto, new Date().toISOString()); }   // RC2 · item 5: o adaptador não reabre a conversa encerrada
   raiz.SolCanalJoana = { LIGADO, pronto, decidir, enviar, retomar, novidades, pendentes, descartar, novaConversa,
     nota: () => (LIGADO ? "Vai à Joana (coordenação), sem custo: o pedido ganha protocolo DEM e ela responde por aqui. O Motor pago só recebe pedido com protocolo autorizado pelo Renato." : null) };
 })(typeof globalThis !== "undefined" ? globalThis : this);

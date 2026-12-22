@@ -1028,6 +1028,11 @@ begin
     perform pg_advisory_xact_lock(hashtext('estudio_joana.msg:' || pd.protocolo));
     select texto into ult from estudio_joana.eventos where fonte = op || ':' || (p->>'idem');
     if found then
+      -- RC2 · A-6 (D5 C-14): a mesma identificação com OUTROS anexos não é o mesmo envio — antes voltava 200 e o anexo novo ficava de fora sem aviso
+      if coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}')
+         is distinct from coalesce((select array_agg(distinct v.sha256 order by v.sha256) from estudio_joana.anexos_mensagens v join estudio_joana.eventos e0
+                                     on e0.protocolo = v.protocolo and e0.seq = v.seq_evento where e0.fonte = op || ':' || (p->>'idem')), '{}') then
+        return jsonb_build_object('status', 409, 'erro', 'idem já usado com outros anexos: o anexo novo não foi gravado; envie como mensagem nova'); end if;
       if estudio_joana._norm(ult) = estudio_joana._norm(p->>'texto') then return jsonb_build_object('status', 200, 'ja_existia', true, 'situacao', estudio_joana._situacao(pd.protocolo)); end if;
       return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro texto');
     end if;
