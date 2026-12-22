@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: PTS-01 a RC3 não muda nada em supabase/ em relação à main: nenhum arquivo dela substitui a pts-hml no ar
+ok 1 - PTS-01 a RC3 não muda nada em supabase/ em relação à main: nenhum arquivo dela substitui a pts-hml no ar
+  ---
+  duration_ms: 11.474009
+  type: 'test'
+  ...
+# Subtest: PTS-02 toda rota da pts-hml que a tela chama existe na v2.14 (e as do painel NÃO existem na v2.2: a tela já exige a v2.13+)
+ok 2 - PTS-02 toda rota da pts-hml que a tela chama existe na v2.14 (e as do painel NÃO existem na v2.2: a tela já exige a v2.13+)
+  ---
+  duration_ms: 12.761113
+  type: 'test'
+  ...
+# Subtest: PTS-03 o roteiro da RC3 não publica a pts-hml e proíbe publicá-la desta árvore
+ok 3 - PTS-03 o roteiro da RC3 não publica a pts-hml e proíbe publicá-la desta árvore
+  ---
+  duration_ms: 1.887736
+  type: 'test'
+  ...
+# Subtest: PTS-04 as peças da Joana não importam nem chamam a pts-hml
+ok 4 - PTS-04 as peças da Joana não importam nem chamam a pts-hml
+  ---
+  duration_ms: 6.071935
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 146.34371

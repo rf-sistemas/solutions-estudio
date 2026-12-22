@@ -23,3 +23,15 @@ A RC3 mexe só na **tela** (passo 5). Banco, função e rota são os mesmos da R
 | **Completa** | a tabela acima, na ordem: imediata, 5, 4, 3, 2, 1 | idem |
 
 A pts-hml não entra em nenhuma das duas voltas. Ela não é publicada pela RC3, nem na ida nem na volta.
+
+## RC4 (`claude/d1-joana-rc4`)
+
+A RC4 também só mexe na **tela**. Os 7 arquivos estão em `SHA256SUMS-RC4`.
+
+| Volta | Como | Conferir |
+|---|---|---|
+| **Para a RC3** | republicar os arquivos da tela a partir de `292f106` e **tirar** `paineis/estudio-envios.js` | SHA-256 iguais aos de `292f106` |
+| **Desligar só o D7 novo** | tirar a linha `<script src="paineis/estudio-envios.js">` do `index.html`. A fila do D8 continua funcionando | o selo "Pendente" some; os envios continuam |
+| **Completa** | a tabela do início, na ordem: imediata, 5, 4, 3, 2, 1 | idem |
+
+A pts-hml não entra em nenhuma das voltas.

@@ -1,0 +1,4 @@
+# MEDIDA T-10 {"aba_B_pediu_anexo":1,"aviso_na_B_depois_de_entregue":1}
+ok 1 - T-10 pendência com anexo na aba A e a aba B aberta: a B não envia sem o arquivo; a A entrega uma vez; a B mostra a mensagem ao recarregar
+# MEDIDA T-11 {"texto_ja_entregue_volta_a_caixa_ao_retornar":false}
+ok 2 - T-11 TROCA DE PROJETO com pendência: a mensagem vai ao projeto certo e não aparece na conversa do outro, na mesma página e recarregando

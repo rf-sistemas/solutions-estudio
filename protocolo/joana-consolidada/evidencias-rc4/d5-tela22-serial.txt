@@ -1,0 +1,44 @@
+# MEDIDA T-01 {"mesma_conversa":true,"gravada_depois_da_segunda":false,"terceira_vai_para":"conversa da 2ª","aberta":"a da 2ª","ordem_na_tela":[0,1,2],"ordem_recarregada":[0,1,2],"caixa":""}
+ok 1 - T-01 a 1ª mensagem NÃO chega (sem rede), a 2ª abre a conversa antes do reenvio: as duas chegam uma vez; medida de protocolo, ordem e conversa aberta
+# MEDIDA T-02a {"mesma_conversa":true,"anexo_ficou_na_caixa_depois_da_falha":0}
+# MEDIDA T-02b {"mesma_conversa":true,"anexo_ficou_na_caixa_depois_da_falha":0}
+ok 2 - T-02 o mesmo com ANEXO na 1ª: (a) cai tudo; (b) o anexo sobe e só a mensagem cai. O arquivo fica na mensagem certa
+# MEDIDA T-03 {"texto_volta_a_caixa":false,"mesma_conversa":true}
+ok 3 - T-03 a 1ª não chega, a página é RECARREGADA e a 2ª sai logo: as duas chegam uma vez
+ok 4 - T-04 a 1ª não chega; '+ Nova' é barrado enquanto ela espera e liberado depois; a conversa nova fica separada
+ok 1 - T-05 três mensagens seguidas com anexos (a 3ª repete o arquivo da 1ª): cada uma com o seu, no banco e no histórico recarregado
+# MEDIDA T-06 {"ordem_viva":[0,1,2,5,3,4],"ordem_recarregada":[0,1,2,5,3,4],"legenda":"0-2 perguntas, 3-5 respostas","tela_diz_a_qual_responde":false}
+ok 2 - T-06 respostas FORA DE ORDEM: a Joana responde a 3ª, a 1ª e a 2ª; o vínculo no banco é o certo, cada resposta aparece uma vez; medida do que a pessoa vê
+# MEDIDA T-07 {"caixa_vazia":true,"anexo_continua_na_caixa":0,"anexos_da_seguinte":[]}
+ok 3 - T-07 depois do reenvio automático, o anexo já entregue NÃO pode ir junto na mensagem seguinte
+# MEDIDA T-08 {"ordem_no_servidor":[1,2,3,4,5],"ordem_recarregada":[1,2,3,4,5]}
+ok 4 - T-08 rede que vai e volta com cinco mensagens seguidas (a 2ª e a 4ª com anexo): cada uma uma vez, com o seu arquivo, na ordem
+# MEDIDA T-09 {"conversas_abertas":1}
+ok 1 - T-09 DUAS ABAS escrevem a primeira mensagem ao mesmo tempo: cada uma chega uma vez e cada aba segue a sua conversa
+# MEDIDA T-10 {"aba_B_pediu_anexo":1,"aviso_na_B_depois_de_entregue":1}
+ok 2 - T-10 pendência com anexo na aba A e a aba B aberta: a B não envia sem o arquivo; a A entrega uma vez; a B mostra a mensagem ao recarregar
+# MEDIDA T-11 {"texto_ja_entregue_volta_a_caixa_ao_retornar":false}
+ok 3 - T-11 TROCA DE PROJETO com pendência: a mensagem vai ao projeto certo e não aparece na conversa do outro, na mesma página e recarregando
+# MEDIDA T-12 {"apareceu_no_projeto_errado":0,"depois_de_recarregar":0}
+ok 4 - T-12 pendência do projeto A e a página RECARREGADA no projeto B: ao reenviar, a mensagem não pode ser desenhada na conversa do B
+# MEDIDA T-13 {"na_fila":0,"na_tela":true,"aviso":"Mensagem não enviada: “Pendente que será recusada (caso 1-mxyxx7ek)”. O texto está guardado na conversa, com a opção de enviar de novo.","no_servidor":0}
+ok 1 - T-13 a mensagem pendente é RECUSADA no reenvio (sessão vencida) quando a pessoa já escreveu outra: não pode sumir sem aviso
+# MEDIDA T-14 {"no_ar_igual_a_entregue":false,"ultimo_item_no_ar":"AnaMensagem no ar (caso 5-mxyxxeie)Enviando…","aviso_na_hora":"Sem conexão agora: a mensagem ficou pendente na conversa e será reenviada.","texto_na_caixa":false,"sinal_apos_6s":[]}
+ok 2 - T-14 sem rede: a pessoa consegue ver, depois que o aviso some, que há mensagem não enviada; e no ar a mensagem não parece entregue
+# MEDIDA T-15 {"curta":"Não enviado: a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)","texto_fica_na_caixa":true,"imagem_sem_texto":[["so-imagem.png"]]}
+ok 3 - T-15 primeira mensagem com menos de 10 letras e imagem sem texto: o que a pessoa vê
+# MEDIDA T-17 {"trocou_de_projeto":false,"voltou_a_caixa":false,"gravada":1}
+# MEDIDA T-17 {"trocou_de_projeto":true,"voltou_a_caixa":false,"gravada":1}
+ok 4 - T-17 a mensagem entregue pelo reenvio automático volta à caixa? Recarregar (ou trocar de projeto e recarregar) e tocar em Enviar de novo não pode duplicar
+# MEDIDA T-18 {"aviso_na_B":"sumiu em 13 s"}
+ok 5 - T-18 duas abas: a aba B pede o anexo de uma mensagem que a aba A já entregou; atendido o pedido, não pode duplicar
+# MEDIDA T-16 deitado {"lateral":0,"txt":{"w":836,"h":31,"dentro":true},"enviar":{"w":170,"h":44,"dentro":true},"caixa":{"w":93,"h":36,"dentro":true},"msgs":{"w":1016,"h":444,"dentro":true}}
+ok 6 - T-16 Galaxy Tab S9 deitado 1280×800 (emulado): conversa, caixa e Enviar visíveis, sem rolagem lateral, toque de 44 px
+# MEDIDA T-16 em-pe {"lateral":0,"txt":{"w":480,"h":31,"dentro":true},"enviar":{"w":170,"h":44,"dentro":true},"caixa":{"w":93,"h":36,"dentro":true},"msgs":{"w":536,"h":861,"dentro":true}}
+ok 7 - T-16 Galaxy Tab S9 em-pe 800×1280 (emulado): conversa, caixa e Enviar visíveis, sem rolagem lateral, toque de 44 px
+# MEDIDA T-16 deitado-navegador {"lateral":0,"txt":{"w":836,"h":31,"dentro":true},"enviar":{"w":170,"h":44,"dentro":true},"caixa":{"w":93,"h":36,"dentro":true},"msgs":{"w":1016,"h":306,"dentro":true}}
+ok 8 - T-16 Galaxy Tab S9 deitado-navegador 1280×680 (emulado): conversa, caixa e Enviar visíveis, sem rolagem lateral, toque de 44 px
+# MEDIDA T-16 em-pe-teclado {"lateral":0,"txt":{"w":480,"h":31,"dentro":true},"enviar":{"w":170,"h":44,"dentro":true},"caixa":{"w":93,"h":36,"dentro":true},"msgs":{"w":536,"h":361,"dentro":true}}
+ok 9 - T-16 Galaxy Tab S9 em-pe-teclado 800×780 (emulado): conversa, caixa e Enviar visíveis, sem rolagem lateral, toque de 44 px
+# MEDIDA T-16 deitado-teclado {"lateral":0,"txt":{"w":836,"h":31,"dentro":true},"enviar":{"w":170,"h":44,"dentro":true},"caixa":{"w":93,"h":36,"dentro":true},"msgs":{"w":1016,"h":36,"dentro":true}}
+ok 10 - T-16 Galaxy Tab S9 deitado-teclado 1280×380 (emulado): conversa, caixa e Enviar visíveis, sem rolagem lateral, toque de 44 px

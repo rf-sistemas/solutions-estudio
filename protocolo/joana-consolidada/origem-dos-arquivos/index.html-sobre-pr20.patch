@@ -1,51 +1,238 @@
 diff --git a/index.html b/index.html
-index bf174e9..e003875 100644
+index bf174e9..f3203b7 100644
 --- a/index.html
 +++ b/index.html
-@@ -767,24 +767,35 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
-   conversaDaAba();
-   b.textoEnviado = t; const proj = E.projeto.id;   // textoEnviado: o histórico (D7) reconhece este envio e não o repete
-   const r = await SolCanalJoana.enviar({ projeto: proj, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-+  const guardado = guardadoJoana(t, proj);   // este mesmo envio já estava guardado: sai da lista (volta abaixo se continuar sem rede)
+@@ -298,6 +298,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="paineis/estudio-joana-historico.js"></script>   <!-- D7 (22/12): as mensagens da pessoa voltam ao histórico da conversa com a Joana, na ordem (só GET na rota do D4) -->
+ <script src="paineis/estudio-formatacao.js"></script>   <!-- D7 (22/12): **negrito**, listas etc. formatados nas respostas da Joana; o texto registrado não muda -->
+ <script src="paineis/estudio-caixa.js"></script>   <!-- D7 (22/12): ocultar e mostrar a caixa de mensagem; rascunho e anexos por projeto -->
++<script src="paineis/estudio-envios.js"></script>   <!-- D7 (22/12): mensagens à Joana pendentes, entregues e não enviadas, na conversa do projeto delas -->
+ <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
+ <script src="paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
+ <script src="paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
+@@ -417,6 +418,8 @@ $("nSalvar").onclick = async () => {
+ };
+ $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
+ function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
++  if (!msg && window.EstudioEnvios && EstudioEnvios.segurarSaida()) return;   /* D7: há mensagem à Joana que não chegou */
++  if (window.EstudioEnvios) EstudioEnvios.sair(!!msg);   /* D7: antes de limpar o aparelho */
+   if (window.EstudioDia) EstudioDia.limpar();   /* D5: a Central "Hoje" apaga o que guardou na aba */
+   if (window.EstudioConversa) EstudioConversa.desligar();   /* D5: a conversa com a Joana para de ler e some */
+   if (window.EstudioJoanaRapida) EstudioJoanaRapida.limpar();   /* D7: medições da aba e assinaturas do Realtime */
+@@ -491,6 +494,7 @@ $("busca").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim())
+ async function iniciar() {
+   if (window.EstudioCaixa) EstudioCaixa.ligar();   // D7 (22/12): antes da primeira conversa na tela
+   if (window.EstudioJoanaHistorico) EstudioJoanaHistorico.ligar();
++  if (window.EstudioEnvios) EstudioEnvios.ligar();
+   $("motorSt").classList.toggle("off", demo);
+   $("motorSt").querySelector("span").textContent = demo ? "Demonstração" : "Motor Solutions";
+   // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
+@@ -628,8 +632,10 @@ async function abrirProjeto() {
+   fechadasJoana.clear(); esconderFechadasJoana();   // "+ Nova": o histórico volta inteiro ao abrir o projeto
+   const p = E.projeto; let r = { versoes: [], mensagens: [], pedido: null };
+   try { r = demo ? DEMO.abrir(p.id) : await motor({ acao: "abrir", projeto: p.id }); } catch (e) { aviso("O Motor não respondeu: " + e.message); }
++  const aqui = () => E.projeto?.id === p.id && $("fio"); if (!aqui()) return;   // D7: trocou de projeto enquanto carregava: a resposta atrasada não é desenhada no outro
+   E.pedido = r.pedido || null; E.versoes = r.versoes || [];
+-  try { E.pedidos = await rest(`pedidos?select=id,titulo,texto,etapa,status,versao,criado_em,publicado_em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=60`); } catch { E.pedidos = []; }
++  let pedidos = []; try { pedidos = await rest(`pedidos?select=id,titulo,texto,etapa,status,versao,criado_em,publicado_em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=60`); } catch { /* sem a lista */ }
++  if (!aqui()) return; E.pedidos = pedidos;
+   if (E.conversaAtual) return abrirConversa(E.conversaAtual);
+   desenharMsgs(r.mensagens || []); passos();
+   if (!document.body.classList.contains("semdev")) desenharAba();
+@@ -703,44 +709,45 @@ const SUBIDOS = "sol_anexos_subidos_v1";
+ const subidos = { ler() { try { return JSON.parse(sessionStorage.getItem(SUBIDOS) || "{}"); } catch (_) { return {}; } },
+   pôr(k, a) { const m = this.ler(); m[k] = a; try { sessionStorage.setItem(SUBIDOS, JSON.stringify(m)); } catch (_) {} },
+   zerar() { try { sessionStorage.removeItem(SUBIDOS); } catch (_) {} } };
+-async function marcaAnexo(f) {
+-  try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())); return E.projeto.id + ":" + f.name + ":" + [...h].map((b) => b.toString(16).padStart(2, "0")).join(""); }
++async function marcaAnexo(f, proj) {
++  try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())); return proj + ":" + f.name + ":" + [...h].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+   catch (_) { return null; }
+ }
+-async function subirPendentes() {
+-  const feitos = [];
+-  for (const p of E.pendentes) {
+-    const k = await marcaAnexo(p.f), ja = k && subidos.ler()[k];
++async function subirPendentes(proj) {   // D7: o projeto e os anexos são os do toque em Enviar, mesmo que a pessoa troque de projeto no meio
++  const feitos = [], lista = [...E.pendentes], pedido = E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null;
++  for (const p of lista) {
++    const k = await marcaAnexo(p.f, proj), ja = k && subidos.ler()[k];
+     if (ja) { feitos.push(ja); continue; }
+-    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f), sha256: k ? k.split(":").pop() : undefined });   /* v14: o servidor confere os bytes (422 se não bater) */
++    const r = await painelF({ acao: "anexo_enviar", projeto: proj, pedido, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f), sha256: k ? k.split(":").pop() : undefined });   /* v14: o servidor confere os bytes (422 se não bater) */
+     if (k && r.anexo && r.anexo.sha256 && r.anexo.sha256 !== k.split(":").pop()) throw new Error(`${p.f.name} chegou diferente ao servidor (SHA-256 não confere)`);   /* v14: integridade dos anexos (etapa 6 do D6) */
+     if (k && r.anexo) subidos.pôr(k, r.anexo);
+     feitos.push(r.anexo);
+   }
+-  E.pendentes = []; desenharPendentes(); return feitos;
++  if (window.EstudioCaixa) EstudioCaixa.enviado(proj, null, lista.map((p) => p.f)); else { E.pendentes = []; desenharPendentes(); }
++  return feitos;
+ }
+ async function historicoIAP() {   // a conversa do projeto guardada na IA Própria (memória independente do fornecedor)
+-  const conv = guarda.ler("iapconv_" + E.projeto.id, null); if (!conv || demo) return;
+-  try { const ms = await IAP.mensagens(conv); $("fio").innerHTML = ""; for (const m of ms) bolha(m.papel === "humano" ? "cliente" : "iap", m.conteudo || "", { rota: m.roteamento?.destino || "" }); }
+-  catch (e) { if (e.status === 404) guarda.pôr("iapconv_" + E.projeto.id, null); }
++  const proj = E.projeto.id, conv = guarda.ler("iapconv_" + proj, null); if (!conv || demo) return;
++  try { const ms = await IAP.mensagens(conv); if (E.projeto?.id !== proj || !$("fio")) return; $("fio").innerHTML = ""; for (const m of ms) bolha(m.papel === "humano" ? "cliente" : "iap", m.conteudo || "", { rota: m.roteamento?.destino || "" }); }
++  catch (e) { if (e.status === 404) guarda.pôr("iapconv_" + proj, null); }
+ }
+ async function enviarIAP() {
+   const t = $("txt").value.trim(); if (!t && !E.pendentes.length) return;
+-  const proj = E.projeto.id; $("btEnv").disabled = true;
++  const proj = E.projeto.id, lista = [...E.pendentes], bt = $("btEnv"), aqui = () => E.vista === "conversa" && E.projeto?.id === proj && $("fio"); bt.disabled = true;   // D7: resposta atrasada não é desenhada em outro projeto
+   try {
+     let conv = guarda.ler("iapconv_" + proj, null);
+     if (!conv) { conv = (await IAP.novaConversa(proj, "Conversa do Solutions Estúdio")).id; guarda.pôr("iapconv_" + proj, conv); }
+     const anexos = [];
+-    for (const p of E.pendentes) { if (p.f.size > 5 * 1024 * 1024) { aviso(`${p.f.name}: a IA Própria aceita até 5 MB.`); continue; } anexos.push((await IAP.anexar(proj, p.f, conv)).id); }
+-    E.pendentes = []; desenharPendentes();
+-    $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t + (anexos.length ? `\n\n(${anexos.length} anexo(s) enviados à IA Própria)` : ""));
+-    const pensa = bolha("iap", "A IA Própria está respondendo…", { cls: "pensa" });
++    for (const p of lista) { if (p.f.size > 5 * 1024 * 1024) { aviso(`${p.f.name}: a IA Própria aceita até 5 MB.`); continue; } anexos.push((await IAP.anexar(proj, p.f, conv)).id); }
++    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, lista.map((p) => p.f)); else { E.pendentes = []; desenharPendentes(); $("txt").value = ""; $("txt").style.height = "auto"; }
++    if (aqui()) bolha("cliente", t + (anexos.length ? `\n\n(${anexos.length} anexo(s) enviados à IA Própria)` : ""));
++    const pensa = aqui() ? bolha("iap", "A IA Própria está respondendo…", { cls: "pensa" }) : null;
+     const r = await IAP.enviar(conv, t || "(anexo)", { anexos, agente: "auto" });
+-    pensa.remove();
++    pensa?.remove();
+     const resp = r.resposta || {}, ro = resp.roteamento || {};
+-    bolha("iap", resp.conteudo || "(sem resposta)", { rota: [ro.destino, ro.processamento && "processamento " + ro.processamento].filter(Boolean).join(" · ") });
+-  } catch (e) { bolha("iap", "A IA Própria não respondeu: " + e.message + (e.status === 404 ? " (a conversa antiga não existe mais — envie de novo)" : "")); if (e.status === 404) guarda.pôr("iapconv_" + proj, null); }
+-  $("btEnv").disabled = false;
++    if (aqui()) bolha("iap", resp.conteudo || "(sem resposta)", { rota: [ro.destino, ro.processamento && "processamento " + ro.processamento].filter(Boolean).join(" · ") });
++  } catch (e) { const m = "A IA Própria não respondeu: " + e.message + (e.status === 404 ? " (a conversa antiga não existe mais — envie de novo)" : ""); if (aqui()) bolha("iap", m); else aviso(m); if (e.status === 404) guarda.pôr("iapconv_" + proj, null); }
++  bt.disabled = false;
+ }
+ async function enviar() {
+   const cj = joanaAqui() && window.SolCanalJoana.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
+@@ -748,54 +755,56 @@ async function enviar() {
+   if (cj?.canal === "bloqueado") return aviso(cj.motivo);
+   if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
+   let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+-  $("btEnv").disabled = true;
++  const proj = E.projeto.id, escrito = t, bt = $("btEnv"), aqui = () => E.vista === "conversa" && E.projeto?.id === proj && $("fio"); bt.disabled = true;   // D7: o pedido é do projeto em que foi escrito, mesmo com troca no meio
+   let anexos = [];
+-  try { if (E.pendentes.length) anexos = await subirPendentes(); }
+-  catch (e) { aviso("Os anexos não subiram: " + e.message); $("btEnv").disabled = false; return; }
++  try { if (E.pendentes.length) anexos = await subirPendentes(proj); }
++  catch (e) { aviso("Os anexos não subiram: " + e.message); bt.disabled = false; return; }
+   if (anexos.length) t += (t ? "\n\n" : "") + "Anexos: " + anexos.map((a) => `${a.nome} (anexo nº ${a.id}, sha256 ${a.sha256.slice(0, 12)}…)`).join("; ");
+-  const escrito = $("txt").value.trim(); $("txt").value = ""; $("txt").style.height = "auto"; if (window.EstudioCaixa) EstudioCaixa.enviado(E.projeto.id, escrito); bolha("cliente", t, { anexos });
+-  if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
+-  const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
+-  E.pedido = { etapa: 2 }; passos();
+-  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
+-  catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
++  if (window.EstudioCaixa) EstudioCaixa.enviado(proj, escrito); else { $("txt").value = ""; $("txt").style.height = "auto"; }
++  if (aqui()) bolha("cliente", t, { anexos });
++  if (demo) { if (aqui()) bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); bt.disabled = false; return; }
++  const p = aqui() ? bolha("motor", "Analisando o pedido…", { cls: "pensa" }) : null;
++  if (p) { E.pedido = { etapa: 2 }; passos(); }
++  try { await motor({ acao: "pedido", projeto: proj, texto: t }); subidos.zerar(); if (p?.isConnected) acompanhar(p); else if (aqui()) abrirProjeto(); }
++  catch (e) { const m = "Não consegui começar agora: " + e.message; if (p?.isConnected) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = m; } else aviso(m, 9000); if (aqui()) { E.pedido = null; passos(); } bt.disabled = false; }
+ }
+ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal da Joana do D4 (protocolo DEM, sem Motor pago)
+   const t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+-  const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
++  return mandarJoana({ t, arquivos: E.pendentes.map((p) => p.f), proj: E.projeto.id });
++}
++async function mandarJoana({ t, arquivos, proj, antiga }) {   // antiga: chave da mensagem "Não enviada" que está sendo enviada de novo
++  const pessoa = pessoaJoana(), V = window.EstudioEnvios, bt = $("btEnv");
++  if (!pessoa) return aviso("Não enviado: não consegui identificar quem está usando. Atualize a página e entre de novo.", 8000);
++  const ja = V && !antiga && V.repetida(proj, t, arquivos); if (ja) { bt.disabled = true; try { await ja; } finally { bt.disabled = false; } return; }   // é a mensagem que já está pendente na conversa
++  bt.disabled = true;
+   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
+-  conversaDaAba();
+-  b.textoEnviado = t; const proj = E.projeto.id;   // textoEnviado: o histórico (D7) reconhece este envio e não o repete
+-  const r = await SolCanalJoana.enviar({ projeto: proj, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
++  b.textoEnviado = t;   // textoEnviado: o histórico (D7) reconhece este envio e não o repete
++  const envio = V && V.comecou({ proj, texto: t, arquivos, b, antiga }); let r;
++  try {
++    if (V) await V.anteriores(proj);   // o que ficou pendente vai antes
++    conversaDaAba(proj);
++    r = await SolCanalJoana.enviar({ projeto: proj, pessoa, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
++  } catch (e) { r = { ok: false, codigo: 0, motivo: String(e.message || e), guardado: false }; }
    if (r.ok) {
      b.dataset.protocolo = r.protocolo; lembrarConversaDaAba(r.protocolo, proj);
 -    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); }
 +    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { if ($("txt")) { $("txt").value = ""; $("txt").style.height = "auto"; } E.pendentes = []; desenharPendentes(); }   /* C-12 (consolidação D1) */
++    if (V) V.entregue(envio, r.protocolo);
      if (E.vista === "conversa" && E.projeto?.id === proj && $("fio")) bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
 -  else { b.remove(); if (r.guardado) guardadosJoana.set(t, proj); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
-+  else { b.remove(); if (r.guardado) guardadosJoana.push({ texto: t, proj, arquivos: arquivos.length ? arquivos : guardado?.arquivos || [] }); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
-   if ($("btEnv")) $("btEnv").disabled = false;
+-  if ($("btEnv")) $("btEnv").disabled = false;
++  else if (V) V.falhou(envio, r);
++  else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
++  bt.disabled = false;
  }
- // C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta. Na conversa do projeto em que foi escrito,
- // a mensagem volta ao fio, a caixa é limpa (se ainda tem o mesmo texto) e o registro oculto liga o protocolo à conversa do D5.
- // Mensagem com anexo que precisa ser anexada de novo não sai (a faixa fixa do encaixe pede o arquivo).
+-// C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta. Na conversa do projeto em que foi escrito,
+-// a mensagem volta ao fio, a caixa é limpa (se ainda tem o mesmo texto) e o registro oculto liga o protocolo à conversa do D5.
+-// Mensagem com anexo que precisa ser anexada de novo não sai (a faixa fixa do encaixe pede o arquivo).
 -const guardadosJoana = new Map();   // texto → projeto, só nesta página
-+const guardadosJoana = [];   // { texto, proj, arquivos }, na ordem do envio, só nesta página
-+function guardadoJoana(texto, proj) { const i = guardadosJoana.findIndex((x) => x.texto === texto && (!proj || x.proj === proj)); return i < 0 ? null : guardadosJoana.splice(i, 1)[0]; }
- window.addEventListener("sol-canal-joana:reenvio", (ev) => {
-   for (const x of (ev && ev.detail) || []) {
+-window.addEventListener("sol-canal-joana:reenvio", (ev) => {
+-  for (const x of (ev && ev.detail) || []) {
 -    if (!x || !x.ok || !x.protocolo) continue;
 -    const proj = guardadosJoana.get(x.texto); guardadosJoana.delete(x.texto);
 -    if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
-+    if (!x) continue;
-+    // RC3 · I-1 (proposta do D5 701b154): recusado no reenvio (ex.: sessão vencida) já saiu da fila — a pessoa recebe o texto de volta, nada some calado
-+    if (!x.ok && !x.guardado && !x.precisa_anexar && x.codigo !== 410) {
-+      guardadoJoana(String(x.texto || ""), x.projeto); const m = `Não enviada: “${x.texto}”. ${x.motivo || ""} Copie o texto e envie de novo.`;
-+      if (E.projeto?.id === x.projeto && E.vista === "conversa") bolha("motor", m, { cls: "naoenviada-joana" }); aviso(m, 15000); continue; }
-+    if (!x.ok || !x.protocolo) continue;
-+    // RC3 · I-3: o projeto vem do próprio reenvio (encaixe, D5) quando esta página não guardou o envio (recarregada ou outra aba)
-+    const meu = guardadoJoana(String(x.texto || ""), x.projeto), proj = meu?.proj || x.projeto, arquivos = meu?.arquivos || [];
-+    // a 1ª mensagem depois de "+ Nova" saiu pelo reenvio: esta aba passa a estar nessa conversa, se o adaptador a deixou aberta (a encerrada pelo "+ Nova" não volta)
-+    try { const pr = proj || E.projeto?.id; if (JSON.parse(localStorage.getItem(CONV_JOANA(sessao?.user?.id, pr)) || "null")?.protocolo === x.protocolo) lembrarConversaDaAba(x.protocolo, pr); } catch (_) {}
-+    if (window.EstudioCaixa && (proj || E.projeto)) EstudioCaixa.enviado(proj || E.projeto.id, String(x.texto || "").trim(), arquivos);   // texto e anexos deste envio saem da caixa
-+    else if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
-     if (!E.projeto || (proj && proj !== E.projeto.id) || E.vista !== "conversa") continue;
+-    if (!E.projeto || (proj && proj !== E.projeto.id) || E.vista !== "conversa") continue;
 -    const b = bolha("cliente", x.texto || ""); b.textoEnviado = x.texto || ""; b.dataset.protocolo = x.protocolo;
-+    const b = bolha("cliente", (x.texto || "") + (arquivos.length ? (x.texto ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : "")); b.textoEnviado = x.texto || ""; b.dataset.protocolo = x.protocolo;
-     bolha("motor", `Registrado para a Joana com o protocolo ${x.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" });
-   }
- });
-@@ -866,7 +877,8 @@ function novaConversa() {
+-    bolha("motor", `Registrado para a Joana com o protocolo ${x.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" });
+-  }
+-});
++// C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta; quem mostra o resultado na conversa certa é o
++// paineis/estudio-envios.js (evento "sol-canal-joana:reenvio").
+ let vigia = null;
+ function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
+-  clearInterval(vigia);
++  clearInterval(vigia); const proj = E.projeto.id;
+   const frases = { 2: "Analisando o pedido…", 3: "Desenvolvendo a alteração…" };
+   vigia = setInterval(async () => {
+     if (E.vista !== "conversa") return;
++    if (E.projeto?.id !== proj) return clearInterval(vigia);   // D7: outro projeto aberto (abrirProjeto volta a acompanhar quando for a vez deste)
+     try {
+-      const r = await motor({ acao: "abrir", projeto: E.projeto.id });
++      const r = await motor({ acao: "abrir", projeto: proj }); if (E.projeto?.id !== proj || E.vista !== "conversa") return;
+       E.pedido = r.pedido; passos();
+       if (E.pedido && [2, 3].includes(E.pedido.etapa)) { av.querySelector(".corpo").textContent = frases[E.pedido.etapa]; return; }
+       clearInterval(vigia); $("btEnv").disabled = false;
+@@ -826,6 +835,7 @@ function historico() {
+ async function abrirConversa(id) {
+   E.conversaAtual = id;
+   const [ms, ax] = await Promise.all([rest(`mensagens?select=de,texto,em&pedido=eq.${id}&order=id`), rest(`anexos?select=id,nome,tipo,pedido&pedido=eq.${id}`).catch(() => [])]);
++  if (E.conversaAtual !== id || !$("fio")) return;   // D7: já abriu outra conversa ou outro projeto
+   desenharMsgs(ms.map((m, i) => ({ ...m, anexos: i === 0 ? ax : [] })));
+   const p = (E.pedidos || []).find((x) => x.id === id);
+   $("cSub").textContent = `Conversa nº ${id}${p ? " · " + (p.titulo || "") : ""}`;
+@@ -836,13 +846,18 @@ async function abrirConversa(id) {
+ // Cada aba guarda em sessionStorage a conversa em que está; antes de cada envio ela volta a valer, então duas abas não se misturam.
+ const CONV_JOANA = (pessoa, projeto) => "sol_joana:joana_conversa:" + pessoa + ":" + projeto;
+ const ABA_JOANA = (pessoa, projeto) => "sol_joana_aba:" + pessoa + ":" + projeto;
+-function conversaDaAba() {   // antes de cada envio à Joana: a conversa desta aba (protocolo ou "nova") vale sobre a de outra aba
+-  const pessoa = sessao?.user?.id, proj = E.projeto?.id; if (!pessoa || !proj) return;
++/** R-2 do D8: a MESMA pessoa no enviar, no "+ Nova" e na conversa da aba; com ids diferentes o encaixe não libera a conversa nova */
++function pessoaJoana() {
++  if (sessao?.user?.id) return String(sessao.user.id);
++  try { return JSON.parse(atob(String(sessao.access_token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null; } catch (_) { return null; }   // o critério do encaixe
++}
++function conversaDaAba(proj = E.projeto?.id) {   // antes de cada envio à Joana: a conversa desta aba (protocolo ou "nova") vale sobre a de outra aba
++  const pessoa = pessoaJoana(); if (!pessoa || !proj) return;
+   try { const aba = sessionStorage.getItem(ABA_JOANA(pessoa, proj)); if (!aba) return;
+     if (aba === "nova") localStorage.removeItem(CONV_JOANA(pessoa, proj));
+     else localStorage.setItem(CONV_JOANA(pessoa, proj), JSON.stringify({ protocolo: aba, desde: new Date().toISOString() })); } catch (_) {}
+ }
+-function lembrarConversaDaAba(protocolo, proj = E.projeto?.id) { const pessoa = sessao?.user?.id; if (pessoa && proj && protocolo) try { sessionStorage.setItem(ABA_JOANA(pessoa, proj), protocolo); } catch (_) {} }
++function lembrarConversaDaAba(protocolo, proj = E.projeto?.id) { const pessoa = pessoaJoana(); if (pessoa && proj && protocolo) try { sessionStorage.setItem(ABA_JOANA(pessoa, proj), protocolo); } catch (_) {} }
+ // a conversa anterior continua acompanhada pela conversa do D5 (uma resposta atrasada dela seria desenhada no fio novo): nesta tela,
+ // o que for dos protocolos deixados por "+ Nova" fica oculto; ao abrir o projeto de novo (ou recarregar) o histórico volta inteiro
+ function esconderFechadasJoana() {
+@@ -860,13 +875,15 @@ function impedeNovaConversa() {
+ }
+ function novaConversa() {
+   const motivo = impedeNovaConversa(); if (motivo) return aviso("Nova conversa agora não: " + motivo + ".", 6000);
+-  const pessoa = sessao?.user?.id, proj = E.projeto?.id;
++  const pessoa = pessoaJoana(), proj = E.projeto?.id;
++  if (!pessoa && joanaAqui()) return aviso("Nova conversa agora não: não consegui identificar quem está usando. Atualize a página e entre de novo.", 8000);
+   if (!demo && pessoa && proj) { try {
+     const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
      for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
      // e todos os outros já abertos nesta tela: o D5 redesenha por 30 s as respostas dos que acompanha, e elas voltavam sozinhas ao fio novo
      for (const x of [...(window.EstudioConversa ? EstudioConversa.rastros() : []), ...(window.EstudioJoanaHistorico ? EstudioJoanaHistorico.protocolos() : [])]) fechadasJoana.add(x);

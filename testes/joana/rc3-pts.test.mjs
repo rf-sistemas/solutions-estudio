@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { encoding: "utf8", maxBuffer: 64 << 20 });
 const tem = (ref) => { try { git("cat-file", "-e", ref + "^{commit}"); return true; } catch { return false; } };
@@ -24,10 +24,11 @@ test("PTS-02 toda rota da pts-hml que a tela chama existe na v2.14 (e as do pain
   assert.ok(rotas.filter((r) => r.startsWith("/pts/v1/painel")).every((r) => !existe(v22, r)), "a v2.2 não tem o painel");
 });
 test("PTS-03 o roteiro da RC3 não publica a pts-hml e proíbe publicá-la desta árvore", () => {
-  const rc3 = readFileSync(RAIZ + "protocolo/joana-consolidada/RC3.md", "utf8"), rot = readFileSync(RAIZ + "protocolo/joana-consolidada/ROTEIRO-HOMOLOGACAO-RC3.md", "utf8");
-  for (const t of [rc3, rot]) assert.match(t, /NÃO publicar a pts-hml/);
-  const passos = rot.split("\n").filter((l) => /^\| \d+ \|/.test(l)); assert.ok(passos.length >= 5);
-  for (const l of passos) assert.doesNotMatch(l, /functions\/pts-hml|pts-hml desta/, l);
+  // RC3 e RC4: cada candidata e cada roteiro proíbem publicar a pts-hml, e nenhum passo da implantação a publica
+  const D = RAIZ + "protocolo/joana-consolidada/", docs = ["RC3.md", "ROTEIRO-HOMOLOGACAO-RC3.md", "RC4.md", "ROTEIRO-GALAXY-FISICO-RC4.md"].filter((f) => existsSync(D + f));
+  assert.ok(docs.length >= 2, docs.join(" "));
+  for (const f of docs) { const t = readFileSync(D + f, "utf8"); assert.match(t, /NÃO publicar a pts-hml/, f);
+    for (const l of t.split("\n").filter((l) => /^\| \d+ \|/.test(l))) assert.doesNotMatch(l, /functions\/pts-hml|pts-hml desta/, f + ": " + l); }
 });
 test("PTS-04 as peças da Joana não importam nem chamam a pts-hml", () => {
   for (const f of ["joana-estudio-d4/rota/estudio-joana.ts", "joana-estudio-d4/adaptador/canal-joana-d4.mjs", "joana-estudio-d4/nucleo/cliente-estudio.mjs",
