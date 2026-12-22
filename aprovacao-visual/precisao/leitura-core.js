@@ -271,8 +271,9 @@
 
   // ---------------------------------------------------------------- marcações já desenhadas dentro do print
   function classeCor(r, g, b, foto) {
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 45) return 0;
-    const L = (r * 77 + g * 150 + b * 29) >> 8, forte = d >= (foto ? 78 : 105); if (!forte && L < 160) return 0;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; const esc = d >= 30 && d < 90 && g >= b + 24 && r >= b && mx < 175;   // destacador por cima de tela escura
+    if (d < 45 && !esc) return 0;
+    const L = (r * 77 + g * 150 + b * 29) >> 8, forte = d >= (foto ? 78 : 105); if (!forte && L < 160 && !(esc && L >= 55)) return 0;
     let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
     const m = h < 20 || h >= 340 ? 1 : h < 72 ? 2 : h < 170 ? 3 : h < 260 ? 4 : 5;
     return forte ? m : m + 5;                                       // 1–5 traço forte; 6–10 cor clara (destacador transparente)
@@ -281,8 +282,9 @@
     const W = img.width, H = img.height, d = img.data, s = escala(W), K = new Uint8Array(W * H), ign = new Uint8Array(W * H), marcas = [], soltos = [], solidos = [];
     for (let i = 0, j = 0; i < K.length; i++, j += 4) K[i] = classeCor(d[j], d[j + 1], d[j + 2], foto);
     const usadas = new Set(K); usadas.delete(0);
-    for (const cl of usadas) {
-      const M = new Uint8Array(K.length); for (let i = 0; i < K.length; i++) if (K[i] === cl) M[i] = 1;
+    // amarelo e verde: o destacador muda de força ao passar sobre fundos diferentes, então forte e claro são procurados juntos (código 20 e 30)
+    for (const cl of [20, 30, ...usadas]) {
+      const M = new Uint8Array(K.length), junta = cl >= 20 ? cl / 10 : 0; let ha = 0; for (let i = 0; i < K.length; i++) if (junta ? K[i] === junta || K[i] === junta + 5 : K[i] === cl) { M[i] = 1; ha++; } if (!ha) continue;
       for (const c of componentes(M, W, H)) {
         const A = c.px.length; if (A < 12) continue;
         let borda = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, R = 0, G = 0, B = 0;
@@ -291,10 +293,15 @@
         const caixa = cx4(x0, y0, x1 + 1, y1 + 1), bw = x1 - x0 + 1, bh = y1 - y0 + 1, cheio = A / (bw * bh), w = 2 * A / borda;
         const cor = "#" + [R, G, B].map((v) => Math.round(v / A).toString(16).padStart(2, "0")).join(""), clara = (R * 77 + G * 150 + B * 29) / A / 256 >= 165;
         const guardar = (m) => { marcas.push({ cor, espessura: arr1(w), classe: (cl - 1) % 5, ...m }); for (const i of c.px) { const x = i % W, y = (i / W) | 0; for (let v = Math.max(0, y - 2); v <= Math.min(H - 1, y + 2); v++) for (let u = Math.max(0, x - 2); u <= Math.min(W - 1, x + 2); u++) ign[v * W + u] = 1; } };
-        if (clara && cheio >= 0.5 && bh >= 9 * s && bh <= 70 * s && bw >= 1.6 * bh) { marcas.push({ tipo: "destacador", caixa, cor, espessura: bh, classe: (cl - 1) % 5, confianca: "media" });
-          for (let y = Math.max(0, y0 - 3); y <= Math.min(H - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 3); x++) if (!ign[y * W + x]) ign[y * W + x] = y > y0 + 2 && y < y1 - 2 && x > x0 + 2 && x < x1 - 2 ? 2 : 1;
+        const foraL = () => { let t = 0, q = 0; for (const y of [y0 - 6, y0 - 5, y1 + 5, y1 + 6]) if (y >= 0 && y < H) for (let x = x0; x <= x1; x += 3) { const k = (y * W + x) * 4; t += (d[k] * 77 + d[k + 1] * 150 + d[k + 2] * 29) >> 8; q++; } return q ? t / q : 255; }, tom = (R * 77 + G * 150 + B * 29) / A / 256;
+        if ((clara || (cl > 5 && tom < 175 && tom > foraL() + 22 && foraL() < 95 && bw >= 3 * bh)) && cheio >= 0.5 && bh >= 9 * s && bh <= 70 * s && bw >= 1.6 * bh) { marcas.push({ tipo: "destacador", caixa, cor, espessura: bh, classe: junta ? junta - 1 : (cl - 1) % 5, confianca: "media" }); for (const i of c.px) K[i] = 0;
+          const topo = new Int32Array(bw).fill(1e9), pe = new Int32Array(bw).fill(-1); for (const i of c.px) { const x = i % W - x0, y = (i / W) | 0; if (y < topo[x]) topo[x] = y; if (y > pe[x]) pe[x] = y; }
+          for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 3); x++) { const k = Math.max(0, Math.min(bw - 1, x - x0)); let a = topo[k], b = pe[k]; for (let u = Math.max(0, k - 3); u <= Math.min(bw - 1, k + 3); u++) { a = Math.min(a, topo[u]); b = Math.max(b, pe[u]); } const ponta = x < x0 + 2 || x > x1 - 2; for (let y = Math.max(0, a - 3); y <= Math.min(H - 1, b + 3); y++) if (!ign[y * W + x]) ign[y * W + x] = !ponta && y > topo[k] + 2 && y < pe[k] - 2 ? 2 : 1; }
           continue; }
         if (cl > 5) continue;                                          // cor clara que não é faixa: sombra, selo, contorno suavizado
+        if (foto) { // na foto, a mesa e a trama da tela também têm cor: marca de verdade destoa do que está em volta dela
+          let r = 0, g = 0, b = 0, q = 0; const pulo = Math.max(1, Math.floor(A / 300)), e = Math.round(w + 5 * s); for (let k = 0; k < A; k += pulo) { const x = c.px[k] % W, y = (c.px[k] / W) | 0; for (const [u, v] of [[e, 0], [-e, 0], [0, e], [0, -e], [2 * e, 0], [0, 2 * e]]) { const a = x + u, z = y + v; if (a < 0 || z < 0 || a >= W || z >= H || M[z * W + a]) continue; const i = (z * W + a) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; q++; } }
+          if (!q || Math.abs(R / A - r / q) + Math.abs(G / A - g / q) + Math.abs(B / A - b / q) < 110) continue; }
         if (Math.max(bw, bh) < 26 * s) { if (bh >= 4) soltos.push({ caixa, classe: cl - 1, cor, px: c.px }); continue; }
         if (cheio > 0.6 && w > 9) { if (bh <= 80 * s && bw <= W * 0.5) solidos.push(caixa); continue; }   // botão ou faixa colorida da própria tela
         const passo = Math.max(1, Math.floor(A / 6000)), pts = []; for (let k = 0; k < A; k += passo) pts.push([c.px[k] % W + 0.5, ((c.px[k] / W) | 0) + 0.5]); pts.passo = passo;
@@ -372,7 +379,7 @@
     const b = E.blocos.filter((k) => dentro(k, x, y)).sort((q, r) => area(q) - area(r))[0]; if (b) return { alvos: [refBloco(b)] };
     // a ponta parou antes: segue a direção da seta
     let hit = null;
-    for (let k = 1; k <= alc && !hit; k++) { const u = x + dir[0] * k, v = y + dir[1] * k; const tt = E.tabelas.find((q) => dentro(q.caixa, u, v)), bb = !tt && E.blocos.find((q) => dentro(q, u, v)); if (tt) return pertoDaTabela(tt, u, v, y, inc, vert); if (bb) hit = { b: bb, d: k }; }
+    for (let k = 1; k <= alc && !hit; k++) { const u = x + dir[0] * k, v = y + dir[1] * k; const tt = E.tabelas.find((q) => dentro(q.caixa, u, v)), bb = !tt && E.blocos.find((q) => dentro(q, u, v)); if (tt) { const pe = y < tt.caixa.y0 || y > tt.caixa.y1 ? E.blocos.map((q) => ({ b: q, d: distCaixa(q, x, y) })).filter((q) => q.d < k).sort((q, r) => q.d - r.d)[0] : null; if (!pe) return pertoDaTabela(tt, u, v, y, inc, vert); const l = pertoDaTabela(tt, u, v, y, inc, vert); return { candidatos: [refBloco(pe.b), (l.alvos || l.candidatos)[0]], motivo: "vizinhos" }; } if (bb) hit = { b: bb, d: k }; }
     const perto = E.blocos.map((q) => ({ b: q, d: distCaixa(q, x, y) })).filter((q) => q.d <= alc * 0.5).sort((q, r) => q.d - r.d);
     if (hit) { const rival = perto.find((q) => q.b !== hit.b && q.d < hit.d * 0.6); return rival ? { candidatos: [refBloco(hit.b), refBloco(rival.b)], motivo: "vizinhos" } : { alvos: [refBloco(hit.b)] }; }
     if (perto.length > 1 && perto[1].d - perto[0].d < Math.max(4, perto[1].d * 0.25)) return { candidatos: perto.slice(0, 2).map((q) => refBloco(q.b)), motivo: "vizinhos" };

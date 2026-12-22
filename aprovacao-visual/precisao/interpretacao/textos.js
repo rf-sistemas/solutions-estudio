@@ -24,7 +24,7 @@
   // ---------- formatos em que um engano fica visível
   const limpo = (t) => String(t || "").replace(/[\u2018\u2019\u201c\u201d"'`|_~]+/g, "").replace(/\s+/g, " ").replace(/^[\s.,;:\-—–]+|[\s;:\-—–]+$/g, "").trim(), junto = (t) => limpo(t).replace(/\s+/g, "").toLowerCase();
   function formato(t) { // "ok" confirma · "ruim" contradiz · null não diz nada
-    const x = limpo(t); if (!/\d/.test(x)) return null;
+    const x = limpo(t); if (/[\p{L}\d]\$|\$\p{L}|\p{L}\d\p{L}|[\p{L}\d]!/u.test(x.replace(/^-?\(?R\$/, ""))) return "ruim";   // símbolo no meio de palavra if (!/\d/.test(x)) return null;
     if (/R\s*[\$S5]/i.test(x) || /,\d{2}$/.test(x)) return /^-?\(?(R\$ ?)?-?\d{1,3}(\.\d{3})*,\d{2}\)?$/.test(x) ? "ok" : "ruim";
     let m = x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})( \d{1,2}:\d{2})?$/); if (m) return +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && m[1].length === 2 && m[2].length === 2 && m[3].length !== 3 ? "ok" : "ruim";
     if (/^[\d.,/\-:() %+]+$/.test(x)) return /[.,/\-:]{2}|^[.,/]|[.,/\-]$/.test(x) || (/\/\d+\//.test(x) && !/^\d{2,3}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(x)) ? "ruim" : null;
@@ -36,15 +36,17 @@
     const g = new Map(); for (const l of v) { const k = junto(l.t), e = g.get(k) || { t: l.t, q: 0, c: 0 }; e.q++; if (l.c > e.c) { e.c = l.c; e.t = l.t; } g.set(k, e); }
     const o = [...g.values()].map((e) => ({ ...e, f: formato(e.t) })).sort((a, b) => (b.f === "ruim" ? 0 : 1) - (a.f === "ruim" ? 0 : 1) || b.q - a.q || b.c - a.c), a = o[0], num = /\d/.test(a.t);
     const alta = a.f !== "ruim" && a.q === ls.length && a.c >= (num ? 60 : 50), quase = a.f === "ok" && a.q >= 2 && a.c >= 70 && o.slice(1).every((e) => e.f === "ruim");
-    const soLetras = !num && a.q >= 2 && a.c >= 80 && o.slice(1).every((e) => e.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() === a.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase());   // só o acento diverge
+    const soLetras = !num && a.f !== "ruim" && a.q >= 2 && a.c >= 80 && o.slice(1).every((e) => e.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() === a.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase());   // só o acento diverge
     return { texto: a.t, certeza: alta || quase || soLetras ? "alta" : a.c >= 30 || a.q > 1 ? "media" : "nenhuma", confianca: Math.round(a.c), opcoes: o.filter((e) => e.c >= 20 || e.q > 1).slice(0, 3).map((e) => e.t) };
   }
   function criar(motor) {
     const feito = new Map();
     async function ler(img, caixa, chave = "") {
       const k = chave + [caixa.x0, caixa.y0, caixa.x1, caixa.y1].map(Math.round).join(","); if (feito.has(k)) return feito.get(k);
-      const p = (async () => { const ls = []; let r0 = null; for (const [alt, gama] of LEITURAS) { const r = recorte(img, caixa, alt, { gama }); if (!r) break; r0 = r0 || r; ls.push(await motor.reconhecer(r.pgm)); } const d = ls.length ? decidir(ls) : { texto: null, certeza: "vazio", opcoes: [] };
-        if (r0 && r0.altura_letra < 7 && d.certeza === "alta" && /\d/.test(d.texto)) d.certeza = "media";                          // letra pequena demais: número não vale sem confirmar
+      const p = (async () => { const ls = []; let r0 = null; for (const [alt, gama] of LEITURAS) { const r = recorte(img, caixa, alt, { gama }); if (!r) break; r0 = r0 || r; ls.push(await motor.reconhecer(r.pgm)); }
+        if (r0 && r0.altura_letra < 9) for (const alt of [52, 25]) { const r = recorte(img, caixa, alt); if (r) ls.push(await motor.reconhecer(r.pgm)); }        // letra miúda: mais duas leituras têm de concordar
+        const d = ls.length ? decidir(ls) : { texto: null, certeza: "vazio", opcoes: [] };
+        if (r0 && r0.altura_letra < 7 && d.certeza === "alta" && (/\d/.test(d.texto) || d.confianca < 88)) d.certeza = "media";                          // letra pequena demais: número não vale sem confirmar
         return { ...d, tinta: r0 && r0.tinta }; })(); feito.set(k, p); return p;
     }
     return { ler, limpar: () => feito.clear() };
