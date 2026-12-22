@@ -68,7 +68,7 @@ A memória está vazia (0 itens) porque **ninguém consegue aprová-la hoje**:
 
 1. SQL `v17/joana_integral_v1_7_continuidade.sql`, depois da v1.6.
 2. Função `joana-integral-tst` com `v17/funcao`, no mesmo formato da RC5: entrada fixada no commit.
-3. Servidor MCP v22: entrada que importa `supabase/functions/mcp-estudio-v22/index.ts` fixado no commit. É a v17 do ar sem mudança, mais as 5 ferramentas.
+3. Servidor MCP v22: entrada que importa `protocolo/joana-integral/v17/mcp-estudio-v22/index.ts` fixado no commit. É a v17 do ar sem mudança, mais as 5 ferramentas.
 4. Tela: `paineis/estudio-memoria.js` e `paineis/estudio-dia.js` 2.4.0 com o `index.html` deste ramo.
 5. Opcional: agendar `joana_memoria.sincronizar_decisoes()` a cada hora (pg_cron).
 6. Na Joana do ChatGPT: incluir nas instruções "no início de cada conversa de trabalho, chame memoria_joana e painel_solutions" e pedir a ela `memoria_transferir` com o que ela guarda.

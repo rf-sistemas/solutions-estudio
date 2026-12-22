@@ -59,7 +59,7 @@ test("V-07 tamanho: com o painel ampliado o pedido continua pequeno (menos de 7 
 // ---- ferramentas do MCP (Joana do ChatGPT) ----
 const ZOD = ["/opt/node-tools/node_modules/zod/index.js", "/opt/npm-tools/node_modules/zod/index.js", "/home/claude/joana-integral/node_modules/zod/index.js"].find(existsSync);
 async function carregarContinuidade() {
-  const src = readFileSync(RAIZ + "supabase/functions/mcp-estudio-v22/joana-continuidade.ts", "utf8")
+  const src = readFileSync(RAIZ + "protocolo/joana-integral/v17/mcp-estudio-v22/joana-continuidade.ts", "utf8")
     .replace(/^type [^\n]+\n/gm, "").replace(/\(reg: Reg, z: any, memoria: Porta, painel: Porta\)/, "(reg, z, memoria, painel)")
     .replace(/ as const/g, "").replace(/\(r: any\)/g, "(r)").replace(/\(a\)/g, "(a)");
   return import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
@@ -84,7 +84,7 @@ test("M-02 cada ferramenta chama a porta certa e uma recusa do banco vira erro (
   assert.deepEqual(chamadas[0][2], { escopo: "projeto:mr" });
 });
 test("M-03 a v22 é a v17 no ar + só a continuidade: o login MCP (uid) vai junto e os módulos da v17 ficam fixados no commit 916b55f", () => {
-  const s = readFileSync(RAIZ + "supabase/functions/mcp-estudio-v22/index.ts", "utf8");
+  const s = readFileSync(RAIZ + "protocolo/joana-integral/v17/mcp-estudio-v22/index.ts", "utf8");
   assert.match(s, /registrarContinuidade\(reg as any, z,/); assert.match(s, /joana_memoria_mcp", \{ op, p: \{ \.\.\.p, login_mcp: uid \} \}/);
   assert.equal((s.match(/raw\.githubusercontent\.com\/rf-sistemas\/solutions-estudio\/916b55facd3a19de0a9e8828d993780d8db20876\//g) || []).length, 11);
   assert.doesNotMatch(s, /from "\.\.\//); assert.equal((s.match(/from "\.\//g) || []).length, 1);
