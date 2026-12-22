@@ -135,6 +135,40 @@ test("X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha
   await p.tap("#btCaixa"); assert.equal(await p.inputValue("#txt"), ""); assert.deepEqual(erros, []); await c.close();
 });
 
+/* encontro do histórico e da caixa (D7) com as correções da consolidação do D1 (C-10, C-11 e item 5 da RC2) */
+const visiveis = (p, n) => p.waitForFunction((n) => [...document.querySelectorAll("#fio > .m.joana")].filter((x) => x.getBoundingClientRect().height > 0).length === n, n, { timeout: 15000 });
+const liberado = (p) => p.waitForFunction(() => !impedeNovaConversa(), null, { timeout: 15000 });
+const anexar = async (p, nome = PNG.name) => { await p.setInputFiles("#fArquivo", { ...PNG, name: nome, buffer: Buffer.concat([PNG.buffer, Buffer.from(nome)]) }); await p.waitForFunction(() => E.pendentes.length === 1); };
+const semRede = async (p, d4, envia) => {   // guarda sem rede e deixa o encaixe reenviar sozinho
+  d4.postFalha = true; await envia(); await p.waitForFunction(() => SolCanalJoana.pendentes("teste").length === 1 && !document.getElementById("btEnv").disabled);
+  d4.postFalha = false; await p.evaluate(() => dispatchEvent(new Event("online"))); await p.waitForFunction(() => !SolCanalJoana.pendentes("teste").length);
+};
+
+test("E-01 só imagem, sem texto (C-10): uma mensagem no fio, depois da resposta e ao recarregar", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  await anexar(p); await p.click("#btEnv"); await visiveis(p, 1); await p.waitForTimeout(1500);
+  assert.equal(d4.posts[0].texto, "Imagem enviada sem texto."); assert.deepEqual((await fio(p)).map((x) => x[0]), ["Renato", "Joana"]);
+  await p.reload(); await pronta(p); await quieto(p, 2); assert.deepEqual((await fio(p)).map((x) => x[0]), ["Renato", "Joana"]);
+  assert.deepEqual(erros, []); await c.close();
+});
+
+test("E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua no mesmo protocolo", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  await p.fill("#txt", "Conversa anterior aberta"); await p.click("#btEnv"); await quieto(p, 2); await liberado(p); await p.click("#btNova");
+  await semRede(p, d4, async () => { await p.fill("#txt", "Primeira da conversa nova, sem rede"); await p.click("#btEnv"); }); await quieto(p, 2); await liberado(p);
+  await p.fill("#txt", "Segunda da conversa nova"); await p.click("#btEnv"); await quieto(p, 4);
+  assert.notEqual(d4.posts[1].prot, d4.posts[0].prot); assert.equal(d4.posts[2].prot, d4.posts[1].prot, "a conversa nova se dividiu em dois protocolos");
+  assert.deepEqual(erros, []); await c.close();
+});
+
+for (const texto of ["Veja o print, por favor", ""]) test(`E-03 anexo ${texto ? "com" : "sem"} texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem`, async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  await semRede(p, d4, async () => { await anexar(p, "sem-rede.png"); await p.fill("#txt", texto); await p.click("#btEnv"); }); await visiveis(p, 1); await p.waitForTimeout(1500);
+  const f = await fio(p); assert.equal(f.length, 2); assert.match(f[0][1], /sem-rede\.png/); assert.equal(d4.posts.length, 1);
+  assert.equal(await p.evaluate(() => E.pendentes.length), 0, "o anexo já enviado ficou na caixa e iria de novo na próxima mensagem"); assert.equal(await p.inputValue("#txt"), "");
+  assert.deepEqual(erros, []); await c.close();
+});
+
 test("H-04 quem está lendo mais acima não é puxado quando o histórico chega", async () => {
   const { c, d4 } = await aparelho("notebook-1366"), { p } = await aba(c); await quieto(p, 12);
   await p.mouse.move(600, 400); await p.mouse.wheel(0, -5000); await p.waitForTimeout(400);
