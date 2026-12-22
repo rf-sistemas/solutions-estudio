@@ -75,3 +75,109 @@ Regressões verdes:
 
 ## Desligar
 Tirar a linha `paineis/estudio-joana-rapida.js` do index.html. A conversa do D5 volta à leitura da rota do D4.
+
+## Correção 1.1.0 — continuidade no mesmo protocolo (21/12, ramo claude/d7-joana-rapida-correcao)
+Teste real do Renato no TST, DEM-20261221-FPQS6ZSW: a mensagem seq 17 foi gravada às 20:21:52Z e a resposta seq 18 às 20:21:54Z (2,66 s), mas a resposta demorou a aparecer no tablet.
+- **Causa provável:** a mensagem nova entrou num protocolo já aberto. Na versão publicada, a conversa do D5 (1.0.0) não voltava a acompanhar esse protocolo (`acompanhar` retornava sem fazer nada):
+  - a leitura seguia lenta (20 s), ou ficava parada se a mensagem anterior já tinha resposta;
+  - o cartão ficava preso à mensagem anterior.
+  - O Realtime do HML abriu a conexão às 20:21:48Z, com o serviço ainda inicializando no servidor.
+- **Conversa (`estudio-conversa.js` 1.0.1):** uma nova mensagem no mesmo protocolo rearma o acompanhamento:
+  - o cartão vai para depois do novo registro;
+  - a resposta anterior fica intacta e a nova ganha bolha própria;
+  - a leitura volta a ser imediata;
+  - o Realtime é assinado de novo.
+  - A mudança é de 1 função, no arquivo do D5; está proposta ao D5 como CJ-6.
+- **Joana rápida (`estudio-joana-rapida.js` 1.1.0):**
+  - cada envio ganha a própria leitura rápida da rota do D4: a cada 1 s nos primeiros 20 s e a cada 2 s até 2 min, até a resposta definitiva **desse** envio;
+  - o Realtime relê a cadeia ao ficar SUBSCRIBED e reconecta se o canal cair;
+  - cada canal tem nome único;
+  - o Realtime espera o login e o canal da Joana, em vez de desistir.
+- **Medição por protocolo E sequência:**
+  - cada toque vira uma medida própria (`id = protocolo@toque`), com `seq_mensagem` (pelo texto na cadeia ou pelo `seq_origem` do Realtime) e `seq_resposta` (a resposta definitiva dessa mensagem);
+  - uma resposta anterior do mesmo protocolo nunca conta;
+  - acima de 15 s, a linha diz "acima da meta de 15 s".
+- **Testes:** JR-04 (duas mensagens seguidas no mesmo protocolo, sem linha do Realtime) e JR-05 (continuidade com anexo de imagem: mesmo SHA-256 na mesma DEM).
+  - Os dois passam com a correção.
+  - Os dois falham na versão publicada b5d3d7d: a resposta não aparece em 8 s.
+
+## Ajuste visual (pedido em 21/12 às 20:59Z, no mesmo ramo)
+1. A mensagem automática "Registrado para a Joana com o protocolo …" fica oculta (`.m.registro-joana`, sem altura na tela). Ela continua no fio, porque a conversa e a medição dependem dela. O envio aparece no cartão ("Mensagem enviada").
+2. O cabeçalho das respostas mostra só "JOANA · COORDENAÇÃO".
+   - O protocolo fica guardado na bolha: `data-protocolo` e `data-joana-id = DEM#seq`.
+   - Também fica num `<span class="prot" hidden>` do cabeçalho, para quem lê o texto da conversa. O U-09 do D5 depende disso.
+3. As mensagens da Joana ficam com fundo azul-claro (#eaf3ff, borda #bfdbfe, título #1d4ed8).
+4. As mensagens do Renato continuam em azul-escuro, sem nenhuma mudança.
+5. A comunicação rápida e o cronômetro foram preservados: a linha "Neste aparelho…" continua, assim como o tempo do cartão.
+
+O cartão de estado do D5 continua mostrando o protocolo. Ele não é o cabeçalho da resposta.
+
+Teste: V-01 em testes/joana-rapida/previa.test.mjs.
+
+## PR 19 · identificação dos autores (pacote da Joana, 21/12 21:40Z)
+- O `autores.patch` foi aplicado sobre b1b2d9e sem nenhuma alteração (commit 3840cba). O index.html resultante é o mesmo blob do pacote, 9f940f8.
+- `testes/joana-rapida/testar-autores.cjs`: 12 verificações OK. Rodei com o Node 22 deste ambiente; o pacote pede Node 24.
+- **Correção de 1 caractere:** o patch abre a linha `.m .q img{height:16px}` com um apóstrofo solto.
+  - No navegador, isso derruba essa regra e a seguinte (`.marca-autor`). O símbolo aparecia com 300×370 px, que é o tamanho natural do PNG.
+  - Sem o apóstrofo, o símbolo fica com 20×22 px e o do SOLUTIONS com 16 px.
+- **O que muda na tela:**
+  - "PEDIDO" vira o primeiro nome do perfil ou do login (na demonstração, "Renato");
+  - o símbolo do Solutions aparece ao lado do nome da pessoa e da Joana ("Joana · Coordenação");
+  - o aviso técnico "Registrado…" fica oculto (`hidden`), mas continua no fio para a conversa e a medição;
+  - o protocolo some do topo do cartão e continua em `data-protocolo`;
+  - o exemplo automático do Motor saiu da demonstração.
+- **Histórico:** usa `autor_nome` ou `autor_id` do servidor. Sem esses campos, mostra "Autor não identificado" e nunca deduz o autor a partir de quem está lendo.
+- **Dependência do backend (não é do D7):**
+  - `public.mensagens` ainda não tem autor; os novos envios precisam registrar o autor autenticado pelo servidor e o nome de exibição;
+  - as rotas de histórico precisam entregar `autor_nome`;
+  - a consulta REST precisa ser atualizada quando a coluna existir.
+- **Testes:** V-02 na prévia; J-04 e o F-1 do parecer ajustados ao novo cabeçalho.
+
+## PR 19 · ajuste final da conversa e painel de monitoramento (Renato via Joana, 21/12 22:08Z)
+Três commits, nesta ordem:
+1. **Conversa 1.0.2 do D5**, aplicada sem alteração (solutions-tests `ba608ec`, `integracao-d7/conversa-1.0.2-sobre-pr19.patch`). Corrige P19-1 (cada resposta definitiva com a própria bolha), P19-2 (rolagem) e P19-3 (leitura rápida por mais 30 s). O D7 não mexe no componente.
+2. **Painel "Comunicação da Joana" do D6** (`claude/d6-monitoramento-joana` `82309e9`): a pasta `aprovacao-visual/comunicacao/` byte a byte (SHA256SUMS confere) e a linha do patch no index.html. Testes do D6 sobre este ramo: 51/51.
+3. **Joana rápida 1.2.0** (D7):
+   - **Conversa limpa**, ligada por `data-conversa-limpa="1"` na linha de `estudio-joana-rapida.js`. É só CSS sobre o que o D5 desenha. Saem da conversa: o quadro de acompanhamento, o cronômetro e os tempos, os passos técnicos, o protocolo e o "Estado desconhecido" da caixa de envio. Ficam: nomes e símbolo, cores aprovadas, "Joana está digitando…" só com evidência (análise ou trecho gravado pela Joana; o recebimento técnico não conta), "Sem conexão com a Joana · Tentar agora" e "Não enviada · Reenviar agora".
+   - **Medições** continuam todas (sessionStorage `sol_medicao_joana_v1` e o evento `estudio:joana-medida`) e aparecem no painel do D6, que separa servidor e tela.
+   - **C-5 do D8 / P19-5 do D5**: cada mensagem tem a sua resposta e a sua medição. O vínculo segue as regras do D6: `responde_a` → `acompanhamento.resposta` (só se uma mensagem aponta) → ordem (só uma mensagem à espera). Fora disso, nenhuma resposta é atribuída e não há medição. O momento em que cada resposta ficou visível é guardado por resposta, então a medição fica certa mesmo fora de ordem.
+   - Voltar ao visual anterior: tirar `data-conversa-limpa="1"`. Tirar o painel: tirar a linha do D6.
+
+Testes: `node --test --test-concurrency=1 testes/joana-rapida/conversa-limpa.test.mjs` (L-01..L-05; `FOTOS=<pasta>` grava os PNGs).
+
+Dependências do backend (não são do D7):
+- D4: projetar `responde_a` na resposta em `_para_tela`. Sem ele, duas mensagens seguidas no HML de hoje (D4 v4) ficam "vínculo não comprovado" e não são medidas.
+- D1: gravar `responde_a = seq` na resposta (C-1/C-3 do D8). D4: C-3b (a resposta fecha só a própria mensagem).
+- Autoria no histórico: `autor_nome`/`autor_id` em `public.mensagens` e nas rotas de histórico (já informado).
+- Histórico único entre Galaxy Tab e Dell: a medição fica no aparelho; unificar exige gravar a medição no servidor (limite já descrito pelo D6).
+
+Achado para o D5 (P19-8): ao recarregar a página, a linha "Não enviada · Reenviar agora" é desenhada antes de o Estúdio redesenhar o fio e some. O texto continua na caixa e "Enviar à Joana" reenvia sem duplicar. A C-7 do D8 (reenvio automático, `c4fa4e3`) ainda não foi trazida: não estava nesta ordem.
+
+## PR 19 · consolidação final (Renato via Joana, 21/12 23:08Z)
+- **Painel do D6 1.2.0** (`9886dfd`): a pasta foi trazida byte a byte e a linha nova do patch entrou no index (`data-conversa-limpa="1"` também no D6). Testes do D6: 57/57.
+- **C-7 de anexos do D8** (`c4fa4e3`): o encaixe foi trazido byte a byte; o J-00 confere esse commit.
+  - O index trata `sol-canal-joana:reenvio`: a mensagem volta ao fio do projeto em que foi escrita, a caixa é limpa e o registro oculto liga o protocolo à conversa do D5.
+  - Mensagem com anexo, depois de fechar ou atualizar a página, não sai sem o arquivo: a faixa do encaixe pede para anexar de novo.
+  - Teste: L-06.
+- **Suíte do D5 (1.0.2)**: `testes/joana-rapida/d5-cobertura.sh`.
+  - Sem a camada visual, 11/11: o componente é o mesmo.
+  - Com a conversa limpa, falham só C-03, C-04, C-06, C-07, C-10 e C-11. Eles exigem o quadro ou o tempo visível, que agora fica oculto por decisão do Renato.
+  - O que a pessoa vê fica coberto por L-01..L-06.
+- **L-01 com o D6 1.2.0**: sem `responde_a` (a rota de hoje), uma mensagem só à espera aparece no painel como "estimada por ordem", fora da meta oficial. Com `responde_a`, ela é "comprovada" e conta na meta (L-04).
+- **Botão "+ Nova"**: aguardando o pacote Nova-Conversa.zip. Ele não chegou aos arquivos do projeto nem aos ramos.
+
+## PR 19 · botão "+ Nova" com a Joana (Renato via Joana, 21/12 23:46Z)
+- **Causa.** `novaConversa()` limpava a tela, mas o adaptador do D4 continuava lembrando o protocolo aberto em `localStorage` `sol_joana:joana_conversa:<pessoa>:<projeto>`. Por isso a mensagem seguinte caía no protocolo anterior.
+- **Correção** (só no index.html; D4, D5, D6 e D8 sem mudança):
+  - "+ Nova" desvincula só essa chave, da pessoa e do projeto atuais.
+  - Ficam intactos: o histórico no servidor, as conversas de outras pessoas e projetos, as chaves de idempotência `joana_chave:*`, os anexos e a fila C-7.
+- **Bloqueios.** A troca é recusada, com um aviso, quando há:
+  - envio em andamento;
+  - resposta da Joana ainda chegando (até 2 min, `EstudioJoanaRapida.aguardando()`);
+  - texto ou anexo na caixa;
+  - rascunho da aprovação visual;
+  - mensagem guardada para reenvio.
+- **Abas.** Cada aba guarda em `sessionStorage` a conversa em que está (protocolo, ou "nova") e reaplica essa conversa antes de cada envio. Assim, duas abas não se misturam.
+  - Limite: uma janela de milissegundos entre o envio de uma aba e o de outra, enquanto um anexo sobe.
+- **Conversa anterior.** O que chegar dos protocolos deixados para trás fica oculto no fio novo daquela tela. Ao abrir o projeto de novo ou recarregar a página, o histórico volta inteiro.
+- **Teste:** `testes/joana-rapida/nova-conversa.test.mjs`, N-01..N-07: A, depois B diferente de A, continuidade em B, o mesmo print fictício (mesmo SHA-256) em A e em B, recusas, duas abas e volta ao histórico.

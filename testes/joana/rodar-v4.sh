@@ -10,6 +10,7 @@ for par in "$D4_WT:9835cf8:claude/d4-joana-estudio-maestro" "$D8_WT:3589450:clau
   git -C "$RAIZ" cat-file -e "$c" 2>/dev/null || git -C "$RAIZ" fetch -q origin "$ramo"
   [ -d "$wt" ] || git -C "$RAIZ" worktree add -q --detach "$wt" "$c"
 done
+git -C "$RAIZ" cat-file -e c4fa4e3 2>/dev/null || git -C "$RAIZ" fetch -q origin claude/d8-encaixe-c7-anexos   # encaixe com a C-7 de anexos (J-00)
 git -C "$RAIZ" cat-file -e 5e13325 2>/dev/null || git -C "$RAIZ" fetch -q origin claude/d1-v16-prot || true
 cd "$D4_WT"; export TMPPG=$(mktemp -d) PORTA=${PORTA:-55710}
 source joana-estudio-d4/testes/base.sh >/dev/null

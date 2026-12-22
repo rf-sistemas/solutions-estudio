@@ -27,11 +27,19 @@
  * espera (EstudioDia.espera). Sem a Central, usa uma cópia local das duas regras.
  * Só leitura: não grava no banco, não chama o Motor, não escreve na caixa de texto e não fala pela Joana.
  * Reversão na hora: EstudioConversa.desligar().
+ *
+ * 1.0.2 (D5, 21/12 21:02Z — teste do PR 19 em tablet e notebook):
+ *  - P19-1: CADA resposta definitiva da Joana ganha a própria bolha (antes só a 1ª depois da sua mensagem; as outras eram marcadas
+ *    como "já desenhadas" e o módulo do D7 não as mostrava — na rajada a 2ª resposta sumia). Só trechos e recebimentos ficam com
+ *    marcador oculto (no cartão), para o D7 não desenhá-los.
+ *  - P19-2: rolagem só acompanha quem está no fim da conversa. Quem está lendo mais acima não é puxado: aparece "Nova resposta da
+ *    Joana ↓". No fim, a tela segue colada mesmo quando algo cresce depois (linha de medição do D7, cartão).
+ *  - P19-3: depois da resposta, a leitura segue rápida por mais 30 s (a Joana costuma mandar a 2ª mensagem logo) e então para.
  */
 (function () {
   "use strict";
   if (window.EstudioConversa) return;
-  const VERSAO = "1.0.0", META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
+  const VERSAO = "1.0.2", CONTINUA_MS = 30000, META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -53,9 +61,9 @@
     const ev = (eventos || []).filter((e) => e && Number.isFinite(Date.parse(e.em))).slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || Date.parse(a.em) - Date.parse(b.em));
     const minhas = ev.filter((e) => e.tipo === "pedido" || e.tipo === "mensagem_solicitante");
     const m = minhas[minhas.length - 1];
-    if (!m) return { estado: "desconhecido", passos: {}, segundos: null, coordenacao: [], ids: [], trecho: null, final: null, falha: null, recebimento_tecnico: false };
+    if (!m) return { estado: "desconhecido", passos: {}, segundos: null, coordenacao: [], ids: [], ocultos: [], trecho: null, final: null, finais: [], falha: null, recebimento_tecnico: false };
     const depois = ev.filter((e) => (e.seq ?? 0) > (m.seq ?? 0) && Date.parse(e.em) >= Date.parse(m.em) - 1000);
-    const final = depois.find(definitiva) || null;
+    const finais = depois.filter(definitiva), final = finais[0] || null;
     const recib = depois.find((e) => e.tipo === "recebimento_confirmado" || (e.tipo === "resposta_joana" && nat(e) === "recebimento")) || null;
     const trechos = depois.filter((e) => e.tipo === "resposta_joana" && nat(e) === "trecho");
     const analise = depois.find((e) => e.autor === "joana" && !definitiva(e) && !(e.tipo === "resposta_joana" && ["recebimento", "trecho"].includes(nat(e)))) || null;
@@ -70,7 +78,9 @@
       recebimento_tecnico: !!(recib && recib.tipo === "recebimento_confirmado"),
       trecho: trecho ? { texto: trecho.texto || "", seq: trecho.seq, n: trechos.length } : null,
       final: final ? { texto: final.texto || "", seq: final.seq, em: final.em } : null, falha, coordenacao: coord,
-      ids: depois.filter((e) => e.tipo === "resposta_joana").map((e) => e.seq) };
+      finais: finais.map((e) => ({ texto: e.texto || "", seq: e.seq, em: e.em })),
+      ids: depois.filter((e) => e.tipo === "resposta_joana").map((e) => e.seq),
+      ocultos: depois.filter((e) => e.tipo === "resposta_joana" && !definitiva(e)).map((e) => e.seq) };
   }
   /** meta de experiência: tempo até a resposta definitiva (ou até agora) */
   function meta(s, concluida) {
@@ -110,20 +120,39 @@
     }
     desenhar(prot);
     const st = estadoDe(r.eventos);
-    if (st.estado === "concluida" && !r.erro) return;   // terminou: não lê mais
+    if (st.estado === "concluida" && !r.erro) {   // respondeu: segue rápida por CONTINUA_MS (2ª mensagem da Joana) e para
+      const ult = Math.max(...st.finais.map((f) => Date.parse(f.em) || 0)); r.fimEm = r.fimEm && r.fimSeq === st.finais.length ? r.fimEm : Date.now(); r.fimSeq = st.finais.length;
+      if (Date.now() - r.fimEm >= CONTINUA_MS || !Number.isFinite(ult)) return;
+      return agendar(prot, RAPIDO_MS);
+    }
     const espera = r.erro ? ESPERAS[Math.min(r.tentativas - 1, ESPERAS.length - 1)] * 1000 : (Date.now() - r.desde < RAPIDO_POR_MS ? RAPIDO_MS : LENTO_MS);
     agendar(prot, espera);
   }
   function agendar(prot, ms) { const r = rastros.get(prot); if (!r) return; clearTimeout(r.t); r.proxima = Date.now() + ms; r.t = setTimeout(() => ler(prot), ms); }
   function acompanhar(prot, depoisDe) {
-    if (!prot || rastros.has(prot)) return rastros.get(prot);
-    const r = { eventos: [], seq: 0, erro: null, tentativas: 0, proxima: 0, recuperadaEm: 0, desde: Date.now(), card: null, bolha: null, ancora: depoisDe || null, t: null, parar: null };
+    if (!prot) return undefined;
+    // D7 (21/12, teste real DEM-20261221-FPQS6ZSW): NOVA mensagem num protocolo já acompanhado. Antes voltava aqui sem fazer nada:
+    // a leitura seguia lenta (20 s) ou parada (protocolo já concluído) e o cartão ficava preso à mensagem anterior.
+    // Agora o cartão vai para depois do novo registro, a resposta anterior fica como está e a leitura volta a ser imediata e rápida.
+    if (rastros.has(prot)) { const r = rastros.get(prot); if (depoisDe) rearmar(prot, r, depoisDe); return r; }
+    const r = { eventos: [], seq: 0, erro: null, tentativas: 0, proxima: 0, recuperadaEm: 0, desde: Date.now(), card: null, bolha: null, bolhas: new Map(), bolhaTrecho: null, fimEm: 0, fimSeq: 0, ancora: depoisDe || null, t: null, parar: null };
     rastros.set(prot, r);
     if (typeof F.assinar === "function") {
       r.parar = F.assinar(prot, (eventos) => { for (const e of eventos || []) if (!r.eventos.some((x) => x.seq === e.seq)) r.eventos.push(e); r.seq = Math.max(r.seq, ...r.eventos.map((e) => e.seq || 0)); desenhar(prot); });
     }
     ler(prot);
     return r;
+  }
+
+  function rearmar(prot, r, depoisDe) {
+    r.ancora = depoisDe; r.desde = Date.now(); r.erro = null; r.tentativas = 0; r.recuperadaEm = 0;
+    if (r.card && r.card.isConnected) depoisDe.after(r.card);
+    r.bolha = null; r.bolhaTrecho = null; r.fimEm = 0; r.fimSeq = 0;   // as respostas anteriores ficam onde estão (r.bolhas); as desta mensagem ganham bolhas próprias
+    if (typeof F.assinar === "function") {
+      r.parar && r.parar();
+      r.parar = F.assinar(prot, (eventos) => { for (const e of eventos || []) if (!r.eventos.some((x) => x.seq === e.seq)) r.eventos.push(e); r.seq = Math.max(r.seq, ...r.eventos.map((e) => e.seq || 0)); desenhar(prot); });
+    }
+    clearTimeout(r.t); ler(prot);
   }
 
   /* ---------- desenho ---------- */
@@ -158,24 +187,68 @@
   }
   /** bolha da Joana que cresce com os trechos e fecha com a definitiva (texto SEMPRE vindo do registro) */
   function bolhaResposta(prot, st) {
-    const r = rastros.get(prot);
-    const texto = st.final ? st.final.texto : st.trecho ? st.trecho.texto : null;
-    if (texto == null) return;
-    let b = r.bolha && r.bolha.isConnected ? r.bolha : null;
-    if (!b) {
-      b = g(() => bolha("joana", "", { cls: "joana ec-bolha", rota: prot }), null); if (!b) return;
-      r.card && r.card.after(b); r.bolha = b;
+    const r = rastros.get(prot), fio = $("fio"); if (!fio) return;
+    // marcadores ocultos (no cartão) só para o que NÃO é resposta: trechos e recebimentos — o D7 não os desenha (CJ-4)
+    if (r.card) { r.card.querySelectorAll("i[data-joana-id]").forEach((x) => x.remove()); for (const s of st.ocultos || []) { const i = document.createElement("i"); i.hidden = true; i.dataset.joanaId = `${prot}#${s}`; r.card.appendChild(i); } }
+    const jaNaTela = (seq) => { const x = fio.querySelector(`[data-joana-id="${CSS.escape(prot + "#" + seq)}"]`); return x && !(r.card && r.card.contains(x)) ? x : null; };
+    let ultimo = [...r.bolhas.values()].filter((x) => x.isConnected && r.card && (r.card.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || r.card;
+    // P19-1: cada resposta definitiva tem a própria bolha, em ordem; a que já está na tela (D7 ou turno anterior) não é repetida
+    // pedido aberto pela lista (sem envio nesta tela): a conversa inteira da Joana, em ordem; depois de um envio: as respostas desse envio
+    const lista = r.ancora ? (st.finais || []) : r.eventos.filter((e) => e && definitiva(e)).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map((e) => ({ texto: e.texto || "", seq: e.seq, em: e.em }));
+    for (const f of lista) {
+      if (r.bolhas.has(f.seq) && r.bolhas.get(f.seq).isConnected) { ultimo = r.bolhas.get(f.seq); continue; }
+      const ja = jaNaTela(f.seq); if (ja) { r.bolhas.set(f.seq, ja); ultimo = ja; continue; }
+      let b = r.bolhaTrecho && r.bolhaTrecho.isConnected ? r.bolhaTrecho : null; r.bolhaTrecho = null;
+      if (!b) { b = nova(prot); if (!b) return; }
+      ultimo && ultimo.after(b); ultimo = b; r.bolhas.set(f.seq, b); r.bolha = b;
+      preencher(b, prot, f.seq, f.texto, true);
     }
+    // trecho em andamento (depois da última definitiva): bolha "escrevendo…"
+    const ultFinal = Math.max(0, ...lista.map((f) => f.seq || 0));
+    if (st.trecho && (st.trecho.seq || 0) > ultFinal) {
+      let b = r.bolhaTrecho && r.bolhaTrecho.isConnected ? r.bolhaTrecho : null;
+      if (!b) { b = nova(prot); if (!b) return; r.bolhaTrecho = b; }
+      ultimo && ultimo.after(b);
+      preencher(b, prot, st.trecho.seq, st.trecho.texto, false);
+    }
+  }
+  /** cria a bolha da Joana sem puxar a tela de quem está lendo mais acima (a bolha() do Estúdio rola para o fim) */
+  function nova(prot) {
+    const m = $("msgs"), antes = m ? m.scrollTop : 0, colado = rolagem.colado;
+    const b = g(() => bolha("joana", "", { cls: "joana ec-bolha", rota: prot }), null);
+    if (m && !colado) { m.scrollTop = antes; avisarNova(b); }
+    return b;
+  }
+  function preencher(b, prot, seq, texto, fim) {
     const corpo = b.querySelector(".corpo");
-    b.classList.toggle("ec-escrevendo", !st.final);
-    // ids do D7 ("<protocolo>#<seq>"): a resposta e cada trecho ficam marcados para o módulo do D7 não desenhar de novo
-    b.dataset.joanaId = `${prot}#${st.final ? st.final.seq : st.trecho.seq}`; b.dataset.origem = "joana";
-    b.querySelectorAll("i[data-joana-id]").forEach((x) => x.remove());
-    for (const s of st.ids) { const i = document.createElement("i"); i.hidden = true; i.dataset.joanaId = `${prot}#${s}`; b.appendChild(i); }
+    b.classList.toggle("ec-escrevendo", !fim);
+    b.dataset.joanaId = `${prot}#${seq}`; b.dataset.origem = "joana";   // id do D7 ("<protocolo>#<seq>")
     if (corpo.dataset.alvo === texto) return;
     corpo.dataset.alvo = texto;
-    progressivo(corpo, texto, !!st.final);
+    if (!rolagem.colado) avisarNova(b);
+    progressivo(corpo, texto, fim);
   }
+  /* ---------- P19-2: rolagem que respeita quem está lendo ---------- */
+  const rolagem = { colado: true, el: null, ro: null, fio: null, intencao: 0 };
+  const noFim = (m) => m.scrollHeight - m.scrollTop - m.clientHeight < 80;
+  function colarNoFim() { const m = $("msgs"); if (m && rolagem.colado) m.scrollTop = m.scrollHeight; }
+  function vigiarRolagem() {
+    const m = $("msgs"), f = $("fio");
+    if (m && rolagem.el !== m) {
+      rolagem.el = m; rolagem.colado = true;
+      // só a PESSOA descola a tela (roda do mouse, dedo, teclado, barra); mudanças de layout e a bolha() do Estúdio não contam
+      for (const ev of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) m.addEventListener(ev, () => { rolagem.intencao = Date.now(); }, { passive: true });
+      m.addEventListener("scroll", () => { if (noFim(m)) { rolagem.colado = true; tirarAviso(); } else if (Date.now() - rolagem.intencao < 1500) rolagem.colado = false; }, { passive: true });
+    }
+    if (f && rolagem.fio !== f && typeof ResizeObserver === "function") { rolagem.ro && rolagem.ro.disconnect(); rolagem.fio = f; rolagem.ro = new ResizeObserver(colarNoFim); rolagem.ro.observe(f); }
+  }
+  function avisarNova(b) {
+    const m = $("msgs"); if (!m || !b) return;
+    let x = m.querySelector(".ec-nova");
+    if (!x) { x = document.createElement("button"); x.type = "button"; x.className = "ec-nova"; x.textContent = "Nova resposta da Joana ↓"; m.appendChild(x); }
+    x.onclick = () => { tirarAviso(); rolagem.colado = true; b.scrollIntoView({ block: "end" }); colarNoFim(); };
+  }
+  function tirarAviso() { document.querySelectorAll(".ec-nova").forEach((x) => x.remove()); }
   /** mostra o texto recebido de forma progressiva (só o que já chegou; nunca completa nada) */
   function progressivo(el, alvo, fim) {
     clearInterval(el._t);
@@ -184,7 +257,7 @@
     const passo = Math.max(2, Math.ceil((alvo.length - atual.length) / (fim ? 25 : 40)));
     el._t = setInterval(() => {
       atual = alvo.slice(0, Math.min(alvo.length, atual.length + passo)); el.textContent = atual;
-      g(() => { $("msgs").scrollTop = 1e9; });
+      if (rolagem.colado) colarNoFim();
       if (atual.length >= alvo.length) clearInterval(el._t);
     }, 30);
   }
@@ -213,7 +286,7 @@
   }
   async function aoAbrirProjeto() {
     const p = F.projeto(); if (p === projAtual) return; projAtual = p;
-    for (const [prot, r] of rastros) { clearTimeout(r.t); r.parar && r.parar(); r.card && r.card.remove(); r.bolha && r.bolha.remove(); rastros.delete(prot); }
+    for (const [prot, r] of rastros) { clearTimeout(r.t); r.parar && r.parar(); r.card && r.card.remove(); r.bolhas && r.bolhas.forEach((b) => b.classList.contains("ec-bolha") && b.remove()); r.bolhaTrecho && r.bolhaTrecho.remove(); r.bolha && r.bolha.remove(); rastros.delete(prot); }
     if (!p || !F.ligado()) return;
     desenharPendentes();
     try { const lista = (await F.lista(p)).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 3); for (const x of lista.reverse()) acompanhar(x.protocolo); } catch (_) { /* o cartão aparece no próximo envio */ }
@@ -221,6 +294,7 @@
   function tique() {   // relógio de 1 s: tempo de espera e contagem da nova tentativa, sem ler a rede
     if (!ligado) return;
     if (F.projeto() !== projAtual) aoAbrirProjeto();
+    vigiarRolagem();
     for (const [prot, r] of rastros) {
       const c = r.card; if (!c || !c.isConnected) continue;
       const st = estadoDe(r.eventos), t = c.querySelector(".ec-tempo"), conta = c.querySelector("[data-conta]");
@@ -240,9 +314,9 @@
   }
   function desligar() {
     ligado = false; obs && obs.disconnect(); obs = null; clearInterval(relogio);
-    for (const [, r] of rastros) { clearTimeout(r.t); r.parar && r.parar(); r.card && r.card.remove(); r.bolha && r.bolha.remove(); }
-    rastros.clear(); document.querySelectorAll(".ec-pendente").forEach((x) => x.remove()); document.body.classList.remove("ec-ativo"); projAtual = null;
+    for (const [, r] of rastros) { clearTimeout(r.t); r.parar && r.parar(); r.card && r.card.remove(); r.bolhas && r.bolhas.forEach((b) => b.classList.contains("ec-bolha") && b.remove()); r.bolhaTrecho && r.bolhaTrecho.remove(); r.bolha && r.bolha.remove(); }
+    rastros.clear(); tirarAviso(); rolagem.ro && rolagem.ro.disconnect(); rolagem.ro = null; rolagem.fio = null; rolagem.el = null; rolagem.colado = true; document.querySelectorAll(".ec-pendente").forEach((x) => x.remove()); document.body.classList.remove("ec-ativo"); projAtual = null;
   }
-  const api = { VERSAO, ROTULO, META_S, META_MIN_S, estadoDe, meta, duracao, iniciar, desligar, acompanhar, rastros: () => [...rastros.keys()] };
+  const api = { VERSAO, ROTULO, META_S, META_MIN_S, estadoDe, meta, duracao, iniciar, desligar, acompanhar, rastros: () => [...rastros.keys()], rolagem: () => ({ colado: rolagem.colado, intencao: rolagem.intencao }) };
   window.EstudioConversa = api;
 })();

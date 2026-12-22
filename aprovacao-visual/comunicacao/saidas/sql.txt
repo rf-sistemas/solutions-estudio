@@ -1,0 +1,8 @@
+ok   só as mensagens da própria pessoa, no período e com acesso ao projeto
+ok   vínculo exato, espera, modelo e 1º trecho
+ok   falha classificada e tentativas; sem espera quando houve nova tentativa
+ok   nenhum texto de mensagem nem credencial na saída
+ok   responde_a: duas seguidas fora de ordem, a 1ª de duas repetidas, e a 3ª sem resposta
+ok   sem login: vazio
+ok   anon não executa
+== SQL: 7 de 7

@@ -18,7 +18,7 @@ const versao = (readFileSync(join(RAIZ, "index.html"), "utf8").match(/<meta name
 rmSync(saida, { recursive: true, force: true });
 execFileSync("node", [join(RAIZ, "paineis/gerar-previa.mjs"), "--pacote", saida], { stdio: "inherit" });
 // pastas que o Estúdio carrega sob demanda (monitoramento D1–D8, demandas, cliente do D4 usado pelo encaixe)
-for (const d of ["aprovacao-visual/acompanhamento", "aprovacao-visual/demandas", "joana-estudio-d4/nucleo", "joana-estudio-d4/adaptador"])
+for (const d of ["aprovacao-visual/acompanhamento", "aprovacao-visual/comunicacao", "aprovacao-visual/demandas", "joana-estudio-d4/nucleo", "joana-estudio-d4/adaptador"])
   if (existsSync(join(RAIZ, d))) cpSync(join(RAIZ, d), join(saida, d), { recursive: true, filter: (f) => !/\/(saidas|node_modules)(\/|$)/.test(f.slice(RAIZ.length)) });
 // o --pacote do D7 não copia todos os scripts que o index.html chama (CJ-3 do D5; não mexido para não quebrar as prévias do D5):
 // copia os que faltarem, sem mudar nada, para a prévia rodar como o index deste ramo
@@ -82,7 +82,7 @@ const SIM = String.raw`
     const prot = "DEM-20261221-PREV" + String(++n).padStart(4, "0");
     pedidos[prot] = { projeto: E.projeto.id, t0: Date.now(), cen: cenario, texto: t };
     bolha("cliente", t); document.getElementById("txt").value = "";
-    bolha("motor", "Registrado para a Joana com o protocolo " + prot + ". Ela responde por aqui; nada foi enviado ao Motor.");
+    bolha("motor", "Registrado para a Joana com o protocolo " + prot + ". Ela responde por aqui; nada foi enviado ao Motor.", { cls: "registro-joana" });   // como o index.html (oculta)
   }
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#btEnv")) enviar(e); }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && e.target && e.target.id === "txt") enviar(e); }, true);

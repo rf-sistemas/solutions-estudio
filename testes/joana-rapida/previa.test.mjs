@@ -33,7 +33,7 @@ test("P-02 cenário ≈0,9 s: analisando → trechos → concluída; a medição
   const { p, ctx, erros, estado } = await pagina("rapida");
   const vistos = new Set();
   for (let i = 0; i < 60 && (await estado()) !== "concluida"; i++) { vistos.add(await estado()); await p.waitForTimeout(50); }
-  await p.waitForSelector(".ejr-medida", { timeout: 5000 });
+  await p.waitForSelector(".ejr-medida", { state: "attached", timeout: 5000 });
   const m = (await p.evaluate(() => EstudioJoanaRapida.medidas())).pop();
   assert.ok(vistos.has("escrevendo"), "não mostrou a resposta em andamento: " + [...vistos]);
   assert.equal(m.via, "realtime");
@@ -52,17 +52,57 @@ test("P-03 Joana integral desligada (nenhuma linha): o cartão fica em 'Mensagem
 });
 test("P-04 erro gravado pela função vira 'Falha' com o texto do erro; nenhuma medida de resposta", async () => {
   const { p, ctx, erros } = await pagina("erro");
-  await p.waitForSelector('.ec-rot[data-estado="falha"]', { timeout: 5000 });
+  await p.waitForSelector('.ec-rot[data-estado="falha"]', { state: "attached", timeout: 5000 });
   assert.match(await p.textContent(".ec-cartao .ec-falha"), /limite diário atingido/);
   assert.deepEqual(await p.evaluate(() => EstudioJoanaRapida.medidas()), []);
   assert.deepEqual(erros, []); await ctx.close();
 });
-test("P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal); a resposta só chega pela rota", async () => {
+test("P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal aberto); a resposta chega pela leitura rápida da rota", async () => {
   const { p, ctx, erros } = await pagina("semrt", () => { window.SOL_PREVIA_JOANA_RAPIDA = false; });
   await p.waitForTimeout(1000);
-  assert.deepEqual(await p.evaluate(() => EstudioJoanaRapida.canais()), []);
-  await p.waitForSelector(".ejr-medida", { timeout: 20000 });
+  // 1.1.0: o protocolo fica "aguardando" (tenta de novo se o login/canal ainda carregam), mas nenhum canal do Realtime é aberto
+  assert.ok((await p.evaluate(() => EstudioJoanaRapida.canais())).every((c) => c.estado === "aguardando"));
+  await p.waitForSelector(".ejr-medida", { state: "attached", timeout: 20000 });
   const m = (await p.evaluate(() => EstudioJoanaRapida.medidas())).pop();
-  assert.equal(m.via, "leitura da rota"); assert.equal(m.primeiro_trecho_ms, null); assert.ok(m.resposta_visivel_ms >= 8000);
+  assert.equal(m.via, "leitura da rota"); assert.equal(m.primeiro_trecho_ms, null); assert.ok(m.resposta_visivel_ms >= 8000 && m.resposta_visivel_ms < 11000, JSON.stringify(m));
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+// ajuste visual (Joana/Renato, 21/12 20:59Z)
+test("V-01 registro automático oculto (continua no fio); cabeçalho sem protocolo (guardado na bolha); Joana em azul-claro; Renato em azul-escuro; medição guardada (desde 22:08Z oculta na conversa, ver conversa-limpa.test)", async () => {
+  const { p, ctx, erros } = await pagina("rapida");
+  await p.waitForSelector(".ejr-medida", { state: "attached", timeout: 8000 });
+  const r = await p.evaluate(() => {
+    const reg = [...document.querySelectorAll("#fio .m")].find((m) => /Registrado para a Joana com o protocolo DEM-/.test(m.textContent));
+    const j = [...document.querySelectorAll("#fio .m.joana")].pop(), c = [...document.querySelectorAll("#fio .m.c")].pop();
+    return { regExiste: !!reg, regVisivel: !!reg && reg.getBoundingClientRect().height > 0, q: j.querySelector(".q").innerText.trim(), prot: j.dataset.protocolo, id: j.dataset.joanaId,
+      fundoJoana: getComputedStyle(j).backgroundColor, fundoRenato: getComputedStyle(c).backgroundColor, medida: !!j.querySelector(".ejr-medida"),
+      cartao: (document.querySelector(".ec-cartao .ec-rot") || {}).dataset?.estado };
+  });
+  assert.equal(r.regExiste, true); assert.equal(r.regVisivel, false);
+  assert.ok(/^Joana · Coordenação/.test(r.q) && !/DEM-/.test(r.q), r.q);
+  assert.match(r.prot, /^DEM-/); assert.match(r.id, /^DEM-\d{8}-[0-9A-Z]{8}#\d+$/);
+  assert.equal(r.fundoJoana, "rgb(234, 243, 255)");
+  const [R, G, B] = r.fundoRenato.match(/\d+/g).map(Number); assert.ok(R < 60 && G < 80 && B > 70 && B > R, "Renato deixou de ser azul-escuro: " + r.fundoRenato);
+  assert.equal(r.medida, true); assert.equal(r.cartao, "concluida");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+// PR 19 · identificação dos autores (pacote autores.patch da Joana, 21/12 21:40Z)
+test("V-02 nome de quem está logado no lugar de PEDIDO (demo = Renato); símbolo do Solutions ao lado do nome do Renato e da Joana; sem a mensagem fictícia do SOLUTIONS", async () => {
+  const { p, ctx, erros } = await pagina("rapida");
+  await p.waitForSelector(".ejr-medida", { state: "attached", timeout: 8000 });
+  const r = await p.evaluate(() => ({
+    clientes: [...document.querySelectorAll("#fio .m.c .q")].map((q) => q.innerText.trim()),
+    marcas: [...document.querySelectorAll("#fio .m.c .q .marca-autor, #fio .m.joana .q .marca-autor")].map((i) => { const b = i.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), i.complete && i.naturalWidth > 0]; }),
+    joanaComMarca: !!document.querySelector("#fio .m.joana .q .marca-autor"),
+    ficticia: document.getElementById("fio").textContent.includes("Entendido. O cadastro do profissional"),
+    solutionsVisiveis: [...document.querySelectorAll("#fio .m.s:not(.joana)")].filter((m) => !m.hidden && m.getBoundingClientRect().height > 0).length,
+    protCartao: (() => { const c = document.querySelector(".ec-cartao[data-protocolo]"); return c && c.dataset.protocolo; })(),
+    medida: !!document.querySelector(".ejr-medida") }));
+  assert.ok(r.clientes.length >= 2 && r.clientes.every((x) => x === "Renato"), JSON.stringify(r.clientes));
+  assert.ok(r.joanaComMarca); assert.ok(r.marcas.length >= 3 && r.marcas.every(([w, h, ok]) => w === 20 && h === 22 && ok), JSON.stringify(r.marcas));
+  assert.equal(r.ficticia, false); assert.equal(r.solutionsVisiveis, 0, "sobrou mensagem do SOLUTIONS visível (o registro técnico fica oculto)");
+  assert.match(r.protCartao, /^DEM-/); assert.equal(r.medida, true);
   assert.deepEqual(erros, []); await ctx.close();
 });

@@ -1,4 +1,6 @@
 // D5 → D7: a conversa com a Joana INTEGRADA no index.html da SOL v17 (depois de aplicar.sh), modo demonstração, rota do D4 simulada (só GET).
+// D7 21/12: componente 1.0.1 (correção da nova mensagem no mesmo protocolo, teste real DEM-20261221-FPQS6ZSW)
+// D7 21/12 22:30Z: componente 1.0.2 do D5 (solutions-tests ba608ec, P19-1..3), aplicado sem alteração
 // Uso: ESTUDIO=<clone com o patch aplicado> [PLAYWRIGHT=...] node --test integracao-d7/integrado.test.mjs
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -29,7 +31,7 @@ const hr = (s) => new Date(Date.now() - s * 1000).toISOString();
 test("J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido", async () => {
   const p = await abrir();
   const r = await p.evaluate(() => ({ v: EstudioConversa.VERSAO, ativo: document.body.classList.contains("ec-ativo"), cartoes: document.querySelectorAll(".ec-cartao").length, hoje: EstudioDia.VERSAO, versao: SISTEMA.versao }));
-  assert.deepEqual(r, { v: "1.0.0", ativo: true, cartoes: 0, hoje: "2.3.0", versao: 18 });
+  assert.deepEqual(r, { v: "1.0.2", ativo: true, cartoes: 0, hoje: "2.3.0", versao: 18 });
   assert.deepEqual(p.erros, []); assert.deepEqual(p.fora, []);
   await p.context().close();
 });
@@ -48,7 +50,7 @@ test("J-02 com o canal ligado: o registro do D8 na conversa abre o cartão; esta
     await p.evaluate(() => { window.joanaAqui = () => true; document.querySelector('#listaProj [data-p="mr"]').click(); });
     await p.waitForTimeout(400);
     await p.evaluate((x) => bolha("motor", "Registrado para a Joana com o protocolo " + x + ". Ela responde por aqui; nada foi enviado ao Motor."), prot);
-    try { await p.waitForSelector(`.ec-cartao[data-protocolo="${prot}"].ec-concluida`, { timeout: 6000 }); } catch (e) { throw new Error("diag: " + JSON.stringify(await p.evaluate(() => [EstudioConversa.rastros(), [...document.querySelectorAll(".ec-cartao")].map((c) => c.className + " " + c.textContent.slice(0, 160)), document.getElementById("fio").innerText.slice(-160)])) + " metodos=" + metodos.join(",")); }
+    try { await p.waitForSelector(`.ec-cartao[data-protocolo="${prot}"].ec-concluida`, { state: "attached", timeout: 6000 })   /* 1.2.0: o cartão existe, oculto pela conversa limpa */; } catch (e) { throw new Error("diag: " + JSON.stringify(await p.evaluate(() => [EstudioConversa.rastros(), [...document.querySelectorAll(".ec-cartao")].map((c) => c.className + " " + c.textContent.slice(0, 160)), document.getElementById("fio").innerText.slice(-160)])) + " metodos=" + metodos.join(",")); }
     assert.match(await p.textContent(`.ec-cartao[data-protocolo="${prot}"] .ec-tempo`), /Respondida em 1[01] s · dentro da meta/);
     await p.waitForTimeout(1200);
     assert.equal(await p.textContent(".ec-bolha .corpo"), "Combinado.");

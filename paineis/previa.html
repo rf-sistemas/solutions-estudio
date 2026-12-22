@@ -121,7 +121,10 @@ body.apr .m{font-size:17px}
 .m.s{background:#f1f5fc;border-bottom-left-radius:4px}
 .m .q{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--azul);margin-bottom:4px;display:flex;align-items:center;gap:6px;white-space:normal}
 .m .q img{height:16px}
-.m.c .q{color:#9cc0ff}.m.joana{background:#fff7ed;border:1px solid #fed7aa}.m.joana .q{color:#9a3412}
+#fio .m .q .marca-autor{height:22px;width:20px;object-fit:contain}
+#fio .m.c .q,#fio .m.joana .q{text-transform:none;font-size:13px;letter-spacing:.15px}
+#fio .ec-cartao[data-protocolo] .ec-topo .ec-prot{display:none}
+.m.c .q{color:#9cc0ff}.m.joana{background:#eaf3ff;border:1px solid #bfdbfe}.m.joana .q{color:#1d4ed8}.m.registro-joana,#fio .m[hidden]{display:none}
 .m.pensa{color:var(--cinza);font-style:italic}
 .m .cop{position:absolute;top:6px;right:6px;opacity:0;padding:4px;border-radius:6px;color:var(--cinza)}
 .m.c .cop{color:#cfe0ff}
@@ -293,7 +296,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="../paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
 <script src="../paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
 <script src="../paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
-<script src="../paineis/estudio-joana-rapida.js"></script>   <!-- D7: resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
+<script src="../paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
+<script src="../aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="../aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };
@@ -628,15 +632,36 @@ function passos() {
 function desenharMsgs(msgs) {
   $("fio").innerHTML = "";
   if (!msgs.length) $("fio").innerHTML = `<div class="vazio">Comece escrevendo o que precisa em ${esc(E.projeto.nome)}. Você pode anexar arquivos, tirar foto ou falar.</div>`;
-  msgs.forEach((m) => bolha(m.de, m.texto, { anexos: m.anexos }));
+  msgs.forEach((m) => bolha(m.de, m.texto, { anexos: m.anexos, historico: true,
+    autorNome: m.autor_nome, autorId: m.autor_id, cls: m.de === "joana" ? "joana" : "" }));
+}
+function primeiroNome(valor) {
+  if (typeof valor !== "string" || valor.includes("@")) return "";
+  const nome = valor.normalize("NFC").trim().split(/[\s._-]+/u)[0];
+  if (!/^[\p{L}][\p{L}\p{M}’']{0,47}$/u.test(nome)) return "";
+  return nome[0].toLocaleUpperCase("pt-BR") + nome.slice(1).toLocaleLowerCase("pt-BR");
+}
+function nomeDaSessao() {
+  if (demo) return "Renato";
+  const u = sessao?.user, m = u?.user_metadata || {};
+  if (!u) return "";
+  return primeiroNome(m.nome) || primeiroNome(m.full_name) || primeiroNome(m.name)
+    || primeiroNome(SolConta.usuarioDe(u.email, m));
+}
+function nomeNaConversa(o) {
+  if (!o.historico) return nomeDaSessao() || "Você";
+  return primeiroNome(o.autorNome) || (o.autorId && o.autorId === sessao?.user?.id ? nomeDaSessao() : "") || "Autor não identificado";
 }
 function bolha(de, texto, o = {}) {
   const fio = $("fio"); fio.querySelector(".vazio")?.remove();
   const d = document.createElement("div");
+  if (de === "motor" && /^Registrado para a Joana com o protocolo DEM-\d{8}-[A-Z0-9]{8}\./.test(texto)) d.hidden = true;
   d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
-  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "joana" ? `<div class="q">JOANA · COORDENAÇÃO${o.rota ? " · " + esc(o.rota) : ""}</div>` : de === "iap" ? `<div class="q"><img src="../marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="../marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  const marcaAutor = '<img class="marca-autor" src="../marca/simbolo.png" alt="">';
+  const rot = de === "cliente" ? `<div class="q">${marcaAutor}${esc(nomeNaConversa(o))}</div>` : de === "joana" ? `<div class="q">${marcaAutor}Joana · Coordenação${o.rota ? `<span class="prot" hidden> · ${esc(o.rota)}</span>` : ""}</div>` : de === "iap" ? `<div class="q"><img src="../marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="../marca/simbolo.png" alt="">SOLUTIONS</div>`;
   const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
   d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
+  if (de === "joana" && o.rota) d.dataset.protocolo = o.rota;   // ajuste visual 21/12: o protocolo sai do cabeçalho visível (fica oculto nele e na bolha)
   d.querySelector(".cop").onclick = () => copiar(texto);
   d.querySelectorAll("[data-anexo]").forEach((x) => (x.onclick = () => verAnexo(Number(x.dataset.anexo))));
   fio.appendChild(d); $("msgs").scrollTop = 1e9; return d;
@@ -730,7 +755,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
   const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`); }
+  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
   else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
   $("btEnv").disabled = false;
 }
@@ -1105,7 +1130,7 @@ const DEMO = {
     documentos: [{ chave: "pts-oficial", titulo: "PTS 1.2 — protocolo oficial", versao: "1.2", atualizado_em: "2026-12-12", conteudo: "Protocolo de Tarefas Solutions…" }],
     operadores: [{ nome: "Renato Couto", email: "comercial@rflogistica.com.br", ativo: true }], mcp_acessos: [{ nome: "Joana (ChatGPT)", ativo: true }], mcp_log: [{ ferramenta: "pts_listar", ok: true }], mcp_propostas: [],
     ia_precos: [{ modelo: "claude-sonnet-5-5" }], uso_ia: [{ modelo: "claude-sonnet-5-5", tokens_in: 120000, tokens_out: 18000 }], cotacao_dolar: [{ data: "2026-12-04", ptax_venda: 5.6934 }],
-    mensagens: [{ de: "cliente", texto: "A psicóloga precisa sair na guia com o CRP dela, não com CRM." }, { de: "motor", texto: "Entendido. O cadastro do profissional ganha o campo Conselho (CRM, CRP, COREN…) e a guia TISS passa a imprimir o conselho certo. Prévia pronta ao lado: CPE v495 aguardando a sua aprovação." }],
+    mensagens: [{ de: "cliente", autor_nome: "Renato", texto: "A psicóloga precisa sair na guia com o CRP dela, não com CRM." }],
     anexos: [], demandas: [], aprovacoes_classe: [{ id: 2, decisao: 30, classe: "renato", motivo: "Primeiro desenvolvimento real", por: "desenvolvedor-1", em: "2026-12-13" }, { id: 1, decisao: 7, classe: "teste_tecnico", motivo: "Tarefa de teste das OD 005–011", por: "desenvolvedor-1", em: "2026-12-13" }],
   },
   rest(c) { const t = c.split("?")[0]; let d = this.dados[t] || []; if (t === "pedidos" && /projeto=eq\.([\w-]+)/.test(c)) d = d.filter((p) => p.projeto === c.match(/projeto=eq\.([\w-]+)/)[1]); if (t === "pedidos" && /etapa=eq\.4/.test(c)) d = d.filter((p) => p.etapa === 4); return Promise.resolve(JSON.parse(JSON.stringify(d))); },

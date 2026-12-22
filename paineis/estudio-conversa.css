@@ -33,3 +33,6 @@ body.ec-ativo .ec-cartao{align-self:flex-end;max-width:min(560px,92%);margin:-2p
 @media (prefers-reduced-motion:reduce){.ec-rot::before,.ec-p.agora i,.ec-bolha .corpo::after{animation:none!important}}
 @media (pointer:coarse){.ec-cartao .bt{min-height:44px;min-width:44px}}
 @media (max-width:760px){body.ec-ativo .ec-cartao{max-width:100%}.ec-tempo{margin-left:0}}
+/* 1.0.2 (P19-2): aviso de nova resposta para quem está lendo mais acima */
+.ec-nova{position:sticky;bottom:10px;align-self:center;margin:0 auto;z-index:5;background:var(--marinho);color:#fff;border:0;border-radius:18px;padding:8px 16px;font:600 13px/1.2 inherit;box-shadow:0 4px 14px rgba(6,20,51,.18);cursor:pointer}
+@media (pointer:coarse){.ec-nova{min-height:44px}}

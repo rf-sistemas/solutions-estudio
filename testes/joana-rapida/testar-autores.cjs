@@ -1,0 +1,22 @@
+// Pacote da Joana (PR 19 · identificação dos autores, 21/12 21:40Z), sem alteração. Rodar na raiz: node testes/joana-rapida/testar-autores.cjs
+const assert=require('node:assert/strict'),c=require('node:fs').readFileSync('index.html','utf8');
+const f=c.slice(c.indexOf("function primeiroNome"),c.indexOf("async function copiar("));
+const sessao={user:{id:'1',email:'oculto@example.org',user_metadata:{nome:'Renato Couto'}}};
+const document={createElement:()=>({querySelector(){return {}},querySelectorAll(){return []}})};
+const fn=Function('document','$','esc','ic','sessao','demo','SolConta',f+';return bolha')(document,()=>({querySelector(){},appendChild(){}}),x=>x,()=>'',sessao,false,{usuarioDe:()=>'alice.silva'});
+const user=o=>fn('cliente','Oi',o).innerHTML;
+assert.match(user(),/Renato</);
+sessao.user.user_metadata={full_name:'ÉRICA Mendes'};
+assert.match(user(),/Érica</);
+assert.match(user({historico:true,autorNome:'Renato'}),/Renato</);
+assert.match(user({historico:true,autorId:'2'}),/Autor não identificado/);
+assert.doesNotMatch(user({historico:true,autorNome:'<script>'}),/<script>/);
+sessao.user.user_metadata={};
+assert.match(user(),/Alice</);
+assert.doesNotMatch(user(),/PEDIDO|@/);
+assert.match(user(),/marca\/simbolo.png/);
+assert.match(fn('joana','Oi').innerHTML,/marca\/simbolo.png.*Joana · Coordenação/);
+assert.ok(fn('motor','Registrado para a Joana com o protocolo DEM-20261221-TEST0001.').hidden);
+assert.ok(!fn('motor','Falha de comunicação').hidden);
+assert.ok(!c.includes('Entendido. O cadastro do profissional'));
+console.log('12 verificações locais OK');
