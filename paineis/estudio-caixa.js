@@ -13,7 +13,7 @@
   if (window.EstudioCaixa) return;
   const PREF = "sol_caixa_v1:", $ = (id) => document.getElementById(id);
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
-  const pessoa = () => g(() => (demo ? "demonstracao" : sessao.user.id || sessao.user.email), null) || "sessao";
+  const pessoa = () => g(() => (demo ? "demonstracao" : pessoaJoana() || sessao.user.email), null) || "sessao";   // R-2: o mesmo id do envio
   const chaveDe = (proj) => PREF + pessoa() + ":" + proj;
   const anexos = new Map();               // chave → anexos pendentes do projeto (só memória)
   let campo = null, chave = null;         // a caixa na tela (o nó continua legível depois de sair da página) e de quem ela é
@@ -46,6 +46,16 @@
       if (g(() => JSON.parse(sessionStorage.getItem(k)).texto.trim() === texto, false)) g(() => sessionStorage.removeItem(k));
     }
     rotular();
+  }
+
+  /** a caixa (ou o rascunho) deste projeto ainda tem este texto e estes anexos? */
+  function contem(proj, texto, arquivos = []) {
+    const k = chaveDe(proj), atual = campo && k === chave, lista = (atual ? E.pendentes : anexos.get(k)) || [];
+    return (atual ? campo.value : g(() => JSON.parse(sessionStorage.getItem(k)).texto, "")).trim() === texto && arquivos.every((f) => lista.some((p) => p.f === f));
+  }
+  /** mensagem que não foi enviada volta para a caixa vazia do projeto aberto */
+  function devolver(texto, arquivos = []) {
+    if (!campo) return; campo.value = texto; E.pendentes.push(...arquivos.map((f) => ({ f, origem: "arquivo" }))); window.desenharPendentes(); mostrar(true); salvar();
   }
 
   /* ---------- ocultar e mostrar ---------- */
@@ -101,5 +111,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", embrulhar); else embrulhar();
   /** Sair apaga tudo; sessão expirada guarda o texto nesta aba, preso à pessoa */
   function sair(expirou) { if (expirou) salvar(); campo = null; chave = null; anexos.clear(); if (!expirou) g(() => Object.keys(sessionStorage).filter((k) => k.startsWith(PREF)).forEach((k) => sessionStorage.removeItem(k))); }
-  window.EstudioCaixa = { VERSAO: "1.0.0", ligar: embrulhar, ocultar, mostrar, enviado, sair, rotular };
+  window.EstudioCaixa = { VERSAO: "1.1.0", ligar: embrulhar, ocultar, mostrar, enviado, contem, devolver, sair, rotular };
 })();
