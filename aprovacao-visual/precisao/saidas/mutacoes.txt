@@ -35,4 +35,15 @@ PEGA    marca maior que o elemento não pergunta
 PEGA    cantos dados pela pessoa são ignorados
 PEGA    alvo volta em coordenadas da imagem endireitada
 PEGA    inclinação não é corrigida
-37/37 mutações pegas
+PEGA    o sinal de menos é limpo como sujeira
+PEGA    o menos no fim (318,00-) some
+PEGA    código com sinais que se confundem é afirmado
+ESCAPOU resto de borda vira opção
+PEGA    o traço da imagem não é conferido
+PEGA    acha traço onde não há
+PEGA    menu ao lado conta como coluna
+PEGA    borda colorida de campo vira marca
+PEGA    letra pequena demais é afirmada sem confirmar o lugar
+PEGA    imagem de 12 MP não é reduzida
+PEGA    imagem reduzida devolve pontos da cópia pequena
+47/48 mutações pegas

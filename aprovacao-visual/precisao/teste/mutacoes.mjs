@@ -31,18 +31,30 @@ const M = [
   [NU, "ajuste fino não desfaz", "const para = sentido === 1 ? cmd.depois : cmd.antes", "const para = cmd.depois"],
   [NU, "só leitura responde a dúvida", 'function esclarecer(u, vid, { chave, tipo, pergunta, resposta, rotulo } = {}) {\n      exigir(u, "comentar");', "function esclarecer(u, vid, { chave, tipo, pergunta, resposta, rotulo } = {}) {"],
   [NU, "resposta não fica no registro", 'registrar(u, "esclareceu",', '(() => {})(u, "esclareceu",'],
-  [TX, "afirma o texto mesmo quando as leituras discordam", "a.q === ls.length && a.c >=", "a.q >= 1 && a.c >="],
+  [TX, "afirma o texto mesmo quando as leituras discordam", "alta = a.f !== \"ruim\" && a.q === ls.length && a.c >=", "alta = a.f !== \"ruim\" && a.q >= 1 && a.c >="],
   [TX, "formato impossível é afirmado", 'alta = a.f !== "ruim" &&', "alta = true &&"],
-  [TX, "palavra a uma letra de outra passa sem perguntar", "if (e && !plural) {", "if (false) {"],
+  [TX, "palavra a uma letra de outra passa sem perguntar", "if (e && !plural && !(ls", "if (false && !(ls"],
   [IN, "fica pronta com dúvida de texto aberta", "l.pronto = l.abertos === 0;", "l.pronto = true;"],
   [IN, "marca maior que o elemento não pergunta", 'if (!varios && ((x > a.caixa.x0', 'if (true || ((x > a.caixa.x0'],
   [IN, "cantos dados pela pessoa são ignorados", "G.endireitar(", "((i, o) => G.endireitar(i, { ...o, cantos: null }))("],
   [IN, "alvo volta em coordenadas da imagem endireitada", "[c.x0, c.y1]].map(([x, y]) => G.aplicar(T.H, x, y)", "[c.x0, c.y1]].map(([x, y]) => [x, y]"],
   [GE, "inclinação não é corrigida", 'if (a.tipo === "reta" || a.tipo === "indefinida" || op.cantos)', "if (true)"],
+  // achados do teste no tablet e da validação do D5
+  [TX, "o sinal de menos é limpo como sujeira", 'return (m ? "-" : "") + r', 'return "" + r'],
+  [TX, "o menos no fim (318,00-) some", '(fim && !m ? "-" : "")', '""'],
+  [TX, "código com sinais que se confundem é afirmado", 'if (d.certeza === "alta" && codigoAmbiguo(d.texto)) d.certeza = "media";', ""],
+  [TX, "resto de borda vira opção", "return !BORDA.test(e.t) &&", "return true &&"],
+  [IN, "o traço da imagem não é conferido", "if (!partes && tracoAntes(T, x0, y0, y1, lim) == null) return v;", "if (!partes) return v;"],
+  [IN, "acha traço onde não há", "if (!partes && tracoAntes(T, x0, y0, y1, lim) == null) return v;", ""],
+  [IN, "menu ao lado conta como coluna", "function menuAoLado(blocos, ys, xs, k, alt, riscos, empe) {", "function menuAoLado(blocos, ys, xs, k, alt, riscos, empe) { return false;"],
+  [IN, "borda colorida de campo vira marca", "pr = semContorno(L.lerPrint(foto ? clara : semBordas(clara), { foto }), R, z)", "pr = L.lerPrint(clara, { foto })"],
+  [IN, "letra pequena demais é afirmada sem confirmar o lugar", "if (T.altura_letra < 5.2) for", "if (false) for"],
+  [IN, "imagem de 12 MP não é reduzida", "if (n <= GRANDE || op.inteira)", "if (true)"],
+  [IN, "imagem reduzida devolve pontos da cópia pequena", "T.H = G.mul([1 / kx, 0, 0, 0, 1 / ky, 0, 0, 0, 1], T.H);", ""],
 ];
 const T = mkdtempSync(join(tmpdir(), "d6mut-")); let pega = 0, k = 0; const linhas = [];
 const uma = async (j) => {
-  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
+  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria", "medicao/comparar"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
   const f = join(dir, arq), t = readFileSync(f, "utf8"); if (t.split(de).length !== 2) throw new Error("trecho não é único: " + nome); writeFileSync(f, t.replace(de, () => para));
   const cod = await new Promise((r) => spawn("node", ["--test", join(dir, `precisao/teste/${arq.includes("interpretacao") ? "interpretacao" : "leitura"}.test.cjs`)], { stdio: "ignore" }).on("close", r)); if (cod) pega++; linhas[j] = `${cod ? "PEGA   " : "ESCAPOU"} ${nome}`;
 };
