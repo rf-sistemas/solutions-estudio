@@ -60,6 +60,7 @@
         if (r0 && r0.altura_letra < 7 && d.certeza === "alta" && (/\d/.test(d.texto) || d.confianca < 88)) d.certeza = "media";                          // letra pequena demais: número não vale sem confirmar
         if (d.certeza === "alta" && !r0.cerquilha && r0.talvez && /^[8HB4&]\s?\d{4,}$/.test(d.texto)) { d.certeza = "media"; d.opcoes = [...new Set(["#" + d.texto.slice(1).trim(), ...d.opcoes])].slice(0, 4); }   // o primeiro sinal parece um "#"
         if (r0 && (img.exigente || r0.altura_letra < 9) && d.certeza === "alta" && d.confianca < 94 && semAcento(d.texto).split(/[^\p{L}]+/u).some((p) => p.length >= 4 && !PALAVRAS.has(p))) d.certeza = "media";   // foto, imagem pequena ou letra miúda, e palavra fora do vocabulário: confirma
+        if (img.exigente && d.certeza === "alta" && d.confianca < 90 && /\d/.test(d.texto)) d.certeza = "media";   // número em foto ou imagem pequena
         return { ...d, altura: r0 && Math.round(r0.altura_letra), tinta: r0 && r0.tinta }; })(); feito.set(k, p); return p;
     }
     return { ler, limpar: () => feito.clear() };

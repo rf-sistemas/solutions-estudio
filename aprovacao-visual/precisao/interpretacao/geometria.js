@@ -102,10 +102,10 @@
     // o mesmo para o traço em pé: lado de campo e divisória
     const ZV = new Uint8Array(n); for (let x = 0; x < W; x++) { let a = -1; for (let y = 0; y <= H; y++) { if (y < H && M[y * W + x]) { if (a < 0) a = y; } else if (a >= 0) { if (y - a > 22) { let so = 0; for (let v = a; v < y; v++) if (!(x > 3 && M[v * W + x - 4]) && !(x < W - 4 && M[v * W + x + 4])) so++; if (so > 0.85 * (y - a)) for (let v = a; v < y; v++) Z[v * W + x] = ZV[v * W + x] = 1; } a = -1; } } }
     for (let i = 0; i < n; i++) if (Z[i]) M[i] = 0;
-    const V = new Uint8Array(n), pilha = [], cs = [], cheias = [];
+    const V = new Uint8Array(n), pilha = [], cs = [], cheias = [], cortados = [];
     for (let i = 0; i < n; i++) { if (!M[i] || V[i]) continue; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, q = 0, forca = 0, junto = 0; V[i] = 1; pilha.push(i);
       while (pilha.length) { const j = pilha.pop(), x = j % W, y = (j / W) | 0; q++; if (Z[j - 1] || Z[j + 1] || Z[j - W] || Z[j + W] || Z[j - 2] || Z[j + 2] || Z[j - 2 * W] || Z[j + 2 * W] || (evitar && evitar[j])) junto++; if (D[j] > forca) forca = D[j]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) { const k = v * W + u; if (M[k] && !V[k]) { V[k] = 1; pilha.push(k); } } }
-      const w = x1 - x0 + 1, h = y1 - y0 + 1; if (junto > 0.6 * q) continue;   // sobra de divisa, de canto de célula ou da marca que foi apagada
+      const w = x1 - x0 + 1, h = y1 - y0 + 1; if (junto > 0.6 * q) { if (evitar && h > 6 && h < 40 && w < 60) cortados.push({ x0, y0, x1: x1 + 1, y1: y1 + 1 }); continue; }   // sobra de divisa, de canto de célula ou da marca que foi apagada
       if (h >= 14 && h <= 90 && w >= 1.3 * h && w <= 460 && q > 0.52 * w * h) { cheias.push({ x0, y0, x1: x1 + 1, y1: y1 + 1 }); continue; } if (h < 3 || h > 48 || w > 420 || q < 5 || (w > 30 && h < 4)) continue; cs.push({ x0, y0, x1: x1 + 1, y1: y1 + 1, forca }); }
     // resto fraco (canto de campo, sombra, ruído) não é letra: a letra contrasta muito mais
     { const f = med(cs.filter((c) => c.y1 - c.y0 >= 5).map((c) => c.forca)) || 0; for (let i = cs.length - 1; i >= 0; i--) if (cs[i].forca < 0.38 * f) cs.splice(i, 1); }
@@ -118,7 +118,8 @@
     cs.sort((a, b) => a.x0 - b.x0);
     const divide = (k, c) => { const y = Math.round((Math.max(c.y0, k.y0) + Math.min(c.y1, k.y1)) / 2); if (y < 0 || y >= H) return false; for (let x = k.x1 - 1; x <= c.x0; x++) if (ZV[y * W + x]) return true; return false; };   // há uma divisória entre os dois pedaços
     for (const c of cs) { let m = null, d = 1e9; for (const k of g) { const dx = c.x0 - k.x1, vy = Math.min(c.y1, k.y1) - Math.max(c.y0, k.y0); if (!divide(k, c) && dx < juntar * Math.max(alt, 0.75 * Math.min(k.y1 - k.y0, 1.8 * alt)) && dx < d && vy > -0.12 * alt && Math.max(c.y1, k.y1) - Math.min(c.y0, k.y0) < 2.1 * alt) { m = k; d = dx; } } if (m) { m.x0 = Math.min(m.x0, c.x0); m.y0 = Math.min(m.y0, c.y0); m.x1 = Math.max(m.x1, c.x1); m.y1 = Math.max(m.y1, c.y1); m.n++; } else g.push({ ...c, n: 1 }); }
-    return { altura: alt, ruido, corte, caixas, blocos: g.filter((k) => k.y1 - k.y0 >= 0.55 * alt && k.y1 - k.y0 <= 2.6 * alt && k.x1 - k.x0 >= 0.5 * alt) };
+    const riscado = (k) => { if (!evitar || k.n > 1 || k.x1 - k.x0 < 5 * (k.y1 - k.y0)) return false; for (let y = k.y0; y < k.y1; y++) for (let x = k.x0; x < k.x1; x++) if (evitar[y * W + x]) return true; return false; };   // faixa inteiriça encostada na marca: sombra do traço apagado, não texto
+    return { altura: alt, ruido, corte, caixas, cortados, blocos: g.filter((k) => !riscado(k) && k.y1 - k.y0 >= 0.55 * alt && k.y1 - k.y0 <= 2.6 * alt && k.x1 - k.x0 >= 0.5 * alt) };
   }
   /** prumo: acha a correção vertical que mais alinha o começo (ou o fim) dos textos. Devolve a transformação endireitada → aprumada, ou null */
   function prumo(blocos, W, H, { folga = 0.3, fuga = 0.22 } = {}) {
