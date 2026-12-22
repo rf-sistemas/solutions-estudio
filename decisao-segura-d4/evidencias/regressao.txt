@@ -1,0 +1,65 @@
+== s20
+✔ P1 entrega no repositório de outro projeto é recusada na Central; a ordem fica aberta e aceita a linha certa
+✔ P1' contraprova: hoje a mesma entrega é gravada na Central
+✔ P2 variações da linha não escapam na Central: duas linhas, minúsculas, espaço, outra caixa do repositório, repositório de cliente
+✔ P3 projeto sem repositório declarado (cliente) não entrega em lugar nenhum
+✔ P4 ordem de auditoria de entrega de outro projeto não entra na Central por nenhuma rota; a certa entra; texto comum não é julgado
+✔ P5 o passo barra sozinho (sem os gatilhos e sem nada injetado) a entrega gravada antes da correção; o laço não emite nada
+✔ P6 APROVADO do D3 sobre entrega de outro projeto não chega ao Renato como aprovado; CORRIGIR também vai à decisão
+✔ P7 falha fechada: histórico sem projeto (SQL antigo) ou com lista vazia leva à decisão; o certo segue
+✔ P8 dois projetos em paralelo: a recusa em um não mexe no outro
+✔ U1 toda combinação de rotas (5 × 5): a 2ª ordem da mesma chave é recusada e fica 1 ativa
+✔ U1' contraprova: hoje painel, agente e MCP direto criam a 2ª ordem ativa
+✔ U2 nem a lista de conhecidas (M-4) nem a marca da transação liberam a 2ª
+✔ U2' contraprova: hoje a lista de conhecidas cria a 2ª ordem viva
+✔ U3 40 emissões simultâneas por rotas misturadas: 1 ordem
+✔ U4 vencida, concluída ou cancelada liberam a chave; outra finalidade, tarefa ou agente não conflita; impedida segura a chave
+✔ U5 reabrir: a impedida volta quando está sozinha; com outra ativa na chave, é recusada e nada muda
+✔ U6 ordem vencida não volta à vida por fase do agente enquanto a nova está ativa; conclusão e impedimento dela não travam
+✔ U6' contraprova: hoje a vencida é recebida e ficam 2 ativas
+✔ U7 superada (chave já concluída por ordem posterior) não volta com outra ativa
+✔ U8 andamento normal intacto: emitida → acionada → recebida → execução → concluída, dentro da janela
+✔ U9 reabrir e emitir ao mesmo tempo: sobra 1 ativa
+ℹ pass 21
+ℹ fail 0
+✔ REV-0 com ordens antigas no banco, aplicar as três propostas não altera nenhuma ordem
+✔ REV-1 aplicar duas vezes é inofensivo e os dados ficam iguais
+✔ REV-2 com a correção, a 2ª ordem da mesma chave é recusada
+✔ REV-3 a volta devolve funções, permissões e gatilhos idênticos aos de antes
+✔ REV-4 a volta não altera ordem nem atividade
+✔ REV-5 depois da volta a Central emite (e o S20-2 reaparece, como hoje)
+✔ REV-6 volta repetida é inofensiva
+✔ INST-1 com duas ordens ativas na mesma chave a instalação se recusa e lista os códigos
+✔ INST-2 a conferência prévia aponta o mesmo caso, sem escrever
+== ac
+✔ AC-01 distribuição: cada demanda vai ao especialista permitido e o ciclo termina com a conclusão registrada
+✔ AC-02 Registro REAL do D7: os cinco estão propostos e bloqueados; nada é emitido nem acionado
+✔ AC-03 interruptor ausente ou desligado: despachante, banco e recebimento recusam
+✔ AC-04 execução única: vinte sessões recebem a mesma ordem ao mesmo tempo e só uma fica com ela
+✔ AC-05 acionamento único: dez chamadas simultâneas da mesma ordem, e também pela rota antiga, gastam um só
+✔ AC-06 dois despachantes ao mesmo tempo: um roda, o outro sai; uma ordem por demanda
+✔ AC-07 mesma demanda reenviada, mesma chave e emissões simultâneas não duplicam
+✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado
+✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona
+✔ AC-10 janela individual: dias, limites, meia-noite e ausência
+✔ AC-11 sem JANELA/2, fora do escopo, encerrada ou com quantidade usada: não aciona
+✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma
+✔ AC-13 agente ocupado: a segunda ordem espera e só sai depois da conclusão e do intervalo
+✔ AC-14 recuperação: sessão cai no meio; a MESMA ordem volta do ponto salvo e a sessão antiga não conclui
+✔ AC-15 recuperação limitada: segunda queda vira impedimento para a Joana, sem laço
+✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge
+✔ AC-17 despachante cai depois de emitir: a rodada seguinte aciona a mesma ordem, sem emitir outra
+✔ AC-18 vez presa por queda dura expira; estado adulterado para tudo (falha fechada)
+✔ AC-19 cancelamento assinado no meio: a sessão recebe ordem de parar e não conclui
+✔ AC-20 conclusão: repetir a mesma é inofensivo; mudar o texto, cortar a ENTREGA ou usar a rota antiga é recusado
+✔ AC-21 ordem adulterada no banco: o agente confere a assinatura e não recebe
+✔ AC-22 ENTREGA de D4–D8: ramo no alcance do Registro e com o código da ordem
+✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona
+✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes
+✔ AC-25 barreiras do D1: a proposta só acrescenta D4–D8 (JANELA/2 aceita os cinco e continua recusando desconhecido)
+✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão
+✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona
+✔ AC-29 uma demanda recusada na assinatura não derruba as outras da rodada
+✔ AC-28 o resultado do canal fica registrado e o painel de acompanhamento mostra progresso e sessão sem sinal
+ℹ pass 29
+ℹ fail 0

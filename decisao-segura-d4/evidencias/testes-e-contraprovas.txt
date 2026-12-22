@@ -1,0 +1,101 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ H1 contraprova: antes, a decisão aprova sem dizer commit, prévia ou parecer, mesmo sem entrega nenhuma (CA-2, CA-3)
+✔ H2 contraprova: antes, entrega nova depois da aprovação ainda deixa publicar (CA-1)
+✔ R1 a decisão registra projeto, demanda, ordem, repositório, commit, prévia, hash e parecer; o mesmo texto vai na cadeia e na custódia
+✔ R2 a conferência independente que já existe (custodia/conferir.mjs, sem mudança) aceita a assinatura, que agora cobre o conteúdo
+✔ R3 ninguém escreve nem altera as colunas da decisão por fora
+✔ A1 a rota só atende o Renato
+✔ A2 passkey: sem ela, de outra chave, sobre outro conteúdo, sem verificação ou vencida = nada gravado
+✔ A3 o que a tela mostrou tem de ser o apresentado: demanda, commit, hash da tela ou do conteúdo diferentes são recusados
+✔ A4 formato: campo a mais, tipo desconhecido, dado faltando ou JSON ruim = 4xx
+✔ D1 a tela montada pelo servidor é a mesma do D8 (e355cfe), salvo a quebra de linha final que o D8 corta
+✔ A5 o selo vale 10 minutos, uma vez, para quem o recebeu
+✔ A6 reenvio com a mesma chave devolve a mesma decisão; a mesma chave com outro conteúdo é conflito
+✔ A7 dois cliques diferentes ao mesmo tempo (aprovar e rejeitar): só uma decisão vale
+✔ C1 sem entrega, sem parecer, parecer CORRIGIR, de outro commit, sem vínculo ou do próprio autor: nem apresenta
+✔ C2 GitHub fora ou sem acesso de leitura: 503 e nada gravado
+✔ J1 pedir ajuste: registra, avisa o executor, não aprova, e a mesma versão não pode mais ser aprovada; a nova pode
+✔ J2 rejeitar registra o conteúdo rejeitado
+✔ C3 o arquivo do parecer sumiu ou não tem o hash citado: nem apresenta nem decide
+✔ C4 tela com script, folha externa, @import, ausente ou fora da pasta é recusada
+✔ C5 as rotas antigas não aprovam: rota de decisão por número, RPC direta com prova válida e SQL do serviço
+✔ C6 só o servidor chama a porta do banco, e o banco não aceita decisão sem leitura recente do servidor
+✔ C7 sem a passkey do Renato cadastrada, ou sem conseguir ler a chave, a rota nova não decide (a antiga aceitava só o login)
+✔ V1 o código, a prévia ou o parecer mudaram entre ver e clicar: recusa
+✔ V2 entrega nova depois da aprovação: a aprovação cai na hora, a publicação fecha e a tarefa volta ao ciclo
+✔ V3 decisão antiga não aprova versão nova: a nova passa por parecer, teste e nova aprovação
+✔ P1 aprovar não publica: abre outra decisão, e a apresentação da aprovação não serve para ela (nem o contrário)
+✔ P2 publicar com outra tela, outra largura ou outra demanda que não a aprovada é recusado
+✔ P3 a demanda decidida em uma tarefa não serve para outra tarefa
+✔ V4 parecer novo depois da aprovação (CORRIGIR, ou outro APROVADO) também a derruba; ordem informativa não
+✔ V5 commit empurrado no ramo sem passar pela Central: a conferência derruba; a publicação também o percebe
+✔ V6 GitHub fora na conferência: 503 e a aprovação não é derrubada por falta de resposta
+✔ V7 o ramo anda DURANTE a decisão, depois da leitura: a aprovação cai antes da resposta
+✔ V8 teste reprovado depois da aprovação impede publicar
+✔ V9 aprovação antiga, sem conteúdo registrado, não publica e cai na próxima entrega
+✔ V10 tarefa aprovada não volta ao ciclo por outro caminho
+✔ T1 entrega em andamento: a decisão espera a transação da entrega e então recusa
+✔ T2 decisão em andamento: a entrega espera e derruba a aprovação ao entrar
+✔ T3 falha ao gravar a custódia desfaz tudo: decisão, evento, prova e uso do selo
+testes: 36 passaram, 0 falharam (o arquivo tem 36)
+✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
+✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
+✔ REV-3 e os dados
+✔ REV-4 volta repetida é inofensiva
+✔ REV-5 com decisões já registradas, a volta guarda as provas (colunas, apresentações e invalidações) e os dados
+✔ REV-6 e a tarefa que voltou ao ciclo continua íntegra na conferência
+✔ REV-7 reaplicar depois da volta retoma as provas
+PEGA    V2  entrega nova não derruba a aprovação
+PEGA    V4  parecer novo não derruba
+PEGA    V4  parecer trocado passa
+PEGA    V2  publicação fica aberta depois da queda
+PEGA    V1  ponta do ramo não é comparada
+PEGA    V1  prévia não é comparada
+PEGA    V1  tela anterior não é comparada
+PEGA    C3  arquivo do parecer não é comparado
+PEGA    C1  parecer de outro commit aceito
+PEGA    C1  parecer anterior à entrega aceito
+PEGA    V7  invalidação registrada é ignorada
+PEGA    V9  aprovação antiga continua valendo
+PEGA    V8  teste reprovado depois é ignorado
+PEGA    V10 aprovada volta ao ciclo sem invalidação
+PEGA    T2  entrega não espera a decisão em curso
+PEGA    V7  sem releitura depois de gravar
+PEGA    R1  decisão sem commit
+PEGA    R1  decisão sem hash da prévia
+PEGA    R1  conteúdo não vai na cadeia
+PEGA    A2  passkey não cobre o conteúdo
+PEGA    R3  colunas graváveis por fora
+PEGA    R3  apresentação alterável
+PEGA    C5  rotas antigas voltam a aprovar
+PEGA    C5  rota antiga volta a publicar
+PEGA    A5  apresentação vencida aceita
+PEGA    A5  apresentação de outra pessoa aceita
+PEGA    A6  chave repetida não é conflito
+PEGA    A6  mesma chave com outro texto é tida como repetida
+PEGA    C6  leitura velha aceita
+PEGA    C6  motivo sem o conteúdo aceito pelo banco
+PEGA    C6  banco aceita sem passkey
+PEGA    C6  porta do banco aberta ao público
+PEGA    C1  parecer CORRIGIR aprova
+PEGA    C1  parecer de outra ordem aceito
+PEGA    C1  o autor audita a própria entrega
+PEGA    C1  duas linhas ENTREGA aceitas
+PEGA    R2  custódia fora da transação não é percebida
+PEGA    A3  o que a tela mostrou não é comparado
+PEGA    C7  decide sem passkey cadastrada
+PEGA    A2  assinatura inválida aceita
+PEGA    A2  assinatura vencida aceita
+PEGA    C2  sem acesso ao GitHub segue
+PEGA    C2  erro do GitHub ignorado
+PEGA    C4  tela com script aceita
+PEGA    C4  folha com @import aceita
+PEGA    A1  rota sem login
+PEGA    A4  campo a mais aceito
+PEGA    P1  aprovação visual serve para publicar
+PEGA    P2  publica prévia que não é a aprovada
+PEGA    P3  demanda serve para outra tarefa
+PEGA    J1  versão com ajuste pedido é aprovada
+PEGA    A6  controle da ligação: conferência da cadeia é mesmo chamada
+OK      .   controle: sem defeito nenhum, tudo passa
+contraprovas: 53 de 53 como esperado (52 defeitos e 1 controle)

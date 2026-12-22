@@ -1,0 +1,16 @@
+--- a/supabase/functions/pts-hml/index.ts
++++ b/supabase/functions/pts-hml/index.ts
+@@ -32,2 +32,3 @@
+ import { canonicoForma, lerPreservando } from "./canonico.ts";
++import { rotaMaestro } from "./decisao-maestro.ts";   // D4 · CA-3
+ import { createHash, createHmac } from "node:crypto";
+@@ -338,2 +339,9 @@
+     }
++    // ---- D4 · CA-3 (parecer D3 9b43b2c): decisão do Maestro só sobre o conteúdo apresentado e conferido pelo servidor (decisao-maestro.ts) ----
++    const rm = await rotaMaestro(req, rota, { fetch, token: Deno.env.get("D4_GITHUB_LEITURA"), login: loginHumano, chaveFixada, conferirAssinatura, corpoDecisao,
++      rpc: async (op, p) => { const { data, error } = await sb.rpc("pts_decisao_d4", { op, p }); if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; } return data; },
++      tarefaIntegra: async (t) => (await conferir(t)).integra,
++      ancora: async (x) => { const prova = await proximaProva(), em = new Date().toISOString(), k = chaves().atual; return { chave: k.id, em, prova, assinatura: await hmac(k.k, corpoAncora({ ...x, em, prova })) }; },
++      assinarMensagem: async (x) => { const em = new Date().toISOString(), k = chaves().atual; return { chave: k.id, em, assinatura: await hmac(k.k, corpoMensagem({ ...x, em })) }; } });
++    if (rm) { emissor = rm.emissor ?? null; erro = rm.erro ?? null; return await fim(rm.resposta ?? J(rm.corpo, rm.status)); }
+     // ---- OD 016 (D3 ev. 37): ciclo da central na FUNÇÃO — reacionamento automático limitado (1x), só de ordem assinada e conferida ----

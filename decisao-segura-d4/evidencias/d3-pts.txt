@@ -1,0 +1,18 @@
+== ds_hoje (antes)
+✔ PTS-1 aprovar não publica: a tarefa fica 'aprovada' e abre uma decisão SEPARADA de publicação
+✔ PTS-2 a prova usada na aprovação não serve para publicar; é preciso outra
+✔ PTS-3 a decisão de aprovação não pode ser respondida com 'publicada'
+✖ PTS-4 ACHADO: a decisão gravada deve dizer qual commit e qual prévia foram aprovados # CA-2: pts_hml.decisoes não tem commit nem prévia
+✖ PTS-5 ACHADO: entrega com commit novo depois da aprovação deve derrubar a aprovação antes de publicar # CA-1: a tarefa continua 'aprovada' e publica
+ℹ pass 3
+ℹ fail 0
+ℹ todo 2
+== ds_novo (com d4_decisao_segura.sql)
+✖ PTS-1 aprovar não publica: a tarefa fica 'aprovada' e abre uma decisão SEPARADA de publicação
+✖ PTS-2 a prova usada na aprovação não serve para publicar; é preciso outra
+✔ PTS-3 a decisão de aprovação não pode ser respondida com 'publicada'
+✔ PTS-4 ACHADO: a decisão gravada deve dizer qual commit e qual prévia foram aprovados # CA-2: pts_hml.decisoes não tem commit nem prévia
+✖ PTS-5 ACHADO: entrega com commit novo depois da aprovação deve derrubar a aprovação antes de publicar # CA-1: a tarefa continua 'aprovada' e publica
+ℹ pass 1
+ℹ fail 2
+ℹ todo 2
