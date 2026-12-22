@@ -17,7 +17,9 @@ export const ROTA_APROVACOES = "/estudio/v1/aprovacoes";
 export const RE_PROTOCOLO = /^DEM-\d{8}-[0-9A-Z]{8}$/;
 const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
 
-export function criarCliente({ chamar, guarda, aleatorio }) {
+// R-2 (D4): sem resposta neste prazo = sem conexão (status 0): o envio fica guardado e repete com o MESMO id. Anexo tem prazo maior.
+export const PRAZO_MS = 45_000, PRAZO_ANEXO_MS = 180_000;
+export function criarCliente({ chamar, guarda, aleatorio, prazo = PRAZO_MS, prazoAnexo = PRAZO_ANEXO_MS }) {
   const voando = new Map();   // chave → promessa (segundo toque no mesmo instante)
   const novo = (pref) => pref + "-" + hex(aleatorio(12));
   const chaveFila = (projeto) => "joana_pendentes:" + projeto;
@@ -27,8 +29,10 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
     voando.set(chave, pr); return pr;
   };
   const rede = async (metodo, caminho, corpo) => {
-    try { return await chamar(metodo, caminho, corpo); }
+    let t; const limite = new Promise((_, no) => { t = setTimeout(() => no(new Error("sem resposta do servidor")), caminho === ROTA_ANEXOS ? prazoAnexo : prazo); });
+    try { return await Promise.race([chamar(metodo, caminho, corpo), limite]); }
     catch (e) { return { status: 0, j: { erro: "sem conexão: " + String(e?.message || e) } }; }
+    finally { clearTimeout(t); }
   };
   const fila = (projeto) => {
     const f = guarda.ler(chaveFila(projeto));
