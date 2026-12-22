@@ -17,7 +17,12 @@ A comparação reaproveita `../alteracoes-maestro/`, sem alterar nada lá.
 ## Etapas
 1. **Solicitar ajuste** ou 2. **Aprovar alteração**: mesma prévia, uma assinatura.
 3. **Autorizar publicação**: outra prévia, outra assinatura. Nunca encadeada com a aprovação.
-4. **Publicação concluída**: sem botão. Só fecha quando a versão no ar é a mesma que foi autorizada. O `publicada` da Central aparece como "autorizada".
+4. **Aguardando publicação**: sem botão. Só vira **Publicação concluída** quando `situacao.publicacao.estado` é `publicada` (D4 @f977c0e, `ESTADOS.md`). A palavra `publicada` em `decisoes[].resultado` continua querendo dizer "autorizada". Enquanto espera, a tela relê a situação a cada 10 segundos.
+
+## Depois de aprovar, antes de a publicação começar (simulado, sem contrato)
+**Novo ajuste** e **Desistir**, cada um com assinatura. A aprovação e a autorização deixam de valer, e nada é apagado: o Histórico mostra tudo, com o que caiu marcado. O novo ajuste espera outra versão; a desistência encerra a alteração.
+Ficam no parâmetro `depois` de `criarFluxo`, que hoje só a simulação fornece. **Sem ele, os botões não aparecem** (A-11): é assim que o D8 deve ligar até existir contrato. O texto assinado na simulação começa com `SIMULACAO-SEM-CONTRATO` e não é proposta de formato.
+O contrato futuro precisa definir: rota e texto assinado de cada pedido; o que marca o **início** da publicação; e a recusa do servidor (409) quando ela já começou, porque a tela sozinha não garante isso.
 
 ## Situações
 | Situação | Como é reconhecida | Saída |
@@ -27,21 +32,22 @@ A comparação reaproveita `../alteracoes-maestro/`, sem alterar nada lá.
 | Cancelada na Central | última decisão com resultado `cancelada` | verificar de novo |
 | Recusada | 401, 403, 422, 428, ou 409 sem mudança de versão | assinar ou abrir de novo |
 | Invalidada | `vigente: false`, ou 409 e a prévia nova tem outro commit, tela ou parecer | ver a versão nova |
+| Publicação já começou | o pedido chega depois do início (simulado) | atualizar |
 | Sem resposta | 503 ou falha de rede | repete o mesmo envio, com a mesma chave |
 
 ## Para o D8 ligar
-`criarFluxo({ porta, assinar, tarefa, demanda, tela, largura })`. `porta` tem `apresentar`, `decidir`, `conferir`, `situacao(tarefa)` e, opcional, `publicacao()`. Cada uma devolve `{ status, corpo }` como no contrato; sem resposta, rejeita a Promise. `publicacao()` devolve `null` ou `{ commit, em }`.
+`criarFluxo({ porta, assinar, tarefa, demanda, tela, largura })`. `porta` tem `apresentar`, `decidir`, `conferir` e `situacao(tarefa)`. Cada uma devolve `{ status, corpo }` como no contrato; sem resposta, rejeita a Promise. A `porta.publicacao()` da versão `b4ffe31` saiu: a confirmação agora vem dentro de `situacao`. Alguém do lado do servidor precisa chamar `POST /pts/v1/maestro/publicacao` depois da junção; a tela só lê.
 `assinar` = `assinarComPasskey` de `assinador-passkey.mjs`.
 
 ## Pendências
 | Item | Quem |
 |---|---|
-| O contrato não informa a **publicação efetiva**. Sem `publicacao()`, a etapa 4 não fecha | D4 e D8 |
-| Depois de aprovar, o contrato não aceita ajuste nem desistência por esta rota | D4, com decisão do Renato |
+| A confirmação depende do D4 @f977c0e, ainda em laboratório. "Publicada" ali quer dizer que a versão está no `main`; o site no ar não é conferido | D4 e D8 |
+| Contrato do novo ajuste e da desistência depois de aprovar | D4, com decisão do Renato |
 | O contrato tem `rejeitar`; a ordem não pediu, então a tela não mostra esse botão | Joana ou Renato |
 | O contrato não traz título da alteração nem a lista do que foi pedido; na prévia são fictícios | D4 e D8 |
 | A passkey do Renato só funciona em `rf-sistemas.github.io`; a assinatura real só pode ser testada nesse endereço | D8, com autorização |
 
 ## Testes
-`node --test testes/assinatura-maestro/*.test.mjs`. Com `D4_WT=<cópia em 825bd24>`, o A-08 passa os envios pela rota e pela conferência de assinatura verdadeiras do D4; GitHub e banco são fingidos.
-Tamanhos conferidos no navegador: 1205×753 e 753×1205 (estimativa do Tab S9 na densidade padrão), 1205×640, 1280×800 e 800×1280. Não houve teste em tablet físico.
+`node --test testes/assinatura-maestro/*.test.mjs`. Com `D4_WT=<cópia em 825bd24 ou f977c0e>`, o A-08 passa os envios pela rota e pela conferência de assinatura verdadeiras do D4; GitHub e banco são fingidos.
+Tamanhos conferidos no navegador: 1205×753 e 753×1205 (estimativa do Tab S9 na densidade padrão), 1205×640, 1280×800 e 800×1280. O Renato aprovou a versão `b4ffe31` no Tab S9 físico em 22/12; os ajustes desta versão só foram vistos no navegador.

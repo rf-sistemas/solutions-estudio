@@ -5,8 +5,8 @@ import { criarSimulacao, PEDIDO, LARGURA } from "./simulacao.mjs";
 import { sha256 } from "./contrato-d4/decisao-cliente.mjs";
 const $ = (id) => document.getElementById(id), { esc, ehHex } = window.AlteracoesMedida;
 const hora = (x) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(x)), curto = (c) => c.slice(0, 7);
-const sim = criarSimulacao(); let automatico = false;
-const fluxo = criarFluxo({ porta: sim.porta, assinar: assinarSimulado, tarefa: sim.tarefa, demanda: sim.demanda, tela: sim.tela, largura: LARGURA, agora: sim.agora, mudou: () => desenhar() });
+const sim = criarSimulacao(); sim.assinarNaTela = assinarSimulado; let automatico = false;
+const fluxo = criarFluxo({ porta: sim.porta, assinar: assinarSimulado, depois: sim.depois, tarefa: sim.tarefa, demanda: sim.demanda, tela: sim.tela, largura: LARGURA, agora: sim.agora, mudou: () => desenhar() });
 const f = fluxo.estado;
 
 // ---------- comparação ----------
@@ -41,7 +41,7 @@ $("trocar").onclick = () => { ver = ver === "depois" ? "antes" : "depois"; desen
 addEventListener("resize", desenharComparacao);
 
 // ---------- etapas e avisos ----------
-const IC = { feito: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', agora: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', fechado: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', alerta: '<path d="M12 6v7M12 17.5v.1"/>' };
+const IC = { feito: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', agora: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', fechado: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', alerta: '<path d="M12 6v7M12 17.5v.1"/>', espera: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', parado: '<path d="M7 7l10 10M17 7L7 17"/>' };
 const etapa = (estado, titulo, texto, botao = "") => `<li class="${estado}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[estado]}</svg></span><div><h3>${titulo}</h3>${texto ? `<p>${texto}</p>` : ""}${botao}</div></li>`;
 const bt = (acao, rotulo, classe) => `<button type="button" class="bt ${classe}" data-acao="${acao}" ${f.ocupado ? "disabled" : ""}>${rotulo}</button>`;
 
@@ -52,37 +52,51 @@ function avisoAtual(e) {
 const motivo = (v) => v.texto ? ` Motivo: ${esc(v.texto)}.` : "";
 const AVISOS = {
   vencida: (v) => ["", v.acao === "autorizar_publicacao" ? "O prazo para autorizar venceu" : "O prazo para decidir venceu", "Cada prévia vale 10 minutos. Nada foi registrado nesta tentativa.", "abrir", "Abrir de novo"],
-  cancelada: (v) => ["", "Assinatura cancelada", `A ${v.acao === "pedir_ajuste" ? "solicitação" : v.nome} não foi registrada. A assinatura foi cancelada ou o tempo do tablet acabou.`, "assinar", "Assinar de novo"],
+  cancelada: (v) => ["", "Assinatura cancelada", `A ${["pedir_ajuste", "novo_ajuste"].includes(v.acao) ? "solicitação" : v.nome} não foi registrada. A assinatura foi cancelada ou o tempo do tablet acabou.`, "assinar", "Assinar de novo"],
   cancelada_central: () => ["grave", "Decisão cancelada na Central", "Nada foi publicado. É preciso que a coordenação abra uma nova decisão.", "abrir", "Verificar de novo"],
   recusada: (v) => ["grave", "Assinatura recusada", `A Central não aceitou. Nada foi registrado.${motivo(v)}`, v.reabrir ? "abrir" : "assinar", v.reabrir ? "Abrir de novo" : "Assinar de novo"],
   invalidada: (v, e) => ["grave", "A versão mudou", v.caiu && e.caiu ? `Sua aprovação da versão ${curto(e.caiu.commit)} não vale mais, e nada pode ser publicado com ela. Confira a versão nova e decida outra vez.` : "O que você estava vendo não é mais a versão atual. Nada foi registrado.", "abrir", "Ver a versão nova"],
   sem_resposta: (v) => ["", "Sem resposta da Central", v.certeza ? "Nada foi registrado." : "Ainda não dá para saber se foi registrado. Tentar de novo não registra duas vezes.", v.reassinar ? "assinar" : "repetir", "Tentar de novo"],
   sem_leitura: () => ["", "Não consegui ler a Central", "Nada mudou. Tente de novo em instantes.", "abrir", "Tentar de novo"],
   sem_passkey: () => ["grave", "Passkey não cadastrada", "Sem a passkey do Renato, nada pode ser decidido. Cadastre no Painel de Homologação.", "abrir", "Verificar de novo"],
+  tarde: () => ["", "A publicação já começou", "Não dá mais para desistir nem pedir ajuste desta versão por aqui. Nada foi registrado.", "abrir", "Atualizar"],
   aviso: (v) => ["", "Registrado, com um aviso", esc(v.texto), "fechar", "Entendi"],
 };
 function desenhar() {
   const e = fluxo.resumo(), v = f.evento, a = avisoAtual(e), livre = !!f.ap && !a && !fluxo.temPendente(), fin = f.ap?.conteudo.finalidade, c = (f.ap ?? f.visto)?.conteudo;
-  $("sub").textContent = c ? `${c.demanda} · versão ${curto(c.commit)}${v?.tipo === "invalidada" ? " · não vale mais" : c.parecer.resultado === "APROVADO" ? " · auditoria favorável" : ""}` : sim.demanda;
+  $("sub").textContent = c ? `${c.demanda} · versão ${curto(c.commit)}${v?.tipo === "invalidada" ? " · não vale mais" : e.retirada ? " · retirada por você" : c.parecer.resultado === "APROVADO" ? " · auditoria favorável" : ""}` : sim.demanda;
   $("aviso").innerHTML = a ? `<div class="${a[0]}"><h2>${a[1]}</h2><p>${a[2]}</p><button type="button" class="bt a" data-acao="${a[3]}" ${f.ocupado ? "disabled" : ""}>${a[4]}</button></div>` : "";
-  const invalida = v?.tipo === "invalidada"; $("quadro").classList.toggle("velha", invalida); $("velha").hidden = !invalida;
-  const decidindo = livre && fin === "aprovacao", quem = (d) => `por Renato, às ${hora(d.em)}`;
+  const invalida = v?.tipo === "invalidada" || !!e.retirada; $("velha").textContent = e.retirada ? "Você retirou esta versão." : "Esta versão não vale mais para decidir."; $("quadro").classList.toggle("velha", invalida); $("velha").hidden = !invalida;
+  const decidindo = livre && fin === "aprovacao", quem = (d) => `por Renato, às ${hora(d.em)}`, rt = e.retirada, saiu = rt?.tipo === "desistir";
   $("etapas").innerHTML = [
-    e.ajuste ? etapa("feito", "Ajuste solicitado", `“${esc(e.ajuste.texto.replace(/\s*\{.*\}$/, ""))}” O Maestro vai entregar outra versão.`)
+    rt && !saiu ? etapa("feito", "Novo ajuste solicitado", `“${esc(rt.texto)}” O Maestro vai entregar outra versão.`)
+      : saiu ? etapa("fechado", "Solicitar ajuste", "")
+      : e.ajuste ? etapa("feito", "Ajuste solicitado", `“${esc(e.ajuste.texto.replace(/\s*\{.*\}$/, ""))}” O Maestro vai entregar outra versão.`)
       : e.aprovada ? etapa("fechado", "Solicitar ajuste", "Não foi preciso.") : etapa(decidindo ? "agora" : "fechado", "Solicitar ajuste", "Se algo não ficou como você quer.", decidindo ? bt("pedir_ajuste", "Solicitar ajuste", "l") : ""),
-    e.aprovada ? etapa("feito", "Alteração aprovada", `Assinada ${quem(e.apr)}. Isso ainda não publica.`)
+    e.aprovada ? etapa("feito", "Alteração aprovada", `Assinada ${quem(e.apr)}. ${e.autorizada ? "" : "Isso ainda não publica."}`)
+      : rt ? etapa("parado", saiu ? "Você desistiu da alteração" : "Aprovação retirada", saiu ? `Registrado às ${hora(rt.em)}. A aprovação deixou de valer.` : `A versão ${curto(rt.commit)} não vale mais. A versão nova precisa de outra aprovação.`)
       : e.caiu ? etapa(decidindo ? "agora" : "alerta", "Aprovar alteração", `A aprovação da versão ${curto(e.caiu.commit)} caiu. A versão nova precisa de outra.`, decidindo ? bt("aprovar", "Aprovar alteração", "v") : "")
       : etapa(decidindo ? "agora" : "fechado", "Aprovar alteração", e.ajuste ? "Espera a versão nova." : "Você confirma o resultado. Não publica.", decidindo ? bt("aprovar", "Aprovar alteração", "v") : ""),
     e.autorizada ? etapa("feito", "Publicação autorizada", `Assinada ${quem(e.aut)}.`)
-      : etapa(livre && fin === "publicacao" ? "agora" : "fechado", "Autorizar publicação", e.aprovada ? "Libera esta versão para ir ao ar. Pede outra assinatura." : "Só depois da aprovação.", livre && fin === "publicacao" ? bt("autorizar_publicacao", "Autorizar publicação", "a") : ""),
-    e.concluida ? etapa("feito", "Publicação concluída", `No ar desde ${hora(e.pub.em)}, na versão ${curto(e.pub.commit)}.`)
-      : e.outraNoAr ? etapa("alerta", "Publicação não confirmada", `A versão no ar (${curto(e.outraNoAr.commit)}) não é a autorizada.`)
-      : etapa(e.autorizada ? "agora" : "fechado", "Publicação concluída", e.autorizada ? (e.temPublicacao ? "Ainda não foi ao ar. Esta etapa só fecha com a confirmação." : "Esta tela ainda não recebe a confirmação.") : "Fecha quando a versão estiver no ar."),
+      : etapa(livre && fin === "publicacao" ? "agora" : "fechado", "Autorizar publicação", e.aprovada ? "Libera esta versão para ir ao ar. Pede outra assinatura." : saiu ? "" : "Só depois da aprovação.", livre && fin === "publicacao" ? bt("autorizar_publicacao", "Autorizar publicação", "a") : ""),
+    // só a confirmação da Central troca este título
+    e.concluida ? etapa("feito", "Publicação concluída", `Confirmada às ${hora(e.publicada_em)}, na versão ${curto(e.aut.commit)}.`)
+      : saiu ? etapa("parado", "Sem publicação", "Nada desta alteração será publicado.")
+      : etapa(e.autorizada ? "espera" : "fechado", "Aguardando publicação", e.iniciada ? `A publicação começou às ${hora(e.iniciada)}. Falta a confirmação.` : e.autorizada ? (e.informaPublicacao ? "Autorizada, mas ainda não publicada." : "A Central ainda não informa a publicação.") : "Só depois da autorização."),
   ].join("");
-  $("prazo").textContent = f.ocupado ? "Consultando a Central…" : livre ? `Você pode assinar até ${hora(f.ap.conteudo.vence_em)}.` : f.aguardo && !e.ajuste && !a ? `A Central informou: ${f.aguardo}.` : "";
-  $("simNova").disabled = f.ocupado; $("simPublicar").disabled = f.ocupado || !e.autorizada || e.concluida;
+  const podeVoltar = e.podeVoltar && !a && !fluxo.temPendente(); $("voltar").hidden = !podeVoltar;
+  $("voltar").querySelectorAll("button").forEach((b) => b.disabled = f.ocupado);
+  desenharHistorico(e);
+  $("prazo").textContent = f.ocupado ? "Consultando a Central…" : livre ? `Você pode assinar até ${hora(f.ap.conteudo.vence_em)}.` : f.aguardo && !e.ajuste && !e.retirada && !a ? `A Central informou: ${f.aguardo}.` : "";
+  $("simNova").disabled = f.ocupado || saiu; $("simPublicar").disabled = f.ocupado || !e.autorizada || e.concluida; $("simPublicar").textContent = e.iniciada ? "Confirmar publicação" : "Iniciar publicação";
   document.body.dataset.ocupado = f.ocupado ? "1" : "";
   prepararComparacao();
+}
+const FATO = { ajuste: "Ajuste solicitado", aprovada: "Alteração aprovada", rejeitada: "Alteração rejeitada", cancelada: "Decisão cancelada na Central", autorizada: "Publicação autorizada", novo_ajuste: "Novo ajuste solicitado", desistir: "Desistência", iniciada: "Publicação iniciada", concluida: "Publicação confirmada" };
+const FORA = { retirada: "retirada depois", sem_validade: "perdeu a validade" };
+function desenharHistorico(e) {
+  const h = fluxo.historico(), d = $("historico"); d.hidden = !h.length; d.querySelector("summary").textContent = `Histórico (${h.length})`; if (e.retirada && !d.dataset.aberto) d.open = true; d.dataset.aberto = e.retirada ? "1" : "";
+  d.querySelector("ol").innerHTML = h.map((x) => `<li><time>${hora(x.em)}</time><div><b>${FATO[x.tipo] ?? esc(x.tipo)}</b>${x.fora ? ` <span class="fora">${FORA[x.fora]}</span>` : ""}<small>${[x.commit && "Versão " + curto(x.commit), x.texto && `“${esc(x.texto.replace(/\s*\{.*\}$/, ""))}”`].filter(Boolean).join(" · ")}</small></div></li>`).join("");
 }
 let ultimaDecisao = {};
 document.querySelector(".decidir").onclick = (ev) => {
@@ -96,16 +110,20 @@ const TEXTO = {
   pedir_ajuste: ["Solicitar ajuste", "O Maestro recebe o pedido e prepara outra versão."],
   aprovar: ["Aprovar alteração", "Confirma o resultado. Nada será publicado agora."],
   autorizar_publicacao: ["Autorizar publicação", "Libera esta versão para ir ao ar. A tela avisa quando a publicação terminar."],
+  novo_ajuste: ["Solicitar novo ajuste", "Sua aprovação desta versão deixa de valer e ela não será publicada. O Maestro prepara outra. O histórico fica guardado."],
+  desistir: ["Desistir da alteração", "Sua aprovação deixa de valer e nada será publicado. O histórico fica guardado."],
 };
 const DIGITAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v2M8 19c-1-2-1-4-1-8a5 5 0 0 1 10 0c0 3 0 5 1 7M10 20c-1-3-1-5-1-9a3 3 0 0 1 6 0c0 4 0 6 1 9M12 11c0 4 0 7 1 10"/></svg>';
 let resposta = null;
 function abrirFolha(acao, dados) {
-  if (!f.ap) return; const c = f.ap.conteudo, [t, efeito] = TEXTO[acao], aj = acao === "pedir_ajuste";
+  const volta = ["novo_ajuste", "desistir"].includes(acao), apr = fluxo.resumo().apr; if (volta ? !apr : !f.ap) return;
+  const c = f.ap?.conteudo ?? (f.visto?.conteudo.commit === apr?.commit ? f.visto.conteudo : { commit: apr.commit }), [t, efeito] = TEXTO[acao], aj = ["pedir_ajuste", "novo_ajuste"].includes(acao), sai = acao === "desistir";
   f.evento = null; desenhar();
   $("fForm").innerHTML = `<h2 id="fTitulo">${t}</h2>${aj ? `<div><label for="ajTexto">O que precisa mudar?</label><textarea id="ajTexto" rows="3" maxlength="1300" placeholder="Ex.: deixar o botão um pouco mais baixo">${esc(dados.texto ?? "")}</textarea></div>
-    <div class="dois"><div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional" value="${esc(dados.valores?.altura ?? "")}"></div><div><label for="ajCor">Nova cor</label><input id="ajCor" autocomplete="off" placeholder="opcional" value="${esc(dados.valores?.fundo ?? "")}"></div></div>` : ""}
-    <dl><dt>Alteração</dt><dd>${esc(document.querySelector("h1").textContent)}</dd><dt>Versão</dt><dd>${curto(c.commit)}</dd><dt>Auditoria</dt><dd>${c.parecer.resultado === "APROVADO" ? "Favorável" : "Não favorável"}</dd></dl><p>${efeito}</p><p class="falha" role="alert"></p>
-    <button class="bt ${acao === "aprovar" ? "v" : "a"}">Assinar com passkey</button><button type="button" class="bt l" data-fechar>Voltar</button>`;
+    <div class="dois"><div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional" value="${esc(dados.valores?.altura ?? "")}"></div><div><label for="ajCor">Nova cor</label><input id="ajCor" autocomplete="off" placeholder="opcional" value="${esc(dados.valores?.fundo ?? "")}"></div></div>` : ""}${sai ? `<div><label for="sairTexto">Por que está desistindo?</label><textarea id="sairTexto" rows="2" maxlength="1300" placeholder="opcional">${esc(dados.texto ?? "")}</textarea></div>` : ""}
+    <dl><dt>Alteração</dt><dd>${esc(document.querySelector("h1").textContent)}</dd><dt>Versão</dt><dd>${curto(c.commit)}</dd>${c.parecer ? `<dt>Auditoria</dt><dd>${c.parecer.resultado === "APROVADO" ? "Favorável" : "Não favorável"}</dd>` : ""}</dl><p>${efeito}</p><p class="falha" role="alert"></p>
+    <button class="bt ${acao === "aprovar" ? "v" : sai ? "p" : "a"}">Assinar com passkey</button><button type="button" class="bt l" data-fechar>Voltar</button>`;
+  $("fForm").oninput = () => { const m = $("fForm").querySelector(".falha"); if (m) m.textContent = ""; };
   $("fForm").onsubmit = async (ev) => {
     ev.preventDefault(); const dados = {};
     if (aj) {
@@ -115,7 +133,8 @@ function abrirFolha(acao, dados) {
       if (cor !== "#") { if (!ehHex(cor)) return falha("Informe a cor no formato #1D4ED8."); valores.fundo = cor; }
       if (Object.keys(valores).length) dados.valores = valores;
     }
-    ultimaDecisao = dados; await fluxo.decidir(acao, dados); if ($("folha").open) $("folha").close();
+    if (sai) dados.texto = $("sairTexto").value.trim();
+    ultimaDecisao = dados; await (volta ? fluxo.voltar : fluxo.decidir)(acao, dados); if ($("folha").open) $("folha").close();
   };
   $("folha").showModal();
 }
@@ -136,11 +155,14 @@ async function assinarSimulado(texto, passkey) {
 
 // ---------- simulação ----------
 async function cenario(nome) {
-  automatico = "ok"; sim.rapido = true; sim.zerar(); ultimaDecisao = {}; f.visto = f.sit = f.pub = null; await fluxo.abrir();
+  automatico = "ok"; sim.rapido = true; sim.zerar(); ultimaDecisao = {}; f.visto = f.sit = f.pos = null; $("historico").open = false; await fluxo.abrir();
   const aprovar = () => fluxo.decidir("aprovar"), autorizar = () => fluxo.decidir("autorizar_publicacao");
   if (nome === "ajuste") await fluxo.decidir("pedir_ajuste", { texto: "Deixar o botão um pouco mais baixo", valores: { altura: 44 } });
-  if (["aprovada", "autorizada", "concluida", "vencida", "invalidada", "cancelada_central", "cancelada", "recusada", "sem_resposta"].includes(nome)) await aprovar();
-  if (["autorizada", "concluida"].includes(nome)) await autorizar();
+  if (["aprovada", "autorizada", "concluida", "vencida", "invalidada", "cancelada_central", "cancelada", "recusada", "sem_resposta", "novo_ajuste", "desistencia", "iniciada"].includes(nome)) await aprovar();
+  if (["autorizada", "iniciada", "concluida", "desistencia"].includes(nome)) await autorizar();
+  if (nome === "novo_ajuste") await fluxo.voltar("novo_ajuste", { texto: "Deixar o botão um pouco mais baixo", valores: { altura: 44 } });
+  if (nome === "desistencia") await fluxo.voltar("desistir", { texto: "Vou manter o botão atual" });
+  if (nome === "iniciada") { sim.iniciar(); await fluxo.abrir(); }
   if (nome === "concluida") { sim.publicar(); await fluxo.abrir(); }
   if (nome === "vencida") { sim.vencer(); fluxo.relogio(); }
   if (nome === "invalidada") { sim.versaoNova(); await autorizar(); }
@@ -154,8 +176,8 @@ let fila = Promise.resolve();
 const escolher = (nome) => (fila = fila.then(() => cenario(nome)));
 $("cenario").onchange = (ev) => escolher(ev.target.value);
 $("simNova").onclick = async () => { sim.versaoNova(); if (!f.ap) await fluxo.abrir(); };   // com a prévia aberta, a mudança só aparece quando a pessoa tenta assinar, como no uso real
-$("simPublicar").onclick = async () => { sim.publicar(); await fluxo.abrir(); };
-setInterval(() => fluxo.relogio(), 1000);
+$("simPublicar").onclick = async () => { if (fluxo.resumo().iniciada) sim.publicar(); else sim.iniciar(); await fluxo.abrir(); };
+setInterval(() => fluxo.relogio(), 1000); setInterval(() => fluxo.acompanhar(), 10e3);
 const doEndereco = () => { const n = location.hash.slice(1).replace(/-/g, "_"); return [...$("cenario").options].some((o) => o.value === n) ? n : "decidir"; };
 addEventListener("hashchange", () => escolher(doEndereco()));
 await escolher(doEndereco());

@@ -24,6 +24,17 @@
 #etapas p{font-size:15px;line-height:1.4;color:var(--cinza);overflow-wrap:anywhere}
 #etapas .bt{width:100%;min-height:52px;font-size:16px;margin-top:9px}
 #prazo{margin-top:14px;padding-top:11px;border-top:1px solid var(--borda);font-size:14.5px;color:var(--cinza)}#prazo:empty{display:none}
+.espera .ic{background:#e4edff;color:var(--azul2)}.parado .ic{background:var(--vermf);color:var(--verm)}
+/* voltar atrás e histórico */
+#voltar{margin-top:14px;padding-top:12px;border-top:1px solid var(--borda);font-size:14.5px;line-height:1.4;color:var(--cinza)}#voltar[hidden]{display:none}
+#voltar b{color:var(--marinho)}#voltar .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0 7px}
+#voltar .bt{min-height:52px;width:100%;font-size:16px;padding-inline:8px}#voltar small{font-size:13.5px}
+.bt.p:enabled{background:var(--verm);color:#fff}.bt.l.p:enabled{background:#fff;color:var(--verm);border-color:#e3b1b1}
+#historico{margin-top:14px;border-top:1px solid var(--borda)}#historico[hidden]{display:none}
+#historico summary{min-height:48px;display:flex;align-items:center;font-weight:600;font-size:15px;color:var(--marinho);cursor:pointer}
+#historico summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto}#historico[open] summary::after{transform:rotate(225deg);margin-top:4px}
+#historico ol{list-style:none;display:grid;gap:11px;font-size:15px}#historico li{display:grid;grid-template-columns:46px minmax(0,1fr)}
+#historico time{color:var(--cinza);font-variant-numeric:tabular-nums}#historico small{display:block;font-size:14px;color:var(--cinza);overflow-wrap:anywhere}#historico .fora{font-size:13.5px;font-weight:600;color:var(--verm)}
 /* avisos */
 #aviso:empty{display:none}
 #aviso>div{border-radius:12px;padding:14px;margin-bottom:18px;background:var(--ambarf);color:#5e3a00}
@@ -50,4 +61,4 @@ dialog .falha{color:var(--verm);font-weight:600}dialog .falha:empty{display:none
 @media(orientation:portrait){dialog{margin-bottom:16px}}
 @media(max-width:1000px){#as{grid-template-columns:minmax(0,1fr)}#as>.palco,#as>.decidir,#as>.sim{grid-column:1;grid-row:auto}}
 @media(max-width:560px){.simg{grid-template-columns:minmax(0,1fr)}}
-@media(max-height:700px) and (orientation:landscape){.top{min-height:52px;padding-block:4px}#as{padding-top:10px;gap:10px 14px}#etapas li{padding-bottom:12px}#etapas .bt{margin-top:6px}}
+@media(max-height:700px) and (orientation:landscape){.top{min-height:52px;padding-block:4px}#as{padding-top:10px;gap:10px 14px}#etapas li{padding-bottom:12px}#etapas .bt{margin-top:6px}#prazo,#voltar{margin-top:6px;padding-top:6px}#voltar .dois{margin:5px 0 4px}#voltar .bt{min-height:48px}#as>.decidir{padding-block:12px}}

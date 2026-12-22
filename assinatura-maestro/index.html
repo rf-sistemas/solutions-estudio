@@ -37,17 +37,24 @@
     <div id="aviso" role="alert"></div>
     <ol id="etapas"></ol>
     <p id="prazo"></p>
+    <div id="voltar" hidden>
+      <p><b>Mudou de ideia?</b> Só até a publicação começar.</p>
+      <div class="dois"><button type="button" class="bt l" data-acao="novo_ajuste">Novo ajuste</button><button type="button" class="bt l p" data-acao="desistir">Desistir</button></div>
+      <small>Opções simuladas, até o contrato ser definido.</small>
+    </div>
+    <details id="historico" hidden><summary></summary><ol></ol></details>
   </section>
   <details class="sim" open>
     <summary>Simulação, só nesta prévia</summary>
     <div class="simg">
       <div><label for="cenario">Ver uma situação</label>
       <select id="cenario">
-        <option value="decidir">Pronta para decidir</option><option value="ajuste">Ajuste solicitado</option><option value="aprovada">Aprovada</option><option value="autorizada">Publicação autorizada</option><option value="concluida">Publicação concluída</option>
+        <option value="decidir">Pronta para decidir</option><option value="ajuste">Ajuste solicitado</option><option value="aprovada">Aprovada</option><option value="autorizada">Publicação autorizada</option><option value="iniciada">Publicação iniciada, sem confirmação</option><option value="concluida">Publicação concluída</option>
+        <option value="novo_ajuste">Novo ajuste depois de aprovar</option><option value="desistencia">Desistência depois de aprovar</option>
         <option value="vencida">Autorização vencida</option><option value="cancelada">Assinatura cancelada no tablet</option><option value="cancelada_central">Cancelada na Central</option><option value="recusada">Assinatura recusada</option><option value="invalidada">Invalidada: a versão mudou</option><option value="sem_resposta">Sem resposta da Central</option>
       </select></div>
       <button type="button" class="bt l" id="simNova">Chegar versão nova</button>
-      <button type="button" class="bt l" id="simPublicar">Confirmar publicação</button>
+      <button type="button" class="bt l" id="simPublicar">Iniciar publicação</button>
     </div>
   </details>
 </main>

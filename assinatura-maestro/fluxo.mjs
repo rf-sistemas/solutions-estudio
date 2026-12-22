@@ -1,29 +1,50 @@
 // Assinatura do Maestro (D7): fluxo da decisão, sem tela e sem rede. Contrato: DECISAO-MAESTRO/1 do D4 @825bd24.
-// porta (quem fala com o servidor é o D8): { apresentar(p), decidir(corpo), conferir(p), situacao(tarefa), publicacao?() }
+// A confirmação da publicação é o campo situacao.publicacao do D4 (@f977c0e). Sem ele, a etapa 4 continua aguardando.
+// porta (quem fala com o servidor é o D8): { apresentar(p), decidir(corpo), conferir(p), situacao(tarefa) }
 //   cada função devolve { status, corpo }; sem resposta = rejeita a Promise.
 // assinar(texto, passkey) devolve { credencial, autenticador, cliente, assinatura } em base64url.
+// depois (opcional, SEM CONTRATO ainda: hoje só a simulação fornece): novo ajuste e desistência entre a aprovação e o início da publicação.
+//   { ler() → { registros, iniciada_em }, assinar(pedido) → corpo, registrar(corpo) → { status, corpo } }. Sem ele, as opções não aparecem.
 // Regra: nada aparece como aprovado ou autorizado sem estar na situação lida da Central (ou no 201/200 dela).
 import { montarDecisao, conferirTelas } from "./contrato-d4/decisao-cliente.mjs";
-const NOME = { pedir_ajuste: "pedido de ajuste", aprovar: "aprovação", autorizar_publicacao: "autorização" };
+const NOME = { pedir_ajuste: "pedido de ajuste", aprovar: "aprovação", autorizar_publicacao: "autorização", novo_ajuste: "solicitação", desistir: "desistência" };
 const FINALIDADE = { pedir_ajuste: "aprovacao", aprovar: "aprovacao", autorizar_publicacao: "publicacao" };
 const ultimo = (l) => l.length ? l[l.length - 1] : null;
 const mesma = (a, b) => ["commit", "previa.id", "parecer.sha256"].every((k) => { const v = (o) => k.split(".").reduce((x, y) => x?.[y], o); return v(a) === v(b); });
 
 /** As quatro etapas, a partir só do que a Central informou. */
-export function etapas({ sit, ap, visto, pub, temPublicacao }) {
+export function etapas({ sit, ap, visto, pos, temDepois }) {
   const ds = [...(sit?.decisoes ?? [])].sort((a, b) => a.id - b.id), commit = (ap ?? visto)?.conteudo.commit ?? null;
   const apr = ultimo(ds.filter((d) => d.motivo === "aprovacao" && d.resultado)), ajuste = ultimo((sit?.ajustes ?? []).filter((a) => a.commit === commit));
-  const aprovada = apr?.resultado === "aprovada" && apr.vigente === true, caiu = apr?.resultado === "aprovada" && !aprovada ? apr : null;
+  const pub = sit?.publicacao ?? null, publicada = pub?.estado === "publicada";
+  // o pedido feito depois da aprovação vale para aquela aprovação; com a versão nova na tela, ele vira só histórico
+  const reg = publicada ? null : ultimo((pos?.registros ?? []).filter((r) => r.aprovacao === apr?.id)), retirada = reg && !ap && (!visto || visto.conteudo.commit === reg.commit) ? reg : null;
+  const aprovada = apr?.resultado === "aprovada" && (apr.vigente === true || publicada) && !reg, caiu = apr?.resultado === "aprovada" && !aprovada && !reg ? apr : null;
   // a Central guarda a autorização como "publicada" (contrato, §7.5); aqui ela é só "autorizada"
   const aut = ultimo(ds.filter((d) => d.motivo === "publicacao" && d.resultado)), autorizada = aprovada && aut?.resultado === "publicada" && aut.id > apr.id && aut.commit === apr.commit;
   const cancelada = ultimo(ds.filter((d) => d.resultado))?.resultado === "cancelada" && !ap;
-  const concluida = autorizada && !!pub && pub.commit === aut.commit;
-  return { aprovada, autorizada, concluida, caiu, cancelada, ajuste: aprovada ? null : ajuste, apr: aprovada ? apr : null, aut: autorizada ? aut : null, pub: concluida ? pub : null,
-    outraNoAr: autorizada && !!pub && !concluida ? pub : null, temPublicacao: !!temPublicacao };
+  const concluida = autorizada && publicada, iniciada = autorizada && !concluida ? pos?.iniciada_em ?? null : null;
+  return { aprovada, autorizada, concluida, caiu, cancelada, ajuste: aprovada ? null : ajuste, apr: aprovada ? apr : null, aut: autorizada ? aut : null, publicada_em: concluida ? pub.publicada_em : null,
+    iniciada, retirada, podeVoltar: !!temDepois && aprovada && !concluida && !iniciada && !cancelada, informaPublicacao: !!pub };
 }
 
-export function criarFluxo({ porta, assinar, tarefa, demanda, tela, largura = 1280, agora = Date.now, mudou = () => {} }) {
-  const f = { ap: null, visto: null, sit: null, pub: null, evento: null, aguardo: null, ocupado: false };
+/** Tudo o que já aconteceu, do mais antigo ao mais novo. Nada sai daqui: o que deixou de valer fica marcado. */
+export function historico({ sit, pos }) {
+  const regs = pos?.registros ?? [], ds = (sit?.decisoes ?? []).filter((d) => d.resultado), pub = sit?.publicacao, l = [];
+  const retirado = (id) => regs.some((r) => r.aprovacao === id), por = (d) => ultimo(ds.filter((a) => a.motivo === "aprovacao" && a.id < d.id));
+  for (const a of sit?.ajustes ?? []) l.push({ em: a.em, tipo: "ajuste", commit: a.commit, texto: a.texto });
+  for (const d of ds) {
+    const a = d.motivo === "publicacao" ? por(d) : d, fora = a && retirado(a.id) ? "retirada" : a?.vigente === false && pub?.estado !== "publicada" ? "sem_validade" : null;
+    l.push({ em: d.em, tipo: d.resultado === "publicada" ? "autorizada" : d.resultado, commit: d.commit, fora: ["aprovada", "publicada"].includes(d.resultado) ? fora : null });
+  }
+  for (const r of regs) l.push({ em: r.em, tipo: r.tipo, commit: r.commit, texto: r.texto });
+  const u = ultimo(ds); if (pos?.iniciada_em) l.push({ em: pos.iniciada_em, tipo: "iniciada", commit: u?.commit });
+  if (pub?.estado === "publicada") l.push({ em: pub.publicada_em, tipo: "concluida", commit: u?.commit });
+  return l.map((x, i) => [x, i]).sort(([a, i], [b, j]) => Date.parse(a.em) - Date.parse(b.em) || i - j).map(([x]) => x);
+}
+
+export function criarFluxo({ porta, assinar, depois = null, tarefa, demanda, tela, largura = 1280, agora = Date.now, mudou = () => {} }) {
+  const f = { ap: null, visto: null, sit: null, pos: null, evento: null, aguardo: null, ocupado: false };
   const avisadas = new Set();   // aprovações que caíram e a pessoa já viu o aviso
   let pendente = null;   // envio sem resposta: guarda o corpo inteiro para repetir com a mesma chave
   const chamar = async (nome, p) => { const r = await porta[nome](p); if (!r || !Number.isInteger(r.status)) throw new Error("resposta inválida"); return r; };
@@ -31,17 +52,18 @@ export function criarFluxo({ porta, assinar, tarefa, demanda, tela, largura = 12
   const evento = (tipo, acao, extra = {}) => { f.evento = { tipo, acao, nome: NOME[acao] ?? "decisão", ...extra }; };
   const travar = (fn) => async (...a) => { if (f.ocupado) return; f.ocupado = true; mudou(); try { await fn(...a); } finally { f.ocupado = false; mudou(); } };
 
-  async function lerSituacao() {
+  async function ler() {
     const r = await chamar("situacao", tarefa); if (r.status !== 200) throw new Error(r.corpo?.erro ?? "sem situação");
-    f.sit = r.corpo; if (porta.publicacao) f.pub = await porta.publicacao();
+    return { sit: r.corpo, pos: depois ? await depois.ler() : null };
   }
+  const lerSituacao = async () => { Object.assign(f, await ler()); };
   async function apresentar() {
     const r = await chamar("apresentar", { tarefa, demanda, tela, largura });
     if (r.status === 201) { await conferirTelas(r.corpo); return r.corpo; }
     if (r.status === 503) throw new Error(r.corpo?.erro);
     return { erro: r.corpo?.erro ?? "a Central recusou abrir a prévia" };
   }
-  const resumo = () => etapas({ ...f, temPublicacao: porta.publicacao });
+  const resumo = () => etapas({ ...f, temDepois: !!depois });
 
   function avisarQueda(acao, texto) { const c = resumo().caiu; if (c) avisadas.add(c.id); f.ap = null; evento("invalidada", acao, { caiu: !!c, texto }); }
 
@@ -53,7 +75,7 @@ export function criarFluxo({ porta, assinar, tarefa, demanda, tela, largura = 12
         const c = await chamar("conferir", { tarefa }); if (c.status !== 200) throw new Error(c.corpo?.erro);
         if (!c.corpo.vigente) { await lerSituacao(); avisarQueda("aprovar", c.corpo.motivo); return; }
       }
-      if (e.autorizada) return;
+      if (e.autorizada || e.retirada?.tipo === "desistir") return;
       if (e.caiu && !avisadas.has(e.caiu.id) && f.visto?.conteudo.commit === e.caiu.commit) { avisarQueda("aprovar", e.caiu.motivo_invalida); return; }
       const a = await apresentar();
       if (a.erro) { f.aguardo = a.erro; return; }
@@ -87,8 +109,30 @@ export function criarFluxo({ porta, assinar, tarefa, demanda, tela, largura = 12
     evento("recusada", acao, { texto: erro });   // 401, 403, 422, 428: a prévia continua valendo, a assinatura não
   }
   async function enviar(acao) {
-    let r; try { r = await chamar("decidir", pendente.corpo); } catch (_) { evento("sem_resposta", acao, { certeza: false }); return; }
-    await tratar(acao, r);
+    const { corpo, volta } = pendente;
+    let r; try { r = volta ? await depois.registrar(corpo) : await chamar("decidir", corpo); } catch (_) { evento("sem_resposta", acao, { certeza: false }); return; }
+    await (volta && [404, 409].includes(r.status) ? voltaRecusada(acao, r.corpo?.erro) : tratar(acao, r));
+  }
+  // ---------- depois da aprovação e antes da publicação (sem contrato ainda) ----------
+  async function voltaRecusada(acao, texto) {
+    pendente = null; f.ap = null; try { await lerSituacao(); } catch (_) { evento("recusada", acao, { texto, reabrir: true }); return; }
+    const e = resumo(); if (e.iniciada || e.concluida) evento("tarde", acao); else if (e.caiu) avisarQueda(acao, texto); else evento("recusada", acao, { texto, reabrir: true });
+  }
+  const voltar = travar(async (acao, { texto = "", valores } = {}) => {
+    if (pendente || !depois || !["novo_ajuste", "desistir"].includes(acao) || !resumo().podeVoltar) return;
+    f.evento = null; const antes = resumo().apr.id;
+    try { await lerSituacao(); } catch (_) { evento("sem_resposta", acao, { certeza: true, reassinar: true }); return; }
+    const e = resumo(); if (!e.podeVoltar || e.apr.id !== antes) { await voltaRecusada(acao, "a situação mudou"); return; }
+    let corpo;
+    try { corpo = await depois.assinar({ tipo: acao, tarefa, aprovacao: e.apr.id, commit: e.apr.commit, texto: texto.trim(), ...(valores ? { valores } : {}), chave: crypto.randomUUID() }); }
+    catch (x) { if (["NotAllowedError", "AbortError"].includes(x?.name)) evento("cancelada", acao); else evento("recusada", acao, { texto: String(x?.message ?? "") }); return; }
+    pendente = { acao, corpo, volta: true }; await enviar(acao);
+  });
+  // Autorizada e aguardando: relê a Central sem travar a tela. Falha de leitura não muda nada: continua aguardando.
+  async function acompanhar() {
+    const parado = () => !f.ocupado && !f.evento && !pendente && resumo().autorizada && !resumo().concluida; if (!parado()) return;
+    let novo; try { novo = await ler(); } catch (_) { return; }
+    if (!parado()) return; Object.assign(f, novo); if (resumo().autorizada) mudou(); else await abrir();
   }
   const decidir = travar(async (acao, { texto = "", valores } = {}) => {
     if (pendente || !f.ap || f.ap.conteudo.finalidade !== FINALIDADE[acao]) return;
@@ -105,5 +149,5 @@ export function criarFluxo({ porta, assinar, tarefa, demanda, tela, largura = 12
     pendente = { acao, corpo }; await enviar(acao);
   });
   const tentarDeNovo = travar(async () => { if (!pendente) return; f.evento = null; await enviar(pendente.acao); });
-  return { estado: f, abrir, decidir, tentarDeNovo, relogio, resumo, temPendente: () => !!pendente };
+  return { estado: f, abrir, decidir, voltar, acompanhar, historico: () => historico(f), tentarDeNovo, relogio, resumo, temPendente: () => !!pendente };
 }
