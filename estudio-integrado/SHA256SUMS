@@ -339,12 +339,12 @@ b0aeade67c8a9c9521666b08545876beaa15d38302f6d0376538fb23f7fba3fc  ./sol20-botao-
 64b5b95b007db0f68fd2ad3de2d8caaaedde4e1a65242d54d0c567145e4a33a9  ./sol20-botao-01/demo.mjs
 5e8894350a2994aee6f657ade777d9094274cce1dfa65ec5af3e82019321e00f  ./sol20-botao-01/fluxo.mjs
 554e9ee2b86053b8c384207ef12c061fb610fd9500978ed0eabac4a5068863b6  ./sol20-botao-01/laboratorio.mjs
-428b9d2b6828bde46ad41c8ceebaf08d7af3718e24fd69efd587f4372d0f2c6d  ./sol20-botao-01/navegador/LABORATORIO-NAVEGADOR.md
+92fdbc74d8319b420cffb88a5955c7faa6227d28cfbd4bf7b892fe0402efe7df  ./sol20-botao-01/navegador/LABORATORIO-NAVEGADOR.md
 0e4b9eee13437ef9f60e48492fdbb8a60c9113747c1cc1ef6671bc0117104f84  ./sol20-botao-01/navegador/ambiente-navegador.mjs
 e69fd2c0fe876f60aec3ee265388325e167b0f0abdc534dd1681b96c96da9480  ./sol20-botao-01/navegador/central-navegador.mjs
 cb169c7a4dc7803338a919b705cab165228404be48945fc02b517d2e18575c99  ./sol20-botao-01/navegador/gerar-retrato.mjs
-41417656543464c1a0fed097f793c3ab5a6ce7e24cf9e450cf2fcff4be9e4511  ./sol20-botao-01/navegador/ligacao-navegador.mjs
-1b71bd6d1cb4eac3caf08f2d732927f076cae254e2a9e62a940c9ec411564c4b  ./sol20-botao-01/navegador/montar-pagina.mjs
+5c296e4c0fe619e2fc1fda0ad081522139ec411d42fb9bd92d3f7e2b6ade9466  ./sol20-botao-01/navegador/ligacao-navegador.mjs
+02e738a56b33547557b47d61e83d52c90ab5f491a4ab7b06e708fdd7848e5ca8  ./sol20-botao-01/navegador/montar-pagina.mjs
 f7ebb0b309f2ecbc4e2b9e8f210fa23f8a5d1e41188b2ae4643a7699e53706f0  ./sol20-botao-01/portas/auditor-simulado.mjs
 011b03d245311cd1eafe9cc5ccd4ec4b368496c40e512827067041f0b5089610  ./sol20-botao-01/portas/central-simulada.mjs
 16187a54e2418645b0354261c8dc7583cfc8a57ee8b0f523dccd7400f10f9cc7  ./sol20-botao-01/portas/contrato.mjs

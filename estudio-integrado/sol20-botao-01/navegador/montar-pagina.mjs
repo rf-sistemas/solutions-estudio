@@ -65,7 +65,8 @@ const USADOS = ["assinatura-maestro/index.html", "assinatura-maestro/assinatura.
   "assinatura-maestro/contrato-d4/decisao-cliente.mjs", "alteracoes-maestro/alteracoes.css", "alteracoes-maestro/alteracoes-core.js", "alteracoes-maestro/alteracoes-medida.js", "alteracoes-maestro/fonte-maestro.js", "marca/simbolo.png"];
 for (const p of USADOS) { mkdirSync(dirname(join(SAIDA, p)), { recursive: true }); copyFileSync(join(d7, p), join(SAIDA, p)); }
 copyFileSync(join(AQUI, "ligacao-navegador.mjs"), join(SAIDA, "assinatura-maestro/simulacao.mjs"));
-for (const f of ["banco.sql", "github.json", "config.json"]) copyFileSync(join(RETRATO, f), join(SAIDA, "assinatura-maestro/d8", f));
+// o banco vai como .txt: a página privada do Claude não serve .sql (415)
+for (const [f, g] of [["banco.sql", "banco.txt"], ["github.json"], ["config.json"]]) copyFileSync(join(RETRATO, f), join(SAIDA, "assinatura-maestro/d8", g ?? f));
 
 // 5. entrada: abre a tela de assinatura
 const cfg = JSON.parse(readFileSync(join(RETRATO, "config.json"), "utf8"));

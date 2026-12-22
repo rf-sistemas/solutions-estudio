@@ -21,7 +21,7 @@ const ler = async (f, tipo) => { const r = await fetch(new URL("./d8/" + f, impo
 let C, cfg;
 try {
   aviso("Lendo o retrato do piloto…");
-  const [bancoSql, github, config] = await Promise.all([ler("banco.sql"), ler("github.json", "json"), ler("config.json", "json")]);
+  const [bancoSql, github, config] = await Promise.all([ler("banco.txt"), ler("github.json", "json"), ler("config.json", "json")]);
   cfg = config; C = await iniciarCentral({ bancoSql, github, config, aviso });
   capa.remove();
 } catch (e) { capa.textContent = "Não foi possível preparar o laboratório: " + (e?.message || e); throw e; }

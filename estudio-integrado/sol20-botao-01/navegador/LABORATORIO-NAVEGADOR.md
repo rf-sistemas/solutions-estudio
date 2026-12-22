@@ -19,7 +19,7 @@ acesso privado pelo navegador **sem Codespace**, sem nova infraestrutura, public
 |---|---|---|
 | Tela de assinatura | D7 @f1644d3, sem mudança | a mesma, sem mudança (`assinatura-maestro/…`) |
 | Servidor da Central | `pts-hml` do D4 @f977c0e no Deno/Node | o **mesmo código** do D4 @f977c0e, empacotado (`d8/central-d4.js`) |
-| Banco da Central | Postgres 16 descartável com o SQL do D4 | o mesmo SQL, retratado com `pg_dump`, carregado no **PGlite** (Postgres em WebAssembly, 0.6.3, da jsDelivr) |
+| Banco da Central | Postgres 16 descartável com o SQL do D4 | o mesmo SQL, retratado com `pg_dump`, carregado no **PGlite** (vai como `d8/banco.txt`: a página privada do Claude não serve `.sql`) (Postgres em WebAssembly, 0.6.3, da jsDelivr) |
 | Passkey do Renato | chave fictícia do D4 (`assinar.mjs`) | a mesma chave fictícia, assinando com WebCrypto (P-256, DER) |
 | GitHub | repositórios git temporários | os mesmos ramos e arquivos, em memória (`d8/github.json`) |
 | "Publicar no laboratório" | junção simulada no main do laboratório | a mesma: main novo em memória + comprovação real do D4 (`POST maestro/publicacao`) |
