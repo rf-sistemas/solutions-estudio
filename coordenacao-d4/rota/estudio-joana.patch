@@ -1,0 +1,33 @@
+diff --git a/joana-estudio-d4/rota/estudio-joana.ts b/joana-estudio-d4/rota/estudio-joana.ts
+index 108a227..05fc0c4 100644
+--- a/joana-estudio-d4/rota/estudio-joana.ts
++++ b/joana-estudio-d4/rota/estudio-joana.ts
+@@ -25,6 +25,7 @@
+ // v5.4 · sessoes (injetado, opcional): com ele, a mensagem da conversa que começa com "SESSÃO:" NÃO vira fala para a Joana: passa pelo leitor
+ // do D6 e vai ao D1 (202 = enviada ou na fila do canal; 422 = erros do leitor, para a pessoa corrigir). Sem ele, tudo como antes.
+ 
++import { rotaCoordenacao, type ConferirPasskey, type RpcCo } from "./coordenacao.ts";
+ import { rotaAprovacoes, ROTA_APROVACOES, type AssinadorC2 } from "./aprovacoes.ts";
+ 
+ export type Usuario = { id: string; nome: string };
+@@ -80,7 +81,8 @@ export function confereTipo(b: Uint8Array, tipo: string): boolean {
+ }
+ 
+ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: string | null, usuario: Usuario | null, rpc: Rpc, armazem?: Armazem,
+-                                       cadastro?: ConferenciaCadastro, assinadorC2?: AssinadorC2, sessoes?: SessoesCanal): Promise<Resposta> {
++                                       cadastro?: ConferenciaCadastro, assinadorC2?: AssinadorC2, sessoes?: SessoesCanal,
++                                       coordenacao?: { rpc: RpcCo; conferir: ConferirPasskey }): Promise<Resposta> {
+   if (!usuario || !/^[0-9a-f-]{36}$/.test(usuario.id)) return resp(401, { erro: "faça o login no Estúdio" });
+   const u = new URL(url, "http://local"); const cam = u.pathname.replace(/\/+$/, "");
+   const c2 = cam === ROTA_APROVACOES || cam.startsWith(ROTA_APROVACOES + "/");
+@@ -152,6 +154,10 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
+     }
+     const prot = resto[0];
+     if (!RE_PROT.test(prot)) return resp(422, { erro: "protocolo inválido" });
++    if (resto[1] === "ordens" && resto.length <= 3) {   // coordenação pela Joana (coordenacao-d4)
++      if (!coordenacao) return resp(503, { erro: "coordenação indisponível nesta instalação" });
++      return await rotaCoordenacao(metodo, resto[2], prot, corpo, usuario.id, coordenacao.rpc, coordenacao.conferir);
++    }
+     if (resto.length === 1 && metodo === "GET") {
+       const d = u.searchParams.get("desde");
+       if (d !== null && d !== "" && !/^[0-9]{1,15}$/.test(d)) return resp(422, { erro: "desde deve ser um número inteiro" });   // A-10

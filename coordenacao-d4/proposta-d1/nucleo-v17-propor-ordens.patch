@@ -1,0 +1,48 @@
+diff --git a/protocolo/joana-integral/v17/funcao/nucleo.mjs b/protocolo/joana-integral/v17/funcao/nucleo.mjs
+index b97b619..ec2621e 100644
+--- a/protocolo/joana-integral/v17/funcao/nucleo.mjs
++++ b/protocolo/joana-integral/v17/funcao/nucleo.mjs
+@@ -15,6 +15,7 @@ export const INSTRUCOES_BASE = [
+   "Antes de responder sobre andamento, distribuição, desenvolvedores, prazos ou de propor encaminhar algo, consulte o PAINEL: diga o estado no Maestro (tarefa, estado, executor, atualização) e o que está bloqueado. Se o painel não bastar e a ferramenta consultar_maestro estiver disponível, use-a.",
+   "O painel é um retrato do momento (veja a hora dele); diga isso quando a pessoa precisar decidir com base nele.",
+   "Quando o Renato definir uma regra permanente, tomar uma decisão ou passar um contexto que deva valer depois, chame propor_memoria: a memória só passa a valer depois que ele aprovar no Estúdio. Diga isso na resposta.",
++  "Quando o pedido precisar de um desenvolvedor, chame propor_ordens com itens objetivos (quem, o quê, critério de pronto). A proposta NÃO é ordem: só vale depois que o Renato assinar no Estúdio. O D3 audita toda entrega sozinho; não o inclua. Diga na resposta o que propôs e que falta a assinatura. Para saber como andam, chame acompanhar_ordens.",
+   "Nesta versão você não executa ações (emitir ordens, aprovar, implantar, gastar): descreva o próximo passo e peça a confirmação no Estúdio.",
+ ].join("\n");
+ 
+@@ -34,7 +35,19 @@ export const FERRAMENTAS = [{
+     escopo: { type: "string", description: "global | projeto:<id> | demanda:<protocolo>" },
+     tipo: { type: "string", enum: ["regra", "decisao", "contexto", "preferencia", "fato"] },
+     texto: { type: "string", description: "o item, em uma frase, com as palavras do Renato" } } },
+-}, FERRAMENTA_MAESTRO];
++}, FERRAMENTA_MAESTRO, {
++  type: "function", name: "propor_ordens", strict: true,
++  description: "Propõe ordens aos desenvolvedores para a mensagem que você está respondendo. Fica à espera da assinatura do Renato; não emite, não aciona e não gasta.",
++  parameters: { type: "object", additionalProperties: false, required: ["resumo", "itens"], properties: {
++    resumo: { type: "string", description: "o que será feito e por quê, em uma ou duas frases" },
++    itens: { type: "array", minItems: 1, maxItems: 5, items: { type: "object", additionalProperties: false, required: ["para", "tipo", "titulo", "instrucao", "prioridade"], properties: {
++      para: { type: "string", enum: ["dev1-claude", "desenvolvedor-2", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"] },
++      tipo: { type: "string", enum: ["executar", "revisar"] }, titulo: { type: "string" },
++      instrucao: { type: "string", description: "o que fazer, critério de pronto e limites" }, prioridade: { type: "integer", description: "1 a 5 (5 = mais urgente)" } } } } } },
++}, {
++  type: "function", name: "acompanhar_ordens", strict: true, description: "Só leitura: propostas desta conversa, ordens, situação e por que cada item espera.",
++  parameters: { type: "object", additionalProperties: false, required: [], properties: {} },
++}];
+ 
+ const curto = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+ const quando = (t) => { const d = Date.parse(t); return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "sem registro"; };
+@@ -130,6 +143,14 @@ export async function responder(msg, dep) {
+           let a; try { a = JSON.parse(c.arguments || "{}"); } catch { a = {}; }
+           saida = await dep.rpc("joana_integral_painel", { op: "consulta", p: { tarefa: a.tarefa ?? null, executor: a.executor ?? null, estado: a.estado ?? null, projeto: a.projeto ?? null } })
+             .catch((e) => ({ status: 500, erro: String(e?.message || e) }));
++        } else if (c.name === "propor_ordens") {
++          let a; try { a = JSON.parse(c.arguments || "{}"); } catch { a = {}; }
++          const x = await dep.rpc("pts_d4_coordenacao", { op: "propor", p: { protocolo: msg.protocolo, seq: msg.seq, idem: await idemDe(msg.protocolo, msg.seq, dep.sha256hex), resumo: a.resumo, itens: a.itens } })
++            .catch((e) => ({ status: 500, erro: String(e?.message || e) }));
++          saida = [200, 201].includes(x.status) ? { proposta: x.proposta, situacao: "esperando a assinatura do Renato no Estúdio" } : { erro: x.erro || "recusado" };
++        } else if (c.name === "acompanhar_ordens") {
++          saida = await dep.rpc("pts_d4_coordenacao", { op: "acompanhar", p: { protocolo: msg.protocolo } }).then((x) => ({ propostas: (x.propostas || []).map(({ texto: _t, texto_sha256: _s, ...y }) => y) }))
++            .catch((e) => ({ erro: String(e?.message || e) }));
+         } else saida = { erro: "ferramenta desconhecida" };
+         extra.push({ type: "function_call", call_id: c.call_id, name: c.name, arguments: c.arguments }, { type: "function_call_output", call_id: c.call_id, output: JSON.stringify(saida) });
+       }
