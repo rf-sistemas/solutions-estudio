@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: N-01..N-04 protocolo A; '+ Nova' gera B ≠ A no 1º envio; as seguintes ficam em B; o mesmo print fictício em A e em B; nada além da conversa da pessoa e do projeto é desvinculado
+ok 1 - N-01..N-04 protocolo A; '+ Nova' gera B ≠ A no 1º envio; as seguintes ficam em B; o mesmo print fictício em A e em B; nada além da conversa da pessoa e do projeto é desvinculado
+  ---
+  duration_ms: 11069.399555
+  type: 'test'
+  ...
+# Subtest: N-05 '+ Nova' é recusado com envio em andamento, resposta da Joana ainda chegando, texto ou anexo na caixa e mensagem guardada para reenvio (C-7)
+ok 2 - N-05 '+ Nova' é recusado com envio em andamento, resposta da Joana ainda chegando, texto ou anexo na caixa e mensagem guardada para reenvio (C-7)
+  ---
+  duration_ms: 15579.36198
+  type: 'test'
+  ...
+# Subtest: N-06 duas abas ao mesmo tempo: cada uma segue na sua conversa (A numa, B na outra), sem misturar
+ok 3 - N-06 duas abas ao mesmo tempo: cada uma segue na sua conversa (A numa, B na outra), sem misturar
+  ---
+  duration_ms: 14674.39518
+  type: 'test'
+  ...
+# Subtest: N-07 volta ao histórico: depois de B, reabrir o projeto mostra a conversa anterior (A) com as respostas; o servidor guarda A inteira; a aba continua enviando em B
+ok 4 - N-07 volta ao histórico: depois de B, reabrir o projeto mostra a conversa anterior (A) com as respostas; o servidor guarda A inteira; a aba continua enviando em B
+  ---
+  duration_ms: 7739.593084
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49679.502305

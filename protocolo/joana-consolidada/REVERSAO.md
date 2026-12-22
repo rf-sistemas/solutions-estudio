@@ -35,3 +35,15 @@ A RC4 também só mexe na **tela**. Os 7 arquivos estão em `SHA256SUMS-RC4`.
 | **Completa** | a tabela do início, na ordem: imediata, 5, 4, 3, 2, 1 | idem |
 
 A pts-hml não entra em nenhuma das voltas.
+
+## RC5 (`claude/d1-joana-rc5`)
+
+A RC5 é a RC4 mais a U17, que já está na main.
+
+| Volta | Como | Conferir |
+|---|---|---|
+| **Para a RC4** | republicar a tela a partir de `7340534`. A U17 fica, porque está na main e é publicada por ela | `SHA256SUMS-RC4` confere |
+| **Tirar a U17** | não é desta candidata: `git revert` do commit `571837b`, decisão do D7 e do Renato na main | — |
+| **Completa** | a tabela do início | idem |
+
+A pts-hml não entra em nenhuma das voltas.

@@ -25,7 +25,7 @@ test("PTS-02 toda rota da pts-hml que a tela chama existe na v2.14 (e as do pain
 });
 test("PTS-03 o roteiro da RC3 não publica a pts-hml e proíbe publicá-la desta árvore", () => {
   // RC3 e RC4: cada candidata e cada roteiro proíbem publicar a pts-hml, e nenhum passo da implantação a publica
-  const D = RAIZ + "protocolo/joana-consolidada/", docs = ["RC3.md", "ROTEIRO-HOMOLOGACAO-RC3.md", "RC4.md", "ROTEIRO-GALAXY-FISICO-RC4.md"].filter((f) => existsSync(D + f));
+  const D = RAIZ + "protocolo/joana-consolidada/", docs = ["RC3.md", "ROTEIRO-HOMOLOGACAO-RC3.md", "RC4.md", "ROTEIRO-GALAXY-FISICO-RC4.md", "RC5.md", "ROTEIRO-GALAXY-S9-RC5.md"].filter((f) => existsSync(D + f));
   assert.ok(docs.length >= 2, docs.join(" "));
   for (const f of docs) { const t = readFileSync(D + f, "utf8"); assert.match(t, /NÃO publicar a pts-hml/, f);
     for (const l of t.split("\n").filter((l) => /^\| \d+ \|/.test(l))) assert.doesNotMatch(l, /functions\/pts-hml|pts-hml desta/, f + ": " + l); }

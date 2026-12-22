@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido
+ok 1 - J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido
+  ---
+  duration_ms: 1062.024811
+  type: 'test'
+  ...
+# Subtest: J-02 com o canal ligado: o registro do D8 na conversa abre o cartão; estados e resposta vêm da rota (só GET); Sair desliga
+ok 2 - J-02 com o canal ligado: o registro do D8 na conversa abre o cartão; estados e resposta vêm da rota (só GET); Sair desliga
+  ---
+  duration_ms: 10176.24455
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11772.307062

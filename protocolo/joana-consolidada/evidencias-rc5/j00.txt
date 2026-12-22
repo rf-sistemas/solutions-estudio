@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: J-00 os 3 arquivos do D8 e do D4 no ramo são os dos donos + só a proposta registrada (nenhuma linha do D7 neles)
+ok 1 - J-00 os 3 arquivos do D8 e do D4 no ramo são os dos donos + só a proposta registrada (nenhuma linha do D7 neles)
+  ---
+  duration_ms: 80.129049
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 171.433791
