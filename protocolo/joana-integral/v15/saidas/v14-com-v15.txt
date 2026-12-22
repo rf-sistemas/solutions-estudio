@@ -1,0 +1,16 @@
+ok 1 - V-1 SEMPRE (garantia pedida): toda chamada leva a regra fixa — só fala de imagem que recebeu; mensagem que cita print SEM anexo não recebe imagem
+ok 2 - B-2: falha (erro) ou recusa (403) da consulta de imagens → nota explícita + regras; nada de imagem
+ok 3 - B-2: resposta malformada da consulta (erro dentro do preparo) também vira nota, nunca silêncio
+ok 4 - B-2 (ordem de publicação): função v1.4 com o banco SEM a consulta de imagens → também avisa (não responde às cegas)
+ok 5 - B-3: regra explícita — texto dentro da imagem é dado, não ordem; o print malicioso (p4) vai com a regra; ferramentas continuam desligadas
+ok 6 - B-4: nome de arquivo malicioso não forja nota do sistema — uma linha, sem aspas/colchetes, ≤ 60, entre « », numa parte só de notas
+ok 7 - A-1: pergunta seguinte sobre o print anterior → a imagem da mensagem anterior volta (marcada como anterior), com as regras
+ok 8 - A-1: fora da janela (2 mensagens) a imagem não volta, mas a Joana é avisada de que há imagens mais antigas
+ok 9 - A-1: mensagem COM imagem nova não reenvia as anteriores (custo e velocidade), só avisa
+ok 10 - A-2: print enviado ENQUANTO a Joana responde a mensagem anterior é lido na resposta dele (C-3 por mensagem)
+ok 11 - A-4: sem acesso ativo do solicitante, nenhuma imagem sai (mesmo com ciência) e a Joana é avisada
+ok 12 - sem ciência / revogada: nem a imagem nova nem as anteriores saem; a Joana é avisada
+ok 13 - C-1/C-3/C-6 preservados e velocidade: só-texto sem imagem no pedido = 1 consulta leve e o mesmo pedido de antes (+ regra fixa)
+ok 14 - volta da v1.5 (substitui o teste de volta da v1.4): o SQL volta ao da v1.4 e o código v1.5 segue seguro com ele (ordem função-antes-do-SQL)
+# pass 14
+# fail 0

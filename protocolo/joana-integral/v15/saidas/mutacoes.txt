@@ -1,0 +1,9 @@
+pega  M15-1 N-1 no banco: ciência vale para imagens de antes dela ← 2 teste(s)
+pega  M15-2 N-2 desligado: anúncio de imagem nova recebe a anterior ← 1 teste(s)
+pega  M15-3 N-2 detector sem 'segue/vai' ← 2 teste(s)
+pega  M15-4 continuidade sem o aviso de que não é nova ← 1 teste(s)
+pega  M15-5 ignora anexos_mensagens do D4 v5.5 ← 1 teste(s)
+pega  M15-6 respondida sem a caixa do D4 v5.5 ← 2 teste(s)
+pega  M15-7 v0.2 conta anexos só pela 1ª mensagem ← 1 teste(s)
+pega  M15-8 N-1 na função: anteriores de antes da ciência entram na fila ← 1 teste(s)
+# mutações pegas: 8/8
