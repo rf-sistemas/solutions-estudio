@@ -11,7 +11,7 @@ import { passkeyDeTeste } from "./apoio.mjs";
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), RAIZ = path.resolve(DIR, "..");
 const temGit = (() => { try { execFileSync("git", ["-C", RAIZ, "cat-file", "-e", `${CONFIANCA_PADRAO}^{commit}`], { stdio: "ignore" }); return true; } catch { return false; } })();
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
-const AG = "2026-12-21T12:00:00Z";
+const AG = "2026-12-22T16:00:00Z";
 
 // repositório descartável com raiz de confiança PRÓPRIA: passkey de teste A fixada no commit de confiança, âncora = esse commit
 function repoConf() {
@@ -22,35 +22,35 @@ function repoConf() {
   const A = passkeyDeTeste(); fs.writeFileSync(path.join(raiz, "custodia/renato-passkey.json"), JSON.stringify({ v: 1, ...A.chave, anterior: null }, null, 1));
   const git = (...a) => execFileSync("git", ["-C", raiz, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("init", "-q");
-  const commit = (m, data = "2026-12-21T09:00:00Z") => { git("add", "-A"); execFileSync("git", ["-C", raiz, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", m, "--allow-empty"], { env: { ...process.env, GIT_COMMITTER_DATE: data, GIT_AUTHOR_DATE: data } }); return git("rev-parse", "HEAD").trim(); };
-  const b = commit("base", "2026-12-21T08:00:00Z");
-  fs.writeFileSync(path.join(reg, "ANCORA.json"), JSON.stringify({ commit: b }, null, 1)); const conf = commit("confianca", "2026-12-21T08:10:00Z");
+  const commit = (m, data = "2026-12-22T13:00:00Z") => { git("add", "-A"); execFileSync("git", ["-C", raiz, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", m, "--allow-empty"], { env: { ...process.env, GIT_COMMITTER_DATE: data, GIT_AUTHOR_DATE: data } }); return git("rev-parse", "HEAD").trim(); };
+  const b = commit("base", "2026-12-22T12:00:00Z");
+  fs.writeFileSync(path.join(reg, "ANCORA.json"), JSON.stringify({ commit: b }, null, 1)); const conf = commit("confianca", "2026-12-22T12:10:00Z");
   const arq = (id) => path.join(reg, "agentes", id + ".json"), ler = (id) => JSON.parse(fs.readFileSync(arq(id), "utf8")), grava = (id, o) => fs.writeFileSync(arq(id), JSON.stringify(o, null, 1) + "\n");
   const valida = (op = {}) => validarTudo(reg, null, { confianca: conf, agora: AG, ...op });
   return { raiz, reg, git, commit, conf, A, ler, grava, valida };
 }
 const ampliarD7 = (t, pk) => { // ampliação real (agente ativo, identidade viva): D3 ganha um padrão de ramo novo; evento com passkey assinada por `pk`
   const a = t.ler("desenvolvedor-3"); a.alcance.find((x) => x.repositorio === "rf-sistemas/solutions-tests").escrita_ramos.push("claude/d3-novo-*");
-  pk.autorizar(a, "alcance", "2026-12-21T09:30:00Z"); t.grava("desenvolvedor-3", a);
+  pk.autorizar(a, "alcance", "2026-12-22T13:30:00Z"); t.grava("desenvolvedor-3", a);
 };
 const trocarPasskey = (t, B) => fs.writeFileSync(path.join(t.raiz, "custodia/renato-passkey.json"), JSON.stringify({ v: 1, ...B.chave, anterior: "A" }, null, 1));
 
 // ---------- P-1: passkey e âncora fora da árvore ----------
 test("E5-01 (P-1) controle: com a raiz de confiança fixada e nada trocado, a ampliação assinada pela passkey fixada passa", () => {
-  const t = repoConf(); ampliarD7(t, t.A); t.commit("amplia", "2026-12-21T09:40:00Z");
+  const t = repoConf(); ampliarD7(t, t.A); t.commit("amplia", "2026-12-22T13:40:00Z");
   assert.deepEqual(t.valida().erros, []);
 });
 test("E5-02 (P-1, sonda A1) reescrever o histórico e mover ANCORA.json para o commit da reescrita é recusado", () => {
-  const t = repoConf(); const a = t.ler("desenvolvedor-3"); a.historico[0].por = "reescrito"; t.grava("desenvolvedor-3", a); const x = t.commit("reescrita", "2026-12-21T09:20:00Z");
-  fs.writeFileSync(path.join(t.reg, "ANCORA.json"), JSON.stringify({ commit: x })); t.commit("ancora", "2026-12-21T09:30:00Z");
+  const t = repoConf(); const a = t.ler("desenvolvedor-3"); a.historico[0].por = "reescrito"; t.grava("desenvolvedor-3", a); const x = t.commit("reescrita", "2026-12-22T13:20:00Z");
+  fs.writeFileSync(path.join(t.reg, "ANCORA.json"), JSON.stringify({ commit: x })); t.commit("ancora", "2026-12-22T13:30:00Z");
   const e = t.valida().erros;
   assert.ok(e.some((m) => m.includes("ANCORA.json difere da raiz de confiança")), JSON.stringify(e));
   assert.ok(e.some((m) => m.includes("histórico reescrito")), "a cadeia continua partindo da âncora da raiz de confiança");
 });
 test("E5-03 (P-1, sondas P1 e P2) trocar a passkey na árvore e assinar a ampliação com a nova é recusado (em dois commits ou em um)", () => {
   for (const doisCommits of [true, false]) {
-    const t = repoConf(), B = passkeyDeTeste(); trocarPasskey(t, B); if (doisCommits) t.commit("passkey", "2026-12-21T09:20:00Z");
-    ampliarD7(t, B); t.commit("amplia", "2026-12-21T09:40:00Z");
+    const t = repoConf(), B = passkeyDeTeste(); trocarPasskey(t, B); if (doisCommits) t.commit("passkey", "2026-12-22T13:20:00Z");
+    ampliarD7(t, B); t.commit("amplia", "2026-12-22T13:40:00Z");
     const e = t.valida().erros;
     assert.ok(e.some((m) => m.includes("renato-passkey.json difere da raiz de confiança")), JSON.stringify(e));
     assert.ok(e.some((m) => m.includes("ampliação sem autorização verificável")), "a passkey usada é a da raiz de confiança");
@@ -59,17 +59,17 @@ test("E5-03 (P-1, sondas P1 e P2) trocar a passkey na árvore e assinar a amplia
 test("E5-04 (P-1) troca de passkey COM registro GOVERNANCA/1 assinado pela passkey anterior vale, e a nova passa a autorizar", () => {
   const t = repoConf(), B = passkeyDeTeste(), pf = path.join(t.raiz, "custodia/renato-passkey.json"), antes = fs.readFileSync(pf);
   trocarPasskey(t, B); const depois = fs.readFileSync(pf);
-  const g = { versao: "GOVERNANCA/1", arquivo: "custodia/renato-passkey.json", sha256_anterior: sha(antes), sha256_novo: sha(depois), em: "2026-12-21T09:15:00Z" };
+  const g = { versao: "GOVERNANCA/1", arquivo: "custodia/renato-passkey.json", sha256_anterior: sha(antes), sha256_novo: sha(depois), em: "2026-12-22T13:15:00Z" };
   g.autorizacao = { passkey: t.A.assinar(corpoGovernanca(g)) };
   fs.mkdirSync(path.join(t.reg, "governanca")); fs.writeFileSync(path.join(t.reg, "governanca/0001-passkey.json"), JSON.stringify(g, null, 1));
-  t.commit("governanca", "2026-12-21T09:20:00Z"); ampliarD7(t, B); t.commit("amplia", "2026-12-21T09:40:00Z");
+  t.commit("governanca", "2026-12-22T13:20:00Z"); ampliarD7(t, B); t.commit("amplia", "2026-12-22T13:40:00Z");
   assert.deepEqual(t.valida().erros, []);
   // a mesma troca assinada pela passkey NOVA (e não pela anterior) é recusada
   g.autorizacao = { passkey: B.assinar(corpoGovernanca(g)) }; fs.writeFileSync(path.join(t.reg, "governanca/0001-passkey.json"), JSON.stringify(g, null, 1));
   assert.ok(t.valida().erros.some((m) => m.includes("não foi assinada pela passkey anterior")));
 });
 test("E5-05 (P-1, sonda S4c) --base no próprio commit da reescrita não encurta a cadeia: ela parte sempre da âncora", () => {
-  const t = repoConf(); const a = t.ler("desenvolvedor-3"); a.historico[0].por = "outro"; t.grava("desenvolvedor-3", a); const x = t.commit("reescrita", "2026-12-21T09:20:00Z");
+  const t = repoConf(); const a = t.ler("desenvolvedor-3"); a.historico[0].por = "outro"; t.grava("desenvolvedor-3", a); const x = t.commit("reescrita", "2026-12-22T13:20:00Z");
   assert.ok(validarTudo(t.reg, x, { confianca: t.conf, agora: AG }).erros.some((m) => m.includes("histórico reescrito")));
 });
 test("E5-06 (P-1) raiz de confiança inexistente é erro; modo local só quando pedido (confianca: null)", () => {
@@ -92,7 +92,7 @@ test("E5-08 (P-3, sonda T1) evento em 2099 num commit com data forjada para 2099
 // ---------- P-2: espelho e leitura do HML ----------
 test("E5-09 (P-2, sonda H1b) chave d3c2 do atacante por espelho_hml com leitura do HML forjada é recusada", () => {
   const t = repoConf(), { publicKey } = crypto.generateKeyPairSync("ed25519"), der = publicKey.export({ type: "spki", format: "der" });
-  const imp = sha(der), em = "2026-12-21T09:30:00Z", H = JSON.parse(fs.readFileSync(path.join(DIR, "evidencias/hml-20261220T1427Z.json"), "utf8"));
+  const imp = sha(der), em = "2026-12-22T13:30:00Z", H = JSON.parse(fs.readFileSync(path.join(DIR, "evidencias/hml-20261220T1427Z.json"), "utf8"));
   H.lido_em = em; H.d3_documentos.push({ seq: 2, acao: "registrar", emissor: "d3-hml", chave_id: "d3c2", impressao_sha256: imp, publica_spki_b64url: der.toString("base64url"), aplicado_em: em });
   const txt = JSON.stringify(H); fs.writeFileSync(path.join(t.reg, "evidencias/hml-forjada.json"), txt);
   const a = t.ler("desenvolvedor-3"), d1 = a.identidades.find((x) => x.nome === "d3c1"), vivas = a.identidades.filter((x) => x.estado === "ativa").map((x) => x.nome);
@@ -100,7 +100,7 @@ test("E5-09 (P-2, sonda H1b) chave d3c2 do atacante por espelho_hml com leitura 
   a.identidades.push({ ...d1, nome: "d3c2", chave_id: "d3c2", assinatura_ed25519: publicKey.export({ type: "spki", format: "pem" }), impressao: imp, criada_em: em, fonte: "forjada", no_hml: { valor: "presente", fonte: "forjada", conferido_em: em } });
   a.historico.push({ seq: a.historico.length + 1, em, acao: "alcance", por: "x", ref: "restrição" });
   a.historico.push({ seq: a.historico.length + 1, em, acao: "rotacao_chave", por: "x", ref: "y", autorizacao: { tipo: "espelho_hml", leitura: "evidencias/hml-forjada.json", sha256: sha(txt) } });
-  t.grava("desenvolvedor-3", a); t.commit("h1b", "2026-12-21T09:40:00Z");
+  t.grava("desenvolvedor-3", a); t.commit("h1b", "2026-12-22T13:40:00Z");
   assert.ok(t.valida().erros.some((m) => m.includes("leitura do HML não autoriza")));
 });
 test("E5-10 (P-2) a M1 só aceita a leitura do HML fixada por sha256, com nome igual à data e sem data depois da rodada", () => {
@@ -111,7 +111,7 @@ test("E5-10 (P-2) a M1 só aceita a leitura do HML fixada por sha256, com nome i
   const f1 = path.join(tmp, "hml-20991231T0000Z.json"); fs.writeFileSync(f1, JSON.stringify({ ...H, lido_em: "2099-12-31T00:00:00Z" }));
   assert.equal(comparar({ hml: f1, agora: "2026-12-20T15:00:00Z" }, DIR).itens.find((x) => x.fonte === "hml").detalhe.includes("depois da rodada"), true);
   const f2 = path.join(tmp, "hml-20261220T2359Z.json"); fs.writeFileSync(f2, JSON.stringify(H));
-  assert.match(comparar({ hml: f2, agora: "2026-12-21T00:00:00Z" }, DIR).itens.find((x) => x.fonte === "hml").detalhe, /não confere com lido_em/);
+  assert.match(comparar({ hml: f2, agora: "2026-12-22T04:00:00Z" }, DIR).itens.find((x) => x.fonte === "hml").detalhe, /não confere com lido_em/);
   const r = rodada({ hml: HML, hmlSha256: "0".repeat(64), fontesObrigatorias: ["hml"], agora: new Date().toISOString().replace(/\.\d{3}Z$/, "Z") }, DIR);
   assert.deepEqual(r.fontes.faltam, ["hml"]);
 });

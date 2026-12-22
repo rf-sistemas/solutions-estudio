@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Agentes do Maestro</title>
+<meta name="claude:search" content="Prévia do Registro de Agentes do Maestro: quadro semanal de horários de cada agente, com um seletor de dia e hora que mostra quem pode ser acionado. Abaixo, cartões por agente com especialidades, disponibilidade, impedimentos, tipos de ordem, limites, ramos e canais, a separação entre execução, revisão e auditoria e a validação contra outras entregas. Painel escuro azul-marinho com detalhes em azul-claro e rosa.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--mar:#0a2540;--ceu:#8fd3ff;--rosa:#ff5c8a;--bg:light-dark(#f4f7fa,#071a2e);--card:light-dark(#fff,#0d2a47);--ink:light-dark(#0a2540,#e8f1f8);--sub:light-dark(#4a6178,#9fb6cc);--linha:light-dark(#d5e0ea,#1d3e5e);--ok:light-dark(#0b7a55,#5fe0a8);--off:light-dark(#8193a5,#5f7891)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--mar);color:#fff;padding:28px 0 30px}
+header h1{font-weight:300;font-size:clamp(32px,5vw,52px);letter-spacing:-.01em}
+header p{margin:10px 0 0;color:#cfe6f7;max-width:70ch}
+.nums{display:flex;flex-wrap:wrap;gap:12px 36px;margin:20px 0 4px}
+.nums div{font-size:15px;color:#cfe6f7}.nums b{display:block;font-size:38px;font-weight:300;color:#fff;line-height:1}
+.nums b.rosa{color:var(--rosa)}
+.quadro{background:#0e3155;border-radius:14px;padding:16px;margin-top:22px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;color:#e4f2fc;margin-bottom:12px}
+.ctl label{font-size:15px}
+select,input[type=range]{font:inherit;font-size:16px}
+select{background:#0a2540;color:#fff;border:1px solid #3c6a93;border-radius:8px;padding:8px 10px;min-height:44px}
+input[type=range]{accent-color:var(--rosa);width:min(360px,70vw);min-height:44px}
+.hora{font-size:26px;font-weight:600;color:var(--ceu);min-width:4.2ch}
+.grade{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,150px);gap:6px 10px;align-items:center}
+.grade .ap{font-weight:700;color:#fff}
+.sem{position:relative;height:26px;background:#0a2540;border-radius:6px;overflow:hidden}
+.sem i{position:absolute;top:4px;bottom:4px;background:var(--ceu);opacity:.85;border-radius:3px}
+.sem .dia{position:absolute;top:0;bottom:0;border-left:1px solid #24527d}
+.sem .agora{position:absolute;top:0;bottom:0;width:2px;background:var(--rosa);box-shadow:0 0 0 1px #0a2540}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);font-size:13px;color:#9fc3df}
+.st{font-size:14px;padding:4px 10px;border-radius:999px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st.sim{background:var(--rosa);color:#fff;font-weight:700}.st.nao{background:#183f66;color:#cfe6f7}
+.nota{font-size:13px;color:#9fc3df;margin-top:10px}
+main section{padding:34px 0 8px}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:600;margin-bottom:6px}
+.lead{color:var(--sub);margin:0 0 18px;max-width:75ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
+.card h3{font-size:24px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h3 small{font-size:14px;font-weight:400;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:13px;border:1px solid var(--linha);border-radius:999px;padding:2px 10px}
+.chip.p{background:var(--mar);color:#fff;border-color:var(--mar)}
+:root[data-theme=dark] .chip.p{background:var(--ceu);color:var(--mar);border-color:var(--ceu)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.p{background:var(--ceu);color:var(--mar);border-color:var(--ceu)}}
+.chip.f{border-color:var(--rosa);color:var(--rosa);font-weight:600}
+dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;margin:10px 0 0;font-size:15px}
+dt{color:var(--sub)}dd{margin:0}
+.off{color:var(--off)}.okc{color:var(--ok);font-weight:600}.ruim{color:var(--rosa);font-weight:600}
+.av{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--rosa);font-size:14px;color:var(--sub);background:light-dark(#fff3f6,#2a1b2e)}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.col{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
+.col h3{font-size:22px}.col p{margin:6px 0 10px;color:var(--sub);font-size:15px}
+.col li{margin:4px 0}
+ul{padding-left:1.1em;margin:0}
+.val li{margin:8px 0;list-style:none;padding-left:0}
+.val{padding:0}
+.val .s{display:inline-block;min-width:3.2em;font-weight:700}
+code{font-size:14px;overflow-wrap:anywhere}
+footer{padding:30px 0 40px;color:var(--sub);font-size:14px}
+.dec li{margin:10px 0}
+:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
+@media(max-width:600px){.grade{grid-template-columns:40px minmax(0,1fr)}.grade .st{grid-column:2}dl{grid-template-columns:7em minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="w">
+  <h1>Registro de Agentes do Maestro</h1>
+  <p id="achado">Prévia para avaliação. Nada aqui liga agente ou canal.</p>
+  <div class="nums" id="nums"></div>
+  <div class="quadro">
+   <div class="ctl">
+    <label for="dia">Dia</label>
+    <select id="dia"><option value="1">segunda</option><option value="2">terça</option><option value="3">quarta</option><option value="4">quinta</option><option value="5">sexta</option><option value="6">sábado</option><option value="7">domingo</option></select>
+    <label for="min">Hora na Bahia</label>
+    <input id="min" type="range" min="0" max="1439" step="15" value="600">
+    <span class="hora" id="hora">10:00</span>
+   </div>
+   <div class="grade" id="grade"></div>
+   <div class="nota">Faixas azuis: horários de cada agente (segunda a domingo, America/Bahia). Linha rosa: o momento escolhido. À direita, o que o Registro decide nesse momento, com a janela da Central aberta para todos.</div>
+  </div>
+ </div>
+</header>
+<main class="w">
+ <section>
+  <h2>Cada agente, campo a campo</h2>
+  <p class="lead">Especialidades, horário, disponibilidade, impedimentos, tipos de ordem, limites de acionamento, ramos e canais. A operação só restringe: canal, tipo de ordem, alcance e limite continuam exigindo autorização do Renato para crescer.</p>
+  <div class="cards" id="cards"></div>
+ </section>
+ <section>
+  <h2>Execução, revisão e auditoria separadas</h2>
+  <p class="lead">Cada papel tem uma função só, e cada função recebe só o seu tipo de ordem, além de informar e parar. Numa mesma entrega, quem executa, quem revisa e quem audita são agentes diferentes e sem identidade em comum.</p>
+  <div class="tres" id="tres"></div>
+ </section>
+ <section>
+  <h2>Validação com as entregas do D1, D2 e D4</h2>
+  <p class="lead" id="valLead">Os arquivos dos outros desenvolvedores foram lidos de cópias temporárias, sem nenhuma alteração.</p>
+  <ul class="val" id="val"></ul>
+ </section>
+ <section>
+  <h2>O que depende do Renato</h2>
+  <ul class="dec">
+   <li><b>Ramo de entrega de D4 a D8.</b> O distribuidor do D1 exige <code>entrega/&lt;ordem&gt;</code>; o Registro dá a D4 a D8 só <code>claude/dN-*</code>. O ramo <code>claude/dN-&lt;ordem&gt;</code> já passa na regra do D4. Para passar no D1, ou o D1 aceita esse formato, ou cada um recebe <code>entrega/ord-*</code> no alcance, o que é ampliação e precisa da sua passkey.</li>
+   <li><b>Tipos de ordem legados do D1 e do D2.</b> Os dois têm revisar e auditar, fora da função de execução. O distribuidor do D1 já não usa esses tipos; reduzir no Registro mexe na delegação da Joana.</li>
+   <li><b>Webhook da IA própria.</b> Continua ligado no HML (lido de novo em 22/12 às 08h48 da Bahia). No Registro ele está desconfigurado e não aciona; desligar no HML é decisão sua.</li>
+   <li><b>Horários.</b> D2 e D4 a D8 estão com uma proposta (segunda a sexta, 8h às 18h da Bahia, sem Natal e Ano-Novo). D1, D3 e IA própria seguem sem restrição, como hoje.</li>
+  </ul>
+ </section>
+</main>
+<footer class="w" id="rodape"></footer>
+<script>
+{
+const D = /*DADOS*/null;
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FUN = { execucao: "execução", revisao: "revisão", auditoria: "auditoria" };
+const DISP = { disponivel: "disponível", indisponivel: "indisponível", desconhecido: "desconhecida" };
+const min = (h) => +h.slice(0, 2) * 60 + +h.slice(3);
+const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const faixas = (a) => (a.horarios?.janelas || []).flatMap((j) => j.dias.flatMap((d) => { const b = (d - 1) * 1440, de = min(j.de), ate = min(j.ate);
+  return ate > de ? [[b + de, b + ate]] : [[b + de, b + 1440], [(b + 1440) % 10080, (b + 1440) % 10080 + ate]]; }));
+const dentro = (a, m) => !a.horarios || faixas(a).some(([x, y]) => m >= x && m < y);
+const agoraISO = D.agora;
+const imped = (a) => (a.impedimentos || []).filter((x) => x.desde <= agoraISO && (x.ate === null || agoraISO < x.ate));
+function estado(a, m) {
+  if (!dentro(a, m)) return ["nao", "fora do horário"];
+  if (a.disponibilidade?.estado === "indisponivel") return ["nao", "indisponível"];
+  if (imped(a).length) return ["nao", "impedido"];
+  if (a.acionavel_com_janela_aberta !== true) return ["nao", a.situacao === "proposto" ? "proposto, sem canal" : "não acionável"];
+  if (a.disponibilidade?.estado !== "disponivel") return ["nao", "a confirmar"];
+  return ["sim", "acionável"];
+}
+const ag = D.agentes;
+const acion = ag.filter((a) => a.acionavel_com_janela_aberta === true);
+$("achado").textContent = `Nove cadastros, D1 a D8 e a IA própria. Só o D1 pode ser acionado hoje; os canais novos ficam desligados. Prévia para avaliação: nada aqui liga agente ou canal.`;
+$("nums").innerHTML = [[ag.length, "cadastros"], [acion.length, "acionável hoje", 1], [ag.reduce((n, a) => n + a.canais.length, 0), "canais, nenhum novo ligado"], [ag.filter((a) => a.ramos_compat.some((c) => c.d1)).length + " de " + ag.filter((a) => a.ramos_compat.length).length, "com ramo aceito pelo D1"]]
+  .map(([n, t, r]) => `<div><b class="${r ? "rosa" : ""}">${esc(n)}</b>${esc(t)}</div>`).join("");
+function desenhar() {
+  const d = +$("dia").value, h = +$("min").value, m = (d - 1) * 1440 + h; $("hora").textContent = hm(h);
+  $("grade").innerHTML = `<div></div><div class="dias">${["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((x) => `<span>${x}</span>`).join("")}</div><div></div>` + ag.map((a) => {
+    const [c, t] = estado(a, m);
+    const barras = faixas(a).map(([x, y]) => `<i style="left:${(x / 10080) * 100}%;width:${((Math.min(y, 10080) - x) / 10080) * 100}%"></i>`).join("");
+    const dias = [1, 2, 3, 4, 5, 6].map((k) => `<span class="dia" style="left:${(k / 7) * 100}%"></span>`).join("");
+    return `<div class="ap">${esc(a.apelido)}</div><div class="sem" role="img" aria-label="horário de ${esc(a.apelido)}">${barras}${dias}<span class="agora" style="left:${(m / 10080) * 100}%"></span></div><div class="st ${c}">${esc(t)}</div>`;
+  }).join("");
+}
+const lista = (l, vazio = "nenhum") => l.length ? l.map(esc).join(", ") : `<span class="off">${vazio}</span>`;
+$("cards").innerHTML = ag.map((a) => {
+  const L = a.limites, imp = a.impedimentos.map((x) => `${esc(x.motivo)} <span class="off">(${esc(x.tipo.replace(/_/g, " "))}${x.ate ? ", até " + esc(x.ate.slice(0, 10)) : ""})</span>`);
+  const hor = a.horarios ? a.horarios.janelas.map((j) => `${j.dias.length === 7 ? "todos os dias" : j.dias.map((d) => ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"][d - 1]).join(", ")} ${esc(j.de)}–${esc(j.ate)}`).join("; ") + (a.horarios.excecoes.length ? `; sem ${a.horarios.excecoes.map((x) => esc(x.motivo)).join(" e ")}` : "") : "sem restrição";
+  const ramos = a.ramos?.entrega ? a.ramos_compat.map((c) => `<code>${esc(c.ramo)}</code> em ${esc(c.repo.split("/")[1])}: D1 <span class="${c.d1 ? "okc" : "ruim"}">${c.d1 ? "aceita" : "recusa"}</span>, D4 <span class="${c.d4 ? "okc" : "ruim"}">${c.d4 ? "aceita" : "recusa"}</span>`).join("<br>") : `<span class="off">não entrega código (${esc(FUN[a.funcao] || "sem função")})</span>`;
+  const canais = a.canais.length ? a.canais.map((c) => `${esc(c.id)} <span class="off">(${esc(c.modo)})</span>: ${c.configurado ? "configurado" : "desconfigurado"}${c.irregularidade ? ', <span class="ruim">ligado no HML</span>' : c.habilitado === true ? ", ligado" : ", desligado"}`).join("<br>") : '<span class="off">nenhum</span>';
+  return `<article class="card"><h3>${esc(a.apelido)} <small>${esc(a.id)}${a.natureza === "sistema" ? " · sistema" : ""} · ${esc(a.situacao)}</small></h3>
+   <div class="chips"><span class="chip f">${esc(FUN[a.funcao] || "a definir")}</span>${a.especialidades.map((e, i) => `<span class="chip ${i ? "" : "p"}" title="${esc(D.especialidades[e] || "")}">${esc(e)}</span>`).join("")}</div>
+   <dl><dt>Horário</dt><dd>${hor}</dd>
+   <dt>Disponibilidade</dt><dd>${esc(DISP[a.disponibilidade?.estado] || "—")}${a.disponibilidade?.motivo && !a.impedimentos.length ? ` <span class="off">(${esc(a.disponibilidade.motivo)})</span>` : ""}</dd>
+   <dt>Impedimentos</dt><dd>${imp.length ? imp.join("<br>") : '<span class="off">nenhum</span>'}</dd>
+   <dt>Ordens</dt><dd>${lista(a.tipos)}${a.previstos.length ? ` <span class="off">· previstas: ${a.previstos.map(esc).join(", ")}</span>` : ""}</dd>
+   <dt>Limites</dt><dd>${L.teto_24h} em 24 h, ${L.max_janela} por janela, ${L.max_simultaneas ?? "—"} ao mesmo tempo, intervalo ${L.intervalo_min ?? 0} min${L.bloqueado ? ' · <span class="ruim">bloqueado</span>' : ""}</dd>
+   <dt>Ramos</dt><dd>${a.ramos?.trabalho?.length ? a.ramos.trabalho.map((r) => `<code>${esc(r)}</code>`).join(", ") : '<span class="off">nenhum</span>'}</dd>
+   <dt>Entrega</dt><dd>${ramos}</dd>
+   <dt>Canais</dt><dd>${canais}</dd></dl>
+   ${a.avisos.length ? `<div class="av">${a.avisos.map((w) => esc(w.replace(/^D\d+: |^IAP: /, ""))).map((w) => w.split(";")[0]).join("<br>")}</div>` : ""}</article>`;
+}).join("");
+$("tres").innerHTML = ["execucao", "revisao", "auditoria"].map((f) => { const l = ag.filter((a) => a.funcao === f);
+  return `<div class="col"><h3>${FUN[f]}</h3><p>Recebe ${esc(l[0]?.tipos_funcao.join(", ") || "")}.</p><ul>${l.map((a) => `<li><b>${esc(a.apelido)}</b> ${a.especialidades.slice(0, 2).map(esc).join(", ")}</li>`).join("")}</ul></div>`; }).join("");
+if (D.validacao) {
+  const v = D.validacao;
+  $("valLead").textContent = `Referências usadas: D1 ${v.fixados.d1} (distribuidor), D2 ${v.fixados.d2_marco} ${v.fixados.d2} (contrato A1–A11 congelado), D4 ${v.fixados.d4} (acionamento de D4 a D8) com a fila ${v.fixados.d4_fila}. Os arquivos foram lidos de cópias temporárias, sem nenhuma alteração.`;
+  $("val").innerHTML = v.itens.map((i) => `<li><span class="s ${i.ok ? "okc" : "ruim"}">${i.ok ? "passa" : "falha"}</span> ${esc(i.id.replace(/^(\S+) /, "$1 · "))}</li>`).join("");
+} else $("val").innerHTML = "<li>validação não informada</li>";
+$("rodape").textContent = `Gerado de ${D.gerado_de} em ${D.agora.slice(0, 16).replace("T", " ")} UTC. Ordem de exemplo nos ramos: ORD-20261222-EXEMPLO1.`;
+const hoje = new Date(D.agora), loc = new Date(hoje.getTime() - 3 * 36e5);
+$("dia").value = String(((loc.getUTCDay() + 6) % 7) + 1); $("min").value = String(Math.round((loc.getUTCHours() * 60 + loc.getUTCMinutes()) / 15) * 15 % 1440);
+$("dia").addEventListener("change", desenhar); $("min").addEventListener("input", desenhar);
+desenhar();
+}
+</script>
+</body>
+</html>

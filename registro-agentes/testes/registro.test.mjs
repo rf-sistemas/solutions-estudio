@@ -20,9 +20,9 @@ const par = () => {
 };
 const ev = (a, acao, em, detalhe = "teste") => a.historico.push({ seq: a.historico.length + 1, em, acao, por: "Renato (teste)", ref: "teste", detalhe });
 
-test("R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos) validam, sozinhos e em conjunto", () => {
+test("R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos; 22/12: a IAP entra como sistema) validam, sozinhos e em conjunto", () => {
   const r = validarTudo(DIR);
-  assert.deepEqual(r.erros, []); assert.equal(r.agentes, 8);
+  assert.deepEqual(r.erros, []); assert.equal(r.agentes, 9);
 });
 
 test("R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main", () => {
@@ -71,16 +71,17 @@ test("R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na
 test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código", () => {
   const novo = ag("desenvolvedor-7"); Object.assign(novo, { id: "desenvolvedor-9", apelido: "D9", emissor_pts: "d9-hml" });
   novo.identidades = [{ ...novo.identidades[0], nome: "d9-rotina" }]; novo.alcance[0].escrita_ramos = ["claude/d9-*"]; delete novo.presenca_hml; semObservacao(novo); novo.alcance = [novo.alcance[0]]; // a leitura do HML era do D7
+  novo.operacao.ramos = { trabalho: ["claude/d9-*"], entrega: "claude/d9-{ordem}", repositorios_entrega: ["rf-sistemas/solutions-estudio"] };
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-9.json"), []);
   const base = [...agentes, copia(novo)];
   const k = par(), d = novo.identidades[0];
-  Object.assign(d, { estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-21T10:00:00Z", fonte: "registro-agentes (teste)" });
-  novo.alcance[0].prova = { ref: "prova de alcance RA-D9 (teste)", em: "2026-12-21T11:00:00Z" };
+  Object.assign(d, { estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-22T12:10:00Z", fonte: "registro-agentes (teste)" });
+  novo.alcance[0].prova = { ref: "prova de alcance RA-D9 (teste)", em: "2026-12-22T12:20:00Z" };
   Object.assign(novo, { situacao: "ativo" });
-  novo.canais = [{ id: "rotina-d9", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "teste", conferido_em: "2026-12-21T12:00:00Z" }, interruptor: "teste", repositorio: null, ref: null, chave: null, identidade: "d9-rotina" }];
+  novo.canais = [{ id: "rotina-d9", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "teste", conferido_em: "2026-12-22T12:30:00Z" }, interruptor: "teste", repositorio: null, ref: null, chave: null, identidade: "d9-rotina" }];
   novo.limites = { ...novo.limites, bloqueado: false, obs: "liberado (teste)" }; delete novo.limites.motivo;
-  ev(novo, "alcance", "2026-12-21T12:00:00Z"); ev(novo, "canal", "2026-12-21T12:00:00Z");
-  const pk = passkeyDeTeste(); pk.autorizar(novo, "ativacao", "2026-12-21T12:00:00Z"); // C-4: ativar exige passkey, não texto
+  ev(novo, "alcance", "2026-12-22T12:30:00Z"); ev(novo, "canal", "2026-12-22T12:30:00Z");
+  const pk = passkeyDeTeste(); pk.autorizar(novo, "ativacao", "2026-12-22T12:30:00Z"); // C-4: ativar exige passkey, não texto
   assert.deepEqual(R.validarAgente(novo, escopo, "desenvolvedor-9.json"), []);
   const atual = [...agentes, novo];
   assert.deepEqual(R.validarConjunto(atual), []); assert.deepEqual(R.compararComBase(base, atual, { passkey: pk.chave }), []);
@@ -92,9 +93,9 @@ test("F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, 
 
 test("F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce", () => {
   const a = ag("dev1-claude"), k = par(), i = a.identidades.findIndex((d) => d.estado === "ativa");
-  a.identidades[i] = { ...a.identidades[i], estado: "substituida", encerrada_em: "2026-12-22T09:00:00Z", motivo: "rotação programada (teste)" };
-  a.identidades.push({ nome: "dev1-rotina", estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-22T09:00:00Z", valida_ate: null, encerrada_em: null, motivo: null, fonte: "teste" });
-  const pk = passkeyDeTeste(); pk.autorizar(a, "rotacao_chave", "2026-12-22T09:00:00Z"); // identidade nova ativa = ampliação (C-4)
+  a.identidades[i] = { ...a.identidades[i], estado: "substituida", encerrada_em: "2026-12-22T12:30:00Z", motivo: "rotação programada (teste)" };
+  a.identidades.push({ nome: "dev1-rotina", estado: "ativa", assinatura_ed25519: k.assinatura_ed25519, cifra_x25519: k.cifra_x25519, impressao: R.impressao(k.assinatura_ed25519, k.cifra_x25519), criada_em: "2026-12-22T12:30:00Z", valida_ate: null, encerrada_em: null, motivo: null, fonte: "teste" });
+  const pk = passkeyDeTeste(); pk.autorizar(a, "rotacao_chave", "2026-12-22T12:30:00Z"); // identidade nova ativa = ampliação (C-4)
   assert.deepEqual(erros(a), []);
   assert.deepEqual(R.compararComBase(agentes, agentes.map((x) => (x.id === a.id ? a : x)), { passkey: pk.chave }), []);
 });
@@ -102,9 +103,9 @@ test("F2 rotação de chave: a antiga fica como substituida, a nova entra, o his
 test("F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro", () => {
   const a = semObservacao(ag("desenvolvedor-2"));
   a.situacao = "revogado"; a.limites.motivo = "revogado (teste)"; delete a.canais[0].irregularidade;
-  a.canais = a.canais.map((c) => ({ ...c, configurado: false, habilitado: { valor: false, fonte: "desligado na revogação (teste)", conferido_em: "2026-12-22T10:00:00Z" } }));
-  a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: "2026-12-22T10:00:00Z", motivo: "revogação (teste)" }));
-  ev(a, "revogacao", "2026-12-22T10:00:00Z");
+  a.canais = a.canais.map((c) => ({ ...c, configurado: false, habilitado: { valor: false, fonte: "desligado na revogação (teste)", conferido_em: "2026-12-22T12:30:00Z" } }));
+  a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: "2026-12-22T12:30:00Z", motivo: "revogação (teste)" }));
+  ev(a, "revogacao", "2026-12-22T12:30:00Z");
   assert.deepEqual(erros(a), []);
   const atual = agentes.map((x) => (x.id === a.id ? a : x));
   assert.deepEqual(R.compararComBase(agentes, atual), []);

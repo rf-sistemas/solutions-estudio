@@ -112,7 +112,7 @@ test("E2-12 habilitado exige configurado e identidade ativa; janela aberta não 
 test("E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)", () => {
   const a = semObservacao(ag("desenvolvedor-2")); delete a.canais[0].irregularidade; a.canais[0].habilitado = { valor: "desconhecido", fonte: "t", conferido_em: null };
   a.situacao = "revogado"; a.limites.motivo = "t"; a.identidades = a.identidades.map((d) => ({ ...d, estado: "revogada", encerrada_em: T, motivo: "t" }));
-  a.historico.push({ seq: a.historico.length + 1, em: T, acao: "revogacao", por: "t", ref: "t" });
+  a.historico.push({ seq: a.historico.length + 1, em: "2026-12-22T12:00:00Z", acao: "revogacao", por: "t", ref: "t" });
   a.canais[0].configurado = false; recusa(a, "agente revogado com canal que não está comprovadamente desligado");
   a.canais[0].habilitado = nao; assert.deepEqual(erros(a), []);
 });

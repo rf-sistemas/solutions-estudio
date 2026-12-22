@@ -2,7 +2,7 @@
 // Registro de Agentes — linha de comando (DEV102, D7). Só lê arquivos e o git; não chama rede, banco nem GitHub.
 //   node registro-agentes/registro.mjs validar [--base <ref git>] [--confianca <sha>]  cadastros, conjunto e cadeia desde a âncora; passkey e âncora
 //        vêm da raiz de confiança fixada FORA da árvore (P-1: --confianca, REGISTRO_CONFIANCA ou CONFIANCA_PADRAO)
-//   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao|acionamento|allowed_signers  imprime o formato que o Maestro já usa
+//   node registro-agentes/registro.mjs gerar politica|prazo|alcance|delegacao|acionamento|allowed_signers|especialidades|operacao [--agora ISO]  imprime o formato que o Maestro já usa
 //   node registro-agentes/registro.mjs comparar --estudio <clone> [--canal <clone do maestro-canal>] [--roteamento <arquivo roteamento.ts>]
 //        [--hml <leitura REGISTRO-HML/1>]  compara o que o registro gera com o que está hoje nas fontes (migração gradual: fase M1, só leitura)
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { execFileSync } from "node:child_process";
@@ -270,8 +270,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { escopo, agentes } = carregar(), alvo = process.argv[3];
     const jan = { valor: R.DESCONHECIDO, fonte: "janela da Central não informada (use o m1 com --janela)", conferido_em: null };
     const g = { politica: () => R.gerarPolitica(agentes), prazo: () => R.gerarPrazo(agentes, escopo), alcance: () => R.gerarAlcance(agentes), delegacao: () => R.gerarDelegacao(agentes, escopo),
-      acionamento: () => agentes.map((a) => R.avaliarAcionamento(a, jan)), allowed_signers: () => R.gerarAllowedSigners(agentes) }[alvo];
-    if (!g) { console.error("alvo: politica | prazo | alcance | delegacao | acionamento | allowed_signers"); process.exit(2); }
+      acionamento: () => agentes.map((a) => R.avaliarAcionamento(a, jan, arg("agora") ?? undefined)), allowed_signers: () => R.gerarAllowedSigners(agentes),
+      especialidades: () => R.gerarEspecialidades(agentes), operacao: () => R.gerarOperacao(agentes, arg("agora") ?? new Date().toISOString()) }[alvo];
+    if (!g) { console.error("alvo: politica | prazo | alcance | delegacao | acionamento | allowed_signers | especialidades | operacao  [--agora ISO]"); process.exit(2); }
     const v = validarTudo(); if (!v.ok) { console.error("registro inválido: nada gerado\n" + v.erros.join("\n")); process.exit(1); }
     const r = g(); console.log(typeof r === "string" ? r.trimEnd() : JSON.stringify(r, null, 1));
   } else if (cmd === "comparar") {

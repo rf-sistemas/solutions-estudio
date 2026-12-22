@@ -36,7 +36,9 @@
   "custo_brl_acionamento": 0,
   "orcamento_brl_24h": 0,
   "bloqueado": true,
-  "motivo": "D2/Maestro bloqueado até decisão do Renato"
+  "motivo": "D2/Maestro bloqueado até decisão do Renato",
+  "max_simultaneas": 1,
+  "intervalo_min": 10
  },
  "historico": [
   {
@@ -78,6 +80,22 @@
    "por": "D7 (DEV102 etapa 2, entrega 4)",
    "ref": "parecer D3 66a4c42 (C-1 a C-8); registro-agentes/MATRIZ-C1-C8.md",
    "detalhe": "C-3: datas regravadas uma vez (CORRECOES-HISTORICO.json); C-7: observado_hml"
+  },
+  {
+   "seq": 6,
+   "em": "2026-12-22T11:50:00Z",
+   "acao": "operacao",
+   "por": "D7 (evolução do Registro, 22/12/2026)",
+   "ref": "pedido da Joana/Renato de 22/12/2026 (registro-agentes/EVOLUCAO-OPERACAO.md)",
+   "detalhe": "bloco operacao: função, especialidades, horários, disponibilidade, impedimentos e ramos (só restringe; não concede nada)"
+  },
+  {
+   "seq": 7,
+   "em": "2026-12-22T11:50:00Z",
+   "acao": "limites",
+   "por": "D7 (evolução do Registro, 22/12/2026)",
+   "ref": "pedido da Joana/Renato de 22/12/2026 (registro-agentes/EVOLUCAO-OPERACAO.md)",
+   "detalhe": "limites de acionamento: max_simultaneas 1, intervalo_min 10 (novos; só restringem)"
   }
  ],
  "canais": [
@@ -146,5 +164,62 @@
    "desde": "2026-12-20T14:27:12Z",
    "decisao": "pendente: o Renato decide o emissor do D2 (ia-propria ou d2-hml)"
   }
- ]
+ ],
+ "operacao": {
+  "funcao": "execucao",
+  "especialidades": {
+   "principal": "ia",
+   "outras": [
+    "backend"
+   ],
+   "fonte": "proposta do D1 (protocolo/maestro/distribuicao/cenarios.mjs, 040253f), adotada pelo D7"
+  },
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7; confirmar com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "indisponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro (situacao suspenso) e central_politica bloqueado",
+   "motivo": "suspenso: D2/Maestro bloqueado até decisão do Renato"
+  },
+  "impedimentos": [
+   {
+    "id": "d2-suspenso",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-20T13:50:00Z",
+    "ate": null,
+    "motivo": "D2/Maestro bloqueado até decisão do Renato",
+    "ref": "central_politica (G1EB1T)"
+   }
+  ],
+  "ramos": {
+   "trabalho": [],
+   "entrega": null
+  }
+ }
 }

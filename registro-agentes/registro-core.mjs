@@ -27,7 +27,7 @@ export const CLASSES_REPO = ["execucao", "auditoria", "canal"];
 /** Quem grava em qual classe de repositório (C-5): auditor e revisor só onde auditam; executor e infraestrutura só onde executam. */
 export const ESCRITA_POR_PAPEL = { executor: ["execucao"], infraestrutura: ["execucao"], auditor: ["auditoria"], revisor: ["auditoria"], a_definir: [] };
 export const CAMPOS_DIVERGENCIA = ["politica", "prazo", "emissor"];
-export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato", "papel"];
+export const ACOES = ["cadastro", "ativacao", "suspensao", "reativacao", "revogacao", "rotacao_chave", "alcance", "limites", "canal", "ordens", "importacao", "formato", "papel", "operacao"];
 /** Presença observada numa fonte externa (HML): "desconhecido" = o registro NÃO TEM a informação; "ausente" = a fonte foi lida e a coisa NÃO ESTÁ lá. */
 export const PRESENCAS = ["presente", "ausente", DESCONHECIDO];
 export const PRESENCA_HML = ["emissor", "agente", "politica"];
@@ -100,11 +100,11 @@ export function e3(...vals) { return vals.includes(false) ? false : vals.include
 export function validarAgente(a, escopo, nomeArquivo) {
   const e = [], E = (m) => e.push(m);
   if (!ehObj(a)) return ["cadastro não é um objeto JSON"];
-  chavesPermitidas(a, ["versao", "id", "apelido", "papel", "situacao", "emissor_pts", "presenca_hml", "observado_hml", "divergencias", "identidades", "alcance", "alcance_negado", "alcance_irregular", "canais", "ordens", "limites", "historico"], a.id || "?", e);
+  chavesPermitidas(a, ["versao", "id", "apelido", "natureza", "papel", "situacao", "emissor_pts", "presenca_hml", "observado_hml", "divergencias", "identidades", "alcance", "alcance_negado", "alcance_irregular", "canais", "ordens", "limites", "historico", "operacao"], a.id || "?", e);
   if (a.versao !== VERSAO) E(`versao deve ser ${VERSAO}`);
   if (!RE_ID.test(a.id || "")) E("id inválido (a-z, 0-9 e hífen, 2 a 40)");
   if (nomeArquivo && nomeArquivo !== `${a.id}.json`) E(`o arquivo deve se chamar ${a.id}.json`);
-  if (typeof a.apelido !== "string" || !/^D\d{1,2}$/.test(a.apelido)) E("apelido deve ser D<n>");
+  if (typeof a.apelido !== "string" || !(a.natureza === "sistema" ? /^[A-Z][A-Z0-9]{1,7}$/.test(a.apelido) && !/^D\d/.test(a.apelido) : /^D\d{1,2}$/.test(a.apelido))) E(a.natureza === "sistema" ? "apelido de sistema deve ser sigla em maiúsculas que não comece com D<n> (ex.: IAP)" : "apelido deve ser D<n>");
   if (!PAPEIS.includes(a.papel)) E(`papel deve ser um de ${PAPEIS.join(", ")}`);
   if (!SITUACOES.includes(a.situacao)) E(`situacao deve ser uma de ${SITUACOES.join(", ")}`);
   if (a.emissor_pts !== null && !RE_ID.test(a.emissor_pts || "")) E("emissor_pts inválido (ou null)");
@@ -337,13 +337,14 @@ export function validarAgente(a, escopo, nomeArquivo) {
   const L = a.limites, D = escopo.limites_duros || {};
   if (!ehObj(L)) E("limites deve ser objeto");
   else {
-    chavesPermitidas(L, ["teto_24h", "max_janela", "custo_brl_acionamento", "orcamento_brl_24h", "bloqueado", "motivo", "obs", "prazo_sessao_min", "sem_recebida_min"], "limites", e);
+    chavesPermitidas(L, ["teto_24h", "max_janela", "custo_brl_acionamento", "orcamento_brl_24h", "bloqueado", "motivo", "obs", "prazo_sessao_min", "sem_recebida_min", "max_simultaneas", "intervalo_min"], "limites", e);
     const faixa = (k, obrig) => {
       if (L[k] === undefined && !obrig) return;
       const [lo, hi] = D[k] || [-Infinity, Infinity];
       if (!inteiro(L[k]) || L[k] < lo || L[k] > hi) E(`limites.${k} deve ser inteiro entre ${lo} e ${hi}`);
     };
-    faixa("teto_24h", true); faixa("max_janela", true); faixa("prazo_sessao_min", false); faixa("sem_recebida_min", false);
+    faixa("teto_24h", true); faixa("max_janela", true); faixa("prazo_sessao_min", false); faixa("sem_recebida_min", false); faixa("max_simultaneas", false); faixa("intervalo_min", false);
+    if (inteiro(L.max_simultaneas) && inteiro(L.max_janela) && L.max_simultaneas > L.max_janela) E("limites.max_simultaneas maior que max_janela");
     if (inteiro(L.max_janela) && inteiro(L.teto_24h) && L.max_janela > L.teto_24h) E("limites.max_janela maior que teto_24h");
     for (const k of ["custo_brl_acionamento", "orcamento_brl_24h"]) if (typeof L[k] !== "number" || !(L[k] >= 0)) E(`limites.${k} deve ser número ≥ 0`);
     if (typeof L.bloqueado !== "boolean") E("limites.bloqueado deve ser booleano");
@@ -375,6 +376,7 @@ export function validarAgente(a, escopo, nomeArquivo) {
     }
     for (const d of ids) if (d && d.estado === "revogada" && !a.historico.some((h) => h.acao === "revogacao" || h.acao === "rotacao_chave" || h.acao === "importacao")) E(`identidade ${d.nome} revogada sem registro no histórico`);
   }
+  e.push(...validarOperacao(a, escopo));
   return e;
 }
 
@@ -433,6 +435,9 @@ export function compararComBase(base, atual, ctx = {}) {
     exige(mudou("identidades"), ["rotacao_chave", "revogacao", "ativacao", "canal", "formato"], "identidades");
     exige(mudou("papel") || mudou("emissor_pts"), ["formato", "ativacao", "papel"], "papel/emissor");
     exige(b.situacao !== a.situacao, ["ativacao", "suspensao", "reativacao", "revogacao"], "situacao");
+    exige(mudou("operacao") || mudou("natureza"), ["operacao", "formato"], "operacao");
+    const fa = FUNCAO_DO_PAPEL[a.papel];
+    if (fa) for (const t of a.ordens?.tipos || []) if (!(b.ordens?.tipos || []).includes(t) && !TIPOS_DA_FUNCAO[fa].includes(t)) e.push(`${id}: tipo ${t} acrescentado fora da função ${fa} (separação execução × revisão × auditoria)`);
     if (b.situacao === "revogado" && a.situacao !== "revogado") e.push(`${id}: agente revogado não volta (cadastre um id novo)`);
     for (const db of b.identidades || []) {
       const da = (a.identidades || []).find((x) => x.nome === db.nome && x.impressao === db.impressao);
@@ -459,6 +464,8 @@ export function datasDe(a) {
   for (const x of [...(a.alcance || []), ...(a.alcance_negado || []), ...(a.alcance_irregular || [])]) if (x?.prova?.em) l.push(x.prova.em);
   if (a.observado_hml?.lido_em) l.push(a.observado_hml.lido_em);
   for (const d of a.divergencias || []) if (d?.desde) l.push(d.desde);
+  if (a.operacao?.disponibilidade?.desde) l.push(a.operacao.disponibilidade.desde);
+  for (const x of a.operacao?.impedimentos || []) if (x?.desde) l.push(x.desde);
   return l.filter((x) => typeof x === "string" && RE_ISO.test(x));
 }
 function corrigir(hist, id, correcoes) {
@@ -475,6 +482,18 @@ export function expansoes(b, a) {
   if (Lb.bloqueado === true && La.bloqueado === false) add("limites", "desbloqueio na JANELA/2");
   for (const k of ["teto_24h", "max_janela", "custo_brl_acionamento", "orcamento_brl_24h", "prazo_sessao_min", "sem_recebida_min"]) if (typeof La[k] === "number" && La[k] > (Lb[k] ?? -Infinity)) add("limites", `${k} ${Lb[k] ?? "—"} → ${La[k]}`);
   for (const t of a.ordens?.tipos || []) if (!(b.ordens?.tipos || []).includes(t)) add("ordens", `ordem ${t}`);
+  if (inteiro(Lb.intervalo_min) && (!inteiro(La.intervalo_min) || La.intervalo_min < Lb.intervalo_min)) add("limites", `intervalo_min ${Lb.intervalo_min} → ${La.intervalo_min ?? "—"}`);
+  // max_simultaneas e intervalo_min novos só restringem (ausente = sem limite próprio): ampliação é afrouxar o que já existia
+  if (inteiro(Lb.max_simultaneas) && (!inteiro(La.max_simultaneas) || La.max_simultaneas > Lb.max_simultaneas)) add("limites", `max_simultaneas ${Lb.max_simultaneas} → ${La.max_simultaneas ?? "—"}`);
+  // operacao só restringe; desfazer uma restrição é ampliação (horário maior, voltar a disponível, retirar impedimento)
+  if (b.operacao || a.operacao) {
+    const Hb = minutosCobertos(b.operacao?.horarios), Ha = minutosCobertos(a.operacao?.horarios); let novos = 0; for (const m of Ha) if (!Hb.has(m)) novos++;
+    if (novos) add("operacao", `horário ampliado em ${novos} min por semana`);
+    const exb = new Set((b.operacao?.horarios?.excecoes || []).map((x) => x.data)); for (const d of exb) if (!(a.operacao?.horarios?.excecoes || []).some((x) => x.data === d)) add("operacao", `exceção de ${d} retirada`);
+    if (b.operacao && b.operacao.disponibilidade?.estado !== "disponivel" && a.operacao?.disponibilidade?.estado === "disponivel") add("operacao", `disponibilidade ${b.operacao.disponibilidade?.estado} → disponivel`);
+    for (const x of b.operacao?.impedimentos || []) { const y = (a.operacao?.impedimentos || []).find((z) => z.id === x.id);
+      if (!y) add("operacao", `impedimento ${x.id} retirado`); else if ((x.ate === null && y.ate !== null) || (x.ate && y.ate && y.ate < x.ate) || !igualC(x.tipos_ordem, y.tipos_ordem) && y.tipos_ordem || !igualC(x.areas, y.areas) && y.areas) add("operacao", `impedimento ${x.id} reduzido`); }
+  }
   const gb = concessoes(b), ga = concessoes(a);
   for (const [n, set] of Object.entries(ga)) for (const t of set) if (!(gb[n] || new Set()).has(t)) add("alcance", `${n}: ${t}`, { identidade: n });
   for (const d of a.identidades || []) if (d?.estado === "ativa" && !(b.identidades || []).some((y) => y?.nome === d.nome && y.impressao === d.impressao && y.estado === "ativa"))
@@ -626,14 +645,15 @@ export function gerarDelegacao(agentes, escopo) {
 // ---------------- acionável: configurado × habilitado × janela aberta × bloqueio ----------------
 /** Para um agente e uma janela observada ({valor, fonte, conferido_em}: a janela está aberta E lista o agente), devolve, por canal,
  *  se a Central pode acioná-lo: true, false ou "desconhecido" (= não aciona), com os motivos. Não lê nada: só combina o que recebe. */
-export function avaliarAcionamento(a, janela) {
+export function avaliarAcionamento(a, janela, agora, ctx = {}) {
+  const op = agora === undefined ? null : avaliarOperacao(a, agora, ctx);
   const bloqueio = a.situacao === "ativo" && a.limites?.bloqueado === false;
   const jan = janela && [true, false, DESCONHECIDO].includes(janela.valor) ? janela.valor : DESCONHECIDO;
   const canais = (a.canais || []).map((c) => {
     // canal cuja autoridade está no HML (direto_ed25519): a chave precisa estar PRESENTE lá; ausente = false; sem informação = desconhecido
     const idc = c.modo === "direto_ed25519" ? (a.identidades || []).find((d) => d && d.nome === c.identidade && d.autoridade === "d3-chave-1" && !["substituida", "revogada"].includes(d.estado)) : null;
     const hml = c.modo !== "direto_ed25519" ? true : !idc ? false : { presente: true, ausente: false }[presenca(idc.no_hml)] ?? DESCONHECIDO;
-    const valor = e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml), motivos = [];
+    const valor = e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml, op ? op.valor : true), motivos = [...(op?.motivos || [])];
     if (hml === false) motivos.push(idc ? "chave ausente no HML" : "canal direto sem identidade d3-chave-1 viva");
     else if (hml !== true) motivos.push("presença da chave no HML desconhecida (registro sem a informação)");
     if (c.configurado !== true) motivos.push("canal não configurado");
@@ -660,4 +680,245 @@ export function gerarAllowedSigners(agentes) {
   for (const a of agentes) if (a.situacao === "ativo") for (const d of a.identidades || [])
     if (d.estado === "ativa" && d.finalidade === "commit" && d.assinatura_ed25519 && (d.autoridade ?? "registro") === "registro") l.push(`${a.apelido.toLowerCase()}.${d.nome}@maestro namespaces="git" ${sshEd25519(d.assinatura_ed25519)}`);
   return l.join("\n") + (l.length ? "\n" : "");
+}
+
+// ---------------- REGISTRO-AGENTES/2 + operacao (evolução de 22/12/2026, pedido da Joana/Renato) ----------------
+// operacao: o que o Maestro precisa para DISTRIBUIR (especialidades, horários, disponibilidade, impedimentos, ramos e função).
+// Regra de ouro: operacao só RESTRINGE. Nada aqui concede canal, tipo de ordem, alcance ou limite; quem concede continua sendo
+// situacao + papel + ordens + canais + limites + alcance (e a ampliação deles exige autorização verificável, C-4).
+export const NATUREZAS = ["desenvolvedor", "sistema"];
+export const FUNCOES = ["execucao", "revisao", "auditoria"];
+/** separação execução × revisão × auditoria: cada papel tem UMA função, e cada função recebe só o seu tipo de ordem (+ informar e parar) */
+export const FUNCAO_DO_PAPEL = { executor: "execucao", infraestrutura: "execucao", revisor: "revisao", auditor: "auditoria", a_definir: null };
+export const TIPOS_DA_FUNCAO = { execucao: ["executar", "informar", "parar"], revisao: ["revisar", "informar", "parar"], auditoria: ["auditar", "informar", "parar"] };
+export const DISPONIBILIDADES = ["disponivel", "indisponivel", DESCONHECIDO];
+export const TIPOS_IMPEDIMENTO = ["ausencia", "conflito_de_interesse", "dependencia", "bloqueio_tecnico", "decisao_pendente", "manutencao"];
+/** ramo de entrega exigido pelo distribuidor do D1 (protocolo/maestro/ciclo/entrega.mjs, regra E-6, 040253f) */
+export const RAMO_ENTREGA_D1 = "entrega/{ordem}";
+const RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/, RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
+const fusoOk = (f) => { try { new Intl.DateTimeFormat("pt-BR", { timeZone: f }); return typeof f === "string" && f.includes("/"); } catch { return false; } };
+const minutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+
+/** Regras do bloco operacao (O-1 a O-9). Devolve erros. Sem operacao: só erro se o escopo exigir. */
+export function validarOperacao(a, escopo) {
+  const e = [], E = (m) => e.push(m), O = a.operacao;
+  if (a.natureza !== undefined && !NATUREZAS.includes(a.natureza)) E(`natureza deve ser uma de ${NATUREZAS.join(", ")}`);
+  if (a.natureza === "sistema" && !(escopo.sistemas && a.id in escopo.sistemas)) E(`sistema ${a.id} fora de escopo.sistemas (só o escopo admite um sistema como agente)`);
+  if (O === undefined) { if (escopo.exigir_operacao === true) E("operacao obrigatória (escopo.exigir_operacao): especialidades, horários, disponibilidade, ramos e função"); return e; }
+  if (!ehObj(O)) return ["operacao deve ser objeto"];
+  chavesPermitidas(O, ["funcao", "especialidades", "horarios", "disponibilidade", "impedimentos", "ramos"], "operacao", e);
+  // O-1 função coerente com o papel (separação execução × revisão × auditoria)
+  const f = FUNCAO_DO_PAPEL[a.papel];
+  if (a.papel === "a_definir") { if (O.funcao !== null) E("operacao.funcao deve ser null enquanto o papel é a_definir"); }
+  else if (O.funcao !== f) E(`operacao.funcao deve ser ${f} para o papel ${a.papel} (separação execução × revisão × auditoria)`);
+  // O-2 tipos de ordem dentro da função: proposto/novo não recebe tipo de outra função (o legado de agente já ativo vira aviso)
+  if (f && ehObj(a.ordens)) {
+    const fora = [...(a.ordens.tipos || []), ...(a.ordens.previstos || [])].filter((t) => !TIPOS_DA_FUNCAO[f].includes(t));
+    if (fora.length && a.situacao === "proposto") E(`ordens fora da função ${f}: ${[...new Set(fora)].join(", ")} (separação execução × revisão × auditoria)`);
+    if ((a.ordens.previstos || []).some((t) => !TIPOS_DA_FUNCAO[f].includes(t))) E(`ordens.previstos fora da função ${f}`);
+  }
+  // O-3 especialidades do vocabulário do escopo
+  const voc = escopo.especialidades || {}, S = O.especialidades;
+  if (!ehObj(S)) E("operacao.especialidades deve ser objeto {principal, outras, fonte}");
+  else {
+    chavesPermitidas(S, ["principal", "outras", "fonte"], "operacao.especialidades", e);
+    if (!(S.principal in voc)) E(`especialidade principal "${S.principal}" fora de escopo.especialidades`);
+    if (!Array.isArray(S.outras)) E("especialidades.outras deve ser lista (vazia = nenhuma)");
+    else {
+      for (const x of S.outras) if (!(x in voc)) E(`especialidade "${x}" fora de escopo.especialidades`);
+      if (new Set(S.outras).size !== S.outras.length || S.outras.includes(S.principal)) E("especialidades repetidas (a principal não se repete em outras)");
+      if (S.outras.length > 5) E("no máximo 5 especialidades além da principal");
+    }
+    if (!String(S.fonte || "").trim()) E("especialidades.fonte obrigatória (de onde veio a lista)");
+  }
+  // O-4 horários configuráveis por agente (mesma semântica da janela individual do D4: dias ISO 1 = segunda; ate < de vira a meia-noite)
+  const H = O.horarios;
+  if (!ehObj(H)) E("operacao.horarios deve ser objeto {fuso, janelas, excecoes, fonte}");
+  else {
+    chavesPermitidas(H, ["fuso", "janelas", "excecoes", "fonte"], "operacao.horarios", e);
+    if (!fusoOk(H.fuso)) E(`horarios.fuso inválido "${H.fuso}" (IANA, ex.: America/Bahia)`);
+    if (!Array.isArray(H.janelas)) E("horarios.janelas deve ser lista (vazia = nunca disponível)");
+    else H.janelas.forEach((j, i) => {
+      const on = `horarios.janelas[${i}]`;
+      if (!ehObj(j)) return E(`${on}: não é objeto`);
+      chavesPermitidas(j, ["dias", "de", "ate"], on, e);
+      if (!Array.isArray(j.dias) || !j.dias.length || j.dias.some((d) => !inteiro(d) || d < 1 || d > 7) || new Set(j.dias).size !== j.dias.length) E(`${on}: dias deve listar 1 (segunda) a 7 (domingo), sem repetir`);
+      if (!RE_HORA.test(j.de || "") || !RE_HORA.test(j.ate || "")) E(`${on}: de e ate no formato HH:MM`);
+      else if (j.de === j.ate) E(`${on}: de = ate seria janela fechada (retire o dia em vez disso)`);
+    });
+    if (!Array.isArray(H.excecoes)) E("horarios.excecoes deve ser lista");
+    else H.excecoes.forEach((x, i) => { if (!ehObj(x) || !RE_DATA.test(x.data || "") || !String(x.motivo || "").trim()) E(`horarios.excecoes[${i}]: {data AAAA-MM-DD, motivo}`); else chavesPermitidas(x, ["data", "motivo"], `horarios.excecoes[${i}]`, e); });
+    if (!String(H.fonte || "").trim()) E("horarios.fonte obrigatória (quem definiu)");
+  }
+  // O-5 disponibilidade declarada (estado observável: valor + fonte + data)
+  const D = O.disponibilidade;
+  if (!ehObj(D)) E("operacao.disponibilidade deve ser objeto {estado, desde, motivo, fonte}");
+  else {
+    chavesPermitidas(D, ["estado", "desde", "motivo", "fonte"], "operacao.disponibilidade", e);
+    if (!DISPONIBILIDADES.includes(D.estado)) E(`disponibilidade.estado deve ser um de ${DISPONIBILIDADES.join(", ")}`);
+    if (!RE_ISO.test(D.desde || "")) E("disponibilidade.desde deve ser ISO UTC");
+    if (D.estado !== "disponivel" && !String(D.motivo || "").trim()) E("disponibilidade sem ser disponivel precisa de motivo");
+    if (!String(D.fonte || "").trim()) E("disponibilidade.fonte obrigatória");
+  }
+  // O-6 impedimentos: temporários ou não, cada um com motivo; podem valer só para alguns tipos de ordem ou áreas
+  if (!Array.isArray(O.impedimentos)) E("operacao.impedimentos deve ser lista (vazia = nenhum)");
+  else {
+    const vistos = new Set();
+    O.impedimentos.forEach((x, i) => {
+      const on = `impedimentos[${i}]`;
+      if (!ehObj(x)) return E(`${on}: não é objeto`);
+      chavesPermitidas(x, ["id", "tipo", "desde", "ate", "motivo", "tipos_ordem", "areas", "ref"], on, e);
+      if (!RE_ID.test(x.id || "") || vistos.has(x.id)) E(`${on}: id inválido ou repetido`); vistos.add(x.id);
+      if (!TIPOS_IMPEDIMENTO.includes(x.tipo)) E(`${on}: tipo deve ser um de ${TIPOS_IMPEDIMENTO.join(", ")}`);
+      if (!RE_ISO.test(x.desde || "")) E(`${on}: desde deve ser ISO UTC`);
+      if (x.ate !== null && !(RE_ISO.test(x.ate || "") && x.ate > x.desde)) E(`${on}: ate deve ser null (até decisão) ou ISO depois de desde`);
+      if (!String(x.motivo || "").trim()) E(`${on}: motivo obrigatório`);
+      if (x.tipos_ordem !== undefined && !(Array.isArray(x.tipos_ordem) && x.tipos_ordem.length && x.tipos_ordem.every((t) => (escopo.tipos_de_ordem || []).includes(t)))) E(`${on}: tipos_ordem deve listar tipos do escopo`);
+      if (x.areas !== undefined && !(Array.isArray(x.areas) && x.areas.length && x.areas.every((t) => t in voc))) E(`${on}: areas deve listar especialidades do escopo`);
+    });
+  }
+  // O-7 ramos: trabalho só o que o alcance JÁ dá (operacao não concede escrita); entrega compatível com o distribuidor do D1
+  const Rm = O.ramos;
+  if (!ehObj(Rm)) E("operacao.ramos deve ser objeto {trabalho, entrega, repositorios_entrega}");
+  else {
+    chavesPermitidas(Rm, ["trabalho", "entrega", "repositorios_entrega"], "operacao.ramos", e);
+    const escrita = (a.alcance || []).flatMap((x) => (x?.escrita_ramos || []).map((p) => [x.repositorio, p]));
+    if (!Array.isArray(Rm.trabalho)) E("ramos.trabalho deve ser lista");
+    else for (const p of Rm.trabalho) if (!escrita.some(([, q]) => q === p)) E(`ramos.trabalho "${p}" não está no alcance de escrita (operacao não concede escrita)`);
+    if (Rm.entrega !== null) {
+      if (typeof Rm.entrega !== "string" || (Rm.entrega.match(/\{ordem\}/g) || []).length !== 1 || !Rm.entrega.endsWith("{ordem}")) E("ramos.entrega deve terminar com {ordem} (uma vez) ou ser null");
+      else {
+        const pre = Rm.entrega.slice(0, -"{ordem}".length);
+        const doAgente = (Rm.trabalho || []).some((p) => p.endsWith("*") && pre.startsWith(p.slice(0, -1)));
+        if (Rm.entrega !== RAMO_ENTREGA_D1 && !doAgente) E(`ramos.entrega "${Rm.entrega}" não é o do D1 (${RAMO_ENTREGA_D1}) nem um ramo de trabalho do próprio agente`);
+      }
+      if (!Array.isArray(Rm.repositorios_entrega) || !Rm.repositorios_entrega.length) E("ramos.repositorios_entrega deve listar onde o agente entrega");
+      else for (const r of Rm.repositorios_entrega) {
+        const cfg = (escopo.repositorios || {})[r];
+        if (!cfg) E(`ramos.repositorios_entrega: ${r} fora do escopo`);
+        else if (!(ESCRITA_POR_PAPEL[a.papel] || []).includes(cfg.classe)) E(`ramos.repositorios_entrega: ${a.papel} não entrega em repositório de ${cfg.classe} (${r})`);
+        else if (typeof Rm.entrega === "string" && !(a.alcance || []).some((x) => x?.repositorio === r && (x.escrita_ramos || []).some((p) => casaRamo(p, Rm.entrega.replace("{ordem}", "ord-20261222-exemplo1")))))
+          E(`ramos.repositorios_entrega: ${r} fora do alcance do agente (sem escrita do ramo de entrega ${Rm.entrega})`);
+      }
+    } else if (Rm.repositorios_entrega !== undefined && !(Array.isArray(Rm.repositorios_entrega) && !Rm.repositorios_entrega.length)) E("ramos.entrega null não tem repositorios_entrega");
+  }
+  return e;
+}
+
+/** Avisos (não bloqueiam): legado de agente já ativo/suspenso com tipo de ordem fora da sua função, e ramo de entrega sem escrita no alcance. */
+export function avisosOperacao(a) {
+  const w = [], f = FUNCAO_DO_PAPEL[a.papel], O = a.operacao;
+  if (f && a.situacao !== "proposto") {
+    const fora = (a.ordens?.tipos || []).filter((t) => !TIPOS_DA_FUNCAO[f].includes(t));
+    if (fora.length) w.push(`${a.apelido}: tipos ${fora.join(", ")} fora da função ${f} (legado; o distribuidor do D1 já não usa; reduzir depende do Renato)`);
+  }
+  if (O?.ramos?.entrega) for (const r of O.ramos.repositorios_entrega || []) {
+    const c = compatibilidadeRamo(a, r, "ORD-20261222-EXEMPLO1");
+    if (!c.d1) w.push(`${a.apelido}: em ${r}, ${c.motivos_d1.join("; ")}`);
+  }
+  return w;
+}
+
+/** Minuto da semana (0..10079, segunda 00:00 = 0) de um instante no fuso dado. */
+function minutoDaSemana(t, fuso) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: fuso, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t).map((x) => [x.type, x.value]));
+  const dia = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1;
+  return { dia, minuto: (dia - 1) * 1440 + Number(p.hour) * 60 + Number(p.minute), data: `${p.year}-${p.month}-${p.day}` };
+}
+/** Conjunto de minutos da semana cobertos pelas janelas (ate < de atravessa a meia-noite, como no D4). */
+export function minutosCobertos(horarios) {
+  const s = new Set();
+  if (!horarios) { for (let m = 0; m < 10080; m++) s.add(m); return s; }   // sem o bloco = sem restrição de horário (como antes)
+  for (const j of horarios.janelas || []) {
+    const de = minutos(j.de), ate = minutos(j.ate);
+    for (const d of j.dias) { const b = (d - 1) * 1440, fim = ate > de ? ate : ate + 1440; for (let m = de; m < fim; m++) s.add((b + m) % 10080); }
+  }
+  return s;
+}
+/** Dentro do horário do agente em `agora`? (exceção do dia fecha o dia inteiro; sem operacao = sem restrição) */
+export function dentroDoHorario(a, agora) {
+  const H = a.operacao?.horarios; if (!H) return { dentro: true, motivo: "sem horário cadastrado (sem restrição)" };
+  const t = new Date(agora), x = minutoDaSemana(t, H.fuso);
+  const exc = (H.excecoes || []).find((y) => y.data === x.data);
+  if (exc) return { dentro: false, motivo: `exceção de ${x.data}: ${exc.motivo}` };
+  return minutosCobertos(H).has(x.minuto) ? { dentro: true, motivo: "dentro do horário" } : { dentro: false, motivo: `fora do horário (${H.fuso})` };
+}
+/** Impedimentos vigentes em `agora` (para um tipo de ordem e área, se informados). */
+export function impedimentosVigentes(a, agora, { tipo, area } = {}) {
+  const t = new Date(agora).toISOString();
+  return (a.operacao?.impedimentos || []).filter((x) => x.desde <= t && (x.ate === null || t < x.ate)
+    && (!x.tipos_ordem || !tipo || x.tipos_ordem.includes(tipo)) && (!x.areas || !area || x.areas.includes(area)));
+}
+/** O que a operação do agente permite em `agora`: true, false ou desconhecido, com motivos. Nunca concede: só restringe. */
+export function avaliarOperacao(a, agora, ctx = {}) {
+  if (!a.operacao) return { valor: true, motivos: [] };
+  const m = [], h = dentroDoHorario(a, agora), D = a.operacao.disponibilidade || {}, imp = impedimentosVigentes(a, agora, ctx);
+  if (!h.dentro) m.push(h.motivo);
+  if (D.estado === "indisponivel") m.push(`indisponível desde ${D.desde}: ${D.motivo}`);
+  else if (D.estado !== "disponivel") m.push("disponibilidade desconhecida");
+  for (const x of imp) m.push(`impedimento ${x.id} (${x.tipo}): ${x.motivo}`);
+  const valor = e3(h.dentro, D.estado === "disponivel" ? true : D.estado === "indisponivel" ? false : DESCONHECIDO, imp.length ? false : true);
+  return { valor, motivos: m };
+}
+/** Limites de acionamento além do teto de 24 h: simultâneas e intervalo mínimo. uso = { em24, vivas, ultimo_em } */
+export function conferirLimites(a, uso = {}, agora = new Date()) {
+  const L = a.limites || {}, m = [];
+  if (inteiro(L.teto_24h) && (uso.em24 ?? 0) >= L.teto_24h) m.push(`teto de ${L.teto_24h} acionamentos em 24 h atingido`);
+  if (inteiro(L.max_simultaneas) && (uso.vivas ?? 0) >= L.max_simultaneas) m.push(`${uso.vivas} ordem(ns) viva(s): máximo de ${L.max_simultaneas} simultânea(s)`);
+  if (inteiro(L.intervalo_min) && uso.ultimo_em && new Date(agora) - new Date(uso.ultimo_em) < L.intervalo_min * 6e4) m.push(`intervalo mínimo de ${L.intervalo_min} min desde o último acionamento`);
+  return { ok: !m.length, motivos: m };
+}
+/** Ramo que o agente usa para entregar a ordem num repositório, e se ele passa no E-6 do D1 (040253f) e na regra do D4 (467dbe4). */
+export function compatibilidadeRamo(a, repo, ordem) {
+  const cod = String(ordem).toLowerCase(), Rm = a.operacao?.ramos || {}, ramo = Rm.entrega ? Rm.entrega.replace("{ordem}", cod) : null;
+  const escrita = (a.alcance || []).filter((x) => x?.repositorio === repo).flatMap((x) => x.escrita_ramos || []);
+  const noAlcance = !!ramo && escrita.some((p) => casaRamo(p, ramo));
+  const motivos_d1 = [], motivos_d4 = [];
+  if (!ramo) motivos_d1.push("sem ramo de entrega (função sem entrega de código)");
+  else {
+    if (ramo !== "entrega/" + cod) motivos_d1.push(`E-6 do D1 exige entrega/${cod}, o agente declara ${ramo}`);
+    if (!escrita.some((p) => casaRamo(p, "entrega/" + cod))) motivos_d1.push(`entrega/${cod} fora do alcance de escrita em ${repo} (incluir entrega/ord-* é ampliação: exige autorização do Renato)`);
+  }
+  if (!ramo) motivos_d4.push("sem ramo de entrega");
+  else { if (!noAlcance) motivos_d4.push("ramo fora do alcance do agente"); if (!ramo.endsWith(cod)) motivos_d4.push("ramo não termina com o código da ordem"); }
+  return { agente: a.id, repo, ordem, ramo, d1: !motivos_d1.length, d4: !motivos_d4.length, motivos_d1, motivos_d4 };
+}
+/** Separação na cadeia de uma entrega: executor, revisor e auditor distintos, cada um na sua função, sem identidade em comum. */
+export function conferirSeparacao(cadeia, agentes) {
+  const por = new Map(agentes.map((a) => [a.id, a])), m = [], quem = Object.entries(cadeia).filter(([, id]) => id);
+  for (const [f, id] of quem) {
+    const a = por.get(id); if (!a) { m.push(`${id} não está no Registro`); continue; }
+    if (FUNCAO_DO_PAPEL[a.papel] !== f) m.push(`${a.apelido} (${a.papel}) não faz ${f}`);
+  }
+  const ids = quem.map(([, id]) => id);
+  if (new Set(ids).size !== ids.length) m.push("o mesmo agente em duas funções da cadeia");
+  const imp = (id) => new Set((por.get(id)?.identidades || []).filter((d) => d?.impressao && !["substituida", "revogada"].includes(d.estado)).map((d) => d.impressao));
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) for (const x of imp(ids[i])) if (imp(ids[j]).has(x)) m.push(`${ids[i]} e ${ids[j]} usam a mesma identidade (${x.slice(0, 8)}…)`);
+  return { ok: !m.length, motivos: m };
+}
+/** rt.especialidades no formato do distribuidor do D1 ({ id: { areas: [principal, ...outras] } }) — substitui a proposta de cenarios.mjs. */
+export function gerarEspecialidades(agentes) {
+  const o = {};
+  for (const a of agentes) if (a.operacao?.especialidades && a.situacao !== "revogado") o[a.id] = { areas: [a.operacao.especialidades.principal, ...a.operacao.especialidades.outras] };
+  return o;
+}
+/** Janela individual no formato do D4 (perfilDe: { dias, de, ate }): só quando há UMA janela; senão null com o motivo. */
+export function janelaD4(a) {
+  const H = a.operacao?.horarios;
+  if (!H) return { janela: undefined, motivo: "sem horário: o D4 trata como fechada" };
+  if (H.fuso !== "America/Bahia") return { janela: null, motivo: `o perfil do D4 usa America/Bahia; o agente usa ${H.fuso}` };
+  if (H.janelas.length !== 1) return { janela: null, motivo: `${H.janelas.length} janelas: o perfil do D4 tem uma só` };
+  const j = H.janelas[0]; return { janela: { dias: [...j.dias].sort(), de: j.de, ate: j.ate }, motivo: "ok" };
+}
+/** Perfil operacional de todos (para a Joana, a prévia e o distribuidor): o que cada um faz, quando, por onde e por que não. */
+export function gerarOperacao(agentes, agora) {
+  return agentes.map((a) => {
+    const ac = avaliarAcionamento(a, { valor: true }, agora);
+    return { id: a.id, apelido: a.apelido, natureza: a.natureza || "desenvolvedor", papel: a.papel, funcao: a.operacao?.funcao ?? null, situacao: a.situacao,
+      especialidades: a.operacao?.especialidades ? [a.operacao.especialidades.principal, ...a.operacao.especialidades.outras] : [],
+      horarios: a.operacao?.horarios ?? null, disponibilidade: a.operacao?.disponibilidade ?? null, impedimentos: a.operacao?.impedimentos ?? [],
+      tipos: a.ordens?.tipos || [], previstos: a.ordens?.previstos || [], limites: a.limites, ramos: a.operacao?.ramos ?? null,
+      canais: (a.canais || []).map((c) => ({ id: c.id, modo: c.modo, configurado: c.configurado, habilitado: c.habilitado?.valor, irregularidade: c.irregularidade || null })),
+      acionavel_com_janela_aberta: ac.acionavel, motivos: [...new Set((ac.canais || []).flatMap((c) => c.motivos).concat(ac.motivos || []))], avisos: avisosOperacao(a) };
+  });
 }

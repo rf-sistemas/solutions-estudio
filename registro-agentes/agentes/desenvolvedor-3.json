@@ -97,7 +97,9 @@
   "bloqueado": true,
   "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização",
   "prazo_sessao_min": 45,
-  "sem_recebida_min": 25
+  "sem_recebida_min": 25,
+  "max_simultaneas": 1,
+  "intervalo_min": 0
  },
  "historico": [
   {
@@ -192,6 +194,22 @@
    "por": "D7 (DEV102, entrega 5)",
    "ref": "parecer D5 8d95dc0 P-5; nota 385 (14:38:10Z, restauração autorizada pelo Renato) e nota 389 (14:57:46Z, 'Não renovar nem desbloquear'); evidencias/hml-20261220T1708Z.json",
    "detalhe": "D-1 encerrada: o HML voltou a max_janela 6, bloqueado true, teto_24h 6, custos 0 (igual ao declarado); observado_hml atualizado pela leitura de 17:08:51Z; nada foi alterado no HML"
+  },
+  {
+   "seq": 12,
+   "em": "2026-12-22T11:50:00Z",
+   "acao": "operacao",
+   "por": "D7 (evolução do Registro, 22/12/2026)",
+   "ref": "pedido da Joana/Renato de 22/12/2026 (registro-agentes/EVOLUCAO-OPERACAO.md)",
+   "detalhe": "bloco operacao: função, especialidades, horários, disponibilidade, impedimentos e ramos (só restringe; não concede nada)"
+  },
+  {
+   "seq": 13,
+   "em": "2026-12-22T11:50:00Z",
+   "acao": "limites",
+   "por": "D7 (evolução do Registro, 22/12/2026)",
+   "ref": "pedido da Joana/Renato de 22/12/2026 (registro-agentes/EVOLUCAO-OPERACAO.md)",
+   "detalhe": "limites de acionamento: max_simultaneas 1, intervalo_min 0 (novos; só restringem)"
   }
  ],
  "canais": [
@@ -283,5 +301,55 @@
    },
    "tratamento": "sessões do D3 passam a gravar em claude/d3-* (exclusivo); claude/project-thread-* é de qualquer sessão da conta"
   }
- ]
+ ],
+ "operacao": {
+  "funcao": "auditoria",
+  "especialidades": {
+   "principal": "auditoria",
+   "outras": [],
+   "fonte": "proposta do D1 (protocolo/maestro/distribuicao/cenarios.mjs, 040253f), adotada pelo D7"
+  },
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "de": "00:00",
+     "ate": "23:59"
+    }
+   ],
+   "excecoes": [],
+   "fonte": "rotina do D3; configurável"
+  },
+  "disponibilidade": {
+   "estado": "indisponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro (limites.bloqueado) e central_politica",
+   "motivo": "canal antigo do D3 bloqueado: só pelo canal segregado, depois da autorização"
+  },
+  "impedimentos": [
+   {
+    "id": "d3-canal-antigo",
+    "tipo": "bloqueio_tecnico",
+    "desde": "2026-12-20T13:50:00Z",
+    "ate": null,
+    "motivo": "canal antigo do D3 bloqueado na JANELA/2",
+    "ref": "central_politica"
+   }
+  ],
+  "ramos": {
+   "trabalho": [
+    "claude/d3-rotina-*"
+   ],
+   "entrega": null
+  }
+ }
 }

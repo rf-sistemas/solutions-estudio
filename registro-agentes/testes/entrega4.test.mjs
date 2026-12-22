@@ -45,7 +45,9 @@ test("E4-02 (C-2) leitura do HML /2: prazo, cobertura do pts_hml.agentes (regist
   const r = comparar({ hml: HML2 }, DIR), hml = r.itens.filter((x) => x.fonte.startsWith("hml."));
   assert.deepEqual(hml.filter((x) => !["igual", "divergencia_registrada"].includes(x.situacao)).map((x) => x.fonte), []);
   assert.equal(r.itens.find((x) => x.fonte === "hml.central_prazo_agente").situacao, "igual");
-  assert.deepEqual(Object.keys(escopo.agentes_hml_excluidos).filter((k) => !k.startsWith("_")).sort(), ["exec-teste", "fantasma-teste", "ia-propria", "lento-teste", "motor-solutions", "rev-teste", "revisor-auto"]);
+  assert.deepEqual(Object.keys(escopo.agentes_hml_excluidos).filter((k) => !k.startsWith("_")).sort(), ["exec-teste", "fantasma-teste", "lento-teste", "motor-solutions", "rev-teste", "revisor-auto"]);
+  // 22/12: a IA própria saiu da lista de excluídos e entrou como cadastro (natureza sistema, proposta)
+  assert.equal(r.itens.find((x) => x.fonte === "hml.agentes.ia-propria")?.situacao ?? "coberto", "coberto");
 });
 test("E4-03 (C-2) cadastro do HML fora do registro sem motivo, e observação desatualizada, são divergências", () => {
   const h = JSON.parse(fs.readFileSync(HML2, "utf8")); h.agentes.push({ id: "agente-novo", emissor: "x", modo: "manual", ativo: true, tem_endpoint: false });
