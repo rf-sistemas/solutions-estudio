@@ -1,0 +1,11 @@
+OK  E-01 lista idêntica à v22 no ar (44, mesmas descrições e parâmetros) 
+OK  E-02 sem marca: continua regra em mcp_propostas, sem tocar a memória 
+OK  E-03 [memória]: proposta de memória pendente, global/regra, com o login 
+OK  E-04 [memória] NÃO grava em mcp_propostas 
+OK  E-05 [memória:decisao] com projeto sol → projeto:sol 
+OK  E-06 [memória:lote] → transferir (lote pendente) 
+OK  E-07 marca desconhecida: erro claro, nada registrado 
+OK  E-08 visao_geral ensina a convenção (como_propor) e mantém a leitura 
+OK  E-09 rastreabilidade: cada chamada no mcp_log com os argumentos 
+OK  E-10 login de outro papel: recusado, nada registrado nem consultado 
+OK  E-11 limite do banco (30/hora) chega como erro, sem gravação paralela 
