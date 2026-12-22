@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: TM-01 mostra o que espera o Renato (com quem propôs) e o que está valendo; texto proposto não vira HTML
+ok 1 - TM-01 mostra o que espera o Renato (com quem propôs) e o que está valendo; texto proposto não vira HTML
+  ---
+  duration_ms: 808.641028
+  type: 'test'
+  ...
+# Subtest: TM-02 aprovar manda a decisão de UM item e o item passa para 'Valendo agora'
+ok 2 - TM-02 aprovar manda a decisão de UM item e o item passa para 'Valendo agora'
+  ---
+  duration_ms: 231.226273
+  type: 'test'
+  ...
+# Subtest: TM-03 revogar também é item a item e fica registrado
+ok 3 - TM-03 revogar também é item a item e fica registrado
+  ---
+  duration_ms: 191.481549
+  type: 'test'
+  ...
+# Subtest: TM-04 o lote vai inteiro para 'transferir' e o aviso diz quantos ficaram pendentes e quantas linhas ficaram fora
+ok 4 - TM-04 o lote vai inteiro para 'transferir' e o aviso diz quantos ficaram pendentes e quantas linhas ficaram fora
+  ---
+  duration_ms: 229.615403
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1903.343867

@@ -31,7 +31,7 @@ const hr = (s) => new Date(Date.now() - s * 1000).toISOString();
 test("J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido", async () => {
   const p = await abrir();
   const r = await p.evaluate(() => ({ v: EstudioConversa.VERSAO, ativo: document.body.classList.contains("ec-ativo"), cartoes: document.querySelectorAll(".ec-cartao").length, hoje: EstudioDia.VERSAO, versao: SISTEMA.versao }));
-  assert.deepEqual(r, { v: "1.0.2", ativo: true, cartoes: 0, hoje: "2.3.0", versao: 18 });
+  assert.deepEqual(r, { v: "1.0.2", ativo: true, cartoes: 0, hoje: "2.4.0", versao: 18 });   // D1 v1.6: Central Hoje 2.4.0 (recebimento pela Joana integral)
   assert.deepEqual(p.erros, []); assert.deepEqual(p.fora, []);
   await p.context().close();
 });
