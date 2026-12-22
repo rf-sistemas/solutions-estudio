@@ -28,7 +28,7 @@ Módulo do D6. Ramo `claude/d6-interpretacao-imagens`, a partir de `42b8116`. De
 | Menu ao lado contado como coluna | o que continua fora da tabela, em outro passo ou depois de uma divisa, não é coluna |
 | Valores alinhados à direita | as colunas saem dos valores e cada título é ligado a uma só |
 | Um círculo virava várias marcas | pedaços do traço e da borda do campo são juntados: uma marca, um lugar |
-| Nome dos botões | leitura com tinta clara e escura, e vocabulário maior; nome incerto é perguntado |
+| Nome dos botões | o elemento é reconhecido como botão (fundo pintado ou texto centrado) e chamado pelo nome; nome fora do vocabulário vale se cinco leituras em tamanhos diferentes derem o mesmo, senão é perguntado |
 | Opções falsas de bordas e divisórias | restos de borda não são oferecidos; borda colorida, etiqueta de situação e menu escuro não são marcas |
 | Imagem de 12 MP | acima de 4,2 MP o trabalho é feito numa cópia menor, com a letra ainda legível; o resultado volta em pontos da original |
 | Afirmação arriscada | códigos com sinais que se confundem (0/O, 7/T, 8/B) e imagem com letra menor que 5,2 pontos passam a perguntar |
