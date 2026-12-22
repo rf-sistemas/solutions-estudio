@@ -177,7 +177,7 @@
     if (e.target.closest("audio")) return;
     const li = e.target.closest("[data-n]"); if (li) ir(+li.dataset.n);
   });
-  const ROT = { caneta: "Traço", seta: "Seta", retangulo: "Retângulo", circulo: "Círculo", texto: "Texto" };
+  const ROT = { caneta: "Traço", seta: "Seta", retangulo: "Retângulo", circulo: "Círculo", texto: "Texto", destacador: "Destacador" };
   function painel() {
     const v = visorAtivo(), obs = obsDe(v), pode = r().pode(T.eu, "comentar");
     if (st.foco > obs.length) st.foco = obs.length;

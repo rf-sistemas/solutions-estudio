@@ -15,7 +15,7 @@
 
   const VERSAO_FORMATO = "sol.aprovacao-visual/1";
   const PUBLICACAO_LIGADA = false;
-  const TIPOS = ["caneta", "seta", "retangulo", "circulo", "texto"];
+  const TIPOS = ["caneta", "seta", "retangulo", "circulo", "texto", "destacador"];   // destacador: faixa transparente (SOL20-BOTAO-01)
   const ESPESSURA_MIN = 1, ESPESSURA_MAX = 48;
   const ANOTACAO_MAX_TEXTO = 2000;
   const AUDIO_DATAURL = /^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+-]+=[a-z0-9.+-]+)*;base64,[A-Za-z0-9+/]*={0,2}$/i;
@@ -62,11 +62,12 @@
       const [x, y] = f.pontos[0], tam = f.tamanho || 24;
       return { x0: x, y0: y - tam, x1: x + Math.max(1, (f.texto || "").length) * tam * 0.6, y1: y + tam * 0.3 };
     }
-    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    const g = f.tipo === "destacador" ? (f.espessura || 1) / 2 : 0;   // a faixa vale pela altura inteira, não só pelo eixo
+    return { x0: Math.min(...xs), y0: Math.min(...ys) - g, x1: Math.max(...xs), y1: Math.max(...ys) + g };
   }
   function tocaForma(f, x, y, raio) {
     const tol = raio + (f.espessura || 1) / 2;
-    if (f.tipo === "caneta" || f.tipo === "seta") {
+    if (f.tipo === "caneta" || f.tipo === "seta" || f.tipo === "destacador") {
       const p = f.pontos;
       if (p.length === 1) return Math.hypot(x - p[0][0], y - p[0][1]) <= tol;
       for (let i = 1; i < p.length; i++) if (distSeg(x, y, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]) <= tol) return true;
@@ -110,6 +111,9 @@
       ctx.lineTo(b[0] - cab * Math.cos(ang - 0.45), b[1] - cab * Math.sin(ang - 0.45));
       ctx.lineTo(b[0] - cab * Math.cos(ang + 0.45), b[1] - cab * Math.sin(ang + 0.45));
       ctx.closePath(); ctx.fill();
+    } else if (f.tipo === "destacador") {   // transparente e por multiplicação: o texto de baixo continua legível
+      ctx.globalAlpha *= 0.4; ctx.globalCompositeOperation = "multiply"; ctx.lineCap = "butt";
+      ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.stroke();
     } else if (f.tipo === "retangulo") {
       const c = caixa(f); ctx.strokeRect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0);
     } else if (f.tipo === "circulo") {
@@ -136,6 +140,7 @@
     s.envios = s.envios || [];
     s.mensagens = s.mensagens || [];      // conversa: texto, imagem marcada (envio) e/ou áudio
     s.anotacoes = s.anotacoes || [];      // etapa 7: comentário e/ou áudio presos a UMA marcação (revisões antigas abrem sem)
+    s.esclarecimentos = s.esclarecimentos || [];   // SOL20-BOTAO-01: respostas da pessoa às dúvidas de leitura (revisões antigas abrem sem)
     s.registro = s.registro || [];
     s.propostas = s.propostas || [];        // ids das propostas, da mais antiga para a mais nova
     s.estado = s.estado || "em_revisao";
@@ -219,6 +224,7 @@
     }
     function aplicar(vid, cmd, sentido) { // sentido 1 = fazer, -1 = desfazer
       const L = marcas(vid);
+      if (cmd.op === "ajuste") { const para = sentido === 1 ? cmd.depois : cmd.antes, i = L.findIndex((x) => x.id === cmd.formas[0].id); if (i >= 0) L[i] = { ...L[i], pontos: copia(para) }; return; }
       const add = (fs) => fs.forEach((f) => { if (!L.some((x) => x.id === f.id)) L.push(f); });
       const del = (fs) => fs.forEach((f) => { const i = L.findIndex((x) => x.id === f.id); if (i >= 0) L.splice(i, 1); });
       if ((cmd.op === "add") === (sentido === 1)) add(cmd.formas); else del(cmd.formas);
@@ -234,6 +240,28 @@
       registrar(u, "marcou", { versao: vid, id: f.id, tipo: f.tipo, cor: f.cor, espessura: f.espessura });
       limparOrfas(u, vid);
       return f;
+    }
+    // Ajuste fino (SOL20-BOTAO-01): muda os pontos de UMA marcação sem trocar o id (anotações e número ficam). juntar: toques seguidos viram um só passo de desfazer.
+    function ajustar(u, vid, id, pontos, { juntar = false } = {}) {
+      exigir(u, "marcar"); exigirVersao(vid);
+      const f = marcas(vid).find((x) => x.id === id); if (!f) throw new Recusa(404, "marcação inexistente nesta versão: " + id);
+      const novo = copia(pontos); validarForma({ ...f, pontos: novo });
+      const D = pilha(vid).desfazer, ult = D[D.length - 1], antes = copia(f.pontos);
+      if (juntar && ult && ult.op === "ajuste" && ult.por === u && ult.formas[0].id === id) { ult.depois = copia(novo); aplicar(vid, ult, 1); }
+      else { const cmd = { op: "ajuste", formas: [copia(f)], antes, depois: copia(novo), por: u }; aplicar(vid, cmd, 1); D.push(cmd); }
+      pilha(vid).refazer = [];
+      registrar(u, "ajustou", { versao: vid, id, tipo: f.tipo, de: antes, para: copia(novo) });
+      limparOrfas(u, vid);
+      return marcas(vid).find((x) => x.id === id);
+    }
+    // Esclarecimento: a resposta fica com autoria no registro; a chave leva a posição das marcas, então mexer nelas faz a pergunta voltar.
+    function esclarecer(u, vid, { chave, tipo, pergunta, resposta, rotulo } = {}) {
+      exigir(u, "comentar"); exigirVersao(vid);
+      if (![chave, pergunta, resposta].every((t) => typeof t === "string" && t.trim())) throw new Recusa(400, "esclarecimento sem pergunta ou resposta");
+      const e = { id: novoId("Q"), versao: vid, chave, tipo: tipo || null, pergunta, resposta, rotulo: rotulo || resposta, por: u, em: agora() };
+      s.esclarecimentos = s.esclarecimentos.filter((x) => !(x.versao === vid && x.chave === chave)); s.esclarecimentos.push(e);
+      registrar(u, "esclareceu", { id: e.id, versao: vid, tipo: e.tipo, pergunta, resposta, rotulo: e.rotulo });
+      return e;
     }
     function apagar(u, vid, ids) {
       exigir(u, "marcar"); exigirVersao(vid);
@@ -385,6 +413,7 @@
         marcacoes: copia(s.marcacoes), comentarios: copia(s.comentarios), decisoes: copia(s.decisoes),
         envios: s.envios.map((e) => ({ ...e, imagem: comImagens ? e.imagem : `ref:${e.id}` })),
         mensagens: s.mensagens.map((m) => ({ ...m, audio: m.audio ? { ...m.audio, dados: comImagens ? m.audio.dados : `ref:${m.id}` } : null })),
+        esclarecimentos: copia(s.esclarecimentos),
         anotacoes: s.anotacoes.filter(anotacaoViva).map((n) => ({ ...n, audio: n.audio ? { ...n.audio, dados: comImagens ? n.audio.dados : `ref:${n.id}` } : null })),
         registro: copia(s.registro), cadeia: conferirCadeia(), publicacao_autorizada: false, gerado_em: agora(),
       };
@@ -398,7 +427,7 @@
       podeDesfazer: (vid) => pilha(vid).desfazer.length > 0, podeRefazer: (vid) => pilha(vid).refazer.length > 0,
       pode: (u, acao) => !!s.participantes[u] && (PODE[acao] || []).includes(s.participantes[u]),
       temAnterior: () => s.propostas.indexOf(s.proposta) > 0, temSeguinte: () => { const i = s.propostas.indexOf(s.proposta); return i >= 0 && i < s.propostas.length - 1; },
-      importarVersao, voltarVersaoAnterior, avancarVersao, marcar, apagar, apagarNoPonto, limpar, desfazer, refazer,
+      importarVersao, voltarVersaoAnterior, avancarVersao, marcar, ajustar, esclarecer, apagar, apagarNoPonto, limpar, desfazer, refazer,
       comentar, enviarMensagem, anotarMarcacao, observacoes, decidir, publicar, registrarEnvio, pacoteIntegracao, conferirCadeia, avancarRelogio,
       exportar: () => copia(s),
     };

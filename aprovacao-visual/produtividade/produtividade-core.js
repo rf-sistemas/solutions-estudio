@@ -123,7 +123,7 @@
 
   // ---------- 9. relatório visual consolidado ----------
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const ROT_TIPO = { caneta: "Traço", seta: "Seta", retangulo: "Retângulo", circulo: "Círculo", texto: "Texto" };
+  const ROT_TIPO = { caneta: "Traço", seta: "Seta", retangulo: "Retângulo", circulo: "Círculo", texto: "Texto", destacador: "Destacador" };
   const ROT_EST = { em_revisao: "Em revisão", aprovada: "Aprovada (visual)", ajustes_solicitados: "Ajustes solicitados", rejeitada: "Rejeitada" };
   const ROT_DEC = { aprovar: "Aprovada", solicitar_ajustes: "Ajustes solicitados", rejeitar: "Rejeitada" };
   const imgOk = (d) => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(d || ""));

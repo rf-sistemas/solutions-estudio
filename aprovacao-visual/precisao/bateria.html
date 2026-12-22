@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bateria de testes · Leitura das marcações (D6)</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Inter,Arial,sans-serif;background:#eef2f8;color:#0f1b33}header{background:linear-gradient(90deg,#061433,#0a2a6b 55%,#0d4bd1);color:#fff;padding:18px 24px}h1{font-size:20px;margin:0}header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{padding:16px 24px;max-width:1500px;margin:auto}#res{font-weight:700;font-size:16px;margin:4px 0 14px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px}.c{background:#fff;border-radius:14px;padding:12px;border:1px solid #dbe3f2;min-width:0}.c.ruim{border:2px solid #c62828}
+.c canvas{width:100%;height:auto;border:1px solid #dbe3f2;border-radius:8px;display:block}.c h2{font-size:14.5px;margin:0 0 8px;line-height:1.35}.c p{font-size:13px;line-height:1.45;margin:8px 0 0;overflow-wrap:anywhere}.s{font-size:11.5px;font-weight:700;border-radius:8px;padding:3px 8px;background:#e2f7ec;color:#11894b;white-space:nowrap}.ruim .s{background:#fde4e4;color:#c62828}.q{color:#b26b00;font-weight:600}</style></head>
+<body><header><h1>Bateria de testes: leitura das marcações</h1><p>Telas, nomes e valores fictícios. Cada cena roda com a marcação na camada e já desenhada no print.</p></header><main><div id="res">Rodando…</div><div class="gr" id="gr"></div></main>
+<script src="../prototipo/aprovacao-core.js"></script><script src="leitura-core.js"></script><script src="cenas.js"></script><script src="bateria.js"></script>
+<script>
+(async () => {
+  const B = BateriaPrecisao, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), todos = [], so = new URLSearchParams(location.search).get("so");
+  for (const c of B.CENAS.filter((k) => !so || so.split(",").includes(k.id))) {
+    for (const r of B.rodarCena(c)) {
+      todos.push(r); const d = document.createElement("div"); d.className = "c" + (r.ok ? "" : " ruim");
+      const g = r.cv.getContext("2d"); if (r.modo === "camada") r.d.formas.forEach((f) => AprovacaoCore.desenharForma(g, f));
+      g.setLineDash([8, 5]); g.lineWidth = Math.max(2, c.w / 600);
+      for (const i of r.l.itens) { const cf = r.l.conflitos.find((k) => k.numeros.includes(i.n)); g.strokeStyle = cf ? "#b26b00" : "#0d4bd1"; for (const q of cf ? cf.opcoes.filter((o) => o.caixa && o.id !== "entre").map((o) => o.caixa) : i.alvos.map((a) => a.caixa)) g.strokeRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); }
+      d.innerHTML = `<h2>${esc(r.id)} · ${esc(r.nome)} <span class="s">${r.modo === "camada" ? "na camada" : "no print"} · ${r.ok ? "passou" : "FALHOU"}</span></h2>`; d.append(r.cv);
+      d.insertAdjacentHTML("beforeend", (r.l.conflitos.map((k) => `<p class="q">Pergunta: ${esc(k.pergunta)}</p>`).join("") || `<p>${r.l.itens.length ? r.l.itens.filter((i) => !i.ligado_a).map((i) => esc(`${i.n}. ${i.rotulo}: ${i.alvos.map((a) => a.descricao).join("; ")}${i.textos.length ? " · “" + i.textos.join("”, “") + "”" : ""}`)).join("<br>") : "Nenhuma marcação lida."}</p>`) + (r.ok ? "" : `<p><b>${esc(r.problemas.join(" · "))}</b></p>`));
+      document.getElementById("gr").append(d);
+    }
+    await new Promise((ok) => setTimeout(ok));
+  }
+  const ok = todos.filter((r) => r.ok).length; document.getElementById("res").textContent = `${ok} de ${todos.length} leituras conferem com o gabarito.`;
+  window.RESULTADO = todos.map(({ id, nome, modo, ms, ok, problemas, erroPonta }) => ({ id, nome, modo, ms, ok, problemas, erroPonta }));
+})();
+</script></body></html>

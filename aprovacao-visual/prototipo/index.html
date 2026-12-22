@@ -443,7 +443,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
       if (mover) { this.acao = { tipo: "mover", id: e.pointerId, sx: e.clientX, sy: e.clientY, v0: { ...this.vista } }; this.el.classList.add("mao"); return; }
       if (borrachaDaCaneta || botaoLateral || T.ferr === "borracha") { this.acao = { tipo: "apagar", id: e.pointerId }; this.apagarEm(ix, iy); return; }
       if (T.ferr === "texto") { e.preventDefault(); abrirTexto(this, e.clientX, e.clientY, ix, iy); return; }
-      const esp = Math.max(C.ESPESSURA_MIN, Math.min(C.ESPESSURA_MAX, T.esp / this.vista.z));
+      const esp = Math.max(C.ESPESSURA_MIN, Math.min(C.ESPESSURA_MAX, (T.ferr === "destacador" ? Math.max(16, T.esp * 4) : T.esp) / this.vista.z));
       const p = [ix, iy, e.pointerType === "pen" ? e.pressure || 0.5 : null];
       this.rascunho = { tipo: T.ferr, cor: T.cor, espessura: +esp.toFixed(2), pontos: T.ferr === "caneta" ? [p] : [[ix, iy], [ix, iy]] };
       this.acao = { tipo: "desenhar", id: e.pointerId }; pedirDesenho();
@@ -488,6 +488,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
         if (a.tipo === "apagar" && this.apagando.size) { r().apagar(T.eu, this.vid, [...this.apagando]); depoisDeMudar("apagou"); }
         if (a.tipo === "desenhar" && this.rascunho) {
           const f = this.rascunho; this.rascunho = null;
+          // SOL20-BOTAO-01: a ponta é onde a caneta ou o mouse SUBIU, não o último movimento recebido antes disso
+          if (f.tipo !== "caneta" && e.type === "pointerup") f.pontos[1] = this.paraImagem(e.clientX, e.clientY);
           const [p0, p1] = [f.pontos[0], f.pontos.at(-1)];
           const pequeno = f.tipo !== "caneta" && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * this.vista.z < 4;
           if (!pequeno) { if (f.tipo === "caneta") f.pontos = f.pontos.map((p) => (p[2] == null ? [p[0], p[1]] : p)); r().marcar(T.eu, this.vid, f); depoisDeMudar("marcou"); }
@@ -656,7 +658,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     try {
       if (!r().pode(T.eu, "enviar")) throw new Error(`${pessoa(T.eu).nome} não pode enviar imagens.`);
       const png = await achatada(vid), h = await sha256(png);
-      T.pend.img = { png, hash: h, vid }; mostrarAnexos(); guardarRascunho();
+      T.pend.img = { png, hash: h, vid, marcas: C.fnv(JSON.stringify(r().marcas(vid))) }; mostrarAnexos(); guardarRascunho();
       abrirCard("conversa"); if (matchMedia("(max-width:980px)").matches) document.body.classList.add("painel");
       document.body.classList.remove("sem-dir"); $("btPainel").setAttribute("aria-pressed", "true");
       $("cardConversa").scrollIntoView({ block: "nearest" }); $("novoMsg").focus();
@@ -727,9 +729,9 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   });
 
   // ---------- painéis (listas) ----------
-  const ROT_EV = { revisao_criada: "criou a revisão", versao_importada: "importou", marcou: "marcou", apagou: "apagou marcações", desfez: "desfez", refez: "refez",
+  const ROT_EV = { revisao_criada: "criou a revisão", versao_importada: "importou", marcou: "marcou", apagou: "apagou marcações", desfez: "desfez", refez: "refez", ajustou: "ajustou a posição", esclareceu: "esclareceu",
     comentou: "comentou", decidiu: "decidiu", voltou_versao: "voltou à versão anterior", avancou_versao: "foi para a proposta seguinte", enviou_imagem_marcada: "enviou imagem marcada", recusa: "recusado" };
-  const ROT_TIPO = { caneta: "caneta", seta: "seta", retangulo: "retângulo", circulo: "círculo", texto: "texto" };
+  const ROT_TIPO = { caneta: "caneta", seta: "seta", retangulo: "retângulo", circulo: "círculo", texto: "texto", destacador: "destacador" };
   const classeEstado = (e) => ({ em_revisao: "az", aprovada: "ok", ajustes_solicitados: "ag", rejeitada: "no" }[e]);
   function detalhe(ev) {
     const d = ev.dados || {}, v = d.versao && r().versao(d.versao);
@@ -938,12 +940,17 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === T.modo)); $("alterna").classList.toggle("vis", T.modo === "alternar");
     restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar();
     window.SolD6 = { T, r, visores: () => visores, pacote: () => r().pacoteIntegracao(), sha256, pronto: true,
-      depois: depoisDeMudar, aviso, escolherFerr, pessoa, modal, fecharModal, abrirCard, marcarAlteracoes, tic, vivo: VIVO, armazem: ARM };
+      depois: depoisDeMudar, aviso, escolherFerr, pessoa, modal, fecharModal, abrirCard, marcarAlteracoes, tic, vivo: VIVO, armazem: ARM, imagem, avisarHost, salvar };
     // etapa 7: produtividade no tablet e no notebook só liga com ?produtividade=1 e se o aparelho não a desligou ("sol-d6-produtividade" = "0")
     const PROD = q.get("produtividade") === "1" && (() => { try { return localStorage.getItem("sol-d6-produtividade") !== "0"; } catch (_) { return true; } })();
     if (PROD) ["../produtividade/produtividade-core.js", "../produtividade/produtividade-marcacao.js"]
       .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
       .catch(() => aviso("Produtividade (etapa 7) não encontrada nesta cópia.", true));
+    // SOL20-BOTAO-01: leitura precisa das marcações só liga com ?precisao=1 e se o aparelho não a desligou ("sol-d6-precisao" = "0")
+    if (q.get("precisao") === "1" && (() => { try { return localStorage.getItem("sol-d6-precisao") !== "0"; } catch (_) { return true; } })())
+      ["../precisao/leitura-core.js", "../precisao/precisao-marcacao.js"]
+        .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
+        .catch(() => aviso("Leitura das marcações não encontrada nesta cópia.", true));
     avisarHost("pronto", { revisoes: Object.keys(T.revs) });
   })();
 })();

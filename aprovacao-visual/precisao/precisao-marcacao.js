@@ -1,0 +1,202 @@
+/* D6 · SOL20-BOTAO-01 — leitura precisa das marcações na tela de marcação (prototipo/index.html).
+ * Só liga com ?precisao=1 (no Estúdio: data-precisao="1" na ponte d6-no-estudio.js) e se o aparelho não a desligou
+ * (localStorage "sol-d6-precisao" = "0"). Desligada, nada das etapas 1 a 8 muda. Soma:
+ *   destacador (D) · coordenadas e alvo de cada marcação · ajuste fino de 1 px · leitura das marcas já desenhadas no print
+ *   · pergunta quando há conflito, ANTES de a imagem marcada ou o pedido de ajustes seguir.
+ * Regras puras em leitura-core.js. Não chama IA nem rede; a leitura segue como texto, à vista, na própria mensagem.
+ */
+(function () {
+  "use strict";
+  const S = window.SolD6, L = window.LeituraD6, C = window.AprovacaoCore;
+  if (!S || !L || !C || window.SolPrecisao) return;
+  const $ = (id) => document.getElementById(id), T = S.T, r = () => S.r();
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const visor = () => S.visores()[T.visorAtivo] || S.visores()[0];
+  const st = { foco: null, extremo: "ponta", mostrar: true, assinatura: "", telas: new Map(), leituras: new Map() };
+
+  const css = document.createElement("style");
+  css.textContent = `
+  .lst.leit{max-height:340px}.lst.leit li{display:flex;gap:9px;align-items:flex-start;border-left:0;padding:7px 6px;border-radius:10px;cursor:pointer}.lst.leit li:hover{background:#f3f7ff}.lst.leit li.foco{background:#e8f0ff;box-shadow:inset 0 0 0 2px var(--azul)}
+  .lst.leit li.duvida{background:var(--ambarf)}.lst.leit .nb{flex:0 0 auto;min-width:26px;height:26px;padding:0 5px;border-radius:13px;color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--marinho)}
+  .leit .tx{flex:1;min-width:0}.leit .xy{display:block;font-size:12px;color:var(--cinza);font-variant-numeric:tabular-nums}.leit .al{display:block;font-weight:600}
+  .leit .tirar{flex:none;min-height:var(--alvo);padding:0 10px;border-radius:10px;border:1px solid var(--borda);background:#fff;font-size:12.5px;font-weight:600}
+  .leit-ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.leit-ac .bt{flex:1 1 auto;padding:0 10px}
+  .duv{display:flex;gap:8px;align-items:center;background:var(--ambarf);border:1px solid #ffd99a;color:#6b4a00;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;margin-bottom:8px}.duv[hidden]{display:none}.duv span{flex:1}
+  .fino{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid var(--borda);margin-top:8px;padding-top:8px;font-size:12.5px;color:var(--cinza)}.fino[hidden]{display:none}
+  .fino .cruz{display:grid;grid-template-columns:repeat(4,var(--alvo));gap:4px}.fino .cruz .bt{padding:0;width:var(--alvo)}.fino .seg button{padding:0 9px}
+  .ops{display:flex;flex-direction:column;gap:8px}.ops button{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;min-height:48px;border:1px solid var(--borda);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35;background:#fff}
+  .ops button:hover,.ops button:focus-visible{border-color:var(--azul);background:#f3f7ff}.ops .lt{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:var(--cinza)}
+  .modal canvas.zoomq{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;display:block;margin-bottom:12px}.modal .conta{font-size:12px;color:var(--cinza);font-weight:700}`;
+  document.head.appendChild(css);
+
+  // ---------- destacador (ferramenta nova; as outras não mudam) ----------
+  const bd = document.createElement("button"); bd.className = "f"; bd.dataset.ferr = "destacador"; bd.title = "Destacador (D): faixa transparente sobre o texto";
+  bd.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 14l-3 3v2h4l2-2M9 14l8-9 4 4-9 8-3-3z"/><path d="M3 22h18"/></svg>`;
+  document.querySelector('[data-ferr="circulo"]').after(bd);
+  bd.addEventListener("click", () => S.escolherFerr("destacador"));
+  if (T.ferr === "destacador") S.escolherFerr("destacador");
+
+  // ---------- leitura (refeita só quando as marcas, as anotações ou as respostas mudam) ----------
+  function tela(v) { // estrutura da imagem original, uma vez por imagem
+    if (!v) return null; const ja = st.telas.get(v.hash); if (ja) return ja;
+    const im = S.imagem(v); if (!im) return null;
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+    let t; try { const px = g.getImageData(0, 0, cv.width, cv.height), p = L.lerPrint(px); t = { largura: cv.width, altura: cv.height, print: p.marcas, estrutura: L.estrutura(px, p) }; }
+    catch (e) { t = { largura: cv.width, altura: cv.height, print: [], estrutura: null, erro: e.message }; }   // imagem que o navegador não deixa ler: só coordenadas
+    st.telas.set(v.hash, t); return t;
+  }
+  const estadoPrint = (vid) => { const s = r().estado; s.leitura_print = s.leitura_print || {}; return s.leitura_print[vid] || { ligada: false, descartadas: [] }; };
+  function leitura(vid) {
+    const rv = r(), v = rv.versao(vid), t = tela(v); if (!t) return null;
+    const s = rv.estado, ep = estadoPrint(vid), formas = rv.marcas(vid), an = s.anotacoes.filter((a) => a.versao === vid), es = s.esclarecimentos.filter((e) => e.versao === vid);
+    const ass = JSON.stringify([v.hash, formas.map((f) => [f.id, f.pontos, f.texto, f.espessura]), an.map((a) => [a.marcacao, a.texto]), es.map((e) => [e.chave, e.resposta]), ep]);
+    const k = s.id + "|" + vid, ja = st.leituras.get(k); if (ja && ja.ass === ass) return ja.l;
+    const l = L.ler({ imagem: { largura: t.largura, altura: t.altura, hash: v.hash }, estrutura: t.estrutura, formas, anotacoes: an, respostas: es,
+      doPrint: ep.ligada ? t.print.filter((m) => !ep.descartadas.includes(m.id)) : [] });
+    l.no_print = t.print.length; st.leituras.set(k, { ass, l });
+    // dúvidas em aberto ficam no registro da revisão: a tela de demandas (etapa 8) também não segue com elas
+    s.leituras = s.leituras || {}; const ab = { em_aberto: abertos(l).map((c) => ({ pergunta: c.pergunta, marcacoes: c.marcacoes })) }, mudou = JSON.stringify(s.leituras[vid] || { em_aberto: [] }) !== JSON.stringify(ab);
+    s.leituras[vid] = ab; if (mudou) S.salvar();
+    return l;
+  }
+  const esperar = async (vid) => { for (let i = 0; i < 100; i++) { const l = leitura(vid); if (l) return l; await new Promise((ok) => setTimeout(ok, 80)); } return null; };
+  const abertos = (l) => l.conflitos.filter((c) => !c.resposta);
+
+  // ---------- painel ----------
+  const card = document.createElement("div"); card.className = "card"; card.dataset.card = "leitura"; card.id = "cardLeit";
+  card.innerHTML = `<h3><button class="abre" data-abre="leitura" aria-expanded="true">Leitura das marcações</button> <span class="selo" id="nLeit">0</span></h3>
+    <div class="duv" id="duv" hidden><span id="duvTxt"></span><button class="bt" id="btEsclarecer">Responder</button></div>
+    <ol class="lst leit" id="listaLeit"></ol>
+    <div class="fino" id="fino" hidden><div><b id="finoTit"></b><br><span class="seg" id="finoSeg" style="margin-top:6px"><button data-ext="ponta" class="on">Ponta</button><button data-ext="cauda">Início</button></span></div>
+      <div class="cruz"><button class="bt" data-dx="-1" data-dy="0" aria-label="1 px para a esquerda">◀</button><button class="bt" data-dx="0" data-dy="-1" aria-label="1 px para cima">▲</button><button class="bt" data-dx="0" data-dy="1" aria-label="1 px para baixo">▼</button><button class="bt" data-dx="1" data-dy="0" aria-label="1 px para a direita">▶</button></div></div>
+    <div class="leit-ac"><button class="bt" id="btLerPrint"></button><button class="bt" id="btMostrar" aria-pressed="true">Ocultar alvos</button><button class="bt" id="btTextoLeit">Ver texto que segue</button></div>`;
+  (document.getElementById("cardObs") || document.querySelector('[data-card="decisao"]')).after(card);
+  card.querySelector(".abre").onclick = () => S.abrirCard("leitura", card.classList.contains("fechado"));
+  const xy = (p) => `${Math.round(p.x)}, ${Math.round(p.y)}`;
+  const ondeItem = (i) => (i.ponta ? `ponta (${xy(i.ponta)}) · ${i.direcao}` : i.tipo === "circulo" ? `centro (${xy(i.centro)}) · raios ${Math.round(i.raio_x)} × ${Math.round(i.raio_y)}` : `(${Math.round(i.caixa.x0)}, ${Math.round(i.caixa.y0)}) a (${Math.round(i.caixa.x1)}, ${Math.round(i.caixa.y1)})`);
+  function alvoItem(i, l) {
+    if (i.descartada) return "ignorada, como você respondeu";
+    if (i.ligado_a) return "texto da marcação " + i.ligado_a.join(" e ");
+    if (l.conflitos.some((c) => !c.resposta && c.numeros.includes(i.n))) return "em dúvida: responda acima";
+    return i.alvos.length ? i.alvos.map((a) => a.descricao).join("; ") : i.solto ? "comentário geral" : "sem alvo identificado";
+  }
+  function painel() {
+    const v = visor(), l = v && v.vid ? leitura(v.vid) : null, ep = v && v.vid ? estadoPrint(v.vid) : { ligada: false }, pode = r().pode(T.eu, "marcar");
+    const ass = JSON.stringify([v && v.vid, l && l.itens, l && l.conflitos, st.foco, st.extremo, st.mostrar, ep, T.eu]); if (ass === st.assinatura) return; st.assinatura = ass;
+    if (!l) { $("nLeit").textContent = "…"; $("listaLeit").innerHTML = `<li class="q" style="cursor:default">Lendo a imagem…</li>`; $("duv").hidden = $("fino").hidden = true; return; }
+    const ab = abertos(l); if (st.foco != null && !l.itens.some((i) => i.n === st.foco)) st.foco = null;
+    $("nLeit").textContent = ab.length ? `${ab.length} dúvida(s)` : `${l.itens.length} lida(s)`; $("nLeit").className = "selo " + (ab.length ? "ag" : l.itens.length ? "ok" : "");
+    $("duv").hidden = !ab.length; if (ab.length) $("duvTxt").textContent = ab[0].pergunta; $("btEsclarecer").disabled = !r().pode(T.eu, "comentar");
+    $("listaLeit").innerHTML = l.itens.length ? l.itens.map((i) => { const dv = ab.some((c) => c.numeros.includes(i.n));
+      return `<li data-n="${esc(i.n)}" class="${i.n === st.foco ? "foco" : dv ? "duvida" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(i.cor || "") ? i.cor : "#2f6bff"}">${esc(i.n)}</span><div class="tx"><b>${esc(i.rotulo)}</b>${i.texto ? ` “${esc(i.texto)}”` : ""}${i.origem === "print" ? " <small>· já no print</small>" : ""}
+        <span class="al">${esc(alvoItem(i, l))}</span><span class="xy">${esc(ondeItem(i))}</span></div>${i.origem === "print" && pode ? `<button class="tirar" data-tirar="${esc(i.marcacoes[0])}">Não é marca</button>` : ""}</li>`; }).join("")
+      : `<li class="q" style="cursor:default">Marque a tela: aqui aparece o ponto exato e o que cada marcação pega.</li>`;
+    const f = l.itens.find((i) => i.n === st.foco), podeFino = !!f && f.origem === "marcacao" && f.marcacoes.length === 1 && pode;
+    $("fino").hidden = !podeFino; if (podeFino) { $("finoTit").textContent = "Ajuste fino de 1 px"; $("finoSeg").style.display = f.ponta && !f.a_mao ? "" : "none"; document.querySelectorAll("[data-ext]").forEach((b) => b.classList.toggle("on", b.dataset.ext === st.extremo)); }
+    const bp = $("btLerPrint"); bp.textContent = ep.ligada ? "Não usar as marcas do print" : l.no_print ? `Ler marcas do print (${l.no_print})` : "Sem marcas no print"; bp.disabled = !pode || (!ep.ligada && !l.no_print);
+    $("btMostrar").textContent = st.mostrar ? "Ocultar alvos" : "Mostrar alvos"; $("btMostrar").setAttribute("aria-pressed", String(st.mostrar)); $("btTextoLeit").disabled = !l.itens.length;
+  }
+  $("listaLeit").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tirar]"); if (t) { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: true, descartadas: [...ep.descartadas, t.dataset.tirar] }); return; }
+    const li = e.target.closest("[data-n]"); if (li) { const n = /^P/.test(li.dataset.n) ? li.dataset.n : +li.dataset.n; st.foco = st.foco === n ? null : n; st.extremo = "ponta"; redesenhar(); }
+  });
+  function gravarPrint(vid, o) { r().estado.leitura_print[vid] = o; S.depois(); }
+  $("btLerPrint").onclick = () => { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: !ep.ligada, descartadas: [] }); if (!ep.ligada) S.aviso("Marcas do print lidas. Confira a lista e tire o que não for marca."); };
+  $("btMostrar").onclick = () => { st.mostrar = !st.mostrar; redesenhar(); };
+  $("btTextoLeit").onclick = () => { const l = leitura(visor().vid); if (l) S.modal(`<h4>Texto que segue com a imagem marcada</h4><p>Entra no fim da sua mensagem, à vista, para quem recebe não precisar adivinhar.</p><pre>${esc(L.paraTexto(l))}</pre><div class="acoes"><button class="bt pri" data-fechar>Fechar</button></div>`); };
+  $("btEsclarecer").onclick = () => esclarecer(visor().vid);
+
+  // ---------- ajuste fino ----------
+  function mover(dx, dy, juntar) {
+    const v = visor(), l = leitura(v.vid), i = l && l.itens.find((k) => k.n === st.foco); if (!i || i.origem !== "marcacao" || i.marcacoes.length !== 1 || !r().pode(T.eu, "marcar")) return false;
+    const f = r().marcas(v.vid).find((k) => k.id === i.marcacoes[0]), so = f.tipo === "seta" ? (st.extremo === "cauda" ? 0 : f.pontos.length - 1) : null;
+    try { S.tic(); r().ajustar(T.eu, v.vid, f.id, f.pontos.map((p, k) => (so == null || k === so ? [+(p[0] + dx).toFixed(2), +(p[1] + dy).toFixed(2), ...p.slice(2)] : p)), { juntar }); S.depois(); return true; }
+    catch (e) { S.aviso(e.motivo || e.message, true); return false; }
+  }
+  card.addEventListener("click", (e) => { const b = e.target.closest("[data-dx]"); if (b) mover(+b.dataset.dx, +b.dataset.dy, true); const x = e.target.closest("[data-ext]"); if (x) { st.extremo = x.dataset.ext; redesenhar(); } });
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || $("veu").classList.contains("vis") || e.ctrlKey || e.metaKey || e.altKey || document.activeElement?.id === "alcaDir") return;
+    if (e.key.toLowerCase() === "d" && r().pode(T.eu, "marcar")) { if (!T.marcando) S.marcarAlteracoes(true); return S.escolherFerr("destacador"); }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || st.foco == null) return;
+    const k = e.shiftKey ? 10 : 1; if (mover(d[0] * k, d[1] * k, true)) e.preventDefault();
+  });
+
+  // ---------- alvo e ponta desenhados por cima (só na tela; nunca na imagem enviada) ----------
+  const proto = Object.getPrototypeOf(S.visores()[0]), antes = proto.desenhar;
+  proto.desenhar = function () {
+    antes.call(this);
+    try { if (st.mostrar && this.vid) sobrepor(this); } catch (_) { /* a leitura nunca atrapalha a marcação */ }
+    if (this === visor()) try { painel(); } catch (e) { console.error("leitura das marcações:", e); }
+  };
+  const redesenhar = () => S.visores().forEach((v) => v.desenhar());
+  function sobrepor(v) {
+    const l = leitura(v.vid); if (!l) return; const c = v.ctx, z = v.vista.z, X = (x) => v.vista.x + x * z, Y = (y) => v.vista.y + y * z; c.save(); c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    const caixa = (q, cor, forte) => { c.strokeStyle = cor; c.lineWidth = forte ? 2.5 : 1.5; c.setLineDash([6, 4]); c.strokeRect(X(q.x0), Y(q.y0), (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); if (forte) { c.globalAlpha = 0.1; c.fillStyle = cor; c.fillRect(X(q.x0), Y(q.y0), (q.x1 - q.x0) * z, (q.y1 - q.y0) * z); c.globalAlpha = 1; } c.setLineDash([]); };
+    for (const i of l.itens) {
+      if (i.descartada || i.ligado_a) continue; const foco = v === visor() && i.n === st.foco, dv = l.conflitos.find((k) => !k.resposta && k.numeros.includes(i.n));
+      if (dv) { for (const o of dv.opcoes.filter((o) => o.caixa && o.id !== "entre")) caixa(o.caixa, "#b26b00", foco); } else for (const a of i.alvos) if (a.tipo !== "regiao" || foco) caixa(a.caixa, "#0d4bd1", foco);
+      if (i.ponta && (foco || dv)) { const x = X(i.ponta.x), y = Y(i.ponta.y); for (const [cor, w] of [["#fff", 4], ["#0a2a6b", 1.6]]) { c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); c.arc(x, y, 9, 0, 7); c.moveTo(x - 15, y); c.lineTo(x - 4, y); c.moveTo(x + 4, y); c.lineTo(x + 15, y); c.moveTo(x, y - 15); c.lineTo(x, y - 4); c.moveTo(x, y + 4); c.lineTo(x, y + 15); c.stroke(); } }
+      if (dv) { const p = i.ponta ? [X(i.ponta.x) + 20, Y(i.ponta.y) - 20] : [X(i.caixa.x1) + 6, Y(i.caixa.y0) - 6]; c.beginPath(); c.arc(p[0], p[1], 11, 0, 7); c.fillStyle = "#b26b00"; c.fill(); c.fillStyle = "#fff"; c.font = "800 14px Segoe UI, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", p[0], p[1] + 0.5); }
+    }
+    c.restore();
+  }
+
+  // ---------- pergunta: uma dúvida por vez, com o pedaço da tela ampliado ----------
+  const CORES = ["#0d4bd1", "#b26b00", "#11894b", "#8a2be2", "#c62828"];
+  function esclarecer(vid, depois) {
+    const l = leitura(vid); if (!l) return; const ab = abertos(l);
+    if (!ab.length) { S.fecharModal(); redesenhar(); if (depois) depois(); return; }
+    if (!r().pode(T.eu, "comentar")) return S.aviso(`${S.pessoa(T.eu).nome} não pode responder.`, true);
+    const c = ab[0]; let k = 0; const ops = c.opcoes.map((o) => ({ ...o, i: o.caixa ? k++ : null }));
+    S.modal(`<div class="conta">${ab.length > 1 ? `Dúvida 1 de ${ab.length}` : "Uma dúvida antes de seguir"}</div><h4>${esc(c.pergunta)}</h4><canvas class="zoomq" id="zoomq" width="1040" height="420"></canvas>
+      <div class="ops">${ops.map((o, j) => `<button data-op="${j}"><span class="lt" ${o.i != null ? `style="background:${CORES[o.i % CORES.length]}"` : ""}>${"ABCDEFGH"[j]}</span><span>${esc(o.rotulo)}</span></button>`).join("")}</div>
+      <div class="acoes"><button class="bt" data-fechar>Voltar e corrigir a marcação</button></div>`);
+    recorte($("zoomq"), vid, c, ops);
+    document.querySelectorAll(".ops [data-op]").forEach((b) => (b.onclick = () => {
+      const o = ops[+b.dataset.op];
+      try { S.tic(); r().esclarecer(T.eu, vid, { chave: c.chave, tipo: c.tipo, pergunta: c.pergunta, resposta: o.id, rotulo: o.rotulo }); S.depois(); esclarecer(vid, depois); } catch (e) { S.aviso(e.motivo || e.message, true); }
+    }));
+  }
+  function recorte(cv, vid, c, ops) {
+    const im = S.imagem(r().versao(vid)), l = leitura(vid); if (!im) return; const itens = l.itens.filter((i) => c.numeros.includes(i.n)), W = im.naturalWidth, H = im.naturalHeight, e = Math.max(1, W / 1280);
+    let x0, y0, x1, y1; const cs = ops.filter((o) => o.caixa).map((o) => o.caixa);
+    if (c.ponto) { const p = c.ponto; x0 = p[0] - 200 * e; x1 = p[0] + 200 * e; y0 = Math.min(p[1] - 60 * e, ...cs.map((q) => q.y0 - 10)); y1 = Math.max(p[1] + 60 * e, ...cs.map((q) => q.y1 + 10)); }
+    else { const q = [...itens.map((i) => i.caixa), ...cs]; x0 = Math.min(...q.map((k) => k.x0)) - 30; x1 = Math.max(...q.map((k) => k.x1)) + 30; y0 = Math.min(...q.map((k) => k.y0)) - 20; y1 = Math.max(...q.map((k) => k.y1)) + 20; }
+    const raz = cv.width / cv.height; if ((x1 - x0) / (y1 - y0) < raz) { const m = (x0 + x1) / 2, w = (y1 - y0) * raz; x0 = m - w / 2; x1 = m + w / 2; } else { const m = (y0 + y1) / 2, h = (x1 - x0) / raz; y0 = m - h / 2; y1 = m + h / 2; }
+    const z = cv.width / (x1 - x0), g = cv.getContext("2d"); g.fillStyle = "#e9eef7"; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, -x0 * z, -y0 * z); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0);
+    r().marcas(vid).forEach((f) => C.desenharForma(g, f)); g.lineWidth = 3 / z;
+    for (const o of ops) if (o.caixa) { const q = o.caixa, cor = CORES[o.i % CORES.length]; g.strokeStyle = cor; g.strokeRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); g.fillStyle = cor; const lx = Math.max(q.x0, x0) + 4 / z, b = 34 / z, ly = o.id === "entre" ? q.y0 - b / 2 : q.y0 + ((q.y1 - q.y0) - b) / 2; const dx = o.id === "entre" ? b * 1.3 : 0; g.fillRect(lx + dx, ly, b, b); g.fillStyle = "#fff"; g.font = `800 ${22 / z}px Segoe UI, Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ABCDEFGH"[ops.indexOf(o)], lx + dx + b / 2, ly + b / 2); }
+  }
+
+  // ---------- trava: com dúvida em aberto, a imagem marcada e o pedido de ajustes esperam a resposta ----------
+  const ACOES = ["btEnviar", "btAnexar", "btMandar", "btAjustes"]; let livre = false;
+  const assinar = (vid) => C.fnv(JSON.stringify(r().marcas(vid)));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button"); if (!b || !ACOES.includes(b.id) || livre || b.disabled) return;
+    const im = T.pend.img, vids = b.id === "btMandar" ? (im ? [im.vid] : []) : b.id === "btAjustes" ? [r().estado.proposta, r().estado.atual].filter(Boolean) : [visor().vid];
+    if (!vids.length) return;                                              // mensagem só de texto ou áudio: não depende das marcações
+    e.preventDefault(); e.stopImmediatePropagation(); const rev = T.ativa;
+    (async () => {
+      for (const vid of vids) {
+        const l = await esperar(vid); if (T.ativa !== rev) return;
+        if (!l) return S.aviso("Ainda não deu para ler a imagem. Tente de novo em instantes.", true);
+        if (abertos(l).length) return esclarecer(vid, () => b.click());
+      }
+      if (b.id === "btMandar") {
+        const vid = vids[0], l = leitura(vid);
+        if (im.marcas !== assinar(vid)) { T.pend.img = null; $("anexoImg").hidden = true; return S.aviso("As marcações mudaram depois de anexar. Toque em “Imagem marcada” para anexar a imagem de agora.", true); }
+        const cx = $("novoMsg"), meu = (st.ultima ? cx.value.replace(st.ultima, "") : cx.value).trim();   // envio repetido: troca a leitura anterior pela de agora
+        if (l.itens.length) {
+          const cabe = 4000 - meu.length - 2; if (cabe < 400) return S.aviso("Sua mensagem está longa demais para levar a leitura das marcações junto. Encurte um pouco: nada foi cortado.", true);
+          st.ultima = L.paraTexto(l, { max: Math.min(3000, cabe) }); cx.value = (meu ? meu + "\n\n" : "") + st.ultima;
+        }
+        S.avisarHost("leitura", { revisao: r().estado.id, versao: vid, publicacao_autorizada: false, ...l });
+      }
+      livre = true; try { b.click(); } finally { livre = false; }
+    })();
+  }, true);
+
+  redesenhar(); setTimeout(redesenhar, 400);
+  window.SolPrecisao = { st, leitura, esclarecer, mover, texto: (vid) => L.paraTexto(leitura(vid || visor().vid)), focar: (n) => { st.foco = n; redesenhar(); }, pronto: true };
+})();
