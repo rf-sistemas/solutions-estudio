@@ -295,6 +295,9 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
 <script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto" data-ligado="1"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); LIGADO para o 1º teste real (Renato, 21/12); data-pessoas (D7) = só renato.couto. Volta: tirar data-ligado -->
 <script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
+<script src="paineis/estudio-joana-historico.js"></script>   <!-- D7 (22/12): as mensagens da pessoa voltam ao histórico da conversa com a Joana, na ordem (só GET na rota do D4) -->
+<script src="paineis/estudio-formatacao.js"></script>   <!-- D7 (22/12): **negrito**, listas etc. formatados nas respostas da Joana; o texto registrado não muda -->
+<script src="paineis/estudio-caixa.js"></script>   <!-- D7 (22/12): ocultar e mostrar a caixa de mensagem; rascunho e anexos por projeto -->
 <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
 <script src="paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
 <script src="paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
@@ -417,6 +420,8 @@ function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segur
   if (window.EstudioDia) EstudioDia.limpar();   /* D5: a Central "Hoje" apaga o que guardou na aba */
   if (window.EstudioConversa) EstudioConversa.desligar();   /* D5: a conversa com a Joana para de ler e some */
   if (window.EstudioJoanaRapida) EstudioJoanaRapida.limpar();   /* D7: medições da aba e assinaturas do Realtime */
+  if (window.EstudioCaixa) EstudioCaixa.sair(!!msg);   /* D7: rascunho da caixa de mensagem */
+  if (window.EstudioJoanaHistorico) EstudioJoanaHistorico.limpar();
   if (window.EstudioVisual) EstudioVisual.aoSair({ automatico: !!msg, msg });   /* SOL v13 I-1 + v14 D-1/D-3: apaga do aparelho, guarda o ditado da pessoa e recarrega */ sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
 
 /* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
@@ -484,6 +489,8 @@ $("btApr").onclick = () => { document.body.classList.toggle("apr"); $("btApr").c
 $("busca").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim()) ir("busca", { termo: e.target.value.trim() }); };
 
 async function iniciar() {
+  if (window.EstudioCaixa) EstudioCaixa.ligar();   // D7 (22/12): antes da primeira conversa na tela
+  if (window.EstudioJoanaHistorico) EstudioJoanaHistorico.ligar();
   $("motorSt").classList.toggle("off", demo);
   $("motorSt").querySelector("span").textContent = demo ? "Demonstração" : "Motor Solutions";
   // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
@@ -662,7 +669,7 @@ function bolha(de, texto, o = {}) {
   d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
   const marcaAutor = '<img class="marca-autor" src="marca/simbolo.png" alt="">';
   const rot = de === "cliente" ? `<div class="q">${marcaAutor}${esc(nomeNaConversa(o))}</div>` : de === "joana" ? `<div class="q">${marcaAutor}Joana · Coordenação${o.rota ? `<span class="prot" hidden> · ${esc(o.rota)}</span>` : ""}</div>` : de === "iap" ? `<div class="q"><img src="marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
-  const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
+  const anexos = (o.anexos || []).map((a) => `<span class="chip" ${a.id == null ? "" : `data-anexo="${a.id}"`}>${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
   d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
   if (de === "joana" && o.rota) d.dataset.protocolo = o.rota;   // ajuste visual 21/12: o protocolo sai do cabeçalho visível (fica oculto nele e na bolha)
   d.querySelector(".cop").onclick = () => copiar(texto);
@@ -746,7 +753,7 @@ async function enviar() {
   try { if (E.pendentes.length) anexos = await subirPendentes(); }
   catch (e) { aviso("Os anexos não subiram: " + e.message); $("btEnv").disabled = false; return; }
   if (anexos.length) t += (t ? "\n\n" : "") + "Anexos: " + anexos.map((a) => `${a.nome} (anexo nº ${a.id}, sha256 ${a.sha256.slice(0, 12)}…)`).join("; ");
-  $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t, { anexos });
+  const escrito = $("txt").value.trim(); $("txt").value = ""; $("txt").style.height = "auto"; if (window.EstudioCaixa) EstudioCaixa.enviado(E.projeto.id, escrito); bolha("cliente", t, { anexos });
   if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
   const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
   E.pedido = { etapa: 2 }; passos();
@@ -758,10 +765,14 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
   const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
   conversaDaAba();
-  const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-  if (r.ok) { lembrarConversaDaAba(r.protocolo); $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
-  else { b.remove(); if (r.guardado) guardadosJoana.set(t, E.projeto.id); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
-  $("btEnv").disabled = false;
+  b.textoEnviado = t; const proj = E.projeto.id;   // textoEnviado: o histórico (D7) reconhece este envio e não o repete
+  const r = await SolCanalJoana.enviar({ projeto: proj, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
+  if (r.ok) {
+    b.dataset.protocolo = r.protocolo; lembrarConversaDaAba(r.protocolo, proj);
+    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); }
+    if (E.vista === "conversa" && E.projeto?.id === proj && $("fio")) bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
+  else { b.remove(); if (r.guardado) guardadosJoana.set(t, proj); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+  if ($("btEnv")) $("btEnv").disabled = false;
 }
 // C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta. Na conversa do projeto em que foi escrito,
 // a mensagem volta ao fio, a caixa é limpa (se ainda tem o mesmo texto) e o registro oculto liga o protocolo à conversa do D5.
@@ -773,7 +784,7 @@ window.addEventListener("sol-canal-joana:reenvio", (ev) => {
     const proj = guardadosJoana.get(x.texto); guardadosJoana.delete(x.texto);
     if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
     if (!E.projeto || (proj && proj !== E.projeto.id) || E.vista !== "conversa") continue;
-    bolha("cliente", x.texto || "");
+    const b = bolha("cliente", x.texto || ""); b.textoEnviado = x.texto || ""; b.dataset.protocolo = x.protocolo;
     bolha("motor", `Registrado para a Joana com o protocolo ${x.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" });
   }
 });
@@ -831,7 +842,7 @@ function conversaDaAba() {   // antes de cada envio à Joana: a conversa desta a
     if (aba === "nova") localStorage.removeItem(CONV_JOANA(pessoa, proj));
     else localStorage.setItem(CONV_JOANA(pessoa, proj), JSON.stringify({ protocolo: aba, desde: new Date().toISOString() })); } catch (_) {}
 }
-function lembrarConversaDaAba(protocolo) { const pessoa = sessao?.user?.id, proj = E.projeto?.id; if (pessoa && proj && protocolo) try { sessionStorage.setItem(ABA_JOANA(pessoa, proj), protocolo); } catch (_) {} }
+function lembrarConversaDaAba(protocolo, proj = E.projeto?.id) { const pessoa = sessao?.user?.id; if (pessoa && proj && protocolo) try { sessionStorage.setItem(ABA_JOANA(pessoa, proj), protocolo); } catch (_) {} }
 // a conversa anterior continua acompanhada pela conversa do D5 (uma resposta atrasada dela seria desenhada no fio novo): nesta tela,
 // o que for dos protocolos deixados por "+ Nova" fica oculto; ao abrir o projeto de novo (ou recarregar) o histórico volta inteiro
 function esconderFechadasJoana() {
@@ -853,9 +864,11 @@ function novaConversa() {
   if (!demo && pessoa && proj) { try {
     const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
     for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
+    // e todos os outros já abertos nesta tela: o D5 redesenha por 30 s as respostas dos que acompanha, e elas voltavam sozinhas ao fio novo
+    for (const x of [...(window.EstudioConversa ? EstudioConversa.rastros() : []), ...(window.EstudioJoanaHistorico ? EstudioJoanaHistorico.protocolos() : [])]) fechadasJoana.add(x);
     localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
     esconderFechadasJoana(); }
-  E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
+  E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; if (window.EstudioJoanaHistorico) EstudioJoanaHistorico.novaConversa(); if (window.EstudioCaixa) EstudioCaixa.mostrar(); $("txt").focus(); }
 const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
 
 /* ---------- painel de desenvolvimento ---------- */
@@ -868,7 +881,7 @@ async function desenharAba() {
       <div class="acoes" style="margin-top:12px"><button class="bt l" id="btAj" ${tem ? "" : "disabled"}>Pedir ajuste</button><button class="bt v" id="btAprovar" ${tem ? "" : "disabled"}>✓ Aprovar</button><button class="bt l" id="btAp" ${tem ? "" : "disabled"} data-bloqueado="1" aria-describedby="apEstado">Publicar</button></div>
       <div class="ap-estado" id="apEstado" ${tem ? "" : "hidden"}></div>`;
     /* Aprovar e Publicar separados (D7): aprovar não publica; publicar só depois da aprovação desta versão e deste conteúdo */
-    $("btAj").onclick = () => { if (window.EstudioAprovacao) EstudioAprovacao.retirar(previaAtual()); desenharEstadoAprovacao(); $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
+    $("btAj").onclick = () => { if (window.EstudioAprovacao) EstudioAprovacao.retirar(previaAtual()); desenharEstadoAprovacao(); if (window.EstudioCaixa) EstudioCaixa.mostrar(); $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
     $("btAprovar").onclick = aprovarPrevia;
     $("btAp").onclick = publicarPedido;
     desenharEstadoAprovacao();
