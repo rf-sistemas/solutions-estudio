@@ -93,3 +93,18 @@ visualizador da página privada: a tela de assinatura abre sem erros.
 - É laboratório: dados fictícios, sem HML, sem merge, sem publicação real. A passkey real do Galaxy
   não é usada (a tela assina com a chave fictícia, como no laboratório de servidor).
 - A página está na página privada do Claude (só a conta do Renato abre), autorizada por ele em 22/12 19:10Z.
+
+## Resultado no Galaxy Tab S9 físico (Joana, 22/12/2026 19:40Z)
+
+Referência: commit 7715561b0615c2e1af9615d2994cd21a0296fd80 (página privada, versão com a réplica do banco).
+**Aprovado nos cenários testados.**
+
+| Cenário | Horário (Galaxy) | Resultado |
+|---|---|---|
+| Aprovação | 16:35:40 | registrada |
+| Autorização | 16:35:44 | registrada |
+| Publicação simulada | 16:36:06 | concluída; histórico conferido |
+| Solicitação de ajuste ("reduzir o botão para 44 pixels e manter a cor azul") | 16:39 | pedido registrado; etapas seguintes bloqueadas |
+
+Ordem da Joana: preservar a entrega 7715561 e aguardar a conclusão do D4 e a reauditoria do D3 antes de
+integrar as novas regras de retirada. Sem repetir os testes feitos, sem implantação e sem despesas.

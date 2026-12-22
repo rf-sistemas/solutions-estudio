@@ -339,7 +339,7 @@ b0aeade67c8a9c9521666b08545876beaa15d38302f6d0376538fb23f7fba3fc  ./sol20-botao-
 64b5b95b007db0f68fd2ad3de2d8caaaedde4e1a65242d54d0c567145e4a33a9  ./sol20-botao-01/demo.mjs
 5e8894350a2994aee6f657ade777d9094274cce1dfa65ec5af3e82019321e00f  ./sol20-botao-01/fluxo.mjs
 554e9ee2b86053b8c384207ef12c061fb610fd9500978ed0eabac4a5068863b6  ./sol20-botao-01/laboratorio.mjs
-7dc97a0eae24f0848bf36e7f0acd526437c47bfc72db2a047c471d579d007bcc  ./sol20-botao-01/navegador/LABORATORIO-NAVEGADOR.md
+ea9d5e7e1117c44e70ce50f1ffa4a9b7c74d179d9a49a794c2f59f0411900939  ./sol20-botao-01/navegador/LABORATORIO-NAVEGADOR.md
 0e4b9eee13437ef9f60e48492fdbb8a60c9113747c1cc1ef6671bc0117104f84  ./sol20-botao-01/navegador/ambiente-navegador.mjs
 7aaafe39a7ae7edf75381836e1d5fe465822898c5c8ec780f158c5d9698d2ddd  ./sol20-botao-01/navegador/banco-js.mjs
 53810454145c624382b3f44bfd770317145b847ee48afef68c304b6673ad2a4d  ./sol20-botao-01/navegador/central-navegador.mjs
