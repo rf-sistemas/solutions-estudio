@@ -1,0 +1,36 @@
+### ALVO=v4 v15.test.mjs
+ok 1 - [v4] compatibilidade: a consulta sabe em que canal está (vínculo por mensagem só com o D4 v5.5) e devolve a versão
+ok 2 - [v4] N-1: imagem enviada ANTES da ciência não sai depois dela — nem na própria mensagem (atendida tarde) nem pela continuidade
+ok 3 - [v4] N-1: revogada e assinada de novo — imagem do intervalo sem ciência não sai; a de depois sai
+ok 4 - [v4] N-2: "veja este print novo" SEM anexo não recebe a imagem anterior no lugar — a Joana é avisada de que nada novo chegou
+ok 5 - [v4] N-2 (controle): pergunta sobre o print anterior recebe a imagem anterior, marcada com o nº da mensagem e "não é nova"
+ok 6 - [v4] N-2 detector: anúncios de imagem nova x perguntas sobre a anterior
+ok 7 - [v4] mesmo print REENVIADO no mesmo protocolo: no canal v4 a 2ª mensagem não tem vínculo — a imagem só volta como anterior, marcada, e nunca como nova
+ok 8 - [v4] mesmo print em PROTOCOLOS DIFERENTES: cada pedido recebe o seu (mesmo arquivo no Storage), sem misturar
+ok 9 - [v4] ciência ativa, imagem nesta mensagem e acesso: sai normalmente (o caminho rápido de sempre)
+# pass 9
+# fail 0
+### ALVO=v55 v15.test.mjs
+ok 1 - [v55] compatibilidade: a consulta sabe em que canal está (vínculo por mensagem só com o D4 v5.5) e devolve a versão
+ok 2 - [v55] N-1: imagem enviada ANTES da ciência não sai depois dela — nem na própria mensagem (atendida tarde) nem pela continuidade
+ok 3 - [v55] N-1: revogada e assinada de novo — imagem do intervalo sem ciência não sai; a de depois sai
+ok 4 - [v55] N-2: "veja este print novo" SEM anexo não recebe a imagem anterior no lugar — a Joana é avisada de que nada novo chegou
+ok 5 - [v55] N-2 (controle): pergunta sobre o print anterior recebe a imagem anterior, marcada com o nº da mensagem e "não é nova"
+ok 6 - [v55] N-2 detector: anúncios de imagem nova x perguntas sobre a anterior
+ok 7 - [v55] mesmo print REENVIADO no mesmo protocolo: a 2ª mensagem recebe o print como DELA (vínculo do D4 v5.5)
+ok 8 - [v55] mesmo print em PROTOCOLOS DIFERENTES: cada pedido recebe o seu (mesmo arquivo no Storage), sem misturar
+ok 9 - [v55] ciência ativa, imagem nesta mensagem e acesso: sai normalmente (o caminho rápido de sempre)
+# pass 9
+# fail 0
+### ALVO=v55ordem v15.test.mjs
+ok 1 - [v55ordem] compatibilidade: a consulta sabe em que canal está (vínculo por mensagem só com o D4 v5.5) e devolve a versão
+ok 2 - [v55ordem] N-1: imagem enviada ANTES da ciência não sai depois dela — nem na própria mensagem (atendida tarde) nem pela continuidade
+ok 3 - [v55ordem] N-1: revogada e assinada de novo — imagem do intervalo sem ciência não sai; a de depois sai
+ok 4 - [v55ordem] N-2: "veja este print novo" SEM anexo não recebe a imagem anterior no lugar — a Joana é avisada de que nada novo chegou
+ok 5 - [v55ordem] N-2 (controle): pergunta sobre o print anterior recebe a imagem anterior, marcada com o nº da mensagem e "não é nova"
+ok 6 - [v55ordem] N-2 detector: anúncios de imagem nova x perguntas sobre a anterior
+ok 7 - [v55ordem] mesmo print REENVIADO no mesmo protocolo: a 2ª mensagem recebe o print como DELA (vínculo do D4 v5.5)
+ok 8 - [v55ordem] mesmo print em PROTOCOLOS DIFERENTES: cada pedido recebe o seu (mesmo arquivo no Storage), sem misturar
+ok 9 - [v55ordem] ciência ativa, imagem nesta mensagem e acesso: sai normalmente (o caminho rápido de sempre)
+# pass 9
+# fail 0
