@@ -1,0 +1,208 @@
+Telas: ineditas · 18 telas · semente 7
+
+Marcas com alvo claro
+  todas               537 marcas · certo 38.7% · perguntou 30.4% (com a certa entre as opções: 95/163) · parcial 9.7% · não achou 1.3% · ERROU 107 (19.9%)
+  limpa               136 marcas · certo 43.4% · perguntou 20.6% (com a certa entre as opções: 17/28) · parcial 7.4% · não achou 0.0% · ERROU 39 (28.7%)
+  inclinada           136 marcas · certo 52.2% · perguntou 24.3% (com a certa entre as opções: 20/33) · parcial 7.4% · não achou 0.0% · ERROU 22 (16.2%)
+  foto                132 marcas · certo 32.6% · perguntou 39.4% (com a certa entre as opções: 27/52) · parcial 7.6% · não achou 3.8% · ERROU 22 (16.7%)
+  baixa               133 marcas · certo 26.3% · perguntou 37.6% (com a certa entre as opções: 31/50) · parcial 16.5% · não achou 1.5% · ERROU 24 (18.0%)
+  na tela             288 marcas · certo 48.3% · perguntou 23.6% (com a certa entre as opções: 43/68) · parcial 6.9% · não achou 0.0% · ERROU 61 (21.2%)
+  digital no print    123 marcas · certo 27.6% · perguntou 35.0% (com a certa entre as opções: 24/43) · parcial 13.8% · não achou 2.4% · ERROU 26 (21.1%)
+  à mão               126 marcas · certo 27.8% · perguntou 41.3% (com a certa entre as opções: 28/52) · parcial 11.9% · não achou 3.2% · ERROU 20 (15.9%)
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                99 marcas · certo 0.0% · perguntou 94.9% (com a certa entre as opções: 93/94) · parcial 0.0% · não achou 3.0% · ERROU 2 (2.0%)
+
+Ponta da seta já desenhada: erro mediano 2.1 px, 90% até 6.2 px, pior 51 px (164 setas)
+Marcas a mais (coisa da tela tomada por marca): 109
+Tempo mediano: preparar 723 ms, ler 1227 ms
+
+Falhas (188):
+  ERROU · gradeAntiga700 limpa na tela circulo→linha · identificação “Vendas” ≠ “Argamassa cola” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Vendas” · coluna “Custo” · valor “15.003,97”
+  ERROU · gradeAntiga700 limpa à mão circulo→linha · identificação “Vendas” ≠ “Argamassa cola” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Vendas” · coluna “Custo”
+  ERROU · gradeAntiga700 inclinada na tela seta→linha · identificação “E” ≠ “Cabo flexível” · inclinada · linha 6 da tabela (sem contar o cabeçalho), coluna 5 · linha de “E” · coluna “Custo” · valor “1.990,47”
+  ERROU · gradeAntiga700 inclinada digital no print seta→linha · identificação “E” ≠ “Cabo flexível” · inclinada · linha 6 da tabela (sem contar o cabeçalho), coluna 5 · linha de “E” · coluna “Custo”
+  perguntou · gradeAntiga700 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Local”
+  ERROU · gradeAntiga700 foto na tela seta→linha · identificação “E” ≠ “Fita isolante” · perspectiva · linha 9 da tabela (contando de cima), coluna 4 · linha de “E”
+  ERROU · gradeAntiga700 foto na tela circulo→linha · valor “Gatção B” ≠ “Galpão B” · perspectiva · linha 3 da tabela (contando de cima), coluna 3 · valor “Gatção B”
+  ERROU · gradeAntiga700 foto na tela destacador→linha · identificação “Compras” ≠ “Tinta acrílica” · perspectiva · linha 1 da tabela (contando de cima) · linha de “Compras”
+  perguntou · gradeAntiga700 foto digital no print seta→botao · confirmar_texto · perspectiva · elemento na área (726, 715) a (771, 728)
+  não achou · gradeAntiga700 foto digital no print destacador→linha ·  · perspectiva · 
+  ERROU · gradeAntiga700 foto à mão circulo→linha · número da linha 2 no lugar de 3 · perspectiva · linha 2 da tabela 1 (contando de cima), coluna 3
+  ERROU · gradeAntiga700 baixa na tela circulo→linha · identificação “Vendas” ≠ “Argamassa cola” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Vendas” · coluna “Custo”
+  não achou · gradeAntiga700 baixa à mão seta→entre ·  · reta · 
+  ERROU · campoRisco704 limpa digital no print seta→botao · lugar errado · reta · elemento na área (122, 346) a (178, 372)
+  ERROU · campoRisco704 inclinada digital no print circulo→campo · lugar errado · inclinada · elemento na área (50, 188) a (106, 206)
+  perguntou · campoRisco704 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (97, 373) a (210, 412)
+  perguntou · campoRisco704 foto à mão seta→botao · sem_ponta · perspectiva · 
+  perguntou · campoRisco704 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (24, 154) a (87, 175)
+  ERROU · campoRisco704 baixa digital no print circulo→campo · lugar errado · reta · elemento na área (279, 113) a (304, 123)
+  ERROU · duasTabelas708 limpa na tela seta→linha · número da linha 9 no lugar de 2 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Cimento 50 kg” · coluna “Placa” · valor “47”
+  ERROU · duasTabelas708 limpa na tela circulo→linha · número da linha 8 no lugar de 1 · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Luva nitrílica” · coluna “Placa” · valor “58”
+  ERROU · duasTabelas708 limpa na tela destacador→linha · número da linha 10 no lugar de 3 · reta · linha 10 da tabela (sem contar o cabeçalho) · linha de “Tinta acrílica”
+  perguntou · duasTabelas708 limpa à mão circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Nair Fontes” · coluna “Placa”
+  perguntou · duasTabelas708 inclinada digital no print seta→linha · confirmar_texto · inclinada · linha 3 da tabela 1 (sem contar o cabeçalho), coluna 3
+  perguntou · duasTabelas708 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela 1 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas708 foto na tela seta→linha · confirmar_texto · perspectiva · linha 1 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas708 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas708 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela 1 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas708 baixa na tela seta→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 5
+  perguntou · duasTabelas708 baixa na tela circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2
+  ERROU · duasTabelas708 baixa na tela seta→linha · número da linha 9 no lugar de 2 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 2 · valor “47”
+  ERROU · duasTabelas708 baixa na tela circulo→linha · número da linha 8 no lugar de 1 · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 2
+  ERROU · duasTabelas708 baixa na tela destacador→linha · número da linha 10 no lugar de 3 · reta · linha 10 da tabela (sem contar o cabeçalho)
+  ERROU · duasTabelas708 baixa digital no print seta→linha · número da linha 2 no lugar de 1 · reta · linha 2 da tabela 1 (contando de cima), coluna 4
+  não achou · duasTabelas708 baixa digital no print seta→entre ·  · reta · 
+  perguntou · duasTabelas708 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (17, 295) a (63, 314)
+  ERROU · gradeAntiga712 limpa na tela seta→linha · coluna 4 no lugar de 3 · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · valor “520”
+  ERROU · gradeAntiga712 limpa na tela destacador→linha · identificação “Vendas” ≠ “Tinta acrílica” · reta · linha 2 da tabela (sem contar o cabeçalho) · linha de “Vendas”
+  perguntou · gradeAntiga712 limpa digital no print circulo→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Tubo PVC” · coluna “Custo”
+  perguntou · gradeAntiga712 limpa digital no print seta→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Fita isolante”
+  ERROU · gradeAntiga712 inclinada na tela seta→linha · número da linha 7 no lugar de 8 · inclinada · linha 7 da tabela (contando de cima), coluna 2 · valor “Galpão B”
+  ERROU · gradeAntiga712 inclinada na tela seta→entre · afirmou a linha 0 com a ponta na divisa · inclinada · elemento na área (621, 78) a (725, 106)
+  ERROU · gradeAntiga712 inclinada na tela circulo→linha · número da linha 5 no lugar de 6 · inclinada · linha 5 da tabela (contando de cima), coluna 3
+  ERROU · gradeAntiga712 inclinada na tela destacador→linha · número da linha 6 no lugar de 7 · inclinada · linha 6 da tabela (contando de cima)
+  ERROU · gradeAntiga712 inclinada digital no print seta→linha · número da linha 7 no lugar de 8 · inclinada · linha 7 da tabela (contando de cima), coluna 2
+  ERROU · gradeAntiga712 inclinada digital no print circulo→linha · número da linha 5 no lugar de 6 · inclinada · linha 5 da tabela (contando de cima), coluna 3
+  ERROU · gradeAntiga712 inclinada à mão destacador→linha · número da linha 6 no lugar de 7 · inclinada · linha 6 da tabela (contando de cima)
+  ERROU · gradeAntiga712 foto na tela seta→linha · número da linha 2 no lugar de 3 · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Gaipão B”
+  ERROU · gradeAntiga712 foto na tela circulo→linha · número da linha 6 no lugar de 7 · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 5
+  ERROU · gradeAntiga712 foto na tela destacador→linha · número da linha 3 no lugar de 4 · perspectiva · linha 3 da tabela (sem contar o cabeçalho) · linha de “E”
+  perguntou · gradeAntiga712 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (469, 654) a (555, 691)
+  ERROU · gradeAntiga712 foto digital no print seta→entre · afirmou a linha 2 com a ponta na divisa · perspectiva · linha 1 da tabela (contando de cima), coluna 3
+  ERROU · gradeAntiga712 foto digital no print circulo→linha · número da linha 6 no lugar de 7 · perspectiva · linha 6 da tabela (contando de cima), coluna 4
+  ERROU · gradeAntiga712 baixa na tela seta→linha · coluna 4 no lugar de 3 · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · texto ilegível na imagem
+  perguntou · gradeAntiga712 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (111, 178) a (155, 195)
+  ERROU · gradeAntiga712 baixa digital no print seta→linha · valor “T” ≠ “520” · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · valor “T”
+  não achou · gradeAntiga712 baixa à mão circulo→linha ·  · reta · 
+  perguntou · campoRisco716 limpa à mão seta→botao · confirmar_texto · reta · elemento na área (45, 328) a (172, 356)
+  ERROU · campoRisco716 inclinada na tela circulo→campo · lugar errado · inclinada · “Bairro” na área (660, 285) a (695, 310)
+  perguntou · campoRisco716 inclinada à mão seta→botao · confirmar_texto · inclinada · elemento na área (92, 344) a (217, 403)
+  ERROU · campoRisco716 foto na tela circulo→campo · lugar errado · perspectiva · elemento na área (237, 193) a (341, 221)
+  ERROU · campoRisco716 foto digital no print circulo→campo · lugar errado · perspectiva · elemento na área (237, 193) a (342, 222)
+  ERROU · campoRisco716 baixa na tela seta→campo · campo “Beta Tecidos” ≠ “Razão social” · reta · campo “Beta Tecidos” na área (308, 144) a (564, 148)
+  perguntou · campoRisco716 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (26, 164) a (94, 186)
+  perguntou · listaComSelos701 inclinada na tela circulo→linha · confirmar_texto · inclinada · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Nair Fontes” · coluna “Situação”
+  perguntou · listaComSelos701 inclinada digital no print seta→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · listaComSelos701 inclinada à mão seta→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 4
+  ERROU · listaComSelos701 foto digital no print seta→botao · valor “egistrar ponto” ≠ “Registrar ponto” · perspectiva · “egistrar ponto” na área (121, 779) a (314, 809)
+  perguntou · listaComSelos701 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Entrada”
+  perguntou · listaComSelos701 baixa à mão circulo→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Débora Sá” · coluna “Setor”
+  perguntou · painelEscuro705 limpa digital no print seta→linha · confirmar_texto · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  perguntou · painelEscuro705 limpa à mão seta→linha · confirmar_texto · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  perguntou · painelEscuro705 limpa à mão circulo→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Canal”
+  ERROU · painelEscuro705 inclinada na tela seta→linha · identificação “828792” ≠ “#28792” · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “828792” · coluna “Total”
+  perguntou · painelEscuro705 inclinada digital no print seta→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  perguntou · painelEscuro705 foto na tela seta→linha · confirmar_texto · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 2
+  não achou · painelEscuro705 foto à mão circulo→linha ·  · perspectiva · 
+  ERROU · painelEscuro705 baixa na tela seta→linha · identificação “893619” ≠ “#93619” · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · linha de “893619” · coluna “Total” · valor “30.895,12”
+  ERROU · painelEscuro705 baixa digital no print seta→linha · identificação “893619” ≠ “#93619” · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · linha de “893619” · coluna “Total”
+  perguntou · painelEscuro705 baixa digital no print circulo→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Canal”
+  perguntou · painelEscuro705 baixa à mão circulo→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Canal”
+  não achou · fichaTres709 foto à mão circulo→campo ·  · perspectiva · 
+  perguntou · fichaTres709 baixa na tela circulo→campo · confirmar_texto · inclinada · campo “Prazo” na área (413, 85) a (586, 99)
+  perguntou · fichaTres709 baixa na tela seta→botao · confirmar_texto · inclinada · elemento na área (67, 122) a (115, 141)
+  perguntou · listaComSelos713 inclinada à mão seta→botao · confirmar_texto · inclinada · elemento na área (67, 366) a (186, 434)
+  perguntou · listaComSelos713 baixa na tela seta→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Situação”
+  perguntou · listaComSelos713 baixa à mão seta→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Situação”
+  ERROU · painelEscuro717 limpa na tela seta→linha · identificação “H55047” ≠ “#55047” · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “H55047” · coluna “Hora” · valor “12:30”
+  ERROU · painelEscuro717 limpa na tela circulo→linha · identificação “H52344” ≠ “#52344” · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5 · linha de “H52344” · coluna “Total” · valor “19.439,90”
+  ERROU · painelEscuro717 limpa digital no print seta→linha · identificação “H55047” ≠ “#55047” · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “H55047” · coluna “Hora” · valor “12:30”
+  ERROU · painelEscuro717 inclinada na tela seta→linha · identificação “867239” ≠ “#67239” · inclinada · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · linha de “867239” · coluna “Hora” · valor “89:15”
+  ERROU · painelEscuro717 inclinada à mão seta→linha · identificação “867239” ≠ “#67239” · inclinada · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · linha de “867239” · coluna “Hora” · valor “89:15”
+  perguntou · painelEscuro717 foto na tela destacador→linha · alvo_parcial+geometria · indefinida? · 
+  perguntou · painelEscuro717 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 11 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · painelEscuro717 baixa digital no print circulo→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5
+  ERROU · duasTabelas702 limpa na tela seta→linha · coluna 1 no lugar de 2 · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Otávio Pires” · coluna “Placa”
+  ERROU · duasTabelas702 limpa na tela circulo→linha · coluna 1 no lugar de 2 · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Marcos Vilela” · coluna “Placa”
+  ERROU · duasTabelas702 limpa na tela seta→linha · número da linha 10 no lugar de 4 · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Tinta acrílica” · valor “862 kg”
+  ERROU · duasTabelas702 limpa na tela circulo→linha · número da linha 8 no lugar de 2 · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Cabo flexível” · valor “45”
+  ERROU · duasTabelas702 limpa na tela destacador→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho) · linha de “Parafuso sextavado”
+  ERROU · duasTabelas702 limpa digital no print destacador→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho) · linha de “Parafuso sextavado”
+  ERROU · duasTabelas702 limpa à mão circulo→linha · coluna 1 no lugar de 2 · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Marcos Vilela” · coluna “Placa”
+  perguntou · duasTabelas702 foto na tela circulo→linha · confirmar_texto · inclinada · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 2 · coluna “Volumes”
+  perguntou · duasTabelas702 foto na tela seta→botao · confirmar_texto · inclinada · elemento na área (212, 735) a (283, 784)
+  perguntou · duasTabelas702 foto à mão seta→linha · sem_ponta · inclinada · 
+  ERROU · duasTabelas702 baixa na tela seta→linha · coluna 1 no lugar de 2 · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Otávio Pires” · coluna “Placa”
+  ERROU · duasTabelas702 baixa na tela circulo→linha · coluna 1 no lugar de 2 · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Marcos Vilela” · coluna “Placa”
+  ERROU · duasTabelas702 baixa na tela circulo→linha · número da linha 8 no lugar de 2 · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Cabo flexível” · valor “45”
+  ERROU · duasTabelas702 baixa na tela destacador→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho) · linha de “Parafuso sextavado”
+  não achou · duasTabelas702 baixa digital no print seta→entre ·  · reta · 
+  ERROU · duasTabelas702 baixa à mão seta→linha · número da linha 10 no lugar de 4 · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Tinta acrílica”
+  ERROU · gradeAntiga706 limpa na tela seta→linha · identificação “E” ≠ “Luva nitrílica” · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · linha de “E” · coluna “Local” · valor “Galpão B”
+  ERROU · gradeAntiga706 limpa na tela circulo→linha · identificação “E” ≠ “Cimento 50 kg” · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “E” · coluna “Local” · valor “Galpão A”
+  ERROU · gradeAntiga706 limpa na tela destacador→linha · identificação “Relatórios” ≠ “Registro esfera” · reta · linha 3 da tabela (sem contar o cabeçalho) · linha de “Relatórios”
+  ERROU · gradeAntiga706 limpa digital no print circulo→linha · identificação “E” ≠ “Cimento 50 kg” · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “E” · coluna “Local”
+  ERROU · gradeAntiga706 limpa digital no print seta→linha · identificação “E” ≠ “Luva nitrílica” · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · linha de “E” · coluna “Local” · valor “Galpão B”
+  ERROU · gradeAntiga706 limpa à mão destacador→linha · identificação “Relatórios” ≠ “Registro esfera” · reta · linha 3 da tabela (sem contar o cabeçalho) · linha de “Relatórios”
+  ERROU · gradeAntiga706 limpa à mão circulo→linha · identificação “E” ≠ “Cimento 50 kg” · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “E” · coluna “Local”
+  ERROU · gradeAntiga706 inclinada na tela circulo→linha · coluna 4 no lugar de 3 · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · valor “58”
+  ERROU · gradeAntiga706 inclinada na tela destacador→linha · identificação “Vendas” ≠ “Tubo PVC” · inclinada · linha 2 da tabela (sem contar o cabeçalho) · linha de “Vendas”
+  perguntou · gradeAntiga706 inclinada na tela seta→botao · confirmar_texto · inclinada · elemento na área (276, 296) a (426, 339)
+  perguntou · gradeAntiga706 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 4
+  ERROU · gradeAntiga706 inclinada digital no print destacador→linha · identificação “Vendas” ≠ “Tubo PVC” · inclinada · linha 2 da tabela (sem contar o cabeçalho) · linha de “Vendas”
+  perguntou · gradeAntiga706 inclinada à mão seta→linha · confirmar_texto · inclinada · linha 3 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Custo”
+  ERROU · gradeAntiga706 inclinada à mão circulo→linha · coluna 4 no lugar de 3 · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Qtde”
+  ERROU · gradeAntiga706 foto na tela circulo→linha · valor “Gaipão B” ≠ “Galpão B” · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Local” · valor “Gaipão B”
+  perguntou · gradeAntiga706 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (377, 600) a (455, 619)
+  perguntou · gradeAntiga706 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 7 da tabela (contando de cima), coluna 3
+  não achou · gradeAntiga706 foto à mão destacador→linha ·  · perspectiva · 
+  ERROU · gradeAntiga706 foto à mão seta→botao · lugar errado · perspectiva · elemento na área (380, 602) a (544, 609)
+  perguntou · gradeAntiga706 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (111, 185) a (133, 195)
+  perguntou · campoRisco710 limpa digital no print seta→botao · sem_ponta · reta · 
+  perguntou · campoRisco710 limpa à mão seta→botao · sem_ponta · reta · 
+  ERROU · campoRisco710 inclinada na tela circulo→campo · lugar errado · inclinada · “Prazo” na área (583, 115) a (617, 132)
+  perguntou · campoRisco710 inclinada à mão seta→botao · sem_ponta · inclinada · 
+  ERROU · campoRisco710 foto na tela circulo→campo · lugar errado · perspectiva · “Horário” na área (278, 483) a (353, 494)
+  ERROU · campoRisco710 foto na tela seta→botao · valor “Agendas” ≠ “Agendar” · perspectiva · “Agendas” na área (366, 603) a (458, 615)
+  ERROU · campoRisco710 foto digital no print seta→botao · valor “Agendas” ≠ “Agendar” · perspectiva · “Agendas” na área (312, 591) a (507, 623)
+  ERROU · campoRisco710 foto à mão circulo→campo · lugar errado · perspectiva · elemento na área (272, 483) a (353, 495)
+  perguntou · campoRisco710 foto à mão seta→botao · confirmar_texto · perspectiva · elemento na área (313, 591) a (507, 623)
+  perguntou · campoRisco710 baixa à mão seta→botao · sem_ponta · reta · 
+  ERROU · duasTabelas714 limpa na tela seta→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Parafuso sextavado” · valor “40”
+  ERROU · duasTabelas714 limpa na tela circulo→linha · número da linha 10 no lugar de 4 · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Fita isolante” · valor “533 kg”
+  ERROU · duasTabelas714 limpa na tela destacador→linha · número da linha 8 no lugar de 2 · reta · linha 8 da tabela (sem contar o cabeçalho) · linha de “Broca 8 mm”
+  ERROU · duasTabelas714 limpa digital no print seta→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Parafuso sextavado” · valor “40”
+  perguntou · duasTabelas714 limpa digital no print seta→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Breno Queiroz” · coluna “Placa”
+  ERROU · duasTabelas714 limpa à mão seta→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Parafuso sextavado” · valor “40”
+  ERROU · duasTabelas714 limpa à mão destacador→linha · número da linha 8 no lugar de 2 · reta · linha 8 da tabela (sem contar o cabeçalho) · linha de “Broca 8 mm”
+  ERROU · duasTabelas714 inclinada na tela circulo→linha · valor “n” ≠ “11” · inclinada · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 2 · linha de “Fita isolante” · coluna “Volumes” · valor “n”
+  perguntou · duasTabelas714 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 4 da tabela 2 (sem contar o cabeçalho), coluna 2 · linha de “Fita isolante” · coluna “Volumes”
+  não achou · duasTabelas714 foto digital no print seta→botao ·  · perspectiva · 
+  perguntou · duasTabelas714 foto à mão seta→linha · confirmar_texto · perspectiva · linha 3 da tabela 2 (sem contar o cabeçalho), coluna 3 · linha de “Parafuso sextavado” · coluna “Peso”
+  perguntou · duasTabelas714 baixa na tela seta→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Breno Queiroz”
+  ERROU · duasTabelas714 baixa na tela circulo→linha · valor “sm” ≠ “372” · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 5 · valor “sm”
+  ERROU · duasTabelas714 baixa na tela seta→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · valor “4o”
+  ERROU · duasTabelas714 baixa na tela circulo→linha · número da linha 10 no lugar de 4 · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 5 · texto ilegível na imagem
+  ERROU · duasTabelas714 baixa na tela destacador→linha · número da linha 8 no lugar de 2 · reta · linha 8 da tabela (sem contar o cabeçalho)
+  perguntou · duasTabelas714 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (19, 280) a (72, 303)
+  ERROU · duasTabelas714 baixa à mão circulo→linha · número da linha 10 no lugar de 4 · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 3 · texto ilegível na imagem
+  ERROU · duasTabelas714 baixa à mão seta→linha · número da linha 9 no lugar de 3 · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 2
+  ERROU · fichaTres703 limpa digital no print circulo→campo · lugar errado · reta · linha 3 da tabela (contando de cima)
+  ERROU · fichaTres703 inclinada à mão circulo→campo · lugar errado · inclinada · linha 2 da tabela (contando de cima), coluna 3
+  perguntou · fichaTres703 foto na tela circulo→campo · confirmar_texto · perspectiva · campo “Prazo” na área (110, 251) a (587, 257)
+  ERROU · fichaTres703 foto digital no print circulo→campo · lugar errado · perspectiva · linha 1 da tabela (contando de cima), coluna 1
+  ERROU · fichaTres703 baixa na tela circulo→campo · lugar errado · reta · linha 3 da tabela 2 (contando de cima) · linha de “Beta Tecidos”
+  ERROU · fichaTres703 baixa digital no print circulo→campo · lugar errado · reta · linha 3 da tabela 2 (contando de cima)
+  perguntou · fichaTres703 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (76, 179) a (130, 201)
+  perguntou · listaComSelos707 limpa à mão seta→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Lígia Matos” · coluna “Setor”
+  perguntou · listaComSelos707 foto na tela seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Ligia Matos”
+  perguntou · listaComSelos707 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Otávio Pires”
+  perguntou · listaComSelos707 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Otávio Pires”
+  perguntou · listaComSelos707 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Ligia Matos”
+  perguntou · listaComSelos707 foto à mão seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (contando de cima), coluna 4 · linha de “Ligia Matos”
+  não achou · listaComSelos707 baixa digital no print seta→botao ·  · reta · 
+  ERROU · painelEscuro711 limpa na tela seta→linha · identificação “H32474” ≠ “#32474” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “H32474” · coluna “Canal” · valor “Balcão”
+  ERROU · painelEscuro711 limpa na tela circulo→linha · identificação “H39374” ≠ “#39374” · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “H39374” · coluna “Canal” · valor “Site”
+  ERROU · painelEscuro711 limpa na tela destacador→linha · identificação “H38944” ≠ “#38944” · reta · linha 8 da tabela (sem contar o cabeçalho) · linha de “H38944”
+  ERROU · painelEscuro711 limpa digital no print seta→linha · identificação “H32474” ≠ “#32474” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “H32474” · coluna “Canal” · valor “Balcão”
+  ERROU · painelEscuro711 limpa à mão circulo→linha · identificação “H39374” ≠ “#39374” · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “H39374” · coluna “Canal”
+  ERROU · painelEscuro711 inclinada na tela circulo→linha · identificação “832474” ≠ “#32474” · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “832474” · coluna “Canal” · valor “Balcão”
+  ERROU · painelEscuro711 inclinada digital no print circulo→linha · identificação “832474” ≠ “#32474” · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “832474” · coluna “Canal” · texto ilegível na imagem
+  perguntou · painelEscuro711 baixa digital no print seta→entre · sem_ponta · reta · 
+  ERROU · fichaTres715 limpa à mão seta→campo · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 1
+  ERROU · fichaTres715 limpa à mão circulo→campo · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “06/07/26”
+  ERROU · fichaTres715 foto na tela seta→campo · lugar errado · perspectiva · linha 4 da tabela (contando de cima), coluna 2 · linha de “06/07/26” · valor “32.691,15”
+  ERROU · fichaTres715 foto digital no print seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 2
+  ERROU · fichaTres715 foto digital no print circulo→campo · lugar errado · perspectiva · linha 1 da tabela (contando de cima)
+  ERROU · fichaTres715 foto à mão seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 1
