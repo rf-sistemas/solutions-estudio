@@ -108,7 +108,7 @@
   async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave }) {
     if (!LIGADO) return { ok: false, codigo: 0, motivo: "canal da Joana desligado", guardado: false };
     await pronto; if (!D4) return { ok: false, codigo: 0, motivo: "canal da Joana indisponível", guardado: false };
-    const s = sessao({ token, func, anon, pessoa }), quem = s.pessoa; let segura = false;
+    const s = sessao({ token, func, anon, pessoa }), quem = s.pessoa;
     const anexos = [];
     for (const f of arquivos) {
       const u8 = new Uint8Array(await f.arrayBuffer()), sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", u8)));
@@ -122,13 +122,6 @@
     // chave explícita sem envio guardado (outra via já entregou ou descartou): NÃO manda nada — nunca "sem o anexo" por engano
     if (chave && !salvo && !arquivos.length) return { ok: false, codigo: 410, motivo: "envio não está mais guardado neste aparelho", guardado: false };
     if (salvo && !anexos.length) anexos.push(...(salvo.anexos || []));
-    // D5 · RC2: o que ficou guardado ANTES deste projeto vai primeiro. A 1ª mensagem que não chegou abre a conversa e esta entra nela; a ordem
-    // escrita se mantém. Se a rede ainda não voltou, esta também fica guardada (nunca passa na frente). O que espera anexo não segura a fila.
-    if (!chave && projeto) {
-      const antes = todos().filter((y) => y.pessoa === quem && y.projeto === projeto && !faltam(y).length && !emCurso.has(y.chave));
-      if (antes.length) { const res = await retomar({ projeto, ...s }); segura = res.some((y) => !y.ok && y.guardado && !y.precisa_anexar);
-        if (res.length) try { raiz.dispatchEvent(new CustomEvent("sol-canal-joana:reenvio", { detail: res })); } catch (_) {} }
-    }
     const txt = String(texto || ""), shas = anexos.map((a) => a.sha256).sort().join(",");
     // a mesma mensagem guardada (mesmo texto e os MESMOS anexos, pelo sha256) reaproveita a chave: chega UMA vez. Vale também para o
     // envio que precisava do anexo de novo: a pessoa anexou o mesmo arquivo e tocou Enviar.
@@ -140,7 +133,6 @@
     if (!chave && !igual) for (const y of todos()) if (y.pessoa === quem && y.projeto === projeto && y.texto === txt && faltam(y).length) tirarEnvio(y.chave);
     const x = { chave: chave || (igual && igual.chave) || "sol-" + hex(aleatorio(12)), projeto, pessoa: quem, texto: txt, anexos, em: (salvo && salvo.em) || (igual && igual.em) || new Date().toISOString() };
     if (emCurso.has(x.chave)) return emCurso.get(x.chave);
-    if (segura) { guardarEnvio(x); agendarReenvio(); return { ok: false, codigo: 0, motivo: "há mensagem anterior aguardando a rede; esta vai depois dela", guardado: true }; }
     const p = enviarGuardado(x, s).finally(() => emCurso.delete(x.chave));
     emCurso.set(x.chave, p); return p;
   }
@@ -174,7 +166,7 @@
     for (const x of todos().filter((y) => y.pessoa === s.pessoa && (!projeto || y.projeto === projeto)).sort((a, b) => Date.parse(a.em) - Date.parse(b.em))) {
       if (!todos().some((y) => y.chave === x.chave)) continue;   // entregue ou descartado enquanto a lista andava
       const r = await enviar({ projeto: x.projeto, pessoa: x.pessoa, texto: x.texto, token: s.token, func: s.func, anon: s.anon, chave: x.chave });
-      out.push({ chave: x.chave, texto: x.texto, projeto: x.projeto, ...r });
+      out.push({ chave: x.chave, texto: x.texto, ...r });
       if (!r.ok && !r.precisa_anexar && r.guardado) break;   // a rede caiu de novo: para aqui (a ordem se mantém)
     }
     return out;

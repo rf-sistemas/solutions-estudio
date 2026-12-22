@@ -40,7 +40,7 @@ function semente() {   // a mesma pergunta duas vezes no mesmo protocolo (caso d
 }
 async function aparelho(tela = "tablet-paisagem", { vazio = false, atraso = 700 } = {}) {
   const c = await nav.newContext({ ...TELAS[tela], serviceWorkers: "block" }), s = semente();
-  const d4 = { ev: vazio ? [] : s.ev, seq: s.seq, n: 0, atraso, postFalha: false, getFalha: false, espera: 0, posts: [], recebidos: 0, responder: (t) => "Resposta da Joana a: " + t };
+  const d4 = { ev: vazio ? [] : s.ev, seq: s.seq, n: 0, atraso, postFalha: false, getFalha: false, espera: 0, posts: [], recebidos: 0, recusa: 0, perde: false, perdidos: [], repetidos: 0, motor: null, responder: (t) => "Resposta da Joana a: " + t };
   await c.route((u) => !u.href.startsWith(base), async (r) => {
     const q = r.request(), u = new URL(q.url()), post = q.method() === "POST"; if (!u.hostname.endsWith(".supabase.co")) return r.abort();
     if (u.pathname === "/functions/v1/estudio-joana/estudio/v1/anexos" && post) {
@@ -50,10 +50,12 @@ async function aparelho(tela = "tablet-paisagem", { vazio = false, atraso = 700 
     const m = /^\/functions\/v1\/estudio-joana\/estudio\/v1\/pedidos(?:\/(DEM-[^/]+))?(\/\w+)?$/.exec(u.pathname);
     if (m && post) {
       d4.recebidos++; if (d4.espera) await new Promise((ok) => setTimeout(ok, d4.espera));
-      if (d4.postFalha) return r.abort();
-      const b = JSON.parse(q.postData()), prot = m[1] || "DEM-20261222-NOVA" + String(++d4.n).padStart(4, "0"); d4.posts.push({ prot, ...b });
+      if (d4.postFalha) return r.abort(); if (d4.recusa) return r.fulfill({ status: d4.recusa, json: { erro: "recusado no teste" } });
+      const b = JSON.parse(q.postData()), feito = d4.perdidos.find((x) => x.texto === b.texto); if (feito) { d4.repetidos++; return r.fulfill({ status: 200, json: { protocolo: feito.prot, situacao: "recebido" } }); }
+      const prot = m[1] || "DEM-20261222-NOVA" + String(++d4.n).padStart(4, "0"); d4.posts.push({ prot, ...b });
       d4.ev.push({ prot, seq: ++d4.seq, tipo: m[1] ? "mensagem_solicitante" : "pedido", autor: "solicitante", por: "Renato", texto: b.texto, em: new Date().toISOString(), ...(b.anexos ? { anexos: b.anexos } : {}) });
       setTimeout(() => d4.ev.push({ prot, seq: ++d4.seq, tipo: "resposta_joana", autor: "joana", por: "joana", texto: d4.responder(b.texto), em: new Date().toISOString() }), d4.atraso);
+      if (d4.perde) { d4.perde = false; d4.perdidos.push({ prot, texto: b.texto }); return r.abort(); }   // o servidor gravou, a resposta se perdeu
       return r.fulfill({ status: 201, json: { protocolo: prot, situacao: "recebido" } });
     }
     if (m) {
@@ -64,6 +66,7 @@ async function aparelho(tela = "tablet-paisagem", { vazio = false, atraso = 700 
       return r.fulfill({ json: { pedidos: lista.map((x) => ({ protocolo: x, projeto: "teste", criado_em: d4.ev.find((e) => e.prot === x).em })).reverse() } });
     }
     if (u.pathname.startsWith("/rest/v1/projetos")) return r.fulfill({ json: [{ id: "teste", nome: "Projeto de teste", codigo: "TST", sigla: "TS", cor: "#334155", ativo: true, ordem: 1 }, { id: "outro", nome: "Outro projeto", codigo: "OUT", sigla: "OU", cor: "#475569", ativo: true, ordem: 2 }] });
+    if (d4.motor && u.pathname.endsWith("estudio-motor")) return r.fulfill({ json: await d4.motor(JSON.parse(q.postData())) });
     return r.fulfill({ json: u.pathname.startsWith("/rest/") ? [] : u.pathname.endsWith("estudio-motor") ? { pedido: null, mensagens: [], versoes: [] } : {} });
   });
   await c.addInitScript((x) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", x); localStorage.setItem("sol_projeto", '"teste"'); } }, JSON.stringify(SESSAO));
@@ -127,7 +130,7 @@ test("H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada 
 test("X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra", async () => {
   const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
   d4.postFalha = true; await p.fill("#txt", "guardada com a caixa oculta"); await p.click("#btEnv"); await p.waitForFunction(() => SolCanalJoana.pendentes("teste").length === 1 && !document.getElementById("btEnv").disabled);
-  await p.tap("#btCaixa"); assert.match(await p.innerText("#btCaixa"), /rascunho guardado/); assert.match(await p.innerText("#aviso"), /Sem conexão agora/);
+  await p.tap("#btCaixa"); assert.doesNotMatch(await p.innerText("#btCaixa"), /rascunho/); assert.equal(await p.locator("#fio > [data-entrega=pendente]").count(), 1); assert.match(await p.innerText("#aviso"), /Sem conexão agora/);
   d4.postFalha = false; await p.evaluate(() => dispatchEvent(new Event("online"))); await quieto(p, 2);
   assert.deepEqual((await fio(p)).map((x) => x[1]), ["guardada com a caixa oculta", "Resposta da Joana a: guardada com a caixa oculta"]); assert.equal(d4.posts.length, 1);
   await p.evaluate(() => document.getElementById("tMic").classList.add("grav")); assert.match(await p.innerText("#btCaixa"), /ditado ligado/); await p.evaluate(() => document.getElementById("tMic").classList.remove("grav"));
@@ -164,7 +167,7 @@ test("E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua n
 for (const texto of ["Veja o print, por favor", ""]) test(`E-03 anexo ${texto ? "com" : "sem"} texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem`, async () => {
   const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
   await semRede(p, d4, async () => { await anexar(p, "sem-rede.png"); await p.fill("#txt", texto); await p.click("#btEnv"); }); await visiveis(p, 1); await p.waitForTimeout(1500);
-  const f = await fio(p); assert.equal(f.length, 2); assert.match(f[0][1], /sem-rede\.png/); assert.equal(d4.posts.length, 1);
+  const f = await fio(p); assert.equal(f.length, 2); assert.match(await p.innerText("#fio > .m.c"), /sem-rede\.png/); assert.equal(d4.posts.length, 1);
   assert.equal(await p.evaluate(() => E.pendentes.length), 0, "o anexo já enviado ficou na caixa e iria de novo na próxima mensagem"); assert.equal(await p.inputValue("#txt"), "");
   assert.deepEqual(erros, []); await c.close();
 });
@@ -210,11 +213,11 @@ test("X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apa
   assert.deepEqual(erros, []); await c.close();
 });
 
-test("X-03 falha no envio mantém texto e anexo; o que se escreve durante o envio não é apagado; Sair apaga o rascunho", async () => {
+test("X-03 falha no envio guarda texto e anexo na conversa; o que se escreve durante o envio não é apagado; Sair apaga o rascunho", async () => {
   const { c, d4 } = await aparelho("notebook-1366", { vazio: true }), { p, erros } = await aba(c);
   d4.postFalha = true; await p.fill("#txt", "mensagem sem rede agora"); await p.setInputFiles("#fArquivo", PNG); await p.waitForFunction(() => E.pendentes.length === 1); await p.click("#btEnv");
-  await p.waitForFunction(() => SolCanalJoana.pendentes("teste").length === 1 && !document.getElementById("btEnv").disabled); assert.deepEqual([await p.inputValue("#txt"), await p.evaluate(() => E.pendentes.length)], ["mensagem sem rede agora", 1]);
-  d4.postFalha = false; d4.espera = 1000; await p.click("#btEnv"); await p.waitForTimeout(300); await p.fill("#txt", "já escrevendo a próxima"); await quieto(p, 2);
+  await p.waitForFunction(() => SolCanalJoana.pendentes("teste").length === 1 && !document.getElementById("btEnv").disabled); assert.deepEqual([await p.inputValue("#txt"), await p.evaluate(() => E.pendentes.length)], ["", 0]); assert.match(await p.innerText("#fio > [data-entrega=pendente]"), /mensagem sem rede agora[\s\S]*print-ficticio\.png/);
+  d4.postFalha = false; d4.espera = 1000; await p.click("#fio [data-ee=agora]"); await p.waitForTimeout(300); await p.fill("#txt", "já escrevendo a próxima"); await quieto(p, 2);
   assert.deepEqual([await p.inputValue("#txt"), await p.evaluate(() => E.pendentes.length), d4.posts.length], ["já escrevendo a próxima", 0, 1]);
   await p.evaluate(() => sair()); await p.waitForTimeout(800); assert.deepEqual(await p.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("sol_caixa_v1:"))), []);
   assert.deepEqual(erros, []); await c.close();
@@ -249,4 +252,90 @@ test("F-02 durante a resposta progressiva o ** não pisca na tela e a medição 
   const v = await p.evaluate(() => [...new Set(vistos)]); assert.ok(v.length > 5, "não foi progressiva: " + v.length); assert.deepEqual(v.filter((t) => /\*\*|\*$/.test(t)), []);
   await p.waitForFunction(() => EstudioJoanaRapida.medidas().length === 1, null, { timeout: 5000 });
   assert.deepEqual(erros, []); await c.close();
+});
+
+/* mensagens pendentes, entregues e não enviadas (estudio-envios.js; I-1, I-2, I-3 e T-12 do parecer do D5 701b154, R-2 do D8) */
+const estados = (p) => p.evaluate(() => [...document.querySelectorAll("#fio > .m.c")].filter((x) => x.getClientRects().length).map((x) => [x.querySelector(".corpo").textContent.split("\n")[0], x.dataset.entrega || ""]));
+const espera = (p, texto, estado) => p.waitForFunction(([t, e]) => [...document.querySelectorAll("#fio > .m.c")].some((x) => x.querySelector(".corpo").textContent.startsWith(t) && x.dataset.entrega === e), [texto, estado], { timeout: 15000 });
+const livre = (p) => p.waitForFunction(() => !document.getElementById("btEnv").disabled, null, { timeout: 15000 });
+const manda = async (p, t) => { await p.fill("#txt", t); await p.click("#btEnv"); await livre(p); };
+const volta = (p) => p.evaluate(() => dispatchEvent(new Event("online")));
+
+test("V-01 I-1: recusada no reenvio fica na conversa como 'Não enviada', com o motivo; sobrevive a recarregar e 'Enviar de novo' entrega uma vez, sem mexer no que já se escreveu", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c); await manda(p, "Mensagem de abertura"); await espera(p, "Mensagem de abertura", "entregue");
+  d4.postFalha = true; await manda(p, "Pendente que será recusada"); await espera(p, "Pendente que será recusada", "pendente"); await p.fill("#txt", "rascunho seguinte"); await foto(p, "estado-pendente");
+  d4.postFalha = false; d4.recusa = 401; await volta(p); await espera(p, "Pendente que será recusada", "recusada"); assert.match(await p.innerText("#aviso"), /Mensagem não enviada/); assert.match(await p.innerText("#fio [data-entrega=recusada]"), /a sessão venceu/);
+  assert.equal(await p.evaluate(() => SolCanalJoana.pendentes("teste").length), 0); await foto(p, "estado-nao-enviada");
+  await p.reload(); await pronta(p); await espera(p, "Pendente que será recusada", "recusada"); assert.equal(await p.inputValue("#txt"), "rascunho seguinte");
+  await p.waitForTimeout(800); await p.click("#fio [data-ee=denovo]"); await livre(p); await espera(p, "Pendente que será recusada", "recusada"); assert.equal((await estados(p)).length, 2, "recusada de novo não pode virar duas");
+  d4.recusa = 0; await p.click("#fio [data-ee=denovo]"); await espera(p, "Pendente que será recusada", "entregue"); await p.waitForTimeout(1500);
+  assert.deepEqual(await estados(p), [["Mensagem de abertura", "entregue"], ["Pendente que será recusada", "entregue"]]); assert.equal(d4.posts.filter((x) => x.texto === "Pendente que será recusada").length, 1);
+  assert.equal(await p.inputValue("#txt"), "rascunho seguinte"); assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sol_envios_v1:"))), []); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-02 sessão vencida com mensagem pendente: ela volta só para a mesma pessoa; Sair avisa antes e, confirmado, apaga", async () => {
+  for (const mesma of [true, false]) {
+    const { c, d4 } = await aparelho("notebook-1366", { vazio: true }), { p } = await aba(c); d4.postFalha = true; await manda(p, "Pendente quando a sessão venceu"); await espera(p, "Pendente quando a sessão venceu", "pendente");
+    await Promise.all([p.waitForEvent("load"), p.evaluate(() => { sair("Sessão vencida."); sair("Sessão vencida."); })]); await p.waitForSelector("#login", { state: "visible" });
+    await p.evaluate(([s, m]) => { if (!m) { s.user.id = "u-2"; s.access_token = "h." + btoa('{"sub":"u-2"}') + ".x"; } sessionStorage.setItem("sol_sessao", JSON.stringify(s)); }, [SESSAO, mesma]); await p.reload(); await pronta(p);
+    if (!mesma) { await p.waitForTimeout(3000); assert.deepEqual(await estados(p), []); await c.close(); continue; }
+    await espera(p, "Pendente quando a sessão venceu", "recusada"); assert.match(await p.innerText("#fio [data-entrega=recusada]"), /não chegou à Joana/);
+    await p.evaluate(() => sair()); assert.match(await p.innerText("#aviso"), /Há 1 mensagem à Joana que ainda não foi entregue/); assert.ok(await p.evaluate(() => !!sessao));
+    await Promise.all([p.waitForEvent("load"), p.evaluate(() => sair())]); assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter((k) => /^sol_(envios|joana)/.test(k))), []); await c.close();
+  }
+});
+
+test("V-03 passou de 24 h ou saiu da fila sem notícia: confere no servidor; não chegou, diz que não foi; chegou, mostra como entregue", async () => {
+  for (const chegou of [false, true]) {
+    const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c); d4[chegou ? "perde" : "postFalha"] = true; await manda(p, "Mensagem que ficou sem notícia"); if (!chegou) await espera(p, "Mensagem que ficou sem notícia", "pendente");
+    await p.evaluate((ch) => { if (ch) return localStorage.removeItem("sol_joana:envios"); const k = "sol_joana:envios", f = JSON.parse(localStorage.getItem(k)), v = new Date(Date.now() - 25 * 3600e3).toISOString(); f[0].em = v; localStorage.setItem(k, JSON.stringify(f)); const e = "sol_envios_v1:u-1", R = JSON.parse(localStorage.getItem(e)); for (const x of Object.values(R)) x.em = v; localStorage.setItem(e, JSON.stringify(R)); }, chegou);
+    await p.reload(); await pronta(p); await espera(p, "Mensagem que ficou sem notícia", chegou ? "entregue" : "recusada"); await p.waitForTimeout(2500);
+    assert.deepEqual(await estados(p), [["Mensagem que ficou sem notícia", chegou ? "entregue" : "recusada"]]); if (!chegou) assert.match(await p.innerText("#fio [data-entrega=recusada]"), /24 horas/); assert.deepEqual(erros, []); await c.close();
+  }
+});
+
+test("V-04 projeto errado: pendência reenviada com outro projeto aberto (também depois de recarregar) e resposta atrasada do Motor não aparecem nele", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  d4.postFalha = true; await manda(p, "Só do projeto teste"); await projeto(p, "outro"); await p.waitForFunction(() => E.projeto.id === "outro"); assert.deepEqual(await estados(p), []);
+  d4.postFalha = false; await p.reload(); await p.waitForFunction(() => E.projeto && E.projeto.id === "outro" && document.getElementById("btCaixa")); await p.waitForFunction(() => !localStorage.getItem("sol_joana:envios"), null, { timeout: 20000 }); await p.waitForTimeout(800);
+  assert.deepEqual(await estados(p), []); assert.equal(await p.locator("#fio .registro-joana").count(), 0); await projeto(p, "teste"); await espera(p, "Só do projeto teste", "entregue"); assert.equal(await p.inputValue("#txt"), "", "o texto entregue voltou à caixa (I-3)"); assert.equal(d4.posts.length, 1);
+  d4.motor = async (b) => { if (b.projeto === "teste") await new Promise((ok) => setTimeout(ok, 1200)); return { pedido: null, versoes: [], mensagens: [{ de: "cliente", texto: "Mensagem do Motor de " + b.projeto, em: new Date().toISOString() }] }; };
+  await projeto(p, "outro"); await p.waitForTimeout(500); await projeto(p, "teste"); await p.waitForTimeout(200); await projeto(p, "outro"); await p.waitForTimeout(2200);
+  assert.deepEqual((await estados(p)).map((x) => x[0]), ["Mensagem do Motor de outro"]); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-05 I-2: anexo pendente depois de recarregar pede o arquivo na própria mensagem; anexado, vai uma vez, e a seguinte sai sem ele", async () => {
+  const { c, d4 } = await aparelho("tablet-retrato", { vazio: true }), { p, erros } = await aba(c); d4.postFalha = true; await anexar(p, "erro.png"); await manda(p, "Com a imagem do erro"); await espera(p, "Com a imagem do erro", "pendente");
+  assert.equal(await p.evaluate(() => E.pendentes.length), 0); await p.reload(); await pronta(p); await espera(p, "Com a imagem do erro", "pendente"); assert.match(await p.innerText("#fio [data-entrega=pendente]"), /falta anexar de novo erro\.png/); assert.equal(await p.locator("#solJoanaReanexar").isVisible(), false, "a faixa cobre a caixa"); await projeto(p, "outro"); await p.waitForFunction(() => E.projeto.id === "outro"); await p.waitForSelector("#solJoanaReanexar", { state: "visible" }); await projeto(p, "teste"); await espera(p, "Com a imagem do erro", "pendente"); await foto(p, "estado-falta-anexo-retrato"); d4.postFalha = false;
+  const [e] = await Promise.all([p.waitForEvent("filechooser"), p.click("#fio [data-ee=anexar]")]); await e.setFiles({ ...PNG, name: "erro.png", buffer: Buffer.concat([PNG.buffer, Buffer.from("erro.png")]) });
+  await espera(p, "Com a imagem do erro", "entregue"); await livre(p); await manda(p, "Pergunta sem imagem"); await espera(p, "Pergunta sem imagem", "entregue"); await p.waitForTimeout(800);
+  assert.deepEqual(d4.posts.map((x) => [x.texto, (x.anexos || []).length]), [["Com a imagem do erro", 1], ["Pergunta sem imagem", 0]]); assert.equal((await estados(p)).length, 2); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-06 'Editar' devolve texto e anexo à caixa vazia e tira da fila; com a caixa ocupada, nada muda; 'Descartar' pede confirmação", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c); d4.postFalha = true; await anexar(p, "a.png"); await manda(p, "Mensagem para corrigir"); await espera(p, "Mensagem para corrigir", "pendente");
+  await p.fill("#txt", "outra coisa"); await p.click("#fio [data-ee=editar]"); assert.equal(await p.inputValue("#txt"), "outra coisa"); assert.equal((await estados(p)).length, 1); await p.fill("#txt", ""); await p.click("#fio [data-ee=editar]");
+  assert.deepEqual([await p.inputValue("#txt"), await p.evaluate(() => E.pendentes.map((x) => x.f.name)), await p.evaluate(() => SolCanalJoana.pendentes("teste").length), (await estados(p)).length], ["Mensagem para corrigir", ["a.png"], 0, 0]);
+  await p.click("#btEnv"); await espera(p, "Mensagem para corrigir", "pendente"); d4.postFalha = false; d4.recusa = 422; await volta(p); await espera(p, "Mensagem para corrigir", "recusada"); await p.click("#fio [data-ee=descartar]"); assert.equal((await estados(p)).length, 1); await p.click("#fio [data-ee=descartar]"); assert.equal((await estados(p)).length, 0);
+  // recusa na hora, com a pessoa já escrevendo outra: o texto fica na conversa
+  d4.espera = 900; await p.fill("#txt", "Recusada enquanto escrevo"); await p.click("#btEnv"); await p.waitForTimeout(200); assert.deepEqual(await estados(p), [["Recusada enquanto escrevo", "enviando"]]); await p.fill("#txt", "a próxima"); await espera(p, "Recusada enquanto escrevo", "recusada"); assert.equal(await p.inputValue("#txt"), "a próxima");
+  assert.equal(d4.posts.length, 0); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-07 duas pendentes e uma nova: saem na ordem em que foram escritas, na mesma conversa; a resposta perdida no caminho não vira mensagem repetida; a outra aba acompanha", async () => {
+  const { c, d4 } = await aparelho("notebook-1366", { vazio: true }), { p, erros } = await aba(c), { p: q, erros: e2 } = await aba(c); await manda(p, "Abertura da conversa"); await visiveis(p, 1); d4.postFalha = true; for (const t of ["Primeira escrita sem rede", "Segunda escrita sem rede"]) { await manda(p, t); await espera(p, t, "pendente"); await espera(q, t, "pendente"); }
+  d4.postFalha = false; d4.perde = true; await manda(p, "Terceira, com a rede de volta"); for (const t of ["Primeira", "Segunda", "Terceira"]) await espera(p, t, "entregue"); await p.waitForTimeout(1500);
+  const l = [["Abertura da conversa", "entregue"], ["Primeira escrita sem rede", "entregue"], ["Segunda escrita sem rede", "entregue"], ["Terceira, com a rede de volta", "entregue"]]; assert.deepEqual(await estados(p), l); for (const [t] of l.slice(1, 3)) await espera(q, t, "entregue");
+  assert.deepEqual(d4.posts.map((x) => x.texto), l.map((x) => x[0])); assert.equal(new Set(d4.posts.map((x) => x.prot)).size, 1, "a conversa se dividiu: " + JSON.stringify(d4.posts.map((x) => [x.prot, x.texto]))); assert.ok(!(await estados(q)).some((x) => x[1] !== "entregue"), "a outra aba continua dizendo que está pendente"); await p.reload(); await pronta(p); await p.waitForTimeout(1500); assert.deepEqual(await estados(p), l); assert.deepEqual([...erros, ...e2], []); await c.close();
+});
+
+test("V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também quando a sessão só traz o id no token; sem id nenhum, avisa e não envia", async () => {
+  for (const modo of ["user.id", "token", "nenhum"]) {
+    const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+    await p.evaluate((m) => { if (m !== "user.id") delete sessao.user.id; if (m === "nenhum") sessao.access_token = "sem-token-legivel"; window.ids = []; const S = SolCanalJoana, e = S.enviar, n = S.novaConversa; S.enviar = (o) => { ids.push(["enviar", o.pessoa]); return e(o); }; S.novaConversa = (a, b) => { ids.push(["nova", b]); return n(a, b); }; }, modo);
+    await p.fill("#txt", "Mensagem antes da conversa nova"); await p.click("#btEnv");
+    if (modo === "nenhum") { await p.waitForTimeout(500); assert.match(await p.innerText("#aviso"), /identificar quem está usando/); assert.equal(await p.inputValue("#txt"), "Mensagem antes da conversa nova"); await p.fill("#txt", ""); await p.click("#btNova"); assert.match(await p.innerText("#aviso"), /identificar quem está usando/); assert.deepEqual([await p.evaluate(() => ids), d4.posts.length], [[], 0]); await c.close(); continue; }
+    await visiveis(p, 1); await liberado(p).catch(async () => assert.fail(modo + ": " + await p.evaluate(() => impedeNovaConversa()))); await p.click("#btNova"); await manda(p, "Mensagem antes da conversa nova"); await p.waitForTimeout(600);
+    assert.deepEqual(await p.evaluate(() => ids), [["enviar", "u-1"], ["nova", "u-1"], ["enviar", "u-1"]]); assert.equal(d4.posts.length, 2, "o mesmo texto na conversa nova foi tratado como repetido"); assert.notEqual(d4.posts[0].prot, d4.posts[1].prot); assert.deepEqual(erros, []); await c.close();
+  }
 });

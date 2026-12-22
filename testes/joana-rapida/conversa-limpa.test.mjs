@@ -115,7 +115,7 @@ test("L-02 'Joana está digitando…' só com evidência (análise ou trecho gra
   assert.deepEqual(erros, []); await c.close();
 });
 
-test("L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado volta à caixa e, ao reabrir, 'Reenviar agora'", async () => {
+test("L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado fica pendente na conversa com 'Enviar agora'", async () => {
   { const { c, p, erros, est } = await sol({ joana: () => {} });
     await mandar(p, "Mensagem e a conexão cai"); await p.waitForFunction(() => document.querySelector("#fio .ec-cartao"), null, { timeout: 10000 }); est.cai = true;
     await p.waitForSelector("#fio .ec-cartao .ec-falha", { state: "visible", timeout: 30000 });
@@ -123,16 +123,15 @@ test("L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar ag
     await foto(p, "pr19-conversa-falha"); assert.deepEqual(erros, []); await c.close(); }
   { const { c, p, erros } = await sol({ postFalha: true });
     await mandar(p, "Mensagem que não sai do aparelho");
-    // o envio fica guardado no aparelho (SolCanalJoana.pendentes) e o texto volta para a caixa; ao reabrir a conversa, a linha do D5 oferece o reenvio
+    // o envio fica guardado no aparelho e a mensagem fica PENDENTE na conversa (D7, estudio-envios.js), também depois de recarregar; a caixa fica livre
     await p.waitForFunction(() => (SolCanalJoana.pendentes() || []).length === 1, null, { timeout: 15000 });
-    assert.equal(await p.inputValue("#txt"), "Mensagem que não sai do aparelho");
-    // a linha "Não enviada · Reenviar agora" do D5 (desenhada ao abrir o projeto) continua visível com a conversa limpa
-    // (achado P19-8 para o D5: ao recarregar a página, o Estúdio redesenha o fio depois e a linha some; o texto segue na caixa)
+    await p.waitForSelector("#fio > [data-entrega=pendente] [data-ee=agora]"); assert.equal(await p.inputValue("#txt"), "");
+    // a linha "Não enviada · Reenviar agora" do D5 diria o mesmo duas vezes: fica oculta
     await p.evaluate(() => { const d = document.createElement("div"); d.className = "ec-cartao ec-naoenviada ec-pendente";
       d.innerHTML = '<div class="ec-topo"><b class="ec-rot">Não enviada</b><span class="ec-prot">guardada no aparelho 19:20</span></div><div class="ec-falha"><span>“Mensagem que não sai do aparelho”</span> <button type="button" class="bt l" data-ec="reenviar">Reenviar agora</button></div>';
       document.getElementById("fio").appendChild(d); });
-    assert.equal(await p.isVisible("#fio .ec-pendente .ec-falha [data-ec=reenviar]"), true);
-    assert.match(await p.innerText("#fio .ec-pendente"), /Mensagem que não sai do aparelho[\s\S]*Reenviar agora/);
+    assert.equal(await p.isVisible("#fio .ec-pendente"), false);
+    assert.match(await p.innerText("#fio > [data-entrega=pendente]"), /Mensagem que não sai do aparelho[\s\S]*Pendente[\s\S]*Enviar agora/);
     await foto(p, "pr19-conversa-reenviar");
     assert.deepEqual(erros, []); await c.close(); }
 });
@@ -173,7 +172,7 @@ test("L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e e
   const ENC = readFileSync(join(RAIZ, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"), "utf8"); assert.match(ENC, /sol-canal-joana:reenvio/); assert.match(ENC, /precisa_anexar/);
   await mandar(p, "Pedido feito sem rede");
   await p.waitForFunction(() => (SolCanalJoana.pendentes() || []).length === 1, null, { timeout: 15000 });
-  assert.equal(await p.inputValue("#txt"), "Pedido feito sem rede");
+  await p.waitForSelector("#fio > [data-entrega=pendente]"); assert.equal(await p.inputValue("#txt"), "");
   est.postFalha = false; await p.evaluate(() => { window.dispatchEvent(new Event("online")); window.dispatchEvent(new Event("online")); });
   await p.waitForFunction(() => (SolCanalJoana.pendentes() || []).length === 0, null, { timeout: 20000 });
   await p.waitForFunction(() => document.querySelectorAll("#fio .m.joana").length >= 1, null, { timeout: 20000 }); await p.waitForTimeout(800);

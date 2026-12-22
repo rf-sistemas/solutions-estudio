@@ -16,13 +16,13 @@
 (function () {
   "use strict";
   if (window.EstudioJoanaHistorico) return;
-  const VERSAO = "1.0.0", LOTE = 6, ESPERAS = [2000, 6000, 15000];
+  const VERSAO = "1.1.0", LOTE = 6, ESPERAS = [2000, 6000, 15000];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const fio = () => document.getElementById("fio"), msgs = () => document.getElementById("msgs");
   const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
   const previa = () => g(() => demo === true && window.SOL_PREVIA_JOANA_RAPIDA === true, false);   // só com o simulador da prévia na página; com login, nunca
   const ligado = () => previa() || g(() => !demo && !!sessao.access_token && joanaAqui(), false);
-  const pessoa = () => g(() => sessao.user.id || sessao.user.email, "");
+  const pessoa = () => g(() => pessoaJoana() || sessao.user.email, "");
   const projeto = () => g(() => E.projeto.id, null);
   const rota = () => FUNC.replace(/\/$/, "") + "/" + ((document.querySelector("script[data-rota]") || {}).dataset?.rota || "estudio-joana") + "/estudio/v1/pedidos";
   async function get(caminho) {
@@ -69,6 +69,13 @@
     const ger = geracao, dela = () => ger === geracao && pessoa() + "|" + projeto() === dono; if (!dela()) return;   // só a conta e o projeto que foram lidos
     try { const novos = await ler(prot); if (dela()) desenhar(minhas(prot, novos)); } catch (_) { /* a próxima resposta ou abertura lê de novo */ }
   }
+  /** esta mensagem chegou? Protocolo, null (não está no servidor) ou erro (não deu para saber). Só leitura; usada pelo estudio-envios.js */
+  async function procurar(p, texto, desde, nomes = []) {
+    const prots = ((await get("?projeto=" + encodeURIComponent(p))).pedidos || []).map((x) => x.protocolo); let achou = null;
+    const igual = (e) => e.autor === "solicitante" && Date.parse(e.em) >= desde && (norm(texto) ? norm(e.texto) === norm(texto) : (e.anexos || []).length > 0) && nomes.every((n) => (e.anexos || []).some((a) => a.nome === n));
+    for (let i = 0; i < prots.length && !achou; i += LOTE) await Promise.all(prots.slice(i, i + LOTE).map(async (x) => { const d = await get("/" + encodeURIComponent(x) + "?desde=0"); if (((d && d.eventos) || []).some(igual)) achou = x; }));
+    return achou;
+  }
   function avisarFalha(sim) {
     const f = fio(); if (!f) return;
     f.querySelector(".ejh-falha")?.remove(); if (!sim) return;
@@ -96,7 +103,8 @@
         const vivo = [...f.children].reverse().find((x) => x.textoEnviado != null && !x.dataset.minhaId && (!x.dataset.protocolo || x.dataset.protocolo === prot) && (norm(x.textoEnviado) === norm(e.texto)
           || (!norm(x.textoEnviado) && x.dataset.protocolo === prot && (e.anexos || []).length)));   // só anexo: o adaptador grava um texto fixo no lugar do vazio (C-10)
         const b = vivo || bolha("cliente", e.texto || "", { historico: true, autorNome: e.por, anexos: (e.anexos || []).map((a) => ({ nome: a.nome, tipo: a.tipo })) });
-        b.dataset.minhaId = id; b.dataset.protocolo = prot;
+        b.dataset.minhaId = id; b.dataset.protocolo = prot; b.dataset.em = e.em || "";
+        g(() => EstudioEnvios.marcar(b, "entregue"));   // aqui dentro para não mudar o ponto de leitura
       }
       ordenar();
     });
@@ -151,6 +159,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", embrulhar); else embrulhar();
 
-  window.EstudioJoanaHistorico = { VERSAO, ligar: embrulhar, carregar: abrir, protocolos: () => [...cadeias.keys()], novaConversa: () => { geracao++; carregou = true; },
+  window.EstudioJoanaHistorico = { VERSAO, ligar: embrulhar, carregar: abrir, procurar, protocolos: () => [...cadeias.keys()], novaConversa: () => { geracao++; carregou = true; },
     limpar: () => { geracao++; cadeias.clear(); tentados.clear(); dono = null; } };
 })();
