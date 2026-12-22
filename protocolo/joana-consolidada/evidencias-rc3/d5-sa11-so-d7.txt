@@ -1,0 +1,2 @@
+not ok 1 - SA-11 mensagem comum sem internet: fica no cartão pendente (não some com o aviso) e depois vai uma vez, com o anexo
+ok 1 - P-06 a confirmação confere o anexo DAQUELA mensagem: se o servidor mostrar a mensagem sem o arquivo dela, não vira confirmada, mesmo com o arquivo em outra mensagem do pedido

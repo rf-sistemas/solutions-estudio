@@ -1,5 +1,5 @@
 diff --git a/joana-estudio-d4/adaptador/canal-joana-d4.mjs b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
-index ebe213d..f925397 100644
+index ebe213d..884b8c0 100644
 --- a/joana-estudio-d4/adaptador/canal-joana-d4.mjs
 +++ b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
 @@ -147,7 +147,17 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
@@ -43,13 +43,14 @@ index ebe213d..f925397 100644
        // `repetir`: no D8 a chave já separa o segundo toque (mesma chave) da mensagem repetida de propósito (outra chave)
        const r = await cliente.enviarMensagem(aberto.protocolo, texto, { idem: "msg-" + sem.slice(0, 24), repetir: true, ...(anexos.length ? { anexos } : {}) });
        if (r.ok) return aceito(aberto.protocolo);
-@@ -176,10 +191,22 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+@@ -176,10 +191,23 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
        throw falha(r.status, r.erro);
      }
      if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
 -    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
 -      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
-+    if (!tentado) guarda.pôr(kPedido, { em: new Date().toISOString() });
++    const inicio = tentado?.em || new Date().toISOString();   // R-1 (D4): vale também para a 1ª tentativa, ainda em curso quando o "+ Nova" é tocado
++    if (!tentado) guarda.pôr(kPedido, { em: inicio });
 +    // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
 +    // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
 +    // protocolo antigo e os anexos da nova se perdiam)
@@ -64,12 +65,12 @@ index ebe213d..f925397 100644
 +    // RC2 · item 5: a resposta do reenvio pela chave original é reconhecida (mesmo protocolo, nada duplica), mas só vira a conversa ABERTA
 +    // se nenhuma outra foi aberta nem houve "+ Nova" depois da 1ª tentativa — conversa encerrada pelo "+ Nova" nunca é reaberta
 +    const nova = guarda.ler("joana_nova:" + m.pessoa + ":" + m.projeto);
-+    const encerrada = tentado && nova && Date.parse(nova) >= Date.parse(tentado.em);
++    const encerrada = nova && Date.parse(nova) >= Date.parse(inicio);
 +    if (!guarda.ler(k)?.protocolo && !encerrada) guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
      return aceito(r.protocolo);
    }
  
-@@ -201,6 +228,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+@@ -201,6 +229,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
          if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
          const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
          out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,

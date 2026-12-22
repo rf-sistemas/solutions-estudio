@@ -1,8 +1,48 @@
 diff --git a/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js b/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
-index 7d7b01b..97b9681 100644
+index 7d7b01b..3f10c01 100644
 --- a/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
 +++ b/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
-@@ -212,6 +212,11 @@
+@@ -108,7 +108,7 @@
+   async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave }) {
+     if (!LIGADO) return { ok: false, codigo: 0, motivo: "canal da Joana desligado", guardado: false };
+     await pronto; if (!D4) return { ok: false, codigo: 0, motivo: "canal da Joana indisponível", guardado: false };
+-    const s = sessao({ token, func, anon, pessoa }), quem = s.pessoa;
++    const s = sessao({ token, func, anon, pessoa }), quem = s.pessoa; let segura = false;
+     const anexos = [];
+     for (const f of arquivos) {
+       const u8 = new Uint8Array(await f.arrayBuffer()), sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", u8)));
+@@ -122,6 +122,13 @@
+     // chave explícita sem envio guardado (outra via já entregou ou descartou): NÃO manda nada — nunca "sem o anexo" por engano
+     if (chave && !salvo && !arquivos.length) return { ok: false, codigo: 410, motivo: "envio não está mais guardado neste aparelho", guardado: false };
+     if (salvo && !anexos.length) anexos.push(...(salvo.anexos || []));
++    // D5 · RC2: o que ficou guardado ANTES deste projeto vai primeiro. A 1ª mensagem que não chegou abre a conversa e esta entra nela; a ordem
++    // escrita se mantém. Se a rede ainda não voltou, esta também fica guardada (nunca passa na frente). O que espera anexo não segura a fila.
++    if (!chave && projeto) {
++      const antes = todos().filter((y) => y.pessoa === quem && y.projeto === projeto && !faltam(y).length && !emCurso.has(y.chave));
++      if (antes.length) { const res = await retomar({ projeto, ...s }); segura = res.some((y) => !y.ok && y.guardado && !y.precisa_anexar);
++        if (res.length) try { raiz.dispatchEvent(new CustomEvent("sol-canal-joana:reenvio", { detail: res })); } catch (_) {} }
++    }
+     const txt = String(texto || ""), shas = anexos.map((a) => a.sha256).sort().join(",");
+     // a mesma mensagem guardada (mesmo texto e os MESMOS anexos, pelo sha256) reaproveita a chave: chega UMA vez. Vale também para o
+     // envio que precisava do anexo de novo: a pessoa anexou o mesmo arquivo e tocou Enviar.
+@@ -133,6 +140,7 @@
+     if (!chave && !igual) for (const y of todos()) if (y.pessoa === quem && y.projeto === projeto && y.texto === txt && faltam(y).length) tirarEnvio(y.chave);
+     const x = { chave: chave || (igual && igual.chave) || "sol-" + hex(aleatorio(12)), projeto, pessoa: quem, texto: txt, anexos, em: (salvo && salvo.em) || (igual && igual.em) || new Date().toISOString() };
+     if (emCurso.has(x.chave)) return emCurso.get(x.chave);
++    if (segura) { guardarEnvio(x); agendarReenvio(); return { ok: false, codigo: 0, motivo: "há mensagem anterior aguardando a rede; esta vai depois dela", guardado: true }; }
+     const p = enviarGuardado(x, s).finally(() => emCurso.delete(x.chave));
+     emCurso.set(x.chave, p); return p;
+   }
+@@ -166,7 +174,7 @@
+     for (const x of todos().filter((y) => y.pessoa === s.pessoa && (!projeto || y.projeto === projeto)).sort((a, b) => Date.parse(a.em) - Date.parse(b.em))) {
+       if (!todos().some((y) => y.chave === x.chave)) continue;   // entregue ou descartado enquanto a lista andava
+       const r = await enviar({ projeto: x.projeto, pessoa: x.pessoa, texto: x.texto, token: s.token, func: s.func, anon: s.anon, chave: x.chave });
+-      out.push({ chave: x.chave, texto: x.texto, ...r });
++      out.push({ chave: x.chave, texto: x.texto, projeto: x.projeto, ...r });
+       if (!r.ok && !r.precisa_anexar && r.guardado) break;   // a rede caiu de novo: para aqui (a ordem se mantém)
+     }
+     return out;
+@@ -212,6 +220,13 @@
      return canalDe({ token, func, anon }).canal.novidades({ projeto, pessoa: pessoaDe(pessoa, token), desde });
    }
  
@@ -10,8 +50,10 @@ index 7d7b01b..97b9681 100644
 +  // C-11 (consolidação D1, proposta ao D8/D7): "+ Nova" esquece as mensagens JÁ ENTREGUES desta pessoa e projeto nesta página. Sem isso, o
 +  // mesmo texto com o mesmo anexo numa conversa nova era tratado como "toque repetido" (10 min) e devolvia o protocolo ANTIGO sem enviar nada.
 +  // Não toca nos envios guardados (C-7): esses continuam bloqueando o "+ Nova" pela própria tela.
-+  function novaConversa(projeto, pessoa) { for (const [k, v] of entregues) if (v.envio.projeto === projeto && (!pessoa || v.envio.pessoa === pessoa)) entregues.delete(k);
-+    if (pessoa) guarda.pôr("joana_nova:" + pessoa + ":" + projeto, new Date().toISOString()); }   // RC2 · item 5: o adaptador não reabre a conversa encerrada
++  // RC3 · R-1 do D8: sem a pessoa não faz nada (antes limpava as mensagens entregues de TODAS as pessoas do projeto e não gravava a hora)
++  function novaConversa(projeto, pessoa) { if (!projeto || !pessoa) return;
++    for (const [k, v] of entregues) if (v.envio.projeto === projeto && v.envio.pessoa === pessoa) entregues.delete(k);
++    guarda.pôr("joana_nova:" + pessoa + ":" + projeto, new Date().toISOString()); }   // RC2 · item 5: o adaptador não reabre a conversa encerrada
 +  raiz.SolCanalJoana = { LIGADO, pronto, decidir, enviar, retomar, novidades, pendentes, descartar, novaConversa,
      nota: () => (LIGADO ? "Vai à Joana (coordenação), sem custo: o pedido ganha protocolo DEM e ela responde por aqui. O Motor pago só recebe pedido com protocolo autorizado pelo Renato." : null) };
  })(typeof globalThis !== "undefined" ? globalThis : this);

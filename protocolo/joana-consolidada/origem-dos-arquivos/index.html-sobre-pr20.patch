@@ -1,17 +1,51 @@
 diff --git a/index.html b/index.html
-index bf174e9..84885e3 100644
+index bf174e9..e003875 100644
 --- a/index.html
 +++ b/index.html
-@@ -769,7 +769,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
+@@ -767,24 +767,35 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
+   conversaDaAba();
+   b.textoEnviado = t; const proj = E.projeto.id;   // textoEnviado: o histórico (D7) reconhece este envio e não o repete
    const r = await SolCanalJoana.enviar({ projeto: proj, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
++  const guardado = guardadoJoana(t, proj);   // este mesmo envio já estava guardado: sai da lista (volta abaixo se continuar sem rede)
    if (r.ok) {
      b.dataset.protocolo = r.protocolo; lembrarConversaDaAba(r.protocolo, proj);
 -    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); }
 +    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { if ($("txt")) { $("txt").value = ""; $("txt").style.height = "auto"; } E.pendentes = []; desenharPendentes(); }   /* C-12 (consolidação D1) */
      if (E.vista === "conversa" && E.projeto?.id === proj && $("fio")) bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
-   else { b.remove(); if (r.guardado) guardadosJoana.set(t, proj); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+-  else { b.remove(); if (r.guardado) guardadosJoana.set(t, proj); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
++  else { b.remove(); if (r.guardado) guardadosJoana.push({ texto: t, proj, arquivos: arquivos.length ? arquivos : guardado?.arquivos || [] }); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
    if ($("btEnv")) $("btEnv").disabled = false;
-@@ -866,7 +866,8 @@ function novaConversa() {
+ }
+ // C-7 do D8 (c4fa4e3): o encaixe reenvia sozinho o que ficou guardado quando a rede volta. Na conversa do projeto em que foi escrito,
+ // a mensagem volta ao fio, a caixa é limpa (se ainda tem o mesmo texto) e o registro oculto liga o protocolo à conversa do D5.
+ // Mensagem com anexo que precisa ser anexada de novo não sai (a faixa fixa do encaixe pede o arquivo).
+-const guardadosJoana = new Map();   // texto → projeto, só nesta página
++const guardadosJoana = [];   // { texto, proj, arquivos }, na ordem do envio, só nesta página
++function guardadoJoana(texto, proj) { const i = guardadosJoana.findIndex((x) => x.texto === texto && (!proj || x.proj === proj)); return i < 0 ? null : guardadosJoana.splice(i, 1)[0]; }
+ window.addEventListener("sol-canal-joana:reenvio", (ev) => {
+   for (const x of (ev && ev.detail) || []) {
+-    if (!x || !x.ok || !x.protocolo) continue;
+-    const proj = guardadosJoana.get(x.texto); guardadosJoana.delete(x.texto);
+-    if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
++    if (!x) continue;
++    // RC3 · I-1 (proposta do D5 701b154): recusado no reenvio (ex.: sessão vencida) já saiu da fila — a pessoa recebe o texto de volta, nada some calado
++    if (!x.ok && !x.guardado && !x.precisa_anexar && x.codigo !== 410) {
++      guardadoJoana(String(x.texto || ""), x.projeto); const m = `Não enviada: “${x.texto}”. ${x.motivo || ""} Copie o texto e envie de novo.`;
++      if (E.projeto?.id === x.projeto && E.vista === "conversa") bolha("motor", m, { cls: "naoenviada-joana" }); aviso(m, 15000); continue; }
++    if (!x.ok || !x.protocolo) continue;
++    // RC3 · I-3: o projeto vem do próprio reenvio (encaixe, D5) quando esta página não guardou o envio (recarregada ou outra aba)
++    const meu = guardadoJoana(String(x.texto || ""), x.projeto), proj = meu?.proj || x.projeto, arquivos = meu?.arquivos || [];
++    // a 1ª mensagem depois de "+ Nova" saiu pelo reenvio: esta aba passa a estar nessa conversa, se o adaptador a deixou aberta (a encerrada pelo "+ Nova" não volta)
++    try { const pr = proj || E.projeto?.id; if (JSON.parse(localStorage.getItem(CONV_JOANA(sessao?.user?.id, pr)) || "null")?.protocolo === x.protocolo) lembrarConversaDaAba(x.protocolo, pr); } catch (_) {}
++    if (window.EstudioCaixa && (proj || E.projeto)) EstudioCaixa.enviado(proj || E.projeto.id, String(x.texto || "").trim(), arquivos);   // texto e anexos deste envio saem da caixa
++    else if (E.projeto && $("txt") && $("txt").value.trim() === String(x.texto || "").trim()) { $("txt").value = ""; $("txt").style.height = "auto"; }
+     if (!E.projeto || (proj && proj !== E.projeto.id) || E.vista !== "conversa") continue;
+-    const b = bolha("cliente", x.texto || ""); b.textoEnviado = x.texto || ""; b.dataset.protocolo = x.protocolo;
++    const b = bolha("cliente", (x.texto || "") + (arquivos.length ? (x.texto ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : "")); b.textoEnviado = x.texto || ""; b.dataset.protocolo = x.protocolo;
+     bolha("motor", `Registrado para a Joana com o protocolo ${x.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" });
+   }
+ });
+@@ -866,7 +877,8 @@ function novaConversa() {
      for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
      // e todos os outros já abertos nesta tela: o D5 redesenha por 30 s as respostas dos que acompanha, e elas voltavam sozinhas ao fio novo
      for (const x of [...(window.EstudioConversa ? EstudioConversa.rastros() : []), ...(window.EstudioJoanaHistorico ? EstudioJoanaHistorico.protocolos() : [])]) fechadasJoana.add(x);

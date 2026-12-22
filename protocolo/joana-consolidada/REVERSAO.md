@@ -12,3 +12,14 @@ A volta é feita na ordem inversa da implantação. Nenhum passo apaga pedidos, 
 | 1. Banco, D4 | `joana-estudio-d4/sql/d4_joana_estudio_volta_v5_para_v4.sql` (roteiro `evolucao-v4-v5/ROTEIRO-V5.md`, passo 4). C-8 e C-9 ficam dentro das funções que essa volta reescreve | `00-conferir-antes-v5.sql` volta a dar o resultado anotado antes; mesma contagem de pedidos e eventos |
 
 A reversão completa até a v1.1 continua possível, pelo roteiro de 21/12 (`claude/d1-canal-direto` no solutions-tests): voltas v1.4 → v1.3 → v1.2 e função `ebefe36`.
+
+## RC3 (`claude/d1-joana-rc3`)
+
+A RC3 mexe só na **tela** (passo 5). Banco, função e rota são os mesmos da RC2. Por isso, há duas voltas possíveis:
+
+| Volta | Como | Conferir |
+|---|---|---|
+| **Para a RC2** | republicar os 5 arquivos da tela a partir de `a05bed8`: `index.html`, `paineis/estudio-joana-historico.js`, `estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js`, `joana-estudio-d4/nucleo/cliente-estudio.mjs` e `joana-estudio-d4/adaptador/canal-joana-d4.mjs` | SHA-256 iguais aos de `a05bed8` |
+| **Completa** | a tabela acima, na ordem: imediata, 5, 4, 3, 2, 1 | idem |
+
+A pts-hml não entra em nenhuma das duas voltas. Ela não é publicada pela RC3, nem na ida nem na volta.
