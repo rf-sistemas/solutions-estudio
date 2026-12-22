@@ -920,7 +920,7 @@ begin
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('status', 400, 'erro', 'parâmetros devem ser um objeto'); end if;
 
   if op = 'registrar' then
-    if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id','projeto','solicitante','solicitante_nome','texto','trabalho','anexos','demanda_visual','revisao_visual')) then
+    if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id','projeto','solicitante','solicitante_nome','texto','trabalho','anexos','demanda_visual','revisao_visual','nova_conversa')) then
       return jsonb_build_object('status', 422, 'erro', 'campos não aceitos no pedido'); end if;
     if coalesce(p->>'pedido_id', '') !~ '^ped-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'pedido_id inválido'); end if;
     if coalesce(p->>'solicitante', '') !~ '^[0-9a-f-]{36}$' or not exists (select 1 from auth.users u where u.id = (p->>'solicitante')::uuid) then
@@ -928,6 +928,7 @@ begin
     nome := btrim(coalesce(p->>'solicitante_nome', ''));
     if length(nome) not between 1 and 120 then return jsonb_build_object('status', 422, 'erro', 'nome do solicitante obrigatório'); end if;
     if length(btrim(coalesce(p->>'texto', ''))) not between 10 and 4000 then return jsonb_build_object('status', 422, 'erro', 'o pedido precisa ter de 10 a 4000 caracteres'); end if;
+    if p ? 'nova_conversa' and jsonb_typeof(p->'nova_conversa') <> 'boolean' then return jsonb_build_object('status', 422, 'erro', 'nova_conversa deve ser true ou false'); end if;
     if p ? 'trabalho' and coalesce(p->>'trabalho', '') !~ '^[A-Z]{3}-[0-9]{8}-[0-9]{4,6}$' then return jsonb_build_object('status', 422, 'erro', 'trabalho fora do formato'); end if;
     if p ? 'demanda_visual' and coalesce(p->>'demanda_visual', '') !~ '^DV-[0-9]{3}$' then return jsonb_build_object('status', 422, 'erro', 'demanda_visual fora do formato (DV-001)'); end if;
     if (p ? 'demanda_visual') <> (p ? 'revisao_visual') or (p ? 'revisao_visual' and length(coalesce(p->>'revisao_visual', '')) not between 1 and 120) then
@@ -963,7 +964,14 @@ begin
     -- 2. o mesmo texto (sem diferença de espaços), do mesmo solicitante e projeto, há menos de 10 minutos: fica como apelido
     --    (v5: não vale para demanda visual — duas demandas com o mesmo texto são duas conversas; a deduplicação é pela demanda, acima)
     select * into pd from estudio_joana.pedidos where solicitante = (p->>'solicitante')::uuid and projeto = p->>'projeto' and texto_sha256 = sha
-       and criado_em > now() - interval '10 minutes' and not p ? 'demanda_visual' and demanda_visual is null order by criado_em desc limit 1;
+       and criado_em > now() - interval '10 minutes' and not p ? 'demanda_visual' and demanda_visual is null
+       -- consolidação D1 (C-8, proposta ao D4): "+ Nova" (nova_conversa = true) é conversa nova de propósito; e o mesmo texto com OUTROS
+       -- anexos é outro pedido (antes voltava o protocolo antigo e os anexos novos se perdiam)
+       and coalesce(p->>'nova_conversa', '') <> 'true'
+       and coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}')
+         = coalesce((select array_agg(distinct a0.sha256 order by a0.sha256) from estudio_joana.anexos a0 join estudio_joana.eventos e0 on e0.protocolo = a0.protocolo
+                      where e0.protocolo = estudio_joana.pedidos.protocolo and e0.tipo = 'pedido' and a0.seq_evento = e0.seq), '{}')
+     order by criado_em desc limit 1;
     if found then
       insert into estudio_joana.pedido_apelidos (pedido_id, protocolo) values (p->>'pedido_id', pd.protocolo) on conflict do nothing;
       return jsonb_build_object('status', 200, 'protocolo', pd.protocolo, 'demanda', pd.demanda, 'ja_existia', true, 'provavel_duplicata', true,
@@ -1081,7 +1089,7 @@ begin
       if s is null then return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação'); end if;
       if p ? 'responde_a' and p->>'responde_a' is distinct from s::text then
         return jsonb_build_object('status', 409, 'erro', 'a Joana integral só responde a mensagem que ela está atendendo'); end if;
-      p := p || jsonb_build_object('responde_a', s);
+      p := p || jsonb_build_object('responde_a', s); vm := 'rotina:joana-integral';   -- C-9 (consolidação D1): a resposta da integral é da rotina automática
     end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
@@ -1115,7 +1123,7 @@ begin
         'ultima_resposta', (select max(resposta) from estudio_joana.recebimento where protocolo = pd.protocolo),
         'aviso', 'para escrever mesmo assim (mensagem por iniciativa da Joana), envie avulsa = true'); end if;
     perform estudio_joana._sincronizar(pd.protocolo);
-    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'),
+    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', coalesce(vm, 'joana'), btrim(p->>'texto'),
       case when p ? 'responde_a' then jsonb_build_object('responde_a', (p->>'responde_a')::bigint) else '{}'::jsonb end, 'responder:' || (p->>'idem'));
     insert into public.demanda_eventos (demanda, por, texto) values (pd.demanda, 'joana:estudio', btrim(p->>'texto'));
     return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo))

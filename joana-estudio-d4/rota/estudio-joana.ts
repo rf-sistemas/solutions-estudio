@@ -138,12 +138,13 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
     }
     const resto = cam.slice(BASE.length).split("/").filter(Boolean);
     if (resto.length === 0 && metodo === "POST") {
-      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos", "demanda_visual", "revisao_visual"]))
-        return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos, demanda_visual, revisao_visual" });
+      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos", "demanda_visual", "revisao_visual", "nova_conversa"]))
+        return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos, demanda_visual, revisao_visual, nova_conversa" });
       const e = await anexosNoArmazem(String(corpo.projeto), corpo.anexos); if (e) return resp(422, { erro: e });
       return daBanco(await rpc("registrar", { pedido_id: corpo.pedido_id, projeto: corpo.projeto, texto: corpo.texto, ...eu, solicitante_nome: String(usuario.nome || "").slice(0, 120),
         ...(corpo.trabalho !== undefined ? { trabalho: corpo.trabalho } : {}), ...(corpo.anexos !== undefined ? { anexos: corpo.anexos } : {}),
-        ...(corpo.demanda_visual !== undefined ? { demanda_visual: corpo.demanda_visual } : {}), ...(corpo.revisao_visual !== undefined ? { revisao_visual: corpo.revisao_visual } : {}) }));
+        ...(corpo.demanda_visual !== undefined ? { demanda_visual: corpo.demanda_visual } : {}), ...(corpo.revisao_visual !== undefined ? { revisao_visual: corpo.revisao_visual } : {}),
+        ...(corpo.nova_conversa !== undefined ? { nova_conversa: corpo.nova_conversa } : {}) }));   // C-8 (consolidação D1)
     }
     if (resto.length === 0 && metodo === "GET") {
       const projeto = u.searchParams.get("projeto");

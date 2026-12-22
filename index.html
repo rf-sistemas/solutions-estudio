@@ -853,7 +853,8 @@ function novaConversa() {
   if (!demo && pessoa && proj) { try {
     const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
     for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
-    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
+    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova");
+    if (window.SolCanalJoana && SolCanalJoana.novaConversa) SolCanalJoana.novaConversa(proj, pessoa); } catch (_) {}   /* C-11 (consolidação D1) */
     esconderFechadasJoana(); }
   E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
 const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;

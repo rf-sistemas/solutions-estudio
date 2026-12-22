@@ -158,6 +158,9 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
       texto = texto || x.texto; brutos = brutos.concat(x.anexos);
     }
     if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
+    // C-10 (consolidação D1): imagem/arquivo SEM texto (o servidor exige texto): a mensagem vai com um texto fixo que diz isso, em vez de
+    // ser recusada (422) e sumir da conversa. Áudio continua com o texto do D6 ("Mensagem de voz.").
+    if (!texto && brutos.length) texto = brutos.some((a) => String(a.tipo || "").startsWith("image/")) ? "Imagem enviada sem texto." : "Arquivo enviado sem texto.";
     const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}` + (m.demanda ? "\n" + m.revisao + "\n" + m.demanda : ""));
     const kFeito = "joana_chave:" + sem.slice(0, 32);
     const feito = guarda.ler(kFeito);
@@ -176,8 +179,11 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
       throw falha(r.status, r.erro);
     }
     if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
+    // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
+    // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
+    // protocolo antigo e os anexos da nova se perdiam)
     const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
-      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
+      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : { nova_conversa: true }) });
     if (!r.ok) throw falha(r.status, r.erro);
     guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
     return aceito(r.protocolo);
