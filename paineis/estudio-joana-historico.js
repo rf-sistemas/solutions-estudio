@@ -93,7 +93,8 @@
       // do mais novo para o mais antigo: com textos repetidos, o envio desta tela é a mensagem mais recente
       for (const { prot, e } of lista.sort((a, b) => b.e.seq - a.e.seq)) {
         const id = prot + "#" + e.seq; if (f.querySelector(`[data-minha-id="${CSS.escape(id)}"]`)) continue;
-        const vivo = [...f.children].reverse().find((x) => x.textoEnviado != null && !x.dataset.minhaId && (!x.dataset.protocolo || x.dataset.protocolo === prot) && norm(x.textoEnviado) === norm(e.texto));
+        const vivo = [...f.children].reverse().find((x) => x.textoEnviado != null && !x.dataset.minhaId && (!x.dataset.protocolo || x.dataset.protocolo === prot) && (norm(x.textoEnviado) === norm(e.texto)
+          || (!norm(x.textoEnviado) && x.dataset.protocolo === prot && (e.anexos || []).length)));   // só anexo: o adaptador grava um texto fixo no lugar do vazio (C-10)
         const b = vivo || bolha("cliente", e.texto || "", { historico: true, autorNome: e.por, anexos: (e.anexos || []).map((a) => ({ nome: a.nome, tipo: a.tipo })) });
         b.dataset.minhaId = id; b.dataset.protocolo = prot;
       }
