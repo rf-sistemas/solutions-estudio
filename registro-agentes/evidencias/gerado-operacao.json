@@ -1,0 +1,798 @@
+[
+ {
+  "id": "dev1-claude",
+  "apelido": "D1",
+  "natureza": "desenvolvedor",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "ativo",
+  "especialidades": [
+   "backend",
+   "mcp",
+   "sql"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "de": "00:00",
+     "ate": "23:59"
+    }
+   ],
+   "excecoes": [],
+   "fonte": "rotina do D1 sem restrição de horário (igual a hoje); configurável"
+  },
+  "disponibilidade": {
+   "estado": "disponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "HML pts_hml.agentes.dev1-claude ativo (SELECT 2026-12-22T11:48:51Z)"
+  },
+  "impedimentos": [],
+  "tipos": [
+   "executar",
+   "revisar",
+   "auditar",
+   "informar",
+   "parar"
+  ],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 12,
+   "max_janela": 12,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": false,
+   "obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento",
+   "max_simultaneas": 1,
+   "intervalo_min": 0
+  },
+  "ramos": {
+   "trabalho": [
+    "entrega/ord-*",
+    "claude/d1-*"
+   ],
+   "entrega": "entrega/{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/solutions-estudio"
+   ]
+  },
+  "canais": [
+   {
+    "id": "ponte-v2",
+    "modo": "ponte_v2",
+    "configurado": true,
+    "habilitado": true,
+    "irregularidade": null
+   }
+  ],
+  "acionavel_com_janela_aberta": true,
+  "motivos": [],
+  "avisos": [
+   "D1: tipos revisar, auditar fora da função execucao (legado; o distribuidor do D1 já não usa; reduzir depende do Renato)"
+  ]
+ },
+ {
+  "id": "desenvolvedor-2",
+  "apelido": "D2",
+  "natureza": "desenvolvedor",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "suspenso",
+  "especialidades": [
+   "ia",
+   "backend"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7; confirmar com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "indisponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro (situacao suspenso) e central_politica bloqueado",
+   "motivo": "suspenso: D2/Maestro bloqueado até decisão do Renato"
+  },
+  "impedimentos": [
+   {
+    "id": "d2-suspenso",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-20T13:50:00Z",
+    "ate": null,
+    "motivo": "D2/Maestro bloqueado até decisão do Renato",
+    "ref": "central_politica (G1EB1T)"
+   }
+  ],
+  "tipos": [
+   "executar",
+   "revisar",
+   "auditar",
+   "informar",
+   "parar"
+  ],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 12,
+   "max_janela": 12,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "D2/Maestro bloqueado até decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [],
+   "entrega": null
+  },
+  "canais": [
+   {
+    "id": "webhook-iap",
+    "modo": "webhook",
+    "configurado": false,
+    "habilitado": true,
+    "irregularidade": "o webhook da IAP está ligado na Central (agente ia-propria) sem identidade declarada no registro; não aciona: D2 suspenso e bloqueado na JANELA/2"
+   }
+  ],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "indisponível desde 2026-12-22T11:50:00Z: suspenso: D2/Maestro bloqueado até decisão do Renato",
+   "impedimento d2-suspenso (decisao_pendente): D2/Maestro bloqueado até decisão do Renato",
+   "canal não configurado",
+   "agente suspenso"
+  ],
+  "avisos": [
+   "D2: tipos revisar, auditar fora da função execucao (legado; o distribuidor do D1 já não usa; reduzir depende do Renato)"
+  ]
+ },
+ {
+  "id": "desenvolvedor-3",
+  "apelido": "D3",
+  "natureza": "desenvolvedor",
+  "papel": "auditor",
+  "funcao": "auditoria",
+  "situacao": "ativo",
+  "especialidades": [
+   "auditoria"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "de": "00:00",
+     "ate": "23:59"
+    }
+   ],
+   "excecoes": [],
+   "fonte": "rotina do D3; configurável"
+  },
+  "disponibilidade": {
+   "estado": "indisponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro (limites.bloqueado) e central_politica",
+   "motivo": "canal antigo do D3 bloqueado: só pelo canal segregado, depois da autorização"
+  },
+  "impedimentos": [
+   {
+    "id": "d3-canal-antigo",
+    "tipo": "bloqueio_tecnico",
+    "desde": "2026-12-20T13:50:00Z",
+    "ate": null,
+    "motivo": "canal antigo do D3 bloqueado na JANELA/2",
+    "ref": "central_politica"
+   }
+  ],
+  "tipos": [
+   "auditar",
+   "informar",
+   "parar"
+  ],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 6,
+   "max_janela": 6,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "canal antigo do D3 bloqueado: D3 só pelo canal segregado, depois da autorização",
+   "prazo_sessao_min": 45,
+   "sem_recebida_min": 25,
+   "max_simultaneas": 1,
+   "intervalo_min": 0
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d3-rotina-*"
+   ],
+   "entrega": null
+  },
+  "canais": [
+   {
+    "id": "mcanal-v2",
+    "modo": "mcanal",
+    "configurado": true,
+    "habilitado": "desconhecido",
+    "irregularidade": null
+   },
+   {
+    "id": "direto-d3c1",
+    "modo": "direto_ed25519",
+    "configurado": true,
+    "habilitado": true,
+    "irregularidade": null
+   }
+  ],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "indisponível desde 2026-12-22T11:50:00Z: canal antigo do D3 bloqueado: só pelo canal segregado, depois da autorização",
+   "impedimento d3-canal-antigo (bloqueio_tecnico): canal antigo do D3 bloqueado na JANELA/2",
+   "canal com estado desconhecido",
+   "bloqueado na JANELA/2"
+  ],
+  "avisos": []
+ },
+ {
+  "id": "desenvolvedor-4",
+  "apelido": "D4",
+  "natureza": "desenvolvedor",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "proposto",
+  "especialidades": [
+   "coordenacao",
+   "sql",
+   "canal"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7 (seg–sex, 8h–18h da Bahia); cada dev ajusta com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "desconhecido",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro: proposto, sem canal",
+   "motivo": "sem declaração do próprio desenvolvedor"
+  },
+  "impedimentos": [
+   {
+    "id": "d4-proposto",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "proposto: sem identidade própria, sem canal e sem decisão do Renato",
+    "ref": "Registro (situacao proposto)"
+   }
+  ],
+  "tipos": [],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 1,
+   "max_janela": 1,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "proposto na entrega 5 (P-4): sem identidade própria, sem canal e sem decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d4-*"
+   ],
+   "entrega": "claude/d4-{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/solutions-estudio",
+    "rf-sistemas/ia-propria-solutions"
+   ]
+  },
+  "canais": [],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "sem canal cadastrado"
+  ],
+  "avisos": [
+   "D4: em rf-sistemas/solutions-estudio, E-6 do D1 exige entrega/ord-20261222-exemplo1, o agente declara claude/d4-ord-20261222-exemplo1; entrega/ord-20261222-exemplo1 fora do alcance de escrita em rf-sistemas/solutions-estudio (incluir entrega/ord-* é ampliação: exige autorização do Renato)",
+   "D4: em rf-sistemas/ia-propria-solutions, E-6 do D1 exige entrega/ord-20261222-exemplo1, o agente declara claude/d4-ord-20261222-exemplo1; entrega/ord-20261222-exemplo1 fora do alcance de escrita em rf-sistemas/ia-propria-solutions (incluir entrega/ord-* é ampliação: exige autorização do Renato)"
+  ]
+ },
+ {
+  "id": "desenvolvedor-5",
+  "apelido": "D5",
+  "natureza": "desenvolvedor",
+  "papel": "revisor",
+  "funcao": "revisao",
+  "situacao": "proposto",
+  "especialidades": [
+   "auditoria",
+   "validacao"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7 (seg–sex, 8h–18h da Bahia); cada dev ajusta com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "desconhecido",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro: proposto, sem canal",
+   "motivo": "sem declaração do próprio desenvolvedor"
+  },
+  "impedimentos": [
+   {
+    "id": "d5-proposto",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "proposto: sem identidade própria, sem canal e sem decisão do Renato",
+    "ref": "Registro (situacao proposto)"
+   }
+  ],
+  "tipos": [],
+  "previstos": [
+   "revisar",
+   "informar",
+   "parar"
+  ],
+  "limites": {
+   "teto_24h": 1,
+   "max_janela": 1,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "proposto e inativo (DEV102 etapa 2, entrega 2): sem chave, sem rotina, sem canal e sem decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d5-*"
+   ],
+   "entrega": null
+  },
+  "canais": [],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "sem canal cadastrado"
+  ],
+  "avisos": []
+ },
+ {
+  "id": "desenvolvedor-6",
+  "apelido": "D6",
+  "natureza": "desenvolvedor",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "proposto",
+  "especialidades": [
+   "visual",
+   "aprovacao"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7 (seg–sex, 8h–18h da Bahia); cada dev ajusta com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "desconhecido",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro: proposto, sem canal",
+   "motivo": "sem declaração do próprio desenvolvedor"
+  },
+  "impedimentos": [
+   {
+    "id": "d6-proposto",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "proposto: sem identidade própria, sem canal e sem decisão do Renato",
+    "ref": "Registro (situacao proposto)"
+   }
+  ],
+  "tipos": [],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 1,
+   "max_janela": 1,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "proposto na entrega 5 (P-4): sem identidade própria, sem canal e sem decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d6-*"
+   ],
+   "entrega": "claude/d6-{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/solutions-estudio"
+   ]
+  },
+  "canais": [],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "sem canal cadastrado"
+  ],
+  "avisos": [
+   "D6: em rf-sistemas/solutions-estudio, E-6 do D1 exige entrega/ord-20261222-exemplo1, o agente declara claude/d6-ord-20261222-exemplo1; entrega/ord-20261222-exemplo1 fora do alcance de escrita em rf-sistemas/solutions-estudio (incluir entrega/ord-* é ampliação: exige autorização do Renato)"
+  ]
+ },
+ {
+  "id": "desenvolvedor-7",
+  "apelido": "D7",
+  "natureza": "desenvolvedor",
+  "papel": "infraestrutura",
+  "funcao": "execucao",
+  "situacao": "proposto",
+  "especialidades": [
+   "frontend",
+   "visual",
+   "infraestrutura"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7 (seg–sex, 8h–18h da Bahia); cada dev ajusta com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "desconhecido",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro: proposto, sem canal",
+   "motivo": "sem declaração do próprio desenvolvedor"
+  },
+  "impedimentos": [
+   {
+    "id": "d7-proposto",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "proposto: sem identidade própria, sem canal e sem decisão do Renato",
+    "ref": "Registro (situacao proposto)"
+   }
+  ],
+  "tipos": [
+   "informar",
+   "parar"
+  ],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 2,
+   "max_janela": 2,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "proposto: sem chaves, sem rotina e sem decisão do Renato (DEV102)",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d7-*"
+   ],
+   "entrega": "claude/d7-{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/solutions-estudio"
+   ]
+  },
+  "canais": [],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "sem canal cadastrado"
+  ],
+  "avisos": [
+   "D7: em rf-sistemas/solutions-estudio, E-6 do D1 exige entrega/ord-20261222-exemplo1, o agente declara claude/d7-ord-20261222-exemplo1; entrega/ord-20261222-exemplo1 fora do alcance de escrita em rf-sistemas/solutions-estudio (incluir entrega/ord-* é ampliação: exige autorização do Renato)"
+  ]
+ },
+ {
+  "id": "desenvolvedor-8",
+  "apelido": "D8",
+  "natureza": "desenvolvedor",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "proposto",
+  "especialidades": [
+   "funcoes",
+   "frontend",
+   "canal"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "de": "08:00",
+     "ate": "18:00"
+    }
+   ],
+   "excecoes": [
+    {
+     "data": "2026-12-25",
+     "motivo": "Natal"
+    },
+    {
+     "data": "2027-01-01",
+     "motivo": "Ano-Novo"
+    }
+   ],
+   "fonte": "proposta D7 (seg–sex, 8h–18h da Bahia); cada dev ajusta com o Renato"
+  },
+  "disponibilidade": {
+   "estado": "desconhecido",
+   "desde": "2026-12-22T11:50:00Z",
+   "fonte": "Registro: proposto, sem canal",
+   "motivo": "sem declaração do próprio desenvolvedor"
+  },
+  "impedimentos": [
+   {
+    "id": "d8-proposto",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "proposto: sem identidade própria, sem canal e sem decisão do Renato",
+    "ref": "Registro (situacao proposto)"
+   }
+  ],
+  "tipos": [],
+  "previstos": [],
+  "limites": {
+   "teto_24h": 1,
+   "max_janela": 1,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "proposto na entrega 5 (P-4): sem identidade própria, sem canal e sem decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "claude/d8-*"
+   ],
+   "entrega": "claude/d8-{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/solutions-estudio"
+   ]
+  },
+  "canais": [],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "sem canal cadastrado"
+  ],
+  "avisos": [
+   "D8: em rf-sistemas/solutions-estudio, E-6 do D1 exige entrega/ord-20261222-exemplo1, o agente declara claude/d8-ord-20261222-exemplo1; entrega/ord-20261222-exemplo1 fora do alcance de escrita em rf-sistemas/solutions-estudio (incluir entrega/ord-* é ampliação: exige autorização do Renato)"
+  ]
+ },
+ {
+  "id": "ia-propria",
+  "apelido": "IAP",
+  "natureza": "sistema",
+  "papel": "executor",
+  "funcao": "execucao",
+  "situacao": "proposto",
+  "especialidades": [
+   "ia"
+  ],
+  "horarios": {
+   "fuso": "America/Bahia",
+   "janelas": [
+    {
+     "dias": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "de": "00:00",
+     "ate": "23:59"
+    }
+   ],
+   "excecoes": [],
+   "fonte": "sistema sem horário humano; configurável"
+  },
+  "disponibilidade": {
+   "estado": "indisponivel",
+   "desde": "2026-12-22T11:50:00Z",
+   "motivo": "IAP bloqueada até decisão do Renato (D2 suspenso)",
+   "fonte": "Registro"
+  },
+  "impedimentos": [
+   {
+    "id": "iap-decisao",
+    "tipo": "decisao_pendente",
+    "desde": "2026-12-22T11:50:00Z",
+    "ate": null,
+    "motivo": "ativar a IAP como agente exige decisão do Renato (emissor, identidade, canal)",
+    "ref": "divergência de emissor do desenvolvedor-2"
+   }
+  ],
+  "tipos": [],
+  "previstos": [
+   "executar",
+   "informar",
+   "parar"
+  ],
+  "limites": {
+   "teto_24h": 1,
+   "max_janela": 1,
+   "custo_brl_acionamento": 0,
+   "orcamento_brl_24h": 0,
+   "bloqueado": true,
+   "motivo": "IAP proposta no Registro: canais desligados, sem identidade declarada e sem decisão do Renato",
+   "max_simultaneas": 1,
+   "intervalo_min": 10
+  },
+  "ramos": {
+   "trabalho": [
+    "entrega/ord-*"
+   ],
+   "entrega": "entrega/{ordem}",
+   "repositorios_entrega": [
+    "rf-sistemas/ia-propria-solutions"
+   ]
+  },
+  "canais": [
+   {
+    "id": "webhook-ia-propria",
+    "modo": "webhook",
+    "configurado": false,
+    "habilitado": true,
+    "irregularidade": "webhook ligado na Central sem identidade declarada no Registro; é o mesmo interruptor descrito no canal webhook-iap do desenvolvedor-2. Não aciona: IAP proposta e bloqueada. Desligar no HML é decisão do Renato"
+   },
+   {
+    "id": "api-pts-iap",
+    "modo": "rotina_api",
+    "configurado": false,
+    "habilitado": false,
+    "irregularidade": null
+   }
+  ],
+  "acionavel_com_janela_aberta": false,
+  "motivos": [
+   "indisponível desde 2026-12-22T11:50:00Z: IAP bloqueada até decisão do Renato (D2 suspenso)",
+   "impedimento iap-decisao (decisao_pendente): ativar a IAP como agente exige decisão do Renato (emissor, identidade, canal)",
+   "canal não configurado",
+   "agente proposto",
+   "canal desligado"
+  ],
+  "avisos": []
+ }
+]

@@ -167,7 +167,8 @@ test("OP-12 separação execução × revisão × auditoria: função = papel, t
   assert.ok(R.compararComBase([d], [d2]).some((m) => m.includes("tipo auditar acrescentado fora da função execucao")));
   assert.ok(R.avisosOperacao(base).some((w) => w.includes("revisar, auditar")), "legado do D1 vira aviso para o Renato");
   assert.equal(R.conferirSeparacao({ execucao: "dev1-claude", revisao: "desenvolvedor-5", auditoria: "desenvolvedor-3" }, agentes).ok, true);
-  assert.match(R.conferirSeparacao({ execucao: "dev1-claude", auditoria: "dev1-claude" }, agentes).motivos.join(), /não faz auditoria|duas funções/);
+  const dup = R.conferirSeparacao({ execucao: "dev1-claude", auditoria: "dev1-claude" }, agentes).motivos.join();
+  assert.match(dup, /não faz auditoria/); assert.match(dup, /o mesmo agente em duas funções/);
   assert.match(R.conferirSeparacao({ execucao: "desenvolvedor-5" }, agentes).motivos[0], /não faz execucao/);
   const x = ag("desenvolvedor-3"); x.identidades.push({ ...ag("dev1-claude").identidades.find((i) => i.estado === "ativa") });
   assert.match(R.conferirSeparacao({ execucao: "dev1-claude", auditoria: "desenvolvedor-3" }, trocar(x)).motivos.join(), /mesma identidade/);

@@ -105,5 +105,35 @@
   "motivos": [
    "sem canal cadastrado"
   ]
+ },
+ {
+  "agente": "ia-propria",
+  "acionavel": false,
+  "aciona": false,
+  "canais": [
+   {
+    "canal": "webhook-ia-propria",
+    "papel": "principal",
+    "acionavel": false,
+    "aciona": false,
+    "motivos": [
+     "canal não configurado",
+     "janela com estado desconhecido",
+     "agente proposto"
+    ]
+   },
+   {
+    "canal": "api-pts-iap",
+    "papel": "volta",
+    "acionavel": false,
+    "aciona": false,
+    "motivos": [
+     "canal não configurado",
+     "canal desligado",
+     "janela com estado desconhecido",
+     "agente proposto"
+    ]
+   }
+  ]
  }
 ]

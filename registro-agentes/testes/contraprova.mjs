@@ -38,11 +38,11 @@ const MUT = [
   ["C32 versão do formato exige evento", 'if (b.versao !== a.versao && !novas.some', 'if (false && !novas.some'],
   ["C33 M1: divergência dá código 1", 'rel.codigo = !v.ok || divergencias.length ? 1', 'rel.codigo = !v.ok ? 1', "m1/m1.mjs"],
   ["C34 M1: novidade de divergência", 'novas_divergencias: [...agoraD].filter((x) => !antD.has(x))', 'novas_divergencias: []', "m1/m1.mjs"],
-  ["C35 acionamento: janela entra na conta", 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml)', 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, bloqueio, hml)'],
+  ["C35 acionamento: janela entra na conta", 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, jan, bloqueio, hml, op ? op.valor : true)', 'e3(c.configurado === true, c.habilitado?.valor ?? DESCONHECIDO, bloqueio, hml, op ? op.valor : true)'],   // reapontada em 22/12 (operação no e3)
   // entrega 3
   ["C36 d3c1 ativa exige presença lida no HML", 'if (d.estado === "ativa" && h !== "presente")', 'if (false)'],
   ["C37 pendente com chave no HML = desatualizado", 'if (d.estado === "pendente" && h === "presente")', 'if (false)'],
-  ["C38 acionamento: presença da chave no HML entra na conta", 'jan, bloqueio, hml), motivos = [];', 'jan, bloqueio), motivos = [];'],
+  ["C38 acionamento: presença da chave no HML entra na conta", 'jan, bloqueio, hml, op ? op.valor : true), motivos = [', 'jan, bloqueio, op ? op.valor : true), motivos = ['],   // reapontada em 22/12
   ["C39 revisor sem executar", 'if (a.papel === "revisor" && todosTipos.includes("executar"))', 'if (false)'],
   ["C40 independência do revisor/auditor", 'if (sobrepoe(p, q)) e.push(`independência', 'if (false) e.push(`independência'],
   ["C41 proposto sem política no HML", 'if (a.situacao === "proposto" && P("politica") === "presente")', 'if (false)'],

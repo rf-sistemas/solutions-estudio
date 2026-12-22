@@ -10,7 +10,7 @@ Entregas: 1 = b21cf3c (formato /1). 2 = 3eb8a6b (formato /2, D5, canal direto do
 | Caminho | O que é |
 |---|---|
 | `escopo.json` | Repositórios do escopo do Estúdio, ramos protegidos e de canal, limites duros. Fora desta lista, o validador recusa (repositório de cliente nunca entra). |
-| `agentes/<id>.json` | Um cadastro por agente (D1 a D8; D4, D6 e D8 entram na entrega 5 como propostos). Só dado público. |
+| `agentes/<id>.json` | Um cadastro por agente (D1 a D8; D4, D6 e D8 entram na entrega 5 como propostos; a IA própria entra em 22/12 como sistema). Só dado público. |
 | `esquema/agente-2.schema.json` | Estrutura do cadastro (JSON Schema 2020-12). |
 | `registro-core.mjs` | Regras (referência), comparação com a base, avaliação de acionamento e geradores. Sem dependências. |
 | `registro.mjs` | Linha de comando: `validar`, `gerar`, `comparar`. Só lê arquivos e o git. |
@@ -29,6 +29,9 @@ Entregas: 1 = b21cf3c (formato /1). 2 = 3eb8a6b (formato /2, D5, canal direto do
 | `evidencias/d3-documentos/` | Entrega 5 (P-2): o documento D3-CHAVE/1 da d3c1, verbatim do HML, que autoriza o espelho. |
 | `testes/` | 114 testes na entrega 5 (eram 101; `apoio.mjs` tem a passkey **de teste**, nunca a real) e a contraprova (85 mutações + controle sem mutação; C54, C55 e C60 foram reapontadas para o código novo). |
 | `evidencias/` | Saídas desta entrega. |
+
+## Evolução de 22/12/2026: operação de cada agente
+Ramo `claude/d7-registro-evolucao`. Especialidades, horários, disponibilidade, impedimentos, limites de acionamento, ramos compatíveis com o distribuidor do D1, IA própria como sistema e separação execução × revisão × auditoria. Detalhe, validação com D1 `040253f`, D2 `a2262eb` e D4 `467dbe4` e pendências em `EVOLUCAO-OPERACAO.md`. Testes em `testes/operacao.test.mjs`; prévia por `previa/gerar-previa.mjs`; validação por `validacao/entregas-congeladas.mjs`.
 
 ## Entrega 5: o que mudou
 Detalhe e evidências em `MATRIZ-P1-P7.md`. Em resumo:

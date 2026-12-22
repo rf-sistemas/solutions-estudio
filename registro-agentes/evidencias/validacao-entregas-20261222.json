@@ -1,0 +1,400 @@
+{
+ "versao": "VALIDACAO-ENTREGAS/1",
+ "fixados": {
+  "d1": "040253f",
+  "d4": "467dbe4",
+  "d4_fila": "5e13325",
+  "d2": "a2262eb",
+  "d2_marco": "marco/v0.1.30",
+  "d2_contrato_doc_sha256": "490e81b11355270e435d9aac29f54b53c88485eb5d346c9ad4bde8138a74524b"
+ },
+ "d1_commit": "040253fed702354cfa3ceb362ed69587984deac2",
+ "d4_commit": "467dbe42c768ba4cb055afbd710d10a7664a29a4",
+ "ok": true,
+ "itens": [
+  {
+   "id": "D1-A especialidades do Registro = proposta do D1 (Registro real)",
+   "ok": true,
+   "detalhe": {
+    "proposta_d1": {
+     "estados": {
+      "D1": "livre",
+      "D2": "indisponivel",
+      "D3": "indisponivel",
+      "D4": "indisponivel",
+      "D5": "indisponivel",
+      "D6": "indisponivel",
+      "D7": "indisponivel",
+      "D8": "indisponivel"
+     },
+     "sugestoes": [
+      "D1:DM-01"
+     ]
+    },
+    "registro": {
+     "estados": {
+      "D1": "livre",
+      "D2": "indisponivel",
+      "D3": "indisponivel",
+      "D4": "indisponivel",
+      "D5": "indisponivel",
+      "D6": "indisponivel",
+      "D7": "indisponivel",
+      "D8": "indisponivel"
+     },
+     "sugestoes": [
+      "D1:DM-01"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-B especialidades do Registro = proposta do D1 (D2–D8 simulados ativos, 10h da Bahia)",
+   "ok": true,
+   "detalhe": {
+    "proposta_d1": {
+     "estados": {
+      "D1": "livre",
+      "D2": "ocupado",
+      "D3": "indisponivel",
+      "D4": "livre",
+      "D5": "livre",
+      "D6": "livre",
+      "D7": "livre",
+      "D8": "livre"
+     },
+     "sugestoes": [
+      "D1:DM-01",
+      "D4:DM-03",
+      "D7:DM-05",
+      "D6:DM-04",
+      "D8:DM-06",
+      "D5:DM-10"
+     ]
+    },
+    "registro": {
+     "estados": {
+      "D1": "livre",
+      "D2": "ocupado",
+      "D3": "indisponivel",
+      "D4": "livre",
+      "D5": "livre",
+      "D6": "livre",
+      "D7": "livre",
+      "D8": "livre"
+     },
+     "sugestoes": [
+      "D1:DM-01",
+      "D4:DM-03",
+      "D7:DM-05",
+      "D6:DM-04",
+      "D8:DM-06",
+      "D5:DM-10"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-H horário individual: às 4h da Bahia só o D1 (24 h) fica livre; às 10h, o resultado é o mesmo do cenário B",
+   "ok": true,
+   "detalhe": {
+    "as_4h": {
+     "estados": {
+      "D1": "livre",
+      "D2": "ocupado",
+      "D3": "indisponivel",
+      "D4": "indisponivel",
+      "D5": "indisponivel",
+      "D6": "indisponivel",
+      "D7": "indisponivel",
+      "D8": "indisponivel"
+     },
+     "sugestoes": [
+      "D1:DM-01"
+     ]
+    },
+    "as_10h": {
+     "estados": {
+      "D1": "livre",
+      "D2": "ocupado",
+      "D3": "indisponivel",
+      "D4": "livre",
+      "D5": "livre",
+      "D6": "livre",
+      "D7": "livre",
+      "D8": "livre"
+     },
+     "sugestoes": [
+      "D1:DM-01",
+      "D4:DM-03",
+      "D7:DM-05",
+      "D6:DM-04",
+      "D8:DM-06",
+      "D5:DM-10"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-E o que o Registro diz sobre o E-6 é o que o entrega.mjs do D1 decide",
+   "ok": true,
+   "detalhe": [
+    {
+     "agente": "D1",
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "entrega/ord-20261222-val00001",
+     "d1_aceita": true,
+     "erros_d1": [],
+     "registro_diz_d1": true,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "D4",
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d4-ord-20261222-val00001",
+     "d1_aceita": false,
+     "erros_d1": [
+      "E-6 ramo claude/d4-ord-20261222-val00001 não é o da ordem (entrega/ord-20261222-val00001)"
+     ],
+     "registro_diz_d1": false,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "D4",
+     "repo": "rf-sistemas/ia-propria-solutions",
+     "ramo": "claude/d4-ord-20261222-val00001",
+     "d1_aceita": false,
+     "erros_d1": [
+      "E-6 ramo claude/d4-ord-20261222-val00001 não é o da ordem (entrega/ord-20261222-val00001)"
+     ],
+     "registro_diz_d1": false,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "D6",
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d6-ord-20261222-val00001",
+     "d1_aceita": false,
+     "erros_d1": [
+      "E-6 ramo claude/d6-ord-20261222-val00001 não é o da ordem (entrega/ord-20261222-val00001)"
+     ],
+     "registro_diz_d1": false,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "D7",
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d7-ord-20261222-val00001",
+     "d1_aceita": false,
+     "erros_d1": [
+      "E-6 ramo claude/d7-ord-20261222-val00001 não é o da ordem (entrega/ord-20261222-val00001)"
+     ],
+     "registro_diz_d1": false,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "D8",
+     "repo": "rf-sistemas/solutions-estudio",
+     "ramo": "claude/d8-ord-20261222-val00001",
+     "d1_aceita": false,
+     "erros_d1": [
+      "E-6 ramo claude/d8-ord-20261222-val00001 não é o da ordem (entrega/ord-20261222-val00001)"
+     ],
+     "registro_diz_d1": false,
+     "registro_diz_d4": true
+    },
+    {
+     "agente": "IAP",
+     "repo": "rf-sistemas/ia-propria-solutions",
+     "ramo": "entrega/ord-20261222-val00001",
+     "d1_aceita": true,
+     "erros_d1": [],
+     "registro_diz_d1": true,
+     "registro_diz_d4": true
+    }
+   ]
+  },
+  {
+   "id": "D4-P perfilDe do D4 aceita a janela individual do Registro para D4 a D8 (e mantém ativo=false)",
+   "ok": true,
+   "detalhe": [
+    {
+     "id": "desenvolvedor-4",
+     "ok": true,
+     "perfil": {
+      "agente": "desenvolvedor-4",
+      "apelido": "D4",
+      "papel": "executor",
+      "tipos": [],
+      "dias": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "hora_ini": "08:00",
+      "hora_fim": "18:00",
+      "registro_commit": "registro-d7",
+      "ativo": false
+     }
+    },
+    {
+     "id": "desenvolvedor-5",
+     "ok": true,
+     "perfil": {
+      "agente": "desenvolvedor-5",
+      "apelido": "D5",
+      "papel": "revisor",
+      "tipos": [],
+      "dias": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "hora_ini": "08:00",
+      "hora_fim": "18:00",
+      "registro_commit": "registro-d7",
+      "ativo": false
+     }
+    },
+    {
+     "id": "desenvolvedor-6",
+     "ok": true,
+     "perfil": {
+      "agente": "desenvolvedor-6",
+      "apelido": "D6",
+      "papel": "executor",
+      "tipos": [],
+      "dias": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "hora_ini": "08:00",
+      "hora_fim": "18:00",
+      "registro_commit": "registro-d7",
+      "ativo": false
+     }
+    },
+    {
+     "id": "desenvolvedor-7",
+     "ok": true,
+     "perfil": {
+      "agente": "desenvolvedor-7",
+      "apelido": "D7",
+      "papel": "infraestrutura",
+      "tipos": [
+       "informar",
+       "parar"
+      ],
+      "dias": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "hora_ini": "08:00",
+      "hora_fim": "18:00",
+      "registro_commit": "registro-d7",
+      "ativo": false
+     }
+    },
+    {
+     "id": "desenvolvedor-8",
+     "ok": true,
+     "perfil": {
+      "agente": "desenvolvedor-8",
+      "apelido": "D8",
+      "papel": "executor",
+      "tipos": [],
+      "dias": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "hora_ini": "08:00",
+      "hora_fim": "18:00",
+      "registro_commit": "registro-d7",
+      "ativo": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "D4-R ramo de entrega de D4, D6, D7 e D8 passa na regra do despachante do D4 (alcance + termina com -<ordem>)",
+   "ok": true,
+   "detalhe": [
+    {
+     "agente": "D4",
+     "ramo": "claude/d4-ord-20261222-val00001",
+     "alcance": true,
+     "termina_com_ordem": true
+    },
+    {
+     "agente": "D6",
+     "ramo": "claude/d6-ord-20261222-val00001",
+     "alcance": true,
+     "termina_com_ordem": true
+    },
+    {
+     "agente": "D7",
+     "ramo": "claude/d7-ord-20261222-val00001",
+     "alcance": true,
+     "termina_com_ordem": true
+    },
+    {
+     "agente": "D8",
+     "ramo": "claude/d8-ord-20261222-val00001",
+     "alcance": true,
+     "termina_com_ordem": true
+    }
+   ]
+  },
+  {
+   "id": "D2-C contrato A1–A11 congelado intacto (sha256 do documento = o do contrato)",
+   "ok": true,
+   "detalhe": {
+    "sha256": "490e81b11355270e435d9aac29f54b53c88485eb5d346c9ad4bde8138a74524b",
+    "situacao": "CONGELADO para alinhamento posterior com o D4 (OD017, 20/12/2026). Não editar: qualquer resposta do D1/D4/D7 entra como NOVO arquivo versionado (contrato-central-c2-vN.md), mantendo este como referência."
+   }
+  },
+  {
+   "id": "D2-A10 ramo entrega/<ordem> no ia-propria-solutions: o Registro dá à IAP o mesmo ramo, e ele passa no E-6 do D1",
+   "ok": true,
+   "detalhe": {
+    "agente": "ia-propria",
+    "repo": "rf-sistemas/ia-propria-solutions",
+    "ordem": "ORD-20261222-VAL00001",
+    "ramo": "entrega/ord-20261222-val00001",
+    "d1": true,
+    "d4": true,
+    "motivos_d1": [],
+    "motivos_d4": []
+   }
+  },
+  {
+   "id": "D2-A1 emissor d2-hml inativo (A1 a confirmar): o canal de API da IAP está desconfigurado e desligado; o webhook só aparece como irregularidade",
+   "ok": true,
+   "detalhe": [
+    {
+     "id": "webhook-ia-propria",
+     "configurado": false,
+     "habilitado": true
+    },
+    {
+     "id": "api-pts-iap",
+     "configurado": false,
+     "habilitado": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+# Suítes do D1 (040253f) e do D4 (467dbe4) com três Registros (D7). Worktrees em /tmp; nenhum arquivo do D1 ou do D4 foi alterado. 22/12/2026.
+D1 distribuicao/distribuicao.test.mjs com Registro da249c4: # pass 15 # fail 0 
+D1 distribuicao/distribuicao.test.mjs com Registro 6e2cadf: not ok 1 - DS-1 Registro real: só o D1 é acionável hoje; D4/D6/D8 fora do Registro viram impedimento; D2/D3/D5/D7 indisponíveis com o motivo do Registro # pass 14 # fail 1 
+D1 distribuicao/distribuicao.test.mjs com Registro novo: not ok 1 - DS-1 Registro real: só o D1 é acionável hoje; D4/D6/D8 fora do Registro viram impedimento; D2/D3/D5/D7 indisponíveis com o motivo do Registro # pass 14 # fail 1 
+D1 sugestoes/sugestoes.test.mjs com Registro da249c4: not ok 1 - sugestoes.test.mjs # pass 0 # fail 1 
+D1 sugestoes/sugestoes.test.mjs com Registro 6e2cadf: not ok 1 - sugestoes.test.mjs # pass 0 # fail 1 
+D1 sugestoes/sugestoes.test.mjs com Registro novo: not ok 1 - sugestoes.test.mjs # pass 0 # fail 1 
+D1 ciclo/ciclo.test.mjs com Registro da249c4: not ok 7 - CT-7 conciliação REAL: as 14 conclusões sem ENTREGA conciliadas por evidência do git; histórico intocado not ok 8 - CT-8 visão conciliada: só com aceite COM PROVA (FS-9); já auditadas fora não viram ENTREGA (FS-7); o D4 passa a reconhecer a entrega antiga # pass 10 # fail 2 
+D1 ciclo/ciclo.test.mjs com Registro 6e2cadf: not ok 7 - CT-7 conciliação REAL: as 14 conclusões sem ENTREGA conciliadas por evidência do git; histórico intocado not ok 8 - CT-8 visão conciliada: só com aceite COM PROVA (FS-9); já auditadas fora não viram ENTREGA (FS-7); o D4 passa a reconhecer a entrega antiga # pass 10 # fail 2 
+D1 ciclo/ciclo.test.mjs com Registro novo: not ok 7 - CT-7 conciliação REAL: as 14 conclusões sem ENTREGA conciliadas por evidência do git; histórico intocado not ok 8 - CT-8 visão conciliada: só com aceite COM PROVA (FS-9); já auditadas fora não viram ENTREGA (FS-7); o D4 passa a reconhecer a entrega antiga # pass 10 # fail 2 
+D1 ciclo/correcoes-d3.test.mjs com Registro da249c4: # pass 10 # fail 0 
+D1 ciclo/correcoes-d3.test.mjs com Registro 6e2cadf: # pass 10 # fail 0 
+D1 ciclo/correcoes-d3.test.mjs com Registro novo: # pass 10 # fail 0 
+D4 acionamento-d4/testes/acionamento.test.mjs com Registro 6e2cadf (o do D4): # tests 29 # pass 29 # fail 0 
+D4 acionamento-d4/testes/acionamento.test.mjs com Registro novo (D4_REG trocado depois do base.sh): # tests 29 # pass 29 # fail 0

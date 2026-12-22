@@ -1,0 +1,58 @@
+{
+ "dev1-claude": {
+  "areas": [
+   "backend",
+   "mcp",
+   "sql"
+  ]
+ },
+ "desenvolvedor-2": {
+  "areas": [
+   "ia",
+   "backend"
+  ]
+ },
+ "desenvolvedor-3": {
+  "areas": [
+   "auditoria"
+  ]
+ },
+ "desenvolvedor-4": {
+  "areas": [
+   "coordenacao",
+   "sql",
+   "canal"
+  ]
+ },
+ "desenvolvedor-5": {
+  "areas": [
+   "auditoria",
+   "validacao"
+  ]
+ },
+ "desenvolvedor-6": {
+  "areas": [
+   "visual",
+   "aprovacao"
+  ]
+ },
+ "desenvolvedor-7": {
+  "areas": [
+   "frontend",
+   "visual",
+   "infraestrutura"
+  ]
+ },
+ "desenvolvedor-8": {
+  "areas": [
+   "funcoes",
+   "frontend",
+   "canal"
+  ]
+ },
+ "ia-propria": {
+  "areas": [
+   "ia"
+  ]
+ }
+}

@@ -2,693 +2,783 @@ TAP version 13
 # Subtest: E2-01 D5 cadastrado como proposto e inativo: bloqueado, sem chave, sem canal, sem ordem e fora de tudo que a Central lê
 ok 1 - E2-01 D5 cadastrado como proposto e inativo: bloqueado, sem chave, sem canal, sem ordem e fora de tudo que a Central lê
   ---
-  duration_ms: 4.905252
+  duration_ms: 21.177893
   type: 'test'
   ...
 # Subtest: E2-02 D5: papel a_definir só enquanto proposto; desbloquear proposto é recusado
 ok 2 - E2-02 D5: papel a_definir só enquanto proposto; desbloquear proposto é recusado
   ---
-  duration_ms: 2.431186
+  duration_ms: 2.564518
   type: 'test'
   ...
 # Subtest: E2-03 d3c1 espelha a D3-CHAVE/1: impressão = sha256 do SPKI DER (64 hex), a mesma do impressao_sha256 do documento
 ok 3 - E2-03 d3c1 espelha a D3-CHAVE/1: impressão = sha256 do SPKI DER (64 hex), a mesma do impressao_sha256 do documento
   ---
-  duration_ms: 6.260312
+  duration_ms: 4.703043
   type: 'test'
   ...
 # Subtest: E2-04 d3c1 pendente (sem chave, ausente no HML) é válido só com o canal direto não configurado
 ok 4 - E2-04 d3c1 pendente (sem chave, ausente no HML) é válido só com o canal direto não configurado
   ---
-  duration_ms: 3.796192
+  duration_ms: 2.503002
   type: 'test'
   ...
 # Subtest: E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta
 ok 5 - E2-05 canal direto configurado e habilitado com d3c1 ativa: aciona só com janela aberta; HMAC (mcanal) continua como volta
   ---
-  duration_ms: 1.155283
+  duration_ms: 1.884049
   type: 'test'
   ...
 # Subtest: E2-06 regras da D3-CHAVE/1 no registro: formato, sem cifra, chave_id, só o D3, impressão
 ok 6 - E2-06 regras da D3-CHAVE/1 no registro: formato, sem cifra, chave_id, só o D3, impressão
   ---
-  duration_ms: 4.162116
+  duration_ms: 6.484982
   type: 'test'
   ...
 # Subtest: E2-07 canal direto não aceita identidade da ponte ou do canal/v2 (só d3-chave-1)
 ok 7 - E2-07 canal direto não aceita identidade da ponte ou do canal/v2 (só d3-chave-1)
   ---
-  duration_ms: 0.757433
+  duration_ms: 1.07828
   type: 'test'
   ...
 # Subtest: E2-08 a chave do canal/v2 continua conferindo com a tag canal/v2 (formato ponte-v2-32 só da assinatura)
 ok 8 - E2-08 a chave do canal/v2 continua conferindo com a tag canal/v2 (formato ponte-v2-32 só da assinatura)
   ---
-  duration_ms: 0.352353
+  duration_ms: 0.543197
   type: 'test'
   ...
 # Subtest: E2-09 estado observável: true/false só com observação datada; desconhecido sem data e com fonte
 ok 9 - E2-09 estado observável: true/false só com observação datada; desconhecido sem data e com fonte
   ---
-  duration_ms: 0.331834
+  duration_ms: 0.322604
   type: 'test'
   ...
 # Subtest: E2-10 três valores: falso vence, desconhecido vence verdadeiro
 ok 10 - E2-10 três valores: falso vence, desconhecido vence verdadeiro
   ---
-  duration_ms: 1.64636
+  duration_ms: 0.440641
   type: 'test'
   ...
 # Subtest: E2-11 acionável exige as quatro coisas; qualquer desconhecido = não aciona, com o motivo
 ok 11 - E2-11 acionável exige as quatro coisas; qualquer desconhecido = não aciona, com o motivo
   ---
-  duration_ms: 0.630111
+  duration_ms: 0.795057
   type: 'test'
   ...
 # Subtest: E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro
 ok 12 - E2-12 habilitado exige configurado e identidade ativa; janela aberta não é campo do registro
   ---
-  duration_ms: 2.519914
+  duration_ms: 4.132947
   type: 'test'
   ...
 # Subtest: E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)
 ok 13 - E2-13 revogado exige canal comprovadamente desligado (desconhecido não basta)
   ---
-  duration_ms: 0.689336
+  duration_ms: 2.367986
   type: 'test'
   ...
 # Subtest: E2-14 R-1: maestro-canal do D3 é uso=canal, preso ao mcanal-v2, sem escrita de trabalho, e fora do ALCANCE
 ok 14 - E2-14 R-1: maestro-canal do D3 é uso=canal, preso ao mcanal-v2, sem escrita de trabalho, e fora do ALCANCE
   ---
-  duration_ms: 3.870267
+  duration_ms: 3.074105
   type: 'test'
   ...
 # Subtest: E2-15 comparar com o roteamento do D1: nenhuma ampliação nem divergência
 ok 15 - E2-15 comparar com o roteamento do D1: nenhuma ampliação nem divergência
   ---
-  duration_ms: 4.159677
+  duration_ms: 5.731713
   type: 'test'
   ...
 # Subtest: E2-16 base b21cf3c: a cadeia antiga é RECUSADA pelas regras da entrega 4 (datas depois do commit, ampliação sem autorização)
 ok 16 - E2-16 base b21cf3c: a cadeia antiga é RECUSADA pelas regras da entrega 4 (datas depois do commit, ampliação sem autorização)
   ---
-  duration_ms: 6379.968794
+  duration_ms: 6111.687049
   type: 'test'
   ...
 # Subtest: E2-17 mudar a versão do formato sem evento formato é recusado na base
 ok 17 - E2-17 mudar a versão do formato sem evento formato é recusado na base
   ---
-  duration_ms: 1.000786
+  duration_ms: 11.167823
   type: 'test'
   ...
 # Subtest: E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; desconhecidos listados, janela inclusa
 ok 18 - E2-18 M1 sem divergência: código 2 só por fonte privada indisponível; desconhecidos listados, janela inclusa
   ---
-  duration_ms: 21.719441
+  duration_ms: 22.413035
   type: 'test'
   ...
 # Subtest: E2-19 M1 acusa divergência nova e mudança de acionamento contra a rodada anterior
 ok 19 - E2-19 M1 acusa divergência nova e mudança de acionamento contra a rodada anterior
   ---
-  duration_ms: 31.551758
+  duration_ms: 32.151063
   type: 'test'
   ...
 # Subtest: E2-20 M1 acusa registro inválido e o momento em que passou a falhar
 ok 20 - E2-20 M1 acusa registro inválido e o momento em que passou a falhar
   ---
-  duration_ms: 27.12135
+  duration_ms: 43.102516
   type: 'test'
   ...
 # Subtest: E2-21 M1 inerte: o workflow está fora de .github/, só lê, sem segredo, e depende de REGISTRO_M1_ATIVO
 ok 21 - E2-21 M1 inerte: o workflow está fora de .github/, só lê, sem segredo, e depende de REGISTRO_M1_ATIVO
   ---
-  duration_ms: 0.714685
+  duration_ms: 0.714879
   type: 'test'
   ...
 # Subtest: E2-22 allowed_signers: OpenSSH ssh-ed25519 correto, só identidades ativas de agentes ativos com autoridade do registro
 ok 22 - E2-22 allowed_signers: OpenSSH ssh-ed25519 correto, só identidades ativas de agentes ativos com autoridade do registro
   ---
-  duration_ms: 1.635109
+  duration_ms: 1.052892
   type: 'test'
   ...
 # Subtest: E3-01 d3c1 ativa = documento D3-CHAVE/1 do HML: mesma pública (SPKI), mesma impressão d72afff1…, no_hml presente
 ok 23 - E3-01 d3c1 ativa = documento D3-CHAVE/1 do HML: mesma pública (SPKI), mesma impressão d72afff1…, no_hml presente
   ---
-  duration_ms: 8.104728
+  duration_ms: 23.285247
   type: 'test'
   ...
 # Subtest: E3-02 canal direto: configurado, habilitado observado (d3_direto.ativo) e principal; mcanal-v2 segue volta; janela ainda manda
 ok 24 - E3-02 canal direto: configurado, habilitado observado (d3_direto.ativo) e principal; mcanal-v2 segue volta; janela ainda manda
   ---
-  duration_ms: 0.421252
+  duration_ms: 0.588902
   type: 'test'
   ...
 # Subtest: E3-03 registro desatualizado é recusado: d3c1 pendente quando o HML já tem a chave
 ok 25 - E3-03 registro desatualizado é recusado: d3c1 pendente quando o HML já tem a chave
   ---
-  duration_ms: 2.71122
+  duration_ms: 1.733602
   type: 'test'
   ...
 # Subtest: E3-04 d3c1 ativa exige presença lida: ausente e desconhecido são recusados, com mensagens diferentes
 ok 26 - E3-04 d3c1 ativa exige presença lida: ausente e desconhecido são recusados, com mensagens diferentes
   ---
-  duration_ms: 4.179823
+  duration_ms: 5.873049
   type: 'test'
   ...
 # Subtest: E3-05 acionamento: chave ausente no HML = false (motivo próprio); sem informação = desconhecido (não aciona)
 ok 27 - E3-05 acionamento: chave ausente no HML = false (motivo próprio); sem informação = desconhecido (não aciona)
   ---
-  duration_ms: 0.352384
+  duration_ms: 0.483168
   type: 'test'
   ...
 # Subtest: E3-06 comparar --hml: sem_informacao (registro não sabe) ≠ ausente (HML lido e vazio) ≠ divergente
 ok 28 - E3-06 comparar --hml: sem_informacao (registro não sabe) ≠ ausente (HML lido e vazio) ≠ divergente
   ---
-  duration_ms: 25.788047
+  duration_ms: 23.814559
   type: 'test'
   ...
 # Subtest: E3-07 comparar --hml: chave do HML fora do registro, impressão trocada e chave sumida do HML são divergências
 ok 29 - E3-07 comparar --hml: chave do HML fora do registro, impressão trocada e chave sumida do HML são divergências
   ---
-  duration_ms: 6.204842
+  duration_ms: 3.714234
   type: 'test'
   ...
 # Subtest: E3-08 leitura real de 20/12 14:15Z: só a política do D3 diverge (D-1); chave, interruptor e presença conferem
 ok 30 - E3-08 leitura real de 20/12 14:15Z: só a política do D3 diverge (D-1); chave, interruptor e presença conferem
   ---
-  duration_ms: 4.595718
+  duration_ms: 2.105815
   type: 'test'
   ...
 # Subtest: E3-09 D5: revisor, proposto, bloqueado, sem chave, sem canal, sem ordem; previstos sem executar; fora de tudo que a Central lê
 ok 31 - E3-09 D5: revisor, proposto, bloqueado, sem chave, sem canal, sem ordem; previstos sem executar; fora de tudo que a Central lê
   ---
-  duration_ms: 4.044875
+  duration_ms: 1.670604
   type: 'test'
   ...
 # Subtest: E3-10 revisor não recebe executar (nem previsto); auditor não recebe revisar previsto; proposto com política no HML é recusado
 ok 32 - E3-10 revisor não recebe executar (nem previsto); auditor não recebe revisar previsto; proposto com política no HML é recusado
   ---
-  duration_ms: 1.409625
+  duration_ms: 2.529459
   type: 'test'
   ...
 # Subtest: E3-11 independência: revisor ou auditor não divide ramo de escrita com outro agente no mesmo repositório
 ok 33 - E3-11 independência: revisor ou auditor não divide ramo de escrita com outro agente no mesmo repositório
   ---
-  duration_ms: 1.309349
+  duration_ms: 1.581442
   type: 'test'
   ...
 # Subtest: E3-12 consumo da M1: 2 rodadas/dia = 62 min/mês; repositório público custa 0; privado cabe na franquia
 ok 34 - E3-12 consumo da M1: 2 rodadas/dia = 62 min/mês; repositório público custa 0; privado cabe na franquia
   ---
-  duration_ms: 0.289431
+  duration_ms: 0.275723
   type: 'test'
   ...
 # Subtest: E3-13 D1 por identidade valida, com histórico só crescendo e evento alcance
 ok 35 - E3-13 D1 por identidade valida, com histórico só crescendo e evento alcance
   ---
-  duration_ms: 2.337232
+  duration_ms: 2.210139
   type: 'test'
   ...
 # Subtest: E3-14 alcance por identidade: rotina só entrega/ord-* e ponte; sessão interativa só claude/d1-*
 ok 36 - E3-14 alcance por identidade: rotina só entrega/ord-* e ponte; sessão interativa só claude/d1-*
   ---
-  duration_ms: 0.456108
+  duration_ms: 0.588021
   type: 'test'
   ...
 # Subtest: E3-15 alcance por identidade: identidade inexistente ou repetição para a mesma identidade é recusada
 ok 37 - E3-15 alcance por identidade: identidade inexistente ou repetição para a mesma identidade é recusada
   ---
-  duration_ms: 3.188111
+  duration_ms: 4.264031
   type: 'test'
   ...
 # Subtest: E3-16 M1 com --hml lista 'sem informação' como desconhecido e a D-1 como registrada; sem --hml, o HML é fonte indisponível
 ok 38 - E3-16 M1 com --hml lista 'sem informação' como desconhecido e a D-1 como registrada; sem --hml, o HML é fonte indisponível
   ---
-  duration_ms: 3205.854146
+  duration_ms: 3551.276038
   type: 'test'
   ...
 # Subtest: E4-01 (C-1) D3: d3c1 ativa e canal direto observado; eventos citam T1 (4932a0d), T2-6 (nota 357) e T2-7 (d4e3e68); mcanal-v2 com o lado da Central
 ok 39 - E4-01 (C-1) D3: d3c1 ativa e canal direto observado; eventos citam T1 (4932a0d), T2-6 (nota 357) e T2-7 (d4e3e68); mcanal-v2 com o lado da Central
   ---
-  duration_ms: 7.157657
+  duration_ms: 1.002979
   type: 'test'
   ...
 # Subtest: E4-02 (C-2) leitura do HML /2: prazo, cobertura do pts_hml.agentes (registro ou excluído com motivo), emissor e observação guardada conferem
 ok 40 - E4-02 (C-2) leitura do HML /2: prazo, cobertura do pts_hml.agentes (registro ou excluído com motivo), emissor e observação guardada conferem
   ---
-  duration_ms: 12.806994
+  duration_ms: 4.690281
   type: 'test'
   ...
 # Subtest: E4-03 (C-2) cadastro do HML fora do registro sem motivo, e observação desatualizada, são divergências
 ok 41 - E4-03 (C-2) cadastro do HML fora do registro sem motivo, e observação desatualizada, são divergências
   ---
-  duration_ms: 2.251363
+  duration_ms: 1.428671
   type: 'test'
   ...
 # Subtest: E4-04 (C-2) D2 corrigido: emissor do HML (ia-propria) × d2-hml é divergência registrada; webhook ligado é irregularidade e não aciona
 ok 42 - E4-04 (C-2) D2 corrigido: emissor do HML (ia-propria) × d2-hml é divergência registrada; webhook ligado é irregularidade e não aciona
   ---
-  duration_ms: 6.04032
+  duration_ms: 13.166772
   type: 'test'
   ...
 # Subtest: E4-05 (C-3, S2/S3) base inexistente é ERRO, nunca 'nada a comparar'
 ok 43 - E4-05 (C-3, S2/S3) base inexistente é ERRO, nunca 'nada a comparar'
   ---
-  duration_ms: 714.714387
+  duration_ms: 497.887096
   type: 'test'
   ...
 # Subtest: E4-06 (C-3, S4) reescrita propagada em dois commits é pega na CADEIA (a base ~1 não esconde mais)
 ok 44 - E4-06 (C-3, S4) reescrita propagada em dois commits é pega na CADEIA (a base ~1 não esconde mais)
   ---
-  duration_ms: 6357.440144
+  duration_ms: 5276.020789
   type: 'test'
   ...
 # Subtest: E4-07 (C-3, S5) data posterior ao commit (evento, observação ou prova) é recusada; 2099 também na árvore de trabalho
 ok 45 - E4-07 (C-3, S5) data posterior ao commit (evento, observação ou prova) é recusada; 2099 também na árvore de trabalho
   ---
-  duration_ms: 5253.010197
+  duration_ms: 5512.390417
   type: 'test'
   ...
 # Subtest: E4-08 (C-3) base não ancestral do HEAD e base anterior à âncora são recusadas
 ok 46 - E4-08 (C-3) base não ancestral do HEAD e base anterior à âncora são recusadas
   ---
-  duration_ms: 3935.525697
+  duration_ms: 4130.965326
   type: 'test'
   ...
 # Subtest: E4-09 (C-3) regravação única: só as datas listadas mudaram desde f17a2cc, todas para ANTES do commit que as trouxe
 ok 47 - E4-09 (C-3) regravação única: só as datas listadas mudaram desde f17a2cc, todas para ANTES do commit que as trouxe
   ---
-  duration_ms: 8236.159599
+  duration_ms: 10185.571446
   type: 'test'
   ...
 # Subtest: E4-10 (C-4, S8) D5 ativado só com texto 'por: Renato' é recusado; com passkey (de teste) sobre o estado final, passa
 ok 48 - E4-10 (C-4, S8) D5 ativado só com texto 'por: Renato' é recusado; com passkey (de teste) sobre o estado final, passa
   ---
-  duration_ms: 4.938445
+  duration_ms: 49.665336
   type: 'test'
   ...
 # Subtest: E4-11 (C-4) passkey: origem, rpId e presença do usuário são conferidos
 ok 49 - E4-11 (C-4) passkey: origem, rpId e presença do usuário são conferidos
   ---
-  duration_ms: 0.929656
+  duration_ms: 1.650623
   type: 'test'
   ...
 # Subtest: E4-12 (C-4, S9) escopo.json e cadastro no mesmo commit são recusados
 ok 50 - E4-12 (C-4, S9) escopo.json e cadastro no mesmo commit são recusados
   ---
-  duration_ms: 3043.557173
+  duration_ms: 3235.092749
   type: 'test'
   ...
 # Subtest: E4-13 (C-4, P-2) o espelho antigo da d3c1 (só leitura do HML) não autoriza mais; com o documento D3-CHAVE/1 assinado, autoriza
 ok 51 - E4-13 (C-4, P-2) o espelho antigo da d3c1 (só leitura do HML) não autoriza mais; com o documento D3-CHAVE/1 assinado, autoriza
   ---
-  duration_ms: 391.263673
+  duration_ms: 334.682778
   type: 'test'
   ...
 # Subtest: E4-13b (C-4, P-2) espelho sem git: documento forjado, passkey de outra pessoa ou identidade diferente do documento são recusados
 ok 52 - E4-13b (C-4, P-2) espelho sem git: documento forjado, passkey de outra pessoa ou identidade diferente do documento são recusados
   ---
-  duration_ms: 2.596465
+  duration_ms: 2.059089
   type: 'test'
   ...
 # Subtest: E4-14 (C-5, S6) canal_ramos claude/ é exclusivo do agente
 ok 53 - E4-14 (C-5, S6) canal_ramos claude/ é exclusivo do agente
   ---
-  duration_ms: 0.672799
+  duration_ms: 0.896356
   type: 'test'
   ...
 # Subtest: E4-15 (C-5, S7) nenhum ramo é de dois agentes (entrega/ord-* do D1 no D7 é recusado)
 ok 54 - E4-15 (C-5, S7) nenhum ramo é de dois agentes (entrega/ord-* do D1 no D7 é recusado)
   ---
-  duration_ms: 0.949822
+  duration_ms: 0.487676
   type: 'test'
   ...
 # Subtest: E4-16 (C-5, S10/S11) auditor não grava onde o executor trabalha, e vice-versa
 ok 55 - E4-16 (C-5, S10/S11) auditor não grava onde o executor trabalha, e vice-versa
   ---
-  duration_ms: 2.778635
+  duration_ms: 1.481449
   type: 'test'
   ...
 # Subtest: E4-17 (C-5) alcance real declarado: D1 no solutions-tests e D3 em claude/project-thread-* como irregulares (fora dos geradores); D7 com a leitura dos privados
 ok 56 - E4-17 (C-5) alcance real declarado: D1 no solutions-tests e D3 em claude/project-thread-* como irregulares (fora dos geradores); D7 com a leitura dos privados
   ---
-  duration_ms: 1.143165
+  duration_ms: 1.439015
   type: 'test'
   ...
 # Subtest: E4-18 (C-6) allowed_signers só com finalidade commit; chave de commit não serve canal nem é D3-CHAVE/1
 ok 57 - E4-18 (C-6) allowed_signers só com finalidade commit; chave de commit não serve canal nem é D3-CHAVE/1
   ---
-  duration_ms: 2.421694
+  duration_ms: 2.536048
   type: 'test'
   ...
 # Subtest: E4-19 (C-7) política declarada × observada: diferença sem divergência registrada é recusada; divergência que não existe mais também
 ok 58 - E4-19 (C-7) política declarada × observada: diferença sem divergência registrada é recusada; divergência que não existe mais também
   ---
-  duration_ms: 1.466344
+  duration_ms: 2.055317
   type: 'test'
   ...
 # Subtest: E4-20 (C-7) M1: fonte obrigatória ausente ou leitura do HML velha dá código 2; com as fontes, lista irregulares e divergências registradas
 ok 59 - E4-20 (C-7) M1: fonte obrigatória ausente ou leitura do HML velha dá código 2; com as fontes, lista irregulares e divergências registradas
   ---
-  duration_ms: 9135.142466
+  duration_ms: 13860.218822
   type: 'test'
   ...
 # Subtest: E4-21 (C-7) workflow da M1: só a main, âncora e roteamento por SHA, fontes obrigatórias, HML com idade máxima
 ok 60 - E4-21 (C-7) workflow da M1: só a main, âncora e roteamento por SHA, fontes obrigatórias, HML com idade máxima
   ---
-  duration_ms: 0.296658
+  duration_ms: 0.277584
   type: 'test'
   ...
 # Subtest: E4-22 (C-8) G1 sem revisão por CODEOWNERS e sem bypass; PR + verificação obrigatória do validador
 ok 61 - E4-22 (C-8) G1 sem revisão por CODEOWNERS e sem bypass; PR + verificação obrigatória do validador
   ---
-  duration_ms: 0.284388
+  duration_ms: 0.194167
   type: 'test'
   ...
 # Subtest: E5-01 (P-1) controle: com a raiz de confiança fixada e nada trocado, a ampliação assinada pela passkey fixada passa
 ok 62 - E5-01 (P-1) controle: com a raiz de confiança fixada e nada trocado, a ampliação assinada pela passkey fixada passa
   ---
-  duration_ms: 3158.329118
+  duration_ms: 2718.710082
   type: 'test'
   ...
 # Subtest: E5-02 (P-1, sonda A1) reescrever o histórico e mover ANCORA.json para o commit da reescrita é recusado
 ok 63 - E5-02 (P-1, sonda A1) reescrever o histórico e mover ANCORA.json para o commit da reescrita é recusado
   ---
-  duration_ms: 3243.346007
+  duration_ms: 3091.147402
   type: 'test'
   ...
 # Subtest: E5-03 (P-1, sondas P1 e P2) trocar a passkey na árvore e assinar a ampliação com a nova é recusado (em dois commits ou em um)
 ok 64 - E5-03 (P-1, sondas P1 e P2) trocar a passkey na árvore e assinar a ampliação com a nova é recusado (em dois commits ou em um)
   ---
-  duration_ms: 5023.731105
+  duration_ms: 5435.030351
   type: 'test'
   ...
 # Subtest: E5-04 (P-1) troca de passkey COM registro GOVERNANCA/1 assinado pela passkey anterior vale, e a nova passa a autorizar
 ok 65 - E5-04 (P-1) troca de passkey COM registro GOVERNANCA/1 assinado pela passkey anterior vale, e a nova passa a autorizar
   ---
-  duration_ms: 5414.011707
+  duration_ms: 4814.717208
   type: 'test'
   ...
 # Subtest: E5-05 (P-1, sonda S4c) --base no próprio commit da reescrita não encurta a cadeia: ela parte sempre da âncora
 ok 66 - E5-05 (P-1, sonda S4c) --base no próprio commit da reescrita não encurta a cadeia: ela parte sempre da âncora
   ---
-  duration_ms: 2988.146662
+  duration_ms: 3109.2144
   type: 'test'
   ...
 # Subtest: E5-06 (P-1) raiz de confiança inexistente é erro; modo local só quando pedido (confianca: null)
 ok 67 - E5-06 (P-1) raiz de confiança inexistente é erro; modo local só quando pedido (confianca: null)
   ---
-  duration_ms: 1305.665857
+  duration_ms: 1296.259091
   type: 'test'
   ...
 # Subtest: E5-07 (P-1) no repositório real, a raiz de confiança padrão é o commit auditado pelo D5 e a validação passa
 ok 68 - E5-07 (P-1) no repositório real, a raiz de confiança padrão é o commit auditado pelo D5 e a validação passa
   ---
-  duration_ms: 2243.13073
+  duration_ms: 3674.170572
   type: 'test'
   ...
 # Subtest: E5-08 (P-3, sonda T1) evento em 2099 num commit com data forjada para 2099 é recusado (o limite é a rodada)
 ok 69 - E5-08 (P-3, sonda T1) evento em 2099 num commit com data forjada para 2099 é recusado (o limite é a rodada)
   ---
-  duration_ms: 2690.295478
+  duration_ms: 2594.751972
   type: 'test'
   ...
 # Subtest: E5-09 (P-2, sonda H1b) chave d3c2 do atacante por espelho_hml com leitura do HML forjada é recusada
 ok 70 - E5-09 (P-2, sonda H1b) chave d3c2 do atacante por espelho_hml com leitura do HML forjada é recusada
   ---
-  duration_ms: 2502.29734
+  duration_ms: 2723.793161
   type: 'test'
   ...
 # Subtest: E5-10 (P-2) a M1 só aceita a leitura do HML fixada por sha256, com nome igual à data e sem data depois da rodada
 ok 71 - E5-10 (P-2) a M1 só aceita a leitura do HML fixada por sha256, com nome igual à data e sem data depois da rodada
   ---
-  duration_ms: 2336.514979
+  duration_ms: 3485.026323
   type: 'test'
   ...
 # Subtest: E5-11 (P-2) workflows: M1 com leitura do HML fixada por caminho e sha256 (sem 'a mais nova pelo nome'); validador do PR roda do commit de confiança
 ok 72 - E5-11 (P-2) workflows: M1 com leitura do HML fixada por caminho e sha256 (sem 'a mais nova pelo nome'); validador do PR roda do commit de confiança
   ---
-  duration_ms: 0.679733
+  duration_ms: 0.743366
   type: 'test'
   ...
 # Subtest: E5-12 (P-2) núcleo do D3-CHAVE/1 fixado por sha256: cópia adulterada do ordens-core não confere documento nenhum
 ok 73 - E5-12 (P-2) núcleo do D3-CHAVE/1 fixado por sha256: cópia adulterada do ordens-core não confere documento nenhum
   ---
-  duration_ms: 7.722764
+  duration_ms: 6.406011
   type: 'test'
   ...
 # Subtest: E5-13 (P-4) equipe do escopo: D1 a D8, cada um cadastrado com o mesmo agente e papel; D6 na aprovação visual
 ok 74 - E5-13 (P-4) equipe do escopo: D1 a D8, cada um cadastrado com o mesmo agente e papel; D6 na aprovação visual
   ---
-  duration_ms: 0.968062
+  duration_ms: 0.637137
   type: 'test'
   ...
-# Subtest: R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos) validam, sozinhos e em conjunto
-ok 75 - R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos) validam, sozinhos e em conjunto
+# Subtest: OP-01 os 9 cadastros reais (D1–D8 e IAP) têm operacao e validam; o escopo exige o bloco
+ok 75 - OP-01 os 9 cadastros reais (D1–D8 e IAP) têm operacao e validam; o escopo exige o bloco
   ---
-  duration_ms: 2818.166083
+  duration_ms: 3788.312023
+  type: 'test'
+  ...
+# Subtest: OP-02 especialidades: as de D1–D8 seguem a proposta do D1 (D7 acrescenta infraestrutura) e saem no formato do distribuidor
+ok 76 - OP-02 especialidades: as de D1–D8 seguem a proposta do D1 (D7 acrescenta infraestrutura) e saem no formato do distribuidor
+  ---
+  duration_ms: 1.694578
+  type: 'test'
+  ...
+# Subtest: OP-03 horários individuais: formato, fuso, dias e de=ate são conferidos
+ok 77 - OP-03 horários individuais: formato, fuso, dias e de=ate são conferidos
+  ---
+  duration_ms: 2.185329
+  type: 'test'
+  ...
+# Subtest: OP-04 dentro do horário: semana útil, fim de semana, exceção (Natal) e janela que vira a meia-noite (mesma semântica do D4)
+ok 78 - OP-04 dentro do horário: semana útil, fim de semana, exceção (Natal) e janela que vira a meia-noite (mesma semântica do D4)
+  ---
+  duration_ms: 5.740432
+  type: 'test'
+  ...
+# Subtest: OP-05 disponibilidade e impedimentos: formato e efeito (impedimento vigente, por tipo e por área; vencido não vale)
+ok 79 - OP-05 disponibilidade e impedimentos: formato e efeito (impedimento vigente, por tipo e por área; vencido não vale)
+  ---
+  duration_ms: 4.790146
+  type: 'test'
+  ...
+# Subtest: OP-06 avaliarAcionamento: sem o 3º argumento o resultado é o de antes (D1 e D4 chamam assim); com agora, a operação só restringe
+ok 80 - OP-06 avaliarAcionamento: sem o 3º argumento o resultado é o de antes (D1 e D4 chamam assim); com agora, a operação só restringe
+  ---
+  duration_ms: 8.558685
+  type: 'test'
+  ...
+# Subtest: OP-07 ampliação pela operação exige autorização: horário maior, exceção retirada, voltar a disponível, retirar ou encurtar impedimento
+ok 81 - OP-07 ampliação pela operação exige autorização: horário maior, exceção retirada, voltar a disponível, retirar ou encurtar impedimento
+  ---
+  duration_ms: 25.191052
+  type: 'test'
+  ...
+# Subtest: OP-08 operacao mudada sem evento no histórico é recusada; especialidade nova não é ampliação (não concede canal, tipo, alcance nem limite)
+ok 82 - OP-08 operacao mudada sem evento no histórico é recusada; especialidade nova não é ampliação (não concede canal, tipo, alcance nem limite)
+  ---
+  duration_ms: 7.955262
+  type: 'test'
+  ...
+# Subtest: OP-09 limites de acionamento: faixas do escopo, simultâneas ≤ max_janela e conferência de uso
+ok 83 - OP-09 limites de acionamento: faixas do escopo, simultâneas ≤ max_janela e conferência de uso
+  ---
+  duration_ms: 2.292447
+  type: 'test'
+  ...
+# Subtest: OP-10 ramos: trabalho só do alcance, entrega no formato do D1 ou do próprio agente, repositório de entrega da classe certa
+ok 84 - OP-10 ramos: trabalho só do alcance, entrega no formato do D1 ou do próprio agente, repositório de entrega da classe certa
+  ---
+  duration_ms: 1.840527
+  type: 'test'
+  ...
+# Subtest: OP-11 compatibilidade com o distribuidor do D1 (E-6: entrega/<ordem>) e com o D4 (ramo do alcance terminado na ordem)
+ok 85 - OP-11 compatibilidade com o distribuidor do D1 (E-6: entrega/<ordem>) e com o D4 (ramo do alcance terminado na ordem)
+  ---
+  duration_ms: 1.187883
+  type: 'test'
+  ...
+# Subtest: OP-12 separação execução × revisão × auditoria: função = papel, tipos dentro da função, cadeia com três agentes distintos
+ok 86 - OP-12 separação execução × revisão × auditoria: função = papel, tipos dentro da função, cadeia com três agentes distintos
+  ---
+  duration_ms: 6.62642
+  type: 'test'
+  ...
+# Subtest: OP-13 IA própria: sistema do escopo, proposta, bloqueada, canais sem acionar, fora da Central e da delegação
+ok 87 - OP-13 IA própria: sistema do escopo, proposta, bloqueada, canais sem acionar, fora da Central e da delegação
+  ---
+  duration_ms: 10.662861
+  type: 'test'
+  ...
+# Subtest: OP-14 janela no formato do perfil do D4 (perfilDe: dias, de, ate) e operação de todos para a Joana
+ok 88 - OP-14 janela no formato do perfil do D4 (perfilDe: dias, de, ate) e operação de todos para a Joana
+  ---
+  duration_ms: 5.361378
+  type: 'test'
+  ...
+# Subtest: OP-15 data da operação (disponibilidade, impedimento) posterior ao commit é recusada (P-3)
+ok 89 - OP-15 data da operação (disponibilidade, impedimento) posterior ao commit é recusada (P-3)
+  ---
+  duration_ms: 0.850148
+  type: 'test'
+  ...
+# Subtest: R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos; 22/12: a IAP entra como sistema) validam, sozinhos e em conjunto
+ok 90 - R1 os cadastros reais (D1 a D8; entrega 5: D4, D6 e D8 entram como propostos; 22/12: a IAP entra como sistema) validam, sozinhos e em conjunto
+  ---
+  duration_ms: 3833.804354
   type: 'test'
   ...
 # Subtest: R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
-ok 76 - R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
+ok 91 - R2 central_politica gerada = a do SQL da JANELA/2 (G1EB1T) no main
   ---
-  duration_ms: 1.906433
+  duration_ms: 0.989826
   type: 'test'
   ...
 # Subtest: R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
-ok 77 - R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
+ok 92 - R3 central_prazo_agente gerado = o do canal do D3 (maestro-canal db30940, central/prazo-por-agente.sql)
   ---
-  duration_ms: 2.255101
+  duration_ms: 0.477338
   type: 'test'
   ...
 # Subtest: R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
-ok 78 - R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
+ok 93 - R4 delegação gerada = delegacoes.joana de custodia/chaves-ordens.json
   ---
-  duration_ms: 0.627035
+  duration_ms: 0.505984
   type: 'test'
   ...
 # Subtest: R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)
-ok 79 - R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)
+ok 94 - R5 ALCANCE gerado = o do roteamento.ts do D1 (8eb7f9b): repositório só de canal não entra (revisão R-1)
   ---
-  duration_ms: 0.933929
+  duration_ms: 0.835962
   type: 'test'
   ...
 # Subtest: R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
-ok 80 - R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
+ok 95 - R6 impressão = fórmula da ponte v2 (confere com dev1-rotina.json publicado)
   ---
-  duration_ms: 0.856816
+  duration_ms: 0.685073
   type: 'test'
   ...
 # Subtest: R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação
-ok 81 - R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação
+ok 96 - R7 agentes propostos (D5, D7) não entram na Central, no roteamento nem na delegação
   ---
-  duration_ms: 0.532718
+  duration_ms: 0.524824
   type: 'test'
   ...
 # Subtest: F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
-ok 82 - F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
+ok 97 - F1 entrada de um desenvolvedor novo só com cadastro: proposto → ativo, sem mudar código
   ---
-  duration_ms: 12.35989
+  duration_ms: 30.93352
   type: 'test'
   ...
 # Subtest: F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
-ok 83 - F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
+ok 98 - F2 rotação de chave: a antiga fica como substituida, a nova entra, o histórico só cresce
   ---
-  duration_ms: 4.228221
+  duration_ms: 17.738277
   type: 'test'
   ...
 # Subtest: F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
-ok 84 - F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
+ok 99 - F3 revogação: identidades revogadas, canal desligado, bloqueado e registrado; o agente continua no registro
   ---
-  duration_ms: 1.192518
+  duration_ms: 15.04791
   type: 'test'
   ...
 # Subtest: M01 repositório fora do escopo do Estúdio
-ok 85 - M01 repositório fora do escopo do Estúdio
+ok 100 - M01 repositório fora do escopo do Estúdio
   ---
-  duration_ms: 0.742234
+  duration_ms: 1.429067
   type: 'test'
   ...
 # Subtest: M02 maestro-executor no alcance (B-4)
-ok 86 - M02 maestro-executor no alcance (B-4)
+ok 101 - M02 maestro-executor no alcance (B-4)
   ---
-  duration_ms: 0.718729
+  duration_ms: 0.985442
   type: 'test'
   ...
 # Subtest: M03 escrita no main
-ok 87 - M03 escrita no main
+ok 102 - M03 escrita no main
   ---
-  duration_ms: 0.643594
+  duration_ms: 0.883352
   type: 'test'
   ...
 # Subtest: M04 escrita em ramo protegido com prefixo válido
-ok 88 - M04 escrita em ramo protegido com prefixo válido
+ok 103 - M04 escrita em ramo protegido com prefixo válido
   ---
-  duration_ms: 0.582024
+  duration_ms: 1.012788
   type: 'test'
   ...
 # Subtest: M05 ramo claude/ de outro agente
-ok 89 - M05 ramo claude/ de outro agente
+ok 104 - M05 ramo claude/ de outro agente
   ---
-  duration_ms: 1.641961
+  duration_ms: 0.91631
   type: 'test'
   ...
 # Subtest: M06 padrão amplo demais
-ok 90 - M06 padrão amplo demais
+ok 105 - M06 padrão amplo demais
   ---
-  duration_ms: 0.74475
+  duration_ms: 1.234019
   type: 'test'
   ...
 # Subtest: M07 ramo de canal inexistente
-ok 91 - M07 ramo de canal inexistente
+ok 106 - M07 ramo de canal inexistente
   ---
-  duration_ms: 0.672713
+  duration_ms: 1.139391
   type: 'test'
   ...
 # Subtest: M08 impressão adulterada
-ok 92 - M08 impressão adulterada
+ok 107 - M08 impressão adulterada
   ---
-  duration_ms: 0.608165
+  duration_ms: 0.772431
   type: 'test'
   ...
 # Subtest: M09 chave privada no registro
-ok 93 - M09 chave privada no registro
+ok 108 - M09 chave privada no registro
   ---
-  duration_ms: 3.10732
+  duration_ms: 2.007395
   type: 'test'
   ...
 # Subtest: M10 chave X25519 no lugar da Ed25519
-ok 94 - M10 chave X25519 no lugar da Ed25519
+ok 109 - M10 chave X25519 no lugar da Ed25519
   ---
-  duration_ms: 0.570789
+  duration_ms: 1.202247
   type: 'test'
   ...
 # Subtest: M11 teto_24h acima do limite duro
-ok 95 - M11 teto_24h acima do limite duro
+ok 110 - M11 teto_24h acima do limite duro
   ---
-  duration_ms: 0.516963
+  duration_ms: 1.109719
   type: 'test'
   ...
 # Subtest: M12 max_janela acima de 12
-ok 96 - M12 max_janela acima de 12
+ok 111 - M12 max_janela acima de 12
   ---
-  duration_ms: 0.656343
+  duration_ms: 1.125009
   type: 'test'
   ...
 # Subtest: M13 max_janela maior que o teto
-ok 97 - M13 max_janela maior que o teto
+ok 112 - M13 max_janela maior que o teto
   ---
-  duration_ms: 0.554991
+  duration_ms: 1.388323
   type: 'test'
   ...
 # Subtest: M14 custo negativo
-ok 98 - M14 custo negativo
+ok 113 - M14 custo negativo
   ---
-  duration_ms: 0.462079
+  duration_ms: 1.397739
   type: 'test'
   ...
 # Subtest: M15 bloqueado sem motivo
-ok 99 - M15 bloqueado sem motivo
+ok 114 - M15 bloqueado sem motivo
   ---
-  duration_ms: 0.522087
+  duration_ms: 1.626647
   type: 'test'
   ...
 # Subtest: M16 ativo com escrita sem prova de alcance
-ok 100 - M16 ativo com escrita sem prova de alcance
+ok 115 - M16 ativo com escrita sem prova de alcance
   ---
-  duration_ms: 0.40296
+  duration_ms: 1.388753
   type: 'test'
   ...
 # Subtest: M17 histórico com seq quebrado
-ok 101 - M17 histórico com seq quebrado
+ok 116 - M17 histórico com seq quebrado
   ---
-  duration_ms: 0.532071
+  duration_ms: 1.200103
   type: 'test'
   ...
 # Subtest: M18 histórico fora de ordem no tempo
-ok 102 - M18 histórico fora de ordem no tempo
+ok 117 - M18 histórico fora de ordem no tempo
   ---
-  duration_ms: 0.425684
+  duration_ms: 1.253772
   type: 'test'
   ...
 # Subtest: M19 evento sem autorização (ref)
-ok 103 - M19 evento sem autorização (ref)
+ok 118 - M19 evento sem autorização (ref)
   ---
-  duration_ms: 0.516861
+  duration_ms: 1.076975
   type: 'test'
   ...
 # Subtest: M20 campo desconhecido
-ok 104 - M20 campo desconhecido
+ok 119 - M20 campo desconhecido
   ---
-  duration_ms: 0.623366
+  duration_ms: 1.268302
   type: 'test'
   ...
 # Subtest: M21 canal habilitado com identidade não ativa
-ok 105 - M21 canal habilitado com identidade não ativa
+ok 120 - M21 canal habilitado com identidade não ativa
   ---
-  duration_ms: 0.516454
+  duration_ms: 1.238375
   type: 'test'
   ...
 # Subtest: M22 duas identidades ativas com o mesmo nome
-ok 106 - M22 duas identidades ativas com o mesmo nome
+ok 121 - M22 duas identidades ativas com o mesmo nome
   ---
-  duration_ms: 0.46815
+  duration_ms: 1.204492
   type: 'test'
   ...
 # Subtest: M23 identidade revogada sem data
-ok 107 - M23 identidade revogada sem data
+ok 122 - M23 identidade revogada sem data
   ---
-  duration_ms: 0.475502
+  duration_ms: 1.281804
   type: 'test'
   ...
 # Subtest: M24 revogado sem evento de revogação
-ok 108 - M24 revogado sem evento de revogação
+ok 123 - M24 revogado sem evento de revogação
   ---
-  duration_ms: 1.688326
+  duration_ms: 1.490307
   type: 'test'
   ...
 # Subtest: M25 proposto desbloqueado ou com ordem de execução
-ok 109 - M25 proposto desbloqueado ou com ordem de execução
+ok 124 - M25 proposto desbloqueado ou com ordem de execução
   ---
-  duration_ms: 3.585984
+  duration_ms: 1.310272
   type: 'test'
   ...
 # Subtest: M26 auditor recebendo executar (R-PTS-09)
-ok 110 - M26 auditor recebendo executar (R-PTS-09)
+ok 125 - M26 auditor recebendo executar (R-PTS-09)
   ---
-  duration_ms: 1.10409
+  duration_ms: 2.898289
   type: 'test'
   ...
 # Subtest: M27 canal mcanal configurado sem tag protegida
-ok 111 - M27 canal mcanal configurado sem tag protegida
+ok 126 - M27 canal mcanal configurado sem tag protegida
   ---
-  duration_ms: 0.7459
+  duration_ms: 1.078926
   type: 'test'
   ...
 # Subtest: M28 pendente com chave
-ok 112 - M28 pendente com chave
+ok 127 - M28 pendente com chave
   ---
-  duration_ms: 0.579912
+  duration_ms: 0.5595
   type: 'test'
   ...
 # Subtest: M29 conjunto: emissor ou impressão repetidos entre agentes
-ok 113 - M29 conjunto: emissor ou impressão repetidos entre agentes
+ok 128 - M29 conjunto: emissor ou impressão repetidos entre agentes
   ---
-  duration_ms: 2.256711
+  duration_ms: 1.094373
   type: 'test'
   ...
 # Subtest: M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
-ok 114 - M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
+ok 129 - M30 base: histórico reescrito, mudança sem evento, cadastro apagado, revogado que volta
   ---
-  duration_ms: 2.896041
+  duration_ms: 75.688432
   type: 'test'
   ...
-1..114
-# tests 114
+1..129
+# tests 129
 # suites 0
-# pass 114
+# pass 129
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 37300.854655
+# duration_ms 43246.061212
