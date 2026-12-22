@@ -19,8 +19,10 @@
     const z = Math.min(6, alt / th), W = Math.round(tw * z) + 2 * margem, H = Math.round(th * z) + 2 * margem, cub = (t) => { t = Math.abs(t); return t < 1 ? 1.5 * t * t * t - 2.5 * t * t + 1 : t < 2 ? -0.5 * t * t * t + 2.5 * t * t - 4 * t + 2 : 0; };
     const cab = `P5\n${W} ${H}\n255\n`, o = new Uint8Array(cab.length + W * H); for (let i = 0; i < cab.length; i++) o[i] = cab.charCodeAt(i);
     for (let y = 0; y < H; y++) { const v = (y - margem + 0.5) / z - 0.5 + b0, j = Math.floor(v), cy = [-1, 0, 1, 2].map((m) => cub(v - j - m)); for (let x = 0; x < W; x++) { const u = (x - margem + 0.5) / z - 0.5 + a0, i = Math.floor(u); let s = 0; for (let n = -1; n < 3; n++) { const cx = cub(u - i - n); if (cx) for (let m = -1; m < 3; m++) s += T(i + n, j + m) * cx * cy[m + 1]; } o[cab.length + y * W + x] = 255 - Math.round(Math.max(0, Math.min(1, s)) ** gama * 255); } }
-    return { pgm: o, largura: W, altura: H, escala: z, contraste: amp, altura_letra: th, tinta: { x0: x0 + a0, y0: y0 + b0, x1: x0 + a1 + 1, y1: y0 + b1 + 1 } };
+    return { pgm: o, cerquilha: cerquilha(o.subarray(cab.length), W, H, margem), largura: W, altura: H, escala: z, contraste: amp, altura_letra: th, tinta: { x0: x0 + a0, y0: y0 + b0, x1: x0 + a1 + 1, y1: y0 + b1 + 1 } };
   }
+  /** o primeiro sinal é um "#"? Um buraco só no meio e quatro pontas para fora: o leitor costuma trocar por 8 ou H */
+  function cerquilha(p, W, H, m) { const T = (x, y) => p[y * W + x] < 128, col = (x) => { let n = 0; for (let y = m; y < H - m; y++) if (T(x, y)) n++; return n; }; let a = m; while (a < W && !col(a)) a++; let b = a; while (b < W && col(b)) b++; const h = H - 2 * m, w = b - a; if (w < 0.35 * h || w > 1.1 * h) return false; let y0 = m, y1 = H - m - 1; const lin = (y) => { let r = 0, d = false; for (let x = a; x < b; x++) { const t = T(x, y); if (t && !d) r++; d = t; } return r; }, vert = (x) => { let r = 0, d = false; for (let y = m; y < H - m; y++) { const t = T(x, y); if (t && !d) r++; d = t; } return r; }; while (y0 < y1 && !lin(y0)) y0++; while (y1 > y0 && !lin(y1)) y1--; const k = Math.max(1, Math.round(0.07 * h)), q = Math.max(1, Math.round(0.08 * w)); return lin(y0 + k) === 2 && lin(y1 - k) === 2 && vert(a + q) === 2 && vert(b - 1 - q) === 2 && lin(Math.round((y0 + y1) / 2)) === 2; }
   // ---------- formatos em que um engano fica visível
   const limpo = (t) => String(t || "").replace(/[\u2018\u2019\u201c\u201d"'`|_~]+/g, "").replace(/\s+/g, " ").trim().replace(/^[[\]{}()lI]\s+(?=\p{Lu})|\s+[[\]{}()]$/gu, "").replace(/^[\s.,;:\-—–]+|[\s;:\-—–]+$/g, "").trim(), junto = (t) => limpo(t).replace(/\s+/g, "").toLowerCase();
   function formato(t) { // "ok" confirma · "ruim" contradiz · null não diz nada
@@ -50,9 +52,9 @@
     const feito = new Map();
     async function ler(img, caixa, chave = "") {
       const k = chave + [caixa.x0, caixa.y0, caixa.x1, caixa.y1].map(Math.round).join(","); if (feito.has(k)) return feito.get(k);
-      const p = (async () => { const ls = []; let r0 = null; for (const [alt, gama] of LEITURAS) { const r = recorte(img, caixa, alt, { gama }); if (!r) break; r0 = r0 || r; ls.push(await motor.reconhecer(r.pgm)); }
+      const p = (async () => { const ls = []; let r0 = null; for (const [alt, gama] of LEITURAS) { const r = recorte(img, caixa, alt, { gama }); if (!r) break; r0 = r0 || r; if (r.cerquilha) r0.cerquilha = true; ls.push(await motor.reconhecer(r.pgm)); }
         if (r0 && r0.altura_letra < 9) for (const alt of [52, 25]) { const r = recorte(img, caixa, alt); if (r) ls.push(await motor.reconhecer(r.pgm)); }        // letra miúda: mais duas leituras têm de concordar
-        const d = ls.length ? decidir(ls) : { texto: null, certeza: "vazio", opcoes: [] };
+        const d = ls.length ? decidir(r0.cerquilha ? ls.map((l) => ({ ...l, texto: l.texto.replace(/^\s*[#8HB4&AfRtE](?=\s?\d{2,})/, "#") })) : ls) : { texto: null, certeza: "vazio", opcoes: [] };
         if (r0 && r0.altura_letra < 7 && d.certeza === "alta" && (/\d/.test(d.texto) || d.confianca < 88)) d.certeza = "media";                          // letra pequena demais: número não vale sem confirmar
         return { ...d, tinta: r0 && r0.tinta }; })(); feito.set(k, p); return p;
     }
