@@ -27,6 +27,7 @@ O que **não** foi feito:
 | `… rodar.sh --suite-d3 <solutions-tests> [<pasta>]` | Suíte CONTRATO-ALVO/1 do D3 (@9b43b2c, lida do checkout dele) contra o alvo do D8 |
 | `… rodar.sh --assinatura [<pasta>]` | Tela de assinatura do D7 @f1644d3 com o servidor do D4 @f977c0e: 9 cenários (S-01..S-08), cerca de 85 s |
 | `bin/laboratorio-galaxy.sh` | Laboratório da assinatura numa porta fixa (8080) para abrir no Galaxy Tab S9; ver `assinatura-d7/LABORATORIO-GALAXY.md` |
+| `navegador/montar-pagina.mjs <retrato> <saída>` | O mesmo laboratório da assinatura inteiro no navegador (Central do D4 + PGlite, sem servidor nem Codespace); ver `navegador/LABORATORIO-NAVEGADOR.md` |
 | `… rodar.sh --demo-assinatura <pasta>` | Demonstração para o Galaxy (`demonstracao-assinatura.html`/`.md`) a partir das saídas do `--assinatura` |
 | `… rodar.sh --demo-decisao <pasta>` | Demonstração da decisão segura (`demonstracao-decisao.html`/`.md`) a partir das saídas do `--decisao` |
 
