@@ -1,0 +1,13 @@
+{
+  // D8 · Codespace do laboratório da ASSINATURA (tela do D7 @f1644d3 + Central do D4 @f977c0e), para o Galaxy Tab S9.
+  // Sobe sozinho, sem comandos: preparar-codespace.sh na criação e iniciar-codespace.sh a cada início (inclusive depois de parar por inatividade).
+  // Só laboratório: Postgres descartável, git local, passkey e dados fictícios. Sem HML, merge real, implantação ou despesa além da máquina.
+  "name": "D8 · laboratório da assinatura (Galaxy)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "bash estudio-integrado/sol20-botao-01/bin/preparar-codespace.sh",
+  "postStartCommand": "bash estudio-integrado/sol20-botao-01/bin/iniciar-codespace.sh",
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Laboratório da assinatura", "onAutoForward": "openBrowser" } },
+  "customizations": { "codespaces": { "openFiles": ["estudio-integrado/sol20-botao-01/assinatura-d7/LABORATORIO-GALAXY.md"] } }
+}

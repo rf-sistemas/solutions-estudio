@@ -318,13 +318,14 @@ e8608f0b68cc2dcf93743816aeee6d250f305f7a4889cfde95136d947f15811d  ./sol20-botao-
 54d4fa2956f1b654d62a43876f1ee7642d109e7192470797d03d790f6557d328  ./sol20-botao-01/app-ficticio/estilo.css
 213db4a92cab02dfb62204f5a004339bf5e7a1caaacdd22f543ce899c242ff9b  ./sol20-botao-01/app-ficticio/index.html
 a60537e37d873aaa92c731f2a65b7799a7a5d878246ab6a8ab62f2e98e678661  ./sol20-botao-01/assinatura-d7/ASSINATURA-D7-D4.md
-c73ee123c1a0cb54f3cd28e22d1543d895799723e42c2d0d3c41234b1c7901cd  ./sol20-botao-01/assinatura-d7/LABORATORIO-GALAXY.md
+d043556c0c141377bd218e9c7699dfba718236aea09a3e8946289f3f7c5fc6cf  ./sol20-botao-01/assinatura-d7/LABORATORIO-GALAXY.md
 e7f13f54e488473504ce416d8d49bffb6699468f8b1acc022d701f3988a78830  ./sol20-botao-01/assinatura-d7/demo-assinatura.mjs
 ab39b6d6cd78e57bb5bc38d86c415a7c68ebce7a1b935b31aac036ffa0530817  ./sol20-botao-01/assinatura-d7/laboratorio-galaxy.mjs
 6edbb6b7fa3572526b5644eadca51e55d389e2666ddcc9a9b5b4f6807f8efa4f  ./sol20-botao-01/assinatura-d7/ligacao-d4.mjs
 5298af4c2711236483c607db11f35666634811543b29f6a28e11e26fa9454931  ./sol20-botao-01/assinatura-d7/servidor-assinatura.mjs
 102f730637dace792b5cac488fb261b9550eba4333e87ba1a2c6cfa5e1d8ea1c  ./sol20-botao-01/bin/central-d4.sh
 99e98789d644e1b6f5f365ba4ca6ba6bae7e31b3fb0c13cbc6f914bf77940b6e  ./sol20-botao-01/bin/contraprova.sh
+93f82527966311b546eb02e6ebb7184b48d407130b8bb00f7f69e26e8048d114  ./sol20-botao-01/bin/iniciar-codespace.sh
 4d1a68ada169f259a1985f158d4fde7b5d153726a171789820b75362c17bd7e9  ./sol20-botao-01/bin/laboratorio-galaxy.sh
 6afbc994db37c48463997d12de2d5d97250faf2292126c6209c30177a942517c  ./sol20-botao-01/bin/preparar-codespace.sh
 39d3366f7259fdb6e765f02f765ddfdf01dbdea5776132051d1a589fd9bd5d7d  ./sol20-botao-01/bin/processo.mjs

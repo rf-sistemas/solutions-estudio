@@ -25,7 +25,21 @@ O laboratório também não pode virar uma página estática. Ele precisa de tr�
 - **Publicar no laboratório**: aparece depois da autorização. Faz a junção simulada ao main do git local, a comprovação pela Central do D4 e a conferência do site do laboratório.
 - **Começar de novo**: cria um piloto novo, com banco novo.
 
-## Opção A: GitHub Codespaces (recomendada)
+## Opção A0: Codespace que sobe sozinho (sem digitar comandos)
+
+O ramo tem `.devcontainer/laboratorio-galaxy/devcontainer.json`:
+- ao **criar** o Codespace, ele roda `bin/preparar-codespace.sh`;
+- a **cada início**, inclusive depois de parar por inatividade, ele roda `bin/iniciar-codespace.sh`, que sobe o laboratório em segundo plano na porta 8080;
+- a porta 8080 é encaminhada como **privada** e abre sozinha no navegador.
+
+Passos, todos por toque:
+1. Abra <https://codespaces.new/rf-sistemas/solutions-estudio/tree/claude/d8-assinatura-maestro-d4?devcontainer_path=.devcontainer/laboratorio-galaxy/devcontainer.json> e toque em "Create codespace". Use a máquina de 2 núcleos.
+2. Espere de 6 a 8 minutos na primeira vez. O navegador abre `https://<nome>-8080.app.github.dev/`, a página inicial do laboratório.
+3. Se a aba não abrir sozinha, use a aba **Portas** do editor e toque no endereço da porta 8080.
+
+Um Codespace criado antes deste arquivo, sem a configuração, não sobe sozinho. Apague o antigo em <https://github.com/codespaces> para não pagar duas máquinas.
+
+## Opção A: GitHub Codespaces com comandos
 
 O Codespaces dá um endereço https que abre no Galaxy de qualquer lugar.
 
