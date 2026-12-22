@@ -48,6 +48,8 @@ const M = [
   [IN, "acha traço onde não há", "if (!partes && tracoAntes(T, x0, y0, y1, lim) == null) return v;", ""],
   [IN, "menu ao lado conta como coluna", "function menuAoLado(blocos, ys, xs, k, alt, riscos, empe) {", "function menuAoLado(blocos, ys, xs, k, alt, riscos, empe) { return false;"],
   [IN, "borda colorida de campo vira marca", "pr = semContorno(L.lerPrint(foto ? clara : semBordas(clara), { foto }), R, z)", "pr = L.lerPrint(clara, { foto })"],
+  [IN, "botão colorido de letra branca vira destacador", 'w < 16 * alt && !naTab(m.caixa) && letraLimpa(m)', "false"],
+  [IN, "qualquer destacador é tomado por botão", 'w < 16 * alt && !naTab(m.caixa) && letraLimpa(m)', "true"],
   [IN, "letra pequena demais é afirmada sem confirmar o lugar", "if (T.altura_letra < 5.2) for", "if (false) for"],
   [IN, "imagem de 12 MP não é reduzida", "if (n <= GRANDE || op.inteira)", "if (true)"],
   [IN, "imagem reduzida devolve pontos da cópia pequena", "T.H = G.mul([1 / kx, 0, 0, 0, 1 / ky, 0, 0, 0, 1], T.H);", ""],

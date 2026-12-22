@@ -1,0 +1,60 @@
+01-estoque 01-estoque reta  tabelas 11×5 marcas 0 sobras - prep 1326 ms ler 2528 ms 
+02-contas 02-contas reta  tabelas 10×5 marcas 0 sobras - prep 1087 ms ler 3017 ms 
+03-duas 03-duas reta  tabelas 9×4 7×3 marcas 0 sobras - prep 1261 ms ler 1819 ms 
+04-formulario 04-formulario reta  tabelas  marcas 0 sobras - prep 1167 ms ler 1308 ms 
+05-densa 05-densa reta  tabelas 16×8 marcas 0 sobras - prep 1111 ms ler 1886 ms 
+06-grupos 06-grupos reta  tabelas 3×4 4×4 marcas 0 sobras - prep 1319 ms ler 2516 ms 
+07-estoque-marcada 07-estoque-marcada reta  tabelas 11×5 marcas 4 sobras 0 prep 1336 ms ler 1536 ms 
+08-contas-marcada 08-contas-marcada inclinada  tabelas 10×5 marcas 4 sobras 0 prep 1990 ms ler 3635 ms 
+09-duas-marcada 09-duas-marcada reta  tabelas 9×4 7×3 marcas 4 sobras 0 prep 1303 ms ler 1054 ms 
+10-formulario-marcada 10-formulario-marcada reta  tabelas  marcas 4 sobras 0 prep 1147 ms ler 1091 ms 
+11-densa-marcada 11-densa-marcada reta  tabelas 16×8 marcas 4 sobras 0 prep 1351 ms ler 1009 ms 
+12-grupos-marcada 12-grupos-marcada reta  tabelas 9×4 marcas 4 sobras 0 prep 1283 ms ler 1266 ms 
+
+TODAS                       72 certo 52 · perguntou 14 · parcial 5 · sem_alvo 0 · nao_achou 0 · contagem 1 · errado 0 · pergunta com a certa 13
+-- forma
+seta                        42 certo 28 · perguntou 12 · parcial 2 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 12
+circulo                     13 certo 9 · perguntou 2 · parcial 2 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+faixa                        8 certo 7 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 1 · errado 0 · pergunta com a certa 0
+ret                          9 certo 8 · perguntou 0 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+-- alvo
+celula                      39 certo 32 · perguntou 4 · parcial 3 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 4
+linha                        8 certo 7 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 1 · errado 0 · pergunta com a certa 0
+divisa                       8 certo 0 · perguntou 8 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 8
+botao                        7 certo 7 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+campo                       10 certo 6 · perguntou 2 · parcial 2 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+-- tela
+01-estoque                   8 certo 6 · perguntou 1 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+02-contas                    8 certo 5 · perguntou 3 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 3
+03-duas                      8 certo 7 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+04-formulario                8 certo 7 · perguntou 0 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+05-densa                     8 certo 7 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+06-grupos                    8 certo 7 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+07-estoque-marcada           4 certo 4 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+08-contas-marcada            4 certo 1 · perguntou 3 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 3
+09-duas-marcada              4 certo 3 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+10-formulario-marcada        4 certo 1 · perguntou 2 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+11-densa-marcada             4 certo 2 · perguntou 0 · parcial 2 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+12-grupos-marcada            4 certo 2 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 1 · errado 0 · pergunta com a certa 1
+
+Não certas:
+01-estoque M3 seta→celula [LM1-177|Referência|LM1-177] parcial  valor não dito :: linha 6 da tabela (sem contar o cabeçalho), coluna 1 · coluna “Referência” 
+01-estoque M5 seta→divisa [P0O-8IB|Preço|19,40] perguntou (certa entre as opções)   ::  entre_linhas: linha 2 da tabela (sem contar o cabeçalho), coluna 5: “POO-8IB” (?), “19,40” | linha 3 da tabela (sem contar o cabeçalho), coluna 5: “0X5-S82Z” (?), “7,35” (?) | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+02-contas M1 seta→celula [03/08|Valor (R$)|1.245,90] perguntou (certa entre as opções)   :: linha 1 da tabela (sem contar o cabeçalho), coluna 4 · linha de “03/08” confirmar_texto: “-1.245,90” | “1.245,90” | Nenhum destes: siga só pela posição
+02-contas M3 seta→celula [12/08|Valor (R$)|3.180,00] perguntou (certa entre as opções)   :: linha 5 da tabela (sem contar o cabeçalho), coluna 4 · linha de “12/08” confirmar_texto: “-3.180,00” | “3.180,00” | Nenhum destes: siga só pela posição
+02-contas M5 seta→divisa [18/08|Documento|NF 8806] perguntou (certa entre as opções)   ::  entre_linhas: linha 7 da tabela (sem contar o cabeçalho), coluna 3: “18/08”, “NF 8806” | linha 8 da tabela (sem contar o cabeçalho), coluna 3: “21/08”, “RC 1412” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+03-duas M6 seta→divisa [104|Saída|16:45] perguntou (certa entre as opções)   ::  entre_linhas: linha 4 da tabela 1 (sem contar o cabeçalho), coluna 4: “104”, “16:45” | linha 5 da tabela 1 (sem contar o cabeçalho), coluna 4: “105” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+04-formulario M8 circulo→campo [UF||PR] parcial  nome do campo não dito :: “PR” na área (993, 235) a (1076, 274) 
+05-densa M5 seta→divisa [R406|Qui|658] perguntou (certa entre as opções) COLUNA TROCADA nas opções   ::  entre_linhas: linha 6 da tabela (sem contar o cabeçalho), coluna 5: “R406”, “181” | linha 7 da tabela (sem contar o cabeçalho), coluna 5: “R407”, “514” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+06-grupos M5 seta→divisa [Fita crepe 48 mm|Unitário|9,80] perguntou (certa entre as opções)   ::  entre_linhas: linha 3 da tabela 2 (contando de cima), coluna 3: “Fita crepe 48 mm”, “9,80” | linha 4 da tabela 2 (contando de cima), coluna 3: “Bandeja plástica”, “15,40” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+08-contas-marcada M1 seta→celula [03/11|Valor (R$)|2.906,45] perguntou (certa entre as opções)   :: linha 1 da tabela (sem contar o cabeçalho), coluna 4 · linha de “03/11” confirmar_texto: “-2.906,45” | “2.906,45” | Nenhum destes: siga só pela posição
+08-contas-marcada M5 seta→divisa [18/11|Documento|RC 1421] perguntou (certa entre as opções)   ::  entre_linhas: linha 7 da tabela (sem contar o cabeçalho), coluna 3: “18/11”, “RC 1421” | linha 8 da tabela (sem contar o cabeçalho), coluna 3: “21/11”, “FT 0093” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+08-contas-marcada M6 circulo→celula [28/11|Documento|RC 1412] perguntou (certa entre as opções)   :: linha 9 da tabela (sem contar o cabeçalho), coluna 3 · linha de “28/11” · coluna “Documento” confirmar_texto: “RC 1412” | Nenhum destes: siga só pela posição
+09-duas-marcada M6 seta→divisa [213|Saída|] perguntou (certa entre as opções)   ::  entre_linhas: linha 4 da tabela 1 (sem contar o cabeçalho), coluna 4: “213” | linha 5 da tabela 1 (sem contar o cabeçalho), coluna 4: “214”, “17:33” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+10-formulario-marcada M1 seta→campo [CNPJ||44.981.207/0001-66] perguntou (certa entre as opções)   :: campo “CNPJ” na área (663, 143) a (956, 182) confirmar_texto: “44.981.207/0001-66” | “44,981.207/0001-66” | Nenhum destes: siga só pela posição
+10-formulario-marcada M2 circulo→campo [CEP||79081-114] perguntou (SEM a certa)   :: elemento na área (61, 335) a (278, 368) confirmar_texto: “T9081-114” | Nenhum destes: siga só pela posição
+10-formulario-marcada M3 ret→campo [Limite de crédito||18.750,00] parcial  nome do campo não dito :: “18.750,00” na área (663, 327) a (956, 366) 
+11-densa-marcada M2 circulo→celula [R465|Devolução|6,3%] parcial  valor não dito :: linha 5 da tabela (sem contar o cabeçalho), coluna 8 · linha de “R465” · coluna “Devolução” · texto ilegível na imagem 
+11-densa-marcada M3 seta→celula [R468|Seg|] parcial  coluna não dita; valor não dito :: linha 8 da tabela (sem contar o cabeçalho) · linha de “R468” 
+12-grupos-marcada M4 faixa→linha [Filtro nº 103||] contagem número da linha 6, certo 7 ou 5 ou 2  :: linha 6 da tabela (sem contar o cabeçalho) · linha de “Filtro nº 103” 
+12-grupos-marcada M5 seta→divisa [Xícara esmaltada|Unitário|33,00] perguntou (certa entre as opções)   ::  entre_linhas: linha 7 da tabela (sem contar o cabeçalho), coluna 3: “Xícara esmaltada”, “33,00” | linha 8 da tabela (sem contar o cabeçalho), coluna 3: “Açúcar mascavo”, “1,20” (?) | As duas | O espaço entre as duas (por exemplo, incluir algo ali)

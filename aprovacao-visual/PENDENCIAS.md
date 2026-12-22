@@ -123,7 +123,9 @@ Abrir `precisao/demonstracao.html` no aparelho.
 | 5 | os dois | Importar um print fictício já marcado e tocar em Ler marcas do print | acha as marcas; o que não for marca sai com “Não é marca” | ☐ |
 | 6 | Dell | Os passos 1 e 2 com o mouse e com o dedo | igual | ☐ |
 
-## P-12 · Interpretação de imagens com fotos e aparelhos reais — PENDENTE
+## P-12 · Interpretação de imagens com fotos e aparelhos reais — PARCIAL
+
+Em 22/12 o Renato usou a demonstração (eb72241 com a faixa de guia) no Galaxy Tab S9 físico e aprovou com ressalvas. As ressalvas e os achados do D5 estão corrigidos na versão seguinte, que ainda não passou pelo aparelho. O registro passo a passo abaixo continua em aberto.
 
 Abrir a demonstração da interpretação no aparelho. Usar só telas fictícias.
 

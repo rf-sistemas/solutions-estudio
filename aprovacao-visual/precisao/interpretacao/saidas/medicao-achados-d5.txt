@@ -1,0 +1,225 @@
+Telas: d5 · 12 telas · semente 5
+
+Marcas com alvo claro
+  todas               344 marcas · certo 53.2% · perguntou 36.0% (com a certa entre as opções: 83/124) · parcial 3.8% · não achou 4.9% · ERROU 7 (2.0%)
+  limpa                88 marcas · certo 80.7% · perguntou 15.9% (com a certa entre as opções: 8/14) · parcial 1.1% · não achou 2.3% · ERROU 0 (0.0%)
+  inclinada            84 marcas · certo 75.0% · perguntou 17.9% (com a certa entre as opções: 13/15) · parcial 2.4% · não achou 2.4% · ERROU 2 (2.4%)
+  foto                 86 marcas · certo 32.6% · perguntou 51.2% (com a certa entre as opções: 26/44) · parcial 7.0% · não achou 8.1% · ERROU 1 (1.2%)
+  baixa                86 marcas · certo 24.4% · perguntou 59.3% (com a certa entre as opções: 36/51) · parcial 4.7% · não achou 7.0% · ERROU 4 (4.7%)
+  na tela             176 marcas · certo 69.9% · perguntou 26.1% (com a certa entre as opções: 33/46) · parcial 3.4% · não achou 0.0% · ERROU 1 (0.6%)
+  digital no print     86 marcas · certo 38.4% · perguntou 46.5% (com a certa entre as opções: 27/40) · parcial 2.3% · não achou 9.3% · ERROU 3 (3.5%)
+  à mão                82 marcas · certo 32.9% · perguntou 46.3% (com a certa entre as opções: 23/38) · parcial 6.1% · não achou 11.0% · ERROU 3 (3.7%)
+  coluna e valor      116 marcas · certo 40.5% · perguntou 55.2% (com a certa entre as opções: 38/64) · parcial 3.4% · não achou 0.9% · ERROU 0 (0.0%)
+  linha inteira        54 marcas · certo 88.9% · perguntou 9.3% (com a certa entre as opções: 5/5) · parcial 0.0% · não achou 1.9% · ERROU 0 (0.0%)
+  campo                76 marcas · certo 44.7% · perguntou 21.1% (com a certa entre as opções: 12/16) · parcial 11.8% · não achou 15.8% · ERROU 5 (6.6%)
+  botão                98 marcas · certo 55.1% · perguntou 39.8% (com a certa entre as opções: 28/39) · parcial 0.0% · não achou 3.1% · ERROU 2 (2.0%)
+
+Opções oferecidas nas perguntas de lugar: 136 · falsas ou repetidas: 28 · textos oferecidos: 185 · com sinal de borda: 1
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                56 marcas · certo 0.0% · perguntou 96.4% (com a certa entre as opções: 54/54) · parcial 0.0% · não achou 3.6% · ERROU 0 (0.0%)
+
+Ponta da seta já desenhada: erro mediano 3 px, 90% até 6 px, pior 301 px (111 setas)
+Marcas a mais (coisa da tela tomada por marca): 4 · destas, pedaços da própria marca da pessoa: 4
+Valores negativos: 47 marcas · certo 16 · perguntou 26 · parcial 3 · não achou 0 · ERROU 2 · sinal perdido numa resposta afirmada: 0
+Tempo mediano: preparar 865 ms, ler 1746 ms
+
+Falhas (67):
+  perguntou · comMenu500 foto à mão seta→linha · confirmar_texto · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Estrela do Vale” · coluna “Emissão”
+  perguntou · comMenu500 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Cobre Norte” · coluna “Emissão”
+  perguntou · direita504 limpa à mão seta→linha · confirmar_texto · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 5 · linha de “163” · coluna “Total”
+  não achou · direita504 foto digital no print seta→linha ·  · perspectiva · 
+  não achou · direita504 foto à mão seta→botao ·  · perspectiva · 
+  ERROU · campos508 inclinada digital no print circulo→campo · lugar errado · inclinada · “Pedido” na área (62, 238) a (549, 304)
+  perguntou · campos508 foto na tela seta→campo · alvo_parcial · perspectiva · 
+  perguntou · campos508 foto digital no print seta→botao · confirmar_texto · perspectiva · botão na área (175, 512) a (287, 562)
+  perguntou · campos508 foto à mão circulo→campo · confirmar_texto · perspectiva · campo “Forma” na área (758, 247) a (1397, 313)
+  perguntou · campos508 baixa na tela seta→campo · confirmar_lugar · reta · elemento na área (296, 126) a (556, 140)
+  não achou · campos508 baixa à mão circulo→campo ·  · reta · 
+  perguntou · direita501 limpa digital no print seta→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 3 · linha de “135” · coluna “Qtd”
+  perguntou · direita501 foto na tela seta→botao · confirmar_texto · perspectiva · botão na área (151, 504) a (241, 523)
+  perguntou · direita501 foto à mão seta→botao · confirmar_texto · perspectiva · botão na área (150, 504) a (241, 523)
+  perguntou · direita501 baixa na tela circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Fornecedor”
+  perguntou · direita501 baixa digital no print seta→linha · sem_ponta · reta · 
+  ERROU · direita501 baixa à mão seta→botao · valor “Esportar” ≠ “Exportar” · reta · botão “Esportar” na área (17, 192) a (63, 209)
+  não achou · campos505 limpa digital no print circulo→campo ·  · reta · 
+  não achou · campos505 limpa digital no print seta→campo ·  · reta · 
+  ERROU · campos505 inclinada digital no print circulo→campo · lugar errado · inclinada · “Pedido” na área (563, 251) a (624, 257)
+  perguntou · campos505 foto na tela seta→botao · confirmar_texto · perspectiva · botão na área (76, 424) a (169, 462)
+  não achou · campos505 foto digital no print seta→botao ·  · perspectiva · 
+  não achou · campos505 foto à mão seta→botao ·  · perspectiva · 
+  não achou · campos505 baixa digital no print seta→campo ·  · reta · 
+  não achou · campos505 baixa digital no print circulo→campo ·  · reta · 
+  não achou · campos505 baixa à mão circulo→campo ·  · reta · 
+  não achou · campos505 baixa à mão seta→campo ·  · reta · 
+  perguntou · comMenu509 limpa digital no print seta→linha · confirmar_texto · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Brisa Papelaria” · coluna “Valor”
+  perguntou · comMenu509 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Gávea Metais”
+  perguntou · comMenu509 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Gávea Metais”
+  perguntou · comMenu509 baixa digital no print seta→linha · confirmar_texto · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Valor”
+  perguntou · comMenu509 baixa à mão seta→botao · confirmar_texto · reta · botão na área (107, 240) a (154, 258)
+  perguntou · campos502 foto digital no print seta→botao · confirmar_texto · perspectiva · botão na área (106, 531) a (275, 585)
+  ERROU · campos502 foto à mão seta→botao · lugar errado · perspectiva · campo “Desconto” na área (152, 453) a (715, 509)
+  ERROU · campos502 baixa na tela circulo→campo · lugar errado · reta · linha 1 da tabela (contando de cima)
+  perguntou · campos502 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (16, 160) a (76, 184)
+  perguntou · campos502 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (16, 160) a (76, 184)
+  perguntou · campos502 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (16, 160) a (76, 184)
+  perguntou · comMenu506 limpa digital no print seta→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Álamo Tecidos” · coluna “Saldo”
+  perguntou · comMenu506 limpa à mão seta→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Álamo Tecidos” · coluna “Saldo”
+  não achou · comMenu506 foto digital no print destacador→linha ·  · perspectiva · 
+  perguntou · comMenu506 foto à mão seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Gávea Metais” · coluna “Emissão”
+  não achou · comMenu506 baixa digital no print seta→entre ·  · reta · 
+  não achou · comMenu506 baixa à mão seta→entre ·  · reta · 
+  perguntou · comMenu506 baixa à mão circulo→linha · confirmar_texto · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · direita510 limpa à mão circulo→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 2 · linha de “121” · coluna “Fornecedor”
+  perguntou · direita510 inclinada à mão seta→linha · confirmar_texto · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · linha de “107” · coluna “Fornecedor”
+  perguntou · direita510 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Ajuste”
+  perguntou · direita510 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Ajuste”
+  perguntou · direita510 baixa na tela seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “163” · coluna “Total”
+  perguntou · direita510 baixa à mão circulo→linha · confirmar_texto · reta · linha 5 da tabela (sem contar o cabeçalho), coluna 2 · linha de “121” · coluna “Fornecedor”
+  perguntou · comMenu503 inclinada digital no print seta→linha · confirmar_texto · inclinada · linha 5 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Horta Boa” · coluna “Saldo”
+  perguntou · comMenu503 foto na tela seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Emissão”
+  perguntou · comMenu503 foto à mão seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Emissão”
+  perguntou · comMenu503 baixa à mão seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Cobre Norte” · coluna “Valor”
+  perguntou · direita507 foto na tela seta→linha · confirmar_texto · perspectiva · linha 10 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · direita507 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 10 da tabela (sem contar o cabeçalho), coluna 4
+  não achou · campos511 inclinada à mão seta→campo ·  · inclinada · 
+  não achou · campos511 inclinada à mão circulo→campo ·  · inclinada · 
+  não achou · campos511 foto digital no print seta→campo ·  · perspectiva · 
+  não achou · campos511 foto à mão seta→campo ·  · perspectiva · 
+  perguntou · campos511 baixa na tela circulo→campo · confirmar_texto · reta · campo “Forma” na área (256, 134) a (502, 159)
+  perguntou · campos511 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (58, 167) a (77, 194)
+  perguntou · campos511 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (58, 167) a (77, 193)
+  ERROU · campos511 baixa digital no print seta→campo · lugar errado · reta · linha 3 da tabela (contando de cima), coluna 2 · texto ilegível na imagem
+  não achou · campos511 baixa à mão circulo→campo ·  · reta · 
+  ERROU · campos511 baixa à mão seta→campo · lugar errado · reta · linha 3 da tabela (contando de cima), coluna 2 · texto ilegível na imagem
+  FALSA · direita504 foto digital no print · marca_maior:botão “107”
+  FALSA · direita504 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa digital no print · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa digital no print · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa à mão · confirmar_lugar:Sim, é este
+  FALSA · direita504 baixa à mão · confirmar_lugar:Sim, é este
+  FALSA · campos508 foto na tela · alvo_parcial:“Pedido”
+  FALSA · campos508 foto na tela · alvo_parcial:“Descomo”
+  FALSA · campos508 foto na tela · alvo_parcial:“Gravas”
+  FALSA · campos508 foto na tela · alvo_parcial:“L”
+  FALSA · campos508 foto na tela · marca_maior:“Boleto”
+  FALSA · campos508 foto digital no print · marca_maior:“Forma”
+  FALSA · campos508 baixa na tela · marca_maior:“17/01/2028”
+  FALSA · campos508 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · campos508 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · campos505 foto na tela · marca_maior:“135,95”
+  FALSA · campos505 foto digital no print · marca_maior:“195,95”
+  FALSA · campos505 foto à mão · marca_maior:“135,95”
+  FALSA · campos502 baixa digital no print · marca_maior:“Forma”
+  FALSA · direita510 baixa na tela · texto “«14.332,69”
+  FALSA · direita507 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita507 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita507 baixa na tela · confirmar_lugar:Sim, é este
+  FALSA · direita507 baixa digital no print · confirmar_lugar:Sim, é este
+  FALSA · direita507 baixa à mão · confirmar_lugar:Sim, é este
+  FALSA · campos511 foto à mão · marca_maior:“-8,33”
+  DUV · comMenu500 limpa digital no print seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu500 limpa à mão seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu500 inclinada digital no print circulo→linha · ["14.613,62","14.613,62"]
+  DUV · comMenu500 foto na tela seta→linha · ["08/03","08/03"]
+  DUV · comMenu500 foto digital no print seta→linha · ["08/03","08/03"]
+  DUV · comMenu500 foto à mão seta→linha · ["08/03","08/05"]
+  DUV · comMenu500 foto à mão circulo→linha · ["24/06","Aos"]
+  DUV · comMenu500 baixa na tela seta→linha · ["-784,69","-784,69"]
+  DUV · comMenu500 baixa na tela circulo→linha · ["08/03","08/03"]
+  DUV · comMenu500 baixa digital no print seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu500 baixa à mão seta→linha · ["-784,69","-784,69","784,69"]
+  DUV · comMenu500 baixa à mão seta→botao · ["Lançar","Lançar"]
+  DUV · direita504 limpa digital no print circulo→linha · ["- 68.836,94","-68.836,94"]
+  DUV · direita504 limpa à mão seta→linha · ["76.003,60","76.003,01"]
+  DUV · direita504 inclinada digital no print circulo→linha · ["- 12.397,82","-12.397,82"]
+  DUV · direita504 foto na tela seta→linha · ["247","247","2487"]
+  DUV · direita504 foto na tela circulo→linha · ["786","786"]
+  DUV · direita504 foto na tela seta→botao · ["Exportar","Exporta","Exportar"]
+  DUV · campos508 inclinada à mão seta→botao · ["Gravar","Gravar"]
+  DUV · campos508 inclinada à mão seta→campo · ["17/01/2028","17/01/2028"]
+  DUV · campos508 foto digital no print seta→botao · ["Gravar"]
+  DUV · campos508 foto à mão circulo→campo · ["Boleto","Boleto D","Boleto 0 D","Boletr D"]
+  DUV · direita501 limpa digital no print seta→linha · ["400","40"]
+  DUV · direita501 limpa à mão seta→botao · ["Exportar","Exportar"]
+  DUV · direita501 inclinada na tela seta→linha · ["- 91,17","-91,17","-91,47"]
+  DUV · direita501 inclinada digital no print circulo→linha · ["66.215,75","66.215,75"]
+  DUV · direita501 inclinada digital no print seta→botao · ["Exportar","Exportar","DO"]
+  DUV · direita501 inclinada à mão circulo→linha · ["66.215,75","66.215,75"]
+  DUV · direita501 foto na tela seta→botao · ["Exportar","ALA","CALA","Laguna"]
+  DUV · direita501 foto à mão seta→botao · ["Exportar","ALA"]
+  DUV · direita501 baixa na tela seta→linha · ["400","400"]
+  DUV · direita501 baixa na tela circulo→linha · ["Ipê Madeiras","pé Madeira","pé Murder","pé Mader"]
+  DUV · direita501 baixa na tela seta→botao · ["Exportar","Esportar","Exportar"]
+  DUV · campos505 foto na tela seta→botao · ["Gravar","Coma","5"]
+  DUV · comMenu509 limpa digital no print seta→linha · ["696,57","69u,."]
+  DUV · comMenu509 inclinada digital no print circulo→linha · ["-127,68","-127,68"]
+  DUV · comMenu509 foto na tela seta→linha · ["14/05","14/05","14/06"]
+  DUV · comMenu509 foto na tela circulo→linha · ["-28.605,46","-28 605 46","28 605 46","2 6 as"]
+  DUV · comMenu509 foto digital no print circulo→linha · ["-28.605,46","-28 605 46","-28 6056 46"]
+  DUV · comMenu509 foto digital no print seta→linha · ["14/05","14/05","14/06"]
+  DUV · comMenu509 foto à mão seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu509 baixa na tela seta→linha · ["696,57","696,57"]
+  DUV · comMenu509 baixa na tela circulo→linha · ["43.281,97","43.281,97"]
+  DUV · comMenu509 baixa digital no print circulo→linha · ["43.281,97","43.281,97","4328197"]
+  DUV · comMenu509 baixa digital no print seta→linha · ["696,57","Sitw..","6to.."]
+  DUV · comMenu509 baixa à mão seta→botao · ["Lançar","aLorçar","doenças","aLoarçar"]
+  DUV · campos502 foto digital no print seta→botao · ["Gravar","E Gravar","É Gravar"]
+  DUV · campos502 baixa na tela seta→botao · ["Gravar","E","coma"]
+  DUV · campos502 baixa digital no print seta→botao · ["Gravar","E","coma"]
+  DUV · campos502 baixa à mão seta→botao · ["Gravar","E","coma"]
+  DUV · comMenu506 limpa na tela circulo→linha · ["-46.378,17","-46.378,17","46.378,17"]
+  DUV · comMenu506 limpa digital no print seta→linha · ["-33.436,05","-3.343,60"]
+  DUV · comMenu506 limpa digital no print seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu506 limpa à mão seta→linha · ["-33.436,05","-334,36"]
+  DUV · comMenu506 limpa à mão circulo→linha · ["-46.378,17","-46.378,17","46.378,17"]
+  DUV · comMenu506 foto na tela circulo→linha · ["-5.286,24","-5.286,24"]
+  DUV · comMenu506 foto à mão seta→linha · ["26/09","26/06"]
+  DUV · comMenu506 foto à mão seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu506 baixa na tela seta→linha · ["-33.436,05","-33.436,05","33.436,05"]
+  DUV · comMenu506 baixa na tela circulo→linha · ["-46.378,17","-46.378,17","46.378,17"]
+  DUV · comMenu506 baixa na tela seta→botao · ["Lançar","Ç","Lançar"]
+  DUV · comMenu506 baixa digital no print seta→botao · ["Lançar","Ç","Lançar"]
+  DUV · comMenu506 baixa à mão circulo→linha · ["-46.378,17","-46.378,11","46.378,11","6.378,11"]
+  DUV · direita510 limpa à mão circulo→linha · ["Duna Transportes","Nuna Transportes"]
+  DUV · direita510 inclinada à mão seta→linha · ["Brisa Papelaria","Brisa Papel"]
+  DUV · direita510 foto na tela circulo→linha · ["-970,77","-470,77","470,77"]
+  DUV · direita510 foto digital no print circulo→linha · ["-970,77","-470,77","470,77"]
+  DUV · direita510 foto digital no print seta→botao · ["Exportar","Exportar","Exponar"]
+  DUV · direita510 baixa na tela seta→linha · ["-14.332,69","-14,332,69","14,332,69","«14.332,69"]
+  DUV · direita510 baixa à mão circulo→linha · ["Duna Transportes","una Transporte»","nina Transporte»"]
+  DUV · comMenu503 inclinada digital no print seta→linha · ["-47.060,23","-47 060,45","-47 .060,25","-47 060,25"]
+  DUV · comMenu503 inclinada à mão seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu503 foto na tela seta→linha · ["05/04","085/04","09/04"]
+  DUV · comMenu503 foto à mão seta→botao · ["Lançar","Lançar"]
+  DUV · comMenu503 foto à mão seta→linha · ["05/04","VS","UPS","05"]
+  DUV · comMenu503 baixa à mão seta→linha · ["-690,44","-690"]
+  DUV · direita507 inclinada à mão circulo→linha · ["73.112,81","73.112,81"]
+  DUV · direita507 foto na tela seta→linha · ["316,15","3615","38,15","nsi:s"]
+  DUV · direita507 foto na tela circulo→linha · ["363","363"]
+  DUV · direita507 foto digital no print seta→botao · ["Exportar","Exportar"]
+  DUV · direita507 foto digital no print seta→linha · ["316,15","3615"]
+  DUV · direita507 foto à mão circulo→linha · ["363","363"]
+  DUV · campos511 baixa na tela circulo→campo · ["Cartão","EX"]
+  DUV · campos511 baixa na tela seta→botao · ["Gravar","4d"]
+  DUV · campos511 baixa digital no print seta→botao · ["Gravar","14","E"]
+  SOBRA · comMenu500 foto à mão · 1 no lugar de uma marca · linha #4d78e5 646,280,670,363
+  SOBRA · campos505 limpa digital no print · 1 no lugar de uma marca · seta #e1403d 508,108,971,254
+  SOBRA · campos505 baixa à mão · 1 no lugar de uma marca · seta #e5433f 311,63,595,155
+  SOBRA · comMenu506 baixa à mão · 1 no lugar de uma marca · circulo #239259 427,103,527,130
+  parcial · campos508 foto à mão seta→campo · lugar certo, nome do campo não lido · elemento na área (169, 355) a (708, 407)
+  parcial · direita501 foto na tela seta→linha · lugar certo, texto ilegível · linha 8 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  parcial · direita501 foto na tela circulo→linha · lugar certo, texto ilegível · linha 5 da tabela (contando de cima), coluna 4 · texto ilegível na imagem
+  parcial · direita501 foto digital no print circulo→linha · lugar certo, texto ilegível · linha 5 da tabela (contando de cima), coluna 4 · texto ilegível na imagem
+  parcial · direita501 baixa à mão seta→linha · linha certa, coluna não dita · linha 1 da tabela (sem contar o cabeçalho)
+  parcial · campos505 inclinada digital no print seta→campo · lugar certo, nome do campo não lido · “6.480,24” na área (104, 472) a (177, 478)
+  parcial · campos505 inclinada à mão seta→campo · lugar certo, nome do campo não lido · “6.480,24” na área (104, 472) a (177, 478)
+  parcial · campos502 foto na tela circulo→campo · lugar certo, nome do campo não lido · “06/04/2028” na área (764, 248) a (1414, 287)
+  parcial · campos502 baixa na tela seta→campo · lugar certo, nome do campo não lido · elemento na área (255, 41) a (498, 65)
+  parcial · campos502 baixa à mão seta→campo · lugar certo, nome do campo não lido · elemento na área (255, 41) a (498, 65)
+  parcial · campos511 limpa à mão circulo→campo · lugar certo, nome do campo não lido · elemento na área (512, 256) a (824, 288)
+  parcial · campos511 foto na tela circulo→campo · lugar certo, nome do campo não lido · elemento na área (164, 163) a (648, 228)
+  parcial · campos511 baixa na tela seta→campo · lugar certo, nome do campo não lido · elemento na área (18, 89) a (254, 114)

@@ -19,41 +19,75 @@ Módulo do D6. Ramo `claude/d6-interpretacao-imagens`, a partir de `42b8116`. De
 - Desligar num aparelho: `localStorage` `sol-d6-precisao` = `0`.
 - Sem os arquivos do leitor, ou sem suporte do navegador, a tela segue sozinha pelas posições.
 
+## Ajustes do teste no Galaxy Tab S9 e da validação do D5 (22/12)
+
+| Achado | O que mudou |
+|---|---|
+| Sinal negativo perdido (`-318,00` virava `318,00`) | `limpo()` guarda o sinal em todos os feitios (`-318,00`, `− 318,00`, `R$ -318,00`, `318,00-`, `(318,00)`). O traço também é procurado nos pontos da imagem: se está lá e o leitor não o disse, vira pergunta com as duas formas |
+| Comparador que escondia o defeito | `medicao/comparar.js` não usa mais nada do produto; sinal, vírgula e símbolo contam |
+| Menu ao lado contado como coluna | o que continua fora da tabela, em outro passo ou depois de uma divisa, não é coluna |
+| Valores alinhados à direita | as colunas saem dos valores e cada título é ligado a uma só |
+| Um círculo virava várias marcas | pedaços do traço e da borda do campo são juntados: uma marca, um lugar |
+| Nome dos botões | leitura com tinta clara e escura, e vocabulário maior; nome incerto é perguntado |
+| Opções falsas de bordas e divisórias | restos de borda não são oferecidos; borda colorida, etiqueta de situação e menu escuro não são marcas |
+| Imagem de 12 MP | acima de 4,2 MP o trabalho é feito numa cópia menor, com a letra ainda legível; o resultado volta em pontos da original |
+| Afirmação arriscada | códigos com sinais que se confundem (0/O, 7/T, 8/B) e imagem com letra menor que 5,2 pontos passam a perguntar |
+
 ## Medição (`saidas/`)
 
-As telas são desenhadas por programa, com dados fictícios, e cada marca tem resposta certa conhecida. **As fotos de monitor são simuladas** (perspectiva, trama, reflexo, desfoque, ruído). “Errado” quer dizer que afirmou algo errado sem perguntar.
+As telas são desenhadas por programa, com dados fictícios, e cada marca tem resposta certa conhecida. **As fotos de monitor são simuladas** (perspectiva, trama, reflexo, desfoque, ruído). “Errado” quer dizer que afirmou algo errado sem perguntar. Os dois códigos foram medidos com o mesmo comparador novo.
 
-| Medição | Marcas | Certo | Perguntou | Parcial | Não achou | Errado |
-|---|---|---|---|---|---|---|
-| 1ª, desenhos nunca vistos (18 telas) | 537 | 38,7% | 30,4% | 9,7% | 1,3% | **19,9%** |
-| 2ª, outros desenhos nunca vistos (24 telas) | 681 | 43,5% | 41,9% | 7,2% | 2,8% | **4,7%** |
-| Final a, dados novos nos desenhos da 2ª (18 telas) | 521 | 39,7% | 44,1% | 9,6% | 1,7% | **4,8%** |
-| Final b, dados novos nos desenhos da 1ª (12 telas) | 359 | 52,1% | 34,5% | 9,2% | 3,1% | **1,1%** |
+| Medição | Código | Marcas | Certo | Perguntou | Parcial | Não achou | Errado |
+|---|---|---|---|---|---|---|---|
+| **3ª, desenhos nunca vistos** (15 telas) | eb72241 | 436 | 46,6% | 37,6% | 4,6% | 3,7% | 7,6% |
+| | **este** | 436 | **58,7%** | 30,0% | 3,4% | 3,7% | **4,1%** |
+| 3ª, fotos de 12 MP (5 telas) | eb72241 | 35 | 0% | 42,9% | 2,9% | 0% | 54,3% |
+| | **este** | 35 | **85,7%** | 11,4% | 2,9% | 0% | **0%** |
+| Telas que reproduzem os achados do D5 (não inéditas) | eb72241 | 344 | 40,1% | 27,9% | 4,9% | 3,8% | 23,3% |
+| | **este** | 344 | **53,2%** | 36,0% | 3,8% | 4,9% | **2,0%** |
+| Conferidor do D5, sem alteração (72 marcas) | eb72241 | 72 | 47 | 12 | 3 | – | 3 e mais 7 com número de linha errado |
+| | **este** | 72 | **52** | 14 (8 são divisas) | 5 | – | **0** e 1 com número de linha errado |
 
-As duas primeiras são o primeiro contato do código com aqueles desenhos; depois delas o código foi corrigido, por isso não se repetem.
-As duas finais usam o código desta entrega; depois delas só entrou a correção do botão contado duas vezes, que não mudou a leitura em nenhuma das 36 imagens conferidas. Somadas: 880 marcas, 29 erradas (3,3%). Por tipo de imagem: nítida 0 de 219, inclinada 8 de 223, foto 18 de 220, baixa resolução 3 de 218.
-Para um desenho de tela novo, a referência honesta é a 2ª medição: 4,7%.
+As telas da 3ª medição foram escritas depois do código congelado (`f1adece`) e medidas uma vez. Ela mostrou uma falha: menus escuros, botões e etiquetas coloridas tomados por marcas (83 vezes; 100 no eb72241). Isso foi corrigido depois, e nas mesmas telas caiu para 35, com todos os outros números iguais. Esse 35 não é medição inédita. As fotos de 12 MP foram medidas só no código congelado.
 
-- Seta na divisa entre duas linhas: nas finais, 144 setas, nenhuma afirmada errada; 141 viraram pergunta e 3 não foram achadas.
-- Ponta da seta já desenhada no print: erro mediano de 2 px, 90% até 6 px, com casos isolados bem piores (69 px).
-- Coisa da tela tomada por marca: 109 vezes nas finais. “Não é marca” tira na hora.
-- Tempo: cerca de 1 s para preparar e 1 s para ler, no computador de teste sem outra carga. Não medido no Galaxy Tab.
+Na 3ª medição, do eb72241 para este código:
 
-Repetir: `node medicao/medir.mjs ineditas2 --n 18 --semente 51` e `node medicao/medir.mjs ineditas --n 12 --semente 52`, nesta pasta.
+- coluna e valor certos: de 32,0% para 42,0%; errados: de 13,8% para 6,6%;
+- nome do botão certo: de 43,2% para 64,9%; perguntado: de 51,4% para 31,5%;
+- opções falsas ou repetidas: de 33 em 210 para 10 em 179; textos com resto de borda: de 10 para 0;
+- sinal perdido numa resposta afirmada: de 2 para 0;
+- tela nítida: de 5 erros para nenhum em 109 marcas; foto: 7,3%; inclinada: 3,7%; baixa resolução: 5,5%;
+- **piorou:** seta na divisa afirmada numa linha só, de 0 para 3 em 80, todas em foto da mesma tela.
+
+Medições anteriores, feitas com o comparador antigo, que escondia a perda do sinal: 1ª 19,9% e 2ª 4,7% de erro. Não servem para comparar com as de cima.
+
+### Tempo com 12 MP (4000 × 3000, as três imagens do D5)
+
+| | eb72241 | este |
+|---|---|---|
+| Preparar, uma por vez | 11,7 a 13,2 s | **3,4 a 4,6 s** |
+| Preparar, três ao mesmo tempo | 12,0 a 14,5 s | **4,1 a 5,5 s** |
+| Tabelas reconhecidas | 1 de 3 | **3 de 3** |
+
+No computador de teste. Medir três ao mesmo tempo mudou pouco: a demora era do código. Em imagem comum, a leitura ficou mais lenta (mediana de 1,7 s para 2,8 s), porque agora confere mais. Na demonstração, que já reduz a foto para 2000 px, abrir e ler foi de 4,0 s para 5,7 s. Falta o tempo no Galaxy Tab.
+
+Repetir, nesta pasta: `node medicao/medir.mjs ineditas3 --n 15 --semente 71`, `node medicao/medir.mjs ineditas3 --n 5 --semente 72 --so foto12` e `node medicao/medir.mjs d5 --n 12 --semente 5`.
 
 ## Testes (em `aprovacao-visual/`)
 
 | Comando | Resultado |
 |---|---|
-| `node --test precisao/teste/interpretacao.test.cjs` | 14/14 |
+| `node --test precisao/teste/interpretacao.test.cjs` | 27/27 |
 | `node precisao/teste/interpretacao-tela.mjs` | 12/12 no Chrome |
 | `node precisao/teste/imagem-certa.mjs` (U17) | 7/7; na main `4e078b9`, 1/7; na main com a correção, 7/7 |
-| `node precisao/teste/mutacoes.mjs` | 37/37 pegas |
+| `node precisao/teste/mutacoes.mjs` | 50/50 pegas |
 
 ## Limites
 
-- Fotos reais de monitor, Galaxy Tab, S Pen e Dell ainda não foram testados: P-12 em `../../PENDENCIAS.md`.
-- Quase metade das marcas em foto e em baixa resolução vira pergunta. É proposital.
-- Erros que ainda acontecem: valor lido sem a pontuação (“44.787,42” como “4478742”); linha contada com um a menos quando a primeira linha não é reconhecida; coluna vizinha; letra trocada em código curto (“S21” como “ses”).
+- Demonstração usada no Galaxy Tab S9 físico em 22/12 e aprovada com ressalvas. Fotos reais de monitor, S Pen e Dell ainda não foram medidos: P-12 em `../../PENDENCIAS.md`.
+- Em foto e em baixa resolução, cerca de 4 em cada 10 marcas viram pergunta. É proposital.
+- Erros que ainda acontecem: palavra pouco comum com uma letra trocada (“Lilás” como “Litás”); valor com dígito a menos em foto; divisa afirmada numa linha só em foto muito inclinada.
+- Marca da mesma cor da borda do campo, encostada nela, pode não ser achada.
+- Em tabela com linhas de grupo ou subtotal, o número da linha pode divergir da contagem da pessoa; o nome da linha sai certo.
 - Escrita à mão é localizada e ligada à marca, mas não é lida.
 - O modelo do D1 não foi mexido: recebe a leitura como texto da mensagem.

@@ -1,0 +1,281 @@
+Telas: ineditas3 · 15 telas · semente 71
+
+Marcas com alvo claro
+  todas               436 marcas · certo 58.7% · perguntou 30.0% (com a certa entre as opções: 89/131) · parcial 3.4% · não achou 3.7% · ERROU 18 (4.1%)
+  limpa               109 marcas · certo 78.0% · perguntou 15.6% (com a certa entre as opções: 15/17) · parcial 2.8% · não achou 3.7% · ERROU 0 (0.0%)
+  inclinada           108 marcas · certo 68.5% · perguntou 21.3% (com a certa entre as opções: 17/23) · parcial 2.8% · não achou 3.7% · ERROU 4 (3.7%)
+  foto                109 marcas · certo 45.9% · perguntou 42.2% (com a certa entre as opções: 28/46) · parcial 1.8% · não achou 2.8% · ERROU 8 (7.3%)
+  baixa               110 marcas · certo 42.7% · perguntou 40.9% (com a certa entre as opções: 29/45) · parcial 6.4% · não achou 4.5% · ERROU 6 (5.5%)
+  na tela             228 marcas · certo 73.2% · perguntou 21.9% (com a certa entre as opções: 32/50) · parcial 1.3% · não achou 0.0% · ERROU 8 (3.5%)
+  digital no print    101 marcas · certo 42.6% · perguntou 34.7% (com a certa entre as opções: 23/35) · parcial 5.9% · não achou 9.9% · ERROU 7 (6.9%)
+  à mão               107 marcas · certo 43.0% · perguntou 43.0% (com a certa entre as opções: 34/46) · parcial 5.6% · não achou 5.6% · ERROU 3 (2.8%)
+  coluna e valor      181 marcas · certo 42.0% · perguntou 44.2% (com a certa entre as opções: 54/80) · parcial 4.4% · não achou 2.8% · ERROU 12 (6.6%)
+  linha inteira        88 marcas · certo 96.6% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 2.3% · ERROU 1 (1.1%)
+  campo                56 marcas · certo 41.1% · perguntou 28.6% (com a certa entre as opções: 13/16) · parcial 12.5% · não achou 10.7% · ERROU 4 (7.1%)
+  botão               111 marcas · certo 64.9% · perguntou 31.5% (com a certa entre as opções: 22/35) · parcial 0.0% · não achou 2.7% · ERROU 1 (0.9%)
+
+Opções oferecidas nas perguntas de lugar: 179 · falsas ou repetidas: 10 · textos oferecidos: 259 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                80 marcas · certo 0.0% · perguntou 93.8% (com a certa entre as opções: 75/75) · parcial 0.0% · não achou 2.5% · ERROU 3 (3.8%)
+
+Ponta da seta já desenhada: erro mediano 2.6 px, 90% até 6.3 px, pior 7.7 px (117 setas)
+Marcas a mais (coisa da tela tomada por marca): 83 · destas, pedaços da própria marca da pessoa: 19
+Valores negativos: 14 marcas · certo 2 · perguntou 7 · parcial 2 · não achou 3 · ERROU 0 · sinal perdido numa resposta afirmada: 0
+Tempo mediano: preparar 1066 ms, ler 2769 ms
+
+Falhas (81):
+  ERROU · fechamento7100 foto digital no print seta→linha · valor “641,74” ≠ “64.174,72” · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Vendas” · valor “641,74”
+  perguntou · fechamento7100 foto à mão seta→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Vendas”
+  perguntou · fechamento7100 baixa digital no print seta→botao · sem_ponta · inclinada · 
+  perguntou · acoes7104 foto na tela seta→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 2
+  não achou · ajuste7108 limpa digital no print circulo→campo ·  · reta · 
+  não achou · ajuste7108 limpa digital no print seta→campo ·  · reta · 
+  não achou · ajuste7108 limpa à mão seta→campo ·  · reta · 
+  não achou · ajuste7108 limpa à mão circulo→campo ·  · reta · 
+  perguntou · ajuste7108 inclinada digital no print circulo→campo · confirmar_texto · inclinada · campo “Turno” na área (848, 257) a (1167, 368)
+  perguntou · ajuste7108 inclinada à mão circulo→campo · confirmar_texto · inclinada · campo “Turno” na área (845, 255) a (1170, 370)
+  perguntou · ajuste7108 foto na tela seta→campo · alvo_parcial · perspectiva · 
+  perguntou · ajuste7108 foto na tela seta→botao · confirmar_texto · perspectiva · botão na área (451, 695) a (640, 721)
+  perguntou · ajuste7108 foto digital no print seta→botao · confirmar_texto · perspectiva · botão na área (450, 695) a (640, 720)
+  perguntou · ajuste7108 foto à mão seta→botao · confirmar_texto · perspectiva · botão na área (451, 695) a (640, 721)
+  não achou · ajuste7108 baixa digital no print seta→campo ·  · reta · 
+  não achou · ajuste7108 baixa digital no print circulo→campo ·  · reta · 
+  não achou · silos7112 inclinada digital no print circulo→linha ·  · inclinada · 
+  não achou · silos7112 inclinada à mão circulo→linha ·  · inclinada · 
+  perguntou · silos7112 foto na tela seta→linha · confirmar_texto · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 2
+  não achou · silos7112 foto digital no print circulo→linha ·  · perspectiva · 
+  ERROU · silos7112 baixa na tela seta→linha · valor “Sul B” ≠ “Sul 8” · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Soja transgênica” · valor “Sul B”
+  perguntou · silos7112 baixa na tela seta→botao · confirmar_texto · reta · botão na área (22, 235) a (96, 256)
+  perguntou · silos7112 baixa digital no print seta→botao · confirmar_texto · reta · botão na área (22, 235) a (96, 256)
+  não achou · silos7112 baixa digital no print seta→linha ·  · reta · 
+  não achou · silos7112 baixa à mão seta→entre ·  · reta · 
+  perguntou · folha7101 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 6
+  perguntou · folha7101 foto na tela seta→botao · confirmar_texto · perspectiva · botão na área (295, 588) a (454, 623)
+  perguntou · folha7101 foto digital no print seta→botao · confirmar_texto · perspectiva · botão na área (295, 588) a (454, 623)
+  perguntou · folha7101 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 6
+  ERROU · folha7101 baixa digital no print circulo→linha · valor “1.519,27” ≠ “4.519,22” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “47423” · valor “1.519,27”
+  perguntou · folha7101 baixa à mão circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 5 · linha de “47423”
+  perguntou · fechamento7105 inclinada à mão seta→botao · sem_ponta · inclinada · 
+  perguntou · acoes7109 inclinada na tela seta→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Azul 5” · coluna “Horas”
+  ERROU · acoes7109 inclinada na tela seta→botao · valor “Destazer lote” ≠ “Desfazer lote” · inclinada · botão “Destazer lote” na área (242, 84) a (334, 139)
+  perguntou · acoes7109 foto na tela seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Horas”
+  ERROU · acoes7109 foto na tela seta→entre · afirmou a linha 4 com a ponta na divisa · perspectiva · campo “25/07/2028” na área (872, 616) a (1154, 700)
+  perguntou · acoes7109 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 5 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Responsável”
+  ERROU · acoes7109 foto digital no print seta→entre · afirmou a linha 1 com a ponta na divisa · perspectiva · elemento na área (892, 472) a (1192, 561)
+  ERROU · acoes7109 foto à mão seta→entre · afirmou a linha 2 com a ponta na divisa · perspectiva · elemento na área (847, 517) a (1178, 610)
+  perguntou · acoes7109 baixa na tela seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Horas”
+  perguntou · acoes7109 baixa na tela circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Responsavel”
+  perguntou · acoes7109 baixa na tela seta→botao · confirmar_texto · reta · campo “Quadros da semana” na área (15, 31) a (81, 52)
+  perguntou · acoes7109 baixa à mão circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Responsavel”
+  perguntou · acoes7109 baixa à mão seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Horas”
+  ERROU · ajuste7113 inclinada à mão circulo→campo · campo “oja” ≠ “Loja” · inclinada · campo “oja” na área (885, 255) a (1262, 226)
+  ERROU · ajuste7113 foto na tela seta→campo · lugar errado · perspectiva · elemento na área (454, 234) a (854, 235)
+  perguntou · ajuste7113 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (278, 426) a (413, 444)
+  ERROU · ajuste7113 foto digital no print seta→campo · lugar errado · perspectiva · elemento na área (364, 312) a (871, 323)
+  ERROU · ajuste7113 baixa digital no print circulo→campo · lugar errado · reta · “Vigência” na área (277, 149) a (512, 166)
+  perguntou · silos7102 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 3
+  não achou · silos7102 foto à mão destacador→linha ·  · perspectiva · 
+  ERROU · silos7102 baixa na tela seta→linha · título “São” ≠ “Silo” · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Cevada” · coluna “São”
+  ERROU · silos7102 baixa digital no print seta→linha · título “São” ≠ “Silo” · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Cevada” · coluna “São”
+  ERROU · silos7102 baixa à mão seta→linha · título “São” ≠ “Silo” · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Cevada” · coluna “São”
+  perguntou · folha7106 limpa digital no print seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Colaborador”
+  perguntou · folha7106 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · linha de “40922” · coluna “Proventos”
+  ERROU · folha7106 foto na tela seta→linha · número da coluna 1 no lugar de 2 · perspectiva · linha 3 da tabela (contando de cima), coluna 1
+  ERROU · folha7106 foto na tela circulo→linha · número da coluna 2 no lugar de 3 · perspectiva · linha 10 da tabela (contando de cima), coluna 2 · linha de “67017 Cíntia Quadros”
+  perguntou · folha7106 baixa na tela circulo→linha · confirmar_texto · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · folha7106 baixa digital no print circulo→linha · confirmar_texto · reta · linha 9 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · folha7106 baixa à mão seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Colaborador”
+  não achou · fechamento7110 foto digital no print destacador→linha ·  · perspectiva · 
+  perguntou · fechamento7110 baixa na tela seta→botao · confirmar_texto · perspectiva · botão na área (123, 188) a (210, 211)
+  não achou · fechamento7110 baixa digital no print seta→botao ·  · perspectiva · 
+  perguntou · fechamento7110 baixa à mão circulo→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Empório Xingu” · coluna “Vendas”
+  perguntou · acoes7114 limpa digital no print seta→linha · confirmar_texto · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Lilás 28” · coluna “Prazo”
+  ERROU · acoes7114 inclinada na tela seta→linha · valor “700” ≠ “70,0” · inclinada · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Âmbar 1” · coluna “Horas” · valor “700”
+  perguntou · acoes7114 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Azul 29” · coluna “Prazo”
+  ERROU · acoes7114 inclinada digital no print destacador→linha · identificação “Litás 28” ≠ “Lilás 28” · inclinada · linha 3 da tabela (sem contar o cabeçalho) · linha de “Litás 28”
+  ERROU · acoes7114 foto na tela circulo→linha · identificação “Litás 28” ≠ “Lilás 28” · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Litás 28” · coluna “Horas”
+  ERROU · acoes7114 foto digital no print circulo→linha · identificação “Litás 28” ≠ “Lilás 28” · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Litás 28” · coluna “Horas”
+  ERROU · acoes7114 foto à mão circulo→linha · identificação “Litás 28” ≠ “Lilás 28” · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Litás 28” · coluna “Horas”
+  perguntou · acoes7114 baixa na tela circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Horas”
+  perguntou · acoes7114 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (178, 30) a (254, 50)
+  não achou · acoes7114 baixa digital no print seta→entre ·  · perspectiva · 
+  não achou · acoes7114 baixa à mão seta→linha ·  · reta · 
+  não achou · ajuste7103 inclinada digital no print seta→botao ·  · inclinada · 
+  não achou · ajuste7103 inclinada à mão seta→botao ·  · inclinada · 
+  perguntou · silos7107 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Trigo mourisco” · coluna “Estado”
+  perguntou · silos7107 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Trigo mourisco” · coluna “Estado”
+  perguntou · silos7107 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 5 · linha de “Trigo mourisco” · coluna “Estado”
+  FALSA · ajuste7108 foto na tela · alvo_parcial:“Começão”
+  FALSA · fechamento7105 foto digital no print · alvo_parcial:“Metas”
+  FALSA · fechamento7105 foto digital no print · alvo_parcial:“Agenda”
+  FALSA · fechamento7105 foto digital no print · alvo_parcial:“Agenda”
+  FALSA · fechamento7105 foto digital no print · alvo_parcial:“Sair”
+  FALSA · fechamento7105 foto à mão · alvo_parcial:“Metas”
+  FALSA · fechamento7105 foto à mão · alvo_parcial:“Agenda”
+  FALSA · fechamento7105 foto à mão · alvo_parcial:“Agenda”
+  FALSA · fechamento7105 foto à mão · alvo_parcial:“Sair”
+  FALSA · ajuste7113 foto digital no print · marca_maior:“ra”
+  DUV · fechamento7100 limpa à mão circulo→linha · ["93,54","93,54"]
+  DUV · fechamento7100 foto à mão seta→linha · ["64.174,72","64.174,77"]
+  DUV · acoes7104 limpa digital no print circulo→linha · ["Hélio Uchoa","Hélio Uchoa"]
+  DUV · acoes7104 limpa à mão circulo→linha · ["Hélio Uchoa","Hélio Uchoa"]
+  DUV · acoes7104 inclinada digital no print seta→botao · ["Ver histórico","Ver histórico"]
+  DUV · acoes7104 foto na tela seta→linha · ["Damião Xisto","Damião Xusto","Damião Xsto","Demião Justo","Demo Xssto"]
+  DUV · acoes7104 foto na tela circulo→linha · ["18/03/2028","18/03/2028"]
+  DUV · acoes7104 foto na tela seta→botao · ["Ver histórico","Ver hastórico","Ver histórico","Ver historico"]
+  DUV · acoes7104 baixa na tela seta→linha · ["04/02/2028","04/02/2028","04/02/2026"]
+  DUV · acoes7104 baixa na tela circulo→linha · ["Hélio Uchoa","Hélio Uchoa","Hétio Uchoa"]
+  DUV · acoes7104 baixa na tela seta→botao · ["Transferir vaga","Transferir vaga","Transferir paga"]
+  DUV · acoes7104 baixa digital no print circulo→linha · ["Hélio Uchoa","Hélio Uchoa"]
+  DUV · acoes7104 baixa digital no print seta→botao · ["Transferir vaga","Transferir vaga","Transferir paga"]
+  DUV · acoes7104 baixa à mão circulo→linha · ["Hélio Uchoa","Hélio Uchoa"]
+  DUV · ajuste7108 inclinada digital no print circulo→campo · ["Manhã","Mar"]
+  DUV · ajuste7108 inclinada à mão circulo→campo · ["Manhã","Mar"]
+  DUV · ajuste7108 inclinada à mão seta→botao · ["Zerar contagem","Zerar contagem"]
+  DUV · ajuste7108 foto na tela circulo→campo · ["Ferragens Uirá","Ferragens Virá","Ferragens Uirá"]
+  DUV · ajuste7108 foto na tela seta→botao · ["Zerar contagem","Zeras contagem","Zerm contagem","Zerms contagem"]
+  DUV · ajuste7108 foto digital no print circulo→campo · ["Ferragens Uirá","Ferragens Uirá"]
+  DUV · ajuste7108 foto digital no print seta→botao · ["Zerar contagem","Zeras contagem","Zen contagem"]
+  DUV · ajuste7108 foto à mão seta→botao · ["Zerar contagem","Zeras contagem"]
+  DUV · ajuste7108 baixa na tela seta→campo · ["-979,16","-979,16","979,16"]
+  DUV · ajuste7108 baixa à mão circulo→campo · ["Inês Yamada","inês Yamada","ines Yamada"]
+  DUV · silos7112 inclinada à mão seta→linha · ["Cheio","Cheio"]
+  DUV · silos7112 foto na tela seta→linha · ["Leste 8","Leste B"]
+  DUV · silos7112 baixa na tela circulo→linha · ["994,20","994,20","994.20"]
+  DUV · silos7112 baixa na tela seta→botao · ["Reabrir turno","Resbrir tumo","Resórir tumo","Reabrir tumo"]
+  DUV · silos7112 baixa digital no print seta→botao · ["Reabrir turno","Resbrir tumo","Resórir tumo","Resdrir tumo","Reabrir tumo"]
+  DUV · folha7101 limpa na tela seta→linha · ["98,60-","98,60-"]
+  DUV · folha7101 limpa à mão circulo→linha · ["4.519,22","4.519,22"]
+  DUV · folha7101 limpa à mão seta→linha · ["98,60-","98,60-"]
+  DUV · folha7101 inclinada na tela circulo→linha · ["8.695,76","-8.695,76","8.695,76"]
+  DUV · folha7101 inclinada à mão seta→botao · ["Mesclar fichas","Mesclar fichas"]
+  DUV · folha7101 foto na tela circulo→linha · ["097","os7"]
+  DUV · folha7101 foto na tela seta→botao · ["Mesclar fichas"]
+  DUV · folha7101 foto digital no print seta→botao · ["Mesclar fichas","Mesciar fichas","Mesciat fichas"]
+  DUV · folha7101 foto à mão circulo→linha · ["097","DA"]
+  DUV · folha7101 baixa à mão circulo→linha · ["4.519,22","1.519,27"]
+  DUV · fechamento7105 limpa digital no print circulo→linha · ["408,31","408,31"]
+  DUV · fechamento7105 limpa à mão seta→botao · ["Duplicar quadro","Duplicar quadro"]
+  DUV · fechamento7105 limpa à mão circulo→linha · ["408,31","408,31"]
+  DUV · fechamento7105 foto na tela circulo→linha · ["29.415,50","29.415,50"]
+  DUV · acoes7109 limpa na tela seta→linha · ["129,5","129,5","1295"]
+  DUV · acoes7109 limpa à mão circulo→linha · ["Hélio Uchoa","Hélio Uchoa"]
+  DUV · acoes7109 inclinada na tela seta→linha · ["129,5","1295","295"]
+  DUV · acoes7109 inclinada digital no print seta→botao · ["Desfazer lote","Desfazer lote","Destazer lote"]
+  DUV · acoes7109 inclinada à mão seta→botao · ["Desfazer lote","Destazer lote","Desfazer lote"]
+  DUV · acoes7109 foto na tela seta→linha · ["129,5","1295","nas","2af"]
+  DUV · acoes7109 foto na tela circulo→linha · ["Breno Kawasaki","Breno Kaeasak","Breno Kawasaki"]
+  DUV · acoes7109 foto digital no print circulo→linha · ["Breno Kawasaki","Brano Kraeaseki","Breno Kasa","Breno VKreasab"]
+  DUV · acoes7109 baixa na tela seta→linha · ["129,5","O","ir. 1","pas"]
+  DUV · acoes7109 baixa na tela circulo→linha · ["Hélio Uchoa","Héfio Uchoa"]
+  DUV · acoes7109 baixa na tela seta→botao · ["Conferir caixa","Confers caixa","Conter caixa"]
+  DUV · acoes7109 baixa à mão circulo→linha · ["Hélio Uchoa","Héfio Uchoa"]
+  DUV · acoes7109 baixa à mão seta→linha · ["129,5","Ee.","em"]
+  DUV · ajuste7113 foto na tela seta→botao · ["Zerar contagem","DE","DEI"]
+  DUV · ajuste7113 baixa na tela seta→campo · ["Tarde","Tarde"]
+  DUV · ajuste7113 baixa digital no print seta→campo · ["Tarde","Tarde"]
+  DUV · silos7102 inclinada à mão seta→botao · ["Notificar equipe","Notificar equipe"]
+  DUV · silos7102 foto na tela seta→linha · ["296,05","296,05"]
+  DUV · silos7102 foto na tela circulo→linha · ["Médio","Medio","Médio","dec"]
+  DUV · silos7102 foto digital no print circulo→linha · ["Médio","Médio","Medio","Média D"]
+  DUV · silos7102 foto digital no print seta→linha · ["296,05","29"]
+  DUV · silos7102 foto à mão seta→botao · ["Reabrir turno","Reabrir turno"]
+  DUV · folha7106 limpa digital no print seta→linha · ["Breno Kawasaki","DIt","DI"]
+  DUV · folha7106 inclinada à mão circulo→linha · ["8.349,72","5.349,72","5.349,77"]
+  DUV · folha7106 foto à mão seta→botao · ["Ver histórico","Ver histórico"]
+  DUV · folha7106 baixa na tela seta→linha · ["Breno Kawasaki","Breno Kawasaki","remo Kawasshbt"]
+  DUV · folha7106 baixa na tela circulo→linha · ["7.698,44","700,44"]
+  DUV · folha7106 baixa na tela seta→botao · ["Duplicar quadro","Duplicar quadro","Duphcar quadro","Duplica quadro"]
+  DUV · folha7106 baixa digital no print circulo→linha · ["7.698,44","156,44","ASA AA","56,44"]
+  DUV · folha7106 baixa digital no print seta→botao · ["Duplicar quadro","Duplicar quadro","Duphcar quadro","Duplica quadro"]
+  DUV · folha7106 baixa à mão seta→linha · ["Breno Kawasaki","remo Kawassr","remo Kawasar","remo Kawass"]
+  DUV · fechamento7110 inclinada digital no print circulo→linha · ["-134,39","-134,39"]
+  DUV · fechamento7110 inclinada à mão circulo→linha · ["-134,39","-134,34","-134,39"]
+  DUV · fechamento7110 foto digital no print circulo→linha · ["09h48","09h48"]
+  DUV · fechamento7110 foto à mão circulo→linha · ["09h48","09h48"]
+  DUV · fechamento7110 baixa na tela circulo→linha · ["66.944,40","66.944,40"]
+  DUV · fechamento7110 baixa na tela seta→botao · ["Duplicar quadro"]
+  DUV · fechamento7110 baixa à mão circulo→linha · ["66.944,40","6 944,4","6.944 41","6,944 ,4v"]
+  DUV · acoes7114 limpa digital no print seta→linha · ["22/07/2029","22/07/20"]
+  DUV · acoes7114 limpa digital no print circulo→linha · ["24,7","24,7"]
+  DUV · acoes7114 limpa à mão circulo→linha · ["24,7","24,7"]
+  DUV · acoes7114 inclinada digital no print circulo→linha · ["14/04/2028","14/04/202P"]
+  DUV · acoes7114 foto à mão seta→botao · ["Notificar equipe","Notificar equipe"]
+  DUV · acoes7114 baixa na tela circulo→linha · ["24,7","747","7247","247"]
+  DUV · acoes7114 baixa na tela seta→botao · ["Desfazer lote","Desfare:r lote","Destarer lote","Desftarer lote"]
+  DUV · ajuste7103 inclinada na tela circulo→campo · ["-471,75","-471,75","471,75"]
+  DUV · ajuste7103 foto na tela seta→campo · ["-471,75","-471,75","471,75"]
+  DUV · ajuste7103 foto digital no print seta→campo · ["-471,75","-471,75","471,75"]
+  DUV · ajuste7103 foto à mão seta→botao · ["Encerrar plantão","Encerras plantão","Encerrar plantão","Encerrasr plantão"]
+  DUV · ajuste7103 foto à mão seta→campo · ["-471,75","-471,75","471,75"]
+  DUV · ajuste7103 baixa à mão circulo→campo · ["Madrugada","Madrugada"]
+  DUV · silos7107 inclinada digital no print circulo→linha · ["478,06","478,06"]
+  DUV · silos7107 inclinada à mão circulo→linha · ["478,06","478,06"]
+  DUV · silos7107 foto na tela seta→linha · ["Leste 2","Leste 2"]
+  DUV · silos7107 foto na tela circulo→linha · ["Médio","0"]
+  DUV · silos7107 foto digital no print circulo→linha · ["Médio","Médio,","Médio."]
+  DUV · silos7107 foto à mão circulo→linha · ["Médio","Tédio,","Médio,"]
+  DUV · silos7107 baixa na tela circulo→linha · ["1.219,77","1.219,77"]
+  DUV · silos7107 baixa digital no print circulo→linha · ["1.219,77","1.219,77"]
+  DUV · silos7107 baixa à mão circulo→linha · ["1.219,77","1.219,77"]
+  DUV · folha7111 limpa na tela seta→linha · ["872,09-","872,09-"]
+  DUV · folha7111 limpa na tela circulo→linha · ["195,95-","195,95-"]
+  DUV · folha7111 inclinada à mão seta→botao · ["Notificar equipe","Notificar equipe"]
+  DUV · folha7111 foto na tela seta→botao · ["Duplicar quadro","Duplicar quadro"]
+  DUV · folha7111 foto digital no print circulo→linha · ["095","095"]
+  DUV · folha7111 foto digital no print seta→linha · ["6.465,92","6.465,92"]
+  DUV · folha7111 foto à mão circulo→linha · ["095","095"]
+  DUV · folha7111 baixa na tela circulo→linha · ["195,95-","195,95-"]
+  DUV · folha7111 baixa na tela seta→botao · ["Notificar equipe","Notificar equipe","Notíficar equipe"]
+  DUV · folha7111 baixa digital no print seta→botao · ["Notificar equipe","Notificar equipe","Notíficar equipe"]
+  DUV · folha7111 baixa digital no print circulo→linha · ["195,95-","195,95-"]
+  SOBRA · fechamento7100 inclinada digital no print · 0 no lugar de uma marca · linha #1d7182 49,-149,85,-3
+  SOBRA · fechamento7100 inclinada à mão · 0 no lugar de uma marca · linha #1d7182 49,-149,86,-3 ; seta #0c5b6b 234,214,299,438
+  SOBRA · fechamento7100 foto digital no print · 0 no lugar de uma marca · linha #094b5d 320,655,359,724
+  SOBRA · fechamento7100 foto à mão · 0 no lugar de uma marca · linha #08495b 305,148,332,193
+  SOBRA · fechamento7100 baixa digital no print · 0 no lugar de uma marca · destacador #6bc9da 15,200,70,210 ; destacador #65cada 15,252,50,265
+  SOBRA · fechamento7100 baixa à mão · 0 no lugar de uma marca · seta #0d6374 142,44,155,89 ; destacador #69cada 15,124,55,133
+  SOBRA · ajuste7108 limpa digital no print · 1 no lugar de uma marca · sublinhado #e6423e 717,163,1167,220
+  SOBRA · ajuste7108 limpa à mão · 1 no lugar de uma marca · sublinhado #e63f3b 713,162,1166,221
+  SOBRA · silos7112 inclinada digital no print · 0 no lugar de uma marca · destacador #59f7a7 40,376,161,420
+  SOBRA · silos7112 inclinada à mão · 4 no lugar de uma marca · circulo #a69747 854,235,914,261 ; seta #93853d 853,273,884,296 ; linha #9b8c40 877,274,911,297 ; sublinhado #897b38 871,323,900,334 ; destacador #56f7a2 40,376,162,420
+  SOBRA · silos7112 foto digital no print · 1 no lugar de uma marca · seta #df8be2 1790,157,1810,194 ; seta #dd8be0 1791,186,1811,220 ; escrita #82c360 1388,309,1487,351 ; circulo #b8a750 1498,317,1577,356 ; circulo #b9a850 1497,374,1578,412 ; linha #dd8ee1 19,329,71,439 ; linha #db8cde 32,375,64,439 ; circulo #baa851 1498,487,1580,525 ; circulo #4fb97a 1501,544,1577,583 ; destacador #62f2a6 81,645,340,726
+  SOBRA · silos7112 foto à mão · 0 no lugar de uma marca · seta #de8ae2 1790,157,1809,194 ; seta #dd8be1 1791,186,1811,220 ; circulo #baa851 1498,373,1578,413 ; linha #dd8ee1 20,326,72,438 ; circulo #bba951 1497,430,1579,467 ; circulo #baa851 1497,487,1580,525 ; circulo #4fba7a 1501,544,1577,583 ; destacador #61f1a5 77,641,338,727
+  SOBRA · silos7112 baixa à mão · 1 no lugar de uma marca · sublinhado #d63733 232,132,308,146
+  SOBRA · fechamento7105 inclinada digital no print · 0 no lugar de uma marca · linha #4ea5b5 32,-92,57,2 ; destacador #6bc1d2 49,199,112,217
+  SOBRA · fechamento7105 inclinada à mão · 0 no lugar de uma marca · linha #4fa5b5 32,-93,151,8
+  SOBRA · fechamento7105 foto digital no print · 0 no lugar de uma marca · seta #61acbc 105,494,153,513 ; seta #65b1bf 97,581,147,601 ; destacador #f397d2 -82,692,17,710
+  SOBRA · fechamento7105 foto à mão · 0 no lugar de uma marca · seta #61acbc 105,494,153,513 ; seta #65b1c0 97,581,144,601
+  SOBRA · fechamento7105 baixa digital no print · 0 no lugar de uma marca · destacador #70cbdc 14,114,50,123 ; destacador #6cccdc 14,136,66,147 ; destacador #69cdde 14,183,63,193 ; destacador #70d3e3 14,207,49,218 ; destacador #6dd1e1 14,229,46,240
+  SOBRA · fechamento7105 baixa à mão · 0 no lugar de uma marca · destacador #71ccdd 14,114,50,123 ; destacador #6ccbdc 14,136,66,147 ; destacador #6acede 14,183,64,193 ; destacador #6fd3e3 14,206,49,218 ; destacador #6dd1e1 14,230,46,240
+  SOBRA · silos7102 inclinada digital no print · 1 no lugar de uma marca · destacador #58f7a5 43,357,155,405
+  SOBRA · silos7102 inclinada à mão · 2 no lugar de uma marca · destacador #c2b35a 714,331,855,371 ; destacador #57f7a4 43,357,156,405
+  SOBRA · silos7102 foto digital no print · 0 no lugar de uma marca · destacador #4ed18b 111,562,289,630
+  SOBRA · silos7102 foto à mão · 3 no lugar de uma marca · linha #7dbc59 316,348,363,388 ; linha #85c760 447,362,496,403 ; destacador #4fd08a 111,563,289,630
+  SOBRA · fechamento7110 baixa digital no print · 1 no lugar de uma marca · destacador #6acee0 11,117,58,127 ; destacador #68cdde 11,157,55,166 ; destacador #73d5e5 11,178,42,188 ; seta #2b8baf 96,189,209,243 ; destacador #6dd2e2 11,199,40,208
+  SOBRA · fechamento7110 baixa à mão · 0 no lugar de uma marca · destacador #6acee0 11,117,58,127 ; destacador #68cdde 11,157,55,166 ; destacador #73d5e5 11,178,42,188 ; sublinhado #25899a 122,189,209,210 ; destacador #6dd2e2 11,199,40,208
+  SOBRA · ajuste7103 inclinada digital no print · 1 no lugar de uma marca · seta #598bfc 216,331,393,465
+  SOBRA · ajuste7103 inclinada à mão · 1 no lugar de uma marca · livre #5588fd 223,359,391,463
+  SOBRA · silos7107 inclinada digital no print · 0 no lugar de uma marca · destacador #59f9a6 60,484,175,524
+  SOBRA · silos7107 inclinada à mão · 0 no lugar de uma marca · destacador #59f9a6 60,484,175,525
+  SOBRA · silos7107 foto digital no print · 0 no lugar de uma marca · linha #bd91e7 112,234,145,279 ; linha #b98de3 63,386,109,453 ; destacador #59f6a6 102,593,278,663
+  SOBRA · silos7107 foto à mão · 0 no lugar de uma marca · linha #bd90e7 113,234,144,280 ; linha #b98de3 63,385,108,453 ; destacador #59f6a6 101,593,277,663
+  SOBRA · folha7111 foto digital no print · 1 no lugar de uma marca · livre #c39750 -133,463,2127,1439
+  SOBRA · folha7111 foto à mão · 1 no lugar de uma marca · livre #c39750 -133,463,2127,1439
+  parcial · ajuste7108 foto à mão circulo→campo · lugar certo, texto ilegível · campo “Loja” na área (172, 409) a (645, 410)
+  parcial · fechamento7105 baixa à mão seta→linha · linha certa, coluna não dita · linha 6 da tabela (sem contar o cabeçalho) · linha de “Empório Xingu”
+  parcial · acoes7109 limpa digital no print seta→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Azul 5” · coluna “Horas” · texto ilegível na imagem
+  parcial · acoes7109 baixa digital no print seta→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Horas” · texto ilegível na imagem
+  parcial · ajuste7113 inclinada digital no print seta→campo · lugar certo, texto ilegível · campo “Tolerância” na área (95, 494) a (471, 464)
+  parcial · ajuste7113 foto na tela circulo→campo · lugar certo, nome do campo não lido · elemento na área (104, 380) a (463, 389)
+  parcial · ajuste7113 baixa na tela circulo→campo · lugar certo, nome do campo não lido · “07/11/2027” na área (280, 166) a (508, 190)
+  parcial · ajuste7113 baixa à mão circulo→campo · lugar certo, nome do campo não lido · elemento na área (280, 166) a (508, 193)
+  parcial · silos7102 limpa digital no print circulo→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Soja transgênica” · coluna “Variação” · texto ilegível na imagem
+  parcial · silos7102 limpa à mão circulo→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Soja transgênica” · coluna “Variação” · texto ilegível na imagem
+  parcial · silos7102 baixa na tela circulo→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Soja transgênica” · coluna “Variação” · texto ilegível na imagem
+  parcial · silos7102 baixa digital no print circulo→linha · lugar certo, texto ilegível · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Soja transgênica” · coluna “Variação” · texto ilegível na imagem
+  parcial · folha7106 baixa à mão circulo→linha · lugar certo, texto ilegível · linha 9 da tabela (sem contar o cabeçalho), coluna 3 · texto ilegível na imagem
+  parcial · ajuste7103 inclinada digital no print circulo→campo · lugar certo, nome do campo não lido · elemento na área (61, 302) a (397, 297)
+  parcial · ajuste7103 inclinada à mão circulo→campo · lugar certo, nome do campo não lido · elemento na área (57, 300) a (401, 299)
+255 s

@@ -1,0 +1,31 @@
+Telas: ineditas3 · 5 telas · semente 72
+
+Marcas com alvo claro
+  todas                35 marcas · certo 85.7% · perguntou 11.4% (com a certa entre as opções: 2/4) · parcial 2.9% · não achou 0.0% · ERROU 0 (0.0%)
+  foto12               35 marcas · certo 85.7% · perguntou 11.4% (com a certa entre as opções: 2/4) · parcial 2.9% · não achou 0.0% · ERROU 0 (0.0%)
+  na tela              19 marcas · certo 94.7% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 5.3% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print      8 marcas · certo 75.0% · perguntou 25.0% (com a certa entre as opções: 1/2) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  à mão                 8 marcas · certo 75.0% · perguntou 25.0% (com a certa entre as opções: 1/2) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  coluna e valor       17 marcas · certo 82.4% · perguntou 17.6% (com a certa entre as opções: 1/3) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  linha inteira         5 marcas · certo 100.0% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  campo                 5 marcas · certo 60.0% · perguntou 20.0% (com a certa entre as opções: 1/1) · parcial 20.0% · não achou 0.0% · ERROU 0 (0.0%)
+  botão                 8 marcas · certo 100.0% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 20 · falsas ou repetidas: 0 · textos oferecidos: 3 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 8 marcas · certo 0.0% · perguntou 100.0% (com a certa entre as opções: 8/8) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+
+Ponta da seta já desenhada: erro mediano 12.9 px, 90% até 20 px, pior 629 px (12 setas)
+Marcas a mais (coisa da tela tomada por marca): 2 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 5469 ms, ler 3357 ms
+
+Falhas (2):
+  perguntou · fechamento7200 foto12 à mão seta→linha · confirmar_texto · perspectiva · linha 6 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Irmãos Zanetti” · coluna “Abertura”
+  perguntou · acoes7204 foto12 digital no print seta→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Âmbar 14” · coluna “Prazo”
+  DUV · fechamento7200 foto12 à mão seta→linha · ["11h11","11h11?","11h1"]
+  DUV · acoes7204 foto12 digital no print seta→linha · ["24/12/2027","24/12/202,"]
+  SOBRA · silos7202 foto12 digital no print · 0 no lugar de uma marca · destacador #55dc94 445,1799,1041,2010
+  SOBRA · silos7202 foto12 à mão · 0 no lugar de uma marca · destacador #55db92 445,1799,1037,2011
+  parcial · ajuste7203 foto12 na tela seta→campo · lugar certo, nome do campo não lido · “763-5” na área (1466, 1064) a (2672, 1036)
+132 s

@@ -1,0 +1,89 @@
+Telas: ineditas3 · 5 telas · semente 72
+
+Marcas com alvo claro
+  todas                35 marcas · certo 0.0% · perguntou 42.9% (com a certa entre as opções: 9/15) · parcial 2.9% · não achou 0.0% · ERROU 19 (54.3%)
+  foto12               35 marcas · certo 0.0% · perguntou 42.9% (com a certa entre as opções: 9/15) · parcial 2.9% · não achou 0.0% · ERROU 19 (54.3%)
+  na tela              19 marcas · certo 0.0% · perguntou 47.4% (com a certa entre as opções: 6/9) · parcial 0.0% · não achou 0.0% · ERROU 10 (52.6%)
+  digital no print      8 marcas · certo 0.0% · perguntou 25.0% (com a certa entre as opções: 1/2) · parcial 12.5% · não achou 0.0% · ERROU 5 (62.5%)
+  à mão                 8 marcas · certo 0.0% · perguntou 50.0% (com a certa entre as opções: 2/4) · parcial 0.0% · não achou 0.0% · ERROU 4 (50.0%)
+  coluna e valor       17 marcas · certo 0.0% · perguntou 17.6% (com a certa entre as opções: 3/3) · parcial 0.0% · não achou 0.0% · ERROU 14 (82.4%)
+  linha inteira         5 marcas · certo 0.0% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 0.0% · ERROU 5 (100.0%)
+  campo                 5 marcas · certo 0.0% · perguntou 80.0% (com a certa entre as opções: 4/4) · parcial 20.0% · não achou 0.0% · ERROU 0 (0.0%)
+  botão                 8 marcas · certo 0.0% · perguntou 100.0% (com a certa entre as opções: 2/8) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 24 · falsas ou repetidas: 24 · textos oferecidos: 156 · com sinal de borda: 3
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 8 marcas · certo 0.0% · perguntou 75.0% (com a certa entre as opções: 6/6) · parcial 0.0% · não achou 0.0% · ERROU 2 (25.0%)
+
+Ponta da seta já desenhada: erro mediano 10.8 px, 90% até 16.9 px, pior 629.2 px (12 setas)
+Marcas a mais (coisa da tela tomada por marca): 4 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 33004 ms, ler 1655 ms
+
+Falhas (27):
+  ERROU · fechamento7200 foto12 na tela seta→entre · afirmou a linha 7 com a ponta na divisa · perspectiva · elemento na área (3469, 1606) a (3521, 1646)
+  ERROU · fechamento7200 foto12 na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (3511, 1227) a (3524, 1252)
+  ERROU · fechamento7200 foto12 na tela destacador→linha · não viu a tabela · perspectiva · elemento na área (1917, 1777) a (1984, 1806)
+  ERROU · fechamento7200 foto12 digital no print circulo→linha · não viu a tabela · perspectiva · elemento na área (3511, 1227) a (3524, 1252)
+  ERROU · fechamento7200 foto12 digital no print seta→entre · afirmou a linha 7 com a ponta na divisa · perspectiva · elemento na área (3496, 1623) a (3536, 1649)
+  ERROU · fechamento7200 foto12 à mão circulo→linha · não viu a tabela · perspectiva · elemento na área (3511, 1227) a (3524, 1252)
+  ERROU · fechamento7200 foto12 à mão seta→linha · não viu a tabela · perspectiva · elemento na área (2775, 1497) a (2838, 1565)
+  ERROU · acoes7204 foto12 na tela seta→linha · não viu a tabela · perspectiva · “24/12/2027” na área (2386, 1472) a (2625, 1533)
+  ERROU · acoes7204 foto12 na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (906, 1108) a (1032, 1146)
+  ERROU · acoes7204 foto12 na tela destacador→linha · não viu a tabela · perspectiva · “Ambar” na área (294, 1488) a (421, 1525)
+  perguntou · acoes7204 foto12 na tela seta→botao · confirmar_texto · perspectiva · elemento na área (785, 474) a (1047, 533)
+  ERROU · acoes7204 foto12 digital no print seta→linha · não viu a tabela · perspectiva · elemento na área (2386, 1473) a (2612, 1531)
+  ERROU · acoes7204 foto12 à mão seta→linha · não viu a tabela · perspectiva · elemento na área (2290, 1462) a (2621, 1532)
+  ERROU · folha7201 foto12 na tela seta→linha · não viu a tabela · perspectiva · elemento na área (1149, 549) a (1200, 586)
+  ERROU · folha7201 foto12 na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (3622, 1422) a (3664, 1463)
+  ERROU · folha7201 foto12 na tela destacador→linha · não viu a tabela · perspectiva · elemento na área (774, 749) a (793, 788)
+  ERROU · folha7201 foto12 digital no print circulo→linha · não viu a tabela · perspectiva · elemento na área (3599, 1418) a (3618, 1457)
+  perguntou · folha7201 foto12 digital no print seta→botao · confirmar_texto · perspectiva · elemento na área (479, 1445) a (651, 1495)
+  ERROU · folha7201 foto12 à mão destacador→linha · não viu a tabela · perspectiva · elemento na área (907, 775) a (1007, 812)
+  ERROU · silos7202 foto12 na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (3997, 1431) a (4138, 1454)
+  ERROU · silos7202 foto12 na tela destacador→linha · não viu a tabela · perspectiva · elemento na área (1784, 671) a (1875, 690)
+  perguntou · silos7202 foto12 na tela seta→botao · confirmar_texto · perspectiva · elemento na área (1404, 1847) a (1423, 1886)
+  ERROU · silos7202 foto12 digital no print seta→linha · não viu a tabela · perspectiva · elemento na área (1973, 1257) a (2018, 1281)
+  ERROU · silos7202 foto12 digital no print circulo→linha · não viu a tabela · perspectiva · elemento na área (4012, 1431) a (4033, 1452)
+  perguntou · silos7202 foto12 à mão seta→botao · confirmar_texto · perspectiva · elemento na área (1404, 1847) a (1428, 1888)
+  perguntou · ajuste7203 foto12 na tela seta→botao · confirmar_texto · perspectiva · elemento na área (1175, 1661) a (1240, 1682)
+  perguntou · ajuste7203 foto12 à mão seta→botao · confirmar_texto · perspectiva · elemento na área (1173, 1660) a (1240, 1680)
+  FALSA · fechamento7200 foto12 na tela · alvo_parcial:“In]”
+  FALSA · fechamento7200 foto12 na tela · alvo_parcial:“noi”
+  FALSA · fechamento7200 foto12 na tela · alvo_parcial:“kh”
+  FALSA · fechamento7200 foto12 na tela · alvo_parcial:“xa”
+  FALSA · folha7201 foto12 na tela · alvo_parcial:“6”
+  FALSA · folha7201 foto12 na tela · alvo_parcial:“D.O1D,U”
+  FALSA · folha7201 foto12 na tela · alvo_parcial:“car”
+  FALSA · folha7201 foto12 na tela · alvo_parcial:“Ot!”
+  FALSA · folha7201 foto12 à mão · alvo_parcial:“6”
+  FALSA · folha7201 foto12 à mão · alvo_parcial:“1D1D,U”
+  FALSA · folha7201 foto12 à mão · texto “[A”
+  FALSA · silos7202 foto12 na tela · alvo_parcial:“FR”
+  FALSA · silos7202 foto12 na tela · alvo_parcial:“rte”
+  FALSA · silos7202 foto12 na tela · alvo_parcial:“É”
+  FALSA · silos7202 foto12 na tela · alvo_parcial:“MTE”
+  FALSA · silos7202 foto12 à mão · marca_maior:“D”
+  FALSA · silos7202 foto12 à mão · marca_maior:“s”
+  FALSA · ajuste7203 foto12 na tela · marca_maior:“Vira”
+  FALSA · ajuste7203 foto12 na tela · marca_maior:“D2/0”
+  FALSA · ajuste7203 foto12 na tela · marca_maior:“vigenc”
+  FALSA · ajuste7203 foto12 na tela · texto “[207”
+  FALSA · ajuste7203 foto12 na tela · texto “[207 4”
+  FALSA · ajuste7203 foto12 digital no print · alvo_parcial:“ras”
+  FALSA · ajuste7203 foto12 digital no print · alvo_parcial:“valo”
+  FALSA · ajuste7203 foto12 à mão · marca_maior:“à”
+  FALSA · ajuste7203 foto12 à mão · marca_maior:“2074”
+  FALSA · ajuste7203 foto12 à mão · marca_maior:“WI”
+  DUV · acoes7204 foto12 na tela seta→botao · ["Notificar equipe","Notificar equi"]
+  DUV · folha7201 foto12 digital no print seta→botao · ["Notificar equipe","car equi"]
+  DUV · silos7202 foto12 na tela seta→botao · ["Ver histórico","r"]
+  DUV · silos7202 foto12 à mão seta→botao · ["Ver histórico","Tr","ri","Fr"]
+  DUV · ajuste7203 foto12 na tela seta→botao · ["Notificar equipe","Ipe"]
+  DUV · ajuste7203 foto12 à mão seta→botao · ["Notificar equipe","TEA","TA"]
+  SOBRA · fechamento7200 foto12 digital no print · 0 no lugar de uma marca · seta #2b8392 1304,861,1340,1029
+  SOBRA · fechamento7200 foto12 à mão · 0 no lugar de uma marca · seta #2b8392 1304,861,1340,1029
+  SOBRA · silos7202 foto12 digital no print · 0 no lugar de uma marca · destacador #54db92 446,1798,1040,2011
+  SOBRA · silos7202 foto12 à mão · 0 no lugar de uma marca · destacador #54d891 445,1798,1039,2012
+  parcial · ajuste7203 foto12 digital no print circulo→campo · lugar certo, nome do campo não lido · elemento na área (313, 1263) a (535, 1268)
+304 s
