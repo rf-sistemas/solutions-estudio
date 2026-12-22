@@ -45,10 +45,10 @@ test("F-01 caminho completo: Renato solicita → Joana interpreta → Maestro (D
   assert.equal(ex.para, "desenvolvedor-7", "o Maestro do D1 escolhe o D7 (frontend principal)"); assert.notEqual(au.para, ex.para, "auditor ≠ executor");
   // a mudança no repositório: só as duas propriedades do botão
   const ramo = "entrega/" + ex.codigo.toLowerCase(), diff = git(L.lab.dir, ["--git-dir", L.lab.bare("laboratorio/app-ficticio"), "diff", "-U0", "main", ramo]);
-  assert.deepEqual(diff.split("\n").filter((l) => /^[-+] /.test(l)).sort(), ["+  background-color: #1d4ed8;", "+  height: 48px;", "-  background-color: #9ca3af;", "-  height: 40px;"]);
+  assert.deepEqual(diff.split("\n").filter((l) => /^[-+] /.test(l)).sort(), ["+  background-color: #1d4ed8;", "+  height: 48px;", "-  background-color: #6b7280;", "-  height: 40px;"]);
   // auditoria com evidência
   const par = r.eventos.find((e) => e.tipo === "parecer"); assert.ok(par.dados.achados.every((a) => a.ok)); assert.equal(par.dados.medidas.depois["background-color"], "rgb(29, 78, 216)"); assert.equal(par.dados.medidas.depois.height, "48px");
-  assert.equal(par.dados.medidas.antes["background-color"], "rgb(156, 163, 175)"); assert.equal(par.dados.medidas.antes.height, "40px");
+  assert.equal(par.dados.medidas.antes["background-color"], "rgb(107, 114, 128)"); assert.equal(par.dados.medidas.antes.height, "40px");
   // prévia
   const pv = r.previas[dm], man = readFileSync(join(pv.dir, "manifesto.json")); assert.equal(createHash("sha256").update(man).digest("hex"), pv.manifesto_sha256);
   for (const [k, v] of Object.entries(JSON.parse(man).arquivos)) assert.equal(createHash("sha256").update(readFileSync(join(pv.dir, k))).digest("hex"), v, k);
@@ -231,4 +231,12 @@ test("F-19 falha definitiva do desenvolvedor (botão que não existe): a ordem f
   const o = r.ordens.find((x) => x.tipo === "executar"); assert.equal(o.estado, "impedida");
   assert.ok(Object.values(r.avisos).some((a) => a.para === "joana" && /Exportar/.test(a.texto))); assert.ok(!r.ordens.some((x) => x.tipo === "auditar")); assert.deepEqual(r.previas, {});
   evid["F-19"] = { aviso: Object.values(r.avisos).find((a) => a.para === "joana" && /Exportar/.test(a.texto)).texto };
+});
+
+test("F-20 a Joana lê \"de #AAAAAA para #BBBBBB\" (piloto oficial 22/12): a cor nova é a de depois do \"para\"; cores sem de/para ou iguais viram pergunta", async () => {
+  const { criarJoanaSimulada } = await import("../portas/joana-simulada.mjs"), j = criarJoanaSimulada();
+  const a = await j.interpretar("Joana, alterar o botão Consultar de cinza #6B7280 para azul #1D4ED8 e aumentar sua altura de 40 para 48 px.");
+  assert.deepEqual([a.especificacao.mudancas[0].de, a.especificacao.mudancas[0].para], ["#6b7280", "#1d4ed8"]);
+  assert.match((await j.interpretar("botão Consultar #6B7280 #1D4ED8, altura de 40 para 48 px")).pergunta, /qual das cores/);
+  assert.match((await j.interpretar("botão Consultar de #1D4ED8 para #1D4ED8, altura de 40 para 48 px")).pergunta, /diferente da atual/);
 });

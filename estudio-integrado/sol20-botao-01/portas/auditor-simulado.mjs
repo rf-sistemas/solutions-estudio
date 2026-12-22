@@ -2,7 +2,7 @@
 // ESPECIFICAÇÃO, por evidência e não por confiança:
 //   A-1 o commit auditado é a ponta do ramo entregue (git do laboratório)
 //   A-2 só estilo.css mudou; dentro dele, só a regra do botão-alvo e só as propriedades pedidas (diff das regras CSS)
-//   A-3 no navegador, o botão tem a cor e a altura pedidas (estilo computado)
+//   A-3 no navegador, o botão tem a cor e a altura pedidas (estilo computado) e cada uma MUDOU de fato em relação à base
 //   A-4 nenhum outro elemento mudou: mesmo estilo computado e MESMA imagem, elemento por elemento (a posição pode descer pela altura nova)
 //   A-5 legibilidade: contraste do texto do botão ≥ 4,5:1 (WCAG AA) — informativo, reprova se ficar abaixo
 // Grava o parecer no repositório laboratorio/pareceres e devolve a conclusão com o cabeçalho PARECER vinculado (V-3 do D4, lido pelo D1).
@@ -31,7 +31,10 @@ export function criarAuditorSimulado(lab, nav, { agentes = {} } = {}) {
       ok("A-2", mudou.length === 1 && mudou[0] === "estilo.css" && !fora.length && noAlvo.every((k) => pedidas.has(k)),
         `arquivos: ${mudou.join(", ") || "nenhum"}; regras fora do alvo alteradas: ${fora.join(", ") || "nenhuma"}; propriedades alteradas em ${sel}: ${noAlvo.join(", ") || "nenhuma"}`);
       const [mA, mD] = [await nav.medir(dA), await nav.medir(dD)], bt = "#" + alvo.id;
-      for (const m of especificacao.mudancas) ok("A-3", mD.estilos[bt][m.propriedade] === m.esperado_computado, `${bt} ${m.propriedade}: ${mD.estilos[bt][m.propriedade]} (pedido ${m.esperado_computado})`);
+      for (const m of especificacao.mudancas) {
+        ok("A-3", mD.estilos[bt][m.propriedade] === m.esperado_computado, `${bt} ${m.propriedade}: ${mD.estilos[bt][m.propriedade]} (pedido ${m.esperado_computado})`);
+        ok("A-3", mA.estilos[bt][m.propriedade] !== mD.estilos[bt][m.propriedade], `${bt} ${m.propriedade} mudou de fato (${mA.estilos[bt][m.propriedade]} → ${mD.estilos[bt][m.propriedade]})`);
+      }
       for (const s of Object.keys(mA.estilos).filter((s) => s !== bt)) {
         const { caixa: cA, ...eA } = mA.estilos[s], { caixa: cD, ...eD } = mD.estilos[s];
         const iguais = JSON.stringify(eA) === JSON.stringify(eD) && cA.w === cD.w && cA.h === cD.h && Buffer.compare(mA.recortes[s], mD.recortes[s]) === 0;

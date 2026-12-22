@@ -6,7 +6,7 @@ import { montarLaboratorio, fecharNavegador } from "./laboratorio.mjs";
 import { git } from "./portas/git-lab.mjs";
 
 const SAIDA = resolve(process.argv[2] || "demo-sol20"); mkdirSync(SAIDA, { recursive: true });
-const PEDIDO = "Joana, alterar o botão Consultar de cinza para azul #1D4ED8 e aumentar sua altura de 40 para 48 px.";
+const PEDIDO = "Joana, alterar o botão Consultar de cinza #6B7280 para azul #1D4ED8 e aumentar sua altura de 40 para 48 px. O campo ao lado continua com 40 px; preservar o texto e os demais elementos.";   // piloto oficial (22/12)
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const ETAPAS = { 1: "Renato solicita", 2: "Joana interpreta", 3: "Maestro distribui", 4: "Desenvolvedor executa", 5: "Auditor verifica", 6: "Solutions apresenta a prévia", 7: "Renato decide" };
 const ROTULO = { simulado: "SIMULADO", componente_real_laboratorio: "REAL (D1) NO LABORATÓRIO", orquestrador: "ORQUESTRADOR D8", real: "REAL" };

@@ -1,13 +1,13 @@
 {
  "caminho": {
   "previa": {
-   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
    "ordem": "ORD-20261222-456FCFFF",
-   "manifesto_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
-   "dir": "/tmp/sol20-CFrGT9/git/previas/DM-PED-20261222-9EF926B2/e637718f7d87",
+   "manifesto_sha256": "495d7b96ce1363114950b564b0b732dcb6d836fdebdb83803fe1d8d4efac77c7",
+   "dir": "/tmp/sol20-qcZPcM/git/previas/DM-PED-20261222-9EF926B2/bb562e88622c",
    "medidas": {
     "antes": {
-     "cor": "rgb(156, 163, 175)",
+     "cor": "rgb(107, 114, 128)",
      "altura": "40px"
     },
     "depois": {
@@ -19,19 +19,19 @@
   "decisao": {
    "demanda": "DM-PED-20261222-9EF926B2",
    "referencia": "ORD-20261222-456FCFFF",
-   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
    "resultado": "aprovar",
    "por": "renato",
-   "em": "2026-12-22T02:28:54.325Z",
-   "previa_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "em": "2026-12-22T12:07:27.768Z",
+   "previa_sha256": "495d7b96ce1363114950b564b0b732dcb6d836fdebdb83803fe1d8d4efac77c7",
    "prova": {
     "tipo": "pts_decisao",
     "id": 9001
    }
   },
   "tempos": {
-   "ate_previa_s": 3.606,
-   "total_s": 3.644
+   "ate_previa_s": 3.33,
+   "total_s": 3.366
   },
   "situacao": [
    {
@@ -54,8 +54,8 @@
    }
   ],
   "tempos": {
-   "ate_previa_s": 4.389,
-   "total_s": 4.426
+   "ate_previa_s": 4.334,
+   "total_s": 4.368
   }
  },
  "portas": {

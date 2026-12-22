@@ -1,6 +1,7 @@
 # SOL20-BOTAO-01 — 1º teste completo de desenvolvimento autônomo pelo Solutions (D8, 22/12/2026)
 
-Ordem da Joana: Demanda 20, SOL20-BOTAO-01. Cenário fictício: o botão **Consultar** passa de cinza para azul **#1D4ED8**, e a altura vai de **40 para 48 px**.
+Ordem da Joana: Demanda 20, SOL20-BOTAO-01. Piloto oficial (22/12): o botão **Consultar** passa de **#6B7280** para **#1D4ED8**, e a altura vai de **40 para 48 px**. O campo ao lado continua com 40 px; o texto e os demais elementos são preservados.
+O adaptador de leitura da prévia para a tela do D7 está na seção [Adaptador da prévia do Maestro](#adaptador-da-prévia-do-maestro-alteracao-maestro1).
 Este trabalho é um **teste executável** e uma **demonstração** do fluxo inteiro. Ele usa simuladores locais substituíveis no lugar dos componentes que ainda estão em desenvolvimento.
 
 O que **não** foi feito:
@@ -13,10 +14,12 @@ O que **não** foi feito:
 
 | Comando (na raiz do repositório) | O que faz |
 |---|---|
-| `bash estudio-integrado/sol20-botao-01/bin/rodar.sh` | Teste completo: 25 cenários, cerca de 85 s |
+| `bash estudio-integrado/sol20-botao-01/bin/rodar.sh` | Teste completo: 26 cenários, cerca de 90 s |
 | `… rodar.sh --saida <pasta>` | O mesmo, gravando `testes.txt` e `evidencias.json` |
 | `… rodar.sh --demo <pasta>` | Demonstração: `demonstracao.html` (página única, com imagens), `.md`, `.json` e a prévia |
-| `… rodar.sh --contraprova` | Desliga uma regra por vez e confere que o teste dela falha |
+| `… rodar.sh --contraprova` | Desliga uma regra por vez e confere que o teste dela falha (14 regras, inclusive as do adaptador) |
+| `… rodar.sh --previa [<pasta>]` | Adaptador da prévia do Maestro na tela do D7: 8 cenários (P-01..P-08), cerca de 40 s; com pasta, grava telas e evidências |
+| `… rodar.sh --demo-previa <pasta>` | Demonstração do fluxo integrado: `demonstracao-previa.html` (com as telas), `.md`, `.json` |
 
 Requisitos:
 - Node 20 ou mais novo, `git` e o Chromium do Playwright.
@@ -50,11 +53,11 @@ Cada evento do diário traz a sua origem: `simulado`, `componente_real_laborator
 
 ## Resultados (`../saidas/sol20-botao-01/`)
 
-O teste completo passou em **25 de 25** cenários. A contraprova pegou **7 de 7** regras.
+O teste completo passou em **26 de 26** cenários. O adaptador da prévia passou em **8 de 8**. A contraprova pegou **14 de 14** regras.
 
 | Teste | Cenário |
 |---|---|
-| F-01 | Caminho completo pelas 7 etapas. O diff tem só 2 linhas no `.bt-consultar`. Antes: `rgb(156, 163, 175)`, 40px. Depois: `rgb(29, 78, 216)`, 48px. O contraste do texto é 6,7:1. A prévia tem os sha256 conferidos. A decisão leva à demanda encerrada |
+| F-01 | Caminho completo pelas 7 etapas. O diff tem só 2 linhas no `.bt-consultar`. Antes: `rgb(107, 114, 128)`, 40px. Depois: `rgb(29, 78, 216)`, 48px. O contraste do texto é 6,7:1. A prévia tem os sha256 conferidos. A decisão leva à demanda encerrada |
 | F-02 | Pedido repetido, pela mesma chave ou pelo mesmo texto, gera 1 pedido e 1 ordem |
 | F-03 | Pedido ambíguo: a Joana pergunta e nada é distribuído. Com a resposta, o fluxo segue |
 | F-04 | Joana indisponível 2 vezes: o pedido fica guardado e é interpretado depois |
@@ -84,3 +87,43 @@ Tempo **no laboratório** (simulado, não é medida da operação real): cerca d
 4. **Auditor real (D3).** Pode reaproveitar as conferências A-1..A-5 como roteiro.
 5. **Prévia do Solutions.** Tem de gerar o manifesto (sha256) que a decisão cita.
 6. **Decisão na PTS real.** Linha `pts_hml.decisoes` do Renato (FS-9). O vínculo com a prévia (sha256) é uma proposta do D8: o FS-9 atual não tem esse campo.
+
+## Adaptador da prévia do Maestro (ALTERACAO-MAESTRO/1)
+
+Ordem da Joana de 22/12: implementar o adaptador de leitura da prévia do Maestro conforme a entrega do D7 `83f6ccd` (`alteracoes-maestro/CONTRATO-DADOS.md`), a partir deste piloto.
+
+A tela "Alterações do Maestro" do D7 roda **sem alteração**. `adaptador-previa/alheios-d7.mjs` lê os arquivos do commit, confere cada blob e os grava em `.alheios-d7/<commit>/` (fora do git). A página `integracao-d8.html` carrega os scripts do D7 na mesma ordem e injeta o adaptador.
+
+| Arquivo | Papel |
+|---|---|
+| `adaptador-previa/adaptador-maestro.mjs` | Monta a leitura ALTERACAO-MAESTRO/1 a partir do estado do Maestro (D1, hash conferido), da central, do git e dos pareceres. Refaz cada tela a partir do commit e compara com a cópia guardada. `conferirNoServidor()` refaz as telas de uma leitura recebida |
+| `adaptador-previa/vinculo-previa.js` | Formato `VINCULO-PREVIA-D8/1` e `conferir()`, usado no navegador e no servidor |
+| `adaptador-previa/adaptador-navegador.js` | `window.MAESTRO_ADAPTADOR = { ler }`, **sem `enviar`**: a tela fica "Somente leitura" |
+| `adaptador-previa/servidor-lab.mjs` | Servidor do laboratório (127.0.0.1). Só GET; não existe rota de decisão |
+| `adaptador-previa/demo-previa.mjs` | Demonstração do fluxo integrado |
+
+### Mapeamento para o contrato
+- `demanda` = demanda do Maestro; `ciclo.situacao` segue o MAESTRO-CICLO/2 (pendente, em_execucao, entregue_aguardando_auditoria, em_auditoria, aprovada_pelo_auditor, aguardando_renato, encerrada).
+- `anterior` = tela do commit base; `propostas[]` = uma por entrega das ordens de execução da demanda (a última é a vigente). O `html` é o `index.html` do commit com o `estilo.css` embutido, sem script; largura 1280.
+- `pedido[]` = propriedades interpretadas pela Joana no seletor `#btConsultar`.
+- `parecer` = cabeçalho PARECER do arquivo do auditor; `decisao` = decisão registrada (no laboratório, a porta simulada).
+- `historico[]` = eventos do fluxo, com a origem marcada (simulado ou Maestro D1).
+
+### Vínculo (`leitura.vinculo`)
+Demanda, tarefa, pedido, ordem de execução, ramo, commit, base, auditoria (ordem, resultado, commit, auditor, rodada, arquivo e sha256 do parecer), versões (contrato, tela D7, Maestro D1, adaptador, nº da proposta) e integridade (sha256 de cada tela, manifesto da prévia do D8 e um **selo** sobre a leitura inteira).
+
+### Recusas testadas
+| Caso | Quem barra |
+|---|---|
+| Cópia guardada da prévia alterada | Adaptador (refaz a tela do commit) |
+| Tela, sha256, parecer ou histórico alterados no caminho | Navegador (`conferir`: sha256, vínculo, selo) |
+| Leitura forjada por inteiro (selo refeito) | Só o servidor (`conferirNoServidor`); o navegador não tem como saber |
+| Resposta de outra demanda; vínculo de outra demanda | Navegador |
+| Entrega de outra demanda dentro do estado do Maestro | Adaptador (a entrega não vem de uma ordem da demanda) |
+| Estado do Maestro adulterado; demanda inexistente | Adaptador |
+
+### Limites e o que falta (lista "Falta definir" do D7)
+- **Origem do html**: resolvida no laboratório (o adaptador gera a tela a partir do commit). No real, depende de onde a prévia será guardada (D8 com D1).
+- **Rota autenticada para `enviar()` e registro na PTS**: não implementada de propósito (somente leitura). Quando existir, ela precisa chamar `conferirNoServidor()` antes de aceitar uma decisão (D8 com D4).
+- **Autorização de publicação na PTS**: D4, com decisão do Renato.
+- O selo não é assinatura: ele detecta alteração acidental ou parcial no caminho, não uma falsificação completa. Quem garante é o servidor.

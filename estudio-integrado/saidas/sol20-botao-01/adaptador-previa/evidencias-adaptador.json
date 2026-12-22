@@ -1,0 +1,103 @@
+{
+ "P-01": {
+  "mudancas": "CordefundoBotãoConsultar#6B7280#1D4ED8PedidaContrastecomotexto:4,8→6,7AlturaBotãoConsultar40px48pxPedida",
+  "efeito": "14 elementos mudaram de lugar. 19 elementos medidos, nenhuma alteração não pedida.",
+  "botao": {
+   "antes": {
+    "altura": "40px",
+    "fundo": "rgb(107, 114, 128)",
+    "texto": "Consultar"
+   },
+   "depois": {
+    "altura": "48px",
+    "fundo": "rgb(29, 78, 216)",
+    "texto": "Consultar"
+   }
+  },
+  "campo_adjacente": {
+   "antes": {
+    "altura": "40px",
+    "fundo": "rgb(255, 255, 255)",
+    "texto": ""
+   },
+   "depois": {
+    "altura": "40px",
+    "fundo": "rgb(255, 255, 255)",
+    "texto": ""
+   }
+  }
+ },
+ "P-02": {
+  "vinculo": {
+   "formato": "VINCULO-PREVIA-D8/1",
+   "demanda": "DM-PED-20261222-9EF926B2",
+   "tarefa": "TSK-20261222-1D24DD",
+   "pedido": "PED-20261222-9EF926B2",
+   "ordem_execucao": "ORD-20261222-F4BA0D79",
+   "ramo": "entrega/ord-20261222-f4ba0d79",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+   "base": "852fcc5f33a65b697a78da1a9e7283719e1fa54b",
+   "auditoria": {
+    "ordem": "ORD-20261222-456FCFFF",
+    "resultado": "APROVADO",
+    "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+    "auditor": "D3",
+    "rodada": 1,
+    "parecer": "laboratorio/pareceres@eae98893ec087e7932be49eea6a94316dfbfec8d/pareceres/ORD-20261222-456FCFFF.md",
+    "parecer_sha256": "ce3de6d40d88b485f0309039f17c0d02b110824c06e5c045d1df83ca2e9d3b97"
+   },
+   "versao": {
+    "contrato": "ALTERACAO-MAESTRO/1",
+    "tela_d7": "83f6ccd",
+    "maestro_d1": "040253f",
+    "adaptador": "D8-ADAPTADOR-PREVIA/1",
+    "proposta": 1
+   },
+   "integridade": {
+    "anterior_sha256": "82e930e6cb1085b2066321d27e44afbb069d6110ba18eaf1afc778aa7d2ce6a6",
+    "proposta_sha256": "9ec6d0c0986d71c021789fc46e85bd08d4d7fc0ccfc9eed380f62783b829e9ea",
+    "propostas": [
+     "9ec6d0c0986d71c021789fc46e85bd08d4d7fc0ccfc9eed380f62783b829e9ea"
+    ],
+    "previa_d8_manifesto": "495d7b96ce1363114950b564b0b732dcb6d836fdebdb83803fe1d8d4efac77c7",
+    "selo": "fa84798e6cf71120a6e0beb6a9181504d6b9af920baa3ff4ff1b2a6f61c69dbd"
+   },
+   "laboratorio": true,
+   "simulado": [
+    "joana",
+    "central",
+    "desenvolvedor",
+    "auditor",
+    "previa",
+    "decisao"
+   ]
+  },
+  "parecer": {
+   "resultado": "APROVADO",
+   "ordem": "ORD-20261222-456FCFFF",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+   "em": "2026-12-22T12:07:39.213Z"
+  },
+  "ciclo": {
+   "situacao": "aguardando_renato"
+  }
+ },
+ "P-03": "Leitura recusada: prévia alterada: a tela guardada da proposta 1 (bb562e8) não é a do commit (sha256 ecc94107cdba × 9ec6d0c0986d).",
+ "P-04": {
+  "tela": "Leitura recusada: prévia alterada: o conteúdo de uma tela não confere com o sha256.",
+  "tela_e_sha": "Leitura recusada: prévia alterada: sha256 das telas diferente do vínculo.",
+  "tela_sha_e_vinculo": "Leitura recusada: prévia alterada: o selo da leitura não confere.",
+  "parecer_outra_ordem": "Leitura recusada: parecer sem vínculo com a auditoria registrada.",
+  "texto_do_historico": "Leitura recusada: prévia alterada: o selo da leitura não confere."
+ },
+ "P-05": {
+  "resposta_trocada": "Leitura recusada: a prévia pertence a outra demanda (DM-PED-20261222-16404E8E), não a DM-PED-20261222-9EF926B2.",
+  "vinculo_trocado": "Leitura recusada: vínculo de outra demanda (DM-PED-20261222-16404E8E).",
+  "inexistente": "Leitura recusada: demanda DM-INEXISTENTE-01 não existe no Maestro.",
+  "commit_de_outra": "Leitura recusada: a proposta 1 (0343a09) não vem de uma ordem da demanda DM-PED-20261222-9EF926B2."
+ },
+ "P-06": {
+  "em_auditoria": "Somente leitura: o registro de decisões ainda não está ligado.",
+  "encerrada": "AuditoriaFavorávelSua aprovaçãoAprovadaAutorização para publicarPendentePublicaçãoBloqueada"
+ }
+}

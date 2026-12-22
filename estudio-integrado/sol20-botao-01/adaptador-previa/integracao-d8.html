@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alterações do Maestro · integração (laboratório D8)</title>
+<link rel="stylesheet" href="/alteracoes-maestro/alteracoes.css">
+</head>
+<body>
+<!-- Página do D8 para o LABORATÓRIO: carrega os arquivos do D7 (@83f6ccd) como estão, na mesma ordem da integracao.html do D7,
+     com o adaptador de LEITURA do D8 antes da fonte real. Nada da simulação do D7 é carregado. Sem enviar(): somente leitura. -->
+<script src="/alteracoes-maestro/alteracoes-core.js"></script>
+<script src="/alteracoes-maestro/alteracoes-medida.js"></script>
+<script src="/alteracoes-maestro/alteracoes-tela.js"></script>
+<script src="/d8/vinculo-previa.js"></script>
+<script src="/d8/adaptador-navegador.js"></script>
+<script src="/alteracoes-maestro/fonte-maestro.js"></script>
+<script>AlteracoesTela.iniciar(FonteMaestro(window.MAESTRO_ADAPTADOR || null));</script>
+</body>
+</html>

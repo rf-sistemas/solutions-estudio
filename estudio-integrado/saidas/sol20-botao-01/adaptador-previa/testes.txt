@@ -1,0 +1,16 @@
+✔ P-01 piloto oficial na tela do D7: só cor (#6B7280 → #1D4ED8) e altura (40 → 48 px) do botão; campo ao lado com 40 px; texto preservado; somente leitura (3922.694394ms)
+✔ P-02 vínculo completo e conferível: demanda, tarefa, pedido, ordem, ramo, commit, auditoria (parecer e sha256), versões e integridade (3040.233297ms)
+✔ P-03 prévia ALTERADA no armazenamento: o adaptador refaz a tela do commit, vê a diferença e recusa; a tela do D7 mostra a recusa (3256.945009ms)
+✔ P-04 leitura alterada no caminho: tela, sha256, vínculo, parecer ou selo mexidos → recusa; a forjada por inteiro passa no navegador mas o servidor recusa (5369.496439ms)
+✔ P-05 prévia de OUTRA demanda: resposta trocada, vínculo trocado, commit de outra demanda no estado do Maestro, estado adulterado e demanda inexistente → recusa (7209.538582ms)
+✔ P-06 a tela acompanha o ciclo: em auditoria (sem decisão possível) → correção (Proposta 2) → aprovada pela auditoria → decisão de laboratório → encerrada (8192.156952ms)
+✔ P-07 antes de haver proposta (ninguém disponível): a tela mostra a situação do Maestro, sem recusa e sem comparar nada (565.396819ms)
+✔ P-08 somente leitura: o adaptador não tem enviar(), o servidor não aceita POST e nenhuma decisão é registrada pela tela (3388.598427ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35099.623345

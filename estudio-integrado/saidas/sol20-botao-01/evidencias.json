@@ -20,7 +20,7 @@
    }
   ],
   "diff": [
-   "-  background-color: #9ca3af;",
+   "-  background-color: #6b7280;",
    "+  background-color: #1d4ed8;",
    "-  height: 40px;",
    "+  height: 48px;"
@@ -30,7 +30,7 @@
     {
      "id": "A-1",
      "ok": true,
-     "txt": "commit e637718 é a ponta de entrega/ord-20261222-f4ba0d79"
+     "txt": "commit bb562e8 é a ponta de entrega/ord-20261222-f4ba0d79"
     },
     {
      "id": "A-2",
@@ -45,7 +45,17 @@
     {
      "id": "A-3",
      "ok": true,
+     "txt": "#btConsultar background-color mudou de fato (rgb(107, 114, 128) → rgb(29, 78, 216))"
+    },
+    {
+     "id": "A-3",
+     "ok": true,
      "txt": "#btConsultar height: 48px (pedido 48px)"
+    },
+    {
+     "id": "A-3",
+     "ok": true,
+     "txt": "#btConsultar height mudou de fato (40px → 48px)"
     },
     {
      "id": "A-4",
@@ -85,7 +95,7 @@
    ],
    "medidas": {
     "antes": {
-     "background-color": "rgb(156, 163, 175)",
+     "background-color": "rgb(107, 114, 128)",
      "color": "rgb(255, 255, 255)",
      "height": "40px",
      "width": "99.9219px",
@@ -132,10 +142,10 @@
    }
   },
   "previa": {
-   "manifesto_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "manifesto_sha256": "495d7b96ce1363114950b564b0b732dcb6d836fdebdb83803fe1d8d4efac77c7",
    "medidas": {
     "antes": {
-     "cor": "rgb(156, 163, 175)",
+     "cor": "rgb(107, 114, 128)",
      "altura": "40px"
     },
     "depois": {
@@ -147,19 +157,19 @@
   "decisao": {
    "demanda": "DM-PED-20261222-9EF926B2",
    "referencia": "ORD-20261222-456FCFFF",
-   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
    "resultado": "aprovar",
    "por": "renato",
-   "em": "2026-12-22T02:29:13.434Z",
-   "previa_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "em": "2026-12-22T12:02:46.870Z",
+   "previa_sha256": "495d7b96ce1363114950b564b0b732dcb6d836fdebdb83803fe1d8d4efac77c7",
    "prova": {
     "tipo": "pts_decisao",
     "id": 9001
    }
   },
   "tempos_ms": {
-   "ate_a_previa": 3306,
-   "da_decisao_ao_encerramento": 40
+   "ate_a_previa": 3110,
+   "da_decisao_ao_encerramento": 36
   },
   "diario": [
    "1 [etapa 1] [orquestrador] pedido: renato.couto solicitou (PED-20261222-9EF926B2): Joana, alterar o botão Consultar de cinza para azul #1D4ED8 e aumentar sua altura de 40 para 48 px.",
@@ -171,14 +181,14 @@
    "7 [etapa 3] [componente_real_laboratorio] informativo: D4: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
    "8 [etapa 3] [componente_real_laboratorio] informativo: D6: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
    "9 [etapa 3] [simulado] ordem: ordem emitida: ORD-20261222-F4BA0D79 para D7 — Botão Consultar: cor #1D4ED8 e altura 40→48 px",
-   "10 [etapa 4] [simulado] entrega: desenvolvedor-7 entregou e637718 em entrega/ord-20261222-f4ba0d79",
+   "10 [etapa 4] [simulado] entrega: desenvolvedor-7 entregou bb562e8 em entrega/ord-20261222-f4ba0d79",
    "11 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 entregue; DM-PED-20261222-9EF926B2-AUD1 pendente",
    "12 [etapa 5] [simulado] ordem: ordem emitida: ORD-20261222-456FCFFF para D3 — Auditoria 1 de Botão Consultar: cor #1D4ED8 e altura 40→48 px",
    "13 [etapa 5] [simulado] parecer: parecer APROVADO em ORD-20261222-456FCFFF",
    "14 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 aprovada_pelo_auditor; DM-PED-20261222-9EF926B2-AUD1 concluida",
-   "15 [etapa 6] [simulado] previa: prévia de DM-PED-20261222-9EF926B2 pronta: rgb(156, 163, 175) 40px → rgb(29, 78, 216) 48px (manifesto d6ef607052c0)",
-   "16 [etapa 6] [orquestrador] aviso: aviso a renato: Pronto para a sua decisão: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Prévia do commit e637718 aprovado pelo auditor (ORD-20261222-456FCFFF).",
-   "17 [etapa 7] [simulado] decisao: Renato decidiu aprovar pela prévia d6ef607052c0 (ordem ORD-20261222-456FCFFF, commit e637718, PTS 9001)",
+   "15 [etapa 6] [simulado] previa: prévia de DM-PED-20261222-9EF926B2 pronta: rgb(107, 114, 128) 40px → rgb(29, 78, 216) 48px (manifesto 495d7b96ce13)",
+   "16 [etapa 6] [orquestrador] aviso: aviso a renato: Pronto para a sua decisão: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Prévia do commit bb562e8 aprovado pelo auditor (ORD-20261222-456FCFFF).",
+   "17 [etapa 7] [simulado] decisao: Renato decidiu aprovar pela prévia 495d7b96ce13 (ordem ORD-20261222-456FCFFF, commit bb562e8, PTS 9001)",
    "18 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 encerrada; DM-PED-20261222-9EF926B2-AUD1 concluida",
    "19 [etapa 7] [componente_real_laboratorio] encerrado: DM-PED-20261222-9EF926B2 encerrada: aprovada pelo auditor e pelo Renato",
    "20 [etapa 7] [orquestrador] aviso: aviso a renato: Concluído: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Nada foi publicado: o merge e a publicação continuam com o Renato."
@@ -313,7 +323,7 @@
    "decisão recusada (DM-PED-20261222-9EF926B2): a decisão cita outra prévia (sha256 diferente da apresentada)",
    "decisão recusada (DM-PED-20261222-9EF926B2): só o Renato decide (veio de joana)"
   ],
-  "forjada_outro_commit": "decisão do Renato não corresponde à aprovação (ORD-20261222-9B3AFE28 @ f9f744d)",
+  "forjada_outro_commit": "decisão do Renato não corresponde à aprovação (ORD-20261222-9B3AFE28 @ 928058c)",
   "aprovacao": "ORD-20261222-9B3AFE28"
  },
  "F-14": {
@@ -356,67 +366,67 @@
  "F-15": {
   "solicitar": [
    {
-    "pid": 11733,
+    "pid": 28957,
+    "ocupado": false,
+    "passos": null,
+    "novo": false,
+    "pedido": "PED-20261222-9EF926B2"
+   },
+   {
+    "pid": 28958,
+    "ocupado": false,
+    "passos": null,
+    "novo": false,
+    "pedido": "PED-20261222-9EF926B2"
+   },
+   {
+    "pid": 28964,
     "ocupado": false,
     "passos": null,
     "novo": true,
-    "pedido": "PED-20261222-9EF926B2"
-   },
-   {
-    "pid": 11734,
-    "ocupado": false,
-    "passos": null,
-    "novo": false,
-    "pedido": "PED-20261222-9EF926B2"
-   },
-   {
-    "pid": 11740,
-    "ocupado": false,
-    "passos": null,
-    "novo": false,
     "pedido": "PED-20261222-9EF926B2"
    }
   ],
   "ciclo_sem_espera": [
    {
-    "pid": 11942,
-    "ocupado": true,
-    "passos": null,
-    "novo": null,
-    "pedido": null
-   },
-   {
-    "pid": 11943,
-    "ocupado": true,
-    "passos": null,
-    "novo": null,
-    "pedido": null
-   },
-   {
-    "pid": 11949,
+    "pid": 29167,
     "ocupado": false,
     "passos": 3,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 29168,
+    "ocupado": true,
+    "passos": null,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 29174,
+    "ocupado": true,
+    "passos": null,
     "novo": null,
     "pedido": null
    }
   ],
   "ciclo_com_espera": [
    {
-    "pid": 12371,
+    "pid": 29598,
     "ocupado": false,
     "passos": 0,
     "novo": null,
     "pedido": null
    },
    {
-    "pid": 12372,
+    "pid": 29599,
     "ocupado": false,
     "passos": 0,
     "novo": null,
     "pedido": null
    },
    {
-    "pid": 12378,
+    "pid": 29605,
     "ocupado": false,
     "passos": 0,
     "novo": null,

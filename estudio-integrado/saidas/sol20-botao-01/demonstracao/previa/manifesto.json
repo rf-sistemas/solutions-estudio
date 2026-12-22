@@ -2,13 +2,13 @@
  "versao": "SOL20-PREVIA/1",
  "demanda": "DM-PED-20261222-9EF926B2",
  "ordem_aprovada": "ORD-20261222-456FCFFF",
- "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
- "base": "50513f9c7fdd91951e3e4ef2872ac71619df242b",
+ "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+ "base": "852fcc5f33a65b697a78da1a9e7283719e1fa54b",
  "auditor": "desenvolvedor-3",
  "especificacao": "Botão Consultar: cor #1D4ED8 e altura 40→48 px",
  "medidas": {
   "antes": {
-   "cor": "rgb(156, 163, 175)",
+   "cor": "rgb(107, 114, 128)",
    "altura": "40px"
   },
   "depois": {
@@ -17,9 +17,9 @@
   }
  },
  "arquivos": {
-  "antes.png": "ac97ae628e15ed00fb5424e88db40f47b20222a033cb274872b2e5a086f83c26",
+  "antes.png": "8986fbf6b4207fa6ab01c0b7c44c3ecd65586e65993cfe9783f3a2a581a6a33e",
   "depois.png": "286de650d0138714d11ded373b4d476dc8b88927ae2f47f287bcb3efae9c48a6",
-  "botao-antes.png": "1b58273ad1ee4aaec208fd9687e128875bf2126f1fb48ad972535283144de89e",
+  "botao-antes.png": "3f85583e65173a9c5f54ab807e39742a5f8e9b08503e21aec2fbfe98709ec16b",
   "botao-depois.png": "76b3d091d3fac4866d600967c299cc47bd1952e8ce7def86428fea2f1fa56d68"
  },
  "simulado": true

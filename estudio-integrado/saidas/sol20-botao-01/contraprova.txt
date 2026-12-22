@@ -5,4 +5,11 @@ PEGOU  auditor sem comparar os outros elementos (A-4) (F-08)
 PEGOU  auditor sem conferir a cor computada (A-3) (F-07)
 PEGOU  APROVO escrito sem a explicação de onde decidir (F-12)
 PEGOU  falha transitória do dev sem limite de tentativas (F-06)
-contraprova: 7 de 7 regras pegas
+PEGOU  Joana lê a cor ANTIGA do pedido de/para (F-20)
+PEGOU  adaptador sem comparar a tela guardada com o commit (P-03)
+PEGOU  vínculo sem conferir o conteúdo das telas (P-04)
+PEGOU  vínculo sem conferir o selo (P-04)
+PEGOU  servidor sem refazer a tela do commit (P-04)
+PEGOU  navegador sem conferir a demanda da prévia (P-05)
+PEGOU  adaptador aceita entrega de ordem de outra demanda (P-05)
+contraprova: 14 de 14 regras pegas
