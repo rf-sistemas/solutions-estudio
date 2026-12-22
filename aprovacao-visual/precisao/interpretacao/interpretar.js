@@ -36,7 +36,7 @@
       for (let j = i + 1; j < filas.length; j++) { const u = filas[q.at(-1)], f = filas[j], d = f.y - u.y; if (d > 6.5 * alt || (passo && d > 1.45 * passo)) break; const base = q.flatMap((k) => filas[k].bs), bate = combina(f, base); if (passo && Math.abs(d - passo) > 0.28 * passo) continue; if (bate < 2 || bate < 0.55 * f.bs.length) { if (passo) break; else continue; } if (!passo && f.bs.length < 2) continue; q.push(j); passo = med(q.slice(1).map((k, n) => filas[k].y - filas[q[n]].y)); }
       if (q.length < 3) continue; q.forEach((k) => usadas.add(k)); const fs = q.map((k) => filas[k]), p = passo;
       // fila de título logo acima, no mesmo passo e alinhada, com menos textos
-      const ac = filas.findIndex((f) => Math.abs(fs[0].y - f.y - p) < 0.3 * p); if (ac >= 0 && !usadas.has(ac) && filas[ac].bs.length >= 2 && combina(filas[ac], fs.flatMap((f) => f.bs)) >= Math.max(2, 0.7 * filas[ac].bs.length)) { fs.unshift(filas[ac]); usadas.add(ac); }
+      const ac = filas.findIndex((f) => Math.abs(fs[0].y - f.y - p) < 0.3 * p); if (ac >= 0 && !usadas.has(ac) && filas[ac].bs.length >= 2 && med(filas[ac].bs.map((b) => b.y1 - b.y0)) < 1.35 * med(fs.flatMap((f) => f.bs.map((b) => b.y1 - b.y0))) && combina(filas[ac], fs.flatMap((f) => f.bs)) >= Math.max(2, 0.7 * filas[ac].bs.length)) { fs.unshift(filas[ac]); usadas.add(ac); }
       let a = Math.min(...fs.flatMap((f) => f.bs.map((b) => b.x0))), b = Math.max(...fs.flatMap((f) => f.bs.map((k) => k.x1))); const rs = riscos.filter((r) => r.x0 < a + 3 * alt && r.x1 > b - 3 * alt && r.y > fs[0].y - 1.2 * p && r.y < fs.at(-1).y + 1.2 * p);
       const lim = [fs[0].y - p / 2, ...fs.slice(1).map((f, k) => (f.y + fs[k].y) / 2), fs.at(-1).y + p / 2].map((y) => { const r = rs.filter((k) => Math.abs(k.y - y) < 0.3 * p).sort((m, n) => Math.abs(m.y - y) - Math.abs(n.y - y))[0]; return r ? r.y : y; });
       if (rs.length >= 2) { a = Math.min(a, med(rs.map((r) => r.x0))); b = Math.max(b, med(rs.map((r) => r.x1))); } else { a -= 0.8 * alt; b += 0.8 * alt; }
@@ -64,7 +64,8 @@
 
   function preparar(img, op = {}) {
     const g = G.endireitar(img, op), z = g.tipo === "reta" && op.ampliar !== 1 ? ampliacao(img) : 1; let R = g.imagem, H = g.H; if (z > 1) { R = G.retificar(R, [1, 0, 0, 0, 1, 0, 0, 0, 1], R.width, R.height, z); H = G.mul(H, [1 / z, 0, 0, 0, 1 / z, 0, 0, 0, 1]); }
-    const W = R.width, HH = R.height, foto = g.tipo !== "reta", ruidosa = foto && G.manchas(G.luz(R), W, HH).ruido > 1.5, clara = ruidosa ? equilibrar(alisar(alisar(R))) : foto ? equilibrar(R) : R, pr = L.lerPrint(clara, { foto }), limpa = pr.marcas.length ? semMarcas(R, pr.ignorar, pr.marcas.filter((m) => m.tipo === "destacador")) : R, Lz = G.luz(limpa), mt = G.manchas(Lz, W, HH), alt = mt.altura, S = G.suave(Lz, W, HH), riscos = linhasRetas(Lz, W, HH);
+    const W = R.width, HH = R.height, foto = g.tipo !== "reta", ruidosa = foto && G.manchas(G.luz(R), W, HH).ruido > 1.5, clara = ruidosa ? equilibrar(alisar(alisar(R))) : foto ? equilibrar(R) : R, pr = L.lerPrint(clara, { foto }), limpa = pr.marcas.length ? semMarcas(R, pr.ignorar, pr.marcas.filter((m) => m.tipo === "destacador")) : R, Lz = G.luz(limpa), mt = G.manchas(Lz, W, HH), alt = mt.altura, S = G.suave(Lz, W, HH), faixas = pr.marcas.filter((m) => m.tipo === "destacador").map((m) => m.caixa), riscos = linhasRetas(Lz, W, HH).filter((r) => !faixas.some((f) => Math.min(Math.abs(r.y - f.y0), Math.abs(r.y - f.y1)) < 5 && Math.min(r.x1, f.x1) - Math.max(r.x0, f.x0) > 0.5 * (r.x1 - r.x0)));   // a beira do destacador não é divisa da tabela
+   
     const textos = mt.blocos.map((b, i) => ({ id: "X" + i, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 })), cheias = pr.solidos.filter((c) => c.y1 - c.y0 > 1.5 * alt && c.y1 - c.y0 < 5 * alt && c.x1 - c.x0 < 30 * alt), mold = molduras(S, W, HH, textos, alt, mt.ruido); textos.forEach((t, i) => { t.caixa = [...cheias, ...mt.caixas].find((c) => t.x0 > c.x0 && t.x1 < c.x1 && t.y0 > c.y0 && t.y1 < c.y1) || mold[i]; });
     // caixa com dois textos bem separados é uma fila de tabela pintada, não um campo
     for (const t of textos) if (t.caixa) { const d = textos.filter((x) => meio(x) > t.caixa.y0 && meio(x) < t.caixa.y1 && x.x0 >= t.caixa.x0 && x.x1 <= t.caixa.x1).sort((a, b) => a.x0 - b.x0); if (d.some((x, i) => i && x.x0 - d[i - 1].x1 > 2.5 * alt)) d.forEach((x) => { x.caixa = null; }); }
@@ -86,7 +87,7 @@
     for (const b of E.blocos) { const d = textos.filter((t) => dentroDe(t, b)); if (d.length < 2) soma(b); }                             // bloco com dois textos são dois elementos: cada texto fala por si
     for (const t of textos) if (!naTab(t) && !bl.some((b) => cob(b, t) > 0.6 * ar(t))) bl.push(cx4(t.x0 - 2, t.y0 - 2, t.x1 + 2, t.y1 + 2));
     const estrutura = { formato: "sol.estrutura-tela/2", largura: W, altura: HH, tabelas: tabs, blocos: bl.map((b, i) => ({ id: "B" + (i + 1), ...b })) };
-    return { original: { largura: img.width, altura: img.height }, geometria: { tipo: g.tipo, angulo: g.angulo, confiavel: g.confiavel, vertical: g.vertical || null, motivo: g.motivo }, H, I: G.inversa(H), foto, ampliacao: z, imagem: limpa, comMarcas: R, estrutura, textos, altura_letra: alt / z, print: pr.marcas, legivel: alt / z >= 5.5 };
+    return { original: { largura: img.width, altura: img.height }, geometria: { tipo: g.tipo, angulo: g.angulo, confiavel: g.confiavel, vertical: g.vertical || null, motivo: g.motivo }, H, I: G.inversa(H), foto, ampliacao: z, imagem: limpa, comMarcas: R, estrutura, textos, altura_letra: alt / z, print: pr.marcas, coberto: pr.marcas.length ? pr.ignorar : null, legivel: alt / z >= 5.5 };
   }
   const ampliacao = (img) => { const h = G.manchas(G.luz(img), img.width, img.height).altura; return h < 8.5 && img.width < 1700 ? 2 : 1; };
 
@@ -105,8 +106,11 @@
   const recuo = (c, k) => cx4(c.x0 + k, c.y0 + k, c.x1 - k, c.y1 - k);
   async function lerCelula(T, t, l, c, leitor) { // texto dentro da célula: junta as manchas dela, para não pegar a régua
     const alt = T.altura_letra * T.ampliacao, m = T.textos.filter((b) => meio(b) > l.y0 && meio(b) < l.y1 && (b.x0 + b.x1) / 2 > c.x0 && (b.x0 + b.x1) / 2 < c.x1); if (!m.length) return dentroDaCaixa(T, caixaDe(l, c), leitor);
-    const q = cx4(Math.min(...m.map((b) => b.x0)) - 0.35 * alt, Math.min(...m.map((b) => b.y0)) - 0.3 * alt, Math.max(...m.map((b) => b.x1)) + 0.35 * alt, Math.max(...m.map((b) => b.y1)) + 0.3 * alt); q.y0 = Math.max(q.y0, l.y0 + 1); q.y1 = Math.min(q.y1, l.y1 - 1); return leitor.ler(T.imagem, q);
+    const q = cx4(Math.min(...m.map((b) => b.x0)) - 0.35 * alt, Math.min(...m.map((b) => b.y0)) - 0.3 * alt, Math.max(...m.map((b) => b.x1)) + 0.35 * alt, Math.max(...m.map((b) => b.y1)) + 0.3 * alt); q.y0 = Math.max(q.y0, l.y0 + 1); q.y1 = Math.min(q.y1, l.y1 - 1); const v = await leitor.ler(T.imagem, q); return tapado(T, Math.max(c.x0, q.x0 - 0.4 * alt), q.x1, q.y0, q.y1) ? comDuvida(v) : v;
   }
+  /** a marca passou por cima do texto? Aí o que sobrou não basta para afirmar */
+  function tapado(T, x0, x1, y0, y1, k = 0.7) { if (!T.coberto) return false; const W = T.imagem.width, h = y1 - y0; let q = 0; for (let x = Math.max(0, Math.round(x0)); x < Math.min(W, x1); x++) for (let y = Math.round(y0 + 0.2 * h); y < y1 - 0.2 * h; y++) if (T.coberto[y * W + x] === 1) { q++; break; } return q > k * T.altura_letra * T.ampliacao; }
+  const comDuvida = (v) => (v.certeza === "alta" ? { ...v, certeza: "media" } : v);
   /** nenhuma mancha de texto ali, mas a área não está lisa: lê a área inteira */
   async function dentroDaCaixa(T, c, leitor) { const h = c.y1 - c.y0; return vazioMesmo(T, c) ? { texto: null, certeza: "vazio", opcoes: [] } : leitor.ler(T.imagem, recuo(c, Math.min(0.16 * h, 8))); }
   /** a 1ª fila é cabeçalho? Quando a cor não diz, o texto diz: títulos sem número em cima de colunas com números */
@@ -125,7 +129,7 @@
   }
 
   /** só diz "vazio" quando não há nada desenhado ali dentro */
-  function vazioMesmo(T, c) { const I = T.imagem, k = 0.18 * (c.y1 - c.y0), h = new Uint32Array(64); let n = 0; for (let y = Math.max(0, Math.ceil(c.y0 + k)); y < Math.min(I.height, c.y1 - k); y++) for (let x = Math.max(0, Math.ceil(c.x0 + k)); x < Math.min(I.width, c.x1 - k); x++) { const i = (y * I.width + x) * 4; h[(I.data[i] * 77 + I.data[i + 1] * 150 + I.data[i + 2] * 29) >> 10]++; n++; } if (n < 20) return false; const q = (p) => { let a = 0, i = 0; while (i < 63 && (a += h[i]) < p * n) i++; return i * 4; }, m = q(0.5); return Math.max(m - q(0.004), q(0.996) - m) < 28; }
+  function vazioMesmo(T, c) { const I = T.imagem, k = 0.18 * (c.y1 - c.y0), h = new Uint32Array(64); let n = 0; for (let y = Math.max(0, Math.ceil(c.y0 + k)); y < Math.min(I.height, c.y1 - k); y++) for (let x = Math.max(0, Math.ceil(c.x0 + k)); x < Math.min(I.width, c.x1 - k); x++) { const i = (y * I.width + x) * 4; h[(I.data[i] * 77 + I.data[i + 1] * 150 + I.data[i + 2] * 29) >> 10]++; n++; } if (n < 20) return false; const q = (p) => { let a = 0, i = 0; while (i < 63 && (a += h[i]) < p * n) i++; return i * 4; }, m = q(0.5); return Math.max(m - q(0.004), q(0.996) - m) < 18; }
 
   /** a leitura completa. leitor: criado por TextosD6.criar (ou null: sem textos, só posição) */
   async function interpretar(T, { formas = [], anotacoes = [], respostas = [], usarPrint = false, descartadas = [], hash = null } = {}, leitor) {
@@ -144,7 +148,7 @@
     for (const c of l.conflitos) { for (const o of c.opcoes) if (o.caixa) o.cantos = cantos(T, o.caixa); if (c.ponto) c.ponto_original = G.aplicar(T.H, ...c.ponto).map((v) => +v.toFixed(1)); }
     l.abertos = l.conflitos.filter((c) => !c.resposta).length; l.pronto = l.abertos === 0; l.formato = "sol.leitura-marcacoes/2"; return l;
   }
-  async function lerBloco(T, b, leitor) { const alt = T.altura_letra * T.ampliacao, m = T.textos.filter((x) => x.x0 >= b.x0 - 3 && x.x1 <= b.x1 + 3 && meio(x) > b.y0 && meio(x) < b.y1); let valor = m.length ? await leitor.ler(T.imagem, cx4(Math.min(...m.map((x) => x.x0)) - 0.35 * alt, Math.min(...m.map((x) => x.y0)) - 0.3 * alt, Math.max(...m.map((x) => x.x1)) + 0.35 * alt, Math.max(...m.map((x) => x.y1)) + 0.3 * alt)) : null; if (!valor || valor.certeza !== "alta") { const v = await dentroDaCaixa(T, b, leitor); if (!valor || v.certeza === "alta") valor = v; } const rot = await rotuloDe(T, b, leitor), tem = valor.texto, campo = !!rot && (b.x1 - b.x0) > 9 * alt;
+  async function lerBloco(T, b, leitor) { const alt = T.altura_letra * T.ampliacao, m = T.textos.filter((x) => x.x0 >= b.x0 - 3 && x.x1 <= b.x1 + 3 && meio(x) > b.y0 && meio(x) < b.y1); let valor = m.length ? await leitor.ler(T.imagem, cx4(Math.min(...m.map((x) => x.x0)) - 0.35 * alt, Math.min(...m.map((x) => x.y0)) - 0.3 * alt, Math.max(...m.map((x) => x.x1)) + 0.35 * alt, Math.max(...m.map((x) => x.y1)) + 0.3 * alt)) : null; if (!valor || valor.certeza !== "alta") { const v = await dentroDaCaixa(T, b, leitor); if (!valor || v.certeza === "alta") valor = v; } if (m.length && tapado(T, b.x0 + 0.5 * alt, Math.max(...m.map((x) => x.x1)), Math.min(...m.map((x) => x.y0)), Math.max(...m.map((x) => x.y1)), 0.3)) valor = comDuvida(valor); const rot = await rotuloDe(T, b, leitor), tem = valor.texto, campo = !!rot && (b.x1 - b.x0) > 9 * alt;
     return { valor, rotulo: campo ? rot : null, nome: campo ? `campo “${rot.texto}”${tem ? `, com “${valor.texto}”` : ""}` : tem ? `“${valor.texto}”` : null }; }
   async function descrever(T, i, a, leitor, perg, l) {
     const conf = (oque, v, sub, caixa) => { // valor lido com dúvida: mostra o recorte e pergunta

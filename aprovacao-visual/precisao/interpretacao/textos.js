@@ -22,13 +22,19 @@
     return { pgm: o, largura: W, altura: H, escala: z, contraste: amp, altura_letra: th, tinta: { x0: x0 + a0, y0: y0 + b0, x1: x0 + a1 + 1, y1: y0 + b1 + 1 } };
   }
   // ---------- formatos em que um engano fica visível
-  const limpo = (t) => String(t || "").replace(/[\u2018\u2019\u201c\u201d"'`|_~]+/g, "").replace(/\s+/g, " ").replace(/^[\s.,;:\-—–]+|[\s;:\-—–]+$/g, "").trim(), junto = (t) => limpo(t).replace(/\s+/g, "").toLowerCase();
+  const limpo = (t) => String(t || "").replace(/[\u2018\u2019\u201c\u201d"'`|_~]+/g, "").replace(/\s+/g, " ").trim().replace(/^[[\]{}()lI]\s+(?=\p{Lu})|\s+[[\]{}()]$/gu, "").replace(/^[\s.,;:\-—–]+|[\s;:\-—–]+$/g, "").trim(), junto = (t) => limpo(t).replace(/\s+/g, "").toLowerCase();
   function formato(t) { // "ok" confirma · "ruim" contradiz · null não diz nada
-    const x = limpo(t); if (/[\p{L}\d]\$|\$\p{L}|\p{L}\d\p{L}|[\p{L}\d]!/u.test(x.replace(/^-?\(?R\$/, ""))) return "ruim";   // símbolo no meio de palavra if (!/\d/.test(x)) return null;
+    const x = limpo(t); if ((x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length || /[[\]{}<>\\]/.test(x)) return "ruim"; if (/[\p{L}\d]\$|\$\p{L}|\p{L}\d\p{L}|[\p{L}\d]!/u.test(x.replace(/^-?\(?R\$/, ""))) return "ruim";   // símbolo no meio de palavra if (!/\d/.test(x)) return null;
     if (/R\s*[\$S5]/i.test(x) || /,\d{2}$/.test(x)) return /^-?\(?(R\$ ?)?-?\d{1,3}(\.\d{3})*,\d{2}\)?$/.test(x) ? "ok" : "ruim";
     let m = x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})( \d{1,2}:\d{2})?$/); if (m) return +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && m[1].length === 2 && m[2].length === 2 && m[3].length !== 3 ? "ok" : "ruim";
     if (/^[\d.,/\-:() %+]+$/.test(x)) return /[.,/\-:]{2}|^[.,/]|[.,/\-]$/.test(x) || (/\/\d+\//.test(x) && !/^\d{2,3}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(x)) ? "ruim" : null;
     return null;
+  }
+  // palavras comuns em telas de sistema: quando a leitura fica a UMA letra de uma delas, é quase sempre engano ("Cancetar"), então pergunta
+  const PALAVRAS = new Set("abrir acao acessar adicionar agencia ajuda alterar analise anexar anexo aplicar aprovar aprovado aprovada aberto aberta arquivo ativo ativa atualizar atrasado avancar bairro baixar banco bloqueado boleto buscar cadastro cadastrar calcular cancelar cancelado cancelada cargo cartao categoria celular centro cidade cliente clientes codigo compra compras concluido concluida concluir confirmar conta contas continuar contrato copiar credito criar custo dados data debito departamento desconto descricao destino detalhes documento documentos dinheiro editar email emissao emitir empresa endereco entrada entrega entregue enviar enviado enviada estado estoque excluir exportar faturado faturar fechar ficha filial filtrar filtro financeiro finalizar forma fornecedor fornecedores frete funcionario gerar gravar grupo historico hora horario imprimir inativo incluir inicio inscricao item itens juros lancamento lancamentos limpar lista local marca mensal modelo motorista movimento multa municipio nome nota notas novo nova numero observacao observacoes origem ordem orcamento pagamento pagamentos pagar pago paga parcela parcelas pedido pedidos pendente pendentes periodo pesquisar placa prazo preco produto produtos proposta proximo quantidade receber recebido recebimento referencia relatorio remover responsavel restaurar resumo saida salario saldo salvar selecionar senha serie servico servicos setor situacao solicitar status subtotal tarefa telefone tipo titulo titulos total totais transferencia transferir transportadora unidade unitario usuario usuarios validade valor valores vencido vencida vencimento venda vendas vendedor veiculo visualizar voltar cnpj cpf cep".split(" "));
+  const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function estranha(t) { // devolve a palavra conhecida que está a uma letra de distância, se houver
+    for (const p of semAcento(t).split(/[^\p{L}]+/u)) { if (p.length < 4 || PALAVRAS.has(p)) continue; for (const q of PALAVRAS) { if (Math.abs(q.length - p.length) > 1 || q.length < 4) continue; let i = 0, a = p.length, b = q.length; while (i < a && i < b && p[i] === q[i]) i++; while (a > i && b > i && p[a - 1] === q[b - 1]) { a--; b--; } if (a - i <= 1 && b - i <= 1) return { lida: p, conhecida: q }; } } return null;
   }
   /** leituras: [{ texto, confianca }] na ordem de LEITURAS */
   function decidir(ls) {
@@ -37,6 +43,7 @@
     const o = [...g.values()].map((e) => ({ ...e, f: formato(e.t) })).sort((a, b) => (b.f === "ruim" ? 0 : 1) - (a.f === "ruim" ? 0 : 1) || b.q - a.q || b.c - a.c), a = o[0], num = /\d/.test(a.t);
     const alta = a.f !== "ruim" && a.q === ls.length && a.c >= (num ? 60 : 50), quase = a.f === "ok" && a.q >= 2 && a.c >= 70 && o.slice(1).every((e) => e.f === "ruim");
     const soLetras = !num && a.f !== "ruim" && a.q >= 2 && a.c >= 80 && o.slice(1).every((e) => e.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() === a.t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase());   // só o acento diverge
+    const e = estranha(a.t), plural = e && (e.lida === e.conhecida + "s" || e.conhecida === e.lida + "s" || /[aoe]$/.test(e.lida) && /[aoe]$/.test(e.conhecida) && e.lida.slice(0, -1) === e.conhecida.slice(0, -1)); if (e && !plural) { const cor = a.t.split(/(\s+)/).map((w) => (semAcento(w) === e.lida ? (w[0] === w[0].toUpperCase() ? e.conhecida[0].toUpperCase() + e.conhecida.slice(1) : e.conhecida) : w)).join(""); return { texto: a.t, certeza: "media", confianca: Math.round(a.c), opcoes: [...new Set([...o.map((k) => k.t), cor])].slice(0, 4) }; }
     return { texto: a.t, certeza: alta || quase || soLetras ? "alta" : a.c >= 30 || a.q > 1 ? "media" : "nenhuma", confianca: Math.round(a.c), opcoes: o.filter((e) => e.c >= 20 || e.q > 1).slice(0, 3).map((e) => e.t) };
   }
   function criar(motor) {
