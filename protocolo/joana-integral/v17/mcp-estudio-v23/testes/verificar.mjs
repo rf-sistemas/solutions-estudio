@@ -1,0 +1,23 @@
+import fs from "node:fs";
+const L=f=>JSON.parse(fs.readFileSync(f)); const V=m=>JSON.parse(L(`visao-${m}.json`).result.content[0].text);
+const res=[]; const t=(id,ok,det="")=>res.push(`${ok?"OK ":"FALHA"} ${id} ${det}`);
+const v22=L("../saidas/lista-v22-no-ar.json").result.tools, v23=L("lista-v23.json").result.tools;
+t("V23-01 44 ferramentas, mesmos nomes e ordem", v23.length===44 && v23.map(x=>x.name).join()===v22.map(x=>x.name).join(), v23.length);
+const dif=v23.filter((x,i)=>JSON.stringify(x)!==JSON.stringify(v22[i])).map(x=>x.name);
+t("V23-02 lista idêntica à v22 (nome, descrição, parâmetros, anotações)", dif.length===0, dif.join());
+const antigos=["servidor","hoje","projetos","pedidos_do_motor_em_andamento","demandas_por_situacao","achados_abertos_por_severidade","custo_ia_do_mes","propostas_esperando_o_renato","legenda_etapas_do_motor"];
+for(const m of ["joana","renato","falha","grande"]){const v=V(m); t(`V23-03 campos antigos preservados (${m})`, antigos.every(k=>k in v));}
+let j=V("joana").continuidade_joana; t("V23-04 joana: memória aprovada entregue", j.memoria.disponivel && j.memoria.entregues===2 && j.memoria.pendentes_de_aprovacao===3);
+t("V23-05 joana: painel atualizado entregue", j.painel.disponivel && j.painel.regras?.length===1 && !("status" in j.painel));
+const rj=L("rpc-joana.json").find(x=>x.rpc==="joana_memoria_mcp");
+t("V23-06 memória lida só com op ler e login_mcp do próprio login", rj?.corpo?.op==="ler" && rj.corpo.p.login_mcp==="00000000-0000-0000-0000-000000000a0a");
+t("V23-07 nenhuma operação de escrita chamada", L("rpc-joana.json").every(x=>x.rpc!=="joana_memoria_mcp"||x.corpo.op==="ler"));
+const r=V("renato").continuidade_joana;
+t("V23-08 login não-joana: memória NÃO entregue e banco nem consultado", r.memoria.disponivel===false && !L("rpc-renato.json").some(x=>x.rpc==="joana_memoria_mcp"));
+t("V23-09 login não-joana: painel igual ao da painel_solutions", r.painel.disponivel===true);
+const f=V("falha").continuidade_joana;
+t("V23-10 falha no banco não derruba a visao_geral", !L("visao-falha.json").result.isError && f.memoria.disponivel===false && f.painel.disponivel===false);
+const g=V("grande").continuidade_joana.memoria;
+t("V23-11 limite de itens/texto", g.ativos===300 && g.entregues<=200 && g.cortado===true, `${g.entregues}/${g.ativos}`);
+t("V23-12 tamanho da resposta grande", JSON.stringify(L("visao-grande.json")).length<70000, JSON.stringify(L("visao-grande.json")).length);
+console.log(res.join("\n")); process.exit(res.some(x=>x.startsWith("FALHA"))?1:0);

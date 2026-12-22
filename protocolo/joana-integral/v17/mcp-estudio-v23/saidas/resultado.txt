@@ -1,0 +1,15 @@
+OK  V23-01 44 ferramentas, mesmos nomes e ordem 44
+OK  V23-02 lista idêntica à v22 (nome, descrição, parâmetros, anotações) 
+OK  V23-03 campos antigos preservados (joana) 
+OK  V23-03 campos antigos preservados (renato) 
+OK  V23-03 campos antigos preservados (falha) 
+OK  V23-03 campos antigos preservados (grande) 
+OK  V23-04 joana: memória aprovada entregue 
+OK  V23-05 joana: painel atualizado entregue 
+OK  V23-06 memória lida só com op ler e login_mcp do próprio login 
+OK  V23-07 nenhuma operação de escrita chamada 
+OK  V23-08 login não-joana: memória NÃO entregue e banco nem consultado 
+OK  V23-09 login não-joana: painel igual ao da painel_solutions 
+OK  V23-10 falha no banco não derruba a visao_geral 
+OK  V23-11 limite de itens/texto 200/300
+OK  V23-12 tamanho da resposta grande 59956
