@@ -18,9 +18,11 @@ J=${J:-$RAIZ/protocolo/joana-integral}
 export TMPPG=${TMPPG:-/tmp/d1-consolidada} PORTA=${PORTA:-55851}
 D4_WT="$D4_WT" TMPPG="$TMPPG" PORTA="$PORTA" bash "$J/v15/bin/banco-d455.sh" >/dev/null
 # v1.6 (JOANA_V=v16): a porta do painel por cima do banco "ji"; a função da Joana passa a ser a da v1.6
-case "${JOANA_V:-v15}" in v16|v17) psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v16/joana_integral_v1_6_painel.sql" >/dev/null;; esac
+case "${JOANA_V:-v15}" in v16|v17|v18) psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v16/joana_integral_v1_6_painel.sql" >/dev/null;; esac
 # v1.7 (JOANA_V=v17): memória única e painel ampliado por cima da v1.6
-if [ "${JOANA_V:-v15}" = "v17" ]; then psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v17/joana_integral_v1_7_continuidade.sql" >/dev/null; fi
+case "${JOANA_V:-v15}" in v17|v18) psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v17/joana_integral_v1_7_continuidade.sql" >/dev/null;; esac
+# v1.8 (JOANA_V=v18): índice e busca de longo prazo por cima da v1.7
+if [ "${JOANA_V:-v15}" = "v18" ]; then psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v18/joana_integral_v1_8_busca.sql" >/dev/null; fi
 export JOANA_V=${JOANA_V:-v15}
 export D4_PSQL="psql -X -h $TMPPG -p $PORTA -U postgres" D4_DB=ji D4_WT D8_WT
 export JI_CONN="{\"host\":\"$TMPPG\",\"port\":$PORTA,\"user\":\"postgres\",\"database\":\"ji\"}"

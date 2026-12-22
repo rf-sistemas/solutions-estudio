@@ -1,0 +1,23 @@
+ok   B-01 só o serviço executa (anon/authenticated não); sem login nem projetos → 403; login inativo → 403
+ok   B-02 busca sem acento acha texto com acento (distribuicao → Distribuição)
+ok   B-03 regra vigente vem antes do histórico do mesmo assunto
+ok   B-04 origem identificada em cada resultado (fonte, ref, origem, data)
+ok   B-05 projetos: quem só pode mr não vê sol (vê mr e global); pedir sol → 403
+ok   B-06 por data: conversa de 2025 achada só no período certo
+ok   B-07 por pessoa: Vinicius (sem acento) acha o acompanhamento escrito Vinícius
+ok   B-08 registro da memória traz o histórico de decisões (aprovar → revogar) e não é vigente
+ok   B-09 registro da demanda traz o acompanhamento em ordem
+ok   B-10 registro de uma mensagem traz a conversa inteira (pedido + resposta)
+ok   B-11 linha do tempo em ordem de data (mais antigo primeiro)
+ok   B-12 memória inteira paginada: 309 ativos, página 4 de 100 traz os últimos 9
+ok   B-13 registro antigo (2024) além dos 200 primeiros: achado pelo assunto e pela pessoa
+ok   B-14 nada encontrado: suficiente=false e mensagem para não supor
+ok   B-15 recusada nunca volta como orientação; revogada aparece como histórico
+ok   B-16 regra revogada não vence a vigente; 'vigentes' filtra o histórico
+ok   B-17 incremental: item aprovado agora aparece na busca seguinte (só ele reindexado)
+ok   B-18 trecho mostra o pedaço certo do texto original (com acento)
+ok   B-19 fontes intactas e nenhum gatilho novo nas tabelas dos outros
+ok   B-20 50 mil mensagens: indexação inicial 3926 ms; busca depois em 521 ms (< 1500) com resultados
+ok   B-21 reindexar só pelo login MCP; projetos_permitidos não reindexa
+ok   B-22 volta: porta e índice somem; memória e decisões intactas; a v1.7 segue funcionando
+== 22 passaram, 0 falharam
