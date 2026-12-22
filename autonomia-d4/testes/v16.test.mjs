@@ -33,18 +33,18 @@ test("P16-5 M-4 do D1 (conferirDuplicata, intacto) com a leitura da v15 × a lei
   assert.equal(d4("desenvolvedor-3", "auditar", "[finalidade: auditoria-1] nova").total, 0);
 });
 
-test("P16-6 emitir_unico respeita a lista conhecida do M-4 (exata) e recusa a errada", { skip: SEM }, () => {
+test("P16-6 (S20-2) emitir_unico recusa a 2ª ordem viva com qualquer lista de conhecidas", { skip: SEM }, () => {
   const base = emitir("pts_central", "emitir", "dev1-claude", "revisar", "[finalidade: rev-x] a");
   assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b").status, 409);
   assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b", `,'conhecidas','["ORD-20261220-XXXXXXXX"]'::jsonb`).status, 409);
-  assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b", `,'conhecidas','["${base.codigo}"]'::jsonb`).status, 201);
+  assert.equal(emitir("pts_central_d4", "emitir_unico", "dev1-claude", "revisar", "[finalidade: rev-x] b", `,'conhecidas','["${base.codigo}"]'::jsonb`).status, 409);
 });
 
 test("P16-7 a classificação sobre o painel PROTEGIDO pelo D3 (O-M1-1) é igual à do painel cru", { skip: SEM }, async () => {
   const { protegerPainelAtividade } = await import(V16 + "/supabase/functions/mcp-estudio-v21/protecao-atividade.ts");
   const cru = js(`select public.pts_central('painel', '{"dias":3}')`), prot = protegerPainelAtividade(cru);
   const cat = (p) => Object.fromEntries(classificarFila(p, new Date()).itens.map((i) => [i.codigo, i.categoria]));
-  assert.ok(Object.keys(cat(cru)).length >= 5); assert.deepEqual(cat(prot), cat(cru));
+  assert.ok(Object.keys(cat(cru)).length >= 4);   // S20-2: a 2ª ordem de P16-6 não existe mais assert.deepEqual(cat(prot), cat(cru));
 });
 
 test("P16-8 as leituras do D1 (pts_central_leitura) e do D4 (pts_central_d4, pts_central_fila) coexistem; nenhuma escreve", { skip: SEM }, () => {

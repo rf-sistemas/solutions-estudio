@@ -12,7 +12,7 @@ const AGORA = new Date("2026-12-20T23:00:00Z"), T1 = "TSK-20261220-NOITE1", T2 =
 const sitAberta = (fim = "2026-12-21T07:00:00Z", escopo = [T1, T2]) => ({ aberta: { janela: "ORD-20261220-JANELA01", fim, escopo, agentes: { "dev1-claude": 8 } }, saldos: {} });
 const portasFalsas = (sit, extra = {}) => {
   const log = [], args = [];
-  return { log, args, situacao: async () => (typeof sit === "function" ? sit() : sit), historico: async (t) => ({ ordens: [], historico: { tarefa: t, completo: true, total: 0 } }),
+  return { log, args, situacao: async () => (typeof sit === "function" ? sit() : sit), historico: async (t) => ({ ordens: [], historico: { projeto: "sol", repositorios: ["rf-sistemas/solutions-estudio"], tarefa: t, completo: true, total: 0 } }),
     retomaveis: async () => [], emitir: async (o) => (log.push("emitir:" + o.tarefa), args.push(o), { status: 201 }), retomar: async () => ({}), vez: vezEmMemoria(() => AGORA.getTime()),
     interruptor: async () => true, ...extra };
 };

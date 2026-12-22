@@ -11,7 +11,7 @@ const h = (n) => new Date(AGORA.getTime() + n * 3600e3).toISOString();
 let id = 0;
 const o = (para, tipo, fin, estado, det = null, extra = {}) => ({ id: ++id, codigo: "ORD-" + id, para, tipo, tarefa: TSK, texto: `[finalidade: ${fin}] x`, estado,
   criada_em: h(-3 + id * 0.1), expira_em: h(5), atividade: det === null ? [] : [{ fase: "conclusao", detalhe: det, em: h(-1) }], ...extra });
-const comHistorico = (ordens, t = TSK, completo = true) => ({ ordens, canais: [], historico: { tarefa: t, completo, total: ordens.length } });
+const comHistorico = (ordens, t = TSK, completo = true) => ({ ordens, canais: [], historico: { projeto: "sol", repositorios: ["rf-sistemas/solutions-estudio"], tarefa: t, completo, total: ordens.length } });
 const passo = (ordens, opc) => proximoPasso(comHistorico(ordens), TSK, AGORA, { autoria: AUTORIA_OK, aceitarSemEd25519: true, ...opc });
 // uma rodada vinculada: D1 entrega o commit 'marca'; o D3 audita ESSA entrega e dá o veredito
 const d1 = (fin, marca, estado = "concluida") => o(D1, "executar", fin, estado, estado === "concluida" ? entrega(marca) : null);

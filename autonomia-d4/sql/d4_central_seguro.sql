@@ -21,7 +21,22 @@
 -- Volta (H-4 + G-3): sql/d4_volta.sql — derruba antes o gatilho opcional d4_ordem_unica (se aplicado) e depois as QUATRO funções:
 --   drop function public.pts_central_d4(text, jsonb); drop function public.pts_central_fila(jsonb);
 --   drop function pts_hml.d4_fila_classificada(timestamptz); drop function pts_hml.d4_finalidade(text, text);
+--   drop function pts_hml.d4_repos_do_projeto(text);   (S20-1)
+-- Correções do parecer D3 98d7424 (S20):
+--   S20-1 historico_tarefa devolve também o projeto da tarefa e os repositórios de entrega dele (pts_hml.d4_repos_do_projeto);
+--   S20-2 emitir_unico não aceita mais a exceção de conhecidas: uma chave tem no máximo uma ordem viva (substitui o M-4 e o G-5 acima).
+--   Volta só destas correções, para a versão anterior deste arquivo: sql/d4_s20_volta.sql
 begin;
+
+-- S20-1: fonte ÚNICA de projeto → repositórios de entrega. Projeto fora da lista = nenhum repositório = nada segue (inclui os de cliente).
+-- Mudar a lista é mudar este arquivo, com revisão. 'teste' é o projeto interno de laboratório.
+create or replace function pts_hml.d4_repos_do_projeto(p_projeto text) returns text[] language sql immutable as $$
+  select case p_projeto
+    when 'sol' then array['rf-sistemas/solutions-estudio']
+    when 'iap' then array['rf-sistemas/ia-propria-solutions']
+    when 'teste' then array['rf-sistemas/solutions-estudio', 'rf-sistemas/solutions-tests']
+    else array[]::text[] end $$;
+revoke all on function pts_hml.d4_repos_do_projeto(text) from public, anon, authenticated;
 
 create or replace function public.pts_central_d4(op text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = pts_hml, pg_temp as $$
@@ -35,16 +50,9 @@ begin
     perform pg_advisory_xact_lock(hashtext('d4-chave:' || k));   -- duas emissões da mesma chave ao mesmo tempo: a 2ª espera a 1ª
     select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'categoria', x.categoria, 'estado', x.estado) order by x.codigo) into vivas
       from pts_hml.d4_fila_classificada(now()) x where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado');
-    -- G-5 (v16 final): a exceção de conhecidas é decisão HUMANA, caso a caso: só a origem do MCP da Joana (conversa) pode usá-la;
-    -- disparador, laço, rotina ou qualquer outra origem automática nunca a reaproveita
-    if jsonb_array_length(coalesce(p->'conhecidas', '[]'::jsonb)) > 0 and (coalesce(p->>'origem', '') <> 'joana_mcp' or p ? 'rotina') then
-      return jsonb_build_object('status',409,'erro','NÃO EMITIR: a exceção de ordens conhecidas (M-4) é decisão humana e não vale para '
-        || coalesce('a rotina ' || (p->>'rotina'), 'a origem ' || coalesce(p->>'origem','?'))); end if;
-    -- v16: a decisão explícita do D1 (M-4, ordens_abertas_conhecidas) continua valendo: só passa se a lista dada for EXATAMENTE a das vivas
-    if vivas is not null and coalesce((select jsonb_agg(v->>'codigo' order by v->>'codigo') from jsonb_array_elements(vivas) v), '[]'::jsonb)
-         is distinct from coalesce((select jsonb_agg(distinct cx order by cx) from jsonb_array_elements_text(coalesce(p->'conhecidas', '[]'::jsonb)) cx), '[]'::jsonb) then
-      return jsonb_build_object('status',409,'erro','NÃO EMITIR: já há ordem viva com a mesma chave (' || k || ')', 'ordens', vivas); end if;
-    if vivas is not null then perform set_config('d4.conhecidas_ok', k, true); end if;   -- H-3: o gatilho d4_ordem_unica (se aplicado) aceita a lista exata
+    -- S20-2 (parecer D3 98d7424): ordem ativa ÚNICA, sem exceção. A lista de conhecidas (M-4) deixou de liberar a 2ª ordem viva.
+    if vivas is not null then
+      return jsonb_build_object('status',409,'erro','NÃO EMITIR: já há ordem viva com a mesma chave (' || k || '); conclua, cancele ou reabra a existente', 'ordens', vivas); end if;
     r := public.pts_central('emitir', p);
     if (r->>'status')::int <> 201 or not coalesce((r->>'acionar')::boolean, false) then return r; end if;
     pl := pts_hml._central_politica(q->>'para');
@@ -112,7 +120,9 @@ begin
 
   elsif op = 'historico_tarefa' then   -- H-2: o ciclo inteiro da tarefa, sem corte de dias; mesmo formato das ordens do painel, texto inteiro
     select count(*) into tot from pts_hml.ordens where tarefa = p->>'tarefa';
-    return jsonb_build_object('historico', jsonb_build_object('tarefa', p->>'tarefa', 'total', tot, 'completo', tot <= lim, 'lido_em', now()),
+    return jsonb_build_object('historico', jsonb_build_object('tarefa', p->>'tarefa', 'total', tot, 'completo', tot <= lim, 'lido_em', now(),
+        'projeto', (select t.projeto from pts_hml.tarefas t where t.id = p->>'tarefa'),
+        'repositorios', (select to_jsonb(pts_hml.d4_repos_do_projeto(t.projeto)) from pts_hml.tarefas t where t.id = p->>'tarefa')),
       'ordens', coalesce((select jsonb_agg(x order by x.id) from (select oo.id, oo.ordem_id codigo, oo.para, oo.tarefa, oo.tipo, oo.classe, oo.referencia, oo.emissor_ord,
           oo.texto, oo.prioridade, oo.origem, oo.estado, oo.criada_em, oo.atualizada_em, oo.expira_em,
           (select jsonb_agg(jsonb_build_object('fase',a.fase,'detalhe',a.detalhe,'sessao',a.sessao,'por',a.por,'em',a.em) order by a.id) from pts_hml.ordem_atividade a where a.ordem = oo.id) atividade

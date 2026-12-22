@@ -100,7 +100,7 @@ test("G4-1 pôr a marca d4.conhecidas_ok À MÃO e chamar pts_central('emitir') 
   const g = b.emitirCru(D1, "executar", "[finalidade: g4] dup", { antes: `set d4.conhecidas_ok = '${K}';\n` });
   assert.equal(g.status, "recusada"); assert.match(g.erro, /NÃO EMITIR/);
   const vivas = b.js(`select public.pts_central_d4('abertas_chave', jsonb_build_object('para','${D1}','tarefa','${TSK}','tipo','executar','texto','[finalidade: g4] x'))`).ordens.map((o) => o.codigo);
-  assert.equal(b.emitirUnico(D1, "executar", "[finalidade: g4] decisão M-4", { conhecidas: vivas }).status, 201, "a lista EXATA pelo caminho certo continua passando");
+  assert.equal(b.emitirUnico(D1, "executar", "[finalidade: g4] decisão M-4", { conhecidas: vivas }).status, 409, "S20-2: nem a lista EXATA pelo caminho certo passa");
 });
 test("G4-1' contraprova: com o gatilho do 1014d11 a marca posta à mão deixa a duplicata passar", { skip: SEM }, () => {
   const b = banco("f_g4_velho"), a = b.emitirUnico(D1, "executar", "[finalidade: g4] a"); assert.equal(a.status, 201);
@@ -111,11 +111,11 @@ const g5 = (db) => {
   const vivas = b.js(`select public.pts_central_d4('abertas_chave', jsonb_build_object('para','${D1}','tarefa','${TSK}','tipo','executar','texto','[finalidade: g5] x'))`).ordens.map((o) => o.codigo);
   return { b, vivas, com: (o) => b.emitirUnico(D1, "executar", "[finalidade: g5] nova", { conhecidas: vivas, ...o }) };
 };
-test("G5-1 a exceção de conhecidas (lista EXATA) é recusada para a rotina do disparador e para origem não humana; só a conversa (joana_mcp) usa", { skip: SEM }, () => {
+test("G5-1 (S20-2) a exceção de conhecidas (lista EXATA) é recusada para rotina, agente e conversa", { skip: SEM }, () => {
   const { com } = g5("f_g5");
-  const r = com({ rotina: "joana_disparador" }); assert.equal(r.status, 409); assert.match(r.erro, /decisão humana.*rotina joana_disparador/);
-  const a = com({ origem: "agente", emissor: "dev1-claude" }); assert.equal(a.status, 409); assert.match(a.erro, /origem agente/);
-  assert.equal(com({}).status, 201, "joana_mcp sem marca de rotina, lista exata: passa (decisão humana do M-4)");
+  const r = com({ rotina: "joana_disparador" }); assert.equal(r.status, 409); assert.match(r.erro, /NÃO EMITIR/);
+  const a = com({ origem: "agente", emissor: "dev1-claude" }); assert.equal(a.status, 409); assert.match(a.erro, /NÃO EMITIR/);
+  assert.equal(com({}).status, 409, "S20-2: a conversa também não cria a 2ª ordem viva");
 });
 test("G5-1' contraprova: com o d4_central_seguro do 1014d11 a rotina reaproveita a exceção e emite", { skip: SEM }, () => {
   assert.equal(g5("f_g5_velho").com({ rotina: "joana_disparador" }).status, 201);

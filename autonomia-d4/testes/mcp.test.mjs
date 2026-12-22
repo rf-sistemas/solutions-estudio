@@ -27,7 +27,7 @@ test("M-2 travaDuplicidade: bloqueia a mesma chave viva, deixa passar vencida, c
 });
 test("M-3 central_proximo_passo lê o histórico INTEIRO da tarefa (H-2): auditar concluído sem parecer legível → decisão; sem a porta → falha fechado", async () => {
   const regs = {}, pedidos = [];
-  const historico = async (t) => (pedidos.push(t), { ...painel, historico: { tarefa: t, completo: true, total: 3 } });
+  const historico = async (t) => (pedidos.push(t), { ...painel, historico: { projeto: "sol", repositorios: ["rf-sistemas/solutions-estudio"], tarefa: t, completo: true, total: 3 } });
   registrarProximoPasso((n, d, s, fn, e) => (regs[n] = { fn, e }), central, zf, { historico });
   const r = await regs.central_proximo_passo.fn({ tarefa: "TSK-20261220-AAAAAA" });
   assert.equal(r.acao, "pedir_decisao"); assert.match(r.motivo, /PARECER/); assert.equal(r.referencia, "ORD-C"); assert.equal(regs.central_proximo_passo.e, undefined);

@@ -3,4 +3,6 @@
 begin;
 drop trigger if exists d4_ordem_unica on pts_hml.ordens;
 drop function if exists pts_hml.d4_ordem_unica();
+drop trigger if exists d4_ordem_unica_volta_a_viver on pts_hml.ordens;   -- S20-2
+drop function if exists pts_hml.d4_ordem_reativa();
 commit;

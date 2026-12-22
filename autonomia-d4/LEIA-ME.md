@@ -17,6 +17,7 @@ no banco real; nenhum agente desbloqueado. Tudo nesta pasta.
 | 4ª missão · 6, 8 Canal por API × canal direto; fim da janela | `CANAIS-E-AUTORIZACAO.md` |
 | 4ª missão · 7 Disparador periódico da Joana (para o D1) | `DISPARADOR-JOANA.md` + `coordenacao/disparador.mjs` |
 | Correções finais V16 · pareceres D3 db9a5df e D5 1e2cc2d (G-1..G-5, itens 1–10) | `CORRECOES-FINAIS-V16.md` + `coordenacao/autoria-github.mjs` |
+| Auditoria D3 98d7424 · S20-1 e S20-2 (22/12/2026) | `S20-CORRECOES.md` |
 
 ## Reproduzir (Postgres 16 descartável + Node 22, sem rede, nunca aponta para o banco real)
 ```

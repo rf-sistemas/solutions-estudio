@@ -78,7 +78,7 @@ test("AG-7 integração no MCP (central_proximo_passo): com a porta, a entrega d
   const ordens = [{ id: 1, codigo: "ORD-1", para: D1, tipo: "executar", tarefa: TSK, texto: "[finalidade: execucao] x", estado: "concluida",
     criada_em: new Date(Date.now() - 3600e3).toISOString(), expira_em: new Date(Date.now() + 5 * 3600e3).toISOString(),
     atividade: [{ fase: "conclusao", detalhe: entrega("ent-ag7"), em: new Date(Date.now() - 600e3).toISOString() }] }];
-  const historico = async () => ({ ordens, canais: [], historico: { tarefa: TSK, completo: true, total: 1 } });
+  const historico = async () => ({ ordens, canais: [], historico: { projeto: "sol", repositorios: ["rf-sistemas/solutions-estudio"], tarefa: TSK, completo: true, total: 1 } });
   const roda = async (extras) => { const regs = {}; registrarProximoPasso((n, d, s, fn) => (regs[n] = fn), async () => assert.fail("painel"), { string: () => ({ regex: () => ({}) }) }, { historico, ...extras }); return regs.central_proximo_passo({ tarefa: TSK }); };
   assert.equal((await roda({})).etapa, "conferir-autoria", "sem a porta (como no v16 auditado pelo D3): fica em conferir");
   assert.equal((await roda({ autoria: porta(gh([cm("ent-ag7", S_D1)])) })).etapa, "3-encaminhar-d3");

@@ -64,19 +64,19 @@ test("H3-1 rotas de emissão × travas (com o gatilho opcional d4_ordem_unica) �
     const cancelar = b.emitirCru(D1, "controle", "cancelar", { classe: "cancelar", referencia: base.codigo });
     r[db].controle = cancelar.status;
   }
-  assert.deepEqual(r.h3_rotas, { mcp_v16: 409, agente: "recusada", rpc: "recusada", renato: 201, controle: 201 });
+  assert.deepEqual(r.h3_rotas, { mcp_v16: 409, agente: "recusada", rpc: "recusada", renato: "recusada", controle: 201 });   // S20-2: nem a ordem do Renato vira 2ª ativa
   assert.deepEqual(r.h3_sem, { mcp_v16: 409, agente: 201, rpc: 201, renato: 201, controle: 201 }, "contraprova: sem o gatilho, só a rota do MCP v16 trava");
 });
-test("H3-2 a lista EXATA do M-4 (ordens_abertas_conhecidas) continua passando com o gatilho; a errada não; a ordem do Renato aparece como duplicada na fila", { skip: SEM }, () => {
-  const b = banco("h3_rotas");
+test("H3-2 (S20-2) nem a lista EXATA do M-4 (ordens_abertas_conhecidas) cria a 2ª ordem viva; nenhuma fica duplicada na fila", { skip: SEM }, () => {
+  const b = banco("h3_rotas"); assert.equal(b.emitirCru(D1, "executar", "[finalidade: rota] depois do cancelamento").status, 201);
   const vivas = b.js(`select public.pts_central_d4('abertas_chave', jsonb_build_object('para','${D1}','tarefa','${TSK}','tipo','executar','texto','[finalidade: rota] x'))`).ordens.map((o) => o.codigo);
   assert.ok(vivas.length >= 1);
   const com = (lista) => { const x = b.id(); return b.js(`select public.pts_central_d4('emitir_unico', jsonb_build_object('conferida',true,'origem','joana_mcp','humano','joana','assinatura','{}'::jsonb,'conhecidas','${JSON.stringify(lista)}'::jsonb,
     'ord',jsonb_build_object('versao','ORD/1','ordem_id','${x}','emissor','joana','chave_id','j1','classe','hml_baixo_risco','para','${D1}','tipo','executar','tarefa','${TSK}','texto','[finalidade: rota] conhecida','emitida_em',now(),'expira_em',now()+interval '6 hours')))`).status; };
   assert.equal(com(vivas.slice(1)), 409, "lista incompleta: recusa");
-  assert.equal(com(vivas), 201, "lista exata (decisão explícita do M-4): passa também pelo gatilho");
+  assert.equal(com(vivas), 409, "S20-2: lista exata também é recusada");
   const cats = b.js(`select jsonb_agg(categoria) from pts_hml.d4_fila_classificada(now()) where chave = '${D1}|${TSK}|rota'`);
-  assert.ok(cats.includes("duplicada"), "a emissão do Renato não some: fica visível como duplicada");
+  assert.ok(!cats.includes("duplicada"));
 });
 test("H3-3 inventário estático das rotas (51e61a1): 3 chamadas a emitir; a v16 troca a do MCP e não deixa nenhuma direta no MCP", { skip: SEM }, () => {
   const R = new URL("../../", import.meta.url).pathname;

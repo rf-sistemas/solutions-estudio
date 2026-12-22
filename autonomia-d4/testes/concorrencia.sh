@@ -28,6 +28,6 @@ r="$(tr -d '\n' < /tmp/d4_ret.a) $(tr -d '\n' < /tmp/d4_ret.b) $($PSQL -d conc_r
 # X-4 a porta pts_central_d4 é reaplicável e a volta (1 drop) deixa a Central como estava (só com a leitura da fila)
 $PSQL -q -c "create database seg_volta template hml"; $PSQL -q -c "create database seg_sem template jbase"
 $PSQL -d seg_volta -q -v ON_ERROR_STOP=1 -f "$R/autonomia-d4/sql/d4_central_seguro.sql" >/dev/null
-$PSQL -d seg_volta -q -v ON_ERROR_STOP=1 -c "drop function public.pts_central_d4(text, jsonb); drop function public.pts_central_fila(jsonb); drop function pts_hml.d4_fila_classificada(timestamptz); drop function pts_hml.d4_finalidade(text, text);"
+$PSQL -d seg_volta -q -v ON_ERROR_STOP=1 -c "drop function public.pts_central_d4(text, jsonb); drop function public.pts_central_fila(jsonb); drop function pts_hml.d4_fila_classificada(timestamptz); drop function pts_hml.d4_finalidade(text, text); drop function pts_hml.d4_repos_do_projeto(text);"
 lst() { $PSQL -d "$1" -At -c "select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public') and p.proname not like 'pts_hml_joana%' order by 1"; }
 [ -z "$(diff <(lst seg_sem) <(lst seg_volta))" ] && echo "X-4 d4_central_seguro reaplicável; volta = Central sem as propostas, função a função" || { echo "X-4 FALHA"; diff <(lst seg_sem) <(lst seg_volta) | head; exit 1; }

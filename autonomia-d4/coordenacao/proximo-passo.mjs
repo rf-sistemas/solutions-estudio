@@ -21,6 +21,8 @@
 //   V-5 só vale se a conclusão chegou por registro válido do canal direto Ed25519 (opc.autenticidade; até o T3 o Renato pode ligar
 //       opc.aceitarSemEd25519, e mesmo assim APROVADO só leva ao Renato — H-6)
 //   V-6 antes de encaminhar ao D3: a entrega não pode ter commit de autoria do D3 (opc.autoria); conflito ou dúvida → decisão
+// S20-1 (parecer D3 98d7424): o repositório da entrega tem de ser do PROJETO da tarefa. Projeto e repositórios vêm do banco
+//       (historico_tarefa → historico.projeto / historico.repositorios); sem eles, ou com outro repositório, falha FECHADO (decisão).
 // Conferências que dependem de fora (autoria no git, autenticidade no canal direto) voltam como acao "conferir": quem chama (o laço)
 // consulta a porta e recalcula; sem a porta, vira decisão humana.
 // deno-lint-ignore-file no-explicit-any
@@ -50,6 +52,12 @@ const RE_PARECER3 = /^\s*PARECER:\s*(APROVADO|CORRIGIR)\s+ordem=(ORD-\d{8}-[0-9A
 export function lerParecerVinculado(detalhe) {
   const m = typeof detalhe === "string" ? detalhe.match(RE_PARECER3) : null;
   return m ? { veredito: m[1], ordem: m[2], commit: m[3], repo: m[4], commit_parecer: m[5], caminho: m[6], sha256: m[7] } : null;
+}
+/** S20-1: null = o repositório é do projeto da tarefa; senão o motivo. `hist` = campo "historico" de historico_tarefa */
+export function foraDoProjeto(repo, hist) {
+  if (typeof hist?.projeto !== "string" || !Array.isArray(hist.repositorios)) return "o histórico não traz o projeto da tarefa nem os repositórios dele (d4_central_seguro.sql com S20-1)";
+  if (!hist.repositorios.length) return `o projeto ${hist.projeto} não tem repositório de entrega declarado`;
+  return hist.repositorios.includes(repo) ? null : `o repositório ${repo} não é do projeto ${hist.projeto} (aceito: ${hist.repositorios.join(", ")})`;
 }
 const conclusao = (o) => (Array.isArray(o.atividade) ? o.atividade : []).filter((a) => a?.fase === "conclusao").pop() || null;
 
@@ -111,6 +119,8 @@ export function proximoPasso(painel, tarefa, agora = new Date(), opc = {}) {
       const cf = opc.conferirConclusao(conclusao(o)?.detalhe, { lerEntrega }, { escopo: opc.escopo, ordem: o.codigo, pontas: opc.pontas });
       if (!cf.ok) return res("entrega-fora-do-padrao", n, "pedir_decisao", `a entrega de ${o.codigo} não passa no padrão ENTREGA (${cf.erros.join("; ")}) (V-1b)`, { referencia: o.codigo });
     }
+    const fp = foraDoProjeto(ent.repo, hist);        // S20-1: vale sempre, com ou sem o padrão ENTREGA injetado
+    if (fp) return res("entrega-fora-do-projeto", n, "pedir_decisao", `a entrega de ${o.codigo} não segue para auditoria: ${fp} (S20-1)`, { referencia: o.codigo });
     const au = opc.autoria?.[ent.commit];             // V-6
     if (!au) return res("conferir-autoria", n, "conferir", `conferir a autoria dos commits de ${ent.repo}@${ent.commit.slice(0, 7)} antes de encaminhar ao D3 (V-6)`, { referencia: o.codigo, conferir: { tipo: "autoria", entrega: ent } });
     if (!au.verificado) return res("autoria-nao-verificada", n, "pedir_decisao", `não foi possível verificar a autoria de ${ent.commit.slice(0, 7)}: ${au.motivo || "sem detalhe"} (V-6)`, { referencia: o.codigo });
@@ -121,6 +131,8 @@ export function proximoPasso(painel, tarefa, agora = new Date(), opc = {}) {
     return p;
   }
   const det = conclusao(o)?.detalhe; let parecer = lerParecer(det);   // D3 concluiu
+  const auditada = lerAuditar(o.texto), fpa = auditada && foraDoProjeto(auditada.repo, hist);   // S20-1: nem o APROVADO leva ao Renato entrega de outro projeto
+  if (fpa) return res("entrega-fora-do-projeto", rodada, "pedir_decisao", `a auditoria ${o.codigo} é de entrega fora do projeto: ${fpa} (S20-1)`, { referencia: o.codigo });
   if (parecer && opc.exigirVinculo !== false) {
     const pv = lerParecerVinculado(det), alvo = lerAuditar(o.texto);   // V-3, V-2
     const ultimaEntrega = passos.filter(({ o: x }) => x.para === D1 && x.estado === "concluida" && x.id < o.id).map(({ o: x }) => lerEntrega(conclusao(x)?.detalhe)).pop();

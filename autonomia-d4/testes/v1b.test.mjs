@@ -26,7 +26,7 @@ const AGORA = new Date("2026-12-21T15:00:00Z"), TSK = "TSK-20261221-V1BXXX";
 const h = (n) => new Date(AGORA.getTime() + n * 3600e3).toISOString();
 const ordem = (codigo, det) => ({ id: 1, codigo, para: D1, tipo: "executar", tarefa: TSK, texto: "[finalidade: execucao] x", estado: "concluida",
   criada_em: h(-3), expira_em: h(5), atividade: [{ fase: "conclusao", detalhe: det, em: h(-1) }] });
-const painel = (o) => ({ ordens: [o], canais: [], historico: { tarefa: TSK, completo: true, total: 1 } });
+const painel = (o) => ({ ordens: [o], canais: [], historico: { projeto: "sol", repositorios: ["solutions-estudio", "ia-propria-solutions", "solutions-tests", "maestro-canal"].map((x) => "rf-sistemas/" + x) /* todos: aqui só se testa a V-1b; o S20-1 tem suíte própria */, tarefa: TSK, completo: true, total: 1 } });
 const L = ({ repo = "rf-sistemas/solutions-estudio", ramo = "entrega/ord-20261221-aaaaaaaa", commit = sha40("v1b") } = {}) => `ENTREGA: repo=${repo} ramo=${ramo} commit=${commit}`;
 const COD = "ORD-20261221-AAAAAAAA";
 const passo = (det, opc = {}, cod = COD) => proximoPasso(painel(ordem(cod, det)), TSK, AGORA, { autoria: AUTORIA_OK, aceitarSemEd25519: true, ...opc });
