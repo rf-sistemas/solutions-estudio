@@ -1,0 +1,105 @@
+Telas: ineditas · 12 telas · semente 32
+
+Marcas com alvo claro
+  todas               358 marcas · certo 46.9% · perguntou 36.6% (com a certa entre as opções: 76/131) · parcial 8.4% · não achou 2.0% · ERROU 22 (6.1%)
+  limpa                89 marcas · certo 71.9% · perguntou 18.0% (com a certa entre as opções: 10/16) · parcial 6.7% · não achou 1.1% · ERROU 2 (2.2%)
+  inclinada            89 marcas · certo 65.2% · perguntou 25.8% (com a certa entre as opções: 19/23) · parcial 5.6% · não achou 0.0% · ERROU 3 (3.4%)
+  foto                 88 marcas · certo 23.9% · perguntou 48.9% (com a certa entre as opções: 25/43) · parcial 6.8% · não achou 3.4% · ERROU 15 (17.0%)
+  baixa                92 marcas · certo 27.2% · perguntou 53.3% (com a certa entre as opções: 22/49) · parcial 14.1% · não achou 3.3% · ERROU 2 (2.2%)
+  na tela             192 marcas · certo 60.4% · perguntou 27.1% (com a certa entre as opções: 29/52) · parcial 7.3% · não achou 0.0% · ERROU 10 (5.2%)
+  digital no print     79 marcas · certo 32.9% · perguntou 44.3% (com a certa entre as opções: 20/35) · parcial 12.7% · não achou 5.1% · ERROU 4 (5.1%)
+  à mão                87 marcas · certo 29.9% · perguntou 50.6% (com a certa entre as opções: 27/44) · parcial 6.9% · não achou 3.4% · ERROU 8 (9.2%)
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                66 marcas · certo 0.0% · perguntou 98.5% (com a certa entre as opções: 65/65) · parcial 0.0% · não achou 0.0% · ERROU 1 (1.5%)
+
+Ponta da seta já desenhada: erro mediano 1.6 px, 90% até 6.2 px, pior 8.3 px (111 setas)
+Marcas a mais (coisa da tela tomada por marca): 61
+Tempo mediano: preparar 1077 ms, ler 1264 ms
+
+Falhas (85):
+  perguntou · gradeAntiga3200 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (365, 547) a (405, 569)
+  perguntou · gradeAntiga3200 foto à mão seta→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Custo”
+  perguntou · gradeAntiga3200 baixa na tela circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · gradeAntiga3200 baixa à mão seta→botao · sem_ponta · reta · 
+  ERROU · campoRisco3204 limpa digital no print circulo→campo · lugar errado · reta · “Bairro” na área (564, 84) a (604, 96)
+  perguntou · campoRisco3204 baixa digital no print seta→botao · sem_ponta · reta · 
+  não achou · campoRisco3204 baixa digital no print seta→campo ·  · reta · 
+  ERROU · campoRisco3204 baixa à mão circulo→campo · lugar errado · reta · elemento na área (356, 52) a (384, 64)
+  perguntou · duasTabelas3208 inclinada na tela seta→linha · confirmar_texto · inclinada · linha 1 da tabela 2 (sem contar o cabeçalho), coluna 2 · linha de “Lâmpada LED” · coluna “Volumes”
+  perguntou · duasTabelas3208 inclinada à mão seta→linha · confirmar_texto · inclinada · linha 1 da tabela 1 (sem contar o cabeçalho), coluna 2 · linha de “Lígia Matos”
+  ERROU · duasTabelas3208 foto na tela seta→linha · coluna 3 no lugar de 4 · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · linha de “Breno Queiroz” · coluna “Saida Km” · valor “20:30 781”
+  ERROU · duasTabelas3208 foto na tela seta→linha · não viu a tabela · perspectiva · “54” na área (522, 569) a (546, 585)
+  ERROU · duasTabelas3208 foto na tela seta→entre · afirmou a linha 3 com a ponta na divisa · perspectiva · elemento na área (24, 647) a (529, 637)
+  ERROU · duasTabelas3208 foto na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (803, 504) a (857, 520)
+  ERROU · duasTabelas3208 foto na tela destacador→linha · não viu a tabela · perspectiva · elemento na área (24, 647) a (529, 637)
+  perguntou · duasTabelas3208 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Teresa Lobato” · coluna “Placa”
+  ERROU · duasTabelas3208 foto à mão circulo→linha · não viu a tabela · perspectiva · elemento na área (803, 504) a (858, 527)
+  perguntou · duasTabelas3208 baixa na tela seta→linha · confirmar_texto · reta · linha 6 da tabela 1 (contando de cima), coluna 4
+  perguntou · duasTabelas3208 baixa na tela seta→linha · confirmar_texto · reta · linha 5 da tabela 2 (contando de cima), coluna 2
+  perguntou · duasTabelas3208 baixa na tela circulo→linha · confirmar_texto · reta · linha 6 da tabela 2 (contando de cima), coluna 2
+  perguntou · duasTabelas3208 baixa digital no print seta→linha · confirmar_texto · reta · linha 6 da tabela 1 (contando de cima), coluna 4
+  perguntou · duasTabelas3208 baixa à mão seta→linha · confirmar_texto · reta · linha 6 da tabela 1 (contando de cima), coluna 4
+  perguntou · listaComSelos3201 foto na tela seta→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 4
+  perguntou · listaComSelos3201 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · listaComSelos3201 baixa na tela circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · listaComSelos3201 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (21, 238) a (98, 259)
+  perguntou · listaComSelos3201 baixa digital no print circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · listaComSelos3201 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (21, 238) a (98, 259)
+  perguntou · listaComSelos3201 baixa à mão circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · painelEscuro3205 limpa digital no print circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Hora”
+  perguntou · painelEscuro3205 limpa à mão circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Hora”
+  perguntou · painelEscuro3205 limpa à mão seta→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · linha de “#84498”
+  perguntou · painelEscuro3205 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 5 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Canal”
+  perguntou · painelEscuro3205 foto na tela seta→linha · confirmar_texto · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Hora”
+  ERROU · painelEscuro3205 foto na tela circulo→linha · valor “41.710,88” ≠ “41.710,80” · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total” · valor “41.710,88”
+  perguntou · painelEscuro3205 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Hora”
+  perguntou · painelEscuro3205 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Total”
+  perguntou · painelEscuro3205 foto à mão seta→linha · confirmar_texto · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Hora”
+  perguntou · painelEscuro3205 baixa digital no print seta→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 5
+  ERROU · fichaTres3209 inclinada à mão seta→campo · campo “Razão” ≠ “Razão social” · inclinada · campo “Razão”, com “Beta Tecidos” na área (816, 294) a (1155, 276)
+  ERROU · fichaTres3209 foto na tela circulo→campo · lugar errado · perspectiva · linha 4 da tabela (contando de cima), coluna 2 · linha de “33.334,29”
+  ERROU · fichaTres3209 foto digital no print circulo→campo · lugar errado · perspectiva · “Prazo” na área (788, 321) a (933, 365)
+  ERROU · fichaTres3209 foto à mão seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 1
+  perguntou · fichaTres3209 baixa na tela seta→campo · confirmar_texto · reta · campo “Inscrição estadual” na área (488, 64) a (705, 82)
+  perguntou · fichaTres3209 baixa digital no print seta→campo · confirmar_texto · reta · campo “Inscrição estadual” na área (488, 64) a (705, 82)
+  não achou · duasTabelas3202 limpa digital no print circulo→linha ·  · reta · 
+  perguntou · duasTabelas3202 limpa digital no print seta→linha · confirmar_texto · reta · linha 2 da tabela 1 (sem contar o cabeçalho), coluna 4 · linha de “Otávio Pires”
+  ERROU · duasTabelas3202 foto na tela seta→linha · valor “187” ≠ “157” · perspectiva · linha 5 da tabela 1 (sem contar o cabeçalho), coluna 4 · valor “187”
+  perguntou · duasTabelas3202 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 2 da tabela 1 (sem contar o cabeçalho), coluna 3
+  perguntou · duasTabelas3202 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas3202 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela 1 (contando de cima), coluna 3
+  não achou · duasTabelas3202 foto à mão destacador→linha ·  · perspectiva · 
+  perguntou · duasTabelas3202 baixa na tela seta→linha · confirmar_texto · reta · linha 2 da tabela 1 (sem contar o cabeçalho), coluna 4
+  perguntou · duasTabelas3202 baixa na tela circulo→linha · confirmar_texto · reta · linha 1 da tabela 2 (sem contar o cabeçalho), coluna 2
+  perguntou · duasTabelas3202 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (18, 297) a (66, 318)
+  perguntou · duasTabelas3202 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (18, 297) a (66, 321)
+  perguntou · gradeAntiga3206 foto na tela seta→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Local”
+  perguntou · gradeAntiga3206 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 11 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · gradeAntiga3206 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (340, 682) a (380, 699)
+  perguntou · gradeAntiga3206 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 11 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · gradeAntiga3206 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 11 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · gradeAntiga3206 baixa na tela seta→linha · confirmar_texto · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Custo”
+  perguntou · gradeAntiga3206 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (170, 276) a (193, 285)
+  perguntou · gradeAntiga3206 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (170, 276) a (193, 285)
+  perguntou · gradeAntiga3206 baixa à mão circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · campoRisco3210 limpa à mão seta→botao · sem_ponta · reta · 
+  ERROU · campoRisco3210 inclinada na tela circulo→campo · lugar errado · inclinada · elemento na área (578, 238) a (667, 251)
+  ERROU · campoRisco3210 inclinada à mão circulo→campo · lugar errado · inclinada · elemento na área (621, 139) a (699, 165)
+  não achou · campoRisco3210 foto digital no print seta→botao ·  · perspectiva · 
+  não achou · campoRisco3210 foto à mão seta→botao ·  · perspectiva · 
+  perguntou · campoRisco3210 baixa à mão seta→botao · sem_ponta · reta · 
+  ERROU · fichaTres3203 limpa digital no print circulo→campo · lugar errado · reta · elemento na área (876, 84) a (932, 112)
+  ERROU · fichaTres3203 foto na tela seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 4 · linha de “Via Norte”
+  ERROU · fichaTres3203 foto na tela circulo→campo · lugar errado · perspectiva · linha 1 da tabela (contando de cima)
+  ERROU · fichaTres3203 foto digital no print seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 4
+  ERROU · fichaTres3203 foto à mão circulo→campo · lugar errado · perspectiva · elemento na área (303, 332) a (343, 344)
+  ERROU · fichaTres3203 foto à mão seta→campo · lugar errado · perspectiva · linha 3 da tabela (contando de cima), coluna 2
+  ERROU · fichaTres3203 baixa à mão circulo→campo · lugar errado · reta · linha 1 da tabela (contando de cima)
+  não achou · listaComSelos3207 baixa digital no print seta→linha ·  · reta · 
+  perguntou · painelEscuro3211 limpa digital no print circulo→linha · confirmar_texto · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 4 · linha de “#37440” · coluna “Itens”
+  perguntou · painelEscuro3211 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 7 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Total”
+  perguntou · painelEscuro3211 foto digital no print circulo→linha · confirmar_texto · inclinada · linha 3 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · painelEscuro3211 baixa na tela circulo→linha · confirmar_texto · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Itens”
+  perguntou · painelEscuro3211 baixa digital no print seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Canal”
+  não achou · painelEscuro3211 baixa à mão circulo→linha ·  · reta · 

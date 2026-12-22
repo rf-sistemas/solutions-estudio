@@ -1,0 +1,144 @@
+Telas: ineditas2 · 18 telas · semente 31
+
+Marcas com alvo claro
+  todas               517 marcas · certo 44.3% · perguntou 41.0% (com a certa entre as opções: 126/212) · parcial 7.9% · não achou 1.2% · ERROU 29 (5.6%)
+  limpa               131 marcas · certo 71.8% · perguntou 22.9% (com a certa entre as opções: 22/30) · parcial 4.6% · não achou 0.0% · ERROU 1 (0.8%)
+  inclinada           128 marcas · certo 39.1% · perguntou 43.0% (com a certa entre as opções: 35/55) · parcial 7.8% · não achou 2.3% · ERROU 10 (7.8%)
+  foto                128 marcas · certo 32.0% · perguntou 53.9% (com a certa entre as opções: 39/69) · parcial 6.3% · não achou 2.3% · ERROU 7 (5.5%)
+  baixa               130 marcas · certo 33.8% · perguntou 44.6% (com a certa entre as opções: 30/58) · parcial 13.1% · não achou 0.0% · ERROU 11 (8.5%)
+  na tela             264 marcas · certo 53.0% · perguntou 34.5% (com a certa entre as opções: 60/91) · parcial 6.1% · não achou 0.0% · ERROU 17 (6.4%)
+  digital no print    128 marcas · certo 34.4% · perguntou 49.2% (com a certa entre as opções: 34/63) · parcial 10.9% · não achou 0.8% · ERROU 6 (4.7%)
+  à mão               125 marcas · certo 36.0% · perguntou 46.4% (com a certa entre as opções: 32/58) · parcial 8.8% · não achou 4.0% · ERROU 6 (4.8%)
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                83 marcas · certo 0.0% · perguntou 96.4% (com a certa entre as opções: 80/80) · parcial 0.0% · não achou 1.2% · ERROU 2 (2.4%)
+
+Ponta da seta já desenhada: erro mediano 2.8 px, 90% até 6.1 px, pior 8.3 px (164 setas)
+Marcas a mais (coisa da tela tomada por marca): 76
+Tempo mediano: preparar 814 ms, ler 1288 ms
+
+Falhas (124):
+  não achou · agenda3100 inclinada digital no print seta→botao ·  · inclinada · 
+  perguntou · agenda3100 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “12:30” · coluna “Sala”
+  perguntou · agenda3100 foto à mão seta→linha · confirmar_texto · perspectiva · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “12:30” · coluna “Sala”
+  perguntou · agenda3100 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (18, 303) a (90, 329)
+  perguntou · agenda3100 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (19, 301) a (89, 326)
+  perguntou · fichaLado3104 limpa digital no print circulo→campo · confirmar_texto · reta · campo “Placa” na área (210, 149) a (742, 200)
+  perguntou · fichaLado3104 limpa à mão seta→botao · sem_ponta · reta · 
+  perguntou · fichaLado3104 inclinada na tela seta→botao · confirmar_texto · inclinada · elemento na área (208, 364) a (316, 408)
+  perguntou · fichaLado3104 inclinada digital no print circulo→campo · confirmar_texto · inclinada · campo “Mecânico” na área (227, 69) a (725, 140)
+  perguntou · fichaLado3104 inclinada à mão circulo→campo · confirmar_texto · inclinada · campo “Mecânico” na área (227, 70) a (726, 140)
+  perguntou · fichaLado3104 inclinada à mão seta→botao · sem_ponta · inclinada · 
+  perguntou · fichaLado3104 foto digital no print seta→botao · confirmar_texto · perspectiva · elemento na área (300, 556) a (419, 586)
+  perguntou · fichaLado3104 foto à mão seta→botao · sem_ponta+geometria · perspectiva? · 
+  perguntou · fichaLado3104 baixa na tela circulo→campo · confirmar_texto · reta · campo “Placa” na área (138, 107) a (479, 128)
+  perguntou · extrato3108 limpa na tela seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 4 · linha de “20/06” · coluna “Valor”
+  perguntou · extrato3108 inclinada na tela circulo→linha · confirmar_texto · inclinada · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · linha de “10/08”
+  perguntou · extrato3108 inclinada à mão seta→linha · confirmar_texto · inclinada · linha 8 da tabela (sem contar o cabeçalho), coluna 2 · linha de “04/04” · coluna “Histórico”
+  perguntou · extrato3108 foto na tela seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · linha de “10/08”
+  perguntou · extrato3108 foto digital no print seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · linha de “10/08” · coluna “Saldo”
+  perguntou · extrato3108 foto à mão seta→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · linha de “10/08”
+  perguntou · extrato3108 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Histórico”
+  perguntou · extrato3108 baixa na tela seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Valor”
+  perguntou · extrato3108 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (26, 303) a (79, 323)
+  perguntou · extrato3108 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (26, 303) a (79, 323)
+  perguntou · extrato3108 baixa à mão seta→linha · confirmar_texto · reta · linha 10 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Valor”
+  perguntou · agenda3112 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 2 da tabela (sem contar o cabeçalho), coluna 4 · linha de “07:30” · coluna “Convênio”
+  ERROU · agenda3112 baixa na tela seta→linha · identificação “10-30” ≠ “10:30” · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “10-30”
+  perguntou · agenda3112 baixa na tela circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 4
+  ERROU · agenda3112 baixa na tela destacador→linha · identificação “09-30” ≠ “09:30” · reta · linha 6 da tabela (sem contar o cabeçalho) · linha de “09-30”
+  perguntou · agenda3112 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (93, 281) a (166, 306)
+  ERROU · agenda3112 baixa digital no print destacador→linha · identificação “09-30” ≠ “09:30” · reta · linha 6 da tabela (sem contar o cabeçalho) · linha de “09-30”
+  ERROU · agenda3112 baixa à mão seta→linha · identificação “10-30” ≠ “10:30” · reta · linha 8 da tabela (sem contar o cabeçalho), coluna 3 · linha de “10-30”
+  perguntou · fichaLado3116 inclinada na tela seta→botao · confirmar_texto · inclinada · elemento na área (269, 452) a (385, 525)
+  perguntou · fichaLado3116 inclinada digital no print circulo→campo · confirmar_texto · inclinada · campo “Entrada” na área (313, 265) a (774, 431)
+  perguntou · fichaLado3116 inclinada digital no print seta→botao · confirmar_texto · inclinada · elemento na área (270, 452) a (386, 524)
+  perguntou · fichaLado3116 inclinada à mão circulo→campo · confirmar_texto · inclinada · campo “Entrada” na área (313, 265) a (774, 431)
+  perguntou · fichaLado3116 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (509, 665) a (653, 719)
+  perguntou · fichaLado3116 foto digital no print circulo→campo · confirmar_texto · perspectiva · campo “Ano” na área (544, 299) a (1035, 399)
+  perguntou · fichaLado3116 foto digital no print seta→botao · sem_ponta · perspectiva · 
+  perguntou · fichaLado3116 foto à mão seta→botao · sem_ponta · perspectiva · 
+  perguntou · fichaLado3116 baixa digital no print circulo→campo · confirmar_texto · reta · campo “Placa” na área (140, 105) a (438, 137)
+  perguntou · fichaLado3116 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (140, 268) a (206, 287)
+  perguntou · orcamento3101 limpa digital no print circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 5 · linha de “11” · coluna “Subtotal”
+  perguntou · orcamento3101 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Subtotal”
+  perguntou · orcamento3101 inclinada à mão circulo→linha · confirmar_texto · inclinada · linha 1 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Subtotal”
+  ERROU · orcamento3101 foto na tela seta→linha · não viu a tabela · perspectiva · elemento na área (1134, 256) a (1191, 275)
+  perguntou · orcamento3101 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 8 da tabela (contando de cima), coluna 3
+  perguntou · orcamento3101 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (210, 472) a (345, 511)
+  ERROU · orcamento3101 foto digital no print seta→linha · não viu a tabela · perspectiva · elemento na área (1134, 256) a (1192, 275)
+  perguntou · orcamento3101 baixa digital no print circulo→linha · confirmar_texto · reta · linha 4 da tabela (sem contar o cabeçalho), coluna 5 · coluna “Subtotal”
+  ERROU · fichaEscura3105 foto à mão seta→campo · lugar errado · perspectiva · “Quilometragem” na área (930, 294) a (1682, 281)
+  ERROU · mapaCarga3109 inclinada na tela seta→linha · valor “1229” ≠ “12:29” · inclinada · linha 8 da tabela (sem contar o cabeçalho), coluna 7 · valor “1229”
+  ERROU · mapaCarga3109 inclinada na tela circulo→linha · valor “1216” ≠ “12:16” · inclinada · linha 4 da tabela (sem contar o cabeçalho), coluna 7 · valor “1216”
+  perguntou · mapaCarga3109 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 5 da tabela (contando de cima), coluna 7
+  ERROU · mapaCarga3109 inclinada digital no print seta→linha · valor “1229” ≠ “12:29” · inclinada · linha 9 da tabela (contando de cima), coluna 7 · valor “1229”
+  perguntou · mapaCarga3109 foto na tela seta→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · mapaCarga3109 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 6
+  perguntou · mapaCarga3109 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 6
+  perguntou · mapaCarga3109 foto à mão seta→linha · confirmar_texto · perspectiva · linha 3 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · mapaCarga3109 baixa digital no print circulo→linha · confirmar_texto · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · mapaCarga3109 baixa à mão circulo→linha · confirmar_texto · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 3
+  ERROU · orcamento3113 inclinada na tela seta→linha · coluna 5 no lugar de 4 · inclinada · linha 6 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Unitário” · valor “384,08”
+  ERROU · orcamento3113 inclinada na tela circulo→linha · coluna 4 no lugar de 3 · inclinada · linha 3 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Qtd” · valor “7”
+  ERROU · orcamento3113 inclinada digital no print seta→linha · coluna 5 no lugar de 4 · inclinada · linha 6 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Unitário”
+  ERROU · orcamento3113 inclinada à mão seta→linha · coluna 5 no lugar de 4 · inclinada · linha 6 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Unitário”
+  perguntou · orcamento3113 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Qtd”
+  ERROU · orcamento3113 foto à mão seta→linha · coluna 4 no lugar de 3 · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 3 · coluna “Qtd” · valor “5”
+  ERROU · orcamento3113 baixa na tela circulo→linha · identificação “Q” ≠ “02” · reta · linha 6 da tabela (sem contar o cabeçalho), coluna 2 · linha de “Q” · coluna “Peça”
+  perguntou · orcamento3113 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (20, 213) a (80, 230)
+  ERROU · fichaEscura3117 inclinada na tela circulo→campo · lugar errado · inclinada · “Concluir” na área (77, 369) a (179, 426)
+  não achou · fichaEscura3117 inclinada à mão seta→botao ·  · inclinada · 
+  ERROU · fichaEscura3117 inclinada à mão circulo→campo · lugar errado · inclinada · elemento na área (82, 370) a (181, 414)
+  não achou · fichaEscura3117 foto à mão circulo→campo ·  · perspectiva · 
+  ERROU · fichaEscura3117 baixa na tela seta→campo · lugar errado · reta · elemento na área (23, 166) a (296, 180)
+  perguntou · fichaEscura3117 baixa na tela circulo→campo · confirmar_texto · reta · campo “Entrada” na área (24, 52) a (296, 69)
+  ERROU · fichaEscura3117 baixa digital no print seta→campo · lugar errado · reta · elemento na área (23, 166) a (296, 180)
+  perguntou · extrato3102 limpa à mão circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Valor”
+  ERROU · extrato3102 foto na tela seta→linha · não viu a tabela · perspectiva · elemento na área (1144, 439) a (1246, 452)
+  ERROU · extrato3102 foto na tela seta→entre · afirmou a linha 6 com a ponta na divisa · perspectiva · elemento na área (1129, 393) a (1244, 403)
+  ERROU · extrato3102 foto na tela circulo→linha · não viu a tabela · perspectiva · elemento na área (1399, 191) a (1512, 200)
+  perguntou · extrato3102 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (78, 648) a (191, 689)
+  perguntou · extrato3102 foto digital no print seta→botao · confirmar_texto · perspectiva · elemento na área (78, 648) a (190, 689)
+  ERROU · extrato3102 foto digital no print seta→entre · afirmou a linha 6 com a ponta na divisa · perspectiva · elemento na área (1133, 396) a (1234, 406)
+  não achou · extrato3102 foto à mão destacador→linha ·  · perspectiva · 
+  perguntou · extrato3102 foto à mão seta→botao · confirmar_texto · perspectiva · elemento na área (78, 649) a (190, 689)
+  perguntou · extrato3102 baixa à mão circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · linha de “13/02” · coluna “Valor”
+  perguntou · agenda3106 inclinada digital no print circulo→linha · confirmar_texto · inclinada · linha 1 da tabela (sem contar o cabeçalho), coluna 2 · linha de “07:00” · coluna “Paciente”
+  não achou · agenda3106 inclinada à mão seta→botao ·  · inclinada · 
+  perguntou · agenda3106 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (91, 444) a (203, 484)
+  perguntou · agenda3106 foto à mão circulo→linha · confirmar_texto · perspectiva · linha 6 da tabela (contando de cima), coluna 3
+  perguntou · fichaLado3110 limpa digital no print circulo→campo · confirmar_texto · reta · campo “Ano” na área (210, 149) a (729, 200)
+  perguntou · fichaLado3110 limpa à mão circulo→campo · confirmar_texto · reta · campo “Ano” na área (210, 149) a (729, 200)
+  perguntou · fichaLado3110 inclinada digital no print circulo→campo · confirmar_texto · inclinada · campo “Mecânico” na área (192, 259) a (622, 176)
+  perguntou · fichaLado3110 inclinada à mão seta→botao · confirmar_texto · inclinada · elemento na área (243, 432) a (347, 436)
+  perguntou · fichaLado3110 foto na tela seta→botao · confirmar_texto · perspectiva · elemento na área (423, 488) a (576, 533)
+  não achou · fichaLado3110 foto à mão seta→campo ·  · perspectiva · 
+  perguntou · fichaLado3110 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (120, 185) a (188, 208)
+  perguntou · fichaLado3110 baixa digital no print seta→botao · confirmar_texto · inclinada · elemento na área (121, 185) a (187, 208)
+  perguntou · extrato3114 foto na tela seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · extrato3114 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 1 da tabela (sem contar o cabeçalho), coluna 2
+  perguntou · extrato3114 foto à mão seta→linha · confirmar_texto · perspectiva · linha 2 da tabela (sem contar o cabeçalho), coluna 3
+  ERROU · extrato3114 baixa na tela seta→linha · coluna 5 no lugar de 4 · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “14/06” · coluna “Valor” · valor “2.782,56”
+  ERROU · extrato3114 baixa na tela circulo→linha · coluna 5 no lugar de 4 · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 4 · coluna “Valor” · valor “29,27”
+  perguntou · extrato3114 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (27, 248) a (174, 274)
+  não achou · extrato3114 baixa digital no print seta→entre ·  · reta · 
+  ERROU · extrato3114 baixa à mão seta→linha · coluna 5 no lugar de 4 · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “14/06” · coluna “Valor”
+  ERROU · mapaCarga3103 limpa na tela seta→linha · identificação “RU” ≠ “R11” · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 6 · linha de “RU” · coluna “Início” · valor “06:24”
+  ERROU · mapaCarga3103 inclinada na tela seta→linha · valor “1637” ≠ “16:37” · inclinada · linha 9 da tabela (contando de cima), coluna 7 · valor “1637”
+  perguntou · mapaCarga3103 baixa na tela circulo→linha · confirmar_texto · reta · linha 1 da tabela (sem contar o cabeçalho), coluna 3
+  perguntou · mapaCarga3103 baixa digital no print seta→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 6
+  perguntou · orcamento3107 limpa digital no print circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · linha de “02” · coluna “Peça”
+  perguntou · orcamento3107 inclinada à mão seta→botao · confirmar_texto · inclinada · campo “Autorizar” na área (126, 610) a (236, 601)
+  perguntou · orcamento3107 foto digital no print circulo→linha · confirmar_texto · perspectiva · linha 4 da tabela (sem contar o cabeçalho), coluna 3
+  ERROU · orcamento3107 baixa na tela seta→linha · coluna 4 no lugar de 3 · reta · linha 7 da tabela (sem contar o cabeçalho), coluna 3 · valor “4”
+  perguntou · orcamento3107 baixa na tela circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Peça”
+  perguntou · orcamento3107 baixa na tela seta→botao · confirmar_texto · reta · elemento na área (26, 269) a (97, 279)
+  perguntou · orcamento3107 baixa digital no print seta→botao · confirmar_texto · reta · elemento na área (26, 269) a (97, 279)
+  perguntou · orcamento3107 baixa à mão circulo→linha · confirmar_texto · reta · linha 2 da tabela (sem contar o cabeçalho), coluna 2 · coluna “Peça”
+  perguntou · fichaEscura3111 baixa à mão seta→botao · confirmar_texto · reta · elemento na área (21, 205) a (81, 225)
+  perguntou · mapaCarga3115 inclinada na tela circulo→linha · confirmar_texto · inclinada · linha 3 da tabela (sem contar o cabeçalho), coluna 6
+  perguntou · mapaCarga3115 inclinada na tela seta→botao · confirmar_texto · inclinada · elemento na área (20, 326) a (105, 353)
+  perguntou · mapaCarga3115 foto na tela circulo→linha · confirmar_texto · perspectiva · linha 9 da tabela (sem contar o cabeçalho), coluna 6
+  ERROU · mapaCarga3115 foto digital no print seta→linha · valor “1531” ≠ “15:31” · perspectiva · linha 10 da tabela (sem contar o cabeçalho), coluna 7 · valor “1531”
+  perguntou · mapaCarga3115 baixa digital no print circulo→linha · confirmar_texto · reta · linha 3 da tabela (sem contar o cabeçalho), coluna 8
