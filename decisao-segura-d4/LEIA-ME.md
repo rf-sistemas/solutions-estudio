@@ -1,10 +1,11 @@
 # D4 · Decisão segura do Maestro
 
-Laboratório: banco descartável e dados fictícios. **Nada foi aplicado no HML.** Três entregas:
+Laboratório: banco descartável e dados fictícios. **Nada foi aplicado no HML.** Quatro entregas:
 
 1. `825bd24` (ramo `claude/d4-decisao-segura`): correções CA-1, CA-2 e CA-3 do parecer D3 `9b43b2c`.
 2. Ramo `claude/d4-estados-publicacao`, sobre a anterior: três estados separados ([ESTADOS.md](ESTADOS.md)), aprovação sem prévia visual ([CONTRATO-TECNICA.md](CONTRATO-TECNICA.md)) e contrato do D8 preservado ([EVOLUCAO-CONTRATO.md](EVOLUCAO-CONTRATO.md)). Fora desta pasta: `../compat-d1/` e `../aceite-rc2/`.
 3. Ramo `claude/d4-retirada-publicacao`, sobre `f977c0e`: Novo ajuste e Desistir depois de aprovar, início exato da publicação, e `incorporada` (no `main`) separada de `publicada` (no site). Contrato para o D8 em [CONTRATO-RETIRADA.md](CONTRATO-RETIRADA.md); estados em [ESTADOS.md](ESTADOS.md).
+4. Ramo `claude/d4-correcoes-rt`, sobre `1981f5f`: correções RT-1 a RT-9 do parecer D3 `cbf91c9`. Ponto a ponto em [CORRECOES-RT.md](CORRECOES-RT.md).
 
 Nenhum arquivo de outro desenvolvedor mudou.
 
@@ -32,7 +33,8 @@ Nenhum arquivo de outro desenvolvedor mudou.
 4. A máquina de estados ganha `publicacao_autorizada`, `incorporada` e a queda de `aprovada` e `publicacao_autorizada` para `erro`, aceita só com invalidação registrada. A cópia da IAP (D2) precisa conhecer essas passagens.
 
 5. Depois do início da publicação, a tarefa não pode ser cancelada por nenhuma rota, e entrega nova não derruba o que está sendo publicado.
-6. O fechamento automático do pedido de publicação aparece na conferência independente (`custodia/conferir.mjs`) como "não custodiada", com `por: orquestrador` e `devolvida_auditoria`. É um comportamento antigo da Central, não é decisão do Renato. A ferramenta é de outro dono e não foi alterada; convém o D3 separar os dois casos.
+6. O conferidor de custódia (`custodia/conferir.mjs`) acusa como violação o fechamento automático de um pedido de publicação. O arquivo é de outro dono e **não foi alterado**; a correção proposta está em [proposta-conferidor/](proposta-conferidor/LEIA-ME.md).
+7. Tarefa travada por limite não autoriza nem inicia publicação até o Renato decidir o limite.
 
 ## Ordem de aplicação (quando autorizada) e volta
 
@@ -48,7 +50,7 @@ Volta: retirar a ligação da pts-hml e rodar `sql/d4_decisao_segura_volta.sql`.
 
 ## Verificação
 
-- `bash decisao-segura-d4/testes/rodar.sh`: testes, contraprova na Central de antes, reversão e 131 defeitos plantados (cerca de 12 minutos; com `--sem-mutacoes`, cerca de 5).
+- `bash decisao-segura-d4/testes/rodar.sh`: testes, portão do D3, contraprova na Central de antes, reversão e 159 defeitos plantados (cerca de 15 minutos; com `--sem-mutacoes`, cerca de 5).
 - `bash decisao-segura-d4/testes/regressao.sh`: suítes de S20-1/S20-2 e do acionamento com este SQL por cima.
 - Suíte S20 original do D3, com este SQL e o Motor `e93ad12`: mesmo resultado de antes (`evidencias/suite-d3-s20.txt`).
 - Os cinco testes PTS do D3 (`evidencias/d3-pts.txt`): PTS-3 e PTS-4 passam. **PTS-1, PTS-2 e PTS-5 ficam vermelhos por desenho:** eles aprovam direto no banco, sem conteúdo, e é isso que passou a ser recusado. O que mediam está em P1 e V2 da suíte nova. O D3 precisa ajustar o preparo deles.

@@ -24,7 +24,7 @@ do $troca$ declare x text[]; f text; novo boolean; begin
   -- 'novo_ajuste' e 'retirada' só saem das listas se ninguém os usou
   if not exists (select 1 from pts_hml.decisoes where motivo = 'retirada') then alter table pts_hml.decisoes drop constraint if exists decisoes_motivo_check;
     alter table pts_hml.decisoes add constraint decisoes_motivo_check check (motivo in ('aprovacao','publicacao','limite_tentativas','limite_custo','limite_auditoria','sem_revisor','impedimento','agente_indisponivel','agente_parado')); end if;
-  if novo or exists (select 1 from pts_hml.decisoes where decisao = 'novo_ajuste') then raise notice 'D4: há publicação autorizada; a lista de resultados e a custódia ficam na versão nova';
+  if novo or exists (select 1 from pts_hml.decisoes where decisao in ('novo_ajuste','publicacao_interrompida')) then raise notice 'D4: há publicação autorizada; a lista de resultados e a custódia ficam na versão nova';
   else alter table pts_hml.decisoes drop constraint if exists decisoes_decisao_check;
     alter table pts_hml.decisoes add constraint decisoes_decisao_check check (decisao in ('aprovada','rejeitada','publicada','liberar_nova_tentativa','cancelada','devolvida_auditoria')); end if;
 end $troca$;
@@ -37,9 +37,15 @@ drop function if exists pts_hml.d4_decisao_exige_conteudo();
 drop function if exists pts_hml.d4_decisao_conteudo();
 drop function if exists pts_hml.d4_invalidar(bigint, text, jsonb, text);
 drop function if exists pts_hml.d4_publicacao(text);
-drop function if exists pts_hml.d4_retirada_impedida(text, bigint);
+drop trigger if exists d4_caixa_leva_ajuste on pts_hml.caixa;
+drop function if exists pts_hml.d4_caixa_leva_ajuste();
+drop function if exists pts_hml.d4_retirada_impedida(text, bigint, text, text);
+drop function if exists pts_hml.d4_mudou_depois(text);
+drop function if exists pts_hml.d4_publica(text, text);
+drop function if exists pts_hml.d4_travar(text);
 drop function if exists pts_hml.d4_mesmo_conteudo(pts_hml.decisoes, jsonb);
 drop function if exists pts_hml.d4_vigencia(bigint);
+drop function if exists pts_hml.d4_vigencia_agora(bigint);
 do $i$ begin if to_regclass('pts_hml.d4_inicios') is not null then drop function if exists pts_hml.d4_inicio(text); end if; end $i$;
 drop function if exists pts_hml.d4_ultima_aprovacao(text);
 drop function if exists pts_hml.d4_ajuste_pedido(text, text);

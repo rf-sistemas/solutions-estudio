@@ -19,7 +19,7 @@ const M = [
   [S, "  if d.conteudo is null then return 'aprovação antiga, sem conteúdo registrado'; end if;", "  if d.conteudo is null then return null; end if;", "V9", "aprovação antiga continua valendo"],
   [S, "v.dados->>'resultado' in ('reprovado','parcial')", "false", "V8", "teste reprovado depois é ignorado"],
   [S, "    if new.por <> 'orquestrador' or not exists (select 1 from pts_hml.d4_invalidacoes where decisao = ap.id) then", "    if false then", "V10", "aprovada volta ao ciclo sem invalidação"],
-  [S, "  select estado into est from pts_hml.tarefas where id = o.tarefa for update;", "  select estado into est from pts_hml.tarefas where id = o.tarefa;", "T2", "entrega não espera a decisão em curso"],
+  [S, "  est := (pts_hml.d4_travar(o.tarefa)).estado;", "  select estado into est from pts_hml.tarefas where id = o.tarefa;", "T2", "entrega não espera a decisão em curso"],
   [T, "if (ponta !== c.commit) { await", "if (false) { await", "V7", "sem releitura depois de gravar"],
   // CA-2
   [S, "new.commit := c->>'commit';", "", "R1", "decisão sem commit"],
@@ -68,7 +68,7 @@ const M = [
   [S, "when ini.id is not null then 'publicacao_iniciada' else t.estado end;", "when ini.id is not null then 'publicacao_iniciada' else 'aprovada' end;", "E1", "leitura oficial confunde autorizada com aprovada"],
   [S, "    if t.estado not in ('publicacao_autorizada','incorporada') then return", "    if false then return", "E9", "comprova publicação que não foi autorizada"],
   [S, "    if o->'no_main' is distinct from 'true'::jsonb or", "    if", "E7", "incorporada sem o commit no main"],
-  [S, "    if o->'conteudo_igual' is distinct from 'true'::jsonb then", "    if false then", "E7", "incorporada com outro conteúdo no main"],
+  [S, "case when o->'conteudo_igual' = 'true'::jsonb then 'aprovado' when", "case when true then 'aprovado' when", "E7", "conteúdo trocado no main passa por aprovado"],
   [S, "  if t.estado not in ('aprovada','publicacao_autorizada') or (pts_hml.d4_inicio(d.tarefa)).id is not null then return; end if;", "  if t.estado not in ('aprovada') then return; end if;", "E6", "autorização não cai com entrega nova"],
   [S, "if (d.decisao is distinct from p->>'resultado' and not (d.decisao = 'publicacao_autorizada' and p->>'resultado' = 'publicada')) or$b$", "if$b$", "E3", "custódia aceita qualquer palavra"],
   [S, "case when dd.decisao = 'publicacao_autorizada' and cc.resultado = 'publicada' then cc.resultado else dd.decisao end decisao", "coalesce(cc.resultado, dd.decisao) decisao", "E3", "custódia esconde assinatura de outra resposta"],
@@ -76,7 +76,7 @@ const M = [
   [S, "'resultado',case when x.decisao = 'publicacao_autorizada' and x.previa is not null then 'publicada' else x.decisao end,", "'resultado',x.decisao,", "K2", "DECISAO-MAESTRO/1 recebe palavra nova na situação"],
   [T, 'resultado: resultado === "publicada" ? "publicacao_autorizada" : resultado,', "resultado,", "E11", "âncora com palavra diferente da gravada"],
   [T, 'return !!r && (await r.json())?.merge_base_commit?.sha === commit;', "return !!r;", "E7", "qualquer commit é tido como no main"],
-  [T, "conteudo_igual = t !== null && await sha256(t) === c.previa.sha256;", "conteudo_igual = true;", "E7", "tela do main não é comparada"],
+  [T, "conteudo_igual = t !== null && t !== \"nao_da\" && await sha256(t) === c.previa.sha256;", "conteudo_igual = true;", "E7", "tela do main não é comparada"],
   [T, "if (observado.ponta === null) observado.ponta = c.commit;", "", "E8", "ramo apagado depois da junção derruba a autorização"],
   [T, 'else if (at.estado === "aprovada") extra =', "else if (false) extra =", "E9", "publicação sem autorização passa calada"],
   [T, "  if (pub && await gh.noMain(", "  if (false && await gh.noMain(", "E9", "autoriza depois de já publicado"],
@@ -100,15 +100,15 @@ const M = [
   [T, "if (tecnica !== !!c.relatorio) throw", "if (false) throw", "L7", "rota visual decide o que é técnico"],
   [S, "    when ap.conteudo::jsonb->'relatorio' is distinct from c->'relatorio' then 'o relatório técnico não é o aprovado' end", "    end", "L10", "publica relatório que não é o aprovado"],
   [S, "when c ? 'relatorio' and (o->>'relatorio_sha256'", "when false and (o->>'relatorio_sha256'", "L6", "relatório ou arquivos trocados depois de vistos"],
-  [T, "conteudo_igual = !depois.some(", "conteudo_igual = true || !depois.some(", "L9", "arquivo aprovado mexido no main passa"],
+  [T, "null : !depois.some(", "null : true || !depois.some(", "L9", "arquivo aprovado mexido no main passa"],
   [S, "new.relatorio := c#>>'{relatorio,id}';", "", "L1", "decisão técnica sem relatório registrado"],
   // complemento de 22/12: novo ajuste, desistência, início e site
-  [S, "    select x.tarefa into v_id from pts_hml.d4_retiradas x where x.id = p->>'retirada';\n    select * into t from pts_hml.tarefas where id = v_id for update;", "    select x.tarefa into v_id from pts_hml.d4_retiradas x where x.id = p->>'retirada';\n    select * into t from pts_hml.tarefas where id = v_id;", "Q2", "desistir não espera o início em curso"],
-  [S, "  elsif op = 'iniciar' then   -- O INSTANTE EXATO do início é esta linha gravada, com a trava da tarefa. Sem ela ninguém junta nada\n    select * into t from pts_hml.tarefas where id = p->>'tarefa' for update;", "  elsif op = 'iniciar' then\n    select * into t from pts_hml.tarefas where id = p->>'tarefa';", "Q1", "o início não espera a desistência em curso"],
-  [S, "  if (pts_hml.d4_inicio(p_tarefa)).id is not null or t.estado in ('incorporada','publicada') then return", "  if false then return", "I2", "desistir ou ajustar depois do início"],
+  [S, "    select x.tarefa into v_id from pts_hml.d4_retiradas x where x.id = p->>'retirada';\n    t := pts_hml.d4_travar(v_id);", "    select x.tarefa into v_id from pts_hml.d4_retiradas x where x.id = p->>'retirada';\n    select * into t from pts_hml.tarefas where id = v_id;", "Q2", "desistir não espera o início em curso"],
+  [S, "Sem ela ninguém junta nada\n    t := pts_hml.d4_travar(p->>'tarefa');", "Sem ela ninguém junta nada\n    select * into t from pts_hml.tarefas where id = p->>'tarefa';", "Q1", "o início não espera a desistência em curso"],
+  [S, "  if ini.id is not null or t.estado in ('incorporada','publicada') then return", "  if false then return", "I2", "desistir ou ajustar depois do início"],
   [S, "  if para = 'cancelada' and (pts_hml.d4_inicio(new.tarefa)).id is not null then", "  if false then", "I2", "cancelar pela rota antiga depois do início"],
   [S, "    if ini.id is not null then return jsonb_build_object('status',409,'erro','a publicação já começou (' || ini.id || ')'); end if;", "", "I3", "dois inícios para a mesma tarefa"],
-  [S, "  if (pts_hml.d4_inicio(d.tarefa)).id is not null then return null; end if;", "", "I4", "entrega nova derruba o que já está sendo publicado", (s) => s.replace(" or (pts_hml.d4_inicio(d.tarefa)).id is not null then return; end if;", " then return; end if;")],
+  [S, "then (select motivo from pts_hml.d4_invalidacoes where decisao = p_decisao) else", "then pts_hml.d4_vigencia_agora(p_decisao) else", "I4", "entrega nova derruba o que já está sendo publicado", (s) => s.replace(" or (pts_hml.d4_inicio(d.tarefa)).id is not null then return; end if;", " then return; end if;")],
   [S, "    if m is not null then perform pts_hml.d4_invalidar(ap.id, m, o, 'central'); end if;\n    return jsonb_build_object('status',201,'publicacao'", "    return jsonb_build_object('status',201,'publicacao'", "I4", "mudança feita durante a publicação some depois da interrupção"],
   [S, "or ini.chave is distinct from p->>'chave' then", "then", "I5", "qualquer um interrompe a publicação"],
   [S, "    if o->'no_main' is distinct from 'false'::jsonb then return", "    if false then return", "I5", "interrompe o que já está no main"],
@@ -116,11 +116,15 @@ const M = [
   [S, "    if exists (select 1 from pts_hml.d4_inicios where chave = p->>'chave') then return", "    if false then return", "I5", "chave de início reaproveitada sem recusa clara"],
   [S, "    if t.estado <> 'publicacao_autorizada' then return jsonb_build_object('status',409,'erro',case t.estado", "    if false then return jsonb_build_object('status',409,'erro',case t.estado", "I1", "publicação começa sem autorização"],
   [T, "  if (ponta !== c.commit) {\n", "  if (false) {\n", "I6", "o ramo anda no instante do início e ninguém percebe"],
-  [T, "if (!(await d.rpc(\"atual\", { tarefa: \"-\", emissor }))?.publica) return", "if (false) return", "I7", "qualquer serviço publica"],
+  [T, 'if (!(await d.rpc("atual", { tarefa, emissor }))?.publica) return', 'if (false) return', "G7", "qualquer serviço publica"],
+  [S, "    if not pts_hml.d4_publica(p->>'por', t.id) then return jsonb_build_object('status',403,'erro','este serviço não publica tarefas deste projeto'); end if;\n    if coalesce(p->>'chave'", "    if coalesce(p->>'chave'", "G7", "o banco não confere quem inicia"],
+  [S, "    if not pts_hml.d4_publica(p->>'por', t.id) then return jsonb_build_object('status',403,'erro','este serviço não publica tarefas deste projeto'); end if;\n    if ini.id is null then", "    if ini.id is null then", "G7", "o banco não confere quem interrompe"],
+  [S, "    if not pts_hml.d4_publica(p->>'por', t.id) then return jsonb_build_object('status',403,'erro','este serviço não publica tarefas deste projeto'); end if;\n    if t.estado = 'publicada'", "    if t.estado = 'publicada'", "G7", "o banco não confere quem comprova"],
+  [S, " and t.projeto = any (e.projetos)", "", "G7", "serviço publica em projeto que não é dele"],
   [T, "if (m[1].startsWith(\"publicacao\")) {", "if (true) {", "N3|I7", "o serviço que publica alcança as decisões"],
   [S, "insert into pts_hml.d4_invalidacoes (decisao, tarefa, motivo, observado, por) values (rt.aprovacao, t.id, m,", "insert into pts_hml.d4_invalidacoes (decisao, tarefa, motivo, observado, por) select rt.aprovacao, t.id, m, jsonb_build_object('retirada', rt.id), p->>'por' where false; perform (rt.aprovacao, t.id, m,", "N1", "desistência não invalida a aprovação"],
-  [S, "      perform pts_hml.d4_invalidar(rt.aprovacao, m, jsonb_build_object('retirada', rt.id), p->>'por');", "", "N2", "novo ajuste não derruba a aprovação"],
-  [S, "where tarefa = t.id and motivo = 'publicacao' and decidido_em is null;", "where false;", "N1", "desistir deixa o pedido de publicação aberto"],
+  [S, "perform pts_hml.d4_invalidar(rt.aprovacao, m, jsonb_build_object('retirada', rt.id, 'leitura', o), p->>'por');", "", "N2", "novo ajuste não derruba a aprovação"],
+  [S, "where tarefa = t.id and id <> rt.decisao and decidido_em is null;", "where false;", "N1", "desistir deixa o pedido de publicação aberto"],
   [S, "jsonb_build_object('conteudo', rt.conteudo, 'assinado', v_res)", "jsonb_build_object('assinado', v_res)", "N1", "desistência gravada sem o conteúdo assinado"],
   [S, "'gravar', jsonb_build_object('decisao', rt.decisao", "'gravar_x', jsonb_build_object('decisao', rt.decisao", "N1", "desistência sem custódia"],
   [S, "    if rt.vence_em <= now() then", "    if false then", "N4", "pedido vencido aceito"],
@@ -130,9 +134,9 @@ const M = [
   [S, "    if coalesce(p->>'chave','') = '' or jsonb_typeof(p->'passkey') is distinct from 'object' then return jsonb_build_object('status',428,'erro','falta a chave do envio ou a assinatura da passkey'); end if;\n    if exists (select 1 from pts_hml.d4_retiradas", "    if exists (select 1 from pts_hml.d4_retiradas", "N8", "banco aceita desistência sem passkey"],
   [S, "  if t.estado = 'aguardando_aprovacao' then return 'ainda não há aprovação: use pedir_ajuste ou rejeitar'; end if;\n  if t.estado not in ('aprovada','publicacao_autorizada') then return", "  if false then return", "N5", "desistir antes de haver aprovação"],
   [T, "b.tipo !== c.tipo || b.aprovacao !== c.aprovacao || b.commit !== c.commit || b.conteudo_sha256 !== a.conteudo_sha256", "false", "N4", "o que a tela mostrou no pedido não é comparado"],
-  [T, "if (main) throw new Recusa(409, FORA_DO_FLUXO);", "", "N6", "desistência do que já está no main passa calada"],
-  [T, "return main === null ? {", "return false ? {", "N6", "GitHub fora do ar sem aviso"],
-  [T, "await conferirPasskey(d, b, a.decisao, resultado, txt, a.conteudo_sha256);\n  const main", "await conferirPasskey(d, b, a.decisao, resultado, txt, a.conteudo_sha256).catch((e) => { if (e.status === 403) return { chave: { impressao: \"x\" }, em: b.passkey_em, motivo: motivoAssinado(txt, a.conteudo_sha256) }; throw e; });\n  const main", "N3", "desistência com assinatura recusada é gravada"],
+  [T, "if (observado.no_main) throw new Recusa(409,", "if (false) throw new Recusa(409,", "N6", "desistência do que já está no main passa calada"],
+  [T, "return observado.no_main === null ? {", "return false ? {", "N6", "GitHub fora do ar sem aviso"],
+  [T, "await conferirPasskey(d, b, a.decisao, resultado, txt, a.conteudo_sha256);\n  const ap", "await conferirPasskey(d, b, a.decisao, resultado, txt, a.conteudo_sha256).catch((e) => { if (e.status === 403) return { chave: { impressao: \"x\" }, em: b.passkey_em, motivo: motivoAssinado(txt, a.conteudo_sha256) }; throw e; });\n  const ap", "N3", "desistência com assinatura recusada é gravada"],
   [S, "and o#>>'{site,sha256}' = c#>>'{previa,sha256}' then", "then", "S1", "site com outra versão passa por publicada"],
   [S, "and o#>>'{site,endereco}' = pts_hml.cfg('d4_sites') ->> (c->>'repositorio')", "", "S4", "site de outro endereço aceito"],
   [T, "if (c.previa && at.site &&", "if (c.previa &&", "S3", "sem endereço de site cadastrado segue tentando"],
@@ -141,9 +145,34 @@ const M = [
   [S, "        r := jsonb_build_object('alerta','o commit foi para o main sem início de publicação registrado');", "", "S5", "junção sem início passa calada"],
   [S, "'inicio_registrado', ini.origem = 'registrado', 'incorporada_em'", "'inicio_registrado', true, 'incorporada_em'", "S5", "junção sem início some do registro"],
   [S, "when ap.relatorio is not null then 'nao_se_aplica' when", "when", "L1", "tarefa técnica fica devendo o site"],
+  // parecer D3 cbf91c9
+  [T, "main_livre: s === c.previa.anterior_sha256 || s === c.previa.sha256", "main_livre: true", "G2|G3", "RT-1: começa a publicar por cima de tela mudada no main", (s) => s.replace('return { conteudo_no_main: false, main_livre: false };', 'return { conteudo_no_main: false, main_livre: true };')],
+  [S, "    if o->'main_livre' is distinct from 'true'::jsonb then return", "    if false then return", "G1", "RT-1: o banco aceita início com o main mudado"],
+  [T, "main_livre: meus.every((x) => igual(x) || (!no.has(x.arquivo) && !(x.antes && no.has(x.antes))))", "main_livre: true", "G1", "RT-1: técnica não olha os arquivos do main"],
+  [T, "dele.flatMap((x) => x.antes ? [[x.arquivo, x], [x.antes, { ...x, situacao: \"removed\" }]] as [string, any][] :", "dele.flatMap((x) => false ? [] :", "G1", "RT-1: arquivo aprovado renomeado no main escapa"],
+  [T, "if (e instanceof Recusa && e.status === 422) return \"nao_da\" as const;", "", "L9", "RT-1: main com 300 arquivos volta a prender a publicação"],
+  [T, "if (!m.no_main && !m.main_livre) main =", "if (false) main =", "G3", "RT-1: quem repete o pedido não sabe que o main mudou"],
+  [S, "      if pv->>'conteudo_no_main' <> 'aprovado' then r :=", "      if false then r :=", "E7", "RT-1: conteúdo trocado no main sem alerta"],
+  [S, "    if p_inicio is not null and p_inicio <> ini.id then return", "    if false then return", "G5", "RT-2: assinatura vale para outro início"],
+  [S, "    if rt.tipo = 'interromper' and o->'no_main' is distinct from 'false'::jsonb then", "    if false then", "G4", "RT-2: interrompe sem ter lido o main", (s) => s.replace("if rt.tipo <> 'desistir' and length", "if false and length")],
+  [S, "        if tx is not null then perform pts_hml.d4_invalidar(rt.aprovacao, tx, o, 'central'); end if;", "", "G5", "RT-2: mudança durante a publicação some na interrupção assinada"],
+  [S, "x.uso_em is not null and x.tipo <> 'interromper')", "x.uso_em is not null)", "G4", "RT-2: interrupção aparece como desistência na tela"],
+  [S, "uso_passkey = p->'passkey', uso_leitura = o where", "uso_passkey = p->'passkey' where", "G6", "RT-3: o que foi lido na desistência não fica gravado"],
+  [T, "for (const x of l) if (await gh.noMain(x.repositorio, x.commit)) return", "for (const x of l) if (false) return", "G6", "RT-3: versão desistida no main passa calada"],
+  [T, "if (c && !l.some((x) => x.commit === c.commit) && await gh.noMain(c.repositorio, c.commit)) return {};", "", "G6", "RT-3: alarme falso quando a versão nova chega ao main"],
+  [T, "if (x.alerta) throw new Recusa(409, `não há", "if (false) throw new Recusa(409, `não há", "G6", "RT-3: comprovar não aponta a versão desistida"],
+  [S, "    if t.bloqueio is not null then return jsonb_build_object('status',409,'erro','a tarefa está travada (", "    if false then return jsonb_build_object('status',409,'erro','a tarefa está travada (", "G8", "RT-6: tarefa travada começa a publicar"],
+  [S, "(select bloqueio from pts_hml.tarefas where id = a.tarefa) is not null then return", "false then return", "G8", "RT-6: autorizar com a tarefa travada perde a decisão do limite"],
+  [S, "for each row when (new.motivo in ('executar','corrigir')) execute", "for each row when (false) execute", "G9", "RT-6: o executor não recebe o texto do Renato"],
+  [S, " and a.fase = 'conclusao' and a.em > rt.uso_em) then return new;", " and a.fase = 'conclusao' and false) then return new;", "G9", "RT-6: o pedido antigo continua depois da versão nova"],
+  [S, "    if o->'conteudo_no_main' = 'true'::jsonb then return jsonb_build_object('status',409,'erro','o conteúdo aprovado já está", "    if false then return jsonb_build_object('status',409,'erro','o conteúdo aprovado já está", "G10", "RT-7: interrompe com o conteúdo no main por squash"],
+  [S, "  perform 1 from pts_hml.decisoes where tarefa = p_tarefa and decidido_em is null order by id for update;\n", "", "G11", "RT-8: travas em ordem trocada"],
+  [T, "if (i >= 3 || !(", "if (true || !(", "G11", "RT-8: impasse não é tentado de novo"],
+  [S, "case when pts_hml.d4_mudou_depois(t.id) is not null then", "case when false then", "G12", "RT-9: quem publica não é avisado"],
+  [S, "'a tarefa foi travada (' || t.bloqueio || ')')", "null)", "G8", "RT-9: travou depois do início e ninguém avisa"],
   [I, "tarefaIntegra: async (t) => (await conferir(t)).integra", "tarefaIntegra: async (_t) => false", "A6", "controle da ligação: conferência da cadeia é mesmo chamada"],
   [null, "", "", ".", "controle: sem defeito nenhum, tudo passa"]];
-const ARQ = (p) => (p === "." ? ["decisao", "estados", "tecnica", "retirada", "tela-d7"] : [{ E: "estados", K: "estados", L: "tecnica", N: "retirada", I: "retirada", Q: "retirada", S: "retirada", M: "tela-d7" }[p[0]] ?? "decisao"]).map((a) => `${Q}/testes/${a}.test.mjs`);
+const ARQ = (p) => (p === "." ? ["decisao", "estados", "tecnica", "retirada", "tela-d7", "correcoes"] : [{ E: "estados", K: "estados", L: "tecnica", N: "retirada", I: "retirada", Q: "retirada", S: "retirada", M: "tela-d7", G: "correcoes", W: "correcoes" }[p[0]] ?? "decisao"]).map((a) => `${Q}/testes/${a}.test.mjs`).map((a) => p.startsWith("RT") ? `${Q}/testes/portao-d3/portao-rt.test.mjs` : a);
 const roda = (env, pat) => new Promise((ok) => { const p = spawn("node", ["--test", "--test-reporter=tap", `--test-name-pattern=^(${pat})${pat === "." ? "" : " "}`, ...ARQ(pat)], { env: { ...process.env, ...env } }); let o = ""; p.stdout.on("data", (d) => o += d); p.on("close", (c) => ok({ c, n: (o.match(/^(not )?ok \d+ (?!.*# SKIP)/gm) || []).length, o })); });
 const linhas = []; let ruins = 0, fila = M.map((_, i) => i).filter((i) => !process.env.SO || new RegExp(process.env.SO).test(M[i][4]));
 async function um(i) {
@@ -153,9 +182,14 @@ async function um(i) {
     if (arq === S) { q = troca(q); if (extra) { const y = extra(q); if (y === q) throw new Error("segundo trecho não encontrado"); q = y; } } if (arq === T) t = troca(t); if (arq === I) x = troca(x); if (arq === K) k = troca(k);
     fs.cpSync(path.resolve(EDGE, "../../.."), dir, { recursive: true }); const f = dir + "/supabase/functions/pts-hml/"; fs.writeFileSync(f + "decisao-maestro.ts", t); fs.writeFileSync(f + "index.ts", x); fs.writeFileSync(f + "decisao-tecnica.ts", k);
     pg("postgres", `create database ${db} template ds_hoje;`); pg(db, q); let antigo, publicada; if (pat === "E10" || !arq) { publicada = db + "p"; pg("postgres", `create database ${publicada} template ds_antes_publicada;`); pg(publicada, q); } if (pat === "V9" || !arq) { antigo = db + "a"; pg("postgres", `create database ${antigo} template ds_antes_aprovada;`); pg(antigo, q); }
-    const r = await roda({ MOLDE: db, SUFIXO: "_m" + i, D4_DISPUTAS: "12", D4_PTS_INDEX: f + "index.ts", ...(antigo ? { MOLDE_ANTIGO: antigo } : {}), ...(publicada ? { MOLDE_PUBLICADA: publicada } : {}) }, pat), certo = arq ? r.c !== 0 && r.n > 0 && !/ERR_MODULE|SyntaxError/.test(r.o) : r.c === 0 && r.n >= 89;
-    if (!certo) { ruins++; if (process.env.VER) console.log(r.o.slice(0, 3000)); } linhas[i] = `${certo ? (arq ? "PEGA   " : "OK     ") : "ESCAPOU"} ${pat.padEnd(3)} ${nome}`;
-  } catch (e) { ruins++; linhas[i] = `INVÁLIDA ${nome}: ${String(e.stderr || e.message).slice(0, 200)}`; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    const r = await roda({ MOLDE: db, SUFIXO: "_m" + i, D4_DISPUTAS: "12", D4_PTS_INDEX: f + "index.ts", ...(antigo ? { MOLDE_ANTIGO: antigo } : {}), ...(publicada ? { MOLDE_PUBLICADA: publicada } : {}) }, pat), certo = arq ? r.c !== 0 && r.n > 0 && !/ERR_MODULE|SyntaxError|No space left/.test(r.o) : r.c === 0 && r.n >= 102;
+    if (!certo) { ruins++; if (process.env.VER) console.log(r.o.slice(0, 3000)); if (!arq) console.log(`controle: ${r.n} testes\n` + r.o.split("\n").filter((x) => /^not ok|^  (error|location):|^    [^ ]/.test(x)).slice(0, 25).join("\n")); } linhas[i] = `${certo ? (arq ? "PEGA   " : "OK     ") : "ESCAPOU"} ${pat.padEnd(3)} ${nome}`;
+  } catch (e) { ruins++; linhas[i] = `INVÁLIDA ${nome}: ${String(e.stderr || e.message).slice(0, 200)}`; } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    // cada defeito cria dezenas de bancos: sem apagar, o disco enche e uma falha de disco passaria por defeito pego
+    const velhos = execFileSync(cmd, [...base, "-d", "postgres", "-At", "-c", `select datname from pg_database where datname ~ '_m${i}(p|a)?$'`]).toString().split("\n").filter(Boolean);
+    if (velhos.length) pg("postgres", velhos.map((v) => `drop database "${v}" with (force);`).join("\n"));
+  }
 }
 await Promise.all(Array.from({ length: 4 }, async () => { while (fila.length) await um(fila.shift()); }));
 console.log(linhas.filter(Boolean).join("\n")); const n = linhas.filter(Boolean).length; console.log(`contraprovas: ${n - ruins} de ${n} como esperado (${M.length - 1} defeitos e 1 controle)`); process.exit(ruins ? 1 : 0);

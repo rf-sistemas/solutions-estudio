@@ -1,7 +1,7 @@
-// D4 · monta o envio RETIRADA-MAESTRO/1 (novo ajuste e desistência depois de aprovar). Módulo puro; não envia nada. Contrato: ../CONTRATO-RETIRADA.md
+// D4 · monta o envio RETIRADA-MAESTRO/1 (novo ajuste, desistência e interrupção de publicação parada). Módulo puro; não envia nada. Contrato: ../CONTRATO-RETIRADA.md
 // O DECISAO-MAESTRO/1 fica em decisao-cliente.mjs, sem mudança.
 import { corpoDecisao, sha256 } from "./decisao-cliente.mjs";
-export const RESULTADO_RETIRADA = { novo_ajuste: "novo_ajuste", desistir: "cancelada" };
+export const RESULTADO_RETIRADA = { novo_ajuste: "novo_ajuste", desistir: "cancelada", interromper: "publicacao_interrompida" };
 /** apresentacao = resposta 201 de /maestro/retirada/apresentar; esperado = a aprovação e o commit que a tela está mostrando */
 export async function montarRetirada({ apresentacao: a, tipo, esperado, texto = "", valores, chave, em = new Date().toISOString(), assinar }) {
   if (await sha256(a.conteudo_texto) !== a.conteudo_sha256) throw new Error("pedido alterado no caminho: abra de novo");

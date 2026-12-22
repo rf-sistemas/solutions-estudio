@@ -1,4 +1,4 @@
-consolidação a05bed8 · v2.14 ec0bc55 · D4 f977c0e
+consolidação a05bed8 · v2.14 ec0bc55 · D4 1981f5f
 ✔ CO-1 a consolidação traz a fonte da pts-hml v2.2
 ✔ CO-2 na v2.2 o patch da decisão é recusado por inteiro (não entra pela metade)
 ✔ CO-3 num banco que só tem o SQL da consolidação (até v3) o SQL da decisão recusa e não deixa resto
@@ -54,6 +54,7 @@ trazidos da v2.14 (e, deste ramo, a ponte da Joana v2 e o MCP v21):
 ✔ CO-5 agora a fonte é a v2.14
 ✔ CO-6 o patch da decisão entra na v2.14 (só com deslocamento de linhas)
 ✔ CO-7 a suíte da decisão passa inteira sobre a consolidação + v2.14
+✖ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
 ✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
 ✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
 ✔ REV-3 e os dados
@@ -65,6 +66,7 @@ trazidos da v2.14 (e, deste ramo, a ponte da Joana v2 e o MCP v21):
 ✔ REV-9 publicação comprovada (no main e no site) sobrevive à volta e à reaplicação
 ✔ REV-11 desistência: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
 ✔ REV-11 novo ajuste: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 interrupção assinada: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
 ✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado
 ✔ CO-8 a Joana do D4 na consolidação passa nas 3 rodadas, a 2ª com a decisão segura no mesmo banco
 ℹ pass 175 ℹ fail 0 ℹ pass 86 ℹ fail 0 ℹ pass 86 ℹ fail 0 

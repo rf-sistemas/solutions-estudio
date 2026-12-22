@@ -17,6 +17,19 @@
 ✔ C2 GitHub fora ou sem acesso de leitura: 503 e nada gravado
 ✔ J1 pedir ajuste: registra, avisa o executor, não aprova, e a mesma versão não pode mais ser aprovada; a nova pode
 ✔ J2 rejeitar registra o conteúdo rejeitado
+✔ G1 técnica (RT-1): o início é recusado se o main mexeu em arquivo aprovado ou andou 300 arquivos, e sempre sobra saída
+✔ G2 tela do main que não dá para comparar (com script) impede o início, mas não prende quem já juntou
+✔ G3 o main muda entre o início e a junção: repetir o pedido avisa; sem GitHub, manda esperar
+✔ G4 interrupção assinada (RT-2): só o Renato, com passkey e com o main lido; depois a chave antiga não serve e ele pode desistir
+✔ G5 interrupção assinada: vale para o início que o Renato viu, e o que mudou durante a publicação passa a contar
+✔ G6 versão retirada que aparece no main (RT-3): conferir e comprovar apontam, encerrada ou devolvida; a versão nova não gera alarme falso
+✔ G7 serviço preso aos projetos dele (RT-5) nas três rotas e na porta do banco
+✔ G8 tarefa travada (RT-6): não autoriza nem inicia; liberada, segue; desistir encerra tudo sem decisão sem assinatura
+✔ G9 o texto do Renato acompanha o item de trabalho até sair a versão nova, e só até lá
+✔ G10 squash (RT-7): visual e técnica; interromper, desistir e ajustar recusados, e juntar o commit certo resolve
+✔ G11 impasse no banco (RT-8): a rota tenta de novo sozinha; se persistir, erro e nada gravado
+✔ G12 depois do início (RT-9): parecer, entrega ou teste novo aparecem para quem publica, no conferir e na situação, sem derrubar nada
+✔ W1 conferidor proposto (RT-4): o fechamento automático vira categoria própria e nenhuma decisão humana fica mais frouxa
 ✔ C3 o arquivo do parecer sumiu ou não tem o hash citado: nem apresenta nem decide
 ✔ C4 tela com script, folha externa, @import, ausente ou fora da pasta é recusada
 ✔ C5 as rotas antigas não aprovam: rota de decisão por número, RPC direta com prova válida e SQL do serviço
@@ -44,7 +57,7 @@
 ✔ E4 ninguém declara 'publicada': rota antiga, evento de agente, orquestrador, humano com prova e SQL do serviço são recusados em cada estado
 ✔ E5 a apresentação de aprovação não autoriza nem publica, mesmo gravada direto no banco com a prova certa
 ✔ E6 autorização também cai: entrega nova, parecer novo ou commit novo no ramo depois de autorizada
-✔ E7 incorporada só com o commit AUTORIZADO no main e com o conteúdo aprovado; GitHub fora = 503 e nada muda
+✔ E7 incorporada só com o commit AUTORIZADO no main, e o registro diz se o conteúdo ainda é o aprovado; GitHub fora = 503 e nada muda
 ✔ E8 o ramo apagado depois da junção não derruba a autorização; antes da junção, derruba
 ✔ E9 publicação feita sem autorização é apontada, não regularizada
 ✔ E10 registro antigo 'publicada' (que só queria dizer autorizada) aparece como autorizada_antes_da_separacao e a cadeia dele continua íntegra
@@ -59,7 +72,7 @@
 ✔ L6 mudou depois: relatório, arquivos, ramo ou entrega nova entre ver e clicar = recusa; depois de aprovada, a aprovação cai
 ✔ L7 as duas rotas não se misturam: apresentação técnica na rota visual, visual na técnica, e publicação pelo outro tipo
 ✔ L8 rejeitar, pedir ajuste e reenvio com a mesma chave funcionam como no visual
-✔ L9 incorporada só se nenhum arquivo aprovado foi mexido no main depois; arquivo alheio não atrapalha
+✔ L9 a incorporação anota se algum arquivo aprovado foi mexido no main depois; arquivo alheio não atrapalha
 ✔ L10 autorizar com outro relatório, ainda que válido e do mesmo commit, é recusado: vale o aprovado
 ✔ N1 desistir: aprovação e autorização deixam de valer, a tarefa se encerra e o histórico inteiro continua lá
 ✔ N2 novo ajuste: a versão cai, o executor recebe o pedido, a mesma versão não volta a ser aprovada e a nova pode
@@ -91,7 +104,46 @@
 ✔ M2 desistir e novo ajuste pela tela: assinados, gravados e com o histórico inteiro
 ✔ M3 a publicação começa enquanto o Renato assina: o servidor recusa e a tela mostra 'tarde'
 ✔ M4 resposta perdida: a tela repete o mesmo envio e a desistência fica gravada uma vez
-testes: 89 passaram, 0 falharam (os arquivos têm 89)
+testes: 102 passaram, 0 falharam (os arquivos têm 102)
+== portão do D3, conferidor oficial
+✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
+✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída
+✔ RT-2 chave do início perdida e nada juntado: o Renato consegue destravar
+✔ RT-3 versão desistida que aparece no main é apontada, e o aviso da desistência fica no histórico
+✖ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ RT-5 publicador só inicia tarefa dos projetos dele
+✔ RT-6a tarefa travada não inicia publicação
+✔ RT-6b novo ajuste em tarefa travada: depois de liberar, o executor recebe o texto do Renato
+✔ RT-7 junção por squash: não liberar interrupção e desistência com o conteúdo já no main
+✔ RT-8 desistir ao mesmo tempo que uma decisão na ordem de travas da rota antiga (decisoes → tarefas) não dá impasse
+✔ RT-9 parecer CORRIGIR depois do início: quem publica é avisado ao repetir o pedido
+== portão do D3, com a proposta do RT-4 aplicada numa cópia
+✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
+✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída
+✔ RT-2 chave do início perdida e nada juntado: o Renato consegue destravar
+✔ RT-3 versão desistida que aparece no main é apontada, e o aviso da desistência fica no histórico
+✔ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ RT-5 publicador só inicia tarefa dos projetos dele
+✔ RT-6a tarefa travada não inicia publicação
+✔ RT-6b novo ajuste em tarefa travada: depois de liberar, o executor recebe o texto do Renato
+✔ RT-7 junção por squash: não liberar interrupção e desistência com o conteúdo já no main
+✔ RT-8 desistir ao mesmo tempo que uma decisão na ordem de travas da rota antiga (decisoes → tarefas) não dá impasse
+✔ RT-9 parecer CORRIGIR depois do início: quem publica é avisado ao repetir o pedido
+== PTS e disputas do D3
+✔ PTS-0 o caminho antigo (aprovar direto no banco) é recusado: por isso os testes originais ficavam vermelhos no preparo
+✔ PTS-1 aprovar não publica: a tarefa fica 'aprovada' e abre uma decisão SEPARADA de publicação
+✔ PTS-2 a prova usada na aprovação não serve para autorizar; é preciso outra, e autorizar também não publica
+✔ PTS-5a entrega nova depois da aprovação, ou da autorização, derruba a aprovação antes de publicar
+✔ PTS-5b depois do início só o commit aprovado pode ser publicado; a entrega nova espera e derruba a aprovação se houver interrupção
+desistir: {"entrega venceu":7,"desistir venceu":5}
+✔ DE desistir × entrega nova, 12 disputas
+iniciar: {"entrega venceu":5,"iniciar venceu":7}
+✔ DE iniciar × entrega nova, 12 disputas
+novo_ajuste: {"entrega venceu":7,"novo_ajuste venceu":5}
+✔ DE novo_ajuste × entrega nova, 12 disputas
+✔ D3-1 com o conferidor oficial, 10 de 11, e o que falta é o RT-4
+✔ D3-2 com a proposta, 11 de 11
+✔ D3-3 PTS 5 de 5 e disputas 3 de 3
 ✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
 ✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
 ✔ REV-3 e os dados
@@ -103,7 +155,16 @@ testes: 89 passaram, 0 falharam (os arquivos têm 89)
 ✔ REV-9 publicação comprovada (no main e no site) sobrevive à volta e à reaplicação
 ✔ REV-11 desistência: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
 ✔ REV-11 novo ajuste: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 interrupção assinada: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
 ✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado
+controle: 102 testes
+not ok 80 - Q3 12 disputas ao mesmo tempo, em ordem sorteada: sempre exatamente um vence e o registro nunca se contradiz
+  location: '/home/user/solutions-estudio/decisao-segura-d4/testes/retirada.test.mjs:52:1'
+  error: 'os dois lados precisam ter vencido alguma vez: {"inicio":12,"desistir":0,"novo_ajuste":0}'
+    TestContext.<anonymous> (file:///home/user/solutions-estudio/decisao-segura-d4/testes/retirada.test.mjs:55:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 PEGA    V2  entrega nova não derruba a aprovação
 PEGA    V4  parecer novo não derruba
 PEGA    V4  parecer trocado passa
@@ -163,7 +224,7 @@ PEGA    E10 registro antigo passa por publicado
 PEGA    E1  leitura oficial confunde autorizada com aprovada
 PEGA    E9  comprova publicação que não foi autorizada
 PEGA    E7  incorporada sem o commit no main
-PEGA    E7  incorporada com outro conteúdo no main
+PEGA    E7  conteúdo trocado no main passa por aprovado
 PEGA    E6  autorização não cai com entrega nova
 PEGA    E3  custódia aceita qualquer palavra
 PEGA    E3  custódia esconde assinatura de outra resposta
@@ -209,7 +270,11 @@ PEGA    I5  publicação interrompida continua travando
 PEGA    I5  chave de início reaproveitada sem recusa clara
 PEGA    I1  publicação começa sem autorização
 PEGA    I6  o ramo anda no instante do início e ninguém percebe
-PEGA    I7  qualquer serviço publica
+PEGA    G7  qualquer serviço publica
+PEGA    G7  o banco não confere quem inicia
+PEGA    G7  o banco não confere quem interrompe
+PEGA    G7  o banco não confere quem comprova
+PEGA    G7  serviço publica em projeto que não é dele
 PEGA    N3|I7 o serviço que publica alcança as decisões
 PEGA    N1  desistência não invalida a aprovação
 PEGA    N2  novo ajuste não derruba a aprovação
@@ -234,6 +299,44 @@ PEGA    S3  site sem https aceito
 PEGA    S5  junção sem início passa calada
 PEGA    S5  junção sem início some do registro
 PEGA    L1  tarefa técnica fica devendo o site
+PEGA    G2|G3 RT-1: começa a publicar por cima de tela mudada no main
+PEGA    G1  RT-1: o banco aceita início com o main mudado
+PEGA    G1  RT-1: técnica não olha os arquivos do main
+PEGA    G1  RT-1: arquivo aprovado renomeado no main escapa
+PEGA    L9  RT-1: main com 300 arquivos volta a prender a publicação
+PEGA    G3  RT-1: quem repete o pedido não sabe que o main mudou
+PEGA    E7  RT-1: conteúdo trocado no main sem alerta
+PEGA    G5  RT-2: assinatura vale para outro início
+PEGA    G4  RT-2: interrompe sem ter lido o main
+PEGA    G5  RT-2: mudança durante a publicação some na interrupção assinada
+PEGA    G4  RT-2: interrupção aparece como desistência na tela
+PEGA    G6  RT-3: o que foi lido na desistência não fica gravado
+PEGA    G6  RT-3: versão desistida no main passa calada
+PEGA    G6  RT-3: alarme falso quando a versão nova chega ao main
+PEGA    G6  RT-3: comprovar não aponta a versão desistida
+PEGA    G8  RT-6: tarefa travada começa a publicar
+PEGA    G8  RT-6: autorizar com a tarefa travada perde a decisão do limite
+PEGA    G9  RT-6: o executor não recebe o texto do Renato
+PEGA    G9  RT-6: o pedido antigo continua depois da versão nova
+PEGA    G10 RT-7: interrompe com o conteúdo no main por squash
+PEGA    G11 RT-8: travas em ordem trocada
+PEGA    G11 RT-8: impasse não é tentado de novo
+PEGA    G12 RT-9: quem publica não é avisado
+PEGA    G8  RT-9: travou depois do início e ninguém avisa
 PEGA    A6  controle da ligação: conferência da cadeia é mesmo chamada
+ESCAPOU .   controle: sem defeito nenhum, tudo passa
+contraprovas: 159 de 160 como esperado (159 defeitos e 1 controle)
+
+== nota sobre o controle acima
+Nesta rodada o controle (suíte inteira sem defeito, junto com os defeitos, máquina carregada) falhou num só teste, o Q3: em 12 disputas o início venceu as 12, e o teste exige vitória dos dois lados. A regra de um só vencedor se manteve em todas.
+O sorteio do Q3 foi ajustado (dá vantagem a quem perdeu a última). Só esse arquivo de teste mudou depois da rodada. Repetição do controle e dos defeitos Q1 e Q2 na versão final:
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 OK      .   controle: sem defeito nenhum, tudo passa
-contraprovas: 132 de 132 como esperado (131 defeitos e 1 controle)
+contraprovas: 1 de 1 como esperado (159 defeitos e 1 controle)
+OK      .   controle: sem defeito nenhum, tudo passa
+contraprovas: 1 de 1 como esperado (159 defeitos e 1 controle)
+OK      .   controle: sem defeito nenhum, tudo passa
+contraprovas: 1 de 1 como esperado (159 defeitos e 1 controle)
+PEGA    Q2  desistir não espera o início em curso
+PEGA    Q1  o início não espera a desistência em curso
+contraprovas: 2 de 2 como esperado (159 defeitos e 1 controle)

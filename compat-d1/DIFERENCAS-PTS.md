@@ -52,7 +52,7 @@ Conflito com o D1: só **dois** arquivos que ele já tem mudam, `supabase/functi
 |---|---|
 | CO-1 a CO-3, consolidação como está | é v2.2; o patch é recusado por inteiro; o SQL da decisão recusa e não deixa resto |
 | CO-4 a CO-6, com a base trazida | só dois arquivos do D1 mudam; a fonte vira v2.14; o patch entra |
-| CO-7 | suíte da decisão: 89 de 89, com a volta |
+| CO-7 | suíte da decisão: 102 de 102, com a volta |
 | CO-8 | suíte da Joana do D4: 175, 86 e 86, sem falha; na 2ª rodada, com a decisão segura no mesmo banco |
 
 Limites: Postgres 16 descartável, passkey e GitHub fictícios, função rodando em Node. As suítes próprias do D1 não foram repetidas aqui.
