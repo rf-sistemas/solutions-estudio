@@ -33,6 +33,6 @@ bash $Q/testes/rodar.sh --sem-mutacoes > "$L/dec" 2>&1 & a=$!   # a decisão int
 sed -i "s#^echo \"== base: ORDEM.txt#for f in autonomia-d4/sql/d4_central_seguro.sql autonomia-d4/sql/d4_projeto_repositorio.sql autonomia-d4/sql/d4_ordem_unica.sql $Q/sql/d4_decisao_segura.sql; do \$PSQL -d d4v16 -q -v ON_ERROR_STOP=1 -f \$f >/dev/null || exit 1; done; echo 'DECISAO POR CIMA'\n&#" joana-estudio-d4/testes/base.sh
 PORTA=55753 bash joana-estudio-d4/testes/rodar.sh > "$L/joana" 2>&1 & b=$!
 wait $a; ra=$?; wait $b; rb=$?
-ok "CO-7 a suíte da decisão passa inteira sobre a consolidação + v2.14" "$ra $(grep -E '^testes:' "$L/dec")" "0 testes: 59 passaram, 0 falharam (os arquivos têm 59)"; grep -E '^(✖|✔ REV)' "$L/dec"
+ok "CO-7 a suíte da decisão passa inteira sobre a consolidação + v2.14" "$ra $(grep -E '^testes:' "$L/dec")" "0 testes: 89 passaram, 0 falharam (os arquivos têm 89)"; grep -E '^(✖|✔ REV)' "$L/dec"
 ok "CO-8 a Joana do D4 na consolidação passa nas 3 rodadas, a 2ª com a decisão segura no mesmo banco" "$rb $(grep -c 'DECISAO POR CIMA' "$L/joana") $(awk '/^ℹ fail/{f+=$3}END{print f}' "$L/joana")" "0 1 0"; grep -E '^ℹ (pass|fail)' "$L/joana" | tr '\n' ' '; echo; grep -E '^✖' "$L/joana" | head
 [ -n "${GUARDA:-}" ] && cp "$L/dec" "$L/joana" "$L/v3.err" "$GUARDA/"; exit $R

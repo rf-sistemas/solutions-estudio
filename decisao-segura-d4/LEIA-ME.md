@@ -1,9 +1,10 @@
 # D4 · Decisão segura do Maestro
 
-Laboratório: banco descartável e dados fictícios. **Nada foi aplicado no HML.** Duas entregas:
+Laboratório: banco descartável e dados fictícios. **Nada foi aplicado no HML.** Três entregas:
 
 1. `825bd24` (ramo `claude/d4-decisao-segura`): correções CA-1, CA-2 e CA-3 do parecer D3 `9b43b2c`.
 2. Ramo `claude/d4-estados-publicacao`, sobre a anterior: três estados separados ([ESTADOS.md](ESTADOS.md)), aprovação sem prévia visual ([CONTRATO-TECNICA.md](CONTRATO-TECNICA.md)) e contrato do D8 preservado ([EVOLUCAO-CONTRATO.md](EVOLUCAO-CONTRATO.md)). Fora desta pasta: `../compat-d1/` e `../aceite-rc2/`.
+3. Ramo `claude/d4-retirada-publicacao`, sobre `f977c0e`: Novo ajuste e Desistir depois de aprovar, início exato da publicação, e `incorporada` (no `main`) separada de `publicada` (no site). Contrato para o D8 em [CONTRATO-RETIRADA.md](CONTRATO-RETIRADA.md); estados em [ESTADOS.md](ESTADOS.md).
 
 Nenhum arquivo de outro desenvolvedor mudou.
 
@@ -13,7 +14,8 @@ Nenhum arquivo de outro desenvolvedor mudou.
 | `sql/d4_decisao_segura_volta.sql` | reversão |
 | `edge/decisao-maestro.ts`, `edge/decisao-tecnica.ts`, `edge/pts-hml-rota.patch` | rotas autenticadas, conferência do relatório técnico e a ligação na pts-hml |
 | `cliente/decisao-cliente.mjs`, `cliente/decisao-tecnica-cliente.mjs` | montagem do envio visual (D8) e do técnico |
-| `CONTRATO-D8.md` | contrato de integração |
+| `cliente/retirada-cliente.mjs` | envio de Novo ajuste e Desistir, e o encaixe na tela do D7 |
+| `CONTRATO-D8.md`, `CONTRATO-RETIRADA.md` | contratos de integração: decisão (sem mudança) e complemento |
 | `testes/`, `evidencias/` | testes, contraprovas, regressão e as saídas |
 
 ## Como cada correção foi atendida
@@ -24,10 +26,13 @@ Nenhum arquivo de outro desenvolvedor mudou.
 
 ## Mudanças de comportamento
 
-1. "Aprovada" e "publicação autorizada" sem conteúdo conferido são recusadas em **qualquer** rota, inclusive a antiga `POST /pts/v1/decisoes/{id}`. Rejeitar e cancelar por ela continuam livres. `publicada` deixou de ser uma decisão: só a comprovação no GitHub a registra.
+1. "Aprovada" e "publicação autorizada" sem conteúdo conferido são recusadas em **qualquer** rota, inclusive a antiga `POST /pts/v1/decisoes/{id}`. Rejeitar e cancelar por ela continuam livres. `publicada` deixou de ser uma decisão: só a comprovação do servidor a registra.
 2. Tarefa sem prévia visual segue pelo relatório técnico. Aprovação antiga, sem conteúdo registrado, não autoriza publicação: precisa ser refeita.
 3. Qualquer parecer novo derruba a aprovação, mesmo outro APROVADO.
-4. A máquina de estados ganha `publicacao_autorizada` e a queda de `aprovada` e `publicacao_autorizada` para `erro`, aceita só com invalidação registrada. A cópia da IAP (D2) precisa conhecer essas passagens.
+4. A máquina de estados ganha `publicacao_autorizada`, `incorporada` e a queda de `aprovada` e `publicacao_autorizada` para `erro`, aceita só com invalidação registrada. A cópia da IAP (D2) precisa conhecer essas passagens.
+
+5. Depois do início da publicação, a tarefa não pode ser cancelada por nenhuma rota, e entrega nova não derruba o que está sendo publicado.
+6. O fechamento automático do pedido de publicação aparece na conferência independente (`custodia/conferir.mjs`) como "não custodiada", com `por: orquestrador` e `devolvida_auditoria`. É um comportamento antigo da Central, não é decisão do Renato. A ferramenta é de outro dono e não foi alterada; convém o D3 separar os dois casos.
 
 ## Ordem de aplicação (quando autorizada) e volta
 
@@ -35,6 +40,7 @@ Nenhum arquivo de outro desenvolvedor mudou.
 2. `sql/d4_decisao_segura.sql` (pode repetir).
 3. `edge/decisao-maestro.ts` e `edge/decisao-tecnica.ts` ao lado do `index.ts`, e o patch. Ele entra na pts-hml v2.13 e v2.14; **não** entra na v2.2 do `main` nem na consolidação do D1 (ver `../compat-d1/DIFERENCAS-PTS.md`).
 4. Segredo novo `D4_GITHUB_LEITURA`, só leitura dos repositórios do Estúdio. **Não foi criado.** Sem ele, toda decisão responde 503.
+5. Configuração, quando houver decisão: `d4_sites` (endereço público de cada repositório) e `d4_publicadores` (serviço que pode iniciar a publicação; vazio = só o Renato). **Não foram definidas.**
 
 Os passos 2 a 4 têm de entrar juntos: só com o SQL, nada pode ser aprovado.
 
@@ -42,11 +48,11 @@ Volta: retirar a ligação da pts-hml e rodar `sql/d4_decisao_segura_volta.sql`.
 
 ## Verificação
 
-- `bash decisao-segura-d4/testes/rodar.sh`: testes, contraprova na Central de antes, reversão e 92 defeitos plantados (cerca de 7 minutos; com `--sem-mutacoes`, menos de 1).
+- `bash decisao-segura-d4/testes/rodar.sh`: testes, contraprova na Central de antes, reversão e 131 defeitos plantados (cerca de 12 minutos; com `--sem-mutacoes`, cerca de 5).
 - `bash decisao-segura-d4/testes/regressao.sh`: suítes de S20-1/S20-2 e do acionamento com este SQL por cima.
 - Suíte S20 original do D3, com este SQL e o Motor `e93ad12`: mesmo resultado de antes (`evidencias/suite-d3-s20.txt`).
 - Os cinco testes PTS do D3 (`evidencias/d3-pts.txt`): PTS-3 e PTS-4 passam. **PTS-1, PTS-2 e PTS-5 ficam vermelhos por desenho:** eles aprovam direto no banco, sem conteúdo, e é isso que passou a ser recusado. O que mediam está em P1 e V2 da suíte nova. O D3 precisa ajustar o preparo deles.
 
 ## O que não foi provado
 
-Passkey e GitHub são fictícios; a rota rodou em Node, não em Deno; nada rodou no HML. Os demais limites estão na seção 10 do contrato.
+Passkey, GitHub e site são fictícios; a rota rodou em Node, não em Deno; nada rodou no HML. Os demais limites estão na seção 10 do `CONTRATO-D8.md` e na seção 8 do `CONTRATO-RETIRADA.md`.

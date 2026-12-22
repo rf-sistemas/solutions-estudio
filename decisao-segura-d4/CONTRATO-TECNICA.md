@@ -34,7 +34,7 @@ Mesma sessão, mesmos códigos de recusa e mesma regra de reenvio do `CONTRATO-D
 
 - `POST /pts/v1/maestro/tecnica/apresentar` recebe `{tarefa, demanda, relatorio}` (caminho do `.json`). Devolve `apresentacao`, `decisao`, `finalidade`, `conteudo` (`DECISAO-CONTEUDO-TECNICO/1`), `conteudo_sha256`, `vence_em`, `passkey` e `relatorio {texto, dados, avisos}`. **A tela mostra `relatorio.texto` exatamente como veio.**
 - `POST /pts/v1/maestro/tecnica/decisoes` recebe o mesmo corpo do `DECISAO-MAESTRO/1`, com três diferenças: `formato` é `DECISAO-TECNICA/1`; `sha256` é o hash do texto lido; `proposta` e `valores` não são aceitos.
-- `conferir`, `situacao` e `publicacao` são as mesmas rotas para os dois tipos.
+- `conferir`, `situacao`, `publicacao` (com `iniciar` e `interromper`) e `retirada` são as mesmas rotas para os dois tipos. Tarefa técnica termina em `incorporada`: não há página para conferir no site.
 
 Tipos: `aprovar`, `rejeitar`, `pedir_ajuste`, `autorizar_publicacao`. Na assinatura, autorizar usa a palavra `publicacao_autorizada`. O módulo `cliente/decisao-tecnica-cliente.mjs` monta o envio.
 

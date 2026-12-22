@@ -8,7 +8,10 @@
 -- ESTADOS SEPARADOS (ordem de 22/12, item 1):
 --   aprovada               o Renato aprovou o conteúdo (tela ou relatório técnico);
 --   publicacao_autorizada  o Renato autorizou publicar; nada foi publicado;
---   publicada              a Central comprovou, lendo o GitHub, que o commit autorizado está no main. Não é decisão e ninguém a declara.
+--   incorporada            a Central comprovou, lendo o GitHub, que o commit autorizado está no main. Ainda não é "no ar";
+--   publicada              a Central comprovou, lendo o SITE, que ele entrega o conteúdo aprovado. Nenhuma das duas é decisão, e ninguém as declara.
+-- INÍCIO DA PUBLICAÇÃO (ordem de 22/12, complemento): a linha em d4_inicios, gravada com a trava da tarefa, é o instante exato. Antes dela o Renato
+-- pode pedir NOVO AJUSTE ou DESISTIR (d4_retiradas, com passkey); depois dela, não. Quem ganha a trava primeiro vale; o outro recebe 409.
 -- pts_hml.d4_publicacao(tarefa) é a única leitura oficial desses três estados.
 -- APROVAÇÃO TÉCNICA (item 3): sem tela, a prévia dá lugar ao relatório (DECISAO-CONTEUDO-TECNICO/1). Mesmo selo, mesma cadeia, mesma passkey.
 -- Funções existentes que mudam: transicao_ok (reescrita) e, por troca pontual conferida, evento_coerente, registrar_evento, decidir e pts_custodia.
@@ -29,13 +32,30 @@ create table if not exists pts_hml.d4_apresentacoes (
 create index if not exists d4_apresentacoes_tarefa on pts_hml.d4_apresentacoes (tarefa);
 create table if not exists pts_hml.d4_invalidacoes (
   decisao bigint primary key references pts_hml.decisoes(id), tarefa text not null, motivo text not null, observado jsonb, por text not null, em timestamptz not null default now());
-create table if not exists pts_hml.d4_publicacoes (
-  tarefa text primary key references pts_hml.tarefas(id), decisao bigint not null references pts_hml.decisoes(id), repositorio text not null, commit text not null,
+-- o início da publicação e, se ela não aconteceu, a interrupção
+create table if not exists pts_hml.d4_inicios (
+  id text primary key, tarefa text not null references pts_hml.tarefas(id), decisao bigint not null references pts_hml.decisoes(id), commit text not null, main_antes text,
+  origem text not null check (origem in ('registrado','encontrado_no_main')), chave text not null unique, por text not null, em timestamptz not null default clock_timestamp());
+create table if not exists pts_hml.d4_interrupcoes (inicio text primary key references pts_hml.d4_inicios(id), motivo text not null, lido jsonb not null, por text not null, em timestamptz not null default clock_timestamp());
+create table if not exists pts_hml.d4_incorporacoes (
+  tarefa text primary key references pts_hml.tarefas(id), decisao bigint not null references pts_hml.decisoes(id), inicio text not null references pts_hml.d4_inicios(id), repositorio text not null, commit text not null,
   main text not null, prova jsonb not null, por text not null, em timestamptz not null default now());
+create table if not exists pts_hml.d4_publicacoes (
+  tarefa text primary key references pts_hml.d4_incorporacoes(tarefa), endereco text not null, sha256 text not null, prova jsonb not null, por text not null, em timestamptz not null default now());
+-- novo ajuste e desistência depois da aprovação. O número da decisão é reservado aqui e só vira linha em pts_hml.decisoes quando o Renato assina
+create table if not exists pts_hml.d4_retiradas (
+  id text primary key, decisao bigint not null unique, tarefa text not null references pts_hml.tarefas(id), tipo text not null check (tipo in ('novo_ajuste','desistir')),
+  aprovacao bigint not null references pts_hml.decisoes(id), commit text not null, humano text not null, conteudo text not null, sha256 text not null, emitida_em timestamptz not null default now(), vence_em timestamptz not null,
+  uso_em timestamptz, uso_chave text unique, uso_texto text, uso_autorizacao bigint, uso_passkey jsonb);
+create index if not exists d4_retiradas_tarefa on pts_hml.d4_retiradas (tarefa);
 alter table pts_hml.d4_publicacoes enable row level security;
+alter table pts_hml.d4_inicios enable row level security;
+alter table pts_hml.d4_interrupcoes enable row level security;
+alter table pts_hml.d4_incorporacoes enable row level security;
+alter table pts_hml.d4_retiradas enable row level security;
 alter table pts_hml.d4_apresentacoes enable row level security;
 alter table pts_hml.d4_invalidacoes enable row level security;
-revoke all on pts_hml.d4_apresentacoes, pts_hml.d4_invalidacoes, pts_hml.d4_publicacoes from public, anon, authenticated;
+revoke all on pts_hml.d4_apresentacoes, pts_hml.d4_invalidacoes, pts_hml.d4_publicacoes, pts_hml.d4_inicios, pts_hml.d4_interrupcoes, pts_hml.d4_incorporacoes, pts_hml.d4_retiradas from public, anon, authenticated;
 
 -- a apresentação só muda uma vez: quando é usada. Nada se apaga.
 create or replace function pts_hml.d4_apresentacao_protegida() returns trigger language plpgsql set search_path = pts_hml, pg_temp as $$
@@ -50,14 +70,21 @@ drop trigger if exists d4_apresentacao_protegida on pts_hml.d4_apresentacoes;
 create trigger d4_apresentacao_protegida before update or delete on pts_hml.d4_apresentacoes for each row execute function pts_hml.d4_apresentacao_protegida();
 drop trigger if exists d4_apresentacoes_trunc on pts_hml.d4_apresentacoes;
 create trigger d4_apresentacoes_trunc before truncate on pts_hml.d4_apresentacoes for each statement execute function pts_hml.imutavel();
-drop trigger if exists d4_invalidacoes_imutavel on pts_hml.d4_invalidacoes;
-create trigger d4_invalidacoes_imutavel before update or delete on pts_hml.d4_invalidacoes for each row execute function pts_hml.imutavel();
-drop trigger if exists d4_invalidacoes_trunc on pts_hml.d4_invalidacoes;
-create trigger d4_invalidacoes_trunc before truncate on pts_hml.d4_invalidacoes for each statement execute function pts_hml.imutavel();
-drop trigger if exists d4_publicacoes_imutavel on pts_hml.d4_publicacoes;
-create trigger d4_publicacoes_imutavel before update or delete on pts_hml.d4_publicacoes for each row execute function pts_hml.imutavel();
-drop trigger if exists d4_publicacoes_trunc on pts_hml.d4_publicacoes;
-create trigger d4_publicacoes_trunc before truncate on pts_hml.d4_publicacoes for each statement execute function pts_hml.imutavel();
+create or replace function pts_hml.d4_retirada_protegida() returns trigger language plpgsql set search_path = pts_hml, pg_temp as $$
+begin
+  if tg_op = 'DELETE' or old.uso_em is not null or new.uso_em is null or (to_jsonb(new) - array['uso_em','uso_chave','uso_texto','uso_autorizacao','uso_passkey']) is distinct from (to_jsonb(old) - array['uso_em','uso_chave','uso_texto','uso_autorizacao','uso_passkey']) then
+    raise exception 'D4: pedido assinado não se altera nem se reaproveita' using errcode = '42501'; end if;
+  return new;
+end $$;
+drop trigger if exists d4_retirada_protegida on pts_hml.d4_retiradas;
+create trigger d4_retirada_protegida before update or delete on pts_hml.d4_retiradas for each row execute function pts_hml.d4_retirada_protegida();
+drop trigger if exists d4_retiradas_trunc on pts_hml.d4_retiradas;
+create trigger d4_retiradas_trunc before truncate on pts_hml.d4_retiradas for each statement execute function pts_hml.imutavel();
+do $$ declare x text; begin
+  foreach x in array array['d4_invalidacoes','d4_publicacoes','d4_inicios','d4_interrupcoes','d4_incorporacoes'] loop
+    execute format('drop trigger if exists %1$s_imutavel on pts_hml.%1$s; create trigger %1$s_imutavel before update or delete on pts_hml.%1$s for each row execute function pts_hml.imutavel();
+      drop trigger if exists %1$s_trunc on pts_hml.%1$s; create trigger %1$s_trunc before truncate on pts_hml.%1$s for each statement execute function pts_hml.imutavel()', x);
+  end loop; end $$;
 
 -- O que a Central tem HOJE para decidir nesta tarefa: a última entrega e o último parecer. Qualquer dúvida = {"erro": …}, e nada é decidido.
 create or replace function pts_hml.d4_conteudo_central(p_tarefa text) returns jsonb language plpgsql stable set search_path = pts_hml, extensions, pg_temp as $$
@@ -109,12 +136,17 @@ create or replace function pts_hml.d4_diferenca_lida(c jsonb, o jsonb) returns t
 -- pedido de ajuste vale contra aquela versão: outra apresentação já aberta dela também não aprova mais
 create or replace function pts_hml.d4_ajuste_pedido(p_tarefa text, p_commit text) returns text language sql stable set search_path = pts_hml, pg_temp as $$
   select case when exists (select 1 from pts_hml.d4_apresentacoes where tarefa = p_tarefa and uso = 'ajuste' and conteudo::jsonb->>'commit' = p_commit)
+      or exists (select 1 from pts_hml.d4_retiradas where tarefa = p_tarefa and tipo = 'novo_ajuste' and uso_em is not null and commit = p_commit)
     then 'você pediu ajuste nesta versão: aguarde a nova entrega' end $$;
 
 create or replace function pts_hml.d4_ultima_aprovacao(p_tarefa text) returns pts_hml.decisoes language sql stable set search_path = pts_hml, pg_temp as $$
   select * from pts_hml.decisoes where tarefa = p_tarefa and motivo = 'aprovacao' and decisao = 'aprovada' order by id desc limit 1 $$;
 
--- a aprovação ainda vale? null = vale; senão, o motivo
+-- a publicação que já começou e não foi interrompida (null = não começou): a partir daqui não há mais volta por esta tarefa
+create or replace function pts_hml.d4_inicio(p_tarefa text) returns pts_hml.d4_inicios language sql stable set search_path = pts_hml, pg_temp as $$
+  select i.* from pts_hml.d4_inicios i where i.tarefa = p_tarefa and not exists (select 1 from pts_hml.d4_interrupcoes x where x.inicio = i.id) order by i.em desc limit 1 $$;
+
+-- a aprovação ainda vale? null = vale; senão, o motivo. Com a publicação em curso vale a conferência feita no início dela
 create or replace function pts_hml.d4_vigencia(p_decisao bigint) returns text language plpgsql stable set search_path = pts_hml, pg_temp as $$
 declare d pts_hml.decisoes; m text;
 begin
@@ -123,6 +155,7 @@ begin
   select motivo into m from pts_hml.d4_invalidacoes where decisao = d.id;
   if m is not null then return m; end if;
   if d.conteudo is null then return 'aprovação antiga, sem conteúdo registrado'; end if;
+  if (pts_hml.d4_inicio(d.tarefa)).id is not null then return null; end if;
   if exists (select 1 from pts_hml.eventos v where v.tarefa = d.tarefa and v.tipo = 'teste' and v.dados->>'resultado' in ('reprovado','parcial')
        and v.seq > (select max(x.seq) from pts_hml.eventos x where x.tarefa = d.tarefa and x.dados->>'decisao' = d.id::text)) then return 'houve teste reprovado depois da aprovação'; end if;
   return pts_hml.d4_diferenca(d.conteudo::jsonb, pts_hml.d4_conteudo_central(d.tarefa));
@@ -135,24 +168,30 @@ create or replace function pts_hml.d4_mesmo_conteudo(ap pts_hml.decisoes, c json
 
 -- LEITURA OFICIAL dos estados de aprovação e publicação. Toda rotina deve usar esta função, nunca comparar textos por conta própria.
 create or replace function pts_hml.d4_publicacao(p_tarefa text) returns jsonb language plpgsql stable set search_path = pts_hml, pg_temp as $$
-declare t pts_hml.tarefas; ap pts_hml.decisoes; au pts_hml.decisoes; pb pts_hml.d4_publicacoes; m text;
+declare t pts_hml.tarefas; ap pts_hml.decisoes; au pts_hml.decisoes; ini pts_hml.d4_inicios; ic pts_hml.d4_incorporacoes; pb pts_hml.d4_publicacoes; m text; e text; v_site text;
 begin
   select * into t from pts_hml.tarefas where id = p_tarefa; if t.id is null then return null; end if;
-  ap := pts_hml.d4_ultima_aprovacao(p_tarefa); m := pts_hml.d4_vigencia(ap.id);
+  ap := pts_hml.d4_ultima_aprovacao(p_tarefa); m := pts_hml.d4_vigencia(ap.id); ini := pts_hml.d4_inicio(p_tarefa);
   select * into au from pts_hml.decisoes where tarefa = p_tarefa and motivo = 'publicacao' and decisao = 'publicacao_autorizada' and id > ap.id order by id desc limit 1;
-  select * into pb from pts_hml.d4_publicacoes where tarefa = p_tarefa;
-  return jsonb_build_object('estado', case when t.estado = 'publicada' then case when pb.tarefa is not null then 'publicada' else 'autorizada_antes_da_separacao' end
-      when t.estado in ('aprovada','publicacao_autorizada') and m is null then t.estado when t.estado in ('aprovada','publicacao_autorizada') then 'invalidada' else 'nao_aprovada' end,
-    'aprovada_em', case when t.estado in ('aprovada','publicacao_autorizada','publicada') then ap.decidido_em end, 'autorizada_em', case when t.estado in ('publicacao_autorizada','publicada') then au.decidido_em end,
-    'publicada_em', pb.em, 'main', pb.main, 'motivo_invalida', case when t.estado in ('aprovada','publicacao_autorizada') then m end);
+  select * into ic from pts_hml.d4_incorporacoes where tarefa = p_tarefa; select * into pb from pts_hml.d4_publicacoes where tarefa = p_tarefa;
+  v_site := pts_hml.cfg('d4_sites') ->> ap.repositorio;
+  e := case when t.estado = 'publicada' then case when pb.tarefa is not null then 'publicada' else 'autorizada_antes_da_separacao' end
+    when t.estado in ('incorporada','cancelada') then t.estado when t.estado not in ('aprovada','publicacao_autorizada') then 'nao_aprovada'
+    when m is not null then 'invalidada' when ini.id is not null then 'publicacao_iniciada' else t.estado end;
+  return jsonb_build_object('estado', e, 'aprovada_em', case when e <> 'nao_aprovada' then ap.decidido_em end, 'autorizada_em', case when e not in ('nao_aprovada','aprovada') then au.decidido_em end,
+    'iniciada_em', ini.em, 'inicio_registrado', ini.origem = 'registrado', 'incorporada_em', ic.em, 'main', ic.main, 'publicada_em', pb.em,
+    -- "no main" e "no site" são dois fatos, com duas provas
+    'site', case when ap.id is not null then jsonb_build_object('situacao', case when pb.tarefa is not null then 'disponivel' when ap.relatorio is not null then 'nao_se_aplica' when v_site is null then 'sem_endereco' else 'nao_confirmado' end,
+      'endereco', coalesce(pb.endereco, v_site), 'visto_em', pb.em) end,
+    'pode_voltar', e in ('aprovada','publicacao_autorizada'), 'motivo_invalida', case when t.estado in ('aprovada','publicacao_autorizada') then m end);
 end $$;
 
--- máquina de estados: aprovada → publicacao_autorizada → publicada; as duas primeiras podem cair (→ erro). aprovada → publicada fica
+-- máquina de estados: aprovada → publicacao_autorizada → incorporada → publicada; as duas primeiras podem cair (→ erro) ou ser canceladas. aprovada → publicada fica
 -- aqui só para a conferência de cadeias antigas; o gatilho abaixo não deixa gravar de novo
 create or replace function pts_hml.transicao_ok(de text, para text) returns boolean language sql immutable set search_path = pts_hml, extensions, pg_catalog as $$
   select case
     when de in ('publicada','rejeitada','cancelada') then false
-    when para = 'cancelada' then true                                   -- só humano (conferido no registrar_evento)
+    when para = 'cancelada' then de <> 'incorporada'                                   -- só humano (conferido no registrar_evento)
     when para = 'erro' then de in ('em_execucao','executada','em_teste','aprovada','publicacao_autorizada')  -- D4 CA-1: as duas últimas só por aprovação invalidada
     when de = 'criada' then para = 'atribuida'
     when de = 'atribuida' then para = 'em_execucao'
@@ -161,7 +200,8 @@ create or replace function pts_hml.transicao_ok(de text, para text) returns bool
     when de = 'em_teste' then para = 'aguardando_aprovacao'
     when de = 'aguardando_aprovacao' then para in ('aprovada','rejeitada')
     when de = 'aprovada' then para in ('publicacao_autorizada','publicada')
-    when de = 'publicacao_autorizada' then para = 'publicada'
+    when de = 'publicacao_autorizada' then para = 'incorporada'
+    when de = 'incorporada' then para = 'publicada'
     when de = 'erro' then para = 'atribuida'
     else false end $$;
 
@@ -177,12 +217,15 @@ begin
       raise exception 'D4 (CA-1): tarefa aprovada só volta ao ciclo por aprovação invalidada' using errcode = '42501'; end if;
     return new;
   end if;
-  if para = 'publicada' then   -- só a comprovação do servidor, nunca uma decisão
-    if new.por <> 'orquestrador' or de is distinct from 'publicacao_autorizada' or new.dados ? 'decisao'
-       or not exists (select 1 from pts_hml.d4_publicacoes where tarefa = new.tarefa and prova = new.dados->'publicacao') then
-      raise exception 'D4: "publicada" só por publicação comprovada pelo servidor, depois de autorizada' using errcode = '42501'; end if;
+  if para in ('incorporada','publicada') then   -- só a comprovação do servidor, nunca uma decisão; cada uma com a sua prova
+    if new.por <> 'orquestrador' or de is distinct from (case para when 'incorporada' then 'publicacao_autorizada' else 'incorporada' end) or new.dados ? 'decisao'
+       or not (case para when 'incorporada' then exists (select 1 from pts_hml.d4_incorporacoes where tarefa = new.tarefa and prova = new.dados->'incorporacao')
+                   else exists (select 1 from pts_hml.d4_publicacoes where tarefa = new.tarefa and prova = new.dados->'publicacao') end) then
+      raise exception 'D4: "%" só comprovada pelo servidor, depois de autorizada', para using errcode = '42501'; end if;
     return new;
   end if;
+  if para = 'cancelada' and (pts_hml.d4_inicio(new.tarefa)).id is not null then
+    raise exception 'D4: a publicação já começou: não dá mais para cancelar por aqui' using errcode = 'P0001'; end if;
   if para not in ('aprovada','publicacao_autorizada') then return new; end if;
   if not exists (select 1 from pts_hml.decisoes where id = pts_hml.num_ou_nulo(new.dados->>'decisao')::bigint and tarefa = new.tarefa and motivo = case para when 'aprovada' then 'aprovacao' else 'publicacao' end) then
     raise exception 'D4: a decisão não autoriza "%"', para using errcode = '42501'; end if;
@@ -203,7 +246,9 @@ drop trigger if exists d4_decisao_exige_conteudo on pts_hml.eventos;
 create trigger d4_decisao_exige_conteudo before insert on pts_hml.eventos for each row execute function pts_hml.d4_decisao_exige_conteudo();
 
 alter table pts_hml.decisoes drop constraint if exists decisoes_decisao_check;
-alter table pts_hml.decisoes add constraint decisoes_decisao_check check (decisao in ('aprovada','rejeitada','publicada','publicacao_autorizada','liberar_nova_tentativa','cancelada','devolvida_auditoria'));
+alter table pts_hml.decisoes add constraint decisoes_decisao_check check (decisao in ('aprovada','rejeitada','publicada','publicacao_autorizada','novo_ajuste','liberar_nova_tentativa','cancelada','devolvida_auditoria'));
+alter table pts_hml.decisoes drop constraint if exists decisoes_motivo_check;
+alter table pts_hml.decisoes add constraint decisoes_motivo_check check (motivo in ('aprovacao','publicacao','retirada','limite_tentativas','limite_custo','limite_auditoria','sem_revisor','impedimento','agente_indisponivel','agente_parado'));
 
 -- trocas pontuais nas funções que já existem: cada trecho tem de aparecer exatamente uma vez, senão nada é aplicado
 do $troca$ declare x text[]; f text; antes text; n int; begin
@@ -232,7 +277,7 @@ begin
   if tg_op = 'UPDATE' and old.decidido_em is null and new.decidido_em is not null then
     select dados #>> '{ancora,conteudo}' into tx from pts_hml.eventos where tarefa = new.tarefa and dados->>'decisao' = new.id::text and dados->>'resultado' = new.decisao order by seq desc limit 1;
     if new.decisao = 'publicada' then raise exception 'D4: decisão não publica; o resultado é publicacao_autorizada' using errcode = 'P0001'; end if;
-    if tx is null and new.decisao in ('aprovada','publicacao_autorizada') then raise exception 'D4 (CA-2): decisão sem conteúdo' using errcode = 'P0001'; end if;
+    if tx is null and (new.decisao in ('aprovada','publicacao_autorizada') or new.motivo = 'retirada') then raise exception 'D4 (CA-2): decisão sem conteúdo' using errcode = 'P0001'; end if;
     c := tx::jsonb;
   end if;
   new.projeto := c->>'projeto'; new.demanda := c->>'demanda'; new.ordem := c->>'ordem'; new.repositorio := c->>'repositorio'; new.ramo := c->>'ramo'; new.commit := c->>'commit';
@@ -250,7 +295,7 @@ declare d pts_hml.decisoes; t pts_hml.tarefas;
 begin
   select * into d from pts_hml.decisoes where id = p_decisao;
   select * into t from pts_hml.tarefas where id = d.tarefa for update;
-  if t.estado not in ('aprovada','publicacao_autorizada') then return; end if;
+  if t.estado not in ('aprovada','publicacao_autorizada') or (pts_hml.d4_inicio(d.tarefa)).id is not null then return; end if;
   insert into pts_hml.d4_invalidacoes (decisao, tarefa, motivo, observado, por) values (d.id, d.tarefa, p_motivo, p_observado, p_por) on conflict do nothing;
   update pts_hml.decisoes set decidido_em = now(), decisao = 'devolvida_auditoria', por = 'orquestrador' where tarefa = d.tarefa and motivo = 'publicacao' and decidido_em is null;
   perform pts_hml._gravar(d.tarefa, 'estado', jsonb_build_object('estado','erro','obs','aprovação ' || d.id || ' invalidada: ' || p_motivo), 'orquestrador', 'solutions-estudio', now(), null);
@@ -279,13 +324,27 @@ drop trigger if exists d4_conclusao_confere_aprovacao on pts_hml.ordem_atividade
 create trigger d4_conclusao_confere_aprovacao after insert on pts_hml.ordem_atividade for each row when (new.fase = 'conclusao') execute function pts_hml.d4_conclusao_confere_aprovacao();
 
 -- ---------- porta única da Edge (só service_role) ----------
+-- por que não dá para voltar atrás nesta aprovação (null = dá)
+create or replace function pts_hml.d4_retirada_impedida(p_tarefa text, p_aprovacao bigint) returns text language plpgsql stable set search_path = pts_hml, extensions, pg_temp as $$
+declare t pts_hml.tarefas; m text;
+begin
+  select * into t from pts_hml.tarefas where id = p_tarefa;
+  if (pts_hml.d4_inicio(p_tarefa)).id is not null or t.estado in ('incorporada','publicada') then return 'a publicação já começou'; end if;
+  if t.estado = 'aguardando_aprovacao' then return 'ainda não há aprovação: use pedir_ajuste ou rejeitar'; end if;
+  if t.estado not in ('aprovada','publicacao_autorizada') then return 'não há aprovação valendo nesta tarefa (' || t.estado || ')'; end if;
+  if p_aprovacao is distinct from (pts_hml.d4_ultima_aprovacao(p_tarefa)).id then return 'esta aprovação não é a atual'; end if;
+  m := pts_hml.d4_vigencia(p_aprovacao); if m is not null then return 'esta aprovação não vale mais: ' || m; end if;
+  return null;
+end $$;
+
 create or replace function public.pts_decisao_d4(op text, p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path = pts_hml, extensions, pg_temp as $$
-declare a pts_hml.d4_apresentacoes; d pts_hml.decisoes; ap pts_hml.decisoes; t pts_hml.tarefas; c jsonb; o jsonb := p->'observado'; r jsonb; m text; v_id text; tx text; pv jsonb; v_res text;
+declare a pts_hml.d4_apresentacoes; d pts_hml.decisoes; ap pts_hml.decisoes; t pts_hml.tarefas; c jsonb; o jsonb := p->'observado'; r jsonb; m text; v_id text; tx text; pv jsonb; v_res text; ini pts_hml.d4_inicios; rt pts_hml.d4_retiradas; n bigint;
 begin
   if op = 'atual' then
     select * into d from pts_hml.decisoes where tarefa = p->>'tarefa' and motivo in ('aprovacao','publicacao') and decidido_em is null order by id desc limit 1;
     ap := pts_hml.d4_ultima_aprovacao(p->>'tarefa');
-    return jsonb_build_object('central', pts_hml.d4_conteudo_central(p->>'tarefa'), 'decisao', d.id, 'finalidade', d.motivo, 'estado', (select estado from pts_hml.tarefas where id = p->>'tarefa'),
+    return jsonb_build_object('central', pts_hml.d4_conteudo_central(p->>'tarefa'), 'decisao', d.id, 'finalidade', d.motivo, 'estado', (select estado from pts_hml.tarefas where id = p->>'tarefa'), 'inicio', to_jsonb((pts_hml.d4_inicio(p->>'tarefa')).id), 'site', pts_hml.cfg('d4_sites') ->> ap.repositorio,
+      'publica', case when p ? 'emissor' then coalesce(pts_hml.cfg('d4_publicadores'), '[]'::jsonb) ? (p->>'emissor') end,
       'aprovacao', case when ap.id is not null then jsonb_build_object('decisao', ap.id, 'conteudo', ap.conteudo::jsonb, 'motivo_invalida', pts_hml.d4_vigencia(ap.id)) end);
 
   elsif op = 'apresentar' then
@@ -367,28 +426,136 @@ begin
     ap := pts_hml.d4_ultima_aprovacao(t.id);
     if ap.id is null then return jsonb_build_object('status',404,'erro','não há aprovação nesta tarefa'); end if;
     m := pts_hml.d4_vigencia(ap.id);
-    if m is null then m := pts_hml.d4_diferenca_lida(ap.conteudo::jsonb, o);
+    if m is null and (pts_hml.d4_inicio(t.id)).id is null then m := pts_hml.d4_diferenca_lida(ap.conteudo::jsonb, o);
       if m = 'sem leitura recente do servidor' then return jsonb_build_object('status',503,'erro',m); end if; end if;
     if m is not null then perform pts_hml.d4_invalidar(ap.id, m, o, coalesce(p->>'por','central')); end if;
     return jsonb_build_object('status',200,'decisao',ap.id,'vigente',m is null,'motivo',m,'estado',(select estado from pts_hml.tarefas where id = t.id),'publicacao',pts_hml.d4_publicacao(t.id));
 
-  elsif op = 'publicada' then   -- o servidor leu o GitHub e achou o commit AUTORIZADO no main; só então a tarefa vira "publicada"
+  -- ---------- novo ajuste e desistência, depois da aprovação e antes do início da publicação ----------
+  elsif op = 'retirada_apresentar' then
     select * into t from pts_hml.tarefas where id = p->>'tarefa' for update;
     if t.id is null then return jsonb_build_object('status',404,'erro','tarefa inexistente'); end if;
-    if exists (select 1 from pts_hml.d4_publicacoes where tarefa = t.id) then return jsonb_build_object('status',200,'repetida',true,'estado',t.estado,'publicacao',pts_hml.d4_publicacao(t.id)); end if;
-    if t.estado <> 'publicacao_autorizada' then return jsonb_build_object('status',409,'erro',case t.estado when 'aprovada' then 'a publicação ainda não foi autorizada' when 'publicada' then 'registro anterior à separação dos estados' else 'não há publicação autorizada (' || t.estado || ')' end); end if;
-    ap := pts_hml.d4_ultima_aprovacao(t.id); m := pts_hml.d4_vigencia(ap.id); c := ap.conteudo::jsonb;
+    if not pts_hml.e_humano(p->>'humano') then return jsonb_build_object('status',403,'erro','só o Renato decide'); end if;
+    if coalesce(p->>'tipo','') not in ('novo_ajuste','desistir') then return jsonb_build_object('status',422,'erro','tipo inválido'); end if;
+    ap := pts_hml.d4_ultima_aprovacao(t.id); m := pts_hml.d4_retirada_impedida(t.id, ap.id);
     if m is not null then return jsonb_build_object('status',409,'erro',m); end if;
-    if not coalesce((o->>'em')::timestamptz between now() - interval '2 minutes' and now() + interval '1 minute', false) then return jsonb_build_object('status',503,'erro','sem leitura recente do servidor'); end if;
-    if o->'no_main' is distinct from 'true'::jsonb or o->>'commit' is distinct from c->>'commit' or o->>'repositorio' is distinct from c->>'repositorio' or coalesce(o->>'main','') !~ '^[0-9a-f]{40}$' then
-      return jsonb_build_object('status',409,'erro','o commit autorizado (' || left(c->>'commit', 7) || ') não está no main: nada foi publicado'); end if;
-    if o->'conteudo_igual' is distinct from 'true'::jsonb then return jsonb_build_object('status',409,'erro','o main não tem mais o conteúdo aprovado'); end if;
+    c := ap.conteudo::jsonb; n := nextval(pg_get_serial_sequence('pts_hml.decisoes', 'id')); v_id := 'RET-' || encode(extensions.gen_random_bytes(16), 'hex');
+    tx := jsonb_build_object('formato','RETIRADA-CONTEUDO/1','retirada',v_id,'tipo',p->>'tipo','decisao',n,'tarefa',t.id,'projeto',c->>'projeto','demanda',c->>'demanda','ordem',c->>'ordem','repositorio',c->>'repositorio','ramo',c->>'ramo','commit',c->>'commit',
+      'aprovacao', ap.id, 'aprovacao_conteudo_sha256', ap.conteudo_sha256, 'autorizacao', (select max(id) from pts_hml.decisoes where tarefa = t.id and motivo = 'publicacao' and decisao = 'publicacao_autorizada' and id > ap.id), 'humano', p->>'humano',
+      'efeito', case p->>'tipo' when 'desistir' then 'A aprovação e a autorização desta versão deixam de valer, nada será publicado e a tarefa é encerrada. O histórico fica guardado.'
+        else 'A aprovação e a autorização desta versão deixam de valer e ela não será publicada. O executor recebe o pedido e prepara outra. O histórico fica guardado.' end,
+      'emitida_em', now(), 'vence_em', now() + interval '10 minutes')::text;
+    insert into pts_hml.d4_retiradas (id, decisao, tarefa, tipo, aprovacao, commit, humano, conteudo, sha256, vence_em) values (v_id, n, t.id, p->>'tipo', ap.id, c->>'commit', p->>'humano', tx, pts_hml._h(tx), now() + interval '10 minutes');
+    return jsonb_build_object('status',201,'retirada',v_id,'tipo',p->>'tipo','decisao',n,'conteudo_texto',tx,'conteudo',tx::jsonb,'conteudo_sha256',pts_hml._h(tx),'vence_em',now() + interval '10 minutes');
+
+  elsif op = 'retirada' then   -- leitura para a Edge; diz também se este envio já foi gravado
+    select * into rt from pts_hml.d4_retiradas where id = p->>'id';
+    if rt.id is null then return jsonb_build_object('status',404,'erro','pedido inexistente'); end if;
+    if rt.humano is distinct from p->>'humano' then return jsonb_build_object('status',403,'erro','o pedido é de outra pessoa'); end if;
+    if rt.uso_em is not null then
+      if rt.uso_chave = p->>'chave' and rt.uso_texto = p->>'texto' and rt.tipo = p->>'tipo' then return jsonb_build_object('status',200,'repetida',true,'tipo',rt.tipo,'decisao',rt.decisao,'em',rt.uso_em); end if;
+      return jsonb_build_object('status',409,'erro','este pedido já foi registrado'); end if;
+    if rt.vence_em <= now() then return jsonb_build_object('status',409,'erro','o pedido venceu (vale 10 minutos): abra de novo'); end if;
+    m := pts_hml.d4_retirada_impedida(rt.tarefa, rt.aprovacao); if m is not null then return jsonb_build_object('status',409,'erro',m); end if;
+    return jsonb_build_object('status',200,'decisao',rt.decisao,'tarefa',rt.tarefa,'tipo',rt.tipo,'conteudo',rt.conteudo::jsonb,'conteudo_sha256',rt.sha256);
+
+  elsif op = 'retirar' then   -- disputa a MESMA trava que 'iniciar': só um dos dois acontece
+    select x.tarefa into v_id from pts_hml.d4_retiradas x where x.id = p->>'retirada';
+    select * into t from pts_hml.tarefas where id = v_id for update;
+    r := public.pts_decisao_d4('retirada', jsonb_build_object('id', p->>'retirada', 'humano', p->>'por', 'chave', p->>'chave', 'texto', p->>'texto', 'tipo', p->>'tipo'));
+    if (r->>'status')::int <> 200 or r ? 'repetida' then return r; end if;
+    select * into rt from pts_hml.d4_retiradas where id = p->>'retirada';
+    if rt.tipo is distinct from p->>'tipo' then return jsonb_build_object('status',422,'erro','este pedido é de outro tipo'); end if;
+    if coalesce(p->>'chave','') = '' or jsonb_typeof(p->'passkey') is distinct from 'object' then return jsonb_build_object('status',428,'erro','falta a chave do envio ou a assinatura da passkey'); end if;
+    if exists (select 1 from pts_hml.d4_retiradas where uso_chave = p->>'chave') then return jsonb_build_object('status',409,'erro','a chave deste envio já foi usada em outro pedido'); end if;
+    if rt.tipo = 'novo_ajuste' and length(coalesce(p->>'texto','')) < 5 then return jsonb_build_object('status',422,'erro','descreva o ajuste (5 a 1500 letras)'); end if;
+    if p->>'motivo' is distinct from ltrim(coalesce(p->>'texto','') || ' [conteudo sha256=' || rt.sha256 || ']') then return jsonb_build_object('status',422,'erro','o motivo assinado não traz o conteúdo'); end if;
+    v_res := case rt.tipo when 'desistir' then 'cancelada' else 'novo_ajuste' end;
+    m := case rt.tipo when 'desistir' then 'o Renato desistiu da alteração' else 'novo ajuste pedido pelo Renato' end || case when coalesce(p->>'texto','') <> '' then ': ' || (p->>'texto') else '' end;
+    select max(id) into n from pts_hml.decisoes where tarefa = t.id and motivo = 'publicacao' and decisao = 'publicacao_autorizada' and id > rt.aprovacao;
+    pv := (p->'ancora') || jsonb_build_object('conteudo', rt.conteudo, 'assinado', v_res);
+    insert into pts_hml.decisoes (id, tarefa, motivo, detalhe) overriding system value values (rt.decisao, t.id, 'retirada', rt.tipo || ' da aprovação ' || rt.aprovacao);
+    if rt.tipo = 'desistir' then   -- a tarefa se encerra; a aprovação e a autorização ficam no histórico, marcadas
+      insert into pts_hml.d4_invalidacoes (decisao, tarefa, motivo, observado, por) values (rt.aprovacao, t.id, m, jsonb_build_object('retirada', rt.id), p->>'por');
+      update pts_hml.decisoes set decidido_em = now(), decisao = 'devolvida_auditoria', por = 'orquestrador' where tarefa = t.id and motivo = 'publicacao' and decidido_em is null;
+      r := pts_hml.decidir(rt.decisao, 'cancelada', p->>'por', p->>'motivo', pv);
+      if (r->>'status')::int <> 201 then raise exception 'desistência não gravada: %', r->>'erro' using errcode = 'P0001'; end if;
+    else   -- a assinatura do Renato entra na cadeia antes da queda que ela causa
+      perform pts_hml._gravar(t.id, 'nota', jsonb_build_object('texto', m, 'decisao', rt.decisao, 'resultado', v_res, 'motivo', p->>'motivo', 'ancora', pv), p->>'por', 'solutions-estudio-operador', now(), null);
+      update pts_hml.decisoes set decidido_em = now(), decisao = v_res, por = p->>'por' where id = rt.decisao;
+      perform pts_hml.d4_invalidar(rt.aprovacao, m, jsonb_build_object('retirada', rt.id), p->>'por');
+    end if;
+    update pts_hml.d4_retiradas set uso_em = now(), uso_chave = p->>'chave', uso_texto = coalesce(p->>'texto',''), uso_autorizacao = n, uso_passkey = p->'passkey' where id = rt.id;
+    if (public.pts_custodia('gravar', jsonb_build_object('decisao', rt.decisao, 'resultado', v_res, 'por', p->>'por', 'motivo', p->>'motivo', 'em', p->>'passkey_em', 'impressao', p->>'impressao', 'passkey', p->'passkey'))->>'status')::int <> 201 then
+      raise exception 'custódia não gravada' using errcode = 'P0001'; end if;
+    return jsonb_build_object('status',201,'tipo',rt.tipo,'decisao',rt.decisao,'aprovacao',rt.aprovacao,'autorizacao',n,'conteudo_sha256',rt.sha256,'estado',(select estado from pts_hml.tarefas where id = t.id));
+
+  -- ---------- publicação: início, interrupção e as duas comprovações ----------
+  elsif op = 'iniciar' then   -- O INSTANTE EXATO do início é esta linha gravada, com a trava da tarefa. Sem ela ninguém junta nada
+    select * into t from pts_hml.tarefas where id = p->>'tarefa' for update;
+    if t.id is null then return jsonb_build_object('status',404,'erro','tarefa inexistente'); end if;
+    if coalesce(p->>'chave','') !~ '^[A-Za-z0-9_.:-]{8,100}$' then return jsonb_build_object('status',422,'erro','chave inválida'); end if;
+    ini := pts_hml.d4_inicio(t.id);
+    if ini.id is not null and ini.chave = p->>'chave' and ini.por = p->>'por' then return jsonb_build_object('status',200,'repetida',true,'inicio',ini.id,'commit',ini.commit,'main_antes',ini.main_antes,'iniciada_em',ini.em); end if;
+    if ini.id is not null then return jsonb_build_object('status',409,'erro','a publicação já começou (' || ini.id || ')'); end if;
+    if exists (select 1 from pts_hml.d4_inicios where chave = p->>'chave') then return jsonb_build_object('status',409,'erro','esta chave já foi usada em outro início'); end if;
+    if t.estado <> 'publicacao_autorizada' then return jsonb_build_object('status',409,'erro',case t.estado when 'aprovada' then 'a publicação ainda não foi autorizada' when 'cancelada' then 'o Renato desistiu desta alteração, ou ela foi cancelada' else 'não há publicação autorizada (' || t.estado || ')' end); end if;
+    ap := pts_hml.d4_ultima_aprovacao(t.id); c := ap.conteudo::jsonb; m := coalesce(pts_hml.d4_vigencia(ap.id), pts_hml.d4_diferenca_lida(c, o));
+    if m = 'sem leitura recente do servidor' then return jsonb_build_object('status',503,'erro',m); end if;
+    if m is not null then perform pts_hml.d4_invalidar(ap.id, m, o, 'central'); return jsonb_build_object('status',409,'erro',m); end if;
+    if o->'no_main' is distinct from 'false'::jsonb or coalesce(o->>'main','') !~ '^[0-9a-f]{40}$' then return jsonb_build_object('status',409,'erro','o commit já está no main sem início registrado: confirme em /maestro/publicacao'); end if;
     select * into d from pts_hml.decisoes where tarefa = t.id and motivo = 'publicacao' and decisao = 'publicacao_autorizada' order by id desc limit 1;
-    pv := jsonb_build_object('repositorio', c->>'repositorio', 'commit', c->>'commit', 'main', o->>'main', 'autorizacao', d.id, 'lido_em', o->>'em');
-    insert into pts_hml.d4_publicacoes (tarefa, decisao, repositorio, commit, main, prova, por) values (t.id, d.id, c->>'repositorio', c->>'commit', o->>'main', pv, coalesce(p->>'por','central'));
-    perform pts_hml._gravar(t.id, 'estado', jsonb_build_object('estado','publicada','obs','commit autorizado encontrado no main','publicacao',pv), 'orquestrador', 'solutions-estudio', now(), null);
-    update pts_hml.tarefas set estado = 'publicada' where id = t.id;
-    return jsonb_build_object('status',201,'estado','publicada','publicacao',pts_hml.d4_publicacao(t.id));
+    v_id := 'PUB-' || encode(extensions.gen_random_bytes(16), 'hex');
+    insert into pts_hml.d4_inicios (id, tarefa, decisao, commit, main_antes, origem, chave, por) values (v_id, t.id, d.id, c->>'commit', o->>'main', 'registrado', p->>'chave', p->>'por') returning * into ini;
+    perform pts_hml._gravar(t.id, 'nota', jsonb_build_object('texto','publicação iniciada','publicacao_inicio',jsonb_build_object('inicio',v_id,'autorizacao',d.id,'commit',c->>'commit','main_antes',o->>'main','por',p->>'por')), 'orquestrador', 'solutions-estudio', now(), null);
+    return jsonb_build_object('status',201,'inicio',v_id,'repositorio',c->>'repositorio','ramo',c->>'ramo','commit',c->>'commit','main_antes',o->>'main','iniciada_em',ini.em);
+
+  elsif op = 'interromper' then   -- a publicação não aconteceu: quem a iniciou desiste dela e a volta do Renato é liberada
+    select * into t from pts_hml.tarefas where id = p->>'tarefa' for update; ini := pts_hml.d4_inicio(t.id);
+    if ini.id is null then
+      if exists (select 1 from pts_hml.d4_interrupcoes x join pts_hml.d4_inicios i on i.id = x.inicio where i.id = p->>'inicio' and i.tarefa = t.id and i.chave = p->>'chave') then return jsonb_build_object('status',200,'repetida',true,'publicacao',pts_hml.d4_publicacao(t.id)); end if;
+      return jsonb_build_object('status',409,'erro','não há publicação em curso'); end if;
+    if t.estado <> 'publicacao_autorizada' then return jsonb_build_object('status',409,'erro','a versão já foi incorporada ao main'); end if;
+    if ini.id is distinct from p->>'inicio' or ini.chave is distinct from p->>'chave' then return jsonb_build_object('status',403,'erro','só quem iniciou a publicação, com a mesma chave, pode interrompê-la'); end if;
+    if length(btrim(coalesce(p->>'motivo',''))) < 5 then return jsonb_build_object('status',422,'erro','diga por que a publicação foi interrompida'); end if;
+    if not coalesce((o->>'em')::timestamptz between now() - interval '2 minutes' and now() + interval '1 minute', false) then return jsonb_build_object('status',503,'erro','sem leitura recente do servidor'); end if;
+    if o->'no_main' is distinct from 'false'::jsonb then return jsonb_build_object('status',409,'erro','o commit já está no main: a publicação não pode mais ser interrompida'); end if;
+    insert into pts_hml.d4_interrupcoes (inicio, motivo, lido, por) values (ini.id, p->>'motivo', o, p->>'por');
+    perform pts_hml._gravar(t.id, 'nota', jsonb_build_object('texto','publicação interrompida: ' || (p->>'motivo'),'publicacao_interrupcao',ini.id), 'orquestrador', 'solutions-estudio', now(), null);
+    ap := pts_hml.d4_ultima_aprovacao(t.id); m := pts_hml.d4_vigencia(ap.id);   -- o que mudou enquanto a publicação corria passa a contar agora
+    if m is not null then perform pts_hml.d4_invalidar(ap.id, m, o, 'central'); end if;
+    return jsonb_build_object('status',201,'publicacao',pts_hml.d4_publicacao(t.id));
+
+  elsif op = 'comprovar' then   -- o servidor leu o GitHub (main) e, para tela, o site. Cada prova leva a um estado
+    select * into t from pts_hml.tarefas where id = p->>'tarefa' for update;
+    if t.id is null then return jsonb_build_object('status',404,'erro','tarefa inexistente'); end if;
+    if t.estado = 'publicada' and exists (select 1 from pts_hml.d4_publicacoes where tarefa = t.id) then return jsonb_build_object('status',200,'repetida',true,'estado',t.estado,'publicacao',pts_hml.d4_publicacao(t.id)); end if;
+    if t.estado not in ('publicacao_autorizada','incorporada') then return jsonb_build_object('status',409,'erro',case t.estado when 'aprovada' then 'a publicação ainda não foi autorizada' when 'publicada' then 'registro anterior à separação dos estados' else 'não há publicação autorizada (' || t.estado || ')' end); end if;
+    ap := pts_hml.d4_ultima_aprovacao(t.id); c := ap.conteudo::jsonb; r := '{}'::jsonb;
+    if not coalesce((o->>'em')::timestamptz between now() - interval '2 minutes' and now() + interval '1 minute', false) then return jsonb_build_object('status',503,'erro','sem leitura recente do servidor'); end if;
+    if t.estado = 'publicacao_autorizada' then
+      m := pts_hml.d4_vigencia(ap.id); if m is not null then return jsonb_build_object('status',409,'erro',m); end if;
+      if o->'no_main' is distinct from 'true'::jsonb or o->>'commit' is distinct from c->>'commit' or o->>'repositorio' is distinct from c->>'repositorio' or coalesce(o->>'main','') !~ '^[0-9a-f]{40}$' then
+        return jsonb_build_object('status',409,'erro','o commit autorizado (' || left(c->>'commit', 7) || ') não está no main: nada foi incorporado'); end if;
+      if o->'conteudo_igual' is distinct from 'true'::jsonb then return jsonb_build_object('status',409,'erro','o main não tem mais o conteúdo aprovado'); end if;
+      select * into d from pts_hml.decisoes where tarefa = t.id and motivo = 'publicacao' and decisao = 'publicacao_autorizada' order by id desc limit 1;
+      ini := pts_hml.d4_inicio(t.id);
+      if ini.id is null then   -- juntaram sem registrar o início: o fato é registrado, e o descuido também
+        insert into pts_hml.d4_inicios (id, tarefa, decisao, commit, origem, chave, por) values ('PUB-' || encode(extensions.gen_random_bytes(16), 'hex'), t.id, d.id, c->>'commit', 'encontrado_no_main', 'achado:' || t.id || ':' || d.id, coalesce(p->>'por','central')) returning * into ini;
+        r := jsonb_build_object('alerta','o commit foi para o main sem início de publicação registrado');
+      end if;
+      pv := jsonb_build_object('repositorio', c->>'repositorio', 'commit', c->>'commit', 'main', o->>'main', 'autorizacao', d.id, 'inicio', ini.id, 'inicio_registrado', ini.origem = 'registrado', 'lido_em', o->>'em');
+      insert into pts_hml.d4_incorporacoes (tarefa, decisao, inicio, repositorio, commit, main, prova, por) values (t.id, d.id, ini.id, c->>'repositorio', c->>'commit', o->>'main', pv, coalesce(p->>'por','central'));
+      perform pts_hml._gravar(t.id, 'estado', jsonb_build_object('estado','incorporada','obs','commit autorizado encontrado no main; ainda não é confirmação de que está no site','incorporacao',pv), 'orquestrador', 'solutions-estudio', now(), null);
+      update pts_hml.tarefas set estado = 'incorporada' where id = t.id; t.estado := 'incorporada'; r := r || jsonb_build_object('avancou', true);
+    end if;
+    if c ? 'previa' and pts_hml.cfg('d4_sites') ->> (c->>'repositorio') is not null and o#>>'{site,endereco}' = pts_hml.cfg('d4_sites') ->> (c->>'repositorio') and o#>>'{site,sha256}' = c#>>'{previa,sha256}' then
+      pv := jsonb_build_object('endereco', o#>>'{site,endereco}', 'tela', c#>>'{previa,tela}', 'sha256', o#>>'{site,sha256}', 'commit', c->>'commit', 'lido_em', o->>'em');
+      insert into pts_hml.d4_publicacoes (tarefa, endereco, sha256, prova, por) values (t.id, pv->>'endereco', pv->>'sha256', pv, coalesce(p->>'por','central'));
+      perform pts_hml._gravar(t.id, 'estado', jsonb_build_object('estado','publicada','obs','o site entrega o conteúdo aprovado','publicacao',pv), 'orquestrador', 'solutions-estudio', now(), null);
+      update pts_hml.tarefas set estado = 'publicada' where id = t.id; r := r || jsonb_build_object('avancou', true);
+    end if;
+    return (r - 'avancou') || jsonb_build_object('status',case when r ? 'avancou' then 201 else 200 end,'estado',(select estado from pts_hml.tarefas where id = t.id),'publicacao',pts_hml.d4_publicacao(t.id));
 
   elsif op = 'situacao' then
     return jsonb_build_object('status',200,'tarefa',p->>'tarefa','estado',(select estado from pts_hml.tarefas where id = p->>'tarefa'),'publicacao',pts_hml.d4_publicacao(p->>'tarefa'),
@@ -399,6 +566,10 @@ begin
           'vigente', case when x.motivo = 'aprovacao' and x.decisao = 'aprovada' then pts_hml.d4_vigencia(x.id) is null end,
           'motivo_invalida', case when x.motivo = 'aprovacao' and x.decisao = 'aprovada' then pts_hml.d4_vigencia(x.id) end) order by x.id)
         from pts_hml.decisoes x where x.tarefa = p->>'tarefa' and x.motivo in ('aprovacao','publicacao')), '[]'::jsonb),
+      'retiradas', coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'tipo',x.tipo,'decisao',x.decisao,'aprovacao',x.aprovacao,'autorizacao',x.uso_autorizacao,'commit',x.commit,'texto',x.uso_texto,'por',x.humano,'em',x.uso_em) order by x.uso_em, x.decisao)
+        from pts_hml.d4_retiradas x where x.tarefa = p->>'tarefa' and x.uso_em is not null), '[]'::jsonb),
+      'inicios', coalesce((select jsonb_agg(jsonb_build_object('inicio',i.id,'commit',i.commit,'autorizacao',i.decisao,'origem',i.origem,'por',i.por,'em',i.em,'interrompida_em',x.em,'motivo',x.motivo) order by i.em)
+        from pts_hml.d4_inicios i left join pts_hml.d4_interrupcoes x on x.inicio = i.id where i.tarefa = p->>'tarefa'), '[]'::jsonb),
       'ajustes', coalesce((select jsonb_agg(jsonb_build_object('commit',x.conteudo::jsonb->>'commit','texto',x.uso_texto,'por',x.humano,'em',x.uso_em) order by x.uso_em)
         from pts_hml.d4_apresentacoes x where x.tarefa = p->>'tarefa' and x.uso = 'ajuste'), '[]'::jsonb));
   end if;
@@ -406,6 +577,6 @@ begin
 end $$;
 revoke all on function public.pts_decisao_d4(text, jsonb), pts_hml.d4_apresentacao_protegida(), pts_hml.d4_conteudo_central(text), pts_hml.d4_diferenca(jsonb, jsonb), pts_hml.d4_diferenca_lida(jsonb, jsonb),
   pts_hml.d4_ajuste_pedido(text, text), pts_hml.d4_ultima_aprovacao(text), pts_hml.d4_vigencia(bigint), pts_hml.d4_decisao_exige_conteudo(), pts_hml.d4_decisao_conteudo(), pts_hml.d4_invalidar(bigint, text, jsonb, text), pts_hml.d4_publicacao(text), pts_hml.d4_mesmo_conteudo(pts_hml.decisoes, jsonb),
-  pts_hml.d4_conclusao_confere_aprovacao() from public, anon, authenticated;
+  pts_hml.d4_retirada_protegida(), pts_hml.d4_inicio(text), pts_hml.d4_retirada_impedida(text, bigint), pts_hml.d4_conclusao_confere_aprovacao() from public, anon, authenticated;
 grant execute on function public.pts_decisao_d4(text, jsonb) to service_role;
 commit;

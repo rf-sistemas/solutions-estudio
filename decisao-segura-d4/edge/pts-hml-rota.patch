@@ -9,11 +9,14 @@
 -    const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
 +    const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "publicacao_autorizada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
      if (!decisao) continue;
-@@ -338,2 +339,9 @@
+@@ -338,2 +339,12 @@
      }
 +    // ---- D4 · CA-3 (parecer D3 9b43b2c): decisão do Maestro só sobre o conteúdo apresentado e conferido pelo servidor (decisao-maestro.ts) ----
 +    const rm = await rotaMaestro(req, rota, { fetch, token: Deno.env.get("D4_GITHUB_LEITURA"), login: loginHumano, chaveFixada, conferirAssinatura, corpoDecisao,
 +      rpc: async (op, p) => { const { data, error } = await sb.rpc("pts_decisao_d4", { op, p }); if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; } return data; },
++      // token de serviço (os logins do Supabase são JWT, com pontos): a mesma conferência das rotas de serviço, com limite de chamadas
++      servico: async (q) => { const k = (q.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim(); if (!k || k.length > 200 || k.includes(".")) return null;
++        const i = await api("inicio", { token_sha256: await sha256(k), ip: (q.headers.get("x-forwarded-for") || "?").split(",")[0].trim().slice(0, 64) }); return i.n < 0 ? null : i.emissor ?? null; },
 +      tarefaIntegra: async (t) => (await conferir(t)).integra,
 +      ancora: async (x) => { const prova = await proximaProva(), em = new Date().toISOString(), k = chaves().atual; return { chave: k.id, em, prova, assinatura: await hmac(k.k, corpoAncora({ ...x, em, prova })) }; },
 +      assinarMensagem: async (x) => { const em = new Date().toISOString(), k = chaves().atual; return { chave: k.id, em, assinatura: await hmac(k.k, corpoMensagem({ ...x, em })) }; } });

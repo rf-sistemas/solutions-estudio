@@ -21,7 +21,10 @@ do $troca$ declare x text[]; f text; novo boolean; begin
     if novo and x[1] like 'public.pts_custodia%' then continue; end if;
     f := pg_get_functiondef(x[1]::regprocedure); if position(x[3] in f) > 0 then execute replace(f, x[3], x[2]); end if;
   end loop;
-  if novo then raise notice 'D4: há publicação autorizada; a lista de resultados e a custódia ficam na versão nova';
+  -- 'novo_ajuste' e 'retirada' só saem das listas se ninguém os usou
+  if not exists (select 1 from pts_hml.decisoes where motivo = 'retirada') then alter table pts_hml.decisoes drop constraint if exists decisoes_motivo_check;
+    alter table pts_hml.decisoes add constraint decisoes_motivo_check check (motivo in ('aprovacao','publicacao','limite_tentativas','limite_custo','limite_auditoria','sem_revisor','impedimento','agente_indisponivel','agente_parado')); end if;
+  if novo or exists (select 1 from pts_hml.decisoes where decisao = 'novo_ajuste') then raise notice 'D4: há publicação autorizada; a lista de resultados e a custódia ficam na versão nova';
   else alter table pts_hml.decisoes drop constraint if exists decisoes_decisao_check;
     alter table pts_hml.decisoes add constraint decisoes_decisao_check check (decisao in ('aprovada','rejeitada','publicada','liberar_nova_tentativa','cancelada','devolvida_auditoria')); end if;
 end $troca$;
@@ -34,8 +37,10 @@ drop function if exists pts_hml.d4_decisao_exige_conteudo();
 drop function if exists pts_hml.d4_decisao_conteudo();
 drop function if exists pts_hml.d4_invalidar(bigint, text, jsonb, text);
 drop function if exists pts_hml.d4_publicacao(text);
+drop function if exists pts_hml.d4_retirada_impedida(text, bigint);
 drop function if exists pts_hml.d4_mesmo_conteudo(pts_hml.decisoes, jsonb);
 drop function if exists pts_hml.d4_vigencia(bigint);
+do $i$ begin if to_regclass('pts_hml.d4_inicios') is not null then drop function if exists pts_hml.d4_inicio(text); end if; end $i$;
 drop function if exists pts_hml.d4_ultima_aprovacao(text);
 drop function if exists pts_hml.d4_ajuste_pedido(text, text);
 drop function if exists pts_hml.d4_diferenca_lida(jsonb, jsonb);
@@ -43,8 +48,9 @@ drop function if exists pts_hml.d4_diferenca(jsonb, jsonb);
 drop function if exists pts_hml.d4_conteudo_central(text);
 do $volta$ declare usadas boolean := false; n bigint; begin
   if to_regclass('pts_hml.d4_apresentacoes') is not null then
-    if exists (select 1 from pts_hml.d4_apresentacoes) or exists (select 1 from pts_hml.d4_invalidacoes) or exists (select 1 from pts_hml.d4_publicacoes) then raise notice 'D4: há decisões registradas; tabelas e colunas ficam guardadas';
-    else drop table pts_hml.d4_apresentacoes; drop table pts_hml.d4_invalidacoes; drop table pts_hml.d4_publicacoes; drop function pts_hml.d4_apresentacao_protegida(); end if;
+    if exists (select 1 from pts_hml.d4_apresentacoes) or exists (select 1 from pts_hml.d4_invalidacoes) or exists (select 1 from pts_hml.d4_inicios) or exists (select 1 from pts_hml.d4_retiradas) then raise notice 'D4: há decisões registradas; tabelas e colunas ficam guardadas';
+    else drop table pts_hml.d4_apresentacoes; drop table pts_hml.d4_invalidacoes; drop table pts_hml.d4_publicacoes; drop table pts_hml.d4_incorporacoes; drop table pts_hml.d4_interrupcoes; drop table pts_hml.d4_inicios; drop table pts_hml.d4_retiradas;
+      drop function pts_hml.d4_apresentacao_protegida(); drop function pts_hml.d4_retirada_protegida(); end if;
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'pts_hml' and table_name = 'decisoes' and column_name = 'conteudo') then
     execute 'select count(*) from pts_hml.decisoes where conteudo is not null' into n;

@@ -14,11 +14,15 @@ O `DECISAO-MAESTRO/1` está **preservado**. O D8 não precisa mudar nada por cau
 |---|---|---|
 | resposta de `decisoes` | `estado` | `publicacao_autorizada`, sem dúvida de sentido |
 | `situacao.decisoes[]` | `estado`, `tipo` (`visual` ou `tecnica`), `relatorio`, `relatorio_sha256` | idem |
-| `situacao`, `conferir` | `publicacao {estado, aprovada_em, autorizada_em, publicada_em, main, motivo_invalida}` | leitura oficial (`ESTADOS.md`) |
+| `situacao`, `conferir` | `publicacao {estado, aprovada_em, autorizada_em, iniciada_em, incorporada_em, publicada_em, main, site, pode_voltar, motivo_invalida, ...}` | leitura oficial (`ESTADOS.md`) |
 | `conferir` | `aviso`, `alerta` | autorizada e já no `main`; ou no `main` **sem** autorização |
-| rota nova | `POST /pts/v1/maestro/publicacao` | comprova a publicação |
+| rota nova | `POST /pts/v1/maestro/publicacao` | comprova a versão no `main` (`incorporada`) e no site (`publicada`) |
+| `situacao` | `retiradas[]`, `inicios[]` | novo ajuste, desistência e início ([CONTRATO-RETIRADA.md](CONTRATO-RETIRADA.md)) |
+| rotas novas | `/maestro/retirada/apresentar`, `/maestro/retirada/decisoes`, `/maestro/publicacao/iniciar`, `/maestro/publicacao/interromper` | contrato complementar, à parte |
 
 Duas frases do `CONTRATO-D8.md` ficaram desatualizadas por dentro, sem efeito para o D8. Seção 7, item 5: a Central agora guarda `publicacao_autorizada`, não `publicada`. Seção 10: ramo apagado **depois** da junção de um commit autorizado não derruba mais a autorização.
+
+**Mudança de sentido:** em `publicacao.estado`, `publicada` queria dizer "no `main`" na entrega `f977c0e`; agora quer dizer "no site". O valor `incorporada` é novo. Nada disso chegou a ser implantado.
 
 **Recomendação ao D8:** ao mostrar a situação, ler `publicacao.estado`. A palavra `publicada` em `resultado` significa apenas "autorizada".
 
