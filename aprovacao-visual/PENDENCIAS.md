@@ -122,3 +122,15 @@ Abrir `precisao/demonstracao.html` no aparelho.
 | 4 | os dois | Destacador numa linha; ajuste fino de 1 px | linha certa; a ponta anda 1 px por toque | ☐ |
 | 5 | os dois | Importar um print fictício já marcado e tocar em Ler marcas do print | acha as marcas; o que não for marca sai com “Não é marca” | ☐ |
 | 6 | Dell | Os passos 1 e 2 com o mouse e com o dedo | igual | ☐ |
+
+## P-12 · Interpretação de imagens com fotos e aparelhos reais — PENDENTE
+
+Abrir a demonstração da interpretação no aparelho. Usar só telas fictícias.
+
+| # | Aparelho | Passo | Esperado | Resultado |
+|---|---|---|---|---|
+| 1 | os dois | Abrir a demonstração sem internet e passar pelos 6 exemplos | lê todos; mostra as perguntas com o recorte | ☐ |
+| 2 | Galaxy Tab | Fotografar um monitor com uma tela fictícia, marcar com a S Pen e importar | linha certa, ou pergunta | ☐ |
+| 3 | Galaxy Tab | Na foto difícil, marcar os quatro cantos com o dedo | a leitura é refeita pelos cantos | ☐ |
+| 4 | os dois | Responder a uma dúvida escrevendo o texto certo | a resposta aparece no texto que segue | ☐ |
+| 5 | Galaxy Tab | Anotar o tempo entre abrir a imagem e aparecer a leitura | anotar em segundos | ☐ |

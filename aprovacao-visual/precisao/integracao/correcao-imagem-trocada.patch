@@ -1,5 +1,5 @@
 diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
-index e07db02..48b8a13 100644
+index e07db02..e5f6f5e 100644
 --- a/aprovacao-visual/prototipo/index.html
 +++ b/aprovacao-visual/prototipo/index.html
 @@ -380,8 +380,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
@@ -13,3 +13,62 @@ index e07db02..48b8a13 100644
      return im.complete && im.naturalWidth ? im : null;
    }
  
+@@ -652,10 +652,11 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     r().marcas(vid).forEach((f) => C.desenharForma(c, f)); return cv.toDataURL("image/png");
+   }
+   async function anexarMarcada() {
+-    const vid = visorAtivo().vid;
++    const vid = visorAtivo().vid, rev = T.ativa, eu = T.eu;
+     try {
+       if (!r().pode(T.eu, "enviar")) throw new Error(`${pessoa(T.eu).nome} não pode enviar imagens.`);
+       const png = await achatada(vid), h = await sha256(png);
++      if (T.ativa !== rev || T.eu !== eu) return aviso("A tela mudou antes de a imagem ficar pronta. Nada foi anexado: toque de novo na tela certa.", true);   // o número da versão se repete: a imagem entraria na tela errada
+       T.pend.img = { png, hash: h, vid }; mostrarAnexos(); guardarRascunho();
+       abrirCard("conversa"); if (matchMedia("(max-width:980px)").matches) document.body.classList.add("painel");
+       document.body.classList.remove("sem-dir"); $("btPainel").setAttribute("aria-pressed", "true");
+@@ -678,7 +679,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+     if (grav) { grav.rec.stop(); return; }
+     if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return aviso("Este navegador não grava áudio. Escreva a mensagem.", true);
+     let fluxo; try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return aviso("Microfone não liberado aqui. Escreva a mensagem ou abra fora do visualizador.", true); }
+-    const partes = [], rec = new MediaRecorder(fluxo), t0 = Date.now();
++    const partes = [], rec = new MediaRecorder(fluxo), t0 = Date.now(), daRev = T.ativa, deQuem = T.eu;
+     grav = { rec, t: setInterval(() => { const sg = Math.round((Date.now() - t0) / 1000); $("gravarTxt").textContent = `Parar ${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, "0")}`; if (sg >= 300) rec.stop(); }, 250) };
+     $("btGravar").classList.add("gravando"); $("gravarTxt").textContent = "Parar 0:00";
+     rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
+@@ -686,7 +687,12 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+       clearInterval(grav.t); grav = null; fluxo.getTracks().forEach((t) => t.stop());
+       $("btGravar").classList.remove("gravando"); $("gravarTxt").textContent = "Gravar áudio";
+       const dur = Math.max(1, Math.min(300, (Date.now() - t0) / 1000));
+-      const fr = new FileReader(); fr.onload = async () => { T.pend.audio = { dados: fr.result, hash: await sha256(fr.result), duracao: dur }; mostrarAnexos(); guardarRascunho(); };
++      const fr = new FileReader(); fr.onload = async () => {
++        const audio = { dados: fr.result, hash: await sha256(fr.result), duracao: dur };
++        if (T.ativa === daRev && T.eu === deQuem) { T.pend.audio = audio; mostrarAnexos(); return guardarRascunho(); }
++        const tudo = lerR(), meu = tudo[deQuem] = tudo[deQuem] || { revs: {} }; meu.revs[daRev] = { ...(meu.revs[daRev] || {}), audio, em: new Date().toISOString() };   // trocou de tela durante a gravação: o áudio espera na tela em que começou
++        try { localStorage.setItem(CHAVE_R, JSON.stringify(tudo)); aviso("O áudio ficou guardado na tela em que você começou a gravar."); } catch (_) { aviso("O áudio não coube neste aparelho e não foi guardado. Grave de novo.", true); }
++      };
+       fr.readAsDataURL(new Blob(partes, { type: rec.mimeType || "audio/webm" }));
+     };
+     rec.start(250);
+@@ -782,7 +788,7 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+   }
+   $("listaMsg").addEventListener("click", (e) => { const im = e.target.closest("img[data-ver]"); if (im) modal(`<h4>Imagem marcada</h4><img src="${esc(im.src)}" alt=""><div class="acoes"><button class="bt pri" data-fechar>Fechar</button></div>`); });
+   function depoisDeMudar() { salvar(); renderLista(); renderPainel(); pedirDesenho(); avisarHost("mudou", { revisao: r().estado.id, estado: r().estado.estado, eventos: r().estado.registro.length }); }
+-  function abrirRev(id) { if (!T.revs[id]) return; T.ativa = id; document.body.classList.remove("menu"); T.alt = "proposta"; document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === "proposta")); restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar(); }
++  function abrirRev(id) { if (!T.revs[id]) return; if (T.ativa && T.ativa !== id && T.revs[T.ativa]) guardarRascunho(true); T.ativa = id; document.body.classList.remove("menu"); T.alt = "proposta"; document.querySelectorAll("[data-alt]").forEach((b) => b.classList.toggle("on", b.dataset.alt === "proposta")); restaurarRascunho(); renderLista(); renderPainel(); montarVisores(); salvar(); }
+   $("listaRev").addEventListener("click", (e) => { const b = e.target.closest("[data-rev]"); if (b) abrirRev(b.dataset.rev); });
+   $("selPessoa").innerHTML = D.pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+   if (ESTUDIO) $("selPessoa").innerHTML = `<option value="${esc(REAL.id)}">${esc(REAL.nome)} · ${esc(REAL.rotulo)}</option>`;   // modo Estúdio: só a pessoa logada
+@@ -913,12 +919,12 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+       if (typeof d.imagem !== "string" || !/^data:image\//.test(d.imagem)) throw new C.Recusa(400, "captura sem imagem");
+       const h = await sha256(d.imagem);
+       if (d.hash && d.hash !== h) throw new C.Recusa(422, "a imagem chegou diferente da capturada (SHA-256 não confere)");
++      const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
+       let n = 1; while (T.revs["CAP-" + String(n).padStart(4, "0")]) n++;
+       const id = "CAP-" + String(n).padStart(4, "0");
+       const alvo = (d.projeto ? " · " + d.projeto : "") + (d.versao ? " v" + d.versao : "");
+       const rev = C.criarRevisao({ id, titulo: "Tela capturada" + alvo, projeto: d.projeto || "não identificado", criado_por: T.eu,
+         participantes: PARTICIPANTES() });
+-      const im = new Image(); im.src = d.imagem; await im.decode().catch(() => {});
+       const v = rev.importarVersao(T.eu, { papel: "proposta", imagem: d.imagem, hash: h, largura: im.naturalWidth || null, altura: im.naturalHeight || null,
+         rotulo: d.regiao ? "Região capturada (original)" : "Tela capturada (original)", origem: [d.metodo || "captura", d.url || ""].filter(Boolean).join(" · ") });
+       let tracos = 0; for (const f of (Array.isArray(d.marcacoes) ? d.marcacoes : []).slice(0, 200)) { try { rev.marcar(T.eu, v.id, f); tracos++; } catch (_) { /* forma inválida fica de fora */ } }
