@@ -13,7 +13,7 @@ import { modeloOpenAI, responder } from "../funcao/nucleo.mjs"; import { atender
 const V15 = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), RAIZ = path.join(V15, "..");
 const ALVO = process.env.ALVO || "v4", V54 = ALVO.startsWith("v55");   // V54 = "canal v5.x" (nome mantido dos cenários da v1.3)
 // fora de ordem: no v4 a ligação é por mensagem; no D4 v5.5 a resposta com responde_a cobre o fio ATÉ aquela mensagem (desenho do D4)
-const PORMSG = ALVO === "v4";
+const PORMSG = ALVO === "v4" || (V54 && process.env.D4_SEM_C3C !== "1");   // consolidação: D4 v5.5 + C-3c (1b25853) = uma resposta por mensagem também no v5.5
 const JOANA_MCP = "00000000-0000-4000-a000-00000000d0a1";   // login FICTÍCIO de papel joana do laboratório do D4 (não é credencial real)
 let conn;
 if (V54) conn = { host: process.env.TMPPG || "/tmp/ji-d455", port: Number(process.env.PORTA || 55831), user: "postgres", database: process.env.JIDB || (ALVO === "v55ordem" ? "ji_ordem" : "ji") };
