@@ -56,7 +56,7 @@
   function leitura(vid) {
     const rv = r(), v = rv.versao(vid), t = tela(v); if (!t || (F && !t.pronta)) return null;
     const s = rv.estado, ep = estadoPrint(vid), formas = rv.marcas(vid), an = s.anotacoes.filter((a) => a.versao === vid), es = s.esclarecimentos.filter((e) => e.versao === vid);
-    const ass = JSON.stringify([v.hash, formas.map((f) => [f.id, f.pontos, f.texto, f.espessura]), an.map((a) => [a.marcacao, a.texto]), es.map((e) => [e.chave, e.resposta]), ep]);
+    const ass = JSON.stringify([t.chave || v.hash, formas.map((f) => [f.id, f.pontos, f.texto, f.espessura]), an.map((a) => [a.marcacao, a.texto]), es.map((e) => [e.chave, e.resposta]), ep]);
     const k = s.id + "|" + vid, ja = st.leituras.get(k); if (ja && ja.ass === ass) return ja.l;
     if (F) { // no trabalhador: volta quando estiver pronta; se as marcas mudaram no meio, a resposta velha é descartada
       if (st.pedidas.get(k) === ass) return null; st.pedidas.set(k, ass);

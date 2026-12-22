@@ -1,8 +1,8 @@
 // Monta a demonstração da interpretação de imagens num arquivo HTML só (abre com dois toques, sem internet e sem servidor; ~8 MB por causa do leitor de textos).
-// Uso: node interpretacao/gerar-demonstracao.mjs <pasta das imagens> <destino.html>   (pasta: limpa, inclinada, foto, baixa, mao e duvida em .jpg ou .png)
+// Uso: node interpretacao/gerar-demonstracao.mjs <destino.html> [pasta das imagens; sem ela, usa exemplos/]
 import { readFileSync, writeFileSync, existsSync } from "node:fs"; import { resolve, dirname } from "node:path"; import { fileURLToPath } from "node:url";
 const A = resolve(dirname(fileURLToPath(import.meta.url)), "../.."), bin = (p) => readFileSync(resolve(A, p)).toString("base64"), ler = (p) => readFileSync(resolve(A, p), "utf8"), seguro = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
-const [pasta, destino] = process.argv.slice(2); if (!pasta || !destino) throw new Error("uso: gerar-demonstracao.mjs <pasta das imagens> <destino.html>");
+const destino = process.argv[2], pasta = process.argv[3] || resolve(A, "precisao/interpretacao/exemplos"); if (!destino) throw new Error("uso: gerar-demonstracao.mjs <destino.html> [pasta das imagens]");
 let h = ler("prototipo/index.html"); const troca = (a, b, n = 1) => { const q = h.split(a).length - 1; if (q !== n) throw new Error(`esperava ${n} de: ${a} (achei ${q})`); h = h.split(a).join(b); };
 troca('"../../marca/simbolo.png"', `"data:image/png;base64,${bin("../marca/simbolo.png")}"`, 2);
 const js = (p) => `<script>\n${seguro(ler(p))}\n</script>`, dado = (n, o) => `<script>window.${n}=${seguro(JSON.stringify(o))};</script>`;

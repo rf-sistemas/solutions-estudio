@@ -131,6 +131,7 @@
     { const dentro4 = (m, c, k) => m.caixa.x0 > c.x0 - k && m.caixa.x1 < c.x1 + k && m.caixa.y0 > c.y0 - k && m.caixa.y1 < c.y1 + k;
       pr.marcas = pr.marcas.filter((m) => { const w = m.caixa.x1 - m.caixa.x0, h = m.caixa.y1 - m.caixa.y0;
         if (m.tipo === "sublinhado" && h < 0.45 * alt && tabs.some((t) => w > 0.9 * (t.caixa.x1 - t.caixa.x0) && Math.min(...[t.caixa.y0, ...t.linhas.map((l) => l.y1)].map((v) => Math.abs(v - (m.caixa.y0 + m.caixa.y1) / 2))) < 0.4 * alt)) return false;
+        if (foto && m.tipo === "escrita" && (m.espessura || 9) <= 3.2 * z && h < 5 * alt && cheias.reduce((q, c) => q + Math.max(0, Math.min(c.x1, m.caixa.x1) - Math.max(c.x0, m.caixa.x0)) * Math.max(0, Math.min(c.y1, m.caixa.y1) - Math.max(c.y0, m.caixa.y0)), 0) > 0.7 * w * h) return false;   // botões pintados, lado a lado, numa foto
         if (m.tipo === "destacador") return !textos.some((t) => dentro4(m, t, 0.2 * alt));
         if (m.tipo !== "circulo" && (m.espessura || 9) <= 2.2 * z && h < 5 * alt && textos.some((t) => t.y0 > m.caixa.y0 && t.y1 < m.caixa.y1 && t.x0 > m.caixa.x0 - 4 && t.x1 < m.caixa.x1 + 2.5 * alt && t.x0 - m.caixa.x0 < 3 * alt)) return false;
         return !((m.espessura || 9) <= 3.2 * z && textos.some((t) => t.caixa && dentro4(m, t.caixa, 0.35 * alt))); }); }
