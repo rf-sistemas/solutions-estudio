@@ -1,0 +1,49 @@
+{
+  "cenarios": [
+    {
+      "nome": "C-01",
+      "protocolo": "DEM-20261222-4YEJMP5F",
+      "medidas_ms": [
+        3073.899999999907,
+        2881.600000000093
+      ]
+    },
+    {
+      "nome": "C-02",
+      "protocolo": "DEM-20261222-RQB7BSGZ",
+      "ordem": [
+        7,
+        8
+      ]
+    },
+    {
+      "nome": "C-07",
+      "antes": "desconhecido",
+      "depois": "manual"
+    },
+    {
+      "nome": "C-09",
+      "modelo_simulado_ms": 1200,
+      "toque_ate_resposta_inteira_ms": [
+        3326,
+        3672,
+        3866
+      ],
+      "medicao_d7_ms": [
+        3630,
+        3829
+      ],
+      "funcao_ms_ultimas": [
+        2253,
+        2752,
+        1595
+      ]
+    },
+    {
+      "nome": "C-10",
+      "execucoes": 19,
+      "feitas": 19,
+      "falhas": []
+    }
+  ]
+}

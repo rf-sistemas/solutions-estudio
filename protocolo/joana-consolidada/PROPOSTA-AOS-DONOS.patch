@@ -1,0 +1,178 @@
+diff --git a/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js b/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
+index 7d7b01b..04c0e2d 100644
+--- a/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
++++ b/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js
+@@ -212,6 +212,10 @@
+     return canalDe({ token, func, anon }).canal.novidades({ projeto, pessoa: pessoaDe(pessoa, token), desde });
+   }
+ 
+-  raiz.SolCanalJoana = { LIGADO, pronto, decidir, enviar, retomar, novidades, pendentes, descartar,
++  // C-11 (consolidação D1, proposta ao D8/D7): "+ Nova" esquece as mensagens JÁ ENTREGUES desta pessoa e projeto nesta página. Sem isso, o
++  // mesmo texto com o mesmo anexo numa conversa nova era tratado como "toque repetido" (10 min) e devolvia o protocolo ANTIGO sem enviar nada.
++  // Não toca nos envios guardados (C-7): esses continuam bloqueando o "+ Nova" pela própria tela.
++  function novaConversa(projeto, pessoa) { for (const [k, v] of entregues) if (v.envio.projeto === projeto && (!pessoa || v.envio.pessoa === pessoa)) entregues.delete(k); }
++  raiz.SolCanalJoana = { LIGADO, pronto, decidir, enviar, retomar, novidades, pendentes, descartar, novaConversa,
+     nota: () => (LIGADO ? "Vai à Joana (coordenação), sem custo: o pedido ganha protocolo DEM e ela responde por aqui. O Motor pago só recebe pedido com protocolo autorizado pelo Renato." : null) };
+ })(typeof globalThis !== "undefined" ? globalThis : this);
+diff --git a/index.html b/index.html
+index 5c8a4c8..32597cb 100644
+--- a/index.html
++++ b/index.html
+@@ -759,7 +759,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
+   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
+   conversaDaAba();
+   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
+-  if (r.ok) { lembrarConversaDaAba(r.protocolo); $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
++  if (r.ok) { lembrarConversaDaAba(r.protocolo); if ($("txt")) { $("txt").value = ""; $("txt").style.height = "auto"; } E.pendentes = [];   /* consolidação D1: a tela pode ter trocado de painel enquanto o envio terminava */ desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
+   else { b.remove(); if (r.guardado) guardadosJoana.set(t, E.projeto.id); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+   $("btEnv").disabled = false;
+ }
+@@ -853,7 +853,8 @@ function novaConversa() {
+   if (!demo && pessoa && proj) { try {
+     const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
+     for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
+-    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
++    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova");
++    if (window.SolCanalJoana && SolCanalJoana.novaConversa) SolCanalJoana.novaConversa(proj, pessoa); } catch (_) {}   /* C-11 (consolidação D1) */
+     esconderFechadasJoana(); }
+   E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
+ const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
+diff --git a/joana-estudio-d4/adaptador/canal-joana-d4.mjs b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
+index ebe213d..d8aacec 100644
+--- a/joana-estudio-d4/adaptador/canal-joana-d4.mjs
++++ b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
+@@ -158,6 +158,9 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+       texto = texto || x.texto; brutos = brutos.concat(x.anexos);
+     }
+     if (brutos.length > 10) throw falha(422, "no máximo 10 anexos por mensagem");
++    // C-10 (consolidação D1): imagem/arquivo SEM texto (o servidor exige texto): a mensagem vai com um texto fixo que diz isso, em vez de
++    // ser recusada (422) e sumir da conversa. Áudio continua com o texto do D6 ("Mensagem de voz.").
++    if (!texto && brutos.length) texto = brutos.some((a) => String(a.tipo || "").startsWith("image/")) ? "Imagem enviada sem texto." : "Arquivo enviado sem texto.";
+     const sem = await sha256txt(`${CONTRATO}\n${m.pessoa}\n${m.projeto}\n${m.chave}` + (m.demanda ? "\n" + m.revisao + "\n" + m.demanda : ""));
+     const kFeito = "joana_chave:" + sem.slice(0, 32);
+     const feito = guarda.ler(kFeito);
+@@ -176,8 +179,14 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
+       throw falha(r.status, r.erro);
+     }
+     if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
+-    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
+-      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) });
++    // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
++    // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
++    // protocolo antigo e os anexos da nova se perdiam)
++    const pedido = { projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
++      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) };
++    let r = await cliente.enviarPedido(m.demanda ? pedido : { ...pedido, nova_conversa: true });
++    // rota que ainda não conhece o campo (canal v4 de hoje responde 422 "campos aceitos: …" sem nova_conversa): o MESMO pedido sem ele
++    if (!r.ok && r.status === 422 && !m.demanda && /^campos aceitos/.test(String(r.erro || "")) && !/nova_conversa/.test(String(r.erro || ""))) r = await cliente.enviarPedido(pedido);
+     if (!r.ok) throw falha(r.status, r.erro);
+     guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
+     return aceito(r.protocolo);
+diff --git a/joana-estudio-d4/nucleo/cliente-estudio.mjs b/joana-estudio-d4/nucleo/cliente-estudio.mjs
+index 1b5d6a5..b5722d1 100644
+--- a/joana-estudio-d4/nucleo/cliente-estudio.mjs
++++ b/joana-estudio-d4/nucleo/cliente-estudio.mjs
+@@ -43,7 +43,7 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+ 
+   const enviarItem = (projeto, item) => umaVez("ped:" + item.pedido_id, async () => {
+     const corpo = { pedido_id: item.pedido_id, projeto, texto: item.texto, ...(item.trabalho ? { trabalho: item.trabalho } : {}), ...(item.anexos?.length ? { anexos: item.anexos } : {}),
+-      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}) };
++      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}), ...(item.nova_conversa ? { nova_conversa: true } : {}) };
+     const r = await rede("POST", ROTA, corpo);
+     if (r.status === 201 || r.status === 200) {
+       tirar(projeto, item.pedido_id);
+@@ -59,7 +59,8 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+   //  pedido_id (opcional) = id derivado da chave de quem chama (adaptador do D8): a mesma chave → o mesmo pedido_id, mesmo sem memória local
+   //  demanda_visual + revisao_visual (etapa 8, opcionais, sempre juntos) = DV-001… da revisão do D6: o pedido é a conversa DESSA demanda
+   //  visual (uma por demanda) e liga a guarda do Maestro
+-  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id, demanda_visual, revisao_visual }) {
++  // C-8 (consolidação D1): nova_conversa = true → conversa nova de propósito ("+ Nova" da SOL): o servidor não junta ao pedido de mesmo texto
++  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id, demanda_visual, revisao_visual, nova_conversa }) {
+     const t = String(texto || "").trim();
+     if (!projeto || t.length < 10) return { ok: false, status: 422, erro: "escreva o pedido (mínimo 10 caracteres)" };
+     if (pedido_id !== undefined && !/^ped-[0-9a-f]{24}$/.test(String(pedido_id))) return { ok: false, status: 422, erro: "pedido_id inválido" };
+@@ -71,7 +72,7 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+       let item = pedido_id ? L.find((x) => x.pedido_id === pedido_id) : L.find((x) => norm(x.texto) === norm(t));
+       if (!item) {   // grava ANTES de enviar
+         item = { pedido_id: pedido_id || novo("ped"), texto: t, desde: new Date().toISOString(), ...(trabalho ? { trabalho } : {}), ...(anexos?.length ? { anexos } : {}),
+-          ...(demanda_visual ? { demanda_visual, revisao_visual: String(revisao_visual) } : {}) };
++          ...(demanda_visual ? { demanda_visual, revisao_visual: String(revisao_visual) } : {}), ...(nova_conversa === true ? { nova_conversa: true } : {}) };
+         L.push(item); gravarFila(projeto, L);
+       }
+       return enviarItem(projeto, item);
+diff --git a/joana-estudio-d4/rota/estudio-joana.ts b/joana-estudio-d4/rota/estudio-joana.ts
+index a847935..108a227 100644
+--- a/joana-estudio-d4/rota/estudio-joana.ts
++++ b/joana-estudio-d4/rota/estudio-joana.ts
+@@ -138,12 +138,13 @@ export async function rotaEstudioJoana(metodo: string, url: string, corpoTxt: st
+     }
+     const resto = cam.slice(BASE.length).split("/").filter(Boolean);
+     if (resto.length === 0 && metodo === "POST") {
+-      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos", "demanda_visual", "revisao_visual"]))
+-        return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos, demanda_visual, revisao_visual" });
++      if (!so(corpo, ["pedido_id", "projeto", "texto", "trabalho", "anexos", "demanda_visual", "revisao_visual", "nova_conversa"]))
++        return resp(422, { erro: "campos aceitos: pedido_id, projeto, texto, trabalho, anexos, demanda_visual, revisao_visual, nova_conversa" });
+       const e = await anexosNoArmazem(String(corpo.projeto), corpo.anexos); if (e) return resp(422, { erro: e });
+       return daBanco(await rpc("registrar", { pedido_id: corpo.pedido_id, projeto: corpo.projeto, texto: corpo.texto, ...eu, solicitante_nome: String(usuario.nome || "").slice(0, 120),
+         ...(corpo.trabalho !== undefined ? { trabalho: corpo.trabalho } : {}), ...(corpo.anexos !== undefined ? { anexos: corpo.anexos } : {}),
+-        ...(corpo.demanda_visual !== undefined ? { demanda_visual: corpo.demanda_visual } : {}), ...(corpo.revisao_visual !== undefined ? { revisao_visual: corpo.revisao_visual } : {}) }));
++        ...(corpo.demanda_visual !== undefined ? { demanda_visual: corpo.demanda_visual } : {}), ...(corpo.revisao_visual !== undefined ? { revisao_visual: corpo.revisao_visual } : {}),
++        ...(corpo.nova_conversa !== undefined ? { nova_conversa: corpo.nova_conversa } : {}) }));   // C-8 (consolidação D1)
+     }
+     if (resto.length === 0 && metodo === "GET") {
+       const projeto = u.searchParams.get("projeto");
+diff --git a/joana-estudio-d4/sql/d4_joana_estudio.sql b/joana-estudio-d4/sql/d4_joana_estudio.sql
+index 8fb2917..a19b43a 100644
+--- a/joana-estudio-d4/sql/d4_joana_estudio.sql
++++ b/joana-estudio-d4/sql/d4_joana_estudio.sql
+@@ -920,7 +920,7 @@ begin
+   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('status', 400, 'erro', 'parâmetros devem ser um objeto'); end if;
+ 
+   if op = 'registrar' then
+-    if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id','projeto','solicitante','solicitante_nome','texto','trabalho','anexos','demanda_visual','revisao_visual')) then
++    if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id','projeto','solicitante','solicitante_nome','texto','trabalho','anexos','demanda_visual','revisao_visual','nova_conversa')) then
+       return jsonb_build_object('status', 422, 'erro', 'campos não aceitos no pedido'); end if;
+     if coalesce(p->>'pedido_id', '') !~ '^ped-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'pedido_id inválido'); end if;
+     if coalesce(p->>'solicitante', '') !~ '^[0-9a-f-]{36}$' or not exists (select 1 from auth.users u where u.id = (p->>'solicitante')::uuid) then
+@@ -928,6 +928,7 @@ begin
+     nome := btrim(coalesce(p->>'solicitante_nome', ''));
+     if length(nome) not between 1 and 120 then return jsonb_build_object('status', 422, 'erro', 'nome do solicitante obrigatório'); end if;
+     if length(btrim(coalesce(p->>'texto', ''))) not between 10 and 4000 then return jsonb_build_object('status', 422, 'erro', 'o pedido precisa ter de 10 a 4000 caracteres'); end if;
++    if p ? 'nova_conversa' and jsonb_typeof(p->'nova_conversa') <> 'boolean' then return jsonb_build_object('status', 422, 'erro', 'nova_conversa deve ser true ou false'); end if;
+     if p ? 'trabalho' and coalesce(p->>'trabalho', '') !~ '^[A-Z]{3}-[0-9]{8}-[0-9]{4,6}$' then return jsonb_build_object('status', 422, 'erro', 'trabalho fora do formato'); end if;
+     if p ? 'demanda_visual' and coalesce(p->>'demanda_visual', '') !~ '^DV-[0-9]{3}$' then return jsonb_build_object('status', 422, 'erro', 'demanda_visual fora do formato (DV-001)'); end if;
+     if (p ? 'demanda_visual') <> (p ? 'revisao_visual') or (p ? 'revisao_visual' and length(coalesce(p->>'revisao_visual', '')) not between 1 and 120) then
+@@ -963,7 +964,14 @@ begin
+     -- 2. o mesmo texto (sem diferença de espaços), do mesmo solicitante e projeto, há menos de 10 minutos: fica como apelido
+     --    (v5: não vale para demanda visual — duas demandas com o mesmo texto são duas conversas; a deduplicação é pela demanda, acima)
+     select * into pd from estudio_joana.pedidos where solicitante = (p->>'solicitante')::uuid and projeto = p->>'projeto' and texto_sha256 = sha
+-       and criado_em > now() - interval '10 minutes' and not p ? 'demanda_visual' and demanda_visual is null order by criado_em desc limit 1;
++       and criado_em > now() - interval '10 minutes' and not p ? 'demanda_visual' and demanda_visual is null
++       -- consolidação D1 (C-8, proposta ao D4): "+ Nova" (nova_conversa = true) é conversa nova de propósito; e o mesmo texto com OUTROS
++       -- anexos é outro pedido (antes voltava o protocolo antigo e os anexos novos se perdiam)
++       and coalesce(p->>'nova_conversa', '') <> 'true'
++       and coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}')
++         = coalesce((select array_agg(distinct a0.sha256 order by a0.sha256) from estudio_joana.anexos a0 join estudio_joana.eventos e0 on e0.protocolo = a0.protocolo
++                      where e0.protocolo = estudio_joana.pedidos.protocolo and e0.tipo = 'pedido' and a0.seq_evento = e0.seq), '{}')
++     order by criado_em desc limit 1;
+     if found then
+       insert into estudio_joana.pedido_apelidos (pedido_id, protocolo) values (p->>'pedido_id', pd.protocolo) on conflict do nothing;
+       return jsonb_build_object('status', 200, 'protocolo', pd.protocolo, 'demanda', pd.demanda, 'ja_existia', true, 'provavel_duplicata', true,
+@@ -1081,7 +1089,7 @@ begin
+       if s is null then return jsonb_build_object('status', 403, 'erro', 'só o login próprio da Joana responde como coordenação'); end if;
+       if p ? 'responde_a' and p->>'responde_a' is distinct from s::text then
+         return jsonb_build_object('status', 409, 'erro', 'a Joana integral só responde a mensagem que ela está atendendo'); end if;
+-      p := p || jsonb_build_object('responde_a', s);
++      p := p || jsonb_build_object('responde_a', s); vm := 'rotina:joana-integral';   -- C-9 (consolidação D1): a resposta da integral é da rotina automática
+     end if;
+     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+     if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+@@ -1115,7 +1123,7 @@ begin
+         'ultima_resposta', (select max(resposta) from estudio_joana.recebimento where protocolo = pd.protocolo),
+         'aviso', 'para escrever mesmo assim (mensagem por iniciativa da Joana), envie avulsa = true'); end if;
+     perform estudio_joana._sincronizar(pd.protocolo);
+-    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'),
++    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', coalesce(vm, 'joana'), btrim(p->>'texto'),
+       case when p ? 'responde_a' then jsonb_build_object('responde_a', (p->>'responde_a')::bigint) else '{}'::jsonb end, 'responder:' || (p->>'idem'));
+     insert into public.demanda_eventos (demanda, por, texto) values (pd.demanda, 'joana:estudio', btrim(p->>'texto'));
+     return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo))
