@@ -326,7 +326,7 @@ ab39b6d6cd78e57bb5bc38d86c415a7c68ebce7a1b935b31aac036ffa0530817  ./sol20-botao-
 102f730637dace792b5cac488fb261b9550eba4333e87ba1a2c6cfa5e1d8ea1c  ./sol20-botao-01/bin/central-d4.sh
 99e98789d644e1b6f5f365ba4ca6ba6bae7e31b3fb0c13cbc6f914bf77940b6e  ./sol20-botao-01/bin/contraprova.sh
 4d1a68ada169f259a1985f158d4fde7b5d153726a171789820b75362c17bd7e9  ./sol20-botao-01/bin/laboratorio-galaxy.sh
-7d0ea3c7f7ef23ce890cd104cfac5157cee09c44054d719848a37a1dc8736205  ./sol20-botao-01/bin/preparar-codespace.sh
+6afbc994db37c48463997d12de2d5d97250faf2292126c6209c30177a942517c  ./sol20-botao-01/bin/preparar-codespace.sh
 39d3366f7259fdb6e765f02f765ddfdf01dbdea5776132051d1a589fd9bd5d7d  ./sol20-botao-01/bin/processo.mjs
 469d8d7b75f91a7e1c0ee56b58d50d298e6c541da1329d2c7ca9fd289e8fde35  ./sol20-botao-01/bin/rodar.sh
 95190afb07b2d9bc0aab02b94c765c06eef1278c5e4ba16f1b5bdf4ec9c5b073  ./sol20-botao-01/bin/suite-d3.sh

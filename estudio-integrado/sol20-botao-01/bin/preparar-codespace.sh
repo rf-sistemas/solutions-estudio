@@ -16,6 +16,6 @@ fi
 PW=$HOME/.d8-pw
 [ -f "$PW/node_modules/playwright/index.mjs" ] || npm i -s --prefix "$PW" playwright@1.63.0
 (cd "$PW" && npx -y playwright install --with-deps chromium >/dev/null)
-git fetch -q origin claude/d4-estados-publicacao claude/d7-assinatura-passkey claude/d1-maestro-piloto 2>/dev/null || git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'   # commits fixados do D1, D4 e D7 ficam em outros ramos
 node -v
 echo "pronto. Agora: bash estudio-integrado/sol20-botao-01/bin/laboratorio-galaxy.sh"
