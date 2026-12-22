@@ -1,0 +1,78 @@
+✖ R2-00 o arquivo servido é o encaixe da RC2 (tem novaConversa) (872.702396ms)
+✖ R2-01 C-11: sem o '+ Nova', o mesmo texto com o mesmo anexo é toque repetido (1 só); com o '+ Nova', vai de novo, com o anexo (3496.398034ms)
+✖ R2-02 o '+ Nova' de OUTRO projeto não libera a repetição deste (continua 1 só) (1459.961393ms)
+✖ R2-03 o '+ Nova' não mexe nos envios guardados (C-7): o que caiu sem rede continua guardado e chega uma vez quando a rede volta (2975.610421ms)
+✖ R2-04 nada além de lembretes no aparelho: joana_nova guarda só a hora; nenhum byte de imagem nem token (183.244783ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9251.815379
+
+✖ failing tests:
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:28:1
+✖ R2-00 o arquivo servido é o encaixe da RC2 (tem novaConversa) (872.702396ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:29:44)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:32:1
+✖ R2-01 C-11: sem o '+ Nova', o mesmo texto com o mesmo anexo é toque repetido (1 só); com o '+ Nova', vai de novo, com o anexo (3496.398034ms)
+  page.evaluate: TypeError: SolCanalJoana.novaConversa is not a function
+      at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+      at UtilityScript.evaluate (<anonymous>:313:16)
+      at UtilityScript.<anonymous> (<anonymous>:1:44)
+      at nova (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:25:32)
+      at TestContext.<anonymous> (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:36:19) {
+    log: []
+  }
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:44:1
+✖ R2-02 o '+ Nova' de OUTRO projeto não libera a repetição deste (continua 1 só) (1459.961393ms)
+  page.evaluate: TypeError: SolCanalJoana.novaConversa is not a function
+      at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+      at UtilityScript.evaluate (<anonymous>:313:16)
+      at UtilityScript.<anonymous> (<anonymous>:1:44)
+      at nova (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:25:32)
+      at TestContext.<anonymous> (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:46:34) {
+    log: []
+  }
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:50:1
+✖ R2-03 o '+ Nova' não mexe nos envios guardados (C-7): o que caiu sem rede continua guardado e chega uma vez quando a rede volta (2975.610421ms)
+  page.evaluate: TypeError: SolCanalJoana.novaConversa is not a function
+      at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+      at UtilityScript.evaluate (<anonymous>:313:16)
+      at UtilityScript.<anonymous> (<anonymous>:1:44)
+      at nova (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:25:32)
+      at TestContext.<anonymous> (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:55:9) {
+    log: []
+  }
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:62:1
+✖ R2-04 nada além de lembretes no aparelho: joana_nova guarda só a hora; nenhum byte de imagem nem token (183.244783ms)
+  page.evaluate: TypeError: SolCanalJoana.novaConversa is not a function
+      at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+      at UtilityScript.evaluate (<anonymous>:313:16)
+      at UtilityScript.<anonymous> (<anonymous>:1:44)
+      at nova (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:25:32)
+      at TestContext.<anonymous> (/home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:63:43) {
+    log: []
+  }

@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { git, pontas as lerPontas } from "../portas/git-lab.mjs";
+import { execFileSync } from "node:child_process";
 import { EQUIPE, RENATO } from "../portas/equipe.mjs";
 const VP = createRequire(import.meta.url)("./vinculo-previa.js");
 export const VERSAO = "D8-ADAPTADOR-PREVIA/1", LARGURA = 1280, REPO = "laboratorio/app-ficticio";
@@ -21,12 +22,20 @@ const RE_PAR = /^\s*PARECER:\s*(APROVADO|CORRIGIR)\s+ordem=(ORD-\S+)\s+commit=([
 const apelido = (id) => EQUIPE.find((e) => e.id === id)?.apelido || id;
 export class RecusaLeitura extends Error {}
 
-/** tela completa de um commit: index.html com o estilo.css embutido (o contrato pede estilos embutidos, sem scripts nem rede) */
+/** tela completa de um commit: index.html com o estilo.css embutido (o contrato pede estilos embutidos, sem scripts nem rede).
+ *  Bytes EXATOS do git (sem cortar a quebra de linha final) e a mesma regra do telaDoCommit da rota do D4 @825bd24 (CONTRATO-D8 §7.3):
+ *  o sha256 da tela do D8 é o mesmo que a Central do D4 grava na decisão. */
 export function telaDoCommit(lab, commit) {
-  const ler = (f) => git(lab.dir, ["--git-dir", lab.bare(REPO), "show", `${commit}:${f}`]);
-  const html = ler("index.html"), css = ler("estilo.css");
-  if (/<script/i.test(html)) throw new RecusaLeitura(`a tela do commit ${commit.slice(0, 7)} tem script`);
-  return html.replace(/<link rel="stylesheet" href="estilo\.css">/, () => `<style>\n${css}\n</style>`);
+  const ler = (f) => execFileSync("git", ["--git-dir", lab.bare(REPO), "show", `${commit}:${f}`], { stdio: ["ignore", "pipe", "pipe"] }).toString("utf8");
+  let html = ler("index.html");
+  if (/<script\b|<iframe\b|<object\b|<embed\b|<base\b/i.test(html)) throw new RecusaLeitura(`a tela do commit ${commit.slice(0, 7)} tem script ou conteúdo externo`);
+  for (const tag of new Set(html.match(/<link\b[^>]*>/gi) ?? [])) {
+    if (!/\brel\s*=\s*["']?[^"'>]*stylesheet/i.test(tag)) continue;
+    const alvo = (/\bhref\s*=\s*"([^"]*)"/i.exec(tag)?.[1] ?? "").replace(/^\.\//, ""), css = ler(alvo);
+    if (/<\/style|@import/i.test(css)) throw new RecusaLeitura("folha de estilo com conteúdo não permitido: " + alvo);
+    html = html.split(tag).join(`<style>\n${css}\n</style>`);
+  }
+  return html;
 }
 
 /**
@@ -35,7 +44,12 @@ export function telaDoCommit(lab, commit) {
  * @param M         Maestro do D1 carregado (opcional): o estado é aberto por carregarEstado (confere o sha256 do estado)
  * @param guarda    pasta onde a prévia de cada versão fica guardada (cópia que o adaptador confere a cada leitura)
  */
-export function criarAdaptadorMaestro({ fluxoDir, lab, M = null, guarda = join(fluxoDir, "previa-maestro"), relogio = () => new Date(), versoes = { tela_d7: "83f6ccd", maestro_d1: "040253f" } }) {
+const ADAPTADORES = new Map();   // lab.dir → adaptador: o servidor relê a demanda pelo código (CA-4), não pela leitura recebida
+/**
+ * @param fluxo     (opcional) o orquestrador com a porta de decisão do D4: a tela recebe a APRESENTAÇÃO da Central (selo, conteúdo, telas)
+ * @param d4        (opcional) a porta DECISAO-MAESTRO/1: decisão e autorização vêm do registro da Central do D4 (só as vigentes)
+ */
+export function criarAdaptadorMaestro({ fluxoDir, lab, M = null, guarda = join(fluxoDir, "previa-maestro"), relogio = () => new Date(), versoes = { tela_d7: "83f6ccd", maestro_d1: "040253f" }, fluxo = null, d4 = null }) {
   const json = (f) => JSON.parse(readFileSync(join(fluxoDir, f), "utf8"));
   async function versao(demanda, n, commit) {
     const html = telaDoCommit(lab, commit), sha = await VP.sha256(html);
@@ -73,10 +87,18 @@ export function criarAdaptadorMaestro({ fluxoDir, lab, M = null, guarda = join(f
       parecer = { resultado: m[1], ordem: m[2], commit: m[3], em: c.em };
       auditoria = { ordem: m[2], resultado: m[1], commit: m[3], auditor: apelido(ua.parecer.por), rodada: ua.rodada, parecer: m[4], parecer_sha256: m[5] };
     }
-    // decisão (laboratório): só a registrada pelo fluxo com prova PTS simulada, do commit aprovado
-    const d = s.decisoes.filter((x) => x.demanda === codigo).pop(), pts = existsSync(join(fluxoDir, "decisoes-pts.json")) ? json("decisoes-pts.json") : [];
-    const linha = d && pts.find((l) => l.id === d.prova.id);
-    const decisao = d && linha ? { resultado: d.resultado === "aprovar" ? "aprovada" : "rejeitada", commit: d.commit, por: linha.por, em: linha.decidido_em, prova: { tipo: "pts_decisao", id: linha.id } } : null;
+    // decisão: com o D4, a do REGISTRO da Central (só a vigente; "publicada" lá = AUTORIZAÇÃO aqui); sem ele, a da porta simulada do piloto
+    const d = s.decisoes.filter((x) => x.demanda === codigo && !x.invalidada && ["aprovar", "rejeitar"].includes(x.tipo ?? x.resultado)).pop();
+    let decisao = null, autorizacao = null;
+    if (d4) {
+      const ls = (await d4.linhas()).filter((x) => x.tarefa === dm.tarefa && x.commit === propostas.at(-1)?.commit), reg = (x, r) => ({ resultado: r, commit: x.commit, por: x.por, em: x.decidido_em, prova: { tipo: "pts_decisao", id: x.id } });
+      const ap = ls.filter((x) => x.motivo === "aprovacao" && (x.decisao === "rejeitada" || x.vigente === true)).pop();
+      if (ap) decisao = reg(ap, ap.decisao);
+      const au = ap?.decisao === "aprovada" && ls.filter((x) => x.motivo === "publicacao" && x.decisao === "publicada").pop(); if (au) autorizacao = reg(au, "autorizada");
+    } else {
+      const pts = existsSync(join(fluxoDir, "decisoes-pts.json")) ? json("decisoes-pts.json") : [], linha = d && pts.find((l) => l.id === d.prova.id);
+      decisao = d && linha ? { resultado: d.resultado === "aprovar" ? "aprovada" : "rejeitada", commit: d.commit, por: linha.por, em: linha.decidido_em, prova: { tipo: "pts_decisao", id: linha.id } } : null;
+    }
     // ciclo: situação do Maestro, com a etapa da Central quando a do Maestro é genérica
     const viva = (fin) => ordens.some((o) => o.texto.startsWith(`[finalidade: ${fin}`) && ["pendente", "recebida", "em_execucao"].includes(o.estado));
     const sit = dm.situacao === "pendente" ? (viva("execucao") ? "em_execucao" : "pendente") : dm.situacao === "entregue" ? (viva("auditoria") ? "em_auditoria" : "entregue_aguardando_auditoria")
@@ -90,24 +112,47 @@ export function criarAdaptadorMaestro({ fluxoDir, lab, M = null, guarda = join(f
       demanda: { codigo, titulo: dm.titulo, tela: "Consulta de pedidos (app fictício do laboratório)" },
       ciclo: { situacao: sit }, anterior, propostas,
       pedido: esp.mudancas.map((m) => ({ seletor: "#btConsultar", nome: "Botão " + esp.alvo.texto, propriedade: PROP[m.propriedade] })),
-      parecer, decisao, autorizacao: null, historico,
+      parecer, decisao, autorizacao, historico,
       vinculo: { formato: VP.FORMATO, demanda: codigo, tarefa: dm.tarefa, pedido: ped.codigo, ordem_execucao: ex?.ordem ?? null, ramo: ex?.ramo ?? null, commit: ultima?.commit ?? null, base: lab.base,
         auditoria, versao: { contrato: VP.CONTRATO, tela_d7: versoes.tela_d7, maestro_d1: versoes.maestro_d1, adaptador: VERSAO, proposta: ultima?.n ?? 0 },
         integridade: { anterior_sha256: anterior?.sha256 ?? null, proposta_sha256: ultima?.sha256 ?? null, propostas: propostas.map((p) => p.sha256), previa_d8_manifesto: s.previas[codigo]?.manifesto_sha256 ?? null, selo: null },
-        laboratorio: true, simulado: ["joana", "central", "desenvolvedor", "auditor", "previa", "decisao"] },
+        laboratorio: true, simulado: ["joana", "central", "desenvolvedor", "auditor", "previa", ...(d4 ? [] : ["decisao"])] },
     };
     if (!anterior) { l.anterior = undefined; delete l.anterior; }
+    // com a Central do D4: a prévia que se decide é a APRESENTADA por ela (selo de 10 min, um uso). As telas têm de ser byte a byte as do D8.
+    if (fluxo?.apresentar && ultima && (sit === "aguardando_renato" || (decisao?.resultado === "aprovada" && !autorizacao))) {
+      const r = await fluxo.apresentar(codigo);
+      if (r.ok) {
+        const a = r.previa.apresentacao;
+        if (a.telas.proposta !== ultima.html || (a.telas.anterior ?? null) !== (anterior?.html ?? null)) throw new RecusaLeitura("a tela apresentada pela Central não é a que o D8 gera do commit");
+        l.apresentacao = { apresentacao: a.apresentacao, decisao: a.decisao, finalidade: a.finalidade, conteudo_sha256: a.conteudo_sha256, conteudo: a.conteudo, passkey: a.passkey };
+      } else l.apresentacao_recusada = r.motivo;
+    }
     l.vinculo.integridade.selo = await VP.selar(l);
     return l;
   }
-  return { ler, VERSAO, conferir: VP.conferir };
+  const api = { ler, VERSAO, conferir: VP.conferir }; ADAPTADORES.set(lab.dir, api); return api;
 }
 
-/** conferência do lado do SERVIDOR (para a rota de decisão, quando existir): além do vínculo, refaz cada tela a partir do git.
- *  É o que barra uma leitura forjada por inteiro (com selo refeito), que o navegador sozinho não tem como distinguir. */
-export async function conferirNoServidor(l, { lab }) {
-  await VP.conferir(l);
-  const telas = [[l.vinculo.base, l.anterior], ...l.propostas.map((p) => [p.commit, p])];
-  for (const [commit, v] of telas) if (v && telaDoCommit(lab, commit) !== v.html) throw new RecusaLeitura(`a tela de ${commit.slice(0, 7)} não é a tela do commit`);
-  return l;
+/**
+ * CA-4 (parecer D3 9b43b2c): conferência do lado do SERVIDOR. NÃO confia na leitura recebida: relê a demanda AGORA pelo código e exige que
+ * tudo o que a tela mostrou seja igual ao relido (propostas, telas, "antes", pedido, parecer, demanda), que a leitura tenha menos de 10 min,
+ * que a demanda esteja aguardando o Renato e que haja parecer APROVADO da proposta vigente (o ler() já exige commit = ponta do ramo).
+ * A decisão em si é registrada pela Central do D4 (DECISAO-MAESTRO/1), que relê de novo; esta conferência é a do D8 antes de levar a ela.
+ */
+export async function conferirNoServidor(l, { lab, adaptador = null, maxIdadeMs = 10 * 60e3, agora = Date.now() } = {}) {
+  const ad = adaptador ?? ADAPTADORES.get(lab?.dir); if (!ad) throw new RecusaLeitura("o servidor não tem como reler esta demanda (adaptador do laboratório ausente)");
+  const codigo = l?.demanda?.codigo; if (!codigo) throw new RecusaLeitura("leitura sem demanda");
+  if (!(agora - Date.parse(l.lido_em) < maxIdadeMs)) throw new RecusaLeitura("leitura vencida (mais de 10 minutos): abra a prévia de novo");
+  const r = await ad.ler(codigo), p = r.propostas.at(-1);
+  if (r.ciclo.situacao !== "aguardando_renato") throw new RecusaLeitura(`a demanda não está aguardando o Renato (${r.ciclo.situacao})`);
+  if (!p) throw new RecusaLeitura("a demanda não tem proposta");
+  if (r.parecer?.resultado !== "APROVADO" || r.parecer.commit !== p.commit) throw new RecusaLeitura("não há parecer APROVADO da proposta vigente");
+  const visto = (x) => VP.canonico({ demanda: x.demanda?.codigo, anterior: x.anterior ? { commit: x.anterior.commit, sha256: x.anterior.sha256, html: x.anterior.html } : null,
+    propostas: (x.propostas || []).map((y) => ({ n: y.n, commit: y.commit, sha256: y.sha256, html: y.html })), pedido: x.pedido, parecer: x.parecer && { resultado: x.parecer.resultado, ordem: x.parecer.ordem, commit: x.parecer.commit } });
+  const a = visto(l), b = visto(r);
+  if (a !== b) { const campo = ["demanda", "anterior", "propostas", "pedido", "parecer"].find((k) => VP.canonico(JSON.parse(a)[k] ?? null) !== VP.canonico(JSON.parse(b)[k] ?? null)) || "conteúdo";
+    throw new RecusaLeitura(`a leitura recebida não é a que o servidor relê agora (${campo})`); }
+  await VP.conferir(l, { demanda: codigo });
+  return r;
 }

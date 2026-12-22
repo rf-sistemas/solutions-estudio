@@ -1,0 +1,25 @@
+{
+  "encaixe": "/tmp/rc2/sol-canal-joana.js",
+  "R2-01-anexo": {
+    "mesmo_protocolo": true,
+    "anexos_por_mensagem": [
+      1,
+      0
+    ],
+    "segundo_envio_com_anexo": true
+  },
+  "R2-01": {
+    "mensagens": [
+      "DEM-20261222-8HVGDNG0",
+      "DEM-20261222-8HVGDNG0"
+    ],
+    "chave_item5": "sol_joana:joana_nova:<pessoa>:teste",
+    "valor": "2026-12-22T14:06:44.654Z"
+  },
+  "R2-03": {
+    "chegou": 1
+  },
+  "R2-04": [
+    "sol_joana:joana_nova:<id>:teste"
+  ]
+}

@@ -130,9 +130,13 @@ export async function montar({ d4Pagina = process.env.D4_PAGINA || "v4" } = {}) 
   const srv = createServer((q, r) => {
     const cam = decodeURIComponent(new URL(q.url, "http://x").pathname);
     // D8_ENCAIXE=novo: o encaixe do D8 deste ramo (com a C-7) no lugar do que o D7 carrega (3589450); o resto da página não muda
-    const raiz = d4Pagina === "v54" && cam.startsWith("/joana-estudio-d4/") ? D4WT
+    // D8_PAGINA_D4_RAIZ=<checkout>: os /joana-estudio-d4/* da página vêm desse checkout (ex.: adaptador da Joana RC2 do D1 @a05bed8), sem copiar
+    const raiz = process.env.D8_PAGINA_D4_RAIZ && cam.startsWith("/joana-estudio-d4/") ? process.env.D8_PAGINA_D4_RAIZ
+      : d4Pagina === "v54" && cam.startsWith("/joana-estudio-d4/") ? D4WT
       : process.env.D8_ENCAIXE === "novo" && cam === "/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" ? D8 : D7WT;
-    const f = join(raiz, cam); if (!f.startsWith(raiz) || !existsSync(f)) { r.writeHead(404); return r.end(); }
+    // D8_ENCAIXE_ARQ=<arquivo>: valida um encaixe vindo de outro ramo (ex.: a Joana RC2 do D1 @a05bed8) sem copiá-lo para cá
+    const arqEnc = process.env.D8_ENCAIXE_ARQ && cam === "/estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" ? process.env.D8_ENCAIXE_ARQ : null;
+    const f = arqEnc || join(raiz, cam); if (!arqEnc && (!f.startsWith(raiz) || !existsSync(f))) { r.writeHead(404); return r.end(); }
     let corpo = readFileSync(f);
     if (cam === "/index.html") { const t = corpo.toString(); if (!t.includes(TAG)) throw new Error("index.html do D7 mudou a linha do encaixe"); corpo = t.replace(TAG, `data-pessoas="${PESSOAS}" data-ligado="1"></script>`); }
     r.writeHead(200, { "Content-Type": TIPOS[extname(cam)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(corpo);

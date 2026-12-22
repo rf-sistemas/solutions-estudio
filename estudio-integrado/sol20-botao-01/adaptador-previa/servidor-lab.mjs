@@ -9,11 +9,21 @@ import { fileURLToPath } from "node:url";
 import { extrairD7 } from "./alheios-d7.mjs";
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png" };
-export async function iniciarServidor({ adaptador, alterar = null }) {
-  const d7 = extrairD7(), leituras = [];
+/** decisoes = { fluxo, d4 }: liga o laboratório de DECISÃO (POST /maestro/decisoes e a passkey fictícia); sem ele, só GET (somente leitura) */
+export async function iniciarServidor({ adaptador, alterar = null, decisoes = null }) {
+  const d7 = extrairD7(), leituras = [], enviadas = [];
   const srv = createServer(async (q, r) => {
     const u = new URL(q.url, "http://lab"), cam = normalize(decodeURIComponent(u.pathname));
+    const json = (st, x) => { r.writeHead(st, { "content-type": TIPOS[".json"], "cache-control": "no-store" }); r.end(JSON.stringify(x)); };
+    // laboratório de DECISÃO (só com fluxo + porta do D4): a rota do D8 relê tudo (fluxo.decidir) e leva o envio da tela à Central do D4
+    if (q.method === "POST" && decisoes && (cam === "/maestro/decisoes" || cam === "/lab/passkey")) {
+      let b; try { let t = ""; for await (const x of q) t += x; b = JSON.parse(t); } catch { return json(400, { erro: "JSON inválido" }); }
+      if (cam === "/lab/passkey") return json(200, { assinatura: decisoes.d4.assinar(String(b.corpo || "")), aviso: "passkey FICTÍCIA de laboratório (chave de teste do D4)" });
+      const c = b.corpo || {}, x = await decisoes.fluxo.decidir({ demanda: String(b.demanda || ""), tipo: c.tipo, corpo: c, texto: c.texto, valores: c.valores });
+      enviadas.push({ demanda: b.demanda, tipo: c.tipo, ok: x.ok, motivo: x.motivo }); return json(x.ok ? 200 : 409, x.ok ? { ok: true, decisao: x.decisao?.prova } : { erro: x.motivo });
+    }
     if (q.method !== "GET") { r.writeHead(405); return r.end(); }
+    if (decisoes && cam === "/d4/cliente/decisao-cliente.mjs") { r.writeHead(200, { "content-type": TIPOS[".js"] }); return r.end(readFileSync(join(process.env.D4_RAIZ, "decisao-segura-d4/cliente/decisao-cliente.mjs"))); }
     if (cam === "/favicon.ico") { r.writeHead(204); return r.end(); }
     if (cam === "/maestro/leitura") {
       const cod = u.searchParams.get("demanda") || "";
@@ -26,5 +36,5 @@ export async function iniciarServidor({ adaptador, alterar = null }) {
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
-  return { base, pagina: (demanda) => `${base}/d8/integracao-d8.html?demanda=${encodeURIComponent(demanda)}`, leituras, set alterar(f) { alterar = f; }, fechar: () => new Promise((ok) => srv.close(ok)) };
+  return { base, pagina: (demanda, { decidir = false } = {}) => `${base}/d8/integracao-d8.html?demanda=${encodeURIComponent(demanda)}${decidir ? "&decidir=1" : ""}`, leituras, enviadas, set alterar(f) { alterar = f; }, fechar: () => new Promise((ok) => srv.close(ok)) };
 }

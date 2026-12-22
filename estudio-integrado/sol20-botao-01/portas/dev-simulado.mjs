@@ -4,7 +4,7 @@
 // Idempotente: se o ramo da ordem já tem o commit dela, devolve o mesmo (retomada não cria segundo commit).
 // Falhas injetáveis (só para teste): cair_antes_do_commit (n vezes), cor_errada, altera_outro, sem_entrega; so_em = finalidade onde vale.
 // Correção: refaz a mudança a partir da MESMA base (main), no ramo da ordem de correção.
-import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { git } from "./git-lab.mjs";
 const REPO = "laboratorio/app-ficticio";
@@ -25,7 +25,9 @@ export function criarDevSimulado(lab, { agentes = {} } = {}) {
       let f = agentes[agente]?.falhas || {};
       if (f.so_em && !ordem.texto.includes(`[finalidade: ${f.so_em}]`)) f = {};   // falha injetada só na ordem indicada (ex.: só na 1ª execução)
       const ramo = "entrega/" + ordem.codigo.toLowerCase(), bare = lab.bare(REPO);
-      const w = join(lab.dir, "trabalho", agente); if (!existsSync(join(w, ".git"))) { mkdirSync(w, { recursive: true }); git(w, ["clone", "-q", bare, "."]); }
+      // CA-7: pasta de trabalho NOVA a cada tentativa (um processo morto no meio de um git deixa index.lock só na pasta dele)
+      mkdirSync(join(lab.dir, "trabalho"), { recursive: true }); const w = mkdtempSync(join(lab.dir, "trabalho", `${agente}-${ordem.codigo}-`)); git(w, ["clone", "-q", bare, "."]);
+      try {
       git(w, ["fetch", "-q", "origin", "+refs/heads/*:refs/remotes/origin/*"]);
       const remoto = git(w, ["ls-remote", "--heads", "origin", ramo]).split("\t")[0];
       if (remoto && git(w, ["log", "-1", "--format=%s", remoto]).includes(ordem.codigo)) return conclusao(remoto, true);   // já entregue
@@ -47,6 +49,7 @@ export function criarDevSimulado(lab, { agentes = {} } = {}) {
       git(w, ["commit", "-q", "-m", `${ordem.codigo}: ${especificacao.titulo}`], agente);
       const sha = git(w, ["rev-parse", "HEAD"]); git(w, ["push", "-q", "origin", `${ramo}:${ramo}`]);
       return conclusao(sha, false);
+      } finally { rmSync(w, { recursive: true, force: true }); }
       function conclusao(sha, retomada) {
         const linha = f.sem_entrega ? "pronto, mudei o botão" : `ENTREGA: repo=${REPO} ramo=${ramo} commit=${sha}`;
         return { commit: sha, ramo, retomada, detalhe: `Concluído no laboratório (simulado): ${especificacao.titulo}.\n${linha}` };

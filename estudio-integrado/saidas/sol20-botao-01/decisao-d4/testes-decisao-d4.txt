@@ -1,0 +1,15 @@
+✔ D-01 piloto oficial pela tela congelada do D7: o Renato aprova; a Central do D4 relê e registra commit, prévia e parecer; o sha256 da tela é o mesmo nos dois lados (11729.293482ms)
+✔ D-02 item 6: autorização registrada NÃO é publicação — a Central guarda 'publicada', o D8 e a tela mostram 'autorizada'; nada é publicado até o passo separado (12290.036376ms)
+✔ D-03 item 4: código, prévia ou parecer alterados derrubam a aprovação ou impedem a decisão (CA-1, CA-3) (20719.874435ms)
+✔ D-04 item 5: queda entre a gravação na Central e o registro no D8 — o clique repetido não cria outra, e o ciclo recupera a decisão perdida (11335.78177ms)
+✔ D-05 mensagens: CA-9 mesma identificação com texto diferente vira conflito guardado e avisado; CA-8 o mesmo pedido com outra identificação, depois de 10 min e aberto, pergunta antes (2932.359827ms)
+✔ D-06 CA-6 e CA-7: trava de processo VIVO não é tomada mesmo velha; de processo morto é; index.lock deixado por processo morto não trava o trabalho (3100.214889ms)
+✔ D-07 CA-4: o servidor não confia na leitura recebida — relê pelo código; leitura forjada (commit não auditado, 'antes' trocado, parecer apagado) ou vencida é recusada (6917.913486ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69191.780541

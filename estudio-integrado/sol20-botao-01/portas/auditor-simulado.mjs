@@ -6,7 +6,7 @@
 //   A-4 nenhum outro elemento mudou: mesmo estilo computado e MESMA imagem, elemento por elemento (a posição pode descer pela altura nova)
 //   A-5 legibilidade: contraste do texto do botão ≥ 4,5:1 (WCAG AA) — informativo, reprova se ficar abaixo
 // Grava o parecer no repositório laboratorio/pareceres e devolve a conclusão com o cabeçalho PARECER vinculado (V-3 do D4, lido pelo D1).
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { git, extrair } from "./git-lab.mjs";
@@ -44,8 +44,9 @@ export function criarAuditorSimulado(lab, nav, { agentes = {} } = {}) {
       ok("A-5", ctr >= 4.5, `contraste do texto do botão ${ctr}:1 (mínimo 4,5:1)`);
       const veredito = achados.every((a) => a.ok) ? "APROVADO" : "CORRIGIR";
       // parecer no repositório de pareceres (o cabeçalho cita o arquivo e o sha256 dele)
-      const w = join(lab.dir, "trabalho", "pareceres-" + agente); if (!existsSync(join(w, ".git"))) { mkdirSync(w, { recursive: true }); git(w, ["clone", "-q", lab.bare("laboratorio/pareceres"), "."]); }
-      git(w, ["fetch", "-q", "origin"]); git(w, ["checkout", "-q", "-f", "-B", "main", "origin/main"]);
+      // CA-7: pasta de trabalho NOVA a cada tentativa (um processo morto no meio de um git deixa index.lock só na pasta dele)
+      mkdirSync(join(lab.dir, "trabalho"), { recursive: true }); const w = mkdtempSync(join(lab.dir, "trabalho", `pareceres-${agente}-${ordem.codigo}-`)); git(w, ["clone", "-q", lab.bare("laboratorio/pareceres"), "."]);
+      try {
       const caminho = `pareceres/${ordem.codigo}.md`, texto = [`# Parecer ${veredito} — ${ordem.codigo} (laboratório, SIMULADO)`, "", `Entrega auditada: ${entrega.repo} ${entrega.ramo} ${entrega.commit}`, `Base: ${base}`, `Especificação: ${especificacao.titulo}`, "",
         ...achados.map((a) => `- ${a.ok ? "OK " : "FALHA"} ${a.id} ${a.txt}`), ""].join("\n");
       mkdirSync(join(w, "pareceres"), { recursive: true }); writeFileSync(join(w, caminho), texto);
@@ -54,6 +55,7 @@ export function criarAuditorSimulado(lab, nav, { agentes = {} } = {}) {
       const cab = `PARECER: ${veredito} ordem=${ordem.codigo} commit=${entrega.commit} parecer=laboratorio/pareceres@${cp}/${caminho} sha256=${sha}`;
       return { veredito, achados, detalhe: `${cab}\n${achados.filter((a) => !a.ok).map((a) => `${a.id}: ${a.txt}`).join("\n")}`.trim(),
         medidas: { antes: mA.estilos[bt], depois: mD.estilos[bt], contraste: ctr } };
+      } finally { rmSync(w, { recursive: true, force: true }); }
     },
   };
 }

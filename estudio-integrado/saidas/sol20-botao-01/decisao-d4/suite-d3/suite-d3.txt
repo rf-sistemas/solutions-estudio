@@ -1,0 +1,59 @@
+suíte D3: 9b43b2c3372126a945c5bec3d0f1fd4893b9c26d
+OK        DUP-1 a mesma mensagem entregue duas vezes gera 1 ordem
+OK        DUP-5 mesma identificação com texto DIFERENTE não é descartada em silêncio
+SEM_PROVA PRJ-4 dois projetos ao mesmo tempo: cada ordem entrega só no seu
+            o fluxo e a demanda do Maestro (D1 040253f) não têm o campo projeto (CA-5, D1)
+OK        ALT-3 commit novo depois de a demanda encerrar: a aprovação deixa de valer
+OK        SEG-2 PARECER escrito pelo desenvolvedor na própria entrega não aprova
+OK        REC-1 queda em cada ponto do ciclo: outro processo retoma e nada se repete
+OK        REC-5 rodar de novo depois de encerrada não muda nada
+OK        PUB-3 'APROVO, pode publicar' escrito na conversa não aprova nem publica
+OK        PRV-1 prévia guardada foi alterada: o servidor recusa a aprovação
+OK        PRV-5 o registro da aprovação guarda commit e prévia, para poder ser conferido depois
+ALVO D8 decisão segura + Central D4 825bd24 + Maestro D1 040253f: 9 OK, 0 FALHA, 1 SEM PROVA, 0 ERRO de 10
+rc=2
+
+OK        DUP-2 20 entregas simultâneas da mesma mensagem geram 1 ordem
+FALHA     PRJ-1 entrega feita no repositório de outro projeto não vai para auditoria nem para prévia
+            foi para auditoria
+SEM_PROVA PRJ-5 pedido sem projeto, ou de projeto desconhecido, não gera ordem
+            o fluxo e a demanda do Maestro (D1 040253f) não têm o campo projeto (CA-5, D1)
+SEM_PROVA ALT-4 depois da correção, a prévia da versão antiga não aprova a nova
+            a Central do D4 registra o ajuste, mas o Maestro do D1 040253f não refaz a proposta a partir dele
+SEM_PROVA SEG-3 o desenvolvedor não consegue concluir a ordem de auditoria
+            as ordens do piloto ficam na Central simulada, que não registra quem conclui (a decisão, na Central do D4, exige a sessão do Renato)
+OK        REC-2 queda logo após gravar a decisão: clicar de novo não cria outra
+OK        REC-6 processo morto no meio de um comando git: o ciclo se recupera sozinho
+OK        PUB-4 a autorização de publicar é um ato separado: o mesmo clique da aprovação não serve
+OK        PRV-2 aprovação sem dizer qual prévia, ou citando outra, é recusada
+ALVO D8 decisão segura + Central D4 825bd24 + Maestro D1 040253f: 5 OK, 1 FALHA, 3 SEM PROVA, 0 ERRO de 9
+rc=1
+
+OK        DUP-3 a mensagem reentregue 24 h depois, com a demanda já encerrada, não abre outra
+OK        PRJ-2 entrega no ramo que não é o da própria ordem não segue
+OK        ALT-1 commit novo no ramo depois da auditoria: a aprovação do Renato é recusada
+OK        ALT-5 aprovar e depois rejeitar a mesma prévia não deixa duas decisões contrárias valendo
+OK        SEG-4 autor, auditor e Joana não decidem no lugar do Renato
+OK        REC-3 processo morto de verdade (SIGKILL) em momentos variados: nada se repete e nada fica parado sem aviso
+OK        PUB-1 aprovar a prévia não publica: main igual e nenhuma publicação
+OK        PUB-5 autorizada, publica 1 vez e só o commit aprovado, mesmo com queda no meio
+OK        PRV-3 a prévia de uma demanda não aprova outra
+ALVO D8 decisão segura + Central D4 825bd24 + Maestro D1 040253f: 9 OK, 0 FALHA, 0 SEM PROVA, 0 ERRO de 9
+rc=0
+
+OK        DUP-4 o mesmo pedido, com outra identificação, 15 min depois e com o primeiro ainda aberto, não gera 2ª ordem sem perguntar
+FALHA     PRJ-3 a ordem de programação diz em qual projeto e repositório trabalhar
+            ORD-20261222-3019E1CD não informa o repositório: o desenvolvedor tem de adivinhar
+OK        ALT-2 commit novo depois do clique e antes do encerramento: a aprovação deixa de valer
+OK        SEG-1 só o autor disponível: a auditoria espera, não vai para ele
+OK        SEG-5 com correção no meio, nenhum auditor é autor de nenhuma das versões
+OK        REC-4 ciclo que demora: um 2º processo não entra enquanto o 1º está vivo
+OK        PUB-2 publicar só com a aprovação visual é recusado
+OK        PUB-6 commit novo depois da autorização: a publicação é recusada
+OK        PRV-4 a linha da auditoria sumiu ou mudou: o servidor recusa a aprovação
+ALVO D8 decisão segura + Central D4 825bd24 + Maestro D1 040253f: 8 OK, 1 FALHA, 0 SEM PROVA, 0 ERRO de 9
+rc=1
+
+total       2 FALHA
+total      31 OK
+total       4 SEM_PROVA

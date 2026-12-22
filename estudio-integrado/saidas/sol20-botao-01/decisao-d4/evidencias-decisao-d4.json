@@ -1,0 +1,65 @@
+{
+ "D-01": {
+  "registro": {
+   "id": 1,
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+   "previa_sha256": "312dec34b1b0f430e2b939ced0091ac86b54e3dd78f6006b4eda43f04b35c3e5",
+   "conteudo_sha256": "24e8dbab7449ab57cf1e42f67fd12d9ae715cad2ecd545974c9c9cf43d036e74"
+  },
+  "tela_d8_sha256": "312dec34b1b0f430e2b939ced0091ac86b54e3dd78f6006b4eda43f04b35c3e5",
+  "ca10": "já existe decisão (aprovar) para esta versão; outra decisão só sobre uma versão nova"
+ },
+ "D-02": {
+  "central": "publicada",
+  "d8": "autorizada",
+  "tela": "autorizada",
+  "publicacoes_antes": 0,
+  "publicacao_simulada": {
+   "demanda": "DM-PED-20261222-9EF926B2",
+   "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05",
+   "autorizacao": 2,
+   "em": "2026-12-22T14:03:14.722Z",
+   "simulada": true
+  }
+ },
+ "D-03": {
+  "commit_novo": {
+   "central": "o código mudou: o ramo está em db7417f",
+   "d8": [
+    "o código mudou: o ramo está em db7417f",
+    "a aprovação caiu"
+   ],
+   "publicar": "sem aprovação visual vigente",
+   "tela": "Leitura recusada: a proposta 1: commit bb562e8 não é a ponta de entrega/ord-20261222-f4ba0d79."
+  },
+  "previa_guardada": "a prévia guardada foi alterada (depois.png)",
+  "parecer_registrado": "o parecer registrado da auditoria não é mais APROVADO deste commit",
+  "arquivo_do_parecer": "o arquivo do parecer não existe mais"
+ },
+ "D-04": {
+  "recuperada": {
+   "tipo": "pts_decisao",
+   "id": 1
+  },
+  "registros": 1
+ },
+ "D-05": {
+  "conflito": {
+   "chave": "msg-1",
+   "pedido": "PED-20261222-3A0DE379",
+   "texto": "Joana, alterar o botão Consultar de cinza #6B7280 para azul #1D4ED8 e aumentar sua altura de 40 para 44 px. O campo ao lado continua com 40 px; preservar o texto e os demais elementos.",
+   "por": "renato.couto",
+   "em": "2026-12-22T14:03:47.031Z"
+  },
+  "pergunta": "Você já pediu isso em PED-20261222-3A0DE379, que ainda está aberto. É um pedido novo? Se for, confirme e eu abro outro."
+ },
+ "D-06": {
+  "previa": "d309ffbc02d9daefbb5c8f02f1cf2a47e0a76dd4"
+ },
+ "D-07": {
+  "antes_trocado": "a leitura recebida não é a que o servidor relê agora (anterior)",
+  "sem_parecer": "a leitura recebida não é a que o servidor relê agora (parecer)",
+  "pedido_trocado": "a leitura recebida não é a que o servidor relê agora (pedido)",
+  "vencida": "leitura vencida (mais de 10 minutos): abra a prévia de novo"
+ }
+}

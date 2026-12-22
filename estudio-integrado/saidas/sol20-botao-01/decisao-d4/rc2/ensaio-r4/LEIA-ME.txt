@@ -1,0 +1,4 @@
+Ensaio da ressalva R-4 (ACEITE-RC2-D8.md): só R2-01, v4, imitando o "+ Nova" do index da RC2 (hoje: D8_NOVA_INDEX=1).
+adaptador-rc2: D8_PAGINA_D4_RAIZ=<worktree a05bed8> (adaptador canal-joana-d4.mjs da RC2 na página)
+adaptador-lab: adaptador do laboratório (D4 c7ad67c)
+Nos dois, a 2ª mensagem com o mesmo texto não chegou ao servidor em 20 s. Causa não isolada; fica com o D1/D4.

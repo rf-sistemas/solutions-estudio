@@ -2,6 +2,7 @@
 
 Ordem da Joana: Demanda 20, SOL20-BOTAO-01. Piloto oficial (22/12): o botão **Consultar** passa de **#6B7280** para **#1D4ED8**, e a altura vai de **40 para 48 px**. O campo ao lado continua com 40 px; o texto e os demais elementos são preservados.
 O adaptador de leitura da prévia para a tela do D7 está na seção [Adaptador da prévia do Maestro](#adaptador-da-prévia-do-maestro-alteracao-maestro1).
+A decisão pelo contrato do D4 (DECISAO-MAESTRO/1 @825bd24) e as correções CA estão na seção [Decisão segura](#decisão-segura-decisao-maestro1-do-d4).
 Este trabalho é um **teste executável** e uma **demonstração** do fluxo inteiro. Ele usa simuladores locais substituíveis no lugar dos componentes que ainda estão em desenvolvimento.
 
 O que **não** foi feito:
@@ -20,6 +21,10 @@ O que **não** foi feito:
 | `… rodar.sh --contraprova` | Desliga uma regra por vez e confere que o teste dela falha (14 regras, inclusive as do adaptador) |
 | `… rodar.sh --previa [<pasta>]` | Adaptador da prévia do Maestro na tela do D7: 8 cenários (P-01..P-08), cerca de 40 s; com pasta, grava telas e evidências |
 | `… rodar.sh --demo-previa <pasta>` | Demonstração do fluxo integrado: `demonstracao-previa.html` (com as telas), `.md`, `.json` |
+| `… rodar.sh --decisao [<pasta>]` | Decisão segura com a Central do D4 @825bd24 (Postgres descartável) e a tela do D7: 7 cenários (D-01..D-07), cerca de 70 s |
+| `… rodar.sh --contraprova-decisao` | A contraprova com a Central do D4 no ar: as 14 regras e mais 7 da decisão |
+| `… rodar.sh --suite-d3 <solutions-tests> [<pasta>]` | Suíte CONTRATO-ALVO/1 do D3 (@9b43b2c, lida do checkout dele) contra o alvo do D8 |
+| `… rodar.sh --demo-decisao <pasta>` | Demonstração da decisão segura (`demonstracao-decisao.html`/`.md`) a partir das saídas do `--decisao` |
 
 Requisitos:
 - Node 20 ou mais novo, `git` e o Chromium do Playwright.
@@ -127,3 +132,26 @@ Demanda, tarefa, pedido, ordem de execução, ramo, commit, base, auditoria (ord
 - **Rota autenticada para `enviar()` e registro na PTS**: não implementada de propósito (somente leitura). Quando existir, ela precisa chamar `conferirNoServidor()` antes de aceitar uma decisão (D8 com D4).
 - **Autorização de publicação na PTS**: D4, com decisão do Renato.
 - O selo não é assinatura: ele detecta alteração acidental ou parcial no caminho, não uma falsificação completa. Quem garante é o servidor.
+
+## Decisão segura (DECISAO-MAESTRO/1 do D4)
+
+Ordem da Joana de 22/12, 13:21Z. Documento completo: [`decisao-d4/DECISAO-SEGURA-D8.md`](decisao-d4/DECISAO-SEGURA-D8.md).
+
+- A decisão do Renato passa pela **Central do D4 @825bd24**, com código real no laboratório:
+  - `apresentar` (selo de 10 min e um uso);
+  - `decisoes` (assinatura pela passkey fictícia);
+  - `conferir` e `situacao`.
+- O envio sai da **tela congelada do D7 @83f6ccd** pelo cliente do próprio D4.
+- `portas/decisao-d4.mjs` liga o fluxo à Central. `decisao=d4` em `montarLaboratorio`, ou `D8_DECISAO=d4`. Sem isso, a decisão continua simulada como antes.
+- Correções CA na camada do D8: CA-1, CA-3, CA-4, CA-6, CA-7, CA-8, CA-9 e CA-10.
+- Aprovação que cai por commit, prévia ou parecer alterados derruba a autorização.
+- Recuperação depois de queda: decisão gravada na Central e perdida no D8 é **recuperada**, não decidida de novo.
+- Autorização registrada **não** é publicação. A Central diz `publicada`, o D8 e a tela dizem `autorizada`, e a publicação simulada é um passo separado.
+- Resultados:
+  - D-01..D-07: 7/7;
+  - suíte do D3: 31 OK, com todas as regras do D8 (as falhas são do D1: CA-5);
+  - contraprova: 21 regras;
+  - piloto: 26/26;
+  - prévia: 8/8.
+- Saídas em `../saidas/sol20-botao-01/decisao-d4/`.
+- Joana RC2 (D1 @a05bed8): aceite com ressalvas em [`../canal-d4/integracao-d1d4d7/ACEITE-RC2-D8.md`](../canal-d4/integracao-d1d4d7/ACEITE-RC2-D8.md).

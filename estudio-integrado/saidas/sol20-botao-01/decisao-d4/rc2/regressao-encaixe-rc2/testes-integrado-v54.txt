@@ -1,0 +1,20 @@
+✔ I-01 banco: a Joana integral do D1 (v1 → implantado → v1.1) entra sobre o D4 v5.4 e o D4 v5.4 reaplica sobre ela (as duas ordens) (399.508979ms)
+✔ I-02 COMO ESTÁ (achado C-1): a resposta da Joana integral é RECUSADA pela porta do D4 v5.x (só o login da Joana responde) → a tela mostra falha e a mensagem fica sem resposta (1535.426701ms)
+✔ I-03 texto (com C-1 e C-3): a Joana integral responde pela porta do D4 ligada à mensagem; a tela mostra trechos e a definitiva, uma bolha, medição pela seq; a caixa do ChatGPT fica 'respondida' (1940.4342ms)
+✔ I-04 TEXTO, IMAGEM e NOVO TEXTO no mesmo protocolo: três mensagens na mesma DEM, cada uma com a SUA resposta; a imagem chega com o mesmo SHA-256 — mas a Joana integral não a vê (achado C-2) (4576.510439ms)
+✔ I-05 COMO ESTÁ (achado C-3): duas mensagens SEGUIDAS no mesmo protocolo antes da 1ª resposta → a 2ª fica SEM resposta e mesmo assim é marcada 'respondida' (some também da caixa do ChatGPT) (2685.145507ms)
+✔ I-06 mensagens SIMULTÂNEAS (com C-3/C-3b): duas seguidas no mesmo protocolo e duas pessoas ao mesmo tempo → no BANCO cada mensagem com a sua resposta, nenhuma duplicada; nenhum rascunho na tela de outra pessoa; a TELA da Ana perde a 2ª resposta (achado C-5) (10447.718698ms)
+✔ I-07 PERDA DE CONEXÃO do aparelho no envio e RECUPERAÇÃO: a mensagem não se perde nem duplica e é respondida depois que a rede volta (achado C-7: sem reenvio automático) (7815.208233ms)
+✔ I-08 QUEDA DO REALTIME durante a resposta: a leitura da rota (D7 1.1.0) entrega a resposta definitiva; uma bolha (5146.286545ms)
+✔ I-09 QUEDA DA FUNÇÃO no meio da resposta e RECUPERAÇÃO pela agenda do D1: a tela mostra a falha, a recuperação responde uma vez e a tela passa a 'concluída' (4864.361208ms)
+✔ I-10 a MESMA mensagem chega duas vezes à função ao mesmo tempo (reentrega do pg_net / agenda): a trava do D1 deixa uma só responder (3851.322046ms)
+✔ I-11 COMO ESTÁ (achado C-4): enquanto a Joana integral escreve, a MESMA mensagem é entregue à Joana do ChatGPT pela caixa do D4 (risco de as duas trabalharem; com C-3 só uma resposta entra) (3826.734512ms)
+✔ I-12 a Joana integral FORA do ar: depois das tentativas a mensagem é DEVOLVIDA ao caminho atual e a Joana do ChatGPT responde pela caixa do D4; a tela mostra essa resposta (6743.080154ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54023.28555

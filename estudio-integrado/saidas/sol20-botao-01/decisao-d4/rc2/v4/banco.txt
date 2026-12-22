@@ -1,0 +1,8 @@
+OK    D1 v1 sql/joana_integral_v1.sql sobre o D4 v5.4
+OK    D1 implantado: apoio-implantado.sql (9861c06; prova_eventos já existente no banco do D4)
+OK    D1 implantado: implantado-funcoes.sql (9861c06)
+OK    D1 implantado: implantado-prova_eventos.sql (9861c06)
+OK    D1 v1.1 v11/joana_integral_v1_1_tst.sql
+OK    laboratório: execute de joana_integral_trava/recuperar para service_role (padrão do Supabase, SIMULADO)
+OK    laboratório: net.http_post → pg_notify('d8_net') e segredo de teste no Vault (SIMULADO)
+OK    D4 v5.4 reaplicado depois da Joana integral (conferência I-1 do D4 passa)

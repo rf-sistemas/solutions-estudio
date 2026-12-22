@@ -1,0 +1,29 @@
+✖ R2-01 C-11: sem o '+ Nova', o mesmo texto com o mesmo anexo é toque repetido (1 só); com o '+ Nova', vai de novo, com o anexo (24838.849062ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25033.782195
+
+✖ failing tests:
+
+test at estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:35:1
+✖ R2-01 C-11: sem o '+ Nova', o mesmo texto com o mesmo anexo é toque repetido (1 só); com o '+ Nova', vai de novo, com o anexo (24838.849062ms)
+  AssertionError [ERR_ASSERTION]: depois do '+ Nova' a mensagem não foi enviada (C-11)
+  
+  undefined !== 2
+  
+      at TestContext.<anonymous> (file:///home/user/solutions-estudio/estudio-integrado/canal-d4/integracao-d1d4d7/teste/rc2-encaixe.test.mjs:42:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

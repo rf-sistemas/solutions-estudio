@@ -12,8 +12,8 @@ mutar() {   # nome, arquivo, sed, padrão de teste [, arquivo de teste]
   if node --test --test-concurrency=1 --test-name-pattern="$4" "$T/estudio-integrado/sol20-botao-01/teste/${5:-sol20.test.mjs}" >/dev/null 2>&1; then echo "FALHOU $1: o teste $4 passou com a regra desligada"; else echo "PEGOU  $1 ($4)"; ok=$((ok+1)); fi
   rm -rf "$T"
 }
-mutar "pedido repetido vira pedido novo" fluxo.mjs 's/(chave \&\& p.chave === chave) ||/false \&\&/' "F-02"
-mutar "decisão sem conferir a prévia apresentada" fluxo.mjs 's/if (previa_sha256 !== pv.manifesto_sha256) return recusa/if (false) return recusa/' "F-12"
+mutar "pedido repetido vira pedido novo" fluxo.mjs 's/const ja = mesmaChave ||/const ja = false \&\&/' "F-02"
+mutar "decisão sem conferir a prévia apresentada" fluxo.mjs 's/if (!D4 \&\& id !== pv.manifesto_sha256) return recusa/if (false) return recusa/' "F-12"
 mutar "decisão sem conferir quem decide" fluxo.mjs 's/if (por !== RENATO) return recusa/if (false) return recusa/' "F-12"
 mutar "auditor sem comparar os outros elementos (A-4)" portas/auditor-simulado.mjs 's/ok("A-4", iguais,/ok("A-4", true,/' "F-08"
 mutar "auditor sem conferir a cor computada (A-3)" portas/auditor-simulado.mjs 's/ok("A-3", mD.estilos\[bt\]\[m.propriedade\] === m.esperado_computado,/ok("A-3", true,/' "F-07"
@@ -24,7 +24,18 @@ mutar "Joana lê a cor ANTIGA do pedido de/para" portas/joana-simulada.mjs 's/dp
 mutar "adaptador sem comparar a tela guardada com o commit" adaptador-previa/adaptador-maestro.mjs 's/if (guardado !== html) throw/if (false) throw/' "P-03" adaptador-previa.test.mjs
 mutar "vínculo sem conferir o conteúdo das telas" adaptador-previa/vinculo-previa.js 's/if (await sha256(x.html) !== x.sha256) falha/if (false) falha/' "P-04" adaptador-previa.test.mjs
 mutar "vínculo sem conferir o selo" adaptador-previa/vinculo-previa.js 's/if (await selar(l) !== i.selo) falha/if (false) falha/' "P-04" adaptador-previa.test.mjs
-mutar "servidor sem refazer a tela do commit" adaptador-previa/adaptador-maestro.mjs 's/if (v \&\& telaDoCommit(lab, commit) !== v.html) throw/if (false) throw/' "P-04" adaptador-previa.test.mjs
+mutar "servidor sem reler pelo código (CA-4)" adaptador-previa/adaptador-maestro.mjs 's/if (a !== b) { const campo/if (false) { const campo/' "P-04" adaptador-previa.test.mjs
 mutar "navegador sem conferir a demanda da prévia" adaptador-previa/vinculo-previa.js 's/if (demanda \&\& l.demanda?.codigo !== demanda)/if (false)/' "P-05" adaptador-previa.test.mjs
 mutar "adaptador aceita entrega de ordem de outra demanda" adaptador-previa/adaptador-maestro.mjs 's/if (!o || e.ramo !== "entrega\/" + o.codigo.toLowerCase()) throw/if (false) throw/' "P-05" adaptador-previa.test.mjs
+# decisão segura (DECISAO-MAESTRO/1 do D4 @825bd24): só com a Central do D4 no ar (bin/central-d4.sh define D4_RAIZ)
+if [ -n "${D4_RAIZ:-}" ]; then
+  D=decisao-d4.test.mjs
+  mutar "CA-10 aprovar e rejeitar a mesma versão" fluxo.mjs 's/if (ja \&\& ja.tipo !== t) return recusa/if (false) return recusa/' "D-01" $D
+  mutar "item 6 autorização tratada como publicada" fluxo.mjs 's/res === "publicada" ? "autorizada" : res/res/' "D-02" $D
+  mutar "item 4 sem conferir a aprovação vigente a cada passo" fluxo.mjs 's/if (c.st === 200 \&\& c.vigente === false) {/if (false) {/' "D-03" $D
+  mutar "item 5 sem recuperar decisão gravada na Central" fluxo.mjs 's/if (!d) {   \/\/ gravada na Central/if (false) {   \/\/ gravada na Central/' "D-04" $D
+  mutar "CA-9 mesma identificação com outro texto descartada" fluxo.mjs 's/if (mesmaChave \&\& normal(mesmaChave.texto) !== normal(texto)) {/if (false) {/' "D-05" $D
+  mutar "CA-6 trava tomada de processo vivo" fluxo.mjs 's/return d.host === hostname() ? !vivo(d.pid) : idade > 120e3;/return idade > 120e3;/' "D-06" $D
+  mutar "CA-4 servidor confia na leitura recebida" adaptador-previa/adaptador-maestro.mjs 's/if (a !== b) { const campo/if (false) { const campo/' "D-07" $D
+fi
 echo "contraprova: $ok de $total regras pegas"

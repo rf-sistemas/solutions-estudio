@@ -9,6 +9,8 @@ bash estudio-integrado/canal-d4/integracao-d1d4d7/bin/rodar-integrado.sh [pasta-
 D4_PAGINA=v54 bash …/rodar-integrado.sh …                     # a página carrega os arquivos do D4 v5.4
 D8_ENCAIXE=novo D4_PAGINA=v54 bash …/rodar-integrado.sh …     # e o encaixe do D8 com a C-7
 D8_FILTRO="I-0[67]" bash …/rodar-integrado.sh …               # só alguns cenários
+D8_ENCAIXE_ARQ=<encaixe de outro ramo> D8_ENCAIXE=novo D8_TESTE=rc2-encaixe bash …/rodar-integrado.sh …   # Joana RC2: ver ACEITE-RC2-D8.md
+D8_PAGINA_D4_RAIZ=<checkout> …                                  # os /joana-estudio-d4/* da página vêm desse checkout (ensaio R-4)
 ```
 
 - O script monta worktrees dos commits fixados:

@@ -112,11 +112,11 @@ test("P-04 leitura alterada no caminho: tela, sha256, vínculo, parecer ou selo 
   }
   assert.match(msgs.tela, /conteúdo de uma tela não confere|sha256 das telas/); assert.match(msgs.tela_e_sha, /sha256 das telas diferente do vínculo/);
   assert.match(msgs.tela_sha_e_vinculo, /selo da leitura não confere/); assert.match(msgs.parecer_outra_ordem, /parecer sem vínculo/); assert.match(msgs.texto_do_historico, /selo/);
-  // forjada por inteiro (tela + sha + vínculo + selo refeitos): o navegador não tem como saber; o servidor refaz a tela do commit e recusa
+  // forjada por inteiro (tela + sha + vínculo + selo refeitos): o navegador não tem como saber; o servidor relê pelo código (CA-4: a proposta difere) e recusa; sem essa releitura, a tela refeita do commit também recusa
   const forjar = async (l) => { l = (await casos.tela_sha_e_vinculo(l)); l.vinculo.integridade.selo = await VP.selar(l); return l; };
   const forjada = await forjar(JSON.parse(JSON.stringify(ok)));
   assert.equal(await VP.conferir(forjada, { demanda: x.dm }), forjada, "limite documentado: no navegador a forjada inteira passa");
-  await assert.rejects(conferirNoServidor(forjada, { lab: x.L.lab }), /não é a tela do commit/);
+  await assert.rejects(conferirNoServidor(forjada, { lab: x.L.lab }), /não é a tela do commit|não é a que o servidor relê agora \(propostas\)/);
   x.S.alterar = null; evid["P-04"] = msgs; await x.fim();
 });
 
