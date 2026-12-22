@@ -782,8 +782,14 @@ const guardadosJoana = [];   // { texto, proj, arquivos }, na ordem do envio, s�
 function guardadoJoana(texto, proj) { const i = guardadosJoana.findIndex((x) => x.texto === texto && (!proj || x.proj === proj)); return i < 0 ? null : guardadosJoana.splice(i, 1)[0]; }
 window.addEventListener("sol-canal-joana:reenvio", (ev) => {
   for (const x of (ev && ev.detail) || []) {
-    if (!x || !x.ok || !x.protocolo) continue;
-    const meu = guardadoJoana(String(x.texto || "")), proj = meu?.proj, arquivos = meu?.arquivos || [];
+    if (!x) continue;
+    // RC3 · I-1 (proposta do D5 701b154): recusado no reenvio (ex.: sessão vencida) já saiu da fila — a pessoa recebe o texto de volta, nada some calado
+    if (!x.ok && !x.guardado && !x.precisa_anexar && x.codigo !== 410) {
+      guardadoJoana(String(x.texto || ""), x.projeto); const m = `Não enviada: “${x.texto}”. ${x.motivo || ""} Copie o texto e envie de novo.`;
+      if (E.projeto?.id === x.projeto && E.vista === "conversa") bolha("motor", m, { cls: "naoenviada-joana" }); aviso(m, 15000); continue; }
+    if (!x.ok || !x.protocolo) continue;
+    // RC3 · I-3: o projeto vem do próprio reenvio (encaixe, D5) quando esta página não guardou o envio (recarregada ou outra aba)
+    const meu = guardadoJoana(String(x.texto || ""), x.projeto), proj = meu?.proj || x.projeto, arquivos = meu?.arquivos || [];
     // a 1ª mensagem depois de "+ Nova" saiu pelo reenvio: esta aba passa a estar nessa conversa, se o adaptador a deixou aberta (a encerrada pelo "+ Nova" não volta)
     try { const pr = proj || E.projeto?.id; if (JSON.parse(localStorage.getItem(CONV_JOANA(sessao?.user?.id, pr)) || "null")?.protocolo === x.protocolo) lembrarConversaDaAba(x.protocolo, pr); } catch (_) {}
     if (window.EstudioCaixa && (proj || E.projeto)) EstudioCaixa.enviado(proj || E.projeto.id, String(x.texto || "").trim(), arquivos);   // texto e anexos deste envio saem da caixa
