@@ -1,0 +1,18 @@
+ok   S-01 status 200 com regras, equipe, Maestro e demandas
+ok   S-02 só regras vigentes
+ok   S-03 agentes *-teste ficam fora da equipe
+ok   S-04 Maestro: contagem por estado (40 tarefas)
+ok   S-05 abertas: no máximo 12, nenhuma publicada nem de agente de teste
+ok   S-06 demandas: só as não concluídas
+ok   S-07 consulta por tarefa: descrição até 600 e histórico só os 5 últimos
+ok   S-08 consulta com filtros (executor + estado) e limite máximo 15
+ok   S-09 sem o papel de serviço: 403 (nem o painel, nem a consulta)
+ok   S-10 anon e authenticated não executam; service_role executa
+ok   S-11 só leitura: a função é STABLE e o painel não grava nada (transação read only)
+ok   S-12 ambiente sem PTS/regras/demandas: 200 sem as seções; consulta 404
+ok   S-13 operação desconhecida: 400
+ok   S-14 nada da v1.5 mudou (joana_integral e imagens com o mesmo código)
+ok   S-15 reaplicar a v1.6 é inofensivo
+ok   S-16 volta: a porta some e a v1.5 continua igual
+ok   S-17 sem a v1.5 a v1.6 recusa aplicar
+== 17 passaram, 0 falharam

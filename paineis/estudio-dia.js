@@ -32,7 +32,7 @@
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.3.0", ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.4.0", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -120,6 +120,13 @@
     const auto = ev.find((e) => RE_ROTINA.test(e.por)), man = ev.find((e) => !RE_ROTINA.test(e.por));
     const historico = auto ? [`Última resposta automática em ${hora(auto.em)} (histórico: não comprova que a rotina está ativa agora)`] : [];
     if (evid.todas) return { estado: "automatico", motivo: `assinatura, agenda e funcionamento conferidos; última execução em ${hora(rotina.funcionamento.ultima)}`, pedidos, historico, evidencias: evid };
+    // 2.4.0 (D1, achado da homologação física da RC5): a Joana integral responde pela rotina (por = rotina:joana-integral). Se a resposta MAIS
+    // RECENTE da Joana é dela, é mais nova que qualquer resposta manual e nenhuma mensagem espera há mais de INTEGRAL_ESPERA_MS, o recebimento
+    // é automático pela integral — antes ficava "manual" por 24 h só porque houve uma resposta manual mais antiga no dia.
+    const espera = pedidos.map((p) => p.aguardando_desde).filter(Boolean).map((t) => agora - Date.parse(t)).filter(Number.isFinite);
+    const atrasada = espera.some((ms) => ms > INTEGRAL_ESPERA_MS);
+    if (auto && /joana-integral/i.test(auto.por) && (!man || Date.parse(auto.em) >= Date.parse(man.em)) && agora - Date.parse(auto.em) <= DIA_MS && !atrasada)
+      return { estado: "automatico", motivo: `a Joana integral respondeu sozinha em ${hora(auto.em)}; nenhuma mensagem esperando há mais de ${INTEGRAL_ESPERA_MS / 60e3} min`, pedidos, historico: [], evidencias: evid, fonte: "joana-integral" };
     if (man && agora - Date.parse(man.em) <= DIA_MS) return { estado: "manual", motivo: `a Joana respondeu pela conversa dela em ${hora(man.em)}`, pedidos, historico, evidencias: evid };
     const falta = ["assinatura", "agenda", "funcionamento"].filter((k) => !evid[k]);
     return { estado: "desconhecido", motivo: `sem evidência atual da rotina (${falta.join(", ")}) e sem resposta manual da Joana nas últimas 24 h`, pedidos, historico, evidencias: evid };

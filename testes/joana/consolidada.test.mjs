@@ -46,7 +46,7 @@ before(async () => {
   const { criarConferenciaCadastro } = await import(join(D4WT, "joana-estudio-d4/rota/conferir-cadastro.ts"));
   const { ferramentasJoanaEstudio } = await import(join(D4WT, "joana-estudio-d4/mcp/joana-estudio.ts"));
   const { criarAnfitriao, armazemMemoria } = await import(join(D8WT, "estudio-integrado/canal-d4/anfitriao-rota.mjs"));
-  ({ atender: atenderJoana } = await import(join(RAIZ, "protocolo/joana-integral/v15/funcao/atender.mjs")));
+  ({ atender: atenderJoana } = await import(join(RAIZ, `protocolo/joana-integral/${process.env.JOANA_V || "v15"}/funcao/atender.mjs`)));
   const cadastro = criarConferenciaCadastro(b.rpcAsync, apoio.CHAVE_TESTE);
   const rota = (m, u, t, usr, rpc, arm) => rotaEstudioJoana(m, u, t, usr, rpc, arm, cadastro);
   armazem = armazemMemoria();

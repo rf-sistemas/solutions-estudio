@@ -17,6 +17,9 @@ for f in sql/d4_joana_estudio.sql nucleo/cliente-estudio.mjs rota/estudio-joana.
 J=${J:-$RAIZ/protocolo/joana-integral}
 export TMPPG=${TMPPG:-/tmp/d1-consolidada} PORTA=${PORTA:-55851}
 D4_WT="$D4_WT" TMPPG="$TMPPG" PORTA="$PORTA" bash "$J/v15/bin/banco-d455.sh" >/dev/null
+# v1.6 (JOANA_V=v16): a porta do painel por cima do banco "ji"; a função da Joana passa a ser a da v1.6
+if [ "${JOANA_V:-v15}" = "v16" ]; then psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v16/joana_integral_v1_6_painel.sql" >/dev/null; fi
+export JOANA_V=${JOANA_V:-v15}
 export D4_PSQL="psql -X -h $TMPPG -p $PORTA -U postgres" D4_DB=ji D4_WT D8_WT
 export JI_CONN="{\"host\":\"$TMPPG\",\"port\":$PORTA,\"user\":\"postgres\",\"database\":\"ji\"}"
 mkdir -p "$(dirname "$SAIDA")"
