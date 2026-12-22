@@ -1,0 +1,53 @@
+/* Assinatura do Maestro (D7): por cima de alteracoes.css (mesmas cores e botões). Alvos de toque de 52 px para o Galaxy Tab. */
+#as{grid-template-columns:minmax(0,1fr) 400px}
+#as>.palco{grid-column:1;grid-row:2}
+#as>.decidir{grid-column:2;grid-row:2/span 2}
+#as>.sim{grid-column:1;margin:0;background:none}
+#as #mudancas{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:15px}
+#mudancas div{display:flex;align-items:center;gap:8px}#mudancas b{font-weight:600}
+#mudancas .am{width:18px;height:18px;border-radius:5px;flex:none}
+#mudancas .fora{color:var(--verm);font-weight:700}
+.modos button{min-height:48px}
+#quadro.velha{opacity:.4;filter:grayscale(1)}
+#velha{margin-top:10px;font-weight:600;color:var(--verm)}
+/* etapas */
+#etapas{list-style:none}
+#etapas li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;padding-bottom:18px}
+#etapas li:last-child{padding-bottom:0}
+#etapas li:not(:last-child)::before{content:"";position:absolute;left:16px;top:34px;bottom:0;width:2px;background:var(--borda)}
+#etapas li.feito:not(:last-child)::before{background:var(--verde)}
+.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#eef1f7;color:#66748f}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.agora .ic{background:#e4edff;color:var(--azul2)}.feito .ic{background:var(--verde);color:#fff}.alerta .ic{background:var(--ambarf);color:var(--ambar)}
+#etapas h3{font-size:16.5px;line-height:34px;color:var(--marinho)}
+#etapas .fechado h3{color:#66748f}
+#etapas p{font-size:15px;line-height:1.4;color:var(--cinza);overflow-wrap:anywhere}
+#etapas .bt{width:100%;min-height:52px;font-size:16px;margin-top:9px}
+#prazo{margin-top:14px;padding-top:11px;border-top:1px solid var(--borda);font-size:14.5px;color:var(--cinza)}#prazo:empty{display:none}
+/* avisos */
+#aviso:empty{display:none}
+#aviso>div{border-radius:12px;padding:14px;margin-bottom:18px;background:var(--ambarf);color:#5e3a00}
+#aviso .grave{background:var(--vermf);color:#7d1616}
+#aviso h2{font-size:18px;color:inherit;margin-bottom:3px}
+#aviso p{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+#aviso .bt{min-height:52px;width:100%;margin-top:11px;font-size:16px}
+/* simulação */
+.simg{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr;gap:10px;align-items:end}.simg label{font-size:14px;font-weight:600}
+.simg select,.simg .bt{width:100%;min-height:48px}
+/* folha de assinatura */
+dialog{margin:auto;border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 20px 60px rgba(6,20,51,.35);color:var(--texto)}
+dialog::backdrop{background:rgba(6,20,51,.55)}
+dialog form{background:#fff;margin:0;padding:22px;gap:14px;border-radius:0}
+dialog h2{font-size:22px;line-height:1.2;margin:0}
+dialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:15.5px;border-block:1px solid var(--borda);padding-block:12px}
+dialog dt{color:var(--cinza)}dialog dd{font-weight:600;overflow-wrap:anywhere}
+dialog p{font-size:15.5px}
+dialog .bt{min-height:54px;font-size:16.5px}
+dialog .falha{color:var(--verm);font-weight:600}dialog .falha:empty{display:none}
+.fing{border:2px dashed #b7c4dd;border-radius:14px;padding:18px;text-align:center;display:grid;gap:10px;justify-items:center}
+.fing svg{width:60px;height:60px;fill:none;stroke:var(--azul2);stroke-width:1.5;stroke-linecap:round}
+.fing .bt{width:100%}
+@media(orientation:portrait){dialog{margin-bottom:16px}}
+@media(max-width:1000px){#as{grid-template-columns:minmax(0,1fr)}#as>.palco,#as>.decidir,#as>.sim{grid-column:1;grid-row:auto}}
+@media(max-width:560px){.simg{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:700px) and (orientation:landscape){.top{min-height:52px;padding-block:4px}#as{padding-top:10px;gap:10px 14px}#etapas li{padding-bottom:12px}#etapas .bt{margin-top:6px}}

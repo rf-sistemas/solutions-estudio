@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assinatura do Maestro</title>
+<meta name="claude:search" content="Prévia para tablet da assinatura de uma alteração de tela: compara antes e depois e mostra quatro etapas, solicitar ajuste, aprovar, autorizar publicação e publicação concluída. A pessoa assina com passkey simulada e pode ver os casos de prazo vencido, cancelamento, recusa e mudança de versão. Dados fictícios, visual azul e branco.">
+<link rel="icon" href="../marca/simbolo.png">
+<link rel="stylesheet" href="../alteracoes-maestro/alteracoes.css">
+<link rel="stylesheet" href="assinatura.css">
+</head>
+<body>
+<header class="top">
+  <img src="../marca/simbolo.png" alt="">
+  <div class="marca"><b>SOLUTIONS</b><span>Estúdio de Desenvolvimento</span></div>
+  <span class="local">Assinatura do Maestro</span>
+  <span class="ficticio">Prévia com assinatura simulada</span>
+</header>
+<main id="as">
+  <div class="cab"><div><h1>Botão Consultar azul e mais alto</h1><p id="sub"></p></div></div>
+  <section class="card palco" aria-label="Comparação antes e depois">
+    <div class="ferr">
+      <div class="modos" role="group" aria-label="Modo de comparação">
+        <button type="button" data-modo="divisoria">Divisória</button><button type="button" data-modo="lado">Lado a lado</button><button type="button" data-modo="alternar">Alternar</button>
+      </div>
+      <button type="button" class="bt l" id="trocar" hidden></button>
+    </div>
+    <div id="quadro" class="destacado">
+      <figure class="lado-a"><figcaption>Versão atual</figcaption><div class="tela real" id="tAntes"></div></figure>
+      <figure class="lado-d"><figcaption id="legDepois">Versão proposta</figcaption><div class="tela real" id="tDepois"></div></figure>
+      <div id="linha" role="slider" tabindex="0" aria-label="Divisória entre antes e depois" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    </div>
+    <p id="velha" hidden>Esta versão não vale mais para decidir.</p>
+    <div id="mudancas"></div>
+  </section>
+  <section class="card decidir" aria-label="Etapas da decisão">
+    <div id="aviso" role="alert"></div>
+    <ol id="etapas"></ol>
+    <p id="prazo"></p>
+  </section>
+  <details class="sim" open>
+    <summary>Simulação, só nesta prévia</summary>
+    <div class="simg">
+      <div><label for="cenario">Ver uma situação</label>
+      <select id="cenario">
+        <option value="decidir">Pronta para decidir</option><option value="ajuste">Ajuste solicitado</option><option value="aprovada">Aprovada</option><option value="autorizada">Publicação autorizada</option><option value="concluida">Publicação concluída</option>
+        <option value="vencida">Autorização vencida</option><option value="cancelada">Assinatura cancelada no tablet</option><option value="cancelada_central">Cancelada na Central</option><option value="recusada">Assinatura recusada</option><option value="invalidada">Invalidada: a versão mudou</option><option value="sem_resposta">Sem resposta da Central</option>
+      </select></div>
+      <button type="button" class="bt l" id="simNova">Chegar versão nova</button>
+      <button type="button" class="bt l" id="simPublicar">Confirmar publicação</button>
+    </div>
+  </details>
+</main>
+<dialog id="folha" aria-labelledby="fTitulo"><form id="fForm" novalidate></form></dialog>
+<script src="../alteracoes-maestro/alteracoes-core.js"></script>
+<script src="../alteracoes-maestro/alteracoes-medida.js"></script>
+<script src="../alteracoes-maestro/fonte-maestro.js"></script>
+<script type="module" src="assinatura-tela.mjs"></script>
+</body>
+</html>
