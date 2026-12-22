@@ -1,0 +1,10 @@
+rodada 1: == 57 passaram, 0 falharam
+rodada 2: == 57 passaram, 0 falharam
+rodada 3: == 57 passaram, 0 falharam
+rodada 4: == 57 passaram, 0 falharam
+rodada 5: == 57 passaram, 0 falharam
+rodada 6: == 57 passaram, 0 falharam
+rodada 7: == 57 passaram, 0 falharam
+rodada 8: == 57 passaram, 0 falharam
+rodada 9: == 57 passaram, 0 falharam
+rodada 10: == 57 passaram, 0 falharam

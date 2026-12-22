@@ -1,7 +1,18 @@
+616d6f05fe03665decf2591389b15eeea3596106ecb4dec517e08e87e3cf3644  ./CANDIDATA.md
 712f19baa10cf0bc3746c58c54c27c0da97c852534d3f53bf8a99803f4581c53  ./LEIA-ME.md
-7c1a43e8b6ade7cb4c084264b042189f833da766eed590cd055b8b5086560b38  ./PROPOSTA-AOS-DONOS.patch
+211b1155ca1b48bf7fcb9f53ec1cd88e9736ad0c06323b9e27d6c249810aff25  ./PROPOSTA-AOS-DONOS.patch
 72ebf1608c41a7eb49334f08c58942c6682a5d182de1232b9f44d06fb5e8f782  ./REVERSAO.md
 5e8d794ab6f3815725c15863464bed9c92e46d6f772c7a0dc0c528610b3d257c  ./ROTEIRO-HOMOLOGACAO.md
+4eb4f359e25d7fe3065c44b7e9721744a5259bd0b85f20ae07860023de824470  ./evidencias-candidata/consolidada-12-cenarios.json
+c87306ba3aab24b6338fc14e8aa26827426dc083cb694837470115a3c924c3a8  ./evidencias-candidata/consolidada-12-cenarios.txt
+8ab806852f807a686ae1f8b1b1bfd4f21dc9e096274f0be12349a8551b4f7210  ./evidencias-candidata/d6-comunicacao-10-rodadas.txt
+50138513321de9421cbb074de6b0062ee93b7ecb1abb56bb787cb4e290ebf0c7  ./evidencias-candidata/d6-comunicacao-rodada-1-completa.txt
+131de787d6cb7ef2fb04124d3cc1bd6c8a2a89711d137f85c15c73cfae89611f  ./evidencias-candidata/ida-e-volta-canal-v4.txt
+11a1dc1cb63d2736c1a3726747ee8f7131e7e834c977ecf9236f91a58a392b4a  ./evidencias-candidata/pr19-pr20-conversa-limpa.txt
+0511e4f1c528d9db32877ba47af7838df046e456fbc88ba6a37117f5abb2e4eb  ./evidencias-candidata/pr19-pr20-d5-integrado.txt
+f2e53cc3176eaddfedc0533797299b4bfac3103ba2d03f5835791a86b0d92d63  ./evidencias-candidata/pr19-pr20-historico-caixa.txt
+15d549b7c4b265f2146313c0f88f2ff0dc657fd520f745f0df341e1e6ed1f118  ./evidencias-candidata/pr19-pr20-nova-conversa.txt
+ef654e01ac6cd18325c39874f4fac54cae367fac27d7dc79f5682535832ea6c1  ./evidencias-candidata/pr19-pr20-previa.txt
 25fe083c7a7b0f0fe6aba3202ef0fdd8daa88917c00ce356e3f86e412f1fba7d  ./evidencias/consolidada-com-correcoes.json
 428ea6e750e710efee5e5bdd8795a85b13d22fe04f2c672d28b0f0ef05643315  ./evidencias/consolidada-com-correcoes.txt
 36a7061d07b205795628f3aaed12d051d906f26d94752af843ea57c9ba454f67  ./evidencias/consolidada-sem-correcoes.txt
@@ -14,3 +25,7 @@
 b068c38c61da9b1d614e6d8703dca5f4387b40f85d9c066408043322b9846198  ./evidencias/pr19-d5-integrado.txt
 5b92516574e6454f2858179887826485c46aa1fdb0e896f3e5816b029a1e6367  ./evidencias/pr19-nova-conversa.txt
 44c0300fe8174553014b92fd00a4750b707c89d58ee4afbe6bca096c8a2c7da1  ./evidencias/pr19-previa.txt
+fd9be6f6b07f52db00f650a6898a04297da9b78d1e9fa04c69997247602ad3b1  ./origem-dos-arquivos/canal-joana-d4.mjs.patch
+dea67e433807565ba20b76d34342f6aaa145f3d2aa3f59904d8141265f36f015  ./origem-dos-arquivos/cliente-estudio.mjs.patch
+ecfea410c74dc4e638526359900c426ff14ebc76f6fc1dfca39e445181334bd7  ./origem-dos-arquivos/index.html-sobre-pr20.patch
+c8fe28eea52907fe85ffa6896d3657e969523eb26171b22d3c7af1b9fc1f779c  ./origem-dos-arquivos/sol-canal-joana.js.patch

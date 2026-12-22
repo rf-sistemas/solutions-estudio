@@ -34,8 +34,17 @@ function doDono(commit, rel) {   // conteúdo exatamente igual ao blob do dono
 let srv, base, nav, L, troca = {}, ligado = false;
 const ORIGEM = "http://estudio.laboratorio.invalid";
 export const DOS_DONOS = [[D8ENC, "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"], [D4C, "joana-estudio-d4/nucleo/cliente-estudio.mjs"], [D4C, "joana-estudio-d4/adaptador/canal-joana-d4.mjs"]];
-test("J-00 os 3 arquivos do D8 e do D4 no ramo são byte a byte os dos donos (nenhuma linha do D7 neles)", () => {
-  for (const [c, f] of DOS_DONOS) assert.equal(execFileSync("git", ["hash-object", join(RAIZ, f)]).toString().trim(), git("rev-parse", `${c}:${f}`).toString().trim(), f);
+// J-00 na versão candidata (consolidação D1, 22/12): os 3 arquivos são o blob do dono MAIS exatamente a proposta registrada em
+// protocolo/joana-consolidada/origem-dos-arquivos/<arquivo>.patch (C-8/C-10 no D4 v5.5 C-3c 1b25853; C-11 no encaixe c4fa4e3) — nenhuma outra linha.
+const ORIGEM_CANDIDATA = [["c4fa4e3", "estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js"], ["1b25853", "joana-estudio-d4/nucleo/cliente-estudio.mjs"], ["1b25853", "joana-estudio-d4/adaptador/canal-joana-d4.mjs"]];
+test("J-00 os 3 arquivos do D8 e do D4 no ramo são os dos donos + só a proposta registrada (nenhuma linha do D7 neles)", () => {
+  const tmp = execFileSync("mktemp", ["-d"]).toString().trim();
+  for (const [c, f] of ORIGEM_CANDIDATA) {
+    const alvo = join(tmp, f); execFileSync("mkdir", ["-p", join(alvo, "..")]); execFileSync("sh", ["-c", `git -C "${RAIZ}" show ${c}:${f} > "${alvo}"`]);
+    const patch = join(RAIZ, "protocolo/joana-consolidada/origem-dos-arquivos", f.split("/").pop() + ".patch");
+    if (readFileSync(patch, "utf8").trim()) execFileSync("git", ["-C", tmp, "apply", "--unidiff-zero", patch]);
+    assert.equal(execFileSync("git", ["hash-object", join(RAIZ, f)]).toString().trim(), execFileSync("git", ["hash-object", alvo]).toString().trim(), f);
+  }
 });
 const chamadas = { motor: [], joana: 0 };
 let ANA, BRUNO, CARLA, b, joana = {};

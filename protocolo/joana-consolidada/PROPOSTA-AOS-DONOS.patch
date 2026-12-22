@@ -14,29 +14,6 @@ index 7d7b01b..04c0e2d 100644
 +  raiz.SolCanalJoana = { LIGADO, pronto, decidir, enviar, retomar, novidades, pendentes, descartar, novaConversa,
      nota: () => (LIGADO ? "Vai à Joana (coordenação), sem custo: o pedido ganha protocolo DEM e ela responde por aqui. O Motor pago só recebe pedido com protocolo autorizado pelo Renato." : null) };
  })(typeof globalThis !== "undefined" ? globalThis : this);
-diff --git a/index.html b/index.html
-index 5c8a4c8..32597cb 100644
---- a/index.html
-+++ b/index.html
-@@ -759,7 +759,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
-   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
-   conversaDaAba();
-   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
--  if (r.ok) { lembrarConversaDaAba(r.protocolo); $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
-+  if (r.ok) { lembrarConversaDaAba(r.protocolo); if ($("txt")) { $("txt").value = ""; $("txt").style.height = "auto"; } E.pendentes = [];   /* consolidação D1: a tela pode ter trocado de painel enquanto o envio terminava */ desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
-   else { b.remove(); if (r.guardado) guardadosJoana.set(t, E.projeto.id); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
-   $("btEnv").disabled = false;
- }
-@@ -853,7 +853,8 @@ function novaConversa() {
-   if (!demo && pessoa && proj) { try {
-     const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
-     for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
--    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
-+    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova");
-+    if (window.SolCanalJoana && SolCanalJoana.novaConversa) SolCanalJoana.novaConversa(proj, pessoa); } catch (_) {}   /* C-11 (consolidação D1) */
-     esconderFechadasJoana(); }
-   E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
- const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
 diff --git a/joana-estudio-d4/adaptador/canal-joana-d4.mjs b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
 index ebe213d..d8aacec 100644
 --- a/joana-estudio-d4/adaptador/canal-joana-d4.mjs

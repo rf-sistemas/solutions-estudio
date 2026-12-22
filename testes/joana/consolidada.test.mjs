@@ -333,14 +333,49 @@ test("C-09 VELOCIDADE: toque em Enviar → resposta DEFINITIVA inteira na tela �
   assert.deepEqual(erros, []); await ctx.close();
 });
 
+test("C-11 HISTÓRICO (PR 20) no banco real: recarregar traz as mensagens da pessoa e as respostas DESTA conversa, na ordem, sem repetir, com o anexo; '+ Nova' não traz a anterior", { skip: pular }, async () => {
+  await ciencia(); const { p, ctx, erros } = await pagina();
+  await p.click("#btNova").catch(() => {});
+  const m1 = await enviar(p, "C-11 primeira do histórico", { print: printFicticio(2), nome: "historico.png" }); await respostaNaTela(p, "«C-11 primeira");
+  const m2 = await enviar(p, "C-11 segunda do histórico"); await respostaNaTela(p, "«C-11 segunda");
+  assert.equal(m2.prot, m1.prot);
+  const visiveis = () => p.evaluate(() => [...document.querySelectorAll("#fio > .m")].filter((x) => x.getBoundingClientRect().height > 0)
+    .map((x) => (x.querySelector(".corpo") || x).innerText.trim()).filter((t) => /C-11/.test(t)));
+  const esperado = ["C-11 primeira do histórico", "Joana (modelo simulado) sobre «C-11 primeira do histórico»: imagens recebidas 1.", "C-11 segunda do histórico", "Joana (modelo simulado) sobre «C-11 segunda do histórico»: imagens recebidas 1."]   // continuidade A-1: a imagem anterior volta, marcada;
+  for (const vez of ["recarregar", "recarregar de novo"]) {
+    await p.reload(); await p.waitForFunction(() => typeof E !== "undefined" && E.projeto && document.getElementById("txt"), null, { timeout: 20000 });
+    await p.waitForFunction((n) => [...document.querySelectorAll("#fio > .m")].filter((x) => x.getBoundingClientRect().height > 0 && /C-11/.test(x.innerText)).length >= n, 4, { timeout: 15000 });
+    assert.deepEqual(await visiveis(), esperado, vez);
+  }
+  assert.ok(await p.locator("#fio .m.c .chip", { hasText: "historico.png" }).count() >= 1, "o anexo aparece na mensagem do histórico");
+  await p.click("#btNova"); await p.waitForTimeout(1500);
+  assert.deepEqual(await visiveis(), [], "'+ Nova' não traz a conversa anterior de volta");
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
+test("C-12 CAIXA RETRÁTIL e RASCUNHO (PR 20): texto e anexo sobrevivem a ocultar/mostrar; o rascunho volta ao recarregar; enviar esvazia só depois do registro", { skip: pular }, async () => {
+  const { p, ctx, erros } = await pagina();
+  await p.setInputFiles("#fArquivo", { name: "rascunho.png", mimeType: "image/png", buffer: printFicticio(3) }); await p.waitForFunction(() => E.pendentes.length >= 1);
+  await p.fill("#txt", "C-12 rascunho que não pode sumir"); await p.dispatchEvent("#txt", "input");
+  await p.click("#btCaixa"); await p.waitForTimeout(300);
+  await p.click("#btCaixa"); await p.waitForTimeout(300);
+  assert.equal(await p.inputValue("#txt"), "C-12 rascunho que não pode sumir"); assert.equal(await p.evaluate(() => E.pendentes.length), 1, "o anexo continua depois de ocultar e mostrar");
+  await p.reload(); await p.waitForFunction(() => typeof E !== "undefined" && E.projeto && document.getElementById("txt"), null, { timeout: 20000 }); await p.waitForTimeout(800);
+  assert.equal(await p.inputValue("#txt"), "C-12 rascunho que não pode sumir", "o rascunho volta ao recarregar");
+  await p.evaluate(() => { E.ia = "joana"; }); await p.click("#btEnv");
+  await respostaNaTela(p, "«C-12 rascunho");
+  assert.equal(await p.inputValue("#txt"), ""); 
+  assert.deepEqual(erros, []); await ctx.close();
+});
+
 test("C-10 fechamento: nenhuma resposta duplicada, nenhuma mensagem sem resposta, nenhuma falha da função em toda a bateria", { skip: pular }, async () => {
   await new Promise((r) => setTimeout(r, 3000));
   const ex = await Promise.all(execucoes);
   const dup = await q(`select (dados->>'responde_a') m, count(*) n from estudio_joana.eventos where tipo = 'resposta_joana' and dados ? 'responde_a'
-                        and protocolo in (select distinct protocolo from estudio_joana.eventos where texto like 'C-0%' or texto = 'Imagem enviada sem texto.') group by 1 having count(*) > 1`);
+                        and protocolo in (select distinct protocolo from estudio_joana.eventos where texto ~ '^C-(0[1-9]|1[12])' or texto = 'Imagem enviada sem texto.') group by 1 having count(*) > 1`);
   assert.deepEqual(dup, []);
   const sem = await q(`select e.protocolo, e.seq, e.texto from estudio_joana.eventos e join estudio_joana.recebimento rc on rc.evento = e.seq
-                        where (e.texto like 'C-0%' or e.texto = 'Imagem enviada sem texto.') and e.autor = 'solicitante' and rc.situacao = 'pendente'`);
+                        where (e.texto ~ '^C-(0[1-9]|1[12])' or e.texto = 'Imagem enviada sem texto.') and e.autor = 'solicitante' and rc.situacao = 'pendente'`);
   assert.deepEqual(sem, [], "mensagem sem resposta");
   const falhas = ex.filter((x) => !x.feito && !/ja_respondida|já respondida|desligada|nenhuma|não cuida/.test(x.motivo || ""));
   registrar("C-10", { execucoes: ex.length, feitas: ex.filter((x) => x.feito).length, falhas: falhas.map((x) => x.motivo) });

@@ -1,0 +1,23 @@
+diff --git a/index.html b/index.html
+index bf174e9..84885e3 100644
+--- a/index.html
++++ b/index.html
+@@ -769,7 +769,7 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
+   const r = await SolCanalJoana.enviar({ projeto: proj, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
+   if (r.ok) {
+     b.dataset.protocolo = r.protocolo; lembrarConversaDaAba(r.protocolo, proj);
+-    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); }
++    if (window.EstudioCaixa) EstudioCaixa.enviado(proj, t, arquivos); else { if ($("txt")) { $("txt").value = ""; $("txt").style.height = "auto"; } E.pendentes = []; desenharPendentes(); }   /* C-12 (consolidação D1) */
+     if (E.vista === "conversa" && E.projeto?.id === proj && $("fio")) bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
+   else { b.remove(); if (r.guardado) guardadosJoana.set(t, proj); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+   if ($("btEnv")) $("btEnv").disabled = false;
+@@ -866,7 +866,8 @@ function novaConversa() {
+     for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
+     // e todos os outros já abertos nesta tela: o D5 redesenha por 30 s as respostas dos que acompanha, e elas voltavam sozinhas ao fio novo
+     for (const x of [...(window.EstudioConversa ? EstudioConversa.rastros() : []), ...(window.EstudioJoanaHistorico ? EstudioJoanaHistorico.protocolos() : [])]) fechadasJoana.add(x);
+-    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
++    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova");
++    if (window.SolCanalJoana && SolCanalJoana.novaConversa) SolCanalJoana.novaConversa(proj, pessoa); } catch (_) {}   /* C-11 (consolidação D1) */
+     esconderFechadasJoana(); }
+   E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; if (window.EstudioJoanaHistorico) EstudioJoanaHistorico.novaConversa(); if (window.EstudioCaixa) EstudioCaixa.mostrar(); $("txt").focus(); }
+ const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
