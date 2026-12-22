@@ -473,6 +473,7 @@ $("lEsqEnviar").onclick = async () => {
 
 /* =============== estado e navegação =============== */
 const E = { projetos: [], projeto: null, vista: "conversa", aba: "previa", pedido: null, pedidos: [], conversaAtual: null, pendentes: [], ia: guarda.ler("ia", "auto"), cache: {} };
+const fechadasJoana = new Set();   // "+ Nova": protocolos da Joana deixados nesta tela (ver novaConversa)
 if (guarda.ler("recolhido", false)) document.body.classList.add("recolhido");
 $("btMenu").onclick = () => {
   if (innerWidth <= 1024) document.body.classList.toggle("aberto");
@@ -617,6 +618,7 @@ function telaConversa() {
   ligarComposer(); abrirProjeto();
 }
 async function abrirProjeto() {
+  fechadasJoana.clear(); esconderFechadasJoana();   // "+ Nova": o histórico volta inteiro ao abrir o projeto
   const p = E.projeto; let r = { versoes: [], mensagens: [], pedido: null };
   try { r = demo ? DEMO.abrir(p.id) : await motor({ acao: "abrir", projeto: p.id }); } catch (e) { aviso("O Motor não respondeu: " + e.message); }
   E.pedido = r.pedido || null; E.versoes = r.versoes || [];
@@ -755,8 +757,9 @@ async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal
   const t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
   const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
   const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
+  conversaDaAba();
   const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
+  if (r.ok) { lembrarConversaDaAba(r.protocolo); $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`, { cls: "registro-joana" }); }   // oculta (ajuste visual 21/12): o cartão mostra o envio; o registro continua no fio para a conversa e a medição
   else { b.remove(); if (r.guardado) guardadosJoana.set(t, E.projeto.id); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
   $("btEnv").disabled = false;
 }
@@ -816,7 +819,43 @@ async function abrirConversa(id) {
   const p = (E.pedidos || []).find((x) => x.id === id);
   $("cSub").textContent = `Conversa nº ${id}${p ? " · " + (p.titulo || "") : ""}`;
 }
-function novaConversa() { E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
+// "+ Nova" com a Joana (Renato via Joana, 21/12 23:46Z): a conversa nova é um protocolo novo. O adaptador do D4 lembra o protocolo
+// aberto por pessoa e projeto em localStorage "sol_joana:joana_conversa:<pessoa>:<projeto>"; aqui só ESSA chave é desvinculada
+// (histórico no servidor, outras pessoas e projetos, chaves de idempotência joana_chave:*, anexos e fila C-7 ficam como estão).
+// Cada aba guarda em sessionStorage a conversa em que está; antes de cada envio ela volta a valer, então duas abas não se misturam.
+const CONV_JOANA = (pessoa, projeto) => "sol_joana:joana_conversa:" + pessoa + ":" + projeto;
+const ABA_JOANA = (pessoa, projeto) => "sol_joana_aba:" + pessoa + ":" + projeto;
+function conversaDaAba() {   // antes de cada envio à Joana: a conversa desta aba (protocolo ou "nova") vale sobre a de outra aba
+  const pessoa = sessao?.user?.id, proj = E.projeto?.id; if (!pessoa || !proj) return;
+  try { const aba = sessionStorage.getItem(ABA_JOANA(pessoa, proj)); if (!aba) return;
+    if (aba === "nova") localStorage.removeItem(CONV_JOANA(pessoa, proj));
+    else localStorage.setItem(CONV_JOANA(pessoa, proj), JSON.stringify({ protocolo: aba, desde: new Date().toISOString() })); } catch (_) {}
+}
+function lembrarConversaDaAba(protocolo) { const pessoa = sessao?.user?.id, proj = E.projeto?.id; if (pessoa && proj && protocolo) try { sessionStorage.setItem(ABA_JOANA(pessoa, proj), protocolo); } catch (_) {} }
+// a conversa anterior continua acompanhada pela conversa do D5 (uma resposta atrasada dela seria desenhada no fio novo): nesta tela,
+// o que for dos protocolos deixados por "+ Nova" fica oculto; ao abrir o projeto de novo (ou recarregar) o histórico volta inteiro
+function esconderFechadasJoana() {
+  let st = $("solJoanaFechadas"); if (!st) { st = document.createElement("style"); st.id = "solJoanaFechadas"; document.head.appendChild(st); }
+  st.textContent = [...fechadasJoana].map((x) => `#fio [data-protocolo="${x}"],#fio [data-joana-id^="${x}#"]{display:none!important}`).join("");
+}
+/** o que impede abrir conversa nova agora (null = pode) */
+function impedeNovaConversa() {
+  if ($("btEnv").disabled) return "há um envio em andamento. Aguarde terminar";
+  if (String($("txt").value || "").trim() || E.pendentes.length) return "há texto ou anexo na caixa. Envie ou apague antes";
+  if (window.EstudioRascunho && EstudioRascunho.pendentes && EstudioRascunho.pendentes()) return "há um rascunho da aprovação visual guardado. Envie ou descarte antes";
+  if (window.SolCanalJoana && E.projeto && (SolCanalJoana.pendentes(E.projeto.id) || []).length) return "há mensagem à Joana guardada para reenvio. Aguarde o reenvio ou descarte antes";
+  if (window.EstudioJoanaRapida && EstudioJoanaRapida.aguardando && EstudioJoanaRapida.aguardando().length) return "a Joana ainda está respondendo à última mensagem. Aguarde a resposta";
+  return null;
+}
+function novaConversa() {
+  const motivo = impedeNovaConversa(); if (motivo) return aviso("Nova conversa agora não: " + motivo + ".", 6000);
+  const pessoa = sessao?.user?.id, proj = E.projeto?.id;
+  if (!demo && pessoa && proj) { try {
+    const antes = [JSON.parse(localStorage.getItem(CONV_JOANA(pessoa, proj)) || "null")?.protocolo, sessionStorage.getItem(ABA_JOANA(pessoa, proj))];
+    for (const x of antes) if (/^DEM-\d{8}-[0-9A-Z]{8}$/.test(String(x))) fechadasJoana.add(x);
+    localStorage.removeItem(CONV_JOANA(pessoa, proj)); sessionStorage.setItem(ABA_JOANA(pessoa, proj), "nova"); } catch (_) {}
+    esconderFechadasJoana(); }
+  E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
 const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
 
 /* ---------- painel de desenvolvimento ---------- */

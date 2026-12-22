@@ -324,6 +324,8 @@
   window.EstudioJoanaRapida = {
     VERSAO, SDK, TABELA, eventosDaLinha, assinar, limpar,
     fontes: () => ({ assinar }),
-    medidas: () => ler(), parear, limpa, canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })), META_MS,
+    medidas: () => ler(), parear, limpa,
+    aguardando: () => [...medidas.values()].filter((m) => !m.fim && agoraMs() - m.t0 < 120000).map((m) => m.protocolo),   // "+ Nova" espera a resposta (até 2 min)
+    canais: () => [...canais].map(([p, r]) => ({ protocolo: p, estado: r.estado })), META_MS,
   };
 })();

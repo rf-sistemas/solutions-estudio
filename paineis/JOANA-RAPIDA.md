@@ -165,3 +165,19 @@ Achado para o D5 (P19-8): ao recarregar a página, a linha "Não enviada · Reen
   - O que a pessoa vê fica coberto por L-01..L-06.
 - **L-01 com o D6 1.2.0**: sem `responde_a` (a rota de hoje), uma mensagem só à espera aparece no painel como "estimada por ordem", fora da meta oficial. Com `responde_a`, ela é "comprovada" e conta na meta (L-04).
 - **Botão "+ Nova"**: aguardando o pacote Nova-Conversa.zip. Ele não chegou aos arquivos do projeto nem aos ramos.
+
+## PR 19 · botão "+ Nova" com a Joana (Renato via Joana, 21/12 23:46Z)
+- **Causa.** `novaConversa()` limpava a tela, mas o adaptador do D4 continuava lembrando o protocolo aberto em `localStorage` `sol_joana:joana_conversa:<pessoa>:<projeto>`. Por isso a mensagem seguinte caía no protocolo anterior.
+- **Correção** (só no index.html; D4, D5, D6 e D8 sem mudança):
+  - "+ Nova" desvincula só essa chave, da pessoa e do projeto atuais.
+  - Ficam intactos: o histórico no servidor, as conversas de outras pessoas e projetos, as chaves de idempotência `joana_chave:*`, os anexos e a fila C-7.
+- **Bloqueios.** A troca é recusada, com um aviso, quando há:
+  - envio em andamento;
+  - resposta da Joana ainda chegando (até 2 min, `EstudioJoanaRapida.aguardando()`);
+  - texto ou anexo na caixa;
+  - rascunho da aprovação visual;
+  - mensagem guardada para reenvio.
+- **Abas.** Cada aba guarda em `sessionStorage` a conversa em que está (protocolo, ou "nova") e reaplica essa conversa antes de cada envio. Assim, duas abas não se misturam.
+  - Limite: uma janela de milissegundos entre o envio de uma aba e o de outra, enquanto um anexo sobe.
+- **Conversa anterior.** O que chegar dos protocolos deixados para trás fica oculto no fio novo daquela tela. Ao abrir o projeto de novo ou recarregar a página, o histórico volta inteiro.
+- **Teste:** `testes/joana-rapida/nova-conversa.test.mjs`, N-01..N-07: A, depois B diferente de A, continuidade em B, o mesmo print fictício (mesmo SHA-256) em A e em B, recusas, duas abas e volta ao histórico.
