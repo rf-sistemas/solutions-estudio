@@ -4,6 +4,11 @@
  import { canonicoForma, lerPreservando } from "./canonico.ts";
 +import { rotaMaestro } from "./decisao-maestro.ts";   // D4 · CA-3
  import { createHash, createHmac } from "node:crypto";
+@@ -115,3 +116,3 @@
+     }
+-    const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
++    const decisao = e.tipo === "estado" ? ["aprovada", "rejeitada", "publicada", "publicacao_autorizada", "cancelada"].includes(d.estado) : d.decisao !== undefined;
+     if (!decisao) continue;
 @@ -338,2 +339,9 @@
      }
 +    // ---- D4 · CA-3 (parecer D3 9b43b2c): decisão do Maestro só sobre o conteúdo apresentado e conferido pelo servidor (decisao-maestro.ts) ----

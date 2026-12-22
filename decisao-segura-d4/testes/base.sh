@@ -8,5 +8,5 @@ novo ds_hoje jbase
 ap ds_hoje autonomia-d4/testes/apoio/20_estado_hml_20261220.sql supabase/pts_hml_joana_v2.sql $S/d4_fila_classificada.sql $S/d4_central_seguro.sql $S/d4_projeto_repositorio.sql $S/d4_ordem_unica.sql
 $PSQL -d ds_hoje -q -c "create table if not exists public.operadores (email text primary key, nome text, ativo boolean not null default true)" 2>/dev/null
 novo ds_novo ds_hoje; ap ds_novo $Q/sql/d4_decisao_segura.sql
-EDGE=$TMP/edge; mkdir -p $EDGE/supabase/functions; cp -r custodia $EDGE/; cp -r supabase/functions/pts-hml $EDGE/supabase/functions/; (cd $EDGE && patch -s -p1) < $Q/edge/pts-hml-rota.patch; cp $Q/edge/decisao-maestro.ts $EDGE/supabase/functions/pts-hml/; chmod -R a+rX $EDGE
+EDGE=$TMP/edge; mkdir -p $EDGE/supabase/functions; cp -r custodia $EDGE/; cp -r supabase/functions/pts-hml $EDGE/supabase/functions/; (cd $EDGE && patch -s -p1) < $Q/edge/pts-hml-rota.patch; cp $Q/edge/decisao-maestro.ts $Q/edge/decisao-tecnica.ts $EDGE/supabase/functions/pts-hml/; chmod -R a+rX $EDGE
 export D4_PSQL="$PSQL" D4_PTS_INDEX=$EDGE/supabase/functions/pts-hml/index.ts

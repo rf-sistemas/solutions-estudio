@@ -1,5 +1,6 @@
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 ✔ H1 contraprova: antes, a decisão aprova sem dizer commit, prévia ou parecer, mesmo sem entrega nenhuma (CA-2, CA-3)
+✔ H0 molde: na Central de antes, 'publicada' só quer dizer que a publicação foi autorizada
 ✔ H2 contraprova: antes, entrega nova depois da aprovação ainda deixa publicar (CA-1)
 ✔ R1 a decisão registra projeto, demanda, ordem, repositório, commit, prévia, hash e parecer; o mesmo texto vai na cadeia e na custódia
 ✔ R2 a conferência independente que já existe (custodia/conferir.mjs, sem mudança) aceita a assinatura, que agora cobre o conteúdo
@@ -37,7 +38,30 @@
 ✔ T1 entrega em andamento: a decisão espera a transação da entrega e então recusa
 ✔ T2 decisão em andamento: a entrega espera e derruba a aprovação ao entrar
 ✔ T3 falha ao gravar a custódia desfaz tudo: decisão, evento, prova e uso do selo
-testes: 36 passaram, 0 falharam (o arquivo tem 36)
+✔ E1 o caminho inteiro passa pelos três estados, um de cada vez, e a cadeia continua íntegra
+✔ E2 a decisão gravada nunca diz 'publicada': a coluna, o evento e a âncora dizem publicacao_autorizada; a custódia guarda a palavra assinada e a conferência independente aceita
+✔ E3 a troca da palavra na custódia vale só para esse par: assinatura de outra resposta continua acusada
+✔ E4 ninguém declara 'publicada': rota antiga, evento de agente, orquestrador, humano com prova e SQL do serviço são recusados em cada estado
+✔ E5 a apresentação de aprovação não autoriza nem publica, mesmo gravada direto no banco com a prova certa
+✔ E6 autorização também cai: entrega nova, parecer novo ou commit novo no ramo depois de autorizada
+✔ E7 publicada só com o commit AUTORIZADO no main e com o conteúdo aprovado; GitHub fora = 503 e nada muda
+✔ E8 o ramo apagado depois da junção não derruba a autorização; antes da junção, derruba
+✔ E9 publicação feita sem autorização é apontada, não regularizada
+✔ E10 registro antigo 'publicada' (que só queria dizer autorizada) aparece como autorizada_antes_da_separacao e a cadeia dele continua íntegra
+✔ E11 a autorização é provada até o fim: evento adulterado de publicacao_autorizada quebra a conferência da pts-hml
+✔ K1 o módulo do D8 é o mesmo da entrega 825bd24, byte a byte, e a palavra assinada não mudou
+✔ K2 envio e resposta do DECISAO-MAESTRO/1: mesmos campos e valores de antes; só há campos a mais
+✔ L1 o caminho inteiro sem tela: relatório, aprovação, autorização separada e publicação comprovada
+✔ L2 o texto que o Renato lê é montado pelo servidor e traz porquê, alterações do GitHub, testes, riscos (o maior primeiro), reversão e parecer; é o hash dele que é assinado
+✔ L3 relatório incompleto ou de outra ordem é recusado: cada parte exigida pela ordem faz falta
+✔ L4 a lista de arquivos é a do GitHub: arquivo calado, inventado, de tela ou lista grande demais = recusa
+✔ L5 parecer independente e passkey continuam obrigatórios
+✔ L6 mudou depois: relatório, arquivos, ramo ou entrega nova entre ver e clicar = recusa; depois de aprovada, a aprovação cai
+✔ L7 as duas rotas não se misturam: apresentação técnica na rota visual, visual na técnica, e publicação pelo outro tipo
+✔ L8 rejeitar, pedir ajuste e reenvio com a mesma chave funcionam como no visual
+✔ L9 publicada só se nenhum arquivo aprovado foi mexido no main depois; arquivo alheio não atrapalha
+✔ L10 autorizar com outro relatório, ainda que válido e do mesmo commit, é recusado: vale o aprovado
+testes: 59 passaram, 0 falharam (os arquivos têm 59)
 ✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
 ✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
 ✔ REV-3 e os dados
@@ -45,6 +69,9 @@ testes: 36 passaram, 0 falharam (o arquivo tem 36)
 ✔ REV-5 com decisões já registradas, a volta guarda as provas (colunas, apresentações e invalidações) e os dados
 ✔ REV-6 e a tarefa que voltou ao ciclo continua íntegra na conferência
 ✔ REV-7 reaplicar depois da volta retoma as provas
+✔ REV-8 a volta não rebaixa nem promove: quem estava autorizada continua autorizada, com a leitura oficial de volta
+✔ REV-9 publicação comprovada sobrevive à volta e à reaplicação
+✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado
 PEGA    V2  entrega nova não derruba a aprovação
 PEGA    V4  parecer novo não derruba
 PEGA    V4  parecer trocado passa
@@ -68,7 +95,7 @@ PEGA    A2  passkey não cobre o conteúdo
 PEGA    R3  colunas graváveis por fora
 PEGA    R3  apresentação alterável
 PEGA    C5  rotas antigas voltam a aprovar
-PEGA    C5  rota antiga volta a publicar
+PEGA    E4  autorização sem conteúdo aceita por fora da rota
 PEGA    A5  apresentação vencida aceita
 PEGA    A5  apresentação de outra pessoa aceita
 PEGA    A6  chave repetida não é conflito
@@ -96,6 +123,47 @@ PEGA    P1  aprovação visual serve para publicar
 PEGA    P2  publica prévia que não é a aprovada
 PEGA    P3  demanda serve para outra tarefa
 PEGA    J1  versão com ajuste pedido é aprovada
+PEGA    E4  'publicada' declarada sem comprovação
+PEGA    E4  uma decisão volta a dizer 'publicada'
+PEGA    E1  autorizar grava 'publicada'
+PEGA    E10 registro antigo passa por publicado
+PEGA    E1  leitura oficial confunde autorizada com aprovada
+PEGA    E9  comprova publicação que não foi autorizada
+PEGA    E7  publicada sem o commit no main
+PEGA    E7  publicada com outro conteúdo no main
+PEGA    E6  autorização não cai com entrega nova
+PEGA    E3  custódia aceita qualquer palavra
+PEGA    E3  custódia esconde assinatura de outra resposta
+PEGA    E2  custódia perde a palavra assinada
+PEGA    K2  DECISAO-MAESTRO/1 recebe palavra nova na situação
+PEGA    E11 âncora com palavra diferente da gravada
+PEGA    E7  qualquer commit é tido como no main
+PEGA    E7  tela do main não é comparada
+PEGA    E8  ramo apagado depois da junção derruba a autorização
+PEGA    E9  publicação sem autorização passa calada
+PEGA    E9  autoriza depois de já publicado
+PEGA    L3  relatório de outra ordem aceito
+PEGA    L3  efeito na tela aceito sem prévia
+PEGA    L3  teste não aprovado aceito
+PEGA    L3  evidência não é conferida
+PEGA    L3  gravidade inventada aceita
+PEGA    L3  lista vazia aceita (alterações, testes ou riscos)
+PEGA    L3  campo a mais no relatório
+PEGA    L4  arquivo calado pelo executor aceito
+PEGA    L4  arquivo inventado aceito
+PEGA    L4  arquivo de tela aprovado sem prévia
+PEGA    L4  tela renomeada escapa
+PEGA    L4  arquivo existente disfarçado de evidência
+PEGA    L2  código que pode rodar no navegador sem aviso
+PEGA    L2  maior risco não vem primeiro
+PEGA    L2  assina outra coisa que não o texto lido
+PEGA    L4  lista cortada do GitHub aceita
+PEGA    L7  rota visual decide o que é técnico
+PEGA    L10 publica relatório que não é o aprovado
+PEGA    L6  relatório ou arquivos trocados depois de vistos
+PEGA    L9  arquivo aprovado mexido no main passa
+PEGA    L1  decisão técnica sem relatório registrado
 PEGA    A6  controle da ligação: conferência da cadeia é mesmo chamada
 OK      .   controle: sem defeito nenhum, tudo passa
-contraprovas: 53 de 53 como esperado (52 defeitos e 1 controle)
+contraprovas: 93 de 93 como esperado (92 defeitos e 1 controle)
+rc 0

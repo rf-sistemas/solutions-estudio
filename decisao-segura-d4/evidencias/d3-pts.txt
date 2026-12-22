@@ -7,7 +7,7 @@
 ℹ pass 3
 ℹ fail 0
 ℹ todo 2
-== ds_novo (com d4_decisao_segura.sql)
+== ds_novo (com o SQL desta entrega)
 ✖ PTS-1 aprovar não publica: a tarefa fica 'aprovada' e abre uma decisão SEPARADA de publicação
 ✖ PTS-2 a prova usada na aprovação não serve para publicar; é preciso outra
 ✔ PTS-3 a decisão de aprovação não pode ser respondida com 'publicada'

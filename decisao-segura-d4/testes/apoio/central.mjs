@@ -1,5 +1,5 @@
 // D4 · LABORATÓRIO: uma Central inteira por teste (banco descartável + pts-hml real + GitHub fictício + passkey fictícia).
-import { consulta, lit } from "./ganchos.mjs"; import { assinarPasskey, outraChave, CHAVE_TESTE } from "./assinar.mjs"; import { corpoDecisao as corpoNavegador, montarDecisao } from "../../cliente/decisao-cliente.mjs";
+import { consulta, lit } from "./ganchos.mjs"; import { assinarPasskey, outraChave, CHAVE_TESTE } from "./assinar.mjs"; import { montarDecisao } from "../../cliente/decisao-cliente.mjs"; import { montarDecisaoTecnica } from "../../cliente/decisao-tecnica-cliente.mjs";
 import assert from "node:assert/strict"; import { createHash, createHmac, randomUUID } from "node:crypto";
 export { assinarPasskey, outraChave, consulta, lit };
 export const h = (x) => createHash("sha256").update(x).digest("hex"), sha = (c) => c.repeat(40);
@@ -14,7 +14,8 @@ globalThis.fetch = async (u, o = {}) => { const url = new URL(u), J = (x, s = 20
   assert.equal(url.host, "api.github.com", "rede inesperada: " + u); assert.equal(o.method ?? "GET", "GET", "a rota só lê o GitHub"); assert.equal(o.headers.authorization, "Bearer leitura-ficticia");
   gh.leituras++; if (gh.antes) await gh.antes(url); if (gh.fora) return J({}, gh.fora);
   let m = /^\/repos\/([\w-]+\/[\w-]+)\/git\/ref\/heads\/(.+)$/.exec(url.pathname); if (m) { const r = decodeURIComponent(m[2]), s = gh.ramos[m[1] + "|" + r]; return s ? J({ ref: "refs/heads/" + r, object: { sha: s } }) : J({}, 404); }
-  m = /^\/repos\/([\w-]+\/[\w-]+)\/compare\/main\.\.\.([0-9a-f]{40})$/.exec(url.pathname); if (m) return J({ merge_base_commit: { sha: gh.base } });
+  m = /^\/repos\/([\w-]+\/[\w-]+)\/compare\/main\.\.\.([0-9a-f]{40})$/.exec(url.pathname); if (m) return J({ merge_base_commit: { sha: gh.noMain.has(m[2]) ? m[2] : gh.base } });
+  m = /^\/repos\/([\w-]+\/[\w-]+)\/compare\/([0-9a-f]{40})\.\.\.([0-9a-f]{40})$/.exec(url.pathname); if (m) return J({ files: (gh.mudou[`${m[2]}...${m[3]}`] ?? []).map((x) => ({ status: "modified", additions: 3, deletions: 1, sha: h(x.filename).slice(0, 40), ...x })) });
   m = /^\/repos\/([\w-]+\/[\w-]+)\/contents\/(.+)$/.exec(url.pathname); if (m) { const f = gh.arquivos[`${m[1]}@${url.searchParams.get("ref")}/${decodeURIComponent(m[2])}`]; return f === undefined ? J({}, 404) : J(f); }
   throw new Error("rota do GitHub não prevista: " + u); };
 await import(process.env.D4_PTS_INDEX);
@@ -24,7 +25,7 @@ export const HTML = `<!doctype html><title>Fictício</title><link rel="styleshee
 let n = 0; const oid = () => "ORD-20261222-" + String(++n).padStart(8, "0");
 export async function central(nome, { molde = MOLDE } = {}) {
   const banco = nome + SUF; await consulta("postgres", `drop database if exists ${banco}`); await consulta("postgres", `create database ${banco} template ${molde}`); LAB.banco = banco; LAB.antesRpc = null; amb.D4_GITHUB_LEITURA = "leitura-ficticia";
-  gh = { ramos: {}, arquivos: { [`${REPO}@${BASE}/${TELA}`]: HTML, [`${REPO}@${BASE}/app/estilo.css`]: CSS("cinza") }, base: BASE, leituras: 0 };
+  gh = { ramos: {}, arquivos: { [`${REPO}@${BASE}/${TELA}`]: HTML, [`${REPO}@${BASE}/app/estilo.css`]: CSS("cinza") }, base: BASE, leituras: 0, noMain: new Set(), mudou: {} };
   const sql = (q) => consulta(banco, q), js = async (q) => JSON.parse((await sql(q)).split("\n").pop());
   await sql(`insert into public.operadores (email, nome) values ('${EMAIL}', 'Fictício') on conflict do nothing; insert into pts_hml.config values ('ancora_janela_instalacao', to_jsonb(now() + interval '5 minutes')) on conflict (chave) do update set valor = excluded.valor; select pts_hml.ancora_instalar(1, '${cab}', 20000, 'pak1-${h(kA).slice(0, 8)}', null)`);
   const criar = async (titulo = "botao") => { const r = await js(`select public.pts_hml_joana('criar', ${lit({ titulo, projeto: "teste", executor: "dev1-claude", revisor: "revisor-auto" })})`); assert.equal(r.status, 201, JSON.stringify(r)); return r.tarefa; };
@@ -47,6 +48,19 @@ export async function central(nome, { molde = MOLDE } = {}) {
   // o corpo do envio é montado pelo mesmo módulo entregue ao D8
   c.corpo = async (a, tipo = "aprovar", { texto = "", chave = randomUUID(), em, assinar = assinarPasskey, ...x } = {}) => ({ ...await montarDecisao({ apresentacao: a, tipo, texto, chave, em, assinar: async (corpo) => assinar(corpo) }), ...x });
   c.decidir = async (a, tipo, x, o) => c.pede("maestro/decisoes", await c.corpo(a, tipo, x), o);
+  // o GitHub fictício passa a ter o commit no main (junção com commit de junção "f…"), com a tela do próprio commit
+  c.juntar = (commit = c.e.commit, main = sha("f"), cor = "azul") => { gh.noMain.add(commit); gh.ramos[`${REPO}|main`] = main; gh.arquivos[`${REPO}@${main}/${TELA}`] = HTML; gh.arquivos[`${REPO}@${main}/app/estilo.css`] = CSS(cor); };
+  c.publicacao = () => c.pede("maestro/publicacao", { tarefa: c.t });
+  c.autorizada = async () => { await c.aprovada(); const p = await c.apresentar(); assert.equal(p.st, 201, JSON.stringify(p)); const r = await c.decidir(p, "autorizar_publicacao"); assert.equal(r.st, 201, JSON.stringify(r)); c.pub = p; c.rp = r; return c; };
+  // ---- tarefa sem prévia visual ----
+  c.REL = "entregas/relatorio.json"; c.EV = "entregas/testes.txt"; c.arqs = ["supabase/fila.sql", "coordenacao/laco.mjs"];
+  c.relatorio = (o, x = {}) => ({ formato: "RELATORIO-TECNICO/1", tarefa: c.t, ordem: o, demanda: c.D, sem_previa: "Mudança só no banco e na rotina interna.", efeito_na_tela: "nenhum", resumo: "A fila deixa de reler ordens já vencidas a cada rodada.",
+    alteracoes: c.arqs.map((arquivo) => ({ arquivo, o_que: "ajuste da leitura da fila" })), testes: [{ nome: "suíte da fila", resultado: "aprovado", evidencia: c.EV, sha256: h("36 de 36") }], riscos: [{ risco: "Consulta mais longa no início.", gravidade: "baixo", cuidado: "Índice criado junto." }, { risco: "Ordem lenta pode sair da lista.", gravidade: "medio", cuidado: "Prazo de leitura mantido em dobro." }], reversao: "Rodar o SQL de volta entregue no mesmo commit.", ...x });
+  c.gitTec = (o, commit, rel, { base = BASE, mudou } = {}) => { gh.ramos[`${REPO}|entrega/${o.toLowerCase()}`] = commit; gh.arquivos[`${REPO}@${commit}/${c.REL}`] = typeof rel === "string" ? rel : JSON.stringify(rel); gh.arquivos[`${REPO}@${commit}/${c.EV}`] = "36 de 36"; gh.mudou[`${base}...${commit}`] = mudou ?? [...c.arqs.map((filename) => ({ filename })), { filename: c.REL, status: "added" }, { filename: c.EV, status: "added" }]; };
+  c.prontaTec = async (x = {}, g = {}, commit = sha("c")) => { const o = await emitir("dev1-claude", "executar", `[finalidade: exec-${++k}] fila`); c.gitTec(o, commit, typeof x === "function" ? x(o) : c.relatorio(o, x), g); await conclui(o, c.linha(o, commit)); c.e = { o, commit, ramo: "entrega/" + o.toLowerCase() }; c.p = await c.parecer(commit); await c.ate(); return c; };
+  c.apresentarTec = (x = {}) => c.pede("maestro/tecnica/apresentar", { tarefa: c.t, demanda: c.D, relatorio: c.REL, ...x });
+  c.corpoTec = async (a, tipo = "aprovar", { texto = "", chave = randomUUID(), em, assinar = assinarPasskey, ...x } = {}) => ({ ...await montarDecisaoTecnica({ apresentacao: a, tipo, texto, chave, em, assinar: async (corpo) => assinar(corpo) }), ...x });
+  c.decidirTec = async (a, tipo, x) => c.pede("maestro/tecnica/decisoes", await c.corpoTec(a, tipo, x));
   c.pronta = async () => { c.e = await c.entrega(); c.p = await c.parecer(c.e.commit); await c.ate(); return c; };
   c.aprovada = async () => { await c.pronta(); const a = await c.apresentar(); assert.equal(a.st, 201, JSON.stringify(a)); const r = await c.decidir(a, "aprovar"); assert.equal(r.st, 201, JSON.stringify(r)); c.a = a; c.r = r; return c; };
   c.decisoes = async () => js(`select coalesce(jsonb_agg(to_jsonb(d) order by id), '[]') from pts_hml.decisoes d where tarefa = '${c.t}'`);

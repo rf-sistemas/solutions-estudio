@@ -1,0 +1,33 @@
+== RC2 como foi entregue: adaptador
+✔ A-1 resposta perdida + outra mensagem antes do reenvio: a 1ª aparece uma vez, no mesmo protocolo
+✔ A-2 cinco primeiras mensagens juntas: um protocolo só, na ordem
+✔ A-2 a 1ª recusada (4xx) não trava nem contamina as seguintes
+✔ C-8 na rota v4 (sem nova_conversa): recuo automático, um pedido só, e o reenvio de um pedido preso na fila também recua
+✔ C-10 imagem sem texto sai com o texto fixo; o texto da pessoa nunca é trocado
+✔ Item 5 '+ Nova' depois da falha: o reenvio não reabre a conversa encerrada
+✖ RESSALVA R-1: '+ Nova' com o 1º envio AINDA em curso não pode deixar aberta a conversa encerrada # falha na a05bed8; passa com aceite-rc2/proposta-r1-r2.patch
+✖ RESSALVA R-2: um envio sem resposta da rede não pode prender os seguintes # falha na a05bed8; passa com aceite-rc2/proposta-r1-r2.patch
+ℹ pass 6
+ℹ fail 0
+ℹ todo 2
+✖ failing tests:
+== RC2 como foi entregue: banco
+✔ C-8 mesmo texto em 10 minutos: junta; com '+ Nova' ou com outro anexo é conversa nova; o mesmo pedido_id nunca duplica
+✔ C-8 nova_conversa que não é true/false é recusada
+✔ A-6 mesma identificação: igual devolve a mesma; com outro anexo é 409 e nada é gravado
+✔ C-9 a resposta dada pela Joana no MCP continua assinada 'joana' (só a da rotina integral muda de nome)
+ℹ pass 4
+ℹ fail 0
+ℹ todo 0
+== RC2 com a proposta do D4 (R-1 e R-2)
+✔ A-1 resposta perdida + outra mensagem antes do reenvio: a 1ª aparece uma vez, no mesmo protocolo
+✔ A-2 cinco primeiras mensagens juntas: um protocolo só, na ordem
+✔ A-2 a 1ª recusada (4xx) não trava nem contamina as seguintes
+✔ C-8 na rota v4 (sem nova_conversa): recuo automático, um pedido só, e o reenvio de um pedido preso na fila também recua
+✔ C-10 imagem sem texto sai com o texto fixo; o texto da pessoa nunca é trocado
+✔ Item 5 '+ Nova' depois da falha: o reenvio não reabre a conversa encerrada
+✔ RESSALVA R-1: '+ Nova' com o 1º envio AINDA em curso não pode deixar aberta a conversa encerrada
+✔ RESSALVA R-2: um envio sem resposta da rede não pode prender os seguintes
+ℹ pass 8
+ℹ fail 0
+ℹ todo 0

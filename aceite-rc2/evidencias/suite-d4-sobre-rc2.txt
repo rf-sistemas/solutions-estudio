@@ -1,0 +1,375 @@
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 (5e13325) + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+== rodada 1: banco d4 (base 51e61a1) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou
+✔ Z01 ciclo completo (base 51e61a1): pedido → protocolo → anexos/D6 → Joana → Maestro → impedimento → entrega → correção → devolução; Motor só autorizado
+✔ Z02 o MESMO ciclo sobre a candidata v16 do D1 (5e13325; SQL idêntico a e68da73), com a trava d4_ordem_unica ativa
+✔ Z03 o MESMO ciclo sobre a v16 SEM o gatilho opcional d4_ordem_unica (1ª homologação)
+✔ X01 [D8 d65ff96] a fila de saída REAL do D8 entrega 'conversar' ao canal do D4: queda + recarga + reenvio = 1 pedido; print vira anexo conferido
+✔ X02 [D6 1922bd5] pedido REAL da captura (print, recorte marcado e áudio) chega à Joana: imagem marcada com a original, áudio guardado
+✔ C01 segundo toque no mesmo instante = UMA chamada e o mesmo protocolo
+✔ C02 perda de conexão: o pendente fica e o reenvio usa o MESMO pedido_id (nada duplica)
+✔ C03 recarregar a página: um cliente NOVO com a mesma memória retoma o pendente com o mesmo pedido_id
+✔ C04 texto diferente = pedido novo; recusa 4xx limpa o pendente; 5xx mantém
+✔ C05 mensagem e correção também não duplicam (idem guardado antes de enviar)
+✔ C06 o cliente só conhece a rota do Estúdio: nenhuma chamada ao Motor
+✔ C07 escolherCanal: Automático e Joana vão ao canal Joana; Motor só com protocolo (o servidor confere a autorização); SOL nunca
+✔ R01 rota: o solicitante vem do LOGIN, nunca do corpo; lista fechada de campos
+✔ R02 rota: conversa, mensagens, correções, meus pedidos; nada de leitor joana nem caminho de Motor
+✔ C08 A-8: a rede cai no pedido A e a pessoa escreve o B — o A NÃO some: fica na fila, aparece em pendentes() e retomar() envia
+✔ C09 A-8: vários pendentes por projeto, cada um com o seu pedido_id; o formato antigo (um pendente) é migrado para a fila
+✔ C10 A-9: mensagem igual em < 2 min volta com confirmar + aviso; reenviar com repetir usa OUTRO idem e manda repetir:true
+✔ C11 anexos e trabalho pelo cliente: só rotas do Estúdio
+✔ R03 item 7: upload de anexo — membro conferido ANTES de gravar, base64, tipo pelo conteúdo, SHA-256 do servidor, sem duplicar
+✔ R04 pedido/mensagem só com anexo que subiu para o MESMO projeto; trabalho; repetir; download conferido pelo SHA-256
+✔ M01 ferramentas da Joana: leitura com leitor joana; só responder/encaminhar escrevem; resposta repetida = mesmo idem
+✔ M02 A-1 estudio_encaminhar: tarefa com o protocolo na descrição + vincular; repetir não cria outra; projeto fora do PTS recusa
+✔ M03 item 7 estudio_anexo: imagem volta como IMAGEM conferida pelo SHA-256; adulterada = erro; áudio = só a transcrição
+✔ G01 guarda do Motor v4 (A-2/A-3, M-4, B-2, N-2): sem protocolo NUNCA; SOL nunca; passkey conferida com a chave fixada; conferir não consome
+✔ G02 Motor implantável (I-1, N-1): implantada 59075ff + só 8 linhas da guarda; continuar guardado; a guarda vem ANTES das chaves e o consumo DEPOIS do 409 (B-2); chave fixada = custódia
+✔ A01 adaptador sol.canal-joana/1: estado, 1ª mensagem vira pedido, seguintes entram na conversa; a mesma chave nunca duplica, nem sem memória
+✔ A02 adaptador: novidades = respostas da Joana + retornos do Maestro (nunca o que a pessoa escreveu nem eventos internos), filtradas por desde
+✔ A03 adaptador: anexos do D8 sobem pela rota e o SHA-256 tem de bater; D6 (imagem marcada + áudio) vira anexos; trabalho AGD liga ao protocolo
+✔ CV-2 contraprova: no 4040970 o login do Renato (ou nenhum) responde e encaminha como a Joana; agora só o login de papel 'joana'
+✔ CV-2 contraprova: comentar_demanda (MCP do D1 grava por='joana' para qualquer login) só vira resposta da Joana se o mcp_log mostra o login dela
+✔ CV-2: login da Joana desativado deixa de responder; a ferramenta do MCP manda o login da sessão e falha fechada sem ele (nada é criado no PTS)
+✔ I-1 contraprova: com os privilégios padrão de uma instalação Supabase, o 4040970 deixa sequências e funções internas abertas; agora só a porta, só ao service_role
+✔ I-1: a conferência do fim do SQL ABORTA a aplicação (transação inteira) se sobrar permissão que o revoke não alcança (ex.: herdada por papel)
+✔ I-2 contraprova: o mesmo idem do D6 na DV-001 de OUTRA revisão (ou outro projeto) dá 409 no 4040970; agora cada (projeto, revisão, demanda) é independente
+✔ I-2 contraprova: no 4040970 o recibo e o histórico de um projeto carregam a cadeia de outro (anterior = hash alheio, seq e contagem globais); agora não
+✔ I-2: guarda, histórico e rota isolam por projeto, revisão e demanda (filtro por demanda; rota recusa recibo fora do filtro)
+✔ V01 evolução v4 → v5.1: nada da v4 muda (mesma foto das tabelas, cadeia íntegra, contrato estudio_joana/4); as conferências do roteiro rodam
+✔ V02 a rota da v4 (9835cf8, como está implantada) continua funcionando sobre o banco v5.1
+✔ V03 volta v5.1 → v4 sem perder dado: a porta volta a ser a da v4 (byte a byte), os dados ficam e a v5.1 pode ser reaplicada
+✔ V04 a evolução não toca no Motor: guarda, implantação e wrapper iguais aos da v4 implantada (9835cf8)
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra
+✔ V00 os originais do D1 entram SEM MUDANÇA e o canal do D4 não escreve em prova_eventos
+✔ V01 inscrição: só o login próprio da Joana assina o evento solutions.estudio.mensagem (desafio assinado do D1)
+✔ V02 mensagem nova → evento SEM texto (HMAC do D1 confere) → a Joana lê com estudio_mensagem; o v0.2 é compatível com o esquema v5.3
+✔ V03 confirmação TÉCNICA (entrega 2xx do evento) separada da resposta DEFINITIVA da Joana; nada duplicado
+✔ V04 sem duplicidade: ciclos repetidos não reenviam; duas assinaturas = dois eventos e UMA confirmação técnica
+✔ V05 queda do callback: sem entrega não há confirmação; a nova tentativa do D1 (mesmo eventId) entrega e confirma UMA vez
+✔ V06 evento ESGOTADO (5 tentativas): o v0.2 para; a mensagem continua na caixa da Joana (recuperação) e o monitor avisa
+✔ V07 compatibilidade — lacunas do v0.2 que a caixa do D4 cobre: mensagem anterior à assinatura e pedido de correção não viram evento
+✔ V07-B a confirmação vem só do evento CERTO: outra inscrição não confirma; a entrega de uma mensagem não confirma a outra do mesmo pedido; hora = 1ª entrega; a caixa também confirma
+✔ V08 fonte de leitura do D5: assinatura, agenda, última execução e última verificação; ok → atenção → parado
+✔ V09 acesso do D5: o papel estudio_monitor_leitura (sem login) lê o monitor e nada mais; anon e authenticated não leem
+✔ V10 volta do v0.2 (a do D1): o canal segue atendendo e confirmando pela caixa; o monitor mostra a agenda desligada
+✔ I01 [D6 39ef4ca + D4 v5] os 8 passos da etapa 8: pedido por demanda, Joana organiza, aprovação no C-2 (recibo do D4 conferido pelo D6), Maestro com guarda, entrega, correção (rodada 2) e aceite
+✔ I02 [D6 U05 no servidor] editar depois de aprovar derruba a aprovação no D6 e o Maestro do D4 recusa o conteúdo novo (409), sem criar tarefa
+✔ I03 [INT-1 · D6 integridade-anexos 39ef4ca] pedido montado pela v14 (hash dos BYTES) é aceito; o hash antigo (texto do data URL) é 409; o servidor grava o mesmo SHA-256
+✔ I04 [D7 280c991 + D8 4cc3f05] a IDA (encaixe do D8) usa o adaptador v5 deste ramo e a VOLTA (painel do D7) desenha a aprovação, o encaminhamento e a entrega como bolhas da Joana; nada vai ao Motor
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto
+✔ TE-0 os originais: a trava aplicada é byte a byte a do commit do D1; o trecho encaixado é o comentário dele, só descomentado
+✔ TE-1 regras E-1..E-5 pela op real 'fase': cada caso dá o motivo do D1; recusa = 422, nada gravado, ordem segue em execução — contraprova: sem trava tudo entra
+✔ TE-2 paridade tripla: trava SQL (op real) = conferirConclusao/lerEntrega do D1 (JS) e, no aceito, o canal (M-1) lê do GRAVADO o mesmo commit que o laço
+✔ TE-3 não muda o resto: impedimento e andamento sem a linha; conclusão do auditar (PARECER) e do revisar sem ENTREGA; ordem encerrada segue 409
+✔ ACHADO F-1: a trava confere o detalhe INTEIRO, mas a Central grava left(detalhe, 2000) — ENTREGA depois do corte passa e some do registro
+✔ ACHADO F-2: sem pts_hml.config 'registro_escopo' toda conclusão de executar é recusada (E-4, falha fechada); o resto do fluxo segue
+✔ ACHADO F-4: o trecho fica só na op 'fase' de pts_central — pts_central_v57('credencial_registrar') (também do service_role) grava 'conclusao' por _fase e conclui o executar sem ENTREGA
+✔ TE-4 volta sem perda: restaurar a op 'fase' original e tirar a função do D1 não apaga nem muda a atividade gravada
+✔ S01 o leitor é o do D6, LITERAL (sha256 = 6dff85a), e a linha SESSÃO: é reconhecida só no começo
+✔ S02 conversa: SESSÃO: válida vai ao D1 (202, enviada, por = canal-d4:<pessoa>) e NÃO vira fala para a Joana; inválida = 422 com os erros do leitor; sem o módulo = mensagem comum
+✔ S03 D1 fora do ar ou rota ainda não publicada: a sessão fica na fila do canal (nada se perde) e o despachante entrega UMA vez quando volta
+✔ S04 recusa de conteúdo do D1 (sessão já concluída) = recusada com o motivo, sem nova tentativa; a caixa de saída não se altera por fora
+✔ S05 credencial e base: o cliente do D1 exige https e credencial (no servidor), manda Bearer e aceita só o formato SESSAO-MANUAL/1 na leitura
+✔ S06 monitor do D5: bloco 'sessoes' (na fila, enviadas, recusadas) e aviso quando a fila passa de 30 min sem chegar ao D1
+✔ S07 caixa de saída por dentro: 2xx com ok:false = recusada; resultado repetido depois do fim = ja_final (não mexe); dois despachantes não pegam a mesma; rota exige linha OU evento
+✔ T01 tela (conversa do banco): o recebimento técnico não vira mensagem (v5.5); a resposta da Joana como definitiva; cada mensagem diz em que ponto está
+✔ T02 tela pelo adaptador sol.canal-joana/1: o recebimento técnico não aparece (v5.5); a resposta da Joana é a única definitiva
+✔ U01 recuperação: entregue e sem tratamento há > limite volta à frente (reentrega, mesmo idem); uma vez por janela; reserva válida, nunca entregue e respondida não
+✔ U02 entregue pelo v0.2 (confirmação técnica) e esquecida também volta; passou de 3 recuperações = escalar (resposta da recuperação e motivo no monitor)
+✔ U03 o recebedor com recuperar ligado recupera antes de pegar a caixa e devolve as que vão para a Joana/Renato; desligado (padrão) não chama
+✔ A01 item 1: confirmação técnica só no registro interno — nada na cadeia, na conversa, no adaptador; o estado da mensagem e o monitor continuam sabendo
+✔ A02 item 2: protocolo, registro e auditoria ficam na cadeia e fora do texto da Joana na tela (rota e adaptador); a cadeia não muda
+✔ A03 item 3: recuperação com anexo — o MESMO arquivo na 2ª mensagem da DEM (JR-05 do PR 19) volta com o anexo; antes a 2ª mensagem chegava sem ele
+✔ A04 item 3: mesmo texto com OUTRO anexo em menos de 2 min é outra mensagem; mesmo texto e mesmo anexo continua sendo provável duplicata
+✔ A05 item 4: a Joana integral do D1 (núcleo real) responde pela porta SÓ com a trava dela; sem trava, outra mensagem ou devolvida = recusada
+✔ A06 item 5: mensagem que chega enquanto a resposta anterior é escrita NÃO se perde (antes ficava 'respondida' pela resposta à anterior)
+✔ A07 item 5: nunca duas respostas à mesma mensagem — integral + ChatGPT: com responde_a = ja_respondida; sem responde_a e nada pendente = 409; avulsa = de propósito
+✔ A08 item 4: PR 19 do D7 — o estado da conversa do D5 (estudio-conversa.js 1.0.1 REAL, num vm) sobre a conversa do canal: enviada → concluída, sem 'recebida' automática; a nova mensagem no mesmo protocolo volta a 'enviada'
+✔ A09 C-3c FORA DE ORDEM: a 2ª respondida antes da 1ª (integral v1.5) — a 1ª continua pendente, na caixa e para o D1, até a resposta dela
+✔ A10 C-3c TRÊS mensagens consecutivas respondidas na ordem 2, 3, 1: cada resposta encerra só a sua; sem vínculo, a regra da v5.5 não mudou
+✔ A11 C-3c SIMULTÂNEAS: a integral responde as três ao mesmo tempo (e a 1ª duas vezes), em transações paralelas — uma resposta por mensagem
+✔ A12 C-3c RECUPERAÇÃO: a 1ª cai no meio (trava vencida), a 2ª é respondida; a recuperação devolve SÓ a 1ª — sem perda nem duplicidade
+✔ A13 C-3c REENVIO DO MESMO ANEXO: o mesmo arquivo em duas mensagens, respondidas fora de ordem e recuperadas — cada uma com o seu anexo, uma resposta cada
+ℹ tests 175
+ℹ suites 0
+ℹ pass 175
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 148416.690656
+== rodada 2: banco d4v16 (candidata v16 5e13325, COM o gatilho opcional d4_ordem_unica) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65034.535378
+== rodada 3: banco d4v16sem (candidata v16 5e13325, SEM o gatilho opcional d4_ordem_unica) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63222.918474

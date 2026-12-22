@@ -3,9 +3,12 @@
 //   POST /pts/v1/maestro/decisoes    aprovar | rejeitar | pedir_ajuste | autorizar_publicacao, com a passkey do Renato
 //   POST /pts/v1/maestro/conferir    relê tudo; aprovação que não vale mais é invalidada
 //   GET  /pts/v1/maestro/situacao?tarefa=TSK-…
+//   POST /pts/v1/maestro/publicacao  comprova no GitHub que o commit AUTORIZADO está no main e só então marca "publicada" (não publica nada)
+//   POST /pts/v1/maestro/tecnica/{apresentar,decisoes}  tarefa sem prévia visual: DECISAO-TECNICA/1, relatório conferido (decisao-tecnica.ts)
 // Nada do que o navegador manda é aceito como verdade: serve só para comparar com o que o servidor leu na Central e no GitHub.
-// Sem leitura, sem chave fixada ou sem segredo = recusa. Nenhuma rota faz merge nem publica.
+// Sem leitura, sem chave fixada ou sem segredo = recusa. Nenhuma rota faz merge nem publica: "publicada" é só o registro de uma leitura.
 // deno-lint-ignore-file no-explicit-any
+import { lerRelatorio } from "./decisao-tecnica.ts";
 export const VALIDADE_PASSKEY_MIN = 5, MAX_TELA = 2_000_000;
 export type Dep = {
   rpc: (op: string, p: Record<string, unknown>) => Promise<any>; fetch: typeof fetch; token: string | undefined;
@@ -14,11 +17,11 @@ export type Dep = {
   ancora: (x: { decisao: number; tarefa: string; resultado: string; por: string; motivo: string }) => Promise<Record<string, unknown>>;
   assinarMensagem: (x: { tarefa: string; por: string; para: string; texto: string }) => Promise<Record<string, unknown>>;
 };
-class Recusa extends Error { status: number; constructor(status: number, m: string) { super(m); this.status = status; } }
+export class Recusa extends Error { status: number; constructor(status: number, m: string) { super(m); this.status = status; } }
 const SHA40 = /^[0-9a-f]{40}$/, SHA64 = /^[0-9a-f]{64}$/, TSK = /^TSK-[0-9]{8}-[0-9A-Z]{6}$/;
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array | string) => hex(await crypto.subtle.digest("SHA-256", (typeof b === "string" ? new TextEncoder().encode(b) : b) as BufferSource));
-const caminhoOk = (c: unknown): c is string => typeof c === "string" && c.length <= 200 && c.split("/").every((s) => /^[\w-][\w.-]*$/.test(s));
+export const sha256 = async (b: Uint8Array | string) => hex(await crypto.subtle.digest("SHA-256", (typeof b === "string" ? new TextEncoder().encode(b) : b) as BufferSource));
+export const caminhoOk = (c: unknown): c is string => typeof c === "string" && c.length <= 200 && c.split("/").every((s) => /^[\w-][\w.-]*$/.test(s));
 export const motivoAssinado = (texto: string, conteudoSha: string) => `${texto} [conteudo sha256=${conteudoSha}]`.trimStart();
 
 export function leitorGitHub(f: typeof fetch, token: string | undefined) {
@@ -47,10 +50,22 @@ export function leitorGitHub(f: typeof fetch, token: string | undefined) {
       if (s === commit) throw new Recusa(409, "este commit já está no main: não há o que decidir");
       return s;
     },
+    /** o commit já faz parte do main? (o ponto comum dos dois é o próprio commit) */
+    async noMain(repo: string, commit: string): Promise<boolean> {
+      const r = await pedir(`${repo}/compare/main...${commit}?per_page=1`); return !!r && (await r.json())?.merge_base_commit?.sha === commit;
+    },
+    /** arquivos que mudaram entre dois commits. O GitHub lista no máximo 300: acima disso não dá para garantir a lista inteira */
+    async mudancas(repo: string, de: string, ate: string): Promise<{ arquivo: string; situacao: string; mais: number; menos: number; blob: string | null; antes?: string }[]> {
+      const r = await pedir(`${repo}/compare/${de}...${ate}?per_page=1`), f = r ? (await r.json())?.files : null;
+      if (!Array.isArray(f)) throw new Recusa(409, "não encontrei a lista de arquivos alterados");
+      if (f.length >= 300) throw new Recusa(422, "a alteração tem 300 arquivos ou mais: não dá para conferir a lista inteira");
+      return f.map((x: any) => ({ arquivo: String(x.filename), situacao: String(x.status), mais: Number(x.additions) || 0, menos: Number(x.deletions) || 0, blob: x.sha ?? null, ...(x.previous_filename ? { antes: String(x.previous_filename) } : {}) }))
+        .sort((a, b) => a.arquivo < b.arquivo ? -1 : 1);
+    },
   };
 }
-type Leitor = ReturnType<typeof leitorGitHub>;
-const texto = (b: Uint8Array, c: string) => { try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(b); } catch { throw new Recusa(422, c + " não é texto UTF-8"); } };
+export type Leitor = ReturnType<typeof leitorGitHub>;
+export const texto = (b: Uint8Array, c: string) => { try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(b); } catch { throw new Recusa(422, c + " não é texto UTF-8"); } };
 
 /** a tela completa de um commit: o HTML com as folhas de estilo do próprio repositório embutidas (mesma regra do telaDoCommit do D8) */
 export async function telaDoCommit(gh: Leitor, repo: string, commit: string, tela: string): Promise<string | null> {
@@ -69,36 +84,50 @@ export async function telaDoCommit(gh: Leitor, repo: string, commit: string, tel
   return html;
 }
 
-/** lê tudo de novo no GitHub: ponta do ramo, as duas telas e o arquivo do parecer */
-async function observar(gh: Leitor, c: any, tela: string, largura: number, base?: string) {
+type Alvo = { tela: string; largura: number; base?: string } | { relatorio: string; base?: string };
+const alvoDe = (c: any): Alvo => c.relatorio ? { relatorio: c.relatorio.arquivo, base: c.relatorio.base } : { tela: c.previa.tela, largura: c.previa.largura, base: c.previa.base };
+/** lê tudo de novo no GitHub: ponta do ramo, o arquivo do parecer e o que será decidido (as duas telas, ou o relatório técnico) */
+async function observar(gh: Leitor, c: any, alvo: Alvo, demanda: string) {
   const [, prepo, pcommit, pcam] = /^([^@]+)@([0-9a-f]{40})\/(.+)$/.exec(c.parecer.arquivo) ?? [];
   if (!prepo || !caminhoOk(pcam)) throw new Recusa(409, "o endereço do parecer não é válido");
-  const b = base ?? await gh.base(c.repositorio, c.commit);
+  const b = alvo.base ?? await gh.base(c.repositorio, c.commit);
+  if ("relatorio" in alvo) {
+    const [ponta, rel, par] = await Promise.all([gh.ponta(c.repositorio, c.ramo), lerRelatorio(gh, c, alvo.relatorio, b, demanda), gh.arquivo(prepo, pcommit, pcam)]);
+    return { rel, html: "", antes: null, observado: { em: new Date().toISOString(), ponta, relatorio: alvo.relatorio, base: b, ...rel.observado, parecer_sha256: par ? await sha256(par) : null } };
+  }
+  const { tela, largura } = alvo;
   const [ponta, html, antes, par] = await Promise.all([gh.ponta(c.repositorio, c.ramo), telaDoCommit(gh, c.repositorio, c.commit, tela), telaDoCommit(gh, c.repositorio, b, tela), gh.arquivo(prepo, pcommit, pcam)]);
   if (html === null) throw new Recusa(409, `a tela ${tela} não existe no commit entregue`);
-  return { html, antes, observado: { em: new Date().toISOString(), ponta, tela, largura, base: b, sha256: await sha256(html), anterior_sha256: antes === null ? null : await sha256(antes), parecer_sha256: par ? await sha256(par) : null } };
+  return { rel: null, html, antes, observado: { em: new Date().toISOString(), ponta, tela, largura, base: b, sha256: await sha256(html), anterior_sha256: antes === null ? null : await sha256(antes), parecer_sha256: par ? await sha256(par) : null } };
 }
 const certo = (r: any) => { if (!r || typeof r.status !== "number") throw new Recusa(503, "a Central não respondeu"); if (r.status >= 300) throw new Recusa(r.status, r.erro); return r; };
 
-async function apresentar(d: Dep, humano: string, b: any) {
+async function apresentar(d: Dep, humano: string, b: any, tecnica = false) {
   const largura = b?.largura ?? 1280;
-  if (!TSK.test(b?.tarefa ?? "") || typeof b?.demanda !== "string" || !caminhoOk(b?.tela) || !/\.html$/.test(b.tela) || !Number.isInteger(largura) || largura < 320 || largura > 2560) throw new Recusa(422, "informe tarefa, demanda, tela (.html) e largura válidas");
+  if (tecnica) { if (!TSK.test(b?.tarefa ?? "") || typeof b?.demanda !== "string" || !caminhoOk(b?.relatorio) || !/\.json$/.test(b.relatorio)) throw new Recusa(422, "informe tarefa, demanda e relatorio (.json) válidos"); }
+  else if (!TSK.test(b?.tarefa ?? "") || typeof b?.demanda !== "string" || !caminhoOk(b?.tela) || !/\.html$/.test(b.tela) || !Number.isInteger(largura) || largura < 320 || largura > 2560) throw new Recusa(422, "informe tarefa, demanda, tela (.html) e largura válidas");
   const at = await d.rpc("atual", { tarefa: b.tarefa });
   if (at?.central?.erro) throw new Recusa(409, at.central.erro);
   if (!at?.decisao) throw new Recusa(409, "não há decisão aberta para esta tarefa");
   // na publicação a base é a que já foi aprovada: o "antes" não pode mudar entre as duas decisões
-  const o = await observar(leitorGitHub(d.fetch, d.token), at.central, b.tela, largura, at.finalidade === "publicacao" ? at.aprovacao?.conteudo?.previa?.base : undefined);
+  const pub = at.finalidade === "publicacao", ap = at.aprovacao?.conteudo, base = pub ? (tecnica ? ap?.relatorio?.base : ap?.previa?.base) : undefined, gh = leitorGitHub(d.fetch, d.token);
+  if (pub && !base) throw new Recusa(409, tecnica ? "a aprovação desta tarefa foi visual: autorize pela prévia" : "a aprovação desta tarefa foi técnica: autorize pelo relatório");
+  if (pub && await gh.noMain(at.central.repositorio, at.central.commit)) throw new Recusa(409, "este commit já está no main sem autorização registrada: avise a coordenação");
+  const o = await observar(gh, at.central, tecnica ? { relatorio: b.relatorio, base } : { tela: b.tela, largura, base }, b.demanda);
   const r = certo(await d.rpc("apresentar", { tarefa: b.tarefa, demanda: b.demanda, humano, observado: o.observado }));
   const chave = await d.chaveFixada();
-  return { ...r, telas: { anterior: o.antes, proposta: o.html }, passkey: chave ? { rp: chave.rp, credencial: chave.credencial } : null };
+  return { ...r, ...(o.rel ? { relatorio: { texto: o.rel.texto, dados: o.rel.dados, avisos: o.rel.avisos } } : { telas: { anterior: o.antes, proposta: o.html } }), passkey: chave ? { rp: chave.rp, credencial: chave.credencial } : null };
 }
 
 const TIPOS: Record<string, string> = { aprovar: "aprovada", rejeitar: "rejeitada", pedir_ajuste: "ajuste", autorizar_publicacao: "publicada" };
 const CAMPOS = new Set(["formato", "tipo", "codigo", "proposta", "commit", "sha256", "chave", "texto", "valores", "apresentacao", "conteudo_sha256", "passkey", "passkey_em"]);
-async function decidir(d: Dep, humano: string, b: any) {
-  if (!b || typeof b !== "object" || Array.isArray(b) || b.formato !== "DECISAO-MAESTRO/1") throw new Recusa(422, "formato diferente de DECISAO-MAESTRO/1");
-  const fora = Object.keys(b).filter((k) => !CAMPOS.has(k)); if (fora.length) throw new Recusa(422, "campo não aceito: " + fora[0].slice(0, 40));
-  const resultado = Object.hasOwn(TIPOS, b.tipo) ? TIPOS[b.tipo] : null; if (!resultado) throw new Recusa(422, "tipo de decisão inválido");
+// no envio técnico (contrato novo) a palavra assinada para autorizar já é a definitiva
+const TIPOS_TEC: Record<string, string> = { ...TIPOS, autorizar_publicacao: "publicacao_autorizada" }, FORA_TEC = new Set(["proposta", "valores"]);
+async function decidir(d: Dep, humano: string, b: any, tecnica = false) {
+  const formato = tecnica ? "DECISAO-TECNICA/1" : "DECISAO-MAESTRO/1", tipos = tecnica ? TIPOS_TEC : TIPOS;
+  if (!b || typeof b !== "object" || Array.isArray(b) || b.formato !== formato) throw new Recusa(422, "formato diferente de " + formato);
+  const fora = Object.keys(b).filter((k) => !CAMPOS.has(k) || (tecnica && FORA_TEC.has(k))); if (fora.length) throw new Recusa(422, "campo não aceito: " + fora[0].slice(0, 40));
+  const resultado = Object.hasOwn(tipos, b.tipo) ? tipos[b.tipo] : null; if (!resultado) throw new Recusa(422, "tipo de decisão inválido");
   if (typeof b.chave !== "string" || !/^[\w.:-]{8,100}$/.test(b.chave) || !/^APR-[0-9a-f]{32}$/.test(b.apresentacao ?? "") || !SHA40.test(b.commit ?? "") || !SHA64.test(b.sha256 ?? "") || !SHA64.test(b.conteudo_sha256 ?? "")) throw new Recusa(422, "faltam dados do que foi apresentado (apresentação, commit, sha256, conteúdo ou chave)");
   if (b.valores !== undefined && (resultado !== "ajuste" || typeof b.valores !== "object")) throw new Recusa(422, "valores só no pedido de ajuste");
   const txt = ((typeof b.texto === "string" ? b.texto.trim() : "") + (b.valores ? " " + JSON.stringify(b.valores) : "")).trim();
@@ -106,7 +135,8 @@ async function decidir(d: Dep, humano: string, b: any) {
   const a = certo(await d.rpc("apresentacao", { id: b.apresentacao, humano, chave: b.chave, resultado, texto: txt }));
   if (a.repetida) return { status: 200, repetida: true, decisao: a.decisao, resultado: a.resultado, em: a.em };
   const c = a.conteudo;
-  if (b.codigo !== c.demanda || b.commit !== c.commit || b.sha256 !== c.previa.sha256 || b.conteudo_sha256 !== a.conteudo_sha256) throw new Recusa(409, "o que você viu não é o que o servidor apresentou: abra a prévia de novo");
+  if (tecnica !== !!c.relatorio) throw new Recusa(422, "esta apresentação é " + (c.relatorio ? "técnica" : "visual") + ": use a rota dela");
+  if (b.codigo !== c.demanda || b.commit !== c.commit || b.sha256 !== (c.relatorio?.apresentado_sha256 ?? c.previa?.sha256) || b.conteudo_sha256 !== a.conteudo_sha256) throw new Recusa(409, "o que você viu não é o que o servidor apresentou: abra a prévia de novo");
   // passkey sobre a decisão E o conteúdo
   let chave: any = null; try { chave = await d.chaveFixada(); } catch { throw new Recusa(503, "não consegui conferir a chave de decisão no GitHub; tente de novo"); }
   if (!chave) throw new Recusa(503, "a passkey do Renato não está cadastrada: nada pode ser decidido");
@@ -115,20 +145,20 @@ async function decidir(d: Dep, humano: string, b: any) {
   if (!(Math.abs(Date.parse(em) - Date.now()) <= VALIDADE_PASSKEY_MIN * 60e3)) throw new Recusa(422, "assinatura com hora inválida ou vencida (vale 5 minutos)");
   const mp = await d.conferirAssinatura(chave, d.corpoDecisao({ decisao: a.decisao, resultado, motivo, em }), b.passkey);
   if (mp) throw new Recusa(403, "passkey recusada: " + mp);
-  if (["aprovada", "publicada"].includes(resultado) && !await d.tarefaIntegra(a.tarefa)) throw new Recusa(409, "a tarefa não passou na conferência da cadeia");
+  if (["aprovada", "publicada", "publicacao_autorizada"].includes(resultado) && !await d.tarefaIntegra(a.tarefa)) throw new Recusa(409, "a tarefa não passou na conferência da cadeia");
   // releitura independente, agora; o banco compara de novo dentro da transação
-  const gh = leitorGitHub(d.fetch, d.token), { observado } = await observar(gh, c, c.previa.tela, c.previa.largura, c.previa.base);
+  const gh = leitorGitHub(d.fetch, d.token), { observado } = await observar(gh, c, alvoDe(c), c.demanda);
   const p: Record<string, unknown> = { apresentacao: b.apresentacao, resultado, por: humano, texto: txt, motivo, chave: b.chave, observado, passkey: b.passkey, passkey_em: em, impressao: chave.impressao };
   let r: any;
   if (resultado === "ajuste") { p.mensagem = `Ajuste pedido na versão ${c.commit.slice(0, 7)} (${c.demanda}): ${txt}`; p.mensagem_assinatura = await d.assinarMensagem({ tarefa: a.tarefa, por: humano, para: a.executor, texto: p.mensagem as string }); r = await d.rpc("decidir", p); }
   else for (let i = 0; i < 6; i++) {   // duas decisões simultâneas disputam a mesma prova de uso único: a que perde refaz com a seguinte
-    p.ancora = await d.ancora({ decisao: a.decisao, tarefa: a.tarefa, resultado, por: humano, motivo });
+    p.ancora = await d.ancora({ decisao: a.decisao, tarefa: a.tarefa, resultado: resultado === "publicada" ? "publicacao_autorizada" : resultado, por: humano, motivo });
     try { r = await d.rpc("decidir", p); } catch (e) { if (!/prova de decisão inválida ou já usada/.test(String((e as Error)?.message))) throw e; r = { status: 403, erro: "prova válida (colisão)" }; }
     if (!(r?.status === 403 && /prova válida/.test(String(r.erro)))) break;
     await new Promise((ok) => setTimeout(ok, 60 + Math.random() * 140));
   }
-  certo(r); if (r.repetida || resultado !== "aprovada") return r;
-  // fecha a janela entre a leitura e a gravação: se o ramo andou nesse meio-tempo, a aprovação cai antes da resposta
+  certo(r); if (r.repetida || !["aprovada", "publicada", "publicacao_autorizada"].includes(resultado)) return r;
+  // fecha a janela entre a leitura e a gravação: se o ramo andou nesse meio-tempo, a aprovação (e a autorização) cai antes da resposta
   let ponta: string | null | undefined; try { ponta = await gh.ponta(c.repositorio, c.ramo); } catch { return { ...r, aviso: "não reli o ramo depois de gravar; a publicação confere de novo" }; }
   if (ponta !== c.commit) { await d.rpc("conferir", { tarefa: a.tarefa, por: "central", observado: { ...observado, em: new Date().toISOString(), ponta } }); throw new Recusa(409, "o código mudou durante a decisão: a aprovação foi invalidada"); }
   return r;
@@ -136,22 +166,43 @@ async function decidir(d: Dep, humano: string, b: any) {
 
 async function conferirDeNovo(d: Dep, humano: string, b: any) {
   if (!TSK.test(b?.tarefa ?? "")) throw new Recusa(422, "tarefa inválida");
-  const ap = (await d.rpc("atual", { tarefa: b.tarefa }))?.aprovacao; if (!ap) throw new Recusa(404, "não há aprovação nesta tarefa");
+  const at = await d.rpc("atual", { tarefa: b.tarefa }), ap = at?.aprovacao; if (!ap) throw new Recusa(404, "não há aprovação nesta tarefa");
   // se a Central já sabe que não vale, não depende do GitHub
-  const observado = ap.motivo_invalida ? null : (await observar(leitorGitHub(d.fetch, d.token), ap.conteudo, ap.conteudo.previa.tela, ap.conteudo.previa.largura, ap.conteudo.previa.base)).observado;
-  return certo(await d.rpc("conferir", { tarefa: b.tarefa, por: humano, observado }));
+  const c = ap.conteudo, gh = leitorGitHub(d.fetch, d.token), observado: any = ap.motivo_invalida ? null : (await observar(gh, c, alvoDe(c), c.demanda)).observado;
+  let extra = {};
+  if (observado && await gh.noMain(c.repositorio, c.commit)) {
+    // autorizado e já no main: o ramo pode ter sido apagado depois da junção, e isso não é mudança de código
+    if (at.estado === "publicacao_autorizada") { if (observado.ponta === null) observado.ponta = c.commit; extra = { aviso: "o commit autorizado já está no main: confirme em /maestro/publicacao" }; }
+    else if (at.estado === "aprovada") extra = { alerta: "o commit já está no main SEM autorização de publicação registrada" };
+  }
+  return { ...certo(await d.rpc("conferir", { tarefa: b.tarefa, por: humano, observado })), ...extra };
+}
+
+/** "publicada" é fato, não decisão: o servidor procura no main o commit que o Renato autorizou. Nada é publicado aqui */
+async function comprovarPublicacao(d: Dep, humano: string, b: any) {
+  if (!TSK.test(b?.tarefa ?? "")) throw new Recusa(422, "tarefa inválida");
+  const at = await d.rpc("atual", { tarefa: b.tarefa }), c = at?.aprovacao?.conteudo; if (!c) throw new Recusa(404, "não há aprovação com conteúdo nesta tarefa");
+  const rpc = (observado: unknown) => d.rpc("publicada", { tarefa: b.tarefa, por: humano, observado }); if (at.estado !== "publicacao_autorizada") return certo(await rpc(null));
+  const gh = leitorGitHub(d.fetch, d.token), em = new Date().toISOString(), main = await gh.ponta(c.repositorio, "main"), no_main = !!main && await gh.noMain(c.repositorio, c.commit); let conteudo_igual = false;
+  if (no_main && c.previa) { const t = await telaDoCommit(gh, c.repositorio, main!, c.previa.tela); conteudo_igual = t !== null && await sha256(t) === c.previa.sha256; }
+  if (no_main && c.relatorio) {   // nenhum arquivo aprovado foi mexido no main depois do commit
+    const [meus, depois] = await Promise.all([gh.mudancas(c.repositorio, c.relatorio.base, c.commit), main === c.commit ? [] : gh.mudancas(c.repositorio, c.commit, main!)]), dela = new Set(meus.flatMap((x) => [x.arquivo, x.antes]));
+    conteudo_igual = !depois.some((x) => dela.has(x.arquivo) || (x.antes && dela.has(x.antes)));
+  }
+  return certo(await rpc({ em, repositorio: c.repositorio, commit: c.commit, main, no_main, conteudo_igual }));
 }
 
 /** null = a rota não é daqui */
 export async function rotaMaestro(req: Request, rota: string, d: Dep): Promise<{ status: number; corpo: any; emissor?: string; erro?: string; resposta?: Response } | null> {
-  const m = /^\/pts\/v1\/maestro\/(apresentar|decisoes|conferir|situacao)$/.exec(rota); if (!m) return null;
+  const m = /^\/pts\/v1\/maestro\/(apresentar|decisoes|conferir|situacao|publicacao|tecnica\/apresentar|tecnica\/decisoes)$/.exec(rota); if (!m) return null;
   if (req.method !== (m[1] === "situacao" ? "GET" : "POST")) return { status: 405, corpo: { erro: "método não aceito" }, erro: "método" };
   const lg = await d.login(req); if ("recusa" in lg) return { status: lg.recusa.status, corpo: null, resposta: lg.recusa, erro: lg.erro, emissor: lg.emissor };
   const emissor = "humano:" + lg.humano;
   try {
     let r: any;
     if (m[1] === "situacao") { const t = new URL(req.url).searchParams.get("tarefa") ?? ""; if (!TSK.test(t)) throw new Recusa(422, "tarefa inválida"); r = certo(await d.rpc("situacao", { tarefa: t })); }
-    else { let b: any; try { b = JSON.parse(await req.text()); } catch { throw new Recusa(400, "JSON inválido"); } r = await (m[1] === "apresentar" ? apresentar : m[1] === "decisoes" ? decidir : conferirDeNovo)(d, lg.humano, b); }
+    else { let b: any; try { b = JSON.parse(await req.text()); } catch { throw new Recusa(400, "JSON inválido"); } const tec = m[1].startsWith("tecnica/");
+      r = await (m[1].endsWith("apresentar") ? apresentar(d, lg.humano, b, tec) : m[1].endsWith("decisoes") ? decidir(d, lg.humano, b, tec) : m[1] === "publicacao" ? comprovarPublicacao(d, lg.humano, b) : conferirDeNovo(d, lg.humano, b)); }
     const { status = 200, ...corpo } = r; return { status, corpo, emissor };
   } catch (e) { if (e instanceof Recusa) return { status: e.status, corpo: { erro: e.message }, emissor, erro: e.message }; throw e; }
 }
