@@ -1,0 +1,98 @@
+# D4 · complemento C-3c — suíte da Joana integral v1.5 do D1 (2220afa) sobre o SQL do D4 com C-3c, 2026-12-22
+# Banco: v15/bin/banco-d455.sh do D1 (D4_WT = este repositório), Postgres descartável, dados fictícios; apoio-implantado.sql e implantado-*.sql lidos de solutions-tests 9861c06 (homologacao/joana-integral/v11), sem alteração.
+# 1) Como está no D1 (asserções dos alvos v55 ainda no comportamento ANTIGO, PORMSG só no v4):
+## ALVO=v55 v15.test.mjs + cenarios-v15.test.mjs (originais)
+ok 1 - [v55] C-6: service_role tem EXECUTE explícito na trava, recuperação, imagens e joana_integral (as chamadas deste teste rodam com esse papel)
+ok 2 - [v55] C-1: a porta 'responder' recebe responde_a = seq da mensagem, SEM login MCP (o D4 v5.5 aceita pela trava da integral)
+ok 3 - [v55] C-3: duas mensagens seguidas, respondidas em ordem — a resposta da 1ª não encerra a 2ª
+not ok 4 - [v55] respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua sendo atendida
+ok 5 - [v55] SIMULTÂNEAS: duas seguidas + a 1ª chamada duas vezes + outra pessoa, tudo ao mesmo tempo — uma resposta por mensagem, sem vazar
+not ok 6 - [v55] RECUPERAÇÃO: a 1ª cai no meio, a 2ª é respondida; a agenda chama de novo SÓ a 1ª; no fim, uma resposta para cada
+ok 7 - [v55] caminho anterior: resposta SEM vínculo (ChatGPT antigo) conta só para a última mensagem antes dela
+ok 8 - [v55] queda ENTRE a resposta gravada e o 'concluir': a recuperação não responde de novo nem devolve ao ChatGPT
+ok 9 - [v55] sem duplicidade com a Joana do ChatGPT: ela responde pela caixa (responde_a) antes — a integral não grava outra
+ok 10 - [v55] imagens preservadas (v1.2): texto, imagem e novo texto no mesmo protocolo — a imagem vai só com a sua mensagem
+ok 11 - [v55] autenticação: sem login MCP, a porta só aceita a integral com a trava DELA segurando ESTA mensagem agora
+ok 12 - [v55] mensagem que chega DURANTE a resposta anterior (streaming): é atendida pela integral, não some
+ok 13 - [v55] duplicidade: a integral respondeu; a Joana do ChatGPT responde depois SEM responde_a → 409, nada gravado
+ok 14 - [v55] recuperação: a v0.2 só manda ao ChatGPT o que a integral devolveu; o que ela atende não sai duas vezes
+ok 15 - [v55] compatibilidade: a consulta sabe em que canal está (vínculo por mensagem só com o D4 v5.5) e devolve a versão
+ok 16 - [v55] N-1: imagem enviada ANTES da ciência não sai depois dela — nem na própria mensagem (atendida tarde) nem pela continuidade
+ok 17 - [v55] N-1: revogada e assinada de novo — imagem do intervalo sem ciência não sai; a de depois sai
+ok 18 - [v55] N-2: "veja este print novo" SEM anexo não recebe a imagem anterior no lugar — a Joana é avisada de que nada novo chegou
+ok 19 - [v55] N-2 (controle): pergunta sobre o print anterior recebe a imagem anterior, marcada com o nº da mensagem e "não é nova"
+ok 20 - [v55] N-2 detector: anúncios de imagem nova x perguntas sobre a anterior
+ok 21 - [v55] mesmo print REENVIADO no mesmo protocolo: a 2ª mensagem recebe o print como DELA (vínculo do D4 v5.5)
+ok 22 - [v55] mesmo print em PROTOCOLOS DIFERENTES: cada pedido recebe o seu (mesmo arquivo no Storage), sem misturar
+ok 23 - [v55] ciência ativa, imagem nesta mensagem e acesso: sai normalmente (o caminho rápido de sempre)
+# tests 23
+# pass 21
+# fail 2
+## ALVO=v55ordem v15.test.mjs + cenarios-v15.test.mjs (originais)
+ok 1 - [v55ordem] C-6: service_role tem EXECUTE explícito na trava, recuperação, imagens e joana_integral (as chamadas deste teste rodam com esse papel)
+ok 2 - [v55ordem] C-1: a porta 'responder' recebe responde_a = seq da mensagem, SEM login MCP (o D4 v5.5 aceita pela trava da integral)
+ok 3 - [v55ordem] C-3: duas mensagens seguidas, respondidas em ordem — a resposta da 1ª não encerra a 2ª
+not ok 4 - [v55ordem] respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua sendo atendida
+ok 5 - [v55ordem] SIMULTÂNEAS: duas seguidas + a 1ª chamada duas vezes + outra pessoa, tudo ao mesmo tempo — uma resposta por mensagem, sem vazar
+not ok 6 - [v55ordem] RECUPERAÇÃO: a 1ª cai no meio, a 2ª é respondida; a agenda chama de novo SÓ a 1ª; no fim, uma resposta para cada
+ok 7 - [v55ordem] caminho anterior: resposta SEM vínculo (ChatGPT antigo) conta só para a última mensagem antes dela
+ok 8 - [v55ordem] queda ENTRE a resposta gravada e o 'concluir': a recuperação não responde de novo nem devolve ao ChatGPT
+ok 9 - [v55ordem] sem duplicidade com a Joana do ChatGPT: ela responde pela caixa (responde_a) antes — a integral não grava outra
+ok 10 - [v55ordem] imagens preservadas (v1.2): texto, imagem e novo texto no mesmo protocolo — a imagem vai só com a sua mensagem
+ok 11 - [v55ordem] autenticação: sem login MCP, a porta só aceita a integral com a trava DELA segurando ESTA mensagem agora
+ok 12 - [v55ordem] mensagem que chega DURANTE a resposta anterior (streaming): é atendida pela integral, não some
+ok 13 - [v55ordem] duplicidade: a integral respondeu; a Joana do ChatGPT responde depois SEM responde_a → 409, nada gravado
+ok 14 - [v55ordem] recuperação: a v0.2 só manda ao ChatGPT o que a integral devolveu; o que ela atende não sai duas vezes
+ok 15 - [v55ordem] compatibilidade: a consulta sabe em que canal está (vínculo por mensagem só com o D4 v5.5) e devolve a versão
+ok 16 - [v55ordem] N-1: imagem enviada ANTES da ciência não sai depois dela — nem na própria mensagem (atendida tarde) nem pela continuidade
+ok 17 - [v55ordem] N-1: revogada e assinada de novo — imagem do intervalo sem ciência não sai; a de depois sai
+ok 18 - [v55ordem] N-2: "veja este print novo" SEM anexo não recebe a imagem anterior no lugar — a Joana é avisada de que nada novo chegou
+ok 19 - [v55ordem] N-2 (controle): pergunta sobre o print anterior recebe a imagem anterior, marcada com o nº da mensagem e "não é nova"
+ok 20 - [v55ordem] N-2 detector: anúncios de imagem nova x perguntas sobre a anterior
+ok 21 - [v55ordem] mesmo print REENVIADO no mesmo protocolo: a 2ª mensagem recebe o print como DELA (vínculo do D4 v5.5)
+ok 22 - [v55ordem] mesmo print em PROTOCOLOS DIFERENTES: cada pedido recebe o seu (mesmo arquivo no Storage), sem misturar
+ok 23 - [v55ordem] ciência ativa, imagem nesta mensagem e acesso: sai normalmente (o caminho rápido de sempre)
+# tests 23
+# pass 21
+# fail 2
+# 2) Expectativa por mensagem (PORMSG = true, a mesma que o D1 usa no alvo v4; cópia local, uma linha trocada):
+16c16
+< const PORMSG = ALVO === "v4";
+---
+> const PORMSG = true;   // D4 C-3c: espera-se uma resposta por mensagem também no v5.5 (como o D1 já espera no v4)
+## ALVO=v55 cenarios (PORMSG = true)
+ok 1 - [v55] C-6: service_role tem EXECUTE explícito na trava, recuperação, imagens e joana_integral (as chamadas deste teste rodam com esse papel)
+ok 2 - [v55] C-1: a porta 'responder' recebe responde_a = seq da mensagem, SEM login MCP (o D4 v5.5 aceita pela trava da integral)
+ok 3 - [v55] C-3: duas mensagens seguidas, respondidas em ordem — a resposta da 1ª não encerra a 2ª
+ok 4 - [v55] respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua sendo atendida
+ok 5 - [v55] SIMULTÂNEAS: duas seguidas + a 1ª chamada duas vezes + outra pessoa, tudo ao mesmo tempo — uma resposta por mensagem, sem vazar
+ok 6 - [v55] RECUPERAÇÃO: a 1ª cai no meio, a 2ª é respondida; a agenda chama de novo SÓ a 1ª; no fim, uma resposta para cada
+ok 7 - [v55] caminho anterior: resposta SEM vínculo (ChatGPT antigo) conta só para a última mensagem antes dela
+ok 8 - [v55] queda ENTRE a resposta gravada e o 'concluir': a recuperação não responde de novo nem devolve ao ChatGPT
+ok 9 - [v55] sem duplicidade com a Joana do ChatGPT: ela responde pela caixa (responde_a) antes — a integral não grava outra
+ok 10 - [v55] imagens preservadas (v1.2): texto, imagem e novo texto no mesmo protocolo — a imagem vai só com a sua mensagem
+ok 11 - [v55] autenticação: sem login MCP, a porta só aceita a integral com a trava DELA segurando ESTA mensagem agora
+ok 12 - [v55] mensagem que chega DURANTE a resposta anterior (streaming): é atendida pela integral, não some
+ok 13 - [v55] duplicidade: a integral respondeu; a Joana do ChatGPT responde depois SEM responde_a → 409, nada gravado
+ok 14 - [v55] recuperação: a v0.2 só manda ao ChatGPT o que a integral devolveu; o que ela atende não sai duas vezes
+# tests 14
+# pass 14
+# fail 0
+## ALVO=v55ordem cenarios (PORMSG = true)
+ok 1 - [v55ordem] C-6: service_role tem EXECUTE explícito na trava, recuperação, imagens e joana_integral (as chamadas deste teste rodam com esse papel)
+ok 2 - [v55ordem] C-1: a porta 'responder' recebe responde_a = seq da mensagem, SEM login MCP (o D4 v5.5 aceita pela trava da integral)
+ok 3 - [v55ordem] C-3: duas mensagens seguidas, respondidas em ordem — a resposta da 1ª não encerra a 2ª
+ok 4 - [v55ordem] respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua sendo atendida
+ok 5 - [v55ordem] SIMULTÂNEAS: duas seguidas + a 1ª chamada duas vezes + outra pessoa, tudo ao mesmo tempo — uma resposta por mensagem, sem vazar
+ok 6 - [v55ordem] RECUPERAÇÃO: a 1ª cai no meio, a 2ª é respondida; a agenda chama de novo SÓ a 1ª; no fim, uma resposta para cada
+ok 7 - [v55ordem] caminho anterior: resposta SEM vínculo (ChatGPT antigo) conta só para a última mensagem antes dela
+ok 8 - [v55ordem] queda ENTRE a resposta gravada e o 'concluir': a recuperação não responde de novo nem devolve ao ChatGPT
+ok 9 - [v55ordem] sem duplicidade com a Joana do ChatGPT: ela responde pela caixa (responde_a) antes — a integral não grava outra
+ok 10 - [v55ordem] imagens preservadas (v1.2): texto, imagem e novo texto no mesmo protocolo — a imagem vai só com a sua mensagem
+ok 11 - [v55ordem] autenticação: sem login MCP, a porta só aceita a integral com a trava DELA segurando ESTA mensagem agora
+ok 12 - [v55ordem] mensagem que chega DURANTE a resposta anterior (streaming): é atendida pela integral, não some
+ok 13 - [v55ordem] duplicidade: a integral respondeu; a Joana do ChatGPT responde depois SEM responde_a → 409, nada gravado
+ok 14 - [v55ordem] recuperação: a v0.2 só manda ao ChatGPT o que a integral devolveu; o que ela atende não sai duas vezes
+# tests 14
+# pass 14
+# fail 0

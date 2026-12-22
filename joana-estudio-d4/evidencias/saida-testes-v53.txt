@@ -1,0 +1,567 @@
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 (5e13325) + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+== rodada 1: banco d4 (base 51e61a1) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante (193.179458ms)
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo (257.157913ms)
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado (293.198072ms)
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo (138.346001ms)
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata) (162.151535ms)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo (4993.127192ms)
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto (365.204116ms)
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem (517.966163ms)
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar (1252.26314ms)
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção (813.12472ms)
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção (362.384172ms)
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem (560.416889ms)
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora (1207.062554ms)
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada (403.426178ms)
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama (224.197042ms)
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado (475.974659ms)
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou (484.062243ms)
+NOTICE:  database "d4ciclo" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:285: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:291: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:293: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:295: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:297: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:323: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+NOTICE:  database "d4v16ciclo" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:285: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:291: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:293: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:295: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:297: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:323: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+✔ Z01 ciclo completo (base 51e61a1): pedido → protocolo → anexos/D6 → Joana → Maestro → impedimento → entrega → correção → devolução; Motor só autorizado (4571.042634ms)
+NOTICE:  database "d4v16semciclo" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:285: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:291: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:293: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:295: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:297: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:323: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:/home/user/solutions-estudio/joana-estudio-d4/sql/d4_joana_estudio.sql:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+✔ Z02 o MESMO ciclo sobre a candidata v16 do D1 (5e13325; SQL idêntico a e68da73), com a trava d4_ordem_unica ativa (3950.638379ms)
+✔ Z03 o MESMO ciclo sobre a v16 SEM o gatilho opcional d4_ordem_unica (1ª homologação) (4376.772737ms)
+✔ X01 [D8 d65ff96] a fila de saída REAL do D8 entrega 'conversar' ao canal do D4: queda + recarga + reenvio = 1 pedido; print vira anexo conferido (466.5937ms)
+✔ X02 [D6 1922bd5] pedido REAL da captura (print, recorte marcado e áudio) chega à Joana: imagem marcada com a original, áudio guardado (582.701622ms)
+✔ C01 segundo toque no mesmo instante = UMA chamada e o mesmo protocolo (7.241697ms)
+✔ C02 perda de conexão: o pendente fica e o reenvio usa o MESMO pedido_id (nada duplica) (6.110887ms)
+✔ C03 recarregar a página: um cliente NOVO com a mesma memória retoma o pendente com o mesmo pedido_id (6.095937ms)
+✔ C04 texto diferente = pedido novo; recusa 4xx limpa o pendente; 5xx mantém (0.392009ms)
+✔ C05 mensagem e correção também não duplicam (idem guardado antes de enviar) (9.942727ms)
+✔ C06 o cliente só conhece a rota do Estúdio: nenhuma chamada ao Motor (15.280764ms)
+✔ C07 escolherCanal: Automático e Joana vão ao canal Joana; Motor só com protocolo (o servidor confere a autorização); SOL nunca (0.239889ms)
+✔ R01 rota: o solicitante vem do LOGIN, nunca do corpo; lista fechada de campos (1.044057ms)
+✔ R02 rota: conversa, mensagens, correções, meus pedidos; nada de leitor joana nem caminho de Motor (2.356851ms)
+✔ C08 A-8: a rede cai no pedido A e a pessoa escreve o B — o A NÃO some: fica na fila, aparece em pendentes() e retomar() envia (0.814173ms)
+✔ C09 A-8: vários pendentes por projeto, cada um com o seu pedido_id; o formato antigo (um pendente) é migrado para a fila (21.92534ms)
+✔ C10 A-9: mensagem igual em < 2 min volta com confirmar + aviso; reenviar com repetir usa OUTRO idem e manda repetir:true (0.435353ms)
+✔ C11 anexos e trabalho pelo cliente: só rotas do Estúdio (0.321127ms)
+✔ R03 item 7: upload de anexo — membro conferido ANTES de gravar, base64, tipo pelo conteúdo, SHA-256 do servidor, sem duplicar (3.937979ms)
+✔ R04 pedido/mensagem só com anexo que subiu para o MESMO projeto; trabalho; repetir; download conferido pelo SHA-256 (1.477983ms)
+✔ M01 ferramentas da Joana: leitura com leitor joana; só responder/encaminhar escrevem; resposta repetida = mesmo idem (2.511568ms)
+✔ M02 A-1 estudio_encaminhar: tarefa com o protocolo na descrição + vincular; repetir não cria outra; projeto fora do PTS recusa (0.983956ms)
+✔ M03 item 7 estudio_anexo: imagem volta como IMAGEM conferida pelo SHA-256; adulterada = erro; áudio = só a transcrição (1.110456ms)
+✔ G01 guarda do Motor v4 (A-2/A-3, M-4, B-2, N-2): sem protocolo NUNCA; SOL nunca; passkey conferida com a chave fixada; conferir não consome (13.168969ms)
+✔ G02 Motor implantável (I-1, N-1): implantada 59075ff + só 8 linhas da guarda; continuar guardado; a guarda vem ANTES das chaves e o consumo DEPOIS do 409 (B-2); chave fixada = custódia (104.794232ms)
+✔ A01 adaptador sol.canal-joana/1: estado, 1ª mensagem vira pedido, seguintes entram na conversa; a mesma chave nunca duplica, nem sem memória (2.9224ms)
+✔ A02 adaptador: novidades = respostas da Joana + retornos do Maestro (nunca o que a pessoa escreveu nem eventos internos), filtradas por desde (0.529092ms)
+✔ A03 adaptador: anexos do D8 sobem pela rota e o SHA-256 tem de bater; D6 (imagem marcada + áudio) vira anexos; trabalho AGD liga ao protocolo (8.839854ms)
+✔ CV-2 contraprova: no 4040970 o login do Renato (ou nenhum) responde e encaminha como a Joana; agora só o login de papel 'joana' (799.93489ms)
+✔ CV-2 contraprova: comentar_demanda (MCP do D1 grava por='joana' para qualquer login) só vira resposta da Joana se o mcp_log mostra o login dela (871.150053ms)
+✔ CV-2: login da Joana desativado deixa de responder; a ferramenta do MCP manda o login da sessão e falha fechada sem ele (nada é criado no PTS) (1083.728478ms)
+✔ I-1 contraprova: com os privilégios padrão de uma instalação Supabase, o 4040970 deixa sequências e funções internas abertas; agora só a porta, só ao service_role (724.612322ms)
+✔ I-1: a conferência do fim do SQL ABORTA a aplicação (transação inteira) se sobrar permissão que o revoke não alcança (ex.: herdada por papel) (462.110332ms)
+✔ I-2 contraprova: o mesmo idem do D6 na DV-001 de OUTRA revisão (ou outro projeto) dá 409 no 4040970; agora cada (projeto, revisão, demanda) é independente (801.749286ms)
+✔ I-2 contraprova: no 4040970 o recibo e o histórico de um projeto carregam a cadeia de outro (anterior = hash alheio, seq e contagem globais); agora não (698.887632ms)
+✔ I-2: guarda, histórico e rota isolam por projeto, revisão e demanda (filtro por demanda; rota recusa recibo fora do filtro) (678.873687ms)
+✔ V01 evolução v4 → v5.1: nada da v4 muda (mesma foto das tabelas, cadeia íntegra, contrato estudio_joana/4); as conferências do roteiro rodam (604.908056ms)
+✔ V02 a rota da v4 (9835cf8, como está implantada) continua funcionando sobre o banco v5.1 (384.894953ms)
+✔ V03 volta v5.1 → v4 sem perder dado: a porta volta a ser a da v4 (byte a byte), os dados ficam e a v5.1 pode ser reaplicada (722.586005ms)
+✔ V04 a evolução não toca no Motor: guarda, implantação e wrapper iguais aos da v4 implantada (9835cf8) (154.713294ms)
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso (791.795987ms)
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo (357.853146ms)
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção (120.909613ms)
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo (211.578959ms)
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua) (2581.017872ms)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda (88.582532ms)
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito (199.266633ms)
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro (592.552117ms)
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido) (0.533904ms)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia (330.647115ms)
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado (1.476479ms)
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não (862.539653ms)
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas (182.568521ms)
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo (265.056296ms)
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador) (174.908359ms)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel (313.324108ms)
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso (803.106478ms)
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401 (401.809213ms)
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco (1515.39541ms)
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco) (306.404453ms)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota (844.643398ms)
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota) (723.160346ms)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409 (844.64958ms)
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga (1649.816902ms)
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda (1674.169415ms)
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação (3766.801636ms)
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra (609.915949ms)
+✔ V00 os originais do D1 entram SEM MUDANÇA e o canal do D4 não escreve em prova_eventos (308.625015ms)
+✔ V01 inscrição: só o login próprio da Joana assina o evento solutions.estudio.mensagem (desafio assinado do D1) (233.229888ms)
+✔ V02 mensagem nova → evento SEM texto (HMAC do D1 confere) → a Joana lê com estudio_mensagem; o v0.2 é compatível com o esquema v5.3 (597.533805ms)
+✔ V03 confirmação TÉCNICA (entrega 2xx do evento) separada da resposta DEFINITIVA da Joana; nada duplicado (724.293556ms)
+✔ V04 sem duplicidade: ciclos repetidos não reenviam; duas assinaturas = dois eventos e UMA confirmação técnica (1131.739433ms)
+✔ V05 queda do callback: sem entrega não há confirmação; a nova tentativa do D1 (mesmo eventId) entrega e confirma UMA vez (958.119484ms)
+✔ V06 evento ESGOTADO (5 tentativas): o v0.2 para; a mensagem continua na caixa da Joana (recuperação) e o monitor avisa (1841.005226ms)
+✔ V07 compatibilidade — lacunas do v0.2 que a caixa do D4 cobre: mensagem anterior à assinatura e pedido de correção não viram evento (466.31921ms)
+✔ V07-B a confirmação vem só do evento CERTO: outra inscrição não confirma; a entrega de uma mensagem não confirma a outra do mesmo pedido; hora = 1ª entrega; a caixa também confirma (591.538612ms)
+✔ V08 fonte de leitura do D5: assinatura, agenda, última execução e última verificação; ok → atenção → parado (1013.217457ms)
+✔ V09 acesso do D5: o papel estudio_monitor_leitura (sem login) lê o monitor e nada mais; anon e authenticated não leem (289.418398ms)
+✔ V10 volta do v0.2 (a do D1): o canal segue atendendo e confirmando pela caixa; o monitor mostra a agenda desligada (314.416924ms)
+✔ I01 [D6 39ef4ca + D4 v5] os 8 passos da etapa 8: pedido por demanda, Joana organiza, aprovação no C-2 (recibo do D4 conferido pelo D6), Maestro com guarda, entrega, correção (rodada 2) e aceite (2087.580325ms)
+✔ I02 [D6 U05 no servidor] editar depois de aprovar derruba a aprovação no D6 e o Maestro do D4 recusa o conteúdo novo (409), sem criar tarefa (548.807426ms)
+✔ I03 [INT-1 · D6 integridade-anexos 39ef4ca] pedido montado pela v14 (hash dos BYTES) é aceito; o hash antigo (texto do data URL) é 409; o servidor grava o mesmo SHA-256 (602.337126ms)
+✔ I04 [D7 280c991 + D8 4cc3f05] a IDA (encaixe do D8) usa o adaptador v5 deste ramo e a VOLTA (painel do D7) desenha a aprovação, o encaminhamento e a entrega como bolhas da Joana; nada vai ao Motor (9611.979394ms)
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome (644.572122ms)
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos (478.617682ms)
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia) (330.060508ms)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro (675.322846ms)
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas (961.138121ms)
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos (477.166812ms)
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca (354.324851ms)
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois (512.00096ms)
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve (647.844226ms)
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido (485.681708ms)
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado (548.945117ms)
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados (9.974622ms)
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez (462.377661ms)
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar (368.403691ms)
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12 (1607.397642ms)
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela (3198.914214ms)
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422 (803.271929ms)
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso (445.021136ms)
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio (2.844934ms)
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor (4.11692ms)
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas) (2.13381ms)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia (319.41476ms)
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4 (5960.406728ms)
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois (2939.776516ms)
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega (570.978341ms)
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma (1211.327294ms)
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre (825.222201ms)
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos (1117.043003ms)
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s (336.414822ms)
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa (1509.323226ms)
+NOTICE:  database "rec_evo_d4" does not exist, skipping
+psql:<stdin>:175: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:181: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:<stdin>:183: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:<stdin>:185: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:<stdin>:187: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:<stdin>:208: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:<stdin>:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:78: NOTICE:  relation "pedidos_demanda_visual" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:199: NOTICE:  relation "revisores_visuais" already exists, skipping
+psql:<stdin>:228: NOTICE:  relation "aprovacoes_visuais" already exists, skipping
+psql:<stdin>:248: NOTICE:  relation "recebimento" already exists, skipping
+psql:<stdin>:249: NOTICE:  relation "recebimento_pendentes" already exists, skipping
+psql:<stdin>:250: NOTICE:  relation "recebimento_protocolo" already exists, skipping
+psql:<stdin>:255: NOTICE:  relation "reservas_encaminhamento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmado_em" of relation "recebimento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmacao" of relation "recebimento" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez (949.002813ms)
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda (1132.401986ms)
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez (3763.865803ms)
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir (2442.944101ms)
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora (1021.500943ms)
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado (1707.662413ms)
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana (512.074511ms)
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela (701.151896ms)
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome (631.698563ms)
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto (345.015373ms)
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa (435.664314ms)
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto (308.095777ms)
+✔ TE-0 os originais: a trava aplicada é byte a byte a do commit do D1; o trecho encaixado é o comentário dele, só descomentado (125.411114ms)
+✔ TE-1 regras E-1..E-5 pela op real 'fase': cada caso dá o motivo do D1; recusa = 422, nada gravado, ordem segue em execução — contraprova: sem trava tudo entra (15291.132234ms)
+✔ TE-2 paridade tripla: trava SQL (op real) = conferirConclusao/lerEntrega do D1 (JS) e, no aceito, o canal (M-1) lê do GRAVADO o mesmo commit que o laço (4480.24691ms)
+✔ TE-3 não muda o resto: impedimento e andamento sem a linha; conclusão do auditar (PARECER) e do revisar sem ENTREGA; ordem encerrada segue 409 (1109.02519ms)
+✔ ACHADO F-1: a trava confere o detalhe INTEIRO, mas a Central grava left(detalhe, 2000) — ENTREGA depois do corte passa e some do registro (984.898631ms)
+✔ ACHADO F-2: sem pts_hml.config 'registro_escopo' toda conclusão de executar é recusada (E-4, falha fechada); o resto do fluxo segue (773.003852ms)
+✔ ACHADO F-4: o trecho fica só na op 'fase' de pts_central — pts_central_v57('credencial_registrar') (também do service_role) grava 'conclusao' por _fase e conclui o executar sem ENTREGA (434.56565ms)
+✔ TE-4 volta sem perda: restaurar a op 'fase' original e tirar a função do D1 não apaga nem muda a atividade gravada (1534.454088ms)
+ℹ tests 150
+ℹ suites 0
+ℹ pass 150
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 148793.813392
+== rodada 2: banco d4v16 (candidata v16 5e13325, COM o gatilho opcional d4_ordem_unica) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante (203.084442ms)
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo (278.260544ms)
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado (324.771668ms)
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo (176.300124ms)
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata) (174.354652ms)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo (5008.639081ms)
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto (424.65116ms)
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem (517.401866ms)
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar (1328.902329ms)
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção (898.297877ms)
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção (348.885727ms)
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem (634.340226ms)
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora (1001.675644ms)
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada (361.128817ms)
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama (251.086337ms)
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado (551.828894ms)
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou (1281.459759ms)
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso (934.800277ms)
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo (469.851418ms)
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção (164.001411ms)
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo (282.691297ms)
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua) (2628.872604ms)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda (114.134461ms)
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito (259.642289ms)
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro (786.547025ms)
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido) (0.815181ms)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia (440.256316ms)
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado (2.291382ms)
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não (1192.139628ms)
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas (245.515143ms)
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo (348.42136ms)
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador) (228.195266ms)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel (380.796746ms)
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso (1065.360037ms)
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401 (554.700236ms)
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco (1708.34175ms)
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco) (288.886165ms)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota (869.85294ms)
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota) (784.782022ms)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409 (989.433364ms)
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga (1992.601446ms)
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda (1943.641903ms)
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação (3754.257307ms)
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra (645.065026ms)
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome (714.761131ms)
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos (463.84371ms)
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia) (334.267575ms)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro (675.893708ms)
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas (808.330861ms)
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos (478.348462ms)
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca (410.824853ms)
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois (580.151932ms)
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve (626.000529ms)
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido (460.785627ms)
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado (606.991762ms)
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados (8.027583ms)
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez (451.181441ms)
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar (380.91462ms)
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12 (1729.020929ms)
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela (3487.316253ms)
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422 (852.72549ms)
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso (467.136956ms)
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio (3.104824ms)
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor (4.853369ms)
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas) (3.570402ms)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia (365.128647ms)
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4 (5161.821953ms)
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois (3041.874522ms)
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega (650.990784ms)
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma (1218.560671ms)
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre (864.460784ms)
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos (1192.797794ms)
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s (346.393519ms)
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa (1408.366251ms)
+NOTICE:  database "rec_evo_d4v16" does not exist, skipping
+psql:<stdin>:175: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:181: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:<stdin>:183: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:<stdin>:185: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:<stdin>:187: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:<stdin>:208: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:<stdin>:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:78: NOTICE:  relation "pedidos_demanda_visual" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:199: NOTICE:  relation "revisores_visuais" already exists, skipping
+psql:<stdin>:228: NOTICE:  relation "aprovacoes_visuais" already exists, skipping
+psql:<stdin>:248: NOTICE:  relation "recebimento" already exists, skipping
+psql:<stdin>:249: NOTICE:  relation "recebimento_pendentes" already exists, skipping
+psql:<stdin>:250: NOTICE:  relation "recebimento_protocolo" already exists, skipping
+psql:<stdin>:255: NOTICE:  relation "reservas_encaminhamento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmado_em" of relation "recebimento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmacao" of relation "recebimento" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez (878.373147ms)
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda (988.523ms)
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez (3572.239034ms)
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir (2114.526599ms)
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora (767.689337ms)
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado (1466.446322ms)
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana (516.218988ms)
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela (531.402137ms)
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome (548.691548ms)
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto (295.409338ms)
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa (375.735063ms)
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto (263.423177ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77765.314461
+== rodada 3: banco d4v16sem (candidata v16 5e13325, SEM o gatilho opcional d4_ordem_unica) ==
+✔ B01 pedido vira demanda com protocolo único, ligado ao projeto e ao solicitante (178.393183ms)
+✔ B02 recarregar / segundo toque / rede caiu: o mesmo pedido_id devolve o MESMO protocolo e nada novo (212.694534ms)
+✔ B03 mesmo pedido_id com outro conteúdo, projeto ou solicitante: 409 e nada criado (260.857581ms)
+✔ B03b o mesmo pedido_id reenviado DEPOIS de 10 minutos (aba esquecida aberta) ainda devolve o mesmo protocolo (129.507358ms)
+✔ B04 outro pedido_id com o mesmo texto do mesmo solicitante em menos de 10 min: devolve o existente (provável duplicata) (144.75117ms)
+✔ B05 concorrência: 12 envios simultâneos do mesmo pedido_id = 1 demanda, 1 protocolo (4991.568241ms)
+✔ B06 recusas: campos a mais, pedido_id, solicitante, projeto inexistente/arquivado, texto curto (318.314021ms)
+✔ B07 só o solicitante lê e escreve no pedido; mensagem idempotente pelo idem (391.856056ms)
+✔ B08 ciclo pelo MCP de hoje: resposta da Joana, tarefa PTS, ordem, andamento, impedimento, entrega — sem duplicar (972.30325ms)
+✔ B09 correção: o solicitante pede (só depois da entrega) e o parecer reprovado do D3 também vira correção (678.162023ms)
+✔ B10 nota de outro emissor imitando parecer do D3 NÃO vira correção (289.489332ms)
+✔ B11 caixa da Joana: só o que é novo desde o cursor; resposta idempotente pelo idem (440.596425ms)
+✔ B12 Motor pago: bloqueado por padrão; só o Renato autoriza, com passkey sobre protocolo + projeto + texto + usos + validade + hora (796.760443ms)
+✔ B13 cadeia SHA-256 confere; registro só de inserção; adulteração é detectada (272.917846ms)
+✔ B14 navegador (anon/authenticated) não lê as tabelas nem chama a função; service_role chama (186.602047ms)
+✔ B15 membros do projeto (contrato projeto, pessoa, papel): papel conferido por ação; colunas fora do contrato = 503 controlado (394.182721ms)
+✔ B16 a proposta não altera nada existente e a volta remove só o que criou (451.188496ms)
+✔ K01 [A-1 · L01] tarefa de OUTRO projeto com a demanda da Ana: NÃO liga; a Ana não vê nada do Bruno; a Joana vê o aviso (722.499184ms)
+✔ K02 [A-5 · L02] membro removido do projeto NÃO lê nem escreve mais no pedido antigo (356.491052ms)
+✔ K03 [A-6 · L03] projeto_membros com colunas fora do contrato: recusa CONTROLADA (503 com motivo), sem exceção (125.49122ms)
+✔ K04 [A-4 · L04] pedido_id que caiu em 'provável duplicata' vira APELIDO: reenviado depois de 11 min, devolve o MESMO protocolo (203.500918ms)
+✔ K05 [L05] 8 pedido_id DIFERENTES com o mesmo texto ao mesmo tempo = 1 demanda (continua) (2569.931266ms)
+✔ K06 [A-9 · L06] o mesmo texto com espaço interno diferente é a MESMA demanda (86.368276ms)
+✔ K07 [A-9 · L07] mensagem legítima repetida em < 2 min: aviso explícito + 'repetir' para mandar de propósito (188.260677ms)
+✔ K08 [A-2 · L08] a autorização do Motor vale só para o projeto e o texto assinados, com usos contados, prazo e rastro (597.928381ms)
+✔ K09 [A-3 · L09] sem protocolo, 'autorizacao_motor: explicita' NÃO libera mais nada (caminho removido) (0.493827ms)
+✔ K10 [A-2/A-16 · L10] autorizar_motor exige hora da passkey ≤ 10 min, texto e corpo completos; recusas não incham a cadeia (311.565792ms)
+✔ K11 [A-8 · L11] rede caiu no pedido A e a pessoa digita o B: o A fica na fila e é reenviado (1.634581ms)
+✔ K12 [A-7 · L12] mesmos fatos = mesma situação, consultando no meio ou não (826.002585ms)
+✔ K13 [L13] protocolo determinístico e cadeia íntegra depois de todas as contraprovas (158.139401ms)
+✔ K14 [L14] nenhuma resposta devolve uuid do solicitante, texto_sha256, fonte, hash, anterior, dados brutos ou caminho de arquivo (245.219508ms)
+✔ K15 [A-10 · L15] desde inválido = 422 controlado em conversa e caixa (qualquer chamador) (168.725326ms)
+✔ E00 cadastro de revisor visual só com a passkey (corpo ESTUDIO-CADASTRO/1 revisor); a Ana (dono) vira revisora; o Bruno (desenvolvimento) também, para o teste de papel (288.921119ms)
+✔ E01 C-2 POST: lista fechada (por = 422), quem decide vem do login, recibo ECDSA conferido com a chave pública da rota; publicacao_autorizada falso (768.628431ms)
+✔ E02 só decide quem tem acesso dono/coordenacao E é revisor visual: Bruno (revisor, desenvolvimento) 403; Carla (não revisora) 403; sem login 401 (373.33197ms)
+✔ E03 idem repetido com o MESMO corpo = 200 e o MESMO recibo; com outro corpo = 409; corrida de duas decisões = cadeia sem buraco (1333.160172ms)
+✔ E04 pedido de correção exige nota e versão entregue; aceite exige versão entregue (rota E banco) (257.13669ms)
+✔ E05 só de inserção: update, delete e truncate barrados; adulteração por fora (réplica) quebra a cadeia no banco E na rota (749.959218ms)
+✔ E06 revisor gravado por fora (sem passkey válida) não decide e suspende o acesso da pessoa (rota) (613.985857ms)
+✔ E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto = 2 pedidos; mesma demanda (outro aparelho, outra chave) = o mesmo; outra pessoa = 409 (892.250264ms)
+✔ E08 guarda do Maestro: sem aprovação 428 (nenhuma tarefa criada); outro conteúdo 409; aprovado = encaminha; tarefa que só cita o protocolo NÃO se liga (1863.925448ms)
+✔ E09 rodada 2: correção pedida do MESMO conteúdo deixa o Maestro encaminhar de novo; revogada = 409; aceite não conta para a guarda (1807.05624ms)
+✔ E10 o adaptador mostra as decisões ao solicitante e filtra a conversa pela demanda; nenhuma decisão autoriza publicação (3719.187961ms)
+✔ E11 o banco confere o evento de novo antes de gravar: quem, papel, hora, publicação, hash e canônico; nada forjado entra (700.295314ms)
+✔ N01 Motor: consumir_motor libera só o protocolo + projeto + texto autorizados, um uso por vez; retentativa (mesmo uso) não consome (668.132043ms)
+✔ N02 Motor: validade e revogação; só o Renato revoga; outra autorização do mesmo pedido não herda usos (482.620912ms)
+✔ N03 A-16: tentativas recusadas de autorizar o Motor gravam no máximo 1 evento por minuto (sem inchar a cadeia) (334.781734ms)
+✔ N04 A-1: vincular (estudio_encaminhar) só com tarefa do MESMO projeto e da MESMA demanda; tarefa de um pedido não vai para outro (609.034052ms)
+✔ N05 item 7: anexos, imagem marcada (hash da original) e áudio (com transcrição) no pedido e nas mensagens; regras fechadas (803.668068ms)
+✔ N06 A-14: trabalho do D8 (AGD-AAAAMMDD-NNNN) ligado ao protocolo — um para um, sem confundir os prefixos (446.169331ms)
+✔ N07 A-16: a caixa da Joana sincroniza só pedidos com novidade desde a última marca (354.673226ms)
+✔ N08 A-7: linha do tempo pela hora de ORIGEM; a situação segue o fluxo (entrega) mesmo com conversa depois (495.894926ms)
+✔ N09 A-5/A-6: quem deixa o projeto perde leitura e escrita nos pedidos antigos; papel 'leitura' lê mas não escreve (565.475931ms)
+✔ N10 A-9: 'repetir' deixa passar a mensagem igual de propósito; texto com espaços diferentes conta como o mesmo pedido (428.795733ms)
+✔ Q01 [N-2 · sonda D3] UPDATE não reabre autorização gasta: o banco recusa; e mesmo o DONO desligando a proteção, a guarda conta pelo corpo assinado (539.856894ms)
+✔ Q02 [N-2] validade e usos lidos do corpo ASSINADO: vencido, hora no futuro, usos esgotados e corpo fora do formato são recusados (6.052651ms)
+✔ Q03 [N-2] a autorização gravada tem de bater com o corpo assinado; só usos +1 e revogar uma vez (405.028366ms)
+✔ Q04 [G-5 · D5] o mesmo `uso` reapresentado (resposta perdida, segundo toque) NÃO dispara outro trabalho pago: 409, sem gastar (376.794575ms)
+✔ Q05 [N-1] 'continuar' só para pedido do Motor ligado a um uso consumido, com estado salvo, passkey e validade assinada; máx. 12 (1584.891106ms)
+✔ Q06 [V-1 · sondas D3 V-a/V-b/V-c] 'aprovado' só com vínculo: revisor certo, a própria ordem, o commit da ÚLTIMA entrega e depois dela (2970.54109ms)
+✔ Q07 [B-1] cadastro e ciência só com a passkey: texto 'renato.couto' não basta; reapresentação = 409; hora fora = 422 (836.715916ms)
+✔ Q08 [B-1] a rota confere o ECDSA de TODAS as linhas de cadastro da pessoa com a chave fixada; linha forjada suspende o acesso (455.558495ms)
+✔ Q09 [G-3 · sonda D5 J-06] a mensagem do D6 no formato entregue à SOL vira imagem + áudio; ilegível = 422, nunca descarte em silêncio (2.67164ms)
+✔ Q10 [G-10 + INT-1 v5] hash do D6 = SHA-256 dos BYTES, conferido no aparelho; o do texto do data URL não vale mais; campos internos não vão ao servidor (4.142393ms)
+✔ Q11 [AUTORIZA-IA/1] reconhecida e RECUSADA no Motor até ser habilitada; quando vier, é exigência A MAIS (dimensões prontas) (2.344516ms)
+✔ Q12 [B-1 · tela de assinatura] corpos da tela = corpos do banco, da guarda e da rota; a linha SQL assinada é aceita; pinos = custódia (299.210454ms)
+✔ R00 contrato e acesso: só o login próprio da Joana usa a caixa do recebimento (CV-2); o contrato do canal continua estudio_joana/4 (4946.102484ms)
+✔ R01 [item 4] gravações concorrentes: a trava da cadeia de eventos põe os dois em ordem; a caixa e o recebimento entregam os dois (2950.540576ms)
+✔ R02 [itens 1 e 4] reserva e reentrega: o mesmo item não vai a dois recebedores; vencida a reserva (queda), volta como reentrega (640.110229ms)
+✔ R03 [item 1] reentrega não gera resposta duplicada: 2ª resposta (outro texto, outro idem) devolve a 1ª; duas ao mesmo tempo = uma (1309.031717ms)
+✔ R04 [itens 2 e 3] contexto e situação: o item traz o pedido e as falas anteriores; comentar_demanda da Joana responde as pendentes; nova mensagem reabre (983.077943ms)
+✔ R05 [itens 1, 4 e 6] o recebedor do pacote: rede instável é repetida; resposta perdida na volta não duplica; queda na caixa não marca nada; tempos (1443.338358ms)
+✔ R06 [item 6] tempos medidos pela hora do servidor: chegada às 09:00, entrega às 09:02, resposta às 09:05 = 120 s e 300 s (426.146456ms)
+✔ R07 [item 5] uma tarefa por pedido: reserva do encaminhamento; duas tentativas ao mesmo tempo pelo MCP = uma tarefa; aviso tratado com a tarefa (1604.341805ms)
+NOTICE:  database "rec_evo_d4v16sem" does not exist, skipping
+psql:<stdin>:175: NOTICE:  trigger "eventos_imutaveis" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:181: NOTICE:  trigger "usos_motor_imutaveis" for relation "estudio_joana.usos_motor" does not exist, skipping
+psql:<stdin>:183: NOTICE:  trigger "vinculos_motor_imutaveis" for relation "estudio_joana.vinculos_motor" does not exist, skipping
+psql:<stdin>:185: NOTICE:  trigger "cadastro_assinaturas_imutaveis" for relation "estudio_joana.cadastro_assinaturas" does not exist, skipping
+psql:<stdin>:187: NOTICE:  trigger "continuacoes_motor_imutaveis" for relation "estudio_joana.continuacoes_motor" does not exist, skipping
+psql:<stdin>:208: NOTICE:  trigger "autorizacoes_motor_protegidas" for relation "estudio_joana.autorizacoes_motor" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:300: NOTICE:  trigger "aprovacoes_visuais_imutaveis" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:302: NOTICE:  trigger "aprovacoes_visuais_sem_truncate" for relation "estudio_joana.aprovacoes_visuais" does not exist, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+psql:<stdin>:540: NOTICE:  trigger "eventos_recebimento" for relation "estudio_joana.eventos" does not exist, skipping
+psql:<stdin>:555: NOTICE:  trigger "recebimento_protegido" for relation "estudio_joana.recebimento" does not exist, skipping
+psql:<stdin>:59: NOTICE:  schema "estudio_joana" already exists, skipping
+psql:<stdin>:75: NOTICE:  relation "pedidos" already exists, skipping
+psql:<stdin>:76: NOTICE:  column "demanda_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:77: NOTICE:  column "revisao_visual" of relation "pedidos" already exists, skipping
+psql:<stdin>:78: NOTICE:  relation "pedidos_demanda_visual" already exists, skipping
+psql:<stdin>:79: NOTICE:  relation "pedidos_dup" already exists, skipping
+psql:<stdin>:85: NOTICE:  relation "pedido_apelidos" already exists, skipping
+psql:<stdin>:100: NOTICE:  relation "eventos" already exists, skipping
+psql:<stdin>:101: NOTICE:  relation "eventos_protocolo" already exists, skipping
+psql:<stdin>:115: NOTICE:  relation "encaminhamentos" already exists, skipping
+psql:<stdin>:116: NOTICE:  column "aprovacao" of relation "encaminhamentos" already exists, skipping
+psql:<stdin>:131: NOTICE:  relation "anexos" already exists, skipping
+psql:<stdin>:146: NOTICE:  relation "autorizacoes_motor" already exists, skipping
+psql:<stdin>:150: NOTICE:  relation "usos_motor" already exists, skipping
+psql:<stdin>:155: NOTICE:  relation "vinculos_motor" already exists, skipping
+psql:<stdin>:160: NOTICE:  relation "continuacoes_motor" already exists, skipping
+psql:<stdin>:172: NOTICE:  relation "acessos" already exists, skipping
+psql:<stdin>:184: NOTICE:  relation "ciencias" already exists, skipping
+psql:<stdin>:187: NOTICE:  relation "cadastro_assinaturas" already exists, skipping
+psql:<stdin>:199: NOTICE:  relation "revisores_visuais" already exists, skipping
+psql:<stdin>:228: NOTICE:  relation "aprovacoes_visuais" already exists, skipping
+psql:<stdin>:248: NOTICE:  relation "recebimento" already exists, skipping
+psql:<stdin>:249: NOTICE:  relation "recebimento_pendentes" already exists, skipping
+psql:<stdin>:250: NOTICE:  relation "recebimento_protocolo" already exists, skipping
+psql:<stdin>:255: NOTICE:  relation "reservas_encaminhamento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmado_em" of relation "recebimento" already exists, skipping
+psql:<stdin>:259: NOTICE:  column "confirmacao" of relation "recebimento" already exists, skipping
+psql:<stdin>:262: NOTICE:  relation "marcas" already exists, skipping
+psql:<stdin>:506: NOTICE:  function estudio_joana._cadeia_aprovacoes() does not exist, skipping
+✔ R08 MCP: ferramentas do recebimento com o login da sessão; responder com responde_a usa o idem da mensagem; aviso tratado uma vez (1040.069725ms)
+✔ R09 carga sobre a v4 implantada: mensagem já respondida = respondida; sem resposta = pendente; aviso antigo = tratado; nada da v4 muda (1145.981494ms)
+✔ R10 [itens 1, 4 e 5] bordas: dois recebedores ao mesmo tempo não pegam o mesmo item; respondida não é tratada e tratada não é respondida; a reserva é só de quem a fez (3736.8259ms)
+✔ R11 [v5.3] confirmação técnica manual separada da resposta: uma por mensagem, não muda a situação, aviso = 422, respondida = dispensada; o recebedor confirma antes de decidir (2224.970505ms)
+✔ T01 [I-3/M-3 · S20-3] sem cadastro individual NINGUÉM entra; só o Renato cadastra, por pessoa e projeto; revogar fecha na hora (1013.276908ms)
+✔ T02 [M-1 · S20-1] entrega só da ordem EXECUTAR com a linha ENTREGA:; auditoria = em_revisao; PARECER: CORRIGIR = correção; APROVADO = aprovado (1813.456947ms)
+✔ T03 [M-2 · S20-2] o solicitante vê texto PADRONIZADO nos fatos do Maestro; URL, token e caminho ficam só com a Joana (696.645549ms)
+✔ T04 [B-1 · S20-4] anexo por DONO: citar o SHA-256 e o tamanho do arquivo de outra pessoa não alcança o arquivo dela (747.461563ms)
+✔ T05 [M-4 · S20-5] service_role não fabrica autorização: sem assinatura = 403 no banco; assinatura falsa = a guarda recusa e NÃO consome (693.44561ms)
+✔ T06 [B-2] a 1ª etapa da guarda NÃO consome: recusa por chave ausente ou 409 depois dela deixa o uso intacto (413.250806ms)
+✔ T07 [B-3] conteúdo de anexo só vai à Joana com a ciência do Renato registrada para o projeto; metadados continuam na conversa (559.329135ms)
+✔ T08 contrato estudio_joana/4 (a guarda recusa SQL antigo) e pode_motor com texto devolve só autorizações daquele projeto e texto (333.69798ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73192.792364
+exit 0

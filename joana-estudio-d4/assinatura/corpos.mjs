@@ -21,6 +21,11 @@ export function corpoCiencia({ projeto, em = agora() }) {
   if (!RE_PROJ.test(projeto)) erro("projeto inválido"); if (!RE_EM.test(em)) erro("hora inválida");
   return `${CADASTRO} ciencia ${projeto} anexos_para_joana ${em}`;
 }
+/** v5 · C-2: quem decide nas demandas visuais do projeto (aprova, pede correção, aceita, revoga) */
+export function corpoRevisor({ projeto, pessoa, em = agora() }) {
+  if (!RE_PROJ.test(projeto)) erro("projeto inválido"); if (!RE_UUID.test(pessoa)) erro("pessoa: uuid do login"); if (!RE_EM.test(em)) erro("hora inválida");
+  return `${CADASTRO} revisor ${projeto} ${pessoa} ${em}`;
+}
 /** autorização do Motor Claude para UM pedido e UM texto exato, 1–3 usos, 1–24 h (o Claude continua opção autorizada, nunca automática) */
 export async function corpoMotor({ protocolo, projeto, texto, usos = 1, horas = 1, em = agora() }) {
   if (!RE_PROT.test(protocolo)) erro("protocolo DEM-… inválido"); if (!RE_PROJ.test(projeto)) erro("projeto inválido");
@@ -38,6 +43,7 @@ export const deAssercao = (cred) => ({ credencial: b64u(cred.rawId), autenticado
 export function parametros(tipo, dados, corpo, assinatura) {
   const em = corpo.split(" ").pop();
   if (tipo === "acesso") return { op: "autorizar_acesso", p: { humano: "renato.couto", projeto: dados.projeto, pessoa: dados.pessoa, papel: dados.papel, em, corpo, assinatura } };
+  if (tipo === "revisor") return { op: "incluir_revisor", p: { humano: "renato.couto", projeto: dados.projeto, pessoa: dados.pessoa, em, corpo, assinatura } };
   if (tipo === "ciencia") return { op: "registrar_ciencia", p: { humano: "renato.couto", projeto: dados.projeto, em, corpo, assinatura } };
   if (tipo === "motor") return { op: "autorizar_motor", p: { humano: "renato.couto", protocolo: dados.protocolo, texto: String(dados.texto).trim(), usos: dados.usos, horas: dados.horas, em, corpo, assinatura } };
   erro("tipo desconhecido");

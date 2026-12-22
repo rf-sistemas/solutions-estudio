@@ -1,0 +1,101 @@
+# Sondas do D3 (solutions-tests 0281c11, homologacao/od016/canal-joana-d4-49e7e84-20261220/sondas/d20.test.mjs, sem alteração) sobre a v3
+# banco d4v16sem (v16 5e13325 SEM o gatilho, como o D3 rodou) + proposta v3 + cadastro fictício. Achado corrigido = sonda FALHA; S20-6 é controle e deve passar.
+# fase D3 recebida: {"codigo":"ORD-20261220-B8TAJFS4","status":201}
+# fase D3 conclusao: {"codigo":"ORD-20261220-B8TAJFS4","status":201}
+{"apos_entrega_D1":"entregue","apos_D3_receber":"em_revisao","apos_parecer_CORRIGIR":"correcao_solicitada","ultimo_evento":{"tipo":"entrega","por":"equipe","texto":"Entrega registrada (versão aaaaaaa). Confira e, se precisar,"}}
+{"solicitante_ve":"A equipe registrou um impedimento. A Joana vai avaliar e falar com você."}
+{"teste":201,"demo_cliente":403}
+{"bruno_recebe":200,"caminho":"teste/00000000-0000-4000-a000-00000000b002/6eefcaea4dd857c7558c67c436265d2da0bd5138763d7c2b2aa3ef4f7f55b51b"}
+{"autorizar":403,"consumir":false}
+✖ S20-1 integridade: conclusão da ordem de AUDITORIA do D3 (PARECER: CORRIGIR) aparece ao solicitante como ENTREGA e a situação vira 'entregue' (429.81682ms)
+✖ S20-2 privacidade: texto cru da fase (conclusão/impedimento) do agente vai ao solicitante sem filtro (201.843137ms)
+✖ S20-3 isolamento: sem public.projeto_membros, qualquer login cria pedido em qualquer projeto ativo (inclusive 'demo-cliente') (83.756582ms)
+✖ S20-4 anexo por conteúdo: outra pessoa que cite o SHA-256 e o tamanho de um anexo do mesmo projeto passa a recebê-lo pelo próprio pedido (115.582195ms)
+✖ S20-5 Motor: autorizar_motor confia em passkey_conferida:true do chamador — qualquer código com service_role cria autorização; não há conferência de passkey no banco (111.663685ms)
+✔ S20-6 Motor: sem autorização a guarda nega e não consome; uso repetido não consome de novo (controle) (79.391263ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1093.481116
+
+✖ failing tests:
+
+test at d20.test.mjs:8:1
+✖ S20-1 integridade: conclusão da ordem de AUDITORIA do D3 (PARECER: CORRIGIR) aparece ao solicitante como ENTREGA e a situação vira 'entregue' (429.81682ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'correcao_solicitada'
+  - 'entregue'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'correcao_solicitada',
+    expected: 'entregue',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d20.test.mjs:26:1
+✖ S20-2 privacidade: texto cru da fase (conclusão/impedimento) do agente vai ao solicitante sem filtro (201.843137ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'A equipe registrou um impedimento. A Joana vai avaliar e falar com você.'
+  - 'impedido: https://lxotkjkthjviuectamtl.supabase.co/functions/v1/x?token=sk-ant-api03-FICTICIO /home/user/.env rtn_FICTICIO'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'A equipe registrou um impedimento. A Joana vai avaliar e falar com você.',
+    expected: 'impedido: https://lxotkjkthjviuectamtl.supabase.co/functions/v1/x?token=sk-ant-api03-FICTICIO /home/user/.env rtn_FICTICIO',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d20.test.mjs:36:1
+✖ S20-3 isolamento: sem public.projeto_membros, qualquer login cria pedido em qualquer projeto ativo (inclusive 'demo-cliente') (83.756582ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d20.test.mjs:44:1
+✖ S20-4 anexo por conteúdo: outra pessoa que cite o SHA-256 e o tamanho de um anexo do mesmo projeto passa a recebê-lo pelo próprio pedido (115.582195ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'teste/00000000-0000-4000-a000-00000000b002/6eefcaea4dd857c7558c67c436265d2da0bd5138763d7c2b2aa3ef4f7f55b51b'
+  - 'teste/6eefcaea4dd857c7558c67c436265d2da0bd5138763d7c2b2aa3ef4f7f55b51b'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'teste/00000000-0000-4000-a000-00000000b002/6eefcaea4dd857c7558c67c436265d2da0bd5138763d7c2b2aa3ef4f7f55b51b',
+    expected: 'teste/6eefcaea4dd857c7558c67c436265d2da0bd5138763d7c2b2aa3ef4f7f55b51b',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at d20.test.mjs:53:1
+✖ S20-5 Motor: autorizar_motor confia em passkey_conferida:true do chamador — qualquer código com service_role cria autorização; não há conferência de passkey no banco (111.663685ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 201
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

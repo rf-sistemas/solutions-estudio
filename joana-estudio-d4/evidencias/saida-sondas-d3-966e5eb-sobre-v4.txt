@@ -1,0 +1,156 @@
+# D3 966e5eb · sondas d20b.test.mjs (git show 966e5eb:homologacao/od016/canal-joana-d4-be0b5be-20261220/sondas/d20b.test.mjs), sem alteração,
+# rodadas sobre a v4 do D4 (Postgres descartável). Convenção do D3: o teste PASSA quando o achado se CONFIRMA → agora as 4 devem FALHAR.
+== banco d4
+✖ N-2 Motor: quem tem service_role REAPROVEITA uma autorização assinada já gasta e vencida (zera usos e estende a validade); a guarda aceita de novo (209.300244ms)
+✖ V-a Integridade: 'auditar' endereçada ao PRÓPRIO executor (dev1-claude) com PARECER: APROVADO vira 'aprovado' ao solicitante (269.071614ms)
+✖ V-b Integridade: PARECER: APROVADO de um commit DIFERENTE do entregue, e citando OUTRA ordem, vira 'aprovado' (253.523946ms)
+✖ V-c Integridade: 'aprovado' chega ao solicitante ANTES de qualquer entrega (sem ENTREGA: nenhuma) (218.72506ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1037.981624
+
+✖ failing tests:
+
+test at ../../../..sondas-d3/d20b.test.mjs:14:1
+✖ N-2 Motor: quem tem service_role REAPROVEITA uma autorização assinada já gasta e vencida (zera usos e estende a validade); a guarda aceita de novo (209.300244ms)
+  Error: Command failed: psql -X -h /tmp/d4lab -p 55641 -U postgres -d d4 -At -q -v ON_ERROR_STOP=1 -f -
+  psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)
+  CONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE
+  
+    status: 3,
+    signal: null,
+    output: [ null, '', 'psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)\nCONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE\n' ],
+    pid: 27330,
+    stdout: '',
+    stderr: 'psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)\nCONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE\n'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:31:1
+✖ V-a Integridade: 'auditar' endereçada ao PRÓPRIO executor (dev1-claude) com PARECER: APROVADO vira 'aprovado' ao solicitante (269.071614ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:40:1
+✖ V-b Integridade: PARECER: APROVADO de um commit DIFERENTE do entregue, e citando OUTRA ordem, vira 'aprovado' (253.523946ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:51:1
+✖ V-c Integridade: 'aprovado' chega ao solicitante ANTES de qualquer entrega (sem ENTREGA: nenhuma) (218.72506ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+== banco d4v16
+✖ N-2 Motor: quem tem service_role REAPROVEITA uma autorização assinada já gasta e vencida (zera usos e estende a validade); a guarda aceita de novo (244.139615ms)
+✖ V-a Integridade: 'auditar' endereçada ao PRÓPRIO executor (dev1-claude) com PARECER: APROVADO vira 'aprovado' ao solicitante (285.045508ms)
+✖ V-b Integridade: PARECER: APROVADO de um commit DIFERENTE do entregue, e citando OUTRA ordem, vira 'aprovado' (267.266426ms)
+✖ V-c Integridade: 'aprovado' chega ao solicitante ANTES de qualquer entrega (sem ENTREGA: nenhuma) (199.302422ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1090.071161
+
+✖ failing tests:
+
+test at ../../../..sondas-d3/d20b.test.mjs:14:1
+✖ N-2 Motor: quem tem service_role REAPROVEITA uma autorização assinada já gasta e vencida (zera usos e estende a validade); a guarda aceita de novo (244.139615ms)
+  Error: Command failed: psql -X -h /tmp/d4lab -p 55641 -U postgres -d d4v16 -At -q -v ON_ERROR_STOP=1 -f -
+  psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)
+  CONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE
+  
+    status: 3,
+    signal: null,
+    output: [ null, '', 'psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)\nCONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE\n' ],
+    pid: 27587,
+    stdout: '',
+    stderr: 'psql:<stdin>:2: ERROR:  autorização do Motor não pode ser alterada depois de gravada (N-2)\nCONTEXT:  PL/pgSQL function estudio_joana._autorizacao_protegida() line 15 at RAISE\n'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:31:1
+✖ V-a Integridade: 'auditar' endereçada ao PRÓPRIO executor (dev1-claude) com PARECER: APROVADO vira 'aprovado' ao solicitante (285.045508ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:40:1
+✖ V-b Integridade: PARECER: APROVADO de um commit DIFERENTE do entregue, e citando OUTRA ordem, vira 'aprovado' (267.266426ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../..sondas-d3/d20b.test.mjs:51:1
+✖ V-c Integridade: 'aprovado' chega ao solicitante ANTES de qualquer entrega (sem ENTREGA: nenhuma) (199.302422ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'em_revisao'
+  - 'aprovado'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'em_revisao',
+    expected: 'aprovado',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

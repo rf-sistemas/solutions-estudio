@@ -1,6 +1,7 @@
 // D4 · Demanda nº 20 · segurança final (v4) — tela de ASSINATURA do Renato para o Estúdio (proposta; NÃO publicada).
-// Assina, com a passkey do Renato, só três coisas: cadastro individual (ESTUDIO-CADASTRO/1 acesso), ciência de anexos
-// (ESTUDIO-CADASTRO/1 ciencia) e autorização do Motor Claude para UM pedido e UM texto (ESTUDIO-MOTOR-AUTORIZA/2, 1–3 usos, 1–24 h).
+// Assina, com a passkey do Renato, só quatro coisas: cadastro individual (ESTUDIO-CADASTRO/1 acesso), revisor visual do C-2 (v5,
+// ESTUDIO-CADASTRO/1 revisor), ciência de anexos (ESTUDIO-CADASTRO/1 ciencia) e autorização do Motor Claude para UM pedido e UM texto
+// (ESTUDIO-MOTOR-AUTORIZA/2, 1–3 usos, 1–24 h).
 //  - o corpo é montado SÓ dos campos do formulário pela mesma biblioteca que os testes usam (corpos.mjs);
 //  - o núcleo de conferência (custodia/ordens-core.mjs) e a passkey fixada (custodia/renato-passkey.json) são conferidos pelo SHA-256
 //    ANTES de qualquer uso, como na tela da chave do D3; depois do toque, a assinatura é conferida aqui com a chave fixada;
@@ -30,13 +31,15 @@ function dados() {
   const tipo = $("tipo").value, v = (id) => $(id).value.trim();
   if (tipo === "acesso") return { tipo, d: { projeto: v("projeto"), pessoa: v("pessoa").toLowerCase(), papel: v("papel") } };
   if (tipo === "ciencia") return { tipo, d: { projeto: v("projeto") } };
+  if (tipo === "revisor") return { tipo, d: { projeto: v("projeto"), pessoa: v("pessoa").toLowerCase() } };
   return { tipo, d: { protocolo: v("protocolo"), projeto: v("projeto"), texto: $("texto").value, usos: Number(v("usos")), horas: Number(v("horas")) } };
 }
 async function montar() {
   $("erro").textContent = ""; $("saida").value = ""; $("assinar").disabled = true; pronto = null;
   try {
     const { tipo, d } = dados(), em = P.agora(Math.floor(Date.now() / 1000) * 1000);
-    const corpo = tipo === "acesso" ? P.corpoAcesso({ ...d, em }) : tipo === "ciencia" ? P.corpoCiencia({ ...d, em }) : await P.corpoMotor({ ...d, em });
+    const corpo = tipo === "acesso" ? P.corpoAcesso({ ...d, em }) : tipo === "ciencia" ? P.corpoCiencia({ ...d, em })
+      : tipo === "revisor" ? P.corpoRevisor({ ...d, em }) : await P.corpoMotor({ ...d, em });
     pronto = { tipo, d, corpo };
     $("corpo").textContent = corpo + (tipo === "motor" ? `\n\nTexto que irá ao Motor Claude (exato):\n${String(d.texto).trim()}` : "");
     $("assinar").disabled = false;

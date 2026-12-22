@@ -1,0 +1,2 @@
+# D4 · v5.5 — tsc --noEmit --strict (rota, aprovacoes, conferir-cadastro, mcp, guarda, wrapper)
+exit 0
