@@ -49,7 +49,7 @@ Passos:
 
 ## Opção B: computador do Renato, na mesma Wi-Fi do Galaxy
 
-Requisitos do computador: Linux ou macOS (ou WSL) com Node 20+, git e Postgres 16 (`PGBIN` aponta para os binários). O Playwright é instalado por `preparar-codespace.sh` ou com `PLAYWRIGHT=`.
+Requisitos do computador: Linux ou macOS (ou WSL) com Node 22.18+, git e Postgres 16 (`PGBIN` aponta para os binários). O Playwright é instalado por `preparar-codespace.sh` ou com `PLAYWRIGHT=`.
 
 Passos:
 
