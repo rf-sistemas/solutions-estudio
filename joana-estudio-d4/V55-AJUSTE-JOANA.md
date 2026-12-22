@@ -58,11 +58,37 @@ Conferido contra:
 - **Achado (corrigido):** uma resposta dava como respondidas TODAS as mensagens anteriores a ela na cadeia. A mensagem que chegava
   **enquanto** a resposta anterior era escrita (Joana integral em streaming, ou comentário importado depois) ficava "respondida" sem
   resposta e se perdia. Agora:
-  - com `responde_a` (MCP, recebedor, Joana integral): a resposta cobre o fio **até aquela mensagem**;
+  - com `responde_a` (MCP, recebedor, Joana integral): a resposta encerra **só aquela mensagem** (complemento C-3c, abaixo; na
+    primeira entrega `375f6f1` cobria o fio até ela);
   - sem `responde_a` (comentário importado, porta antiga): só o que chegou até a hora de **origem** da resposta.
 - **Duas respostas à mesma mensagem:** com `responde_a` a 2ª devolve a 1ª (`ja_respondida`, nada gravado); sem `responde_a` e sem nenhuma
   mensagem pendente no pedido = **409** (nada gravado). Mensagem por iniciativa da Joana, de propósito: `avulsa = true` (também no MCP).
 - Para o D1: `estudio_joana.mensagem_respondida(protocolo, seq)` responde por mensagem, pela linha do recebimento.
+
+## Complemento C-3c (22/12) · resposta vinculada encerra só a mensagem correspondente
+
+Ramo `claude/d4-v55-c3c`, base `375f6f1` (que fica intocada como a entrega da v5.5).
+
+- **O que estava errado em `375f6f1`:** com `responde_a`, a condição `evento <= responde_a` também encerrava as mensagens ANTERIORES.
+  Respondida a 2ª antes da 1ª (fora de ordem, ou a 1ª caiu no meio), a 1ª ficava "respondida" sem resposta e saía da recuperação.
+- **Correção (uma linha, no gatilho `_recebimento_evento`):** `evento = responde_a`. Uma resposta vinculada encerra exclusivamente a
+  mensagem dela. Sem `responde_a` (comentário importado, porta antiga) a regra não mudou: o que chegou até a hora de origem da resposta.
+  É a proposta C-3c do próprio D1 (`v13/propostas-d4/C3c-d4-resposta-so-da-mensagem.sql`), com o mesmo efeito.
+- Os demais ajustes aprovados da v5.5 ficam como estão (itens 1 a 5, 409 sem pendente, `avulsa`, `mensagem_respondida`, anexos por mensagem).
+
+**Validação com a v1.5 do D1 (`2220afa`, Joana integral):**
+- Suíte do próprio D1 (`v15/testes/v15.test.mjs` + `cenarios-v15.test.mjs`), no banco que o `v15/bin/banco-d455.sh` dele monta sobre este
+  SQL, alvos `v55` e `v55ordem`. Como está no D1, 21/23: as duas falhas (fora de ordem e recuperação) são asserções que o D1 escreveu
+  para o comportamento ANTIGO do v5.5 (`PORMSG` só no alvo v4). Com a expectativa por mensagem (`PORMSG = true`, a mesma que o D1 já usa no
+  v4; cópia local, nada alterado no D1): cenários 14/14 nos dois alvos, e o `v15.test.mjs` 9/9.
+- Testes do D4 com o núcleo REAL da v1.5 (`v15/funcao/nucleo.mjs` por `git show`), em `testes/v55.test.mjs`:
+  A09 fora de ordem, A10 três consecutivas (ordem 2, 3, 1), A11 simultâneas (processos paralelos, a 1ª chamada duas vezes, outra
+  pessoa junto), A12 recuperação (trava vencida, só a 1ª volta, sem duplicar), A13 reenvio do mesmo anexo (vínculo por mensagem, a
+  recuperada volta com o anexo dela).
+- Contraprova: os mesmos testes no SQL de `375f6f1` falham em A09, A10, A12 e A13 (A11 passa nos dois: com as três respondidas ao mesmo
+  tempo, o resultado final não muda; o que ele prova é a ausência de duplicidade).
+- Limite: o banco de laboratório do D1 precisa de `v11/apoio-implantado.sql` e `implantado-*.sql`, que só existem no repositório de
+  testes (`solutions-tests` `9861c06`, `homologacao/joana-integral/v11`); foram lidos de lá, sem alteração.
 
 ## Achados para outros (nada alterado)
 
@@ -84,6 +110,11 @@ Conferido contra:
   `_joana_integral_atende` e `mensagem_respondida`; tabelas e colunas ficam.
 
 ## Evidências
+
+Complemento C-3c: `evidencias/saida-testes-c3c.txt` (bateria 175 + 86 + 86), `saida-d1-v15-c3c.txt` (suíte do D1), `saida-tsc-c3c.txt`,
+`saida-mutacoes-c3c.txt` (S186 reapontado; S197–S200 novos: voltar a `<=`, `true`, `false` ou `>=`).
+
+Entrega v5.5 (`375f6f1`):
 
 - `testes/v55.test.mjs` A01–A08 (um teste por item, com os originais do D1 e do D7 lidos por `git show`).
 - Bateria completa: 170 (d4) + 86 (d4v16) + 86 (d4v16sem), nenhuma falha (`evidencias/saida-testes-v55.txt`).

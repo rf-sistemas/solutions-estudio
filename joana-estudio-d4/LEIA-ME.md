@@ -4,6 +4,8 @@
 automático na conversa); texto da Joana sem protocolo, registro nem auditoria na tela (cadeia intacta); anexo vinculado a cada mensagem
 (recuperação com anexo); compatível com a Joana rápida/integral do D1 (ebefe36) e o PR 19 do D7 (ee266bf); nenhuma mensagem perdida ou
 respondida duas vezes. Ver `V55-AJUSTE-JOANA.md`.
+**Complemento C-3c (ramo `claude/d4-v55-c3c`):** resposta vinculada (`responde_a`) encerra só a mensagem correspondente; validado com a
+Joana integral v1.5 do D1 (2220afa): fora de ordem, três consecutivas, simultâneas, recuperação, mesmo anexo.
 
 **v5.4 (sessões manuais, tela e recuperação, ramo `claude/d4-v54-sessoes-recuperacao`; V-1b/FS-6 no ramo `claude/d4-v1b-fs6`):**
 contrato SESSAO-MANUAL/1 do D6 (6dff85a) reconhecido no canal com o leitor literal do D6; caixa de saída e cliente das rotas de sessões

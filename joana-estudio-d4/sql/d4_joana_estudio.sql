@@ -1,4 +1,4 @@
--- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.5 (etapa 8 + recebimento automático v0.2 do D1 + monitor + sessões manuais + recuperação + ajuste da conversa), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v5.5 + C-3c (etapa 8 + recebimento automático v0.2 do D1 + monitor + sessões manuais + recuperação + ajuste da conversa), NÃO APLICADA. Contratos: estudio_joana/4 (canal, Motor e
 -- cadastro: SEM mudança no Motor) e estudio_joana.aprovacoes/1 (C-2, sol.aprovacoes-visuais/1 do D6 39ef4ca).
 -- v5.2 (recebimento automático, estudio_joana.recebimento/1): caixa por mensagem (sem cursor), reserva do recebedor, reentrega depois de
 --   queda, resposta ligada à mensagem (responde_a: reentrega não duplica), situação recebida/respondida/pendente, tempos, reserva do
@@ -608,12 +608,12 @@ begin
     insert into estudio_joana.recebimento (evento, protocolo, tipo, exige_resposta, disponivel_em)
       values (new.seq, new.protocolo, new.tipo, estudio_joana._tipo_entrada(new.tipo) = 'resposta', new.em) on conflict (evento) do nothing;
   elsif new.tipo = 'resposta_joana' then
-    -- v5.5 · item 5: a resposta só cobre o que ela pode ter respondido. Com responde_a (MCP, recebedor ou Joana integral do D1): o fio
-    -- ATÉ aquela mensagem; a mensagem que chegou depois dela (enquanto a resposta era escrita) continua pendente — antes era dada como
-    -- respondida e se perdia. Sem responde_a (comentário importado, porta antiga): só o que chegou até a hora de ORIGEM da resposta.
+    -- v5.5 · item 5: a resposta só cobre o que ela pode ter respondido. Sem responde_a (comentário importado, porta antiga): só o que
+    -- chegou até a hora de ORIGEM da resposta. v5.5 · C-3c: com responde_a (MCP, recebedor ou Joana integral do D1), SÓ aquela mensagem —
+    -- nem as anteriores (antes: o fio até ela): fora de ordem, simultâneas e recuperação, cada mensagem recebe a sua resposta.
     update estudio_joana.recebimento set situacao = 'respondida', respondido_em = new.em, resposta = new.seq, reservado_por = null, reservado_ate = null
      where protocolo = new.protocolo and exige_resposta and situacao = 'pendente' and evento < new.seq
-       and case when new.dados ? 'responde_a' then evento <= (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end;
+       and case when new.dados ? 'responde_a' then evento = (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end;
   end if;
   return null;
 end $$;

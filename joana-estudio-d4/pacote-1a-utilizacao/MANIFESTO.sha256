@@ -6,8 +6,8 @@ a6bd47d8e29da7f830e08959944738a167601c13bcc1eec4f84fd02fd09c229a  joana-estudio-
 90164075264e4b77bf81d14726e6587f444487ceb664235f524726fee4c15b41  joana-estudio-d4/pacote-1a-utilizacao/06-conferir-encerramento.sql
 67929dfd431c0490dee3a7062281a3a9f9aafb201981311dba89bf8cd2ac23e7  joana-estudio-d4/pacote-1a-utilizacao/07-volta-completa.sql
 f3666cbe4dd6347889fd720680aeef11455135963bcb3ab9a9e8b834b49f436f  joana-estudio-d4/pacote-1a-utilizacao/wrapper-estudio-motor-hml.ts
-eaf3fd1b0b8d84368de2ea0292eca95934af6e7da8b39915374ed42882f38fda  joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
-777d6bfc8ca2bac5cf25bdd3e15cbf43e9105c35827bccc60817dfa3060c9da7  joana-estudio-d4/sql/d4_joana_estudio.sql
+2cf6e4e0f1f4c1bec17df0b8f3763c8302cd24ded55f8a3d7778f158f6d684cf  joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
+a914cebf615286803d2856edd440a1e3d359f8ec745ef4bc8defb8f091835c5a  joana-estudio-d4/sql/d4_joana_estudio.sql
 6a8770615693d089d497b45f4bb51f0743d59d5f1aa174d35e486855c34f594e  joana-estudio-d4/sql/d4_joana_estudio_volta.sql
 4ec8e699293b55741b9aa0ec62925a40cfcdc2b28147ad8857593bc5a3abcbf7  joana-estudio-d4/implantacao/estudio-motor/index.ts
 eab06e064181a102a9d8c06030f87cd4da876b6669ec97cdc59eafc401a289c4  joana-estudio-d4/implantacao/estudio-motor/guarda-sobre-59075ff.patch
@@ -32,4 +32,4 @@ b85899ec69aaf4155a0f2e92aed0a37e201ba7e3baddb0304bc68dfd54ea50c2  joana-estudio-
 a600aa1fd4748cb3b1d0d6f725fc28cbe2096ddc6f81ad5332c9336f1007777b  joana-estudio-d4/sessoes/sessoes-canal.mjs
 2d265b1eb803714d324aff6028ea49c90fe355b5e81c01121aacd8f3b90f9543  joana-estudio-d4/sessoes/sessoes-manuais.js
 4c6bce3fbf32c68867094b359e42da39d0774e4874a180b0152b53b9c0cbb4a6  joana-estudio-d4/V54-SESSOES-E-RECUPERACAO.md
-3ed3d6085762398ea1a7d7df73900e5abb6b74b09af995f18670a45a0214f84e  joana-estudio-d4/V55-AJUSTE-JOANA.md
+85741f7f23debb3e00c335bae6c0cfcb1a13fc630b34ed2ee99fa780dd78626b  joana-estudio-d4/V55-AJUSTE-JOANA.md

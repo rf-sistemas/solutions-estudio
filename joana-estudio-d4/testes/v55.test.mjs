@@ -10,9 +10,16 @@
 //        responde_a = 409; avulsa = de propósito); comentário importado depois da mensagem nova não a cobre
 //   A08  item 4: PR 19 do D7 (ee266bf): a regra de "resposta definitiva" e o estado da conversa do D5 (estudio-conversa.js 1.0.1, o
 //        arquivo REAL do PR, num vm) sobre a conversa projetada pelo canal; o filtro CJ-4 da tela não tem nada a esconder
+// Complemento C-3c (Joana, 22/12): resposta vinculada (responde_a) encerra SÓ a mensagem correspondente. Validado com o núcleo REAL da
+// Joana integral v1.5 do D1 (2220afa, protocolo/joana-integral/v15/funcao/nucleo.mjs, lido por git show):
+//   A09  respostas FORA DE ORDEM: a 2ª respondida antes da 1ª — a 1ª continua pendente, na caixa e para o D1, até a resposta dela
+//   A10  TRÊS mensagens consecutivas: respondidas na ordem 2, 3, 1 — cada resposta encerra só a sua; o caminho sem vínculo não mudou
+//   A11  mensagens SIMULTÂNEAS: três respostas da integral (e a 1ª chamada duas vezes) em processos paralelos — uma por mensagem
+//   A12  RECUPERAÇÃO: a 1ª cai no meio (trava vencida), a 2ª é respondida; a recuperação devolve SÓ a 1ª; sem perda nem duplicidade
+//   A13  REENVIO DO MESMO ANEXO: o mesmo arquivo em duas mensagens, respondidas fora de ordem e recuperadas — cada uma com o seu anexo
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync, execSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,7 +29,7 @@ import { banco, PSQL, JOANA_MCP, ANA, CARLA, hex, pid } from "./apoio/banco.mjs"
 import { criarCanalJoanaD4 } from "../adaptador/canal-joana-d4.mjs";
 
 const D4DIR = new URL("../", import.meta.url).pathname, GIT = process.env.D4_GIT || new URL("../../", import.meta.url).pathname;
-const D1 = "ebefe36", D7 = "ee266bf";   // D1: Joana integral v1.1 (ramo claude/d1-joana-integral-tst); D7: PR 19 (claude/d7-joana-rapida-correcao)
+const D1 = "ebefe36", D1V15 = "2220afa", D7 = "ee266bf";   // D1: Joana integral v1.1 (ramo claude/d1-joana-integral-tst); D7: PR 19 (claude/d7-joana-rapida-correcao)
 const git = (...a) => execFileSync("git", ["-C", GIT, ...a], { encoding: "utf8", maxBuffer: 1 << 26 });
 const sha = (t) => createHash("sha256").update(t).digest("hex");
 const SUF = (process.env.D4_DB || "d4").replace(/[^a-z0-9]/g, ""), DB = `v55_${SUF}`;
@@ -235,4 +242,104 @@ test("A08 item 4: PR 19 do D7 — o estado da conversa do D5 (estudio-conversa.j
   // a tela do D7 (estudio-joana.js, CJ-4) pula natureza trecho/recebimento e recebimento_confirmado: o canal não manda nada disso
   const n = (await canal().novidades({ projeto: "teste", pessoa: CARLA })).filter((x) => x.protocolo === r.protocolo);
   assert.ok(n.length >= 1 && n.every((x) => x.de === "joana" && x.tipo !== "recebimento_confirmado" && !["trecho", "recebimento"].includes(x.natureza)));
+});
+
+// ---- C-3c · Joana integral v1.5 do D1 (2220afa): o núcleo REAL dela, sem mudança
+writeFileSync(join(tmp, "nucleo-v15.mjs"), git("show", `${D1V15}:protocolo/joana-integral/v15/funcao/nucleo.mjs`));
+const N15 = await import(join(tmp, "nucleo-v15.mjs"));
+/** psql em processo próprio: as chamadas simultâneas são transações paralelas de verdade */
+const psqlAsync = (sql) => new Promise((ok, falha) => {
+  const [cmd, ...args] = PSQL.split(" ");
+  const c = spawn(cmd, [...args, "-d", DB, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"]); let out = "", err = "";
+  c.stdout.on("data", (d) => (out += d)); c.stderr.on("data", (d) => (err += d));
+  c.on("close", (code) => (code === 0 ? ok(out.trim()) : falha(new Error(err)))); c.stdin.end(sql);
+});
+const dep15 = (texto, paralelo = false) => { const d = depD1(texto); if (paralelo) { const rpc = d.rpc; d.rpc = async (fn, a) => fn === "estudio_joana"
+  ? JSON.parse((await psqlAsync(`select public.estudio_joana('${a.op}', $j$${JSON.stringify(a.p)}$j$::jsonb);`)).split("\n").pop()) : rpc(fn, a); } return d; };
+const integral = async (prot, seq, texto = `Resposta à mensagem ${seq} (fictícia).`, paralelo = false) => { lease(prot, seq); return N15.responder({ protocolo: prot, seq }, dep15(texto, paralelo)); };
+const primeira = (prot) => Number(b.run(`select evento from estudio_joana.recebimento where protocolo = '${prot}'`, false));
+const resps = (prot) => b.js(`select coalesce(jsonb_agg((dados->>'responde_a')::bigint order by seq), '[]') from estudio_joana.eventos where protocolo = '${prot}' and tipo = 'resposta_joana'`, false);
+const pendentes = (prot) => b.js(`select coalesce(jsonb_agg(evento order by evento), '[]') from estudio_joana.recebimento where protocolo = '${prot}' and exige_resposta and situacao = 'pendente'`, false);
+const respondida = (prot, seq) => b.run(`select estudio_joana.mensagem_respondida('${prot}', ${seq})`, false) === "t";
+
+test("A09 C-3c FORA DE ORDEM: a 2ª respondida antes da 1ª (integral v1.5) — a 1ª continua pendente, na caixa e para o D1, até a resposta dela", async () => {
+  const r = reg(); const m1 = primeira(r.protocolo);
+  msg(r.protocolo, "Segunda pergunta fictícia"); const m2 = seqDe(r.protocolo, "Segunda pergunta fictícia");
+  assert.equal((await integral(r.protocolo, m2)).feito, true);
+  assert.deepEqual([situ(m2), situ(m1)], ["respondida", "pendente"], "v5.5 (evento <= responde_a): a 1ª ficava 'respondida' pela resposta da 2ª");
+  assert.deepEqual([respondida(r.protocolo, m1), respondida(r.protocolo, m2)], [false, true], "mensagem_respondida (lida pela v1.5 do D1) diz o mesmo");
+  assert.ok(J("recebimento_proximos", { consumidor: "a09", limite: 50 }).itens.some((i) => i.evento === m1), "a caixa ainda entrega a 1ª");
+  assert.equal((await integral(r.protocolo, m1)).feito, true);
+  assert.deepEqual([situ(m1), situ(m2)], ["respondida", "respondida"]);
+  assert.deepEqual(resps(r.protocolo), [m2, m1], "uma resposta para cada, cada uma ligada à sua mensagem");
+  assert.equal(b.run(`select resposta from estudio_joana.recebimento where evento = ${m1}`, false), b.run(`select seq from estudio_joana.eventos where protocolo = '${r.protocolo}' and tipo = 'resposta_joana' and (dados->>'responde_a')::bigint = ${m1}`, false));
+});
+
+test("A10 C-3c TRÊS mensagens consecutivas respondidas na ordem 2, 3, 1: cada resposta encerra só a sua; sem vínculo, a regra da v5.5 não mudou", async () => {
+  const r = reg(); const m1 = primeira(r.protocolo);
+  msg(r.protocolo, "Pergunta dois"); msg(r.protocolo, "Pergunta três");
+  const m2 = seqDe(r.protocolo, "Pergunta dois"), m3 = seqDe(r.protocolo, "Pergunta três");
+  assert.deepEqual(pendentes(r.protocolo), [m1, m2, m3]);
+  await integral(r.protocolo, m2); assert.deepEqual(pendentes(r.protocolo), [m1, m3]);
+  const viaMcp = J("responder", { protocolo: r.protocolo, texto: "Resposta da três pelo ChatGPT.", responde_a: m3, idem: "chg-" + hex(24) });
+  assert.equal(viaMcp.status, 201); assert.deepEqual(viaMcp.respondidas, [m3], "a porta do MCP: só a três"); assert.deepEqual(pendentes(r.protocolo), [m1]);
+  await integral(r.protocolo, m1); assert.deepEqual(pendentes(r.protocolo), []);
+  assert.deepEqual(resps(r.protocolo), [m2, m3, m1]);
+  for (const m of [m1, m2, m3]) assert.equal((await integral(r.protocolo, m, "Outra redação.")).feito, false, "de novo: já respondida, nada gravado");
+  assert.equal(respostas(r.protocolo), 3);
+  // sem responde_a (comentário importado / porta antiga): continua cobrindo o que chegou até a hora de origem dela
+  const s = reg(); const s1 = primeira(s.protocolo); msg(s.protocolo, "Mais uma"); msg(s.protocolo, "E outra");
+  const semVinculo = J("responder", { protocolo: s.protocolo, texto: "Respondo tudo de uma vez.", idem: "chg-" + hex(24) });
+  assert.equal(semVinculo.status, 201); assert.deepEqual(pendentes(s.protocolo), [], "sem vínculo = as três que chegaram antes");
+  assert.equal(situ(s1), "respondida");
+});
+
+test("A11 C-3c SIMULTÂNEAS: a integral responde as três ao mesmo tempo (e a 1ª duas vezes), em transações paralelas — uma resposta por mensagem", async () => {
+  const r = reg(); const m1 = primeira(r.protocolo);
+  msg(r.protocolo, "Simultânea dois"); msg(r.protocolo, "Simultânea três");
+  const m2 = seqDe(r.protocolo, "Simultânea dois"), m3 = seqDe(r.protocolo, "Simultânea três");
+  const outro = reg(); const o1 = primeira(outro.protocolo);
+  for (const [p, m] of [[r.protocolo, m1], [r.protocolo, m2], [r.protocolo, m3], [outro.protocolo, o1]]) lease(p, m);
+  const res = await Promise.all([[r.protocolo, m1], [r.protocolo, m2], [r.protocolo, m3], [r.protocolo, m1], [outro.protocolo, o1]]
+    .map(([p, m], k) => N15.responder({ protocolo: p, seq: m }, dep15(`Resposta ${k} à ${m}.`, true))));
+  assert.ok(res.every((x) => x.feito || /já respondida/.test(x.motivo)), JSON.stringify(res));
+  assert.deepEqual(resps(r.protocolo).sort((x, y) => x - y), [m1, m2, m3], "três respostas, uma por mensagem; a chamada repetida não duplica");
+  assert.deepEqual(pendentes(r.protocolo), []); assert.deepEqual(resps(outro.protocolo), [o1], "a outra pessoa recebe só a dela");
+  for (const m of [m1, m2, m3]) assert.equal(b.run(`select (dados->>'responde_a')::bigint from estudio_joana.eventos where seq = (select resposta from estudio_joana.recebimento where evento = ${m})`, false), String(m));
+});
+
+test("A12 C-3c RECUPERAÇÃO: a 1ª cai no meio (trava vencida), a 2ª é respondida; a recuperação devolve SÓ a 1ª — sem perda nem duplicidade", async () => {
+  const r = reg(); const m1 = primeira(r.protocolo);
+  msg(r.protocolo, "Recuperação dois"); const m2 = seqDe(r.protocolo, "Recuperação dois");
+  lease(r.protocolo, m1, "now() - interval '1 second'");   // a 1ª caiu: trava vencida, nada gravado
+  assert.match((await N15.responder({ protocolo: r.protocolo, seq: m1 }, dep15("atrasada"))).motivo, /responder 403/, "a resposta atrasada da que caiu é recusada");
+  assert.equal((await integral(r.protocolo, m2)).feito, true);
+  assert.equal(situ(m1), "pendente", "v5.5 (evento <= responde_a): a resposta da 2ª encerrava a 1ª e ela se perdia");
+  esquecer([r.protocolo], 40);
+  const rec = J("recebimento_recuperar", { limite_min: 30 });
+  assert.deepEqual(rec.itens.filter((i) => i.protocolo === r.protocolo).map((i) => i.evento), [m1], "recupera só a 1ª");
+  const volta = J("recebimento_proximos", { consumidor: "a12", limite: 50 }).itens.filter((i) => i.protocolo === r.protocolo);
+  assert.deepEqual(volta.map((i) => [i.evento, i.reentrega]), [[m1, true]]);
+  assert.equal(J("responder", { protocolo: r.protocolo, texto: "Respondendo a 1ª recuperada.", responde_a: m1, idem: volta[0].idem_resposta }).status, 201);
+  assert.equal((await integral(r.protocolo, m1, "Integral de novo")).feito, false, "a integral chamada de novo não duplica");
+  assert.deepEqual(resps(r.protocolo), [m2, m1]); assert.deepEqual(pendentes(r.protocolo), []);
+  assert.equal(J("recebimento_recuperar", { limite_min: 30 }).itens.filter((i) => i.protocolo === r.protocolo).length, 0, "nada mais a recuperar");
+});
+
+test("A13 C-3c REENVIO DO MESMO ANEXO: o mesmo arquivo em duas mensagens, respondidas fora de ordem e recuperadas — cada uma com o seu anexo, uma resposta cada", async () => {
+  const a = img("a13"); const r = reg({ texto: "Segue a tela do erro " + hex(4), anexos: [a] }); const m1 = primeira(r.protocolo);
+  assert.equal(msg(r.protocolo, "Mando de novo a mesma tela", { anexos: [a] }).status, 201); const m2 = seqDe(r.protocolo, "Mando de novo a mesma tela");
+  const dup = msg(r.protocolo, "Mando de novo a mesma tela", { anexos: [a] });
+  assert.deepEqual([dup.status, dup.provavel_duplicata], [200, true], "o duplo toque não vira 3ª mensagem");
+  assert.equal(b.run(`select count(*) from estudio_joana.anexos where protocolo = '${r.protocolo}'`, false), "1", "o arquivo é guardado uma vez");
+  assert.deepEqual(b.js(`select jsonb_agg(seq_evento order by seq_evento) from estudio_joana.anexos_mensagens where protocolo = '${r.protocolo}' and sha256 = '${a.sha256}'`, false), [m1, m2], "vínculo por mensagem");
+  assert.equal((await integral(r.protocolo, m2)).feito, true);
+  assert.deepEqual(pendentes(r.protocolo), [m1], "a resposta da 2ª (mesmo anexo) não encerra a 1ª");
+  esquecer([r.protocolo], 40); J("recebimento_recuperar", { limite_min: 30 });
+  const volta = J("recebimento_proximos", { consumidor: "a13", limite: 50 }).itens.filter((i) => i.protocolo === r.protocolo);
+  assert.deepEqual(volta.map((i) => i.evento), [m1]);
+  assert.deepEqual(volta[0].mensagem.anexos.map((y) => y.sha256), [a.sha256], "a 1ª recuperada volta com o anexo dela");
+  assert.equal((await integral(r.protocolo, m1)).feito, true);
+  assert.deepEqual(resps(r.protocolo), [m2, m1]); assert.deepEqual(pendentes(r.protocolo), []);
+  assert.deepEqual(conv(r.protocolo).eventos.filter((e) => e.tipo === "mensagem_solicitante" || e.seq === m1).map((e) => e.anexos.map((x) => x.sha256)), [[a.sha256], [a.sha256]]);
 });

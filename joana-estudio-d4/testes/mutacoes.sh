@@ -369,7 +369,12 @@ muta S184 $S "  select p_protocolo, x->>'sha256', p_seq from jsonb_array_element
   on conflict do nothing \$\$;" "  select p_protocolo, x->>'sha256', p_seq from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x where false
   on conflict do nothing \$\$;" $T55
 muta S185 $S "where v.protocolo = pd.protocolo and v.seq_evento = estudio_joana.eventos.seq), '{}')) then" "where false), coalesce((select array_agg(distinct jx->>'sha256' order by jx->>'sha256') from jsonb_array_elements(coalesce(p->'anexos', '[]'::jsonb)) jx), '{}'))) then" $T55
-muta S186 $S "case when new.dados ? 'responde_a' then evento <= (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end" "true" $T55
+muta S186 $S "case when new.dados ? 'responde_a' then evento = (new.dados->>'responde_a')::bigint else disponivel_em <= new.origem_em end" "true" $T55
+# C-3c (22/12): resposta vinculada encerra SÓ a mensagem dela — volta ao "fio até ela" (v5.5), a "tudo antes da resposta" e a "nada"
+muta S197 $S "then evento = (new.dados->>'responde_a')::bigint else" "then evento <= (new.dados->>'responde_a')::bigint else" $T55
+muta S198 $S "then evento = (new.dados->>'responde_a')::bigint else" "then true else" $T55
+muta S199 $S "then evento = (new.dados->>'responde_a')::bigint else" "then false else" $T55
+muta S200 $S "then evento = (new.dados->>'responde_a')::bigint else" "then evento >= (new.dados->>'responde_a')::bigint else" $T55
 muta S187 $S "else disponivel_em <= new.origem_em end" "else true end" $T55
 muta S188 $S "where c.protocolo = \$1 and c.lease_ate > clock_timestamp() and" "where c.protocolo = \$1 and" $T55
 muta S189 $S "and c.concluida_em is null and c.devolvida_em is null" "and c.concluida_em is null" $T55

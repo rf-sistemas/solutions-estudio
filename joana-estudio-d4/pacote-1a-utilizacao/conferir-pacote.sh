@@ -1,5 +1,5 @@
 #!/bin/bash
-# D4 · Demanda 20 · v5.5 (ajuste prioritário da Joana; base v5.4) — confere o pacote da 1ª utilização sem rede e sem alterar nada. Uso (da raiz do repositório):
+# D4 · Demanda 20 · v5.5 + C-3c (ajuste prioritário da Joana; resposta vinculada só da mensagem; base v5.4) — confere o pacote da 1ª utilização sem rede e sem alterar nada. Uso (da raiz do repositório):
 #   bash joana-estudio-d4/pacote-1a-utilizacao/conferir-pacote.sh
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"
