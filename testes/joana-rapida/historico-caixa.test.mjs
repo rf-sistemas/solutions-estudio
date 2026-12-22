@@ -27,15 +27,15 @@ after(async () => { await nav?.close(); srv?.close(); });
 const TELAS = { "tablet-paisagem": { viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "tablet-retrato": { viewport: { width: 800, height: 1280 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "notebook-1366": { viewport: { width: 1366, height: 768 } } };
 const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".x", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Renato Couto" } } };
 const FORMATADA = "**Resultado (exemplo):**  \nNa tela “**Aprovações pendentes**”, a coluna *Situação* ficou em **“Aguardando”**.\n\n### O que pode causar\n- **Fluxo**: o item não muda.\n- Conta de 2 * 3 * 4 = 24 e o campo `^[a-z*]{3}$`.\n\n1) Conferir a regra da TST v12.\n2) Avisar.";
-/** 5 protocolos, como no HML: o 1º continua depois de o 2º abrir; textos repetidos; anexo; resposta formatada */
-function semente() {
+/** 4 protocolos, como no HML: o 1º continua depois de o 2º abrir; textos repetidos; anexo; resposta formatada */
+function semente() {   // a mesma pergunta duas vezes no mesmo protocolo (caso do pacote Historico-Joana)
   const ev = [], t0 = Date.parse("2026-12-21T20:00:00Z"), p = (n) => "DEM-20261221-HIST000" + n; let seq = 10;
   const eu = (n, texto, tipo, anexos) => ev.push({ prot: p(n), seq: ++seq, tipo, autor: "solicitante", por: "Renato", texto, em: new Date(t0 + seq * 60e3).toISOString(), ...(anexos ? { anexos } : {}) });
   const ela = (n, texto) => ev.push({ prot: p(n), seq: ++seq, tipo: "resposta_joana", autor: "joana", por: "joana", texto, em: new Date(t0 + seq * 60e3).toISOString() });
   eu(1, "Pergunta 1 do Renato", "pedido"); ela(1, "Resposta 1"); eu(2, "Pergunta 2 do Renato", "pedido"); ela(2, "Resposta 2");
   eu(1, "Pergunta 3, de volta ao primeiro protocolo", "mensagem_solicitante"); ela(1, "Resposta 3");
   eu(3, "Joana, veja o print.", "pedido", [{ nome: "p1.png", tipo: "image/png", tamanho: 40766, sha256: "a".repeat(64), origem: "anexo" }]); ela(3, "Resposta 4");
-  eu(4, "Joana, veja o print.", "pedido"); ela(4, "Resposta 5"); eu(5, "Qual é o erro desta tela?", "pedido"); ela(5, FORMATADA);
+  eu(3, "Joana, veja o print.", "mensagem_solicitante"); ela(3, "Resposta 5"); eu(5, "Qual é o erro desta tela?", "pedido"); ela(5, FORMATADA);
   return { ev, seq };
 }
 async function aparelho(tela = "tablet-paisagem", { vazio = false, atraso = 700 } = {}) {
@@ -57,6 +57,7 @@ async function aparelho(tela = "tablet-paisagem", { vazio = false, atraso = 700 
       return r.fulfill({ status: 201, json: { protocolo: prot, situacao: "recebido" } });
     }
     if (m) {
+      if (d4.getEspera) await new Promise((ok) => setTimeout(ok, d4.getEspera));
       if (d4.getFalha) return r.fulfill({ status: 503, json: {} });
       if (m[1]) return r.fulfill({ json: { situacao: "em_conversa", eventos: d4.ev.filter((e) => e.prot === m[1] && e.seq > Number(u.searchParams.get("desde") || 0)).map(({ prot, ...e }) => e) } });
       const lista = u.searchParams.get("projeto") === "outro" ? [] : [...new Set(d4.ev.map((e) => e.prot))];
@@ -83,6 +84,7 @@ for (const tela of Object.keys(TELAS)) test(`H-01 ${tela}: ao abrir e ao recarre
   for (const vez of ["abrir", "recarregar", "reabrir o projeto"]) {
     if (vez === "recarregar") { await p.reload(); await pronta(p); } else if (vez !== "abrir") await projeto(p, "teste");
     await quieto(p, 12); const f = await fio(p);
+    assert.equal(await p.locator("#fio .m.c [data-joana-id], #fio .m.c[data-joana-id]").count(), 0, "pergunta com marca de resposta: o painel de comunicação a contaria como resposta");
     assert.deepEqual(f.slice(0, 11).map((x) => x[1]), ORDEM, vez); assert.deepEqual(f.map((x) => x[0]), Array(6).fill(["Renato", "Joana"]).flat(), vez);
   }
   assert.equal(await p.locator("#fio .m.c .chip").innerText(), "p1.png");
@@ -111,6 +113,26 @@ test("H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora
   d4.getFalha = true; await p.reload(); await p.waitForSelector(".ejh-falha", { timeout: 40000 }); d4.getFalha = false;
   await p.click(".ejh-falha button"); await p.waitForFunction(() => document.querySelectorAll("#fio > .m.c").length === 7); assert.equal(await p.locator(".ejh-falha").count(), 0);
   assert.deepEqual(erros, []); await c.close();
+});
+
+test("H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado", async () => {
+  for (const troca of ["conta", "projeto"]) {
+    const { c, d4 } = await aparelho("notebook-1366"), { p, erros } = await aba(c); await quieto(p, 12);
+    d4.getEspera = 800; await p.evaluate(() => { EstudioConversa.desligar(); EstudioJoanaHistorico.limpar(); desenharMsgs([]); });
+    if (troca === "conta") await p.evaluate(() => { sessao.user = { ...sessao.user, id: "u-2" }; }); else await projeto(p, "outro");
+    await p.waitForTimeout(2600); assert.equal(await p.locator("#fio .m.c").count(), 0, troca); assert.deepEqual(erros, []); await c.close();
+  }
+});
+
+test("X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  d4.postFalha = true; await p.fill("#txt", "guardada com a caixa oculta"); await p.click("#btEnv"); await p.waitForFunction(() => SolCanalJoana.pendentes("teste").length === 1 && !document.getElementById("btEnv").disabled);
+  await p.tap("#btCaixa"); assert.match(await p.innerText("#btCaixa"), /rascunho guardado/); assert.match(await p.innerText("#aviso"), /Sem conexão agora/);
+  d4.postFalha = false; await p.evaluate(() => dispatchEvent(new Event("online"))); await quieto(p, 2);
+  assert.deepEqual((await fio(p)).map((x) => x[1]), ["guardada com a caixa oculta", "Resposta da Joana a: guardada com a caixa oculta"]); assert.equal(d4.posts.length, 1);
+  await p.evaluate(() => document.getElementById("tMic").classList.add("grav")); assert.match(await p.innerText("#btCaixa"), /ditado ligado/); await p.evaluate(() => document.getElementById("tMic").classList.remove("grav"));
+  assert.doesNotMatch(await p.innerText("#btCaixa"), /ditado|rascunho/);
+  await p.tap("#btCaixa"); assert.equal(await p.inputValue("#txt"), ""); assert.deepEqual(erros, []); await c.close();
 });
 
 test("H-04 quem está lendo mais acima não é puxado quando o histórico chega", async () => {

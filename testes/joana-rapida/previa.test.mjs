@@ -17,7 +17,7 @@ after(async () => { await nav?.close(); srv?.close(); });
 async function pagina(cen, antes) {
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true }); const p = await ctx.newPage(), erros = [];
   p.on("pageerror", (e) => erros.push(String(e))); await p.route(/cdn\.jsdelivr|supabase\.co|googleapis|gstatic/, (r) => r.abort());
-  await p.goto(url); await p.waitForFunction(() => window.D7Previa && D7Previa.pronto, null, { timeout: 15000 });
+  await p.goto(url + "?historico=0"); await p.waitForFunction(() => window.D7Previa && D7Previa.pronto, null, { timeout: 15000 });
   await p.evaluate((c) => D7Previa.cenario(c), cen); if (antes) await p.evaluate(antes);
   await p.fill("#txt", "Pergunta simples para a Joana."); await p.tap("#btEnv");
   return { p, ctx, erros, estado: () => p.evaluate(() => ([...document.querySelectorAll(".ec-cartao .ec-rot")].pop() || {}).dataset?.estado || null) };

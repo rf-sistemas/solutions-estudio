@@ -53,10 +53,10 @@
   function rotular() {
     const b = $("btCaixa"), c = document.querySelector(".compor"); if (!b || !c) return;
     const oculta = c.classList.contains("cx-oculta"), n = g(() => E.pendentes.length, 0);
-    const tem = [$("txt") && $("txt").value.trim() && "rascunho guardado", n && (n === 1 ? "1 anexo" : n + " anexos")].filter(Boolean).join(" · ");
+    const tem = [$("tMic") && $("tMic").classList.contains("grav") && "ditado ligado", $("txt") && $("txt").value.trim() && "rascunho guardado", n && (n === 1 ? "1 anexo" : n + " anexos")].filter(Boolean).join(" · ");
     const h = oculta ? SETA("M6 15l6-6 6 6") + `<span>Mostrar caixa de mensagem</span>${tem ? `<small>${tem}</small>` : ""}` : SETA("M6 9l6 6 6-6") + "<span>Ocultar</span>";
     if (b.cxHtml !== h) { b.cxHtml = h; b.innerHTML = h; }
-    b.setAttribute("aria-expanded", String(!oculta)); b.title = oculta ? "Mostrar a caixa de mensagem" : "Ocultar a caixa de mensagem (o rascunho e os anexos ficam)";
+    b.setAttribute("aria-expanded", String(!oculta)); b.setAttribute("aria-label", oculta ? "Mostrar caixa de mensagem" + (tem ? ": " + tem : "") : "Ocultar caixa de mensagem"); b.title = oculta ? "Mostrar a caixa de mensagem" : "Ocultar a caixa de mensagem (o rascunho e os anexos ficam)";
   }
   function aplicar(oculta) {
     const c = document.querySelector(".compor"), m = $("msgs"); if (!c) return;
@@ -72,6 +72,7 @@
     const b = document.createElement("button"); b.type = "button"; b.id = "btCaixa"; b.setAttribute("aria-controls", "caixaMsg");
     c.querySelector(".caixa").id = "caixaMsg"; c.prepend(b);
     b.onclick = () => (c.classList.contains("cx-oculta") ? mostrar(!matchMedia("(pointer:coarse)").matches) : ocultar());   // no tablet não abre o teclado sozinho
+    if ($("tMic")) new MutationObserver(rotular).observe($("tMic"), { attributes: true, attributeFilter: ["class"] });   // oculta, a barra diz que o ditado continua ligado
     aplicar(guarda.ler("caixaOculta", false));
   }
 

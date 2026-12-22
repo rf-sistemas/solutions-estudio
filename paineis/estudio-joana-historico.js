@@ -22,6 +22,7 @@
   const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
   const previa = () => g(() => demo === true && window.SOL_PREVIA_JOANA_RAPIDA === true, false);   // só com o simulador da prévia na página; com login, nunca
   const ligado = () => previa() || g(() => !demo && !!sessao.access_token && joanaAqui(), false);
+  const pessoa = () => g(() => sessao.user.id || sessao.user.email, "");
   const projeto = () => g(() => E.projeto.id, null);
   const rota = () => FUNC.replace(/\/$/, "") + "/" + ((document.querySelector("script[data-rota]") || {}).dataset?.rota || "estudio-joana") + "/estudio/v1/pedidos";
   async function get(caminho) {
@@ -35,27 +36,29 @@
   const tentados = new Set();             // respostas que já pediram a releitura do protocolo
 
   async function ler(prot) {
+    const de = dono;
     const c = cadeias.get(prot) || { seq: 0, eventos: new Map() };
     const d = await get("/" + encodeURIComponent(prot) + "?desde=" + c.seq), novos = [];
     for (const e of (d && d.eventos) || []) {
       const s = Number(e.seq); if (!Number.isInteger(s) || c.eventos.has(s)) continue;
       c.eventos.set(s, e); c.seq = Math.max(c.seq, s); novos.push(e);
     }
-    cadeias.set(prot, c); return novos;
+    if (de === dono) cadeias.set(prot, c);   // conversa de outra conta ou projeto não entra na leitura atual
+    return novos;
   }
   const minhas = (prot, eventos) => [...eventos].filter((e) => e.autor === "solicitante" && (norm(e.texto) || (e.anexos || []).length)).map((e) => ({ prot, e }));
 
   /** abre a conversa: lê tudo e desenha; falhou, tenta de novo e, por fim, avisa no próprio fio */
   async function carregar(tentativa = 0) {
     const ger = geracao, p = projeto(); if (!ligado() || !p) return;
-    const dessa = () => ger === geracao && projeto() === p;
-    const quem = g(() => sessao.user.id, "") + "|" + p; if (quem !== dono) { cadeias.clear(); tentados.clear(); dono = quem; }
+    const quem = pessoa() + "|" + p, dessa = () => ger === geracao && pessoa() + "|" + projeto() === quem;   // trocou de projeto ou de conta no meio: descarta
+    if (quem !== dono) { cadeias.clear(); tentados.clear(); dono = quem; }
     try {
       const prots = ((await get("?projeto=" + encodeURIComponent(p))).pedidos || []).map((x) => x.protocolo);
       if (!dessa()) return;
       for (let i = 0; i < prots.length; i += LOTE) { await Promise.all(prots.slice(i, i + LOTE).map(ler)); if (!dessa()) return; }
       avisarFalha(false);
-      desenhar(prots.flatMap((x) => minhas(x, cadeias.get(x).eventos.values())));
+      desenhar(prots.flatMap((x) => minhas(x, cadeias.get(x)?.eventos.values() || [])));
     } catch (_) {
       if (!dessa()) return;
       if (tentativa < ESPERAS.length) setTimeout(() => { if (dessa()) carregar(tentativa + 1); }, ESPERAS[tentativa]); else avisarFalha(true);
@@ -63,8 +66,8 @@
   }
   /** chegou resposta que ainda não está na leitura (outra aba ou aparelho, ou envio desta tela): lê só o que é novo daquele protocolo */
   async function completar(prot) {
-    const ger = geracao;
-    try { const novos = await ler(prot); if (ger === geracao) desenhar(minhas(prot, novos)); } catch (_) { /* a próxima resposta ou abertura lê de novo */ }
+    const ger = geracao, dela = () => ger === geracao && pessoa() + "|" + projeto() === dono; if (!dela()) return;   // só a conta e o projeto que foram lidos
+    try { const novos = await ler(prot); if (dela()) desenhar(minhas(prot, novos)); } catch (_) { /* a próxima resposta ou abertura lê de novo */ }
   }
   function avisarFalha(sim) {
     const f = fio(); if (!f) return;
