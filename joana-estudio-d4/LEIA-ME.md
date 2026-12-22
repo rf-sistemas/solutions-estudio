@@ -1,5 +1,7 @@
 # Demanda nº 20 · Integração Joana × Estúdio × Maestro · D4 — v4, segurança final do canal (sobre a 3ª missão be0b5be)
 
+**S20-6 (22/12/2026, auditoria D3 98d7424):** publicar pelo Motor passa a exigir a passkey do Renato por pedido. Ver `S20-6-PUBLICACAO.md`.
+
 **v4 (segurança final do canal):** resolve o parecer D3 966e5eb (N-1, N-2, V-1, B-1) e, no lado do D4, o D5 1dacd07 (G-3, G-5, G-10).
 Prepara AUTORIZA-IA/1 sem a gestão financeira. Decisão da coordenação: **Motor Claude e chaves preservados** (o passo "retirar a chave"
 saiu do roteiro). Ver `SEGURANCA-FINAL-CANAL.md` (o delta para auditoria) e `pacote-1a-utilizacao/ROTEIRO.md` (roteiro novo).

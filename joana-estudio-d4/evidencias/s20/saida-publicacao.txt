@@ -1,0 +1,56 @@
+✔ B1 só a sessão do operador não publica (o achado S20-6)
+✔ B2 com a passkey do Renato para a prévia: publica o commit assinado, uma vez, e a prova fica gravada e reconferível
+✔ B3 a mesma autorização não serve de novo, nem depois de falha no GitHub; uma nova serve
+✔ B4 dois toques ao mesmo tempo com a mesma autorização: um merge
+✔ B5 autorização de outra coisa não serve: pedido, projeto, repositório, versão, commit, main ou formato
+✔ B6 a prévia mudou depois da assinatura: recusa; o main mudou: recusa
+✔ B7 vencida (mais de 10 min) ou com hora no futuro: recusa
+✔ B8 assinatura que não é da passkey fixada: outra chave, outra credencial, outro site, sem verificação da pessoa, de outro texto, vazia
+✔ B9 a passkey não dispensa a sessão do operador; a chave interna não publica
+✔ B10 SOL, pedido de outro projeto, inexistente ou fora da etapa: recusa antes de tocar no GitHub
+✔ B11 falha fechada: sem o registro da prova (banco sem a função, erro ou resposta estranha) não há merge
+✔ B12 no banco: a prova não se altera, não se apaga, não se grava por fora; corpo que não bate com o pedido é recusado
+✔ B13 a peça de tela: mostra os dados, só abre a passkey depois do sim e publica; com 'não', nada acontece
+✔ B14 abrir e custo seguem iguais; a chave fixada no código é a passkey pública do Renato na main
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+✔ B0 contraprova (9835cf8): só a sessão aberta basta para o merge no main
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+✔ REV-1 volta sem prova gravada: banco idêntico ao de antes (e repetir é inofensivo)
+✔ REV-2 volta com provas: a função sai, as provas e a proteção ficam
+✔ REV-3 reaplicar depois da volta conserva as provas
+ok: 59075ff + guarda-sobre-59075ff.patch + publicacao-sobre-9835cf8.patch = implantacao/estudio-motor/index.ts
+ok: 418354e + guarda-sobre-59075ff.patch + publicacao-sobre-9835cf8.patch = implantacao/estudio-motor/index.ts
+ok: 96b1317 + guarda-sobre-59075ff.patch + publicacao-sobre-9835cf8.patch = implantacao/estudio-motor/index.ts
+inserções: 8 linhas; remoções: 0
+PEGA    publica sem autorização (o S20-6 volta)
+PEGA    publica sem a prova gravada
+PEGA    merge do ramo em vez do commit assinado
+PEGA    confia no commit do corpo recebido
+PEGA    sessão do operador dispensada
+PEGA    conferência do pedido ignorada
+PEGA    corpo de outra coisa aceito
+PEGA    autorização vencida aceita na guarda
+PEGA    hora no futuro aceita na guarda
+PEGA    passkey não conferida
+PEGA    SOL publicado pelo Motor
+PEGA    pedido de outro projeto
+PEGA    resposta estranha do banco vale como prova
+PEGA    autorização reutilizável
+PEGA    banco aceita autorização velha
+PEGA    banco aceita assinatura de outro texto
+PEGA    banco aceita outra versão
+PEGA    prova apagável
+PEGA    prova gravável por fora
+PEGA    função aberta ao público
+PEGA    tela assina sem o sim
+OK      controle: sem defeito nenhum, tudo passa
+OK: 21 de 21 defeitos pegos, mais o controle
+saida=0

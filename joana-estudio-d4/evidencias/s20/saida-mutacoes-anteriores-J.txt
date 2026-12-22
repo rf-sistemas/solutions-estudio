@@ -1,0 +1,68 @@
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+J01 morta
+J05 morta
+J14 morta
+J08 morta
+J27 morta
+J31 morta
+J35 morta
+J39 morta
+J43 morta
+J11 morta
+J20 morta
+== mutações: 11 mortas, 0 vivas
+saida=0
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+J02 morta
+J24 morta
+J15 morta
+J09 morta
+J28 morta
+J32 morta
+J36 morta
+J40 morta
+J44 morta
+J12 morta
+J21 morta
+== mutações: 11 mortas, 0 vivas
+saida=0
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+J03 morta
+J06 morta
+J16 morta
+J25 morta
+J29 morta
+J33 morta
+J37 morta
+J41 morta
+J10 morta
+J18 morta
+J22 morta
+== mutações: 11 mortas, 0 vivas
+saida=0
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+J04 morta
+J07 morta
+J17 morta
+J26 morta
+J30 morta
+J34 morta
+J38 morta
+J42 morta
+J13 morta
+J19 morta
+J23 morta
+== mutações: 11 mortas, 0 vivas
+saida=0

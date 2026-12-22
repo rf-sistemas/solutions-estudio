@@ -1,7 +1,7 @@
 // D4 · Demanda nº 20 — cliente do Estúdio, rota, ferramentas MCP e guarda do Motor, sem banco (dependências falsas).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { criarCliente, escolherCanal } from "../nucleo/cliente-estudio.mjs";
@@ -321,7 +321,10 @@ test("G02 Motor implantável (I-1, N-1): implantada 59075ff + só 8 linhas da gu
   assert.match(ix, /from "\.\.\/\.\.\/motor\/guarda-motor\.ts"/);
   for (const [c, f] of [["59075ff", "supabase/functions/estudio-motor/index.ts"]]) {
     let orig; try { orig = execSync(`git show ${c}:${f}`, { encoding: "utf8", cwd: fileURLToPath(new URL("../..", import.meta.url)) }); } catch { continue; }
-    const sem = ix.split("\n").filter((l) => !/D4 · Demanda 20/.test(l) && !/^\s*if \(!(au|uso)\.ok\) return J/.test(l) && !/const banco = bancoPeloSupabase/.test(l)).join("\n");
+    // S20-6: tira antes o patch da publicação (que troca linhas de publicar/aprovar); o que sobra tem de ser 59075ff + 8 linhas
+    const dir = mkdtempSync(join(tmpdir(), "g02-")); writeFileSync(join(dir, "index.ts"), ix);
+    execSync(`patch -s -R -p1 -d ${dir} < ${fileURLToPath(new URL("../implantacao/estudio-motor/publicacao-sobre-9835cf8.patch", import.meta.url))}`);
+    const sem = readFileSync(join(dir, "index.ts"), "utf8").split("\n").filter((l) => !/D4 · Demanda 20/.test(l) && !/^\s*if \(!(au|uso)\.ok\) return J/.test(l) && !/const banco = bancoPeloSupabase/.test(l)).join("\n");
     assert.equal(sem, orig);
   }
   const g = readFileSync(new URL("../motor/guarda-motor.ts", import.meta.url), "utf8");

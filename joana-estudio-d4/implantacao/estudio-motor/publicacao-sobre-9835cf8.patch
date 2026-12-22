@@ -1,0 +1,51 @@
+--- a/index.ts
++++ b/index.ts
+@@ -7,6 +7,8 @@
+ // Segredos (Edge Functions → Secrets ou cofre do banco): ANTHROPIC_API_KEY/anthropic_api_key, GITHUB_TOKEN/github_token (fine-grained, só Contents dos repositórios dos clientes).
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+ import { conferirMotor, consumirMotor, bancoPeloSupabase, conferirContinuacao, vincularMotor } from "../../motor/guarda-motor.ts";   // D4 · Demanda 20: Motor bloqueado por padrão (I-1, M-4, B-2, N-1, N-2)
++import { podePublicar, conferirPublicacao, registrarPublicacao, corpoPublicacao } from "../../motor/guarda-publicacao.ts";   // D4 · S20-6: publicar exige a passkey do Renato
++import { CHAVE_RENATO } from "../../motor/guarda-motor.ts";
+ 
+ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+ // chaves: segredo da função ou, se não houver, o cofre do banco (vault: anthropic_api_key, github_token)
+@@ -182,17 +184,26 @@
+   }
+ }
+ 
+-async function publicar(pedidoId: number) {
+-  const { data: ped } = await sb.from("pedidos").select("*").eq("id", pedidoId).single();
++// D4 · S20-6: b.acao "preparar_publicacao" só lê e devolve o texto que o Renato assina; "aprovar" exige esse texto assinado
++async function publicar(b: any, operador: string): Promise<Response | null> {
++  const { data: ped } = await sb.from("pedidos").select("*").eq("id", Number(b.pedido)).maybeSingle();
++  const nega = podePublicar(b, ped); if (nega) return J({ erro: nega.erro }, nega.status);
+   const { data: p } = await sb.from("projetos").select("*").eq("id", ped.projeto).single();
+-  if (ped.status !== "aguardando") throw new Error("este pedido não está aguardando aprovação");
+   const atual = await shaRamo(p.repo, "main");
+   if (atual !== ped.base_sha) throw new Error("o sistema foi atualizado por fora depois desta prévia. Peça um ajuste para o Motor refazer em cima da versão atual");
+-  await gh(`/repos/${p.repo}/merges`, { method: "POST", body: JSON.stringify({ base: "main", head: ped.ramo, commit_message: `${p.codigo} v${ped.versao}: ${ped.titulo} (aprovado no Estúdio Solutions)` }) });
++  const alvo = { pedido: ped.id, projeto: p.id, repo: p.repo, versao: ped.versao, commit: await shaRamo(p.repo, ped.ramo), base: atual };
++  if (b.acao === "preparar_publicacao") {
++    const corpo = corpoPublicacao(alvo, new Date().toISOString()); if (!corpo) return J({ erro: "pedido sem os dados para publicar" }, 409);
++    return J({ corpo, dados: { ...alvo, titulo: ped.titulo }, credencial: CHAVE_RENATO.credencial, rp: CHAVE_RENATO.rp });
++  }
++  const au = await conferirPublicacao(b, alvo); if (!au.ok) return J({ erro: au.erro }, au.status);
++  const prova = await registrarPublicacao(sb, au, operador); if (!prova.ok) return J({ erro: prova.erro }, prova.status);
++  await gh(`/repos/${p.repo}/merges`, { method: "POST", body: JSON.stringify({ base: "main", head: alvo.commit, commit_message: `${p.codigo} v${ped.versao}: ${ped.titulo} (aprovado no Estúdio Solutions, autorização ${prova.prova})` }) });
+   await gh(`/repos/${p.repo}/git/refs/heads/${encodeURIComponent(ped.ramo)}`, { method: "DELETE" }).catch(() => {});
+   await sb.from("pedidos").update({ etapa: 5, status: "publicado", publicado_em: new Date().toISOString() }).eq("id", ped.id);
+   await sb.from("projetos").update({ versao: ped.versao }).eq("id", p.id);
+   await falar(p.id, ped.id, `Versão ${p.codigo} v${ped.versao} publicada. Em até 2 minutos ela aparece para todos os usuários.`);
++  return null;
+ }
+ 
+ async function abrir(projeto: string) {
+@@ -240,7 +251,7 @@
+       EdgeRuntime.waitUntil(trabalhar(id));
+       return J({ ok: true, pedido: { id, etapa: 2 } });
+     }
+-    if (b.acao === "aprovar") { await publicar(Number(b.pedido)); return J(await abrir(b.projeto)); }
++    if (b.acao === "aprovar" || b.acao === "preparar_publicacao") return (await publicar(b, email)) ?? J(await abrir(b.projeto));
+     if (b.acao === "custo") return J(await custo());
+     return J({ erro: "ação desconhecida" }, 400);
+   } catch (e) { return J({ erro: String((e as Error).message) }, 500); }
