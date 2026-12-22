@@ -8,10 +8,10 @@ import { createServer } from "node:http";
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml" };
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function abrirNavegador({ paginas = {} } = {}) {
+export async function abrirNavegador({ paginas = {}, raiz = RAIZ } = {}) {
   const srv = createServer((q, r) => {
     const p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (paginas[p]) { r.writeHead(200, { "content-type": TIPOS[".html"] }); return r.end(paginas[p]); }
-    const cam = resolve(RAIZ, "." + p); if (!cam.startsWith(RAIZ) || !existsSync(cam) || statSync(cam).isDirectory()) { r.writeHead(404); return r.end("não achei"); }
+    const cam = resolve(raiz, "." + p); if (!cam.startsWith(raiz) || !existsSync(cam) || statSync(cam).isDirectory()) { r.writeHead(404); return r.end("não achei"); }
     r.writeHead(200, { "content-type": TIPOS[extname(cam)] || "application/octet-stream" }); r.end(readFileSync(cam));
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
