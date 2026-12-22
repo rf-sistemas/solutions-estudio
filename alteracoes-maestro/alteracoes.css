@@ -86,8 +86,8 @@ textarea{resize:vertical}.dois{display:grid;grid-template-columns:1fr 1fr;gap:8p
 .sim:not([open]){padding-bottom:4px}
 .sim summary{font-size:14px;font-weight:600;color:var(--cinza);min-height:40px;padding-top:9px}.sim .acoes{margin-top:8px}.sim .bt{font-size:14px;padding:4px 8px}
 /* o que mudou e histórico */
-main>section:nth-of-type(2){grid-column:1}
-main>section:nth-of-type(3){grid-column:1}
+main>section:not(#vazio){grid-column:1}
+#vazio{grid-column:1/-1}
 .decisao{grid-row:2/span 3;grid-column:2}
 .mud{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr minmax(110px,auto);gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--borda)}
 .mud b{font-weight:600}.mud .val{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
@@ -99,3 +99,10 @@ main>section:nth-of-type(3){grid-column:1}
 #historico time{color:var(--cinza);font-variant-numeric:tabular-nums}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.decisao{grid-row:auto;grid-column:1}}
 @media(max-width:640px){main{padding:12px}#quadro[data-modo=lado]{grid-template-columns:minmax(0,1fr)}.chave{margin-left:0}.ficticio{margin-left:0}.modos button{padding:0 10px}.mud{grid-template-columns:1fr 1fr}.mud>div:first-child{order:-2}.mud>div:nth-child(4){order:-1;text-align:right}#historico li{grid-template-columns:1fr auto}#historico li span:last-child{grid-column:1/-1}.tela .lista div{grid-template-columns:70px minmax(0,1fr) 88px}}
+/* dados reais: a tela vem pronta num quadro sem scripts, reduzida para caber; os destaques ficam por cima */
+.tela.real{padding:0}
+.tela.real iframe{display:block;border:0;transform-origin:0 0;pointer-events:none;background:#fff}
+.realce{position:absolute;pointer-events:none}
+.realce.esq .cota{left:auto;right:calc(100% + 11px)}.realce.esq .cota b{left:auto;right:14px}
+.tela.real .dq b,.tela.real .dq.cor{background:#fff;padding:1px 4px;border-radius:4px}
+.leitura{margin-top:14px;border-top:1px solid var(--borda);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--cinza)}

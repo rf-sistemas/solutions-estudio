@@ -9,76 +9,12 @@
 <link rel="stylesheet" href="alteracoes.css">
 </head>
 <body>
-<header class="top">
-  <img src="../marca/simbolo.png" alt="">
-  <div class="marca"><b>SOLUTIONS</b><span>Estúdio de Desenvolvimento</span></div>
-  <span class="local">Alterações do Maestro</span>
-  <span class="ficticio">Prévia com dados fictícios</span>
-</header>
-<main>
-  <div class="cab">
-    <div><h1 id="titulo"></h1><p><span id="codigo"></span> · Consulta de pedidos</p></div>
-    <label class="versao" for="versao">Comparar a versão anterior com <select id="versao"></select></label>
-  </div>
-  <section class="palco card" aria-label="Comparação antes e depois">
-    <div class="ferr">
-      <div class="modos" role="group" aria-label="Modo de comparação">
-        <button type="button" data-modo="lado" title="Tecla 1">Lado a lado</button>
-        <button type="button" data-modo="divisoria" title="Tecla 2">Divisória</button>
-        <button type="button" data-modo="alternar" title="Tecla 3">Alternar</button>
-      </div>
-      <button type="button" class="bt l" id="trocar" hidden></button>
-      <label class="chave" title="Tecla D"><input type="checkbox" id="destacar"> Destacar alterações</label>
-    </div>
-    <div id="quadro">
-      <figure class="lado-a"><figcaption>Versão anterior</figcaption><div class="tela" id="tAntes"></div></figure>
-      <figure class="lado-d"><figcaption id="legDepois"></figcaption><div class="tela" id="tDepois"></div></figure>
-      <div id="linha" role="slider" tabindex="0" aria-label="Divisória entre antes e depois" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-    </div>
-  </section>
-  <aside class="card decisao" aria-label="Situação e decisão">
-    <h2>Situação</h2>
-    <ol id="passos"></ol>
-    <p id="resumo" role="status"></p>
-    <div class="acoes">
-      <button type="button" class="bt l" id="btAjuste" aria-expanded="false" aria-controls="fAjuste">Pedir ajuste</button>
-      <button type="button" class="bt v" id="btAprovar">Aprovar</button>
-    </div>
-    <form id="fAjuste" hidden novalidate>
-      <label for="ajTexto">O que precisa mudar?</label>
-      <textarea id="ajTexto" rows="3" placeholder="Ex.: deixar o botão um pouco mais baixo"></textarea>
-      <div class="dois">
-        <div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional"></div>
-        <div><label for="ajCor">Nova cor</label><input id="ajCor" placeholder="opcional" autocomplete="off"></div>
-      </div>
-      <div class="acoes"><button type="button" class="bt l" id="ajCancelar">Cancelar</button><button class="bt a">Enviar ajuste</button></div>
-    </form>
-    <form id="fAutorizar" hidden>
-      <label class="conf"><input type="checkbox" id="auConf"> <span>Confirmo que esta proposta pode ser publicada.</span></label>
-      <button class="bt a">Autorizar publicação</button>
-    </form>
-    <button type="button" class="bt pub" id="btPublicar" aria-describedby="trava"></button>
-    <p id="trava"></p>
-    <p id="erro" role="alert"></p>
-    <details class="sim" id="sim" open>
-      <summary>Simulação, só nesta prévia</summary>
-      <label for="simAud">Situação da auditoria</label>
-      <select id="simAud"><option value="aguardando">Aguardando auditoria</option><option value="em_auditoria">Em auditoria</option><option value="favoravel">Parecer favorável</option><option value="com_ressalvas">Parecer com ressalvas</option></select>
-      <div class="acoes"><button type="button" class="bt l" id="simNova">Entregar nova proposta</button><button type="button" class="bt l" id="simZerar">Recomeçar</button></div>
-    </details>
-  </aside>
-  <section class="card" aria-label="O que mudou">
-    <h2>O que mudou</h2>
-    <div id="mudancas"></div>
-    <p id="efeito"></p>
-  </section>
-  <section class="card" aria-label="Histórico">
-    <h2>Histórico</h2>
-    <ol id="historico"></ol>
-  </section>
-</main>
 <script src="alteracoes-core.js"></script>
-<script src="piloto.js"></script>
+<script src="alteracoes-medida.js"></script>
 <script src="alteracoes-tela.js"></script>
+<!-- fonte SIMULADA: só esta página carrega o piloto e a simulação -->
+<script src="piloto.js"></script>
+<script src="fonte-simulada.js"></script>
+<script>AlteracoesTela.iniciar(FonteSimulada(PILOTO_MAESTRO));</script>
 </body>
 </html>

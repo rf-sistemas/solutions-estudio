@@ -1,58 +1,99 @@
-// Alterações do Maestro (D7): desenha a comparação e liga os botões às regras de alteracoes-core.js.
-// "O que mudou" é MEDIDO nas duas telas desenhadas (estilo calculado e posição), não copiado do pedido.
-// Sem rede. Guarda só neste navegador (CHAVE). Cada decisão sai também no evento "maestro:decisao", para o encaixe futuro.
-(async function () {
+// Alterações do Maestro (D7): desenha a comparação e liga os botões a uma FONTE.
+// A tela não sabe de onde vêm os dados: fonte-simulada.js (prévia) ou fonte-maestro.js (dados reais). As duas têm a mesma forma:
+//   { tipo, selo, painel, chave, abrir(), codigo, titulo, local, propostas[{n,sha}], situacao(), historico(), rotulo(),
+//     desenhar(alvo, "antes"|n), medir(n), acoes{}, ligar(tela) }
+// Sem rede aqui. Cada decisão sai também no evento "maestro:decisao".
+(function () {
   "use strict";
-  const C = window.AlteracoesCore, P = window.PILOTO_MAESTRO, CHAVE = "sol_alteracoes_maestro_v1:" + P.codigo, EU = "Renato";
-  const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
-  const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (_) { return {}; } };
-  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify({ e, ui })); } catch (_) { /* sem armazenamento: segue só na memória */ } };
-  const novo = async () => { const n = await C.criar(P); C.auditar(n, "favoravel"); return n; };   // a demonstração abre pronta para decidir
+  const C = window.AlteracoesCore, $ = (id) => document.getElementById(id), { esc } = window.AlteracoesMedida;
+  const CASCA = (f) => `<header class="top">
+  <img src="../marca/simbolo.png" alt="">
+  <div class="marca"><b>SOLUTIONS</b><span>Estúdio de Desenvolvimento</span></div>
+  <span class="local">Alterações do Maestro</span>
+  <span class="ficticio" id="selo">${esc(f.selo)}</span>
+</header>
+<main>
+  <div class="cab">
+    <div><h1 id="titulo"></h1><p><span id="codigo"></span><span id="local"></span></p></div>
+    <label class="versao" data-com-proposta for="versao">Comparar a versão anterior com <select id="versao"></select></label>
+  </div>
+  <section class="card" id="vazio" hidden><h2>Nada para comparar</h2><p id="vazioTxt"></p></section>
+  <section class="palco card" data-com-proposta aria-label="Comparação antes e depois">
+    <div class="ferr">
+      <div class="modos" role="group" aria-label="Modo de comparação">
+        <button type="button" data-modo="lado" title="Tecla 1">Lado a lado</button>
+        <button type="button" data-modo="divisoria" title="Tecla 2">Divisória</button>
+        <button type="button" data-modo="alternar" title="Tecla 3">Alternar</button>
+      </div>
+      <button type="button" class="bt l" id="trocar" hidden></button>
+      <label class="chave" title="Tecla D"><input type="checkbox" id="destacar"> Destacar alterações</label>
+    </div>
+    <div id="quadro">
+      <figure class="lado-a"><figcaption>Versão anterior</figcaption><div class="tela" id="tAntes"></div></figure>
+      <figure class="lado-d"><figcaption id="legDepois"></figcaption><div class="tela" id="tDepois"></div></figure>
+      <div id="linha" role="slider" tabindex="0" aria-label="Divisória entre antes e depois" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    </div>
+  </section>
+  <aside class="card decisao" data-com-proposta aria-label="Situação e decisão">
+    <h2>Situação</h2>
+    <ol id="passos"></ol>
+    <p id="resumo" role="status"></p>
+    <div class="acoes">
+      <button type="button" class="bt l" id="btAjuste" aria-expanded="false" aria-controls="fAjuste">Pedir ajuste</button>
+      <button type="button" class="bt v" id="btAprovar">Aprovar</button>
+    </div>
+    <form id="fAjuste" hidden novalidate>
+      <label for="ajTexto">O que precisa mudar?</label>
+      <textarea id="ajTexto" rows="3" placeholder="Ex.: deixar o botão um pouco mais baixo"></textarea>
+      <div class="dois">
+        <div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional"></div>
+        <div><label for="ajCor">Nova cor</label><input id="ajCor" placeholder="opcional" autocomplete="off"></div>
+      </div>
+      <div class="acoes"><button type="button" class="bt l" id="ajCancelar">Cancelar</button><button class="bt a">Enviar ajuste</button></div>
+    </form>
+    <form id="fAutorizar" hidden>
+      <label class="conf"><input type="checkbox" id="auConf"> <span>Confirmo que esta proposta pode ser publicada.</span></label>
+      <button class="bt a">Autorizar publicação</button>
+    </form>
+    <button type="button" class="bt pub" id="btPublicar" aria-describedby="trava"></button>
+    <p id="trava"></p>
+    <p id="erro" role="alert"></p>
+    ${f.painel}
+  </aside>
+  <section class="card" data-com-proposta aria-label="O que mudou">
+    <h2>O que mudou</h2>
+    <div id="mudancas"></div>
+    <p id="efeito"></p>
+  </section>
+  <section class="card" data-com-proposta aria-label="Histórico">
+    <h2>Histórico</h2>
+    <ol id="historico"></ol>
+  </section>
+</main>`;
 
+  async function iniciar(f) {
+  document.body.insertAdjacentHTML("afterbegin", CASCA(f));
+  const ler = () => { try { return JSON.parse(localStorage.getItem(f.chave)) || {}; } catch (_) { return {}; } };
+  const guardar = () => { try { localStorage.setItem(f.chave, JSON.stringify({ e: f.guardar(), ui })); } catch (_) { /* sem armazenamento: segue só na memória */ } };
   const salvo = ler();
-  let e = await C.reabrir(salvo.e, P) || await novo();
   const ui = Object.assign({ modo: "lado", ver: "depois", destacar: true, x: null, ajuste: false, rasc: {} }, salvo.ui);
-  let vendo = C.atual(e).n;
-
-  // ---------- telas ----------
-  function tela(alvo, estilo) {
-    alvo.innerHTML = `<h3 data-el="Título">Consulta de pedidos</h3><span class="rot" data-el="Rótulo do campo">Número do pedido</span>
-      <div class="linha-busca"><div class="campo" data-el="Campo de busca">PED-10</div>
-      <div class="botao" data-el="Botão Consultar" style="background:${estilo.fundo};height:${estilo.altura}px">Consultar<span class="dq aro"></span><span class="dq cota"><b>${estilo.altura} px</b></span><span class="dq cor">${estilo.fundo}</span></div></div>
-      <div class="lista" data-el="Lista de pedidos">${P.linhas.map((l) => `<div data-el="Linha ${esc(l[0])}">${l.map((c) => `<span>${esc(c)}</span>`).join("")}</div>`).join("")}</div>`;
-  }
-  const PROPS = { backgroundColor: "Cor de fundo", color: "Cor do texto", height: "Altura", width: "Largura", fontSize: "Tamanho da letra", fontWeight: "Peso da letra", borderRadius: "Cantos", borderColor: "Borda" };
-  const hex = (v) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(v); return m ? "#" + m.slice(1).map((n) => (+n).toString(16).padStart(2, "0")).join("").toUpperCase() : v; };
-  // As duas telas são medidas em cópias fora da vista, com a mesma largura, para o modo de comparação não interferir.
-  function medir(antes, depois) {
-    const caixas = [antes, depois].map((s) => { const d = document.createElement("div"); d.className = "tela"; d.style.cssText = "position:absolute;left:-9999px;top:0;width:520px"; tela(d, s); document.body.appendChild(d); return d; });
-    const [a, b] = caixas.map((d) => [...d.querySelectorAll("[data-el]")]), mudou = [], desceu = [];
-    a.forEach((x, i) => {
-      const y = b[i], sx = getComputedStyle(x), sy = getComputedStyle(y);
-      for (const p in PROPS) if (sx[p] !== sy[p]) mudou.push({ el: x.dataset.el, prop: p, nome: PROPS[p], antes: hex(sx[p]), depois: hex(sy[p]) });
-      const dy = Math.round(y.getBoundingClientRect().top - x.getBoundingClientRect().top);
-      if (dy && x.dataset.el !== "Botão Consultar" && !x.dataset.el.startsWith("Linha ")) desceu.push({ el: x.dataset.el, dy });
-    });
-    caixas.forEach((d) => d.remove());
-    return { mudou, desceu, total: a.length };
-  }
+  await f.abrir(salvo.e);
+  const ultima = () => f.propostas.length ? f.propostas[f.propostas.length - 1] : null;
+  let vendo = ultima()?.n;
 
   function desenharComparacao() {
-    const p = e.propostas.find((q) => q.n === vendo), q = $("quadro");
-    tela($("tAntes"), P.anterior); tela($("tDepois"), p.estilo);
+    const q = $("quadro"), p = f.propostas.find((x) => x.n === vendo);
+    q.dataset.modo = ui.modo; q.dataset.ver = ui.ver;   // antes de desenhar: a largura disponível depende do modo
+    f.desenhar($("tAntes"), "antes"); f.desenhar($("tDepois"), p.n);
     $("legDepois").textContent = "Proposta " + p.n;
-    const m = medir(P.anterior, p.estilo), px = (v) => v.replace(/^(\d+)px$/, "$1 px");
-    const pedido = (d) => d.el === "Botão Consultar" && (d.prop === "backgroundColor" || d.prop === "height");
+    const m = f.medir(p.n), num = (v) => v.toFixed(1).replace(".", ",");
     $("mudancas").innerHTML = m.mudou.map((d) => {
-      const cor = d.prop === "backgroundColor", v = (x) => `<span class="val">${cor ? `<i class="am" style="background:${x}"></i>` : ""}${esc(px(x))}</span>`;
-      const nota = cor ? `Contraste com o texto: ${C.contraste(d.antes, "#FFFFFF").toFixed(1).replace(".", ",")} → ${C.contraste(d.depois, "#FFFFFF").toFixed(1).replace(".", ",")}` : "";
-      return `<div class="mud"><div><b>${d.nome}</b><small>${esc(d.el)}</small></div>${v(d.antes)}${v(d.depois)}<div><span class="selo ${pedido(d) ? "ok" : "no"}">${pedido(d) ? "Pedida" : "Não pedida"}</span></div>${nota ? `<small style="grid-column:1/-1">${nota}</small>` : ""}</div>`;
+      const v = (x) => `<span class="val">${/^#[0-9A-F]{6}$/.test(x) ? `<i class="am" style="background:${x}"></i>` : ""}${esc(String(x).replace(/^([\d.]+)px$/, "$1 px"))}</span>`;
+      return `<div class="mud"><div><b>${esc(d.nome)}</b><small>${esc(d.el)}</small></div>${v(d.antes)}${v(d.depois)}<div><span class="selo ${d.falta || !d.pedida ? "no" : "ok"}">${d.falta ? "Pedida, não feita" : d.pedida ? "Pedida" : "Não pedida"}</span></div>${d.contraste ? `<small style="grid-column:1/-1">Contraste com o texto: ${num(d.contraste[0])} → ${num(d.contraste[1])}</small>` : ""}</div>`;
     }).join("") || "<p>Nenhuma diferença entre as duas versões.</p>";
-    const fora = m.mudou.filter((d) => !pedido(d)).length;
-    $("efeito").textContent = (m.desceu.length ? "Efeito na tela: " + m.desceu.map((d) => `${d.el.toLowerCase()} ${d.dy > 0 ? "desce" : "sobe"} ${Math.abs(d.dy)} px`).join(" e ") + ". " : "Nada mudou de lugar. ")
-      + `${m.total} elementos medidos, ${fora ? fora + " com alteração não pedida" : "nenhuma alteração não pedida"}.`;
-    q.dataset.modo = ui.modo; q.dataset.ver = ui.ver; q.classList.toggle("destacado", ui.destacar);
+    const fora = m.mudou.filter((d) => !d.pedida).length;
+    $("efeito").textContent = `${m.efeito} ${m.total} elementos medidos, ${fora ? fora + " com alteração não pedida" : "nenhuma alteração não pedida"}.`;
+    q.classList.toggle("destacado", ui.destacar);
     $("destacar").checked = ui.destacar;
     document.querySelectorAll("[data-modo]").forEach((b) => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", b.dataset.modo === ui.modo));
     $("trocar").hidden = ui.modo !== "alternar"; $("trocar").textContent = ui.ver === "depois" ? "Ver versão anterior" : "Ver proposta";
@@ -62,7 +103,7 @@
     if (ui.modo !== "divisoria") return;
     const q = $("quadro").getBoundingClientRect();
     let x = ui.x;
-    if (x == null) { const b = $("tDepois").querySelector(".botao").getBoundingClientRect(); x = (b.left + b.width / 2 - q.left) / q.width * 100; }   // começa no meio do botão
+    if (x == null) { const b = ($("tDepois").querySelector("[data-foco]") || $("tDepois")).getBoundingClientRect(); x = (b.left + b.width / 2 - q.left) / q.width * 100; }   // começa no meio do botão
     $("quadro").style.setProperty("--x", x + "%");
     $("linha").setAttribute("aria-valuenow", Math.round(x));
   }
@@ -71,13 +112,13 @@
   // ---------- situação e decisão ----------
   const AUD = { aguardando: ["Aguardando", "ag"], em_auditoria: ["Em andamento", "ag"], favoravel: ["Favorável", "ok"], com_ressalvas: ["Com ressalvas", "no"] };
   function desenharDecisao() {
-    const s = C.situacao(e), n = C.atual(e).n, velha = vendo !== n;
+    const s = f.situacao(), n = ultima().n, velha = vendo !== n;
     const passos = [["Auditoria", ...AUD[s.auditoria]],
       ["Sua aprovação", ...(s.ajusteAberto ? ["Ajuste pedido", "ag"] : s.aprovada ? ["Aprovada", "ok"] : ["Pendente", ""])],
       ["Autorização para publicar", ...(s.autorizada ? ["Autorizada", "ok"] : ["Pendente", ""])],
       ["Publicação", ...(s.publicada ? ["Simulada", "ok"] : s.autorizada ? ["Liberada", "ok"] : ["Bloqueada", "no"])]];
     $("passos").innerHTML = passos.map(([a, b, c]) => `<li>${a}<span class="selo ${c}">${b}</span></li>`).join("");
-    $("resumo").textContent = velha ? `Você está vendo a Proposta ${vendo}. As decisões valem para a Proposta ${n}.`
+    $("resumo").textContent = s.aviso && !velha ? s.aviso : velha ? `Você está vendo a Proposta ${vendo}. As decisões valem para a Proposta ${n}.`
       : s.publicada ? "Fluxo concluído na simulação. Nenhum sistema foi alterado."
       : s.ajusteAberto ? `Ajuste enviado: “${s.ajusteAberto.texto}”`
       : s.autorizada ? "Tudo pronto. A publicação está liberada."
@@ -91,30 +132,36 @@
     $("btPublicar").disabled = velha || !s.podePublicar;
     $("btPublicar").textContent = s.publicada ? "Publicação simulada" : s.podePublicar ? "Publicar (simulação)" : "Publicar: bloqueado";
     $("trava").textContent = s.publicada ? "" : s.trava || "Nesta prévia, publicar não altera nenhum sistema.";
-    $("simAud").value = s.auditoria; $("simAud").disabled = s.publicada; $("simNova").disabled = !s.ajusteAberto;
-    $("versao").innerHTML = e.propostas.map((p) => `<option value="${p.n}">Proposta ${p.n}</option>`).join(""); $("versao").value = vendo;
-    const f = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    $("historico").innerHTML = e.historico.slice().reverse().map((h) => `<li><time>${f.format(new Date(h.em))}</time><b>${esc(h.quem)}</b><span>${esc(h.texto)}</span></li>`).join("");
+    f.atualizarPainel(s);
+    $("versao").innerHTML = f.propostas.map((p) => `<option value="${p.n}">Proposta ${p.n}</option>`).join(""); $("versao").value = vendo;
+    const dt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    $("historico").innerHTML = f.historico().slice().reverse().map((h) => `<li><time>${dt.format(new Date(h.em))}</time><b>${esc(h.quem)}</b><span>${esc(h.texto)}</span></li>`).join("");
   }
-  const desenhar = () => { desenharComparacao(); desenharDecisao(); guardar(); };
+  function desenhar() {
+    const vazio = !f.propostas.length;
+    document.querySelectorAll("[data-com-proposta]").forEach((x) => { x.hidden = vazio; }); $("vazio").hidden = !vazio;
+    $("titulo").textContent = f.titulo; $("selo").textContent = f.selo; $("codigo").textContent = f.codigo; $("local").textContent = " · " + f.local;
+    if (vazio) { $("vazioTxt").textContent = f.motivoVazio; return; }
+    if (!f.propostas.some((p) => p.n === vendo)) vendo = ultima().n;
+    desenharComparacao(); desenharDecisao(); guardar();
+  }
 
   async function fazer(acao, detalhe) {
     $("erro").textContent = "";
-    try { await detalhe(); } catch (x) { if (!(x instanceof C.Recusa)) throw x; $("erro").textContent = x.message; return false; }
+    try { await detalhe(); } catch (x) { if (!(x instanceof C.Recusa)) throw x; desenhar(); $("erro").textContent = x.message; return false; }
     desenhar();
-    document.dispatchEvent(new CustomEvent("maestro:decisao", { detail: { acao, codigo: P.codigo, proposta: C.atual(e).n, sha256: C.atual(e).sha, simulado: true } }));
+    document.dispatchEvent(new CustomEvent("maestro:decisao", { detail: { acao, codigo: f.codigo, proposta: ultima().n, sha256: ultima().sha, simulado: f.tipo === "simulada" } }));
     return true;
   }
-  const naTela = () => e.propostas.find((p) => p.n === vendo).sha;
+  const naTela = () => f.propostas.find((p) => p.n === vendo).sha;
 
-  $("titulo").textContent = P.titulo; $("codigo").textContent = P.codigo;
   document.querySelectorAll("button[data-modo]").forEach((b) => b.onclick = () => { ui.modo = b.dataset.modo; desenharComparacao(); guardar(); });
   $("trocar").onclick = () => { ui.ver = ui.ver === "depois" ? "antes" : "depois"; desenharComparacao(); guardar(); };
   $("destacar").onchange = (ev) => { ui.destacar = ev.target.checked; desenharComparacao(); guardar(); };
   $("versao").onchange = (ev) => { vendo = +ev.target.value; $("erro").textContent = ""; desenhar(); };
-  $("btAprovar").onclick = () => fazer("aprovar", () => C.aprovar(e, { sha: naTela(), por: EU }));
-  $("btPublicar").onclick = () => fazer("publicar", () => C.publicarSimulado(e, { sha: naTela(), por: EU }));
-  $("fAutorizar").onsubmit = async (ev) => { ev.preventDefault(); if (await fazer("autorizar", () => C.autorizar(e, { sha: naTela(), por: EU, confirmado: $("auConf").checked }))) $("auConf").checked = false; };
+  $("btAprovar").onclick = () => fazer("aprovar", () => f.acoes.aprovar({ sha: naTela() }));
+  $("btPublicar").onclick = () => fazer("publicar", () => f.acoes.publicar({ sha: naTela() }));
+  $("fAutorizar").onsubmit = async (ev) => { ev.preventDefault(); if (await fazer("autorizar", () => f.acoes.autorizar({ sha: naTela(), confirmado: $("auConf").checked }))) $("auConf").checked = false; };
 
   const CAMPOS = ["ajTexto", "ajAltura", "ajCor"];
   CAMPOS.forEach((id) => { $(id).value = ui.rasc[id] || ""; $(id).oninput = () => { ui.rasc[id] = $(id).value; guardar(); }; });
@@ -125,12 +172,10 @@
     const valores = {}, alt = $("ajAltura").value.trim(), cor = $("ajCor").value.trim();
     if (alt) valores.altura = Number(alt.replace(/\s*px$/i, ""));
     if (cor) valores.fundo = (cor[0] === "#" ? cor : "#" + cor).toUpperCase();
-    if (await fazer("pedir_ajuste", () => C.pedirAjuste(e, { sha: naTela(), por: EU, texto: $("ajTexto").value, valores }))) { limparRascunho(); desenhar(); }
+    if (await fazer("pedir_ajuste", () => f.acoes.pedirAjuste({ sha: naTela(), texto: $("ajTexto").value, valores }))) { limparRascunho(); desenhar(); }
   };
   const limparRascunho = () => { CAMPOS.forEach((id) => { $(id).value = ""; }); ui.rasc = {}; ui.ajuste = false; };
-  $("simAud").onchange = async (ev) => { $("auConf").checked = false; await fazer("auditoria", () => C.auditar(e, ev.target.value)); };
-  $("simNova").onclick = () => fazer("nova_proposta", async () => { await C.novaProposta(e); vendo = C.atual(e).n; $("auConf").checked = false; });
-  $("simZerar").onclick = async () => { e = await novo(); vendo = 1; $("auConf").checked = false; $("erro").textContent = ""; limparRascunho(); desenhar(); };
+  f.ligar({ fazer, desenhar, irParaUltima: () => { vendo = ultima()?.n; $("auConf").checked = false; }, zerar: () => { $("auConf").checked = false; $("erro").textContent = ""; limparRascunho(); } });
 
   let arrasta = false;
   const xDe = (ev) => { const r = $("quadro").getBoundingClientRect(); return (ev.clientX - r.left) / r.width * 100; };
@@ -144,7 +189,9 @@
     if (modo) ui.modo = modo; else if (ev.key.toLowerCase() === "d") ui.destacar = !ui.destacar; else return;
     desenharComparacao(); guardar();
   });
-  addEventListener("resize", posicionar);
+  addEventListener("resize", () => { if (f.tipo === "maestro" && f.propostas.length) desenharComparacao(); else posicionar(); });
   desenhar();
   document.documentElement.dataset.pronto = "1";
+  }
+  window.AlteracoesTela = { iniciar };
 })();

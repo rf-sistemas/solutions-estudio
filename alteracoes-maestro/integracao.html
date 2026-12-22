@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alterações do Maestro · integração</title>
+<link rel="icon" href="../marca/simbolo.png">
+<link rel="stylesheet" href="alteracoes.css">
+</head>
+<body>
+<script src="alteracoes-core.js"></script>
+<script src="alteracoes-medida.js"></script>
+<script src="alteracoes-tela.js"></script>
+<!-- fonte REAL: nunca carrega piloto.js nem fonte-simulada.js. Sem adaptador (window.MAESTRO_ADAPTADOR, do D8), fica desligada. -->
+<script src="fonte-maestro.js"></script>
+<script>AlteracoesTela.iniciar(FonteMaestro(window.MAESTRO_ADAPTADOR || null));</script>
+</body>
+</html>
