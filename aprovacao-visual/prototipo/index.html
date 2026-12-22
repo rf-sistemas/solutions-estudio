@@ -955,9 +955,9 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
     if (PROD) ["../produtividade/produtividade-core.js", "../produtividade/produtividade-marcacao.js"]
       .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
       .catch(() => aviso("Produtividade (etapa 7) não encontrada nesta cópia.", true));
-    // SOL20-BOTAO-01: leitura precisa das marcações só liga com ?precisao=1 e se o aparelho não a desligou ("sol-d6-precisao" = "0")
-    if (q.get("precisao") === "1" && (() => { try { return localStorage.getItem("sol-d6-precisao") !== "0"; } catch (_) { return true; } })())
-      ["../precisao/leitura-core.js", "../precisao/precisao-marcacao.js"]
+    // SOL20-BOTAO-01: leitura precisa das marcações só liga com ?precisao=1 (posições) ou =2 (posições e textos) e se o aparelho não a desligou ("sol-d6-precisao" = "0")
+    if (/^[12]$/.test(q.get("precisao") || "") && (() => { try { return localStorage.getItem("sol-d6-precisao") !== "0"; } catch (_) { return true; } })())
+      ["../precisao/leitura-core.js", ...(q.get("precisao") === "2" ? ["../precisao/interpretacao/na-tela.js"] : []), "../precisao/precisao-marcacao.js"]
         .reduce((p, src) => p.then(() => new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = erro; document.head.appendChild(e); })), Promise.resolve())
         .catch(() => aviso("Leitura das marcações não encontrada nesta cópia.", true));
     avisarHost("pronto", { revisoes: Object.keys(T.revs) });

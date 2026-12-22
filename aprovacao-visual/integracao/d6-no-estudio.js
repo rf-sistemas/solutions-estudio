@@ -14,7 +14,7 @@
   const eu = document.currentScript;
   const SRC = (eu && eu.dataset.d6) || "d6/index.html";
   const PROD = !!(eu && eu.dataset.produtividade === "1");   // etapa 7: liga a produtividade (lupa, numeração, atalhos…) na marcação
-  const PREC = !!(eu && eu.dataset.precisao === "1");         // SOL20-BOTAO-01: liga a leitura precisa e o pedido de esclarecimento
+  const PREC = eu && /^[12]$/.test(eu.dataset.precisao || "") ? eu.dataset.precisao : "";         // SOL20-BOTAO-01: liga a leitura precisa e o pedido de esclarecimento
   // C-1 (parecer D5 4761702): só decide quem está em data-revisores (ex.: data-revisores="renato.couto"); os demais logados marcam e comentam
   const REVISORES = String((eu && eu.dataset.revisores) || "").split(",").map((t) => t.trim()).filter(Boolean);
   const papelDe = (u) => (u && REVISORES.includes(String(u)) ? "revisor" : "desenvolvedor");
@@ -30,7 +30,7 @@
   function criarQuadro() {
     const c = document.createElement("div");
     c.className = "d6-quadro"; c.hidden = true;
-    c.innerHTML = `<iframe title="Prévia e aprovação visual (D6)" src="${esc(SRC)}?embutido=1${PROD ? "&produtividade=1" : ""}${PREC ? "&precisao=1" : ""}" allow="microphone; fullscreen" allowfullscreen></iframe>`;
+    c.innerHTML = `<iframe title="Prévia e aprovação visual (D6)" src="${esc(SRC)}?embutido=1${PROD ? "&produtividade=1" : ""}${PREC ? "&precisao=" + PREC : ""}" allow="microphone; fullscreen" allowfullscreen></iframe>`;
     return c;
   }
   function estilo() {
