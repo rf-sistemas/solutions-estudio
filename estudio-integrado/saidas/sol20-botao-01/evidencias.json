@@ -1,0 +1,503 @@
+{
+ "F-01": {
+  "pedido": "PED-20261222-9EF926B2",
+  "ordens": [
+   {
+    "codigo": "ORD-20261222-F4BA0D79",
+    "para": "desenvolvedor-7",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "execucao"
+   },
+   {
+    "codigo": "ORD-20261222-456FCFFF",
+    "para": "desenvolvedor-3",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-1"
+   }
+  ],
+  "diff": [
+   "-  background-color: #9ca3af;",
+   "+  background-color: #1d4ed8;",
+   "-  height: 40px;",
+   "+  height: 48px;"
+  ],
+  "auditoria": {
+   "achados": [
+    {
+     "id": "A-1",
+     "ok": true,
+     "txt": "commit e637718 é a ponta de entrega/ord-20261222-f4ba0d79"
+    },
+    {
+     "id": "A-2",
+     "ok": true,
+     "txt": "arquivos: estilo.css; regras fora do alvo alteradas: nenhuma; propriedades alteradas em .bt-consultar: background-color, height"
+    },
+    {
+     "id": "A-3",
+     "ok": true,
+     "txt": "#btConsultar background-color: rgb(29, 78, 216) (pedido rgb(29, 78, 216))"
+    },
+    {
+     "id": "A-3",
+     "ok": true,
+     "txt": "#btConsultar height: 48px (pedido 48px)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": "h1: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": ".nota: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": "label: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": "#codigo: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": "#btLimpar: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-4",
+     "ok": true,
+     "txt": "table.resultado: igual (estilo e imagem)"
+    },
+    {
+     "id": "A-5",
+     "ok": true,
+     "txt": "contraste do texto do botão 6.7:1 (mínimo 4,5:1)"
+    }
+   ],
+   "medidas": {
+    "antes": {
+     "background-color": "rgb(156, 163, 175)",
+     "color": "rgb(255, 255, 255)",
+     "height": "40px",
+     "width": "99.9219px",
+     "font-size": "14px",
+     "font-weight": "400",
+     "font-family": "Arial",
+     "border-top-width": "0px",
+     "border-top-color": "rgb(255, 255, 255)",
+     "border-radius": "6px",
+     "padding-left": "20px",
+     "padding-right": "20px",
+     "line-height": "normal",
+     "caixa": {
+      "x": 618.765625,
+      "y": 122,
+      "w": 99.921875,
+      "h": 40
+     },
+     "texto": "Consultar"
+    },
+    "depois": {
+     "background-color": "rgb(29, 78, 216)",
+     "color": "rgb(255, 255, 255)",
+     "height": "48px",
+     "width": "99.9219px",
+     "font-size": "14px",
+     "font-weight": "400",
+     "font-family": "Arial",
+     "border-top-width": "0px",
+     "border-top-color": "rgb(255, 255, 255)",
+     "border-radius": "6px",
+     "padding-left": "20px",
+     "padding-right": "20px",
+     "line-height": "normal",
+     "caixa": {
+      "x": 618.765625,
+      "y": 122,
+      "w": 99.921875,
+      "h": 48
+     },
+     "texto": "Consultar"
+    },
+    "contraste": 6.7
+   }
+  },
+  "previa": {
+   "manifesto_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "medidas": {
+    "antes": {
+     "cor": "rgb(156, 163, 175)",
+     "altura": "40px"
+    },
+    "depois": {
+     "cor": "rgb(29, 78, 216)",
+     "altura": "48px"
+    }
+   }
+  },
+  "decisao": {
+   "demanda": "DM-PED-20261222-9EF926B2",
+   "referencia": "ORD-20261222-456FCFFF",
+   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "resultado": "aprovar",
+   "por": "renato",
+   "em": "2026-12-22T02:29:13.434Z",
+   "previa_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "prova": {
+    "tipo": "pts_decisao",
+    "id": 9001
+   }
+  },
+  "tempos_ms": {
+   "ate_a_previa": 3306,
+   "da_decisao_ao_encerramento": 40
+  },
+  "diario": [
+   "1 [etapa 1] [orquestrador] pedido: renato.couto solicitou (PED-20261222-9EF926B2): Joana, alterar o botão Consultar de cinza para azul #1D4ED8 e aumentar sua altura de 40 para 48 px.",
+   "2 [etapa 2] [simulado] interpretado: Joana interpretou PED-20261222-9EF926B2: Botão Consultar: cor #1D4ED8 e altura 40→48 px",
+   "3 [etapa 2] [orquestrador] aviso: aviso a renato: Entendi: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Vou passar ao Maestro.",
+   "4 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 pendente",
+   "5 [etapa 3] [componente_real_laboratorio] informativo: D1: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+   "6 [etapa 3] [componente_real_laboratorio] informativo: D2: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+   "7 [etapa 3] [componente_real_laboratorio] informativo: D4: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+   "8 [etapa 3] [componente_real_laboratorio] informativo: D6: não está no Registro de Agentes: sem identidade, alcance e tipos de ordem cadastrados — cadastrar (D7) e autorizar (Renato) antes de receber ordens",
+   "9 [etapa 3] [simulado] ordem: ordem emitida: ORD-20261222-F4BA0D79 para D7 — Botão Consultar: cor #1D4ED8 e altura 40→48 px",
+   "10 [etapa 4] [simulado] entrega: desenvolvedor-7 entregou e637718 em entrega/ord-20261222-f4ba0d79",
+   "11 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 entregue; DM-PED-20261222-9EF926B2-AUD1 pendente",
+   "12 [etapa 5] [simulado] ordem: ordem emitida: ORD-20261222-456FCFFF para D3 — Auditoria 1 de Botão Consultar: cor #1D4ED8 e altura 40→48 px",
+   "13 [etapa 5] [simulado] parecer: parecer APROVADO em ORD-20261222-456FCFFF",
+   "14 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 aprovada_pelo_auditor; DM-PED-20261222-9EF926B2-AUD1 concluida",
+   "15 [etapa 6] [simulado] previa: prévia de DM-PED-20261222-9EF926B2 pronta: rgb(156, 163, 175) 40px → rgb(29, 78, 216) 48px (manifesto d6ef607052c0)",
+   "16 [etapa 6] [orquestrador] aviso: aviso a renato: Pronto para a sua decisão: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Prévia do commit e637718 aprovado pelo auditor (ORD-20261222-456FCFFF).",
+   "17 [etapa 7] [simulado] decisao: Renato decidiu aprovar pela prévia d6ef607052c0 (ordem ORD-20261222-456FCFFF, commit e637718, PTS 9001)",
+   "18 [etapa 3] [componente_real_laboratorio] rodada: Maestro: DM-PED-20261222-9EF926B2 encerrada; DM-PED-20261222-9EF926B2-AUD1 concluida",
+   "19 [etapa 7] [componente_real_laboratorio] encerrado: DM-PED-20261222-9EF926B2 encerrada: aprovada pelo auditor e pelo Renato",
+   "20 [etapa 7] [orquestrador] aviso: aviso a renato: Concluído: Botão Consultar: cor #1D4ED8 e altura 40→48 px. Nada foi publicado: o merge e a publicação continuam com o Renato."
+  ]
+ },
+ "F-02": {
+  "pedidos": [
+   {
+    "codigo": "PED-20261222-9EF926B2",
+    "situacao": "interpretado",
+    "demanda": "DM-PED-20261222-9EF926B2"
+   }
+  ],
+  "repetidos": {
+   "pedidos": 2,
+   "decisoes": 0
+  }
+ },
+ "F-03": {
+  "pergunta": "Para fazer sem adivinhar, preciso de: a cor nova em hexadecimal (ex.: #1D4ED8); a altura atual e a nova em px (ex.: de 40 para 48 px).",
+  "depois": [
+   {
+    "id": "DM-PED-20261222-0B56C3B0",
+    "situacao": "aprovada_pelo_auditor"
+   },
+   {
+    "id": "DM-PED-20261222-0B56C3B0-AUD1",
+    "situacao": "concluida"
+   }
+  ]
+ },
+ "F-05": {
+  "aviso_joana": "Maestro: DM-PED-20261222-9EF926B2 — D7: janela fechada ou sem o agente | D8: janela fechada ou sem o agente"
+ },
+ "F-06": {
+  "retomada": [
+   {
+    "codigo": "ORD-20261222-F4BA0D79",
+    "para": "desenvolvedor-7",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "execucao"
+   },
+   {
+    "codigo": "ORD-20261222-456FCFFF",
+    "para": "desenvolvedor-3",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-1"
+   }
+  ],
+  "impedida": {
+   "codigo": "ORD-20261222-F4BA0D79",
+   "para": "desenvolvedor-7",
+   "tarefa": "TSK-20261222-1D24DD",
+   "tipo": "executar",
+   "estado": "impedida",
+   "finalidade": "execucao"
+  }
+ },
+ "F-07": {
+  "pareceres": [
+   {
+    "texto": "parecer CORRIGIR em ORD-20261222-456FCFFF",
+    "falhas": [
+     {
+      "id": "A-3",
+      "ok": false,
+      "txt": "#btConsultar background-color: rgb(29, 78, 217) (pedido rgb(29, 78, 216))"
+     }
+    ]
+   },
+   {
+    "texto": "parecer APROVADO em ORD-20261222-27281431",
+    "falhas": []
+   }
+  ],
+  "ordens": [
+   {
+    "codigo": "ORD-20261222-F4BA0D79",
+    "para": "desenvolvedor-7",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "execucao"
+   },
+   {
+    "codigo": "ORD-20261222-456FCFFF",
+    "para": "desenvolvedor-3",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-1"
+   },
+   {
+    "codigo": "ORD-20261222-6E12E250",
+    "para": "desenvolvedor-7",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "correcao-1"
+   },
+   {
+    "codigo": "ORD-20261222-27281431",
+    "para": "desenvolvedor-5",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-2"
+   }
+  ]
+ },
+ "F-08": {
+  "falhas": [
+   {
+    "id": "A-2",
+    "ok": false,
+    "txt": "arquivos: estilo.css; regras fora do alvo alteradas: h1; propriedades alteradas em .bt-consultar: background-color, height"
+   },
+   {
+    "id": "A-4",
+    "ok": false,
+    "txt": "h1: MUDOU: height 26px → 28px; font-size 22px → 24px"
+   }
+  ]
+ },
+ "F-12": {
+  "aprovo_texto": "\"APROVO\" escrito na conversa não encerra nada: a decisão vale só pela prévia (ordem + commit + prévia)",
+  "recusas": [
+   "decisão recusada (DM-PED-20261222-9EF926B2): a decisão cita outra prévia (sha256 diferente da apresentada)",
+   "decisão recusada (DM-PED-20261222-9EF926B2): só o Renato decide (veio de joana)"
+  ],
+  "forjada_outro_commit": "decisão do Renato não corresponde à aprovação (ORD-20261222-9B3AFE28 @ f9f744d)",
+  "aprovacao": "ORD-20261222-9B3AFE28"
+ },
+ "F-14": {
+  "apos_interpretar": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  },
+  "apos_rodada": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  },
+  "apos_emitir": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  },
+  "apos_dev": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": true
+  },
+  "apos_auditor": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  },
+  "apos_previa": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  },
+  "apos_decisao_pts": {
+   "ordens": 2,
+   "emissoes_repetidas": 0,
+   "entrega_retomada": false
+  }
+ },
+ "F-15": {
+  "solicitar": [
+   {
+    "pid": 11733,
+    "ocupado": false,
+    "passos": null,
+    "novo": true,
+    "pedido": "PED-20261222-9EF926B2"
+   },
+   {
+    "pid": 11734,
+    "ocupado": false,
+    "passos": null,
+    "novo": false,
+    "pedido": "PED-20261222-9EF926B2"
+   },
+   {
+    "pid": 11740,
+    "ocupado": false,
+    "passos": null,
+    "novo": false,
+    "pedido": "PED-20261222-9EF926B2"
+   }
+  ],
+  "ciclo_sem_espera": [
+   {
+    "pid": 11942,
+    "ocupado": true,
+    "passos": null,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 11943,
+    "ocupado": true,
+    "passos": null,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 11949,
+    "ocupado": false,
+    "passos": 3,
+    "novo": null,
+    "pedido": null
+   }
+  ],
+  "ciclo_com_espera": [
+   {
+    "pid": 12371,
+    "ocupado": false,
+    "passos": 0,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 12372,
+    "ocupado": false,
+    "passos": 0,
+    "novo": null,
+    "pedido": null
+   },
+   {
+    "pid": 12378,
+    "ocupado": false,
+    "passos": 0,
+    "novo": null,
+    "pedido": null
+   }
+  ]
+ },
+ "F-16": {
+  "ordens": [
+   {
+    "codigo": "ORD-20261222-6F18C942",
+    "para": "desenvolvedor-7",
+    "tarefa": "TSK-20261222-C4DBFC",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "execucao"
+   },
+   {
+    "codigo": "ORD-20261222-D5A5AA53",
+    "para": "desenvolvedor-8",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "executar",
+    "estado": "concluida",
+    "finalidade": "execucao"
+   },
+   {
+    "codigo": "ORD-20261222-96F3A00F",
+    "para": "desenvolvedor-3",
+    "tarefa": "TSK-20261222-C4DBFC",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-1"
+   },
+   {
+    "codigo": "ORD-20261222-19F9E5E5",
+    "para": "desenvolvedor-5",
+    "tarefa": "TSK-20261222-1D24DD",
+    "tipo": "auditar",
+    "estado": "concluida",
+    "finalidade": "auditoria-1"
+   }
+  ]
+ },
+ "F-18": {
+  "portas": {
+   "joana": {
+    "origem": "simulado",
+    "componente": "joana-simulada (D8)"
+   },
+   "maestro": {
+    "origem": "componente_real_laboratorio",
+    "componente": "Maestro D1 @040253f (distribuir/MAESTRO-CICLO/2) + Registro D7 @da249c4"
+   },
+   "central": {
+    "origem": "simulado",
+    "componente": "central-simulada (D8)"
+   },
+   "desenvolvedor": {
+    "origem": "simulado",
+    "componente": "desenvolvedor-simulado (D8, git local)"
+   },
+   "auditor": {
+    "origem": "simulado",
+    "componente": "auditor-simulado (D8, git + Chromium local)"
+   },
+   "previa": {
+    "origem": "simulado",
+    "componente": "prévia local (D8, Chromium do Playwright)"
+   },
+   "decisao": {
+    "origem": "simulado",
+    "componente": "decisões PTS simuladas (D8)"
+   }
+  },
+  "eventos_por_origem": {
+   "orquestrador": 4,
+   "simulado": 7,
+   "componente_real_laboratorio": 9
+  }
+ },
+ "F-19": {
+  "aviso": "Ordem ORD-20261222-F4BA0D79 impedida: botão \"Exportar\" não encontrado no index.html"
+ }
+}

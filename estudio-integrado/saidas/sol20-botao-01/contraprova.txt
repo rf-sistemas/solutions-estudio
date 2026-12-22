@@ -1,0 +1,8 @@
+PEGOU  pedido repetido vira pedido novo (F-02)
+PEGOU  decisão sem conferir a prévia apresentada (F-12)
+PEGOU  decisão sem conferir quem decide (F-12)
+PEGOU  auditor sem comparar os outros elementos (A-4) (F-08)
+PEGOU  auditor sem conferir a cor computada (A-3) (F-07)
+PEGOU  APROVO escrito sem a explicação de onde decidir (F-12)
+PEGOU  falha transitória do dev sem limite de tentativas (F-06)
+contraprova: 7 de 7 regras pegas

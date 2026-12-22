@@ -1,0 +1,33 @@
+✔ F-01 caminho completo: Renato solicita → Joana interpreta → Maestro (D1 real) distribui → dev executa → auditor verifica → prévia → Renato aprova → encerrada (3397.85277ms)
+✔ F-02 duplicidade no pedido: mesma chave duas vezes e o mesmo texto sem chave → um pedido, uma demanda, uma ordem (2946.87868ms)
+✔ F-03 pedido ambíguo: a Joana pergunta em vez de adivinhar; nada é distribuído; com a resposta, segue até a prévia (3026.84868ms)
+✔ F-04 Joana indisponível duas vezes: o pedido fica guardado e é interpretado quando ela volta (2998.218001ms)
+✔ F-05 ninguém disponível: o Maestro não emite ordem e avisa a Joana; quando a janela abre, distribui uma vez (3117.724947ms)
+✔ F-06 o desenvolvedor cai antes do commit: retomada no MESMO ramo, um commit só; caindo 3 vezes, a ordem fica impedida e a Joana é avisada (3317.228034ms)
+✔ F-07 entrega com a cor errada: o auditor reprova (A-3), a correção volta ao autor, a 2ª auditoria aprova e a prévia é só do commit aprovado (4537.707367ms)
+✔ F-08 entrega que mexe em outro elemento (título): o auditor reprova por A-2 e A-4 (diferença fora do botão) (4494.100926ms)
+✔ F-09 conclusão sem a linha ENTREGA: o Maestro (E-1 do D1) segura em decisão, não abre auditoria e avisa a Joana (249.12848ms)
+✔ F-10 o auditor cai durante a auditoria: a ordem é retomada e o parecer sai uma vez (2976.904593ms)
+✔ F-11 a prévia falha: nada é apresentado e nenhuma decisão é aceita até a prévia sair; depois sai uma vez (4690.253782ms)
+✔ F-12 decisão do Renato só vale vinculada: APROVO escrito, outra prévia, outra pessoa e decisão forjada não encerram; a válida encerra uma vez (5940.698572ms)
+✔ F-13 Renato rejeita pela prévia: a demanda vai para decisão da Joana e NÃO encerra (3011.807044ms)
+✔ F-14 queda do orquestrador apos interpretar: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3016.640244ms)
+✔ F-14 queda do orquestrador apos rodada: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3064.855221ms)
+✔ F-14 queda do orquestrador apos emitir: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3155.619048ms)
+✔ F-14 queda do orquestrador apos dev: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3197.101578ms)
+✔ F-14 queda do orquestrador apos auditor: outro orquestrador retoma do estado gravado e termina sem duplicar nada (4492.652396ms)
+✔ F-14 queda do orquestrador apos previa: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3040.557054ms)
+✔ F-14 queda do orquestrador apos decisao_pts: outro orquestrador retoma do estado gravado e termina sem duplicar nada (3082.556525ms)
+✔ F-15 execuções simultâneas (3 processos): a trava deixa um orquestrador por vez; o mesmo pedido de 3 processos vira um só (4642.578776ms)
+✔ F-16 duas mensagens diferentes ao mesmo tempo (Consultar e Limpar): duas demandas independentes, executores diferentes, ambas encerradas (5892.798988ms)
+✔ F-17 portas substituíveis: o mesmo caminho com o Maestro SIMULADO no lugar do real; porta fora do contrato é recusada (3131.646367ms)
+✔ F-18 separação simulado × real: todo evento diz a origem; o Maestro é componente real do D1 no laboratório; nenhum componente real em operação (3001.909252ms)
+✔ F-19 falha definitiva do desenvolvedor (botão que não existe): a ordem fica impedida na hora, nada é entregue e a Joana é avisada (204.095832ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84746.718535

@@ -1,0 +1,91 @@
+{
+ "caminho": {
+  "previa": {
+   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "ordem": "ORD-20261222-456FCFFF",
+   "manifesto_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "dir": "/tmp/sol20-CFrGT9/git/previas/DM-PED-20261222-9EF926B2/e637718f7d87",
+   "medidas": {
+    "antes": {
+     "cor": "rgb(156, 163, 175)",
+     "altura": "40px"
+    },
+    "depois": {
+     "cor": "rgb(29, 78, 216)",
+     "altura": "48px"
+    }
+   }
+  },
+  "decisao": {
+   "demanda": "DM-PED-20261222-9EF926B2",
+   "referencia": "ORD-20261222-456FCFFF",
+   "commit": "e637718f7d8736b85006fcdbc349a24c552e39bb",
+   "resultado": "aprovar",
+   "por": "renato",
+   "em": "2026-12-22T02:28:54.325Z",
+   "previa_sha256": "d6ef607052c0f15c045da428320abdc44a2f83c392feaa1c3d849ed3ec987130",
+   "prova": {
+    "tipo": "pts_decisao",
+    "id": 9001
+   }
+  },
+  "tempos": {
+   "ate_previa_s": 3.606,
+   "total_s": 3.644
+  },
+  "situacao": [
+   {
+    "codigo": "PED-20261222-9EF926B2",
+    "situacao": "encerrado",
+    "demanda": "DM-PED-20261222-9EF926B2"
+   }
+  ]
+ },
+ "falha": {
+  "pareceres": [
+   "parecer CORRIGIR em ORD-20261222-456FCFFF",
+   "parecer APROVADO em ORD-20261222-27281431"
+  ],
+  "situacao": [
+   {
+    "codigo": "PED-20261222-9EF926B2",
+    "situacao": "encerrado",
+    "demanda": "DM-PED-20261222-9EF926B2"
+   }
+  ],
+  "tempos": {
+   "ate_previa_s": 4.389,
+   "total_s": 4.426
+  }
+ },
+ "portas": {
+  "joana": {
+   "origem": "simulado",
+   "componente": "joana-simulada (D8)"
+  },
+  "maestro": {
+   "origem": "componente_real_laboratorio",
+   "componente": "Maestro D1 @040253f (distribuir/MAESTRO-CICLO/2) + Registro D7 @da249c4"
+  },
+  "central": {
+   "origem": "simulado",
+   "componente": "central-simulada (D8)"
+  },
+  "desenvolvedor": {
+   "origem": "simulado",
+   "componente": "desenvolvedor-simulado (D8, git local)"
+  },
+  "auditor": {
+   "origem": "simulado",
+   "componente": "auditor-simulado (D8, git + Chromium local)"
+  },
+  "previa": {
+   "origem": "simulado",
+   "componente": "prévia local (D8, Chromium do Playwright)"
+  },
+  "decisao": {
+   "origem": "simulado",
+   "componente": "decisões PTS simuladas (D8)"
+  }
+ }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de pedidos (app fictício · SOL20-BOTAO-01)</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="cartao">
+  <h1>Consulta de pedidos</h1>
+  <p class="nota">Aplicação FICTÍCIA do laboratório do D8. Nenhum dado real.</p>
+  <form id="formConsulta" class="linha">
+    <label for="codigo">Código do pedido</label>
+    <input id="codigo" name="codigo" value="PED-000123" autocomplete="off">
+    <button id="btConsultar" class="bt-consultar" type="submit">Consultar</button>
+    <button id="btLimpar" class="bt-secundario" type="reset">Limpar</button>
+  </form>
+  <table class="resultado">
+    <thead><tr><th>Código</th><th>Cliente</th><th>Situação</th></tr></thead>
+    <tbody><tr><td>PED-000123</td><td>Cliente Fictício Ltda</td><td>em análise</td></tr></tbody>
+  </table>
+</main>
+</body>
+</html>
