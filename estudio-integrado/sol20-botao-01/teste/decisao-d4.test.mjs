@@ -82,7 +82,8 @@ test("D-02 item 6: autorização registrada NÃO é publicação — a Central g
   const main = git(x.L.lab.dir, ["--git-dir", x.L.lab.bare("laboratorio/app-ficticio"), "rev-parse", "main"]);
   const pub = await x.f.publicar(x.dm); assert.equal(pub.ok, true, pub.motivo); assert.equal(pub.publicacao.simulada, true);
   assert.equal((await x.f.publicar(x.dm)).repetida, true); assert.equal(x.f.situacao().publicacoes.length, 1);
-  assert.equal(git(x.L.lab.dir, ["--git-dir", x.L.lab.bare("laboratorio/app-ficticio"), "rev-parse", "main"]), main, "a publicação simulada mexeu no main");
+  // desde a ordem de 15:03Z a publicação do laboratório junta o commit ao main do git LOCAL (junção simulada) e a Central do D4 comprova
+  assert.notEqual(git(x.L.lab.dir, ["--git-dir", x.L.lab.bare("laboratorio/app-ficticio"), "rev-parse", "main"]), main); assert.equal(pub.estado.estado, "disponivel_no_site", JSON.stringify(pub.estado));
   evid["D-02"] = { central: reg.decisao, d8: d.central, tela: l.autorizacao.resultado, publicacoes_antes: 0, publicacao_simulada: pub.publicacao };
   await fechar(p);
 });

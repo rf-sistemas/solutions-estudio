@@ -68,6 +68,8 @@ export async function criarDecisaoD4({ dir, lab, banco, novo = true }) {
       return C.pede("maestro/decisoes", b, { sessao });
     }),
     conferir: usar(async ({ tarefa }) => { const t = tarefaD4(tarefa); return t ? C.pede("maestro/conferir", { tarefa: t }) : { st: 404, erro: "sem tarefa na Central" }; }),
+    /** comprovação (D4 @f977c0e, ESTADOS.md): a Central lê o "GitHub" do laboratório e só marca "publicada" se o commit AUTORIZADO está no main */
+    publicacao: usar(async ({ tarefa }) => { const t = tarefaD4(tarefa); return t ? C.pede("maestro/publicacao", { tarefa: t }) : { st: 404, erro: "sem tarefa na Central" }; }),
     situacao: usar(async ({ tarefa }) => { const t = tarefaD4(tarefa); return t ? C.pede("maestro/situacao?tarefa=" + t, null, { metodo: "GET" }) : null; }),
     assinar: (corpo) => C.assinarPasskey(corpo),
     /** linhas de decisão no formato que o FS-9 do D1 lê, com a tarefa do fluxo (só decisões tomadas) */

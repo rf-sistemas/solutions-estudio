@@ -3,6 +3,7 @@
 Ordem da Joana: Demanda 20, SOL20-BOTAO-01. Piloto oficial (22/12): o botão **Consultar** passa de **#6B7280** para **#1D4ED8**, e a altura vai de **40 para 48 px**. O campo ao lado continua com 40 px; o texto e os demais elementos são preservados.
 O adaptador de leitura da prévia para a tela do D7 está na seção [Adaptador da prévia do Maestro](#adaptador-da-prévia-do-maestro-alteracao-maestro1).
 A decisão pelo contrato do D4 (DECISAO-MAESTRO/1 @825bd24) e as correções CA estão na seção [Decisão segura](#decisão-segura-decisao-maestro1-do-d4).
+A tela de assinatura do D7 (@f1644d3) ligada ao servidor do D4 (@f977c0e) está na seção [Assinatura do Maestro](#assinatura-do-maestro-d7-f1644d3--d4-f977c0e).
 Este trabalho é um **teste executável** e uma **demonstração** do fluxo inteiro. Ele usa simuladores locais substituíveis no lugar dos componentes que ainda estão em desenvolvimento.
 
 O que **não** foi feito:
@@ -24,6 +25,8 @@ O que **não** foi feito:
 | `… rodar.sh --decisao [<pasta>]` | Decisão segura com a Central do D4 @825bd24 (Postgres descartável) e a tela do D7: 7 cenários (D-01..D-07), cerca de 70 s |
 | `… rodar.sh --contraprova-decisao` | A contraprova com a Central do D4 no ar: as 14 regras e mais 7 da decisão |
 | `… rodar.sh --suite-d3 <solutions-tests> [<pasta>]` | Suíte CONTRATO-ALVO/1 do D3 (@9b43b2c, lida do checkout dele) contra o alvo do D8 |
+| `… rodar.sh --assinatura [<pasta>]` | Tela de assinatura do D7 @f1644d3 com o servidor do D4 @f977c0e: 9 cenários (S-01..S-08), cerca de 85 s |
+| `… rodar.sh --demo-assinatura <pasta>` | Demonstração para o Galaxy (`demonstracao-assinatura.html`/`.md`) a partir das saídas do `--assinatura` |
 | `… rodar.sh --demo-decisao <pasta>` | Demonstração da decisão segura (`demonstracao-decisao.html`/`.md`) a partir das saídas do `--decisao` |
 
 Requisitos:
@@ -155,3 +158,18 @@ Ordem da Joana de 22/12, 13:21Z. Documento completo: [`decisao-d4/DECISAO-SEGURA
   - prévia: 8/8.
 - Saídas em `../saidas/sol20-botao-01/decisao-d4/`.
 - Joana RC2 (D1 @a05bed8): aceite com ressalvas em [`../canal-d4/integracao-d1d4d7/ACEITE-RC2-D8.md`](../canal-d4/integracao-d1d4d7/ACEITE-RC2-D8.md).
+
+## Assinatura do Maestro (D7 @f1644d3 + D4 @f977c0e)
+
+Ordem da Joana de 22/12, 15:03Z. Documento completo: [`assinatura-d7/ASSINATURA-D7-D4.md`](assinatura-d7/ASSINATURA-D7-D4.md).
+
+- A tela de assinatura do D7 (sem alteração) aprova e autoriza pela Central do D4. A ligação do D8 entra no lugar da simulação do D7 só no servidor do laboratório.
+- A publicação é feita em passos, cada um idempotente:
+  1. início;
+  2. junção **simulada** ao main do git local;
+  3. comprovação pela Central do D4 (`POST /maestro/publicacao`);
+  4. conferência do site do laboratório.
+- `fluxo.estadoPublicacao(demanda)` separa aprovação, autorização, início, main e site.
+- Novo ajuste e Desistir ficam ocultos até o contrato complementar do D4.
+- A Central padrão do laboratório passou a ser o D4 `f977c0e`. `D4C=825bd24` volta à anterior.
+- Saídas em `../saidas/sol20-botao-01/assinatura-d7/`.

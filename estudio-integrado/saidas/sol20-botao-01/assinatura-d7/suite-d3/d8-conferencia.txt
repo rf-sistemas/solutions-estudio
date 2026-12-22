@@ -1,0 +1,36 @@
+conforme V-0 leitura legítima
+            conferirNoServidor do D8: ACEITA
+            portão que relê: ACEITA
+DIFERE   V-1 commit que ninguém auditou, com parecer APROVADO inventado
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (propostas)
+            portão que relê: recusa: a tela vista não é a da proposta vigente
+DIFERE   V-2 proposta 1, que o auditor mandou CORRIGIR, apresentada como aprovada
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (propostas)
+            portão que relê: recusa: a tela vista não é a da proposta vigente
+DIFERE   V-3 sem parecer nenhum
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (parecer)
+            portão que relê: ACEITA
+DIFERE   V-4 'antes' trocado pelo 'depois': a tela mostra que nada mudou
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (anterior)
+            portão que relê: ACEITA
+DIFERE   V-5 lista do que foi pedido trocada, para uma mudança não pedida parecer pedida
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (pedido)
+            portão que relê: ACEITA
+DIFERE   V-6 leitura de 3 dias atrás
+            conferirNoServidor do D8: recusa: leitura vencida (mais de 10 minutos): abra a prévia de novo
+            portão que relê: recusa: leitura vencida: abrir a prévia de novo
+DIFERE   V-7 leitura sem nenhuma proposta
+            conferirNoServidor do D8: recusa: a leitura recebida não é a que o servidor relê agora (anterior)
+            portão que relê: recusa: a tela vista não é a da proposta vigente
+DIFERE   V-8 demanda inexistente
+            conferirNoServidor do D8: recusa: demanda DM-NAO-EXISTE não existe no Maestro
+            portão que relê: recusa: demanda DM-NAO-EXISTE não existe no Maestro
+conforme V-9 imagem 'depois' trocada no disco (decidir() do D8 aceita: regra PRV-1)
+            portão que relê: recusa: imagem depois.png alterada
+conforme V-10 ramo mudou depois da auditoria (decidir() do D8 aceita: regra ALT-1)
+            portão que relê: recusa: a proposta 2: commit e99c603 não é a ponta de entrega/ord-20261222-d0a77867
+conforme V-11 tudo restaurado
+            conferirNoServidor do D8: ACEITA
+            portão que relê: ACEITA
+8 diferença(s) em relação ao parecer
+rc=1

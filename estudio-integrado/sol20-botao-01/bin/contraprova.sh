@@ -37,5 +37,11 @@ if [ -n "${D4_RAIZ:-}" ]; then
   mutar "CA-9 mesma identificação com outro texto descartada" fluxo.mjs 's/if (mesmaChave \&\& normal(mesmaChave.texto) !== normal(texto)) {/if (false) {/' "D-05" $D
   mutar "CA-6 trava tomada de processo vivo" fluxo.mjs 's/return d.host === hostname() ? !vivo(d.pid) : idade > 120e3;/return idade > 120e3;/' "D-06" $D
   mutar "CA-4 servidor confia na leitura recebida" adaptador-previa/adaptador-maestro.mjs 's/if (a !== b) { const campo/if (false) { const campo/' "D-07" $D
+  # assinatura do Maestro (D7 @f1644d3 + D4 @f977c0e, ordem 22/12 15:03Z)
+  A7=assinatura-d7.test.mjs
+  mutar "item 3 o D8 declara o main sem a comprovação da Central" fluxo.mjs 's/if ((c.st === 201 || c.st === 200) \&\& c.publicacao?.estado === "publicada") {/if (true) {/' "S-03" $A7
+  mutar "item 4 início da publicação tratado como main" fluxo.mjs 's/passos.inicio ? "publicacao_iniciada"/passos.inicio ? "incorporada_ao_main"/' "S-02" $A7
+  mutar "item 6 junção sem conferir se já está no main" portas/publicacao-lab.mjs 's/if (noMain(lab, repo, commit)) return/if (false) return/' "S-05b" $A7
+  mutar "cenário da prévia do D7 pelo endereço" assinatura-d7/ligacao-d4.mjs 's/if (location.hash) history.replaceState/if (false) history.replaceState/' "S-08" $A7
 fi
 echo "contraprova: $ok de $total regras pegas"

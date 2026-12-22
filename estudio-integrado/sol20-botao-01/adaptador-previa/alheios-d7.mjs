@@ -11,17 +11,20 @@ export const RAIZ = resolve(AQUI, "../../..");
 export const D7 = { dono: "D7 (Alterações do Maestro: tela e contrato ALTERACAO-MAESTRO/1)", commit: process.env.D7_COMMIT || "83f6ccd", ramo: "claude/d7-alteracoes-maestro-dados", pastas: ["alteracoes-maestro", "marca/simbolo.png"] };
 export const DESTINO = resolve(AQUI, "../.alheios-d7");
 const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { maxBuffer: 64 << 20 });
-export function extrairD7(destino = DESTINO) {
-  const base = join(destino, D7.commit);
+/** a tela da assinatura do Maestro (ordem 22/12 15:03Z): D7 @f1644d3, ramo claude/d7-assinatura-passkey; usa também alteracoes-maestro/ do mesmo commit */
+export const D7_ASSINATURA = { dono: "D7 (Assinatura do Maestro por passkey, Galaxy Tab S9)", commit: process.env.D7_ASSINATURA || "f1644d3", ramo: "claude/d7-assinatura-passkey", pastas: ["assinatura-maestro", "alteracoes-maestro", "marca/simbolo.png"] };
+export function extrairD7(destino = DESTINO, qual = D7) {
+  const base = join(destino, qual.commit);
   if (existsSync(join(base, "PROCEDENCIA.json"))) return base;
-  const completo = git("rev-parse", D7.commit).toString().trim(), proc = [];
-  for (const rel of git("ls-tree", "-r", "--name-only", D7.commit, "--", ...D7.pastas).toString().trim().split("\n")) {
-    const c = git("show", `${D7.commit}:${rel}`), blob = git("rev-parse", `${D7.commit}:${rel}`).toString().trim();
+  try { git("cat-file", "-e", qual.commit + "^{commit}"); } catch { git("fetch", "-q", "origin", qual.ramo); }
+  const completo = git("rev-parse", qual.commit).toString().trim(), proc = [];
+  for (const rel of git("ls-tree", "-r", "--name-only", qual.commit, "--", ...qual.pastas).toString().trim().split("\n")) {
+    const c = git("show", `${qual.commit}:${rel}`), blob = git("rev-parse", `${qual.commit}:${rel}`).toString().trim();
     if (execFileSync("git", ["-C", RAIZ, "hash-object", "--stdin"], { input: c }).toString().trim() !== blob) throw new Error("conteúdo diferente do commit do D7: " + rel);
     const alvo = join(base, rel); mkdirSync(dirname(alvo), { recursive: true }); writeFileSync(alvo, c);
-    proc.push({ dono: D7.dono, commit: completo, arquivo: rel, blob, sha256: createHash("sha256").update(c).digest("hex") });
+    proc.push({ dono: qual.dono, commit: completo, arquivo: rel, blob, sha256: createHash("sha256").update(c).digest("hex") });
   }
   writeFileSync(join(base, "PROCEDENCIA.json"), JSON.stringify(proc, null, 1));
   return base;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log("tela do D7 em " + extrairD7());
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log("tela do D7 em " + extrairD7() + " e " + extrairD7(DESTINO, D7_ASSINATURA));

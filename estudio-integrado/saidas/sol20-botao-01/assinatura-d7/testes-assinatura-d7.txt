@@ -1,0 +1,17 @@
+✔ S-01 itens 2 e 5: a tela de assinatura do D7 aprova e autoriza pela Central do D4; Novo ajuste e Desistir não aparecem; autorizar não publica (8875.724841ms)
+✔ S-02 itens 3 e 4: início, junção SIMULADA, comprovação pela Central e site, cada passo separado; só a Central troca a tela para 'Publicação concluída' (10150.77544ms)
+✔ S-03 item 3: junção por squash cria outro commit — a Central NÃO comprova; o D8 não declara main nem site; a tela continua aguardando (9394.920851ms)
+✔ S-04 item 6, expiração: a prévia vencida na tela fecha sozinha; vencida no servidor é recusada pela Central; nada é registrado e abrir de novo funciona (10016.336891ms)
+✔ S-05 item 6, interrupção e recuperação: resposta perdida → 'Tentar de novo' com a mesma chave (1 decisão); queda no meio da publicação → o ciclo continua sem juntar duas vezes (10237.185169ms)
+✔ S-05b item 6: queda logo depois do início da publicação — o próximo ciclo faz a junção, comprova e confere o site; 1 publicação (9866.921836ms)
+✔ S-06 item 6, alteração de versão: commit novo depois da aprovação derruba a aprovação na tela e na Central; autorizar e publicar ficam impossíveis; o histórico marca (8452.341026ms)
+✔ S-07 item 6, histórico: aprovação, autorização e conclusão em ordem, com versão; nada some; retrato do Galaxy (9366.914361ms)
+✔ S-08 nada é fingido pela página: o endereço #aprovada (cenário da prévia do D7) não assina nem registra; o painel de simulação não aparece (6578.659519ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83084.740758

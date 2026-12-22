@@ -18,8 +18,10 @@ import { validarPortas } from "./portas/contrato.mjs";
 import { pontas as lerPontas } from "./portas/git-lab.mjs";
 import { RENATO } from "./portas/equipe.mjs";
 import { telaDoCommit } from "./adaptador-previa/adaptador-maestro.mjs";
+import { mergeSimulado, implantarSite, conferirSite } from "./portas/publicacao-lab.mjs";
 
-export const VERSAO = "D8-SOL20-FLUXO/2";   // /2: decisão pelo DECISAO-MAESTRO/1 do D4 e correções CA-1, CA-3, CA-4, CA-6..CA-10 (parecer D3 9b43b2c)
+export const VERSAO = "D8-SOL20-FLUXO/3";   // /3: publicação em passos (início, junção simulada, comprovação pela Central do D4, site do laboratório)
+// /2:   // /2: decisão pelo DECISAO-MAESTRO/1 do D4 e correções CA-1, CA-3, CA-4, CA-6..CA-10 (parecer D3 9b43b2c)
 const RE_AUDITAR = /AUDITAR ENTREGA: repo=([\w.-]+\/[\w.-]+) ramo=(\S+) commit=([0-9a-f]{40}) execucao=(ORD-\S+)/;
 const h = (s, n = 8) => createHash("sha256").update(String(s)).digest("hex").slice(0, n).toUpperCase();
 const normal = (t) => String(t || "").toLowerCase().normalize("NFC").replace(/\s+/g, " ").replace(/[.!?\s]+$/, "").trim();
@@ -139,12 +141,12 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
   function apresentar(demanda) {
     return comTrava(async () => {
       const s = ler(), est = s.maestro ? JSON.parse(s.maestro).estado : null, dm = est?.demandas.find((d) => d.id === demanda), pv = s.previas[demanda];
-      const recusa = (m) => { evento(s, 7, "apresentacao_recusada", null, `prévia não apresentada (${demanda}): ${m}`); salvar(s); return { ok: false, motivo: m }; };
+      const recusa = (m, st = 409) => { evento(s, 7, "apresentacao_recusada", null, `prévia não apresentada (${demanda}): ${m}`); salvar(s); return { ok: false, motivo: m, st }; };
       if (!dm?.aprovacao) return recusa("não há aprovação do auditor para esta demanda");
       const m = conferirTudo(s, dm, pv); if (m) return recusa(m);
       if (!D4) return { ok: true, previa: { id: pv.manifesto_sha256, commit: pv.commit } };
       const r = await portas.decisao.apresentar({ tarefa: dm.tarefa, demanda, painel: portas.central.painel() });
-      if (r.st !== 201) return recusa(`Central do D4 (${r.st}): ${r.erro}`);
+      if (r.st !== 201) return recusa(`Central do D4 (${r.st}): ${r.erro}`, r.st);
       if (r.conteudo.commit !== pv.commit || r.conteudo.demanda !== demanda) return recusa("a Central apresentou outra versão ou outra demanda");
       const minha = telaDoCommit(lab, pv.commit); if (sha256(minha) !== r.conteudo.previa.sha256) return recusa("a tela que o D8 gera do commit não é a que a Central apresentou");
       pv.apresentacao = { id: r.apresentacao, decisao: r.decisao, finalidade: r.finalidade, conteudo_sha256: r.conteudo_sha256, vence_em: r.conteudo.vence_em, commit: r.conteudo.commit };
@@ -161,7 +163,7 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
     return comTrava(async () => {
       let s = ler(); const agora = relogio(), est = s.maestro ? JSON.parse(s.maestro).estado : null;
       const dm = est?.demandas.find((d) => d.id === demanda), pv = s.previas[demanda], t = RES[tipo || resultado];
-      const recusa = (m) => { evento(s, 7, "decisao_recusada", null, `decisão recusada (${demanda}): ${m}`); salvar(s); return { ok: false, motivo: m }; };
+      const recusa = (m, st = 409, erro = m) => { evento(s, 7, "decisao_recusada", null, `decisão recusada (${demanda}): ${m}`); salvar(s); return { ok: false, motivo: m, st, erro }; };
       if (!t || (!D4 && !["aprovar", "rejeitar"].includes(t))) return recusa(D4 ? "tipo deve ser aprovar, rejeitar, pedir_ajuste ou autorizar_publicacao" : "resultado deve ser aprovar ou rejeitar");
       if (por !== RENATO) return recusa(`só o Renato decide (veio de ${por})`);
       if (!dm || !dm.aprovacao) return recusa("não há aprovação do auditor para esta demanda");
@@ -188,15 +190,15 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
         if (ja) { s.repetidos.decisoes++; evento(s, 7, "decisao_repetida", null, `decisão repetida (${demanda}, ${t}): já registrada, nada novo`); salvar(s); return { ok: true, repetida: true, decisao: ja }; }
       }
       const m = conferirTudo(s, dm, pv); if (m) return recusa(m);
-      let prova, em = agora.toISOString(), res = t;
+      let prova, em = agora.toISOString(), res = t, resposta = null;
       if (D4) {
         const r = await portas.decisao.decidir({ apresentacao: previa?.apresentacao, tipo: t, chave: ch, texto, valores, corpo });
-        if (r.st !== 201 && r.st !== 200) return recusa(`Central do D4 (${r.st}): ${r.erro}`);
-        prova = { tipo: "pts_decisao", id: r.decisao }; res = r.resultado;
+        if (r.st !== 201 && r.st !== 200) return recusa(`Central do D4 (${r.st}): ${r.erro}`, r.st, r.erro);
+        prova = { tipo: "pts_decisao", id: r.decisao }; res = r.resultado; resposta = r;
       } else { const { linha } = portas.decisao.registrar({ tarefa: dm.tarefa, resultado: t, por, previa_sha256: id, motivo_texto: texto, agora }); prova = { tipo: "pts_decisao", id: linha.id }; em = linha.decidido_em; }
       ponto("apos_decisao_pts");
       s = ler();
-      if (s.decisoes.some((d) => d.prova.id === prova.id)) return { ok: true, repetida: true, decisao: s.decisoes.find((d) => d.prova.id === prova.id) };
+      if (s.decisoes.some((d) => d.prova.id === prova.id)) return { ok: true, repetida: true, decisao: s.decisoes.find((d) => d.prova.id === prova.id), resposta };
       const d = { demanda, tipo: t, resultado: t, central: D4 ? (res === "publicada" ? "autorizada" : res) : undefined, referencia: dm.aprovacao.ordem, commit: dm.aprovacao.commit, por: "renato", em, chave: ch,
         previa_sha256: id, prova };
       s.decisoes.push(d); s.cliques[ch] = { tipo: t, demanda };
@@ -204,28 +206,68 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
       evento(s, 7, "decisao", "decisao", `Renato ${nome} ${demanda} pela prévia ${id.slice(0, 12)} (ordem ${d.referencia}, commit ${d.commit.slice(0, 7)}, prova ${prova.id})`);
       if (t === "pedir_ajuste") avisar(s, "joana", "ajuste|" + demanda + "|" + d.commit, `O Renato pediu ajuste em ${demanda} (versão ${d.commit.slice(0, 7)}): ${texto}`, 7);
       if (t === "autorizar_publicacao") avisar(s, "renato", "autorizada|" + demanda + "|" + d.commit, `Publicação de ${demanda} AUTORIZADA (registro ${prova.id}). Isso não é a publicação: ela é um passo separado e confere tudo de novo.`, 7);
-      salvar(s); return { ok: true, decisao: d };
+      salvar(s); return { ok: true, decisao: d, resposta };
     }, { esperarMs: 10000 });
   }
   /**
-   * item 6 da ordem de 22/12: autorização registrada NÃO é publicação. Publicar é outro passo: exige a autorização vigente, confere de novo
-   * (Central do D4 + ramo) e só então registra. No laboratório a publicação é SIMULADA: só um registro; nenhum merge, nada sai da máquina.
+   * item 6 (ordem 13:21Z): autorização registrada NÃO é publicação. Itens 3 e 4 (ordem 15:03Z): publicar é um passo separado, em etapas
+   * gravadas uma a uma, cada uma idempotente: (1) INÍCIO da publicação, (2) junção SIMULADA ao main do laboratório, (3) implantação do
+   * site do laboratório, (4) COMPROVAÇÃO pela Central do D4 (POST /maestro/publicacao: o commit autorizado está no main?) e (5) conferência
+   * do site. Queda em qualquer ponto: chamar de novo (ou o próximo ciclo) continua de onde parou, sem juntar nem registrar duas vezes.
+   * merge = "normal" | "squash" (outro commit: a Central não reconhece) | "nenhum"; site = "imediato" | "nenhum" (ainda não implantado).
    */
-  function publicar(demanda) {
+  function publicar(demanda, { merge = "normal", site = "imediato" } = {}) {
     return comTrava(async () => {
       const s = ler(), est = s.maestro ? JSON.parse(s.maestro).estado : null, dm = est?.demandas.find((d) => d.id === demanda), pv = s.previas[demanda];
       const recusa = (m) => { evento(s, 7, "publicacao_recusada", null, `publicação recusada (${demanda}): ${m}`); salvar(s); return { ok: false, motivo: m }; };
       if (!dm?.aprovacao) return recusa("não há versão aprovada");
-      const vale = vigentes(s, demanda), aut = vale.find((d) => d.tipo === "autorizar_publicacao" && d.commit === dm.aprovacao.commit);
-      if (!vale.some((d) => d.tipo === "aprovar" && d.commit === dm.aprovacao.commit)) return recusa("sem aprovação visual vigente");
-      if (!aut) return recusa("sem autorização de publicação registrada: aprovar a prévia não publica");
-      const ja = s.publicacoes.find((x) => x.demanda === demanda && x.commit === dm.aprovacao.commit); if (ja) return { ok: true, repetida: true, publicacao: ja };
-      const m = conferirTudo(s, dm, pv); if (m) return recusa(m);
-      if (D4) { const c = await portas.decisao.conferir({ tarefa: dm.tarefa }); if (c.st !== 200 || c.vigente !== true) return recusa(`a Central do D4 não confirma a aprovação (${c.st}): ${c.motivo || c.erro || "não vigente"}`); }
-      const p = { demanda, commit: dm.aprovacao.commit, autorizacao: aut.prova.id, em: relogio().toISOString(), simulada: true };
-      s.publicacoes.push(p); evento(s, 7, "publicacao_simulada", null, `publicação SIMULADA de ${demanda} (commit ${p.commit.slice(0, 7)}, autorização ${p.autorizacao}): só registro de laboratório; nenhum merge, nada publicado de verdade`);
-      salvar(s); ponto("apos_publicar"); return { ok: true, publicacao: p };
+      let p = s.publicacoes.find((x) => x.demanda === demanda && x.commit === dm.aprovacao.commit);
+      if (p?.site_em) return { ok: true, repetida: true, publicacao: p, estado: estadoPublicacao(s, demanda, p) };
+      if (!p) {
+        const vale = vigentes(s, demanda), aut = vale.find((d) => d.tipo === "autorizar_publicacao" && d.commit === dm.aprovacao.commit);
+        if (!vale.some((d) => d.tipo === "aprovar" && d.commit === dm.aprovacao.commit)) return recusa("sem aprovação visual vigente");
+        if (!aut) return recusa("sem autorização de publicação registrada: aprovar a prévia não publica");
+        const m = conferirTudo(s, dm, pv); if (m) return recusa(m);
+        if (D4) { const c = await portas.decisao.conferir({ tarefa: dm.tarefa }); if (c.st !== 200 || c.vigente !== true) return recusa(`a Central do D4 não confirma a aprovação (${c.st}): ${c.motivo || c.erro || "não vigente"}`); }
+        p = { demanda, commit: dm.aprovacao.commit, repo: dm.entregas.at(-1).repo, base: lab.base, autorizacao: aut.prova.id, iniciada_em: relogio().toISOString(), simulada: true, merge: null, implantacao: null, main_em: null, site_em: null };
+        s.publicacoes.push(p); evento(s, 7, "publicacao_iniciada", null, `publicação de ${demanda} INICIADA (commit ${p.commit.slice(0, 7)}, autorização ${p.autorizacao}); laboratório: junção e site simulados`);
+        salvar(s); ponto("apos_iniciar");
+      }
+      const r = await continuar(ler(), demanda, { merge, site }); ponto("apos_publicar"); return r;
     }, { esperarMs: 10000 });
+  }
+  /** a consulta de comprovação (item 3): pergunta à Central do D4 e confere o site do laboratório; não junta nem implanta nada */
+  function comprovar(demanda) { return comTrava(async () => continuar(ler(), demanda, { merge: "nenhum", site: "nenhum" }), { esperarMs: 10000 }); }
+  async function continuar(s, demanda, { merge, site }) {
+    const p = s.publicacoes.filter((x) => x.demanda === demanda).at(-1);
+    if (!p) return { ok: false, motivo: "a publicação não foi iniciada" };
+    const est = JSON.parse(s.maestro).estado, dm = est.demandas.find((d) => d.id === demanda);
+    if (!p.merge && merge !== "nenhum") {
+      if (dm.aprovacao.commit !== p.commit) { p.parada = "a versão aprovada mudou depois do início: a junção não foi feita"; salvar(s); return { ok: false, motivo: p.parada, publicacao: p }; }
+      const g = mergeSimulado(lab, { repo: p.repo, commit: p.commit, modo: merge }); p.merge = { ...g, em: relogio().toISOString(), simulado: true };
+      evento(s, 7, "juncao_simulada", null, `junção SIMULADA de ${p.commit.slice(0, 7)} ao main do laboratório (${g.modo}${g.ja_estava ? ", já estava" : ""}): main ${String(g.main).slice(0, 7)}`); salvar(s); ponto("apos_merge");
+    }
+    if (p.merge && !p.implantacao && site !== "nenhum") { const i = implantarSite(lab, { repo: p.repo }); p.implantacao = { main: i.main, em: relogio().toISOString(), simulada: true }; evento(s, 7, "site_implantado", null, `site do laboratório implantado a partir do main ${i.main.slice(0, 7)} (simulado)`); salvar(s); }
+    // comprovação pela Central do D4: o commit AUTORIZADO está no main, com o conteúdo aprovado? (o D8 não declara isso sozinho)
+    if (D4 && p.merge && !p.main_em) {
+      const c = await portas.decisao.publicacao({ tarefa: dm.tarefa }); p.comprovacao = { st: c.st, estado: c.publicacao?.estado ?? c.estado ?? null, erro: c.erro ?? null, em: relogio().toISOString() };
+      if ((c.st === 201 || c.st === 200) && c.publicacao?.estado === "publicada") { p.main_em = c.publicacao.publicada_em ?? relogio().toISOString(); p.main = c.publicacao.main ?? p.merge.main; evento(s, 7, "publicacao_comprovada", null, `Central do D4 comprovou: ${p.commit.slice(0, 7)} está no main (${String(p.main).slice(0, 7)})`); }
+      else evento(s, 7, "publicacao_nao_comprovada", null, `Central do D4 não comprova (${c.st}): ${c.erro || c.publicacao?.estado}`);
+      salvar(s);
+    }
+    if (p.main_em && !p.site_em) {
+      const v = conferirSite(lab, { repo: p.repo, commit: p.commit, base: p.base }); p.site = v;
+      if (v.ok) { p.site_em = relogio().toISOString(); evento(s, 7, "disponivel_no_site", null, `conteúdo aprovado de ${demanda} disponível no site do laboratório (${v.arquivos.length} arquivo(s) conferidos, simulado)`); avisar(s, "renato", "site|" + demanda + "|" + p.commit, `${demanda} está no main e no site do laboratório (simulado).`, 7); }
+      salvar(s);
+    }
+    return { ok: true, publicacao: p, estado: estadoPublicacao(s, demanda, p) };
+  }
+  /** item 4 (ordem 15:03Z): os cinco passos separados, a partir do que está gravado no D8 e do que a Central do D4 comprovou */
+  function estadoPublicacao(s, demanda, p = s.publicacoes.filter((x) => x.demanda === demanda).at(-1)) {
+    const ds = s.decisoes.filter((d) => d.demanda === demanda), ap = ds.filter((d) => d.tipo === "aprovar").at(-1), au = ds.filter((d) => d.tipo === "autorizar_publicacao" && d.commit === ap?.commit).at(-1);
+    const passos = { aprovacao: ap && !ap.invalidada ? ap.em : null, autorizacao: au && !au.invalidada ? au.em : null, inicio: p?.iniciada_em ?? null, main: p?.main_em ?? null, site: p?.site_em ?? null };
+    const estado = ap?.invalidada && !p?.main_em ? "invalidada" : passos.site ? "disponivel_no_site" : passos.main ? "incorporada_ao_main" : passos.inicio ? "publicacao_iniciada" : passos.autorizacao ? "publicacao_autorizada" : passos.aprovacao ? "aprovada" : "aguardando_aprovacao";
+    return { estado, ...passos, commit: p?.commit ?? ap?.commit ?? null, juncao: p?.merge ? { modo: p.merge.modo, main: p.merge.main, simulada: true } : null, comprovacao: p?.comprovacao ?? null, site_conferido: p?.site ?? null };
   }
   /** CA-1 (parte do D8) e recuperação: relê a Central do D4 e o ramo; aprovação que não vale mais cai; decisão gravada lá e perdida aqui volta */
   async function reconciliar(s) {
@@ -257,6 +299,8 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
         const p = s.pedidos.find((x) => x.demanda?.id === d.demanda); if (p) p.situacao = "aprovacao_invalidada"; mexeu = true;
       }
     }
+    // publicação iniciada e não terminada (queda no meio): continua de onde parou; não junta nem registra duas vezes
+    for (const p of s.publicacoes.filter((x) => !x.site_em && !x.parada)) { const antes = JSON.stringify(p); await continuar(s, p.demanda, { merge: p.merge?.modo ?? "normal", site: "imediato" }); if (JSON.stringify(p) !== antes) mexeu = true; }
     return mexeu;
   }
 
@@ -373,5 +417,5 @@ export function criarFluxo({ dir, portas, lab, relogio = () => new Date(), janel
       ordens: c.ordens.map((o) => ({ codigo: o.codigo, para: o.para, tarefa: o.tarefa, tipo: o.tipo, estado: o.estado, finalidade: (o.texto.match(/^\[finalidade: ([^\]]+)\]/) || [])[1] })),
       previas: s.previas, decisoes: s.decisoes, avisos: s.avisos, repetidos: s.repetidos, eventos: s.eventos, conflitos: s.conflitos, publicacoes: s.publicacoes };
   }
-  return { solicitar, responder, mensagem, apresentar, decidir, publicar, ciclo, situacao, origens, arquivo: ARQ };
+  return { solicitar, responder, mensagem, apresentar, decidir, publicar, comprovar, estadoPublicacao: (dm) => estadoPublicacao(ler(), dm), ciclo, situacao, origens, arquivo: ARQ };
 }

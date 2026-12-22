@@ -1,0 +1,111 @@
+{
+ "S-01": {
+  "decisoes": [
+   {
+    "id": 1,
+    "motivo": "aprovacao",
+    "resultado": "aprovada",
+    "estado": "aprovada",
+    "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05"
+   },
+   {
+    "id": 2,
+    "motivo": "publicacao",
+    "resultado": "publicada",
+    "estado": "publicacao_autorizada",
+    "commit": "bb562e88622c07a79aef813dea2f7ece62bfdc05"
+   }
+  ],
+  "central": "publicacao_autorizada",
+  "d8": "publicacao_autorizada",
+  "novo_ajuste_desistir_visiveis": false
+ },
+ "S-02": {
+  "passos": [
+   {
+    "passo": "inicio",
+    "d8": "publicacao_iniciada",
+    "central": "publicacao_autorizada",
+    "main": "852fcc5"
+   },
+   {
+    "passo": "main",
+    "d8": "incorporada_ao_main",
+    "central": "publicada",
+    "main": "f2e7af9"
+   },
+   {
+    "passo": "site",
+    "d8": "disponivel_no_site",
+    "central": "publicada",
+    "main": "f2e7af9"
+   }
+  ],
+  "cinco": {
+   "aprovacao": "2026-12-22T15:18:00.594Z",
+   "autorizacao": "2026-12-22T15:18:02.697Z",
+   "inicio": "2026-12-22T15:18:03.948Z",
+   "main": "2026-12-22T15:18:04.664059+00:00",
+   "site": "2026-12-22T15:18:05.226Z"
+  },
+  "comprovacao": {
+   "st": 201,
+   "estado": "publicada",
+   "erro": null,
+   "em": "2026-12-22T15:18:04.709Z"
+  },
+  "site": {
+   "ok": true,
+   "arquivos": [
+    {
+     "arquivo": "estilo.css",
+     "sha256": "215e1415017cfb125ac8bf6dce4a0a2f0d2cd6213a87aa0448c5e28ac3a1c6d6"
+    }
+   ]
+  }
+ },
+ "S-03": {
+  "comprovacao": {
+   "st": 409,
+   "estado": null,
+   "erro": "o commit autorizado (bb562e8) não está no main: nada foi publicado",
+   "em": "2026-12-22T15:18:14.022Z"
+  },
+  "d8": "publicacao_iniciada"
+ },
+ "S-04": {
+  "tela": "O prazo para decidir venceu",
+  "servidor": "a apresentação venceu (vale 10 minutos): abra a prévia de novo",
+  "aviso": "Assinatura recusada A Central não aceitou. Nada foi registrado. Motivo: a apresentação venceu (vale 10 minutos): abra a prévia de novo. Abrir de novo"
+ },
+ "S-05": {
+  "reenvio": [
+   "resposta_perdida",
+   200
+  ],
+  "juncoes": 1,
+  "estado": "disponivel_no_site"
+ },
+ "S-06": {
+  "novo_commit": "db7417f42f97354db1bb575ed03cca2240f5c47b",
+  "central": "o código mudou: o ramo está em db7417f",
+  "tela": "A versão mudou Sua aprovação da versão bb562e8 não vale mais, e nada pode ser publicado com ela. Confira a versão nova e decida outra vez. Ver a versão nova",
+  "historico": "Histórico (2) 12:18 Alteração aprovada perdeu a validade Versão bb562e8 12:18 devolvida_auditoria"
+ },
+ "S-07": {
+  "historico": [
+   "Alteração aprovada",
+   "Publicação autorizada",
+   "Publicação confirmada"
+  ],
+  "versoes": [
+   "Versão bb562e8",
+   "Versão bb562e8",
+   "Versão bb562e8"
+  ]
+ },
+ "S-08": {
+  "decisoes": 0,
+  "painel_simulacao_visivel": false
+ }
+}
