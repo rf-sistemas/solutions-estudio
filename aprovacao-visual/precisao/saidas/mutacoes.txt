@@ -1,0 +1,30 @@
+PEGA    ponta na divisa deixa de perguntar
+PEGA    faixa de dúvida quase some
+PEGA    faixa de dúvida toma a linha toda
+PEGA    fica pronta com dúvida aberta
+PEGA    resposta que não é opção vale
+PEGA    resposta sobrevive a mexer na marca
+PEGA    ponta trocada pela cauda
+PEGA    seta fora da imagem é aceita
+PEGA    botões vizinhos: escolhe um sozinho
+PEGA    seta ao lado da tabela ignora o desacordo
+PEGA    linha coberta pela metade conta como inteira
+PEGA    seta que segue para outra marca não pergunta
+PEGA    texto entre duas marcas vai para a primeira
+PEGA    texto longe é ligado à força
+PEGA    pedidos opostos passam
+PEGA    pedidos opostos em linhas diferentes perguntam
+PEGA    “não” deixa de inverter o pedido
+PEGA    destino (“para a linha 2”) vira linha citada
+PEGA    texto que cita outra linha não pergunta
+PEGA    reta sem ponta vira seta sozinha
+PEGA    dúvida some do texto enviado
+PEGA    texto cortado sem avisar
+PEGA    cabeçalho contado como linha 1
+PEGA    texto em cima da tabela vira linha
+PEGA    marca do print atrapalha achar a divisa
+PEGA    contorno fino de campo vira marca
+PEGA    ajuste fino não desfaz
+PEGA    só leitura responde a dúvida
+PEGA    resposta não fica no registro
+29/29 mutações pegas

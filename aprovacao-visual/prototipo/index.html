@@ -380,8 +380,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
   const imgs = new Map();
   function imagem(v) {
     if (!v) return null;
-    let im = imgs.get(v.id);
-    if (!im) { im = new Image(); im.onload = () => { visores.forEach((vz) => { if (vz.vid === v.id && !vz.ajustado) vz.ajustar(); }); pedirDesenho(); }; im.src = v.imagem; imgs.set(v.id, im); }
+    let im = imgs.get(v.hash);   // pelo hash: o id da versão (V-0001…) se repete entre revisões e trazia a imagem da outra tela
+    if (!im) { im = new Image(); im.onload = () => { visores.forEach((vz) => { if (vz.vid === v.id && !vz.ajustado) vz.ajustar(); }); pedirDesenho(); }; im.src = v.imagem; imgs.set(v.hash, im); }
     return im.complete && im.naturalWidth ? im : null;
   }
 
@@ -489,7 +489,10 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
         if (a.tipo === "desenhar" && this.rascunho) {
           const f = this.rascunho; this.rascunho = null;
           // SOL20-BOTAO-01: a ponta é onde a caneta ou o mouse SUBIU, não o último movimento recebido antes disso
-          if (f.tipo !== "caneta" && e.type === "pointerup") f.pontos[1] = this.paraImagem(e.clientX, e.clientY);
+          if (e.type === "pointerup") {
+            const p = this.paraImagem(e.clientX, e.clientY), u = f.pontos.at(-1);
+            if (f.tipo !== "caneta") f.pontos[1] = p; else if (Math.hypot(p[0] - u[0], p[1] - u[1]) * this.vista.z >= 1.2) f.pontos.push([+p[0].toFixed(1), +p[1].toFixed(1), u[2]]);
+          }
           const [p0, p1] = [f.pontos[0], f.pontos.at(-1)];
           const pequeno = f.tipo !== "caneta" && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * this.vista.z < 4;
           if (!pequeno) { if (f.tipo === "caneta") f.pontos = f.pontos.map((p) => (p[2] == null ? [p[0], p[1]] : p)); r().marcar(T.eu, this.vid, f); depoisDeMudar("marcou"); }

@@ -2,7 +2,7 @@ PASS  p1.png: círculo e seta no botão Salvar fornecedor; o campo em foco e “
         P1. Círculo → elemento na área (184, 236) a (380, 284) · de (160, 231) a (424, 305)
         P2. Seta → elemento na área (184, 236) a (380, 284) · ponta em (471, 300), para cima e à esquerda · pedido: “(escrita não lida: ver a imagem)”
 PASS  p2.jpg: destacador na linha 2 (Transportes Gama); a seta parou logo abaixo da divisa com a 3: tem de perguntar qual das duas
-        P1. Destacador → linha 2 da tabela (contando de cima) · de (30, 140) a (1030, 176)
+        P1. Destacador → linha 2 da tabela (sem contar o cabeçalho) · de (30, 140) a (1030, 176)
         P2. Seta · ponta em (700, 186), para cima e à esquerda · pedido: “(escrita não lida: ver a imagem)”
         EM ABERTO, não executar: Seta P2: a ponta está na divisa entre a linha 2 e a linha 3. Qual delas você quis marcar?
 PASS  p3.png: caixa de erro sem marcação nenhuma

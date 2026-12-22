@@ -72,5 +72,25 @@
     }
     return res;
   }
-  window.BateriaPrecisao = { rodarCena, varrer, desenhar, ler, CENAS: X.CENAS };
+  /** telas variadas em volta da tabela (título, filtros, totais, botões): as linhas lidas têm de ser exatamente as desenhadas */
+  function layouts(parte = 0, partes = 1) {
+    const res = { telas: 0, certas: 0, naoAchou: 0, erradas: 0, detalhes: [] }; let k = -1;
+    for (const estilo of ["divisas", "zebra", "grade", "solta", "alinhada"]) for (const h of [28, 34, 42, 54]) for (const topo of [0, 1, 2, 3]) for (const pe of [0, 1, 2]) {
+      if (++k % partes !== parte) continue; let t; const n = 4 + (k % 4);
+      const cena = { w: 1280, h: 720, faz: (g) => {
+        X.pagina(g, 1280, 720, ["Contas a pagar", "Contas a pagar · fevereiro de 2027", "Relatório", "Títulos em aberto"][topo]);
+        if (topo === 1) { g.font = "400 14px Arial"; g.fillText("Atualizado hoje    ·    12 registros    ·    todas as filiais", 60, 128); }
+        if (topo === 2) { X.botao(g, 60, 116, 150, 30, "Filtrar"); X.botao(g, 226, 116, 150, 30, "Exportar"); X.botao(g, 800, 116, 150, 30, "Novo", true); }
+        t = X.tabela(g, { estilo, h, n, px: Math.min(16, h * 0.42), y: topo === 0 ? 122 : 154, w: 820 + (k % 3) * 120 }); const y = t.L.at(-1).y1;
+        if (pe === 1) { g.fillStyle = "#0f1b33"; g.font = "700 15px Arial"; g.fillText("Total de fevereiro", 60, y + 22); g.fillText("R$ 12.722,31", t.cols[2] + 40, y + 22); }
+        if (pe === 2) { X.botao(g, 60, y + 14, 170, 40, "Salvar", true); X.botao(g, 246, y + 14, 170, 40, "Cancelar"); X.botao(g, 432, y + 14, 170, 40, "Imprimir"); }
+        return { formas: [] }; } };
+      const { px } = desenhar(cena), E = L.estrutura(px), T = E.tabelas.filter((q) => q.caixa.y1 > t.L[0].y0 && q.caixa.y0 < t.L.at(-1).y1), nome = `${estilo} ${h}px topo ${topo} pé ${pe}`; res.telas++;
+      if (!T.length) { res.naoAchou++; res.detalhes.push("não achou: " + nome); continue; }
+      const ls = T[0].linhas.filter((l) => !l.cabecalho), extra = T[0].cabecalho || estilo !== "alinhada" ? 0 : 1 /* só a tabela sem fundo nenhum pode contar o cabeçalho */, mal = T.length > 1 || t.L.some((l, i) => { const q = ls.find((z) => l.ym > z.y0 && l.ym < z.y1); return !q || (q.n !== i + 1 && q.n !== i + 1 + extra) || Math.abs(q.y0 - l.y0) > 0.2 * h || Math.abs(q.y1 - l.y1) > 0.2 * h; }) || new Set(t.L.map((l) => ls.find((z) => l.ym > z.y0 && l.ym < z.y1)?.n)).size !== t.L.length || ls.length < t.L.length || ls.length > t.L.length + extra;
+      if (mal) { res.erradas++; res.detalhes.push(`errada: ${nome} → ${T.map((q) => q.origem + (q.cabecalho ? "+cab " : " ") + q.linhas.map((l) => Math.round(l.y0)))} | real ${t.L.map((l) => l.y0)}`); } else res.certas++;
+    }
+    return res;
+  }
+  window.BateriaPrecisao = { layouts, rodarCena, varrer, desenhar, ler, CENAS: X.CENAS };
 })();

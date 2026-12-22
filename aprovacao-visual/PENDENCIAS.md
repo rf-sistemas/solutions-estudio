@@ -109,3 +109,16 @@ Protótipo: `aprovacao-visual/demandas/index.html` (simulação, dados fictício
 
 **Ainda simulado (depende de decisão da coordenação e do D4):** IAP real, Joana e Maestro reais, servidor C-2 (rota, tabelas e
 chave de assinatura) e os dois pontos de compatibilidade do canal D4 descritos em `demandas/c2/CONTRATO-C2-APROVACOES.md`.
+
+## P-11 · Leitura precisa das marcações no aparelho real (SOL20-BOTAO-01) — PENDENTE
+
+Abrir `precisao/demonstracao.html` no aparelho.
+
+| # | Aparelho | Passo | Esperado | Resultado |
+|---|---|---|---|---|
+| 1 | Galaxy Tab com S Pen | Seta com a ponta no meio de uma linha | diz a linha certa, sem perguntar | ☐ |
+| 2 | Galaxy Tab com S Pen | Seta com a ponta na divisa entre duas linhas; tocar em Enviar imagem marcada | pergunta qual linha e não anexa antes da resposta | ☐ |
+| 3 | Galaxy Tab | Seta à mão em dois traços; círculo à mão num botão | uma seta só; o botão certo | ☐ |
+| 4 | os dois | Destacador numa linha; ajuste fino de 1 px | linha certa; a ponta anda 1 px por toque | ☐ |
+| 5 | os dois | Importar um print fictício já marcado e tocar em Ler marcas do print | acha as marcas; o que não for marca sai com “Não é marca” | ☐ |
+| 6 | Dell | Os passos 1 e 2 com o mouse e com o dedo | igual | ☐ |

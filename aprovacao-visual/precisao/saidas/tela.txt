@@ -1,0 +1,20 @@
+PASS  U01 sem ?precisao=1 a marcação fica como era: sem painel, sem destacador, sem trava
+PASS  U02 demonstração: 8 marcações lidas, 2 dúvidas, painel com alvo e coordenadas
+PASS  U03 com dúvida aberta, Enviar imagem marcada NÃO anexa nada: abre a pergunta
+PASS  U04 Solicitar ajustes também espera a resposta; nenhuma decisão é registrada
+PASS  U05 respondendo as duas, a imagem é anexada sozinha e as respostas ficam no registro com autor
+PASS  U06 a mensagem leva a leitura em texto, à vista, com o texto da pessoa inteiro
+PASS  U07 mudar as marcas depois de anexar: não envia a imagem velha
+PASS  U08 desenhar com o mouse: a ponta fica onde o botão foi solto (≤ 1 px) e a linha é a certa
+PASS  U09 ajuste fino: seta do teclado move só a ponta, 1 px por toque; vira um passo de desfazer
+PASS  U10 destacador pela tecla D: faixa transparente, linha certa, texto de baixo legível
+PASS  U11 caneta: seta à mão em dois traços é lida como uma seta só
+PASS  U12 print já marcado: lê destaque, seta, círculo e escrita, pergunta, e “Não é marca” tira
+PASS  U13 fechar e abrir de novo: respostas e leitura continuam
+PASS  U14 só leitura vê a leitura e não responde
+PASS  U15 Galaxy Tab (paisagem e retrato) e Dell: nada cortado, alvos de toque ≥ 44 px
+PASS  U16 no Estúdio: a ponte liga só com data-precisao="1", a conversa recebe a mensagem e o evento d6:leitura sai
+PASS  U17 duas capturas seguidas: a 2ª mostra e anexa a imagem DELA (na main 4e078b9 ia a imagem da 1ª)
+PASS  U18 demandas: observação com dúvida aberta não vira demanda; respondida, vira
+
+18/18 PASS

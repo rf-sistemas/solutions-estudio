@@ -106,14 +106,20 @@
     let blocos = acharBlocos(T, W, H, s, ignorar, solidos); const porTexto = tabelaSemDivisas(blocos, s);
     const tabelas = [];
     const temLinha = (g, y0, y1) => y0 >= 0 && y1 <= H && trechosX(T, W, g.a, g.b, [[y0 + 3, y1 - 3]], vao).length >= 2;
+    // linha de fora da 1ª ou da última divisa: só conta se o texto cair nas MESMAS colunas (título ou botões perto da tabela não são linha)
+    const mesmaColuna = (g, y0, y1, r0, r1) => {
+      if (y0 < 0 || y1 > H || trechosX(T, W, g.a, g.b, [[y0 - 1, y0 + 2]], vao).length) return false;
+      const a = trechosX(T, W, g.a, g.b, [[y0 + 3, y1 - 3]], vao), b = trechosX(T, W, g.a, g.b, [[r0 + 3, r1 - 3]], vao); if (a.length < 2 || b.length < 2) return false;
+      return b.filter((q) => a.some((p) => Math.abs(p[0] - q[0]) <= 8 * s || Math.abs(p[1] - q[1]) <= 8 * s || Math.abs(p[0] + p[1] - q[0] - q[1]) <= 12 * s)).length >= Math.max(2, 0.7 * b.length) && a.length <= b.length + 1;
+    };
     for (const g of grupos) {
       if (g.ys.length < 3) continue;
       const m = med(g.ys.slice(1).map((y, i) => y - g.ys[i])), partes = [[g.ys[0]]];
       for (let i = 1; i < g.ys.length; i++) if (g.ys[i] - g.ys[i - 1] > 2.2 * m) partes.push([g.ys[i]]); else partes.at(-1).push(g.ys[i]);
       for (const ys of partes) {
         if (ys.length < 3) continue;
-        if (temLinha(g, ys[0] - m, ys[0])) ys.unshift(ys[0] - m);                 // 1ª ou última linha sem divisa do lado de fora
-        if (temLinha(g, ys.at(-1), ys.at(-1) + m)) ys.push(ys.at(-1) + m);
+        if (mesmaColuna(g, ys[0] - m, ys[0], ys[0], ys[1])) ys.unshift(ys[0] - m);                 // 1ª ou última linha sem divisa do lado de fora
+        if (mesmaColuna(g, ys.at(-1) + 1, ys.at(-1) + m, ys.at(-2), ys.at(-1))) ys.push(ys.at(-1) + m);
         for (let i = 1; i < ys.length; i++) {                                       // linha com o dobro da altura e texto nas duas metades: faltou uma divisa
           const [p, q] = [ys[i - 1], ys[i]], c = (p + q) / 2; if (q - p > 1.7 * m && temLinha(g, p, c) && temLinha(g, c, q) && !trechosX(T, W, g.a, g.b, [[c - 3, c + 3]], vao).length) ys.splice(i--, 0, c);
         }
@@ -129,6 +135,9 @@
       const p = med(q.my.slice(1).map((y, k) => y - q.my[k])), ls = hs.filter((l) => l.am <= q.a + 24 * s && l.bm >= q.b - 24 * s);
       q.ys = q.ys.map((y) => { const l = ls.filter((k) => Math.abs(k.p - y) < p * 0.3).sort((a, b) => Math.abs(a.p - y) - Math.abs(b.p - y))[0]; return l ? l.p : y; });
       if (ls.length) { q.a = Math.min(q.a, ...ls.map((l) => l.a)); q.b = Math.max(q.b, ...ls.map((l) => l.b)); }
+      // cabeçalho com fundo próprio logo acima, com títulos que não alinham com as colunas (centralizados)
+      const topo = ls.find((l) => Math.abs(l.p - (q.ys[0] - p)) < p * 0.35); if (topo && trechosX(T, W, Math.round(q.a), Math.round(q.b), [[topo.p + 3, q.ys[0] - 3]], vao).length >= 2) {
+        const f0 = fundo(L, W, cx4(q.a, topo.p, q.b, q.ys[0])), f = q.ys.slice(1).map((y, k) => fundo(L, W, cx4(q.a, q.ys[k], q.b, y))); if (f.filter((v) => Math.abs(v - f0) > 4).length >= 0.75 * f.length) q.ys.unshift(topo.p); }
       tabelas.push(q);
     }
     const naTab = (c) => tabelas.some((t) => dentro(cx4(t.a - 4, t.ys[0] - 4, t.b + 4, t.ys.at(-1) + 4), (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2));
@@ -499,7 +508,7 @@
     for (let a = 0; a < pedidos.length; a++) for (let b = a + 1; b < pedidos.length; b++) {
       const [p, q] = [pedidos[a], pedidos[b]], comum = p.m.alvos.find((x) => q.m.alvos.some((y) => idAlvo(x) === idAlvo(y)));
       if (p.anulado || q.anulado || (p.m !== q.m && !comum) || !seOpoem(p.tx, q.tx)) continue;
-      const onde = comum ? descreverAlvo(comum, EE) : nomeMin(p.m);
+      const onde = comum ? descreverAlvo(comum, EE).replace(/ \((sem|contando) [^)]*\)/, "") : nomeMin(p.m);
       const r = perguntar("pedidos_opostos", p.m === q.m ? [p.m] : [p.m, q.m], `Dois pedidos opostos para o mesmo lugar (${onde}): “${p.tx.slice(0, 60)}” e “${q.tx.slice(0, 60)}”. Qual vale?`,
         [{ id: "1:" + p.tx.slice(0, 60), rotulo: `“${p.tx.slice(0, 80)}”`, caixa: p.m.caixa }, { id: "2:" + q.tx.slice(0, 60), rotulo: `“${q.tx.slice(0, 80)}”`, caixa: q.m.caixa }], p.m.ponta);
       const perde = r && (r[0] === "1" ? q : p); if (perde) { perde.anulado = true; perde.m.textos.splice(perde.m.textos.indexOf(perde.tx), 1); (perde.m.anulados = perde.m.anulados || []).push(perde.tx); }

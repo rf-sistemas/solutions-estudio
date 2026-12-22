@@ -89,4 +89,6 @@ PASS  zebra 34 px, print, seta com -8 px de inclinação: 91 posições · 43 ce
 PASS  alinhada 38 px, print, seta com 30 px de inclinação: 76 posições · 39 certas · 37 perguntas · 0 erradas · ponta a até 2.35 px
 
 2087 posições · 0 linhas erradas afirmadas · 0 setas não achadas · 0 perguntas com a ponta no miolo da linha
+
+Telas variadas em volta da tabela (título, filtros, totais, botões): 240 · 240 com as linhas exatas · 0 erradas · 0 tabela não achada
 BATERIA OK

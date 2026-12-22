@@ -1,0 +1,15 @@
+diff --git a/aprovacao-visual/prototipo/index.html b/aprovacao-visual/prototipo/index.html
+index e07db02..48b8a13 100644
+--- a/aprovacao-visual/prototipo/index.html
++++ b/aprovacao-visual/prototipo/index.html
+@@ -380,8 +380,8 @@ body.embutido .app{grid-template-rows:0 1fr}body.embutido .top{display:none}body
+   const imgs = new Map();
+   function imagem(v) {
+     if (!v) return null;
+-    let im = imgs.get(v.id);
+-    if (!im) { im = new Image(); im.onload = () => { visores.forEach((vz) => { if (vz.vid === v.id && !vz.ajustado) vz.ajustar(); }); pedirDesenho(); }; im.src = v.imagem; imgs.set(v.id, im); }
++    let im = imgs.get(v.hash);
++    if (!im) { im = new Image(); im.onload = () => { visores.forEach((vz) => { if (vz.vid === v.id && !vz.ajustado) vz.ajustar(); }); pedirDesenho(); }; im.src = v.imagem; imgs.set(v.hash, im); }
+     return im.complete && im.naturalWidth ? im : null;
+   }
+ 

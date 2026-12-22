@@ -22,8 +22,8 @@
   .leit .tirar{flex:none;min-height:var(--alvo);padding:0 10px;border-radius:10px;border:1px solid var(--borda);background:#fff;font-size:12.5px;font-weight:600}
   .leit-ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.leit-ac .bt{flex:1 1 auto;padding:0 10px}
   .duv{display:flex;gap:8px;align-items:center;background:var(--ambarf);border:1px solid #ffd99a;color:#6b4a00;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;margin-bottom:8px}.duv[hidden]{display:none}.duv span{flex:1}
-  .fino{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid var(--borda);margin-top:8px;padding-top:8px;font-size:12.5px;color:var(--cinza)}.fino[hidden]{display:none}
-  .fino .cruz{display:grid;grid-template-columns:repeat(4,var(--alvo));gap:4px}.fino .cruz .bt{padding:0;width:var(--alvo)}.fino .seg button{padding:0 9px}
+  .fino{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between;border-top:1px solid var(--borda);margin-top:8px;padding-top:8px;font-size:12.5px;color:var(--cinza)}.fino[hidden]{display:none}
+  .fino .cruz{display:flex;gap:4px}.fino .cruz .bt{padding:0;width:var(--alvo)}.fino .seg button{padding:0 9px;height:var(--alvo)}
   .ops{display:flex;flex-direction:column;gap:8px}.ops button{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;min-height:48px;border:1px solid var(--borda);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35;background:#fff}
   .ops button:hover,.ops button:focus-visible{border-color:var(--azul);background:#f3f7ff}.ops .lt{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:var(--cinza)}
   .modal canvas.zoomq{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;display:block;margin-bottom:12px}.modal .conta{font-size:12px;color:var(--cinza);font-weight:700}`;
@@ -71,7 +71,8 @@
     <div class="fino" id="fino" hidden><div><b id="finoTit"></b><br><span class="seg" id="finoSeg" style="margin-top:6px"><button data-ext="ponta" class="on">Ponta</button><button data-ext="cauda">Início</button></span></div>
       <div class="cruz"><button class="bt" data-dx="-1" data-dy="0" aria-label="1 px para a esquerda">◀</button><button class="bt" data-dx="0" data-dy="-1" aria-label="1 px para cima">▲</button><button class="bt" data-dx="0" data-dy="1" aria-label="1 px para baixo">▼</button><button class="bt" data-dx="1" data-dy="0" aria-label="1 px para a direita">▶</button></div></div>
     <div class="leit-ac"><button class="bt" id="btLerPrint"></button><button class="bt" id="btMostrar" aria-pressed="true">Ocultar alvos</button><button class="bt" id="btTextoLeit">Ver texto que segue</button></div>`;
-  (document.getElementById("cardObs") || document.querySelector('[data-card="decisao"]')).after(card);
+  const encaixar = () => { const d = document.querySelector('[data-card="decisao"]'); if (d.nextElementSibling !== card) d.after(card); };   // logo abaixo da decisão, acima das observações da etapa 7
+  encaixar();
   card.querySelector(".abre").onclick = () => S.abrirCard("leitura", card.classList.contains("fechado"));
   const xy = (p) => `${Math.round(p.x)}, ${Math.round(p.y)}`;
   const ondeItem = (i) => (i.ponta ? `ponta (${xy(i.ponta)}) · ${i.direcao}` : i.tipo === "circulo" ? `centro (${xy(i.centro)}) · raios ${Math.round(i.raio_x)} × ${Math.round(i.raio_y)}` : `(${Math.round(i.caixa.x0)}, ${Math.round(i.caixa.y0)}) a (${Math.round(i.caixa.x1)}, ${Math.round(i.caixa.y1)})`);
@@ -197,6 +198,6 @@
     })();
   }, true);
 
-  redesenhar(); setTimeout(redesenhar, 400);
+  redesenhar(); setTimeout(() => { encaixar(); redesenhar(); }, 400);
   window.SolPrecisao = { st, leitura, esclarecer, mover, texto: (vid) => L.paraTexto(leitura(vid || visor().vid)), focar: (n) => { st.foco = n; redesenhar(); }, pronto: true };
 })();

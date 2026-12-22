@@ -26,7 +26,7 @@ export async function abrirNavegador({ paginas = {} } = {}) {
   const js = async (expression) => { const r = await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || "erro na página"); return r.result?.result?.value; };
   const aguardar = async (expr, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js(expr).catch(() => false)) return; await espera(60); } throw new Error("tempo esgotado: " + expr); };
   return { base: `http://127.0.0.1:${srv.address().port}`, cdp, js, aguardar, erros,
-    ir: (u) => cdp("Page.navigate", { url: u.startsWith("http") ? u : `http://127.0.0.1:${srv.address().port}${u}` }),
+    ir: (u) => cdp("Page.navigate", { url: /^(http|file):/.test(u) ? u : `http://127.0.0.1:${srv.address().port}${u}` }),
     tela: async (w, h, mobile = false) => { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile }); await cdp("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: 10 }); },
     foto: async (cam, clip) => { const r = await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) }); mkdirSync(dirname(cam), { recursive: true }); writeFileSync(cam, Buffer.from(r.result.data, "base64")); },
     fechar: async () => { ws.close(); const fim = new Promise((ok) => ch.once("exit", ok)); ch.kill(); await fim; srv.close(); try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (_) { /* pasta temporária ainda em uso */ } } };
