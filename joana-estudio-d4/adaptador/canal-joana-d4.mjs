@@ -182,8 +182,11 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
     // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
     // protocolo antigo e os anexos da nova se perdiam)
-    const r = await cliente.enviarPedido({ projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
-      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : { nova_conversa: true }) });
+    const pedido = { projeto: m.projeto, texto, pedido_id: "ped-" + sem.slice(0, 24), ...(anexos.length ? { anexos } : {}),
+      ...(m.demanda ? { demanda_visual: m.demanda, revisao_visual: m.revisao } : {}) };
+    let r = await cliente.enviarPedido(m.demanda ? pedido : { ...pedido, nova_conversa: true });
+    // rota que ainda não conhece o campo (canal v4 de hoje responde 422 "campos aceitos: …" sem nova_conversa): o MESMO pedido sem ele
+    if (!r.ok && r.status === 422 && !m.demanda && /^campos aceitos/.test(String(r.erro || "")) && !/nova_conversa/.test(String(r.erro || ""))) r = await cliente.enviarPedido(pedido);
     if (!r.ok) throw falha(r.status, r.erro);
     guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
     return aceito(r.protocolo);
