@@ -4,7 +4,7 @@
 #   original   o arquivo do D3 sem mudar nada                                  ajustado   + testes/d3/teto-minimo.patch (CJ-02, 06 e 08)
 #   cj-d1      ajustado, com a custódia oficial do D1 e o registro de estados aplicados
 #   d1         os 21 testes da auditoria do D1 (5db61c5) sem mudar, na versão INTEGRADA (D1 + coordenação + registro)
-#   AJUSTE_D1=nao usa a custódia do D1 exatamente como ele entregou (sem o ajuste dos atos numerados)
+#   CORRECAO_D1=nao usa o SQL do D1 exatamente como ele entregou (sem a correção do campo ausente na passkey)
 #   rj         os 22 testes da reauditoria (232d00d, rj.test.mjs) sem mudar     rj-ajustado  + testes/d3/rj-15-20.patch (RJ-15 e 20)
 set -euo pipefail
 MODO=${1:-original}; ORIG=$(cd "$(dirname "$0")/../.." && pwd); T=$(mktemp -d); chmod 755 "$T"; trap 'rm -rf "$T"' EXIT
@@ -15,7 +15,6 @@ case $MODO in rj*) git -C "$D3_REPO" show 232d00d964b06e2a823e980b013499528597ac
 export D3_CLONE="$ORIG"
 if [ $MODO = cj-d1 ] || [ $MODO = d1 ]; then   # cópia temporária: os arquivos do D1 neste ramo não mudam
   export D3_CLONE="$T/copia"; mkdir "$T/copia"; tar -C "$ORIG" --exclude=.git -cf - . | tar -C "$T/copia" -xf -; ln -s "$(git -C "$ORIG" rev-parse --absolute-git-dir)" "$T/copia/.git"; export CO_BASE=cobase_d1
-  if [ "${AJUSTE_D1:-sim}" != nao ]; then (cd "$T/copia" && patch -s -p1 < coordenacao-d4/proposta-d1/ajuste-custodia-atos.patch); export AJUSTE_D1=nao; fi   # base.sh copia daqui, já ajustado
 fi
 if [ $MODO = d1 ]; then
   A=homologacao/od016/custodia-estados-d1-20261223/testes; for f in integracao custodia; do git -C "$D3_REPO" show 5db61c5:$A/$f.test.mjs > "$T/$f.test.mjs"; done; mv "$T/integracao.test.mjs" "$T/cj.test.mjs"; chmod 644 "$T"/*.mjs

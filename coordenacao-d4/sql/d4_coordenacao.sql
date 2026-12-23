@@ -118,6 +118,12 @@ begin
   if (select count(*) from (select z.ato from pts_hml.d4_co_assinaturas z where z.proposta = p.codigo union all select u.ato from pts_hml.d4_co_suspensoes u where u.proposta = p.codigo) q1) <> pts_hml.d4_co_ato(p.codigo) - 1 then
     return jsonb_build_object('erro', 'falta um ato no registro da proposta (assinatura ou suspensão apagada)'); end if;
   for a in select * from pts_hml.d4_co_assinaturas z where z.proposta = p.codigo and z.ato >= ult order by z.ato loop
+    -- L-1 (D1): a passkey do Renato é conferida AQUI, no banco, com a chave fixada na migração (d1_passkey_confere). Assinatura gravada com
+    -- a chave de serviço sem a passkey verdadeira não vale para nenhuma rota que lê os limites: coordenador, porta direta, acionar e reacionamento.
+    if to_regprocedure('pts_hml.d1_passkey_confere(text,jsonb)') is null then return jsonb_build_object('erro', 'conferência da passkey no banco ausente (d1_passkey_banco.sql)'); end if;
+    -- campo ausente vira NULL dentro da conferência e não pode contar como conferido: os quatro campos têm de vir em texto
+    if exists (select 1 from unnest(array['credencial','autenticador','cliente','assinatura']) campo where jsonb_typeof(a.assinatura->campo) is distinct from 'string') then return jsonb_build_object('erro', 'assinatura inválida no ato ' || a.ato || ': incompleta, não é da passkey do Renato'); end if;
+    if pts_hml.d1_passkey_confere(a.corpo, a.assinatura) is not null then return jsonb_build_object('erro', 'assinatura inválida no ato ' || a.ato || ': não é da passkey do Renato (conferida no banco)'); end if;
     if a.tipo = 'autorizar' then
       b := regexp_match(a.corpo, '^COORDENA/1 autorizar (\S+) (\S+) (\S+) sha256:([0-9a-f]{64}) ordens=(\d{1,2}) custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2}) ato=(\d{1,3}) em=(\S+)$');
       q.teto_ordens := b[5]::int; q.custo_max_brl := b[6]::numeric; q.validade_h := b[7]::int; desde := a.em;   -- N-1: a conta começa na hora em que o SERVIDOR gravou, não na do aparelho

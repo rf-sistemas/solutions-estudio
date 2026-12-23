@@ -6,5 +6,5 @@ for k in $(seq 0 $((D4_PARTES - 1))); do
   D4_PARTE=$k node --test --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} coordenacao-d4/testes/${ARQ:-coordenacao}.test.mjs > "$TMP/p$k" 2>&1 & pids+=($!)
 done
 for p in "${pids[@]}"; do wait $p || ok=1; done
-cat "$TMP"/p[0-9]* | grep -E "^✔ (CO|LM)-" | sort; for k in $(seq 0 $((D4_PARTES - 1))); do sed -n '/failing tests/,$p' "$TMP/p$k"; done
+cat "$TMP"/p[0-9]* | { grep -E "^✔ (CO|LM)-" || true; } | sort; for k in $(seq 0 $((D4_PARTES - 1))); do sed -n '/failing tests/,$p' "$TMP/p$k"; done
 echo "casos aprovados: $(cat "$TMP"/p[0-9]* | grep -cE '^✔ (CO|LM)-'); reprovados: $(for k in $(seq 0 $((D4_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/p$k"; done | grep -cE '^✖ (CO|LM)-')"; exit $ok

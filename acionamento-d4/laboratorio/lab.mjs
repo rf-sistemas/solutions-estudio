@@ -26,7 +26,7 @@ export function registroSimulado(mudar = {}) {
       canais: [{ id: "rotina", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "SIMULADO" } }] }, mudar[a.id]); });
 }
 
-export async function montar(db, { registro = registroSimulado(), janelas = {}, ligado = true, tarefas = [], quantidades, horas = 8 } = {}) {
+export async function montar(db, { registro = registroSimulado(), janelas = {}, ligado = true, tarefas = [], quantidades, horas = 8, passkey } = {}) {
   const b = banco(db), ags = registro.filter((a) => D4_D8.includes(a.id));
   const perfis = ags.map((a) => perfilDe(a, a.id in janelas ? janelas[a.id] : janelaAgora(), process.env.D7_COMMIT));
   // cadastro de laboratório: emissor, agente, canal e política (o que hoje está AUSENTE no HML)
@@ -39,7 +39,7 @@ export async function montar(db, { registro = registroSimulado(), janelas = {}, 
     + tarefas.map((t) => `set session_replication_role = replica; insert into pts_hml.tarefas (id, projeto, ambiente, emissor, corpo_sha256, envelope, estado, seq, executor, revisor, camada, processamento, peso)
       values ('${t}','teste','homologacao','solutions-estudio','${crypto.createHash("sha256").update(t).digest("hex")}','{}','criada',0,'dev1-claude','desenvolvedor-3','x','x',1); set session_replication_role = origin;`).join("\n"));
   // identidades de TESTE: passkey do "Renato", chave Ed25519 da "Joana" e delegação assinada, gerada pelo Registro do D7
-  const pk = passkeyDeTeste(), par = crypto.generateKeyPairSync("ed25519"), pem = par.privateKey.export({ type: "pkcs8", format: "pem" });
+  const pk = passkey ?? passkeyDeTeste(), par = crypto.generateKeyPairSync("ed25519"), pem = par.privateKey.export({ type: "pkcs8", format: "pem" });
   const arquivo = { versao: "PTS-CHAVES/1", chaves: [{ emissor: "joana", chave_id: "lab1", tipo: "agente", valida_ate: "2099-01-01T00:00:00Z", publica_b64url: par.publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64url") }],
     delegacoes: { joana: { classes: ["hml_baixo_risco", "cancelar"], validade_max_horas: 24, ...Registro.gerarDelegacao(registro, escopo), tipos: escopo.tipos_de_ordem } }, classes: {} };
   arquivo.autorizacao = pk.assinar(K.corpoAutorizacao(arquivo));

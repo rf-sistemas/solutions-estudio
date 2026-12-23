@@ -2,7 +2,8 @@
 // Uso: bash coordenacao-d4/testes/mutacoes.sh   (SO=<id> filtra; 4 ao mesmo tempo)
 import { execFile, execSync } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { promisify } from "node:util";
 const run = promisify(execFile), S = "coordenacao-d4/sql/d4_coordenacao.sql", N = "coordenacao-d4/nucleo/coordenador.mjs", R = "coordenacao-d4/rota/coordenacao.ts", C = "coordenacao-d4/cliente/coordenacao-cliente.mjs", V = "coordenacao-d4/sql/d4_canal_varias_tarefas.sql", A = "acionamento-d4/nucleo/despachante.mjs",
-  K = "coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql", F = "coordenacao-d4/nucleo/conferencia.mjs", E8 = "coordenacao-d4/sql/d4_c8_registro.sql", E9 = "pecas/custodia/sql/d1_custodia_estados.sql", CF = "pecas/custodia/conferir.mjs";
+  K = "coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql", F = "coordenacao-d4/nucleo/conferencia.mjs", E8 = "coordenacao-d4/sql/d4_c8_registro.sql", E9 = "pecas/custodia/sql/d1_custodia_estados.sql", CF = "pecas/custodia/conferir.mjs",
+  LP = "pecas/custodia/sql/d1_passkey_banco.sql", LJ = "pecas/custodia/sql/d1_janela_passkey.sql", LC = "pecas/custodia/sql/chave-teste.sql";
 const M = [
   ["P1 qualquer login propõe", S, "if s is null or s <> (p->>'seq')::bigint then return", "if false then return", "CO-04"],
   ["P2 D3 aceito como executor", S, "if i->>'para' = 'desenvolvedor-3' then return", "if false then return", "CO-09", ["(dev1-claude|desenvolvedor-[245678])", "(dev1-claude|desenvolvedor-[2-8])"]],
@@ -91,6 +92,12 @@ const M = [
   ["N4c repetida trava a primeira auditoria do outro", S, "case when aud and not repete then 0", "case when aud and not repete then (s->>'reservadas')::int + jsonb_array_length(s->'a_repetir')", "CO-43"],
   ["N5a aviso não cita a auditoria", S, "x where x->>'tipo' = 'auditar'), '')", "x where false), '')", "CO-44"],
   ["N5b aviso cita ordem já concluída", S, "where c.proposta = p_codigo and o.estado not in ('concluida','cancelada','recusada') and", "where c.proposta = p_codigo and", "CO-44"],
+  // passkey (L-1) e janela (L-2) conferidas no banco
+  ["L1a o banco não confere a passkey da proposta", S, "if pts_hml.d1_passkey_confere(a.corpo, a.assinatura) is not null then", "if false then", "LM-04"],
+  ["L1b idem, com a assinatura trocada por baixo", S, "if pts_hml.d1_passkey_confere(a.corpo, a.assinatura) is not null then", "if false then", "LM-07"],
+  ["L1c assinatura com campo faltando conta como conferida", S, "jsonb_typeof(a.assinatura->campo) is distinct from 'string'", "false", "LM-07", [LP, "jsonb_typeof(a->c) is distinct from 'string'", "false"], [LP, "(k->>'qy')::numeric)) is not true then", "(k->>'qy')::numeric)) is false then"]],
+  ["L2a a janela não é conferida no banco", LJ, "if bloq is not null then return", "if false then return", "LM-08"],
+  ["L2b janela com campo da assinatura faltando", LP, "jsonb_typeof(a->c) is distinct from 'string'", "false", "LM-08", ["(k->>'qy')::numeric)) is not true then", "(k->>'qy')::numeric)) is false then"]],
   // integração com o D1: regra e custódia dele (na cópia com o ajuste), registro e trava do D4
   ["D8c ninguém registra os estados", N, "for (const tarefa of (await co(\"estados\")).tarefas ?? [])", "for (const tarefa of [])", "CO-45"],
   ["D8d revisão presa em execução", E9, "if o.tipo = 'revisar' and p_para <> 'em_execucao' then", "if false then", "CO-45"],
@@ -105,7 +112,7 @@ const M = [
   ["D9c conferidor não confere a passkey da autorização", CF, "conferir(chave, a.corpo, a.assinatura)", "null", "CO-37"],
 ];
 const raiz = process.cwd(), base0 = process.env.D4_PSQL, psql = (db, args) => execSync(`${base0} -q -v ON_ERROR_STOP=1 -d ${db} ${args}`, { stdio: ["ignore", "ignore", "pipe"] });
-const copia = (k) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "comut-")); fs.chmodSync(d, 0o755); for (const p of ["coordenacao-d4", "acionamento-d4", "autonomia-d4"]) fs.cpSync(path.join(raiz, p), path.join(d, p), { recursive: true });
+const copia = (k) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "comut-")); fs.chmodSync(d, 0o755); for (const p of ["coordenacao-d4", "acionamento-d4", "autonomia-d4", "custodia"]) fs.cpSync(path.join(raiz, p), path.join(d, p), { recursive: true });
   fs.cpSync(process.env.D4_PECAS, path.join(d, "pecas"), { recursive: true }); return d; };
 async function uma([nome, arq, de, para, alvo, ...mais], k) {
   const d = copia(k), db = `mut_${process.pid}_${k}`, trocas = [[arq, de, para], ...mais.filter(Boolean).map((m) => (m.length === 3 ? m : [arq, ...m]))];
@@ -113,9 +120,9 @@ async function uma([nome, arq, de, para, alvo, ...mais], k) {
     for (const [f, a, b] of trocas) { const p = path.join(d, f), t = fs.readFileSync(p, "utf8"); if (!t.includes(a)) return [nome, "TRECHO AUSENTE: " + a.slice(0, 60)]; fs.writeFileSync(p, t.replace(a, () => b)); }
     fs.copyFileSync(path.join(d, R), path.join(d, "pecas/joana-estudio-d4/rota/coordenacao.ts"));
     psql("postgres", `-c "create database ${db} template coantes"`);
-    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, ...(/CO-3[67]|CO-4[56]/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
-    try { const { stdout } = await run("node", ["--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=tap", `--test-name-pattern=${alvo}`, "coordenacao-d4/testes/coordenacao.test.mjs"], { cwd: d, env: { ...process.env, D4_PECAS: path.join(d, "pecas"), CO_BASE: db, CO_BASE_D1: db, D4_PARTES: "1", D4_PARTE: "0" }, maxBuffer: 1e8, timeout: 90000 }); return [nome, new RegExp(`^ok \\d+ - ${alvo} (?!.*# SKIP)`, "m").test(stdout) ? "SOBREVIVEU" : "O CASO NÃO RODOU", alvo, ""]; }
-    catch (e) { const m = String(e.stdout).match(/not ok \d+ - (CO-\d+)[^]*?error: (?:\|-\n)?\s*(.{0,110})/); return [nome, m && m[1] === alvo ? "pega" : "FALHA SEM CASO: " + String(e.stdout).slice(0, 200), alvo, m?.[2]]; }
+    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, LC, LP, LJ, ...(/CO-3[67]|CO-4[56]|LM-/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
+    try { const { stdout } = await run("node", ["--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=tap", `--test-name-pattern=${alvo}`, `coordenacao-d4/testes/${alvo.startsWith("LM") ? "limites" : "coordenacao"}.test.mjs`], { cwd: d, env: { ...process.env, D4_PECAS: path.join(d, "pecas"), CO_BASE: db, CO_BASE_D1: db, D4_PARTES: "1", D4_PARTE: "0" }, maxBuffer: 1e8, timeout: 90000 }); return [nome, new RegExp(`^ok \\d+ - ${alvo} (?!.*# SKIP)`, "m").test(stdout) ? "SOBREVIVEU" : "O CASO NÃO RODOU", alvo, ""]; }
+    catch (e) { const m = String(e.stdout).match(/not ok \d+ - ((?:CO|LM)-\d+)[^]*?error: (?:\|-\n)?\s*(.{0,110})/); return [nome, m && m[1] === alvo ? "pega" : "FALHA SEM CASO: " + String(e.stdout).slice(0, 200), alvo, m?.[2]]; }
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 }
 const lista = [["CONTROLE sem defeito", S, "begin;", "begin;", "CO-01"], ...M].filter((m) => !process.env.SO || new RegExp(process.env.SO).test(m[0])), res = []; let i = 0;

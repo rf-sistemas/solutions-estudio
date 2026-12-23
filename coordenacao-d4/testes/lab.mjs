@@ -13,12 +13,13 @@ export const D = (n) => (n === 1 ? "dev1-claude" : "desenvolvedor-" + n), sha = 
 export const item = (n, titulo = "Ajustar o botão Consultar", x = {}) => ({ para: D(n), tipo: "executar", titulo, instrucao: "Trocar a cor do botão Consultar para azul.\nPronto quando a tela de teste mostrar a cor nova.", prioridade: 3, ...x });
 const canal = { id: "rotina", modo: "rotina_api", papel: "unico", configurado: true, habilitado: { valor: true, fonte: "SIMULADO" } };
 let nb = 0;
+/** Uma só passkey (de teste) do Renato para a proposta e para a janela, como no real: a L-2 exige a chave fixada no banco. */
 /** HIPÓTESE de laboratório: D4–D8 ativos e D3 desbloqueado. No HML real os seis estão bloqueados ou propostos (decisão do Renato).
  *  d3 = false: o estado de hoje, D3 só pelo canal segregado. aceitar = o D3 relata pelo canal direto Ed25519 (false: só pelo caminho antigo). */
-export async function novo({ d3 = true, ligado = true, aceitar = true, base = process.env.CO_BASE ?? "cobase", registro } = {}) {
+export async function novo({ d3 = true, ligado = true, aceitar = true, base = process.env.CO_BASE ?? "codef", registro } = {}) {
   const db = `co_${process.pid}_${++nb}`; execSync(`${process.env.D4_PSQL} -q -c "create database ${db} template ${base}"`);
   const reg = registro ?? registroSimulado(); for (const a of reg) if ([D(1), D(3)].includes(a.id)) { a.situacao = "ativo"; a.canais = [canal]; a.limites = { ...a.limites, bloqueado: a.id === D(3) ? !d3 : false }; }
-  const l = await montar(db, { registro: reg, tarefas: [] }), rot = await rotinas(), centrais = [];
+  const l = await montar(db, { registro: reg, tarefas: [], passkey: { chave: CHAVE_TESTE, assinar: (corpo) => assinarPasskey(corpo) } }), rot = await rotinas(), centrais = [];
   if (d3) await l.run(`update pts_hml.config set valor = jsonb_set(valor, '{desenvolvedor-3,bloqueado}', 'false') where chave = 'central_politica'`);
   await l.run(`insert into pts_hml.config (chave, valor) values ('d4_coordenacao', '${JSON.stringify({ ligado, login_joana: LOGIN })}')`);
   await l.run(`insert into pts_hml.d3_documentos (emissor, seq, acao, chave_id, impressao_sha256, publica_spki_b64url, anterior, hash, registros_n, registros_hash, documento, documento_sha256)

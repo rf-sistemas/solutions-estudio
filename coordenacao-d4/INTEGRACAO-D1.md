@@ -1,64 +1,79 @@
-# Integração D4 + D1 — versão de LABORATÓRIO (nada aplicado no HML)
+# Versão consolidada D4 + D1 para a auditoria conjunta do D3 (LABORATÓRIO, nada aplicado no HML)
 
-Ramo `claude/d4-integracao-d1` = coordenação do D4 @a3dfc04 + custódia e estados do D1 @93cb811. Os arquivos de `custodia/` são os do D1, sem alteração.
+Ramo `claude/d4-definitiva-d3` = D1 definitivo `b299beb` (que parte da integração `4b4bd02` do D4) + os ajustes que o D1 pediu ao D4. Os arquivos de `custodia/` são os do D1, sem alteração.
 
-**A versão só fecha com um ajuste do D1.** O corpo assinado passou a levar o número do ato (`ato=N`, correção N-2). A entrega do D1 foi feita sobre a 4dad3b9, anterior a isso, e o conferidor dele recusa toda autorização nova: "corpo fora do formato COORDENA/1". O ajuste está pronto em `proposta-d1/ajuste-custodia-atos.patch`. Os testes o aplicam só numa cópia temporária.
-
-## Quem é dono de quê
+## O que o D3 audita
 
 | Item | Dono | Onde |
 |---|---|---|
-| Regra dos fatos de cada estado (única) | D1 | `custodia/sql/d1_custodia_estados.sql`, `d1_fato_estado` |
-| Conferidor e listagem da custódia | D1 | `custodia/conferir.mjs`, `d1_custodia_extra` |
-| Fonte da listagem | D4 | `d4_co_custodia` |
-| Trava em qualquer gravação de estado (P-9) | D4, chamando a regra do D1 | `sql/d4_c8_registro.sql`, `d4_c8_trava` |
-| Registro automático | D4, sem regra própria | `d4_c8_registrar`, chamado pelo coordenador a cada rodada |
+| N-1 a N-5 (delta `4dad3b9..a3dfc04`) | D4 | `sql/d4_coordenacao.sql`, `nucleo/` |
+| Regra única dos estados, conferidor, listagem | D1 | `custodia/sql/d1_custodia_estados.sql`, `custodia/conferir.mjs` |
+| Trava em qualquer gravação (P-9) e registro automático | D4, pela regra do D1 | `sql/d4_c8_registro.sql` |
+| **L-1** passkey da proposta conferida no banco | D1 confere, D4 cobra | `custodia/sql/d1_passkey_banco.sql`; `d4_co_limites` |
+| **L-2** janela conferida no banco | D1 | `custodia/sql/d1_janela_passkey.sql` |
+| Correção pendente da L-2 | proposta do D4 ao D1 | `proposta-d1/passkey-campo-ausente.patch` |
 
-`sql/d4_c8_registro.sql` é a proposta do D1 adotada sem mudar o código. Foram retiradas as propostas do D4 `c8_estados_pts.sql`, `c9_rt4_custodia.sql`, `conferidor-rt4-c9.patch` e `decisao-segura-d4/proposta-conferidor/conferir.patch`.
+## Ajustes do D1 aplicados no D4
 
-## O ajuste pedido ao D1
+- `d4_co_limites` recusa todo ato cuja passkey não confere no banco. Vale para o coordenador, a porta direta, o acionamento e o reacionamento. Sem a função do D1 instalada, tudo é recusado.
+- CO-07 e CO-36 com os testes do D1. CO-07 ganhou um terceiro passo: com a conferência do banco desligada, o coordenador ainda recusa.
+- O laboratório usa uma só passkey de teste para a proposta e a janela, como a L-2 exige. Todas as suítes da coordenação rodam com L-1 e L-2 ligadas.
+- `proposta-d1/ajuste-custodia-atos.patch` já foi aplicado pelo D1. O arquivo ficou só como histórico: não aplicar de novo.
 
-`git apply coordenacao-d4/proposta-d1/ajuste-custodia-atos.patch`, na raiz.
+## Furo achado na conferência da passkey no banco
 
-1. **Obrigatório:** `RE_COORDENA` aceita `ato=N`. O corpo antigo, sem ato, continua aceito.
-2. **Obrigatório:** as três funções do D1 deixam de ser executáveis pela `service_role`. No Supabase ela ganha esse direito por padrão (teste CO-23).
-3. **Para a custódia enxergar a suspensão:** a listagem leva `suspensoes` e `custos`, que `d4_co_custodia` já devolve. O conferidor acusa ato faltando, ordem ou custo com a proposta suspensa, custo além do assinado, e ato ou hora diferentes do corpo assinado.
+`d1_passkey_confere` responde "confere" para uma assinatura **falsa sem o campo `autenticador`** (ou com ele nulo). O campo ausente vira NULL, a comparação com NULL não recusa e a função chega ao fim sem motivo de recusa. O `conferir.mjs` recusa a mesma assinatura.
 
-Com o ajuste, os testes do próprio D1 seguem inteiros: portão 11/11, R 6/6, K 5/5 e volta idêntica.
+- **Janela (L-2), aberto na entrega do D1:** quem tem a chave de serviço abre uma janela com assinatura falsa. LM-08 prova: `CORRECAO_D1=nao ARQ=limites bash coordenacao-d4/testes/rodar.sh LM-08` reprova com "janela aberta com credencial,cliente,assinatura".
+- **Proposta (L-1), fechado no D4:** a gravação já recusava campo ausente; faltava a linha trocada por baixo, pelo administrador do banco. `d4_co_limites` agora exige os quatro campos antes de chamar o D1 (LM-07).
+- **Correção:** `git apply coordenacao-d4/proposta-d1/passkey-campo-ausente.patch`. Exige os quatro campos e troca `not (...)` por `is not true`. As suítes a aplicam só numa cópia temporária.
 
-## Ordem de aplicação
+## Ordem de aplicação (só com autorização do Renato)
 
 1. `decisao-segura-d4/sql/d4_decisao_segura.sql`
 2. SQL da coordenação (ver [LEIA-ME.md](LEIA-ME.md))
-3. `custodia/sql/d1_custodia_estados.sql`, já ajustado
-4. `sql/d4_c8_registro.sql`
+3. `d1_chave_renato`, gerada por `custodia/sql/gerar-chave-banco.mjs`, com a impressão conferida
+4. `custodia/sql/d1_passkey_banco.sql`, já corrigido
+5. `custodia/sql/d1_custodia_estados.sql`
+6. `sql/d4_c8_registro.sql`
+7. `custodia/sql/d1_janela_passkey.sql`
 
-Volta na ordem inversa.
+Volta na ordem inversa. Entre os passos 2 e 4 a coordenação recusa tudo, de propósito.
 
-## Limites que restam (`testes/limites.test.mjs`)
+## Limites
 
-| Caso | Quem consegue | O que barra na hora | Quem acusa depois |
-|---|---|---|---|
-| LM-02: apagar a **última** suspensão, contornando os gatilhos | administrador do banco | nada | só o aviso já enviado à conversa |
-| LM-03: a mesma fraude com ato assinado depois | administrador do banco | banco e coordenador | custódia |
-| LM-04: autorização falsa depois da suspensão | quem tem a chave de serviço | o coordenador; a porta direta emite | custódia |
-| LM-05 (RJ-11): complemento falso | quem tem a chave de serviço | o coordenador; a porta direta aciona | custódia |
-
-Sem registro falso, a porta direta recusa proposta suspensa (LM-01) e não passa do que foi assinado (LM-06). O reacionamento da própria Central também passa só pela trava do banco. O banco não confere ECDSA; fechar LM-04 e LM-05 na hora exigiria isso no banco ou na função da porta.
-
-## Testes
-
-| Suíte | Resultado |
+| Caso | Situação |
 |---|---|
-| D3 5db61c5, 21 testes sem mudar: `testes/d3.sh d1` | 21/21; com a custódia do D1 sem o ajuste, 18/21 (DI-03, DK-01, DK-04) |
-| Coordenação: `testes/rodar.sh` | 46/46 |
-| Limites: `ARQ=limites testes/rodar.sh` | 6/6 |
-| D3 RJ ajustado | 21/22 (RJ-11 = LM-05) |
-| D3 CJ ajustado, na versão integrada | 22/24: CJ-21 é incompatível (trocado pelo DI-03); CJ-20 registra à mão o que o coordenador já registrou (coberto por DI-01 e CO-45) |
-| Decisão segura, com o conferidor oficial | 102/102, portão 11/11, PTS e disputas 8/8, reversão completa |
-| Defeitos plantados na integração | 11/11 |
-| Defeitos plantados da decisão segura que dependem da custódia (grupos G) | 27/27, e o controle passa |
+| LM-02: o administrador do banco apaga a **última** suspensão, contornando os gatilhos | **Resta.** A custódia não vê; só o aviso já enviado à conversa |
+| LM-04, LM-05 (RJ-11) e reacionamento: registro falso com a chave de serviço | Fechados pela L-1 |
+| LM-07: assinatura trocada por baixo | Fechado; a custódia também acusa |
+| LM-08: janela com assinatura falsa | Fechado **só com a correção acima** |
+| Quem administra o banco pode trocar as próprias funções | Resta, fora do alcance do SQL |
 
-Os outros defeitos plantados e a regressão do canal e do acionamento não foram repetidos: o código que eles exercitam não mudou desde a3dfc04.
+Custo da L-1: cerca de 70 ms a mais por proposta em cada rodada do coordenador (medido: 1 proposta, 640 → 743 ms; 3 propostas, 670 → 874 ms).
 
-Saídas em `evidencias/integracao-d1.txt`.
+## Testes e comandos (raiz do repositório; D3 com o clone de `solutions-tests` ao lado, ou `D3_REPO=`)
+
+| Comando | Resultado |
+|---|---|
+| `bash coordenacao-d4/testes/rodar.sh` | 46/46 |
+| `ARQ=limites bash coordenacao-d4/testes/rodar.sh` | 8/8; com `CORRECAO_D1=nao`, 7/8 (LM-08) |
+| `bash coordenacao-d4/testes/d3.sh d1` (5db61c5, sem mudar) | 21/21 |
+| `bash coordenacao-d4/testes/d3.sh rj-ajustado` | 21/22 |
+| `bash coordenacao-d4/testes/d3.sh cj-d1` | 21/24 |
+| `bash coordenacao-d4/testes/mutacoes.sh` | 101/101 |
+| `bash decisao-segura-d4/testes/rodar.sh --sem-mutacoes` | 102/102, portão 11/11, PTS e disputas 8/8, reversão completa |
+| `bash acionamento-d4/testes/rodar.sh` | 29/29 |
+| `custodia/testes/rodar-*.sh` do D1 | passkey 11/11, janela 6/6, atos 7/7, fechamento 4/4, coordenação 5/5, portão 11/11, R 6/6, volta conjunta idêntica |
+
+**As quatro reprovações dos testes antigos do D3 são esperadas:**
+
+- RJ-11 e CJ-03 gravam uma assinatura falsa como preparo. O banco agora recusa essa gravação, e o teste para aí. LM-05 e CO-07 cobram o mesmo ponto.
+- CJ-20 registra à mão estados que o coordenador já registrou. DI-01 e CO-45 cobrem.
+- CJ-21 é incompatível com a regra dos fatos. O próprio D3 o trocou pelo DI-03.
+
+O `SEM_L1=1` do `rodar-fechamento-d4.sh` deixou de servir de contraprova, porque a linha da L-1 já está no SQL do D4. As contraprovas são os defeitos L1a, L1b, L1c, L2a e L2b em `testes/mutacoes.mjs`.
+
+**Não repetidos:** os defeitos plantados da decisão segura e do acionamento e a regressão do canal. O código que eles exercitam não mudou; no acionamento só o laboratório ganhou a opção de passkey.
+
+Saídas em `evidencias/consolidada-d3.txt`.

@@ -32,12 +32,16 @@ node "$C/testes/apoio/acessos-ficticios.mjs" | $PSQL -d coantes -q -v ON_ERROR_S
 { echo "create schema if not exists joana_memoria;"; grep -m1 '^create table joana_memoria.chamadas' "$J/sql/joana_integral_v1.sql"; sed -n '/^alter table joana_memoria.chamadas/,/;/p' "$J/v11/joana_integral_v1_1_tst.sql"; } > "$TMP/ch.sql"; chmod a+r "$TMP/ch.sql"; ap coantes "$TMP/ch.sql"
 $PSQL -q -c "create database cobase template coantes"
 ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_CANAL2:-coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}" ${CO_EXTRA:-}   # CO_EXTRA: SQL a mais, só quando pedido
-# cobase_d1: + a custódia OFICIAL do D1 (custodia/) e o registro de estados do D4. Os arquivos do D1 não mudam: o ajuste proposto a ele (atos
-# numerados) entra só na cópia temporária. AJUSTE_D1=nao usa os dois exatamente como o D1 entregou.
-mkdir -p "$D4_PECAS/custodia/sql"; cp custodia/conferir.mjs "$D4_PECAS/custodia/"; cp custodia/sql/d1_custodia_estados*.sql "$D4_PECAS/custodia/sql/"
-[ "${AJUSTE_D1:-sim}" = nao ] || (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/ajuste-custodia-atos.patch"); chmod -R a+rX "$D4_PECAS/custodia"
-$PSQL -q -c "create database cobase_d1 template cobase"
-if [ "$($PSQL -d cobase -At -c "select to_regprocedure('pts_hml.d1_fato_estado(text,text)') is null")" = t ]; then ap cobase_d1 "$D4_PECAS/custodia/sql/d1_custodia_estados.sql"; fi   # CO_SQL/CO_EXTRA podem já trazê-la
+# cobase: só a coordenação. codef: + a passkey conferida no banco (L-1, com a chave de TESTE) e a janela conferida no banco (L-2), do D1. É onde
+# os testes rodam. cobase_d1: + a custódia oficial do D1 e o registro de estados do D4 = a versão integrada inteira.
+# Os arquivos do D1 não mudam: a correção proposta a ele (campo ausente na passkey) entra só na cópia temporária. CORRECAO_D1=nao usa como ele entregou.
+mkdir -p "$D4_PECAS/custodia"; cp -r custodia/conferir.mjs custodia/ordens-core.mjs custodia/sql "$D4_PECAS/custodia/"
+[ "${CORRECAO_D1:-sim}" = nao ] || (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/passkey-campo-ausente.patch")
+node --input-type=module -e "import { CHAVE_TESTE } from '$C/testes/apoio/assinar.mjs'; console.log(JSON.stringify(CHAVE_TESTE))" > "$D4_PECAS/chave-teste.json"
+CD="$D4_PECAS/custodia/sql"; node "$CD/gerar-chave-banco.mjs" "$D4_PECAS/chave-teste.json" > "$CD/chave-teste.sql"; chmod -R a+rX "$D4_PECAS"
+$PSQL -q -c "create database codef template cobase"; ap codef "$CD/chave-teste.sql" "$CD/d1_passkey_banco.sql" "$CD/d1_janela_passkey.sql"
+$PSQL -q -c "create database cobase_d1 template codef"
+if [ "$($PSQL -d cobase -At -c "select to_regprocedure('pts_hml.d1_fato_estado(text,text)') is null")" = t ]; then ap cobase_d1 "$CD/d1_custodia_estados.sql"; fi   # CO_SQL pode já trazê-la
 ap cobase_d1 coordenacao-d4/sql/d4_c8_registro.sql
 $PSQL -q -c "create database coantes_ref template coantes"   # referência da volta
 export D4_PSQL="$PSQL"
