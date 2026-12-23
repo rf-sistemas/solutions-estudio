@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261223223513-44c1a8-fase",
+ "agente": "dev1-rotina",
+ "em": "2026-12-23T22:35:13.935Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "IjrryuNA17XhqvWI",
+  "tag": "ywn25rD0Ok0KOOBpz0JhFw==",
+  "dados": "A3ykEs1mRixbLXvrhUWYWYRe5UVObwDJ62Wn9yrlyLK9+cflRi+aMDujSv9dVENaTYL2/PMMt6ZM1QMYccbtOOBto2C25641GnolQNG9onRZEmYuHyY09VZqgzWSeXQMFaaWh98fYFGT/XMnInqY8r0cop7Cq8Ym/RdvanKqPCSGzA=="
+ },
+ "assinatura": "BgCYWD3uiz4CHK8nM47t0ABHbWp3NY2/LZBnBUCd0vnCYWrHWpqDgxf1MCtFyV7quiiT50sIchGo84cuZ2DqAg=="
+}
