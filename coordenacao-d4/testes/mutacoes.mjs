@@ -129,6 +129,8 @@ const M = [
   ["I12 cancelamento vira ordem da proposta na custódia", S, "and o.tipo <> 'controle' and (c.codigo", "and (c.codigo", "CO-54"],
   ["I13 a Joana não avisa a interrupção", S, "oc.estado = 'cancelada' join", "false join", "CO-49"],
   ["I14 módulo assina ordem que não está em aberto", "coordenacao-d4/cliente/interrupcao-cliente.mjs", "mot.length < 3 ||", "", "CO-51"],
+  ["I15 aviso em dobro: interrompida e à espera de decisão", S, "and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo", "and (e1.tipo", "CO-49"],
+  ["I16 conversa promete que a Joana vai avaliar", K, "$b$'cancelada' then 'Ordem cancelada.'$b$", "$b$'cancelada' then 'Ordem cancelada. A Joana vai avaliar e falar com você. '$b$", "CO-49"],
   ["D9a listagem sem as ordens", S, "'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "'ordens_x', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "CO-37"],
   ["D9c conferidor não confere a passkey da autorização", CF, "conferir(chave, a.corpo, a.assinatura)", "null", "CO-37"],
 ];

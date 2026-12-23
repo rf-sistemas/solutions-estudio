@@ -685,7 +685,7 @@ begin
             from estudio_joana.eventos e1 join pts_hml.d4_co_ordens c on c.codigo = e1.dados->>'ordem' join pts_hml.d4_co_propostas y on y.codigo = c.proposta
               join pts_hml.d4_co_itens it on it.proposta = c.proposta and (c.demanda = it.demanda or c.demanda like it.demanda || '-%') join lateral jsonb_array_elements(y.itens) v on (v->>'n')::int = it.n
               left join lateral (select pts_hml.d4_co_parecer(c.codigo) p where c.para = 'desenvolvedor-3') z3 on true
-           where e1.protocolo = f.protocolo and (e1.tipo in ('entrega','impedimento') or (c.para = 'desenvolvedor-3' and e1.dados->>'fase' = 'conclusao' and e1.tipo in ('correcao_solicitada','aprovado','revisao')))
+           where e1.protocolo = f.protocolo and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo in ('entrega','impedimento') or (c.para = 'desenvolvedor-3' and e1.dados->>'fase' = 'conclusao' and e1.tipo in ('correcao_solicitada','aprovado','revisao')))
         ) z where not exists (select 1 from pts_hml.d4_co_avisos a where a.marco = z.marco) order by z.ord loop
         linhas := linhas || ev.linha; marcos := marcos || ev.marco; t := ev.proposta;
         exit when length(array_to_string(linhas, E'\n')) > 3000;   -- o resto vai na próxima rodada

@@ -3,6 +3,8 @@
 -- 2. O parecer do D3 só vira "aprovado" ou "correção" na conversa se veio pelo canal direto Ed25519: sempre nas ordens da coordenação e,
 --    nas demais, quando d3_direto.so_ed25519 estiver ligado (a regra que a decisão final já usa). Sem isso vira "revisao" com o motivo.
 -- 3. Conversa com VÁRIAS tarefas: a situação geral é a da tarefa mais atrasada, não a do último fato. Com uma tarefa só, nada muda.
+-- 4. Ordem cancelada: a conversa dizia "A Joana vai avaliar e falar com você" (ou "A entrega está em revisão", na auditoria), e ninguém ia agir.
+--    Agora só diz que foi cancelada; o que fazer em seguida vem no aviso da Joana (d4_coordenacao.sql, 'comunicar').
 -- Falha fechada: trecho que não existir exatamente uma vez = nada muda. Aplicar depois de d4_canal_varias_tarefas.sql e antes de
 -- d4_coordenacao.sql. Volta: d4_canal_parecer_e_situacao_volta.sql
 begin;
@@ -24,6 +26,17 @@ begin
   if position(b[1] in d) > 0 and position(b[2] in d) > 0 then raise notice 'já aplicado'; return; end if;
   for k in 1..2 loop
     if (length(d) - length(replace(d, a[k], ''))) / length(a[k]) <> 1 then raise exception 'NÃO APLICADO: _sincronizar não é a versão esperada (trecho %)', k; end if;
+    d := replace(d, a[k], b[k]);
+  end loop;
+  execute d;
+end $$;
+do $$ declare d text := pg_get_functiondef('estudio_joana._texto_solicitante(estudio_joana.eventos)'::regprocedure); k int;
+  a text[] := array[$a$'cancelada' then 'Ordem cancelada. A Joana vai avaliar e falar com você.'$a$, $a$when 'revisao' then 'A entrega está em revisão.'$a$];
+  b text[] := array[$b$'cancelada' then 'Ordem cancelada.'$b$, $b$when 'revisao' then case e.dados->>'fase' when 'cancelada' then 'A revisão foi cancelada.' else 'A entrega está em revisão.' end$b$];
+begin
+  if position(b[1] in d) > 0 and position(b[2] in d) > 0 then return; end if;
+  for k in 1..2 loop
+    if (length(d) - length(replace(d, a[k], ''))) / length(a[k]) <> 1 then raise exception 'NÃO APLICADO: _texto_solicitante não é a versão esperada (trecho %)', k; end if;
     d := replace(d, a[k], b[k]);
   end loop;
   execute d;

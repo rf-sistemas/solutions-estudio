@@ -19,10 +19,12 @@ Laboratório, desligado, nada aplicado no HML. Contrato da tela: `CONTRATO-TELA.
 | Auditoria interrompida | a entrega fica; outra auditoria pede nova assinatura |
 | Outros itens da proposta | continuam |
 
-A Joana avisa a interrupção na conversa, uma vez, também quando ela vem do painel ou do MCP.
+A Joana avisa a interrupção na conversa, uma vez, também quando ela vem do painel ou do MCP. A linha automática da conversa agora diz só "Ordem cancelada."; antes prometia que a Joana ia avaliar.
 
 **Limites.** O desenvolvedor só para quando volta a falar com a Central; o que já enviou ao ramo dele permanece. A tarefa no PTS continua aberta: encerrá-la é a desistência, que já existe. A ordem já emitida conta no teto da autorização.
 
-**O que mudou:** `sql/d4_coordenacao.sql` e a volta, `rota/coordenacao.ts`, `cliente/interrupcao-cliente.mjs` (novo), testes CO-49 a CO-54 e defeitos I1 a I14. Nenhum arquivo do D1 mudou. A implantação segue o mesmo `ORDEM-HML.txt`: nenhum passo a mais.
+**O que mudou:** `sql/d4_coordenacao.sql` e `sql/d4_canal_parecer_e_situacao.sql` com as voltas, `rota/coordenacao.ts`, `cliente/interrupcao-cliente.mjs` (novo), testes CO-49 a CO-54 e defeitos I1 a I16. Nenhum arquivo do D1 mudou. A implantação segue o mesmo `ORDEM-HML.txt`: nenhum passo a mais.
+
+**Tela:** o botão e o T-4 são do D7 (`848f326`), a porta é do D8 (`952657c`). Desligada.
 
 Testes: `bash coordenacao-d4/testes/rodar.sh "CO-(49|5[0-4])"`. Saídas em `evidencias/interromper.txt`.
