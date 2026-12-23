@@ -1,0 +1,23 @@
+== testes do D3 (d1)
+✔ DC-01 decisão assinada disfarçada E mudada de tarefa: acusada
+✔ DC-02 decisão disfarçada com a data recuada para antes da fixação da chave: acusada pelo evento assinado
+✔ DC-03 número da decisão trocado e disfarçado: o número antigo aparece como apagado
+✔ DC-04 decisão reaberta no banco (sem data) ou rebatizada de outro jeito: acusada
+✔ DC-05 decisão e evento apagados juntos: a cadeia da tarefa acusa (limite da listagem)
+✔ DE-01 tarefa da coordenação ainda SEM ordem na Central: nenhum estado avança
+✔ DE-02 parecer do D3 sem Ed25519 não move o estado, mesmo com so_ed25519 desligado (como no HML)
+✔ DE-03 (N-6) item de revisão: em execução ao receber, executada ao concluir
+✔ DE-04 depois de devolvida, a tarefa não volta ao Renato com a mesma entrega e o mesmo parecer
+✔ DE-05 fora da coordenação nada muda; ligada a configuração, a regra alcança a tarefa com ordem
+✔ DE-06 gravação direta, fora de registrar_evento, também respeita os fatos
+✔ DE-07 os estados avançam sozinhos com os fatos, sem ninguém registrar à mão
+✔ DI-01 SQL do D1 e registro proposto pelo D4 juntos: ciclo com correção completo, cada estado cita o fato, repetir não duplica
+✔ DI-02 juntos: parecer sem Ed25519 e tarefa sem ordem também ficam barrados
+✔ DI-03 (CJ-21 refeito) tarefa em aguardando pelos fatos e auditoria que reprova depois: fechamento automático, sem violação
+✔ DI-04 registro automático: tarefa devolvida não é reapresentada ao Renato com a mesma entrega
+✔ DK-01 complemento assinado pelo Renato (D4 4dad3b9) não vira violação de custódia
+✔ DK-02 mais ordens do que o Renato assinou: acusado
+✔ DK-03 ordem emitida depois da validade assinada, ou antes de existir autorização: acusada
+✔ DK-04 autorização anterior ao período pedido, com ordem dentro dele: sem alarme falso
+✔ DK-05 autorização e vínculo da ordem apagados juntos: a ordem, que cita a proposta no texto, é acusada
+passam 21; falham 0

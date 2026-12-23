@@ -63,7 +63,7 @@ begin
   return jsonb_build_object('fato', jsonb_build_object('ordem', c->>'ordem', 'commit', c->>'commit', 'parecer', c#>>'{parecer,ordem}', 'auditor', c#>>'{parecer,auditor}',
     'arquivo', c#>>'{parecer,arquivo}', 'sha256', c#>>'{parecer,sha256}'));
 end $$;
-revoke all on function pts_hml.d1_fato_estado(text, text) from public, anon, authenticated;
+revoke all on function pts_hml.d1_fato_estado(text, text) from public, anon, authenticated, service_role;
 
 -- ---------- RT-4: eventos assinados (com âncora) da cadeia que citam cada decisão ----------
 create or replace function pts_hml.d1_cadeia_decisao(p_decisao bigint, p_tarefa text) returns jsonb
@@ -81,15 +81,16 @@ begin
   if to_regprocedure('pts_hml.d4_co_custodia(timestamptz)') is not null then   -- a leitura do D4: inclui ordem que cita a proposta mesmo sem o vínculo
     execute $q$ select jsonb_build_object(
         'autorizacoes', (select coalesce(jsonb_agg(a || jsonb_build_object('assinatura', a->'passkey')), '[]') from jsonb_array_elements(k->'autorizacoes') a),
-        'ordens_coordenadas', (select coalesce(jsonb_agg(o || jsonb_build_object('ordem', o->'codigo', 'em', o->'emitida_em')), '[]') from jsonb_array_elements(k->'ordens') o)) from pts_hml.d4_co_custodia($1) k $q$ into r using desde;
+        'ordens_coordenadas', (select coalesce(jsonb_agg(o || jsonb_build_object('ordem', o->'codigo', 'em', o->'emitida_em')), '[]') from jsonb_array_elements(k->'ordens') o),
+        'suspensoes', coalesce(k->'suspensoes', '[]'), 'custos', coalesce(k->'custos', '[]')) from pts_hml.d4_co_custodia($1) k $q$ into r using desde;
   end if;
   return jsonb_build_object('conferencia', 'D1-CUSTODIA/2',
     'eventos_decisao', coalesce((select jsonb_agg(jsonb_build_object('decisao', (v.dados->>'decisao')::bigint, 'tarefa', v.tarefa, 'seq', v.seq,
         'tipo', v.tipo, 'resultado', coalesce(v.dados->>'resultado', v.dados->>'estado'), 'por', v.por, 'em', v.gravado_em) order by v.gravado_em, v.tarefa, v.seq)
        from pts_hml.eventos v where v.gravado_em >= desde and v.dados->>'decisao' ~ '^[0-9]+$' and jsonb_typeof(v.dados->'ancora') = 'object'), '[]'::jsonb)) || r;
 end $$;
-revoke all on function pts_hml.d1_cadeia_decisao(bigint, text) from public, anon, authenticated;
-revoke all on function pts_hml.d1_custodia_extra(jsonb) from public, anon, authenticated;
+revoke all on function pts_hml.d1_cadeia_decisao(bigint, text) from public, anon, authenticated, service_role;
+revoke all on function pts_hml.d1_custodia_extra(jsonb) from public, anon, authenticated, service_role;
 
 -- ---------- trocas pontuais conferidas ----------
 do $$

@@ -1,4 +1,3 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 == portão RT do D3 (cbf91c9), conferidor oficial + listagem D1-CUSTODIA/2
 ✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
 ✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída

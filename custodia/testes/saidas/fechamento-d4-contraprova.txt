@@ -1,0 +1,6 @@
+== CONTRAPROVA: sem a conferência no banco (LF-04..LF-06 têm de reprovar; LF-07 passa)
+✖ LF-04 (era LM-04) autorização falsa gravada com a chave de serviço depois da suspensão: o BANCO recusa a gravação e a porta direta não emite
+✖ LF-05 (era LM-05/RJ-11) complemento falso com a chave de serviço: recusado no banco, e o acionamento direto continua barrado
+✖ LF-06 linha adulterada POR BAIXO (gatilhos desligados) depois de ligada: porta direta, acionamento e reacionamento param; a custódia acusa
+✔ LF-07 sem regressão: a autorização verdadeira continua valendo pela porta direta e pelo acionamento
+fechamento 1/4

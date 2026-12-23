@@ -9,6 +9,8 @@
 //  · cruzamento inverso: evento assinado da cadeia cuja decisão sumiu do banco = decisão apagada;
 //  · C-9: cada autorização COORDENA/1 é conferida com a chave do Renato, e ordem coordenada sem autorização válida é acusada.
 //  Listagem antiga (sem 'cadeia') nunca aceita fechamento automático: não há como provar que não houve decisão humana.
+//  N-2 do D4 (ajuste-custodia-atos, revisado e adotado pelo D1 em 23/12): corpo com ato=N; atos 1, 2, 3… sem falta; suspensão invalida o que
+//  veio antes; ordem ou custo com a proposta suspensa, custo além do assinado e acionamento depois da validade são acusados.
 // Uso:  PTS_TOKEN=<token da auditoria> node conferir.mjs [--chave arquivo|url] [--decisoes arquivo.json] [--desde ISO]
 import fs from "node:fs"; import crypto from "node:crypto";
 const arg = (n) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : null; };
@@ -63,9 +65,9 @@ export function conferirCadeia(versoes, raiz) {
 const AUTOMATICA = (d) => d.decisao === "devolvida_auditoria" && d.por === "orquestrador";
 const rastro = (d) => [d.passkey && "passkey", d.em && "data assinada", d.motivo_assinado && "motivo assinado", d.impressao && "impressão da chave"].filter(Boolean);
 const cadeiaTxt = (c) => c.map((e) => `${e.resultado ?? "?"} por ${e.por ?? "?"}${e.seq != null ? " (evento " + e.seq + ")" : ""}`).join("; ");
-export const RE_COORDENA = /^COORDENA\/1 (autorizar|complementar) (PRP-\d{8}-[0-9A-F]{8}) \S+ \S+ sha256:[0-9a-f]{64} (?:mais_)?ordens=(\d{1,2}) (?:mais_)?custo_brl=\d{1,6}\.\d\d horas=(\d{1,2}) em=(\S+)$/;
+export const RE_COORDENA = /^COORDENA\/1 (autorizar|complementar) (PRP-\d{8}-[0-9A-F]{8}) \S+ \S+ sha256:[0-9a-f]{64} (?:mais_)?ordens=(\d{1,2}) (?:mais_)?custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2})(?: ato=(\d{1,3}))? em=(\S+)$/;
 
-/** @param extras {eventos_decisao?, autorizacoes?, ordens_coordenadas?} — o resto da listagem D1-CUSTODIA/2 (opcional: sem ela, só as decisões) */
+/** @param extras {eventos_decisao?, autorizacoes?, ordens_coordenadas?, suspensoes?, custos?} — o resto da listagem D1-CUSTODIA/2 (opcional: sem ela, só as decisões) */
 export function conferirTodas(chave, decisoes, desde, extras = {}) {
   const linhas = []; let ruins = 0, automaticas = 0, apagadas = 0;
   const depois = (t) => !(desde && t && new Date(t) < new Date(desde));
@@ -94,20 +96,37 @@ export function conferirTodas(chave, decisoes, desde, extras = {}) {
   for (const [id, ev] of faltam) { ruins++; apagadas++; linhas.push({ id: Number(id), tarefa: ev[0].tarefa, situacao: "DECISÃO APAGADA DO BANCO — a cadeia registra: " + cadeiaTxt(ev) }); }
   // C-9: autorizações COORDENA/1 e as ordens que dependem delas
   // a listagem só manda autorização do período ou que sustenta ordem do período: todas são conferidas. Quantidade e prazo saem do corpo assinado
-  const validas = new Map(); let aut = 0, autRuins = 0, ordensRuins = 0; const FOLGA = 6e4;
+  const validas = new Map(); let aut = 0, autRuins = 0, ordensRuins = 0; const FOLGA = 6e4, cent = (x) => Math.round(Number(x) * 100);
   for (const a of extras.autorizacoes ?? []) {
-    aut++; const c = RE_COORDENA.exec(a.corpo ?? ""), m = !c ? "corpo fora do formato COORDENA/1" : c[2] !== a.proposta ? "o corpo é de outra proposta (" + c[2] + ")" : conferir(chave, a.corpo, a.assinatura);
+    aut++; const c = RE_COORDENA.exec(a.corpo ?? ""), m = !c ? "corpo fora do formato COORDENA/1" : c[2] !== a.proposta ? "o corpo é de outra proposta (" + c[2] + ")"
+      : c[6] && (+c[6] !== a.ato || !(Math.abs(Date.parse(a.em) - Date.parse(c[7])) <= 6e5 + FOLGA)) ? "ato ou hora gravados não são os do corpo assinado" : conferir(chave, a.corpo, a.assinatura);
     if (m) { ruins++; autRuins++; linhas.push({ id: a.proposta, situacao: "AUTORIZAÇÃO COORDENA/1 NÃO CUSTODIADA — " + m }); continue; }
-    validas.set(a.proposta, [...(validas.get(a.proposta) ?? []), { tipo: c[1], ordens: +c[3], de: Date.parse(c[5]), ate: Date.parse(c[5]) + c[4] * 36e5, usadas: 0 }]);
+    validas.set(a.proposta, [...(validas.get(a.proposta) ?? []), { tipo: c[1], ordens: +c[3], custo: cent(c[4]), ato: c[6] ? a.ato : null,
+      de: c[6] ? Date.parse(a.em) + FOLGA : Date.parse(c[7]), ate: Math.min(Date.parse(c[7]), c[6] ? Date.parse(a.em) : Infinity) + c[5] * 36e5, usadas: 0, gasto: 0 }]);
     linhas.push({ id: a.proposta, situacao: (c[1] === "autorizar" ? "autorização" : "complemento") + " COORDENA/1 com assinatura da passkey ✓" });
   }
   for (const l of validas.values()) l.sort((x, y) => x.de - y.de);
+  // atos numerados (ato=N): autorizações, complementos e suspensões são 1, 2, 3… sem falta; suspender invalida o que veio antes
+  const suspensas = new Map(), atos = new Map(), junta = (m, k, v) => m.set(k, [...(m.get(k) ?? []), v]);
+  for (const s of extras.suspensoes ?? []) { junta(suspensas, s.proposta, { ato: s.ato, em: Date.parse(s.em) }); junta(atos, s.proposta, s.ato); }
+  for (const a of extras.autorizacoes ?? []) if (a.ato != null) junta(atos, a.proposta, a.ato);
+  for (const [p, l] of atos) if (validas.has(p) && l.sort((x, y) => x - y).some((n, k) => n !== k + 1)) { ruins++; autRuins++; linhas.push({ id: p, situacao: "FALTA UM ATO NO REGISTRO DA PROPOSTA — autorização, complemento ou suspensão apagada" }); }
+  const suspensa = (p, ciclo, em) => ciclo[0].ato != null && (suspensas.get(p) ?? []).some((s) => s.ato > ciclo[0].ato && s.em < em);
+  const cicloDe = (p, em) => { const l = validas.get(p) ?? [], i = l.findLastIndex((x) => x.tipo === "autorizar" && x.de <= em + FOLGA); return i < 0 ? [] : l.slice(i).filter((x, n) => !n || (x.tipo === "complementar" && x.de <= em + FOLGA)); };
   for (const o of extras.ordens_coordenadas ?? []) {
     if (!depois(o.em)) continue;
-    const em = Date.parse(o.em), l = validas.get(o.proposta) ?? [], i = l.findLastIndex((x) => x.tipo === "autorizar" && x.de <= em + FOLGA), ciclo = i < 0 ? [] : l.slice(i).filter((x, n) => !n || (x.tipo === "complementar" && x.de <= em + FOLGA));
-    const m = !ciclo.length ? "ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta " + o.proposta + " (autorização ausente, apagada ou inválida)" : em > Math.max(...ciclo.map((x) => x.ate)) ? "ORDEM EMITIDA DEPOIS DA VALIDADE ASSINADA — proposta " + o.proposta
+    const em = Date.parse(o.em), ciclo = cicloDe(o.proposta, em);
+    const m = !ciclo.length ? "ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta " + o.proposta + " (autorização ausente, apagada ou inválida)"
+      : suspensa(o.proposta, ciclo, em) ? "ORDEM EMITIDA COM A PROPOSTA SUSPENSA — proposta " + o.proposta : em > Math.max(...ciclo.map((x) => x.ate)) ? "ORDEM EMITIDA DEPOIS DA VALIDADE ASSINADA — proposta " + o.proposta
       : !o.vencida_sem_receber && ++ciclo[0].usadas > ciclo.reduce((n, x) => n + x.ordens, 0) ? "ORDEM ALÉM DO NÚMERO ASSINADO — proposta " + o.proposta : null;
     if (m) { ruins++; ordensRuins++; linhas.push({ id: o.ordem, situacao: m }); }
+  }
+  for (const k of extras.custos ?? []) {
+    if (!depois(k.em)) continue;
+    const em = Date.parse(k.em), ciclo = cicloDe(k.proposta, em), m = !ciclo.length ? "CUSTO SEM AUTORIZAÇÃO VÁLIDA" : suspensa(k.proposta, ciclo, em) ? "CUSTO COM A PROPOSTA SUSPENSA"
+      : em > Math.max(...ciclo.map((x) => x.ate)) + FOLGA ? "ACIONAMENTO DEPOIS DA VALIDADE ASSINADA (custo lançado fora do prazo)"
+      : (ciclo[0].gasto += cent(k.custo_brl)) > ciclo.reduce((n, x) => n + x.custo, 0) ? "CUSTO ALÉM DO ASSINADO" : null;
+    if (m) { ruins++; ordensRuins++; linhas.push({ id: k.codigo, situacao: m + " — proposta " + k.proposta }); }
   }
   return { integra: ruins === 0, nao_custodiadas: ruins, automaticas, apagadas, autorizacoes: { conferidas: aut, invalidas: autRuins, ordens_sem_autorizacao: ordensRuins }, linhas };
 }

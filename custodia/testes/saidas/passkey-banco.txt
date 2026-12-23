@@ -1,0 +1,14 @@
+PB-11 média no banco: 71 ms por conferência
+✔ PB-01 assinatura válida confere no banco
+✔ PB-02 assinatura de OUTRA chave privada com a mesma credencial (LM-04/LM-05) é recusada
+✔ PB-03 corpo trocado depois de assinado
+✔ PB-04 credencial diferente
+✔ PB-05 origem diferente
+✔ PB-06 sem presença/verificação do usuário
+✔ PB-07 bits da assinatura trocados, autenticador trocado e DER malformado
+✔ PB-08 r = 0, s = 0 e s ≥ n são recusados
+✔ PB-09 40 corpos aleatórios: válidos conferem e, com a outra chave, não; banco = conferidor em todos
+✔ PB-10 a chave de serviço não executa a conferência nem lê a chave fixada
+✔ PB-11 tempo: uma conferência no banco leva menos de 1 s
+== volta: funções e permissões idênticas às de antes ✔
+passkey no banco 11/11

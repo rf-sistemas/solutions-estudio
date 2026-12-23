@@ -1,4 +1,72 @@
-# D1 · RT-4, C-8 e C-9 — v2 (23/12/2026) · laboratório, NÃO APLICADO NO HML
+# D1 · RT-4, C-8 e C-9 — v3 integrada com o D4 (23/12/2026) · laboratório, NÃO APLICADO NO HML
+
+## v3 — integração com o D4 (`claude/d4-integracao-d1` @4b4bd02)
+**Ramo:** `claude/d1-integracao-d4`, sobre o 4b4bd02 do D4. Só a `custodia/` muda; nenhum arquivo do D4 foi alterado (as mudanças propostas a ele estão em `custodia/integracao-d4/`).
+
+### O ajuste `ajuste-custodia-atos.patch` (revisado e aplicado)
+- **Atos N-2:** `RE_COORDENA` aceita `ato=N`; o corpo antigo, sem ato, continua aceito.
+- **Ato e hora gravados:** precisam bater com o corpo assinado.
+- **Sequência de atos:** os atos 1, 2, 3… não podem ter falta.
+- **Suspensão:** invalida o que veio antes.
+- **Ordem ou custo com a proposta suspensa:** acusado.
+- **Custo além do assinado:** acusado.
+- **Acréscimo do D1:** acionamento (custo lançado) **depois da validade assinada** também é acusado.
+- **Testes:** `testes/atos.test.mjs`, 7/7. Os casos cobrem suspensão seguida de nova autorização, ato apagado no meio, hora gravada fora da folga e complemento falso.
+- **Chave de serviço:** perdeu `execute` em `d1_fato_estado`, `d1_cadeia_decisao` e `d1_custodia_extra`. No HML, os chamadores (`pts_custodia`, `pts_api`, `pts_central`) são *security definer*, e a `service_role` nem tem `usage` no esquema `pts_hml`, por leitura de 23/12.
+
+### L-1 — a passkey do Renato conferida DENTRO do banco (fecha LM-04, LM-05 e o reacionamento)
+- **`sql/d1_passkey_banco.sql`:** confere ECDSA P-256 em PL/pgSQL, com o mesmo resultado do `conferir.mjs`.
+  - A chave pública vem de `d1_chave_renato()`, gerada por `sql/gerar-chave-banco.mjs` a partir do `renato-passkey.json`.
+  - Fica fixada na migração: a chave de serviço não troca.
+  - Tempo: cerca de 40 a 70 ms por conferência.
+- **Proposta ao D4** (`integracao-d4/d4_co_limites_passkey.patch`, 4 linhas): `d4_co_limites` recusa todo ato cuja assinatura não confira no banco.
+  - Valem por ela: o coordenador, a porta direta (`emitir` e `acionar`), a trava e o reacionamento.
+  - Se a função faltar, tudo fica recusado.
+- **Resultado:**
+  - autorização ou complemento falsos gravados com a chave de serviço são recusados **na gravação**;
+  - linha adulterada por baixo, com os gatilhos desligados, para a porta direta e o acionamento.
+- **Testes:** `testes/fechamento-d4.test.mjs`, LF-04 a LF-07, 4/4. Na contraprova sem a proposta, LF-04 a LF-06 reprovam: 1/4.
+- **Testes do D4 afetados:** LM-04 e LM-05 deixam de ser limites e reprovam como esperado; ficam substituídos por LF-04 e LF-05. CO-07 e CO-36 precisam do ajuste `integracao-d4/testes-co07-co36-L1.patch`. Com ele, a coordenação dá 46/46.
+
+### L-2 — a janela também conferida no banco
+- **`sql/d1_janela_passkey.sql`:** troca pontual em `pts_central_janela('abrir')`. A âncora é única e existe no HML (md5 `a6183839…`).
+- O banco confere a passkey sobre o texto canônico da ordem (o `canonicoOrdem`). Também exige que agentes, teto24, escopo, fim, versão e humano sejam os do **texto assinado**.
+- Antes, a função usava esses valores soltos no pedido.
+- **Testes:** `testes/janela-banco.test.mjs`, 6/6, mais o JN-07: as janelas reais do HML com a chave real conferem no banco. Os dados reais ficam só no repositório privado.
+- **Observação para o D4:** o laboratório dele usa uma passkey de teste para a coordenação e outra para a janela. Para rodar a L-2 nas suítes dele, as duas precisam ser a mesma, como no real.
+
+### Resultados (v3)
+| Suíte | Resultado |
+|---|---|
+| D3 5db61c5, versão integrada + L-1 (`d3.sh d1`) | 21/21 |
+| Coordenação do D4 + L-1 | 44/46 sem mudar os testes (CO-07 e CO-36); 46/46 com o patch de testes |
+| Limites do D4 + L-1 | LM-01, 02, 03, 06 ✔; LM-04 e 05 fechados (agora LF) |
+| Fechamento LF-04 a LF-07 | 4/4 (contraprova 1/4) |
+| Passkey no banco | 11/11, banco = conferidor em 40 corpos aleatórios; volta idêntica |
+| Janela no banco | 6/6 (+ JN-07 real no privado); volta idêntica |
+| Atos (conferidor) | 7/7 |
+| Portão RT / R / K | 11/11 · 6/6 · 5/5 |
+| Integração (regra única + L-1 + L-2) | sem função interna executável pela chave de serviço; volta conjunta idêntica |
+
+### Ordem de aplicação (só com autorização)
+1. Decisão segura.
+2. Coordenação, com a linha L-1.
+3. `d1_chave_renato`, gerada do `renato-passkey.json`, depois de conferir a impressão.
+4. `d1_passkey_banco.sql`.
+5. `d1_custodia_estados.sql`.
+6. `d4_c8_registro.sql`.
+7. `d1_janela_passkey.sql`.
+
+A volta é na ordem inversa.
+
+### Riscos que restam
+- Quem administra o banco (postgres) apaga a ÚLTIMA suspensão (LM-02, aceito) ou troca funções.
+- O que já foi enviado ao GitHub antes de uma recusa não se desfaz.
+- Cada chamada de `d4_co_limites` refaz a conferência. Se a rodada ficar lenta com muitas propostas, dá para guardar o resultado por transação.
+
+---
+
+# v2 (anterior)
 
 **Ramo e base**
 - **Ramo:** `claude/d1-rt4-c8-c9-v2`, sobre a base atual do D4 `4dad3b9` (`claude/d4-coordenacao-correcoes`).
