@@ -1,0 +1,45 @@
+== contrato 0011b750426117e8fdf6094fd6c98f7a53f64ac9 montado em 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+OK    L01  chamar a função não muda um byte do banco (pg_dump igual)
+OK    V01  a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    P01  emitidas: início entra, 1 s antes não entra, depois não entra
+OK    P02  recebidas (não confunde com acionada nem com sessão)
+OK    P03  concluídas: a das 06:00 em ponto fica fora
+OK    P04  impedidas: 1 ordem, 2 registros
+OK    P05  impedimento diz quem gravou (agente x central)
+OK    P06  pendentes: só o estado pendente
+OK    P07  pendentes: vencida separada da válida
+OK    P08  em execução NO CORTE, embora concluída depois
+OK    P09  impedida no corte
+OK    P10  retomada e cancelada; fase tardia não ressuscita a cancelada
+OK    P11  controle contado à parte, nunca como concluída
+OK    P12  divergência entre fases e registro é apontada, e só ela
+OK    P13  horário de Bahia com fuso (02:30Z = 23:30 do dia 10)
+OK    P14  toda referência confere com a linha gravada (id, hash, ordem)
+OK    P15  eventos do PTS: faixa de seq, tipos e sha do último
+OK    P16  padrão ao meio-dia: a noite que passou, fechada
+OK    P17  padrão às 22:00: noite em andamento, corte agora
+OK    P18  padrão às 18:00 em ponto: noite nova, ainda vazia
+OK    P19  período sem nada: zeros e listas vazias, não nulos
+OK    P20  o texto da ordem não sai no resumo
+OK    N01  só início
+OK    N02  só fim
+OK    N03  fim igual ao início
+OK    N04  mais de 7 dias
+OK    N05  período futuro
+OK    N06  data infinita
+OK    S01  STABLE e SECURITY INVOKER
+OK    S02  anon, authenticated, service_role e public não executam
+OK    R01  fluxo real pela pts_central, sem divergência
+OK    T00  os 29 testes SQL rodaram
+== contraprovas: cada regra estragada de propósito tem de ser pega
+OK    m1 pega por: P01,P14
+OK    m2 pega por: P03,P14
+OK    m3 pega por: P06,P07,P12
+OK    m4 pega por: P08,P10,P12
+OK    m5 pega por: P07
+OK    m6 pega por: P13,P16,P17,P18
+OK    m7 pega por: P06,P07,P08
+OK    m8 pega por: S02
+OK    m9 pega por: S01
+OK    m10 pega por: P12
+TUDO OK
