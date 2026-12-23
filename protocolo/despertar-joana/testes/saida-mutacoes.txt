@@ -1,0 +1,7 @@
+M1 sem gatilho imediato (só o ciclo): pega ✔ (DJ-03 DJ-04 DJ-05 DJ-06 DJ-07 DJ-08 DJ-09 DJ-10 DJ-11 DJ-12 DJ-13 )
+M2 sem as duas travas de duplicidade (eventId aleatório e sem a checagem por atividade): pega ✔ (DJ-05 DJ-06 DJ-07 DJ-08 DJ-11 DJ-12 DJ-13 )
+M3 erro do despertar derruba a Central: pega ✔ (DJ-06 DJ-07 DJ-08 DJ-09 DJ-10 DJ-11 DJ-12 DJ-13 )
+M4 lembrete sem limite: pega ✔ (DJ-11 DJ-13 )
+M5 recuperação desligada: pega ✔ (DJ-06 DJ-07 )
+M6 confirmação não trata a atividade: pega ✔ (DJ-10 DJ-11 )
+M7 texto livre no evento: pega ✔ (DJ-03 )

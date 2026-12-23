@@ -1,0 +1,20 @@
+== v0.2 no laboratório: cabcc60c8753a31effb8576f5500439e ada73bd4be94ab383e4a793b8d04e4e2 (HML 23/12: cabcc60c8753a31effb8576f5500439e 5048a74e5c8f7f0034cf720d40f65189)
+DJ-00 conclusão ANTES da assinatura não vira evento (a assinatura não puxa o passado) ... ok (181ms)
+DJ-01 o conector de eventos anuncia o evento novo e as 2 ferramentas de leitura, sem mudar as 3 que já existiam ... ok (71ms)
+DJ-02 só a Joana assina; verificação do callback assinada ... ok (198ms)
+DJ-03 conclusão → evento IMEDIATO (sem esperar o ciclo): despacho já na fila no commit da Central; assinatura válida; sem texto ...
+DJ-03 220 ms do insert da conclusão até o webhook aceito (laboratório; no real soma a fila do pg_net e a rede: 0,5–2,9 s medidos no HML)
+DJ-03 conclusão → evento IMEDIATO (sem esperar o ciclo): despacho já na fila no commit da Central; assinatura válida; sem texto ... ok (286ms)
+DJ-04 só conclusão e impedimento acordam a Joana ... ok (474ms)
+DJ-05 sem duplicidade: o ciclo, a recuperação e o reenvio não geram um 2º evento da mesma atividade ... ok (271ms)
+DJ-06 falha no despertar NÃO derruba a gravação da Central; a recuperação do ciclo entrega depois ... ok (459ms)
+DJ-07 despertar desligado (config) ou gatilho desabilitado: o ciclo de 1 min recupera ... ok (646ms)
+DJ-08 entrega falhou (500): nova tentativa com o MESMO eventId depois da espera ... ok (617ms)
+DJ-09 a Joana lê os fatos: ENTREGA, tarefa e DIVERGÊNCIA (Central concluída × PTS atribuída); só o login dela ... ok (345ms)
+DJ-10 confirmação pelo estudio_confirmar QUE JÁ EXISTE: a atividade fica tratada e sai dos pendentes ... ok (401ms)
+DJ-11 lembrete: entregue e não confirmado → 1º aos 10 min e 2º aos 30 min, eventId próprio; nunca o 3º; confirmar um confirma todos ... ok (1s)
+DJ-12 item 6: com a regra C-8 do D4/D1 instalada E estendida pelo Renato, o ciclo registra os estados da tarefa uma vez por conclusão ... ok (485ms)
+DJ-13 duas assinaturas: um evento para cada; o mesmo webhook não recebe duas vezes a mesma atividade ... ok (703ms)
+ok | 14 passed | 0 failed (6s)
+== volta: v0.2 idêntico (cabcc60c8753a31effb8576f5500439e ada73bd4be94ab383e4a793b8d04e4e2) e sem gatilho/funções do v0.3 ✔
+despertar: 14 ok, 0 falhas
