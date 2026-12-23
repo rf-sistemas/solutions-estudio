@@ -21,6 +21,8 @@
  *     com resposta_joana NÃO marcada como parcial (parcial / natureza "recebimento"); a confirmação aparece como passo à parte.
  *     Dados antigos: sem leitura completa há mais de 10 min (o mesmo padrão do Acompanhamento D1–D8 do D6), a Central avisa e
  *     oferece "Atualizar agora"; o subtítulo mostra "lido às HH:MM".
+ *  2.5.0 (D7, 23/12, PIL-03): anexar(seção) põe na Central um bloco de outro componente, com o nó dele (que sobrevive ao redesenho de 30 s) e a
+ *     contagem dele no número do "Hoje". Fica DEPOIS de "Precisa de você": o que chega nunca empurra um botão de aprovação.
  *  4. Alvos de toque de 44 px no Galaxy Tab/celular (ponteiro grosso). Atalho Alt+H abre/fecha a Central; Esc fecha.
  *
  * Só leitura: usa rest() (SELECT com a sessão do operador), E, ir(), joanaAqui(), guarda — todos do script do Estúdio —
@@ -32,7 +34,7 @@
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.4.0", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.5.0", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -239,6 +241,30 @@
     if (explicito) $("txt")?.focus();
   }
 
+  /* ---------- seções de outros componentes (2.5.0) ---------- */
+  let secoes = [];   // { id, titulo, vazio, no, contar(), sub(n), aoDesligar() }
+  const totalSecoes = () => secoes.reduce((n, s) => n + (g(() => s.contar(), 0) || 0), 0);
+  function anexar(s) {
+    secoes = secoes.filter((x) => x.id !== s.id).concat(s);
+    if (aberta && ultimo) desenharCentral(ultimo); contar();
+    return { mudou: () => { contar(); pintarSecoes(); }, soltar: () => { secoes = secoes.filter((x) => x !== s); s.no.remove(); if (aberta && ultimo) desenharCentral(ultimo); contar(); } };
+  }
+  function contar() { if (!ligado) return; const n = (ultimo ? ultimo.total : 0) + totalSecoes(); contador($("edHojeN"), n); contador($("edBarraN"), n); if (ultimo) subtitulo(ultimo); }
+  const blocoSecao = (s) => `<div class="ed-bloco" data-secao="${esc(s.id)}"><h3>${esc(s.titulo)} <span class="ed-q" hidden></span></h3><div class="ed-vazio">${esc(s.vazio)}</div></div>`;
+  /** o nó da seção é sempre o mesmo: volta para o bloco depois de cada redesenho, sem perder o que a pessoa estava usando */
+  function pintarSecoes() {
+    for (const s of secoes) {
+      const b = $("edCorpo")?.querySelector(`[data-secao="${s.id}"]`); if (!b) continue;
+      const n = g(() => s.contar(), 0) || 0, q = b.querySelector("h3 .ed-q"); q.hidden = !n; q.textContent = n; b.querySelector(".ed-vazio").hidden = !!n;
+      if (s.no.parentNode !== b) b.appendChild(s.no);
+    }
+  }
+  function subtitulo(d) {
+    const el = $("edSub"); if (!el) return;
+    const extra = secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
+    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
+  }
+
   /* ---------- desenho ---------- */
   function garantirTopo() {
     if ($("edHoje")) return;
@@ -279,7 +305,7 @@
   }
   function desenharCentral(d) {
     const c = $("edCorpo"); if (!c) return;
-    $("edSub").textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : "Nada pendente") + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
+    subtitulo(d);
     const quando = (s) => g(() => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), "");
     const pilula = (t, rot) => { const e = espera(t, d.agora); return e ? `<span class="ed-espera ed-${e.nivel}" data-espera="${e.ms}">${esc(rot)} ${esc(e.texto)}</span>` : ""; };
     const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
@@ -312,10 +338,12 @@
       + d.recentes.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: `Publicada${p.publicado_em ? " em " + esc(quando(p.publicado_em)) : ""} · ${esc(p.titulo)}`, cls: "ok" })).join("");
     const antigo = lidoEm && Date.now() - lidoEm > ANTIGO_MS;
     const aviso = antigo || falhaLeitura ? `<div class="ed-antigo" id="edAntigo" role="status"><b>Dados antigos.</b> ${lidoEm ? `Última leitura completa às ${esc(horaCurta(lidoEm))}` : "Nenhuma leitura completa ainda"}${falhaLeitura ? ` · a última tentativa falhou (${esc(falhaLeitura)})` : ""}. <button class="bt l" data-acao="atualizar:agora">Atualizar agora</button></div>` : "";
-    c.innerHTML = aviso + resumo + bloco("Precisa de você", nAp, ap, "Nenhuma aprovação esperando.")
+    const foco = secoes.some((s) => s.no.contains(document.activeElement)) ? document.activeElement : null;
+    c.innerHTML = aviso + resumo + bloco("Precisa de você", nAp, ap, "Nenhuma aprovação esperando.") + secoes.map(blocoSecao).join("")
       + bloco("Joana", d.joana.length, estadoJoana + jo, "Nenhuma resposta nova da Joana.").replace(/<\/div>$/, joanaRodape + "</div>")
       + bloco("Falhas e envios parados", nFa, fa, "Nenhuma falha.")
       + bloco("Em andamento e entregas", 0, an, "Nada em andamento.");
+    pintarSecoes(); if (foco) foco.focus({ preventScroll: true });
     c.querySelectorAll("[data-acao]").forEach((b) => (b.onclick = () => acao(b.dataset.acao, b)));
   }
   function acao(a, b) {
@@ -383,7 +411,7 @@
     try { d = await coletar(); } catch (e) { falhaLeitura = String((e && e.message) || e).slice(0, 80); if (ultimo && aberta) desenharCentral(ultimo); return ultimo; }
     // leitura completa = o canal respondeu (ou está desligado de propósito); rota fora do ar mantém o horário antigo e avisa
     if (d.canal && /respondeu|sem conexão|ilegível/.test(d.canal.motivo || "")) falhaLeitura = d.canal.motivo; else { falhaLeitura = ""; lidoEm = Date.now(); }
-    contador($("edHojeN"), d.total); contador($("edBarraN"), d.total);
+    contar();
     faixa(d); ajustarComposer();
     if (aberta) desenharCentral(d);
     return d;
@@ -419,6 +447,7 @@
   }
   function aoSelect(e) { if (e.target && e.target.id === "tIa") setTimeout(ajustarComposer, 0); }
   function desligar() {
+    secoes.slice().forEach((s) => g(() => s.aoDesligar && s.aoDesligar())); secoes = [];
     ligado = false; fecharCentral(); clearInterval(timer); obs && obs.disconnect(); obsAviso && obsAviso.disconnect(); falhas = []; lidoEm = 0; falhaLeitura = "";
     document.removeEventListener("change", aoSelect, true); document.removeEventListener("keydown", tecla, true);
     document.removeEventListener("estudio:joana-mensagem", aoJoana); document.removeEventListener("visibilitychange", aoVisivel);
@@ -433,6 +462,6 @@
   }
   /** Sair do Estúdio: apaga o que o componente guardou na aba (respostas vistas e escolha de destino) */
   function limpar() { g(() => { sessionStorage.removeItem(VISTAS); sessionStorage.removeItem(ESCOLHA); }); }
-  const api = { VERSAO, ROTULO, ATUAL_MS, ANTIGO_MS, parcial, lido: () => ({ em: lidoEm, falha: falhaLeitura }), classificar, resumirPedido, espera, rotinaAtual, limpar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
+  const api = { VERSAO, ROTULO, ATUAL_MS, ANTIGO_MS, parcial, lido: () => ({ em: lidoEm, falha: falhaLeitura }), classificar, resumirPedido, espera, rotinaAtual, limpar, anexar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
   window.EstudioDia = api;
 })();
