@@ -11,12 +11,6 @@ Ramo `claude/d4-tela-d7` = `b01541d` (F-1 a F-6) + `vence_em` (`e9b05cf`) + tela
 
 Saídas em `evidencias/tela-d7.txt`.
 
-## Lacuna: parar uma ordem em andamento (levantada pelo D7, NÃO construída)
+## Parar uma ordem em andamento
 
-A Central já tem o meio: a ordem assinada da classe `cancelar`, do D1. Com ela a ordem fica encerrada, D4 a D8 recebem `ordem cancelada: pare` no sinal seguinte, e a conclusão deixa de ser aceita. O que faltaria:
-
-1. **D4:** uma rota na conversa que confira se a ordem é daquela proposta, receba o cancelamento assinado pelo Renato e o entregue à Central.
-2. **D7 e D8:** o botão em cada ordem em aberto, com o motivo e a passkey.
-3. **Testes:** ordem concluída no mesmo instante, resposta perdida e repetição.
-
-Limites: o agente só para quando dá o próximo sinal, e o que já tiver enviado ao ramo dele permanece. Execução cancelada não volta sozinha: pede proposta nova.
+Lacuna levantada pelo D7. O Renato autorizou a opção A em 23/12: ver `INTERROMPER.md`.

@@ -39,7 +39,7 @@ Base: `claude/d4-correcoes-rt` e3c7449. O canal e a Joana v1.7 dos testes são o
 ## Limites conhecidos
 
 - **São duas assinaturas:** a da proposta e a da janela. As tarefas só existem depois da proposta autorizada, e a janela cita as tarefas. `sugerirJanela` monta o texto da janela; não abre nada.
-- Suspender impede ordem nova e acionamento novo. O que já está em execução só para com ordem de parar ou cancelar.
+- Suspender impede ordem nova e acionamento novo. O que já está em execução só para se o Renato interromper a ordem (INTERROMPER.md).
 - Itens da mesma proposta andam em paralelo. Trabalho em sequência pede outra proposta depois da entrega.
 - Enquanto houver mensagem do Renato sem resposta, os avisos esperam. Senão o aviso marcaria a mensagem dele como respondida.
 - A passkey é conferida no banco (L-1, `custodia/sql/d1_passkey_banco.sql`) e de novo pelo coordenador (CO-07). Registro falso feito com a chave de serviço não vale na porta direta, no acionamento nem no reacionamento (LM-04, LM-05, LM-07). Sem o SQL do D1, a coordenação recusa tudo.
