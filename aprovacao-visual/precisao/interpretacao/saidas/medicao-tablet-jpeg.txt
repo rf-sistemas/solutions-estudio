@@ -1,0 +1,53 @@
+Setas em imagem comprimida (JPEG qualidade 80): telas tablet3 e tablet4, 48 limpas e 96 com UMA marca. 'faltam' = a marca não foi lida sozinha; 'sem aviso' = nada foi listado como possível marca.
+a33c9da:
+144 a mais 21 faltam 13 sem aviso 13 possiveis 0 nas limpas 0
+casa73303-limpa-digital.rgba FALTA poss 
+casa73303-limpa-mao.rgba FALTA poss 
+casa73315-limpa-digital.rgba FALTA poss 
+casa73315-limpa-mao.rgba FALTA poss 
+compras91200-limpa-digital.rgba FALTA poss 
+compras91220-limpa-digital.rgba FALTA poss 
+correio91211-limpa-digital.rgba FALTA poss 
+correio91215-limpa-digital.rgba FALTA poss 
+musica73300-limpa-digital.rgba FALTA poss 
+musica73316-limpa-digital.rgba FALTA poss 
+musica73320-limpa-digital.rgba FALTA poss 
+musica73320-limpa-mao.rgba FALTA poss 
+reserva91222-limpa-digital.rgba FALTA poss 
+trajeto73301-limpa-digital.rgba linha#2269aa 838,336,1688,1388 | linha#1b66aa 1388,609,1588,788 | seta#ce4c51 1423,717,1547,750 | livre#1d67aa 1434,2021,1574,2144
+trajeto73301-limpa-mao.rgba linha#2269aa 838,336,1688,1388 | livre#1c66aa 1388,609,1588,788 | seta#d54447 1422,713,1552,753 | livre#1d67aa 1434,2021,1574,2144
+trajeto73301-limpa.rgba linha#2269aa 838,336,1688,1388 | linha#1b66aa 1388,609,1588,788 | livre#1d67aa 1434,2021,1574,2144
+trajeto73305-limpa-digital.rgba seta#dc4947 745,104,865,154 | sublinhado#bf2e63 253,232,1566,527
+trajeto73305-limpa-mao.rgba seta#db4b49 745,95,870,154 | sublinhado#bf2e63 253,232,1566,527
+trajeto73305-limpa.rgba sublinhado#bf2e63 253,232,1566,527
+trajeto73309-limpa-mao.rgba seta#e1452d 981,98,1095,139 | sublinhado#ed971d 253,224,1568,530
+trajeto73309-limpa.rgba sublinhado#ed971d 253,224,1568,530
+trajeto73313-limpa-digital.rgba sublinhado#bd275d 256,224,1568,520 | seta#d94141 1491,1171,1578,1228
+trajeto73313-limpa-mao.rgba sublinhado#bd275d 256,224,1568,520 | seta#db413d 1490,1156,1583,1227
+trajeto73313-limpa.rgba sublinhado#bd275d 256,224,1568,520
+trajeto73317-limpa-digital.rgba seta#1e8652 1175,151,1188,237 | linha#2c8a3f 257,225,1568,519
+trajeto73317-limpa-mao.rgba seta#1d8853 1164,146,1185,238 | linha#2c8a3f 257,225,1568,519
+trajeto73317-limpa.rgba linha#2c8a3f 257,225,1568,519
+trajeto73321-limpa.rgba linha#2167a8 256,222,1568,520
+
+agora:
+144 a mais 10 faltam 15 sem aviso 0 possiveis 65 nas limpas 17
+casa73303-limpa-digital.rgba FALTA poss seta#379363
+casa73303-limpa-mao.rgba FALTA poss linha#13884f
+casa73315-limpa-digital.rgba FALTA poss destacador#e8b766,seta#3a9264
+casa73315-limpa-mao.rgba FALTA poss destacador#e8b766,linha#14874d
+compras91200-limpa-digital.rgba FALTA poss seta#3c9469
+compras91220-limpa-digital.rgba FALTA poss seta#349362
+correio91211-limpa-digital.rgba FALTA poss destacador#c4ab4a,seta#2e8d5e
+correio91215-limpa-digital.rgba FALTA poss destacador#c4ab4a,linha#d44544
+musica73300-limpa-digital.rgba FALTA poss linha#13874e
+musica73316-limpa-digital.rgba FALTA poss linha#c5533b,seta#187948
+musica73320-limpa-digital.rgba FALTA poss seta#197346
+musica73320-limpa-mao.rgba FALTA poss seta#1b7047
+reserva91222-limpa-digital.rgba FALTA poss sublinhado#14864f
+trajeto73301-limpa-digital.rgba linha#2269aa 838,336,1688,1388 | linha#1b66aa 1388,609,1588,788 | seta#ce4c51 1423,717,1547,750 | livre#1d67aa 1434,2021,1574,2144
+trajeto73301-limpa-mao.rgba linha#2269aa 838,336,1688,1388 | livre#1c66aa 1388,609,1588,788 | seta#d54447 1422,713,1552,753 | livre#1d67aa 1434,2021,1574,2144
+trajeto73301-limpa.rgba linha#2269aa 838,336,1688,1388 | linha#1b66aa 1388,609,1588,788 | livre#1d67aa 1434,2021,1574,2144
+trajeto73309-limpa-digital.rgba FALTA poss sublinhado#eb9112
+trajeto73317-limpa-mao.rgba FALTA poss linha#11894e
+trajeto73321-limpa.rgba linha#1a63a7 256,223,1568,519

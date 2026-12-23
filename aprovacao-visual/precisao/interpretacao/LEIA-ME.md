@@ -124,6 +124,7 @@ Repetir: `node medicao/medir.mjs tablet --n 16 --semente 6 --so limpa --opcoes`,
 - **Divisória não é alvo nem opção**, e **ponta entre dois lugares pergunta com os dois** (`entreDois`): fio entre ações, vão entre botões, botões colados, escolhas empilhadas.
 - **Várias ações numa moldura** (`acaoDaBarra`), **janela de escolhas e cartão com ações** (`semTabelasFalsas`): deixam de ser lidos como um botão só ou como tabela.
 - **Letra no lugar de número** (O/0, I/1): confirma em vez de afirmar. Print sem linhas não pergunta mais se está reto.
+- **Imagem comprimida** (JPG, como a que passa por aplicativo de mensagem). Seta pequena ou desbotada demais para ser lida sozinha fica em “Fora da leitura”, com aviso e “É marca” (`apagadas`). Palavra amarela em aviso escuro não é mais tomada por destacador.
 
 Ferramentas do próprio D5, nas telas dele:
 
@@ -152,6 +153,8 @@ Setas em telas de tablet, 72 marcas por conjunto:
 **Como ler estes números.** O que vale para uma tela nova é a linha “1ª medição”: em desenho nunca visto, cerca de 1 seta em cada 4 ou 5 ainda pode apontar o lugar errado. O zero depois de corrigir só diz que aqueles desenhos foram resolvidos. Nas telas conhecidas há mais perguntas que antes, porque o vão entre dois botões agora pergunta de propósito.
 
 O comparador foi corrigido depois da 1ª medição da 2ª leva: ele contava como erro a resposta “linha de Luva, valor Remover” para o botão Remover da Luva. Os arquivos `medicao-tablet4-inedita*.txt` guardam a saída original (37,5% no a33c9da e 30,6% no novo); a tabela acima usa a contagem corrigida nas duas versões, com 9 e 6 marcas reclassificadas.
+
+Em JPG de qualidade 80 (`medicao-tablet-jpeg.txt`, 96 telas com uma marca): 13 marcas sumiam caladas no a33c9da e agora nenhuma; 15 ainda dependem de a pessoa tocar em “É marca”. Coisas da tela tomadas por marca: 21 antes, 10 agora, todas no mapa de rota.
 
 Limites: seta que encosta num traço da tela da mesma cor (rota de um mapa) se junta a ele, e a leitura mostra o traço, não a seta; fio entre ações só é visto quando há contraste; moldura muito larga (mais de 40 letras de altura) com ações sem fio não é dividida; a troca O/0 não é percebida em fonte de largura fixa. Nenhum print real do aparelho foi recebido.
 

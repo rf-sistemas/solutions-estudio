@@ -71,8 +71,11 @@ PEGA    print sem linhas volta a perguntar se está reto
 PEGA    letra O lida como zero é afirmada
 PEGA    zero de verdade vira dúvida
 PEGA    traço fino some sem aviso
+PEGA    seta desbotada some calada
+PEGA    seta desbotada encostada no botão some
+PEGA    palavra amarela em aviso escuro vira destacador
 PEGA    aviso do que ficou fora não sai
 PEGA    marca mexida não vence a leitura
 PEGA    leitura antiga vale para marca nova
 PEGA    dúvida aberta deixa a demanda seguir
-77/77 mutações pegas
+80/80 mutações pegas

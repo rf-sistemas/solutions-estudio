@@ -1,36 +1,36 @@
-01-fio-a-limpa 01-fio-a-limpa reta  tabelas  marcas 0 sobras - prep 3980 ms ler 1174 ms 
-01-fio-b-limpa 01-fio-b-limpa reta  tabelas  marcas 0 sobras - prep 3668 ms ler 0 ms 
-01-fio-b-marcada1 01-fio-b-marcada1 reta  tabelas  marcas 1 sobras 0 prep 5236 ms ler 734 ms 
-01-fio-b-marcada2 01-fio-b-marcada2 reta  tabelas  marcas 2 sobras 0 prep 5033 ms ler 865 ms 
-01-fio-b-marcada3 01-fio-b-marcada3 reta  tabelas  marcas 1 sobras 0 prep 4372 ms ler 559 ms 
-02-pilha-a-limpa 02-pilha-a-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3050 ms ler 4553 ms 
-02-pilha-b-limpa 02-pilha-b-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3377 ms ler 0 ms 
-02-pilha-b-marcada1 02-pilha-b-marcada1 reta  tabelas 5×7 marcas 1 sobras 0 prep 3891 ms ler 3442 ms 
-02-pilha-b-marcada2 02-pilha-b-marcada2 reta  tabelas 5×7 marcas 1 sobras 0 prep 3625 ms ler 1250 ms 
-03-semana-a-limpa 03-semana-a-limpa reta  tabelas  marcas 0 sobras - prep 5092 ms ler 3640 ms 
-03-semana-b-limpa 03-semana-b-limpa reta  tabelas  marcas 0 sobras - prep 5117 ms ler 0 ms 
-03-semana-b-marcada1 03-semana-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 5669 ms ler 625 ms 
-03-semana-b-marcada2 03-semana-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 4758 ms ler 770 ms 
-04-extrato-a-limpa 04-extrato-a-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3676 ms ler 16180 ms 
-04-extrato-b-limpa 04-extrato-b-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3436 ms ler 0 ms 
-04-extrato-b-marcada1 04-extrato-b-marcada1 reta  tabelas 8×4 marcas 2 sobras 0 prep 4221 ms ler 9608 ms 
-04-extrato-b-marcada2 04-extrato-b-marcada2 reta  tabelas 8×4 marcas 2 sobras 0 prep 4212 ms ler 9436 ms 
-05-indicadores-a-limpa 05-indicadores-a-limpa reta  tabelas 7×4 marcas 0 sobras - prep 4512 ms ler 11516 ms 
-05-indicadores-b-limpa 05-indicadores-b-limpa reta  tabelas 7×4 marcas 0 sobras - prep 2433 ms ler 0 ms 
-05-indicadores-b-marcada1 05-indicadores-b-marcada1 reta  tabelas 7×4 marcas 2 sobras 0 prep 2812 ms ler 3665 ms 
-05-indicadores-b-marcada2 05-indicadores-b-marcada2 reta  tabelas 7×4 marcas 2 sobras 0 prep 2063 ms ler 3692 ms 
-06-apps-a-limpa 06-apps-a-limpa reta  tabelas  marcas 0 sobras - prep 2149 ms ler 587 ms 
-06-apps-b-limpa 06-apps-b-limpa reta  tabelas  marcas 0 sobras - prep 2206 ms ler 0 ms 
-06-apps-b-marcada1 06-apps-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2571 ms ler 269 ms 
-06-apps-b-marcada2 06-apps-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 2342 ms ler 37 ms 
-07-pedidos-a-limpa 07-pedidos-a-limpa reta  tabelas  marcas 0 sobras - prep 1748 ms ler 766 ms 
-07-pedidos-b-limpa 07-pedidos-b-limpa reta  tabelas  marcas 0 sobras - prep 1941 ms ler 0 ms 
-07-pedidos-b-marcada1 07-pedidos-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2310 ms ler 271 ms 
-07-pedidos-b-marcada2 07-pedidos-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 1876 ms ler 181 ms 
-08-avisos-a-limpa 08-avisos-a-limpa reta  tabelas 4×3 marcas 0 sobras - prep 2020 ms ler 878 ms 
-08-avisos-b-limpa 08-avisos-b-limpa reta  tabelas 4×3 marcas 0 sobras - prep 1611 ms ler 0 ms 
-08-avisos-b-marcada1 08-avisos-b-marcada1 reta  tabelas 4×3 marcas 2 sobras 0 prep 1651 ms ler 537 ms 
-08-avisos-b-marcada2 08-avisos-b-marcada2 reta  tabelas 4×3 marcas 1 sobras 0 prep 1821 ms ler 443 ms 
+01-fio-a-limpa 01-fio-a-limpa reta  tabelas  marcas 0 sobras - prep 4390 ms ler 1501 ms 
+01-fio-b-limpa 01-fio-b-limpa reta  tabelas  marcas 0 sobras - prep 3704 ms ler 0 ms 
+01-fio-b-marcada1 01-fio-b-marcada1 reta  tabelas  marcas 1 sobras 0 prep 4813 ms ler 878 ms 
+01-fio-b-marcada2 01-fio-b-marcada2 reta  tabelas  marcas 2 sobras 0 prep 4987 ms ler 917 ms 
+01-fio-b-marcada3 01-fio-b-marcada3 reta  tabelas  marcas 1 sobras 0 prep 3805 ms ler 549 ms 
+02-pilha-a-limpa 02-pilha-a-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3331 ms ler 4562 ms 
+02-pilha-b-limpa 02-pilha-b-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3458 ms ler 0 ms 
+02-pilha-b-marcada1 02-pilha-b-marcada1 reta  tabelas 5×7 marcas 1 sobras 0 prep 4134 ms ler 3458 ms 
+02-pilha-b-marcada2 02-pilha-b-marcada2 reta  tabelas 5×7 marcas 1 sobras 0 prep 3946 ms ler 1017 ms 
+03-semana-a-limpa 03-semana-a-limpa reta  tabelas  marcas 0 sobras - prep 5218 ms ler 4232 ms 
+03-semana-b-limpa 03-semana-b-limpa reta  tabelas  marcas 0 sobras - prep 5810 ms ler 0 ms 
+03-semana-b-marcada1 03-semana-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 5221 ms ler 576 ms 
+03-semana-b-marcada2 03-semana-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 6226 ms ler 721 ms 
+04-extrato-a-limpa 04-extrato-a-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3555 ms ler 16000 ms 
+04-extrato-b-limpa 04-extrato-b-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3114 ms ler 1 ms 
+04-extrato-b-marcada1 04-extrato-b-marcada1 reta  tabelas 8×4 marcas 2 sobras 0 prep 3987 ms ler 9271 ms 
+04-extrato-b-marcada2 04-extrato-b-marcada2 reta  tabelas 8×4 marcas 2 sobras 0 prep 4317 ms ler 8996 ms 
+05-indicadores-a-limpa 05-indicadores-a-limpa reta  tabelas 7×4 marcas 0 sobras - prep 4380 ms ler 12125 ms 
+05-indicadores-b-limpa 05-indicadores-b-limpa reta  tabelas 7×4 marcas 0 sobras - prep 2864 ms ler 0 ms 
+05-indicadores-b-marcada1 05-indicadores-b-marcada1 reta  tabelas 7×4 marcas 2 sobras 0 prep 2736 ms ler 4765 ms 
+05-indicadores-b-marcada2 05-indicadores-b-marcada2 reta  tabelas 7×4 marcas 2 sobras 0 prep 2208 ms ler 4157 ms 
+06-apps-a-limpa 06-apps-a-limpa reta  tabelas  marcas 0 sobras - prep 2539 ms ler 725 ms 
+06-apps-b-limpa 06-apps-b-limpa reta  tabelas  marcas 0 sobras - prep 1868 ms ler 0 ms 
+06-apps-b-marcada1 06-apps-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2661 ms ler 360 ms 
+06-apps-b-marcada2 06-apps-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 2712 ms ler 70 ms 
+07-pedidos-a-limpa 07-pedidos-a-limpa reta  tabelas  marcas 0 sobras - prep 1896 ms ler 635 ms 
+07-pedidos-b-limpa 07-pedidos-b-limpa reta  tabelas  marcas 0 sobras - prep 1904 ms ler 0 ms 
+07-pedidos-b-marcada1 07-pedidos-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2238 ms ler 231 ms 
+07-pedidos-b-marcada2 07-pedidos-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 2535 ms ler 192 ms 
+08-avisos-a-limpa 08-avisos-a-limpa reta  tabelas 4×3 marcas 0 sobras - prep 2058 ms ler 908 ms 
+08-avisos-b-limpa 08-avisos-b-limpa reta  tabelas 4×3 marcas 0 sobras - prep 1816 ms ler 0 ms 
+08-avisos-b-marcada1 08-avisos-b-marcada1 reta  tabelas 4×3 marcas 2 sobras 0 prep 2054 ms ler 555 ms 
+08-avisos-b-marcada2 08-avisos-b-marcada2 reta  tabelas 4×3 marcas 1 sobras 0 prep 1786 ms ler 487 ms 
 
 TODAS                       90 certo 67 · perguntou 22 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 21
 -- forma

@@ -282,6 +282,19 @@
     const m = h < 20 || h >= 340 ? 1 : h < 72 ? 2 : h < 170 ? 3 : h < 260 ? 4 : 5;
     return forte ? m : m + 5;                                       // 1–5 traço forte; 6–10 cor clara (destacador transparente)
   }
+  /** seta pequena ou de cor desbotada (imagem comprimida ao ser enviada): fraca demais para ser lida sozinha, mas não pode sumir. Vai para as possíveis, com aviso */
+  function apagadas(img, s, tem, botoes) {
+    const W = img.width, H = img.height, d = img.data, M = new Uint8Array(W * H), o = []; for (let i = 0, j = 0; i < M.length; i++, j += 4) if (Math.max(d[j], d[j + 1], d[j + 2]) - Math.min(d[j], d[j + 1], d[j + 2]) >= 45) M[i] = 1;
+    for (const b of botoes) for (let y = Math.max(0, b.y0 - 2); y < Math.min(H, b.y1 + 2); y++) M.fill(0, y * W + Math.max(0, b.x0 - 2), y * W + Math.min(W, b.x1 + 2));   // botão cheio em que a seta encosta
+    for (const c of componentes(M, W, H)) {
+      const A = c.px.length; if (A < 60) continue; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, borda = 0; const t = [0, 0, 0]; for (const i of c.px) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (let k = 0; k < 3; k++) t[k] += d[i * 4 + k]; if (!M[i - 1] || !M[i + 1] || !M[i - W] || !M[i + W]) borda++; }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, w = 2 * A / borda, maior = Math.max(bw, bh); if (maior < 18 * s || maior > 220 * s || A > 0.5 * bw * bh || w < 1.4 * s) continue;
+      const caixa = cx4(x0, y0, x1 + 1, y1 + 1); if (tem.some((q) => distCaixas(q, caixa) < 3)) continue;
+      const passo = Math.max(1, Math.floor(A / 3000)), pts = []; for (let k = 0; k < A; k += passo) pts.push([c.px[k] % W + 0.5, ((c.px[k] / W) | 0) + 0.5]); pts.passo = passo; const f = classificar(pts, w); if (f.tipo !== "seta") continue;
+      const cor = "#" + t.map((v) => Math.round(v / A).toString(16).padStart(2, "0")).join(""); o.push({ ...f, caixa, cor, espessura: arr1(w), classe: 0, confianca: "baixa" });
+    }
+    return o;
+  }
   function lerPrint(img, { foto = false } = {}) {
     const W = img.width, H = img.height, d = img.data, s = escala(W), K = new Uint8Array(W * H), ign = new Uint8Array(W * H), marcas = [], soltos = [], solidos = [], finas = [];
     for (let i = 0, j = 0; i < K.length; i++, j += 4) K[i] = classeCor(d[j], d[j + 1], d[j + 2], foto);
@@ -322,6 +335,7 @@
         guardar({ ...f, caixa });
       }
     }
+    if (!foto) finas.push(...apagadas(img, s, [...marcas.map((m) => m.caixa), ...finas.map((m) => m.caixa)], solidos));
     if (foto) for (let k = marcas.length - 1; k >= 0; k--) { const m = marcas[k], iguais = marcas.filter((q) => q.classe === m.classe && q.tipo === m.tipo).length; if ((m.tipo === "linha" || m.tipo === "sublinhado" || m.tipo === "livre") && (m.espessura < 3 * s || iguais > 6)) marcas.splice(k, 1); }   // textura da foto (moiré, mesa) não é marca
     for (let k = marcas.length - 1; k >= 0; k--) { const m = marcas[k]; if (m.tipo !== "destacador") continue; const o = marcas.find((q, j) => j < k && q.tipo === "destacador" && (q.classe === m.classe || (q.classe < 3 && m.classe < 3 && q.classe && m.classe)) && Math.min(q.caixa.y1, m.caixa.y1) - Math.max(q.caixa.y0, m.caixa.y0) > 0.6 * Math.min(q.caixa.y1 - q.caixa.y0, m.caixa.y1 - m.caixa.y0) && Math.max(q.caixa.x0, m.caixa.x0) - Math.min(q.caixa.x1, m.caixa.x1) < (foto ? 0.5 * W : 40 * s)); if (o) { o.caixa = cx4(Math.min(o.caixa.x0, m.caixa.x0), Math.min(o.caixa.y0, m.caixa.y0), Math.max(o.caixa.x1, m.caixa.x1), Math.max(o.caixa.y1, m.caixa.y1)); marcas.splice(k, 1); } }   // a mesma faixa partida em pedaços
     // letras soltas da mesma cor de uma marca, perto dela: escrita (o conteúdo não é lido)

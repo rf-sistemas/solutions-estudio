@@ -18,7 +18,7 @@ Setas na divisa entre duas linhas (o certo é perguntar)
 
 Ponta da seta já desenhada: erro mediano 1.5 px, 90% até 5.9 px, pior 6.5 px (48 setas)
 Marcas a mais (coisa da tela tomada por marca): 0 · destas, pedaços da própria marca da pessoa: 0
-Tempo mediano: preparar 2176 ms, ler 276 ms
+Tempo mediano: preparar 2165 ms, ler 302 ms
 
 Falhas (0):
   FALSA · compras91216 limpa na tela · alvo_parcial:“Trocar”

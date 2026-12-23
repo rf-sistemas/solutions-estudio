@@ -1,4 +1,4 @@
-PASS  V01 demonstração num arquivo só, sem servidor e sem nenhum pedido à rede: textos ligados e 9 exemplos
+PASS  V01 demonstração num arquivo só, sem servidor e sem nenhum pedido à rede: textos ligados e 12 exemplos
 PASS  V02 print nítido: a seta verde sai na linha “09” e o alvo desenhado fica em cima dela
 PASS  V03 imagem inclinada: seta na divisa abre a confirmação visual com o recorte; a resposta fecha a dúvida e fica registrada com autor
 PASS  V04 foto de monitor: texto pouco nítido vira pergunta e aceita o que a pessoa escrever

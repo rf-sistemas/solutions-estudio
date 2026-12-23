@@ -11,7 +11,10 @@
     ["duvida", "6 · Seta entre duas linhas", "A ponta cai na divisa: a leitura pergunta qual linha vale."],
     ["tablet", "7 · Print do tablet: seta no Permitir", "Só a seta é marca. Os ícones e as cores da própria tela ficam de fora."],
     ["calendario", "8 · Calendário do tablet", "Compromissos coloridos não são marcações. Toque em “Ler marcas do print”."],
-    ["botoes", "9 · Seta entre dois botões", "Dúvida de verdade: a leitura pergunta qual botão vale. A janela também tem “Nenhuma das opções” e “Não é marca”."]];
+    ["botoes", "9 · Seta entre dois botões", "Dúvida de verdade: a leitura pergunta qual botão vale. A janela também tem “Nenhuma das opções” e “Não é marca”."],
+    ["acoes", "10 · Seta no fio entre duas ações", "O fio só separa: a leitura pergunta qual das duas ações vale."],
+    ["escolha", "11 · Janela com escolhas empilhadas", "Cada faixa é uma escolha, não uma linha de tabela."],
+    ["aviso", "12 · Aviso com uma ação", "A seta vale para a ação dentro da moldura, não para a moldura inteira."]];
   D.revisoes.unshift(...L.filter(([k]) => I[k]).map(([k, titulo, comentario], n) => ({ id: "REV-30" + (n + 1 + "").padStart(2, "0"), titulo, projeto: P, versoes: [{ papel: "proposta", rotulo: "Imagem recebida", imagem: I[k] }], comentario })));
   (function espera() { window.SolD6 && window.SolD6.pronto && window.SolPrecisao ? (window.DEMO_PRONTA = true) : setTimeout(espera, 50); })();
 })();

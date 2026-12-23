@@ -18,7 +18,7 @@ Setas na divisa entre duas linhas (o certo é perguntar)
 
 Ponta da seta já desenhada: erro mediano 4.1 px, 90% até 6.3 px, pior 28.3 px (45 setas)
 Marcas a mais (coisa da tela tomada por marca): 0 · destas, pedaços da própria marca da pessoa: 0
-Tempo mediano: preparar 2647 ms, ler 656 ms
+Tempo mediano: preparar 2547 ms, ler 688 ms
 
 Falhas (3):
   não achou · calendario2105 limpa digital no print seta→botao ·  · reta · 
@@ -37,4 +37,4 @@ Falhas (3):
   FALSA · calendario2117 limpa à mão · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “agosto 20
   FALSA · calendario2117 limpa à mão · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “dom.” (?)
   FALSA · ajustes2107 limpa à mão · alvo_parcial:“Redefinir”
-73 s
+81 s

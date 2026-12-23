@@ -18,7 +18,7 @@ Setas na divisa entre duas linhas (o certo é perguntar)
 
 Ponta da seta já desenhada: erro mediano 1.6 px, 90% até 5.7 px, pior 6.7 px (44 setas)
 Marcas a mais (coisa da tela tomada por marca): 2 · destas, pedaços da própria marca da pessoa: 0
-Tempo mediano: preparar 2269 ms, ler 231 ms
+Tempo mediano: preparar 2336 ms, ler 218 ms
 
 Falhas (4):
   não achou · trajeto73309 limpa digital no print seta→botao ·  · reta · 
@@ -30,4 +30,4 @@ Falhas (4):
   FALSA · casa73319 limpa à mão · alvo_parcial:“Histórico”
   SOBRA · trajeto73321 limpa digital no print · 0 no lugar de uma marca · linha #1a65ac 255,222,1569,520
   SOBRA · trajeto73321 limpa à mão · 0 no lugar de uma marca · linha #1a65ac 255,222,1569,520
-52 s
+53 s
