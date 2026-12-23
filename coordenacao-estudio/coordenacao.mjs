@@ -1,0 +1,187 @@
+// Coordenação pela Joana dentro da conversa do Estúdio (D7, 22/12/2026). Contrato: coordenacao-d4/CONTRATO-TELA.md do D4 @2ca9fc4 e,
+// para a interrupção assinada, CONTRATO-RETIRADA.md (tipo "interromper") do mesmo commit.
+// DESLIGADA enquanto window.COORDENACAO_PORTA não existir: a comunicação e a passkey são do D8 (ver CONTRATO-D8.md). Este arquivo não usa rede.
+// Só acrescenta um cartão por proposta, junto da resposta da Joana, e uma linha acima da conversa. Não altera nada que já existe.
+import { autorizar } from "./contrato-d4/coordenacao-cliente.mjs";
+import { montarRetirada } from "./contrato-d4/retirada-cliente.mjs";
+import { dev, estadoDe, viva, origem, lerTexto, passosDe, proximo, aprovadoNaAuditoria, emExecucao, publicacaoDe, quemPublica } from "./nucleo.mjs";
+
+const INTERVALO_MS = 20000, MAX_CONVERSAS = 12, RE_PROT = /^DEM-\d{8}-[0-9A-Z]{8}$/;
+const g = (f, p) => { try { return f(); } catch { return p; } };   // E, joanaAqui e pessoaJoana são do script clássico do Estúdio
+const $ = (id) => document.getElementById(id), porta = () => window.COORDENACAO_PORTA;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ligada = () => !!porta() && g(() => joanaAqui(), false) && g(() => E.vista, null) === "conversa" && !!g(() => E.projeto.id, null);
+const dono = () => g(() => pessoaJoana(), "") + "|" + g(() => E.projeto.id, "");
+const quando = (t) => { const d = new Date(t), h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + h; };
+const reais = (n) => "R$ " + Number(n).toFixed(2).replace(".", ","), curto = (c) => String(c ?? "").slice(0, 7);
+
+let de = null, lendo = false, denovo = false;
+const conversas = new Map();   // protocolo → { propostas, eventos: Map(seq → evento), seq, central: Map(tarefa → situação), falha }
+
+// ---------- leitura ----------
+const naTela = () => [...new Set([...document.querySelectorAll("#fio > .m[data-protocolo], #fio > .m[data-joana-id]")].map((x) => x.dataset.protocolo || x.dataset.joanaId.split("#")[0]))].filter((x) => RE_PROT.test(x)).slice(-MAX_CONVERSAS);
+async function ler(prot) {
+  const meu = de, c = conversas.get(prot) ?? { propostas: [], eventos: new Map(), seq: 0, central: new Map() }, base = "/estudio/v1/pedidos/" + prot;
+  let falha = null;
+  try {
+    const r = await porta().estudio("GET", base + "/ordens");
+    c.fora = false; if (r.status === 200) c.propostas = r.corpo.propostas ?? [];
+    else if ([503, 404, 403].includes(r.status)) { c.propostas = []; c.fora = true; }   // instalação sem a coordenação, ou conversa de outra pessoa: nada a mostrar
+    else falha = "leitura " + r.status;
+    if (c.propostas.some((p) => p.itens?.some((i) => i.ordens?.length))) {
+      const v = await porta().estudio("GET", `${base}?desde=${c.seq}`);
+      if (v.status === 200) for (const e of v.corpo.eventos ?? []) { c.eventos.set(e.seq, e); c.seq = Math.max(c.seq, e.seq); } else falha = "leitura " + v.status;
+    }
+    if (porta().central) for (const p of c.propostas) for (const i of p.itens ?? []) if (i.tarefa && aprovadoNaAuditoria(passosDe(i, [...c.eventos.values()]))) {
+      const s = await porta().central("GET", "/pts/v1/maestro/situacao?tarefa=" + encodeURIComponent(i.tarefa)); if (s.status === 200) c.central.set(i.tarefa, s.corpo); else c.central.delete(i.tarefa);
+    }
+  } catch { falha = "sem resposta"; }
+  c.falha = falha; if (meu === de) conversas.set(prot, c);
+}
+async function atualizar(quais) {
+  if (!ligada()) return limparTela();
+  if (dono() !== de) { conversas.clear(); de = dono(); limparTela(); }
+  if (lendo) { denovo = true; return; } lendo = true;
+  try {
+    const ps = quais ?? naTela(); for (let i = 0; i < ps.length; i += 4) await Promise.all(ps.slice(i, i + 4).map(ler));
+    if (ligada() && dono() === de) desenhar();
+  } finally { lendo = false; if (denovo) { denovo = false; atualizar(); } }
+}
+const acompanhar = () => atualizar(naTela().filter((x) => { const c = conversas.get(x); return !c || (!c.fora && (c.falha || c.propostas.some(viva))); }));
+
+// ---------- cartão ----------
+const IC = { feito: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', agora: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', alerta: '<path d="M12 6v7M12 17.5v.1"/>', espera: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', parado: '<path d="M7 7l10 10M17 7L7 17"/>' };
+const passo = (icone, titulo, texto, extra = "") => `<li class="${icone}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[icone]}</svg></span><div><b>${titulo}</b>${texto ? ` <span>${texto}</span>` : ""}${extra}</div></li>`;
+const bt = (acao, rotulo, cls, extra = "") => `<button type="button" class="bt ${cls}" data-co="${acao}"${extra}>${rotulo}</button>`;
+function itemHtml(p, i, t, c) {
+  const passos = passosDe(i, [...c.eventos.values()]), prox = proximo(p, i, passos), pub = c.central.get(i.tarefa) ? publicacaoDe(c.central.get(i.tarefa)) : null, linhas = [];
+  for (const x of passos) linhas.push(passo(x.icone, `${esc(x.nome)} · ${esc(x.quem)}`, `${esc(x.texto)}, ${quando(x.em)}`, (x.commit && x.resultado === "entrega" ? `<small>Versão ${esc(curto(x.commit))}</small>` : "") + (x.detalhe ? `<small>${esc(x.detalhe)}</small>` : "")));
+  if (prox) linhas.push(passo(prox.icone, esc(prox.texto), "", (prox.detalhe ? `<small>${esc(prox.detalhe)}</small>` : "") + (prox.janela ? `<a class="bt l" href="atividade.html">Abrir a tela da janela</a>` : "")));
+  if (aprovadoNaAuditoria(passos)) {
+    if (!pub) linhas.push(passo("espera", "Falta a sua decisão", "", "<small>Aprovação e publicação são na tela de assinatura do Maestro.</small>"));
+    else {
+      if (pub.parado) linhas.push(passo("parado", "Publicação interrompida", `por ${esc(quemPublica(pub.parado.por))}, ${quando(pub.parado.em)}`, pub.parado.texto ? `<small>${esc(pub.parado.texto)}</small>` : ""));
+      linhas.push(passo(pub.icone, esc(pub.texto), pub.em ? quando(pub.em) : "", (pub.interromper ? `<small>Iniciada por ${esc(quemPublica(pub.interromper.por))}, versão ${esc(curto(pub.interromper.commit))}</small>` : "")
+        + (pub.interromper && podeDecidir() ? bt("interromper", "Interromper publicação", "l p", ` data-tarefa="${esc(i.tarefa)}"`) : "") + (pub.decidir && porta().abrirDecisao ? bt("decidir", "Abrir a decisão", "l", ` data-tarefa="${esc(i.tarefa)}"`) : "")));
+    }
+  }
+  const instr = t ? (p.estado === "proposta" ? `<p>${esc(t.instrucao)}</p>` : "") : "";
+  return `<li class="co-item"><span class="co-dev">${esc(dev(i.para))}</span><div><h4>${esc(i.titulo)}</h4>${t?.tipo === "revisar" ? "<small>Só revisão</small>" : ""}${instr}${linhas.length ? `<ol class="co-passos">${linhas.join("")}</ol>` : ""}</div></li>`;
+}
+const podeDecidir = () => porta()?.podeDecidir !== false;
+function cartaoHtml(p, c) {
+  const e = estadoDe(p), t = lerTexto(p), rodando = p.estado === "suspensa" ? emExecucao(p) : [], leitura = !viva(p);
+  const topo = `<div class="co-topo"><b>Proposta da Joana</b><span class="selo ${e.tom}">${esc(e.rotulo)}</span></div>`;
+  if (leitura) return topo + `${t ? `<p>${esc(t.resumo)}</p>` : ""}${p.motivo && p.estado === "recusada" ? `<p class="co-nota">Motivo: ${esc(p.motivo)}</p>` : ""}<details><summary>Texto da proposta</summary><pre>${esc(p.texto)}</pre></details>`;
+  const val = p.estado === "autorizada" ? ["Vale até", quando(p.autorizada_ate)] : p.estado === "autorizacao_vencida" ? ["Venceu", quando(p.autorizada_ate)] : ["Validade", `${p.validade_h} h depois da assinatura`];
+  const usa = p.estado === "proposta" ? `até ${p.teto_ordens}` : `${p.ordens_usadas} de ${p.teto_ordens}`;
+  const custo = p.estado === "proposta" ? `até ${reais(p.custo_max_brl)}` : `${reais(p.custo_usado_brl)} de ${reais(p.custo_max_brl)}`;
+  const acoes = e.acoes.filter((a) => a === "suspender" || podeDecidir()).map((a) => a === "autorizar" ? bt(a, p.estado === "proposta" ? "Autorizar" : "Autorizar de novo", "") : a === "recusar" ? bt(a, "Recusar", "l") : bt(a, "Suspender", "l p")).join("");
+  return topo + (t ? `<p>${esc(t.resumo)}</p>` : "") + `<ul class="co-itens">${(p.itens ?? []).map((i, k) => itemHtml(p, i, t?.itens[k], c)).join("")}</ul>
+    <dl><div><dt>Ordens</dt><dd>${usa}</dd></div><div><dt>Custo</dt><dd>${custo}</dd></div><div><dt>${val[0]}</dt><dd>${val[1]}</dd></div></dl>
+    ${p.estado === "suspensa" ? `<p class="co-nota">${p.motivo ? `Motivo: ${esc(p.motivo)}. ` : ""}Nenhuma ordem nova sai.${rodando.length ? ` Continua em andamento, até receber ordem de parar: ${rodando.map((x) => `${esc(x.quem)}, “${esc(x.titulo)}”`).join("; ")}.` : ""}</p>` : ""}
+    ${t ? "" : `<p class="co-nota">Não consegui separar os itens deste texto. Leia o original antes de decidir.</p>`}
+    <details ${t ? "" : "open"}><summary>${p.estado === "proposta" ? "Texto completo que você assina" : "Texto completo da proposta"}</summary><pre>${esc(p.texto)}</pre></details>${acoes ? `<div class="co-acoes">${acoes}</div>` : ""}`;
+}
+/** depois da primeira resposta da Joana à mensagem de origem; sem ela, depois da mensagem; sem a mensagem, no fim daquela conversa */
+function ancora(prot, seq) {
+  const fio = $("fio"), minha = seq != null && fio.querySelector(`:scope > [data-minha-id="${prot}#${seq}"]`); if (!minha) return [...fio.querySelectorAll(":scope > .m")].filter((x) => x.dataset.protocolo === prot || x.dataset.joanaId?.startsWith(prot + "#")).pop() ?? null;
+  let a = minha; for (let x = minha.nextElementSibling; x && !x.classList.contains("c"); x = x.nextElementSibling) { if (x.classList.contains("co-cartao")) continue; if (x.classList.contains("joana") && x.dataset.joanaId?.startsWith(prot + "#")) return x; if (x.dataset.protocolo === prot || x.classList.contains("registro-joana")) a = x; }
+  return a;
+}
+function semPular(fazer) { const m = $("msgs"), fim = m && m.scrollHeight - m.scrollTop - m.clientHeight < 80; fazer(); if (fim) m.scrollTop = m.scrollHeight; }
+function desenhar() {
+  if (!$("fio")) return;
+  semPular(() => {
+    const vistos = new Set(), ultimo = new Map();
+    for (const [prot, c] of conversas) for (const p of [...c.propostas].reverse()) {   // a rota devolve a mais nova primeiro
+      const a = ancora(prot, origem(p)); if (!a) continue; vistos.add(p.proposta);
+      let d = $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(p.proposta)}"]`), h = cartaoHtml(p, c);
+      if (!d) { d = document.createElement("section"); d.className = "co-cartao"; d.dataset.proposta = p.proposta; d.dataset.protocolo = prot; d.setAttribute("aria-label", "Proposta da Joana"); }
+      if (d.desenhado !== h) { const aberto = d.querySelector("details")?.open; d.innerHTML = d.desenhado = h; if (aberto) d.querySelector("details").open = true; }
+      d.dataset.estado = p.estado; const lugar = ultimo.get(a) ?? a; if (d.previousElementSibling !== lugar) lugar.after(d); ultimo.set(a, d);
+    }
+    document.querySelectorAll("#fio > .co-cartao").forEach((d) => vistos.has(d.dataset.proposta) || d.remove());
+    faixa();
+  });
+}
+/** uma linha acima da conversa, no mesmo desenho da faixa "Hoje": o que espera o Renato ou o que está andando */
+function faixa() {
+  const todas = [...conversas.values()].flatMap((c) => c.propostas.map((p) => ({ p, c }))).filter(({ p }) => $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(p.proposta)}"]`)?.offsetParent);
+  const so = (e) => todas.filter(({ p }) => p.estado === e), assina = so("proposta"), roda = so("autorizada"), vence = so("autorizacao_vencida");
+  const espera = roda.filter(({ p, c }) => p.itens?.some((i) => proximo(p, i, passosDe(i, [...c.eventos.values()]))?.janela));
+  const x = assina.length ? [assina, assina.length > 1 ? `${assina.length} propostas da Joana esperam a sua assinatura` : "Uma proposta da Joana espera a sua assinatura", 1] : vence.length ? [vence, "Uma autorização venceu", 1] : espera.length ? [espera, "A janela de trabalho precisa ser aberta", 1]
+    : roda.some(({ p }) => emExecucao(p).length) ? [roda, "Em andamento: " + [...new Set(roda.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ")] : null;
+  let f = $("coFaixa"); if (!x) return f?.remove();
+  if (!f) { f = document.createElement("button"); f.id = "coFaixa"; f.type = "button"; $("msgs").before(f); f.onclick = () => $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(f.dataset.alvo)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+  f.className = "ed-faixa" + (x[2] ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; const h = `<b>Coordenação:</b> ${esc(x[1])}<span>Ver</span>`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
+}
+function limparTela() { document.querySelectorAll("#fio > .co-cartao, #coFaixa").forEach((x) => x.remove()); if ($("coFolha")?.open && !ocupada) $("coFolha").close(); }
+
+// ---------- folha de assinatura, recusa e suspensão ----------
+let ocupada = false;
+function folha() { let d = $("coFolha"); if (d) return d; d = document.createElement("dialog"); d.id = "coFolha"; d.setAttribute("aria-labelledby", "coTitulo"); document.body.append(d);
+  d.addEventListener("cancel", (e) => { if (ocupada) e.preventDefault(); }); d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]") && !ocupada) d.close(); }); return d; }
+/** desenha a folha e devolve só depois de concluir ou desistir. fazer(texto, enviar) monta e envia; enviar guarda o pedido para repetir sem assinar de novo */
+function abrirFolha({ titulo, corpo, motivo, botao, cls = "", fazer }) {
+  const d = folha(), [min, max] = motivo ?? []; let pendente = null;
+  d.innerHTML = `<form novalidate><div class="co-rolo"><h2 id="coTitulo">${titulo}</h2>${corpo}${motivo ? `<label>Motivo<textarea rows="3" maxlength="${max}"></textarea></label>` : ""}</div>
+    <div class="co-pe"><p class="co-falha" role="alert"></p><button class="bt ${cls}">${botao}</button><button type="button" class="bt l" data-fechar>Voltar</button></div></form>`;
+  const f = d.querySelector("form"), falha = f.querySelector(".co-falha"), ok = f.querySelector(".co-pe .bt"), txt = f.querySelector("textarea");
+  const trava = (s) => { ocupada = s; f.querySelectorAll("button,textarea").forEach((x) => (x.disabled = s)); };
+  const enviar = async (metodo, caminho, corpo, via = "estudio") => { pendente = { metodo, caminho, corpo, via }; try { return await porta()[via](metodo, caminho, corpo); } catch { throw Object.assign(new Error("sem resposta"), { semResposta: true }); } };
+  if (txt) txt.oninput = () => { falha.textContent = ""; if (pendente) { pendente = null; ok.textContent = botao; } };
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); if (ocupada) return; const texto = txt?.value.trim() ?? ""; if (txt && texto.length < min) { falha.textContent = `Escreva o motivo, com pelo menos ${min} letras.`; return txt.focus(); }
+    falha.textContent = ""; trava(true); let fechar = false;
+    try {
+      const r = pendente ? await enviar(pendente.metodo, pendente.caminho, pendente.corpo, pendente.via) : await fazer(texto, enviar); pendente = null; ok.textContent = botao;
+      if ([200, 201].includes(r.status)) { fechar = true; if (r.corpo?.aviso && r.corpo?.tipo) g(() => aviso("Registrado, com um aviso: " + r.corpo.aviso, 9000)); }
+      else if (r.status === 409) { falha.textContent = `Mudou desde que você abriu: ${r.corpo?.erro ?? "leia de novo"}. Nada foi registrado agora.`; ok.hidden = true; }
+      else falha.textContent = `${{ 401: "Entre de novo no Estúdio.", 423: "A coordenação está desligada.", 403: "A Central não aceitou." }[r.status] ?? "Não foi registrado."} Nada mudou. ${r.corpo?.erro ? "Motivo: " + r.corpo.erro + "." : ""}`;
+    } catch (e) {
+      if (e.semResposta) { falha.textContent = "Sem resposta. Ainda não dá para saber se foi registrado. Tentar de novo não registra duas vezes."; ok.textContent = "Tentar de novo"; }
+      else { pendente = null; falha.textContent = e.name === "NotAllowedError" ? "Assinatura cancelada ou tempo esgotado. Nada foi registrado." : `Não assinei: ${e.message}. Nada foi registrado.`; }
+    }
+    trava(false); if (pendente && txt) txt.disabled = true; if (fechar) d.close(); await atualizar();
+  };
+  if (!d.open) d.showModal(); (txt ?? ok).focus({ preventScroll: true }); d.querySelector(".co-rolo").scrollTop = 0;
+}
+const ACOES = {
+  autorizar: (p) => abrirFolha({ titulo: "Autorizar a proposta", botao: "Assinar com passkey", corpo: `<p>Você assina exatamente este texto. Autorizar não abre a janela de trabalho.</p><pre>${esc(p.texto)}</pre>`,
+    fazer: (_, enviar) => autorizar(p, { assinar: (t) => porta().assinar(t, null), chamar: enviar }) }),
+  recusar: (p) => abrirFolha({ titulo: "Recusar a proposta", botao: "Recusar", cls: "r", motivo: [3, 500], corpo: "<p>Nenhuma ordem sai. A Joana pode fazer outra proposta. Não pede assinatura.</p>",
+    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/recusar`, { proposta: p.proposta, motivo }) }),
+  suspender: (p) => abrirFolha({ titulo: "Suspender a proposta", botao: "Suspender", cls: "r", motivo: [3, 500], corpo: "<p>Nenhuma ordem nova sai. O que já está em andamento continua até receber ordem de parar. Para voltar, você assina de novo.</p>",
+    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/suspender`, { proposta: p.proposta, motivo }) }),
+};
+async function interromper(p, tarefa, botao) {
+  const visto = publicacaoDe(conversas.get(p.protocolo)?.central.get(tarefa))?.interromper; if (!visto) return atualizar();
+  botao.disabled = true; let r; try { r = await porta().central("POST", "/pts/v1/maestro/retirada/apresentar", { tarefa, tipo: "interromper" }); } catch { r = { status: 0 }; }
+  botao.disabled = false; const c = r.corpo?.conteudo;
+  if (r.status !== 201 || !c) { g(() => aviso(`Não abri a interrupção: ${r.corpo?.erro ?? "sem resposta da Central"}. Nada mudou.`, 8000)); return atualizar(); }
+  if (c.inicio !== visto.inicio || c.commit !== visto.commit) { g(() => aviso("A publicação mudou. Confira de novo antes de interromper.", 8000)); return atualizar(); }
+  if (!r.corpo.passkey) return g(() => aviso("A sua passkey não está cadastrada. Cadastre no Painel de homologação.", 8000));
+  const chave = "int-" + crypto.randomUUID();
+  abrirFolha({ titulo: "Interromper a publicação", botao: "Assinar com passkey", cls: "r", motivo: [5, 1500],
+    corpo: `<p>${esc(c.efeito)}</p><dl><div><dt>Versão</dt><dd>${esc(curto(c.commit))}</dd></div><div><dt>Iniciada por</dt><dd>${esc(quemPublica(c.iniciada_por))}</dd></div><div><dt>Início</dt><dd>${quando(c.iniciada_em)}</dd></div></dl>`,
+    fazer: async (texto, enviar) => enviar("POST", "/pts/v1/maestro/retirada/decisoes", await montarRetirada({ apresentacao: r.corpo, tipo: "interromper", esperado: { aprovacao: c.aprovacao, commit: visto.commit }, texto, chave, assinar: (t) => porta().assinar(t, r.corpo.passkey) }), "central") });
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest?.("#fio > .co-cartao [data-co]"); if (!b || !ligada()) return;
+  const d = b.closest(".co-cartao"), p = conversas.get(d.dataset.protocolo)?.propostas.find((x) => x.proposta === d.dataset.proposta); if (!p) return;
+  if (b.dataset.co === "interromper") interromper(p, b.dataset.tarefa, b); else if (b.dataset.co === "decidir") porta().abrirDecisao(b.dataset.tarefa); else ACOES[b.dataset.co]?.(p);
+});
+
+// ---------- quando reler ----------
+let agendado = false;
+new MutationObserver((ms) => {   // bolhas novas ou reordenadas: lê a conversa que faltava e mantém o cartão no lugar
+  if (agendado || !ms.some((m) => m.target.id === "fio" || m.target.id === "conteudo" || [...m.addedNodes].some((n) => n.id === "fio"))) return; agendado = true;
+  requestAnimationFrame(() => { agendado = false; if (!ligada()) return limparTela(); if (dono() !== de || naTela().some((x) => !conversas.has(x))) atualizar(); else desenhar(); });
+}).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("estudio:joana-mensagem", (e) => { if (ligada() && RE_PROT.test(e.detail?.protocolo)) atualizar([e.detail.protocolo]); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") acompanhar(); });
+document.addEventListener("coordenacao:porta", () => atualizar());
+setInterval(() => { if (document.visibilityState === "visible" && ligada()) acompanhar(); }, INTERVALO_MS);
+window.EstudioCoordenacao = { atualizar: () => atualizar(), INTERVALO_MS };
+atualizar();
