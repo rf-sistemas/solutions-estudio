@@ -1,0 +1,35 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ ROT-01 a Central do D4 de partida é a que o D3 leu no HML
+✔ ROT-02 conferir-antes.sql: nada falta para começar
+✔ ROT-03 sem os quatro primeiros passos, a decisão segura é recusada (F-1)
+✔ ROT-04 a recusa não deixa nada pela metade
+✔ ROT-05 o roteiro inteiro, na ordem, entra sem recusa
+✔ ROT-06 entra desligada
+✔ ROT-07 a volta inteira, de baixo para cima, sem recusa (F-3)
+✔ ROT-08 e devolve o ponto de partida, idêntico
+✔ ROT-08b sem uso, não fica guarda vazia
+✔ ROT-09 volta das peças da coordenação repetida é inofensiva
+✔ ROT-10 e nada muda
+✔ ROT-11 o roteiro entra de novo depois da volta
+✔ ROT-12 e o instalado é o mesmo
+✔ GUA-01 antes da volta a custódia fecha, com as duas autorizações
+✔ GUA-02 com proposta em vigor a volta para na coordenação
+✔ GUA-03 e as assinaturas continuam no lugar
+✔ GUA-04 volta da coordenação depois de usada, retomada do passo que parou
+✔ GUA-05 as oito tabelas guardadas, linha por linha as mesmas
+✔ GUA-06 ordens, eventos, tarefas, decisões, janelas e conversa preservados
+✔ GUA-07 fora da guarda, a estrutura é a de antes da coordenação
+✔ GUA-08 a guarda não se apaga nem se altera, nem pela chave de serviço nem por comando comum do administrador
+✔ GUA-09 volta repetida não toca na guarda
+✔ GUA-10 reaplicar devolve tudo
+✔ GUA-11 as mesmas linhas, de volta ao lugar
+✔ GUA-12 a fila também
+✔ GUA-13 a custódia fecha, sem acusar ordem legítima
+✔ GUA-14 e o instalado é o mesmo
+✔ GUA-15 reaplicada, volta desligada: a guarda não religa nada
+✔ GUA-16 volta até o acionamento e de novo o roteiro inteiro
+✔ GUA-17 autorizações e fila voltam iguais
+✔ GUA-18 e a custódia fecha
+✔ GUA-19 guarda e tabelas novas ao mesmo tempo: nada é aplicado e a guarda fica
+saida=0 dur=26s

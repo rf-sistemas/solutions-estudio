@@ -1,0 +1,13 @@
+diff --git a/coordenacao-d4/sql/d4_coordenacao.sql b/coordenacao-d4/sql/d4_coordenacao.sql
+index ce1963e..27a4bd9 100644
+--- a/coordenacao-d4/sql/d4_coordenacao.sql
++++ b/coordenacao-d4/sql/d4_coordenacao.sql
+@@ -716,7 +716,7 @@ create or replace function pts_hml.d4_co_custodia(p_desde timestamptz) returns j
+     'suspensoes', coalesce((select jsonb_agg(jsonb_build_object('proposta', u.proposta, 'ato', u.ato, 'em', u.em, 'motivo', u.motivo) order by u.proposta, u.ato) from pts_hml.d4_co_suspensoes u), '[]'::jsonb),
+     'custos', coalesce((select jsonb_agg(jsonb_build_object('acionamento', k.acionamento, 'codigo', k.codigo, 'proposta', k.proposta, 'custo_brl', k.custo_brl, 'em', k.em) order by k.acionamento) from pts_hml.d4_co_custos k where k.em >= p_desde), '[]'::jsonb),
+     'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta', coalesce(c.proposta, substring(o.texto from 'Proposta (PRP-\d{8}-[0-9A-F]{8}) ')), 'para', o.para, 'emitida_em', coalesce(c.em, o.criada_em), 'vencida_sem_receber', not pts_hml.d4_co_conta(o)) order by o.id)
+-        from pts_hml.ordens o left join pts_hml.d4_co_ordens c on c.codigo = o.ordem_id where o.criada_em >= p_desde and o.tipo <> 'controle' and (c.codigo is not null or o.texto ~ 'Proposta PRP-\d{8}-[0-9A-F]{8} ')), '[]'::jsonb)) $$;
++        from pts_hml.ordens o left join pts_hml.d4_co_ordens c on c.codigo = o.ordem_id where o.criada_em >= p_desde and (c.codigo is not null or (o.tipo <> 'controle' and o.texto ~ 'Proposta PRP-\d{8}-[0-9A-F]{8} '))), '[]'::jsonb)) $$;
+ 
+ -- INTERROMPER uma ordem em andamento (Renato, 23/12/2026, opção A). Não há mecanismo novo: é a ordem assinada da classe 'cancelar' que a
+ -- Central já tem (C-02 e C-03 do D1). Aqui se confere que a ordem é desta conversa, que o texto assinado é o desta ordem e que a passkey é a

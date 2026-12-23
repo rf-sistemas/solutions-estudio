@@ -1,0 +1,3 @@
+A0 legítima, sem acionamento: listadas=1 integra=true 
+A1 autorização apagada: listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-3784B0
+A2 + tipo trocado para controle: listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-3784B0

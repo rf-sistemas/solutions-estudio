@@ -1,0 +1,11 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ JN-01 pedido certo passa pela conferência do banco (o que vier depois é a política de sempre)
+✔ JN-02 assinatura de outra chave com a chave de serviço: recusada no banco
+✔ JN-03 assinatura verdadeira, mas agentes, teto24 ou escopo diferentes do texto assinado
+✔ JN-04 fim, versão ou humano diferentes do assinado
+✔ JN-05 texto da ordem trocado depois de assinado e assinatura ausente
+✔ JN-06 escopo * e JANELA/1 são lidos do texto assinado
+﹣ JN-07 janelas REAIS do HML conferem com a chave real no banco (só com D1_JANELAS_REAIS, fora do repositório público) (0.090416ms) # sem D1_JANELAS_REAIS
+== volta: funções e permissões idênticas às de antes ✔
+janela no banco 6/6
+saida=0 dur=3s

@@ -1,0 +1,22 @@
+== versao b01541da1433a03fe07b4eaf30e9e93579e8085d
+agentes: desenvolvedor-2/?, desenvolvedor-3/?, dev1-claude/?, exec-teste/?, fantasma-teste/?, ia-propria/?, lento-teste/?, motor-solutions/?, rev-teste/?, revisor-auto/?
+antes  50390615be47ce92f2f2d3cf1387e8a8 {postgres=X/postgres,service_role=X/postgres}
+D4 antes: {"erro": "executor deve ser um de: motor-solutions, ia-propria, desenvolvedor-2, dev1-claude"}
+depois 0f2a1445315abf7bfb2567fb50e8bff8 {postgres=X/postgres,service_role=X/postgres}
+reaplicar: sem mudança
+D4: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-NSVTSV"}
+D5: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-Q1VSRC"}
+D6: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-P397B4"}
+D7: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-RPAMVH"}
+D8: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-FDG9W3"}
+D1: {"seq": 2, "estado": "atribuida", "status": 201, "tarefa": "TSK-20261223-ST2GBD"}
+D3 executor: {"erro": "executor deve ser um de: motor-solutions, ia-propria, desenvolvedor-2, dev1-claude, desenvolvedor-4, desenvolvedor-5, desenvolvedor-6, desenvolvedor-7, desenvol
+D9: {"erro": "executor deve ser um de: motor-solutions, ia-propria, desenvolvedor-2, dev1-claude, desenvolvedor-4, desenvolvedor-5, desenvolvedor-6, desenvolvedor-7, desenvol
+D4 revisor dele mesmo: {"erro": "revisor inválido ou igual ao executor (R-PTS-02)"}
+volta: função e permissões idênticas
+tarefas antes/depois da volta: 7/7
+D4 depois da volta: {"erro": "executor deve ser um de: motor-solutions, ia-propria, desenvolvedor-2, dev1-claude"}
+volta repetida: sem mudança
+0 legítima: ordens listadas=1 integra=true 
+1 assinatura apagada: ordens listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-A1054975 (autorização ausente, apagada ou inválida); CUSTO SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-A1054975
+2 idem + tipo trocado para controle: ordens listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-A1054975 (autorização ausente, apagada ou inválida); CUSTO SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-A1054975

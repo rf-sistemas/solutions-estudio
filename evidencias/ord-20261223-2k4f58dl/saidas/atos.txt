@@ -1,0 +1,9 @@
+✔ AT-01 autorização + complemento com ato: ordens e custos somados dentro do assinado
+✔ AT-02 corpo antigo, sem ato, continua aceito
+✔ AT-03 ato ou hora gravados diferentes do corpo assinado
+✔ AT-04 falta um ato (autorização, complemento ou suspensão apagada)
+✔ AT-05 suspensão: ordem e custo depois dela são acusados; antes dela e depois de nova autorização, não
+✔ AT-06 custo além do assinado e acionamento depois da validade
+✔ AT-07 complemento falso não soma saldo e é acusado
+atos 7/7
+saida=0 dur=0s

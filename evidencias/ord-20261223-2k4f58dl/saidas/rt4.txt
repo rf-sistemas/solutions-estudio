@@ -1,0 +1,23 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== portão RT do D3 (cbf91c9), conferidor oficial + listagem D1-CUSTODIA/2
+✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
+✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída
+✔ RT-2 chave do início perdida e nada juntado: o Renato consegue destravar
+✔ RT-3 versão desistida que aparece no main é apontada, e o aviso da desistência fica no histórico
+✔ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ RT-5 publicador só inicia tarefa dos projetos dele
+✔ RT-6a tarefa travada não inicia publicação
+✔ RT-6b novo ajuste em tarefa travada: depois de liberar, o executor recebe o texto do Renato
+✔ RT-7 junção por squash: não liberar interrupção e desistência com o conteúdo já no main
+✔ RT-8 desistir ao mesmo tempo que uma decisão na ordem de travas da rota antiga (decisoes → tarefas) não dá impasse
+✔ RT-9 parecer CORRIGIR depois do início: quem publica é avisado ao repetir o pedido
+== D1 · RT-4
+✔ R-01 fechamento automático legítimo (desistir de versão aprovada): íntegra, contado como automático, sem cadeia assinada
+✔ R-02 (X3 do D3) decisão do Renato disfarçada: custódia apagada e rótulo trocado no banco → acusada pela cadeia
+✔ R-03 sobrou só a impressão da chave (passkey, data e motivo apagados): acusada
+✔ R-04 listagem antiga (sem 'cadeia'): fechamento automático NÃO é aceito — não há como provar que não houve decisão humana
+✔ R-05 decisão assinada apagada do banco (linha inteira): o cruzamento inverso com a cadeia acusa
+✔ R-06 o que já era acusado continua acusado (assinatura alterada; rótulo errado com passkey; outro autor)
+== volta: funções e permissões idênticas às de antes ✔
+portão 11/11 · D1 6/6
+saida=0 dur=45s

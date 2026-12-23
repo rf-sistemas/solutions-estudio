@@ -1,0 +1,11 @@
+import path from "node:path"; import { execSync } from "node:child_process";
+const { novo, item } = await import("./lab.mjs"); const { conferirTodas } = await import(path.resolve("custodia/conferir.mjs"));
+const { CHAVE_TESTE } = await import(process.env.D4_PECAS + "/joana-estudio-d4/testes/apoio/assinar.mjs");
+const l = await novo({ base: "cobase_d1" }), c = await l.pronto(); await l.rodar(); await l.janela(c.prp); await l.rodar();
+const [o] = await l.ordens(c.prp);
+const ver = (nome) => { const d = JSON.parse(execSync(`${process.env.D4_PSQL} -d ${l.db} -At -c "select public.pts_custodia('listar', '{\\"emissor\\":\\"d3-hml\\"}')"`, { maxBuffer: 1e8 })); const r = conferirTodas({ ...CHAVE_TESTE, desde: null }, d.decisoes, null, d); console.log(`${nome}: ordens listadas=${d.ordens_coordenadas.length} integra=${r.integra} ${r.linhas.filter((x) => !/✓/.test(x.situacao)).map((x) => x.situacao).join("; ")}`); };
+const adm = (s) => execSync(`${process.env.D4_PSQL} -d ${l.db} -q -v ON_ERROR_STOP=1 -c "set session_replication_role=replica; ${s}"`);
+ver("0 legítima");
+adm("delete from pts_hml.d4_co_assinaturas"); ver("1 assinatura apagada");
+adm(`update pts_hml.ordens set tipo='controle' where ordem_id='${o.codigo}'`); ver("2 idem + tipo trocado para controle");
+await l.rot.fechar(); process.exit(0);

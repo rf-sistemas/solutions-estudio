@@ -1,0 +1,10 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada (5471.748377ms)
+✔ CO-49 interromper: quem está executando recebe a ordem de parar, a entrega não vale, o item não volta e os outros continuam (7583.1048ms)
+✔ CO-50 parar nunca fica bloqueado: desligada, suspensa ou vencida; antes de receber também; sem conferência da passkey nada muda (14724.408078ms)
+✔ CO-51 só a assinatura do Renato, sobre esta ordem, este texto e agora (4769.199473ms)
+✔ CO-52 resposta perdida e repetição: um cancelamento só; ordem que terminou ou venceu não é interrompida (8892.660103ms)
+✔ CO-53 no mesmo instante: conclusão, recebimento e interrupção disputam e só um resultado vale, em D6 e em D1 (36235.730976ms)
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra (10534.051025ms)
+casos aprovados: 7; reprovados: 0

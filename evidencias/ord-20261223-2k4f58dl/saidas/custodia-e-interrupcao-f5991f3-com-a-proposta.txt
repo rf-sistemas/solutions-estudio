@@ -1,0 +1,10 @@
+A0 legítima, sem acionamento: listadas=1 integra=true 
+A1 autorização apagada: listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-FF7C45
+A2 + tipo trocado para controle: listadas=1 integra=false ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta PRP-20261223-FF7C45
+B0 canônico do D1 = corpo da tela: true | ordens-core aceita: {"ok":true,"ordem":{"chave_id":"passkey","classe":"cancelar","emissor":"renato.couto","emitida_em":"2026-12-23T22:38:17.661Z","expira_em":"2026-12-23T22:53:17.6
+B1 interromper: 201
+B2 fases: emitida/joana > acionamento/central > recebida/dev1-claude > impedimento/dev1-claude > cancelada/renato.couto
+B3 o D1 insiste em concluir: {"erro":"ordem já encerrada (cancelada)","status":409}
+B4 ordens abertas que a Central entrega ao D1: 0 | cadeia de fases: {"codigo": "ORD-20261223-G3QH4LB7", "integra": true, "ultimo_hash": "9b179ec481f25bb3e7b6f1af6149c9e65d6d564add357c81ae145cbc93fa7048"}
+B5 fatos que o PIL-03 lê (conclusao/impedimento) e estado: impedimento ordem cancelada
+B6 custódia depois da interrupção: listadas=1 integra=true 
