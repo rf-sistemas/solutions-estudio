@@ -3,8 +3,14 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 1,
+     "atos": [],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
@@ -12,7 +18,9 @@
        "ordens": [],
        "tarefa": null,
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [],
+       "esperando": null,
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -20,23 +28,29 @@
        "ordens": [],
        "tarefa": null,
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": null
+       "reservas": [],
+       "esperando": null,
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "proposta",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
      "ordens_usadas": 0,
      "autorizada_ate": null,
-     "custo_usado_brl": 0
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 0,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -50,25 +64,25 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
@@ -78,7 +92,7 @@
    "tarefas": [],
    "situacao": "em_conversa",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
@@ -87,8 +101,21 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 2,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
@@ -96,7 +123,9 @@
        "ordens": [],
        "tarefa": null,
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [],
+       "esperando": null,
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -104,23 +133,29 @@
        "ordens": [],
        "tarefa": null,
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": null
+       "reservas": [],
+       "esperando": null,
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "autorizada",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
      "ordens_usadas": 0,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "autorizada_ate": "2026-12-24T04:34:23.843+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 4,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -134,25 +169,25 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
@@ -162,7 +197,7 @@
    "tarefas": [],
    "situacao": "em_conversa",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
@@ -171,40 +206,67 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 2,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
        "para": "desenvolvedor-6",
        "ordens": [],
-       "tarefa": "TSK-20261222-DAPH8R",
+       "tarefa": "TSK-20261223-SSK2M3",
        "titulo": "Ajustar o botão Consultar",
-       "esperando": "D6: janela fechada ou sem o agente"
+       "reservas": [
+        "PRP-20261223-4E5BE59C-1",
+        "PRP-20261223-4E5BE59C-1-AUD1"
+       ],
+       "esperando": "D6: janela fechada ou sem o agente",
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
        "para": "desenvolvedor-4",
        "ordens": [],
-       "tarefa": "TSK-20261222-YNCNSX",
+       "tarefa": "TSK-20261223-QR8RMV",
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": "D4: janela fechada ou sem o agente"
+       "reservas": [
+        "PRP-20261223-4E5BE59C-2",
+        "PRP-20261223-4E5BE59C-2-AUD1"
+       ],
+       "esperando": "D4: janela fechada ou sem o agente",
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "autorizada",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
      "ordens_usadas": 0,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "autorizada_ate": "2026-12-24T04:34:23.843+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 4,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -218,49 +280,49 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 3,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 4,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:48.387287+00:00",
+     "em": "2026-12-23T20:34:25.117058+00:00",
      "por": "joana",
      "seq": 5,
      "tipo": "resposta_joana",
@@ -272,12 +334,12 @@
    ],
    "projeto": "teste",
    "tarefas": [
-    "TSK-20261222-DAPH8R",
-    "TSK-20261222-YNCNSX"
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
    ],
    "situacao": "encaminhado",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
@@ -286,8 +348,21 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 2,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
@@ -296,15 +371,19 @@
         {
          "para": "desenvolvedor-6",
          "tipo": "executar",
-         "codigo": "ORD-20261222-L8XHRP6N",
+         "codigo": "ORD-20261223-REFWREMN",
          "estado": "acionada",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:35:49.589237+00:00"
+         "atualizada_em": "2026-12-23T20:34:26.824196+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-DAPH8R",
+       "tarefa": "TSK-20261223-SSK2M3",
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [
+        "PRP-20261223-4E5BE59C-1-AUD1"
+       ],
+       "esperando": null,
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -313,31 +392,56 @@
         {
          "para": "desenvolvedor-4",
          "tipo": "executar",
-         "codigo": "ORD-20261222-H6P4A602",
+         "codigo": "ORD-20261223-TV84L6RF",
          "estado": "acionada",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:35:49.692401+00:00"
+         "atualizada_em": "2026-12-23T20:34:27.004423+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-YNCNSX",
+       "tarefa": "TSK-20261223-QR8RMV",
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": null
+       "reservas": [
+        "PRP-20261223-4E5BE59C-2-AUD1"
+       ],
+       "esperando": null,
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "autorizada",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [
+      {
+       "para": "desenvolvedor-6",
+       "tipo": "executar",
+       "codigo": "ORD-20261223-REFWREMN",
+       "estado": "acionada",
+       "titulo": "Ajustar o botão Consultar",
+       "recebida": false
+      },
+      {
+       "para": "desenvolvedor-4",
+       "tipo": "executar",
+       "codigo": "ORD-20261223-TV84L6RF",
+       "estado": "acionada",
+       "titulo": "Guardar a cor nova no cadastro",
+       "recebida": false
+      }
+     ],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
      "ordens_usadas": 2,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "autorizada_ate": "2026-12-24T04:34:23.843+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 2,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -351,49 +455,49 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 3,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 4,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:48.387287+00:00",
+     "em": "2026-12-23T20:34:25.117058+00:00",
      "por": "joana",
      "seq": 5,
      "tipo": "resposta_joana",
@@ -403,36 +507,36 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:49.361991+00:00",
+     "em": "2026-12-23T20:34:26.322386+00:00",
      "por": "equipe",
      "seq": 6,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:49.455028+00:00",
+     "em": "2026-12-23T20:34:26.53489+00:00",
      "por": "equipe",
      "seq": 7,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     }
    ],
    "projeto": "teste",
    "tarefas": [
-    "TSK-20261222-DAPH8R",
-    "TSK-20261222-YNCNSX"
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
    ],
    "situacao": "em_execucao",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
@@ -441,8 +545,21 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 2,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
@@ -451,23 +568,25 @@
         {
          "para": "desenvolvedor-6",
          "tipo": "executar",
-         "codigo": "ORD-20261222-L8XHRP6N",
+         "codigo": "ORD-20261223-REFWREMN",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:20:50.086233+00:00"
+         "atualizada_em": "2026-12-23T20:19:27.580922+00:00"
         },
         {
          "para": "desenvolvedor-3",
          "tipo": "auditar",
-         "codigo": "ORD-20261222-4QD0544A",
-         "estado": "acionada",
+         "codigo": "ORD-20261223-1WTNMTJ0",
+         "estado": "pendente",
          "finalidade": "auditoria-1",
-         "atualizada_em": "2026-12-22T23:35:51.03404+00:00"
+         "atualizada_em": "2026-12-23T20:34:28.724415+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-DAPH8R",
+       "tarefa": "TSK-20261223-SSK2M3",
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [],
+       "esperando": "canal segregado: a auditoria está emitida e espera a rotina do D3 (Ed25519); a Central não o aciona",
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -476,31 +595,62 @@
         {
          "para": "desenvolvedor-4",
          "tipo": "executar",
-         "codigo": "ORD-20261222-H6P4A602",
+         "codigo": "ORD-20261223-TV84L6RF",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:20:50.214423+00:00"
+         "atualizada_em": "2026-12-23T20:19:27.725162+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-ZZ0H60BX",
+         "estado": "pendente",
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:34:28.941761+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-YNCNSX",
+       "tarefa": "TSK-20261223-QR8RMV",
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": "especialista ocupado: D3 (respeitar o trabalho em andamento)"
+       "reservas": [],
+       "esperando": "canal segregado: a auditoria está emitida e espera a rotina do D3 (Ed25519); a Central não o aciona",
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "autorizada",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [
+      {
+       "para": "desenvolvedor-3",
+       "tipo": "auditar",
+       "codigo": "ORD-20261223-1WTNMTJ0",
+       "estado": "pendente",
+       "titulo": "Ajustar o botão Consultar",
+       "recebida": false
+      },
+      {
+       "para": "desenvolvedor-3",
+       "tipo": "auditar",
+       "codigo": "ORD-20261223-ZZ0H60BX",
+       "estado": "pendente",
+       "titulo": "Guardar a cor nova no cadastro",
+       "recebida": false
+      }
+     ],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
-     "ordens_usadas": 3,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "ordens_usadas": 4,
+     "autorizada_ate": "2026-12-24T04:34:23.843+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 0,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -514,49 +664,49 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 3,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 4,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:48.387287+00:00",
+     "em": "2026-12-23T20:34:25.117058+00:00",
      "por": "joana",
      "seq": 5,
      "tipo": "resposta_joana",
@@ -566,110 +716,121 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:49.361991+00:00",
+     "em": "2026-12-23T20:34:26.322386+00:00",
      "por": "equipe",
      "seq": 6,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:49.455028+00:00",
+     "em": "2026-12-23T20:34:26.53489+00:00",
      "por": "equipe",
      "seq": 7,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 8,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 9,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.086233+00:00",
+     "em": "2026-12-23T20:34:27.580922+00:00",
      "por": "equipe",
      "seq": 10,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "8c683d32621d397be72412b074ba32c3dfb0162d",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 11,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 12,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.214423+00:00",
+     "em": "2026-12-23T20:34:27.725162+00:00",
      "por": "equipe",
      "seq": 13,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "090e7f3978fe122ef4c09e1eade633cfb13b1037",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "commit": "b3349430972b5d79a199779589f63ab1a36b40c4",
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.904212+00:00",
+     "em": "2026-12-23T20:34:28.724415+00:00",
      "por": "equipe",
      "seq": 14,
      "fase": "emitida",
      "tipo": "revisao",
      "autor": "revisor",
-     "ordem": "ORD-20261222-4QD0544A",
+     "ordem": "ORD-20261223-1WTNMTJ0",
      "texto": "A entrega está em revisão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:51.255278+00:00",
-     "por": "joana",
+     "em": "2026-12-23T20:34:28.941761+00:00",
+     "por": "equipe",
      "seq": 15,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:29.343595+00:00",
+     "por": "joana",
+     "seq": 16,
      "tipo": "resposta_joana",
      "autor": "joana",
      "texto": "D6 entregou \"Ajustar o botão Consultar\". A entrega vai para a auditoria do D3.\nD4 entregou \"Guardar a cor nova no cadastro\". A entrega vai para a auditoria do D3.",
@@ -679,12 +840,12 @@
    ],
    "projeto": "teste",
    "tarefas": [
-    "TSK-20261222-DAPH8R",
-    "TSK-20261222-YNCNSX"
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
    ],
    "situacao": "em_revisao",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
@@ -693,8 +854,21 @@
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 2,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
      "itens": [
       {
        "n": 1,
@@ -703,31 +877,32 @@
         {
          "para": "desenvolvedor-6",
          "tipo": "executar",
-         "codigo": "ORD-20261222-L8XHRP6N",
+         "codigo": "ORD-20261223-REFWREMN",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:05:50.086233+00:00"
+         "atualizada_em": "2026-12-23T20:04:27.580922+00:00"
         },
         {
          "para": "desenvolvedor-3",
          "tipo": "auditar",
-         "codigo": "ORD-20261222-4QD0544A",
+         "codigo": "ORD-20261223-1WTNMTJ0",
          "estado": "concluida",
+         "parecer": {
+          "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+          "sha256": "6b0b845951b5db9b08d8fd1983c33b8f865cfe135836e4e4fff59cbe54ce4b7b",
+          "valido": true,
+          "parecer": "rf-sistemas/solutions-tests@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/pareceres/ORD-20261223-1WTNMTJ0.md",
+          "veredito": "CORRIGIR"
+         },
          "finalidade": "auditoria-1",
-         "atualizada_em": "2026-12-22T23:20:51.449696+00:00"
-        },
-        {
-         "para": "desenvolvedor-6",
-         "tipo": "executar",
-         "codigo": "ORD-20261222-RADJRS5Y",
-         "estado": "acionada",
-         "finalidade": "correcao-1",
-         "atualizada_em": "2026-12-22T23:35:52.487739+00:00"
+         "atualizada_em": "2026-12-23T20:19:29.643591+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-DAPH8R",
+       "tarefa": "TSK-20261223-SSK2M3",
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [],
+       "esperando": "teto de 4 ordens da autorização atingido: o Renato pode assinar um complemento",
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -736,39 +911,51 @@
         {
          "para": "desenvolvedor-4",
          "tipo": "executar",
-         "codigo": "ORD-20261222-H6P4A602",
+         "codigo": "ORD-20261223-TV84L6RF",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:05:50.214423+00:00"
+         "atualizada_em": "2026-12-23T20:04:27.725162+00:00"
         },
         {
          "para": "desenvolvedor-3",
          "tipo": "auditar",
-         "codigo": "ORD-20261222-6JVYN8FD",
-         "estado": "acionada",
+         "codigo": "ORD-20261223-ZZ0H60BX",
+         "estado": "concluida",
+         "parecer": {
+          "motivo": "parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão)",
+          "valido": false
+         },
          "finalidade": "auditoria-1",
-         "atualizada_em": "2026-12-22T23:35:52.585135+00:00"
+         "atualizada_em": "2026-12-23T20:19:29.733772+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-YNCNSX",
+       "tarefa": "TSK-20261223-QR8RMV",
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": null
+       "reservas": [],
+       "esperando": "auditoria ORD-20261223-ZZ0H60BX sem parecer válido: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão). A entrega continua registrada; outra auditoria exige nova assinatura do Renato (complemento ou nova autorização)",
+       "auditoria_a_repetir": [
+        "PRP-20261223-4E5BE59C-2-AUD1"
+       ]
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "autorizada",
      "motivo": null,
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 0,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
-     "ordens_usadas": 5,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "ordens_usadas": 4,
+     "autorizada_ate": "2026-12-24T04:34:23.843+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 0,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -782,49 +969,49 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 3,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 4,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:48.387287+00:00",
+     "em": "2026-12-23T20:34:25.117058+00:00",
      "por": "joana",
      "seq": 5,
      "tipo": "resposta_joana",
@@ -834,110 +1021,121 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:49.361991+00:00",
+     "em": "2026-12-23T20:34:26.322386+00:00",
      "por": "equipe",
      "seq": 6,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:49.455028+00:00",
+     "em": "2026-12-23T20:34:26.53489+00:00",
      "por": "equipe",
      "seq": 7,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 8,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 9,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.086233+00:00",
+     "em": "2026-12-23T20:34:27.580922+00:00",
      "por": "equipe",
      "seq": 10,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "8c683d32621d397be72412b074ba32c3dfb0162d",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 11,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 12,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.214423+00:00",
+     "em": "2026-12-23T20:34:27.725162+00:00",
      "por": "equipe",
      "seq": 13,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "090e7f3978fe122ef4c09e1eade633cfb13b1037",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "commit": "b3349430972b5d79a199779589f63ab1a36b40c4",
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.904212+00:00",
+     "em": "2026-12-23T20:34:28.724415+00:00",
      "por": "equipe",
      "seq": 14,
      "fase": "emitida",
      "tipo": "revisao",
      "autor": "revisor",
-     "ordem": "ORD-20261222-4QD0544A",
+     "ordem": "ORD-20261223-1WTNMTJ0",
      "texto": "A entrega está em revisão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:51.255278+00:00",
-     "por": "joana",
+     "em": "2026-12-23T20:34:28.941761+00:00",
+     "por": "equipe",
      "seq": 15,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:29.343595+00:00",
+     "por": "joana",
+     "seq": 16,
      "tipo": "resposta_joana",
      "autor": "joana",
      "texto": "D6 entregou \"Ajustar o botão Consultar\". A entrega vai para a auditoria do D3.\nD4 entregou \"Guardar a cor nova no cadastro\". A entrega vai para a auditoria do D3.",
@@ -945,79 +1143,873 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:51.449696+00:00",
+     "em": "2026-12-23T20:34:29.643591+00:00",
      "por": "equipe",
-     "seq": 16,
+     "seq": 17,
      "fase": "conclusao",
      "tipo": "correcao_solicitada",
      "autor": "revisor",
-     "ordem": "ORD-20261222-4QD0544A",
+     "ordem": "ORD-20261223-1WTNMTJ0",
      "texto": "A revisão pediu correções. A equipe vai ajustar.",
-     "commit": "8c683d32621d397be72412b074ba32c3dfb0162d",
-     "tarefa": "TSK-20261222-DAPH8R",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3",
      "veredito": "CORRIGIR",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 19,
-      "respondida_em": "2026-12-22T23:35:52.831265+00:00"
+      "respondida_em": "2026-12-23T20:34:30.907565+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:52.221012+00:00",
-     "por": "equipe",
-     "seq": 17,
-     "fase": "emitida",
-     "tipo": "revisao",
-     "autor": "revisor",
-     "ordem": "ORD-20261222-6JVYN8FD",
-     "texto": "A entrega está em revisão.",
-     "tarefa": "TSK-20261222-YNCNSX"
-    },
-    {
-     "em": "2026-12-22T23:35:52.33118+00:00",
+     "em": "2026-12-23T20:34:29.733772+00:00",
      "por": "equipe",
      "seq": 18,
-     "fase": "emitida",
-     "tipo": "andamento",
-     "autor": "maestro",
-     "ordem": "ORD-20261222-RADJRS5Y",
-     "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "fase": "conclusao",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:52.831091+00:00",
+     "em": "2026-12-23T20:34:30.907369+00:00",
      "por": "joana",
      "seq": 19,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.",
+     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.\nA auditoria de \"Guardar a cor nova no cadastro\" terminou sem parecer válido e não conta como aprovação: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão).",
      "natureza": "resposta_definitiva",
      "definitiva": true
     }
    ],
    "projeto": "teste",
    "tarefas": [
-    "TSK-20261222-DAPH8R",
-    "TSK-20261222-YNCNSX"
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
+   ],
+   "situacao": "correcao_solicitada",
+   "trabalho": null,
+   "protocolo": "DEM-20261223-19P5S1FF",
+   "demanda_visual": null,
+   "revisao_visual": null
+  }
+ },
+ "compl": {
+  "status": 201,
+  "estado": "autorizada",
+  "ordens": 8,
+  "custo_max_brl": 0,
+  "autorizada_ate": "2026-12-24T04:34:31.227+00:00"
+ },
+ "complementada": {
+  "ordens": {
+   "status": 200,
+   "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
+   "propostas": [
+    {
+     "ato": 3,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      },
+      {
+       "em": "2026-12-23T20:34:31.275369+00:00",
+       "ato": 2,
+       "tipo": "complementar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
+     "itens": [
+      {
+       "n": 1,
+       "para": "desenvolvedor-6",
+       "ordens": [
+        {
+         "para": "desenvolvedor-6",
+         "tipo": "executar",
+         "codigo": "ORD-20261223-REFWREMN",
+         "estado": "concluida",
+         "finalidade": "execucao",
+         "atualizada_em": "2026-12-23T20:04:27.580922+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-1WTNMTJ0",
+         "estado": "concluida",
+         "parecer": {
+          "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+          "sha256": "6b0b845951b5db9b08d8fd1983c33b8f865cfe135836e4e4fff59cbe54ce4b7b",
+          "valido": true,
+          "parecer": "rf-sistemas/solutions-tests@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/pareceres/ORD-20261223-1WTNMTJ0.md",
+          "veredito": "CORRIGIR"
+         },
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:19:29.643591+00:00"
+        }
+       ],
+       "tarefa": "TSK-20261223-SSK2M3",
+       "titulo": "Ajustar o botão Consultar",
+       "reservas": [],
+       "esperando": "teto de 4 ordens da autorização atingido: o Renato pode assinar um complemento",
+       "auditoria_a_repetir": []
+      },
+      {
+       "n": 2,
+       "para": "desenvolvedor-4",
+       "ordens": [
+        {
+         "para": "desenvolvedor-4",
+         "tipo": "executar",
+         "codigo": "ORD-20261223-TV84L6RF",
+         "estado": "concluida",
+         "finalidade": "execucao",
+         "atualizada_em": "2026-12-23T20:04:27.725162+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-ZZ0H60BX",
+         "estado": "concluida",
+         "parecer": {
+          "motivo": "parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão)",
+          "valido": false
+         },
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:19:29.733772+00:00"
+        }
+       ],
+       "tarefa": "TSK-20261223-QR8RMV",
+       "titulo": "Guardar a cor nova no cadastro",
+       "reservas": [],
+       "esperando": "auditoria ORD-20261223-ZZ0H60BX sem parecer válido: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão). A entrega continua registrada; outra auditoria exige nova assinatura do Renato (complemento ou nova autorização)",
+       "auditoria_a_repetir": [
+        "PRP-20261223-4E5BE59C-2-AUD1"
+       ]
+      }
+     ],
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "estado": "autorizada",
+     "motivo": null,
+     "projeto": "teste",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [],
+     "protocolo": "DEM-20261223-19P5S1FF",
+     "validade_h": 8,
+     "teto_ordens": 8,
+     "complementos": 1,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
+     "custo_max_brl": 0,
+     "ordens_usadas": 4,
+     "autorizada_ate": "2026-12-24T04:34:31.227+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 0,
+     "custo_reservado_brl": 0
+    }
+   ]
+  },
+  "conversa": {
+   "status": 200,
+   "motor": {
+    "restante": 0,
+    "expira_em": null,
+    "autorizado": false
+   },
+   "demanda": 1,
+   "eventos": [
+    {
+     "em": "2026-12-23T20:34:23.543984+00:00",
+     "por": "Fictício",
+     "seq": 1,
+     "tipo": "pedido",
+     "autor": "solicitante",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
+     "acompanhamento": {
+      "estado": "respondida",
+      "resposta": 2,
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
+     }
+    },
+    {
+     "em": "2026-12-23T20:34:23.654729+00:00",
+     "por": "joana",
+     "seq": 2,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "Analisei. A proposta está logo abaixo.",
+     "natureza": "resposta_definitiva",
+     "definitiva": true,
+     "responde_a": 1
+    },
+    {
+     "em": "2026-12-23T20:34:24.1708+00:00",
+     "por": "joana",
+     "seq": 3,
+     "tipo": "encaminhado",
+     "autor": "joana",
+     "texto": "Pedido encaminhado à equipe.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:24.1708+00:00",
+     "por": "joana",
+     "seq": 4,
+     "tipo": "encaminhado",
+     "autor": "joana",
+     "texto": "Pedido encaminhado à equipe.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:25.117058+00:00",
+     "por": "joana",
+     "seq": 5,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "Encaminhei à equipe o que você autorizou: D6 com \"Ajustar o botão Consultar\"; D4 com \"Guardar a cor nova no cadastro\".",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:26.322386+00:00",
+     "por": "equipe",
+     "seq": 6,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:26.53489+00:00",
+     "por": "equipe",
+     "seq": 7,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.529386+00:00",
+     "por": "equipe",
+     "seq": 8,
+     "fase": "recebida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "O agente recebeu a ordem.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.529386+00:00",
+     "por": "equipe",
+     "seq": 9,
+     "fase": "sessao_iniciada",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "O agente começou a sessão.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.580922+00:00",
+     "por": "equipe",
+     "seq": 10,
+     "fase": "conclusao",
+     "tipo": "entrega",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.667834+00:00",
+     "por": "equipe",
+     "seq": 11,
+     "fase": "recebida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "O agente recebeu a ordem.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.667834+00:00",
+     "por": "equipe",
+     "seq": 12,
+     "fase": "sessao_iniciada",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "O agente começou a sessão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.725162+00:00",
+     "por": "equipe",
+     "seq": 13,
+     "fase": "conclusao",
+     "tipo": "entrega",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
+     "commit": "b3349430972b5d79a199779589f63ab1a36b40c4",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:28.724415+00:00",
+     "por": "equipe",
+     "seq": 14,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-1WTNMTJ0",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:28.941761+00:00",
+     "por": "equipe",
+     "seq": 15,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:29.343595+00:00",
+     "por": "joana",
+     "seq": 16,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "D6 entregou \"Ajustar o botão Consultar\". A entrega vai para a auditoria do D3.\nD4 entregou \"Guardar a cor nova no cadastro\". A entrega vai para a auditoria do D3.",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:29.643591+00:00",
+     "por": "equipe",
+     "seq": 17,
+     "fase": "conclusao",
+     "tipo": "correcao_solicitada",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-1WTNMTJ0",
+     "texto": "A revisão pediu correções. A equipe vai ajustar.",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3",
+     "veredito": "CORRIGIR",
+     "acompanhamento": {
+      "estado": "respondida",
+      "resposta": 19,
+      "respondida_em": "2026-12-23T20:34:30.907565+00:00"
+     }
+    },
+    {
+     "em": "2026-12-23T20:34:29.733772+00:00",
+     "por": "equipe",
+     "seq": 18,
+     "fase": "conclusao",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:30.907369+00:00",
+     "por": "joana",
+     "seq": 19,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.\nA auditoria de \"Guardar a cor nova no cadastro\" terminou sem parecer válido e não conta como aprovação: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão).",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    }
+   ],
+   "projeto": "teste",
+   "tarefas": [
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
+   ],
+   "situacao": "correcao_solicitada",
+   "trabalho": null,
+   "protocolo": "DEM-20261223-19P5S1FF",
+   "demanda_visual": null,
+   "revisao_visual": null
+  }
+ },
+ "depois_do_complemento": {
+  "ordens": {
+   "status": 200,
+   "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
+   "propostas": [
+    {
+     "ato": 3,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      },
+      {
+       "em": "2026-12-23T20:34:31.275369+00:00",
+       "ato": 2,
+       "tipo": "complementar",
+       "motivo": null
+      }
+     ],
+     "aviso": null,
+     "itens": [
+      {
+       "n": 1,
+       "para": "desenvolvedor-6",
+       "ordens": [
+        {
+         "para": "desenvolvedor-6",
+         "tipo": "executar",
+         "codigo": "ORD-20261223-REFWREMN",
+         "estado": "concluida",
+         "finalidade": "execucao",
+         "atualizada_em": "2026-12-23T19:49:27.580922+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-1WTNMTJ0",
+         "estado": "concluida",
+         "parecer": {
+          "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+          "sha256": "6b0b845951b5db9b08d8fd1983c33b8f865cfe135836e4e4fff59cbe54ce4b7b",
+          "valido": true,
+          "parecer": "rf-sistemas/solutions-tests@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/pareceres/ORD-20261223-1WTNMTJ0.md",
+          "veredito": "CORRIGIR"
+         },
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:04:29.643591+00:00"
+        },
+        {
+         "para": "desenvolvedor-6",
+         "tipo": "executar",
+         "codigo": "ORD-20261223-K46E3VGS",
+         "estado": "acionada",
+         "finalidade": "correcao-1",
+         "atualizada_em": "2026-12-23T20:34:33.595874+00:00"
+        }
+       ],
+       "tarefa": "TSK-20261223-SSK2M3",
+       "titulo": "Ajustar o botão Consultar",
+       "reservas": [
+        "PRP-20261223-4E5BE59C-1-AUD2"
+       ],
+       "esperando": "esta entrega já foi auditada em ORD-20261223-1WTNMTJ0",
+       "auditoria_a_repetir": []
+      },
+      {
+       "n": 2,
+       "para": "desenvolvedor-4",
+       "ordens": [
+        {
+         "para": "desenvolvedor-4",
+         "tipo": "executar",
+         "codigo": "ORD-20261223-TV84L6RF",
+         "estado": "concluida",
+         "finalidade": "execucao",
+         "atualizada_em": "2026-12-23T19:49:27.725162+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-ZZ0H60BX",
+         "estado": "concluida",
+         "parecer": {
+          "motivo": "parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão)",
+          "valido": false
+         },
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:04:29.733772+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-QYDA82AY",
+         "estado": "pendente",
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:34:33.168558+00:00"
+        }
+       ],
+       "tarefa": "TSK-20261223-QR8RMV",
+       "titulo": "Guardar a cor nova no cadastro",
+       "reservas": [],
+       "esperando": "canal segregado: a auditoria está emitida e espera a rotina do D3 (Ed25519); a Central não o aciona",
+       "auditoria_a_repetir": []
+      }
+     ],
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "estado": "autorizada",
+     "motivo": null,
+     "projeto": "teste",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [
+      {
+       "para": "desenvolvedor-6",
+       "tipo": "executar",
+       "codigo": "ORD-20261223-K46E3VGS",
+       "estado": "acionada",
+       "titulo": "Ajustar o botão Consultar",
+       "recebida": false
+      },
+      {
+       "para": "desenvolvedor-3",
+       "tipo": "auditar",
+       "codigo": "ORD-20261223-QYDA82AY",
+       "estado": "pendente",
+       "titulo": "Guardar a cor nova no cadastro",
+       "recebida": false
+      }
+     ],
+     "protocolo": "DEM-20261223-19P5S1FF",
+     "validade_h": 8,
+     "teto_ordens": 8,
+     "complementos": 1,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
+     "custo_max_brl": 0,
+     "ordens_usadas": 6,
+     "autorizada_ate": "2026-12-24T04:34:31.227+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 1,
+     "custo_reservado_brl": 0
+    }
+   ]
+  },
+  "conversa": {
+   "status": 200,
+   "motor": {
+    "restante": 0,
+    "expira_em": null,
+    "autorizado": false
+   },
+   "demanda": 1,
+   "eventos": [
+    {
+     "em": "2026-12-23T20:34:23.543984+00:00",
+     "por": "Fictício",
+     "seq": 1,
+     "tipo": "pedido",
+     "autor": "solicitante",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
+     "acompanhamento": {
+      "estado": "respondida",
+      "resposta": 2,
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
+     }
+    },
+    {
+     "em": "2026-12-23T20:34:23.654729+00:00",
+     "por": "joana",
+     "seq": 2,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "Analisei. A proposta está logo abaixo.",
+     "natureza": "resposta_definitiva",
+     "definitiva": true,
+     "responde_a": 1
+    },
+    {
+     "em": "2026-12-23T20:34:24.1708+00:00",
+     "por": "joana",
+     "seq": 3,
+     "tipo": "encaminhado",
+     "autor": "joana",
+     "texto": "Pedido encaminhado à equipe.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:24.1708+00:00",
+     "por": "joana",
+     "seq": 4,
+     "tipo": "encaminhado",
+     "autor": "joana",
+     "texto": "Pedido encaminhado à equipe.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:25.117058+00:00",
+     "por": "joana",
+     "seq": 5,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "Encaminhei à equipe o que você autorizou: D6 com \"Ajustar o botão Consultar\"; D4 com \"Guardar a cor nova no cadastro\".",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:26.322386+00:00",
+     "por": "equipe",
+     "seq": 6,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:26.53489+00:00",
+     "por": "equipe",
+     "seq": 7,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.529386+00:00",
+     "por": "equipe",
+     "seq": 8,
+     "fase": "recebida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "O agente recebeu a ordem.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.529386+00:00",
+     "por": "equipe",
+     "seq": 9,
+     "fase": "sessao_iniciada",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "O agente começou a sessão.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.580922+00:00",
+     "por": "equipe",
+     "seq": 10,
+     "fase": "conclusao",
+     "tipo": "entrega",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-REFWREMN",
+     "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:27.667834+00:00",
+     "por": "equipe",
+     "seq": 11,
+     "fase": "recebida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "O agente recebeu a ordem.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.667834+00:00",
+     "por": "equipe",
+     "seq": 12,
+     "fase": "sessao_iniciada",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "O agente começou a sessão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:27.725162+00:00",
+     "por": "equipe",
+     "seq": 13,
+     "fase": "conclusao",
+     "tipo": "entrega",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-TV84L6RF",
+     "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
+     "commit": "b3349430972b5d79a199779589f63ab1a36b40c4",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:28.724415+00:00",
+     "por": "equipe",
+     "seq": 14,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-1WTNMTJ0",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:28.941761+00:00",
+     "por": "equipe",
+     "seq": 15,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:29.343595+00:00",
+     "por": "joana",
+     "seq": 16,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "D6 entregou \"Ajustar o botão Consultar\". A entrega vai para a auditoria do D3.\nD4 entregou \"Guardar a cor nova no cadastro\". A entrega vai para a auditoria do D3.",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:29.643591+00:00",
+     "por": "equipe",
+     "seq": 17,
+     "fase": "conclusao",
+     "tipo": "correcao_solicitada",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-1WTNMTJ0",
+     "texto": "A revisão pediu correções. A equipe vai ajustar.",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3",
+     "veredito": "CORRIGIR",
+     "acompanhamento": {
+      "estado": "respondida",
+      "resposta": 19,
+      "respondida_em": "2026-12-23T20:34:30.907565+00:00"
+     }
+    },
+    {
+     "em": "2026-12-23T20:34:29.733772+00:00",
+     "por": "equipe",
+     "seq": 18,
+     "fase": "conclusao",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:30.907369+00:00",
+     "por": "joana",
+     "seq": 19,
+     "tipo": "resposta_joana",
+     "autor": "joana",
+     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.\nA auditoria de \"Guardar a cor nova no cadastro\" terminou sem parecer válido e não conta como aprovação: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão).",
+     "natureza": "resposta_definitiva",
+     "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:32.810854+00:00",
+     "por": "equipe",
+     "seq": 20,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-K46E3VGS",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:33.168558+00:00",
+     "por": "equipe",
+     "seq": 21,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-QYDA82AY",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    }
+   ],
+   "projeto": "teste",
+   "tarefas": [
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
    ],
    "situacao": "em_execucao",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }
  },
  "susp": {
   "status": 200,
-  "aviso": "nenhuma ordem nova será emitida ou acionada; o que já está em execução só para com ordem de parar ou cancelar",
-  "estado": "suspensa"
+  "aviso": "Nenhuma ordem nova será emitida ou acionada, e toda assinatura feita antes desta suspensão deixou de valer. Auditoria já emitida e ainda com o D3: ORD-20261223-QYDA82AY de \"Guardar a cor nova no cadastro\" (ainda não recebida). O D3 ainda pode receber e concluir; o parecer fica registrado, mas nenhuma correção sai com a proposta suspensa. Para impedir, cancele a ordem. Já com desenvolvedores: ORD-20261223-K46E3VGS de \"Ajustar o botão Consultar\" com D6 (ainda não recebida). Só param com ordem de parar ou cancelar.",
+  "estado": "suspensa",
+  "em_aberto": [
+   {
+    "para": "desenvolvedor-6",
+    "tipo": "executar",
+    "codigo": "ORD-20261223-K46E3VGS",
+    "estado": "acionada",
+    "titulo": "Ajustar o botão Consultar",
+    "recebida": false
+   },
+   {
+    "para": "desenvolvedor-3",
+    "tipo": "auditar",
+    "codigo": "ORD-20261223-QYDA82AY",
+    "estado": "pendente",
+    "titulo": "Guardar a cor nova no cadastro",
+    "recebida": false
+   }
+  ]
  },
  "suspensa": {
   "ordens": {
    "status": 200,
    "ligado": true,
+   "canal_d3": {
+    "canal": "segregado"
+   },
    "propostas": [
     {
+     "ato": 4,
+     "atos": [
+      {
+       "em": "2026-12-23T20:34:23.884242+00:00",
+       "ato": 1,
+       "tipo": "autorizar",
+       "motivo": null
+      },
+      {
+       "em": "2026-12-23T20:34:31.275369+00:00",
+       "ato": 2,
+       "tipo": "complementar",
+       "motivo": null
+      },
+      {
+       "em": "2026-12-23T20:34:34.248314+00:00",
+       "ato": 3,
+       "tipo": "suspender",
+       "motivo": "Quero rever antes"
+      }
+     ],
+     "aviso": "Auditoria já emitida e ainda com o D3: ORD-20261223-QYDA82AY de \"Guardar a cor nova no cadastro\" (ainda não recebida). O D3 ainda pode receber e concluir; o parecer fica registrado, mas nenhuma correção sai com a proposta suspensa. Para impedir, cancele a ordem. Já com desenvolvedores: ORD-20261223-K46E3VGS de \"Ajustar o botão Consultar\" com D6 (ainda não recebida). Só param com ordem de parar ou cancelar.",
      "itens": [
       {
        "n": 1,
@@ -1026,31 +2018,42 @@
         {
          "para": "desenvolvedor-6",
          "tipo": "executar",
-         "codigo": "ORD-20261222-L8XHRP6N",
+         "codigo": "ORD-20261223-REFWREMN",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:05:50.086233+00:00"
+         "atualizada_em": "2026-12-23T19:49:27.580922+00:00"
         },
         {
          "para": "desenvolvedor-3",
          "tipo": "auditar",
-         "codigo": "ORD-20261222-4QD0544A",
+         "codigo": "ORD-20261223-1WTNMTJ0",
          "estado": "concluida",
+         "parecer": {
+          "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+          "sha256": "6b0b845951b5db9b08d8fd1983c33b8f865cfe135836e4e4fff59cbe54ce4b7b",
+          "valido": true,
+          "parecer": "rf-sistemas/solutions-tests@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/pareceres/ORD-20261223-1WTNMTJ0.md",
+          "veredito": "CORRIGIR"
+         },
          "finalidade": "auditoria-1",
-         "atualizada_em": "2026-12-22T23:20:51.449696+00:00"
+         "atualizada_em": "2026-12-23T20:04:29.643591+00:00"
         },
         {
          "para": "desenvolvedor-6",
          "tipo": "executar",
-         "codigo": "ORD-20261222-RADJRS5Y",
+         "codigo": "ORD-20261223-K46E3VGS",
          "estado": "acionada",
          "finalidade": "correcao-1",
-         "atualizada_em": "2026-12-22T23:35:52.487739+00:00"
+         "atualizada_em": "2026-12-23T20:34:33.595874+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-DAPH8R",
+       "tarefa": "TSK-20261223-SSK2M3",
        "titulo": "Ajustar o botão Consultar",
-       "esperando": null
+       "reservas": [
+        "PRP-20261223-4E5BE59C-1-AUD2"
+       ],
+       "esperando": "esta entrega já foi auditada em ORD-20261223-1WTNMTJ0",
+       "auditoria_a_repetir": []
       },
       {
        "n": 2,
@@ -1059,39 +2062,74 @@
         {
          "para": "desenvolvedor-4",
          "tipo": "executar",
-         "codigo": "ORD-20261222-H6P4A602",
+         "codigo": "ORD-20261223-TV84L6RF",
          "estado": "concluida",
          "finalidade": "execucao",
-         "atualizada_em": "2026-12-22T23:05:50.214423+00:00"
+         "atualizada_em": "2026-12-23T19:49:27.725162+00:00"
         },
         {
          "para": "desenvolvedor-3",
          "tipo": "auditar",
-         "codigo": "ORD-20261222-6JVYN8FD",
-         "estado": "acionada",
+         "codigo": "ORD-20261223-ZZ0H60BX",
+         "estado": "concluida",
+         "parecer": {
+          "motivo": "parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão)",
+          "valido": false
+         },
          "finalidade": "auditoria-1",
-         "atualizada_em": "2026-12-22T23:35:52.585135+00:00"
+         "atualizada_em": "2026-12-23T20:04:29.733772+00:00"
+        },
+        {
+         "para": "desenvolvedor-3",
+         "tipo": "auditar",
+         "codigo": "ORD-20261223-QYDA82AY",
+         "estado": "pendente",
+         "finalidade": "auditoria-1",
+         "atualizada_em": "2026-12-23T20:34:33.168558+00:00"
         }
        ],
-       "tarefa": "TSK-20261222-YNCNSX",
+       "tarefa": "TSK-20261223-QR8RMV",
        "titulo": "Guardar a cor nova no cadastro",
-       "esperando": null
+       "reservas": [],
+       "esperando": "canal segregado: a auditoria está emitida e espera a rotina do D3 (Ed25519); a Central não o aciona",
+       "auditoria_a_repetir": []
       }
      ],
-     "texto": "COORDENACAO/1 PRP-20261222-F6F18F4B\nConversa DEM-20261222-4AVVM782, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 8 ordens (execução, auditoria e correção), custo máximo R$ 0.00, válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
+     "texto": "COORDENACAO/1 PRP-20261223-4E5BE59C\nConversa DEM-20261223-19P5S1FF, mensagem 1, projeto teste\nResumo: Deixar o botão Consultar azul.\nLimites: até 4 ordens (execução, auditoria e correção), custo máximo dos acionamentos R$ 0.00 (não inclui o consumo de IA de cada agente), válida por 8 h depois da assinatura\nItem 1: desenvolvedor-6, executar, prioridade 3\n  Título: Ajustar o botão Consultar\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.\nItem 2: desenvolvedor-4, executar, prioridade 3\n  Título: Guardar a cor nova no cadastro\n  | Trocar a cor do botão Consultar para azul.\n  | Pronto quando a tela de teste mostrar a cor nova.",
      "estado": "suspensa",
      "motivo": "Quero rever antes",
      "projeto": "teste",
-     "proposta": "PRP-20261222-F6F18F4B",
-     "criada_em": "2026-12-22T23:35:47.11462+00:00",
-     "protocolo": "DEM-20261222-4AVVM782",
+     "proposta": "PRP-20261223-4E5BE59C",
+     "criada_em": "2026-12-23T20:34:23.686724+00:00",
+     "em_aberto": [
+      {
+       "para": "desenvolvedor-6",
+       "tipo": "executar",
+       "codigo": "ORD-20261223-K46E3VGS",
+       "estado": "acionada",
+       "titulo": "Ajustar o botão Consultar",
+       "recebida": false
+      },
+      {
+       "para": "desenvolvedor-3",
+       "tipo": "auditar",
+       "codigo": "ORD-20261223-QYDA82AY",
+       "estado": "pendente",
+       "titulo": "Guardar a cor nova no cadastro",
+       "recebida": false
+      }
+     ],
+     "protocolo": "DEM-20261223-19P5S1FF",
      "validade_h": 8,
-     "teto_ordens": 8,
-     "texto_sha256": "4a1c72ee958c5a51ed48b4c3a4ce2a49685a5cd57d84aa914e7301a50455ecbf",
+     "teto_ordens": 4,
+     "complementos": 1,
+     "texto_sha256": "5b04dfcbe4bceae80b2792991707938325b3958915366f1bfcf0411ce4efed5e",
      "custo_max_brl": 0,
-     "ordens_usadas": 5,
-     "autorizada_ate": "2026-12-23T07:35:47.312152+00:00",
-     "custo_usado_brl": 0
+     "ordens_usadas": 0,
+     "autorizada_ate": "2026-12-24T04:34:31.227+00:00",
+     "custo_usado_brl": 0,
+     "ordens_reservadas": 1,
+     "custo_reservado_brl": 0
     }
    ]
   },
@@ -1105,49 +2143,49 @@
    "demanda": 1,
    "eventos": [
     {
-     "em": "2026-12-22T23:35:46.957317+00:00",
+     "em": "2026-12-23T20:34:23.543984+00:00",
      "por": "Fictício",
      "seq": 1,
      "tipo": "pedido",
      "autor": "solicitante",
-     "texto": "Joana, o botão Consultar está apagado. Deixe azul e um pouco mais alto.",
+     "texto": "Joana, o botão Consultar está apagado. Deixe azul.",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 2,
-      "respondida_em": "2026-12-22T23:35:47.07313+00:00"
+      "respondida_em": "2026-12-23T20:34:23.655489+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:47.072412+00:00",
+     "em": "2026-12-23T20:34:23.654729+00:00",
      "por": "joana",
      "seq": 2,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "Certo, analisei e propus as ordens.",
+     "texto": "Analisei. A proposta está logo abaixo.",
      "natureza": "resposta_definitiva",
      "definitiva": true,
      "responde_a": 1
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 3,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:47.554808+00:00",
+     "em": "2026-12-23T20:34:24.1708+00:00",
      "por": "joana",
      "seq": 4,
      "tipo": "encaminhado",
      "autor": "joana",
      "texto": "Pedido encaminhado à equipe.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:48.387287+00:00",
+     "em": "2026-12-23T20:34:25.117058+00:00",
      "por": "joana",
      "seq": 5,
      "tipo": "resposta_joana",
@@ -1157,110 +2195,121 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:49.361991+00:00",
+     "em": "2026-12-23T20:34:26.322386+00:00",
      "por": "equipe",
      "seq": 6,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:49.455028+00:00",
+     "em": "2026-12-23T20:34:26.53489+00:00",
      "por": "equipe",
      "seq": 7,
      "fase": "emitida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 8,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.044059+00:00",
+     "em": "2026-12-23T20:34:27.529386+00:00",
      "por": "equipe",
      "seq": 9,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.086233+00:00",
+     "em": "2026-12-23T20:34:27.580922+00:00",
      "por": "equipe",
      "seq": 10,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-L8XHRP6N",
+     "ordem": "ORD-20261223-REFWREMN",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "8c683d32621d397be72412b074ba32c3dfb0162d",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 11,
      "fase": "recebida",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente recebeu a ordem.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.174357+00:00",
+     "em": "2026-12-23T20:34:27.667834+00:00",
      "por": "equipe",
      "seq": 12,
      "fase": "sessao_iniciada",
      "tipo": "andamento",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "O agente começou a sessão.",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.214423+00:00",
+     "em": "2026-12-23T20:34:27.725162+00:00",
      "por": "equipe",
      "seq": 13,
      "fase": "conclusao",
      "tipo": "entrega",
      "autor": "maestro",
-     "ordem": "ORD-20261222-H6P4A602",
+     "ordem": "ORD-20261223-TV84L6RF",
      "texto": "Entrega registrada. Confira e, se precisar, peça correção.",
-     "commit": "090e7f3978fe122ef4c09e1eade633cfb13b1037",
-     "tarefa": "TSK-20261222-YNCNSX"
+     "commit": "b3349430972b5d79a199779589f63ab1a36b40c4",
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:50.904212+00:00",
+     "em": "2026-12-23T20:34:28.724415+00:00",
      "por": "equipe",
      "seq": 14,
      "fase": "emitida",
      "tipo": "revisao",
      "autor": "revisor",
-     "ordem": "ORD-20261222-4QD0544A",
+     "ordem": "ORD-20261223-1WTNMTJ0",
      "texto": "A entrega está em revisão.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "tarefa": "TSK-20261223-SSK2M3"
     },
     {
-     "em": "2026-12-22T23:35:51.255278+00:00",
-     "por": "joana",
+     "em": "2026-12-23T20:34:28.941761+00:00",
+     "por": "equipe",
      "seq": 15,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
+    },
+    {
+     "em": "2026-12-23T20:34:29.343595+00:00",
+     "por": "joana",
+     "seq": 16,
      "tipo": "resposta_joana",
      "autor": "joana",
      "texto": "D6 entregou \"Ajustar o botão Consultar\". A entrega vai para a auditoria do D3.\nD4 entregou \"Guardar a cor nova no cadastro\". A entrega vai para a auditoria do D3.",
@@ -1268,64 +2317,75 @@
      "definitiva": true
     },
     {
-     "em": "2026-12-22T23:35:51.449696+00:00",
+     "em": "2026-12-23T20:34:29.643591+00:00",
      "por": "equipe",
-     "seq": 16,
+     "seq": 17,
      "fase": "conclusao",
      "tipo": "correcao_solicitada",
      "autor": "revisor",
-     "ordem": "ORD-20261222-4QD0544A",
+     "ordem": "ORD-20261223-1WTNMTJ0",
      "texto": "A revisão pediu correções. A equipe vai ajustar.",
-     "commit": "8c683d32621d397be72412b074ba32c3dfb0162d",
-     "tarefa": "TSK-20261222-DAPH8R",
+     "commit": "cab6fd249db84e4d19898f66ec9041d4c285c70b",
+     "tarefa": "TSK-20261223-SSK2M3",
      "veredito": "CORRIGIR",
      "acompanhamento": {
       "estado": "respondida",
       "resposta": 19,
-      "respondida_em": "2026-12-22T23:35:52.831265+00:00"
+      "respondida_em": "2026-12-23T20:34:30.907565+00:00"
      }
     },
     {
-     "em": "2026-12-22T23:35:52.221012+00:00",
-     "por": "equipe",
-     "seq": 17,
-     "fase": "emitida",
-     "tipo": "revisao",
-     "autor": "revisor",
-     "ordem": "ORD-20261222-6JVYN8FD",
-     "texto": "A entrega está em revisão.",
-     "tarefa": "TSK-20261222-YNCNSX"
-    },
-    {
-     "em": "2026-12-22T23:35:52.33118+00:00",
+     "em": "2026-12-23T20:34:29.733772+00:00",
      "por": "equipe",
      "seq": 18,
-     "fase": "emitida",
-     "tipo": "andamento",
-     "autor": "maestro",
-     "ordem": "ORD-20261222-RADJRS5Y",
-     "texto": "Ordem emitida.",
-     "tarefa": "TSK-20261222-DAPH8R"
+     "fase": "conclusao",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-ZZ0H60BX",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
     },
     {
-     "em": "2026-12-22T23:35:52.831091+00:00",
+     "em": "2026-12-23T20:34:30.907369+00:00",
      "por": "joana",
      "seq": 19,
      "tipo": "resposta_joana",
      "autor": "joana",
-     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.",
+     "texto": "O D3 auditou \"Ajustar o botão Consultar\" e pediu correção.\nA auditoria de \"Guardar a cor nova no cadastro\" terminou sem parecer válido e não conta como aprovação: parecer do D3 sem assinatura Ed25519 válida (nenhum registro válido do canal direto traz esta conclusão).",
      "natureza": "resposta_definitiva",
      "definitiva": true
+    },
+    {
+     "em": "2026-12-23T20:34:32.810854+00:00",
+     "por": "equipe",
+     "seq": 20,
+     "fase": "emitida",
+     "tipo": "andamento",
+     "autor": "maestro",
+     "ordem": "ORD-20261223-K46E3VGS",
+     "texto": "Ordem emitida.",
+     "tarefa": "TSK-20261223-SSK2M3"
+    },
+    {
+     "em": "2026-12-23T20:34:33.168558+00:00",
+     "por": "equipe",
+     "seq": 21,
+     "fase": "emitida",
+     "tipo": "revisao",
+     "autor": "revisor",
+     "ordem": "ORD-20261223-QYDA82AY",
+     "texto": "A entrega está em revisão.",
+     "tarefa": "TSK-20261223-QR8RMV"
     }
    ],
    "projeto": "teste",
    "tarefas": [
-    "TSK-20261222-DAPH8R",
-    "TSK-20261222-YNCNSX"
+    "TSK-20261223-QR8RMV",
+    "TSK-20261223-SSK2M3"
    ],
    "situacao": "em_execucao",
    "trabalho": null,
-   "protocolo": "DEM-20261222-4AVVM782",
+   "protocolo": "DEM-20261223-19P5S1FF",
    "demanda_visual": null,
    "revisao_visual": null
   }

@@ -1,0 +1,5 @@
+Prévia (previa.test.mjs): 5/5 em Galaxy na horizontal (1205x753), tablet na horizontal, tablet em pé e notebook.
+PIL-03 (testes/aviso-hoje/rodar.sh, com este ramo): banco V01 a V08, S01 a S11 e tela T01 a T15, tudo passa. Nenhum arquivo da PIL-03 mudou.
+testes/v18, testes/joana e testes/paineis, soltos: as mesmas 5 falhas no main 9c1c9fe e neste ramo (pedem laboratório próprio ou comparam com versões antigas). Nenhuma nova.
+Tela do D7 579de99 contra o servidor 7935869: "proposta fora do formato COORDENACAO/1" ao montar a assinatura. Por isso a atualização.
+Junção com o D4 7935869: conflitos em custodia/conferir.mjs, docs/acionamento/dev1-rotina.md, homologacao.html e index.html, os mesmos do main sem este ramo.

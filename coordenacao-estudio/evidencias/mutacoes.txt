@@ -1,0 +1,19 @@
+MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh, em duas rodadas (a primeira parou no limite de 118 s, antes do último caso; ele foi rodado sozinho com SO="digital deixa")
+17 de 17 como esperado: o controle passa e os 16 defeitos são reprovados
+✔ controle, sem defeito
+✔ parecer sem assinatura do D3 conta como aprovado → N-06
+✔ complemento assinado deixa o texto ilegível → N-09
+✔ ato em vigor aparece com a proposta suspensa → N-08
+✔ Suspender some da faixa → T-08
+✔ tentar de novo pede outra assinatura → T-02
+✔ coordenação desligada ainda oferece assinatura → T-10
+✔ relógio errado fecha a porta para tentar de novo → T-11
+✔ número do ato some da folha → T-02
+✔ o resumo do complemento mostra outros números → T-09
+✔ o aviso da suspensão não aparece → T-04
+✔ o texto da folha vira HTML → T-06
+✔ a porta liga sozinha → D-02
+✔ qualquer pessoa pode decidir na tela → D-03
+✔ a porta assina outro texto → D-01
+✔ a porta aceita qualquer rota → D-05
+✔ a digital deixa de ser exigida → D-03

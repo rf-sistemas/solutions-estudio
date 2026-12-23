@@ -1,0 +1,32 @@
+bash testes/coordenacao-estudio/rodar.sh (30 casos, D4 7935869)
+✔ N-01 os quatro módulos do D4 são cópias exatas do commit 7935869
+✔ N-02 texto fora do formato ou diferente dos campos soltos não é interpretado
+✔ N-03 a conversa usada na interrupção e na prévia tem os mesmos campos do retrato real
+✔ N-04 ordem concluída sem o evento da conversa não vira entrega nem aprovação; estado desconhecido não ganha botão
+✔ N-05 interromper só com publicação iniciada e ainda não interrompida
+✔ N-06 parecer sem a assinatura do D3 nunca aparece como aprovado, nem com o evento de aprovação na conversa
+✔ N-07 teto atingido e auditoria perdida pedem complemento; logo depois de assinar, não pedem outro
+✔ N-08 atos numerados: histórico na ordem, próximo ato e ato em vigor
+✔ N-09 com complemento assinado, o texto continua legível com os totais somados; sem complemento, total diferente do texto é recusado
+✔ N-10 canal do D3: segregado é espera, não erro; sem canal, a tela diz o motivo
+✔ T-01 proposta na conversa: junto da resposta da Joana, com desenvolvedor, tarefa, limites, validade e o texto assinado inteiro
+✔ T-02 autorizar: o texto da folha é o assinado; a passkey de teste confere na rota do D4; cancelar, chave errada e queda de rede não registram duas vezes
+✔ T-03 acompanhamento: janela fechada, execução, entrega, auditoria, correção e aprovação do D3, só com o que a rota informa
+✔ T-04 suspender mostra o que continua em execução; voltar exige nova assinatura
+✔ T-05 recusar; proposta nova substitui a que espera; mudança durante a leitura vira aviso, sem registrar
+✔ T-06 instrução que imita limites ou outro item, e HTML, aparecem como texto; a tela não muda os limites
+✔ T-07 sem a porta do D8, com a coordenação ausente ou fora do Renato, o Estúdio fica como está; '+ Nova' e trocar de projeto tiram o cartão
+✔ T-08 Suspender na faixa, com um toque, de qualquer ponto da conversa; tela aberta antes da suspensão não autoriza com ato velho
+✔ T-09 complemento: o teto acabou, a tela pede, o resumo mostrado é o do módulo do D4 e o trabalho volta a andar
+✔ T-10 parecer sem a assinatura do D3 não vira aprovação; coordenação desligada não oferece assinatura, mas deixa suspender
+✔ T-11 relógio do aparelho errado: a tela pede para acertar a hora e deixa tentar de novo
+✔ I-01 só há botão com a publicação iniciada; o efeito do contrato aparece; assinatura recusada, queda e repetição; a Central registra uma interrupção
+✔ I-02 a versão entrou no main enquanto a folha estava aberta: 409, nada é interrompido
+✔ I-03 GitHub sem resposta: 503, nada muda e dá para tentar de novo
+✔ D-00 a chave do autenticador é a de teste do D4, não a do Renato
+✔ D-01 ciclo inteiro pela porta: assinar com a passkey do navegador, a rota e o BANCO do D4 aceitam, o coordenador liga a tarefa; suspender; assinar de novo com o ato 3
+✔ D-02 desligada (como está no index.html): sem porta, sem cartão, sem faixa e nenhuma chamada da coordenação
+✔ D-03 outra pessoa não vê a coordenação; digital recusada e passkey não cadastrada não registram nada e dizem o motivo
+✔ D-04 a resposta se perde depois de o servidor registrar: tentar de novo não pede outra digital nem registra duas vezes; 503 e 401 não mudam nada
+✔ D-05 a porta só fala com as rotas da coordenação
+saída 0

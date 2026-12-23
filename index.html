@@ -307,7 +307,8 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="aviso-imediato/aviso-imediato.js"></script>   <!-- PIL-03 (D1 dad5045, cópia exata): aviso de ordem concluída ou impedida; sozinho não faz nada -->
 <script src="paineis/estudio-aviso.js" data-ligado="1"></script>   <!-- PIL-03 (D7): o aviso dentro da Central "Hoje". LIGADO no HML em 23/12/2026, com o SQL do D1 aplicado e o aval do Renato. data-ligado="0" desliga (tirar as duas linhas desfaz) -->
 <script src="aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120" data-conversa-limpa="1"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
-<script type="module" src="coordenacao-estudio/coordenacao.mjs"></script>   <!-- D7: coordenação pela Joana (contrato D4 @2ca9fc4); DESLIGADA até o D8 entregar window.COORDENACAO_PORTA (tirar as duas linhas desfaz) -->
+<script src="estudio-integrado/coordenacao/porta-coordenacao.js" data-ligado="0" data-pessoas="renato.couto" data-rp="rf-sistemas.github.io"></script>   <!-- D8: porta da coordenação automática (rota do Estúdio, Central e passkey). DESLIGADA: data-ligado="1" só com o servidor instalado e a ordem do Renato -->
+<script type="module" src="coordenacao-estudio/coordenacao.mjs"></script>   <!-- D7 e D8: tela da coordenação automática (contrato D4 @7935869); sem a porta ligada, não aparece nem usa a rede (tirar as três linhas desfaz) -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };

@@ -1,49 +1,33 @@
-# Integração com o D8: porta da coordenação
+# Porta da coordenação (D8)
 
-Proposta do D7 ao D8, ainda sem aceite. A tela está pronta e **desligada**: sem `window.COORDENACAO_PORTA` ela não desenha nem usa a rede.
-Contratos seguidos, no commit 2ca9fc4 do D4: `coordenacao-d4/CONTRATO-TELA.md` e `CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
+`estudio-integrado/coordenacao/porta-coordenacao.js` entrega `window.COORDENACAO_PORTA` à tela. Desligada, o objeto não existe.
 
-## O que o D8 entrega
+| Atributo da linha no `index.html` | Efeito |
+|---|---|
+| `data-ligado="1"` | liga; qualquer outro valor deixa desligada |
+| `data-pessoas="renato.couto"` | quem vê os botões de decisão. O servidor confere de novo, pelo login e pela passkey |
+| `data-rp="rf-sistemas.github.io"` | domínio em que a passkey foi cadastrada |
 
-```js
-window.COORDENACAO_PORTA = {
-  estudio(metodo, caminho, corpo),     // → { status, corpo }  rota do Estúdio, com a sessão da pessoa
-  central(metodo, rota, corpo),        // → { status, corpo }  Central; opcional: sem ela não há publicação nem interrupção
-  assinar(texto, passkey),             // → { credencial, autenticador, cliente, assinatura }
-  abrirDecisao(tarefa),                // opcional: abre a tela de assinatura do Maestro (ramo claude/d7-assinatura-passkey)
-  podeDecidir: true,                   // opcional: false esconde Autorizar, Recusar e Interromper
-};
-document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta chegar depois da tela
-```
+| Membro | O que faz |
+|---|---|
+| `estudio(metodo, caminho, corpo)` | rota do Estúdio (`estudio-joana`), com a sessão atual → `{ status, corpo }` |
+| `central(metodo, rota, corpo)` | Central (`pts-hml`) → `{ status, corpo }` |
+| `assinar(texto, passkey)` | WebAuthn com desafio SHA-256 do texto, sem alterá-lo, e verificação da pessoa obrigatória |
+| `podeDecidir` | `true` só para quem está em `data-pessoas` |
 
-## Caminhos usados
+## Rotas permitidas
 
-| Quando | Método | Caminho |
-|---|---|---|
-| Ler a proposta (a cada 20 s, só conversas com proposta em aberto) | GET | `/estudio/v1/pedidos/{protocolo}/ordens` |
-| Ler entrega e auditoria | GET | `/estudio/v1/pedidos/{protocolo}?desde={seq}` |
-| Autorizar, recusar, suspender | POST | `/estudio/v1/pedidos/{protocolo}/ordens/{autorizar\|recusar\|suspender}` |
-| Ler a publicação | GET | `/pts/v1/maestro/situacao?tarefa={tarefa}` |
-| Preparar e registrar a interrupção | POST | `/pts/v1/maestro/retirada/{apresentar\|decisoes}` |
+Qualquer outra é recusada dentro da página, antes da rede.
+
+- `GET /estudio/v1/pedidos/{protocolo}/ordens` e `?desde={seq}`
+- `POST /estudio/v1/pedidos/{protocolo}/ordens/{autorizar|complementar|recusar|suspender}`
+- `GET /pts/v1/maestro/situacao?tarefa=…` e `POST /pts/v1/maestro/retirada/{apresentar|decisoes}` (publicação e interrupção)
+- `GET /pts/v1/custodia/situacao` (qual passkey está fixada)
 
 ## Regras
 
-1. **HTTP nunca vira exceção.** 403, 409, 423 e 503 voltam em `{ status, corpo }`. Só a falta de resposta rejeita a Promise.
-2. **Não reenviar por conta própria.** Sem resposta, a tela oferece repetir e manda o mesmo corpo, com a mesma assinatura.
-3. **`assinar` não altera o texto.** Cancelamento ou tempo esgotado rejeita com `name: "NotAllowedError"`.
-4. **`passkey`** vem preenchida na interrupção (`{ rp, credencial }`) e **`null` na autorização**, porque `/ordens` não informa a credencial. Nesse caso o D8 a obtém, por exemplo de `GET /pts/v1/custodia/situacao`, como `atividade.html` já faz.
-5. **Trocar de pessoa ou projeto:** cada chamada usa a sessão atual. A tela descarta resposta de outra pessoa ou projeto.
-
-## O que falta nos contratos
-
-| Falta | De quem depende |
-|---|---|
-| `/ordens` não informa até quando a proposta pode ser assinada (24 h, só no SQL); a tela só mostra a validade depois da assinatura | D4 |
-| `/ordens` não informa a passkey | D4 ou D8 |
-| O parecer do D3 (texto ou link) não chega à tela, só o resultado e a versão | D4 e D8 |
-| Nenhum emissor leva as tarefas de D4 a D8 a `aguardando_aprovacao`; sem isso não há decisão final | D1 e Renato |
-| Não há rota da tela para parar uma ordem já em andamento; suspender só impede as próximas | D4 |
-
-## Aceite sugerido
-
-Com a porta do D8 no laboratório do D4, repetir T-01 a T-07 e I-01 a I-03 de `testes/coordenacao-estudio/`.
+1. Resposta HTTP nunca vira exceção. Só a falta de resposta, ou 20 s de espera, rejeita.
+2. A porta não repete nada sozinha. A tela oferece repetir com o mesmo corpo e a mesma assinatura.
+3. Assinatura cancelada rejeita com `NotAllowedError`.
+4. Nada é guardado no aparelho. A credencial, que é pública, fica 2 minutos na memória da página.
+5. `abrirDecisao` não é entregue: a tela de assinatura do Maestro (ramo `claude/d7-assinatura-passkey`) não está no main.

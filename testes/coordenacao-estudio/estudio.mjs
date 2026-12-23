@@ -2,17 +2,17 @@
 import { createServer } from "node:http"; import { readFileSync, existsSync, mkdirSync } from "node:fs"; import { join, extname } from "node:path";
 const RAIZ = new URL("../../", import.meta.url).pathname, PW = process.env.PLAYWRIGHT || ["/opt/node-tools/node_modules/playwright/index.mjs", "/opt/npm-tools/node_modules/playwright/index.mjs"].find(existsSync);
 const { chromium } = await import(PW), CHROME = process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), FOTOS = process.env.FOTOS || ""; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
-const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" };
-export const TELAS = { "tablet-paisagem": { viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "tablet-retrato": { viewport: { width: 800, height: 1280 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "notebook-1366": { viewport: { width: 1366, height: 768 } } };
-const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".x", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Renato Couto" } } };
-let srv, nav, base;
+export const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+export const TELAS = { "galaxy-paisagem": { viewport: { width: 1205, height: 753 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2.125 }, "tablet-paisagem": { viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "tablet-retrato": { viewport: { width: 800, height: 1280 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }, "notebook-1366": { viewport: { width: 1366, height: 768 } } };
+export const SESSAO = { access_token: "h." + Buffer.from('{"sub":"u-1"}').toString("base64") + ".x", user: { id: "u-1", email: "renato.couto@teste.invalid", user_metadata: { usuario: "renato.couto", nome: "Renato Couto" } } };
+let srv, nav, base; export const navegador = () => nav;
 export async function ligar() {
-  srv = createServer((q, r) => { const c = decodeURIComponent(new URL(q.url, "http://x").pathname), f = join(RAIZ, c); if (c.includes("..") || !existsSync(f) || c.endsWith("/")) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": T[extname(c)] || "application/octet-stream" }); r.end(readFileSync(f)); });
+  srv = createServer((q, r) => { const c = decodeURIComponent(new URL(q.url, "http://x").pathname), f = join(RAIZ, c); if (c.includes("..") || !existsSync(f) || c.endsWith("/")) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TIPOS[extname(c)] || "application/octet-stream" }); r.end(readFileSync(f)); });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); base = `http://127.0.0.1:${srv.address().port}`; nav = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
 }
 export async function desligar() { await nav?.close(); srv?.close(); }
 /** estudio(metodo, caminho, corpo) → {status, corpo} serve a conversa e a porta; null na porta = tela sem o D8 */
-export async function abrir({ estudio, pedidos, central, assinar, tela = "tablet-paisagem", porta = {} }) {
+export async function abrir({ estudio, pedidos, central, assinar, tela = "galaxy-paisagem", porta = {} }) {
   const c = await nav.newContext({ ...TELAS[tela], serviceWorkers: "block" }), rede = [];
   await c.route((u) => !u.href.startsWith(base), async (r) => {
     const q = r.request(), u = new URL(q.url()); if (!u.hostname.endsWith(".supabase.co")) return r.abort();
