@@ -1,0 +1,149 @@
+TAP version 13
+# Subtest: ordem válida: uma ida e volta grava recebida e sessao_iniciada, nesta ordem, e libera a execução
+ok 1 - ordem válida: uma ida e volta grava recebida e sessao_iniciada, nesta ordem, e libera a execução
+  ---
+  duration_ms: 245.583238
+  type: 'test'
+  ...
+# Subtest: a chave dos pedidos vem junto e o pedido cifrado seguinte (fase execucao) funciona
+ok 2 - a chave dos pedidos vem junto e o pedido cifrado seguinte (fase execucao) funciona
+  ---
+  duration_ms: 322.621387
+  type: 'test'
+  ...
+# Subtest: nada é gravado: ordem texto adulterado depois de assinada
+ok 3 - nada é gravado: ordem texto adulterado depois de assinada
+  ---
+  duration_ms: 170.774648
+  type: 'test'
+  ...
+# Subtest: nada é gravado: ordem vencida
+ok 4 - nada é gravado: ordem vencida
+  ---
+  duration_ms: 153.648425
+  type: 'test'
+  ...
+# Subtest: nada é gravado: ordem classe fora da delegação
+ok 5 - nada é gravado: ordem classe fora da delegação
+  ---
+  duration_ms: 160.587992
+  type: 'test'
+  ...
+# Subtest: nada é gravado: ordem de outro agente
+ok 6 - nada é gravado: ordem de outro agente
+  ---
+  duration_ms: 167.079549
+  type: 'test'
+  ...
+# Subtest: nada é gravado: ordem sem destino
+ok 7 - nada é gravado: ordem sem destino
+  ---
+  duration_ms: 167.733137
+  type: 'test'
+  ...
+# Subtest: nada é gravado: código do banco diferente do código assinado
+ok 8 - nada é gravado: código do banco diferente do código assinado
+  ---
+  duration_ms: 155.712115
+  type: 'test'
+  ...
+# Subtest: ordem já recebida: não regrava (o estado não volta) e não libera segunda execução
+ok 9 - ordem já recebida: não regrava (o estado não volta) e não libera segunda execução
+  ---
+  duration_ms: 152.635638
+  type: 'test'
+  ...
+# Subtest: ordem já em_execucao: não regrava (o estado não volta) e não libera segunda execução
+ok 10 - ordem já em_execucao: não regrava (o estado não volta) e não libera segunda execução
+  ---
+  duration_ms: 161.675944
+  type: 'test'
+  ...
+# Subtest: ordem vencida ao lado não atrapalha a válida; sem alvo também funciona
+ok 11 - ordem vencida ao lado não atrapalha a válida; sem alvo também funciona
+  ---
+  duration_ms: 246.692269
+  type: 'test'
+  ...
+# Subtest: duas novas sem alvo: nada é gravado; com alvo, só a do aviso
+ok 12 - duas novas sem alvo: nada é gravado; com alvo, só a do aviso
+  ---
+  duration_ms: 399.375316
+  type: 'test'
+  ...
+# Subtest: aviso com código que não existe: nada é gravado
+ok 13 - aviso com código que não existe: nada é gravado
+  ---
+  duration_ms: 172.352322
+  type: 'test'
+  ...
+# Subtest: replay: mesmo pedido não roda de novo, nem com a resposta apagada; livro perdido não duplica fase
+ok 14 - replay: mesmo pedido não roda de novo, nem com a resposta apagada; livro perdido não duplica fase
+  ---
+  duration_ms: 325.459729
+  type: 'test'
+  ...
+# Subtest: pedido vencido (31 min) ou com assinatura alterada: recusado
+ok 15 - pedido vencido (31 min) ou com assinatura alterada: recusado
+  ---
+  duration_ms: 53.500185
+  type: 'test'
+  ...
+# Subtest: em claro só passam os campos previstos (nada de texto ou código aberto)
+ok 16 - em claro só passam os campos previstos (nada de texto ou código aberto)
+  ---
+  duration_ms: 54.804974
+  type: 'test'
+  ...
+# Subtest: sessão ausente: nada é gravado
+ok 17 - sessão ausente: nada é gravado
+  ---
+  duration_ms: 51.092718
+  type: 'test'
+  ...
+# Subtest: outras ações continuam exigindo pedido cifrado
+ok 18 - outras ações continuam exigindo pedido cifrado
+  ---
+  duration_ms: 48.623868
+  type: 'test'
+  ...
+# Subtest: o ramo público não mostra o código, o texto nem a chave
+ok 19 - o ramo público não mostra o código, o texto nem a chave
+  ---
+  duration_ms: 236.074059
+  type: 'test'
+  ...
+# Subtest: desligada por padrão: identidade sem recepcao_rapida não grava nada; fluxo antigo segue
+ok 20 - desligada por padrão: identidade sem recepcao_rapida não grava nada; fluxo antigo segue
+  ---
+  duration_ms: 533.203326
+  type: 'test'
+  ...
+# Subtest: Central fora do ar ou recusando recebida: sessao_iniciada não é gravada e não libera
+ok 21 - Central fora do ar ou recusando recebida: sessao_iniciada não é gravada e não libera
+  ---
+  duration_ms: 306.251595
+  type: 'test'
+  ...
+# Subtest: Central recusa sessao_iniciada: recebida fica, execução não é liberada
+ok 22 - Central recusa sessao_iniciada: recebida fica, execução não é liberada
+  ---
+  duration_ms: 205.261082
+  type: 'test'
+  ...
+# Subtest: conferência local: resposta forjada (cifrada para a chave pública) dizendo pode_executar não libera
+ok 23 - conferência local: resposta forjada (cifrada para a chave pública) dizendo pode_executar não libera
+  ---
+  duration_ms: 88.249745
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4651.168405
+saída 0

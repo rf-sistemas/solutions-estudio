@@ -1,0 +1,18 @@
+{
+ "ok": true,
+ "primeira": {
+  "saida": 0,
+  "fases": 2,
+  "ate_recebida_ms": 239,
+  "total_ms": 699
+ },
+ "repetida": {
+  "saida": 3,
+  "fases_novas": 0
+ },
+ "nao_apto": {
+  "saida": 1,
+  "pedido_enviado": false
+ }
+}
+saída 0

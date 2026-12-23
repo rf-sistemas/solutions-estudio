@@ -13,6 +13,7 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
+import { receber } from "./receber-core.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -160,13 +161,25 @@ async function relatorio(c, api, p, log) {
   return { refs };
 }
 
+/** núcleo único de conferência e chaves públicas, sempre deste checkout do main */
+async function nucleoOrdens() {
+  const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs"));
+  const ler = (n) => { const f = path.join(AQUI, "..", "..", "custodia", n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
+  const pk = ler("renato-passkey.json");
+  return { K, ctx: { passkey: pk ? { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem } : null, arquivo: ler("chaves-ordens.json") } };
+}
+
 async function processar(p, c) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
   try {
     if (p.acao === "chave_pedido") { if (!c.chave) throw new Error("segredo do agente ausente"); resultado = { chave_pedido: chavePedido(c).toString("base64"), aviso: "guarde fora do repositório; a ponte passa a exigir pedido cifrado" }; return { resultado, erro, log: linhas }; }
     const api = cliente(c);
-    if (p.acao === "caixa") resultado = await api.chamar("GET", "/pts/v1/caixa");
+    if (p.acao === "receber") {   // PIL-04: recepção em uma ida e volta; só para identidade liberada (desligada por padrão)
+      if (c.recepcao_rapida !== true) throw new Error("recepção rápida não liberada para esta identidade: use chave_pedido, ordens e fase");
+      const { K, ctx } = await nucleoOrdens();
+      resultado = { ...await receber(api, p, { agente: c.agente, execucao: process.env.EXECUCAO_URL, conferir: (ord, ass) => K.conferirOrdem(ord, ass, ctx) }), chave_pedido: chavePedido(c).toString("base64") };
+    } else if (p.acao === "caixa") resultado = await api.chamar("GET", "/pts/v1/caixa");
     else if (p.acao === "tarefa") resultado = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa));
     else if (p.acao === "recebido") resultado = await api.chamar("POST", `/pts/v1/caixa/${Number(p.item)}/recebido`, { item: Number(p.item), em: new Date().toISOString() });
     else if (p.acao === "nota") {
@@ -178,9 +191,7 @@ async function processar(p, c) {
     else if (p.acao === "ordens") {
       // C-01: o agente não confia no banco — cada ordem é conferida com o núcleo único e as chaves do GitHub (deste checkout do main)
       resultado = await api.chamar("GET", "/pts/v1/ordens");
-      const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs"));
-      const ler = (n) => { const f = path.join(AQUI, "..", "..", "custodia", n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
-      const pk = ler("renato-passkey.json"), ctx = { passkey: pk ? { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem } : null, arquivo: ler("chaves-ordens.json") };
+      const { K, ctx } = await nucleoOrdens();
       for (const o of resultado?.d?.ordens || []) {
         const v = await K.conferirOrdem(o.ord, o.assinatura, ctx);
         o.conferida = v.ok; o.motivo = v.ok ? null : v.motivo; o.pode_executar = v.ok && (!o.ord?.para || o.ord.para === c.agente);
@@ -214,7 +225,7 @@ for (const nome of (fs.existsSync(pedidos) ? fs.readdirSync(pedidos) : []).filte
     if (!conferirPedido(p, c.assinatura_ed25519)) throw new Error("assinatura do agente não confere (M-06)");
     const em = Date.parse(p.em || "");
     if (!Number.isFinite(em) || em < Date.now() - VALIDADE_MS || em > Date.now() + FOLGA_FUTURO_MS) throw new Error("pedido vencido ou com hora inválida (vale 30 minutos)");
-    if (c.pedido_cifrado_obrigatorio && !p.cifra && p.acao !== "chave_pedido") throw new Error("este agente só pode mandar pedido cifrado");
+    if (c.pedido_cifrado_obrigatorio && !p.cifra && !["chave_pedido", "receber"].includes(p.acao)) throw new Error("este agente só pode mandar pedido cifrado");
     let aberto; try { aberto = abrirPedido(p, c); } catch { throw new Error("não consegui abrir o pedido cifrado"); }
     const r = await processar(aberto, c);
     saida = { ...base, agente: p.agente, acao: p.cifra ? "cifrada" : aberto.acao, situacao: r.erro ? "erro" : "ok", cifra: cifrar(r, c.cifra_x25519) };

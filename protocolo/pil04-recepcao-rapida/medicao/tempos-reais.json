@@ -1,0 +1,267 @@
+{
+ "unidade": "segundos",
+ "ordens": [
+  {
+   "ordem": "ORD-20261223-SBT1XA84",
+   "emitida": "2026-12-23T02:35:58Z",
+   "recebida": "2026-12-23T02:40:12.579Z",
+   "total": 255,
+   "inicio_sessao": 24,
+   "ciclo_chave": 49,
+   "intervalo_1": 3,
+   "ciclo_ordens": 62,
+   "intervalo_2": 59,
+   "fase_ate_gravar": 58,
+   "detalhe": [
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 23,
+     "ponte_ate_processar": 22,
+     "processar_ate_resposta": 0
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 14,
+     "ponte_ate_processar": 41,
+     "processar_ate_resposta": 3
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 12,
+     "ponte_ate_processar": 42,
+     "processar_ate_resposta": 3
+    }
+   ]
+  },
+  {
+   "ordem": "ORD-20261223-Y24Z30CX",
+   "emitida": "2026-12-23T03:22:22Z",
+   "recebida": "2026-12-23T03:25:12.975Z",
+   "total": 171,
+   "inicio_sessao": 21,
+   "ciclo_chave": 35,
+   "intervalo_1": 9,
+   "ciclo_ordens": 41,
+   "intervalo_2": 24,
+   "fase_ate_gravar": 41,
+   "detalhe": [
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 12,
+     "ponte_ate_processar": 19,
+     "processar_ate_resposta": -1
+    },
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 12,
+     "ponte_ate_processar": 21,
+     "processar_ate_resposta": 3
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 13,
+     "ponte_ate_processar": 24,
+     "processar_ate_resposta": 3
+    }
+   ]
+  },
+  {
+   "ordem": "ORD-20261223-X8R32KZ7",
+   "emitida": "2026-12-23T13:18:14Z",
+   "recebida": "2026-12-23T13:21:41.393Z",
+   "total": 207,
+   "inicio_sessao": 30,
+   "ciclo_chave": 37,
+   "intervalo_1": 4,
+   "ciclo_ordens": 47,
+   "intervalo_2": 31,
+   "fase_ate_gravar": 58,
+   "detalhe": [
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 13,
+     "ponte_ate_processar": 19,
+     "processar_ate_resposta": 0
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 23,
+     "ponte_ate_processar": 18,
+     "processar_ate_resposta": 2
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 13,
+     "ponte_ate_processar": 41,
+     "processar_ate_resposta": 13
+    }
+   ]
+  },
+  {
+   "ordem": "ORD-20261223-V39AYBAJ",
+   "emitida": "2026-12-23T14:05:50Z",
+   "recebida": "2026-12-23T14:09:19.785Z",
+   "total": 210,
+   "inicio_sessao": 21,
+   "ciclo_chave": 37,
+   "intervalo_1": 8,
+   "ciclo_ordens": 60,
+   "intervalo_2": 25,
+   "fase_ate_gravar": 59,
+   "detalhe": [
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 13,
+     "ponte_ate_processar": 19,
+     "processar_ate_resposta": 0
+    },
+    {
+     "push_ate_sinal": 3,
+     "sinal_ate_ponte": 31,
+     "ponte_ate_processar": 24,
+     "processar_ate_resposta": 2
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 14,
+     "ponte_ate_processar": 41,
+     "processar_ate_resposta": 12
+    }
+   ]
+  },
+  {
+   "ordem": "ORD-20261223-GMC1VRVS",
+   "emitida": "2026-12-23T14:46:52Z",
+   "recebida": "2026-12-23T14:50:14.673Z",
+   "total": 203,
+   "inicio_sessao": 25,
+   "ciclo_chave": 36,
+   "intervalo_1": 9,
+   "ciclo_ordens": 51,
+   "intervalo_2": 37,
+   "fase_ate_gravar": 45,
+   "detalhe": [
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 14,
+     "ponte_ate_processar": 18,
+     "processar_ate_resposta": 0
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 27,
+     "ponte_ate_processar": 18,
+     "processar_ate_resposta": 2
+    },
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 19,
+     "ponte_ate_processar": 22,
+     "processar_ate_resposta": 13
+    }
+   ]
+  },
+  {
+   "ordem": "ORD-20261223-3E788BXB",
+   "emitida": "2026-12-23T15:15:16Z",
+   "recebida": "2026-12-23T15:18:41.497Z",
+   "total": 205,
+   "inicio_sessao": 20,
+   "ciclo_chave": 37,
+   "intervalo_1": 7,
+   "ciclo_ordens": 38,
+   "intervalo_2": 28,
+   "fase_ate_gravar": 75,
+   "detalhe": [
+    {
+     "push_ate_sinal": 4,
+     "sinal_ate_ponte": 16,
+     "ponte_ate_processar": 18,
+     "processar_ate_resposta": -1
+    },
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 14,
+     "ponte_ate_processar": 18,
+     "processar_ate_resposta": 1
+    },
+    {
+     "push_ate_sinal": 5,
+     "sinal_ate_ponte": 28,
+     "ponte_ate_processar": 42,
+     "processar_ate_resposta": 14
+    }
+   ]
+  }
+ ],
+ "resumo": {
+  "total": {
+   "n": 6,
+   "min": 171,
+   "mediana": 206,
+   "max": 255
+  },
+  "inicio_sessao": {
+   "n": 6,
+   "min": 20,
+   "mediana": 22.5,
+   "max": 30
+  },
+  "ciclo_chave": {
+   "n": 6,
+   "min": 35,
+   "mediana": 37,
+   "max": 49
+  },
+  "intervalo_1": {
+   "n": 6,
+   "min": 3,
+   "mediana": 7.5,
+   "max": 9
+  },
+  "ciclo_ordens": {
+   "n": 6,
+   "min": 38,
+   "mediana": 49,
+   "max": 62
+  },
+  "intervalo_2": {
+   "n": 6,
+   "min": 24,
+   "mediana": 29.5,
+   "max": 59
+  },
+  "fase_ate_gravar": {
+   "n": 6,
+   "min": 41,
+   "mediana": 58,
+   "max": 75
+  }
+ },
+ "por_ciclo": {
+  "push_ate_sinal": {
+   "n": 18,
+   "min": 3,
+   "mediana": 4,
+   "max": 5
+  },
+  "sinal_ate_ponte": {
+   "n": 18,
+   "min": 12,
+   "mediana": 14,
+   "max": 31
+  },
+  "ponte_ate_processar": {
+   "n": 18,
+   "min": 18,
+   "mediana": 21.5,
+   "max": 42
+  },
+  "processar_ate_resposta": {
+   "n": 18,
+   "min": -1,
+   "mediana": 2,
+   "max": 14
+  }
+ }
+}

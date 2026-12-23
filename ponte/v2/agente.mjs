@@ -57,7 +57,7 @@ if (cmd === "conferir") {
   const cab = { v: 2, id, agente, em: new Date().toISOString() };
   const arqChave = path.join(pasta(agente), "pedido.key");
   let pedido = { ...cab, ...corpo };
-  if (fs.existsSync(arqChave) && corpo.acao !== "chave_pedido") {
+  if (fs.existsSync(arqChave) && !["chave_pedido", "receber"].includes(corpo.acao)) {
     const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", Buffer.from(fs.readFileSync(arqChave, "utf8").trim(), "base64"), iv);
     c.setAAD(Buffer.from(canon(cab)));
     const dados = Buffer.concat([c.update(JSON.stringify(corpo)), c.final()]);
@@ -76,4 +76,24 @@ if (cmd === "conferir") {
   const k = decifrar(r.cifra, fs.readFileSync(path.join(pasta(agente), "cifra.pem"), "utf8"))?.resultado?.chave_pedido;
   if (!k) { console.error("a resposta não traz a chave"); process.exit(1); }
   fs.writeFileSync(path.join(pasta(agente), "pedido.key"), k + "\n", { mode: 0o600 }); console.log("chave dos pedidos guardada (fora do repositório)");
+} else if (cmd === "receber") {
+  // PIL-04: node agente.mjs receber <pasta do ramo ponte-agentes> <agente> [código do aviso]  → cria o pedido único de recepção
+  const { alvoDe } = await import("./receber-core.mjs");
+  if (a3 && !/^ORD-\d{8}-[0-9A-Z]{8}$/.test(a3)) { console.error("código de ordem inválido"); process.exit(1); }
+  const id = `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-receber`;
+  const p = assinarPedido({ v: 2, id, agente, em: new Date().toISOString(), acao: "receber", sessao_agente: process.env.CLAUDE_CODE_SESSION_ID, ...(a3 ? { alvo: alvoDe(id, a3) } : {}) }, fs.readFileSync(path.join(pasta(agente), "assinatura.pem"), "utf8"));
+  const destino = path.join(a1, "ponte", "pedidos", id + ".json");
+  fs.writeFileSync(destino, JSON.stringify(p, null, 1) + "\n"); console.log(destino);
+} else if (cmd === "abrir-recepcao") {
+  // PIL-04: node agente.mjs abrir-recepcao <resposta> <agente>  → guarda a chave, confere a ordem DE NOVO aqui e diz se pode executar (saída 0) ou não (3)
+  const { conferirLocal } = await import("./receber-core.mjs"), K = await import("../../custodia/ordens-core.mjs");
+  const raiz = path.join(path.dirname(new URL(import.meta.url).pathname), "..", ".."), json = (n) => JSON.parse(fs.readFileSync(path.join(raiz, n), "utf8"));
+  const r = JSON.parse(fs.readFileSync(a1, "utf8"));
+  const c = r.cifra ? decifrar(r.cifra, fs.readFileSync(path.join(pasta(agente), "cifra.pem"), "utf8")) : null, res = c?.resultado;
+  if (res?.chave_pedido) fs.writeFileSync(path.join(pasta(agente), "pedido.key"), res.chave_pedido + "\n", { mode: 0o600 });
+  const pk = json("custodia/renato-passkey.json"), ctx = { passkey: { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem }, arquivo: json("custodia/chaves-ordens.json") };
+  const l = res ? await conferirLocal(res, (o, s) => K.conferirOrdem(o, s, ctx), json(`ponte/v2/chaves/${agente}.json`).agente) : { executar: false, motivo: r.motivo || c?.erro || "resposta sem resultado" };
+  console.log(JSON.stringify({ pedido: r.pedido, execucao: r.execucao, em: r.em, situacao: r.situacao, registro: res?.registro, ...l,
+    outras: (res?.d?.ordens || []).filter((o) => o.codigo !== l.codigo).map((o) => ({ codigo: o.codigo, estado: o.estado, motivo: o.motivo })) }, null, 1));
+  process.exit(l.executar ? 0 : 3);
 } else console.log("uso: pedir <pasta> <agente> '<json>' [id] | ler <resposta.json> <agente>");

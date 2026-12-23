@@ -1,0 +1,21 @@
+controle sem mutação: saída 0, 23 testes passam
+PEGA   1 ponte não confere a assinatura → 4 teste(s): nada é gravado: ordem texto adulterado depois de assinada
+PEGA   2 código do banco não comparado ao assinado → 1 teste(s): nada é gravado: código do banco diferente do código assinado
+PEGA   3 destino não conferido na ponte → 2 teste(s): nada é gravado: ordem de outro agente
+PEGA   4 regrava ordem já recebida → 3 teste(s): ordem já recebida: não regrava (o estado não volta) e não libera segunda execução
+PEGA   5 várias novas: pega a primeira → 1 teste(s): duas novas sem alvo: nada é gravado; com alvo, só a do aviso
+PEGA   6 alvo ignorado → 2 teste(s): duas novas sem alvo: nada é gravado; com alvo, só a do aviso
+PEGA   7 segue mesmo se recebida for recusada → 1 teste(s): Central fora do ar ou recusando recebida: sessao_iniciada não é gravada e não libera
+PEGA   8 aceita campo extra em claro → 1 teste(s): em claro só passam os campos previstos (nada de texto ou código aberto)
+PEGA   9 sessão não exigida → 1 teste(s): sessão ausente: nada é gravado
+PEGA  10 conferência local retirada → 1 teste(s): conferência local: resposta forjada (cifrada para a chave pública) dizendo pode_executar n
+PEGA  11 destino não conferido localmente → 1 teste(s): conferência local: resposta forjada (cifrada para a chave pública) dizendo pode_executar n
+PEGA  12 libera sem sessao_iniciada → 1 teste(s): Central recusa sessao_iniciada: recebida fica, execução não é liberada
+PEGA  13 ligada para todas as identidades → 1 teste(s): desligada por padrão: identidade sem recepcao_rapida não grava nada; fluxo antigo segue
+PEGA  14 pedido em claro liberado para tudo → 1 teste(s): outras ações continuam exigindo pedido cifrado
+PEGA  15 livro de pedidos ignorado → 1 teste(s): replay: mesmo pedido não roda de novo, nem com a resposta apagada; livro perdido não dupli
+PEGA  16 validade do pedido ignorada → 1 teste(s): pedido vencido (31 min) ou com assinatura alterada: recusado
+PEGA  17 assinatura do pedido ignorada → 1 teste(s): pedido vencido (31 min) ou com assinatura alterada: recusado
+PEGA  18 código da ordem aberto no pedido → 13 teste(s): ordem válida: uma ida e volta grava recebida e sessao_iniciada, nesta ordem, e libera a ex
+mutações pegas: 18/18
+saída 0

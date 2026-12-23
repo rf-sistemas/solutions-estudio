@@ -1,0 +1,28 @@
+{
+ "unidade": "segundos, emissão → recebida",
+ "atual_medido": {
+  "min": 171,
+  "mediana": 206,
+  "max": 255
+ },
+ "etapa_A_receber": {
+  "min": 60,
+  "mediana": 62.5,
+  "max": 76
+ },
+ "etapa_B_sem_o_sinal": {
+  "min": 45,
+  "mediana": 48.5,
+  "max": 56
+ },
+ "canal_direto_https": {
+  "min": 23,
+  "mediana": 25.5,
+  "max": 33
+ },
+ "so_o_inicio_da_sessao_medido": {
+  "min": 20,
+  "mediana": 22.5,
+  "max": 30
+ }
+}

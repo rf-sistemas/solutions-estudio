@@ -1,0 +1,17 @@
+# PROPOSTA NÃO TESTADA NO GITHUB (etapa B). Aplicar só depois de medir a etapa A e com autorização do Renato.
+# O workflow continua sendo o do main, com código do main e o ambiente "ponte" restrito ao main; o pedido continua assinado.
+--- a/.github/workflows/ponte-agentes.yml
++++ b/.github/workflows/ponte-agentes.yml
+@@ on:
+   workflow_run:
+     workflows: ["Ponte dos agentes · sinal"]
+     types: [completed]
++  repository_dispatch:
++    types: [ponte-pedido]      # sem payload útil: só avisa; os pedidos continuam no ramo ponte-agentes
+   schedule:
+@@ jobs.ponte
+-    if: github.event_name == 'schedule' || github.event.workflow_run.head_branch == 'ponte-agentes'
++    if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || github.event.workflow_run.head_branch == 'ponte-agentes'
+# Na sessão, depois do push com "[skip ci]" no commit (para o "sinal" não gerar uma segunda execução na fila):
+#   gh api -X POST repos/rf-sistemas/solutions-estudio/dispatches -f event_type=ponte-pedido
+# Se o disparo for recusado, a agenda de 15 min processa o pedido; o receber.sh precisa então de um novo push sem "[skip ci]".
