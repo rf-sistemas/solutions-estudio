@@ -2,6 +2,13 @@
 // Lê a chave pública do Renato fixada no GitHub e confere, uma a uma, as decisões tomadas desde a fixação:
 // toda decisão precisa da assinatura da passkey dele sobre {decisao, resultado, motivo, em}. Sem assinatura ou com
 // assinatura inválida = decisão NÃO custodiada (possível forja por quem administra o banco).
+// D1-CUSTODIA/2 (22/12/2026 · RT-4 e C-9 dos pareceres D3 da reauditoria e3c7449 e da coordenação 2ca9fc4):
+//  · fechamento automático da Central (devolvida_auditoria por orquestrador) só é aceito SEM nenhum rastro: sem passkey, sem data,
+//    sem motivo assinado, sem impressão da chave e SEM evento assinado na cadeia de hash que cite aquela decisão ('cadeia' na listagem).
+//    Decisão do Renato disfarçada de fechamento (custódia apagada e rótulo trocado no banco) é acusada pela cadeia;
+//  · cruzamento inverso: evento assinado da cadeia cuja decisão sumiu do banco = decisão apagada;
+//  · C-9: cada autorização COORDENA/1 é conferida com a chave do Renato, e ordem coordenada sem autorização válida é acusada.
+//  Listagem antiga (sem 'cadeia') nunca aceita fechamento automático: não há como provar que não houve decisão humana.
 // Uso:  PTS_TOKEN=<token da auditoria> node conferir.mjs [--chave arquivo|url] [--decisoes arquivo.json] [--desde ISO]
 import fs from "node:fs"; import crypto from "node:crypto";
 const arg = (n) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : null; };
@@ -53,15 +60,50 @@ export function conferirCadeia(versoes, raiz) {
   return { integra: erros.length === 0, erros, atual: anterior };
 }
 
-export function conferirTodas(chave, decisoes, desde) {
-  const linhas = []; let ruins = 0;
+const AUTOMATICA = (d) => d.decisao === "devolvida_auditoria" && d.por === "orquestrador";
+const rastro = (d) => [d.passkey && "passkey", d.em && "data assinada", d.motivo_assinado && "motivo assinado", d.impressao && "impressão da chave"].filter(Boolean);
+const cadeiaTxt = (c) => c.map((e) => `${e.resultado ?? "?"} por ${e.por ?? "?"}${e.seq != null ? " (evento " + e.seq + ")" : ""}`).join("; ");
+export const RE_COORDENA = /^COORDENA\/1 autorizar (PRP-\d{8}-[0-9A-F]{8}) /;
+
+/** @param extras {eventos_decisao?, autorizacoes?, ordens_coordenadas?} — o resto da listagem D1-CUSTODIA/2 (opcional: sem ela, só as decisões) */
+export function conferirTodas(chave, decisoes, desde, extras = {}) {
+  const linhas = []; let ruins = 0, automaticas = 0, apagadas = 0;
+  const depois = (t) => !(desde && t && new Date(t) < new Date(desde));
   for (const d of decisoes) {
     if (desde && new Date(d.decidido_em) < new Date(desde)) { linhas.push({ id: d.id, situacao: "anterior à custódia" }); continue; }
+    if (AUTOMATICA(d)) {
+      const r = rastro(d), semCadeia = !Array.isArray(d.cadeia);
+      if (!r.length && !semCadeia && d.cadeia.length === 0) {
+        automaticas++; linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: "fechamento automático da Central (não é decisão do Renato)" }); continue;
+      }
+      ruins++;
+      linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: "NÃO CUSTODIADA — rotulada como fechamento automático, mas " +
+        (semCadeia ? "a listagem não traz a cadeia (não dá para provar que não houve decisão humana)"
+          : [r.length ? "tem " + r.join(", ") : null, d.cadeia.length ? "a cadeia registra decisão assinada: " + cadeiaTxt(d.cadeia) : null].filter(Boolean).join("; ")) });
+      continue;
+    }
     const m = conferir(chave, corpoDecisao({ decisao: d.id, resultado: d.decisao, motivo: d.motivo_assinado ?? "", em: d.em }), d.passkey);
     if (m) ruins++;
-    linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: m ? "NÃO CUSTODIADA — " + m : "assinada pela passkey ✓" });
+    const c = Array.isArray(d.cadeia) && d.cadeia.length && m ? " (a cadeia registra: " + cadeiaTxt(d.cadeia) + ")" : "";
+    linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: m ? "NÃO CUSTODIADA — " + m + c : "assinada pela passkey ✓" });
   }
-  return { integra: ruins === 0, nao_custodiadas: ruins, linhas };
+  // cruzamento inverso: a cadeia guarda a decisão assinada, o banco não tem mais a linha
+  const ids = new Set(decisoes.map((d) => String(d.id)));
+  const faltam = new Map();
+  for (const e of extras.eventos_decisao ?? []) if (depois(e.em) && !ids.has(String(e.decisao))) faltam.set(String(e.decisao), [...(faltam.get(String(e.decisao)) ?? []), e]);
+  for (const [id, ev] of faltam) { ruins++; apagadas++; linhas.push({ id: Number(id), tarefa: ev[0].tarefa, situacao: "DECISÃO APAGADA DO BANCO — a cadeia registra: " + cadeiaTxt(ev) }); }
+  // C-9: autorizações COORDENA/1 e as ordens que dependem delas
+  const validas = new Set(); let aut = 0, autRuins = 0;
+  for (const a of extras.autorizacoes ?? []) {
+    if (!depois(a.em)) continue; aut++;
+    const cab = RE_COORDENA.exec(a.corpo ?? ""), m = !cab ? "corpo fora do formato COORDENA/1" : cab[1] !== a.proposta ? "o corpo é de outra proposta (" + cab[1] + ")" : conferir(chave, a.corpo, a.assinatura);
+    if (m) { ruins++; autRuins++; linhas.push({ id: a.proposta, situacao: "AUTORIZAÇÃO COORDENA/1 NÃO CUSTODIADA — " + m }); }
+    else { validas.add(a.proposta); linhas.push({ id: a.proposta, situacao: "autorização COORDENA/1 assinada pela passkey ✓" }); }
+  }
+  let ordensRuins = 0;
+  for (const o of extras.ordens_coordenadas ?? []) if (depois(o.em) && !validas.has(o.proposta)) {
+    ruins++; ordensRuins++; linhas.push({ id: o.ordem, situacao: "ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta " + o.proposta + " (autorização ausente, apagada ou inválida)" }); }
+  return { integra: ruins === 0, nao_custodiadas: ruins, automaticas, apagadas, autorizacoes: { conferidas: aut, invalidas: autRuins, ordens_sem_autorizacao: ordensRuins }, linhas };
 }
 
 if (import.meta.url === "file://" + process.argv[1]) {
@@ -82,9 +124,12 @@ if (import.meta.url === "file://" + process.argv[1]) {
   const dados = arg("decisoes") ? await ler(arg("decisoes"))
     : await (await fetch(PTS + "/pts/v1/custodia/decisoes" + (arg("desde") ? "?desde=" + encodeURIComponent(arg("desde")) : ""), { headers: { Authorization: "Bearer " + process.env.PTS_TOKEN } })).json();
   if (!Array.isArray(dados.decisoes)) { console.error("resposta sem decisões:", JSON.stringify(dados).slice(0, 300)); process.exit(2); }
-  const r = conferirTodas(chave, dados.decisoes, arg("desde") || chave.desde);
+  const r = conferirTodas(chave, dados.decisoes, arg("desde") || chave.desde, dados);
+  if (dados.conferencia !== "D1-CUSTODIA/2") console.log("⚠ listagem sem a cadeia nem as autorizações COORDENA/1 (servidor anterior à D1-CUSTODIA/2): fechamento automático não é aceito");
   console.log(`chave fixada no GitHub: ${impressao} (desde ${chave.desde})${dados.impressao_fixada && dados.impressao_fixada !== impressao ? " ⚠ o servidor usa OUTRA chave: " + dados.impressao_fixada : ""}`);
   for (const l of r.linhas) console.log(`#${l.id} ${l.tarefa ?? ""} ${l.decisao ?? ""} ${l.por ?? ""} — ${l.situacao}`);
+  if (r.automaticas) console.log(`${r.automaticas} fechamento(s) automático(s) da Central, sem nenhum rastro de decisão humana: não são decisões do Renato`);
+  if (r.autorizacoes.conferidas) console.log(`autorizações COORDENA/1 conferidas: ${r.autorizacoes.conferidas} (inválidas: ${r.autorizacoes.invalidas}; ordens sem autorização: ${r.autorizacoes.ordens_sem_autorizacao})`);
   const ok = r.integra && cadeiaOk;
   console.log(ok ? "CUSTÓDIA ÍNTEGRA" : `CUSTÓDIA VIOLADA: ${r.nao_custodiadas} decisão(ões) sem assinatura válida${cadeiaOk ? "" : "; cadeia de chaves inválida"}`);
   process.exit(ok ? 0 : 1);
