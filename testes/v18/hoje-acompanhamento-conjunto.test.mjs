@@ -32,7 +32,7 @@ const vistaAcomp = (p) => p.evaluate(() => AcompanhamentoNoEstudio.abrir());
 test("K-01 os dois ligam juntos, sem erro, sem nome repetido e sem pedir nada fora do aparelho", async () => {
   const p = await abrir();
   const r = await p.evaluate(() => ({ hoje: EstudioDia.VERSAO, acomp: AcompanhamentoNoEstudio.versao, ids: [...document.querySelectorAll("[id]")].map((e) => e.id) }));
-  assert.equal(r.hoje, "2.3.0"); assert.equal(r.acomp, "4");   // D7 (v18): a ponte do D6 6dff85a é a versão 4 (sessões manuais e resumo)
+  assert.equal(r.hoje, "2.5.0"); assert.equal(r.acomp, "4");   // D7 (v18): a ponte do D6 6dff85a é a versão 4 (sessões manuais e resumo)
   const rep = r.ids.filter((x, i) => r.ids.indexOf(x) !== i); assert.deepEqual(rep, [], "ids repetidos");
   assert.equal(await p.locator("#menuGestao [data-v=acompanhamento], [data-v=acompanhamento]").count() >= 1, true);
   assert.deepEqual(p.erros, []); assert.deepEqual(p.fora, []);

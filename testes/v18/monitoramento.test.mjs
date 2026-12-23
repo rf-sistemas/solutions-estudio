@@ -39,9 +39,9 @@ test("V18-02 R-2 do D5: o comentário da v17 cita a Central Hoje 2.3.0 (34d179d)
   assert.doesNotMatch(c, /2\.1\.0|a1a6271/);
 });
 
-test("V18-03 Central Hoje 2.4.0 (2.3.0 + recebimento pela Joana integral, D1) preservada (30 s) e iniciada pelo Estúdio", () => {
+test("V18-03 Central Hoje 2.5.0 (2.4.0 + seções de outros componentes, PIL-03) preservada (30 s) e iniciada pelo Estúdio", () => {
   const js = readFileSync(join(RAIZ, "paineis/estudio-dia.js"), "utf8");
-  assert.match(js, /VERSAO = "2\.4\.0"/); assert.match(js, /INTERVALO_MS = 30000/); assert.match(html(), /EstudioDia\.iniciar\(\)/);
+  assert.match(js, /VERSAO = "2\.5\.0"/); assert.match(js, /INTERVALO_MS = 30000/); assert.match(html(), /EstudioDia\.iniciar\(\)/);
 });
 
 for (const [nome, ap] of Object.entries(APARELHOS)) {
