@@ -3,6 +3,7 @@
 // DESLIGADA enquanto window.COORDENACAO_PORTA não existir: a comunicação e a passkey são do D8 (ver CONTRATO-D8.md). Este arquivo não usa rede.
 // Só acrescenta um cartão por proposta, junto da resposta da Joana, e uma linha acima da conversa. Não altera nada que já existe.
 import { autorizar, complementar, montarComplemento } from "./contrato-d4/cliente/coordenacao-cliente.mjs";
+import { montarInterrupcao } from "./contrato-d4/cliente/interrupcao-cliente.mjs";
 import { montarRetirada } from "./contrato-d4/cliente/retirada-cliente.mjs";
 import { invisivel } from "./contrato-d4/nucleo/conferencia.mjs";
 import { atosDe, proximoAto, pedeComplemento, assinarAte, dev, estadoDe, viva, origem, lerTexto, passosDe, proximo, aprovadoNaAuditoria, emExecucao, publicacaoDe, quemPublica } from "./nucleo.mjs";
@@ -17,16 +18,16 @@ const quando = (t) => { const d = new Date(t), h = d.toLocaleTimeString("pt-BR",
 const reais = (n) => "R$ " + Number(n).toFixed(2).replace(".", ","), curto = (c) => String(c ?? "").slice(0, 7);
 
 let de = null, lendo = null, denovo = false;
-const conversas = new Map();   // protocolo → { propostas, eventos: Map(seq → evento), seq, central: Map(tarefa → situação), falha, lida (última leitura inteira), fora (quando a rota disse que não há coordenação) }
+const conversas = new Map();   // protocolo → { propostas, eventos: Map(seq → evento), seq, central: Map(tarefa → situação), falha, lida (última leitura inteira), fora (quando a rota disse que não há coordenação), vez (quantas decisões suas o servidor já confirmou) }
 
 // ---------- leitura ----------
 const naTela = () => [...new Set([...document.querySelectorAll("#fio > .m[data-protocolo], #fio > .m[data-joana-id]")].map((x) => x.dataset.protocolo || x.dataset.joanaId.split("#")[0]))].filter((x) => RE_PROT.test(x)).slice(-MAX_CONVERSAS);
 async function ler(prot) {
-  const meu = de, c = conversas.get(prot) ?? { propostas: [], eventos: new Map(), seq: 0, central: new Map() }, base = "/estudio/v1/pedidos/" + prot;
-  let falha = null;
+  const meu = de, c = conversas.get(prot) ?? { propostas: [], eventos: new Map(), seq: 0, central: new Map(), vez: 0 }, base = "/estudio/v1/pedidos/" + prot;
+  let falha = null; const vez = c.vez;
   try {
     const r = await porta().estudio("GET", base + "/ordens");
-    c.fora = 0; if (r.status === 200) { c.propostas = r.corpo.propostas ?? []; c.canal = r.corpo.canal_d3 ?? null; c.ligado = r.corpo.ligado !== false; }
+    c.fora = 0; if (c.vez !== vez) falha = "leitura anterior à sua decisão"; else if (r.status === 200) { c.propostas = r.corpo.propostas ?? []; c.canal = r.corpo.canal_d3 ?? null; c.ligado = r.corpo.ligado !== false; }
     else if ([503, 404, 403].includes(r.status) && !c.propostas.length) c.fora = Date.now();   // instalação sem a coordenação, ou conversa de outra pessoa: nada a mostrar. Quem já apareceu fica, com o Suspender e o aviso
     else falha = "leitura " + r.status;
     if (c.propostas.some((p) => p.itens?.some((i) => i.ordens?.length))) {
@@ -58,7 +59,7 @@ const passo = (icone, titulo, texto, extra = "") => `<li class="${icone}"><span 
 const bt = (acao, rotulo, cls, extra = "") => `<button type="button" class="bt ${cls}" data-co="${acao}"${extra}>${rotulo}</button>`;
 function itemHtml(p, i, t, c) {
   const passos = passosDe(i, [...c.eventos.values()], c.canal), prox = proximo(p, i, passos), pub = c.central.get(i.tarefa) ? publicacaoDe(c.central.get(i.tarefa)) : null, linhas = [];
-  for (const x of passos) linhas.push(passo(x.icone, `${esc(x.nome)} · ${esc(x.quem)}`, `${esc(x.texto)}, ${quando(x.em)}`, (x.commit && x.resultado === "entrega" ? `<small>Versão ${esc(curto(x.commit))}</small>` : "") + (x.detalhe ? `<small>${esc(x.detalhe)}</small>` : "") + (x.parecer ? `<a class="co-link" href="${esc(x.parecer)}" target="_blank" rel="noopener noreferrer">Ler o parecer</a>` : "")));
+  for (const x of passos) linhas.push(passo(x.icone, `${esc(x.nome)} · ${esc(x.quem)}`, `${esc(x.texto)}, ${quando(x.em)}`, (x.commit && x.resultado === "entrega" ? `<small>Versão ${esc(curto(x.commit))}</small>` : "") + (x.detalhe ? `<small>${esc(x.detalhe)}</small>` : "") + (x.parecer ? `<a class="co-link" href="${esc(x.parecer)}" target="_blank" rel="noopener noreferrer">Ler o parecer</a>` : "") + (x.interrompivel && podeDecidir() ? bt("parar", "Interromper ordem em andamento", "l p", ` data-ordem="${esc(x.codigo)}"`) : "")));
   if (prox) linhas.push(passo(prox.icone, esc(prox.texto), "", (prox.detalhe ? `<small>${esc(prox.detalhe)}</small>` : "") + (prox.janela ? `<a class="bt l" href="atividade.html">Abrir a tela da janela</a>` : "")));
   if (aprovadoNaAuditoria(passos)) {
     if (!pub) linhas.push(passo("espera", "Falta a sua decisão", "", "<small>Aprovação e publicação são na tela de assinatura do Maestro.</small>"));
@@ -138,9 +139,15 @@ function limparTela() { document.querySelectorAll("#fio > .co-cartao, #coFaixa")
 let ocupada = false;
 function folha() { let d = $("coFolha"); if (d) return d; d = document.createElement("dialog"); d.id = "coFolha"; d.setAttribute("aria-labelledby", "coTitulo"); document.body.append(d);
   d.addEventListener("cancel", (e) => { if (ocupada) e.preventDefault(); }); d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]") && !ocupada) d.close(); }); return d; }
-/** desenha a folha. fazer(texto, enviar, campos) monta e envia; enviar guarda o pedido para repetir sem assinar de novo.
+/** o servidor confirmou a decisão: a tela muda na hora, sem esperar a próxima leitura, que pode falhar (T-4 do D3). tipo = ato numerado, quando houver */
+function confirmado(p, muda, tipo, motivo = null) {
+  const c = conversas.get(p.protocolo), x = c?.propostas.find((y) => y.proposta === p.proposta); if (!x) return; const nova = muda.estado !== x.estado; c.vez++; Object.assign(x, muda);
+  if (tipo && nova && Number.isInteger(x.ato)) { x.atos = [...(x.atos ?? []), { ato: x.ato, tipo, em: new Date().toISOString(), motivo }]; x.ato++; }
+  if (dono() === de) desenhar();
+}
+/** desenha a folha. feita(resposta, texto) = o que muda na tela assim que o servidor confirma; fazer(texto, enviar, campos) monta e envia; enviar guarda o pedido para repetir sem assinar de novo.
  *  lado = coluna da direita na tela deitada; campos = HTML de campos próprios; mudou(form) roda a cada mudança neles; fim(resposta) = o que mostrar depois de registrar */
-function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, botao, cls = "", fazer, fim }) {
+function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, botao, cls = "", fazer, feita, fim }) {
   const d = folha(), [min, max] = motivo ?? []; let pendente = null, vez = 0;
   d.className = lado ? "larga" : "";
   d.innerHTML = `<form novalidate><div class="co-rolo"><h2 id="coTitulo">${titulo}</h2>${corpo}</div>
@@ -155,7 +162,7 @@ function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, bota
     falha.textContent = ""; trava(true); let feito = null;
     try {
       const r = pendente ? await enviar(pendente.metodo, pendente.caminho, pendente.corpo, pendente.via) : await fazer(texto, enviar, f), erro = String(r.corpo?.erro ?? ""); pendente = null; ok.textContent = botao;
-      if ([200, 201].includes(r.status)) { feito = r; if (r.corpo?.aviso && r.corpo?.tipo) g(() => aviso("Registrado, com um aviso: " + r.corpo.aviso, 9000)); }
+      if ([200, 201].includes(r.status)) { feito = r; feita?.(r.corpo ?? {}, texto); if (r.corpo?.aviso && r.corpo?.tipo) g(() => aviso("Registrado, com um aviso: " + r.corpo.aviso, 9000)); }
       else if (r.status === 409 && /relógio|hora do aparelho/.test(erro)) falha.textContent = "A hora do aparelho está errada. Acerte a hora e assine de novo. Nada foi registrado.";
       else if (r.status === 409) { falha.textContent = `Mudou desde que você abriu: ${erro || "leia de novo"}. Nada foi registrado agora.`; ok.hidden = true; }
       else falha.textContent = `${{ 401: "Entre de novo no Estúdio.", 423: "A coordenação está desligada.", 403: "A Central não aceitou." }[r.status] ?? "Não foi registrado."} Nada mudou. ${erro ? "Motivo: " + erro + "." : ""}`;
@@ -172,7 +179,8 @@ function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, bota
 const ACOES = {
   autorizar: (p, t = lerTexto(p)) => abrirFolha({ titulo: "Autorizar a proposta", botao: "Assinar com passkey", corpo: `<p>Você assina exatamente este texto.</p><pre tabindex="0">${esc(p.texto)}</pre>`,
     lado: `<h3>Ato nº ${esc(p.ato)}</h3><dl><div><dt>Ordens</dt><dd>${t ? "até " + t.ordens : "veja o texto"}</dd></div><div><dt>Custo dos acionamentos</dt><dd>${t ? "até " + reais(t.custo) : "veja o texto"}</dd></div><div><dt>Validade</dt><dd>${t ? t.horas + " h depois da assinatura" : "veja o texto"}</dd></div></dl><p>A janela de trabalho é outra assinatura.</p>`,
-    fazer: (_, enviar) => autorizar(p, { assinar: (t) => porta().assinar(t, null), chamar: enviar }) }),
+    fazer: (_, enviar) => autorizar(p, { assinar: (t) => porta().assinar(t, null), chamar: enviar }),
+    feita: (r) => r.autorizada_ate && confirmado(p, { estado: "autorizada", autorizada_ate: r.autorizada_ate, motivo: null, aviso: null }, "autorizar") }),
   complementar: (p) => {
     const ler = (f) => ({ ordens: Number(f.ordens.value), custo_brl: Number(f.custo.value.replace(",", ".") || NaN), horas: Number(f.horas.value) }); let visto = "";
     abrirFolha({ titulo: "Complementar a autorização", botao: "Assinar com passkey",
@@ -182,10 +190,24 @@ const ACOES = {
       fazer: (_, enviar, f) => complementar(p, ler(f), { chamar: enviar, assinar: (t, resumo) => { if (resumo !== visto) throw new Error("os números mudaram; confira de novo"); return porta().assinar(t, null); } }) });
   },
   recusar: (p) => abrirFolha({ titulo: "Recusar a proposta", botao: "Recusar", cls: "r", motivo: [3, 500], corpo: "<p>Nenhuma ordem sai. A Joana pode fazer outra proposta. Não pede assinatura.</p>",
-    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/recusar`, { proposta: p.proposta, motivo }) }),
-  suspender: (p) => abrirFolha({ titulo: "Suspender a proposta", botao: "Suspender agora", cls: "r", motivo: [3, 500], corpo: `${lerTexto(p) ? `<p><b>${esc(lerTexto(p).resumo)}</b></p>` : ""}<p>${proximoAto(p) ? `Fica registrado como ato nº ${proximoAto(p)}. ` : ""}Nenhuma ordem nova sai, e as assinaturas anteriores deixam de valer. O que já saiu continua até receber ordem de parar. Não pede assinatura; para voltar, você assina de novo.</p>`,
-    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/suspender`, { proposta: p.proposta, motivo }), fim: (r) => ({ titulo: "Proposta suspensa", texto: r.aviso ?? "Nenhuma ordem nova sai." }) }),
+    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/recusar`, { proposta: p.proposta, motivo }), feita: (_, motivo) => confirmado(p, { estado: "recusada", motivo }) }),
+  suspender: (p) => abrirFolha({ titulo: "Suspender as próximas ordens", botao: "Suspender agora", cls: "r", motivo: [3, 500], corpo: `${lerTexto(p) ? `<p><b>${esc(lerTexto(p).resumo)}</b></p>` : ""}<p>${proximoAto(p) ? `Fica registrado como ato nº ${proximoAto(p)}. ` : ""}Nenhuma ordem nova sai, e as assinaturas anteriores deixam de valer. Não pede assinatura; para voltar, você assina de novo.</p>${emExecucao(p).length ? `<p class="co-nota">A ordem que já está com ${[...new Set(emExecucao(p).map((x) => esc(x.quem)))].join(" e ")} continua. Para pará-la, use “Interromper ordem em andamento”, no cartão.</p>` : ""}`,
+    fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/suspender`, { proposta: p.proposta, motivo }), feita: (r, motivo) => confirmado(p, { estado: "suspensa", motivo, aviso: r.aviso?.replace(/^Nenhuma ordem nova[^.]*\.\s*/, "") || null }, "suspender", motivo), fim: (r) => ({ titulo: "Proposta suspensa", texto: r.aviso ?? "Nenhuma ordem nova sai." }) }),
 };
+/** para UMA ordem que já saiu: a ordem "cancelar" da Central (D1), assinada. Suspender é o contrário: para as próximas e deixa esta seguir */
+function parar(p, codigo) {
+  const i = p.itens?.find((x) => x.ordens?.some((o) => o.codigo === codigo)), o = i?.ordens.find((x) => x.codigo === codigo), prp = structuredClone(p); if (!o) return;
+  const [s] = passosDe({ ...i, ordens: [o] }), quem = esc(dev(o.para)); if (!s.interrompivel) return atualizar(); let visto = "";
+  abrirFolha({ titulo: "Interromper ordem em andamento", botao: "Assinar com passkey", cls: "r", motivo: [3, 500],
+    corpo: `<p>Para só esta ordem. O que o ${quem} já enviou não é apagado. ${s.auditoria ? "Outra auditoria pede complemento ou nova autorização." : "Ela não volta sozinha: para refazer, peça outra proposta à Joana."}</p><p><b>O que você assina</b></p><pre id="coTexto" aria-live="polite"></pre>
+      ${p.estado === "autorizada" ? `<p class="co-nota">As outras ordens desta proposta continuam saindo. Para impedir as próximas, use Suspender.</p>` : ""}`,
+    lado: `<h3>${quem} · ${esc(s.nome)}</h3><dl><div><dt>Situação</dt><dd>${esc(s.texto)}, ${quando(s.em)}</dd></div></dl>`,
+    mudou: (f) => { let t; try { visto = t = montarInterrupcao({ proposta: prp, ordem: codigo, motivo: f.querySelector("textarea").value }).texto; } catch (e) { visto = ""; t = f.querySelector("textarea").value.trim().length < 3 ? "Escreva o motivo para ver o texto inteiro." : e.message; } f.querySelector("#coTexto").textContent = t; return true; },
+    fazer: async (motivo, enviar) => { const m = montarInterrupcao({ proposta: prp, ordem: codigo, motivo }); if (m.texto !== visto) throw new Error("o texto mudou; confira de novo"); const assinatura = await porta().assinar(m.corpo, null); return enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/interromper`, { proposta: m.proposta, ordem: m.ordem, assinatura }); },
+    feita: (r, motivo) => { const x = conversas.get(p.protocolo)?.propostas.find((y) => y.proposta === p.proposta); if (!x) return; const em = new Date().toISOString(), aberto = (x.em_aberto ?? []).filter((y) => y.codigo !== codigo);   // já estava interrompida: quem e por quê vêm na próxima leitura
+      confirmado(p, { em_aberto: aberto, aviso: aberto.length ? x.aviso : null, itens: x.itens.map((y) => ({ ...y, ordens: y.ordens?.map((z) => (z.codigo === codigo ? { ...z, estado: "cancelada", pode_interromper: false, atualizada_em: em, interrompida: r.ja_existia ? null : { por: "renato.couto", em, motivo } } : z)) })) }); },
+    fim: (r) => ({ titulo: "Ordem interrompida", texto: r.aviso ?? "Nenhuma entrega desta ordem é aceita a partir de agora." }) });
+}
 async function interromper(p, tarefa, botao) {
   const visto = publicacaoDe(conversas.get(p.protocolo)?.central.get(tarefa))?.interromper; if (!visto) return atualizar();
   botao.disabled = true; let r; try { r = await porta().central("POST", "/pts/v1/maestro/retirada/apresentar", { tarefa, tipo: "interromper" }); } catch { r = { status: 0 }; }
@@ -201,7 +223,7 @@ async function interromper(p, tarefa, botao) {
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest?.("#fio > .co-cartao [data-co]"); if (!b || !ligada()) return;
   const d = b.closest(".co-cartao"), p = conversas.get(d.dataset.protocolo)?.propostas.find((x) => x.proposta === d.dataset.proposta); if (!p) return;
-  if (b.dataset.co === "interromper") interromper(p, b.dataset.tarefa, b); else if (b.dataset.co === "decidir") porta().abrirDecisao(b.dataset.tarefa); else ACOES[b.dataset.co]?.(p);
+  if (b.dataset.co === "interromper") interromper(p, b.dataset.tarefa, b); else if (b.dataset.co === "parar") parar(p, b.dataset.ordem); else if (b.dataset.co === "decidir") porta().abrirDecisao(b.dataset.tarefa); else ACOES[b.dataset.co]?.(p);
 });
 
 // ---------- quando reler ----------

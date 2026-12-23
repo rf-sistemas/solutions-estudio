@@ -1,4 +1,4 @@
-// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @7935869 em termos de tela. Puro: sem rede, sem DOM.
+// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @f797683 em termos de tela. Puro: sem rede, sem DOM.
 export const dev = (id) => (id === "dev1-claude" ? "D1" : /^desenvolvedor-\d$/.test(id ?? "") ? "D" + id.slice(-1) : String(id ?? "?"));
 
 export const ESTADOS = {
@@ -57,15 +57,18 @@ const ANDANDO = ["acionada", "recebida", "em_execucao"];
 const FALA = { pendente: "Ordem emitida, ainda não enviada", acionada: "Ordem enviada", recebida: "Ordem recebida", em_execucao: "Em execução", impedida: "Parou e precisa de decisão", cancelada: "Ordem cancelada", recusada: "Ordem recusada" };
 const nomeDe = (f) => { const m = /^(auditoria|correcao)-(\d+)$/.exec(f ?? ""); return m ? (m[1] === "auditoria" ? "Auditoria" : "Correção") + (m[1] === "auditoria" && m[2] === "1" ? "" : " " + m[2]) : f === "revisao" ? "Revisão" : f === "execucao" ? "Execução" : "Ordem"; };
 
+const quemParou = (x) => (x === "renato.couto" ? "Renato" : /joana/i.test(x) ? "Joana" : String(x));
+
 /** Passos de um item, na ordem em que aconteceram. A versão entregue sai dos eventos da conversa (GET /pedidos/{prot}); o resultado da
  *  auditoria sai só de ordem.parecer, já conferido no servidor. Sem isso, ordem concluída NÃO vira entrega nem aprovação.
  *  canal = canal_d3 da rota: "segregado" quer dizer que a auditoria espera a rotina do D3. */
 export function passosDe(item, eventos = [], canal = null) {
   const ps = (item.ordens ?? []).map((o) => {
-    const ev = eventos.filter((e) => e.ordem === o.codigo), aud = o.tipo === "auditar", p = { nome: nomeDe(o.finalidade), quem: dev(o.para), codigo: o.codigo, em: o.atualizada_em, auditoria: aud };
+    const ev = eventos.filter((e) => e.ordem === o.codigo), aud = o.tipo === "auditar", p = { nome: nomeDe(o.finalidade), quem: dev(o.para), codigo: o.codigo, em: o.atualizada_em, auditoria: aud, interrompivel: o.pode_interromper === true };
     if (aud && canal?.canal === "segregado" && ["pendente", "acionada"].includes(o.estado)) return { ...p, icone: "espera", texto: "Com o D3, espera a rotina dele", andando: true };
     if (o.estado !== "concluida") {
       const imp = o.estado === "impedida" && ev.filter((e) => e.tipo === "impedimento").pop();
+      if (o.estado === "cancelada") return { ...p, icone: "parado", texto: "Interrompida" + (o.interrompida?.por ? " por " + quemParou(o.interrompida.por) : ""), em: o.interrompida?.em ?? p.em, detalhe: o.interrompida?.motivo, interrompida: true };
       return { ...p, icone: ANDANDO.includes(o.estado) ? "agora" : o.estado === "pendente" ? "espera" : "alerta", texto: FALA[o.estado] ?? String(o.estado), detalhe: imp?.texto, andando: ANDANDO.includes(o.estado) };
     }
     if (aud) {
@@ -83,6 +86,7 @@ export function passosDe(item, eventos = [], canal = null) {
 export function proximo(p, item, passos) {
   const u = passos.at(-1);
   if (p.estado === "proposta" || !["autorizada", "suspensa", "autorizacao_vencida"].includes(p.estado) || u?.andando || u?.resultado === "aprovado") return null;
+  if (u?.interrompida && !u.auditoria) return { icone: "parado", texto: "Não volta sozinha: peça outra proposta à Joana" };
   if (p.estado === "suspensa") return { icone: "parado", texto: "Parado: a proposta está suspensa" };
   if (p.estado === "autorizacao_vencida") return { icone: "parado", texto: "Parado: a autorização venceu" };
   if (recemComplementada(p) && (/complemento/i.test(item.esperando ?? "") || item.auditoria_a_repetir?.length)) return { icone: "espera", texto: "Complemento assinado. Espera a próxima rodada" };

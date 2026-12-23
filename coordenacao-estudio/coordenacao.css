@@ -10,7 +10,7 @@
 .co-passos li:not(:last-child)::before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--borda)}.co-passos b{font-weight:600}.co-passos span{color:var(--cinza)}
 .co-passos .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#eef1f7;color:#66748f}.co-passos .ic svg{width:14px;height:14px;stroke-width:2.6}
 .co-passos .feito .ic{background:var(--verde);color:#fff}.co-passos .agora .ic{background:#e4edff;color:var(--azul2)}.co-passos .alerta .ic{background:var(--ambarf);color:var(--ambar)}.co-passos .parado .ic{background:var(--vermf);color:var(--verm)}
-.co-passos .bt{margin-top:8px;min-height:44px;text-decoration:none}
+.co-passos .bt[data-co=parar]{display:flex;width:max-content;max-width:100%}.co-passos .bt{margin-top:8px;min-height:44px;text-decoration:none}
 .co-cartao dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:12px;padding-top:12px;border-top:1px solid var(--borda)}.co-cartao dt,#coFolha dt{font-size:13.5px;color:var(--cinza)}.co-cartao dd,#coFolha dd{font-weight:600}
 .co-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--azul2)}.co-atos{list-style:none;display:grid;gap:8px;padding-bottom:6px}
 .co-nota{color:#5e3a00;background:var(--ambarf);border-radius:10px;padding:9px 12px;margin-top:12px!important}
