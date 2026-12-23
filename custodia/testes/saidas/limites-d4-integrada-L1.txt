@@ -1,0 +1,7 @@
+casos aprovados: 4; reprovados: 2
+✔ LM-01 suspensa, sem mexer no banco: nem o coordenador nem a porta direta emitem
+✔ LM-02 LIMITE: o administrador do banco apaga a ÚLTIMA suspensão e contorna os gatilhos: a ordem sai e a custódia não vê; só o aviso na conversa fica
+✔ LM-03 a mesma fraude com qualquer ato assinado depois da suspensão: falta um número, nada sai e a custódia acusa
+✔ LM-06 a porta direta, sem registro falso, não passa do que está assinado: texto de fora, segunda ordem e ordem de outra demanda são recusados
+✖ LM-04 LIMITE: com a chave de serviço, autorização falsa reativa a proposta suspensa na porta direta; o coordenador recusa e a custódia acusa
+✖ LM-05 LIMITE (RJ-11): complemento falso com a chave de serviço libera o acionamento na porta direta; o coordenador recusa e a custódia acusa

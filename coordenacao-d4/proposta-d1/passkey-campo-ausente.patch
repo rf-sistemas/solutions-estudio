@@ -1,0 +1,22 @@
+--- a/custodia/sql/d1_passkey_banco.sql
++++ b/custodia/sql/d1_passkey_banco.sql
+@@ -92,6 +92,8 @@
+ language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+ declare k jsonb := pts_hml.d1_chave_renato(); cli bytea; cd jsonb; aut bytea; rs numeric[]; desafio text; begin
+   if p_corpo is null or a is null or jsonb_typeof(a) <> 'object' then return 'sem assinatura da passkey'; end if;
++  -- campo ausente vira NULL, e comparação com NULL não recusa: sem os quatro campos em texto não há assinatura
++  if exists (select 1 from unnest(array['credencial','autenticador','cliente','assinatura']) c where jsonb_typeof(a->c) is distinct from 'string') then return 'assinatura incompleta'; end if;
+   if a->>'credencial' is distinct from k->>'credencial' then return 'assinatura de outra chave'; end if;
+   begin
+     cli := pts_hml.d1_b64u(a->>'cliente'); cd := convert_from(cli, 'UTF8')::jsonb;
+@@ -104,8 +106,8 @@
+     if get_byte(aut, 32) & 5 <> 5 then return 'sem presença/verificação do usuário'; end if;
+     rs := pts_hml.d1_der_rs(pts_hml.d1_b64u(a->>'assinatura'));
+     if rs is null then return 'assinatura inválida'; end if;
+-    if not pts_hml.d1_p256_confere(pts_hml.d1_p256_num(extensions.digest(aut || extensions.digest(cli, 'sha256'), 'sha256')), rs[1], rs[2],
+-                                   (k->>'qx')::numeric, (k->>'qy')::numeric) then return 'assinatura inválida'; end if;
++    if (pts_hml.d1_p256_confere(pts_hml.d1_p256_num(extensions.digest(aut || extensions.digest(cli, 'sha256'), 'sha256')), rs[1], rs[2],
++                                   (k->>'qx')::numeric, (k->>'qy')::numeric)) is not true then return 'assinatura inválida'; end if;
+     return null;
+   exception when others then return 'ilegível: ' || left(sqlerrm, 100);
+   end; end $$;

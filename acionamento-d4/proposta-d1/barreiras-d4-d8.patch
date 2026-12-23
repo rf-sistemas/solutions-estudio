@@ -1,0 +1,85 @@
+diff --git a/custodia/ordens-core.mjs b/custodia/ordens-core.mjs
+index adc736b..677da72 100644
+--- a/custodia/ordens-core.mjs
++++ b/custodia/ordens-core.mjs
+@@ -25,7 +25,7 @@ export const CLASSES_SO_RENATO = ["hml_alteracao", "credencial", "janela"];
+ // o escopo (tarefas) e a validade (1 a 24 h, qualquer horário):
+ //   "JANELA/2 dev1-claude=2 | teto24 dev1-claude=12 | escopo TSK-20261217-G1EB1T,TSK-20261217-NZ1PNT | obs livre"
+ // A quantidade na janela NÃO é o teto diário: o teto das 24 h é contado à parte, sem zerar ao reabrir (o banco confere os dois).
+-export const JANELA_AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
++export const JANELA_AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"];
+ export const JANELA2 = { horas_min: 1, horas_max: 24, quantidade_max: 12, teto24_max: 24, escopo_max: 10 };
+ const PARES = (s, max) => {
+   const out = {};
+diff --git a/supabase/functions/mcp-estudio-v21/avisos.ts b/supabase/functions/mcp-estudio-v21/avisos.ts
+index 819efc2..3fc3348 100644
+--- a/supabase/functions/mcp-estudio-v21/avisos.ts
++++ b/supabase/functions/mcp-estudio-v21/avisos.ts
+@@ -4,7 +4,7 @@
+ // deno-lint-ignore-file no-explicit-any
+ type Reg = (nome: string, desc: string, schema: Record<string, any>, fn: (a: any) => Promise<unknown>, escrita?: boolean) => void;
+ const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/, RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/, RE_TIPO = /^[a-z_]{1,40}$/, RE_ETAPA = /^[a-z0-9-]{1,40}$/;
+-const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"], ACOES = ["pedir_decisao", "levar_ao_renato", "resolver_impedimento"];
++const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"], ACOES = ["pedir_decisao", "levar_ao_renato", "resolver_impedimento"];
+ const RESUMOS = new Set(["ordem pendente há mais de 30 min com o canal do agente desligado", 'ordem acionada sem "recebida" do agente',
+   "recado parado na caixa de um agente manual", "ordem impedida: ver a ordem na central_atividade", "política de acionamento de um agente mudou",
+   "o disparador precisa de decisão humana", "alerta da Central"]);
+diff --git a/supabase/functions/mcp-estudio-v21/index.ts b/supabase/functions/mcp-estudio-v21/index.ts
+index ab3d53f..cb7a4bd 100644
+--- a/supabase/functions/mcp-estudio-v21/index.ts
++++ b/supabase/functions/mcp-estudio-v21/index.ts
+@@ -375,7 +375,7 @@ function montar(uid: string, clientId: string | null) {
+     { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), texto: z.string().min(3).max(4000), para: z.string().optional().describe("executor ou revisor da tarefa (ex.: dev1-claude, ia-propria)") },
+     async ({ tarefa, texto, para }) => {
+       const nota: any = await pts("nota", { tarefa, texto, para });
+-      if (!para || !["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].includes(para)) return nota;
++      if (!para || !["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"].includes(para)) return nota;
+       try {
+         const o = await emitirAssinada({ classe: "hml_baixo_risco", para, tipo: "informar", tarefa, texto: "[nota convertida] " + texto }, 24);
+         return { ...nota, ordem: { codigo: o.codigo, acionamento: o.acionamento, aviso: "nota convertida em ordem ASSINADA pela Joana (informar)" } };
+@@ -383,8 +383,8 @@ function montar(uid: string, clientId: string | null) {
+         return { ...nota, ordem: null, aviso: "a nota ficou só na caixa e NÃO desperta o agente: " + String((e as Error).message) };
+       }
+     }, true);
+-  reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM ASSINADA pela Joana para um desenvolvedor (dev1-claude, desenvolvedor-2, desenvolvedor-3), dentro da delegação autorizada pelo Renato. Precisa de uma tarefa PTS (TSK-…). Ao D3 só auditar, informar ou parar.", {
+-    para: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).describe("Agente destino"),
++  reg("ordem_emitir", "Central do Estúdio: emite uma ORDEM ASSINADA pela Joana para um desenvolvedor (dev1-claude, desenvolvedor-2 a desenvolvedor-8), dentro da delegação autorizada pelo Renato. Precisa de uma tarefa PTS (TSK-…). Ao D3 só auditar, informar ou parar.", {
++    para: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"]).describe("Agente destino"),
+     tipo: z.enum(["executar", "revisar", "auditar", "informar", "parar"]),
+     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).describe("Tarefa PTS da ordem"),
+     texto: z.string().min(3).max(4000).describe("A ordem, objetiva (o que fazer, critério de pronto, limites)"),
+@@ -393,7 +393,7 @@ function montar(uid: string, clientId: string | null) {
+     ordens_abertas_conhecidas: z.array(z.string().regex(/^ORD-\d{8}-[0-9A-Z]{8}$/)).max(20).optional().describe("Só para emitir apesar de ordem aberta do mesmo agente e tarefa: os códigos EXATOS das ordens abertas (a recusa por duplicata informa quais)."),
+   }, async (a) => emitirAssinada({ classe: "hml_baixo_risco", para: a.para, tipo: a.tipo, tarefa: a.tarefa, texto: a.texto }, a.validade_horas || 24, a.repositorio, a.ordens_abertas_conhecidas), true);
+   reg("central_janela", "Central do Estúdio (só leitura): ANTES de emitir uma ordem, mostra a janela de acionamento (vigência, fim, minutos restantes, se aceita ordem nova, escopo) e, por agente, saldos da janela e das 24 h, intervalo, ordens abertas e custo estimado. Com tarefa, diz se uma ordem emitida agora seria acionada (pode_emitir_agora), o motivo (elegibilidade_motivo) e quando volta a poder (proximo_elegivel_em). Não abre, não fecha e não altera nada.", {
+-    agente: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"]).optional().describe("só este agente"),
++    agente: z.enum(["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"]).optional().describe("só este agente"),
+     tarefa: z.string().regex(/^TSK-\d{8}-[0-9A-Z]{6}$/).optional().describe("tarefa da ordem que você pensa emitir: confere escopo e duplicata"),
+     finalidade: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/).optional().describe("finalidade da ordem que você pensa emitir (a do \"[finalidade: nome]\" no início do texto; sem marca, o tipo): a duplicata é por agente + tarefa + finalidade"),
+   }, async (a) => {
+diff --git a/supabase/functions/mcp-estudio-v21/protecao-dados.ts b/supabase/functions/mcp-estudio-v21/protecao-dados.ts
+index 4f2b983..4eb3125 100644
+--- a/supabase/functions/mcp-estudio-v21/protecao-dados.ts
++++ b/supabase/functions/mcp-estudio-v21/protecao-dados.ts
+@@ -20,7 +20,7 @@
+ // deno-lint-ignore-file no-explicit-any no-control-regex
+ 
+ export const VERSAO_PROTECAO = "M-1/1 (D3, 20/12/2026)";
+-export const AGENTES_CONHECIDOS: readonly string[] = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
++export const AGENTES_CONHECIDOS: readonly string[] = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"];
+ /** valores de `motivo` que o banco devolve em pts_hml._central_saldo e no `avaliar` (escopo) */
+ export const MOTIVOS_SALDO: readonly string[] = ["bloqueado", "teto_24h", "orcamento", "sem_janela", "janela", "escopo", "politica"];
+ /** motivos de encerramento de janela (janela_fechar): código → texto fixo exibido */
+diff --git a/supabase/functions/mcp-estudio-v21/protecao-passo.ts b/supabase/functions/mcp-estudio-v21/protecao-passo.ts
+index 8d283a7..8ef14ce 100644
+--- a/supabase/functions/mcp-estudio-v21/protecao-passo.ts
++++ b/supabase/functions/mcp-estudio-v21/protecao-passo.ts
+@@ -18,7 +18,7 @@ export const ERRO_FIXO = "central_proximo_passo: não foi possível calcular o p
+ const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{8}$/, RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/, RE_SHA40 = /^[0-9a-f]{40}$/;
+ const RE_RAMO = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
+ const RE_FIN = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+-export const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
++export const AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3", "desenvolvedor-4", "desenvolvedor-5", "desenvolvedor-6", "desenvolvedor-7", "desenvolvedor-8"];
+ export const ESTADOS = ["pendente", "acionada", "recebida", "em_execucao", "impedida", "concluida", "cancelada", "recusada"];
+ export const CATEGORIAS = ["pendente_valida", "em_andamento", "duplicada", "impedida", "sem_validade_legado", "vencida", "superada", "encerrada", "controle", "desconhecida"];
+ export const ACOES = ["emitir", "aguardar", "retomar", "resolver_impedimento", "pedir_decisao", "conferir", "levar_ao_renato"];

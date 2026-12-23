@@ -1,0 +1,47 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+
+1. Com o Registro de hoje, ninguém é acionado
+   D4 a D8 estão propostos e bloqueados no Registro do D7. O despachante roda, não emite ordem e não chama ninguém.
+   · ordens emitidas: 0
+   · acionamentos: 0
+
+2. Laboratório: cinco demandas na fila
+   Aqui D4 a D8 são simulados como ativos. A janela da Central foi aberta com uma passkey de teste. O horário individual do D6 ainda não começou.
+   · 5 demandas, nenhuma ordem
+
+3. Um clique distribui e aciona
+   Cada demanda vai ao desenvolvedor com a especialidade, a permissão e o horário certos. A ordem é assinada antes de entrar na Central.
+   · D4 acionado (ORD-20261222-3WNHEQ8Z), canal respondeu 200
+   · D5 acionado (ORD-20261222-FDC4UW9F), canal respondeu 200
+   · D8 acionado (ORD-20261222-22JFB6RP), canal respondeu 200
+   · D7 acionado (ORD-20261222-2V1QWNKD), canal respondeu 200
+   · D6 espera o próprio horário
+
+4. Cada sessão recebe a sua ordem, uma só vez
+   A sessão confere a assinatura e toma a ordem. Uma segunda sessão do D8 tentou pegar a mesma ordem e foi recusada.
+   · segunda sessão do D8: 409, a ordem já está em execução por outra sessão: encerre sem agir
+
+5. O andamento aparece na Central
+   Cada sinal de vida leva o progresso e o ponto de retomada, e renova o prazo da sessão.
+   · prazo sem sinal: 30 minutos
+
+6. D4, D5 e D7 concluem; a sessão do D8 cai
+   A conclusão só vale se vier da sessão que tem a ordem. O D8 parou de dar sinal na etapa 1.
+   · 3 ordens concluídas
+
+7. 31 minutos depois, a Central recupera o D8 e aciona o D6
+   A mesma ordem do D8 volta à fila, sem gerar outra. O horário do D6 começou, então ele também é acionado. O tempo foi simulado.
+   · D8 acionado (ORD-20261222-22JFB6RP)
+   · D6 acionado (ORD-20261222-MHDHSVV6)
+
+8. A sessão antiga do D8 volta e é recusada
+   A nova sessão continua do ponto salvo. A antiga tentou concluir e já não tem direito sobre a ordem.
+   · nova sessão: continua da etapa 1
+   · sessão antiga: 409, esta sessão não detém mais a execução: pare sem entregar
+
+9. Tudo concluído, uma execução válida por ordem
+   Rodar de novo não emite nem aciona nada. As três entregas de código esperam a auditoria do D3, que segue bloqueado na Central.
+   · 5 demandas, 5 ordens, 5 conclusões
+   · 6 acionamentos (um a mais, da recuperação do D8)
+
+DEMONSTRAÇÃO CONCLUÍDA

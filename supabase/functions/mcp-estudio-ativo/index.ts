@@ -1,0 +1,261 @@
+// CÓPIA DE SEGURANÇA do mcp-estudio ATIVO (painel: versão 3, ezbr_sha256 b84939d8…3bf; código "mcp-estudio v2", commit e6e30e4). Usada no rollback da OD 011.
+// mcp-estudio v2 (SOL · OD 001 + OD 005 — ferramentas PTS de homologação, 12/12/2026) — servidor MCP do Solutions Estúdio para a JOANA (ChatGPT).
+// Mesmo modelo do mcp-mr: login OAuth do Supabase (consentimento em /oauth-consent.html do Estúdio),
+// só entra quem estiver ativo em mcp_acessos · 60 chamadas por hora · toda chamada vai para mcp_log.
+// Ferramentas pequenas (nunca SQL livre). Nenhuma ferramenta mexe em sistema de cliente, no Motor, em chave ou em publicação.
+// Escrita direta só em registro: demandas, comentários de demanda e achados de auditoria.
+// Regra nova = PROPOSTA (mcp_propostas), que só vale depois de o Renato aprovar.
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { McpServer } from "npm:@modelcontextprotocol/sdk@1.25.3/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.25.3/server/webStandardStreamableHttp.js";
+import { z } from "npm:zod@3.25.76";
+
+const VERSAO = "mcp-estudio v2";
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const FN = URL_SB.replace(/\/$/, "") + "/functions/v1/mcp-estudio";
+const LIMITE_HORA = 60;
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, accept, mcp-session-id, mcp-protocol-version",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Expose-Headers": "WWW-Authenticate, mcp-session-id",
+};
+const admin = createClient(URL_SB, SERVICE, { auth: { persistSession: false } });
+
+const json = (o: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json", ...extra } });
+const semAuth = (msg: string) => json({ error: "unauthorized", error_description: msg }, 401, {
+  "WWW-Authenticate": `Bearer resource_metadata="${FN}/.well-known/oauth-protected-resource"`,
+});
+const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const txt = (o: unknown) => ({ content: [{ type: "text" as const, text: typeof o === "string" ? o : JSON.stringify(o, null, 1) }] });
+const ok = <T>(r: { data: T; error: any }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+const PRIORIDADES = ["baixa", "media", "alta", "critica"] as const;
+const TIPOS_DEMANDA = ["sistema", "infraestrutura", "seguranca", "ia", "dados", "outro"] as const;
+const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "aprovada", "em_desenvolvimento", "em_teste", "concluida", "cancelada"] as const;
+const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
+
+function montar(uid: string, clientId: string | null) {
+  const server = new McpServer({ name: "Solutions Estúdio", version: "2.0.0" });
+  const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
+    server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
+      const t0 = Date.now();
+      try {
+        const r = await fn(args || {});
+        await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: true, ms: Date.now() - t0 });
+        return txt(r);
+      } catch (e) {
+        const m = (e as Error).message || String(e);
+        await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: false, erro: m, ms: Date.now() - t0 });
+        return { ...txt("Erro: " + m), isError: true };
+      }
+    });
+  };
+  const projArg = { projeto: z.string().optional().describe("Sigla/id do projeto (ex.: mr, sol, nafs, rfl). Vazio = todos.") };
+
+  // ---------------- LEITURA ----------------
+  reg("visao_geral", "Painel do Solutions Estúdio: projetos atendidos, pedidos do Motor em andamento, demandas por situação, achados de auditoria abertos por severidade, custo de IA do mês e propostas esperando o Renato. Comece por aqui.", {}, async () => {
+    const mes = hoje().slice(0, 7) + "-01";
+    const [p, ped, d, a, c, pr] = await Promise.all([
+      admin.from("projetos").select("id,sigla,nome,codigo,versao,ativo").order("ordem"),
+      admin.from("pedidos").select("id,projeto,titulo,etapa,status,versao,criado_em").not("status", "in", "(publicado,cancelado)").order("id", { ascending: false }).limit(20),
+      admin.from("demandas").select("status"),
+      admin.from("auditorias").select("severidade,status"),
+      admin.rpc("estudio_custo", { p_ini: mes, p_fim: hoje() }),
+      admin.from("mcp_propostas").select("id").eq("status", "pendente"),
+    ]);
+    const conta = (L: any[], k: string) => L.reduce((o: any, x: any) => (o[x[k]] = (o[x[k]] || 0) + 1, o), {});
+    return {
+      servidor: VERSAO, hoje: hoje(),
+      projetos: ok(p as any),
+      pedidos_do_motor_em_andamento: ok(ped as any),
+      demandas_por_situacao: conta(ok(d as any) || [], "status"),
+      achados_abertos_por_severidade: conta((ok(a as any) || []).filter((x: any) => x.status === "aberto" || x.status === "em_correcao"), "severidade"),
+      custo_ia_do_mes: ok(c as any),
+      propostas_esperando_o_renato: (ok(pr as any) || []).length,
+      legenda_etapas_do_motor: "1 pedido · 2 análise · 3 desenvolvimento · 4 aguardando aprovação do Renato · 5 publicado",
+    };
+  });
+  reg("arquitetura", "Documentos de referência do Estúdio: arquitetura atual, ordens de desenvolvimento e decisões. Sem 'chave' lista os documentos; com 'chave' traz o texto inteiro.",
+    { chave: z.string().optional().describe("Ex.: arquitetura-atual, ordem-001") }, async ({ chave }) => {
+      if (!chave) return ok(await admin.from("documentos").select("chave,titulo,versao,atualizado_em").order("chave") as any);
+      const r = ok(await admin.from("documentos").select("*").eq("chave", chave).maybeSingle() as any);
+      if (!r) throw new Error("documento não encontrado — chame arquitetura sem chave para ver a lista");
+      return r;
+    });
+  reg("projetos", "Sistemas que o Estúdio desenvolve, com código, versão atual registrada, repositório, site e as regras do cliente que o Motor segue.", {}, async () =>
+    ok(await admin.from("projetos").select("id,sigla,nome,codigo,versao,repo,arquivo,site,regras,ativo").order("ordem") as any));
+  reg("regras_vigentes", "Regras em vigor: as do ecossistema (valem para todos os sistemas da Solutions) e as de cada cliente (que o Motor segue).", projArg, async ({ projeto }) => {
+    let q = admin.from("regras").select("id,escopo,projeto,titulo,texto,origem,criado_em").eq("status", "vigente").order("id");
+    const eco = ok(await q as any) || [];
+    const pj = ok(await admin.from("projetos").select("id,nome,regras") as any) || [];
+    return {
+      ecossistema: eco.filter((r: any) => r.escopo === "ecossistema"),
+      por_projeto: eco.filter((r: any) => r.escopo === "projeto" && (!projeto || r.projeto === projeto)),
+      regras_do_cliente_no_motor: pj.filter((p: any) => !projeto || p.id === projeto).map((p: any) => ({ projeto: p.id, nome: p.nome, regras: p.regras })),
+    };
+  });
+  reg("demandas", "Lista as demandas do ecossistema (o que precisa ser feito), com situação, prioridade e origem.",
+    { ...projArg, status: z.enum(STATUS_DEMANDA).optional(), abertas: z.boolean().optional().describe("true = só as que não estão concluídas nem canceladas") },
+    async ({ projeto, status, abertas }) => {
+      let q = admin.from("demandas").select("*").order("id", { ascending: false }).limit(200);
+      if (projeto) q = q.eq("projeto", projeto);
+      if (status) q = q.eq("status", status);
+      if (abertas) q = q.not("status", "in", "(concluida,cancelada)");
+      return ok(await q as any);
+    });
+  reg("demanda_detalhe", "Uma demanda com todo o histórico de acompanhamento (comentários e mudanças) e o pedido do Motor ligado a ela, se houver.",
+    { id: z.number().int().positive() }, async ({ id }) => {
+      const d: any = ok(await admin.from("demandas").select("*").eq("id", id).maybeSingle() as any);
+      if (!d) throw new Error("demanda não encontrada");
+      const ev = ok(await admin.from("demanda_eventos").select("quando,por,texto").eq("demanda", id).order("id") as any);
+      const ped = d.pedido ? ok(await admin.from("pedidos").select("id,titulo,etapa,status,versao,publicado_em").eq("id", d.pedido).maybeSingle() as any) : null;
+      return { ...d, historico: ev, pedido_do_motor: ped };
+    });
+  reg("desenvolvimento", "Acompanha o desenvolvimento feito pelo Motor do Estúdio: pedidos, etapa, versão, status e as últimas mensagens de cada um. Só leitura.",
+    { ...projArg, pedido: z.number().int().positive().optional().describe("Número do pedido para ver a conversa completa") },
+    async ({ projeto, pedido }) => {
+      if (pedido) {
+        const p = ok(await admin.from("pedidos").select("id,projeto,titulo,resumo,etapa,status,versao,erro,criado_em,publicado_em").eq("id", pedido).maybeSingle() as any);
+        if (!p) throw new Error("pedido não encontrado");
+        const m = ok(await admin.from("mensagens").select("de,texto,em").eq("pedido", pedido).order("id") as any);
+        return { ...p, conversa: m };
+      }
+      let q = admin.from("pedidos").select("id,projeto,titulo,resumo,etapa,status,versao,erro,criado_em,publicado_em").order("id", { ascending: false }).limit(50);
+      if (projeto) q = q.eq("projeto", projeto);
+      return { legenda: "etapa 1 pedido · 2 análise · 3 desenvolvimento · 4 aguardando aprovação · 5 publicado", pedidos: ok(await q as any) };
+    });
+  reg("testes", "Testes executados nos sistemas (resultado ok, falha ou alerta). Ainda não há testes automáticos: a lista começa a encher quando a homologação for montada.",
+    projArg, async ({ projeto }) => {
+      let q = admin.from("testes").select("*").order("executado_em", { ascending: false }).limit(200);
+      if (projeto) q = q.eq("projeto", projeto);
+      const L = ok(await q as any) || [];
+      return L.length ? L : { aviso: "Nenhum teste registrado ainda. Testes automáticos fazem parte da homologação prevista na Diretriz Geral (achado SOL-03)." };
+    });
+  reg("auditorias", "Achados de auditoria classificados em crítico, alto, médio ou baixo e separados entre herdado e atual, com a situação de cada um.",
+    { ...projArg, severidade: z.enum(SEVERIDADES).optional(), abertos: z.boolean().optional().describe("true = só os abertos ou em correção") },
+    async ({ projeto, severidade, abertos }) => {
+      let q = admin.from("auditorias").select("codigo,projeto,data,origem,titulo,detalhe,severidade,natureza,status").order("id");
+      if (projeto) q = q.eq("projeto", projeto);
+      if (severidade) q = q.eq("severidade", severidade);
+      if (abertos) q = q.in("status", ["aberto", "em_correcao"]);
+      return ok(await q as any);
+    });
+  reg("custos", "Custo da IA do Estúdio num período, em dólar e em reais (PTAX de venda do Banco Central), por modelo, e os custos de infraestrutura cadastrados.",
+    { ini: z.string().optional().describe("AAAA-MM-DD; vazio = 1º dia do mês"), fim: z.string().optional().describe("AAAA-MM-DD; vazio = hoje") },
+    async ({ ini, fim }) => {
+      const d = (s?: string) => s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+      const i = d(ini) || hoje().slice(0, 7) + "-01", f = d(fim) || hoje();
+      const ia = ok(await admin.rpc("estudio_custo", { p_ini: i, p_fim: f }) as any);
+      const inf = ok(await admin.from("infra_itens").select("id,nome,provedor,custo_mensal_reais,custo_obs,vence_em").or("custo_mensal_reais.not.is.null,custo_obs.not.is.null") as any);
+      return { ia_do_estudio: ia, infraestrutura: inf, aviso: "Custos de infraestrutura marcados 'a confirmar' ainda não foram levantados no painel de faturamento." };
+    });
+  reg("infraestrutura", "Inventário da infraestrutura do ecossistema: servidores, bancos, repositórios, sites, funções, APIs, chaves (só o nome e a validade, nunca o valor), backups e domínios.",
+    { tipo: z.string().optional().describe("servidor, banco, repositorio, site, funcao, api, chave, backup, dominio"), ...projArg },
+    async ({ tipo, projeto }) => {
+      let q = admin.from("infra_itens").select("*").order("tipo").order("id");
+      if (tipo) q = q.eq("tipo", tipo);
+      if (projeto) q = q.eq("projeto", projeto);
+      const L = ok(await q as any) || [];
+      const vence = L.filter((x: any) => x.vence_em && x.vence_em <= new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10));
+      return { itens: L, vencendo_em_45_dias: vence };
+    });
+
+  // ---------------- REGISTRO (não altera nenhum sistema) ----------------
+  reg("registrar_demanda", "Registra uma demanda nova (algo que precisa ser feito). Só fica registrada: nada é desenvolvido nem publicado sem o Renato. Não escreva dado de paciente.",
+    { titulo: z.string().min(5).max(200), descricao: z.string().min(10).max(4000), projeto: z.string().optional().describe("mr, sol, nafs, rfl… vazio = ecossistema"),
+      tipo: z.enum(TIPOS_DEMANDA).optional(), prioridade: z.enum(PRIORIDADES).optional() },
+    async (a) => {
+      const r: any = ok(await admin.from("demandas").insert({ titulo: a.titulo, descricao: a.descricao, projeto: a.projeto || null, tipo: a.tipo || "sistema", prioridade: a.prioridade || "media", origem: "joana" }).select("id,status").single() as any);
+      await admin.from("demanda_eventos").insert({ demanda: r.id, por: "joana", texto: "Demanda registrada pela Joana." });
+      return { ok: true, id: r.id, situacao: "registrada — o Renato decide se e quando vai para desenvolvimento" };
+    }, true);
+  reg("comentar_demanda", "Acrescenta um comentário ao acompanhamento de uma demanda (análise, sugestão, resultado de verificação). Não muda a situação da demanda.",
+    { id: z.number().int().positive(), texto: z.string().min(3).max(4000) },
+    async ({ id, texto }) => {
+      const d = ok(await admin.from("demandas").select("id").eq("id", id).maybeSingle() as any);
+      if (!d) throw new Error("demanda não encontrada");
+      ok(await admin.from("demanda_eventos").insert({ demanda: id, por: "joana", texto }) as any);
+      await admin.from("demandas").update({ atualizado_em: new Date().toISOString() }).eq("id", id);
+      return { ok: true };
+    }, true);
+  reg("registrar_achado", "Registra um achado de auditoria (problema encontrado), classificado em crítico, alto, médio ou baixo e em herdado ou atual. Só registra; a correção passa pelo Renato.",
+    { titulo: z.string().min(5).max(200), detalhe: z.string().min(10).max(4000), severidade: z.enum(SEVERIDADES), natureza: z.enum(["herdado", "atual"]).optional(), projeto: z.string().optional() },
+    async (a) => {
+      const { count } = await admin.from("auditorias").select("id", { count: "exact", head: true }).eq("origem", "joana");
+      const codigo = "JNA-" + String((count || 0) + 1).padStart(3, "0");
+      const r: any = ok(await admin.from("auditorias").insert({ codigo, projeto: a.projeto || null, origem: "joana", titulo: a.titulo, detalhe: a.detalhe, severidade: a.severidade, natureza: a.natureza || "atual" }).select("codigo").single() as any);
+      return { ok: true, codigo: r.codigo, situacao: "registrado — a correção passa pelo Renato" };
+    }, true);
+
+  // ---------------- PROPOSTA (só vale depois de o Renato aprovar) ----------------
+  reg("propor_regra", "Propõe uma regra nova para o ecossistema ou para um projeto. As regras orientam todas as IAs e o Motor, por isso só entram em vigor depois que o Renato aprovar.",
+    { titulo: z.string().min(5).max(200), texto: z.string().min(10).max(4000), escopo: z.enum(["ecossistema", "projeto"]).optional(), projeto: z.string().optional(), motivo: z.string().max(1000).optional() },
+    async (a) => {
+      const r: any = ok(await admin.from("mcp_propostas").insert({ user_id: uid, tipo: "regra", projeto: a.projeto || null, resumo: "Regra: " + a.titulo, dados: a }).select("id").single() as any);
+      return { ok: true, id: r.id, situacao: "PENDENTE de aprovação do Renato" };
+    }, true);
+  reg("minhas_propostas", "Lista as propostas da Joana e se o Renato aprovou, rejeitou ou ainda está pendente.", {}, async () =>
+    ok(await admin.from("mcp_propostas").select("id,criado_em,tipo,projeto,resumo,status,decidido_em,resultado").eq("user_id", uid).order("id", { ascending: false }).limit(30) as any));
+
+  // ---------------- PTS · REGISTRO CENTRAL DE HOMOLOGAÇÃO (OD 005) ----------------
+  // A Joana registra, distribui e acompanha as tarefas entre os agentes. Nunca aprova, rejeita, cancela nem publica.
+  const pts = async (acao: string, p: Record<string, unknown> = {}) => {
+    const r: any = ok(await admin.rpc("pts_hml_joana", { p_acao: acao, p }) as any);
+    if (r && r.erro) throw new Error(r.erro);
+    return r;
+  };
+  reg("pts_tarefas", "Lista as tarefas do registro PTS 1.2 (homologação): quem executa, quem revisa, situação, tentativas e custo. Filtre por estado (atribuida, em_execucao, executada, em_teste, aguardando_aprovacao, erro…) ou projeto.",
+    { estado: z.string().optional(), projeto: z.string().optional() }, async ({ estado, projeto }) => pts("listar", { estado, projeto }));
+  reg("pts_tarefa", "Detalhe de uma tarefa PTS: todos os eventos em ordem (estado, testes, custo, evidências), a conferência da cadeia de hash, o que está na caixa dos agentes e as decisões.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/) }, async ({ tarefa }) => pts("detalhe", { tarefa }));
+  reg("pts_caixa", "Trabalho pendente na caixa de cada agente (executar, auditar, corrigir). Mostra o que foi distribuído e ainda não foi pego.",
+    { agente: z.string().optional().describe("motor-solutions, ia-propria, desenvolvedor-2, desenvolvedor-3…") }, async ({ agente }) => pts("caixa", { agente }));
+  reg("pts_decisoes_pendentes", "O que está esperando o Renato: aprovações, limite de tentativas, limite de custo e impedimentos. A Joana só consulta; quem decide é o Renato.",
+    {}, async () => pts("decisoes"));
+  reg("pts_criar_tarefa", "Cria e distribui uma tarefa no registro PTS de homologação: define quem executa e quem revisa (nunca o mesmo) e o nível 1–5 (peso = nível). A tarefa cai na caixa do executor. Só projetos teste, sol e iap; nada vai para produção. Não escreva dado de paciente.",
+    { titulo: z.string().min(5).max(200), descricao: z.string().max(4000).optional(),
+      tipo: z.enum(["desenvolvimento","revisao","auditoria","teste","infraestrutura","analise","classificacao","resumo","conteudo","design","outro"]).optional(),
+      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
+      nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo","medio","alto","critico"]).optional(),
+      projeto: z.enum(["teste","sol","iap"]).optional(), demanda: z.number().int().positive().optional() },
+    async (a) => pts("criar", a), true);
+  reg("pts_comentar", "Registra uma nota da Joana no histórico de uma tarefa PTS (acompanhamento, cobrança, orientação). Não muda a situação da tarefa.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), texto: z.string().min(3).max(4000) }, async ({ tarefa, texto }) => pts("nota", { tarefa, texto }), true);
+  reg("pts_pedir_decisao", "Leva um impedimento de uma tarefa PTS para a fila de decisões do Renato (ex.: pedir cancelamento, falta de acesso, conflito entre agentes). A Joana não decide.",
+    { tarefa: z.string().regex(/^TSK-[0-9]{8}-[0-9A-Z]{6}$/), motivo: z.string().min(5).max(500) }, async ({ tarefa, motivo }) => pts("pedir_decisao", { tarefa, motivo }), true);
+  return server;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const u = new URL(req.url);
+  if (u.pathname.endsWith("/.well-known/oauth-protected-resource")) {
+    return json({ resource: FN, authorization_servers: [URL_SB.replace(/\/$/, "") + "/auth/v1"], bearer_methods_supported: ["header"], resource_name: "Solutions Estúdio — Joana" });
+  }
+  if (req.method === "GET" && u.searchParams.get("saude") === "1") return json({ ok: true, servidor: VERSAO });
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!tok) return semAuth("faça o login no Solutions Estúdio");
+  const db = createClient(URL_SB, ANON, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const g = await db.auth.getUser(tok);
+  if (g.error || !g.data.user) return semAuth("login vencido ou inválido");
+  const uid = g.data.user.id;
+  let clientId: string | null = null;
+  try { clientId = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).client_id || null; } catch (_) { /* */ }
+  const ac = await admin.from("mcp_acessos").select("ativo").eq("user_id", uid).maybeSingle();
+  if (!ac.data || !ac.data.ativo) return json({ error: "forbidden", error_description: "este login não está liberado para a Joana (mcp_acessos)" }, 403);
+  if (req.method === "POST") {
+    const desde = new Date(Date.now() - 3600e3).toISOString();
+    const n = await admin.from("mcp_log").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("quando", desde);
+    if ((n.count || 0) >= LIMITE_HORA) return json({ error: "rate_limited", error_description: "limite de 60 chamadas por hora" }, 429);
+  }
+  const server = montar(uid, clientId);
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  const resp = await transport.handleRequest(req);
+  const h = new Headers(resp.headers); Object.entries(CORS).forEach(([k, v]) => h.set(k, v));
+  return new Response(resp.body, { status: resp.status, headers: h });
+});

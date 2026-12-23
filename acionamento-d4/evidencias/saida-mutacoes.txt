@@ -1,0 +1,39 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+C0 controle (sem mudança; tem de passar): VIVA
+M01 perfil inativo aceito: pega
+M02 pausa ignorada: pega
+M03 tipo ignorado no bloqueio: pega
+M04 tipo ignorado na emissão: pega
+M05 horário individual ignorado: pega
+M06 folga do fim ignorada: pega
+M07 janela da Central ignorada: pega
+M08 escopo ignorado: pega
+M09 saldo ignorado: pega
+M10 interruptor ausente = ligado: pega
+M11 aciona ordem não pendente (gatilho): pega
+M12 gatilho não confere permissões: pega
+M13 segunda sessão toma a ordem: pega
+M14 fase aceita de qualquer sessão: pega
+M15 sessão antiga ainda conclui: pega
+M16 prazo não conferido na vigia: pega
+M17 retomada sem limite: pega
+M18 sessão antiga continua dona: pega
+M19 demanda gera segunda ordem: pega
+M20 vez não exclusiva: pega
+M21 ciclo da Edge aciona de novo: pega
+M22 recebe com interruptor desligado: pega
+M23 cancelada continua: pega
+M24 detalhe cortado: pega
+M25 pausa por qualquer um: pega
+M26 fim da janela inclusivo: pega
+M27 madrugada usa o dia errado: pega
+M28 vencida depois de iniciada é reemitida: pega
+M29 volta com execução em curso: pega
+M30 previstos vira permissão: pega
+M31 bloqueado do Registro ignorado: pega
+M32 ramo fora do alcance: pega
+M33 ramo sem o código da ordem: pega
+M34 estado não conferido: pega
+M35 vez não é solta: pega
+M36 resultado do canal não registrado: pega
+mutações: 36/36 pegas; controle vivo

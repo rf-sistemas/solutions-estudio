@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acionamento D4 a D8</title>
+<meta name="claude:search" content="Demonstração gravada do acionamento automático de cinco desenvolvedores pela Central do Maestro. A pessoa aperta o botão e percorre nove passos: distribuição, recebimento, andamento, recuperação e conclusão. Cinco cartões mostram a situação de cada desenvolvedor, com fundo branco e faixa azul-cobalto.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0c1020,#eef1ff);--soft:light-dark(#4a5170,#a9b2d6);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#c9d3f7,#2c365c);--blue:#1240e0;--hot:light-dark(#b3261e,#ff9c92);--ok:light-dark(#0b6b45,#6fdcae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main{padding:22px max(4vw,16px)}header{background:var(--blue);color:#fff}header>*,main>*{max-width:1200px;margin-inline:auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}h1{font-size:clamp(28px,4.5vw,42px)}header p{margin:8px auto 0;max-width:1200px}header p span{display:block;max-width:68ch}
+#dir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;min-height:170px}h2{font-size:clamp(22px,3vw,30px)}#dir p{margin:8px 0;max-width:68ch}#fatos{margin:0;padding-left:18px;color:var(--soft);overflow-wrap:anywhere}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}button.sec{background:none;color:var(--ink);border-color:var(--line)}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#barra{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:18px auto}#barra i{height:6px;background:var(--line)}#barra i.on{background:var(--blue)}
+#devs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}article{background:var(--zone);padding:16px;min-height:300px;display:flex;flex-direction:column;gap:8px;border:2px solid transparent}article.ativo{border-color:var(--blue)}article.queda{border-color:var(--hot)}
+h3{font-size:34px}article small{font-size:14px;color:var(--soft);display:block}.sit{font-weight:600}.ordem{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}.ordem b{display:block}.concluida{color:var(--ok);font-weight:600}.sem{color:var(--hot);font-weight:600}
+footer{margin-top:22px;color:var(--soft);font-size:14px}
+@media(max-width:900px){#devs{grid-template-columns:minmax(0,1fr)}article{min-height:0}#dir{grid-template-columns:minmax(0,1fr)}nav{justify-content:flex-start}}
+</style></head><body>
+<header><h1>Acionamento automático D4 a D8</h1><p><span>Gravação do laboratório: banco descartável, chaves de teste e desenvolvedores simulados. Nenhum desenvolvedor real foi chamado.</span></p></header>
+<main><section id="dir" aria-live="polite"><div><h2 id="tit"></h2><p id="txt"></p><ul id="fatos"></ul></div><nav><button class="sec" id="volta">Voltar</button><button id="vai"></button></nav></section>
+<div id="barra" aria-hidden="true"></div><section id="devs"></section>
+<footer>Horário individual no fuso da Bahia, com valores de laboratório. Os passos vêm de uma execução real do código no Postgres 16.</footer></main>
+<script>{
+const G=/*DADOS*/;
+const $=i=>document.getElementById(i),e=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const SIT={livre:"Livre",ocupado:"Com ordem",registro:"Bloqueado no Registro",janela_individual:"Fora do horário",pausa:"Em pausa",saldo:"Sem saldo"},EST={pendente:"Na fila",acionada:"Acionada",recebida:"Recebida",em_execucao:"Em execução",concluida:"Concluída",impedida:"Impedida",cancelada:"Cancelada"};
+let n=0;const P=G.passos;$("barra").innerHTML=P.map(()=>"<i></i>").join("");
+function ver(){const p=P[n];$("tit").textContent=p.titulo;$("txt").textContent=p.texto;$("fatos").innerHTML=p.fatos.map(f=>`<li>${e(f)}</li>`).join("");
+[...$("barra").children].forEach((x,i)=>x.className=i<=n?"on":"");$("volta").disabled=n===0;$("vai").textContent=n===1?"Acionar D4 a D8":n===P.length-1?"Recomeçar":"Próximo passo";
+$("devs").innerHTML=p.agentes.map(a=>{const o=p.ordens.filter(x=>x.para===a.apelido).at(-1),queda=n===5&&a.apelido==="D8";
+return `<article class="${queda||o?.sem_sinal?"queda":o&&o.estado!=="concluida"?"ativo":""}"><h3>${e(a.apelido)}</h3><small>${e(a.papel)}${a.tipos.length?": "+e(a.tipos.join(", ")):", sem permissão de ordem"}</small><small>${a.janela?"Horário "+e(a.janela):"Sem horário definido"}</small><span class="sit">${e(SIT[a.situacao]??a.situacao)}</span>${o?`<div class="ordem"><b>${e(o.demanda)}</b><span class="${o.estado==="concluida"?"concluida":""}">${e(EST[o.estado]??o.estado)}</span>${queda?'<small class="sem">Parou de dar sinal</small>':""}${o.progresso&&o.estado!=="concluida"?`<small>${e(o.progresso)}</small>`:""}${o.acionamentos>1?`<small>Retomada: ${o.acionamentos} acionamentos, a mesma ordem</small>`:""}</div>`:""}</article>`}).join("")}
+$("vai").onclick=()=>{n=(n+1)%P.length;ver()};$("volta").onclick=()=>{n=Math.max(0,n-1);ver()};ver();
+}</script></body></html>

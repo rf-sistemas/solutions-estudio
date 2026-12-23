@@ -1,0 +1,131 @@
+######## tela 1e72ede, contra o D4 e9b05cf
+✔ N-01 os quatro módulos do D4 são cópias exatas do commit 7935869
+✔ N-02 texto fora do formato ou diferente dos campos soltos não é interpretado
+✔ N-03 a conversa usada na interrupção e na prévia tem os mesmos campos do retrato real
+✔ N-04 ordem concluída sem o evento da conversa não vira entrega nem aprovação; estado desconhecido não ganha botão
+✔ N-05 interromper só com publicação iniciada e ainda não interrompida
+✔ N-06 parecer só vale conferido pelo servidor, mesmo que a conversa diga aprovado; endereço estranho não vira link
+✔ N-07 complemento só quando a espera pede; soma aceita, limite menor que o assinado não; sem número do ato não há assinatura
+✔ T-01 proposta na conversa: junto da resposta da Joana, com desenvolvedor, tarefa, limites, validade e o texto assinado inteiro
+✔ T-02 autorizar: o texto da folha é o assinado; a passkey de teste confere na rota do D4; cancelar, chave errada e queda de rede não registram duas vezes
+✔ T-03 acompanhamento: janela fechada, execução, entrega, auditoria, correção e aprovação do D3, só com o que a rota informa
+✔ T-04 suspender mostra o que continua em execução; voltar exige nova assinatura
+✔ T-05 recusar; proposta nova substitui a que espera; mudança durante a leitura vira aviso, sem registrar
+✔ T-06 instrução que imita limites ou outro item, e HTML, aparecem como texto; a tela não muda os limites
+✔ T-07 sem a porta do D8, com a coordenação ausente ou fora do Renato, o Estúdio fica como está; '+ Nova' e trocar de projeto tiram o cartão
+✔ T-08 complemento: só aparece quando o trabalho pede; o resumo mostrado é o assinado; números inválidos não assinam; o limite novo aparece
+✔ T-09 tela antiga: suspensa em outro lugar, a assinatura velha dá 409 e não vale; relógio errado pede para acertar a hora
+✔ T-10 parecer sem a assinatura do D3 nunca aparece como aprovado; D3 fora da Central aparece como espera, não como erro
+✔ T-11 desligada, texto com caractere escondido ou sem número do ato: a tela explica e não oferece assinatura; suspender continua
+✔ T-13 autorização valendo e o servidor falha (503, 403, 404, 500 ou sem rede): o Suspender e o cartão ficam, com o aviso e a hora; quando volta, o aviso sai sozinho
+✔ T-14 servidor fora do ar só na abertura da página: nada aparece, e a proposta entra sozinha quando ele volta
+✔ T-15 campo solto diferente do texto: nem o cartão nem a folha mostram um limite que não está no texto assinado
+✔ T-12 galaxy-paisagem, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ T-12 tablet-navegador, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ T-12 tablet-paisagem, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ I-01 só há botão com a publicação iniciada; o efeito do contrato aparece; assinatura recusada, queda e repetição; a Central registra uma interrupção
+✔ I-02 a versão entrou no main enquanto a folha estava aberta: 409, nada é interrompido
+✔ I-03 GitHub sem resposta: 503, nada muda e dá para tentar de novo
+✔ D-00 a chave do autenticador é a de teste do D4, não a do Renato
+✔ D-01 ciclo inteiro pela porta: assinar com a passkey do navegador, a rota e o BANCO do D4 aceitam, o coordenador liga a tarefa; suspender; assinar de novo com o ato 3
+✔ D-02 desligada (como está no index.html): sem porta, sem cartão, sem faixa e nenhuma chamada da coordenação
+✔ D-03 outra pessoa não vê a coordenação; digital recusada e passkey não cadastrada não registram nada e dizem o motivo
+✔ D-04 a resposta se perde depois de o servidor registrar: tentar de novo não pede outra digital nem registra duas vezes; 503 e 401 não mudam nada
+✔ D-05 a porta só fala com as rotas da coordenação
+✔ D-06 complemento pela porta: o teto acaba, a passkey do navegador assina o ato 2, o BANCO do D4 aceita e o trabalho volta a andar
+
+######## defeitos plantados da tela
+✔ controle, sem defeito: tudo passa
+✔ parecer sem assinatura do D3 conta como aprovado → reprovado por N-06 (Expected values to be strictly equal:)
+✔ complemento assinado deixa o texto ilegível → reprovado por N-07 (The expression evaluated to a falsy value:)
+✔ logo depois de complementar, pede outro → reprovado por T-08 (logo depois de assinar, não pede outro)
+✔ coordenação desligada ainda oferece assinatura → reprovado por T-11 (desligada, a proposta não pode ser assinada)
+✔ texto com caractere escondido pode ser assinado → reprovado por T-11 (Expected values to be strictly deep-equal:)
+✔ relógio errado fecha a porta para tentar de novo → reprovado por T-09 (Expected values to be strictly equal:)
+✔ número do ato some da folha → reprovado por T-02 (The input did not match the regular expression /Ato nº 1[^]*até 8[^]*até R\$ 0,00[^]*8 h depois da assinatura/)
+✔ o resumo do complemento mostra outros números → reprovado por T-08 (The input did not match the regular expression /mais 2 ordens e mais R\$ 0\.00[^]*até 8 h/. Input:)
+✔ o aviso da suspensão não aparece → reprovado por T-04 (ORD-\S+ de "Ajustar o botão Consultar" com D6/. Input:)
+✔ o texto da folha vira HTML → reprovado por T-06 (Expected values to be strictly equal:)
+✔ uma falha do servidor apaga o cartão e o Suspender → reprovado por T-13 (503)
+✔ dados velhos sem aviso no cartão → reprovado por T-13 (503)
+✔ tentar de novo pede outra assinatura → reprovado por T-02
+✔ dados velhos sem aviso na faixa → reprovado por T-13 (The input did not match the regular expression /sem atualizar desde \d\d:\d\d/. Input:)
+✔ Suspender some da faixa → reprovado por T-12 galaxy
+✔ validade da folha vem do campo solto → reprovado por T-15 (The input was expected to not match the regular expression /\b1 h depois/. Input:)
+✔ servidor que volta não é relido → reprovado por T-14 (Expected values to be strictly equal:)
+✔ a porta liga sozinha → reprovado por D-02 (Expected values to be strictly equal:)
+✔ qualquer pessoa pode decidir na tela → reprovado por D-03 (Expected values to be strictly equal:)
+✔ a porta aceita qualquer rota → reprovado por D-05 (Expected values to be strictly deep-equal:)
+✔ a porta assina outro texto → reprovado por D-01
+✔ a porta não deixa complementar → reprovado por D-06
+✔ a digital deixa de ser exigida → reprovado por D-03
+24 de 24 como esperado
+
+######## sondas do D3 (solutions-tests 7a4e4a6), com o D4 e9b05cf no lugar da 7935869
+durante o 503: botões Suspender 2
+✔ DT-01 autorização valendo e UMA leitura com 503: quando o servidor volta, o Suspender volta sozinho na leitura seguinte
+durante o 403: botões Suspender 2
+✔ DT-01 autorização valendo e UMA leitura com 403: quando o servidor volta, o Suspender volta sozinho na leitura seguinte
+durante o 404: botões Suspender 2
+✔ DT-01 autorização valendo e UMA leitura com 404: quando o servidor volta, o Suspender volta sozinho na leitura seguinte
+✔ DT-02 sem rede, o Suspender continua à vista e a tela avisa que o que mostra pode estar velho
+✔ DT-03 duas autorizações valendo: cada Suspender atinge só a sua proposta
+✔ DT-04 HTML em qualquer texto vindo do servidor não executa nem vira elemento
+✔ DT-05 campos soltos diferentes do texto: ao lado do texto assinado não aparece outro limite
+✔ DT-06 a proposta muda com a folha aberta: assina-se o texto mostrado, nunca o novo
+✔ DT-07 dois toques seguidos em Assinar ou Suspender: um pedido só
+✔ DT-08 a credencial REAL (pública) do Renato passa pela porta sem mudar de forma
+✔ DT-09 servidor fora do ar só na abertura da página: a proposta aparece sozinha quando ele volta (até 90 s)
+
+######## coordenação (e9b05cf)
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa (13346.227282ms)
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega (14825.26866ms)
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela (3565.341189ms)
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados (987.673206ms)
+✔ CO-05 sem assinatura nada vira tarefa nem ordem (1965.373199ms)
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida (1283.798337ms)
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo (8455.504937ms)
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender (2208.203713ms)
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item (1281.466031ms)
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma (9234.833151ms)
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai (3725.952381ms)
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (12647.022233ms)
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado (3961.793377ms)
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado (13469.958665ms)
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (2382.926435ms)
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial (4581.589388ms)
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (10885.276175ms)
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido) (17869.838039ms)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam (3802.480637ms)
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão (17760.12309ms)
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda (6213.685053ms)
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (4716.237359ms)
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (3205.303991ms)
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos (1085.491375ms)
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro (13575.159151ms)
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta (8614.842735ms)
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado (4193.723753ms)
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum (10182.206262ms)
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada (9712.220164ms)
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale (13047.333962ms)
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada (21700.071039ms)
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar (7334.886715ms)
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo (11733.369563ms)
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato (11595.735559ms)
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre (16097.877877ms)
+✔ CO-36 C-8 e P-9 (regra do D1, registro e trava do D4): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar (10325.742929ms)
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada (4028.515312ms)
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade (21861.646444ms)
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra (4664.97587ms)
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa (7799.041628ms)
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida (39784.776861ms)
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota (2297.16909ms)
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera (26345.837074ms)
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece (8691.32876ms)
+✔ CO-45 C-8 e N-6: com a regra do D1 e o registro do D4 aplicados, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda (19431.091842ms)
+✔ CO-46 C-9 com o conferidor OFICIAL do D1: acusa ordem e custo depois da suspensão, custo além do assinado, ato apagado e ato ou hora trocados (3731.28545ms)
+✔ CO-47 F-4: proposta vencida não é conferida de novo em nenhuma operação da rodada; a que vale continua sendo (7606.922857ms)
+✔ CO-48 F-4: depois de 30 dias sem andamento a proposta sai da rodada; qualquer andamento a traz de volta, sem perder aviso nem estado (7286.052742ms)
+casos aprovados: 48; reprovados: 0

@@ -1,0 +1,88 @@
+--- a/custodia/conferir.mjs
++++ b/custodia/conferir.mjs
+@@ -63,9 +63,9 @@
+ const AUTOMATICA = (d) => d.decisao === "devolvida_auditoria" && d.por === "orquestrador";
+ const rastro = (d) => [d.passkey && "passkey", d.em && "data assinada", d.motivo_assinado && "motivo assinado", d.impressao && "impressão da chave"].filter(Boolean);
+ const cadeiaTxt = (c) => c.map((e) => `${e.resultado ?? "?"} por ${e.por ?? "?"}${e.seq != null ? " (evento " + e.seq + ")" : ""}`).join("; ");
+-export const RE_COORDENA = /^COORDENA\/1 (autorizar|complementar) (PRP-\d{8}-[0-9A-F]{8}) \S+ \S+ sha256:[0-9a-f]{64} (?:mais_)?ordens=(\d{1,2}) (?:mais_)?custo_brl=\d{1,6}\.\d\d horas=(\d{1,2}) em=(\S+)$/;
++export const RE_COORDENA = /^COORDENA\/1 (autorizar|complementar) (PRP-\d{8}-[0-9A-F]{8}) \S+ \S+ sha256:[0-9a-f]{64} (?:mais_)?ordens=(\d{1,2}) (?:mais_)?custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2})(?: ato=(\d{1,3}))? em=(\S+)$/;
+ 
+-/** @param extras {eventos_decisao?, autorizacoes?, ordens_coordenadas?} — o resto da listagem D1-CUSTODIA/2 (opcional: sem ela, só as decisões) */
++/** @param extras {eventos_decisao?, autorizacoes?, ordens_coordenadas?, suspensoes?, custos?} — o resto da listagem D1-CUSTODIA/2 (opcional: sem ela, só as decisões) */
+ export function conferirTodas(chave, decisoes, desde, extras = {}) {
+   const linhas = []; let ruins = 0, automaticas = 0, apagadas = 0;
+   const depois = (t) => !(desde && t && new Date(t) < new Date(desde));
+@@ -94,21 +94,37 @@
+   for (const [id, ev] of faltam) { ruins++; apagadas++; linhas.push({ id: Number(id), tarefa: ev[0].tarefa, situacao: "DECISÃO APAGADA DO BANCO — a cadeia registra: " + cadeiaTxt(ev) }); }
+   // C-9: autorizações COORDENA/1 e as ordens que dependem delas
+   // a listagem só manda autorização do período ou que sustenta ordem do período: todas são conferidas. Quantidade e prazo saem do corpo assinado
+-  const validas = new Map(); let aut = 0, autRuins = 0, ordensRuins = 0; const FOLGA = 6e4;
++  const validas = new Map(); let aut = 0, autRuins = 0, ordensRuins = 0; const FOLGA = 6e4, cent = (x) => Math.round(Number(x) * 100);
+   for (const a of extras.autorizacoes ?? []) {
+-    aut++; const c = RE_COORDENA.exec(a.corpo ?? ""), m = !c ? "corpo fora do formato COORDENA/1" : c[2] !== a.proposta ? "o corpo é de outra proposta (" + c[2] + ")" : conferir(chave, a.corpo, a.assinatura);
++    aut++; const c = RE_COORDENA.exec(a.corpo ?? ""), m = !c ? "corpo fora do formato COORDENA/1" : c[2] !== a.proposta ? "o corpo é de outra proposta (" + c[2] + ")"
++      : c[6] && (+c[6] !== a.ato || !(Math.abs(Date.parse(a.em) - Date.parse(c[7])) <= 6e5 + FOLGA)) ? "ato ou hora gravados não são os do corpo assinado" : conferir(chave, a.corpo, a.assinatura);
+     if (m) { ruins++; autRuins++; linhas.push({ id: a.proposta, situacao: "AUTORIZAÇÃO COORDENA/1 NÃO CUSTODIADA — " + m }); continue; }
+-    validas.set(a.proposta, [...(validas.get(a.proposta) ?? []), { tipo: c[1], ordens: +c[3], de: Date.parse(c[5]), ate: Date.parse(c[5]) + c[4] * 36e5, usadas: 0 }]);
++    validas.set(a.proposta, [...(validas.get(a.proposta) ?? []), { tipo: c[1], ordens: +c[3], custo: cent(c[4]), ato: c[6] ? a.ato : null,
++      de: c[6] ? Date.parse(a.em) + FOLGA : Date.parse(c[7]), ate: Math.min(Date.parse(c[7]), c[6] ? Date.parse(a.em) : Infinity) + c[5] * 36e5, usadas: 0, gasto: 0 }]);
+     linhas.push({ id: a.proposta, situacao: (c[1] === "autorizar" ? "autorização" : "complemento") + " COORDENA/1 com assinatura da passkey ✓" });
+   }
+   for (const l of validas.values()) l.sort((x, y) => x.de - y.de);
++  // atos numerados (ato=N): autorizações, complementos e suspensões são 1, 2, 3… sem falta; suspender invalida o que veio antes
++  const suspensas = new Map(), atos = new Map(), junta = (m, k, v) => m.set(k, [...(m.get(k) ?? []), v]);
++  for (const s of extras.suspensoes ?? []) { junta(suspensas, s.proposta, { ato: s.ato, em: Date.parse(s.em) }); junta(atos, s.proposta, s.ato); }
++  for (const a of extras.autorizacoes ?? []) if (a.ato != null) junta(atos, a.proposta, a.ato);
++  for (const [p, l] of atos) if (validas.has(p) && l.sort((x, y) => x - y).some((n, k) => n !== k + 1)) { ruins++; autRuins++; linhas.push({ id: p, situacao: "FALTA UM ATO NO REGISTRO DA PROPOSTA — autorização, complemento ou suspensão apagada" }); }
++  const suspensa = (p, ciclo, em) => ciclo[0].ato != null && (suspensas.get(p) ?? []).some((s) => s.ato > ciclo[0].ato && s.em < em);
++  const cicloDe = (p, em) => { const l = validas.get(p) ?? [], i = l.findLastIndex((x) => x.tipo === "autorizar" && x.de <= em + FOLGA); return i < 0 ? [] : l.slice(i).filter((x, n) => !n || (x.tipo === "complementar" && x.de <= em + FOLGA)); };
+   for (const o of extras.ordens_coordenadas ?? []) {
+     if (!depois(o.em)) continue;
+-    const em = Date.parse(o.em), l = validas.get(o.proposta) ?? [], i = l.findLastIndex((x) => x.tipo === "autorizar" && x.de <= em + FOLGA), ciclo = i < 0 ? [] : l.slice(i).filter((x, n) => !n || (x.tipo === "complementar" && x.de <= em + FOLGA));
+-    const m = !ciclo.length ? "ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta " + o.proposta + " (autorização ausente, apagada ou inválida)" : em > Math.max(...ciclo.map((x) => x.ate)) ? "ORDEM EMITIDA DEPOIS DA VALIDADE ASSINADA — proposta " + o.proposta
++    const em = Date.parse(o.em), ciclo = cicloDe(o.proposta, em);
++    const m = !ciclo.length ? "ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA — proposta " + o.proposta + " (autorização ausente, apagada ou inválida)"
++      : suspensa(o.proposta, ciclo, em) ? "ORDEM EMITIDA COM A PROPOSTA SUSPENSA — proposta " + o.proposta : em > Math.max(...ciclo.map((x) => x.ate)) ? "ORDEM EMITIDA DEPOIS DA VALIDADE ASSINADA — proposta " + o.proposta
+       : !o.vencida_sem_receber && ++ciclo[0].usadas > ciclo.reduce((n, x) => n + x.ordens, 0) ? "ORDEM ALÉM DO NÚMERO ASSINADO — proposta " + o.proposta : null;
+     if (m) { ruins++; ordensRuins++; linhas.push({ id: o.ordem, situacao: m }); }
+   }
++  for (const k of extras.custos ?? []) {
++    if (!depois(k.em)) continue;
++    const em = Date.parse(k.em), ciclo = cicloDe(k.proposta, em), m = !ciclo.length ? "CUSTO SEM AUTORIZAÇÃO VÁLIDA" : suspensa(k.proposta, ciclo, em) ? "CUSTO COM A PROPOSTA SUSPENSA"
++      : (ciclo[0].gasto += cent(k.custo_brl)) > ciclo.reduce((n, x) => n + x.custo, 0) ? "CUSTO ALÉM DO ASSINADO" : null;
++    if (m) { ruins++; ordensRuins++; linhas.push({ id: k.codigo, situacao: m + " — proposta " + k.proposta }); }
++  }
+   return { integra: ruins === 0, nao_custodiadas: ruins, automaticas, apagadas, autorizacoes: { conferidas: aut, invalidas: autRuins, ordens_sem_autorizacao: ordensRuins }, linhas };
+ }
+ 
+--- a/custodia/sql/d1_custodia_estados.sql
++++ b/custodia/sql/d1_custodia_estados.sql
+@@ -63,7 +63,7 @@
+   return jsonb_build_object('fato', jsonb_build_object('ordem', c->>'ordem', 'commit', c->>'commit', 'parecer', c#>>'{parecer,ordem}', 'auditor', c#>>'{parecer,auditor}',
+     'arquivo', c#>>'{parecer,arquivo}', 'sha256', c#>>'{parecer,sha256}'));
+ end $$;
+-revoke all on function pts_hml.d1_fato_estado(text, text) from public, anon, authenticated;
++revoke all on function pts_hml.d1_fato_estado(text, text) from public, anon, authenticated, service_role;
+ 
+ -- ---------- RT-4: eventos assinados (com âncora) da cadeia que citam cada decisão ----------
+ create or replace function pts_hml.d1_cadeia_decisao(p_decisao bigint, p_tarefa text) returns jsonb
+@@ -81,15 +81,16 @@
+   if to_regprocedure('pts_hml.d4_co_custodia(timestamptz)') is not null then   -- a leitura do D4: inclui ordem que cita a proposta mesmo sem o vínculo
+     execute $q$ select jsonb_build_object(
+         'autorizacoes', (select coalesce(jsonb_agg(a || jsonb_build_object('assinatura', a->'passkey')), '[]') from jsonb_array_elements(k->'autorizacoes') a),
+-        'ordens_coordenadas', (select coalesce(jsonb_agg(o || jsonb_build_object('ordem', o->'codigo', 'em', o->'emitida_em')), '[]') from jsonb_array_elements(k->'ordens') o)) from pts_hml.d4_co_custodia($1) k $q$ into r using desde;
++        'ordens_coordenadas', (select coalesce(jsonb_agg(o || jsonb_build_object('ordem', o->'codigo', 'em', o->'emitida_em')), '[]') from jsonb_array_elements(k->'ordens') o),
++        'suspensoes', coalesce(k->'suspensoes', '[]'), 'custos', coalesce(k->'custos', '[]')) from pts_hml.d4_co_custodia($1) k $q$ into r using desde;
+   end if;
+   return jsonb_build_object('conferencia', 'D1-CUSTODIA/2',
+     'eventos_decisao', coalesce((select jsonb_agg(jsonb_build_object('decisao', (v.dados->>'decisao')::bigint, 'tarefa', v.tarefa, 'seq', v.seq,
+         'tipo', v.tipo, 'resultado', coalesce(v.dados->>'resultado', v.dados->>'estado'), 'por', v.por, 'em', v.gravado_em) order by v.gravado_em, v.tarefa, v.seq)
+        from pts_hml.eventos v where v.gravado_em >= desde and v.dados->>'decisao' ~ '^[0-9]+$' and jsonb_typeof(v.dados->'ancora') = 'object'), '[]'::jsonb)) || r;
+ end $$;
+-revoke all on function pts_hml.d1_cadeia_decisao(bigint, text) from public, anon, authenticated;
+-revoke all on function pts_hml.d1_custodia_extra(jsonb) from public, anon, authenticated;
++revoke all on function pts_hml.d1_cadeia_decisao(bigint, text) from public, anon, authenticated, service_role;
++revoke all on function pts_hml.d1_custodia_extra(jsonb) from public, anon, authenticated, service_role;
+ 
+ -- ---------- trocas pontuais conferidas ----------
+ do $$

@@ -1,6 +1,8 @@
 -- SOL · mcp-estudio v3 (OD 009) — E-B3 e E-B4 da OD 006. Só tabelas do MCP da Joana (public.mcp_*). Nada do Motor.
--- E-B4: permissão por ferramenta em mcp_acessos. Padrão = 'total' (todas), para não mudar o acesso de quem já está liberado.
+-- E-B4: permissão por ferramenta em mcp_acessos. Quem JÁ está liberado continua 'total' (a Joana não muda).
+-- OD 013 (D5-06.6, acesso mínimo por padrão): cadastro NOVO nasce 'leitura'; escrita só com liberação explícita.
 alter table public.mcp_acessos add column if not exists nivel text not null default 'total';
+alter table public.mcp_acessos alter column nivel set default 'leitura';
 alter table public.mcp_acessos drop constraint if exists mcp_acessos_nivel_check;
 alter table public.mcp_acessos add constraint mcp_acessos_nivel_check check (nivel in ('leitura','total'));
 alter table public.mcp_acessos add column if not exists ferramentas text[];          -- null = todas as do nível

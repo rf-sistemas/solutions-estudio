@@ -1,0 +1,151 @@
+== testes do D3 (rj)
+✔ RJ-01 (CJ-02) teto trocado no banco: param nas 2 assinadas; com 4 assinadas de verdade a 3ª sai (controle)
+✔ RJ-02 (CJ-02) custo e validade trocados no banco: valem os assinados
+✔ RJ-03 (CJ-06) reacionamento conta: a tela mostra os dois, e o terceiro que passaria do assinado não sai
+✔ RJ-04 (CJ-08) teto esgotado com entrega sem auditoria válida: complemento assinado leva à AUDITORIA dela; nova autorização também
+✔ RJ-05 relógio da tela 50 s adiantado: a ordem emitida logo depois da assinatura conta no teto e no custo
+✔ RJ-06 relógio adiantado: o ciclo não passa das ordens assinadas
+✔ RJ-07 autorização assinada ANTES da suspensão e entregue depois dela não reativa a proposta
+✔ RJ-08 a mesma assinatura usada antes não reativa a proposta suspensa, e complemento também não
+✔ RJ-09 complemento assinado para a autorização anterior não soma na nova
+✔ RJ-10 complemento de outra proposta, usado como autorização ou com número trocado: recusado
+✖ RJ-11 complemento falso gravado só com a chave de serviço: o coordenador não usa o saldo; a porta da Central também não
+✔ RJ-12 suspensa: nenhuma operação da chave de serviço reativa sem nova assinatura
+✔ RJ-13 suspensão desfeita direto no banco, sem nova assinatura: o coordenador não aciona
+✔ RJ-14 auditoria já emitida pelo canal segregado: suspensa a proposta, a tela diz que ela continua com o D3
+✖ RJ-15 auditoria cancelada: com nova assinatura do Renato a entrega ainda pode ser auditada
+✔ RJ-16 complemento só de custo não faz a reauditoria de um item gastar a auditoria reservada do outro
+✔ RJ-17 duas emissões e dois acionamentos ao mesmo tempo não passam do teto nem do custo
+✔ RJ-18 canal segregado: desligado, a auditoria não sai e a execução fica com a reserva; ligado de novo, sai com custo zero
+✔ RJ-19 parecer do D3 gravado pela porta antiga com a chave de serviço nunca vale, nem depois de um registro Ed25519 de outra ordem
+✖ RJ-20 (C-9) suspensão desfeita no banco e ordem emitida depois: a custódia proposta acusa
+✔ RJ-21 (C-8) item de revisão concluído também avança no PTS
+✔ RJ-22 (C-8) commit do APROVADO diferente do da última entrega não leva ao Renato
+✖ RJ-11 complemento falso gravado só com a chave de serviço: o coordenador não usa o saldo; a porta da Central também não
+  AssertionError [ERR_ASSERTION]: a porta direta acionou com complemento falso
+✖ RJ-15 auditoria cancelada: com nova assinatura do Renato a entrega ainda pode ser auditada
+  AssertionError [ERR_ASSERTION]: a entrega fica sem auditoria: {}[]{"PRP-20261222-D728FA9B-1-AUD1":"já há ordem viva ORD-20261223-34AE8WS5 (em_andamento) para D3: não duplicar"}[]
+✖ RJ-20 (C-9) suspensão desfeita no banco e ordem emitida depois: a custódia proposta acusa
+  AssertionError [ERR_ASSERTION]: preparo
+passam 19; falham 3
+
+== testes do D3 (rj-ajustado)
+✔ RJ-01 (CJ-02) teto trocado no banco: param nas 2 assinadas; com 4 assinadas de verdade a 3ª sai (controle)
+✔ RJ-02 (CJ-02) custo e validade trocados no banco: valem os assinados
+✔ RJ-03 (CJ-06) reacionamento conta: a tela mostra os dois, e o terceiro que passaria do assinado não sai
+✔ RJ-04 (CJ-08) teto esgotado com entrega sem auditoria válida: complemento assinado leva à AUDITORIA dela; nova autorização também
+✔ RJ-05 relógio da tela 50 s adiantado: a ordem emitida logo depois da assinatura conta no teto e no custo
+✔ RJ-06 relógio adiantado: o ciclo não passa das ordens assinadas
+✔ RJ-07 autorização assinada ANTES da suspensão e entregue depois dela não reativa a proposta
+✔ RJ-08 a mesma assinatura usada antes não reativa a proposta suspensa, e complemento também não
+✔ RJ-09 complemento assinado para a autorização anterior não soma na nova
+✔ RJ-10 complemento de outra proposta, usado como autorização ou com número trocado: recusado
+✖ RJ-11 complemento falso gravado só com a chave de serviço: o coordenador não usa o saldo; a porta da Central também não
+✔ RJ-12 suspensa: nenhuma operação da chave de serviço reativa sem nova assinatura
+✔ RJ-13 suspensão desfeita direto no banco, sem nova assinatura: o coordenador não aciona
+✔ RJ-14 auditoria já emitida pelo canal segregado: suspensa a proposta, a tela diz que ela continua com o D3
+✔ RJ-15 auditoria cancelada: com nova assinatura do Renato a entrega ainda pode ser auditada
+✔ RJ-16 complemento só de custo não faz a reauditoria de um item gastar a auditoria reservada do outro
+✔ RJ-17 duas emissões e dois acionamentos ao mesmo tempo não passam do teto nem do custo
+✔ RJ-18 canal segregado: desligado, a auditoria não sai e a execução fica com a reserva; ligado de novo, sai com custo zero
+✔ RJ-19 parecer do D3 gravado pela porta antiga com a chave de serviço nunca vale, nem depois de um registro Ed25519 de outra ordem
+✔ RJ-20 (C-9) suspensão desfeita no banco e ordem emitida depois: a custódia proposta acusa
+✔ RJ-21 (C-8) item de revisão concluído também avança no PTS
+✔ RJ-22 (C-8) commit do APROVADO diferente do da última entrega não leva ao Renato
+✖ RJ-11 complemento falso gravado só com a chave de serviço: o coordenador não usa o saldo; a porta da Central também não
+  AssertionError [ERR_ASSERTION]: a porta direta acionou com complemento falso
+passam 21; falham 1
+
+== testes do D3 (ajustado)
+✔ CJ-01 itens trocados no banco depois da assinatura (texto intacto): nenhuma ordem sai
+✔ CJ-02 teto, custo e validade trocados no banco depois da assinatura: valem os números assinados
+✔ CJ-03 assinatura falsa gravada só com a chave de serviço: a ordem dessa proposta não é acionada pelo coordenador
+✔ CJ-04 texto invisível (etiquetas Unicode E00xx, hífen invisível, preenchimento) não entra no que o Renato assina
+✔ CJ-05 custo que sobe entre a emissão e o acionamento: não aciona acima do assinado
+✔ CJ-06 reacionamento também conta no custo assinado
+✔ CJ-07 dois itens dividem o teto: nenhuma entrega fica sem auditoria porque o outro gastou as ordens
+✔ CJ-08 teto esgotado: existe caminho para auditar o que já foi entregue (nova assinatura)
+✔ CJ-09 ordem que vence na fila sem ninguém receber não gasta o teto assinado
+✔ CJ-10 coordenação desligada: ordens de D4 a D8 que não são de proposta continuam vigiadas e atendidas
+✔ CJ-11 proposta vencida sem assinatura: a Joana consegue propor de novo o mesmo conteúdo
+✔ CJ-12 situação da conversa: uma tarefa aprovada não faz a conversa aparecer aprovada com outra em execução
+✔ CJ-13 dois itens para o MESMO agente na mesma conversa: cada parecer fica na sua tarefa
+✔ CJ-14 parecer de uma tarefa colado na auditoria da outra não vale
+✔ CJ-15 sem Ed25519 e sem a exceção do Renato: a Joana não anuncia 'o D3 aprovou'
+✔ CJ-16 sem Ed25519: a trava do banco também recusa a correção pedida por parecer não autenticado
+✔ CJ-17 parecer sem Ed25519: a tela informa por que o ciclo não anda
+✖ CJ-18 PTS: a tarefa não chega à decisão do Renato sem entrega e parecer na Central
+✔ CJ-19 PTS: mesmo com os estados adiantados, a decisão final continua barrada sem parecer (trava de baixo)
+✔ CJ-20 PTS: registrando os estados só depois do APROVADO, o ciclo com correção não cria decisão automática (RT-4 não dispara)
+✖ CJ-21 RT-4: registrando os estados antes do parecer, a reprovação do auditor no PTS não vira violação de custódia
+✖ CJ-22 custódia: a autorização COORDENA/1 é vista pela conferência independente
+✔ CJ-23 demanda visual: revogada a aprovação do conteúdo depois da proposta assinada, nenhuma ordem nova sai
+✔ CJ-24 PARECER fora do começo da conclusão: a conversa e o coordenador dão a mesma leitura
+✖ CJ-21 RT-4: registrando os estados antes do parecer, a reprovação do auditor no PTS não vira violação de custódia
+  AssertionError [ERR_ASSERTION]: [{"id":1,"tarefa":"TSK-20261222-NEFVQD","decisao":"devolvida_auditoria","por":"orquestrador","situacao":"NÃO CUSTODIADA — sem assinatura da passkey"}]
+✖ CJ-18 PTS: a tarefa não chega à decisão do Renato sem entrega e parecer na Central
+  AssertionError [ERR_ASSERTION]: estados aceitos sem nenhuma entrega nem parecer: [["em_execucao",201,null],["executada",201,null],["em_teste",201,null],["teste",201,null],["evidencia",201,null],["aguardando_aprovacao",201,null]] | pedidos abertos ao Renato: 1
+✖ CJ-22 custódia: a autorização COORDENA/1 é vista pela conferência independente
+  AssertionError [ERR_ASSERTION]: a listagem da custódia não traz a autorização assinada; suprimi-la no banco não é detectado
+passam 21; falham 3
+
+== testes do D3 (c9)
+✔ CJ-01 itens trocados no banco depois da assinatura (texto intacto): nenhuma ordem sai
+✔ CJ-02 teto, custo e validade trocados no banco depois da assinatura: valem os números assinados
+✔ CJ-03 assinatura falsa gravada só com a chave de serviço: a ordem dessa proposta não é acionada pelo coordenador
+✔ CJ-04 texto invisível (etiquetas Unicode E00xx, hífen invisível, preenchimento) não entra no que o Renato assina
+✔ CJ-05 custo que sobe entre a emissão e o acionamento: não aciona acima do assinado
+✔ CJ-06 reacionamento também conta no custo assinado
+✔ CJ-07 dois itens dividem o teto: nenhuma entrega fica sem auditoria porque o outro gastou as ordens
+✔ CJ-08 teto esgotado: existe caminho para auditar o que já foi entregue (nova assinatura)
+✔ CJ-09 ordem que vence na fila sem ninguém receber não gasta o teto assinado
+✔ CJ-10 coordenação desligada: ordens de D4 a D8 que não são de proposta continuam vigiadas e atendidas
+✔ CJ-11 proposta vencida sem assinatura: a Joana consegue propor de novo o mesmo conteúdo
+✔ CJ-12 situação da conversa: uma tarefa aprovada não faz a conversa aparecer aprovada com outra em execução
+✔ CJ-13 dois itens para o MESMO agente na mesma conversa: cada parecer fica na sua tarefa
+✔ CJ-14 parecer de uma tarefa colado na auditoria da outra não vale
+✔ CJ-15 sem Ed25519 e sem a exceção do Renato: a Joana não anuncia 'o D3 aprovou'
+✔ CJ-16 sem Ed25519: a trava do banco também recusa a correção pedida por parecer não autenticado
+✔ CJ-17 parecer sem Ed25519: a tela informa por que o ciclo não anda
+✖ CJ-18 PTS: a tarefa não chega à decisão do Renato sem entrega e parecer na Central
+✔ CJ-19 PTS: mesmo com os estados adiantados, a decisão final continua barrada sem parecer (trava de baixo)
+✔ CJ-20 PTS: registrando os estados só depois do APROVADO, o ciclo com correção não cria decisão automática (RT-4 não dispara)
+✔ CJ-21 RT-4: registrando os estados antes do parecer, a reprovação do auditor no PTS não vira violação de custódia
+✔ CJ-22 custódia: a autorização COORDENA/1 é vista pela conferência independente
+✔ CJ-23 demanda visual: revogada a aprovação do conteúdo depois da proposta assinada, nenhuma ordem nova sai
+✔ CJ-24 PARECER fora do começo da conclusão: a conversa e o coordenador dão a mesma leitura
+✖ CJ-18 PTS: a tarefa não chega à decisão do Renato sem entrega e parecer na Central
+  AssertionError [ERR_ASSERTION]: estados aceitos sem nenhuma entrega nem parecer: [["em_execucao",201,null],["executada",201,null],["em_teste",201,null],["teste",201,null],["evidencia",201,null],["aguardando_aprovacao",201,null]] | pedidos abertos ao Renato: 1
+passam 23; falham 1
+
+== testes do D3 (c8-c9)
+✔ CJ-01 itens trocados no banco depois da assinatura (texto intacto): nenhuma ordem sai
+✔ CJ-02 teto, custo e validade trocados no banco depois da assinatura: valem os números assinados
+✔ CJ-03 assinatura falsa gravada só com a chave de serviço: a ordem dessa proposta não é acionada pelo coordenador
+✔ CJ-04 texto invisível (etiquetas Unicode E00xx, hífen invisível, preenchimento) não entra no que o Renato assina
+✔ CJ-05 custo que sobe entre a emissão e o acionamento: não aciona acima do assinado
+✔ CJ-06 reacionamento também conta no custo assinado
+✔ CJ-07 dois itens dividem o teto: nenhuma entrega fica sem auditoria porque o outro gastou as ordens
+✔ CJ-08 teto esgotado: existe caminho para auditar o que já foi entregue (nova assinatura)
+✔ CJ-09 ordem que vence na fila sem ninguém receber não gasta o teto assinado
+✔ CJ-10 coordenação desligada: ordens de D4 a D8 que não são de proposta continuam vigiadas e atendidas
+✔ CJ-11 proposta vencida sem assinatura: a Joana consegue propor de novo o mesmo conteúdo
+✔ CJ-12 situação da conversa: uma tarefa aprovada não faz a conversa aparecer aprovada com outra em execução
+✔ CJ-13 dois itens para o MESMO agente na mesma conversa: cada parecer fica na sua tarefa
+✔ CJ-14 parecer de uma tarefa colado na auditoria da outra não vale
+✔ CJ-15 sem Ed25519 e sem a exceção do Renato: a Joana não anuncia 'o D3 aprovou'
+✔ CJ-16 sem Ed25519: a trava do banco também recusa a correção pedida por parecer não autenticado
+✔ CJ-17 parecer sem Ed25519: a tela informa por que o ciclo não anda
+✔ CJ-18 PTS: a tarefa não chega à decisão do Renato sem entrega e parecer na Central
+✔ CJ-19 PTS: mesmo com os estados adiantados, a decisão final continua barrada sem parecer (trava de baixo)
+✖ CJ-20 PTS: registrando os estados só depois do APROVADO, o ciclo com correção não cria decisão automática (RT-4 não dispara)
+✖ CJ-21 RT-4: registrando os estados antes do parecer, a reprovação do auditor no PTS não vira violação de custódia
+✔ CJ-22 custódia: a autorização COORDENA/1 é vista pela conferência independente
+✔ CJ-23 demanda visual: revogada a aprovação do conteúdo depois da proposta assinada, nenhuma ordem nova sai
+✔ CJ-24 PARECER fora do começo da conclusão: a conversa e o coordenador dão a mesma leitura
+✖ CJ-21 RT-4: registrando os estados antes do parecer, a reprovação do auditor no PTS não vira violação de custódia
+  Error: PTS (E-N10): transição atribuida → erro não existe
+✖ CJ-20 PTS: registrando os estados só depois do APROVADO, o ciclo com correção não cria decisão automática (RT-4 não dispara)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+passam 22; falham 2
+

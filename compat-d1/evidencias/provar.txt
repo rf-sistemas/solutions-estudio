@@ -1,0 +1,72 @@
+consolidação a05bed8 · v2.14 ec0bc55 · D4 1981f5f
+✔ CO-1 a consolidação traz a fonte da pts-hml v2.2
+✔ CO-2 na v2.2 o patch da decisão é recusado por inteiro (não entra pela metade)
+✔ CO-3 num banco que só tem o SQL da consolidação (até v3) o SQL da decisão recusa e não deixa resto
+rotas da v2.14 que somem se a v2.2 da consolidação for publicada no lugar:
+   /pts/v1/central/ciclo
+   /pts/v1/custodia
+   /pts/v1/custodia/cadastro
+   /pts/v1/custodia/decisoes
+   /pts/v1/custodia/situacao
+   /pts/v1/decisoes
+   /pts/v1/ordens
+   /pts/v1/painel
+   /pts/v1/painel/arquivo
+   /pts/v1/painel/central
+   /pts/v1/painel/central/agentes
+   /pts/v1/painel/central/autorizacao
+   /pts/v1/painel/central/delegacao
+   /pts/v1/painel/central/fases
+   /pts/v1/painel/central/janela
+   /pts/v1/painel/central/janela/encerrar
+   /pts/v1/painel/mensagens
+   /pts/v1/painel/ordens
+   /pts/v1/painel/pedido-sol
+   /pts/v1/painel/resumo
+   /pts/v1/painel/sol
+   /pts/v1/painel/tarefas
+trazidos da v2.14 (e, deste ramo, a ponte da Joana v2 e o MCP v21):
+   M  supabase/ORDEM.txt
+   A  supabase/estudio_publico_v1.sql
+   A  supabase/functions/mcp-estudio-v21/index.ts
+   A  supabase/functions/mcp-estudio-v21/janela-leitura.ts
+   A  supabase/functions/mcp-estudio-v21/roteamento.ts
+   A  supabase/functions/pts-hml/central.ts
+   A  supabase/functions/pts-hml/custodia.ts
+   M  supabase/functions/pts-hml/index.ts
+   A  supabase/functions/pts-hml/pedido_sol.ts
+   A  supabase/functions/pts-hml/piloto-sol.mjs
+   A  supabase/pts_hml_joana_v2.sql
+   A  supabase/pts_hml_v4.sql
+   A  supabase/pts_hml_v4_1.sql
+   A  supabase/pts_hml_v5.sql
+   A  supabase/pts_hml_v5_1.sql
+   A  supabase/pts_hml_v5_10_central_impedimentos.sql
+   A  supabase/pts_hml_v5_2_vigia.sql
+   A  supabase/pts_hml_v5_3_custodia.sql
+   A  supabase/pts_hml_v5_4_custodia_cadeia.sql
+   A  supabase/pts_hml_v5_5_central.sql
+   A  supabase/pts_hml_v5_6_ordens_assinadas.sql
+   A  supabase/pts_hml_v5_7_central_autonoma.sql
+   A  supabase/pts_hml_v5_8_janela.sql
+   A  supabase/pts_hml_v5_9_janela_correcoes.sql
+✔ CO-4 só dois arquivos que o D1 já tem mudam: a função e o ORDEM.txt; o resto é novo
+✔ CO-5 agora a fonte é a v2.14
+✔ CO-6 o patch da decisão entra na v2.14 (só com deslocamento de linhas)
+✔ CO-7 a suíte da decisão passa inteira sobre a consolidação + v2.14
+✖ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
+✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
+✔ REV-3 e os dados
+✔ REV-4 volta repetida é inofensiva
+✔ REV-5 com decisões já registradas, a volta guarda as provas (colunas, apresentações e invalidações) e os dados
+✔ REV-6 e a tarefa que voltou ao ciclo continua íntegra na conferência
+✔ REV-7 reaplicar depois da volta retoma as provas
+✔ REV-8 a volta não rebaixa nem promove: quem estava autorizada continua autorizada, com a leitura oficial de volta
+✔ REV-9 publicação comprovada (no main e no site) sobrevive à volta e à reaplicação
+✔ REV-11 desistência: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 novo ajuste: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 interrupção assinada: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado
+✔ CO-8 a Joana do D4 na consolidação passa nas 3 rodadas, a 2ª com a decisão segura no mesmo banco
+ℹ pass 175 ℹ fail 0 ℹ pass 86 ℹ fail 0 ℹ pass 86 ℹ fail 0 

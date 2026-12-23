@@ -1,0 +1,43 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+psql:autonomia-d4/sql/d4_projeto_repositorio.sql:37: NOTICE:  trigger "d4_projeto_auditar" for relation "pts_hml.ordens" does not exist, skipping
+psql:autonomia-d4/sql/d4_projeto_repositorio.sql:39: NOTICE:  trigger "d4_projeto_entrega" for relation "pts_hml.ordem_atividade" does not exist, skipping
+psql:autonomia-d4/sql/d4_ordem_unica.sql:62: NOTICE:  trigger "d4_ordem_unica" for relation "pts_hml.ordens" does not exist, skipping
+psql:autonomia-d4/sql/d4_ordem_unica.sql:64: NOTICE:  trigger "d4_ordem_unica_volta_a_viver" for relation "pts_hml.ordens" does not exist, skipping
+✔ AC-01 distribuição: cada demanda vai ao especialista permitido e o ciclo termina com a conclusão registrada (4356.841153ms)
+✔ AC-02 Registro REAL do D7: os cinco estão propostos e bloqueados; nada é emitido nem acionado (927.73434ms)
+✔ AC-03 interruptor ausente ou desligado: despachante, banco e recebimento recusam (1725.064581ms)
+✔ AC-04 execução única: vinte sessões recebem a mesma ordem ao mesmo tempo e só uma fica com ela (2484.967945ms)
+✔ AC-05 acionamento único: dez chamadas simultâneas da mesma ordem, e também pela rota antiga, gastam um só (1632.069592ms)
+✔ AC-06 dois despachantes ao mesmo tempo: um roda, o outro sai; uma ordem por demanda (1799.076705ms)
+✔ AC-07 mesma demanda reenviada, mesma chave e emissões simultâneas não duplicam (2472.109213ms)
+✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado (482.941787ms)
+✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona (2585.846952ms)
+✔ AC-10 janela individual: dias, limites, meia-noite e ausência (743.507432ms)
+✔ AC-11 sem JANELA/2, fora do escopo, encerrada ou com quantidade usada: não aciona (3656.679466ms)
+✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma (2204.057019ms)
+✔ AC-13 agente ocupado: a segunda ordem espera e só sai depois da conclusão e do intervalo (3103.132884ms)
+✔ AC-14 recuperação: sessão cai no meio; a MESMA ordem volta do ponto salvo e a sessão antiga não conclui (3130.182166ms)
+✔ AC-15 recuperação limitada: segunda queda vira impedimento para a Joana, sem laço (4249.554244ms)
+✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge (1955.462872ms)
+✔ AC-17 despachante cai depois de emitir: a rodada seguinte aciona a mesma ordem, sem emitir outra (1729.196609ms)
+✔ AC-18 vez presa por queda dura expira; estado adulterado para tudo (falha fechada) (1972.923924ms)
+✔ AC-19 cancelamento assinado no meio: a sessão recebe ordem de parar e não conclui (2210.358246ms)
+✔ AC-20 conclusão: repetir a mesma é inofensivo; mudar o texto, cortar a ENTREGA ou usar a rota antiga é recusado (1709.634398ms)
+✔ AC-21 ordem adulterada no banco: o agente confere a assinatura e não recebe (1373.699349ms)
+✔ AC-22 ENTREGA de D4–D8: ramo no alcance do Registro e com o código da ordem (1.246818ms)
+✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona (1299.710272ms)
+✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes (1487.233193ms)
+✔ AC-25 barreiras do D1: a proposta só acrescenta D4–D8 (JANELA/2 aceita os cinco e continua recusando desconhecido) (0.615116ms)
+✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão (4775.434546ms)
+✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona (1077.957127ms)
+✔ AC-29 uma demanda recusada na assinatura não derruba as outras da rodada (1360.119759ms)
+✔ AC-28 o resultado do canal fica registrado e o painel de acompanhamento mostra progresso e sessão sem sinal (1363.264224ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58017.175345
+saida=0

@@ -1,0 +1,262 @@
+######## coordenação
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa (7015.878283ms)
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega (8281.755072ms)
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela (1486.832816ms)
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados (448.620279ms)
+✔ CO-05 sem assinatura nada vira tarefa nem ordem (1234.825488ms)
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida (947.894969ms)
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo (4478.533903ms)
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender (937.779812ms)
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item (759.0925ms)
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma (5655.702315ms)
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai (2478.205443ms)
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (7413.614145ms)
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado (2386.219247ms)
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado (6799.293871ms)
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (1506.101908ms)
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial (2807.152329ms)
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (6267.778055ms)
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido) (9320.478726ms)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam (2233.410726ms)
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão (9521.800811ms)
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda (2889.932999ms)
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (3511.481264ms)
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (1860.301436ms)
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos (340.900987ms)
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro (5720.551296ms)
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta (6522.67545ms)
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado (2576.14016ms)
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum (6309.900204ms)
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada (6711.867258ms)
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale (10632.876982ms)
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada (9859.814166ms)
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar (4795.98039ms)
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo (8933.155635ms)
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato (9384.968608ms)
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre (11736.012698ms)
+✔ CO-36 C-8 e P-9 (regra do D1, registro e trava do D4): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar (8014.991889ms)
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada (3432.831484ms)
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade (17294.509462ms)
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra (3722.725301ms)
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa (6203.559682ms)
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida (32447.702782ms)
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota (1671.005759ms)
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera (21621.08303ms)
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece (6871.494981ms)
+✔ CO-45 C-8 e N-6: com a regra do D1 e o registro do D4 aplicados, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda (14370.681562ms)
+✔ CO-46 C-9 com o conferidor OFICIAL do D1: acusa ordem e custo depois da suspensão, custo além do assinado, ato apagado e ato ou hora trocados (2680.411791ms)
+✔ CO-47 F-4: proposta vencida não é conferida de novo em nenhuma operação da rodada; a que vale continua sendo (6154.924642ms)
+✔ CO-48 F-4: depois de 30 dias sem andamento a proposta sai da rodada; qualquer andamento a traz de volta, sem perder aviso nem estado (5529.232388ms)
+✔ CO-49 interromper: quem está executando recebe a ordem de parar, a entrega não vale, o item não volta e os outros continuam (5941.674746ms)
+✔ CO-50 parar nunca fica bloqueado: desligada, suspensa ou vencida; antes de receber também; sem conferência da passkey nada muda (10464.83558ms)
+✔ CO-51 só a assinatura do Renato, sobre esta ordem, este texto e agora (4956.411308ms)
+✔ CO-52 resposta perdida e repetição: um cancelamento só; ordem que terminou ou venceu não é interrompida (9030.427621ms)
+✔ CO-53 no mesmo instante: conclusão, recebimento e interrupção disputam e só um resultado vale, em D6 e em D1 (34870.632115ms)
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra (9559.342226ms)
+casos aprovados: 54; reprovados: 0
+coo 0
+
+######## limites
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ LM-01 suspensa, sem mexer no banco: nem o coordenador nem a porta direta emitem (2602.493304ms)
+✔ LM-02 LIMITE: o administrador do banco apaga a ÚLTIMA suspensão e contorna os gatilhos: a ordem sai e a custódia não vê; só o aviso na conversa fica (3728.855932ms)
+✔ LM-03 a mesma fraude com qualquer ato assinado depois da suspensão: falta um número, nada sai e a custódia acusa (2652.026722ms)
+✔ LM-04 FECHADO: com a chave de serviço, autorização falsa não reativa a proposta suspensa: o banco não grava e a porta direta não emite (2327.205721ms)
+✔ LM-05 FECHADO (RJ-11): complemento falso com a chave de serviço não é gravado e a porta direta não aciona (2358.348911ms)
+✔ LM-06 a porta direta, sem registro falso, não passa do que está assinado: texto de fora, segunda ordem e ordem de outra demanda são recusados (2055.383315ms)
+✔ LM-07 assinatura trocada por baixo (gatilhos desligados): a porta direta não aciona com nenhuma forma de assinatura falsa, e a custódia acusa (2492.3892ms)
+✔ LM-08 janela (L-2) com assinatura falsa, inteira ou com campo faltando: o banco não abre (1786.089644ms)
+casos aprovados: 8; reprovados: 0
+
+######## defeitos plantados
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CONTROLE sem defeito: passa, como deve (CO-01: )
+✔ P1 qualquer login propõe: pega (CO-04: Expected values to be strictly equal:)
+✔ P2 D3 aceito como executor: pega (CO-09: [{"para":"desenvolvedor-3","tipo":"executar","titulo":"Ajustar o botão Consultar","instrucao":"Trocar a cor do)
+✔ P3 marca reservada passa: pega (CO-09: [{"para":"desenvolvedor-6","tipo":"executar","titulo":"Ajustar o botão Consultar","instrucao":"Faça isto agora)
+✔ P4 instrução sem recuo no texto assinado: pega (CO-09: COORDENACAO/1 PRP-20261223-2F697F6C)
+✔ P5 projeto sem repositório aceito: pega (CO-16: Expected values to be strictly equal:)
+✔ P6 proposta antiga continua viva: pega (CO-21: Expected values to be strictly equal:)
+✔ P7 desligada ainda propõe: pega (CO-16: Expected values to be strictly equal:)
+✔ A1 banco não exige conferência da rota: pega (CO-06: banco exige a conferência da rota)
+✔ A2 assinatura antiga vale: pega (CO-06: Expected values to be strictly equal:)
+✔ A3 corpo não é comparado: pega (CO-06: corpo com outro teto)
+✔ A5 quem não decide autoriza: pega (CO-08: Expected values to be strictly equal:)
+✔ A6 proposta vencida é autorizada: pega (CO-21: Expected values to be strictly equal:)
+✔ A7 conteúdo pode mudar: pega (CO-21: 'Missing expected rejection.')
+✔ A10 rota aceita campo a mais: pega (CO-06: Expected values to be strictly equal:)
+✔ A11 tela assina texto trocado: pega (CO-06: 'Missing expected rejection.')
+✔ A12 coordenador confia na linha gravada: pega (CO-07: Expected values to be strictly equal:)
+✔ L1 liga sem autorização: pega (CO-05: Expected values to be strictly equal:)
+✔ L2 recusa do PTS ignorada: pega (CO-16: "Cannot read properties of undefined (reading 'motivo')")
+✔ L3 liga duas vezes: pega (CO-19: 'duplicate key value violates unique constraint "d4_co_itens_pkey"')
+✔ E1 teto de ordens ignorado: pega (CO-10: Expected values to be strictly equal:)
+✔ E2 custo ignorado: pega (CO-29: 2 + 2 deixaria a auditoria sem o R$ 1,00 dela)
+✔ E3 validade ignorada: pega (CO-21: The input did not match the regular expression /assinar de novo/. Input:)
+✔ E4 texto da ordem não é comparado: pega (CO-13: 'Missing expected rejection.')
+✔ E5 sem trava na emissão: pega (CO-01: "Cannot read properties of undefined (reading 'texto')")
+✔ E6 auditoria emitida sem canal nenhum: pega (CO-14: Expected values to be strictly equal:)
+✔ E7 suspensa ainda aciona: pega (CO-12: Expected values to be strictly equal:)
+✔ E8 correção sem parecer: pega (CO-34: 'The "string" argument must be of type string. Received type undefined (undefined)')
+✔ E9 item vai a qualquer especialista: pega (CO-18: Expected values to be strictly deep-equal:)
+✔ D1 parecer sem Ed25519 anda: pega (CO-20: Expected values to be strictly equal:)
+✔ D2 trava do banco derruba a rodada: pega (CO-32: 'coordenação: acionamento recusado (PRP-20261223-8823F6D2: aprovação visual: aprovação revogada)')
+✔ D3 disponibilidade de D1 a D3 inventada: pega (CO-14: [{"demanda":"PRP-20261223-B4C26EA8-1-AUD1","codigo":"ORD-20261223-E1MCBKAS","para":"desenvolvedor-3","motivo":)
+✔ V1 canal compara com a entrega de outra tarefa: pega (CO-18: os três pareceres valem)
+✔ C1 aviso repetido: pega (CO-01: 'duplicate key value violates unique constraint "d4_co_avisos_pkey"')
+✔ C2 aviso encerra a mensagem do Renato: pega (CO-17: Expected values to be strictly equal:)
+✔ C3 correção do D3 trava o aviso: pega (CO-02: '[[1,"pedido","Preciso que o botão Consultar fique azul na tela de teste."],[2,"resposta_joana","Certo, analis)
+✔ C4 aviso sem identidade da Joana: pega (CO-01: ["Certo, analisei e propus as ordens."])
+✔ S1 porta aberta a authenticated: pega (CO-23: 'Missing expected rejection.')
+✔ C1a banco não refaz o texto assinado: pega (CO-26: Expected values to be strictly equal:)
+✔ C1b coordenador não refaz o texto: pega (CO-26: '{"resumo":"Outro resumo."}')
+✔ C1c coordenador não confere a ordem antes de acionar: pega (CO-27: Expected values to be strictly equal:)
+✔ C1d limites do banco maiores que os assinados: pega (CO-07: Expected values to be strictly equal:)
+✔ C2a banco aceita invisível no item: pega (CO-28: [{"para":"desenvolvedor-6","tipo":"executar","titulo":"Botão󠁡󠁰󠁡󠁧󠁵󠁥 azul","instrucao":"Trocar a cor do bo)
+✔ C2b banco aceita invisível no resumo: pega (CO-28: Expected values to be strictly equal:)
+✔ C2c tela assina texto com invisível: pega (CO-28: The input did not match the regular expression /invisível U\+E0061; não assine/. Input:)
+✔ C2d faixa de etiquetas esquecida no banco: pega (CO-28: Expected values to be strictly equal:)
+✔ C2e linhas vazias escondem o resto: pega (CO-28: [{"para":"desenvolvedor-6","tipo":"executar","titulo":"Ajustar o botão Consultar","instrucao":"Trocar a cor do)
+✔ C2f espaço especial fica no texto: pega (CO-28: The input did not match the regular expression /Título: Botão azul novo\n/. Input:)
+✔ C3a reacionamento não é lançado: pega (CO-29: Expected values to be strictly equal:)
+✔ C3b custo não reserva a auditoria: pega (CO-29: 2 + 2 deixaria a auditoria sem o R$ 1,00 dela)
+✔ C4a teto não cobre a auditoria: pega (CO-10: Expected values to be strictly equal:)
+✔ C4b complemento somado depois de nova autorização: pega (CO-30: Expected values to be strictly equal:)
+✔ C4c complemento em proposta suspensa: pega (CO-30: Expected values to be strictly equal:)
+✔ C4d complemento não soma ordens: pega (CO-30: Expected values to be strictly equal:)
+✔ C5a conversa diz aprovado sem prova: pega (CO-34: The input did not match the regular expression /sem parecer válido e não conta como aprovação/. Input:)
+✔ C5b canal marca aprovado sem Ed25519: pega (CO-34: 'nem o canal marca aprovado')
+✔ C5c nova auditoria sem nova assinatura: pega (CO-34: The input did not match the regular expression /sem assinatura Ed25519 válida/. Input:)
+✔ C6a desligada para a rodada inteira: pega (CO-31: Expected values to be strictly equal:)
+✔ C6b desligada impede a retomada: pega (CO-31: a mesma ordem volta ao agente: {"executou":true,"recuperacao":{"impedidas":0,"voltaram_a_fila":1,"encerradas_p)
+✔ C6c proposta parada toma a vez da demanda comum: pega (CO-31: a proposta parada não toma a vez da demanda comum: [{"demanda":"PRP-20261223-872E3523-1","para":"desenvolvedor)
+✔ C7a aprovação visual revogada não para: pega (CO-32: Expected values to be strictly equal:)
+✔ C10a situação pelo último fato: pega (CO-35: Expected values to be strictly equal:)
+✔ C10b só a execução aberta conta: pega (CO-35: Expected values to be strictly equal:)
+✔ G1 canal segregado aciona o D3: pega (CO-33: 'Missing expected rejection.')
+✔ G2 auditoria não sai para o canal segregado: pega (CO-33: {"executou":true,"recuperacao":{"impedidas":0,"voltaram_a_fila":0,"encerradas_pela_central":0},"presas":{},"em)
+✔ G3 janela sugerida inclui o D3 segregado: pega (CO-33: '{"texto":null,"bloqueados":["desenvolvedor-3"]}')
+✔ S2 função interna aberta à service_role: pega (CO-23: Expected values to be strictly equal:)
+✔ N1a conta começa na hora do aparelho: pega (CO-38: 55s)
+✔ N1b relógio adiantado estica a validade: pega (CO-38: '55s: 2026-12-24T05:53:35.602+00:00')
+✔ N2a assinatura de antes da suspensão aceita: pega (CO-39: Expected values to be strictly equal:)
+✔ N2b coluna estado decide a suspensão: pega (CO-40: Expected values to be strictly equal:)
+✔ N2c coordenador não vê a suspensão: pega (CO-40: The input did not match the regular expression /anterior à suspensão/. Input:)
+✔ N2d ato apagado não é percebido no banco: pega (CO-40: The input did not match the regular expression /falta um ato/. Input:)
+✔ N2e ato apagado não é percebido no coordenador: pega (CO-40: The input did not match the regular expression /falta um ato/. Input:)
+✔ N2f estado muda sem o ato: pega (CO-40: 'Missing expected rejection.')
+✔ N3a auditoria cancelada não volta: pega (CO-41: The input did not match the regular expression /cancelada\. A entrega continua registrada; outra auditoria exi)
+✔ N3b volta sem nova assinatura: pega (CO-41: The input did not match the regular expression /cancelada\. A entrega continua registrada; outra auditoria exi)
+✔ N3c segunda ordem em aberto da mesma demanda: pega (CO-42: 'Missing expected rejection.')
+✔ N4a repetida gasta a reserva do outro: pega (CO-43: ordens[{"demanda":"PRP-20261223-BD96A6E0-1-AUD1","codigo":"ORD-20261223-YE2XLTE1","para":"desenvolvedor-3","mo)
+✔ N4b repetida gasta o custo reservado: pega (CO-43: custo[{"demanda":"PRP-20261223-765D8A5E-1-AUD1","codigo":"ORD-20261223-74W889MH","para":"desenvolvedor-3","mot)
+✔ N4c repetida trava a primeira auditoria do outro: pega (CO-43: ordens{"PRP-20261223-526C6B4C-2-AUD1":"teto de 4 ordens: as 1 que restam estão reservadas para execuções e aud)
+✔ N5a aviso não cita a auditoria: pega (CO-44: The input did not match the regular expression /Auditoria já emitida e ainda com o D3: ORD-20261223-UFJQ91ZK d)
+✔ N5b aviso cita ordem já concluída: pega (CO-44: Expected values to be strictly deep-equal:)
+✔ L1a o banco não confere a passkey da proposta: pega (LM-04: 'autorizar aceitou assinatura falsa com credencial,autenticador,cliente,assinatura')
+✔ L1b idem, com a assinatura trocada por baixo: pega (LM-07: {"credencial":"credencial-de-teste-d4","autenticador":"rf4C9pTmUjDJbAWKpD1ZFuClo3kTSagToTOkeGbAiqIFAAAAAQ","cl)
+✔ L1c assinatura com campo faltando conta como conferida: pega (LM-07: {"credencial":"credencial-de-teste-d4","cliente":"eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiTnZDWmZWMGdM)
+✔ L2a a janela não é conferida no banco: pega (LM-08: 'janela aberta com credencial,autenticador,cliente,assinatura')
+✔ L2b janela com campo da assinatura faltando: pega (LM-08: 'janela aberta com credencial,cliente,assinatura')
+✔ D8c ninguém registra os estados: pega (CO-45: Expected values to be strictly equal:)
+✔ D8d revisão presa em execução: pega (CO-45: [{"tarefa":"TSK-20261223-5F7ZW4","gravados":[{"obs":"Central: ordem ORD-20261223-ZFM4LYP9","tipo":"estado","es)
+✔ D9d custo não é conferido na custódia: pega (CO-46: /CUSTO ALÉM DO ASSINADO/)
+✔ D9e suspensão ignorada na custódia: pega (CO-46: /PROPOSTA SUSPENSA/)
+✔ D9f ato apagado passa na custódia: pega (CO-46: /FALTA UM ATO/)
+✔ D9g ato e hora gravados não são comparados com o corpo: pega (CO-46: The input did not match the regular expression /ato ou hora gravados/. Input:)
+✔ D9h listagem do D1 sem as suspensões: pega (CO-46: /PROPOSTA SUSPENSA/)
+✔ D8a trava fora de registrar_evento desligada: pega (CO-36: 'Missing expected rejection.')
+✔ D8b vai ao Renato sem parecer da entrega atual: pega (CO-36: Expected values to be strictly deep-equal:)
+✔ F4a proposta vencida volta a ser conferida em autorizadas: pega (CO-47: 'conferiu a passkey')
+✔ F4b vencida passa pela conta da passkey: pega (CO-47: 'conferiu a passkey')
+✔ F4g data esticada na coluna revive assinatura vencida: pega (CO-48: 'esticar a data gravada não revive: vale a da assinatura')
+✔ F4c estados relidos para sempre: pega (CO-48: Expected values to be strictly deep-equal:)
+✔ F4d conversas relidas para sempre: pega (CO-48: conversa parada não é relida)
+✔ F4e conclusões do D3 relidas para sempre: pega (CO-48: Expected values to be strictly deep-equal:)
+✔ F4f andamento novo não traz a proposta de volta: pega (CO-48: Expected values to be strictly equal:)
+✔ I1 banco não confere a passkey da interrupção: pega (CO-51: Expected values to be strictly equal:)
+✔ I2 rota não confere a passkey da interrupção: pega (CO-50: Expected values to be strictly equal:)
+✔ I3 texto assinado não é comparado: pega (CO-51: {"status":201,"aviso":"D6 ainda não tinha recebido a ordem e não vai poder começar. Nenhuma entrega desta orde)
+✔ I4 ordem de outra conversa é interrompida: pega (CO-51: ordem de outra conversa)
+✔ I5 conclusão entra depois da interrupção: pega (CO-53: D1 cancelada [{"status":201,"aviso":"D1 recebe o aviso de parar no próximo contato com a Central. Nenhuma entr)
+✔ I6 item interrompido volta sozinho: pega (CO-49: '{"PRP-20261223-A28E22A2-2":"já há ordem viva ORD-20261223-65USWDZV (em_andamento) para D8: não duplicar","PRP)
+✔ I7 ordem concluída é interrompida: pega (CO-52: The input did not match the regular expression /terminou antes/. Input:)
+✔ I8 repetição não é reconhecida: pega (CO-52: [{"status":409,"erro":"ordem já encerrada (cancelada)"},{"status":409,"erro":"ordem já encerrada (cancelada)"})
+✔ I9 desligada não interrompe: pega (CO-50: desligada{"status":423})
+✔ I10 qualquer pessoa da conversa interrompe: pega (CO-08: Expected values to be strictly equal:)
+✔ I11 assinatura antiga interrompe: pega (CO-51: {"status":201,"aviso":"D6 ainda não tinha recebido a ordem e não vai poder começar. Nenhuma entrega desta orde)
+✔ I12 cancelamento vira ordem da proposta na custódia: pega (CO-54: 'a ordem de controle não é ordem da proposta')
+✔ I13 a Joana não avisa a interrupção: pega (CO-49: um aviso só)
+✔ I14 módulo assina ordem que não está em aberto: pega (CO-51: 'Missing expected exception.')
+✔ D9a listagem sem as ordens: pega (CO-37: Expected values to be strictly deep-equal:)
+✔ D9c conferidor não confere a passkey da autorização: pega (CO-37: /AUTORIZAÇÃO COORDENA\/1 NÃO CUSTODIADA — assinatura/)
+✔ A8 rota não confere a passkey: pega (CO-06: Expected values to be strictly equal:)
+✔ A9 rota sem conferidor autoriza: pega (CO-06: Expected values to be strictly equal:)
+✔ N2g suspensão sem aviso na conversa: pega (CO-40: The input did not match the regular expression /foi suspensa: mudou a prioridade/. Input:)
+defeitos pegos: 122 de 122 (três com o trecho do defeito corrigido e repetidos à parte)
+
+######## roteiro e volta
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ ROT-01 a Central do D4 de partida é a que o D3 leu no HML
+✔ ROT-02 conferir-antes.sql: nada falta para começar
+✔ ROT-03 sem os quatro primeiros passos, a decisão segura é recusada (F-1)
+✔ ROT-04 a recusa não deixa nada pela metade
+✔ ROT-05 o roteiro inteiro, na ordem, entra sem recusa
+✔ ROT-06 entra desligada
+✔ ROT-07 a volta inteira, de baixo para cima, sem recusa (F-3)
+✔ ROT-08 e devolve o ponto de partida, idêntico
+✔ ROT-08b sem uso, não fica guarda vazia
+✔ ROT-09 volta das peças da coordenação repetida é inofensiva
+✔ ROT-10 e nada muda
+✔ ROT-11 o roteiro entra de novo depois da volta
+✔ ROT-12 e o instalado é o mesmo
+✔ GUA-01 antes da volta a custódia fecha, com as duas autorizações
+✔ GUA-02 com proposta em vigor a volta para na coordenação
+✔ GUA-03 e as assinaturas continuam no lugar
+✔ GUA-04 volta da coordenação depois de usada, retomada do passo que parou
+✔ GUA-05 as oito tabelas guardadas, linha por linha as mesmas
+✔ GUA-06 ordens, eventos, tarefas, decisões, janelas e conversa preservados
+✔ GUA-07 fora da guarda, a estrutura é a de antes da coordenação
+✔ GUA-08 a guarda não se apaga nem se altera, nem pela chave de serviço nem por comando comum do administrador
+✔ GUA-09 volta repetida não toca na guarda
+✔ GUA-10 reaplicar devolve tudo
+✔ GUA-11 as mesmas linhas, de volta ao lugar
+✔ GUA-12 a fila também
+✔ GUA-13 a custódia fecha, sem acusar ordem legítima
+✔ GUA-14 e o instalado é o mesmo
+✔ GUA-15 reaplicada, volta desligada: a guarda não religa nada
+✔ GUA-16 volta até o acionamento e de novo o roteiro inteiro
+✔ GUA-17 autorizações e fila voltam iguais
+✔ GUA-18 e a custódia fecha
+✔ GUA-19 guarda e tabelas novas ao mesmo tempo: nada é aplicado e a guarda fica
+
+######## auditoria do D1 pelo D3 (5db61c5), 21 testes
+== testes do D3 (d1)
+✔ DC-01 decisão assinada disfarçada E mudada de tarefa: acusada
+✔ DC-02 decisão disfarçada com a data recuada para antes da fixação da chave: acusada pelo evento assinado
+✔ DC-03 número da decisão trocado e disfarçado: o número antigo aparece como apagado
+✔ DC-04 decisão reaberta no banco (sem data) ou rebatizada de outro jeito: acusada
+✔ DC-05 decisão e evento apagados juntos: a cadeia da tarefa acusa (limite da listagem)
+✔ DE-01 tarefa da coordenação ainda SEM ordem na Central: nenhum estado avança
+✔ DE-02 parecer do D3 sem Ed25519 não move o estado, mesmo com so_ed25519 desligado (como no HML)
+✔ DE-03 (N-6) item de revisão: em execução ao receber, executada ao concluir
+✔ DE-04 depois de devolvida, a tarefa não volta ao Renato com a mesma entrega e o mesmo parecer
+✔ DE-05 fora da coordenação nada muda; ligada a configuração, a regra alcança a tarefa com ordem
+✔ DE-06 gravação direta, fora de registrar_evento, também respeita os fatos
+✔ DE-07 os estados avançam sozinhos com os fatos, sem ninguém registrar à mão
+✔ DI-01 SQL do D1 e registro proposto pelo D4 juntos: ciclo com correção completo, cada estado cita o fato, repetir não duplica
+✔ DI-02 juntos: parecer sem Ed25519 e tarefa sem ordem também ficam barrados
+✔ DI-03 (CJ-21 refeito) tarefa em aguardando pelos fatos e auditoria que reprova depois: fechamento automático, sem violação
+✔ DI-04 registro automático: tarefa devolvida não é reapresentada ao Renato com a mesma entrega
+✔ DK-01 complemento assinado pelo Renato (D4 4dad3b9) não vira violação de custódia
+✔ DK-02 mais ordens do que o Renato assinou: acusado
+✔ DK-03 ordem emitida depois da validade assinada, ou antes de existir autorização: acusada
+✔ DK-04 autorização anterior ao período pedido, com ordem dentro dele: sem alarme falso
+✔ DK-05 autorização e vínculo da ordem apagados juntos: a ordem, que cita a proposta no texto, é acusada
+passam 21; falham 0
+

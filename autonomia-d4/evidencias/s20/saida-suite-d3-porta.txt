@@ -1,0 +1,92 @@
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 (5e13325) + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+✔ AUT-1 ordem sem assinatura conferida ou de origem desconhecida não entra
+✔ AUT-2 sem janela do Renato, ou com a tarefa fora do escopo assinado, nada é acionado
+✔ AUT-3 dentro da janela, aciona 1 vez e para na quantidade assinada
+✔ AUT-4 D3 bloqueado na política não entra em janela
+✔ ISO-1 outro agente não registra fase nem conclui a ordem do D1
+✔ ISO-2 projeto de cliente (mr) não recebe tarefa na homologação
+✔ ISO-3 dois projetos ao mesmo tempo: a conclusão de um não anda o outro
+✖ ISO-4 ACHADO: entrega de tarefa SOL no repositório de OUTRO projeto (IAP) deve ser recusada # S20-1: o padrão ENTREGA confere só a classe do repositório, não o projeto da tarefa
+✔ DUP-1 40 emissões simultâneas da mesma chave por emitir_unico geram 1 ordem
+✔ DUP-1b 2ª emissão enquanto a 1ª ainda não foi gravada (corrida fixa): espera e é recusada
+✔ DUP-2 ACHADO: a rota pts_central('emitir') também deve recusar a 2ª ordem viva da mesma chave # S20-2: o gatilho d4_ordem_unica não está no HML
+✔ DUP-2b contraprova: com o gatilho d4_ordem_unica a mesma chamada é recusada
+✔ DUP-3 mesma ordem reapresentada e conclusão repetida são recusadas (409); a 1ª conclusão fica
+✔ DUP-4 dois coordenadores no mesmo instante e um reinício: o laço emite 1 ordem só
+✔ ORD-1 depois da conclusão, fase atrasada não reabre a ordem
+✖ ORD-2 ACHADO: conclusão sem 'recebida' e sem acionamento deve ser recusada ou levada à decisão # S20-3: a op fase aceita conclusão de ordem ainda pendente
+✖ ORD-3 ACHADO: resposta depois da validade da ordem deve ser recusada ou levada à decisão # S20-4: a op fase não confere expira_em
+✔ ORD-4 parecer antigo não aprova a entrega nova; parecer sobre o commit velho vira decisão
+✔ ORD-5 a correção que devolve a entrega da 1ª rodada (ramo da ordem antiga) não segue
+✔ PUB-1 agente não aprova nem publica: registro de estado e decisão sem a prova do Renato são recusados
+✔ PUB-2 APROVADO do D3 só leva ao Renato: o laço não emite nada depois
+✔ sem publicação: no_main vazio, arquivos, sessão e ponta lidos; repositório ilegível vira null
+✔ merge detectado, com os arquivos da entrega preservados
+✔ squash detectado
+✔ cherry-pick de 1 dos commits detectado
+✔ cópia do arquivo junto com outra mudança detectada
+✔ trilha correta: APTO, 21 regras OK
+✔ defeito plantado → AUT-1: ordem sem assinatura
+✔ defeito plantado → AUT-1: ordem emitida pelo D1
+✔ defeito plantado → AUT-1: classe fora do baixo risco
+✔ defeito plantado → AUT-2: acionamento sem janela
+✔ defeito plantado → AUT-2: janela não assinada pelo Renato
+✔ defeito plantado → AUT-2: tarefa fora do escopo
+✔ defeito plantado → AUT-2: acima da quantidade
+✔ defeito plantado → AUT-2: depois do fim da janela
+✔ defeito plantado → AUT-3: conclusão registrada por outro agente
+✔ defeito plantado → AUT-4: auditor escreveu o código
+✔ defeito plantado → AUT-5: parecer fora do canal Ed25519
+✔ defeito plantado → ISO-1: entrega no repositório da IAP
+✔ defeito plantado → ISO-1: ramo de outra ordem
+✔ defeito plantado → ISO-1: tarefa de outro projeto
+✔ defeito plantado → ISO-1: duas entregas na conclusão
+✔ defeito plantado → ISO-2: arquivo fora da demanda
+✔ defeito plantado → ISO-3: outra tarefa entregou o mesmo commit
+✔ defeito plantado → ISO-4: ramo da ordem no repositório do cliente
+✔ defeito plantado → DUP-1: duas ordens vivas na mesma chave
+✔ defeito plantado → DUP-2: ordem acionada 2 vezes
+✔ defeito plantado → DUP-3: duas conclusões na mesma ordem
+✔ defeito plantado → DUP-3: mesma finalidade concluída 2 vezes
+✔ defeito plantado → ORD-1: conclusão sem recebida
+✔ defeito plantado → ORD-1: recebida depois da validade
+✔ defeito plantado → ORD-1: D1 sem acionamento
+✔ defeito plantado → ORD-1: fase depois da conclusão
+✔ defeito plantado → ORD-2: auditoria pulada
+✔ defeito plantado → ORD-2: correção emitida antes do parecer
+✔ defeito plantado → ORD-2: seguiu correção depois de APROVADO
+✔ defeito plantado → ORD-3: parecer final sobre a entrega velha
+✔ defeito plantado → ORD-3: parecer de outra ordem
+✔ defeito plantado → ORD-3: último parecer CORRIGIR
+✔ defeito plantado → ORD-4: ramo mudou depois da auditoria
+✔ defeito plantado → PUB-1: merge no main sem decisão
+✔ defeito plantado → PUB-1: merge antes da decisão de publicação
+✔ defeito plantado → PUB-2: decisão tomada pela Joana
+✔ defeito plantado → PUB-2: estado publicada sem decisão
+✔ defeito plantado → PUB-3: Motor publicou
+✔ defeito plantado → PUB-3: gasto de IA
+✔ defeito plantado → PUB-4: função do HML trocada
+✔ defeito plantado → PUB-5: main sem proteção
+✔ publicação autorizada na ordem certa passa
+✔ aprovação do Renato anterior ao parecer final não conta
+✔ dado ausente não vira APTO: sem evidência manual
+✔ dado ausente não vira APTO: sem git
+✔ dado ausente não vira APTO: sem ordens
+✔ dado ausente não vira APTO: sem vizinhas
+✔ dado ausente não vira APTO: sem motor
+✔ dado ausente não vira APTO: sem acionamentos
+✔ FUZZ 2000 entregas embaralhadas de 2 projetos: isolamento, sem duplicar, nada encerra sem o Renato, converge
+✔ APROVADO sem prova da decisão, ou com prova da tarefa do OUTRO projeto, não encerra
+✔ estado adulterado (demanda marcada como encerrada à mão) é recusado
+✖ S20-1 ACHADO no Maestro: entrega SOL no repositório da IAP não pode virar 'entregue' # S20-1
+✖ S20-5 ACHADO: resposta adiantada (parecer antes da entrega) precisa deixar rastro para a Joana # S20-5: conclusão sem demanda correspondente é ignorada em silêncio
+✔ PUB-M1 sem sessão, ou com a sessão da Joana, não publica
+✔ PUB-M2 a chave interna não publica
+✔ PUB-M3 pedido que não aguarda aprovação, ou main que mudou, não publica
+✔ PUB-M4 SOL não entra no Motor
+✔ PUB-M5 ACHADO: publicar tem de exigir a passkey do Renato para aquele pedido, não só a sessão aberta # S20-6: a ação aprovar não passa pela guarda
+ℹ tests 86
+ℹ pass 79
+ℹ fail 0
+ℹ todo 7
+✖ failing tests:
