@@ -2,9 +2,9 @@
  *  - os cartões do D1 ficam num bloco da Central, depois de "Precisa de você" (EstudioDia.anexar + `destino` do contrato AVISO-IMEDIATO/1);
  *  - quando chega um aviso, ele aparece na barra de cima, no lugar da pesquisa, por 20 s à vista; depois fica o número no botão "Hoje".
  *    No sistema em tela cheia, aparece na faixa de cima. Nada flutua sobre a tela e nenhum botão muda de lugar;
- *  - login vencido na leitura dos avisos encerra a sessão, como o rest() do Estúdio.
+ *  - login vencido na leitura dos avisos encerra a sessão, como o rest() do Estúdio (o módulo v1 do D1 percebe e chama aoSessaoVencida).
  * DESLIGADO até a linha do index.html ter data-ligado="1". Só leitura. Não aprova, não publica e não fala com a Joana.
- * O que este encaixe usa do D1 (o teste T12 confere): iniciar({ pessoa, fonte, destino }), parar(), fonteSupabase(), .avim-c[data-atividade][data-fase],
+ * O que este encaixe usa do D1 (o teste T12 confere): iniciar({ pessoa, fonte, destino, aoSessaoVencida }), parar(), fonteSupabase(), .avim-c[data-atividade][data-fase],
  * .avim-t, .avim-l e o botão "Ver mais N". Trocar a versão do D1: testes/aviso-hoje/trocar-versao.sh <commit>.
  */
 (function () {
@@ -24,12 +24,10 @@
     s.obsModo = new MutationObserver(() => pintar(s)); s.obsModo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     s.relogio = () => contarTempo(s); document.addEventListener("visibilitychange", s.relogio); document.addEventListener("focusout", s.aoSoltar = () => setTimeout(() => pintar(s), 0));
     const f = fonte || M.fonteSupabase({ url, anon, token });
-    M.iniciar({ pessoa, destino: s.no, fonte: Object.assign(Object.create(f), { ler: async (...p) => {
-      try {
-        const r = await f.ler(...p);
-        if (S === s && r && Array.isArray(r.avisos)) for (const a of r.avisos) if (a) { if (!s.dados.has(a.atividade)) s.chegados.add(a.atividade); s.dados.set(a.atividade, a); }
-        return r;
-      } catch (e) { if (S === s && aoVencer && (e.status === 401 || /jwt expired/i.test(e.message))) aoVencer(); throw e; }
+    M.iniciar({ pessoa, destino: s.no, aoSessaoVencida: aoVencer, fonte: Object.assign(Object.create(f), { ler: async (...p) => {
+      const r = await f.ler(...p);
+      if (S === s && r && Array.isArray(r.avisos)) for (const a of r.avisos) if (a) { if (!s.dados.has(a.atividade)) s.chegados.add(a.atividade); s.dados.set(a.atividade, a); }
+      return r;
     } }) });
     return true;
   }

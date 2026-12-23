@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const lab = await abrir(), nav = await chromium.launch(), abertos = [], HTML = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8"), FOTOS = process.env.FOTOS || "";
 const SDK = fs.readFileSync(path.join(process.env.DEPS, "node_modules/@supabase/supabase-js/dist/umd/supabase.js"));
 after(async () => { await nav.close(); await lab.fechar(); });
-afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1 }); Object.assign(lab.rpc, { falhar: false, atraso: 0 }); await limpar(); });
+afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1 }); Object.assign(lab.rpc, { falhar: false, atraso: 0, status: null }); await limpar(); });
 const limpar = () => lab.semear([["delete from prova_eventos.dev_fila"], ["delete from pts_hml.ordem_atividade"]]);   // cada caso começa sem avisos
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const TELAS = { "notebook-1366": { width: 1366, height: 768 }, "tablet-paisagem": { width: 1280, height: 800 }, "tablet-retrato": { width: 800, height: 1280 }, celular: { width: 390, height: 844 } };
@@ -75,7 +75,13 @@ test("T08 quem está pesquisando não perde o campo; o aviso aparece quando sai 
   const p = await estudio(); await p.focus("#busca"); await concluir(); await abertosN(p, 1); assert.equal(await p.isVisible("#busca"), true); assert.equal(await chip(p).count(), 0); await p.evaluate(() => document.activeElement.blur()); await chegou(p); });
 test("T09 login vencido: a leitura dos avisos leva ao login, e Sair limpa tudo", async () => {
   const p = await estudio(); await concluir(); await chegou(p); p.estado.vencido = true; await concluir(); await p.waitForFunction(() => getComputedStyle(document.getElementById("login")).display !== "none", null, { timeout: 8000 });
-  assert.equal(await p.locator(".avim-c, #edAviso").count(), 0); });
+  assert.equal(await p.locator(".avim-c, #edAviso").count(), 0); await p.waitForFunction(() => /Sessão vencida/.test(document.getElementById("lErro")?.textContent || ""), null, { timeout: 8000 }); });
+test("T14 (V-3) sem acesso (403) ou sem a leitura no banco (404): cartões, número e barra se limpam, sem faixa de erro; os botões continuam", async () => {
+  for (const recusa of [{ http: 403, code: "42501" }, { http: 404, code: "PGRST202" }]) { await limpar(); lab.rpc.status = null; const p = await estudio(), n = Number(await p.textContent("#edHojeN")); await concluir(); await chegou(p); lab.rpc.status = recusa; await concluir(); await abertosN(p, 0);
+    assert.equal(await p.locator("#edAviso:visible").count(), 0); assert.equal(Number(await p.textContent("#edHojeN")), n); await p.evaluate(() => EstudioDia.abrir()); await espera(300); assert.equal(await p.locator(".avim-s:visible, .avim-v:visible, .avim-c").count(), 0); assert.equal(await p.locator('[data-acao^="previa:"]:visible').count(), 1); assert.notEqual(await p.evaluate(() => getComputedStyle(document.getElementById("login")).display), "grid"); await p.context().close(); } });
+test("T15 (V-5) impedimento repetido na mesma ordem conta uma vez só no Hoje e na Central", async () => {
+  const p = await estudio(), o = await lab.ordem({ estado: "impedida" }), a1 = await lab.atividade(o, "impedimento"); await chegou(p); assert.match(await chip(p).innerText(), /^Impedimento na ordem · Desenvolvedor 1/); await chip(p).click(); await p.locator(`.avim-c[data-atividade="${a1}"]`).waitFor(); const a2 = await lab.atividade(o, "impedimento"); await p.locator(`.avim-c[data-atividade="${a2}"]`).waitFor({ state: "attached", timeout: 3000 }); await abertosN(p, 1);
+  assert.equal(await p.locator(`.avim-c[data-atividade="${a1}"]`).count(), 0); assert.equal(await p.textContent("[data-secao=avisos] .ed-q"), "1"); });
 test("T10 desligado, como está no ramo: não lê, não escuta e a tela fica como era", async () => {
   lab.pedidos.length = 0; lab.quadros.length = 0; const p = await estudio({ ligado: false }); await concluir(); await espera(1500); assert.equal(await p.evaluate(() => EstudioAvisoHoje.estado()), null); assert.equal(lab.pedidos.some((x) => /avisos/.test(x.caminho)), false); assert.equal(lab.quadros.length, 0);
   await p.evaluate(() => EstudioDia.abrir()); assert.equal(await p.locator("[data-secao], .avim, #edAviso").count(), 0); assert.deepEqual(p.erros, []); });

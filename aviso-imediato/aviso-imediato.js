@@ -10,8 +10,10 @@
 (function () {
   "use strict";
   if (window.EstudioAvisoImediato) return;
-  const VERSAO = "0.1.0", FORMATO = "AVISO-IMEDIATO/1", PREF = "sol_avisoimediato_v1:";
-  const TEMPOS = { saudavel: 60000, semSinal: 10000, limite: 4000, esperas: [1000, 2000, 4000, 8000, 15000, 30000], visiveis: 3 };   // ms
+  const VERSAO = "0.2.0", FORMATO = "AVISO-IMEDIATO/1", PREF = "sol_avisoimediato_v1:";
+  // saudavel 30 s (V-4, D3): se a conexão do Realtime morre sem fechar (troca de Wi-Fi, cabo solto), a leitura periódica traz o aviso em até 30 s.
+  // raro (V-3): sem acesso (403/404), a leitura volta só a cada 5 min, sem faixa de erro e sem cartões.
+  const TEMPOS = { saudavel: 30000, semSinal: 10000, limite: 4000, esperas: [1000, 2000, 4000, 8000, 15000, 30000], raro: 300000, visiveis: 3 };   // ms
   let T = TEMPOS;
   const RE_ORD = /^ORD-\d{8}-[0-9A-Z]{4,12}$/, RE_TSK = /^TSK-\d{8}-[0-9A-Z]{6}$/;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
@@ -29,10 +31,20 @@
 
   let S = null;   // a sessão de avisos atual; resposta que chega para outra sessão é descartada
 
-  function iniciar({ pessoa, fonte, destino, tempos } = {}) {
+  /** V-2/V-3 (D3): o que a recusa quer dizer. "sessao" = login vencido (401); "sem_acesso" = sem permissão ou sem a leitura no banco (403/404);
+   *  o resto (rede, 5xx, tempo esgotado, resposta fora do contrato) é falha passageira. Uma fonte própria pode marcar e.tipo direto. */
+  function tipoDoErro(e) {
+    if (!e) return "falha"; if (e.tipo === "sessao" || e.tipo === "sem_acesso") return e.tipo;
+    if (e.status === 401 || /^PGRST30[1-3]$/.test(e.code || "")) return "sessao";
+    if (e.status === 403 || e.status === 404 || e.code === "42501" || e.code === "PGRST202") return "sem_acesso";
+    return "falha";
+  }
+
+  /** aoSessaoVencida: o Estúdio encerra a sessão (no index.html, sair("Sessão vencida. Entre de novo.")). Sem ela, o próprio aviso pede para entrar de novo. */
+  function iniciar({ pessoa, fonte, destino, tempos, aoSessaoVencida } = {}) {
     parar(); T = { ...TEMPOS, ...tempos };   // tempos: só para teste e demonstração
     if (!pessoa || !fonte || typeof fonte.ler !== "function") throw new Error("aviso imediato: faltam pessoa ou fonte");
-    const s = S = { pessoa: String(pessoa), fonte, avisos: new Map(), pend: new Map(), medidas: [], vistos: new Set(), completa: true, lendo: false, falhas: 0, ligado: false, aberto: false, timer: null, desligar: null };
+    const s = S = { pessoa: String(pessoa), fonte, aoSessaoVencida, sessaoVencida: false, semAcesso: false, avisos: new Map(), pend: new Map(), medidas: [], vistos: new Set(), completa: true, lendo: false, falhas: 0, ligado: false, aberto: false, timer: null, desligar: null };
     s.vistos = lerVistos(s);
     s.no = desenharBase(destino || document.body);
     s.aoVoltar = () => { if (document.visibilityState !== "hidden") pedirTudo(s); };
@@ -55,12 +67,12 @@
     if (!s.pend.has(id)) s.pend.set(id, performance.now());
     bombear(s);
   }
-  function pedirTudo(s) { if (S !== s) return; s.completa = true; bombear(s); }
-  function agendar(s, ms) { clearTimeout(s.timer); if (S === s) s.timer = setTimeout(() => pedirTudo(s), ms ?? (s.ligado ? T.saudavel : T.semSinal)); }
+  function pedirTudo(s) { if (S !== s || s.sessaoVencida) return; s.completa = true; bombear(s); }
+  function agendar(s, ms) { clearTimeout(s.timer); if (S === s && !s.sessaoVencida) s.timer = setTimeout(() => pedirTudo(s), ms ?? (s.semAcesso ? T.raro : s.ligado ? T.saudavel : T.semSinal)); }
   function comLimite(p) { let t; return Promise.race([p, new Promise((_, falha) => { t = setTimeout(() => falha(new Error("tempo esgotado")), T.limite); })]).finally(() => clearTimeout(t)); }
   /** uma leitura por vez; o que chega durante a leitura entra na próxima volta */
   async function bombear(s) {
-    if (s.lendo || S !== s) return;
+    if (s.lendo || S !== s || s.sessaoVencida) return;
     s.lendo = true;
     try {
       while (S === s && (s.completa || s.pend.size)) {
@@ -72,18 +84,32 @@
         receber(s, r, tudo, pedidoEm);
         // o sinal foi atendido mesmo sem linha: a pessoa não pode ver ou não é aviso. Numa leitura completa, só os que ela trouxe.
         for (const id of ids) if (!tudo || s.avisos.has(id)) s.pend.delete(id);
-        s.falhas = 0;
+        s.falhas = 0; s.semAcesso = false;
       }
       agendar(s);
-    } catch (_) {
+    } catch (e) {
       if (S !== s) return;
-      s.falhas++;   // os sinais pendentes ficam; a próxima tentativa lê tudo
-      agendar(s, T.esperas[Math.min(s.falhas, T.esperas.length) - 1]);
+      const tipo = tipoDoErro(e);
+      if (tipo === "sessao") {   // V-2: para de ler, limpa os cartões e avisa; o Estúdio encerra a sessão (como o rest() faz no 401)
+        s.sessaoVencida = true; s.avisos.clear(); s.pend.clear(); clearTimeout(s.timer);
+        s.lendo = false; desenhar(s); if (typeof s.aoSessaoVencida === "function") g(() => s.aoSessaoVencida()); return;
+      }
+      if (tipo === "sem_acesso") {   // V-3: não é queda de rede. Sem faixa de erro, sem cartões (perdeu o acesso), e tenta raramente
+        s.semAcesso = true; s.falhas = 0; s.avisos.clear(); s.pend.clear(); agendar(s, T.raro);
+      } else {
+        s.falhas++;   // os sinais pendentes ficam; a próxima tentativa lê tudo
+        agendar(s, T.esperas[Math.min(s.falhas, T.esperas.length) - 1]);
+      }
     } finally { s.lendo = false; if (S === s) desenhar(s); }
   }
   function receber(s, r, tudo, pedidoEm) {
     const chegou = performance.now(), novos = [];
-    const lista = r.avisos.filter(valido), ids = new Set(lista.map((a) => a.atividade));
+    let lista = r.avisos.filter(valido); const ids = new Set(lista.map((a) => a.atividade));
+    // V-5 (D3): a Central aceita repetir impedimento na mesma ordem. Um cartão por ordem e fase: fica o mais novo.
+    const chave = (a) => a.ordem.codigo + "|" + a.fase, novo = new Map();
+    for (const a of [...s.avisos.values(), ...lista]) { const k = chave(a); if (!novo.has(k) || novo.get(k) < a.atividade) novo.set(k, a.atividade); }
+    for (const [id, a] of s.avisos) if (novo.get(chave(a)) !== id) s.avisos.delete(id);
+    lista = lista.filter((a) => novo.get(chave(a)) === a.atividade);
     // leitura completa é a verdade: o que sumiu dela (permissão retirada, mais de 24 h) sai da tela; o que chegou depois do pedido fica
     if (tudo) for (const [id, a] of s.avisos) if (!ids.has(id) && a.recebido < pedidoEm && !(r.mais && lista.length && id < Math.min(...ids))) s.avisos.delete(id);
     for (const a of lista) {
@@ -118,16 +144,16 @@
 .avim-l{font-size:13px;line-height:1.45;color:#3d4d6d;overflow-wrap:anywhere}.avim-l b{color:#0f1b33;font-weight:600}
 .avim button{font:inherit;cursor:pointer;border:0;background:none;pointer-events:auto}.avim-x{position:absolute;top:2px;right:2px;width:44px;height:44px;font-size:20px;line-height:1;color:#5a6b8c}
 .avim-p{display:flex;gap:8px;justify-content:flex-end}.avim-p button{background:#fff;border:1px solid #dbe3f2;border-radius:10px;min-height:44px;padding:0 14px;font-size:13px;font-weight:600;color:#0a2a6b}
-.avim button:focus-visible{outline:3px solid #2f6bff;outline-offset:-3px}.avim-s{pointer-events:auto;background:#fff3dd;color:#7a4900;border-radius:10px;padding:8px 12px;font-size:13px}
+.avim button:focus-visible{outline:3px solid #2f6bff;outline-offset:-3px}.avim-s,.avim-v{pointer-events:auto;background:#fff3dd;color:#7a4900;border-radius:10px;padding:8px 12px;font-size:13px}
 .avim-fala{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.avim [hidden]{display:none}`;
   function desenharBase(destino) {
     if (!document.getElementById("avim-css")) { const st = el("style"); st.id = "avim-css"; st.textContent = CSS; document.head.appendChild(st); }
     const raiz = el("section", "avim"); raiz.setAttribute("aria-label", "Avisos dos desenvolvedores"); if (destino !== document.body) raiz.dataset.embutido = "1";
-    const n = { raiz, falha: el("div", "avim-s", "Avisos imediatos sem conexão. Tentando de novo."), lista: el("div", "avim-lista"), pe: el("div", "avim-p"), mais: el("button"), todos: el("button", null, "Fechar todos"), fala: el("div", "avim-fala") };
-    n.fala.setAttribute("role", "status"); n.mais.type = n.todos.type = "button"; n.falha.hidden = true; n.pe.hidden = true;
+    const n = { raiz, falha: el("div", "avim-s", "Avisos imediatos sem conexão. Tentando de novo."), sessao: el("div", "avim-v", "Sua sessão venceu. Entre de novo para voltar a receber os avisos."), lista: el("div", "avim-lista"), pe: el("div", "avim-p"), mais: el("button"), todos: el("button", null, "Fechar todos"), fala: el("div", "avim-fala") };
+    n.fala.setAttribute("role", "status"); n.mais.type = n.todos.type = "button"; n.falha.hidden = true; n.sessao.hidden = true; n.sessao.setAttribute("role", "alert"); n.pe.hidden = true;
     n.mais.onclick = () => { if (S) { S.aberto = !S.aberto; desenhar(S); } };
     n.todos.onclick = () => { if (S) fechar(S, [...S.avisos.keys()]); };
-    n.pe.append(n.mais, n.todos); raiz.append(n.falha, n.lista, n.pe, n.fala); destino.appendChild(raiz); return n;
+    n.pe.append(n.mais, n.todos); raiz.append(n.sessao, n.falha, n.lista, n.pe, n.fala); destino.appendChild(raiz); return n;
   }
   const titulo = (a) => (a.fase === "conclusao" ? "Ordem concluída" : "Impedimento na ordem");
   function cartao(s, a) {
@@ -152,7 +178,7 @@
     if (resto <= 0) s.aberto = false;
     n.lista.toggleAttribute("data-aberta", s.aberto);
     n.pe.hidden = abertos.length < 2; n.mais.hidden = resto <= 0; n.mais.textContent = s.aberto ? "Ver menos" : "Ver mais " + resto; n.mais.setAttribute("aria-expanded", String(s.aberto));
-    n.falha.hidden = s.falhas < 2;
+    n.falha.hidden = s.falhas < 2 || s.semAcesso || s.sessaoVencida; n.sessao.hidden = !s.sessaoVencida || typeof s.aoSessaoVencida === "function";
   }
   function anunciar(s, novos) {
     s.no.fala.textContent = novos.length === 1 ? `${titulo(novos[0])}. ${agenteNome(novos[0].agente)}, ${novos[0].ordem.codigo}.` : `${novos.length} avisos novos dos desenvolvedores.`;
@@ -174,7 +200,11 @@
     let cliente = null, n = 0;
     const obter = async () => cliente || (cliente = (await sdk()).createClient(url, anon, { accessToken: async () => token() || null }));
     return {
-      async ler(pedido) { const { data, error } = await (await obter()).rpc("avisos_imediatos", { p: pedido }); if (error) throw new Error(error.message || "falha"); return data; },
+      async ler(pedido) {
+        const { data, error, status } = await (await obter()).rpc("avisos_imediatos", { p: pedido });
+        if (error) { const e = new Error(error.message || "falha"); e.status = status; e.code = error.code; throw e; }   // o status decide (V-2/V-3)
+        return data;
+      },
       assinar(aoSinal, aoEstado) {
         let parado = false, canal = null, falhas = 0, timer = null;
         const cair = (c) => {
@@ -200,5 +230,5 @@
     };
   }
 
-  window.EstudioAvisoImediato = { VERSAO, FORMATO, iniciar, parar, fonteSupabase, medidas: () => (S ? S.medidas.map((m) => ({ ...m })) : []), estado: () => (S ? { ligado: S.ligado, falhas: S.falhas, avisos: S.avisos.size } : null) };
+  window.EstudioAvisoImediato = { VERSAO, FORMATO, iniciar, parar, fonteSupabase, medidas: () => (S ? S.medidas.map((m) => ({ ...m })) : []), estado: () => (S ? { ligado: S.ligado, falhas: S.falhas, avisos: S.avisos.size, sessaoVencida: S.sessaoVencida, semAcesso: S.semAcesso } : null) };
 })();
