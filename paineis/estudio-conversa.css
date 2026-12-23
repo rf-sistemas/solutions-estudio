@@ -1,0 +1,38 @@
+/* D5 · Conversa com a Joana (EstudioConversa 1.0.0): só variáveis e formas do Estúdio; vale com body.ec-ativo */
+body.ec-ativo .ec-cartao{align-self:flex-end;max-width:min(560px,92%);margin:-2px 0 10px auto;background:#fff;border:1px solid var(--borda);border-radius:14px;padding:8px 12px;font-size:13px;color:var(--texto);box-shadow:0 1px 0 rgba(6,20,51,.03)}
+.ec-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ec-rot{font-weight:700;color:var(--marinho);display:inline-flex;align-items:center;gap:6px}
+.ec-rot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cinza2)}
+.ec-enviada .ec-rot::before{background:var(--azul)}
+.ec-recebida .ec-rot::before{background:var(--azul);box-shadow:0 0 0 3px #e4edff}
+.ec-analisando .ec-rot::before,.ec-escrevendo .ec-rot::before{background:var(--ambar);animation:ec-pulso 1.2s ease-in-out infinite}
+.ec-concluida .ec-rot::before,.ec-recuperada .ec-rot::before{background:var(--verde)}
+.ec-falha .ec-rot::before,.ec-naoenviada .ec-rot::before{background:var(--verm)}
+.ec-cartao.ec-falha,.ec-cartao.ec-naoenviada{border-color:var(--verm)}
+.ec-prot{font-size:12px;color:var(--cinza2)}
+.ec-tempo{margin-left:auto;font-size:12px;font-weight:600;padding:1px 8px;border-radius:8px;background:#eef1f7;color:var(--cinza);font-variant-numeric:tabular-nums}
+.ec-tempo.ec-ok{background:var(--verdef);color:var(--verde)}
+.ec-tempo.ec-acima{background:var(--ambarf);color:#6b4100}
+.ec-tempo.ec-atraso{background:var(--vermf);color:var(--verm)}
+.ec-passos{list-style:none;display:flex;gap:4px;margin:8px 0 2px;padding:0;flex-wrap:wrap}
+.ec-p{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--cinza2);padding:2px 8px 2px 6px;border-radius:8px;background:#f4f6fb}
+.ec-p i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--cinza2);box-sizing:border-box}
+.ec-p.ok{background:var(--verdef);color:var(--verde)}.ec-p.ok i{background:var(--verde);border-color:var(--verde)}
+.ec-p.agora{background:#eaf1ff;color:var(--azul2)}.ec-p.agora i{border-color:var(--azul);animation:ec-pulso 1.2s ease-in-out infinite}
+.ec-p.sem{opacity:.7}
+.ec-p small{font-size:12px;opacity:.85;font-variant-numeric:tabular-nums}
+.ec-nota{display:block;font-size:12px;color:var(--cinza);margin-top:4px}
+.ec-falha{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;background:var(--vermf);color:var(--verm);border-radius:10px;padding:6px 10px;font-size:12.5px}
+.ec-falha .bt{margin-left:auto}
+.ec-coord{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ec-coord span{font-size:12px;background:var(--claro);color:var(--marinho);border-radius:8px;padding:2px 8px}
+.ec-bolha.ec-escrevendo .corpo::after{content:"▍";color:var(--azul);margin-left:1px;animation:ec-pisca 1s steps(1) infinite}
+.ec-bolha.ec-escrevendo .q::after{content:" · escrevendo…";font-weight:600;color:var(--ambar)}
+@keyframes ec-pulso{50%{opacity:.35}}
+@keyframes ec-pisca{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ec-rot::before,.ec-p.agora i,.ec-bolha .corpo::after{animation:none!important}}
+@media (pointer:coarse){.ec-cartao .bt{min-height:44px;min-width:44px}}
+@media (max-width:760px){body.ec-ativo .ec-cartao{max-width:100%}.ec-tempo{margin-left:0}}
+/* 1.0.2 (P19-2): aviso de nova resposta para quem está lendo mais acima */
+.ec-nova{position:sticky;bottom:10px;align-self:center;margin:0 auto;z-index:5;background:var(--marinho);color:#fff;border:0;border-radius:18px;padding:8px 16px;font:600 13px/1.2 inherit;box-shadow:0 4px 14px rgba(6,20,51,.18);cursor:pointer}
+@media (pointer:coarse){.ec-nova{min-height:44px}}

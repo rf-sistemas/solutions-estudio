@@ -1,0 +1,109 @@
+TAP version 13
+# Subtest: C-01 mensagens CONSECUTIVAS: duas seguidas no mesmo protocolo — cada uma recebe a SUA resposta (responde_a), na tela e no banco
+ok 1 - C-01 mensagens CONSECUTIVAS: duas seguidas no mesmo protocolo — cada uma recebe a SUA resposta (responde_a), na tela e no banco
+  ---
+  duration_ms: 4798.783348
+  type: 'test'
+  ...
+# Subtest: C-02 FORA DE ORDEM: a 1ª demora (modelo lento), a 2ª responde antes — cada uma fica com a sua (C-3c), nenhuma perdida
+ok 2 - C-02 FORA DE ORDEM: a 1ª demora (modelo lento), a 2ª responde antes — cada uma fica com a sua (C-3c), nenhuma perdida
+  ---
+  duration_ms: 8216.586815
+  type: 'test'
+  ...
+# Subtest: C-03 REENVIO DO MESMO ANEXO no mesmo protocolo: a 2ª mensagem tem o print COMO DELA e a Joana o recebe nas duas
+ok 3 - C-03 REENVIO DO MESMO ANEXO no mesmo protocolo: a 2ª mensagem tem o print COMO DELA e a Joana o recebe nas duas
+  ---
+  duration_ms: 6780.322123
+  type: 'test'
+  ...
+# Subtest: C-04 IMAGEM SEM TEXTO: só o print, caixa vazia — sai com o texto fixo do C-10, a Joana recebe a imagem e responde
+not ok 4 - C-04 IMAGEM SEM TEXTO: só o print, caixa vazia — sai com o texto fixo do C-10, a Joana recebe a imagem e responde
+  ---
+  duration_ms: 19601.479475
+  type: 'test'
+  location: '/tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:222:1'
+  failureType: 'testCodeFailure'
+  error: 'page.waitForFunction: Timeout 15000ms exceeded.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:229:11)
+  ...
+# Subtest: C-05 NOVA CONVERSA com texto E anexo IDÊNTICOS: '+ Nova' abre protocolo B ≠ A, com o anexo, e a Joana responde B com a imagem (C-8)
+not ok 5 - C-05 NOVA CONVERSA com texto E anexo IDÊNTICOS: '+ Nova' abre protocolo B ≠ A, com o anexo, e a Joana responde B com a imagem (C-8)
+  ---
+  duration_ms: 9774.120067
+  type: 'test'
+  location: '/tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:244:1'
+  failureType: 'testCodeFailure'
+  error: "'+ Nova' com o mesmo texto não volta ao protocolo antigo"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'DEM-20261221-P1G308JK'
+  actual: 'DEM-20261221-P1G308JK'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:252:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C-06 CONFIRMAÇÃO REAL DE ENTREGA: nenhuma confirmação inventada — 'enviada' até a função começar, 'respondida' com a resposta; trechos só da função
+ok 6 - C-06 CONFIRMAÇÃO REAL DE ENTREGA: nenhuma confirmação inventada — 'enviada' até a função começar, 'respondida' com a resposta; trechos só da função
+  ---
+  duration_ms: 13713.717894
+  type: 'test'
+  ...
+# Subtest: C-07 INDICADOR DE RECEBIMENTO MANUAL: resposta da Joana integral NÃO acende 'Recebimento manual' (C-9); resposta da Joana pelo ChatGPT acende
+not ok 7 - C-07 INDICADOR DE RECEBIMENTO MANUAL: resposta da Joana integral NÃO acende 'Recebimento manual' (C-9); resposta da Joana pelo ChatGPT acende
+  ---
+  duration_ms: 6529.899138
+  type: 'test'
+  location: '/tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'joana'
+    - 'rotina:joana-integral'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rotina:joana-integral'
+  actual: 'joana'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/d1-cons-sem/testes/joana/consolidada.test.mjs:283:99)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C-08 BLOQUEIO DE IMAGENS APÓS A REVOGAÇÃO: com ciência a imagem sai; revogada, nem a nova nem as anteriores saem e a Joana diz que não recebeu
+ok 8 - C-08 BLOQUEIO DE IMAGENS APÓS A REVOGAÇÃO: com ciência a imagem sai; revogada, nem a nova nem as anteriores saem e a Joana diz que não recebeu
+  ---
+  duration_ms: 28392.112472
+  type: 'test'
+  ...
+# Subtest: C-09 VELOCIDADE: toque em Enviar → resposta DEFINITIVA inteira na tela ≤ 15 s em cada envio (relógio da página; a medição do D7 vai junto quando fecha)
+ok 9 - C-09 VELOCIDADE: toque em Enviar → resposta DEFINITIVA inteira na tela ≤ 15 s em cada envio (relógio da página; a medição do D7 vai junto quando fecha)
+  ---
+  duration_ms: 29563.567332
+  type: 'test'
+  ...
+# Subtest: C-10 fechamento: nenhuma resposta duplicada, nenhuma mensagem sem resposta, nenhuma falha da função em toda a bateria
+ok 10 - C-10 fechamento: nenhuma resposta duplicada, nenhuma mensagem sem resposta, nenhuma falha da função em toda a bateria
+  ---
+  duration_ms: 3131.35295
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 7
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 130766.836963

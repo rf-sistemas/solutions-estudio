@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: L-01 conversa limpa: sem quadro, cronômetro, tempos, protocolo nem 'Estado desconhecido'; ficam nome, símbolo e cores; a medição vai ao painel do D6
+ok 1 - L-01 conversa limpa: sem quadro, cronômetro, tempos, protocolo nem 'Estado desconhecido'; ficam nome, símbolo e cores; a medição vai ao painel do D6
+  ---
+  duration_ms: 13508.960508
+  type: 'test'
+  ...
+# Subtest: L-02 'Joana está digitando…' só com evidência (análise ou trecho gravado pela Joana); recebimento técnico não conta; some com a resposta
+ok 2 - L-02 'Joana está digitando…' só com evidência (análise ou trecho gravado pela Joana); recebimento técnico não conta; some com a resposta
+  ---
+  duration_ms: 9425.825109
+  type: 'test'
+  ...
+# Subtest: L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado volta à caixa e, ao reabrir, 'Reenviar agora'
+ok 3 - L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado volta à caixa e, ao reabrir, 'Reenviar agora'
+  ---
+  duration_ms: 5142.282861
+  type: 'test'
+  ...
+# Subtest: L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem resposta nem medição; com responde_a, cada uma recebe a sua, mesmo fora de ordem
+ok 4 - L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem resposta nem medição; com responde_a, cada uma recebe a sua, mesmo fora de ordem
+  ---
+  duration_ms: 13341.66558
+  type: 'test'
+  ...
+# Subtest: L-05 volta: sem data-conversa-limpa (D7 e D6) a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte
+ok 5 - L-05 volta: sem data-conversa-limpa (D7 e D6) a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte
+  ---
+  duration_ms: 3098.475593
+  type: 'test'
+  ...
+# Subtest: L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e ele sai sozinho UMA vez, volta à conversa, a caixa é limpa e a Joana responde
+ok 6 - L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e ele sai sozinho UMA vez, volta à conversa, a caixa é limpa e a Joana responde
+  ---
+  duration_ms: 2800.104936
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48046.050672

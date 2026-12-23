@@ -1,0 +1,1 @@
+{"name":"joana-integral","private":true,"type":"module","scripts":{"test":"node --test --test-timeout=200000 testes/*.test.mjs"}}

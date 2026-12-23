@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: V14-01 D-1 o ditado é de cada pessoa: autorização externa não passa para B e é apagada ao sair; 'ligado' volta só para A
+ok 1 - V14-01 D-1 o ditado é de cada pessoa: autorização externa não passa para B e é apagada ao sair; 'ligado' volta só para A
+  ---
+  duration_ms: 2982.206539
+  type: 'test'
+  ...
+# Subtest: V14-02 D-1 aba fechada sem Sair: a autorização de A no aparelho não vale para B
+ok 2 - V14-02 D-1 aba fechada sem Sair: a autorização de A no aparelho não vale para B
+  ---
+  duration_ms: 750.562915
+  type: 'test'
+  ...
+# Subtest: V14-03 D-3 sessão vencida: rascunho fica guardado 30 min só para a mesma pessoa; outra pessoa apaga
+ok 3 - V14-03 D-3 sessão vencida: rascunho fica guardado 30 min só para a mesma pessoa; outra pessoa apaga
+  ---
+  duration_ms: 7465.198662
+  type: 'test'
+  ...
+# Subtest: V14-04 D-3 prazo de 30 min vencido: o rascunho guardado é apagado ao abrir a página
+ok 4 - V14-04 D-3 prazo de 30 min vencido: o rascunho guardado é apagado ao abrir a página
+  ---
+  duration_ms: 352.337036
+  type: 'test'
+  ...
+# Subtest: V14-05 tocar de novo no MESMO projeto não some com o rascunho (achado da v13 no ar)
+ok 5 - V14-05 tocar de novo no MESMO projeto não some com o rascunho (achado da v13 no ar)
+  ---
+  duration_ms: 5746.329955
+  type: 'test'
+  ...
+# Subtest: V14-06 D-4 envio que falha depois de subir o anexo: o reenvio não sobe de novo (mesmo nº), com SHA-256 conferido pelo servidor
+ok 6 - V14-06 D-4 envio que falha depois de subir o anexo: o reenvio não sobe de novo (mesmo nº), com SHA-256 conferido pelo servidor
+  ---
+  duration_ms: 3405.414905
+  type: 'test'
+  ...
+# Subtest: V14-07 D-5 aviso acima da caixa de texto (e abaixo da faixa na tela cheia), sem bloquear toque
+ok 7 - V14-07 D-5 aviso acima da caixa de texto (e abaixo da faixa na tela cheia), sem bloquear toque
+  ---
+  duration_ms: 4986.033099
+  type: 'test'
+  ...
+# Subtest: V14-08 etapa 6 do D6: o pacote 'anexos' conferido troca os anexos do rascunho (original + marcada); pacote adulterado é recusado
+ok 8 - V14-08 etapa 6 do D6: o pacote 'anexos' conferido troca os anexos do rascunho (original + marcada); pacote adulterado é recusado
+  ---
+  duration_ms: 5517.063712
+  type: 'test'
+  ...
+# Subtest: V14-09 comparação visual do D6: aba própria, menu Modos, faixa da tela cheia, Alt+V (também com foco no D6), Esc fecha só a comparação; Alt+C continua na conversa
+ok 9 - V14-09 comparação visual do D6: aba própria, menu Modos, faixa da tela cheia, Alt+V (também com foco no D6), Esc fecha só a comparação; Alt+C continua na conversa
+  ---
+  duration_ms: 5942.667804
+  type: 'test'
+  ...
+# Subtest: V14-10 toque, mouse e caneta: os controles respondem a pointerType touch, mouse e pen
+ok 10 - V14-10 toque, mouse e caneta: os controles respondem a pointerType touch, mouse e pen
+  ---
+  duration_ms: 6066.172322
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43742.663937

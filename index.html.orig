@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-sistema-nome" content="Solutions · Estúdio de Desenvolvimento">
+<meta name="rf-versao" content="18">
+<meta name="rf-data" content="2026-12-20">
+<meta name="rf-cliente" content="RF Sistemas (uso interno)">
+<title>Solutions · Estúdio de Desenvolvimento</title>
+<link rel="icon" href="marca/simbolo.png">
+<link rel="stylesheet" href="paineis/estudio-paineis.css">
+<link rel="stylesheet" href="paineis/estudio-modos.css">   <!-- SOL v13 (D7): modos de visualização -->
+<link rel="stylesheet" href="paineis/estudio-dia.css">   <!-- D5: Central "Hoje" (pendências, Joana, falhas; destino Joana/Motor) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a2a6b">
+<style>
+/* SOL v4 (OD 014): menu lateral retrátil, conversa ampla com ferramentas, 12 áreas de gestão e ambiente de desenvolvimento. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--lado:264px}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--azul)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:var(--lado) 1fr;grid-template-rows:60px 1fr;height:100vh;height:100dvh}
+body.recolhido{--lado:72px}
+/* ---------- topo ---------- */
+.top{grid-column:1/-1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff;z-index:20}
+.top .burg{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.top .burg:hover{background:rgba(255,255,255,.12)}
+.top .simb{height:38px;filter:drop-shadow(0 0 6px rgba(80,160,255,.5))}
+.marca{display:flex;flex-direction:column;line-height:1.05}
+.marca b{font-size:19px;letter-spacing:3.5px;font-weight:800}
+.marca span{font-size:9px;letter-spacing:2px;opacity:.72}
+.local{font-size:15px;font-weight:600;opacity:.95;margin-left:6px;padding-left:14px;border-left:1px solid rgba(255,255,255,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+.busca{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:12px;padding:0 12px;height:38px;width:min(340px,30vw)}
+.busca input{background:none;border:0;outline:0;color:#fff;width:100%;font-size:14px}
+.busca input::placeholder{color:rgba(255,255,255,.65)}
+.tbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:18px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.tbtn:hover{background:rgba(255,255,255,.22)}
+.tbtn.on{background:#fff;color:var(--marinho)}
+.tbtn.hml{background:rgba(53,224,138,.18);border:1px solid rgba(53,224,138,.55)}
+.tbtn.hml::before{content:"";width:8px;height:8px;border-radius:50%;background:#ffb020;box-shadow:0 0 7px #ffb020}
+body.apr .tbtn.hml{display:none}
+.motor{display:flex;align-items:center;gap:7px;font-size:13px;opacity:.95;white-space:nowrap}
+.motor i{width:9px;height:9px;border-radius:50%;background:#35e08a;box-shadow:0 0 8px #35e08a}
+.motor.off i{background:#ffb020;box-shadow:0 0 8px #ffb020}
+.av{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--marinho);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+/* ---------- menu lateral ---------- */
+.lado{background:#fff;border-right:1px solid var(--borda);display:flex;flex-direction:column;overflow:hidden;z-index:15}
+.lado .rolo{flex:1;overflow:auto;padding:12px 10px 16px}
+.grupo{font-size:11px;letter-spacing:1.5px;color:var(--cinza2);font-weight:700;text-transform:uppercase;padding:12px 10px 6px;display:flex;align-items:center;justify-content:space-between}
+.grupo button{color:var(--azul);font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:4px}
+.item{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:600;color:#243352;text-align:left;white-space:nowrap}
+.item:hover{background:var(--claro)}
+.item.at{background:linear-gradient(90deg,#e4edff,#f3f7ff);color:var(--marinho);box-shadow:inset 3px 0 0 var(--azul)}
+.item .n{margin-left:auto;background:var(--azul);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px}
+.item .n.alerta{background:#e8590c}
+.pi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:11px;flex:none}
+.item small{display:block;font-weight:500;color:var(--cinza2);font-size:11.5px}
+.item .txt{overflow:hidden;text-overflow:ellipsis}
+body.recolhido .item .txt,body.recolhido .item .n,body.recolhido .grupo span,body.recolhido .grupo button .txt{display:none}
+body.recolhido .item{justify-content:center;padding:10px 0}
+body.recolhido .grupo{justify-content:center;padding:12px 0 6px}
+.lado .pe{border-top:1px solid var(--borda);padding:10px;font-size:11px;color:var(--cinza2);text-align:center}
+body.recolhido .lado .pe{display:none}
+body.apr .so-op{display:none!important}
+/* ---------- conteúdo ---------- */
+.conteudo{overflow:hidden;display:flex;min-width:0;min-height:0}
+.vista{flex:1;overflow:auto;padding:18px;min-width:0}
+.vista h1{font-size:20px;color:var(--marinho);margin-bottom:4px}
+.vista .sub{color:var(--cinza);font-size:13.5px;margin-bottom:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:16px;min-width:0}
+.card h3{font-size:12px;letter-spacing:1.5px;color:var(--cinza);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.grade{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.kpi b{font-size:28px;color:var(--marinho);display:block;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--cinza)}
+.kpi.alerta b{color:#e8590c}
+.tab{width:100%;border-collapse:collapse;font-size:13.5px}
+.tab th{text-align:left;font-size:11.5px;letter-spacing:.6px;color:var(--cinza);text-transform:uppercase;padding:8px;border-bottom:1px solid var(--borda);white-space:nowrap}
+.tab td{padding:9px 8px;border-bottom:1px solid #eef2f8;vertical-align:top}
+.tab tr.click{cursor:pointer}.tab tr.click:hover td{background:var(--claro)}
+.selo{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;background:#eef1f7;color:var(--cinza)}
+.selo.ok{background:var(--verdef);color:var(--verde)}.selo.ag{background:var(--ambarf);color:var(--ambar)}.selo.no{background:var(--vermf);color:var(--verm)}.selo.az{background:#e4edff;color:var(--azul)}
+.dep{display:flex;gap:10px;align-items:flex-start;background:#fff8eb;border:1px solid #ffe0a8;border-radius:12px;padding:10px 12px;font-size:13px;color:#6b4a00;margin:10px 0}
+.dep b{white-space:nowrap}
+.vazio{color:var(--cinza2);font-size:14px;padding:18px;text-align:center}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:10px;font-weight:700;font-size:13.5px;background:var(--azul);color:#fff}
+.bt.v{background:linear-gradient(90deg,#11a85b,#35c97a)}.bt.r{background:var(--verm)}.bt.c{background:#e6ebf5;color:var(--texto)}.bt.a{background:#e8590c}
+.bt.l{background:#fff;border:2px solid var(--borda);color:var(--marinho)}
+.bt:disabled{opacity:.45;cursor:default}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.ap-estado{margin-top:8px;font-size:13px;color:var(--cinza)}#btAp[data-bloqueado="1"]{opacity:.55}
+.campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--cinza);font-weight:600}
+.campo input,.campo select,.campo textarea{border:2px solid var(--borda);border-radius:10px;padding:9px 10px;font-size:14px;color:var(--texto);font-weight:400;background:#fff}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtros button{padding:6px 12px;border-radius:16px;background:#eef2f8;font-size:12.5px;font-weight:600;color:var(--cinza)}
+.filtros button.at{background:var(--azul);color:#fff}
+/* ---------- conversa ---------- */
+.conv{flex:1;display:flex;min-width:0;min-height:0}
+.chatcol{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.chathead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--borda);flex-wrap:wrap}
+.chathead .pi{width:34px;height:34px;font-size:12px}
+.chathead h2{font-size:16px;color:var(--marinho)}
+.chathead small{color:var(--cinza);font-size:12px;display:block}
+.chathead .dir{margin-left:auto;display:flex;gap:8px}
+.chathead .bt{padding:8px 11px}
+.passos{display:flex;gap:4px;align-items:center;font-size:11.5px;color:var(--cinza2);font-weight:600}
+.passos span{padding:3px 8px;border-radius:8px;background:#eef2f8}
+.passos span.ok{background:#e4edff;color:var(--azul)}.passos span.ag{background:var(--azul);color:#fff}
+.msgs{flex:1;overflow:auto;padding:18px 0;display:flex;flex-direction:column;gap:14px}
+.msgs .fio{width:min(860px,100%);margin:0 auto;padding:0 18px;display:flex;flex-direction:column;gap:14px}
+.m{max-width:86%;padding:12px 15px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap;position:relative}
+body.apr .m{font-size:17px}
+.m.c{align-self:flex-end;background:var(--marinho);color:#fff;border-bottom-right-radius:4px}
+.m.s{background:#f1f5fc;border-bottom-left-radius:4px}
+.m .q{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--azul);margin-bottom:4px;display:flex;align-items:center;gap:6px;white-space:normal}
+.m .q img{height:16px}
+.m.c .q{color:#9cc0ff}.m.joana{background:#fff7ed;border:1px solid #fed7aa}.m.joana .q{color:#9a3412}
+.m.pensa{color:var(--cinza);font-style:italic}
+.m .cop{position:absolute;top:6px;right:6px;opacity:0;padding:4px;border-radius:6px;color:var(--cinza)}
+.m.c .cop{color:#cfe0ff}
+.m:hover .cop{opacity:1}
+.m .anx{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e4edff;color:var(--marinho);border-radius:16px;padding:4px 10px;font-size:12.5px;font-weight:600;max-width:240px}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{color:var(--cinza);font-weight:800}
+.m.c .chip{background:rgba(255,255,255,.16);color:#fff}
+.tag{display:inline-block;background:#e4edff;color:var(--azul);font-weight:700;font-size:12px;padding:2px 8px;border-radius:8px}
+.compor{border-top:1px solid var(--borda);padding:12px 16px 14px;background:#fff}
+.compor .caixa{width:min(860px,100%);margin:0 auto;border:2px solid var(--borda);border-radius:16px;padding:8px 10px}
+.compor .caixa:focus-within{border-color:var(--azul)}
+.compor textarea{width:100%;border:0;outline:0;resize:none;font-size:15px;min-height:26px;max-height:180px;padding:6px 4px}
+.compor .barra{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ferr{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--cinza)}
+.ferr:hover{background:var(--claro);color:var(--marinho)}
+.ferr.grav{background:#fde4e4;color:var(--verm);animation:pulsa 1.2s infinite}
+@keyframes pulsa{50%{box-shadow:0 0 0 6px rgba(198,40,40,.12)}}
+.ferr:disabled{opacity:.35;cursor:default}
+.ia{margin-left:6px;border:1.5px solid var(--borda);border-radius:10px;padding:6px 8px;font-size:13px;background:#fff;max-width:230px}
+.enviar{margin-left:auto;background:linear-gradient(90deg,var(--marinho),var(--azul));color:#fff;font-weight:700;padding:9px 16px;border-radius:10px;display:flex;gap:6px;align-items:center}
+.enviar:disabled{opacity:.5}
+.pend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.aviso-ia{width:min(860px,100%);margin:6px auto 0;font-size:12px;color:var(--cinza)}
+/* painel de desenvolvimento ao lado da conversa */
+.devp{width:min(46vw,560px);border-left:1px solid var(--borda);background:var(--fundo);display:flex;flex-direction:column;min-height:0}
+body.semdev .devp{display:none}
+.abas{display:flex;gap:2px;padding:8px 10px 0;background:#fff;border-bottom:1px solid var(--borda);overflow-x:auto}
+.abas button{padding:9px 12px;font-size:13px;font-weight:700;color:var(--cinza);border-bottom:3px solid transparent;white-space:nowrap}
+.abas button.at{color:var(--marinho);border-bottom-color:var(--azul)}
+.devc{flex:1;overflow:auto;padding:12px}
+.prev{border-radius:12px;overflow:hidden;border:1px solid var(--borda);background:#fff}
+.pv-top{height:32px;background:var(--claro);display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px;color:var(--cinza)}
+.pv-top i{width:9px;height:9px;border-radius:50%;background:#d0d8e8}
+.prev iframe{width:100%;height:calc(100vh - 290px);min-height:320px;border:0;background:#fff;display:block}
+.cod{background:#0f1b33;color:#dfe8ff;border-radius:12px;font:12.5px/1.55 Consolas,"Cascadia Mono",monospace;overflow:auto;max-height:calc(100vh - 250px);counter-reset:l}
+.cod div{white-space:pre;padding:0 12px 0 0}
+.cod div::before{counter-increment:l;content:counter(l);display:inline-block;width:52px;padding-right:12px;text-align:right;color:#5b6b92;user-select:none}
+.cod div.ach{background:rgba(255,200,0,.18)}
+.ver{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 0;border-bottom:1px solid #e6ebf5}
+.ver b{font-family:Consolas,monospace;color:var(--marinho);min-width:76px}
+.ver>span:first-child{flex:1;min-width:0}
+.ver>.selo,.ver>span.selo{flex:none}
+.agt{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0}
+.agt i{width:9px;height:9px;border-radius:50%;background:#b9c3d6;flex:none}
+.agt i.disponivel{background:#14a05a}.agt i.indisponivel,.agt i.parado{background:var(--verm)}
+.agt span{margin-left:auto;color:var(--cinza);font-size:12px}
+/* gaveta (histórico de conversas) e janela */
+.janela{position:fixed;inset:0;background:rgba(6,20,51,.5);display:none;place-items:center;z-index:60;padding:14px}
+.janela .box{background:#fff;border-radius:16px;padding:20px;width:min(760px,96vw);max-height:90vh;overflow:auto}
+.janela pre{background:#0f1b33;color:#e6edff;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:60vh;white-space:pre-wrap}
+.janela img{max-width:100%;border-radius:10px}
+.aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:70;max-width:92vw}
+.rod{position:fixed;right:10px;bottom:6px;font-size:10.5px;color:#9aa6bf;letter-spacing:.4px;z-index:1;pointer-events:none}
+.veu{display:none}
+/* login (igual ao SOL v3) */
+.login{position:fixed;inset:0;background:linear-gradient(135deg,#061433,#0a2a6b 60%,#0d4bd1);display:grid;place-items:center;z-index:90}
+.login .box{background:#fff;border-radius:20px;padding:34px;width:min(420px,92vw);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login img{width:200px;margin-bottom:12px}
+.login input{width:100%;margin-top:12px;padding:13px;border:2px solid var(--borda);border-radius:12px;font-size:15px}
+.login .bt{width:100%;margin-top:16px;padding:13px;font-size:15px}
+.login .demo{margin-top:12px;color:var(--azul);font-weight:600;font-size:14px}
+.login .erro{color:var(--verm);font-size:13px;margin-top:10px;min-height:18px}
+/* responsivo: tablet e celular */
+@media (max-width:1280px){.devp{position:fixed;right:0;top:60px;bottom:0;width:min(560px,92vw);z-index:30;box-shadow:-10px 0 30px rgba(6,20,51,.18)}body.semdev .devp{display:none}.g4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1024px){.busca{width:200px}.local{display:none}.app{grid-template-columns:72px 1fr}body:not(.aberto) .item .txt,body:not(.aberto) .item .n,body:not(.aberto) .grupo span,body:not(.aberto) .grupo button .txt,body:not(.aberto) .lado .pe{display:none}
+  body:not(.aberto) .item{justify-content:center;padding:10px 0}body:not(.aberto) .grupo{justify-content:center}
+  body.aberto .lado{position:fixed;left:0;top:60px;bottom:0;width:280px;box-shadow:10px 0 30px rgba(6,20,51,.2)}body.aberto .veu{display:block;position:fixed;inset:60px 0 0 0;background:rgba(6,20,51,.35);z-index:14}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.lado{display:none}body.aberto .lado{display:flex}.marca span,.motor span,.tbtn .txt{display:none}.busca{width:auto;flex:1;margin-left:4px}
+  .top{gap:6px;padding:0 8px}.top .simb{height:30px}.marca b{font-size:15px;letter-spacing:2px}.tbtn{padding:0 10px}.g3,.g2,.g4{grid-template-columns:1fr}.vista{padding:12px}.devp{top:60px;width:100vw}
+  .chathead .bt span{display:none}.passos span:not(.ag){display:none}.chathead h2{font-size:15px}
+  .ver.apv{flex-wrap:wrap;gap:8px;padding:12px 0}.ver.apv>span:first-child{flex:1 1 100%}.ver.apv .acoes{width:100%}.ver.apv .acoes .bt{flex:1 1 auto;min-width:0}
+  .m{max-width:94%}.ia{max-width:150px}.chathead{padding:8px 10px}.compor{padding:8px}}
+button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}button.av:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+.perfil{position:fixed;top:64px;right:12px;z-index:70;background:#fff;border-radius:14px;box-shadow:0 14px 40px rgba(6,20,51,.28);width:min(300px,94vw);padding:8px;color:var(--texto)}
+.perfil .pcab{display:flex;gap:10px;align-items:center;padding:8px 8px 12px;border-bottom:1px solid var(--borda);margin-bottom:6px}.perfil .pcab b{display:block;font-size:14px}.perfil .pcab small{display:block;color:var(--cinza);font-size:12px}
+.av.grande{width:42px;height:42px;background:var(--marinho);color:#fff}
+.perfil button{display:block;width:100%;text-align:left;padding:10px 10px;border-radius:9px;background:none;border:0;font:inherit;font-size:14px;color:var(--texto);cursor:pointer}.perfil button:hover,.perfil button:focus-visible{background:#eef3ff;outline:0}.perfil .sairp{color:var(--verm)}
+.esq .esqmsg{font-size:13px;margin-top:10px;min-height:16px;color:var(--cinza)}.esq .esqmsg.err{color:var(--verm)}
+.regras{list-style:none;font-size:12.5px;color:var(--cinza);margin-top:6px}.regras li::before{content:"○ "}.regras li.ok{color:#14a05a}.regras li.ok::before{content:"✓ "}
+.forca{height:6px;border-radius:4px;background:#e6ebf5;margin-top:8px;overflow:hidden}.forca i{display:block;height:100%;width:0;transition:width .2s}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="box">
+    <img src="marca/solutions.png" alt="Solutions">
+    <div style="font-weight:700;color:var(--marinho)">Estúdio de Desenvolvimento</div>
+    <input id="lEmail" type="text" placeholder="Usuário" autocomplete="username" autocapitalize="none">
+    <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="bt v" id="lEntrar">Entrar</button>
+    <div class="erro" id="lErro"></div>
+    <button class="demo" id="lEsqueci">Esqueci minha senha</button>
+    <div class="esq" id="lEsq" style="display:none">
+      <div style="font-size:13px;color:var(--cinza);margin-top:10px">Informe o seu usuário acima. Enviaremos um link de uso único para o e-mail cadastrado.</div>
+      <button class="bt c" id="lEsqEnviar" style="margin-top:10px">Enviar link de recuperação</button>
+      <div class="esqmsg" id="lEsqMsg"></div>
+    </div>
+    <button class="demo" id="lDemo">Abrir em modo demonstração</button>
+  </div>
+</div>
+<div class="login" id="trocaSenha" style="display:none">
+  <div class="box">
+    <img src="marca/solutions.png" alt="Solutions">
+    <div style="font-weight:700;color:var(--marinho)">Primeiro acesso: crie a sua senha</div>
+    <input id="nSenha1" type="password" placeholder="Nova senha (mínimo 8 caracteres)" autocomplete="new-password">
+    <input id="nSenha2" type="password" placeholder="Repita a nova senha" autocomplete="new-password">
+    <button class="bt v" id="nSalvar">Salvar senha e entrar</button>
+    <div class="erro" id="nErro"></div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <button class="burg" id="btMenu" title="Mostrar ou recolher o menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <img class="simb" src="marca/simbolo.png" alt="">
+    <div class="marca"><b>SOLUTIONS</b><span>ESTÚDIO DE DESENVOLVIMENTO</span></div>
+    <div class="local" id="local">Conversa</div>
+    <label class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" type="search" placeholder="Pesquisar conversas e documentos…"></label>
+    <a class="tbtn hml" id="btHml" href="homologacao.html" title="Painel de homologação: tarefas dos agentes, conversa e aprovações (só o Renato decide)"><span class="txt">Painel de homologação</span></a>
+    <button class="tbtn" id="btApr" title="Esconde custos, gestão e os outros projetos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="txt">Apresentação</span></button>
+    <div class="motor" id="motorSt"><i></i><span>Motor Solutions</span></div>
+    <button class="av" id="avatar" aria-haspopup="menu" aria-expanded="false" title="Perfil">RC</button>
+    <div class="perfil" id="perfil" role="menu" hidden>
+      <div class="pcab"><div class="av grande" id="pAv">RC</div><div><b id="pUsuario">—</b><small id="pEmail">—</small><small id="pPapel">—</small></div></div>
+      <button role="menuitem" id="pSenha">Alterar minha senha</button>
+      <button role="menuitem" id="pConfig">Configurações</button>
+      <button role="menuitem" id="pSair" class="sairp">Sair do Estúdio</button>
+    </div>
+  </header>
+
+  <nav class="lado" id="lado">
+    <div class="rolo">
+      <div class="grupo"><span>Projetos</span><button class="so-op" id="btNovoProj" title="Novo projeto"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="txt">Novo</span></button></div>
+      <div id="listaProj"></div>
+      <div class="grupo so-op"><span>Gestão</span></div>
+      <div id="menuGestao" class="so-op"></div>
+    </div>
+    <div class="pe" id="selo"></div>
+  </nav>
+  <div class="veu" id="veu"></div>
+
+  <main class="conteudo" id="conteudo"></main>
+</div>
+<div class="janela" id="janela"><div class="box" id="jbox"></div></div>
+<div class="aviso" id="aviso"></div>
+<input type="file" id="fArquivo" multiple hidden>
+<input type="file" id="fCamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGaleria" accept="image/*" multiple hidden>
+
+<script src="ia/cliente-ia-solutions.js"></script>
+<script src="conta.js"></script>
+<script src="paineis/estudio-paineis.js"></script>
+<script src="paineis/estudio-modos.js"></script>   <!-- SOL v13 (D7): Estúdio completo · 30/70 · sistema em tela cheia · janela independente -->
+<script src="paineis/estudio-visual.js"></script>   <!-- Demanda 20 (D7, SOL v12): contexto real para o D6 (sem dados fictícios com login) -->
+<script src="aprovacao-visual/anexos/integridade-anexos.js"></script>   <!-- Demanda 20 etapa 6 (D6): anexos com SHA-256 dos bytes, sem descarte silencioso -->
+<script src="paineis/estudio-rascunho.js"></script>   <!-- SOL v13 F-1 (D7): o que vem do D6 vira rascunho até o Motor confirmar (antes das pontes do D6) -->
+<script src="paineis/estudio-avisos.js"></script>   <!-- SOL v14 D-5 (D7): avisos acima da caixa de texto, sem cobrir controles -->
+<script src="paineis/estudio-aprovacao.js"></script>   <!-- D7: Aprovar e Publicar separados (aprovar não publica) -->
+<script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html" data-produtividade="1" data-revisores="renato.couto"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+<script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+<script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
+<script src="aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js" data-acompanhamento="aprovacao-visual/acompanhamento/index.html" data-intervalo="300"></script>   <!-- D6 (21/12): "Acompanhamento D1–D8" no menu de gestão; só lê a Central, o registro do PTS, as demandas e os ramos públicos. Volta: tirar a linha -->
+<script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
+<script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
+<script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto" data-ligado="1"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); LIGADO para o 1º teste real (Renato, 21/12); data-pessoas (D7) = só renato.couto. Volta: tirar data-ligado -->
+<script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
+<script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
+<script>
+if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 18, data: "2026-12-21" };
+/* SOL v18 (CANDIDATA, 21/12/2026, D7): monitoramento operacional do D6 (6dff85a, base d206f76) no "Acompanhamento D1–D8": oito cartões na mesma tela, cinco situações, "Resumo para a Joana". Sessões manuais (data-sessoes / data-sessoes-registrar) DESLIGADAS até o D1 publicar as rotas da Central e o D4 o canal: a fonte aparece como "pendente", nada é simulado. */
+/* SOL v17 (21/12/2026, D7; publicada no merge 63afe72): sobre a v16 corrigida (91f208c) — Central "Hoje" 2.3.0 do D5 (34d179d; Alt+H, 30 s), "Acompanhamento D1–D8" do D6 (57c353b; 5 min, alterável) no menu de gestão; canal da Joana (D4 v4) e demandas visuais (simuladas) inalterados. */
+/* SOL v16 (21/12/2026, Demanda 20, D7): etapa 8 do D6 (ca89a85, demandas visuais, Alt+J) sobre a v15 com a Joana e a tela de assinatura. Conexão SIMULADA (data-conexao padrão): C-2 e rotas do D4 v5/v5.1 (fe1f0a3) não são usados em produção. */
+/* SOL v15 (20/12/2026, Demanda 20, D7; numeração confirmada pelo Renato às 23:09Z): etapa 7 do D6 (candidata corrigida fc5bddd, sol-v14-correcoes.patch), Aprovar e Publicar separados, E7-7 (atalhos da pessoa ficam no Sair) e Sair apaga o armazém sol-d6-armazem. Reversão: bash paineis/reverter.sh v14. */
+/* SOL v14 (20/12/2026, Demanda 20, D7): parecer D5 36fc512 (D-1 a D-5), rascunho ao tocar de novo no mesmo projeto, comparação visual do D6 (etapa 5, ee38cdb) e integridade dos anexos (etapa 6, a5df514). Reversão: paineis/REVERSAO.md. */
+/* SOL v13 (20/12/2026, Demanda 20, D7): modos de visualização (paineis/estudio-modos.js/.css), depois do primeiro teste real da v12. Reversão: git revert do merge. */
+/* SOL v12 (20/12/2026, Demanda 20, D7): integração visual — marcação e captura do D6 (1922bd5) em modo Estúdio (sem dados fictícios com login),
+   print pelo Compartilhar do Android (manifest.webmanifest + sw.js), abas e etapas sem corte em painel estreito, prévia com mínimo de 390 px. */
+/* SOL v11 (20/12/2026, Demanda 20, D7; a v10 é a do D1, ec0bc55, ainda não publicada): painéis redimensionáveis (paineis/estudio-paineis.js/.css), aprovados pelo Renato na prévia. Reversão: git apply -R paineis/integracao.patch. */
+/* SOL v9 (18/12/2026, N-1 do parecer D3 5f37055): MESMO conteúdo da v8.1 (a693dc8); só a identificação volta à série INTEIRA (v5…v8, contrato
+   de identificação dos sistemas: código + série própria de números inteiros). A "8.1" com decimal e entre aspas quebrava o teste do auditor. */
+console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} v${SISTEMA.versao} (${SISTEMA.data})`);
+const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
+console.log(`%c${SISTEMA.codigo} v${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTEMA.data}`, "color:#2f6bff;font-weight:bold");
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const QS = new URLSearchParams(location.search), LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+let FUNC = CONFIG.url + "/functions/v1";
+if (LOCAL && QS.get("func")) FUNC = QS.get("func");      // prévia local apenas
+const quando = (t) => t ? new Date(t).toLocaleString("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const dia = (t) => t ? new Date(t).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" }) : "";
+const reais = (v) => v == null ? "—" : "R$ " + Number(v).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const guarda = { ler(k, d) { try { const v = localStorage.getItem("sol_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, pôr(k, v) { try { localStorage.setItem("sol_" + k, JSON.stringify(v)); } catch {} } };
+$("selo").textContent = `${SISTEMA.codigo} v${SISTEMA.versao} · Solutions · RF Sistemas`;
+
+const I = {
+  painel: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  projetos: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  conversas: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  ias: '<rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>',
+  dev: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/>',
+  auditoria: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  testes: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3"/>',
+  aprovacoes: '<path d="M20 6 9 17l-5-5"/>',
+  infra: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 8h.01M7 17h.01"/>',
+  equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  custos: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  clipe: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  galeria: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  copiar: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  baixar: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
+  enviar: '<path d="M4 12 20 4l-6 16-3-7z"/>',
+  hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"/>',
+  lado: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24">${I[n]}</svg>`;
+const MENU = [["painel", "Painel geral"], ["projetos", "Projetos"], ["conversas", "Conversas"], ["ias", "Inteligências artificiais"], ["dev", "Desenvolvimento"],
+  ["auditoria", "Auditoria"], ["testes", "Testes"], ["aprovacoes", "Aprovações"], ["infra", "Infraestrutura"], ["equipe", "Equipe e permissões"], ["custos", "Custos"], ["config", "Configurações"]];
+
+function aviso(t, ms = 3800) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => (a.style.display = "none"), ms); }
+function janela(html) { $("jbox").innerHTML = html + `<div class="acoes" style="margin-top:14px;justify-content:flex-end"><button class="bt c" data-fechar>Fechar</button></div>`; $("janela").style.display = "grid"; $("jbox").querySelectorAll("[data-fechar]").forEach((b) => (b.onclick = fecharJanela)); }
+function fecharJanela() { $("janela").style.display = "none"; }
+$("janela").onclick = (e) => { if (e.target.id === "janela") fecharJanela(); };
+function dep(texto) { return `<div class="dep">${ic("infra")}<div><b>Depende de integração:</b> ${texto}</div></div>`; }
+
+/* =============== acesso aos dados =============== */
+let sessao = null, demo = false;
+async function rest(caminho) {   // leitura direta do banco do Estúdio, com a sessão do operador (RLS sou_operador)
+  if (demo) return DEMO.rest(caminho);
+  const r = await fetch(CONFIG.url + "/rest/v1/" + caminho, { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } });
+  if (r.status === 401) { sair("Sessão vencida. Entre de novo."); throw new Error("401"); }
+  if (!r.ok) throw new Error((await r.text()).slice(0, 160));
+  return r.json();
+}
+async function func(nome, corpo, metodo = "POST") {
+  if (demo) return DEMO.func(nome, corpo);
+  const r = await fetch(FUNC + "/" + nome, { method: metodo, headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || "erro " + r.status); e.status = r.status; e.dados = j; throw e; }
+  return j;
+}
+const motor = (c) => func("estudio-motor", c);
+const painelF = (c) => func("estudio-painel", c);
+async function pts(caminho, opt = {}) {   // registro de homologação (rotas com o login do Renato)
+  if (demo) return DEMO.pts(caminho, opt);
+  const r = await fetch(FUNC + "/pts-hml" + caminho, { ...opt, headers: { Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" } });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+
+/* =============== login (igual ao SOL v3) =============== */
+const emailDo = (u) => SolConta.emailDo(u);   // 7789ef5 corrigido: usuário ≠ e-mail (mapa em conta.js)
+async function entrar() {
+  $("lErro").textContent = "";
+  try {
+    const { status, j } = await SolConta.entrarComSenha($("lEmail").value, $("lSenha").value);
+    if (status === 0) throw new Error("sem conexão");
+    if (status !== 200 || !j.access_token) throw new Error(j.error_description || j.msg || "acesso negado");
+    sessao = j; try { sessionStorage.setItem("sol_sessao", JSON.stringify(j)); } catch (_) {}
+    if (window.SolConta) SolConta.aoEntrar();   // NZ1PNT S-4: login com senha apaga recuperação pendente
+    $("login").style.display = "none";
+    if (j.user?.user_metadata?.primeiro_acesso) { $("trocaSenha").style.display = "grid"; return; }
+    iniciar();
+  } catch (e) { $("lErro").textContent = "Não entrou: " + e.message; }
+}
+$("lEntrar").onclick = entrar;
+$("lSenha").onkeydown = (e) => { if (e.key === "Enter") entrar(); };
+$("nSalvar").onclick = async () => {
+  const a = $("nSenha1").value, b = $("nSenha2").value;
+  if (a.length < 8) { $("nErro").textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+  if (a !== b) { $("nErro").textContent = "As duas senhas não são iguais."; return; }
+  try {
+    const r = await fetch(CONFIG.url + "/auth/v1/user", { method: "PUT", headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token, "Content-Type": "application/json" }, body: JSON.stringify({ password: a, data: { primeiro_acesso: false } }) });
+    if (!r.ok) throw new Error((await r.json()).msg || "não salvou");
+    $("trocaSenha").style.display = "none"; iniciar();
+  } catch (e) { $("nErro").textContent = "Não salvou: " + e.message; }
+};
+$("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
+function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
+  if (window.EstudioDia) EstudioDia.limpar();   /* D5: a Central "Hoje" apaga o que guardou na aba */
+  if (window.EstudioVisual) EstudioVisual.aoSair({ automatico: !!msg, msg });   /* SOL v13 I-1 + v14 D-1/D-3: apaga do aparelho, guarda o ditado da pessoa e recarrega */ sessao = null; try { sessionStorage.removeItem("sol_sessao"); } catch (_) {} $("login").style.display = "grid"; if (msg) $("lErro").textContent = msg; }
+
+/* =============== perfil e senha (TSK-20261217-NZ1PNT) =============== */
+function perfilPreencher() {
+  const u = demo ? { email: "demonstracao@exemplo" } : sessao?.user || {};
+  $("pAv").textContent = $("avatar").textContent; $("pUsuario").textContent = demo ? "Demonstração" : SolConta.usuarioDe(u.email, u.user_metadata);
+  $("pEmail").textContent = u.email || "—"; $("pPapel").textContent = demo ? "sem login" : "Operador do Estúdio";
+  $("pSenha").disabled = demo;
+}
+function perfilAbrir(abrir) { $("perfil").hidden = !abrir; $("avatar").setAttribute("aria-expanded", String(abrir)); if (abrir) $("pSenha").focus(); }
+$("avatar").onclick = (e) => { e.stopPropagation(); perfilAbrir($("perfil").hidden); };
+document.addEventListener("click", (e) => { if (!$("perfil").hidden && !$("perfil").contains(e.target)) perfilAbrir(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("perfil").hidden) { perfilAbrir(false); $("avatar").focus(); } });
+$("pSenha").onclick = () => { perfilAbrir(false); trocarSenhaAbrir(); };
+$("pConfig").onclick = () => { perfilAbrir(false); ir("config"); };
+$("pSair").onclick = () => { perfilAbrir(false); sair(""); };
+function trocarSenhaAbrir() {
+  if (demo || !sessao) return aviso("Entre com o seu login para alterar a senha.");
+  const email = sessao.user?.email || "";
+  janela(`<h2 style="font-size:18px;color:var(--marinho)">Alterar minha senha</h2>
+    <div style="font-size:13px;color:var(--cinza);margin:4px 0 12px">Conta <b>${esc(email)}</b>. A passkey do aparelho e as permissões não mudam.</div>
+    <label class="campo">Senha atual<input id="tsAtual" type="password" autocomplete="current-password"></label>
+    <label class="campo" style="margin-top:10px">Nova senha<input id="tsNova" type="password" autocomplete="new-password"></label>
+    <div class="forca"><i id="tsBarra"></i></div><ul class="regras" id="tsRegras"></ul>
+    <label class="campo" style="margin-top:10px">Repita a nova senha<input id="tsNova2" type="password" autocomplete="new-password"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--cinza);margin-top:12px"><input type="checkbox" id="tsOutras"> Encerrar minhas outras sessões (outros aparelhos)</label>
+    <div id="tsErro" style="color:var(--verm);font-size:13px;margin-top:10px;min-height:18px"></div>
+    <div class="acoes" style="margin-top:6px"><button class="bt v" id="tsSalvar" disabled>Salvar nova senha</button></div>`);
+  const usuario = SolConta.usuarioDe(email, sessao.user?.user_metadata);
+  const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["no máximo 72 bytes (acento conta 2)", (s) => SolConta.bytes(s) <= 72], ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)],
+    ["diferente da atual", (s) => s && s !== $("tsAtual").value], ["sem o seu usuário", (s) => !SolConta.regras(s, { usuario }).includes("não pode conter o seu usuário")],
+    ["as duas iguais", (s) => s && s === $("tsNova2").value]];
+  const atualizar = () => { const s = $("tsNova").value, f = SolConta.forca(s);
+    $("tsRegras").innerHTML = L.map(([t, ok]) => `<li class="${ok(s) ? "ok" : ""}">${t}</li>`).join("");
+    $("tsBarra").style.width = s ? f.nivel * 33.4 + "%" : "0"; $("tsBarra").style.background = ["", "#c62828", "#e8a317", "#14a05a"][f.nivel];
+    $("tsSalvar").disabled = !$("tsAtual").value || !L.every(([, ok]) => ok(s)); };
+  ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).oninput = atualizar)); atualizar(); $("tsAtual").focus();
+  $("tsSalvar").onclick = async () => {
+    $("tsErro").textContent = ""; $("tsSalvar").disabled = true; $("tsSalvar").textContent = "Salvando…";
+    const r = await SolConta.trocarSenha({ email, atual: $("tsAtual").value, nova: $("tsNova").value, encerrarOutras: $("tsOutras").checked, tokenAtual: sessao?.access_token || null, usuarioMeta: sessao?.user?.user_metadata || null });
+    ["tsAtual", "tsNova", "tsNova2"].forEach((i) => ($(i).value = ""));
+    if (!r.ok) { $("tsErro").textContent = r.erro; $("tsSalvar").textContent = "Salvar nova senha"; atualizar(); return; }
+    sessao = r.sessao; try { sessionStorage.setItem("sol_sessao", JSON.stringify(r.sessao)); } catch (_) {}
+    fecharJanela(); aviso("Senha alterada." + (r.outrasEncerradas === true ? " As outras sessões foram encerradas." : r.outrasEncerradas === false ? " Não consegui encerrar as outras sessões." : "")
+      + (r.anteriorEncerrada === false ? " A sessão anterior deste navegador não foi encerrada no servidor; saia e entre de novo." : ""), 6000);
+  };
+}
+$("lEsqueci").onclick = () => { const v = $("lEsq").style.display === "none"; $("lEsq").style.display = v ? "block" : "none"; $("lEsqMsg").textContent = ""; if (v) $("lEmail").focus(); };
+$("lEsqEnviar").onclick = async () => {
+  const m = $("lEsqMsg"); m.className = "esqmsg"; m.textContent = "Enviando…"; $("lEsqEnviar").disabled = true;
+  const r = await SolConta.pedirRecuperacao($("lEmail").value);
+  $("lEsqEnviar").disabled = false; m.className = "esqmsg" + (r.ok ? "" : " err"); m.textContent = r.ok ? r.aviso : r.erro;
+};
+
+/* =============== estado e navegação =============== */
+const E = { projetos: [], projeto: null, vista: "conversa", aba: "previa", pedido: null, pedidos: [], conversaAtual: null, pendentes: [], ia: guarda.ler("ia", "auto"), cache: {} };
+if (guarda.ler("recolhido", false)) document.body.classList.add("recolhido");
+$("btMenu").onclick = () => {
+  if (innerWidth <= 1024) document.body.classList.toggle("aberto");
+  else { document.body.classList.toggle("recolhido"); guarda.pôr("recolhido", document.body.classList.contains("recolhido")); }
+};
+$("veu").onclick = () => document.body.classList.remove("aberto");
+$("btApr").onclick = () => { document.body.classList.toggle("apr"); $("btApr").classList.toggle("on"); if (document.body.classList.contains("apr")) ir("conversa"); };
+$("busca").onkeydown = (e) => { if (e.key === "Enter" && e.target.value.trim()) ir("busca", { termo: e.target.value.trim() }); };
+
+async function iniciar() {
+  $("motorSt").classList.toggle("off", demo);
+  $("motorSt").querySelector("span").textContent = demo ? "Demonstração" : "Motor Solutions";
+  // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
+  $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
+  perfilPreencher();
+  if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: demo ? "demonstracao" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) });   // Demanda 20 (D7): painéis redimensionáveis
+  if (window.EstudioVisual) EstudioVisual.aoEntrar();   // SOL v13 I-1: as telas do D6 voltam para quem entrou
+  if (window.EstudioModos) EstudioModos.iniciar();   // SOL v13 (D7): modo de visualização guardado por usuário e aparelho
+  try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
+  const salvo = guarda.ler("projeto", null);
+  E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
+  desenharMenu(); ir("conversa");
+  contadores(); ligarIAP();
+  if (window.EstudioDia) EstudioDia.iniciar();   // D5: Central "Hoje" depois dos contadores (usa E, rest e joanaAqui do Estúdio)
+}
+/* SOL v5 (OD 015): IA Própria pelo cliente oficial do D2 (contratos/cliente-ia-solutions.js), com o login do próprio Estúdio.
+   Só nos projetos internos (sol e teste): dado de cliente (MR) não vai à IA Própria. Disponibilidade medida de verdade. */
+const IAP_BASE = "https://yxjpddcuctznrvhzufld.supabase.co/functions/v1/ia-solutions";
+const IAP_PROJETOS = ["sol", "teste"];
+async function ligarIAP() {
+  const iap = IAS.find((x) => x.id === "iap");
+  if (demo || !window.IAP) { iap.ok = false; iap.nota = "IA Própria: disponível com o login do Estúdio."; return; }
+  IAP.configurar({ base: IAP_BASE, token: () => sessao.access_token });
+  try {
+    const sa = await IAP.saude();
+    await IAP.conversas("sol");   // confere o login de verdade (operador cadastrado na IAP)
+    iap.ok = true; iap.nota = `IA Própria ${sa?.sistema?.versao ? "v" + sa.sistema.versao : ""} ligada: responde sem modelo pago, guarda a conversa na memória do projeto e mostra a rota escolhida. Só nos projetos internos.`;
+  } catch (e) {
+    iap.ok = false;
+    iap.nota = e.status === 403 ? "IA Própria: falta cadastrar este login como operador na IAP (D2)." : e.status === 503 ? "IA Própria: " + (e.dados?.indisponivel || "login do Estúdio ainda não configurado na IAP") + "." : "IA Própria fora do ar agora (" + e.message + ").";
+  }
+  if (E.vista === "conversa" && $("tIa")) { $("tIa").innerHTML = opcoesIa(); notaIa(); }
+}
+const opcoesIa = () => IAS.map((a) => { const pode = a.ok && (a.id !== "iap" || IAP_PROJETOS.includes(E.projeto?.id));
+  return `<option value="${a.id}" ${pode ? "" : "disabled"} ${E.ia === a.id ? "selected" : ""}>${a.nome}${pode ? "" : a.id === "iap" && a.ok ? " — só projetos internos" : " — indisponível"}</option>`; }).join("");
+function desenharMenu() {
+  $("listaProj").innerHTML = E.projetos.map((p) => `<button class="item ${E.vista === "conversa" && E.projeto?.id === p.id ? "at" : ""} ${p.id === "sol" ? "so-op" : ""}" data-p="${esc(p.id)}" title="${esc(p.nome)}">
+      <div class="pi" style="background:${esc(p.cor || "#2f6bff")}">${esc(p.sigla)}</div><div class="txt">${esc(p.nome)}<small>${esc(p.codigo)}${p.versao ? " · v" + p.versao : p.sub ? " · " + esc(p.sub) : ""}</small></div></button>`).join("")
+    || `<div class="vazio">Nenhum projeto.</div>`;
+  $("listaProj").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.p); guarda.pôr("projeto", E.projeto.id); E.conversaAtual = null; ir("conversa"); }));
+  const n = E.cont || {};
+  $("menuGestao").innerHTML = MENU.map(([k, t]) => `<button class="item ${E.vista === k ? "at" : ""}" data-v="${k}" title="${t}">${ic(k)}<span class="txt">${t}</span>${n[k] ? `<span class="n ${k === "aprovacoes" ? "alerta" : ""}">${n[k]}</span>` : ""}</button>`).join("");
+  $("menuGestao").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => ir(b.dataset.v)));
+}
+$("btNovoProj").onclick = () => formProjeto(null);
+async function ir(vista, arg = {}) {
+  E.vista = vista; document.body.classList.remove("aberto"); desenharMenu();
+  $("local").textContent = vista === "conversa" ? (E.projeto?.nome || "Conversa") : vista === "busca" ? "Pesquisa" : (MENU.find((m) => m[0] === vista) || [, ""])[1];
+  const c = $("conteudo");
+  if (vista === "conversa") return telaConversa();
+  c.innerHTML = `<section class="vista"><div class="vazio">Carregando…</div></section>`;
+  try { await (VISTAS[vista] || (() => {}))(c.firstElementChild, arg); }
+  catch (e) { if (e.message !== "401") c.firstElementChild.innerHTML = `<div class="card"><div class="vazio">Não consegui carregar: ${esc(e.message)}</div></div>`; }
+}
+async function contadores() {
+  try {
+    const [res, cls, ped] = await Promise.all([pts("/pts/v1/painel/resumo"), rest("aprovacoes_classe?select=decisao,classe,id&order=id.desc"), rest("pedidos?select=id&etapa=eq.4&status=neq.publicado")]);
+    E.resumo = res.status === 200 ? res.j : null; E.classes = ultimaClasse(cls);
+    const minhas = (E.resumo?.decisoes || []).filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico").length;
+    E.cont = { aprovacoes: minhas + ped.length, ias: (E.resumo?.agentes || []).filter((a) => a.ativo).length || 0 };
+  } catch (_) { E.cont = {}; }
+  desenharMenu();
+}
+const ultimaClasse = (linhas) => { const m = {}; (linhas || []).forEach((l) => { if (!(l.decisao in m)) m[l.decisao] = l.classe; }); return m; };
+
+/* =============== CONVERSA (área central) =============== */
+const IAS = [
+  { id: "auto", nome: "Automático (recomendado)", ok: true, nota: window.SolCanalJoana?.nota() || "Escolhe a IA disponível: hoje o Motor Solutions." },
+  { id: "motor", nome: "Motor Solutions (Claude)", ok: true, nota: "Analisa, desenvolve no ramo de trabalho e prepara a prévia." },
+  { id: "joana", nome: "Joana — coordenação", ok: !!window.SolCanalJoana?.LIGADO, nota: window.SolCanalJoana?.LIGADO ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP dela e a resposta aparece aqui. Nada vai ao Motor." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat." },
+  { id: "iap", nome: "IA Própria Solutions", ok: false, nota: "IA Própria: verificando…" },
+];
+/* Demanda 20 (D7): primeiro teste real da Joana SÓ com quem está em data-pessoas do encaixe (vazio = todos os que têm login).
+   Fora da lista, a SOL faz exatamente o que a v14 faz (Automático vai ao Motor) e a opção Joana aparece desligada. */
+const JOANA_PESSOAS = (document.querySelector('script[data-rota="estudio-joana"]')?.dataset.pessoas || "").split(",").map((x) => x.trim()).filter(Boolean);
+function joanaAqui() {
+  if (demo || !window.SolCanalJoana?.LIGADO || !sessao?.access_token) return false;
+  if (!JOANA_PESSOAS.length) return true;
+  const u = (() => { try { return SolConta.usuarioDe(sessao.user?.email, sessao.user?.user_metadata); } catch (_) { return null; } })();
+  return !!u && JOANA_PESSOAS.includes(u);
+}
+window.solJoanaAqui = joanaAqui;
+function ajustarIasJoana() {
+  const sim = joanaAqui(), a = IAS.find((x) => x.id === "auto"), j = IAS.find((x) => x.id === "joana");
+  a.nota = (sim && window.SolCanalJoana.nota()) || "Escolhe a IA disponível: hoje o Motor Solutions.";
+  j.ok = sim;
+  j.nota = sim ? "Conversa assíncrona com protocolo DEM pela rota do Estúdio; a Joana responde pelo conector MCP dela e a resposta aparece aqui. Nada vai ao Motor." : "A Joana trabalha pelo conector MCP do Estúdio (ChatGPT). Conversa direta aqui depende da ponte de chat.";
+  if (!sim && E.ia === "joana") E.ia = "auto";
+}
+function telaConversa() {
+  ajustarIasJoana();
+  const p = E.projeto, c = $("conteudo");
+  if (!p) { c.innerHTML = `<section class="vista"><div class="card"><div class="vazio">Crie o primeiro projeto pelo botão “Novo”.</div></div></section>`; return; }
+  document.body.classList.toggle("semdev", guarda.ler("semdev", innerWidth <= 1280));
+  c.innerHTML = `<div class="conv">
+    <div class="chatcol">
+      <div class="chathead">
+        <div class="pi" style="background:${esc(p.cor)}">${esc(p.sigla)}</div>
+        <div><h2>${esc(p.nome)}</h2><small id="cSub">${esc(p.codigo)}${p.versao ? " v" + p.versao : ""}</small></div>
+        <div class="passos" id="passos"></div>
+        <div class="dir">
+          <button class="bt l so-op" id="btHist">${ic("hist")}<span>Conversas</span></button>
+          <button class="bt l so-op" id="btNova">${ic("mais")}<span>Nova</span></button>
+          <button class="bt l" id="btDev" title="Prévia, código, arquivos, agentes e versões">${ic("lado")}<span>Desenvolvimento</span></button>
+        </div>
+      </div>
+      <div class="msgs" id="msgs"><div class="fio" id="fio"></div></div>
+      <div class="compor">
+        <div class="caixa">
+          <div class="pend" id="pend"></div>
+          <textarea id="txt" rows="1" placeholder="Escreva o pedido de melhoria…"></textarea>
+          <div class="barra">
+            <button class="ferr" id="tArq" title="Anexar arquivos e documentos">${ic("clipe")}</button>
+            <button class="ferr" id="tCam" title="Tirar foto com a câmera">${ic("camera")}</button>
+            <button class="ferr" id="tGal" title="Inserir imagem da galeria">${ic("galeria")}</button>
+            <button class="ferr" id="tMic" title="Falar (entrada por voz)">${ic("mic")}</button>
+            <select class="ia" id="tIa" title="Inteligência artificial">${opcoesIa()}</select>
+            <button class="enviar" id="btEnv">${ic("enviar")}<span>Enviar</span></button>
+          </div>
+        </div>
+        <div class="aviso-ia" id="avisoIa"></div>
+      </div>
+    </div>
+    <aside class="devp" id="devp">
+      <div class="abas" id="abas">${[["previa", "Prévia"], ["codigo", "Código"], ["arquivos", "Arquivos"], ["agentes", "Agentes"], ["versoes", "Versões"]].map(([k, t]) => `<button data-a="${k}" class="${E.aba === k ? "at" : ""}">${t}</button>`).join("")}<button data-a="fechar" title="Fechar o painel">✕</button></div>
+      <div class="devc" id="devc"></div>
+    </aside></div>`;
+  $("btDev").onclick = () => { document.body.classList.toggle("semdev"); guarda.pôr("semdev", document.body.classList.contains("semdev")); if (!document.body.classList.contains("semdev")) desenharAba(); };
+  $("abas").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (b.dataset.a === "fechar") { document.body.classList.add("semdev"); guarda.pôr("semdev", true); return; } E.aba = b.dataset.a; $("abas").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); desenharAba(); }));
+  $("btHist").onclick = historico; $("btNova").onclick = novaConversa;
+  ligarComposer(); abrirProjeto();
+}
+async function abrirProjeto() {
+  const p = E.projeto; let r = { versoes: [], mensagens: [], pedido: null };
+  try { r = demo ? DEMO.abrir(p.id) : await motor({ acao: "abrir", projeto: p.id }); } catch (e) { aviso("O Motor não respondeu: " + e.message); }
+  E.pedido = r.pedido || null; E.versoes = r.versoes || [];
+  try { E.pedidos = await rest(`pedidos?select=id,titulo,texto,etapa,status,versao,criado_em,publicado_em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=60`); } catch { E.pedidos = []; }
+  if (E.conversaAtual) return abrirConversa(E.conversaAtual);
+  desenharMsgs(r.mensagens || []); passos();
+  if (!document.body.classList.contains("semdev")) desenharAba();
+  if (E.pedido && [2, 3].includes(E.pedido.etapa)) { $("btEnv").disabled = true; acompanhar(bolha("motor", "O Motor está trabalhando neste pedido…", { cls: "pensa" })); }
+}
+function passos() {
+  const nomes = ["Pedido", "Análise", "Desenvolvimento", "Sua aprovação", "Publicação"], et = E.pedido?.etapa || 0;
+  $("passos").innerHTML = et ? nomes.map((n, i) => `<span class="${i + 1 < et || (et === 5) ? "ok" : i + 1 === et ? "ag" : ""}">${i + 1 < et || et === 5 ? "✓ " : ""}${n}</span>`).join("") : "";
+}
+function desenharMsgs(msgs) {
+  $("fio").innerHTML = "";
+  if (!msgs.length) $("fio").innerHTML = `<div class="vazio">Comece escrevendo o que precisa em ${esc(E.projeto.nome)}. Você pode anexar arquivos, tirar foto ou falar.</div>`;
+  msgs.forEach((m) => bolha(m.de, m.texto, { anexos: m.anexos }));
+}
+function bolha(de, texto, o = {}) {
+  const fio = $("fio"); fio.querySelector(".vazio")?.remove();
+  const d = document.createElement("div");
+  d.className = "m " + (de === "cliente" ? "c" : "s") + (o.cls ? " " + o.cls : "");
+  const rot = de === "cliente" ? `<div class="q">PEDIDO</div>` : de === "joana" ? `<div class="q">JOANA · COORDENAÇÃO${o.rota ? " · " + esc(o.rota) : ""}</div>` : de === "iap" ? `<div class="q"><img src="marca/simbolo.png" alt="">IA PRÓPRIA${o.rota ? " · " + esc(o.rota) : ""}</div>` : `<div class="q"><img src="marca/simbolo.png" alt="">SOLUTIONS</div>`;
+  const anexos = (o.anexos || []).map((a) => `<span class="chip" data-anexo="${a.id}">${ic(a.tipo?.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(a.nome)}</span></span>`).join("");
+  d.innerHTML = `<button class="cop" title="Copiar">${ic("copiar")}</button>` + rot + `<span class="corpo">${esc(texto).replace(/\b([A-Z]{3} v\d+)\b/g, '<span class="tag">$1</span>')}</span>` + (anexos ? `<div class="anx">${anexos}</div>` : "");
+  d.querySelector(".cop").onclick = () => copiar(texto);
+  d.querySelectorAll("[data-anexo]").forEach((x) => (x.onclick = () => verAnexo(Number(x.dataset.anexo))));
+  fio.appendChild(d); $("msgs").scrollTop = 1e9; return d;
+}
+async function copiar(t) { try { await navigator.clipboard.writeText(t); aviso("Copiado."); } catch { aviso("O navegador não deixou copiar."); } }
+function ligarComposer() {
+  const t = $("txt");
+  t.oninput = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+  t.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } };
+  $("btEnv").onclick = enviar;
+  $("tArq").onclick = () => $("fArquivo").click(); $("tCam").onclick = () => $("fCamera").click(); $("tGal").onclick = () => $("fGaleria").click();
+  $("fArquivo").onchange = (e) => anexar(e.target.files, "arquivo"); $("fCamera").onchange = (e) => anexar(e.target.files, "camera"); $("fGaleria").onchange = (e) => anexar(e.target.files, "galeria");
+  $("tIa").onchange = (e) => { E.ia = e.target.value; guarda.pôr("ia", E.ia); notaIa(); if (E.ia === "iap") historicoIAP(); };
+  notaIa(); desenharPendentes(); ligarVoz();
+}
+function notaIa() { const a = IAS.find((x) => x.id === E.ia) || IAS[0]; $("avisoIa").textContent = a.nota + (E.ia === "joana" ? "" : " A Joana fala com os desenvolvedores pelo registro, no conector dela."); }
+function anexar(files, origem) {
+  for (const f of files) { if (f.size > 10 * 1024 * 1024) { aviso(`${f.name}: maior que 10 MB.`); continue; } E.pendentes.push({ f, origem }); }
+  ["fArquivo", "fCamera", "fGaleria"].forEach((i) => ($(i).value = "")); desenharPendentes();
+}
+function desenharPendentes() {
+  $("pend").innerHTML = E.pendentes.map((p, i) => `<span class="chip">${ic(p.f.type.startsWith("image/") ? "galeria" : "clipe")}<span>${esc(p.f.name)}</span><button data-i="${i}" title="Tirar">×</button></span>`).join("");
+  $("pend").querySelectorAll("button").forEach((b) => (b.onclick = () => { E.pendentes.splice(Number(b.dataset.i), 1); desenharPendentes(); }));
+}
+const paraB64 = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = erro; r.readAsDataURL(f); });
+/* SOL v14 D-4 (parecer D5 36fc512): anexo que já subiu num envio que falhou não sobe de novo; o reenvio usa o mesmo
+   anexo (nº e sha256), que assim não fica órfão nem duplicado. A lista vale até o Motor aceitar o pedido (ou Sair). */
+const SUBIDOS = "sol_anexos_subidos_v1";
+const subidos = { ler() { try { return JSON.parse(sessionStorage.getItem(SUBIDOS) || "{}"); } catch (_) { return {}; } },
+  pôr(k, a) { const m = this.ler(); m[k] = a; try { sessionStorage.setItem(SUBIDOS, JSON.stringify(m)); } catch (_) {} },
+  zerar() { try { sessionStorage.removeItem(SUBIDOS); } catch (_) {} } };
+async function marcaAnexo(f) {
+  try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())); return E.projeto.id + ":" + f.name + ":" + [...h].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  catch (_) { return null; }
+}
+async function subirPendentes() {
+  const feitos = [];
+  for (const p of E.pendentes) {
+    const k = await marcaAnexo(p.f), ja = k && subidos.ler()[k];
+    if (ja) { feitos.push(ja); continue; }
+    const r = await painelF({ acao: "anexo_enviar", projeto: E.projeto.id, pedido: E.pedido?.etapa < 5 ? E.pedido?.id ?? null : null, nome: p.f.name, tipo: p.f.type || "application/octet-stream", origem: p.origem, conteudo_base64: await paraB64(p.f), sha256: k ? k.split(":").pop() : undefined });   /* v14: o servidor confere os bytes (422 se não bater) */
+    if (k && r.anexo && r.anexo.sha256 && r.anexo.sha256 !== k.split(":").pop()) throw new Error(`${p.f.name} chegou diferente ao servidor (SHA-256 não confere)`);   /* v14: integridade dos anexos (etapa 6 do D6) */
+    if (k && r.anexo) subidos.pôr(k, r.anexo);
+    feitos.push(r.anexo);
+  }
+  E.pendentes = []; desenharPendentes(); return feitos;
+}
+async function historicoIAP() {   // a conversa do projeto guardada na IA Própria (memória independente do fornecedor)
+  const conv = guarda.ler("iapconv_" + E.projeto.id, null); if (!conv || demo) return;
+  try { const ms = await IAP.mensagens(conv); $("fio").innerHTML = ""; for (const m of ms) bolha(m.papel === "humano" ? "cliente" : "iap", m.conteudo || "", { rota: m.roteamento?.destino || "" }); }
+  catch (e) { if (e.status === 404) guarda.pôr("iapconv_" + E.projeto.id, null); }
+}
+async function enviarIAP() {
+  const t = $("txt").value.trim(); if (!t && !E.pendentes.length) return;
+  const proj = E.projeto.id; $("btEnv").disabled = true;
+  try {
+    let conv = guarda.ler("iapconv_" + proj, null);
+    if (!conv) { conv = (await IAP.novaConversa(proj, "Conversa do Solutions Estúdio")).id; guarda.pôr("iapconv_" + proj, conv); }
+    const anexos = [];
+    for (const p of E.pendentes) { if (p.f.size > 5 * 1024 * 1024) { aviso(`${p.f.name}: a IA Própria aceita até 5 MB.`); continue; } anexos.push((await IAP.anexar(proj, p.f, conv)).id); }
+    E.pendentes = []; desenharPendentes();
+    $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t + (anexos.length ? `\n\n(${anexos.length} anexo(s) enviados à IA Própria)` : ""));
+    const pensa = bolha("iap", "A IA Própria está respondendo…", { cls: "pensa" });
+    const r = await IAP.enviar(conv, t || "(anexo)", { anexos, agente: "auto" });
+    pensa.remove();
+    const resp = r.resposta || {}, ro = resp.roteamento || {};
+    bolha("iap", resp.conteudo || "(sem resposta)", { rota: [ro.destino, ro.processamento && "processamento " + ro.processamento].filter(Boolean).join(" · ") });
+  } catch (e) { bolha("iap", "A IA Própria não respondeu: " + e.message + (e.status === 404 ? " (a conversa antiga não existe mais — envie de novo)" : "")); if (e.status === 404) guarda.pôr("iapconv_" + proj, null); }
+  $("btEnv").disabled = false;
+}
+async function enviar() {
+  const cj = joanaAqui() && window.SolCanalJoana.decidir({ ia: E.ia, projeto: E.projeto?.id, token: sessao?.access_token });   // Demanda 20 (D8): null = como antes
+  if (cj?.canal === "joana") return enviarJoana();
+  if (cj?.canal === "bloqueado") return aviso(cj.motivo);
+  if (E.ia === "iap" && !demo && IAP_PROJETOS.includes(E.projeto?.id) && IAS.find((x) => x.id === "iap").ok) return enviarIAP();
+  let t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+  $("btEnv").disabled = true;
+  let anexos = [];
+  try { if (E.pendentes.length) anexos = await subirPendentes(); }
+  catch (e) { aviso("Os anexos não subiram: " + e.message); $("btEnv").disabled = false; return; }
+  if (anexos.length) t += (t ? "\n\n" : "") + "Anexos: " + anexos.map((a) => `${a.nome} (anexo nº ${a.id}, sha256 ${a.sha256.slice(0, 12)}…)`).join("; ");
+  $("txt").value = ""; $("txt").style.height = "auto"; bolha("cliente", t, { anexos });
+  if (demo) { bolha("motor", "Modo demonstração: com o login, este pedido vai para o Motor Solutions, que analisa, desenvolve no ramo de trabalho e devolve a prévia aqui."); $("btEnv").disabled = false; return; }
+  const p = bolha("motor", "Analisando o pedido…", { cls: "pensa" });
+  E.pedido = { etapa: 2 }; passos();
+  try { await motor({ acao: "pedido", projeto: E.projeto.id, texto: t }); subidos.zerar(); acompanhar(p); }
+  catch (e) { p.classList.remove("pensa"); p.querySelector(".corpo").textContent = "Não consegui começar agora: " + e.message; E.pedido = null; passos(); $("btEnv").disabled = false; }
+}
+async function enviarJoana() {   // Demanda 20 (D8): Automático/Joana → canal da Joana do D4 (protocolo DEM, sem Motor pago)
+  const t = $("txt").value.trim(); if ((!t && !E.pendentes.length) || !E.projeto) return;
+  const arquivos = E.pendentes.map((p) => p.f); $("btEnv").disabled = true;
+  const b = bolha("cliente", t + (arquivos.length ? (t ? "\n\n" : "") + "Anexos: " + arquivos.map((f) => f.name).join("; ") : ""));
+  const r = await SolCanalJoana.enviar({ projeto: E.projeto.id, pessoa: sessao?.user?.id, texto: t, arquivos, token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
+  if (r.ok) { $("txt").value = ""; $("txt").style.height = "auto"; E.pendentes = []; desenharPendentes(); bolha("motor", `Registrado para a Joana com o protocolo ${r.protocolo}. Ela responde por aqui; nada foi enviado ao Motor.`); }
+  else { b.remove(); aviso((r.guardado ? "Sem conexão agora: o pedido ficou guardado e será reenviado. " : "Não enviado: ") + r.motivo); }
+  $("btEnv").disabled = false;
+}
+let vigia = null;
+function acompanhar(av) {   // igual ao SOL v3: acompanha o Motor até a prévia ficar pronta
+  clearInterval(vigia);
+  const frases = { 2: "Analisando o pedido…", 3: "Desenvolvendo a alteração…" };
+  vigia = setInterval(async () => {
+    if (E.vista !== "conversa") return;
+    try {
+      const r = await motor({ acao: "abrir", projeto: E.projeto.id });
+      E.pedido = r.pedido; passos();
+      if (E.pedido && [2, 3].includes(E.pedido.etapa)) { av.querySelector(".corpo").textContent = frases[E.pedido.etapa]; return; }
+      clearInterval(vigia); $("btEnv").disabled = false;
+      desenharMsgs(r.mensagens || []); E.versoes = r.versoes || [];
+      E.aba = "previa"; document.body.classList.remove("semdev"); telaConversaAbas();
+    } catch (_) { /* tenta no próximo ciclo */ }
+  }, 4000);
+}
+function telaConversaAbas() { $("abas")?.querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.a === E.aba)); desenharAba(); }
+/* voz: ditado com privacidade (D6 · Demanda 20 · apontamento do D4 49e7e84): desligado por padrão, reconhecimento local primeiro, aviso e consentimento antes de qualquer processamento externo. Gravar áudio é outra função e não muda. */
+function ligarVoz() {
+  if (window.DitadoPrivado) return DitadoPrivado.ligar($("tMic"), { campo: () => $("txt"), aviso });
+  const b = $("tMic"); b.disabled = true; b.title = "Ditado indisponível nesta versão.";
+}
+async function verAnexo(id) {
+  try {
+    const r = await painelF({ acao: "anexo_link", id });
+    const nome = r.nome || "";
+    if (/\.(png|jpe?g|gif|webp)$/i.test(nome)) janela(`<h3>${esc(nome)}</h3><img src="${esc(r.url)}" alt="">`);
+    else window.open(r.url, "_blank", "noopener");
+  } catch (e) { aviso("Não abri o anexo: " + e.message); }
+}
+function historico() {
+  const ps = E.pedidos || [];
+  janela(`<h3>Conversas de ${esc(E.projeto.nome)}</h3>${ps.length ? `<table class="tab"><tr><th>Nº</th><th>Assunto</th><th>Situação</th><th>Data</th></tr>${ps.map((p) => `<tr class="click" data-c="${p.id}"><td>${p.id}</td><td>${esc(p.titulo || (p.texto || "").slice(0, 80))}</td><td>${selEtapa(p)}</td><td>${dia(p.criado_em)}</td></tr>`).join("")}</table>` : `<div class="vazio">Ainda sem conversas neste projeto.</div>`}`);
+  $("jbox").querySelectorAll("[data-c]").forEach((tr) => (tr.onclick = () => { fecharJanela(); abrirConversa(Number(tr.dataset.c)); }));
+}
+async function abrirConversa(id) {
+  E.conversaAtual = id;
+  const [ms, ax] = await Promise.all([rest(`mensagens?select=de,texto,em&pedido=eq.${id}&order=id`), rest(`anexos?select=id,nome,tipo,pedido&pedido=eq.${id}`).catch(() => [])]);
+  desenharMsgs(ms.map((m, i) => ({ ...m, anexos: i === 0 ? ax : [] })));
+  const p = (E.pedidos || []).find((x) => x.id === id);
+  $("cSub").textContent = `Conversa nº ${id}${p ? " · " + (p.titulo || "") : ""}`;
+}
+function novaConversa() { E.conversaAtual = null; $("cSub").textContent = `${E.projeto.codigo} · nova conversa`; $("fio").innerHTML = `<div class="vazio">Nova conversa. Se houver um pedido aberto, o Motor trata a mensagem como ajuste dele.</div>`; $("txt").focus(); }
+const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
+
+/* ---------- painel de desenvolvimento ---------- */
+async function desenharAba() {
+  const d = $("devc"); if (!d) return;
+  const a = E.aba, p = E.projeto;
+  if (a === "previa") {
+    const tem = E.pedido && E.pedido.etapa === 4;
+    d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>
+      <div class="acoes" style="margin-top:12px"><button class="bt l" id="btAj" ${tem ? "" : "disabled"}>Pedir ajuste</button><button class="bt v" id="btAprovar" ${tem ? "" : "disabled"}>✓ Aprovar</button><button class="bt l" id="btAp" ${tem ? "" : "disabled"} data-bloqueado="1" aria-describedby="apEstado">Publicar</button></div>
+      <div class="ap-estado" id="apEstado" ${tem ? "" : "hidden"}></div>`;
+    /* Aprovar e Publicar separados (D7): aprovar não publica; publicar só depois da aprovação desta versão e deste conteúdo */
+    $("btAj").onclick = () => { if (window.EstudioAprovacao) EstudioAprovacao.retirar(previaAtual()); desenharEstadoAprovacao(); $("txt").focus(); $("txt").placeholder = "Diga o que ajustar na prévia…"; };
+    $("btAprovar").onclick = aprovarPrevia;
+    $("btAp").onclick = publicarPedido;
+    desenharEstadoAprovacao();
+    if (tem && E.pedido.previa_url) {
+      const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
+      const vez = E.previaVez = (E.previaVez || 0) + 1; E.previaSha = null; desenharEstadoAprovacao();   /* P-04 (D5 43d4556): o SHA-256 só vale para a prévia baixada AGORA; queda de rede ou erro não deixa o antigo valendo */
+      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+        .catch(() => { if (vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
+    } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
+  }
+  if (a === "codigo") {
+    d.innerHTML = `<div class="acoes" style="margin-bottom:10px"><input class="ia" id="cBusca" placeholder="Procurar no código" style="flex:1;max-width:none"><button class="bt l" id="cBaixar">${ic("baixar")}Baixar</button></div><div id="cArea"><div class="vazio">Lendo ${esc(p.repo || "")}/${esc(p.arquivo || "")}…</div></div>`;
+    try {
+      const r = await painelF({ acao: "codigo", projeto: p.id, ramo: E.pedido?.ramo && E.pedido.etapa < 5 ? E.pedido.ramo : "main" });
+      const linhas = r.conteudo.split("\n"), limite = 8000;
+      $("cArea").innerHTML = `<div style="font-size:12px;color:var(--cinza);margin-bottom:6px">${esc(r.repo)} · ${esc(r.arquivo)} · ramo ${esc(r.ramo)} · ${linhas.length.toLocaleString("pt-BR")} linhas${linhas.length > limite ? ` (mostrando ${limite.toLocaleString("pt-BR")}; use Baixar para o arquivo inteiro)` : ""}</div><div class="cod" id="cod">${linhas.slice(0, limite).map((l) => `<div>${esc(l) || " "}</div>`).join("")}</div>`;
+      $("cBaixar").onclick = () => baixar(r.arquivo, r.conteudo, "text/plain");
+      $("cBusca").onkeydown = (e) => { if (e.key !== "Enter") return; const q = e.target.value.toLowerCase(); const ds = [...$("cod").children]; ds.forEach((x) => x.classList.remove("ach")); const ach = ds.filter((x) => x.textContent.toLowerCase().includes(q)); ach.forEach((x) => x.classList.add("ach")); if (ach[0]) ach[0].scrollIntoView({ block: "center" }); aviso(`${ach.length} linha(s) encontrada(s).`); };
+    } catch (e) { $("cArea").innerHTML = `<div class="vazio">Não consegui ler o código: ${esc(e.message)}</div>${dep("o token de leitura do GitHub precisa alcançar o repositório " + esc(p.repo || "do projeto") + ".")}`; }
+  }
+  if (a === "arquivos") {
+    const [ax, docs] = await Promise.all([rest(`anexos?select=id,nome,tipo,bytes,origem,por,em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=100`).catch(() => []), rest("documentos?select=chave,titulo,versao,atualizado_em&order=atualizado_em.desc").catch(() => [])]);
+    d.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Anexos do projeto</h3>${ax.length ? ax.map((x) => `<div class="ver"><span>${ic(x.tipo?.startsWith("image/") ? "galeria" : "clipe")} ${esc(x.nome)}</span><small style="color:var(--cinza)">${(x.bytes / 1024).toFixed(0)} KB · ${dia(x.em)}</small><button class="bt l" data-ver="${x.id}">Abrir</button><button class="bt l" data-bx="${x.id}">${ic("baixar")}</button></div>`).join("") : `<div class="vazio">Nenhum anexo ainda. Use o clipe, a câmera ou a galeria na conversa.</div>`}</div>
+      <div class="card"><h3>Documentos do Estúdio</h3>${docs.map((x) => `<div class="ver" style="cursor:pointer" data-doc="${esc(x.chave)}"><span>${esc(x.titulo)}</span><small style="color:var(--cinza)">v${esc(x.versao)} · ${dia(x.atualizado_em)}</small></div>`).join("") || `<div class="vazio">Sem documentos.</div>`}</div>`;
+    d.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = () => verAnexo(Number(b.dataset.ver))));
+    d.querySelectorAll("[data-bx]").forEach((b) => (b.onclick = async () => { try { const r = await painelF({ acao: "anexo_link", id: Number(b.dataset.bx), baixar: true }); window.open(r.url, "_blank", "noopener"); } catch (e) { aviso(e.message); } }));
+    d.querySelectorAll("[data-doc]").forEach((b) => (b.onclick = () => verDocumento(b.dataset.doc)));
+  }
+  if (a === "agentes") {
+    const r = await pts("/pts/v1/painel/resumo");
+    if (r.status !== 200) { d.innerHTML = `<div class="vazio">O registro de agentes não respondeu (${r.status}).</div>`; return; }
+    const ativos = r.j.agentes.filter((g) => g.ativo), tarefas = r.j.tarefas.filter((t) => !["publicada", "rejeitada", "cancelada"].includes(t.estado)).slice(0, 15);
+    d.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Agentes</h3>${ativos.map((g) => `<div class="agt"><i class="${esc(g.situacao)}"></i>${esc(g.id)}<span>${esc(g.modo)} · ${esc(g.situacao || "—")}</span></div>`).join("")}</div>
+      <div class="card"><h3>Em atividade</h3>${tarefas.map((t) => `<div class="ver" style="cursor:pointer" data-t="${esc(t.id)}"><span>${esc(t.titulo || t.id)}</span><span class="selo az">${esc(t.estado)}</span></div>`).join("") || `<div class="vazio">Nenhuma tarefa em andamento.</div>`}
+      <div style="margin-top:10px"><a class="bt l" href="homologacao.html">Abrir o painel de homologação</a></div></div>`;
+    d.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => verTarefa(b.dataset.t)));
+  }
+  if (a === "versoes") {
+    const vs = E.versoes || [], rot = { publicada: ["ok", "Publicada"], aguardando: ["ag", "Aguardando"], ajuste: ["", "Em ajuste"] };
+    d.innerHTML = `<div class="card"><h3>Histórico de versões e entregas · ${esc(p.codigo)}</h3>${vs.length ? vs.slice(0, 40).map((v) => { const [c, t] = rot[v.status] || ["", v.status]; return `<div class="ver"><b>${esc(p.codigo)} v${v.v}</b><span>${esc(v.titulo)}</span><span class="selo ${c}">${t}</span></div>`; }).join("") : `<div class="vazio">Ainda sem versões registradas no Estúdio para este projeto.</div>`}</div>`;
+  }
+}
+const previaAtual = () => E.pedido && E.projeto ? { projeto: E.projeto.id, codigo: E.projeto.codigo, pedido: E.pedido.id || "demo", versao: E.pedido.versao, previa_sha256: E.pedido.previa_url ? E.previaSha || null : null } : null;
+function desenharEstadoAprovacao() {
+  const el = $("apEstado"), bt = $("btAp"); if (!el || !bt || !window.EstudioAprovacao) return;
+  const st = EstudioAprovacao.estado(previaAtual());
+  bt.dataset.bloqueado = st.valida ? "0" : "1";   /* continua clicável: sem aprovação, explica o que falta */ bt.classList.toggle("v", st.valida); bt.classList.toggle("l", !st.valida);
+  el.innerHTML = st.valida ? `✓ Aprovada por <b>${esc(st.r.por)}</b> em ${new Date(st.r.em).toLocaleString("pt-BR")} · ainda <b>não publicada</b>. Publicar é outro passo.`
+    : `Ainda não aprovada${st.r ? ` (${esc(st.motivo)})` : ""}. Aprovar não publica; depois da aprovação, o botão Publicar fica disponível.`;
+}
+async function aprovarPrevia() {
+  const p = previaAtual(); if (!p || !window.EstudioAprovacao) return;
+  if (E.pedido.previa_url && !E.previaSha) { aviso("A prévia ainda está carregando. Aprove depois que ela aparecer."); return; }
+  const aj = EstudioAprovacao.ajustesPendentes();
+  if (!confirm(`Aprovar a prévia ${p.codigo} v${p.versao}?${aj ? `\n\nAtenção: há ${aj} ajuste(s) pedido(s) na comparação de versões.` : ""}\n\nAprovar NÃO publica.`)) return;
+  const r = EstudioAprovacao.aprovar(p); if (!r) { aviso("Não consegui registrar a aprovação neste aparelho."); return; }
+  aviso(`Prévia ${p.codigo} v${p.versao} aprovada. Ainda não foi publicada.`); desenharEstadoAprovacao();
+}
+async function publicarPedido() {
+  if (!E.pedido) return;
+  const st = window.EstudioAprovacao ? EstudioAprovacao.estado(previaAtual()) : { valida: false, motivo: "aprovação indisponível" };
+  if (!st.valida) { aviso(`Publicar só depois de aprovar esta prévia (${st.motivo}).`, 6000); const b = $("btAprovar"); if (b) b.focus(); return; }
+  return aprovarPedido();
+}
+async function aprovarPedido() {   /* publica (o Motor chama isso de "aprovar"); só é chamado por publicarPedido, depois da aprovação */
+  if (!E.pedido) return;
+  if (E.pedido.demo) { E.pedido.etapa = 5; passos(); bolha("motor", `Versão ${E.projeto.codigo} v${E.pedido.versao} publicada (demonstração).`); desenharAba(); return; }
+  if (!confirm(`Publicar ${E.projeto.codigo} v${E.pedido.versao} no sistema do cliente?`)) return;
+  $("btAp").disabled = true;
+  try { const r = await motor({ acao: "aprovar", projeto: E.projeto.id, pedido: E.pedido.id }); E.pedido = r.pedido; E.versoes = r.versoes || E.versoes; passos(); (r.mensagens || []).forEach((m) => bolha("motor", typeof m === "string" ? m : m.texto)); desenharAba(); }
+  catch (e) { bolha("motor", "A publicação não foi feita: " + e.message); $("btAp").disabled = false; }
+}
+function baixar(nome, conteudo, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+async function verDocumento(chave) {
+  const [d] = await rest(`documentos?select=titulo,conteudo,versao&chave=eq.${encodeURIComponent(chave)}`);
+  if (!d) return;
+  janela(`<h3>${esc(d.titulo)} · v${esc(d.versao)}</h3><pre>${esc(d.conteudo)}</pre><div class="acoes" style="margin-top:8px"><button class="bt l" id="jCop">${ic("copiar")}Copiar</button><button class="bt l" id="jBx">${ic("baixar")}Baixar</button></div>`);
+  $("jCop").onclick = () => copiar(d.conteudo); $("jBx").onclick = () => baixar(chave + ".md", d.conteudo, "text/markdown");
+}
+async function verTarefa(id) {
+  const r = await pts("/pts/v1/painel/tarefas/" + encodeURIComponent(id));
+  if (r.status !== 200) { aviso("Não abri a tarefa (" + r.status + ")."); return; }
+  const t = r.j, ok = t.conferencia?.integra;
+  const msgs = t.eventos.filter((e) => e.tipo === "nota" && (e.dados.para || e.dados.canal === "painel"));
+  janela(`<h3>${esc(t.titulo || t.tarefa)}</h3><div style="font-size:13px;color:var(--cinza);margin-bottom:8px">${esc(t.tarefa)} · ${esc(t.executor)} → ${esc(t.revisor || "—")} · <span class="selo ${ok ? "ok" : "no"}">${ok ? "íntegra" : "violação"}</span> <span class="selo az">${esc(t.estado)}</span></div>
+    <div style="max-height:260px;overflow:auto">${t.eventos.slice().reverse().map((e) => `<div class="ver"><b>#${e.seq}</b><span>${esc(e.por)} · ${esc(e.tipo)} ${esc(e.dados.estado || e.dados.resultado || String(e.dados.texto || "").slice(0, 120))}</span><small style="color:var(--cinza)">${quando(e.gravado_em)}</small></div>`).join("")}</div>
+    <h3 style="margin-top:12px">Falar com o agente</h3>${msgs.map((e) => `<div style="font-size:13px;margin:4px 0"><b>${esc(e.por)} → ${esc(e.dados.para || "")}:</b> ${esc(e.dados.texto)}</div>`).join("")}
+    ${["publicada", "rejeitada", "cancelada"].includes(t.estado) ? "" : `<div class="acoes" style="margin-top:8px"><select class="ia" id="jPara">${[t.executor, t.revisor].filter(Boolean).map((a) => `<option>${esc(a)}</option>`).join("")}</select><input class="ia" id="jTxt" placeholder="Mensagem ao agente" style="flex:1;max-width:none"><button class="bt" id="jEnv">Enviar</button></div>`}`);
+  if ($("jEnv")) $("jEnv").onclick = async () => { const texto = $("jTxt").value.trim(); if (!texto) return; const r2 = await pts("/pts/v1/painel/mensagens", { method: "POST", body: JSON.stringify({ tarefa: t.tarefa, para: $("jPara").value, texto }) }); if (r2.status === 201) { aviso("Mensagem entregue ao agente."); verTarefa(id); } else aviso("Não enviei: " + (r2.j.erro || r2.status)); };
+}
+
+/* =============== ÁREAS DE GESTÃO =============== */
+const VISTAS = {};
+VISTAS.painel = async (v) => {
+  await contadores();
+  const [peds, aud, tes, infra, cust] = await Promise.all([rest("pedidos?select=id,projeto,titulo,etapa,status,versao,criado_em&order=id.desc&limit=200"), rest("auditorias?select=id,status,severidade&limit=500"),
+    rest("testes?select=id,resultado,executado_em&order=executado_em.desc&limit=200"), rest("infra_itens?select=custo_mensal_reais,situacao"), demo ? DEMO.custo : motor({ acao: "custo" }).catch(() => null)]);
+  const decs = (E.resumo?.decisoes || []), minhas = decs.filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico"), tecnicas = decs.length - minhas.length;
+  const aguard = peds.filter((p) => p.etapa === 4 && p.status !== "publicado"), andamento = peds.filter((p) => [2, 3].includes(p.etapa));
+  const audAb = aud.filter((a) => !/conclu|resolv|fech/i.test(a.status || "")).length, falhas = tes.filter((t) => /falh|reprov/i.test(t.resultado || "")).slice(0, 50).length;
+  v.innerHTML = `<h1>Painel geral</h1><div class="sub">O que está acontecendo no Estúdio agora e o que precisa de você.</div>
+    <div class="grade g4"><div class="card kpi ${minhas.length + aguard.length ? "alerta" : ""}"><b>${minhas.length + aguard.length}</b><span>precisam de você</span></div>
+      <div class="card kpi"><b>${andamento.length + (E.resumo?.tarefas || []).filter((t) => ["atribuida", "em_execucao", "executada", "em_teste"].includes(t.estado)).length}</b><span>em desenvolvimento</span></div>
+      <div class="card kpi"><b>${(E.resumo?.agentes || []).filter((a) => a.ativo && a.situacao === "disponivel").length}</b><span>agentes disponíveis</span></div>
+      <div class="card kpi"><b>${cust?.reais_mes != null ? reais(cust.reais_mes) : "—"}</b><span>IA no mês · ${reais(infra.reduce((s, i) => s + Number(i.custo_mensal_reais || 0), 0))} infra/mês</span></div></div>
+    <div class="grade g2" style="margin-top:14px">
+      <div class="card"><h3>Precisam de você</h3>${[...aguard.map((p) => `<div class="ver" style="cursor:pointer" data-proj="${esc(p.projeto)}"><span>${esc(p.titulo || "Pedido " + p.id)}</span><span class="selo ag">versão para aprovar</span></div>`),
+        ...minhas.map((d) => `<div class="ver" style="cursor:pointer" data-ap="1"><span>${esc(d.titulo || d.tarefa)}</span><span class="selo ag">${esc(MOTIVO[d.motivo] || d.motivo)}</span></div>`)].join("") || `<div class="vazio">Nada esperando por você.</div>`}
+        ${tecnicas ? `<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">${tecnicas} decisões de testes técnicos antigos estão separadas em Aprovações › Testes técnicos (evidência do D3).</div>` : ""}</div>
+      <div class="card"><h3>Saúde</h3>
+        <div class="ver"><span>Auditorias abertas</span><b>${audAb}</b></div><div class="ver"><span>Testes com falha (últimos 200)</span><b>${falhas}</b></div>
+        <div class="ver"><span>Projetos ativos</span><b>${E.projetos.length}</b></div><div class="ver"><span>Cadeia de decisões</span><span>${E.resumo?.ancora ? `<span class="selo ok">${esc(E.resumo.ancora.chave.split("-")[0])} · ${E.resumo.ancora.usos} decisões</span>` : `<span class="selo">nasce na 1ª decisão</span>`}</span></div></div></div>`;
+  v.querySelectorAll("[data-proj]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.proj) || E.projeto; ir("conversa"); }));
+  v.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => ir("aprovacoes")));
+};
+const MOTIVO = { aprovacao: "Aprovar entrega", publicacao: "Publicar", limite_tentativas: "Limite de tentativas", limite_custo: "Limite de custo", limite_auditoria: "Limite da auditoria", sem_revisor: "Sem revisor", impedimento: "Impedimento", agente_indisponivel: "Agente indisponível", agente_parado: "Agente parado" };
+VISTAS.projetos = async (v) => {
+  const ps = await rest("projetos?select=*&order=ordem"), peds = await rest("pedidos?select=projeto,etapa,status");
+  v.innerHTML = `<h1>Projetos</h1><div class="sub">Cada sistema que o Estúdio desenvolve. Arquivar esconde o projeto sem apagar nada.</div>
+    <div class="acoes" style="margin-bottom:12px"><button class="bt" id="pNovo">${ic("mais")}Novo projeto</button></div>
+    <div class="card"><table class="tab"><tr><th></th><th>Projeto</th><th>Código</th><th>Repositório</th><th>Pedidos</th><th>Situação</th><th></th></tr>
+    ${ps.map((p) => `<tr><td><div class="pi" style="background:${esc(p.cor)}">${esc(p.sigla)}</div></td><td><b>${esc(p.nome)}</b><br><small style="color:var(--cinza)">${esc(p.sub || "")}</small></td><td>${esc(p.codigo)}${p.versao ? " v" + p.versao : ""}</td><td>${esc(p.repo)}<br><small><a href="${esc(p.site || "#")}" target="_blank" rel="noopener">${esc(p.site || "")}</a></small></td><td>${peds.filter((x) => x.projeto === p.id).length}</td><td>${p.ativo ? `<span class="selo ok">ativo</span>` : `<span class="selo">arquivado</span>`}</td><td><div class="acoes"><button class="bt l" data-abrir="${esc(p.id)}">Conversar</button><button class="bt l" data-ed="${esc(p.id)}">Editar</button></div></td></tr>`).join("")}</table></div>`;
+  $("pNovo").onclick = () => formProjeto(null);
+  v.querySelectorAll("[data-ed]").forEach((b) => (b.onclick = () => formProjeto(ps.find((p) => p.id === b.dataset.ed))));
+  v.querySelectorAll("[data-abrir]").forEach((b) => (b.onclick = () => { E.projeto = ps.find((p) => p.id === b.dataset.abrir); ir("conversa"); }));
+};
+function formProjeto(p) {
+  const x = p || { id: "", sigla: "", codigo: "", nome: "", sub: "", cor: "#2f6bff", repo: "", arquivo: "index.html", site: "", ordem: 50, ativo: true };
+  const cp = (k, r, extra = "") => `<label class="campo">${r}<input id="f_${k}" value="${esc(x[k] ?? "")}" ${extra}></label>`;
+  janela(`<h3>${p ? "Editar projeto" : "Novo projeto"}</h3><div class="grade g2">${cp("nome", "Nome")}${cp("id", "Identificador (minúsculas)", p ? "disabled" : "")}${cp("sigla", "Sigla (2)", 'maxlength="2"')}${cp("codigo", "Código do sistema (3 letras)", 'maxlength="3"')}
+    ${cp("sub", "Descrição curta")}${cp("cor", "Cor (#hex)")}${cp("repo", "Repositório (dono/nome)")}${cp("arquivo", "Arquivo principal")}${cp("site", "Endereço publicado")}<label class="campo">Situação<select id="f_ativo"><option value="1" ${x.ativo ? "selected" : ""}>Ativo</option><option value="0" ${x.ativo ? "" : "selected"}>Arquivado</option></select></label></div>
+    <div class="acoes" style="margin-top:12px"><button class="bt v" id="fSalvar">Salvar</button></div><div id="fErro" style="color:var(--verm);font-size:13px;margin-top:8px"></div>`);
+  $("fSalvar").onclick = async () => {
+    const g = (k) => $("f_" + k).value.trim();
+    const proj = { id: g("id"), nome: g("nome"), sigla: g("sigla").toUpperCase(), codigo: g("codigo").toUpperCase(), sub: g("sub"), cor: g("cor"), repo: g("repo"), arquivo: g("arquivo"), site: g("site") || null, ordem: x.ordem ?? 50, ativo: g("ativo") === "1" };
+    try { await painelF({ acao: "projeto_salvar", projeto: proj }); fecharJanela(); aviso("Projeto salvo."); E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); desenharMenu(); if (E.vista === "projetos") ir("projetos"); }
+    catch (e) { $("fErro").textContent = e.message; }
+  };
+}
+VISTAS.conversas = async (v, arg) => {
+  const peds = await rest("pedidos?select=id,projeto,titulo,texto,etapa,status,versao,criado_em&order=id.desc&limit=300");
+  const nome = (id) => (E.projetos.find((p) => p.id === id) || {}).nome || id;
+  v.innerHTML = `<h1>Conversas</h1><div class="sub">Todas as conversas (pedidos) de todos os projetos. Toque para abrir.</div>
+    <div class="filtros" id="cf"><button data-f="" class="at">Todos</button>${E.projetos.map((p) => `<button data-f="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}</div>
+    <div class="card"><table class="tab" id="ct"></table></div>`;
+  const pinta = (f) => { $("ct").innerHTML = `<tr><th>Nº</th><th>Projeto</th><th>Assunto</th><th>Situação</th><th>Data</th></tr>` + peds.filter((p) => !f || p.projeto === f).map((p) => `<tr class="click" data-c="${p.id}" data-p="${esc(p.projeto)}"><td>${p.id}</td><td>${esc(nome(p.projeto))}</td><td>${esc(p.titulo || (p.texto || "").slice(0, 90))}</td><td>${selEtapa(p)}</td><td>${dia(p.criado_em)}</td></tr>`).join("");
+    $("ct").querySelectorAll("[data-c]").forEach((tr) => (tr.onclick = () => { E.projeto = E.projetos.find((p) => p.id === tr.dataset.p) || E.projeto; E.conversaAtual = Number(tr.dataset.c); ir("conversa"); })); };
+  pinta(""); $("cf").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("cf").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); pinta(b.dataset.f); }));
+};
+VISTAS.busca = async (v, { termo }) => {
+  const q = encodeURIComponent(`*${termo.replace(/[*,()]/g, " ")}*`);
+  const [ms, docs, peds, dems] = await Promise.all([rest(`mensagens?select=pedido,projeto,de,texto,em&texto=ilike.${q}&order=id.desc&limit=40`), rest(`documentos?select=chave,titulo,versao&or=(titulo.ilike.${q},conteudo.ilike.${q})&limit=20`),
+    rest(`pedidos?select=id,projeto,titulo,etapa,status,versao&or=(titulo.ilike.${q},texto.ilike.${q})&limit=30`), rest(`demandas?select=id,projeto,titulo,status&or=(titulo.ilike.${q},descricao.ilike.${q})&limit=30`)]);
+  const trecho = (t) => { const i = t.toLowerCase().indexOf(termo.toLowerCase()); return esc(t.slice(Math.max(0, i - 60), i + 120)); };
+  v.innerHTML = `<h1>Pesquisa: “${esc(termo)}”</h1><div class="sub">${ms.length + docs.length + peds.length + dems.length} resultado(s) em conversas, documentos e demandas.</div>
+    <div class="grade g2"><div class="card"><h3>Conversas</h3>${[...peds.map((p) => `<div class="ver" style="cursor:pointer" data-c="${p.id}" data-p="${esc(p.projeto)}"><b>nº ${p.id}</b><span>${esc(p.titulo || "")}</span>${selEtapa(p)}</div>`), ...ms.map((m) => `<div class="ver" style="cursor:pointer" data-c="${m.pedido}" data-p="${esc(m.projeto)}"><b>nº ${m.pedido}</b><span>…${trecho(m.texto)}…</span></div>`)].join("") || `<div class="vazio">Nada nas conversas.</div>`}</div>
+    <div class="card"><h3>Documentos</h3>${docs.map((d) => `<div class="ver" style="cursor:pointer" data-doc="${esc(d.chave)}"><span>${esc(d.titulo)}</span><small>v${esc(d.versao)}</small></div>`).join("") || `<div class="vazio">Nada nos documentos.</div>`}
+      <h3 style="margin-top:14px">Demandas</h3>${dems.map((d) => `<div class="ver"><b>#${d.id}</b><span>${esc(d.titulo)}</span><span class="selo">${esc(d.status)}</span></div>`).join("") || `<div class="vazio">Nada nas demandas.</div>`}</div></div>`;
+  v.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.p) || E.projeto; E.conversaAtual = Number(b.dataset.c); ir("conversa"); }));
+  v.querySelectorAll("[data-doc]").forEach((b) => (b.onclick = () => verDocumento(b.dataset.doc)));
+};
+VISTAS.ias = async (v) => {
+  const [res, mcp, log, prop, precos] = await Promise.all([pts("/pts/v1/painel/resumo"), rest("mcp_acessos?select=nome,ativo,criado_em"), rest("mcp_log?select=quando,ferramenta,ok&order=id.desc&limit=12"), rest("mcp_propostas?select=id,tipo,resumo,status,criado_em&order=id.desc&limit=10"), rest("ia_precos?select=modelo,entrada,saida")]);
+  const ag = res.status === 200 ? res.j.agentes : [];
+  const linha = (n, papel, estado, cls, det) => `<div class="card"><h3>${esc(n)}</h3><div style="font-size:13.5px;margin-bottom:8px">${papel}</div><span class="selo ${cls}">${estado}</span><div style="font-size:12.5px;color:var(--cinza);margin-top:8px">${det}</div></div>`;
+  const a = (id) => ag.find((g) => g.id === id);
+  v.innerHTML = `<h1>Inteligências artificiais</h1><div class="sub">Quem trabalha no Estúdio, como se conecta e o que falta para cada uma.</div>
+    <div class="grade g3">
+      ${linha("Motor Solutions (Claude)", "Analisa pedidos, desenvolve no ramo de trabalho e prepara a prévia (função estudio-motor).", "ligado", "ok", `Modelos com preço: ${precos.map((p) => esc(p.modelo)).join(", ") || "—"}`)}
+      ${linha("Joana — coordenação", "Coordena as OD. Entra no Estúdio pelo conector MCP próprio (mcp-estudio).", mcp.some((m) => m.ativo) ? "conector ativo" : "sem acesso ativo", mcp.some((m) => m.ativo) ? "ok" : "ag", `Últimas chamadas: ${log.slice(0, 5).map((l) => `${esc(l.ferramenta)} ${l.ok ? "✓" : "✕"}`).join(" · ") || "—"}`)}
+      ${linha("IA Própria Solutions (IAP)", "Executa tarefas pelo contrato ACION/1 + SELO-PTS (D2).", a("ia-propria")?.ativo ? "homologação · " + esc(a("ia-propria").situacao) : "desligada", "ag", "Sem provedor de modelo ligado (decisão de custo).")}
+      ${linha("Desenvolvedor 1 (dev1-claude)", "Agente real de programação pelo PTS.", a("dev1-claude") ? esc(a("dev1-claude").situacao) : "—", "ok", "Modo manual: lê a própria caixa; sem custo novo.")}
+      ${linha("Revisor automático", "Revisa entregas com critérios objetivos; independente do executor.", a("revisor-auto") ? esc(a("revisor-auto").situacao) : "—", "ok", "Juízo por modelo desligado (custo).")}
+      ${linha("Desenvolvedor 3 — auditoria", "Auditoria independente (solutions-tests).", a("desenvolvedor-3")?.ativo ? "ativo" : "por pacote", "az", "Recebe as evidências por pacote/ramo.")}
+    </div>
+    <div id="iapPainel"></div>
+    ${dep("a Joana conversa com os desenvolvedores pelo registro PTS (ferramentas pts_criar_tarefa, pts_comentar com destinatário, pts_novidades e pts_entrega no conector dela); conversa direta com a Joana nesta caixa depende de uma ponte de chat. A IA Própria responde aqui quando o login do Estúdio está cadastrado nela.")}
+    
+    <div class="card"><h3>Propostas enviadas pela Joana</h3>${prop.map((p) => `<div class="ver"><b>#${p.id}</b><span>${esc(p.tipo)} · ${esc(p.resumo)}</span><span class="selo">${esc(p.status)}</span></div>`).join("") || `<div class="vazio">Nenhuma proposta.</div>`}</div>`;
+  painelIAP();
+};
+async function painelIAP() {
+  const alvo = $("iapPainel"); if (!alvo || demo || !window.IAP) return;
+  const iap = IAS.find((x) => x.id === "iap");
+  if (!iap.ok) { alvo.innerHTML = dep(esc(iap.nota)); return; }
+  alvo.innerHTML = `<div class="grade g2"><div class="card"><h3>IA Própria · agentes e modelos (disponibilidade real)</h3><div id="iapAg" class="vazio">Lendo…</div></div>
+    <div class="card"><h3>Memória do projeto (independente do fornecedor)</h3><div class="acoes"><select class="ia" id="iapMp">${IAP_PROJETOS.map((p) => `<option>${p}</option>`).join("")}</select><input class="ia" id="iapMq" placeholder="O que foi decidido sobre…" style="flex:1;max-width:none"><button class="bt" id="iapMb">Buscar</button><button class="bt l" id="iapMd">Documento</button></div><div id="iapMr" style="margin-top:8px"></div></div></div>
+    <div class="card" style="margin-top:14px"><h3>Atividades e respostas dos agentes (projeto teste)</h3><div id="iapAt" class="vazio">Lendo…</div></div>`;
+  IAP.agentes().then((r) => { $("iapAg").className = ""; $("iapAg").innerHTML = (r.agentes || []).map((g) => `<div class="agt"><i class="${g.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(g.id)}<span>${esc(g.camada || g.papel || "")} · ${g.disponivel ? "disponível" : esc(g.motivo || "indisponível")}</span></div>`).join("")
+      + (r.modelos || []).map((m) => `<div class="agt"><i class="${m.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(m.id || m.modelo)}<span>${m.disponivel ? "modelo disponível" : esc(m.motivo || "modelo indisponível")}</span></div>`).join(""); })
+    .catch((e) => ($("iapAg").textContent = "Não li: " + e.message));
+  IAP.atividades("teste", 30).then((L) => { $("iapAt").className = ""; $("iapAt").innerHTML = (L || []).map((a) => `<div class="ver"><span>${esc(a.quem || "")} · ${esc(a.tipo || "")} ${a.tarefa ? "· " + esc(a.tarefa) : ""}<br><small style="color:var(--cinza)">${esc(String(a.resumo || "").slice(0, 160))}</small></span><small>${quando(a.quando)}</small></div>`).join("") || `<div class="vazio">Sem atividade recente.</div>`; })
+    .catch((e) => ($("iapAt").textContent = "Não li: " + e.message));
+  $("iapMb").onclick = async () => { try { const L = await IAP.buscarMemoria($("iapMp").value, $("iapMq").value); $("iapMr").innerHTML = (L || []).map((x) => `<div class="ver"><span><strong>${esc(x.titulo || x.tipo)}</strong><br><small>${esc(String(x.trecho || "").slice(0, 220))}</small></span><span class="selo">${esc(x.tipo)}</span></div>`).join("") || `<div class="vazio">Nada encontrado.</div>`; } catch (e) { aviso(e.message); } };
+  $("iapMd").onclick = async () => { try { const md = await IAP.documentoMemoria($("iapMp").value); janela(`<h3>Memória vigente · ${esc($("iapMp").value)}</h3><pre>${esc(typeof md === "string" ? md : JSON.stringify(md, null, 1))}</pre>`); } catch (e) { aviso(e.message); } };
+}
+VISTAS.dev = async (v) => {
+  const [peds, res] = await Promise.all([rest("pedidos?select=id,projeto,titulo,etapa,status,versao,ramo,criado_em,publicado_em&order=id.desc&limit=100"), pts("/pts/v1/painel/resumo")]);
+  const tarefas = res.status === 200 ? res.j.tarefas : [], cls = E.classes || {};
+  const decTar = new Set((res.j?.decisoes || []).filter((d) => cls[d.id] === "teste_tecnico").map((d) => d.tarefa));
+  const reais_ = tarefas.filter((t) => !decTar.has(t.id) && !/^Homologação OD|^Motor:|^OD 0(0|1)\d|Teste da ponte/i.test(t.titulo || ""));
+  const nome = (id) => (E.projetos.find((p) => p.id === id) || {}).nome || id;
+  v.innerHTML = `<h1>Desenvolvimento</h1><div class="sub">Pedidos do Motor e tarefas dos agentes. Os testes técnicos antigos ficam fora desta lista.</div>
+    <div class="grade g2"><div class="card"><h3>Pedidos do Motor</h3><table class="tab"><tr><th>Nº</th><th>Projeto</th><th>Assunto</th><th>Ramo</th><th>Situação</th></tr>${peds.slice(0, 30).map((p) => `<tr class="click" data-c="${p.id}" data-p="${esc(p.projeto)}"><td>${p.id}</td><td>${esc(nome(p.projeto))}</td><td>${esc(p.titulo || "")}</td><td><code>${esc(p.ramo || "")}</code></td><td>${selEtapa(p)}</td></tr>`).join("")}</table></div>
+    <div class="card"><h3>Tarefas dos agentes (PTS)</h3>${reais_.map((t) => `<div class="ver" style="cursor:pointer" data-t="${esc(t.id)}"><span>${esc(t.titulo || t.id)}<br><small style="color:var(--cinza)">${esc(t.executor)} → ${esc(t.revisor || "—")}</small></span><span class="selo az">${esc(t.estado)}</span></div>`).join("") || `<div class="vazio">Nenhuma tarefa real em andamento.</div>`}
+      <div class="acoes" style="margin-top:10px"><a class="bt l" href="homologacao.html">Painel de homologação</a></div></div></div>`;
+  v.querySelectorAll("[data-c]").forEach((tr) => (tr.onclick = () => { E.projeto = E.projetos.find((p) => p.id === tr.dataset.p) || E.projeto; E.conversaAtual = Number(tr.dataset.c); ir("conversa"); }));
+  v.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => verTarefa(b.dataset.t)));
+};
+VISTAS.auditoria = async (v) => {
+  const a = await rest("auditorias?select=*&order=data.desc,id.desc&limit=300");
+  const sev = { critico: "no", alto: "no", medio: "ag", baixo: "" };
+  v.innerHTML = `<h1>Auditoria</h1><div class="sub">Achados da auditoria independente (D3) e das correções. Nada aqui é apagado.</div>
+    <div class="filtros" id="af"><button class="at" data-f="">Todos</button><button data-f="aberto">Abertos</button><button data-f="fech">Fechados</button></div>
+    <div class="card"><table class="tab" id="at"></table></div>`;
+  const pinta = (f) => { $("at").innerHTML = `<tr><th>Código</th><th>Título</th><th>Severidade</th><th>Situação</th><th>Data</th></tr>` + a.filter((x) => !f || (f === "fech" ? /conclu|resolv|fech/i.test(x.status || "") : !/conclu|resolv|fech/i.test(x.status || ""))).map((x) => `<tr class="click" data-i="${x.id}"><td><b>${esc(x.codigo)}</b></td><td>${esc(x.titulo)}</td><td><span class="selo ${sev[x.severidade] ?? ""}">${esc(x.severidade)}</span></td><td>${esc(x.status)}</td><td>${dia(x.data || x.criado_em)}</td></tr>`).join("");
+    $("at").querySelectorAll("[data-i]").forEach((tr) => (tr.onclick = () => { const x = a.find((y) => y.id == tr.dataset.i); janela(`<h3>${esc(x.codigo)} · ${esc(x.titulo)}</h3><pre>${esc(x.detalhe || "")}</pre>`); })); };
+  pinta(""); $("af").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("af").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); pinta(b.dataset.f); }));
+};
+VISTAS.testes = async (v) => {
+  const t = await rest("testes?select=*&order=executado_em.desc&limit=300");
+  v.innerHTML = `<h1>Testes</h1><div class="sub">Execuções registradas no Estúdio. As suítes completas ficam no repositório solutions-tests.</div>
+    <div class="card"><table class="tab"><tr><th>Teste</th><th>Projeto</th><th>Tipo</th><th>Resultado</th><th>Origem</th><th>Quando</th></tr>${t.map((x) => `<tr class="click" data-i="${x.id}"><td>${esc(x.nome)}</td><td>${esc(x.projeto)}</td><td>${esc(x.tipo)}</td><td><span class="selo ${/ok|aprov|pass/i.test(x.resultado) ? "ok" : /falh|reprov/i.test(x.resultado) ? "no" : "ag"}">${esc(x.resultado)}</span></td><td>${esc(x.origem)}</td><td>${quando(x.executado_em)}</td></tr>`).join("")}</table></div>`;
+  v.querySelectorAll("[data-i]").forEach((tr) => (tr.onclick = () => { const x = t.find((y) => y.id == tr.dataset.i); janela(`<h3>${esc(x.nome)}</h3><pre>${esc(x.detalhe || "")}</pre>`); }));
+};
+VISTAS.aprovacoes = async (v) => {
+  await contadores();
+  const [peds, cls] = await Promise.all([rest("pedidos?select=id,projeto,titulo,versao,etapa,status&etapa=eq.4&status=neq.publicado"), rest("aprovacoes_classe?select=decisao,classe,motivo,por,em,id&order=id.desc")]);
+  const ultimo = {}; cls.forEach((c) => { if (!(c.decisao in ultimo)) ultimo[c.decisao] = c; });
+  const decs = E.resumo?.decisoes || [];
+  const minhas = decs.filter((d) => ultimo[d.id]?.classe !== "teste_tecnico"), tecnicas = decs.filter((d) => ultimo[d.id]?.classe === "teste_tecnico");
+  const acoes = (m) => m === "aprovacao" ? [["aprovada", "Aprovar", "v"], ["rejeitada", "Rejeitar", "r"], ["cancelada", "Cancelar", "c"]] : m === "publicacao" ? [["publicada", "Publicar", "v"], ["cancelada", "Cancelar", "c"]] : m === "sem_revisor" ? [["cancelada", "Cancelar", "c"]] : [["liberar_nova_tentativa", "Liberar", "a"], ["cancelada", "Cancelar", "c"]];
+  v.innerHTML = `<h1>Aprovações</h1><div class="sub">Separado: o que realmente precisa da sua decisão × testes técnicos antigos guardados como evidência para o D3. Nada é apagado, aprovado ou liberado em lote.</div>
+    <div class="filtros" id="apf"><button class="at" data-f="minhas">Precisam de você (${minhas.length + peds.length})</button><button data-f="tec">Testes técnicos (${tecnicas.length})</button></div>
+    <div id="apc"></div>`;
+  const pinta = (f) => {
+    if (f === "minhas") $("apc").innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Versões para publicar (Motor)</h3>${peds.map((p) => `<div class="ver" style="cursor:pointer" data-proj="${esc(p.projeto)}"><span>${esc(p.titulo || "Pedido " + p.id)}</span><span class="selo ag">abrir prévia</span></div>`).join("") || `<div class="vazio">Nenhuma versão aguardando.</div>`}</div>
+      <div class="card"><h3>Decisões dos agentes</h3>${minhas.map((d) => `<div class="ver apv"><span><strong>${esc(d.titulo || d.tarefa)}</strong><br><small style="color:var(--cinza)">nº ${d.id} · ${esc(d.tarefa)} · ${ultimo[d.id] ? esc(ultimo[d.id].motivo) : "ainda não classificada"}</small></span><span class="selo ag">${esc(MOTIVO[d.motivo] || d.motivo)}</span>
+        <div class="acoes"><button class="bt l" data-t="${esc(d.tarefa)}">Ver</button>${acoes(d.motivo).map(([r, t, c]) => `<button class="bt ${c}" data-d="${d.id}" data-r="${r}" data-txt="${t}">${t}</button>`).join("")}<button class="bt l" data-cl="${d.id}" data-para="teste_tecnico" title="Mover para testes técnicos">É teste</button></div></div>`).join("") || `<div class="vazio">Nada esperando por você.</div>`}</div>`;
+    else $("apc").innerHTML = `<div class="card"><h3>Testes técnicos (evidência — sem ação)</h3><div style="font-size:12.5px;color:var(--cinza);margin-bottom:8px">Estas decisões vêm das tarefas de teste das OD 005–011. Ficam abertas de propósito para a auditoria do D3 e não aparecem como pendência sua.</div>
+      ${tecnicas.map((d) => `<div class="ver apv"><span><strong>${esc(d.titulo || d.tarefa)}</strong><br><small style="color:var(--cinza)">nº ${d.id} · ${esc(d.tarefa)} · ${esc(ultimo[d.id].motivo)} — ${esc(ultimo[d.id].por)}, ${dia(ultimo[d.id].em)}</small></span><span class="selo">${esc(MOTIVO[d.motivo] || d.motivo)}</span><div class="acoes"><button class="bt l" data-t="${esc(d.tarefa)}">Ver</button><button class="bt l" data-cl="${d.id}" data-para="renato">Precisa de mim</button></div></div>`).join("") || `<div class="vazio">Nenhum teste técnico separado.</div>`}</div>`;
+    $("apc").querySelectorAll("[data-proj]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.proj) || E.projeto; E.aba = "previa"; guarda.pôr("semdev", false); ir("conversa"); }));
+    $("apc").querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => verTarefa(b.dataset.t)));
+    $("apc").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => decidir(b.dataset.d, b.dataset.r, b.dataset.txt)));
+    $("apc").querySelectorAll("[data-cl]").forEach((b) => (b.onclick = () => classificar(b.dataset.cl, b.dataset.para)));
+  };
+  pinta("minhas"); $("apf").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("apf").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); pinta(b.dataset.f); }));
+};
+function decidir(id, resultado, rotulo) {
+  janela(`<h3>Confirmar: ${esc(rotulo)}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Fica registrada com a sua assinatura e não pode ser desfeita.</p><label class="campo" style="margin-top:10px">Motivo (opcional)<textarea id="jMot" maxlength="500"></textarea></label><div class="acoes" style="margin-top:10px"><button class="bt ${/rejeit|cancel/.test(resultado) ? "r" : "v"}" id="jSim">${esc(rotulo)}</button></div>`);
+  $("jSim").onclick = async () => { $("jSim").disabled = true; const r = await pts("/pts/v1/decisoes/" + id, { method: "POST", body: JSON.stringify({ resultado, motivo: $("jMot").value }) }); fecharJanela(); if (r.status === 201) { aviso(`${rotulo}: registrado.`); ir("aprovacoes"); } else aviso(`Não registrado (${r.status}): ${r.j.erro || ""}`, 6000); };
+}
+function classificar(id, para) {
+  janela(`<h3>${para === "renato" ? "Mover para “Precisam de você”" : "Mover para testes técnicos"}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Só muda onde ela aparece — não decide nada e fica registrado quem mudou e por quê.</p><label class="campo" style="margin-top:10px">Motivo<textarea id="jMot" maxlength="500"></textarea></label><div class="acoes" style="margin-top:10px"><button class="bt" id="jSim">Confirmar</button></div>`);
+  $("jSim").onclick = async () => { try { await painelF({ acao: "classificar", decisao: Number(id), classe: para, motivo: $("jMot").value }); fecharJanela(); aviso("Classificação registrada."); ir("aprovacoes"); } catch (e) { aviso(e.message); } };
+}
+VISTAS.infra = async (v) => {
+  const it = await rest("infra_itens?select=*&order=tipo,nome");
+  v.innerHTML = `<h1>Infraestrutura</h1><div class="sub">Serviços, bancos, funções e repositórios do ecossistema, com custo e vencimento.</div>
+    <div class="card"><table class="tab"><tr><th>Item</th><th>Tipo</th><th>Projeto</th><th>Onde</th><th>Situação</th><th>Custo/mês</th><th>Vence</th></tr>${it.map((x) => `<tr><td><b>${esc(x.nome)}</b><br><small style="color:var(--cinza)">${esc(x.obs || "")}</small></td><td>${esc(x.tipo)}</td><td>${esc(x.projeto || "")}</td><td>${esc(x.provedor || "")} ${esc(x.onde || "")}</td><td><span class="selo ${/ativo|ok|no ar/i.test(x.situacao) ? "ok" : "ag"}">${esc(x.situacao)}</span></td><td>${reais(x.custo_mensal_reais)}</td><td>${dia(x.vence_em)}</td></tr>`).join("")}</table></div>`;
+};
+VISTAS.equipe = async (v) => {
+  const [ops, mcp, res] = await Promise.all([rest("operadores?select=nome,email,ativo"), rest("mcp_acessos?select=nome,ativo,criado_em"), pts("/pts/v1/painel/resumo")]);
+  v.innerHTML = `<h1>Equipe e permissões</h1><div class="sub">Quem entra no Estúdio, quem decide e quais agentes têm credencial.</div>
+    <div class="grade g3"><div class="card"><h3>Operadores (login no Estúdio)</h3>${ops.map((o) => `<div class="ver"><span><b>${esc(o.nome)}</b><br><small>${esc(o.email)}</small></span><span class="selo ${o.ativo ? "ok" : ""}">${o.ativo ? "ativo" : "inativo"}</span></div>`).join("")}<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Só o Renato decide aprovações (regra do registro).</div></div>
+    <div class="card"><h3>Conector MCP (Joana)</h3>${mcp.map((m) => `<div class="ver"><span>${esc(m.nome)}</span><span class="selo ${m.ativo ? "ok" : ""}">${m.ativo ? "ativo" : "inativo"}</span></div>`).join("") || `<div class="vazio">Sem acessos.</div>`}</div>
+    <div class="card"><h3>Agentes com credencial</h3>${(res.j?.agentes || []).map((g) => `<div class="agt"><i class="${esc(g.situacao)}"></i>${esc(g.id)}<span>${g.ativo ? esc(g.modo) : "desligado"}</span></div>`).join("")}</div></div>
+    ${dep("incluir, desligar ou mudar permissão de pessoas e agentes continua sendo feito com autorização sua e registro em procedimento (hoje pelo Desenvolvedor 1). A tela mostra; a edição por aqui vem numa próxima etapa com dupla confirmação.")}`;
+};
+VISTAS.custos = async (v) => {
+  const [c, infra, usos, precos, ptax] = await Promise.all([demo ? DEMO.custo : motor({ acao: "custo" }).catch(() => null), rest("infra_itens?select=nome,custo_mensal_reais,custo_obs&custo_mensal_reais=gt.0"), rest("uso_ia?select=modelo,tokens_in,tokens_out,em&order=id.desc&limit=500"), rest("ia_precos?select=*"), rest("cotacao_dolar?select=data,ptax_venda&order=data.desc&limit=1")]);
+  const porModelo = {}; usos.forEach((u) => { const k = u.modelo; porModelo[k] = porModelo[k] || { chamadas: 0, ent: 0, sai: 0 }; porModelo[k].chamadas++; porModelo[k].ent += u.tokens_in || 0; porModelo[k].sai += u.tokens_out || 0; });
+  const totalInfra = infra.reduce((s, i) => s + Number(i.custo_mensal_reais || 0), 0);
+  v.innerHTML = `<h1>Custos</h1><div class="sub">IA e infraestrutura do Estúdio. Dólar pela PTAX de venda ${ptax[0] ? "de " + dia(ptax[0].data) + " (R$ " + Number(ptax[0].ptax_venda).toFixed(4).replace(".", ",") + ")" : ""}.</div>
+    <div class="grade g3"><div class="card kpi"><b>${reais(c?.reais_hoje)}</b><span>IA hoje (Motor)</span></div><div class="card kpi"><b>${reais(c?.reais_mes)}</b><span>IA no mês (Motor)</span></div><div class="card kpi"><b>${reais(totalInfra)}</b><span>infraestrutura por mês</span></div></div>
+    <div class="grade g2" style="margin-top:14px"><div class="card"><h3>Uso de IA por modelo (últimos 500 registros)</h3><table class="tab"><tr><th>Modelo</th><th>Chamadas</th><th>Tokens entrada</th><th>Tokens saída</th></tr>${Object.entries(porModelo).map(([m, x]) => `<tr><td>${esc(m)}</td><td>${x.chamadas}</td><td>${x.ent.toLocaleString("pt-BR")}</td><td>${x.sai.toLocaleString("pt-BR")}</td></tr>`).join("") || `<tr><td colspan="4" class="vazio">Sem uso registrado.</td></tr>`}</table></div>
+    <div class="card"><h3>Infraestrutura com custo</h3>${infra.map((i) => `<div class="ver"><span>${esc(i.nome)}<br><small style="color:var(--cinza)">${esc(i.custo_obs || "")}</small></span><b>${reais(i.custo_mensal_reais)}</b></div>`).join("") || `<div class="vazio">Nenhum item com custo.</div>`}</div></div>`;
+};
+VISTAS.config = async (v) => {
+  const [sp, sh] = await Promise.all([demo ? { servidor: "demonstração" } : func("estudio-painel", undefined, "GET").catch(() => null), pts("/saude").then((r) => r.j).catch(() => null)]);
+  v.innerHTML = `<h1>Configurações</h1><div class="sub">Preferências desta tela e estado dos serviços.</div>
+    <div class="grade g2"><div class="card"><h3>Preferências</h3>
+      <label class="campo">IA padrão na conversa<select id="cfIa">${IAS.map((a) => `<option value="${a.id}" ${a.ok ? "" : "disabled"} ${E.ia === a.id ? "selected" : ""}>${a.nome}${a.ok ? "" : " — indisponível"}</option>`).join("")}</select></label>
+      <label class="campo" style="margin-top:10px">Menu lateral<select id="cfMenu"><option value="0">Aberto</option><option value="1" ${document.body.classList.contains("recolhido") ? "selected" : ""}>Recolhido (só ícones)</option></select></label>
+      <label class="campo" style="margin-top:10px">Painel de desenvolvimento ao lado da conversa<select id="cfDev"><option value="0">Mostrar</option><option value="1" ${guarda.ler("semdev", false) ? "selected" : ""}>Esconder</option></select></label>
+      <div class="acoes" style="margin-top:14px"><button class="bt l" id="cfSair">Sair do Estúdio</button></div></div>
+    <div class="card"><h3>Conta e segurança</h3><div class="ver"><span>Usuário</span><b>${esc(demo ? "demonstração" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata))}</b></div>
+      <div class="ver"><span>E-mail de recuperação</span><b>${esc(demo ? "—" : sessao?.user?.email || "—")}</b></div>
+      <div class="ver"><span>Passkey (assinatura das decisões)</span><b>não muda com a senha</b></div>
+      <div class="acoes" style="margin-top:14px"><button class="bt v" id="cfSenha" ${demo ? "disabled" : ""}>Alterar minha senha</button></div></div>
+    <div class="card"><h3>Serviços</h3><div class="ver"><span>Interface</span><b>${SISTEMA.codigo} v${SISTEMA.versao}</b></div><div class="ver"><span>Gravações da interface</span><b>${esc(sp?.servidor || "não respondeu")}</b></div>
+      <div class="ver"><span>Registro de homologação</span><b>${esc(sh?.servidor || "não respondeu")}</b></div><div class="ver"><span>Chave das decisões</span><b>${esc(sh?.ancora?.chave || "—")}</b></div>
+      <div class="ver"><span>Motor Solutions</span><b>estudio-motor (sem alteração nesta versão)</b></div></div></div>`;
+  $("cfIa").onchange = (e) => { E.ia = e.target.value; guarda.pôr("ia", E.ia); aviso("IA padrão salva."); };
+  $("cfMenu").onchange = (e) => { document.body.classList.toggle("recolhido", e.target.value === "1"); guarda.pôr("recolhido", e.target.value === "1"); };
+  $("cfDev").onchange = (e) => guarda.pôr("semdev", e.target.value === "1");
+  $("cfSair").onclick = () => sair("");
+  $("cfSenha").onclick = trocarSenhaAbrir;
+};
+
+/* =============== demonstração (sem login): dados de exemplo, nada é gravado =============== */
+const DEMO = {
+  previa: `<iframe sandbox="" style="width:100%;height:360px;border:0" srcdoc="<style>body{font-family:Segoe UI,Arial;padding:16px}label{font-size:11px;color:#6c7a96;font-weight:600}div.c{margin:4px 0 10px;border:1px solid #d6deec;border-radius:8px;padding:8px 10px;font-size:13px}.n{border:2px solid #2f6bff;background:#f3f7ff;font-weight:600}</style><label>Nome</label><div class='c'>Dra. Ana Paula Souza</div><label>Conselho (novo)</label><div class='c n'>CRP ▾</div><label>Número</label><div class='c'>03/12345</div>"></iframe>`,
+  custo: { reais_hoje: 1.84, reais_mes: 37.2 },
+  dados: {
+    projetos: [{ id: "sol", sigla: "SO", nome: "Solutions Estúdio", codigo: "SOL", versao: 4, sub: "o próprio Estúdio", cor: "linear-gradient(135deg,#0a2a6b,#2f6bff)", repo: "rf-sistemas/solutions-estudio", arquivo: "index.html", site: "https://rf-sistemas.github.io/solutions-estudio/", ordem: 0, ativo: true },
+      { id: "mr", sigla: "MR", nome: "Sistema MR", codigo: "CPE", versao: 494, cor: "linear-gradient(135deg,#19b97a,#16a2b8,#2f6bff)", repo: "rf-sistemas/contas-por-empresa", arquivo: "index.html", site: "https://rf-sistemas.github.io/contas-por-empresa/", ordem: 1, ativo: true }],
+    pedidos: [{ id: 41, projeto: "mr", titulo: "Conselho do profissional (CRP)", texto: "A psicóloga precisa sair na guia com o CRP", etapa: 4, status: "aguardando", versao: 495, ramo: "estudio/p41", criado_em: "2026-12-13T12:00:00Z" },
+      { id: 40, projeto: "mr", titulo: "Salvar como modelo atualiza o modelo aberto", etapa: 5, status: "publicado", versao: 494, criado_em: "2026-12-11T15:00:00Z" }],
+    auditorias: [{ id: 1, codigo: "D5-02.6", titulo: "Âncora derivável da chave de serviço", severidade: "alto", status: "corrigido na OD 013", data: "2026-12-13", detalhe: "Chave independente + prova de uso único." }],
+    testes: [{ id: 1, projeto: "sol", nome: "D1 OD 013", tipo: "automatizado", resultado: "15/15 ok", origem: "solutions-tests", executado_em: "2026-12-13T05:30:00Z", detalhe: "" }],
+    infra_itens: [{ id: 1, tipo: "banco", nome: "Supabase solutions-estudio", provedor: "Supabase", onde: "sa-east-1", situacao: "ativo", custo_mensal_reais: 0, obs: "plano atual" }],
+    documentos: [{ chave: "pts-oficial", titulo: "PTS 1.2 — protocolo oficial", versao: "1.2", atualizado_em: "2026-12-12", conteudo: "Protocolo de Tarefas Solutions…" }],
+    operadores: [{ nome: "Renato Couto", email: "comercial@rflogistica.com.br", ativo: true }], mcp_acessos: [{ nome: "Joana (ChatGPT)", ativo: true }], mcp_log: [{ ferramenta: "pts_listar", ok: true }], mcp_propostas: [],
+    ia_precos: [{ modelo: "claude-sonnet-5-5" }], uso_ia: [{ modelo: "claude-sonnet-5-5", tokens_in: 120000, tokens_out: 18000 }], cotacao_dolar: [{ data: "2026-12-04", ptax_venda: 5.6934 }],
+    mensagens: [{ de: "cliente", texto: "A psicóloga precisa sair na guia com o CRP dela, não com CRM." }, { de: "motor", texto: "Entendido. O cadastro do profissional ganha o campo Conselho (CRM, CRP, COREN…) e a guia TISS passa a imprimir o conselho certo. Prévia pronta ao lado: CPE v495 aguardando a sua aprovação." }],
+    anexos: [], demandas: [], aprovacoes_classe: [{ id: 2, decisao: 30, classe: "renato", motivo: "Primeiro desenvolvimento real", por: "desenvolvedor-1", em: "2026-12-13" }, { id: 1, decisao: 7, classe: "teste_tecnico", motivo: "Tarefa de teste das OD 005–011", por: "desenvolvedor-1", em: "2026-12-13" }],
+  },
+  rest(c) { const t = c.split("?")[0]; let d = this.dados[t] || []; if (t === "pedidos" && /projeto=eq\.([\w-]+)/.test(c)) d = d.filter((p) => p.projeto === c.match(/projeto=eq\.([\w-]+)/)[1]); if (t === "pedidos" && /etapa=eq\.4/.test(c)) d = d.filter((p) => p.etapa === 4); return Promise.resolve(JSON.parse(JSON.stringify(d))); },
+  abrir(p) { return p === "mr" ? { pedido: { id: 41, etapa: 4, versao: 495, titulo: "Conselho do profissional (CRP)", demo: true }, mensagens: this.dados.mensagens, versoes: [{ v: 495, titulo: "Conselho do profissional (CRP)", status: "aguardando" }, { v: 494, titulo: "Salvar como modelo atualiza o modelo aberto", status: "publicada" }] } : { pedido: null, mensagens: [], versoes: [{ v: 4, titulo: "Interface principal (OD 014)", status: "aguardando" }, { v: 3, titulo: "Botão do painel de homologação", status: "publicada" }] }; },
+  pts(c) { const tar = [{ id: "TSK-20261213-DEV101", titulo: "Utilitário de CNPJ (numérico e alfanumérico)", estado: "aguardando_aprovacao", executor: "dev1-claude", revisor: "revisor-auto" }, { id: "TSK-20261212-MOT001", titulo: "Motor: fluxo normal", estado: "aguardando_aprovacao", executor: "exec-teste", revisor: "rev-teste" }];
+    if (c.startsWith("/pts/v1/painel/resumo")) return Promise.resolve({ status: 200, j: { tarefas: tar, decisoes: [{ id: 30, tarefa: tar[0].id, motivo: "aprovacao", titulo: tar[0].titulo }, { id: 7, tarefa: tar[1].id, motivo: "aprovacao", titulo: tar[1].titulo }],
+      agentes: [{ id: "dev1-claude", ativo: true, modo: "manual", situacao: "disponivel" }, { id: "revisor-auto", ativo: true, modo: "webhook", situacao: "disponivel" }, { id: "ia-propria", ativo: true, modo: "webhook", situacao: "disponivel" }], ancora: null } });
+    if (c === "/saude") return Promise.resolve({ status: 200, j: { servidor: "pts-hml v2.4", ancora: { chave: "dbk1-5ac3e30d" } } });
+    return Promise.resolve({ status: 401, j: { erro: "demonstração: entre com o seu login" } }); },
+  func(n, c) { if (c?.acao === "codigo") return Promise.resolve({ repo: "rf-sistemas/solutions-estudio", arquivo: "index.html", ramo: "main", conteudo: document.documentElement.outerHTML.slice(0, 6000) }); return Promise.reject(new Error("modo demonstração: entre com o seu login para gravar")); },
+};
+
+/* início: sessão guardada (mesma do painel de homologação) ou prévia local */
+if (LOCAL && QS.get("token")) { sessao = { access_token: QS.get("token") }; $("login").style.display = "none"; iniciar(); }
+else if (LOCAL && QS.get("demo")) { demo = true; $("login").style.display = "none"; iniciar(); }
+else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; setTimeout(iniciar, 0); } } catch (_) {}
+</script>
+</body>
+</html>

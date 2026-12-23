@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: U-01 identidade visual: cores, fontes e cantos de 12 elementos iguais antes e depois
+ok 1 - U-01 identidade visual: cores, fontes e cantos de 12 elementos iguais antes e depois
+  ---
+  duration_ms: 1232.426822
+  type: 'test'
+  ...
+# Subtest: U-02 nada do Estúdio é recriado: mesmos nós, texto digitado e anexos continuam
+ok 2 - U-02 nada do Estúdio é recriado: mesmos nós, texto digitado e anexos continuam
+  ---
+  duration_ms: 877.849875
+  type: 'test'
+  ...
+# Subtest: U-03 'Para quem vai': um toque escolhe Joana ou Motor no seletor que já existe e o Enviar diz o destino
+ok 3 - U-03 'Para quem vai': um toque escolhe Joana ou Motor no seletor que já existe e o Enviar diz o destino
+  ---
+  duration_ms: 684.031811
+  type: 'test'
+  ...
+# Subtest: U-04 componente com as fontes REAIS no modo demonstração: Joana desligada, nada inventado
+ok 4 - U-04 componente com as fontes REAIS no modo demonstração: Joana desligada, nada inventado
+  ---
+  duration_ms: 563.956889
+  type: 'test'
+  ...
+# Subtest: U-05 Central 'Hoje': um toque mostra aprovações, Joana, falhas e andamento de todos os projetos
+ok 5 - U-05 Central 'Hoje': um toque mostra aprovações, Joana, falhas e andamento de todos os projetos
+  ---
+  duration_ms: 1167.230517
+  type: 'test'
+  ...
+# Subtest: U-06 'Ver prévia e aprovar' abre o projeto certo com a prévia e o botão Aprovar à vista (2 toques)
+ok 6 - U-06 'Ver prévia e aprovar' abre o projeto certo com a prévia e o botão Aprovar à vista (2 toques)
+  ---
+  duration_ms: 980.459798
+  type: 'test'
+  ...
+# Subtest: U-07 envio parado sem protocolo: aparece e 'Reenviar agora' usa o retomar do D8 (mesma chave)
+ok 7 - U-07 envio parado sem protocolo: aparece e 'Reenviar agora' usa o retomar do D8 (mesma chave)
+  ---
+  duration_ms: 585.396887
+  type: 'test'
+  ...
+# Subtest: U-08 aviso de erro que some em 4 s fica listado em Falhas até ser dispensado
+ok 8 - U-08 aviso de erro que some em 4 s fica listado em Falhas até ser dispensado
+  ---
+  duration_ms: 2338.888726
+  type: 'test'
+  ...
+# Subtest: U-09 resposta da Joana: 'Abrir conversa' leva ao projeto, mostra a bolha e baixa o contador
+ok 9 - U-09 resposta da Joana: 'Abrir conversa' leva ao projeto, mostra a bolha e baixa o contador
+  ---
+  duration_ms: 1654.034872
+  type: 'test'
+  ...
+# Subtest: U-10 responsividade: sem rolagem lateral nos 5 tamanhos (antes: celular de 390 px precisava de 396 px)
+ok 10 - U-10 responsividade: sem rolagem lateral nos 5 tamanhos (antes: celular de 390 px precisava de 396 px)
+  ---
+  duration_ms: 5728.067135
+  type: 'test'
+  ...
+# Subtest: U-11 alvos de toque de no mínimo 44 px no Galaxy Tab e no celular
+ok 11 - U-11 alvos de toque de no mínimo 44 px no Galaxy Tab e no celular
+  ---
+  duration_ms: 1518.875621
+  type: 'test'
+  ...
+# Subtest: U-12 celular: barra inferior Conversa · Hoje · Prévia · Menu e a caixa de texto não fica coberta
+ok 12 - U-12 celular: barra inferior Conversa · Hoje · Prévia · Menu e a caixa de texto não fica coberta
+  ---
+  duration_ms: 1115.543059
+  type: 'test'
+  ...
+# Subtest: U-13 teclado: Alt+H abre e fecha; Esc fecha a Central sem mexer no modo de visualização
+ok 13 - U-13 teclado: Alt+H abre e fecha; Esc fecha a Central sem mexer no modo de visualização
+  ---
+  duration_ms: 656.135501
+  type: 'test'
+  ...
+# Subtest: U-14 desligar() devolve a tela como era; nada fora do 127.0.0.1 e nenhum erro de página
+ok 14 - U-14 desligar() devolve a tela como era; nada fora do 127.0.0.1 e nenhum erro de página
+  ---
+  duration_ms: 624.464608
+  type: 'test'
+  ...
+# Subtest: U-15 Joana é o destino padrão, o seletor de IA some com a Joana e o Motor fica à parte, com aviso de consumo pago
+ok 15 - U-15 Joana é o destino padrão, o seletor de IA some com a Joana e o Motor fica à parte, com aviso de consumo pago
+  ---
+  duration_ms: 962.0371
+  type: 'test'
+  ...
+# Subtest: U-16 estados do canal: automático só com evidência atual; resposta automática antiga vira histórico; indisponível desliga a Joana
+ok 16 - U-16 estados do canal: automático só com evidência atual; resposta automática antiga vira histórico; indisponível desliga a Joana
+  ---
+  duration_ms: 2169.209084
+  type: 'test'
+  ...
+# Subtest: U-17 regras (unitário): automático exige assinatura+agenda+funcionamento atuais; leitura só com evento da Joana
+ok 17 - U-17 regras (unitário): automático exige assinatura+agenda+funcionamento atuais; leitura só com evento da Joana
+  ---
+  duration_ms: 573.329545
+  type: 'test'
+  ...
+# Subtest: U-18 envio à Joana aparece em 'Seus envios' como Enviado ✓ · Recebimento desconhecido ○ · Sem resposta ○ (Maestro não comprova leitura)
+ok 18 - U-18 envio à Joana aparece em 'Seus envios' como Enviado ✓ · Recebimento desconhecido ○ · Sem resposta ○ (Maestro não comprova leitura)
+  ---
+  duration_ms: 920.239044
+  type: 'test'
+  ...
+# Subtest: U-19 fonte REAL do canal: só GET na rota da Joana; 5xx = Indisponível; registros viram estado e confirmações
+ok 19 - U-19 fonte REAL do canal: só GET na rota da Joana; 5xx = Indisponível; registros viram estado e confirmações
+  ---
+  duration_ms: 525.172143
+  type: 'test'
+  ...
+# Subtest: U-20 com o canal real ligado, quem vinha usando o Motor volta a ter a Joana como padrão na nova aba
+ok 20 - U-20 com o canal real ligado, quem vinha usando o Motor volta a ter a Joana como padrão na nova aba
+  ---
+  duration_ms: 566.112598
+  type: 'test'
+  ...
+# Subtest: U-21 regras (unitário): espera e o que está aguardando saem SÓ dos eventos do D4
+ok 21 - U-21 regras (unitário): espera e o que está aguardando saem SÓ dos eventos do D4
+  ---
+  duration_ms: 554.490539
+  type: 'test'
+  ...
+# Subtest: U-22 Central: resumo (aguardando · falhas · aprovações · maior espera), espera em cada item e o mais antigo primeiro
+ok 22 - U-22 Central: resumo (aguardando · falhas · aprovações · maior espera), espera em cada item e o mais antigo primeiro
+  ---
+  duration_ms: 2149.90495
+  type: 'test'
+  ...
+# Subtest: U-23 simulação Galaxy Tab (1280×800, 800×1280) e Dell (1366×768, 1920×1080): Central legível, sem corte nem rolagem lateral
+ok 23 - U-23 simulação Galaxy Tab (1280×800, 800×1280) e Dell (1366×768, 1920×1080): Central legível, sem corte nem rolagem lateral
+  ---
+  duration_ms: 7409.292285
+  type: 'test'
+  ...
+# Subtest: U-24 fonte REAL (rota do D4, só GET): aguardando, impedimento e entrega viram resumo e itens com o tempo de espera
+ok 24 - U-24 fonte REAL (rota do D4, só GET): aguardando, impedimento e entrega viram resumo e itens com o tempo de espera
+  ---
+  duration_ms: 854.729515
+  type: 'test'
+  ...
+# Subtest: U-25 confirmação de recebimento NÃO é resposta definitiva: passo à parte e a espera continua
+ok 25 - U-25 confirmação de recebimento NÃO é resposta definitiva: passo à parte e a espera continua
+  ---
+  duration_ms: 621.449617
+  type: 'test'
+  ...
+# Subtest: U-26 tela: 'Recebimento confirmado (não é a resposta)' e 'Aguardando resposta definitiva' com registro real (só GET)
+ok 26 - U-26 tela: 'Recebimento confirmado (não é a resposta)' e 'Aguardando resposta definitiva' com registro real (só GET)
+  ---
+  duration_ms: 787.730447
+  type: 'test'
+  ...
+# Subtest: U-27 dados antigos: sem leitura completa há mais de 10 min, a Central avisa e 'Atualizar agora' relê
+ok 27 - U-27 dados antigos: sem leitura completa há mais de 10 min, a Central avisa e 'Atualizar agora' relê
+  ---
+  duration_ms: 1274.851136
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39448.340074

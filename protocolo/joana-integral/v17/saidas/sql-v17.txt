@@ -1,0 +1,23 @@
+ok   C-01 porta do Renato: outro login recebe 403
+ok   C-02 porta do Renato: anon não executa; authenticated executa (o banco confere quem é)
+ok   C-03 porta do Renato: só as operações de memória (ligar/desligar ficam de fora)
+ok   C-04 porta da Joana do ChatGPT: só service_role, e só com login MCP ativo de papel joana
+ok   C-05 anon e authenticated não executam a porta do MCP
+ok   C-06 a Joana do ChatGPT propõe: item PENDENTE, proposto por joana-chatgpt, não entra no contexto
+ok   C-07 proposta repetida não duplica
+ok   C-08 proposta inválida: 422 (escopo, tipo ou texto)
+ok   C-09 lote do ChatGPT: 2 pendentes novos, 1 linha ignorada, o repetido não duplica
+ok   C-10 o Renato vê os 3 pendentes (Estúdio e ChatGPT juntos)
+ok   C-11 aprovado pelo Renato: vale para a Joana do ChatGPT (ler) e para a Joana do Estúdio (estado ativa)
+ok   C-12 a aprovação fica registrada com quem decidiu
+ok   C-13 limites: 6º lote do dia da Joana do ChatGPT recebe 429
+ok   C-14 sincronizar decisões: só as aprovadas viram pendentes de origem decisao_pts; a 2ª rodada não repete
+ok   C-15 sincronizar não é exposto (anon, authenticated e service_role sem execução direta)
+ok   C-16 painel v1.7: seções novas (documentos, projetos, histórico, memória pendente, modelos)
+ok   C-17 painel: memória pendente conta o que espera o Renato; camada profunda desligada por padrão
+ok   C-18 preços dos modelos maiores cadastrados sem mudar os que já existiam
+ok   C-19 painel continua só leitura (transação read only) e só do serviço
+ok   C-20 nada da porta do canal (D4) nem da joana_integral mudou
+ok   C-21 reaplicar a v1.7 é inofensivo (preços e modelos não mudam)
+ok   C-22 volta: as portas novas somem, nada gravado se perde e o painel volta à v1.6
+== 22 passaram, 0 falharam

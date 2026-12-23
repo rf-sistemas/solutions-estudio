@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: P-01 o painel entra no pedido ao modelo: regras, Maestro com estado e executor, equipe, demandas e a hora do retrato
+ok 1 - P-01 o painel entra no pedido ao modelo: regras, Maestro com estado e executor, equipe, demandas e a hora do retrato
+  ---
+  duration_ms: 1.549386
+  type: 'test'
+  ...
+# Subtest: P-02 a parte fixa vem antes (instruções e regras), a dinâmica depois (memória, painel, pedido): prefixo reaproveitável
+ok 2 - P-02 a parte fixa vem antes (instruções e regras), a dinâmica depois (memória, painel, pedido): prefixo reaproveitável
+  ---
+  duration_ms: 0.29222
+  type: 'test'
+  ...
+# Subtest: P-03 sem painel (falha ou ambiente sem PTS) a Joana é avisada e não supõe nada
+ok 3 - P-03 sem painel (falha ou ambiente sem PTS) a Joana é avisada e não supõe nada
+  ---
+  duration_ms: 0.219203
+  type: 'test'
+  ...
+# Subtest: P-04 compatível: sem o 2º argumento o pedido é o mesmo da v1.5, só com as instruções da v1.6
+ok 4 - P-04 compatível: sem o 2º argumento o pedido é o mesmo da v1.5, só com as instruções da v1.6
+  ---
+  duration_ms: 0.638789
+  type: 'test'
+  ...
+# Subtest: P-05 o painel limita o tamanho: 50 tarefas e 30 regras longas continuam abaixo de 24 mil caracteres
+ok 5 - P-05 o painel limita o tamanho: 50 tarefas e 30 regras longas continuam abaixo de 24 mil caracteres
+  ---
+  duration_ms: 1.921981
+  type: 'test'
+  ...
+# Subtest: P-06 contexto e painel são lidos EM PARALELO: o tempo não soma (velocidade preservada)
+ok 6 - P-06 contexto e painel são lidos EM PARALELO: o tempo não soma (velocidade preservada)
+  ---
+  duration_ms: 302.268008
+  type: 'test'
+  ...
+# Subtest: P-07 painel fora do ar: a Joana responde assim mesmo, avisada de que não há painel
+ok 7 - P-07 painel fora do ar: a Joana responde assim mesmo, avisada de que não há painel
+  ---
+  duration_ms: 121.982576
+  type: 'test'
+  ...
+# Subtest: P-08 consultar_maestro: a Joana pede o detalhe de uma tarefa, recebe a leitura e responde em seguida
+ok 8 - P-08 consultar_maestro: a Joana pede o detalhe de uma tarefa, recebe a leitura e responde em seguida
+  ---
+  duration_ms: 122.14264
+  type: 'test'
+  ...
+# Subtest: P-09 a ferramenta é só de leitura e de esquema estrito; propor_memoria continua igual
+ok 9 - P-09 a ferramenta é só de leitura e de esquema estrito; propor_memoria continua igual
+  ---
+  duration_ms: 0.947885
+  type: 'test'
+  ...
+# Subtest: R-01 resposta mais recente da Joana integral, nada esperando: Recebimento automático (antes: manual por 24 h)
+ok 10 - R-01 resposta mais recente da Joana integral, nada esperando: Recebimento automático (antes: manual por 24 h)
+  ---
+  duration_ms: 16.063834
+  type: 'test'
+  ...
+# Subtest: R-02 resposta manual MAIS NOVA que a da integral: continua manual
+ok 11 - R-02 resposta manual MAIS NOVA que a da integral: continua manual
+  ---
+  duration_ms: 1.328151
+  type: 'test'
+  ...
+# Subtest: R-03 mensagem esperando há mais de 2 min: não diz automático (a integral pode ter parado)
+ok 12 - R-03 mensagem esperando há mais de 2 min: não diz automático (a integral pode ter parado)
+  ---
+  duration_ms: 0.988341
+  type: 'test'
+  ...
+# Subtest: R-04 resposta da integral com mais de 24 h e nenhuma manual: desconhecido (nunca supõe)
+ok 13 - R-04 resposta da integral com mais de 24 h e nenhuma manual: desconhecido (nunca supõe)
+  ---
+  duration_ms: 0.885362
+  type: 'test'
+  ...
+# Subtest: R-05 outra rotina (não a integral) continua só histórico, como na 2.3.0
+ok 14 - R-05 outra rotina (não a integral) continua só histórico, como na 2.3.0
+  ---
+  duration_ms: 0.913876
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 633.572732

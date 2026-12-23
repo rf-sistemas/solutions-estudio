@@ -36,7 +36,9 @@ const sb = window.supabase.createClient(URL_SB, ANON, { auth:{ persistSession:tr
 const aid = new URLSearchParams(location.search).get('authorization_id');
 const app = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const emailDo = u => { u = String(u||'').trim().toLowerCase(); return u.includes('@') ? u : u + '@rflogistica.com.br'; };
+// 7789ef5 corrigido: usuário ≠ e-mail — MESMO mapa do conta.js (o teste PS-24 confere que os dois são iguais)
+const USUARIOS = Object.freeze({ "renato.couto": "comercial@rflogistica.com.br" });
+const emailDo = u => { u = String(u||'').trim().toLowerCase(); return u.includes('@') ? u : (USUARIOS[u] || u + '@rflogistica.com.br'); };
 function erro(m){ app.innerHTML = '<h1>Não deu certo</h1><p class="erro">'+esc(m)+'</p><p>Feche esta janela e tente conectar de novo.</p>'; }
 
 async function iniciar(){

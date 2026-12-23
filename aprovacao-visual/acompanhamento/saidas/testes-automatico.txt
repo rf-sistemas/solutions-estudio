@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: U01 eventos de conclusão, início, impedimento e disponibilidade com chave determinística (só da evidência)
+ok 1 - U01 eventos de conclusão, início, impedimento e disponibilidade com chave determinística (só da evidência)
+  ---
+  duration_ms: 35.992883
+  type: 'test'
+  ...
+# Subtest: U02 T1 leitura antiga ou fonte principal com falha: nenhum evento
+ok 2 - U02 T1 leitura antiga ou fonte principal com falha: nenhum evento
+  ---
+  duration_ms: 2.186745
+  type: 'test'
+  ...
+# Subtest: U03 T2 simulação e dados fictícios não geram eventos; Maestro simulado nunca vira disponível
+ok 3 - U03 T2 simulação e dados fictícios não geram eventos; Maestro simulado nunca vira disponível
+  ---
+  duration_ms: 1.802434
+  type: 'test'
+  ...
+# Subtest: U04 T3 cursor e janela: evidência já processada ou antiga vai para o histórico, sem alerta
+ok 4 - U04 T3 cursor e janela: evidência já processada ou antiga vai para o histórico, sem alerta
+  ---
+  duration_ms: 1.98519
+  type: 'test'
+  ...
+# Subtest: U05 T4 evidência no futuro é descartada; T5 chave repetida no lote conta uma vez
+ok 5 - U05 T4 evidência no futuro é descartada; T5 chave repetida no lote conta uma vez
+  ---
+  duration_ms: 1.651279
+  type: 'test'
+  ...
+# Subtest: U06 T6 disponível vale por 10 min (mesma regra DS-A6 do Maestro) e nunca gera ordem
+ok 6 - U06 T6 disponível vale por 10 min (mesma regra DS-A6 do Maestro) e nunca gera ordem
+  ---
+  duration_ms: 1.243464
+  type: 'test'
+  ...
+# Subtest: U07 transições de estado entre leituras
+ok 7 - U07 transições de estado entre leituras
+  ---
+  duration_ms: 2.605428
+  type: 'test'
+  ...
+# Subtest: U08 ciclo: lê, grava só o novo, cursor anda; leitura com falha não grava nem mexe no cursor
+ok 8 - U08 ciclo: lê, grava só o novo, cursor anda; leitura com falha não grava nem mexe no cursor
+  ---
+  duration_ms: 5.046987
+  type: 'test'
+  ...
+# Subtest: U09 lote do ciclo com dados deslocados para agora tem o formato que o banco aceita
+ok 9 - U09 lote do ciclo com dados deslocados para agora tem o formato que o banco aceita
+  ---
+  duration_ms: 1.916679
+  type: 'test'
+  ...
+# Subtest: U13 evidência atrasada (registrada depois que o cursor andou) ainda entra uma vez; fora do recuo vira histórico
+ok 10 - U13 evidência atrasada (registrada depois que o cursor andou) ainda entra uma vez; fora do recuo vira histórico
+  ---
+  duration_ms: 3.227006
+  type: 'test'
+  ...
+# Subtest: U10 MCP acompanhamento_resumo: só leitura, resumo + mudanças desde o cursor, filtro por dev
+ok 11 - U10 MCP acompanhamento_resumo: só leitura, resumo + mudanças desde o cursor, filtro por dev
+  ---
+  duration_ms: 7.780092
+  type: 'test'
+  ...
+# Subtest: U11 avisos do D1 com a proposta: tipos dev_* com resumo fixo e campos validados; texto livre nunca sai
+ok 12 - U11 avisos do D1 com a proposta: tipos dev_* com resumo fixo e campos validados; texto livre nunca sai
+  ---
+  duration_ms: 0.767108
+  type: 'test'
+  ...
+# Subtest: U12 lerEntrada: cada fonte que falta fica como 'pendente', a que falha como 'falha' (sem derrubar a consulta)
+ok 13 - U12 lerEntrada: cada fonte que falta fica como 'pendente', a que falha como 'falha' (sem derrubar a consulta)
+  ---
+  duration_ms: 0.325912
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 209.012902

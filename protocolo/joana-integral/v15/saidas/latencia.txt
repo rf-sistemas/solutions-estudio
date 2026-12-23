@@ -1,0 +1,2 @@
+v1.4 consulta de imagens: mediana 1.53 ms · p95 2.58 ms
+v1.5 consulta de imagens: mediana 1.64 ms · p95 2.52 ms

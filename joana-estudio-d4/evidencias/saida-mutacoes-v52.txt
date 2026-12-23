@@ -1,0 +1,223 @@
+# D4 v5.2 — mutações completas em 4 partes paralelas (PORTA_MUTACOES=55631..55634), 2026-12-21T03:53:18Z
+## parte 1: D4_MUTA=S04|S11|S16|S20|S23|S33|S37|S08|S25|S29|S44|S48|S52|S56|S60|S64|S68|J03|J06|J16|J25|J29|J33|J37|J41|J10|J18|J22|S72|S77|S81|S85|S88|J45|J49|J53|S94|S98|S102|S106|J58|S112|S116|S122|J60|J64
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S04 morta
+S11 morta
+S16 morta
+S20 morta
+S23 morta
+S33 morta
+S37 morta
+S08 morta
+S25 morta
+S29 morta
+S44 morta
+S48 morta
+S52 morta
+S56 morta
+S60 morta
+S64 morta
+S68 morta
+J03 morta
+J06 morta
+J16 morta
+J25 morta
+J29 morta
+J33 morta
+J37 morta
+J41 morta
+J10 morta
+J18 morta
+J22 morta
+C02 controle VIVO (harness são)
+S72 morta
+S77 morta
+S81 morta
+S85 morta
+S88 morta
+J45 morta
+J49 morta
+J53 morta
+C03 controle VIVO (harness são)
+S94 morta
+S98 morta
+S102 morta
+S106 morta
+J58 morta
+C04 controle VIVO (harness são)
+S112 morta
+S116 morta
+S122 morta
+J60 morta
+J64 morta
+== mutações: 46 mortas, 0 vivas
+## parte 2: D4_MUTA=S01|S05|S12|S17|S40|S14|S41|S38|S09|S26|S35|S45|S49|S53|S57|S61|S65|S69|J04|J07|J17|J26|J30|J34|J38|J42|J13|J19|J23|S74|S78|S82|S92|S89|J46|J50|J54|S95|S99|S103|S107|S108|S113|S117|S119|J61
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S01 morta
+S05 morta
+S12 morta
+S17 morta
+S40 morta
+S14 morta
+S41 morta
+S38 morta
+S09 morta
+S26 morta
+S35 morta
+S45 morta
+S49 morta
+S53 morta
+S57 morta
+S61 morta
+S65 morta
+S69 morta
+J04 morta
+J07 morta
+J17 morta
+J26 morta
+J30 morta
+J34 morta
+J38 morta
+J42 morta
+J13 morta
+J19 morta
+J23 morta
+C02 controle VIVO (harness são)
+S74 morta
+S78 morta
+S82 morta
+S92 morta
+S89 morta
+J46 morta
+J50 morta
+J54 morta
+C03 controle VIVO (harness são)
+S95 morta
+S99 morta
+S103 morta
+S107 morta
+C04 controle VIVO (harness são)
+S108 morta
+S113 morta
+S117 morta
+S119 morta
+J61 morta
+== mutações: 46 mortas, 0 vivas
+## parte 3: D4_MUTA=S02|S06|S13|S18|S21|S31|S42|S39|S10|S27|S36|S46|S50|S54|S58|S62|S66|J01|J05|J14|J08|J27|J31|J35|J39|J43|J11|J20|S70|S75|S79|S83|S86|S90|J47|J51|J55|S96|S100|S104|J56|S109|S114|S118|S120|J62
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S02 morta
+S06 morta
+S13: SQL mutado não carregou
+S13 morta
+S18 morta
+S21 morta
+S31 morta
+S42 morta
+S39 morta
+S10 morta
+S27 morta
+S36 morta
+S46 morta
+S50 morta
+S54 morta
+S58 morta
+S62 morta
+S66 morta
+J01 morta
+J05 morta
+J14 morta
+J08 morta
+J27 morta
+J31 morta
+J35 morta
+J39 morta
+J43 morta
+J11 morta
+J20 morta
+C02 controle VIVO (harness são)
+S70 morta
+S75 morta
+S79 morta
+S83 morta
+S86 morta
+S90 morta
+J47 morta
+J51 morta
+J55 morta
+C03 controle VIVO (harness são)
+S96 morta
+S100 morta
+S104 morta
+J56 morta
+C04 controle VIVO (harness são)
+S109 morta
+S114 morta
+S118 morta
+S120 morta
+J62 morta
+== mutações: 46 mortas, 0 vivas
+## parte 4: D4_MUTA=S03|S07|S15|S19|S22|S32|S34|S30|S24|S28|S43|S47|S51|S55|S59|S63|S67|J02|J24|J15|J09|J28|J32|J36|J40|J44|J12|J21|S71|S76|S80|S84|S87|S91|J48|J52|S93|S97|S101|S105|J57|S110|S115|S121|J59|J63
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S03 morta
+S07 morta
+S15 morta
+S19 morta
+S22 morta
+S32 morta
+S34 morta
+S30 morta
+S24 morta
+S28 morta
+S43 morta
+S47 morta
+S51 morta
+S55 morta
+S59 morta
+S63 morta
+S67 morta
+J02 morta
+J24 morta
+J15 morta
+J09 morta
+J28 morta
+J32 morta
+J36 morta
+J40 morta
+J44 morta
+J12 morta
+J21 morta
+C02 controle VIVO (harness são)
+S71 morta
+S76 morta
+S80 morta
+S84 morta
+S87 morta
+S91 morta
+J48 morta
+J52 morta
+C03 controle VIVO (harness são)
+S93 morta
+S97 morta
+S101 morta
+S105 morta
+J57 morta
+C04 controle VIVO (harness são)
+S110 morta
+S115 morta
+S121 morta
+J59 morta
+J63 morta
+== mutações: 46 mortas, 0 vivas
+## total: 184 mortas, 0 vivas

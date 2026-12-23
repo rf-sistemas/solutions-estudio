@@ -1,0 +1,22 @@
+  1 | ok   | U-01 antes: login renato.couto@ é operador e decide como renato.couto                                       | 
+  2 | ok   | U-02 Auth: mesmo ID, e-mail real, confirmado, usuário nos metadados, nome/primeiro_acesso/senha preservados | 
+  3 | ok   | U-03 identidade: e-mail real, verificado, provider_id (= ID) igual                                          | 
+  4 | ok   | U-04 permissões: login comercial@ é operador; o fabricado deixa de ser                                      | 
+  5 | ok   | U-05 decisões: comercial@ decide como renato.couto; o fabricado não decide                                  | 
+  6 | ok   | U-06 Joana intocada (conta, identidade, mcp_acessos)                                                        | 
+  7 | ok   | U-07 passkey (custódia), janelas e mcp_acessos idênticos                                                    | 
+  8 | ok   | U-08 idempotente: 2ª execução não muda nada nem grava novo registro                                         | 
+  9 | ok   | U-09 volta: tudo exatamente como antes (Auth, identidade, operador, mapa)                                   | 
+ 10 | ok   | U-10 reaplicar depois da volta funciona                                                                     | 
+ 11 | ok   | U-11 outra conta com comercial@ → recusa, nada muda                                                         | 
+ TOTAL 11/11
+UM1 operador continua com o e-mail fabricado → pega por: (suíte abortou)
+UM2 mapa de quem decide não atualizado → pega por: (suíte abortou)
+UM3 identidade fica com o e-mail antigo → pega por: U-03 
+UM4 sem guarda de conta já existente → pega por: U-11 
+UM5 usuário fora dos metadados → pega por: U-02 
+UM6 volta não devolve o mapa → pega por: U-09 
+UM7 volta não devolve a identidade → pega por: U-09 
+UM8 conferência desligada + operador sem trocar → pega por: U-04 U-05 
+UM9 conferência desligada + mapa sem trocar → pega por: U-05 
+MUTACOES OK (todas pegas)

@@ -1,0 +1,26 @@
+--- a/index.html	2026-12-20 16:21:36.611317340 +0000
++++ b/index.html	2026-12-20 16:21:36.641792821 +0000
+@@ -10,6 +10,7 @@
+ <meta name="rf-cliente" content="RF Sistemas (uso interno)">
+ <title>Solutions · Estúdio de Desenvolvimento</title>
+ <link rel="icon" href="marca/simbolo.png">
++<link rel="stylesheet" href="paineis/estudio-paineis.css">
+ <style>
+ /* SOL v4 (OD 014): menu lateral retrátil, conversa ampla com ferramentas, 12 áreas de gestão e ambiente de desenvolvimento. */
+ *{box-sizing:border-box;margin:0;padding:0}
+@@ -269,6 +270,7 @@
+ 
+ <script src="ia/cliente-ia-solutions.js"></script>
+ <script src="conta.js"></script>
++<script src="paineis/estudio-paineis.js"></script>
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 9, data: "2026-12-18" };
+@@ -445,6 +447,7 @@
+   // iniciais pelo USUÁRIO (renato.couto → RC), nunca pelo e-mail (comercial@ daria "CO")
+   $("avatar").textContent = demo ? "RC" : (SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) || "rc").split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "RC";
+   perfilPreencher();
++  if (window.EstudioPaineis) EstudioPaineis.iniciar({ usuario: demo ? "demonstracao" : SolConta.usuarioDe(sessao?.user?.email, sessao?.user?.user_metadata) });   // Demanda 20 (D7): painéis redimensionáveis
+   try { E.projetos = await rest("projetos?select=*&ativo=eq.true&order=ordem"); } catch (e) { E.projetos = []; aviso("Não carreguei os projetos: " + e.message); }
+   const salvo = guarda.ler("projeto", null);
+   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;

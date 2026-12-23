@@ -1,0 +1,3 @@
+{"modelo instantâneo (só a infraestrutura)":{"primeiro_texto_ms":{"mediana":13,"max":19},"resposta_completa_ms":{"mediana":66,"max":69}},"rápido (1º trecho 0,8 s; 80 tok/s)":{"primeiro_texto_ms":{"mediana":813,"max":817},"resposta_completa_ms":{"mediana":2730,"max":2733}},"raciocínio curto (1º trecho 4 s; 60 tok/s)":{"primeiro_texto_ms":{"mediana":4014,"max":4015},"resposta_completa_ms":{"mediana":6531,"max":6532}}}
+# Subtest: JI-10 envio → tela (Chrome headless): primeiro texto e resposta completa, por perfil de modelo
+ok 10 - JI-10 envio → tela (Chrome headless): primeiro texto e resposta completa, por perfil de modelo

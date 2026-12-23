@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Chave do D3 — assinatura do titular</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #14181f; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; } h2 { font-size: 16px; margin: 20px 0 8px; }
+  .caixa { background: #fff; border: 1px solid #d5d9e0; border-radius: 10px; padding: 14px; margin: 12px 0; }
+  label { display: block; font-size: 13px; color: #4a5361; margin: 10px 0 3px; }
+  input, select, textarea { width: 100%; box-sizing: border-box; font: 14px ui-monospace, monospace; padding: 9px; border: 1px solid #b9c0cb; border-radius: 7px; background: #fff; }
+  textarea { min-height: 120px; }
+  button { font: 600 16px system-ui, sans-serif; padding: 12px 16px; border: 0; border-radius: 8px; background: #0b5cad; color: #fff; margin: 12px 8px 0 0; }
+  button:disabled { background: #a9b2bf; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 15px/1.5 ui-monospace, monospace; background: #fffbe6; border: 2px solid #c79a00; border-radius: 8px; padding: 12px; margin: 8px 0; }
+  .erro { color: #a40e26; font-weight: 600; } .ok { color: #0a6b2d; font-weight: 600; } .nota { font-size: 13px; color: #4a5361; overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chave do D3 na Central — assinatura do titular</h1>
+  <p class="nota">Esta tela só <b>monta e assina</b> o documento. Ela não envia nada: no fim você recebe um arquivo, que o D3 confere antes de qualquer aplicação.</p>
+  <p id="estado" class="nota" role="status">Carregando e conferindo os arquivos…</p>
+
+  <form id="dados" class="caixa" hidden autocomplete="off">
+    <h2>1. Dados (copiados do Termux e da última cabeça testemunhada pelo D3)</h2>
+    <label for="acao">O que fazer</label>
+    <select id="acao">
+      <option value="registrar">Registrar uma chave (não há chave ativa)</option>
+      <option value="troca">Trocar: revogar a chave atual e registrar a nova</option>
+      <option value="revogar">Só revogar a chave atual</option>
+    </select>
+    <div id="bloco-antiga" hidden>
+      <label for="antiga_id">Chave ATUAL — chave_id</label><input id="antiga_id" maxlength="16" spellcheck="false">
+      <label for="antiga_pub">Chave ATUAL — pública (SPKI, 59 caracteres)</label><input id="antiga_pub" maxlength="59" spellcheck="false">
+    </div>
+    <div id="bloco-nova">
+      <label for="nova_id">Chave NOVA — chave_id</label><input id="nova_id" maxlength="16" spellcheck="false">
+      <label for="nova_pub">Chave NOVA — pública (SPKI, 59 caracteres)</label><input id="nova_pub" maxlength="59" spellcheck="false">
+    </div>
+    <label for="seq">Número do documento (seq)</label><input id="seq" inputmode="numeric" maxlength="6">
+    <label for="anterior">Hash do documento anterior (vazio só no documento nº 1)</label><input id="anterior" maxlength="64" spellcheck="false">
+    <label for="registros_n">Último registro testemunhado pelo D3 — número (0 se ainda não há registros)</label><input id="registros_n" inputmode="numeric" maxlength="9">
+    <label for="registros_hash">Último registro testemunhado pelo D3 — hash (vazio se o número é 0)</label><input id="registros_hash" maxlength="64" spellcheck="false">
+    <label for="motivo">Motivo (3 a 200 caracteres)</label><input id="motivo" maxlength="200" style="font-family: system-ui, sans-serif">
+    <label for="horas">Validade para aplicar (horas, 1 a 24)</label><input id="horas" inputmode="numeric" maxlength="2" value="24">
+    <button type="button" id="montar">Montar o documento</button>
+    <p id="erro-dados" class="erro" role="alert"></p>
+  </form>
+
+  <section id="passo-assinar" class="caixa" hidden>
+    <h2 id="titulo-assinar">2. Confira e assine</h2>
+    <p class="nota">Leia o texto abaixo. A <b>impressão</b> tem de ser igual, grupo a grupo, à que o Termux mostrou quando o par foi gerado.</p>
+    <pre id="texto"></pre>
+    <p class="nota">Motivo: <span id="ver-motivo"></span><br>Documento anterior: <span id="ver-anterior"></span><br>Hash do último registro testemunhado: <span id="ver-rh"></span></p>
+    <button type="button" id="assinar" disabled>Assinar com a passkey</button>
+    <button type="button" id="recomecar" style="background:#5b6472">Recomeçar</button>
+    <p id="erro-assinar" class="erro" role="alert"></p>
+  </section>
+
+  <section id="passo-saida" class="caixa" hidden>
+    <h2>3. Documento assinado</h2>
+    <p class="ok" id="resumo"></p>
+    <textarea id="saida" readonly spellcheck="false"></textarea>
+    <p class="nota">sha256 do arquivo: <span id="saida-sha"></span></p>
+    <a id="baixar" download="d3-chave-lote.json"><button type="button">Baixar o arquivo</button></a>
+    <p class="nota">Entregue este arquivo ao D3. Nada foi enviado à Central.</p>
+  </section>
+</main>
+<script type="module" src="./assinar-chave.mjs"></script>
+</body>
+</html>

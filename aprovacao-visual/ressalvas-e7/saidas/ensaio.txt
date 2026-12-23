@@ -1,0 +1,29 @@
+== base f36753f · ramo 42ea899 · patch de30e0ae16a6770b…
+OK   o ramo só acrescenta aprovacao-visual/ressalvas-e7/ (SOL intocada)
+OK   patch aplica sobre f36753f
+OK   paineis/previa.html = gerar-previa.mjs do index.html corrigido
+fatal: expected 'acknowledgments', received 'packfile'
+warning: push negotiation failed; proceeding anyway with push
+OK   reverter.sh v14 (COMPAT_V14=1) executou
+OK   v14 revertida = 96ee6e3 + 1 arquivo + 2 linhas (+ assinatura do D4)
+OK   reverter.sh v14 (COMPAT_V14=0) executou
+OK   COMPAT_V14=0: árvore = 96ee6e3 (+ assinatura do D4)
+OK   ressalvas-e7: 10 testes
+OK   contraprova: na base sem o patch, 4 de 5 testes de P-04 falham (defeito reproduzido)
+     (esperado) M-08 do D7 acusa a pasta nova aprovacao-visual/ressalvas-e7/: incluir na lista do M-08 ao integrar
+OK   bateria do D7: nenhuma falha nova em relação à base (39 suítes; falhas de ambiente iguais: 2)
+sondas do D5 (v14 = revertida com compatibilidade):
+     ok 1 - P-01 Publicar sem aprovação não chama o Motor; Aprovar não chama o Motor; Publicar depois da aprovação chama 1 vez, com confirmação
+     ok 2 - P-02 a aprovação cai quando a versão muda, quando o conteúdo da prévia muda e com Pedir ajuste
+     ok 3 - P-03 a aprovação é da pessoa: Sair apaga; B no mesmo aparelho não publica com a aprovação de A; A volta e precisa aprovar de novo
+     not ok 4 - P-04 prévia que muda de conteúdo e NÃO carrega de novo (servidor 503 e queda de rede): Publicar fica liberado com o SHA-256 antigo?
+     ok 5 - P-05 papéis: só renato.couto decide na marcação e na comparação; os demais logados marcam e anotam, não decidem. Aprovar/Publicar do Estúdio não olha o papel
+     ok 6 - E-01 (E7-1) áudio com aspas é recusado na entrada; forjado direto no armazenamento, não executa ao recarregar (lista mostra 'áudio inválido')
+     ok 7 - E-02 (E7-2) 8 áudios de 1 MB (WAV inteiro, hash dos bytes) + tela grande: tudo volta depois de recarregar; IndexedDB guarda por pessoa+projeto
+     ok 8 - E-03 isolamento no aparelho: A grava tela e áudios grandes, Sair; B não encontra nada de A (localStorage, IndexedDB, tela, lista)
+     ok 9 - E-04 (E7-7) atalhos de A ficam depois do Sair só para A; B entra com os de fábrica
+     ok 10 - G-01 no Estúdio, tela de toque: 1 dedo desenha (sem S Pen), 2 dedos desfazem, pinça curta NÃO desfaz, 4 dedos nada
+     ok 11 - R-01 reversão para a v14 (96ee6e3) com dados da etapa 7 no aparelho: abre sem erro, volta o botão único da v14; o que sobra de A depois do Sair da v14
+     ok 12 - R-02 volta para a candidata depois da reversão: o que sobrou de A no IndexedDB é apagado na 1ª abertura da marcação
+OK   git apply -R devolve a SOL igual à base
+ENSAIO OK

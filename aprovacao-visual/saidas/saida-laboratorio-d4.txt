@@ -1,0 +1,16 @@
+== SOL origin/main @2e85f20 · D4 @4040970 · patch sha256 ca11ffbd86b6c59d
+troca para o D4 real: <script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-conexao="real" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto">
+== banco do D4 (Postgres 16 descartável, testes/base.sh do D4 @4040970)
+aviso: v16 do D1 ausente (5e13325/e68da73) — rode 'git fetch origin claude/d1-v16-prot'; as rodadas v16 serão puladas
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+== laboratório (SOL v15 + D4 real)
+✔ L01 D4 REAL (4040970) + SOL v15: os 8 passos em DUAS rodadas — pedido por demanda com hash dos bytes, Joana em texto, C-2 assinado pelo D4, guarda do Maestro, entrega na mesma revisão, correção e aceite (7890.657177ms)
+✔ L02 o que fica no aparelho com o D4 real: recarregar a página e voltar às Demandas mantém a demanda, o protocolo e o recibo conferido (3177.369339ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11453.145166

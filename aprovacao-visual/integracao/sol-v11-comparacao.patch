@@ -1,0 +1,10 @@
+--- a/index.html
++++ b/index.html
+@@ -274,6 +274,7 @@
+ <script src="aprovacao-visual/integracao/d6-no-estudio.js" data-d6="aprovacao-visual/prototipo/index.html"></script>   <!-- Demanda 20 (D6): aba "Marcar alterações" no painel de prévia -->
+ <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+ <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
++<script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia (Alt+C) -->
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+ const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio de Desenvolvimento", versao: 11, data: "2026-12-20" };

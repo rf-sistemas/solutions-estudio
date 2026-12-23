@@ -1,0 +1,12 @@
+diff --git a/index.html b/index.html
+index 0cc88bc..1a61808 100644
+--- a/index.html
++++ b/index.html
+@@ -285,6 +285,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="aprovacao-visual/captura/captura-no-estudio.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 etapa 4 (D6): aba "Navegar e capturar" -->
+ <script src="aprovacao-visual/ditado/ditado-privado.js"></script>   <!-- Demanda 20 (D6): ditado com privacidade (apontamento do D4) -->
+ <script src="aprovacao-visual/comparacao/comparacao-no-estudio.js" data-comparacao="aprovacao-visual/comparacao/index.html" data-atalho="Alt+V" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 5 (D6): "Comparar versões" em tela cheia; SOL v14: atalho Alt+V (Alt+C já é "mostrar/ocultar a conversa" desde a v13) -->
++<script src="aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js" data-acompanhamento="aprovacao-visual/acompanhamento/index.html"></script>   <!-- D6 (21/12): "Acompanhamento D1–D8" no menu de gestão; só lê a Central, o registro do PTS, as demandas e os ramos públicos. Volta: tirar a linha -->
+ <script src="paineis/estudio-compartilhar.js" data-sw="sw.js" data-captura="aprovacao-visual/captura/index.html"></script>   <!-- Demanda 20 (D7, SOL v12): print pelo "Compartilhar" do Android -->
+ <script src="aprovacao-visual/demandas/demandas-no-estudio.js" data-demandas="aprovacao-visual/demandas/index.html" data-revisores="renato.couto"></script>   <!-- Demanda 20 etapa 8 (D6): "Demandas visuais" (Alt+J); conexão simulada até o D4 publicar as rotas (data-conexao="real") -->
+ <script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto" data-ligado="1"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); LIGADO para o 1º teste real (Renato, 21/12); data-pessoas (D7) = só renato.couto. Volta: tirar data-ligado -->

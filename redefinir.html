@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="rf-sistema" content="SOL">
+<meta name="rf-sistema-nome" content="Solutions · Estúdio — Redefinir senha">
+<meta name="rf-versao" content="red 2">
+<meta name="rf-data" content="2026-12-17">
+<meta name="rf-cliente" content="RF Sistemas (uso interno)">
+<title>Redefinir senha · Solutions Estúdio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#2f6bff;--marinho:#0a2a6b;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--verde:#14a05a;--verm:#c62828}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh;background:linear-gradient(135deg,#061433,#0a2a6b 60%,#0d4bd1);display:grid;place-items:center;padding:16px;color:var(--texto)}
+.box{background:#fff;border-radius:20px;padding:30px;width:min(440px,94vw);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.box img{width:190px;margin-bottom:10px}
+h1{font-size:18px;color:var(--marinho);margin:4px 0 6px}
+p{font-size:13.5px;color:var(--cinza);line-height:1.45}
+input{width:100%;margin-top:12px;padding:13px;border:2px solid var(--borda);border-radius:12px;font-size:15px}
+button{width:100%;margin-top:16px;padding:13px;font-size:15px;font-weight:700;border:0;border-radius:12px;color:#fff;background:linear-gradient(90deg,#11a85b,#35c97a);cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+a.bt{display:block;margin-top:16px;padding:12px;border-radius:12px;background:#e6ebf5;color:var(--marinho);font-weight:700;text-decoration:none}
+.regras{text-align:left;font-size:12.5px;color:var(--cinza);margin-top:10px;list-style:none}.regras li::before{content:"○ ";}.regras li.feito{color:var(--verde)}.regras li.feito::before{content:"✓ "}
+.forca{height:6px;border-radius:4px;background:#e6ebf5;margin-top:8px;overflow:hidden}.forca i{display:block;height:100%;width:0;transition:width .2s}
+.outras{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:13px;color:var(--cinza);margin-top:12px}.outras input{width:auto;margin:2px 0 0}
+.conta{font-size:13px;color:var(--marinho);margin-top:6px}
+.erro{color:var(--verm);font-size:13px;margin-top:12px;min-height:18px}.ok{color:var(--verde);font-size:14px;margin-top:12px}
+.selo{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.6)}
+</style>
+</head>
+<body>
+<div class="box" id="caixa">
+  <img src="marca/solutions.png" alt="Solutions">
+  <h1>Redefinir senha</h1>
+  <p id="txt">Conferindo o link…</p>
+  <div id="form" style="display:none">
+    <input id="s1" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <input id="s2" type="password" placeholder="Repita a nova senha" autocomplete="new-password">
+    <div class="forca"><i id="barra"></i></div>
+    <ul class="regras" id="regras"></ul>
+    <label class="outras"><input type="checkbox" id="outras" checked> Encerrar a minha conta em todos os outros aparelhos e navegadores (recomendado se a senha pode ter vazado)</label>
+    <button id="salvar" disabled>Salvar nova senha</button>
+  </div>
+  <div class="erro" id="erro"></div>
+  <a class="bt" id="voltar" href="index.html" style="display:none">Ir para o login</a>
+</div>
+<div class="selo" id="selo"></div>
+<script src="conta.js"></script>
+<script>
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Redefinir senha", versao: "red 2", data: "2026-12-17" };
+console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
+document.getElementById("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.versao} · ${SISTEMA.data}`;
+const $ = (id) => document.getElementById(id);
+const C = window.SolConta;
+const ret = C.lerRetorno();   // já apaga o código da barra de endereço
+const MSG = { fluxo_implicito: "Este link está num formato antigo que não usamos. Peça um link novo em “Esqueci minha senha”.",
+  codigo_invalido: "Link inválido. Peça um link novo em “Esqueci minha senha”." };
+function falhar(t) { $("txt").textContent = ""; $("form").style.display = "none"; $("erro").textContent = t; $("voltar").style.display = "block"; }
+if (ret.erro) falhar(MSG[ret.erro] || C.erroAuth(400, { error_code: ret.erro }));
+else if (!ret.code) falhar("Abra esta página pelo link que chegou no seu e-mail.");
+else (async () => {
+  // S-1: o link é trocado AO ABRIR (uso único). A conta aparece e TODAS as regras são conferidas antes de salvar.
+  const a = await C.abrirLink(ret.code);
+  if (!a.ok) { falhar(a.erro); return; }
+  $("txt").innerHTML = `Crie a nova senha da conta <b>${String(a.usuario).replace(/[<>&"]/g, "")}</b>.<br>Este link já foi usado ao abrir: se fechar a página sem salvar, peça outro.`;
+  $("form").style.display = "block";
+  addEventListener("pagehide", () => { C.descartar(); });
+  const L = [["pelo menos 12 caracteres", (s) => s.length >= 12], ["no máximo 72 bytes (acento conta 2)", (s) => C.bytes(s) <= 72],
+    ["letras e números", (s) => /[A-Za-zÀ-ÿ]/.test(s) && /\d/.test(s)], ["sem o seu usuário", (s) => !C.regras(s, { usuario: a.usuario }).includes("não pode conter o seu usuário")],
+    ["não é uma senha comum nem um caractere repetido", (s) => !C.regras(s, { usuario: a.usuario }).some((f) => /comum|repetido/.test(f))],
+    ["as duas iguais", (s) => s && s === $("s2").value]];
+  const atualizar = () => { const s = $("s1").value, f = C.forca(s);
+    $("regras").innerHTML = L.map(([t, ok]) => `<li class="${ok(s) ? "feito" : ""}">${t}</li>`).join("");
+    $("barra").style.width = s ? f.nivel * 33.4 + "%" : "0"; $("barra").style.background = ["", "#c62828", "#e8a317", "#14a05a"][f.nivel];
+    $("salvar").disabled = !L.every(([, ok]) => ok(s)); };
+  $("s1").oninput = $("s2").oninput = atualizar; atualizar(); $("s1").focus();
+  $("salvar").onclick = async () => {
+    $("erro").textContent = ""; $("salvar").disabled = true; $("salvar").textContent = "Salvando…";
+    const r = await C.salvarNova($("s1").value, { encerrarOutras: $("outras").checked });
+    if (!r.ok) {
+      if (r.fim) { $("s1").value = $("s2").value = ""; falhar(r.erro); return; }
+      $("erro").textContent = r.erro; $("salvar").textContent = "Salvar nova senha"; atualizar(); return;   // dá para corrigir: o link continua aberto
+    }
+    $("s1").value = $("s2").value = "";
+    $("form").style.display = "none";
+    $("txt").innerHTML = `<span class="ok">Senha alterada.</span><br>Entre com o usuário <b>${String(r.usuario).replace(/[<>&"]/g, "")}</b> e a senha nova.`
+      + (r.outrasEncerradas === true ? "<br>Os outros aparelhos e navegadores foram desconectados." : r.outrasEncerradas === false ? "<br>Não consegui desconectar os outros aparelhos: faça isso em Perfil → Alterar minha senha." : "");
+    $("voltar").style.display = "block";
+  };
+})();
+</script>
+</body>
+</html>

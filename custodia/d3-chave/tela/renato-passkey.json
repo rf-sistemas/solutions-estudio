@@ -1,0 +1,17 @@
+{
+ "v": 1,
+ "humano": "renato.couto",
+ "credencial": "7snGCe6P8cPbYnuiviSw2A",
+ "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVbk_OpACdhJXIQzouVWaxj91n6sv6xVNcGsRsH-LtnC-RfrtFrwU-2X6xumz-li_F6RRRCVIsJRWxCsIs1kkVQ",
+ "alg": -7,
+ "rp": "rf-sistemas.github.io",
+ "origem": "https://rf-sistemas.github.io",
+ "posse": {
+  "credencial": "7snGCe6P8cPbYnuiviSw2A",
+  "autenticador": "rf4C9pTmUjDJbAWKpD1ZFuClo3kTSagToTOkeGbAiqIdAAAAAA",
+  "cliente": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiMXVRRjBVcmJKMHNjQ2lRNEJxQ2Uxc3ByQWFTMzFGQ19iMnduWjd4OUVHTSIsIm9yaWdpbiI6Imh0dHBzOi8vcmYtc2lzdGVtYXMuZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvdGhlcl9rZXlzX2Nhbl9iZV9hZGRlZF9oZXJlIjoiZG8gbm90IGNvbXBhcmUgY2xpZW50RGF0YUpTT04gYWdhaW5zdCBhIHRlbXBsYXRlLiBTZWUgaHR0cHM6Ly9nb28uZ2wveWFiUGV4In0",
+  "assinatura": "MEYCIQDSeGx3cpBgD1-XnRYO1UNpVVKQadG26XNp1-Y7mv1ulAIhAMQ-9XsmVnE1-3towJN4A3VHqWdhK6FaXCfVxD4ZIR5e"
+ },
+ "anterior": null,
+ "desde": "2026-12-13T21:40:36Z"
+}

@@ -1,0 +1,19 @@
+/* Sistema Exemplo: sistema FICTÍCIO só para o protótipo de captura (não é o Sistema MR nem de cliente). */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:#f3f6f4;color:#14261c}
+header{background:linear-gradient(90deg,#0f5132,#19b97a);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 18px}
+header b{font-size:18px;letter-spacing:1px}header small{opacity:.8;font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:9px;font-weight:600;font-size:14px}
+nav a.on,nav a:hover{background:rgba(255,255,255,.18)}
+main{padding:18px;max-width:980px;margin:0 auto}
+h1{font-size:22px;margin-bottom:4px}.sub{color:#4f6b5b;font-size:14px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #d6e5dc;border-radius:14px;padding:14px}
+.card b{display:block;font-size:26px;color:#0f5132}.card span{font-size:13px;color:#4f6b5b}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #d6e5dc}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e6efe9;font-size:14px}th{background:#e9f5ee;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#4f6b5b}
+.bt{display:inline-block;background:#19b97a;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{width:100%;padding:9px 10px;border:1px solid #c9dcd0;border-radius:9px;font:inherit;background:#fff}
+.alto{height:900px;background:repeating-linear-gradient(#fff 0 44px,#f6faf7 44px 88px);border:1px solid #d6e5dc;border-radius:14px;padding:12px;margin-top:14px;color:#4f6b5b}
+.rodape{font-size:12px;color:#6b8577;margin-top:18px}

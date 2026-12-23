@@ -1,0 +1,50 @@
+{
+  "cenarios": [
+    {
+      "nome": "C-01",
+      "protocolo": "DEM-20261222-HAX007GM",
+      "medidas_ms": [
+        2473.20000000007,
+        3460.5
+      ]
+    },
+    {
+      "nome": "C-02",
+      "protocolo": "DEM-20261222-3DFD4WXA",
+      "ordem": [
+        7,
+        8
+      ]
+    },
+    {
+      "nome": "C-07",
+      "antes": "automatico",
+      "depois": "manual"
+    },
+    {
+      "nome": "C-09",
+      "modelo_simulado_ms": 1200,
+      "toque_ate_resposta_inteira_ms": [
+        2780,
+        3324,
+        3626
+      ],
+      "medicao_d7_ms": [
+        2238,
+        3282,
+        3582
+      ],
+      "funcao_ms_ultimas": [
+        1749,
+        1761,
+        1504
+      ]
+    },
+    {
+      "nome": "C-10",
+      "execucoes": 22,
+      "feitas": 22,
+      "falhas": []
+    }
+  ]
+}

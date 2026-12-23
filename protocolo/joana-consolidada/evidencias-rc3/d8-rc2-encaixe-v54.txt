@@ -1,0 +1,7 @@
+✔ R2-00 o arquivo servido é o encaixe da RC2 (tem novaConversa) (1788.567901ms)
+✔ R2-01 C-11: sem o '+ Nova', o mesmo texto com o mesmo anexo é toque repetido (1 só); com o '+ Nova', vai de novo, com o anexo (4740.344434ms)
+✔ R2-02 o '+ Nova' de OUTRO projeto não libera a repetição deste (continua 1 só) (4207.181581ms)
+✔ R2-03 o '+ Nova' não mexe nos envios guardados (C-7): o que caiu sem rede continua guardado e chega uma vez quando a rede volta (5832.598763ms)
+✔ R2-04 nada além de lembretes no aparelho: joana_nova guarda só a hora; nenhum byte de imagem nem token (1582.719337ms)
+ℹ pass 5
+ℹ fail 0

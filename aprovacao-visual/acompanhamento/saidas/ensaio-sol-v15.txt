@@ -1,0 +1,21 @@
+== SOL v15 · base bcf76d9 · entrega 4712dbc
+OK   entrega só acrescenta aprovacao-visual/acompanhamento/ (nenhum arquivo do D7 ou de outro desenvolvedor)
+OK   sol-v15-acompanhamento.patch aplica no bcf76d9
+OK   index.html: +1/-0 (só a linha da ponte)
+OK   a linha aparece uma vez
+--   sol-v15-demandas.patch não aplica sozinho em bcf76d9 (fora deste ensaio)
+OK   aplica também depois de sol-v15-ressalvas-e7.patch
+OK   núcleo: # pass 32
+OK   navegador (Galaxy Tab, Dell, SOL v15): # pass 13
+OK   D7 testes/paineis/paineis.test.mjs com o patch: # pass 14
+FALHA D7 testes/modos/modos.test.mjs
+not ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+OK   D7 paineis com a correção proposta: # pass 14
+FALHA correção proposta quebra modos
+not ok 8 - M-08 barra do D6 não cobre o sistema e "Capturar" e "Importar print" sempre com nome (sem mudar arquivos do D6)
+OK   reversão (git apply -R) devolve o index.html do bcf76d9
+== 10 OK, 2 falha(s)
+ENSAIO FALHOU
+
+# Nota (21/12): a FALHA de M-08 é do ambiente, não desta entrega — o teste do D7 compara com origin/main, que agora é a v16.
+# Conferido: o próprio bcf76d9, sem nada do D6, também falha em M-08 hoje (9 pass, 1 fail). A SOL vigente é a v16 (ensaio-sol-v16.txt: 12/12).

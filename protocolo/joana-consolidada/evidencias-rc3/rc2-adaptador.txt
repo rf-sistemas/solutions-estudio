@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: R-01 (A-1) 1ª mensagem gravada com a resposta perdida, outra mensagem antes do reenvio: a 1ª fica gravada UMA vez
+ok 1 - R-01 (A-1) 1ª mensagem gravada com a resposta perdida, outra mensagem antes do reenvio: a 1ª fica gravada UMA vez
+  ---
+  duration_ms: 34.64244
+  type: 'test'
+  ...
+# Subtest: R-02 (A-2) primeiras mensagens simultâneas: um protocolo só, cada mensagem uma vez
+ok 2 - R-02 (A-2) primeiras mensagens simultâneas: um protocolo só, cada mensagem uma vez
+  ---
+  duration_ms: 19.244015
+  type: 'test'
+  ...
+# Subtest: R-03 (item 5) '+ Nova' depois da 1ª perdida: o reenvio pela chave original é reconhecido (mesmo protocolo) e NÃO reabre a conversa encerrada
+ok 3 - R-03 (item 5) '+ Nova' depois da 1ª perdida: o reenvio pela chave original é reconhecido (mesmo protocolo) e NÃO reabre a conversa encerrada
+  ---
+  duration_ms: 32.001068
+  type: 'test'
+  ...
+# Subtest: R-04 sem '+ Nova': a 1ª perdida e reenviada sozinha vira a conversa aberta (a 2ª entra nela)
+ok 4 - R-04 sem '+ Nova': a 1ª perdida e reenviada sozinha vira a conversa aberta (a 2ª entra nela)
+  ---
+  duration_ms: 17.332255
+  type: 'test'
+  ...
+# Subtest: R-05 o mesmo toque (mesma chave) depois de aceito não chama o servidor de novo
+ok 5 - R-05 o mesmo toque (mesma chave) depois de aceito não chama o servidor de novo
+  ---
+  duration_ms: 9.423846
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.532244

@@ -1,0 +1,247 @@
+# D4 · v5.3 · mutações completas (207), em 4 partes paralelas (PORTA_MUTACOES=55631..55634, D4_MUTA por parte), 2026-12-21T17:35:55Z
+## parte 1
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S01 morta
+S05 morta
+S12 morta
+S17 morta
+S40 morta
+S14 morta
+S41 morta
+S38 morta
+S09 morta
+S26 morta
+S35 morta
+S45 morta
+S49 morta
+S53 morta
+S57 morta
+S61 morta
+S65 morta
+S69 morta
+J04 morta
+J07 morta
+J17 morta
+J26 morta
+J30 morta
+J34 morta
+J38 morta
+J42 morta
+J13 morta
+J19 morta
+J23 morta
+C02 controle VIVO (harness são)
+S74 morta
+S78 morta
+S82 morta
+S92 morta
+S89 morta
+J46 morta
+J50 morta
+J54 morta
+C03 controle VIVO (harness são)
+S95 morta
+S99 morta
+S103 morta
+S107 morta
+C04 controle VIVO (harness são)
+S108 morta
+S113 morta
+S117 morta
+S119 morta
+J61 morta
+C05 controle VIVO (harness são)
+S123 morta
+S127 morta
+S131 morta
+S135 morta
+S139: SQL mutado não carregou
+S139 morta
+S143 morta
+== mutações: 52 mortas, 0 vivas
+## parte 2
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S02 morta
+S06 morta
+S13: SQL mutado não carregou
+S13 morta
+S18 morta
+S21 morta
+S31 morta
+S42 morta
+S39 morta
+S10 morta
+S27 morta
+S36 morta
+S46 morta
+S50 morta
+S54 morta
+S58 morta
+S62 morta
+S66 morta
+J01 morta
+J05 morta
+J14 morta
+J08 morta
+J27 morta
+J31 morta
+J35 morta
+J39 morta
+J43 morta
+J11 morta
+J20 morta
+C02 controle VIVO (harness são)
+S70 morta
+S75 morta
+S79 morta
+S83 morta
+S86 morta
+S90 morta
+J47 morta
+J51 morta
+J55 morta
+C03 controle VIVO (harness são)
+S96 morta
+S100 morta
+S104 morta
+J56 morta
+C04 controle VIVO (harness são)
+S109 morta
+S114 morta
+S118 morta
+S120 morta
+J62 morta
+C05 controle VIVO (harness são)
+S124 morta
+S128 morta
+S132 morta
+S136 morta
+S140 morta
+J65 morta
+== mutações: 52 mortas, 0 vivas
+## parte 3
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S03 morta
+S07 morta
+S15 morta
+S19 morta
+S22 morta
+S32 morta
+S34 morta
+S30 morta
+S24 morta
+S28 morta
+S43 morta
+S47 morta
+S51 morta
+S55 morta
+S59 morta
+S63 morta
+S67 morta
+J02 morta
+J24 morta
+J15 morta
+J09 morta
+J28 morta
+J32 morta
+J36 morta
+J40 morta
+J44 morta
+J12 morta
+J21 morta
+C02 controle VIVO (harness são)
+S71 morta
+S76 morta
+S80 morta
+S84 morta
+S87 morta
+S91 morta
+J48 morta
+J52 morta
+C03 controle VIVO (harness são)
+S93 morta
+S97 morta
+S101 morta
+S105 morta
+J57 morta
+C04 controle VIVO (harness são)
+S110 morta
+S115 morta
+S121 morta
+J59 morta
+J63 morta
+C05 controle VIVO (harness são)
+S125 morta
+S129 morta
+S133 morta
+S137 morta
+S141 morta
+J66 morta
+== mutações: 52 mortas, 0 vivas
+## parte 4
+== base: ORDEM.txt completo + fixtures do D1 + JANELA/2 + dados fictícios; d4 = base + d4_joana_estudio.sql; d4v16 = base + v16 () + proposta; d4v16sem = idem sem o gatilho opcional d4_ordem_unica
+C00 controle VIVO (harness são)
+C01 controle VIVO (harness são)
+S04 morta
+S11 morta
+S16 morta
+S20 morta
+S23 morta
+S33 morta
+S37 morta
+S08 morta
+S25 morta
+S29 morta
+S44 morta
+S48 morta
+S52 morta
+S56 morta
+S60 morta
+S64 morta
+S68 morta
+J03 morta
+J06 morta
+J16 morta
+J25 morta
+J29 morta
+J33 morta
+J37 morta
+J41 morta
+J10 morta
+J18 morta
+J22 morta
+C02 controle VIVO (harness são)
+S72 morta
+S77 morta
+S81 morta
+S85 morta
+S88 morta
+J45 morta
+J49 morta
+J53 morta
+C03 controle VIVO (harness são)
+S94 morta
+S98 morta
+S102 morta
+S106 morta
+J58 morta
+C04 controle VIVO (harness são)
+S112 morta
+S116 morta
+S122 morta
+J60 morta
+J64 morta
+C05 controle VIVO (harness são)
+S126 morta
+S130 morta
+S134 morta
+S138 morta
+S142 morta
+== mutações: 51 mortas, 0 vivas
+== TOTAL: 207 mortas, 0 vivas (S111 e S144 documentadas como equivalentes, fora da contagem)

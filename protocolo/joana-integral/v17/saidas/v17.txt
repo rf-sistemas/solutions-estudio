@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: V-01 a Joana do Estúdio sabe que é a mesma do ChatGPT e não finge lembrar o que não está na memória
+ok 1 - V-01 a Joana do Estúdio sabe que é a mesma do ChatGPT e não finge lembrar o que não está na memória
+  ---
+  duration_ms: 0.772623
+  type: 'test'
+  ...
+# Subtest: V-02 painel ampliado: projetos, documentos (com aviso de data), linha do tempo e memória pendente entram no pedido
+ok 2 - V-02 painel ampliado: projetos, documentos (com aviso de data), linha do tempo e memória pendente entram no pedido
+  ---
+  duration_ms: 0.963495
+  type: 'test'
+  ...
+# Subtest: V-03 camada profunda DESLIGADA (padrão): tudo continua no modelo rápido, como na v1.6
+ok 3 - V-03 camada profunda DESLIGADA (padrão): tudo continua no modelo rápido, como na v1.6
+  ---
+  duration_ms: 0.169394
+  type: 'test'
+  ...
+# Subtest: V-04 camada profunda LIGADA: coordenação/estratégia ou pedido longo vai ao modelo maior; conversa simples fica no rápido
+ok 4 - V-04 camada profunda LIGADA: coordenação/estratégia ou pedido longo vai ao modelo maior; conversa simples fica no rápido
+  ---
+  duration_ms: 0.523403
+  type: 'test'
+  ...
+# Subtest: V-05 compatível: sem painel o pedido é o da v1.6 (mesmo modelo, mesma entrada)
+ok 5 - V-05 compatível: sem painel o pedido é o da v1.6 (mesmo modelo, mesma entrada)
+  ---
+  duration_ms: 0.796505
+  type: 'test'
+  ...
+# Subtest: V-06 o custo é registrado com o modelo que REALMENTE respondeu (o teto diário continua valendo na camada profunda)
+ok 6 - V-06 o custo é registrado com o modelo que REALMENTE respondeu (o teto diário continua valendo na camada profunda)
+  ---
+  duration_ms: 0.686109
+  type: 'test'
+  ...
+# Subtest: V-07 tamanho: com o painel ampliado o pedido continua pequeno (menos de 7 mil caracteres)
+ok 7 - V-07 tamanho: com o painel ampliado o pedido continua pequeno (menos de 7 mil caracteres)
+  ---
+  duration_ms: 0.233867
+  type: 'test'
+  ...
+# Subtest: M-01 o servidor MCP ganha 5 ferramentas: ler, propor, transferir, pendentes e o mesmo painel; escrita só em propor e transferir
+ok 8 - M-01 o servidor MCP ganha 5 ferramentas: ler, propor, transferir, pendentes e o mesmo painel; escrita só em propor e transferir
+  ---
+  duration_ms: 2.262814
+  type: 'test'
+  ...
+# Subtest: M-02 cada ferramenta chama a porta certa e uma recusa do banco vira erro (nunca um sucesso falso)
+ok 9 - M-02 cada ferramenta chama a porta certa e uma recusa do banco vira erro (nunca um sucesso falso)
+  ---
+  duration_ms: 0.995404
+  type: 'test'
+  ...
+# Subtest: M-03 a v22 é a v17 no ar + só a continuidade: o login MCP (uid) vai junto e os módulos da v17 ficam fixados no commit 916b55f
+ok 10 - M-03 a v22 é a v17 no ar + só a continuidade: o login MCP (uid) vai junto e os módulos da v17 ficam fixados no commit 916b55f
+  ---
+  duration_ms: 0.557123
+  type: 'test'
+  ...
+# Subtest: T-01 a tela entra no menu logo depois de Aprovações e só fala com a porta do Renato, com o login dele
+ok 11 - T-01 a tela entra no menu logo depois de Aprovações e só fala com a porta do Renato, com o login dele
+  ---
+  duration_ms: 1.412871
+  type: 'test'
+  ...
+# Subtest: T-02 recusa do banco (outro login) aparece como erro, nunca como sucesso
+ok 12 - T-02 recusa do banco (outro login) aparece como erro, nunca como sucesso
+  ---
+  duration_ms: 0.652705
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.082588

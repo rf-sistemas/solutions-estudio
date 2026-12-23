@@ -1,0 +1,3 @@
+✔ E-04 ATUALIZAÇÃO da página durante o envio: a imagem estava subindo; depois de atualizar, nada vai sem ela; aviso pede o arquivo; outro arquivo com o mesmo texto substitui (não ficam dois) (6062.327384ms)
+ℹ pass 1
+ℹ fail 0

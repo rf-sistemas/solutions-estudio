@@ -1,0 +1,5 @@
+✖ E-04 ATUALIZAÇÃO da página durante o envio: a imagem estava subindo; depois de atualizar, nada vai sem ela; aviso pede o arquivo; outro arquivo com o mesmo texto substitui (não ficam dois) (6170.381607ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ E-04 ATUALIZAÇÃO da página durante o envio: a imagem estava subindo; depois de atualizar, nada vai sem ela; aviso pede o arquivo; outro arquivo com o mesmo texto substitui (não ficam dois) (6170.381607ms)

@@ -1,0 +1,15 @@
+ok 1 - F-01 queda durante o ENVIO DO ANEXO: nada chega; a rede volta e a mensagem vai sozinha, uma vez, com o anexo certo
+ok 2 - F-02 o servidor gravou e a resposta se perdeu (mensagem com anexo): o reenvio automático não duplica e devolve o mesmo protocolo
+ok 3 - F-03 recarregar a página: o texto pendente vai sozinho; o que tinha anexo NÃO vai, pede o arquivo pelo nome e, anexado de novo, chega uma vez completo
+ok 4 - F-04 recarregar NO MEIO do envio, com o servidor gravando depois: nada duplica e a fila esvazia
+ok 5 - F-05 navegador sem rede de verdade (offline): três pendentes, a do meio com anexo, chegam na ordem e uma vez cada, mesmo com vários avisos e toques
+ok 6 - F-06 troca de pessoa no mesmo aparelho: o Bruno não vê nem envia o que é da Ana; a Ana volta e o texto dela sai como dela
+ok 7 - F-07 troca de projeto com pendência nos dois: cada mensagem chega no projeto em que foi escrita
+ok 8 - F-08 duas abas do mesmo aparelho reenviam a mesma pendência ao mesmo tempo: um registro
+ok 9 - F-09 mensagens e anexos SIMULTÂNEOS numa conversa aberta: cinco envios juntos, cada um com a sua imagem, todos no mesmo protocolo
+ok 1 - F-10 sessão vencida no reenvio: nada é gravado e a recusa é avisada no evento da fila, com o texto (quem usa a fila não pode perder a mensagem)
+ok 2 - F-11 edição em versões pela fila: a v1 pendente é descartada, só a v2 chega; depois de confirmada, a v3 entra na mesma conversa
+not ok 3 - F-12 PRIMEIRA mensagem do projeto gravada com a resposta perdida, e a pessoa escreve outra antes do reenvio: a primeira não pode ser gravada duas vezes
+not ok 4 - F-13 PRIMEIRAS mensagens do projeto enviadas juntas: todas chegam uma vez e na MESMA conversa
+# ACHADO F-14 {"campos":["id","de","texto","em","protocolo","tipo","natureza","definitiva"],"traz_responde_a":false}
+ok 5 - F-14 medida: o que o cliente do alvo entrega à tela sobre a qual mensagem a Joana respondeu; e a cadeia do banco no fim

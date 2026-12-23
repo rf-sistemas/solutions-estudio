@@ -1,0 +1,36 @@
+--- a/supabase/pts_hml_v17_avisos.sql (D1 5301294)
++++ b/supabase/pts_hml_v17_avisos.sql (proposta D6)
+@@ -1,3 +1,4 @@
++-- [PROPOSTA D6 sobre o B9 do D1: + 4 tipos dev_* e o campo 'acompanhamento'; resto idêntico]
+ -- mcp-estudio v17 (candidata) · B9 — leitura dos AVISOS pela Joana (D1, 20/12/2026). PREPARADO, NÃO APLICADO.
+ -- Só LEITURA. Uma função nova, public.pts_central_avisos(p), só para service_role (o MCP da Joana já usa service_role).
+ -- Fonte: pts_hml.alertas (vigia universal da Central: pendente_sem_canal, sem_recebida, recado_parado, ordem_impedida, politica_alterada…;
+@@ -35,6 +36,10 @@
+           when 'ordem_impedida'     then 'ordem impedida: ver a ordem na central_atividade'
+           when 'politica_alterada'  then 'política de acionamento de um agente mudou'
+           when 'disparador'         then 'o disparador precisa de decisão humana'
++          when 'dev_iniciou'        then 'um desenvolvedor começou uma atividade'
++          when 'dev_concluiu'       then 'um desenvolvedor concluiu uma atividade'
++          when 'dev_impedido'       then 'um desenvolvedor ficou impedido'
++          when 'dev_disponivel'     then 'um desenvolvedor está disponível (vale por 10 min)'
+           else 'alerta da Central' end,
+         'disparador', case when a.tipo = 'disparador' then (
+           select jsonb_strip_nulls(jsonb_build_object(
+@@ -42,6 +47,17 @@
+             'acao',       case when d->>'acao' in ('pedir_decisao','levar_ao_renato','resolver_impedimento') then d->>'acao' end,
+             'etapa',      case when d->>'etapa' ~ '^[a-z0-9-]{1,40}$' then d->>'etapa' end,
+             'referencia', case when d->>'referencia' ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then d->>'referencia' end))
++          from (select pts_hml._json_seguro(a.detalhe) d) j) end,
++        -- D6 (acompanhamento D1–D8): só campos validados por formato; o texto livre continua fora
++        'acompanhamento', case when a.tipo in ('dev_iniciou','dev_concluiu','dev_impedido','dev_disponivel') then (
++          select jsonb_strip_nulls(jsonb_build_object(
++            'dev',      case when d->>'dev' ~ '^D[1-8]$' then d->>'dev' end,
++            'evento',   case when d->>'tipo' in ('inicio','conclusao','impedimento','disponivel') then d->>'tipo' end,
++            'ordem',    case when d->>'ordem' ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then d->>'ordem' end,
++            'demanda',  case when d->>'demanda' ~ '^[A-Za-z0-9._:/-]{1,40}$' then d->>'demanda' end,
++            'commit',   case when d->'entrega'->>'commit' ~ '^[0-9a-f]{7,40}$' then d->'entrega'->>'commit' end,
++            'valido_ate', case when d->>'validoAte' ~ '^\d{4}-\d{2}-\d{2}T' then d->>'validoAte' end,
++            'gera_ordem', false))
+           from (select pts_hml._json_seguro(a.detalhe) d) j) end) x
+       from pts_hml.alertas a where a.em >= v_desde and (v_tipo is null or a.tipo = v_tipo) order by a.id desc limit v_lim) y), '[]'::jsonb));
+ end $$;

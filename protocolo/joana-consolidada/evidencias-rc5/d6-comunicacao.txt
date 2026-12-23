@@ -1,0 +1,3 @@
+rodada 1: == 57 passaram, 0 falharam
+rodada 2: == 57 passaram, 0 falharam
+rodada 3: == 57 passaram, 0 falharam

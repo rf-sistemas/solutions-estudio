@@ -1,0 +1,906 @@
+-- D4 · Demanda nº 20 · v5.1/v5.2/v5.3/v5.4/v5.5 — VOLTA da v5 para a v4 JÁ IMPLANTADA (9835cf8), SEM PERDER DADO. Rodar numa transação só:
+--   psql -1 -v ON_ERROR_STOP=1 -f joana-estudio-d4/sql/d4_joana_estudio_volta_v5_para_v4.sql
+-- 1. reaplica, BYTE A BYTE, o SQL da v4 (9835cf8:joana-estudio-d4/sql/d4_joana_estudio.sql, sha256 604090d1abbbaa7e52677b8ee44b8869d48bb6b5d2992bc870a7b360a1a95be0), entre as marcas abaixo:
+--    as funções voltam a ser as da v4 (contrato estudio_joana/4, o mesmo que a guarda do Motor implantada confere);
+-- 2. apaga só as funções que a v5 criou (guarda do Maestro, revisor visual, cadeia C-2, conferências da Joana do CV-2, recebimento/1 da v5.2,
+--    confirmação técnica e monitor do D5 da v5.3, proteção da fila de sessões da v5.4, projeção sem registro, Joana integral e consulta por mensagem da v5.5);
+-- 3. NÃO apaga tabela nem coluna: pedidos.demanda_visual/revisao_visual, encaminhamentos.aprovacao, revisores_visuais,
+--    aprovacoes_visuais, recebimento, reservas_encaminhamento sessoes_saida (v5.4), anexos_mensagens (v5.5) e as colunas recebimento.confirmado_em/confirmacao/confirmacao_origem/recuperacoes/recuperado_em ficam (o papel sem login estudio_monitor_leitura também)
+--    (histórico só de inserção, sem acesso de ninguém além do dono), e a v5 pode ser reaplicada depois.
+-- Para a volta COMPLETA do canal (apaga tudo), continua valendo d4_joana_estudio_volta.sql.
+-- ===== INÍCIO DA V4 (9835cf8) =====
+-- D4 · Demanda nº 20 · Integração Joana × Estúdio × Maestro — PROPOSTA v4 (segurança final do canal), NÃO APLICADA. Contrato: estudio_joana/4.
+-- v4 resolve o parecer D3 966e5eb (N-1, N-2, V-1, B-1) e, no lado do D4, o D5 1dacd07 (G-3, G-5, G-10). Motor Claude e chaves PRESERVADOS.
+--   N-1  continuação do Motor só para o pedido do Motor ligado a um uso consumido (vinculos_motor) e com limite (continuacoes_motor, 12 por uso);
+--        a guarda confere de novo a passkey e a validade ASSINADA antes de continuar.
+--   N-2  autorizacoes_motor: nada pode ser alterado depois de gravado (só usos +1 e revogar); usos_motor, vinculos e continuações só de inserção;
+--        na gravação, usos_max e expira_em têm de bater com o corpo assinado. A guarda lê usos/horas/em do CORPO ASSINADO e conta os usos
+--        pelos registros só de inserção (o maior entre usos_motor e eventos motor_uso): UPDATE não amplia nada.
+--   V-1  PARECER só vira aprovado/correção se vier de ordem revisar/auditar endereçada ao REVISOR (desenvolvedor-3 ou o revisor da tarefa,
+--        nunca o executor), citar a PRÓPRIA ordem e o commit da ÚLTIMA entrega registrada; senão fica 'revisao' com motivo só para a Joana.
+--   B-1  cadastro (autorizar_acesso) e ciência (registrar_ciencia) exigem corpo ESTUDIO-CADASTRO/1 assinado pela passkey; a rota confere a
+--        assinatura com a chave fixada a cada pedido (op cadastro_para_conferir). Revogar continua sem passkey (só reduz acesso).
+-- v3 resolve o parecer D3 0281c11 (solutions-tests claude/project-thread-wintq1) sobre 49e7e84. Contrato: estudio_joana/3 (op 'versao').
+--   I-3/M-3 acesso só com AUTORIZAÇÃO INDIVIDUAL por pessoa e projeto (estudio_joana.acessos, op autorizar_acesso/revogar_acesso, só o Renato).
+--        Sem cadastro = 403 (antes: sem projeto_membros, qualquer login entrava). Com public.projeto_membros, vale também o papel de lá.
+--   M-1  situação íntegra (VINCULO/1.1, R-V1): 'entrega' só da ordem EXECUTAR com a linha "ENTREGA: repo= ramo= commit=<40>";
+--        ordem REVISAR/AUDITAR vira 'revisao' (em_revisao); "PARECER: CORRIGIR …" = correcao_solicitada; "PARECER: APROVADO …" = aprovado.
+--        Ordens informar/parar/credencial/controle não entram na conversa.
+--   M-2  o solicitante vê texto PADRONIZADO nos fatos do Maestro e da revisão (lista fechada); o texto integral fica só para a Joana.
+--   M-4  autorizar_motor não confia mais em "passkey_conferida": exige a ASSINATURA WebAuthn (credencial, autenticador, cliente, assinatura),
+--        confere aqui que o desafio é o SHA-256 do corpo e guarda a assinatura; a guarda do Motor confere a assinatura com a chave
+--        PÚBLICA FIXADA do Renato antes de consumir (pode_motor com texto devolve as autorizações + assinaturas; consumir_motor por id).
+--   B-1  anexos guardados por DONO: estudio-joana/<projeto>/<solicitante>/<sha256>; citar o hash de outra pessoa não alcança o arquivo dela.
+--   B-3  conteúdo de anexo (imagem, áudio) só vai à Joana (provedor externo) com CIÊNCIA registrada do Renato por projeto (412 sem ela).
+-- v2 resolve o parecer independente do D5 (solutions-tests @a6a8300, achados A-1..A-16). Resumo do que mudou desde c047563:
+--   A-1  tarefa PTS só se liga ao pedido se for do MESMO projeto e citar o PROTOCOLO (ou vier de 'vincular' pela Joana); recusa vira aviso
+--   A-2/A-3 Motor pago: autorização INDIVIDUAL (protocolo + projeto + SHA-256 do texto exato), LIMITADA (1 a 3 usos, até 24 h, revogável)
+--        e RASTREÁVEL (cada uso consumido vira evento na cadeia; uso repetido pelo mesmo `uso` não consome de novo). Sem protocolo: nunca.
+--   A-4  pedido_id que caiu na "provável duplicata" vira APELIDO do protocolo: reenvio tardio devolve o mesmo protocolo
+--   A-5/A-6 membros por projeto conferidos em TODA operação do solicitante; tabela fora do contrato (projeto, pessoa, papel) = 503 controlado
+--   A-7  cada evento guarda a hora de ORIGEM; linha do tempo e situação por hora de origem e por precedência (o fluxo vence a conversa)
+--   A-9  duplicata por texto normalizado (espaços); mensagem repetida de propósito passa com `repetir`
+--   A-10 `desde` inválido = 422; A-16 caixa da Joana sincroniza só pedidos com novidade; recusas do Motor limitadas a 1 por minuto
+--   item 7: anexos, imagens marcadas (D6) e áudio (com transcrição do próprio navegador) registrados por SHA-256; o conteúdo fica no
+--        Storage privado do Estúdio (rota), nunca passa pelo Motor
+-- Só objetos NOVOS no schema estudio_joana + public.estudio_joana(op, p) (só service_role). Fora do schema, ESCREVE apenas linhas em
+-- public.demandas e public.demanda_eventos (as que a Joana já lê). Só LÊ projetos, auth.users, pts_hml.tarefas/ordens/ordem_atividade/eventos.
+-- Não emite ordem, não aciona agente, não chama o Motor, não publica, não usa segredo. Volta: d4_joana_estudio_volta.sql.
+
+create schema if not exists estudio_joana;
+revoke all on schema estudio_joana from public, anon, authenticated;
+
+create table if not exists estudio_joana.pedidos (
+  protocolo text primary key check (protocolo ~ '^DEM-[0-9]{8}-[0-9A-Z]{8}$'),
+  pedido_id text not null unique check (pedido_id ~ '^ped-[0-9a-f]{24}$'),
+  demanda bigint not null unique references public.demandas(id),
+  projeto text not null,
+  solicitante uuid not null,
+  solicitante_nome text not null check (length(solicitante_nome) between 1 and 120),
+  texto_sha256 text not null check (texto_sha256 ~ '^[0-9a-f]{64}$'),      -- do texto NORMALIZADO (espaços)
+  trabalho text unique check (trabalho ~ '^[A-Z]{3}-[0-9]{8}-[0-9]{4,6}$'),  -- A-14: id do trabalho no núcleo do D8 (ex.: AGD-20261221-0001)
+  canal text not null default 'joana' check (canal = 'joana'),
+  criado_em timestamptz not null default now());
+create index if not exists pedidos_dup on estudio_joana.pedidos (solicitante, projeto, texto_sha256, criado_em desc);
+
+-- A-4: outro pedido_id que caiu num pedido existente fica preso a ele para sempre
+create table if not exists estudio_joana.pedido_apelidos (
+  pedido_id text primary key check (pedido_id ~ '^ped-[0-9a-f]{24}$'),
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  em timestamptz not null default now());
+
+create table if not exists estudio_joana.eventos (
+  seq bigint generated always as identity primary key,
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  tipo text not null check (tipo in ('pedido','mensagem_solicitante','resposta_joana','encaminhado','andamento','entrega','impedimento',
+                                     'correcao_solicitada','motor_autorizado','motor_uso','motor_revogado','motor_recusado','vinculo_recusado',
+                                     'revisao','aprovado')),
+  autor text not null check (autor in ('solicitante','joana','maestro','revisor','renato','sistema')),
+  por text not null,
+  texto text check (length(texto) <= 4000),
+  dados jsonb not null default '{}'::jsonb,
+  fonte text not null unique,                                     -- idempotência: a mesma origem nunca entra duas vezes
+  origem_em timestamptz not null,                                 -- A-7: hora do fato na ORIGEM (não a da consulta)
+  em timestamptz not null default clock_timestamp(),
+  anterior text not null, hash text not null);
+create index if not exists eventos_protocolo on estudio_joana.eventos (protocolo, origem_em, seq);
+
+create table if not exists estudio_joana.encaminhamentos (
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  tarefa text not null unique,                                    -- A-1: uma tarefa pertence a UM pedido
+  modo text not null check (modo in ('protocolo_na_tarefa','vinculo_joana')),
+  em timestamptz not null default now(),
+  primary key (protocolo, tarefa));
+
+-- item 7: só metadados; o conteúdo fica no Storage privado em estudio-joana/<projeto>/<solicitante>/<sha256> (B-1; a rota grava e confere o SHA-256)
+create table if not exists estudio_joana.anexos (
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  seq_evento bigint not null,
+  nome text not null check (length(nome) between 1 and 200),
+  tipo text not null check (tipo in ('image/png','image/jpeg','image/webp','image/gif','application/pdf','text/plain',
+                                     'audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav')),
+  tamanho bigint not null check (tamanho between 1 and 26214400),
+  origem text not null check (origem in ('anexo','imagem_marcada','audio')),
+  duracao_s int check (duracao_s between 1 and 600),
+  transcricao text check (length(transcricao) <= 4000),           -- do reconhecimento de voz do PRÓPRIO navegador (sem custo)
+  hash_original text check (hash_original ~ '^[0-9a-f]{64}$'),    -- imagem marcada do D6: hash da versão sem marcação
+  primary key (protocolo, sha256));
+
+-- A-2: autorização do Motor pago — individual, limitada e rastreável
+create table if not exists estudio_joana.autorizacoes_motor (
+  id bigint generated always as identity primary key,
+  protocolo text not null references estudio_joana.pedidos(protocolo),
+  projeto text not null,
+  texto_sha256 text not null check (texto_sha256 ~ '^[0-9a-f]{64}$'),
+  usos_max int not null check (usos_max between 1 and 3),
+  usos int not null default 0 check (usos >= 0),
+  expira_em timestamptz not null,
+  por text not null, corpo text not null unique,
+  assinatura jsonb not null,                                      -- M-4: WebAuthn do Renato sobre `corpo`; a guarda do Motor confere com a chave fixada
+  em timestamptz not null default now(),
+  revogada_em timestamptz,
+  check (usos <= usos_max));
+create table if not exists estudio_joana.usos_motor (
+  uso text primary key check (uso ~ '^[A-Za-z0-9_-]{8,80}$'),
+  autorizacao bigint not null references estudio_joana.autorizacoes_motor(id),
+  em timestamptz not null default now());
+-- N-1 (v4): o pedido do Motor (public.pedidos.id) que cada uso abriu ou ajustou; e cada continuação interna desse trabalho
+create table if not exists estudio_joana.vinculos_motor (
+  uso text primary key references estudio_joana.usos_motor(uso),
+  pedido_motor bigint not null check (pedido_motor > 0),
+  em timestamptz not null default now());
+create table if not exists estudio_joana.continuacoes_motor (
+  id bigint generated always as identity primary key,
+  uso text not null references estudio_joana.vinculos_motor(uso),
+  pedido_motor bigint not null,
+  em timestamptz not null default now());
+
+-- I-3/M-3: autorização INDIVIDUAL por pessoa e projeto (cadastro do Renato). Sem linha ativa = sem acesso.
+create table if not exists estudio_joana.acessos (
+  projeto text not null,
+  pessoa uuid not null,
+  papel text not null check (papel in ('dono','coordenacao','desenvolvimento','teste','leitura')),
+  autorizado_por text not null,
+  em timestamptz not null default now(),
+  revogado_em timestamptz,
+  corpo text not null,                                            -- B-1 (v4): ESTUDIO-CADASTRO/1 … assinado pela passkey do Renato
+  assinatura jsonb not null,
+  primary key (projeto, pessoa));
+
+-- B-3: ciência do Renato, por projeto, de que o conteúdo dos anexos vai à Joana (ChatGPT, provedor externo)
+create table if not exists estudio_joana.ciencias (
+  id bigint generated always as identity primary key,
+  projeto text not null,
+  escopo text not null check (escopo = 'anexos_para_joana'),
+  por text not null,
+  texto text not null,
+  em timestamptz not null default now(),
+  revogada_em timestamptz,
+  corpo text not null unique,                                     -- B-1 (v4): ESTUDIO-CADASTRO/1 ciencia … assinado pela passkey
+  assinatura jsonb not null);
+
+-- B-1 (v4): todo corpo ESTUDIO-CADASTRO/1 assinado só serve UMA vez (reapresentação = 409), só de inserção
+create table if not exists estudio_joana.cadastro_assinaturas (corpo text primary key, em timestamptz not null default now());
+
+-- A-16: marcas d'água da sincronização incremental (com sobreposição de 10 min; tudo é idempotente pela fonte)
+create table if not exists estudio_joana.marcas (chave text primary key, valor timestamptz not null);
+
+alter table estudio_joana.pedidos enable row level security;
+alter table estudio_joana.pedido_apelidos enable row level security;
+alter table estudio_joana.eventos enable row level security;
+alter table estudio_joana.encaminhamentos enable row level security;
+alter table estudio_joana.anexos enable row level security;
+alter table estudio_joana.autorizacoes_motor enable row level security;
+alter table estudio_joana.usos_motor enable row level security;
+alter table estudio_joana.vinculos_motor enable row level security;
+alter table estudio_joana.continuacoes_motor enable row level security;
+alter table estudio_joana.marcas enable row level security;
+alter table estudio_joana.cadastro_assinaturas enable row level security;
+alter table estudio_joana.acessos enable row level security;
+alter table estudio_joana.ciencias enable row level security;
+revoke all on all tables in schema estudio_joana from public, anon, authenticated;
+
+create or replace function estudio_joana._imutavel() returns trigger language plpgsql as $$
+begin raise exception 'estudio_joana.eventos é só de inserção'; end $$;
+drop trigger if exists eventos_imutaveis on estudio_joana.eventos;
+create trigger eventos_imutaveis before update or delete on estudio_joana.eventos for each row execute function estudio_joana._imutavel();
+
+-- N-2 (v4): registros do Motor pago só de inserção; a autorização gravada não muda (só usos +1, um por vez, e revogar uma vez)
+create or replace function estudio_joana._so_insercao() returns trigger language plpgsql as $$
+begin raise exception 'estudio_joana.% é só de inserção', tg_table_name; end $$;
+drop trigger if exists usos_motor_imutaveis on estudio_joana.usos_motor;
+create trigger usos_motor_imutaveis before update or delete on estudio_joana.usos_motor for each row execute function estudio_joana._so_insercao();
+drop trigger if exists vinculos_motor_imutaveis on estudio_joana.vinculos_motor;
+create trigger vinculos_motor_imutaveis before update or delete on estudio_joana.vinculos_motor for each row execute function estudio_joana._so_insercao();
+drop trigger if exists cadastro_assinaturas_imutaveis on estudio_joana.cadastro_assinaturas;
+create trigger cadastro_assinaturas_imutaveis before update or delete on estudio_joana.cadastro_assinaturas for each row execute function estudio_joana._so_insercao();
+drop trigger if exists continuacoes_motor_imutaveis on estudio_joana.continuacoes_motor;
+create trigger continuacoes_motor_imutaveis before update or delete on estudio_joana.continuacoes_motor for each row execute function estudio_joana._so_insercao();
+create or replace function estudio_joana._autorizacao_protegida() returns trigger language plpgsql as $$
+declare m text[];
+begin
+  if tg_op = 'DELETE' then raise exception 'autorização do Motor não se apaga (revogue)'; end if;
+  m := regexp_match(new.corpo, '^ESTUDIO-MOTOR-AUTORIZA/2 (DEM-[0-9]{8}-[0-9A-Z]{8}) ([a-z0-9-]+) ([0-9a-f]{64}) ([1-3]) ([0-9]{1,2}) ([^ ]+)$');
+  if tg_op = 'INSERT' then
+    if m is null or m[1] <> new.protocolo or m[2] <> new.projeto or m[3] <> new.texto_sha256 or m[4]::int <> new.usos_max
+       or m[5]::int not between 1 and 24 or new.usos <> 0 or new.revogada_em is not null
+       or new.expira_em > estudio_joana._ts(m[6]) + make_interval(hours => m[5]::int) + interval '11 minutes' then
+      raise exception 'autorização do Motor fora do corpo assinado (usos, validade, protocolo, projeto ou texto)'; end if;
+    return new;
+  end if;
+  if (new.id, new.protocolo, new.projeto, new.texto_sha256, new.usos_max, new.expira_em, new.por, new.corpo, new.assinatura, new.em)
+     is distinct from (old.id, old.protocolo, old.projeto, old.texto_sha256, old.usos_max, old.expira_em, old.por, old.corpo, old.assinatura, old.em) then
+    raise exception 'autorização do Motor não pode ser alterada depois de gravada (N-2)'; end if;
+  if new.usos <> old.usos and new.usos <> old.usos + 1 then raise exception 'usos só aumentam de 1 em 1'; end if;
+  if old.revogada_em is not null and new.revogada_em is distinct from old.revogada_em then raise exception 'revogação não se desfaz'; end if;
+  return new;
+end $$;
+drop trigger if exists autorizacoes_motor_protegidas on estudio_joana.autorizacoes_motor;
+create trigger autorizacoes_motor_protegidas before insert or update or delete on estudio_joana.autorizacoes_motor for each row execute function estudio_joana._autorizacao_protegida();
+
+create or replace function estudio_joana._sha(t text) returns text language sql immutable as $$ select encode(sha256(convert_to(t, 'UTF8')), 'hex') $$;
+-- A-9: o texto é comparado sem diferença de espaços (o texto gravado continua o original, só sem espaços nas pontas)
+create or replace function estudio_joana._norm(t text) returns text language sql immutable as $$ select regexp_replace(btrim(coalesce(t, '')), '\s+', ' ', 'g') $$;
+
+-- o MESMO corte do estudio-motor (String.trim do JavaScript): o SHA-256 do texto autorizado bate com o do texto que iria ao Motor
+create or replace function estudio_joana._trim(t text) returns text language sql immutable as $$ select regexp_replace(coalesce(t, ''), '^\s+|\s+$', '', 'g') $$;
+
+create or replace function estudio_joana._protocolo(p_pedido_id text, p_dia text) returns text language sql immutable as $$
+  select 'DEM-' || p_dia || '-' || string_agg(substr('0123456789ABCDEFGHJKMNPQRSTVWXYZ',
+           1 + (get_byte(decode(estudio_joana._sha('estudio-pedido:' || p_pedido_id), 'hex'), i) % 32), 1), '' order by i)
+  from generate_series(0, 7) i $$;
+
+create or replace function estudio_joana._calc_hash(ant text, e estudio_joana.eventos) returns text language sql immutable as $$
+  select estudio_joana._sha(ant || '|' || e.protocolo || '|' || e.tipo || '|' || e.autor || '|' || e.por || '|' || coalesce(e.texto, '') || '|'
+    || e.dados::text || '|' || e.fonte || '|' || to_char(e.origem_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')) $$;
+
+create or replace function estudio_joana._evento(p_protocolo text, p_tipo text, p_autor text, p_por text, p_texto text, p_dados jsonb, p_fonte text,
+  p_origem_em timestamptz default null)
+returns jsonb language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare ant text; e estudio_joana.eventos; ja bigint;
+begin
+  perform pg_advisory_xact_lock(hashtext('estudio_joana.cadeia'));
+  select seq into ja from estudio_joana.eventos where fonte = p_fonte;
+  if found then return jsonb_build_object('seq', ja, 'novo', false); end if;
+  select hash into ant from estudio_joana.eventos order by seq desc limit 1;
+  ant := coalesce(ant, repeat('0', 64));
+  e.protocolo := p_protocolo; e.tipo := p_tipo; e.autor := p_autor; e.por := p_por; e.texto := p_texto; e.dados := coalesce(p_dados, '{}'::jsonb);
+  e.fonte := p_fonte; e.origem_em := coalesce(p_origem_em, clock_timestamp());
+  insert into estudio_joana.eventos (protocolo, tipo, autor, por, texto, dados, fonte, origem_em, anterior, hash)
+    values (e.protocolo, e.tipo, e.autor, e.por, e.texto, e.dados, e.fonte, e.origem_em, ant, estudio_joana._calc_hash(ant, e)) returning seq into ja;
+  return jsonb_build_object('seq', ja, 'novo', true);
+end $$;
+
+-- tipos que o SOLICITANTE não vê (operação interna da Joana e do Motor); a Joana vê tudo
+create or replace function estudio_joana._interno(t text) returns boolean language sql immutable as $$ select t in ('vinculo_recusado','motor_recusado') $$;
+
+-- M-2: o que o SOLICITANTE lê nos fatos do Maestro e da revisão é texto PADRONIZADO (lista fechada); o integral fica só para a Joana
+create or replace function estudio_joana._texto_solicitante(e estudio_joana.eventos) returns text language sql immutable as $$
+  select case e.tipo
+    when 'andamento' then case e.dados->>'fase' when 'emitida' then 'Ordem emitida.' when 'recebida' then 'O agente recebeu a ordem.'
+      when 'sessao_iniciada' then 'O agente começou a sessão.' when 'execucao' then 'Em execução.' when 'retomada' then 'Ordem retomada.'
+      when 'conclusao' then 'O agente concluiu uma etapa; a entrega formal ainda não foi registrada.' else 'Em andamento.' end
+    when 'impedimento' then case e.dados->>'fase' when 'cancelada' then 'Ordem cancelada. A Joana vai avaliar e falar com você.'
+      when 'acionamento_falhou' then 'O agente não pôde ser acionado. A Joana vai avaliar e falar com você.'
+      else 'A equipe registrou um impedimento. A Joana vai avaliar e falar com você.' end
+    when 'entrega' then 'Entrega registrada' || coalesce(' (versão ' || left(e.dados->>'commit', 7) || ')', '') || '. Confira e, se precisar, peça correção.'
+    when 'revisao' then 'A entrega está em revisão.'
+    when 'aprovado' then 'A revisão aprovou a entrega.'
+    when 'correcao_solicitada' then 'A revisão pediu correções. A equipe vai ajustar.'
+    else 'Atualização da equipe.' end $$;
+
+-- projeção FECHADA: nada de uuid, hash, fonte, texto de ordem, selo, sessão ou caminho de arquivo. integral = leitor Joana (vê o texto cru)
+create or replace function estudio_joana._para_tela(e estudio_joana.eventos, integral boolean default true) returns jsonb language sql stable as $$
+  select jsonb_strip_nulls(jsonb_build_object('seq', e.seq, 'tipo', e.tipo, 'autor', e.autor,
+    'por', case when not integral and e.autor in ('maestro','revisor') then 'equipe' else e.por end,
+    'texto', case when not integral and e.autor in ('maestro','revisor') then estudio_joana._texto_solicitante(e) else e.texto end, 'em', e.origem_em,
+    'ordem', e.dados->>'ordem', 'fase', e.dados->>'fase', 'tarefa', e.dados->>'tarefa', 'commit', e.dados->>'commit', 'veredito', e.dados->>'veredito',
+    'restante', e.dados->'restante', 'expira_em', e.dados->>'expira_em',
+    'vinculo_recusado', case when integral then e.dados->>'vinculo_recusado' end,                 -- V-1 (v4): motivo só para a Joana
+    'anexos', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('sha256', a.sha256, 'nome', a.nome, 'tipo', a.tipo, 'tamanho', a.tamanho,
+                 'origem', a.origem, 'duracao_s', a.duracao_s, 'transcricao', a.transcricao, 'hash_original', a.hash_original)) order by a.nome, a.sha256)
+               from estudio_joana.anexos a where a.protocolo = e.protocolo and a.seq_evento = e.seq))) $$;
+
+-- A-7: situação pela hora de ORIGEM e por precedência: um fato do fluxo (Maestro, revisão, correção) vence a conversa
+create or replace function estudio_joana._situacao(p_protocolo text) returns text language sql stable as $$
+  select coalesce(
+    (select case e.tipo when 'encaminhado' then 'encaminhado' when 'andamento' then 'em_execucao' when 'entrega' then 'entregue'
+                        when 'impedimento' then 'impedido' when 'correcao_solicitada' then 'correcao_solicitada'
+                        when 'revisao' then 'em_revisao' when 'aprovado' then 'aprovado' end
+       from estudio_joana.eventos e where e.protocolo = p_protocolo
+        and e.tipo in ('encaminhado','andamento','entrega','impedimento','correcao_solicitada','revisao','aprovado')
+      order by e.origem_em desc, e.seq desc limit 1),
+    (select case e.tipo when 'pedido' then 'recebido' when 'mensagem_solicitante' then 'aguardando_joana' when 'resposta_joana' then 'em_conversa' end
+       from estudio_joana.eventos e where e.protocolo = p_protocolo and e.tipo in ('pedido','mensagem_solicitante','resposta_joana')
+      order by e.origem_em desc, e.seq desc limit 1),
+    'recebido') $$;
+
+-- I-3/M-3 (3ª missão): acesso só com AUTORIZAÇÃO INDIVIDUAL do Renato por pessoa e projeto (estudio_joana.acessos). Sem cadastro = 403.
+-- A-5/A-6 continuam: se public.projeto_membros existir, vale TAMBÉM o papel de lá (contrato projeto text, pessoa uuid, papel text);
+-- fora do contrato = recusa controlada (503), nunca exceção. O mais restritivo vence.
+create or replace function estudio_joana._membro(p_projeto text, p_pessoa uuid, p_acao text) returns jsonb
+language plpgsql stable security definer set search_path = estudio_joana, public, pg_temp as $$
+declare n int; pap text; pode text[];
+begin
+  pode := case p_acao when 'criar' then array['dono','coordenacao','desenvolvimento']
+                      when 'conversar' then array['dono','coordenacao','desenvolvimento','teste']
+                      else array['dono','coordenacao','desenvolvimento','teste','leitura'] end;   -- 'ver'
+  -- B-1 (v4): a linha só vale com o corpo ESTUDIO-CADASTRO/1 desta pessoa/projeto/papel e a assinatura ligada a ele (a rota confere o ECDSA)
+  select a.papel into pap from estudio_joana.acessos a where a.projeto = p_projeto and a.pessoa = p_pessoa and a.revogado_em is null
+     and a.corpo ~ ('^ESTUDIO-CADASTRO/1 acesso ' || p_projeto || ' ' || p_pessoa::text || ' ' || a.papel || ' [^ ]+$')
+     and estudio_joana._assinatura_ligada(a.assinatura, a.corpo);
+  if pap is null then return jsonb_build_object('status', 403, 'erro', 'sem autorização individual para este projeto (cadastro ausente); peça ao Renato'); end if;
+  if not pap = any(pode) then return jsonb_build_object('status', 403, 'erro', 'o papel ' || pap || ' não pode ' || p_acao); end if;
+  if to_regclass('public.projeto_membros') is null then return null; end if;
+  select count(*) into n from information_schema.columns where table_schema = 'public' and table_name = 'projeto_membros'
+     and ((column_name = 'projeto' and data_type = 'text') or (column_name = 'pessoa' and data_type = 'uuid') or (column_name = 'papel' and data_type = 'text'));
+  if n <> 3 then return jsonb_build_object('status', 503, 'erro', 'projeto_membros fora do contrato (projeto text, pessoa uuid, papel text); nada foi gravado'); end if;
+  pap := null;
+  execute 'select papel from public.projeto_membros where projeto = $1 and pessoa = $2 limit 1' into pap using p_projeto, p_pessoa;
+  if pap is null then return jsonb_build_object('status', 403, 'erro', 'o solicitante não é membro do projeto'); end if;
+  if not pap = any(pode) then return jsonb_build_object('status', 403, 'erro', 'o papel ' || pap || ' não pode ' || p_acao); end if;
+  return null;
+end $$;
+
+-- M-4: assinatura WebAuthn ligada ao corpo (o desafio é o SHA-256 do corpo, em base64url). A ASSINATURA em si é conferida pela guarda do
+-- Motor com a chave pública FIXADA do Renato (custodia/ordens-core.mjs conferirPasskey): o banco não tem ECDSA.
+create or replace function estudio_joana._b64u(b bytea) returns text language sql immutable as $$
+  select rtrim(translate(replace(encode(b, 'base64'), E'\n', ''), '+/', '-_'), '=') $$;
+create or replace function estudio_joana._assinatura_ligada(a jsonb, corpo text) returns boolean language plpgsql immutable as $$
+declare c text; cd jsonb;
+begin
+  if a is null or jsonb_typeof(a) <> 'object' then return false; end if;
+  if exists (select 1 from jsonb_object_keys(a) k where k not in ('credencial','autenticador','cliente','assinatura')) then return false; end if;
+  if coalesce(a->>'credencial', '') !~ '^[A-Za-z0-9_-]+$' or coalesce(a->>'autenticador', '') !~ '^[A-Za-z0-9_-]+$'
+     or coalesce(a->>'cliente', '') !~ '^[A-Za-z0-9_-]+$' or coalesce(a->>'assinatura', '') !~ '^[A-Za-z0-9_-]+$'
+     or length(a->>'credencial') not between 8 and 200 or length(a->>'autenticador') not between 49 and 400
+     or length(a->>'cliente') not between 20 and 3000 or length(a->>'assinatura') not between 60 and 200 then return false; end if;
+  c := translate(a->>'cliente', '-_', '+/'); c := c || repeat('=', (4 - length(c) % 4) % 4);
+  cd := convert_from(decode(c, 'base64'), 'UTF8')::jsonb;
+  return cd->>'type' = 'webauthn.get' and cd->>'challenge' = estudio_joana._b64u(sha256(convert_to(corpo, 'UTF8')));
+exception when others then return false;
+end $$;
+
+-- traz para o pedido o que aconteceu fora; idempotente pela fonte; a hora de origem vem da origem
+create or replace function estudio_joana._sincronizar(p_protocolo text) returns int
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare pd estudio_joana.pedidos; r record; n int := 0; x jsonb; tipo text; motivo text; autor text; ent text; par text[]; vin text; ult jsonb;
+begin
+  select * into pd from estudio_joana.pedidos where protocolo = p_protocolo;
+  if pd.protocolo is null then return 0; end if;
+  -- 1. respostas da Joana pelo comentar_demanda de hoje (por = 'joana'); as do estudio_responder entram direto ('joana:estudio')
+  for r in select id, texto, quando from public.demanda_eventos where demanda = pd.demanda and por = 'joana' order by id loop
+    x := estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', left(r.texto, 4000), '{}'::jsonb, 'demanda_evento:' || r.id, r.quando);
+    n := n + (x->>'novo')::boolean::int;
+  end loop;
+  -- 2. A-1: tarefa com `demanda` deste pedido só se liga se for do MESMO projeto e citar o PROTOCOLO no título ou na descrição
+  for r in select t.id, t.projeto, t.criado_em, coalesce(t.envelope #>> '{tarefa,titulo}', '') || ' ' || coalesce(t.envelope #>> '{tarefa,descricao}', '') txt
+             from pts_hml.tarefas t where t.envelope #>> '{tarefa,demanda}' = pd.demanda::text
+              and not exists (select 1 from estudio_joana.encaminhamentos en where en.tarefa = t.id) order by t.criado_em, t.id loop
+    motivo := case when r.projeto is distinct from pd.projeto then 'a tarefa é do projeto ' || coalesce(r.projeto, '?') || ' e o pedido é do projeto ' || pd.projeto
+                   when position(pd.protocolo in r.txt) = 0 then 'a tarefa não cita o protocolo ' || pd.protocolo || ' (use estudio_encaminhar ou escreva o protocolo na descrição)'
+              end;
+    if motivo is null then
+      insert into estudio_joana.encaminhamentos (protocolo, tarefa, modo) values (pd.protocolo, r.id, 'protocolo_na_tarefa') on conflict do nothing;
+    else
+      x := estudio_joana._evento(pd.protocolo, 'vinculo_recusado', 'sistema', 'estudio', 'Tarefa ' || r.id || ' NÃO ligada: ' || motivo || '.',
+             jsonb_build_object('tarefa', r.id), 'vinculo_recusado:' || r.id, r.criado_em);
+    end if;
+  end loop;
+  for r in select en.tarefa, t.criado_em from estudio_joana.encaminhamentos en join pts_hml.tarefas t on t.id = en.tarefa where en.protocolo = pd.protocolo loop
+    x := estudio_joana._evento(pd.protocolo, 'encaminhado', 'joana', 'joana', 'Pedido encaminhado ao Maestro como tarefa ' || r.tarefa || '.',
+           jsonb_build_object('tarefa', r.tarefa), 'tarefa:' || r.tarefa, r.criado_em);
+    n := n + (x->>'novo')::boolean::int;
+  end loop;
+  -- 3. fases das ordens dessas tarefas (Maestro). M-1 (VINCULO/1.1, R-V1): o PAPEL da ordem decide o que o fato significa.
+  --    executar: conclusão só é 'entrega' com a linha ENTREGA: repo= ramo= commit=<40>; sem ela é andamento.
+  --    revisar/auditar: 'revisao' (em_revisao), e a conclusão com PARECER: CORRIGIR|APROVADO vira correcao_solicitada|aprovado.
+  --    informar, parar, credencial, controle: não entram na conversa do pedido.
+  --    V-1 (v4): o PARECER só vale ligado — ordem endereçada ao REVISOR (desenvolvedor-3 ou o revisor da tarefa; nunca o executor da tarefa
+  --    nem quem fez a entrega), `ordem=` é a PRÓPRIA ordem e `commit=` é o da ÚLTIMA entrega registrada antes dele. Senão: 'revisao' + motivo.
+  for r in select a.id, a.fase, a.detalhe, a.por, a.em, o.codigo, o.ordem_id, o.tarefa, o.tipo otipo, o.para, t.executor, t.revisor from pts_hml.ordem_atividade a
+             join pts_hml.ordens o on o.id = a.ordem join estudio_joana.encaminhamentos en on en.tarefa = o.tarefa and en.protocolo = pd.protocolo
+             join pts_hml.tarefas t on t.id = o.tarefa
+            where a.fase in ('emitida','recebida','sessao_iniciada','execucao','retomada','impedimento','acionamento_falhou','conclusao','cancelada')
+              and o.tipo in ('executar','revisar','auditar')
+            order by a.id loop
+    ent := null; par := null;
+    if r.otipo = 'executar' then
+      if r.fase = 'conclusao' then ent := substring(coalesce(r.detalhe, '') from '(?n)^ENTREGA: repo=[^ \t]+ ramo=[^ \t]+ commit=([0-9a-f]{40})[ \t]*$'); end if;
+      tipo := case when r.fase = 'conclusao' and ent is not null then 'entrega' when r.fase = 'conclusao' then 'andamento'
+                   when r.fase in ('impedimento','acionamento_falhou','cancelada') then 'impedimento' else 'andamento' end;
+      autor := 'maestro';
+    else
+      if r.fase = 'conclusao' then
+        par := regexp_match(coalesce(r.detalhe, ''), '(?n)^PARECER: (APROVADO|CORRIGIR) ordem=([^ \t]+) commit=([0-9a-f]{40}) parecer=([^ \t@]+@[0-9a-f]{40}/[^ \t]+) sha256=([0-9a-f]{64})[ \t]*$');
+      end if;
+      vin := null;
+      if par is not null then
+        select e.dados into ult from estudio_joana.eventos e where e.protocolo = pd.protocolo and e.tipo = 'entrega' order by e.seq desc limit 1;
+        vin := case when r.para is distinct from 'desenvolvedor-3' and r.para is distinct from r.revisor then 'a ordem não é do revisor (' || coalesce(r.para, '?') || ')'
+                    when r.para = r.executor then 'a ordem é do próprio executor da tarefa'
+                    when ult is null then 'parecer antes de qualquer entrega registrada'
+                    when r.para = (select o2.para from pts_hml.ordens o2 where coalesce(o2.ordem_id, o2.codigo) = ult->>'ordem' limit 1) then 'quem audita é quem entregou'
+                    when par[2] is distinct from coalesce(r.ordem_id, r.codigo) and par[2] is distinct from r.codigo then 'o parecer cita outra ordem (' || par[2] || ')'
+                    when par[3] is distinct from ult->>'commit' then 'o parecer cita o commit ' || par[3] || ', não o da última entrega (' || coalesce(ult->>'commit', '?') || ')'
+               end;
+        if vin is not null then par := null; end if;
+      end if;
+      tipo := case when par[1] = 'CORRIGIR' then 'correcao_solicitada' when par[1] = 'APROVADO' then 'aprovado' else 'revisao' end;
+      autor := 'revisor';
+    end if;
+    x := estudio_joana._evento(pd.protocolo, tipo, autor, r.por,
+           case r.fase when 'emitida' then 'Ordem emitida.' when 'recebida' then 'O agente recebeu a ordem.' when 'sessao_iniciada' then 'O agente começou a sessão.'
+             when 'execucao' then 'Em execução.' when 'retomada' then 'Ordem retomada.' when 'cancelada' then 'Ordem cancelada.'
+             else left(coalesce(r.detalhe, ''), 2000) end,
+           jsonb_strip_nulls(jsonb_build_object('ordem', coalesce(r.ordem_id, r.codigo), 'fase', r.fase, 'tarefa', r.tarefa, 'papel', r.otipo,
+             'commit', coalesce(ent, par[3]), 'veredito', par[1], 'vinculo_recusado', vin)), 'atividade:' || r.id, r.em);
+    n := n + (x->>'novo')::boolean::int;
+  end loop;
+  -- 4. parecer do D3 reprovando = correção vinda da revisão (emissor d3-hml E ator desenvolvedor-3)
+  for r in select ev.tarefa, ev.seq, ev.gravado_em, ev.dados->>'texto' texto, substring(ev.dados->>'texto' from '^\[D3\] PARECER/1 reprovado ([0-9a-f]{40})') commit
+             from pts_hml.eventos ev join estudio_joana.encaminhamentos en on en.tarefa = ev.tarefa and en.protocolo = pd.protocolo
+            where ev.tipo = 'nota' and ev.emissor = 'd3-hml' and ev.por = 'desenvolvedor-3' and ev.dados->>'texto' ~ '^\[D3\] PARECER/1 reprovado [0-9a-f]{40}'
+            order by ev.tarefa, ev.seq loop
+    x := estudio_joana._evento(pd.protocolo, 'correcao_solicitada', 'revisor', 'desenvolvedor-3', left(r.texto, 4000),
+           jsonb_build_object('tarefa', r.tarefa, 'commit', r.commit), 'pts:' || r.tarefa || ':' || r.seq, r.gravado_em);
+    n := n + (x->>'novo')::boolean::int;
+  end loop;
+  return n;
+end $$;
+
+-- A-16: só os pedidos com novidade desde a última marca (com 10 min de sobreposição, por segurança contra transações lentas)
+create or replace function estudio_joana._sincronizar_novidades() returns int
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare desde timestamptz; agora timestamptz := clock_timestamp(); prot text; n int := 0;
+begin
+  perform pg_advisory_xact_lock(hashtext('estudio_joana.marca'));
+  select valor - interval '10 minutes' into desde from estudio_joana.marcas where chave = 'caixa';
+  desde := coalesce(desde, '-infinity');
+  for prot in
+    select x.protocolo from estudio_joana.pedidos x join public.demanda_eventos d on d.demanda = x.demanda where d.quando >= desde and d.por = 'joana'
+    union select x.protocolo from estudio_joana.pedidos x join pts_hml.tarefas t on t.envelope #>> '{tarefa,demanda}' = x.demanda::text where t.criado_em >= desde
+    union select en.protocolo from estudio_joana.encaminhamentos en join pts_hml.ordens o on o.tarefa = en.tarefa join pts_hml.ordem_atividade a on a.ordem = o.id where a.em >= desde
+    union select en.protocolo from estudio_joana.encaminhamentos en join pts_hml.eventos ev on ev.tarefa = en.tarefa where ev.gravado_em >= desde and ev.emissor = 'd3-hml'
+  loop n := n + 1; perform estudio_joana._sincronizar(prot); end loop;
+  insert into estudio_joana.marcas (chave, valor) values ('caixa', agora) on conflict (chave) do update set valor = excluded.valor;
+  return n;
+end $$;
+
+-- anexos (item 7): lista validada; a rota só chama depois de gravar o arquivo e conferir o SHA-256 no Storage
+create or replace function estudio_joana._validar_anexos(a jsonb) returns text language plpgsql immutable as $$
+declare x jsonb;
+begin
+  if a is null then return null; end if;
+  if jsonb_typeof(a) <> 'array' then return 'anexos deve ser uma lista'; end if;
+  if jsonb_array_length(a) > 10 then return 'no máximo 10 anexos por mensagem'; end if;
+  for x in select * from jsonb_array_elements(a) loop
+    if jsonb_typeof(x) <> 'object' or exists (select 1 from jsonb_object_keys(x) k where k not in ('sha256','nome','tipo','tamanho','origem','duracao_s','transcricao','hash_original')) then
+      return 'anexo com campo não aceito'; end if;
+    if coalesce(x->>'sha256', '') !~ '^[0-9a-f]{64}$' then return 'anexo sem SHA-256'; end if;
+    if coalesce(x->>'tipo', '') not in ('image/png','image/jpeg','image/webp','image/gif','application/pdf','text/plain','audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav') then
+      return 'tipo de anexo não aceito: ' || coalesce(x->>'tipo', '?'); end if;
+    if coalesce(x->>'tamanho', '') !~ '^[0-9]{1,9}$' or (x->>'tamanho')::bigint not between 1 and 26214400 then return 'anexo de 1 byte a 25 MB'; end if;
+    if coalesce(x->>'origem', 'anexo') not in ('anexo','imagem_marcada','audio') then return 'origem de anexo inválida'; end if;
+    if (coalesce(x->>'origem', 'anexo') = 'audio') <> (x->>'tipo' like 'audio/%') then return 'áudio só com tipo audio/* (e vice-versa)'; end if;
+    if x->>'origem' = 'imagem_marcada' and x->>'tipo' not like 'image/%' then return 'imagem marcada precisa ser imagem'; end if;
+    if x ? 'duracao_s' and (coalesce(x->>'duracao_s', '') !~ '^[0-9]{1,3}$' or (x->>'duracao_s')::int not between 1 and 600) then return 'áudio de 1 a 600 segundos'; end if;
+    if x ? 'hash_original' and coalesce(x->>'hash_original', '') !~ '^[0-9a-f]{64}$' then return 'hash_original inválido'; end if;
+    if length(coalesce(x->>'transcricao', '')) > 4000 or length(coalesce(x->>'nome', '')) not between 1 and 200 then return 'nome ou transcrição fora do tamanho'; end if;
+  end loop;
+  return null;
+end $$;
+create or replace function estudio_joana._gravar_anexos(p_protocolo text, p_seq bigint, a jsonb) returns void
+language sql security definer set search_path = estudio_joana, public, pg_temp as $$
+  insert into estudio_joana.anexos (protocolo, sha256, seq_evento, nome, tipo, tamanho, origem, duracao_s, transcricao, hash_original)
+  select p_protocolo, x->>'sha256', p_seq, x->>'nome', x->>'tipo', (x->>'tamanho')::bigint, coalesce(x->>'origem', 'anexo'),
+         (x->>'duracao_s')::int, nullif(x->>'transcricao', ''), x->>'hash_original'
+    from jsonb_array_elements(coalesce(a, '[]'::jsonb)) x
+  on conflict (protocolo, sha256) do nothing $$;
+
+-- hora ISO em UTC (…Z); qualquer outra coisa = null (nunca exceção)
+create or replace function estudio_joana._ts(t text) returns timestamptz language plpgsql stable as $$
+begin
+  if coalesce(t, '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$' then return null; end if;
+  return t::timestamptz;
+exception when others then return null;
+end $$;
+
+create or replace function estudio_joana._desde(p jsonb) returns bigint language sql immutable as $$
+  select case when p->>'desde' is null then 0 when p->>'desde' ~ '^[0-9]{1,18}$' then (p->>'desde')::bigint else -1 end $$;
+
+-- B-1 (v4): corpo de cadastro/ciência conferido (igual ao esperado, hora ≤ 10 min, assinatura ligada, uma vez só). null = ok
+create or replace function estudio_joana._cadastro_assinado(p jsonb, tit text) returns jsonb
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+begin
+  if p->>'corpo' is null or p->'assinatura' is null then
+    return jsonb_build_object('status', 403, 'erro', 'cadastro e ciência só com a passkey do Renato (o texto "renato.couto" não basta)'); end if;
+  if estudio_joana._ts(p->>'em') is null or estudio_joana._ts(p->>'em') not between now() - interval '10 minutes' and now() + interval '1 minute' then
+    return jsonb_build_object('status', 422, 'erro', 'hora da passkey fora da janela de 10 minutos'); end if;
+  if coalesce(p->>'corpo', '') <> tit or not estudio_joana._assinatura_ligada(p->'assinatura', tit) then
+    return jsonb_build_object('status', 403, 'erro', 'cadastro e ciência só com a passkey do Renato sobre ' || split_part(tit, ' ', 1) || ' (corpo e assinatura)'); end if;
+  insert into estudio_joana.cadastro_assinaturas (corpo) values (tit) on conflict do nothing;
+  if not found then return jsonb_build_object('status', 409, 'erro', 'esta assinatura de cadastro já foi usada'); end if;
+  return null;
+end $$;
+
+-- N-2 (v4): usos GASTOS de uma autorização contados pelos registros só de inserção (nunca pela coluna `usos`, que é só espelho)
+create or replace function estudio_joana._usados(p_aut bigint) returns int language sql stable as $$
+  select greatest((select count(*) from estudio_joana.usos_motor u where u.autorizacao = p_aut),
+                  (select count(*) from estudio_joana.eventos e where e.tipo = 'motor_uso' and e.dados->>'autorizacao' = p_aut::text))::int $$;
+
+create or replace function public.estudio_joana(op text, p jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = estudio_joana, public, pg_temp as $$
+declare
+  pd estudio_joana.pedidos; pj record; sha text; prot text; dem bigint; nome text; tit text; x jsonb; dia text; n int; ult text; m jsonb;
+  au estudio_joana.autorizacoes_motor; ds bigint; tp text; s bigint; exp timestamptz; v_usos int; r record; ca text[];
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('status', 400, 'erro', 'parâmetros devem ser um objeto'); end if;
+
+  if op = 'registrar' then
+    if exists (select 1 from jsonb_object_keys(p) k where k not in ('pedido_id','projeto','solicitante','solicitante_nome','texto','trabalho','anexos')) then
+      return jsonb_build_object('status', 422, 'erro', 'campos não aceitos no pedido'); end if;
+    if coalesce(p->>'pedido_id', '') !~ '^ped-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'pedido_id inválido'); end if;
+    if coalesce(p->>'solicitante', '') !~ '^[0-9a-f-]{36}$' or not exists (select 1 from auth.users u where u.id = (p->>'solicitante')::uuid) then
+      return jsonb_build_object('status', 403, 'erro', 'solicitante desconhecido'); end if;
+    nome := btrim(coalesce(p->>'solicitante_nome', ''));
+    if length(nome) not between 1 and 120 then return jsonb_build_object('status', 422, 'erro', 'nome do solicitante obrigatório'); end if;
+    if length(btrim(coalesce(p->>'texto', ''))) not between 10 and 4000 then return jsonb_build_object('status', 422, 'erro', 'o pedido precisa ter de 10 a 4000 caracteres'); end if;
+    if p ? 'trabalho' and coalesce(p->>'trabalho', '') !~ '^[A-Z]{3}-[0-9]{8}-[0-9]{4,6}$' then return jsonb_build_object('status', 422, 'erro', 'trabalho fora do formato'); end if;
+    tp := estudio_joana._validar_anexos(p->'anexos'); if tp is not null then return jsonb_build_object('status', 422, 'erro', tp); end if;
+    select id, ativo into pj from public.projetos where id = p->>'projeto';
+    if pj.id is null then return jsonb_build_object('status', 404, 'erro', 'projeto inexistente'); end if;
+    if not pj.ativo then return jsonb_build_object('status', 409, 'erro', 'projeto arquivado'); end if;
+    m := estudio_joana._membro(p->>'projeto', (p->>'solicitante')::uuid, 'criar'); if m is not null then return m; end if;
+    sha := estudio_joana._sha(estudio_joana._norm(p->>'texto'));
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.pedido:' || (p->>'pedido_id')));
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.dup:' || (p->>'solicitante') || (p->>'projeto') || sha));
+    -- 1. o mesmo pedido_id (recarregar, segundo toque, rede caiu, reenvio tardio — sem limite de tempo), direto ou como apelido (A-4)
+    select x0.* into pd from estudio_joana.pedidos x0
+     where x0.pedido_id = p->>'pedido_id' or x0.protocolo = (select ap.protocolo from estudio_joana.pedido_apelidos ap where ap.pedido_id = p->>'pedido_id') limit 1;
+    if found then
+      if pd.texto_sha256 = sha and pd.projeto = p->>'projeto' and pd.solicitante = (p->>'solicitante')::uuid then
+        return jsonb_build_object('status', 200, 'protocolo', pd.protocolo, 'demanda', pd.demanda, 'ja_existia', true, 'situacao', estudio_joana._situacao(pd.protocolo)); end if;
+      return jsonb_build_object('status', 409, 'erro', 'pedido_id já usado com outro conteúdo; nada foi criado', 'protocolo', pd.protocolo);
+    end if;
+    -- 2. o mesmo texto (sem diferença de espaços), do mesmo solicitante e projeto, há menos de 10 minutos: fica como apelido
+    select * into pd from estudio_joana.pedidos where solicitante = (p->>'solicitante')::uuid and projeto = p->>'projeto' and texto_sha256 = sha
+       and criado_em > now() - interval '10 minutes' order by criado_em desc limit 1;
+    if found then
+      insert into estudio_joana.pedido_apelidos (pedido_id, protocolo) values (p->>'pedido_id', pd.protocolo) on conflict do nothing;
+      return jsonb_build_object('status', 200, 'protocolo', pd.protocolo, 'demanda', pd.demanda, 'ja_existia', true, 'provavel_duplicata', true,
+        'situacao', estudio_joana._situacao(pd.protocolo), 'aviso', 'o mesmo pedido foi registrado há menos de 10 minutos; nada novo foi criado'); end if;
+    if p ? 'trabalho' and exists (select 1 from estudio_joana.pedidos where trabalho = p->>'trabalho') then
+      return jsonb_build_object('status', 409, 'erro', 'trabalho já ligado a outro protocolo'); end if;
+    dia := to_char(now() at time zone 'America/Bahia', 'YYYYMMDD');
+    prot := estudio_joana._protocolo(p->>'pedido_id', dia);
+    if exists (select 1 from estudio_joana.pedidos where protocolo = prot) then return jsonb_build_object('status', 409, 'erro', 'colisão de protocolo; gere outro pedido_id'); end if;
+    tit := left(regexp_replace(split_part(btrim(p->>'texto'), E'\n', 1), '\s+', ' ', 'g'), 120);
+    if length(tit) < 5 then tit := 'Pedido do Estúdio ' || prot; end if;
+    insert into public.demandas (titulo, descricao, projeto, tipo, prioridade, origem)
+      values (tit, btrim(p->>'texto'), p->>'projeto', 'sistema', 'media', 'estudio') returning id into dem;
+    insert into estudio_joana.pedidos (protocolo, pedido_id, demanda, projeto, solicitante, solicitante_nome, texto_sha256, trabalho)
+      values (prot, p->>'pedido_id', dem, p->>'projeto', (p->>'solicitante')::uuid, nome, sha, p->>'trabalho');
+    insert into public.demanda_eventos (demanda, por, texto)
+      values (dem, 'estudio', 'Pedido ' || prot || ' registrado pelo Solutions Estúdio. Solicitante: ' || nome || '. Canal: Joana (assíncrono). '
+        || 'Motor pago: BLOQUEADO (só com autorização individual do Renato). Responda com comentar_demanda ou estudio_responder; encaminhe com '
+        || 'estudio_encaminhar, ou com pts_criar_tarefa(demanda=' || dem || ') escrevendo ' || prot || ' na descrição.'
+        || case when jsonb_array_length(coalesce(p->'anexos', '[]'::jsonb)) > 0 then ' Anexos: ' || jsonb_array_length(p->'anexos') || ' (veja com estudio_pedido/estudio_anexo).' else '' end);
+    x := estudio_joana._evento(prot, 'pedido', 'solicitante', nome, btrim(p->>'texto'), jsonb_build_object('projeto', p->>'projeto', 'demanda', dem), 'pedido:' || (p->>'pedido_id'));
+    perform estudio_joana._gravar_anexos(prot, (x->>'seq')::bigint, p->'anexos');
+    return jsonb_build_object('status', 201, 'protocolo', prot, 'demanda', dem, 'ja_existia', false, 'situacao', 'recebido');
+
+  elsif op = 'validar_anexos' then
+    -- a rota confere o descritor ANTES de gravar no Storage, com as mesmas regras do registro
+    tp := estudio_joana._validar_anexos(p->'anexos'); if tp is not null then return jsonb_build_object('status', 422, 'erro', tp); end if;
+    return jsonb_build_object('status', 200, 'ok', true);
+
+  elsif op = 'pode_enviar' then
+    -- a rota pergunta ANTES de gravar arquivo no Storage do projeto (anexo de quem não é membro não chega a ser gravado)
+    if coalesce(p->>'solicitante', '') !~ '^[0-9a-f-]{36}$' then return jsonb_build_object('status', 403, 'erro', 'solicitante desconhecido'); end if;
+    select id, ativo into pj from public.projetos where id = p->>'projeto';
+    if pj.id is null or not pj.ativo then return jsonb_build_object('status', 404, 'erro', 'projeto inexistente ou arquivado'); end if;
+    m := estudio_joana._membro(p->>'projeto', (p->>'solicitante')::uuid, 'conversar'); if m is not null then return m; end if;
+    return jsonb_build_object('status', 200, 'pode', true);
+
+  elsif op in ('mensagem', 'pedir_correcao') then
+    if exists (select 1 from jsonb_object_keys(p) k where k not in ('protocolo','solicitante','idem','texto','anexos','repetir')) then
+      return jsonb_build_object('status', 422, 'erro', 'campos não aceitos'); end if;
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'só o solicitante do pedido escreve nele'); end if;
+    m := estudio_joana._membro(pd.projeto, pd.solicitante, 'conversar'); if m is not null then return m; end if;   -- A-5
+    if coalesce(p->>'idem', '') !~ '^[a-z]{3}-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'idem inválido'); end if;
+    if length(btrim(coalesce(p->>'texto', ''))) not between 3 and 4000 then return jsonb_build_object('status', 422, 'erro', 'texto de 3 a 4000 caracteres'); end if;
+    tp := estudio_joana._validar_anexos(p->'anexos'); if tp is not null then return jsonb_build_object('status', 422, 'erro', tp); end if;
+    perform estudio_joana._sincronizar(pd.protocolo);
+    if op = 'pedir_correcao' and not exists (select 1 from estudio_joana.eventos where protocolo = pd.protocolo and tipo = 'entrega') then
+      return jsonb_build_object('status', 409, 'erro', 'correção só depois de uma entrega'); end if;
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.idem:' || (p->>'idem')));
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.msg:' || pd.protocolo));
+    select texto into ult from estudio_joana.eventos where fonte = op || ':' || (p->>'idem');
+    if found then
+      if estudio_joana._norm(ult) = estudio_joana._norm(p->>'texto') then return jsonb_build_object('status', 200, 'ja_existia', true, 'situacao', estudio_joana._situacao(pd.protocolo)); end if;
+      return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro texto');
+    end if;
+    -- segundo toque DEPOIS da primeira chamada terminar: o mesmo texto há menos de 2 minutos não entra de novo, salvo `repetir` (a pessoa confirmou)
+    if coalesce(p->>'repetir', '') <> 'true' and exists (select 1 from estudio_joana.eventos where protocolo = pd.protocolo and autor = 'solicitante'
+         and estudio_joana._norm(texto) = estudio_joana._norm(p->>'texto') and tipo = case op when 'pedir_correcao' then 'correcao_solicitada' else 'mensagem_solicitante' end
+         and em > clock_timestamp() - interval '2 minutes') then
+      return jsonb_build_object('status', 200, 'ja_existia', true, 'provavel_duplicata', true, 'situacao', estudio_joana._situacao(pd.protocolo),
+        'aviso', 'a mesma mensagem foi enviada há menos de 2 minutos; para mandar de novo de propósito, confirme (repetir)'); end if;
+    insert into public.demanda_eventos (demanda, por, texto)
+      values (pd.demanda, 'estudio:' || left(pd.solicitante_nome, 60), case op when 'pedir_correcao' then '[CORREÇÃO SOLICITADA] ' else '' end || btrim(p->>'texto')
+        || case when jsonb_array_length(coalesce(p->'anexos', '[]'::jsonb)) > 0 then ' [' || jsonb_array_length(p->'anexos') || ' anexo(s) no protocolo ' || pd.protocolo || ']' else '' end);
+    x := estudio_joana._evento(pd.protocolo, case op when 'pedir_correcao' then 'correcao_solicitada' else 'mensagem_solicitante' end,
+      'solicitante', pd.solicitante_nome, btrim(p->>'texto'), '{}'::jsonb, op || ':' || (p->>'idem'));
+    perform estudio_joana._gravar_anexos(pd.protocolo, (x->>'seq')::bigint, p->'anexos');
+    return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo));
+
+  elsif op = 'conversa' then
+    ds := estudio_joana._desde(p); if ds < 0 then return jsonb_build_object('status', 422, 'erro', 'desde deve ser um número inteiro'); end if;   -- A-10
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    -- leitor 'joana' só vem do MCP (a rota monta os parâmetros por lista fechada e nunca o envia)
+    if coalesce(p->>'leitor', '') <> 'joana' then
+      if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'só o solicitante lê o próprio pedido'); end if;
+      m := estudio_joana._membro(pd.projeto, pd.solicitante, 'ver'); if m is not null then return m; end if;   -- A-5
+    end if;
+    perform estudio_joana._sincronizar(pd.protocolo);
+    return jsonb_build_object('status', 200, 'protocolo', pd.protocolo, 'demanda', pd.demanda, 'projeto', pd.projeto, 'trabalho', pd.trabalho,
+      'situacao', estudio_joana._situacao(pd.protocolo),
+      'motor', (select jsonb_build_object('autorizado', count(*) > 0, 'restante', coalesce(sum(a.usos_max - a.usos), 0), 'expira_em', max(a.expira_em))
+                  from estudio_joana.autorizacoes_motor a where a.protocolo = pd.protocolo and a.revogada_em is null and a.expira_em > now() and a.usos < a.usos_max),
+      'tarefas', coalesce((select jsonb_agg(tarefa order by em, tarefa) from estudio_joana.encaminhamentos where protocolo = pd.protocolo), '[]'::jsonb),
+      'eventos', coalesce((select jsonb_agg(estudio_joana._para_tela(e, coalesce(p->>'leitor', '') = 'joana') order by e.origem_em, e.seq) from estudio_joana.eventos e
+                            where e.protocolo = pd.protocolo and e.seq > ds and (p->>'leitor' = 'joana' or not estudio_joana._interno(e.tipo))), '[]'::jsonb));
+
+  elsif op = 'ligar_trabalho' then
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'só o solicitante liga o trabalho'); end if;
+    if coalesce(p->>'trabalho', '') !~ '^[A-Z]{3}-[0-9]{8}-[0-9]{4,6}$' then return jsonb_build_object('status', 422, 'erro', 'trabalho fora do formato'); end if;
+    if pd.trabalho = p->>'trabalho' then return jsonb_build_object('status', 200, 'ja_existia', true); end if;
+    if pd.trabalho is not null or exists (select 1 from estudio_joana.pedidos where trabalho = p->>'trabalho') then
+      return jsonb_build_object('status', 409, 'erro', 'protocolo ou trabalho já ligado a outro'); end if;
+    update estudio_joana.pedidos set trabalho = p->>'trabalho' where protocolo = pd.protocolo;
+    return jsonb_build_object('status', 201, 'trabalho', p->>'trabalho');
+
+  elsif op = 'responder' then
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    if coalesce(p->>'idem', '') !~ '^[a-z]{3}-[0-9a-f]{24}$' then return jsonb_build_object('status', 422, 'erro', 'idem inválido'); end if;
+    if length(btrim(coalesce(p->>'texto', ''))) not between 3 and 4000 then return jsonb_build_object('status', 422, 'erro', 'texto de 3 a 4000 caracteres'); end if;
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.idem:' || (p->>'idem')));
+    select texto into ult from estudio_joana.eventos where fonte = 'responder:' || (p->>'idem');
+    if found then
+      if ult = btrim(p->>'texto') then return jsonb_build_object('status', 200, 'ja_existia', true); end if;
+      return jsonb_build_object('status', 409, 'erro', 'idem já usado com outro texto');
+    end if;
+    perform estudio_joana._sincronizar(pd.protocolo);
+    perform estudio_joana._evento(pd.protocolo, 'resposta_joana', 'joana', 'joana', btrim(p->>'texto'), '{}'::jsonb, 'responder:' || (p->>'idem'));
+    insert into public.demanda_eventos (demanda, por, texto) values (pd.demanda, 'joana:estudio', btrim(p->>'texto'));
+    return jsonb_build_object('status', 201, 'ja_existia', false, 'situacao', estudio_joana._situacao(pd.protocolo));
+
+  elsif op = 'vincular' then
+    -- A-1: a Joana liga explicitamente a tarefa ao pedido (estudio_encaminhar). Mesmo projeto, mesma demanda, tarefa sem outro dono.
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    select id, projeto, envelope #>> '{tarefa,demanda}' dm into pj from pts_hml.tarefas where id = p->>'tarefa';
+    if pj.id is null then return jsonb_build_object('status', 404, 'erro', 'tarefa inexistente'); end if;
+    if pj.projeto is distinct from pd.projeto then return jsonb_build_object('status', 409, 'erro', 'a tarefa é de outro projeto'); end if;
+    if pj.dm is distinct from pd.demanda::text then return jsonb_build_object('status', 409, 'erro', 'a tarefa é de outra demanda'); end if;
+    select protocolo into prot from estudio_joana.encaminhamentos where tarefa = pj.id;
+    if prot is not null and prot <> pd.protocolo then return jsonb_build_object('status', 409, 'erro', 'a tarefa já pertence a outro pedido'); end if;
+    insert into estudio_joana.encaminhamentos (protocolo, tarefa, modo) values (pd.protocolo, pj.id, 'vinculo_joana') on conflict do nothing;
+    perform estudio_joana._sincronizar(pd.protocolo);
+    return jsonb_build_object('status', case when prot is null then 201 else 200 end, 'tarefa', pj.id, 'situacao', estudio_joana._situacao(pd.protocolo));
+
+  elsif op = 'meus_pedidos' then
+    return jsonb_build_object('status', 200, 'pedidos', coalesce((select jsonb_agg(jsonb_build_object('protocolo', x.protocolo, 'projeto', x.projeto, 'demanda', x.demanda,
+        'trabalho', x.trabalho, 'criado_em', x.criado_em, 'situacao', estudio_joana._situacao(x.protocolo)) order by x.criado_em desc)
+      from estudio_joana.pedidos x where x.solicitante::text = coalesce(p->>'solicitante', '') and (p->>'projeto' is null or x.projeto = p->>'projeto')
+        and estudio_joana._membro(x.projeto, x.solicitante, 'ver') is null), '[]'::jsonb));
+
+  elsif op = 'caixa_joana' then
+    ds := estudio_joana._desde(p); if ds < 0 then return jsonb_build_object('status', 422, 'erro', 'desde deve ser um número inteiro'); end if;
+    perform estudio_joana._sincronizar_novidades();                                   -- A-16
+    return jsonb_build_object('status', 200, 'agora', (select coalesce(max(seq), 0) from estudio_joana.eventos),
+      'itens', coalesce((select jsonb_agg(estudio_joana._para_tela(e) || jsonb_build_object('protocolo', e.protocolo, 'demanda', x.demanda, 'projeto', x.projeto) order by e.seq)
+        from estudio_joana.eventos e join estudio_joana.pedidos x on x.protocolo = e.protocolo
+       where e.seq > ds and e.tipo in ('pedido','mensagem_solicitante','correcao_solicitada','impedimento','vinculo_recusado','aprovado')), '[]'::jsonb));
+
+  elsif op = 'anexo' then
+    -- metadados + caminho no Storage; só para a Joana (MCP) ou para o próprio solicitante (a rota baixa e confere o SHA-256)
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    if coalesce(p->>'leitor', '') <> 'joana' then
+      if pd.solicitante::text <> coalesce(p->>'solicitante', '') then return jsonb_build_object('status', 403, 'erro', 'anexo de outro pedido'); end if;
+      m := estudio_joana._membro(pd.projeto, pd.solicitante, 'ver'); if m is not null then return m; end if;
+    elsif not exists (select 1 from estudio_joana.ciencias c where c.projeto = pd.projeto and c.escopo = 'anexos_para_joana' and c.revogada_em is null
+                        and estudio_joana._assinatura_ligada(c.assinatura, c.corpo)) then
+      -- B-3: o conteúdo iria a um provedor externo (ChatGPT); sem a ciência registrada do Renato para o projeto, só os metadados (na conversa)
+      return jsonb_build_object('status', 412, 'erro', 'conteúdo de anexo só vai à Joana com a ciência registrada do Renato para o projeto ' || pd.projeto);
+    end if;
+    return coalesce((select jsonb_build_object('status', 200, 'sha256', a.sha256, 'nome', a.nome, 'tipo', a.tipo, 'tamanho', a.tamanho, 'origem', a.origem,
+        'duracao_s', a.duracao_s, 'transcricao', a.transcricao, 'hash_original', a.hash_original, 'caminho', pd.projeto || '/' || pd.solicitante || '/' || a.sha256)
+      from estudio_joana.anexos a where a.protocolo = pd.protocolo and a.sha256 = p->>'sha256'), jsonb_build_object('status', 404, 'erro', 'anexo inexistente neste pedido'));
+
+  elsif op = 'autorizar_motor' then
+    -- A-2: INDIVIDUAL (protocolo + projeto + SHA-256 do texto exato que irá ao Motor), LIMITADA (1–3 usos, 1–24 h), passkey assinada há ≤ 10 min
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    if coalesce(p->>'humano', '') <> 'renato.couto' then
+      perform estudio_joana._evento(pd.protocolo, 'motor_recusado', 'sistema', left(coalesce(p->>'humano', '?'), 60), 'autorização do Motor recusada: só o Renato autoriza', '{}'::jsonb,
+        'motor_recusado:' || pd.protocolo || ':' || md5(coalesce(p->>'humano', '?')) || ':' || to_char(clock_timestamp(), 'YYYYMMDDHH24MI'));   -- A-16: 1 por minuto
+      return jsonb_build_object('status', 403, 'erro', 'só o Renato autoriza o Motor pago'); end if;
+    if coalesce(p->>'usos', '1') !~ '^[0-9]{1,2}$' or coalesce(p->>'horas', '1') !~ '^[0-9]{1,2}$' then return jsonb_build_object('status', 422, 'erro', 'usos e horas inteiros'); end if;
+    v_usos := coalesce((p->>'usos')::int, 1);
+    if v_usos not between 1 and 3 then return jsonb_build_object('status', 422, 'erro', 'usos de 1 a 3'); end if;
+    if coalesce((p->>'horas')::int, 1) not between 1 and 24 then return jsonb_build_object('status', 422, 'erro', 'validade de 1 a 24 horas'); end if;
+    if length(estudio_joana._trim(p->>'texto')) not between 1 and 4000 then return jsonb_build_object('status', 422, 'erro', 'informe o texto exato que irá ao Motor'); end if;
+    if estudio_joana._ts(p->>'em') is null or estudio_joana._ts(p->>'em') not between now() - interval '10 minutes' and now() + interval '1 minute' then
+      return jsonb_build_object('status', 422, 'erro', 'hora da passkey fora da janela de 10 minutos'); end if;
+    sha := estudio_joana._sha(estudio_joana._trim(p->>'texto'));
+    tit := 'ESTUDIO-MOTOR-AUTORIZA/2 ' || pd.protocolo || ' ' || pd.projeto || ' ' || sha || ' ' || v_usos || ' ' || coalesce((p->>'horas')::int, 1) || ' ' || (p->>'em');
+    -- M-4: nada de "passkey_conferida" do chamador. Exige a assinatura WebAuthn sobre ESTE corpo; a guarda confere a assinatura com a chave fixada.
+    if coalesce(p->>'corpo', '') <> tit or not estudio_joana._assinatura_ligada(p->'assinatura', tit) then
+      return jsonb_build_object('status', 403, 'erro', 'autorização sem assinatura de passkey sobre este protocolo, projeto, texto, usos, validade e hora'); end if;
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.motor:' || pd.protocolo));
+    if exists (select 1 from estudio_joana.autorizacoes_motor where corpo = tit) then return jsonb_build_object('status', 200, 'ja_autorizado', true); end if;
+    exp := now() + make_interval(hours => coalesce((p->>'horas')::int, 1));
+    insert into estudio_joana.autorizacoes_motor (protocolo, projeto, texto_sha256, usos_max, expira_em, por, corpo, assinatura)
+      values (pd.protocolo, pd.projeto, sha, v_usos, exp, 'renato.couto', tit, p->'assinatura') returning id into s;
+    perform estudio_joana._evento(pd.protocolo, 'motor_autorizado', 'renato', 'renato.couto', 'Motor pago autorizado: ' || v_usos || ' uso(s) até ' || to_char(exp at time zone 'America/Bahia', 'DD/MM HH24:MI') || ', só para este texto.',
+      jsonb_build_object('autorizacao', s, 'restante', v_usos, 'expira_em', exp, 'texto_sha256', sha), 'motor_autorizado:' || s);
+    return jsonb_build_object('status', 201, 'autorizado', true, 'autorizacao', s, 'usos', v_usos, 'expira_em', exp);
+
+  elsif op = 'consumir_motor' then
+    -- chamado pela guarda do estudio-motor ANTES de chave, IA ou banco. Consome 1 uso; o mesmo `uso` repetido (retentativa) não consome de novo.
+    if coalesce(p->>'uso', '') !~ '^[A-Za-z0-9_-]{8,80}$' then return jsonb_build_object('status', 422, 'pode', false, 'motivo', 'uso inválido'); end if;
+    if p ? 'autorizacao' and coalesce(p->>'autorizacao', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'pode', false, 'motivo', 'autorizacao inválida'); end if;
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 200, 'pode', false, 'motivo', 'protocolo inexistente'); end if;
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.motor:' || pd.protocolo));
+    select a.* into au from estudio_joana.usos_motor u join estudio_joana.autorizacoes_motor a on a.id = u.autorizacao where u.uso = p->>'uso';
+    if found then
+      if au.protocolo <> pd.protocolo or au.texto_sha256 <> estudio_joana._sha(estudio_joana._trim(p->>'texto')) then
+        return jsonb_build_object('status', 200, 'pode', false, 'motivo', 'uso já registrado para outro pedido ou texto'); end if;
+      return jsonb_build_object('status', 200, 'pode', true, 'repetido', true, 'restante', au.usos_max - au.usos, 'usados', estudio_joana._usados(au.id)); end if;
+    sha := estudio_joana._sha(estudio_joana._trim(p->>'texto'));
+    select * into au from estudio_joana.autorizacoes_motor a where a.protocolo = pd.protocolo and a.revogada_em is null and a.expira_em > now() and a.usos < a.usos_max
+       and a.projeto = coalesce(p->>'projeto', '') and a.texto_sha256 = sha
+       and (not p ? 'autorizacao' or a.id = (p->>'autorizacao')::bigint)   -- M-4: a guarda consome a MESMA autorização cuja assinatura conferiu
+     order by a.expira_em limit 1 for update;
+    if au.id is null then
+      perform estudio_joana._evento(pd.protocolo, 'motor_recusado', 'sistema', 'guarda-motor', 'Pedido ao Motor recusado: sem autorização válida para este projeto e texto.', '{}'::jsonb,
+        'motor_recusado:' || pd.protocolo || ':motor:' || to_char(clock_timestamp(), 'YYYYMMDDHH24MI'));
+      return jsonb_build_object('status', 200, 'pode', false, 'motivo', 'sem autorização válida do Renato para este protocolo, projeto e texto (ou usos esgotados/vencida)'); end if;
+    update estudio_joana.autorizacoes_motor set usos = usos + 1 where id = au.id;
+    insert into estudio_joana.usos_motor (uso, autorizacao) values (p->>'uso', au.id);
+    perform estudio_joana._evento(pd.protocolo, 'motor_uso', 'sistema', 'guarda-motor', 'Motor pago usado (' || (au.usos + 1) || ' de ' || au.usos_max || ').',
+      jsonb_build_object('autorizacao', au.id, 'restante', au.usos_max - au.usos - 1), 'motor_uso:' || (p->>'uso'));
+    return jsonb_build_object('status', 200, 'pode', true, 'restante', au.usos_max - au.usos - 1, 'usados', estudio_joana._usados(au.id));
+
+  elsif op = 'vincular_motor' then
+    -- N-1 (v4): a guarda liga o uso consumido ao pedido do Motor (public.pedidos.id) que ele abriu ou ajustou. Um uso, um pedido.
+    if coalesce(p->>'uso', '') !~ '^[A-Za-z0-9_-]{8,80}$' or coalesce(p->>'pedido_motor', '') !~ '^[1-9][0-9]{0,17}$' then
+      return jsonb_build_object('status', 422, 'ok', false, 'motivo', 'uso ou pedido_motor inválido'); end if;
+    if not exists (select 1 from estudio_joana.usos_motor where uso = p->>'uso') then return jsonb_build_object('status', 404, 'ok', false, 'motivo', 'uso não consumido'); end if;
+    select coalesce(jsonb_agg(v.pedido_motor), '[]'::jsonb) into x from estudio_joana.vinculos_motor v where v.uso = p->>'uso';
+    if jsonb_array_length(x) > 0 then
+      return jsonb_build_object('status', case when x->>0 = p->>'pedido_motor' then 200 else 409 end, 'ok', x->>0 = p->>'pedido_motor',
+        'motivo', case when x->>0 = p->>'pedido_motor' then 'já ligado' else 'uso já ligado a outro pedido do Motor' end); end if;
+    insert into estudio_joana.vinculos_motor (uso, pedido_motor) values (p->>'uso', (p->>'pedido_motor')::bigint);
+    return jsonb_build_object('status', 201, 'ok', true);
+
+  elsif op = 'continuar_motor' then
+    -- N-1 (v4): continuação interna (x-interno, "continuar") só para pedido do Motor ligado a um uso consumido, de autorização não revogada
+    -- e dentro da validade; no máximo 12 continuações por uso (≈ 1 h de trabalho). Devolve corpo + assinatura: a guarda confere a passkey.
+    if coalesce(p->>'pedido_motor', '') !~ '^[1-9][0-9]{0,17}$' then return jsonb_build_object('status', 422, 'contrato', 'estudio_joana/4', 'pode', false, 'motivo', 'pedido_motor inválido'); end if;
+    select v.uso, a.id, a.corpo, a.assinatura, a.protocolo into r from estudio_joana.vinculos_motor v join estudio_joana.usos_motor u on u.uso = v.uso
+      join estudio_joana.autorizacoes_motor a on a.id = u.autorizacao
+     where v.pedido_motor = (p->>'pedido_motor')::bigint order by v.em desc, u.em desc limit 1;
+    if r.uso is null then return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', false, 'motivo', 'pedido do Motor sem uso autorizado ligado'); end if;
+    perform pg_advisory_xact_lock(hashtext('estudio_joana.motor:' || r.protocolo));
+    if exists (select 1 from estudio_joana.autorizacoes_motor a where a.id = r.id and (a.revogada_em is not null or a.expira_em <= now())) then
+      return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', false, 'motivo', 'autorização revogada ou vencida'); end if;
+    select count(*) into n from estudio_joana.continuacoes_motor c where c.uso = r.uso;
+    if n >= 12 then return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', false, 'motivo', 'limite de 12 continuações por uso'); end if;
+    insert into estudio_joana.continuacoes_motor (uso, pedido_motor) values (r.uso, (p->>'pedido_motor')::bigint);
+    perform estudio_joana._evento(r.protocolo, 'motor_uso', 'sistema', 'guarda-motor', 'Motor pago continuou o mesmo trabalho (' || (n + 1) || ' de 12).',
+      jsonb_build_object('continuacao', n + 1, 'uso_continuado', r.uso), 'motor_continua:' || r.uso || ':' || (n + 1));
+    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', true, 'uso', r.uso, 'continuacao', n + 1,
+      'autorizacao', jsonb_build_object('id', r.id, 'corpo', r.corpo, 'assinatura', r.assinatura));
+
+  elsif op = 'pode_motor' then
+    -- só consulta (não consome). Com projeto + texto (a guarda, B-2/M-4): devolve as autorizações válidas COM corpo e assinatura,
+    -- para a guarda conferir a passkey com a chave fixada ANTES de olhar chaves, 409 ou consumir.
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', false, 'motivo', 'protocolo inexistente', 'autorizacoes', '[]'::jsonb); end if;
+    if p ? 'texto' then
+      sha := estudio_joana._sha(estudio_joana._trim(p->>'texto'));
+      x := coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'corpo', a.corpo, 'assinatura', a.assinatura, 'restante', a.usos_max - a.usos,
+                                                 'usados', estudio_joana._usados(a.id)) order by a.expira_em)
+             from estudio_joana.autorizacoes_motor a where a.protocolo = pd.protocolo and a.projeto = coalesce(p->>'projeto', '') and a.texto_sha256 = sha
+              and a.revogada_em is null and a.expira_em > now() and a.usos < a.usos_max), '[]'::jsonb);
+      return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'pode', jsonb_array_length(x) > 0, 'autorizacoes', x);
+    end if;
+    select coalesce(sum(usos_max - usos), 0) into n from estudio_joana.autorizacoes_motor where protocolo = pd.protocolo and revogada_em is null and expira_em > now() and usos < usos_max;
+    return jsonb_build_object('status', 200, 'pode', n > 0, 'restante', n, 'motivo', case when n > 0 then 'autorizado pelo Renato (uso limitado)' else 'sem autorização válida do Renato' end);
+
+  elsif op = 'revogar_motor' then
+    if coalesce(p->>'humano', '') <> 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato revoga'); end if;
+    select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
+    if pd.protocolo is null then return jsonb_build_object('status', 404, 'erro', 'protocolo inexistente'); end if;
+    update estudio_joana.autorizacoes_motor set revogada_em = now() where protocolo = pd.protocolo and revogada_em is null and expira_em > now() and usos < usos_max;
+    get diagnostics n = row_count;
+    if n > 0 then perform estudio_joana._evento(pd.protocolo, 'motor_revogado', 'renato', 'renato.couto', 'Autorização do Motor revogada.', jsonb_build_object('revogadas', n),
+      'motor_revogado:' || pd.protocolo || ':' || clock_timestamp()::text); end if;
+    return jsonb_build_object('status', 200, 'revogadas', n);
+
+  elsif op = 'versao' then
+    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4');
+
+  elsif op in ('autorizar_acesso', 'revogar_acesso') then
+    -- I-3/M-3: o cadastro é individual (pessoa + projeto + papel) e só o Renato o faz (SQL dele ou ferramenta futura com passkey)
+    if coalesce(p->>'humano', '') <> 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato autoriza ou revoga acesso'); end if;
+    if coalesce(p->>'pessoa', '') !~ '^[0-9a-f-]{36}$' then return jsonb_build_object('status', 422, 'erro', 'pessoa (uuid do login) obrigatória'); end if;
+    if op = 'revogar_acesso' then
+      update estudio_joana.acessos set revogado_em = now() where projeto = coalesce(p->>'projeto', '') and pessoa = (p->>'pessoa')::uuid and revogado_em is null;
+      get diagnostics n = row_count;
+      return jsonb_build_object('status', 200, 'revogados', n);
+    end if;
+    if not exists (select 1 from auth.users u where u.id = (p->>'pessoa')::uuid) then return jsonb_build_object('status', 404, 'erro', 'login inexistente'); end if;
+    select id, ativo into pj from public.projetos where id = p->>'projeto';
+    if pj.id is null or not pj.ativo then return jsonb_build_object('status', 404, 'erro', 'projeto inexistente ou arquivado'); end if;
+    if coalesce(p->>'papel', '') not in ('dono','coordenacao','desenvolvimento','teste','leitura') then return jsonb_build_object('status', 422, 'erro', 'papel inválido'); end if;
+    -- B-1 (v4): o texto "renato.couto" não basta — exige o corpo assinado pela passkey (hora ≤ 10 min, uma vez só)
+    tit := 'ESTUDIO-CADASTRO/1 acesso ' || (p->>'projeto') || ' ' || (p->>'pessoa') || ' ' || (p->>'papel') || ' ' || coalesce(p->>'em', '');
+    m := estudio_joana._cadastro_assinado(p, tit); if m is not null then return m; end if;
+    insert into estudio_joana.acessos (projeto, pessoa, papel, autorizado_por, corpo, assinatura) values (p->>'projeto', (p->>'pessoa')::uuid, p->>'papel', 'renato.couto', tit, p->'assinatura')
+      on conflict (projeto, pessoa) do update set papel = excluded.papel, autorizado_por = excluded.autorizado_por, em = now(), revogado_em = null,
+        corpo = excluded.corpo, assinatura = excluded.assinatura;
+    return jsonb_build_object('status', 201, 'projeto', p->>'projeto', 'papel', p->>'papel');
+
+  elsif op in ('registrar_ciencia', 'revogar_ciencia') then
+    -- B-3: ciência do Renato de que imagem, áudio e transcrição dos anexos deste projeto vão à Joana (ChatGPT, provedor externo)
+    if coalesce(p->>'humano', '') <> 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato registra ciência'); end if;
+    if op = 'revogar_ciencia' then
+      update estudio_joana.ciencias set revogada_em = now() where projeto = coalesce(p->>'projeto', '') and revogada_em is null;
+      get diagnostics n = row_count; return jsonb_build_object('status', 200, 'revogadas', n);
+    end if;
+    select id, ativo into pj from public.projetos where id = p->>'projeto';
+    if pj.id is null then return jsonb_build_object('status', 404, 'erro', 'projeto inexistente'); end if;
+    if exists (select 1 from estudio_joana.ciencias where projeto = pj.id and escopo = 'anexos_para_joana' and revogada_em is null) then
+      return jsonb_build_object('status', 200, 'ja_existia', true); end if;
+    tit := 'ESTUDIO-CADASTRO/1 ciencia ' || pj.id || ' anexos_para_joana ' || coalesce(p->>'em', '');   -- B-1 (v4)
+    m := estudio_joana._cadastro_assinado(p, tit); if m is not null then return m; end if;
+    insert into estudio_joana.ciencias (projeto, escopo, por, texto, corpo, assinatura) values (pj.id, 'anexos_para_joana', 'renato.couto',
+      'Ciente: no projeto ' || pj.id || ', imagens, áudios, transcrições e textos dos pedidos vão à Joana (ChatGPT, provedor externo). Ditado do D6 desligado.', tit, p->'assinatura');
+    return jsonb_build_object('status', 201, 'projeto', pj.id);
+
+  elsif op = 'cadastro_para_conferir' then
+    -- B-1 (v4): a rota confere, a cada pedido, a passkey de TODAS as linhas ativas de cadastro da pessoa (chave fixada do Renato)
+    if coalesce(p->>'solicitante', '') !~ '^[0-9a-f-]{36}$' then return jsonb_build_object('status', 422, 'erro', 'solicitante inválido'); end if;
+    return jsonb_build_object('status', 200, 'contrato', 'estudio_joana/4', 'acessos', coalesce((select jsonb_agg(jsonb_build_object('projeto', a.projeto, 'papel', a.papel,
+        'corpo', a.corpo, 'assinatura', a.assinatura) order by a.projeto) from estudio_joana.acessos a
+       where a.pessoa::text = p->>'solicitante' and a.revogado_em is null), '[]'::jsonb));
+
+  elsif op = 'conferir_cadeia' then
+    select count(*) into n from (select e.seq, e.hash, e.anterior, lag(e.hash, 1, repeat('0', 64)) over (order by e.seq) ant, e from estudio_joana.eventos e) z
+      where z.anterior <> z.ant or z.hash <> estudio_joana._calc_hash(z.ant, z.e);
+    return jsonb_build_object('status', 200, 'ok', n = 0, 'eventos', (select count(*) from estudio_joana.eventos), 'quebras', n);
+  end if;
+  return jsonb_build_object('status', 400, 'erro', 'operação desconhecida');
+end $$;
+
+revoke all on function public.estudio_joana(text, jsonb) from public, anon, authenticated;
+grant execute on function public.estudio_joana(text, jsonb) to service_role;
+revoke all on all functions in schema estudio_joana from public, anon, authenticated;
+-- ===== FIM DA V4 (9835cf8) =====
+drop function if exists estudio_joana.guarda_maestro_visual(text, text, text, text);
+drop function if exists estudio_joana._revisor_valido(text, uuid);
+drop function if exists estudio_joana._cadeia_aprovacoes(text);
+drop function if exists estudio_joana._cadeia_aprovacoes();
+drop function if exists estudio_joana._login_joana(text);
+drop function if exists estudio_joana._comentario_da_joana(bigint, text, timestamptz);
+drop trigger if exists eventos_recebimento on estudio_joana.eventos;
+drop trigger if exists recebimento_protegido on estudio_joana.recebimento;
+drop function if exists estudio_joana._recebimento_evento();
+drop function if exists estudio_joana._recebimento_protegido();
+drop function if exists estudio_joana._item_recebimento(estudio_joana.recebimento);
+drop function if exists estudio_joana._tipo_entrada(text);
+drop function if exists estudio_joana._confirmar_pelos_eventos(text);
+drop function if exists estudio_joana._confirmar_recebimento(estudio_joana.recebimento, timestamptz);
+drop function if exists public.estudio_joana_monitor(int);
+drop trigger if exists sessao_protegida on estudio_joana.sessoes_saida;
+drop function if exists estudio_joana._sessao_protegida();
+drop function if exists estudio_joana._texto_sem_registro(text);
+drop function if exists estudio_joana._joana_integral_atende(text, text);
+drop function if exists estudio_joana.mensagem_respondida(text, bigint);
+do $$ begin
+  if (public.estudio_joana('versao', '{}'::jsonb)) ? 'aprovacoes' then raise exception 'volta: a porta ainda é a da v5'; end if;
+  if (public.estudio_joana('versao', '{}'::jsonb))->>'contrato' <> 'estudio_joana/4' then raise exception 'volta: contrato diferente de estudio_joana/4'; end if;
+end $$;

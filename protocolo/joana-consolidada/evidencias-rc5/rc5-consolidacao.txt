@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: CS-01 todos os arquivos da RC4 continuam byte a byte (a U17 não toca em nenhum deles)
+ok 1 - CS-01 todos os arquivos da RC4 continuam byte a byte (a U17 não toca em nenhum deles)
+  ---
+  duration_ms: 60.839041
+  type: 'test'
+  ...
+# Subtest: CS-02 os arquivos da U17 são exatamente os da main ca90787
+ok 2 - CS-02 os arquivos da U17 são exatamente os da main ca90787
+  ---
+  duration_ms: 4.089856
+  type: 'test'
+  ...
+# Subtest: CS-03 nada além da RC4 e da U17 entrou (nenhuma entrega em andamento do D4, D6 ou D8)
+ok 3 - CS-03 nada além da RC4 e da U17 entrou (nenhuma entrega em andamento do D4, D6 ou D8)
+  ---
+  duration_ms: 15.955816
+  type: 'test'
+  ...
+# Subtest: CS-04 supabase/ igual à main: nem a RC4 nem a U17 tocam no Supabase nem na pts-hml
+ok 4 - CS-04 supabase/ igual à main: nem a RC4 nem a U17 tocam no Supabase nem na pts-hml
+  ---
+  duration_ms: 3.830558
+  type: 'test'
+  ...
+# Subtest: CS-05 interpretação de imagens desligada: o Estúdio e a tela da Joana não carregam leitura nem interpretação
+ok 5 - CS-05 interpretação de imagens desligada: o Estúdio e a tela da Joana não carregam leitura nem interpretação
+  ---
+  duration_ms: 1.71559
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 146.701751

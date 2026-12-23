@@ -1,0 +1,4 @@
+not ok 1 - CS-01 todos os arquivos da RC4 continuam byte a byte (a U17 não toca em nenhum deles)
+not ok 3 - CS-03 nada além da RC4 e da U17 entrou (nenhuma entrega em andamento do D4, D6 ou D8)
+# pass 3
+# fail 2

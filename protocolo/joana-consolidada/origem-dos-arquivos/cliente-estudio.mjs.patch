@@ -1,0 +1,55 @@
+diff --git a/joana-estudio-d4/nucleo/cliente-estudio.mjs b/joana-estudio-d4/nucleo/cliente-estudio.mjs
+index 1b5d6a5..1d5f454 100644
+--- a/joana-estudio-d4/nucleo/cliente-estudio.mjs
++++ b/joana-estudio-d4/nucleo/cliente-estudio.mjs
+@@ -17,7 +17,9 @@ export const ROTA_APROVACOES = "/estudio/v1/aprovacoes";
+ export const RE_PROTOCOLO = /^DEM-\d{8}-[0-9A-Z]{8}$/;
+ const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
+ 
+-export function criarCliente({ chamar, guarda, aleatorio }) {
++// R-2 (D4): sem resposta neste prazo = sem conexão (status 0): o envio fica guardado e repete com o MESMO id. Anexo tem prazo maior.
++export const PRAZO_MS = 45_000, PRAZO_ANEXO_MS = 180_000;
++export function criarCliente({ chamar, guarda, aleatorio, prazo = PRAZO_MS, prazoAnexo = PRAZO_ANEXO_MS }) {
+   const voando = new Map();   // chave → promessa (segundo toque no mesmo instante)
+   const novo = (pref) => pref + "-" + hex(aleatorio(12));
+   const chaveFila = (projeto) => "joana_pendentes:" + projeto;
+@@ -27,8 +29,10 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+     voando.set(chave, pr); return pr;
+   };
+   const rede = async (metodo, caminho, corpo) => {
+-    try { return await chamar(metodo, caminho, corpo); }
++    let t; const limite = new Promise((_, no) => { t = setTimeout(() => no(new Error("sem resposta do servidor")), caminho === ROTA_ANEXOS ? prazoAnexo : prazo); });
++    try { return await Promise.race([chamar(metodo, caminho, corpo), limite]); }
+     catch (e) { return { status: 0, j: { erro: "sem conexão: " + String(e?.message || e) } }; }
++    finally { clearTimeout(t); }
+   };
+   const fila = (projeto) => {
+     const f = guarda.ler(chaveFila(projeto));
+@@ -43,7 +47,7 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+ 
+   const enviarItem = (projeto, item) => umaVez("ped:" + item.pedido_id, async () => {
+     const corpo = { pedido_id: item.pedido_id, projeto, texto: item.texto, ...(item.trabalho ? { trabalho: item.trabalho } : {}), ...(item.anexos?.length ? { anexos: item.anexos } : {}),
+-      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}) };
++      ...(item.demanda_visual ? { demanda_visual: item.demanda_visual, revisao_visual: item.revisao_visual } : {}), ...(item.nova_conversa ? { nova_conversa: true } : {}) };
+     const r = await rede("POST", ROTA, corpo);
+     if (r.status === 201 || r.status === 200) {
+       tirar(projeto, item.pedido_id);
+@@ -59,7 +63,8 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+   //  pedido_id (opcional) = id derivado da chave de quem chama (adaptador do D8): a mesma chave → o mesmo pedido_id, mesmo sem memória local
+   //  demanda_visual + revisao_visual (etapa 8, opcionais, sempre juntos) = DV-001… da revisão do D6: o pedido é a conversa DESSA demanda
+   //  visual (uma por demanda) e liga a guarda do Maestro
+-  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id, demanda_visual, revisao_visual }) {
++  // C-8 (consolidação D1): nova_conversa = true → conversa nova de propósito ("+ Nova" da SOL): o servidor não junta ao pedido de mesmo texto
++  async function enviarPedido({ projeto, texto, trabalho, anexos, pedido_id, demanda_visual, revisao_visual, nova_conversa }) {
+     const t = String(texto || "").trim();
+     if (!projeto || t.length < 10) return { ok: false, status: 422, erro: "escreva o pedido (mínimo 10 caracteres)" };
+     if (pedido_id !== undefined && !/^ped-[0-9a-f]{24}$/.test(String(pedido_id))) return { ok: false, status: 422, erro: "pedido_id inválido" };
+@@ -71,7 +76,7 @@ export function criarCliente({ chamar, guarda, aleatorio }) {
+       let item = pedido_id ? L.find((x) => x.pedido_id === pedido_id) : L.find((x) => norm(x.texto) === norm(t));
+       if (!item) {   // grava ANTES de enviar
+         item = { pedido_id: pedido_id || novo("ped"), texto: t, desde: new Date().toISOString(), ...(trabalho ? { trabalho } : {}), ...(anexos?.length ? { anexos } : {}),
+-          ...(demanda_visual ? { demanda_visual, revisao_visual: String(revisao_visual) } : {}) };
++          ...(demanda_visual ? { demanda_visual, revisao_visual: String(revisao_visual) } : {}), ...(nova_conversa === true ? { nova_conversa: true } : {}) };
+         L.push(item); gravarFila(projeto, L);
+       }
+       return enviarItem(projeto, item);

@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 1 - H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 3237.016666
+  type: 'test'
+  ...
+# Subtest: H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 2 - H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 2572.871864
+  type: 'test'
+  ...
+# Subtest: H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 3 - H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 2665.335616
+  type: 'test'
+  ...
+# Subtest: H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+ok 4 - H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+  ---
+  duration_ms: 11009.477892
+  type: 'test'
+  ...
+# Subtest: H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+ok 5 - H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+  ---
+  duration_ms: 25869.90831
+  type: 'test'
+  ...
+# Subtest: H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+ok 6 - H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+  ---
+  duration_ms: 8797.33559
+  type: 'test'
+  ...
+# Subtest: X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+ok 7 - X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+  ---
+  duration_ms: 3282.487156
+  type: 'test'
+  ...
+# Subtest: H-04 quem está lendo mais acima não é puxado quando o histórico chega
+ok 8 - H-04 quem está lendo mais acima não é puxado quando o histórico chega
+  ---
+  duration_ms: 2501.504627
+  type: 'test'
+  ...
+# Subtest: X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 9 - X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5578.518923
+  type: 'test'
+  ...
+# Subtest: X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 10 - X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5555.415767
+  type: 'test'
+  ...
+# Subtest: X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 11 - X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5610.969946
+  type: 'test'
+  ...
+# Subtest: X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+ok 12 - X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+  ---
+  duration_ms: 5110.422844
+  type: 'test'
+  ...
+# Subtest: X-03 falha no envio mantém texto e anexo; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+ok 13 - X-03 falha no envio mantém texto e anexo; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+  ---
+  duration_ms: 5052.739576
+  type: 'test'
+  ...
+# Subtest: X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+ok 14 - X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+  ---
+  duration_ms: 3588.215991
+  type: 'test'
+  ...
+# Subtest: F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+ok 15 - F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+  ---
+  duration_ms: 1683.584034
+  type: 'test'
+  ...
+# Subtest: F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+ok 16 - F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+  ---
+  duration_ms: 2904.234233
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95949.86982

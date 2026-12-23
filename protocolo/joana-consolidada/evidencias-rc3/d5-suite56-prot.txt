@@ -1,0 +1,29 @@
+ok 1 - SA-01 solicitação com anexo: só fica confirmada depois da LEITURA de volta; a Joana vê o texto e o anexo com o mesmo SHA-256
+ok 2 - SA-02 sem internet: pendente e nada no servidor; a rede volta e ela vai sozinha, uma vez só
+ok 3 - SA-03 o servidor gravou e a resposta se perdeu: a tela não diz enviada nem perdida; ao recuperar confirma sem duplicar
+ok 4 - SA-04 resposta perdida COM anexo e página recarregada: o registro é achado no servidor; não pede o anexo de novo nem duplica
+ok 5 - SA-05 pendente com anexo e página recarregada: pede o arquivo, nunca vai sem ele; anexado de novo, segue a mesma versão
+ok 1 - SA-06 editar depois de confirmada: a versão 1 continua valendo até o servidor confirmar a 2; o registro guarda as duas
+ok 2 - SA-07 editar enquanto está pendente: só a versão editada chega
+ok 3 - SA-08 o servidor recusa: não registrada, com o motivo; continua na tela depois de recarregar e pode ser reenviada
+ok 4 - SA-09 servidor fora do ar (503): pendente, não recusada; Enviar agora recupera
+ok 5 - SA-10 mensagem comum: tracejada até a leitura de volta; depois a conversa 1.0.2 mostra a resposta da Joana uma vez
+not ok 1 - SA-11 mensagem comum sem internet: fica no cartão pendente (não some com o aviso) e depois vai uma vez, com o anexo
+ok 2 - SA-12 reenvio automático recusado (sessão vencida): a mensagem não some; volta como não registrada e pode voltar para a caixa
+ok 3 - SA-13 confirmada nunca vem do aparelho: registro forjado no localStorage não vira confirmada, e sem ler o servidor nada aparece como confirmado
+ok 4 - SA-14 Sair com envio não confirmado avisa antes; no segundo toque apaga do aparelho
+ok 5 - SA-15 dois toques em Enviar solicitação: um registro
+ok 1 - SA-16 rascunho do formulário sobrevive a fechar e a recarregar; tipo e tamanho de anexo recusados na hora
+ok 2 - SA-17 galaxy 1280×800: nada cortado, sem rolagem lateral, alvos de toque de 44 px
+ok 3 - SA-17 galaxype 800×1280: nada cortado, sem rolagem lateral, alvos de toque de 44 px
+ok 4 - SA-17 dell 1366×768: nada cortado, sem rolagem lateral, alvos de toque de 44 px
+ok 5 - SA-17 dellfhd 1920×1080: nada cortado, sem rolagem lateral, alvos de toque de 44 px
+ok 6 - SA-18 desligar() devolve o Estúdio ao que era; a conversa 1.0.2 é a mesma, byte a byte
+ok 7 - SA-19 pendente do projeto A, página recarregada no projeto B: vai ao servidor no projeto certo e não aparece na conversa do B
+ok 1 - P-01 PRIMEIRA solicitação gravada com a resposta perdida e outra mensagem logo depois: a solicitação fica gravada uma vez só
+# ACHADO P-02 {"versoes":["1","2","2"],"avisa_conflito":false}
+ok 2 - P-02 dois aparelhos editam a MESMA solicitação ao mesmo tempo: as duas edições ficam no registro e, depois de recarregar, os dois mostram a mesma
+ok 3 - P-03 troca de pessoa no mesmo aparelho: o Bruno não vê a pendência da Ana nem a envia; a Ana volta e ela segue
+ok 1 - P-04 solicitação com anexo e mensagem comum com outro anexo no ar ao mesmo tempo, em rede lenta: cada uma chega uma vez, com o seu arquivo
+ok 2 - P-05 página recarregada no meio do envio, com o servidor gravando depois: a solicitação aparece confirmada e não duplica
+not ok 3 - P-06 a confirmação confere o anexo DAQUELA mensagem: se o servidor mostrar a mensagem sem o arquivo dela, não vira confirmada, mesmo com o arquivo em outra mensagem do pedido

@@ -36,7 +36,12 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
    - registre `recebida`, depois `sessao_iniciada` (detalhe: "sessão <CLAUDE_CODE_SESSION_ID>"), depois `execucao`;
    - faça o trabalho pedido (ordem `informar`: ler, conferir a assinatura e confirmar; nada de código);
    - registre `conclusao` com a evidência real (sessão, commit, pedido da ponte), ou `impedimento` dizendo exatamente o que falta e de quem;
-   - registre UMA nota na tarefa da ordem (`{"acao":"nota","tarefa":"<tarefa>","texto":"[D1 rotina] <ordem>: <resultado> · sessão <id>"}`).
+   - registre UMA nota na tarefa da ordem, SEMPRE com `seq_esperada` (obrigatório na ponte desde o A2; sem ele nada é gravado):
+     1. leia a tarefa: `{"acao":"tarefa","tarefa":"<tarefa>"}` e anote o `proximo_seq` da resposta;
+     2. mande a nota com esse número: `{"acao":"nota","tarefa":"<tarefa>","seq_esperada":<proximo_seq lido>,"texto":"[D1 rotina] <ordem>: <resultado> · sessão <id>"}`;
+     3. se a resposta for **409** (a tarefa mudou entre a leitura e a nota; nada foi gravado), leia a tarefa de novo e repita UMA vez com o
+        `proximo_seq` novo; se der 409 outra vez, não insista: diga no relatório que a nota ficou pendente e por quê.
+     O mesmo vale para `entregar` e `relatorio` (campo `seq_esperada` obrigatório, igualdade exata — o "recebido" da caixa não avança o seq).
    - **Ordem `executar` (entrega de código) — regra fixa (L2, parecer D3 nota 86):**
      - trabalhe SÓ num ramo próprio da ordem: `entrega/<código da ordem em minúsculas>` (ex.: `entrega/ord-20261215-abcd1234`), criado a partir do `main` atual;
      - NUNCA faça commit ou push em `main`, `od015`, `ponte-agentes` ou ramo de outra ordem; nunca `push --force`; nada de merge;
@@ -45,6 +50,7 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
        registre `impedimento` "repositório <nome> fora do ambiente da rotina" e pare;
      - siga o critério de pronto escrito na ordem; rode os testes que existirem para o que mudou;
      - `conclusao` só com o ramo e o commit COMPLETO (40 caracteres) já no GitHub (`git ls-remote origin entrega/...` igual ao seu `HEAD`), a lista de arquivos alterados e o resultado dos testes;
+     - **obrigatório (regra ENTREGA, Maestro, 21/12/2026):** a conclusão de ordem `executar` termina com UMA linha, sozinha, exatamente assim: `ENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/<código da ordem em minúsculas> commit=<sha de 40 hexadecimais minúsculos>`. O repositório é o de execução (nunca o solutions-tests), o ramo é o da própria ordem e o commit é a ponta desse ramo já no GitHub. Sem essa linha, ou com ela fora do padrão, o Maestro deixa a demanda em decisão e a auditoria não é aberta;
      - se o push do ramo for recusado ou o critério de pronto não for atingido: `impedimento` dizendo exatamente o que falta — nunca uma conclusão parcial;
      - publicar, implantar e aprovar continuam só do Renato, depois da auditoria do D3.
 5. Limites, sempre:

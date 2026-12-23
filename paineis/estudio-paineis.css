@@ -1,0 +1,95 @@
+/* Solutions Estúdio · Painéis redimensionáveis (Demanda 20, D7) — componente isolado.
+   Só vale com body.ep-ativo (o script liga acima de 760px de largura). Sem ele, o Estúdio fica exatamente como antes.
+   Não muda cores, fontes nem ícones do Estúdio: usa as variáveis dele (--azul, --marinho, --borda, --cinza…). */
+
+/* ---------- grade: menu com largura própria ---------- */
+body.ep-ativo .app{grid-template-columns:var(--ep-lado,264px) minmax(0,1fr)}
+body.ep-ativo .conteudo{grid-column:2;grid-row:2;min-width:0}
+body.ep-ativo.ep-sem-lado .app{grid-template-columns:0 minmax(0,1fr)}
+body.ep-ativo.ep-sem-lado .lado{display:none}
+/* o menu deixa de ser gaveta por cima da tela entre 761 e 1024px: vira coluna normal */
+body.ep-ativo.aberto .lado{position:static;width:auto;box-shadow:none}
+body.ep-ativo .veu{display:none!important}
+body.ep-ativo .lado .rolo{padding-top:38px}
+body.ep-ativo.ep-icones .lado .rolo,body.ep-ativo.recolhido .lado .rolo{padding-top:calc(var(--ep-ctl-w,70px) + 6px)}
+
+/* menu estreito = modo ícones (as mesmas regras do "recolhido" do Estúdio) */
+body.ep-ativo.ep-icones .item .txt,body.ep-ativo.ep-icones .item .n,body.ep-ativo.ep-icones .grupo span,body.ep-ativo.ep-icones .grupo button .txt,body.ep-ativo.ep-icones .lado .pe{display:none}
+body.ep-ativo.ep-icones .item{justify-content:center;padding:10px 0}
+body.ep-ativo.ep-icones .grupo{justify-content:center;padding:12px 0 6px}
+/* entre 761 e 1024px o Estúdio força ícones; com o componente, quem manda é a largura escolhida */
+@media (max-width:1024px){
+  body.ep-ativo:not(.recolhido):not(.ep-icones) .item .txt,body.ep-ativo:not(.recolhido):not(.ep-icones) .item .n,
+  body.ep-ativo:not(.recolhido):not(.ep-icones) .grupo span,body.ep-ativo:not(.recolhido):not(.ep-icones) .grupo button .txt{display:inline}
+  body.ep-ativo:not(.recolhido):not(.ep-icones) .lado .pe{display:block}
+  body.ep-ativo:not(.recolhido):not(.ep-icones) .item{justify-content:flex-start;padding:9px 10px}
+  body.ep-ativo:not(.recolhido):not(.ep-icones) .grupo{justify-content:space-between;padding:12px 10px 6px}
+}
+
+/* ---------- conversa e prévia ---------- */
+body.ep-ativo .devp{position:static;top:auto;right:auto;bottom:auto;z-index:auto;box-shadow:none;flex:none;width:var(--ep-dev,min(46vw,560px));min-width:0}
+body.ep-ativo.ep-sem-conv .chatcol{display:none}
+body.ep-ativo.ep-sem-conv .devp{flex:1;width:auto;border-left:0}
+/* espaço para os botões do painel sem empurrar o cabeçalho da conversa */
+body.ep-ativo .chathead .passos,body.ep-ativo .chathead .dir{margin-right:var(--ep-ctl-w,70px)}
+body.ep-ativo .chathead .passos:empty{margin-right:0}
+/* SOL v12: abas da prévia (Estúdio + D6) quebram em linhas inteiras em vez de cortar ou rolar escondidas */
+body.ep-ativo #abas{flex-wrap:wrap;overflow-x:visible;row-gap:0;padding-right:var(--ep-ctl-w,70px)}
+body.ep-ativo #abas button{flex:none}
+/* etapas do pedido: cada uma inteira ("Sua aprovação" não parte no meio) */
+body.ep-ativo .chathead .passos{flex-wrap:wrap;row-gap:4px;min-width:0}
+body.ep-ativo .chathead .passos span{white-space:nowrap}
+body.ep-ativo .chathead>div:nth-child(2){min-width:0}
+body.ep-ativo .chathead h2,body.ep-ativo .chathead small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- maximizar: os outros painéis só saem da frente (continuam montados) ---------- */
+body.ep-ativo.ep-max-lado .app{grid-template-columns:minmax(0,1fr) 0}
+body.ep-ativo.ep-max-lado .conteudo{display:none}
+body.ep-ativo.ep-max-lado .lado{display:flex}
+body.ep-ativo.ep-max-conv .app,body.ep-ativo.ep-max-dev .app{grid-template-columns:0 minmax(0,1fr)}
+body.ep-ativo.ep-max-conv .lado,body.ep-ativo.ep-max-dev .lado{display:none}
+body.ep-ativo.ep-max-conv .devp{display:none}
+body.ep-ativo.ep-max-dev .chatcol{display:none}
+body.ep-ativo.ep-max-dev .devp{display:flex;flex:1;width:auto;border-left:0}
+body.ep-ativo.ep-max-conv .chatcol{display:flex}
+
+/* ---------- camada de controles (fica por cima, não mexe no conteúdo) ---------- */
+.ep-camada{position:fixed;inset:0;pointer-events:none;z-index:25}
+body:not(.ep-ativo) .ep-camada{display:none}
+.ep-camada>*{pointer-events:auto;position:fixed}
+
+/* divisória: linha fina, área de toque larga */
+.ep-div{top:0;width:12px;touch-action:none;cursor:col-resize;display:flex;align-items:center;justify-content:center;outline:0}
+.ep-div::before{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
+.ep-div:hover::before,.ep-div:focus-visible::before,.ep-div.ep-arr::before{background:var(--azul,#2f6bff)}
+.ep-div i{position:relative;width:6px;height:38px;border-radius:4px;background:#fff;border:1px solid var(--borda,#dbe3f2);box-shadow:0 1px 4px rgba(10,40,100,.12);margin-left:-2px}
+.ep-div i::after{content:"";position:absolute;inset:8px 1px;background:radial-gradient(circle,var(--cinza2,#8a97b2) 1px,transparent 1.4px) 0 0/4px 6px}
+.ep-div:hover i,.ep-div.ep-arr i,.ep-div:focus-visible i{border-color:var(--azul,#2f6bff)}
+.ep-div:focus-visible i{box-shadow:0 0 0 3px rgba(47,107,255,.35)}
+@media (pointer:coarse){.ep-div{width:28px}.ep-div::before{left:12px}.ep-div i{width:10px;height:56px;margin-left:-2px}}
+
+/* controles de cada painel */
+.ep-ctl{display:flex;gap:2px;background:#fff;border:1px solid var(--borda,#dbe3f2);border-radius:10px;padding:2px;box-shadow:0 2px 10px rgba(10,40,100,.08)}
+.ep-ctl button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--cinza,#5a6b8c)}
+.ep-ctl button:hover,.ep-ctl button:focus-visible{background:var(--claro,#f4f7fd);color:var(--marinho,#0a2a6b);outline:0}
+.ep-ctl button:focus-visible{box-shadow:0 0 0 2px var(--azul,#2f6bff)}
+.ep-ctl button.ep-on{background:#e4edff;color:var(--azul,#2f6bff)}
+.ep-ctl svg{width:16px;height:16px}
+.ep-ctl .ep-pad{display:none}
+.ep-ctl.ep-vertical{flex-direction:column}
+.ep-ctl.ep-com-pad .ep-pad{display:grid}
+@media (pointer:coarse){.ep-ctl button{width:36px;height:36px}body.ep-ativo{--ep-ctl-w:90px}}
+
+/* aba vertical para reabrir um painel oculto */
+.ep-reabrir{display:flex;align-items:center;gap:6px;writing-mode:vertical-rl;background:var(--marinho,#0a2a6b);color:#fff;font-weight:700;font-size:12.5px;padding:12px 6px;box-shadow:0 2px 10px rgba(6,20,51,.25)}
+.ep-reabrir.ep-esq{border-radius:0 10px 10px 0}
+.ep-reabrir.ep-dir{border-radius:10px 0 0 10px}
+.ep-reabrir:hover,.ep-reabrir:focus-visible{background:var(--azul,#2f6bff);outline:0}
+.ep-reabrir svg{width:15px;height:15px;transform:rotate(90deg)}
+.ep-reabrir.ep-esq svg{transform:rotate(-90deg)}
+@media (pointer:coarse){.ep-reabrir{padding:16px 9px;font-size:13.5px}}
+
+/* durante o arraste: a prévia (iframe) não rouba o ponteiro e nada é selecionado */
+body.ep-arrastando{cursor:col-resize;user-select:none;-webkit-user-select:none}
+body.ep-arrastando iframe{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ep-div::before{transition:none}}

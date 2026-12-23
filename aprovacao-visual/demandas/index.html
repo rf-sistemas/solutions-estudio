@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Solutions · Demandas visuais (protótipo D6 · etapa 8)</title>
+<meta name="claude:search" content="Protótipo de demandas visuais: marcações numeradas numa tela fictícia viram pedidos estruturados, com orientação escrita ou de voz, aprovação, encaminhamento e comparação antes e depois. Inclui demonstração automática em duas rodadas e um roteiro de teste manual para tablet. Tudo simulado, com dados fictícios.">
+<style>
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--cinza2:#8a97b2;--borda:#dbe3f2;--claro:#f4f7fd;
+  --verde:#11894b;--verdef:#e2f7ec;--ambar:#b26b00;--ambarf:#fff3dd;--verm:#c62828;--vermf:#fde4e4;--roxo:#7048e8;--alvo:40px;--ped:400px;--lst:250px}
+@media (pointer:coarse){:root{--alvo:46px}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.42;cursor:not-allowed}
+.app{display:grid;grid-template-columns:var(--lst) 1fr var(--ped);grid-template-rows:60px 1fr;height:100vh;height:100dvh}
+.top{grid-column:1/-1;background:linear-gradient(90deg,var(--noite) 0%,var(--marinho) 55%,var(--azul2) 100%);display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;min-width:0}
+.top .marca{font-weight:800;font-size:17px;white-space:nowrap}.top .marca small{font-weight:500;opacity:.8;margin-left:6px}
+.top .selo{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.top .esp{flex:1}
+.top select{min-height:36px;border-radius:10px;border:0;padding:0 8px;background:rgba(255,255,255,.14);color:#fff;max-width:230px}
+.top select option{color:var(--texto)}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--alvo);padding:0 12px;border-radius:12px;font-weight:600;font-size:14px;white-space:nowrap}
+.top .tb{color:#fff;background:rgba(255,255,255,.12)}.top .tb:hover{background:rgba(255,255,255,.22)}
+.lista{background:#fff;border-right:1px solid var(--borda);overflow:auto;min-width:0;padding:12px}
+.lista h2,.ped h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--cinza);margin:4px 0 10px}
+.dem{display:block;width:100%;text-align:left;border:1px solid var(--borda);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff;min-height:var(--alvo)}
+.dem.at{border-color:var(--azul);box-shadow:0 0 0 2px rgba(47,107,255,.18)}
+.dem b{display:block;font-size:14px;margin:2px 0 4px;overflow-wrap:anywhere}.dem small{color:var(--cinza);font-size:12px}
+.chip{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;background:#e4edff;color:var(--azul2)}
+.chip.ok{background:var(--verdef);color:var(--verde)}.chip.at{background:var(--ambarf);color:var(--ambar)}.chip.no{background:var(--vermf);color:var(--verm)}
+.vazio{color:var(--cinza);font-size:13px;line-height:1.5}
+.centro{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.vista{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--borda);flex-wrap:wrap;align-items:center}
+.vista button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--cinza);background:var(--claro)}
+.vista button.on{background:var(--azul);color:#fff}
+.vista .dica{font-size:12.5px;color:var(--cinza);margin-left:auto}
+#cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;background:var(--fundo)}
+.ped{background:#fff;border-left:1px solid var(--borda);overflow:auto;min-width:0;padding:14px}
+.passos{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.passos li{height:30px;border-radius:8px;background:var(--claro);color:var(--cinza2);font-size:12px;font-weight:700;display:grid;place-items:center}
+.passos li.feito{background:var(--verdef);color:var(--verde)}.passos li.agora{background:var(--azul);color:#fff}
+.passo-tit{font-size:16px;font-weight:700;margin:0 0 4px}.passo-sub{font-size:13px;color:var(--cinza);margin:0 0 10px;line-height:1.45}
+.cx{border:1px solid var(--borda);border-radius:14px;padding:12px;margin-bottom:10px}
+.cx h3{font-size:13.5px;margin:0 0 8px}
+.cx p{font-size:13px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+.obs-sel label{display:flex;gap:8px;align-items:center;min-height:var(--alvo);font-size:13.5px}
+.obs-sel input{width:20px;height:20px}
+textarea,input[type=text],select.campo{width:100%;border:1px solid var(--borda);border-radius:10px;padding:8px 10px;font-size:13.5px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.conta{font-size:12px;color:var(--cinza);text-align:right;margin-top:3px}.conta.erro{color:var(--verm);font-weight:700}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bt{background:var(--claro);color:var(--marinho);border:1px solid var(--borda)}.bt.pri{background:var(--azul);color:#fff;border-color:var(--azul)}.bt.ok{background:var(--verde);color:#fff;border-color:var(--verde)}.bt.no{background:#fff;color:var(--verm);border-color:#f3c4c4}
+.campo-l{font-size:12px;color:var(--cinza);font-weight:600;margin:8px 0 3px;display:block}
+.hash{font:11px/1.4 Consolas,monospace;color:var(--cinza);word-break:break-all}
+.res{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
+.res i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:var(--azul);font-size:12px}
+.hist{font-size:12px;color:var(--cinza);max-height:200px;overflow:auto;line-height:1.5}
+.hist div{border-bottom:1px dashed var(--borda);padding:3px 0}
+.canal div{font-size:12.5px;line-height:1.45;padding:6px 8px;border-radius:10px;background:var(--claro);margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.canal div b{color:var(--marinho)}
+#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:min(92vw,620px);box-shadow:0 8px 24px rgba(6,20,51,.3)}
+#aviso.erro{background:var(--verm)}
+.modal{position:fixed;inset:0;background:rgba(6,20,51,.45);display:none;place-items:center;z-index:50;padding:16px}.modal.vis{display:grid}
+.modal .caixa{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(6,20,51,.35)}
+.modal h3{margin:0 0 8px;font-size:17px}.modal p{font-size:14px;line-height:1.5;color:var(--texto)}
+.modal label{display:flex;gap:8px;align-items:center;min-height:var(--alvo);font-size:14px}
+@media (max-width:1100px){:root{--lst:200px;--ped:360px}}
+@media (max-width:860px){.top{flex-wrap:wrap;padding:8px 10px;row-gap:8px}.top .esp{display:none}.app{grid-template-columns:1fr;grid-template-rows:auto auto 46vh auto;overflow:auto;height:auto}body{overflow:auto}.lista{max-height:none}.ped{border-left:0}}
+.p07{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;margin:8px 0}
+.p07-i{border:1px solid var(--linha,#dfe6f3);border-radius:12px;padding:8px 10px}.p07-i p{margin:0 0 6px}
+.p07-i .bt.sel-ok{background:var(--verde);color:#fff;border-color:var(--verde)}.p07-i .bt.sel-falhou{background:var(--verm);color:#fff;border-color:var(--verm)}
+#p07Txt{width:100%;font:12px ui-monospace,monospace}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="marca">Solutions<small>Demandas visuais</small></div>
+    <span class="selo" id="selo">Simulação · dados fictícios · nada é enviado</span>
+    <span class="esp"></span>
+    <select id="pessoa" aria-label="Quem está usando"></select>
+    <button class="tb" id="btTudo" title="Roda os 8 passos, pede correção e faz a 2ª rodada">▶ Demonstração</button>
+    <button class="tb" id="btP07" title="Roteiro do teste manual no aparelho">📋 Teste P-07</button>
+    <button class="tb" id="btRecomecar" title="Volta ao começo (apaga as demandas desta simulação)">↺ Recomeçar</button>
+    <button class="tb" id="btMarcar" hidden title="Abrir a aba Marcar alterações para marcar outra região">✎ Marcar alterações</button>
+    <button class="tb" id="btFechar" hidden title="Voltar ao Estúdio (Esc)">✕ Fechar</button>
+  </header>
+  <aside class="lista">
+    <div id="revBox" hidden><h2><label for="revSel">Tela marcada</label></h2><select class="campo" id="revSel"></select></div>
+    <h2>Demandas</h2>
+    <div id="lista"></div>
+    <button class="tb bt pri" id="btNova" style="width:100%">+ Nova demanda</button>
+    <p class="vazio" style="margin-top:12px">As marcações vêm da aba <b>Marcar alterações</b> (etapas 1–7). Aqui você também pode arrastar na tela para marcar uma região nova.</p>
+  </aside>
+  <main class="centro">
+    <div class="vista" id="vista">
+      <button data-v="marcada" class="on">Tela marcada</button><button data-v="entregue">Tela entregue</button><button data-v="lado">Antes × depois</button>
+      <span class="dica" id="dica">Arraste para marcar uma região · as observações numeradas são da marcação</span>
+    </div>
+    <canvas id="cv"></canvas>
+  </main>
+  <aside class="ped" id="ped"></aside>
+</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<div class="modal" id="modal"><div class="caixa" id="modalCx"></div></div>
+
+<script src="../prototipo/aprovacao-core.js"></script>
+<script src="../anexos/integridade-anexos.js"></script>
+<script src="../comparacao/comparacao-core.js"></script>
+<script src="../comparacao/telas-ficticias.js"></script>
+<script src="demandas-core.js"></script>
+<script src="simulacao/ia-joana-simuladas.js"></script>
+<script src="simulacao/servidor-d4-simulado.js"></script>
+<script src="c2/servidor-aprovacoes-simulado.js"></script>
+<script src="conexoes.js"></script>
+<script type="module">
+import { criarCanalJoanaD4 } from "./d4/canal-joana-d4.mjs";   // canal REAL do D4 (cópia sem mudança, v5 4040970)
+const AC = window.AprovacaoCore, IA = window.IntegridadeAnexosD6, K = window.ComparacaoCore, TF = window.TelasComparacao, DC = window.DemandasCore;
+const SIM = window.SimulacaoIAJoana, SD4 = window.ServidorD4Simulado, C2 = window.C2Aprovacoes, CXN = window.DemandasConexoes;
+const Q = new URLSearchParams(location.search), EMB = Q.get("embutido") === "1";   // embutido = dentro do Estúdio, pela ponte demandas-no-estudio.js
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let PESSOAS = [{ id: "renato.couto", nome: "Renato", papel: "revisor", rotulo: "revisor" }, { id: "bruno.dev", nome: "Bruno (fictício)", papel: "desenvolvedor", rotulo: "desenvolvedor" }, { id: "carla.leitura", nome: "Carla (fictícia)", papel: "leitura", rotulo: "só leitura" }];
+const ACESSOS = { "renato.couto": "dono", "bruno.dev": "desenvolvimento", "carla.leitura": "leitura" };
+let PROJ = "EXE", PROJ_D4 = null;   // PROJ = código do projeto (tela); PROJ_D4 = id do projeto no D4 (E.projeto.id, minúsculo)
+ const AMOSTRA = "../teste/amostras/chrome-mediarecorder.webm";
+const T = window.SolDemandas = { pronto: false, eu: "renato.couto", sel: null, vista: "marcada", imgs: {}, z: 1, ox: 0, oy: 0, arrasto: null, canalMsgs: [] };
+
+let avisoT = null;
+function aviso(t, erro) { const a = $("aviso"); a.textContent = t; a.className = erro ? "erro" : ""; a.style.display = "block"; clearTimeout(avisoT); avisoT = setTimeout(() => (a.style.display = "none"), erro ? 5200 : 3400); }
+const tenta = async (fn) => { try { return await fn(); } catch (e) { aviso(e.message || String(e), true); return null; } };
+const carregar = (src) => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => erro(new Error("imagem não carregou")); im.src = src; });
+async function pixels(src) {
+  if (T.imgs[src]) return T.imgs[src];
+  const im = await carregar(src), w = im.naturalWidth || 1280, h = im.naturalHeight || 800, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+  return (T.imgs[src] = { w, h, dados: g.getImageData(0, 0, w, h).data, el: c, src, hash: await IA.hashD6(src) });
+}
+
+// ---------- cenário fictício: revisão da marcação (etapas 1–7) com a Proposta 1 da agenda e 3 observações ----------
+async function montar() {
+  T.rev = AC.criarRevisao({ id: "REV-0008", titulo: "Agenda · Check-in do paciente", projeto: PROJ, criado_por: "renato.couto", participantes: { "renato.couto": "revisor", "bruno.dev": "desenvolvedor", "carla.leitura": "leitura" } });
+  const p1 = TF.svgUrl(TF.agenda(1)), p2 = TF.svgUrl(TF.agenda(2));
+  T.antes = await pixels(p1); T.depoisSrc = p2;
+  // rodada 1 = entrega PARCIAL (só o "Confirmar chegada" foi corrigido) → dá para simular o pedido de correção; rodada 2 = Proposta 2 completa
+  const v1 = TF.agenda(1), v2 = TF.agenda(2), NOVO = /<rect x="104[01]" y="9[23]"[^>]*\/><text x="1144" y="120"[^>]*>\+ Novo agendamento<\/text>/;
+  const parcial = v2.replace(NOVO, (v1.match(NOVO) || [""])[0]);
+  T.telaRodada = { 1: parcial !== v2 ? TF.svgUrl(parcial) : p2, 2: p2 };
+  T.srcPorHash = {}; for (const src of Object.values(T.telaRodada)) T.srcPorHash[(await pixels(src)).hash] = src;
+  T.versao = T.rev.importarVersao("bruno.dev", { papel: "proposta", imagem: p1, hash: T.antes.hash, largura: 1280, altura: 800, rotulo: "Proposta 1" });
+  const m = (tipo, cor, pontos) => T.rev.marcar("renato.couto", T.versao.id, { tipo, cor, espessura: 4, pontos });
+  m("retangulo", "#e53935", [[994, 694], [1254, 762]]); m("circulo", "#fb8c00", [[1030, 84], [1258, 144]]); m("retangulo", "#2f6bff", [[246, 128], [456, 154]]);
+  T.fluxo = DC.criarFluxo({ id: "FLX-0008", projeto: PROJ, revisao: T.rev.estado.id, participantes: { "renato.couto": "revisor", "bruno.dev": "desenvolvedor", "carla.leitura": "leitura" } });
+  await ligarConexao(await CXN.simuladas({ pessoa: () => T.eu, acessos: ACESSOS, revisores: ["renato.couto"] }));
+}
+// a conexão (simulada hoje, real do D4 depois) é a única coisa que muda entre os modos; o canal do D4 roda por cima dela
+async function ligarConexao(cx) {
+  T.cx = cx; T.c2 = cx.servidorC2 || null; T.d4 = cx.d4 || null; T.iap = cx.iap; T.ja = T.ja || new Set(); T.prot = T.prot || {};
+  const g = guardaCanal();
+  T.canal = criarCanalJoanaD4({ cliente: cx.cliente, guarda: g, lerAnexo: cx.lerAnexo });   // D4 v5: uma conversa por demanda (demanda + revisao no enviar)
+  T.audioAmostra = null;
+}
+// conversa do canal: na simulação só em memória; com o D4 real fica no aparelho (mesmo papel do localStorage no adaptador do D4)
+function guardaCanal() {
+  if (!T.cx || T.cx.tipo !== "real") return SD4.guardaMemoria();
+  const pre = "sol-d6-demandas-canal-v1:" + (T.eu || "") + ":";
+  return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } };
+}
+// observações numeradas da versão marcada; na SOL v14 o núcleo da marcação ainda não tem observacoes(): calcula igual (ordem das marcas)
+function observacoesDe(rev, vid) {
+  if (typeof rev.observacoes === "function") return rev.observacoes(vid);
+  const s = rev.estado, fs = ((s.marcacoes || {})[vid] || []);
+  return fs.map((f, i) => ({ n: i + 1, marcacao: f.id, tipo: f.tipo, cor: f.cor, caixa: AC.caixa(f), texto: f.texto || null, anotacoes: [] }));
+}
+const obsDaVersao = () => observacoesDe(T.rev, T.versao.id);
+const dem = () => (T.sel ? T.fluxo.demanda(T.sel) : null);
+const pessoaAtual = () => PESSOAS.find((p) => p.id === T.eu) || { id: T.eu, nome: T.eu, papel: "leitura", rotulo: "só leitura" };
+const papel = () => pessoaAtual().papel;
+const recibosOk = {};
+const pd4 = () => PROJ_D4 || PROJ;
+// revisão para o D4 e o C-2: o id da revisão da marcação (CAP-0001…) é numerado em cada aparelho; com os 12 primeiros dígitos do SHA-256
+// da tela marcada ela não se confunde com a CAP-0001 de outro aparelho (o D4 junta pedidos e decisões por projeto + revisão + DV-…)
+// e, no Estúdio, com o sufixo aleatório do fluxo (FLX-<revisão>-<6>): a mesma tela marcada de novo em outro fluxo abre outra conversa
+const rv = (d) => d.revisao + "@" + String(d.hash_versao || "").replace(/^sha256:/, "").slice(0, 12) + ((T.fluxo.estado.id.match(/-([a-z0-9]{6})$/) || [])[0] || "");
+// recibo: assinatura do servidor e, com o D4 real, quem decidiu = o id do login desta sessão (o D4 grava o uuid do JWT, não o usuário)
+async function conferir(recibo) {
+  if (!recibo) return null; const k = recibo.evento.hash;
+  if (!(k in recibosOk)) { const eu = T.cx.idLogin ? T.cx.idLogin() : null; recibosOk[k] = (await C2.conferirRecibo(recibo, T.cx.c2.chavePublica)).ok && (!eu || recibo.evento.por === eu); }
+  return recibosOk[k];
+}
+
+// ---------- tela (canvas) ----------
+const cv = $("cv"), g = cv.getContext("2d");
+function ajustar() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); const lado = T.vista === "lado" ? 2 : 1;
+  const W = T.antes ? T.antes.w : 1280, H = T.antes ? T.antes.h : 800, gap = 16 * W / 1280;   // a tela marcada manda no tamanho (print real ou 1280×800 fictícia)
+  T.z = Math.min((r.width - 24) / (W * lado + (lado - 1) * gap), (r.height - 24) / H); T.ox = (r.width - (W * lado + (lado - 1) * gap) * T.z) / 2; T.oy = (r.height - H * T.z) / 2;
+  desenhar();
+}
+function desenhar() {
+  const r = cv.getBoundingClientRect(); g.clearRect(0, 0, r.width, r.height);
+  const d = dem(), ent = d && d.entrega, depois = ent ? T.imgs[T.srcPorHash[ent.versao_entregue.hash]] : null;
+  const telas = T.vista === "lado" ? [["antes", T.antes], ["depois", ent ? depois : null]] : [[T.vista === "entregue" ? "depois" : "antes", T.vista === "entregue" ? (ent ? depois : null) : T.antes]];
+  telas.forEach(([qual, im], i) => {
+    const W = T.antes.w, H = T.antes.h, k = Math.max(W, H * 1.6) / 1280, x0 = T.ox + i * (W + 16 * W / 1280) * T.z, y0 = T.oy;
+    g.save(); g.translate(x0, y0); g.scale(T.z, T.z);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    if (im) g.drawImage(im.el, 0, 0, W, H); else { g.fillStyle = "#5a6b8c"; g.font = `600 ${34 * k}px Segoe UI, Arial`; g.textAlign = "center"; g.fillText("Ainda não há entrega para esta demanda", W / 2, H / 2); }
+    if (T.vista === "lado") { g.fillStyle = "rgba(10,42,107,.88)"; g.fillRect(0, H - 44 * k, 150 * k, 44 * k); g.fillStyle = "#fff"; g.font = `700 ${22 * k}px Segoe UI, Arial`; g.textAlign = "left"; g.fillText(qual === "antes" ? "Antes" : "Depois", 16 * k, H - 14 * k); }
+    for (const o of obsDaVersao()) {
+      const minha = d && d.observacoes.some((x) => x.marcacao === o.marcacao), c = o.caixa;
+      const res = d && d.comparacao && d.comparacao.por_observacao.find((x) => x.marcacao === o.marcacao);
+      g.lineWidth = (minha ? 6 : 3) * k; g.setLineDash(minha ? [] : [10 * k, 8 * k]);
+      g.strokeStyle = res ? (res.mudou ? "#11894b" : "#c62828") : minha ? "#7048e8" : "rgba(90,107,140,.8)";
+      g.strokeRect(c.x0 - 6 * k, c.y0 - 6 * k, c.x1 - c.x0 + 12 * k, c.y1 - c.y0 + 12 * k); g.setLineDash([]);
+      g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(c.x0 - 6 * k, c.y0 - 6 * k, 18 * k, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = `800 ${20 * k}px Segoe UI, Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(o.n), c.x0 - 6 * k, c.y0 - 5 * k); g.textBaseline = "alphabetic";
+    }
+    g.restore();
+  });
+  if (T.arrasto) { const a = T.arrasto; g.strokeStyle = "#7048e8"; g.lineWidth = 2; g.setLineDash([6, 5]); g.strokeRect(a.x, a.y, a.x2 - a.x, a.y2 - a.y); g.setLineDash([]); }
+}
+const paraImagem = (x, y) => [(x - T.ox) / T.z, (y - T.oy) / T.z];
+cv.addEventListener("pointerdown", (e) => { if (T.vista !== "marcada" || EMB) return; const r = cv.getBoundingClientRect(); T.arrasto = { x: e.clientX - r.left, y: e.clientY - r.top, x2: e.clientX - r.left, y2: e.clientY - r.top }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", (e) => { if (!T.arrasto) return; const r = cv.getBoundingClientRect(); T.arrasto.x2 = e.clientX - r.left; T.arrasto.y2 = e.clientY - r.top; desenhar(); });
+cv.addEventListener("pointerup", () => {
+  const a = T.arrasto; T.arrasto = null; if (!a) return;
+  const [x0, y0] = paraImagem(Math.min(a.x, a.x2), Math.min(a.y, a.y2)), [x1, y1] = paraImagem(Math.max(a.x, a.x2), Math.max(a.y, a.y2));
+  if (x1 - x0 < 12 || y1 - y0 < 12) { desenhar(); return; }
+  tenta(() => { T.rev.marcar(T.eu, T.versao.id, { tipo: "retangulo", cor: "#7048e8", espessura: 4, pontos: [[Math.round(x0), Math.round(y0)], [Math.round(x1), Math.round(y1)]] }); aviso("Região marcada: observação nº " + obsDaVersao().length + "."); });
+  painel(); desenhar();
+});
+
+// ---------- lista e painel ----------
+const CHIP = { aceita: "ok", aprovada: "ok", correcao_pedida: "no", impedida: "no", descartada: "no", entregue: "at", em_comparacao: "at" };
+function lista() {
+  const ds = T.fluxo.demandas();
+  $("lista").innerHTML = ds.length ? ds.map((d) => `<button class="dem ${d.id === T.sel ? "at" : ""}" data-d="${esc(d.id)}"><small>${esc(d.id)} · passo ${DC.PASSO[d.estado]}/8${d.protocolo ? " · " + esc(d.protocolo) : ""}</small><b>${esc(d.organizada ? d.organizada.titulo : "Observações nº " + d.observacoes.map((o) => o.n).join(", "))}</b><span class="chip ${CHIP[d.estado] || ""}">${esc(DC.ROTULO_ESTADO[d.estado])}</span></button>`).join("")
+    : `<p class="vazio">Nenhuma demanda ainda. Toque em “Nova demanda”, escolha as observações e diga o que precisa mudar.</p>`;
+  $("lista").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { T.sel = b.dataset.d; T.nova = false; atualizar(); }));
+}
+function passos(n) { return `<ol class="passos" aria-label="Passo ${n} de 8">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<li class="${i < n ? "feito" : i === n ? "agora" : ""}" title="Passo ${i}">${i}</li>`).join("")}</ol>`; }
+const TITULOS = ["", "Marcar a tela", "Gravar ou escrever a orientação", "Transcrever (IA própria, com consentimento)", "A Joana organiza a solicitação", "Revisar e aprovar", "O Maestro encaminha", "A correção volta à marcação", "Comparar antes e depois"];
+function bloco(t, html) { return `<div class="cx"><h3>${t}</h3>${html}</div>`; }
+async function painel() {
+  const d = dem(), P = $("ped");
+  if (T.nova || !d) {
+    const usadas = new Set(T.fluxo.demandas().filter((x) => x.estado !== "descartada").flatMap((x) => x.observacoes.map((o) => o.marcacao)));
+    const livres = obsDaVersao().filter((o) => !usadas.has(o.marcacao));
+    P.innerHTML = passos(1) + `<p class="passo-tit">1 · ${TITULOS[1]}</p><p class="passo-sub">Escolha as observações numeradas que vão virar uma demanda. A demanda fica presa a esta versão da tela (${esc(T.versao.rotulo || "Proposta 1")}).</p>` +
+      bloco("Observações livres", livres.length ? `<div class="obs-sel">${livres.map((o) => `<label><input type="checkbox" value="${esc(o.marcacao)}" checked> Nº ${o.n} · ${esc(o.tipo)}</label>`).join("")}</div>` : `<p class="vazio">Todas as observações já estão em demandas. Arraste na tela para marcar outra região.</p>`) +
+      `<div class="acoes"><button class="tb bt pri" id="btCriar" ${livres.length ? "" : "disabled"}>Criar demanda com as escolhidas</button></div>` + rodape();
+    if ($("btCriar")) $("btCriar").onclick = () => tenta(() => { const esc2 = [...P.querySelectorAll(".obs-sel input:checked")].map((i) => i.value); const d2 = T.fluxo.criarDemanda(T.eu, { versao: T.versao.id, hash_versao: T.antes.hash, observacoes: obsDaVersao().filter((o) => esc2.includes(o.marcacao)) }); T.sel = d2.id; T.nova = false; atualizar(); aviso(d2.id + " criada. Agora diga o que precisa mudar."); });
+    ligarRodape(); return;
+  }
+  const n = DC.PASSO[d.estado] || 1, o = d.organizada;
+  let h = passos(n) + `<p class="passo-tit">${esc(d.id)} · ${esc(DC.ROTULO_ESTADO[d.estado])}</p><p class="passo-sub">Observações nº ${d.observacoes.map((x) => x.n).join(", ")} · ${esc(T.versao.rotulo || "Proposta 1")}${d.protocolo ? " · pedido " + esc(d.protocolo) : ""}</p>`;
+  if (["rascunho", "transcrita"].includes(d.estado)) {
+    h += bloco("2 · " + TITULOS[2], `<label class="campo-l" for="orTxt">Escrever</label><textarea id="orTxt" maxlength="2400" placeholder="O que precisa mudar nas regiões marcadas?">${esc(d.orientacao.texto || "")}</textarea><div class="conta" id="orConta"></div>
+      <p>${d.orientacao.audio ? `🎙 Áudio gravado · ${d.orientacao.audio.duracao}s · <span class="hash">${esc(d.orientacao.audio.hash.slice(0, 23))}…</span>` : "Sem áudio."}</p>
+      <div class="acoes"><button class="tb bt" id="btGravar">🎙 Gravar</button><label class="tb bt" for="orArq" id="btArq" tabindex="0">📁 Áudio do aparelho</label><input type="file" id="orArq" accept="audio/*" hidden>${EMB ? "" : `<button class="tb bt" id="btAmostra">Usar áudio de exemplo</button>`}<button class="tb bt pri" id="btOrientar">Guardar orientação</button></div>
+      ${audiosConversa().length ? `<p class="vazio">Áudios desta tela na conversa da marcação:</p><div class="acoes">${audiosConversa().map((m, i) => `<button class="tb bt" data-conv="${i}">🎙 Usar áudio da conversa · ${esc(String(m.audio.duracao))} s</button>`).join("")}</div>` : ""}`);
+    if (d.orientacao.audio) h += bloco("3 · " + TITULOS[3], d.transcricao ? `<p>“${esc(d.transcricao.texto)}”</p><p class="hash">${d.transcricao.local ? "no aparelho" : "servidor de teste"} · de ${esc(d.transcricao.de_audio.slice(0, 23))}…</p>`
+      : `<p>Nada vai à IA sem o seu consentimento. Na simulação a transcrição acontece neste aparelho.</p><div class="acoes"><button class="tb bt pri" id="btTranscrever">Transcrever</button></div>`);
+    h += bloco("4 · " + TITULOS[4], T.prot[d.id] ? `<p>Pedido ${esc(T.prot[d.id])} enviado. Aguardando a Joana organizar a solicitação.</p><div class="acoes"><button class="tb bt" id="btAtualizar">Atualizar</button></div>`
+      : `<p>Envia a marcação, o áudio e a transcrição pelo canal do D4${T.cx.simular ? " (simulado)" : ""}. A Joana devolve título, critérios de aceite, prioridade e destino.</p><div class="acoes"><button class="tb bt pri" id="btJoana">Enviar para a Joana</button></div>`);
+  }
+  if (o) {
+    const editavel = ["organizada"].includes(d.estado) && T.fluxo.pode(T.eu, "editar");
+    h += bloco(d.estado === "organizada" ? "5 · " + TITULOS[5] : "Solicitação", editavel
+      ? `<label class="campo-l" for="fTit">Título</label><input type="text" id="fTit" value="${esc(o.titulo)}"><label class="campo-l" for="fDesc">Descrição</label><textarea id="fDesc">${esc(o.descricao)}</textarea>
+         <label class="campo-l" for="fCrit">Critérios de aceite (um por linha)</label><textarea id="fCrit">${esc(o.criterios.join("\n"))}</textarea>
+         <div style="display:flex;gap:8px"><div style="flex:1"><label class="campo-l" for="fPri">Prioridade</label><select class="campo" id="fPri">${DC.PRIORIDADES.map((p) => `<option ${p === o.prioridade ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+         <div style="flex:1"><label class="campo-l" for="fDest">Destino</label><select class="campo" id="fDest">${Object.keys(DC.DESTINOS).map((k) => `<option value="${k}" ${k === o.destino ? "selected" : ""}>${k} · ${esc(DC.DESTINOS[k])}</option>`).join("")}</select></div></div>
+         <p class="vazio">${esc(o.motivo_destino || "")}</p><div class="acoes"><button class="tb bt" id="btEditar">Guardar edição</button><button class="tb bt ok" id="btAprovar">Aprovar demanda</button><button class="tb bt no" id="btDescartar">Descartar</button></div>`
+      : `<p><b>${esc(o.titulo)}</b></p><p>${esc(o.descricao)}</p><p>${o.criterios.map((c, i) => `${i + 1}. ${esc(c)}`).join("<br>")}</p><p>Prioridade <b>${esc(o.prioridade)}</b> · destino <b>${esc(o.destino)}</b> (${esc(DC.DESTINOS[o.destino])})</p>
+         ${d.estado === "organizada" ? `<p class="vazio">${esc(pessoaAtual().nome)} (${esc(pessoaAtual().rotulo)}) não aprova. Quem aprova é o revisor.</p>` : ""}`);
+  }
+  if (d.aprovacao) {
+    const ok = await conferir(d.aprovacao.recibo);
+    h += bloco("Aprovação", `<p>${ok ? "✅" : "⚠️"} Aprovada por ${esc(d.aprovacao.por)} · ${ok ? "recibo do servidor de aprovações conferido (assinatura)" : "sem recibo válido: o Maestro não encaminha"}</p><p class="hash">conteúdo ${esc(d.aprovacao.hash_conteudo)}</p><p class="vazio">Aprovar a demanda não autoriza publicação, implantação nem merge.</p>`);
+  }
+  if (d.estado === "aprovada" || d.estado === "correcao_pedida") h += bloco("6 · " + TITULOS[6], `<p>O Maestro só encaminha se a última decisão no servidor for deste mesmo conteúdo.</p><div class="acoes">${T.cx.simular ? `<button class="tb bt pri" id="btMaestro">Encaminhar (simulação do Maestro)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>`}</div>`);
+  if (d.encaminhamento) h += bloco("Encaminhamento", `<p>${esc(d.encaminhamento.protocolo)} → ${esc(d.encaminhamento.destino)} · trabalho ${esc(d.encaminhamento.trabalho || "—")} · rodada ${d.encaminhamento.rodada}</p>`);
+  if (["encaminhada", "em_execucao", "impedida"].includes(d.estado)) h += bloco("7 · " + TITULOS[7], `<p>${T.cx.simular ? "Simule o retorno da equipe. " : "Aguardando a equipe. "}A entrega volta para esta mesma revisão, como nova versão, sobre as mesmas observações.</p>${T.esperando[d.id] ? `<p class="vazio">⏳ ${esc(T.esperando[d.id])}: a equipe precisa importar a nova tela na aba Marcar alterações.</p>` : ""}<div class="acoes">${T.cx.simular ? `<button class="tb bt" id="btAndamento">Andamento</button><button class="tb bt" id="btImpedimento">Impedimento</button><button class="tb bt pri" id="btEntrega">Entrega (commit fictício)</button>` : `<button class="tb bt" id="btAtualizar">Atualizar</button>${EMB ? `<label class="tb bt" id="btTrazer">📷 Tela entregue<input type="file" accept="image/*" id="arqTela" hidden></label>` : ""}`}</div>`);
+  if (d.entrega) h += bloco("Entrega", `<p>Commit <span class="hash">${esc(d.entrega.commit.slice(0, 12))}</span> · ${esc(d.entrega.versao_entregue.rotulo)} · voltou à revisão ${esc(d.revisao)} como nova versão.</p>`);
+  if (d.estado === "entregue") h += bloco("8 · " + TITULOS[8], `<p>Compara a tela marcada com a entregue e diz, observação por observação, se a região mudou.</p><div class="acoes"><button class="tb bt pri" id="btComparar">Comparar antes e depois</button></div>`);
+  if (d.comparacao) {
+    h += bloco("Resultado da comparação", d.comparacao.por_observacao.map((x) => `<div class="res"><i style="background:${x.mudou ? "var(--verde)" : "var(--verm)"}">${x.n}</i><span>Observação nº ${x.n}: ${x.mudou ? "a região mudou (" + esc(x.alteracoes.join(", ")) + ")" : "a região NÃO mudou"}</span></div>`).join("") +
+      `<p class="vazio">${d.comparacao.fora_das_marcacoes.length} alteração(ões) fora das regiões marcadas · ${d.comparacao.alteradoPct}% da tela mudou · rodada ${d.entrega.rodada}. Vermelho não é erro por si só: confira com os critérios de aceite (alguma marcação pode pedir para manter).</p>` +
+      (d.estado === "em_comparacao" ? `<label class="campo-l" for="nota">Nota (obrigatória para pedir correção)</label><textarea id="nota"></textarea><div class="acoes"><button class="tb bt ok" id="btAceitar">Aceitar a entrega</button><button class="tb bt no" id="btCorrecao">Pedir correção</button></div>` : ""));
+  }
+  if (d.conclusao) { const ok = await conferir(d.conclusao.recibo); h += bloco("Conclusão", `<p>${d.conclusao.decisao === "aceitar" ? "Aceita" : "Correção pedida"} por ${esc(d.conclusao.por)}${d.conclusao.nota ? ": “" + esc(d.conclusao.nota) + "”" : ""} ${ok ? "· recibo conferido ✅" : ""}</p>`); }
+  P.innerHTML = h + rodape(d);
+  ligar(d); ligarRodape();
+}
+function rodape(d) {
+  const msgs = d && d.protocolo ? T.canalMsgs.filter((m) => m.protocolo === d.protocolo) : [];
+  const ev = T.fluxo.estado.registro.filter((e) => !d || !e.dados || !e.dados.demanda || e.dados.demanda === d.id).slice(-14).reverse();
+  return (d && d.protocolo ? bloco("Canal Joana (D4 simulado)", `<div class="canal" id="canal">${msgs.map((m) => `<div><b>${esc(m.tipo.replace("_", " "))}</b> · ${esc(m.texto)}</div>`).join("") || "<p class='vazio'>Sem novidades.</p>"}</div>`) : "") +
+    bloco("Histórico (registro encadeado)", `<div class="hist">${ev.map((e) => `<div>${e.n}. ${esc(e.por)} · ${esc(e.tipo.replace(/_/g, " "))}${e.dados && e.dados.demanda ? " · " + esc(e.dados.demanda) : ""}</div>`).join("")}</div>`);
+}
+function ligarRodape() {}
+const contar = () => { const t = $("orTxt"); if (!t) return; const n = t.value.trim().length, acima = n > DC.LIM.orientacao; $("orConta").textContent = acima ? `${n} / ${DC.LIM.orientacao}: tire ${n - DC.LIM.orientacao} caracteres (nada é cortado)` : `${n} / ${DC.LIM.orientacao}`; $("orConta").classList.toggle("erro", acima); $("btOrientar").disabled = acima; };
+function ligar(d) {
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = () => tenta(fn); };
+  if ($("orTxt")) { $("orTxt").oninput = contar; contar(); }
+  on("btOrientar", () => { T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined }); aviso("Orientação guardada."); atualizar(); });
+  on("btAmostra", async () => { const a = await audioAmostra(); T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: a }); aviso("Áudio de exemplo anexado (fictício)."); atualizar(); });
+  on("btGravar", () => gravar(d));
+  P_conv(d);
+  if ($("btArq")) $("btArq").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("orArq").click(); } };
+  if ($("orArq")) $("orArq").onchange = (e) => tenta(() => audioDoAparelho(d, e.target.files[0]));
+  on("btTranscrever", () => transcrever(d));
+  on("btJoana", () => joana(d));
+  on("btEditar", () => { T.fluxo.editar(T.eu, d.id, lerCampos()); aviso("Edição guardada. Confira e aprove de novo."); atualizar(); });
+  on("btAprovar", async () => { const c = lerCampos(), o = d.organizada; if (JSON.stringify([c.titulo, c.descricao, c.criterios, c.prioridade, c.destino]) !== JSON.stringify([o.titulo, o.descricao, o.criterios, o.prioridade, o.destino])) T.fluxo.editar(T.eu, d.id, c); await aprovar(d); });
+  on("btDescartar", () => { T.fluxo.descartar(T.eu, d.id, "descartada na revisão"); atualizar(); });
+  on("btMaestro", () => maestro(d));
+  on("btAndamento", () => equipe(d, "andamento"));
+  on("btAtualizar", async () => { await sincronizar(d); atualizar(); aviso("Pedido conferido no canal."); });
+  on("btImpedimento", () => equipe(d, "impedimento"));
+  on("btEntrega", () => entregar(d));
+  const arq = $("arqTela"); if (arq) arq.onchange = () => tenta(() => trazerTela(d, arq.files[0]));
+  on("btComparar", () => comparar(d));
+  on("btAceitar", () => concluir(d, "aceitar"));
+  on("btCorrecao", () => concluir(d, "pedir_correcao"));
+}
+const lerCampos = () => ({ titulo: $("fTit").value, descricao: $("fDesc").value, criterios: $("fCrit").value.split("\n").map((x) => x.trim()).filter(Boolean), prioridade: $("fPri").value, destino: $("fDest").value });
+
+// ---------- ações ----------
+async function audioAmostra() {
+  if (!T.audioAmostra) {
+    const b = new Uint8Array(await (await fetch(AMOSTRA)).arrayBuffer()), dados = IA.dataUrl ? IA.dataUrl("audio/webm", b) : "data:audio/webm;base64," + IA.paraBase64(b);
+    T.audioAmostra = { dados, hash: await IA.hashD6(dados), duracao: 2 };
+    T.iap = SIM.criarIAPSimulada({ transcricoes: { [T.audioAmostra.hash]: "O botão confirmar chegada tem que voltar para o azul da marca. E o novo agendamento fica só com contorno, sem fundo verde. A data do subtítulo está certa." } });
+  }
+  return T.audioAmostra;
+}
+// áudios da conversa da marcação (mensagens com áudio, etapa 1) sobre a versão marcada: viram orientação sem gravar de novo
+const audiosConversa = () => (EMB && T.rev ? (T.rev.estado.mensagens || []).filter((m) => m.audio && typeof m.audio.dados === "string" && /^data:audio\//.test(m.audio.dados) && (!m.versao || m.versao === T.versao.id)) : []).slice(-4);
+function P_conv(d) {
+  document.querySelectorAll("[data-conv]").forEach((b) => (b.onclick = () => tenta(async () => {
+    const m = audiosConversa()[+b.dataset.conv]; if (!m) return;
+    T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || m.texto || "", audio: { dados: m.audio.dados, hash: await IA.hashD6(m.audio.dados), duracao: m.audio.duracao } });
+    aviso("Áudio da conversa anexado."); atualizar();
+  })));
+}
+// áudio escolhido ou gravado pelo gravador do próprio aparelho (no Galaxy Tab o seletor oferece "Gravador de voz"); passa pelo contrato da etapa 6
+async function audioDoAparelho(d, arq) {
+  if (!arq) return;
+  const b = new Uint8Array(await arq.arrayBuffer()), f = IA.farejar(b), tipo = f && f.startsWith("audio/") ? f : "audio/webm", dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
+  const dur = await new Promise((ok) => { const a = new Audio(); const fim = (v) => { URL.revokeObjectURL(a.src); ok(v); }; a.onloadedmetadata = () => fim(isFinite(a.duration) && a.duration > 0 ? a.duration : 1); a.onerror = () => fim(1); a.src = URL.createObjectURL(arq); setTimeout(() => fim(1), 4000); });
+  T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || "", audio: { dados, hash: await IA.hashD6(dados), duracao: Math.min(300, Math.max(1, dur)) } });
+  aviso("Áudio do aparelho anexado (" + Math.round(dur) + " s)."); atualizar();
+}
+async function gravar(d) {
+  if (!(navigator.mediaDevices && window.MediaRecorder)) throw new Error("Este navegador não grava áudio aqui. Use o áudio de exemplo.");
+  if (T.rec) { T.rec.stop(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { throw new Error("O microfone não foi liberado aqui. Use “📁 Áudio do aparelho” (grava pelo gravador do tablet) ou o áudio de exemplo."); }
+  const rec = new MediaRecorder(st), partes = [], ini = Date.now();
+  rec.ondataavailable = (e) => partes.push(e.data);
+  rec.onstop = async () => { st.getTracks().forEach((t) => t.stop()); T.rec = null;
+    const b = new Uint8Array(await new Blob(partes, { type: rec.mimeType }).arrayBuffer()), tipo = (rec.mimeType || "audio/webm").split(";")[0], dados = "data:" + tipo + ";base64," + IA.paraBase64(b);
+    await tenta(async () => { T.fluxo.orientar(T.eu, d.id, { texto: ($("orTxt") || {}).value || "", audio: { dados, hash: await IA.hashD6(dados), duracao: Math.max(1, (Date.now() - ini) / 1000) } }); aviso("Áudio gravado."); });
+    atualizar(); };
+  rec.start(); T.rec = rec; $("btGravar").textContent = "⏹ Parar"; aviso("Gravando… toque de novo para parar.");
+}
+function perguntarConsentimento() {
+  return new Promise((ok) => {
+    $("modalCx").innerHTML = `<h3>Transcrever o áudio?</h3><p>A IA própria vai transformar a sua fala em texto. Nesta simulação nada sai do aparelho. Na versão real, você escolhe onde a transcrição pode acontecer.</p>
+      <label><input type="radio" name="esc" value="aparelho" checked> Só neste aparelho</label><label><input type="radio" name="esc" value="servidor"> Também no servidor da IA própria (teste)</label>
+      <div class="acoes"><button class="tb bt" data-r="">Agora não</button><button class="tb bt" data-r="sessao">Só desta vez</button><button class="tb bt pri" data-r="sempre">Sempre neste aparelho</button></div>`;
+    $("modal").classList.add("vis");
+    $("modalCx").querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { $("modal").classList.remove("vis"); ok(b.dataset.r ? { modo: b.dataset.r, escopo: $("modalCx").querySelector("input:checked").value } : null); }));
+  });
+}
+async function transcrever(d) {
+  if (!T.iap) throw new Error("A IA própria não está ligada nesta conexão: escreva a orientação. A Joana organiza pelo texto.");
+  if (!T.fluxo.estado.consentimentos[d.orientacao.por]) {
+    if (d.orientacao.por !== T.eu) throw new Error("Só quem gravou o áudio pode consentir a transcrição.");
+    const c = T.autoConsentir || await perguntarConsentimento(); if (!c) { aviso("Sem consentimento: nada foi enviado à IA. Você pode escrever a orientação."); return; }
+    T.fluxo.consentir(T.eu, c);
+  }
+  const c = T.fluxo.estado.consentimentos[d.orientacao.por];
+  const r = await T.iap.transcrever({ audio: d.orientacao.audio, local: c.escopo === "aparelho", consentimento: c });
+  if (!r.ok) throw new Error(r.erro);
+  T.fluxo.transcrever("iap", d.id, r); aviso("Transcrito (IA simulada)."); atualizar();
+}
+async function joana(d) {
+  if ($("orTxt") && $("orTxt").value.trim() !== (d.orientacao.texto || "")) T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined });
+  if (!d.orientacao.texto && !d.transcricao) throw new Error("A Joana precisa de uma orientação escrita ou transcrita.");
+  const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao, hashMarcada: "sha256:" + IA.sha256Js(IA.deBase64(marcada.split(",")[1])) });
+  const env = await T.canal.enviar({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d), texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
+  T.prot[d.id] = env.protocolo;
+  if (T.cx.simular) T.cx.simular.joana(env.protocolo, d);   // no D4 real a Joana responde pelo canal; a página só lê
+  await sincronizar(d);
+  aviso(d.estado === "organizada" ? "A Joana organizou a solicitação (" + env.protocolo + "). Revise e aprove." : "Pedido " + env.protocolo + " enviado. A resposta da Joana aparece aqui quando chegar."); atualizar();
+}
+async function imagemMarcada(d) {   // PNG da tela com as regiões desta demanda (vai como imagem marcada ao canal)
+  const W = T.antes.w, H = T.antes.h, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(T.antes.el, 0, 0);
+  x.strokeStyle = "#e53935"; x.lineWidth = Math.max(3, Math.round(W / 210)); for (const o of d.observacoes) x.strokeRect(o.caixa.x0 - 6, o.caixa.y0 - 6, o.caixa.x1 - o.caixa.x0 + 12, o.caixa.y1 - o.caixa.y0 + 12);
+  return c.toDataURL("image/png");
+}
+async function aprovar(d) {
+  if (!T.fluxo.pode(T.eu, "aprovar")) throw new Error("Só o revisor aprova.");
+  const h = T.fluxo.hashConteudo(d.id);
+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo || null, hash_conteudo: h, versao: { marcada: d.hash_versao } });
+  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
+  T.fluxo.aprovar(T.eu, d.id, { hash_conteudo: h, recibo: r.recibo });
+  if (d.protocolo && T.cx.simular) T.cx.simular.aprovacaoNoPedido(d.protocolo, r.recibo);   // no D4 real o servidor do C-2 grava o evento
+  salvar(); await novidades(); aviso("Aprovada e registrada no servidor de aprovações" + (T.cx.tipo === "real" ? "." : " (simulado).")); atualizar();
+}
+async function maestro(d) {   // só na simulação: no D4 real quem encaminha é o Maestro, e a página recebe o evento
+  if (!T.cx.simular) throw new Error("Quem encaminha é o Maestro, no D4. Toque em Atualizar para ver se já encaminhou.");
+  T.cx.simular.maestro(d.protocolo, { demanda: d.id, hash_conteudo: T.fluxo.hashConteudo(d.id), destino: d.organizada.destino });
+  await sincronizar(d); aviso("Encaminhada ao " + d.encaminhamento.destino + " (" + (d.encaminhamento.trabalho || "—") + ")."); atualizar();
+}
+async function equipe(d, tipo) {
+  if (!T.cx.simular) throw new Error("O retorno vem da equipe, pelo D4.");
+  T.cx.simular[tipo](d.protocolo); await sincronizar(d); atualizar();
+}
+// tela entregue simulada: na agenda fictícia, as telas da etapa 5; no Estúdio, a própria tela marcada com as regiões pedidas
+// “corrigidas” (rodada 1 só a nº 1; da rodada 2 em diante, todas menos a última, que fica como “manter”) — claramente marcada como simulação
+async function telaSimulada(d) {
+  const rod = Math.min(2, d.encaminhamento.rodada);
+  if (!EMB) return T.telaRodada[rod];
+  const W = T.antes.w, H = T.antes.h, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(T.antes.el, 0, 0);
+  const alvo = rod === 1 ? d.observacoes.slice(0, 1) : d.observacoes.slice(0, Math.max(1, d.observacoes.length - 1));
+  for (const o of alvo) { const k = o.caixa; x.fillStyle = "rgba(47,107,255,.92)"; x.fillRect(k.x0, k.y0, Math.max(8, k.x1 - k.x0), Math.max(8, k.y1 - k.y0)); x.fillStyle = "#fff"; x.font = `700 ${Math.max(11, Math.min(28, (k.y1 - k.y0) * 0.5))}px Segoe UI, Arial`; x.textBaseline = "middle"; x.save(); x.beginPath(); x.rect(k.x0, k.y0, Math.max(8, k.x1 - k.x0), Math.max(8, k.y1 - k.y0)); x.clip(); x.fillText("corrigido (simulação)", k.x0 + 6, (k.y0 + k.y1) / 2, Math.max(20, k.x1 - k.x0 - 12)); x.restore(); }
+  x.fillStyle = "rgba(10,42,107,.85)"; x.fillRect(0, H - 34, 330, 34); x.fillStyle = "#fff"; x.font = "600 16px Segoe UI, Arial"; x.textBaseline = "middle"; x.fillText("Entrega simulada · rodada " + d.encaminhamento.rodada, 12, H - 17);
+  return c.toDataURL("image/png");
+}
+async function entregar(d) {   // só na simulação: a equipe importa a nova tela e registra a entrega (linha ENTREGA + tela=hash)
+  if (!T.cx.simular) throw new Error("A entrega vem da equipe, pelo D4.");
+  const src = await telaSimulada(d), dep = await pixels(src); T.srcPorHash[dep.hash] = src;
+  const commit = Array.from(IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.encaminhamento.rodada + ":" + T.fluxo.estado.id)).slice(0, 40)).join("");
+  T.cx.simular.entregar(d.protocolo, { repo: "rf-sistemas/exemplo-ficticio", ramo: "claude/d6-exemplo", commit, tela: dep.hash });
+  await sincronizar(d); atualizar();
+}
+// a entrega voltou: a nova tela entra na MESMA revisão da marcação (aqui e, no Estúdio, na aba “Marcar alterações”)
+async function posEntrega(d) {
+  const ret = T.fluxo.retornoParaMarcacao(d.id), h = d.entrega.versao_entregue.hash, src = T.srcPorHash[h], dep = await pixels(src);
+  if (!T.rev.estado.versoes.some((v) => v.hash === h)) { try { T.rev.importarVersao(T.rev.pode && T.rev.pode(T.eu, "importar") ? T.eu : Object.keys(T.rev.estado.participantes || {})[0] || T.eu, { papel: "proposta", imagem: src, hash: h, largura: dep.w, altura: dep.h, rotulo: ret.rotulo }); } catch (_) { /* a cópia local é só para mostrar */ } }
+  if (EMB && !T.versaoMarcacao[h]) { T.versaoMarcacao[h] = true; host("entrega", { revisao: T.rev.estado.id, imagem: src, hash: h, rotulo: ret.rotulo, demanda: d.id, protocolo: d.protocolo, commit: d.entrega.commit, observacoes: ret.observacoes.map((o) => o.n) }); }
+  T.vista = "lado"; marcarVista(); aviso("Entrega recebida e ligada às observações nº " + ret.observacoes.map((o) => o.n).join(", ") + ".");
+}
+async function comparar(d) {
+  const dep = await pixels(T.srcPorHash[d.entrega.versao_entregue.hash]);
+  T.fluxo.comparar(T.eu, d.id, { comparacao: K.compararImagens(T.antes, dep), antes: d.hash_versao, depois: dep.hash });
+  salvar(); T.vista = "lado"; marcarVista(); atualizar();
+}
+async function concluir(d, decisao) {
+  const nota = ($("nota") || {}).value || "", h = T.fluxo.hashConteudo(d.id), tipo = decisao === "aceitar" ? "aceite_entrega" : "pedido_correcao";
+  if (decisao === "pedir_correcao" && !nota.trim()) throw new Error("Diga o que ainda falta corrigir.");
+  if (!T.fluxo.pode(T.eu, "concluir")) throw new Error("Só o revisor aceita ou pede correção.");
+  const r = await T.cx.c2.registrar({ idem: C2.idemDe(T.eu, tipo, d.id, d.entrega.versao_entregue.hash), tipo, projeto: pd4(), revisao: rv(d), demanda: d.id, protocolo: d.protocolo, hash_conteudo: h, versao: { marcada: d.hash_versao, entregue: d.entrega.versao_entregue.hash }, nota });
+  if (!r.ok) throw new Error("Servidor de aprovações: " + r.erro);
+  T.fluxo.concluir(T.eu, d.id, decisao, { nota, recibo: r.recibo });
+  if (decisao === "pedir_correcao" && T.cx.tipo !== "real") { const c = await T.cx.cliente.pedirCorrecao(d.protocolo, nota, { idem: "cor-" + IA.sha256Js(new TextEncoder().encode(d.id + ":" + d.entrega.commit + ":" + nota)).slice(0, 24) }); if (c && c.ok === false) aviso("Correção registrada aqui; o canal respondeu " + c.status + ": " + c.erro, true); }
+  salvar(); aviso(decisao === "aceitar" ? "Entrega aceita (só visual; não autoriza publicação)." : "Correção pedida: volta ao Maestro."); atualizar();
+}
+// lê o pedido no D4 (simulado ou real) e leva cada evento novo ao fluxo — o mesmo caminho nos dois casos
+async function sincronizar(d) {
+  const prot = d.protocolo || T.prot[d.id]; if (!prot) return null;
+  const a = await T.cx.cliente.acompanhar(prot); if (!a || a.ok === false) throw new Error("Canal do D4: " + ((a && a.erro) || "sem resposta"));
+  const r = await CXN.aplicarEventos(T.fluxo, d, a.eventos, { protocolo: prot, ja: T.ja, telaEntregue: telaDaEntrega });
+  if (r.aplicados.includes("entregue")) await posEntrega(d);
+  if (r.esperando.length) T.esperando[d.id] = r.esperando[r.esperando.length - 1]; else delete T.esperando[d.id];
+  if (r.recusados.length) aviso("Evento do canal recusado: " + r.recusados.join("; "), true);
+  if (r.aplicados.length) salvar();
+  await novidades(); return r;
+}
+// a nova tela da entrega: a que a simulação gerou, ou (D4 real) a versão com esse hash que a equipe importou na marcação
+async function telaDaEntrega(d, e) {
+  if (e.tela && T.srcPorHash[e.tela]) return { hash: e.tela, rotulo: "Entrega " + String(e.commit || "").slice(0, 7) };
+  if (EMB && e.tela) {
+    const v = (T.ctxRevisoes || []).flatMap((x) => (x.estado.versoes || [])).find((v) => v.hash === e.tela && typeof v.imagem === "string");
+    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
+  }
+  // D4 real: a linha ENTREGA não traz a tela (só o commit). Vale a tela que a pessoa trouxe aqui (botão do passo 7) ou, na falta dela,
+  // a versão mais nova que entrou NESTA revisão da marcação depois da tela marcada e da entrega anterior (pela ordem da revisão: o
+  // relógio da marcação é o da revisão, não o do aparelho).
+  if (!e.tela && EMB) {
+    const antes = new Set([d.hash_versao, d.entrega && d.entrega.versao_entregue.hash].filter(Boolean));
+    const m = T.telaManual && T.telaManual[d.id];
+    if (m && !antes.has(m) && T.srcPorHash[m]) return { hash: m, rotulo: "Entrega " + String(e.commit || "").slice(0, 7) };
+    const r = (T.ctxRevisoes || []).find((x) => x.id === d.revisao), vs = r ? r.estado.versoes || [] : [];
+    const desde = Math.max(...vs.map((v, i) => (antes.has(v.hash) ? i : -1)));
+    const v = vs.slice(desde + 1).filter((v) => typeof v.imagem === "string" && v.hash && !antes.has(v.hash)).pop();
+    if (v) { T.srcPorHash[v.hash] = v.imagem; await pixels(v.imagem); return { hash: v.hash, rotulo: v.rotulo || "Entrega " + String(e.commit || "").slice(0, 7) }; }
+  }
+  return null;
+}
+// passo 7 com o D4 real: a pessoa traz a tela entregue (arquivo ou print); ela entra na MESMA revisão da marcação e a entrega segue
+async function trazerTela(d, arquivo) {
+  if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error("Escolha uma imagem (print da tela entregue).");
+  const src = await new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => erro(new Error("não deu para ler a imagem")); f.readAsDataURL(arquivo); });
+  const px = await pixels(src); if (px.hash === d.hash_versao) throw new Error("Essa é a mesma tela que foi marcada.");
+  T.srcPorHash[px.hash] = src; (T.telaManual = T.telaManual || {})[d.id] = px.hash; T.versaoMarcacao[px.hash] = true;
+  host("entrega", { revisao: d.revisao, imagem: src, hash: px.hash, rotulo: "Tela entregue · " + d.id, demanda: d.id, protocolo: d.protocolo, observacoes: d.observacoes.map((o) => o.n) });
+  await sincronizar(d); atualizar(); aviso(d.estado === "entregue" ? "Tela entregue ligada à demanda." : "Tela guardada; a demanda segue quando a equipe registrar a entrega.");
+}
+async function sincronizarTodas() { for (const d of T.fluxo.demandas()) if ((d.protocolo || T.prot[d.id]) && !["aceita", "descartada"].includes(d.estado)) await tenta(() => sincronizar(d)); atualizar(); }
+async function novidades() { T.canalMsgs = []; for (const d of T.fluxo.demandas()) if (d.protocolo || T.prot[d.id]) T.canalMsgs.push(...(await T.canal.novidades({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d) })).map((m) => ({ ...m, protocolo: m.protocolo || d.protocolo || T.prot[d.id] }))); const vis = new Set(); T.canalMsgs = T.canalMsgs.filter((m) => !vis.has(m.id) && vis.add(m.id)); }
+
+// ---------- fluxo inteiro (demonstração) ----------
+// Roda os 8 passos, pede correção (rodada 1 veio parcial) e faz a rodada 2. Para no passo 8 da rodada 2: aceitar fica com a pessoa.
+const RITMO = navigator.webdriver ? 0 : Number(new URLSearchParams(location.search).get("ritmo") || 1400);
+const pausa = async (t) => { if (t) aviso(t); await atualizar(); if (RITMO) await new Promise((ok) => setTimeout(ok, RITMO)); };
+async function tudo() {
+  if (T.rodando) return; if (!T.cx.simular) { aviso("A demonstração só roda com a conexão simulada.", true); return; }
+  if (!EMB) { T.eu = "renato.couto"; $("pessoa").value = T.eu; }
+  if (!T.fluxo.pode(T.eu, "aprovar")) { aviso("A demonstração precisa de quem decide: o seu login não está em data-revisores.", true); return; }
+  T.rodando = true; $("btTudo").disabled = true; T.autoConsentir = { modo: "sessao", escopo: "aparelho" }; T.vista = "marcada"; marcarVista();
+  try {
+    T.nova = true; T.sel = null; await painel(); if (!$("btCriar") || $("btCriar").disabled) throw new Error("Não há observações livres nesta tela: marque a tela em “Marcar alterações” primeiro.");
+    $("btCriar").click(); await new Promise((ok) => setTimeout(ok, 50));
+    const d = dem(); if (!d) return;
+    await pausa(`Passo 1 · demanda criada com as marcações nº ${d.observacoes.map((o) => o.n).join(", ")}.`);
+    const conv = audiosConversa()[0];
+    const audio = EMB ? (conv ? { dados: conv.audio.dados, hash: await IA.hashD6(conv.audio.dados), duracao: conv.audio.duracao } : undefined) : await audioAmostra();
+    T.fluxo.orientar(T.eu, d.id, { texto: EMB ? "Ajustar as regiões marcadas ao padrão visual do Solutions." : "Botões da agenda fora do padrão da marca.", audio });
+    await pausa("Passo 2 · orientação escrita" + (audio ? " + áudio" + (EMB ? " da conversa" : " de exemplo") : "") + ".");
+    if (audio && T.iap) { await transcrever(d); await pausa("Passo 3 · consentimento “só desta vez” e transcrição pela IA própria (simulada)."); }
+    await joana(d); await pausa("Passo 4 · a Joana organizou: título, critérios, prioridade e destino.");
+    await aprovar(d); await pausa("Passo 5 · aprovada; o servidor de aprovações devolveu recibo assinado.");
+    await maestro(d); await pausa("Passo 6 · o Maestro conferiu a aprovação e encaminhou (rodada 1).");
+    await equipe(d, "andamento"); await entregar(d); await pausa("Passo 7 · a entrega da rodada 1 voltou à marcação original.");
+    await comparar(d); await pausa("Passo 8 · antes × depois da rodada 1" + (d.comparacao.por_observacao.some((x) => !x.mudou) ? ": há região que NÃO mudou." : "."));
+    const falta = d.comparacao.por_observacao.find((x) => !x.mudou), nota = EMB ? `A observação nº ${falta ? falta.n : d.observacoes[0].n} ainda não está como pedido. Corrigir.` : "A observação nº 2 não mudou: o Novo agendamento continua com fundo verde. Deixar só com contorno.";
+    await painel(); if ($("nota")) $("nota").value = nota; await concluir(d, "pedir_correcao"); await pausa("Correção pedida com nota: volta ao Maestro.");
+    await maestro(d); await pausa("Passo 6 · rodada 2 encaminhada com a mesma aprovação.");
+    await entregar(d); await pausa("Passo 7 · a entrega da rodada 2 voltou à marcação original.");
+    await comparar(d);
+    aviso(EMB ? "Rodada 2 pronta no passo 8. Agora é com você: aceite ou peça correção." : "Rodada 2 pronta no passo 8: nº 1 e nº 2 mudaram, nº 3 (data) ficou igual, como pedido. Agora é com você: aceite ou peça correção.");
+  } catch (e) { aviso(e.message, true); } finally { T.autoConsentir = null; T.rodando = false; $("btTudo").disabled = false; await atualizar(); }
+}
+
+// ---------- dentro do Estúdio (ponte demandas-no-estudio.js) ----------
+const ORIGEM_HOST = location.protocol !== "file:" && location.origin && location.origin !== "null" ? location.origin : "*";
+function host(tipo, dados = {}) { if (EMB && window.parent !== window) window.parent.postMessage({ fonte: "sol-demandas", tipo, ...dados }, ORIGEM_HOST); }
+const chaveLocal = () => "sol-d6-demandas-v1:" + T.eu + ":" + PROJ + ":" + T.rev.estado.id;
+// só com o D4 real o fluxo fica no aparelho (cache; a verdade das decisões está no C-2). A simulação recomeça a cada abertura.
+function salvar() {
+  if (!EMB || !T.cx || T.cx.tipo !== "real" || !T.fluxo) return;
+  try { localStorage.setItem(chaveLocal(), JSON.stringify({ fluxo: T.fluxo.exportar(), ja: [...T.ja], prot: T.prot })); } catch (e) { aviso("Não deu para guardar no aparelho: " + e.message, true); }
+}
+function carregarFluxo(rev) {
+  if (!T.cx || T.cx.tipo !== "real") return null;
+  try { const o = JSON.parse(localStorage.getItem(chaveLocal()) || "null"); if (!o) return null; const f = DC.abrirFluxo(o.fluxo); (o.ja || []).forEach((k) => T.ja.add(k)); Object.assign(T.prot, o.prot || {}); return f; }
+  catch (e) { aviso("Demandas guardadas recusadas (" + e.message + "): começando do zero; nada foi apagado.", true); return null; }
+}
+async function conexaoDoEstudio(ctx, revisores) {
+  if (ctx.conexao !== "real") return CXN.simuladas({ pessoa: () => T.eu, acessos: CXN.acessosDe([T.eu], revisores), revisores });
+  const ponte = window.parent && window.parent.DemandasNoEstudio;   // mesma origem: o token da sessão nunca passa por mensagem
+  const token = () => (ponte && ponte.token ? ponte.token() : null), base = (ctx.real && ctx.real.base || "").replace(/\/$/, ""), chave = ponte && ponte.apikey ? ponte.apikey() : null;
+  const mod = await import(new URL(ctx.real && ctx.real.cliente || "../../joana-estudio-d4/nucleo/cliente-estudio.mjs", location.href).href);
+  // mesma chamada do encaixe do D8 (sol-canal-joana.js): apikey + Bearer da sessão; sem rede = status 0 (o cliente do D4 guarda e reenvia)
+  const chamar = async (metodo, caminho, corpo) => {
+    let r; try { r = await fetch(base + caminho, { method: metodo, headers: { ...(chave ? { apikey: chave } : {}), authorization: "Bearer " + (await token()), ...(corpo === undefined ? {} : { "content-type": "application/json" }) }, ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }) }); }
+    catch (_) { return { status: 0, j: { erro: "sem conexão com o servidor" } }; }
+    let j = {}; try { j = await r.json(); } catch (_) {} return { status: r.status, j };
+  };
+  const guarda = guardaCanalReal();
+  const cliente = mod.criarCliente({ chamar, guarda, aleatorio: (n) => crypto.getRandomValues(new Uint8Array(n)) });
+  const lerAnexo = async (h) => { const r = await chamar("GET", "/estudio/v1/anexos/" + encodeURIComponent(h)); return r.status === 200 ? r.j.dados || null : null; };
+  return CXN.reais({ base, token, cliente, lerAnexo, iap: ponte && ponte.iap ? ponte.iap() : null, idLogin: () => (ponte && ponte.idLogin ? ponte.idLogin() : null) });
+}
+function guardaCanalReal() { const pre = "sol-d6-demandas-canal-v1:" + T.eu + ":"; return { ler: (k) => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (_) { return null; } }, pôr: (k, v) => { try { v == null ? localStorage.removeItem(pre + k) : localStorage.setItem(pre + k, JSON.stringify(v)); } catch (_) {} } }; }
+async function abrirRevisaoEstudio(id) {
+  const r = (T.ctxRevisoes || []).find((x) => x.id === id); if (!r) return false;
+  const rev = AC.abrirRevisao(r.estado), s = rev.estado, v = (s.versoes || []).find((x) => x.id === s.proposta) || (s.versoes || []).slice(-1)[0];
+  if (!v || typeof v.imagem !== "string") throw new Error("Esta revisão ainda não tem tela.");
+  T.rev = rev; T.versao = v; T.antes = await pixels(v.imagem); T.srcPorHash[T.antes.hash] = v.imagem; T.sel = null; T.nova = false;
+  T.fluxo = (T.fluxos[id] = T.fluxos[id] || carregarFluxo(rev) || DC.criarFluxo({ id: "FLX-" + id + "-" + [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""), projeto: PROJ, revisao: id, participantes: { [T.eu]: papel() } }));
+  return true;
+}
+async function montarEstudio(ctx) {
+  const revisores = Array.isArray(ctx.revisores) ? ctx.revisores.map(String) : [];
+  T.eu = ctx.usuario || (ctx.modo === "demo" ? revisores[0] || "renato.couto" : null);
+  if (!T.eu) throw new Error("Entre no Estúdio para usar as Demandas visuais.");
+  const ehRev = revisores.includes(T.eu);
+  PESSOAS = [{ id: T.eu, nome: ctx.nome || T.eu, papel: ehRev ? "revisor" : "desenvolvedor", rotulo: ehRev ? "revisor" : "desenvolvedor (não decide)" }];
+  PROJ = ctx.projeto || "SOL"; PROJ_D4 = ctx.projetoId || null; T.fluxos = {}; T.srcPorHash = {}; T.esperando = {}; T.versaoMarcacao = {}; T.prot = {}; T.ja = new Set();
+  T.ctxRevisoes = (ctx.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
+  await ligarConexao(await conexaoDoEstudio(ctx, revisores));
+  $("selo").textContent = T.cx.tipo === "real" ? "Conectado ao D4 · decisões no servidor de aprovações" : "Conexão simulada · nada é enviado";
+  $("btP07").hidden = $("btRecomecar").hidden = true; $("btTudo").hidden = !T.cx.simular; $("btFechar").hidden = $("btMarcar").hidden = false;
+  $("pessoa").innerHTML = PESSOAS.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join(""); $("pessoa").disabled = true;
+  if (!T.ctxRevisoes.length) throw new Error("Nenhuma tela marcada ainda. Abra “Marcar alterações”, marque a tela e volte.");
+  const pref = ctx.revisao && T.ctxRevisoes.some((r) => r.id === ctx.revisao) ? ctx.revisao : T.ctxRevisoes[T.ctxRevisoes.length - 1].id;
+  $("revBox").hidden = false; $("revSel").innerHTML = T.ctxRevisoes.map((r) => `<option value="${esc(r.id)}">${esc(r.titulo || r.id)}</option>`).join(""); $("revSel").value = pref;
+  $("revSel").onchange = () => tenta(async () => { await abrirRevisaoEstudio($("revSel").value); ajustar(); await atualizar(); });
+  await abrirRevisaoEstudio(pref);
+  if (T.cx.tipo === "real") { clearInterval(T.relogio); T.relogio = setInterval(() => document.visibilityState === "visible" && !T.rodando && sincronizarTodas(), 20000); }
+  $("dica").dataset.emb = "1";
+}
+
+// ---------- roteiro P-07 (teste manual no aparelho) ----------
+const P07 = [
+  ["os dois", "Nova demanda com 1 observação; arrastar na tela para marcar outra", "a nova região vira a observação seguinte"],
+  ["os dois", "Orientação de voz de verdade: 🎙 Gravar (se o microfone for liberado) ou 📁 Áudio do aparelho (gravador do tablet)", "o áudio entra; trocar o áudio apaga a transcrição; a IA simulada devolve um texto genérico"],
+  ["os dois", "Consentimento “Agora não”", "nada vai à IA; a orientação escrita segue"],
+  ["os dois", "“Só desta vez” e transcrever duas demandas", "a segunda pede consentimento de novo"],
+  ["os dois", "Organizar, mudar a prioridade depois de aprovar", "a aprovação cai; o Maestro não encaminha"],
+  ["os dois", "Fluxo até a entrega; Antes × depois; Pedir correção sem nota", "pede a nota; com nota volta como rodada 2"],
+  ["Galaxy Tab", "Tudo com o dedo e com a S Pen", "botões alcançáveis, nada cortado no painel"],
+  ["os dois", "Trocar para Carla (leitura) e Bruno (desenvolvedor)", "Carla não cria; Bruno não aprova"],
+];
+const CHAVE_P07 = "sol-d6-p07-v1";
+const lerP07 = () => { try { return JSON.parse(localStorage.getItem(CHAVE_P07)) || {}; } catch (_) { return T.p07 || {}; } };
+const gravarP07 = (r) => { T.p07 = r; try { localStorage.setItem(CHAVE_P07, JSON.stringify(r)); } catch (_) {} };
+function textoP07(r) {
+  const marca = { ok: "OK", falhou: "FALHOU", "": "não testado" };
+  return ["RESULTADO P-07 — DEMANDA Nº 20 — ETAPA 8 (prévia, dados fictícios)", "Aparelho: " + (r.aparelho || "(não informado)"), "",
+    ...P07.map((p, i) => `${i + 1}. [${marca[(r.itens || {})[i] || ""]}] ${p[1]}` + ((r.obs || {})[i] ? `\n   Obs.: ${r.obs[i]}` : ""))].join("\n");
+}
+function abrirP07() {
+  const r = lerP07(); r.itens = r.itens || {}; r.obs = r.obs || {};
+  $("modalCx").innerHTML = `<h3>Teste manual P-07</h3><p class="vazio">Marque cada passo depois de testar. Fica guardado neste aparelho. No fim, copie o resultado.</p>
+    <label class="campo-l" for="p07Ap">Aparelho</label><select class="campo" id="p07Ap">${["", "Galaxy Tab", "Dell Inspiron 2 em 1"].map((a) => `<option ${a === r.aparelho ? "selected" : ""}>${a}</option>`).join("")}</select>
+    <div class="p07">${P07.map((p, i) => `<div class="p07-i"><p><b>${i + 1}.</b> ${esc(p[1])} <span class="vazio">(${esc(p[0])})</span><br><span class="vazio">Esperado: ${esc(p[2])}</span></p>
+      <div class="acoes">${[["ok", "✓ OK"], ["falhou", "✗ Falhou"]].map(([v, t]) => `<button class="tb bt ${r.itens[i] === v ? "sel-" + v : ""}" data-i="${i}" data-v="${v}" aria-pressed="${r.itens[i] === v}">${t}</button>`).join("")}</div>
+      <input type="text" class="campo" data-o="${i}" placeholder="Observação (opcional)" value="${esc(r.obs[i] || "")}"></div>`).join("")}</div>
+    <textarea id="p07Txt" readonly style="display:none"></textarea>
+    <div class="acoes"><button class="tb bt" id="p07Fechar">Fechar</button><button class="tb bt no" id="p07Limpar">Limpar</button><button class="tb bt pri" id="p07Copiar">Copiar resultado</button></div>`;
+  $("modal").classList.add("vis");
+  const salvar = () => { r.aparelho = $("p07Ap").value; $("modalCx").querySelectorAll("[data-o]").forEach((e) => (r.obs[e.dataset.o] = e.value.trim())); gravarP07(r); };
+  $("modalCx").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { salvar(); r.itens[b.dataset.i] = r.itens[b.dataset.i] === b.dataset.v ? "" : b.dataset.v; gravarP07(r); abrirP07(); }));
+  $("p07Fechar").onclick = () => { salvar(); $("modal").classList.remove("vis"); };
+  $("p07Limpar").onclick = () => { gravarP07({}); abrirP07(); };
+  $("p07Copiar").onclick = async () => { salvar(); const t = textoP07(r), a = $("p07Txt"); a.value = t; a.style.display = "block"; a.style.height = "160px"; a.focus(); a.select();
+    try { await navigator.clipboard.writeText(t); aviso("Resultado copiado. Cole na devolução."); } catch (_) { aviso("Texto selecionado: use Copiar do teclado ou do menu."); } };
+}
+
+// ---------- início ----------
+function marcarVista() { document.querySelectorAll("#vista [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === T.vista)); $("dica").textContent = T.vista === "marcada" ? (EMB ? "As observações numeradas vêm de “Marcar alterações”" : "Arraste para marcar uma região · as observações numeradas são da marcação") : "Verde: a região mudou · vermelho: não mudou"; ajustar(); }
+document.querySelectorAll("#vista [data-v]").forEach((b) => (b.onclick = async () => { T.vista = b.dataset.v; marcarVista(); }));
+async function atualizar() { lista(); await painel(); desenhar(); }
+$("pessoa").innerHTML = PESSOAS.map((p) => `<option value="${p.id}">${esc(p.nome)} · ${esc(p.rotulo)}</option>`).join("");
+$("pessoa").onchange = () => { T.eu = $("pessoa").value; atualizar(); };
+$("btNova").onclick = () => { T.nova = true; T.sel = null; atualizar(); };
+$("btTudo").onclick = () => tudo();
+$("btP07").onclick = () => abrirP07();
+$("btRecomecar").onclick = () => location.reload();
+window.addEventListener("resize", ajustar);
+$("btFechar").onclick = () => host("fechar");
+document.addEventListener("keydown", (e) => {   // dentro do Estúdio: Esc (sem janela aberta) e o atalho da ponte fecham
+  if (!EMB) return; const at = T.atalho;
+  if ((e.key === "Escape" && !$("modal").classList.contains("vis")) || (at && e.code === at.code && e.altKey === !!at.alt && e.ctrlKey === !!at.ctrl && e.shiftKey === !!at.shift)) { e.preventDefault(); host("fechar"); }
+});
+$("btMarcar").onclick = () => host("abrir_marcacao", { revisao: T.rev && T.rev.estado.id });
+Object.assign(T, { ligarConexao, sincronizar, sincronizarTodas, CXN, observacoes: () => obsDaVersao() });
+if (!EMB) { T.fluxos = {}; T.esperando = {}; T.versaoMarcacao = {}; await montar(); ajustar(); await atualizar(); }
+else {
+  // espera o contexto da ponte (usuário, revisores, projeto, telas marcadas, conexão); a cada novo contexto, remonta
+  $("selo").textContent = "Abrindo as demandas…";
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || (ORIGEM_HOST !== "*" && e.origin !== ORIGEM_HOST)) return; const m = e.data || {};
+    if (m.para !== "sol-demandas" || m.tipo !== "contexto") return;
+    T.atalho = m.atalho || null;
+    const chave = JSON.stringify([m.usuario, m.revisores, m.projeto, m.conexao, m.modo]);
+    const mesma = T.ctxChave === chave; T.ctxChave = chave;
+    tenta(async () => {
+      if (mesma && T.fluxo) {   // mesmo usuário e conexão: só atualiza as telas marcadas (sem perder as demandas abertas)
+        T.ctxRevisoes = (m.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
+        $("revSel").innerHTML = T.ctxRevisoes.map((r) => `<option value="${esc(r.id)}">${esc(r.titulo || r.id)}</option>`).join(""); $("revSel").value = T.rev.estado.id;
+        const at = T.ctxRevisoes.find((r) => r.id === T.rev.estado.id); if (at) { const nova = AC.abrirRevisao(at.estado); T.rev = nova; }
+        if (T.cx.tipo === "real") await sincronizarTodas(); else await atualizar(); return;
+      }
+      await montarEstudio(m); ajustar(); await atualizar(); T.pronto = true; host("montado", { revisao: T.rev && T.rev.estado.id });
+    });
+  });
+  host("pronto");
+}
+Object.assign(T, { DC, C2, pronto: !EMB, atualizar, tudo, sincronizarTodas, aprovar: (id) => aprovar(T.fluxo.demanda(id)), maestro: (id) => maestro(T.fluxo.demanda(id)), novidades });
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+ok 1 - C-01 conexão cai ANTES de o servidor receber: nada gravado; o reenvio com a mesma identificação grava uma vez (pedido, mensagem e anexo)
+ok 2 - C-02 o servidor gravou e a resposta se perdeu: três reenvios devolvem o MESMO protocolo e nada duplica
+ok 3 - C-03 confirmação do TEXTO: a leitura de volta é fiel com acentos, emoji, aspas, linhas, código de versão e texto que parece registro técnico
+ok 4 - C-04 confirmação dos ANEXOS: cada mensagem devolve os SEUS arquivos, inclusive o mesmo arquivo repetido e o mesmo texto com outra imagem; os bytes conferem
+ok 5 - C-05 arquivo adulterado ou ausente nunca é aceito como anexo da mensagem
+ok 6 - C-06 troca de projeto: o arquivo enviado em um projeto não serve no outro; os pedidos não se misturam na lista nem no banco
+ok 7 - C-07 troca de pessoa: o Bruno não lê, não lista, não baixa anexo e não escreve no pedido da Ana, nem entra no projeto sem cadastro
+ok 8 - C-08 sessão encerrada no meio: 401, nada gravado; com a sessão nova o mesmo envio entra uma vez
+ok 9 - C-09 mensagens e anexos SIMULTÂNEOS: 12 da Ana e 6 do Bruno ao mesmo tempo, cada uma com a sua imagem; todas entram, nenhuma troca de anexo, cadeia íntegra
+ok 10 - C-10 a MESMA mensagem 10 vezes ao mesmo tempo e o mesmo pedido 10 vezes ao mesmo tempo: um registro de cada
+ok 11 - C-11 edição em versões: v1, v2 e v3 ficam todas no registro, na ordem, com os anexos de cada uma; nenhuma versão gravada pode ser alterada ou apagada
+ok 12 - C-12 C-3c: responder a 2ª mensagem encerra SÓ a 2ª; a 1ª continua pendente e recebe a resposta dela; a resposta diz a qual mensagem pertence
+ok 13 - C-13 recuperação do lado do servidor: mensagem com anexo entregue e esquecida volta à caixa com o anexo e é respondida uma vez
+# ACHADO C-14 {"mensagem_mesma_idem_outro_anexo":{"status":200,"avisa":false},"pedido_novo_mesmo_texto_outro_anexo":{"status":201,"mesmo_protocolo":false,"avisa":null,"segunda_imagem_gravada":true}}
+ok 14 - C-14 medida: reenvio com a mesma identificação e OUTRO anexo (o servidor responde 200 sem gravar o anexo novo?)

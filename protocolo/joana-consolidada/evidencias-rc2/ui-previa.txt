@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: P-01 etiqueta de SIMULAÇÃO sempre visível; com login a marca da prévia não vale (só em modo demonstração)
+ok 1 - P-01 etiqueta de SIMULAÇÃO sempre visível; com login a marca da prévia não vale (só em modo demonstração)
+  ---
+  duration_ms: 1896.118214
+  type: 'test'
+  ...
+# Subtest: P-02 cenário ≈0,9 s: analisando → trechos → concluída; a medição mede até a resposta INTEIRA visível e vem pelo Realtime
+ok 2 - P-02 cenário ≈0,9 s: analisando → trechos → concluída; a medição mede até a resposta INTEIRA visível e vem pelo Realtime
+  ---
+  duration_ms: 3595.956042
+  type: 'test'
+  ...
+# Subtest: P-03 Joana integral desligada (nenhuma linha): o cartão fica em 'Mensagem enviada'; nenhuma bolha, nenhuma medida
+ok 3 - P-03 Joana integral desligada (nenhuma linha): o cartão fica em 'Mensagem enviada'; nenhuma bolha, nenhuma medida
+  ---
+  duration_ms: 4323.307113
+  type: 'test'
+  ...
+# Subtest: P-04 erro gravado pela função vira 'Falha' com o texto do erro; nenhuma medida de resposta
+ok 4 - P-04 erro gravado pela função vira 'Falha' com o texto do erro; nenhuma medida de resposta
+  ---
+  duration_ms: 3450.944443
+  type: 'test'
+  ...
+# Subtest: P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal aberto); a resposta chega pela leitura rápida da rota
+ok 5 - P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal aberto); a resposta chega pela leitura rápida da rota
+  ---
+  duration_ms: 11635.657815
+  type: 'test'
+  ...
+# Subtest: V-01 registro automático oculto (continua no fio); cabeçalho sem protocolo (guardado na bolha); Joana em azul-claro; Renato em azul-escuro; medição guardada (desde 22:08Z oculta na conversa, ver conversa-limpa.test)
+ok 6 - V-01 registro automático oculto (continua no fio); cabeçalho sem protocolo (guardado na bolha); Joana em azul-claro; Renato em azul-escuro; medição guardada (desde 22:08Z oculta na conversa, ver conversa-limpa.test)
+  ---
+  duration_ms: 4163.25692
+  type: 'test'
+  ...
+# Subtest: V-02 nome de quem está logado no lugar de PEDIDO (demo = Renato); símbolo do Solutions ao lado do nome do Renato e da Joana; sem a mensagem fictícia do SOLUTIONS
+ok 7 - V-02 nome de quem está logado no lugar de PEDIDO (demo = Renato); símbolo do Solutions ao lado do nome do Renato e da Joana; sem a mensagem fictícia do SOLUTIONS
+  ---
+  duration_ms: 3658.612981
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33160.162031

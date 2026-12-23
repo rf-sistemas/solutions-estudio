@@ -1,0 +1,24 @@
+MP1 código fica na barra de endereço → pega por: PS-10 PS-15 
+MP2 verificador não apagado ao abrir o link → pega por: PS-10 
+MP3 sem PKCE (fluxo implícito) → pega por: PS-08 PS-10 PS-18 PS-19 PS-21 PS-25 
+MP4 encerra outras sessões sempre → pega por: PS-04 PS-19 
+MP5 URL de retorno trocada → pega por: PS-08 
+MP6 aceita token na URL (#access_token) → pega por: PS-14 
+MP7 SDK com hash de integridade errado → pega por: PS-08 PS-09 PS-10 PS-11 PS-12 PS-13 PS-18 PS-19 PS-21 PS-25 
+MP8 resposta não neutra (conta inexistente) → pega por: PS-08 
+MP9 sem reautenticação (troca direta) → pega por: PS-02 PS-06 
+MS1 S-1 sessão curta no localStorage → pega por: PS-10 PS-18 PS-19 PS-25 
+MS1b S-1 sessão curta gravada no localStorage → pega por: PS-10 PS-18 PS-19 PS-25 
+MS2 S-1 regra do usuário só depois (queima o link) → pega por: PS-18 
+MS3 S-2 recuperação sem encerrar as outras → pega por: PS-19 
+MS3b S-2 caixa desmarcada por padrão → pega por: PS-19 
+MS4 S-3 sessão anterior fica órfã → pega por: PS-04 
+MS5 S-4 verificador não vence → pega por: PS-21 
+MS5b S-4 login não apaga o verificador → pega por: PS-21 
+MS6 S-5 limite em caracteres → pega por: PS-22 
+MU1 mapa usuário→e-mail vazio (volta ao erro da v2) → pega por: PS-23 PS-24 PS-25 PS-26 PS-27 PS-28 
+MU2 sem 2ª tentativa no legado (transição quebra) → pega por: PS-24 
+MU3 2ª tentativa para qualquer usuário → pega por: PS-24 
+MU4 usuário deduzido do e-mail (comercial) → pega por: PS-28 
+MU5 oauth-consent com o mapa antigo → pega por: PS-27 
+MUTACOES OK (todas pegas)

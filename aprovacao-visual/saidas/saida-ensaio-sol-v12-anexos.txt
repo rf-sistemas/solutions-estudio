@@ -1,0 +1,32 @@
+== base: origin/main @aba1ad3 · D6: HEAD @ee38cdb · patch sha256 7ab0004bd7b68b0f
+OK    base é a SOL v12
+OK    patch da etapa 6 aplicado na cópia
+OK    index.html: só +1 linha (1+/0-)
+OK    só mudam: aprovacao-visual/anexos/integridade-anexos.js aprovacao-visual/captura/captura-tela.js aprovacao-visual/captura/index.html aprovacao-visual/prototipo/index.html index.html 
+       4 files changed, 35 insertions(+), 3 deletions(-)
+OK    intacto: paineis/
+OK    intacto: estudio-integrado/
+OK    intacto: joana-estudio-d4/
+OK    intacto: aprovacao-visual/comparacao/
+OK    intacto: conta.js
+== testes do D7 na cópia com o patch
+OK    painéis do D7: 14 aprovados
+OK    integração visual do D7 (D6 no Estúdio): 7 aprovados
+OK    conta: 29 aprovados
+== testes do D6 (etapa 6) contra os arquivos da cópia
+OK    núcleo dos anexos (com os adaptadores reais do D4/D8): 12 aprovados
+OK    marcação e captura da cópia (com as mudanças do D7) no navegador: 6/6 PASS
+      PASS A01 marcação real: “mensagem” sem mudança + “anexos” (original, marcada, áudio, texto, projeto/versão), SHA-256 dos bytes
+      PASS A02 pacote do canal com imagens (comImagens:true): o deMensagemD6 do D4 recebe a imagem marcada e o áudio, iguais
+      PASS A03 captura real: pedido com original + recorte + áudio + texto longo → “anexos” completo; hashes do pedido já são dos bytes
+      PASS A04 captura com anexo corrompido: aviso claro na tela, conteúdo preservado no pacote, o resto segue
+      PASS A05 D8 real no navegador: Anexos.guardar do D8 grava os mesmos bytes (SHA-256 e tamanho) e lê de volta iguais
+      PASS A99 nenhum erro de JavaScript em toda a execução
+OK    no Estúdio integrado: 2/2 PASS
+      PASS S01 SOL integrada: o Estúdio carrega o módulo e a aba “Marcar alterações” manda “d6:anexos” sem perder nada (a original SVG da demonstração fica preservada com aviso)
+      PASS A99 nenhum erro de JavaScript em toda a execução
+== reversão
+OK    git apply -R aplicado
+OK    a cópia voltou exatamente ao original (git status limpo)
+
+ENSAIO OK: a etapa 6 do D6 entra na SOL v12 com 1 linha no index.html e o delta nos arquivos do D6, sem tocar no D7/D8/D4 nem na comparação aprovada, e sai inteira com git apply -R.

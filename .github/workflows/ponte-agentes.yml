@@ -1,0 +1,61 @@
+# Ponte dos agentes v2 (OD 016 · M-06): o código que tem os segredos é o DESTE ramo principal (main), nunca o do commit enviado.
+# Dispara quando o "sinal" (sem segredo) roda no ramo ponte-agentes, e também a cada 15 minutos (agenda).
+# Só aceita pedido ASSINADO pelo agente (chave privada fora do repositório). Respostas cifradas para o agente (B-13).
+name: Ponte dos agentes (código fixo no main)
+on:
+  workflow_run:
+    workflows: ["Ponte dos agentes · sinal"]
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: ponte-agentes
+  cancel-in-progress: false
+jobs:
+  ponte:
+    if: github.event_name == 'schedule' || github.event.workflow_run.head_branch == 'ponte-agentes'
+    # segredos no ambiente "ponte", liberado só para o ramo main (Settings → Environments)
+    environment: ponte
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Código fixo (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: codigo
+          persist-credentials: false
+      - name: Pedidos (ramo ponte-agentes)
+        uses: actions/checkout@v4
+        with:
+          ref: ponte-agentes
+          path: dados
+          fetch-depth: 0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Processar pedidos assinados
+        run: node codigo/ponte/v2/executar.mjs dados
+        env:
+          PTS_URL: https://lxotkjkthjviuectamtl.supabase.co/functions/v1/pts-hml
+          EXECUCAO_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PTS_DEV1_TOKEN: ${{ secrets.PTS_DEV1_TOKEN }}
+          PTS_DEV1_HMAC: ${{ secrets.PTS_DEV1_HMAC }}
+      - name: Devolver as respostas (cifradas) ao ramo
+        working-directory: dados
+        run: |
+          git config user.name "ponte-agentes[bot]"
+          git config user.email "ponte-agentes@users.noreply.github.com"
+          git add ponte/respostas ponte/processados.txt 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nada a gravar"; exit 0; fi
+          git commit -m "ponte v2: respostas (execução ${{ github.run_id }})"
+          for t in 1 2 3; do
+            git pull --rebase -X theirs origin ponte-agentes && git push origin HEAD:ponte-agentes && exit 0
+            sleep 5
+          done
+          exit 1

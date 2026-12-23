@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 1 - H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 3334.984053
+  type: 'test'
+  ...
+# Subtest: H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 2 - H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 2955.372623
+  type: 'test'
+  ...
+# Subtest: H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 3 - H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+  ---
+  duration_ms: 3066.559836
+  type: 'test'
+  ...
+# Subtest: H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+ok 4 - H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+  ---
+  duration_ms: 11238.555697
+  type: 'test'
+  ...
+# Subtest: H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+ok 5 - H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+  ---
+  duration_ms: 26115.42402
+  type: 'test'
+  ...
+# Subtest: H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+ok 6 - H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+  ---
+  duration_ms: 8575.824761
+  type: 'test'
+  ...
+# Subtest: X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+ok 7 - X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+  ---
+  duration_ms: 3233.343622
+  type: 'test'
+  ...
+# Subtest: E-01 só imagem, sem texto (C-10): uma mensagem no fio, depois da resposta e ao recarregar
+ok 8 - E-01 só imagem, sem texto (C-10): uma mensagem no fio, depois da resposta e ao recarregar
+  ---
+  duration_ms: 6605.634452
+  type: 'test'
+  ...
+# Subtest: E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua no mesmo protocolo
+ok 9 - E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua no mesmo protocolo
+  ---
+  duration_ms: 8084.587739
+  type: 'test'
+  ...
+# Subtest: E-03 anexo com texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+ok 10 - E-03 anexo com texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+  ---
+  duration_ms: 3485.335872
+  type: 'test'
+  ...
+# Subtest: E-03 anexo sem texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+ok 11 - E-03 anexo sem texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+  ---
+  duration_ms: 5269.444076
+  type: 'test'
+  ...
+# Subtest: H-04 quem está lendo mais acima não é puxado quando o histórico chega
+ok 12 - H-04 quem está lendo mais acima não é puxado quando o histórico chega
+  ---
+  duration_ms: 2546.195058
+  type: 'test'
+  ...
+# Subtest: X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 13 - X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5341.754184
+  type: 'test'
+  ...
+# Subtest: X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 14 - X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5321.021251
+  type: 'test'
+  ...
+# Subtest: X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 15 - X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+  ---
+  duration_ms: 5253.508647
+  type: 'test'
+  ...
+# Subtest: X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+ok 16 - X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+  ---
+  duration_ms: 5380.962933
+  type: 'test'
+  ...
+# Subtest: X-03 falha no envio guarda texto e anexo na conversa; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+ok 17 - X-03 falha no envio guarda texto e anexo na conversa; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+  ---
+  duration_ms: 4860.244346
+  type: 'test'
+  ...
+# Subtest: X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+ok 18 - X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+  ---
+  duration_ms: 3213.461154
+  type: 'test'
+  ...
+# Subtest: F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+ok 19 - F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+  ---
+  duration_ms: 1660.072621
+  type: 'test'
+  ...
+# Subtest: F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+ok 20 - F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+  ---
+  duration_ms: 3062.457442
+  type: 'test'
+  ...
+# Subtest: V-01 I-1: recusada no reenvio fica na conversa como 'Não enviada', com o motivo; sobrevive a recarregar e 'Enviar de novo' entrega uma vez, sem mexer no que já se escreveu
+ok 21 - V-01 I-1: recusada no reenvio fica na conversa como 'Não enviada', com o motivo; sobrevive a recarregar e 'Enviar de novo' entrega uma vez, sem mexer no que já se escreveu
+  ---
+  duration_ms: 3634.349497
+  type: 'test'
+  ...
+# Subtest: V-02 sessão vencida com mensagem pendente: ela volta só para a mesma pessoa; Sair avisa antes e, confirmado, apaga
+ok 22 - V-02 sessão vencida com mensagem pendente: ela volta só para a mesma pessoa; Sair avisa antes e, confirmado, apaga
+  ---
+  duration_ms: 7108.908525
+  type: 'test'
+  ...
+# Subtest: V-03 passou de 24 h ou saiu da fila sem notícia: confere no servidor; não chegou, diz que não foi; chegou, mostra como entregue
+ok 23 - V-03 passou de 24 h ou saiu da fila sem notícia: confere no servidor; não chegou, diz que não foi; chegou, mostra como entregue
+  ---
+  duration_ms: 8541.303282
+  type: 'test'
+  ...
+# Subtest: V-04 projeto errado: pendência reenviada com outro projeto aberto (também depois de recarregar) e resposta atrasada do Motor não aparecem nele
+ok 24 - V-04 projeto errado: pendência reenviada com outro projeto aberto (também depois de recarregar) e resposta atrasada do Motor não aparecem nele
+  ---
+  duration_ms: 5674.686975
+  type: 'test'
+  ...
+# Subtest: V-05 I-2: anexo pendente depois de recarregar pede o arquivo na própria mensagem; anexado, vai uma vez, e a seguinte sai sem ele
+ok 25 - V-05 I-2: anexo pendente depois de recarregar pede o arquivo na própria mensagem; anexado, vai uma vez, e a seguinte sai sem ele
+  ---
+  duration_ms: 2120.911657
+  type: 'test'
+  ...
+# Subtest: V-06 'Editar' devolve texto e anexo à caixa vazia e tira da fila; com a caixa ocupada, nada muda; 'Descartar' pede confirmação
+ok 26 - V-06 'Editar' devolve texto e anexo à caixa vazia e tira da fila; com a caixa ocupada, nada muda; 'Descartar' pede confirmação
+  ---
+  duration_ms: 1935.105439
+  type: 'test'
+  ...
+# Subtest: V-07 duas pendentes e uma nova: saem na ordem em que foram escritas, na mesma conversa; a resposta perdida no caminho não vira mensagem repetida; a outra aba acompanha
+ok 27 - V-07 duas pendentes e uma nova: saem na ordem em que foram escritas, na mesma conversa; a resposta perdida no caminho não vira mensagem repetida; a outra aba acompanha
+  ---
+  duration_ms: 14828.370058
+  type: 'test'
+  ...
+# Subtest: V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também quando a sessão só traz o id no token; sem id nenhum, avisa e não envia
+ok 28 - V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também quando a sessão só traz o id no token; sem id nenhum, avisa e não envia
+  ---
+  duration_ms: 7467.188203
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170499.919555

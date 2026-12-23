@@ -1,0 +1,243 @@
+✔ index.html identifica o sistema (rf-sistema SOL, rf-versao, const SISTEMA com a mesma versão) (1.404526ms)
+✔ nenhum segredo no repositório (chaves Anthropic/OpenAI/GitHub, service_role, JWT de serviço) (11.937002ms)
+✔ MCP do Estúdio usa dependências com versão travada (0.905598ms)
+✖ Motor usa dependências com versão travada (1.245794ms) # achado SOL-05 — Motor v4 (59075ff) ainda usa esm.sh/@supabase/supabase-js@2; correção refeita sobre o v4 na nota 223, aguardando aprovação
+✔ tela de autorização OAuth usa supabase-js com versão travada (0.244746ms)
+✖ MCP responde à saúde (48.417991ms)
+✖ MCP publica os metadados do recurso protegido (OAuth) (4.139375ms)
+✖ MCP recusa chamada sem login (401 + WWW-Authenticate) (4.536389ms)
+✖ MCP recusa token inválido (2.627777ms)
+✖ servidor OAuth do Estúdio ligado (ligado em 12/12, 14h35) (3.176396ms)
+✖ tela do Estúdio publicada (4.611184ms)
+✖ pts-hml responde à saúde e se declara homologação PTS/1.2 (54.672345ms)
+✖ pts-hml recusa criação sem token (401) (7.247531ms)
+✖ pts-hml recusa token inválido (401) (2.747023ms)
+✖ pts-hml recusa evento sem token (401) (2.716148ms)
+﹣ leitura autenticada: lista e caixa do emissor (0.437686ms) # SKIP
+﹣ leitura autenticada: corpo sem selo é recusado (R-PTS-07) (0.115362ms) # SKIP
+✔ protocolo PTS/1.2 e todos os blocos obrigatórios (0.877148ms)
+✔ id da tarefa no formato TSK-AAAAMMDD-XXXXXX (0.258128ms)
+✔ R-PTS-11: peso linear 1–5 igual ao nível (0.086456ms)
+✔ camada (quem) e processamento (onde) declarados (0.077372ms)
+✔ modelos coerentes com o processamento (0.74778ms)
+✔ R-PTS-01: nenhuma IA com permissão publicar (0.108359ms)
+✔ R-PTS-02: revisor diferente do executor (0.099696ms)
+✔ R-PTS-04: dado sensível sem processamento externo (0.123475ms)
+✔ R-PTS-05: histórico em sequência (0.199864ms)
+✔ R-PTS-10: teste da auditoria independente aponta a suíte (0.244766ms)
+✔ schema oficial idêntico ao entregue pela IAP (SHA-256) (4.104881ms)
+✔ VT-1 caso real da nota 223: import local de arquivo sem dependências passa (4.618097ms)
+✔ VT-2 remoto sem versão exata é pego (@2, ^, nome solto) (1.96222ms)
+✔ VT-3 dependência solta escondida no arquivo local é pega (recursivo, 2 níveis) (0.807784ms)
+✔ VT-4 import local inexistente é pego (0.900237ms)
+✔ VT-5 import local que sai de supabase/functions é pego (1.414209ms)
+✔ VT-6 pasta compartilhada dentro de functions/ é permitida e conferida (0.680521ms)
+✔ VT-7 caminho absoluto e file: são pegos (0.885587ms)
+✔ VT-8 importsDe vê as formas que o teste antigo não via (import "x", export … from, import("x"), aspas simples) (0.198783ms)
+✔ VT-10 consulta do supabase-js (db.from("tabela")) não é import; import em várias linhas é (0.425183ms)
+✔ VT-9 ciclo entre arquivos locais termina (1.178182ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 25
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 1
+ℹ duration_ms 455.262505
+
+✖ failing tests:
+
+test at tests/estudio-estatico.test.mjs:53:1
+✖ Motor usa dependências com versão travada (1.245794ms) # achado SOL-05 — Motor v4 (59075ff) ainda usa esm.sh/@supabase/supabase-js@2; correção refeita sobre o v4 na nota 223, aguardando aprovação
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'import sem versão exata: https://esm.sh/@supabase/supabase-js@2'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///tmp/pf/tests/estudio-estatico.test.mjs:54:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'import sem versão exata: https://esm.sh/@supabase/supabase-js@2' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/estudio-saude.test.mjs:9:1
+✖ MCP responde à saúde (48.417991ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:10:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/estudio-saude.test.mjs:17:1
+✖ MCP publica os metadados do recurso protegido (OAuth) (4.139375ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:18:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/estudio-saude.test.mjs:25:1
+✖ MCP recusa chamada sem login (401 + WWW-Authenticate) (4.536389ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:26:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/estudio-saude.test.mjs:31:1
+✖ MCP recusa token inválido (2.627777ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:32:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/estudio-saude.test.mjs:36:1
+✖ servidor OAuth do Estúdio ligado (ligado em 12/12, 14h35) (3.176396ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:37:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/estudio-saude.test.mjs:41:1
+✖ tela do Estúdio publicada (4.611184ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/estudio-saude.test.mjs:42:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND rf-sistemas.github.io
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'rf-sistemas.github.io'
+    }
+  }
+
+test at tests/pts-hml.test.mjs:11:1
+✖ pts-hml responde à saúde e se declara homologação PTS/1.2 (54.672345ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/pts-hml.test.mjs:12:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/pts-hml.test.mjs:21:1
+✖ pts-hml recusa criação sem token (401) (7.247531ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/pts-hml.test.mjs:22:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/pts-hml.test.mjs:26:1
+✖ pts-hml recusa token inválido (401) (2.747023ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/pts-hml.test.mjs:27:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
+
+test at tests/pts-hml.test.mjs:31:1
+✖ pts-hml recusa evento sem token (401) (2.716148ms)
+  TypeError: fetch failed
+      at node:internal/deps/undici/undici:15456:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/pf/tests/pts-hml.test.mjs:32:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    [cause]: Error: getaddrinfo ENOTFOUND lxotkjkthjviuectamtl.supabase.co
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+      errno: -3008,
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'lxotkjkthjviuectamtl.supabase.co'
+    }
+  }
