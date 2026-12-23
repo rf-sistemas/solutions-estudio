@@ -1,0 +1,62 @@
+== contrato 0011b750426117e8fdf6094fd6c98f7a53f64ac9 montado em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+OK    L01  chamar a função não muda um byte do banco (pg_dump igual)
+OK    V01  a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    C01  coerência: entregue, informada, impedida com nota e em execução não geram item
+OK    C02  conclusão sem transição: só as três esperadas mais a repetida
+OK    C03  é pendência administrativa e preserva ordem, tarefa, seq e commit
+OK    C04  repetição: um item só, com o número de registros
+OK    C05  duas conclusões com commits diferentes: a verificar, e o commit mostrado é o da última
+OK    C06  sem evidência (nenhuma linha, duas linhas, commit de 39): a verificar, nunca administrativa
+OK    C07  nota anterior à conclusão não vale como nota da conclusão
+OK    C08  impedimento que o PTS não conhece: trabalho real
+OK    C09  impedida com tarefa entregue depois: a verificar
+OK    C10  múltiplas: ordem mais nova valendo explica o estado, e é contada
+OK    C11  múltiplas: mais nova vencida ou cancelada não esconde a pendência
+OK    C12  devolvida depois da conclusão: trabalho real, não falta de registro
+OK    C13  PTS adiante da Central; ordem de correção posterior à entrega não conta
+OK    C14  tarefa encerrada com ordem aberta
+OK    C15  ordem concluída sem tarefa
+OK    C16  controle nunca aparece
+OK    C17  período: 60 dias fica fora do padrão e entra com início pedido
+OK    C18  filtro por tarefa
+OK    C19  vazio: zeros e lista vazia, não nulos
+OK    C20  contas fecham: coerentes + divergentes = lidas; naturezas = itens
+OK    C21  trabalho real vem primeiro
+OK    C22  nenhum texto livre sai (ordem, detalhe, nota, envelope)
+OK    C23  fase_id e fase_hash conferem com a linha gravada
+OK    N01  início no futuro
+OK    N02  início infinito
+OK    S01  STABLE e SECURITY INVOKER
+OK    S02  anon, authenticated e service_role não executam
+OK    R01  fluxo real: concluída na Central, PTS atribuída e sem nota → conclusao_sem_nota,conclusao_sem_transicao
+OK    R02  nota gravada (é o que a rotina faz hoje): resta → conclusao_sem_transicao
+OK    R03  estados registrados: divergência fechada 
+OK    T00  os 30 testes SQL rodaram
+== comparação com resumo_noite (41b6d6c) e despertar v0.3 (e085645), só neste banco descartável
+      resumo_noite.divergencias: DIVREG
+      v0.3 evento.divergencia:   COER02,CURTO1,DEVOLV,DUASLN,MULTI2,MULTI3,REPET1,SEMEVI,SEMNOT,SEMTRA
+      diagnostico_central_pts:   CURTO1,DEVOLV,DUASLN,ENCERR,IMPADI,IMPSEM,MULTI2,MULTI3,PTSADI,REPDIF,REPET1,SEMEVI,SEMNOT,SEMTAR,SEMTRA
+OK    K01  resumo_noite só vê registro × fases (DIVREG), que este módulo não repete
+OK    K02  toda conclusão sem transição daqui também é divergência na v0.3
+OK    K03  a v0.3 não vê impedimento, PTS adiante, tarefa encerrada nem falta de nota em tarefa que andou
+OK    K04  a v0.3 acusa ordem "informar" concluída (COER02), que não move estado: aqui é coerente
+OK    K00  as 4 comparações rodaram
+== contraprovas: cada regra estragada de propósito tem de ser pega
+OK    m1 pega por: C16
+OK    m2 pega por: C02,C07,C17,C20,C23
+OK    m3 pega por: C02,C06
+OK    m4 pega por: C02,C06
+OK    m5 pega por: C07,C20,C21,C23
+OK    m6 pega por: C02,C10,C11,C20,C21,C23
+OK    m7 pega por: C02,C10,C11,C20,C21,C23
+OK    m8 pega por: C02,C10,C20,C23
+OK    m9 pega por: C02,C12,C20,C23
+OK    m10 pega por: C05,C20,C21,C23
+OK    m11 pega por: C08,C20,C21,C23
+OK    m12 pega por: C13,C20
+OK    m13 pega por: C05
+OK    m14 pega por: C23
+OK    m15 pega por: S01
+OK    m16 pega por: S02
+OK    M00  as 16 contraprovas foram pegas
+TUDO OK
