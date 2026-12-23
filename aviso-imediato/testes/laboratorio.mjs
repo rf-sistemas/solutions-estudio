@@ -10,6 +10,8 @@ const SDK = fs.readFileSync(path.join(process.env.DEPS, "node_modules/@supabase/
 const MODULO = process.env.MODULO || path.join(RAIZ, "aviso-imediato/aviso-imediato.js");
 const conf = { host: process.env.PGHOST, user: process.env.PGUSER, database: process.env.BANCO };
 export const PESSOAS = { ana: "a0000000-0000-4000-8000-00000000000a", bruno: "b0000000-0000-4000-8000-00000000000b", caio: "c0000000-0000-4000-8000-00000000000c", fora: "d0000000-0000-4000-8000-00000000000d" };
+/** R-2: "ana~2" é o login renovado da mesma pessoa */
+const dono = (t) => String(t || "").split("~")[0];
 const claims = (nome) => ({ sub: PESSOAS[nome], role: "authenticated", email: nome + "@ficticio.test" });
 
 export async function abrir() {
@@ -37,7 +39,7 @@ export async function abrir() {
   const atividade = async (o, fase = "conclusao", detalhe = "SEGREDO-DO-DETALHE") => Number((await sql("insert into pts_hml.ordem_atividade (ordem, agente, fase, detalhe, por) values ($1, $2, $3, $4, $2) returning id", [o.id, o.agente, fase, detalhe]))[0].id);
 
   /* ---------- servidor ---------- */
-  const lab = { db, sql, como, semear, ordem, atividade, rt: { ligado: true, atrasoSystem: 0, repetir: 1 }, rpc: { falhar: false, atraso: 0, status: null }, pedidos: [], quadros: [], rotas: new Map() };
+  const lab = { db, sql, como, semear, ordem, atividade, rt: { ligado: true, atrasoSystem: 0, repetir: 1, recusar: false }, rpc: { falhar: false, atraso: 0, status: null, vencidos: new Set() }, pedidos: [], inscricoes: [], leituras: [], quadros: [], rotas: new Map() };
   const TIPO = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/json" };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, "http://x"); let corpo = ""; for await (const b of q) corpo += b;
@@ -51,8 +53,10 @@ export async function abrir() {
       if (q.method === "OPTIONS") return env(200, "");
       lab.pedidos.push({ metodo: q.method, caminho: u.pathname });
       if (u.pathname !== "/rest/v1/rpc/avisos_imediatos") return env(200, []);
-      const quem = (q.headers.authorization || "").replace("Bearer ", ""), falhar = lab.rpc.falhar, atraso = lab.rpc.atraso;
+      const token = (q.headers.authorization || "").replace("Bearer ", ""), quem = dono(token), vencido = lab.rpc.vencidos.has(token), falhar = lab.rpc.falhar, atraso = lab.rpc.atraso;
+      lab.leituras.push(token);
       if (atraso) await new Promise((ok) => setTimeout(ok, atraso));
+      if (vencido) return env(401, { code: "PGRST303", message: "JWT expired" });   // R-2: vale o login com que o pedido SAIU
       if (falhar) return env(500, { message: "falha simulada" });
       if (lab.rpc.status) return env(lab.rpc.status.http, { code: lab.rpc.status.code, message: lab.rpc.status.message || "recusa simulada" });   // v1: 401 (login vencido) e 404 (leitura ausente) como o PostgREST responde
       try { return env(200, (await como(PESSOAS[quem] ? quem : null, "select public.avisos_imediatos($1::jsonb) r", [JSON.stringify(JSON.parse(corpo).p || {})]))[0].r); }
@@ -67,10 +71,11 @@ export async function abrir() {
     const manda = ws.manda = (topic, event, payload, ref = null, jr = null) => { if (lab.calar) return;   /* v1 (V-4): conexão muda, que não fecha */ const t = ws.lista ? [jr, ref, topic, event, payload] : { topic, event, payload, ref, join_ref: jr }; lab.quadros.push({ quem: ws.canais.get(topic)?.quem, event, payload }); if (ws.readyState === 1) ws.send(JSON.stringify(t)); };
     ws.on("message", (b) => { let m = JSON.parse(b); if (Array.isArray(m)) { ws.lista = true; m = { join_ref: m[0], ref: m[1], topic: m[2], event: m[3], payload: m[4] }; }
       if (m.event === "phx_join") {
-        const pc = m.payload.config.postgres_changes.map((x, i) => ({ id: i + 1, ...x })), canal = { quem: m.payload.access_token, pc, pronto: false }; ws.canais.set(m.topic, canal);
+        const pc = m.payload.config.postgres_changes.map((x, i) => ({ id: i + 1, ...x })), canal = { quem: dono(m.payload.access_token), pc, pronto: false }; ws.canais.set(m.topic, canal); lab.inscricoes.push(Date.now());
         manda(m.topic, "phx_reply", { status: "ok", response: { postgres_changes: pc } }, m.ref, m.join_ref);
+        if (lab.rt.recusar) return setTimeout(() => manda(m.topic, "system", { status: "error", extension: "postgres_changes", channel: m.topic, message: "Unable to subscribe to changes with given parameters" }), 20);   // R-1: sem o SQL, a inscrição é aceita e logo recusada
         setTimeout(() => { canal.pronto = true; manda(m.topic, "system", { status: "ok", extension: "postgres_changes", channel: m.topic, message: "Subscribed to PostgreSQL" }); }, lab.rt.atrasoSystem);   // só daqui em diante o banco é ouvido
-      } else if (m.event === "access_token") { const c = ws.canais.get(m.topic); if (c) c.quem = m.payload.access_token; }
+      } else if (m.event === "access_token") { const c = ws.canais.get(m.topic); if (c) c.quem = dono(m.payload.access_token); }
       else if (m.event === "phx_leave") { ws.canais.delete(m.topic); manda(m.topic, "phx_reply", { status: "ok", response: {} }, m.ref, m.join_ref); }
       else if (m.event === "heartbeat") manda("phoenix", "phx_reply", { status: "ok", response: {} }, m.ref); });
   }); });

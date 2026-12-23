@@ -1,49 +1,55 @@
-== base montada em 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+== base montada em 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
 ok    V01 aplicar duas vezes = aplicar uma
 ok    V02 a volta deixa a estrutura do banco idêntica
 ok    V03 com o v0.3 desfeito, a leitura continua
 ok    V04 a volta funciona depois da volta do v0.3
 ok    V05 (V-6) RLS e uso do esquema já ligados antes: a volta os mantém (estrutura idêntica à de antes)
 ok    V06 (V-6) aplicação antiga, sem anotação: a volta não desliga a RLS (lado seguro)
-      gravação da Central durante a aplicação: 2752 ms; aplicação: canceling statement due to lock timeout
+      gravação da Central durante a aplicação: 2736 ms; aplicação: canceling statement due to lock timeout
 ok    V07 (V-7) leitura longa na fila: a aplicação desiste em 3 s e a gravação da Central não fica presa
-      20.000 tarefas na Central: leitura dos avisos em 6.037 ms (D3 mediu 1.877 ms sem a correção)
+      20.000 tarefas na Central: leitura dos avisos em 5.541 ms (D3 mediu 1.877 ms sem a correção)
 ok    V08 (V-1) com 20.000 tarefas a leitura fica bem abaixo de 2 s
-✔ S01 cada pessoa lê só os avisos dos seus projetos
-✔ S02 pedir pelo número não fura a permissão
-✔ S03 sem login e quem não é operador: recusado
-✔ S04 ordem sem tarefa, ordem de controle e outras fases não viram aviso
-✔ S05 forma do contrato, estados separados e nenhum texto do agente
-✔ S06 fila v0.3: a pessoa lê só a sua linha e só atividade e fase; anon, nada; ninguém grava
-✔ S07 pedido malformado é recusado
-✔ S08 permissão retirada: some na leitura seguinte, na leitura por número e no sinal
-✔ S09 mais de 24 h não volta; acima de 100 avisa que há mais
-✔ S10 v0.3 continua inteiro com a RLS: gatilho, ciclo e recuperação
-✔ S11 a leitura não depende da fila: com o gatilho do v0.3 desligado, o aviso existe
-✔ T01 conclusão real aparece com agente, fase, hora e ordem; o PTS fica separado
-✔ T02 impedimento aparece como impedimento
-MEDIDA laboratório (n=30): mediana 110 ms · p95 159 ms · máximo 166 ms
-✔ T03 tempo do fato gravado até o aviso visível: 30 medidas, todas até 2 s
-✔ T04 sinal repetido, ciclo de recuperação e página recarregada: um aviso só; fechado não volta
-✔ T05 isolamento: quem não tem o projeto não recebe nem o sinal
-✔ T06 conexão cai, o fato acontece na queda e aparece quando volta
-✔ T07 fato entre a inscrição e o banco ser mesmo ouvido não se perde
-✔ T08 sem Realtime, a leitura periódica traz o aviso
-✔ T09 leitura falhando: diz que está sem conexão, tenta de novo e não perde o aviso
-✔ T10 trocou de pessoa com a leitura no caminho: o aviso da anterior não aparece
-✔ T11 gravação desfeita na Central não gera aviso
-✔ T12 permissão retirada: o aviso sai da tela
-✔ T13 ordem que andou depois do impedimento mostra o estado de agora
-✔ T14 HTML em nome de projeto vira texto
-✔ T15 muitos avisos: três à vista, o resto sob pedido, fechar todos
-✔ T18 celular: um aviso à vista e o resto sob pedido
-✔ T16 só leitura: o navegador chamou apenas a leitura dos avisos
-✔ T17 encaixe no index.html de verdade: o patch aplica, o aviso aparece no Estúdio e Sair limpa
-✔ T19 (V-2) login vencido: avisa a pessoa, limpa os cartões e PARA de ler (nada de tentar para sempre)
-✔ T20 (V-2) com o Estúdio: o login vencido chama aoSessaoVencida (o index.html usa sair, como o rest())
-✔ T21 (V-3) quem não é operador (403): sem faixa de erro, sem cartões e leitura rara
-✔ T22 (V-3) tela publicada antes do SQL ou SQL desfeito (404): sem faixa permanente; quando a leitura volta, os avisos voltam
-✔ T23 (V-3) operador desativado com cartões abertos: os cartões saem sem recarregar
-✔ T24 (V-5) impedimento repetido na mesma ordem: um cartão só, o mais novo
-✔ T25 (V-4) conexão muda (não fecha): a leitura periódica traz o aviso em até 30 s, por padrão
+✔ S01 cada pessoa lê só os avisos dos seus projetos (16.561768ms)
+✔ S02 pedir pelo número não fura a permissão (6.813943ms)
+✔ S03 sem login e quem não é operador: recusado (3.650966ms)
+✔ S04 ordem sem tarefa, ordem de controle e outras fases não viram aviso (5.624377ms)
+✔ S05 forma do contrato, estados separados e nenhum texto do agente (3.529658ms)
+✔ S06 fila v0.3: a pessoa lê só a sua linha e só atividade e fase; anon, nada; ninguém grava (9.664134ms)
+✔ S07 pedido malformado é recusado (6.223987ms)
+✔ S08 permissão retirada: some na leitura seguinte, na leitura por número e no sinal (15.499896ms)
+✔ S09 mais de 24 h não volta; acima de 100 avisa que há mais (30.567899ms)
+✔ S10 v0.3 continua inteiro com a RLS: gatilho, ciclo e recuperação (13.366006ms)
+✔ S11 a leitura não depende da fila: com o gatilho do v0.3 desligado, o aviso existe (8.127521ms)
+✔ T01 conclusão real aparece com agente, fase, hora e ordem; o PTS fica separado (482.285934ms)
+✔ T02 impedimento aparece como impedimento (411.220226ms)
+MEDIDA laboratório (n=30): mediana 87 ms · p95 133 ms · máximo 142 ms
+✔ T03 tempo do fato gravado até o aviso visível: 30 medidas, todas até 2 s (4368.677995ms)
+✔ T04 sinal repetido, ciclo de recuperação e página recarregada: um aviso só; fechado não volta (1942.885738ms)
+✔ T05 isolamento: quem não tem o projeto não recebe nem o sinal (964.248132ms)
+✔ T06 conexão cai, o fato acontece na queda e aparece quando volta (2055.375235ms)
+✔ T07 fato entre a inscrição e o banco ser mesmo ouvido não se perde (1380.257422ms)
+✔ T08 sem Realtime, a leitura periódica traz o aviso (1034.722433ms)
+✔ T09 leitura falhando: diz que está sem conexão, tenta de novo e não perde o aviso (878.737434ms)
+✔ T10 trocou de pessoa com a leitura no caminho: o aviso da anterior não aparece (2075.524828ms)
+✔ T11 gravação desfeita na Central não gera aviso (345.059867ms)
+✔ T12 permissão retirada: o aviso sai da tela (670.241521ms)
+✔ T13 ordem que andou depois do impedimento mostra o estado de agora (606.755263ms)
+✔ T14 HTML em nome de projeto vira texto (392.828704ms)
+✔ T15 muitos avisos: três à vista, o resto sob pedido, fechar todos (472.123937ms)
+✔ T18 celular: um aviso à vista e o resto sob pedido (505.316999ms)
+✔ T16 só leitura: o navegador chamou apenas a leitura dos avisos (381.348698ms)
+✔ T17 encaixe no index.html de verdade: o patch aplica, o aviso aparece no Estúdio e Sair limpa (491.881125ms)
+✔ T19 (V-2) login vencido: avisa a pessoa, limpa os cartões e PARA de ler (nada de tentar para sempre) (1791.520137ms)
+✔ T20 (V-2) com o Estúdio: o login vencido chama aoSessaoVencida (o index.html usa sair, como o rest()) (929.359313ms)
+✔ T21 (V-3) quem não é operador (403): sem faixa de erro, sem cartões e leitura rara (1465.088681ms)
+✔ T22 (V-3) tela publicada antes do SQL ou SQL desfeito (404): sem faixa permanente; quando a leitura volta, os avisos voltam (1261.917865ms)
+✔ T23 (V-3) operador desativado com cartões abertos: os cartões saem sem recarregar (619.393783ms)
+✔ T24 (V-5) impedimento repetido na mesma ordem: um cartão só, o mais novo (846.416454ms)
+✔ T25 (V-4) conexão muda (não fecha): a leitura periódica traz o aviso em até 30 s, por padrão (30257.26476ms)
+MEDIDA R-1, 8 s sem o SQL: 1 inscrições e 1 leituras
+✔ T26 (R-1) tela ligada sem o SQL, com os tempos de verdade: não insiste a cada segundo e não mostra faixa (8257.842253ms)
+✔ T27 (R-1) o SQL chega depois: assim que uma leitura volta a dar certo, o sinal religa na hora, sem esperar o ciclo raro (1692.06925ms)
+✔ T28 (R-1) leitura boa e só o Realtime recusando: a espera cresce, e o aviso vem pela leitura (3539.549525ms)
+✔ T29 (R-2) 401 de leitura que saiu com o login antigo, depois da renovação: a sessão nova continua e o aviso chega (1814.915951ms)
+✔ T30 (R-2) o login renovado também é recusado: aí sim a sessão venceu, uma vez só e sem insistir (2103.644902ms)
 TUDO OK

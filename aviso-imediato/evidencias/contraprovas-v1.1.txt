@@ -1,0 +1,29 @@
+# v1.1 (R-1/R-2): só os defeitos do módulo de tela (SO_TELA=1); o SQL não mudou.
+# 1ª rodada: 19/21. m10 tinha o trecho antigo e m29 passou (o T27 era fraco). Corrigidos os dois; 2ª rodada, só m10 e m29: 2/2.
+## 1ª rodada
+ok    m07 pego por T04: a mesma atividade contada de novo
+ok    m08 pego por T04: fechado não é guardado
+ok    m09 pego por T06: reconexão sem reler
+FALHA m10 trecho não encontrado uma vez
+ok    m11 pego por T10: resposta atrasada entra na sessão de outra pessoa
+ok    m12 pego por T09: não tenta de novo depois da falha
+ok    m13 pego por T12: aviso sem permissão continua na tela
+ok    m14 pego por T01: conclusão da ordem vira conclusão da tarefa
+ok    m15 pego por T08: sem Realtime, espera como se estivesse ligado
+ok    m16 pego por T13: esconde que a ordem já andou
+ok    m17 pego por T19: login vencido tratado como queda de rede
+ok    m18 pego por T20: o Estúdio não fica sabendo do login vencido
+ok    m19 pego por T21: recusa de acesso tratada como queda de rede
+ok    m20 pego por T23: sem acesso, os cartões continuam na tela
+ok    m21 pego por T24: impedimento repetido vira dois cartões
+ok    m22 pego por T22: leitura ausente (404) vira faixa de erro
+ok    m27 pego por T26: sem o SQL, a inscrição não vai para o ritmo raro
+ok    m28 pego por T28: SUBSCRIBED zera a espera e a recusa vira uma tentativa por segundo
+FALHA m29 passou despercebido: a leitura volta, mas o sinal só religa no ciclo raro
+ok    m30 pego por T29: 401 do login antigo derruba a sessão nova
+ok    m31 pego por T30: 401 do login vigente não encerra a sessão
+contraprovas: 19/21
+## 2ª rodada
+ok    m10 pego por T07: não relê quando o banco passa a ser ouvido
+ok    m29 pego por T27: a leitura volta, mas o sinal só religa no ciclo raro
+contraprovas: 2/2

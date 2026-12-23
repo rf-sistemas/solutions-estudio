@@ -10,7 +10,8 @@ PY
   suite "$id" "$3" "$4" > "$T/m/$id.out"
   if grep -q '^ℹ fail [1-9]' "$T/m/$id.out" && grep -qE "^✖ ($4)" "$T/m/$id.out"; then echo "ok    $id pego por $(grep -oE '^✖ [ST][0-9]+' "$T/m/$id.out" | cut -c5- | sort -u | paste -sd,): $7"; else echo "FALHA $id passou despercebido: $7"; fi > "$T/m/$id.r"
 }
-fila=0; lanca() { ( mut "$@" ) & fila=$((fila + 1)); [ $((fila % 4)) = 0 ] && wait; return 0; }
+# SO_TELA=1: só os defeitos do módulo de tela (quando o SQL não mudou)
+fila=0; lanca() { [ -n "${SO_TELA:-}" ] && [ "$2" = sql ] && return 0; ( mut "$@" ) & fila=$((fila + 1)); [ $((fila % 4)) = 0 ] && wait; return 0; }
 lanca m01 sql sql S01 "return r is null;" "return true;" "permissão do projeto ignorada"
 lanca m02 sql sql S06 "using (prova_eventos.aviso_pode_ordem(ordem))" "using (true)" "sinal sem RLS por projeto"
 lanca m03 sql tela T05 "grant select (atividade, fase) on" "grant select on" "sinal com todas as colunas"
@@ -20,7 +21,7 @@ lanca m06 sql sql S03 "if auth.uid() is null or not coalesce(public.sou_operador
 lanca m07 js tela T04 "if (!antes && !s.vistos.has(a.atividade)) novos.push(a);" "novos.push(a);" "a mesma atividade contada de novo"
 lanca m08 js tela T04 "g(() => localStorage.setItem(" "g(() => void (" "fechado não é guardado"
 lanca m09 js tela T06 "if (ligado) pedirTudo(s); else agendar(s);" "agendar(s, 60000);" "reconexão sem reler"
-lanca m10 js tela T07 'if (m.status === "ok") pronto(); else cair(ch);' "" "não relê quando o banco passa a ser ouvido"
+lanca m10 js tela T07 'if (m.status === "ok") pronto(true); else cair(ch);' "" "não relê quando o banco passa a ser ouvido"
 lanca m11 js tela T10 "if (S !== s) return;   // saiu ou trocou de pessoa enquanto lia" "s = S;" "resposta atrasada entra na sessão de outra pessoa"
 lanca m12 js tela T09 "agendar(s, T.esperas[Math.min(s.falhas, T.esperas.length) - 1]);" "" "não tenta de novo depois da falha"
 lanca m13 js tela T12 "a.recebido < pedidoEm" "false" "aviso sem permissão continua na tela"
@@ -34,7 +35,14 @@ lanca m19 js tela T21 'if (tipo === "sem_acesso") {' 'if (false) {' "recusa de a
 lanca m20 js tela T23 's.semAcesso = true; s.falhas = 0; s.avisos.clear(); s.pend.clear();' 's.semAcesso = true; s.falhas = 0;' "sem acesso, os cartões continuam na tela"
 lanca m21 js tela T24 'if (novo.get(chave(a)) !== id) s.avisos.delete(id);' 'if (false) s.avisos.delete(id);' "impedimento repetido vira dois cartões"
 lanca m22 js tela T22 'e.status === 403 || e.status === 404 || e.code === "42501" || e.code === "PGRST202"' 'e.status === 403 || e.code === "42501"' "leitura ausente (404) vira faixa de erro"
+# v1.1 (R-1 e R-2 do parecer final do D3)
+lanca m27 js tela T26 'negado ? T.raro : T.esperas' 'false ? T.raro : T.esperas' "sem o SQL, a inscrição não vai para o ritmo raro"
+lanca m28 js tela T28 'if (ouvindo) falhas = 0;' 'falhas = 0;' "SUBSCRIBED zera a espera e a recusa vira uma tentativa por segundo"
+lanca m29 js tela T27 'if (religar) religar();' '' "a leitura volta, mas o sinal só religa no ciclo raro"
+lanca m30 js tela T29 'if (tipo === "sessao" && agora && agora !== usado)' 'if (false)' "401 do login antigo derruba a sessão nova"
+lanca m31 js tela T30 'agora && agora !== usado' 'agora' "401 do login vigente não encerra a sessão"
 wait; cat "$T"/m/*.r; [ -n "${SO_V1:-}" ] && : ; grep -q FALHA "$T"/m/*.r && falhas=1; [ "$(ls "$T"/m/*.r | wc -l)" = "$fila" ] || falhas=1; echo "contraprovas: $(grep -l '^ok' "$T"/m/*.r | wc -l)/$fila"
+[ -n "${SO_TELA:-}" ] && return 0
 # v1, banco: cada defeito plantado derruba o V correspondente
 vmut() { local id=$1 arq=$2 v=$3 x=$4 y=$5 nome=$6 f=$T/m/$1.sql sq=$SQL vo=$VOLTA
   python3 -c "import sys; t=open(sys.argv[1]).read(); assert t.count(sys.argv[3])==1; open(sys.argv[2],'w').write(t.replace(sys.argv[3],sys.argv[4]))" "$arq" "$f" "$x" "$y" || { echo "FALHA $id trecho"; falhas=1; return; }

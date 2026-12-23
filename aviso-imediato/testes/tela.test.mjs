@@ -4,7 +4,7 @@ import { abrir, PESSOAS, RAIZ } from "./laboratorio.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const lab = await abrir(), nav = await chromium.launch(); const abertos = [];
 after(async () => { await nav.close(); await lab.fechar(); });
-afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1 }); lab.calar = false; Object.assign(lab.rpc, { falhar: false, atraso: 0, status: null }); });
+afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1, recusar: false }); lab.calar = false; Object.assign(lab.rpc, { falhar: false, atraso: 0, status: null }); lab.rpc.vencidos.clear(); });
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function contexto() { const c = await nav.newContext({ viewport: { width: 1366, height: 768 } }); abertos.push(c); return c; }
 async function entrar(quem, { ctx, tempos = {}, ligado = true } = {}) {
@@ -116,5 +116,33 @@ test("T24 (V-5) impedimento repetido na mesma ordem: um cartão só, o mais novo
   const a2 = await lab.atividade(o, "impedimento"); await visivel(p, a2); await card(p, a1).waitFor({ state: "detached", timeout: 2000 });
   assert.equal(await p.locator(".avim-c", { hasText: o.codigo }).count(), 1); const r = await entrar("ana"); await visivel(r, a2); assert.equal(await r.locator(".avim-c", { hasText: o.codigo }).count(), 1, "também na leitura completa"); assert.equal(await card(r, a1).count(), 0); });
 test("T25 (V-4) conexão muda (não fecha): a leitura periódica traz o aviso em até 30 s, por padrão", async () => {
-  const p = await entrar("ana"); assert.equal(await p.evaluate(() => (EstudioAvisoImediato.VERSAO)), "0.2.0");
+  const p = await entrar("ana"); assert.equal(await p.evaluate(() => (EstudioAvisoImediato.VERSAO)), "0.2.1");
   lab.rt.ligado = true; lab.calar = true; const a = await concluir(); await visivel(p, a.at, 31000); lab.calar = false; });
+
+/* ---------- v1.1: R-1 e R-2 do parecer final do D3 ---------- */
+const SEM_SQL = { http: 404, code: "PGRST202", message: "Could not find the function" };
+const zerar = () => { lab.inscricoes.length = 0; lab.leituras.length = 0; };
+test("T26 (R-1) tela ligada sem o SQL, com os tempos de verdade: não insiste a cada segundo e não mostra faixa", async () => {
+  lab.rpc.status = SEM_SQL; lab.rt.recusar = true; zerar(); const p = await entrar("ana", { ligado: false }); await espera(8000);
+  console.log(`MEDIDA R-1, 8 s sem o SQL: ${lab.inscricoes.length} inscrições e ${lab.leituras.length} leituras`);
+  assert.ok(lab.inscricoes.length >= 1 && lab.inscricoes.length <= 2, "inscrições: " + lab.inscricoes.length); assert.ok(lab.leituras.length >= 1 && lab.leituras.length <= 4, "leituras: " + lab.leituras.length);
+  assert.equal(await p.locator(".avim-s, .avim-v").evaluateAll((l) => l.filter((x) => !x.hidden).length), 0); assert.deepEqual(p.erros, []); });
+test("T27 (R-1) o SQL chega depois: assim que uma leitura volta a dar certo, o sinal religa na hora, sem esperar o ciclo raro", async () => {
+  lab.rpc.status = SEM_SQL; lab.rt.recusar = true; const p = await entrar("ana", { ligado: false, tempos: { raro: 60000, esperas: [100, 100] } }); await espera(1000);
+  lab.rpc.status = null; lab.rt.recusar = false; await p.evaluate(() => dispatchEvent(new Event("online")));   // a pessoa volta para a aba ou a rede volta
+  await p.waitForFunction(() => { const e = EstudioAvisoImediato.estado(); return e.ligado && !e.semAcesso; }, null, { timeout: 5000 }); await espera(200);
+  const a = await concluir(); await visivel(p, a.at); assert.equal((await p.evaluate(() => EstudioAvisoImediato.medidas())).find((m) => m.atividades.includes(a.at)).via, "sinal"); });
+test("T28 (R-1) leitura boa e só o Realtime recusando: a espera cresce, e o aviso vem pela leitura", async () => {
+  lab.rt.recusar = true; zerar(); const p = await entrar("ana", { ligado: false, tempos: { esperas: [100, 200, 400, 800, 1600, 3200], semSinal: 300 } }), a = await concluir(); await visivel(p, a.at, 3000); await espera(3000);
+  assert.ok(lab.inscricoes.length >= 3 && lab.inscricoes.length <= 7, "inscrições: " + lab.inscricoes.length); });
+test("T29 (R-2) 401 de leitura que saiu com o login antigo, depois da renovação: a sessão nova continua e o aviso chega", async () => {
+  const p = await entrar("ana"); await p.evaluate(() => { window.chamou = 0; EstudioAvisoImediato.iniciar({ pessoa: "x", aoSessaoVencida: () => window.chamou++, fonte: EstudioAvisoImediato.fonteSupabase({ url: location.origin, anon: "anon-lab", token: () => token }) }); });
+  await p.waitForFunction(() => EstudioAvisoImediato.estado().ligado); await espera(300); zerar(); lab.rpc.vencidos.add("ana"); lab.rpc.atraso = 600; const a = await concluir(); await espera(350);
+  assert.deepEqual(lab.leituras, ["ana"], "a leitura saiu com o login antigo"); await p.evaluate(() => { token = "ana~2"; }); lab.rpc.atraso = 0;
+  await visivel(p, a.at, 3000); assert.equal(await p.evaluate(() => window.chamou), 0); assert.equal((await p.evaluate(() => EstudioAvisoImediato.estado())).sessaoVencida, false); assert.equal(lab.leituras[1], "ana~2");
+  const b = await concluir(); await visivel(p, b.at); });
+test("T30 (R-2) o login renovado também é recusado: aí sim a sessão venceu, uma vez só e sem insistir", async () => {
+  const p = await entrar("ana"); await p.evaluate(() => { window.chamou = 0; EstudioAvisoImediato.iniciar({ pessoa: "x", aoSessaoVencida: () => window.chamou++, fonte: EstudioAvisoImediato.fonteSupabase({ url: location.origin, anon: "anon-lab", token: () => token }) }); });
+  await p.waitForFunction(() => EstudioAvisoImediato.estado().ligado); await espera(300); zerar(); lab.rpc.vencidos.add("ana").add("ana~2"); lab.rpc.atraso = 600; await concluir(); await espera(350);
+  await p.evaluate(() => { token = "ana~2"; }); lab.rpc.atraso = 0; await p.waitForFunction(() => window.chamou === 1, null, { timeout: 3000 }); const n = lab.leituras.length; await espera(800);
+  assert.equal(await p.evaluate(() => window.chamou), 1); assert.equal(lab.leituras.length, n); assert.deepEqual(lab.leituras, ["ana", "ana~2"]); });

@@ -1,0 +1,9 @@
+# T26-T30 sobre o módulo ANTES da correção (248504d)
+  AssertionError [ERR_ASSERTION]: inscrições: 28
+  AssertionError [ERR_ASSERTION]: inscrições: 8
+MEDIDA R-1, 8 s sem o SQL: 8 inscrições e 9 leituras
+✔ T27 (R-1) o SQL chega depois: a leitura rara percebe e o sinal religa na hora, sem esperar outro ciclo raro (1746.221757ms)
+✖ T26 (R-1) tela ligada sem o SQL, com os tempos de verdade: não insiste a cada segundo e não mostra faixa (8376.433788ms)
+✖ T28 (R-1) leitura boa e só o Realtime recusando: a espera cresce, e o aviso vem pela leitura (3445.68407ms)
+✖ T29 (R-2) 401 de leitura que saiu com o login antigo, depois da renovação: a sessão nova continua e o aviso chega (3946.748791ms)
+✖ T30 (R-2) o login renovado também é recusado: aí sim a sessão venceu, uma vez só e sem insistir (2182.36143ms)

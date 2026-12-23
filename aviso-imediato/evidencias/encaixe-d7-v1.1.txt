@@ -1,0 +1,69 @@
+# Ramo do D7 (34f1aa3) com este módulo, trocado por trocar-versao.sh em cópia descartável
+## rodar.sh 
+ok    V01 aplicar duas vezes = aplicar uma
+ok    V02 a volta deixa a estrutura do banco idêntica
+ok    V03 com o v0.3 desfeito, a leitura continua
+ok    V04 a volta funciona depois da volta do v0.3
+ok    V05 (V-6) RLS e uso do esquema já ligados antes: a volta os mantém (estrutura idêntica à de antes)
+ok    V06 (V-6) aplicação antiga, sem anotação: a volta não desliga a RLS (lado seguro)
+ok    V07 (V-7) leitura longa na fila: a aplicação desiste em 3 s e a gravação da Central não fica presa
+ok    V08 (V-1) com 20.000 tarefas a leitura fica bem abaixo de 2 s
+✔ T01 aviso chega com a Central fechada: aparece na barra de cima e no número do Hoje; na Central, o cartão do D1 (1675.747556ms)
+✔ T02 botões da prévia (Pedir ajuste, Aprovar, Publicar) não mudam de lugar nem ficam cobertos, e continuam funcionando (6412.93671ms)
+✔ T03 tela Aprovações: Aprovar, Rejeitar e Cancelar no mesmo lugar; a decisão sai uma vez, para a tarefa certa (3658.681362ms)
+✔ T04 Central aberta: o aviso entra abaixo de Precisa de você e não empurra Ver prévia e aprovar (1309.494647ms)
+✔ T05 o redesenho da Central guarda o cartão e o foco; fechar o aviso baixa o número e ele não volta (2106.39419ms)
+✔ T06 sistema em tela cheia: o aviso vai para a faixa de cima, sem mexer nos botões dela, e abre a Central (3876.158258ms)
+✔ T07 em Apresentação o aviso não aparece na barra e a pesquisa continua (891.602681ms)
+✔ T08 quem está pesquisando não perde o campo; o aviso aparece quando sai dele (977.09013ms)
+✔ T09 login vencido: a leitura dos avisos leva ao login, e Sair limpa tudo (1125.239407ms)
+✔ T14 (V-3) sem acesso (403) ou sem a leitura no banco (404): cartões, número e barra se limpam, sem faixa de erro; os botões continuam (3277.578512ms)
+✔ T15 (V-5) impedimento repetido na mesma ordem conta uma vez só no Hoje e na Central (1351.731008ms)
+✔ T10 desligado, como está no ramo: não lê, não escuta e a tela fica como era (2529.278685ms)
+✔ T11 EstudioDia.desligar() desliga o aviso junto (1207.658946ms)
+✔ T12 o que o encaixe usa do módulo do D1 continua lá (falha aqui = a versão nova mudou o contrato) (1326.241625ms)
+MEDIDA na barra de cima (n=20): mediana 113 ms · máximo 131 ms
+✔ T13 do fato gravado ao aviso na barra de cima: 20 medidas até 2 s; em 20 s a pesquisa volta e o número fica (23947.364281ms)
+TUDO OK
+## rodar.sh d1
+ok    V01 aplicar duas vezes = aplicar uma
+ok    V02 a volta deixa a estrutura do banco idêntica
+ok    V03 com o v0.3 desfeito, a leitura continua
+ok    V04 a volta funciona depois da volta do v0.3
+ok    V05 (V-6) RLS e uso do esquema já ligados antes: a volta os mantém (estrutura idêntica à de antes)
+ok    V06 (V-6) aplicação antiga, sem anotação: a volta não desliga a RLS (lado seguro)
+ok    V07 (V-7) leitura longa na fila: a aplicação desiste em 3 s e a gravação da Central não fica presa
+ok    V08 (V-1) com 20.000 tarefas a leitura fica bem abaixo de 2 s
+✔ T01 conclusão real aparece com agente, fase, hora e ordem; o PTS fica separado (759.052602ms)
+✔ T02 impedimento aparece como impedimento (463.64419ms)
+MEDIDA laboratório (n=30): mediana 90 ms · p95 138 ms · máximo 146 ms
+✔ T03 tempo do fato gravado até o aviso visível: 30 medidas, todas até 2 s (4546.184402ms)
+✔ T04 sinal repetido, ciclo de recuperação e página recarregada: um aviso só; fechado não volta (1943.186019ms)
+✔ T05 isolamento: quem não tem o projeto não recebe nem o sinal (1108.920784ms)
+✔ T06 conexão cai, o fato acontece na queda e aparece quando volta (1893.778508ms)
+✔ T07 fato entre a inscrição e o banco ser mesmo ouvido não se perde (1402.491304ms)
+✔ T08 sem Realtime, a leitura periódica traz o aviso (1055.577185ms)
+✔ T09 leitura falhando: diz que está sem conexão, tenta de novo e não perde o aviso (899.221469ms)
+✔ T10 trocou de pessoa com a leitura no caminho: o aviso da anterior não aparece (2200.077471ms)
+✔ T11 gravação desfeita na Central não gera aviso (355.771708ms)
+✔ T12 permissão retirada: o aviso sai da tela (765.139285ms)
+✔ T13 ordem que andou depois do impedimento mostra o estado de agora (770.97299ms)
+✔ T14 HTML em nome de projeto vira texto (459.514182ms)
+✔ T15 muitos avisos: três à vista, o resto sob pedido, fechar todos (663.158187ms)
+✔ T18 celular: um aviso à vista e o resto sob pedido (524.173927ms)
+✔ T16 só leitura: o navegador chamou apenas a leitura dos avisos (521.902993ms)
+✔ T17 encaixe no index.html de verdade: o patch aplica, o aviso aparece no Estúdio e Sair limpa (721.819396ms)
+✔ T19 (V-2) login vencido: avisa a pessoa, limpa os cartões e PARA de ler (nada de tentar para sempre) (1873.406563ms)
+✔ T20 (V-2) com o Estúdio: o login vencido chama aoSessaoVencida (o index.html usa sair, como o rest()) (952.195491ms)
+✔ T21 (V-3) quem não é operador (403): sem faixa de erro, sem cartões e leitura rara (1509.827788ms)
+✔ T22 (V-3) tela publicada antes do SQL ou SQL desfeito (404): sem faixa permanente; quando a leitura volta, os avisos voltam (1304.637685ms)
+✔ T23 (V-3) operador desativado com cartões abertos: os cartões saem sem recarregar (714.816866ms)
+✔ T24 (V-5) impedimento repetido na mesma ordem: um cartão só, o mais novo (944.44138ms)
+✔ T25 (V-4) conexão muda (não fecha): a leitura periódica traz o aviso em até 30 s, por padrão (30256.5577ms)
+MEDIDA R-1, 8 s sem o SQL: 1 inscrições e 1 leituras
+✔ T26 (R-1) tela ligada sem o SQL, com os tempos de verdade: não insiste a cada segundo e não mostra faixa (8259.793889ms)
+✔ T27 (R-1) o SQL chega depois: assim que uma leitura volta a dar certo, o sinal religa na hora, sem esperar o ciclo raro (1594.842843ms)
+✔ T28 (R-1) leitura boa e só o Realtime recusando: a espera cresce, e o aviso vem pela leitura (3548.358352ms)
+✔ T29 (R-2) 401 de leitura que saiu com o login antigo, depois da renovação: a sessão nova continua e o aviso chega (1319.633536ms)
+✔ T30 (R-2) o login renovado também é recusado: aí sim a sessão venceu, uma vez só e sem insistir (2026.082682ms)
+TUDO OK

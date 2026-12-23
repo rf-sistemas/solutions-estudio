@@ -45,7 +45,7 @@ SQ
 }
 if [ "${1:-}" != mutacoes ]; then
   antes=$(retrato base); for b in s t u v; do banco $b "$SQL"; done
-  suite s sql > "$T/s.out" & suite t tela "^T0" > "$T/t.out" & suite u tela "^T[12]" > "$T/u.out" &
+  suite s sql > "$T/s.out" & suite t tela "^T0" > "$T/t.out" & suite u tela "^T[123]" > "$T/u.out" &
   dep=$(retrato v); ap v "$SQL"; ok "$dep" "$(retrato v)" "V01 aplicar duas vezes = aplicar uma"
   ap v "$VOLTA"; ok "$antes" "$(retrato v)" "V02 a volta deixa a estrutura do banco idêntica"
   ap v "$SQL" "$V3/despertar_joana_v03_volta.sql"; ok "true" "$(q v -Atc "select set_config('request.jwt.claims','{\"email\":\"ana@ficticio.test\"}',false) <> '' and set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-00000000000a',false) <> '' and (public.avisos_imediatos()->>'formato') = 'AVISO-IMEDIATO/1'" | sed 's/^t$/true/')" "V03 com o v0.3 desfeito, a leitura continua"
