@@ -28,6 +28,8 @@
   .ops{display:flex;flex-direction:column;gap:8px}.ops button{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;min-height:48px;border:1px solid var(--borda);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35;background:#fff}
   .ops button:hover,.ops button:focus-visible{border-color:var(--azul);background:#f3f7ff}.ops .lt{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:var(--cinza)}
   .modal canvas.zoomq{width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;display:block;margin-bottom:12px}.outro{display:flex;gap:8px;margin-top:8px}.outro input{flex:1;min-width:0;min-height:var(--alvo);border:1px solid var(--borda);border-radius:12px;padding:0 12px;font:inherit}
+  .ops-fixas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda)}.ops-fixas .bt{flex:1 1 200px;min-height:48px}
+  .leit li.fora{opacity:.85}.leit li.sep{cursor:default;font-size:12.5px;color:var(--cinza)}
   .modal .conta{font-size:12px;color:var(--cinza);font-weight:700}`;
   document.head.appendChild(css);
 
@@ -60,9 +62,9 @@
     const k = s.id + "|" + vid, ja = st.leituras.get(k); if (ja && ja.ass === ass) return ja.l;
     if (F) { // no trabalhador: volta quando estiver pronta; se as marcas mudaram no meio, a resposta velha é descartada
       if (st.pedidas.get(k) === ass) return null; st.pedidas.set(k, ass);
-      F.interpretar(t.chave, { formas, anotacoes: an, respostas: es, usarPrint: ep.ligada, descartadas: ep.descartadas, hash: v.hash }).then((l) => { if (st.pedidas.get(k) !== ass) return; l.no_print = t.print.length; st.leituras.set(k, { ass, l }); if (r().estado === s) anotarDuvidas(s, vid, l); redesenhar(); }, (e) => (/não preparada/.test(e.message) ? (st.telas.delete(t.chave), st.pedidas.delete(k), redesenhar()) : falhou(e))); return null; }
+      F.interpretar(t.chave, { formas, anotacoes: an, respostas: es, usarPrint: ep.ligada, descartadas: ep.descartadas, aceitas: ep.aceitas || [], hash: v.hash }).then((l) => { if (st.pedidas.get(k) !== ass) return; l.no_print = t.print.length; st.leituras.set(k, { ass, l }); if (r().estado === s) anotarDuvidas(s, vid, l); redesenhar(); }, (e) => (/não preparada/.test(e.message) ? (st.telas.delete(t.chave), st.pedidas.delete(k), redesenhar()) : falhou(e))); return null; }
     const l = L.ler({ imagem: { largura: t.largura, altura: t.altura, hash: v.hash }, estrutura: t.estrutura, formas, anotacoes: an, respostas: es,
-      doPrint: ep.ligada ? t.print.filter((m) => !ep.descartadas.includes(m.id)) : [] });
+      ignoradas: ep.descartadas, doPrint: ep.ligada ? t.print.filter((m) => !ep.descartadas.includes(m.id)) : [] });
     l.no_print = t.print.length; st.leituras.set(k, { ass, l });
     anotarDuvidas(s, vid, l); return l;
   }
@@ -72,6 +74,7 @@
   }
   const vista = (vid) => leitura(vid) || (F && (st.leituras.get(r().estado.id + "|" + vid) || {}).l) || null;   // só para MOSTRAR enquanto a nova não chega; quem envia usa leitura()
   const esperar = async (vid) => { for (let i = 0; i < (F ? 500 : 100); i++) { const l = leitura(vid); if (l) return l; await new Promise((ok) => setTimeout(ok, 80)); } return null; };
+  const doPrint = (id) => /^P\d+-/.test(id);                             // marca que já veio desenhada na imagem
   const abertos = (l) => l.conflitos.filter((c) => !c.resposta);
 
   // ---------- painel ----------
@@ -95,27 +98,35 @@
   }
   function painel() {
     const v = visor(), nova = v && v.vid ? leitura(v.vid) : null, l = nova || (v && v.vid ? vista(v.vid) : null), ep = v && v.vid ? estadoPrint(v.vid) : { ligada: false }, pode = r().pode(T.eu, "marcar");
-    const ass = JSON.stringify([v && v.vid, !!nova, l && l.itens, l && l.conflitos, st.foco, st.extremo, st.mostrar, ep, T.eu]); if (ass === st.assinatura) return; st.assinatura = ass;
+    const ass = JSON.stringify([v && v.vid, !!nova, l && l.itens, l && l.conflitos, st.foco, st.fora, st.extremo, st.mostrar, ep, T.eu]); if (ass === st.assinatura) return; st.assinatura = ass;
     if (!l) { $("nLeit").textContent = "…"; $("listaLeit").innerHTML = `<li class="q" style="cursor:default">${F ? "Lendo a imagem e os textos dela, aqui no aparelho…" : "Lendo a imagem…"}</li>`; $("duv").hidden = $("fino").hidden = true; return; }
     const ab = abertos(l); if (st.foco != null && !l.itens.some((i) => i.n === st.foco)) st.foco = null;
     $("nLeit").textContent = !nova ? "lendo…" : ab.length ? `${ab.length} dúvida(s)` : `${l.itens.length} lida(s)`; $("nLeit").className = "selo " + (ab.length ? "ag" : l.itens.length ? "ok" : "");
     $("duv").hidden = !ab.length; if (ab.length) $("duvTxt").textContent = ab[0].pergunta; $("btEsclarecer").disabled = !r().pode(T.eu, "comentar");
     $("listaLeit").innerHTML = l.itens.length ? l.itens.map((i) => { const dv = ab.some((c) => c.numeros.includes(i.n));
       return `<li data-n="${esc(i.n)}" class="${i.n === st.foco ? "foco" : dv ? "duvida" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(i.cor || "") ? i.cor : "#2f6bff"}">${esc(i.n)}</span><div class="tx"><b>${esc(i.rotulo)}</b>${i.texto ? ` “${esc(i.texto)}”` : ""}${i.origem === "print" ? " <small>· já no print</small>" : ""}
-        <span class="al">${esc(alvoItem(i, l))}</span><span class="xy">${esc(ondeItem(i))}</span></div>${i.origem === "print" && pode ? `<button class="tirar" data-tirar="${esc(i.marcacoes[0])}">Não é marca</button>` : ""}</li>`; }).join("")
+        <span class="al">${esc(alvoItem(i, l))}</span><span class="xy">${esc(ondeItem(i))}</span></div>${!pode ? "" : i.descartada && i.marcacoes.every((k) => ep.descartadas.includes(k)) ? `<button class="tirar" data-voltar="${esc(i.marcacoes.join(" "))}">É marca</button>` : i.origem === "print" ? `<button class="tirar" data-tirar="${esc(i.marcacoes.join(" "))}">Não é marca</button>` : ""}</li>`; }).join("")
       : `<li class="q" style="cursor:default">Marque a tela: aqui aparece o ponto exato e o que cada marcação pega.</li>`;
+    const fo = foraDaLeitura(v.vid); if (st.fora && !fo.some((m) => m.id === st.fora)) st.fora = null;
+    if (fo.length) $("listaLeit").insertAdjacentHTML("beforeend", `<li class="sep q">Fora da leitura: parecem da própria imagem, ou você tirou. Toque para ver onde fica.</li>` + fo.map((m) => `<li data-fora="${esc(m.id)}" class="fora ${m.id === st.fora ? "foco" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(m.cor || "") ? m.cor : "#6b7280"}">·</span><div class="tx"><b>${esc(L.ROT[m.tipo] || "Traço")}</b> <small>· ${ep.descartadas.includes(m.id) ? "você tirou" : "possível marca"}</small></div>${pode ? `<button class="tirar" data-voltar="${esc(m.id)}">É marca</button>` : ""}</li>`).join(""));
     const f = l.itens.find((i) => i.n === st.foco), podeFino = !!f && f.origem === "marcacao" && f.marcacoes.length === 1 && pode;
     $("fino").hidden = !podeFino; if (podeFino) { $("finoTit").textContent = "Ajuste fino de 1 px"; $("finoSeg").style.display = f.ponta && !f.a_mao ? "" : "none"; document.querySelectorAll("[data-ext]").forEach((b) => b.classList.toggle("on", b.dataset.ext === st.extremo)); }
     const gm = l.geometria; $("btCantos").hidden = !F || !pode || !gm || (gm.tipo === "reta" && gm.confiavel); $("btCantos").textContent = gm && gm.tipo === "cantos" ? "Refazer os 4 cantos" : "Marcar os 4 cantos da tela";
-    const bp = $("btLerPrint"); bp.textContent = ep.ligada ? "Não usar as marcas do print" : l.no_print ? `Ler marcas do print (${l.no_print})` : "Sem marcas no print"; bp.disabled = !pode || (!ep.ligada && !l.no_print);
+    const bp = $("btLerPrint"), talvez = ((tela(r().versao(v.vid)) || {}).possiveis || []).length; bp.textContent = ep.ligada ? "Não usar as marcas do print" : l.no_print ? `Ler marcas do print (${l.no_print})` : talvez ? `Ver possíveis marcas (${talvez})` : "Sem marcas no print"; bp.disabled = !pode || (!ep.ligada && !l.no_print && !talvez);
     $("btMostrar").textContent = st.mostrar ? "Ocultar alvos" : "Mostrar alvos"; $("btMostrar").setAttribute("aria-pressed", String(st.mostrar)); $("btTextoLeit").disabled = !l.itens.length;
   }
   $("listaLeit").addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tirar]"); if (t) { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: true, descartadas: [...ep.descartadas, t.dataset.tirar] }); return; }
+    const t = e.target.closest("[data-tirar]"); if (t) { tirar(visor().vid, t.dataset.tirar.split(" ")); return; }
+    const vo = e.target.closest("[data-voltar]"); if (vo) { const vid = visor().vid, ep = estadoPrint(vid), ids = vo.dataset.voltar.split(" "), po = ((tela(r().versao(vid)) || {}).possiveis || []).map((m) => m.id); gravarPrint(vid, { ...ep, descartadas: ep.descartadas.filter((k) => !ids.includes(k)), aceitas: [...new Set([...(ep.aceitas || []), ...ids.filter((k) => po.includes(k))])] }); return; }
+    const fr = e.target.closest("[data-fora]"); if (fr) { st.fora = st.fora === fr.dataset.fora ? null : fr.dataset.fora; redesenhar(); return; }
     const li = e.target.closest("[data-n]"); if (li) { const n = /^P/.test(li.dataset.n) ? li.dataset.n : +li.dataset.n; st.foco = st.foco === n ? null : n; st.extremo = "ponta"; redesenhar(); }
   });
+  /** "Não é marca": sai da leitura e as dúvidas dela somem junto; volta com "É marca" */
+  function tirar(vid, ids) { const ep = estadoPrint(vid); gravarPrint(vid, { ...ep, descartadas: [...new Set([...ep.descartadas, ...ids])] }); }
+  /** o que a leitura do print deixou de lado: nunca gera pergunta, mas fica à vista */
+  function foraDaLeitura(vid) { const ep = estadoPrint(vid), t = tela(r().versao(vid)); if (!ep.ligada || !t || !t.pronta) return []; return [...(t.possiveis || []).filter((m) => !(ep.aceitas || []).includes(m.id) || ep.descartadas.includes(m.id)), ...(t.marcas || []).filter((m) => ep.descartadas.includes(m.id))]; }
   function gravarPrint(vid, o) { r().estado.leitura_print[vid] = o; S.depois(); }
-  $("btLerPrint").onclick = () => { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: !ep.ligada, descartadas: [] }); if (!ep.ligada) S.aviso("Marcas do print lidas. Confira a lista e tire o que não for marca."); };
+  $("btLerPrint").onclick = () => { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: !ep.ligada, descartadas: ep.descartadas.filter((k) => !doPrint(k)), aceitas: [] }); if (!ep.ligada) S.aviso("Marcas do print lidas. Confira a lista e tire o que não for marca."); };
   $("btMostrar").onclick = () => { st.mostrar = !st.mostrar; redesenhar(); };
   $("btTextoLeit").onclick = () => { const l = leitura(visor().vid); if (l) S.modal(`<h4>Texto que segue com a imagem marcada</h4><p>Entra no fim da sua mensagem, à vista, para quem recebe não precisar adivinhar.</p><pre>${esc(L.paraTexto(l))}</pre><div class="acoes"><button class="bt pri" data-fechar>Fechar</button></div>`); };
   $("btCantos").onclick = () => marcarCantos(visor().vid);
@@ -154,6 +165,7 @@
       if (i.ponta && (foco || dv)) { const x = X(i.ponta.x), y = Y(i.ponta.y); for (const [cor, w] of [["#fff", 4], ["#0a2a6b", 1.6]]) { c.strokeStyle = cor; c.lineWidth = w; c.beginPath(); c.arc(x, y, 9, 0, 7); c.moveTo(x - 15, y); c.lineTo(x - 4, y); c.moveTo(x + 4, y); c.lineTo(x + 15, y); c.moveTo(x, y - 15); c.lineTo(x, y - 4); c.moveTo(x, y + 4); c.lineTo(x, y + 15); c.stroke(); } }
       if (dv) { const p = i.ponta ? [X(i.ponta.x) + 20, Y(i.ponta.y) - 20] : [X(i.caixa.x1) + 6, Y(i.caixa.y0) - 6]; c.beginPath(); c.arc(p[0], p[1], 11, 0, 7); c.fillStyle = "#b26b00"; c.fill(); c.fillStyle = "#fff"; c.font = "800 14px Segoe UI, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", p[0], p[1] + 0.5); }
     }
+    const fo = v === visor() && st.fora && foraDaLeitura(v.vid).find((m) => m.id === st.fora); if (fo) caixa(fo, "#6b21a8", true);
     c.restore();
   }
 
@@ -164,12 +176,20 @@
     if (!ab.length) { S.fecharModal(); redesenhar(); if (depois) depois(); return; }
     if (!r().pode(T.eu, "comentar")) return S.aviso(`${S.pessoa(T.eu).nome} não pode responder.`, true);
     const c = ab[0]; let k = 0; const ops = c.opcoes.map((o) => ({ ...o, i: o.caixa && c.tipo !== "confirmar_texto" ? k++ : null })), texto = c.tipo === "confirmar_texto";
+    // as duas saídas estão sempre na janela. Dúvida entre marcas (de qual delas é o texto, qual pedido vale) não some tirando uma marca: volta para a pessoa corrigir
+    const naoMarca = c.marcacoes.length > 0 && !["texto_dividido", "pedidos_opostos", "texto_diverge"].includes(c.tipo), semOpcao = !c.opcoes.some((o) => /^Nenhuma das opções|^A nenhuma/.test(o.rotulo));
     S.modal(`<div class="conta">${ab.length > 1 ? `Dúvida 1 de ${ab.length}` : "Uma dúvida antes de seguir"}</div><h4>${esc(c.pergunta)}</h4><canvas class="zoomq" id="zoomq" width="1040" height="420"></canvas>
       <div class="ops">${ops.map((o, j) => `<button data-op="${j}"><span class="lt" ${o.i != null ? `style="background:${CORES[o.i % CORES.length]}"` : ""}>${"ABCDEFGH"[j]}</span><span>${esc(o.rotulo)}</span></button>`).join("")}</div>${texto ? `<form class="outro" id="outroTx"><input id="outroIn" maxlength="120" placeholder="Ou escreva como está na tela" aria-label="Escreva como está na tela"><button class="bt">Usar este</button></form>` : ""}
+      ${naoMarca || semOpcao ? `<div class="ops-fixas">${semOpcao ? `<button class="bt" id="opNenhuma">Nenhuma das opções</button>` : ""}${naoMarca ? `<button class="bt" id="opNaoMarca">Não é marca</button>` : ""}</div>` : ""}
       <div class="acoes"><button class="bt" data-fechar>Voltar e corrigir a marcação</button></div>`);
     const responder = (id, rotulo) => { try { S.tic(); r().esclarecer(T.eu, vid, { chave: c.chave, tipo: c.tipo, pergunta: c.pergunta, resposta: id, rotulo }); S.depois(); esclarecer(vid, depois); } catch (e) { S.aviso(e.motivo || e.message, true); } };
     if (texto) $("outroTx").onsubmit = (e) => { e.preventDefault(); const t = $("outroIn").value.replace(/\s+/g, " ").trim(); if (t) responder("=" + t, `“${t}”`); };
     recorte($("zoomq"), vid, c, ops);
+    if (naoMarca) $("opNaoMarca").onclick = () => { if (!r().pode(T.eu, "marcar")) return S.aviso(`${S.pessoa(T.eu).nome} não pode tirar marcações.`, true); S.tic(); tirar(vid, c.marcacoes); S.aviso("Tirada da leitura. Para voltar atrás, toque em “É marca” na lista."); esclarecer(vid, depois); };
+    if (semOpcao) $("opNenhuma").onclick = () => {
+      if (c.nenhuma) return responder("nenhuma", L.NENHUMA.rotulo); const o = c.opcoes.find((k) => ["area", "vazio"].includes(k.id)); if (o) return responder(o.id, o.rotulo); if (c.tipo === "geometria") return marcarCantos(vid, depois);
+      S.fecharModal(); S.aviso("Nada foi escolhido e a dúvida continua aberta. Corrija a marcação ou o texto e siga.");
+    };
     document.querySelectorAll(".ops [data-op]").forEach((b) => (b.onclick = () => {
       const o = ops[+b.dataset.op]; if (o.acao === "cantos") return marcarCantos(vid, depois); responder(o.id, o.rotulo);
     }));

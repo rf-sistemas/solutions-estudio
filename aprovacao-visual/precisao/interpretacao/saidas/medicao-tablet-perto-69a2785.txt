@@ -1,0 +1,194 @@
+Telas: tablet · 24 telas · semente 21
+
+Marcas com alvo claro
+  todas                72 marcas · certo 18.1% · perguntou 61.1% (com a certa entre as opções: 32/44) · parcial 1.4% · não achou 2.8% · ERROU 12 (16.7%)
+  limpa                72 marcas · certo 18.1% · perguntou 61.1% (com a certa entre as opções: 32/44) · parcial 1.4% · não achou 2.8% · ERROU 12 (16.7%)
+  na tela              24 marcas · certo 16.7% · perguntou 62.5% (com a certa entre as opções: 10/15) · parcial 0.0% · não achou 0.0% · ERROU 5 (20.8%)
+  digital no print     24 marcas · certo 16.7% · perguntou 62.5% (com a certa entre as opções: 11/15) · parcial 4.2% · não achou 4.2% · ERROU 3 (12.5%)
+  à mão                24 marcas · certo 20.8% · perguntou 58.3% (com a certa entre as opções: 11/14) · parcial 0.0% · não achou 4.2% · ERROU 4 (16.7%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                72 marcas · certo 18.1% · perguntou 61.1% (com a certa entre as opções: 32/44) · parcial 1.4% · não achou 2.8% · ERROU 12 (16.7%)
+
+Opções oferecidas nas perguntas de lugar: 92 · falsas ou repetidas: 84 · textos oferecidos: 188 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 4.1 px, 90% até 6.3 px, pior 28.3 px (45 setas)
+Marcas a mais (coisa da tela tomada por marca): 282 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 4530 ms, ler 1700 ms
+
+Falhas (26):
+  perguntou · permissao2104 limpa na tela seta→botao · sem_alvo · reta · 
+  perguntou · permissao2104 limpa digital no print seta→botao · sem_alvo · reta · 
+  ERROU · permissao2108 limpa na tela seta→botao · lugar errado · reta · “Permitir” na área (1518, 732) a (1608, 756)
+  ERROU · permissao2108 limpa digital no print seta→botao · lugar errado · reta · “Permitir” na área (1518, 732) a (1608, 756)
+  perguntou · permissao2120 limpa na tela seta→botao · alvo_parcial · reta · 
+  perguntou · permissao2120 limpa digital no print seta→botao · alvo_parcial · reta · 
+  perguntou · permissao2120 limpa à mão seta→botao · alvo_parcial · reta · 
+  perguntou · calendario2101 limpa na tela seta→botao · confirmar_texto · reta · elemento na área (1522, 71) a (1576, 111)
+  perguntou · calendario2101 limpa à mão seta→botao · confirmar_texto · reta · elemento na área (1550, 54) a (1579, 85)
+  não achou · calendario2105 limpa digital no print seta→botao ·  · reta · 
+  ERROU · calendario2113 limpa na tela seta→botao · lugar errado · reta · elemento na área (1722, 85) a (1748, 111)
+  ERROU · calendario2113 limpa digital no print seta→botao · lugar errado · reta · elemento na área (1722, 85) a (1748, 111)
+  ERROU · calendario2113 limpa à mão seta→botao · lugar errado · reta · elemento na área (1598, 54) a (1751, 93)
+  ERROU · calendario2117 limpa na tela seta→botao · lugar errado · reta · linha 1 da tabela 1 (contando de cima), coluna 6 · linha de “agosto 2027”
+  ERROU · inicio2102 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 7 · linha de “15” · valor “21”
+  ERROU · inicio2102 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 7 · linha de “15” · valor “21”
+  ERROU · inicio2110 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela 1 (contando de cima), coluna 7 · linha de “15” · valor “21”
+  ERROU · inicio2110 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela 1 (contando de cima), coluna 7 · linha de “15” · valor “21”
+  ERROU · inicio2110 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela 1 (contando de cima), coluna 7 · linha de “15” · valor “21”
+  perguntou · inicio2118 limpa na tela seta→botao · entre_linhas · reta · 
+  perguntou · inicio2118 limpa digital no print seta→botao · entre_linhas · reta · 
+  perguntou · inicio2118 limpa à mão seta→botao · entre_linhas · reta · 
+  perguntou · ajustes2103 limpa digital no print seta→botao · sem_ponta · reta · 
+  não achou · ajustes2103 limpa à mão seta→botao ·  · reta · 
+  perguntou · ajustes2107 limpa na tela seta→botao · confirmar_texto · reta · elemento na área (813, 644) a (841, 672)
+  ERROU · ajustes2115 limpa à mão seta→botao · valor “N” ≠ “Redefinir” · reta · “N” na área (960, 608) a (988, 636)
+  FALSA · permissao2100 limpa na tela · alvo_parcial:“Recusar”
+  FALSA · permissao2100 limpa na tela · alvo_parcial:elemento na área (774, 684) a (876, 690)
+  FALSA · permissao2100 limpa digital no print · alvo_parcial:“Recusar”
+  FALSA · permissao2100 limpa digital no print · alvo_parcial:elemento na área (774, 684) a (876, 690)
+  FALSA · permissao2100 limpa à mão · alvo_parcial:“Recusar”
+  FALSA · permissao2100 limpa à mão · alvo_parcial:elemento na área (792, 684) a (876, 690)
+  FALSA · permissao2108 limpa à mão · alvo_parcial:“Permitir”
+  FALSA · permissao2108 limpa à mão · alvo_parcial:“Não permitir”
+  FALSA · permissao2120 limpa na tela · alvo_parcial:elemento na área (1272, 714) a (1380, 720)
+  FALSA · permissao2120 limpa digital no print · alvo_parcial:elemento na área (1272, 714) a (1380, 720)
+  FALSA · permissao2120 limpa à mão · alvo_parcial:elemento na área (1272, 714) a (1380, 720)
+  FALSA · calendario2105 limpa digital no print · marca_maior:“Aula”
+  FALSA · calendario2105 limpa digital no print · marca_maior:“Visita”
+  FALSA · calendario2105 limpa à mão · marca_maior:“Aula”
+  FALSA · calendario2105 limpa à mão · marca_maior:“Visita”
+  FALSA · calendario2109 limpa na tela · alvo_parcial:“sáb.”
+  FALSA · calendario2109 limpa digital no print · alvo_parcial:“sáb.”
+  FALSA · calendario2109 limpa à mão · alvo_parcial:“sáb.”
+  FALSA · calendario2113 limpa digital no print · marca_maior:“Entrega”
+  FALSA · calendario2113 limpa à mão · marca_maior:“Entrega”
+  FALSA · calendario2117 limpa digital no print · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “agosto 20
+  FALSA · calendario2117 limpa digital no print · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “dom.” (?)
+  FALSA · calendario2117 limpa à mão · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “agosto 20
+  FALSA · calendario2117 limpa à mão · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “dom.” (?)
+  FALSA · calendario2121 limpa na tela · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “Semana” (
+  FALSA · calendario2121 limpa na tela · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “seg.” (?)
+  FALSA · calendario2121 limpa digital no print · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “Semana” (
+  FALSA · calendario2121 limpa digital no print · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “seg.” (?)
+  FALSA · calendario2121 limpa à mão · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “Semana” (
+  FALSA · calendario2121 limpa à mão · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “seg.” (?)
+  FALSA · inicio2102 limpa digital no print · alvo_parcial:“Música”
+  FALSA · inicio2102 limpa digital no print · alvo_parcial:elemento na área (853, 690) a (877, 714)
+  FALSA · inicio2102 limpa digital no print · entre_linhas:linha 4 da tabela (contando de cima), coluna 7: “15”, “21”
+  FALSA · inicio2102 limpa digital no print · entre_linhas:linha 5 da tabela (contando de cima), coluna 7: “22”, “28”
+  FALSA · inicio2102 limpa à mão · alvo_parcial:“Música”
+  FALSA · inicio2102 limpa à mão · alvo_parcial:elemento na área (853, 690) a (877, 714)
+  FALSA · inicio2106 limpa na tela · entre_linhas:linha 3 da tabela (contando de cima), coluna 7: “8”, “W—.” (
+  FALSA · inicio2106 limpa na tela · entre_linhas:linha 4 da tabela (contando de cima), coluna 7: “15”, “21”
+  FALSA · inicio2106 limpa digital no print · alvo_parcial:“FS”
+  FALSA · inicio2106 limpa digital no print · alvo_parcial:elemento na área (547, 506) a (571, 530)
+  FALSA · inicio2106 limpa digital no print · alvo_parcial:“Câmera”
+  FALSA · inicio2106 limpa digital no print · alvo_parcial:elemento na área (1773, 690) a (1797, 714)
+  FALSA · inicio2106 limpa digital no print · entre_linhas:linha 3 da tabela (contando de cima), coluna 7: “8”, “W—.” (
+  FALSA · inicio2106 limpa digital no print · entre_linhas:linha 4 da tabela (contando de cima), coluna 7: “15”, “21”
+  FALSA · inicio2106 limpa à mão · alvo_parcial:“FS”
+  FALSA · inicio2106 limpa à mão · alvo_parcial:elemento na área (547, 506) a (571, 530)
+  FALSA · inicio2106 limpa à mão · alvo_parcial:“Câmera”
+  FALSA · inicio2106 limpa à mão · alvo_parcial:elemento na área (1773, 690) a (1797, 714)
+  FALSA · inicio2106 limpa à mão · entre_linhas:linha 3 da tabela (contando de cima), coluna 7: “8”, “W—.” (
+  FALSA · inicio2106 limpa à mão · entre_linhas:linha 4 da tabela (contando de cima), coluna 7: “15”, “21”
+  FALSA · inicio2110 limpa digital no print · alvo_parcial:linha 2 da tabela 2 (contando de cima), coluna 6: “r” (?)
+  FALSA · inicio2110 limpa digital no print · alvo_parcial:linha 3 da tabela 2 (contando de cima), coluna 6: “Manas a” 
+  FALSA · inicio2110 limpa digital no print · alvo_parcial:linha 2 da tabela 2 (contando de cima), coluna 4: “r” (?), “
+  FALSA · inicio2110 limpa digital no print · alvo_parcial:linha 3 da tabela 2 (contando de cima), coluna 4: “Manas a” 
+  FALSA · inicio2110 limpa à mão · alvo_parcial:linha 2 da tabela 2 (contando de cima), coluna 6: “r” (?)
+  FALSA · inicio2110 limpa à mão · alvo_parcial:linha 3 da tabela 2 (contando de cima), coluna 6: “Manas a” 
+  FALSA · inicio2110 limpa à mão · alvo_parcial:linha 2 da tabela 2 (contando de cima), coluna 4: “r” (?), “
+  FALSA · inicio2110 limpa à mão · alvo_parcial:linha 3 da tabela 2 (contando de cima), coluna 4: “Manas a” 
+  FALSA · inicio2114 limpa digital no print · alvo_parcial:“Loja”
+  FALSA · inicio2114 limpa digital no print · alvo_parcial:elemento na área (240, 690) a (264, 714)
+  FALSA · inicio2114 limpa à mão · alvo_parcial:“Loja”
+  FALSA · inicio2114 limpa à mão · alvo_parcial:elemento na área (240, 690) a (264, 714)
+  FALSA · inicio2118 limpa na tela · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “8 9 10 11 1
+  FALSA · inicio2118 limpa na tela · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “15 16 17 18
+  FALSA · inicio2118 limpa digital no print · alvo_parcial:“SS”
+  FALSA · inicio2118 limpa digital no print · alvo_parcial:elemento na área (853, 506) a (877, 530)
+  FALSA · inicio2118 limpa digital no print · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “8 9 10 11 1
+  FALSA · inicio2118 limpa digital no print · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “15 16 17 18
+  FALSA · inicio2118 limpa à mão · alvo_parcial:“SS”
+  FALSA · inicio2118 limpa à mão · alvo_parcial:elemento na área (853, 506) a (877, 530)
+  FALSA · inicio2118 limpa à mão · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “8 9 10 11 1
+  FALSA · inicio2118 limpa à mão · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “15 16 17 18
+  FALSA · ajustes2107 limpa digital no print · alvo_parcial:“Redefinir”
+  FALSA · ajustes2107 limpa digital no print · alvo_parcial:“O”
+  FALSA · ajustes2107 limpa à mão · alvo_parcial:“Redefinir”
+  FALSA · ajustes2107 limpa à mão · alvo_parcial:“O”
+  FALSA · ajustes2111 limpa na tela · alvo_parcial:“Redefinir”
+  FALSA · ajustes2111 limpa na tela · alvo_parcial:elemento na área (960, 644) a (988, 672)
+  FALSA · ajustes2111 limpa digital no print · alvo_parcial:“Redefinir”
+  FALSA · ajustes2111 limpa digital no print · alvo_parcial:elemento na área (960, 644) a (988, 672)
+  FALSA · ajustes2111 limpa à mão · alvo_parcial:“Redefinir”
+  FALSA · ajustes2111 limpa à mão · alvo_parcial:elemento na área (960, 644) a (988, 672)
+  FALSA · ajustes2115 limpa na tela · alvo_parcial:“N”
+  FALSA · ajustes2115 limpa digital no print · alvo_parcial:“N”
+  DUV · calendario2101 limpa na tela seta→botao · ["Hoje","23e"]
+  DUV · calendario2101 limpa à mão seta→botao · ["Hoje","N"]
+  DUV · calendario2105 limpa na tela seta→botao · ["Novo evento","Novo evento"]
+  DUV · calendario2105 limpa à mão seta→botao · ["Novo evento","Novo evento"]
+  DUV · ajustes2103 limpa na tela seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2107 limpa na tela seta→botao · ["Redefinir","NE"]
+  DUV · ajustes2119 limpa na tela seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2119 limpa digital no print seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2119 limpa à mão seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2123 limpa na tela seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2123 limpa digital no print seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  DUV · ajustes2123 limpa à mão seta→botao · ["Salvar ajustes","Salvar ajustes"]
+  SOBRA · permissao2100 limpa digital no print · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #eb483a 627,455,670,498 ; circulo #35a853 400,1182,452,1234
+  SOBRA · permissao2100 limpa à mão · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #eb483a 627,455,670,498 ; circulo #35a853 400,1182,452,1234
+  SOBRA · permissao2104 limpa digital no print · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #fe730b 244,1182,297,1235
+  SOBRA · permissao2104 limpa à mão · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #fe730b 244,1182,297,1235
+  SOBRA · permissao2108 limpa digital no print · 0 no lugar de uma marca · circulo #153a92 49,336,100,386 ; circulo #e92568 244,1182,297,1235 ; circulo #7b3ff2 322,1182,374,1234
+  SOBRA · permissao2108 limpa à mão · 0 no lugar de uma marca · circulo #153a92 49,336,100,386 ; circulo #e92568 244,1182,297,1235 ; circulo #7b3ff2 322,1182,374,1234
+  SOBRA · permissao2112 limpa digital no print · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #35a853 87,1182,139,1234
+  SOBRA · permissao2112 limpa à mão · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386 ; circulo #35a853 87,1182,139,1234
+  SOBRA · permissao2116 limpa digital no print · 0 no lugar de uma marca · circulo #153a92 49,336,100,386 ; circulo #fbbf10 655,418,698,462 ; circulo #e92568 87,1182,140,1235 ; circulo #fe730b 244,1182,297,1235 ; circulo #2278e8 400,1182,453,1235
+  SOBRA · permissao2116 limpa à mão · 0 no lugar de uma marca · circulo #153a92 49,336,100,386 ; circulo #fbbf10 655,418,698,462 ; circulo #e92568 87,1182,140,1235 ; circulo #fe730b 244,1182,297,1235 ; circulo #2278e8 400,1182,453,1235
+  SOBRA · permissao2120 limpa digital no print · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386
+  SOBRA · permissao2120 limpa à mão · 0 no lugar de uma marca · livre #0e2b78 420,162,497,237 ; circulo #2b60db 49,336,100,386
+  SOBRA · calendario2101 limpa digital no print · 0 no lugar de uma marca · destacador #d3bffb 51,375,282,403 ; destacador #feceaa 601,375,1106,403 ; destacador #f8b4cb 1150,375,1381,403 ; destacador #b3d0f7 1425,375,1656,403 ; destacador #b3d0f7 51,533,282,561 ; destacador #d3bffb 1700,533,1931,561 ; destacador #d3bffb 326,691,557,718 ; destacador #aae3ea 1425,691,1656,718 ; circulo #e92568 87,1182,140,1235 ; circulo #7b3ff2 479,1182,531,1234
+  SOBRA · calendario2101 limpa à mão · 0 no lugar de uma marca · destacador #d3bffb 51,375,282,403 ; destacador #feceaa 601,375,1106,403 ; destacador #f8b4cb 1150,375,1381,403 ; destacador #b3d0f7 1425,375,1656,403 ; destacador #b3d0f7 51,533,282,561 ; destacador #d3bffb 1700,533,1931,561 ; destacador #d3bffb 326,691,557,718 ; destacador #aae3ea 1425,691,1656,718 ; circulo #e92568 87,1182,140,1235 ; circulo #7b3ff2 479,1182,531,1234
+  SOBRA · calendario2105 limpa digital no print · 0 no lugar de uma marca · destacador #b3d0f7 1700,218,1931,245 ; destacador #b3d0f7 51,375,282,403 ; destacador #ffceab 1425,388,1656,415 ; destacador #f8c0bc 51,533,282,561 ; destacador #aae3ea 875,533,1106,561 ; destacador #ffceaa 326,691,557,718 ; destacador #b3d0f7 601,849,832,876 ; destacador #f8b4cb 1425,849,1656,876 ; circulo #ea4739 87,1182,140,1235 ; circulo #08aec3 165,1182,218,1235 ; circulo #ea4739 557,1182,610,1235
+  SOBRA · calendario2105 limpa à mão · 0 no lugar de uma marca · destacador #b3d0f7 1700,218,1931,245 ; destacador #b3d0f7 51,375,282,403 ; destacador #ffceab 1425,388,1656,415 ; destacador #f8c0bc 51,533,282,561 ; destacador #aae3ea 875,533,1106,561 ; destacador #ffceaa 326,691,557,718 ; destacador #b3d0f7 601,849,832,876 ; destacador #f8b4cb 1425,849,1656,876 ; circulo #ea4739 87,1182,140,1235 ; circulo #08aec3 165,1182,218,1235 ; circulo #ea4739 557,1182,610,1235
+  SOBRA · calendario2109 limpa digital no print · 0 no lugar de uma marca · destacador #ffceab 1700,218,1931,245 ; destacador #b3d0f7 1700,375,1931,403 ; destacador #fbbd09 51,691,282,718 ; destacador #d3bffb 1425,691,1656,718 ; destacador #fee9ac 1150,849,1381,876 ; circulo #34a853 244,1182,296,1234 ; circulo #fe730b 400,1182,453,1235
+  SOBRA · calendario2109 limpa à mão · 0 no lugar de uma marca · destacador #ffceab 1700,218,1931,245 ; destacador #b3d0f7 1700,375,1931,403 ; destacador #fbbd09 51,691,282,718 ; destacador #d3bffb 1425,691,1656,718 ; destacador #fee9ac 1150,849,1381,876 ; circulo #34a853 244,1182,296,1234 ; circulo #fe730b 400,1182,453,1235
+  SOBRA · calendario2113 limpa digital no print · 0 no lugar de uma marca · destacador #f8c0bc 1700,218,1931,245 ; destacador #d3bffb 1150,375,1381,403 ; destacador #f8c0bc 1425,375,1656,403 ; destacador #b3d0f7 1700,375,1931,403 ; destacador #d3bffb 601,533,832,561 ; destacador #fbbd09 1425,533,1656,561 ; destacador #f8ba05 326,691,557,718 ; destacador #aae3ea 601,691,832,718 ; destacador #fbbd09 1425,691,1931,718 ; destacador #fecdaa 1150,849,1381,876 ; circulo #35a853 87,1182,139,1234 ; circulo #ea4739 400,1182,453,1235 ; circulo #e92568 479,1182,532,1235 ; circulo #2278e8 636,1182,689,1235
+  SOBRA · calendario2113 limpa à mão · 0 no lugar de uma marca · destacador #f8c0bc 1700,218,1931,245 ; destacador #d3bffb 1150,375,1381,403 ; destacador #f8c0bc 1425,375,1656,403 ; destacador #b3d0f7 1700,375,1931,403 ; destacador #d3bffb 601,533,832,561 ; destacador #fbbd09 1425,533,1656,561 ; destacador #f8ba05 326,691,557,718 ; destacador #aae3ea 601,691,832,718 ; destacador #fbbd09 1425,691,1931,718 ; destacador #fecdaa 1150,849,1381,876 ; circulo #35a853 87,1182,139,1234 ; circulo #ea4739 400,1182,453,1235 ; circulo #e92568 479,1182,532,1235 ; circulo #2278e8 636,1182,689,1235
+  SOBRA · calendario2117 limpa digital no print · 0 no lugar de uma marca · destacador #f8b4cb 326,218,557,245 ; destacador #aae3ea 601,218,832,245 ; destacador #ffceaa 1150,218,1381,245 ; destacador #f8b4cb 1700,218,1931,245 ; destacador #ffceaa 51,375,557,403 ; destacador #aae3ea 1700,375,1931,403 ; destacador #fbbd0a 601,388,832,415 ; destacador #f8b4cb 326,533,557,561 ; destacador #b3d0f7 51,691,282,718 ; circulo #fabe0e 322,1182,375,1235
+  SOBRA · calendario2117 limpa à mão · 0 no lugar de uma marca · destacador #f8b4cb 326,218,557,245 ; destacador #aae3ea 601,218,832,245 ; destacador #ffceaa 1150,218,1381,245 ; destacador #f8b4cb 1700,218,1931,245 ; destacador #ffceaa 51,375,557,403 ; destacador #aae3ea 1700,375,1931,403 ; destacador #fbbd0a 601,388,832,415 ; destacador #f8b4cb 326,533,557,561 ; destacador #b3d0f7 51,691,282,718 ; circulo #fabe0e 322,1182,375,1235
+  SOBRA · calendario2121 limpa digital no print · 0 no lugar de uma marca · destacador #f8b4cb 875,218,1106,245 ; destacador #fee9ac 1150,218,1381,245 ; destacador #b3d0f7 601,375,832,403 ; destacador #ffceaa 1700,375,1931,403 ; destacador #aae3ea 1150,533,1381,561 ; circulo #08aec3 636,1182,689,1235
+  SOBRA · calendario2121 limpa à mão · 0 no lugar de uma marca · destacador #f8b4cb 875,218,1106,245 ; destacador #fee9ac 1150,218,1381,245 ; destacador #b3d0f7 601,375,832,403 ; destacador #ffceaa 1700,375,1931,403 ; destacador #aae3ea 1150,533,1381,561 ; circulo #08aec3 636,1182,689,1235
+  SOBRA · inicio2102 limpa digital no print · 0 no lugar de uma marca · circulo #01a9bd 188,491,279,582 ; circulo #1b73e3 1108,491,1199,582 ; linha #fbbe0b 847,518,884,574 ; linha #34a853 809,519,845,573 ; seta #34a853 1433,526,1492,555 ; linha #fbbe0b 234,702,271,758 ; linha #34a853 196,703,232,757 ; sublinhado #ea4537 819,709,878,739 ; seta #34a853 513,710,572,739 ; circulo #ea4739 165,1182,218,1235
+  SOBRA · inicio2102 limpa à mão · 0 no lugar de uma marca · circulo #01a9bd 188,491,279,582 ; circulo #1b73e3 1108,491,1199,582 ; linha #fbbe0b 847,518,884,574 ; linha #34a853 809,519,845,573 ; seta #34a853 1433,526,1492,555 ; linha #fbbe0b 234,702,271,758 ; linha #34a853 196,703,232,757 ; sublinhado #ea4537 819,709,878,739 ; seta #34a853 513,710,572,739 ; circulo #ea4739 165,1182,218,1235
+  SOBRA · inicio2106 limpa digital no print · 0 no lugar de uma marca · circulo #fd6c01 188,491,279,582 ; circulo #34a853 802,492,891,581 ; linha #fbbe0b 1461,518,1498,574 ; linha #34a853 1423,519,1459,573 ; sublinhado #7c41f2 513,525,572,555 ; sublinhado #ff6f04 1126,525,1186,555 ; circulo #e51f62 188,675,279,766 ; sublinhado #ff7005 1739,709,1799,739 ; circulo #fe730b 479,1182,532,1235 ; circulo #35a853 792,1182,844,1234
+  SOBRA · inicio2106 limpa à mão · 0 no lugar de uma marca · circulo #fd6c01 188,491,279,582 ; circulo #34a853 802,492,891,581 ; linha #fbbe0b 1461,518,1498,574 ; linha #34a853 1423,519,1459,573 ; sublinhado #7c41f2 513,525,572,555 ; sublinhado #ff6f04 1126,525,1186,555 ; circulo #e51f62 188,675,279,766 ; sublinhado #ff7005 1739,709,1799,739 ; circulo #fe730b 479,1182,532,1235 ; circulo #35a853 792,1182,844,1234
+  SOBRA · inicio2110 limpa digital no print · 0 no lugar de uma marca · circulo #e84336 1721,491,1812,582 ; circulo #7b3ff2 1109,492,1198,581 ; linha #fbbe0b 541,518,578,574 ; linha #fbbe0b 1461,518,1498,574 ; linha #34a853 503,519,539,573 ; linha #34a853 1423,519,1459,573 ; circulo #f8ba06 1415,675,1506,766 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; destacador #fbbe0c 819,709,879,739
+  SOBRA · inicio2110 limpa à mão · 0 no lugar de uma marca · circulo #e84336 1721,491,1812,582 ; circulo #7b3ff2 1109,492,1198,581 ; linha #fbbe0b 541,518,578,574 ; linha #fbbe0b 1461,518,1498,574 ; linha #34a853 503,519,539,573 ; linha #34a853 1423,519,1459,573 ; circulo #f8ba06 1415,675,1506,766 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; destacador #fbbe0c 819,709,879,739
+  SOBRA · inicio2114 limpa digital no print · 0 no lugar de uma marca · circulo #fb6d02 188,491,279,582 ; circulo #03aabf 1415,491,1506,582 ; linha #fbbe0b 1154,518,1191,574 ; linha #34a853 1116,519,1152,573 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; sublinhado #ea4537 206,709,265,739 ; circulo #fe730b 244,1182,297,1235 ; circulo #35a853 400,1182,452,1234 ; circulo #ea4739 636,1182,689,1235
+  SOBRA · inicio2114 limpa à mão · 0 no lugar de uma marca · circulo #fb6d02 188,491,279,582 ; circulo #03aabf 1415,491,1506,582 ; linha #fbbe0b 1154,518,1191,574 ; linha #34a853 1116,519,1152,573 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; sublinhado #ea4537 206,709,265,739 ; circulo #fe730b 244,1182,297,1235 ; circulo #35a853 400,1182,452,1234 ; circulo #ea4739 636,1182,689,1235
+  SOBRA · inicio2118 limpa digital no print · 0 no lugar de uma marca · circulo #03a8bf 1415,491,1506,582 ; sublinhado #ff6f04 819,525,879,555 ; sublinhado #ea4537 1739,525,1798,555 ; circulo #7b3ff2 802,676,891,765 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; circulo #fe730b 244,1182,297,1235
+  SOBRA · inicio2118 limpa à mão · 0 no lugar de uma marca · circulo #03a8bf 1415,491,1506,582 ; sublinhado #ff6f04 819,525,879,555 ; sublinhado #ea4537 1739,525,1798,555 ; circulo #7b3ff2 802,676,891,765 ; linha #fbbe0b 1154,702,1191,758 ; linha #34a853 1116,703,1152,757 ; circulo #fe730b 244,1182,297,1235
+  SOBRA · inicio2122 limpa digital no print · 0 no lugar de uma marca · circulo #e84335 1108,491,1199,582 ; linha #fbbe0b 234,518,271,574 ; linha #34a853 196,519,232,573 ; sublinhado #1d75e8 1433,525,1493,555 ; linha #fbbe0b 1461,702,1498,758 ; linha #34a853 1423,703,1459,757 ; circulo #ea4739 87,1182,140,1235 ; circulo #7b3ff2 400,1182,452,1234
+  SOBRA · inicio2122 limpa à mão · 0 no lugar de uma marca · circulo #e84335 1108,491,1199,582 ; linha #fbbe0b 234,518,271,574 ; linha #34a853 196,519,232,573 ; sublinhado #1d75e8 1433,525,1493,555 ; linha #fbbe0b 1461,702,1498,758 ; linha #34a853 1423,703,1459,757 ; circulo #ea4739 87,1182,140,1235 ; circulo #7b3ff2 400,1182,452,1234
+  SOBRA · ajustes2103 limpa digital no print · 0 no lugar de uma marca · circulo #ea2467 65,159,115,208
+  SOBRA · ajustes2103 limpa à mão · 0 no lugar de uma marca · circulo #ea2467 65,159,115,208
+  SOBRA · ajustes2107 limpa digital no print · 0 no lugar de uma marca · circulo #ff730b 65,373,115,423
+  SOBRA · ajustes2107 limpa à mão · 0 no lugar de uma marca · circulo #ff730b 65,373,115,423
+  SOBRA · ajustes2111 limpa digital no print · 0 no lugar de uma marca · circulo #fabe0e 479,1182,532,1235
+  SOBRA · ajustes2111 limpa à mão · 0 no lugar de uma marca · circulo #fabe0e 479,1182,532,1235
+  SOBRA · ajustes2115 limpa digital no print · 0 no lugar de uma marca · circulo #2177e9 65,695,115,744 ; circulo #fe730b 400,1182,453,1235
+  SOBRA · ajustes2115 limpa à mão · 0 no lugar de uma marca · circulo #2177e9 65,695,115,744 ; circulo #fe730b 400,1182,453,1235
+  SOBRA · ajustes2119 limpa digital no print · 0 no lugar de uma marca · circulo #08aec3 479,1182,532,1235
+  SOBRA · ajustes2119 limpa à mão · 0 no lugar de uma marca · circulo #08aec3 479,1182,532,1235
+  SOBRA · ajustes2123 limpa digital no print · 0 no lugar de uma marca · circulo #34a853 65,266,114,315 ; circulo #34a853 714,1182,766,1234
+  SOBRA · ajustes2123 limpa à mão · 0 no lugar de uma marca · circulo #34a853 65,266,114,315 ; circulo #34a853 714,1182,766,1234
+  parcial · calendario2101 limpa digital no print seta→botao · lugar certo, texto ilegível · elemento na área (1522, 71) a (1576, 111)

@@ -1,0 +1,48 @@
+Telas: tablet · 12 telas · semente 6
+
+Marcas com alvo claro
+  todas                36 marcas · certo 88.9% · perguntou 8.3% (com a certa entre as opções: 0/3) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  foto                 36 marcas · certo 88.9% · perguntou 8.3% (com a certa entre as opções: 0/3) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  na tela              12 marcas · certo 91.7% · perguntou 8.3% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print     12 marcas · certo 91.7% · perguntou 8.3% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  à mão                12 marcas · certo 83.3% · perguntou 8.3% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 8.3% · ERROU 0 (0.0%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                36 marcas · certo 88.9% · perguntou 8.3% (com a certa entre as opções: 0/3) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 7 · falsas ou repetidas: 7 · textos oferecidos: 15 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 1.7 px, 90% até 5.6 px, pior 9.8 px (23 setas)
+Marcas a mais (coisa da tela tomada por marca): 23 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 5126 ms, ler 410 ms
+
+Falhas (4):
+  perguntou · permissao600 foto na tela seta→botao · confirmar_texto · perspectiva · botão na área (1696, 586) a (2108, 682)
+  perguntou · permissao600 foto digital no print seta→botao · confirmar_texto · perspectiva · botão na área (1696, 586) a (2108, 682)
+  perguntou · permissao600 foto à mão seta→botao · confirmar_texto · perspectiva · botão na área (1696, 586) a (2108, 682)
+  não achou · inicio610 foto à mão seta→botao ·  · perspectiva · 
+  FALSA · calendario601 foto à mão · marca_maior:“Visita”
+  FALSA · calendario609 foto digital no print · alvo_parcial:“pr”
+  FALSA · calendario609 foto digital no print · alvo_parcial:“NJ”
+  FALSA · calendario609 foto à mão · alvo_parcial:“pr”
+  FALSA · calendario609 foto à mão · alvo_parcial:“NJ”
+  FALSA · inicio610 foto à mão · alvo_parcial:“FA”
+  FALSA · inicio610 foto à mão · alvo_parcial:elemento na área (707, 840) a (733, 864)
+  DUV · permissao600 foto na tela seta→botao · ["Pedir ajuste","her TT ee"]
+  DUV · permissao600 foto digital no print seta→botao · ["Pedir ajuste"]
+  DUV · permissao600 foto à mão seta→botao · ["Pedir ajuste"]
+  SOBRA · permissao600 foto digital no print · 0 no lugar de uma marca · destacador #c8aa7b 1844,619,1963,653
+  SOBRA · permissao600 foto à mão · 0 no lugar de uma marca · destacador #c8aa7b 1844,619,1963,653
+  SOBRA · calendario601 foto digital no print · 0 no lugar de uma marca · destacador #e8b7b3 1014,584,1163,618 ; destacador #edc5a3 1006,740,1442,795
+  SOBRA · calendario601 foto à mão · 0 no lugar de uma marca · destacador #e4b018 1497,446,1749,486 ; destacador #edc5a3 1006,740,1441,795
+  SOBRA · calendario605 foto digital no print · 0 no lugar de uma marca · seta #31b0c0 1885,723,2102,767
+  SOBRA · calendario605 foto à mão · 0 no lugar de uma marca · seta #31b0c0 1885,723,2102,767
+  SOBRA · calendario609 foto digital no print · 0 no lugar de uma marca · destacador #adc7eb 1321,439,2130,501 ; sublinhado #508edf 244,541,466,579 ; destacador #aac4e6 220,694,1849,813 ; seta #d9276a 483,1234,547,1301
+  SOBRA · calendario609 foto à mão · 0 no lugar de uma marca · destacador #adc7eb 1321,439,2130,501 ; sublinhado #508edf 244,541,466,579 ; destacador #aac4e6 220,694,1849,813 ; seta #d9276a 483,1234,547,1301
+  SOBRA · inicio610 foto digital no print · 0 no lugar de uma marca · escrita #9458f7 1561,688,1612,733 ; linha #904bff 1559,882,1615,926
+  SOBRA · inicio610 foto à mão · 0 no lugar de uma marca · escrita #9458f7 1561,688,1612,733 ; linha #fff926 387,848,427,902 ; linha #5bf084 347,848,387,901 ; sublinhado #4dbf6a 675,860,733,889 ; linha #904bff 1559,882,1615,926
+89 s

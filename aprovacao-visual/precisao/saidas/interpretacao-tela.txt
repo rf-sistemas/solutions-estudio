@@ -1,4 +1,4 @@
-PASS  V01 demonstração num arquivo só, sem servidor e sem nenhum pedido à rede: textos ligados e 6 exemplos
+PASS  V01 demonstração num arquivo só, sem servidor e sem nenhum pedido à rede: textos ligados e 9 exemplos
 PASS  V02 print nítido: a seta verde sai na linha “09” e o alvo desenhado fica em cima dela
 PASS  V03 imagem inclinada: seta na divisa abre a confirmação visual com o recorte; a resposta fecha a dúvida e fica registrada com autor
 PASS  V04 foto de monitor: texto pouco nítido vira pergunta e aceita o que a pessoa escrever
@@ -6,9 +6,14 @@ PASS  V05 com dúvida aberta nada é anexado: Enviar imagem marcada abre a pergu
 PASS  V06 cada imagem com a sua leitura: ir e voltar entre duas não mistura nada (U17)
 PASS  V07 quatro cantos: arrasta com o mouse, ajusta no teclado, forma torcida não é aceita, e a leitura passa a usar os cantos
 PASS  V08 tablet na horizontal, toque: pergunta cabe na tela e os botões têm pelo menos 44 px
+PASS  V13 print do tablet: só a seta é marca e o botão Permitir sai sem nenhuma pergunta
+PASS  V14 calendário do tablet: nenhum compromisso vira marca, e a seta diz o botão Hoje
+PASS  V15 seta entre dois botões: pergunta com os dois nomes; “Nenhuma das opções” responde e vale só o ponto marcado
+PASS  V16 “Não é marca” na janela: a marca e a dúvida somem juntas, e “É marca” desfaz
+PASS  V17 “Não é marca” numa seta desenhada na tela: sai da leitura, o desenho continua e dá para voltar
 PASS  V09 no protótipo (servidor), ?precisao=2 liga a interpretação com textos
 PASS  V10 sem os arquivos do leitor de textos: segue pelas posições, sem erro na tela
 PASS  V11 navegador sem trabalhador: volta sozinho à leitura de posições
 PASS  V12 ?precisao=1 continua como na entrega anterior: nada da interpretação é carregado
 
-12/12
+17/17

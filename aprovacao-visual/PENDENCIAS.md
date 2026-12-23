@@ -127,11 +127,13 @@ Abrir `precisao/demonstracao.html` no aparelho.
 
 Em 22/12 o Renato usou a demonstração (eb72241 com a faixa de guia) no Galaxy Tab S9 físico e aprovou com ressalvas. As ressalvas e os achados do D5 estão corrigidos na versão seguinte, que ainda não passou pelo aparelho. O registro passo a passo abaixo continua em aberto.
 
+Em 23/12 o Renato testou o 69a2785 no Galaxy Tab S9 físico: **necessita ajustes** (calendário e ícones lidos como marca, seta no “Permitir”, opções sem relação, falta de “Não é marca” na janela). Corrigido na versão seguinte, que ainda não foi aberta no aparelho. Os prints desse teste não chegaram; a correção usou telas fictícias parecidas.
+
 Abrir a demonstração da interpretação no aparelho. Usar só telas fictícias.
 
 | # | Aparelho | Passo | Esperado | Resultado |
 |---|---|---|---|---|
-| 1 | os dois | Abrir a demonstração sem internet e passar pelos 6 exemplos | lê todos; mostra as perguntas com o recorte | ☐ |
+| 1 | os dois | Abrir a demonstração sem internet e passar pelos 9 exemplos | lê todos; mostra as perguntas com o recorte | ☐ |
 | 2 | Galaxy Tab | Fotografar um monitor com uma tela fictícia, marcar com a S Pen e importar | linha certa, ou pergunta | ☐ |
 | 3 | Galaxy Tab | Na foto difícil, marcar os quatro cantos com o dedo | a leitura é refeita pelos cantos | ☐ |
 | 4 | os dois | Responder a uma dúvida escrevendo o texto certo | a resposta aparece no texto que segue | ☐ |

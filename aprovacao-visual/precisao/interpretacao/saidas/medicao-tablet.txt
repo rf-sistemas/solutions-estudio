@@ -1,0 +1,24 @@
+Telas: tablet · 16 telas · semente 6
+
+Marcas com alvo claro
+  todas                48 marcas · certo 97.9% · perguntou 2.1% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  limpa                48 marcas · certo 97.9% · perguntou 2.1% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  na tela              16 marcas · certo 100.0% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print     16 marcas · certo 100.0% · perguntou 0.0% (com a certa entre as opções: 0/0) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  à mão                16 marcas · certo 93.8% · perguntou 6.3% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                48 marcas · certo 97.9% · perguntou 2.1% (com a certa entre as opções: 0/1) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 0 · falsas ou repetidas: 0 · textos oferecidos: 0 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 3.9 px, 90% até 6.3 px, pior 34.9 px (31 setas)
+Marcas a mais (coisa da tela tomada por marca): 0 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 6978 ms, ler 2699 ms
+
+Falhas (1):
+  perguntou · permissao604 limpa à mão seta→botao · sem_ponta · reta · 

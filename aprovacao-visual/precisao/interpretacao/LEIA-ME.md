@@ -91,3 +91,28 @@ Repetir, nesta pasta: `node medicao/medir.mjs ineditas3 --n 15 --semente 71`, `n
 - Em tabela com linhas de grupo ou subtotal, o número da linha pode divergir da contagem da pessoa; o nome da linha sai certo.
 - Escrita à mão é localizada e ligada à marca, mas não é lida.
 - O modelo do D1 não foi mexido: recebe a leitura como texto da mensagem.
+
+## Teste físico de 23/12 (base 69a2785): o que mudou
+
+- **O que é da tela e o que é da pessoa** (`tela-ou-marca.js`). Ícones em fileira, compromissos de agenda e pedaços de degradê saem da leitura. O que só *parece* da tela vira **possível marca**: aparece no fim da lista, com “É marca”, e nunca gera pergunta.
+- **Botão na ponta da seta**. O botão é procurado nos pixels em volta da ponta, antes das tabelas e dos textos. Vale também quando a seta para antes de encostar. Se ela sai de um botão na direção do vizinho, pergunta com os dois.
+- **Opções**. Leitura que não se parece com a melhor (“ÇA” ao lado de “vêr os textos e i”) e pedaços de uma ou duas letras não são oferecidos.
+- **Janela de dúvidas**. “Nenhuma das opções” deixa valer só o ponto marcado. “Não é marca” tira a marca e as dúvidas dela; “É marca”, na lista, desfaz. Na dúvida entre duas marcas ou dois pedidos não há “Não é marca”, e “Nenhuma” mantém a dúvida aberta até a pessoa corrigir. Na conferência da inclinação, “Nenhuma” abre os quatro cantos. Um pedido escrito numa marca tirada continua no texto que segue.
+
+Setas em botões, 3 formas de marcar por tela, prints fictícios de tablet:
+
+| Conjunto | | certo | perguntou | errado | elementos da tela tomados por marca | opções falsas |
+|---|---|---|---|---|---|---|
+| Telas usadas para corrigir, seta encostada (48) | 69a2785 | 27,1% | 45,8% | 25,0% | 176 | 16 de 20 |
+| | agora | 97,9% | 2,1% | 0 | 0 | 0 |
+| As mesmas, metade das setas parando antes (72) | 69a2785 | 18,1% | 61,1% | 16,7% | 282 | 84 de 92 |
+| | agora | 76,4% | 20,8% | 0 | 0 | 13 de 27 |
+| **Desenhos nunca usados** (72) | 69a2785 | 86,1% | 11,1% | 0 | 48 | 4 de 8 |
+| | 1ª medição | 83,3% | 12,5% | 1,4% (1) | 6 | 0 de 16 |
+| | após corrigir esse erro | 83,3% | 13,9% | 0 | 6 | 0 de 18 |
+
+Nos desenhos novos o acerto das setas **não melhorou** (dois a menos, que viraram pergunta); o ganho ali foi em marcas e opções falsas. Regressão igual ou melhor nas medições antigas: ineditas3 4,1% de erro, ineditas2 2,9%, ineditas 2,2%, d5 2,0%; validador do D5 com 52 certas e 0 erradas.
+
+Limites conhecidos: seta da mesma cor do botão ou da borda dele; miniaturas muito coloridas (galeria) ainda podem virar marca; texto “Permitir” sem fundo em cima de uma tabela pode gerar pergunta de linha; em FOTO de um tablet sobra cerca de 1 elemento da tela por foto já marcada (23 em 24 fotos); na versão comprimida só a contagem de marcas foi medida.
+
+Repetir: `node medicao/medir.mjs tablet --n 16 --semente 6 --so limpa --opcoes`, `… tablet --perto --n 24 --semente 21 …` e `… tablet2 --perto --n 24 --semente 401 …`.

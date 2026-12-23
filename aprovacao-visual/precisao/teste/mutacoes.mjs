@@ -1,12 +1,12 @@
 // Mutações da leitura: desliga uma regra por vez numa cópia e exige que algum teste de regra falhe. Uso: node precisao/teste/mutacoes.mjs
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"; import { join } from "node:path"; import { tmpdir } from "node:os"; import { spawn } from "node:child_process"; import { RAIZ } from "./navegador.mjs";
-const AV = join(RAIZ, "aprovacao-visual"), LE = "precisao/leitura-core.js", NU = "prototipo/aprovacao-core.js", IN = "precisao/interpretacao/interpretar.js", TX = "precisao/interpretacao/textos.js", GE = "precisao/interpretacao/geometria.js";
+const AV = join(RAIZ, "aprovacao-visual"), LE = "precisao/leitura-core.js", NU = "prototipo/aprovacao-core.js", IN = "precisao/interpretacao/interpretar.js", TX = "precisao/interpretacao/textos.js", GE = "precisao/interpretacao/geometria.js", TM = "precisao/interpretacao/tela-ou-marca.js";
 const M = [
   [LE, "ponta na divisa deixa de perguntar", "if (viz) { const [a, b]", "if (false) { const [a, b]"],
   [LE, "faixa de dúvida quase some", "TOL_FRACAO: 0.2, TOL_MIN: 3,", "TOL_FRACAO: 0.01, TOL_MIN: 1,"],
   [LE, "faixa de dúvida toma a linha toda", "Math.min((l.y1 - l.y0) * 0.4,", "Math.max((l.y1 - l.y0) * 0.6,"],
   [LE, "fica pronta com dúvida aberta", "pronto: !abertos.length", "pronto: true"],
-  [LE, "resposta que não é opção vale", "op = opcoes.find((o) => o.id === r);", "op = opcoes.find((o) => o.id === r) || (r && opcoes[0]);"],
+  [LE, "resposta que não é opção vale", "op = opcoes.find((o) => o.id === r) || (livre", "op = opcoes.find((o) => o.id === r) || (r && opcoes[0]) || (livre"],
   [LE, "resposta sobrevive a mexer na marca", "const chave = [tipo, geo,", "const chave = [tipo,"],
   [LE, "ponta trocada pela cauda", "cauda: p[0].slice(0, 2), ponta: p.at(-1).slice(0, 2)", "cauda: p.at(-1).slice(0, 2), ponta: p[0].slice(0, 2)"],
   [LE, "seta fora da imagem é aceita", 'if (x < 0 || y < 0 || x > E.largura || y > E.altura) return { alvos: [], motivo: "fora" };', ""],
@@ -33,7 +33,7 @@ const M = [
   [NU, "resposta não fica no registro", 'registrar(u, "esclareceu",', '(() => {})(u, "esclareceu",'],
   [TX, "afirma o texto mesmo quando as leituras discordam", "alta = a.f !== \"ruim\" && a.q === ls.length && a.c >=", "alta = a.f !== \"ruim\" && a.q >= 1 && a.c >="],
   [TX, "formato impossível é afirmado", 'alta = a.f !== "ruim" &&', "alta = true &&"],
-  [TX, "palavra a uma letra de outra passa sem perguntar", "if (e && !plural && !(ls", "if (false && !(ls"],
+  [TX, "palavra a uma letra de outra passa sem perguntar", "if (e && !plural && (e.trocada", "if (false && (e.trocada"],
   [IN, "fica pronta com dúvida de texto aberta", "l.pronto = l.abertos === 0;", "l.pronto = true;"],
   [IN, "marca maior que o elemento não pergunta", 'if (!varios && ((x > a.caixa.x0', 'if (true || ((x > a.caixa.x0'],
   [IN, "cantos dados pela pessoa são ignorados", "G.endireitar(", "((i, o) => G.endireitar(i, { ...o, cantos: null }))("],
@@ -53,10 +53,23 @@ const M = [
   [IN, "letra pequena demais é afirmada sem confirmar o lugar", "if (T.altura_letra < 5.2) for", "if (false) for"],
   [IN, "imagem de 12 MP não é reduzida", "if (n <= GRANDE || op.inteira)", "if (true)"],
   [IN, "imagem reduzida devolve pontos da cópia pequena", "T.H = G.mul([1 / kx, 0, 0, 0, 1 / ky, 0, 0, 0, 1], T.H);", ""],
+  [TM, "ícone de uma fileira volta a ser marca", "if (icones.some(", "if ([].some("],
+  [TM, "barra de outra cor no pé da tela esconde os ícones", "return m.n > 0.42 * n ?", "return false ?"],
+  [TM, "faixas iguais da agenda voltam a ser marca", "<= 5 * s).length >= 3) tela.add(m);", "<= 5 * s).length >= 99) tela.add(m);"],
+  [TM, "destacador largo da pessoa some", "if (maior >= 0.4 * alt)", "if (true)"],
+  [TM, "anel sem texto volta a gerar leitura", 'if (m.tipo === "circulo" && Math.abs(w - h)', 'if (false && Math.abs(w - h)'],
+  [TM, "círculo em volta de um número deixa de ser marca", "&& !textos.some((t) => meioX(t) > c.x0", "&& ![].some((t) => meioX(t) > c.x0"],
+  [IN, "botão na ponta da seta não tem prioridade", "naPonta: (p, dir) => botaoNaPonta(T, p, dir)", "naPonta: null"],
+  [IN, "seta que sai de um botão para o vizinho não pergunta", "return sai ? [bloco(r), bloco(sai)] : [bloco(r)];", "return [bloco(r)];"],
+  [IN, "possível marca entra sem a pessoa aceitar", "T.possiveis.filter((m) => aceitas.includes(m.id))", "T.possiveis"],
+  [IN, "“Não é marca” não tira a marca desenhada", ", ignoradas: descartadas });", " });"],
+  [TX, "opção sem relação volta a ser oferecida", "if (boas.length) return [a, ...boas];", "return ops;"],
+  [LE, "“Nenhuma das opções” deixa a dúvida aberta", '(livre && r === "nenhuma" ? NENHUMA : null)', "null"],
 ];
+for (const [arq, nome, de] of M) if (readFileSync(join(AV, arq), "utf8").split(de).length !== 2) throw new Error("trecho não é único: " + nome);
 const T = mkdtempSync(join(tmpdir(), "d6mut-")); let pega = 0, k = 0; const linhas = [];
 const uma = async (j) => {
-  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria", "medicao/comparar"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
+  const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria", "tela-ou-marca", "medicao/comparar"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
   const f = join(dir, arq), t = readFileSync(f, "utf8"); if (t.split(de).length !== 2) throw new Error("trecho não é único: " + nome); writeFileSync(f, t.replace(de, () => para));
   const cod = await new Promise((r) => spawn("node", ["--test", join(dir, `precisao/teste/${arq.includes("interpretacao") ? "interpretacao" : "leitura"}.test.cjs`)], { stdio: "ignore" }).on("close", r)); if (cod) pega++; linhas[j] = `${cod ? "PEGA   " : "ESCAPOU"} ${nome}`;
 };

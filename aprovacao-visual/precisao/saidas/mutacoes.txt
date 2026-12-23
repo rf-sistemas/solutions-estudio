@@ -48,4 +48,16 @@ PEGA    qualquer destacador é tomado por botão
 PEGA    letra pequena demais é afirmada sem confirmar o lugar
 PEGA    imagem de 12 MP não é reduzida
 PEGA    imagem reduzida devolve pontos da cópia pequena
-50/50 mutações pegas
+PEGA    ícone de uma fileira volta a ser marca
+PEGA    barra de outra cor no pé da tela esconde os ícones
+PEGA    faixas iguais da agenda voltam a ser marca
+PEGA    destacador largo da pessoa some
+PEGA    anel sem texto volta a gerar leitura
+PEGA    círculo em volta de um número deixa de ser marca
+PEGA    botão na ponta da seta não tem prioridade
+PEGA    seta que sai de um botão para o vizinho não pergunta
+PEGA    possível marca entra sem a pessoa aceitar
+PEGA    “Não é marca” não tira a marca desenhada
+PEGA    opção sem relação volta a ser oferecida
+PEGA    “Nenhuma das opções” deixa a dúvida aberta
+62/62 mutações pegas

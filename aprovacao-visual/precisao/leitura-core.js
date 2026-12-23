@@ -394,6 +394,9 @@
     for (let k = 1; k <= alc && !hit; k++) { const u = x + dir[0] * k, v = y + dir[1] * k; const tt = E.tabelas.find((q) => dentro(q.caixa, u, v)), bb = !tt && E.blocos.find((q) => dentro(q, u, v)); if (tt) { const pe = y < tt.caixa.y0 || y > tt.caixa.y1 ? E.blocos.map((q) => ({ b: q, d: distCaixa(q, x, y) })).filter((q) => q.d < k).sort((q, r) => q.d - r.d)[0] : null; if (!pe) return pertoDaTabela(tt, u, v, y, inc, vert); const l = pertoDaTabela(tt, u, v, y, inc, vert); return { candidatos: [refBloco(pe.b), (l.alvos || l.candidatos)[0]], motivo: "vizinhos" }; } if (bb) hit = { b: bb, d: k }; }
     const perto = E.blocos.map((q) => ({ b: q, d: distCaixa(q, x, y) })).filter((q) => q.d <= alc * 0.5).sort((q, r) => q.d - r.d);
     if (hit) { const rival = perto.find((q) => q.b !== hit.b && q.d < hit.d * 0.6); return rival ? { candidatos: [refBloco(hit.b), refBloco(rival.b)], motivo: "vizinhos" } : { alvos: [refBloco(hit.b)] }; }
+    // sem nada bem na mira: vale o que está à frente da ponta; o que ficou para trás dela não disputa sozinho
+    const angulo = (b) => { const cx = Math.min(b.x1, Math.max(b.x0, x)) - x, cy = Math.min(b.y1, Math.max(b.y0, y)) - y, n = Math.hypot(cx, cy) || 1; return (cx * dir[0] + cy * dir[1]) / n; }, frente = E.blocos.map((q) => ({ b: q, d: distCaixa(q, x, y) })).filter((q) => q.d > 0 && q.d <= alc && angulo(q.b) > 0.8).sort((q, r) => q.d - r.d);
+    if (frente.length && (frente.length === 1 || frente[1].d > 1.5 * frente[0].d)) { const f = frente[0], tras = perto.find((q) => q.b !== f.b && q.d < f.d); return tras ? { candidatos: [refBloco(f.b), refBloco(tras.b)], motivo: "vizinhos" } : { alvos: [refBloco(f.b)] }; }
     if (perto.length > 1 && perto[1].d - perto[0].d < Math.max(4, perto[1].d * 0.25)) return { candidatos: perto.slice(0, 2).map((q) => refBloco(q.b)), motivo: "vizinhos" };
     if (perto.length) return { alvos: [refBloco(perto[0].b)] };
     return { alvos: [], motivo: "vazio" };
@@ -462,7 +465,9 @@
    * formas: lista do AprovacaoCore na ordem da tela (o número é a posição + 1); doPrint: marcas de lerPrint();
    * anotacoes: [{marcacao, texto}] (etapa 7); respostas: [{chave, resposta}] (esclarecimentos já dados pela pessoa).
    */
-  function ler({ imagem, estrutura: E, formas = [], doPrint = [], anotacoes = [], respostas = [], incerteza = 0 }) {   // incerteza: px a mais quando a imagem foi endireitada (foto)
+  /** resposta sempre aceita nas dúvidas de lugar: nenhum dos lugares oferecidos; vale só o ponto marcado */
+  const NENHUMA = { id: "nenhuma", rotulo: "Nenhuma das opções: vale só o ponto marcado" }, COM_NENHUMA = ["alvo_parcial", "entre_linhas", "entre_colunas", "seta_ou_marca", "sem_ponta"];
+  function ler({ imagem, estrutura: E, formas = [], doPrint = [], anotacoes = [], respostas = [], incerteza = 0, naPonta = null, ignoradas = [] }) {   // incerteza: px a mais quando a imagem foi endireitada (foto)
     const W = imagem.largura, H = imagem.altura, s = escala(W), resp = new Map(respostas.map((r) => [r.chave, r.resposta])), conflitos = [], usadas = [];
     const semE = !E, EE = E || { largura: W, altura: H, tabelas: [], blocos: [] };
     const caneta = formas.map((f, i) => ({ f, n: i + 1 })).filter((k) => k.f.tipo === "caneta");
@@ -473,25 +478,26 @@
     /** registra o conflito e devolve a resposta já dada (ou undefined = em aberto) */
     function perguntar(tipo, itensDele, pergunta, opcoes, ponto) {
       const geo = itensDele.map((i) => [i.ids.join("+"), ...(i.ponta || []), i.caixa.x0, i.caixa.y0, i.caixa.x1, i.caixa.y1].map((v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v)).join(",")).join(";");
-      const chave = [tipo, geo, opcoes.map((o) => o.id).join("/")].join("#"), r = resp.get(chave), op = opcoes.find((o) => o.id === r);
-      const c = { chave, tipo, marcacoes: itensDele.flatMap((i) => i.ids), numeros: itensDele.map((i) => i.ns[0]), pergunta, opcoes, ponto: ponto || null, resposta: op ? op.id : null };
+      const chave = [tipo, geo, opcoes.map((o) => o.id).join("/")].join("#"), r = resp.get(chave), livre = COM_NENHUMA.includes(tipo), op = opcoes.find((o) => o.id === r) || (livre && r === "nenhuma" ? NENHUMA : null);
+      const c = { chave, tipo, marcacoes: itensDele.flatMap((i) => i.ids), numeros: itensDele.map((i) => i.ns[0]), pergunta, opcoes, ...(livre ? { nenhuma: true } : {}), ponto: ponto || null, resposta: op ? op.id : null };
       conflitos.push(c); if (op) usadas.push({ pergunta, resposta: op.rotulo }); return op ? op.id : undefined;
     }
     const opAlvo = (a) => ({ id: idAlvo(a) + (a.coluna ? ".C" + a.coluna : ""), rotulo: descreverAlvo(a, EE), caixa: a.caixa });
-    const descartados = new Set();
+    const descartados = new Set(), emVoltaDe = (p) => cx4(Math.max(0, p[0] - 40 * s), Math.max(0, p[1] - 24 * s), Math.min(W, p[0] + 40 * s), Math.min(H, p[1] + 24 * s));
     const areas = [];                                                  // círculos, retângulos e destacadores vêm antes: uma seta pode apontar para eles
     for (const i of [...itens.filter((k) => k.tipo !== "seta" && k.tipo !== "linha"), ...itens.filter((k) => k.tipo === "seta" || k.tipo === "linha")]) {
       i.incerteza_px = i.origem === "print" ? arr1(Math.max(1.5, i.espessura / 2)) : i.a_mao ? 2 : 0.5; i.incerteza_px = arr1(i.incerteza_px + incerteza);
+      if (i.ids.every((k) => ignoradas.includes(k))) { descartados.add(i); i.alvos = []; continue; }   // a pessoa disse "Não é marca"
       if (i.tipo === "linha") {
         const [a, b] = i.extremos, rot = (p) => `A ponta é em (${Math.round(p[0])}, ${Math.round(p[1])})`;
         const r = perguntar("sem_ponta", [i], `${nome(i)}: não dá para saber qual lado é a ponta. Para onde ela aponta?`, [{ id: "A", rotulo: rot(a), caixa: refPonto(a) }, { id: "B", rotulo: rot(b), caixa: refPonto(b) }, { id: "descartar", rotulo: "Não é uma seta: ignorar este traço" }]);
-        if (r === "A" || r === "B") { i.tipo = "seta"; i.ponta = r === "A" ? a : b; i.cauda = r === "A" ? b : a; } else { i.alvos = []; if (r) descartados.add(i); continue; }
+        if (r === "A" || r === "B") { i.tipo = "seta"; i.ponta = r === "A" ? a : b; i.cauda = r === "A" ? b : a; } else { i.alvos = r === "nenhuma" ? [refRegiao(i.caixa)] : []; if (r === "descartar") descartados.add(i); continue; }
       }
       if (i.tipo === "texto" || i.tipo === "escrita") continue;
       let q;
       if (i.tipo === "seta") {
         const [dx, dy] = i.rumo || [i.ponta[0] - i.cauda[0], i.ponta[1] - i.cauda[1]], m = Math.hypot(dx, dy) || 1; i.direcao = direcao(dx, dy);
-        q = semE ? { alvos: [], motivo: "sem_estrutura" } : alvoDaPonta(i.ponta, [dx / m, dy / m], EE, i.incerteza_px);
+        const bt = !semE && naPonta && naPonta(i.ponta, [dx / m, dy / m]); q = semE ? { alvos: [], motivo: "sem_estrutura" } : bt ? (bt.length > 1 ? { candidatos: bt.map(refBloco), motivo: "vizinhos" } : { alvos: [refBloco(bt[0])] }) : alvoDaPonta(i.ponta, [dx / m, dy / m], EE, i.incerteza_px);
         const rumo = areas.map((a) => { for (let k = 0; k <= LIM.ALCANCE * s; k++) if (dentro(a.caixa, i.ponta[0] + dx / m * k, i.ponta[1] + dy / m * k)) return { a, d: k }; return null; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
         if (rumo && !semE) {
           if (!(q.alvos || []).length && q.motivo === "vazio") { q = { alvos: rumo.a.alvos }; if (!rumo.a.alvos.length) { i.alvos = []; i.espera = rumo.a.ns[0]; continue; } }   // a seta aponta para outra marca: vale o alvo dela
@@ -511,7 +517,7 @@
         if (q.motivo === "divisa") op.push({ id: "entre", rotulo: "O espaço entre as duas (por exemplo, incluir algo ali)", caixa: cx4(c[0].caixa.x0, c[0].caixa.y1 - 4, c[0].caixa.x1, c[0].caixa.y1 + 4) });
         const r = perguntar(q.motivo === "divisa" ? "entre_linhas" : q.motivo === "coluna" ? "entre_colunas" : q.motivo === "marca" ? "seta_ou_marca" : "alvo_parcial", [i], per, op, i.ponta);
         i.candidatos = ds;
-        if (r === "todas") i.alvos = c; else if (r === "entre") i.alvos = [{ tipo: "entre", tabela: c[0].tabela, entre: c.map((a) => a.linha), caixa: op.at(-1).caixa }]; else if (r !== undefined) i.alvos = [c[op.findIndex((o) => o.id === r)]];
+        if (r === "todas") i.alvos = c; else if (r === "nenhuma") i.alvos = [refRegiao(i.ponta ? emVoltaDe(i.ponta) : i.caixa)]; else if (r === "entre") i.alvos = [{ tipo: "entre", tabela: c[0].tabela, entre: c.map((a) => a.linha), caixa: op.at(-1).caixa }]; else if (r !== undefined) i.alvos = [c[op.findIndex((o) => o.id === r)]];
       } else if (!i.alvos.length && q.motivo === "fora") { if (perguntar("fora", [i], `${nome(i)}: a ponta está fora da imagem. O que fazer?`, [{ id: "descartar", rotulo: "Ignorar esta marcação" }], i.ponta)) descartados.add(i); }
       else if (!i.alvos.length && q.motivo === "vazio") {
         const c = cx4(Math.max(0, i.ponta[0] - 40 * s), Math.max(0, i.ponta[1] - 24 * s), Math.min(W, i.ponta[0] + 40 * s), Math.min(H, i.ponta[1] + 24 * s));
@@ -569,6 +575,7 @@
   function paraTexto(l, { max = 3000 } = {}) {
     const xy = (p) => `(${Math.round(p.x)}, ${Math.round(p.y)})`, L = [];
     for (const i of l.itens) {
+      if (i.descartada && i.textos.length) { L.push(`Pedido escrito numa marcação que a pessoa tirou da leitura: ${i.textos.map((t) => `“${t}”`).join(" e ")}`); continue; }
       if (i.descartada || i.ligado_a) continue;                    // o texto ligado já sai junto da marca dele
       const onde = i.ponta ? `ponta em ${xy(i.ponta)}, ${i.direcao}` : `de (${Math.round(i.caixa.x0)}, ${Math.round(i.caixa.y0)}) a (${Math.round(i.caixa.x1)}, ${Math.round(i.caixa.y1)})`;
       const alvo = i.alvos.map((a) => a.descricao).join("; ");
@@ -582,6 +589,6 @@
     return t;
   }
 
-  const api = { FORMATO, LIM, ROT, estrutura, lerPrint, classificar, ler, paraTexto, seOpoem, linhasCitadas, descreverAlvo };
+  const api = { NENHUMA, FORMATO, LIM, ROT, estrutura, lerPrint, classificar, ler, paraTexto, seOpoem, linhasCitadas, descreverAlvo };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LeituraD6 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -8,7 +8,10 @@
     ["foto", "3 · Foto de monitor (simulada)", "Foto com perspectiva, reflexo e trama da tela. O que não estiver nítido vira pergunta."],
     ["baixa", "4 · Baixa resolução", "Letra miúda: o texto lido só vale depois da sua confirmação."],
     ["mao", "5 · Marcas feitas à mão", "Setas, círculos e destaque tortos, já desenhados na imagem. Toque em “Ler marcas do print”."],
-    ["duvida", "6 · Seta entre duas linhas", "A ponta cai na divisa: a leitura pergunta qual linha vale."]];
+    ["duvida", "6 · Seta entre duas linhas", "A ponta cai na divisa: a leitura pergunta qual linha vale."],
+    ["tablet", "7 · Print do tablet: seta no Permitir", "Só a seta é marca. Os ícones e as cores da própria tela ficam de fora."],
+    ["calendario", "8 · Calendário do tablet", "Compromissos coloridos não são marcações. Toque em “Ler marcas do print”."],
+    ["botoes", "9 · Seta entre dois botões", "Dúvida de verdade: a leitura pergunta qual botão vale. A janela também tem “Nenhuma das opções” e “Não é marca”."]];
   D.revisoes.unshift(...L.filter(([k]) => I[k]).map(([k, titulo, comentario], n) => ({ id: "REV-30" + (n + 1 + "").padStart(2, "0"), titulo, projeto: P, versoes: [{ papel: "proposta", rotulo: "Imagem recebida", imagem: I[k] }], comentario })));
   (function espera() { window.SolD6 && window.SolD6.pronto && window.SolPrecisao ? (window.DEMO_PRONTA = true) : setTimeout(espera, 50); })();
 })();

@@ -1,0 +1,29 @@
+Telas: tablet2 · 24 telas · semente 401
+
+Marcas com alvo claro
+  todas                72 marcas · certo 83.3% · perguntou 13.9% (com a certa entre as opções: 10/10) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  limpa                72 marcas · certo 83.3% · perguntou 13.9% (com a certa entre as opções: 10/10) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  na tela              24 marcas · certo 87.5% · perguntou 12.5% (com a certa entre as opções: 3/3) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print     24 marcas · certo 83.3% · perguntou 12.5% (com a certa entre as opções: 3/3) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  à mão                24 marcas · certo 79.2% · perguntou 16.7% (com a certa entre as opções: 4/4) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                72 marcas · certo 83.3% · perguntou 13.9% (com a certa entre as opções: 10/10) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 18 · falsas ou repetidas: 0 · textos oferecidos: 0 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 1.7 px, 90% até 6.1 px, pior 6.6 px (45 setas)
+Marcas a mais (coisa da tela tomada por marca): 6 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 5747 ms, ler 532 ms
+
+Falhas (2):
+  não achou · conversas40108 limpa digital no print seta→botao ·  · reta · 
+  não achou · conversas40108 limpa à mão seta→botao ·  · reta · 
+  SOBRA · galeria40103 limpa digital no print · 0 no lugar de uma marca · seta #b08707 1007,118,1049,196
+  SOBRA · galeria40103 limpa à mão · 0 no lugar de uma marca · seta #b08707 1007,118,1049,196
+  SOBRA · galeria40119 limpa digital no print · 0 no lugar de uma marca · seta #b89121 684,415,994,699 ; seta #b05208 685,947,713,996
+  SOBRA · galeria40119 limpa à mão · 0 no lugar de uma marca · seta #b89121 684,415,994,699 ; seta #b05208 685,947,713,996

@@ -18,6 +18,8 @@ test("L02 ponta na divisa: pergunta pelas DUAS linhas, não afirma nenhuma e nã
 test("L03 respostas: uma linha, as duas ou o espaço entre elas", () => {
   const f = [seta([1100, 300], [900, 260])]; let l = responder(f, "T1.L4.C3"); A.equal(l.pronto, true); A.equal(ids(l.itens[0]), "T1.L4"); A.match(L.paraTexto(l), /Esclarecido: .*divisa entre a linha 3 e a linha 4.* Resposta: linha 4/);
   A.equal(ids(responder(f, "todas").itens[0]), "T1.L3,T1.L4"); l = responder(f, "entre"); A.match(l.itens[0].alvos[0].descricao, /espaço entre a linha 3 e a linha 4/);
+  l = responder(f, "nenhuma"); A.equal(l.pronto, true); A.equal(l.itens[0].alvos[0].tipo, "regiao"); A.equal(l.conflitos[0].opcoes.some((o) => o.id === "nenhuma"), false); A.match(L.paraTexto(l), /Nenhuma das opções/);
+  l = ler(f, { ignoradas: [f[0].id], anotacoes: [{ marcacao: f[0].id, texto: "trocar o valor" }] }); A.equal(l.pronto, true); A.equal(l.itens[0].descartada, true); A.match(L.paraTexto(l), /tirou da leitura: “trocar o valor”/);   // o pedido escrito não some junto
 });
 test("L04 mexer na marca faz a pergunta voltar; resposta que não é opção não vale", () => {
   const f = [seta([1100, 300], [900, 260])], c = ler(f).conflitos[0]; A.equal(ler([seta([1100, 300], [900, 261])], { respostas: [{ chave: c.chave, resposta: "T1.L4.C3" }] }).pronto, false); A.equal(ler(f, { respostas: [{ chave: c.chave, resposta: "T1.L9" }] }).pronto, false);
