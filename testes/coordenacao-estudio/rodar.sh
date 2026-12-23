@@ -1,7 +1,7 @@
 #!/bin/bash
 # D7 e D8 · coordenação pela Joana no Estúdio. Uso (raiz): bash testes/coordenacao-estudio/rodar.sh    Postgres 16 e Chromium; tudo descartável e local.
 # O D4 é lido do commit fixado, numa cópia temporária; nada dele é alterado.
-set -uo pipefail; cd "$(dirname "$0")/../.."; R=$PWD; T=$R/testes/coordenacao-estudio; export D4_COMMIT=${D4_COMMIT:-e1ea322}   # D4 com a rota interromper (ramo claude/d4-interromper)
+set -uo pipefail; cd "$(dirname "$0")/../.."; R=$PWD; T=$R/testes/coordenacao-estudio; export D4_COMMIT=${D4_COMMIT:-2f3ec7c}   # D4 com a rota interromper (ramo claude/d4-interromper)
 git cat-file -e $D4_COMMIT^{commit} 2>/dev/null || git fetch -q origin claude/d4-interromper
 export D4_WT=$(mktemp -d)/d4; git worktree add -q --detach "$D4_WT" $D4_COMMIT || exit 1; chmod -R a+rX "$(dirname "$D4_WT")"; S=$(mktemp -d)
 N="node --test --experimental-strip-types --no-warnings --test-reporter=spec --test-force-exit --test-timeout=90000"
