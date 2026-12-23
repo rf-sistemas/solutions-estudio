@@ -10,7 +10,7 @@
 (function () {
   "use strict";
   if (window.EstudioAvisoImediato) return;
-  const VERSAO = "0.2.0", FORMATO = "AVISO-IMEDIATO/1", PREF = "sol_avisoimediato_v1:";
+  const VERSAO = "0.2.1", FORMATO = "AVISO-IMEDIATO/1", PREF = "sol_avisoimediato_v1:";
   // saudavel 30 s (V-4, D3): se a conexão do Realtime morre sem fechar (troca de Wi-Fi, cabo solto), a leitura periódica traz o aviso em até 30 s.
   // raro (V-3): sem acesso (403/404), a leitura volta só a cada 5 min, sem faixa de erro e sem cartões.
   const TEMPOS = { saudavel: 30000, semSinal: 10000, limite: 4000, esperas: [1000, 2000, 4000, 8000, 15000, 30000], raro: 300000, visiveis: 3 };   // ms
@@ -34,7 +34,7 @@
   /** V-2/V-3 (D3): o que a recusa quer dizer. "sessao" = login vencido (401); "sem_acesso" = sem permissão ou sem a leitura no banco (403/404);
    *  o resto (rede, 5xx, tempo esgotado, resposta fora do contrato) é falha passageira. Uma fonte própria pode marcar e.tipo direto. */
   function tipoDoErro(e) {
-    if (!e) return "falha"; if (e.tipo === "sessao" || e.tipo === "sem_acesso") return e.tipo;
+    if (!e) return "falha"; if (e.tipo === "sessao" || e.tipo === "sem_acesso" || e.tipo === "falha") return e.tipo;
     if (e.status === 401 || /^PGRST30[1-3]$/.test(e.code || "")) return "sessao";
     if (e.status === 403 || e.status === 404 || e.code === "42501" || e.code === "PGRST202") return "sem_acesso";
     return "falha";
@@ -197,35 +197,46 @@
   }
   /** token: () => access_token da pessoa, lido a cada uso (acompanha a renovação do login) */
   function fonteSupabase({ url, anon, token, sdk = carregarSdk }) {
-    let cliente = null, n = 0;
+    let cliente = null, n = 0, leitura = 0, negado = false, religar = null;   // negado (R-1): a última leitura deu 403/404
     const obter = async () => cliente || (cliente = (await sdk()).createClient(url, anon, { accessToken: async () => token() || null }));
     return {
       async ler(pedido) {
-        const { data, error, status } = await (await obter()).rpc("avisos_imediatos", { p: pedido });
-        if (error) { const e = new Error(error.message || "falha"); e.status = status; e.code = error.code; throw e; }   // o status decide (V-2/V-3)
-        return data;
+        const vez = ++leitura, c = await obter();
+        for (let i = 0; ; i++) {
+          const usado = token(), { data, error, status } = await c.rpc("avisos_imediatos", { p: pedido });
+          if (!error) { if (vez === leitura && negado) { negado = false; if (religar) religar(); } return data; }
+          const e = new Error(error.message || "falha"); e.status = status; e.code = error.code;   // o status decide (V-2/V-3)
+          const tipo = tipoDoErro(e), agora = token();
+          // R-2 (D3): o 401 é do login com que a leitura SAIU. Se o login foi renovado no caminho, lê de novo com o novo; a sessão nova não cai.
+          if (tipo === "sessao" && agora && agora !== usado) { if (i < 2) continue; e.tipo = "falha"; }
+          if (vez === leitura) negado = tipo === "sem_acesso";
+          throw e;
+        }
       },
       assinar(aoSinal, aoEstado) {
         let parado = false, canal = null, falhas = 0, timer = null;
         const cair = (c) => {
           if (parado || c !== canal) return;
           canal = null; aoEstado(false); g(() => cliente.removeChannel(c));
-          timer = setTimeout(conectar, T.esperas[Math.min(falhas++, T.esperas.length - 1)]);
+          tentarDepois();
         };
+        // R-1 (D3): sem a leitura no banco (ou sem acesso), o Realtime também recusa. Tenta no mesmo ritmo raro da leitura; quando ela volta, religa na hora.
+        const tentarDepois = () => { timer = setTimeout(conectar, negado ? T.raro : T.esperas[Math.min(falhas++, T.esperas.length - 1)]); };
+        religar = () => { if (parado || !timer) return; clearTimeout(timer); falhas = 0; conectar(); };
         const conectar = async () => {
-          if (parado) return;
+          timer = null; if (parado) return;
           try {
             const c = await obter(); if (parado) return;
             const ch = canal = c.channel("aviso-imediato-" + (++n));   // nome novo: nunca reaproveita canal inscrito
-            const pronto = () => { if (!parado && ch === canal) { falhas = 0; aoEstado(true); } };
+            const pronto = (ouvindo) => { if (!parado && ch === canal) { if (ouvindo) falhas = 0; aoEstado(true); } };   // R-1: só o "system" ok zera a espera; SUBSCRIBED também vem antes da recusa
             ch.on("postgres_changes", { event: "INSERT", schema: "prova_eventos", table: "dev_fila" }, ({ new: r }) => { if (!parado && ch === canal && r) aoSinal(r.atividade); })
               // SUBSCRIBED chega antes de o banco estar mesmo sendo ouvido; o "system" confirma. Em cada um, lê tudo de novo: o intervalo não perde nada.
-              .on("system", {}, (m) => { if (!m || m.extension !== "postgres_changes") return; if (m.status === "ok") pronto(); else cair(ch); })
+              .on("system", {}, (m) => { if (!m || m.extension !== "postgres_changes") return; if (m.status === "ok") pronto(true); else cair(ch); })
               .subscribe((estado) => { if (estado === "SUBSCRIBED") pronto(); else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") cair(ch); });
-          } catch (_) { if (!parado) { aoEstado(false); timer = setTimeout(conectar, T.esperas[Math.min(falhas++, T.esperas.length - 1)]); } }
+          } catch (_) { if (!parado) { aoEstado(false); tentarDepois(); } }
         };
         conectar();
-        return () => { parado = true; clearTimeout(timer); const c = canal; canal = null; if (c && cliente) g(() => cliente.removeChannel(c)); };
+        return () => { parado = true; religar = null; clearTimeout(timer); const c = canal; canal = null; if (c && cliente) g(() => cliente.removeChannel(c)); };
       },
     };
   }

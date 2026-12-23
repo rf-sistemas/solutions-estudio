@@ -25,7 +25,9 @@ Contrato entre quem lê os fatos da Central e quem mostra ou usa o aviso. Só le
 - **`mais: true`** quer dizer que há mais de 100 avisos no período.
 - O detalhe escrito pelo agente não sai aqui. Ordem de controle e ordem sem tarefa não viram aviso.
 - Erros: `42501` sem login ou sem ser operador ativo; `22023` pedido malformado. Projeto sem acesso não dá erro: a linha não vem.
-- Como o navegador trata a recusa (v1): **401** (login vencido, `PGRST301`–`PGRST303`) = para de ler e chama `aoSessaoVencida` (ou mostra "Sua sessão venceu"); **403/404** (`42501`, `PGRST202`) = sem acesso: limpa os cartões, sem faixa de erro, nova leitura a cada 5 min; o resto (rede, 5xx, tempo esgotado) = falha passageira, com a faixa "sem conexão" e novas tentativas. Uma fonte própria (D8) pode marcar `erro.tipo = "sessao" | "sem_acesso"`.
+- Como o navegador trata a recusa (v1): **401** (login vencido, `PGRST301`–`PGRST303`) = para de ler e chama `aoSessaoVencida` (ou mostra "Sua sessão venceu"); **403/404** (`42501`, `PGRST202`) = sem acesso: limpa os cartões, sem faixa de erro, nova leitura a cada 5 min; o resto (rede, 5xx, tempo esgotado) = falha passageira, com a faixa "sem conexão" e novas tentativas. Uma fonte própria (D8) pode marcar `erro.tipo = "sessao" | "sem_acesso" | "falha"`.
+- Login renovado no caminho (v1.1, R-2): o 401 vale para o login com que a leitura saiu. Se `token()` já devolve outro, a fonte do Supabase lê de novo com o novo, e só um 401 do login vigente encerra a sessão. Uma fonte própria precisa fazer o mesmo antes de marcar `"sessao"`.
+- Sem acesso ou sem o SQL (v1.1, R-1): a inscrição no Realtime segue o mesmo ritmo raro da leitura (5 min) e religa assim que a leitura volta.
 - Um cartão por ordem e fase: se a mesma ordem tiver dois impedimentos, fica o mais novo (V-5).
 
 ## Sinal
