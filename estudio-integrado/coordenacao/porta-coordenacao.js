@@ -12,7 +12,7 @@
   const PESSOAS = (S.dataset.pessoas || "").split(",").map((x) => x.trim()).filter(Boolean), RP = S.dataset.rp || location.hostname;
   const ESPERA_MS = 20000, VALE_MS = 120000, ESTUDIO = S.dataset.rota || "estudio-joana", CENTRAL = "pts-hml";
   // só estas rotas passam por aqui
-  const ROTAS = { estudio: /^\/estudio\/v1\/pedidos\/DEM-\d{8}-[0-9A-Z]{8}(\/ordens(\/(autorizar|complementar|recusar|suspender))?|\?desde=\d{1,15})$/, central: /^\/pts\/v1\/(maestro\/(situacao\?tarefa=[\w%-]+|retirada\/(apresentar|decisoes))|custodia\/situacao)$/ };
+  const ROTAS = { estudio: /^\/estudio\/v1\/pedidos\/DEM-\d{8}-[0-9A-Z]{8}(\/ordens(\/(autorizar|complementar|recusar|suspender|interromper))?|\?desde=\d{1,15})$/, central: /^\/pts\/v1\/(maestro\/(situacao\?tarefa=[\w%-]+|retirada\/(apresentar|decisoes))|custodia\/situacao)$/ };
   const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const deB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
   const quem = () => { try { return SolConta.usuarioDe(sessao.user?.email, sessao.user?.user_metadata); } catch (_) { return null; } };
