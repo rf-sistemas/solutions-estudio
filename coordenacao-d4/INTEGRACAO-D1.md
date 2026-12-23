@@ -62,7 +62,7 @@ Custo da L-1: cerca de 70 ms a mais por proposta em cada rodada do coordenador (
 | `bash coordenacao-d4/testes/d3.sh rj-ajustado` | 21/22 |
 | `bash coordenacao-d4/testes/d3.sh cj-d1` | 21/24 |
 | `bash coordenacao-d4/testes/mutacoes.sh` | 101/101 |
-| `bash decisao-segura-d4/testes/rodar.sh --sem-mutacoes` | **101/102: Q5 falha às vezes (abaixo)**; portão 11/11, PTS e disputas 8/8, REV-1 a REV-4 |
+| `bash decisao-segura-d4/testes/rodar.sh` | 102/102, portão 11/11, PTS e disputas 8/8, reversão completa; defeitos plantados 159 de 159, com o controle |
 | `bash acionamento-d4/testes/rodar.sh` | 29/29 na `8438ae1`; não repetido, nada do que ele usa mudou |
 | `custodia/testes/rodar-*.sh` do D1 | passkey 11/11, janela 6/6, atos 7/7, fechamento 4/4, coordenação 5/5, portão 11/11, R 6/6, volta conjunta idêntica |
 
@@ -74,14 +74,15 @@ Custo da L-1: cerca de 70 ms a mais por proposta em cada rodada do coordenador (
 
 O `SEM_L1=1` do `rodar-fechamento-d4.sh` deixou de servir de contraprova, porque a linha da L-1 já está no SQL do D4. As contraprovas são os defeitos L1a, L1b, L1c, L2a e L2b em `testes/mutacoes.mjs`.
 
-## Q5: defeito antigo da decisão segura, ainda no ramo
+## Q5: defeito antigo da decisão segura, corrigido
 
-Não vem da passkey nem desta integração. Quando o Renato autoriza e desiste **no mesmo instante**, as duas decisões disputam a mesma prova de uso único. Se a desistência perde, deveria tentar de novo com a prova seguinte. Em vez disso devolve erro 422, nada dela é gravado e a autorização continua valendo até ele repetir a desistência.
+Não vinha da passkey nem desta integração. Quando o Renato autoriza e desiste **no mesmo instante**, as duas decisões disputam a mesma prova de uso único. Se a desistência perdia, devolvia erro 422, nada dela era gravado e a autorização continuava valendo. Agora ela tenta de novo com a prova seguinte.
 
-- **Causa:** `comAncora`, em `decisao-segura-d4/edge/decisao-maestro.ts`, não reconhece a mensagem com que a desistência avisa a colisão.
-- **Medida:** só a Q5, isolada, falhou 11 de 84 vezes; nas rodadas completas anteriores tinha passado por sorte.
-- **Correção de uma linha, NÃO aplicada**, porque o componente está encerrado e reabri-lo cabe ao Renato: `proposta-decisao-segura/q5-desistencia-simultanea.patch`. Testada numa cópia: Q5 60 de 60 e a suíte 102/102, com portão, disputas e reversão completos (REV-1 a REV-11).
+- **Causa:** `comAncora`, em `decisao-segura-d4/edge/decisao-maestro.ts`, não reconhecia a mensagem com que a desistência avisa a colisão. A desistência desfaz tudo antes de avisar, por isso repetir é seguro.
+- **Correção de uma linha**, aplicada com autorização do Renato (23/12) a partir da `1e7598f`. `proposta-decisao-segura/q5-desistencia-simultanea.patch` ficou como histórico: não aplicar de novo.
+- **Medida:** a Q5 isolada falhava 11 de 84 vezes; com a correção, passou 60 de 60 no ramo (e 60 de 60 antes, na cópia).
+- A falha dependia do instante exato, então não há defeito plantado para ela: a prova é a repetição.
 
-**Não repetidos:** os defeitos plantados da decisão segura e do acionamento e a regressão do canal. O código que eles exercitam não mudou; no acionamento só o laboratório ganhou a opção de passkey.
+**Não repetidos:** os defeitos plantados do acionamento e a regressão do canal. O código que eles exercitam não mudou; no acionamento só o laboratório ganhou a opção de passkey.
 
-Saídas em `evidencias/final-d3.txt` (esta versão) e `evidencias/consolidada-d3.txt` (a `8438ae1`, com a correção ainda fora do ramo).
+Saídas em `evidencias/final-d3.txt` (correção da passkey), `evidencias/q5-final.txt` (correção da Q5) e `evidencias/consolidada-d3.txt` (a `8438ae1`, com a correção ainda fora do ramo).

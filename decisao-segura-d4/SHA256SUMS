@@ -8,7 +8,7 @@ c614588980b70d998318a019946ec70f05255b122067108f8ad7deb64f56165e  ./CORRECOES-RT
 a7bccd80c71d70c10e235c860b9c5a1c8b484b711a4eb462020e715ed5744803  ./cliente/decisao-cliente.mjs
 c903b94f99d1f55f1e0ea5f243b55a65ad48cd59498fe124f202923e08715a0d  ./cliente/decisao-tecnica-cliente.mjs
 fb5bdb5104666bdd39337e7c71f4ecfd77f31eea5008d71e7cfce0dd2460c9ce  ./cliente/retirada-cliente.mjs
-f812c6c4286a770c1cff405c907a240af55e2d55d0543356dc65b7d9bfefc150  ./edge/decisao-maestro.ts
+518bf454461c95109c79d914d36d12135f837e2388198fd5b15c289c8f9f2f86  ./edge/decisao-maestro.ts
 b4c02137c3d88be538ab12a6f13e82da603b1fc45d5ad00c0381de8ccffe3cc5  ./edge/decisao-tecnica.ts
 ad4f50a19777e2c63c4a0d197c92df329efef9d2db1e8a6213d71bddde952c27  ./edge/pts-hml-rota.patch
 0db3a2fbe4abbd2552b8fc6bbc34ee53de861f9bef032fefe576b68aa3fdec59  ./evidencias/d3-pts.txt

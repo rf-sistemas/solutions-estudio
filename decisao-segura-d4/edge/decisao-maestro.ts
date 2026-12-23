@@ -170,7 +170,7 @@ async function comAncora(d: Dep, op: string, p: Record<string, unknown>, x: Para
   let r: any;
   for (let i = 0; i < 6; i++) {
     p.ancora = await d.ancora(x);
-    try { r = await d.rpc(op, p); } catch (e) { if (!/prova de decisão inválida ou já usada/.test(String((e as Error)?.message))) throw e; r = { status: 403, erro: "prova válida (colisão)" }; }
+    try { r = await d.rpc(op, p); } catch (e) { if (!/prova de decisão inválida ou já usada|desistência não gravada: .*decisão sem prova válida/.test(String((e as Error)?.message))) throw e; r = { status: 403, erro: "prova válida (colisão)" }; }
     if (!(r?.status === 403 && /prova válida/.test(String(r.erro)))) break;
     await new Promise((ok) => setTimeout(ok, 60 + Math.random() * 140));
   }
