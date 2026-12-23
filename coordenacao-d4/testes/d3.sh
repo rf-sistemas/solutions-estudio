@@ -4,7 +4,7 @@
 #   original   o arquivo do D3 sem mudar nada                                  ajustado   + testes/d3/teto-minimo.patch (CJ-02, 06 e 08)
 #   cj-d1      ajustado, com a custódia oficial do D1 e o registro de estados aplicados
 #   d1         os 21 testes da auditoria do D1 (5db61c5) sem mudar, na versão INTEGRADA (D1 + coordenação + registro)
-#   CORRECAO_D1=nao usa o SQL do D1 exatamente como ele entregou (sem a correção do campo ausente na passkey)
+#   CORRECAO_D1=nao é a contraprova: sem a correção do campo ausente na passkey
 #   rj         os 22 testes da reauditoria (232d00d, rj.test.mjs) sem mudar     rj-ajustado  + testes/d3/rj-15-20.patch (RJ-15 e 20)
 set -euo pipefail
 MODO=${1:-original}; ORIG=$(cd "$(dirname "$0")/../.." && pwd); T=$(mktemp -d); chmod 755 "$T"; trap 'rm -rf "$T"' EXIT

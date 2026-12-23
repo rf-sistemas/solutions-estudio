@@ -34,9 +34,9 @@ $PSQL -q -c "create database cobase template coantes"
 ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_CANAL2:-coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}" ${CO_EXTRA:-}   # CO_EXTRA: SQL a mais, só quando pedido
 # cobase: só a coordenação. codef: + a passkey conferida no banco (L-1, com a chave de TESTE) e a janela conferida no banco (L-2), do D1. É onde
 # os testes rodam. cobase_d1: + a custódia oficial do D1 e o registro de estados do D4 = a versão integrada inteira.
-# Os arquivos do D1 não mudam: a correção proposta a ele (campo ausente na passkey) entra só na cópia temporária. CORRECAO_D1=nao usa como ele entregou.
+# Tudo vem de custodia/ como está no ramo. CORRECAO_D1=nao é a contraprova: desfaz, só na cópia temporária, a correção do campo ausente na passkey.
 mkdir -p "$D4_PECAS/custodia"; cp -r custodia/conferir.mjs custodia/ordens-core.mjs custodia/sql "$D4_PECAS/custodia/"
-[ "${CORRECAO_D1:-sim}" = nao ] || (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/passkey-campo-ausente.patch")
+[ "${CORRECAO_D1:-sim}" != nao ] || (cd "$D4_PECAS" && patch -s -R -p1 < "$RAIZ/coordenacao-d4/proposta-d1/passkey-campo-ausente.patch")
 node --input-type=module -e "import { CHAVE_TESTE } from '$C/testes/apoio/assinar.mjs'; console.log(JSON.stringify(CHAVE_TESTE))" > "$D4_PECAS/chave-teste.json"
 CD="$D4_PECAS/custodia/sql"; node "$CD/gerar-chave-banco.mjs" "$D4_PECAS/chave-teste.json" > "$CD/chave-teste.sql"; chmod -R a+rX "$D4_PECAS"
 $PSQL -q -c "create database codef template cobase"; ap codef "$CD/chave-teste.sql" "$CD/d1_passkey_banco.sql" "$CD/d1_janela_passkey.sql"

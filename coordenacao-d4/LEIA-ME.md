@@ -45,7 +45,7 @@ Base: `claude/d4-correcoes-rt` e3c7449. O canal e a Joana v1.7 dos testes são o
 - A passkey é conferida no banco (L-1, `custodia/sql/d1_passkey_banco.sql`) e de novo pelo coordenador (CO-07). Registro falso feito com a chave de serviço não vale na porta direta, no acionamento nem no reacionamento (LM-04, LM-05, LM-07). Sem o SQL do D1, a coordenação recusa tudo.
 - Auditoria sem parecer válido ou cancelada não se repete sozinha: outra exige nova assinatura do Renato. Uma assinatura libera uma auditoria. Execução ou correção cancelada continua parada: pede proposta nova.
 - Quem administra o banco e apaga a ÚLTIMA suspensão, contornando os gatilhos, não deixa número faltando. Só o aviso já enviado à conversa mostra que ela existiu. Apagar um ato do meio é percebido no banco, no coordenador e na custódia.
-- A janela também é conferida no banco (L-2), mas só fecha com `proposta-d1/passkey-campo-ausente.patch` aplicado pelo D1 (LM-08).
+- A janela também é conferida no banco (L-2), já com a correção do campo ausente (LM-08).
 - Relógio do aparelho mais de 1 minuto adiantado ou 10 minutos atrasado: a assinatura é recusada e a mensagem pede para acertar a hora.
 - Quem tem a chave de serviço e apaga a autorização é detectado pela custódia do D1, não impedido.
 - D4 a D8 ainda não têm emissor no PTS. A tarefa fica em `atribuida` depois da aprovação do D3, e a decisão final do Renato exige `aguardando_aprovacao`. `sql/d4_c8_registro.sql`, sobre a regra única do D1, faz a Central registrar esses estados a partir dos fatos dela, e o coordenador o chama a cada rodada. Sem ele aplicado, a chamada não faz nada.
@@ -71,7 +71,7 @@ Volta: `ligado: false` para as propostas na hora. Para remover, na ordem inversa
 ## Pendências por dono
 
 - **Renato:** autorizar a aplicação; ativar D4 a D8 no Registro e na política; ativar o canal direto Ed25519 do D3 com a chave dele; decidir quais projetos os emissores `d1-orq-hml` e `revisor-auto-hml` alcançam (C-8); assinar as janelas.
-- **D1:** aceitar D4 a D8 como executor em `pts_hml_joana`; revisar o patch do núcleo e o módulo do MCP; aplicar o patch de barreiras; aplicar `proposta-d1/passkey-campo-ausente.patch` no SQL dele.
+- **D1:** aceitar D4 a D8 como executor em `pts_hml_joana`; revisar o patch do núcleo e o módulo do MCP; aplicar o patch de barreiras; conferir a correção do campo ausente em `custodia/sql/d1_passkey_banco.sql`.
 - **D7 e D8:** tela da proposta ([CONTRATO-TELA.md](CONTRATO-TELA.md)).
 - **D3:** auditoria conjunta única, pelo [INTEGRACAO-D1.md](INTEGRACAO-D1.md).
 
