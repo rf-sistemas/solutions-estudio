@@ -23,7 +23,9 @@ export const atosDe = (p) => (p.atos ?? []).map((a) => ({ n: a.ato, nome: ATO[a.
 /** número do ato que a próxima assinatura ou suspensão vai receber; null = o servidor não informou, e então a tela não oferece assinatura */
 export const proximoAto = (p) => (Number.isInteger(p.ato) && p.ato > 0 ? p.ato : null);
 export const complementada = (p) => { const t = (p.atos ?? []).map((a) => a.tipo); return p.estado !== "suspensa" && t.lastIndexOf("complementar") > t.lastIndexOf("autorizar"); };
-export const pedeComplemento = (p) => p.estado === "autorizada" && (p.itens ?? []).some((i) => i.auditoria_a_repetir?.length || /complemento/i.test(i.esperando ?? ""));
+/** o motivo da espera só muda na rodada seguinte (até 3 min): logo depois de assinar um complemento, a tela não pede outro */
+const recemComplementada = (p) => { const a = p.atos?.at(-1); return a?.tipo === "complementar" && Date.now() - new Date(a.em) < 180000; };
+export const pedeComplemento = (p) => p.estado === "autorizada" && !recemComplementada(p) && (p.itens ?? []).some((i) => i.auditoria_a_repetir?.length || /complemento/i.test(i.esperando ?? ""));
 /** até quando a proposta pode ser assinada. O contrato @7935869 não informa; o SQL dele usa 24 h depois de criada (o teste T-01 compara com o banco) */
 export const assinarAte = (p) => p.vence_em ?? new Date(Date.parse(p.criada_em) + 24 * 36e5).toISOString();
 /** "dono/nome@commit/caminho" → endereço no GitHub; qualquer outra forma = null */
@@ -83,6 +85,7 @@ export function proximo(p, item, passos) {
   if (p.estado === "proposta" || !["autorizada", "suspensa", "autorizacao_vencida"].includes(p.estado) || u?.andando || u?.resultado === "aprovado") return null;
   if (p.estado === "suspensa") return { icone: "parado", texto: "Parado: a proposta está suspensa" };
   if (p.estado === "autorizacao_vencida") return { icone: "parado", texto: "Parado: a autorização venceu" };
+  if (recemComplementada(p) && (/complemento/i.test(item.esperando ?? "") || item.auditoria_a_repetir?.length)) return { icone: "espera", texto: "Complemento assinado. Espera a próxima rodada" };
   if (/complemento/i.test(item.esperando ?? "")) return { icone: "alerta", texto: "Precisa de um complemento assinado", detalhe: item.esperando };
   if (item.auditoria_a_repetir?.length) return { icone: "alerta", texto: "A auditoria precisa ser repetida: pede complemento ou nova autorização", detalhe: item.esperando };
   if (item.esperando) return /janela/i.test(item.esperando) ? { icone: "espera", janela: true, texto: `Espera a janela de trabalho do ${/^D\d:/.test(item.esperando) ? item.esperando.slice(0, 2) : dev(item.para)}`, detalhe: item.esperando }

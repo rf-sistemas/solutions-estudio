@@ -1,12 +1,31 @@
 # Autorização da coordenação automática, dentro da conversa do Estúdio
 
-D7, 23/12/2026. Laboratório: sem PR, sem merge, sem publicação. Base: main 9c1c9fe (com a PIL-03, que não foi tocada). Contrato: D4 **7935869**.
+D7 e D8, 23/12/2026. Versão única: junta a tela do D7 e a porta do D8 (ramo `claude/d8-autorizacao-coordenacao` @56d777e). Laboratório: sem PR, sem merge, sem publicação. Base: main 9c1c9fe (com a PIL-03, que não foi tocada). Contrato: D4 **7935869**.
 
 - **Cartão da proposta**, junto da resposta da Joana: ordens, custo, validade, prazo e número do ato; tarefas por desenvolvedor, com o andamento; histórico dos atos. Os botões ficam presos embaixo enquanto o cartão está na tela.
 - **Folha de decisão**, com o texto e os limites lado a lado no tablet deitado: autorizar e complementar (assinatura), recusar e suspender (sem assinatura) e interromper a publicação (assinatura).
-- **Faixa** acima da conversa, com o que espera o Renato.
+- **Faixa** acima da conversa, com o que espera o Renato e o botão **Suspender**, à vista em qualquer ponto da conversa enquanto uma autorização vale.
 
-No `index.html` entram só duas linhas. Tudo fica desligado até o D8 entregar a porta: [CONTRATO-D8.md](CONTRATO-D8.md).
+No `index.html` entram três linhas, com a porta em `data-ligado="0"`: [CONTRATO-D8.md](CONTRATO-D8.md).
+
+## Ligar e desligar
+
+Ligar é trocar para `data-ligado="1"`, só com o servidor do D4 instalado e a ordem do Renato. Voltar é `"0"`, ou tirar as três linhas.
+Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou use `config.d4_coordenacao.ligado = false` no servidor.
+
+## Para o D4 integrar
+
+1. Juntar este ramo com `claude/d4-definitiva-d3`. Há conflito em quatro arquivos: `custodia/conferir.mjs`, `docs/acionamento/dev1-rotina.md`, `homologacao.html` e `index.html`. São os mesmos que o D4 já tem com o main. Em `index.html` vale a versão deste ramo.
+2. Incluir `vence_em` na resposta de `/ordens`.
+3. Se um dos quatro módulos de `contrato-d4/` mudar, copiar de novo e trocar o commit em N-01 e em `rodar.sh`.
+
+## Limites
+
+- A faixa só aparece na conversa do projeto e acompanha as 12 conversas mais recentes da tela.
+- Com mais de uma autorização valendo, suspende-se no cartão de cada uma.
+- Suspender não recolhe ordem que já saiu. A tela mostra quais são.
+- A leitura é a cada 20 s. Se algo mudar nesse intervalo, o servidor recusa a assinatura e a tela pede para reler.
+
 
 | Arquivo | Papel |
 |---|---|
@@ -31,13 +50,15 @@ No `index.html` entram só duas linhas. Tudo fica desligado até o D8 entregar a
 | 10. Histórico dos atos | T-04 |
 | 11. Aviso inteiro ao suspender | T-04 |
 | 12. Auditoria a repetir pede complemento | N-07 |
-| Galaxy Tab deitado (1280 × 800 e 1280 × 672), com teclado | T-12 |
+| Galaxy Tab deitado (1205 × 753, 1280 × 800 e 1280 × 672), com teclado; Suspender sempre à vista | T-12 |
+| Porta do D8 com a passkey do navegador; desligada, nada muda | D-00 a D-05 |
 | Interrupção assinada da publicação | I-01 a I-03 |
 
 ## Testes
 
 ```bash
 bash testes/coordenacao-estudio/rodar.sh       # regras e tela contra a rota, o SQL, o coordenador e a Central do D4, em banco descartável
+MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh       # 17 defeitos plantados: os testes têm de reprovar cada um
 RETRATO=1 bash testes/coordenacao-estudio/rodar.sh N-    # grava de novo o retrato das respostas do D4
 node coordenacao-estudio/previa/gerar-previa.mjs /tmp/previa-nova
 PREVIA=/tmp/previa-nova node --test testes/coordenacao-estudio/previa.test.mjs

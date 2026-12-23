@@ -1,4 +1,4 @@
-// Coordenação pela Joana dentro da conversa do Estúdio (D7, 23/12/2026). Contrato: coordenacao-d4/CONTRATO-TELA.md do D4 @7935869 e,
+// Coordenação pela Joana dentro da conversa do Estúdio (D7 e D8, 23/12/2026). Contrato: coordenacao-d4/CONTRATO-TELA.md do D4 @7935869 e,
 // para a interrupção assinada, CONTRATO-RETIRADA.md (tipo "interromper") do mesmo commit.
 // DESLIGADA enquanto window.COORDENACAO_PORTA não existir: a comunicação e a passkey são do D8 (ver CONTRATO-D8.md). Este arquivo não usa rede.
 // Só acrescenta um cartão por proposta, junto da resposta da Joana, e uma linha acima da conversa. Não altera nada que já existe.
@@ -123,10 +123,11 @@ function faixa() {
   const so = (e) => todas.filter(({ p }) => p.estado === e), assina = so("proposta"), roda = so("autorizada"), vence = so("autorizacao_vencida"), pede = roda.filter(({ p }) => pedeComplemento(p));
   const espera = roda.filter(({ p, c }) => p.itens?.some((i) => proximo(p, i, passosDe(i, [...c.eventos.values()], c.canal))?.janela));
   const x = assina.length ? [assina, assina.length > 1 ? `${assina.length} propostas da Joana esperam a sua assinatura` : "Uma proposta da Joana espera a sua assinatura", 1] : vence.length ? [vence, "Uma autorização venceu", 1] : pede.length ? [pede, "O trabalho precisa de um complemento assinado", 1] : espera.length ? [espera, "A janela de trabalho precisa ser aberta", 1]
-    : roda.some(({ p }) => emExecucao(p).length) ? [roda, "Em andamento: " + [...new Set(roda.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ")] : null;
+    : roda.length ? [roda, roda.some(({ p }) => emExecucao(p).length) ? "Em andamento: " + [...new Set(roda.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ") : "Autorizada, vale até " + quando(roda.at(-1).p.autorizada_ate)] : null;
   let f = $("coFaixa"); if (!x) return f?.remove();
-  if (!f) { f = document.createElement("button"); f.id = "coFaixa"; f.type = "button"; $("msgs").before(f); f.onclick = () => $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(f.dataset.alvo)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
-  f.className = "ed-faixa" + (x[2] ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; const h = `<b>Coordenação:</b> ${esc(x[1])}<span>Ver</span>`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
+  if (!f) { f = document.createElement("div"); f.id = "coFaixa"; $("msgs").before(f); f.onclick = (ev) => ev.target.closest("[data-co]") ? ACOES.suspender([...conversas.values()].flatMap((c) => c.propostas).find((q) => q.proposta === f.dataset.suspende)) : $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(f.dataset.alvo)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+  f.className = "ed-faixa" + (x[2] ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; f.dataset.suspende = roda.length === 1 ? roda[0].p.proposta : "";   // com mais de uma valendo, suspende-se no cartão de cada uma
+  const h = `<button type="button" class="co-ver"><b>Coordenação:</b> ${esc(x[1])}<span>Ver</span></button>${roda.length === 1 ? bt("suspender", "Suspender", "l p") : ""}`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
 }
 function limparTela() { document.querySelectorAll("#fio > .co-cartao, #coFaixa").forEach((x) => x.remove()); if ($("coFolha")?.open && !ocupada) $("coFolha").close(); }
 
@@ -179,7 +180,7 @@ const ACOES = {
   },
   recusar: (p) => abrirFolha({ titulo: "Recusar a proposta", botao: "Recusar", cls: "r", motivo: [3, 500], corpo: "<p>Nenhuma ordem sai. A Joana pode fazer outra proposta. Não pede assinatura.</p>",
     fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/recusar`, { proposta: p.proposta, motivo }) }),
-  suspender: (p) => abrirFolha({ titulo: "Suspender a proposta", botao: "Suspender agora", cls: "r", motivo: [3, 500], corpo: `<p>${proximoAto(p) ? `Fica registrado como ato nº ${proximoAto(p)}. ` : ""}Nenhuma ordem nova sai, e as assinaturas anteriores deixam de valer. O que já saiu continua até receber ordem de parar. Não pede assinatura; para voltar, você assina de novo.</p>`,
+  suspender: (p) => abrirFolha({ titulo: "Suspender a proposta", botao: "Suspender agora", cls: "r", motivo: [3, 500], corpo: `${lerTexto(p) ? `<p><b>${esc(lerTexto(p).resumo)}</b></p>` : ""}<p>${proximoAto(p) ? `Fica registrado como ato nº ${proximoAto(p)}. ` : ""}Nenhuma ordem nova sai, e as assinaturas anteriores deixam de valer. O que já saiu continua até receber ordem de parar. Não pede assinatura; para voltar, você assina de novo.</p>`,
     fazer: (motivo, enviar) => enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/suspender`, { proposta: p.proposta, motivo }), fim: (r) => ({ titulo: "Proposta suspensa", texto: r.aviso ?? "Nenhuma ordem nova sai." }) }),
 };
 async function interromper(p, tarefa, botao) {

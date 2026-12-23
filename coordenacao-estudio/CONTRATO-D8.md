@@ -1,21 +1,28 @@
 # Integração com o D8: porta da coordenação
 
-Proposta do D7 ao D8, ainda sem aceite. A tela está pronta e **desligada**: sem `window.COORDENACAO_PORTA` ela não desenha nem usa a rede.
+A porta do D8 é `estudio-integrado/coordenacao/porta-coordenacao.js` (commit 56d777e, sem alteração). Está **desligada**: com `data-ligado="0"` o objeto `window.COORDENACAO_PORTA` não existe, a tela não desenha e não usa a rede.
+
+| Atributo da linha no `index.html` | Efeito |
+|---|---|
+| `data-ligado="1"` | liga; qualquer outro valor deixa desligada |
+| `data-pessoas="renato.couto"` | quem vê os botões de decisão; o servidor confere de novo, pelo login e pela passkey |
+| `data-rp="rf-sistemas.github.io"` | domínio em que a passkey foi cadastrada |
+
 Contratos seguidos, no commit **7935869** do D4 (ramo `claude/d4-definitiva-d3`): `coordenacao-d4/CONTRATO-TELA.md` e, para a interrupção, `decisao-segura-d4/CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
 
 | Quem | Faz |
 |---|---|
-| D8 | um arquivo que cria a porta: sessão, rede e passkey |
-| D7 | tudo o que aparece na tela, as regras e a linha no `index.html` |
+| D8 | a porta: sessão, rede e passkey. Recusa, antes da rede, qualquer rota fora da tabela abaixo |
+| D7 | tudo o que aparece na tela e as regras |
 
-## O que o D8 entrega
+## Membros da porta
 
 ```js
 window.COORDENACAO_PORTA = {
   estudio(metodo, caminho, corpo),     // → { status, corpo }  rota do Estúdio, com a sessão da pessoa
   central(metodo, rota, corpo),        // → { status, corpo }  Central; opcional: sem ela não há publicação nem interrupção
   assinar(texto, passkey),             // → { credencial, autenticador, cliente, assinatura }
-  abrirDecisao(tarefa),                // opcional: abre a tela de assinatura do Maestro (ramo claude/d7-assinatura-passkey)
+  abrirDecisao(tarefa),                // não entregue: a tela de assinatura do Maestro não está no main
   podeDecidir: true,                   // opcional: false esconde tudo o que decide; Suspender continua
 };
 document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta chegar depois da tela
@@ -50,4 +57,4 @@ document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta cheg
 
 ## Aceite
 
-Com a porta do D8 no lugar da porta de teste (`testes/coordenacao-estudio/estudio.mjs`), repetir T-01 a T-12 e I-01 a I-03.
+D-00 a D-05 usam a porta do D8 e a página deste ramo, sem nada injetado; quem assina é o `navigator.credentials.get` do Chrome, com autenticador virtual e chave de teste. T-01 a T-12 e I-01 a I-03 usam uma porta de teste.

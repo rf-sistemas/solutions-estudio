@@ -19,6 +19,7 @@
 .co-cartao pre,#coFolha pre{font:14px/1.5 "Segoe UI",Inter,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--claro);border:1px solid var(--borda);border-radius:10px;padding:12px}
 .co-acoes{display:flex;gap:10px;margin:12px -16px -14px;padding:10px 16px 14px;position:sticky;bottom:-20px;background:#fff;border-top:1px solid var(--borda);border-radius:0 0 14px 14px}.co-acoes .bt{min-height:48px;font-size:15.5px;flex:1 1 0}
 .co-cartao .bt.l.p{color:var(--verm);border-color:#e3b1b1}
+#coFaixa{padding-top:4px;padding-bottom:4px}#coFaixa .co-ver{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}#coFaixa .bt{margin-left:8px;min-height:44px;flex:none;background:#fff;color:var(--verm);border-color:#e3b1b1}
 #coFaixa+#coFaixa{display:none}body.apr .co-cartao,body.apr #coFaixa{display:none}
 #coFolha{margin:auto;border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 20px 60px rgba(6,20,51,.35);color:var(--texto);overflow:hidden}
 #coFolha[open]{display:flex}#coFolha::backdrop{background:rgba(6,20,51,.55)}#coFolha form{display:flex;flex-direction:column;min-height:0;width:100%}
@@ -28,7 +29,7 @@
 .co-pe .bt[hidden]{display:none}.co-pe .bt[hidden]+.bt{grid-column:1/-1}
 .co-pe label{font-weight:600;display:grid;gap:6px;grid-column:1/-1}.co-pe textarea,.co-pe input{font:inherit;font-weight:400;font-size:16px;border:2px solid var(--borda);border-radius:10px;padding:10px;width:100%;min-height:48px;resize:vertical}
 .co-pe h3{font-size:18px;color:var(--marinho)}.co-pe>h3,.co-pe>dl,.co-pe>p,.co-campos{grid-column:1/-1}.co-pe dl{display:flex;flex-wrap:wrap;gap:8px 28px}.co-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.co-campos label{grid-column:auto;align-content:end}.co-pe.um{grid-template-columns:1fr}
-.co-cartao :focus-visible,#coFaixa:focus-visible,#coFolha :focus-visible{outline:3px solid var(--azul2);outline-offset:2px}
+.co-cartao :focus-visible,#coFaixa :focus-visible,#coFolha :focus-visible{outline:3px solid var(--azul2);outline-offset:2px}
 @media(min-width:900px){#coFolha.larga{width:min(1000px,calc(100vw - 48px))}#coFolha.larga form{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr)}#coFolha.larga .co-pe{border-top:0;border-left:1px solid var(--borda);background:var(--claro);padding:22px;grid-template-columns:1fr;align-content:start;overflow:auto;gap:14px}#coFolha.larga .co-pe dl{display:grid;gap:10px}#coFolha.larga pre{background:#fff}}
 @media(max-width:560px){.co-cartao{width:100%}.co-pe{grid-template-columns:1fr}}
 
