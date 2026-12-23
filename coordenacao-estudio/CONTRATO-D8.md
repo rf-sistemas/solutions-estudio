@@ -1,7 +1,12 @@
 # Integração com o D8: porta da coordenação
 
 Proposta do D7 ao D8, ainda sem aceite. A tela está pronta e **desligada**: sem `window.COORDENACAO_PORTA` ela não desenha nem usa a rede.
-Contratos seguidos, no commit 2ca9fc4 do D4: `coordenacao-d4/CONTRATO-TELA.md` e `CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
+Contratos seguidos, no commit **7935869** do D4 (ramo `claude/d4-definitiva-d3`): `coordenacao-d4/CONTRATO-TELA.md` e, para a interrupção, `decisao-segura-d4/CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
+
+| Quem | Faz |
+|---|---|
+| D8 | um arquivo que cria a porta: sessão, rede e passkey |
+| D7 | tudo o que aparece na tela, as regras e a linha no `index.html` |
 
 ## O que o D8 entrega
 
@@ -11,7 +16,7 @@ window.COORDENACAO_PORTA = {
   central(metodo, rota, corpo),        // → { status, corpo }  Central; opcional: sem ela não há publicação nem interrupção
   assinar(texto, passkey),             // → { credencial, autenticador, cliente, assinatura }
   abrirDecisao(tarefa),                // opcional: abre a tela de assinatura do Maestro (ramo claude/d7-assinatura-passkey)
-  podeDecidir: true,                   // opcional: false esconde Autorizar, Recusar e Interromper
+  podeDecidir: true,                   // opcional: false esconde tudo o que decide; Suspender continua
 };
 document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta chegar depois da tela
 ```
@@ -21,29 +26,28 @@ document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta cheg
 | Quando | Método | Caminho |
 |---|---|---|
 | Ler a proposta (a cada 20 s, só conversas com proposta em aberto) | GET | `/estudio/v1/pedidos/{protocolo}/ordens` |
-| Ler entrega e auditoria | GET | `/estudio/v1/pedidos/{protocolo}?desde={seq}` |
-| Autorizar, recusar, suspender | POST | `/estudio/v1/pedidos/{protocolo}/ordens/{autorizar\|recusar\|suspender}` |
+| Ler as entregas | GET | `/estudio/v1/pedidos/{protocolo}?desde={seq}` |
+| Autorizar, complementar, recusar, suspender | POST | `/estudio/v1/pedidos/{protocolo}/ordens/{autorizar\|complementar\|recusar\|suspender}` |
 | Ler a publicação | GET | `/pts/v1/maestro/situacao?tarefa={tarefa}` |
 | Preparar e registrar a interrupção | POST | `/pts/v1/maestro/retirada/{apresentar\|decisoes}` |
 
 ## Regras
 
 1. **HTTP nunca vira exceção.** 403, 409, 423 e 503 voltam em `{ status, corpo }`. Só a falta de resposta rejeita a Promise.
-2. **Não reenviar por conta própria.** Sem resposta, a tela oferece repetir e manda o mesmo corpo, com a mesma assinatura.
-3. **`assinar` não altera o texto.** Cancelamento ou tempo esgotado rejeita com `name: "NotAllowedError"`.
-4. **`passkey`** vem preenchida na interrupção (`{ rp, credencial }`) e **`null` na autorização**, porque `/ordens` não informa a credencial. Nesse caso o D8 a obtém, por exemplo de `GET /pts/v1/custodia/situacao`, como `atividade.html` já faz.
-5. **Trocar de pessoa ou projeto:** cada chamada usa a sessão atual. A tela descarta resposta de outra pessoa ou projeto.
+2. **Resposta inteira.** `ato`, `atos`, `em_aberto`, `aviso`, `canal_d3`, `reservas` e `parecer` são usados. Sem `ato`, a tela não oferece assinatura.
+3. **Não reenviar por conta própria.** Sem resposta, a tela oferece repetir e manda o mesmo corpo, com a mesma assinatura e o mesmo ato.
+4. **`assinar` não altera o texto.** O número do ato já está nele. Cancelamento ou tempo esgotado rejeita com `name: "NotAllowedError"`.
+5. **`passkey`** vem preenchida na interrupção (`{ rp, credencial }`) e **`null` na autorização e no complemento**, porque `/ordens` não a informa. Nesse caso o D8 a obtém de `GET /pts/v1/custodia/situacao` (`fixada.credencial`), como `atividade.html` já faz.
+6. **Trocar de pessoa ou projeto:** cada chamada usa a sessão atual. A tela descarta resposta de outra pessoa ou projeto.
 
 ## O que falta nos contratos
 
 | Falta | De quem depende |
 |---|---|
-| `/ordens` não informa até quando a proposta pode ser assinada (24 h, só no SQL); a tela só mostra a validade depois da assinatura | D4 |
-| `/ordens` não informa a passkey | D4 ou D8 |
-| O parecer do D3 (texto ou link) não chega à tela, só o resultado e a versão | D4 e D8 |
-| Nenhum emissor leva as tarefas de D4 a D8 a `aguardando_aprovacao`; sem isso não há decisão final | D1 e Renato |
+| `/ordens` não informa `vence_em`. A tela usa `vence_em` se vier; sem ele, soma 24 h a `criada_em`, e o T-01 compara com o banco | D4 |
 | Não há rota da tela para parar uma ordem já em andamento; suspender só impede as próximas | D4 |
+| A decisão final das tarefas de D4 a D8 depende de `d4_c8_registro.sql` aplicado | D1 e Renato |
 
-## Aceite sugerido
+## Aceite
 
-Com a porta do D8 no laboratório do D4, repetir T-01 a T-07 e I-01 a I-03 de `testes/coordenacao-estudio/`.
+Com a porta do D8 no lugar da porta de teste (`testes/coordenacao-estudio/estudio.mjs`), repetir T-01 a T-12 e I-01 a I-03.

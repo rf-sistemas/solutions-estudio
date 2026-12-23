@@ -1,4 +1,4 @@
-// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @2ca9fc4 em termos de tela. Puro: sem rede, sem DOM.
+// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @7935869 em termos de tela. Puro: sem rede, sem DOM.
 export const dev = (id) => (id === "dev1-claude" ? "D1" : /^desenvolvedor-\d$/.test(id ?? "") ? "D" + id.slice(-1) : String(id ?? "?"));
 
 export const ESTADOS = {
@@ -17,6 +17,18 @@ export const viva = (p) => VIVAS.includes(p.estado);
 
 export const origem = (p) => { const m = /^Conversa DEM-\d{8}-[0-9A-Z]{8}, mensagem (\d+), projeto /m.exec(p.texto ?? ""); return m ? Number(m[1]) : null; };
 
+// ---------- atos (assinaturas e suspensões numeradas) ----------
+const ATO = { autorizar: "Autorização assinada", complementar: "Complemento assinado", suspender: "Suspensão" };
+export const atosDe = (p) => (p.atos ?? []).map((a) => ({ n: a.ato, nome: ATO[a.tipo] ?? String(a.tipo), em: a.em, motivo: a.motivo }));
+/** número do ato que a próxima assinatura ou suspensão vai receber; null = o servidor não informou, e então a tela não oferece assinatura */
+export const proximoAto = (p) => (Number.isInteger(p.ato) && p.ato > 0 ? p.ato : null);
+export const complementada = (p) => { const t = (p.atos ?? []).map((a) => a.tipo); return p.estado !== "suspensa" && t.lastIndexOf("complementar") > t.lastIndexOf("autorizar"); };
+export const pedeComplemento = (p) => p.estado === "autorizada" && (p.itens ?? []).some((i) => i.auditoria_a_repetir?.length || /complemento/i.test(i.esperando ?? ""));
+/** até quando a proposta pode ser assinada. O contrato @7935869 não informa; o SQL dele usa 24 h depois de criada (o teste T-01 compara com o banco) */
+export const assinarAte = (p) => p.vence_em ?? new Date(Date.parse(p.criada_em) + 24 * 36e5).toISOString();
+/** "dono/nome@commit/caminho" → endereço no GitHub; qualquer outra forma = null */
+export function linkParecer(x) { const m = /^([\w.-]+\/[\w.-]+)@([0-9a-f]{40})\/([\w./-]+)$/.exec(x ?? ""); return m && !/(^|\/)\.\.?(\/|$)/.test(m[1] + "/" + m[3]) ? `https://github.com/${m[1]}/blob/${m[2]}/${m[3]}` : null; }
+
 /** Abre o texto COORDENACAO/1 em partes. Qualquer linha fora do formato, ou diferença com os campos soltos, devolve null: a tela
  *  mostra então só o texto original, que é o que vale. */
 export function lerTexto(p) {
@@ -24,7 +36,7 @@ export function lerTexto(p) {
   if (l.shift() !== "COORDENACAO/1 " + p.proposta || !/^Conversa DEM-\d{8}-[0-9A-Z]{8}, mensagem \d+, projeto [a-z0-9-]{1,40}$/.test(l.shift() ?? "")) return null;
   if (/^Conteúdo visual aprovado sha256:[0-9a-f]{64}$/.test(l[0] ?? "")) l.shift();
   if (!(m = /^Resumo: (.+)$/.exec(l.shift() ?? ""))) return null; r.resumo = m[1];
-  if (!(m = /^Limites: até (\d{1,2}) ordens \(execução, auditoria e correção\), custo máximo R\$ (\d+\.\d{2}), válida por (\d{1,2}) h depois da assinatura$/.exec(l.shift() ?? ""))) return null;
+  if (!(m = /^Limites: até (\d{1,2}) ordens \(execução, auditoria e correção\), custo máximo dos acionamentos R\$ (\d+\.\d{2}) \(não inclui o consumo de IA de cada agente\), válida por (\d{1,2}) h depois da assinatura$/.exec(l.shift() ?? ""))) return null;
   r.ordens = Number(m[1]); r.custo = Number(m[2]); r.horas = Number(m[3]);
   while (l.length) {
     if (!(m = /^Item (\d): (\S+), (executar|revisar), prioridade ([1-5])$/.exec(l.shift()))) return null;
@@ -33,7 +45,8 @@ export function lerTexto(p) {
     const t = []; while (l[0]?.startsWith("  | ")) t.push(l.shift().slice(4)); if (!t.length) return null;
     i.instrucao = t.join("\n"); r.itens.push(i);
   }
-  const igual = r.ordens === p.teto_ordens && r.custo === Number(p.custo_max_brl) && r.horas === p.validade_h && r.itens.length === p.itens?.length
+  const mais = complementada(p);   // complemento assinado soma aos limites do texto; nunca diminui
+  const igual = (mais ? p.teto_ordens >= r.ordens && Number(p.custo_max_brl) >= r.custo : r.ordens === p.teto_ordens && r.custo === Number(p.custo_max_brl)) && r.horas === p.validade_h && r.itens.length === p.itens?.length
     && r.itens.every((i, k) => i.n === p.itens[k].n && i.para === p.itens[k].para && i.titulo === p.itens[k].titulo);
   return igual ? r : null;
 }
@@ -42,18 +55,25 @@ const ANDANDO = ["acionada", "recebida", "em_execucao"];
 const FALA = { pendente: "Ordem emitida, ainda não enviada", acionada: "Ordem enviada", recebida: "Ordem recebida", em_execucao: "Em execução", impedida: "Parou e precisa de decisão", cancelada: "Ordem cancelada", recusada: "Ordem recusada" };
 const nomeDe = (f) => { const m = /^(auditoria|correcao)-(\d+)$/.exec(f ?? ""); return m ? (m[1] === "auditoria" ? "Auditoria" : "Correção") + (m[1] === "auditoria" && m[2] === "1" ? "" : " " + m[2]) : f === "revisao" ? "Revisão" : f === "execucao" ? "Execução" : "Ordem"; };
 
-/** Passos de um item, na ordem em que aconteceram. eventos = eventos da conversa (GET /pedidos/{prot}): é deles que saem a versão
- *  entregue e o resultado da auditoria. Ordem concluída sem o evento correspondente NÃO vira entrega nem aprovação. */
-export function passosDe(item, eventos = []) {
+/** Passos de um item, na ordem em que aconteceram. A versão entregue sai dos eventos da conversa (GET /pedidos/{prot}); o resultado da
+ *  auditoria sai só de ordem.parecer, já conferido no servidor. Sem isso, ordem concluída NÃO vira entrega nem aprovação.
+ *  canal = canal_d3 da rota: "segregado" quer dizer que a auditoria espera a rotina do D3. */
+export function passosDe(item, eventos = [], canal = null) {
   const ps = (item.ordens ?? []).map((o) => {
     const ev = eventos.filter((e) => e.ordem === o.codigo), aud = o.tipo === "auditar", p = { nome: nomeDe(o.finalidade), quem: dev(o.para), codigo: o.codigo, em: o.atualizada_em, auditoria: aud };
+    if (aud && canal?.canal === "segregado" && ["pendente", "acionada"].includes(o.estado)) return { ...p, icone: "espera", texto: "Com o D3, espera a rotina dele", andando: true };
     if (o.estado !== "concluida") {
       const imp = o.estado === "impedida" && ev.filter((e) => e.tipo === "impedimento").pop();
       return { ...p, icone: ANDANDO.includes(o.estado) ? "agora" : o.estado === "pendente" ? "espera" : "alerta", texto: FALA[o.estado] ?? String(o.estado), detalhe: imp?.texto, andando: ANDANDO.includes(o.estado) };
     }
-    const r = ev.filter((e) => (aud ? ["aprovado", "correcao_solicitada"] : ["entrega"]).includes(e.tipo)).pop();
-    if (!r) return { ...p, icone: "alerta", texto: aud ? "Concluída, sem parecer reconhecido" : o.tipo === "revisar" ? "Concluída" : "Concluída, sem entrega reconhecida", ...(o.tipo === "revisar" ? { icone: "feito" } : {}) };
-    return { ...p, commit: r.commit, em: r.em ?? p.em, resultado: r.tipo, icone: r.tipo === "correcao_solicitada" ? "alerta" : "feito", texto: { entrega: "Entregue", aprovado: "Aprovou", correcao_solicitada: "Pediu correção" }[r.tipo] };
+    if (aud) {
+      const v = o.parecer, r = v?.valido === true ? { APROVADO: "aprovado", CORRIGIR: "correcao_solicitada" }[v.veredito] : null;
+      if (!r) return { ...p, icone: "alerta", texto: "Concluída, sem parecer válido", detalhe: v?.motivo };
+      return { ...p, commit: v.commit, resultado: r, icone: r === "aprovado" ? "feito" : "alerta", texto: r === "aprovado" ? "Aprovou" : "Pediu correção", parecer: linkParecer(v.parecer) };
+    }
+    const r = ev.filter((e) => e.tipo === "entrega").pop();
+    if (!r) return o.tipo === "revisar" ? { ...p, icone: "feito", texto: "Concluída" } : { ...p, icone: "alerta", texto: "Concluída, sem entrega reconhecida" };
+    return { ...p, commit: r.commit, em: r.em ?? p.em, resultado: "entrega", icone: "feito", texto: "Entregue" };
   });
   return ps;
 }
@@ -63,6 +83,8 @@ export function proximo(p, item, passos) {
   if (p.estado === "proposta" || !["autorizada", "suspensa", "autorizacao_vencida"].includes(p.estado) || u?.andando || u?.resultado === "aprovado") return null;
   if (p.estado === "suspensa") return { icone: "parado", texto: "Parado: a proposta está suspensa" };
   if (p.estado === "autorizacao_vencida") return { icone: "parado", texto: "Parado: a autorização venceu" };
+  if (/complemento/i.test(item.esperando ?? "")) return { icone: "alerta", texto: "Precisa de um complemento assinado", detalhe: item.esperando };
+  if (item.auditoria_a_repetir?.length) return { icone: "alerta", texto: "A auditoria precisa ser repetida: pede complemento ou nova autorização", detalhe: item.esperando };
   if (item.esperando) return /janela/i.test(item.esperando) ? { icone: "espera", janela: true, texto: `Espera a janela de trabalho do ${/^D\d:/.test(item.esperando) ? item.esperando.slice(0, 2) : dev(item.para)}`, detalhe: item.esperando }
     : { icone: "espera", texto: "Em espera", detalhe: item.esperando };
   if (!u) return { icone: "espera", texto: "Espera a próxima rodada do Maestro" };

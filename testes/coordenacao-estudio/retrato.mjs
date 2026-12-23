@@ -1,0 +1,7 @@
+// D7 · grava retrato-d4.json com o que a rota do D4 devolve em cada situação (laboratório, dados fictícios). Uso: RETRATO=1 bash testes/coordenacao-estudio/rodar.sh N-
+import { writeFileSync } from "node:fs";
+const { novo, item } = await import(process.env.D4_WT + "/coordenacao-d4/testes/lab.mjs");
+const l = await novo(), c = await l.pedir("Joana, o botão Consultar está apagado. Deixe azul."), R = {}, tira = async (k) => { R[k] = { ordens: await l.http("GET", `/${c.prot}/ordens`), conversa: await l.http("GET", `/${c.prot}?desde=0`) }; }, anda = async () => { await l.passar(15); await l.rodar(); };
+await l.responde(c.prot, "Analisei. A proposta está logo abaixo."); const p = await l.propor(c, [item(6), item(4, "Guardar a cor nova no cadastro")]); await tira("proposta");
+await l.autorizar(c.prot); await tira("autorizada"); await l.rodar(); await tira("ligada_sem_janela"); await l.janela(p.proposta); await l.rodar(); await tira("executando"); for (const r of [...l.rot.recebidos]) await l.entrega(r); await anda(); await tira("auditoria"); await l.parecer("CORRIGIR", { codigo: (await l.ordens(p.proposta)).find((o) => o.demanda.endsWith("-1-AUD1")).codigo }); await l.rodar(); await tira("corrigir");
+R.susp = await l.http("POST", `/${c.prot}/ordens/suspender`, { proposta: p.proposta, motivo: "Quero rever antes" }); await tira("suspensa"); writeFileSync(new URL("retrato-d4.json", import.meta.url), JSON.stringify(R, null, 1) + "\n"); await l.rot.fechar(); process.exit(0);

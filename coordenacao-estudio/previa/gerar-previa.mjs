@@ -8,6 +8,6 @@ for (const d of ["marca", "coordenacao-estudio", "joana-estudio-d4/nucleo", "joa
 mkdirSync(join(s, "coordenacao-estudio/previa"), { recursive: true }); cpSync(join(RAIZ, "coordenacao-estudio/previa/simulacao.js"), join(s, "coordenacao-estudio/previa/simulacao.js"));
 // a página privada não serve .mjs
 const andar = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? andar(join(d, e.name)) : [join(d, e.name)]));
-for (const f of andar(join(s, "coordenacao-estudio")).filter((f) => f.endsWith(".mjs"))) writeFileSync(f.replace(/\.mjs$/, ".js"), readFileSync(f, "utf8").replace(/(from "\.\/[\w./-]+)\.mjs"/g, '$1.js"'));
+for (const f of andar(join(s, "coordenacao-estudio")).filter((f) => f.endsWith(".mjs"))) writeFileSync(f.replace(/\.mjs$/, ".js"), readFileSync(f, "utf8").replace(/(from "\.\.?\/[\w./-]+)\.mjs"/g, '$1.js"'));
 h = h.replace("coordenacao-estudio/coordenacao.mjs", "coordenacao-estudio/coordenacao.js").replace("<style>", '<script src="coordenacao-estudio/previa/simulacao.js"></script>\n<style>');
 writeFileSync(join(s, "index.html"), h); console.log(s + ": " + andar(s).length + " arquivos");
