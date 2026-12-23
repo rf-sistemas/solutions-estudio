@@ -1,0 +1,2 @@
+regra única: d4_c8_fatos ausente e trava presente → 0/1 (esperado 0/1)
+volta conjunta: funções, permissões e gatilhos idênticos ✔

@@ -1,0 +1,8 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ K-01 C-9: autorização COORDENA/1 válida é conferida com a chave do Renato, e a ordem que depende dela passa
+✔ K-02 C-9: autorização apagada no banco → a ordem coordenada fica sem autorização e é acusada
+✔ K-03 C-9: assinatura trocada no banco por outra chave (ou corpo de outra proposta) → acusada
+✔ K-04 C-8: os estados citam o FATO da Central (ordem, commit e parecer) e só andam com ele
+✔ K-05 C-8: o executor não pula para 'executada' sem ENTREGA, nem o revisor para 'em_teste' com parecer CORRIGIR
+coordenação D1: 5/5
