@@ -116,3 +116,43 @@ Nos desenhos novos o acerto das setas **não melhorou** (dois a menos, que virar
 Limites conhecidos: seta da mesma cor do botão ou da borda dele; miniaturas muito coloridas (galeria) ainda podem virar marca; texto “Permitir” sem fundo em cima de uma tabela pode gerar pergunta de linha; em FOTO de um tablet sobra cerca de 1 elemento da tela por foto já marcada (23 em 24 fotos); na versão comprimida só a contagem de marcas foi medida.
 
 Repetir: `node medicao/medir.mjs tablet --n 16 --semente 6 --so limpa --opcoes`, `… tablet --perto --n 24 --semente 21 …` e `… tablet2 --perto --n 24 --semente 401 …`.
+
+## Parecer do D5 sobre o a33c9da (23/12): o que mudou
+
+- **Nenhuma marca some calada.** Tudo o que a separação tira da leitura vai para a lista “Fora da leitura”, com um aviso fixo na tela e uma linha “Atenção” no texto enviado. Retângulos iguais da pessoa voltaram a ser lidos. Imagem que já chega marcada: antes de anexar, pergunta uma vez se é para ler as marcas.
+- **Demanda só com leitura registrada e atual.** `aprovacao-core.js` guarda uma assinatura do que está marcado e respondido; marca nova, ajuste ou resposta vencem a leitura na hora. A tela de demandas não cria nem envia sem ela, e oferece “Ler as marcações agora” ali mesmo. Só arquivos do D6 foram mexidos; nada do D1. O `integracao/sol-v15-demandas.patch` **não** foi gerado de novo.
+- **Divisória não é alvo nem opção**, e **ponta entre dois lugares pergunta com os dois** (`entreDois`): fio entre ações, vão entre botões, botões colados, escolhas empilhadas.
+- **Várias ações numa moldura** (`acaoDaBarra`), **janela de escolhas e cartão com ações** (`semTabelasFalsas`): deixam de ser lidos como um botão só ou como tabela.
+- **Letra no lugar de número** (O/0, I/1): confirma em vez de afirmar. Print sem linhas não pergunta mais se está reto.
+
+Ferramentas do próprio D5, nas telas dele:
+
+| | a33c9da | agora |
+|---|---|---|
+| Validador, 90 marcas | 55 certas, 20 perguntas, 1 parcial, 14 erradas | 67 certas, 22 perguntas, 1 parcial, **0 erradas** |
+| Marcas que sumiam sem aviso | 15 | 0 |
+| Marcas falsas em 16 telas limpas | 6 | 0 |
+| Ponta entre dois elementos (392 posições) | não perguntava sempre pelos dois | 392 perguntam com os dois |
+
+Setas em telas de tablet, 72 marcas por conjunto:
+
+| Conjunto | | certo | perguntou | não achou | errado |
+|---|---|---|---|---|---|
+| Desenhos nunca usados, 1ª leva (`tablet3`) | a33c9da | 36,1% | 25,0% | 4,2% | 34,7% |
+| | **1ª medição** | 30,6% | | | **34,7%** |
+| | após corrigir | 55,6% | 40,3% | 4,2% | 0 |
+| Desenhos nunca usados, 2ª leva (`tablet4`) | a33c9da | 61,1% | 13,9% | 0 | 25,0% |
+| | **1ª medição** | 51,4% | 26,4% | 0 | **22,2%** |
+| | após corrigir | 73,6% | 26,4% | 0 | 0 |
+| Telas já conhecidas (`tablet --perto`) | a33c9da | 76,4% | 20,8% | 2,8% | 0 |
+| | agora | 72,2% | 25,0% | 2,8% | 0 |
+| Telas já conhecidas (`tablet2`) | a33c9da | 83,3% | 13,9% | 2,8% | 0 |
+| | agora | 75,0% | 22,2% | 2,8% | 0 |
+
+**Como ler estes números.** O que vale para uma tela nova é a linha “1ª medição”: em desenho nunca visto, cerca de 1 seta em cada 4 ou 5 ainda pode apontar o lugar errado. O zero depois de corrigir só diz que aqueles desenhos foram resolvidos. Nas telas conhecidas há mais perguntas que antes, porque o vão entre dois botões agora pergunta de propósito.
+
+O comparador foi corrigido depois da 1ª medição da 2ª leva: ele contava como erro a resposta “linha de Luva, valor Remover” para o botão Remover da Luva. Os arquivos `medicao-tablet4-inedita*.txt` guardam a saída original (37,5% no a33c9da e 30,6% no novo); a tabela acima usa a contagem corrigida nas duas versões, com 9 e 6 marcas reclassificadas.
+
+Limites: seta que encosta num traço da tela da mesma cor (rota de um mapa) se junta a ele, e a leitura mostra o traço, não a seta; fio entre ações só é visto quando há contraste; moldura muito larga (mais de 40 letras de altura) com ações sem fio não é dividida; a troca O/0 não é percebida em fonte de largura fixa. Nenhum print real do aparelho foi recebido.
+
+Repetir: `node medicao/medir.mjs tablet3 --perto --n 24 --semente 733 --so limpa --opcoes` e `… tablet4 --perto --n 24 --semente 912 …`.

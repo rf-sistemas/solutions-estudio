@@ -113,6 +113,7 @@ textarea{min-height:80px;resize:vertical}
 <script src="../anexos/integridade-anexos.js"></script>
 <script src="../comparacao/comparacao-core.js"></script>
 <script src="../comparacao/telas-ficticias.js"></script>
+<script src="../precisao/leitura-core.js"></script>
 <script src="demandas-core.js"></script>
 <script src="simulacao/ia-joana-simuladas.js"></script>
 <script src="simulacao/servidor-d4-simulado.js"></script>
@@ -248,16 +249,62 @@ function lista() {
 function passos(n) { return `<ol class="passos" aria-label="Passo ${n} de 8">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<li class="${i < n ? "feito" : i === n ? "agora" : ""}" title="Passo ${i}">${i}</li>`).join("")}</ol>`; }
 const TITULOS = ["", "Marcar a tela", "Gravar ou escrever a orientação", "Transcrever (IA própria, com consentimento)", "A Joana organiza a solicitação", "Revisar e aprovar", "O Maestro encaminha", "A correção volta à marcação", "Comparar antes e depois"];
 function bloco(t, html) { return `<div class="cx"><h3>${t}</h3>${html}</div>`; }
+// ---------- leitura das marcações (SOL20-BOTAO-01): sem leitura registrada e atualizada, ou com dúvida aberta, nada vira demanda nem segue para a Joana ----------
+const LD = window.LeituraD6, estRev = () => T.rev.estado || T.rev;
+const marcasDe = (d) => d.observacoes.map((o) => o.marcacao).filter((m) => T.rev.marcas(d.versao).some((f) => f.id === m));
+const abertasAqui = () => (T.leit && T.leit.vid === T.versao.id ? T.leit.l.conflitos.filter((c) => !c.resposta) : []);
+function exigirLeitura(ids, vid = T.versao.id) {
+  const p = AC.leituraPendente(estRev(), vid, ids); if (!p) return;
+  if (!$("btLerAqui") && !$("duvOps")) painel();   // a tela passa a mostrar onde ler ou responder
+  if (p.motivo === "duvida") throw new Error("Responda antes à dúvida na marcação: " + p.pergunta);
+  throw new Error("Nada foi criado nem enviado: as marcações desta tela ainda não têm leitura atualizada. " + (p.modo === "textos" || vid !== T.versao.id ? "Abra “Marcar alterações” e espere a leitura terminar." : "Toque em “Ler as marcações agora”."));
+}
+/** lê aqui mesmo, só pelas posições (sem rede, sem IA) e registra; é a mesma leitura da tela de marcação */
+function lerAqui() {
+  if (!LD) throw new Error("A leitura não está disponível aqui. Abra “Marcar alterações”.");
+  const s = estRev(), vid = T.versao.id, ep = (s.leitura_print || {})[vid] || { ligada: false, descartadas: [] }, da = (l) => (l || []).filter((x) => x.versao === vid);
+  const t = (T.antes.leitura = T.antes.leitura || LD.daImagem({ width: T.antes.w, height: T.antes.h, data: T.antes.dados }));
+  const l = LD.ler({ imagem: { largura: t.largura, altura: t.altura, hash: T.antes.hash }, estrutura: t.estrutura, formas: (s.marcacoes || {})[vid] || [], anotacoes: da(s.anotacoes), respostas: da(s.esclarecimentos), ignoradas: ep.descartadas, doPrint: LD.marcasDoPrint(t, ep) });
+  T.leit = { vid, l }; AC.leituraFeita(s, vid, { modo: "posicoes", em_aberto: abertasAqui(), avisos: LD.avisosDoPrint(t, ep) });
+}
+function blocoLeitura(ids) {
+  const p = AC.leituraPendente(estRev(), T.versao.id, ids), l = (estRev().leituras || {})[T.versao.id], c = abertasAqui()[0];
+  if (!p) return bloco("Leitura das marcações", `<p>✓ Lida e atualizada, sem dúvida aberta.</p>${(l.avisos || []).map((a) => `<p>Atenção: ${esc(a)}</p>`).join("")}`);
+  if (p.motivo === "sem_leitura") return bloco("Leitura das marcações", p.modo === "textos" ? `<p>As marcações mudaram ou ainda estão sendo lidas. Abra “Marcar alterações” e espere a leitura terminar.</p>` : `<p>As marcações desta tela ainda não têm leitura atualizada. Sem ela, a demanda não é criada.</p><div class="acoes"><button class="tb bt" id="btLerAqui">Ler as marcações agora</button></div>`);
+  if (!c) return bloco("Leitura das marcações", `<p>Há uma dúvida aberta: ${esc(p.pergunta)}</p><p>Responda em “Marcar alterações”.</p>`);
+  const ops = [...c.opcoes, ...(c.nenhuma ? [LD.NENHUMA] : [])];
+  return bloco("Uma dúvida antes de seguir", `<p><b>${esc(c.pergunta)}</b></p><canvas id="duvCv" width="640" height="300" style="width:100%;border:1px solid var(--borda);border-radius:10px" role="img" aria-label="Trecho da tela com as opções"></canvas><div class="acoes" id="duvOps">${ops.map((o, i) => `<button class="tb bt" data-op="${i}" style="text-align:left;white-space:normal;flex:1 1 100%">${"ABCDEFGH"[i]} · ${esc(o.rotulo)}</button>`).join("")}</div>`);
+}
+function ligarLeitura() {
+  if ($("btLerAqui")) $("btLerAqui").onclick = () => tenta(async () => { lerAqui(); T.lidas = T.lidas || {}; T.lidas[estRev().id] = T.lidas[estRev().id] || []; await painel(); });
+  const c = $("duvCv") && abertasAqui()[0]; if (!c) return; const ops = [...c.opcoes, ...(c.nenhuma ? [LD.NENHUMA] : [])];
+  const formas = T.rev.marcas(T.versao.id), dela = T.leit.l.itens.filter((i) => c.numeros.includes(i.n)).map((i) => i.caixa), cs = [...ops.map((o) => o.caixa).filter(Boolean), ...(c.ponto ? [{ x0: c.ponto[0] - 80, y0: c.ponto[1] - 40, x1: c.ponto[0] + 80, y1: c.ponto[1] + 40 }] : dela)];
+  const cv = $("duvCv"), g = cv.getContext("2d"), a = [Math.min(...cs.map((q) => q.x0)) - 16, Math.min(...cs.map((q) => q.y0)) - 16, Math.max(...cs.map((q) => q.x1)) + 16, Math.max(...cs.map((q) => q.y1)) + 16], z = Math.min(640 / (a[2] - a[0]), 300 / (a[3] - a[1]));
+  g.setTransform(z, 0, 0, z, 320 - (z * (a[0] + a[2])) / 2, 150 - (z * (a[1] + a[3])) / 2); g.drawImage(T.antes.el, 0, 0); formas.forEach((f) => AC.desenharForma(g, f));
+  ops.forEach((o, i) => { const q = o.caixa; if (!q) return; const b = 20 / z, cor = ["#0d4bd1", "#b3261e", "#1b7f3b", "#8a4b00"][i % 4]; g.strokeStyle = g.fillStyle = cor; g.lineWidth = 2 / z; g.strokeRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); g.fillRect(q.x0, q.y0, b, b); g.fillStyle = "#fff"; g.font = `800 ${14 / z}px Segoe UI, Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ABCDEFGH"[i], q.x0 + b / 2, q.y0 + b / 2); });
+  $("duvOps").querySelectorAll("[data-op]").forEach((b) => (b.onclick = () => tenta(async () => {
+    const o = ops[+b.dataset.op], r = { chave: c.chave, tipo: c.tipo, pergunta: c.pergunta, resposta: o.id, rotulo: o.rotulo };
+    T.rev.esclarecer(T.eu, T.versao.id, r); ((T.lidas = T.lidas || {})[estRev().id] = T.lidas[estRev().id] || []).push({ vid: T.versao.id, r }); lerAqui(); await painel();
+  })));
+}
+/** a revisão foi recarregada do Estúdio: o que a pessoa leu e respondeu aqui continua valendo, desde que a leitura de lá não seja mais nova */
+function relerAqui() {
+  const l = (T.lidas || {})[estRev().id]; T.leit = null; if (!l || !AC.leituraPendente(estRev(), T.versao.id, ["*"]) || ((estRev().leituras || {})[T.versao.id] || {}).modo === "textos") return;
+  for (const { vid, r } of l) if (vid === T.versao.id && !(estRev().esclarecimentos || []).some((e) => e.versao === vid && e.chave === r.chave)) T.rev.esclarecer(T.eu, vid, r);
+  lerAqui();
+}
 async function painel() {
   const d = dem(), P = $("ped");
   if (T.nova || !d) {
     const usadas = new Set(T.fluxo.demandas().filter((x) => x.estado !== "descartada").flatMap((x) => x.observacoes.map((o) => o.marcacao)));
     const livres = obsDaVersao().filter((o) => !usadas.has(o.marcacao));
+    const desm = new Set([...P.querySelectorAll(".obs-sel input:not(:checked)")].map((i) => i.value));   // redesenhar não refaz a escolha da pessoa
+    const leit = livres.length ? blocoLeitura(livres.map((o) => o.marcacao)) : "";
     P.innerHTML = passos(1) + `<p class="passo-tit">1 · ${TITULOS[1]}</p><p class="passo-sub">Escolha as observações numeradas que vão virar uma demanda. A demanda fica presa a esta versão da tela (${esc(T.versao.rotulo || "Proposta 1")}).</p>` +
-      bloco("Observações livres", livres.length ? `<div class="obs-sel">${livres.map((o) => `<label><input type="checkbox" value="${esc(o.marcacao)}" checked> Nº ${o.n} · ${esc(o.tipo)}</label>`).join("")}</div>` : `<p class="vazio">Todas as observações já estão em demandas. Arraste na tela para marcar outra região.</p>`) +
+      bloco("Observações livres", livres.length ? `<div class="obs-sel">${livres.map((o) => `<label><input type="checkbox" value="${esc(o.marcacao)}" ${desm.has(o.marcacao) ? "" : "checked"}> Nº ${o.n} · ${esc(o.tipo)}</label>`).join("")}</div>` : `<p class="vazio">Todas as observações já estão em demandas. Arraste na tela para marcar outra região.</p>`) + leit +
       `<div class="acoes"><button class="tb bt pri" id="btCriar" ${livres.length ? "" : "disabled"}>Criar demanda com as escolhidas</button></div>` + rodape();
-    if ($("btCriar")) $("btCriar").onclick = () => tenta(() => { const esc2 = [...P.querySelectorAll(".obs-sel input:checked")].map((i) => i.value); const lt = ((T.rev.estado || T.rev).leituras || {})[T.versao.id], dv = lt ? lt.em_aberto.filter((c) => c.marcacoes.some((m) => esc2.includes(m))) : []; if (dv.length) throw new Error("Responda antes à dúvida na marcação (aba Marcar alterações): " + dv[0].pergunta);   /* SOL20-BOTAO-01 */ const d2 = T.fluxo.criarDemanda(T.eu, { versao: T.versao.id, hash_versao: T.antes.hash, observacoes: obsDaVersao().filter((o) => esc2.includes(o.marcacao)) }); T.sel = d2.id; T.nova = false; atualizar(); aviso(d2.id + " criada. Agora diga o que precisa mudar."); });
-    ligarRodape(); return;
+    if ($("btCriar")) $("btCriar").onclick = () => tenta(() => { const esc2 = [...P.querySelectorAll(".obs-sel input:checked")].map((i) => i.value); if (!esc2.length) throw new Error("Escolha ao menos uma observação."); exigirLeitura(esc2); /* SOL20-BOTAO-01 */ const d2 = T.fluxo.criarDemanda(T.eu, { versao: T.versao.id, hash_versao: T.antes.hash, observacoes: obsDaVersao().filter((o) => esc2.includes(o.marcacao)) }); T.sel = d2.id; T.nova = false; atualizar(); aviso(d2.id + " criada. Agora diga o que precisa mudar."); });
+    ligarLeitura(); ligarRodape(); return;
   }
   const n = DC.PASSO[d.estado] || 1, o = d.organizada;
   let h = passos(n) + `<p class="passo-tit">${esc(d.id)} · ${esc(DC.ROTULO_ESTADO[d.estado])}</p><p class="passo-sub">Observações nº ${d.observacoes.map((x) => x.n).join(", ")} · ${esc(T.versao.rotulo || "Proposta 1")}${d.protocolo ? " · pedido " + esc(d.protocolo) : ""}</p>`;
@@ -268,6 +315,7 @@ async function painel() {
       ${audiosConversa().length ? `<p class="vazio">Áudios desta tela na conversa da marcação:</p><div class="acoes">${audiosConversa().map((m, i) => `<button class="tb bt" data-conv="${i}">🎙 Usar áudio da conversa · ${esc(String(m.audio.duracao))} s</button>`).join("")}</div>` : ""}`);
     if (d.orientacao.audio) h += bloco("3 · " + TITULOS[3], d.transcricao ? `<p>“${esc(d.transcricao.texto)}”</p><p class="hash">${d.transcricao.local ? "no aparelho" : "servidor de teste"} · de ${esc(d.transcricao.de_audio.slice(0, 23))}…</p>`
       : `<p>Nada vai à IA sem o seu consentimento. Na simulação a transcrição acontece neste aparelho.</p><div class="acoes"><button class="tb bt pri" id="btTranscrever">Transcrever</button></div>`);
+    if (!T.prot[d.id] && d.versao === T.versao.id && AC.leituraPendente(estRev(), d.versao, marcasDe(d))) h += blocoLeitura(marcasDe(d));
     h += bloco("4 · " + TITULOS[4], T.prot[d.id] ? `<p>Pedido ${esc(T.prot[d.id])} enviado. Aguardando a Joana organizar a solicitação.</p><div class="acoes"><button class="tb bt" id="btAtualizar">Atualizar</button></div>`
       : `<p>Envia a marcação, o áudio e a transcrição pelo canal do D4${T.cx.simular ? " (simulado)" : ""}. A Joana devolve título, critérios de aceite, prioridade e destino.</p><div class="acoes"><button class="tb bt pri" id="btJoana">Enviar para a Joana</button></div>`);
   }
@@ -309,6 +357,7 @@ function rodape(d) {
 function ligarRodape() {}
 const contar = () => { const t = $("orTxt"); if (!t) return; const n = t.value.trim().length, acima = n > DC.LIM.orientacao; $("orConta").textContent = acima ? `${n} / ${DC.LIM.orientacao}: tire ${n - DC.LIM.orientacao} caracteres (nada é cortado)` : `${n} / ${DC.LIM.orientacao}`; $("orConta").classList.toggle("erro", acima); $("btOrientar").disabled = acima; };
 function ligar(d) {
+  ligarLeitura();
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = () => tenta(fn); };
   if ($("orTxt")) { $("orTxt").oninput = contar; contar(); }
   on("btOrientar", () => { T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined }); aviso("Orientação guardada."); atualizar(); });
@@ -395,6 +444,7 @@ async function transcrever(d) {
 }
 async function joana(d) {
   if ($("orTxt") && $("orTxt").value.trim() !== (d.orientacao.texto || "")) T.fluxo.orientar(T.eu, d.id, { texto: $("orTxt").value, audio: d.orientacao.audio || undefined });
+  exigirLeitura(marcasDe(d), d.versao);
   if (!d.orientacao.texto && !d.transcricao) throw new Error("A Joana precisa de uma orientação escrita ou transcrita.");
   const marcada = await imagemMarcada(d), ped = DC.paraPedidoCanal(d, { imagemMarcada: marcada, hashOriginal: d.hash_versao, hashMarcada: "sha256:" + IA.sha256Js(IA.deBase64(marcada.split(",")[1])) });
   const env = await T.canal.enviar({ projeto: pd4(), pessoa: T.eu, demanda: d.id, revisao: rv(d), texto: ped.texto, chave: "dem-" + T.fluxo.estado.id + "-" + d.id, d6: { pedido: ped, transcricao: d.transcricao && d.transcricao.texto } });
@@ -520,7 +570,7 @@ async function tudo() {
   if (!T.fluxo.pode(T.eu, "aprovar")) { aviso("A demonstração precisa de quem decide: o seu login não está em data-revisores.", true); return; }
   T.rodando = true; $("btTudo").disabled = true; T.autoConsentir = { modo: "sessao", escopo: "aparelho" }; T.vista = "marcada"; marcarVista();
   try {
-    T.nova = true; T.sel = null; await painel(); if (!$("btCriar") || $("btCriar").disabled) throw new Error("Não há observações livres nesta tela: marque a tela em “Marcar alterações” primeiro.");
+    T.nova = true; T.sel = null; if (AC.leituraPendente(estRev(), T.versao.id, obsDaVersao().map((o) => o.marcacao))) lerAqui(); await painel(); if (!$("btCriar") || $("btCriar").disabled) throw new Error("Não há observações livres nesta tela: marque a tela em “Marcar alterações” primeiro.");
     $("btCriar").click(); await new Promise((ok) => setTimeout(ok, 50));
     const d = dem(); if (!d) return;
     await pausa(`Passo 1 · demanda criada com as marcações nº ${d.observacoes.map((o) => o.n).join(", ")}.`);
@@ -672,7 +722,7 @@ else {
       if (mesma && T.fluxo) {   // mesmo usuário e conexão: só atualiza as telas marcadas (sem perder as demandas abertas)
         T.ctxRevisoes = (m.revisoes || []).filter((r) => r && r.estado && (r.estado.versoes || []).some((v) => typeof v.imagem === "string"));
         $("revSel").innerHTML = T.ctxRevisoes.map((r) => `<option value="${esc(r.id)}">${esc(r.titulo || r.id)}</option>`).join(""); $("revSel").value = T.rev.estado.id;
-        const at = T.ctxRevisoes.find((r) => r.id === T.rev.estado.id); if (at) { const nova = AC.abrirRevisao(at.estado); T.rev = nova; }
+        const at = T.ctxRevisoes.find((r) => r.id === T.rev.estado.id); if (at) { const nova = AC.abrirRevisao(at.estado); T.rev = nova; relerAqui(); }
         if (T.cx.tipo === "real") await sincronizarTodas(); else await atualizar(); return;
       }
       await montarEstudio(m); ajustar(); await atualizar(); T.pronto = true; host("montado", { revisao: T.rev && T.rev.estado.id });

@@ -68,6 +68,24 @@
     if (ops.length < 2) return ops; const n = (t) => semAcento(t).replace(/[^\p{L}\p{N}]/gu, ""), dist = (a, b) => { let v = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const w = [i]; for (let j = 1; j <= b.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = w; } return v[b.length]; }, perto = (a, b) => { const x = n(a), y = n(b); return dist(x, y) <= Math.max(1, Math.ceil(0.5 * Math.min(x.length, y.length))) ; };
     const [a, ...r] = ops, boas = r.filter((t) => perto(a, t)); if (boas.length) return [a, ...boas]; return n(a).length >= 4 && !BORDA.test(a) && ops.every((t) => n(t).length <= n(a).length) ? [a] : [];
   }
+  /**
+   * "O10" lido como "010" e "I14" como "114": o leitor erra igual em todos os tamanhos, então quem decide é o DESENHO do sinal.
+   * O "O" é quase tão largo quanto alto, o zero é estreito; o "I" é igual dos dois lados, o "1" tem a bandeira só na esquerda.
+   * Devolve o texto com a letra no lugar do número, ou null quando o desenho confirma os números (ou não dá para separar os sinais).
+   */
+  function letraNoNumero(img, caixa, texto) {
+    const ps = String(texto).split(/\s+/), alvo = ps.map((p) => /^\d{2,6}$/.test(p) && /[01]/.test(p)); if (!alvo.some(Boolean)) return null;
+    const x0 = Math.max(0, Math.round(caixa.x0)), y0 = Math.max(0, Math.round(caixa.y0)), w = Math.min(img.width, Math.round(caixa.x1)) - x0, h = Math.min(img.height, Math.round(caixa.y1)) - y0; if (w < 8 || h < 8) return null;
+    const L = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = ((y + y0) * img.width + x + x0) * 4; L[y * w + x] = 0.3 * img.data[k] + 0.59 * img.data[k + 1] + 0.11 * img.data[k + 2]; }
+    const fundo = Float32Array.from(L).sort()[(w * h) >> 1]; let forte = 0; for (const v of L) forte = Math.max(forte, Math.abs(v - fundo)); if (forte < 50) return null; const t = (x, y) => Math.min(1, Math.abs(L[y * w + x] - fundo) / forte);
+    const gs = []; for (let x = 0; x < w; x++) { let tem = false; for (let y = 0; y < h && !tem; y++) tem = t(x, y) > 0.35; const u = gs.at(-1); if (tem) { if (u && u.b === x - 1) u.b = x; else gs.push({ a: x, b: x }); } }
+    const vaos = gs.slice(1).map((g, i) => ({ i: i + 1, v: g.a - gs[i].b })).sort((a, b) => b.v - a.v).slice(0, ps.length - 1).map((k) => k.i).sort((a, b) => a - b), grupos = [0, ...vaos].map((i, k, v) => gs.slice(i, v[k + 1] ?? gs.length)); if (grupos.length !== ps.length) return null;
+    const novo = ps.map((p, k) => { const g = grupos[k]; if (!alvo[k] || g.length !== p.length) return p; return [...p].map((c, i) => { if (c !== "0" && c !== "1") return c; const { a, b } = g[i]; let y1 = -1, y2 = -1; for (let y = 0; y < h; y++) for (let x = a; x <= b; x++) if (t(x, y) > 0.35) { if (y1 < 0) y1 = y; y2 = y; } const lar = b - a + 1, alt = y2 - y1 + 1; if (alt < 8) return c;
+      if (c === "0") return lar / alt > 0.79 ? "O" : c;
+      const centro = (de, ate) => { let m = 0, n = 0; for (let y = Math.round(y1 + de * alt); y < y1 + ate * alt; y++) for (let x = Math.max(0, a - 1); x <= Math.min(w - 1, b + 1); x++) { const v = t(x, y); if (v > 0.08) { m += v * x; n += v; } } return n ? m / n : 0; };   // o alto do "1" pende para a esquerda da haste; o do "I" não
+      return Math.abs(centro(0, 0.32) - centro(0.45, 0.8)) < 0.015 * alt ? "I" : c; }).join(""); }).join(" ");
+    return novo === ps.join(" ") ? null : novo;
+  }
   function criar(motor) {
     const feito = new Map();
     async function ler(img, caixa, chave = "", so = "") {   // so: sinais aceitos, quando se sabe que ali só cabe número
@@ -83,10 +101,11 @@
         if (img.exigente && d.certeza === "alta" && (/^([01]\d|2[0-3])[0-5]\d$/.test(d.texto) || /^\d\d-\d\d$/.test(d.texto) || /^[OQDIl]$/.test(d.texto) || (!firme && d.confianca < 90 && /\d/.test(d.texto)))) d.certeza = "media";   // número em foto ou imagem pequena; horário que pode ter perdido os dois-pontos
         if (img.miuda && d.certeza === "alta" && /\d/.test(d.texto) && !(d.iguais >= 5 && d.meio >= 88)) d.certeza = "media";   // letra com menos de 6,5 pontos na imagem original
         if (d.certeza === "alta" && codigoAmbiguo(d.texto)) d.certeza = "media";
+        if (d.certeza === "alta") { const outra = letraNoNumero(img, caixa, d.texto); if (outra) { d.certeza = "media"; d.opcoes = [outra, d.texto]; } }
         return { ...d, altura: r0 && Math.round(r0.altura_letra), tinta: r0 && r0.tinta }; })(); feito.set(k, p); return p;
     }
     return { ler, limpar: () => feito.clear() };
   }
-  const api = { LEITURAS, recorte, decidir, formato, limpo, junto, negativo, codigoAmbiguo, parecidas, criar };
+  const api = { LEITURAS, recorte, decidir, formato, limpo, junto, negativo, codigoAmbiguo, letraNoNumero, parecidas, criar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.TextosD6 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

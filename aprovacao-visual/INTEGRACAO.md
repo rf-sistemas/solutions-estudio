@@ -297,3 +297,7 @@ projeto do D4 = `E.projeto.id`; `apikey` + Bearer como o encaixe do D8; a corre�
 A Joana responde em texto: vira solicitação quando traz `Título:`, `Critérios de aceite:` com itens numerados e, se quiser,
 `Descrição:` e `Prioridade: … · destino sugerido: D…`; qualquer outra resposta é conversa. A linha ENTREGA do D4 não traz a tela:
 vale a tela trazida no passo 7 (📷 Tela entregue) ou a versão mais nova que entrou na mesma revisão da marcação.
+
+## 17. Demandas exigem leitura registrada (23/12)
+
+A tela de demandas passou a carregar `precisao/leitura-core.js` e só cria ou envia quando `estado.leituras[versão]` está `lida` e a assinatura bate com as marcações atuais (`leituraPendente` em `prototipo/aprovacao-core.js`). Revisões antigas, sem esse registro, abrem normalmente e oferecem “Ler as marcações agora”. Nenhum arquivo do D1, D7 ou D8 mudou. `integracao/sol-v15-demandas.patch` é anterior a esta regra: gerar de novo com `gerar-patch-demandas.sh` quando a integração for autorizada.

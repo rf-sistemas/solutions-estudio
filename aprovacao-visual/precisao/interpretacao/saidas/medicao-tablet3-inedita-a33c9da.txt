@@ -1,0 +1,82 @@
+Telas: tablet3 · 24 telas · semente 733
+
+Marcas com alvo claro
+  todas                72 marcas · certo 36.1% · perguntou 25.0% (com a certa entre as opções: 16/18) · parcial 0.0% · não achou 4.2% · ERROU 25 (34.7%)
+  limpa                72 marcas · certo 36.1% · perguntou 25.0% (com a certa entre as opções: 16/18) · parcial 0.0% · não achou 4.2% · ERROU 25 (34.7%)
+  na tela              24 marcas · certo 41.7% · perguntou 20.8% (com a certa entre as opções: 5/5) · parcial 0.0% · não achou 0.0% · ERROU 9 (37.5%)
+  digital no print     24 marcas · certo 33.3% · perguntou 20.8% (com a certa entre as opções: 5/5) · parcial 0.0% · não achou 8.3% · ERROU 9 (37.5%)
+  à mão                24 marcas · certo 33.3% · perguntou 33.3% (com a certa entre as opções: 6/8) · parcial 0.0% · não achou 4.2% · ERROU 7 (29.2%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                72 marcas · certo 36.1% · perguntou 25.0% (com a certa entre as opções: 16/18) · parcial 0.0% · não achou 4.2% · ERROU 25 (34.7%)
+
+Opções oferecidas nas perguntas de lugar: 22 · falsas ou repetidas: 16 · textos oferecidos: 1 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 1.6 px, 90% até 6 px, pior 6.7 px (44 setas)
+Marcas a mais (coisa da tela tomada por marca): 12 · destas, pedaços da própria marca da pessoa: 2
+Tempo mediano: preparar 2035 ms, ler 418 ms
+
+Falhas (30):
+  ERROU · musica73300 limpa na tela seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · musica73300 limpa digital no print seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · musica73300 limpa à mão seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · musica73304 limpa na tela seta→botao · lugar errado · reta · linha 11 da tabela (contando de cima), coluna 2 · valor “Adicionar Remover”
+  ERROU · musica73304 limpa digital no print seta→botao · lugar errado · reta · linha 11 da tabela (contando de cima), coluna 2 · valor “Adicionar Remover”
+  ERROU · musica73304 limpa à mão seta→botao · lugar errado · reta · linha 11 da tabela (contando de cima), coluna 2 · valor “Adicionar Remover”
+  ERROU · musica73308 limpa na tela seta→botao · lugar errado · reta · linha 6 da tabela (contando de cima), coluna 3 · célula vazia
+  ERROU · musica73308 limpa digital no print seta→botao · lugar errado · reta · linha 6 da tabela (contando de cima), coluna 3 · célula vazia
+  perguntou · musica73308 limpa à mão seta→botao · entre_linhas · reta · 
+  ERROU · musica73312 limpa na tela seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · musica73312 limpa digital no print seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · musica73312 limpa à mão seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · texto ilegível na imagem
+  ERROU · trajeto73301 limpa na tela seta→botao · lugar errado · perspectiva · botão “Ônibus” na área (883, 68) a (1088, 139)
+  ERROU · trajeto73301 limpa digital no print seta→botao · lugar errado · perspectiva · botão “Ônibus” na área (883, 68) a (1088, 139)
+  ERROU · trajeto73301 limpa à mão seta→botao · lugar errado · perspectiva · botão na área (883, 68) a (1088, 139)
+  não achou · trajeto73309 limpa digital no print seta→botao ·  · inclinada · 
+  não achou · trajeto73321 limpa digital no print seta→botao ·  · inclinada · 
+  não achou · trajeto73321 limpa à mão seta→botao ·  · inclinada · 
+  ERROU · escolha73302 limpa na tela seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · célula vazia
+  ERROU · escolha73302 limpa digital no print seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · célula vazia
+  ERROU · escolha73302 limpa à mão seta→botao · lugar errado · reta · linha 2 da tabela (contando de cima), coluna 3 · célula vazia
+  ERROU · escolha73306 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3
+  ERROU · escolha73306 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3
+  ERROU · escolha73306 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3
+  ERROU · escolha73310 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 1
+  ERROU · escolha73310 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 1
+  ERROU · escolha73314 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 1
+  ERROU · escolha73314 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 1
+  ERROU · escolha73314 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 1
+  perguntou · casa73303 limpa à mão seta→botao · sem_ponta · reta · 
+  FALSA · musica73308 limpa à mão · entre_linhas:linha 5 da tabela (contando de cima), coluna 3
+  FALSA · musica73308 limpa à mão · entre_linhas:linha 6 da tabela (contando de cima), coluna 3
+  FALSA · musica73316 limpa na tela · entre_linhas:linha 5 da tabela (contando de cima), coluna 3: “Tocar”, “Ad
+  FALSA · musica73316 limpa na tela · entre_linhas:linha 6 da tabela (contando de cima), coluna 3
+  FALSA · musica73316 limpa digital no print · entre_linhas:linha 5 da tabela (contando de cima), coluna 3: “Tocar”, “Ad
+  FALSA · musica73316 limpa digital no print · entre_linhas:linha 6 da tabela (contando de cima), coluna 3
+  FALSA · musica73316 limpa à mão · entre_linhas:linha 5 da tabela (contando de cima), coluna 3: “Tocar”, “Ad
+  FALSA · musica73316 limpa à mão · entre_linhas:linha 6 da tabela (contando de cima), coluna 3
+  FALSA · escolha73310 limpa à mão · entre_linhas:linha 3 da tabela (contando de cima), coluna 1
+  FALSA · escolha73310 limpa à mão · entre_linhas:linha 4 da tabela (contando de cima), coluna 1: “h” (?)
+  FALSA · escolha73318 limpa na tela · entre_linhas:linha 3 da tabela (contando de cima), coluna 2: “Somente em 
+  FALSA · escolha73318 limpa na tela · entre_linhas:linha 4 da tabela (contando de cima), coluna 2: “h” (?), “Nã
+  FALSA · escolha73318 limpa digital no print · entre_linhas:linha 3 da tabela (contando de cima), coluna 2: “Somente em 
+  FALSA · escolha73318 limpa digital no print · entre_linhas:linha 4 da tabela (contando de cima), coluna 2: “h” (?), “Nã
+  FALSA · escolha73318 limpa à mão · entre_linhas:linha 3 da tabela (contando de cima), coluna 2: “Somente em 
+  FALSA · escolha73318 limpa à mão · entre_linhas:linha 4 da tabela (contando de cima), coluna 2: “h” (?), “Nã
+  SOBRA · trajeto73301 limpa digital no print · 0 no lugar de uma marca · sublinhado #1f69ae 237,223,1592,528
+  SOBRA · trajeto73301 limpa à mão · 0 no lugar de uma marca · sublinhado #1f69ae 237,223,1592,528
+  SOBRA · trajeto73305 limpa digital no print · 0 no lugar de uma marca · linha #c52c62 254,221,1568,525
+  SOBRA · trajeto73305 limpa à mão · 0 no lugar de uma marca · linha #c52c62 254,221,1568,525
+  SOBRA · trajeto73309 limpa digital no print · 0 no lugar de uma marca · sublinhado #f1920d 253,221,1568,529
+  SOBRA · trajeto73309 limpa à mão · 0 no lugar de uma marca · sublinhado #f1930f 253,221,1568,529
+  SOBRA · trajeto73313 limpa digital no print · 0 no lugar de uma marca · linha #c52c62 254,222,1568,520
+  SOBRA · trajeto73313 limpa à mão · 0 no lugar de uma marca · linha #c52c62 254,222,1568,520
+  SOBRA · trajeto73317 limpa digital no print · 1 no lugar de uma marca · linha #2d8c40 255,222,1568,521
+  SOBRA · trajeto73317 limpa à mão · 1 no lugar de uma marca · linha #2d8c40 255,222,1568,521
+  SOBRA · trajeto73321 limpa digital no print · 0 no lugar de uma marca · linha #206aae 255,221,1568,521
+  SOBRA · trajeto73321 limpa à mão · 0 no lugar de uma marca · linha #206aae 255,221,1568,521
+72 s

@@ -283,7 +283,7 @@
     return forte ? m : m + 5;                                       // 1–5 traço forte; 6–10 cor clara (destacador transparente)
   }
   function lerPrint(img, { foto = false } = {}) {
-    const W = img.width, H = img.height, d = img.data, s = escala(W), K = new Uint8Array(W * H), ign = new Uint8Array(W * H), marcas = [], soltos = [], solidos = [];
+    const W = img.width, H = img.height, d = img.data, s = escala(W), K = new Uint8Array(W * H), ign = new Uint8Array(W * H), marcas = [], soltos = [], solidos = [], finas = [];
     for (let i = 0, j = 0; i < K.length; i++, j += 4) K[i] = classeCor(d[j], d[j + 1], d[j + 2], foto);
     const usadas = new Set(K); usadas.delete(0);
     // botão ou selo colorido da tela: miolo cheio e liso. Sai antes, para a seta que encosta nele (mesmo de cor parecida) ficar inteira
@@ -318,7 +318,7 @@
         if (cheio > 0.6 && w > 9) { if (bh <= 80 * s && bw <= W * 0.5) solidos.push(caixa); continue; }   // botão ou faixa colorida da própria tela
         const passo = Math.max(1, Math.floor(A / 6000)), pts = []; for (let k = 0; k < A; k += passo) pts.push([c.px[k] % W + 0.5, ((c.px[k] / W) | 0) + 0.5]); pts.passo = passo;
         const f = classificar(pts, w); if (f.tipo === "livre" && bh <= 40 * s && bw <= 90 * s) { soltos.push({ caixa, classe: cl - 1, cor, px: c.px }); continue; }
-        if (w < 2.6 * s && ["sublinhado", "linha", "retangulo"].includes(f.tipo)) continue;   // reta fina: contorno de campo ou divisória da própria tela
+        if (w < 2.6 * s && ["sublinhado", "linha", "retangulo"].includes(f.tipo)) { finas.push({ ...f, caixa, cor, espessura: arr1(w), classe: (cl - 1) % 5 }); continue; }   // reta fina: contorno de campo ou divisória da própria tela
         guardar({ ...f, caixa });
       }
     }
@@ -337,7 +337,8 @@
       for (let y = Math.max(0, g.caixa.y0 - 2); y < Math.min(H, g.caixa.y1 + 2); y++) for (let x = Math.max(0, g.caixa.x0 - 2); x < Math.min(W, g.caixa.x1 + 2); x++) ign[y * W + x] = 1;
     }
     marcas.sort((p, q) => p.caixa.y0 - q.caixa.y0 || p.caixa.x0 - q.caixa.x0);
-    return { marcas: marcas.map((m) => ({ id: `P${Math.round(m.caixa.x0)}-${Math.round(m.caixa.y0)}-${Math.round(m.caixa.x1)}-${Math.round(m.caixa.y1)}`, ...m })), ignorar: ign, solidos };
+    const comId = (m) => ({ id: `P${Math.round(m.caixa.x0)}-${Math.round(m.caixa.y0)}-${Math.round(m.caixa.x1)}-${Math.round(m.caixa.y1)}`, ...m });
+    return { marcas: marcas.map(comId), ignorar: ign, solidos, finas: finas.map(comId) };
   }
 
   // ---------------------------------------------------------------- cada marcação vira um item com geometria exata
@@ -583,12 +584,27 @@
     }
     for (const e of l.esclarecidos) L.push(`Esclarecido: ${e.pergunta} Resposta: ${e.resposta}`);
     for (const c of l.conflitos) if (!c.resposta) L.push(`EM ABERTO, não executar: ${c.pergunta}`);
+    for (const a of l.avisos || []) L.push(`Atenção: ${a}`);
     const cab = `[Leitura das marcações · tela de ${l.imagem.largura}×${l.imagem.altura} px, medidas a partir do canto superior esquerdo]`; let t = cab, k = 0;
     for (; k < L.length && t.length + L[k].length + 60 <= max; k++) t += "\n" + L[k];
     if (k < L.length) t += `\n(+${L.length - k} item(ns) não couberam aqui)`;
     return t;
   }
 
-  const api = { NENHUMA, FORMATO, LIM, ROT, estrutura, lerPrint, classificar, ler, paraTexto, seOpoem, linhasCitadas, descreverAlvo };
+  // ---------- leitura só por posições, igual na tela de marcação e na de demandas ----------
+  /** o que há na imagem: marcas já desenhadas, traços que parecem marca (possiveis) e a estrutura (tabelas, blocos) */
+  function daImagem(px) { const p = lerPrint(px); return { largura: px.width, altura: px.height, print: p.marcas, possiveis: p.finas.map((m) => ({ ...m, da_tela: true })), estrutura: estrutura(px, p) }; }
+  const marcasDoPrint = (t, ep) => (ep.ligada ? [...t.print, ...(t.possiveis || []).filter((m) => (ep.aceitas || []).includes(m.id))].filter((m) => !ep.descartadas.includes(m.id)) : []);
+  /** fora da leitura: o que parece da própria imagem e a pessoa ainda não aceitou, mais o que ela tirou */
+  const foraDoPrint = (t, ep) => (ep.ligada ? [...(t.possiveis || []).filter((m) => !(ep.aceitas || []).includes(m.id) || ep.descartadas.includes(m.id)), ...(t.marcas || t.print).filter((m) => ep.descartadas.includes(m.id))] : []);
+  /** nenhuma marca some calada: o que não foi lido é dito na tela e no texto que segue */
+  function avisosDoPrint(t, ep) {
+    const n = (k, um, varios) => (k === 1 ? "1 " + um : k + " " + varios), o = [];
+    if (!ep.ligada && t.print.length) o.push(`a imagem já veio com ${n(t.print.length, "marca desenhada que não foi lida", "marcas desenhadas que não foram lidas")}.`);
+    const k = foraDoPrint(t, ep).filter((m) => !ep.descartadas.includes(m.id)).length; if (k) o.push(`${n(k, "traço colorido ficou", "traços coloridos ficaram")} fora da leitura por parecer da própria imagem.`);
+    return o;
+  }
+
+  const api = { NENHUMA, FORMATO, LIM, ROT, estrutura, lerPrint, daImagem, marcasDoPrint, foraDoPrint, avisosDoPrint, classificar, ler, paraTexto, seOpoem, linhasCitadas, descreverAlvo };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LeituraD6 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

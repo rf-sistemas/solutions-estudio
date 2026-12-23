@@ -15,11 +15,11 @@
   function trabalhador() {
     const telas = new Map(); let motor = null; const I = self.InterpretarD6;
     const guias = (T) => { const o = [], p = (x0, y0, x1, y1) => o.push([I.ponto(T, x0, y0), I.ponto(T, x1, y1)]); for (const t of T.estrutura.tabelas) { for (const l of t.linhas) p(t.caixa.x0, l.y0, t.caixa.x1, l.y0); p(t.caixa.x0, t.caixa.y1, t.caixa.x1, t.caixa.y1); p(t.caixa.x0, t.caixa.y0, t.caixa.x0, t.caixa.y1); p(t.caixa.x1, t.caixa.y0, t.caixa.x1, t.caixa.y1); } if (!o.length) for (const b of T.estrutura.blocos.slice(0, 40)) p(b.x0, b.y1, b.x1, b.y1); return o; };
-    const naImagem = (T, ms) => ms.map((m) => { const c = I.cantos(T, m.caixa), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { id: m.id, tipo: m.tipo, cor: m.cor, caixa: { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) } }; });
+    const naImagem = (T, ms) => ms.map((m) => { const c = I.cantos(T, m.caixa), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { id: m.id, tipo: m.tipo, cor: m.cor, ...(m.da_tela ? { da_tela: true } : {}), caixa: { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) } }; });
     self.onmessage = async (e) => {
       const { id, tipo, d } = e.data; try { let r = true;
         if (tipo === "abrir") motor = await self.MotorTexto.montar(self.TesseractCore, d);
-        else if (tipo === "preparar") { const T = I.preparar({ data: d.data, width: d.width, height: d.height }, d.cantos ? { cantos: d.cantos } : {}); telas.delete(d.chave); telas.set(d.chave, { T, leitor: null }); while (telas.size > 4) telas.delete(telas.keys().next().value); r = { largura: d.width, altura: d.height, print: T.print, possiveis: naImagem(T, T.possiveis), marcas: naImagem(T, T.print), geometria: T.geometria, guias: guias(T), legivel: T.legivel, tabelas: T.estrutura.tabelas.length }; }
+        else if (tipo === "preparar") { const T = I.preparar({ data: d.data, width: d.width, height: d.height }, d.cantos ? { cantos: d.cantos } : {}); telas.delete(d.chave); telas.set(d.chave, { T, leitor: null }); while (telas.size > 4) telas.delete(telas.keys().next().value); r = { largura: d.width, altura: d.height, print: T.print, claras: T.claras, possiveis: naImagem(T, T.possiveis), marcas: naImagem(T, T.print), geometria: T.geometria, guias: guias(T), legivel: T.legivel, tabelas: T.estrutura.tabelas.length }; }
         else { const t = telas.get(d.chave); if (!t) throw new Error("tela não preparada"); if (motor && !t.leitor) t.leitor = self.TextosD6.criar(motor); r = await I.interpretar(t.T, d.dados, t.leitor); }
         self.postMessage({ id, r }); } catch (x) { self.postMessage({ id, erro: String((x && x.message) || x) }); } };
   }

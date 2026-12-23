@@ -45,6 +45,28 @@
     return h.toString(16).padStart(8, "0");
   }
   const copia = (o) => JSON.parse(JSON.stringify(o));
+  // ---- leitura das marcações (SOL20-BOTAO-01): estado.leituras[versão] = { estado: "lida" | "lendo" | "pendente", marcas, modo, em_aberto }.
+  // Vale só enquanto "marcas" for a assinatura do que está desenhado e respondido AGORA: marca nova, ajuste ou resposta vencem a leitura na hora.
+  const MUDA_LEITURA = ["marcou", "ajustou", "apagou", "desfez", "refez", "esclareceu", "anotou_marcacao", "descartou_anotacoes"];
+  function assinaturaLeitura(s, vid) {
+    const da = (l) => (l || []).filter((x) => x.versao === vid);
+    return fnv(JSON.stringify([((s.marcacoes || {})[vid] || []).map((f) => [f.id, f.tipo, f.pontos, f.texto || "", f.espessura || 0]), da(s.anotacoes).map((a) => [a.marcacao, a.texto || ""]),
+      da(s.esclarecimentos).map((e) => [e.chave, e.resposta]), (s.leitura_print || {})[vid] || null, (s.leitura_cantos || {})[vid] || null]));
+  }
+  function leituraVencida(s, vid, estado = "pendente", modo) {
+    s.leituras = s.leituras || {}; const antes = s.leituras[vid] || {}, ids = ((s.marcacoes || {})[vid] || []).map((f) => f.id);
+    s.leituras[vid] = { estado, marcas: null, modo: modo || antes.modo || null, em_aberto: ids.length ? [{ pergunta: "As marcações desta tela mudaram e ainda não foram lidas de novo.", marcacoes: ids }] : [] };
+  }
+  function leituraFeita(s, vid, { modo, em_aberto, avisos = [] }) {
+    s.leituras = s.leituras || {}; s.leituras[vid] = { estado: "lida", marcas: assinaturaLeitura(s, vid), modo, em_aberto: em_aberto.map((c) => ({ pergunta: c.pergunta, marcacoes: c.marcacoes })), ...(avisos.length ? { avisos } : {}) };
+  }
+  /** O que impede de seguir com estas marcações (ids): sem leitura registrada e atual, ou com dúvida aberta. null = pode seguir. */
+  function leituraPendente(s, vid, ids) {
+    if (!ids.length) return null; const l = (s.leituras || {})[vid];
+    if (!l || l.estado !== "lida" || l.marcas !== assinaturaLeitura(s, vid)) return { motivo: "sem_leitura", modo: (l && l.modo) || null, pergunta: "As marcações desta tela ainda não têm leitura registrada e atualizada." };
+    const d = l.em_aberto.find((c) => !c.marcacoes.length || c.marcacoes.some((m) => ids.includes(m)));
+    return d ? { motivo: "duvida", modo: l.modo || null, pergunta: d.pergunta } : null;
+  }
   const congelar = (o) => { if (o && typeof o === "object") { Object.values(o).forEach(congelar); Object.freeze(o); } return o; };
   const ehCor = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
   const ehNum = (n) => typeof n === "number" && Number.isFinite(n);
@@ -161,6 +183,7 @@
       ev.anterior = ant;
       ev.hash = fnv(ant + JSON.stringify([ev.n, ev.em, por, tipo, dados]));
       s.registro.push(ev);
+      if (MUDA_LEITURA.includes(tipo) && dados && dados.versao) leituraVencida(s, dados.versao);
       return ev;
     }
     function conferirCadeia() {
@@ -442,6 +465,6 @@
   }
 
   const api = { VERSAO_FORMATO, PUBLICACAO_LIGADA, TIPOS, ESTADOS, ROTULO_ESTADO, PAPEIS, PODE, ESPESSURA_MIN, ESPESSURA_MAX,
-    ANOTACAO_MAX_TEXTO, Recusa, fnv, distSeg, caixa, tocaForma, desenharForma, criarRevisao, abrirRevisao };
+    ANOTACAO_MAX_TEXTO, Recusa, fnv, assinaturaLeitura, leituraVencida, leituraFeita, leituraPendente, distSeg, caixa, tocaForma, desenharForma, criarRevisao, abrirRevisao };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.AprovacaoCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

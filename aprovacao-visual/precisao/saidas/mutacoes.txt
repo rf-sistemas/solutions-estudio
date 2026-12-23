@@ -60,4 +60,19 @@ PEGA    possível marca entra sem a pessoa aceitar
 PEGA    “Não é marca” não tira a marca desenhada
 PEGA    opção sem relação volta a ser oferecida
 PEGA    “Nenhuma das opções” deixa a dúvida aberta
-62/62 mutações pegas
+PEGA    moldura com várias ações volta a ser um botão só
+PEGA    ponta no fio escolhe uma ação sozinha
+PEGA    campo com dois textos é partido
+PEGA    janela de escolhas volta a ser tabela
+PEGA    vão entre dois botões não pergunta
+PEGA    botão encostado perde para a dúvida
+PEGA    retângulos iguais da pessoa voltam a ser da tela
+PEGA    print sem linhas volta a perguntar se está reto
+PEGA    letra O lida como zero é afirmada
+PEGA    zero de verdade vira dúvida
+PEGA    traço fino some sem aviso
+PEGA    aviso do que ficou fora não sai
+PEGA    marca mexida não vence a leitura
+PEGA    leitura antiga vale para marca nova
+PEGA    dúvida aberta deixa a demanda seguir
+77/77 mutações pegas

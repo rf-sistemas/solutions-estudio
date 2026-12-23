@@ -129,6 +129,8 @@ Em 22/12 o Renato usou a demonstração (eb72241 com a faixa de guia) no Galaxy 
 
 Em 23/12 o Renato testou o 69a2785 no Galaxy Tab S9 físico: **necessita ajustes** (calendário e ícones lidos como marca, seta no “Permitir”, opções sem relação, falta de “Não é marca” na janela). Corrigido na versão seguinte, que ainda não foi aberta no aparelho. Os prints desse teste não chegaram; a correção usou telas fictícias parecidas.
 
+Ainda em 23/12 o D5 validou o a33c9da por conta própria e pediu correções (marca que sumia, demanda sem leitura, divisória como alvo, ponta entre dois lugares). Corrigido na versão seguinte. Em desenho de tela nunca visto a seta ainda erra cerca de 1 em cada 4 ou 5: **prints reais do tablet** são o que mais ajuda a baixar esse número.
+
 Abrir a demonstração da interpretação no aparelho. Usar só telas fictícias.
 
 | # | Aparelho | Passo | Esperado | Resultado |

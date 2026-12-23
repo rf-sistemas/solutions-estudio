@@ -8,6 +8,7 @@ S="$(cd "$(dirname "$0")/.." && pwd)"; D="${1:?pasta de destino}"
 [ -z "$(ls -A "$D" 2>/dev/null)" ] || { echo "a pasta de destino precisa estar vazia"; exit 2; }
 mkdir -p "$D"/{prototipo,anexos,comparacao,integracao,demandas/simulacao,demandas/c2,demandas/d4,teste/amostras}
 cp "$S/prototipo/"{index.html,aprovacao-core.js,dados-ficticios.js,armazem-d6.js} "$D/prototipo/"
+mkdir -p "$D/precisao"; cp "$S/precisao/leitura-core.js" "$D/precisao/"
 cp "$S/anexos/integridade-anexos.js" "$D/anexos/"; cp "$S/integracao/d6-no-estudio.js" "$D/integracao/"
 cp "$S/comparacao/comparacao-core.js" "$S/comparacao/telas-ficticias.js" "$D/comparacao/"
 cp "$S/demandas/"{demandas-core.js,conexoes.js,demandas-no-estudio.js} "$D/demandas/"; cp "$S/demandas/simulacao/"*.js "$D/demandas/simulacao/"

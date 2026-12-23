@@ -76,6 +76,8 @@ async function demandas(p) {
   return p.frames().find((x) => x.url().includes("demandas/index.html"));
 }
 
+// a demanda só nasce com a leitura das marcações registrada (SOL20-BOTAO-01): lê na própria tela e responde às dúvidas, se houver
+const lerMarcas = async (p) => { if (await p.locator("#btLerAqui").count()) { await p.click("#btLerAqui"); await p.waitForTimeout(150); } while (await p.locator("#duvOps [data-op]").count()) { await p.click('#duvOps [data-op="0"]'); await p.waitForTimeout(150); } };
 test("S01 a ponte abre “Demandas visuais” com a pessoa logada (revisor por data-revisores), as telas marcadas da aba do D6 e a conexão simulada", async () => {
   const { p, c, erros } = await abrir();
   const { rev } = await telaMarcada(p);
@@ -120,7 +122,7 @@ test("S03 quem não está em data-revisores cria e orienta, mas não aprova (sem
   const { p, c, erros } = await abrir({ email: "dev.teste@exemplo.com" });
   await telaMarcada(p);
   const q = await demandas(p);
-  await q.click("#btNova"); await q.click("#btCriar"); await q.fill("#orTxt", "Ajustar as regiões marcadas ao padrão."); await q.click("#btJoana"); await q.waitForTimeout(400);
+  await q.click("#btNova"); await lerMarcas(q); await q.click("#btCriar"); await q.fill("#orTxt", "Ajustar as regiões marcadas ao padrão."); await q.click("#btJoana"); await q.waitForTimeout(400);
   const r = await q.evaluate(async () => { const T = SolDemandas, d = T.fluxo.demandas()[0], h = T.fluxo.hashConteudo(d.id);
     let nucleo; try { T.fluxo.aprovar(T.eu, d.id, { hash_conteudo: h }); nucleo = "aprovou"; } catch (e) { nucleo = e.codigo; }
     const srv = await T.cx.c2.registrar({ idem: T.C2.idemDe(T.eu, "aprovacao", d.id, h), tipo: "aprovacao", projeto: "TST", revisao: d.revisao, demanda: d.id, hash_conteudo: h, versao: { marcada: d.hash_versao } });
@@ -135,7 +137,7 @@ test("S04 entradas: Alt+J abre e fecha, Esc fecha (também com o foco dentro), r
   await p.keyboard.press("Alt+J");
   await p.waitForFunction(() => { const q = DemandasNoEstudio.quadro; return DemandasNoEstudio.aberto && q.contentWindow.SolDemandas && q.contentWindow.SolDemandas.pronto; }, null, { timeout: 15000 });
   const q = p.frames().find((x) => x.url().includes("demandas/index.html"));
-  await q.click("#btNova"); await q.click("#btCriar");
+  await q.click("#btNova"); await lerMarcas(q); await q.click("#btCriar");
   await q.press("body", "Escape"); await p.waitForTimeout(200);
   assert.equal(await p.evaluate(() => DemandasNoEstudio.aberto), false, "Esc dentro não fechou");
   await p.keyboard.press("Alt+J"); await p.waitForTimeout(400);

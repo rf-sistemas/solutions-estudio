@@ -62,6 +62,13 @@
     // feixe geral por V: m = (y − Vy)/(x − Vx) = (Vy − y)/(Vx − x) = (Vy/Vx − y/Vx)/(1 − x/Vx): a = Vy/Vx, v = u = −1/Vx
     const k = Math.abs(v) >= Math.abs(u) ? v : (u + v) / 2, w = -k; return [1 + 0 * cx, a, w]; // (Vx,Vy,1)·w, relativo ao centro
   }
+  /** print de tela: bordas que ficam EXATAMENTE na mesma fila de pontos por um bom trecho, sem ruído. Foto não tem isso, nem imagem girada (a 0,3° a borda já muda de fila) */
+  function degraus(L, W, H, tol = 1) {
+    const min = 0.08 * W; let filas = 0, ultima = -9;
+    for (let y = 1; y < H - 1; y++) { let n = 0, maior = 0, antes = 0; for (let x = 1, i = y * W + 1; x < W; x++, i++) { const d = L[i + W] - L[i]; if (Math.abs(d) >= 7 && Math.abs(L[i] - L[i - 1]) <= tol && Math.abs(L[i + W] - L[i + W - 1]) <= tol && (!n || Math.abs(d - antes) <= tol)) { n++; if (n > maior) maior = n; } else n = 0; antes = d; }
+      if (maior >= min && y - ultima > 3) { filas += maior >= 0.35 * W ? 2 : 1; ultima = y; if (filas >= 2) return true; } }
+    return false;
+  }
   /** decide a geometria. { tipo, angulo, H, largura, altura, confiavel, motivo } — H: endireitada → original */
   function analisar(img, { cantos, semVerticais } = {}) {
     const W0 = img.width, H0 = img.height;
@@ -71,11 +78,12 @@
     // sem réguas: as faixas de texto borradas na horizontal também dão a inclinação
     if (hs.reduce((s, t) => s + t.n, 0) < W * 1.5) { const B = faixas(L, W, H); hs = hs.concat(trechos(B, W, H, { minimo: min, corte: 3 })); }
     const ch = campo(hs, cx, cy), cv = campo(vs, cy, cx), graus = (m) => Math.atan(m) * 180 / Math.PI;
+    if (!ch && degraus(luz(img), W0, H0)) return { tipo: "reta", angulo: 0, H: [1, 0, 0, 0, 1, 0, 0, 0, 1], largura: W0, altura: H0, confiavel: true, motivo: "print sem inclinação", linhas_h: 0, linhas_v: 0, peso_h: 0, peso_v: 0 };
     if (!ch) return { tipo: "indefinida", angulo: 0, H: [1, 0, 0, 0, 1, 0, 0, 0, 1], largura: W0, altura: H0, confiavel: false, motivo: "sem linhas suficientes para saber se está reta" };
     const am = ch.s[0], ch0 = hs.reduce((k, t) => k + (Math.abs(t.m) < 0.0006 ? t.n : 0), 0) / hs.reduce((k, t) => k + t.n, 0);   // num print, as linhas são exatamente horizontais
     const reto = Math.abs(graus(am)) < 0.12 && Math.abs(ch.s[1]) < 0.006 && (ch0 > 0.7 || !cv || Math.abs(graus(cv.s[0])) < 0.35);
     const info = { linhas_h: ch.n, linhas_v: cv ? cv.n : 0, peso_h: +ch.peso.toFixed(2), peso_v: cv ? +cv.peso.toFixed(2) : 0 };
-    if (reto) return { tipo: "reta", angulo: 0, H: [1, 0, 0, 0, 1, 0, 0, 0, 1], largura: W0, altura: H0, confiavel: true, motivo: "imagem reta", ...info };
+    if (reto || (Math.abs(graus(am)) < 0.4 && degraus(luz(img), W0, H0, 2))) return { tipo: "reta", angulo: 0, H: [1, 0, 0, 0, 1, 0, 0, 0, 1], largura: W0, altura: H0, confiavel: true, motivo: "imagem reta", ...info };
     const vh = fuga(ch, cx, cy), usaV = !semVerticais && cv && cv.n >= 3 && cv.peso > (cv.n > 5 ? 0.4 : 0.7) && cv.alcance > W * 0.3; let vvv = [-am, 1, 0];
     if (usaV) { const q = fuga(cv, cy, cx); vvv = [q[1], q[0], q[2]]; }
     if (!usaV || Math.abs(Math.atan(vvv[0] / vvv[1]) + Math.atan(am)) > 0.35) vvv = [-am, 1, 0];

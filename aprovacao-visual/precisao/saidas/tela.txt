@@ -15,6 +15,9 @@ PASS  U14 só leitura vê a leitura e não responde
 PASS  U15 Galaxy Tab (paisagem e retrato) e Dell: nada cortado, alvos de toque ≥ 44 px
 PASS  U16 no Estúdio: a ponte liga só com data-precisao="1", a conversa recebe a mensagem e o evento d6:leitura sai
 PASS  U17 duas capturas seguidas: a 2ª mostra e anexa a imagem DELA (na main 4e078b9 ia a imagem da 1ª)
-PASS  U18 demandas: observação com dúvida aberta não vira demanda; respondida, vira
+PASS  U18 demandas: observação com dúvida aberta não vira demanda; respondida ali mesmo, vira
+PASS  U19 demandas: sem leitura registrada, com registro apagado, antigo ou ainda lendo, nada é criado
+PASS  U20 demandas: marca nova ou ajustada depois da leitura vence o registro na hora; no envio à Joana também
+PASS  U21 imagem que já chega marcada: avisa na tela, pergunta uma vez antes de anexar e o aviso segue no texto
 
-18/18 PASS
+21/21 PASS

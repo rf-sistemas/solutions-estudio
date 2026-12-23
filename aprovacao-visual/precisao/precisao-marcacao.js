@@ -22,7 +22,7 @@
   .leit .tx{flex:1;min-width:0}.leit .xy{display:block;font-size:12px;color:var(--cinza);font-variant-numeric:tabular-nums}.leit .al{display:block;font-weight:600}
   .leit .tirar{flex:none;min-height:var(--alvo);padding:0 10px;border-radius:10px;border:1px solid var(--borda);background:#fff;font-size:12.5px;font-weight:600}
   .leit-ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.leit-ac .bt{flex:1 1 auto;padding:0 10px}
-  .duv{display:flex;gap:8px;align-items:center;background:var(--ambarf);border:1px solid #ffd99a;color:#6b4a00;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;margin-bottom:8px}.duv[hidden]{display:none}.duv span{flex:1}
+  .duv{display:flex;gap:8px;align-items:center;background:var(--ambarf);border:1px solid #ffd99a;color:#6b4a00;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;margin-bottom:8px}.duv[hidden]{display:none}.duv.fora{background:#eef3fb;border-color:#c9d8f0;color:#1d355e}.duv span{flex:1}
   .fino{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between;border-top:1px solid var(--borda);margin-top:8px;padding-top:8px;font-size:12.5px;color:var(--cinza)}.fino[hidden]{display:none}
   .fino .cruz{display:flex;gap:4px}.fino .cruz .bt{padding:0;width:var(--alvo)}.fino .seg button{padding:0 9px;height:var(--alvo)}
   .ops{display:flex;flex-direction:column;gap:8px}.ops button{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;min-height:48px;border:1px solid var(--borda);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35;background:#fff}
@@ -48,7 +48,7 @@
     const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
     if (F) { const t = { largura: cv.width, altura: cv.height, print: [], estrutura: null, pronta: false, chave }; st.telas.set(chave, t); let px; try { px = g.getImageData(0, 0, cv.width, cv.height); } catch (_) { px = null; }
       if (px) { F.preparar(chave, px, cantosDe(v.id)).then((o) => { Object.assign(t, o, { pronta: true }); redesenhar(); }, falhou); return t; } }
-    let t; try { const px = g.getImageData(0, 0, cv.width, cv.height), p = L.lerPrint(px); t = { largura: cv.width, altura: cv.height, print: p.marcas, estrutura: L.estrutura(px, p) }; }
+    let t; try { t = L.daImagem(g.getImageData(0, 0, cv.width, cv.height)); }
     catch (e) { t = { largura: cv.width, altura: cv.height, print: [], estrutura: null, erro: e.message }; }   // imagem que o navegador não deixa ler: só coordenadas
     st.telas.set(chave, t); return t;
   }
@@ -59,18 +59,21 @@
     const rv = r(), v = rv.versao(vid), t = tela(v); if (!t || (F && !t.pronta)) return null;
     const s = rv.estado, ep = estadoPrint(vid), formas = rv.marcas(vid), an = s.anotacoes.filter((a) => a.versao === vid), es = s.esclarecimentos.filter((e) => e.versao === vid);
     const ass = JSON.stringify([t.chave || v.hash, formas.map((f) => [f.id, f.pontos, f.texto, f.espessura]), an.map((a) => [a.marcacao, a.texto]), es.map((e) => [e.chave, e.resposta]), ep]);
-    const k = s.id + "|" + vid, ja = st.leituras.get(k); if (ja && ja.ass === ass) return ja.l;
+    const k = s.id + "|" + vid, ja = st.leituras.get(k); if (ja && ja.ass === ass) { registrarLeitura(s, vid, ja.l); return ja.l; }
+    if (F) registrarLeitura(s, vid, null);
     if (F) { // no trabalhador: volta quando estiver pronta; se as marcas mudaram no meio, a resposta velha é descartada
       if (st.pedidas.get(k) === ass) return null; st.pedidas.set(k, ass);
-      F.interpretar(t.chave, { formas, anotacoes: an, respostas: es, usarPrint: ep.ligada, descartadas: ep.descartadas, aceitas: ep.aceitas || [], hash: v.hash }).then((l) => { if (st.pedidas.get(k) !== ass) return; l.no_print = t.print.length; st.leituras.set(k, { ass, l }); if (r().estado === s) anotarDuvidas(s, vid, l); redesenhar(); }, (e) => (/não preparada/.test(e.message) ? (st.telas.delete(t.chave), st.pedidas.delete(k), redesenhar()) : falhou(e))); return null; }
+      F.interpretar(t.chave, { formas, anotacoes: an, respostas: es, usarPrint: ep.ligada, descartadas: ep.descartadas, aceitas: ep.aceitas || [], hash: v.hash }).then((l) => { if (st.pedidas.get(k) !== ass) return; l.no_print = t.print.length; l.avisos = L.avisosDoPrint(t, ep); st.leituras.set(k, { ass, l }); if (r().estado === s) registrarLeitura(s, vid, l); redesenhar(); }, (e) => (/não preparada/.test(e.message) ? (st.telas.delete(t.chave), st.pedidas.delete(k), redesenhar()) : falhou(e))); return null; }
     const l = L.ler({ imagem: { largura: t.largura, altura: t.altura, hash: v.hash }, estrutura: t.estrutura, formas, anotacoes: an, respostas: es,
-      ignoradas: ep.descartadas, doPrint: ep.ligada ? t.print.filter((m) => !ep.descartadas.includes(m.id)) : [] });
-    l.no_print = t.print.length; st.leituras.set(k, { ass, l });
-    anotarDuvidas(s, vid, l); return l;
+      ignoradas: ep.descartadas, doPrint: L.marcasDoPrint(t, ep) });
+    l.no_print = t.print.length; l.avisos = L.avisosDoPrint(t, ep); st.leituras.set(k, { ass, l });
+    registrarLeitura(s, vid, l); return l;
   }
-  function anotarDuvidas(s, vid, l) { // dúvidas em aberto ficam no registro da revisão: a tela de demandas (etapa 8) também não segue com elas
-    s.leituras = s.leituras || {}; const ab = { em_aberto: abertos(l).map((c) => ({ pergunta: c.pergunta, marcacoes: c.marcacoes })) }, mudou = JSON.stringify(s.leituras[vid] || { em_aberto: [] }) !== JSON.stringify(ab);
-    s.leituras[vid] = ab; if (mudou) S.salvar();
+  /** o registro que a tela de demandas (etapa 8) consulta: leitura terminada, das marcas de agora, com as dúvidas em aberto. Enquanto lê (l = null), fica "lendo" e segura */
+  function registrarLeitura(s, vid, l) {
+    const antes = JSON.stringify((s.leituras || {})[vid] || null), modo = F ? "textos" : "posicoes";
+    if (!l) C.leituraVencida(s, vid, "lendo", modo); else C.leituraFeita(s, vid, { modo, em_aberto: abertos(l), avisos: l.avisos });
+    if (JSON.stringify(s.leituras[vid]) !== antes) S.salvar();
   }
   const vista = (vid) => leitura(vid) || (F && (st.leituras.get(r().estado.id + "|" + vid) || {}).l) || null;   // só para MOSTRAR enquanto a nova não chega; quem envia usa leitura()
   const esperar = async (vid) => { for (let i = 0; i < (F ? 500 : 100); i++) { const l = leitura(vid); if (l) return l; await new Promise((ok) => setTimeout(ok, 80)); } return null; };
@@ -81,6 +84,7 @@
   const card = document.createElement("div"); card.className = "card"; card.dataset.card = "leitura"; card.id = "cardLeit";
   card.innerHTML = `<h3><button class="abre" data-abre="leitura" aria-expanded="true">Leitura das marcações</button> <span class="selo" id="nLeit">0</span></h3>
     <div class="duv" id="duv" hidden><span id="duvTxt"></span><button class="bt" id="btEsclarecer">Responder</button></div>
+    <div class="duv fora" id="foraAv" role="status" hidden></div>
     <ol class="lst leit" id="listaLeit"></ol>
     <div class="fino" id="fino" hidden><div><b id="finoTit"></b><br><span class="seg" id="finoSeg" style="margin-top:6px"><button data-ext="ponta" class="on">Ponta</button><button data-ext="cauda">Início</button></span></div>
       <div class="cruz"><button class="bt" data-dx="-1" data-dy="0" aria-label="1 px para a esquerda">◀</button><button class="bt" data-dx="0" data-dy="-1" aria-label="1 px para cima">▲</button><button class="bt" data-dx="0" data-dy="1" aria-label="1 px para baixo">▼</button><button class="bt" data-dx="1" data-dy="0" aria-label="1 px para a direita">▶</button></div></div>
@@ -99,16 +103,17 @@
   function painel() {
     const v = visor(), nova = v && v.vid ? leitura(v.vid) : null, l = nova || (v && v.vid ? vista(v.vid) : null), ep = v && v.vid ? estadoPrint(v.vid) : { ligada: false }, pode = r().pode(T.eu, "marcar");
     const ass = JSON.stringify([v && v.vid, !!nova, l && l.itens, l && l.conflitos, st.foco, st.fora, st.extremo, st.mostrar, ep, T.eu]); if (ass === st.assinatura) return; st.assinatura = ass;
-    if (!l) { $("nLeit").textContent = "…"; $("listaLeit").innerHTML = `<li class="q" style="cursor:default">${F ? "Lendo a imagem e os textos dela, aqui no aparelho…" : "Lendo a imagem…"}</li>`; $("duv").hidden = $("fino").hidden = true; return; }
+    if (!l) { $("nLeit").textContent = "…"; $("listaLeit").innerHTML = `<li class="q" style="cursor:default">${F ? "Lendo a imagem e os textos dela, aqui no aparelho…" : "Lendo a imagem…"}</li>`; $("duv").hidden = $("fino").hidden = $("foraAv").hidden = true; return; }
     const ab = abertos(l); if (st.foco != null && !l.itens.some((i) => i.n === st.foco)) st.foco = null;
     $("nLeit").textContent = !nova ? "lendo…" : ab.length ? `${ab.length} dúvida(s)` : `${l.itens.length} lida(s)`; $("nLeit").className = "selo " + (ab.length ? "ag" : l.itens.length ? "ok" : "");
+    $("foraAv").hidden = !(l.avisos || []).length; $("foraAv").textContent = (l.avisos || []).map((a) => a[0].toUpperCase() + a.slice(1)).join(" ") + (!ep.ligada ? " Toque em “Ler marcas do print”." : " Confira no fim da lista.");
     $("duv").hidden = !ab.length; if (ab.length) $("duvTxt").textContent = ab[0].pergunta; $("btEsclarecer").disabled = !r().pode(T.eu, "comentar");
     $("listaLeit").innerHTML = l.itens.length ? l.itens.map((i) => { const dv = ab.some((c) => c.numeros.includes(i.n));
       return `<li data-n="${esc(i.n)}" class="${i.n === st.foco ? "foco" : dv ? "duvida" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(i.cor || "") ? i.cor : "#2f6bff"}">${esc(i.n)}</span><div class="tx"><b>${esc(i.rotulo)}</b>${i.texto ? ` “${esc(i.texto)}”` : ""}${i.origem === "print" ? " <small>· já no print</small>" : ""}
         <span class="al">${esc(alvoItem(i, l))}</span><span class="xy">${esc(ondeItem(i))}</span></div>${!pode ? "" : i.descartada && i.marcacoes.every((k) => ep.descartadas.includes(k)) ? `<button class="tirar" data-voltar="${esc(i.marcacoes.join(" "))}">É marca</button>` : i.origem === "print" ? `<button class="tirar" data-tirar="${esc(i.marcacoes.join(" "))}">Não é marca</button>` : ""}</li>`; }).join("")
       : `<li class="q" style="cursor:default">Marque a tela: aqui aparece o ponto exato e o que cada marcação pega.</li>`;
     const fo = foraDaLeitura(v.vid); if (st.fora && !fo.some((m) => m.id === st.fora)) st.fora = null;
-    if (fo.length) $("listaLeit").insertAdjacentHTML("beforeend", `<li class="sep q">Fora da leitura: parecem da própria imagem, ou você tirou. Toque para ver onde fica.</li>` + fo.map((m) => `<li data-fora="${esc(m.id)}" class="fora ${m.id === st.fora ? "foco" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(m.cor || "") ? m.cor : "#6b7280"}">·</span><div class="tx"><b>${esc(L.ROT[m.tipo] || "Traço")}</b> <small>· ${ep.descartadas.includes(m.id) ? "você tirou" : "possível marca"}</small></div>${pode ? `<button class="tirar" data-voltar="${esc(m.id)}">É marca</button>` : ""}</li>`).join(""));
+    if (fo.length) $("listaLeit").insertAdjacentHTML("beforeend", `<li class="sep q">Fora da leitura (${fo.length}): parecem da própria imagem, ou você tirou. Toque para ver onde fica. Se for marca sua, toque em “É marca”.</li>` + fo.map((m) => `<li data-fora="${esc(m.id)}" class="fora ${m.id === st.fora ? "foco" : ""}"><span class="nb" style="background:${/^#[0-9a-f]{6}$/i.test(m.cor || "") ? m.cor : "#6b7280"}">·</span><div class="tx"><b>${esc(L.ROT[m.tipo] || "Traço")}</b> <small>· ${ep.descartadas.includes(m.id) ? "você tirou" : "possível marca"}</small></div>${pode ? `<button class="tirar" data-voltar="${esc(m.id)}">É marca</button>` : ""}</li>`).join(""));
     const f = l.itens.find((i) => i.n === st.foco), podeFino = !!f && f.origem === "marcacao" && f.marcacoes.length === 1 && pode;
     $("fino").hidden = !podeFino; if (podeFino) { $("finoTit").textContent = "Ajuste fino de 1 px"; $("finoSeg").style.display = f.ponta && !f.a_mao ? "" : "none"; document.querySelectorAll("[data-ext]").forEach((b) => b.classList.toggle("on", b.dataset.ext === st.extremo)); }
     const gm = l.geometria; $("btCantos").hidden = !F || !pode || !gm || (gm.tipo === "reta" && gm.confiavel); $("btCantos").textContent = gm && gm.tipo === "cantos" ? "Refazer os 4 cantos" : "Marcar os 4 cantos da tela";
@@ -124,9 +129,9 @@
   /** "Não é marca": sai da leitura e as dúvidas dela somem junto; volta com "É marca" */
   function tirar(vid, ids) { const ep = estadoPrint(vid); gravarPrint(vid, { ...ep, descartadas: [...new Set([...ep.descartadas, ...ids])] }); }
   /** o que a leitura do print deixou de lado: nunca gera pergunta, mas fica à vista */
-  function foraDaLeitura(vid) { const ep = estadoPrint(vid), t = tela(r().versao(vid)); if (!ep.ligada || !t || !t.pronta) return []; return [...(t.possiveis || []).filter((m) => !(ep.aceitas || []).includes(m.id) || ep.descartadas.includes(m.id)), ...(t.marcas || []).filter((m) => ep.descartadas.includes(m.id))]; }
+  const foraDaLeitura = (vid) => { const t = tela(r().versao(vid)); return !t || (F && !t.pronta) ? [] : L.foraDoPrint(t, estadoPrint(vid)); };
   function gravarPrint(vid, o) { r().estado.leitura_print[vid] = o; S.depois(); }
-  $("btLerPrint").onclick = () => { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: !ep.ligada, descartadas: ep.descartadas.filter((k) => !doPrint(k)), aceitas: [] }); if (!ep.ligada) S.aviso("Marcas do print lidas. Confira a lista e tire o que não for marca."); };
+  $("btLerPrint").onclick = () => { const vid = visor().vid, ep = estadoPrint(vid); gravarPrint(vid, { ligada: !ep.ligada, descartadas: ep.descartadas.filter((k) => !doPrint(k)), aceitas: [] }); if (!ep.ligada) { const k = foraDaLeitura(vid).length; S.aviso("Marcas do print lidas. " + (k ? `${k === 1 ? "1 traço ficou" : k + " traços ficaram"} fora: confira no fim da lista.` : "Confira a lista e tire o que não for marca.")); } };
   $("btMostrar").onclick = () => { st.mostrar = !st.mostrar; redesenhar(); };
   $("btTextoLeit").onclick = () => { const l = leitura(visor().vid); if (l) S.modal(`<h4>Texto que segue com a imagem marcada</h4><p>Entra no fim da sua mensagem, à vista, para quem recebe não precisar adivinhar.</p><pre>${esc(L.paraTexto(l))}</pre><div class="acoes"><button class="bt pri" data-fechar>Fechar</button></div>`); };
   $("btCantos").onclick = () => marcarCantos(visor().vid);
@@ -225,6 +230,17 @@
     $("cantosOk").onclick = () => guardar(P); if ($("cantosNao")) $("cantosNao").onclick = () => guardar(null); pinta();
   }
 
+  // ---------- imagem que já chega marcada: antes de seguir, diz quantas marcas viu e não leu. Só quando há marca clara (seta, volta em torno de um texto); o resto fica só no aviso ----------
+  const marcasPorLer = (vid) => { const ep = estadoPrint(vid), t = tela(r().versao(vid)); return !ep.ligada && !ep.visto && t ? (F ? t.claras || 0 : t.print.filter((m) => m.tipo === "seta" && m.confianca !== "baixa").length) : 0; };
+  function oferecerLeitura(vid, depois) {
+    const t = tela(r().versao(vid)), n = t.print.length, ep = estadoPrint(vid); if (!r().pode(T.eu, "marcar")) { gravarPrint(vid, { ...ep, visto: true }); return depois(); }
+    S.modal(`<div class="conta">Antes de seguir</div><h4>Esta imagem já veio com ${n === 1 ? "1 marca desenhada, ainda não lida" : n + " marcas desenhadas, ainda não lidas"}.</h4><canvas class="zoomq" id="zoomq"></canvas>
+      <div class="ops-fixas"><button class="bt pri" id="opLer">Ler as marcas</button><button class="bt" id="opSemLer">Seguir sem ler</button></div><div class="acoes"><button class="bt" data-fechar>Voltar</button></div>`);
+    const im = S.imagem(r().versao(vid)), cv = $("zoomq"), z = Math.min(1040 / im.naturalWidth, 640 / im.naturalHeight), g = cv.getContext("2d"); cv.width = im.naturalWidth * z; cv.height = im.naturalHeight * z; g.drawImage(im, 0, 0, cv.width, cv.height); g.strokeStyle = "#0d4bd1"; g.lineWidth = 3; g.setLineDash([8, 5]);
+    for (const m of t.marcas || t.print) g.strokeRect(m.caixa.x0 * z - 5, m.caixa.y0 * z - 5, (m.caixa.x1 - m.caixa.x0) * z + 10, (m.caixa.y1 - m.caixa.y0) * z + 10);
+    $("opLer").onclick = () => { S.fecharModal(); gravarPrint(vid, { ...ep, ligada: true }); depois(); }; $("opSemLer").onclick = () => { S.fecharModal(); gravarPrint(vid, { ...ep, visto: true }); depois(); };
+  }
+
   // ---------- trava: com dúvida em aberto, a imagem marcada e o pedido de ajustes esperam a resposta ----------
   const ACOES = ["btEnviar", "btAnexar", "btMandar", "btAjustes"]; let livre = false;
   const assinar = (vid) => C.fnv(JSON.stringify(r().marcas(vid)));
@@ -238,12 +254,13 @@
         const l = await esperar(vid); if (T.ativa !== rev) return;
         if (!l) return S.aviso("Ainda não deu para ler a imagem. Tente de novo em instantes.", true);
         if (abertos(l).length) return esclarecer(vid, () => b.click());
+        if (marcasPorLer(vid)) return oferecerLeitura(vid, () => b.click());
       }
       if (b.id === "btMandar") {
         const vid = vids[0], l = leitura(vid);
         if (im.marcas !== assinar(vid)) { T.pend.img = null; $("anexoImg").hidden = true; return S.aviso("As marcações mudaram depois de anexar. Toque em “Imagem marcada” para anexar a imagem de agora.", true); }
         const cx = $("novoMsg"), meu = (st.ultima ? cx.value.replace(st.ultima, "") : cx.value).trim();   // envio repetido: troca a leitura anterior pela de agora
-        if (l.itens.length) {
+        if (l.itens.length || l.avisos.length) {
           const cabe = 4000 - meu.length - 2; if (cabe < 400) return S.aviso("Sua mensagem está longa demais para levar a leitura das marcações junto. Encurte um pouco: nada foi cortado.", true);
           st.ultima = L.paraTexto(l, { max: Math.min(3000, cabe) }); cx.value = (meu ? meu + "\n\n" : "") + st.ultima;
         }

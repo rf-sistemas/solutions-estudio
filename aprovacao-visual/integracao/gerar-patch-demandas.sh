@@ -9,6 +9,7 @@ trap 'git worktree remove --force "$W" >/dev/null 2>&1; rm -rf "$TMP"' EXIT
 git worktree add --detach "$W" "$BASE" >/dev/null 2>&1
 C="$W/aprovacao-visual"; mkdir -p "$C/demandas/simulacao" "$C/demandas/c2" "$C/demandas/d4"
 for f in index.html demandas-core.js conexoes.js demandas-no-estudio.js simulacao/ia-joana-simuladas.js simulacao/servidor-d4-simulado.js c2/servidor-aprovacoes-simulado.js d4/canal-joana-d4.mjs d4/ORIGEM.md; do cp "$S/demandas/$f" "$C/demandas/$f"; done
+mkdir -p "$C/precisao"; cp "$S/precisao/leitura-core.js" "$C/precisao/"; cp "$S/prototipo/aprovacao-core.js" "$C/prototipo/"   # a demanda só nasce com a leitura das marcações
 python3 "$S/integracao/marcacao-entrega.py" "$C/prototipo/index.html"
 python3 - "$W/index.html" <<'PY'
 import sys

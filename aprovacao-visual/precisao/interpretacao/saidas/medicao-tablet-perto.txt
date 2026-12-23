@@ -1,24 +1,24 @@
 Telas: tablet · 24 telas · semente 21
 
 Marcas com alvo claro
-  todas                72 marcas · certo 76.4% · perguntou 20.8% (com a certa entre as opções: 14/15) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
-  limpa                72 marcas · certo 76.4% · perguntou 20.8% (com a certa entre as opções: 14/15) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
-  na tela              24 marcas · certo 83.3% · perguntou 16.7% (com a certa entre as opções: 4/4) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
-  digital no print     24 marcas · certo 70.8% · perguntou 25.0% (com a certa entre as opções: 5/6) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
-  à mão                24 marcas · certo 75.0% · perguntou 20.8% (com a certa entre as opções: 5/5) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  todas                72 marcas · certo 72.2% · perguntou 25.0% (com a certa entre as opções: 17/18) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  limpa                72 marcas · certo 72.2% · perguntou 25.0% (com a certa entre as opções: 17/18) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  na tela              24 marcas · certo 79.2% · perguntou 20.8% (com a certa entre as opções: 5/5) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print     24 marcas · certo 66.7% · perguntou 29.2% (com a certa entre as opções: 6/7) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  à mão                24 marcas · certo 70.8% · perguntou 25.0% (com a certa entre as opções: 6/6) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
   coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
   linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
   campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
-  botão                72 marcas · certo 76.4% · perguntou 20.8% (com a certa entre as opções: 14/15) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
+  botão                72 marcas · certo 72.2% · perguntou 25.0% (com a certa entre as opções: 17/18) · parcial 0.0% · não achou 2.8% · ERROU 0 (0.0%)
 
-Opções oferecidas nas perguntas de lugar: 27 · falsas ou repetidas: 13 · textos oferecidos: 0 · com sinal de borda: 0
+Opções oferecidas nas perguntas de lugar: 33 · falsas ou repetidas: 13 · textos oferecidos: 0 · com sinal de borda: 0
 
 Setas na divisa entre duas linhas (o certo é perguntar)
   todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
 
 Ponta da seta já desenhada: erro mediano 4.1 px, 90% até 6.3 px, pior 28.3 px (45 setas)
 Marcas a mais (coisa da tela tomada por marca): 0 · destas, pedaços da própria marca da pessoa: 0
-Tempo mediano: preparar 6057 ms, ler 1528 ms
+Tempo mediano: preparar 2647 ms, ler 656 ms
 
 Falhas (3):
   não achou · calendario2105 limpa digital no print seta→botao ·  · reta · 
@@ -37,3 +37,4 @@ Falhas (3):
   FALSA · calendario2117 limpa à mão · entre_linhas:linha 1 da tabela 1 (contando de cima), coluna 6: “agosto 20
   FALSA · calendario2117 limpa à mão · entre_linhas:linha 2 da tabela 1 (contando de cima), coluna 6: “dom.” (?)
   FALSA · ajustes2107 limpa à mão · alvo_parcial:“Redefinir”
+73 s

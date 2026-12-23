@@ -25,6 +25,8 @@ async function abrir(vp = { width: 1440, height: 900 }, extra = {}) {
   await p.goto(URL_P); await p.waitForFunction(() => window.SolDemandas && SolDemandas.pronto, null, { timeout: 15000 }); await p.waitForTimeout(200); return p;
 }
 const D = (p) => p.evaluate(() => { const d = SolDemandas.fluxo.demandas().at(-1); return d && { id: d.id, estado: d.estado, prot: d.protocolo, obs: d.observacoes.length, ap: !!d.aprovacao, rodada: d.encaminhamento && d.encaminhamento.rodada, cmp: d.comparacao && d.comparacao.por_observacao.map((x) => x.mudou) }; });
+// a demanda só nasce com a leitura das marcações registrada (SOL20-BOTAO-01): lê na própria tela e responde às dúvidas, se houver
+const lerMarcas = async (p) => { if (await p.locator("#btLerAqui").count()) { await p.click("#btLerAqui"); await p.waitForTimeout(150); } while (await p.locator("#duvOps [data-op]").count()) { await p.click('#duvOps [data-op="0"]'); await p.waitForTimeout(150); } };
 const clica = async (p, sel) => { await p.click(sel); await p.waitForTimeout(250); };
 const foto = async (p, nome) => { if (!IMAGENS) return; mkdirSync(resolve(AQUI, "../imagens"), { recursive: true }); await p.screenshot({ path: resolve(AQUI, "../imagens", nome) }); };
 
@@ -36,7 +38,7 @@ await caso("U01 abre com a revisão fictícia: 3 observações numeradas, selo d
 
 await caso("U02 os 8 passos pelos botões: correção pedida volta ao Maestro (rodada 2) e a 2ª entrega é aceita, com recibos conferidos", async () => {
   const p = await abrir();
-  await clica(p, "#btNova"); await clica(p, "#btCriar");
+  await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar");
   await p.fill("#orTxt", "Botões da agenda fora do padrão da marca."); await clica(p, "#btAmostra");
   await clica(p, "#btTranscrever"); await p.waitForSelector("#modal.vis"); await foto(p, "e8-02-consentimento.png");
   await clica(p, '#modalCx [data-r="sessao"]'); await p.waitForTimeout(300);
@@ -70,7 +72,7 @@ await caso("U02 os 8 passos pelos botões: correção pedida volta ao Maestro (r
 
 await caso("U03 consentimento “Agora não”: nada vai à IA e o fluxo segue com a orientação escrita", async () => {
   const p = await abrir();
-  await clica(p, "#btNova"); await clica(p, "#btCriar"); await p.fill("#orTxt", "Mover o botão de check-in para a esquerda."); await clica(p, "#btAmostra");
+  await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar"); await p.fill("#orTxt", "Mover o botão de check-in para a esquerda."); await clica(p, "#btAmostra");
   await clica(p, "#btTranscrever"); await clica(p, '#modalCx [data-r=""]');
   const r = await p.evaluate(() => ({ ia: SolDemandas.iap.st.chamadas.length, cons: Object.keys(SolDemandas.fluxo.estado.consentimentos).length }));
   await clica(p, "#btJoana"); const d = await D(p); await p.c.close();
@@ -79,11 +81,11 @@ await caso("U03 consentimento “Agora não”: nada vai à IA e o fluxo segue c
 
 await caso("U04 papéis: desenvolvedor não aprova (sem botão e 403 no núcleo); leitura não cria demanda", async () => {
   const p = await abrir();
-  await clica(p, "#btNova"); await p.uncheck(".obs-sel input >> nth=1"); await p.uncheck(".obs-sel input >> nth=2"); await clica(p, "#btCriar"); await p.fill("#orTxt", "Ajustar a cor do botão de check-in."); await clica(p, "#btJoana");
+  await clica(p, "#btNova"); await lerMarcas(p); await p.uncheck(".obs-sel input >> nth=1"); await p.uncheck(".obs-sel input >> nth=2"); await clica(p, "#btCriar"); await p.fill("#orTxt", "Ajustar a cor do botão de check-in."); await clica(p, "#btJoana");
   await p.selectOption("#pessoa", "bruno.dev"); await p.waitForTimeout(300);
   const semBotao = !(await p.$("#btAprovar")), txt = await p.innerText("#ped");
   const r403 = await p.evaluate(() => { const d = SolDemandas.fluxo.demandas()[0]; try { SolDemandas.fluxo.aprovar("bruno.dev", d.id, { hash_conteudo: SolDemandas.fluxo.hashConteudo(d.id) }); return "aprovou"; } catch (e) { return e.codigo; } });
-  await p.selectOption("#pessoa", "carla.leitura"); await clica(p, "#btNova"); await clica(p, "#btCriar");
+  await p.selectOption("#pessoa", "carla.leitura"); await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar");
   const av = await p.innerText("#aviso"), n = await p.evaluate(() => SolDemandas.fluxo.demandas().length);
   await p.c.close();
   ok(semBotao && /não aprova/.test(txt), "desenvolvedor viu o Aprovar"); ok(r403 === 403, "núcleo: " + r403); ok(n === 1 && /não pode criar/.test(av), "leitura criou: " + av);
@@ -91,7 +93,7 @@ await caso("U04 papéis: desenvolvedor não aprova (sem botão e 403 no núcleo)
 
 await caso("U05 aprovação presa ao conteúdo: editar depois de aprovar derruba a aprovação e o Maestro recusa (servidor: outro conteúdo)", async () => {
   const p = await abrir();
-  await clica(p, "#btNova"); await clica(p, "#btCriar"); await p.fill("#orTxt", "Ajustar a cor do botão de check-in."); await clica(p, "#btJoana"); await clica(p, "#btAprovar");
+  await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar"); await p.fill("#orTxt", "Ajustar a cor do botão de check-in."); await clica(p, "#btJoana"); await clica(p, "#btAprovar");
   const r = await p.evaluate(async () => { const T = SolDemandas, d = T.fluxo.demandas()[0];
     T.fluxo.editar("renato.couto", d.id, { prioridade: "urgente" }); await T.atualizar();
     let m; try { T.d4.atores.maestroEncaminhar(d.protocolo, { demanda: d.id, hash_conteudo: T.fluxo.hashConteudo(d.id), destino: "D6" }); m = "encaminhou"; } catch (e) { m = e.codigo + " " + e.message; }
@@ -108,7 +110,7 @@ await caso("U06 arrastar na tela (dedo/caneta/mouse) marca uma região nova: vir
 });
 
 await caso("U07 orientação acima de 2000 caracteres: contador avisa e o Guardar desliga (nada é cortado)", async () => {
-  const p = await abrir(); await clica(p, "#btNova"); await clica(p, "#btCriar"); await p.fill("#orTxt", "y".repeat(2003)); await p.waitForTimeout(150);
+  const p = await abrir(); await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar"); await p.fill("#orTxt", "y".repeat(2003)); await p.waitForTimeout(150);
   const r = await p.evaluate(() => ({ c: document.getElementById("orConta").innerText, off: document.getElementById("btOrientar").disabled })); await p.c.close();
   ok(r.off && /tire 3 caracteres/.test(r.c), JSON.stringify(r));
 });
@@ -146,7 +148,7 @@ await caso("U09 prévia do Galaxy Tab: Demonstração faz correção e rodada 2;
 });
 
 await caso("U10 “Áudio do aparelho” (seletor de arquivo, sem microfone): o áudio passa pelo contrato da etapa 6; arquivo que não é áudio é recusado", async () => {
-  const p = await abrir(); await clica(p, "#btNova"); await clica(p, "#btCriar");
+  const p = await abrir(); await clica(p, "#btNova"); await lerMarcas(p); await clica(p, "#btCriar");
   await p.setInputFiles("#orArq", RAIZ.replace(/\/$/, "") + "/aprovacao-visual/teste/amostras/chrome-mediarecorder.webm"); await p.waitForTimeout(600);
   const a = await p.evaluate(() => { const d = SolDemandas.fluxo.demandas()[0]; return d.orientacao.audio ? d.orientacao.audio.hash : "sem áudio: " + document.getElementById("aviso").innerText; });
   await p.setInputFiles("#orArq", { name: "falso.webm", mimeType: "audio/webm", buffer: Buffer.from("isto não é áudio") }); await p.waitForTimeout(400);

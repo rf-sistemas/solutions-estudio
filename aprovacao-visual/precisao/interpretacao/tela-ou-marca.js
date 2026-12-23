@@ -1,8 +1,9 @@
 /* D6 · interpretação de imagens — o que é da PRÓPRIA TELA e o que a pessoa desenhou por cima; e qual botão está na ponta da seta.
  *   separar(img, marcas, { alt })          { ficam, tela, possiveis }: tela = com certeza da imagem original (ícone, calendário, faixa); possiveis = parece da imagem, fica à mão na lista, sem pergunta
  *   recipiente(img, x, y, { alt })         a caixa do botão ou campo que contém o ponto, com o lugar do texto, ou null
+ *   entreDois(img, ponta, dir, { alt, textos, tabelas })   a ponta parou entre dois vizinhos: devolve os dois
  *   naPonta(img, ponta, dir, { alt, alcance })   o mesmo, também quando a seta parou perto, antes de encostar
- * Só pixels, sem rede. Na dúvida a marca não some: vai para "possiveis".
+ * Só pixels, sem rede. Nada some: o que sai daqui, com certeza ou não, aparece na lista "Fora da leitura" (interpretar.js junta os dois grupos em possiveis).
  */
 (function (raiz) {
   "use strict";
@@ -35,12 +36,16 @@
     for (const m of marcas) { const c = m.caixa, w = larg(c), h = altu(c);
       const inteira = (p) => m.tipo === "seta" && m.confianca !== "baixa" && p.irmas < 4 && Math.max(w, h) > 4.5 * alt;   // seta grande que caiu por acaso ao lado de duas peças do mesmo tamanho
       if (icones.some((p) => dentroDe(c, p, 3 * s) && !inteira(p))) { (foto || m.tipo === "seta" ? talvez : tela).add(m); continue; }                                      // parte de um ícone de uma fileira
-      // faixa de compromisso, etiqueta, selo: duas ou mais irmãs do mesmo tamanho exato. Feitas à mão, nunca saem iguais assim
-      if (m.tipo === "destacador" || m.tipo === "retangulo") { const irmas = marcas.filter((q) => q !== m && q.tipo === m.tipo && Math.abs(altu(q.caixa) - h) <= 1.5 * s && Math.abs(larg(q.caixa) - w) <= 2.5 * s && (Math.abs(q.caixa.x0 - c.x0) > 2 || Math.abs(q.caixa.y0 - c.y0) > 2)), cores = new Set([m, ...irmas].map((q) => corDe(q).map((v) => v >> 5).join())); if (irmas.length >= 2 || (irmas.length && cores.size > 1)) { tela.add(m); continue; } }
+      // faixa de compromisso, etiqueta, selo: duas ou mais irmãs do mesmo tamanho exato. Só para faixa cheia: retângulos de contorno iguais são o que a ferramenta de forma desenha
+      if (m.tipo === "destacador") { const irmas = marcas.filter((q) => q !== m && q.tipo === m.tipo && Math.abs(altu(q.caixa) - h) <= 1.5 * s && Math.abs(larg(q.caixa) - w) <= 2.5 * s && (Math.abs(q.caixa.x0 - c.x0) > 2 || Math.abs(q.caixa.y0 - c.y0) > 2)), cores = new Set([m, ...irmas].map((q) => corDe(q).map((v) => v >> 5).join())); if (irmas.length >= 2 || (irmas.length && cores.size > 1)) { tela.add(m); continue; } }
       // faixa interrompida: o fundo da página aparece inteiro no meio dela. São compromissos vizinhos; o destacador da pessoa é contínuo
       if (m.tipo === "destacador" && !foto && w >= 20 * alt) { const f = corDe(m); let vao = 0, maior = 0; for (let x = c.x0 + alt; x < c.x1 - alt; x++) { const b = cor(x, c.y0 - 5); let n = 0, ig = 0; for (let y = c.y0 + 3; y < c.y1 - 3; y += 2) { n++; const k = cor(x, y); if (dif(k, b) < 20 && dif(k, f) > 40) ig++; } vao = ig >= n - 1 ? vao + 1 : 0; maior = Math.max(maior, vao); } if (maior >= 0.4 * alt) { tela.add(m); continue; } }
       // letra branca sobre a faixa, em página clara: o destacador é transparente e nunca clareia a letra
       if (m.tipo === "destacador" && !foto && w < 20 * alt) { const v = [], f = corDe(m), lf = f[0] + f[1] + f[2]; for (let y = c.y0 + 2; y < c.y1 - 2; y++) for (let x = c.x0 + 2; x < c.x1 - 2; x += 1) v.push(cor(x, y)); const fundo = [cor(c.x0 - 6, meioY(c)), cor(c.x1 + 5, meioY(c)), cor(meioX(c), c.y0 - 5), cor(meioX(c), c.y1 + 5)].map((k) => k[0] + k[1] + k[2]), brancas = v.filter((k) => k[0] + k[1] + k[2] > Math.max(lf + 90, 690)).length; if (med(fundo) > 600 && brancas > 0.025 * v.length) { tela.add(m); continue; } }
+      // botão ou aba cheia: alto como um botão, com o texto no meio exato dos quatro lados. A faixa da pessoa acompanha a linha do texto e não centraliza assim
+      if (m.tipo === "destacador" && !foto && h >= 3.2 * alt) { const q = recipiente(img, c.x0 + 0.5 * alt, meioY(c), { alt }), t = q && q.tinta; if (t && larg(q) > 0.9 * w && larg(q) < 1.1 * w && altu(q) > 0.9 * h && altu(q) < 1.1 * h && Math.abs(t.x0 - q.x0 - (q.x1 - t.x1)) <= 4 * s && Math.min(t.x0 - q.x0, q.x1 - t.x1) >= alt && Math.abs(t.y0 - q.y0 - (q.y1 - t.y1)) <= 0.3 * alt) { talvez.add(m); continue; } }
+      // "sublinhado" que sobe e desce várias linhas: é a linha de um gráfico
+      if (m.tipo === "sublinhado" && h > 4 * alt) { talvez.add(m); continue; }
       // traço que continua na cor do que está em volta: pedaço de degradê, cabeçalho ou menu
       if (m.tipo !== "destacador" && m.tipo !== "seta") { const f = corDe(m), k = Math.max(4, 0.5 * alt); let n = 0, ig = 0; for (let x = c.x0 - k; x <= c.x1 + k; x += 2) for (const y of [c.y0 - k, c.y1 + k]) if (x >= 0 && y >= 0 && x < W && y < H) { n++; if (dif(cor(x, y), f) < 75) ig++; } for (let y = c.y0 - k; y <= c.y1 + k; y += 2) for (const x of [c.x0 - k, c.x1 + k]) if (x >= 0 && y >= 0 && x < W && y < H) { n++; if (dif(cor(x, y), f) < 75) ig++; } if (n && ig > 0.3 * n) { tela.add(m); continue; } }
       // anel perfeito e pequeno, sem texto dentro: relógio, botão de opção, ícone. Pode ser uma volta da pessoa em torno de um desenho: fica como possível
@@ -80,6 +85,47 @@
       if (r && !(menos && r.x0 < menos.x1 && r.x1 > menos.x0 && r.y0 < menos.y1 && r.y1 > menos.y0) && px + dx * alcance > r.x0 - alcance && x > r.x0 - 0.6 * alt && x < r.x1 + 0.6 * alt && y > r.y0 - 0.6 * alt && y < r.y1 + 0.6 * alt) return r; } return null; };
     const passo = Math.max(2, 0.4 * alt); for (let k = 0; k <= alcance; k += passo) { const r = tenta(px + dx * k, py + dy * k); if (r) return { ...r, distancia: Math.max(0, r.x0 - px, px - r.x1, r.y0 - py, py - r.y1) }; } return null;
   }
-  const api = { separar, recipiente, naPonta, pecas, fileiras };
+  /**
+   * A ponta parou ENTRE dois lugares? Devolve os dois [a, b] para perguntar, [a] quando ela encosta claramente em um, ou null (segue a leitura normal).
+   * Casos: fio curto entre dois textos (barra de ações), vão entre dois botões ou campos vizinhos, borda comum de botões colados, botão ao lado de uma ação só de texto.
+   * O fio nunca é resposta: ele só separa.
+   */
+  function entreDois(img, [px, py], [dx, dy], { alt, textos, tabelas = [] }) {
+    const W = img.width, H = img.height, d = img.data, s = Math.max(1, W / 1280), naTab = tabelas.find((t) => px > t.caixa.x0 && px < t.caixa.x1 && py > t.caixa.y0 && py < t.caixa.y1), lin = naTab && naTab.linhas.find((l) => py >= l.y0 && py < l.y1);
+    const dif = (x, y, u, v) => { const a = (y * W + x) * 4, b = (v * W + u) * 4; return Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]); }, dist = (q) => Math.hypot(Math.max(0, q.x0 - px, px - q.x1), Math.max(0, q.y0 - py, py - q.y1));
+    const lado = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0), dentro = (q, m = 0) => px > q.x0 - m && px < q.x1 + m && py > q.y0 - m && py < q.y1 + m;
+    const rumoA = (q) => { const x = Math.min(q.x1, Math.max(q.x0, px)) - px, y = Math.min(q.y1, Math.max(q.y0, py)) - py; return x * dx + y * dy >= -0.3 * Math.hypot(x, y); };
+    /** os dois; ou null quando a ponta está em um deles, ou encosta nele: aí vale a leitura do botão, que sabe se a seta entra nele ou sai dele */
+    const toca = (a, b) => { const u = dist(a), v = dist(b), [q, m, n] = u <= v ? [a, u, v] : [b, v, u]; return m === 0 || (m <= 2.5 * s && n > 4 * m && n > 6 * s && rumoA(q)) ? q : null; }, escolher = (a, b) => (toca(a, b) ? null : [a, b]);
+    const caixaDoTexto = (t) => { const r = recipiente(img, t.x0 - 0.3 * alt, (t.y0 + t.y1) / 2, { alt }); return r && r.tinta.x0 < t.x1 && r.tinta.x1 > t.x0 && r.x1 - r.x0 < 4 * (t.x1 - t.x0) + 4 * alt ? r : { x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1, texto: true }; };
+    // 1. fio em pé, isolado, da altura de um botão, com texto dos dois lados
+    const g = Math.max(3, Math.round(3 * s)), R = Math.round(28 * s), fio = (x, y) => x > g && x < W - g - 1 && y >= 0 && y < H && dif(x, y, x - g, y) > 20 && dif(x, y, x + g, y) > 20 && dif(x - g, y, x + g, y) < 18;
+    let melhor = null; for (let x = Math.max(g + 1, Math.round(px - R)); x <= Math.min(W - g - 2, px + R); x++) for (let y0 = Math.max(0, Math.round(py - 1.4 * alt)); y0 <= Math.min(H - 1, py + 1.4 * alt); y0++) { if (!fio(x, y0)) continue; let a = y0, b = y0; while (fio(x, a - 1) && y0 - a < 4 * alt) a--; while (fio(x, b + 1) && b - y0 < 4 * alt) b++;
+      const h = b - a + 1, c = Math.round(0.6 * alt); if (h >= 0.8 * alt && h <= 3.6 * alt && x > c && x < W - c - 1 && !textos.some((t) => t.x1 - t.x0 > alt && x >= t.x0 && x <= t.x1 && lado(a, b, t.y0, t.y1) > 0.5 * h)) {   // haste de letra não é fio
+        let sujo = 0, n = 0; for (let y = a; y <= b; y += 2) for (let k = g; k <= c; k += 2) { n += 2; sujo += (dif(x - g, y, x - k, y) > 40) + (dif(x + g, y, x + k, y) > 40); } if (sujo < 0.04 * n && (!melhor || Math.abs(x - px) < Math.abs(melhor.x - px))) melhor = { x, a, b }; } y0 = b + 1; }
+    if (melhor && lin && melhor.b - melhor.a > 0.7 * (lin.y1 - lin.y0)) melhor = null;                       // divisa de coluna da tabela, não barra de ações
+    if (melhor) { const { x, a, b } = melhor, ts = textos.filter((t) => t.x1 - t.x0 > 0.45 * alt && meioY(t) > a - 0.8 * alt && meioY(t) < b + 0.8 * alt), e = ts.filter((t) => t.x1 <= x + s && x - t.x1 < 26 * alt).sort((p, q) => q.x1 - p.x1)[0], r = ts.filter((t) => t.x0 >= x - s && t.x0 - x < 26 * alt).sort((p, q) => p.x0 - q.x0)[0]; if (e && r) { const a = caixaDoTexto(e), b = caixaDoTexto(r), q = toca(a, b), daBorda = [a, b].some((k) => !k.texto && x > k.x0 - 4 * s && x < k.x1 + 4 * s); if (!daBorda) return q ? [q] : [a, b]; } }
+    if (textos.some((t) => t.x1 - t.x0 > 0.45 * alt && dentro(t, s))) return null;                            // está em cima de um texto: é dele
+    // fio deitado entre duas escolhas empilhadas. Dentro de tabela a divisa entre linhas já tem a pergunta dela
+    if (!naTab) { const deita = (x, y) => y > g && y < H - g - 1 && x >= 0 && x < W && dif(x, y, x, y - g) > 16 && dif(x, y, x, y + g) > 16 && dif(x, y - g, x, y + g) < 18, x = Math.round(px); let fy = null; for (let y = Math.round(py - 0.7 * R); y <= py + 0.7 * R; y++) if (deita(x, y) && (fy === null || Math.abs(y - py) < Math.abs(fy - py))) fy = y;
+      if (fy !== null) { let e = x, r = x; while (deita(e - 1, fy)) e--; while (deita(r + 1, fy)) r++; const perto = (cima) => textos.filter((t) => larg(t) > alt && meioX(t) > e && meioX(t) < r && (cima ? t.y1 <= fy && fy - t.y1 < 3 * alt : t.y0 >= fy && t.y0 - fy < 3 * alt)).sort((p, q) => Math.abs(meioY(p) - fy) - Math.abs(meioY(q) - fy) || Math.abs(meioX(p) - px) - Math.abs(meioX(q) - px))[0], c = perto(true), b = perto(false);
+        if (r - e > 6 * alt && c && b) { const [m, n] = [Math.max(0, py - c.y1), Math.max(0, b.y0 - py)].sort((p, q) => p - q); if (m > 0.35 * n) return [caixaDoTexto(c), caixaDoTexto(b)]; } } }
+    // faixa vazia entre cartões, que a divisão em linhas tomou por linha: a seta é do texto logo à frente
+    if (lin && !textos.some((t) => meioY(t) > lin.y0 && meioY(t) < lin.y1 && meioX(t) > naTab.caixa.x0 && meioX(t) < naTab.caixa.x1)) for (let k = 1; k < 3.5 * alt; k += 2) { const x = px + dx * k, y = py + dy * k, t = textos.find((q) => larg(q) > alt && x > q.x0 - 0.4 * alt && x < q.x1 + 0.4 * alt && y > q.y0 && y < q.y1); if (t) return [caixaDoTexto(t)]; }
+    // 2. dois botões ou campos vizinhos, com a ponta no vão ou na borda comum. Célula de tabela não conta: tem a pergunta dela
+    const parecida = (q, r, e) => { const k = (c) => (e ? [c.y0, c.y1] : [c.x0, c.x1]), [a, b] = k(q), [m, n] = k(r); return lado(a, b, m, n) > 0.6 * Math.min(b - a, n - m) && Math.min(b - a, n - m) > (e ? 0.7 : 0.5) * Math.max(b - a, n - m); };
+    const celula = (q) => !!lin && q.y1 - q.y0 > 0.85 * (lin.y1 - lin.y0), max = 3 * alt, caixaEm = (x, y) => recipiente(img, x, y, { alt }) || recipiente(img, x, y, { alt, tol: 9 });
+    const cabe = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1, procura = (u, v, alcance) => {               // anda no vão até a cor mudar (borda ou fundo do vizinho) e só aí procura a caixa
+      const x0 = Math.round(px), y0 = Math.round(py); for (let k = 1; k <= alcance; k++) { const x = x0 + u * k, y = y0 + v * k; if (!cabe(x, y)) return null; if (dif(x0, y0, x, y) <= 9) continue;
+        for (const m of [2 * s, 5 * s, 0.5 * alt]) { const q = cabe(x + u * m, y + v * m) && caixaEm(x + u * m, y + v * m); if (q && !celula(q)) return q; } return null; } return null; };
+    if (!cabe(px, py)) return null; const eu = caixaEm(px, py), beira = 4 * s;
+    if (eu && !celula(eu)) { for (const [u, v, k, em] of [[1, 0, eu.x1 - px, true], [-1, 0, px - eu.x0, true], [0, 1, eu.y1 - py, false], [0, -1, py - eu.y0, false]]) { if (k > beira) continue; const q = recipiente(img, px + u * (k + beira + 0.3 * alt), py + v * (k + beira + 0.3 * alt), { alt }); if (q && !celula(q) && parecida(eu, q, em) && (em ? Math.max(q.x0 - eu.x1, eu.x0 - q.x1) : Math.max(q.y0 - eu.y1, eu.y0 - q.y1)) <= beira) return u + v > 0 ? [eu, q] : [q, eu]; } return null; }
+    const e = procura(-1, 0, max), r = procura(1, 0, max); if (e && r && e.x1 <= px + 2 * s && r.x0 >= px - 2 * s && r.x0 - e.x1 <= max && parecida(e, r, true)) return escolher(e, r);
+    const um = e && e.x1 <= px + 2 * s ? e : r && r.x0 >= px - 2 * s ? r : null;                                  // 3. botão de um lado, ação só de texto do outro
+    if (um) { const t = textos.filter((k) => k.x1 - k.x0 > alt && lado(k.y0, k.y1, um.tinta.y0, um.tinta.y1) > 0.6 * (k.y1 - k.y0) && (um === e ? k.x0 >= px - s && k.x0 - e.x1 < 7 * alt : k.x1 <= px + s && r.x0 - k.x1 < 7 * alt)).sort((a, b) => dist(a) - dist(b))[0]; if (t) { const q = caixaDoTexto(t); return um === e ? escolher(e, q) : escolher(q, r); } }
+    const c = procura(0, -1, max), b = procura(0, 1, max); if (c && b && c.y1 <= py + 2 * s && b.y0 >= py - 2 * s && b.y0 - c.y1 <= max + alt && parecida(c, b, false)) return escolher(c, b);
+    return null;
+  }
+  const api = { separar, recipiente, naPonta, entreDois, pecas, fileiras };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.TelaOuMarcaD6 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

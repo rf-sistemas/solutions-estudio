@@ -1,0 +1,98 @@
+01-fio-a-limpa 01-fio-a-limpa reta  tabelas  marcas 0 sobras - prep 3980 ms ler 1174 ms 
+01-fio-b-limpa 01-fio-b-limpa reta  tabelas  marcas 0 sobras - prep 3668 ms ler 0 ms 
+01-fio-b-marcada1 01-fio-b-marcada1 reta  tabelas  marcas 1 sobras 0 prep 5236 ms ler 734 ms 
+01-fio-b-marcada2 01-fio-b-marcada2 reta  tabelas  marcas 2 sobras 0 prep 5033 ms ler 865 ms 
+01-fio-b-marcada3 01-fio-b-marcada3 reta  tabelas  marcas 1 sobras 0 prep 4372 ms ler 559 ms 
+02-pilha-a-limpa 02-pilha-a-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3050 ms ler 4553 ms 
+02-pilha-b-limpa 02-pilha-b-limpa reta  tabelas 5×7 marcas 0 sobras - prep 3377 ms ler 0 ms 
+02-pilha-b-marcada1 02-pilha-b-marcada1 reta  tabelas 5×7 marcas 1 sobras 0 prep 3891 ms ler 3442 ms 
+02-pilha-b-marcada2 02-pilha-b-marcada2 reta  tabelas 5×7 marcas 1 sobras 0 prep 3625 ms ler 1250 ms 
+03-semana-a-limpa 03-semana-a-limpa reta  tabelas  marcas 0 sobras - prep 5092 ms ler 3640 ms 
+03-semana-b-limpa 03-semana-b-limpa reta  tabelas  marcas 0 sobras - prep 5117 ms ler 0 ms 
+03-semana-b-marcada1 03-semana-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 5669 ms ler 625 ms 
+03-semana-b-marcada2 03-semana-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 4758 ms ler 770 ms 
+04-extrato-a-limpa 04-extrato-a-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3676 ms ler 16180 ms 
+04-extrato-b-limpa 04-extrato-b-limpa reta  tabelas 8×4 marcas 0 sobras - prep 3436 ms ler 0 ms 
+04-extrato-b-marcada1 04-extrato-b-marcada1 reta  tabelas 8×4 marcas 2 sobras 0 prep 4221 ms ler 9608 ms 
+04-extrato-b-marcada2 04-extrato-b-marcada2 reta  tabelas 8×4 marcas 2 sobras 0 prep 4212 ms ler 9436 ms 
+05-indicadores-a-limpa 05-indicadores-a-limpa reta  tabelas 7×4 marcas 0 sobras - prep 4512 ms ler 11516 ms 
+05-indicadores-b-limpa 05-indicadores-b-limpa reta  tabelas 7×4 marcas 0 sobras - prep 2433 ms ler 0 ms 
+05-indicadores-b-marcada1 05-indicadores-b-marcada1 reta  tabelas 7×4 marcas 2 sobras 0 prep 2812 ms ler 3665 ms 
+05-indicadores-b-marcada2 05-indicadores-b-marcada2 reta  tabelas 7×4 marcas 2 sobras 0 prep 2063 ms ler 3692 ms 
+06-apps-a-limpa 06-apps-a-limpa reta  tabelas  marcas 0 sobras - prep 2149 ms ler 587 ms 
+06-apps-b-limpa 06-apps-b-limpa reta  tabelas  marcas 0 sobras - prep 2206 ms ler 0 ms 
+06-apps-b-marcada1 06-apps-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2571 ms ler 269 ms 
+06-apps-b-marcada2 06-apps-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 2342 ms ler 37 ms 
+07-pedidos-a-limpa 07-pedidos-a-limpa reta  tabelas  marcas 0 sobras - prep 1748 ms ler 766 ms 
+07-pedidos-b-limpa 07-pedidos-b-limpa reta  tabelas  marcas 0 sobras - prep 1941 ms ler 0 ms 
+07-pedidos-b-marcada1 07-pedidos-b-marcada1 reta  tabelas  marcas 2 sobras 0 prep 2310 ms ler 271 ms 
+07-pedidos-b-marcada2 07-pedidos-b-marcada2 reta  tabelas  marcas 1 sobras 0 prep 1876 ms ler 181 ms 
+08-avisos-a-limpa 08-avisos-a-limpa reta  tabelas 4×3 marcas 0 sobras - prep 2020 ms ler 878 ms 
+08-avisos-b-limpa 08-avisos-b-limpa reta  tabelas 4×3 marcas 0 sobras - prep 1611 ms ler 0 ms 
+08-avisos-b-marcada1 08-avisos-b-marcada1 reta  tabelas 4×3 marcas 2 sobras 0 prep 1651 ms ler 537 ms 
+08-avisos-b-marcada2 08-avisos-b-marcada2 reta  tabelas 4×3 marcas 1 sobras 0 prep 1821 ms ler 443 ms 
+
+TODAS                       90 certo 67 · perguntou 22 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 21
+-- forma
+seta                        62 certo 44 · perguntou 18 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 17
+circulo                     19 certo 16 · perguntou 3 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 3
+ret                          9 certo 7 · perguntou 1 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+-- alvo
+botao                       57 certo 50 · perguntou 7 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 6
+entre_campos                12 certo 0 · perguntou 12 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 12
+celula                      18 certo 17 · perguntou 0 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+divisa                       3 certo 0 · perguntou 3 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 3
+-- tela
+01-fio-a-limpa               8 certo 7 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+01-fio-b-marcada1            1 certo 1 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+01-fio-b-marcada2            2 certo 2 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+01-fio-b-marcada3            1 certo 0 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+02-pilha-a-limpa             7 certo 6 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+02-pilha-b-marcada1          1 certo 1 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+02-pilha-b-marcada2          1 certo 1 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+03-semana-a-limpa            8 certo 5 · perguntou 3 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 3
+03-semana-b-marcada1         2 certo 1 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+03-semana-b-marcada2         1 certo 1 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+04-extrato-a-limpa          10 certo 8 · perguntou 2 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 2
+04-extrato-b-marcada1        2 certo 2 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+04-extrato-b-marcada2        2 certo 1 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+05-indicadores-a-limpa       9 certo 6 · perguntou 2 · parcial 1 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 2
+05-indicadores-b-marcada1    2 certo 2 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+05-indicadores-b-marcada2    2 certo 1 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+06-apps-a-limpa              6 certo 4 · perguntou 2 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+06-apps-b-marcada1           2 certo 2 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+06-apps-b-marcada2           1 certo 0 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+07-pedidos-a-limpa           8 certo 6 · perguntou 2 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 2
+07-pedidos-b-marcada1        2 certo 1 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+07-pedidos-b-marcada2        1 certo 0 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+08-avisos-a-limpa            8 certo 7 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+08-avisos-b-marcada1         2 certo 1 · perguntou 1 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 1
+08-avisos-b-marcada2         1 certo 1 · perguntou 0 · parcial 0 · sem_alvo 0 · nao_achou 0 · contagem 0 · errado 0 · pergunta com a certa 0
+
+Opções: perguntas 22 · opções 63 · repetidas 0 · falsas 0 []
+Marcas falsas em telas sem marca: 01-fio-a-limpa 0 · 01-fio-b-limpa 0 · 02-pilha-a-limpa 0 · 02-pilha-b-limpa 0 · 03-semana-a-limpa 0 · 03-semana-b-limpa 0 · 04-extrato-a-limpa 0 · 04-extrato-b-limpa 0 · 05-indicadores-a-limpa 0 · 05-indicadores-b-limpa 0 · 06-apps-a-limpa 0 · 06-apps-b-limpa 0 · 07-pedidos-a-limpa 0 · 07-pedidos-b-limpa 0 · 08-avisos-a-limpa 0 · 08-avisos-b-limpa 0
+
+Não certas:
+01-fio-a-limpa M7 seta→entre_campos [||Bloquear | Permitir] perguntou (certa entre as opções)   ::  alvo_parcial: “Bloquear” | “Permitir” | As duas
+01-fio-b-marcada3 M7 seta→entre_campos [||Não permitir | Permitir] perguntou (certa entre as opções)   ::  alvo_parcial: “Não permitir” | “Permitir” | As duas
+02-pilha-a-limpa M6 seta→entre_campos [||Durante o uso do aplicativo | Apenas esta vez] perguntou (certa entre as opções)   ::  alvo_parcial: “Durante o uso do aplicativo” | “Apenas esta vez” | As duas
+03-semana-a-limpa M4 circulo→botao [||Imprimir] perguntou (certa entre as opções)   :: elemento na área (1768, 104) a (1896, 144) confirmar_texto: “Imprimir” | Nenhuma das opções: siga só pela posição
+03-semana-a-limpa M6 seta→entre_campos [||Dia | Semana] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Dia” | campo “Dia”, com “Semana” | As duas
+03-semana-a-limpa M7 seta→entre_campos [||Imprimir | Novo compromisso] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Imprimir” | campo “Imprimir”, com “Novo compromisso” | As duas
+03-semana-b-marcada1 M4 circulo→botao [||Imprimir] perguntou (certa entre as opções)   :: elemento na área (1768, 104) a (1896, 144) confirmar_texto: “Imprimir” | Nenhuma das opções: siga só pela posição
+04-extrato-a-limpa M8 seta→divisa [Farmácia|Lançamento|Farmácia] perguntou (certa entre as opções)   ::  entre_linhas: linha 2 da tabela (sem contar o cabeçalho), coluna 1: “Farmácia” | linha 3 da tabela (sem contar o cabeçalho), coluna 1: “Salário” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+04-extrato-a-limpa M10 seta→entre_campos [||Exportar | Contestar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Exportar” | botão “Contestar” | As duas
+04-extrato-b-marcada2 M10 seta→entre_campos [||Exportar | Contestar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Exportar” | “Contestar” | As duas
+05-indicadores-a-limpa M4 ret→celula [Leste|Variação|-7,7%] parcial  valor não dito :: linha 3 da tabela (sem contar o cabeçalho), coluna 4 · linha de “Leste” · coluna “Variação” · texto ilegível na imagem 
+05-indicadores-a-limpa M7 seta→divisa [Oeste|Atual|251] perguntou (certa entre as opções) COLUNA TROCADA nas opções   ::  entre_linhas: linha 4 da tabela (sem contar o cabeçalho), coluna 3: “Oeste”, “-119” | linha 5 da tabela (sem contar o cabeçalho), coluna 3: “Centro”, “6” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+05-indicadores-a-limpa M9 seta→entre_campos [||Comparar | Enviar resumo] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Comparar” | botão “Enviar resumo” | As duas
+05-indicadores-b-marcada2 M7 seta→divisa [Cenoura|Atual|4,88] perguntou (certa entre as opções) COLUNA TROCADA nas opções   ::  entre_linhas: linha 4 da tabela (sem contar o cabeçalho), coluna 3: “Cenoura”, “-0,64” | linha 5 da tabela (sem contar o cabeçalho), coluna 3: “Manga”, “1,45” | As duas | O espaço entre as duas (por exemplo, incluir algo ali)
+06-apps-a-limpa M3 seta→botao [||Elevador] perguntou (SEM a certa)   :: elemento na área (1592, 640) a (1736, 784) confirmar_texto: “P” | Nenhuma das opções: siga só pela posição
+06-apps-a-limpa M6 seta→botao [||Horta] perguntou (certa entre as opções)   ::  alvo_parcial: “O” | “Horta” | As duas
+06-apps-b-marcada2 M5 circulo→botao [||Galpão] perguntou (certa entre as opções)   :: elemento na área (272, 256) a (416, 456) confirmar_texto: “Galpão” | Nenhuma das opções: siga só pela posição
+07-pedidos-a-limpa M5 seta→entre_campos [||Entrega 2050: Aceitar | Entrega 2050: Reagendar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Aceitar” | botão “Reagendar” | As duas
+07-pedidos-a-limpa M6 seta→entre_campos [||Entrega 2058: Reagendar | Entrega 2058: Recusar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Reagendar” | botão “Recusar” | As duas
+07-pedidos-b-marcada1 M7 ret→botao [||Embalar] perguntou (certa entre as opções)   :: elemento na área (884, 1289) a (1672, 1416) confirmar_texto: “Embalar” | Nenhuma das opções: siga só pela posição
+07-pedidos-b-marcada2 M5 seta→entre_campos [||Pedido 7719: Assar | Pedido 7719: Embalar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Assar” | botão “Embalar” | As duas
+08-avisos-a-limpa M5 seta→entre_campos [||Caixa d’água: Encher | Caixa d’água: Ignorar] perguntou (certa entre as opções)   ::  alvo_parcial: botão “Encher” | “Ignorar” | As duas
+08-avisos-b-marcada1 M2 seta→botao [||Silenciar] perguntou (certa entre as opções)   :: linha 2 da tabela (contando de cima), coluna 2 confirmar_texto: “Silenciar” | Nenhuma das opções: siga só pela posição

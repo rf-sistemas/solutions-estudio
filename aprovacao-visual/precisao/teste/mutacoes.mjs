@@ -1,7 +1,7 @@
 // Mutações da leitura: desliga uma regra por vez numa cópia e exige que algum teste de regra falhe. Uso: node precisao/teste/mutacoes.mjs
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"; import { join } from "node:path"; import { tmpdir } from "node:os"; import { spawn } from "node:child_process"; import { RAIZ } from "./navegador.mjs";
 const AV = join(RAIZ, "aprovacao-visual"), LE = "precisao/leitura-core.js", NU = "prototipo/aprovacao-core.js", IN = "precisao/interpretacao/interpretar.js", TX = "precisao/interpretacao/textos.js", GE = "precisao/interpretacao/geometria.js", TM = "precisao/interpretacao/tela-ou-marca.js";
-const M = [
+const SO = process.env.SO ? new RegExp(process.env.SO) : null, TODAS = [
   [LE, "ponta na divisa deixa de perguntar", "if (viz) { const [a, b]", "if (false) { const [a, b]"],
   [LE, "faixa de dúvida quase some", "TOL_FRACAO: 0.2, TOL_MIN: 3,", "TOL_FRACAO: 0.01, TOL_MIN: 1,"],
   [LE, "faixa de dúvida toma a linha toda", "Math.min((l.y1 - l.y0) * 0.4,", "Math.max((l.y1 - l.y0) * 0.6,"],
@@ -65,8 +65,25 @@ const M = [
   [IN, "“Não é marca” não tira a marca desenhada", ", ignoradas: descartadas });", " });"],
   [TX, "opção sem relação volta a ser oferecida", "if (boas.length) return [a, ...boas];", "return ops;"],
   [LE, "“Nenhuma das opções” deixa a dúvida aberta", '(livre && r === "nenhuma" ? NENHUMA : null)', "null"],
+  // parecer do D5 sobre o a33c9da
+  [IN, "moldura com várias ações volta a ser um botão só", "{ const a = acaoDaBarra(T, r, p, dir); if (a) return a; }", ""],
+  [IN, "ponta no fio escolhe uma ação sozinha", 'entreDois(T, p, dir) || celulaNaPonta(T, p, dir, "barra")', 'celulaNaPonta(T, p, dir, "barra")'],
+  [IN, "campo com dois textos é partido", "if (!cortes.every((c) => c.fio) && gs.length < 3 && !outra) return null;", ""],
+  [IN, "janela de escolhas volta a ser tabela", "if (!pilha && barras.length < 0.25 * filas.length) continue;", "continue;"],
+  [TM, "vão entre dois botões não pergunta", "&& parecida(e, r, true)) return escolher(e, r);", "&& parecida(e, r, true)) return null;"],
+  [TM, "botão encostado perde para a dúvida", "(toca(a, b) ? null : [a, b])", "[a, b]"],
+  [TM, "retângulos iguais da pessoa voltam a ser da tela", 'if (m.tipo === "destacador") { const irmas', "{ const irmas"],
+  [GE, "print sem linhas volta a perguntar se está reto", "if (!ch && degraus(luz(img), W0, H0))", "if (false)"],
+  [TX, "letra O lida como zero é afirmada", 'return lar / alt > 0.79 ? "O" : c;', "return c;"],
+  [TX, "zero de verdade vira dúvida", 'return lar / alt > 0.79 ? "O" : c;', 'return "O";'],
+  [LE, "traço fino some sem aviso", "finas.push({ ...f, caixa, cor, espessura: arr1(w), classe: (cl - 1) % 5 }); continue;", "continue;"],
+  [LE, "aviso do que ficou fora não sai", 'if (k) o.push(`${n(k, "traço', 'if (false) o.push(`${n(k, "traço'],
+  [NU, "marca mexida não vence a leitura", "if (MUDA_LEITURA.includes(tipo) && dados && dados.versao)", "if (false)"],
+  [NU, "leitura antiga vale para marca nova", "|| l.marcas !== assinaturaLeitura(s, vid)) return", ") return"],
+  [NU, "dúvida aberta deixa a demanda seguir", "return d ? {", "return false ? {"],
 ];
-for (const [arq, nome, de] of M) if (readFileSync(join(AV, arq), "utf8").split(de).length !== 2) throw new Error("trecho não é único: " + nome);
+const M = TODAS.filter((m) => !SO || SO.test(m[1]));
+for (const [arq, nome, de] of TODAS) if (readFileSync(join(AV, arq), "utf8").split(de).length !== 2) throw new Error("trecho não é único: " + nome);
 const T = mkdtempSync(join(tmpdir(), "d6mut-")); let pega = 0, k = 0; const linhas = [];
 const uma = async (j) => {
   const [arq, nome, de, para] = M[j], dir = join(T, "m" + j); for (const p of ["precisao/leitura-core.js", "precisao/teste/leitura.test.cjs", "precisao/teste/interpretacao.test.cjs", ...["interpretar", "textos", "geometria", "tela-ou-marca", "medicao/comparar"].map((k) => `precisao/interpretacao/${k}.js`), "prototipo"]) cpSync(join(AV, p), join(dir, p), { recursive: true });
@@ -74,4 +91,4 @@ const uma = async (j) => {
   const cod = await new Promise((r) => spawn("node", ["--test", join(dir, `precisao/teste/${arq.includes("interpretacao") ? "interpretacao" : "leitura"}.test.cjs`)], { stdio: "ignore" }).on("close", r)); if (cod) pega++; linhas[j] = `${cod ? "PEGA   " : "ESCAPOU"} ${nome}`;
 };
 await Promise.all(Array.from({ length: 3 }, async () => { while (k < M.length) await uma(k++); }));
-rmSync(T, { recursive: true, force: true }); const txt = linhas.join("\n") + `\n${pega}/${M.length} mutações pegas\n`; process.stdout.write(txt); writeFileSync(join(AV, "precisao/saidas/mutacoes.txt"), txt); process.exit(pega === M.length ? 0 : 1);
+rmSync(T, { recursive: true, force: true }); const txt = linhas.join("\n") + `\n${pega}/${M.length} mutações pegas\n`; process.stdout.write(txt); if (!SO) writeFileSync(join(AV, "precisao/saidas/mutacoes.txt"), txt); process.exit(pega === M.length ? 0 : 1);

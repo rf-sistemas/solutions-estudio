@@ -122,6 +122,8 @@ const atualizar = async (q) => { if (await q.$("#btAtualizar")) await q.click("#
 const conversa = (prot) => b.rpc("conversa", { protocolo: prot, leitor: "joana" });
 const RESPOSTA = (n) => `Organizei a sua solicitação:\nTítulo: Botões da tela de teste no padrão da marca${n ? " (rodada " + n + ")" : ""}\nDescrição: Ajustar a cor do botão nº 1 e o fundo do bloco nº 2 (fictício).\nCritérios de aceite:\n1. Botão nº 1 na cor da marca\n2. Bloco nº 2 com fundo branco\nPrioridade: alta · destino sugerido: D7\nConfira e aprove na marcação.`;
 
+// a demanda só nasce com a leitura das marcações registrada (SOL20-BOTAO-01): lê na própria tela e responde às dúvidas, se houver
+const lerMarcas = async (p) => { if (await p.locator("#btLerAqui").count()) { await p.click("#btLerAqui"); await p.waitForTimeout(150); } while (await p.locator("#duvOps [data-op]").count()) { await p.click('#duvOps [data-op="0"]'); await p.waitForTimeout(150); } };
 test("L01 D4 REAL (4040970) + SOL v15: os 8 passos em DUAS rodadas — pedido por demanda com hash dos bytes, Joana em texto, C-2 assinado pelo D4, guarda do Maestro, entrega na mesma revisão, correção e aceite", async () => {
   const { p, c, erros } = await abrir();
   const { f, rev } = await telaMarcada(p);
@@ -129,7 +131,7 @@ test("L01 D4 REAL (4040970) + SOL v15: os 8 passos em DUAS rodadas — pedido po
   const cx = await q.evaluate(() => ({ tipo: SolDemandas.cx.tipo, selo: document.getElementById("selo").textContent, tudo: document.getElementById("btTudo").hidden, kid: SolDemandas.cx.c2.kid }));
   assert.equal(cx.tipo, "real"); assert.match(cx.selo, /Conectado ao D4/); assert.equal(cx.tudo, true, "sem demonstração no modo real"); assert.equal(cx.kid, assinador.kid, "chave pública do C-2 do D4");
   // passos 1–4: demanda das observações, áudio da conversa da marcação + texto, envio à Joana pelo canal v5
-  await q.click("#btNova"); await q.click("#btCriar");
+  await q.click("#btNova"); await lerMarcas(q); await q.click("#btCriar");
   await q.click("[data-conv='0']"); await q.fill("#orTxt", "Os dois blocos marcados estão fora do padrão da marca."); await q.click("#btJoana");
   await q.waitForFunction(() => Object.keys(SolDemandas.prot || {}).length === 1, null, { timeout: 8000 });
   const prot = await q.evaluate(() => Object.values(SolDemandas.prot)[0]);
@@ -199,7 +201,7 @@ test("L02 o que fica no aparelho com o D4 real: recarregar a página e voltar à
   const { p, c, erros } = await abrir();
   const { rev } = await telaMarcada(p);
   let q = await demandas(p);
-  await q.click("#btNova"); await q.click("#btCriar"); await q.fill("#orTxt", "Ajustar o bloco marcado ao padrão da marca."); await q.click("#btJoana");
+  await q.click("#btNova"); await lerMarcas(q); await q.click("#btCriar"); await q.fill("#orTxt", "Ajustar o bloco marcado ao padrão da marca."); await q.click("#btJoana");
   await q.waitForFunction(() => Object.keys(SolDemandas.prot || {}).length === 1, null, { timeout: 8000 }).catch(async () => { throw new Error("sem protocolo: " + (await diag(q))); });
   const prot = await q.evaluate(() => Object.values(SolDemandas.prot)[0]);
   await joana.estudio_responder({ protocolo: prot, texto: RESPOSTA(0) }); await atualizar(q);

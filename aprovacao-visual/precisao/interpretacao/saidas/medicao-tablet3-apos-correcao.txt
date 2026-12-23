@@ -1,0 +1,33 @@
+Telas: tablet3 · 24 telas · semente 733
+
+Marcas com alvo claro
+  todas                72 marcas · certo 55.6% · perguntou 40.3% (com a certa entre as opções: 28/29) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  limpa                72 marcas · certo 55.6% · perguntou 40.3% (com a certa entre as opções: 28/29) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  na tela              24 marcas · certo 58.3% · perguntou 41.7% (com a certa entre as opções: 10/10) · parcial 0.0% · não achou 0.0% · ERROU 0 (0.0%)
+  digital no print     24 marcas · certo 54.2% · perguntou 37.5% (com a certa entre as opções: 9/9) · parcial 0.0% · não achou 8.3% · ERROU 0 (0.0%)
+  à mão                24 marcas · certo 54.2% · perguntou 41.7% (com a certa entre as opções: 9/10) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                72 marcas · certo 55.6% · perguntou 40.3% (com a certa entre as opções: 28/29) · parcial 0.0% · não achou 4.2% · ERROU 0 (0.0%)
+
+Opções oferecidas nas perguntas de lugar: 50 · falsas ou repetidas: 3 · textos oferecidos: 0 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 1.6 px, 90% até 5.7 px, pior 6.7 px (44 setas)
+Marcas a mais (coisa da tela tomada por marca): 2 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 2269 ms, ler 231 ms
+
+Falhas (4):
+  não achou · trajeto73309 limpa digital no print seta→botao ·  · reta · 
+  não achou · trajeto73321 limpa digital no print seta→botao ·  · reta · 
+  não achou · trajeto73321 limpa à mão seta→botao ·  · reta · 
+  perguntou · casa73303 limpa à mão seta→botao · sem_ponta · reta · 
+  FALSA · casa73319 limpa na tela · alvo_parcial:“Histórico”
+  FALSA · casa73319 limpa digital no print · alvo_parcial:“Histórico”
+  FALSA · casa73319 limpa à mão · alvo_parcial:“Histórico”
+  SOBRA · trajeto73321 limpa digital no print · 0 no lugar de uma marca · linha #1a65ac 255,222,1569,520
+  SOBRA · trajeto73321 limpa à mão · 0 no lugar de uma marca · linha #1a65ac 255,222,1569,520
+52 s

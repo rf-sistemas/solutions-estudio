@@ -1,0 +1,74 @@
+Telas tablet4, usadas pela PRIMEIRA vez em 23/12, código novo congelado antes de escrevê-las (24 telas, 72 marcas).
+Telas: tablet4 · 24 telas · semente 912
+
+Marcas com alvo claro
+  todas                72 marcas · certo 43.1% · perguntou 26.4% (com a certa entre as opções: 16/19) · parcial 0.0% · não achou 0.0% · ERROU 22 (30.6%)
+  limpa                72 marcas · certo 43.1% · perguntou 26.4% (com a certa entre as opções: 16/19) · parcial 0.0% · não achou 0.0% · ERROU 22 (30.6%)
+  na tela              24 marcas · certo 41.7% · perguntou 29.2% (com a certa entre as opções: 6/7) · parcial 0.0% · não achou 0.0% · ERROU 7 (29.2%)
+  digital no print     24 marcas · certo 41.7% · perguntou 29.2% (com a certa entre as opções: 6/7) · parcial 0.0% · não achou 0.0% · ERROU 7 (29.2%)
+  à mão                24 marcas · certo 45.8% · perguntou 20.8% (com a certa entre as opções: 4/5) · parcial 0.0% · não achou 0.0% · ERROU 8 (33.3%)
+  coluna e valor        0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  linha inteira         0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  campo                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+  botão                72 marcas · certo 43.1% · perguntou 26.4% (com a certa entre as opções: 16/19) · parcial 0.0% · não achou 0.0% · ERROU 22 (30.6%)
+
+Opções oferecidas nas perguntas de lugar: 38 · falsas ou repetidas: 24 · textos oferecidos: 5 · com sinal de borda: 0
+
+Setas na divisa entre duas linhas (o certo é perguntar)
+  todas                 0 marcas · certo — · perguntou — (com a certa entre as opções: 0/0) · parcial — · não achou — · ERROU 0 (—)
+
+Ponta da seta já desenhada: erro mediano 1.5 px, 90% até 5.9 px, pior 6.5 px (48 setas)
+Marcas a mais (coisa da tela tomada por marca): 0 · destas, pedaços da própria marca da pessoa: 0
+Tempo mediano: preparar 2377 ms, ler 346 ms
+
+Falhas (25):
+  ERROU · compras91200 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Remover”
+  ERROU · compras91200 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Remover”
+  ERROU · compras91200 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Remover”
+  ERROU · compras91204 limpa na tela seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Trocar”
+  ERROU · compras91204 limpa digital no print seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Trocar”
+  ERROU · compras91204 limpa à mão seta→botao · lugar errado · reta · linha 4 da tabela (contando de cima), coluna 3 · linha de “Luva” · valor “Trocar”
+  perguntou · camera91201 limpa na tela seta→botao · alvo_parcial · reta · 
+  perguntou · camera91201 limpa digital no print seta→botao · alvo_parcial · reta · 
+  perguntou · camera91201 limpa à mão seta→botao · alvo_parcial · reta · 
+  ERROU · correio91203 limpa na tela seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91203 limpa digital no print seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91203 limpa à mão seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91207 limpa à mão seta→botao · lugar errado · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  ERROU · correio91211 limpa na tela seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91211 limpa digital no print seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91211 limpa à mão seta→botao · lugar errado · reta · botão “Mensagem arquivada Desfazer” na área (741, 1138) a (1259, 1208)
+  ERROU · correio91215 limpa na tela seta→botao · lugar errado · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  ERROU · correio91215 limpa digital no print seta→botao · lugar errado · reta · botão na área (632, 236) a (1258, 302)
+  ERROU · correio91215 limpa à mão seta→botao · lugar errado · reta · botão na área (632, 236) a (1258, 302)
+  ERROU · correio91219 limpa na tela seta→botao · lugar errado · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  ERROU · correio91219 limpa digital no print seta→botao · lugar errado · reta · botão na área (632, 236) a (1258, 302)
+  ERROU · correio91219 limpa à mão seta→botao · lugar errado · reta · botão na área (632, 236) a (1258, 302)
+  ERROU · correio91223 limpa na tela seta→botao · valor “Responder Encaminhar Arquivar” ≠ “Encaminhar” · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  ERROU · correio91223 limpa digital no print seta→botao · valor “Responder Encaminhar Arquivar” ≠ “Encaminhar” · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  ERROU · correio91223 limpa à mão seta→botao · valor “Responder Encaminhar Arquivar” ≠ “Encaminhar” · reta · botão “Responder Encaminhar Arquivar” na área (632, 236) a (1258, 302)
+  FALSA · compras91216 limpa na tela · alvo_parcial:“Trocar”
+  FALSA · compras91216 limpa na tela · alvo_parcial:“Trocar”
+  FALSA · compras91216 limpa digital no print · alvo_parcial:“Trocar”
+  FALSA · compras91216 limpa digital no print · alvo_parcial:“Troca”
+  FALSA · compras91216 limpa à mão · alvo_parcial:“Trocar”
+  FALSA · compras91216 limpa à mão · alvo_parcial:“Tro-ar”
+  FALSA · compras91220 limpa na tela · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “Balde”, “Re
+  FALSA · compras91220 limpa na tela · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “Rolo de lã”
+  FALSA · compras91220 limpa digital no print · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “Balde”, “Re
+  FALSA · compras91220 limpa digital no print · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “Rolo de lã”
+  FALSA · compras91220 limpa à mão · entre_linhas:linha 2 da tabela (contando de cima), coluna 3: “Balde”, “Re
+  FALSA · compras91220 limpa à mão · entre_linhas:linha 3 da tabela (contando de cima), coluna 3: “Rolo de lã”
+  FALSA · camera91201 limpa na tela · alvo_parcial:“Foto”
+  FALSA · camera91201 limpa na tela · alvo_parcial:“Documento”
+  FALSA · camera91201 limpa digital no print · alvo_parcial:“Foto”
+  FALSA · camera91201 limpa digital no print · alvo_parcial:“Documento”
+  FALSA · camera91201 limpa à mão · alvo_parcial:“Foto”
+  FALSA · camera91201 limpa à mão · alvo_parcial:“Documento”
+  FALSA · reserva91206 limpa à mão · alvo_parcial:“09:40”
+  FALSA · reserva91218 limpa digital no print · alvo_parcial:“14:00”
+  FALSA · correio91207 limpa na tela · alvo_parcial:“Nota de entrega”
+  FALSA · correio91207 limpa na tela · alvo_parcial:“Responder”
+  FALSA · correio91207 limpa digital no print · alvo_parcial:“Nota de entrega”
+  FALSA · correio91207 limpa digital no print · alvo_parcial:“Responder”
+63 s
