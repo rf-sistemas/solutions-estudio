@@ -14,7 +14,7 @@ const DECISAO = { id: 30, tarefa: "TSK-20261223-FICT01", motivo: "aprovacao", ti
 /** Estúdio com login fictício, uma prévia e uma decisão esperando o Renato */
 async function estudio({ tela = "notebook-1366", ligado = true, dev = true, vencido = false } = {}) {
   let html = HTML.replaceAll("https://lxotkjkthjviuectamtl.supabase.co", lab.url);
-  if (ligado) { assert.ok(html.includes('estudio-aviso.js" data-ligado="0"')); html = html.replace('estudio-aviso.js" data-ligado="0"', 'estudio-aviso.js" data-ligado="1"'); }
+  assert.ok(html.includes('estudio-aviso.js" data-ligado="1"')); if (!ligado) html = html.replace('estudio-aviso.js" data-ligado="1"', 'estudio-aviso.js" data-ligado="0"');   // ligado, como está no ramo
   lab.rotas.set("/estudio.html", html);
   const ctx = await nav.newContext({ viewport: TELAS[tela], hasTouch: tela !== "notebook-1366", serviceWorkers: "block" }); abertos.push(ctx); const chamadas = [], estado = { vencido };
   await ctx.route((u) => !u.href.startsWith(lab.url), (r) => r.abort());
@@ -82,7 +82,7 @@ test("T14 (V-3) sem acesso (403) ou sem a leitura no banco (404): cartões, núm
 test("T15 (V-5) impedimento repetido na mesma ordem conta uma vez só no Hoje e na Central", async () => {
   const p = await estudio(), o = await lab.ordem({ estado: "impedida" }), a1 = await lab.atividade(o, "impedimento"); await chegou(p); assert.match(await chip(p).innerText(), /^Impedimento na ordem · Desenvolvedor 1/); await chip(p).click(); await p.locator(`.avim-c[data-atividade="${a1}"]`).waitFor(); const a2 = await lab.atividade(o, "impedimento"); await p.locator(`.avim-c[data-atividade="${a2}"]`).waitFor({ state: "attached", timeout: 3000 }); await abertosN(p, 1);
   assert.equal(await p.locator(`.avim-c[data-atividade="${a1}"]`).count(), 0); assert.equal(await p.textContent("[data-secao=avisos] .ed-q"), "1"); });
-test("T10 desligado, como está no ramo: não lê, não escuta e a tela fica como era", async () => {
+test("T10 desligado (data-ligado 0, a volta): não lê, não escuta e a tela fica como era", async () => {
   lab.pedidos.length = 0; lab.quadros.length = 0; const p = await estudio({ ligado: false }); await concluir(); await espera(1500); assert.equal(await p.evaluate(() => EstudioAvisoHoje.estado()), null); assert.equal(lab.pedidos.some((x) => /avisos/.test(x.caminho)), false); assert.equal(lab.quadros.length, 0);
   await p.evaluate(() => EstudioDia.abrir()); assert.equal(await p.locator("[data-secao], .avim, #edAviso").count(), 0); assert.deepEqual(p.erros, []); });
 test("T11 EstudioDia.desligar() desliga o aviso junto", async () => { const p = await estudio(); await concluir(); await chegou(p); await p.evaluate(() => EstudioDia.desligar()); assert.equal(await p.locator(".avim, #edAviso, #edCentral").count(), 0); assert.equal(await p.isVisible("#busca"), true); assert.equal(await p.evaluate(() => EstudioAvisoImediato.estado()), null); });

@@ -1,6 +1,6 @@
 # Aviso PIL-03 dentro da Central "Hoje" (D7, 23/12/2026)
 
-**Laboratório, desligado.** Nada publicado, mesclado, aplicado ou ligado no HML. Base: main 3a314c8. Módulo: D1 v1 248504d (ramo `claude/d1-pil03-v1`, com V-1 a V-8 tratados), cópia exata. Parecer do D3 sobre a versão anterior: 8356387. **A v1 e este encaixe aguardam a validação final do D3.**
+**Ligado no HML**, por autorização do Renato em 23/12/2026, com o SQL do D1 já aplicado. Base: main 3a314c8. Módulo: D1 v1.1 dad5045 (ramo `entrega/ord-20261223-934rcjg7`), cópia exata. Parecer do D3 sobre 9857b70: apto para HML (solutions-tests 46562aa).
 
 ## O que muda na tela, quando ligado
 - O aviso chega na **barra de cima**, no lugar da pesquisa, por 20 s com a página à vista. Um toque abre a Central "Hoje".
@@ -25,14 +25,19 @@ O patch `encaixe/index-html.patch` do D1 **não** deve ser aplicado junto: ele i
 
 O T12 falha se a versão nova mudar o que o encaixe usa. O SQL (V-1, V-6, V-7) não está neste ramo: continua no do D1.
 
+## O que mudou com a v1.1 (dad5045)
+- **R-1:** sem o SQL ou sem acesso, a tela deixa de insistir a cada segundo.
+- **R-2:** a resposta de um login antigo não derruba o login renovado.
+- Resta o R-1b (baixo, D1): se o SQL chegar com a tela aberta e houver uma falha passageira, o aviso pode vir pela leitura de 10 s por até 5 min.
+
 ## O que mudou com a v1 (248504d)
 - **V-2:** o encaixe deixou de tratar o login vencido por conta própria e passa `aoSessaoVencida` ao módulo; o Estúdio vai ao login uma vez (T09).
 - **V-3:** com 403 ou 404, cartões, número e barra se limpam, sem faixa de erro (T14).
 - **V-5:** impedimento repetido conta uma vez (T15).
 - O visual não mudou. No `index.html`, só o comentário com o commit do D1.
 
-## Ligar (nada disso foi feito)
-D3 valida → Renato autoriza o SQL no HML → `data-ligado="1"` na linha de `estudio-aviso.js` → prova real. **SQL antes da tela; na volta, tela antes do SQL.**
+## Ligar
+SQL do D1 no HML e `data-ligado="1"` na linha de `estudio-aviso.js`: feitos em 23/12/2026. Falta a prova real no Galaxy Tab. **SQL antes da tela; na volta, tela antes do SQL.**
 
 ## Desfazer
 `data-ligado="0"` desliga. Tirar as duas linhas de script remove; as outras duas não fazem nada sem elas.
