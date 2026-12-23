@@ -65,6 +65,9 @@ O patch foi feito sobre o main `3a314c8`. O D7 decide se o cartão fica no alto 
 ## Reversão
 - **Só a tela:** tirar a linha do script. As outras duas linhas não fazem nada sem ele.
 - **Banco:** `sql/aviso_imediato_volta.sql`. A estrutura volta idêntica (V02), antes ou depois da volta do v0.3.
+  - v1 (V-6): a volta só desfaz o que a aplicação ligou. RLS, uso do esquema, colunas e publicação que já existiam antes ficam (V05). Se a aplicação foi feita pela versão antiga, sem a anotação, a RLS fica ligada e a volta avisa (V06).
+  - v1 (V-7): aplicação e volta usam `lock_timeout` de 3 s. Com uma leitura longa na fila, desistem em vez de segurar a Central; basta repetir depois (V07).
+- **Ordem recomendada:** SQL antes da tela; na volta, tela antes do SQL. Na v1 a ordem errada não quebra mais nada (sem faixa de erro e sem cartões, V-3), mas o aviso só funciona com os dois.
 - **Tudo:** apagar este ramo.
 
 ## Limites conhecidos
@@ -74,3 +77,6 @@ O patch foi feito sobre o main `3a314c8`. O D7 decide se o cartão fica no alto 
 4. Reaplicar o SQL do v0.3 retira a permissão do sinal. O aviso segue pela leitura até reaplicar este SQL.
 5. "Fechar" vale por aparelho. O aviso aberto some depois de 24 h.
 6. Aba fechada não recebe aviso; ao abrir, aparecem os das últimas 24 h ainda não fechados.
+7. **(V-4) Conexão muda.** Se a conexão do Realtime morre sem fechar (troca de Wi-Fi, cabo solto), o sinal não chega. A leitura periódica traz o aviso em até 30 s; se o aparelho percebe a volta da rede, em milissegundos. Antes eram até 60 s (T25).
+8. **(V-8) Aceito.** O Realtime avisa a quem só tem a chave pública que houve um erro de inscrição, sem ordem, agente ou número. Numa exclusão na fila, quem tem login recebe só o número da atividade. É o comportamento do Supabase para tabela publicada; nenhum dado da ordem sai, e a fila não tem exclusão no uso normal.
+9. **Login vencido (V-2).** A leitura para, os cartões saem e o Estúdio encerra a sessão com "Sessão vencida. Entre de novo.", como o `rest()` já faz. Fora do Estúdio, o próprio aviso pede para entrar de novo.

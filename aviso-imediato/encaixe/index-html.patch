@@ -22,7 +22,7 @@ index bebdd9e..056a323 100644
    E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
    desenharMenu(); ir("conversa");
    contadores(); ligarIAP();
-+  if (window.EstudioAvisoImediato && !demo && sessao?.user?.id) EstudioAvisoImediato.iniciar({ pessoa: sessao.user.id, fonte: EstudioAvisoImediato.fonteSupabase({ url: CONFIG.url, anon: CONFIG.anon, token: () => sessao?.access_token }) });   // PIL-03 (D1)
++  if (window.EstudioAvisoImediato && !demo && sessao?.user?.id) EstudioAvisoImediato.iniciar({ pessoa: sessao.user.id, fonte: EstudioAvisoImediato.fonteSupabase({ url: CONFIG.url, anon: CONFIG.anon, token: () => sessao?.access_token }), aoSessaoVencida: () => sair("Sessão vencida. Entre de novo.") });   // PIL-03 (D1); V-2: login vencido = como o rest()
    if (window.EstudioDia) EstudioDia.iniciar();   // D5: Central "Hoje" depois dos contadores (usa E, rest e joanaAqui do Estúdio)
    if (window.EstudioConversa) EstudioConversa.iniciar(window.EstudioJoanaRapida ? { fontes: EstudioJoanaRapida.fontes() } : {});   // D5: estados da conversa com a Joana (rota do D4, só GET); D7: + Realtime do D1
  }

@@ -4,7 +4,7 @@ import { abrir, PESSOAS, RAIZ } from "./laboratorio.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const lab = await abrir(), nav = await chromium.launch(); const abertos = [];
 after(async () => { await nav.close(); await lab.fechar(); });
-afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1 }); Object.assign(lab.rpc, { falhar: false, atraso: 0 }); });
+afterEach(async () => { while (abertos.length) await abertos.pop().close(); Object.assign(lab.rt, { ligado: true, atrasoSystem: 0, repetir: 1 }); lab.calar = false; Object.assign(lab.rpc, { falhar: false, atraso: 0, status: null }); });
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function contexto() { const c = await nav.newContext({ viewport: { width: 1366, height: 768 } }); abertos.push(c); return c; }
 async function entrar(quem, { ctx, tempos = {}, ligado = true } = {}) {
@@ -85,3 +85,36 @@ test("T17 encaixe no index.html de verdade: o patch aplica, o aviso aparece no E
   const p = await ctx.newPage(); await p.goto(lab.url + "/estudio.html"); await p.waitForFunction(() => window.EstudioAvisoImediato?.estado()?.ligado, null, { timeout: 10000 });
   const a = await concluir(); await visivel(p, a.at); if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, "no-estudio.png") });
   await p.evaluate(() => sair()); await p.waitForFunction(() => !document.querySelector(".avim")); });
+
+/* ---------- v1: correções do parecer D3 sobre e1fe74c ---------- */
+const VENCIDO = { http: 401, code: "PGRST303", message: "JWT expired" };
+test("T19 (V-2) login vencido: avisa a pessoa, limpa os cartões e PARA de ler (nada de tentar para sempre)", async () => {
+  const p = await entrar("ana", { tempos: { saudavel: 200, esperas: [100, 100] } }), a = await concluir(); await visivel(p, a.at);
+  lab.rpc.status = VENCIDO; lab.pedidos.length = 0; await concluir();
+  await p.locator(".avim-v").waitFor({ state: "visible", timeout: 3000 });
+  assert.equal(await p.locator(".avim-c").count(), 0); assert.equal(await p.locator(".avim-s", { hasText: "sem conexão" }).isVisible(), false);
+  const n = lab.pedidos.length; await espera(1200); assert.equal(lab.pedidos.length, n, "não tenta de novo"); assert.equal((await p.evaluate(() => EstudioAvisoImediato.estado())).sessaoVencida, true); });
+test("T20 (V-2) com o Estúdio: o login vencido chama aoSessaoVencida (o index.html usa sair, como o rest())", async () => {
+  const p = await entrar("ana", { ligado: true }); await p.evaluate(() => { window.chamou = 0; EstudioAvisoImediato.iniciar({ pessoa: "x", tempos: { saudavel: 200 }, aoSessaoVencida: () => window.chamou++, fonte: EstudioAvisoImediato.fonteSupabase({ url: location.origin, anon: "anon-lab", token: () => "ana" }) }); });
+  lab.rpc.status = VENCIDO; await p.waitForFunction(() => window.chamou === 1, null, { timeout: 3000 }); await espera(600);
+  assert.equal(await p.evaluate(() => window.chamou), 1, "uma vez só"); assert.equal(await p.locator(".avim-v").isVisible(), false, "a faixa fica com o Estúdio"); });
+test("T21 (V-3) quem não é operador (403): sem faixa de erro, sem cartões e leitura rara", async () => {
+  lab.pedidos.length = 0; const p = await entrar("fora", { ligado: false, tempos: { esperas: [100, 100], semSinal: 100, raro: 60000 } }); await espera(1200);
+  assert.equal(await p.locator(".avim-s, .avim-v").evaluateAll((l) => l.filter((x) => !x.hidden).length), 0); assert.equal(await p.locator(".avim-c").count(), 0);
+  const e = await p.evaluate(() => EstudioAvisoImediato.estado()); assert.equal(e.semAcesso, true); assert.equal(e.falhas, 0); assert.ok(lab.pedidos.length <= 2, "leu " + lab.pedidos.length + " vezes"); });
+test("T22 (V-3) tela publicada antes do SQL ou SQL desfeito (404): sem faixa permanente; quando a leitura volta, os avisos voltam", async () => {
+  lab.rpc.status = { http: 404, code: "PGRST202", message: "Could not find the function" }; const p = await entrar("ana", { tempos: { esperas: [100, 100], raro: 400 } }); await concluir(); await espera(900);
+  assert.equal(await p.locator(".avim-s, .avim-v").evaluateAll((l) => l.filter((x) => !x.hidden).length), 0); assert.equal((await p.evaluate(() => EstudioAvisoImediato.estado())).semAcesso, true);
+  lab.rpc.status = null; const a = await concluir(); await visivel(p, a.at, 3000); assert.equal((await p.evaluate(() => EstudioAvisoImediato.estado())).semAcesso, false); });
+test("T23 (V-3) operador desativado com cartões abertos: os cartões saem sem recarregar", async () => {
+  const p = await entrar("ana", { tempos: { saudavel: 250, raro: 60000 } }), a = await concluir(); await visivel(p, a.at);
+  await lab.sql("delete from public.operadores where email = 'ana@ficticio.test'");
+  try { await card(p, a.at).waitFor({ state: "detached", timeout: 3000 }); assert.equal(await p.locator(".avim-s, .avim-v").evaluateAll((l) => l.filter((x) => !x.hidden).length), 0); }
+  finally { await lab.sql("insert into public.operadores (email, nome) values ('ana@ficticio.test', 'Ana')"); } });
+test("T24 (V-5) impedimento repetido na mesma ordem: um cartão só, o mais novo", async () => {
+  const p = await entrar("ana"), o = await lab.ordem({ estado: "impedida" }), a1 = await lab.atividade(o, "impedimento"); await visivel(p, a1);
+  const a2 = await lab.atividade(o, "impedimento"); await visivel(p, a2); await card(p, a1).waitFor({ state: "detached", timeout: 2000 });
+  assert.equal(await p.locator(".avim-c", { hasText: o.codigo }).count(), 1); const r = await entrar("ana"); await visivel(r, a2); assert.equal(await r.locator(".avim-c", { hasText: o.codigo }).count(), 1, "também na leitura completa"); assert.equal(await card(r, a1).count(), 0); });
+test("T25 (V-4) conexão muda (não fecha): a leitura periódica traz o aviso em até 30 s, por padrão", async () => {
+  const p = await entrar("ana"); assert.equal(await p.evaluate(() => (EstudioAvisoImediato.VERSAO)), "0.2.0");
+  lab.rt.ligado = true; lab.calar = true; const a = await concluir(); await visivel(p, a.at, 31000); lab.calar = false; });

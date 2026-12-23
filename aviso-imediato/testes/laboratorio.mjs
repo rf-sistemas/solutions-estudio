@@ -37,7 +37,7 @@ export async function abrir() {
   const atividade = async (o, fase = "conclusao", detalhe = "SEGREDO-DO-DETALHE") => Number((await sql("insert into pts_hml.ordem_atividade (ordem, agente, fase, detalhe, por) values ($1, $2, $3, $4, $2) returning id", [o.id, o.agente, fase, detalhe]))[0].id);
 
   /* ---------- servidor ---------- */
-  const lab = { db, sql, como, semear, ordem, atividade, rt: { ligado: true, atrasoSystem: 0, repetir: 1 }, rpc: { falhar: false, atraso: 0 }, pedidos: [], quadros: [], rotas: new Map() };
+  const lab = { db, sql, como, semear, ordem, atividade, rt: { ligado: true, atrasoSystem: 0, repetir: 1 }, rpc: { falhar: false, atraso: 0, status: null }, pedidos: [], quadros: [], rotas: new Map() };
   const TIPO = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/json" };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, "http://x"); let corpo = ""; for await (const b of q) corpo += b;
@@ -54,6 +54,7 @@ export async function abrir() {
       const quem = (q.headers.authorization || "").replace("Bearer ", ""), falhar = lab.rpc.falhar, atraso = lab.rpc.atraso;
       if (atraso) await new Promise((ok) => setTimeout(ok, atraso));
       if (falhar) return env(500, { message: "falha simulada" });
+      if (lab.rpc.status) return env(lab.rpc.status.http, { code: lab.rpc.status.code, message: lab.rpc.status.message || "recusa simulada" });   // v1: 401 (login vencido) e 404 (leitura ausente) como o PostgREST responde
       try { return env(200, (await como(PESSOAS[quem] ? quem : null, "select public.avisos_imediatos($1::jsonb) r", [JSON.stringify(JSON.parse(corpo).p || {})]))[0].r); }
       catch (e) { return env(e.code === "42501" ? 403 : 400, { code: e.code, message: e.message }); }
     }
@@ -63,7 +64,7 @@ export async function abrir() {
   const wss = new WebSocketServer({ noServer: true });
   srv.on("upgrade", (q, s, h) => { if (!lab.rt.ligado || !q.url.startsWith("/realtime/v1/websocket")) return s.destroy(); wss.handleUpgrade(q, s, h, (ws) => {
     ws.canais = new Map();
-    const manda = ws.manda = (topic, event, payload, ref = null, jr = null) => { const t = ws.lista ? [jr, ref, topic, event, payload] : { topic, event, payload, ref, join_ref: jr }; lab.quadros.push({ quem: ws.canais.get(topic)?.quem, event, payload }); if (ws.readyState === 1) ws.send(JSON.stringify(t)); };
+    const manda = ws.manda = (topic, event, payload, ref = null, jr = null) => { if (lab.calar) return;   /* v1 (V-4): conexão muda, que não fecha */ const t = ws.lista ? [jr, ref, topic, event, payload] : { topic, event, payload, ref, join_ref: jr }; lab.quadros.push({ quem: ws.canais.get(topic)?.quem, event, payload }); if (ws.readyState === 1) ws.send(JSON.stringify(t)); };
     ws.on("message", (b) => { let m = JSON.parse(b); if (Array.isArray(m)) { ws.lista = true; m = { join_ref: m[0], ref: m[1], topic: m[2], event: m[3], payload: m[4] }; }
       if (m.event === "phx_join") {
         const pc = m.payload.config.postgres_changes.map((x, i) => ({ id: i + 1, ...x })), canal = { quem: m.payload.access_token, pc, pronto: false }; ws.canais.set(m.topic, canal);

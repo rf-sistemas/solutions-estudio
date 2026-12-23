@@ -25,6 +25,8 @@ Contrato entre quem lê os fatos da Central e quem mostra ou usa o aviso. Só le
 - **`mais: true`** quer dizer que há mais de 100 avisos no período.
 - O detalhe escrito pelo agente não sai aqui. Ordem de controle e ordem sem tarefa não viram aviso.
 - Erros: `42501` sem login ou sem ser operador ativo; `22023` pedido malformado. Projeto sem acesso não dá erro: a linha não vem.
+- Como o navegador trata a recusa (v1): **401** (login vencido, `PGRST301`–`PGRST303`) = para de ler e chama `aoSessaoVencida` (ou mostra "Sua sessão venceu"); **403/404** (`42501`, `PGRST202`) = sem acesso: limpa os cartões, sem faixa de erro, nova leitura a cada 5 min; o resto (rede, 5xx, tempo esgotado) = falha passageira, com a faixa "sem conexão" e novas tentativas. Uma fonte própria (D8) pode marcar `erro.tipo = "sessao" | "sem_acesso"`.
+- Um cartão por ordem e fase: se a mesma ordem tiver dois impedimentos, fica o mais novo (V-5).
 
 ## Sinal
 Realtime, `INSERT` em `prova_eventos.dev_fila`, só com `atividade` e `fase`. O sinal pede uma leitura; ele não é o aviso.

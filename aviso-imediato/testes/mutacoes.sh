@@ -27,4 +27,20 @@ lanca m13 js tela T12 "a.recebido < pedidoEm" "false" "aviso sem permissão cont
 lanca m14 js tela T01 '(PTS[a.tarefa.estado_pts] || String(a.tarefa.estado_pts))' '"concluída"' "conclusão da ordem vira conclusão da tarefa"
 lanca m15 js tela T08 "T.saudavel : T.semSinal" "T.saudavel : T.saudavel" "sem Realtime, espera como se estivesse ligado"
 lanca m16 js tela T13 "if (a.ordem.estado !== " "if (false && a.ordem.estado !== " "esconde que a ordem já andou"
-wait; cat "$T"/m/*.r; grep -q FALHA "$T"/m/*.r && falhas=1; [ "$(ls "$T"/m/*.r | wc -l)" = "$fila" ] || falhas=1; echo "contraprovas: $(grep -l '^ok' "$T"/m/*.r | wc -l)/$fila"
+# v1 (parecer D3 sobre e1fe74c)
+lanca m17 js tela T19 'if (tipo === "sessao") {' 'if (false) {' "login vencido tratado como queda de rede"
+lanca m18 js tela T20 'g(() => s.aoSessaoVencida())' '0' "o Estúdio não fica sabendo do login vencido"
+lanca m19 js tela T21 'if (tipo === "sem_acesso") {' 'if (false) {' "recusa de acesso tratada como queda de rede"
+lanca m20 js tela T23 's.semAcesso = true; s.falhas = 0; s.avisos.clear(); s.pend.clear();' 's.semAcesso = true; s.falhas = 0;' "sem acesso, os cartões continuam na tela"
+lanca m21 js tela T24 'if (novo.get(chave(a)) !== id) s.avisos.delete(id);' 'if (false) s.avisos.delete(id);' "impedimento repetido vira dois cartões"
+lanca m22 js tela T22 'e.status === 403 || e.status === 404 || e.code === "42501" || e.code === "PGRST202"' 'e.status === 403 || e.code === "42501"' "leitura ausente (404) vira faixa de erro"
+wait; cat "$T"/m/*.r; [ -n "${SO_V1:-}" ] && : ; grep -q FALHA "$T"/m/*.r && falhas=1; [ "$(ls "$T"/m/*.r | wc -l)" = "$fila" ] || falhas=1; echo "contraprovas: $(grep -l '^ok' "$T"/m/*.r | wc -l)/$fila"
+# v1, banco: cada defeito plantado derruba o V correspondente
+vmut() { local id=$1 arq=$2 v=$3 x=$4 y=$5 nome=$6 f=$T/m/$1.sql sq=$SQL vo=$VOLTA
+  python3 -c "import sys; t=open(sys.argv[1]).read(); assert t.count(sys.argv[3])==1; open(sys.argv[2],'w').write(t.replace(sys.argv[3],sys.argv[4]))" "$arq" "$f" "$x" "$y" || { echo "FALHA $id trecho"; falhas=1; return; }
+  [ "$arq" = "$SQL" ] && sq=$f || vo=$f; local o; o=$( (falhas=0; v1 "$sq" "$vo" "_$id") 2>&1 ); echo "$o" > "$T/m/$id.v1"
+  if echo "$o" | grep -q "^FALHA $v"; then echo "ok    $id pego por $v: $nome"; else echo "FALHA $id passou despercebido: $nome"; echo "$o" | tail -6 | sed "s/^/    | /"; falhas=1; fi; }
+vmut m23 "$SQL" V08 "with z as materialized (select distinct t.projeto from pts_hml.tarefas t) select z.projeto from z where" "select z.projeto from (select distinct t.projeto from pts_hml.tarefas t) z where" "permissão conferida por tarefa (lenta com volume)"
+vmut m24 "$VOLTA" V05 "if (a->>'rls')::boolean is false then execute 'alter table prova_eventos.dev_fila disable row level security'; end if;" "execute 'alter table prova_eventos.dev_fila disable row level security';" "a volta desliga a RLS que já estava ligada"
+vmut m25 "$VOLTA" V06 "if (a->>'rls')::boolean is false then" "if coalesce((a->>'rls')::boolean, false) is false then" "sem anotação, a volta desliga a RLS"
+vmut m26 "$SQL" V07 "set local lock_timeout = '3s';" "set local lock_timeout = 0;" "a aplicação espera indefinidamente e segura a Central"

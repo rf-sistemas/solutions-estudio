@@ -1,4 +1,4 @@
-== base montada em 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== base montada em 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
 ok    m01 pego por S01: permissão do projeto ignorada
 ok    m02 pego por S06: sinal sem RLS por projeto
 ok    m03 pego por T05: sinal com todas as colunas
@@ -15,5 +15,15 @@ ok    m13 pego por T12: aviso sem permissão continua na tela
 ok    m14 pego por T01: conclusão da ordem vira conclusão da tarefa
 ok    m15 pego por T08: sem Realtime, espera como se estivesse ligado
 ok    m16 pego por T13: esconde que a ordem já andou
-contraprovas: 16/16
+ok    m17 pego por T19: login vencido tratado como queda de rede
+ok    m18 pego por T20: o Estúdio não fica sabendo do login vencido
+ok    m19 pego por T21: recusa de acesso tratada como queda de rede
+ok    m20 pego por T23: sem acesso, os cartões continuam na tela
+ok    m21 pego por T24: impedimento repetido vira dois cartões
+ok    m22 pego por T22: leitura ausente (404) vira faixa de erro
+contraprovas: 22/22
+ok    m23 pego por V08: permissão conferida por tarefa (lenta com volume)
+ok    m24 pego por V05: a volta desliga a RLS que já estava ligada
+ok    m25 pego por V06: sem anotação, a volta desliga a RLS
+ok    m26 pego por V07: a aplicação espera indefinidamente e segura a Central
 TUDO OK

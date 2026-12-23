@@ -8,7 +8,23 @@
 --     Sem projeto, sem cadastro ou sem a função do D4 = ninguém vê (falha fechada).
 -- Só leitura: nada aqui grava na Central, no PTS ou na fila. O detalhe escrito pelo agente não sai.
 -- Pré-requisitos: Central, v0.3 e Joana no Estúdio (D4). Volta: aviso_imediato_volta.sql.
+-- v1 (parecer D3 sobre e1fe74c): V-1 permissão conferida uma vez por PROJETO (materialized); V-6 o estado de antes (RLS, uso do esquema,
+-- coluna e publicação) fica anotado no comentário de public.avisos_imediatos, e a volta só desfaz o que este arquivo ligou;
+-- V-7 lock_timeout de 3 s: se a Central estiver gravando, a aplicação desiste em vez de segurar a gravação.
 begin;
+set local lock_timeout = '3s';
+-- V-6: o estado de antes, uma vez só (reaplicar não troca a anotação: a segunda aplicação já veria o estado ligado por esta)
+do $$ declare antes text; begin
+  if to_regprocedure('public.avisos_imediatos(jsonb)') is not null then antes := obj_description('public.avisos_imediatos(jsonb)'::regprocedure, 'pg_proc'); end if;
+  if antes is null or antes !~ '^AVISO-IMEDIATO/1 antes=' then
+    antes := 'AVISO-IMEDIATO/1 antes=' || jsonb_build_object(
+      'rls', (select c.relrowsecurity from pg_class c where c.oid = 'prova_eventos.dev_fila'::regclass),
+      'uso', has_schema_privilege('authenticated', 'prova_eventos', 'usage'),
+      'coluna', has_column_privilege('authenticated', 'prova_eventos.dev_fila', 'atividade', 'select') and has_column_privilege('authenticated', 'prova_eventos.dev_fila', 'fase', 'select'),
+      'publicacao', exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'prova_eventos' and tablename = 'dev_fila'))::text;
+  end if;
+  perform set_config('aviso_imediato.antes', antes, true);
+end $$;
 
 create or replace function prova_eventos.aviso_pode_projeto(p_projeto text) returns boolean
 language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -52,8 +68,8 @@ begin
       raise exception 'atividades: lista de até % números', limite using errcode = '22023'; end if;
     ids := array(select x::text::bigint from jsonb_array_elements(p->'atividades') x);
   end if;
-  -- a permissão é conferida uma vez por projeto
-  permitidos := array(select z.projeto from (select distinct t.projeto from pts_hml.tarefas t) z where prova_eventos.aviso_pode_projeto(z.projeto));
+  -- a permissão é conferida uma vez por projeto (V-1: sem o materialized, o Postgres a conferia uma vez por TAREFA)
+  permitidos := array(with z as materialized (select distinct t.projeto from pts_hml.tarefas t) select z.projeto from z where prova_eventos.aviso_pode_projeto(z.projeto));
   select coalesce(jsonb_agg(a.j order by a.id desc) filter (where a.pos <= limite), '[]'::jsonb), count(*) into lista, n from (
     select at.id, row_number() over (order by at.id desc) pos, jsonb_build_object(
         'atividade', at.id, 'fase', at.fase, 'agente', at.agente, 'em', at.em,
@@ -68,4 +84,5 @@ begin
 end $$;
 revoke all on function public.avisos_imediatos(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.avisos_imediatos(jsonb) to authenticated;
+do $$ begin execute format('comment on function public.avisos_imediatos(jsonb) is %L', current_setting('aviso_imediato.antes')); end $$;
 commit;
