@@ -1,3 +1,5 @@
+Regressão feita na entrega 4dad3b9 e reaproveitada: o delta seguinte só muda arquivos de coordenacao-d4, sem tocar no despachante, no SQL do canal nem na decisão segura.
+
 acionamento-d4, defeitos plantados:
 mutações: 36/36 pegas; controle vivo
 

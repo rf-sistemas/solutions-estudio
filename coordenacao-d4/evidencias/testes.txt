@@ -35,4 +35,13 @@
 ✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre
 ✔ CO-36 proposta ao D1 (C-8): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar
 ✔ CO-37 proposta ao D1 (C-9 e RT-4): autorização apagada, ordem além do assinado e decisão disfarçada são acusadas; fechamento automático não é violação
-casos aprovados: 37; reprovados: 0
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece
+✔ CO-45 C-8 e N-6: com a proposta do D1 aplicada, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda
+✔ CO-46 proposta ao D1 (C-9): a custódia acusa ordem e custo depois da suspensão, custo além do assinado e ato apagado
+casos aprovados: 46; reprovados: 0

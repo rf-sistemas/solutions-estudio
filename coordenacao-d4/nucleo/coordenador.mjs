@@ -79,9 +79,15 @@ export async function coordenar(portas, opc) {
     for (const x of r.esperando) if (RE_DEM.test(porCodigo.get(x.codigo) ?? "")) motivos[porCodigo.get(x.codigo)] = x.motivo;
     await co("anotar", { motivos });
   }
-  // 4. avisos da Joana na conversa
+  // 4. C-8: a Central registra no PTS os estados que os fatos dela provam. Só age se o D1 tiver aplicado a proposta C-8
+  const estados = [];
+  if (ligada && r.executou) for (const tarefa of (await co("estados")).tarefas ?? []) {
+    let e; try { e = await co("estados", { tarefa }); } catch (x) { e = { falta: String(x.message).slice(0, 200) }; }
+    if (e.gravados?.length || e.falta || e.erro) estados.push({ tarefa, gravados: e.gravados ?? [], falta: e.falta ?? e.erro ?? null });
+  }
+  // 5. avisos da Joana na conversa
   const av = ligada ? await co("comunicar") : {};
-  return { ...r, coordenacao: ligada ? "ligada" : "desligada", ligadas, recusas, motivos, avisos: av.avisos ?? [] };
+  return { ...r, coordenacao: ligada ? "ligada" : "desligada", ligadas, recusas, motivos, estados, avisos: av.avisos ?? [] };
 }
 
 /** texto JANELA/2 que cobre as tarefas em aberto, para o Renato assinar na tela da janela que já existe. Só sugere; não abre nada.

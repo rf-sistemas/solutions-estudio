@@ -26,7 +26,9 @@ Base: `claude/d4-correcoes-rt` e3c7449. O canal e a Joana v1.7 dos testes são o
 - **Só o assinado é usado:** teto, custo e validade saem do corpo assinado. A cada rodada o coordenador refaz, fora do banco, o texto e as ordens a partir dos dados que vai usar e compara com o SHA-256 assinado (`nucleo/conferencia.mjs`).
 - **Nada escondido:** caractere invisível, excesso de linhas vazias ou de espaços é recusado no banco, na tela e no coordenador.
 - **Custo:** cada acionamento é lançado, inclusive retomada. Com o custo por acionamento em R$ 0,00 hoje, o máximo assinado é R$ 0,00. Se a política passar a cobrar, nada sai até nova assinatura. O consumo de IA de cada agente não entra nessa conta, e o texto assinado diz isso.
-- **Saldo:** cada execução reserva a auditoria dela; a correção só usa o que sobra. O Renato pode assinar um complemento (`COORDENA/1 complementar`) sem refazer a proposta.
+- **Atos numerados:** autorizar, complementar e suspender são atos 1, 2, 3… da proposta. O número vai no corpo assinado (`ato=N`) e só o próximo vale. Suspender invalida tudo o que foi assinado antes, sem depender do relógio do aparelho. A suspensão fica em tabela só de inserção; mudar a coluna `estado` não reativa nada.
+- **Contagem pela hora do servidor:** ordens e custos contam a partir da gravação da autorização no banco.
+- **Saldo:** cada execução reserva a auditoria dela, item por item; a auditoria repetida e a correção só usam o que sobra. O Renato pode assinar um complemento (`COORDENA/1 complementar`) sem refazer a proposta.
 - **Parecer do D3:** só vale pelo canal direto Ed25519. Não há exceção configurável.
 - **Aprovação visual:** conferida ao emitir e a cada acionamento. Tetos de 24 h, janela e orçamento da Central continuam valendo por cima.
 - **Permissões:** só a Joana propõe; só quem decide no projeto, com a passkey do Renato, autoriza; quem abriu a conversa pode suspender. Projeto sem repositório declarado é recusado (inclui os de cliente).
@@ -41,11 +43,13 @@ Base: `claude/d4-correcoes-rt` e3c7449. O canal e a Joana v1.7 dos testes são o
 - Itens da mesma proposta andam em paralelo. Trabalho em sequência pede outra proposta depois da entrega.
 - Enquanto houver mensagem do Renato sem resposta, os avisos esperam. Senão o aviso marcaria a mensagem dele como respondida.
 - O banco não confere ECDSA: quem tem a chave de serviço grava uma linha falsa, mas o coordenador não a usa (CO-07).
-- Auditoria concluída sem parecer válido não se repete sozinha: outra exige nova assinatura do Renato.
-- O estado `suspensa` é do banco, não é assinado. Quem tem a chave de serviço poderia desfazer a suspensão, dentro da autorização que o Renato assinou.
+- Auditoria sem parecer válido ou cancelada não se repete sozinha: outra exige nova assinatura do Renato. Uma assinatura libera uma auditoria. Execução ou correção cancelada continua parada: pede proposta nova.
+- Quem administra o banco e apaga a ÚLTIMA suspensão, contornando os gatilhos, não deixa número faltando. Só o aviso já enviado à conversa mostra que ela existiu. Apagar um ato do meio é percebido no banco, no coordenador e na custódia.
+- O banco não confere ECDSA, então um complemento falso gravado com a chave de serviço passa na porta direta da Central (RJ-11). O coordenador recusa a proposta inteira, e a custódia acusa se o D1 adotar a C-9.
+- Relógio do aparelho mais de 1 minuto adiantado ou 10 minutos atrasado: a assinatura é recusada e a mensagem pede para acertar a hora.
 - O reacionamento feito pela própria Central, fora da rodada do coordenador, passa só pela trava do banco, sem a conferência da passkey.
 - Quem tem a chave de serviço e apaga a autorização é detectado pela custódia (proposta C-9 ao D1), não impedido.
-- D4 a D8 ainda não têm emissor no PTS. A tarefa fica em `atribuida` depois da aprovação do D3, e a decisão final do Renato exige `aguardando_aprovacao`. A proposta C-8 ao D1 (`proposta-d1/c8_estados_pts.sql`) faz a Central registrar esses estados a partir dos fatos dela.
+- D4 a D8 ainda não têm emissor no PTS. A tarefa fica em `atribuida` depois da aprovação do D3, e a decisão final do Renato exige `aguardando_aprovacao`. A proposta C-8 ao D1 (`proposta-d1/c8_estados_pts.sql`) faz a Central registrar esses estados a partir dos fatos dela, e o coordenador a chama a cada rodada. Sem ela aplicada, a chamada não faz nada.
 - O patch do núcleo é da v17, a do `main`. Na v18 do D1 (041f6da) dois dos três trechos não encaixam: precisa ser refeito quando ela entrar.
 - A autoria do commit no git (V-6) não é conferida aqui.
 
@@ -70,9 +74,9 @@ Volta: `ligado: false` para as propostas na hora. Para remover, na ordem inversa
 - **Renato:** autorizar a aplicação; ativar D4 a D8 no Registro e na política; ativar o canal direto Ed25519 do D3 com a chave dele; decidir quais projetos os emissores `d1-orq-hml` e `revisor-auto-hml` alcançam (C-8); assinar as janelas.
 - **D1:** aceitar D4 a D8 como executor em `pts_hml_joana`; revisar o patch do núcleo e o módulo do MCP; aplicar o patch de barreiras; avaliar as propostas C-8 e C-9 com RT-4 (esta substitui o `conferir.patch` anterior).
 - **D7 e D8:** tela da proposta ([CONTRATO-TELA.md](CONTRATO-TELA.md)).
-- **D3:** reauditar só o delta desde 2ca9fc4.
+- **D3:** reauditar só o delta desde 4dad3b9.
 
 ## Testes
 
-`bash coordenacao-d4/testes/rodar.sh`, `mutacoes.sh` e `d3.sh original|ajustado|c9|c8-c9` (os 24 testes do D3), na raiz. Saídas em `evidencias/`.
+`bash coordenacao-d4/testes/rodar.sh`, `mutacoes.sh` e `d3.sh original|ajustado|c9|c8-c9|rj|rj-ajustado` (os testes do D3), na raiz. Saídas em `evidencias/`.
 O modelo de IA, os agentes, o D3 e a ativação de D4 a D8 são simulados. Banco, Central, canal, distribuidor, Registro, núcleo da Joana e rota são o código real.

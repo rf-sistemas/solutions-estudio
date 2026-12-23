@@ -7,4 +7,4 @@ for k in $(seq 0 $((D4_PARTES - 1))); do
 done
 for p in "${pids[@]}"; do wait $p || ok=1; done
 cat "$TMP"/p[0-9]* | grep -E "^✔ CO-" | sort; for k in $(seq 0 $((D4_PARTES - 1))); do sed -n '/failing tests/,$p' "$TMP/p$k"; done
-echo "casos aprovados: $(cat "$TMP"/p[0-9]* | grep -cE '^✔ CO-'); reprovados: $(cat "$TMP"/p[0-9]* | sed '/failing tests/,$d' | grep -cE '^✖ CO-')"; exit $ok
+echo "casos aprovados: $(cat "$TMP"/p[0-9]* | grep -cE '^✔ CO-'); reprovados: $(for k in $(seq 0 $((D4_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/p$k"; done | grep -cE '^✖ CO-')"; exit $ok

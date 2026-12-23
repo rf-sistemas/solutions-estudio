@@ -20,13 +20,13 @@ export function textoProposta(p, l) {
     + [...p.itens].sort((a, b) => a.n - b.n).map((i) => `\nItem ${i.n}: ${i.para}, ${i.tipo}, prioridade ${i.prioridade}\n  Título: ${i.titulo}\n  | ${i.instrucao.replaceAll("\n", "\n  | ")}`).join("");
 }
 
-const RE_AUT = /^COORDENA\/1 autorizar (PRP-\d{8}-[0-9A-F]{8}) (DEM-\d{8}-[0-9A-Z]{8}) ([a-z0-9-]{1,40}) sha256:([0-9a-f]{64}) ordens=(\d{1,2}) custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2}) em=(\S+)$/;
-const RE_COM = /^COORDENA\/1 complementar (PRP-\d{8}-[0-9A-F]{8}) (DEM-\d{8}-[0-9A-Z]{8}) ([a-z0-9-]{1,40}) sha256:([0-9a-f]{64}) mais_ordens=(\d{1,2}) mais_custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2}) em=(\S+)$/;
+const RE_AUT = /^COORDENA\/1 autorizar (PRP-\d{8}-[0-9A-F]{8}) (DEM-\d{8}-[0-9A-Z]{8}) ([a-z0-9-]{1,40}) sha256:([0-9a-f]{64}) ordens=(\d{1,2}) custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2}) ato=(\d{1,3}) em=(\S+)$/;
+const RE_COM = /^COORDENA\/1 complementar (PRP-\d{8}-[0-9A-F]{8}) (DEM-\d{8}-[0-9A-Z]{8}) ([a-z0-9-]{1,40}) sha256:([0-9a-f]{64}) mais_ordens=(\d{1,2}) mais_custo_brl=(\d{1,6}\.\d\d) horas=(\d{1,2}) ato=(\d{1,3}) em=(\S+)$/;
 /** um corpo COORDENA/1 lido, ou null */
 export function lerCorpo(corpo) {
   const t = String(corpo ?? ""), a = t.match(RE_AUT), m = a ?? t.match(RE_COM);
-  if (!m || !Number.isFinite(Date.parse(m[8]))) return null;
-  return { tipo: a ? "autorizar" : "complementar", proposta: m[1], protocolo: m[2], projeto: m[3], sha256: m[4], ordens: +m[5], custo: m[6], horas: +m[7], em: Date.parse(m[8]) };
+  if (!m || !Number.isFinite(Date.parse(m[9]))) return null;
+  return { tipo: a ? "autorizar" : "complementar", proposta: m[1], protocolo: m[2], projeto: m[3], sha256: m[4], ordens: +m[5], custo: m[6], horas: +m[7], ato: +m[8], em: Date.parse(m[9]) };
 }
 
 /** confere TODAS as assinaturas vigentes de uma proposta contra os dados gravados.
@@ -34,12 +34,18 @@ export function lerCorpo(corpo) {
 export async function conferirProposta(p, conferirPasskey) {
   const as = p.assinaturas ?? [], um = as.length ? lerCorpo(as[0].corpo) : null;
   if (!um || um.tipo !== "autorizar") return { erro: "assinatura de outro conteúdo" };
+  // N-2: os atos (assinaturas e suspensões) são 1, 2, 3… sem falta, e a autorização em vigor tem de ser posterior a toda suspensão
+  const atos = p.atos ?? [];
+  if (!atos.length || atos.some((x, k) => x.ato !== k + 1)) return { erro: "falta um ato no registro da proposta (assinatura ou suspensão apagada)" };
+  if (atos.some((x) => x.tipo === "suspender" && x.ato > um.ato)) return { erro: "proposta suspensa: a autorização é anterior à suspensão" };
+  if (atos.length !== um.ato + as.length - 1) return { erro: "as assinaturas não correspondem ao registro da proposta" };
   const texto = textoProposta(p, { ordens: um.ordens, custo: um.custo, horas: um.horas }), sha = await sha256(texto), oculto = invisivel(texto);
   if (oculto) return { erro: "o texto assinado traz " + oculto };
   let ordens = 0, centavos = 0, ate = 0;
   for (const [k, a] of as.entries()) {
     const c = lerCorpo(a.corpo);
     if (!c || c.tipo !== (k ? "complementar" : "autorizar") || c.proposta !== p.proposta || c.protocolo !== p.protocolo || c.projeto !== p.projeto) return { erro: "assinatura de outro conteúdo" };
+    if (c.ato !== um.ato + k) return { erro: "assinatura de outro momento da proposta" };
     if (c.sha256 !== sha) return { erro: "os itens ou limites gravados não são os que o Renato assinou" };
     const m = await conferirPasskey(a.corpo, a.assinatura); if (m) return { erro: m };
     ordens += c.ordens; centavos += Math.round(Number(c.custo) * 100); ate = Math.max(ate, c.em + c.horas * 36e5);

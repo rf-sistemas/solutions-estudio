@@ -18,3 +18,7 @@ Módulo pronto: `cliente/coordenacao-cliente.mjs`. A pessoa vem do login; não e
 6. Autorizar a proposta não abre a janela. Se `esperando` falar em janela, leve o Renato à tela da janela que já existe.
 7. Complemento: quando `esperando` pedir complemento, o Renato escolhe ordens, custo e horas a mais. Chame `complementar(proposta, mais, { assinar, chamar })` e mostre o `resumo` recebido em `assinar(corpo, resumo)` antes da passkey. Só vale em proposta `autorizada`.
 8. `canal_d3.canal`: `segregado` = a auditoria espera a rotina do D3, não é erro; `null` = mostre `canal_d3.motivo`.
+9. **`ato`** é o número da próxima assinatura da proposta. O módulo já o põe no corpo; a tela só precisa passar a proposta como veio do servidor. Depois de qualquer assinatura ou suspensão, recarregue: a proposta em tela antiga dá 409. Se o 409 falar do relógio, peça para acertar a hora do aparelho.
+10. `atos[]` é o histórico (autorizar, complementar, suspender, com hora do servidor e motivo). Mostre em ordem.
+11. Ao suspender, mostre o `aviso` da resposta inteiro: ele diz quais auditorias já saíram para o D3 e quais ordens já estão com desenvolvedores. O mesmo texto fica em `aviso` enquanto a proposta estiver suspensa; a lista está em `em_aberto[]`.
+12. Em cada item, `reservas[]` é o que já está guardado para ele e `auditoria_a_repetir[]` é a auditoria sem parecer válido ou cancelada, que espera complemento ou nova autorização.

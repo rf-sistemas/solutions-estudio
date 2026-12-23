@@ -24,3 +24,30 @@ Laboratório. Nada aplicado, desbloqueado ou gasto. Testes CJ são os do D3; CO 
 - **Numa cópia com C-8, C-9 e RT-4:** 23 passam. CJ-21 falha porque o próprio teste registra no PTS, pelo caminho antigo, estados que a C-8 passa a recusar antes do parecer. O cenário do RT-4 deixa de ser alcançável para tarefas da coordenação. **Não existe uma única configuração com 24 de 24.**
 
 O que o D1 precisa decidir na C-8: os emissores do PTS alcançam só alguns projetos. A proposta não amplia nenhum. Projeto sem emissor autorizado fica parado, com o motivo.
+
+---
+
+# Correções da reauditoria D3 232d00d (sobre a entrega 4dad3b9)
+
+C-1 a C-7 e C-10 foram encerrados pelo D3 e não foram reabertos. RJ são os testes da reauditoria.
+
+| Achado | O que mudou | Onde | Testes |
+|---|---|---|---|
+| N-1 | Ordens e custos contam desde a hora em que o servidor gravou a autorização. Relógio adiantado também não estica a validade. | `d4_co_limites` | RJ-05, 06, CO-38 |
+| N-2 | Cada autorização, complemento e suspensão é um ato numerado, e o número vai no corpo assinado. Só o próximo ato vale, então a suspensão invalida tudo o que veio antes, com qualquer relógio. Suspensão em tabela só de inserção; a coluna `estado` não decide. Ato apagado do meio é percebido. A tela mostra o histórico e a conversa recebe o aviso. | `d4_co_suspensoes`, `d4_co_suspensa`, `d4_co_atos`, `conferencia.mjs` | RJ-07, 08, 09, 13, CO-39, 40 |
+| N-3 | Auditoria cancelada ou recusada segue a regra da que terminou sem parecer válido: a mesma demanda ganha outra ordem depois de assinatura nova. Uma assinatura libera uma. O banco recusa a segunda ordem em aberto da mesma demanda. | `d4_co_auditoria_perdida`, `d4_co_guarda_emissao` | RJ-15, CO-41, 42 |
+| N-4 | A reserva é por item. A auditoria repetida só usa o que sobra depois da reserva dos outros, em ordens e em custo, e não trava a primeira auditoria de ninguém. | `d4_co_saldo`, `d4_co_bloqueio` | RJ-16, CO-43 |
+| N-5 | A resposta da suspensão, a tela e a conversa citam cada auditoria já emitida, se o D3 a recebeu e o que ainda acontece. | `d4_co_em_aberto`, `d4_co_aviso_aberto` | RJ-14, CO-44 |
+| N-6 e C-8 (D1) | Na proposta ao D1, item de revisão chega a `executada` com a conclusão da própria ordem. Quem chama o registro passou a ser o coordenador. | `proposta-d1/c8_estados_pts.sql`, op `estados` | RJ-21, 22, CO-45 |
+| C-9 (D1) | A proposta também confere custo assinado, suspensão desfeita e ato apagado. | `proposta-d1/conferidor-rt4-c9.patch` | RJ-20, CO-46 |
+
+O formato do corpo assinado mudou (`ato=N` antes de `em=`). Nada estava em uso, então não há assinatura a migrar.
+
+## Testes do D3 nesta entrega
+
+- **RJ sem mudar nada:** 19 de 22 (antes, 11). **RJ com `testes/d3/rj-15-20.patch`:** 21 de 22.
+  - RJ-15: o complemento já recupera a auditoria na primeira tentativa. O teste espera uma segunda emissão com a primeira ainda aberta, o que seria duplicar. O ajuste cobra as duas vias, cancelando a primeira antes de tentar a segunda.
+  - RJ-20: o preparo conta com o coordenador emitindo depois da suspensão desfeita, e ele não emite mais. O ajuste grava a ordem à força e cobra a acusação da custódia.
+  - RJ-11: continua aberto. É o limite declarado da porta direta, que o parecer classificou como a confiança já existente.
+- **CJ com o teto ajustado:** 21 de 24; com C-9 e RT-4, 23 de 24; iguais à entrega anterior.
+- **CJ com C-8, C-9 e RT-4:** 22 de 24. CJ-21 falha como antes. CJ-20 passa a falhar porque o teste registra os estados à mão e conta zero pedidos ao Renato antes disso; agora o coordenador já registrou e abriu o pedido. CO-45 cobra o mesmo objetivo: depois de uma correção, há um pedido aberto e nenhuma decisão automática.

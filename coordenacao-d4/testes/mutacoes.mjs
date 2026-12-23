@@ -14,7 +14,6 @@ const M = [
   ["A1 banco não exige conferência da rota", S, "if coalesce(p->>'conferida','') <> 'true' then", "if false then", "CO-06"],
   ["A2 assinatura antiga vale", S, "if em not between now() - interval '10 minutes'", "if em not between now() - interval '10 days'", "CO-06"],
   ["A3 corpo não é comparado", S, "if p->>'corpo' is distinct from (case op", "if false and p->>'corpo' is distinct from (case op", "CO-06", null, null],
-  ["A4 assinatura reutilizável", S, "if not found then return jsonb_build_object('status',409,'erro','assinatura já usada: assine de novo'); end if;", "", "CO-06"],
   ["A5 quem não decide autoriza", S, "then 'ver' else 'decidir' end);", "then 'ver' else 'ver' end);", "CO-08"],
   ["A6 proposta vencida é autorizada", S, "if pr.estado = 'proposta' and pr.vence_em <= now() then", "if false then", "CO-21"],
   ["A7 conteúdo pode mudar", S, "  if (to_jsonb(new) - array", "  if false and (to_jsonb(new) - array", "CO-21"],
@@ -26,7 +25,7 @@ const M = [
   ["L1 liga sem autorização", S, "if pr.estado <> 'autorizada' then return 'proposta '", "if false then return 'proposta '", "CO-05", ["  if l ? 'erro' then return l->>'erro'; end if;", ""], ["if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return", "if false then return"]],
   ["L2 recusa do PTS ignorada", S, "if (r->>'status')::int is distinct from 201 then raise", "if (r->>'status')::int is distinct from 201 then continue; raise", "CO-16"],
   ["L3 liga duas vezes", S, "    if pr.ligada_em is not null then return jsonb_build_object('status',200,'ja_existia',true); end if;\n", "", "CO-19"],
-  ["E1 teto de ordens ignorado", S, "if livres < 1 then return", "if false then return", "CO-10", ["if not aud and livres < (case", "if false and livres < (case"], [N, "if (a.saldo.usadas >= a.assinado.ordens)", "if (false)"]],
+  ["E1 teto de ordens ignorado", S, "if livres < 1 then return", "if false then return", "CO-10", ["if livres < (case", "if false and livres < (case"], [N, "if (a.saldo.usadas >= a.assinado.ordens)", "if (false)"]],
   ["E2 custo ignorado", S, "if falta > (s->>'custo_max_brl')::numeric then", "if false then", "CO-29"],
   ["E3 validade ignorada", S, "if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return", "if false then return", "CO-21", [N, "if (h < 0.5)", "if (false)"], ["if o.expira_em > least(pr.autorizada_ate, (pts_hml.d4_co_limites(pr)->>'ate')::timestamptz) then", "if false then"]],
   ["E4 texto da ordem não é comparado", S, " or o.texto is distinct from e->>'texto' then", " then", "CO-13"],
@@ -56,14 +55,14 @@ const M = [
   ["C2e linhas vazias escondem o resto", S, "'(\\n[ \\t]*){5}'", "'nuncaocorre'", "CO-28"],
   ["C2f espaço especial fica no texto", S, "select regexp_replace(regexp_replace(coalesce(p, ''), '[\\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]', ' ', 'g')", "select regexp_replace(regexp_replace(coalesce(p, ''), 'nuncaocorre', ' ', 'g')", "CO-28"],
   ["C3a reacionamento não é lançado", S, "insert into pts_hml.d4_co_custos (acionamento, codigo, proposta, custo_brl) values (new.id, c.codigo, pr.codigo, pts_hml.d4_co_custo(c.para));", "if not exists (select 1 from pts_hml.d4_co_custos where codigo = c.codigo) then insert into pts_hml.d4_co_custos (acionamento, codigo, proposta, custo_brl) values (new.id, c.codigo, pr.codigo, pts_hml.d4_co_custo(c.para)); end if;", "CO-29"],
-  ["C3b custo não reserva a auditoria", S, "case when aud then 0 else (s->>'custo_reservado_brl')::numeric", "case when true then 0 else (s->>'custo_reservado_brl')::numeric", "CO-29"],
+  ["C3b custo não reserva a auditoria", S, "    else (s->>'custo_reservado_brl')::numeric + (s->>'custo_a_repetir_brl')::numeric", "    else 0", "CO-29"],
   ["C4a teto não cobre a auditoria", S, "if pr.teto_ordens not between n and 30", "if pr.teto_ordens not between 1 and 30", "CO-10"],
-  ["C4b complemento somado depois de nova autorização", S, "where proposta = p.codigo and em >= ult order by em loop", "where proposta = p.codigo order by em loop", "CO-30"],
+  ["C4b complemento somado depois de nova autorização", S, "where z.proposta = p.codigo and z.ato >= ult order by z.ato loop", "where z.proposta = p.codigo order by z.ato loop", "CO-30"],
   ["C4c complemento em proposta suspensa", S, "if pr.estado <> 'autorizada' or pr.autorizada_ate <= now() then return jsonb_build_object('status',409,'erro','complemento", "if false then return jsonb_build_object('status',409,'erro','complemento", "CO-30"],
   ["C4d complemento não soma ordens", S, "n := n + b[5]::int;", "n := greatest(n, b[5]::int);", "CO-30"],
   ["C5a conversa diz aprovado sem prova", S, "when z3.p->>'veredito' = 'APROVADO' then", "when e1.tipo in ('aprovado','revisao') then", "CO-34"],
   ["C5b canal marca aprovado sem Ed25519", K, "  if not coo and not", "  if not", "CO-34"],
-  ["C5c nova auditoria sem nova assinatura", S, "      and exists (select 1 from pts_hml.d4_co_assinaturas z where z.proposta = c.proposta and z.em >", "      and exists (select 1 from pts_hml.d4_co_assinaturas z where z.proposta = c.proposta and z.em <>", "CO-34"],
+  ["C5c nova auditoria sem nova assinatura", S, "where z.proposta = u.proposta and z.em > coalesce(", "where z.proposta = u.proposta and z.em <> coalesce(", "CO-34"],
   ["C6a desligada para a rodada inteira", N, "  const recusada = new Map(", "  if (!ligada) return { executou: false, coordenacao: \"desligada\", emitidas: [], acionadas: [], esperando: [], motivos: {} };\n  const recusada = new Map(", "CO-31"],
   ["C6b desligada impede a retomada", S, "when not pts_hml.d4_co_ligado() and not exists (select 1 from pts_hml.acionamentos_central a where a.ordem = new.ordem) then", "when not pts_hml.d4_co_ligado() then", "CO-31"],
   ["C6c proposta parada toma a vez da demanda comum", A, "? { ...x, situacao: \"em_espera\" } : x", "? x : x", "CO-31"],
@@ -74,7 +73,30 @@ const M = [
   ["G2 auditoria não sai para o canal segregado", N, "if (!ligada || canal.canal !== \"segregado\"", "if (true || canal.canal !== \"segregado\"", "CO-33"],
   ["G3 janela sugerida inclui o D3 segregado", N, "...(canalD3 === \"segregado\" ? [] : [D3])", "D3", "CO-33"],
   ["S2 função interna aberta à service_role", S, "from public, anon, authenticated, service_role'; end loop", "from public, anon, authenticated'; end loop", "CO-23"],
+  // correções do parecer D3 232d00d
+  ["N1a conta começa na hora do aparelho", S, "desde := a.em;", "desde := b[9]::timestamptz;", "CO-38"],
+  ["N1b relógio adiantado estica a validade", S, "least(b[9]::timestamptz, a.em) +", "b[9]::timestamptz +", "CO-38"],
+  ["N2a assinatura de antes da suspensão aceita", S, "if substring(p->>'corpo' from ' ato=(\\d{1,3}) em=') is distinct from n::text then", "n := substring(p->>'corpo' from ' ato=(\\d{1,3}) em=')::int; if false then", "CO-39", ["primary key (proposta, ato));\ncreate table if not exists pts_hml.d4_co_itens", "unique (proposta, ato, em));\ncreate table if not exists pts_hml.d4_co_itens"]],
+  ["N2b coluna estado decide a suspensão", S, "  if pts_hml.d4_co_suspensa(p.codigo) then return jsonb_build_object('erro', 'proposta suspensa", "  if false then return jsonb_build_object('erro', 'proposta suspensa", "CO-40"],
+  ["N2c coordenador não vê a suspensão", F, "if (atos.some((x) => x.tipo === \"suspender\" && x.ato > um.ato))", "if (false)", "CO-40"],
+  ["N2d ato apagado não é percebido no banco", S, "q1) <> pts_hml.d4_co_ato(p.codigo) - 1 then", "q1) < 0 then", "CO-40"],
+  ["N2e ato apagado não é percebido no coordenador", F, "atos.some((x, k) => x.ato !== k + 1)", "false", "CO-40"],
+  ["N2f estado muda sem o ato", S, "if new.estado is distinct from old.estado and not (case", "if false and not (case", "CO-40"],
+  ["N2g suspensão sem aviso na conversa", S, "where y.protocolo = f.protocolo and y.ligada_em is not null\n          union all\n          -- C-5:", "where false\n          union all\n          -- C-5:", "CO-40"],
+  ["N3a auditoria cancelada não volta", S, "(u.estado in ('cancelada','recusada') or (u.estado", "(false or (u.estado", "CO-41"],
+  ["N3b volta sem nova assinatura", S, "if per is not null and not (per->>'liberada')::boolean then", "if false then", "CO-41", ["and not coalesce((pts_hml.d4_co_auditoria_perdida(x->>'id')->>'liberada')::boolean, false) then", "and pts_hml.d4_co_auditoria_perdida(x->>'id') is null then"]],
+  ["N3c segunda ordem em aberto da mesma demanda", S, "v.estado not in ('concluida','cancelada','recusada') and pts_hml.d4_co_conta(v)) then", "false) then", "CO-42"],
+  ["N4a repetida gasta a reserva do outro", S, "when repete then (s->>'reservadas')::int else", "when repete then 0 else", "CO-43"],
+  ["N4b repetida gasta o custo reservado", S, "then 0 when repete then (s->>'custo_reservado_brl')::numeric", "then 0 when repete then 0", "CO-43"],
+  ["N4c repetida trava a primeira auditoria do outro", S, "case when aud and not repete then 0", "case when aud and not repete then (s->>'reservadas')::int + jsonb_array_length(s->'a_repetir')", "CO-43"],
+  ["N5a aviso não cita a auditoria", S, "x where x->>'tipo' = 'auditar'), '')", "x where false), '')", "CO-44"],
+  ["N5b aviso cita ordem já concluída", S, "where c.proposta = p_codigo and o.estado not in ('concluida','cancelada','recusada') and", "where c.proposta = p_codigo and", "CO-44"],
   // propostas ao D1
+  ["D8c ninguém registra os estados", N, "for (const tarefa of (await co(\"estados\")).tarefas ?? [])", "for (const tarefa of [])", "CO-45"],
+  ["D8d revisão presa em execução", E8, "and v->>'tipo' = 'revisar') then", "and false) then", "CO-45"],
+  ["D9d custo não é conferido na custódia", CF, "(c[0].gasto += cent(k.custo_brl)) >", "0 >", "CO-46"],
+  ["D9e suspensão ignorada na custódia", CF, "if (l.slice(i).some((x) => x.tipo === \"suspender\"))", "if (false)", "CO-46"],
+  ["D9f ato apagado passa na custódia", CF, "if (l.some((x, k) => x.ato !== k + 1))", "if (false)", "CO-46"],
   ["D8a estado sem fato na Central", E8, "  if f is null then return null; end if;\n  return case", "  return null;\n  return case", "CO-36"],
   ["D8b vai ao Renato sem parecer da entrega atual", E8, "when p_para in ('em_teste','aguardando_aprovacao') and f->>'parecer' is null then", "when false then", "CO-36"],
   ["D9a listagem sem as ordens", S, "'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "'ordens_x', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "CO-37"],
@@ -90,7 +112,7 @@ async function uma([nome, arq, de, para, alvo, ...mais], k) {
     for (const [f, a, b] of trocas) { const p = path.join(d, f), t = fs.readFileSync(p, "utf8"); if (!t.includes(a)) return [nome, "TRECHO AUSENTE: " + a.slice(0, 60)]; fs.writeFileSync(p, t.replace(a, () => b)); }
     fs.copyFileSync(path.join(d, R), path.join(d, "pecas/joana-estudio-d4/rota/coordenacao.ts"));
     psql("postgres", `-c "create database ${db} template coantes"`);
-    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, ...(/CO-3[67]/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
+    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, ...(/CO-3[67]|CO-4[56]/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
     try { const { stdout } = await run("node", ["--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=tap", `--test-name-pattern=${alvo}`, "coordenacao-d4/testes/coordenacao.test.mjs"], { cwd: d, env: { ...process.env, D4_PECAS: path.join(d, "pecas"), CO_BASE: db, CO_BASE_D1: db, D4_PARTES: "1", D4_PARTE: "0" }, maxBuffer: 1e8, timeout: 90000 }); return [nome, new RegExp(`^ok \\d+ - ${alvo} (?!.*# SKIP)`, "m").test(stdout) ? "SOBREVIVEU" : "O CASO NÃO RODOU", alvo, ""]; }
     catch (e) { const m = String(e.stdout).match(/not ok \d+ - (CO-\d+)[^]*?error: (?:\|-\n)?\s*(.{0,110})/); return [nome, m && m[1] === alvo ? "pega" : "FALHA SEM CASO: " + String(e.stdout).slice(0, 200), alvo, m?.[2]]; }
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
