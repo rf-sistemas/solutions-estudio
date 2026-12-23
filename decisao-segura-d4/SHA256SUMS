@@ -24,7 +24,7 @@ b6c39a13856c756d1653cf5e83e44faa9cb74e91bf45d7626dd74fab211f6cb5  ./sql/d4_decis
 401ca0e77b13b5f290a0820ca8c6230b1b6e205287e9e67c22ccdc399fa17a22  ./testes/apoio/ganchos.mjs
 e0137a561463419fed213807dd59f8f686d728a26bcd76de2094ceac2fa217cf  ./testes/base.sh
 c19e1f80a43e8542448f6a11e16fac08dd44c9b5f60862f0e9a7625e6494ac34  ./testes/correcoes.test.mjs
-9d5d62622ff96d5e59052702b793a71beae43900b120e03735e555f77f011b6a  ./testes/decisao.test.mjs
+1808ebb93717e132a19c714c368b051e5945a82c0435437b3244cbe4afc0d0c6  ./testes/decisao.test.mjs
 90c4ebfcd16f37b077f6ddc3120edcad9bc94bd9a225618d45e3764236e8ab15  ./testes/estados.test.mjs
 aa9b1d62205089d1786256a13b953fd44f491dddc02221157e66c7a23382a850  ./testes/mutacoes.mjs
 891d30c5be4fb262a0ba8bb1b7dd64dac94b7b7dad92eccf69494073ab0828d8  ./testes/portao-d3/disputa-entrega.test.mjs

@@ -19,6 +19,19 @@
 -- Falha fechada: config.d4_coordenacao ausente = desligado. Volta: sql/d4_coordenacao_volta.sql
 begin;
 
+-- F-2 (parecer D3 0f007b9): a volta GUARDA as tabelas da coordenação no esquema d4_guarda, com as assinaturas do Renato. Reaplicar as traz de
+-- volta, as mesmas (não é cópia), antes de qualquer outra coisa: as ordens antigas continuam com a autorização que as sustenta.
+do $$ declare t text; begin
+  if to_regclass('d4_guarda.d4_co_propostas') is null then return; end if;
+  if to_regclass('pts_hml.d4_co_propostas') is not null then raise exception 'há tabelas da coordenação em pts_hml E em d4_guarda: nada foi aplicado; confira as duas antes' using errcode = 'P0001'; end if;
+  foreach t in array array['d4_co_propostas','d4_co_assinaturas','d4_co_suspensoes','d4_co_itens','d4_co_ordens','d4_co_custos','d4_co_avisos','d4_co_motivos'] loop
+    execute format('alter table d4_guarda.%I set schema pts_hml', t); end loop;
+  alter function d4_guarda.d4_co_protegida() set schema pts_hml;
+  insert into pts_hml.d4_ac_demandas select * from d4_guarda.d4_ac_demandas_fila on conflict (id) do nothing;   -- a fila, inclusive o que esperava
+  drop table d4_guarda.d4_ac_demandas_fila;
+  drop schema d4_guarda;   -- sem cascade: se sobrar algo lá dentro, nada é aplicado
+end $$;
+
 create table if not exists pts_hml.d4_co_propostas (
   codigo text primary key check (codigo ~ '^PRP-[0-9]{8}-[0-9A-F]{8}$'),
   protocolo text not null, seq_origem bigint not null, projeto text not null, demanda bigint not null,
@@ -44,6 +57,12 @@ create table if not exists pts_hml.d4_co_custos (   -- C-3: um lançamento por A
 create table if not exists pts_hml.d4_co_avisos (
   marco text primary key, proposta text not null references pts_hml.d4_co_propostas(codigo), idem text not null, em timestamptz not null default clock_timestamp());
 create table if not exists pts_hml.d4_co_motivos (demanda text primary key, motivo text not null, em timestamptz not null default now());
+-- F-4: a rodada procura por proposta e por demanda; sem índice, cada busca lê o histórico inteiro
+create index if not exists d4_co_ordens_proposta on pts_hml.d4_co_ordens (proposta);
+create index if not exists d4_co_ordens_demanda on pts_hml.d4_co_ordens (demanda);
+create index if not exists d4_co_itens_proposta on pts_hml.d4_co_itens (proposta);
+create index if not exists d4_co_custos_proposta on pts_hml.d4_co_custos (proposta);
+create index if not exists d4_co_custos_codigo on pts_hml.d4_co_custos (codigo);
 
 -- o próximo ato da proposta e se ela está sem autorização posterior à última suspensão (ou nunca teve)
 create or replace function pts_hml.d4_co_ato(p_codigo text) returns int language sql stable security definer set search_path = pts_hml, pg_temp as $$
@@ -225,6 +244,7 @@ declare l jsonb; pd estudio_joana.pedidos; x jsonb;
 begin
   if pr.codigo is null then return 'proposta inexistente'; end if;
   if pr.estado <> 'autorizada' then return 'proposta ' || pr.estado || ': sem autorização vigente do Renato'; end if;
+  if pr.autorizada_ate <= now() then return 'a autorização venceu: o Renato precisa assinar de novo'; end if;   -- F-4: recusa antes da conta da passkey. Só recusa: quem não venceu passa por ela
   l := pts_hml.d4_co_limites(pr);
   if l ? 'erro' then return l->>'erro'; end if;
   if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return 'a autorização venceu: o Renato precisa assinar de novo'; end if;
@@ -235,6 +255,15 @@ begin
   end if;
   return null;
 end $$;
+
+-- F-4 (parecer D3 0f007b9): a rodada só olha o que ainda pode mudar: autorização em vigor, ou assinatura, suspensão, ligação ou andamento de
+-- ordem nos últimos 30 dias. O resto fica guardado e visível na conversa; assinar de novo ou qualquer andamento o traz de volta.
+create or replace function pts_hml.d4_co_recente(p_codigo text) returns boolean language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select coalesce((select pr.autorizada_ate > now() or pr.ligada_em > now() - interval '30 days' from pts_hml.d4_co_propostas pr where pr.codigo = p_codigo), false)
+      or exists (select 1 from pts_hml.d4_co_assinaturas z where z.proposta = p_codigo and z.em > now() - interval '30 days')
+      or exists (select 1 from pts_hml.d4_co_suspensoes u where u.proposta = p_codigo and u.em > now() - interval '30 days')
+      or exists (select 1 from pts_hml.d4_co_ordens c join pts_hml.ordens o on o.ordem_id = c.codigo where c.proposta = p_codigo
+                  and (c.em > now() - interval '30 days' or o.atualizada_em > now() - interval '30 days' or exists (select 1 from pts_hml.ordem_atividade a where a.ordem = o.id and a.em > now() - interval '30 days'))) $$;
 
 -- C-3 e C-4: o que já foi usado da autorização vigente e o que está reservado, item por item. Item ainda não iniciado reserva a execução e a
 -- auditoria dela; entrega (feita ou a caminho) reserva a PRIMEIRA auditoria. Auditoria a repetir (sem parecer válido, cancelada) fica à parte:
@@ -502,7 +531,7 @@ begin
         'assinaturas', (select jsonb_agg(jsonb_build_object('ato', z.ato, 'tipo', z.tipo, 'corpo', z.corpo, 'assinatura', z.assinatura) order by z.ato) from pts_hml.d4_co_assinaturas z where z.proposta = y.codigo
             and z.ato >= (select max(u.ato) from pts_hml.d4_co_assinaturas u where u.proposta = y.codigo and u.tipo = 'autorizar')),
         'atos', pts_hml.d4_co_atos(y.codigo)) order by y.autorizada_em, y.codigo)
-      from pts_hml.d4_co_propostas y where y.estado = 'autorizada'), '[]'::jsonb);
+      from pts_hml.d4_co_propostas y where y.estado = 'autorizada' and y.autorizada_ate > now()), '[]'::jsonb);   -- F-4: vencida não gera nem aciona nada; não se confere de novo
   elsif op = 'ligar' then
     select * into pr from pts_hml.d4_co_propostas where codigo = p->>'proposta' for update;
     if pr.codigo is null then return jsonb_build_object('status',404,'erro','proposta inexistente'); end if;
@@ -532,13 +561,15 @@ begin
     x := '{}'::jsonb;
     for t in select value from jsonb_array_elements_text(coalesce(p->'ids', '[]'::jsonb)) loop
       continue when exists (select 1 from pts_hml.d4_co_ordens c join pts_hml.ordens o4 on o4.ordem_id = c.codigo where c.demanda = t and o4.estado not in ('concluida','cancelada','recusada') and pts_hml.d4_co_conta(o4));   -- já tem ordem viva
+      select * into pr from pts_hml.d4_co_propostas where codigo = substring(t from '^PRP-\d{8}-[0-9A-F]{8}');
+      if pr.estado = 'autorizada' and pr.autorizada_ate <= now() and pts_hml.d4_co_ligado() then x := x || jsonb_build_object(t, pts_hml.d4_co_vigencia(pr)); continue; end if;   -- F-4: vencida, sem refazer a ordem esperada
       e := pts_hml.d4_co_esperada(t);
       m := case when not pts_hml.d4_co_ligado() then 'coordenação desligada' when e ? 'erro' then e->>'erro' else pts_hml.d4_co_bloqueio(e->>'proposta', t, e->>'para') end;
       if m is not null then x := x || jsonb_build_object(t, m); end if;
     end loop;
     return x;
   elsif op = 'a_conferir' then   -- ordens de proposta ainda na fila, com o texto, para o coordenador conferir antes de acionar
-    return coalesce((select jsonb_object_agg(o5.ordem_id, jsonb_build_object('proposta', c.proposta, 'estado', (select y.estado from pts_hml.d4_co_propostas y where y.codigo = c.proposta), 'demanda', c.demanda, 'para', o5.para, 'tipo', o5.tipo, 'tarefa', o5.tarefa, 'texto', o5.texto))
+    return coalesce((select jsonb_object_agg(o5.ordem_id, jsonb_build_object('proposta', c.proposta, 'estado', (select case when y.estado = 'autorizada' and y.autorizada_ate <= now() then 'vencida' else y.estado end from pts_hml.d4_co_propostas y where y.codigo = c.proposta), 'demanda', c.demanda, 'para', o5.para, 'tipo', o5.tipo, 'tarefa', o5.tarefa, 'texto', o5.texto))
       from pts_hml.d4_co_ordens c join pts_hml.ordens o5 on o5.ordem_id = c.codigo where o5.estado = 'pendente'), '{}'::jsonb);
   elsif op = 'emitir' then
     e := pts_hml.d4_co_esperada(p->'demanda'->>'id');
@@ -579,7 +610,8 @@ begin
     return coalesce((select jsonb_agg(jsonb_build_object('ordem', o6.ordem_id, 'para', o6.para, 'tarefa', o6.tarefa, 'finalidade', pts_hml.d4_finalidade(o6.texto, o6.tipo),
         'detalhe', (select a.detalhe from pts_hml.ordem_atividade a where a.ordem = o6.id and a.fase = 'conclusao' order by a.id desc limit 1)) order by o6.id)
       from pts_hml.d4_co_ordens c join pts_hml.ordens o6 on o6.ordem_id = c.codigo where o6.estado = 'concluida' and o6.para !~ '^desenvolvedor-[4-8]$'
-       and (o6.para <> 'desenvolvedor-3' or (pts_hml.d4_co_parecer(o6.ordem_id)->>'valido')::boolean)), '[]'::jsonb);
+       and case when not pts_hml.d4_co_recente(c.proposta) then false   -- F-4: antes da conta do parecer. O distribuidor aplica cada conclusão uma vez só
+         else o6.para <> 'desenvolvedor-3' or (pts_hml.d4_co_parecer(o6.ordem_id)->>'valido')::boolean end), '[]'::jsonb);
   elsif op = 'anotar' then   -- por que cada demanda espera (substitui a anotação anterior)
     delete from pts_hml.d4_co_motivos;
     insert into pts_hml.d4_co_motivos (demanda, motivo) select k, left(v, 400) from jsonb_each_text(coalesce(p->'motivos','{}'::jsonb)) z(k, v) where k ~ '^PRP-' on conflict do nothing;
@@ -587,7 +619,8 @@ begin
 
   elsif op = 'estados' then   -- C-8: quem registra os estados do PTS é o coordenador, por aqui. Sem a proposta C-8 aplicada pelo D1, não faz nada
     if to_regprocedure('pts_hml.d4_c8_registrar(text)') is null then return jsonb_build_object('status',200,'instalado',false,'tarefas','[]'::jsonb); end if;
-    if p->>'tarefa' is null then return jsonb_build_object('status',200,'instalado',true,'tarefas', coalesce((select jsonb_agg(it.tarefa order by it.demanda) from pts_hml.d4_co_itens it join pts_hml.tarefas ta on ta.id = it.tarefa where ta.estado in ('atribuida','em_execucao','executada','em_teste')), '[]'::jsonb)); end if;
+    if p->>'tarefa' is null then return jsonb_build_object('status',200,'instalado',true,'tarefas', coalesce((select jsonb_agg(it.tarefa order by it.demanda) from pts_hml.d4_co_itens it join pts_hml.tarefas ta on ta.id = it.tarefa where ta.estado in ('atribuida','em_execucao','executada','em_teste')
+        and exists (select 1 from pts_hml.d4_co_ordens c where c.proposta = it.proposta) and pts_hml.d4_co_recente(it.proposta)), '[]'::jsonb)); end if;   -- F-4: sem ordem não há fato a registrar
     if not pts_hml.d4_co_ligado() then return jsonb_build_object('status',423,'erro','coordenação desligada'); end if;
     execute 'select pts_hml.d4_c8_registrar($1)' into r using p->>'tarefa';
     return r;
@@ -613,7 +646,7 @@ begin
   elsif op = 'comunicar' then   -- a Joana avisa na conversa o que o CANAL já reconheceu como fato (entrega, correção, aprovação, impedimento)
     if not pts_hml.d4_co_ligado() then return jsonb_build_object('status',423,'erro','coordenação desligada'); end if;
     its := '[]'::jsonb;
-    for f in select distinct protocolo from pts_hml.d4_co_propostas where ligada_em is not null order by protocolo loop
+    for f in select distinct y.protocolo from pts_hml.d4_co_propostas y where y.ligada_em is not null and pts_hml.d4_co_recente(y.codigo) order by y.protocolo loop
       perform pg_advisory_xact_lock(hashtext('estudio_joana.msg:' || f.protocolo));   -- a mesma trava da mensagem que chega
       perform estudio_joana._sincronizar(f.protocolo);
       linhas := '{}'; marcos := '{}'; t := null;

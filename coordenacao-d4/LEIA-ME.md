@@ -58,22 +58,22 @@ Com duas ou mais tarefas na mesma conversa, o parecer do D3 era comparado com a 
 
 ## Ordem de aplicação (só com autorização do Renato)
 
-1. `autonomia-d4/sql` (fila, central segura, projeto, ordem única) e `acionamento-d4/sql/d4_acionamento.sql`, se ainda não estiverem.
-2. `proposta-d1/pts_hml_joana_d4_d8.sql` (aceite do D1) e o patch de barreiras de `acionamento-d4/proposta-d1`.
-3. `sql/d4_canal_varias_tarefas.sql`, `sql/d4_canal_parecer_e_situacao.sql` e `sql/d4_coordenacao.sql`, nesta ordem. Depois a chave do Renato no banco, `d1_passkey_banco.sql`, `d1_custodia_estados.sql`, `sql/d4_c8_registro.sql` e `d1_janela_passkey.sql`. Ordem e detalhes em [INTEGRACAO-D1.md](INTEGRACAO-D1.md).
+1. `sql/conferir-antes.sql` e `autonomia-d4/sql/d4_s20_conferir_antes.sql` (só leitura).
+2. Os 15 passos de [ORDEM-HML.txt](ORDEM-HML.txt), um de cada vez. Parar na primeira recusa.
+3. O patch de barreiras de `acionamento-d4/proposta-d1` (aceite do D1).
 4. Rota: `rota/estudio-joana.patch` + `rota/coordenacao.ts`; a função passa `{ rpc, conferir }` com a chave fixada do Renato.
 5. Joana: `proposta-d1/nucleo-v17-propor-ordens.patch` (Estúdio) e `mcp/coordenacao-mcp.ts` (ChatGPT). As ferramentas da Joana do Estúdio dependem também da chave `ferramentas`, do D1.
 6. Agendar `coordenar(...)` (`nucleo/coordenador.mjs`) no lugar da rodada do acionamento. Um só despachante: a vez exclusiva é a mesma.
 7. Por último, `config.d4_coordenacao = {"ligado": true, "login_joana": "<uuid do login da Joana no MCP>"}`.
 
-Volta: `ligado: false` para as propostas na hora. Para remover, na ordem inversa: `d4_c8_registro_volta.sql`, `d1_custodia_estados_volta.sql`, `d4_coordenacao_volta.sql` (recusa se houver proposta autorizada vigente), `d4_canal_parecer_e_situacao_volta.sql` e `d4_canal_varias_tarefas_volta.sql`.
+Volta: `ligado: false` para as propostas na hora. Para remover, suspenda o que estiver em vigor e use a segunda coluna de [ORDEM-HML.txt](ORDEM-HML.txt), de baixo para cima, incluídas as voltas da janela, da passkey e de D4 a D8 como executores. As autorizações assinadas ficam no esquema `d4_guarda`, e reaplicar as devolve ([CORRECOES-F.md](CORRECOES-F.md)).
 
 ## Pendências por dono
 
 - **Renato:** autorizar a aplicação; ativar D4 a D8 no Registro e na política; ativar o canal direto Ed25519 do D3 com a chave dele; decidir quais projetos os emissores `d1-orq-hml` e `revisor-auto-hml` alcançam (C-8); assinar as janelas.
-- **D1:** aceitar D4 a D8 como executor em `pts_hml_joana`; revisar o patch do núcleo e o módulo do MCP; aplicar o patch de barreiras; conferir a correção do campo ausente em `custodia/sql/d1_passkey_banco.sql`.
+- **D1:** aceitar D4 a D8 como executor em `pts_hml_joana`; revisar o patch do núcleo e o módulo do MCP; aplicar o patch de barreiras; confirmar a junção com o main ([CORRECOES-F.md](CORRECOES-F.md)).
 - **D7 e D8:** tela da proposta ([CONTRATO-TELA.md](CONTRATO-TELA.md)).
-- **D3:** auditoria conjunta única, pelo [INTEGRACAO-D1.md](INTEGRACAO-D1.md).
+- **D3:** conferir as correções F-1 a F-6 ([CORRECOES-F.md](CORRECOES-F.md)).
 
 ## Testes
 

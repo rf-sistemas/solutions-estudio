@@ -1,5 +1,7 @@
 # Versão consolidada D4 + D1 para a auditoria conjunta do D3 (LABORATÓRIO, nada aplicado no HML)
 
+**Versão atual: ramo `claude/d4-consolidado-main`, já com o main e as correções F-1 a F-6 do parecer do D3: [CORRECOES-F.md](CORRECOES-F.md).** O que segue descreve a base dela, a `7935869`.
+
 Ramo `claude/d4-definitiva-d3` = D1 definitivo `b299beb` (que parte da integração `4b4bd02` do D4) + os ajustes que o D1 pediu ao D4. Em `custodia/` só dois arquivos diferem da entrega do D1: `sql/d1_passkey_banco.sql`, corrigido pelo D4 com autorização do Renato (23/12), e a linha dele em `SHA256SUMS-D1-RT4`. O D1 confere com `git diff b299beb -- custodia`.
 
 ## O que o D3 audita
@@ -28,17 +30,9 @@ Na entrega `b299beb`, `d1_passkey_confere` respondia "confere" para uma assinatu
 - **Proposta (L-1), fechado no D4:** a gravação já recusava campo ausente; faltava a linha trocada por baixo, pelo administrador do banco. `d4_co_limites` agora exige os quatro campos antes de chamar o D1 (LM-07).
 - **Correção, já no ramo:** exige os quatro campos como texto e troca `not (...)` por `is not true`. `proposta-d1/passkey-campo-ausente.patch` ficou para a contraprova: não aplicar de novo.
 
-## Ordem de aplicação (só com autorização do Renato)
+## Ordem de aplicação e volta (só com autorização do Renato)
 
-1. `decisao-segura-d4/sql/d4_decisao_segura.sql`
-2. SQL da coordenação (ver [LEIA-ME.md](LEIA-ME.md))
-3. `d1_chave_renato`, gerada por `custodia/sql/gerar-chave-banco.mjs`, com a impressão conferida
-4. `custodia/sql/d1_passkey_banco.sql`, já corrigido
-5. `custodia/sql/d1_custodia_estados.sql`
-6. `sql/d4_c8_registro.sql`
-7. `custodia/sql/d1_janela_passkey.sql`
-
-Volta na ordem inversa. Entre os passos 2 e 4 a coordenação recusa tudo, de propósito.
+[ORDEM-HML.txt](ORDEM-HML.txt), a partir do HML de hoje, com a volta de cada passo. Antes, `sql/conferir-antes.sql` e `autonomia-d4/sql/d4_s20_conferir_antes.sql`. No passo `CHAVE`, `d1_chave_renato` é gerada por `custodia/sql/gerar-chave-banco.mjs`, com a impressão conferida. Entre a coordenação e a passkey tudo é recusado, de propósito.
 
 ## Limites
 

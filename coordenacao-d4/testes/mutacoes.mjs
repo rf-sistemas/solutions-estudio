@@ -28,7 +28,7 @@ const M = [
   ["L3 liga duas vezes", S, "    if pr.ligada_em is not null then return jsonb_build_object('status',200,'ja_existia',true); end if;\n", "", "CO-19"],
   ["E1 teto de ordens ignorado", S, "if livres < 1 then return", "if false then return", "CO-10", ["if livres < (case", "if false and livres < (case"], [N, "if (a.saldo.usadas >= a.assinado.ordens)", "if (false)"]],
   ["E2 custo ignorado", S, "if falta > (s->>'custo_max_brl')::numeric then", "if false then", "CO-29"],
-  ["E3 validade ignorada", S, "if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return", "if false then return", "CO-21", [N, "if (h < 0.5)", "if (false)"], ["if o.expira_em > least(pr.autorizada_ate, (pts_hml.d4_co_limites(pr)->>'ate')::timestamptz) then", "if false then"]],
+  ["E3 validade ignorada", S, "if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return", "if false then return", "CO-21", ["  if pr.autorizada_ate <= now() then return 'a autorização venceu", "  if false then return 'a autorização venceu"], ["and y.autorizada_ate > now()), '[]'", "), '[]'"], ["if pr.estado = 'autorizada' and pr.autorizada_ate <= now() and pts_hml.d4_co_ligado() then", "if false then"], [N, "if (h < 0.5)", "if (false)"], ["if o.expira_em > least(pr.autorizada_ate, (pts_hml.d4_co_limites(pr)->>'ate')::timestamptz) then", "if false then"]],
   ["E4 texto da ordem não é comparado", S, " or o.texto is distinct from e->>'texto' then", " then", "CO-13"],
   ["E5 sem trava na emissão", S, "  if new.id !~ '^PRP-' then return new; end if;", "  return new;", "CO-01"],
   ["E6 auditoria emitida sem canal nenhum", S, "if x->>'canal' is null then return", "if false then return", "CO-14"],
@@ -108,6 +108,13 @@ const M = [
   ["D9h listagem do D1 sem as suspensões", E9, "'suspensoes', coalesce(k->'suspensoes', '[]'),", "", "CO-46"],
   ["D8a trava fora de registrar_evento desligada", E8, "if m is not null then raise exception", "if false then raise exception", "CO-36"],
   ["D8b vai ao Renato sem parecer da entrega atual", E9, "if c ? 'erro' then return jsonb_build_object('erro', 'sem entrega e parecer", "if false then return jsonb_build_object('erro', 'sem entrega e parecer", "CO-36", ["if not coalesce((pe->>'valido')::boolean, false) then return", "if false then return"]],
+  ["F4a proposta vencida volta a ser conferida em autorizadas", S, "where y.estado = 'autorizada' and y.autorizada_ate > now()), '[]'", "where y.estado = 'autorizada'), '[]'", "CO-47"],
+  ["F4b vencida passa pela conta da passkey", S, "  if pr.autorizada_ate <= now() then return 'a autorização venceu", "  if false then return 'a autorização venceu", "CO-47"],
+  ["F4g data esticada na coluna revive assinatura vencida", S, "if least(pr.autorizada_ate, (l->>'ate')::timestamptz) <= now() then return", "if false then return", "CO-48"],
+  ["F4c estados relidos para sempre", S, "and pts_hml.d4_co_recente(it.proposta)), '[]'", "), '[]'", "CO-48"],
+  ["F4d conversas relidas para sempre", S, "y.ligada_em is not null and pts_hml.d4_co_recente(y.codigo)", "y.ligada_em is not null", "CO-48"],
+  ["F4e conclusões do D3 relidas para sempre", S, "and case when not pts_hml.d4_co_recente(c.proposta) then false", "and case when false then false", "CO-48"],
+  ["F4f andamento novo não traz a proposta de volta", S, "or o.atualizada_em > now() - interval '30 days' or exists (select 1 from pts_hml.ordem_atividade a where a.ordem = o.id and a.em > now() - interval '30 days')", "", "CO-48"],
   ["D9a listagem sem as ordens", S, "'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "'ordens_x', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "CO-37"],
   ["D9c conferidor não confere a passkey da autorização", CF, "conferir(chave, a.corpo, a.assinatura)", "null", "CO-37"],
 ];
@@ -120,7 +127,7 @@ async function uma([nome, arq, de, para, alvo, ...mais], k) {
     for (const [f, a, b] of trocas) { const p = path.join(d, f), t = fs.readFileSync(p, "utf8"); if (!t.includes(a)) return [nome, "TRECHO AUSENTE: " + a.slice(0, 60)]; fs.writeFileSync(p, t.replace(a, () => b)); }
     fs.copyFileSync(path.join(d, R), path.join(d, "pecas/joana-estudio-d4/rota/coordenacao.ts"));
     psql("postgres", `-c "create database ${db} template coantes"`);
-    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, LC, LP, LJ, ...(/CO-3[67]|CO-4[56]|LM-/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
+    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, LC, LP, LJ, ...(/CO-3[67]|CO-4[5-8]|LM-/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
     try { const { stdout } = await run("node", ["--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=tap", `--test-name-pattern=${alvo}`, `coordenacao-d4/testes/${alvo.startsWith("LM") ? "limites" : "coordenacao"}.test.mjs`], { cwd: d, env: { ...process.env, D4_PECAS: path.join(d, "pecas"), CO_BASE: db, CO_BASE_D1: db, D4_PARTES: "1", D4_PARTE: "0" }, maxBuffer: 1e8, timeout: 90000 }); return [nome, new RegExp(`^ok \\d+ - ${alvo} (?!.*# SKIP)`, "m").test(stdout) ? "SOBREVIVEU" : "O CASO NÃO RODOU", alvo, ""]; }
     catch (e) { const m = String(e.stdout).match(/not ok \d+ - ((?:CO|LM)-\d+)[^]*?error: (?:\|-\n)?\s*(.{0,110})/); return [nome, m && m[1] === alvo ? "pega" : "FALHA SEM CASO: " + String(e.stdout).slice(0, 200), alvo, m?.[2]]; }
   } finally { fs.rmSync(d, { recursive: true, force: true }); }

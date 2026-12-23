@@ -15,7 +15,7 @@ test("R1 a decisão registra projeto, demanda, ordem, repositório, commit, pré
 test("R2 a conferência independente que já existe (custodia/conferir.mjs, sem mudança) aceita a assinatura, que agora cobre o conteúdo", async () => {
   const c = await (await central("t_r2")).aprovada(), { conferirTodas } = await import("../../custodia/conferir.mjs"), { CHAVE_TESTE } = await import("./apoio/assinar.mjs");
   const l = (await c.js(`select public.pts_custodia('listar', '{"emissor":"d3-hml"}')`)).decisoes.filter((x) => x.decisao === "aprovada"); assert.equal(l.length, 1); assert.equal(conferirTodas(CHAVE_TESTE, l).integra, true);
-  l[0].motivo_assinado = l[0].motivo_assinado.replace(/sha256=../, "sha256=00"); assert.equal(conferirTodas(CHAVE_TESTE, l).integra, false);
+  l[0].motivo_assinado = l[0].motivo_assinado.replace(/sha256=(.)/, (_, d) => "sha256=" + (d === "0" ? "1" : "0")); assert.equal(conferirTodas(CHAVE_TESTE, l).integra, false);
 });
 test("R3 ninguém escreve nem altera as colunas da decisão por fora", async () => {
   const c = await (await central("t_r3")).aprovada();
