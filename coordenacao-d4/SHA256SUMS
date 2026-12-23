@@ -12,7 +12,7 @@ a7886931bb92a717dd522fb0092cf71ff2ce755395fdd3a64c62727c4486674e  ./cliente/coor
 aa8434a50c293bb51a367a340c8ac29876af0d175a28695f528b2d380fc78438  ./evidencias/correcoes-f.txt
 6103b1797538d33f1406824c4d74d8c64f4022962ec3a157f77a7cd1ca69dc2e  ./evidencias/final-d3.txt
 a08d8ea94e0cb34886dcdd00a7ca539e4a6650dbf87c0ad718550269e3250e9c  ./evidencias/integracao-d1.txt
-2370574f13b317932be7b0eeb05ad559101fda318d024fa67f4ea08eb8f91dfe  ./evidencias/interromper.txt
+cb22991823ca1236ebb4bd334945b778cac8cc386e1f5c128bcad31499bfa2ab  ./evidencias/interromper.txt
 9b974bd5e30d0b0ea676cbccc0dcc7b18d9d98cca1ffb7abcf20b57a79f08f39  ./evidencias/mutacoes.txt
 9e3de6e0ccfb95dceb976e643ea33b1cb219e7971e9f29c4e34fbc2176b92ca5  ./evidencias/q5-final.txt
 8f125866def168b9fd1b421be24cb8d241a8b9543f217b60cbc919ec7065f9ba  ./evidencias/regressao.txt
@@ -50,7 +50,7 @@ bcceb8b8befa406d9cbab50e100e0e1f8d7e48d777baea3ec82cf91c046f125d  ./testes/base.
 9b541c7cbbb160222c07b509369ce698e182323aa69a20ad7ea60f72009b945b  ./testes/lab.mjs
 a2e7d7313f55b7ae6ec83ecfc4edf988f816a2acd869994d9b26e51298cdff8a  ./testes/limites.test.mjs
 96db6a98e1b6215c61bba87fa40f24df5caa4ae467d05e1bf17e66283f3dbbfd  ./testes/medir-historico.mjs
-bf934486af5710940c6a90cdb0047fddd6bdd54df4eb42997b43f88781a3a63c  ./testes/mutacoes.mjs
+c49950f23cfd2929a51208e279009837ea60293c8a015cd3cf3e0970075c5677  ./testes/mutacoes.mjs
 3da84a724cbc79780a50e95a0053474ba48b22de8fb4a88fdd82ba6dc1051be7  ./testes/mutacoes.sh
 d43ddaafa765462e79d17a5b2dc0454c05f9020bcf843ffdff563fb813379280  ./testes/rodar.sh
 f758250a0f3a1bd4f9f6480397ec8ce4ad6890a59b431d273ec2e4b8a96e1236  ./testes/roteiro.sh
