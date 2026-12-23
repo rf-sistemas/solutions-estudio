@@ -154,6 +154,7 @@ caso("CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre o
 
 caso("CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda", async (novo) => {
   const l = await novo(), c = await l.pedir(), a = await l.propor(c), b = await l.propor(c, [item(8)]); assert.equal((await l.propor(c)).estado, "substituida"); assert.notEqual(a.proposta, b.proposta);
+  const ve = (await l.http("GET", `/${c.prot}/ordens`)).propostas.find((x) => x.proposta === b.proposta).vence_em; assert.equal(Date.parse(ve), Date.parse(await l.run(`select vence_em from pts_hml.d4_co_propostas where codigo = '${b.proposta}'`)), "a tela recebe o prazo do banco");
   await assert.rejects(l.run(`update pts_hml.d4_co_propostas set teto_ordens = 9 where codigo = '${b.proposta}'`), /não muda/); await assert.rejects(l.run("delete from pts_hml.d4_co_propostas"), /não se apaga/);
   await l.run(`set session_replication_role = replica; update pts_hml.d4_co_propostas set vence_em = now() - interval '1 min' where codigo = '${b.proposta}'`); assert.equal((await l.autorizar(c.prot)).status, 409);
   const m = await novo(), d = await m.pronto(); await m.rodar(); await m.janela(d.prp); await m.run("set session_replication_role = replica; update pts_hml.d4_co_propostas set autorizada_ate = now() - interval '1 min'");

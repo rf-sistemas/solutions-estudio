@@ -1,4 +1,4 @@
-1dc7a720c2b2cab44ff9e6ac5279d428464eb56842d615299467f7c0e51a5cc2  ./CONTRATO-TELA.md
+40c822c7541b199166b44e0136c77b8d6f0b6a45a9c60a9d49a7735b6a9c67d6  ./CONTRATO-TELA.md
 cbe547b18de5ce4a22ec27c5b788468b885999ad5c679a5a845b7e8067ab5576  ./CORRECOES-D3.md
 0b7f50ffdd3e533ec53d0b03c444ecb472236f545faca9693a41b54c238cfa8b  ./CORRECOES-F.md
 1041e3fe6912c531e9a12021095de87436d35a4d1df701adbc619c518f913946  ./INTEGRACAO-D1.md
@@ -32,13 +32,13 @@ b7499dcb1d7627e88459cf8c966e7da4c98610d453e3f8ce3eb3dff09256f781  ./sql/d4_canal
 c1a84ced4192de1ce53d754c3e3ed86d6a89d16ce3a6f51b14e3b99d193ea8bb  ./sql/d4_canal_parecer_e_situacao_volta.sql
 59243054e23ae5bffc214bc357d5e23350ca6c62d1aaadfc07f5d17e0f1643eb  ./sql/d4_canal_varias_tarefas.sql
 7973c114640b6972a1ce2f63078a73851369e04e72f92ddb79ea0e9983b79db3  ./sql/d4_canal_varias_tarefas_volta.sql
-ae691ead6bb9e9aee920b7f50f404a53e7c1debfc87e38ac6fd740c274e8942f  ./sql/d4_coordenacao.sql
+7a106851e4053186c3d33b1e30069e89a4099711c591df50df30f54824258eb9  ./sql/d4_coordenacao.sql
 94351c405b15b8af628db4459f7baf5f8db4e7996f139c0f92e941822a3a8709  ./sql/d4_coordenacao_volta.sql
 5042d2851660c2b0a486b037069563a3520cb949d3626baeafbfce04b09a7d39  ./testes/apoio/d3-direto/SHA256SUMS
 e1f94fc9ddcc4695d1ff5deda7007abb52e7e8453f23970eb19683d3787d53cd  ./testes/apoio/d3-direto/d3-direto-edge.sql
 625e302c00a3882bbb2661ddd8a68b1aa24bcc0b97d07fa09ff0dfdd700fa218  ./testes/apoio/d3-direto/d3-direto-tabelas.sql
 bcceb8b8befa406d9cbab50e100e0e1f8d7e48d777baea3ec82cf91c046f125d  ./testes/base.sh
-b2e0dd4dc73ab4276aeb5d5216a7270f1b661dd6520b363269fc37b78ccbc139  ./testes/coordenacao.test.mjs
+887500598ceb3a3dfdaad35b0a711d465df60c8ddb8e7a9e9f25e5b97692b67c  ./testes/coordenacao.test.mjs
 22296a8b0300e40edb0c8010be31890a107796a85f6531cda2ff1c17b9da969f  ./testes/d3.sh
 734aa7df057963cb079ec1860980e3e085fa378fdbfdc996f39456a3722ea5b1  ./testes/d3/rj-15-20.patch
 56e02cf4532f9a206dffa41f71815ca8c597a0df89945caf052a0647ff8b2cd5  ./testes/d3/teto-minimo.patch

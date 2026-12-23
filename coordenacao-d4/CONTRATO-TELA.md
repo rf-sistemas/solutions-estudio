@@ -12,7 +12,7 @@ Módulo pronto: `cliente/coordenacao-cliente.mjs`. A pessoa vem do login; não e
 
 1. Mostre `texto` inteiro, como texto puro e com as quebras de linha. É ele que o Renato assina. Não resuma nem esconda os limites. Use `textContent`, nunca HTML ou Markdown.
 2. Chame `autorizar(proposta, { assinar, chamar })`. O módulo recalcula o SHA-256 do texto e recusa se não bater ou se houver algo invisível nele. `assinar(corpo)` é a mesma chamada WebAuthn das outras telas, com desafio igual ao SHA-256 do corpo.
-3. `estado`: `proposta` (mostrar Autorizar e Recusar), `autorizada` (mostrar Suspender), `suspensa` e `autorizacao_vencida` (Autorizar de novo), `vencida`, `recusada`, `substituida` (só leitura).
+3. `vence_em`: até quando a proposta pode ser assinada, pela hora do servidor. `estado`: `proposta` (mostrar Autorizar e Recusar), `autorizada` (mostrar Suspender), `suspensa` e `autorizacao_vencida` (Autorizar de novo), `vencida`, `recusada`, `substituida` (só leitura).
 4. Em cada item: `ordens[]` com situação, e `esperando` com o motivo da espera. Mostre também `ordens_usadas` e `ordens_reservadas` de `teto_ordens`, e `custo_usado_brl` de `custo_max_brl`. Em ordem do D3 concluída, `parecer.valido: false` traz o motivo: mostre, e nunca escreva "aprovado".
 5. Erros: 403 (assinatura ou permissão), 409 (mudou, venceu ou já usada: recarregar), 423 (desligada), 503 (instalação sem a coordenação).
 6. Autorizar a proposta não abre a janela. Se `esperando` falar em janela, leve o Renato à tela da janela que já existe.
