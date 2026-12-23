@@ -29,6 +29,7 @@ const M = [
   ["interromper some com a proposta suspensa", C, "x.interrompivel && podeDecidir()", 'x.interrompivel && p.estado === "autorizada" && podeDecidir()', d4, "T-18"],
   ["quem não decide vê o botão de interromper", C, "x.interrompivel && podeDecidir()", "x.interrompivel", d4, "T-19"],
   ["a porta não deixa complementar", P, "autorizar|complementar|recusar", "autorizar|recusar", d8, "D-06"],
+  ["a porta não deixa interromper", P, "|suspender|interromper", "|suspender", d8, "D-07"],
   ["a porta liga sozinha", P, 'S.dataset.ligado !== "1"', "false", d8, "D-02"],
   ["qualquer pessoa pode decidir na tela", P, "return !!q && PESSOAS.includes(q);", "return true;", d8, "D-03"],
   ["a porta assina outro texto", P, "encode(texto)", 'encode(texto + " ")', d8, "D-01"],

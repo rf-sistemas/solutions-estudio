@@ -1,4 +1,4 @@
-// D7 · interrupção assinada contra a Central REAL do D4 @7935869 (RETIRADA-MAESTRO/1, tipo "interromper"), em Postgres descartável; GitHub e passkey fictícios.
+// D7 · interrupção assinada contra a Central REAL do D4 @e1ea322 (RETIRADA-MAESTRO/1, tipo "interromper"), em Postgres descartável; GitHub e passkey fictícios.
 // A conversa (proposta já aprovada pelo D3) é montada aqui no formato da rota; a tarefa é a da Central de verdade.
 import { test, before, after } from "node:test"; import assert from "node:assert/strict"; import { ligar, desligar, abrir } from "./estudio.mjs"; import { conversaAprovada } from "./conversa.mjs";
 const real = globalThis.fetch, { central, assinarPasskey, outraChave } = await import(process.env.D4_WT + "/decisao-segura-d4/testes/apoio/central.mjs");

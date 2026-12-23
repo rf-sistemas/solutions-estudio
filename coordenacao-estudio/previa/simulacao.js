@@ -1,5 +1,5 @@
 /* PRÉVIA D7 (simulação). Entra só no pacote de gerar-previa.mjs. Login, banco, Central e passkey fingidos, na memória da página: nada é gravado nem enviado.
- * As respostas têm os campos da rota do D4 @f797683 (teste P-01). O cartão, a folha e as regras são os de coordenacao-estudio/, sem mudança. */
+ * As respostas têm os campos da rota do D4 @e1ea322 (teste P-01). O cartão, a folha e as regras são os de coordenacao-estudio/, sem mudança. */
 (function () {
   "use strict";
   const TOK = "h." + btoa('{"sub":"u-1"}') + ".x", PROT = "DEM-20261222-EXEMPLO1", PRP = "PRP-20261222-5E1F00D1", T1 = "TSK-20261222-EXMP01", T2 = "TSK-20261222-EXMP02";

@@ -1,6 +1,6 @@
 # Autorização da coordenação automática, dentro da conversa do Estúdio
 
-D7 e D8, 23/12/2026. Versão única: junta a tela do D7 e a porta do D8 (ramo `claude/d8-porta-interromper` @952657c). Laboratório: sem PR, sem merge, sem publicação. Base: main 9c1c9fe (com a PIL-03, que não foi tocada). Contrato: D4 **f797683** (ramo `claude/d4-interromper`).
+D7 e D8, 23/12/2026. Versão única: junta a tela do D7 e a porta do D8 (ramo `claude/d8-porta-interromper` @952657c). Laboratório: sem PR, sem merge, sem publicação. Base: main 9c1c9fe (com a PIL-03, que não foi tocada). Contrato: D4 **e1ea322** (ramo `claude/d4-interromper`).
 
 - **Cartão da proposta**, junto da resposta da Joana: ordens, custo, validade, prazo e número do ato; tarefas por desenvolvedor, com o andamento; histórico dos atos. Os botões ficam presos embaixo enquanto o cartão está na tela.
 - **Folha de decisão**, com o texto e os limites lado a lado no tablet deitado: autorizar e complementar (assinatura), recusar e suspender (sem assinatura), interromper uma ordem em andamento e interromper a publicação (assinatura).
@@ -39,7 +39,7 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 |---|---|
 | `coordenacao.mjs`, `coordenacao.css` | a tela |
 | `nucleo.mjs` | as regras, sem tela nem rede |
-| `contrato-d4/` | cópia exata dos cinco módulos do D4 @f797683 |
+| `contrato-d4/` | cópia exata dos cinco módulos do D4 @e1ea322 |
 | `previa/` | gerador da prévia e simulação; não é carregado pelo Estúdio |
 
 ## Contrato do D4 e onde está provado
@@ -58,9 +58,9 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 | 10. Histórico dos atos | T-04 |
 | 11. Aviso inteiro ao suspender | T-04 |
 | 12. Auditoria a repetir pede complemento | N-07 |
-| 13. Interromper uma ordem: texto mostrado é o assinado; 200, 201, 403, 409 e 503; não gasta ato; vale desligada, suspensa e vencida | T-17, T-18, T-19, N-08, D-07 |
+| 13. Interromper uma ordem: texto mostrado é o assinado; 200, 201, 403, 409 e 503; não gasta ato; vale desligada, suspensa e vencida | T-17, T-18, T-19, N-08, D-07, D-08 |
 | Galaxy Tab deitado (1205 × 753, 1280 × 800 e 1280 × 672), com teclado; Suspender sempre à vista | T-12 |
-| Porta do D8 com a passkey do navegador, inclusive no complemento; desligada, nada muda | D-00 a D-07 |
+| Porta do D8 com a passkey do navegador, inclusive no complemento; desligada, nada muda | D-00 a D-08 |
 | Servidor falha: cartão e Suspender ficam, com aviso e hora da última leitura; volta sozinho (parecer do D3, T-1 e T-2) | T-13, T-14 |
 | Decisão confirmada e leitura seguinte com falha (parecer do D3, T-4) | T-16 |
 | Antes de assinar, limite só do texto assinado (parecer do D3, T-3) | T-15 |

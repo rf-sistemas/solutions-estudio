@@ -1,4 +1,4 @@
-// D7 · a tela contra a coordenação REAL do D4 @f797683 (rota, SQL, coordenador e passkey de teste em Postgres descartável). Rodar: bash testes/coordenacao-estudio/rodar.sh
+// D7 · a tela contra a coordenação REAL do D4 @e1ea322 (rota, SQL, coordenador e passkey de teste em Postgres descartável). Rodar: bash testes/coordenacao-estudio/rodar.sh
 import { test, before, after } from "node:test"; import assert from "node:assert/strict"; import { ligar, desligar, abrir } from "./estudio.mjs"; import { assinarAte } from "../../coordenacao-estudio/nucleo.mjs";
 const { novo, item, assinarPasskey, outraChave, LOGIN } = await import(process.env.D4_WT + "/coordenacao-d4/testes/lab.mjs");
 before(ligar); after(desligar);

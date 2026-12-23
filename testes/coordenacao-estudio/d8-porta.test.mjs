@@ -1,8 +1,9 @@
 // D8 · a PORTA de verdade (porta-coordenacao.js), sem nada injetado na página: o Estúdio é servido no endereço oficial, DENTRO do navegador de teste, com data-ligado="1";
-// as chamadas saem por fetch para o host do HML e são atendidas aqui pela rota, pelo SQL e pela conferência de passkey REAIS do D4 @7935869.
+// as chamadas saem por fetch para o host do HML e são atendidas aqui pela rota, pelo SQL e pela conferência de passkey REAIS do D4 @e1ea322.
 // A digital é a do autenticador virtual do Chrome (navigator.credentials.get de verdade), com a chave FICTÍCIA de teste do D4. Nada sai da máquina.
 import { test, before, after } from "node:test"; import assert from "node:assert/strict"; import { createHash, createPrivateKey, createPublicKey, createECDH } from "node:crypto"; import { readFileSync, existsSync } from "node:fs"; import { join, extname } from "node:path"; import { ligar, desligar, navegador, TELAS, SESSAO, TIPOS } from "./estudio.mjs";
 const { novo, item, CHAVE_TESTE } = await import(process.env.D4_WT + "/coordenacao-d4/testes/lab.mjs");
+const { agente } = await import(process.env.D4_WT + "/acionamento-d4/laboratorio/lab.mjs"), INTERRUPCAO = process.env.D4_WT + "/coordenacao-d4/cliente/interrupcao-cliente.mjs";
 const RAIZ = new URL("../../", import.meta.url).pathname, SITE = "https://rf-sistemas.github.io", FN = "/functions/v1";
 // a mesma chave determinística de joana-estudio-d4/testes/apoio/assinar.mjs, conferida abaixo contra a pública dele
 const d = createHash("sha256").update("D4 · Demanda 20 · passkey FICTÍCIA de laboratório (sem valor real)").digest(), e = createECDH("prime256v1"); e.setPrivateKey(d); const pub = e.getPublicKey(), u = (b) => Buffer.from(b).toString("base64url");
@@ -10,8 +11,8 @@ const privada = createPrivateKey({ key: { kty: "EC", crv: "P-256", x: u(pub.suba
 // o rótulo da credencial de teste do D4 não é base64url canônico: o navegador devolve a forma canônica. Só o rótulo é trocado, dos dois lados; a assinatura não o cobre
 const CRED = u(Buffer.from(CHAVE_TESTE.credencial, "base64url"));
 before(ligar); after(desligar);
-async function cena({ ligado = "1", usuario = "renato.couto", fixada = true, digital = true, privadaDe = privada, x } = {}) {
-  const l = await novo(), conv = await l.pedir("Joana, deixe o botão Consultar azul."); await l.responde(conv.prot, "A proposta está logo abaixo."); const pr = await l.propor(conv, [item(6)], x); assert.equal(pr.status, 201);
+async function cena({ ligado = "1", usuario = "renato.couto", fixada = true, digital = true, privadaDe = privada, x, itens = [item(6)] } = {}) {
+  const l = await novo(), conv = await l.pedir("Joana, deixe o botão Consultar azul."); await l.responde(conv.prot, "A proposta está logo abaixo."); const pr = await l.propor(conv, itens, x); assert.equal(pr.status, 201);
   const c = await navegador().newContext({ ...TELAS["galaxy-paisagem"], serviceWorkers: "block" }), rede = [], s = { cair: null, status: null };
   await c.route(() => true, async (r) => {
     const q = r.request(), x = new URL(q.url());
@@ -59,3 +60,24 @@ test("D-06 complemento pela porta: o teto acaba, a passkey do navegador assina o
   await z.card.locator('[data-co="complementar"]').click(); assert.match(await z.f.locator(".co-pe").innerText(), /Ato nº 2/); await z.f.locator('[name="ordens"]').fill("3"); await z.p.waitForFunction(() => /mais 3 ordens/.test(document.querySelector("#coResumo").textContent)); await z.ok.click(); await z.f.waitFor({ state: "hidden" });
   const b = z.rede.filter((r) => r.m === "POST").at(-1); assert.match(b.p, /\/ordens\/complementar$/); assert.match(JSON.parse(b.corpo).corpo, /mais_ordens=3 .* ato=2 em=/); const v = await z.sup(); assert.deepEqual([v.teto_ordens, ...v.atos.map((a) => a.tipo)], [5, "autorizar", "complementar"]);
   await anda(); await reler(); assert.match(await z.card.innerText(), /3 de 5[^]*Correção 1 · D6/); await z.fim(); });
+test("D-07 interromper ordem em andamento pela porta: a passkey do navegador assina a ordem 'cancelar', a rota e o BANCO do D4 aceitam e o agente recebe 'pare'; resposta perdida não cancela duas vezes; ordem que terminou antes, outro texto e rota parecida não passam",
+  { skip: !existsSync(INTERRUPCAO) && "a versão do D4 em uso ainda não tem a rota interromper (rodar com D4_COMMIT=4549dfc ou mais nova)" }, async () => {
+  const { montarInterrupcao } = await import(INTERRUPCAO), z = await cena({ itens: [item(6), item(4, "Guardar a cor nova no cadastro")] }); await z.l.autorizar(z.conv.prot); await z.l.rodar(); await z.l.janela(z.prp); await z.l.rodar();
+  const [a, b] = [6, 4].map((n) => agente(z.l, z.l.rot.recebidos.find((r) => r.agente.endsWith("-" + n)))); for (const x of [a, b]) { assert.equal((await x.receber()).status, 201); assert.equal((await x.sinal("trabalhando")).status, 200); }
+  // tudo daqui em diante sai da página, pela porta: lê a proposta, assina o corpo montado pelo módulo do D4 e envia
+  const rota = `/estudio/v1/pedidos/${z.conv.prot}/ordens`, porta = (m, c, x) => z.p.evaluate(([m, c, x]) => COORDENACAO_PORTA.estudio(m, c, x).catch((e) => ({ rejeitou: e.message })), [m, c, x]), ler = async () => (await porta("GET", rota)).corpo.propostas[0];
+  const pedir = async (codigo, motivo = "Pedido errado: não é essa a cor.") => { const { proposta, ordem, corpo } = montarInterrupcao({ proposta: await ler(), ordem: codigo, motivo }); return { proposta, ordem, assinatura: await z.p.evaluate((t) => COORDENACAO_PORTA.assinar(t, null), corpo) }; };
+  const enviar = (x) => porta("POST", rota + "/interromper", x), posts = () => z.rede.filter((x) => x.p.endsWith("/interromper")), controles = () => z.l.conta("pts_hml.ordens where classe = 'cancelar'");
+  const pa = await pedir(a.codigo), pb = await pedir(b.codigo);
+  assert.equal((await enviar({ ...pa, ordem: { ...pa.ordem, texto: pa.ordem.texto + " Outro." } })).status, 403, "a assinatura só vale para o texto assinado"); assert.equal(await controles(), 0); assert.equal((await a.sinal("trabalhando")).status, 200);
+  const n = posts().length; z.s.cair = true; assert.ok((await enviar(pa)).rejeitou, "sem resposta, a porta rejeita"); await z.p.waitForTimeout(500); assert.equal(posts().length, n + 1, "a porta não reenvia sozinha");
+  const r = await enviar(pa); assert.deepEqual([r.status, r.corpo.ja_existia, r.corpo.codigo, r.corpo.interrompida], [200, true, pa.ordem.ordem_id, a.codigo]); assert.match(r.corpo.aviso, /já está interrompida/); assert.equal(posts().at(-1).corpo, posts().at(-2).corpo); assert.deepEqual(JSON.parse(posts().at(-1).corpo), pa, "o corpo não é alterado"); assert.equal(await controles(), 1);
+  const o = (await ler()).itens[0].ordens.find((x) => x.codigo === a.codigo); assert.deepEqual([o.estado, o.pode_interromper, o.interrompida.por, o.interrompida.motivo], ["cancelada", false, "renato.couto", "Pedido errado: não é essa a cor."]);
+  for (const x of [await a.sinal("mais um"), await a.concluir("Feito.\n" + a.entrega())]) assert.deepEqual([x.status, x.erro], [410, "ordem cancelada: pare"]); assert.equal((await b.sinal("trabalhando")).status, 200, "a outra ordem continua");
+  assert.equal((await b.concluir("Feito.\n" + b.entrega())).status, 201); const rb = await enviar(pb); assert.equal(rb.status, 409); assert.match(rb.corpo.erro, /terminou antes da interrupção/); assert.equal(rb.corpo.interrompida, null, "a recusa também passa inteira"); assert.equal(await controles(), 1);
+  const k = z.rede.length; assert.match((await porta("POST", rota + "/interromper/x", pa)).rejeitou, /fora da porta/); assert.equal(z.rede.length, k); await z.fim(); });
+test("D-08 o botão da tela, pela porta: toque em Interromper ordem em andamento, digital do navegador, a rota e o BANCO do D4 cancelam só aquela ordem; o texto lido é o assinado", async () => {
+  const z = await cena({ itens: [item(6), item(4, "Guardar a cor nova no cadastro")] }), par = z.card.locator('[data-co="parar"]'); await z.l.autorizar(z.conv.prot); await z.l.rodar(); await z.l.janela(z.prp); await z.l.rodar(); await z.p.evaluate(() => EstudioCoordenacao.atualizar()); assert.equal(await par.count(), 2);
+  const cod = await par.first().getAttribute("data-ordem"); await par.first().click(); await z.f.locator("textarea").fill("Pedido errado"); const visto = await z.f.locator("#coTexto").textContent(); z.s.cair = true; await z.ok.click(); await z.f.getByText("Sem resposta").waitFor(); await z.ok.click(); await z.f.getByText("Ordem interrompida").waitFor(); await z.f.getByText("Entendi").click();
+  const b = z.rede.filter((x) => x.p.endsWith("/ordens/interromper")); assert.equal(b.length, 2); assert.equal(b[0].corpo, b[1].corpo, "mesma assinatura"); const o = JSON.parse(b[0].corpo).ordem; assert.deepEqual([o.referencia, o.texto], [cod, visto]); const d = await z.l.ordens(z.prp); assert.deepEqual(d.filter((x) => x.estado === "cancelada").map((x) => x.codigo), [cod]);
+  await z.card.getByText("Interrompida por Renato").waitFor(); assert.equal(await par.count(), 1); assert.equal((await z.sup()).atos.length, 1); await z.fim(); });

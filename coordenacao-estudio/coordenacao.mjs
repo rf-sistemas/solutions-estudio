@@ -1,4 +1,4 @@
-// Coordenação pela Joana dentro da conversa do Estúdio (D7 e D8, 23/12/2026). Contrato: coordenacao-d4/CONTRATO-TELA.md do D4 @7935869 e,
+// Coordenação pela Joana dentro da conversa do Estúdio (D7 e D8, 23/12/2026). Contrato: coordenacao-d4/CONTRATO-TELA.md do D4 @e1ea322 e,
 // para a interrupção assinada, CONTRATO-RETIRADA.md (tipo "interromper") do mesmo commit.
 // DESLIGADA enquanto window.COORDENACAO_PORTA não existir: a comunicação e a passkey são do D8 (ver CONTRATO-D8.md). Este arquivo não usa rede.
 // Só acrescenta um cartão por proposta, junto da resposta da Joana, e uma linha acima da conversa. Não altera nada que já existe.

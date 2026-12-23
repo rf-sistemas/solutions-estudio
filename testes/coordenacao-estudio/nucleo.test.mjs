@@ -1,4 +1,4 @@
-// D7 · regras sem tela, sobre o retrato real da rota do D4 @f797683 (retrato-d4.json: laboratório, dados fictícios)
+// D7 · regras sem tela, sobre o retrato real da rota do D4 @e1ea322 (retrato-d4.json: laboratório, dados fictícios)
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; import { execFileSync } from "node:child_process";
 import { lerTexto, passosDe, proximo, estadoDe, origem, publicacaoDe, linkParecer, pedeComplemento, proximoAto } from "../../coordenacao-estudio/nucleo.mjs"; import { conversaAprovada } from "./conversa.mjs";
 const RAIZ = new URL("../../", import.meta.url).pathname, R = JSON.parse(readFileSync(new URL("retrato-d4.json", import.meta.url))), P = (k) => R[k].ordens.propostas[0];

@@ -1,4 +1,4 @@
-// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @f797683 em termos de tela. Puro: sem rede, sem DOM.
+// Coordenação pela Joana no Estúdio (D7): leitura do contrato do D4 @e1ea322 em termos de tela. Puro: sem rede, sem DOM.
 export const dev = (id) => (id === "dev1-claude" ? "D1" : /^desenvolvedor-\d$/.test(id ?? "") ? "D" + id.slice(-1) : String(id ?? "?"));
 
 export const ESTADOS = {
@@ -26,7 +26,7 @@ export const complementada = (p) => { const t = (p.atos ?? []).map((a) => a.tipo
 /** o motivo da espera só muda na rodada seguinte (até 3 min): logo depois de assinar um complemento, a tela não pede outro */
 const recemComplementada = (p) => { const a = p.atos?.at(-1); return a?.tipo === "complementar" && Date.now() - new Date(a.em) < 180000; };
 export const pedeComplemento = (p) => p.estado === "autorizada" && !recemComplementada(p) && (p.itens ?? []).some((i) => i.auditoria_a_repetir?.length || /complemento/i.test(i.esperando ?? ""));
-/** até quando a proposta pode ser assinada. O contrato @7935869 não informa; o SQL dele usa 24 h depois de criada (o teste T-01 compara com o banco) */
+/** até quando a proposta pode ser assinada. Servidor antigo não informa vence_em; o SQL usa 24 h depois de criada (o teste T-01 compara com o banco) */
 export const assinarAte = (p) => p.vence_em ?? new Date(Date.parse(p.criada_em) + 24 * 36e5).toISOString();
 /** "dono/nome@commit/caminho" → endereço no GitHub; qualquer outra forma = null */
 export function linkParecer(x) { const m = /^([\w.-]+\/[\w.-]+)@([0-9a-f]{40})\/([\w./-]+)$/.exec(x ?? ""); return m && !/(^|\/)\.\.?(\/|$)/.test(m[1] + "/" + m[3]) ? `https://github.com/${m[1]}/blob/${m[2]}/${m[3]}` : null; }

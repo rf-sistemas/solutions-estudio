@@ -8,7 +8,7 @@ A porta do D8 é `estudio-integrado/coordenacao/porta-coordenacao.js` (ramo `cla
 | `data-pessoas="renato.couto"` | quem vê os botões de decisão; o servidor confere de novo, pelo login e pela passkey |
 | `data-rp="rf-sistemas.github.io"` | domínio em que a passkey foi cadastrada |
 
-Contratos seguidos, no commit **f797683** do D4 (ramo `claude/d4-interromper`): `coordenacao-d4/CONTRATO-TELA.md` e, para interromper a publicação, `decisao-segura-d4/CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
+Contratos seguidos, no commit **e1ea322** do D4 (ramo `claude/d4-interromper`): `coordenacao-d4/CONTRATO-TELA.md` e, para interromper a publicação, `decisao-segura-d4/CONTRATO-RETIRADA.md` (`tipo: "interromper"`).
 
 | Quem | Faz |
 |---|---|
@@ -56,4 +56,4 @@ document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta cheg
 
 ## Aceite
 
-D-00 a D-07 usam a porta do D8 e a página deste ramo, sem nada injetado; quem assina é o `navigator.credentials.get` do Chrome, com autenticador virtual e chave de teste. T-01 a T-19 e I-01 a I-03 usam uma porta de teste.
+D-00 a D-08 usam a porta do D8 e a página deste ramo, sem nada injetado; quem assina é o `navigator.credentials.get` do Chrome, com autenticador virtual e chave de teste. T-01 a T-19 e I-01 a I-03 usam uma porta de teste.
