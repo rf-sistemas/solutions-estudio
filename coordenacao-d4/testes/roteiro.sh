@@ -65,4 +65,9 @@ ok "GUA-15 reaplicada, volta desligada: a guarda não religa nada" "$(q $DB "sel
 # até o acionamento e a decisão segura, que apagam a fila do D4
 ok "GUA-16 volta até o acionamento e de novo o roteiro inteiro" "$(voltar fundo '^(decisao|acionamento)'; aplicar fundo)" ""; ok "GUA-17 autorizações e fila voltam iguais" "$(provas fundo pts_hml | diff "$TMP/p0" -)$(q fundo "$fila")" "$f0"; ok "GUA-18 e a custódia fecha" "$(cust fundo)" "íntegra 2"
 $PSQL -q -c "create database duas template $DB"; voltar duas "$SO"; $PSQL -d duas -q -c "create table pts_hml.d4_co_propostas (x int)"; ok "GUA-19 guarda e tabelas novas ao mesmo tempo: nada é aplicado e a guarda fica" "$(aplicar duas 'd4_coordenacao.sql' | grep -c 'nada foi aplicado')$(provas duas d4_guarda | diff "$TMP/p0" -)" 1
+# IA-1 e a fila na custódia: depois da ida e volta, a ordem sem autorização, sem vínculo, sem custo e com o tipo trocado ainda é acusada; a da outra proposta não
+adultera() { q $1 "set session_replication_role=replica; delete from pts_hml.d4_co_assinaturas where proposta='$PRP'; update pts_hml.ordens set tipo='controle' where ordem_id in (select codigo from pts_hml.d4_co_ordens where proposta='$PRP'); delete from pts_hml.d4_co_custos where proposta='$PRP'; delete from pts_hml.d4_co_ordens where proposta='$PRP'" >/dev/null; }
+N=$(q $DB "select count(*) from pts_hml.d4_co_ordens where proposta='$PRP'"); for b in $DB fundo; do $PSQL -q -c "create database adult_$b template $b"; adultera adult_$b; done
+ok "GUA-20 reaplicada: a custódia acusa a ordem adulterada, pela fila que voltou" "$(cust adult_$DB | grep -o 'ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA' | wc -l)" "$N"
+ok "GUA-21 o mesmo depois da volta até o acionamento" "$(cust adult_fundo | grep -o 'ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA' | wc -l)" "$N"
 exit $F

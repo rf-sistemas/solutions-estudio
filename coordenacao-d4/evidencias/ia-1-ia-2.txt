@@ -1,0 +1,218 @@
+IA-1, IA-2 e patch opcional do D3 (parecer edec6c6), sobre a fa4ff2d. Laboratório, chaves de teste.
+
+######## matriz do D3 (rodar.sh dele, com dois casos a mais do D4: 10 e 11, que apagam também a fila)
+## ordem emitida, sem acionamento
+10 ato + vínculo + fila: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+11 ato + vínculo + fila + tipo: ordens=0 ÍNTEGRA 
+0 legítima: ordens=1 ÍNTEGRA 
+1 ato apagado: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+2 ato + tipo: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+3 ato + tipo + texto: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+4 ato + vínculo: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+5 ato + vínculo + tipo (ponto do D4): ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA | rastros que restam: fila: 1, fases: 1, classe da ordem: hml_baixo_risco, custos: 0
+6 ato + vínculo + texto: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+7 ato + linha da ordem apagada: ordens=0 ÍNTEGRA 
+8 só o tipo, com ato: ordens=1 ÍNTEGRA 
+9 só vínculo + tipo, com ato: ordens=1 ÍNTEGRA 
+## ordem acionada (custo lançado)
+10 ato + vínculo + fila: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+11 ato + vínculo + fila + tipo: ordens=0 ACUSADA CUSTO SEM AUTORIZAÇÃO VÁLIDA
+0 legítima: ordens=1 ÍNTEGRA 
+1 ato apagado: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+2 ato + tipo: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+3 ato + tipo + texto: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+4 ato + vínculo: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+5 ato + vínculo + tipo (ponto do D4): ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA | rastros que restam: fila: 1, fases: 2, classe da ordem: hml_baixo_risco, custos: 1 | + custo apagado: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA
+6 ato + vínculo + texto: ordens=1 ACUSADA ORDEM COORDENADA SEM AUTORIZAÇÃO VÁLIDA; CUSTO SEM AUTORIZAÇÃO VÁLIDA
+7 ato + linha da ordem apagada: ordens=0 ACUSADA CUSTO SEM AUTORIZAÇÃO VÁLIDA
+8 só o tipo, com ato: ordens=1 ÍNTEGRA 
+9 só vínculo + tipo, com ato: ordens=1 ÍNTEGRA 
+## interrupção legítima citando a proposta no motivo: 201 | ordens de controle: 1, com vínculo: 0 | ordens=1 ÍNTEGRA 
+
+######## defeitos plantados (SO='CONTROLE|I12|I17|I18|D9a|D9c' mutacoes.sh; os demais não foram repetidos)
+✔ CONTROLE sem defeito: passa, como deve (CO-01: )
+✔ I12 cancelamento vira ordem da proposta na custódia: pega (CO-54: 'a ordem de controle não é ordem da proposta')
+✔ I17 IMP-1: tipo trocado esconde a ordem da custódia: pega (CO-55: IMP-1: tipo trocado)
+✔ I18 sem o vínculo, a fila não mostra a ordem à custódia: pega (CO-55: sem o vínculo, pela fila)
+✔ D9a listagem sem as ordens: pega (CO-37: Expected values to be strictly deep-equal:)
+✔ D9c conferidor não confere a passkey da autorização: pega (CO-37: /AUTORIZAÇÃO COORDENA\/1 NÃO CUSTODIADA — assinatura/)
+defeitos pegos: 5 de 5
+
+######## roteiro, ida e volta (roteiro.sh)
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ ROT-01 a Central do D4 de partida é a que o D3 leu no HML
+✔ ROT-02 conferir-antes.sql: nada falta para começar
+✔ ROT-03 sem os quatro primeiros passos, a decisão segura é recusada (F-1)
+✔ ROT-04 a recusa não deixa nada pela metade
+✔ ROT-05 o roteiro inteiro, na ordem, entra sem recusa
+✔ ROT-06 entra desligada
+✔ ROT-07 a volta inteira, de baixo para cima, sem recusa (F-3)
+✔ ROT-08 e devolve o ponto de partida, idêntico
+✔ ROT-08b sem uso, não fica guarda vazia
+✔ ROT-09 volta das peças da coordenação repetida é inofensiva
+✔ ROT-10 e nada muda
+✔ ROT-11 o roteiro entra de novo depois da volta
+✔ ROT-12 e o instalado é o mesmo
+✔ GUA-01 antes da volta a custódia fecha, com as duas autorizações
+✔ GUA-02 com proposta em vigor a volta para na coordenação
+✔ GUA-03 e as assinaturas continuam no lugar
+✔ GUA-04 volta da coordenação depois de usada, retomada do passo que parou
+✔ GUA-05 as oito tabelas guardadas, linha por linha as mesmas
+✔ GUA-06 ordens, eventos, tarefas, decisões, janelas e conversa preservados
+✔ GUA-07 fora da guarda, a estrutura é a de antes da coordenação
+✔ GUA-08 a guarda não se apaga nem se altera, nem pela chave de serviço nem por comando comum do administrador
+✔ GUA-09 volta repetida não toca na guarda
+✔ GUA-10 reaplicar devolve tudo
+✔ GUA-11 as mesmas linhas, de volta ao lugar
+✔ GUA-12 a fila também
+✔ GUA-13 a custódia fecha, sem acusar ordem legítima
+✔ GUA-14 e o instalado é o mesmo
+✔ GUA-15 reaplicada, volta desligada: a guarda não religa nada
+✔ GUA-16 volta até o acionamento e de novo o roteiro inteiro
+✔ GUA-17 autorizações e fila voltam iguais
+✔ GUA-18 e a custódia fecha
+✔ GUA-19 guarda e tabelas novas ao mesmo tempo: nada é aplicado e a guarda fica
+✔ GUA-20 reaplicada: a custódia acusa a ordem adulterada, pela fila que voltou
+✔ GUA-21 o mesmo depois da volta até o acionamento
+
+######## coordenação
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa (7142.318277ms)
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega (8413.251052ms)
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela (1590.915661ms)
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados (466.329754ms)
+✔ CO-05 sem assinatura nada vira tarefa nem ordem (1305.755691ms)
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida (745.663853ms)
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo (4797.222051ms)
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender (999.610849ms)
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item (717.796883ms)
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma (5320.151425ms)
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai (2445.042364ms)
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (7266.753246ms)
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado (2168.84915ms)
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado (6924.451006ms)
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (1322.48775ms)
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial (2576.328754ms)
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (6079.787735ms)
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido) (8599.021658ms)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam (2181.972755ms)
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão (9277.367564ms)
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda (2703.031501ms)
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (3339.855013ms)
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (1598.056011ms)
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos (350.497174ms)
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro (5352.084543ms)
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta (6524.778033ms)
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado (2577.521266ms)
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum (6012.245435ms)
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada (6317.100375ms)
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale (10651.62659ms)
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada (9327.608049ms)
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar (4574.306883ms)
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo (9005.159481ms)
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato (9821.354758ms)
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre (11567.284627ms)
+✔ CO-36 C-8 e P-9 (regra do D1, registro e trava do D4): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar (8188.394169ms)
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada (3132.721701ms)
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade (18162.339213ms)
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra (3497.46608ms)
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa (5623.00787ms)
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida (33282.171394ms)
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota (1691.797587ms)
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera (21930.958029ms)
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece (7284.050578ms)
+✔ CO-45 C-8 e N-6: com a regra do D1 e o registro do D4 aplicados, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda (14280.502475ms)
+✔ CO-46 C-9 com o conferidor OFICIAL do D1: acusa ordem e custo depois da suspensão, custo além do assinado, ato apagado e ato ou hora trocados (2706.709948ms)
+✔ CO-47 F-4: proposta vencida não é conferida de novo em nenhuma operação da rodada; a que vale continua sendo (6790.120394ms)
+✔ CO-48 F-4: depois de 30 dias sem andamento a proposta sai da rodada; qualquer andamento a traz de volta, sem perder aviso nem estado (5746.680046ms)
+✔ CO-49 interromper: quem está executando recebe a ordem de parar, a entrega não vale, o item não volta e os outros continuam (6030.359206ms)
+✔ CO-50 parar nunca fica bloqueado: desligada, suspensa ou vencida; antes de receber também; sem conferência da passkey nada muda (10389.929533ms)
+✔ CO-51 só a assinatura do Renato, sobre esta ordem, este texto e agora (4752.847098ms)
+✔ CO-52 resposta perdida e repetição: um cancelamento só; ordem que terminou ou venceu não é interrompida (9265.0232ms)
+✔ CO-53 no mesmo instante: conclusão, recebimento e interrupção disputam e só um resultado vale, em D6 e em D1 (34610.034574ms)
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra (9537.530555ms)
+✔ CO-55 IMP-1 (D1) e IA-1 (D3): sem a autorização, a ordem continua na custódia e é acusada com o tipo trocado, sem o vínculo e sem a marca no texto (1716.67249ms)
+casos aprovados: 55; reprovados: 0
+
+######## limites
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ LM-01 suspensa, sem mexer no banco: nem o coordenador nem a porta direta emitem (2366.102376ms)
+✔ LM-02 LIMITE: o administrador do banco apaga a ÚLTIMA suspensão e contorna os gatilhos: a ordem sai e a custódia não vê; só o aviso na conversa fica (3666.636798ms)
+✔ LM-03 a mesma fraude com qualquer ato assinado depois da suspensão: falta um número, nada sai e a custódia acusa (2448.325421ms)
+✔ LM-04 FECHADO: com a chave de serviço, autorização falsa não reativa a proposta suspensa: o banco não grava e a porta direta não emite (2202.881939ms)
+✔ LM-05 FECHADO (RJ-11): complemento falso com a chave de serviço não é gravado e a porta direta não aciona (2342.174833ms)
+✔ LM-06 a porta direta, sem registro falso, não passa do que está assinado: texto de fora, segunda ordem e ordem de outra demanda são recusados (2118.625077ms)
+✔ LM-07 assinatura trocada por baixo (gatilhos desligados): a porta direta não aciona com nenhuma forma de assinatura falsa, e a custódia acusa (2431.428917ms)
+✔ LM-08 janela (L-2) com assinatura falsa, inteira ou com campo faltando: o banco não abre (1762.844474ms)
+casos aprovados: 8; reprovados: 0
+
+######## testes do D1 (d3.sh d1)
+== testes do D3 (d1)
+✔ DC-01 decisão assinada disfarçada E mudada de tarefa: acusada
+✔ DC-02 decisão disfarçada com a data recuada para antes da fixação da chave: acusada pelo evento assinado
+✔ DC-03 número da decisão trocado e disfarçado: o número antigo aparece como apagado
+✔ DC-04 decisão reaberta no banco (sem data) ou rebatizada de outro jeito: acusada
+✔ DC-05 decisão e evento apagados juntos: a cadeia da tarefa acusa (limite da listagem)
+✔ DE-01 tarefa da coordenação ainda SEM ordem na Central: nenhum estado avança
+✔ DE-02 parecer do D3 sem Ed25519 não move o estado, mesmo com so_ed25519 desligado (como no HML)
+✔ DE-03 (N-6) item de revisão: em execução ao receber, executada ao concluir
+✔ DE-04 depois de devolvida, a tarefa não volta ao Renato com a mesma entrega e o mesmo parecer
+✔ DE-05 fora da coordenação nada muda; ligada a configuração, a regra alcança a tarefa com ordem
+✔ DE-06 gravação direta, fora de registrar_evento, também respeita os fatos
+✔ DE-07 os estados avançam sozinhos com os fatos, sem ninguém registrar à mão
+✔ DI-01 SQL do D1 e registro proposto pelo D4 juntos: ciclo com correção completo, cada estado cita o fato, repetir não duplica
+✔ DI-02 juntos: parecer sem Ed25519 e tarefa sem ordem também ficam barrados
+✔ DI-03 (CJ-21 refeito) tarefa em aguardando pelos fatos e auditoria que reprova depois: fechamento automático, sem violação
+✔ DI-04 registro automático: tarefa devolvida não é reapresentada ao Renato com a mesma entrega
+✔ DK-01 complemento assinado pelo Renato (D4 4dad3b9) não vira violação de custódia
+✔ DK-02 mais ordens do que o Renato assinou: acusado
+✔ DK-03 ordem emitida depois da validade assinada, ou antes de existir autorização: acusada
+✔ DK-04 autorização anterior ao período pedido, com ordem dentro dele: sem alarme falso
+✔ DK-05 autorização e vínculo da ordem apagados juntos: a ordem, que cita a proposta no texto, é acusada
+passam 21; falham 0
+
+######## tela e porta (testes/coordenacao-estudio/rodar.sh, com D4_COMMIT na versão nova)
+✔ N-01 os cinco módulos do D4 são cópias exatas do commit fixado em rodar.sh
+✔ N-02 texto fora do formato ou diferente dos campos soltos não é interpretado
+✔ N-03 a conversa usada na interrupção e na prévia tem os mesmos campos do retrato real
+✔ N-04 ordem concluída sem o evento da conversa não vira entrega nem aprovação; estado desconhecido não ganha botão
+✔ N-05 interromper só com publicação iniciada e ainda não interrompida
+✔ N-06 parecer só vale conferido pelo servidor, mesmo que a conversa diga aprovado; endereço estranho não vira link
+✔ N-07 complemento só quando a espera pede; soma aceita, limite menor que o assinado não; sem número do ato não há assinatura
+✔ N-08 o botão de interromper segue só pode_interromper, em qualquer estado; interrompida mostra quem e por quê, e só a auditoria pede complemento
+✔ T-01 proposta na conversa: junto da resposta da Joana, com desenvolvedor, tarefa, limites, validade e o texto assinado inteiro
+✔ T-02 autorizar: o texto da folha é o assinado; a passkey de teste confere na rota do D4; cancelar, chave errada e queda de rede não registram duas vezes
+✔ T-03 acompanhamento: janela fechada, execução, entrega, auditoria, correção e aprovação do D3, só com o que a rota informa
+✔ T-04 suspender mostra o que continua em execução; voltar exige nova assinatura
+✔ T-05 recusar; proposta nova substitui a que espera; mudança durante a leitura vira aviso, sem registrar
+✔ T-06 instrução que imita limites ou outro item, e HTML, aparecem como texto; a tela não muda os limites
+✔ T-07 sem a porta do D8, com a coordenação ausente ou fora do Renato, o Estúdio fica como está; '+ Nova' e trocar de projeto tiram o cartão
+✔ T-08 complemento: só aparece quando o trabalho pede; o resumo mostrado é o assinado; números inválidos não assinam; o limite novo aparece
+✔ T-09 tela antiga: suspensa em outro lugar, a assinatura velha dá 409 e não vale; relógio errado pede para acertar a hora
+✔ T-10 parecer sem a assinatura do D3 nunca aparece como aprovado; D3 fora da Central aparece como espera, não como erro
+✔ T-11 desligada, texto com caractere escondido ou sem número do ato: a tela explica e não oferece assinatura; suspender continua
+✔ T-13 autorização valendo e o servidor falha (503, 403, 404, 500 ou sem rede): o Suspender e o cartão ficam, com o aviso e a hora; quando volta, o aviso sai sozinho
+✔ T-14 servidor fora do ar só na abertura da página: nada aparece, e a proposta entra sozinha quando ele volta
+✔ T-15 campo solto diferente do texto: nem o cartão nem a folha mostram um limite que não está no texto assinado
+✔ T-16 decisão confirmada e leitura seguinte com falha: a tela mostra a decisão na hora (T-4 do D3), e uma leitura antiga que chega atrasada não a desfaz
+✔ T-17 interromper uma ordem: o texto mostrado é o assinado; a Central para só aquela; a outra e a autorização seguem; aviso inteiro; não gasta ato
+✔ T-18 interromper: cancelar a digital, chave errada, 503 e resposta perdida não param duas vezes; ordem que terminou antes dá aviso; vale com a proposta suspensa
+✔ T-19 coordenação desligada ou autorização vencida não escondem nem impedem o botão; só quem decide o vê; caractere escondido no motivo não é assinado
+✔ T-12 galaxy-paisagem, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ T-12 tablet-navegador, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ T-12 tablet-paisagem, deitado e com teclado: Autorizar e Suspender à vista; texto, limites, ato e botão juntos na folha; tudo pelo teclado
+✔ I-01 só há botão com a publicação iniciada; o efeito do contrato aparece; assinatura recusada, queda e repetição; a Central registra uma interrupção
+✔ I-02 a versão entrou no main enquanto a folha estava aberta: 409, nada é interrompido
+✔ I-03 GitHub sem resposta: 503, nada muda e dá para tentar de novo
+✔ D-00 a chave do autenticador é a de teste do D4, não a do Renato
+✔ D-01 ciclo inteiro pela porta: assinar com a passkey do navegador, a rota e o BANCO do D4 aceitam, o coordenador liga a tarefa; suspender; assinar de novo com o ato 3
+✔ D-02 desligada (como está no index.html): sem porta, sem cartão, sem faixa e nenhuma chamada da coordenação
+✔ D-03 outra pessoa não vê a coordenação; digital recusada e passkey não cadastrada não registram nada e dizem o motivo
+✔ D-04 a resposta se perde depois de o servidor registrar: tentar de novo não pede outra digital nem registra duas vezes; 503 e 401 não mudam nada
+✔ D-05 a porta só fala com as rotas da coordenação
+✔ D-06 complemento pela porta: o teto acaba, a passkey do navegador assina o ato 2, o BANCO do D4 aceita e o trabalho volta a andar
+✔ D-07 interromper ordem em andamento pela porta: a passkey do navegador assina a ordem 'cancelar', a rota e o BANCO do D4 aceitam e o agente recebe 'pare'; resposta perdida não cancela duas vezes; ordem que terminou antes, outro texto e rota parecida não passam
+✔ D-08 o botão da tela, pela porta: toque em Interromper ordem em andamento, digital do navegador, a rota e o BANCO do D4 cancelam só aquela ordem; o texto lido é o assinado

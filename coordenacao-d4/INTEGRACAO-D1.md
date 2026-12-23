@@ -39,6 +39,7 @@ Na entrega `b299beb`, `d1_passkey_confere` respondia "confere" para uma assinatu
 | Caso | Situação |
 |---|---|
 | LM-02: o administrador do banco apaga a **última** suspensão, contornando os gatilhos | **Resta.** A custódia não vê; só o aviso já enviado à conversa |
+| Mesma família do LM-02 (IA-2 do D3, edec6c6): com a autorização de uma ordem não acionada apagada, o administrador apaga também a linha da ordem, ou o vínculo, a linha da fila e o tipo ou a marca no texto | **Resta.** A ordem some da listagem e a custódia não vê. Só o vínculo apagado, com o tipo ou o texto trocado, já é acusado, pela fila (CO-55). Com a ordem acionada, o custo lançado acusa. Fechar de vez exige prova fora do banco |
 | LM-04, LM-05 (RJ-11) e reacionamento: registro falso com a chave de serviço | Fechados pela L-1 |
 | LM-07: assinatura trocada por baixo | Fechado; a custódia também acusa |
 | LM-08: janela com assinatura falsa | Fechado pela correção acima |

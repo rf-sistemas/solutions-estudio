@@ -127,6 +127,8 @@ const M = [
   ["I10 qualquer pessoa da conversa interrompe", S, "then 'ver' else 'decidir' end);", "then 'ver' else 'ver' end);", "CO-08"],
   ["I11 assinatura antiga interrompe", S, "or ex <= now() then return jsonb_build_object('status',409", "and false then return jsonb_build_object('status',409", "CO-51"],
   ["I12 cancelamento vira ordem da proposta na custódia", S, "(o.tipo <> 'controle' and o.texto ~ 'Proposta PRP-", "(o.texto ~ 'Proposta PRP-", "CO-54"],
+  ["I17 IMP-1: tipo trocado esconde a ordem da custódia", S, "where o.criada_em >= p_desde and (c.codigo is not null", "where o.criada_em >= p_desde and o.tipo <> 'controle' and (c.codigo is not null", "CO-55"],
+  ["I18 sem o vínculo, a fila não mostra a ordem à custódia", S, "or exists (select 1 from pts_hml.d4_ac_demandas f where f.codigo = o.ordem_id and f.id like 'PRP-%') ", "", "CO-55"],
   ["I13 a Joana não avisa a interrupção", S, "oc.estado = 'cancelada' join", "false join", "CO-49"],
   ["I14 módulo assina ordem que não está em aberto", "coordenacao-d4/cliente/interrupcao-cliente.mjs", "mot.length < 3 ||", "", "CO-51"],
   ["I15 aviso em dobro: interrompida e à espera de decisão", S, "and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo", "and (e1.tipo", "CO-49"],
@@ -143,7 +145,7 @@ async function uma([nome, arq, de, para, alvo, ...mais], k) {
     for (const [f, a, b] of trocas) { const p = path.join(d, f), t = fs.readFileSync(p, "utf8"); if (!t.includes(a)) return [nome, "TRECHO AUSENTE: " + a.slice(0, 60)]; fs.writeFileSync(p, t.replace(a, () => b)); }
     fs.copyFileSync(path.join(d, R), path.join(d, "pecas/joana-estudio-d4/rota/coordenacao.ts"));
     psql("postgres", `-c "create database ${db} template coantes"`);
-    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, LC, LP, LJ, ...(/CO-3[67]|CO-4[5-8]|LM-/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
+    try { for (const f of ["coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql", V, K, S, LC, LP, LJ, ...(/CO-3[67]|CO-4[5-8]|CO-55|LM-/.test(alvo) ? [E9, E8] : [])]) psql(db, "-f " + path.join(d, f)); } catch (e) { return [nome, "SQL NÃO CARREGA: " + String(e.stderr).slice(0, 160)]; }
     try { const { stdout } = await run("node", ["--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=tap", `--test-name-pattern=${alvo}`, `coordenacao-d4/testes/${alvo.startsWith("LM") ? "limites" : "coordenacao"}.test.mjs`], { cwd: d, env: { ...process.env, D4_PECAS: path.join(d, "pecas"), CO_BASE: db, CO_BASE_D1: db, D4_PARTES: "1", D4_PARTE: "0" }, maxBuffer: 1e8, timeout: 90000 }); return [nome, new RegExp(`^ok \\d+ - ${alvo} (?!.*# SKIP)`, "m").test(stdout) ? "SOBREVIVEU" : "O CASO NÃO RODOU", alvo, ""]; }
     catch (e) { const m = String(e.stdout).match(/not ok \d+ - ((?:CO|LM)-\d+)[^]*?error: (?:\|-\n)?\s*(.{0,110})/); return [nome, m && m[1] === alvo ? "pega" : "FALHA SEM CASO: " + String(e.stdout).slice(0, 200), alvo, m?.[2]]; }
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
