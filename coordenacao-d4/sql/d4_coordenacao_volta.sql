@@ -13,8 +13,9 @@ do $$ begin
 end $$;
 drop trigger if exists d4_co_guarda_emissao on pts_hml.d4_ac_demandas;
 drop trigger if exists d4_co_guarda_acionamento on pts_hml.acionamentos_central;
+drop trigger if exists d4_co_guarda_fase on pts_hml.ordem_atividade;
 drop function if exists public.pts_d4_coordenacao(text, jsonb);
-drop function if exists pts_hml.d4_co_guarda_emissao(), pts_hml.d4_co_guarda_acionamento(), pts_hml.d4_co_bloqueio(text, text, text, boolean), pts_hml.d4_co_esperada(text), pts_hml.d4_co_espera_central(text, text), pts_hml.d4_co_custodia(timestamptz);
+drop function if exists pts_hml.d4_co_interromper(text, jsonb), pts_hml.d4_co_guarda_fase(), pts_hml.d4_co_motivo(text), pts_hml.d4_co_guarda_emissao(), pts_hml.d4_co_guarda_acionamento(), pts_hml.d4_co_bloqueio(text, text, text, boolean), pts_hml.d4_co_esperada(text), pts_hml.d4_co_espera_central(text, text), pts_hml.d4_co_custodia(timestamptz);
 drop function if exists pts_hml.d4_co_vigencia(pts_hml.d4_co_propostas), pts_hml.d4_co_saldo(pts_hml.d4_co_propostas, text), pts_hml.d4_co_limites(pts_hml.d4_co_propostas), pts_hml.d4_co_auditoria_perdida(text), pts_hml.d4_co_recente(text), pts_hml.d4_co_em_aberto(text), pts_hml.d4_co_aviso_aberto(text), pts_hml.d4_co_atos(text), pts_hml.d4_co_parecer(text), pts_hml.d4_co_canal_d3(), pts_hml.d4_co_conta(pts_hml.ordens);
 drop function if exists pts_hml.d4_co_ligado(), pts_hml.d4_co_custo(text), pts_hml.d4_co_apelido(text), pts_hml.d4_co_invisivel(text), pts_hml.d4_co_limpo(text);
 drop function if exists pts_hml.d4_co_corpo(pts_hml.d4_co_propostas, text, int), pts_hml.d4_co_texto(pts_hml.d4_co_propostas);

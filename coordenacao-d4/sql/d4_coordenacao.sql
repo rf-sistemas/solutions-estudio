@@ -203,6 +203,11 @@ begin
   if it.demanda is null then return jsonb_build_object('erro', 'demanda fora de proposta ligada'); end if;
   select * into pr from pts_hml.d4_co_propostas where codigo = it.proposta;
   select x into i from jsonb_array_elements(pr.itens) x where (x->>'n')::int = it.n;
+  if m[2] is distinct from 'AUD' then   -- interrompida não volta sozinha (a auditoria tem a regra dela, mais abaixo)
+    select o.ordem_id, o.estado into cod, det from pts_hml.d4_co_ordens c join pts_hml.ordens o on o.ordem_id = c.codigo where c.demanda = p_demanda order by o.id desc limit 1;
+    if det = 'cancelada' then return jsonb_build_object('erro', 'a ordem ' || cod || ' foi interrompida. Para refazer, peça outra proposta à Joana'); end if;
+    cod := null; det := null;
+  end if;
   if m[2] is null then
     return jsonb_build_object('proposta', pr.codigo, 'para', i->>'para', 'tipo', i->>'tipo', 'tarefa', it.tarefa,
       'finalidade', case i->>'tipo' when 'revisar' then 'revisao' else 'execucao' end,
@@ -327,9 +332,12 @@ create or replace function pts_hml.d4_co_em_aberto(p_codigo text) returns jsonb 
    where c.proposta = p_codigo and o.estado not in ('concluida','cancelada','recusada') and (o.estado <> 'pendente' or coalesce(o.expira_em, now() + interval '1 day') > now()) $$;
 create or replace function pts_hml.d4_co_aviso_aberto(p_codigo text) returns text language sql stable security definer set search_path = pts_hml, pg_temp as $$
   select coalesce((select ' Auditoria já emitida e ainda com o D3: ' || string_agg((x->>'codigo') || ' de "' || (x->>'titulo') || '" (' || case when (x->>'recebida')::boolean then 'já recebida por ele' else 'ainda não recebida' end || ')', '; ')
-        || '. O D3 ainda pode receber e concluir; o parecer fica registrado, mas nenhuma correção sai com a proposta suspensa. Para impedir, cancele a ordem.' from jsonb_array_elements(e.j) x where x->>'tipo' = 'auditar'), '')
+        || '. O D3 ainda pode receber e concluir; o parecer fica registrado, mas nenhuma correção sai com a proposta suspensa. Para impedir, interrompa a ordem.' from jsonb_array_elements(e.j) x where x->>'tipo' = 'auditar'), '')
       || coalesce((select ' Já com desenvolvedores: ' || string_agg((x->>'codigo') || ' de "' || (x->>'titulo') || '" com ' || pts_hml.d4_co_apelido(x->>'para') || case when (x->>'recebida')::boolean then ' (em andamento)' else ' (ainda não recebida)' end, '; ')
-        || '. Só param com ordem de parar ou cancelar.' from jsonb_array_elements(e.j) x where x->>'tipo' <> 'auditar'), '') from (select pts_hml.d4_co_em_aberto(p_codigo) j) e $$;
+        || '. Só param se você interromper a ordem.' from jsonb_array_elements(e.j) x where x->>'tipo' <> 'auditar'), '') from (select pts_hml.d4_co_em_aberto(p_codigo) j) e $$;
+
+-- o motivo de uma ordem de cancelamento: a última linha do texto da tela, ou o texto inteiro quando veio de outra porta
+create or replace function pts_hml.d4_co_motivo(p text) returns text language sql immutable as $$ select coalesce(substring(p from '^Interromper a ordem ORD-[^\n]*\nMotivo: (.*)$'), p) $$;
 
 -- 1ª trava: vale para toda rota que ligue uma ordem a uma demanda de proposta (inclusive pts_d4_acionamento direto)
 create or replace function pts_hml.d4_co_guarda_emissao() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$
@@ -477,7 +485,7 @@ begin
     return jsonb_build_object('status',201,'ja_existia',false,'proposta',pr.codigo,'estado','proposta','texto',pr.texto,'texto_sha256',pr.texto_sha256,'aviso','só vira tarefa e ordem depois que o Renato assinar no Estúdio');
 
   -- ---------- tela do Estúdio ----------
-  elsif op in ('ver','autorizar','complementar','recusar','suspender') then
+  elsif op in ('ver','autorizar','complementar','recusar','suspender','interromper') then
     if coalesce(p->>'pessoa','') !~ '^[0-9a-f-]{36}$' then return jsonb_build_object('status',401,'erro','login obrigatório'); end if;
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if pd.protocolo is null then return jsonb_build_object('status',404,'erro','protocolo inexistente'); end if;
@@ -485,6 +493,7 @@ begin
     x := estudio_joana._membro(pd.projeto, (p->>'pessoa')::uuid, case when op in ('ver','suspender') and pd.solicitante::text = p->>'pessoa' then 'ver' else 'decidir' end);
     if x is not null then return x; end if;
     if op = 'ver' then return public.pts_d4_coordenacao('acompanhar', jsonb_build_object('protocolo', pd.protocolo)); end if;
+    if op = 'interromper' then return pts_hml.d4_co_interromper(pd.protocolo, p); end if;   -- antes de travar a proposta: a trava do agente vem primeiro
     select * into pr from pts_hml.d4_co_propostas where codigo = p->>'proposta' and protocolo = pd.protocolo for update;
     if pr.codigo is null then return jsonb_build_object('status',404,'erro','proposta inexistente nesta conversa'); end if;
     if pr.estado = 'autorizada' and pts_hml.d4_co_suspensa(pr.codigo) then pr.estado := 'suspensa'; end if;   -- vale o registro, não a coluna
@@ -635,7 +644,9 @@ begin
         'ato', pts_hml.d4_co_ato(y.codigo), 'atos', pts_hml.d4_co_atos(y.codigo), 'em_aberto', pts_hml.d4_co_em_aberto(y.codigo), 'aviso', case when y.estado = 'suspensa' then nullif(btrim(pts_hml.d4_co_aviso_aberto(y.codigo)), '') end,
         'complementos', (select count(*) from pts_hml.d4_co_assinaturas z where z.proposta = y.codigo and z.tipo = 'complementar'),
         'itens', (select jsonb_agg(jsonb_build_object('n', (v->>'n')::int, 'para', v->>'para', 'titulo', v->>'titulo', 'tarefa', it.tarefa,
-            'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o2.ordem_id, 'para', o2.para, 'tipo', o2.tipo, 'estado', o2.estado, 'finalidade', pts_hml.d4_finalidade(o2.texto, o2.tipo), 'atualizada_em', o2.atualizada_em)
+            'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o2.ordem_id, 'para', o2.para, 'tipo', o2.tipo, 'estado', o2.estado, 'finalidade', pts_hml.d4_finalidade(o2.texto, o2.tipo), 'atualizada_em', o2.atualizada_em,
+                    'pode_interromper', o2.estado not in ('concluida','cancelada','recusada') and pts_hml.d4_co_conta(o2))
+                  || case when o2.estado = 'cancelada' then jsonb_build_object('interrompida', (select jsonb_build_object('por', kc.emissor_ord, 'em', kc.criada_em, 'motivo', pts_hml.d4_co_motivo(kc.texto)) from pts_hml.ordens kc where kc.classe = 'cancelar' and kc.referencia = o2.ordem_id order by kc.id desc limit 1)) else '{}'::jsonb end
                   || case when o2.para = 'desenvolvedor-3' and o2.estado = 'concluida' then jsonb_build_object('parecer', pts_hml.d4_co_parecer(o2.ordem_id)) else '{}'::jsonb end order by o2.id)
                 from pts_hml.d4_co_ordens c2 join pts_hml.ordens o2 on o2.ordem_id = c2.codigo where c2.demanda = it.demanda or c2.demanda like it.demanda || '-%'), '[]'::jsonb),
             'reservas', (select coalesce(jsonb_agg(k), '[]'::jsonb) from jsonb_array_elements_text(coalesce(sl.s->'reservas', '[]'::jsonb)) k where k = it.demanda or k like it.demanda || '-%'),
@@ -658,6 +669,11 @@ begin
           select 'suspensa:' || y.codigo || ':' || u.ato, y.codigo, 'A proposta ' || y.codigo || ' foi suspensa: ' || left(regexp_replace(u.motivo, '\s+', ' ', 'g'), 300) || '. Nada novo será iniciado até o Renato assinar de novo.'
               || case when pts_hml.d4_co_suspensa(y.codigo) then pts_hml.d4_co_aviso_aberto(y.codigo) else '' end, 9000000000000000 + u.ato
             from pts_hml.d4_co_suspensoes u join pts_hml.d4_co_propostas y on y.codigo = u.proposta where y.protocolo = f.protocolo and y.ligada_em is not null
+          union all   -- interrompida pela Central, com ordem assinada: por esta tela, pelo painel ou pelo MCP
+          select 'interrompida:' || kc.ordem_id, c.proposta, 'A ordem de ' || pts_hml.d4_co_apelido(c.para) || ' para "' || (v->>'titulo') || '" foi interrompida: ' || left(regexp_replace(pts_hml.d4_co_motivo(kc.texto), '\s+', ' ', 'g'), 300) || '. '
+              || case when c.demanda ~ '-AUD\d$' then 'A entrega continua registrada, sem auditoria.' else 'Para refazer, é preciso outra proposta.' end, 9100000000000000 + kc.id
+            from pts_hml.d4_co_ordens c join pts_hml.ordens oc on oc.ordem_id = c.codigo and oc.estado = 'cancelada' join pts_hml.ordens kc on kc.referencia = c.codigo and kc.classe = 'cancelar' join pts_hml.d4_co_propostas y on y.codigo = c.proposta
+              join lateral jsonb_array_elements(y.itens) v on c.demanda ~ ('^' || y.codigo || '-' || (v->>'n') || '(-|$)') where y.protocolo = f.protocolo and y.ligada_em is not null
           union all
           -- C-5: o que o D3 decidiu vem SEMPRE de d4_co_parecer, nunca do rótulo do evento
           select 'evento:' || e1.seq, c.proposta, case
@@ -700,7 +716,61 @@ create or replace function pts_hml.d4_co_custodia(p_desde timestamptz) returns j
     'suspensoes', coalesce((select jsonb_agg(jsonb_build_object('proposta', u.proposta, 'ato', u.ato, 'em', u.em, 'motivo', u.motivo) order by u.proposta, u.ato) from pts_hml.d4_co_suspensoes u), '[]'::jsonb),
     'custos', coalesce((select jsonb_agg(jsonb_build_object('acionamento', k.acionamento, 'codigo', k.codigo, 'proposta', k.proposta, 'custo_brl', k.custo_brl, 'em', k.em) order by k.acionamento) from pts_hml.d4_co_custos k where k.em >= p_desde), '[]'::jsonb),
     'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta', coalesce(c.proposta, substring(o.texto from 'Proposta (PRP-\d{8}-[0-9A-F]{8}) ')), 'para', o.para, 'emitida_em', coalesce(c.em, o.criada_em), 'vencida_sem_receber', not pts_hml.d4_co_conta(o)) order by o.id)
-        from pts_hml.ordens o left join pts_hml.d4_co_ordens c on c.codigo = o.ordem_id where o.criada_em >= p_desde and (c.codigo is not null or o.texto ~ 'Proposta PRP-\d{8}-[0-9A-F]{8} ')), '[]'::jsonb)) $$;
+        from pts_hml.ordens o left join pts_hml.d4_co_ordens c on c.codigo = o.ordem_id where o.criada_em >= p_desde and o.tipo <> 'controle' and (c.codigo is not null or o.texto ~ 'Proposta PRP-\d{8}-[0-9A-F]{8} ')), '[]'::jsonb)) $$;
+
+-- INTERROMPER uma ordem em andamento (Renato, 23/12/2026, opção A). Não há mecanismo novo: é a ordem assinada da classe 'cancelar' que a
+-- Central já tem (C-02 e C-03 do D1). Aqui se confere que a ordem é desta conversa, que o texto assinado é o desta ordem e que a passkey é a
+-- do Renato (no banco), e se resolve a disputa com quem está concluindo no mesmo instante. Vale com a coordenação desligada, suspensa ou vencida.
+create or replace function pts_hml.d4_co_interromper(p_protocolo text, p jsonb) returns jsonb language plpgsql volatile security definer set search_path = pts_hml, pg_temp as $$
+declare c record; o pts_hml.ordens; k pts_hml.ordens; q jsonb := p->'ordem'; ini text; mot text; m text; r jsonb; em timestamptz; ex timestamptz; av text;
+begin
+  if coalesce(jsonb_typeof(q), '') <> 'object' or (select array_agg(z order by z) from jsonb_object_keys(q) z) is distinct from array['chave_id','classe','emissor','emitida_em','expira_em','ordem_id','referencia','tarefa','texto','versao']
+     or exists (select 1 from jsonb_each(q) e where jsonb_typeof(e.value) <> 'string') then return jsonb_build_object('status',422,'erro','ordem de interrupção fora do formato'); end if;
+  if q->>'versao' <> 'ORD/1' or q->>'classe' <> 'cancelar' or q->>'emissor' <> 'renato.couto' or q->>'chave_id' <> 'passkey' or q->>'ordem_id' !~ '^ORD-\d{8}-[0-9A-Z]{8}$' then
+    return jsonb_build_object('status',422,'erro','interromper é a ordem cancelar assinada pelo Renato'); end if;
+  select y.codigo proposta, d.para, (select v->>'titulo' from jsonb_array_elements(y.itens) v where d.demanda ~ ('^' || y.codigo || '-' || (v->>'n') || '(-|$)')) titulo into c
+    from pts_hml.d4_co_ordens d join pts_hml.d4_co_propostas y on y.codigo = d.proposta where d.codigo = q->>'referencia' and y.codigo = p->>'proposta' and y.protocolo = p_protocolo;
+  if c.proposta is null then return jsonb_build_object('status',404,'erro','a ordem não é desta proposta'); end if;
+  -- mesma ordem de travas do acionamento e do recebimento: primeiro o agente, depois a linha. Quem chegou antes decide
+  perform pg_advisory_xact_lock(hashtext('central-acionamento:' || c.para));
+  select * into o from pts_hml.ordens where ordem_id = q->>'referencia' for update;
+  select * into k from pts_hml.ordens where ordem_id = q->>'ordem_id';
+  if k.id is not null and k.ord is distinct from q then return jsonb_build_object('status',409,'erro','esse número de ordem já foi usado: assine de novo'); end if;
+  av := 'Nenhuma entrega desta ordem é aceita a partir de agora; o que já foi enviado ao ramo de trabalho permanece lá.' || case when o.tipo = 'auditar' then ' A entrega auditada continua registrada; outra auditoria pede nova assinatura sua.'
+    else ' Para refazer este item, peça outra proposta à Joana.' end || ' O resto da proposta não muda.';
+  if o.estado = 'cancelada' then return jsonb_build_object('status',200,'ja_existia',true,'codigo',(select ca.ordem_id from pts_hml.ordens ca where ca.classe = 'cancelar' and ca.referencia = o.ordem_id order by ca.id limit 1),'interrompida',o.ordem_id,'aviso','A ordem já está interrompida. ' || av); end if;
+  if o.estado in ('concluida','recusada') then return jsonb_build_object('status',409,'erro',case o.estado when 'concluida' then 'a ordem terminou antes da interrupção: nada foi interrompido' else 'a ordem já tinha sido recusada' end,'interrompida',null,'estado',o.estado); end if;
+  if not pts_hml.d4_co_conta(o) then return jsonb_build_object('status',409,'erro','a ordem venceu sem ninguém receber: não há o que interromper','interrompida',null,'estado',o.estado); end if;
+  begin em := (q->>'emitida_em')::timestamptz; ex := (q->>'expira_em')::timestamptz; exception when others then return jsonb_build_object('status',422,'erro','datas da ordem inválidas'); end;
+  if q->>'emitida_em' !~ '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$' or q->>'expira_em' !~ '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$' or ex <= em or ex > em + interval '1 hour' then return jsonb_build_object('status',422,'erro','a interrupção vale por até 1 hora'); end if;
+  if em not between now() - interval '10 minutes' and now() + interval '1 minute' or ex <= now() then return jsonb_build_object('status',409,'erro','a assinatura não é de agora: assine de novo (confira a hora do aparelho)'); end if;
+  if q->>'tarefa' is distinct from o.tarefa then return jsonb_build_object('status',409,'erro','a assinatura é de outra tarefa'); end if;
+  ini := 'Interromper a ordem ' || o.ordem_id || ' da proposta ' || c.proposta || ', com ' || pts_hml.d4_co_apelido(c.para) || ', "' || c.titulo || E'".\nMotivo: ';
+  if left(q->>'texto', length(ini)) is distinct from ini then return jsonb_build_object('status',409,'erro','o texto assinado não é o desta ordem: atualize a tela'); end if;
+  mot := substr(q->>'texto', length(ini) + 1);
+  if length(mot) not between 3 and 500 or mot is distinct from btrim(mot) or mot ~ '\n' then return jsonb_build_object('status',422,'erro','diga o motivo em uma linha (3 a 500 caracteres)'); end if;
+  m := pts_hml.d4_co_invisivel(mot); if m is not null then return jsonb_build_object('status',422,'erro','motivo: ' || m); end if;
+  if to_regprocedure('pts_hml.d1_canonico(jsonb)') is null or to_regprocedure('pts_hml.d1_passkey_confere(text,jsonb)') is null then return jsonb_build_object('status',503,'erro','conferência da passkey no banco ausente: nada foi interrompido'); end if;
+  if exists (select 1 from unnest(array['credencial','autenticador','cliente','assinatura']) campo where jsonb_typeof(p->'assinatura'->campo) is distinct from 'string') then return jsonb_build_object('status',403,'erro','assinatura incompleta'); end if;
+  m := pts_hml.d1_passkey_confere(pts_hml.d1_canonico(q), p->'assinatura');
+  if m is not null then return jsonb_build_object('status',403,'erro','a passkey do Renato não confere: ' || m); end if;
+  r := public.pts_central('emitir', jsonb_build_object('ord', q, 'assinatura', p->'assinatura', 'conferida', true, 'origem', 'painel', 'humano', 'renato.couto'));
+  if (r->>'status')::int is distinct from 201 then return jsonb_build_object('status', coalesce((r->>'status')::int, 502), 'erro', coalesce(r->>'erro', 'a Central não aceitou o cancelamento')); end if;
+  return jsonb_build_object('status',201,'codigo',q->>'ordem_id','interrompida',o.ordem_id,'aviso',case when o.estado in ('pendente','acionada') then pts_hml.d4_co_apelido(c.para) || ' ainda não tinha recebido a ordem e não vai poder começar. '
+    else pts_hml.d4_co_apelido(c.para) || ' recebe o aviso de parar no próximo contato com a Central. ' end || av);
+end $$;
+
+-- quem está concluindo no mesmo instante espera a decisão acima e é recusado: ordem interrompida não ganha entrega nem parecer
+create or replace function pts_hml.d4_co_guarda_fase() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare e text;
+begin
+  if new.fase not in ('acionamento','recebida','sessao_iniciada','execucao','impedimento','conclusao','retomada') or not exists (select 1 from pts_hml.d4_co_ordens c join pts_hml.ordens o on o.ordem_id = c.codigo where o.id = new.ordem) then return new; end if;
+  select estado into e from pts_hml.ordens where id = new.ordem for no key update;
+  if e = 'cancelada' then raise exception 'ordem cancelada: pare' using errcode = 'D4C01'; end if;
+  return new;
+end $$;
+drop trigger if exists d4_co_guarda_fase on pts_hml.ordem_atividade;
+create trigger d4_co_guarda_fase before insert on pts_hml.ordem_atividade for each row execute function pts_hml.d4_co_guarda_fase();
 
 do $$ declare s record; begin
   for s in select pr.oid::regprocedure f from pg_proc pr join pg_namespace ns on ns.oid = pr.pronamespace where ns.nspname = 'pts_hml' and pr.proname like 'd4\_co\_%' loop
