@@ -11,6 +11,7 @@ a7886931bb92a717dd522fb0092cf71ff2ce755395fdd3a64c62727c4486674e  ./cliente/coor
 2751fdec6de9ebfe77628307999b205f19ab56feec6752a8c3f67bff76c23ef3  ./evidencias/consolidada-d3.txt
 aa8434a50c293bb51a367a340c8ac29876af0d175a28695f528b2d380fc78438  ./evidencias/correcoes-f.txt
 6103b1797538d33f1406824c4d74d8c64f4022962ec3a157f77a7cd1ca69dc2e  ./evidencias/final-d3.txt
+3fad564d1fbf8aa627f7a5c9f770392e9e855f1685fdf66e6b373e6777c1dfa4  ./evidencias/imp-1.txt
 a08d8ea94e0cb34886dcdd00a7ca539e4a6650dbf87c0ad718550269e3250e9c  ./evidencias/integracao-d1.txt
 2f5d3c399ac53cca8cb0addf88cb594af94936350951b0d1cd4032a4cfd003e4  ./evidencias/interromper.txt
 9b974bd5e30d0b0ea676cbccc0dcc7b18d9d98cca1ffb7abcf20b57a79f08f39  ./evidencias/mutacoes.txt
@@ -37,7 +38,7 @@ dbf4e4b8fbb762285fe78163abe6b0ea40a015dbbf7b223325de1cea8eae7dd9  ./sql/d4_c8_re
 b1dad4d1a6b75549773772a41a53b1564533c6e6ca842e324e3b8b33c57e64e6  ./sql/d4_canal_parecer_e_situacao_volta.sql
 59243054e23ae5bffc214bc357d5e23350ca6c62d1aaadfc07f5d17e0f1643eb  ./sql/d4_canal_varias_tarefas.sql
 7973c114640b6972a1ce2f63078a73851369e04e72f92ddb79ea0e9983b79db3  ./sql/d4_canal_varias_tarefas_volta.sql
-11efa725ea22faf8029358e2a78cbe722a63dc97c0564fe82f7bf75db456c602  ./sql/d4_coordenacao.sql
+aad59c841776b73f14a9348bbe5e6f47db04e2b80620699f60958acbe3340029  ./sql/d4_coordenacao.sql
 6e03eba2160ec2b453b2920db35bdfa05a7b562fbf76cf800fda8e81a79530af  ./sql/d4_coordenacao_volta.sql
 5042d2851660c2b0a486b037069563a3520cb949d3626baeafbfce04b09a7d39  ./testes/apoio/d3-direto/SHA256SUMS
 e1f94fc9ddcc4695d1ff5deda7007abb52e7e8453f23970eb19683d3787d53cd  ./testes/apoio/d3-direto/d3-direto-edge.sql
@@ -50,7 +51,7 @@ bcceb8b8befa406d9cbab50e100e0e1f8d7e48d777baea3ec82cf91c046f125d  ./testes/base.
 9b541c7cbbb160222c07b509369ce698e182323aa69a20ad7ea60f72009b945b  ./testes/lab.mjs
 a2e7d7313f55b7ae6ec83ecfc4edf988f816a2acd869994d9b26e51298cdff8a  ./testes/limites.test.mjs
 96db6a98e1b6215c61bba87fa40f24df5caa4ae467d05e1bf17e66283f3dbbfd  ./testes/medir-historico.mjs
-a91badca8527dfa5a7190886d247c361636f1d482668af70345d4ee33f4f58f2  ./testes/mutacoes.mjs
+640d5ecea871b936ecac954f22ea5edbc9f9782e4326da3d38620823bb631156  ./testes/mutacoes.mjs
 3da84a724cbc79780a50e95a0053474ba48b22de8fb4a88fdd82ba6dc1051be7  ./testes/mutacoes.sh
 d43ddaafa765462e79d17a5b2dc0454c05f9020bcf843ffdff563fb813379280  ./testes/rodar.sh
 f758250a0f3a1bd4f9f6480397ec8ce4ad6890a59b431d273ec2e4b8a96e1236  ./testes/roteiro.sh

@@ -126,7 +126,7 @@ const M = [
   ["I9 desligada não interrompe", S, "    if op = 'interromper' then return", "    if op = 'interromper' and not pts_hml.d4_co_ligado() then return jsonb_build_object('status',423); end if;\n    if op = 'interromper' then return", "CO-50"],
   ["I10 qualquer pessoa da conversa interrompe", S, "then 'ver' else 'decidir' end);", "then 'ver' else 'ver' end);", "CO-08"],
   ["I11 assinatura antiga interrompe", S, "or ex <= now() then return jsonb_build_object('status',409", "and false then return jsonb_build_object('status',409", "CO-51"],
-  ["I12 cancelamento vira ordem da proposta na custódia", S, "and o.tipo <> 'controle' and (c.codigo", "and (c.codigo", "CO-54"],
+  ["I12 cancelamento vira ordem da proposta na custódia", S, "(o.tipo <> 'controle' and o.texto ~ 'Proposta PRP-", "(o.texto ~ 'Proposta PRP-", "CO-54"],
   ["I13 a Joana não avisa a interrupção", S, "oc.estado = 'cancelada' join", "false join", "CO-49"],
   ["I14 módulo assina ordem que não está em aberto", "coordenacao-d4/cliente/interrupcao-cliente.mjs", "mot.length < 3 ||", "", "CO-51"],
   ["I15 aviso em dobro: interrompida e à espera de decisão", S, "and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo", "and (e1.tipo", "CO-49"],
