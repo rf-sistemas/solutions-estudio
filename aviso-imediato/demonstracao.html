@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviso imediato · demonstração</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:#eef2f8;color:#0f1b33;min-height:100vh}
+header{background:#0a2a6b;color:#fff;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px}header b{font-size:16px}header label{display:flex;align-items:center;gap:8px;font-size:14px}header select{max-width:200px;font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 10px;color:#0f1b33;background:#fff}
+main{max-width:620px;padding:28px 20px;margin-left:max(0px,calc(50vw - 560px))}h1{font-size:24px;margin-bottom:6px}p{line-height:1.5;color:#3d4d6d}h2{font-size:16px;margin:26px 0 10px}
+.b{display:flex;flex-wrap:wrap;gap:8px}.b button{font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #c5d1e8;background:#fff;color:#0a2a6b;cursor:pointer}.b button:hover{border-color:#2f6bff}.b button:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.b button[aria-pressed=true]{background:#0a2a6b;color:#fff}output{display:block;margin-top:14px;font-size:14px;color:#3d4d6d;min-height:42px;line-height:1.5}
+@media(max-width:1000px){body{padding-bottom:20px}main{margin:0 auto}}
+</style>
+</head>
+<body>
+<header><b>Solutions Estúdio</b><label>Pessoa <select id="pessoa"><option value="ana">Ana (Projeto de teste)</option><option value="bruno">Bruno (Solutions Estúdio)</option><option value="caio">Caio (sem projeto)</option></select></label></header>
+<main>
+<h1>Aviso imediato</h1>
+<p>Demonstração com dados fictícios. Nada aqui fala com a Central.</p>
+<h2>A Central grava um fato</h2>
+<div class="b"><button data-f="conclusao" data-p="teste">Conclusão no Projeto de teste</button><button data-f="impedimento" data-p="teste">Impedimento no Projeto de teste</button><button data-f="conclusao" data-p="sol">Conclusão no Solutions Estúdio</button></div>
+<h2>Situações de falha</h2>
+<div class="b"><button id="rep">Repetir o último sinal 5 vezes</button><button id="queda" aria-pressed="false">Derrubar a conexão</button><button id="rec">Recarregar a página</button></div>
+<output id="saida" aria-live="polite">Grave um fato para ver o aviso.</output>
+</main>
+<script src="aviso-imediato.js"></script>
+<script>
+// Central, Realtime e permissão simulados; o módulo é o mesmo. Os fatos ficam na aba (sessionStorage) para sobreviver ao recarregar.
+const PROJ = { teste: "Projeto de teste", sol: "Solutions Estúdio" }, PODE = { ana: ["teste"], bruno: ["sol"], caio: [] }, $ = (i) => document.getElementById(i);
+const loja = { ler: (k, d) => { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch { return d; } }, por: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let fatos = loja.ler("avim_demo_fatos", []), pessoa = loja.ler("avim_demo_pessoa", "ana"), caiu = false, ouvinte = null;
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const fonte = (quem) => ({
+  async ler(p) { await pausa(60); if (caiu) throw new Error("sem conexão"); return { formato: "AVISO-IMEDIATO/1", lido_em: new Date().toISOString(), mais: false, avisos: fatos.filter((f) => PODE[quem].includes(f.projeto.id) && (!p.atividades || p.atividades.includes(f.atividade))) }; },
+  assinar(sinal, estado) { const o = ouvinte = { sinal: (f) => PODE[quem].includes(f.projeto.id) && setTimeout(() => sinal(f.atividade), 120), estado }; setTimeout(() => ouvinte === o && estado(!caiu), 0); return () => { if (ouvinte === o) ouvinte = null; }; },
+});
+const ligar = () => EstudioAvisoImediato.iniciar({ pessoa: "demo-" + pessoa, fonte: fonte(pessoa), tempos: { semSinal: 2000, esperas: [700, 1500] } });
+document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = async () => {
+  const n = Date.now(), k = n.toString(36).toUpperCase().slice(-6), imp = b.dataset.f === "impedimento", agente = b.dataset.p === "sol" ? "desenvolvedor-2" : "dev1-claude";
+  const f = { atividade: n, fase: b.dataset.f, agente, em: new Date(n).toISOString(), ordem: { codigo: "ORD-20261223-DM" + k, estado: imp ? "impedida" : "concluida" }, tarefa: { id: "TSK-20261223-" + k, estado_pts: "atribuida" }, projeto: { id: b.dataset.p, nome: PROJ[b.dataset.p] } };
+  fatos = [...fatos, f].slice(-30); loja.por("avim_demo_fatos", fatos); if (!caiu && ouvinte) ouvinte.sinal(f);
+  if (caiu) return ($("saida").textContent = "Fato gravado com a conexão caída. O aviso aparece quando ela voltar.");
+  if (!PODE[pessoa].includes(f.projeto.id)) return ($("saida").textContent = "Fato gravado. Esta pessoa não tem acesso ao projeto, então nada aparece para ela.");
+  await pausa(600); const m = EstudioAvisoImediato.medidas().find((x) => x.atividades.includes(n)); if (m) $("saida").textContent = `Aviso visível em ${m.max_ms} ms nesta simulação. Não é a medida do ambiente real.`;
+}));
+$("rep").onclick = () => { const f = fatos.at(-1); if (!f) return ($("saida").textContent = "Grave um fato primeiro."); for (let i = 0; i < 5; i++) if (ouvinte) ouvinte.sinal(f); $("saida").textContent = "Sinal repetido 5 vezes. Continua um aviso só."; };
+$("queda").onclick = (e) => { caiu = !caiu; e.target.setAttribute("aria-pressed", caiu); e.target.textContent = caiu ? "Voltar a conexão" : "Derrubar a conexão"; if (ouvinte) ouvinte.estado(!caiu); $("saida").textContent = caiu ? "Conexão caída. Grave um fato e depois volte a conexão." : "Conexão de volta. Os fatos do intervalo foram lidos."; };
+$("rec").onclick = () => location.reload();
+$("pessoa").value = pessoa; $("pessoa").onchange = (e) => { pessoa = e.target.value; loja.por("avim_demo_pessoa", pessoa); ligar(); $("saida").textContent = "Trocou de pessoa. Só os projetos dela aparecem."; };
+ligar();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+diff --git a/index.html b/index.html
+index bebdd9e..056a323 100644
+--- a/index.html
++++ b/index.html
+@@ -303,6 +303,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
+ <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
+ <script src="paineis/estudio-conversa.js"></script>   <!-- D5: conversa com a Joana (só leitura; EstudioConversa.desligar() desfaz na hora) -->
+ <script src="paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
++<script src="aviso-imediato/aviso-imediato.js"></script>   <!-- PIL-03 (D1): aviso imediato de conclusão ou impedimento de ordem; só leitura (tirar a linha desfaz) -->
+ <script src="aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120" data-conversa-limpa="1"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
+ <script>
+ if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html
+@@ -421,6 +422,7 @@ $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; ini
+ function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
+   if (!msg && window.EstudioEnvios && EstudioEnvios.segurarSaida()) return;   /* D7: há mensagem à Joana que não chegou */
+   if (window.EstudioEnvios) EstudioEnvios.sair(!!msg);   /* D7: antes de limpar o aparelho */
++  if (window.EstudioAvisoImediato) EstudioAvisoImediato.parar();   /* PIL-03 (D1): os avisos da pessoa saem da tela */
+   if (window.EstudioDia) EstudioDia.limpar();   /* D5: a Central "Hoje" apaga o que guardou na aba */
+   if (window.EstudioConversa) EstudioConversa.desligar();   /* D5: a conversa com a Joana para de ler e some */
+   if (window.EstudioJoanaRapida) EstudioJoanaRapida.limpar();   /* D7: medições da aba e assinaturas do Realtime */
+@@ -509,6 +511,7 @@ async function iniciar() {
+   E.projeto = E.projetos.find((p) => p.id === salvo) || E.projetos.find((p) => p.id !== "sol") || E.projetos[0] || null;
+   desenharMenu(); ir("conversa");
+   contadores(); ligarIAP();
++  if (window.EstudioAvisoImediato && !demo && sessao?.user?.id) EstudioAvisoImediato.iniciar({ pessoa: sessao.user.id, fonte: EstudioAvisoImediato.fonteSupabase({ url: CONFIG.url, anon: CONFIG.anon, token: () => sessao?.access_token }) });   // PIL-03 (D1)
+   if (window.EstudioDia) EstudioDia.iniciar();   // D5: Central "Hoje" depois dos contadores (usa E, rest e joanaAqui do Estúdio)
+   if (window.EstudioConversa) EstudioConversa.iniciar(window.EstudioJoanaRapida ? { fontes: EstudioJoanaRapida.fontes() } : {});   // D5: estados da conversa com a Joana (rota do D4, só GET); D7: + Realtime do D1
+ }
