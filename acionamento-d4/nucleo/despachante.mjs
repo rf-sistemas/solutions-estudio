@@ -24,7 +24,10 @@ export function conferirEntregaDe(registro, paraDaOrdem) {
 
 /**
  * opc.fluxo (opcional, coordenacao-d4): quem coordena propostas autorizadas amplia a MESMA rodada para D1–D3 sem outro despachante.
- *   { especialidades, livres(), conclusoes(), preparar(demanda, ordem) → ordem | {erro}, emitir(p), acionaveis(), acionar(id) }. Sem ele, nada muda.
+ *   { especialidades, livres(), conclusoes(), preparar(demanda, ordem) → ordem | {erro}, emitir(p), acionaveis(), acionar(id),
+ *     presas(ids) → {id: motivo}: demandas que não podem gerar ordem agora; ficam fora desta distribuição e não tomam a vez de outra,
+ *     extras(plano) → sugestões que não dependem de agente acionável (auditoria do D3 pelo canal segregado),
+ *     conferir(ordem) → motivo | null: conferência antes de cada acionamento }. Sem ele, nada muda.
  */
 /** @param {{ rpc:Function, assinar:Function, disparar:Function }} portas  @param {{ registro:any[], agora?:()=>Date, dono?:string, validadeH?:number, aposEmitir?:Function, fluxo?:any }} opc */
 export async function rodada(portas, opc) {
@@ -42,13 +45,19 @@ export async function rodada(portas, opc) {
     const para = new Map([...painel.ordens.map((o) => [o.codigo, o.para]), ...conc.map((c) => [c.ordem, c.para])]);
     const livre = Object.fromEntries(DESENVOLVEDORES.map(({ id }) => [id, D4D8.test(id) ? ["livre", "ocupado"].includes(d2.agentes[id]?.situacao) : centrais[id] === true]));   // sem fluxo, D1–D3 não são acionados por aqui
     const dirigidas = dems.filter((x) => x.dados.para), abertas = dems.filter((x) => !x.dados.para);
+    const estado = lido.texto ? carregarEstado(lido.texto) : null;
+    const presas = fx ? await fx.presas([...new Set([...(estado?.demandas ?? []).filter((x) => x.situacao === "pendente").map((x) => x.id), ...abertas.map((x) => x.dados.id)])]) : {};
+    const segura = (l) => l.map((x) => (x.id in presas && (x.situacao ?? "pendente") === "pendente" ? { ...x, situacao: "em_espera" } : x));
+    if (estado) estado.demandas = segura(estado.demandas);
     const plano = distribuir({ lido_em: d2.lido_em, painel, janelaCentral: sit.aberta, janela: livre, registro: opc.registro, desenvolvedores: DESENVOLVEDORES, especialidades: fx?.especialidades ?? ESPECIALIDADES,
-      escopo, demandas: abertas.map((x) => x.dados), conclusoes: conc, estado: lido.texto ? carregarEstado(lido.texto) : null },
+      escopo, demandas: segura(abertas.map((x) => x.dados)), conclusoes: conc, estado },
       { avaliarAcionamento: Registro.avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao: conferirEntregaDe(opc.registro, (c) => para.get(c)) }, new Date(Math.max(agora().getTime(), Date.parse(d2.lido_em))));
+    for (const x of new Set([...plano.demandas, ...plano.estado.demandas])) if (x.situacao === "em_espera") x.situacao = "pendente";   // a espera é só desta rodada
     const g = await ac("estado_gravar", { dono, lida: lido.versao, texto: salvarEstado(plano.estado) });
     if (g.status !== 201) return { executou: false, motivo: "estado da distribuição: " + g.erro };
     // 3. emissão: sugestões do D1 + ordens dirigidas (informar/parar, que não passam por especialidade)
-    const novas = [...plano.sugestoes.filter((s) => D4D8.test(s.agente) || fx).map((s) => ({ demanda: plano.demandas.find((x) => x.id === s.demanda), ordem: s.ordem_proposta, motivo: s.motivo })),
+    const extras = fx ? await fx.extras(plano, presas) : [];
+    const novas = [...[...plano.sugestoes, ...extras].filter((s) => D4D8.test(s.agente) || fx).map((s) => ({ demanda: plano.demandas.find((x) => x.id === s.demanda), ordem: s.ordem_proposta, motivo: s.motivo })),
       ...dirigidas.filter((x) => !x.codigo || x.venceu_na_fila).map(({ dados: d }) => ({ demanda: d, ordem: { para: d.para, tarefa: d.tarefa, tipo: d.tipo, texto: `[finalidade: ${d.finalidade}] ${d.titulo}` }, motivo: ["ordem dirigida"] }))];
     const emitidas = [], recusadas = [];
     for (const n of novas) {
@@ -64,7 +73,8 @@ export async function rodada(portas, opc) {
     // 4. acionamento: tudo o que está pendente e pode agora (novas, adiadas e retomadas)
     const acionadas = [], esperando = [];
     for (const o of [...await ac("acionaveis"), ...(fx ? await fx.acionaveis() : [])]) {
-      let r; try { r = o.espera ? { acionar: false, motivo: o.espera } : D4D8.test(o.para) ? await ac("acionar", { id: o.id }) : await fx.acionar(o.id); }
+      const fora = fx && !o.espera ? await fx.conferir(o) : null;
+      let r; try { r = o.espera || fora ? { acionar: false, motivo: o.espera ?? fora } : D4D8.test(o.para) ? await ac("acionar", { id: o.id }) : await fx.acionar(o.id); }
       catch (e) { r = { acionar: false, motivo: String(e.message).slice(0, 200) }; }   // trava do banco: esta espera, as outras seguem
       if (!r.acionar) { esperando.push({ codigo: o.codigo, para: o.para, motivo: r.motivo }); continue; }
       let status = 0, resposta = "";
@@ -72,6 +82,6 @@ export async function rodada(portas, opc) {
       await rpc("pts_central", "acionamento_resultado", { acionamento: r.acionamento, status_http: status, resposta });
       acionadas.push({ codigo: o.codigo, para: o.para, status });
     }
-    return { executou: true, recuperacao, emitidas, recusadas, acionadas, esperando, plano: { agentes: plano.agentes, aguardando: plano.aguardando, impedimentos: plano.impedimentos, andamento: plano.andamento, demandas: plano.demandas } };
+    return { executou: true, recuperacao, ...(fx ? { presas } : {}), emitidas, recusadas, acionadas, esperando, plano: { agentes: plano.agentes, aguardando: plano.aguardando, impedimentos: plano.impedimentos, andamento: plano.andamento, demandas: plano.demandas } };
   } finally { await ac("vez_soltar", { dono }); }
 }

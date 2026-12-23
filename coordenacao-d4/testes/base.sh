@@ -20,13 +20,21 @@ $PSQL -d coantes -q -f $AP/prova_eventos_p0.sql >/dev/null 2>&1 || true; $PSQL -
 $PSQL -d coantes -q -v ON_ERROR_STOP=1 -f supabase/pts_hml_janela2_g1eb1t.sql >/dev/null 2>&1
 S=autonomia-d4/sql
 ap coantes "$C/testes/apoio/10_ficticios.sql" autonomia-d4/testes/apoio/20_estado_hml_20261220.sql $S/d4_fila_classificada.sql $S/d4_central_seguro.sql $S/d4_projeto_repositorio.sql $S/d4_ordem_unica.sql
+# o canal direto Ed25519 REAL do D1 (solutions-tests a8c8798, cópia fiel conferida por SHA-256): é por ele que o parecer do D3 vale
+(cd coordenacao-d4/testes/apoio/d3-direto && sha256sum -c --quiet SHA256SUMS)
+$PSQL -d coantes -q -c "delete from pts_hml.config where chave = 'd3_direto'"
+for f in d3-direto-tabelas d3-direto-edge; do sed 's/__PROJETO__/hmlprojetodescartav1/' coordenacao-d4/testes/apoio/d3-direto/$f.sql > "$TMP/x.sql"; ap coantes "$TMP/x.sql"; done
+$PSQL -d coantes -q -c "update pts_hml.config set valor = valor || '{\"ativo\": true}' where chave = 'd3_direto'"
 $PSQL -d coantes -q -c "create table if not exists public.operadores (email text primary key, nome text, ativo boolean not null default true)" 2>/dev/null
 ap coantes acionamento-d4/sql/d4_acionamento.sql "$C/sql/d4_joana_estudio.sql" decisao-segura-d4/sql/d4_decisao_segura.sql
 node "$C/testes/apoio/acessos-ficticios.mjs" | $PSQL -d coantes -q -v ON_ERROR_STOP=1 -f - >/dev/null
 # a trava da Joana integral: a tabela REAL do D1 (só ela; o resto da v1.7 é simulado no teste)
 { echo "create schema if not exists joana_memoria;"; grep -m1 '^create table joana_memoria.chamadas' "$J/sql/joana_integral_v1.sql"; sed -n '/^alter table joana_memoria.chamadas/,/;/p' "$J/v11/joana_integral_v1_1_tst.sql"; } > "$TMP/ch.sql"; chmod a+r "$TMP/ch.sql"; ap coantes "$TMP/ch.sql"
 $PSQL -q -c "create database cobase template coantes"
-ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}"
+ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_CANAL2:-coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}" ${CO_EXTRA:-}   # CO_EXTRA: propostas ao D1 (C-8, C-9), só quando pedidas
+# cobase_d1: + as propostas ao D1 (C-8, C-9, RT-4); o conferidor entra só numa cópia temporária
+$PSQL -q -c "create database cobase_d1 template cobase"; [ -n "${CO_EXTRA:-}" ] || ap cobase_d1 coordenacao-d4/proposta-d1/c9_rt4_custodia.sql coordenacao-d4/proposta-d1/c8_estados_pts.sql
+mkdir -p "$D4_PECAS/custodia"; git show HEAD:custodia/conferir.mjs > "$D4_PECAS/custodia/conferir.mjs"; (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/conferidor-rt4-c9.patch")
 $PSQL -q -c "create database coantes_ref template coantes"   # referência da volta
 export D4_PSQL="$PSQL"
 echo "== coantes: o que já existe; cobase: + coordenação"

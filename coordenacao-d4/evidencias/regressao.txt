@@ -1,47 +1,240 @@
-acionamento-d4 (despachante com a opção fluxo):
-✔ AC-01 distribuição: cada demanda vai ao especialista permitido e o ciclo termina com a conclusão registrada (4325.639033ms)
-✔ AC-02 Registro REAL do D7: os cinco estão propostos e bloqueados; nada é emitido nem acionado (1476.004788ms)
-✔ AC-03 interruptor ausente ou desligado: despachante, banco e recebimento recusam (2714.600891ms)
-✔ AC-04 execução única: vinte sessões recebem a mesma ordem ao mesmo tempo e só uma fica com ela (3319.268892ms)
-✔ AC-05 acionamento único: dez chamadas simultâneas da mesma ordem, e também pela rota antiga, gastam um só (2146.533603ms)
-✔ AC-06 dois despachantes ao mesmo tempo: um roda, o outro sai; uma ordem por demanda (1803.529967ms)
-✔ AC-07 mesma demanda reenviada, mesma chave e emissões simultâneas não duplicam (3132.247309ms)
-✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado (634.029434ms)
-✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona (3270.208302ms)
-✔ AC-10 janela individual: dias, limites, meia-noite e ausência (1044.791772ms)
-✔ AC-11 sem JANELA/2, fora do escopo, encerrada ou com quantidade usada: não aciona (6125.499352ms)
-✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma (3426.44879ms)
-✔ AC-13 agente ocupado: a segunda ordem espera e só sai depois da conclusão e do intervalo (4787.302106ms)
-✔ AC-14 recuperação: sessão cai no meio; a MESMA ordem volta do ponto salvo e a sessão antiga não conclui (5248.956951ms)
-✔ AC-15 recuperação limitada: segunda queda vira impedimento para a Joana, sem laço (4889.87456ms)
-✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge (2711.303128ms)
-✔ AC-17 despachante cai depois de emitir: a rodada seguinte aciona a mesma ordem, sem emitir outra (2189.840561ms)
-✔ AC-18 vez presa por queda dura expira; estado adulterado para tudo (falha fechada) (2940.261823ms)
-✔ AC-19 cancelamento assinado no meio: a sessão recebe ordem de parar e não conclui (2610.051656ms)
-✔ AC-20 conclusão: repetir a mesma é inofensivo; mudar o texto, cortar a ENTREGA ou usar a rota antiga é recusado (1631.383439ms)
-✔ AC-21 ordem adulterada no banco: o agente confere a assinatura e não recebe (1229.418799ms)
-✔ AC-22 ENTREGA de D4–D8: ramo no alcance do Registro e com o código da ordem (1.000474ms)
-✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona (986.175451ms)
-✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes (1266.814608ms)
-✔ AC-25 barreiras do D1: a proposta só acrescenta D4–D8 (JANELA/2 aceita os cinco e continua recusando desconhecido) (0.488323ms)
-✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão (3644.185915ms)
-✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona (950.686603ms)
-✔ AC-29 uma demanda recusada na assinatura não derruba as outras da rodada (1169.906532ms)
-✔ AC-28 o resultado do canal fica registrado e o painel de acompanhamento mostra progresso e sessão sem sinal (1275.255323ms)
+acionamento-d4, defeitos plantados:
+mutações: 36/36 pegas; controle vivo
+
+canal joana-estudio-d4 do main 3a314c8 com os dois SQL do canal deste ramo por cima (três rodadas):
+== rodada 1: banco d4 (base 51e61a1) ==
+ℹ pass 175
+ℹ fail 0
+== rodada 2: banco d4v16 (candidata v16 5e13325, COM o gatilho opcional d4_ordem_unica) ==
+ℹ pass 86
+ℹ fail 0
+== rodada 3: banco d4v16sem (candidata v16 5e13325, SEM o gatilho opcional d4_ordem_unica) ==
+ℹ pass 86
+ℹ fail 0
+
+S20 e acionamento com a decisão segura por cima (decisao-segura-d4/testes/regressao.sh):
+== s20
+✔ P1 entrega no repositório de outro projeto é recusada na Central; a ordem fica aberta e aceita a linha certa
+✔ P1' contraprova: hoje a mesma entrega é gravada na Central
+✔ P2 variações da linha não escapam na Central: duas linhas, minúsculas, espaço, outra caixa do repositório, repositório de cliente
+✔ P3 projeto sem repositório declarado (cliente) não entrega em lugar nenhum
+✔ P4 ordem de auditoria de entrega de outro projeto não entra na Central por nenhuma rota; a certa entra; texto comum não é julgado
+✔ P5 o passo barra sozinho (sem os gatilhos e sem nada injetado) a entrega gravada antes da correção; o laço não emite nada
+✔ P6 APROVADO do D3 sobre entrega de outro projeto não chega ao Renato como aprovado; CORRIGIR também vai à decisão
+✔ P7 falha fechada: histórico sem projeto (SQL antigo) ou com lista vazia leva à decisão; o certo segue
+✔ P8 dois projetos em paralelo: a recusa em um não mexe no outro
+✔ U1 toda combinação de rotas (5 × 5): a 2ª ordem da mesma chave é recusada e fica 1 ativa
+✔ U1' contraprova: hoje painel, agente e MCP direto criam a 2ª ordem ativa
+✔ U2 nem a lista de conhecidas (M-4) nem a marca da transação liberam a 2ª
+✔ U2' contraprova: hoje a lista de conhecidas cria a 2ª ordem viva
+✔ U3 40 emissões simultâneas por rotas misturadas: 1 ordem
+✔ U4 vencida, concluída ou cancelada liberam a chave; outra finalidade, tarefa ou agente não conflita; impedida segura a chave
+✔ U5 reabrir: a impedida volta quando está sozinha; com outra ativa na chave, é recusada e nada muda
+✔ U6 ordem vencida não volta à vida por fase do agente enquanto a nova está ativa; conclusão e impedimento dela não travam
+✔ U6' contraprova: hoje a vencida é recebida e ficam 2 ativas
+✔ U7 superada (chave já concluída por ordem posterior) não volta com outra ativa
+✔ U8 andamento normal intacto: emitida → acionada → recebida → execução → concluída, dentro da janela
+✔ U9 reabrir e emitir ao mesmo tempo: sobra 1 ativa
+ℹ pass 21
+ℹ fail 0
+✔ REV-0 com ordens antigas no banco, aplicar as três propostas não altera nenhuma ordem
+✔ REV-1 aplicar duas vezes é inofensivo e os dados ficam iguais
+✔ REV-2 com a correção, a 2ª ordem da mesma chave é recusada
+✔ REV-3 a volta devolve funções, permissões e gatilhos idênticos aos de antes
+✔ REV-4 a volta não altera ordem nem atividade
+✔ REV-5 depois da volta a Central emite (e o S20-2 reaparece, como hoje)
+✔ REV-6 volta repetida é inofensiva
+✔ INST-1 com duas ordens ativas na mesma chave a instalação se recusa e lista os códigos
+✔ INST-2 a conferência prévia aponta o mesmo caso, sem escrever
+== ac
+✔ AC-01 distribuição: cada demanda vai ao especialista permitido e o ciclo termina com a conclusão registrada
+✔ AC-02 Registro REAL do D7: os cinco estão propostos e bloqueados; nada é emitido nem acionado
+✔ AC-03 interruptor ausente ou desligado: despachante, banco e recebimento recusam
+✔ AC-04 execução única: vinte sessões recebem a mesma ordem ao mesmo tempo e só uma fica com ela
+✔ AC-05 acionamento único: dez chamadas simultâneas da mesma ordem, e também pela rota antiga, gastam um só
+✔ AC-06 dois despachantes ao mesmo tempo: um roda, o outro sai; uma ordem por demanda
+✔ AC-07 mesma demanda reenviada, mesma chave e emissões simultâneas não duplicam
+✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado
+✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona
+✔ AC-10 janela individual: dias, limites, meia-noite e ausência
+✔ AC-11 sem JANELA/2, fora do escopo, encerrada ou com quantidade usada: não aciona
+✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma
+✔ AC-13 agente ocupado: a segunda ordem espera e só sai depois da conclusão e do intervalo
+✔ AC-14 recuperação: sessão cai no meio; a MESMA ordem volta do ponto salvo e a sessão antiga não conclui
+✔ AC-15 recuperação limitada: segunda queda vira impedimento para a Joana, sem laço
+✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge
+✔ AC-17 despachante cai depois de emitir: a rodada seguinte aciona a mesma ordem, sem emitir outra
+✔ AC-18 vez presa por queda dura expira; estado adulterado para tudo (falha fechada)
+✔ AC-19 cancelamento assinado no meio: a sessão recebe ordem de parar e não conclui
+✔ AC-20 conclusão: repetir a mesma é inofensivo; mudar o texto, cortar a ENTREGA ou usar a rota antiga é recusado
+✔ AC-21 ordem adulterada no banco: o agente confere a assinatura e não recebe
+✔ AC-22 ENTREGA de D4–D8: ramo no alcance do Registro e com o código da ordem
+✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona
+✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes
+✔ AC-25 barreiras do D1: a proposta só acrescenta D4–D8 (JANELA/2 aceita os cinco e continua recusando desconhecido)
+✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão
+✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona
+✔ AC-29 uma demanda recusada na assinatura não derruba as outras da rodada
+✔ AC-28 o resultado do canal fica registrado e o painel de acompanhamento mostra progresso e sessão sem sinal
 ℹ pass 29
 ℹ fail 0
-mutações: 36/36 pegas; controle vivo
-canal joana-estudio-d4 do main 3a314c8, antes da correção de várias tarefas (3 rodadas):
-ℹ pass 175
-ℹ fail 0
-ℹ pass 86
-ℹ fail 0
-ℹ pass 86
-ℹ fail 0
-canal joana-estudio-d4 do main 3a314c8, depois da correção de várias tarefas (3 rodadas):
-ℹ pass 175
-ℹ fail 0
-ℹ pass 86
-ℹ fail 0
-ℹ pass 86
-ℹ fail 0
+
+decisao-segura-d4/testes/rodar.sh --sem-mutacoes (a pasta não mudou; os 159 defeitos plantados dela não foram repetidos):
+✔ H1 contraprova: antes, a decisão aprova sem dizer commit, prévia ou parecer, mesmo sem entrega nenhuma (CA-2, CA-3)
+✔ H0 molde: na Central de antes, 'publicada' só quer dizer que a publicação foi autorizada
+✔ H2 contraprova: antes, entrega nova depois da aprovação ainda deixa publicar (CA-1)
+✔ R1 a decisão registra projeto, demanda, ordem, repositório, commit, prévia, hash e parecer; o mesmo texto vai na cadeia e na custódia
+✔ R2 a conferência independente que já existe (custodia/conferir.mjs, sem mudança) aceita a assinatura, que agora cobre o conteúdo
+✔ R3 ninguém escreve nem altera as colunas da decisão por fora
+✔ A1 a rota só atende o Renato
+✔ A2 passkey: sem ela, de outra chave, sobre outro conteúdo, sem verificação ou vencida = nada gravado
+✔ A3 o que a tela mostrou tem de ser o apresentado: demanda, commit, hash da tela ou do conteúdo diferentes são recusados
+✔ A4 formato: campo a mais, tipo desconhecido, dado faltando ou JSON ruim = 4xx
+✔ D1 a tela montada pelo servidor é a mesma do D8 (e355cfe), salvo a quebra de linha final que o D8 corta
+✔ A5 o selo vale 10 minutos, uma vez, para quem o recebeu
+✔ A6 reenvio com a mesma chave devolve a mesma decisão; a mesma chave com outro conteúdo é conflito
+✔ A7 dois cliques diferentes ao mesmo tempo (aprovar e rejeitar): só uma decisão vale
+✔ C1 sem entrega, sem parecer, parecer CORRIGIR, de outro commit, sem vínculo ou do próprio autor: nem apresenta
+✔ C2 GitHub fora ou sem acesso de leitura: 503 e nada gravado
+✔ J1 pedir ajuste: registra, avisa o executor, não aprova, e a mesma versão não pode mais ser aprovada; a nova pode
+✔ J2 rejeitar registra o conteúdo rejeitado
+✔ G1 técnica (RT-1): o início é recusado se o main mexeu em arquivo aprovado ou andou 300 arquivos, e sempre sobra saída
+✔ G2 tela do main que não dá para comparar (com script) impede o início, mas não prende quem já juntou
+✔ G3 o main muda entre o início e a junção: repetir o pedido avisa; sem GitHub, manda esperar
+✔ G4 interrupção assinada (RT-2): só o Renato, com passkey e com o main lido; depois a chave antiga não serve e ele pode desistir
+✔ G5 interrupção assinada: vale para o início que o Renato viu, e o que mudou durante a publicação passa a contar
+✔ G6 versão retirada que aparece no main (RT-3): conferir e comprovar apontam, encerrada ou devolvida; a versão nova não gera alarme falso
+✔ G7 serviço preso aos projetos dele (RT-5) nas três rotas e na porta do banco
+✔ G8 tarefa travada (RT-6): não autoriza nem inicia; liberada, segue; desistir encerra tudo sem decisão sem assinatura
+✔ G9 o texto do Renato acompanha o item de trabalho até sair a versão nova, e só até lá
+✔ G10 squash (RT-7): visual e técnica; interromper, desistir e ajustar recusados, e juntar o commit certo resolve
+✔ G11 impasse no banco (RT-8): a rota tenta de novo sozinha; se persistir, erro e nada gravado
+✔ G12 depois do início (RT-9): parecer, entrega ou teste novo aparecem para quem publica, no conferir e na situação, sem derrubar nada
+✔ W1 conferidor proposto (RT-4): o fechamento automático vira categoria própria e nenhuma decisão humana fica mais frouxa
+✔ C3 o arquivo do parecer sumiu ou não tem o hash citado: nem apresenta nem decide
+✔ C4 tela com script, folha externa, @import, ausente ou fora da pasta é recusada
+✔ C5 as rotas antigas não aprovam: rota de decisão por número, RPC direta com prova válida e SQL do serviço
+✔ C6 só o servidor chama a porta do banco, e o banco não aceita decisão sem leitura recente do servidor
+✔ C7 sem a passkey do Renato cadastrada, ou sem conseguir ler a chave, a rota nova não decide (a antiga aceitava só o login)
+✔ V1 o código, a prévia ou o parecer mudaram entre ver e clicar: recusa
+✔ V2 entrega nova depois da aprovação: a aprovação cai na hora, a publicação fecha e a tarefa volta ao ciclo
+✔ V3 decisão antiga não aprova versão nova: a nova passa por parecer, teste e nova aprovação
+✔ P1 aprovar não publica: abre outra decisão, e a apresentação da aprovação não serve para ela (nem o contrário)
+✔ P2 publicar com outra tela, outra largura ou outra demanda que não a aprovada é recusado
+✔ P3 a demanda decidida em uma tarefa não serve para outra tarefa
+✔ V4 parecer novo depois da aprovação (CORRIGIR, ou outro APROVADO) também a derruba; ordem informativa não
+✔ V5 commit empurrado no ramo sem passar pela Central: a conferência derruba; a publicação também o percebe
+✔ V6 GitHub fora na conferência: 503 e a aprovação não é derrubada por falta de resposta
+✔ V7 o ramo anda DURANTE a decisão, depois da leitura: a aprovação cai antes da resposta
+✔ V8 teste reprovado depois da aprovação impede publicar
+✔ V9 aprovação antiga, sem conteúdo registrado, não publica e cai na próxima entrega
+✔ V10 tarefa aprovada não volta ao ciclo por outro caminho
+✔ T1 entrega em andamento: a decisão espera a transação da entrega e então recusa
+✔ T2 decisão em andamento: a entrega espera e derruba a aprovação ao entrar
+✔ T3 falha ao gravar a custódia desfaz tudo: decisão, evento, prova e uso do selo
+✔ E1 o caminho inteiro passa pelos quatro estados, um de cada vez, e a cadeia continua íntegra
+✔ E2 a decisão gravada nunca diz 'publicada': a coluna, o evento e a âncora dizem publicacao_autorizada; a custódia guarda a palavra assinada e a conferência independente aceita
+✔ E3 a troca da palavra na custódia vale só para esse par: assinatura de outra resposta continua acusada
+✔ E4 ninguém declara 'publicada': rota antiga, evento de agente, orquestrador, humano com prova e SQL do serviço são recusados em cada estado
+✔ E5 a apresentação de aprovação não autoriza nem publica, mesmo gravada direto no banco com a prova certa
+✔ E6 autorização também cai: entrega nova, parecer novo ou commit novo no ramo depois de autorizada
+✔ E7 incorporada só com o commit AUTORIZADO no main, e o registro diz se o conteúdo ainda é o aprovado; GitHub fora = 503 e nada muda
+✔ E8 o ramo apagado depois da junção não derruba a autorização; antes da junção, derruba
+✔ E9 publicação feita sem autorização é apontada, não regularizada
+✔ E10 registro antigo 'publicada' (que só queria dizer autorizada) aparece como autorizada_antes_da_separacao e a cadeia dele continua íntegra
+✔ E11 a autorização é provada até o fim: evento adulterado de publicacao_autorizada quebra a conferência da pts-hml
+✔ K1 o módulo do D8 é o mesmo da entrega 825bd24, byte a byte, e a palavra assinada não mudou
+✔ K2 envio e resposta do DECISAO-MAESTRO/1: mesmos campos e valores de antes; só há campos a mais
+✔ L1 o caminho inteiro sem tela: relatório, aprovação, autorização separada e incorporação comprovada, sem prometer site
+✔ L2 o texto que o Renato lê é montado pelo servidor e traz porquê, alterações do GitHub, testes, riscos (o maior primeiro), reversão e parecer; é o hash dele que é assinado
+✔ L3 relatório incompleto ou de outra ordem é recusado: cada parte exigida pela ordem faz falta
+✔ L4 a lista de arquivos é a do GitHub: arquivo calado, inventado, de tela ou lista grande demais = recusa
+✔ L5 parecer independente e passkey continuam obrigatórios
+✔ L6 mudou depois: relatório, arquivos, ramo ou entrega nova entre ver e clicar = recusa; depois de aprovada, a aprovação cai
+✔ L7 as duas rotas não se misturam: apresentação técnica na rota visual, visual na técnica, e publicação pelo outro tipo
+✔ L8 rejeitar, pedir ajuste e reenvio com a mesma chave funcionam como no visual
+✔ L9 a incorporação anota se algum arquivo aprovado foi mexido no main depois; arquivo alheio não atrapalha
+✔ L10 autorizar com outro relatório, ainda que válido e do mesmo commit, é recusado: vale o aprovado
+✔ N1 desistir: aprovação e autorização deixam de valer, a tarefa se encerra e o histórico inteiro continua lá
+✔ N2 novo ajuste: a versão cai, o executor recebe o pedido, a mesma versão não volta a ser aprovada e a nova pode
+✔ N3 sem a passkey do Renato nada acontece: falta, outra chave, outro texto, outro tipo, vencida ou outra pessoa
+✔ N4 o pedido vale para aquela aprovação, por 10 minutos e uma vez; reenvio com a mesma chave não repete
+✔ N5 antes da aprovação, ou com aprovação que já caiu, o caminho é outro; ajuste precisa de descrição
+✔ N6 GitHub fora do ar não impede o Renato de parar: registra e avisa; versão já juntada sem início é apontada
+✔ N7 pedido alterado no caminho não chega a ser assinado
+✔ N8 a porta do banco repete as regras: sem motivo com o conteúdo, sem passkey ou por quem não decide, nada é gravado; falha na custódia desfaz tudo
+✔ I1 o início exige autorização valendo, lida na hora; fica gravado com hora, quem e o main de antes
+✔ I2 depois do início: nem novo ajuste, nem desistência, nem cancelar por fora, mesmo com pedido aberto antes
+✔ I3 um início só: a mesma chave recebe a mesma resposta, outra chave é recusada
+✔ I4 entrega, parecer ou ramo novo depois do início não derrubam o que está sendo publicado; passam a contar se a publicação for interrompida
+✔ I5 interromper: só quem iniciou, com motivo e fora do main; devolve ao Renato o direito de voltar atrás
+✔ I6 o código mudou: o início é recusado e a aprovação cai, inclusive se o ramo andar no instante da gravação
+✔ I7 o serviço que publica usa o token dele; outro serviço não; e nenhum dos dois decide pelo Renato
+✔ S1 estar no main não é estar no ar: sem o site entregar a versão aprovada, o estado para em incorporada
+✔ S2 o site mostrar o conteúdo antes do main não adianta nada: falta o main
+✔ S3 sem endereço de site cadastrado, ou com endereço inválido, nunca diz publicada
+✔ S4 o banco não aceita a palavra do serviço: site de outro endereço, outro hash ou tarefa ainda não incorporada
+✔ S5 juntaram sem registrar o início: o fato é registrado com alerta e fica marcado para sempre
+✔ Q1 desistência gravando quando chega o início: o início espera a trava e perde
+✔ Q2 início gravando quando chega a desistência: a desistência espera a trava e perde
+✔ Q3 40 disputas ao mesmo tempo, em ordem sorteada: sempre exatamente um vence e o registro nunca se contradiz
+✔ Q4 muitos ao mesmo tempo: dois inícios, dois pedidos de desistir e um de ajuste = um só vencedor
+✔ Q5 autorizar e desistir ao mesmo tempo: a desistência sempre termina valendo
+✔ Q6 a mesma chave de início enviada duas vezes ao mesmo tempo dá um início só
+✔ M1 a tela oferece voltar atrás só entre a aprovação e o início, e só diz concluída quando o site mostra a versão
+✔ M2 desistir e novo ajuste pela tela: assinados, gravados e com o histórico inteiro
+✔ M3 a publicação começa enquanto o Renato assina: o servidor recusa e a tela mostra 'tarde'
+✔ M4 resposta perdida: a tela repete o mesmo envio e a desistência fica gravada uma vez
+testes: 102 passaram, 0 falharam (os arquivos têm 102)
+== portão do D3, conferidor oficial
+✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
+✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída
+✔ RT-2 chave do início perdida e nada juntado: o Renato consegue destravar
+✔ RT-3 versão desistida que aparece no main é apontada, e o aviso da desistência fica no histórico
+✖ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ RT-5 publicador só inicia tarefa dos projetos dele
+✔ RT-6a tarefa travada não inicia publicação
+✔ RT-6b novo ajuste em tarefa travada: depois de liberar, o executor recebe o texto do Renato
+✔ RT-7 junção por squash: não liberar interrupção e desistência com o conteúdo já no main
+✔ RT-8 desistir ao mesmo tempo que uma decisão na ordem de travas da rota antiga (decisoes → tarefas) não dá impasse
+✔ RT-9 parecer CORRIGIR depois do início: quem publica é avisado ao repetir o pedido
+== portão do D3, com a proposta do RT-4 aplicada numa cópia
+✔ RT-1a início recusado se o main já mudou a mesma tela: a junção não daria a tela aprovada
+✔ RT-1b commit no main com a tela mudada por outra junção: tem de haver um registro ou uma saída
+✔ RT-2 chave do início perdida e nada juntado: o Renato consegue destravar
+✔ RT-3 versão desistida que aparece no main é apontada, e o aviso da desistência fica no histórico
+✔ RT-4 desistir de versão aprovada mantém a custódia íntegra no conferidor oficial, sem filtro
+✔ RT-5 publicador só inicia tarefa dos projetos dele
+✔ RT-6a tarefa travada não inicia publicação
+✔ RT-6b novo ajuste em tarefa travada: depois de liberar, o executor recebe o texto do Renato
+✔ RT-7 junção por squash: não liberar interrupção e desistência com o conteúdo já no main
+✔ RT-8 desistir ao mesmo tempo que uma decisão na ordem de travas da rota antiga (decisoes → tarefas) não dá impasse
+✔ RT-9 parecer CORRIGIR depois do início: quem publica é avisado ao repetir o pedido
+== PTS e disputas do D3
+✔ PTS-0 o caminho antigo (aprovar direto no banco) é recusado: por isso os testes originais ficavam vermelhos no preparo
+✔ PTS-1 aprovar não publica: a tarefa fica 'aprovada' e abre uma decisão SEPARADA de publicação
+✔ PTS-2 a prova usada na aprovação não serve para autorizar; é preciso outra, e autorizar também não publica
+✔ PTS-5a entrega nova depois da aprovação, ou da autorização, derruba a aprovação antes de publicar
+✔ PTS-5b depois do início só o commit aprovado pode ser publicado; a entrega nova espera e derruba a aprovação se houver interrupção
+desistir: {"entrega venceu":7,"desistir venceu":5}
+✔ DE desistir × entrega nova, 12 disputas
+iniciar: {"entrega venceu":4,"iniciar venceu":8}
+✔ DE iniciar × entrega nova, 12 disputas
+novo_ajuste: {"entrega venceu":6,"novo_ajuste venceu":6}
+✔ DE novo_ajuste × entrega nova, 12 disputas
+✔ D3-1 com o conferidor oficial, 10 de 11, e o que falta é o RT-4
+✔ D3-2 com a proposta, 11 de 11
+✔ D3-3 PTS 5 de 5 e disputas 3 de 3
+✔ REV-1 aplicar duas vezes não altera ordens, eventos nem decisões
+✔ REV-2 a volta devolve funções, permissões, gatilhos e colunas idênticos (S20-1 e S20-2 preservados)
+✔ REV-3 e os dados
+✔ REV-4 volta repetida é inofensiva
+✔ REV-5 com decisões já registradas, a volta guarda as provas (colunas, apresentações e invalidações) e os dados
+✔ REV-6 e a tarefa que voltou ao ciclo continua íntegra na conferência
+✔ REV-7 reaplicar depois da volta retoma as provas
+✔ REV-8 a volta não rebaixa nem promove: quem estava autorizada continua autorizada, com a leitura oficial de volta
+✔ REV-9 publicação comprovada (no main e no site) sobrevive à volta e à reaplicação
+✔ REV-11 desistência: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 novo ajuste: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-11 interrupção assinada: a volta guarda o registro assinado, a cadeia segue íntegra e reaplicar o devolve
+✔ REV-10 se uma função da Central não é a conhecida, nada é aplicado

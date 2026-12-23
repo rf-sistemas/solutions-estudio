@@ -1,25 +1,38 @@
-✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa (13485.847471ms)
-✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega (14891.845752ms)
-✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela (2763.761899ms)
-✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados (915.153408ms)
-✔ CO-05 sem assinatura nada vira tarefa nem ordem (2519.573831ms)
-✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida (1665.679936ms)
-✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo (7548.530438ms)
-✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender (1749.83602ms)
-✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item (1699.662885ms)
-✔ CO-10 teto de ordens assinado: a que passa do teto não sai, por rota nenhuma (7623.354994ms)
-✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai (5002.80006ms)
-✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (13809.422444ms)
-✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado (4131.477961ms)
-✔ CO-14 D3 bloqueado (estado de hoje): entrega fica registrada, auditoria espera e nada é desbloqueado (13093.773633ms)
-✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (2614.784464ms)
-✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial (3100.9441ms)
-✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (10833.949418ms)
-✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido) (8445.555697ms)
-✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam (3808.706804ms)
-✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão (10604.935918ms)
-✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda (4449.742834ms)
-✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (4103.889481ms)
-✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (1490.275ms)
-✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos (486.729173ms)
-casos aprovados: 24; reprovados: 0
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados
+✔ CO-05 sem assinatura nada vira tarefa nem ordem
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre
+✔ CO-36 proposta ao D1 (C-8): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar
+✔ CO-37 proposta ao D1 (C-9 e RT-4): autorização apagada, ordem além do assinado e decisão disfarçada são acusadas; fechamento automático não é violação
+casos aprovados: 37; reprovados: 0

@@ -1,0 +1,60 @@
+--- a/custodia/conferir.mjs
++++ b/custodia/conferir.mjs
+@@ -54,14 +54,40 @@
+ }
+ 
+ export function conferirTodas(chave, decisoes, desde) {
+-  const linhas = []; let ruins = 0;
++  const linhas = []; let ruins = 0, automaticas = 0;
+   for (const d of decisoes) {
+     if (desde && new Date(d.decidido_em) < new Date(desde)) { linhas.push({ id: d.id, situacao: "anterior à custódia" }); continue; }
++    // RT-4 · fechamento automático: a Central encerrou um pedido que perdeu o objeto. Não é decisão de ninguém e não autoriza nada.
++    // Só o par exato, sem NENHUM rastro de assinatura na custódia e com a listagem dizendo que a cadeia de eventos também não tem humano
++    // nesta decisão. Listagem antiga (sem evento_assinado) ou decisão assinada disfarçada continuam acusadas.
++    if (d.decisao === "devolvida_auditoria" && d.por === "orquestrador" && !d.passkey && !d.em && !d.motivo_assinado && !d.impressao && d.evento_assinado === null) {
++      automaticas++; linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: "fechamento automático da Central (não é decisão do Renato)" }); continue;
++    }
+     const m = conferir(chave, corpoDecisao({ decisao: d.id, resultado: d.decisao, motivo: d.motivo_assinado ?? "", em: d.em }), d.passkey);
+     if (m) ruins++;
+     linhas.push({ id: d.id, tarefa: d.tarefa, decisao: d.decisao, por: d.por, situacao: m ? "NÃO CUSTODIADA — " + m : "assinada pela passkey ✓" });
+   }
+-  return { integra: ruins === 0, nao_custodiadas: ruins, linhas };
++  return { integra: ruins === 0, nao_custodiadas: ruins, automaticas, linhas };
++}
++
++/** C-9 · autorizações COORDENA/1 da coordenação pela Joana: cada uma assinada pela passkey, e cada ordem de proposta coberta por uma delas
++ *  (mesma proposta, dentro da validade e do número de ordens assinados). Ordem sem autorização = autorização apagada ou nunca assinada.
++ *  Prazo e quantidade saem do corpo assinado, nunca do banco. */
++export function conferirCoordenacao(chave, co) {
++  const erros = [], RE = /^COORDENA\/1 (autorizar|complementar) (PRP-\d{8}-[0-9A-F]{8}) \S+ \S+ sha256:[0-9a-f]{64} (?:mais_)?ordens=(\d{1,2}) (?:mais_)?custo_brl=\d{1,6}\.\d\d horas=(\d{1,2}) em=(\S+)$/, boas = new Map();
++  for (const a of co.autorizacoes ?? []) {
++    const c = String(a.corpo).match(RE), m = !c || c[2] !== a.proposta ? "corpo fora do formato ou de outra proposta" : conferir(chave, a.corpo, a.passkey);
++    if (m) { erros.push(`${a.proposta}: autorização NÃO CUSTODIADA — ${m}`); continue; }
++    boas.set(a.proposta, [...(boas.get(a.proposta) ?? []), { tipo: c[1], ordens: +c[3], de: Date.parse(c[5]), ate: Date.parse(c[5]) + c[4] * 36e5, usadas: 0 }]);
++  }
++  for (const l of boas.values()) l.sort((x, y) => x.de - y.de);
++  for (const o of co.ordens ?? []) {
++    const em = Date.parse(o.emitida_em), l = boas.get(o.proposta) ?? [], i = l.findLastIndex((x) => x.tipo === "autorizar" && x.de <= em + 6e4), ciclo = i < 0 ? [] : l.slice(i).filter((x, k) => !k || (x.tipo === "complementar" && x.de <= em + 6e4));
++    if (!ciclo.length) { erros.push(`${o.codigo}: ordem da ${o.proposta} sem autorização assinada (apagada ou inexistente)`); continue; }
++    if (em > Math.max(...ciclo.map((x) => x.ate))) erros.push(`${o.codigo}: emitida depois da validade assinada da ${o.proposta}`);
++    if (!o.vencida_sem_receber && ++ciclo[0].usadas > ciclo.reduce((n, x) => n + x.ordens, 0)) erros.push(`${o.codigo}: passa do número de ordens assinado na ${o.proposta}`);
++  }
++  return { integra: erros.length === 0, autorizacoes: (co.autorizacoes ?? []).length, ordens: (co.ordens ?? []).length, erros };
+ }
+ 
+ if (import.meta.url === "file://" + process.argv[1]) {
+@@ -85,7 +111,12 @@
+   const r = conferirTodas(chave, dados.decisoes, arg("desde") || chave.desde);
+   console.log(`chave fixada no GitHub: ${impressao} (desde ${chave.desde})${dados.impressao_fixada && dados.impressao_fixada !== impressao ? " ⚠ o servidor usa OUTRA chave: " + dados.impressao_fixada : ""}`);
+   for (const l of r.linhas) console.log(`#${l.id} ${l.tarefa ?? ""} ${l.decisao ?? ""} ${l.por ?? ""} — ${l.situacao}`);
+-  const ok = r.integra && cadeiaOk;
+-  console.log(ok ? "CUSTÓDIA ÍNTEGRA" : `CUSTÓDIA VIOLADA: ${r.nao_custodiadas} decisão(ões) sem assinatura válida${cadeiaOk ? "" : "; cadeia de chaves inválida"}`);
++  if (r.automaticas) console.log(`${r.automaticas} fechamento(s) automático(s) da Central, listado(s) acima: não são decisões do Renato`);
++  let coOk = true;
++  if (dados.coordenacao) { const k = conferirCoordenacao(chave, dados.coordenacao); coOk = k.integra; console.log(`autorizações COORDENA/1: ${k.autorizacoes}, ordens de proposta: ${k.ordens} — ${k.integra ? "íntegras ✓" : "VIOLADAS"}`); k.erros.forEach((e) => console.log("  ✗ " + e)); }
++  else console.log("a listagem não traz as autorizações COORDENA/1: elas NÃO foram conferidas");
++  for (const e of dados.eventos_sem_decisao ?? []) { coOk = false; console.log(`  ✗ ${e.tarefa} #${e.seq}: evento assinado por ${e.por} para a decisão ${e.decisao}, que não está mais na tabela`); }
++  const ok = r.integra && cadeiaOk && coOk;
++  console.log(ok ? "CUSTÓDIA ÍNTEGRA" : `CUSTÓDIA VIOLADA: ${r.nao_custodiadas} decisão(ões) sem assinatura válida${cadeiaOk ? "" : "; cadeia de chaves inválida"}${coOk ? "" : "; autorizações da coordenação ou eventos assinados sem correspondência"}`);
+   process.exit(ok ? 0 : 1);
+ }
