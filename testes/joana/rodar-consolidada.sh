@@ -23,6 +23,8 @@ case "${JOANA_V:-v15}" in v16|v17|v18) psql -X -h "$TMPPG" -p "$PORTA" -U postgr
 case "${JOANA_V:-v15}" in v17|v18) psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v17/joana_integral_v1_7_continuidade.sql" >/dev/null;; esac
 # v1.8 (JOANA_V=v18): índice e busca de longo prazo por cima da v1.7
 if [ "${JOANA_V:-v15}" = "v18" ]; then psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v18/joana_integral_v1_8_busca.sql" >/dev/null; fi
+# v1.8.1: ajustes da homologação real por cima da v1.8 (quando o arquivo existir)
+if [ "${JOANA_V:-v15}" = "v18" ] && [ -f "$J/v18/joana_integral_v1_8_1_ajustes.sql" ]; then psql -X -h "$TMPPG" -p "$PORTA" -U postgres -d ji -q -v ON_ERROR_STOP=1 -f "$J/v18/joana_integral_v1_8_1_ajustes.sql" >/dev/null; fi
 export JOANA_V=${JOANA_V:-v15}
 export D4_PSQL="psql -X -h $TMPPG -p $PORTA -U postgres" D4_DB=ji D4_WT D8_WT
 export JI_CONN="{\"host\":\"$TMPPG\",\"port\":$PORTA,\"user\":\"postgres\",\"database\":\"ji\"}"

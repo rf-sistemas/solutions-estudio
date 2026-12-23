@@ -1,0 +1,20 @@
+OK  M-01 as 44 ferramentas de antes ficam idênticas (o que o plugin guardou continua válido) 
+OK  M-02 4 ferramentas novas, só leitura (para quando o plugin for atualizado) memoria_buscar,memoria_registro,memoria_linha_do_tempo,memoria_pagina
+OK  M-03 arquitetura sem marca: igual (lista e documento), sem tocar a busca 
+OK  M-04 [busca]: resposta marcada 'não é documento', achou o registro de 2024 com origem 
+OK  M-05 a busca leva o login MCP; o banco é quem confere 
+OK  M-06 em:2025-03 vira o mês inteiro e acha a conversa daquele mês 
+OK  M-07 pessoa e fonte como filtros 
+OK  M-08 [linha]: ordem de data 
+OK  M-09 [memória] pagina:4: memória inteira além dos 200 
+OK  M-10 [registro] demanda:9001 traz o acompanhamento 
+OK  M-11 sem registro: suficiente=false e mensagem para não supor 
+OK  M-12 filtro inválido: erro claro, nada consultado 
+OK  M-13 ferramenta própria memoria_buscar: mesma porta, vigentes filtrados 
+OK  M-14 visao_geral ensina a convenção (como_buscar) sem perder como_propor 
+OK  M-15 rastreabilidade: cada chamada no mcp_log com a chave 
+OK  M-16 login sem permissão no banco (inativo): recusado pelo banco 
+OK  M-17 pergunta natural pelo plugin acha a decisão da meta de 30 caminhões em 1º memoria:339
+OK  M-18 cada achado traz data da Bahia (dd/mm/aaaa hh:mm) e em -03:00 
+OK  M-19 conversa traz o protocolo exato 
+OK  M-20 visao_geral e ferramentas dizem: leitura já autorizada, sem pedir permissão 

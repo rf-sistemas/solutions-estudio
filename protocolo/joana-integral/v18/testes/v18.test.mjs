@@ -1,8 +1,8 @@
-// D1 · Joana integral v1.8 — memória de longo prazo no núcleo da Joana do Estúdio. Sem rede, sem banco, sem custo.
+// D1 · Joana integral v1.8.1 (v1.8 + ajustes da homologação real) — memória de longo prazo no núcleo da Joana do Estúdio. Sem rede, sem banco, sem custo.
 // Uso: node --test protocolo/joana-integral/v18/testes/v18.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { montarPedido, responder, consultaDe, textoRecuperado, FERRAMENTAS, INSTRUCOES_BASE } from "../funcao/nucleo.mjs";
+import { montarPedido, responder, consultaDe, textoRecuperado, FERRAMENTAS, INSTRUCOES_BASE, bahia } from "../funcao/nucleo.mjs";
 import { montarPedido as montarV17 } from "../../v17/funcao/nucleo.mjs";
 
 const CTX = { status: 200, ligada: true, modelo: "gpt-5.4-nano", esforco: "none", teto_dia_usd: 0.1, gasto_hoje_usd: 0, protocolo: "DEM-20261222-ABCDEFGH",
@@ -13,8 +13,8 @@ const PAINEL = { status: 200, em: "2026-12-22T20:30:00Z", regras: [], maestro: {
 const REC = { status: 200, total: 3, suficiente: true, itens: [
   { fonte: "memoria", ref: "5", projeto: "global", vigente: true, situacao: "ativa", origem: "memória #5 · manual", em: "2024-05-02T00:00:00Z",
     trecho: "Combinado com o Dr Valdemir: fotos do exame ficam guardadas no PC da sala por 90 dias." },
-  { fonte: "conversa", ref: "DEM-20240502-AAAA1111#4", projeto: "mr", vigente: false, situacao: "historico", origem: "canal do Estúdio · DEM-20240502-AAAA1111 · solicitante",
-    em: "2024-05-02T10:00:00Z", trecho: "Renato: guardar as fotos do Valdemir no PC por 90 dias." },
+  { fonte: "conversa", ref: "DEM-20240502-AAAA1111#4", protocolo: "DEM-20240502-AAAA1111", projeto: "mr", vigente: false, situacao: "historico", origem: "canal do Estúdio · DEM-20240502-AAAA1111 · solicitante",
+    em: "2024-05-02T07:00:00-03:00", data: "02/05/2024 07:00", trecho: "Renato: guardar as fotos do Valdemir no PC por 90 dias." },
   { fonte: "memoria", ref: "1", projeto: "global", vigente: true, situacao: "ativa", origem: "memória #1", em: "2026-01-01", trecho: "Toda despesa nova precisa da aprovação do Renato." }] };
 
 test("N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)", () => {
@@ -26,8 +26,8 @@ test("N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verda
 test("N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto", () => {
   const t = textoRecuperado(REC, CTX);
   assert.match(t, /^RECUPERADO DA MEMÓRIA DE LONGO PRAZO/);
-  assert.match(t, /\[VIGENTE\] memoria · memória #5 · manual · 2024-05-02 · global: Combinado com o Dr Valdemir/);
-  assert.match(t, /\[HISTORICO\] conversa · canal do Estúdio · DEM-20240502-AAAA1111 · solicitante · 2024-05-02 · mr/);
+  assert.match(t, /\[VIGENTE\] memoria · memória #5 · manual · 01\/05\/2024 21:00 \(Bahia\) · global: Combinado com o Dr Valdemir/);
+  assert.match(t, /\[HISTORICO\] conversa · protocolo DEM-20240502-AAAA1111 · canal do Estúdio · DEM-20240502-AAAA1111 · solicitante · 02\/05\/2024 07:00 \(Bahia\) · mr/);
   assert.ok(!t.includes("Toda despesa nova"), "não repete o item já presente na memória do contexto");
 });
 test("N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor", () => {
@@ -35,9 +35,11 @@ test("N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor"
   assert.match(textoRecuperado({ status: 500, erro: "x" }, CTX), /indisponível agora — não afirme nada antigo/);
   assert.equal(textoRecuperado(undefined, CTX), null);
 });
-test("N-04 sem busca o pedido é idêntico ao da v1.7; com busca, a seção entra antes do PEDIDO", () => {
+test("N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7", () => {
   const a = montarPedido(CTX, PAINEL), b = montarV17(CTX, PAINEL);
-  assert.equal(a.instructions.replace(/\n  ?A seção RECUPERADO[^\n]*/, "").replace(/\nA seção RECUPERADO[^\n]*/, ""), b.instructions);
+  assert.ok(!a.instructions.includes("RECUPERADO DA MEMÓRIA DE LONGO PRAZO ("));
+  assert.equal(a.instructions.split("\n\n").slice(-1)[0], b.instructions.split("\n\n").slice(-1)[0], "bloco do PEDIDO igual ao da v1.7");
+  assert.deepEqual(a.input, b.input); assert.equal(a.model, b.model);
   const c = montarPedido(CTX, PAINEL, REC).instructions;
   assert.ok(c.indexOf("RECUPERADO DA MEMÓRIA DE LONGO PRAZO (achado") < c.indexOf("\n\nPEDIDO "));
   assert.match(INSTRUCOES_BASE, /Vigente prevalece sobre histórico/);
@@ -95,4 +97,18 @@ test("N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consu
   const b = d.chamadas.filter((c) => c.fn === "joana_memoria_busca");
   assert.equal(b.length, 2); assert.deepEqual(b[1].p.projetos_permitidos, ["mr"]); assert.equal(b[1].p.consulta.length, 300); assert.equal(b[1].p.pessoa, "Valdemir");
   assert.ok(entradas.some((e) => e.type === "function_call_output" && e.output.includes("Dr Valdemir")));
+});
+
+test("N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)", async () => {
+  const d = dep(); await responder({ protocolo: CTX.protocolo, seq: 3 }, d);
+  const b = d.chamadas.find((c) => c.fn === "joana_memoria_busca");
+  assert.equal(b.p.excluir_protocolo, CTX.protocolo);
+});
+test("N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções", () => {
+  assert.match(INSTRUCOES_BASE, /Consultas de LEITURA .* já estão autorizadas: faça direto, sem pedir permissão/);
+  assert.match(INSTRUCOES_BASE, /horário da Bahia/); assert.match(INSTRUCOES_BASE, /protocolo exato/);
+});
+test("N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados", () => {
+  assert.equal(bahia("2026-12-23T00:12:59Z"), "22/12/2026 21:12"); assert.equal(bahia("2026-11-11T15:00:00-03:00"), "11/11/2026 15:00"); assert.equal(bahia("x"), null);
+  assert.match(montarPedido(CTX, PAINEL).instructions, /PAINEL DO SOLUTIONS \(retrato de 22\/12\/2026 17:30 \(Bahia\)\)/);
 });

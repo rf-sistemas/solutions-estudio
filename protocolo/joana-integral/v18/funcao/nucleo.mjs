@@ -1,4 +1,6 @@
 // Joana integral · núcleo da função do Estúdio (D1, 21/12/2026; v1.3: responde_a + login_mcp na porta do D4; v1.6, 22/12: PAINEL DO SOLUTIONS —
+// v1.8.1, 22/12: ajustes da homologação real — a conversa em andamento não responde a si mesma, protocolo e data da Bahia em cada achado,
+// consulta de leitura sem pedir permissão, horários do painel na Bahia —
 // v1.8, 22/12: MEMÓRIA DE LONGO PRAZO — busca pelo assunto da mensagem (public.joana_memoria_busca) e ferramenta buscar_memoria, só leitura —
 // v1.7, 22/12: CONTINUIDADE — mesma memória e mesmo painel da Joana do ChatGPT; documentos, projetos e linha do tempo; camada profunda opcional —
 // regras, equipe, Maestro e demandas lidos em paralelo com o contexto, e a ferramenta consultar_maestro, só de leitura). JavaScript puro: roda no Deno (função do Supabase) e no Node (testes).
@@ -15,6 +17,8 @@ export const INSTRUCOES_BASE = [
   "Use só o que está no contexto: regras, memória aprovada, PAINEL DO SOLUTIONS (Maestro, equipe, demandas) e a conversa. Se não souber, diga o que falta e proponha como descobrir. Não invente fatos, números, commits, nomes nem prazos.",
   "Antes de responder sobre andamento, distribuição, desenvolvedores, prazos ou de propor encaminhar algo, consulte o PAINEL: diga o estado no Maestro (tarefa, estado, executor, atualização) e o que está bloqueado. Se o painel não bastar e a ferramenta consultar_maestro estiver disponível, use-a.",
   "O painel é um retrato do momento (veja a hora dele); diga isso quando a pessoa precisar decidir com base nele.",
+  "Consultas de LEITURA (memória, painel, Maestro, buscar_memoria) já estão autorizadas: faça direto, sem pedir permissão. Confirmação só para AÇÕES (emitir ordem, aprovar, implantar, gastar).",
+  "Datas e horas sempre no horário da Bahia (dd/mm/aaaa hh:mm). Ao citar um registro, diga o protocolo exato (DEM-…, TSK-…) quando houver.",
   "A seção RECUPERADO DA MEMÓRIA DE LONGO PRAZO traz registros antigos achados pelo assunto da mensagem (memória, regras, demandas, conversas, documentos, propostas, tarefas). Vigente prevalece sobre histórico; histórico mostra o que foi dito na época, não o que vale hoje. Cite a origem e a data. Se não houver registro, diga que não encontrou — não suponha. Se precisar ir mais fundo (outro assunto, período ou pessoa) e a ferramenta buscar_memoria estiver disponível, use-a.",
   "Quando o Renato definir uma regra permanente, tomar uma decisão ou passar um contexto que deva valer depois, chame propor_memoria: a memória só passa a valer depois que ele aprovar no Estúdio. Diga isso na resposta.",
   "Nesta versão você não executa ações (emitir ordens, aprovar, implantar, gastar): descreva o próximo passo e peça a confirmação no Estúdio.",
@@ -61,13 +65,16 @@ export function textoRecuperado(rec, ctx) {
   const itens = (rec.itens || []).filter((i) => !(i.fonte === "memoria" && i.vigente && ja.has(curto(i.trecho, 400))));
   if (!itens.length) return "RECUPERADO DA MEMÓRIA DE LONGO PRAZO: nada encontrado sobre o assunto desta mensagem" + (rec.total ? " além do que já está acima." : ". Se perguntarem algo antigo, diga que não há registro.");
   const L = ["RECUPERADO DA MEMÓRIA DE LONGO PRAZO (achado pelo assunto da mensagem; vigente prevalece; cite origem e data):"];
-  for (const i of itens.slice(0, 6)) L.push(`- [${i.vigente ? "VIGENTE" : String(i.situacao || "histórico").toUpperCase()}] ${i.fonte} · ${curto(i.origem, 90)} · ${String(i.em || "").slice(0, 10)} · ${i.projeto}: ${curto(i.trecho, 320)}`);
+  for (const i of itens.slice(0, 6)) L.push(`- [${i.vigente ? "VIGENTE" : String(i.situacao || "histórico").toUpperCase()}] ${i.fonte}${i.protocolo ? " · protocolo " + i.protocolo : ""} · ${curto(i.origem, 90)} · ${i.data || bahia(i.em) || "sem data"} (Bahia) · ${i.projeto}: ${curto(i.trecho, 320)}`);
   if (rec.total > itens.length) L.push(`(${rec.total} registros no total sobre o assunto; use buscar_memoria para ver mais, se disponível)`);
   return L.join("\n");
 }
 
 const curto = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-const quando = (t) => { const d = Date.parse(t); return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "sem registro"; };
+/** v1.8.1: horário da Bahia (UTC-3, sem horário de verão) em dd/mm/aaaa hh:mm */
+export const bahia = (t) => { const d = Date.parse(t); if (!Number.isFinite(d)) return null; const x = new Date(d - 3 * 3600e3).toISOString();
+  return `${x.slice(8, 10)}/${x.slice(5, 7)}/${x.slice(0, 4)} ${x.slice(11, 16)}`; };
+const quando = (t) => bahia(t) ? bahia(t) + " (Bahia)" : "sem registro";
 /** v1.6: o painel (porta joana_integral_painel 'painel') em texto curto; sem painel, uma linha dizendo que não há — a Joana nunca supõe */
 export function textoPainel(pn) {
   if (!pn || pn.status !== 200) return { regras: "(indisponíveis agora)", painel: "PAINEL DO SOLUTIONS: indisponível agora — não afirme nada sobre o Maestro, a equipe ou as demandas." };
@@ -138,7 +145,7 @@ export async function responder(msg, dep) {
     return { feito: false, motivo: "teto diário" };
   }
   // v1.8: a busca de longo prazo (só leitura, só o projeto do pedido + global) corre junto com o 1º rascunho; falha vira aviso no texto
-  const consulta = consultaDe(ctx), busca = (p) => dep.rpc("joana_memoria_busca", { op: "buscar", p: { ...p, projetos_permitidos: [String(ctx.projeto || "").toLowerCase()].filter(Boolean) } })
+  const consulta = consultaDe(ctx), busca = (p) => dep.rpc("joana_memoria_busca", { op: "buscar", p: { ...p, excluir_protocolo: msg.protocolo, projetos_permitidos: [String(ctx.projeto || "").toLowerCase()].filter(Boolean) } })
     .catch((e) => ({ status: 500, erro: String(e?.message || e) }));
   const [, recuperado] = await Promise.all([r("rascunho", { ...base, texto: "" }),   // a tela já mostra "Joana escrevendo…"
     consulta ? busca({ consulta, limite: 6, vigentes_primeiro: true }) : Promise.resolve(undefined)]);
