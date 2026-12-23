@@ -37,7 +37,22 @@ O T12 falha se a versão nova mudar o que o encaixe usa. O SQL (V-1, V-6, V-7) n
 - O visual não mudou. No `index.html`, só o comentário com o commit do D1.
 
 ## Ligar
-SQL do D1 no HML e `data-ligado="1"` na linha de `estudio-aviso.js`: feitos em 23/12/2026. Falta a prova real no Galaxy Tab. **SQL antes da tela; na volta, tela antes do SQL.**
+SQL do D1 no HML e `data-ligado="1"` na linha de `estudio-aviso.js`: feitos em 23/12/2026. **SQL antes da tela; na volta, tela antes do SQL.**
+
+## Prova real no HML (23/12/2026)
+Galaxy Tab S9 na horizontal, ordem real do D1 no projeto `teste`, horários da Bahia.
+
+| O que | Resultado |
+|---|---|
+| Conclusão gravada na Central | 15:50:39,831 |
+| Pedido de leitura do aviso recebido no servidor | 15:50:40,402 |
+| **Tempo de leitura** (da conclusão ao pedido) | **0,57 s**, fora do ciclo de 30 s: veio pelo sinal. Resposta do banco em mais 0,06 s |
+| **Tempo de exibição** (até o aviso aparecer na tela) | **Não medido no HML.** Só no laboratório: mediana 114 ms, máximo 115 ms, da gravação à barra, com Realtime simulado |
+| Botões de aprovação | Livres, confirmado pelo Renato |
+
+A meta de 2 s foi atendida na leitura. É uma medida só.
+
+**Limitação registrada (decisão do Renato, 23/12/2026):** o tablet é usado só na horizontal, com teclado físico. A prova na vertical fica para compatibilidade futura e não bloqueia a PIL-03. Na vertical já se sabe que o texto do aviso pode sair cortado (I-3) e que os botões da barra de cima andam 16 a 17 px (I-1). Não gastar acionamento só para esse teste.
 
 ## Desfazer
 `data-ligado="0"` desliga. Tirar as duas linhas de script remove; as outras duas não fazem nada sem elas.
