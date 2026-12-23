@@ -10,8 +10,8 @@ const privada = createPrivateKey({ key: { kty: "EC", crv: "P-256", x: u(pub.suba
 // o rótulo da credencial de teste do D4 não é base64url canônico: o navegador devolve a forma canônica. Só o rótulo é trocado, dos dois lados; a assinatura não o cobre
 const CRED = u(Buffer.from(CHAVE_TESTE.credencial, "base64url"));
 before(ligar); after(desligar);
-async function cena({ ligado = "1", usuario = "renato.couto", fixada = true, digital = true, privadaDe = privada } = {}) {
-  const l = await novo(), conv = await l.pedir("Joana, deixe o botão Consultar azul."); await l.responde(conv.prot, "A proposta está logo abaixo."); const pr = await l.propor(conv, [item(6)]); assert.equal(pr.status, 201);
+async function cena({ ligado = "1", usuario = "renato.couto", fixada = true, digital = true, privadaDe = privada, x } = {}) {
+  const l = await novo(), conv = await l.pedir("Joana, deixe o botão Consultar azul."); await l.responde(conv.prot, "A proposta está logo abaixo."); const pr = await l.propor(conv, [item(6)], x); assert.equal(pr.status, 201);
   const c = await navegador().newContext({ ...TELAS["galaxy-paisagem"], serviceWorkers: "block" }), rede = [], s = { cair: null, status: null };
   await c.route(() => true, async (r) => {
     const q = r.request(), x = new URL(q.url());
@@ -53,3 +53,9 @@ test("D-04 a resposta se perde depois de o servidor registrar: tentar de novo n�
 test("D-05 a porta só fala com as rotas da coordenação", async () => {
   const z = await cena(); const r = await z.p.evaluate(async () => { const o = []; for (const [v, m, c] of [["estudio", "POST", "/estudio/v1/pedidos"], ["estudio", "GET", "/estudio/v1/pedidos/DEM-20261223-ABCDEFGH/ordens/../../x"], ["central", "POST", "/pts/v1/painel/ordens"], ["central", "POST", "/pts/v1/painel/central/janela"], ["central", "POST", "/pts/v1/maestro/decisoes"]]) o.push(await COORDENACAO_PORTA[v](m, c, {}).then(() => "passou", (e) => e.message)); return o; });
   assert.deepEqual([...new Set(r)], ["rota fora da porta da coordenação"]); await z.fim(); });
+test("D-06 complemento pela porta: o teto acaba, a passkey do navegador assina o ato 2, o BANCO do D4 aceita e o trabalho volta a andar", async () => {
+  const z = await cena({ x: { teto_ordens: 2 } }), anda = async () => { await z.l.passar(15); await z.l.rodar(); }, reler = () => z.p.evaluate(() => EstudioCoordenacao.atualizar()); await z.card.locator('[data-co="autorizar"]').click(); await z.ok.click(); await z.f.waitFor({ state: "hidden" });
+  await z.l.rodar(); await z.l.janela(z.prp); await z.l.rodar(); await z.l.entrega(); await anda(); await z.l.parecer("CORRIGIR"); await anda(); await reler();
+  await z.card.locator('[data-co="complementar"]').click(); assert.match(await z.f.locator(".co-pe").innerText(), /Ato nº 2/); await z.f.locator('[name="ordens"]').fill("3"); await z.p.waitForFunction(() => /mais 3 ordens/.test(document.querySelector("#coResumo").textContent)); await z.ok.click(); await z.f.waitFor({ state: "hidden" });
+  const b = z.rede.filter((r) => r.m === "POST").at(-1); assert.match(b.p, /\/ordens\/complementar$/); assert.match(JSON.parse(b.corpo).corpo, /mais_ordens=3 .* ato=2 em=/); const v = await z.sup(); assert.deepEqual([v.teto_ordens, ...v.atos.map((a) => a.tipo)], [5, "autorizar", "complementar"]);
+  await anda(); await reler(); assert.match(await z.card.innerText(), /3 de 5[^]*Correção 1 · D6/); await z.fim(); });

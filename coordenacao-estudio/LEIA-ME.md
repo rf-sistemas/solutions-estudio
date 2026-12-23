@@ -24,6 +24,7 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 - A faixa só aparece na conversa do projeto e acompanha as 12 conversas mais recentes da tela.
 - Com mais de uma autorização valendo, suspende-se no cartão de cada uma.
 - Suspender não recolhe ordem que já saiu. A tela mostra quais são.
+- Se a primeira leitura de uma conversa responder 503, 403 ou 404, nada aparece e a tela tenta de novo a cada minuto.
 - A leitura é a cada 20 s. Se algo mudar nesse intervalo, o servidor recusa a assinatura e a tela pede para reler.
 
 
@@ -51,14 +52,16 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 | 11. Aviso inteiro ao suspender | T-04 |
 | 12. Auditoria a repetir pede complemento | N-07 |
 | Galaxy Tab deitado (1205 × 753, 1280 × 800 e 1280 × 672), com teclado; Suspender sempre à vista | T-12 |
-| Porta do D8 com a passkey do navegador; desligada, nada muda | D-00 a D-05 |
+| Porta do D8 com a passkey do navegador, inclusive no complemento; desligada, nada muda | D-00 a D-06 |
+| Servidor falha: cartão e Suspender ficam, com aviso e hora da última leitura; volta sozinho (parecer do D3, T-1 e T-2) | T-13, T-14 |
+| Antes de assinar, limite só do texto assinado (parecer do D3, T-3) | T-15 |
 | Interrupção assinada da publicação | I-01 a I-03 |
 
 ## Testes
 
 ```bash
 bash testes/coordenacao-estudio/rodar.sh       # regras e tela contra a rota, o SQL, o coordenador e a Central do D4, em banco descartável
-MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh       # 17 defeitos plantados: os testes têm de reprovar cada um
+MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh       # 23 defeitos plantados: os testes têm de reprovar cada um
 RETRATO=1 bash testes/coordenacao-estudio/rodar.sh N-    # grava de novo o retrato das respostas do D4
 node coordenacao-estudio/previa/gerar-previa.mjs /tmp/previa-nova
 PREVIA=/tmp/previa-nova node --test testes/coordenacao-estudio/previa.test.mjs

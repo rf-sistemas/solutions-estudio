@@ -7,7 +7,7 @@ import { montarRetirada } from "./contrato-d4/cliente/retirada-cliente.mjs";
 import { invisivel } from "./contrato-d4/nucleo/conferencia.mjs";
 import { atosDe, proximoAto, pedeComplemento, assinarAte, dev, estadoDe, viva, origem, lerTexto, passosDe, proximo, aprovadoNaAuditoria, emExecucao, publicacaoDe, quemPublica } from "./nucleo.mjs";
 
-const INTERVALO_MS = 20000, MAX_CONVERSAS = 12, RE_PROT = /^DEM-\d{8}-[0-9A-Z]{8}$/;
+const INTERVALO_MS = 20000, FORA_MS = 60000, MAX_CONVERSAS = 12, RE_PROT = /^DEM-\d{8}-[0-9A-Z]{8}$/;
 const g = (f, p) => { try { return f(); } catch { return p; } };   // E, joanaAqui e pessoaJoana são do script clássico do Estúdio
 const $ = (id) => document.getElementById(id), porta = () => window.COORDENACAO_PORTA;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -17,7 +17,7 @@ const quando = (t) => { const d = new Date(t), h = d.toLocaleTimeString("pt-BR",
 const reais = (n) => "R$ " + Number(n).toFixed(2).replace(".", ","), curto = (c) => String(c ?? "").slice(0, 7);
 
 let de = null, lendo = null, denovo = false;
-const conversas = new Map();   // protocolo → { propostas, eventos: Map(seq → evento), seq, central: Map(tarefa → situação), falha }
+const conversas = new Map();   // protocolo → { propostas, eventos: Map(seq → evento), seq, central: Map(tarefa → situação), falha, lida (última leitura inteira), fora (quando a rota disse que não há coordenação) }
 
 // ---------- leitura ----------
 const naTela = () => [...new Set([...document.querySelectorAll("#fio > .m[data-protocolo], #fio > .m[data-joana-id]")].map((x) => x.dataset.protocolo || x.dataset.joanaId.split("#")[0]))].filter((x) => RE_PROT.test(x)).slice(-MAX_CONVERSAS);
@@ -26,8 +26,8 @@ async function ler(prot) {
   let falha = null;
   try {
     const r = await porta().estudio("GET", base + "/ordens");
-    c.fora = false; if (r.status === 200) { c.propostas = r.corpo.propostas ?? []; c.canal = r.corpo.canal_d3 ?? null; c.ligado = r.corpo.ligado !== false; }
-    else if ([503, 404, 403].includes(r.status)) { c.propostas = []; c.fora = true; }   // instalação sem a coordenação, ou conversa de outra pessoa: nada a mostrar
+    c.fora = 0; if (r.status === 200) { c.propostas = r.corpo.propostas ?? []; c.canal = r.corpo.canal_d3 ?? null; c.ligado = r.corpo.ligado !== false; }
+    else if ([503, 404, 403].includes(r.status) && !c.propostas.length) c.fora = Date.now();   // instalação sem a coordenação, ou conversa de outra pessoa: nada a mostrar. Quem já apareceu fica, com o Suspender e o aviso
     else falha = "leitura " + r.status;
     if (c.propostas.some((p) => p.itens?.some((i) => i.ordens?.length))) {
       const v = await porta().estudio("GET", `${base}?desde=${c.seq}`);
@@ -37,7 +37,7 @@ async function ler(prot) {
       const s = await porta().central("GET", "/pts/v1/maestro/situacao?tarefa=" + encodeURIComponent(i.tarefa)); if (s.status === 200) c.central.set(i.tarefa, s.corpo); else c.central.delete(i.tarefa);
     }
   } catch { falha = "sem resposta"; }
-  c.falha = falha; if (meu === de) conversas.set(prot, c);
+  c.falha = falha; if (!falha) c.lida = Date.now(); if (meu === de) conversas.set(prot, c);
 }
 async function atualizar(quais) {
   if (!ligada()) return limparTela();
@@ -50,7 +50,7 @@ async function atualizar(quais) {
   })();
   try { await lendo; } finally { lendo = null; }
 }
-const acompanhar = () => atualizar(naTela().filter((x) => { const c = conversas.get(x); return !c || (!c.fora && (c.falha || c.propostas.some(viva))); }));
+const acompanhar = () => atualizar(naTela().filter((x) => { const c = conversas.get(x); return !c || (c.fora ? Date.now() - c.fora >= FORA_MS : c.falha || c.propostas.some(viva)); }));
 
 // ---------- cartão ----------
 const IC = { feito: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', agora: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', alerta: '<path d="M12 6v7M12 17.5v.1"/>', espera: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', parado: '<path d="M7 7l10 10M17 7L7 17"/>' };
@@ -74,11 +74,12 @@ function itemHtml(p, i, t, c) {
 const podeDecidir = () => porta()?.podeDecidir !== false;
 const reservado = (n, t) => (Number(n) ? `<small>e ${t}</small>` : "");   // guardado para o que já está autorizado
 /** ordens, custo, validade e ato, com o que já foi usado quando a autorização está valendo */
-function limitesHtml(p) {
-  const vale = ["autorizada", "autorizacao_vencida"].includes(p.estado), dl = (t, d, x = "") => `<div><dt>${t}</dt><dd>${d}${x}</dd></div>`, ato = proximoAto(p), n = p.atos?.length;
-  return `<dl>${dl("Ordens", vale ? `${p.ordens_usadas} de ${p.teto_ordens}` : `até ${p.teto_ordens}`, vale ? reservado(p.ordens_reservadas, `${p.ordens_reservadas} ${p.ordens_reservadas === 1 ? "reservada" : "reservadas"}`) : "")}
-    ${dl("Custo dos acionamentos", vale ? `${reais(p.custo_usado_brl)} de ${reais(p.custo_max_brl)}` : `até ${reais(p.custo_max_brl)}`, vale ? reservado(p.custo_reservado_brl, reais(p.custo_reservado_brl) + " reservados") : "")}
-    ${p.estado === "autorizada" ? dl("Vale até", quando(p.autorizada_ate)) : p.estado === "autorizacao_vencida" ? dl("Venceu", quando(p.autorizada_ate)) : dl("Validade", `${p.validade_h} h depois da assinatura`)}
+function limitesHtml(p, t) {
+  const vale = ["autorizada", "autorizacao_vencida"].includes(p.estado), le = (x) => (t ? x : "veja o texto"),   // antes de assinar, só vale o limite que está no texto
+    dl = (t, d, x = "") => `<div><dt>${t}</dt><dd>${d}${x}</dd></div>`, ato = proximoAto(p), n = p.atos?.length;
+  return `<dl>${dl("Ordens", vale ? `${p.ordens_usadas} de ${p.teto_ordens}` : le(`até ${p.teto_ordens}`), vale ? reservado(p.ordens_reservadas, `${p.ordens_reservadas} ${p.ordens_reservadas === 1 ? "reservada" : "reservadas"}`) : "")}
+    ${dl("Custo dos acionamentos", vale ? `${reais(p.custo_usado_brl)} de ${reais(p.custo_max_brl)}` : le(`até ${reais(p.custo_max_brl)}`), vale ? reservado(p.custo_reservado_brl, reais(p.custo_reservado_brl) + " reservados") : "")}
+    ${p.estado === "autorizada" ? dl("Vale até", quando(p.autorizada_ate)) : p.estado === "autorizacao_vencida" ? dl("Venceu", quando(p.autorizada_ate)) : dl("Validade", le(`${p.validade_h} h depois da assinatura`))}
     ${p.estado === "proposta" ? dl("Assinar até", quando(assinarAte(p))) : ""}${p.estado === "autorizada" && n ? dl("Último ato", `nº ${p.atos.at(-1).ato}`) : ato ? dl("Ato a assinar", `nº ${ato}`) : ""}</dl>`;
 }
 const atosHtml = (p) => p.atos?.length ? `<details data-d="atos"><summary>Histórico dos atos</summary><ol class="co-atos">${atosDe(p).map((a) => `<li><b>Ato nº ${esc(a.n)}</b> ${esc(a.nome)}, ${quando(a.em)}${a.motivo ? `<small>${esc(a.motivo)}</small>` : ""}</li>`).join("")}</ol></details>` : "";
@@ -89,8 +90,9 @@ function cartaoHtml(p, c) {
   const assina = podeDecidir() && c.ligado !== false && !oculto && proximoAto(p);   // desligada, com texto escondido ou sem número do ato: nada a assinar
   const acoes = [...(assina && pedeComplemento(p) ? ["complementar"] : []), ...e.acoes.filter((a) => a === "suspender" || (a === "recusar" ? podeDecidir() : assina))]
     .map((a) => ({ autorizar: () => bt(a, p.estado === "proposta" ? "Autorizar" : "Autorizar de novo", ""), complementar: () => bt(a, "Complementar", ""), recusar: () => bt(a, "Recusar", "l"), suspender: () => bt(a, "Suspender", "l p") })[a]()).join("");
-  return topo + (t ? `<p>${esc(t.resumo)}</p>` : "") + limitesHtml(p) + `<ul class="co-itens">${(p.itens ?? []).map((i, k) => itemHtml(p, i, t?.itens[k], c)).join("")}</ul>
+  return topo + (t ? `<p>${esc(t.resumo)}</p>` : "") + limitesHtml(p, t) + `<ul class="co-itens">${(p.itens ?? []).map((i, k) => itemHtml(p, i, t?.itens[k], c)).join("")}</ul>
     ${p.estado === "suspensa" ? nota(`${p.motivo ? `Motivo: ${esc(p.motivo)}. ` : ""}Nenhuma ordem nova sai.${p.aviso ? " " + esc(p.aviso) : ""}`) : p.estado === "autorizada" && p.motivo ? nota("Parada: " + esc(p.motivo) + ".") : ""}
+    ${c.falha ? nota(`Não consegui atualizar. O que aparece aqui é ${c.lida ? "de " + quando(c.lida) : "da última leitura"} e pode ter mudado.${p.estado === "autorizada" ? " As ordens podem continuar saindo." : ""}`) : ""}
     ${c.ligado === false ? nota("A coordenação está desligada: nada sai e não dá para assinar.") : ""}${p.estado === "autorizada" && c.canal && !c.canal.canal ? nota("Auditoria parada: " + esc(c.canal.motivo ?? "o D3 está sem canal") + ".") : ""}
     ${oculto ? nota(`Não assine: a proposta traz ${esc(oculto)}. Peça outra à Joana.`) : ""}${t ? "" : nota("Não consegui separar os itens deste texto. Leia o original antes de decidir.")}
     <details data-d="texto" ${t ? "" : "open"}><summary>${p.estado === "proposta" ? "Texto completo que você assina" : "Texto completo da proposta"}</summary><pre>${esc(p.texto)}</pre></details>${atosHtml(p)}${acoes ? `<div class="co-acoes">${acoes}</div>` : ""}`;
@@ -124,10 +126,11 @@ function faixa() {
   const espera = roda.filter(({ p, c }) => p.itens?.some((i) => proximo(p, i, passosDe(i, [...c.eventos.values()], c.canal))?.janela));
   const x = assina.length ? [assina, assina.length > 1 ? `${assina.length} propostas da Joana esperam a sua assinatura` : "Uma proposta da Joana espera a sua assinatura", 1] : vence.length ? [vence, "Uma autorização venceu", 1] : pede.length ? [pede, "O trabalho precisa de um complemento assinado", 1] : espera.length ? [espera, "A janela de trabalho precisa ser aberta", 1]
     : roda.length ? [roda, roda.some(({ p }) => emExecucao(p).length) ? "Em andamento: " + [...new Set(roda.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ") : "Autorizada, vale até " + quando(roda.at(-1).p.autorizada_ate)] : null;
+  const velhas = x ? [...x[0], ...roda].filter(({ c }) => c.falha) : [], velha = !velhas.length ? "" : velhas.some(({ c }) => !c.lida) ? "sem atualizar" : "sem atualizar desde " + quando(Math.min(...velhas.map(({ c }) => c.lida)));
   let f = $("coFaixa"); if (!x) return f?.remove();
   if (!f) { f = document.createElement("div"); f.id = "coFaixa"; $("msgs").before(f); f.onclick = (ev) => ev.target.closest("[data-co]") ? ACOES.suspender([...conversas.values()].flatMap((c) => c.propostas).find((q) => q.proposta === f.dataset.suspende)) : $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(f.dataset.alvo)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
-  f.className = "ed-faixa" + (x[2] ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; f.dataset.suspende = roda.length === 1 ? roda[0].p.proposta : "";   // com mais de uma valendo, suspende-se no cartão de cada uma
-  const h = `<button type="button" class="co-ver"><b>Coordenação:</b> ${esc(x[1])}<span>Ver</span></button>${roda.length === 1 ? bt("suspender", "Suspender", "l p") : ""}`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
+  f.className = "ed-faixa" + (x[2] || velha ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; f.dataset.suspende = roda.length === 1 ? roda[0].p.proposta : "";   // com mais de uma valendo, suspende-se no cartão de cada uma
+  const h = `<button type="button" class="co-ver"><b>Coordenação:</b> ${esc(x[1])}${velha ? ` (${esc(velha)})` : ""}<span>Ver</span></button>${roda.length === 1 ? bt("suspender", "Suspender", "l p") : ""}`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
 }
 function limparTela() { document.querySelectorAll("#fio > .co-cartao, #coFaixa").forEach((x) => x.remove()); if ($("coFolha")?.open && !ocupada) $("coFolha").close(); }
 
@@ -167,8 +170,8 @@ function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, bota
   conferirCampos(); if (!d.open) d.showModal(); (entradas[0] ?? ok).focus({ preventScroll: true }); d.querySelector(".co-rolo").scrollTop = 0;
 }
 const ACOES = {
-  autorizar: (p) => abrirFolha({ titulo: "Autorizar a proposta", botao: "Assinar com passkey", corpo: `<p>Você assina exatamente este texto.</p><pre tabindex="0">${esc(p.texto)}</pre>`,
-    lado: `<h3>Ato nº ${esc(p.ato)}</h3><dl><div><dt>Ordens</dt><dd>até ${lerTexto(p)?.ordens ?? "veja o texto"}</dd></div><div><dt>Custo dos acionamentos</dt><dd>${lerTexto(p) ? "até " + reais(lerTexto(p).custo) : "veja o texto"}</dd></div><div><dt>Validade</dt><dd>${esc(p.validade_h)} h depois da assinatura</dd></div></dl><p>A janela de trabalho é outra assinatura.</p>`,
+  autorizar: (p, t = lerTexto(p)) => abrirFolha({ titulo: "Autorizar a proposta", botao: "Assinar com passkey", corpo: `<p>Você assina exatamente este texto.</p><pre tabindex="0">${esc(p.texto)}</pre>`,
+    lado: `<h3>Ato nº ${esc(p.ato)}</h3><dl><div><dt>Ordens</dt><dd>${t ? "até " + t.ordens : "veja o texto"}</dd></div><div><dt>Custo dos acionamentos</dt><dd>${t ? "até " + reais(t.custo) : "veja o texto"}</dd></div><div><dt>Validade</dt><dd>${t ? t.horas + " h depois da assinatura" : "veja o texto"}</dd></div></dl><p>A janela de trabalho é outra assinatura.</p>`,
     fazer: (_, enviar) => autorizar(p, { assinar: (t) => porta().assinar(t, null), chamar: enviar }) }),
   complementar: (p) => {
     const ler = (f) => ({ ordens: Number(f.ordens.value), custo_brl: Number(f.custo.value.replace(",", ".") || NaN), horas: Number(f.horas.value) }); let visto = "";

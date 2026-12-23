@@ -57,4 +57,4 @@ document.dispatchEvent(new Event("coordenacao:porta"));   // só se a porta cheg
 
 ## Aceite
 
-D-00 a D-05 usam a porta do D8 e a página deste ramo, sem nada injetado; quem assina é o `navigator.credentials.get` do Chrome, com autenticador virtual e chave de teste. T-01 a T-12 e I-01 a I-03 usam uma porta de teste.
+D-00 a D-06 usam a porta do D8 e a página deste ramo, sem nada injetado; quem assina é o `navigator.credentials.get` do Chrome, com autenticador virtual e chave de teste. T-01 a T-15 e I-01 a I-03 usam uma porta de teste.
