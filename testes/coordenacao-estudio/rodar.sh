@@ -1,8 +1,8 @@
 #!/bin/bash
 # D7 e D8 · coordenação pela Joana no Estúdio. Uso (raiz): bash testes/coordenacao-estudio/rodar.sh    Postgres 16 e Chromium; tudo descartável e local.
 # O D4 é lido do commit fixado, numa cópia temporária; nada dele é alterado.
-set -uo pipefail; cd "$(dirname "$0")/../.."; R=$PWD; T=$R/testes/coordenacao-estudio; export D4_COMMIT=7935869
-git cat-file -e $D4_COMMIT^{commit} 2>/dev/null || git fetch -q origin claude/d4-definitiva-d3
+set -uo pipefail; cd "$(dirname "$0")/../.."; R=$PWD; T=$R/testes/coordenacao-estudio; export D4_COMMIT=e9b05cf   # D4: a b01541d + vence_em; os quatro módulos copiados não mudaram desde a 7935869 (N-01)
+git cat-file -e $D4_COMMIT^{commit} 2>/dev/null || git fetch -q origin claude/d4-tela-d7
 export D4_WT=$(mktemp -d)/d4; git worktree add -q --detach "$D4_WT" $D4_COMMIT || exit 1; chmod -R a+rX "$(dirname "$D4_WT")"; S=$(mktemp -d)
 N="node --test --experimental-strip-types --no-warnings --test-reporter=spec --test-force-exit --test-timeout=90000"
 F=(${1:+--test-name-pattern="$1"})   # filtro opcional pelo nome; sem ele, a tela é dividida em dois grupos
