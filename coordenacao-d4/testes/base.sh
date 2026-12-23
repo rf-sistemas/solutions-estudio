@@ -31,10 +31,14 @@ node "$C/testes/apoio/acessos-ficticios.mjs" | $PSQL -d coantes -q -v ON_ERROR_S
 # a trava da Joana integral: a tabela REAL do D1 (só ela; o resto da v1.7 é simulado no teste)
 { echo "create schema if not exists joana_memoria;"; grep -m1 '^create table joana_memoria.chamadas' "$J/sql/joana_integral_v1.sql"; sed -n '/^alter table joana_memoria.chamadas/,/;/p' "$J/v11/joana_integral_v1_1_tst.sql"; } > "$TMP/ch.sql"; chmod a+r "$TMP/ch.sql"; ap coantes "$TMP/ch.sql"
 $PSQL -q -c "create database cobase template coantes"
-ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_CANAL2:-coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}" ${CO_EXTRA:-}   # CO_EXTRA: propostas ao D1 (C-8, C-9), só quando pedidas
-# cobase_d1: + as propostas ao D1 (C-8, C-9, RT-4); o conferidor entra só numa cópia temporária
-$PSQL -q -c "create database cobase_d1 template cobase"; [ -n "${CO_EXTRA:-}" ] || ap cobase_d1 coordenacao-d4/proposta-d1/c9_rt4_custodia.sql coordenacao-d4/proposta-d1/c8_estados_pts.sql
-mkdir -p "$D4_PECAS/custodia"; git show HEAD:custodia/conferir.mjs > "$D4_PECAS/custodia/conferir.mjs"; (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/conferidor-rt4-c9.patch")
+ap cobase coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql "${CO_CANAL:-coordenacao-d4/sql/d4_canal_varias_tarefas.sql}" "${CO_CANAL2:-coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql}" "${CO_SQL:-coordenacao-d4/sql/d4_coordenacao.sql}" ${CO_EXTRA:-}   # CO_EXTRA: SQL a mais, só quando pedido
+# cobase_d1: + a custódia OFICIAL do D1 (custodia/) e o registro de estados do D4. Os arquivos do D1 não mudam: o ajuste proposto a ele (atos
+# numerados) entra só na cópia temporária. AJUSTE_D1=nao usa os dois exatamente como o D1 entregou.
+mkdir -p "$D4_PECAS/custodia/sql"; cp custodia/conferir.mjs "$D4_PECAS/custodia/"; cp custodia/sql/d1_custodia_estados*.sql "$D4_PECAS/custodia/sql/"
+[ "${AJUSTE_D1:-sim}" = nao ] || (cd "$D4_PECAS" && patch -s -p1 < "$RAIZ/coordenacao-d4/proposta-d1/ajuste-custodia-atos.patch"); chmod -R a+rX "$D4_PECAS/custodia"
+$PSQL -q -c "create database cobase_d1 template cobase"
+if [ "$($PSQL -d cobase -At -c "select to_regprocedure('pts_hml.d1_fato_estado(text,text)') is null")" = t ]; then ap cobase_d1 "$D4_PECAS/custodia/sql/d1_custodia_estados.sql"; fi   # CO_SQL/CO_EXTRA podem já trazê-la
+ap cobase_d1 coordenacao-d4/sql/d4_c8_registro.sql
 $PSQL -q -c "create database coantes_ref template coantes"   # referência da volta
 export D4_PSQL="$PSQL"
 echo "== coantes: o que já existe; cobase: + coordenação"

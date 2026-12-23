@@ -2,7 +2,7 @@
 // Uso: bash coordenacao-d4/testes/mutacoes.sh   (SO=<id> filtra; 4 ao mesmo tempo)
 import { execFile, execSync } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { promisify } from "node:util";
 const run = promisify(execFile), S = "coordenacao-d4/sql/d4_coordenacao.sql", N = "coordenacao-d4/nucleo/coordenador.mjs", R = "coordenacao-d4/rota/coordenacao.ts", C = "coordenacao-d4/cliente/coordenacao-cliente.mjs", V = "coordenacao-d4/sql/d4_canal_varias_tarefas.sql", A = "acionamento-d4/nucleo/despachante.mjs",
-  K = "coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql", F = "coordenacao-d4/nucleo/conferencia.mjs", E8 = "coordenacao-d4/proposta-d1/c8_estados_pts.sql", E9 = "coordenacao-d4/proposta-d1/c9_rt4_custodia.sql", CF = "pecas/custodia/conferir.mjs";
+  K = "coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql", F = "coordenacao-d4/nucleo/conferencia.mjs", E8 = "coordenacao-d4/sql/d4_c8_registro.sql", E9 = "pecas/custodia/sql/d1_custodia_estados.sql", CF = "pecas/custodia/conferir.mjs";
 const M = [
   ["P1 qualquer login propõe", S, "if s is null or s <> (p->>'seq')::bigint then return", "if false then return", "CO-04"],
   ["P2 D3 aceito como executor", S, "if i->>'para' = 'desenvolvedor-3' then return", "if false then return", "CO-09", ["(dev1-claude|desenvolvedor-[245678])", "(dev1-claude|desenvolvedor-[2-8])"]],
@@ -91,17 +91,18 @@ const M = [
   ["N4c repetida trava a primeira auditoria do outro", S, "case when aud and not repete then 0", "case when aud and not repete then (s->>'reservadas')::int + jsonb_array_length(s->'a_repetir')", "CO-43"],
   ["N5a aviso não cita a auditoria", S, "x where x->>'tipo' = 'auditar'), '')", "x where false), '')", "CO-44"],
   ["N5b aviso cita ordem já concluída", S, "where c.proposta = p_codigo and o.estado not in ('concluida','cancelada','recusada') and", "where c.proposta = p_codigo and", "CO-44"],
-  // propostas ao D1
+  // integração com o D1: regra e custódia dele (na cópia com o ajuste), registro e trava do D4
   ["D8c ninguém registra os estados", N, "for (const tarefa of (await co(\"estados\")).tarefas ?? [])", "for (const tarefa of [])", "CO-45"],
-  ["D8d revisão presa em execução", E8, "and v->>'tipo' = 'revisar') then", "and false) then", "CO-45"],
-  ["D9d custo não é conferido na custódia", CF, "(c[0].gasto += cent(k.custo_brl)) >", "0 >", "CO-46"],
-  ["D9e suspensão ignorada na custódia", CF, "if (l.slice(i).some((x) => x.tipo === \"suspender\"))", "if (false)", "CO-46"],
-  ["D9f ato apagado passa na custódia", CF, "if (l.some((x, k) => x.ato !== k + 1))", "if (false)", "CO-46"],
-  ["D8a estado sem fato na Central", E8, "  if f is null then return null; end if;\n  return case", "  return null;\n  return case", "CO-36"],
-  ["D8b vai ao Renato sem parecer da entrega atual", E8, "when p_para in ('em_teste','aguardando_aprovacao') and f->>'parecer' is null then", "when false then", "CO-36"],
+  ["D8d revisão presa em execução", E9, "if o.tipo = 'revisar' and p_para <> 'em_execucao' then", "if false then", "CO-45"],
+  ["D9d custo não é conferido na custódia", CF, "(ciclo[0].gasto += cent(k.custo_brl)) >", "0 >", "CO-46"],
+  ["D9e suspensão ignorada na custódia", CF, "s.ato > ciclo[0].ato && s.em < em", "false", "CO-46"],
+  ["D9f ato apagado passa na custódia", CF, ".some((n, k) => n !== k + 1)", ".some(() => false)", "CO-46"],
+  ["D9g ato e hora gravados não são comparados com o corpo", CF, "(+c[6] !== a.ato || ", "(false && (0 || ", "CO-46", ["<= 6e5 + FOLGA)) ?", "<= 6e5 + FOLGA))) ?"]],
+  ["D9h listagem do D1 sem as suspensões", E9, "'suspensoes', coalesce(k->'suspensoes', '[]'),", "", "CO-46"],
+  ["D8a trava fora de registrar_evento desligada", E8, "if m is not null then raise exception", "if false then raise exception", "CO-36"],
+  ["D8b vai ao Renato sem parecer da entrega atual", E9, "if c ? 'erro' then return jsonb_build_object('erro', 'sem entrega e parecer", "if false then return jsonb_build_object('erro', 'sem entrega e parecer", "CO-36", ["if not coalesce((pe->>'valido')::boolean, false) then return", "if false then return"]],
   ["D9a listagem sem as ordens", S, "'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "'ordens_x', coalesce((select jsonb_agg(jsonb_build_object('codigo', o.ordem_id, 'proposta'", "CO-37"],
-  ["D9b decisão disfarçada passa", CF, " && !d.impressao && d.evento_assinado === null", "", "CO-37"],
-  ["D9c conferidor não confere a passkey da autorização", CF, "conferir(chave, a.corpo, a.passkey)", "null", "CO-37"],
+  ["D9c conferidor não confere a passkey da autorização", CF, "conferir(chave, a.corpo, a.assinatura)", "null", "CO-37"],
 ];
 const raiz = process.cwd(), base0 = process.env.D4_PSQL, psql = (db, args) => execSync(`${base0} -q -v ON_ERROR_STOP=1 -d ${db} ${args}`, { stdio: ["ignore", "ignore", "pipe"] });
 const copia = (k) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "comut-")); fs.chmodSync(d, 0o755); for (const p of ["coordenacao-d4", "acionamento-d4", "autonomia-d4"]) fs.cpSync(path.join(raiz, p), path.join(d, p), { recursive: true });

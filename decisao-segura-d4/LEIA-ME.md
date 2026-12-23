@@ -33,7 +33,7 @@ Nenhum arquivo de outro desenvolvedor mudou.
 4. A máquina de estados ganha `publicacao_autorizada`, `incorporada` e a queda de `aprovada` e `publicacao_autorizada` para `erro`, aceita só com invalidação registrada. A cópia da IAP (D2) precisa conhecer essas passagens.
 
 5. Depois do início da publicação, a tarefa não pode ser cancelada por nenhuma rota, e entrega nova não derruba o que está sendo publicado.
-6. O conferidor de custódia (`custodia/conferir.mjs`) acusa como violação o fechamento automático de um pedido de publicação. O arquivo é de outro dono e **não foi alterado**; a correção proposta está em [proposta-conferidor/](proposta-conferidor/LEIA-ME.md).
+6. O conferidor de custódia (`custodia/conferir.mjs`) acusava como violação o fechamento automático de um pedido de publicação. O D1, dono do arquivo, corrigiu (RT-4); exige também `custodia/sql/d1_custodia_estados.sql`. A proposta do D4 foi [retirada](proposta-conferidor/LEIA-ME.md).
 7. Tarefa travada por limite não autoriza nem inicia publicação até o Renato decidir o limite.
 
 ## Ordem de aplicação (quando autorizada) e volta

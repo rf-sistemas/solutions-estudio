@@ -27,6 +27,8 @@ O que o D1 precisa decidir na C-8: os emissores do PTS alcançam só alguns proj
 
 ---
 
+> **Na versão integrada**, as propostas do D4 citadas aqui (`c8_estados_pts.sql`, `c9_rt4_custodia.sql`, `conferidor-rt4-c9.patch`) foram retiradas: valem a regra e o conferidor do D1. Ver [INTEGRACAO-D1.md](INTEGRACAO-D1.md).
+
 # Correções da reauditoria D3 232d00d (sobre a entrega 4dad3b9)
 
 C-1 a C-7 e C-10 foram encerrados pelo D3 e não foram reabertos. RJ são os testes da reauditoria.
