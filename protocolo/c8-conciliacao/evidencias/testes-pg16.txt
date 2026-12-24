@@ -1,0 +1,92 @@
+== contrato 0011b750426117e8fdf6094fd6c98f7a53f64ac9 + eventos v0.2 e despertar v0.3, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== montagem, instalação inerte, simulação e volta
+OK    I01  o SQL é a montagem exata das fontes fixadas (PIL-02 0b8578a, regra b299beb)
+OK    I00  a conferência prévia, só leitura, dá tudo certo na base do laboratório
+OK    I02  instalar só acrescenta as três funções; nada existente muda
+OK    I03  a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    I04  instalar por cima de função existente: recusa inteira
+OK    I05  chave já ligada: recusa inteira
+OK    I06  simular todas as tarefas não muda um dado do banco
+OK    I07  volta com a regra em uso por outra peça: para sem mudar nada
+OK    I08  volta depois de usar: o registro fica, com a cadeia íntegra
+OK    I09  duas ao mesmo tempo: uma grava, a outra espera e não duplica
+== regra, prova, autoria e travas
+OK    D01  recém-instalado: desligado, não grava
+OK    D02  só o valor true exato liga (o texto "true" não)
+OK    P01  piloto, simulação: diz o que gravaria e não grava
+OK    P02  piloto: cada ordem com a sua natureza; auditoria não move estado
+OK    P03  piloto: para em executada, pela última execução do D1 (commit b), nunca pela auditoria (commit c)
+OK    P04  piloto: a prova citada (fase e sha256) é a linha gravada na Central
+OK    P05  CONFORME não vira teste, evidência nem decisão
+OK    P06  tarefa só com auditoria concluída: nada a conciliar
+OK    C01  antes: o diagnóstico acusa conclusao_sem_transicao
+OK    C02  PIL-02: grava os 2 estados, em nome do executor e pelo emissor dele
+OK    C03  depois: divergência fechada e cadeia íntegra
+OK    C04  repetir não duplica
+OK    C05  já em execução: grava só executada
+OK    C06  conclusão repetida com o mesmo commit: um só registro
+OK    K01  K04: informar concluída não move estado
+OK    K02  revisar concluída não move estado
+OK    F01  conclusão sem linha ENTREGA: nada
+OK    F02  conclusão sem recebida: recusa
+OK    F03  ordem aberta ou impedida: nada
+OK    F04  tarefa só criada: recusa, atribuir é do orquestrador
+OK    F05  duas conclusões com commits diferentes: recusa
+OK    F06  tarefa inexistente: 404
+OK    A01  ordem de outro agente não prova trabalho do responsável
+OK    A02  conclusão que não foi gravada pelo agente: recusa
+OK    A03  fase adulterada por baixo: a cadeia de hash acusa
+OK    A04  ordem adulterada por baixo: o selo acusa
+OK    A05  emissor sem o projeto: recusa, nenhum emissor ganha projeto
+OK    V01  ordem mais nova em andamento explica o estado: nada
+OK    V02  ordem mais nova cancelada: a regra única recusa
+OK    V03  devolvida depois da entrega: entrega velha não conta
+OK    V04  ordem nova depois da devolução: volta a andar
+OK    T01  tarefa travada: recusa
+OK    T02  permissão vencida: recusa
+OK    R01  revisor automático ligado: recusa sem o aceite explícito
+OK    R02  com o aceite explícito: grava
+OK    R03  agente de auditoria automático ligado: também recusa
+OK    R04  agente manual ativo não é acionado pelo motor: não recusa
+OK    E01  falha no segundo passo: vira erro, e o primeiro também não fica
+OK    E02  passada a falha, a mesma chamada completa
+OK    X01  nenhuma ordem, fase, acionamento, alerta, decisão, aviso à Joana, configuração ou chamada de rede nasce ao conciliar
+OK    X02  efeito esperado na caixa: "auditar" ao revisor e aviso ao D3; o item do executor segue aberto até a revisão, como no caminho normal
+OK    X03  ninguém ganhou permissão de executar
+OK    T00  os 42 testes rodaram
+== parecer, com a leitura do D4 (4b4bd02) presente
+OK    Q01  CONFORME de outro escopo: não vale como parecer
+OK    Q02  APROVADO do mesmo commit: é informado, não gravado
+OK    Q03  parecer antigo, de antes da última entrega
+OK    Q04  parecer de commit divergente
+OK    Q05  parecer que pede correção
+OK    Q00  os 5 testes rodaram
+== contraprovas: cada regra do conciliador estragada de propósito tem de ser pega
+OK    m1 pega por: D01,D02 
+OK    m2 pega por: D02 
+OK    m3 pega por: P01,P03,P04,P06,C04,K01,K02,F01,V01,V03,V04 
+OK    m4 pega por:  ERROR:  C-8: executada recusado pelo registro: criada → executada não existe. Nada foi 
+OK    m5 pega por: F05 
+OK    m6 pega por: A01 
+OK    m7 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: emissor inativo. Nada foi gravado
+OK    m8 pega por: A04 
+OK    m9 pega por: A03 
+OK    m10 pega por: F02,A02 
+OK    m11 pega por: A02 
+OK    m12 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: tarefa travada: limite_custo — aguarda 
+OK    m13 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: R-PTS-08: permissão da tarefa venceu. Na
+OK    m14 pega por: R01,R02,R03 
+OK    m15 pega por: R02 
+OK    m16 pega por: R03 
+OK    m17 pega por: R04 
+OK    m18 pega por: I09 (201/ERROR:  C-8: em_/executada:4)
+OK    m19 pega por: P01,P03,P04,C02,C03,C04,C05,C06,V04,R02,R04,E01,E02,X01,X02 
+OK    m20 pega por: V02 
+OK    m21 pega por: P01,P03,P04,C02,C03,C04,C06,V04,R02,R04,E01,E02,X01,X02 
+OK    m22 pega por: E01 
+OK    m23 pega por: P01,P03,R04 
+OK    m24 pega por: P04 
+OK    m25 pega por: P02 
+OK    m26 pega por: X03 
+OK    M00  as 26 contraprovas foram pegas
+TUDO OK
