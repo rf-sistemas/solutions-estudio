@@ -16,3 +16,4 @@
 040253f protocolo/maestro/distribuicao/cenarios.mjs
 040253f protocolo/maestro/ciclo/entrega.mjs
 040253f protocolo/maestro/ciclo/estado.mjs
+# fonte/ (index.ts, portas.ts, guarda.ts, preflight.ts, pecas.mjs) é desta pasta; dados.mjs é gerado de 6e2cadf por montar.sh. Base da ORD-20261224-A8VZH7ZB: 7b0186d.

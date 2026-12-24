@@ -1,5 +1,4 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-== coantes: o que já existe; cobase: + coordenação
+# Duas execuções de testes/mutacoes.sh: a primeira com todos os casos menos ED-26 (29); a segunda com SO=ED-26 (7), depois de corrigir o próprio teste ED-26, que não terminava quando reprovava.
 ✔ pego por ED-01: campainha roda a rodada da agenda sem evento
 ✔ pego por ED-01: aceita qualquer método
 ✔ pego por ED-05: agenda vira campainha
@@ -14,4 +13,26 @@
 ✔ pego por ED-12: falha do canal contada como aceita
 ✔ pego por ED-15: agenda chama com o acionamento desligado
 ✔ pego por ED-15: agenda chama endereço de fora
-defeitos pegos: 14 de 14
+✔ pego por ED-19: E-1 volta: só o Registro fixado decide
+✔ pego por ED-20: política acima do teto do Registro libera
+✔ pego por ED-22: libera o D3 bloqueado na Central
+✔ pego por ED-22: libera outro agente junto
+✔ pego por ED-22: libera D3 suspenso ou de outro papel
+✔ pego por ED-23: não confere o interruptor no meio da rodada
+✔ pego por ED-23: acionar fora da conferência do interruptor
+✔ pego por ED-23: porta ignora o interruptor
+✔ pego por ED-24: agenda roda sem ficha
+✔ pego por ED-24: ficha vale mais de uma vez
+✔ pego por ED-24: ficha velha vale
+✔ pego por ED-24: porta aberta a quem não é o serviço
+✔ pego por ED-15: cron não pede ficha
+✔ pego por ED-25: preflight sem ficha
+✔ pego por ED-28: preflight exige URL do D3 no canal segregado
+✔ pego por ED-26: preflight não confere chave nem delegação
+✔ pego por ED-26: preflight não confere o formato da URL
+✔ pego por ED-26: preflight não confere o token
+✔ pego por ED-26: preflight não vê URL repetida
+✔ pego por ED-26: preflight não confere o endereço da campainha
+✔ pego por ED-26: preflight não confere a política do D3
+✔ pego por ED-26: preflight conta o motivo na resposta
+defeitos pegos: 36 de 36

@@ -16,7 +16,7 @@ awk '/^diff --git /{ok = ($0 ~ / b\/custodia\/ordens-core\.mjs$/)} ok' acionamen
 # Registro e escopo do D7: os JSON viram um módulo, para não depender de ler arquivo na Edge
 mkdir "$T/ag"; git archive 6e2cadf registro-agentes/agentes registro-agentes/escopo.json | tar -x -C "$T/ag"
 node -e 'const fs=require("fs"),d=process.argv[1]+"/registro-agentes/",l=(f)=>JSON.parse(fs.readFileSync(d+f,"utf8"));console.log("// Gerado por montar.sh: Registro de agentes e escopo do D7, commit 6e2cadf, sem mudança.\nexport const registroReal = "+JSON.stringify(fs.readdirSync(d+"agentes").filter((f)=>f.endsWith(".json")).sort().map((f)=>l("agentes/"+f)),null,1)+";\nexport const escopo = "+JSON.stringify(l("escopo.json"),null,1)+";")' "$T/ag" > "$P/dados.mjs"
-cp "$C/fonte/index.ts" "$C/fonte/portas.ts" "$P/"; cp "$C/fonte/pecas.mjs" "$P/acionamento-d4/nucleo/pecas.mjs"
+cp "$C"/fonte/*.ts "$P/"; cp "$C/fonte/pecas.mjs" "$P/acionamento-d4/nucleo/pecas.mjs"
 (cd "$P" && find . -type f | sed 's#^\./##' | LC_ALL=C sort | xargs sha256sum) > "$T/MANIFESTO.txt"
 case "${1:-}" in
   --conferir) diff -r "$P" "$C/pacote" && diff "$T/MANIFESTO.txt" "$C/MANIFESTO.txt" && echo "pacote igual às origens: $(wc -l < "$T/MANIFESTO.txt") arquivos";;

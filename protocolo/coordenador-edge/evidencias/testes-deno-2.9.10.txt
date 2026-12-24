@@ -19,4 +19,14 @@ deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
 ✔ ED-16 custódia real do main, só leitura: o pacote confere a passkey, a posse e a delegação do Renato e recusa D4 a D8, que ela não inclui
 ✔ ED-17 pacote íntegro: idêntico às origens nos commits fixados e ao manifesto; nenhum import de fora
 ✔ ED-18 a porta da passkey confere de verdade, sem depender do banco: a do Renato passa; adulterada, de outra chave, sobre outro texto ou ausente não
-casos aprovados: 18; reprovados: 0
+✔ ED-19 E-1: Registro real e D3 desbloqueado na Central como no piloto: a entrega do D1 gera UMA auditoria, do commit certo, e aciona o D3 uma vez; o ciclo segue
+✔ ED-20 E-1, falha fechada: sem janela, política acima do teto do Registro ou bloqueado sem canal direto, nenhuma auditoria; D6, proposto, segue sem ordem
+✔ ED-21 E-1: emitida pelo canal segregado e depois desbloqueado, é a MESMA auditoria que é acionada, uma vez
+✔ ED-22 E-1: a reconciliação só muda o bloqueio do D3; qualquer outro agente, campo ou situação fica como no Registro fixado
+✔ ED-23 E-2: só d4_acionamento desligado já para tudo: nem tarefa, nem ordem, nem aviso; desligado no meio da rodada não emite nem aciona o que faltava; religado, retoma a mesma ordem
+✔ ED-24 E-3: chamada de fora não faz rodada: sem ficha, uma leitura e nada mais; uma ficha, uma rodada, mesmo com chamadas simultâneas; ficha velha não vale; só o serviço alcança a porta
+✔ ED-25 E-4: o preflight aprova a instalação certa com tudo desligado, sem gravar, emitir ou acionar, e a resposta e o log não trazem segredo
+✔ ED-26 E-4: chave trocada, delegação sem o agente, URL, token ou endereço da campainha errados: não está pronto, com o motivo só no log
+✔ ED-27 a proteção instala uma vez, exige a ordem certa e a volta não deixa resto; sem ela a função recusa tudo
+✔ ED-28 E-4: no canal segregado o preflight não exige URL nem token do D3; sem canal nenhum, ou sem uma peça do SQL, não está pronto
+casos aprovados: 28; reprovados: 0

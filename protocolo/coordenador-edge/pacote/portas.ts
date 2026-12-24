@@ -4,8 +4,9 @@
 // deno-lint-ignore-file no-explicit-any
 import { acionar, contexto, K } from "./supabase/functions/pts-hml/central.ts";
 import { ligarRegistro } from "./supabase/functions/pts-hml/custodia.ts";
+import { grava, PARADA } from "./guarda.ts";
 
-const FUNCOES = ["pts_d1_continuacao", "pts_d4_coordenacao", "pts_d4_acionamento", "pts_central", "pts_central_janela"];
+const FUNCOES = ["pts_d1_coordenador", "pts_d1_continuacao", "pts_d4_coordenacao", "pts_d4_acionamento", "pts_central", "pts_central_janela"];
 const segredo = (n: string) => { const v = Deno.env.get(n); if (!v) throw new Error("falta o segredo " + n); return v; };
 const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -19,7 +20,11 @@ export function portas() {
     if (!r.ok) throw new Error(String(d?.message ?? `${fn}/${op}: banco respondeu ${r.status}`));
     return d;
   };
-  const rpc = (fn: string, op: string, p: unknown = {}) => FUNCOES.includes(fn) ? chamar(fn, op, p) : Promise.reject(new Error("função fora da lista do coordenador: " + fn));
+  const rpc = async (fn: string, op: string, p: unknown = {}) => {
+    if (!FUNCOES.includes(fn)) throw new Error("função fora da lista do coordenador: " + fn);
+    if (grava(fn, op, p) && (await chamar("pts_d1_coordenador", "ligado", {})).ligado !== true) throw new Error(PARADA);   // E-2: desligado no meio da rodada, nada mais é gravado nem acionado
+    return await chamar(fn, op, p);
+  };
 
   // a chave do Renato vale só se for a última que o registro aceitou. Aceitar chave nova é da pts-hml: aqui só se lê
   ligarRegistro(async () => { const d = await chamar("pts_custodia_chave", "ler", {}); return d?.impressao ? d : null; },

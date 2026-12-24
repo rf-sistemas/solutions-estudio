@@ -1,0 +1,127 @@
+Casos novos contra o pacote do commit 7b0186d (antes da correção). Reprovar aqui é o esperado: reproduz E-1 a E-4. No ED-25 e no ED-26 a falha é a ausência do preflight.
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+deno 2.1.4 (stable, release, x86_64-unknown-linux-gnu)
+✖ ED-19 E-1: Registro real e D3 desbloqueado na Central como no piloto: a entrega do D1 gera UMA auditoria, do commit certo, e aciona o D3 uma vez; o ciclo segue
+✖ ED-23 E-2: só d4_acionamento desligado já para tudo: nem tarefa, nem ordem, nem aviso; desligado no meio da rodada não emite nem aciona o que faltava; religado, retoma a mesma ordem
+✖ ED-24 E-3: chamada de fora não faz rodada: sem ficha, uma leitura e nada mais; uma ficha, uma rodada, mesmo com chamadas simultâneas; ficha velha não vale; só o serviço alcança a porta
+✖ ED-25 E-4: o preflight aprova a instalação certa com tudo desligado, sem gravar, emitir ou acionar, e a resposta e o log não trazem segredo
+✖ ED-26 E-4: chave trocada, delegação sem o agente, URL, token ou endereço da campainha errados: não está pronto, com o motivo só no log
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-19 E-1: Registro real e D3 desbloqueado na Central como no piloto: a entrega do D1 gera UMA auditoria, do commit certo, e aciona o D3 uma vez; o ciclo segue
+  AssertionError [ERR_ASSERTION]: PORTA 35757
+  RODADA FIM
+  RODADA FIM
+  RODADA FIM
+  RODADA FIM
+  RODADA FIM
+  RODADA FIM
+  
+  + actual - expected
+  
+    [
+      [
+        'dev1-claude',
+        'executar',
+        'concluida'
+      ],
+  -   [
+  -     'desenvolvedor-3',
+  -     'auditar',
+  -     'acionada'
+  -   ]
+    ]
+  
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'dev1-claude', 'executar', 'concluida' ] ],
+    expected: [ [ 'dev1-claude', 'executar', 'concluida' ], [ 'desenvolvedor-3', 'auditar', 'acionada' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-25 E-4: o preflight aprova a instalação certa com tudo desligado, sem gravar, emitir ou acionar, e a resposta e o log não trazem segredo
+  AssertionError [ERR_ASSERTION]: PORTA 42833
+  RODADA FIM
+  
+  + actual - expected
+  
+    {
+      corpo: {
+  +     executou: false,
+  +     tratados: 0
+  -     executou: true,
+  -     pronto: true
+      },
+      status: 200
+    }
+  
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, corpo: { executou: false, tratados: 0 } },
+    expected: { status: 200, corpo: { executou: true, pronto: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-23 E-2: só d4_acionamento desligado já para tudo: nem tarefa, nem ordem, nem aviso; desligado no meio da rodada não emite nem aciona o que faltava; religado, retoma a mesma ordem
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '[2,0,4,0,1,[]]'
+  - '[1,0,2,0,0,[]]'
+  
+    code: 'ERR_ASSERTION',
+    actual: '[2,0,4,0,1,[]]',
+    expected: '[1,0,2,0,0,[]]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-26 E-4: chave trocada, delegação sem o agente, URL, token ou endereço da campainha errados: não está pronto, com o motivo só no log
+  AssertionError [ERR_ASSERTION]: /chave ou delegação para dev1-claude/
+  + actual - expected
+  
+    {
+      corpo: {
+  +     executou: false,
+  +     tratados: 0
+  -     executou: true,
+  -     pronto: false
+      },
+      status: 200
+    }
+  
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, corpo: { executou: false, tratados: 0 } },
+    expected: { status: 200, corpo: { executou: true, pronto: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-24 E-3: chamada de fora não faz rodada: sem ficha, uma leitura e nada mais; uma ficha, uma rodada, mesmo com chamadas simultâneas; ficha velha não vale; só o serviço alcança a porta
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      corpo: {
+  +     executou: true,
+  -     executou: false,
+        tratados: 0
+      },
+      status: 200
+    }
+  
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, corpo: { executou: true, tratados: 0 } },
+    expected: { status: 200, corpo: { executou: false, tratados: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+casos aprovados: 0; reprovados: 5
