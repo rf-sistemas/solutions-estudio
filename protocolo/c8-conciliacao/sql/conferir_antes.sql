@@ -5,6 +5,8 @@
 select * from (
 -- A base conferida: funções e gatilhos por onde a gravação passa. Os valores são os do laboratório (testes/rodar.sh --pinos).
 -- Gatilho a mais, a menos, trocado ou desligado nas quatro tabelas que a gravação altera também aparece.
+-- hml: duas funções têm no HML o mesmo corpo do contrato sem os comentários. Vale esse md5 exato, só para a função da linha e com os mesmos
+-- atributos. Nada é normalizado aqui: qualquer outro corpo, mesmo que só mude um comentário, continua recusado (testes/variante_hml.py).
   with f(nome, md5_lab, atrib_lab) as (values
     ('pts_hml._evento_desta_transacao(text,integer)', 'bba17eb84a63c02a72fedf0417b8412e', 'sql s invoker search_path=pts_hml, extensions, pg_catalog'),
     ('pts_hml._fase_hash()', 'a18888a319d1c96f3c650b725e440308', 'plpgsql v definer search_path=pts_hml, pg_temp'),
@@ -30,6 +32,9 @@ select * from (
     ('pts_hml.tarefa_protegida()', '8613b90c0be36743fbac4e014e2dd5a6', 'plpgsql v invoker search_path=pts_hml, extensions, pg_catalog'),
     ('pts_hml.tarefa_so_por_evento()', 'a49b0be02216b1e2b7b47eea96512f47', 'plpgsql v invoker search_path=pts_hml, extensions, pg_catalog'),
     ('pts_hml.transicao_ok(text,text)', '09d7ff67130723323118d91bbfc06519', 'sql i invoker search_path=pts_hml, extensions, pg_catalog')
+  ), hml(nome, md5_hml) as (values
+    ('pts_hml.motor_ciclo()', '2178306662b498e8b29cf3cd003dbb7a'),
+    ('pts_hml.transicao_ok(text,text)', '06e4401a10b87fb078254624f3253e04')
   ), g(tabela, gatilho, md5_lab) as (values
     ('caixa', 'caixa_protegida', 'd9539f355a15ed0422e21dc45f51283e'),
     ('caixa', 'caixa_substitui', 'e9d31e266a15dcfc24c36bcf751d4ca1'),
@@ -42,11 +47,11 @@ select * from (
     ('tarefas', 'tarefa_so_por_evento', 'cfe6797e6ff7b70b9b410a8f8499167b'),
     ('tarefas', 'tarefas_trunc', 'f459017e6aa431299dbb54f03d424a47')
   ), tab(t) as (values ('agentes'), ('caixa'), ('eventos'), ('tarefas')
-  ), lf as (select f.*, md5(p.prosrc) as m, concat_ws(' ', l.lanname, p.provolatile::text, case when p.prosecdef then 'definer' else 'invoker' end, array_to_string(p.proconfig, ';')) as a
-      from f left join pg_proc p on p.oid = to_regprocedure(f.nome) left join pg_language l on l.oid = p.prolang
+  ), lf as (select f.*, hml.md5_hml, md5(p.prosrc) as m, concat_ws(' ', l.lanname, p.provolatile::text, case when p.prosecdef then 'definer' else 'invoker' end, array_to_string(p.proconfig, ';')) as a
+      from f left join hml on hml.nome = f.nome left join pg_proc p on p.oid = to_regprocedure(f.nome) left join pg_language l on l.oid = p.prolang
   ), lg as (select tab.t, x.tgname::text as n, md5(pg_get_triggerdef(x.oid) || ' ' || x.tgenabled::text) as m, pg_get_triggerdef(x.oid) || ' [' || x.tgenabled::text || ']' as d
       from tab join pg_trigger x on x.tgrelid = to_regclass('pts_hml.' || tab.t) and not x.tgisinternal)
-  select 'base: função ' || nome as item, coalesce(m = md5_lab and a = atrib_lab, false) as ok, case when m is null then 'ausente' else m || ' ' || a end as lido from lf
+  select 'base: função ' || nome as item, coalesce((m = md5_lab or m = md5_hml) and a = atrib_lab, false) as ok, case when m is null then 'ausente' else m || ' ' || a || case when m = md5_hml then ' [corpo do HML, sem comentários]' else '' end end as lido from lf
   union all select 'base: gatilho ' || coalesce(g.tabela || '.' || g.gatilho, lg.t || '.' || lg.n || ', que o laboratório não tem'), coalesce(g.md5_lab = lg.m, false), coalesce(lg.d, 'ausente')
     from g full join lg on lg.t = g.tabela and lg.n = g.gatilho
   union all select 'base: sem outra versão de função conferida (sobrecarga)', count(*) = 0, coalesce(string_agg(p.oid::regprocedure::text, ', '), 'nenhuma')

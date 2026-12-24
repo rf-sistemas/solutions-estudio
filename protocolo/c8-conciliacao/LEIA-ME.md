@@ -2,6 +2,7 @@
 
 Ordem ORD-20261224-GRR9V4D9 · tarefa TSK-20261223-PJCHZD · **proposta de laboratório, não aplicada em banco nenhum**.
 Correção do A-1: ORD-20261224-3K5XKL1C. Correção de A-2 a A-6: ORD-20261224-W9XN3206.
+Pinos do HML: ORD-20261224-AQTCYZ6M, em `RELATORIO-PINOS-HML.md`.
 
 ## Correções do parecer do D3
 **A-1 (fechado pelo D3, ORD-20261224-CTBARYTX):** parâmetro NULL furava as travas. As condições `is not true` e os testes B01, B02 e N01 a N05 continuam.
@@ -71,13 +72,14 @@ insert into pts_hml.caixa (agente, tarefa, motivo, dados)
 - Nenhuma ordem, fase, acionamento, aviso à Joana ou chamada de rede nasce da conciliação (X01).
 
 ## Testes
-`bash protocolo/c8-conciliacao/testes/rodar.sh`, na raiz: Postgres 16 descartável, sem rede, dados fictícios, cerca de 25 segundos. Saída em `evidencias/testes-pg16.txt`.
+`bash protocolo/c8-conciliacao/testes/rodar.sh`, na raiz: Postgres 16 descartável, sem rede, dados fictícios, cerca de 40 segundos. Saída em `evidencias/testes-pg16.txt`.
 
 | Grupo | Resultado |
 |---|---|
 | Instalação inerte, pinos da base, simulação, volta, concorrência (I) | 11/11 |
 | A-1, antes e depois (B) | 3/3 |
 | A-2 a A-6, antes e depois (H) | 21/21 |
+| Pinos do HML: reconstrução, instalação, volta, recusas e regressão na base do HML (J) | 36/36 |
 | Regra, prova, repositório, autoria, travas, retenção, falha no meio, efeitos | 60/60 |
 | Parecer de outro escopo, aprovado, antigo, divergente e de correção, com a leitura real do D4 | 5/5 |
 | Contraprovas (regra estragada de propósito) | 42/42 pegas |
@@ -87,7 +89,7 @@ Antes de mudar, a suíte original foi refeita sobre o `4638379`: 65/65 e 28/28. 
 **Achado do laboratório:** a trava E-M3 do registro recusa mudança de estado dentro de bloco `EXCEPTION` ou depois de `SAVEPOINT`. A função não usa nenhum dos dois, e quem a chamar também não pode usar.
 
 ## Limites
-- **O HML não foi comparado.** A base é o contrato `0011b75` com eventos v0.2 e despertar v0.3. O SQL `76db4fc`, que a nota 10 do piloto diz estar no HML, não estava no laboratório. Se o HML tiver outra versão de algo conferido, a instalação recusa. O caminho é trazer a diferença, testar contra ela e refazer os pinos, nunca contornar.
+- **O HML foi comparado pela Joana, não por este ambiente.** Em 24/12 a conferência do `e49ba2b` deu 35 de 37 linhas `base:` no HML; as duas que faltavam são os pinos do `RELATORIO-PINOS-HML.md`. A conferência nova ainda não rodou lá. O laboratório é o contrato `0011b75` com eventos v0.2 e despertar v0.3, sem o SQL `76db4fc`. Se o HML tiver outra versão de algo conferido, a instalação recusa. O caminho é trazer a diferença, testar contra ela e refazer os pinos, nunca contornar.
 - A conferência cobre 24 funções do caminho da gravação e do motor, e todos os gatilhos de `eventos`, `tarefas`, `caixa` e `agentes`. Não cobre colunas, políticas de acesso, gatilhos de outras tabelas nem as funções dos ramos que o conciliador não usa (erro, teste, decisão humana).
 - Ela vale na hora em que roda. Quem mudar a base depois não é barrado: por isso o passo 5 a repete.
 - A retenção (A-2) alcança só o que a conciliação abriu. O item `executar` do executor já existia e segue aberto, como no caminho normal. Se o revisor for ligado e a tarefa ficar parada em `executada`, o motor ainda pode abrir a decisão `agente_parado` para o Renato, sem acionar ninguém.
@@ -117,4 +119,4 @@ Antes de mudar, a suíte original foi refeita sobre o `4638379`: 65/65 e 28/28. 
 - Fora de ordem, o banco recusa e nada muda (H23 a H25). `DROP … CASCADE` fura essa proteção: não usar.
 - Estados já gravados ficam, porque são eventos da cadeia.
 
-`sql/c8_conciliacao.sql` e `sql/conferir_antes.sql` são gerados por `sql/montar.sh`. As partes novas estão em `sql/conciliar.parte.sql` e `sql/base.parte.sql`. Os pinos saem de `testes/rodar.sh --pinos`.
+`sql/c8_conciliacao.sql` e `sql/conferir_antes.sql` são gerados por `sql/montar.sh`. As partes novas estão em `sql/conciliar.parte.sql` e `sql/base.parte.sql`. Os pinos saem de `testes/rodar.sh --pinos`; os dois do HML, de `testes/variante_hml.py`.

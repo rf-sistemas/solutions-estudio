@@ -37,6 +37,46 @@ OK    H27  voltas na ordem do roteiro: o banco fica igual ao de antes de tudo (p
 OK    H28  conciliador por cima do C-8 completo: recusa inteira
 OK    H31  antes: a simulação falha em transação só leitura, trava a linha e espera quem a trava
 OK    H32  depois: roda em transação só leitura, não trava e não espera
+== pinos do HML (ORD-20261224-AQTCYZ6M): a mesma base com os dois corpos que o HML tem, sem os comentários
+OK    J01  reconstrução exata: no Postgres, md5 e tamanho dos dois corpos são os lidos no HML (4947 e 638)
+OK    J02  da base para a do HML mudam só as 6 linhas com comentário (4 saem, 2 perdem o sufixo); atributos, dono e permissões iguais
+OK    J03  antes (e49ba2b): a conferência dá false só nesses dois pinos, como no HML, e a instalação recusa
+OK    J04  depois: o preflight dá as 45 linhas certas na base do HML, e a coluna lido diz qual corpo achou
+OK    J05  na base do HML: instalar só acrescenta as quatro funções, e nasce desligado
+OK    J06  na base do HML: a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    J07  só um dos dois corpos trocado: cada função é conferida por si, e a instalação aceita
+OK    J08  na base do HML: gravar e depois voltar; o registro fica, a cadeia é íntegra e os dois corpos não mudam
+OK    J09  na base do HML: duas ao mesmo tempo, uma grava e a outra não duplica
+-- as 8 bases divergentes do A-3, agora sobre a base do HML
+OK    J11  gatilho novo em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J12  transicao_ok trocada: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J13  gatilho de eventos desligado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J14  gatilho de eventos apagado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J15  gatilho com o mesmo nome e outra função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J16  mesmo texto, outro search_path: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J17  outra versão da mesma função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J18  regra de reescrita em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+-- o que os pinos novos NÃO aceitam
+OK    J21  motor: uma condição funcional trocada no corpo do HML: a conferência aponta e a instalação recusa inteira
+OK    J22  transição: um estado a mais no corpo do HML: a conferência aponta e a instalação recusa inteira
+OK    J23  motor: corpo do HML com um comentário novo (hash desconhecido, nada é normalizado): a conferência aponta e a instalação recusa inteira
+OK    J24  transição: corpo do HML com um espaço a mais no fim (hash desconhecido): a conferência aponta e a instalação recusa inteira
+OK    J25  motor: corpo do contrato com um comentário a mais (hash desconhecido): a conferência aponta e a instalação recusa inteira
+OK    J26  motor: corpo do HML, sem SECURITY DEFINER: a conferência aponta e a instalação recusa inteira
+OK    J27  motor: corpo do HML, outro search_path: a conferência aponta e a instalação recusa inteira
+OK    J28  transição: corpo do HML, volátil em vez de imutável: a conferência aponta e a instalação recusa inteira
+OK    J29  transição: corpo do HML, sem search_path: a conferência aponta e a instalação recusa inteira
+OK    J30  transição com o corpo do motor (o pino vale só para a sua função): a conferência aponta e a instalação recusa inteira
+OK    J31  outra função conferida, só com um comentário a mais (não tem segundo pino): a conferência aponta e a instalação recusa inteira
+OK    J32  os 11 casos rodaram
+OK    J41  contraprova: com a conferência estragada (m = md5_lab and a = atrib_lab or m = md5_hml), passariam: J26 J27 J28 J29
+OK    J42  contraprova: com a conferência estragada ((m = md5_lab or md5_hml is not null) and a = atrib_lab), passariam: J21 J22 J23 J24 J25 J30
+OK    J43  contraprova: com a conferência estragada ((m = md5_lab or m in (select h.md5_hml from hml h)) and a = atrib_lab), passariam: J30
+OK    J44  as 3 contraprovas rodaram
+-- a regressão da gravação e da retenção na base do HML
+OK    J51  A-1 na base do HML: NULL só simula e não dispensa o aceite
+OK    J52  A-2 e A-4 na base do HML, com o motor do HML: nada é acionado; outro repositório é recusado
+OK    J53  todos os testes de regra, prova, autoria, travas e retenção (os da lista abaixo) passam também na base do HML
 == regra, prova, autoria e travas
 OK    D01  recém-instalado: desligado, não grava
 OK    D02  só o valor true exato liga (o texto "true" não)

@@ -3,9 +3,9 @@
 # Contrato: supabase/ do commit 0011b75 (base registrada do HML) + eventos v0.2 e despertar v0.3, que já estão no HML.
 # Uso, na raiz do repositório: bash protocolo/c8-conciliacao/testes/rodar.sh
 set -euo pipefail
-CONTRATO=0011b750426117e8fdf6094fd6c98f7a53f64ac9; V02=3ff0307; V03=e085645aade95c904f573e3e745fecafbda7ba8b; D4=4b4bd02e188095ebf4d10ebffb886605013fd83e; D1=b299beb9568e099219589e60bd6d9720b45c3433; AUDITADO=95919664328c3acd8537ffce98e9d410b56063f3; ANTES=4638379c8025290363dc18c0aba0f69930ddd6ec
+CONTRATO=0011b750426117e8fdf6094fd6c98f7a53f64ac9; V02=3ff0307; V03=e085645aade95c904f573e3e745fecafbda7ba8b; D4=4b4bd02e188095ebf4d10ebffb886605013fd83e; D1=b299beb9568e099219589e60bd6d9720b45c3433; AUDITADO=95919664328c3acd8537ffce98e9d410b56063f3; ANTES=4638379c8025290363dc18c0aba0f69930ddd6ec; PINOS=e49ba2b066add3bf81f78307b1bc3b6971b80ac3
 T=$(cd "$(dirname "$0")" && pwd); D=$(dirname "$T"); R=$(git -C "$T" rev-parse --show-toplevel); PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}; S="$D/sql/c8_conciliacao.sql"; VOLTA="$D/sql/c8_conciliacao_volta.sql"; SOVOLTA="$D/sql/c8_conciliador_volta.sql"
-for c in $CONTRATO $V03 $D4 $D1 $AUDITADO $ANTES; do git -C "$R" cat-file -e "$c^{commit}" 2>/dev/null || git -C "$R" fetch -q origin "$c"; done
+for c in $CONTRATO $V03 $D4 $D1 $AUDITADO $ANTES $PINOS; do git -C "$R" cat-file -e "$c^{commit}" 2>/dev/null || git -C "$R" fetch -q origin "$c"; done
 git -C "$R" cat-file -e "$V02^{commit}" 2>/dev/null || git -C "$R" fetch -q origin claude/d1-eventos-estudio
 TMP=$(mktemp -d); chmod 755 "$TMP"; mkdir "$TMP/c" "$TMP/pg"; git -C "$R" archive "$CONTRATO" supabase | tar -x -C "$TMP/c"
 if [ "$(id -u)" = 0 ]; then chown postgres "$TMP/pg"; pg() { su postgres -c "$1"; }; U=postgres; else pg() { bash -c "$1"; }; U=$(id -un); fi
@@ -67,9 +67,10 @@ a26() { $P -d "$1" -At -f "$T/50_a2a6.sql" | paste -sd' '; }
 ok "$(a26 ant)" "a2=201/acionados:2 a4=201/executada:4" "H01  antes: revisor e auditoria ligados depois são acionados (A-2); entrega de outro repositório é gravada (A-4)"
 ok "$(a26 dep)" "a2=201/acionados:0 a4=422/atribuida:2" "H02  depois: nada é acionado; a entrega de outro repositório é recusada"
 # A-3: cada base divergente, na conferência de antes, na nova e na instalação
-n=0; while IFS='|' read -r nome item sql; do n=$((n+1)); novo "b$n"; $P -d "b$n" -c "$sql"; com=$(objetos "b$n" | sha256sum)
-  if $P -d "b$n" -f "$S" >/dev/null 2>"$TMP/e"; then r=instalou; else r=$(grep -o 'a base não é a conferida' "$TMP/e" || echo outro erro); fi
-  ok "[$(conf "b$n" "$TMP/conferir0.sql")] [$(conf "b$n")] $r $com" "[] [$item] a base não é a conferida $(objetos "b$n" | sha256sum)" "H1$n  $nome: antes passava; agora a conferência aponta e a instalação recusa inteira"
+divergentes() { # modelo, prefixo dos bancos, prefixo dos testes
+n=0; while IFS='|' read -r nome item sql; do n=$((n+1)); b="$2$n"; novo "$b" "$1"; $P -d "$b" -c "$sql"; com=$(objetos "$b" | sha256sum)
+  if $P -d "$b" -f "$S" >/dev/null 2>"$TMP/e"; then r=instalou; else r=$(grep -o 'a base não é a conferida' "$TMP/e" || echo outro erro); fi
+  ok "[$(conf "$b" "$TMP/conferir0.sql")] [$(conf "$b")] $r $com" "[] [$item] a base não é a conferida $(objetos "$b" | sha256sum)" "$3$n  $nome: antes passava; agora a conferência aponta e a instalação recusa inteira"
 done <<'B'
 gatilho novo em eventos|base: gatilho eventos.zz_novo, que o laboratório não tem|create function pts_hml.zz() returns trigger language plpgsql as 'begin return new; end'; create trigger zz_novo before insert on pts_hml.eventos for each row execute function pts_hml.zz()
 transicao_ok trocada|base: função pts_hml.transicao_ok(text,text)|create or replace function pts_hml.transicao_ok(de text, para text) returns boolean language sql immutable set search_path = pts_hml, extensions, pg_catalog as 'select true'
@@ -80,6 +81,7 @@ mesmo texto, outro search_path|base: função pts_hml.hash_evento(text,text,inte
 outra versão da mesma função|base: sem outra versão de função conferida (sobrecarga)|create function pts_hml.transicao_ok(de varchar, para varchar) returns boolean language sql immutable as 'select true'
 regra de reescrita em eventos|base: sem regra de reescrita (RULE) nas tabelas|create rule zz as on insert to pts_hml.caixa do also select 1
 B
+}; divergentes base b H1
 # A-5: o C-8 completo (D1 b299beb + registro e trava do D4) por cima, e as voltas fora e na ordem
 g $D1 custodia/sql/d1_custodia_estados.sql >"$TMP/d1.sql"; g $D1 custodia/sql/d1_custodia_estados_volta.sql >"$TMP/d1v.sql"; g $D1 custodia/integracao-d4/c8_registro_regra_unica.sql >"$TMP/reg.sql"; g $D1 custodia/integracao-d4/c8_registro_regra_unica_volta.sql >"$TMP/regv.sql"
 for b in ant dep; do novo "k$b" $b; $P -d "k$b" -f "$TMP/d1.sql"; $P -d "k$b" -f "$TMP/reg.sql"; $P -d "k$b" -c "select lab.ligar()" >/dev/null; done; novo kv kdep
@@ -103,6 +105,66 @@ espera() { $P -d "$1" -Atc "begin; select 1 from pts_hml.tarefas where id = lab.
 for b in ant dep; do novo "z$b" $b; $P -d "z$b" -c "select lab.ligar()" >/dev/null; done
 ok "$(sim zant)/$(trava zant)/$(espera zant)" "read-only transaction/could not obtain lock/lock timeout" "H31  antes: a simulação falha em transação só leitura, trava a linha e espera quem a trava"
 ok "$(sim zdep)/$(trava zdep)/$(espera zdep)" "200/livre/200" "H32  depois: roda em transação só leitura, não trava e não espera"
+
+echo "== pinos do HML (ORD-20261224-AQTCYZ6M): a mesma base com os dois corpos que o HML tem, sem os comentários"
+variante() { python3 -I "$T/variante_hml.py" "$C" "$1"; }
+variante sql >"$TMP/variante.sql"; variante tabela >"$TMP/variante.txt"
+$P -d base -f "$T/60_troca.sql"
+novo hml; $P -d hml -f "$TMP/variante.sql"; g $PINOS protocolo/c8-conciliacao/sql/c8_conciliacao.sql >"$TMP/pinos0.sql"; g $PINOS protocolo/c8-conciliacao/sql/conferir_antes.sql >"$TMP/conferir1.sql"
+MOTOR='base: função pts_hml.motor_ciclo()'; TRANS='base: função pts_hml.transicao_ok(text,text)'
+lidos() { $P -d "$1" -Atc "select n || '|' || md5(p.prosrc) || '|' || length(p.prosrc) from unnest(array['pts_hml.motor_ciclo()','pts_hml.transicao_ok(text,text)']) n join pg_proc p on p.oid = n::regprocedure order by n"; }
+attrs() { $P -d "$1" -Atc "select md5(string_agg((to_jsonb(p) - 'prosrc' - 'oid')::text, '' order by p.oid::regprocedure::text)) from pg_proc p where pronamespace = 'pts_hml'::regnamespace"; }
+instala() { if $P -d "$1" -f "${2:-$S}" >/dev/null 2>"$TMP/e"; then echo instalou; else grep -o 'a base não é a conferida' "$TMP/e" || echo outro erro; fi; }
+linhas() { $P -d "$1" -At -f "$D/sql/conferir_antes.sql" | grep -c "$2" || true; }
+ok "$(lidos hml)" "$(cat "$TMP/variante.txt")" "J01  reconstrução exata: no Postgres, md5 e tamanho dos dois corpos são os lidos no HML (4947 e 638)"
+diff <(objetos base) <(objetos hml) >"$TMP/dif" || true
+ok "$(grep -c '^<' "$TMP/dif")/$(grep '^<' "$TMP/dif" | grep -vc -- '--' || true)/$(grep -c '^>' "$TMP/dif")/$(attrs hml)" "6/0/2/$(attrs base)" "J02  da base para a do HML mudam só as 6 linhas com comentário (4 saem, 2 perdem o sufixo); atributos, dono e permissões iguais"
+ok "$(sha256sum <"$TMP/pinos0.sql" | cut -c1-64)/$(conf hml "$TMP/conferir1.sql")/$(instala hml "$TMP/pinos0.sql")" "22e1e096aab40c4fb4a1b873083be0cb3fee44ff4dde7d72f89edee2053e1aff/$MOTOR;$TRANS/a base não é a conferida" "J03  antes (e49ba2b): a conferência dá false só nesses dois pinos, como no HML, e a instalação recusa"
+ok "$(conf hml)/$(linhas hml '|t|')/$(linhas hml 'corpo do HML')/$(linhas base 'corpo do HML')" "/45/2/0" "J04  depois: o preflight dá as 45 linhas certas na base do HML, e a coluna lido diz qual corpo achou"
+hantes=$(estado hml); novo ht hml; $P -d ht -f "$S"; diff <(objetos hml) <(objetos ht) >"$TMP/dif" || true
+ok "$(grep -c '^<' "$TMP/dif" || true)/$(grep -cE '^> CREATE ' "$TMP/dif")/$($P -d ht -Atc "select pts_hml.c8_conciliar(lab.tk('PIL02X'), true)->>'status'")" "0/4/409" "J05  na base do HML: instalar só acrescenta as quatro funções, e nasce desligado"
+novo hvt ht; $P -d hvt -f "$VOLTA"; ok "$(estado hvt)" "$hantes" "J06  na base do HML: a volta devolve o banco ao estado de antes (pg_dump igual)"
+r=; for f in motor_ciclo transicao_ok; do novo "so_$f"; variante $f | $P -d "so_$f"; r="$r$(lidos "so_$f" | grep -cxFf "$TMP/variante.txt")/$(conf "so_$f")/$(instala "so_$f") "; done
+ok "$r" "1//instalou 1//instalou " "J07  só um dos dois corpos trocado: cada função é conferida por si, e a instalação aceita"
+novo hw ht; $P -d hw -c "select lab.ligar()" >/dev/null; $P -d hw -c "select lab.gr('PIL02X')" >/dev/null; $P -d hw -f "$VOLTA"
+ok "$($P -d hw -Atc "select lab.est('PIL02X') || lab.cadeia('PIL02X')")/$(lidos hw)" "executada:5true/$(cat "$TMP/variante.txt")" "J08  na base do HML: gravar e depois voltar; o registro fica, a cadeia é íntegra e os dois corpos não mudam"
+novo hc ht; ok "$(duas hc)" "201/nada a conciliar/executada:4" "J09  na base do HML: duas ao mesmo tempo, uma grava e a outra não duplica"
+echo "-- as 8 bases divergentes do A-3, agora sobre a base do HML"
+divergentes hml hb J1
+echo "-- o que os pinos novos NÃO aceitam"
+cat >"$TMP/neg" <<B
+hml|motor: uma condição funcional trocada no corpo do HML|$MOTOR|select lab.troca('pts_hml.motor_ciclo()', 'ag.modo <> ''manual''', 'true')
+hml|transição: um estado a mais no corpo do HML|$TRANS|select lab.troca('pts_hml.transicao_ok(text,text)', '''em_teste'')', '''em_teste'',''criada'')')
+hml|motor: corpo do HML com um comentário novo (hash desconhecido, nada é normalizado)|$MOTOR|select lab.troca('pts_hml.motor_ciclo()', E'\nbegin\n', E'\nbegin -- x\n')
+hml|transição: corpo do HML com um espaço a mais no fim (hash desconhecido)|$TRANS|select lab.troca('pts_hml.transicao_ok(text,text)', null, ' ')
+base|motor: corpo do contrato com um comentário a mais (hash desconhecido)|$MOTOR|select lab.troca('pts_hml.motor_ciclo()', null, E'-- x\n')
+hml|motor: corpo do HML, sem SECURITY DEFINER|$MOTOR|alter function pts_hml.motor_ciclo() security invoker
+hml|motor: corpo do HML, outro search_path|$MOTOR|alter function pts_hml.motor_ciclo() set search_path = public
+hml|transição: corpo do HML, volátil em vez de imutável|$TRANS|alter function pts_hml.transicao_ok(text,text) volatile
+hml|transição: corpo do HML, sem search_path|$TRANS|alter function pts_hml.transicao_ok(text,text) reset search_path
+hml|transição com o corpo do motor (o pino vale só para a sua função)|$TRANS|select lab.troca('pts_hml.transicao_ok(text,text)', (select prosrc from pg_proc where oid = 'pts_hml.transicao_ok(text,text)'::regprocedure), (select prosrc from pg_proc where oid = 'pts_hml.motor_ciclo()'::regprocedure))
+hml|outra função conferida, só com um comentário a mais (não tem segundo pino)|base: função pts_hml.cfg(text)|select lab.troca('pts_hml.cfg(text)', null, E'\n-- x\n')
+B
+n=20; while IFS='|' read -r modelo nome item sql; do n=$((n+1)); novo "ng$n" "$modelo"; $P -d "ng$n" -c "set check_function_bodies = off" -c "$sql" >/dev/null
+  ok "$(instala "ng$n")/$(conf "ng$n")" "a base não é a conferida/$item" "J$n  $nome: a conferência aponta e a instalação recusa inteira"; done <"$TMP/neg"; ok "$n" 31 "J32  os 11 casos rodaram"
+[ "${1:-}" = --sem-mutacoes ] || {
+i=0; while IFS='|' read -r x y; do i=$((i+1)); python3 - "$S" "$TMP/pm$i.sql" "$x" "$y" <<'PY'
+import sys; a,b,x,y=sys.argv[1:]; s=open(a).read(); assert s.count(x)==1, x; open(b,"w").write(s.replace(x,y))
+PY
+  k=; for ((j=21; j<=31; j++)); do [ "$(instala "ng$j" "$TMP/pm$i.sql")" = instalou ] && { k="$k J$j"; $P -d "ng$j" -f "$VOLTA"; }; done
+  ok "$([ -n "$k" ] && echo pega)" pega "J4$i  contraprova: com a conferência estragada ($y), passariam:$k"
+done <<'B'
+(m = md5_lab or m = md5_hml) and a = atrib_lab|m = md5_lab and a = atrib_lab or m = md5_hml
+(m = md5_lab or m = md5_hml) and a = atrib_lab|(m = md5_lab or md5_hml is not null) and a = atrib_lab
+(m = md5_lab or m = md5_hml) and a = atrib_lab|(m = md5_lab or m in (select h.md5_hml from hml h)) and a = atrib_lab
+B
+ok "$i" 3 "J44  as 3 contraprovas rodaram"; }
+echo "-- a regressão da gravação e da retenção na base do HML"
+novo ha ht; novo hd ht
+ok "$(a1 ha)" "gravar_nulo=200/atribuida:3 revisor_nulo=422/atribuida:2" "J51  A-1 na base do HML: NULL só simula e não dispensa o aceite"
+ok "$(a26 hd)" "a2=201/acionados:0 a4=422/atribuida:2" "J52  A-2 e A-4 na base do HML, com o motor do HML: nada é acionado; outro repositório é recusado"
+novo hx ht; $P -d hx -f "$T/20_testes.sql" 2>&1 | grep -E "^(OK|FALHA)|ERROR" | grep -v "falha plantada" >"$TMP/saidah" || true; grep -v '^OK' "$TMP/saidah" || true
+ok "$(grep -c '^OK' "$TMP/saidah")/$(grep -vc '^OK' "$TMP/saidah" || true)" "$(grep -c "lab.ok('" "$T/20_testes.sql")/0" "J53  todos os testes de regra, prova, autoria, travas e retenção (os da lista abaixo) passam também na base do HML"
 
 echo "== regra, prova, autoria e travas"
 novo x t; $P -d x -f "$T/20_testes.sql" 2>&1 | grep -E "^(OK|FALHA)|ERROR" | grep -v "falha plantada" | tee "$TMP/saida"; grep -q '^FALHA' "$TMP/saida" && falhas=1
