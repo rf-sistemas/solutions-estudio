@@ -20,4 +20,14 @@
 ✔ DD-17 segredo ausente ou endereço fora do formato: nenhum pedido sai
 ✔ DD-18 o D1 não muda: mesma janela, mesmo disparo, sem passar pela guarda do D3
 ✔ DD-19 ligar e voltar: ligar recusa fora do estado esperado; a volta recusa com janela do D3 e devolve funções, gatilhos e política
-passam 21; falham 0
+✔ DD-20 A-1 reproduzido SEM a correção: o 403 da segunda sessão entra na cadeia, a primeira leva 409 e para; nem alerta nem novo disparo
+✔ DD-21 A-1 corrigido: com a segunda sessão insistindo entre cada fase, a primeira conclui e o parecer vale; um disparo só
+✔ DD-22 a segunda sessão não escreve nada por nenhuma forma: impedimento, conclusão, nota, corpo recusado e repetição; e não gasta o teto da primeira
+✔ DD-23 caminho antigo (HMAC): não escreve em ordem já presa a uma sessão; sem sessão presa continua como hoje
+✔ DD-24 duas sessões chegam juntas: só uma fica com a ordem e só ela conclui
+✔ DD-25 ordem parada: alerta e decisão depois do prazo, sem novo disparo; reabrir assinado recupera e a sessão antiga não interfere
+✔ DD-26 vigia: ordem do Modo M (sem disparo) não é tocada; recuperação recusada pela guarda não fica em silêncio
+✔ DD-27 A-2: com outra ordem válida do D3 aberta não desperta; encerrada a outra, desperta
+✔ DD-28 A-3: ordem com menos de 60 min de validade não desperta; com 60 ou mais, sim
+✔ DD-29 instalar e voltar a barreira: ligar exige a barreira; recusa função diferente da conferida; a volta devolve tudo e guarda as recusas
+passam 31; falham 0

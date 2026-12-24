@@ -5,6 +5,9 @@
 begin;
 do $$ declare c pts_hml.canais; begin
   if not exists (select 1 from pg_trigger where tgrelid = 'pts_hml.acionamentos_central'::regclass and tgname = 'd3_despertar_guarda' and tgenabled = 'O') then raise exception 'PARAR: guarda do D3 não instalada'; end if;
+  if (select prosrc from pg_proc where oid = 'public.pts_d3(text,jsonb)'::regprocedure) not like '%return pts_hml.d3_executar_sessao(p);%'
+     or not exists (select 1 from pg_trigger where tgrelid = 'pts_hml.ordem_atividade'::regclass and tgname = 'd3_fase_da_dona' and tgenabled = 'O')
+     or not exists (select 1 from cron.job where jobname = 'pts-hml-d3-parada') then raise exception 'PARAR: falta a barreira de sessão única (d3_sessao_unica.sql, A-1)'; end if;
   if exists (select 1 from pts_hml.janelas where encerrada_em is null) then raise exception 'PARAR: há janela aberta; encerre antes'; end if;
   select * into c from pts_hml.canais where agente = 'desenvolvedor-3';
   if c.tipo is distinct from 'claude_code_api' or c.ativo then raise exception 'PARAR: canal do D3 deveria ser claude_code_api e estar inativo (quem liga é a janela)'; end if;

@@ -19,4 +19,20 @@
 ✔ M17 pego por DD-19
 ✔ M18 pego por DD-19
 ✔ M19 pego por DD-02
-pegos 19 de 19
+✔ M20 pego por DD-28
+✔ M21 pego por DD-27
+✔ M22 pego por DD-29
+✔ M23 pego por DD-21
+✔ M24 pego por DD-22
+✔ M25 pego por DD-22
+✔ M26 pego por DD-23
+✔ M27 pego por DD-23
+✔ M28 pego por DD-25
+✔ M29 pego por DD-26
+✔ M30 pego por DD-26
+✔ M31 pego por DD-25
+✔ M32 pego por DD-29
+✔ M33 pego por DD-29
+✔ M34 pego por DD-29
+✔ M35 pego por DD-25
+pegos 35 de 35

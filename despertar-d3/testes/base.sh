@@ -2,7 +2,7 @@
 # Banco PG16 DESCARTÁVEL (só socket local). Nada é copiado para o ramo: as peças saem do git, por SHA.
 #   916b55f = o commit que o MCP v22 importa (central.ts, ordens-core, travas do D4, JANELA/2, cadeia v5.10)
 #   25bf7d2 = SQL do canal direto do D3 (d3-direto-*.sql), com SHA256SUMS conferido
-# Deixa: jbase (sem o delta), molde (com o delta instalado, desligado), $PSQL e $FONTE.
+# Deixa: jbase (sem o delta; é onde o A-1 é reproduzido), molde (com o delta instalado, desligado), $PSQL e $FONTE.
 set -euo pipefail
 RAIZ=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); DELTA=${DELTA:-$RAIZ/despertar-d3/sql}
 T=$(mktemp -d); chmod 755 "$T"; FONTE=$T/fonte; mkdir "$FONTE" "$T/pg"
@@ -27,5 +27,5 @@ insert into pts_hml.tarefas (id, projeto, ambiente, emissor, corpo_sha256, envel
  values ('TSK-20261224-FORAES', 'teste', 'homologacao', 'solutions-estudio', repeat('0',64), '{}', 'criada', 0, 'dev1-claude', 'desenvolvedor-3', 'x', 'x', 1),
         ('TSK-20261224-OUTROP', 'sol', 'homologacao', 'solutions-estudio', repeat('0',64), '{}', 'criada', 0, 'dev1-claude', 'desenvolvedor-3', 'x', 'x', 1);
 S
-$PSQL -q -c "create database molde template jbase"; ap molde "$DELTA/d3_despertar.sql"
+$PSQL -q -c "create database molde template jbase"; ap molde "$DELTA/d3_sessao_unica.sql"; ap molde "$DELTA/d3_despertar.sql"
 export FONTE T RAIZ DELTA

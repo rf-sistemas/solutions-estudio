@@ -67,9 +67,9 @@ const est = (b, c) => b.run(`select estado from pts_hml.ordens where ordem_id = 
 const fases = (b, c) => b.run(`select string_agg(a.fase, ',' order by a.id) from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${c}'`);
 
 // ---- a emissão do MCP v22: assina, confere, emitir pela trava e acionar() logo depois
-async function emitir(b, { tipo = "auditar", tarefa = TSK, texto = "[finalidade: auditoria-1] audite", mexer, para = D3 } = {}) {
+async function emitir(b, { tipo = "auditar", tarefa = TSK, texto = "[finalidade: auditoria-1] audite", mexer, para = D3, validade = 180 } = {}) {
   ligarEdge(b); const agora = Date.now();
-  const ord = { versao: "ORD/1", ordem_id: K.novoIdOrdem(), emissor: "joana", chave_id: "j1", classe: "hml_baixo_risco", para, tipo, tarefa, texto, emitida_em: iso(agora), expira_em: iso(agora + 3 * 3600e3) };
+  const ord = { versao: "ORD/1", ordem_id: K.novoIdOrdem(), emissor: "joana", chave_id: "j1", classe: "hml_baixo_risco", para, tipo, tarefa, texto, emitida_em: iso(agora), expira_em: iso(agora + validade * 60e3) };
   const assinatura = await K.assinarEd25519(ord, joPem); if (mexer) mexer(ord);
   const v = await K.conferirOrdem(ord, assinatura, await C.contexto()); if (!v.ok) return { recusada: v.motivo, codigo: ord.ordem_id };
   const ct = centralComTravas(b.central, b.d4), r = await ct("emitir", { ord, assinatura, conferida: true, origem: "joana_mcp", humano: "joana" });
@@ -209,7 +209,107 @@ test("DD-19 ligar e voltar: ligar recusa fora do estado esperado; a volta recusa
     union all select pg_get_triggerdef(oid) from pg_trigger where not tgisinternal union all select chave || valor::text from pts_hml.config) t`);
   const antes = foto(await novo({ molde: "jbase", ligado: false, janela: null })), b = await novo();
   assert.throws(() => b.arq("d3_despertar_volta.sql"), /há janela aberta com o D3/); assert.throws(() => b.arq("d3_despertar_ligar.sql"), /há janela aberta/); assert.throws(() => b.arq("d3_despertar.sql"), /já instalado/);
-  await b.jan("encerrar"); assert.throws(() => b.arq("d3_despertar_ligar.sql"), /fora do estado esperado/); b.arq("d3_despertar_volta.sql"); assert.equal(foto(b), antes);
+  await b.jan("encerrar"); assert.throws(() => b.arq("d3_despertar_ligar.sql"), /fora do estado esperado/); b.arq("d3_despertar_volta.sql"); b.arq("d3_sessao_unica_volta.sql"); assert.equal(foto(b), antes);
   naoDisparou(b, await emitir(b), /bloqueado na Central/);
   const c = await novo({ ligado: false, janela: null }); c.run("update pts_hml.emissores set expira_em = now() + interval '1 hour' where id = 'd3-hml'"); assert.throws(() => c.arq("d3_despertar_ligar.sql"), /vencendo/);
+});
+
+// ==== A-1, A-2 e A-3 do parecer do D3 (ORD-20261224-J25R8P9L) ====
+// Sessão ESTRITA: guarda a própria cabeça (n, hash) e para se a cadeia andou sem ela. É o comportamento que o D3 descreveu para a v3,
+// SIMULADO: o código da rotina v3 está no solutions-tests e não foi exercitado aqui.
+const cabeca = async (b) => (await b.pd3("publico")).cabeca;
+class Sessao {
+  constructor(b, codigo, cab) { Object.assign(this, { b, codigo, n: cab.n, hash: cab.hash, id: "s-" + randomBytes(4).toString("hex"), parou: null }); }
+  montar(fase, { detalhe = fase === "conclusao" || fase === "impedimento" ? "PARECER de " + this.id : "", ...mais } = {}) {
+    const corpo = JSON.stringify({ ordem: this.codigo, sessao: this.id, fase, detalhe }), n = this.n + 1, mensagem = ["LAB-D3/1", this.codigo, n, this.hash, h(corpo).toString("hex")].join("\n"), assinatura = u(sign(null, Buffer.from(mensagem), d3.privateKey));
+    return { chave_id: "d3lab", criado_em: new Date().toISOString(), n, anterior: this.hash, nonce: u(randomBytes(16)), hash: h(mensagem + assinatura).toString("hex"), mensagem, assinatura, corpo_hex: Buffer.from(corpo).toString("hex"),
+      rota: `/pts/v1/ordens/${this.codigo}/fase`, ordem: this.codigo, sessao: h(this.id).toString("hex").slice(0, 32), op: "fase", args: { fase, detalhe, sessao: this.id }, ...mais };
+  }
+  async relatar(fase, extra) {
+    if (this.parou) return this.parou;
+    const r = await this.b.pd3("executar", this.montar(fase, extra));
+    if (r.d3) { this.n = r.d3.n; this.hash = r.d3.hash; }
+    if (r.status >= 300) this.parou = r.status;
+    return r.status;
+  }
+}
+const F = ["recebida", "sessao_iniciada", "execucao", "conclusao"];
+const alertas = (b, tipo) => Number(b.run(`select count(*) from pts_hml.alertas where tipo = '${tipo}'`));
+const nconc = (b, c) => Number(b.run(`select count(*) from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${c}' and a.fase = 'conclusao'`));
+const vigia = (b) => Number(b.run("select pts_hml.d3_parada_ciclo()"));
+
+test("DD-20 A-1 reproduzido SEM a correção: o 403 da segunda sessão entra na cadeia, a primeira leva 409 e para; nem alerta nem novo disparo", async () => {
+  prep(); const b = await novo({ molde: "jbase", ligado: false, janela: null }), r = await emitir(b), cab = await cabeca(b), a = new Sessao(b, r.codigo, cab);
+  assert.equal(await a.relatar("recebida"), 201); const x = new Sessao(b, r.codigo, await cabeca(b)), antes = await cabeca(b);
+  assert.equal(await x.relatar("recebida"), 403); assert.equal((await cabeca(b)).n, antes.n + 1, "a recusa andou a cadeia");
+  assert.equal(await a.relatar("sessao_iniciada"), 409); assert.equal(est(b, r.codigo), "recebida");
+  passar(b, 120); const al = Number(b.run("select count(*) from pts_hml.alertas")); await ciclo(b);
+  assert.equal(est(b, r.codigo), "recebida"); assert.equal(Number(b.run("select count(*) from pts_hml.alertas")), al); assert.equal(disparos.length, 0);
+});
+test("DD-21 A-1 corrigido: com a segunda sessão insistindo entre cada fase, a primeira conclui e o parecer vale; um disparo só", async () => {
+  prep(); const b = await novo(), r = await emitir(b), a = new Sessao(b, r.codigo, await cabeca(b)), segundas = [];
+  for (const f of F) { assert.equal(await a.relatar(f), 201, f); const cab = await cabeca(b), x = new Sessao(b, r.codigo, cab); segundas.push(x);
+    assert.equal(await x.relatar("recebida"), 403); assert.deepEqual(await cabeca(b), cab, "a cadeia não andou"); }
+  assert.equal(est(b, r.codigo), "concluida"); assert.equal(nconc(b, r.codigo), 1); assert.ok(segundas.every((x) => x.parou === 403)); assert.equal(disparos.length, 1); assert.equal(nac(b), 1);
+  assert.equal((await b.d4("parecer_autenticado", { codigo: r.codigo })).autenticado, true);
+  const reg = (await b.pd3("exportar")).registros; let ant = "0".repeat(64); assert.equal(reg.length, 4); reg.forEach((g, i) => { assert.equal(g.n, i + 1); assert.equal(g.mensagem.split("\n")[3], ant); ant = g.hash; });
+  assert.equal(alertas(b, "d3_sessao_concorrente"), 1, "um alerta por ordem e sessão dona");
+  const [m, s] = b.run("select encode(convert_to(mensagem, 'UTF8'), 'hex') || '|' || assinatura from pts_hml.d3_concorrentes order by id limit 1").split("|");
+  assert.equal(verify(null, Buffer.from(m, "hex"), d3.publicKey, Buffer.from(s, "base64url")), true, "a recusa continua verificável");
+});
+test("DD-22 a segunda sessão não escreve nada por nenhuma forma: impedimento, conclusão, nota, corpo recusado e repetição; e não gasta o teto da primeira", async () => {
+  prep(); const b = await novo(), r = await emitir(b), a = new Sessao(b, r.codigo, await cabeca(b)); await a.relatar("recebida"); await a.relatar("execucao");
+  const foto = () => b.run(`select (select count(*) from pts_hml.d3_registros) || ',' || (select count(*) from pts_hml.d3_nonces) || ',' || (select count(*) from pts_hml.eventos) || ',' || (select count(*) from pts_hml.ordem_atividade)`) + est(b, r.codigo), antes = foto();
+  const nova = () => new Sessao(b, r.codigo, { n: a.n, hash: a.hash });
+  for (const [f, e] of [["impedimento", {}], ["conclusao", {}], ["execucao", { recusa: { status: 422, erro: "forma" } }], ["recebida", { op: "evento", args: { tarefa: TSK, seq: 1, por: D3, em: iso(Date.now()), evento: { tipo: "nota", texto: "x" } } }]])
+    assert.equal(await nova().relatar(f, e), 403, f);
+  const rep = nova().montar("recebida"); for (let i = 0; i < 14; i++) assert.equal((await b.pd3("executar", i < 2 ? rep : nova().montar("recebida"))).status, 403);
+  assert.equal(foto(), antes); assert.equal(b.run("select count(*) from pts_hml.d3_concorrentes"), "12", "guarda no máximo 12");
+  assert.equal(await a.relatar("conclusao"), 201); assert.equal(nconc(b, r.codigo), 1); assert.equal(await nova().relatar("impedimento"), 403); assert.equal(est(b, r.codigo), "concluida");
+});
+test("DD-23 caminho antigo (HMAC): não escreve em ordem já presa a uma sessão; sem sessão presa continua como hoje", async () => {
+  prep(); const b = await novo(), r = await emitir(b), a = new Sessao(b, r.codigo, await cabeca(b)); await a.relatar("recebida");
+  await assert.rejects(b.central("fase", { emissor: "d3-hml", codigo: r.codigo, fase: "impedimento", detalhe: "intruso" }), /outro caminho recusada/); assert.equal(est(b, r.codigo), "recebida");
+  assert.equal(await a.relatar("conclusao"), 201);
+  const c = await novo({ ligado: false, janela: null }), e = await emitir(c); assert.equal((await c.central("fase", { emissor: "d3-hml", codigo: e.codigo, fase: "recebida" })).status, 201);
+});
+test("DD-24 duas sessões chegam juntas: só uma fica com a ordem e só ela conclui", async () => {
+  prep(); const b = await novo(), r = await emitir(b), cab = await cabeca(b), x = [1, 2, 3, 4].map(() => new Sessao(b, r.codigo, cab));
+  const st = await Promise.all(x.map((s) => s.relatar("recebida"))); assert.equal(st.filter((s) => s === 201).length, 1, st.join()); assert.ok(st.every((s) => [201, 403].includes(s)), st.join());
+  const g = x.find((s) => !s.parou); for (const f of F.slice(1)) assert.equal(await g.relatar(f), 201); assert.equal(nconc(b, r.codigo), 1); assert.equal(disparos.length, 1);
+});
+test("DD-25 ordem parada: alerta e decisão depois do prazo, sem novo disparo; reabrir assinado recupera e a sessão antiga não interfere", async () => {
+  prep(); const b = await novo({ janela: { [D3]: 2 } }), r = await emitir(b), a = new Sessao(b, r.codigo, await cabeca(b)); await a.relatar("recebida");
+  passar(b, 40); assert.equal(vigia(b), 0, "dentro do prazo nada acontece"); assert.equal(est(b, r.codigo), "recebida");
+  passar(b, 6); assert.equal(vigia(b), 1); assert.equal(vigia(b), 0); await ciclo(b); assert.equal(est(b, r.codigo), "impedida"); assert.equal(disparos.length, 1);
+  assert.equal(alertas(b, "d3_ordem_parada"), 1); assert.equal(b.run("select count(*) from pts_hml.decisoes where motivo = 'agente_parado' and decidido_em is null"), "1");
+  const agora = Date.now(), ord = { versao: "ORD/1", ordem_id: K.novoIdOrdem(), emissor: "joana", chave_id: "j1", classe: "reabrir", tarefa: TSK, referencia: r.codigo, texto: "reabrir", emitida_em: iso(agora), expira_em: iso(agora + 3600e3) };
+  const assinatura = await K.assinarEd25519(ord, joPem), v = await K.conferirOrdem(ord, assinatura, await C.contexto()); assert.equal(v.ok, true, v.motivo);
+  const ct = centralComTravas(b.central, b.d4), e = await ct("emitir", { ord, assinatura, conferida: true, origem: "joana_mcp", humano: "joana" }); assert.equal(e.status, 201, JSON.stringify(e));
+  assert.equal((await C.acionar(ct, e.id_referida)).acionado, true); assert.equal(disparos.length, 2);
+  const c = new Sessao(b, r.codigo, await cabeca(b)); assert.equal(await c.relatar("recebida"), 201); assert.equal(await a.relatar("conclusao"), 403);
+  for (const f of F.slice(1)) assert.equal(await c.relatar(f), 201); assert.equal(nconc(b, r.codigo), 1); assert.equal(est(b, r.codigo), "concluida");
+});
+test("DD-26 vigia: ordem do Modo M (sem disparo) não é tocada; recuperação recusada pela guarda não fica em silêncio", async () => {
+  prep(); const m = await novo({ ligado: false, janela: null }), q = await emitir(m); await new Sessao(m, q.codigo, await cabeca(m)).relatar("recebida"); passar(m, 300); assert.equal(vigia(m), 0); assert.equal(est(m, q.codigo), "recebida");
+  prep(); resposta = () => new Response("fora", { status: 503 }); const b = await novo({ janela: { [D3]: 2 } }), r = await emitir(b); b.run(`update pts_hml.config set valor = valor || '{"ativo": false}' where chave = 'd3_despertar'`);
+  passar(b, 50); await ciclo(b); assert.equal(est(b, r.codigo), "pendente"); assert.equal(disparos.length, 1); passar(b, 50); assert.equal(vigia(b), 1); assert.equal(est(b, r.codigo), "impedida"); assert.equal(alertas(b, "d3_ordem_parada"), 1);
+});
+test("DD-27 A-2: com outra ordem válida do D3 aberta não desperta; encerrada a outra, desperta", async () => {
+  prep(); const b = await novo({ janela: null }), v = await emitir(b, { tipo: "informar", texto: "[finalidade: antiga] leia" }), e = await emitir(b); await abrir(b, { [D3]: 1 }, [TSK]);
+  assert.match((await C.acionar(b.central, e.id)).motivo, new RegExp("outra ordem válida do D3 aberta \\(" + v.codigo)); assert.equal(disparos.length, 0); assert.equal(est(b, e.codigo), "pendente");
+  await rotinaD3(b, v.codigo, { conclusao: "lida" }); assert.equal((await C.acionar(b.central, e.id)).acionado, true); assert.equal(disparos.length, 1);
+});
+test("DD-28 A-3: ordem com menos de 60 min de validade não desperta; com 60 ou mais, sim", async () => {
+  for (const [min, ok] of [[55, false], [62, true]]) { prep(); const b = await novo(), r = await emitir(b, { validade: min }); assert.equal(r.ac.acionado, ok, JSON.stringify(r)); assert.equal(disparos.length, ok ? 1 : 0); if (!ok) { assert.match(r.ac.motivo, /validade insuficiente/); assert.equal(est(b, r.codigo), "pendente"); } }
+});
+test("DD-29 instalar e voltar a barreira: ligar exige a barreira; recusa função diferente da conferida; a volta devolve tudo e guarda as recusas", async () => {
+  prep(); const foto = (b) => b.run(`select md5(string_agg(x, '|' order by x)) from (select pg_get_functiondef(p.oid) x from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('pts_hml','public') and p.prokind = 'f' and p.prolang in (select oid from pg_language where lanname in ('sql','plpgsql'))
+    union all select pg_get_triggerdef(oid) from pg_trigger where not tgisinternal union all select chave || valor::text from pts_hml.config union all select jobname || schedule || command from cron.job) t`);
+  const j = await novo({ molde: "jbase", ligado: false, janela: null }), antes = foto(j); j.arq("d3_despertar.sql"); assert.throws(() => j.arq("d3_despertar_ligar.sql"), /falta a barreira de sessão única/);
+  const b = await novo({ ligado: false, janela: null }); assert.throws(() => b.arq("d3_sessao_unica_volta.sql"), /aplique antes d3_despertar_volta/); assert.throws(() => b.arq("d3_sessao_unica.sql"), /já instalado/);
+  b.arq("d3_despertar_volta.sql"); b.arq("d3_sessao_unica_volta.sql"); assert.equal(foto(b), antes); assert.equal(b.run("select to_regclass('pts_hml.d3_concorrentes') is null"), "t");
+  const c = await novo({ ligado: false, janela: null }), r = await emitir(c); await new Sessao(c, r.codigo, await cabeca(c)).relatar("recebida"); await new Sessao(c, r.codigo, await cabeca(c)).relatar("recebida");
+  c.arq("d3_despertar_volta.sql"); c.arq("d3_sessao_unica_volta.sql"); assert.equal(c.run("select count(*) from pts_hml.d3_concorrentes"), "1"); c.arq("d3_sessao_unica.sql");
+  const x = await novo({ molde: "jbase", ligado: false, janela: null }); x.run("do $$ begin execute replace(pg_get_functiondef('pts_hml.d3_executar(jsonb)'::regprocedure), 'nposts >= 12', 'nposts >= 13'); end $$"); assert.throws(() => x.arq("d3_sessao_unica.sql"), /diferente da versão conferida/);
 });
