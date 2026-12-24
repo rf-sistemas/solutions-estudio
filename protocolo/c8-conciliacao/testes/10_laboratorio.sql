@@ -40,6 +40,15 @@ create function lab.nada(c text) returns boolean language plpgsql as $$ declare 
   r := lab.gr(c); return r->>'status' = '200' and strpos(r->>'motivo', 'nada a conciliar') = 1 and r->'gravados' = '[]' and lab.est(c) = a; end $$;
 create function lab.cadeia(c text) returns boolean language sql volatile as $$ select (k->>'cadeia_ok')::boolean and (k->>'seq_continua')::boolean and (k->>'transicoes_ok')::boolean and (k->>'materializado_ok')::boolean
   from pts_hml.conferir_cadeia(lab.tk(c)) k $$;
+-- A-4: registra o repositório autorizado de cada ordem de execução, como o Renato faria ordem por ordem
+create function lab.autoriza(r text default 'rf-sistemas/solutions-estudio') returns void language sql as $$ insert into pts_hml.config
+  select 'c8_repos_autorizados', jsonb_object_agg(ordem_id, r) from pts_hml.ordens where tipo = 'executar' on conflict (chave) do update set valor = excluded.valor $$;
+create function lab.ligar() returns void language sql as $$ insert into pts_hml.config values ('c8_estados_central', 'true') on conflict (chave) do update set valor = 'true'; select lab.autoriza() $$;
+-- itens de caixa da tarefa, e quantos o motor REAL aciona num ciclo depois de ligar os agentes automáticos
+create function lab.itens(c text) returns text language sql volatile as $$ select string_agg(agente || ':' || motivo || ':' || case when encerrado is null then 'aberto' when encerrado ~ '^C-8: retido' then 'retido' else encerrado end, ',' order by id) from pts_hml.caixa where tarefa = lab.tk(c) $$;
+create function lab.motor(c text) returns int language plpgsql as $$ begin
+  update pts_hml.agentes set ativo = true where id in ('revisor-auto', 'desenvolvedor-3'); perform pts_hml.motor_ciclo();
+  return (select count(*) from pts_hml.acionamentos where tarefa = lab.tk(c)); end $$;
 create function lab.ok(id text, nome text, v boolean) returns text language sql immutable as $$ select case when v then 'OK    ' else 'FALHA ' end || id || '  ' || nome $$;
 
 -- ---------- casos ----------
@@ -82,6 +91,10 @@ select lab.ev('DEVOLV', 'revisor-auto', 'revisor-auto', '{"tipo":"teste","testes
 call lab.caso('EMEXEC', 'e'); select lab.ev('EMEXEC', 'dev1-claude', 'dev1-claude', '{"tipo":"estado","estado":"em_execucao"}') \g /dev/null
 -- adulterações, travas e revisor ligado: preparadas dentro de cada teste
 call lab.caso('ADULFA', 'f'); call lab.caso('ADULOR', 'f'); call lab.caso('TRAVAD', 'f'); call lab.caso('VENCID', 'f'); call lab.caso('REVLIG', 'f'); call lab.caso('PARCIA', 'f'); call lab.caso('CONCOR', 'f'); call lab.caso('SEMEMI', 'f');
+call lab.caso('TARDIO', 'f'); call lab.caso('TARDI2', 'f'); call lab.caso('TARDI3', 'f'); call lab.caso('REPENV', 'f');
+-- A-4: entrega de outro repositório
+select lab.tarefa('REPDIV'), lab.ordem('REPDIV', 'A'), lab.fase('REPDIV', 'A', 'recebida') \g /dev/null
+select lab.fase('REPDIV', 'A', 'conclusao', replace(lab.entrega('f'), 'solutions-estudio', 'solutions-tests')) \g /dev/null
 -- tudo o que NÃO pode mudar ao conciliar
 create function lab.efeitos() returns text language sql volatile as $$ select concat_ws('/', (select count(*) from pts_hml.ordens), (select count(*) from pts_hml.ordem_atividade), (select count(*) from pts_hml.acionamentos_central),
   (select count(*) from pts_hml.acionamentos), (select count(*) from pts_hml.alertas), (select count(*) from pts_hml.decisoes), (select count(*) from prova_eventos.dev_fila), (select count(*) from prova_eventos.dev_envios), (select count(*) from prova_eventos.envios), (select last_value from net.req_seq), (select md5(string_agg(c::text, '' order by chave)) from pts_hml.config c)) $$;

@@ -1,12 +1,13 @@
 == contrato 0011b750426117e8fdf6094fd6c98f7a53f64ac9 + eventos v0.2 e despertar v0.3, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
 == montagem, instalação inerte, simulação e volta
 OK    I01  o SQL é a montagem exata das fontes fixadas (PIL-02 0b8578a, regra b299beb)
-OK    I00  a conferência prévia, só leitura, dá tudo certo na base do laboratório
-OK    I02  instalar só acrescenta as três funções; nada existente muda
+OK    I00  a conferência prévia é a montada, roda em transação só leitura e dá as 45 linhas certas no laboratório
+OK    I10  os pinos da conferência e da instalação são os que o laboratório calcula agora
+OK    I02  instalar só acrescenta as quatro funções; nada existente muda
 OK    I03  a volta devolve o banco ao estado de antes (pg_dump igual)
 OK    I04  instalar por cima de função existente: recusa inteira
 OK    I05  chave já ligada: recusa inteira
-OK    I06  simular todas as tarefas não muda um dado do banco
+OK    I06  simular todas as tarefas, em transação só leitura, não muda um dado do banco
 OK    I07  volta com a regra em uso por outra peça: para sem mudar nada
 OK    I08  volta depois de usar: o registro fica, com a cadeia íntegra
 OK    I09  duas ao mesmo tempo: uma grava, a outra espera e não duplica
@@ -14,9 +15,39 @@ OK    I09  duas ao mesmo tempo: uma grava, a outra espera e não duplica
 OK    B00  o SQL de antes é o auditado pelo D3
 OK    B01  antes: os dois defeitos se reproduzem (NULL grava; NULL ignora a trava do revisor)
 OK    B02  depois: NULL só simula; NULL não dispensa o aceite do revisor
+== A-2 a A-6 do D3: cada defeito no SQL de antes (4638379) e o mesmo roteiro no corrigido
+OK    H00  o SQL de antes é o da ordem (sha256 53e65371…)
+OK    H01  antes: revisor e auditoria ligados depois são acionados (A-2); entrega de outro repositório é gravada (A-4)
+OK    H02  depois: nada é acionado; a entrega de outro repositório é recusada
+OK    H11  gatilho novo em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H12  transicao_ok trocada: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H13  gatilho de eventos desligado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H14  gatilho de eventos apagado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H15  gatilho com o mesmo nome e outra função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H16  mesmo texto, outro search_path: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H17  outra versão da mesma função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H18  regra de reescrita em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H21  antes: a volta do C-8 completo apaga a regra, e o conciliador quebra
+OK    H22  depois: com o C-8 completo e a trava dele ligados, o conciliador grava, com a cadeia íntegra
+OK    H23  volta do D1 antes da nossa: o banco recusa e nada muda
+OK    H24  a mesma volta sem parar no erro: também nada muda, e o conciliador segue funcionando
+OK    H25  volta completa com a regra em uso: para sem mudar nada
+OK    H26  volta só do conciliador: o C-8 completo fica como se instalado sozinho; sobra só o diagnóstico
+OK    H27  voltas na ordem do roteiro: o banco fica igual ao de antes de tudo (pg_dump igual)
+OK    H28  conciliador por cima do C-8 completo: recusa inteira
+OK    H31  antes: a simulação falha em transação só leitura, trava a linha e espera quem a trava
+OK    H32  depois: roda em transação só leitura, não trava e não espera
 == regra, prova, autoria e travas
 OK    D01  recém-instalado: desligado, não grava
 OK    D02  só o valor true exato liga (o texto "true" não)
+OK    G01  sem repositório autorizado para a ordem: recusa
+OK    G02  entrega de outro repositório: recusa, dizendo os dois
+OK    G03  autorização só de outras ordens não serve para esta
+OK    G04  autorização que não é um texto (lista): recusa
+OK    G05  nome parecido não basta: igualdade exata
+OK    G06  permissão assinada da tarefa lista outro repositório: recusa
+OK    G07  permissão assinada que inclui o repositório: grava, e o evento cita repositório, ramo e commit
+OK    S01  simular roda em transação só leitura
 OK    N01  p_gravar NULL: só simula, igual a false, e não grava
 OK    N02  os dois parâmetros NULL: só simula
 OK    P01  piloto, simulação: diz o que gravaria e não grava
@@ -57,12 +88,17 @@ OK    N05  aceite true do revisor não abre a gravação com p_gravar NULL
 OK    R02  com o aceite explícito: grava
 OK    R03  agente de auditoria automático ligado: também recusa
 OK    R04  agente manual ativo não é acionado pelo motor: não recusa
+OK    R05  sem aceite: os itens que a gravação abriu ficam retidos e são informados; o do executor, que já existia, não muda
+OK    R06  revisor e auditoria ligados DEPOIS: o motor não aciona nada desta tarefa
+OK    R07  p_acorda_revisor NULL também retém
+OK    R08  com aceite explícito: nada é retido, e o motor aciona
+OK    R09  soltar depois é outro ato explícito (roteiro do LEIA-ME): reabre o item e o aviso à auditoria
 OK    E01  falha no segundo passo: vira erro, e o primeiro também não fica
 OK    E02  passada a falha, a mesma chamada completa
 OK    X01  nenhuma ordem, fase, acionamento, alerta, decisão, aviso à Joana, configuração ou chamada de rede nasce ao conciliar
-OK    X02  efeito esperado na caixa: "auditar" ao revisor e aviso ao D3; o item do executor segue aberto até a revisão, como no caminho normal
+OK    X02  efeito na caixa: "auditar" ao revisor e aviso ao D3 nascem retidos; o item do executor segue aberto até a revisão, como no caminho normal
 OK    X03  ninguém ganhou permissão de executar
-OK    T00  os 47 testes rodaram
+OK    T00  os 60 testes rodaram
 == parecer, com a leitura do D4 (4b4bd02) presente
 OK    Q01  CONFORME de outro escopo: não vale como parecer
 OK    Q02  APROVADO do mesmo commit: é informado, não gravado
@@ -89,15 +125,29 @@ OK    m15 pega por: N05,R02
 OK    m16 pega por: R03 
 OK    m17 pega por: R04 
 OK    m18 pega por: I09 (201/ERROR:  C-8: em_/executada:4)
-OK    m19 pega por: N01,N02,P01,P03,P04,C02,C03,C04,C05,C06,V04,N05,R02,R04,E01,E02,X01,X02 
+OK    m19 pega por: G07,S01,N01,N02,P01,P03,P04,C02,C03,C04,C05,C06,V04,N05,R02,R04,R05,R07,R08,R09,E01,E02,X01,X02 
 OK    m20 pega por: V02 
-OK    m21 pega por: N01,N02,P01,P03,P04,C02,C03,C04,C06,V04,N05,R02,R04,E01,E02,X01,X02 
+OK    m21 pega por: G07,S01,N01,N02,P01,P03,P04,C02,C03,C04,C06,V04,N05,R02,R04,R05,R07,R08,R09,E01,E02,X01,X02 
 OK    m22 pega por: E01 
-OK    m23 pega por: N01,N02,P01,P03,N05,R04 
+OK    m23 pega por:  ERROR:  cannot execute SELECT FOR UPDATE in a read-only transaction
 OK    m24 pega por: P04 
 OK    m25 pega por: P02 
 OK    m26 pega por: X03 
 OK    m27 pega por: N01,N02,N05 
 OK    m28 pega por: N03,N04 
-OK    M00  as 28 contraprovas foram pegas
+OK    m29 pega por:  ERROR:  cannot execute SELECT FOR UPDATE in a read-only transaction
+OK    m30 pega por: R05,R06,R07,X02 
+OK    m31 pega por: R07 
+OK    m32 pega por: R02,R08 
+OK    m33 pega por: R05,X02 
+OK    m34 pega por: G01,G03,G04,G05,S01,N01,N02,C01,C02 
+OK    m35 pega por: G02,G05,S01 
+OK    m36 pega por: G05 
+OK    m37 pega por: G04 
+OK    m38 pega por: G01,G03,G04,G05,S01,N01,N02,C01,C02 
+OK    m39 pega por: G06,G07 
+OK    m40 pega por: G07 
+OK    m41 pega por: G07 
+OK    m42 pega por: X03 
+OK    M00  as 42 contraprovas foram pegas
 TUDO OK
