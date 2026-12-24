@@ -1,0 +1,11 @@
+f3307562b903974547dd112ad845df34f1bdd6dc3ef02bb2a5d8e34ef05243bb  ./LATENCIA-JOANA.md
+bbe5305bdde3934ff2694b5c74b48a7c42ac4ee07817ff4aab3647f799c3cd80  ./LEIA-ME.md
+03a417e0026b4d66da10616b65f1baff75a0d62ac7448e3b172be7fb89267052  ./evidencias/saida-mutacoes.txt
+99d6b455116ffd225399ed93e4bed38cdb92a82985e115de113af3a5da36147b  ./evidencias/saida-testes.txt
+cc9f287f94f1f2c9c83ff5361776781ad0111c226b0d0d8d92696881c1e0a18a  ./sql/d3_despertar.sql
+0b191430436489321ce8810e09901c5162ccbe4e63dae0da6ce3b12829b72ea6  ./sql/d3_despertar_ligar.sql
+45b21fa4bc8f449211a77e448ac50b01b6473ed813419f07d065c88a6aedd94d  ./sql/d3_despertar_volta.sql
+43e2c2065325c01fbdae0d7ffcb5c3b41703aca3d81e33dd511d6e4f610f2768  ./testes/base.sh
+b459cd8d26dfbee4411e54a1e27d17d50f77be29de1d1ccd315043628b4292f4  ./testes/despertar.test.mjs
+1dd90e80f6ab396ec8f213f84f6b0ca88e7f37c3ee632b286670a6a7481cd92d  ./testes/mutacoes.sh
+30d3acd90f94878fe5088a9c58b5b208d36acfbe84dbf23416dfe95c38d02de6  ./testes/rodar.sh

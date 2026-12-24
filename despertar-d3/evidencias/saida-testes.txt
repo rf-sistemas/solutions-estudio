@@ -1,0 +1,23 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ DD-01 sucesso: ordem auditar assinada dispara o D3 uma vez, sem Run now, e o parecer volta assinado e verificável
+✔ DD-02 instalado e desligado = como hoje: D3 bloqueado, ordem pendente e visível para o Run now
+✔ DD-03 desligar o interruptor com a janela aberta para na hora, não vira impedimento e não fecha a janela
+✔ DD-04 sem janela aberta não dispara; a ordem espera pendente
+✔ DD-05 só auditar: informar e parar não despertam
+✔ DD-06 assinatura: ordem alterada depois de assinada não entra; linha do banco diferente do assinado não desperta
+✔ DD-07 emissor: ordem de um desenvolvedor não desperta o próprio auditor
+✔ DD-08 projeto e escopo: outro projeto e escopo * não despertam; fora do escopo vira impedimento pela regra atual
+✔ DD-09 validade: vencida ou com menos de 25 min não desperta
+✔ DD-10 sem volta assinada não acorda: canal direto desligado, chave revogada ou emissor vencido
+✔ DD-11 duplicação: a mesma ordem não desperta de novo por nenhuma rota, nem em 4 chamadas simultâneas
+✔ DD-12 duas ordens da mesma finalidade: a segunda é recusada na emissão e não dispara
+✔ DD-13 cota: janela de 1 dispara 1; a segunda finalidade não dispara
+✔ DD-14 falha do disparo (HTTP 401): registrada, uma única recuperação automática, depois impedimento e decisão
+✔ DD-14 falha do disparo (HTTP 503): registrada, uma única recuperação automática, depois impedimento e decisão
+✔ DD-14 falha do disparo (queda de rede): registrada, uma única recuperação automática, depois impedimento e decisão
+✔ DD-15 recuperação com sucesso: a mesma ordem volta, a rotina conclui e não há parecer em dobro
+✔ DD-16 cota de 1 e falha: a recuperação não estoura a cota; vira impedimento com motivo
+✔ DD-17 segredo ausente ou endereço fora do formato: nenhum pedido sai
+✔ DD-18 o D1 não muda: mesma janela, mesmo disparo, sem passar pela guarda do D3
+✔ DD-19 ligar e voltar: ligar recusa fora do estado esperado; a volta recusa com janela do D3 e devolve funções, gatilhos e política
+passam 21; falham 0
