@@ -1,0 +1,25 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CE-01 desligada (como nasce): o evento chega à fila da Joana, nada roda sozinho e o intervalo de hoje continua valendo
+✔ CE-02 ciclo inteiro só por eventos, sem relógio e sem prompt: D6 entrega → D3 → CORRIGIR → D6 → D3 → APROVADO → Renato decide
+✔ CE-03 o mesmo com o D1 e a conclusão no formato da rotina; a auditoria é do commit entregue
+✔ CE-04 evento repetido, recuperado e lembrete: um registro por atividade, uma ordem só
+✔ CE-05 duas campainhas e a rodada periódica no mesmo instante: uma ordem, um acionamento
+✔ CE-06 vez ocupada: não abre outra rodada, não gasta tentativa; quando a vez é solta, anda
+✔ CE-07 queda entre emitir e acionar, e queda segurando o evento: retoma a MESMA ordem
+✔ CE-08 seis quedas seguidas: o evento para em 'falhou', visível, e a rodada periódica ainda conduz o ciclo
+✔ CE-09 sessão ativa: a segunda ordem do mesmo agente espera; a conclusão autêntica a libera na hora, sem esperar o intervalo
+✔ CE-10 janela encerrada, no fim ou sem a tarefa no escopo: nada é emitido nem acionado; com janela válida, anda
+✔ CE-11 saldo e custo: teto de ordens assinado, quantidade da janela, teto de 24 h e custo novo continuam mandando
+✔ CE-12 assinatura falsa ou conteúdo trocado: a proposta para; o evento não a substitui
+✔ CE-13 ENTREGA fora do formato (sem linha, commit curto, duas linhas, ramo de outra ordem, outro repositório): não vai à auditoria e o intervalo continua
+✔ CE-14 parecer sem Ed25519 ou de outro commit: não vira correção nem aprovação e o intervalo do D3 continua
+✔ CE-15 suspensa pelo Renato, coordenação desligada ou continuação desligada: nada sai
+✔ CE-16 linha forjada na fila de eventos não vira nada, mesmo citando ordem já concluída
+✔ CE-17 impedimento: chega à conversa, não é repassado nem repetido, e o intervalo continua
+✔ CE-18 intervalo: acionamento que falhou, conclusão anterior ao acionamento, gravada por outro ou emissor inativo não liberam
+✔ CE-19 limite de rodadas: depois da terceira auditoria com CORRIGIR nada mais sai sozinho
+✔ CE-20 campainha: vai sem dado, só com a chave ligada e endereço da própria plataforma; falha dela não derruba a Central; quem atende só aceita POST
+✔ CE-21 instalar e voltar: o banco fica idêntico ao de antes, inclusive as duas funções da Central; instalar duas vezes, sem dependência ou já ligada é recusado; ninguém de fora alcança
+✔ CE-22 C-8 (04cb4fb): a conferência prévia dele, que fixa 24 funções e 10 gatilhos, lê exatamente o mesmo com e sem esta peça
+casos aprovados: 22; reprovados: 0

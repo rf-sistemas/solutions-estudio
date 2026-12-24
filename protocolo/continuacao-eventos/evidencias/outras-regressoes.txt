@@ -1,0 +1,51 @@
+== C-8 (04cb4fb), protocolo/c8-conciliacao/testes/rodar.sh
+OK    m42 pega por: X03 
+OK    M00  as 42 contraprovas foram pegas
+TUDO OK
+rc 0
+== despertar v0.3 (e085645), protocolo/despertar-joana/testes/rodar.sh
+ok | 14 passed | 0 failed (8s)
+== volta: v0.2 idêntico (cabcc60c8753a31effb8576f5500439e ada73bd4be94ab383e4a793b8d04e4e2) e sem gatilho/funções do v0.3 ✔
+despertar: 14 ok, 0 falhas
+rc 0
+== PIL-03, testes/aviso-hoje/rodar.sh
+ok    V01 aplicar duas vezes = aplicar uma
+ok    V02 a volta deixa a estrutura do banco idêntica
+ok    V03 com o v0.3 desfeito, a leitura continua
+ok    V04 a volta funciona depois da volta do v0.3
+ok    V05 (V-6) RLS e uso do esquema já ligados antes: a volta os mantém (estrutura idêntica à de antes)
+ok    V06 (V-6) aplicação antiga, sem anotação: a volta não desliga a RLS (lado seguro)
+ok    V07 (V-7) leitura longa na fila: a aplicação desiste em 3 s e a gravação da Central não fica presa
+ok    V08 (V-1) com 20.000 tarefas a leitura fica bem abaixo de 2 s
+✔ S01 cada pessoa lê só os avisos dos seus projetos (20.234505ms)
+✔ S02 pedir pelo número não fura a permissão (7.878847ms)
+✔ S03 sem login e quem não é operador: recusado (4.622345ms)
+✔ S04 ordem sem tarefa, ordem de controle e outras fases não viram aviso (8.167946ms)
+✔ S05 forma do contrato, estados separados e nenhum texto do agente (3.694508ms)
+✔ S06 fila v0.3: a pessoa lê só a sua linha e só atividade e fase; anon, nada; ninguém grava (10.400648ms)
+✔ S07 pedido malformado é recusado (6.974141ms)
+✔ S08 permissão retirada: some na leitura seguinte, na leitura por número e no sinal (14.071325ms)
+✔ S09 mais de 24 h não volta; acima de 100 avisa que há mais (21.049746ms)
+✔ S10 v0.3 continua inteiro com a RLS: gatilho, ciclo e recuperação (12.070851ms)
+✔ S11 a leitura não depende da fila: com o gatilho do v0.3 desligado, o aviso existe (8.09058ms)
+✔ T01 aviso chega com a Central fechada: aparece na barra de cima e no número do Hoje; na Central, o cartão do D1 (2003.854612ms)
+✔ T02 botões da prévia (Pedir ajuste, Aprovar, Publicar) não mudam de lugar nem ficam cobertos, e continuam funcionando (8012.196202ms)
+✔ T03 tela Aprovações: Aprovar, Rejeitar e Cancelar no mesmo lugar; a decisão sai uma vez, para a tarefa certa (4801.555228ms)
+✔ T04 Central aberta: o aviso entra abaixo de Precisa de você e não empurra Ver prévia e aprovar (1879.007017ms)
+✔ T05 o redesenho da Central guarda o cartão e o foco; fechar o aviso baixa o número e ele não volta (3210.91552ms)
+✔ T06 sistema em tela cheia: o aviso vai para a faixa de cima, sem mexer nos botões dela, e abre a Central (5406.965412ms)
+✔ T07 em Apresentação o aviso não aparece na barra e a pesquisa continua (1304.516791ms)
+✔ T08 quem está pesquisando não perde o campo; o aviso aparece quando sai dele (1355.969746ms)
+✔ T09 login vencido: a leitura dos avisos leva ao login, e Sair limpa tudo (2001.056672ms)
+✔ T14 (V-3) sem acesso (403) ou sem a leitura no banco (404): cartões, número e barra se limpam, sem faixa de erro; os botões continuam (4259.231102ms)
+✔ T15 (V-5) impedimento repetido na mesma ordem conta uma vez só no Hoje e na Central (2038.914675ms)
+✔ T10 desligado (data-ligado 0, a volta): não lê, não escuta e a tela fica como era (2922.155371ms)
+✔ T11 EstudioDia.desligar() desliga o aviso junto (1540.586932ms)
+✔ T12 o que o encaixe usa do módulo do D1 continua lá (falha aqui = a versão nova mudou o contrato) (2098.25155ms)
+✔ T13 do fato gravado ao aviso na barra de cima: 20 medidas até 2 s; em 20 s a pesquisa volta e o número fica (24997.130089ms)
+TUDO OK
+rc 0
+== D4: disparador, próximo passo e autoria
+# tests 33
+# pass 33
+# fail 0

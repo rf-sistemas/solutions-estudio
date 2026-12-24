@@ -1,0 +1,17 @@
+✔ pego por CE-18: ordem cancelada ou em curso libera
+✔ pego por CE-18: outra sessão em curso não segura
+✔ pego por CE-18: acionamento que falhou libera o intervalo
+✔ pego por CE-18: conclusão de antes do acionamento libera
+✔ pego por CE-18: conclusão gravada por qualquer um libera
+✔ pego por CE-13: ENTREGA sem conferir o ramo libera
+✔ pego por CE-14: parecer sem Ed25519 libera o D3
+✔ pego por CE-01: nasce com o intervalo solto
+✔ pego por CE-16: linha forjada na fila é aceita
+✔ pego por CE-07: quem perdeu a reserva conclui
+✔ pego por CE-08: sem limite de tentativas
+✔ pego por CE-20: campainha derruba a Central
+✔ pego por CE-20: campainha para qualquer endereço
+✔ pego por CE-10: evento anda sem janela
+✔ pego por CE-06: vez ocupada conta como tratada
+✔ pego por CE-07: queda perde o evento
+defeitos pegos: 16 de 16
