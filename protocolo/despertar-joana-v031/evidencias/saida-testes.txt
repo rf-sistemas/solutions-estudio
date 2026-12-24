@@ -1,0 +1,66 @@
+== PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
+== ANTES (v0.3), suíte nova: 7 ok, 13 falhas [ DR-03 DR-04 DR-06 DR-07 DR-08 DR-09 DR-12 DR-13 DR-14 DR-15 DR-16 DR-17 DR-19 ]
+DR-01 primeira assinatura não puxa o passado ... ok (69ms)
+DR-02 vencida e renovada no MESMO endereço: o fato do intervalo sai uma vez ... ok (27ms)
+DR-03 vencida e renovada em endereço NOVO: o fato do intervalo sai uma vez no novo ... FAILED (15ms)
+DR-04 cancelada (o endereço respondeu 410) e assinada em endereço NOVO: o fato sai no novo ... FAILED (19ms)
+DR-05 duas assinaturas ativas: a segunda não puxa o que a primeira já responde ... ok (19ms)
+DR-06 endereço antigo ainda ativo, mas esgotado (5 tentativas): o novo assume ... FAILED (37ms)
+DR-07 entregue e não confirmado: o endereço novo continua a contagem dos lembretes, sem recomeçar ... FAILED (24ms)
+DR-08 várias trocas seguidas de endereço: um aviso por endereço, nunca dois no mesmo ... FAILED (26ms)
+DR-09 dois endereços novos ao mesmo tempo: só um herda ... FAILED (14ms)
+DR-10 fato tratado ou com mais de 48 h não vai para o endereço novo, mesmo se entrou tarde na fila ... ok (20ms)
+DR-11 isolamento: a assinatura de outra pessoa, ou de outro evento, não dá direito ao passado ... ok (13ms)
+DR-12 vence entre a emissão e o despacho; renova no MESMO endereço: sai uma vez, com o mesmo eventId ... FAILED (18ms)
+DR-13 vence entre a emissão e o despacho; renova em endereço NOVO: sai uma vez no novo ... FAILED (21ms)
+DR-14 pedido de despacho perdido (borda fora do ar): é pedido de novo com espera crescente, e entregue uma vez ... FAILED (98ms)
+DR-15 o pedido antigo chega atrasado depois do novo: a borda recusa e não há segundo aviso ... FAILED (15ms)
+DR-16 410 e a MESMA assinatura é verificada de novo: o fato sai de novo com o mesmo eventId ... FAILED (30ms)
+DR-17 esgotado (5 tentativas): uma nova chance por renovação da mesma assinatura, e só uma ... FAILED (106ms)
+DR-18 confirmação recusada ou que não chega NÃO marca tratado, e o fato segue pendente com o identificador ... ok (64ms)
+DR-19 confirmar pelo identificador do endereço novo encerra também o do antigo ... FAILED (21ms)
+DR-20 o identificador vai em todo envio (corpo e webhook-id), e nunca dentro de data; o contrato da mensagem não muda ... ok (28ms)
+== DEPOIS (v0.3.1), suíte nova: 20 ok, 0 falhas 
+DR-01 primeira assinatura não puxa o passado ... ok (70ms)
+DR-02 vencida e renovada no MESMO endereço: o fato do intervalo sai uma vez ... ok (31ms)
+DR-03 vencida e renovada em endereço NOVO: o fato do intervalo sai uma vez no novo ... ok (26ms)
+DR-04 cancelada (o endereço respondeu 410) e assinada em endereço NOVO: o fato sai no novo ... ok (22ms)
+DR-05 duas assinaturas ativas: a segunda não puxa o que a primeira já responde ... ok (17ms)
+DR-06 endereço antigo ainda ativo, mas esgotado (5 tentativas): o novo assume ... ok (47ms)
+DR-07 entregue e não confirmado: o endereço novo continua a contagem dos lembretes, sem recomeçar ... ok (45ms)
+DR-08 várias trocas seguidas de endereço: um aviso por endereço, nunca dois no mesmo ... ok (84ms)
+DR-09 dois endereços novos ao mesmo tempo: só um herda ... ok (28ms)
+DR-10 fato tratado ou com mais de 48 h não vai para o endereço novo, mesmo se entrou tarde na fila ... ok (28ms)
+DR-11 isolamento: a assinatura de outra pessoa, ou de outro evento, não dá direito ao passado ... ok (18ms)
+DR-12 vence entre a emissão e o despacho; renova no MESMO endereço: sai uma vez, com o mesmo eventId ... ok (32ms)
+DR-13 vence entre a emissão e o despacho; renova em endereço NOVO: sai uma vez no novo ... ok (32ms)
+DR-14 pedido de despacho perdido (borda fora do ar): é pedido de novo com espera crescente, e entregue uma vez ... ok (258ms)
+DR-15 o pedido antigo chega atrasado depois do novo: a borda recusa e não há segundo aviso ... ok (27ms)
+DR-16 410 e a MESMA assinatura é verificada de novo: o fato sai de novo com o mesmo eventId ... ok (31ms)
+DR-17 esgotado (5 tentativas): uma nova chance por renovação da mesma assinatura, e só uma ... ok (149ms)
+DR-18 confirmação recusada ou que não chega NÃO marca tratado, e o fato segue pendente com o identificador ... ok (51ms)
+DR-19 confirmar pelo identificador do endereço novo encerra também o do antigo ... ok (29ms)
+DR-20 o identificador vai em todo envio (corpo e webhook-id), e nunca dentro de data; o contrato da mensagem não muda ... ok (106ms)
+== DEPOIS (v0.3.1), suíte do v0.3 (DJ-00 a DJ-13): 14 ok, 0 falhas 
+== suíte antiga com a proposta min(criada_em) da análise ea75233: 13 ok, 1 falhas [ DJ-13 ]
+== suíte antiga sem a regra da linha 41: 12 ok, 2 falhas [ DJ-05 DJ-13 ]
+== volta: 6 funções e esquema idênticos ao v0.3 ✔ · aplicar duas vezes para com erro e não muda nada ✔
+== public.prova_eventos (v0.2/v0.3) intacta ✔
+== funções novas sem execução para anon, authenticated e service_role ✔
+== conferir_antes.sql reconhece o v0.3 (2/2) e medir.sql roda no v0.3 e no v0.3.1 ✔
+== defeitos plantados no v0.3.1 (cada um tem de derrubar a suíte nova)
+M01 sem herança para o endereço novo: pega ✔ [ DR-03 DR-04 DR-06 DR-07 DR-08 DR-09 DR-13 DR-19 ]
+M02 herda sem ter assinatura anterior: pega ✔ [ DR-01 DR-11 ]
+M03 herda de outra pessoa: pega ✔ [ DR-11 ]
+M04 herda sem limite de 48 h: pega ✔ [ DR-10 ]
+M05 herda mesmo com outra assinatura respondendo: pega ✔ [ DR-05 DR-09 ]
+M06 dois endereços novos herdam o mesmo fato: pega ✔ [ DR-09 ]
+M07 endereço antigo esgotado segura o fato: pega ✔ [ DR-06 ]
+M08 contagem dos lembretes recomeça no endereço novo: pega ✔ [ DR-07 DR-08 DR-19 ]
+M09 reenvio desligado no ciclo: pega ✔ [ DR-12 DR-14 DR-15 DR-16 DR-17 ]
+M10 reenvio sem espera crescente: pega ✔ [ DR-14 ]
+M11 reenvio não troca o token: pega ✔ [ DR-12 DR-14 DR-15 DR-16 DR-17 ]
+M12 lembrete colado no aviso atrasado: pega ✔ [ DR-12 DR-14 DR-17 ]
+M13 410 não volta depois da nova verificação: pega ✔ [ DR-16 ]
+M14 esgotado tenta para sempre: pega ✔ [ DR-06 DR-17 ]
+RESULTADO: tudo certo

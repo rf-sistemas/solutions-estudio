@@ -1,0 +1,9 @@
+ed7dea4d33f8cffdf320911747f602d1f002611684851bdb9784dba91eea526f  ./LEIA-ME.md
+b544b605c051ea7e73aa29aceebe7cde7cae86ea15eeab3009cd88231bd875d1  ./evidencias/saida-testes.txt
+2d814a98293b064afa04eccb1f8259051ca820d5e6e48e5281070740dc814042  ./sql/conferir_antes.sql
+a42cc09f5b9bbb8fd7157437b4fb7fa79667e7f763cb5d14dacba9ee7e14fd33  ./sql/despertar_joana_v031.sql
+a22ec9fe29a6b1112044f69df144fac12fabc9bfc35f571185c441f386eacd16  ./sql/despertar_joana_v031_volta.sql
+62c0b5e0e56a09df0ccc9070c362af82dc0635f2e06d030543aefdc582c09709  ./sql/medir.sql
+6d5870be526af836263278872344457645137635bdde08ff8a47b6ceeeb30468  ./testes/mutacoes.py
+dfb8c09662943b838222f0577a2ba579d3e07f102d00abb6a9eac424fcc5ef04  ./testes/rodar.sh
+0de6d5d741b15542ddba375095f36d540445efd04b0a7eb03c26a2f4973bbc88  ./testes/v031_test.ts
