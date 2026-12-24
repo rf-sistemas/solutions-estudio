@@ -7,6 +7,9 @@ select lab.ok('D01', 'recém-instalado: desligado, não grava', r->>'status' = '
 insert into pts_hml.config values ('c8_estados_central', '"true"');
 select lab.ok('D02', 'só o valor true exato liga (o texto "true" não)', lab.gr('PIL02X')->>'status' = '409');
 update pts_hml.config set valor = 'true' where chave = 'c8_estados_central';
+-- A-1 do D3: NULL não abre a gravação
+begin; select lab.ok('N01', 'p_gravar NULL: só simula, igual a false, e não grava', r->>'status' = '200' and r->>'simulacao' = 'true' and r->'gravados' = '[]' and lab.est('PIL02X') = 'atribuida:3' and r = pts_hml.c8_conciliar(lab.tk('PIL02X'), false)) from pts_hml.c8_conciliar(lab.tk('PIL02X'), null) r; rollback;
+begin; select lab.ok('N02', 'os dois parâmetros NULL: só simula', r->>'simulacao' = 'true' and r->'gravados' = '[]' and lab.est('PIL02X') = 'atribuida:3') from pts_hml.c8_conciliar(lab.tk('PIL02X'), null, null) r; rollback;
 -- piloto
 select count(*) as dec0, (select count(*) from pts_hml.caixa) as cx0 from pts_hml.decisoes \gset
 select pts_hml.c8_conciliar(lab.tk('PILOTO')) as s \gset
@@ -57,6 +60,9 @@ select lab.ok('T02', 'permissão vencida: recusa', lab.recusa('VENCID', 'R-PTS-0
 -- revisor automático
 update pts_hml.agentes set ativo = true where id = 'revisor-auto';
 select lab.ok('R01', 'revisor automático ligado: recusa sem o aceite explícito', lab.recusa('REVLIG', 'acionar o agente automático revisor-auto'));
+begin; select lab.ok('N03', 'revisor ligado e p_acorda_revisor NULL: recusa, igual a false', lab.recusa('REVLIG', 'acionar o agente automático revisor-auto', null)); rollback;
+begin; select lab.ok('N04', 'revisor ligado e os dois NULL: recusa', r->>'status' = '422' and r->'gravados' = '[]' and lab.est('REVLIG') = 'atribuida:2') from pts_hml.c8_conciliar(lab.tk('REVLIG'), null, null) r; rollback;
+begin; select lab.ok('N05', 'aceite true do revisor não abre a gravação com p_gravar NULL', r->>'simulacao' = 'true' and lab.est('REVLIG') = 'atribuida:2') from pts_hml.c8_conciliar(lab.tk('REVLIG'), null, true) r; rollback;
 select lab.ok('R02', 'com o aceite explícito: grava', lab.gr('REVLIG', true)->>'status' = '201' and lab.est('REVLIG') = 'executada:4');
 update pts_hml.agentes set ativo = false where id = 'revisor-auto';
 begin; update pts_hml.agentes set ativo = true, modo = 'webhook' where id = 'desenvolvedor-3'; select lab.ok('R03', 'agente de auditoria automático ligado: também recusa', lab.recusa('EMISSO', 'agente automático desenvolvedor-3')); rollback;

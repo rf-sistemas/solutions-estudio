@@ -1,6 +1,24 @@
 # C-8 — conciliação Central × PTS por fatos, também fora da coordenação
 
 Ordem ORD-20261224-GRR9V4D9 · tarefa TSK-20261223-PJCHZD · **proposta de laboratório, não aplicada em banco nenhum**.
+Correção do A-1: ORD-20261224-3K5XKL1C, sobre o commit auditado `9591966`.
+
+## Correção do A-1 (parecer do D3, ORD-20261224-LA7AN0FS, nota 16)
+O parâmetro NULL furava as duas travas de `c8_conciliar`, porque `not NULL` não é verdadeiro nem falso. As duas agora usam `is not true`: só o valor `true` abre.
+
+| Chamada | Antes (`9591966`) | Depois |
+|---|---|---|
+| `c8_conciliar(tarefa, null)` | gravava (201) | só simula (200) |
+| `c8_conciliar(tarefa, true, null)`, com revisor automático ligado | gravava (201) | recusa (422) |
+
+No SQL mudaram duas condições e entrou um comentário. O resto é igual ao auditado. `testes/40_a1.sql` roda o mesmo roteiro nos dois SQL (B01 e B02).
+
+**Continuam pendentes, fora desta correção:**
+- **A-2:** a trava do revisor vale só na hora da chamada. Se o revisor-auto for ligado depois, o item que ficou na caixa será acionado.
+- **A-3:** `conferir_antes.sql` não acusa gatilho novo em eventos nem `transicao_ok` trocada.
+- **A-4:** o repositório da linha ENTREGA não é conferido nem citado no evento.
+- **A-5:** a volta do C-8 completo apaga a regra, e o conciliador passa a dar erro, sem gravar.
+- **A-6:** a simulação trava a linha da tarefa e falha em transação só leitura.
 
 A ordem termina na Central e a tarefa fica `atribuida` no PTS. O registro automático do C-8 só existe em laboratório e só alcança tarefas da coordenação. Este delta registra os estados que a Central já provou, uma tarefa por chamada, sem ligar a coordenação.
 
@@ -47,9 +65,12 @@ Gravar `executada` abre, pela regra que já existe, um item `auditar` para o rev
 | Grupo | Resultado |
 |---|---|
 | Instalação inerte, comparação de base, simulação, volta, concorrência | 10/10 |
-| Piloto, PIL-02, K04, falta de prova, autoria, adulteração, duplicidade, travas, falha no meio, efeitos | 42/42 |
+| A-1: SQL auditado conferido, defeitos reproduzidos antes, corrigidos depois | 3/3 |
+| Piloto, PIL-02, K04, falta de prova, autoria, adulteração, duplicidade, travas, falha no meio, efeitos, parâmetro NULL (N01 a N05) | 47/47 |
 | Parecer de outro escopo, aprovado, antigo, divergente e de correção, com a leitura real do D4 | 5/5 |
-| Contraprovas (regra estragada de propósito) | 26/26 pegas |
+| Contraprovas (regra estragada de propósito) | 28/28 pegas (m27 e m28 devolvem os dois defeitos do A-1) |
+
+Antes de mudar, os testes originais foram refeitos sobre o `9591966`: 57/57 e 26/26.
 
 **Achado do laboratório:** a trava E-M3 do registro recusa mudança de estado dentro de bloco `EXCEPTION` ou depois de `SAVEPOINT`. A função não usa nenhum dos dois, e quem a chamar também não pode usar.
 

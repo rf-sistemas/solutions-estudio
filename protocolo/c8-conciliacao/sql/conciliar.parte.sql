@@ -5,6 +5,7 @@
 --   QUEM pode registrar      → registrar_evento, sem mudança (papel, projeto, permissão, trava, sequência, cadeia de hash)
 -- Só leva a tarefa de 'atribuida' ou 'em_execucao' até 'executada'. Teste, parecer e aprovação NUNCA saem daqui.
 -- Tudo ou nada: falta de prova devolve 422 antes de gravar; recusa no meio da gravação é erro e desfaz a transação inteira.
+--   Os dois parâmetros falham fechados (A-1 do D3): só o valor true abre; false e NULL ficam na trava.
 --   p_gravar          = false (padrão): só lê e devolve o que gravaria.
 --   p_acorda_revisor  = false (padrão): recusa quando 'executada' faria o motor acionar sozinho um agente automático ligado (revisor ou auditoria).
 create function pts_hml.c8_conciliar(p_tarefa text, p_gravar boolean default false, p_acorda_revisor boolean default false) returns jsonb
@@ -53,7 +54,7 @@ begin
     when proprias <> 2 then 'recebida e conclusão da ordem ' || o.ordem_id || ' não foram as duas gravadas por ' || v_em
     when t.bloqueio is not null then 'tarefa travada: ' || t.bloqueio
     when t.permissao_expira < now() then 'R-PTS-08: permissão da tarefa venceu'
-    when acorda is not null and not p_acorda_revisor then 'registrar executada faria o motor acionar o agente automático ' || acorda || ': só com p_acorda_revisor' end;
+    when acorda is not null and p_acorda_revisor is not true then 'registrar executada faria o motor acionar o agente automático ' || acorda || ': só com p_acorda_revisor' end;
   -- os fatos, pela regra única: um para cada estado que falta
   foreach para in array case t.estado when 'atribuida' then array['em_execucao', 'executada'] else array['executada'] end loop
     exit when falta is not null;
@@ -64,7 +65,7 @@ begin
       then ', ramo ' || (it#>>'{entrega,ramo}') || ', commit ' || (f#>>'{fato,commit}') || ', fase ' || (it#>>'{central,fase_id}') || ' sha256 ' || (it#>>'{central,fase_hash}') else ' recebida' end); end if;
   end loop;
   if falta is not null then return base || jsonb_build_object('status', 422, 'gravados', feitos, 'estado', t.estado, 'falta', 'C-8: ' || falta); end if;
-  if not p_gravar then return base || jsonb_build_object('status', 200, 'simulacao', true, 'gravados', feitos, 'gravaria', plano, 'estado', t.estado, 'falta', null); end if;
+  if p_gravar is not true then return base || jsonb_build_object('status', 200, 'simulacao', true, 'gravados', feitos, 'gravaria', plano, 'estado', t.estado, 'falta', null); end if;
 
   -- daqui em diante, qualquer recusa é ERRO e desfaz a transação inteira. Sem bloco EXCEPTION de propósito: a trava E-M3 do registro
   -- só aceita estado gravado na transação principal, e dentro de um bloco desses (ou depois de SAVEPOINT) ela recusa

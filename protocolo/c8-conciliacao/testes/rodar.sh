@@ -3,9 +3,9 @@
 # Contrato: supabase/ do commit 0011b75 (base registrada do HML) + eventos v0.2 e despertar v0.3, que já estão no HML.
 # Uso, na raiz do repositório: bash protocolo/c8-conciliacao/testes/rodar.sh
 set -euo pipefail
-CONTRATO=0011b750426117e8fdf6094fd6c98f7a53f64ac9; V02=3ff0307; V03=e085645aade95c904f573e3e745fecafbda7ba8b; D4=4b4bd02e188095ebf4d10ebffb886605013fd83e
+CONTRATO=0011b750426117e8fdf6094fd6c98f7a53f64ac9; V02=3ff0307; V03=e085645aade95c904f573e3e745fecafbda7ba8b; D4=4b4bd02e188095ebf4d10ebffb886605013fd83e; AUDITADO=95919664328c3acd8537ffce98e9d410b56063f3
 T=$(cd "$(dirname "$0")" && pwd); D=$(dirname "$T"); R=$(git -C "$T" rev-parse --show-toplevel); PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}; S="$D/sql/c8_conciliacao.sql"; VOLTA="$D/sql/c8_conciliacao_volta.sql"
-for c in $CONTRATO $V03 $D4; do git -C "$R" cat-file -e "$c^{commit}" 2>/dev/null || git -C "$R" fetch -q origin "$c"; done
+for c in $CONTRATO $V03 $D4 $AUDITADO; do git -C "$R" cat-file -e "$c^{commit}" 2>/dev/null || git -C "$R" fetch -q origin "$c"; done
 git -C "$R" cat-file -e "$V02^{commit}" 2>/dev/null || git -C "$R" fetch -q origin claude/d1-eventos-estudio
 TMP=$(mktemp -d); chmod 755 "$TMP"; mkdir "$TMP/c" "$TMP/pg"; git -C "$R" archive "$CONTRATO" supabase | tar -x -C "$TMP/c"
 if [ "$(id -u)" = 0 ]; then chown postgres "$TMP/pg"; pg() { su postgres -c "$1"; }; U=postgres; else pg() { bash -c "$1"; }; U=$(id -un); fi
@@ -51,6 +51,13 @@ duas() { # banco: duas chamadas ao mesmo tempo, a primeira segura a transação 
   echo "$(head -1 "$TMP/$1.c1")/$(cut -c1-16 "$TMP/$1.c2" | head -1)/$($P -d "$1" -Atc "select lab.est('CONCOR')")"; }
 novo c t; ok "$(duas c)" "201/nada a conciliar/executada:4" "I09  duas ao mesmo tempo: uma grava, a outra espera e não duplica"
 
+echo "== A-1 do D3: os dois defeitos no SQL auditado (${AUDITADO:0:7}) e o mesmo roteiro no SQL corrigido"
+g $AUDITADO protocolo/c8-conciliacao/sql/c8_conciliacao.sql >"$TMP/auditado.sql"; novo a1a; $P -d a1a -f "$TMP/auditado.sql"; novo a1d t
+a1() { $P -d "$1" -At -f "$T/40_a1.sql" | paste -sd' '; }
+ok "$(sha256sum <"$TMP/auditado.sql" | cut -c1-64)" d64a4b9afcaa20c267de10e4a85022ec64a4b0af8fedf371ca76d77129bb3525 "B00  o SQL de antes é o auditado pelo D3"
+ok "$(a1 a1a)" "gravar_nulo=201/executada:5 revisor_nulo=201/executada:4" "B01  antes: os dois defeitos se reproduzem (NULL grava; NULL ignora a trava do revisor)"
+ok "$(a1 a1d)" "gravar_nulo=200/atribuida:3 revisor_nulo=422/atribuida:2" "B02  depois: NULL só simula; NULL não dispensa o aceite do revisor"
+
 echo "== regra, prova, autoria e travas"
 novo x t; $P -d x -f "$T/20_testes.sql" 2>&1 | grep -E "^(OK|FALHA)|ERROR" | grep -v "falha plantada" | tee "$TMP/saida"; grep -q '^FALHA' "$TMP/saida" && falhas=1
 N=$(grep -c "lab.ok('" "$T/20_testes.sql"); ok "$(grep -c '^OK' "$TMP/saida")" "$N" "T00  os $N testes rodaram"
@@ -81,8 +88,8 @@ M=(
 "and a.por = v_em" ""
 "when t.bloqueio is not null then" "when false then"
 "when t.permissao_expira < now() then" "when false then"
-"when acorda is not null and not p_acorda_revisor then" "when false then"
-"acorda is not null and not p_acorda_revisor then" "acorda is not null then"
+"when acorda is not null and p_acorda_revisor is not true then" "when false then"
+"acorda is not null and p_acorda_revisor is not true then" "acorda is not null then"
 "in (t.revisor, pts_hml.cfg('agente_auditoria') #>> '{}')" "in (t.revisor)"
 "and a.ativo and a.modo <> 'manual'" "and a.ativo"
 "where id = p_tarefa for update;" "where id = p_tarefa;"
@@ -90,10 +97,12 @@ M=(
 "if f ? 'erro' or f->'fato' is null then" "if false then"
 "array['em_execucao', 'executada'] else" "array['em_execucao', 'executada', 'em_teste'] else"
 "if (r->>'status') is distinct from '201' then" "if false then"
-"if not p_gravar then" "if false then"
+"if p_gravar is not true then" "if false then"
 "' sha256 ' || (it#>>'{central,fase_hash}')" "' sha256 ' || md5(it#>>'{central,fase_hash}')"
 "'move_estado', x.tipo = 'executar'" "'move_estado', true"
 "c8_conciliar(text, boolean, boolean) from public, anon, authenticated, service_role" "c8_conciliar(text, boolean, boolean) from anon"
+"if p_gravar is not true then" "if not p_gravar then"
+"and p_acorda_revisor is not true then" "and not p_acorda_revisor then"
 )
 n=$((${#M[@]} / 2)); for ((i=1; i<=n; i++)); do novo "m$i"; done   # os clones são feitos em série
 for ((i=1; i<=n; i++)); do mut "m$i" "${M[2*i-2]}" "${M[2*i-1]}" >"$TMP/m$i.res" 2>&1 & ((i % 4)) || wait; done; wait
