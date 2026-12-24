@@ -1,0 +1,17 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ pego por ED-01: campainha roda a rodada da agenda sem evento
+✔ pego por ED-01: aceita qualquer método
+✔ pego por ED-05: agenda vira campainha
+✔ pego por ED-09: o motivo da falha vai na resposta
+✔ pego por ED-07: a plataforma não segura a rodada
+✔ pego por ED-09: segue sem segredo
+✔ pego por ED-09: erro do banco lido como resposta
+✔ pego por ED-11: assina sem conferir a delegação
+✔ pego por ED-10: aceita chave do Renato por conta própria
+✔ pego por ED-10: não confere a última chave aceita
+✔ pego por ED-18: passkey sempre válida
+✔ pego por ED-12: falha do canal contada como aceita
+✔ pego por ED-15: agenda chama com o acionamento desligado
+✔ pego por ED-15: agenda chama endereço de fora
+defeitos pegos: 14 de 14

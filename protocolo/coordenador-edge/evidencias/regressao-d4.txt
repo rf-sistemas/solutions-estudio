@@ -1,0 +1,58 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados
+✔ CO-05 sem assinatura nada vira tarefa nem ordem
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre
+✔ CO-36 C-8 e P-9 (regra do D1, registro e trava do D4): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece
+✔ CO-45 C-8 e N-6: com a regra do D1 e o registro do D4 aplicados, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda
+✔ CO-46 C-9 com o conferidor OFICIAL do D1: acusa ordem e custo depois da suspensão, custo além do assinado, ato apagado e ato ou hora trocados
+✔ CO-47 F-4: proposta vencida não é conferida de novo em nenhuma operação da rodada; a que vale continua sendo
+✔ CO-48 F-4: depois de 30 dias sem andamento a proposta sai da rodada; qualquer andamento a traz de volta, sem perder aviso nem estado
+✔ CO-49 interromper: quem está executando recebe a ordem de parar, a entrega não vale, o item não volta e os outros continuam
+✔ CO-50 parar nunca fica bloqueado: desligada, suspensa ou vencida; antes de receber também; sem conferência da passkey nada muda
+✔ CO-51 só a assinatura do Renato, sobre esta ordem, este texto e agora
+✔ CO-52 resposta perdida e repetição: um cancelamento só; ordem que terminou ou venceu não é interrompida
+✔ CO-53 no mesmo instante: conclusão, recebimento e interrupção disputam e só um resultado vale, em D6 e em D1
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra
+✔ CO-55 IMP-1 (D1) e IA-1 (D3): sem a autorização, a ordem continua na custódia e é acusada com o tipo trocado, sem o vínculo e sem a marca no texto
+regressão com o pacote (d4): 55 aprovados, 0 reprovados

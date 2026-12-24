@@ -1,0 +1,22 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+deno 2.1.4 (stable, release, x86_64-unknown-linux-gnu)
+✔ ED-01 inicialização: sobe com permissão mínima e sem internet; só POST; corpo do pedido é ignorado; a resposta só traz contagens
+✔ ED-02 ciclo inteiro no pacote, pela campainha real: D6 → D3 → CORRIGIR → D6 → D3 → APROVADO e para no Renato
+✔ ED-03 o /fire sai no formato da pts-hml: endereço e token do agente, só o código da ordem no texto; nenhum segredo no log
+✔ ED-04 evento repetido e simultâneo em dois isolados, junto da agenda: uma ordem, um acionamento, um /fire
+✔ ED-05 campainha perdida: a agenda recupera pelo mesmo caminho e trata o mesmo evento, uma vez
+✔ ED-06 processo morto entre emitir e acionar: a vez segura; vencida, a agenda de outro isolado retoma a MESMA ordem
+✔ ED-07 a campainha desiste no meio: a rodada começada termina e nada se repete
+✔ ED-08 desligado: cada interruptor sozinho para o que é dele; com tudo ausente, nada é emitido nem acionado
+✔ ED-09 falha fechada: falta de segredo, credencial errada, banco fora, SQL ausente ou resposta ilegível = erro, sem ordem e sem motivo na resposta
+✔ ED-10 custódia: passkey ou delegação ilegível, trocada sem aceite, sem prova de posse ou adulterada não assina nem aciona; restaurada, anda
+✔ ED-11 delegação sem o destino: a ordem é recusada antes de chegar ao banco
+✔ ED-12 canal sem endereço, fora do formato ou respondendo erro: fica registrado como falhou e não se repete às cegas
+✔ ED-13 janela encerrada, proposta suspensa ou assinatura trocada: a campainha e a agenda não emitem nem acionam
+✔ ED-14 pacote como sai de montar.sh, com o Registro real 6e2cadf: D1 anda e o D3 recebe a auditoria pelo canal segregado; D6 (proposto) não recebe nada
+✔ ED-15 agenda no banco: usa a url da campainha, só com o acionamento ligado; repetir é recusado; a volta tira só ela
+✔ ED-16 custódia real do main, só leitura: o pacote confere a passkey, a posse e a delegação do Renato e recusa D4 a D8, que ela não inclui
+✔ ED-17 pacote íntegro: idêntico às origens nos commits fixados e ao manifesto; nenhum import de fora
+✔ ED-18 a porta da passkey confere de verdade, sem depender do banco: a do Renato passa; adulterada, de outra chave, sobre outro texto ou ausente não
+casos aprovados: 18; reprovados: 0

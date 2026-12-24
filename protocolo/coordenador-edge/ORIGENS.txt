@@ -1,0 +1,18 @@
+# <commit> <caminho>   Copiado byte a byte para pacote/<caminho>. 57f3741 = continuação por eventos (TT7KRC11), que contém o D4 25bf7d2.
+# Os commits do D7 e do D1 são os fixados em acionamento-d4/preparar.sh; montar.sh recusa se deixarem de ser.
+57f37418904a341dfd0c41daa9a55c50674657e0 protocolo/continuacao-eventos/nucleo/continuar.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef coordenacao-d4/nucleo/coordenador.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef coordenacao-d4/nucleo/conferencia.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef acionamento-d4/nucleo/despachante.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef autonomia-d4/coordenacao/disparador.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef autonomia-d4/coordenacao/laco.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef autonomia-d4/coordenacao/proximo-passo.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef autonomia-d4/fila/classificar.mjs
+25bf7d279fcc186bac93c32fac0524b50485c8ef supabase/functions/pts-hml/central.ts
+25bf7d279fcc186bac93c32fac0524b50485c8ef supabase/functions/pts-hml/custodia.ts
+6e2cadf registro-agentes/registro-core.mjs
+6e2cadf custodia/d3-chave/tela/ordens-core.mjs
+040253f protocolo/maestro/distribuicao/distribuicao.mjs
+040253f protocolo/maestro/distribuicao/cenarios.mjs
+040253f protocolo/maestro/ciclo/entrega.mjs
+040253f protocolo/maestro/ciclo/estado.mjs
