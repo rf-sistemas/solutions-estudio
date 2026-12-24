@@ -1,0 +1,26 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ P1-01 sem recebimento é recusada: ordem pendente, acionada e só com 'execucao'; nada muda
+✔ P1-01' contraprova: hoje as três são aceitas
+✔ P1-02 fora da validade é recusada mesmo recebida e em execução; vale a menor entre a coluna e o texto assinado; sem validade também
+✔ P1-02' contraprova: hoje a vencida é aceita
+✔ P1-03 recebimento de outro emissor ou da Central não serve; conclusão em nome de outro agente é recusada
+✔ P1-04 recebimento de antes da retomada ou do impedimento não vale; recebida de novo, conclui
+✔ P1-05 fluxos lícitos: só recebida, só sessao_iniciada, completo; executar, informar, parar; painel e agente; cadeia íntegra
+✔ P1-06 repetir a conclusão: 409 pela Central, recusa pela função interna, sempre uma linha só
+✔ P1-07 vinte conclusões ao mesmo tempo: entra uma só, a cadeia fica íntegra
+✔ P1-07' contraprova: hoje as conclusões simultâneas entram repetidas
+✔ P1-08 cancelamento e conclusão ao mesmo tempo, 12 vezes: nunca há conclusão gravada depois do cancelamento, nem impasse (deadlock)
+✔ P1-09 a ordem que vence enquanto a conclusão espera a trava é recusada
+✔ P1-10 recuperação autorizada: impedida → reabrir assinado → recebida → concluída; vencida → cancelar → nova ordem → concluída; retomada automática
+✔ P1-11 entrega de credencial pela Central continua; a mesma porta não conclui ordem comum nem credencial vencida
+✔ P1-12 canal Ed25519 do D3: sem recebimento o pedido é registrado como recusado e a ordem fica aberta; recebendo, conclui
+✔ P1-13 acionamento D4–D8: conclui normal; vencida na sessão é recusada inteira, a sessão ainda pode registrar impedimento
+✔ P1-14 as outras fases não são julgadas: receber, executar e impedir em ordem vencida seguem como hoje
+✔ P1-15 instalar duas vezes só acrescenta 1 função e 1 gatilho, com dados antigos intactos; a volta devolve o catálogo idêntico
+✔ P1-16 fora da base conferida a instalação se recusa e não deixa nada
+✔ P1-17 a conferência prévia só lê e lista as ordens abertas que a guarda recusaria
+✔ P1-18 PIL-03: conclusão aceita aparece no aviso imediato; a recusada não gera aviso
+✔ P1-19 retomada pela Central em curso no mesmo instante: a conclusão espera, vê a retomada e é recusada
+casos aprovados: 22; reprovados: 0
+saída 0

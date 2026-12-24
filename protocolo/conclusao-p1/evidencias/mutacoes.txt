@@ -1,0 +1,24 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ pego por P1-01: não confere recebimento
+✔ pego por P1-01: 'execucao' vale como recebimento
+✔ pego por P1-02: não confere a validade
+✔ pego por P1-02: só a coluna expira_em
+✔ pego por P1-02: ordem sem validade passa
+✔ pego por P1-03: recebimento de qualquer emissor serve
+✔ pego por P1-03: quem conclui não precisa ser o dono do canal
+✔ pego por P1-03: conclusão em nome de outro agente
+✔ pego por P1-04: retomada não zera o recebimento
+✔ pego por P1-04: impedimento não zera o recebimento
+✔ pego por P1-05: só 'recebida' vale (quebra fluxo lícito)
+✔ pego por P1-06: encerrada aceita de novo
+✔ pego por P1-19: sem travar a ordem
+✔ pego por P1-08: sem travar a tarefa antes da ordem
+✔ pego por P1-09: hora do início da transação
+✔ pego por P1-11: credencial sem a exceção
+✔ pego por P1-11: exceção para tudo que a Central grava
+✔ pego por P1-11: exceção para toda ordem de credencial
+✔ pego por P1-14: julga todas as fases
+✔ pego por P1-16: instala sobre base desconhecida
+defeitos pegos: 20 de 20
+saída 0

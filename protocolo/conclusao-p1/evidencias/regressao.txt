@@ -1,0 +1,33 @@
+# Regressão (regressao.sh). Base cdd24dedc80d3464d8ddbcd4b6887210ed81b00a. 'saída 124' = corte por tempo, não reprovação.
+## sem a guarda
+coordenacao (sem): saída 0 · 55 aprovados, 0 reprovados · 869 s
+decisao (sem): saída 124 · 105 aprovados, 0 reprovados · 901 s
+s20 (sem): saída 0 · 30 aprovados, 0 reprovados · 64 s
+rt4 (sem): saída 0 · 5 aprovados, 0 reprovados · 137 s
+limites (sem): saída 0 · 8 aprovados, 0 reprovados · 79 s
+acionamento (sem): saída 0 · 29 aprovados, 0 reprovados · 129 s
+continuacao (sem): saída 0 · 22 aprovados, 0 reprovados · 266 s
+autonomia (sem): saída 0 · 97 aprovados, 0 reprovados · 183 s
+## com a guarda, suítes intactas (o s20 reprova só onde o teste conclui sem receber: é o P-1)
+s20 (com): saída 1 · 13 aprovados, 8 reprovados · 51 s
+limites (com): saída 0 · 8 aprovados, 0 reprovados · 51 s
+acionamento (com): saída 0 · 29 aprovados, 0 reprovados · 102 s
+✖ P1' contraprova: hoje a mesma entrega é gravada na Central
+✖ P2 variações da linha não escapam na Central: duas linhas, minúsculas, espaço, outra caixa do repositório, repositório de cliente
+✖ P5 o passo barra sozinho (sem os gatilhos e sem nada injetado) a entrega gravada antes da correção; o laço não emite nada
+✖ P6 APROVADO do D3 sobre entrega de outro projeto não chega ao Renato como aprovado; CORRIGIR também vai à decisão
+✖ P7 falha fechada: histórico sem projeto (SQL antigo) ou com lista vazia leva à decisão; o certo segue
+✖ P8 dois projetos em paralelo: a recusa em um não mexe no outro
+✖ U4 vencida, concluída ou cancelada liberam a chave; outra finalidade, tarefa ou agente não conflita; impedida segura a chave
+✖ U7 superada (chave já concluída por ordem posterior) não volta com outra ativa
+## com a guarda + atalho_de_teste.sql (registra a 'recebida' que o teste pulou)
+limites (adaptada): saída 0 · 8 aprovados, 0 reprovados · 75 s
+s20 (adaptada): saída 0 · 30 aprovados, 0 reprovados · 81 s
+acionamento (adaptada): saída 0 · 29 aprovados, 0 reprovados · 243 s
+autonomia (adaptada): saída 0 · 97 aprovados, 0 reprovados · 473 s
+continuacao (adaptada): saída 0 · 22 aprovados, 0 reprovados · 421 s
+rt4 (adaptada): saída 0 · 5 aprovados, 0 reprovados · 141 s
+decisao (adaptada): saída 0 · 139 aprovados, 0 reprovados · 522 s
+coordenacao (adaptada): saída 0 · 55 aprovados, 0 reprovados · 425 s
+(a 1ª rodada desta coordenacao foi cortada por tempo com duas regressões na mesma máquina; esta é a rodada seguinte, sozinha)
+## observação: a 1ª versão do atalho gravava a 'recebida' com número maior que o da conclusão e reprovava o CO-35 também SEM a guarda; corrigido no atalho, não na guarda
