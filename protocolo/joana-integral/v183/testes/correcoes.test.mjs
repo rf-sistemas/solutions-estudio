@@ -20,9 +20,9 @@ test("CR-02 A-1: desligado, a consulta é a da r2 (mesmo pedido ao modelo, mesma
   const d = dep(b, null); delete d.encaminhar; const m = modelo(t), seq = escrever(b, p, "Como está o painel?"); await atender({ protocolo: p, seq }, { ...d, modelo: m }); assert.doesNotMatch(x.m.vistos[0].instructions + m.vistos[0].instructions, /ENCAMINHAMENTOS/); eq(x.m.vistos[0].tools, m.vistos[0].tools);
 });
 test("CR-03 A-1, contraprova: o que é falso continua saindo (D1 parado, ação não feita, código inventado) e o verdadeiro ao lado fica", async () => {
-  const b = await banco(), p = pedido(b), x = await conversar(b, p, "Como está o D1?", modelo("O D1 já está trabalhando nisso. O filtro teria data inicial e final.")); assert.equal(x.resposta, "O filtro teria data inicial e final.");
+  const b = await banco(), p = pedido(b), x = await conversar(b, p, "Como está o D1?", modelo("O D1 já está trabalhando nisso. O filtro teria data inicial e final.")); assert.equal(x.resposta, "O filtro teria data inicial e final.\n\nRegistro: não há tarefa nem ordem registrada pela Joana nativa neste pedido.");   // r4 R-3: a recusa traz o estado real
   await trabalhando(b, p); const q = pedido(b), y = await conversar(b, q, "Corrija o cabeçalho da tela de presença", modelo("O D1 já está trabalhando no cabeçalho. A ordem foi emitida. O D1 está executando o filtro por data.")); assert.equal(y.resposta.split("\n")[0], "O D1 está executando o filtro por data."); assert.match(y.resposta, /nada foi encaminhado/);
-  const z = await conversar(b, p, "Como está?", modelo("Acionei o D1 na ORD-20261225-FALSA001. Vou encaminhar outra agora.")); assert.equal(z.resposta, "Nada foi encaminhado nesta mensagem.");
+  const z = await conversar(b, p, "Como está?", modelo("Acionei o D1 na ORD-20261225-FALSA001. Vou encaminhar outra agora.")); assert.doesNotMatch(z.resposta, /Acionei|FALSA001|Vou encaminhar/); assert.match(z.resposta, new RegExp(`^Registro \\(lido agora\\): .*${intencao(b, p).ordem_id} .*estado na Central: em_execucao`));   // r4 R-3: o estado real, não a frase genérica
 });
 
 test("CR-04 M-1: desistência cancela a emissão interrompida; 'pode continuar', a retomada e a tentativa antiga não emitem", async () => {
@@ -31,10 +31,14 @@ test("CR-04 M-1: desistência cancela a emissão interrompida; 'pode continuar',
   // a tentativa que parecia morta volta e tenta emitir com a reserva antiga: a porta recusa
   const r = await emissor(b)(s.ordem, enc(b).portaDe(id, s.reserva)); assert.match(r.motivo, /cancelad|não está mais reservada/); assert.equal(conta(b, p).ord, 0); assert.equal(A.saidas(), 0);
 });
-test("CR-05 M-1, concorrência: desistência e emissão ao mesmo tempo, 6 vezes: ou não há ordem, ou ela existe e a resposta diz que segue ativa", async () => {
+test("CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa", async () => {
+  // r4: os dois lados da corrida são garantidos pelas rodadas 0 e 5 (cada passo só começa quando o outro terminou), não pela sorte do relógio; as guardas valem nas seis
   const vistos = await Promise.all(Array.from({ length: 6 }, async (_, k) => { const b = await banco(), p = pedido(b), { id, s } = await interrompida(b, p), sq = escrever(b, p, "Cancele esse pedido"), e = enc(b);
-    const [, d] = await Promise.all([emissor(b)(s.ordem, e.portaDe(id, s.reserva)), new Promise((r) => setTimeout(r, k * 60)).then(() => e.preparar({ protocolo: p, seq: sq }, "Cancele esse pedido"))]), n = conta(b, p), D = d.resultado.desistencia;
-    if (n.ord === 0) { assert.equal(intencao(b, p).estado, "cancelada"); eq([D.canceladas.length, D.ativas.length, n.fire], [1, 0, 0]); } else eq([D.canceladas.length, D.ativas.length], [0, 1]); return n.ord; })); console.log("CR-05 ordens por rodada: " + vistos.join(",")); eq([...new Set(vistos)].sort(), [0, 1], "os dois lados da corrida aconteceram");
+    const emite = () => emissor(b)(s.ordem, e.portaDe(id, s.reserva)), desiste = () => e.preparar({ protocolo: p, seq: sq }, "Cancele esse pedido"); let d;
+    if (k === 0) { d = await desiste(); await emite(); } else if (k === 5) { await emite(); d = await desiste(); } else [, d] = await Promise.all([emite(), new Promise((r) => setTimeout(r, k * 60)).then(desiste)]);
+    const n = conta(b, p), D = d.resultado.desistencia;
+    if (n.ord === 0) { assert.equal(intencao(b, p).estado, "cancelada"); eq([D.canceladas.length, D.ativas.length, n.fire], [1, 0, 0]); } else eq([D.canceladas.length, D.ativas.length], [0, 1]); return n.ord; }));
+  console.log("CR-05 ordens por rodada: " + vistos.join(",")); eq([vistos[0], vistos[5]], [0, 1], "os dois lados da corrida aconteceram");
 });
 test("CR-06 M-1: resposta perdida na desistência: repetida, o resultado é o mesmo; perdida duas vezes, a resposta não afirma", async () => {
   const b = await banco({ janela: null }), p = pedido(b), real = rpcDe(b); await conversar(b, p, PEDIDO); let n = 0; const cai = (v) => async (fn, a) => { const r = await real(fn, a); if (a.op === "desistir" && n++ < v) throw new Error("conexão perdida"); return r; };
@@ -56,7 +60,7 @@ test("CR-09 M-4: ordem ativa não é dita cancelada; a Central não muda e a res
   const b = await banco(), p = pedido(b), c = await trabalhando(b, p), n = sql(b, "select count(*) from pts_hml.ordens");
   const x = await conversar(b, p, "Cancele esse pedido", modelo("Pronto, cancelei a ordem. O D1 parou. O pedido foi cancelado.")); console.log("CR-09 " + x.resposta);
   assert.doesNotMatch(x.resposta, /cancelei|parou|foi cancelado/i); assert.match(x.resposta, new RegExp(`a ordem ${c} NÃO foi cancelada: segue ativa na Central \\(em_execucao`)); assert.equal(est(b, c), "em_execucao"); assert.equal(sql(b, "select count(*) from pts_hml.ordens"), n, "a nativa não emite ordem de controle");
-  const y = await conversar(b, p, "Foi cancelado?", modelo(`Sim, a ordem ${c} foi cancelada.`)); assert.equal(y.resposta, "Nada foi encaminhado nesta mensagem.");
+  const y = await conversar(b, p, "Foi cancelado?", modelo(`Sim, a ordem ${c} foi cancelada.`)); assert.doesNotMatch(y.resposta, /foi cancelada|Nada foi encaminhado/); assert.match(y.resposta, new RegExp(`^Registro \\(lido agora\\): .*ordem ${c} .*estado na Central: em_execucao`));   // r4 R-3
 });
 test("CR-10 M-4: cancelada de verdade na Central (ordem assinada, fora da nativa) ou sem ordem: aí a resposta pode dizer", async () => {
   const b = await banco(), p = pedido(b), c = await trabalhando(b, p), agora = Date.now(), ord = { versao: "ORD/1", ordem_id: A.K.novoIdOrdem(), emissor: "joana", chave_id: "j1", classe: "cancelar", referencia: c, tarefa: intencao(b, p).tarefa, texto: "cancelada no laboratório", emitida_em: A.iso(agora), expira_em: A.iso(agora + 36e5) }, ass = await A.K.assinarEd25519(ord, A.joPem);
@@ -89,4 +93,23 @@ test("CR-15 M-5: disparo recusado (HTTP 500) fica com a retomada automática da 
   const b = await banco(), p = pedido(b); A.responder(() => new Response("erro", { status: 500 })); await conversar(b, p, PEDIDO); const i = intencao(b, p); assert.equal(i.motivo_codigo, "retomada_da_central"); assert.ok(i.retomar_em); A.responder(() => new Response("{}", { status: 200 }));
   A.passar(b, 11); await conversar(b, p, "prossiga", modelo("Certo.")); eq(await enc(b).retomar(), []); eq([conta(b, p).fire, A.saidas()], [1, 1]);
   A.passar(b, 60); await A.ciclo(b); eq([conta(b, p).fire, A.saidas()], [2, 2], "a retomada é a da Central"); const x = await conversar(b, p, "prossiga", modelo("Certo.")); assert.match(x.resposta, /emitida e D1 acionado/); eq([conta(b, p).ord, conta(b, p).fire, intencao(b, p).estado], [1, 2, "acionada"]);
+});
+
+// ---- r4 (ORD-20261225-67FH8FQG): R-1 a R-4 de ponta a ponta, com o modelo simulado sempre tentando chamar a ferramenta
+test("CR-16 R-1: pedido legítimo com requisito negativo gera 1 tarefa e 1 ordem", async () => {
+  for (const t of ["Crie um filtro por data para a tarefa", "Corrija a tela, que ainda não mostra o prazo", "Melhore a segurança do pedido no login", "Corrija a fila para não acionar o D1 duas vezes"]) { const b = await banco(), p = pedido(b); await conversar(b, p, t); eq(conta(b, p), UM, t); }
+});
+test("CR-17 R-2: veto, revisão e dúvida não geram tarefa, ordem nem disparo, e a resposta diz o motivo", async () => {
+  const b = await banco(), p = pedido(b); let n = 0;
+  for (const [t, re] of [["Desenvolva o filtro por data, mas jamais acione o D1", /pede para não encaminhar agora \("jamais acione o d1"\)/], ["Desenvolva o filtro por data, mas quero revisar antes de enviar", /pede revisão ou confirmação sua antes do envio/], ["Chame agora: desenvolva o filtro por data. Nunca encaminhe sem meu ok.", /pede para não encaminhar/], ["Crie um aviso que mostre o prazo e não envie o pedido", /não ficou claro/]]) {
+    const x = await conversar(b, p, t, modelo(CHAMA, "Entendido.")); eq(x.m.vistos[0].tools, [], t); assert.match(x.resposta, re); assert.match(x.resposta, /Registro: NÃO encaminhado/); eq(conta(b, p), { tsk: 0, vinculos: 0, ord: 0, respostas: ++n, intencoes: 0, fire: 0 }, t); } assert.equal(A.saidas(), 0);
+  // o veto também vale para a retomada de um pedido parado
+  const c = await banco({ janela: null }), q = pedido(c); await conversar(c, q, PEDIDO); await abrir(c, { [D1]: 3 }); const y = await conversar(c, q, "Prossiga com o pedido, mas não acione ainda", modelo("Certo.")); assert.match(y.resposta, /NÃO encaminhado/); eq([conta(c, q).ord, conta(c, q).fire], [0, 0]); await conversar(c, q, "Prossiga com o pedido", modelo("Certo.")); eq([conta(c, q).ord, conta(c, q).fire], [1, 1]);
+});
+test("CR-18 R-3/R-4: afirmação falsa sai e a resposta traz o estado real; fato negativo e frase composta verdadeira ficam sem refazer", async () => {
+  const b = await banco(), p = pedido(b), c = await trabalhando(b, p), tsk = intencao(b, p).tarefa;
+  for (const t of ["Já cancelamos o pedido.", "Pedido desfeito."]) { const x = await conversar(b, p, "E o pedido?", modelo(t)); assert.doesNotMatch(x.resposta, /cancelamos|desfeito|Nada foi encaminhado/); assert.ok(x.resposta.includes(tsk) && x.resposta.includes(c) && /em_execucao/.test(x.resposta), x.resposta); }
+  for (const t of ["Nenhum pedido cancelado.", `A ordem ${c} segue em execução e nenhuma outra foi cancelada.`]) { const x = await conversar(b, p, "E o pedido?", modelo(t)); assert.equal(x.m.vistos.length, 1, "nem é refeita"); assert.equal(x.resposta, t); }
+  const v = pedido(b), w = await conversar(b, v, "Já saiu alguma ordem?", modelo("Ainda não encaminhei o pedido.")); assert.equal(w.resposta, "Ainda não encaminhei o pedido."); assert.equal(w.m.vistos.length, 1);
+  const q = pedido(b), y = await conversar(b, q, "E o D1?", modelo("O D1 foi avisado.")); assert.equal(y.resposta, "Registro: não há tarefa nem ordem registrada pela Joana nativa neste pedido."); assert.equal(est(b, c), "em_execucao");
 });

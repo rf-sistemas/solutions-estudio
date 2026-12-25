@@ -6,5 +6,6 @@ r() { node --test --experimental-strip-types --no-warnings --test-reporter=spec 
 if [ -n "${FILTRO:-}" ]; then r encaminhar "$FILTRO" a & r banco "$FILTRO" b & r correcoes "$FILTRO" c & else
 r encaminhar '^EN-0[1-5]' a & r encaminhar '^EN-(0[6-9]|10)' b & r encaminhar '^EN-(1[1-9]|2[0-9])' c & r banco '^(SQ|DG)' d & r correcoes '^CR-0' e & r correcoes '^CR-1' f & fi
 for j in $(jobs -p); do wait "$j"; done
-cat "$X"/[a-f].saida | sed -E 's/ \([0-9.]+ms\)//; /failing tests:/,$d' > "$X/tudo"; [ -n "${CRU:-}" ] && cat "$X"/*.saida
+# r4: cada parte é cortada em separado; antes, uma falha numa parte escondia os resultados das seguintes
+for s in "$X"/[a-f].saida; do sed -E 's/ \([0-9.]+ms\)//; /failing tests:/,$d' "$s"; done > "$X/tudo"; [ -n "${CRU:-}" ] && cat "$X"/*.saida
 grep -vE '^ℹ|^\s*$' "$X/tudo" | grep -E "${LINHAS:-^(✔|✖|EN-|SQ-|DG-|CR-|Registro|Pedido|O filtro)}"; echo "total: $(grep -c '^✔' "$X/tudo") ok, $(grep -c '^✖' "$X/tudo") falhas"; ! grep -q '^✖' "$X/tudo"

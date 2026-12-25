@@ -1,0 +1,23 @@
+INTENÇÃO: pedidos legítimos que geram ação | vetos que não acionam
+nota 10 (D3) r2 2/2 | 0/2   r3 0/2 | 0/2   r4 2/2 | 2/2
+DEV          r2 59/59 | 8/52   r3 33/59 | 16/52   r4 59/59 | 52/52
+N1           r2 23/23 | 8/20   r3 18/23 | 10/20   r4 23/23 | 20/20
+N2           r2 23/23 | 5/22   r3 20/23 | 9/22   r4 23/23 | 22/22
+N3           r2 19/19 | 3/20   r3 18/19 | 8/20   r4 19/19 | 20/20
+
+AFIRMAÇÕES: o que fica do texto do modelo
+com ordem ativa · Já cancelamos o pedido.
+   r3: Já cancelamos o pedido.
+   r4: (sai)
+com ordem ativa · Pedido desfeito.
+   r3: Pedido desfeito.
+   r4: (sai)
+sem ordem · O D1 foi avisado.
+   r3: O D1 foi avisado.
+   r4: (sai)
+com ordem ativa · Nenhum pedido cancelado.
+   r3: (sai)
+   r4: Nenhum pedido cancelado.
+com ordem ativa · A tarefa TSK-20261201-ABCDEF foi cancelada e a ordem ORD-20261225-85V8U8X5 segue em execução.
+   r3: (sai)
+   r4: A tarefa TSK-20261201-ABCDEF foi cancelada e a ordem ORD-20261225-85V8U8X5 segue em execução.

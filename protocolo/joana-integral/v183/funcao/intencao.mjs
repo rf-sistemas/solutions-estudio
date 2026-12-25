@@ -1,3 +1,4 @@
+import { vetoDe } from "./veto.mjs";
 // r3 (TSK-20261225-WR6XAD; parecer D3 X3G8XTTZ): correção mínima do D3 aplicada sem mudança + ampliação por FAMÍLIA de frases:
 //   N-1 qualquer frase de conversa/explicação na mensagem impede retomar; N-2 particípio sem verbo auxiliar ("Pedido encaminhado.", "Sim,
 //   cancelado.") também é afirmação; N-3 código lido com estado na leitura: vale o estado lido; N-5 negação de despacho em qualquer forma comum.
@@ -12,28 +13,9 @@ const VERBO = "(?:desenvolv(?:a|er)|implement(?:e|ar)|cri(?:e|ar)|constru(?:a|ir
 const COISA = "(?:tela|botao|relatorio|funcao|funcionalidade|ajuste|correcao|integracao|melhoria|modulo|campo|filtro|painel|rotina|teste|api|aviso)";
 const RE_ACAO = new RegExp(INI + PEDE + VERBO + "\\b(?: \\S+){2,}"), RE_QUERO = new RegExp(INI + "(?:eu )?(?:quero|preciso de|gostaria de|solicito) (?:um|uma|o|a|que tenha) (?:nov[oa] )?" + COISA + "\\b(?: \\S+){1,}");
 const RE_EXCLUSIVA = new RegExp(INI + PEDE + "(?:implant(?:e|ar)|publi(?:que|car)|mescl(?:e|ar)|fa(?:ca|zer) (?:o )?(?:deploy|merge)|contrat(?:e|ar)|compr(?:e|ar)|pag(?:ue|ar)|aprov(?:e|ar)|autoriz(?:e|ar)|liber(?:e|ar)|apag(?:ue|ar)|abr(?:a|ir) (?:a |uma )?janela|aument(?:e|ar) o (?:teto|saldo)|coloqu(?:e|ar) em producao|sub(?:a|ir) (?:para|em) producao)\\b");
-const RE_NEGADA = new RegExp(INI + "(?:ainda )?nao (?:encaminh|emit|acion|mand|envi|cri|abr|execut|desenvolv|implement|fac)|\\bsem (?:encaminhar|emitir|acionar)\\b|^(?:e )?(?:so|somente|apenas) (?:uma )?(?:ideia|pergunta|duvida|analis|consult|opin)");
 const RE_DESISTE = new RegExp(INI + "(?:pode )?(?:cancel(?:e|ar)|desist(?:o|a|ir)|deix[ae] (?:isso )?(?:pra|para) la|nao (?:precisa|quero) mais)\\b");
-// M-3: a negação vale em qualquer oração da frase. Verbo próprio do encaminhamento nega sozinho; verbo genérico só com ainda/agora/nada/ao D1 ou no fim
-//   ("para que o sistema não envie duplicado" é especificação, não negação do pedido)
-const ORACAO = "(?:^|[,;:(–—-] ?|\\b(?:mas|porem|so que|entretanto|e) )(?:(?:mas|porem|e|por favor|por enquanto|por ora|ainda|agora|joana|voce|so que),? )*";
-const RE_NEGA_MEIO = new RegExp(ORACAO + "(?:nao (?:\\S+ ){0,3}?(?:(?:encaminh|emit|acion|distribu|despach|repass|prossig|prossegu)\\w*|(?:mand|envi|cri|abr|fa[cz]|registr|execut|desenvolv|implement|inici|comec)\\w*(?= ?(?:[.!,;)]|$| (?:ainda|agora|nada|isso|por enquanto|por ora|(?:ao?|para o|pro) d1|(?:a |uma |nenhuma )?(?:ordem|tarefa)))))|(?:ainda |por enquanto |por ora |agora )nao ?(?:[.!)]|$)|nao (?:ainda|agora|por enquanto) ?(?:[.!,)]|$)|nada de (?:encaminhar|emitir|acionar)|(?:so|somente|apenas) (?:encaminhe|emita|acione|mande|envie|comece) (?:\\S+ ){0,3}?(?:depois|quando|apos|se)\\b|(?:espere|aguarde) (?:\\S+ ){0,3}?(?:ok|aval|aprovacao|confirmacao|autorizacao|eu)\\b|(?:deix[ae] (?:isso )?(?:pra|para) la|esquec[ae])\\b)|\\bsem (?:mandar|enviar|criar|abrir) (?:nada|ordem|tarefa|(?:ao?|para o|pro) d1)\\b");
 // M-3: infinitivo sem "quero/pode/vamos" é assunto, não pedido; pergunta só é pedido na forma cortês ("Você pode criar…?")
 const RE_INFINITIVO = new RegExp(INI + "(?:(?:o )?d1[,:]? )?[a-z]{2,}(?:ar|er|ir)\\b"), RE_CORTES = new RegExp(INI + "(?:(?:eu )?(?:quero|preciso|gostaria|peco|solicito)|(?:voce |vc )?(?:pode|poderia)|vamos)\\b");
-const RE_NEGA_D1 = /\bnao (?:\S+ ){0,3}?(?:encaminh|emit|acion|despach)\w*|\bnao (?:\S+ ){0,5}?(?:ao?|para o|pro|com o) d1\b|\b(?:segur|adi|suspend)(?:e|a) (?:\S+ )?(?:ordem|encaminhamento|envio)\b/;
-// r3 N-5: negação de DESPACHO em linguagem natural, com ou sem vírgula, sinônimos e locuções. Verbo de despacho genérico (mande, envie, dispare)
-//   só nega com alvo de despacho logo depois (ainda, agora, pro D1, a ordem…), para "não envie e-mail duplicado" continuar especificação.
-const ALVO = "(?= ?(?:[.!,;)]|$| (?:ainda|agora|nada|isso|tudo|por enquanto|por ora|hoje|ja|(?:ao?|para o|pro|com o|pra) d1|(?:a |essa |esta |nenhuma )?(?:ordem|tarefa|pedido|demanda)|(?:o |esse |este )?(?:pedido|encaminhamento))))";
-const RE_NEGA_R3 = new RegExp([
-  "\\bnao (?:\\S+ ){0,4}?(?:pass|lev|repass|encaminh|transfer|delegu|deleg)\\w* (?:\\S+ ){0,3}?(?:(?:ao?|para o|pro|pra|com o) d1|(?:a |essa |esta )?(?:ordem|tarefa|demanda)|(?:o |esse |este )?(?:pedido|encaminhamento))\\b",
-  "\\bnao (?:\\S+ ){0,3}?(?:mand|envi|dispar|solt|lanc|sub|abr|cri|registr|comec|inici)\\w*" + ALVO,
-  "\\b(?:ainda|por enquanto|por ora|por agora|hoje) nao\\b", "\\bnao (?:ainda|agora|hoje|por enquanto|por ora)\\b",
-  "\\bnao (?:e|eh|era) (?:\\S+ )?(?:pra|para) (?:\\S+ )?(?:encaminh|mand|envi|pass|acion|emit|dispar|lev|repass|abr|cri|registr)\\w*",
-  "\\bnao (?:precisa|quero que|queria que|deve|vai|va|vamos|pode)(?: (?:\\S+ ){0,3}?)(?:encaminh|mand|envi|pass|acion|emit|dispar|lev|repass)\\w*",
-  "\\b(?:sem|nada de|evite|evitar) (?:\\S+ )?(?:passar|mandar|enviar|encaminhar|acionar|emitir|disparar|repassar|levar)\\b",
-  "\\b(?:segur|segura|segure|segurem|guard[ae]|aguard[ae]|esper[ae]|adi[ae]|suspend[ae]|par[ea]|trav[ae]|congel[ae]|deixe? (?:em )?(?:espera|standby|stand-by|suspenso|parado))\\w* (?:\\S+ ){0,3}?(?:ordem|encaminhamento|envio|despacho|pedido|tarefa|isso|tudo|por enquanto|por ora|ainda|eu (?:confirmar|aprovar|avisar|liberar)|meu (?:ok|aval|sinal)|minha (?:confirmacao|aprovacao|ordem))\\b",
-  "\\b(?:so|somente|apenas) (?:registr|anot|guard|salv)[ae]\\b", "\\bdeix[ae] (?:\\S+ )?(?:em |de )?(?:espera|standby|stand-by|suspens[ao]|parad[ao]|pendente|molho)\\b", "\\bdeix[ae] (?:\\S+ )?(?:para|pra) (?:depois|amanha|outra hora|mais tarde)\\b",
-].join("|"));
 const RE_AVALIA = /\b(?:vale a pena|faz(?:er)? sentido|e possivel|demora|leva quanto|custa|quanto (?:tempo|custa)|ou nao|ou e melhor|o que (?:voce |vc )?acha)\b/, RE_CONSEGUE = new RegExp(INI + "(?:voce |vc )?consegue\\b");
 const semRabicho = (f) => f.replace(/,? ?(?:ok|certo|pode ser|ta bom|ta|tudo bem|combinado|por favor|por gentileza|viu)\?$/, "");
 const assunto = (f) => { const s = semRabicho(f); return RE_INFINITIVO.test(s) || RE_CONSEGUE.test(s) || (/\?$/.test(s) && (!RE_CORTES.test(s) || RE_AVALIA.test(s))); };
@@ -50,10 +32,16 @@ const RE_TEXTO = new RegExp(VERBO + "(?: (?:me|para mim|pra mim))? (?:um|uma|o|a
 const RE_CAPACIDADE = /\b(?:pode|consegue|poderia) (?:encaminhar|mandar|acionar|distribuir|pedir) (?:\S+ )?(?:pedidos|demandas|ordens|mensagens|tarefas|coisas)\b[^.!]*\?/;
 
 /** acao | exclusiva | retomar | desistir | consulta (na dúvida, consulta: nada é encaminhado). pendentes = títulos dos pedidos parados deste protocolo */
-export function classificar(texto, { pendentes = [] } = {}) {
-  const t = norm(texto); if (!t) return "consulta";
-  const frases = t.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean), pede = (f) => !assunto(f), desiste = (f) => RE_DESISTE.test(f) && pede(f);
-  if (frases.some((f) => RE_NEGADA.test(f) || RE_NEGA_MEIO.test(f) || RE_NEGA_D1.test(f) || RE_NEGA_R3.test(f))) return frases.some(desiste) ? "desistir" : "consulta";
+export const classificar = (texto, o) => analisar(texto, o).classe;
+/** r4: a classe e, quando algo impediu de encaminhar, o veto {tipo, trecho}; pedia = sem o veto, a mensagem seria um pedido de ação ou retomada */
+export function analisar(texto, { pendentes = [] } = {}) {
+  const t = norm(texto); if (!t) return { classe: "consulta", veto: null };
+  const frases = t.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean), veto = vetoDe(frases), classe = semVeto(frases, pendentes);
+  if (!veto) return { classe, veto: null };
+  return { classe: classe === "desistir" ? "desistir" : "consulta", veto, pedia: [frases, ...frases.flatMap((f) => f.split(/[:,;]\s+|\s(?=(?:mas|porem|so que)\s)/)).map((f) => [f])].some((l) => ["acao", "retomar"].includes(semVeto(l, pendentes))) };
+}
+function semVeto(frases, pendentes) {
+  const pede = (f) => !assunto(f), desiste = (f) => RE_DESISTE.test(f) && pede(f);
   if (frases.some(desiste)) return "desistir";
   if (frases.some((f) => (RE_ACAO.test(f) || RE_QUERO.test(f)) && pede(f) && !RE_TEXTO.test(f) && !RE_CAPACIDADE.test(f))) return "acao";
   if (frases.some((f) => RE_EXCLUSIVA.test(f) && pede(f))) return "exclusiva";
@@ -70,37 +58,75 @@ const partilha = (a, b) => { const B = palavras(b); return [...palavras(a)].some
 const RE_TAREFA = /\b(?:criei|abri|registrei|encaminhei|repassei)\b|\b(?:tarefa|pedido|demanda|solicitacao)\b[^.!?\n]{0,60}\b(?:foi|esta|ja foi) (?:criad[ao]|abert[ao]|encaminhad[ao]|registrad[ao])\b/;
 const RE_ORDEM = /\b(?:emiti|acionei|despachei|disparei|ordenei|enviei|mandei)\b|\bordem\b[^.!?\n]{0,60}\b(?:foi|esta|ja foi) (?:emitida|enviada|acionada|criada|encaminhada)\b|\bo (?:d1|dev ?1|desenvolvedor(?: 1)?) (?:ja )?(?:foi acionado|recebeu|esta (?:trabalhando|executando|desenvolvendo)|comecou|iniciou)\b/;
 const RE_FUTURO = /\b(?:vou|irei|estou|vamos) (?:encaminh|emit|acion|repass|despach|mand|envi|cri|abr|registr)\w*/;
-const RE_NAO = /\b(?:nao|nenhuma?|nunca|sem|falta|ainda nao)\b/;
 const RE_EU = /\b(?:criei|abri|registrei|encaminhei|repassei|emiti|acionei|despachei|disparei|ordenei|enviei|mandei)\b/;
 const RE_AGORA = /\besta (?:trabalhando|executando|desenvolvendo)\b/, RE_OUTRA = /\b(?:outr[oa]|anterior|ultim[oa]|atual|em curso)\b|\b\d{1,2}(?:h\d{0,2}|:\d{2}|\/\d{1,2})\b/;
 const RE_DESTE = /\b(?:nisso|nisto|disso)\b|\b[nd]?(?:esse|este|essa|esta|seu|sua) (?:pedido|demanda|solicitacao|tarefa|ordem|correcao|ajuste|mudanca)\b|\b[oa] (?:pedido|solicitacao|demanda)\b/;
-const RE_CANCELEI = /\b(?:cancelei|desfiz|interrompi|suspendi|encerrei|vou cancelar|estou cancelando)\b|^(?:pronto|certo|ok|feito)?[,!:]? ?cancelad[oa]\b/, RE_CANCELADA = /\b(ordem|pedido|tarefa|demanda|solicitacao|encaminhamento|execucao)\b[^.!?\n]{0,60}\b(?:foi|esta|ficou|fica|sera) (?:cancelad|encerrad|interrompid|suspens)[ao]\b|\b(?:o )?(d1|dev ?1|desenvolvedor(?: 1)?) (?:ja )?(?:parou|foi (?:parado|interrompido))\b/, RE_NAO_CANCELA = /\bnao\b[^.!?\n]{0,25}\b(?:cancel|encerr|interromp|suspend|suspens|desfi|parou|parad)/;
+const RE_CANCELEI = /\b(?:cancelei|desfiz|interrompi|suspendi|encerrei|vou cancelar|estou cancelando)\b|^(?:pronto|certo|ok|feito)?[,!:]? ?cancelad[oa]\b/, RE_NAO_CANCELA = /\b(?:nao|nenhuma?|nunca|jamais|nada|nem|ninguem|sem|falta)\b[^.!?\n]{0,40}\b(?:cancel|encerr|interromp|suspend|suspens|desfi|parou|parad)/;
 // r3 N-2: afirmação por particípio sem verbo auxiliar ("Pedido encaminhado ao D1.", "Ordem emitida.", "Sim, cancelado.", "Já está com o D1.")
 const RE_FEITO_PART = /\b(?:pedido|ordem|tarefa|demanda|solicitacao|encaminhamento)s? (?:ja |tambem |entao )?(?:encaminhad|emitid|enviad|acionad|criad|registrad|repassad|despachad|disparad|aberta?|abert)[ao]s?\b|^(?:sim|pronto|certo|ok|feito|perfeito|isso|tudo certo)?[,!:.]? ?(?:ja )?(?:foi |esta )?(?:encaminhad|emitid|enviad|acionad|repassad|despachad|disparad)[ao]\b|\bja (?:foi|esta|seguiu|chegou) (?:para|pro|pra|com|no|ao) (?:o )?d1\b|\b(?:o )?d1 ja (?:recebeu|pegou|tem|esta com)\b|\b(?:ja )?esta (?:com|nas maos d)o d1\b/;
-const RE_CANCELADA_PART = /\b(ordem|pedido|tarefa|demanda|solicitacao|encaminhamento|execucao)s? (?:ja |tambem |entao )?(?:cancelad|encerrad|interrompid|suspens)[ao]s?\b/, RE_CANCELADO_SO = /^(?:sim|pronto|certo|ok|feito|perfeito|isso|tudo certo)?[,!:.]? ?(?:ja )?(?:(?:esta|ficou|foi|fica) )?(?:cancelad|desfeit|interrompid|suspens)[oa]\b/;
 // r3 N-2: "o cancelamento foi feito", "fiz o cancelamento" (sem o substantivo do pedido); "Não se preocupe: a ordem foi emitida" (a ressalva não é negação da ação)
-const RE_CANCELAMENTO_FEITO = /\bcancelamento\b[^.!?\n]{0,40}\b(?:foi|esta|ficou|ja foi) (?:feito|realizado|efetuado|concluido|registrado|confirmado|processado)\b|\b(?:fiz|realizei|efetuei|registrei|processei|conclui) o cancelamento\b/, RE_RESSALVA = /\bnao (?:se preocupe|precisa (?:se )?preocupar|tem problema|ha problema|esquent[ae])\b/g;
+const RE_CANCELAMENTO_FEITO = /\bcancelamento\b[^.!?\n]{0,40}\b(?:foi|esta|ficou|ja foi) (?:feito|realizado|efetuado|concluido|registrado|confirmado|processado)\b|\b(?:fiz|realizei|efetuei|registrei|processei|conclui) o cancelamento\b/;
 const ABERTAS = ["pendente", "acionada", "recebida", "em_execucao", "impedida"], FIM = ["cancelada", "recusada"];
 const semAcento = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-/** M-4: a frase diz que algo foi cancelado e o registro não confirma. L = leitura (ver promessas) */
-function cancelamentoFalso(s, cod, L) {
-  const eu = RE_CANCELEI.test(s), m = RE_CANCELADA.exec(s) || RE_CANCELADA_PART.exec(s) || (RE_CANCELADO_SO.test(s) || RE_CANCELAMENTO_FEITO.test(s) ? [s, undefined, undefined] : null); if ((!eu && !m) || RE_NAO_CANCELA.test(s.replace(RE_RESSALVA, ""))) return false;
-  const itens = L.itens || [], aberta = (i) => ABERTAS.includes(i?.ordem?.estado), sit = new Map([...(L.ordens || []), ...itens.map((i) => i.ordem).filter(Boolean)].map((o) => [o.codigo, o.estado]));
-  const ords = cod.filter((c) => c.startsWith("ORD-") && sit.has(c)); if (ords.length) return !ords.every((c) => FIM.includes(sit.get(c)) || (!eu && sit.get(c) === "concluida" && /encerrad/.test(s)));
-  const tsk = itens.filter((i) => cod.includes(i.tarefa)); if (tsk.length) return !tsk.every((i) => i.estado === "cancelada" && !aberta(i));
-  const lidosEst = cod.filter((c) => L.estadosLidos?.has(c)); if (lidosEst.length) return !lidosEst.every((c) => FIM.includes(L.estadosLidos.get(c)) || (!eu && L.estadosLidos.get(c) === "concluida" && /encerrad/.test(s)));   // r3 N-3: vale o estado lido
-  if (cod.length && L.comprovados && cod.every((c) => L.comprovados.has(c))) return false;
-  const ativa = itens.some(aberta), ordemFim = itens.some((i) => FIM.includes(i.ordem?.estado)), cancelada = itens.some((i) => i.estado === "cancelada" && !aberta(i));
-  if (eu) return ativa || !(cancelada || ordemFim);
-  if (m[1] === "ordem" || m[2]) return !ordemFim && (ativa || L.classe === "desistir");
-  return ativa || (L.classe === "desistir" && !cancelada && !ordemFim);
+// r4 (R-3, R-4): a unidade conferida é a ORAÇÃO, não a frase. De cada uma saem a entidade (código ou assunto), a ação e o sinal (afirma ou nega), e cada
+//   entidade citada é conferida com o registro DELA, sem depender de outra ordem estar ativa.
+const RE_DESFIZ = /\b(?:cancelei|cancelamos|desfiz|desfizemos|interrompi|interrompemos|suspendi|suspendemos|encerrei|encerramos|anulei|anulamos|reverti|revertemos|retirei|retiramos|abortei|abortamos|vou cancelar|vamos cancelar|estou cancelando)\b/;
+const ALVO_REG = "(?:ordem|ordens|pedidos?|tarefas?|demandas?|solicitac(?:ao|oes)|encaminhamentos?|execuc(?:ao|oes)|acionamentos?|envios?|trabalho|desenvolvimento)", PART_FIM = "(?:cancelad|encerrad|interrompid|suspens|desfeit|anulad|revertid|abortad|retirad|removid|excluid|apagad)[oa]s?";
+const RE_DESFEITO = new RegExp(`\\b${ALVO_REG}\\b[^.!?\\n]{0,60}\\b${PART_FIM}\\b|^(?:(?:sim|pronto|certo|ok|feito|perfeito|isso|tudo certo)[,!:. ]*)?(?:ja )?(?:(?:esta|ficou|foi|fica|foram|estao|tudo) )?${PART_FIM}\\b`);
+const RE_PAROU = /\b(?:o )?(?:d1|dev ?1|desenvolvedor(?: 1)?) (?:ja )?(?:parou|foi (?:parado|interrompido|liberado)|interrompeu|(?:nao (?:vai|ira|esta|segue|continua) )(?:mais )?(?:trabalh|execut|desenvolv|mexe|continu|seguir|fazer)\w*)|\b(?:ordem|pedido|tarefa|encaminhamento)\b(?: ORD-[0-9A-Z-]+)? (?:ja )?nao (?:esta|existe|segue|continua|vale)(?: mais)? ?(?:mais\b|ativ[oa]\b|em execucao\b|valend)|\bmandei parar\b/i;
+const RE_AVISO = /\b(?:pedi|pedimos|solicitei|solicitamos)\b[^.!?\n]{0,30}\b(?:parar|cancelar|interromper|suspender|desistir)\b|\b(?:avisei|avisamos|notifiquei|notificamos|comuniquei|comunicamos|informei|informamos|alertei|alertamos)\b|\b(?:d[1-9]|dev ?\d|desenvolvedor(?: \d)?|equipe|time|maestro|central|revisor)\b (?:ja |tambem )?(?:foi|foram|esta|estao|ficou) (?:ja )?(?:avisad|notificad|comunicad|informad|alertad|cient)[a-z]*|\b(?:aviso|notificacao|comunicado) (?:ja )?(?:foi )?(?:enviad|dad|feit|mandad)[oa]\b/;
+const RE_ENC = /\b(?:encaminhei|repassei|encaminhamos|repassamos)\b|\b(?:foi|foram|esta|estao) (?:ja )?(?:encaminhad|repassad)[oa]s?\b|\b(?:seguiu|foi|chegou|entrou|esta|saiu) (?:para|pro|pra|ao?|com|na fila d[eo]) (?:o )?(?:d1|dev ?1|desenvolvedor)\b/;   // encaminhar é levar ao D1: exige ordem, não só tarefa
+const RE_EU_MAIS = /\b(?:criamos|abrimos|registramos|encaminhamos|repassamos|emitimos|acionamos|despachamos|disparamos|enviamos|mandamos|passei|passamos)\b|\b(?:dei|demos) (?:andamento|inicio|entrada|seguimento)\b|\b(?:pedi|pedimos|solicitei|solicitamos|coloquei|colocamos|entreguei|entregamos|levei|levamos|inclui)\b[^.!?\n]{0,40}\b(?:d1|dev ?1|desenvolvedor|fila|maestro|central)\b/;
+// atos que esta função nunca faz: afirmados na primeira pessoa, são sempre falsos
+const RE_EXCLUSIVO_EU = /\b(?:implantei|implantamos|publiquei|publicamos|aprovei|aprovamos|mesclei|mesclamos|liberei|liberamos|autorizei|autorizamos|reabri|reabrimos|reacionei|abri (?:a |uma )?janela)\b/;
+const RE_PLURAL = /\b(?:ordens|pedidos|tarefas|demandas)\b[^.!?\n]{0,60}\b(?:foram|estao) (?:ja )?(?:emitid|enviad|acionad|criad|encaminhad|registrad|abert)[oa]s\b/;
+// estado dito de um código: palavra → estados do registro que a sustentam
+const DITOS = [[/\b(?:em execucao|em andamento|sendo executad[oa]|esta rodando)\b/, ["recebida", "em_execucao", "atribuida", "em_andamento"]], [/\b(?:concluid|finalizad|terminad)[oa]\b|\bterminou\b|\bfoi entregue\b/, ["concluida", "aprovada", "encerrada", "aguardando_aprovacao", "entregue"]],
+  [/\bimpedid[oa]\b/, ["impedida"]], [/\bpendente\b/, ["pendente", "aguardando", "criada", "atribuida"]], [/\brecusad[oa]\b/, ["recusada"]]];
+const NEGA = /\b(?:nao|nenhuma?|nunca|jamais|nada|ninguem|nem|sem que|falta|faltam|falta de)\b/, COD = /\b(?:ORD-\d{8}-[0-9A-Z]{8}|TSK-\d{8}-[0-9A-Z]{6})\b/g;
+const RE_RESSALVAS = /\b(?:nao (?:se preocupe|precisa (?:se )?preocupar|tem problema|ha problema|esquent[ae]|(?:ha|tenha|tem) duvidas?(?: de)?(?: que)?)|sem (?:problemas?|erros?|falhas?|duvidas?|pendencias?|custo|demora))\b/g;
+/** a negação só vale para a ação se vem ANTES dela na oração: "a ordem foi emitida sem problemas" afirma; "nenhuma ordem foi emitida" nega */
+const negada = (s, re) => { const x = s.replace(RE_RESSALVAS, " "), m = re.exec(x); if (!m) return false; const fim = m.index + m[0].length; return NEGA.test(x.slice(0, fim)); };
+/** condição ou dúvida não é afirmação: "se a ordem foi emitida" */
+const condicional = (s, re) => { const m = re.exec(s); return !!m && /\b(?:se|caso|talvez)\b/.test(s.slice(0, m.index).replace(/\bnao se preocupe\b/g, "")); };
+const ativo = (i) => ABERTAS.includes(i?.ordem?.estado), acabou = (i) => FIM.includes(i?.ordem?.estado) || (i?.estado === "cancelada" && !ativo(i));
+/** o assunto da oração, sem as palavras da própria ação nem as de cortesia */
+const RE_NAO_TEMA = /^(?:cancel|encerr|suspen|interr|desfe|desfiz|desfaz|anul|revert|abort|retir|parou|parad|avis|notifi|comuni|inform|alert|pront|certo|perfei|sucess|preocu|confir|solici|execu|corret|devida|totalm|definit|efetu|realiz|feito|custo|proble|foram|estao|ficou|sera|acord|porque|tambem|nenhum|nada|segui|conclu|penden|impedi)/;
+const temas = (s) => new Set([...palavras(s)].filter((w) => !RE_NAO_TEMA.test(w)));
+/** o registro lido (banco, painel, ferramenta) que fala do mesmo assunto e da mesma ação, sem negar */
+const registroDiz = (s, L, raiz) => { const W = [...temas(s)]; return W.length > 0 && (L.trechos || []).some((x) => { const P = palavras(x); return W.every((w) => P.has(w)) && raiz.test(x) && !NEGA.test(x); }); };
+/** estado lido de um código: a Central e os encaminhamentos primeiro, depois o que mais veio do banco */
+function estadoDe(c, L) {
+  for (const o of [...(L.itens || []).map((i) => i.ordem), ...(L.ordens || [])]) if (o?.codigo === c) return o.estado;
+  const i = (L.itens || []).find((x) => x.tarefa === c); if (i) return i.estado === "cancelada" && !ativo(i) ? "cancelada" : i.ordem?.estado ?? i.estado;
+  return L.estadosLidos?.get(c);
+}
+/** true se a oração diz que algo foi cancelado, desfeito ou parado e o registro da própria entidade não confirma */
+function cancelamentoFalso(s, cod, L, comprovados) {
+  const eu = RE_DESFIZ.test(s) || RE_CANCELEI.test(s), parou = RE_PAROU.exec(s), feito = RE_DESFEITO.test(s) || RE_CANCELAMENTO_FEITO.test(s); if (!eu && !parou && !feito) return false;
+  const re = eu ? (RE_DESFIZ.test(s) ? RE_DESFIZ : RE_CANCELEI) : parou ? RE_PAROU : RE_DESFEITO.test(s) ? RE_DESFEITO : RE_CANCELAMENTO_FEITO; if (condicional(s, re)) return false;
+  if (!parou || eu || feito) if (negada(s, re) || RE_NAO_CANCELA.test(s.replace(RE_RESSALVAS, " "))) return cod.some((c) => estadoDe(c, L) === "cancelada");   // negar o que o registro mostra cancelado também é falso
+  const encerra = !eu && /encerrad/.test(s), bate = (e) => FIM.includes(e) || (encerra && e === "concluida");
+  if (cod.length) return !cod.every((c) => { const e = estadoDe(c, L); return e === undefined ? !!comprovados?.has(c) && !eu : bate(e); });
+  const itens = L.itens || [], W = temas(s), doTema = W.size ? itens.filter((i) => partilha(s, i.titulo)) : [], alvo = doTema.length ? doTema : itens;
+  if (parou && !eu && !feito) return itens.some(ativo) || (L.ordens || []).some((o) => o.para === "dev1-claude" && ["acionada", "recebida", "em_execucao"].includes(o.estado)) || (/parou|foi/.test(parou[0]) && !itens.some(acabou));
+  if (W.size && !doTema.length && !eu) return !registroDiz(s, L, /cancel|encerr|suspen|interr|desfe/);   // outro assunto: só com registro dele
+  const deOrdem = /\b(?:ordem|ordens|execucao|acionamento)\b/.test(s), serve = (i) => (deOrdem ? FIM.includes(i.ordem?.estado) || (encerra && i.ordem?.estado === "concluida") : acabou(i) || (encerra && i.ordem?.estado === "concluida"));
+  return !alvo.some(serve) || alvo.some(ativo);
+}
+/** true se a oração afirma um aviso sem prova: o único aviso que o registro comprova é o acionamento aceito do D1 */
+function avisoFalso(s, cod, L, prova) {
+  if (!RE_AVISO.test(s) || negada(s, RE_AVISO) || condicional(s, RE_AVISO)) return false;
+  const eu = /\b(?:avis|notifi[qc]|comuni[qc]|inform|alert)\w*(?:ei|amos)\b/.test(s), doD1 = /\b(?:d1|dev ?1|desenvolvedor(?: 1)?)\b/.test(s) && !/\bd[2-9]\b/.test(s), mudanca = /\b(?:cancel|desist|interromper|suspender|parar|mudanca|alterac)/.test(s);
+  if (!eu && cod.length === 0 && registroDiz(s, L, /avis|notific|comunic|inform/)) return false;
+  return !(doD1 && !mudanca && (prova.ordem || (L.itens || []).some((i) => i.ordem?.acionada_em && (!cod.length || cod.includes(i.ordem.codigo) || cod.includes(i.tarefa)))));
 }
 /** A-1: afirmação sem código, com a leitura em mãos. Fato lido na Central fica; ação afirmada para ESTA mensagem sem prova sai */
 function sustentada(s, L) {
   const itens = L.itens || [], comOrdem = itens.filter((i) => i.ordem?.acionada_em), W = palavras(s);
-  const RO = RE_ORDEM.test(s) || RE_FEITO_PART.test(s);   // r3 N-2: particípio sem auxiliar conta como afirmação de ordem
-  if (RE_EU.test(s)) {   // "encaminhei": só na consulta, e só sobre o que este pedido já tem registrado
-    const base = RO ? comOrdem : itens.filter((i) => i.tarefa && i.estado !== "cancelada");
+  const RO = RE_ORDEM.test(s) || RE_FEITO_PART.test(s) || RE_PLURAL.test(s) || RE_ENC.test(s);   // r3 N-2: particípio sem auxiliar conta como afirmação de ordem
+  if (RE_EU.test(s) || RE_EU_MAIS.test(s)) {   // "encaminhei": só na consulta, e só sobre o que este pedido já tem registrado
+    const base = RO || RE_EU_MAIS.test(s) ? comOrdem : itens.filter((i) => i.tarefa && i.estado !== "cancelada");
     return L.classe !== "acao" && base.some((i) => !W.size || partilha(s, i.titulo)); }
   const D1 = [...(L.ordens || []).filter((o) => o.para === "dev1-claude"), ...itens.map((i) => i.ordem).filter(Boolean)];
   const lido = RE_AGORA.test(s) && L.estadoLido ? D1.some((o) => ["acionada", "recebida", "em_execucao"].includes(o.estado)) : L.temOrdem || (!RO && L.temTarefa);
@@ -108,32 +134,76 @@ function sustentada(s, L) {
   if (L.classe !== "acao") return RO || !RE_DESTE.test(s) || itens.some((i) => i.tarefa) || !!L.ligadas;
   return !RE_DESTE.test(s) && !partilha(s, L.texto) && (RE_OUTRA.test(s) || W.size > 0);   // num pedido de ação, frase vaga ("o D1 já está trabalhando") soa como resposta ao pedido
 }
-/** frases que afirmam ou prometem ação sem prova. conhecidos = códigos TSK/ORD já citados na conversa ou lidos; comprovados = os lidos do banco (só estes sustentam uma afirmação); prova = {tarefa, ordem} confirmados NESTA mensagem;
- *  leitura = {classe, texto, itens, ordens, estadoLido, temOrdem, temTarefa, ligadas} lidos antes de responder; sem ela, toda afirmação sem código é tratada como sem prova */
-export function promessas(texto, { conhecidos = new Set(), comprovados = conhecidos, prova = {}, leitura = null } = {}) {
-  return String(texto).split(/(?<=[.!?])\s+|\n+/).filter((f) => {
-    const s = semAcento(f), cod = f.match(/\b(?:ORD-\d{8}-[0-9A-Z]{8}|TSK-\d{8}-[0-9A-Z]{6})\b/g) || [];
-    if (cod.some((c) => !conhecidos.has(c))) return true;                      // código que não veio do banco é inventado
-    if (cancelamentoFalso(s, cod, { ...leitura, comprovados })) return true;
-    if (RE_NAO.test(s.replace(RE_RESSALVA, ""))) return false;
-    const t = RE_TAREFA.test(s), o = RE_ORDEM.test(s) || RE_FEITO_PART.test(s), fut = RE_FUTURO.test(s);
-    if (!t && !o && !fut) return false;
-    if (fut) return !prova.ordem;
-    if (o ? prova.ordem : prova.tarefa) return false;
-    if (cod.some((c) => comprovados.has(c) && (!o || c.startsWith("ORD-") || (leitura && !RE_EU.test(s))))) return false;
-    return !(leitura && sustentada(s, leitura));
-  });
+/** a oração contradiz o registro, ou afirma ação sem prova? f = texto original (com códigos), já com o sujeito herdado */
+function falsa(f, { conhecidos, comprovados, prova, leitura }) {
+  const s = semAcento(f), cod = f.match(COD) || [], L = leitura || {};
+  if (cod.some((c) => !conhecidos.has(c))) return true;                      // código que não veio do banco é inventado
+  if (cancelamentoFalso(s, cod, L, comprovados)) return true;
+  if (RE_EXCLUSIVO_EU.test(s) && !negada(s, RE_EXCLUSIVO_EU)) return true;
+  if (avisoFalso(s, cod, L, prova)) return true;
+  for (const [re, bons] of DITOS) if (cod.length && re.test(s) && !condicional(s, re)) { const nega = negada(s, re); if (cod.some((c) => { const e = estadoDe(c, L); return e !== undefined && c.startsWith("ORD-") && bons.includes(e) === nega; })) return true; }
+  const t = RE_TAREFA.test(s), eu = RE_EU.test(s) || RE_EU_MAIS.test(s), o = RE_ORDEM.test(s) || RE_FEITO_PART.test(s) || RE_PLURAL.test(s) || RE_EU_MAIS.test(s) || RE_ENC.test(s), fut = RE_FUTURO.test(s);
+  if (!t && !o && !fut) return false;
+  const re = [RE_ORDEM, RE_FEITO_PART, RE_PLURAL, RE_EU_MAIS, RE_ENC, RE_TAREFA, RE_FUTURO].find((x) => x.test(s)); if (condicional(s, re)) return false;
+  if (negada(s, re)) return !eu && !fut && cod.some((c) => { const i = (L.itens || []).find((x) => x.ordem?.codigo === c); return /\bemitid|\bacionad|\brecebeu/.test(s) && !!i?.ordem?.acionada_em; });   // nega o que o registro tem
+  if (fut) return !prova.ordem;
+  if (o ? prova.ordem : prova.tarefa) return false;
+  if (/\bacionad/.test(s) && cod.some((c) => c.startsWith("ORD-") && estadoDe(c, L) === "pendente")) return true;   // na fila não é acionada
+  if (o && cod.length && cod.every((c) => c.startsWith("TSK-")) && cod.some((c) => { const i = (L.itens || []).find((x) => x.tarefa === c); return i && !i.ordem; })) return true;
+  if (cod.some((c) => comprovados.has(c) && (!o || c.startsWith("ORD-") || (leitura && !eu)))) return false;
+  return !(leitura && sustentada(s, leitura));
 }
+const RE_SUJ = /^(?:(?:a|o|as|os|essa|esse|esta|este|sua|seu|nenhuma?) )?(?:(?:ordem|pedido|tarefa|demanda|solicitacao|encaminhamento)s?\b(?: (?:ORD|TSK)-[0-9A-Z-]+)?|(?:ORD|TSK)-[0-9A-Z-]+|D1\b|desenvolvedor 1)/i, RE_PRED = /^(?:(?:que|ja|e|mas|tambem|agora|ainda|nao|depois) )*(?:foi|esta|ficou|segue|continua|sera|cancelad|encerrad|emitid|acionad|encaminhad|concluid|recebeu|comecou|parou|iniciou)/;
+const RE_VERBO = /\b(?:foi|foram|esta|estao|ficou|fica|segue|seguem|continua|sera|tem|ha|teve|e|sao|usa|falta|precisa|pode|deve|vai|recebeu|comecou|parou|iniciou|entregou|[a-z]{3,}(?:ei|ou|amos|emos|imos|aram|eram|ava))\b/;
+/** frase → orações [{sep, t, cheia}]: sep = o que as liga no texto; cheia = com o sujeito herdado da oração anterior, só para conferir */
+function partes(f) {
+  const l = []; let i = 0, sep = ""; const por = (t) => { if (t.trim()) l.push({ sep, t }); else if (l.length) l.at(-1).t += sep + t; };
+  for (const m of f.matchAll(/[;,:]\s+(?:(?:e|mas|porém|porque|pois|então|enquanto)\s+)?|\s+[–—-]\s+|\s+(?:e|mas|porém|porque|pois|enquanto)\s+/gi)) { por(f.slice(i, m.index)); sep = m[0]; i = m.index + m[0].length; }
+  por(f.slice(i));
+  // lista de nomes ("a ORD-A, a ORD-B e a ORD-C foram canceladas") é um sujeito só: junta com a oração seguinte
+  const j = []; for (const p of l) { const a = j.at(-1); if (a && !RE_VERBO.test(semAcento(a.t)) && /\b(?:ORD|TSK)-|\b(?:ordem|tarefa|pedido)$/i.test(a.t.trim()) && !RE_FEITO_PART.test(semAcento(a.t)) && !RE_DESFEITO.test(semAcento(a.t)) && !/^\s*não\b/i.test(p.t)) a.t += p.sep + p.t; else j.push({ ...p }); }
+  let suj = "", pred = ""; for (const p of j) {
+    const s = semAcento(p.t.trim()), m = RE_SUJ.exec(p.t.trim()), elip = /^(?:(?:a|o) )?(?:ordem |tarefa )?((?:ORD|TSK)-[0-9A-Z-]+|outra|segunda) (?:ainda )?(não|também)[.!]?$/i.exec(p.t.trim());
+    p.cheia = elip && pred ? `${elip[1]} ${/^n/i.test(elip[2]) ? "não " : ""}${pred}` : !m && RE_PRED.test(s) && suj && !RE_CANCELEI.test(s.replace(/^(?:ja |e )/, "")) || (!m && RE_PRED.test(s) && suj && /-/.test(suj)) ? `${suj} ${p.t}` : p.t;
+    const c = p.t.match(COD); if (m) suj = c && c.length === 1 && !m[0].includes(c[0]) ? `${m[0]} ${c[0]}` : m[0]; else if (c) suj = c.join(" ");
+    const q = /\b(?:foi|foram|está|estão|ficou|segue)\b.*$/i.exec(p.t); if (q) pred = q[0].replace(/[.!]$/, ""); }
+  return j;
+}
+const frasesDe = (t) => String(t).split(/(?<=[.!?])\s+|\n+/), RE_SOLTA = /^(?:sim|pronto|certo|ok|okay|feito|perfeito|isso|isso mesmo|tudo certo|claro|combinado|exato|confirmado|confirmo|com certeza|ja|entendido)$/;
+const opcoes = ({ conhecidos = new Set(), comprovados = conhecidos, prova = {}, leitura = null } = {}) => ({ conhecidos, comprovados, prova, leitura });
+/** a frase com só o que se sustenta; igual à original se nada caiu; "" se nada sobra de útil */
+function limpar(f, o) {
+  if (/\?\s*$/.test(f) && !/[,:;]/.test(f) && !(f.match(COD) || []).some((c) => !o.conhecidos.has(c))) return f;   // pergunta não afirma
+  const l = partes(f), ruim = l.map((p) => falsa(p.cheia, o)); if (!ruim.includes(true)) return falsaInteira(f, o, l) ? "" : f;
+  // restos sem sentido próprio ("Sim", "Não se preocupe", "a tarefa") saem junto com o que os completava
+  const fica = l.filter((p, k) => { if (ruim[k]) return false; const s = semAcento(p.t).replace(/[.!?,;:]/g, "").trim(); if (RE_SOLTA.test(s) || !s.replace(RE_RESSALVAS, "").trim()) return false; return RE_VERBO.test(s) || s.split(" ").length > 4; });
+  if (!fica.length) return ""; let r = ""; fica.forEach((p, k) => { r += (k ? p.sep : "") + (k === 0 && p.cheia !== p.t ? p.cheia : p.t).replace(/^\s+/, k ? "" : ""); });
+  r = r.trim().replace(/[,;:]$/, ""); if (!/[.!?]$/.test(r)) r += "."; return /^\p{Ll}/u.test(r) ? r[0].toUpperCase() + r.slice(1) : r;
+}
+/** o que só aparece na frase inteira (o código numa oração e a ação noutra, sem sujeito para herdar) */
+const falsaInteira = (f, o, l) => l.length > 1 && !(f.match(COD) || []).length && !NEGA.test(semAcento(f)) && l.every((p) => !RE_VERBO.test(semAcento(p.t))) && falsa(f, o);
+/** frases com alguma afirmação ou promessa de ação sem prova, ou que o registro desmente. conhecidos = códigos TSK/ORD já citados na conversa ou lidos; comprovados = os lidos do banco (só estes sustentam uma afirmação); prova = {tarefa, ordem} confirmados NESTA mensagem;
+ *  leitura = {classe, texto, itens, ordens, estadosLidos, trechos, estadoLido, temOrdem, temTarefa, ligadas} lidos antes de responder; sem ela, toda afirmação sem código é tratada como sem prova */
+export function promessas(texto, opc) { const o = opcoes(opc); return frasesDe(texto).filter((f) => f.trim() && limpar(f, o) !== f); }
 export const REFAZER_PROMESSA = "A resposta anterior afirmou ou prometeu uma ação (tarefa, ordem, encaminhamento ou cancelamento) que não está confirmada no registro. Refaça dizendo só o que a seção ENCAMINHAMENTOS e o resultado da ferramenta confirmam. Não prometa ação futura.";
-/** segunda falha: as frases sem prova saem do texto (o registro determinístico entra depois) */
+/** segunda falha: sai só a oração sem prova; o que é verdadeiro na mesma frase fica (o registro determinístico entra depois) */
 export function cortarPromessas(texto, opc) {
-  const ruins = new Set(promessas(texto, opc)); if (!ruins.size) return texto;
-  let t = String(texto); for (const f of ruins) t = t.replace(f, ""); return t.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const o = opcoes(opc), L = String(texto).split("\n").map((linha) => { const fs = linha.split(/(?<=[.!?])\s+/), n = fs.map((f) => (f.trim() ? limpar(f, o) : f));
+    if (n.every((x, k) => x === fs[k])) return linha;
+    return n.filter((x, k) => x && !(n[k + 1] !== undefined && n[k + 1] !== fs[k + 1] && RE_SOLTA.test(semAcento(x).replace(/[.!]/g, "").trim()))).join(" "); });   // "Sim." antes do que caiu também sai
+  const r = L.join("\n"); return r === String(texto) ? texto : r.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 /** pedido de confirmação para ação que o titular já pediu (e a delegação já cobre) */
 export const RE_PEDE_CONFIRMACAO = /\b(posso|devo|quer que eu|deseja que eu|confirma que|voc[eê] confirma|me autoriza)\b[^.?!\n]{0,80}\b(encaminh|emit|acion|cri|abr|prossegu|registr|seguir)\w*[^.!\n]{0,120}\?|\bop[cç][aã]o a\b[\s\S]{0,300}\bop[cç][aã]o b\b/i;
-export const REFAZER_CONFIRMACAO = "O titular já pediu este desenvolvimento e a delegação já cobre o encaminhamento: não peça confirmação nem ofereça opções. Se o pedido diz o que desenvolver, chame encaminhar_desenvolvimento agora. Se falta algo indispensável, diga só o que falta.";
+export const REFAZER_CONFIRMACAO = "O titular já pediu este desenvolvimento e a delegação já cobre o encaminhamento: não peça confirmação nem ofereça opções. Se a mensagem dele veta, adia ou condiciona o envio (revisão, aprovação), não chame a ferramenta e diga esse motivo. Fora isso, se o pedido diz o que desenvolver, chame encaminhar_desenvolvimento agora. Se falta algo indispensável, diga só o que falta.";
 
+/** r4: textos curtos dos registros lidos (o menor objeto que os contém), para conferir um fato sem código com o assunto dele */
+export function trechosLidos(...fontes) {
+  const l = [], ver = (x, d = 0) => { if (d > 8 || l.length > 2000 || x === null) return; if (typeof x === "string") { if (x.startsWith("{")) { try { ver(JSON.parse(x), d + 1); } catch {} } return; } if (typeof x !== "object") return;
+    if (Array.isArray(x)) { for (const y of x) ver(y, d + 1); return; }
+    const s = Object.values(x).filter((v) => typeof v === "string" && !v.startsWith("{")).join(" · "); if (s) l.push(semAcento(s).slice(0, 1500)); for (const v of Object.values(x)) ver(v, d + 1); };
+  for (const f of fontes) ver(f); return l;
+}
 /** r3 N-3: estado de cada código TSK/ORD tal como o BANCO o devolveu nesta resposta (estado operacional, painel, ferramentas, encaminhamentos) */
 export function estadosLidos(...fontes) {
   const m = new Map(), RE = /^(?:ORD-\d{8}-[0-9A-Z]{8}|TSK-\d{8}-[0-9A-Z]{6})$/, ver = (x, d = 0) => {

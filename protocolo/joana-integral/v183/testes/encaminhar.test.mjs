@@ -83,7 +83,7 @@ test("EN-14 ferramenta desligada: nada é registrado e a resposta diz; caminho r
 });
 test("EN-15 nunca prometer ação não confirmada: o modelo afirma sem chamar; é refeito uma vez e, se insistir, a frase sai e o registro diz a verdade", async () => {
   const b = await banco(), p = pedido(b), x = await conversar(b, p, PEDIDO, modelo("Encaminhei ao D1. A ordem ORD-20261225-FALSA001 foi emitida. O filtro terá data inicial e final.")); console.log("EN-15 " + x.resposta); assert.equal(x.m.vistos.length, 2); eq(conta(b, p), NADA); assert.equal(x.resposta, "O filtro terá data inicial e final.\n\nRegistro: nada foi encaminhado nesta mensagem.");
-  const y = await conversar(b, p, "Como está?", modelo("Vou encaminhar ao D1 agora.")); assert.equal(y.resposta, "Nada foi encaminhado nesta mensagem.");
+  const y = await conversar(b, p, "Como está?", modelo("Vou encaminhar ao D1 agora.")); assert.equal(y.resposta, "Registro: não há tarefa nem ordem registrada pela Joana nativa neste pedido.");   // r4 R-3
 });
 test("EN-16 ação já pedida e delegada não vira pergunta A/B: é refeita e encaminhada", async () => { const b = await banco(), p = pedido(b), x = await conversar(b, p, PEDIDO, modelo("Quer que eu encaminhe ao D1? Opção A: sim. Opção B: não.", CHAMA, OK)); eq(conta(b, p), UM); assert.doesNotMatch(x.resposta, /Opção/); });
 test("EN-17 o modelo não escolhe privilégio: campos a mais e texto hostil não mudam agente, tipo, classe, projeto nem limites; duas chamadas = uma", async () => {

@@ -26,12 +26,18 @@ m a1-trava-aceita-tudo funcao/intencao.mjs 'return !(leitura && sustentada(s, le
 m m1-desistencia-ignora-emitindo $S "if i.estado <> 'cancelada' and (o.id is null or" "if i.estado in ('registrada', 'aguardando') and (o.id is null or" CR-04
 m m1-porta-nao-confere-a-reserva $S "p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado then" "false then" CR-04
 A2=' && frases.every((f, k) => r[k] || f.split(" ").length <= 2) && !frases.some((f) => RE_CONVERSA.test(f) || /\?$/.test(f))' B2='' m m2-qualquer-continue-retoma funcao/intencao.mjs 'if (RE_RETOMA.test(f)) return true;' 'if (RE_RETOMA_OUTRA.test(f)) return true;' CR-07   # r3: as travas do D3 e da N-1 saem junto
-m m3-sem-negacao-no-meio funcao/intencao.mjs ' || RE_NEGA_MEIO.test(f) || RE_NEGA_D1.test(f) || RE_NEGA_R3.test(f)' '' CR-08   # r3: as negações do D3 e da r3 cobrem as mesmas frases; saem juntas
+m m3-sem-negacao-no-meio funcao/intencao.mjs 'if (!veto) return { classe, veto: null };' 'return { classe, veto: null };' CR-08   # r4: a negação é uma só, em veto.mjs
 m m3-pergunta-vira-acao funcao/intencao.mjs 'pede = (f) => !assunto(f)' 'pede = () => true' CR-08
-m m4-sem-trava-de-cancelamento funcao/intencao.mjs 'if (cancelamentoFalso(s, cod, { ...leitura, comprovados })) return true;' '' CR-09
+m m4-sem-trava-de-cancelamento funcao/intencao.mjs 'if (cancelamentoFalso(s, cod, L, comprovados)) return true;' '' CR-09
 m m4-esconde-ordem-ativa $S "elsif o.id is not null then ativ" "elsif false then ativ" CR-09
 m m4-desistida-segue-acionavel $S "(o.estado = 'pendente' and not o.reacionar" "(false and not o.reacionar" CR-11
 m m5-sem-retomada $S "if (el->>'pode')::boolean and ligado and titular" "if false and ligado and titular" CR-12
 m m5-sem-conferir-elegibilidade $S "el := joana_memoria._enc_elegivel(o.tarefa); if not (el->>'pode')::boolean then return el; end if;" "" CR-14
 m m5-ignora-a-retomada-da-central $S "if o.estado = 'acionada' or o.reacionar then" "if false then" CR-15
+# r4: parecer D3 8R05NY35
+m r1-descricao-vira-veto funcao/veto.mjs 'if (SUBORD.test(a)) {' 'if (false) {' CR-16
+m r2-veto-sem-motivo funcao/encaminhar.mjs 'if (veto && pedia && s.ligado)' 'if (false)' CR-17
+m r2-sem-regra-de-revisao funcao/veto.mjs 'if (achou) return { tipo: achou, trecho: t };' 'if (achou === "veto") return { tipo: achou, trecho: t };' CR-17
+m r3-so-frase-generica funcao/nucleo.mjs 'const real = recusou ? situacaoReal(enc) : null' 'const real = null' CR-18
+m r4-negacao-ignorada funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return false; };' CR-18
 wait; }

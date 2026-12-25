@@ -1,0 +1,24 @@
+CR-05 ordens por rodada: 0,1,0,0,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,0,1,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,1,0,1,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,1,0,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,1,1,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,0,1,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,1,0,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,1,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,1,1,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,1,0,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+CR-05 ordens por rodada: 0,0,0,0,1,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa

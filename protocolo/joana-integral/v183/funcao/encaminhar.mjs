@@ -1,7 +1,8 @@
+// r4 (ORD-20261225-67FH8FQG): veto, revisão prévia ou dúvida não encaminham e dizem o motivo; situacaoReal() para afirmação recusada.
 // r2 (ORD-20261225-V4HTV0Q6): emissão e disparo passam pela porta, sob a trava da intenção (M-1); cancelamento com o estado da Central (M-4);
 //   ordem emitida e nunca acionada é retomada pela mesma cancela do D4, uma vez (M-5).
 // v1.8.3: do pedido do titular a UMA tarefa e UMA ordem, com retorno à mesma conversa. O banco decide e guarda; aqui só se orquestra.
-import { classificar } from "./intencao.mjs";
+import { analisar } from "./intencao.mjs"; import { motivoDoVeto } from "./veto.mjs";
 import { bahia } from "./nucleo.mjs";
 export const FERRAMENTA_ENCAMINHAR = {
   type: "function", name: "encaminhar_desenvolvimento", strict: true,
@@ -37,10 +38,10 @@ export function criarEncaminhador({ rpc, emitir }) {
     portaDe,
     /** antes do modelo: lê a situação, classifica a mensagem e termina o que já estava registrado para ela */
     async preparar(msg, texto) {
-      let classe = classificar(texto), s;
+      let { classe, veto, pedia } = analisar(texto), s;
       try { s = await porta("situacao", { protocolo: msg.protocolo, seq: msg.seq }); } catch (e) { return { classe, indisponivel: erro(e), oferecer: false, itens: [], resultado: classe === "acao" ? { recusa: { codigo: "indisponivel", motivo: "o registro de encaminhamentos não respondeu" } } : null }; }
       if (s?.status !== 200) return { classe, indisponivel: String(s?.erro || s?.status), oferecer: false, itens: [], resultado: null };
-      if (classe === "consulta") classe = classificar(texto, { pendentes: (s.itens || []).filter(parada).map((i) => i.titulo) });   // "prossiga com o filtro"
+      if (classe === "consulta") ({ classe, veto, pedia } = analisar(texto, { pendentes: (s.itens || []).filter(parada).map((i) => i.titulo) }));   // "prossiga com o filtro"
       const e = { classe, ligado: s.ligado, autorizado: s.autorizado, itens: s.itens || [], oferecer: false, resultado: null };
       if (!s.autorizado) { if (classe === "acao") e.resultado = { recusa: { codigo: "nao_titular", motivo: "só o titular encaminha desenvolvimento por aqui" } }; return e; }
       const trocar = (i) => { e.itens = [i, ...e.itens.filter((x) => x.id !== i.id)]; };
@@ -54,6 +55,7 @@ export function criarEncaminhador({ rpc, emitir }) {
         e.itens = d.itens; e.resultado = { desistencia: { canceladas: d.canceladas, ativas: d.ativas, encerradas: d.encerradas } }; return e; }
       if (classe === "retomar") { const p = e.itens.find(parada) || e.itens.find((i) => i.estado === "emitida"); if (p) await seguir(p); return e; }
       if (classe === "exclusiva") { e.resultado = { recusa: { codigo: "autorizacao_exclusiva", motivo: "implantar, publicar, aprovar, abrir janela, liberar acesso ou gastar é ato exclusivo do titular no Estúdio (passkey)" } }; return e; }
+      if (veto && pedia && s.ligado) { e.resultado = { recusa: { codigo: veto.tipo === "duvida" ? "ambigua" : "veto_do_titular", motivo: motivoDoVeto(veto) } }; return e; }   // r4 R-2: nada sai, e a resposta diz por quê
       if (classe !== "acao") return e;
       if (!s.ligado) e.resultado = { recusa: { codigo: "desligado", motivo: "o encaminhamento pela Joana nativa está desligado" } };
       else if (!s.projeto_ok) e.resultado = { recusa: { codigo: "projeto", motivo: `o projeto ${s.projeto} não está liberado para encaminhamento pela Joana nativa` } };
@@ -73,7 +75,7 @@ export function textoEncaminhamentos(e) {
   if (!e) return null; if (e.indisponivel) return "ENCAMINHAMENTOS DESTE PEDIDO: indisponíveis agora — não afirme que algo foi ou não foi encaminhado.";
   if (!e.autorizado) return "ENCAMINHAMENTOS: só o titular encaminha desenvolvimento por aqui. Não encaminhe nem prometa.";
   const L = [e.itens.length ? "ENCAMINHAMENTOS DESTE PEDIDO (lidos agora na Central; só isto está confirmado):" : "ENCAMINHAMENTOS DESTE PEDIDO: nenhum."]; for (const i of e.itens) L.push(`- ${i.titulo} · ${linha(i)}`);
-  if (e.oferecer) L.push("Esta mensagem parece um pedido de desenvolvimento do titular, já coberto pela delegação: se for, chame encaminhar_desenvolvimento agora, sem pedir confirmação e sem oferecer opções. Se for só pergunta ou ideia, não chame.");
+  if (e.oferecer) L.push("Esta mensagem parece um pedido de desenvolvimento do titular, já coberto pela delegação: se for, chame encaminhar_desenvolvimento agora, sem pedir confirmação e sem oferecer opções. Se for só pergunta ou ideia, não chame. Se o titular vetar, adiar ou condicionar o envio (revisão, aprovação), o veto prevalece sobre esta instrução: não chame e diga o motivo.");
   else if (e.resultado?.recusa) L.push(`Encaminhamento desta mensagem: ${recibo(e.resultado)} Diga isso com clareza.`);
   else if (e.resultado?.desistencia) L.push(`Desistência nesta mensagem: ${recibo(e.resultado)} Diga isso com clareza. Não diga que uma ordem ativa foi cancelada nem que o D1 parou.`);
   else if (!e.resultado) L.push("Nesta resposta nada será encaminhado. Não prometa encaminhar.");
@@ -87,6 +89,13 @@ function reciboDesistencia(d) {
   for (const i of d.ativas) L.push(`a ordem ${i.ordem.codigo} NÃO foi cancelada: segue ativa na Central (${i.ordem.estado}${i.ordem.acionada_em ? ", D1 acionado em " + q(i.ordem.acionada_em) : ", sem acionamento aceito" + (i.estado === "cancelada" ? "; por aqui ela não será mais acionada" : "")}). Para cancelá-la é preciso uma ordem assinada de cancelamento, pelo painel da Central ou pela Joana do ChatGPT`);
   if (!L.length) for (const i of d.encerradas) L.push(`nada a cancelar: a ordem ${i.ordem.codigo} já está ${i.ordem.estado} na Central`);
   return "Registro: " + (L.join("; ") || "não há encaminhamento ativo neste pedido para cancelar") + ".";
+}
+/** r4 R-3: o que o registro mostra de verdade, para quando uma afirmação foi recusada. Só leitura; tema = o assunto da pergunta */
+export function situacaoReal(e) {
+  if (!e || e.indisponivel) return "Registro: a situação dos encaminhamentos não pôde ser lida agora; não é possível confirmar.";
+  if (!e.autorizado) return "Registro: a situação dos encaminhamentos só é informada ao titular.";
+  if (!e.itens.length) return "Registro: não há tarefa nem ordem registrada pela Joana nativa neste pedido.";
+  const L = e.itens.slice(0, 3).map((i) => `${i.titulo}: ${linha(i)}`); return `Registro (lido agora): ${L.join("; ")}${e.itens.length > 3 ? `; e mais ${e.itens.length - 3}` : ""}.`.replace(/\.\.$/, ".");
 }
 /** linha final da resposta, escrita pelo servidor e não pelo modelo */
 export function recibo(r) {

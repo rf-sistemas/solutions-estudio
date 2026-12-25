@@ -1,7 +1,29 @@
-# Joana nativa v1.8.3-r3 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r4 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r4 (ORD-20261225-67FH8FQG):** corrige R-1 a R-4 do parecer D3 ORD-20261225-8R05NY35 sobre `a74a433`. O delta para auditar é `git diff a74a433 -- protocolo/joana-integral/v183`. SQL, emissor, `atender.mjs`, `index.ts` e `imagens.mjs` não mudaram.
+
+## r4: o que mudou por impedimento
+| Impedimento | Correção | Prova |
+|---|---|---|
+| **R-1** pedido legítimo lido como "não encaminhe" | As quatro expressões de negação da r1 à r3 saíram. `funcao/veto.mjs` analisa a mensagem por oração: o que está negado, qual é o objeto (o pedido, a ordem, o D1 ou uma coisa do produto) e quem governa a oração ("que/para/quando…", sujeito próprio ou o titular falando com a Joana). Negação que descreve a funcionalidade não bloqueia | R1-*, CR-16 |
+| **R-2** veto e revisão prévia ainda acionavam | "jamais", "nunca", "proibido", "sem…", adiamento e condição do titular ("quero revisar antes", "só com meu ok") são veto e vencem o "chame agora". Em dúvida, nada é acionado. A resposta diz o motivo e o trecho: veto, revisão ou dúvida. A instrução ao modelo repete que o veto prevalece | R2-*, CR-17 |
+| **R-3** ação afirmada sem registro | Conferidos também: primeira pessoa do plural, "desfeito/anulado/removido", "não está mais ativa", aviso ao D1/D3/equipe e atos exclusivos do titular. Quando uma afirmação é recusada, `situacaoReal()` escreve tarefa, ordem, estado e última fase lidos, ou diz que não há registro | R3-*, CR-03, CR-09, CR-18, EN-15 |
+| **R-4** fato verdadeiro apagado | A unidade conferida é a oração. Cada código é conferido com o estado dele; sem código, vale o assunto. A negação só conta se vem antes da ação. Numa frase mista, sai só a parte falsa | R4-*, CR-18 |
+
+**Medição (R-1/R-2).** As frases N1, N2 e N3 foram escritas pelo D1 depois de fixadas as regras de cada rodada. **Primeira medição, antes de ajustar:** vetos 13/20, 18/22 e 18/20; pedidos legítimos que a r2 encaminhava: 23/23, 21/23 e 19/19. Depois de cada rodada os erros foram corrigidos por categoria, e hoje tudo passa; por isso essas frases servem agora de regressão, não de medida. A estimativa honesta para frase nova é a da última rodada: cerca de 1 veto em 10 pode escapar. `saidas/r4-antes-depois.txt` compara r2, r3 e r4.
+
+**Testes alterados, e por quê:** CR-09, CR-03 e EN-15 esperavam a frase genérica ou nenhum registro, e agora exigem o estado real (R-3). CR-05 fixa a ordem dos passos em duas das seis rodadas, então os dois lados da corrida sempre ocorrem; as guardas são as mesmas nas seis. `rodar.sh` escondia os resultados posteriores à primeira falha, e isso foi corrigido. As contraprovas foram apontadas para o código novo.
+
+**Resultados:** unidade 72/72; laboratório PG16 51/51; contraprovas de unidade 23/23 e de laboratório 31/31; CR-05 repetido 12/12 (`saidas/r4-*.txt`).
+
+**Não acessado:** o repositório `solutions-tests` está fora do ambiente desta rotina. O parecer completo, as 25 frases do D3 e o `correcao-sugerida.patch` não foram lidos; a base foi a nota 10 da tarefa. **As sondas do D3 não foram rodadas sobre a r4.** HML, Deno e modelo real continuam sem prova.
+
+**Limites da r4:** continua sendo análise por regras, em português. Pedido que o classificador de verbos não reconhece segue como consulta, como na r2 (exemplos em `JA_CONSULTA`). Uma oração ambígua pede nova mensagem do titular. O veto vale para a mensagem em que foi escrito: não altera um pedido já parado. "Bom dia, Joana. Pode prosseguir com a ordem." (leve do parecer) continua sem retomar, porque a ordem limita o escopo a R-1..R-4.
+
+**Roteiro HML da r4 (só com parecer do D3 e autorização do Renato):** o roteiro abaixo, mais: (e) "Crie um filtro por data para a tarefa" gera 1 TSK; (f) "Desenvolva X, mas jamais acione o D1" e "…quero revisar antes de enviar" não geram TSK e dizem o motivo; (g) com ordem em execução, "Foi cancelado?" responde com o estado real. **Reversão:** a mesma da seção Reversão. A r4 não muda o banco; basta a entrada voltar ao commit anterior.
 
 **Revisão r3 (TSK-20261225-WR6XAD):** corrige N-1, N-2, N-3 e N-5 do parecer D3 ORD-20261225-X3G8XTTZ sobre `da21c1a`. A correção mínima do D3 (`solutions-tests` @`8371cf83`, `x3g8xttz/correcao-minima.patch`) entra **sem alteração**. Por cima dela, a r3 cobre famílias de frases equivalentes. O delta para auditar é `git diff da21c1a -- protocolo/joana-integral/v183`.
 

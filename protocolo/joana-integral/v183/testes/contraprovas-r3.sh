@@ -3,14 +3,31 @@
 set -uo pipefail; AQ=$(cd "$(dirname "$0")" && pwd); V=$(cd "$AQ/.." && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 caso() { local d=$W/$1; mkdir -p "$d"; cp -r "$V/funcao" "$V/testes" "$d/"
   A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B}=process.env;if(t.split(A).length!==2)process.exit(1);fs.writeFileSync(f,t.split(A).join(B))' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }
-  local f; f=$(node --test --no-warnings --test-name-pattern="^$5" "$d/testes/r3.test.mjs" 2>&1 | grep -oE '^not ok [0-9]+ - [A-Z0-9-]+' | awk '{print $5}' | sort -u | paste -sd' ')
+  local f; f=$(node --test --no-warnings --test-name-pattern="^$5" "$d/testes/${T:-r3}.test.mjs" 2>&1 | grep -oE '^not ok [0-9]+ - [A-Z0-9-]+' | awk '{print $5}' | sort -u | paste -sd' ')
   [ -n "$f" ] && echo "✔ $1 → falha $f" || echo "✖ $1 → nenhum teste falhou"; }
-caso n5-sem-negacao-r3 funcao/intencao.mjs ' || RE_NEGA_R3.test(f)' '' N5-01
-caso n5-sem-negacao-d3 funcao/intencao.mjs ' || RE_NEGA_D1.test(f)' '' N5-01
+# r4: os alvos seguem o código novo; as duas negações da r3 viraram uma (veto.mjs)
+caso n5-sem-negacao funcao/intencao.mjs 'if (!veto) return { classe, veto: null };' 'return { classe, veto: null };' N5-01
 caso n1-conversa-retoma funcao/intencao.mjs '!frases.some((f) => RE_CONVERSA.test(f) || /\?$/.test(f))' 'true' N1-01
 caso n2-participio-livre-promessa funcao/intencao.mjs 'o = RE_ORDEM.test(s) || RE_FEITO_PART.test(s)' 'o = RE_ORDEM.test(s)' N2-01
-caso n2-cancelado-so funcao/intencao.mjs '(RE_CANCELADO_SO.test(s) || RE_CANCELAMENTO_FEITO.test(s) ?' '(RE_CANCELAMENTO_FEITO.test(s) ?' N2-02
-caso n2-cancelamento-feito funcao/intencao.mjs '(RE_CANCELADO_SO.test(s) || RE_CANCELAMENTO_FEITO.test(s) ?' '(RE_CANCELADO_SO.test(s) ?' N2-02
-caso n2-ressalva-vira-negacao funcao/intencao.mjs 'if (RE_NAO.test(s.replace(RE_RESSALVA, ""))) return false;' 'if (RE_NAO.test(s)) return false;' N2-04
-caso n3-ignora-estado-lido funcao/intencao.mjs 'if (lidosEst.length) return' 'if (false) return' N3-01
-caso n3-comprovado-aceita-tudo funcao/intencao.mjs 'if (cod.length && L.comprovados && cod.every((c) => L.comprovados.has(c))) return false;' '' N3-03
+caso n2-cancelado-participio funcao/intencao.mjs 'feito = RE_DESFEITO.test(s) || RE_CANCELAMENTO_FEITO.test(s)' 'feito = RE_CANCELAMENTO_FEITO.test(s)' N2-02
+caso n2-cancelamento-feito funcao/intencao.mjs 'feito = RE_DESFEITO.test(s) || RE_CANCELAMENTO_FEITO.test(s)' 'feito = RE_DESFEITO.test(s)' N2-02
+caso n3-ignora-estado-lido funcao/intencao.mjs 'return L.estadosLidos?.get(c);' 'return undefined;' N3-01
+caso n3-comprovado-sem-estado-cai funcao/intencao.mjs 'e === undefined ? !!comprovados?.has(c) && !eu : bate(e)' 'e !== undefined && bate(e)' N3-03
+# r4 (parecer D3 8R05NY35): cada proteção nova, contra r4.test.mjs
+T=r4
+caso r1-quem-governa funcao/veto.mjs 'if (SUBORD.test(a)) {' 'if (false) {' R1
+caso r1-sujeito-proprio funcao/veto.mjs 'if (SUJEITO.test(a)) return "produto";' '' R1
+caso r1-etapa-do-produto funcao/veto.mjs 'if (g === "titular" && tipo === "revisao" && !inicio && ETAPA' 'if (false && ETAPA' R1
+caso r2-sem-veto funcao/intencao.mjs 'if (!veto) return { classe, veto: null };' 'return { classe, veto: null };' R2
+caso r2-indicativo-vira-veto funcao/veto.mjs ' && !INDICATIVO.test(trecho)' '' R2-04
+caso r2-duvida-aciona funcao/veto.mjs '  return duvida;' '  return null;' R2
+caso r2-prompt funcao/encaminhar.mjs 'o veto prevalece sobre esta instrução: não chame' 'chame' R2-05
+caso r3-aviso-sem-prova funcao/intencao.mjs 'if (avisoFalso(s, cod, L, prova)) return true;' '' R3
+caso r3-ato-exclusivo funcao/intencao.mjs 'if (RE_EXCLUSIVO_EU.test(s) && !negada(s, RE_EXCLUSIVO_EU)) return true;' '' R3-01
+caso r3-plural-e-desfeito funcao/intencao.mjs 'const eu = RE_DESFIZ.test(s) || RE_CANCELEI.test(s)' 'const eu = RE_CANCELEI.test(s)' R3
+caso r4-negacao-ignorada funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return false; };' R4-01
+caso r4-negacao-em-qualquer-lugar funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return /\b(?:nao|nenhuma?|nunca|sem|falta)\b/.test(s); };' R3
+caso r4-estado-dito-nao-conferido funcao/intencao.mjs 'for (const [re, bons] of DITOS) if (cod.length' 'for (const [re, bons] of DITOS) if (false' R4-04
+caso r4-assunto-ignorado funcao/intencao.mjs 'alvo = doTema.length ? doTema : itens' 'alvo = itens' R4-05
+caso r4-frase-inteira-sai funcao/intencao.mjs 'if (!fica.length) return "";' 'return "";' R4-03
+caso n2-ressalva-vira-negacao funcao/intencao.mjs 'const x = s.replace(RE_RESSALVAS, " "), m' 'const x = s, m' R3-02   # r4: a oração já isola "Não se preocupe"; sobra "não há dúvida de que…"

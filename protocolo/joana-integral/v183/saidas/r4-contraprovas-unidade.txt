@@ -1,0 +1,23 @@
+✔ n5-sem-negacao → falha N5-01
+✔ n1-conversa-retoma → falha N1-01
+✔ n2-participio-livre-promessa → falha N2-01
+✔ n2-cancelado-participio → falha N2-02
+✔ n2-cancelamento-feito → falha N2-02
+✔ n3-ignora-estado-lido → falha N3-01
+✔ n3-comprovado-sem-estado-cai → falha N3-03
+✔ r1-quem-governa → falha R1-06 R1-DEV R1-N1 R1-N2
+✔ r1-sujeito-proprio → falha R1-05 R1-DEV
+✔ r1-etapa-do-produto → falha R1-06
+✔ r2-sem-veto → falha R2-04 R2-DEV R2-N1 R2-N2 R2-N3
+✔ r2-indicativo-vira-veto → falha R2-04
+✔ r2-duvida-aciona → falha R2-04 R2-DEV R2-N1 R2-N2 R2-N3
+✔ r2-prompt → falha R2-05
+✔ r3-aviso-sem-prova → falha R3-01 R3-02
+✔ r3-ato-exclusivo → falha R3-01
+✔ r3-plural-e-desfeito → falha R3-01 R3-02
+✔ r4-negacao-ignorada → falha R4-01
+✔ r4-negacao-em-qualquer-lugar → falha R3-01 R3-02
+✔ r4-estado-dito-nao-conferido → falha R4-04
+✔ r4-assunto-ignorado → falha R4-05
+✔ r4-frase-inteira-sai → falha R4-03
+✔ n2-ressalva-vira-negacao → falha R3-02
