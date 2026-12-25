@@ -1,0 +1,21 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+  · IV-01 {"marcos":[[180,"A janela termina em menos de 60 min"],[210,"A janela termina em menos de 30 min"],[250,"Operação parada: sem janela"],[330,"Uma ordem em andamento vence em menos de 30 min"]],"faltavam_min":30}
+✔ IV-01 ordem da v31 numa janela de 4 h, seis horas de relógio: 60 min, 30 min e sem janela seguem a janela; o da ordem sai uma vez, a menos de 30 min do vencimento ASSINADO, 1 h 30 depois do fim
+  · IV-04 cancelar {"codigo":"ORD-20261225-DEZELJBH","status":201,"acionar":false,"referida":"ORD-20261225-8P4GXLH9","id_referida":1,"acionamento":null}
+  · IV-04 sem citar {"executada":false,"motivo":"ha_operacao_que_voce_nao_informou"}
+✔ IV-04 o que o alerta manda fazer funciona na v31: cancelar a vencida e emitir a continuação citando a anterior, em janela nova; a continuação tem alerta próprio, o da primeira não volta
+✔ IV-07 resposta da emissão perdida e ordem retomada: uma ordem, um acionamento, um alerta; pedir de novo não cria a segunda nem outro alerta
+  · IV-10 {"alerta":1,"com_orcamento_ligado_ainda_cabe":true,"sem_orcamento_cabe":true}
+✔ IV-10 alerta do conector com a v31: conexões e leitura consolidada não contam; com o orçamento separado ligado, leituras e escritas dentro do limite ainda somam e geram o alerta
+✔ IV-02 ordem concluída 1 h depois do fim da janela: aceita, a Joana recebe só a conclusão do D1 e nenhum alerta de ordem; concluída já dentro dos 30 min finais, o alerta se encerra sozinho
+✔ IV-05 ordem emitida a 2 min do fim da janela: vale quase 2 h, é acionada e não gera alerta na hora; antes da v31 já nasceria vencendo
+  · IV-08 {"estado":"pendente","avisos":["A janela termina em menos de 30 min","Operação parada: sem janela","Operação parada: sem janela"],"do_D1":[]}
+  · IV-08 depois de cancelar {"estado":"cancelada"}
+✔ IV-08 ordem emitida e nunca recebida: passa pelo fim da janela e vence sem alerta de ordem em andamento, porque não há trabalho a salvar; em janela nova não é reacionada, pode ser cancelada e a seguinte é acionada
+✔ IV-11 a sessão some e ninguém registra o impedimento: o ciclo do D1 faz isso 10 min depois do vencimento; a Joana recebe um alerta antes e um impedimento depois, e o alerta próprio do D1 não vira um terceiro aviso
+✔ IV-03 ordem que vence 2 h depois da janela: conclusão recusada pela P-1, fase recusada pela guarda da v31, impedimento com commit aceito; um alerta antes, um aviso do D1 depois, nada repetido
+✔ IV-06 janela trocada com ordem da anterior em curso: cada ordem avisa pelo próprio vencimento, uma vez, e a janela nova não encerra nem adianta o aviso
+✔ IV-09 duas ordens da v31 vencendo juntas: um alerta com as duas; desligar os alertas nessa hora encerra só os deles, e as ordens seguem e concluem
+✔ IV-12 correção CN-1 do D4: a correção pedida na comparação visual e o alerta da vigia no mesmo minuto chegam uma vez cada, cada um pelo seu evento; desligar os alertas não segura a mensagem
+interações: 12 aprovadas, 0 reprovadas

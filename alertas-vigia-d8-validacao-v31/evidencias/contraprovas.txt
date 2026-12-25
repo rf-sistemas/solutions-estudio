@@ -1,0 +1,16 @@
+✔ pego por IV-05: conector v29, sem as 2 h (validade = fim da janela)
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: false !== true at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:79:112) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run 
+
+✔ pego por IV-03: banco sem o validade.sql da v31
+     AssertionError [ERR_ASSERTION]: The input did not match the regular expression /ordem vencida/. Input: '201' at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:70:250) at async Test.run (node:internal/test_runner/test:1054:7) at async startS
+
+✔ pego por IV-09: desligar da 01e628c, que não encerra os pendentes
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 1 !== 0 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:95:145) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:i
+
+✔ pego por IV-01: vigia antiga do D7 (9f98387), sem o alerta de ordem
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 3 !== 4 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:62:165) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:i
+
+✔ pego por IV-12: ajuste da comunicação sem a correção CN-1 (43364dd)
+     AssertionError [ERR_ASSERTION]: [] 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:108:155) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:internal/test_runner/test:1054:7) 
+
+contraprovas: 5 de 5 pegas
