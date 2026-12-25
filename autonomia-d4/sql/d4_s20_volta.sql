@@ -2,6 +2,9 @@
 -- anterior (f54473b), copiada abaixo byte a byte. Não apaga ordem, atividade nem histórico. Idempotente.
 -- Voltar junto o código do passo (proximo-passo.mjs de f54473b): o passo novo sem este SQL leva toda entrega à decisão (falha fechada).
 begin;
+-- CX-1: este arquivo troca pts_central_d4 inteira. Com o ritmo do D1 (ad4908c) instalado, apagaria sem aviso as 4 trocas dele
+do $$ begin if to_regprocedure('pts_hml.d1_no_intervalo(text,timestamptz,integer)') is not null and exists (select 1 from pg_proc where oid = to_regprocedure('public.pts_central_d4(text,jsonb)') and prosrc like '%d1_no_intervalo%') then
+  raise exception 'PARAR: o ritmo da Central (D1) está instalado sobre pts_central_d4; volte as peças do D1 antes (conjunto_volta.sql, desligar.sql, ritmo_volta.sql)' using errcode = 'P0001'; end if; end $$;
 drop trigger if exists d4_projeto_auditar on pts_hml.ordens;
 drop trigger if exists d4_projeto_entrega on pts_hml.ordem_atividade;
 drop trigger if exists d4_ordem_unica_volta_a_viver on pts_hml.ordens;

@@ -23,7 +23,7 @@ export async function novo({ d3 = true, ligado = true, aceitar = true, base = pr
   if (d3) await l.run(`update pts_hml.config set valor = jsonb_set(valor, '{desenvolvedor-3,bloqueado}', 'false') where chave = 'central_politica'`);
   await l.run(`insert into pts_hml.config (chave, valor) values ('d4_coordenacao', '${JSON.stringify({ ligado, login_joana: LOGIN })}')`);
   await l.run(`insert into pts_hml.d3_documentos (emissor, seq, acao, chave_id, impressao_sha256, publica_spki_b64url, anterior, hash, registros_n, registros_hash, documento, documento_sha256)
-    values ('d3-hml', 1, 'registrar', 'd3k1', '${"a".repeat(64)}', 'MCowBQYDK2VwAyEA-teste', null, '${"b".repeat(64)}', 0, '${"0".repeat(64)}', 'D3-CHAVE/1 (teste)', '${"c".repeat(64)}')`);
+    values ('d3-hml', 1, 'registrar', 'd3k1', '${"a".repeat(64)}', 'MCowBQYDK2VwAyEA-teste', null, '${"b".repeat(64)}', 0, '${"0".repeat(64)}', 'D3-CHAVE/1 (teste)', '${"c".repeat(64)}') on conflict do nothing`);
   const co = (op, p) => l.rpc("pts_d4_coordenacao", op, p), ej = (op, p) => l.rpc("estudio_joana", op, p);
   const conferirPasskey = (corpo, a) => K.conferirPasskey(CHAVE_TESTE, corpo, a);
   const disparar = async (a, c) => { if (/-[4-8]$/.test(a)) return rot.disparar(a, c); centrais.push({ agente: a, codigo: c }); return { status: 200, resposta: "{}" }; };

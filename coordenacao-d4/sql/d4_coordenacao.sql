@@ -300,11 +300,15 @@ end $$;
 
 -- por que esta demanda NÃO pode gerar (ou, p_acionar, acionar) uma ordem agora (null = pode)
 create or replace function pts_hml.d4_co_bloqueio(p_proposta text, p_demanda text, p_para text, p_acionar boolean default false) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
-declare pr pts_hml.d4_co_propostas; s jsonb; m text; aud boolean := p_demanda ~ '-AUD\d$'; repete boolean; ex boolean; c numeric; livres int; guardadas int; falta numeric;
+declare pr pts_hml.d4_co_propostas; s jsonb; m text; aud boolean := p_demanda ~ '-AUD\d$'; repete boolean; ex boolean; c numeric; livres int; guardadas int; falta numeric; minimo int;
 begin
   select * into pr from pts_hml.d4_co_propostas where codigo = p_proposta;
   m := pts_hml.d4_co_vigencia(pr);
   if m is not null then return m; end if;
+  -- CX-3: pela Central, a guarda do despertar do D3 (D1) só o acorda com validade mínima. Sem ela, a ordem sairia para ficar parada até vencer
+  if p_para = 'desenvolvedor-3' and not p_acionar and pts_hml.d4_co_canal_d3()->>'canal' = 'central' and to_regprocedure('pts_hml._d3_despertar_recusa(bigint)') is not null then
+    minimo := coalesce((pts_hml.cfg('d3_despertar')->>'validade_min')::int, 60) + 5;
+    if pr.autorizada_ate < now() + make_interval(mins => minimo) then return 'a auditoria do D3 precisa de pelo menos ' || minimo || ' min de autorização: o Renato pode assinar um complemento de horas'; end if; end if;
   s := pts_hml.d4_co_saldo(pr, p_demanda);
   ex := not aud and (p_demanda ~ '-COR\d$' or exists (select 1 from jsonb_array_elements(pr.itens) i where pr.codigo || '-' || (i->>'n') = p_demanda and i->>'tipo' = 'executar'));
   -- a primeira auditoria de uma entrega usa a própria reserva. A repetida não tem reserva: só usa o que sobra depois da reserva dos outros itens
@@ -679,13 +683,14 @@ begin
           select 'evento:' || e1.seq, c.proposta, case
               when e1.tipo = 'entrega' then pts_hml.d4_co_apelido(c.para) || ' entregou "' || (v->>'titulo') || '". A entrega vai para a auditoria do D3.'
               when e1.tipo = 'impedimento' then '"' || (v->>'titulo') || '" parou com ' || pts_hml.d4_co_apelido(c.para) || ' e precisa de decisão: ' || left(regexp_replace(coalesce(e1.texto, 'sem detalhe'), '\s+', ' ', 'g'), 300)
+              when e1.dados->>'fase' = 'impedimento' then 'A auditoria de "' || (v->>'titulo') || '" parou com D3 e precisa de decisão: ' || left(regexp_replace(coalesce(e1.texto, 'sem detalhe'), '\s+', ' ', 'g'), 300)   -- CX-4
               when z3.p->>'veredito' = 'CORRIGIR' then 'O D3 auditou "' || (v->>'titulo') || '" e pediu correção.'
               when z3.p->>'veredito' = 'APROVADO' then 'O D3 aprovou "' || (v->>'titulo') || '". Falta a sua decisão no Estúdio; nada foi publicado.'
               else 'A auditoria de "' || (v->>'titulo') || '" terminou sem parecer válido e não conta como aprovação: ' || (z3.p->>'motivo') || '.' end, e1.seq
             from estudio_joana.eventos e1 join pts_hml.d4_co_ordens c on c.codigo = e1.dados->>'ordem' join pts_hml.d4_co_propostas y on y.codigo = c.proposta
               join pts_hml.d4_co_itens it on it.proposta = c.proposta and (c.demanda = it.demanda or c.demanda like it.demanda || '-%') join lateral jsonb_array_elements(y.itens) v on (v->>'n')::int = it.n
               left join lateral (select pts_hml.d4_co_parecer(c.codigo) p where c.para = 'desenvolvedor-3') z3 on true
-           where e1.protocolo = f.protocolo and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo in ('entrega','impedimento') or (c.para = 'desenvolvedor-3' and e1.dados->>'fase' = 'conclusao' and e1.tipo in ('correcao_solicitada','aprovado','revisao')))
+           where e1.protocolo = f.protocolo and e1.dados->>'fase' is distinct from 'cancelada' and (e1.tipo in ('entrega','impedimento') or (c.para = 'desenvolvedor-3' and e1.dados->>'fase' in ('conclusao','impedimento') and e1.tipo in ('correcao_solicitada','aprovado','revisao')))
         ) z where not exists (select 1 from pts_hml.d4_co_avisos a where a.marco = z.marco) order by z.ord loop
         linhas := linhas || ev.linha; marcos := marcos || ev.marco; t := ev.proposta;
         exit when length(array_to_string(linhas, E'\n')) > 3000;   -- o resto vai na próxima rodada
@@ -731,8 +736,9 @@ begin
   select y.codigo proposta, d.para, (select v->>'titulo' from jsonb_array_elements(y.itens) v where d.demanda ~ ('^' || y.codigo || '-' || (v->>'n') || '(-|$)')) titulo into c
     from pts_hml.d4_co_ordens d join pts_hml.d4_co_propostas y on y.codigo = d.proposta where d.codigo = q->>'referencia' and y.codigo = p->>'proposta' and y.protocolo = p_protocolo;
   if c.proposta is null then return jsonb_build_object('status',404,'erro','a ordem não é desta proposta'); end if;
-  -- mesma ordem de travas do acionamento e do recebimento: primeiro o agente, depois a linha. Quem chegou antes decide
+  -- mesma ordem de travas do acionamento e do recebimento: primeiro o agente, depois a tarefa (CX-2) e a linha. Quem chegou antes decide
   perform pg_advisory_xact_lock(hashtext('central-acionamento:' || c.para));
+  perform 1 from pts_hml.tarefas t join pts_hml.ordens x on x.tarefa = t.id where x.ordem_id = q->>'referencia' for key share of t;
   select * into o from pts_hml.ordens where ordem_id = q->>'referencia' for update;
   select * into k from pts_hml.ordens where ordem_id = q->>'ordem_id';
   if k.id is not null and k.ord is distinct from q then return jsonb_build_object('status',409,'erro','esse número de ordem já foi usado: assine de novo'); end if;
@@ -765,6 +771,10 @@ create or replace function pts_hml.d4_co_guarda_fase() returns trigger language 
 declare e text;
 begin
   if new.fase not in ('acionamento','recebida','sessao_iniciada','execucao','impedimento','conclusao','retomada') or not exists (select 1 from pts_hml.d4_co_ordens c join pts_hml.ordens o on o.ordem_id = c.codigo where o.id = new.ordem) then return new; end if;
+  -- CX-2: a conclusão trava decisões → tarefa → ordem, como o cancelamento da Central, a decisão segura e a P-1 do D1. Travar a ordem primeiro dava deadlock
+  if new.fase = 'conclusao' then
+    perform 1 from pts_hml.decisoes d join pts_hml.ordens o on o.tarefa = d.tarefa where o.id = new.ordem and d.decidido_em is null order by d.id for update of d;
+    perform 1 from pts_hml.tarefas t join pts_hml.ordens o on o.tarefa = t.id where o.id = new.ordem for update of t; end if;
   select estado into e from pts_hml.ordens where id = new.ordem for no key update;
   if e = 'cancelada' then raise exception 'ordem cancelada: pare' using errcode = 'D4C01'; end if;
   return new;

@@ -214,6 +214,9 @@ begin
     if o.id is null then return jsonb_build_object('status',404,'erro','ordem inexistente ou de outro agente'); end if;
     if length(coalesce(p->>'sessao','')) < 8 then return jsonb_build_object('status',422,'erro','sessão ausente ou curta demais'); end if;
     perform pg_advisory_xact_lock(hashtext('central-acionamento:' || o.para));
+    if op = 'concluir' then   -- CX-2: decisões → tarefa → ordem, como o cancelamento da Central e a P-1 do D1; a ordem primeiro dava deadlock
+      perform 1 from pts_hml.decisoes dc where dc.tarefa = o.tarefa and dc.decidido_em is null order by dc.id for update;
+      perform 1 from pts_hml.tarefas tf where tf.id = o.tarefa for update; end if;
     select * into o from pts_hml.ordens where id = o.id for update;
     select * into e from pts_hml.d4_ac_execucoes where ordem = o.id for update;
     select * into f from pts_hml.d4_ac_perfis where agente = o.para;

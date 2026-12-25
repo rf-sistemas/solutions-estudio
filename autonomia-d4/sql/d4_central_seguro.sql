@@ -27,6 +27,9 @@
 --   S20-2 emitir_unico não aceita mais a exceção de conhecidas: uma chave tem no máximo uma ordem viva (substitui o M-4 e o G-5 acima).
 --   Volta só destas correções, para a versão anterior deste arquivo: sql/d4_s20_volta.sql
 begin;
+-- CX-1: este arquivo troca pts_central_d4 inteira. Com o ritmo do D1 (ad4908c) instalado, apagaria sem aviso as 4 trocas dele
+do $$ begin if to_regprocedure('pts_hml.d1_no_intervalo(text,timestamptz,integer)') is not null and exists (select 1 from pg_proc where oid = to_regprocedure('public.pts_central_d4(text,jsonb)') and prosrc like '%d1_no_intervalo%') then
+  raise exception 'PARAR: o ritmo da Central (D1) está instalado sobre pts_central_d4; o S20 já está aplicado: pule este passo, ou volte o ritmo antes' using errcode = 'P0001'; end if; end $$;
 
 -- S20-1: fonte ÚNICA de projeto → repositórios de entrega. Projeto fora da lista = nenhum repositório = nada segue (inclui os de cliente).
 -- Mudar a lista é mudar este arquivo, com revisão. 'teste' é o projeto interno de laboratório.
