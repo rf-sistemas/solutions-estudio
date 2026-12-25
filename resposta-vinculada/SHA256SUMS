@@ -1,0 +1,8 @@
+be1545e062167ba7123cc8ba4732c8e622354e4ff49ae76cb7745bbe32910a03  ./LEIA-ME.md
+5563bfb032d596c3e46d82f29b535bf086ede687550ad355712b55dc36543c46  ./evidencias/mutacoes.txt
+208b219d4a25bab5ff773c3983febc2dbf96e6d149a565759f551c4ea13ad5cf  ./evidencias/testes.txt
+a8c0628eb7351811d6fec8acf1ba0fd07fa9944e05ab67b5628d28b9cb95f08f  ./implantacao/mcp-estudio-entrada.ts
+fc945508939c146e26421f267107d9692b4f3ec5a8f36c3981b53666f99c5422  ./sql/conferir.sql
+03d15e6cfa3ee0d2501d91e31e2e4b5379e1fa37ac87e138b78aab4a62056815  ./testes/resposta.test.mjs
+de18f5b992b35e73090b89ea1a658511720e8fc4e9a453698c816ce1aa73cd7c  ./testes/rodar.sh
+344361b2cdf3d3117cfda1346a51612e7108863bd522ffc23928fb11468bfec5  ../protocolo/joana-integral/v18/mcp-estudio-v28/index.ts

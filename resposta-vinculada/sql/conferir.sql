@@ -1,0 +1,6 @@
+-- Pré-requisito da v28 (resposta vinculada). SÓ LEITURA. Os 5 itens precisam dar "t"; os itens 1 a 3 falsos = falta o SQL do canal v5.5 + C-3c.
+select '1 canal com recebimento/1' as item, coalesce(public.estudio_joana('versao', '{}'::jsonb)->>'recebimento' = 'estudio_joana.recebimento/1', false) as ok;
+select '2 responder aceita responde_a e avulsa, e encaminhar tem reserva', (select prosrc like '%responde_a%' and prosrc like '%avulsa%' and prosrc like '%reservar_encaminhamento%' from pg_proc where oid = 'public.estudio_joana(text, jsonb)'::regprocedure);
+select '3 C-3c: a resposta vinculada encerra só a mensagem dela', coalesce((select bool_or(prosrc like '%evento = (new.dados->>''responde_a'')::bigint%') from pg_proc where proname = '_recebimento_evento'), false);
+select '4 há login ativo de papel joana', exists (select 1 from public.mcp_acessos where papel = 'joana' and ativo);
+select '5 só o service_role executa a porta', not has_function_privilege('anon', 'public.estudio_joana(text, jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.estudio_joana(text, jsonb)', 'execute') and has_function_privilege('service_role', 'public.estudio_joana(text, jsonb)', 'execute');

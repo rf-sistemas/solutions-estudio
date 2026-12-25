@@ -1,0 +1,6 @@
+M1 pego por RV-03 RV-04 RV-05 RV-06 RV-07 · sem o login da sessão
+M2 pego por RV-02 RV-03 RV-04 RV-05 RV-06 RV-07 · módulo antigo (916b55f)
+M3 pego por RV-06 · login fixo em vez do da sessão
+M4 pego por RV-06 · sem a guarda de papel na Edge
+M5 pego por RV-03 RV-04 · banco sem o C-3c (encerra as anteriores)
+saída 0
