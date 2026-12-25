@@ -1,0 +1,7 @@
+✔ RV-03 duas mensagens abertas, a 2ª respondida antes: cada resposta encerra só a sua; a 1ª segue aberta até a dela
+✔ RV-04 reentrega e repetição: volta só a mensagem aberta; a mesma chamada, outro texto ou três ao mesmo tempo deixam uma resposta
+✔ RV-05 sem vínculo: resposta comum como antes; sem nada aberto é recusada; avulsa grava de propósito e repetida não duplica
+✔ RV-06 login e guardas: sem login 401, login desativado 403, outro papel não responde nem encaminha (Edge) nem usa a caixa (banco); o login vem da sessão, nunca do pedido
+conferências seguidas pelo cliente: 15
+✔ RV-07 encaminhar continua criando uma tarefa só, também com duas chamadas ao mesmo tempo
+rc=0

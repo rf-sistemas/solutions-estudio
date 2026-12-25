@@ -1,0 +1,28 @@
+== deno check da entrada fixada em 5a8cf35dbd01806d38b1da79fc40f8a36888eedb: saída 0
+== testes/rodar.sh
+conferir.sql antes: 1|t 2|t 3|t 4|t 5|f 6|f 7|f 
+conferir.sql depois: 1|t 2|t 3|t 4|t 5|t 6|t 7|t 
+✔ OI-01 ordem_emitir completa: o número reservado é o assinado e o gravado; a assinatura confere com a chave fictícia; o agente a recebe e é acionado uma vez
+✔ OI-02 guardas preservadas: login, papel, chave errada, repositório, tipo do D3, finalidade e ordem viva (S20) recusam; nada é emitido nem acionado e a fila não trava
+✔ OI-03 concorrência: 8 conversas sem código, textos e finalidades diferentes, ao mesmo tempo, dão uma ordem e um acionamento; duas com o mesmo código também
+✔ OI-04 retorno perdido: o banco grava a ordem e a resposta some; volta a ordem gravada, sem segunda; refazer sem código ou com código antigo é segurado
+✔ OI-05 a conclusão se perde depois de emitir e acionar: a próxima leitura dá a operação por concluída pela ordem reservada; nada é reemitido
+✔ OI-06 caiu antes de emitir: retomar pelo código usa o texto original e o MESMO número reservado; três retomadas juntas dão uma ordem
+✔ OI-07 a execução antiga volta depois de retomada: presa antes de gravar por mais de 2 min, outra a retoma e emite; a antiga, solta, não cria segunda ordem nem aciona
+✔ OI-08 códigos antigos, de outro login ou de outra tarefa não liberam nada; o atual libera
+✔ OI-09 nota para agente: a nota real é gravada uma vez e a ordem usa o número reservado
+✔ OI-10 LIMITE: na nota para agente, se a resposta da emissão se perde, a ordem existe, mas a ferramenta diz ordem = null e conclui assim; repetir é segurado pela fila e, com a mesma finalidade, pelo S20
+✔ OI-11 LIMITES: registrar_demanda não é atômica (resposta perdida e retomada = duas linhas); e quem declara distinta_de a ordem que é a mesma, com outra finalidade, emite a segunda
+✔ OI-12 ordem de controle: cancelar continua funcionando sem código, com número próprio, e não entra na fila
+✔ OI-13 orçamento desligado: 60 por hora como na v28, conexão não deixa registro, conferir conta como chamada; ligado, operacao_retomar é escrita comum, a nota repetida de propósito é gravada e o reenvio idêntico é respondido pela fila, não pela regra antiga
+✔ OI-14 LIMITE: com duas escritas parecidas, quem segue ao pé da letra 'distinta_de = parecidas' alterna entre elas e não passa; quem acumula as citadas passa; em nenhum caso há duplicata
+✔ OI-15 instalar e voltar: sem o SQL, escrita com fila dá erro e nada é gravado, e leitura e cancelar seguem; volta.sql tira só o que é da operação e as ordens ficam
+rc=0
+== os mesmos casos com a Edge baixada do GitHub pelo SHA fixado
+conferir.sql antes: 1|t 2|t 3|t 4|t 5|f 6|f 7|f 
+conferir.sql depois: 1|t 2|t 3|t 4|t 5|t 6|t 7|t 
+✔ OI-01 ordem_emitir completa: o número reservado é o assinado e o gravado; a assinatura confere com a chave fictícia; o agente a recebe e é acionado uma vez
+✔ OI-04 retorno perdido: o banco grava a ordem e a resposta some; volta a ordem gravada, sem segunda; refazer sem código ou com código antigo é segurado
+✔ OI-06 caiu antes de emitir: retomar pelo código usa o texto original e o MESMO número reservado; três retomadas juntas dão uma ordem
+✔ OI-13 orçamento desligado: 60 por hora como na v28, conexão não deixa registro, conferir conta como chamada; ligado, operacao_retomar é escrita comum, a nota repetida de propósito é gravada e o reenvio idêntico é respondido pela fila, não pela regra antiga
+rc=0

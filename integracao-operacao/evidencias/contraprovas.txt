@@ -1,0 +1,15 @@
+✔ M01 pego por OI-01 · a ordem ignora o número reservado
+✔ M02 pego por OI-09 · a nota convertida ignora o número reservado
+✔ M03 pego por OI-02 · sem a guarda de papel
+✔ M04 pego por OI-02 · sem conferir a assinatura e a delegação
+✔ M05 pego por OI-13 · orçamento ligado sem ninguém pedir
+✔ M06 pego por OI-13 · a regra antiga responde no lugar da fila
+✔ M07 pego por OI-13 · operacao_retomar fora das escritas
+✔ M08 pego por OI-03 · ordem fora da fila
+✔ M09 pego por OI-03 · sem trava por login
+✔ M10 pego por OI-04 · não procura a ordem reservada na Central
+✔ M11 pego por OI-05 · o mesmo, com a conclusão perdida
+✔ M12 pego por OI-06 · a retomada perde o número reservado
+✔ M13 pego por OI-08 · código de outra tarefa vale
+13 de 13 pegos
+rc=0

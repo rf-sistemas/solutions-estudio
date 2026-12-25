@@ -1,0 +1,12 @@
+✔ MC-09 (v29) nada é engolido: a mesma nota, igual e recente, não é tratada como já feita, com ou sem a proposta, e o registro nem é consultado
+✔ MC-10 (v29) as listas de escrita conferem com o que o servidor registra como escrita: índice v29, módulos fixados e operacao.ts
+✔ DL-01 a v29 publicada é exatamente o que o gerador produz; v28, patch e pacotes do D8 e da integração anterior estão intactos
+-- mcp.test.mjs do operacional-joana, sem mudança, sobre o limite.ts da v29
+✔ MC-01 sem configuração vale o de sempre: 60/h geral e 120/h da consolidada, um não gasta o outro; proto
+✔ MC-02 lote: cada chamada pesa no balde dela, tudo ou nada, sem corte em 20
+✔ MC-06 429 diz quando libera: a hora em que o pedido INTEIRO cabe; na hora dita passa e um segundo antes n�
+✔ MC-07 proposta (laboratório): conexão fica fora do orçamento e só tem trava por minuto; as outras escr
+✔ MC-11 trava da conexão: pesa cada mensagem que não é ferramenta, também no lote misto e no corpo ileg�
+✔ MC-12 conexões simultâneas do mesmo login não furam a trava; outro login não sente; terminada a confer
+✔ MC-08 configuração incompleta, a mais, fora da faixa ou ilegível = o de sempre, nunca sem limite
+rc=0

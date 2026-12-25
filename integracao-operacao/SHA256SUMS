@@ -1,0 +1,14 @@
+e2c89a7224afb1a04527a9d0a4f6b9acaa4eda2bdcca6712552e109168191bff  ./LEIA-ME.md
+13e34cb6ca06ac6e71457fe06bf008abfdc83c259d67fcf9165e9bb83bee3f71  ./evidencias/canal.txt
+fbfda83ee241d09d38c3af7d6b0972e3f0850964244b2017a56b0b6087a7610c  ./evidencias/contraprovas.txt
+83a7f756e38be01bd93b7be4055dd2aa2378d8eb713563cc2a9da81f72c6118a  ./evidencias/limites.txt
+75f3fc64138fc0b3616c5fd3294a3250aaab0066c219271cbf306628b325c855  ./evidencias/ordem.txt
+a4c7f9d557a555528ab1c7a6a3a8725f7c9de0a640326529bf9e3cf13c7c807d  ./implantacao/gerar-v29.mjs
+cde0074042c2b05f78b1c46d9a2787cbbb959ed0926923cf6fe9a5711b7c7d6f  ./implantacao/mcp-estudio-entrada.ts
+cd621e4a29df499f9395672d5f785705b6745831b2cec03a7b36fe16078b7097  ./testes/canal.sh
+9405f23216a708cdd4a7eb135be173c6e58c0279500c5d57afebf61e15cfaadd  ./testes/contraprovas.sh
+72f66dcc01a9b526ca0424bb4d5ead6f50ab82d43d9d2c49e6a02b0159bec489  ./testes/limites.sh
+9074fe7db7c5eabb4fdd7420cbb3e95b38aac9e21d3cb92e0117fc7a499ea380  ./testes/limites.test.mjs
+f89c7492f0bf899e5d79a74df631543eb45ffd4c4642e365b2abd76f8e2b3ac1  ./testes/ordem.test.mjs
+93140fea892c1ef374fc1b27b67fa9caeb13fdad4a363e63051d6bcc3a702781  ./testes/rede.ts
+788acbcd47a1ec3d122bae33926f8bafbd3165c8bc02692bb567be6f2bc22f83  ./testes/rodar.sh
