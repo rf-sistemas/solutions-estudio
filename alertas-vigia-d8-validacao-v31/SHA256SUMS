@@ -3,7 +3,7 @@
 ec907077b41a4e0d0f018b9a8823a77aa1e09ba5dceaef1878764d1b76049505  ./evidencias/instalacao.txt
 7d4576d0877164b5c8b235f8d50c10038bf16f2c48e16df69a6f2d8cec5af0dd  ./evidencias/interacoes.txt
 47a8fcd9cab97a8d9c07bd61a45b0b6da0376a54e1306a074db8edaa2e6f6cca  ./testes/base-v31.sql
-d16eaff6bea311ce6f294d85e7c9a770b9b4cd584c1ad15d7b5dd5be2de5fe88  ./testes/base.sh
+bc24e133f626405fd8799ddcb822adbc095e48670f4e181f669203e890df13da  ./testes/base.sh
 8dac58b3c511ed6c62af41bd3df454a63d3f69c48df37a252926dc69ad6c91b7  ./testes/contraprovas.sh
 2de5f9bd3a003e61db8c8459183eb43c3698920422c95d898d5cd2d33685df29  ./testes/instalacao.sh
 2eaede5514e07794faec019c4845f6b4835a8a4a4e581bf9d5d5e9e07c9ec684  ./testes/interacoes.sh
