@@ -1,0 +1,18 @@
+✔ EX-01 v28: toda escrita tem fila ou é única pelo próprio código; as 53 ferramentas continuam e entram 2 (89.071535ms)
+✔ EX-02 nota gravada, conversa perdida, refeita sem código e com outras palavras: o PTS não é chamado de novo; lendo antes, a legítima entra direto (409.209286ms)
+✔ EX-03 o banco grava e a conexão cai antes de a Edge saber: a ferramenta devolve o resultado gravado, não um erro (225.673258ms)
+✔ EX-04 cai antes de gravar e a conversa se perde: a leitura mostra a interrompida e operacao_retomar grava o texto original, uma vez (452.258431ms)
+✔ EX-05 tarefa criada, conversa perdida, criada de novo com outro título: segurada; citando a anterior, a legítima entra (407.588172ms)
+✔ EX-06 pedido de projeto sol encaminhado e tarefa criada direto dividem a fila de criação, mesmo sem o projeto nos parâmetros (0.538502ms)
+✔ EX-07 recusa do PTS não vira nota gravada nem trava a fila; pedir decisão também passa pela operação; nada escreve no PTS por fora (362.934858ms)
+✔ EX-08 nota para agente: a nota é um passo; a ordem falha sem a chave no laboratório, a nota fica uma vez e a operação conclui dizendo isso (265.934113ms)
+✔ EX-09 permissões e volta: anon e authenticated não executam, service_role sim; a volta remove só o que foi criado (309.805704ms)
+✔ EX-10 notas curtas e diferentes na mesma tarefa entram direto com o último código: o número da tarefa não as faz parecer iguais (407.824326ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3272.764798

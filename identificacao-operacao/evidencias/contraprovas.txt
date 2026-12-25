@@ -1,0 +1,14 @@
+DETECTADA ID-01 · não vista só vale por 15 minutos, como na v2
+DETECTADA ID-01 · não vista só segura se o texto for parecido
+DETECTADA ID-02 · quem não manda código passa direto
+DETECTADA ID-03 · fila separada por ferramenta
+DETECTADA ID-05 · ordem anterior não precisa ser citada
+DETECTADA ID-05 · parecida já vista passa sem citar
+DETECTADA ID-06 · citar a parecida não adianta
+DETECTADA ID-07 · execução interrompida ainda grava
+DETECTADA ID-08 · retomar não confere a fila
+DETECTADA ID-09 · retomada perde o número reservado
+DETECTADA ID-10 · sem trava por login
+DETECTADA ID-12 · código de qualquer alvo vale
+DETECTADA ID-13 · lista não diz o que ficou de fora
+13/13 detectadas

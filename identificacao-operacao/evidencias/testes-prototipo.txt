@@ -1,0 +1,52 @@
+✔ ID-01 código antigo, resposta perdida e a mesma nota refeita com outras palavras, até sem nenhuma em comum, 40 s, 6 h, 3 dias ou 60 dias depois: nada é gravado e a original aparece (2875.257391ms)
+✔ ID-02 contexto todo perdido, nenhum código, depois de 6 escritas: toda repetição refeita é segurada, sem número máximo de vezes, e uma lista só mostra as 6 (747.434332ms)
+✔ ID-03 ordem refeita após perda de contexto, com outras palavras, para OUTRO agente ou como nota: a primeira aparece com o código e nenhuma segunda ordem nasce, mesmo dias depois (270.786991ms)
+✔ ID-04 criação não tem alvo ainda: tarefa criada, contexto perdido, criada de novo com outro título, ou por outra ferramenta no mesmo projeto: segurada (238.021805ms)
+✔ ID-05 código guardado, conteúdo esquecido: nota parecida é segurada; ordem nova na mesma tarefa sem citar a anterior é segurada com qualquer texto, mesmo com o último código certo (427.788455ms)
+✔ ID-06 escritas legítimas não param: 12 notas e 4 ordens seguidas com o último código entram sem conferência; repetida de propósito entra citando a anterior; sem código, uma volta resolve (1613.574242ms)
+✔ ID-07 escrita interrompida antes de gravar e contexto perdido: a leitura mostra, retomar pelo código grava o TEXTO ORIGINAL uma vez; duas retomadas ao mesmo tempo dão uma; a execução antiga não grava depois (287.809478ms)
+✔ ID-08 interrompida, já refeita com outras palavras por outra conversa: retomar a antiga sem conhecer a nova não duplica (208.264514ms)
+✔ ID-09 parou no meio (nota gravada, ordem não) e o contexto se perdeu: retomar completa só a ordem, com o mesmo número reservado (276.99902ms)
+✔ ID-10 dez conversas sem memória refazem a mesma ordem ao mesmo tempo, cada uma com palavras próprias: uma ordem (779.477322ms)
+ID-11 conferências a mais: 218 em 40 escritas disputando a mesma tarefa
+✔ ID-11 oito conversas, 5 notas legítimas diferentes cada, todas na MESMA tarefa e ao mesmo tempo: as 40 entram, uma vez cada (3151.020537ms)
+✔ ID-12 código inventado, de outro login ou de outra tarefa não libera nada (381.602624ms)
+✔ ID-13 60 escritas não vistas na mesma tarefa: a parecida sobe para o topo, 50 aparecem e o resto é contado, nunca escondido (4663.304354ms)
+conversas | cliente | perdas | contexto_perdido | volta | pretendidas | gravadas | duplicadas | faltando | a_mais | max_seguidas
+1 | segue | — | false | — | 673 | 673 | 0 | 0 | 21 | 1
+1 | segue | 1/20 | false | 40 seconds | 673 | 673 | 0 | 0 | 24 | 1
+1 | segue | 1/20 | true | 40 seconds | 673 | 673 | 0 | 0 | 103 | 1
+1 | segue | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 124 | 1
+1 | nenhum | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 607 | 1
+4 | segue | — | false | — | 673 | 673 | 0 | 0 | 559 | 2
+4 | segue | 1/20 | true | 40 seconds | 673 | 673 | 0 | 0 | 559 | 2
+4 | segue | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 561 | 2
+4 | le | — | false | — | 673 | 673 | 0 | 0 | 21 | 1
+4 | le | 1/20 | true | 40 seconds | 673 | 673 | 0 | 0 | 21 | 1
+4 | le | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 21 | 1
+4 | primeira | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 596 | 1
+4 | nenhum | 1/20 | true | 6 hours | 673 | 673 | 0 | 0 | 607 | 1
+ID-15 ms por abertura 166.2
+✔ ID-14 histórico real, 1 em 20 respostas perdidas, a escrita volta sem nenhuma palavra em comum: 0 duplicadas e 0 perdidas em todo tipo de cliente (43682.124194ms)
+✔ ID-15 custo de abrir com 300 escritas de 150 palavras na mesma tarefa (3484.161166ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63163.30851
+✔ EX-01 v28: toda escrita tem fila ou é única pelo próprio código; as 53 ferramentas continuam e entram 2 (122.657136ms)
+✔ EX-02 nota gravada, conversa perdida, refeita sem código e com outras palavras: o PTS não é chamado de novo; lendo antes, a legítima entra direto (488.901704ms)
+✔ EX-03 o banco grava e a conexão cai antes de a Edge saber: a ferramenta devolve o resultado gravado, não um erro (254.620535ms)
+✔ EX-04 cai antes de gravar e a conversa se perde: a leitura mostra a interrompida e operacao_retomar grava o texto original, uma vez (504.817532ms)
+✔ EX-05 tarefa criada, conversa perdida, criada de novo com outro título: segurada; citando a anterior, a legítima entra (440.771115ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2491.112107
