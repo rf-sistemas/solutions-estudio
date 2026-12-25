@@ -1,0 +1,2 @@
+ok 1 - reverter devolve a árvore exata da base 88d94fd80e6bc3f77476f22abab99ce20c9978b2
+ok 2 - ponte antiga recusa 'iniciar' (este agente só pode mandar pedido cifrado) e responde 'chave_pedido'

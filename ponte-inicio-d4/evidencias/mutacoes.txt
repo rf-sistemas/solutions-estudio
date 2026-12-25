@@ -1,0 +1,27 @@
+CONTROLE sem mutação: passa
+M01 pega · aceita ordem não conferida · IN-01,PP-03,PP-04
+M02 pega · aceita ordem sem destinatário/de outro agente · IN-01
+M03 pega · regride ordem já recebida ou em execução · IN-01,PP-04,PP-05
+M04 pega · código do banco diferente do assinado · IN-01,PP-03
+M05 pega · prioridade invertida · IN-02,PP-04
+M06 pega · prioridade desconhecida passa na frente · IN-02
+M07 pega · iniciar aberto leva texto · IN-03,PP-06
+M08 pega · qualquer ação sem cifra · IN-03,PP-06
+M09 pega · segue depois da recusa · IN-05,PP-08
+M10 pega · segue depois da falha de rede · IN-05
+M11 pega · grava sem sessão real · IN-06
+M12 pega · fases sem sessão real · IN-04
+M13 pega · usa ordens de resposta com erro · IN-06
+M14 pega · fases fora da sequência · IN-04
+M15 pega · lê a tarefa mesmo com recusa · IN-05,PP-08
+M16 pega · diz 201 com recusa · IN-05,PP-08
+M17 pega · ignora a assinatura da ordem · PP-03,PP-04
+M18 pega · código de ordem livre na rota · IN-04
+M19 pega · assinatura do pedido não conferida · PP-06
+M20 pega · pedido vencido aceito · PP-06
+M21 pega · pedido repetido processado de novo · PP-05
+M22 pega · resposta em aberto no ramo público · PP-07
+M23 pega · cifra deixa de ser obrigatória · PP-06
+M24 pega · 'ler' mostra a chave · PP-07
+M25 pega · agente não põe a sessão nos pedidos novos · PP-01,PP-04,PP-05,PP-08,PP-09
+25 mutações, 0 problema(s)

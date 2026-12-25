@@ -23,17 +23,28 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
 
 1. Confira a prontidão (não grava nada): `node ponte/v2/agente.mjs conferir . dev1-rotina`.
    - Mostre a saída inteira no relatório. Se `ok` for `false`, encerre com "NÃO APTO: <problemas>" e não faça mais nada.
-2. Prepare a ponte:
+2. Prepare a ponte e inicie, num pedido só:
    - `git fetch origin ponte-agentes` e crie o worktree do ramo em `../ponte`;
-   - peça a chave de pedido: `node ponte/v2/agente.mjs pedir ../ponte dev1-rotina '{"acao":"chave_pedido"}'`, faça commit e push no ramo ponte-agentes;
-   - espere a resposta (o GitHub Actions leva ~1 min; `git pull` no worktree) e rode `node ponte/v2/agente.mjs guardar-chave ../ponte/ponte/respostas/<id>.json dev1-rotina`.
-   - Os demais pedidos (ordens, fase, nota) seguem o mesmo ciclo: `pedir` → commit/push no ramo ponte-agentes → esperar a resposta → `ler`.
-3. Busque as ordens com `{"acao":"ordens"}`. **Válida** é só a que vem com `pode_executar = true`
+   - `node ponte/v2/agente.mjs pedir ../ponte dev1-rotina '{"acao":"iniciar"}'`, faça commit e push no ramo ponte-agentes;
+   - espere a resposta (o GitHub Actions leva ~40 s; `git pull` no worktree), rode `node ponte/v2/agente.mjs guardar-chave ../ponte/ponte/respostas/<id>.json dev1-rotina`
+     e depois `ler` o mesmo arquivo. (O `ler` esconde a chave; nunca a imprima por outro meio.)
+   - A resposta traz as ordens conferidas (`ordens.d.ordens`) e `recebida`: a ordem em que a ponte já gravou a fase `recebida` por esta sessão.
+   - Os demais pedidos seguem o mesmo ciclo: `pedir` → commit/push no ramo ponte-agentes → esperar a resposta → `ler`.
+   - **Volta ao caminho antigo:** se a resposta do `iniciar` vier com `situacao` diferente de `ok`, peça `{"acao":"chave_pedido"}`, rode o `guardar-chave` e depois peça `{"acao":"ordens"}`. Nesse caso a ponte é a antiga:
+     no passo 4, em vez de `fases`, mande um pedido `{"acao":"fase","codigo":"<ordem>","fase":"<fase>"}` para `recebida`, `sessao_iniciada` e `execucao`, esperando a resposta de cada um.
+3. **Válida** é só a ordem que vem com `pode_executar = true`
    (a ponte confere cada ordem com `custodia/ordens-core.mjs` e as chaves do main, inclusive a validade).
    - Ordem com `conferida = false` (vencida, assinatura que não confere, de outro agente): NÃO execute e NÃO registre nada nela;
      só liste no relatório o código e o `motivo`.
-4. Para cada ordem válida, na ordem de prioridade (o identificador da sessão é a variável `CLAUDE_CODE_SESSION_ID`):
-   - registre `recebida`, depois `sessao_iniciada` (detalhe: "sessão <CLAUDE_CODE_SESSION_ID>"), depois `execucao`;
+   - `recebida.status` = 201: comece por essa ordem. Qualquer outro `status` (ou `incerto: true`): NÃO comece; peça `{"acao":"ordens"}` de novo.
+     Se ela aparecer em `recebida`, siga; se continuar `acionada` e válida, registre a fase `recebida` no passo 4; se não aparecer, só relate.
+   - `recebida` nula com ordem válida na lista: siga o passo 4 incluindo a fase `recebida`.
+4. Para cada ordem válida, começando pela de `recebida` e depois por prioridade (o identificador da sessão é a variável `CLAUDE_CODE_SESSION_ID`; o `pedir` a coloca sozinho):
+   - quando for começar o trabalho DESTA ordem, abra-a num pedido só:
+     `{"acao":"fases","codigo":"<ordem>","fases":["sessao_iniciada","execucao"],"tarefa":"<tarefa>"}`
+     (ordem ainda sem `recebida`: `"fases":["recebida","sessao_iniciada","execucao"]`). A ponte grava uma de cada vez, nessa sequência, para na primeira recusa e devolve a tarefa lida.
+     Não leia a tarefa antes: isso só atrasa. Não abra duas ordens juntas;
+   - `status` 201 = todas gravadas: trabalhe. Qualquer outro = NÃO trabalhe na ordem; diga no relatório a fase recusada e o `erro`;
    - faça o trabalho pedido (ordem `informar`: ler, conferir a assinatura e confirmar; nada de código);
    - registre `conclusao` com a evidência real (sessão, commit, pedido da ponte), ou `impedimento` dizendo exatamente o que falta e de quem;
    - registre UMA nota na tarefa da ordem, SEMPRE com `seq_esperada` (obrigatório na ponte desde o A2; sem ele nada é gravado):
@@ -61,6 +72,6 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
    - publicar e decidir é só do Renato.
 6. Sem ordem válida: encerre com o relatório "SEM ORDEM VÁLIDA", contendo:
    - a saída do `conferir` (commit, sha256 das instruções, impressão das chaves, sessão);
-   - o id do pedido `chave_pedido` e o do `ordens`, com `situacao: ok` (ida e volta da ponte);
+   - o id do pedido `iniciar` (ou do `chave_pedido` e do `ordens`), com `situacao: ok` (ida e volta da ponte);
    - as ordens listadas e o motivo de nenhuma valer.
    Nenhum pedido de fase ou de nota nesse caso.

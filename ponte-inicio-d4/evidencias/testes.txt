@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: IN-01 escolhe só ordem conferida, deste agente, acionada e com o código igual ao assinado
+ok 1 - IN-01 escolhe só ordem conferida, deste agente, acionada e com o código igual ao assinado
+  ---
+  duration_ms: 21.496899
+  type: 'test'
+  ...
+# Subtest: IN-02 maior prioridade primeiro; empate fica com a mais antiga; valor estranho vale normal
+ok 2 - IN-02 maior prioridade primeiro; empate fica com a mais antiga; valor estranho vale normal
+  ---
+  duration_ms: 0.51032
+  type: 'test'
+  ...
+# Subtest: IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nada além da sessão
+ok 3 - IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nada além da sessão
+  ---
+  duration_ms: 0.867322
+  type: 'test'
+  ...
+# Subtest: IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar
+ok 4 - IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar
+  ---
+  duration_ms: 2.158198
+  type: 'test'
+  ...
+# Subtest: IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa
+ok 5 - IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa
+  ---
+  duration_ms: 0.968192
+  type: 'test'
+  ...
+# Subtest: IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava
+ok 6 - IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava
+  ---
+  duration_ms: 0.759576
+  type: 'test'
+  ...
+# Subtest: PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases
+ok 7 - PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases
+  ---
+  duration_ms: 441.020499
+  type: 'test'
+  ...
+# Subtest: PP-02 caminho antigo continua igual: chave_pedido, ordens, tarefa e três fases separadas
+ok 8 - PP-02 caminho antigo continua igual: chave_pedido, ordens, tarefa e três fases separadas
+  ---
+  duration_ms: 852.045129
+  type: 'test'
+  ...
+# Subtest: PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou com código trocado no banco: nada é gravado
+ok 9 - PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou com código trocado no banco: nada é gravado
+  ---
+  duration_ms: 162.026366
+  type: 'test'
+  ...
+# Subtest: PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela
+ok 10 - PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela
+  ---
+  duration_ms: 169.671415
+  type: 'test'
+  ...
+# Subtest: PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava
+ok 11 - PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava
+  ---
+  duration_ms: 605.306798
+  type: 'test'
+  ...
+# Subtest: PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central
+ok 12 - PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central
+  ---
+  duration_ms: 53.457602
+  type: 'test'
+  ...
+# Subtest: PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'ler' esconde a chave
+ok 13 - PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'ler' esconde a chave
+  ---
+  duration_ms: 280.156999
+  type: 'test'
+  ...
+# Subtest: PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo
+ok 14 - PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo
+  ---
+  duration_ms: 467.865799
+  type: 'test'
+  ...
+# Subtest: PP-09 a rotina do D1 usa pedidos que a ponte aceita
+ok 15 - PP-09 a rotina do D1 usa pedidos que a ponte aceita
+  ---
+  duration_ms: 388.325756
+  type: 'test'
+  ...
+# Subtest: PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
+ok 16 - PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
+  ---
+  duration_ms: 1.143323
+  type: 'test'
+  ...
+# Subtest: PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
+ok 17 - PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
+  ---
+  duration_ms: 0.170703
+  type: 'test'
+  ...
+# Subtest: PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
+ok 18 - PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
+  ---
+  duration_ms: 0.162111
+  type: 'test'
+  ...
+# Subtest: PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
+ok 19 - PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
+  ---
+  duration_ms: 1.732803
+  type: 'test'
+  ...
+# Subtest: R-01: com item na caixa e sem evento alheio, o recebido NÃO avança o seq e a entrega segue com o seq do agente
+ok 20 - R-01: com item na caixa e sem evento alheio, o recebido NÃO avança o seq e a entrega segue com o seq do agente
+  ---
+  duration_ms: 10.679706
+  type: 'test'
+  ...
+# Subtest: R-01: evento alheio ENTRE a leitura do agente e a entrega ⇒ 409 com ZERO escritas (nem recebido na caixa)
+ok 21 - R-01: evento alheio ENTRE a leitura do agente e a entrega ⇒ 409 com ZERO escritas (nem recebido na caixa)
+  ---
+  duration_ms: 1.415909
+  type: 'test'
+  ...
+# Subtest: R-01: evento alheio na corrida (depois do recebido, antes da releitura) — era o caso que passava com a tolerância +1 — agora 409 sem evento na tarefa
+ok 22 - R-01: evento alheio na corrida (depois do recebido, antes da releitura) — era o caso que passava com a tolerância +1 — agora 409 sem evento na tarefa
+  ---
+  duration_ms: 0.525204
+  type: 'test'
+  ...
+# Subtest: R-01: sem item na caixa, evento alheio na corrida também dá 409; sem corrida segue normal
+ok 23 - R-01: sem item na caixa, evento alheio na corrida também dá 409; sem corrida segue normal
+  ---
+  duration_ms: 0.253881
+  type: 'test'
+  ...
+# Subtest: R-01: evento alheio DEPOIS da releitura — o pts-hml reconfere na transação e dá 409 sem gravar
+ok 24 - R-01: evento alheio DEPOIS da releitura — o pts-hml reconfere na transação e dá 409 sem gravar
+  ---
+  duration_ms: 0.394907
+  type: 'test'
+  ...
+# Subtest: R-01: seq ausente/inválido, tarefa em outro estado ou de outro executor ⇒ nada é gravado (nem recebido)
+ok 25 - R-01: seq ausente/inválido, tarefa em outro estado ou de outro executor ⇒ nada é gravado (nem recebido)
+  ---
+  duration_ms: 1.711571
+  type: 'test'
+  ...
+# Subtest: R-01: executar.mjs — entregar usa receberEConferir antes de qualquer escrita e não tem mais a tolerância +1
+ok 26 - R-01: executar.mjs — entregar usa receberEConferir antes de qualquer escrita e não tem mais a tolerância +1
+  ---
+  duration_ms: 0.409727
+  type: 'test'
+  ...
+# Subtest: A2: dev1-rotina.md manda ler a tarefa e enviar seq_esperada na nota (o modelo de pedido passa na validação da ponte)
+ok 27 - A2: dev1-rotina.md manda ler a tarefa e enviar seq_esperada na nota (o modelo de pedido passa na validação da ponte)
+  ---
+  duration_ms: 0.75198
+  type: 'test'
+  ...
+# Subtest: A2: compatibilidade — o modelo antigo (sem seq) é recusado SEM gravar; o novo também funciona na ponte antiga (campo extra ignorado)
+ok 28 - A2: compatibilidade — o modelo antigo (sem seq) é recusado SEM gravar; o novo também funciona na ponte antiga (campo extra ignorado)
+  ---
+  duration_ms: 0.779661
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3577.957474

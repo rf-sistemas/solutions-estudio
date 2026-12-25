@@ -71,7 +71,9 @@ if (cmd === "conferir") {
 } else if (cmd === "ler") {
   const r = JSON.parse(fs.readFileSync(a1, "utf8"));
   if (!r.cifra) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
-  console.log(JSON.stringify({ ...r, cifra: undefined, conteudo: decifrar(r.cifra, fs.readFileSync(path.join(pasta(agente), "cifra.pem"), "utf8")) }, null, 1));
+  const conteudo = decifrar(r.cifra, fs.readFileSync(path.join(pasta(agente), "cifra.pem"), "utf8"));
+  if (conteudo?.resultado?.chave_pedido) conteudo.resultado.chave_pedido = "(oculta: use guardar-chave)";   // D4: "iniciar" traz a chave junto das ordens; ela não vai para a tela
+  console.log(JSON.stringify({ ...r, cifra: undefined, conteudo }, null, 1));
 } else if (cmd === "guardar-chave") {
   const r = JSON.parse(fs.readFileSync(a1, "utf8"));
   const k = decifrar(r.cifra, fs.readFileSync(path.join(pasta(agente), "cifra.pem"), "utf8"))?.resultado?.chave_pedido;
