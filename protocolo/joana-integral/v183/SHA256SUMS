@@ -1,4 +1,4 @@
-8421b01eca41f709a45f90d301466b151a40cb64a085de5ec842ddcb79487997  ./LEIA-ME.md
+f6ecb2716e3e5e699fdb443f31f5e2349756b59ed81f25e377b56681696f7e97  ./LEIA-ME.md
 6ce1a2bf25ca5b63d5e528aab59be4cc0a9cba344fb8676d033411dbe007f0ed  ./NOTA-UX-R6.md
 057ffb68131187f2999cb00ce5d1ec9d9c5757225104803d84c877987990f48e  ./funcao/atender.mjs
 5d7f3567d4dd03052bdd7b43028c60361212d19e1ad491303b93e77e80bcc724  ./funcao/emissor.mjs
@@ -34,7 +34,7 @@ a3746711c1ddac041d947f1e0aae8b02a630aa0a64bffc0341d07c4cd103d64f  ./saidas/r4-la
 08164bb9b6c25b615390af97a9c4ae76f4abf4cba30072734ded169ad1b8e95a  ./saidas/r6-contraprovas-laboratorio.txt
 9f32a205938069aa6e26474cce68c89b52ec49de20850fb5404593c5635c160d  ./saidas/r6-contraprovas-unidade.txt
 f088ef43d49db1ce610f3cc4ff7f0cef9af15ada830ad93d04c2b1d72e19122d  ./saidas/r6-corridas.txt
-acec74369cb72b9bf639bff5068ca9e62b635fd12c1324a2f04d161b285d6d46  ./saidas/r6-laboratorio.txt
+159509c04e97d2dc00b19f94ef15a46633ff7efdfb48a99d1cbd00fc05496a15  ./saidas/r6-laboratorio.txt
 522c7502d59d721e5d760c491c1cb4b7950ec53a8ab62b0976cc23388bfe3376  ./saidas/r6-medicao-comando.txt
 3a84f25fbbbfbd23c3d7bba91c3b9c248634bb6ded7784b0d88404716a32b972  ./saidas/r6-unidade.txt
 9b22d8ee3af63fd8cbb50b68e2e1add8ba235713b3983930fc8b0e74334a9c1a  ./testes/apoio183.mjs
@@ -43,7 +43,7 @@ f0c7eeddf67ee798b0984edff182dc662e05fa7b656ca95a077592f93191a089  ./testes/base.
 6a1084466f811ce012809adaa5549acfaa8489d0be0eccd5aaa642573b2799d4  ./testes/comparar-r4.mjs
 4ee3da38143a887925ea7d7cb30f9381344542234f1e5e6b52dcf0691da19cf8  ./testes/contraprovas-r3.sh
 350004d695259447d56a6afbc9346c177da9c5e9d9f158c20e6546db09a39805  ./testes/contraprovas.sh
-dc49d4b20e7a89879f3757aad071aa00386d63b143466c9c9a8143136281cb01  ./testes/contrato.test.mjs
+67f9c9828978c69add2375201233568b70d5f22316235275cd7460c79672d657  ./testes/contrato.test.mjs
 2adb48a05ed2d1661bf7bbeaa087ee06af4d4a4b1771c669dbba87cb7967a935  ./testes/correcoes.test.mjs
 37b79f43fb5778e4dd93d9d2cca28c02708d91e05725775bc0b30449191defb9  ./testes/encaminhar.test.mjs
 bffd91a8527525220571c2efa61b6dcc1b1b535d3fb2e9cc1995cf14cf321b5f  ./testes/frases-d3.mjs

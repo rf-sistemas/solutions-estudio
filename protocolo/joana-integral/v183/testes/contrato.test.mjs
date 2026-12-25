@@ -83,3 +83,8 @@ test("CT-14 idempotência: 5 \"sim\" iguais atendidos juntos, \"prossiga\" repet
   eq((await porta(b, "ler", { protocolo: p, seq: s, efeito: "veto" })).efeito, "nenhum", "vale a primeira leitura"); for (const t of ["prossiga", "prossiga"]) await conversar(b, p, t, modelo("Certo.")); eq(n3(b, p), [1, 1, 1]);
   for (const q of ["update joana_memoria.intencao_leituras set efeito = 'veto'", "delete from joana_memoria.intencao_leituras", "update joana_memoria.intencoes set autorizada_seq = seq", "update joana_memoria.intencoes set autorizada_sha256 = 'x'"]) assert.throws(() => b.run(q), /só inserção|não mudam/, q);
 });
+test("CT-15 veto composto (nota 20 da tarefa, achado do D4): \"Não encaminhe esse pedido nem abra a janela do D1\" suspende o parado e barra o que está em resposta; aberta a janela, 0 ordem e 0 disparo", async () => {
+  for (const t of ["Não encaminhe esse pedido nem abra a janela do D1", "Não abra a janela do D1 nem encaminhe esse pedido"]) {
+    const b = await banco({ janela: null }), p = pedido(b); await conversar(b, p, PEDIDO); const x = await conversar(b, p, t, modelo(CHAMA, "Certo.")); assert.ok(intencao(b, p).suspensa_em, x.resposta); assert.match(x.resposta, /suspensa: nada será emitido/);
+    await abrir(b, { [D1]: 3 }); eq(await enc(b).retomar(), []); eq(n3(b, p), [1, 0, 0], t); const q = pedido(b); await conversar(b, q, PEDIDO, interrompido(() => conversar(b, q, t, modelo("Certo.")))); eq(n3(b, q), [0, 0, 0], t); assert.equal(A.saidas(), 0); }
+});

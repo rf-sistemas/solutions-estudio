@@ -1,6 +1,6 @@
-EN-01 {"classe":"acao","estado":"acionada","tarefa":"TSK-20261225-8Y488C","ordem":"ORD-20261225-FC4JQNSU"}
+EN-01 {"classe":"acao","estado":"acionada","tarefa":"TSK-20261225-E7ECXE","ordem":"ORD-20261225-K4E61L7X"}
 Pedido recebido: filtro por data na tela de demandas.
-Registro: tarefa TSK-20261225-8Y488C; ordem ORD-20261225-FC4JQNSU emitida e D1 acionado em 25/12/2026 20:47 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
+Registro: tarefa TSK-20261225-E7ECXE; ordem ORD-20261225-K4E61L7X emitida e D1 acionado em 25/12/2026 20:50 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
 ✔ EN-01 pedido do titular → 1 TSK, 1 vínculo, 1 ORD assinada válida e acionada; trilha de origem e resposta com o registro
 EN-02 ["andamento","aprovado","encaminhado","entrega","mensagem_solicitante","resposta_joana","revisao"]
 ✔ EN-02 retorno na mesma conversa: fases e entrega do D1 e parecer do D3; a consulta seguinte lê o retorno e não cria nada
@@ -8,22 +8,22 @@ EN-02 ["andamento","aprovado","encaminhado","entrega","mensagem_solicitante","re
 ✔ EN-04 reentrega e concorrência: 5 atendimentos juntos e 6 registros diretos juntos da mesma mensagem = 1 TSK e 1 ORD
 EN-05 registrar: Registro: encaminhamento NÃO confirmado: o registro não respondeu; a conferência falhou (conexão perdida). Será conferido na próxima mensagem deste pedido.
 ✔ EN-05 resposta perdida em registrar (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
-EN-05 reservar_ordem: Registro: tarefa TSK-20261225-WB0A7F criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
+EN-05 reservar_ordem: Registro: tarefa TSK-20261225-JD30QT criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
 ✔ EN-05 resposta perdida em reservar_ordem (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
-EN-05 concluir_ordem: Registro: tarefa TSK-20261225-VJ2GMY criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
+EN-05 concluir_ordem: Registro: tarefa TSK-20261225-5J6N4M criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
 ✔ EN-05 resposta perdida em concluir_ordem (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
-EN-06 Registro: tarefa TSK-20261225-ACEJED criada; NENHUMA ordem emitida. Motivo: a ordem não chegou à Central: falha na emissão: rede.
+EN-06 Registro: tarefa TSK-20261225-CMCTGN criada; NENHUMA ordem emitida. Motivo: a ordem não chegou à Central: falha na emissão: rede.
 ✔ EN-06 emissão incerta: a Central gravou e a resposta caiu → reconciliada; caiu ANTES de gravar → nenhuma ordem, e a retomada usa o MESMO ordem_id
-EN-07 Registro: tarefa TSK-20261225-T3YZE8; ordem ORD-20261225-BGPRHJT4 emitida, mas o D1 ainda NÃO foi acionado. Motivo: o D1 não foi acionado: HTTP 500. O disparo foi tentado e não teve aceite confirmado. Retomada: automática, pela própria Central (uma vez), se o D1 não abrir sessão em 20 min.
+EN-07 Registro: tarefa TSK-20261225-9MEFG7; ordem ORD-20261225-HDB96L03 emitida, mas o D1 ainda NÃO foi acionado. Motivo: o D1 não foi acionado: HTTP 500. O disparo foi tentado e não teve aceite confirmado. Retomada: automática, pela própria Central (uma vez), se o D1 não abrir sessão em 20 min.
 ✔ EN-07 disparo recusado (HTTP 500): a ordem existe, mas a Joana diz que o D1 NÃO foi acionado
 ✔ EN-08 identidade e projeto: outro solicitante, mensagem de outro pedido, projeto não liberado e acesso revogado não encaminham
-EN-09 Registro: tarefa TSK-20261225-FCYB9Z criada; NENHUMA ordem emitida. Motivo: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-FCYB9Z no escopo.
+EN-09 Registro: tarefa TSK-20261225-NGZKJD criada; NENHUMA ordem emitida. Motivo: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-NGZKJD no escopo.
 ✔ EN-09 sem janela: 1 TSK, nenhuma ordem, motivo e sinal precisos; janela aberta depois → retomável, e 'prossiga' emite UMA ordem da mesma intenção
-EN-10 fora_do_escopo: a janela ORD-20261225-3YYM53PV (até 26/12 00:47, Bahia) não inclui a tarefa TSK-20261225-Y059RY no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261225-Y059RY no escopo
+EN-10 fora_do_escopo: a janela ORD-20261225-QZDJCM40 (até 26/12 00:51, Bahia) não inclui a tarefa TSK-20261225-8GNWCC no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261225-8GNWCC no escopo
 ✔ EN-10 escopo sem a tarefa: tarefa aguardando com motivo fora_do_escopo, nenhuma ordem nem disparo
-EN-10 sem_janela: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-FAK5H9 no escopo
+EN-10 sem_janela: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-0T8P3A no escopo
 ✔ EN-10 janela vencida: tarefa aguardando com motivo sem_janela, nenhuma ordem nem disparo
-EN-10 janela_curta: a janela ORD-20261225-QX9D46HR termina às 25/12 20:57 (Bahia), em menos de 25 min. Retomada: na próxima janela com o D1 e a tarefa TSK-20261225-WA94D2 no escopo
+EN-10 janela_curta: a janela ORD-20261225-E3E73FJ7 termina às 25/12 21:01 (Bahia), em menos de 25 min. Retomada: na próxima janela com o D1 e a tarefa TSK-20261225-4EE2QW no escopo
 ✔ EN-10 janela terminando: tarefa aguardando com motivo janela_curta, nenhuma ordem nem disparo
 EN-10 orcamento: orçamento das 24 h esgotado ou zero (R$ 0, custo R$ 1 por acionamento). Retomada: quando o Renato autorizar orçamento
 ✔ EN-10 custo: orçamento zero: tarefa aguardando com motivo orcamento, nenhuma ordem nem disparo
@@ -60,14 +60,14 @@ CR-05 ordens por rodada: 0,0,0,0,0,1
 ✔ CR-06 M-1: resposta perdida na desistência: repetida, o resultado é o mesmo; perdida duas vezes, a resposta não afirma
 ✔ CR-07 M-2: 'continue a explicação' não retoma ação parada; 'prossiga com o pedido' e 'prossiga com o filtro' retomam
 ✔ CR-08 M-3: 'mas não encaminhe ainda' prevalece e pergunta com infinitivo não gera nada, mesmo com o modelo chamando a ferramenta
-CR-09 Registro: a ordem ORD-20261225-N8LK0JSH NÃO foi cancelada: segue ativa na Central (em_execucao, D1 acionado em 25/12/2026 20:48 (Bahia)). Para cancelá-la é preciso uma ordem assinada de cancelamento, pelo painel da Central ou pela Joana do ChatGPT.
+CR-09 Registro: a ordem ORD-20261225-Q8UQ120W NÃO foi cancelada: segue ativa na Central (em_execucao, D1 acionado em 25/12/2026 20:52 (Bahia)). Para cancelá-la é preciso uma ordem assinada de cancelamento, pelo painel da Central ou pela Joana do ChatGPT.
 ✔ CR-09 M-4: ordem ativa não é dita cancelada; a Central não muda e a resposta traz o estado real
 ✔ CR-10 M-4: cancelada de verdade na Central (ordem assinada, fora da nativa) ou sem ordem: aí a resposta pode dizer
 ✔ CR-11 M-4/M-5: desistir de ordem emitida e não acionada: a nativa não a aciona mais, e diz que ela segue pendente na Central
-CR-12 Registro: tarefa TSK-20261225-SX7KNK; ordem ORD-20261225-3JSDJG89 emitida e D1 acionado em 25/12/2026 20:47 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
+CR-12 Registro: tarefa TSK-20261225-RY4MWH; ordem ORD-20261225-N9UFJCWG emitida e D1 acionado em 25/12/2026 20:51 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
 ✔ CR-12 M-5: emitida sem disparo → sinal, e 'prossiga' aciona a MESMA ordem uma vez; repetir não aciona de novo
 ✔ CR-13 M-5, concorrência: 5 retomadas juntas da mesma ordem = 1 acionamento; disparo aceito com resposta perdida é só conciliado
-CR-14 sem_janela: Nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-K2WXWX no escopo
+CR-14 sem_janela: Nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-T7RQ71 no escopo
 CR-14 ordem_vencida: A ordem está vencida na fila da Central. Retomada: só com novo pedido
 CR-14 ordem_impedida: A ordem está impedida na Central. Retomada: quando a ordem for reaberta na Central (ordem assinada de reabrir)
 CR-14 ordem_cancelada: A ordem está cancelada na Central. Retomada: só com novo pedido
@@ -96,6 +96,7 @@ CR-14 orcamento: Orçamento das 24 h esgotado ou zero (R$ 0, custo R$ 1 por acio
 ✔ CT-12 ordem das mensagens: "prossiga" atendido tarde não vence o veto mais novo; veto atendido tarde não derruba a autorização mais nova
 ✔ CT-13 pedido parado: o que não se entende segura e diz; cortesia e pergunta não mexem
 ✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+✔ CT-15 veto composto (nota 20 da tarefa, achado do D4): "Não encaminhe esse pedido nem abra a janela do D1" suspende o parado e barra o que está em resposta; aberta a janela, 0 ordem e 0 disparo
 CT-11 disparos por rodada: 0,0,0,0,0,1
 ✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
-total: 72 ok, 0 falhas
+total: 73 ok, 0 falhas
