@@ -6,7 +6,7 @@ const F = process.env.FUNCAO || new URL("../funcao/", import.meta.url).href;
 export const { atender } = await import(F + "atender.mjs"), { criarEncaminhador } = await import(F + "encaminhar.mjs"), { criarEmissor } = await import(F + "emissor.mjs");
 const { conferirRoteamento } = await import(FONTE + "/supabase/functions/mcp-estudio-v21/roteamento.ts");
 export const D1 = "dev1-claude", TITULAR = "00000000-0000-4000-a000-00000000a001", BRUNO = "00000000-0000-4000-a000-00000000b002", SESSAO = "5791cc39-e21a-54d8-a213-77ab49cf0b4d";
-export const PEDIDO = "Joana, desenvolva um filtro por data na tela de demandas do Estúdio.";
+export const PEDIDO = "Encaminhe ao D1: desenvolva um filtro por data na tela de demandas do Estúdio.";
 const lit = (v) => (v !== null && typeof v === "object" ? `$j$${JSON.stringify(v)}$j$::jsonb` : `$j$${v}$j$`);
 export const sql = (b, q) => execFileSync(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-c", q], { encoding: "utf8" }).trim();
 export const js = (b, q) => JSON.parse(sql(b, q) || "null");
@@ -29,6 +29,8 @@ export function pedido(b, { quem = TITULAR, projeto = "teste", visual = null } =
 }
 export const escrever = (b, prot, texto, tipo = "mensagem_solicitante") => Number(sql(b, `select estudio_joana._evento('${prot}', '${tipo}', 'solicitante', 'x', $t$${texto}$t$, '{}', 'lab:${randomBytes(8).toString("hex")}')->>'seq'`));
 export const emissor = (b, extra = {}) => { A.C.ligarJanela(b.jan); return criarEmissor({ K: A.K, contexto: A.C.contexto, acionar: A.C.acionar, centralComTravas: A.centralComTravas, conferirRoteamento, central: b.central, centralD4: b.d4, chave: A.joPem, ...extra }); };
+/** r6: o contrato que a função manda, montado do texto GRAVADO. autorizada = seq da mensagem que autoriza (a própria, se for o comando) */
+export const aut = (b, seq, por = "comando", autorizada = seq) => { const h = (s) => sql(b, `select encode(sha256(convert_to(texto, 'UTF8')), 'hex') from estudio_joana.eventos where seq = ${s}`); return { por, seq: autorizada, sha256: h(autorizada), pedido_sha256: h(seq) }; };
 // ---- modelo simulado: roteiro de passos; "texto" ou { chama: nome, args }. Guarda tudo o que recebeu
 export const modelo = (...passos) => { const vistos = []; let i = 0; const f = async function* (p) { vistos.push(p); const s = passos[Math.min(i++, passos.length - 1)];
   if (typeof s === "string") yield { type: "response.output_text.delta", delta: s }; else if (s.cai) throw new Error("modelo caiu");

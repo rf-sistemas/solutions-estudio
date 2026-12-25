@@ -1,0 +1,101 @@
+EN-01 {"classe":"acao","estado":"acionada","tarefa":"TSK-20261225-8Y488C","ordem":"ORD-20261225-FC4JQNSU"}
+Pedido recebido: filtro por data na tela de demandas.
+Registro: tarefa TSK-20261225-8Y488C; ordem ORD-20261225-FC4JQNSU emitida e D1 acionado em 25/12/2026 20:47 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
+✔ EN-01 pedido do titular → 1 TSK, 1 vínculo, 1 ORD assinada válida e acionada; trilha de origem e resposta com o registro
+EN-02 ["andamento","aprovado","encaminhado","entrega","mensagem_solicitante","resposta_joana","revisao"]
+✔ EN-02 retorno na mesma conversa: fases e entrega do D1 e parecer do D3; a consulta seguinte lê o retorno e não cria nada
+✔ EN-03 consulta não gera ordem: a ferramenta nem é oferecida, e a chamada forçada do modelo é ignorada
+✔ EN-04 reentrega e concorrência: 5 atendimentos juntos e 6 registros diretos juntos da mesma mensagem = 1 TSK e 1 ORD
+EN-05 registrar: Registro: encaminhamento NÃO confirmado: o registro não respondeu; a conferência falhou (conexão perdida). Será conferido na próxima mensagem deste pedido.
+✔ EN-05 resposta perdida em registrar (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
+EN-05 reservar_ordem: Registro: tarefa TSK-20261225-WB0A7F criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
+✔ EN-05 resposta perdida em reservar_ordem (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
+EN-05 concluir_ordem: Registro: tarefa TSK-20261225-VJ2GMY criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.
+✔ EN-05 resposta perdida em concluir_ordem (gravou e a resposta não voltou, 2 vezes): depois da nova tentativa, 1 TSK, 1 ORD, 1 resposta
+EN-06 Registro: tarefa TSK-20261225-ACEJED criada; NENHUMA ordem emitida. Motivo: a ordem não chegou à Central: falha na emissão: rede.
+✔ EN-06 emissão incerta: a Central gravou e a resposta caiu → reconciliada; caiu ANTES de gravar → nenhuma ordem, e a retomada usa o MESMO ordem_id
+EN-07 Registro: tarefa TSK-20261225-T3YZE8; ordem ORD-20261225-BGPRHJT4 emitida, mas o D1 ainda NÃO foi acionado. Motivo: o D1 não foi acionado: HTTP 500. O disparo foi tentado e não teve aceite confirmado. Retomada: automática, pela própria Central (uma vez), se o D1 não abrir sessão em 20 min.
+✔ EN-07 disparo recusado (HTTP 500): a ordem existe, mas a Joana diz que o D1 NÃO foi acionado
+✔ EN-08 identidade e projeto: outro solicitante, mensagem de outro pedido, projeto não liberado e acesso revogado não encaminham
+EN-09 Registro: tarefa TSK-20261225-FCYB9Z criada; NENHUMA ordem emitida. Motivo: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-FCYB9Z no escopo.
+✔ EN-09 sem janela: 1 TSK, nenhuma ordem, motivo e sinal precisos; janela aberta depois → retomável, e 'prossiga' emite UMA ordem da mesma intenção
+EN-10 fora_do_escopo: a janela ORD-20261225-3YYM53PV (até 26/12 00:47, Bahia) não inclui a tarefa TSK-20261225-Y059RY no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261225-Y059RY no escopo
+✔ EN-10 escopo sem a tarefa: tarefa aguardando com motivo fora_do_escopo, nenhuma ordem nem disparo
+EN-10 sem_janela: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-FAK5H9 no escopo
+✔ EN-10 janela vencida: tarefa aguardando com motivo sem_janela, nenhuma ordem nem disparo
+EN-10 janela_curta: a janela ORD-20261225-QX9D46HR termina às 25/12 20:57 (Bahia), em menos de 25 min. Retomada: na próxima janela com o D1 e a tarefa TSK-20261225-WA94D2 no escopo
+✔ EN-10 janela terminando: tarefa aguardando com motivo janela_curta, nenhuma ordem nem disparo
+EN-10 orcamento: orçamento das 24 h esgotado ou zero (R$ 0, custo R$ 1 por acionamento). Retomada: quando o Renato autorizar orçamento
+✔ EN-10 custo: orçamento zero: tarefa aguardando com motivo orcamento, nenhuma ordem nem disparo
+EN-10 bloqueado: agente bloqueado pela política: lab. Retomada: quando o Renato retirar o bloqueio do D1
+✔ EN-10 agente bloqueado: tarefa aguardando com motivo bloqueado, nenhuma ordem nem disparo
+✔ EN-11 D1 ocupado, intervalo do canal e saldo da janela: o segundo pedido espera com o motivo certo e depois sai
+✔ EN-12 custo da conversa: teto diário do modelo atingido → nem modelo, nem tarefa; limite de encaminhamentos em 24 h respeitado
+✔ EN-13 autorização exclusiva: implantar, abrir janela ou gastar nunca vira tarefa nem ordem
+✔ EN-14 ferramenta desligada: nada é registrado e a resposta diz; caminho rápido leva só encaminhar_desenvolvimento, o completo leva as 4
+EN-15 O filtro terá data inicial e final.
+Registro: nada foi encaminhado nesta mensagem.
+✔ EN-15 nunca prometer ação não confirmada: o modelo afirma sem chamar; é refeito uma vez e, se insistir, a frase sai e o registro diz a verdade
+✔ EN-16 ação já pedida e delegada não vira pergunta A/B: é refeita e encaminhada
+✔ EN-17 o modelo não escolhe privilégio: campos a mais e texto hostil não mudam agente, tipo, classe, projeto nem limites; duas chamadas = uma
+✔ EN-18 modelo cai depois de encaminhar: a nova tentativa responde com o que já existe, sem outra tarefa
+✔ EN-19 desistência antes da ordem cancela a intenção: janela nova não a retoma
+✔ EN-20 dois pedidos diferentes na mesma conversa = duas intenções; encaminhamento em curso pela Joana do ChatGPT = espera, sem tarefa dupla
+✔ EN-21 reserva da emissão: enquanto uma tentativa está viva, a segunda não recebe a ordem; reserva alheia não conclui
+✔ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+✔ SQ-02 volta depois do uso: a porta sai, a trilha e o que está na Central ficam, e a função v1.8.3 segue respondendo sem prometer
+✔ SQ-03 permissões: só service_role executa a porta; anon e authenticated não leem as tabelas; a trilha não se reescreve
+✔ SQ-04 tudo ou nada: falha ao criar a tarefa ou ao ligar ao pedido não deixa tarefa, reserva nem intenção
+DG-01 {"chegou":0,"respondida":0,"segunda":0,"devolvida":1,"repetida":0,"nativa_desligada":1,"repetida2":0}
+✔ DG-01 com a nativa ligada, a mensagem atendida por ela NÃO sai no evento do ChatGPT (exclusão da v1.1); devolvida ou com a nativa desligada, sai uma vez
+SQ-05 942 frases; comandos 485, confirmações 18
+✔ DG-02 um consumidor por mensagem: a v1.8.3 não cria gatilho, agenda nem assinatura; cada mensagem gera uma chamada
+✔ SQ-05 paridade: comando e confirmação dão o mesmo resultado na função e no banco, nas frases do contrato e nas 393 do D3 e do D1
+✔ CR-01 A-1: resposta verdadeira sobre o D1 fica inteira, com o encaminhador ligado e desligado
+✔ CR-02 A-1: desligado, a consulta é a da r2 (mesmo pedido ao modelo, mesma resposta), até quando a frase parece promessa
+✔ CR-03 A-1, contraprova: o que é falso continua saindo (D1 parado, ação não feita, código inventado) e o verdadeiro ao lado fica
+✔ CR-04 M-1: desistência cancela a emissão interrompida; 'pode continuar', a retomada e a tentativa antiga não emitem
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CR-06 M-1: resposta perdida na desistência: repetida, o resultado é o mesmo; perdida duas vezes, a resposta não afirma
+✔ CR-07 M-2: 'continue a explicação' não retoma ação parada; 'prossiga com o pedido' e 'prossiga com o filtro' retomam
+✔ CR-08 M-3: 'mas não encaminhe ainda' prevalece e pergunta com infinitivo não gera nada, mesmo com o modelo chamando a ferramenta
+CR-09 Registro: a ordem ORD-20261225-N8LK0JSH NÃO foi cancelada: segue ativa na Central (em_execucao, D1 acionado em 25/12/2026 20:48 (Bahia)). Para cancelá-la é preciso uma ordem assinada de cancelamento, pelo painel da Central ou pela Joana do ChatGPT.
+✔ CR-09 M-4: ordem ativa não é dita cancelada; a Central não muda e a resposta traz o estado real
+✔ CR-10 M-4: cancelada de verdade na Central (ordem assinada, fora da nativa) ou sem ordem: aí a resposta pode dizer
+✔ CR-11 M-4/M-5: desistir de ordem emitida e não acionada: a nativa não a aciona mais, e diz que ela segue pendente na Central
+CR-12 Registro: tarefa TSK-20261225-SX7KNK; ordem ORD-20261225-3JSDJG89 emitida e D1 acionado em 25/12/2026 20:47 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
+✔ CR-12 M-5: emitida sem disparo → sinal, e 'prossiga' aciona a MESMA ordem uma vez; repetir não aciona de novo
+✔ CR-13 M-5, concorrência: 5 retomadas juntas da mesma ordem = 1 acionamento; disparo aceito com resposta perdida é só conciliado
+CR-14 sem_janela: Nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-20261225-K2WXWX no escopo
+CR-14 ordem_vencida: A ordem está vencida na fila da Central. Retomada: só com novo pedido
+CR-14 ordem_impedida: A ordem está impedida na Central. Retomada: quando a ordem for reaberta na Central (ordem assinada de reabrir)
+CR-14 ordem_cancelada: A ordem está cancelada na Central. Retomada: só com novo pedido
+CR-14 orcamento: Orçamento das 24 h esgotado ou zero (R$ 0, custo R$ 1 por acionamento). Retomada: quando o Renato autorizar orçamento
+✔ CR-14 M-5: não elegível → nada é acionado, a ordem não vira impedida, e o motivo e o sinal são os reais
+✔ CR-15 M-5: disparo recusado (HTTP 500) fica com a retomada automática da Central: a nativa não dispara em dobro e diz quando
+✔ CR-16 R-1: pedido legítimo com requisito negativo gera 1 tarefa e 1 ordem
+✔ CR-17 R-2: veto, revisão e dúvida não geram tarefa, ordem nem disparo, e a resposta diz o motivo
+✔ CR-18 R-3/R-4: afirmação falsa sai e a resposta traz o estado real; fato negativo e frase composta verdadeira ficam sem refazer
+✔ CR-19 R-2 (VP-01 do D3): veto em pedido composto não oferece a ferramenta, mesmo com o modelo chamando; 0 tarefa, 0 ordem, 0 disparo
+✔ CR-20 R-2: comando explícito sai direto, sem pergunta; pedido sem veto pergunta e o "sim" emite uma vez só
+✔ CR-21 R-2: o "sim" só vale sozinho, logo depois da pergunta do servidor, e para pedido que ainda é ação
+✔ CR-22 V-1 (VP-03 do D3): "Não encaminhe esse pedido ainda" suspende o parado; janela aberta, a retomada pelo sinal não emite; só "prossiga" do titular retoma
+✔ CR-23 V-1: suspender alcança emissão interrompida (a reserva antiga não aciona) e não alcança ordem já acionada, que é dita ativa
+✔ CR-24 R-3 (VP-04 e VP-05 do D3): consulta traz SEMPRE o estado real, mesmo quando a frase falsa não é reconhecida
+✔ CT-01 I-1 (D3): depois de "Encaminho ao D1?", resposta que não confirma gera 0 tarefa, 0 ordem e 0 disparo; "sim" gera 1 de cada
+✔ CT-02 contrato no banco: sem autorização, com hash trocado, com mensagem que não autoriza ou sem a pergunta do servidor, 'registrar' recusa e nada fica
+✔ CT-03 I-2: adiamento em pedido simples pergunta (0/0/0); o comando explícito sai sem "sim" adicional, mesmo composto, e leva a prova da autorização na ordem
+✔ CT-04 I-3 (D3): dois suspensos e janela aberta: "Prossiga com o filtro por data" aciona só o filtro; o relatório segue suspenso e o sinal não o lista
+✔ CT-05 I-3 (D3): sem janela, "Prossiga com o relatório de notas" libera só ele; aberta a janela, a retomada pelo sinal não aciona o filtro
+✔ CT-06 I-3: "prossiga" genérico com dois parados não escolhe: pergunta qual; "pedido da mensagem N" resolve. "Continue" não tira suspensão
+✔ CT-07 I-3: "Não encaminhe o relatório de notas ainda" suspende só ele; "Cancele o relatório de notas" cancela só ele
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+✔ CT-10 I-4, na transação: mensagem que chega entre reservar e emitir, ou entre emitir e acionar, barra a saída
+✔ CT-12 ordem das mensagens: "prossiga" atendido tarde não vence o veto mais novo; veto atendido tarde não derruba a autorização mais nova
+✔ CT-13 pedido parado: o que não se entende segura e diz; cortesia e pergunta não mexem
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+CT-11 disparos por rodada: 0,0,0,0,0,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+total: 72 ok, 0 falhas

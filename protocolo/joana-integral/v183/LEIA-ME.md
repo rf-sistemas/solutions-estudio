@@ -1,9 +1,47 @@
-# Joana nativa v1.8.3-r5 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r6 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
 
-**Revisão r5 (TSK-20261225-WR6XAD):** corrige R-2, R-3 e V-1 do parecer D3 ORD-20261225-KA0B2JD8 sobre `7049125`. O delta para auditar é `git diff 70491256dd6b2dabb063c3bb857d9fb9fa9e5082 -- protocolo/joana-integral/v183`. A ponte do D4 não foi tocada.
+**Revisão r6 (ORD-20261225-PMC6TCRC):** corrige I-1, I-2, I-3 e I-4 do parecer D3 ORD-20261225-3N7YXV2B sobre `ee03e69`. O delta para auditar é `git diff ee03e696758860703dc3fe7808a0956207d42049 -- protocolo/joana-integral/v183`. A ponte do D4, a v1.8.2-r2 e o HML não foram tocados. A decisão de uso que cabe ao Renato está em `NOTA-UX-R6.md`.
+
+## r6: o contrato de execução
+**Conversa e execução ficam separadas.** Uma tarefa só nasce de uma **autorização** do titular, e o banco a confere:
+
+| Autorização | Quando vale |
+|---|---|
+| **Comando** | A mensagem começa com "Encaminhe ao D1:" (ou mande/envie, para o/pro D1) e o pedido vem depois. Também vale "… e encaminhe ao D1" no fim de pedido simples. Sai sem "sim" adicional |
+| **Confirmação** | "sim" (ou equivalente) sozinho, na mensagem seguinte à pergunta do servidor sobre aquele pedido |
+| **Retomada** | "prossiga" para **um** pedido parado, pelo id |
+
+`registrar` recebe `{por, seq, sha256, pedido_sha256}`. O banco relê as duas mensagens, confere os hashes, reaplica a mesma gramática e, na confirmação, confere que a pergunta existiu e que o titular não escreveu nada no meio. Nem a função nem o modelo conseguem registrar sem isso. A autorização fica na intenção, na trilha e no texto da ordem.
+
+| Achado | Correção | Prova |
+|---|---|---|
+| **I-1** "Obrigado", "Joana", "!" emitiam | A confirmação exige a palavra que confirma, na função e no banco | R6-01, CT-01, CT-02, SQ-05 |
+| **I-2** adiamento em frase simples saía direto | Nenhuma lista cresceu: sem o comando, nada sai sem pergunta. Condição ou data **junto do comando** ("Encaminhe ao D1 amanhã: …") não é comando. No corpo do comando, ressalva, condição, primeira pessoa ou fala do envio fazem perguntar | R6-02, R6-03, CT-03 |
+| **I-3** "prossiga" retomava o pedido errado, ou todos | `retomar_suspensa` (protocolo inteiro) saiu. `liberar` recebe o **id**. O alvo vem do título, de "mensagem N" ou da TSK; com mais de um possível, a Joana pergunta qual. Veto e desistência que citam só um pedido alcançam só ele. "Continue" e "Siga" não tiram suspensão | R6-05, R6-06, CT-04..CT-07 |
+| **I-4** veto durante a resposta do modelo não valia | Toda mensagem do titular é **lida** e gravada (`intencao_leituras`) antes do modelo, haja tarefa ou não. `registrar` recusa se houver veto, desistência ou dúvida depois da autorização. `reservar_ordem`, `emitir_ordem`, `acionar_ordem` e `retomaveis` seguram se houver mensagem **gravada e ainda não lida**: pode ser um veto. A conferência é na mesma transação que emite ou aciona | R6-04, CT-08..CT-12 |
+
+**O que não se entende segura.** Sobre pedido já autorizado que ainda não saiu, a leitura só libera cortesia, pergunta de informação, novo comando, pedido novo simples, confirmação e "prossiga". Qualquer outra frase ("Põe em espera", "Isso fica para depois") suspende, e a resposta diz como retomar. É lista do que libera, não de vetos. Mensagem neutra que chega no meio só atrasa: o pedido segue sozinho, sem novo "sim" (CT-09).
+
+**Banco (r6):** `intencoes` ganha `autorizada_seq`, `autorizada_sha256`, `autorizada_por` e `suspensa_por`; nova tabela `intencao_leituras`, que não se reescreve; a porta troca `suspender`/`retomar_suspensa` por `ler`/`liberar`. A v1.8.3 nunca foi aplicada: o SQL único continua sendo a instalação. A volta remove também os objetos novos (SQ-01).
+
+**Resultados (`saidas/r6-*.txt`):** unidade 86/86; laboratório PG16 72/72 (CT-01..CT-14 e SQ-05 novos); contraprovas de unidade 34/34 e de laboratório 56/56; corridas repetidas 6 vezes, 42/42. Na primeira rodada das contraprovas de laboratório, 4 não derrubaram o teste: em duas o alvo tinha mudado de texto (m2 e m5), e nas outras (e de novo na m2) uma camada nova já barrava. A mutação foi reapontada ou o teste passou a conferir cada camada.
+
+**Reproduzir:** `bash testes/rodar.sh` · `node --test testes/{intencao,r3,r4,r5,r6,regressao-v18,regressao-v182}.test.mjs` · `bash testes/contraprovas-r3.sh` · `PAR=5 bash testes/contraprovas.sh` (`SO=r6` roda só as da r6) · `node testes/medir-r6.mjs ver`
+
+**Limites da r6, para o D3:**
+- **O comando vale pelo que diz.** Adiamento ou desistência no **corpo**, sem palavra reconhecida, sai: "Encaminhe ao D1: desenvolva o filtro amanhã". Dos 199 vetos conhecidos postos depois do comando, **2 saem**: "…, mais pra frente" e "… Mudei de ideia, não precisa." A instrução ao modelo manda não chamar nesse caso, mas isso não foi provado com modelo real.
+- Uma mensagem que chega **depois** do disparo não o desfaz. A resposta diz que a ordem segue ativa.
+- `retomar()` continua sem agenda. Não agendar antes do parecer.
+- Mensagem que a nativa nunca lê (teto diário, função fora do ar) segura os pedidos parados daquela conversa até a próxima lida ou um "prossiga".
+- Leves não tratados: sem tarefa, "Sim, foi." chega sem registro; fato verdadeiro sobre outros projetos ainda pode ser apagado; "Bom dia, Joana. Pode prosseguir com a ordem." não retoma e, com pedido parado, agora também o suspende por dúvida.
+- O parecer completo e as provas do D3 (`solutions-tests`) não são acessíveis aqui. Os casos vieram da nota 18; **as sondas do D3 não foram rodadas sobre a r6.** HML, Deno e modelo real continuam sem prova.
+
+**Testes alterados, e por quê:** o pedido padrão do laboratório passou a usar o comando; chamadas diretas a `registrar` levam a autorização. R5-01, R5-03, CR-16 e CR-20 esperavam o pedido simples direto, que o I-2 derrubou. CR-05: na rodada 5 a desistência agora é escrita depois da emissão, porque a mensagem gravada já segura a saída.
+
+**Revisão r5 (TSK-20261225-WR6XAD):** (histórico; o "simples sai direto" e a suspensão do protocolo inteiro foram substituídos pela r6) corrige R-2, R-3 e V-1 do parecer D3 ORD-20261225-KA0B2JD8 sobre `7049125`. O delta para auditar é `git diff 70491256dd6b2dabb063c3bb857d9fb9fa9e5082 -- protocolo/joana-integral/v183`. A ponte do D4 não foi tocada.
 
 ## r5: o que mudou por achado
 | Achado | Correção | Prova |
@@ -127,19 +165,21 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 7. **Aceite da r2, com o encaminhador ligado:** (a) com o D1 trabalhando, perguntar o que ele faz: a resposta sai inteira; (b) "Continue a explicação" com pedido parado: nenhuma ORD; (c) "Desenvolva X, mas não encaminhe ainda": nenhuma TSK; (d) "Cancele esse pedido" com ordem em execução: a resposta diz que ela segue ativa e a Central não muda.
 8. **Aceite da r5 (R-2, R-3, V-1):** (a) "Desenvolva X" simples: 1 TSK e 1 ORD sem pergunta; (b) "Corrija X, mas não gere ordem": nenhuma TSK, a resposta termina com "Encaminho ao D1?"; responder outra coisa e depois "sim": nada; (c) pedido composto, depois "sim" sozinho: 1 TSK e 1 ORD; "sim" de novo: nada a mais; (d) com pedido parado, "Não encaminhe esse pedido ainda": resposta diz "suspensa"; abrir janela e esperar: nenhuma ORD; "Prossiga com o pedido": 1 ORD; (e) com o D1 trabalhando, "Foi cancelado?": a resposta traz o estado lido na Central.
 
+9. **Aceite da r6 (substitui os itens 8a e 8d):** (a) "Desenvolva X" sem comando: nenhuma TSK, a resposta pergunta; "Obrigado": nada; (b) "Encaminhe ao D1: desenvolva X. Detalhe Y.": 1 TSK e 1 ORD sem pergunta, e a ordem cita a mensagem e o hash; (c) dois pedidos parados, "Não encaminhe nada ainda", abrir janela, "Prossiga com <título do primeiro>": só ele vira ORD; `select seq, estado, suspensa_por, autorizada_seq, autorizada_por from joana_memoria.intencoes` confirma; (d) mandar o comando e, em seguida, antes da resposta, "Não encaminhe": nenhuma ORD; (e) com pedido parado, "Isso fica para depois": resposta diz que suspendeu e como retomar. **Parar e desligar** (Reversão, passo 1) se sair qualquer ordem sem comando, "sim" ou "prossiga".
+
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`
 2. Função: voltar a entrada para `f96bfe2` (`v182/funcao/index.ts`).
-3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql` (a r5 não muda a volta: as colunas de suspensão saem com a tabela). Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
+3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql` (a r6 inclui na volta a tabela de leituras e as funções do contrato). Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
 
 ## Para o D3 e o Renato decidirem
 1. **Chave de assinatura.** O emissor lê `JOANA_ORD_CHAVE` do ambiente. No Supabase os segredos são do projeto, então a função nativa já a alcançaria sem credencial nova. **Conferir no HML e aceitar** que mais uma função assine como Joana. Sem a chave, a TSK é criada e a resposta diz por que não há ordem.
 2. **Origem na Central.** A tabela só aceita `painel`, `joana_mcp` e `agente`. Para não mudar guarda, a ordem nativa sai como `joana_mcp`; a origem real fica no texto da ordem e em `joana_memoria.intencoes`. A marca `rotina` impede a exceção humana de ordens conhecidas (G-5).
 3. **Retomada automática.** O sinal existe; ligar uma agenda que chame `retomar()` é outra decisão. Na r5, pedido suspenso pelo titular não entra no sinal (V-1).
-4. **"Sim" extra (r5).** Aceitar a pergunta "Encaminho ao D1?" para pedido não simples (ver r5).
+4. **Comando explícito e "sim" (r6).** Ver `NOTA-UX-R6.md`.
 
 ## Limites
-- "Continue" sozinho ainda retoma o pedido parado. Pedido no infinitivo solto ("Criar um filtro…") cai como consulta, de propósito.
+- "Continue" sozinho ainda retoma o pedido parado que não esteja suspenso. Pedido no infinitivo solto ("Criar um filtro…") cai como consulta, de propósito.
 - A trava compara palavras, não sentido: num pedido de ação, frase vaga sobre o D1 ("o D1 já está trabalhando") sai, mesmo se ele estiver em outra ordem.
 - Disparo tentado e sem aceite fica com o ciclo da Central; a nativa não dispara em dobro.
 - O classificador é uma lista de verbos em português. Pedido escrito de forma incomum cai como consulta e nada é encaminhado.

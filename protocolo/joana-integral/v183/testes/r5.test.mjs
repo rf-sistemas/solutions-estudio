@@ -1,20 +1,20 @@
 // r5 (TSK-20261225-WR6XAD; parecer D3 ORD-20261225-KA0B2JD8): R-2 pela regra do pedido simples + "sim"; V-1 e R-3 de ponta a ponta estão em correcoes.test.mjs (CR-19..CR-24)
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { direto, confirmacao, analisar, MARCA_CONFIRMAR } from "../funcao/intencao.mjs";
+import { comando, confirmacao, analisar, MARCA_CONFIRMAR } from "../funcao/intencao.mjs";
 import { pedidoConfirmado, recibo, textoEncaminhamentos } from "../funcao/encaminhar.mjs";
 import * as F from "./frases-r4.mjs"; import { VETO, ACAO, VETO2, ACAO2, VETO3, ACAO3 } from "./frases-d3.mjs";
 const vetos = [...Object.values(VETO).flat(), ...VETO2, ...VETO3, ...["DEV", "N1", "N2", "N3"].flatMap((k) => F[k].veto)], legit = [...Object.values(ACAO).flat(), ...ACAO2, ...ACAO3, ...["DEV", "N1", "N2", "N3"].flatMap((k) => F[k].acao)];
-test("R5-01 nenhum dos 199 vetos (85 do D3 e 114 do D1) sai direto; os legítimos simples saem (mesmos 34/194 medidos pelo D3)", () => {
-  assert.equal(vetos.length, 199); assert.deepEqual(vetos.filter(direto), []); assert.equal(legit.filter(direto).length, 34);
+// r6: "direto" deu lugar ao comando explícito. Sem ele, nada sai sem pergunta
+test("R5-01 sem o comando, nenhum dos 199 vetos nem dos 194 legítimos sai sem pergunta", () => {
+  assert.equal(vetos.length, 199); assert.equal(legit.length, 194); assert.deepEqual([...vetos, ...legit].filter(comando), []);
 });
 test("R5-02 os 7 vetos de ponta a ponta do D3 (VP-01) e o 8º não saem direto", () => {
   for (const t of ["Corrija o relatório de notas, mas não gere ordem", "Desenvolva o filtro por data, mas sem ordem para o D1", "Crie a tela de boletos, mas não dê andamento", "Implemente o mural de avisos, mas o disparo é comigo",
-    "Corrija o boleto duplicado, mas não coloque na fila do D1", "Crie o controle de estoque, mas deixe o D1 fora disso", "Implemente o mural de avisos, mas só me mostre o plano", "Desenvolva o filtro, mas jamais acione o D1"]) assert.equal(direto(t), false, t);
+    "Corrija o boleto duplicado, mas não coloque na fila do D1", "Crie o controle de estoque, mas deixe o D1 fora disso", "Implemente o mural de avisos, mas só me mostre o plano", "Desenvolva o filtro, mas jamais acione o D1"]) assert.equal(comando(t), false, t);
 });
-test("R5-03 pedidos claramente autorizados e simples saem sem pergunta; a autorização explícita no fim também", () => {
-  for (const t of ["Desenvolva o filtro por data na tela de demandas", "Joana, desenvolva um filtro por data na tela de demandas do Estúdio.", "Corrija o botão de salvar do cadastro", "Crie um filtro por data para a tarefa",
-    "Desenvolva o filtro por data e encaminhe ao D1", "Corrija o botão de salvar, e pode mandar para o D1"]) assert.equal(direto(t), true, t);
-  for (const t of ["Desenvolva o filtro e encaminhe ao D1 só amanhã", "Desenvolva o filtro e encaminhe ao D1 quando eu avisar", "O que acha de um filtro por data?", "Prossiga com o pedido"]) assert.equal(direto(t), false, t);
+test("R5-03 a autorização explícita no fim de pedido simples sai sem pergunta; com tempo ou condição, não", () => {
+  for (const t of ["Desenvolva o filtro por data e encaminhe ao D1", "Corrija o botão de salvar, e pode mandar para o D1"]) assert.equal(comando(t), true, t);
+  for (const t of ["Desenvolva o filtro e encaminhe ao D1 só amanhã", "Desenvolva o filtro e encaminhe ao D1 quando eu avisar", "O que acha de um filtro por data?", "Prossiga com o pedido"]) assert.equal(comando(t), false, t);
 });
 test("R5-04 confirmação: só sozinha; com ressalva, pergunta ou pedido junto não confirma", () => {
   for (const t of ["sim", "Sim.", "Sim!", "Sim, pode encaminhar", "pode encaminhar", "Pode", "Confirmo, Joana.", "sim, por favor", "Pode mandar para o D1"]) assert.equal(confirmacao(t), true, t);
@@ -23,7 +23,7 @@ test("R5-04 confirmação: só sozinha; com ressalva, pergunta ou pedido junto n
 const conv = (P, J, extra = []) => [{ seq: 1, autor: "solicitante", texto: P }, { seq: 2, autor: "joana", texto: J }, ...extra];
 test("R5-05 pedidoConfirmado: exige a marca do servidor na ÚLTIMA linha da última resposta, nenhuma mensagem do titular no meio e o pedido relido ainda como ação", () => {
   const P = "Crie um calendário de provas sem fins de semana, com cores por turma";
-  assert.deepEqual(pedidoConfirmado({ seq: 3 }, conv(P, `Entendi.\n\nRegistro: nada foi encaminhado ainda. ${MARCA_CONFIRMAR(1)}`)), { seq: 1, texto: P });
+  assert.deepEqual(pedidoConfirmado({ seq: 3 }, conv(P, `Entendi.\n\nRegistro: nada foi encaminhado ainda. ${MARCA_CONFIRMAR(1)}`)), { seq: 1, texto: P, integral: P });
   assert.equal(pedidoConfirmado({ seq: 3 }, conv(P, `${MARCA_CONFIRMAR(1)}\n\nOutra coisa.`)), null, "marca fora da última linha");
   assert.equal(pedidoConfirmado({ seq: 3 }, conv(P, `Registro: nada foi encaminhado ainda. ${MARCA_CONFIRMAR(7)}`)), null, "marca de outro pedido");
   assert.equal(pedidoConfirmado({ seq: 4 }, conv(P, `${MARCA_CONFIRMAR(1)}`, [{ seq: 3, autor: "solicitante", texto: "Como está o painel?" }])), null, "titular falou no meio");

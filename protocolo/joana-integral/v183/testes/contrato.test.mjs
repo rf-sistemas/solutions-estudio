@@ -1,0 +1,85 @@
+// r6 (ORD-20261225-PMC6TCRC): I-1 a I-4 do parecer D3 3N7YXV2B, de ponta a ponta na Central do laboratório. O modelo simulado sempre tenta chamar a ferramenta
+import { test } from "node:test"; import assert from "node:assert/strict";
+import { A, D1, PEDIDO, UM, OK, CHAMA, sql, js, rpcDe, banco, abrir, pedido, escrever, emissor, modelo, dep, conversar, resposta, conta, intencao, atender, criarEncaminhador, aut } from "./apoio183.mjs";
+const eq = assert.deepEqual, enc = (b, x = {}) => criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b), ...x }), porta = (b, op, p) => rpcDe(b)("joana_encaminhar", { op, p });
+const n3 = (b, p) => { const c = conta(b, p); return [c.tsk, c.ord, c.fire]; }, itens = (b, p) => js(b, `select coalesce(jsonb_agg(to_jsonb(i) order by seq), '[]') from joana_memoria.intencoes i where protocolo = '${p}'`);
+const COMPOSTO = "Crie um calendário de provas sem fins de semana, com cores por turma", REL = { args: { titulo: "Relatório de notas", objetivo: "Relatório de notas por turma, com teste de turma vazia." } };
+/** dois pedidos parados na mesma conversa, sem janela: filtro e relatório */
+const dois = async () => { const b = await banco({ janela: null }), p = pedido(b), f = await conversar(b, p, PEDIDO), r = await conversar(b, p, "Encaminhe ao D1: crie o relatório de notas por turma", modelo(REL, "Relatório de notas.")); eq(itens(b, p).map((i) => i.estado), ["aguardando", "aguardando"]); return { b, p, f: f.seq, r: r.seq }; };
+const liberarD1 = (b) => { b.run("set session_replication_role = replica; update pts_hml.ordens set estado = 'concluida'"); A.passar(b, 60); };
+
+test("CT-01 I-1 (D3): depois de \"Encaminho ao D1?\", resposta que não confirma gera 0 tarefa, 0 ordem e 0 disparo; \"sim\" gera 1 de cada", async () => {
+  const b = await banco(); await Promise.all(["Obrigado", "Joana", "Por favor", "Ok, obrigado", "!", "...", "ok", "certo", "Pode ser amanhã", "sim, mas espere"].map(async (t) => { const p = pedido(b); await conversar(b, p, COMPOSTO, modelo("Entendi.")); await conversar(b, p, t, modelo(CHAMA, OK)); eq(n3(b, p), [0, 0, 0], t); }));
+  assert.equal(A.saidas(), 0); const p = pedido(b); await conversar(b, p, COMPOSTO, modelo("Entendi.")); await conversar(b, p, "Sim", modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1]); eq([intencao(b, p).autorizada_por, intencao(b, p).autorizada_seq > intencao(b, p).seq], ["confirmacao", true]);
+});
+test("CT-02 contrato no banco: sem autorização, com hash trocado, com mensagem que não autoriza ou sem a pergunta do servidor, 'registrar' recusa e nada fica", async () => {
+  const b = await banco(), p = pedido(b), reg = (seq, autorizacao) => porta(b, "registrar", { protocolo: p, seq, ...CHAMA.args, autorizacao }), rec = async (seq, a, cod = "sem_autorizacao") => { const r = await reg(seq, a); eq([r.status, r.codigo], [409, cod], JSON.stringify(r)); };
+  const c = escrever(b, p, PEDIDO); await porta(b, "ler", { protocolo: p, seq: c, efeito: "nenhum" }); await rec(c, null); await rec(c, {}); await rec(c, { ...aut(b, c), sha256: "0".repeat(64) }); await rec(c, { ...aut(b, c), pedido_sha256: "0".repeat(64) }); await rec(c, { ...aut(b, c), por: "delegacao" });
+  const s = escrever(b, p, COMPOSTO); await rec(s, aut(b, s)); const y = escrever(b, p, "sim"); await rec(s, aut(b, s, "confirmacao", y), "sem_autorizacao");   // o servidor não perguntou
+  const q = pedido(b), x = await conversar(b, q, COMPOSTO, modelo("Entendi.")), o = escrever(b, q, "Obrigado"), r = await porta(b, "registrar", { protocolo: q, seq: x.seq, ...CHAMA.args, autorizacao: aut(b, x.seq, "confirmacao", o) }); assert.equal(r.codigo, "sem_autorizacao");
+  eq([n3(b, p), n3(b, q)], [[0, 0, 0], [0, 0, 0]]);
+});
+test("CT-03 I-2: adiamento em pedido simples pergunta (0/0/0); o comando explícito sai sem \"sim\" adicional, mesmo composto, e leva a prova da autorização na ordem", async () => {
+  const b = await banco(); for (const t of ["Desenvolva o filtro por data amanhã", "Desenvolva o filtro por data mediante aprovação do Renato", "Desenvolva o filtro por data a partir de segunda", "Encaminhe ao D1 amanhã: desenvolva o filtro por data"]) { const p = pedido(b), x = await conversar(b, p, t); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /comece com "Encaminhe ao D1:".*Encaminho ao D1\?/); }
+  const p = pedido(b), x = await conversar(b, p, "Encaminhe ao D1: crie um calendário de provas sem fins de semana. As cores são por turma."); eq(conta(b, p), UM); assert.doesNotMatch(x.resposta, /Encaminho ao D1\?/);
+  const i = intencao(b, p); assert.ok(sql(b, `select texto from pts_hml.ordens where ordem_id = '${i.ordem_id}'`).includes(`autorizada pela mensagem ${x.seq} (comando, sha256 ${i.autorizada_sha256.slice(0, 16)})`)); eq([i.autorizada_seq, i.autorizada_sha256], [x.seq, aut(b, x.seq).sha256]);
+});
+test("CT-04 I-3 (D3): dois suspensos e janela aberta: \"Prossiga com o filtro por data\" aciona só o filtro; o relatório segue suspenso e o sinal não o lista", async () => {
+  const { b, p } = await dois(); await conversar(b, p, "Não encaminhe nada ainda", modelo("Certo.")); assert.ok(itens(b, p).every((i) => i.suspensa_em)); await abrir(b, { [D1]: 3 });
+  await conversar(b, p, "Prossiga com o filtro por data", modelo("Certo.")); const [f, r] = itens(b, p); eq([f.estado, !!f.suspensa_em, r.estado, !!r.suspensa_em, r.ordem_id], ["acionada", false, "aguardando", true, null]); liberarD1(b); eq(await enc(b).retomar(), []); eq(n3(b, p), [2, 1, 1]);
+  await conversar(b, p, "Prossiga com o relatório de notas", modelo("Certo.")); eq(n3(b, p), [2, 2, 2]);
+});
+test("CT-05 I-3 (D3): sem janela, \"Prossiga com o relatório de notas\" libera só ele; aberta a janela, a retomada pelo sinal não aciona o filtro", async () => {
+  const { b, p } = await dois(); await conversar(b, p, "Não encaminhe nada ainda", modelo("Certo.")); await conversar(b, p, "Prossiga com o relatório de notas", modelo("Certo.")); eq(itens(b, p).map((i) => !!i.suspensa_em), [true, false]);
+  await abrir(b, { [D1]: 3 }); await enc(b).retomar(); liberarD1(b); await enc(b).retomar(); eq(itens(b, p).map((i) => i.estado), ["aguardando", "acionada"]);
+});
+test("CT-06 I-3: \"prossiga\" genérico com dois parados não escolhe: pergunta qual; \"pedido da mensagem N\" resolve. \"Continue\" não tira suspensão", async () => {
+  const { b, p, f, r } = await dois(); await abrir(b, { [D1]: 3 }); const x = await conversar(b, p, "prossiga", modelo("Certo.")); eq(n3(b, p), [2, 0, 0]); assert.ok(x.resposta.includes(`prossiga com o pedido da mensagem ${f}"`) && x.resposta.includes(`prossiga com o pedido da mensagem ${r}"`), x.resposta);
+  await conversar(b, p, `Prossiga com o pedido da mensagem ${r}`, modelo("Certo.")); eq(itens(b, p).map((i) => i.estado), ["aguardando", "acionada"]);
+  const c = await banco({ janela: null }), q = pedido(c); await conversar(c, q, PEDIDO); await conversar(c, q, "Não encaminhe esse pedido ainda", modelo("Certo.")); await abrir(c, { [D1]: 3 }); for (const t of ["Continue", "Siga"]) { const y = await conversar(c, q, t, modelo("Certo.")); eq(n3(c, q), [1, 0, 0], t); assert.match(y.resposta, /só volta com "prossiga"/); }
+});
+test("CT-07 I-3: \"Não encaminhe o relatório de notas ainda\" suspende só ele; \"Cancele o relatório de notas\" cancela só ele", async () => {
+  for (const [t, campo] of [["Não encaminhe o relatório de notas ainda", (i) => !!i.suspensa_em], ["O relatório de notas pode esperar", (i) => !!i.suspensa_em], ["Cancele o relatório de notas", (i) => i.estado === "cancelada"]]) { const { b, p } = await dois(); await conversar(b, p, t, modelo("Certo.")); eq(itens(b, p).map(campo), [false, true], t); await abrir(b, { [D1]: 3 }); await enc(b).retomar(); eq(itens(b, p).map((i) => i.estado === "acionada"), [true, false], t); }
+});
+/** modelo que, no meio da resposta, deixa o titular escrever outra coisa e só depois chama a ferramenta */
+const interrompido = (acao, args = CHAMA) => { const m = modelo(args, OK); let feito = false; const f = async function* (p) { if (!feito) { feito = true; await acao(); } yield* m(p); }; f.vistos = m.vistos; return f; };
+test("CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no \"sim\"; nem a retomada emite", async () => {
+  const b = await banco();
+  for (const [t, re] of [["Não encaminhe ainda", /pede para não encaminhar/], ["Cancele esse pedido", /desiste do pedido/], ["Põe em espera", /não ficou claro se ela muda/]]) for (const sim of [false, true]) {
+    const p = pedido(b); if (sim) await conversar(b, p, COMPOSTO, modelo("Entendi.")); const x = await conversar(b, p, sim ? "sim" : PEDIDO, interrompido(() => conversar(b, p, t, modelo("Certo."))));
+    eq(n3(b, p), [0, 0, 0], `${t} sim=${sim}`); if (x.r.feito) assert.match(x.resposta, re); eq(await enc(b).retomar(), []); }
+  assert.equal(A.saidas(), 0);
+});
+test("CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo \"sim\"", async () => {
+  for (const [t, fim] of [["Não encaminhe ainda", [1, 0, 0]], ["Obrigado!", [1, 1, 1]]]) { const b = await banco(), p = pedido(b); let s2; const x = await conversar(b, p, PEDIDO, interrompido(async () => { s2 = escrever(b, p, t); }), {});
+    eq(n3(b, p), [1, 0, 0], t); assert.equal(intencao(b, p).motivo_codigo, "mensagem_nova"); if (x.r.feito) assert.match(x.resposta, /mensagem nova do titular \(\d+\) ainda não lida/); eq(await enc(b).retomar(), []);
+    await atender({ protocolo: p, seq: s2 }, dep(b, modelo("Certo."))); eq(n3(b, p), fim, t); await enc(b).retomar(); eq(n3(b, p), fim, t + " depois da retomada"); }
+});
+test("CT-10 I-4, na transação: mensagem que chega entre reservar e emitir, ou entre emitir e acionar, barra a saída", async () => {
+  const novo = async () => { const b = await banco(), p = pedido(b), seq = escrever(b, p, PEDIDO), { item } = await porta(b, "registrar", { protocolo: p, seq, ...CHAMA.args, autorizacao: aut(b, seq) }), s = await porta(b, "reservar_ordem", { id: item.id }); assert.equal(s.pode, true); return { b, p, id: item.id, s }; };
+  { const { b, p, id, s } = await novo(); escrever(b, p, "Não encaminhe ainda"); const r = await emissor(b)(s.ordem, enc(b).portaDe(id, s.reserva)); assert.match(r.motivo, /mensagem nova do titular/); eq(n3(b, p), [1, 0, 0]); }
+  { const { b, p, id, s } = await novo(), q = enc(b).portaDe(id, s.reserva), r = await emissor(b)(s.ordem, { emitir: async (e) => { const x = await q.emitir(e); assert.equal(x.status, 201); escrever(b, p, "Não encaminhe ainda"); return x; }, acionar: q.acionar }); assert.match(r.motivo, /mensagem nova do titular/); eq(n3(b, p), [1, 1, 0]); assert.equal(A.saidas(), 0);
+    const y = await conversar(b, p, "Não acione esse pedido ainda", modelo("Certo.")); assert.ok(intencao(b, p).suspensa_em, y.resposta); }
+});
+test("CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa", async () => {
+  // uma rodada por vez: o apoio liga a janela de UM banco por processo
+  const v = []; for (let k = 0; k < 6; k++) { const b = await banco(), p = pedido(b), seq = escrever(b, p, PEDIDO), { item } = await porta(b, "registrar", { protocolo: p, seq, ...CHAMA.args, autorizacao: aut(b, seq) }), s = await porta(b, "reservar_ordem", { id: item.id }), e = enc(b), t = "Não encaminhe esse pedido ainda";
+    const emite = () => emissor(b)(s.ordem, e.portaDe(item.id, s.reserva)), veta = async () => e.preparar({ protocolo: p, seq: escrever(b, p, t) }, t); let d;
+    if (k === 0) { d = await veta(); await emite(); } else if (k === 5) { await emite(); d = await veta(); } else [, d] = await Promise.all([emite(), new Promise((r) => setTimeout(r, k * 60)).then(veta)]);
+    const c = conta(b, p), S = d.resultado.suspensao, i = intencao(b, p); if (c.fire === 0) { assert.ok(i.suspensa_em); eq([S.suspensas.length, S.ativas.length], [1, 0]); } else { assert.equal(i.suspensa_em, null); eq([S.suspensas.length, S.ativas.length], [0, 1]); } v.push(c.fire); }
+  console.log("CT-11 disparos por rodada: " + v.join(",")); eq([v[0], v[5]], [0, 1]);
+});
+test("CT-12 ordem das mensagens: \"prossiga\" atendido tarde não vence o veto mais novo; veto atendido tarde não derruba a autorização mais nova", async () => {
+  const b = await banco({ janela: null }), p = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p, "Não encaminhe esse pedido ainda", modelo("Certo.")); await abrir(b, { [D1]: 3 }); const s1 = escrever(b, p, "Prossiga com o pedido"), s2 = escrever(b, p, "Não encaminhe esse pedido ainda, por favor");
+  await enc(b).preparar({ protocolo: p, seq: s2 }, "Não encaminhe esse pedido ainda, por favor"); const x = await enc(b).preparar({ protocolo: p, seq: s1 }, "Prossiga com o pedido"); assert.equal(x.resultado.recusa?.codigo, "nao_liberado"); eq(n3(b, p), [1, 0, 0]); assert.equal(intencao(b, p).suspensa_msg, s2);
+  const c = await banco({ janela: null }), q = pedido(c); await conversar(c, q, PEDIDO); const v = escrever(c, q, "Não encaminhe esse pedido ainda"), g = escrever(c, q, "Prossiga com o pedido"); await enc(c).preparar({ protocolo: q, seq: g }, "Prossiga com o pedido"); assert.equal(intencao(c, q).autorizada_seq, g); await enc(c).preparar({ protocolo: q, seq: v }, "Não encaminhe esse pedido ainda"); assert.equal(intencao(c, q).suspensa_em, null); await abrir(c, { [D1]: 3 }); await enc(c).retomar(); eq(n3(c, q), [1, 1, 1]);
+});
+test("CT-13 pedido parado: o que não se entende segura e diz; cortesia e pergunta não mexem", async () => {
+  const b = await banco({ janela: null }), p = pedido(b); await conversar(b, p, PEDIDO); for (const t of ["Obrigado!", "Como está o pedido?", "Encaminhe ao D1: crie a tela de metas"]) { await conversar(b, p, t, modelo(REL, "Certo.")); assert.equal(itens(b, p)[0].suspensa_em, null, t); }
+  const x = await conversar(b, p, "Isso fica para depois", modelo("Certo.")); assert.ok(itens(b, p).every((i) => i.suspensa_por === "duvida")); assert.match(x.resposta, /não ficou claro se a sua mensagem muda o pedido parado/); await abrir(b, { [D1]: 3 }); eq(await enc(b).retomar(), []); eq(n3(b, p), [2, 0, 0]);
+});
+test("CT-14 idempotência: 5 \"sim\" iguais atendidos juntos, \"prossiga\" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem", async () => {
+  const b = await banco(), p = pedido(b); await conversar(b, p, COMPOSTO, modelo("Entendi.")); const s = escrever(b, p, "sim"); await Promise.all(Array.from({ length: 5 }, () => atender({ protocolo: p, seq: s }, dep(b, modelo(CHAMA, OK))))); eq(n3(b, p), [1, 1, 1]);
+  eq((await porta(b, "ler", { protocolo: p, seq: s, efeito: "veto" })).efeito, "nenhum", "vale a primeira leitura"); for (const t of ["prossiga", "prossiga"]) await conversar(b, p, t, modelo("Certo.")); eq(n3(b, p), [1, 1, 1]);
+  for (const q of ["update joana_memoria.intencao_leituras set efeito = 'veto'", "delete from joana_memoria.intencao_leituras", "update joana_memoria.intencoes set autorizada_seq = seq", "update joana_memoria.intencoes set autorizada_sha256 = 'x'"]) assert.throws(() => b.run(q), /só inserção|não mudam/, q);
+});

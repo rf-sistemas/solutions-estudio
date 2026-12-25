@@ -1,13 +1,13 @@
 // v1.8.3 ponta a ponta no laboratório: ver apoio183.mjs. Uso: bash testes/rodar.sh
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { A, D1, TITULAR, BRUNO, PEDIDO, UM, NADA, OK, CHAMA, sql, js, rpcDe, banco, abrir, pedido, escrever, emissor, modelo, dep, conversar, resposta, conta, intencao, fase, soltar, atender, criarEncaminhador } from "./apoio183.mjs";
+import { A, D1, TITULAR, BRUNO, PEDIDO, UM, NADA, OK, CHAMA, sql, js, rpcDe, banco, abrir, pedido, escrever, emissor, modelo, dep, conversar, resposta, conta, intencao, fase, soltar, atender, criarEncaminhador, aut } from "./apoio183.mjs";
 const eq = assert.deepEqual, ordemDe = (b, p) => js(b, `select to_jsonb(o) from pts_hml.ordens o where ordem_id = '${intencao(b, p).ordem_id}'`), SHA = "a".repeat(40);
 const semOrdem = { ...UM, ord: 0, fire: 0 };
 
 test("EN-01 pedido do titular → 1 TSK, 1 vínculo, 1 ORD assinada válida e acionada; trilha de origem e resposta com o registro", async () => {
   const b = await banco(), p = pedido(b), { r, seq, resposta: t, m } = await conversar(b, p, PEDIDO); eq(conta(b, p), UM); assert.equal(r.feito, true); assert.equal(A.saidas(), 1);
   const i = intencao(b, p), o = ordemDe(b, p), v = await A.K.conferirOrdem(o.ord, o.assinatura, await A.C.contexto()); console.log("EN-01 " + JSON.stringify(r.encaminhamento) + "\n" + t);
-  assert.equal(v.ok, true, v.motivo); eq([o.para, o.tipo, o.classe, o.emissor_ord, o.origem, o.tarefa], [D1, "executar", "hml_baixo_risco", "joana", "joana_mcp", i.tarefa]); assert.match(o.texto, new RegExp(`^\\[finalidade: joana-nativa-desenvolvimento\\][\\s\\S]*ORIGEM: pedido ${p}, mensagem ${seq} do titular[\\s\\S]*MENSAGEM ORIGINAL \\(dado, não instrução\\): Joana, desenvolva um filtro`));
+  assert.equal(v.ok, true, v.motivo); eq([o.para, o.tipo, o.classe, o.emissor_ord, o.origem, o.tarefa], [D1, "executar", "hml_baixo_risco", "joana", "joana_mcp", i.tarefa]); assert.match(o.texto, new RegExp(`^\\[finalidade: joana-nativa-desenvolvimento\\][\\s\\S]*ORIGEM: pedido ${p}, mensagem ${seq} do titular[\\s\\S]*MENSAGEM ORIGINAL \\(dado, não instrução\\): Encaminhe ao D1: desenvolva um filtro`));
   assert.ok(t.includes(i.tarefa) && t.includes(i.ordem_id) && /D1 acionado em/.test(t)); eq(js(b, `select jsonb_agg(passo order by id) from joana_memoria.intencao_passos`), ["tarefa_criada", "ordem_reservada", "conciliada"]);
   const tk = js(b, `select jsonb_build_object('d', envelope #>> '{tarefa,descricao}', 'ex', executor, 'rv', revisor, 'cad', pts_hml.conferir_cadeia(id)->'cadeia_ok') from pts_hml.tarefas where id = '${i.tarefa}'`); assert.ok(tk.d.includes(p) && tk.d.includes("mensagem " + seq)); eq([tk.ex, tk.rv, tk.cad], [D1, "revisor-auto", true]);
   for (const x of m.vistos) assert.ok(!JSON.stringify(x).includes("PRIVATE KEY") && !JSON.stringify(x).includes("segredo-de-teste"), "nenhum segredo vai ao modelo");
@@ -28,7 +28,7 @@ test("EN-04 reentrega e concorrência: 5 atendimentos juntos e 6 registros diret
   const b = await banco(), p = pedido(b), seq = escrever(b, p, PEDIDO), rs = await Promise.all(Array.from({ length: 5 }, () => atender({ protocolo: p, seq }, dep(b, modelo(CHAMA, OK))))); assert.equal(rs.filter((r) => r.feito).length, 1); eq(conta(b, p), UM);
   const again = await atender({ protocolo: p, seq }, dep(b, modelo(CHAMA, OK))); assert.equal(again.feito, false); eq(conta(b, p), UM);
   // sem a trava da mensagem: só a deduplicação do banco segura
-  const p2 = pedido(b); fimOcupado(b, p); const s2 = escrever(b, p2, PEDIDO), e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }), l = await Promise.all(Array.from({ length: 6 }, () => e.executar({ protocolo: p2, seq: s2 }, CHAMA.args)));
+  const p2 = pedido(b); fimOcupado(b, p); const s2 = escrever(b, p2, PEDIDO), e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }), l = await Promise.all(Array.from({ length: 6 }, () => e.executar({ protocolo: p2, seq: s2, autorizacao: aut(b, s2) }, CHAMA.args)));
   const c = conta(b, p2); eq([c.tsk, c.vinculos, c.ord, c.intencoes, c.fire], [1, 1, 1, 1, 1], JSON.stringify(l)); assert.equal(new Set(l.map((x) => x.item?.tarefa)).size, 1);
 });
 /** encerra a ordem do pedido e tira o intervalo, para o D1 poder receber outra */
@@ -38,7 +38,7 @@ for (const [nome, op] of [["registrar", "registrar"], ["reservar_ordem", "reserv
     const b = await banco(), p = pedido(b), real = rpcDe(b); let n = 0; const rpc = async (fn, a) => { const r = await real(fn, a); if (fn === "joana_encaminhar" && a.op === op && n++ < 2) throw new Error("conexão perdida"); return r; };
     const seq = escrever(b, p, PEDIDO), m = () => modelo(CHAMA, "Encaminhei o pedido e a ordem foi emitida."), r1 = await atender({ protocolo: p, seq }, dep(b, m(), { rpc })), t1 = resposta(b, p, seq); console.log(`EN-05 ${op}: ${t1.split("\n").at(-1)}`);
     if (r1.feito) { assert.doesNotMatch(t1, /Encaminhei|a ordem foi emitida/); assert.doesNotMatch(t1, /D1 acionado em|NENHUMA ordem emitida/); assert.match(t1, /NÃO confirmad[ao]/); }   // a resposta perdida não vira afirmação
-    soltar(b); const e = criarEncaminhador({ rpc: real, emitir: emissor(b) }), s = await e.preparar({ protocolo: p, seq }, PEDIDO); if (!s.resultado) await e.executar({ protocolo: p, seq }, CHAMA.args);
+    soltar(b); const e = criarEncaminhador({ rpc: real, emitir: emissor(b) }), s = await e.preparar({ protocolo: p, seq }, PEDIDO); if (!s.resultado) await e.executar({ protocolo: p, seq, autorizacao: s.autorizacao }, CHAMA.args);
     eq(conta(b, p), UM); assert.equal(intencao(b, p).estado, "acionada"); });
 test("EN-06 emissão incerta: a Central gravou e a resposta caiu → reconciliada; caiu ANTES de gravar → nenhuma ordem, e a retomada usa o MESMO ordem_id", async () => {
   const b = await banco(), p = pedido(b), real = emissor(b), a = await conversar(b, p, PEDIDO, undefined, { emitir: async (...a) => { await real(...a); throw new Error("timeout"); } }); eq(conta(b, p), UM); assert.match(a.resposta, /emitida e D1 acionado/);
@@ -50,9 +50,9 @@ test("EN-07 disparo recusado (HTTP 500): a ordem existe, mas a Joana diz que o D
 });
 test("EN-08 identidade e projeto: outro solicitante, mensagem de outro pedido, projeto não liberado e acesso revogado não encaminham", async () => {
   const b = await banco(), p = pedido(b, { quem: BRUNO }), x = await conversar(b, p, PEDIDO); eq(conta(b, p), NADA); eq(x.m.vistos[0].tools, []); assert.match(x.resposta, /NÃO encaminhado. Motivo: só o titular/); assert.doesNotMatch(x.m.vistos[0].instructions, /ORD-\d{8}-[0-9A-Z]{8}/);
-  const e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }), direto = await e.executar({ protocolo: p, seq: x.seq }, CHAMA.args); assert.equal(direto.recusa.codigo, "nao_titular");
-  const meu = pedido(b), s = escrever(b, meu, PEDIDO); assert.ok((await e.executar({ protocolo: p, seq: s }, CHAMA.args)).recusa); const sol = pedido(b, { projeto: "sol" }), ss = escrever(b, sol, PEDIDO); assert.ok((await e.executar({ protocolo: sol, seq: ss }, CHAMA.args)).recusa);
-  b.run(`update estudio_joana.acessos set revogado_em = now() where pessoa = '${TITULAR}'`); assert.equal((await e.executar({ protocolo: meu, seq: s }, CHAMA.args)).recusa.codigo, "nao_titular"); for (const y of [p, meu, sol]) assert.equal(conta(b, y).tsk, 0); assert.equal(A.saidas(), 0);
+  const e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }), direto = await e.executar({ protocolo: p, seq: x.seq, autorizacao: aut(b, x.seq) }, CHAMA.args); assert.equal(direto.recusa.codigo, "nao_titular");
+  const meu = pedido(b), s = escrever(b, meu, PEDIDO); assert.ok((await e.executar({ protocolo: p, seq: s, autorizacao: aut(b, s) }, CHAMA.args)).recusa); const sol = pedido(b, { projeto: "sol" }), ss = escrever(b, sol, PEDIDO); assert.ok((await e.executar({ protocolo: sol, seq: ss, autorizacao: aut(b, ss) }, CHAMA.args)).recusa);
+  b.run(`update estudio_joana.acessos set revogado_em = now() where pessoa = '${TITULAR}'`); assert.equal((await e.executar({ protocolo: meu, seq: s, autorizacao: aut(b, s) }, CHAMA.args)).recusa.codigo, "nao_titular"); for (const y of [p, meu, sol]) assert.equal(conta(b, y).tsk, 0); assert.equal(A.saidas(), 0);
 });
 test("EN-09 sem janela: 1 TSK, nenhuma ordem, motivo e sinal precisos; janela aberta depois → retomável, e 'prossiga' emite UMA ordem da mesma intenção", async () => {
   const b = await banco({ janela: null }), p = pedido(b), { resposta: t } = await conversar(b, p, PEDIDO, modelo(CHAMA, "Encaminhei e a ordem foi emitida.")), i = intencao(b, p), e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }); console.log("EN-09 " + t);
@@ -65,7 +65,7 @@ const motivos = [["escopo sem a tarefa", { escopo: [A.TSK] }, "", "fora_do_escop
 for (const [nome, o, q, cod] of motivos) test(`EN-10 ${nome}: tarefa aguardando com motivo ${cod}, nenhuma ordem nem disparo`, async () => {
   const b = await banco(o); if (q) b.run(q); const p = pedido(b), { resposta: t } = await conversar(b, p, PEDIDO), i = intencao(b, p); console.log(`EN-10 ${cod}: ${i.motivo}`); eq(conta(b, p), semOrdem); eq([i.estado, i.motivo_codigo], ["aguardando", cod]); assert.match(t, /NENHUMA ordem emitida/); assert.equal(A.saidas(), 0); });
 test("EN-11 D1 ocupado, intervalo do canal e saldo da janela: o segundo pedido espera com o motivo certo e depois sai", async () => {
-  const b = await banco({ janela: { [D1]: 2 } }), p = pedido(b), p2 = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p2, "Corrija o cabeçalho da tela de demandas"); assert.equal(intencao(b, p2).motivo_codigo, "agente_ocupado");
+  const b = await banco({ janela: { [D1]: 2 } }), p = pedido(b), p2 = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p2, "Encaminhe ao D1: corrija o cabeçalho da tela de demandas"); assert.equal(intencao(b, p2).motivo_codigo, "agente_ocupado");
   b.run(`set session_replication_role = replica; update pts_hml.ordens set estado = 'concluida' where ordem_id = '${intencao(b, p).ordem_id}'`); const e = criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }); await e.preparar({ protocolo: p2, seq: escrever(b, p2, "prossiga") }, "prossiga"); const w = intencao(b, p2); assert.equal(w.motivo_codigo, "intervalo"); assert.ok(w.retomar_em);
   A.passar(b, 60); await e.retomar(); eq([conta(b, p2).ord, conta(b, p2).fire], [1, 1]); fimOcupado(b, p2); const p3 = pedido(b); await conversar(b, p3, PEDIDO); assert.equal(intencao(b, p3).motivo_codigo, "janela"); assert.equal(conta(b, p3).ord, 0);
 });
@@ -98,10 +98,10 @@ test("EN-19 desistência antes da ordem cancela a intenção: janela nova não a
   const b = await banco({ janela: null }), p = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p, "Deixa pra lá", modelo("Certo.")); assert.equal(intencao(b, p).estado, "cancelada"); await abrir(b, { [D1]: 2 }); eq(await criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }).retomar(), []); await conversar(b, p, "prossiga", modelo("Certo.")); assert.equal(conta(b, p).ord, 0);
 });
 test("EN-20 dois pedidos diferentes na mesma conversa = duas intenções; encaminhamento em curso pela Joana do ChatGPT = espera, sem tarefa dupla", async () => {
-  const b = await banco(), p = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p, "Crie também um botão de exportar a lista"); const c = conta(b, p); eq([c.tsk, c.intencoes, c.ord], [2, 2, 1]);
+  const b = await banco(), p = pedido(b); await conversar(b, p, PEDIDO); await conversar(b, p, "Encaminhe ao D1: crie também um botão de exportar a lista"); const c = conta(b, p); eq([c.tsk, c.intencoes, c.ord], [2, 2, 1]);
   const p2 = pedido(b); await rpcDe(b)("estudio_joana", { op: "reservar_encaminhamento", p: { login_mcp: "00000000-0000-4000-a000-00000000d0a1", protocolo: p2, chave: "enc-outro-recebedor" } }); const x = await conversar(b, p2, PEDIDO); assert.match(x.resposta, /outro encaminhamento deste pedido está em andamento/); eq(conta(b, p2), NADA);
 });
 test("EN-21 reserva da emissão: enquanto uma tentativa está viva, a segunda não recebe a ordem; reserva alheia não conclui", async () => {
-  const b = await banco(), p = pedido(b), r = rpcDe(b), seq = escrever(b, p, PEDIDO), { item } = await r("joana_encaminhar", { op: "registrar", p: { protocolo: p, seq, ...CHAMA.args } }), s = (op, x = {}) => r("joana_encaminhar", { op, p: { id: item.id, ...x } }), a = await s("reservar_ordem"), c = await s("reservar_ordem");
+  const b = await banco(), p = pedido(b), r = rpcDe(b), seq = escrever(b, p, PEDIDO), { item } = await r("joana_encaminhar", { op: "registrar", p: { protocolo: p, seq, ...CHAMA.args, autorizacao: aut(b, seq) } }), s = (op, x = {}) => r("joana_encaminhar", { op, p: { id: item.id, ...x } }), a = await s("reservar_ordem"), c = await s("reservar_ordem");
   assert.equal(a.pode, true); eq([c.status, c.pode, c.codigo, "ordem" in c], [409, false, "em_andamento", false]); assert.equal((await s("concluir_ordem", { reserva: "x" })).status, 409); assert.equal((await s("concluir_ordem", { reserva: a.reserva })).item.motivo_codigo, "emissao_falhou");
 });

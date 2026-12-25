@@ -1,4 +1,7 @@
 import { vetoDe } from "./veto.mjs";
+// r6 (ORD-20261225-PMC6TCRC; parecer D3 3N7YXV2B): CONTRATO DE EXECUÇÃO. Só sai sem pergunta o comando explícito ("Encaminhe ao D1: …" no começo, ou "… e encaminhe ao D1" no
+//   fim de pedido simples). Todo outro pedido é conversa: a Joana pergunta. I-1 a confirmação exige a palavra que confirma. I-3 "prossiga" escolhe UM pedido. I-4 leitura():
+//   o que a mensagem faz com o que já estava autorizado; o que não se entende segura, não libera. Nenhuma lista de vetos cresceu.
 // r5 (TSK-20261225-WR6XAD; parecer D3 ORD-20261225-KA0B2JD8): R-2 o padrão se inverte — só o pedido SIMPLES (regra do D3, d3/simples.mjs), ou simples com
 //   "e encaminhe ao D1" no fim, sai direto; todo outro pedido de ação pergunta "Encaminho ao D1?" e só um "sim" sozinho na mensagem seguinte emite.
 // r3 (TSK-20261225-WR6XAD; parecer D3 X3G8XTTZ): correção mínima do D3 aplicada sem mudança + ampliação por FAMÍLIA de frases:
@@ -45,24 +48,59 @@ export function analisar(texto, { pendentes = [] } = {}) {
 }
 // r5 R-2 (regra do D3, sem mudança): uma oração, sem pontuação interna, sem conector de ressalva, tempo, condição, negação, primeira pessoa, D1 ou ordem
 const simples = (s) => !/[.;:,!?()\n–—]| - /.test(s) && !/\b(?:mas|porem|so que|contudo|todavia|entretanto|no entanto|quando|se|caso|desde|assim que|ate|depois|antes|apos|sem|so|somente|apenas|nao|nunca|jamais|nem|nada|ninguem|eu|me|mim|meu|minha|comigo|nos|a gente|d1|ordem|encaminh\w*|por enquanto|por ora|ainda)\b/.test(s);
-// r5: a única extensão — a autorização explícita no FIM ("… e encaminhe ao D1"); o resto tem de ser simples
-const AUTORIZA_FIM = /(?:,| e|, e) (?:pode )?(?:encaminh(?:e|ar)|mand(?:e|ar)|pass(?:e|ar)|envi(?:e|ar)) (?:(?:isso|ele|tudo) )?(?:ao|para o|pro|pra o|pra) d1$/;
-/** r5: o pedido sai direto, sem pergunta? Só ação reconhecida, sem veto, e de forma simples */
-export function direto(texto) {
-  const a = analisar(texto); if (a.classe !== "acao" || a.veto) return false;
-  const s = norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").trim();
-  return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));
+// r6: o COMANDO. Gramática fechada, igual à do banco (_enc_comando). "Encaminhe ao D1 amanhã: …" ou "Encaminhe ao D1 quando eu avisar: …" não casam: condição junto do comando não é comando
+const COMANDO = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|por favor)[,!.]? ?)*(?:encaminhe|mande|envie)(?: (?:isso|este pedido|esse pedido))? (?:ao|para o|pro|pra o) (?:d1|dev ?1|desenvolvedor 1)(?:,? por favor)? ?(?::|\n)\s*(?=\S)/;
+const COMANDO_FIM = /(?:,| e|, e) (?:pode )?(?:encaminhe|encaminhar|mande|mandar|passe|passar|envie|enviar) (?:(?:isso|ele|tudo) )?(?:ao|para o|pro|pra o|pra) d1[.!]*$/;
+// dentro do comando, estas palavras do MESMO vocabulário do "simples" falam do envio, não do produto ou condicionam (ressalva, tempo, condição, primeira pessoa, D1, ordem): dúvida real, pergunta
+const CONTRADIZ = /\b(?:mas|porem|so que|contudo|todavia|entretanto|no entanto|eu|me|mim|meu|minha|comigo|a gente|so|somente|apenas|quando|caso|assim que|depois|antes|apos|ate|desde|d1|ordem|encaminh\w*|por enquanto|por ora)\b/;
+// normalização do contrato: igual a _enc_norm no banco. Não tira citação: o texto citado antes do comando impede o comando
+const normEnc = (t) => String(t ?? "").normalize("NFC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ \t\r]+/g, " ").replace(/^[ \n]+|[ \n]+$/g, "");
+export const temComando = (texto) => { const n = normEnc(texto); return COMANDO.test(n) || COMANDO_FIM.test(n); };
+/** r6: a mensagem autoriza sozinha a execução do que ela mesma pede? Comando explícito, corpo que não é pergunta, sem veto e sem contradição com o envio */
+export function comando(texto) {
+  const n = normEnc(texto), m = COMANDO.exec(n);
+  if (analisar(texto).veto) return false;
+  if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(corpo); }
+  return COMANDO_FIM.test(n) && analisar(texto).classe === "acao" && simples(norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").replace(COMANDO_FIM, "").trim());
 }
-// r5: a confirmação vale SOZINHA na mensagem; "sim, mas…", "sim?" ou "sim e crie outra" não confirmam
-const RE_CONFIRMA = /^(?:(?:sim|isso|ok|certo|confirmo|confirmado|pode)[,!. ]*)?(?:(?:sim|confirmo|confirmado|pode (?:encaminhar|mandar|enviar|seguir|emitir)|encaminhe|mande|envie|pode sim|pode ser|isso mesmo|manda)(?: (?:ao|para o|pro|pra o) d1)?)?(?:[,!. ]*(?:por favor|joana|obrigad[oa]))*[.! ]*$/;
-export const confirmacao = (texto) => { const t = norm(texto); return t.length > 0 && t.length <= 60 && RE_CONFIRMA.test(t) && !/^(?:ok|certo|isso)[.! ]*$/.test(t); };
+// r6 I-1: a confirmação vale SOZINHA e tem de CONTER a palavra que confirma; "Obrigado", "Joana", "Por favor", "!" e "..." não confirmam. Igual a _enc_confirma no banco
+const RE_CONFIRMA = /^(?:joana[,!. ]+)?(?:(?:sim|isso|ok|certo)[,!. ]+)?(?:sim|confirmo|confirmado|pode|pode sim|pode (?:encaminhar|mandar|enviar|emitir)|encaminhe|mande|envie|manda|isso mesmo)(?: (?:ao|para o|pro|pra o) d1)?(?:[,!. ]+(?:por favor|joana|obrigad[oa]))*[.! ]*$/;
+export const confirmacao = (texto) => { const t = normEnc(texto); return t.length <= 60 && RE_CONFIRMA.test(t); };
+// r6 I-4: o que se entende como NEUTRO para um pedido já autorizado: cortesia e pergunta de informação. É lista do que LIBERA; o resto segura
+const RE_CORTESIA = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|muito|obrigad[oa]|valeu|ok|certo|perfeito|otimo|legal|entendi|beleza)[,.! ]*)+$/;
+const RE_INFORMACAO = new RegExp(INI + "(?:(?:como|qual|quais|quantos?|quantas?|onde|quem|o que|por que|quando)\\b|(?:ja |ainda )?(?:foi|esta|estao|tem|ha|saiu|comecou|terminou)\\b)[^.!;\\n]*\\?$|" + INI + "(?:o|a|os|as) \\S+(?: \\S+)?\\?$");
+/** r6 I-4: o efeito desta mensagem sobre o que o titular autorizou ANTES dela: nenhum | duvida | veto | desistencia */
+export function leitura(texto, { pendentes = [] } = {}) {
+  const a = analisar(texto, { pendentes }), t = norm(texto);
+  if (a.classe === "desistir") return "desistencia";
+  if (a.veto) return a.veto.tipo === "duvida" || a.pediaAcao ? "duvida" : "veto";
+  if (a.classe === "retomar" || comando(texto) || confirmacao(texto) || RE_CORTESIA.test(t) || RE_INFORMACAO.test(t)) return "nenhum";
+  return ["acao", "exclusiva"].includes(a.classe) && simples(t.replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "")) ? "nenhum" : "duvida";
+}
+const numeroCitado = (t) => /\bmensagem (\d{1,18})\b/.exec(t)?.[1], tarefaCitada = (t) => /\btsk-\d{8}-[0-9a-z]{6}\b/.exec(t)?.[0];
+/** r6 I-3: os pedidos parados de que este "prossiga" fala. Um = é ele; vários ou nenhum = perguntar */
+export function alvosRetomada(texto, parados) {
+  const t = norm(texto), n = numeroCitado(t), k = tarefaCitada(t);
+  if (n || k) return parados.filter((i) => (n ? String(i.seq) === n : String(i.tarefa).toLowerCase() === k));
+  const x = t.split(/(?<=[.!?;])\s+|\n+/).filter((f) => !RE_RETOMA.test(f)).map((f) => RE_RETOMA_OUTRA.exec(f)?.[1]).find(Boolean);
+  return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;
+}
+/** r6 I-3: ids que um veto, uma dúvida ou uma desistência claramente NÃO alcança: a mensagem é uma oração só, sem "nada/tudo/outro", e cita só outros pedidos. Na dúvida, ninguém é poupado */
+export function poupados(texto, parados) {
+  const t = norm(texto).replace(/,? por favor[.! ]*$/, ""), n = numeroCitado(t), k = tarefaCitada(t); if (parados.length < 2 || /[.!?;,:\n]\s*\S/.test(t) || /\b(?:nada|nenhum[a]?|ningue?m|tud[oa]|tod[oa]s?|mais|outr[oa]s?|ambos|dois|duas|demais|resto)\b/.test(t)) return [];
+  const T = parados.map((i) => palavras(i.titulo)), W = palavras(t), so = (j) => [...T[j]].filter((w) => T.every((o, q) => q === j || !o.has(w)));
+  const citado = parados.map((i, j) => (n || k ? (n ? String(i.seq) === n : String(i.tarefa).toLowerCase() === k) : so(j).some((w) => W.has(w))));
+  return citado.includes(true) ? parados.filter((_, j) => !citado[j]).map((i) => i.id) : [];
+}
 export const MARCA_CONFIRMAR = (seq) => `Encaminho ao D1? Responda "sim" na próxima mensagem para encaminhar o pedido da mensagem ${seq}.`;
+// r6 I-3: "prossiga com o pedido da mensagem 12", "retome a TSK-…": o jeito inequívoco de dizer qual
+const RE_RETOMA_CODIGO = new RegExp(INI + RETOMAR + " (?:com )?(?:(?:o |a )?(?:pedido|tarefa) )?(?:(?:d?a )?mensagem \\d{1,18}|(?:d?a )?tsk-\\d{8}-[0-9a-z]{6})(?:,? (?:por favor|joana))*[.!]*$");
 function semVeto(frases, pendentes) {
   const pede = (f) => !assunto(f), desiste = (f) => RE_DESISTE.test(f) && pede(f);
   if (frases.some(desiste)) return "desistir";
   if (frases.some((f) => (RE_ACAO.test(f) || RE_QUERO.test(f)) && pede(f) && !RE_TEXTO.test(f) && !RE_CAPACIDADE.test(f))) return "acao";
   if (frases.some((f) => RE_EXCLUSIVA.test(f) && pede(f))) return "exclusiva";
-  const retoma = (f) => { if (RE_RETOMA.test(f)) return true; const x = RE_RETOMA_OUTRA.exec(f)?.[1]; if (x === undefined) return null; return !/\?$/.test(f) && !RE_EXPLICA.test(x) && !/\b(?:quando|se|depois|assim que)\b/.test(x) && pendentes.some((p) => soDoTitulo(x, p)); }, r = frases.map(retoma);
+  const retoma = (f) => { if (RE_RETOMA.test(f) || RE_RETOMA_CODIGO.test(f)) return true; const x = RE_RETOMA_OUTRA.exec(f)?.[1]; if (x === undefined) return null; return !/\?$/.test(f) && !RE_EXPLICA.test(x) && !/\b(?:quando|se|depois|assim que)\b/.test(x) && pendentes.some((p) => soDoTitulo(x, p)); }, r = frases.map(retoma);
   return r.includes(true) && !r.includes(false) && frases.every((f, k) => r[k] || f.split(" ").length <= 2) && !frases.some((f) => RE_CONVERSA.test(f) || /\?$/.test(f)) ? "retomar" : "consulta";
 }
 

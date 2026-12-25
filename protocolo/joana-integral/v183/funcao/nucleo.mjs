@@ -1,3 +1,4 @@
+// v1.8.3-r6, 25/12 (ORD-20261225-PMC6TCRC): o registro leva a autorização do titular (seq + sha256), conferida no banco.
 // v1.8.3-r2, 25/12 (ORD-20261225-V4HTV0Q6; parecer D3 ORD-20261225-HQGF2V5U): A-1 — desligado, consulta é igual à r2; ligado, a trava compara com o que foi
 //   lido (Central, painel, busca, ferramentas) e não apaga fato verdadeiro.
 // v1.8.3, 25/12 (TSK-20261225-WR6XAD, ORD-20261225-6D2A7B4S): ENCAMINHAMENTO — com dep.encaminhar, o pedido de desenvolvimento do titular vira uma tarefa e,
@@ -18,7 +19,7 @@
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
 import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r5";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r6";
 const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
@@ -271,7 +272,7 @@ export async function responder(msg, dep) {
           saida = await busca({ consulta: String(a.consulta || "").slice(0, 300), desde: a.desde ?? null, ate: a.ate ?? null, pessoa: a.pessoa ?? null, limite: 8 });
         } else if (c.name === "encaminhar_desenvolvimento" && enc?.oferecer) {
           let a; try { a = JSON.parse(c.arguments || "{}"); } catch { a = {}; }
-          if (!resultado) resultado = await dep.encaminhar.executar(enc.confirmado ? { ...base, seq: enc.confirmado.seq } : base, a);   // uma vez por mensagem; r5: o "sim" registra o pedido que confirmou
+          if (!resultado) resultado = await dep.encaminhar.executar({ ...base, seq: enc.confirmado?.seq ?? base.seq, autorizacao: enc.autorizacao }, a);   // uma vez por mensagem; r5: o "sim" registra o pedido que confirmou
           saida = { registro: recibo(resultado), aviso: "é tudo o que está confirmado; o registro entra sozinho no fim da resposta" };
         } else saida = { erro: "ferramenta desconhecida" };
         extra.push({ type: "function_call", call_id: c.call_id, name: c.name, arguments: c.arguments }, { type: "function_call_output", call_id: c.call_id, output: JSON.stringify(saida) });

@@ -32,7 +32,15 @@ caso r4-assunto-ignorado funcao/intencao.mjs 'alvo = doTema.length ? doTema : it
 caso r4-frase-inteira-sai funcao/intencao.mjs 'if (!fica.length) return "";' 'return "";' R4-03
 caso n2-ressalva-vira-negacao funcao/intencao.mjs 'const x = s.replace(RE_RESSALVAS, " "), m' 'const x = s, m' R3-02   # r4: a oração já isola "Não se preocupe"; sobra "não há dúvida de que…"
 # r5 (parecer D3 KA0B2JD8): unidade, em r5.test.mjs
-T=r5 caso r5-direto-aceita-tudo funcao/intencao.mjs 'return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));' 'return true;' R5-0
+T=r5 caso r5-direto-aceita-tudo funcao/intencao.mjs 'if (analisar(texto).veto) return false;' 'return true;' R5-0   # r6: o alvo é o comando
 T=r5 caso r5-confirmacao-solta funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' R5-04
 T=r5 caso r5-marca-em-qualquer-linha funcao/encaminhar.mjs '.trim().split("\n").pop().includes(' '.includes(' R5-05
 T=r5 caso r5-titular-no-meio-ignorado funcao/encaminhar.mjs 'while (k >= 0 && antes[k].autor !== "solicitante")' 'while (k >= 0 && antes[k].autor !== "solicitante" && false)' R5-05
+# r6 (parecer D3 3N7YXV2B): unidade, em r6.test.mjs
+T=r6 caso r6-confirma-cortesia funcao/intencao.mjs 'RE_CONFIRMA.test(t); };' 'RE_CONFIRMA.test(t) || RE_CORTESIA.test(t); };' R6-01
+T=r6 caso r6-comando-com-condicao funcao/intencao.mjs '(?:,? por favor)? ?(?::|\n)\s*(?=\S)/' '[^:\n]*(?::|\n)\s*(?=\S)/' R6-02
+T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(corpo)' '' R6-02
+T=r6 caso r6-duvida-libera funcao/intencao.mjs '? "nenhum" : "duvida";' '? "nenhum" : "nenhum";' R6-04
+T=r6 caso r6-ignora-titulo funcao/intencao.mjs 'return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;' 'return parados;' R6-05
+T=r6 caso r6-ignora-mensagem funcao/intencao.mjs 'if (n || k) return parados.filter' 'if (false) return parados.filter' R6-05
+T=r6 caso r6-nada-poupa funcao/intencao.mjs 'nada|nenhum[a]?|' '' R6-06

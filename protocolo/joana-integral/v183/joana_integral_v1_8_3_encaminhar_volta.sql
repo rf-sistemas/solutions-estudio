@@ -6,9 +6,13 @@ drop function if exists joana_memoria._enc_conciliar(bigint, text);
 drop function if exists joana_memoria._enc_json(joana_memoria.intencoes);
 drop function if exists joana_memoria._enc_redisparo(text);
 drop function if exists joana_memoria._enc_elegivel(text);
+drop function if exists joana_memoria._enc_nao_lida(text, bigint);   -- r6
+drop function if exists joana_memoria._enc_confirma(text);
+drop function if exists joana_memoria._enc_comando(text);
+drop function if exists joana_memoria._enc_norm(text);
 do $$ begin
   if to_regclass('joana_memoria.intencoes') is not null and not exists (select 1 from joana_memoria.intencoes) then
-    drop table joana_memoria.intencao_passos; drop table joana_memoria.intencoes; drop function joana_memoria._intencao_protegida(); end if;
+    drop table joana_memoria.intencao_leituras; drop table joana_memoria.intencao_passos; drop table joana_memoria.intencoes; drop function joana_memoria._intencao_protegida(); end if;
 end $$;
 delete from joana_memoria.config where chave in ('encaminhar', 'encaminhar_projetos', 'encaminhar_max_dia');
 commit;

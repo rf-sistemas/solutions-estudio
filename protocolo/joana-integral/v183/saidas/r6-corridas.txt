@@ -1,0 +1,60 @@
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,0,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,0,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,0,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,1,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,1,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ /home/user/entrega/protocolo/joana-integral/v183/testes/banco.test.mjs
+CR-05 ordens por rodada: 0,0,0,0,0,1
+✔ CR-05 M-1, concorrência: desistência e emissão em 6 rodadas (duas com a ordem dos passos fixada, quatro soltas): ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✔ CT-08 I-4 (D3): veto, cancelamento ou dúvida enquanto o modelo responde ao pedido → 0 tarefa, 0 ordem, 0 disparo; inclusive no "sim"; nem a retomada emite
+✔ CT-09 I-4: mensagem GRAVADA e ainda não lida segura a emissão; lida como veto, suspende; lida como neutra, o pedido segue sozinho, sem novo "sim"
+CT-11 disparos por rodada: 0,0,0,1,1,1
+✔ CT-11 I-4, concorrência: veto lido e emissão em 6 rodadas: ou não há disparo e o pedido fica suspenso, ou o disparo veio antes e a resposta diz que a ordem segue ativa
+✔ CT-14 idempotência: 5 "sim" iguais atendidos juntos, "prossiga" repetido e leitura repetida = 1 tarefa, 1 ordem, 1 disparo; leitura e autorização não se reescrevem
+total: 7 ok, 0 falhas
