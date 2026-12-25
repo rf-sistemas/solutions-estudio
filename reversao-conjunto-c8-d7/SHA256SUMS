@@ -1,0 +1,6 @@
+bbf41e7744629be066b43bf2d628f2efaea78735a61a2890be35caaf62827394  ./LEIA-ME.md
+12fcd54269343adcb616df821db7738de7c60db16e0bc20b2752daf3870bba5e  ./ROTEIRO-VOLTA.txt
+dcb789fe1666ca029bbdc92ecf8b4fd74d2933ffe66d29362706353f3d51a805  ./evidencias/saida-pg17.txt
+a2ccc88b971eab051912ff4d3e2ff1c56b45f6380c391779da97d8805d54b3fe  ./sql/conferir_c8.sql
+3964916c619d91cb918827a7f0918181a0e84c4799dbc8feca41f149471aceb3  ./sql/d1_custodia_estados_volta_c8.sql
+2521700d3e51692ee588a7404bfaeb8a3a8bb3e06e163a5c5859d3d9ba25ce2b  ./testes/rodar.sh

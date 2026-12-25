@@ -1,0 +1,19 @@
+# Volta do conjunto da comunicação (39df072) com o C-8 (04cb4fb) instalado e desligado. PROPOSTA DO D7, NÃO APLICADA.
+# Só com auditoria do D3, autorização do Renato e sem janela aberta. Parar na primeira recusa. Não usar CASCADE.
+#
+# 0. Antes de tudo, só leitura: sql/conferir_c8.sql, linhas 1 a 7 em "t". A linha 8 diz qual volta usar no passo 15.
+# 1. Desligar, na ordem do ROTEIRO-CONJUNTO.txt do D4: L3, L2, L1. Depois, voltar a Edge.
+# 2. Voltar 19, 18, 17 e 16 pela terceira coluna do ROTEIRO-CONJUNTO.txt.
+# 3. Passo 15: rodar reversao-conjunto-c8-d7/sql/d1_custodia_estados_volta_c8.sql no lugar de
+#    95f4e26:custodia/sql/d1_custodia_estados_volta.sql.
+# 4. Voltar 14, 12, 11 ... 01 pela terceira coluna, sem mudança (o 13 não tem volta).
+# 5. Só leitura: sql/conferir_c8.sql de novo, linhas 1 a 7 em "t".
+#
+# SE ALGUÉM JÁ RODOU A VOLTA ORIGINAL DO 15 e o banco recusou: nada mudou nesse passo; 19 a 16 já saíram. Duas saídas, as duas testadas:
+#   A. desistir da volta: reinstalar 16, 17, 18 e 19. O conjunto fica completo de novo.
+#   B. continuar a volta: ir para o item 3 acima.
+#
+# NÃO FAZER:
+#   - DROP ... CASCADE em d1_fato_estado: leva junto a c8_ler, e o conciliador do C-8 deixa de funcionar.
+#   - c8_conciliador_volta.sql ou c8_conciliacao_volta.sql para "destravar": isso remove o C-8 do HML.
+#   - apagar o esquema d4_guarda, se ele aparecer: são as propostas assinadas, e reinstalar as traz de volta.

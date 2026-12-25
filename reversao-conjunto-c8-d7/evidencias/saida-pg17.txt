@@ -1,0 +1,46 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+== PostgreSQL 17.12; a base do D4, com os dois corpos sem comentários que o HML tem, e o C-8 por cima
+✔ V-01 os dois corpos do HML entram
+✔ V-02 o C-8 (04cb4fb) instala
+     f pts_hml.c8_conciliar(text,boolean,boolean) 58e94fe9d7755f6111fd8f28660b2204 postgres {postgres=X/postgres}
+     f pts_hml.c8_ler(text,text) d47bdbf4b381a40c6a0c8f760185facd postgres {postgres=X/postgres}
+     f pts_hml.d1_fato_estado(text,text) 0bb54ee315a1e40f71a57d1a146b22b3 postgres {postgres=X/postgres}
+     f pts_hml.diagnostico_central_pts(timestamp with time zone,text) 725df869bcc61b7dade2b42270743d11 postgres {postgres=X/postgres}
+     d function pts_hml.c8_ler(text,text) <- function pts_hml.d1_fato_estado(text,text)
+     d function pts_hml.c8_ler(text,text) <- function pts_hml.diagnostico_central_pts(timestamp with time zone,text)
+     409
+✔ V-03 as definições são as lidas no HML em 25/12
+✔ V-04 conferir_c8.sql: 1 a 7 em t
+== instalar os 19 passos por cima do C-8
+✔ V-05 os 19 entram, e o C-8 fica igual e desligado depois de cada um
+✔ V-06 as 112 funções conferem
+✔ V-07 conferir_c8.sql
+== voltar pelo roteiro original
+✔ V-08 19 a 16 voltam
+✔ V-09 o 15 é recusado por causa do C-8, e nada muda nesse passo
+✔ V-10 parado ali, o C-8 segue igual
+✔ V-11 saída A: reinstalar 16 a 19 devolve o conjunto completo
+✔ V-12 saída B: seguir do 15 com a volta proposta, até o 01
+== voltar pelo roteiro proposto
+✔ V-13 19 a 01 voltam, e o C-8 fica igual e desligado depois de cada passo
+✔ V-14 conferir_c8.sql
+✔ V-15 as saídas B e a volta direta dão o mesmo banco
+     diferença para o banco de antes da instalação:
+       169c169
+       < f pts_hml.transicao_ok(text,text) b65c6a9ef1a6dd3a2976a4b66989fe2f postgres {postgres=X/postgres}
+       ---
+       > f pts_hml.transicao_ok(text,text) c4a5bc65538cf119f08f25d5a21795d5 postgres {postgres=X/postgres}
+✔ V-16 só o texto de transicao_ok difere, e só nos comentários
+✔ V-17 a base continua aceita pela conferência do C-8 (só acusa que as quatro funções já existem)
+✔ V-18 instalar tudo de novo dá o mesmo banco
+== com a coordenação usada: propostas guardadas em d4_guarda
+✔ V-19 proposta e item fictícios
+✔ V-20 a volta proposta passa inteira
+✔ V-21 a proposta e o item ficam em d4_guarda
+✔ V-22 reinstalar traz as duas de volta, com o C-8 igual
+== contraprovas da peça proposta
+✔ V-23 sem o C-8, a volta proposta dá o mesmo que a original
+✔ V-24 se d1_fato_estado não for a do C-8, recusa e nada muda
+✔ V-25 fora de ordem (15 antes do 16), igual à regra original: conferido só que o C-8 não muda
+TUDO OK
