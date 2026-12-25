@@ -1,14 +1,32 @@
-✔ M00 controle passa
+✔ M00 controle passa (17 casos)
 ✔ M01 pego por OP-05 
+✔ M02 pego por OP-05 
 ✔ M03 pego por OP-03 
 ✔ M04 pego por OP-01 
-✔ M05 pego por OP-07 
-✔ M06 pego por OP-01 OP-03 
-✔ M07 pego por OP-05 
-✔ M08 pego por MC-01 
-✔ M09 pego por MC-02 
-pegos 8 de 8
-
-real	1m28.594s
-user	1m36.308s
-sys	0m23.028s
+✔ M05 pego por OP-03 
+✔ M06 pego por OP-09 
+✔ M07 pego por OP-09 
+✔ M08 pego por OP-09 
+✔ M09 pego por OP-09 
+✔ M10 pego por OP-09 
+✔ M11 pego por OP-09 
+✔ M12 pego por OP-11 
+✔ M13 pego por OP-11 
+✔ M14 pego por OP-12 
+✔ M15 pego por OP-11 
+✔ M16 pego por OP-11 
+✔ M17 pego por OP-14 
+✔ M18 pego por OP-14 
+✔ M19 pego por OP-15 
+✔ M20 pego por OP-15 
+✔ M21 pego por OP-16 
+✔ M22 pego por LT-01 
+✔ M23 pego por OP-09 
+✔ M24 pego por MC-02 
+✔ M25 pego por MC-06 
+✔ M26 pego por MC-07 
+✔ M27 pego por MC-08 
+✔ M28 pego por MC-09 
+✔ M29 pego por MC-01 
+✔ M30 pego por MC-03 
+pegos 30 de 30

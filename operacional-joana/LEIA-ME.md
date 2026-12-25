@@ -1,64 +1,73 @@
-# Joana sem depender do Renato para ler a Central (D1, ordem urgente de 24/12/2026, TSK-20261223-PYGHAP)
+# estado_operacional da Joana, versão corrigida (D1, ORD-20261225-J56Z8VQY, TSK-20261223-PYGHAP)
 
-**Situação: laboratório.** Nada foi aplicado, publicado, mesclado ou ligado. Base: o ritmo pós-piloto `ad4908c`, sem retrabalho.
-Falta: auditoria do D3 neste delta e aprovação assinada do Renato.
+**Situação: laboratório.** Nada foi aplicado, implantado, publicado, mesclado ou ligado. O HML não foi lido.
+Corrige só o delta da v27 (`d4497e6`). P-1, ritmo e S20 não foram tocados. Falta a auditoria do D3 e a aprovação do Renato.
 
-## O que resolve
+Os pareceres completos (D3 `e062cb6`, D5 `f50e856`, D8) estão em repositório fora do alcance desta sessão. Usei os fatos das notas 20, 21 e 24.
 
-| Pedido | Como |
-|---|---|
-| 1. Acesso permanente e autorizado pelo conector | ferramenta nova `estado_operacional` no mcp-estudio, com o login e o `mcp_acessos` de hoje. No banco, `public.joana_operacional(jsonb)`, só leitura e só para a `service_role` (a Edge). Traz também as proteções que o Renato conferia à mão: S20, guardas da JANELA/2 e do piloto, C-8, canais e emissores do D1 e do D3, piloto e ritmo |
-| 2. Fim das chamadas repetidas e do limite de 60/h | uma chamada traz o que pedia `central_janela`, `central_fila`, `central_atividade` e `pts_tarefa`. Com `desde` = `cursor` da leitura anterior, vem só o que mudou. Balde próprio de **120/h** só para essa leitura; o balde de **60/h das demais ferramentas fica igual** |
-| 3. Continuidade logo depois de cada entrega confirmada | cada agente vem com `pode_emitir_agora` e o motivo, pelas mesmas contas da Central (`_central_saldo`, agente ocupado, intervalo do canal). As entregas confirmadas aparecem em `novidades` |
-| 4. Política pós-piloto `ad4908c` | a mesma prova de conclusão (`d1_sessao_encerrada`). Com o ritmo ligado, diz "pode" logo depois da conclusão comprovada; sem ele, diz até que horas o intervalo segura |
-| 5. Testado e reversível | 13/13 testes e 8/8 contraprovas; volta de uma linha no banco e uma troca de entrada na Edge |
+## O que mudou
 
-Não muda: assinaturas, emissão, travas da Central e do S20, guardas, C-8, permissões das 44 ferramentas, webhooks, credenciais e custo.
-"pode_emitir_agora" só informa; quem decide continua sendo a Central.
+| Achado | Correção | Prova |
+|---|---|---|
+| **A-1** (D3): texto cru em detalhe de fase, alerta e bloqueio | Todo texto livre passa por limpeza **no banco** e de novo na Edge, com o `limparTexto` do D3. O detalhe de alerta saiu; ficam tipo, agente, hora e ordem. Também limpos: notas, decisões, motivo da política, autor, projeto, finalidade e ramo da entrega | OP-09, OP-10, LT-01, ED-01 |
+| **I-1** (D5/D8): 155 fases viravam 80 e o cursor avançava | Páginas da mais antiga para a mais nova. O cursor só anda sobre o que saiu; `ha_mais` manda continuar | OP-11 |
+| **I-2** (D5): gravação confirmada tarde sumia | O cursor segue a **transação** que gravou a linha, não o relógio. Não há margem de tempo: transação longa aparece quando confirma | OP-12, OP-13 |
+| **I-3/I-5**: reinício, 48 h e cursor futuro calados | Cada caso vira um aviso em `continuidade.avisos`, e a leitura recomeça sem pular | OP-14 |
+| **I-4/B-6**: abertas antigas não apareciam | Total, vencidas e impedidas, sem limite de idade, em páginas | OP-15 |
+| **B-5**: "pode emitir" parecia garantia | Diz o que não verificou. Por tarefa pedida: se está no escopo da janela e quais finalidades estão ocupadas. Quem decide é a Central | OP-16 |
+| **B-4** (D3): lote contava como uma chamada | Cada chamada do lote pesa, tudo ou nada, antes de executar | MC-02 |
+| **D8**: 429 sem hora | Diz a hora em que o pedido inteiro cabe e que nada foi executado; traz `Retry-After` | MC-06, ED-01 |
 
-## Arquivos
+**O preço do cursor novo:** enquanto houver gravação aberta no banco, a leitura seguinte pode repetir linhas. A Joana descarta pelo `id`. Resposta perdida: repetir o cursor antigo.
 
-- `sql/joana_operacional.sql` (+ `joana_operacional_volta.sql`): uma função STABLE (o banco recusa gravação dentro dela), security definer, projeção fechada.
-  Nada sai de texto de ordem, envelope, assinatura, URL ou token de canal, nem de hash de token. Detalhes saem cortados em 300 caracteres. Recusa instalar por cima.
-- `sql/conferir.sql`: leitura antes e depois. Lida no HML em 24/12: itens 1 a 5 em `true` (evidência no repositório privado).
-- `mcp/operacional.ts` (a ferramenta) e `mcp/limite.ts` (os dois baldes).
-- `../protocolo/joana-integral/v18/mcp-estudio-v27/index.ts`: a v26 que está no ar (`824ca80`) sem mudança, com os módulos fixados nesse commit. Entram 2 imports, 1 registro e o bloco do limite (MC-04 confere linha a linha).
-- `implantacao/mcp-estudio-entrada.ts`: a entrada da Edge, com a volta para a v26.
+## Orçamento por hora: proposta, desligada
 
-## Testes (`testes/rodar.sh`, PostgreSQL 16 e Node 22, cerca de 20 s)
+Sem configurar nada, os limites são os de antes: **60/h para tudo e 120/h só da leitura consolidada**.
+A proposta do D8 está pronta atrás de `MCP_ORCAMENTO`: baldes próprios para conexão e escritas, parte das escritas reservada às ordens, e nota repetida não grava duas vezes. Configuração incompleta ou inválida volta aos limites de sempre.
 
-A bancada é a do ritmo (central.ts, travas do D4, S20, JANELA/2 e piloto reais). O estado é conferido **contra a Central**: o que ele diz tem de ser o que ela faz com a ordem seguinte.
+Recusa na primeira tentativa, em simulação (`evidencias/simulacao.txt`; taxas aproximadas das notas do D8, não é medição):
 
-| Caso | Resultado |
-|---|---|
-| OP-01 ritmo ligado: depois de cada conclusão diz "pode" e a Central aciona, 6 vezes; na 7ª diz "janela já usada (6 de 6)" e a Central não aciona | ok |
-| OP-02 ritmo desligado (como o HML hoje): diz "intervalo até HH:MM" e a Central adia; vencido o intervalo, diz "pode" e a retomada aciona | ok |
-| OP-03 disparo recusado mantém o intervalo; sem janela; agente com ordem em curso depois do intervalo; a Central concorda em todos | ok |
-| OP-04 projeção fechada: segredo plantado no texto da ordem e no canal não sai | ok |
-| OP-05 só leitura: STABLE, roda em transação só leitura, banco e dados idênticos; anon e authenticated não executam | ok |
-| OP-06 cursor: a 2ª leitura só traz o que mudou; a entrega confirmada aparece uma vez | ok |
-| OP-07 entradas: mais de 5 tarefas ou `desde` inválido = erro; janela máxima de 48 h | ok |
-| OP-08 volta: banco idêntico ao de antes; reinstalar por cima é recusado | ok |
-| MC-01 a MC-03 baldes e ferramenta; MC-04 delta v26 → v27; MC-05 `deno check` | ok |
-| Contraprovas (`testes/mutacoes.sh`): permissão, ocupado, prova do ritmo, saldo, STABLE, 48 h, os dois baldes | 8/8 pegas, controle passa |
+| 8 agentes, no pico | Ordens | Outras escritas | Conexão |
+|---|---|---|---|
+| v26, no ar | 70% | 68% | 66% |
+| v27 sem configurar | 51% | 51% | 48% |
+| Exemplo A: escritas 60, reserva 20 | 6% | 28% | 0% |
+| Exemplo B: escritas 90, reserva 30 | 0% | 4% | 0% |
 
-## Roteiro de aprovação e aplicação
+**Decisão do Renato:** se liga e com quais números. Os exemplos usam geral 60, consolidada 120 e conexão 120. No pico simulado, o A ainda recusa ordens.
 
-1. **D3** audita só este delta.
-2. **Renato aprova com a passkey** (`atividade.html`, "emitir ordem", D1, `informar`, classe "alteração aplicada em homologação (só Renato)", TSK-20261223-PYGHAP, 24 h):
-   > APROVO a leitura consolidada da Joana: aplicar no HML joana_operacional.sql sha256 `<ver SHA256SUMS>` e implantar a Edge mcp-estudio v27 pela entrada implantacao/mcp-estudio-entrada.ts no commit `<este commit>`. Só leitura; balde de 60/h das demais ferramentas igual; 120/h só para estado_operacional.
-3. Quem o Renato autorizar: `conferir.sql` com os itens 1 a 5 em true. Depois aplica `joana_operacional.sql` e repete o `conferir.sql` (item 7 em true). Por último, implanta a entrada com o SHA.
-4. **Plugin da Joana:** atualizar a lista de ferramentas no ChatGPT para a `estado_operacional` aparecer. É a mesma conexão, sem login novo.
-5. Para continuar sem espera depois da conclusão, aplicar o ritmo `ad4908c` pelo roteiro dele. Sem o ritmo, a Joana vê a hora exata em que pode emitir.
+## Testes
 
-## Voltar
+Node 22, PostgreSQL 16 e deno. `testes/rodar.sh` leva cerca de 20 s, `testes/mutacoes.sh` cerca de 25 s.
 
-- Edge: reimplantar a entrada da v26 (linha comentada em `implantacao/mcp-estudio-entrada.ts`).
-- Banco: `sql/joana_operacional_volta.sql`. A função não cria nem muda mais nada (OP-08).
+- **29/29** casos, e **9/9** repetidos sobre o conjunto P-1 + ritmo (`2b9e43f`).
+- **30/30** defeitos plantados pegos.
+- A Edge v27 inteira rodou aqui pela primeira vez, em Deno, contra um Supabase falso (ED-01 e ED-02).
+- Reais: `central.ts`, travas do D4, S20, guardas. Simulados: o disparo das rotinas, o Supabase da Edge e o tempo.
+
+## O que cada um verifica (só o que mudou desde `d4497e6`)
+
+- **D3:** `sql/joana_operacional.sql` (`_joana_limpar`, `_joana_nome` e onde são usados), `projetar()` em `mcp/operacional.ts`, permissões das 4 funções. OP-05, OP-09, LT-01; M01, M02, M06 a M11, M22, M23.
+- **D5:** o trecho "novidades" e a montagem do cursor no mesmo SQL. OP-11 a OP-15; M12 a M20. Vale repetir a carga dele de 155 fases e as transações longas.
+- **D8:** `mcp/limite.ts` e `testes/simular.mjs`. MC-01, MC-02, MC-06 a MC-10; M24 a M29. Vale trocar as taxas pelas medidas dele.
+
+## Aplicar (só com autorização) e voltar
+
+1. Auditoria do D3 e aprovação assinada do Renato, citando o SHA256 do SQL (`SHA256SUMS`) e o commit.
+2. `sql/conferir.sql` com os itens 1 a 6 em `true`; depois `sql/joana_operacional.sql`; repetir o `conferir.sql`, com o item 9 em `true`.
+3. Implantar `implantacao/mcp-estudio-entrada.ts` com o commit. Não criar `MCP_ORCAMENTO`.
+4. Atualizar a lista de ferramentas do plugin da Joana.
+
+É independente do conjunto P-1 + ritmo: pode entrar antes ou depois.
+
+**Volta:** reimplantar a entrada da v26 e rodar `sql/joana_operacional_volta.sql`. O banco fica idêntico (OP-08). Se a proposta tiver sido ligada, a v26 conta as conexões registradas no limite dela por até 1 hora.
 
 ## Limites
 
-- O balde de 120/h é capacidade nova, só de leitura. O Renato pode baixar `LIMITE_CONSOLIDADA_HORA` antes de implantar.
-- A Edge v27 não foi executada fora do laboratório: ela importa módulos pela rede, que este ambiente não alcança. Os módulos novos têm testes e `deno check`; o resto é a v26 igual à que está no ar.
-- Não testei a função no próprio HML, para não instalar nada lá. A bancada reproduz a cadeia dele, e o `conferir.sql` foi lido no HML.
-- A lista de ferramentas que o ChatGPT mostra depende de atualizar o plugin (passo 4).
+1. O cursor depende de fases e eventos só receberem linhas novas. O `conferir.sql` confere os gatilhos que garantem isso.
+2. Depois de uma restauração do banco, um cursor antigo pode não ser reconhecido como futuro. Nesse caso, recomeçar com `desde`, no máximo 48 h; o que for mais antigo se confere com `pts_tarefa`.
+3. A limpeza reconhece formatos, não adivinha: um segredo escrito como palavra comum passa. Ela também tira trechos legítimos com 24 caracteres ou mais, como SHA dentro de nota.
+4. **Achado fora deste delta:** o `limparTexto` do D3, usado nas outras ferramentas, não reconhece identificador de rotina `trig_…` (só `rtn_` e `trg_`) nem palavra partida por caractere invisível. Aqui o banco já tira o `trig_`; a palavra partida continua passando. Não mexi no módulo dele.
+5. Pedidos simultâneos podem passar um pouco do limite por hora: a conta é feita antes de executar. Já era assim.
+6. A nota repetida só é reconhecida se a primeira já tiver terminado. Ordem repetida continua barrada pelo S20, com qualquer configuração (OP-16).
+7. O HML é PostgreSQL 17 segundo o D7; aqui foi o 16.

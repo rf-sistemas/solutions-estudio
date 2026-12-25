@@ -1,5 +1,5 @@
 // mcp-estudio v27 (D1, 24/12/2026, ordem urgente): v26 que está no ar SEM MUDANÇA + a ferramenta estado_operacional (leitura consolidada e fechada
-// da Central, public.joana_operacional) com balde próprio de 120/h; o balde de 60/h das demais ferramentas fica igual. PROPOSTA, NÃO IMPLANTADA.
+// da Central, public.joana_operacional) com balde próprio de 120/h; o balde de 60/h das demais ferramentas fica igual, agora com lote contado e hora de liberação no 429. PROPOSTA, NÃO IMPLANTADA.
 // Os módulos da v26 são importados FIXADOS no commit 824ca80 (o mesmo código no ar). Volta: reimplantar a entrada da v26 (824ca80).
 // mcp-estudio v26 (D1, 22/12/2026): v25 + textos da homologação real (leitura já autorizada, horário da Bahia, protocolo exato); mesmas portas e permissões; as 44 de antes iguais. PROPOSTA, NÃO IMPLANTADA.
 // mcp-estudio v25 (D1, 22/12/2026): v24 + BUSCA na memória de longo prazo (porta joana_memoria_busca da v1.8): 4 ferramentas próprias + rota explícita [busca]/[registro]/[linha]/[memória] na arquitetura; as 44 ferramentas de antes iguais. PROPOSTA, NÃO IMPLANTADA.
@@ -39,7 +39,7 @@ import { interpretar, executar, registrarBusca, COMO_BUSCAR } from "https://raw.
 import { registrarContinuidade } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/824ca80ae7a6edfecc4d3edd79648b77dbb149cc/protocolo/joana-integral/v17/mcp-estudio-v22/joana-continuidade.ts";   // v22 (D1): continuidade ChatGPT ⇄ Solutions (mesmo arquivo da v22)
 import { blocoContinuidade } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/824ca80ae7a6edfecc4d3edd79648b77dbb149cc/protocolo/joana-integral/v17/mcp-estudio-v23/visao-continuidade.ts";   // v23 (D1): ponte pela visao_geral
 import { registrarOperacional } from "../../../../operacional-joana/mcp/operacional.ts";   // v27 (D1): leitura consolidada da Central
-import { nomesChamados, balde, excedeu } from "../../../../operacional-joana/mcp/limite.ts";   // v27 (D1): balde próprio da leitura consolidada
+import { lerOrcamento, orcar, jaFeita } from "../../../../operacional-joana/mcp/limite.ts";   // v27 (D1): orçamento por hora
 import { registrarAvisos } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
 const VERSAO_BASE = "mcp-estudio v2.15 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8 + CV-2 papel joana)";
@@ -49,6 +49,7 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const FN = URL_SB.replace(/\/$/, "") + "/functions/v1/mcp-estudio";
 const LIMITE_HORA = 60;
+const ORCAMENTO = lerOrcamento(Deno.env.get("MCP_ORCAMENTO"));   // v27 (D1): ausente ou inválido = 60/h + 120/h da consolidada
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, accept, mcp-session-id, mcp-protocol-version",
@@ -85,7 +86,7 @@ function montar(uid: string, clientId: string | null) {
     server.registerTool(nome, { description: desc, inputSchema: schema, annotations: { readOnlyHint: !escrita, destructiveHint: false } } as any, async (args: any) => {
       const t0 = Date.now();
       try {
-        const r = await fn(args || {});
+        const r = await jaFeita(admin, uid, nome, args, ORCAMENTO) ?? await fn(args || {});   // v27 (D1): sem MCP_ORCAMENTO, jaFeita devolve null sem consultar nada
         await admin.from("mcp_log").insert({ user_id: uid, client_id: clientId, ferramenta: nome, args, ok: true, ms: Date.now() - t0 });
         return txt(r);
       } catch (e) {
@@ -476,7 +477,7 @@ function montar(uid: string, clientId: string | null) {
   // v22 (D1): memória única + painel; o login MCP (uid) vai junto e o banco confere que é o login ativo de papel 'joana'
   registrarContinuidade(reg as any, z, portaMemoria, portaPainel);
   registrarBusca(reg as any, z, portaBusca);   // v25 (D1): aparecem quando o plugin for atualizado
-  registrarOperacional(reg as any, z, async (fn: string, args: Record<string, unknown>) => ok(await admin.rpc(fn, args) as any));   // v27 (D1)
+  registrarOperacional(reg as any, z, async (fn: string, args: Record<string, unknown>) => ok(await admin.rpc(fn, args) as any), limparTexto);   // v27 (D1)
   return server;
 }
 
@@ -518,8 +519,8 @@ Deno.serve(async (req) => {
   const ac = await admin.from("mcp_acessos").select("ativo").eq("user_id", uid).maybeSingle();
   if (!ac.data || !ac.data.ativo) return json({ error: "forbidden", error_description: "este login não está liberado para a Joana (mcp_acessos)" }, 403);
   if (req.method === "POST") {   // v27 (D1): o mesmo balde de 60/h para tudo que já existia; a leitura consolidada conta no balde dela
-    const b = balde(nomesChamados(await req.clone().text()));
-    if (await excedeu(admin, uid, b)) return json({ error: "rate_limited", error_description: b.mensagem }, 429);
+    const cheio = await orcar(admin, uid, clientId, await req.clone().text(), ORCAMENTO);
+    if (cheio) return json(cheio.corpo, 429, cheio.cabecalhos);
   }
   const server = montar(uid, clientId);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

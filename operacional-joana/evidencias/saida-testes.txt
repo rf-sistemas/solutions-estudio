@@ -1,21 +1,43 @@
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-✔ MC-01 balde: só a leitura consolidada (sozinha ou em lote só dela) vai ao balde próprio; qualquer outra coisa fica no geral de 60/h
-✔ MC-02 contagem: o geral conta tudo MENOS a leitura consolidada; o próprio conta só ela; limite exato (60 e 120)
-✔ MC-03 ferramenta: nome, só leitura, até 5 tarefas no formato TSK, desde opcional; chama só public.joana_operacional com p
-✔ MC-04 delta v26 → v27: só cabeçalho, VERSAO, imports fixados em 824ca80, 2 imports novos, 1 registro e o bloco do limite; o resto é a v26 no ar
+✔ ED-01 Edge v27 real sem configuração: sobe, conecta, lista a ferramenta, limpa a saída e responde 429 com hora; a consolidada segue com o geral cheio
+✔ ED-02 Edge v27 real com a proposta ligada no laboratório: com o geral cheio ainda conecta e a ordem chega à ferramenta
+✔ LT-01 limpeza no banco contra o limparTexto do D3: nada que ele reconheça sobra (casos e 4.000 textos sorteados); frases da operação ficam iguais
+✔ MC-01 sem configuração vale o de sempre: 60/h geral e 120/h da consolidada, um não gasta o outro; protocolo não pesa, mas para com o geral cheio; outro login não conta
+✔ MC-02 lote: cada chamada pesa no balde dela, tudo ou nada, sem corte em 20
+✔ MC-03 ferramenta: nome, parâmetros, chama só public.joana_operacional com p, e a resposta passa pela projeção
+✔ MC-04 delta v26 → v27: só cabeçalho, VERSAO, imports fixados em 824ca80, 2 imports novos, 1 registro, o orçamento e o reenvio; o resto é a v26 no ar
 ✔ MC-05 tipos: deno check dos dois módulos novos
+✔ MC-06 429 diz quando libera: a hora em que o pedido INTEIRO cabe; na hora dita passa e um segundo antes não
+✔ MC-07 proposta (laboratório): conexão passa com o geral cheio e tem teto próprio; as outras escritas param antes da reserva; ordem usa a reserva; ordem não passa do teto
+✔ MC-08 configuração incompleta, a mais, fora da faixa ou ilegível = o de sempre, nunca sem limite
+✔ MC-09 reenvio da mesma nota: só na proposta, só igual, só há poucos minutos e só se a primeira deu certo
+✔ MC-10 listas de escrita conferem com o que o servidor registra como escrita (index v27 e módulos fixados)
 ✔ OP-01 ritmo ligado: depois de cada conclusão comprovada o estado diz 'pode emitir agora' e a Central de fato aciona; na 7ª diz 'esgotada' e a Central não aciona
 ✔ OP-02 ritmo desligado (como o HML hoje): depois da conclusão diz 'intervalo até HH:MM' e a Central adia; vencido o intervalo diz 'pode' e a retomada aciona
 ✔ OP-03 falha e falta de janela: disparo recusado mantém 'intervalo' (a Central adia); sem janela diz 'sem janela aberta'
 ✔ OP-04 projeção fechada: texto da ordem, assinatura, envelope, URL e token do canal e hash de token nunca saem; só a finalidade e cortes de 300
 ✔ OP-05 só leitura e permissões: STABLE, roda em transação só leitura, não muda banco nem dados; anon e authenticated não executam, service_role sim
-✔ OP-06 cursor: com 'desde' = cursor da leitura anterior só vem o que mudou; entrega confirmada aparece uma vez
-✔ OP-07 entradas: mais de 5 tarefas ou 'desde' inválido = erro; código fora do formato é ignorado; 'desde' antigo vira no máximo 48 h
+✔ OP-06 cursor: com o cursor da leitura anterior só vem o que mudou; entrega confirmada aparece uma vez
+✔ OP-07 entradas: lista grande, desde ou cursor inválido, cursor com desde e página inválida = erro; código fora do formato é ignorado
 ✔ OP-08 volta: a função sai e o banco fica idêntico ao de antes da instalação; reinstalar por cima é recusado
-OP-04 {"bytes":5591,"fases":6}
-OP-02 {"depois_da_conclusao":"intervalo do canal até 23:38 (Bahia)","depois_do_intervalo":"livre"}
+✔ OP-09 projeção (A-1): segredo, e-mail e endereço em detalhe de fase, nota, alerta, bloqueio, política, decisão, autor, projeto e ramo não saem do banco nem da Edge
+✔ OP-10 a Edge não estraga o que é legítimo: leitura comum sai igual à do banco, com avisos, cursor, códigos e textos fixos
+✔ OP-11 páginas: 155 fases, 31 entregas e 130 eventos com horários iguais saem todos, uma vez, em ordem; repetir um cursor do meio devolve a mesma página
+✔ OP-12 gravação confirmada tarde: aberta antes de várias leituras (com e sem subtransação, e no meio das páginas), aparece depois do commit; a desfeita nunca aparece
+✔ OP-13 concorrência: 5 gravadores com transações de duração variada e um leitor que perde respostas; no fim, o que foi lido = o que está no banco
+✔ OP-14 avisos de continuidade: sem cursor, limite de 48 h, desde no futuro e cursor à frente do banco são ditos, e a leitura não pula o que existe
+✔ OP-15 ordens abertas: total e páginas, sem limite de idade; impedida de 30 dias aparece; as dentro da validade vêm antes das vencidas
+✔ OP-16 elegibilidade: 'pode' é do agente; tarefa fora do escopo e finalidade ocupada aparecem à parte, e a Central recusa mesmo com 'pode' verdadeiro
+OP-04 {"bytes":6120,"fases":6}
+OP-02 {"depois_da_conclusao":"intervalo do canal até 00:22 (Bahia)","depois_do_intervalo":"livre"}
 OP-01 {"depois_da_conclusao":"livre: a última sessão terminou com conclusão comprovada","na_7a":"quantidade autorizada na janela já usada (6 de 6)","saidas":6}
-OP-03 {"falha":"intervalo do canal até 23:38 (Bahia)","sem_janela":"sem janela aberta que liste o agente","so_em_curso":"agente com ordem em curso: ORD-20261225-P9RMVJKD"}
-MC-04 {"linhas_v26":526,"saiu":9,"entrou":14}
+OP-03 {"falha":"intervalo do canal até 00:22 (Bahia)","sem_janela":"sem janela aberta que liste o agente","so_em_curso":"agente com ordem em curso: ORD-20261225-2EUDV756"}
+ED-01 {"ferramentas":49}
+OP-13 {"gravadas":340,"leituras":51,"perdidas":12}
+OP-09 {"impedimento":"falta acesso [removido] ; [removido] ; [removido] ; [removid"}
+MC-04 {"linhas_v26":526,"saiu":10,"entrou":16}
+OP-11 {"paginas":3,"fases":155,"entregas":31,"eventos":130}
 OP-06 {"primeira":4,"segunda":0}
-passam 13; falham 0
+LT-01 {"textos":4036,"sobras":0,"iguais_ao_ts":4033}
+passam 29; falham 0
+sobre o conjunto P-1 + ritmo (2b9e43f): passam 9 de 9; falham 0
