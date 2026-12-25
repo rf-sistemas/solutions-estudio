@@ -23,7 +23,7 @@ Os pareceres completos (D3 `e062cb6`, D5 `f50e856`, D8) estão em repositório f
 ## Orçamento por hora: proposta, desligada
 
 Sem configurar nada, os limites são os de antes: **60/h para tudo e 120/h só da leitura consolidada**.
-A proposta do D8 está pronta atrás de `MCP_ORCAMENTO`: baldes próprios para conexão e escritas, parte das escritas reservada às ordens, e nota repetida não grava duas vezes. Configuração incompleta ou inválida volta aos limites de sempre.
+A proposta do D8 está pronta atrás de `MCP_ORCAMENTO`: balde próprio para as escritas, parte delas reservada às ordens, conexão fora do orçamento, e nota repetida não grava duas vezes. Configuração incompleta ou inválida volta aos limites de sempre.
 
 Recusa na primeira tentativa, em simulação (`evidencias/simulacao.txt`; taxas aproximadas das notas do D8, não é medição):
 
@@ -34,22 +34,33 @@ Recusa na primeira tentativa, em simulação (`evidencias/simulacao.txt`; taxas 
 | Exemplo A: escritas 60, reserva 20 | 6% | 28% | 0% |
 | Exemplo B: escritas 90, reserva 30 | 0% | 4% | 0% |
 
-**Decisão do Renato:** se liga e com quais números. Os exemplos usam geral 60, consolidada 120 e conexão 120. No pico simulado, o A ainda recusa ordens.
+**Decisão do Renato:** se liga e com quais números. Os exemplos usam geral 60 e consolidada 120. No pico simulado, o A ainda recusa ordens.
+
+### Conexão fora do orçamento (D8, 25/12/2026)
+
+O ChatGPT faz três pedidos de conexão para cada ferramenta. Contados por hora, eles recusavam ordens com vagas livres. Agora abrir conexão não gasta nem espera leitura, escrita ou ordem.
+
+- **Autenticação:** igual. Token, login e `mcp_acessos` são conferidos no índice, antes do orçamento.
+- **Abuso:** `conexao_por_minuto` conta, por login, toda mensagem que não é ferramenta, inclusive em lote misto e corpo ilegível. Passou, 429 com espera de até 1 minuto. Recusada não grava. Uma ordem enviada direto não depende dela.
+- **Ferramentas da v28:** `estudio_recebimento` e `estudio_tratar` entram nas escritas comuns; `estudio_recebimento_situacao` e `estudio_tempos` são leituras.
+- **Configuração de referência, não ativada:** `{"geral":60,"consolidada":120,"conexao_por_minuto":300,"escritas":90,"reserva_ordens":30,"reenvio_min":10}`. O campo antigo `conexao` é recusado de propósito e volta aos limites de sempre. O piso de `conexao_por_minuto` é 120.
+
+Limites: (1) sem `MCP_ORCAMENTO`, a conexão continua parando com o geral cheio, como hoje. (2) A trava é exata dentro de uma instância da Edge; entre instâncias, pedidos simultâneos podem passar um pouco. (3) Quem tiver o token da Joana pode ocupar a trava do login dela; o remédio é desativar o login. (4) Já era assim: ferramenta inexistente ou com parâmetros inválidos responde erro sem gravar em `mcp_log`, então não gasta limite nenhum.
 
 ## Testes
 
 Node 22, PostgreSQL 16 e deno. `testes/rodar.sh` leva cerca de 20 s, `testes/mutacoes.sh` cerca de 25 s.
 
-- **29/29** casos, e **9/9** repetidos sobre o conjunto P-1 + ritmo (`2b9e43f`).
-- **30/30** defeitos plantados pegos.
-- A Edge v27 inteira rodou aqui pela primeira vez, em Deno, contra um Supabase falso (ED-01 e ED-02).
+- **38/38** casos, e **9/9** repetidos sobre o conjunto P-1 + ritmo (`2b9e43f`).
+- **37/37** defeitos plantados pegos.
+- A Edge v27 inteira rodou aqui pela primeira vez, em Deno, contra um Supabase falso (ED-01 e ED-02). A v28 inteira roda em CX-01 a CX-07, com a sequência de pedidos do ChatGPT.
 - Reais: `central.ts`, travas do D4, S20, guardas. Simulados: o disparo das rotinas, o Supabase da Edge e o tempo.
 
 ## O que cada um verifica (só o que mudou desde `d4497e6`)
 
 - **D3:** `sql/joana_operacional.sql` (`_joana_limpar`, `_joana_nome` e onde são usados), `projetar()` em `mcp/operacional.ts`, permissões das 4 funções. OP-05, OP-09, LT-01; M01, M02, M06 a M11, M22, M23.
 - **D5:** o trecho "novidades" e a montagem do cursor no mesmo SQL. OP-11 a OP-15; M12 a M20. Vale repetir a carga dele de 155 fases e as transações longas.
-- **D8:** `mcp/limite.ts` e `testes/simular.mjs`. MC-01, MC-02, MC-06 a MC-10; M24 a M29. Vale trocar as taxas pelas medidas dele.
+- **D8:** `mcp/limite.ts` e `testes/simular.mjs`. MC-01, MC-02, MC-06 a MC-12, CX-01 a CX-07; M24 a M29 e M31 a M37. Vale trocar as taxas pelas medidas dele.
 
 ## Aplicar (só com autorização) e voltar
 

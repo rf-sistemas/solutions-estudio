@@ -1,4 +1,11 @@
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ CX-01 conexão não gasta nem espera orçamento: depois de 600 conexões na hora, com leituras, consolidadas e escritas comuns cheias, a ordem do ChatGPT entra
+✔ CX-02 referência 60 / 120 / 90 com 30 para ordens: cada limite para no número certo, e a ordem usa a reserva até as 90 escritas
+✔ CX-03 ferramentas novas da v28: receber e tratar pesam nas escritas comuns; situação e tempos, nas leituras; nenhuma gasta a reserva das ordens
+✔ CX-04 autenticação vem antes: sem token e vencido 401, login desativado 403, em conexão e em ferramenta, com tudo cheio ou vazio, sem gravar nada
+✔ CX-05 enxurrada: 500 conexões ao mesmo tempo param na trava; a espera é de até 1 minuto; a ordem já conectada passa; outro login não sente; passado o minuto, conecta
+✔ CX-06 lote não esconde conexão: 301 pings são recusados inteiros; misturados a uma ordem contam na trava e a ordem não executa
+✔ CX-07 sem MCP_ORCAMENTO nada muda: 60 para tudo, conexão recusada com o geral cheio e nenhuma linha de conexão gravada
 ✔ ED-01 Edge v27 real sem configuração: sobe, conecta, lista a ferramenta, limpa a saída e responde 429 com hora; a consolidada segue com o geral cheio
 ✔ ED-02 Edge v27 real com a proposta ligada no laboratório: com o geral cheio ainda conecta e a ordem chega à ferramenta
 ✔ LT-01 limpeza no banco contra o limparTexto do D3: nada que ele reconheça sobra (casos e 4.000 textos sorteados); frases da operação ficam iguais
@@ -8,10 +15,12 @@
 ✔ MC-04 delta v26 → v27: só cabeçalho, VERSAO, imports fixados em 824ca80, 2 imports novos, 1 registro, o orçamento e o reenvio; o resto é a v26 no ar
 ✔ MC-05 tipos: deno check dos dois módulos novos
 ✔ MC-06 429 diz quando libera: a hora em que o pedido INTEIRO cabe; na hora dita passa e um segundo antes não
-✔ MC-07 proposta (laboratório): conexão passa com o geral cheio e tem teto próprio; as outras escritas param antes da reserva; ordem usa a reserva; ordem não passa do teto
+✔ MC-07 proposta (laboratório): conexão fica fora do orçamento e só tem trava por minuto; as outras escritas param antes da reserva; ordem usa a reserva; ordem não passa do teto
 ✔ MC-08 configuração incompleta, a mais, fora da faixa ou ilegível = o de sempre, nunca sem limite
 ✔ MC-09 reenvio da mesma nota: só na proposta, só igual, só há poucos minutos e só se a primeira deu certo
-✔ MC-10 listas de escrita conferem com o que o servidor registra como escrita (index v27 e módulos fixados)
+✔ MC-10 listas de escrita conferem com o que o servidor registra como escrita (index v28 e módulos fixados)
+✔ MC-11 trava da conexão: pesa cada mensagem que não é ferramenta, também no lote misto e no corpo ilegível; libera em até 1 minuto; recusada não grava
+✔ MC-12 conexões simultâneas do mesmo login não furam a trava; outro login não sente; terminada a conferência nada fica preso
 ✔ OP-01 ritmo ligado: depois de cada conclusão comprovada o estado diz 'pode emitir agora' e a Central de fato aciona; na 7ª diz 'esgotada' e a Central não aciona
 ✔ OP-02 ritmo desligado (como o HML hoje): depois da conclusão diz 'intervalo até HH:MM' e a Central adia; vencido o intervalo diz 'pode' e a retomada aciona
 ✔ OP-03 falha e falta de janela: disparo recusado mantém 'intervalo' (a Central adia); sem janela diz 'sem janela aberta'
@@ -29,15 +38,16 @@
 ✔ OP-15 ordens abertas: total e páginas, sem limite de idade; impedida de 30 dias aparece; as dentro da validade vêm antes das vencidas
 ✔ OP-16 elegibilidade: 'pode' é do agente; tarefa fora do escopo e finalidade ocupada aparecem à parte, e a Central recusa mesmo com 'pode' verdadeiro
 OP-04 {"bytes":6120,"fases":6}
-OP-02 {"depois_da_conclusao":"intervalo do canal até 00:22 (Bahia)","depois_do_intervalo":"livre"}
+OP-02 {"depois_da_conclusao":"intervalo do canal até 01:06 (Bahia)","depois_do_intervalo":"livre"}
 OP-01 {"depois_da_conclusao":"livre: a última sessão terminou com conclusão comprovada","na_7a":"quantidade autorizada na janela já usada (6 de 6)","saidas":6}
-OP-03 {"falha":"intervalo do canal até 00:22 (Bahia)","sem_janela":"sem janela aberta que liste o agente","so_em_curso":"agente com ordem em curso: ORD-20261225-2EUDV756"}
+OP-03 {"falha":"intervalo do canal até 01:06 (Bahia)","sem_janela":"sem janela aberta que liste o agente","so_em_curso":"agente com ordem em curso: ORD-20261225-PXKFALER"}
 ED-01 {"ferramentas":49}
-OP-13 {"gravadas":340,"leituras":51,"perdidas":12}
+OP-13 {"gravadas":340,"leituras":33,"perdidas":8}
 OP-09 {"impedimento":"falta acesso [removido] ; [removido] ; [removido] ; [removid"}
 MC-04 {"linhas_v26":526,"saiu":10,"entrou":16}
 OP-11 {"paginas":3,"fases":155,"entregas":31,"eventos":130}
 OP-06 {"primeira":4,"segunda":0}
+CX-05 {"simultaneas":500,"passaram":275}
 LT-01 {"textos":4036,"sobras":0,"iguais_ao_ts":4033}
-passam 29; falham 0
+passam 38; falham 0
 sobre o conjunto P-1 + ritmo (2b9e43f): passam 9 de 9; falham 0

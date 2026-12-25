@@ -1,4 +1,4 @@
-✔ M00 controle passa (17 casos)
+✔ M00 controle passa (19 casos)
 ✔ M01 pego por OP-05 
 ✔ M02 pego por OP-05 
 ✔ M03 pego por OP-03 
@@ -29,4 +29,11 @@
 ✔ M28 pego por MC-09 
 ✔ M29 pego por MC-01 
 ✔ M30 pego por MC-03 
-pegos 30 de 30
+✔ M31 pego por MC-07 
+✔ M32 pego por MC-07 
+✔ M33 pego por MC-11 
+✔ M34 pego por MC-11 
+✔ M35 pego por MC-08 
+✔ M36 pego por MC-07 
+✔ M37 pego por MC-12 
+pegos 37 de 37

@@ -26,7 +26,7 @@ test("ED-01 Edge v27 real sem configuração: sobe, conecta, lista a ferramenta,
   console.log("ED-01 " + JSON.stringify({ ferramentas: L.length }));
 });
 test("ED-02 Edge v27 real com a proposta ligada no laboratório: com o geral cheio ainda conecta e a ordem chega à ferramenta", async () => {
-  await subir(PORTA + 1, { MCP_ORCAMENTO: '{"geral":60,"consolidada":120,"conexao":90,"escritas":60,"reserva_ordens":20,"reenvio_min":10}' }); cheio("demandas", 60);
+  await subir(PORTA + 1, { MCP_ORCAMENTO: '{"geral":60,"consolidada":120,"conexao_por_minuto":120,"escritas":60,"reserva_ordens":20,"reenvio_min":10}' }); cheio("demandas", 60);
   assert.equal((await pedir(PORTA + 1, "initialize", INI)).s, 200); assert.equal(log.at(-1).ferramenta, "_conexao"); assert.equal((await pedir(PORTA + 1, "tools/call", { name: "projetos", arguments: {} })).s, 429);
   assert.equal((await pedir(PORTA + 1, "tools/call", { name: "ordem_cancelar", arguments: { codigo: "ORD-20261225-AAAAAAAA" } })).s, 200); assert.equal(log.at(-1).ferramenta, "ordem_cancelar");
 });

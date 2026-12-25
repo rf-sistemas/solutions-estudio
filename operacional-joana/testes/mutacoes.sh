@@ -11,7 +11,7 @@ um() { IFS='#' read -r n arq ex te <<< "$1"; d=$S/$n; mkdir "$d"; cp -r "$AQUI/.
   ruins=$(grep -oE '^✖ [A-Z]+-[0-9]+' "$d/saida" | cut -c5- | sort -u | tr '\n' ' '); [ -s "$d/saida" ] || { echo "✖ $n: nenhum teste rodou"; return; }
   if [ "$n" = M00 ]; then [ -z "$ruins" ] && echo "✔ M00 controle passa ($(grep -c '^✔' "$d/saida") casos)" || echo "✖ M00 controle falhou: $ruins"; else [ -n "$ruins" ] && echo "✔ $n pego por $ruins" || echo "✖ $n ESCAPOU de $te"; fi; }
 Q=sql/joana_operacional.sql; L=mcp/limite.ts
-lista=("M00###OP-(01|03|05|09|11|12|14|15|16)|LT-01|MC-0[1236789]"
+lista=("M00###OP-(01|03|05|09|11|12|14|15|16)|LT-01|MC-(0[1236789]|1[12])"
  "M01#$Q#s/^revoke all on function public\.joana_operacional\(jsonb\) from public, anon, authenticated;//#OP-05"
  "M02#$Q#s/language plpgsql stable security definer/language plpgsql volatile security definer/#OP-05"
  "M03#$Q#s/^        when g\.curso is not null then .*$//#OP-03"
@@ -41,6 +41,13 @@ lista=("M00###OP-(01|03|05|09|11|12|14|15|16)|LT-01|MC-0[1236789]"
  "M27#$L#s/ \|\| o\[k\] > 600//#MC-08"
  "M28#$L#s/\.eq\(\"ok\", true\)//#MC-09"
  "M29#$L#s/menos: \[LEITURA_CONSOLIDADA, CONEXAO\]/menos: [CONEXAO]/#MC-01"
- "M30#mcp/operacional.ts#s/CAMPOS\.filter\(\(k\) => k in r\)/Object.keys(r)/#MC-03")
+ "M30#mcp/operacional.ts#s/CAMPOS\.filter\(\(k\) => k in r\)/Object.keys(r)/#MC-03"
+ "M31#$L#s/r\.minuto \? MINUTO : HORA/HORA/#MC-07"
+ "M32#$L#s/^  if \(conexoes\) R\.push.*$//#MC-07"
+ "M33#$L#s/if \(o\.proposta \&\& conexoes\) \{ const l/if (false) { const l/#MC-11"
+ "M34#$L#s/return L\.length \? L\.filter\(.*\)\.length : 1;/return 1;/#MC-11"
+ "M35#$L#s/ \|\| o\.conexao_por_minuto < 120//#MC-08"
+ "M36#$L#s/\"estudio_recebimento\", \"estudio_tratar\", //#MC-07"
+ "M37#$L#s/ \+ \(r\.minuto \? antes : 0\)//#MC-12")
 export -f um; printf '%s\0' "${lista[@]}" | xargs -0 -P "${PARALELO:-4}" -I{} bash -c 'um "$1"' _ {} | sort -k2 | tee "$S/m"
 echo "pegos $(grep -cE '^✔ M(0[1-9]|[1-9])' "$S/m") de $((${#lista[@]} - 1))"; ! grep -q '^✖' "$S/m"

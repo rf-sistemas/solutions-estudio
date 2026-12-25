@@ -2,8 +2,8 @@
 //   node --experimental-strip-types operacional-joana/testes/simular.mjs
 const L = await import("../mcp/limite.ts"), H = 3600e3, T0 = Date.UTC(2026, 11, 25);
 const CEN = { "8 agentes, média": { ordem_emitir: 8, pts_comentar: 24, estado_operacional: 45, pts_tarefa: 30, _p: 24 }, "8 agentes, pico": { ordem_emitir: 15, pts_comentar: 45, estado_operacional: 59, pts_tarefa: 45, _p: 40 } };
-const prop = (e, r, c) => L.lerOrcamento(JSON.stringify({ geral: 60, consolidada: 120, conexao: c, escritas: e, reserva_ordens: r, reenvio_min: 10 }));
-const ORC = { "v26 no ar (60 para tudo)": "v26", "v27 sem configuração": L.PADRAO, "exemplo A: escritas 60, reserva 20": prop(60, 20, 120), "exemplo B: escritas 90, reserva 30": prop(90, 30, 120) };
+const prop = (e, r, c) => L.lerOrcamento(JSON.stringify({ geral: 60, consolidada: 120, conexao_por_minuto: c, escritas: e, reserva_ordens: r, reenvio_min: 10 }));
+const ORC = { "v26 no ar (60 para tudo)": "v26", "v27 sem configuração": L.PADRAO, "exemplo A: escritas 60, reserva 20": prop(60, 20, 300), "exemplo B: escritas 90, reserva 30": prop(90, 30, 300) };
 // janela deslizante de 1 h por ferramenta, com a mesma conta que o orcar() pede ao banco
 const banco = () => { const M = new Map(), n = { agora: 0 }; return { n, from() { let nomes, fora, desde, R = null, head; const q = { select: (_, o) => (head = o?.head, q), eq: () => q, gte: (_, v) => (desde = Date.parse(v), q), in: (_, v) => (nomes = v, q), not: (_, __, v) => (fora = v.slice(1, -1).split(","), q), order: () => q, range: (a, z) => (R = [a, z], q),
   insert: async (l) => { if (!M.has(l.ferramenta)) M.set(l.ferramenta, []); M.get(l.ferramenta).push(n.agora); }, then: (ok) => { let D = []; for (const [f, t] of M) { while (t.length && t[0] < n.agora - H) t.shift(); if (nomes ? nomes.includes(f) : !fora.includes(f)) D.push(...t.filter((x) => x >= desde)); } if (head) return ok({ count: D.length }); D.sort((a, z) => a - z); return ok({ data: D.slice(R[0], R[1] + 1).map((x) => ({ quando: new Date(x).toISOString() })) }); } }; return q; } }; };
