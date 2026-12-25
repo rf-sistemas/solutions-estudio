@@ -1,0 +1,14 @@
+✔ M00 controle passa
+✔ M01 pego por OP-05 
+✔ M03 pego por OP-03 
+✔ M04 pego por OP-01 
+✔ M05 pego por OP-07 
+✔ M06 pego por OP-01 OP-03 
+✔ M07 pego por OP-05 
+✔ M08 pego por MC-01 
+✔ M09 pego por MC-02 
+pegos 8 de 8
+
+real	1m28.594s
+user	1m36.308s
+sys	0m23.028s

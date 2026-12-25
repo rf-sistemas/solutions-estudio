@@ -1,0 +1,14 @@
+dae72fcff24b6795455e3f24f274a228693460449117a27d1113a33de01094dc  ./LEIA-ME.md
+389835e2a584b101ce3e37ac9d6214950e00dbbf9978b237a233aa68f1ce73c3  ./evidencias/saida-contraprovas.txt
+895fa3b728d1fcfc5ca34c1bedd3abb0565bce066b2e4da04adccbe5e799b0b7  ./evidencias/saida-testes.txt
+51e36f3a74a6192230054656283784d8a4b32967cc36629acc2fede50faaaa9c  ./implantacao/mcp-estudio-entrada.ts
+3d48150dc155eb74f5316afb20aa88347bed533f9d66edca21fd70a63e2f3bf4  ./mcp/limite.ts
+149e2220860187b71c5ed853b6aecb712e2c412c72f3b91a514edb7c201e69a2  ./mcp/operacional.ts
+967fcc1ef59806e949c54d65a7447d82b462146905e50f357941ea1c1573e8e3  ./sql/conferir.sql
+6551f486a7246f57d18023282b3ed71ee3782ae69e60b94ec43f73c158f70f4d  ./sql/joana_operacional.sql
+87d5c4003e193ccceff83a489df3508ac337515f534236805c2cc8edce1b7842  ./sql/joana_operacional_volta.sql
+571b0c80394bed7914b95571b5713318f3c2b9f9b3bf4c2aec32a7e56c1df950  ./testes/mcp.test.mjs
+43eed45e9004ddfe154fb848193ae8f18d702d29290b3980f8b70e9614a1c6fa  ./testes/mutacoes.sh
+c06d0316646dda4a93ff43991803dae922b18a7e022ad45a8f45a780baf1cb3f  ./testes/operacional.test.mjs
+b1a22e46eb87af56818899553fc7984613af72651e39d105d56c6ccb1f09e638  ./testes/rodar.sh
+28fb77fc2e9a0853fc9023804fc43d79d7a9e697de6b8daeee73f92aee1a641a  ../protocolo/joana-integral/v18/mcp-estudio-v27/index.ts

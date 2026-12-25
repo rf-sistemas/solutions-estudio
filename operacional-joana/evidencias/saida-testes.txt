@@ -1,0 +1,21 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ MC-01 balde: só a leitura consolidada (sozinha ou em lote só dela) vai ao balde próprio; qualquer outra coisa fica no geral de 60/h
+✔ MC-02 contagem: o geral conta tudo MENOS a leitura consolidada; o próprio conta só ela; limite exato (60 e 120)
+✔ MC-03 ferramenta: nome, só leitura, até 5 tarefas no formato TSK, desde opcional; chama só public.joana_operacional com p
+✔ MC-04 delta v26 → v27: só cabeçalho, VERSAO, imports fixados em 824ca80, 2 imports novos, 1 registro e o bloco do limite; o resto é a v26 no ar
+✔ MC-05 tipos: deno check dos dois módulos novos
+✔ OP-01 ritmo ligado: depois de cada conclusão comprovada o estado diz 'pode emitir agora' e a Central de fato aciona; na 7ª diz 'esgotada' e a Central não aciona
+✔ OP-02 ritmo desligado (como o HML hoje): depois da conclusão diz 'intervalo até HH:MM' e a Central adia; vencido o intervalo diz 'pode' e a retomada aciona
+✔ OP-03 falha e falta de janela: disparo recusado mantém 'intervalo' (a Central adia); sem janela diz 'sem janela aberta'
+✔ OP-04 projeção fechada: texto da ordem, assinatura, envelope, URL e token do canal e hash de token nunca saem; só a finalidade e cortes de 300
+✔ OP-05 só leitura e permissões: STABLE, roda em transação só leitura, não muda banco nem dados; anon e authenticated não executam, service_role sim
+✔ OP-06 cursor: com 'desde' = cursor da leitura anterior só vem o que mudou; entrega confirmada aparece uma vez
+✔ OP-07 entradas: mais de 5 tarefas ou 'desde' inválido = erro; código fora do formato é ignorado; 'desde' antigo vira no máximo 48 h
+✔ OP-08 volta: a função sai e o banco fica idêntico ao de antes da instalação; reinstalar por cima é recusado
+OP-04 {"bytes":5591,"fases":6}
+OP-02 {"depois_da_conclusao":"intervalo do canal até 23:38 (Bahia)","depois_do_intervalo":"livre"}
+OP-01 {"depois_da_conclusao":"livre: a última sessão terminou com conclusão comprovada","na_7a":"quantidade autorizada na janela já usada (6 de 6)","saidas":6}
+OP-03 {"falha":"intervalo do canal até 23:38 (Bahia)","sem_janela":"sem janela aberta que liste o agente","so_em_curso":"agente com ordem em curso: ORD-20261225-P9RMVJKD"}
+MC-04 {"linhas_v26":526,"saiu":9,"entrou":14}
+OP-06 {"primeira":4,"segunda":0}
+passam 13; falham 0
