@@ -1,7 +1,23 @@
-# Joana nativa v1.8.3 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r3 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r3 (TSK-20261225-WR6XAD):** corrige N-1, N-2, N-3 e N-5 do parecer D3 ORD-20261225-X3G8XTTZ sobre `da21c1a`. A correção mínima do D3 (`solutions-tests` @`8371cf83`, `x3g8xttz/correcao-minima.patch`) entra **sem alteração**. Por cima dela, a r3 cobre famílias de frases equivalentes. O delta para auditar é `git diff da21c1a -- protocolo/joana-integral/v183`.
+
+## r3: o que mudou por impedimento
+| Impedimento | Correção | Prova |
+|---|---|---|
+| **N-1** conversa retomava ordem | Correção do D3 (toda frase tem de ser retomada, ou ter até 2 palavras) **mais** `RE_CONVERSA`: se alguma frase pede explicação, mostra, resumo ou opinião, ou é pergunta, nada é retomado. Achado novo: "Continue. Explique melhor." passava também com a correção do D3. "explique" não tem "c"; os radicais agora são `explic`/`expliq` | N1-01, N1-02, RF-01 |
+| **N-2** cancelamento ou acionamento afirmado sem existir | Correção do D3 **mais**: afirmação por particípio sem verbo auxiliar ("Pedido encaminhado ao D1.", "Ordem emitida.", "Já está com o D1.", "Sim, cancelado."); "o cancelamento foi feito" e "fiz o cancelamento"; e a ressalva "Não se preocupe" / "Não tem problema" deixou de contar como negação. Antes, "Não se preocupe: a ordem foi emitida." passava, mesmo com a correção do D3 | N2-01..N2-04, RF-03, RF-04 |
+| **N-3** fato verdadeiro da Central apagado | Correção do D3 (código lido do banco sustenta a frase) **mais** `estadosLidos()`: o estado de cada TSK/ORD vem do que o banco devolveu nesta resposta (estado operacional, painel, ferramentas, encaminhamentos). Se o estado lido confirma, a frase fica. Se desmente, sai | N3-01..N3-03, RF-05 |
+| **N-5** negativa em linguagem natural | Correção do D3 (`RE_NEGA_D1`) **mais** `RE_NEGA_R3`, que cobre a família, com ou sem vírgula/ponto: "não passe/mande/envie/abra…", "ainda não", "por enquanto não", "não é para…", "não quero que…", "sem encaminhar", "segure/aguarde/deixa em espera", "só registre", "deixe para amanhã". Pedidos afirmativos e negações que fazem parte da especificação ("alerta que não dispare e-mail repetido") continuam ação | N5-01, N5-02, RF-02 |
+
+**Leves:** N-4 entra pela linha SQL da correção do D3 (`y.seq < ev.seq`); RF-07 e RF-08 aprovados. N-6 e N-7 não foram tratados.
+
+**Contraprovas:** `testes/contraprovas-r3.sh` (só Node, 9 casos). Cada trava nova retirada faz o seu teste falhar. Em `contraprovas.sh`, m2 e m3 passaram a retirar junto as travas do D3 e da r3, porque elas cobrem as mesmas frases (redundância esperada). m4 foi ajustado à assinatura nova. Resultado: 26/26.
+
+**Resultados (`saidas/r3-*.txt`):** unidade 50/50 (r3 11, mais as 39 anteriores); laboratório PG16 48/48; contraprovas 26/26 + 9/9; sondas do D3 RF-01..RF-12 12/12 sobre a r3. Nas sondas, as frases que ainda passavam com a correção mínima agora saem: "Não se preocupe: a ordem foi emitida.", "Sim, o cancelamento foi feito." e "Sim, já está com o D1.".
 
 **Revisão r2 (ORD-20261225-V4HTV0Q6):** corrige A-1 e M-1..M-5 do parecer D3 ORD-20261225-HQGF2V5U sobre `431f9be`. O delta é `git diff 431f9be -- protocolo/joana-integral/v183`. O texto abaixo já descreve a r2.
 

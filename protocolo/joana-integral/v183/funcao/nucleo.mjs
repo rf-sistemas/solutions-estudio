@@ -17,8 +17,8 @@
 // com streaming, grava o rascunho enquanto escreve (a tela recebe pelo Realtime) e, no fim, responde pela MESMA porta da Joana de hoje
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova } from "./encaminhar.mjs";
-import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r2";
+import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos } from "./intencao.mjs";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r3";
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
 export const INSTRUCOES_BASE = [
@@ -234,7 +234,7 @@ export async function responder(msg, dep) {
   const ordensLidas = ["em_curso", "abertas_recentes", "ultimas_concluidas"].flatMap((k) => (estado?.[k] || []).map((o) => ({ codigo: o.codigo, para: o.para, estado: o.estado || "concluida" })));
   const fatos = () => { const comprovados = codigos(...lidos()), conhecidos = codigos(pedido.instructions, ctx.conversa, lidos()), D = resultado?.desistencia;
     return { prova: prova(resultado), comprovados, conhecidos, leitura: { classe: enc.classe, texto: pedidoTexto, itens: [resultado?.item, ...(D?.canceladas || []), ...(D?.ativas || []), ...(enc.itens || [])].filter(Boolean), ordens: ordensLidas,
-      estadoLido: estado?.status === 200 && !!estado.autorizado, temOrdem: [...conhecidos].some((c) => c.startsWith("ORD-")), temTarefa: [...conhecidos].some((c) => c.startsWith("TSK-")), ligadas: (ctx.tarefas || []).length } }; };
+      estadosLidos: estadosLidos(...lidos()), estadoLido: estado?.status === 200 && !!estado.autorizado, temOrdem: [...conhecidos].some((c) => c.startsWith("ORD-")), temTarefa: [...conhecidos].some((c) => c.startsWith("TSK-")), ligadas: (ctx.tarefas || []).length } }; };
   let texto = "", ultimo = 0, primeiro = null, tin = 0, tout = 0, extra = [], refeita = false;
   const salvar = async (forcar) => { if (forcar || dep.agora() - ultimo >= PAUSA_RASCUNHO_MS) { ultimo = dep.agora(); await r("rascunho", { ...base, texto: texto.slice(0, MAX_TEXTO) }); } };
   try {
@@ -279,7 +279,8 @@ export async function responder(msg, dep) {
     texto = texto.trim();
     if (enc) {   // v1.8.3: o que ficou sem prova sai; o registro é escrito aqui, com o que o banco confirmou
       texto = cortarPromessas(texto, fatos());
-      const reg = recibo(resultado) || (enc.oferecer ? "Registro: nada foi encaminhado nesta mensagem." : null) || (texto.length < 3 ? "Nada foi encaminhado nesta mensagem." : null);
+      const estadoReal = enc.itens?.[0] && /cancel|encaminh|emitid|acionad|\bd1\b/i.test(pedidoTexto) && /cancelad|cancelamento|encaminhad|emitid|acionad|com o d1/i.test(texto) ? recibo({ item: enc.itens[0] }) : null;
+      const reg = recibo(resultado) || estadoReal || (enc.oferecer ? "Registro: nada foi encaminhado nesta mensagem." : null) || (texto.length < 3 ? "Nada foi encaminhado nesta mensagem." : null);
       if (reg) texto = (texto.slice(0, MAX_TEXTO - reg.length - 2).trim() + "\n\n" + reg).trim();
     }
     if (texto.length < 3) throw new Error("o modelo não produziu texto");

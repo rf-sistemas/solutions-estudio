@@ -1,0 +1,9 @@
+✔ n5-sem-negacao-r3 → falha N5-01
+✔ n5-sem-negacao-d3 → falha N5-01
+✔ n1-conversa-retoma → falha N1-01
+✔ n2-participio-livre-promessa → falha N2-01
+✔ n2-cancelado-so → falha N2-02
+✔ n2-cancelamento-feito → falha N2-02
+✔ n2-ressalva-vira-negacao → falha N2-04
+✔ n3-ignora-estado-lido → falha N3-01
+✔ n3-comprovado-aceita-tudo → falha N3-03

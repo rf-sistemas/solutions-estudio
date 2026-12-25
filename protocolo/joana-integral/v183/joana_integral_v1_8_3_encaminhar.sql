@@ -183,7 +183,7 @@ begin
     return jsonb_build_object('status', 201, 'ja_existia', false, 'item', joana_memoria._enc_json(i));
 
   elsif op = 'desistir' then   -- o titular desistiu. A linha travada aqui é a mesma de emitir_ordem/acionar_ordem: nada sai depois da desistência
-    for i in select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo order by y.id for update loop
+    for i in select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo and y.seq < ev.seq order by y.id for update loop
       select * into o from pts_hml.ordens z where z.ordem_id = i.ordem_id;   -- lida DEPOIS da trava
       -- sem ordem na Central (inclusive emissão interrompida), ou com ordem que nunca foi acionada: a nativa para aqui
       if i.estado <> 'cancelada' and (o.id is null or (o.estado = 'pendente' and not o.reacionar and not exists (select 1 from pts_hml.acionamentos_central a where a.ordem = o.id))) then
