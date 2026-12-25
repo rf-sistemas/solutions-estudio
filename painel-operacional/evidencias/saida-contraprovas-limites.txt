@@ -1,0 +1,18 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+pego  01 prazo fixo (LC-02)
+pego  02 exceção do D3 ignorada (LC-01)
+pego  03 retomadas fixas (LC-02)
+pego  04 só a trava da cancela (LC-01)
+pego  05 só a trava da guarda (LC-02)
+pego  06 trava ilegível escondida pela outra (LC-03)
+pego  07 guarda desligada ainda conta (LC-02)
+pego  08 cancela sem a trava ainda conta (LC-03)
+pego  09 ciclo fixo (LC-02)
+pego  10 sem a folga (LC-01)
+pego  11 agenda desligada ainda conta (LC-03)
+pego  12 duas agendas: escolhe uma (LC-03)
+pego  13 erro do prazo derruba (LC-03)
+pego  14 aberta a qualquer login (LC-07)
+pego  15 faixa sem limite (LC-03)
+pego  16 documento perde campo (LC-08)
+pegos 16 de 16

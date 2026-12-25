@@ -1,17 +1,75 @@
-# Rota do painel operacional (D1, ORD-20261225-G1LBNYQK, TSK-20261223-PYGHAP)
+# Rota do painel operacional (D1, ORD-20261225-G1LBNYQK e ORD-20261225-95RXBQEK, TSK-20261223-PYGHAP)
 
 **Situação: laboratório.** Nada foi aplicado, implantado, publicado ou ligado. O HML não foi lido. Falta a auditoria do D3 e a aprovação do Renato.
 
+## Limites da Central: `CENTRAL-LIMITES/1` (ORD-20261225-95RXBQEK, sobre `180bdae`)
+
+Fecha a dependência do painel do D6 (`c7aa5bd`, `CONTRATO-LIMITES.md`). Não havia implementação do contrato em nenhum ramo, nem versão mais nova dele.
+A rota passa a devolver o campo `limites`, na **mesma** leitura.
+
+- `sql/limites.sql`: `public.painel_operacional(p)` = `joana_operacional(p)` + `limites`. A `joana_operacional`, o MCP e a v31 (`2e536f5`) não mudam.
+- `edge/rota-operacional.ts`: projeção fechada do campo. Só os campos do contrato, só inteiro na faixa; o resto sai `null`.
+- `sql/limites_volta.sql` e `sql/conferir.sql` (só leitura).
+
+### De onde vem cada valor
+| Campo | Fonte lida na hora |
+|---|---|
+| `prazo_sessao_min` | `central_prazo_sessao_min`; a exceção por agente vem de `_prazo_agente`, só se o `central_ciclo` instalado a usa |
+| `retomadas_max` | o limite escrito no `central_ciclo` instalado (`reacionamentos < N`) |
+| `validade_min_min` | `central_validade_min_min`, se a cancela (`pts_central`) ainda faz essa conta. No D3, com a guarda ligada, a maior entre ela e `d3_despertar.validade_min` |
+| `ciclo.periodo_s` | agenda do `central_ciclo` em `cron.job` |
+| `ciclo.acionamento_apos_s` | distância entre as duas agendas + folga |
+
+- Chave ausente: vale o padrão escrito na própria função da Central, lido dela.
+- Ilegível, inválido ou agenda fora do comum: `null` só naquele valor. O painel diz "a Central não informou".
+- **Único número novo:** a folga de 5 s, em `config.central_limites`. Ela reproduz os 65 s do contrato; eu não a medi. Só esta leitura a usa.
+
+### Provas
+| Critério da ordem | Prova (nos dois moldes: `ritmo` = Central atual relatada, `conjunto` = P-1 + ritmo + conjunto `2b9e43f`) |
+|---|---|
+| Contrato × rota | LC-01: iguais aos números do contrato (D1 20/1/25, D3 45/1/60, ciclo 120/65); NV-03 na tela do D6 |
+| Leitura dinâmica | LC-02: prazo, exceção, validade, guarda, agenda, folga e retomadas mudados aparecem na leitura seguinte |
+| Ausente ou inválido | LC-03 (12 casos) e LC-04: o painel não anuncia acionamento |
+| O informado é o que a Central faz | LC-05: ciclo, cancela e guarda rodando, 1 min antes e 1 min depois de cada limite, D1 e D3 |
+| GET sem ciclo, disparo ou escrita | LC-07: dados, agenda e rede iguais; roda em transação somente leitura |
+| Reversão | LC-08: depois da volta o banco é igual ao que nunca teve os limites (conferido no `ritmo`); a rota responde 501; reinstala |
+
+Suíte: **9/9** da rota, **9/9** dos limites em cada molde, **3/3** no navegador. Defeitos plantados: **24/24** na rota e **16/16** no SQL.
+Testes alterados na suíte da rota: só o nome da função, a versão e o painel do D6 (`857bb3a` → `c7aa5bd`). LM-08 e S20 não foram repetidos.
+
+### L-2 · prazo do impedimento do D3 abaixo de 60 min (diagnóstico; nada foi mudado)
+Há duas travas de validade, e só uma registra impedimento:
+
+| Validade que resta na hora do acionamento do D3 | O que acontece (LC-06, medido na bancada) |
+|---|---|
+| menos de 25 min | a cancela recusa e registra o impedimento **na hora** |
+| de 25 a 59 min, na retomada | a guarda do D3 recusa sem registrar. A ordem fica `pendente` e o impedimento só vem **45 min depois**, por `d3_parada_ciclo` (`d3_parada_min`) |
+| de 25 a 59 min, ordem nova | a guarda recusa sem registrar. Em 90 min simulados: nenhum impedimento, nenhum alerta |
+
+- **Causa:** `_central_impedir` só é chamado pela cancela. A guarda recusa com exceção, e `acionar()` devolve o motivo sem gravar nada na ordem.
+- **Efeito no painel:** o D6 acerta que não haverá novo acionamento. Mas o texto "a Central registrará o impedimento" fica verdadeiro até 45 min depois do previsto, e "esquecida?" pode aparecer antes disso.
+- **Decisão do Renato, fora deste ramo:** (a) aceitar e ajustar o texto do painel; (b) a Central registrar o impedimento na hora quando a guarda recusar por validade. A (b) muda o comportamento da Central.
+
+### Limites desta parte
+1. O `central_ciclo` do HML não está no repositório. A bancada usa a v5.7 com as duas trocas descritas na leitura de 19/12; `_prazo_agente` bate com o md5 do HML, o `central_ciclo` **não foi reproduzido**. Por isso o `conferir.sql` é obrigatório: `null` ali é parada.
+2. O padrão e o número de retomadas são lidos do texto das funções. Se alguém reescrever esses trechos, o valor vira `null`, não um número errado.
+3. Só a rota operacional traz `limites`. `GET /pts/v1/painel/central`, também citada no contrato, não foi alterada: não estava na ordem.
+4. Testado em PostgreSQL 16; o HML é 17, segundo o D7.
+
+---
+
+# A rota (ORD-20261225-G1LBNYQK)
+
 É a rota que faltava para o painel do D6 (`857bb3a`): `GET /pts/v1/painel/operacional`, na `pts-hml`.
-Ela devolve o documento `JOANA-OPERACIONAL/2` da função `public.joana_operacional` (`e8b99c1`).
+Ela devolve o documento `JOANA-OPERACIONAL/2` da função `public.joana_operacional` (`e8b99c1`), com `limites`.
 
 ## O que entra
 
-- `edge/index.ts`: a `pts-hml` v2.13 (`0011b75`) com 3 linhas novas (import, comentário e rota) e a versão `v2.13.1`. Os quatro arquivos vizinhos vêm de `0011b75`, por endereço fixo.
+- `edge/index.ts`: a `pts-hml` v2.13 (`0011b75`) com 3 linhas novas (import, comentário e rota) e a versão `v2.13.2`. Os quatro arquivos vizinhos vêm de `0011b75`, por endereço fixo.
 - `edge/rota-operacional.ts`: parâmetros, chamada, projeção e erros.
 - `implantacao/pts-hml-entrada.ts`: a entrada para implantar.
 
-Não há SQL novo. MCP, orçamento do D8, coordenação do D4, painel do D6, integração do D7 e credenciais não foram alterados.
+O SQL é só o dos limites, acima. MCP, orçamento do D8, coordenação do D4, painel do D6, integração do D7 e credenciais não foram alterados.
 
 ## Contrato
 
@@ -39,6 +97,8 @@ Nenhuma mensagem do banco sai na resposta nem no registro de chamadas; lá fica 
 
 `testes/rodar.sh` (cerca de 25 s) e `testes/mutacoes.sh`. Precisam de Node 22, PostgreSQL 16, Chromium e deno (`DENO=<caminho>`).
 
+Números da entrega `180bdae`; os atuais estão acima.
+
 - **9/9** com a Edge inteira em Deno e a Central real da bancada (RO-01 a RO-09).
 - **2/2** no Chromium: o painel do D6, sem alteração, lendo pela rota (NV-01 e NV-02).
 - **20/20** defeitos plantados pegos.
@@ -60,15 +120,16 @@ Simulados: o login do Supabase, o PostgREST, a tabela `public.operadores`, o dis
 
 1. Auditoria do D3 e aprovação do Renato, citando o commit e o `SHA256SUMS`.
 2. Conferir que `/pts-hml/saude` responde `pts-hml v2.13`. **Se for outra versão, parar:** esta entrega parte da `0011b75`, que os registros do repositório dão como a que está no ar; não conferi no HML.
-3. Instalar antes a função do banco, pelo roteiro de `e8b99c1` (`operacional-joana/LEIA-ME.md`). Sem ela a rota responde 501 e o resto segue igual.
-4. Implantar `implantacao/pts-hml-entrada.ts` com o commit aprovado, mantendo as configurações atuais da função. `/saude` deve responder `v2.13.1`.
-5. Conferir: sem login, 401; com o login do operador, 200 e `"v":"JOANA-OPERACIONAL/2"`.
+3. Instalar antes a função do banco, pelo roteiro de `e8b99c1` (`operacional-joana/LEIA-ME.md`). Depois, `sql/limites.sql` e `sql/conferir.sql`: nenhuma linha com `ok = false`. Sem as duas a rota responde 501 e o resto segue igual.
+4. Implantar `implantacao/pts-hml-entrada.ts` com o commit aprovado, mantendo as configurações atuais da função. `/saude` deve responder `v2.13.2`.
+5. Conferir: sem login, 401; com o login do operador, 200, `"v":"JOANA-OPERACIONAL/2"` e `limites` com `"v":"CENTRAL-LIMITES/1"`.
 6. O D7 liga o atributo `data-operacional` no Estúdio, pelo pacote do D6.
 
 ## Voltar
 
 1. Tirar o atributo `data-operacional`, se já estiver ligado. O painel volta às leituras de hoje. Mesmo sem este passo, ele recebe 404 e faz isso sozinho.
-2. Reimplantar `supabase/implantacao/pts-hml-v2.13/index.ts`. Esta rota não deixa nada no banco.
+2. Reimplantar `supabase/implantacao/pts-hml-v2.13/index.ts`. 
+3. Só depois da Edge, `sql/limites_volta.sql`.
 
 ## Limites
 

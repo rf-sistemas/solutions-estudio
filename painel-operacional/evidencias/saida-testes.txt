@@ -1,16 +1,56 @@
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 ok 1 - RO-01 operador autorizado: 200 com o documento da função, uma leitura só, pela service_role, sem cache; o painel do D6 aceita
+# \# RO-02 {"sem login":401,"login inválido":401,"chave anônima":401,"chave de serviço no lugar do login":401,"outro login":403}
 ok 2 - RO-02 acesso negado: a mesma resposta de /pts/v1/painel/central em cada caso, conferida antes dos parâmetros, sem tocar na função
+# \# RO-03 {"recusados":14}
 ok 3 - RO-03 parâmetros: só cursor e até 5 tarefas válidas; o resto é 400 sem ir ao banco; cursor bem escrito mas impossível é 400 da Central
+# \# RO-04 {"paginas":2,"fases":155,"abertas_antigas":60}
 ok 4 - RO-04 páginas e dados antigos pela rota: 155 fases, 60 abertas com até 100 h e uma resposta perdida; o painel do D6 termina igual ao banco
 ok 5 - RO-05 situação no painel do D6: impedida e vencida trava só a finalidade; documento com mais de 15 min não confirma disponibilidade; cursor de outro banco avisa e recomeça
 ok 6 - RO-06 nada exposto: texto da ordem, segredo, e-mail e endereço não saem; mesmo que o banco devolva a mais, a rota corta; o registro de chamadas não guarda cursor nem erro do banco
+# \# RO-07 {"tempo esgotado":503,"sem conexão":503,"conexão caiu":503,"regra":500,"defeito":500}
 ok 7 - RO-07 erro seguro: função ausente ou sem permissão = 501 e o resto do painel segue; banco fora = 503; erro inesperado = 500; nenhum texto do banco sai
 ok 8 - RO-08 sem escrita: 10 leituras não mudam ordens, fases, eventos, tarefas, janelas, decisões, alertas, configuração nem canais
+# \# RO-09 {"respostas_iguais":30}
 ok 9 - RO-09 sem regressão e volta limpa: sem as linhas da rota o arquivo é a v2.13 byte a byte, e as rotas existentes respondem o mesmo nas duas
 # pass 9
 # fail 0
+# \# LC-01 [conjunto] {"ciclo":{"periodo_s":120,"acionamento_apos_s":65},"D1":[20,1,25],"D3":[45,1,60]}
+ok 1 - LC-01 contrato: a rota entrega os campos do contrato e só eles, do D1 e do D3, numa leitura só, e o painel do D6 prevê com eles
+ok 2 - LC-02 leitura dinâmica: cada configuração, agenda, guarda ou função mudada aparece na leitura seguinte, sem reinstalar nem reimplantar
+# \# LC-03 [conjunto] {"casos":12}
+ok 3 - LC-03 ausente ou inválido: null só no que não dá para ler, nunca número suposto; o painel do D6 não anuncia acionamento
+ok 4 - LC-04 projeção fechada na Edge: campo a mais, texto, número fora da faixa e outro formato não passam; limites ruim não derruba o resto
+# \# LC-05 D1 [conjunto] {"prazo":20,"retomadas":1,"validade":25}
+ok 5 - LC-05 D1: o informado é o que a Central faz — retomada no prazo e não antes, número de retomadas, e validade mínima no acionamento
+# \# LC-05 D3 [conjunto] {"prazo":45,"retomadas":1,"validade":60}
+ok 6 - LC-05 D3: o informado é o que a Central faz — retomada no prazo e não antes, número de retomadas, e validade mínima no acionamento
+# \# LC-06 [conjunto] {"40 min":{"recusa":"central: despertar do D3 recusado: validade insuficiente: a ordem precisa de pelo menos 60","impedimento_min_depois":45,"detalhe":"central: ordem ORD-… parada em \\"pendente\\" há mais de 4"},"20 min":{"recusa":"validade","impedimento_min_depois":0,"detalhe":"central: validade insuficiente: a ordem vence às 13:18Z, menos de 25 m"},"ordem nova, 40 min":{"estado":"pendente","fases":"emitida","alertas":0}}
+ok 7 - LC-06 L-2, diagnóstico (nada muda aqui): D3 com 25 a 59 min de validade na retomada não é acionado e o impedimento só vem pela parada do D3; com menos de 25, vem na hora
+ok 8 - LC-07 só leitura: 5 leituras não mudam dado, agenda, configuração nem chamadas de rede; e a função roda em transação somente leitura
+ok 9 - LC-08 o resto do documento é o de joana_operacional, sem diferença; volta limpa, 501 depois dela e reinstala
+# pass 9
+# fail 0
+# \# LC-01 [ritmo] {"ciclo":{"periodo_s":120,"acionamento_apos_s":65},"D1":[20,1,25],"D3":[45,1,60]}
+ok 1 - LC-01 contrato: a rota entrega os campos do contrato e só eles, do D1 e do D3, numa leitura só, e o painel do D6 prevê com eles
+ok 2 - LC-02 leitura dinâmica: cada configuração, agenda, guarda ou função mudada aparece na leitura seguinte, sem reinstalar nem reimplantar
+# \# LC-03 [ritmo] {"casos":12}
+ok 3 - LC-03 ausente ou inválido: null só no que não dá para ler, nunca número suposto; o painel do D6 não anuncia acionamento
+ok 4 - LC-04 projeção fechada na Edge: campo a mais, texto, número fora da faixa e outro formato não passam; limites ruim não derruba o resto
+# \# LC-05 D1 [ritmo] {"prazo":20,"retomadas":1,"validade":25}
+ok 5 - LC-05 D1: o informado é o que a Central faz — retomada no prazo e não antes, número de retomadas, e validade mínima no acionamento
+# \# LC-05 D3 [ritmo] {"prazo":45,"retomadas":1,"validade":60}
+ok 6 - LC-05 D3: o informado é o que a Central faz — retomada no prazo e não antes, número de retomadas, e validade mínima no acionamento
+# \# LC-06 [ritmo] {"40 min":{"recusa":"central: despertar do D3 recusado: validade insuficiente: a ordem precisa de pelo menos 60","impedimento_min_depois":45,"detalhe":"central: ordem ORD-… parada em \\"pendente\\" há mais de 4"},"20 min":{"recusa":"validade","impedimento_min_depois":0,"detalhe":"central: validade insuficiente: a ordem vence às 13:18Z, menos de 25 m"},"ordem nova, 40 min":{"estado":"pendente","fases":"emitida","alertas":0}}
+ok 7 - LC-06 L-2, diagnóstico (nada muda aqui): D3 com 25 a 59 min de validade na retomada não é acionado e o impedimento só vem pela parada do D3; com menos de 25, vem na hora
+ok 8 - LC-07 só leitura: 5 leituras não mudam dado, agenda, configuração nem chamadas de rede; e a função roda em transação somente leitura
+ok 9 - LC-08 o resto do documento é o de joana_operacional, sem diferença; volta limpa, 501 depois dela e reinstala
+# pass 9
+# fail 0
+# \# NV-01 {"leituras_operacionais":2}
 ok 1 - NV-01 painel do D6 com a rota real: fonte ok, D3 trabalhando pela Central, e o 'Atualizar agora' manda o cursor de volta
 ok 2 - NV-02 função não instalada: o painel diz 501, segue com as leituras de hoje e não insiste
-# pass 2
+# \# NV-03 {"previsao_mudou_min":15}
+ok 3 - NV-03 ordem acionada sem recebimento: a tela prevê com os limites da Central; muda a configuração, muda a previsão; sem os limites, não anuncia acionamento
+# pass 3
 # fail 0

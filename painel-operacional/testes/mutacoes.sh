@@ -6,7 +6,7 @@ import fs from "node:fs"; const [orig, dest] = process.argv.slice(2);
 const L = [ // nome, arquivo, de, para, caso que deve pegar
   ["rota antes do login", "index.ts", null, null, "RO-02"],
   ["aceita POST", "index.ts", 'req.method === "GET" && rota === "/pts/v1/painel/operacional"', 'rota === "/pts/v1/painel/operacional"', "RO-02"],
-  ["duas leituras", "index.ts", "const o = await rotaOperacional(", 'await sb.rpc("joana_operacional", { p: {} }); const o = await rotaOperacional(', "RO-01"],
+  ["duas leituras", "index.ts", "const o = await rotaOperacional(", 'await sb.rpc("painel_operacional", { p: {} }); const o = await rotaOperacional(', "RO-01"],
   ["parâmetro desconhecido ignorado", "rota-operacional.ts", 'if (k !== "cursor" && k !== "tarefas") return { recusa: "parâmetro não aceito: use cursor e tarefas" };', "", "RO-03"],
   ["parâmetro repetido aceito", "rota-operacional.ts", 'if (q.getAll(k).length > 1) return { recusa: "parâmetro repetido" };', "", "RO-03"],
   ["cursor sem conferência", "rota-operacional.ts", "!RE_CURSOR.test(cursor)", "false", "RO-03"],
@@ -23,6 +23,10 @@ const L = [ // nome, arquivo, de, para, caso que deve pegar
   ["erro do banco no registro", "rota-operacional.ts", 'erro = "operacional: " + c;', 'erro = "operacional: " + error.message;', "RO-07"],
   ["resposta guardável em cache", "rota-operacional.ts", '"Cache-Control": "no-store", ', "", "RO-01"],
   ["queda sem 503", "rota-operacional.ts", '(c === "sem código" && ', "(false && ", "RO-07"],
+  ["limites sem projeção", "rota-operacional.ts", "limites: projetarLimites((data as any)?.limites)", "limites: (data as any)?.limites", "LC-04"],
+  ["texto aceito como número", "rota-operacional.ts", 'typeof v === "number" && Number.isInteger(v)', "Number.isInteger(Number(v))", "LC-04"],
+  ["formato dos limites não conferido", "rota-operacional.ts", 'x.v !== "CENTRAL-LIMITES/1" || ', "", "LC-04"],
+  ["rota sem os limites", "index.ts", 'sb.rpc("painel_operacional"', 'sb.rpc("joana_operacional"', "LC-01"],
   ["outra linha da v2.13 mexida", "index.ts", "limite de chamadas por minuto", "limite de chamadas", "RO-09"],
 ];
 L.forEach(([nome, arq, de, para, caso], i) => { const d = `${dest}/${String(i + 1).padStart(2, "0")}`; fs.mkdirSync(d); for (const f of ["index.ts", "rota-operacional.ts"]) fs.copyFileSync(`${orig}/${f}`, `${d}/${f}`);
@@ -32,6 +36,6 @@ L.forEach(([nome, arq, de, para, caso], i) => { const d = `${dest}/${String(i + 
   fs.writeFileSync(`${d}/${arq}`, s); fs.writeFileSync(`${d}/nome`, nome + "|" + caso); });
 J
 node "$W/m.mjs" "$AQUI/../edge" "$M" || exit 1
-um() { local d=$1 n=$(cut -d'|' -f1 "$1/nome") c=$(cut -d'|' -f2 "$1/nome"); EDGE_DIR=$d $RODAR_NODE --test-name-pattern="^$c" rota.test.mjs > "$d/saida" 2>&1
+um() { local d=$1 n=$(cut -d'|' -f1 "$1/nome") c=$(cut -d'|' -f2 "$1/nome"); EDGE_DIR=$d $RODAR_NODE --test-name-pattern="^$c" $(case $c in LC-*) echo limites;; *) echo rota;; esac).test.mjs > "$d/saida" 2>&1
   if grep -qE "^not ok [0-9]+ - $c" "$d/saida" && ! grep -q 'a Edge \(caiu\|não subiu\)' "$d/saida"; then echo "pego  $(basename $d) $n ($c)" ; else echo "ESCAPOU $(basename $d) $n (esperado $c)"; fi; }
 export -f um; export RODAR_NODE; ls -d "$M"/* | xargs -P 4 -I{} bash -c 'um {}' | sort -k2 > "$W/r"; cat "$W/r"; echo "pegos $(grep -c ^pego "$W/r") de $(ls "$M" | wc -l)"; ! grep -q ESCAPOU "$W/r"

@@ -1,4 +1,4 @@
-// A rota na Edge REAL, com a Central REAL da bancada. O consumidor é o módulo do D6 (857bb3a), sem alteração. Simulados: login, PostgREST, /fire e tempo.
+// A rota na Edge REAL, com a Central REAL da bancada. O consumidor é o módulo do D6 (c7aa5bd), sem alteração. Simulados: login, PostgREST, /fire e tempo.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -14,7 +14,7 @@ const psql = (b, q) => execFileSync(cmd, [...arg, "-d", b.db, "-At", "-q", "-v",
 const direto = (b, q) => psql(b, "set session_replication_role = replica; " + q);   // só preparo do cenário
 const R = "/pts/v1/painel/operacional", CENTRAL = "/pts/v1/painel/central?dias=7", CUR = "JO2~12~34~~~~~0~~~~0", T5 = ["AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD", "EEEEEE"].map((x) => "TSK-20261225-" + x);
 const q = (p) => R + "?" + Object.entries(p).filter(([, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
-const nossas = (S) => S.chamadas.filter((c) => c.fn === "joana_operacional");
+const nossas = (S) => S.chamadas.filter((c) => c.fn === "painel_operacional");
 let S, E;
 const pronto = async (molde = "ritmo") => { prep(); const b = await novo({ molde, janela: null }); psql(b, readFileSync(RITMO + "/ligar.sql", "utf8"));
   const r = await abrir(b, { [D3]: 6 }, [TSK]); assert.equal(r.status, 201, JSON.stringify(r)); S.db = b.db; S.chamadas.length = 0; S.logins = 0; S.forcar = {}; return b; };
@@ -24,9 +24,9 @@ const diz = (n, o) => console.log("# " + n + " " + JSON.stringify(o));
 
 test("RO-01 operador autorizado: 200 com o documento da função, uma leitura só, pela service_role, sem cache; o painel do D6 aceita", async () => {
   const b = await pronto(); await emitir(b, { texto: "[finalidade: rota-1] audite" }); S.chamadas.length = 0; S.logins = 0;
-  const r = await E.pedir(q({ tarefas: TSK })), d = JSON.parse(psql(b, `select public.joana_operacional('{"tarefas":["${TSK}"]}')`)); assert.equal(r.st, 200, r.t);
-  assert.deepEqual(S.chamadas.map((c) => c.fn + (c.a.op ? ":" + c.a.op : "")), ["pts_api:inicio", "pts_api:humano_por_email", "joana_operacional", "pts_api:log"]); assert.equal(S.logins, 1);
-  assert.deepEqual(nossas(S)[0], { fn: "joana_operacional", a: { p: { tarefas: [TSK] } }, papel: "service_role" });
+  const r = await E.pedir(q({ tarefas: TSK })), d = JSON.parse(psql(b, `select public.painel_operacional('{"tarefas":["${TSK}"]}')`)); assert.equal(r.st, 200, r.t);
+  assert.deepEqual(S.chamadas.map((c) => c.fn + (c.a.op ? ":" + c.a.op : "")), ["pts_api:inicio", "pts_api:humano_por_email", "painel_operacional", "pts_api:log"]); assert.equal(S.logins, 1);
+  assert.deepEqual(nossas(S)[0], { fn: "painel_operacional", a: { p: { tarefas: [TSK] } }, papel: "service_role" });
   assert.equal(O.valido(r.j), true); assert.deepEqual(Object.keys(r.j).sort(), Object.keys(d).sort());
   for (const k of ["ordens_abertas", "ordens_abertas_resumo", "tarefas", "decisoes_pendentes", "janela"]) assert.deepEqual(r.j[k], d[k], k); assert.deepEqual(r.j.agentes.map((a) => [a.agente, a.pode_emitir_agora, a.motivo]), d.agentes.map((a) => [a.agente, a.pode_emitir_agora, a.motivo]));
   assert.equal(r.h.get("cache-control"), "no-store"); assert.equal(r.h.get("access-control-allow-origin"), "https://rf-sistemas.github.io");
@@ -75,16 +75,16 @@ test("RO-06 nada exposto: texto da ordem, segredo, e-mail e endereço não saem;
   const b = await pronto(), r = await emitir(b, { texto: "[finalidade: rota-6] TEXTO-RESERVADO-DA-ORDEM" }), SUJO = "senha: Abacaxi99 fulano@empresa-x.com.br https://interno.exemplo.com/a ghp_AbCdEf123456";
   direto(b, `insert into pts_hml.ordem_atividade (ordem, agente, fase, detalhe, por) values (${r.id}, '${D3}', 'execucao', '${SUJO}', 'd3-hml'); update pts_hml.canais set vault_token = 'TOKEN-DO-CANAL'`);
   const RE = /Abacaxi|empresa-x|interno\.exemplo|ghp_|TEXTO-RESERVADO|TOKEN-DO-CANAL|chave-de-servico|"assinatura"|"envelope"|"vault/; let x = await E.pedir(q({ tarefas: TSK })); assert.equal(x.st, 200); assert.ok(!RE.test(x.t)); assert.match(x.t, /\[removido\]/);
-  S.forcar.joana_operacional = { st: 200, corpo: { ...x.j, texto_ordem: "TEXTO-RESERVADO", vault_token: "TOKEN-DO-CANAL", decisoes_pendentes: [{ id: 1, detalhe: SUJO }] } }; x = await E.pedir(q({ cursor: CUR })); assert.equal(x.st, 200); assert.ok(!RE.test(x.t), "a 2ª camada corta");
-  S.forcar.joana_operacional = { st: 200, corpo: { v: "OUTRO/1", segredo: "Abacaxi" } }; x = await E.pedir(R); assert.equal(x.st, 502); assert.ok(!RE.test(x.t));
+  S.forcar.painel_operacional = { st: 200, corpo: { ...x.j, texto_ordem: "TEXTO-RESERVADO", vault_token: "TOKEN-DO-CANAL", decisoes_pendentes: [{ id: 1, detalhe: SUJO }] } }; x = await E.pedir(q({ cursor: CUR })); assert.equal(x.st, 200); assert.ok(!RE.test(x.t), "a 2ª camada corta");
+  S.forcar.painel_operacional = { st: 200, corpo: { v: "OUTRO/1", segredo: "Abacaxi" } }; x = await E.pedir(R); assert.equal(x.st, 502); assert.ok(!RE.test(x.t));
   const log = psql(b, "select string_agg(l::text, ' ') from pts_hml.api_log l where rota like '%operacional%'"); assert.ok(log.includes(R)); assert.ok(!/JO2~|Abacaxi/.test(log));
 });
 test("RO-07 erro seguro: função ausente ou sem permissão = 501 e o resto do painel segue; banco fora = 503; erro inesperado = 500; nenhum texto do banco sai", async () => {
   const b = await pronto("sem_funcao"); let r = await E.pedir(R); assert.deepEqual([r.st, r.j], [501, { erro: "leitura operacional não instalada neste ambiente" }]); assert.equal((await E.pedir(CENTRAL)).st, 200); assert.ok(!/joana|schema|function/i.test(r.t)); assert.equal(r.h.get("cache-control"), "no-store");
   assert.equal(psql(b, "select erro from pts_hml.api_log where rota like '%operacional' order by id desc limit 1"), "operacional: PGRST202");
-  const c = await pronto(); psql(c, "revoke execute on function public.joana_operacional(jsonb) from service_role"); assert.equal((await E.pedir(R)).st, 501);
+  const c = await pronto(); psql(c, "revoke execute on function public.painel_operacional(jsonb) from service_role"); assert.equal((await E.pedir(R)).st, 501);
   const v = {}; for (const [n, f, st] of [["tempo esgotado", { st: 500, corpo: { code: "57014", message: "SEGREDO canceling statement" } }, 503], ["sem conexão", { st: 503, corpo: { code: "PGRST001", message: "SEGREDO" } }, 503], ["conexão caiu", "queda", 503], ["regra", { corpo: { code: "P0001", message: "SEGREDO pts_hml.x" } }, 500], ["defeito", { st: 500, corpo: { code: "XX000", message: "SEGREDO" } }, 500]]) {
-    S.forcar.joana_operacional = f; r = await E.pedir(R); assert.equal(r.st, st, n + " " + r.t); assert.ok(!/SEGREDO|pts_hml/.test(r.t)); v[n] = r.st; if (st === 503) assert.ok(r.h.get("retry-after")); }
+    S.forcar.painel_operacional = f; r = await E.pedir(R); assert.equal(r.st, st, n + " " + r.t); assert.ok(!/SEGREDO|pts_hml/.test(r.t)); v[n] = r.st; if (st === 503) assert.ok(r.h.get("retry-after")); }
   assert.ok(!/SEGREDO/.test(psql(c, "select string_agg(l::text, ' ') from pts_hml.api_log l"))); diz("RO-07", v);
 });
 test("RO-08 sem escrita: 10 leituras não mudam ordens, fases, eventos, tarefas, janelas, decisões, alertas, configuração nem canais", async () => {
@@ -92,10 +92,10 @@ test("RO-08 sem escrita: 10 leituras não mudam ordens, fases, eventos, tarefas,
 });
 test("RO-09 sem regressão e volta limpa: sem as linhas da rota o arquivo é a v2.13 byte a byte, e as rotas existentes respondem o mesmo nas duas", async () => {
   const novoTxt = readFileSync(EDGE_DIR + "/index.ts", "utf8"), v13 = readFileSync(V13_DIR + "/index.ts", "utf8"), PINO = "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/0011b750426117e8fdf6094fd6c98f7a53f64ac9/supabase/functions/pts-hml/";
-  const tirar = novoTxt.split("\n").filter((l) => !/rotaOperacional|v2\.13\.1 \(/.test(l)); assert.equal(novoTxt.split("\n").length - tirar.length, 3); assert.equal(tirar.join("\n").replaceAll('"' + PINO, '"./').replace('"pts-hml v2.13.1"', '"pts-hml v2.13"'), v13);
+  const tirar = novoTxt.split("\n").filter((l) => !/rotaOperacional|v2\.13\.2 \(/.test(l)); assert.equal(novoTxt.split("\n").length - tirar.length, 3); assert.equal(tirar.join("\n").replaceAll('"' + PINO, '"./').replace('"pts-hml v2.13.2"', '"pts-hml v2.13"'), v13);
   const b = await pronto(), r = await emitir(b, { texto: "[finalidade: rota-9] audite" }), A = await subir(V13_DIR, S); let n = 0;
   const pedidos = [["/saude"], [CENTRAL], ["/pts/v1/painel/resumo"], ["/pts/v1/painel/tarefas/" + TSK], ["/pts/v1/painel/central/fases/" + r.codigo], ["/pts/v1/painel/arquivo?ref=x"], ["/pts/v1/painel/nada"], ["/pts/v1/painel/central/janela", "POST", "x"], ["/pts/v1/painel/ordens", "POST", "{}"], ["/pts/v1/painel/ordens/x/retomar", "POST", "{}"], ["/pts/v1/painel/mensagens", "POST", "{}"], ["/pts/v1/decisoes/1", "POST", "{}"], ["/pts/v1/tarefas"], ["/pts/v1/tarefas", "POST", "{}"], ["/pts/v1/caixa"]];
-  const limpo = (x) => x.t.replaceAll("v2.13.1", "v2.13").replace(/\d{4}-\d\d-\d\dT[\d:.]+(\+00:00|Z)/g, "HORA");
+  const limpo = (x) => x.t.replaceAll("v2.13.2", "v2.13").replace(/\d{4}-\d\d-\d\dT[\d:.]+(\+00:00|Z)/g, "HORA");
   for (const [rota, metodo, corpo] of pedidos) for (const token of [TOKENS.operador, null]) { const x = await A.pedir(rota, { token, metodo, corpo }), y = await E.pedir(rota, { token, metodo, corpo }); assert.deepEqual([y.st, limpo(y)], [x.st, limpo(x)], rota); n++; }
   assert.equal((await A.pedir(R)).st, 404, "na v2.13 a rota não existe: é o que a volta devolve, e o D6 cai nas leituras de hoje"); diz("RO-09", { respostas_iguais: n });
 });

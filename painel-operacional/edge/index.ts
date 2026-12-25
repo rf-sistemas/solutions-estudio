@@ -33,9 +33,9 @@ import { canonicoForma, lerPreservando } from "https://raw.githubusercontent.com
 import { createHash, createHmac } from "node:crypto";
 import { K, contexto, acionar, ligarJanela, arquivoChaves, CHAVES_URL, chaveAgente } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/0011b750426117e8fdf6094fd6c98f7a53f64ac9/supabase/functions/pts-hml/central.ts";
 import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/0011b750426117e8fdf6094fd6c98f7a53f64ac9/supabase/functions/pts-hml/custodia.ts";
-import { rotaOperacional } from "./rota-operacional.ts";   // v2.13.1 (ORD-20261225-G1LBNYQK)
+import { rotaOperacional } from "./rota-operacional.ts";   // v2.13.2 (ORD-20261225-G1LBNYQK e 95RXBQEK)
 
-const VERSAO = "pts-hml v2.13.1";
+const VERSAO = "pts-hml v2.13.2";
 // ---- âncora das decisões humanas (E-N10 → OD 013) ----
 // OD 013 (D5-02.6): a chave da âncora NÃO deriva mais da chave de serviço.
 //  • "pak1": segredo próprio da função, PTS_ANCORA_CHAVE (o Renato digita no painel do Supabase; nunca passa pelo banco nem por agente);
@@ -396,8 +396,8 @@ async function tratar(req: Request): Promise<Response> {
       emissor = "humano:" + lg.humano;
       // OD 016 · central (C-01..C-03): a ordem do painel é ORD/1 ASSINADA pela passkey do Renato; retomar/cancelar = ordens assinadas
       if (req.method === "GET" && rota === "/pts/v1/painel/central") return await fim(J({ ...(await central("painel", { dias: Number(u.searchParams.get("dias") || 7) })), alertas: await central57("alertas", {}), janela: await centralJanela("situacao", {}) }));
-      // v2.13.1 (D1, ORD-20261225-G1LBNYQK): estado operacional para o painel do D6; mesma conferência de operador, uma leitura, projeção fechada
-      if (req.method === "GET" && rota === "/pts/v1/painel/operacional") { const o = await rotaOperacional(u.searchParams, (p) => sb.rpc("joana_operacional", { p })); erro = o.erro; return await fim(J(o.corpo, o.status, o.cabecalhos)); }
+      // v2.13.2 (D1, ORD-20261225-G1LBNYQK e 95RXBQEK): estado operacional para o painel do D6; mesma conferência de operador, uma leitura, projeção fechada, com os limites da Central
+      if (req.method === "GET" && rota === "/pts/v1/painel/operacional") { const o = await rotaOperacional(u.searchParams, (p) => sb.rpc("painel_operacional", { p })); erro = o.erro; return await fim(J(o.corpo, o.status, o.cabecalhos)); }
       // OD 016 (parecer D3 FMSYECVE): janela de acionamento — só ordem "janela" assinada pela passkey do Renato abre; fechar é livre (desliga)
       if (req.method === "POST" && rota === "/pts/v1/painel/central/janela") {
         let c: any; try { c = JSON.parse(await req.text()); } catch { erro = "json"; return await fim(J({ erro: "JSON inválido" }, 400)); }

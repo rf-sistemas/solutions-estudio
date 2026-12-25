@@ -18,5 +18,9 @@ pego  16 erro do banco na resposta (RO-07)
 pego  17 erro do banco no registro (RO-07)
 pego  18 resposta guardável em cache (RO-01)
 pego  19 queda sem 503 (RO-07)
-pego  20 outra linha da v2.13 mexida (RO-09)
-pegos 20 de 20
+pego  20 limites sem projeção (LC-04)
+pego  21 texto aceito como número (LC-04)
+pego  22 formato dos limites não conferido (LC-04)
+pego  23 rota sem os limites (LC-01)
+pego  24 outra linha da v2.13 mexida (RO-09)
+pegos 24 de 24

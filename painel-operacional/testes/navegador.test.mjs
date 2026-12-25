@@ -1,4 +1,4 @@
-// O painel do D6 (857bb3a, sem alteração) no Chromium, dentro do Estúdio dele, com o atributo ligado e as rotas da Central atendidas pela Edge REAL + banco REAL.
+// O painel do D6 (c7aa5bd, sem alteração) no Chromium, dentro do Estúdio dele, com o atributo ligado e as rotas da Central atendidas pela Edge REAL + banco REAL.
 // Continuam simulados: login, demais leituras do Estúdio (resumo, classes, demandas) e GitHub, com o exemplo fictício do próprio D6.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -43,4 +43,11 @@ test("NV-01 painel do D6 com a rota real: fonte ok, D3 trabalhando pela Central,
 });
 test("NV-02 função não instalada: o painel diz 501, segue com as leituras de hoje e não insiste", async () => {
   await cenario("sem_funcao"); const v = await abrirPainel(); assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*501[\s\S]*leituras completas/); assert.equal(await v.f.locator("#exec .ex").count(), 8); assert.deepEqual(op(v).map((x) => x[1]), [501]); assert.deepEqual(v.erros, []); await v.c.close();
+});
+test("NV-03 ordem acionada sem recebimento: a tela prevê com os limites da Central; muda a configuração, muda a previsão; sem os limites, não anuncia acionamento", async () => {
+  const b = await cenario("ritmo"); await emitir(b, { texto: "[finalidade: navegador-3] audite" }); passar(b, 8); psql(b, "set session_replication_role = replica; update pts_hml.ordem_atividade set em = em - interval '8 min'");
+  const ler = async () => { const v = await abrirPainel(), t = await v.f.innerHTML('#exec [data-dev="D3"]'); assert.deepEqual(v.erros, []); await v.c.close(); return t; };
+  const min = (t) => { const m = /até (\d\d):(\d\d), a Central aciona a mesma ordem de novo/.exec(t); assert.ok(m, t); return +m[1] * 60 + +m[2]; };
+  const a = min(await ler()); psql(b, `update pts_hml.config set valor = '{"desenvolvedor-3": {"prazo_sessao_min": 60}}' where chave = 'central_prazo_agente'`); const c = min(await ler()); assert.equal((c - a + 1440) % 1440, 15);
+  psql(b, "update pts_hml.config set valor = '\"x\"' where chave = 'central_validade_min_min'"); const t = await ler(); assert.match(t, /novo acionamento não confirmado: a Central não informou a validade mínima/); assert.doesNotMatch(t, /aciona a mesma ordem de novo/); console.log("# NV-03 " + JSON.stringify({ previsao_mudou_min: 15 }));
 });
