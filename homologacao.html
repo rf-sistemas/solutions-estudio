@@ -178,6 +178,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="aviso" id="aviso"></div>
 
 <script src="conta.js"></script>
+<script src="assinatura-maestro/entrada.js" data-ligado="1"></script>   <!-- D7: ver index.html -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu aqui vai para redefinir.html
 const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Painel de Homologação", versao: "hml 8.1", data: "2026-12-17" };
@@ -185,7 +186,7 @@ console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTE
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
 // OD 016 (evento 57): a Central/credencial mandam para cá com ?voltar=<página>; depois do login, volta para lá (lista fechada)
-const VOLTAR_OK = ["atividade.html", "credencial.html"];
+const VOLTAR_OK = ["atividade.html", "credencial.html", "assinatura-maestro/central.html"];
 function irVoltar() { const v = new URLSearchParams(location.search).get("voltar"); if (v && VOLTAR_OK.includes(v)) { location.replace(v); return true; } return false; }
 // prévia local (só em 127.0.0.1/localhost): ?api=<pts-hml local>&token=<login de teste>
 const QS = new URLSearchParams(location.search), LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
