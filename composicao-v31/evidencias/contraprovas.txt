@@ -1,11 +1,17 @@
-# Um defeito por vez, código de d3aefa295e77da9a72956f2b4f4d686bfba021bd
-✔ v31-sem-o-encaixe-do-d8: pego (CX-01 OI-04 OI-10)
+# Um defeito por vez, código de 34c6b6758afff4bfa15f0ba0db2c1c16ab82b243
+✔ v31-sem-o-encaixe-do-d8: pego (CX-01 OI-04 OI-10 OI-11)
 ✔ v31-perde-as-2h: pego (CX-01 CX-02)
+✔ trava-basta-ter-o-codigo: pego (OI-10)
+✔ trava-segura-trabalho-legitimo: pego (CO-19)
+✔ lista-volta-a-dizer-sem-efeito: pego (OI-11)
+✔ d8-nunca-aciona-a-gravada: pego (CX-02)
 ✔ consulta-com-a-conta-antiga: pego (CX-05)
 ✔ sql-volta-a-barrar-impedimento: pego (CX-04)
 ✔ sql-tira-da-p1-a-conclusao: pego (CX-04)
 ✔ sql-aceita-receber-vencida: pego (CX-03)
 ✔ d8-promete-acionar-vencida: pego (CX-03)
-✔ d8-nunca-aciona-a-gravada: pego (CX-02)
-pegos: 8 de 8
+✔ trava-de-antes-35d7eb0: pego (CX-06 OI-10)
+✔ trava-de-antes-na-gravacao-tardia: pego (CX-06)
+✔ trava-de-antes-nos-casos-do-d8: pego (CO-17 CO-18)
+pegos: 14 de 14
 rc=0

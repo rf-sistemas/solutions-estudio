@@ -1,4 +1,4 @@
-# correcao-operacao/testes/rodar.sh (D8, 35d7eb0, sem mudança) sobre a v30.1: a bancada antiga não tem a P-1 e para na instalação
-psql:/home/user/entrega/validade-pos-janela/sql/validade.sql:15: ERROR:  PARAR: falta a P-1 (96d00c1) ligada e conferida; sem ela a conclusão de ordem vencida seria aceita
+# correcao-operacao/testes/rodar.sh (D8, 1dd9628, sem mudança) sobre a v30.1: a bancada antiga não tem a P-1 e para na instalação
+psql:validade-pos-janela/sql/validade.sql:15: ERROR:  PARAR: falta a P-1 (96d00c1) ligada e conferida; sem ela a conclusão de ordem vencida seria aceita
 CONTEXT:  PL/pgSQL function inline_code_block line 6 at RAISE
 rc=1
