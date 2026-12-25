@@ -144,8 +144,8 @@ const M = [
   ["&& !l.proprias.length && !l.espera;", "&& !l.proprias.length;", "E"],
   // ---- limites e prazos vindos da Central (CENTRAL-LIMITES/1) ----
   ["d.v === FORMATO_LIMITES &&", "", "E"],
-  [" && Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000)", ")", "E"],
-  [".sort((a, b) => ms(b.lido_em) - ms(a.lido_em))[0] || {};", "[0] || {};", "E"],
+  ["Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000", "true", "E"],
+  [".sort((a, b) => ms(b.lido_em) - ms(a.lido_em));", ";", "E"],
   ["(Number.isInteger(v) && v >= min && v <= max ? v : null)", "(v == null ? null : Number(v))", "E"],
   ["int(a.prazo_sessao_min, 1, 1440)", "int(a.prazo_sessao_min, 1, 1440) || 20", "E"],
   ["int(a.validade_min_min, 0, 1440)", "int(a.validade_min_min, 0, 1440) || 25", "E"],
@@ -156,6 +156,10 @@ const M = [
   ['expira == null && !semPrazo && "a validade da ordem"', "false", "E"],
   ["espera.semPrevisao ? \" ainda espera", "false ? \" ainda espera", "E"],
   ["esperaAtual.semValidadeMinima || esperaAtual.semPrevisao", "esperaAtual.semValidadeMinima", "E"],
+  ['lim.antigos ? ["limites atuais"] :', "", "E"],
+  ["ms(E.limitesAgora) ?? agora", "agora", "E"],
+  ["espera && !espera.atencao && espera.limitesAntigos &&", "false &&", "E"],
+  ["if (l.espera && l.espera.limitesDesatualizados) t.push", "if (false) t.push", "E"],
   // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
   ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
   ['if (vistos.has(chave)) continue;', ";", "S"],

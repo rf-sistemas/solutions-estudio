@@ -62,10 +62,10 @@ Sem a rota (404, 401, 403): o painel avisa, segue com as leituras de hoje e não
 
 ## Testes
 - `node --test operacional/teste-operacional.cjs` (23).
-- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13, V-1 e OBS-1. `node --test operacional/teste-limites.cjs`: LM-01 a LM-08. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
+- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13, V-1 e OBS-1. `node --test operacional/teste-limites.cjs`: LM-01 a LM-08 e LV-T3. No navegador, LV-T3 (as duas leituras): `--test-name-pattern="LV-T3"`. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
 - `bash operacional/contrato-d1.sh` (3): função real do D1 num PostgreSQL 16 descartável, com a Central da bancada dele. A Central aceita outra finalidade e recusa a mesma,
   como o painel diz; 155 fases e 60 abertas antigas, seguindo o cursor, deixam o painel igual ao banco.
-- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 79 defeitos plantados nesta parte (42 + 24 da espera + 13 dos limites).
+- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 83 defeitos plantados nesta parte (42 + 24 da espera + 17 dos limites).
 
 ## Também corrigido
 Os envios da `ponte-agentes` escondiam os ramos do D4 ao D8 no sinal do GitHub. Agora lê a lista de ramos e só pede a data do que mudou. Vale mesmo sem o atributo.

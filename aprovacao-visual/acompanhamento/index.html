@@ -345,7 +345,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       const fits = [...card.querySelectorAll(".fit")];
       fits.forEach((f) => { const t = f.querySelector(".t"); if (t && t.dataset.cheio != null) t.textContent = t.dataset.cheio; f.dataset.h = linhaDe(f); });
       fits.forEach((f) => limitar(f, Number(f.dataset.max || 2)));
-      const ordem = ["dem", "ent", "atual", "ativ", "mot", "esp"];
+      const ordem = ["dem", "ent", "atual", "ativ", "mot", "lim", "esp"];
       const linhas = (f) => Math.round(f.getBoundingClientRect().height / Number(f.dataset.h));
       for (let volta = 0; volta < 12 && transborda(card); volta++) {
         const f = ordem.map((k) => card.querySelector(`.fit[data-k="${k}"]`)).find((x) => x && linhas(x) > 1);
@@ -378,6 +378,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const seg = o.chave === "nao" && m.atual ? NOVA.nao + " · em curso" : ocupada ? "só outra finalidade" : NOVA[o.chave];
     return linha("ord", "Nova ordem", 1, NOVA[o.chave] + " · " + o.texto, "", [seg, ocupada ? seg : NOVA[o.chave]]);
   }
+  /* limites da Central desatualizados: ocupa no cartão o lugar da linha "Nova ordem", que segue no detalhe (as duas não cabem no quadro do tablet) */
+  const limitesCurto = (l) => linha("lim", "Limites", 2, l.texto, "", ["indisponíveis, última leitura " + C.quando(l.lidoEm), "indisponíveis (" + C.quando(l.lidoEm).slice(-5) + ")", "indisponíveis"], "al");
   function blocoOrdem(o, it) {
     if (!o) return "";
     const n = [o.janela ? `janela ${o.janela.usados ?? 0} de ${o.janela.quantidade}` : "", o.dia ? `24 h: ${o.dia.usados ?? 0} de ${o.dia.teto}` : "", o.ultimoAcionamento ? "último acionamento " + C.quando(o.ultimoAcionamento) : "",
@@ -413,7 +415,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       ${a ? linha("ini", "Início", 1, ini, "", [C.duracao(m.tempoExecucao.ms) + " · desde " + C.quando(a.inicio).slice(6), dur(m.tempoExecucao.ms)]) : ""}
       ${linha("atual", "Atualizado", 2, ult, "", u ? [haU + " · " + u.fonte + " (" + C.quando(u.em) + ")", haU + " · " + u.fonte, haU + " · " + (FONTE_CURTA[u.fonte] || u.fonte)] : [], m.alerta ? "al" : "")}
       ${mot ? linha("mot", lbl[m.motivo.tipo] || "Motivo", 3, mot, m.motivo.total > 1 ? `<span class="tb">${m.motivo.total}</span> · ` : "", []) : ""}
-      ${ordemCurta(m)}
+      ${m.espera && m.espera.limitesAntigos ? limitesCurto(m.espera.limitesAntigos) : ordemCurta(m)}
       ${linha("ent", "Entrega", 2, ent, "", e ? [e.texto, C.quando(e.em) + " · " + (e.fonte === "repositório" ? "envio" : e.fonte)] : [])}
       ${linha("dem", "Demandas", 2, dem, dems.length > 1 ? `<b style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--marinho)">${dems.length}</b> · ` : "", dems.length > 1 ? [dems[0].rotulo + " e outras"] : [])}
     </button>`;
@@ -427,6 +429,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       a ? L("Início · tempo em execução", `${C.quando(a.inicio)} · ${esc(C.duracao(m.tempoExecucao.ms))}`) : "",
       m.motivo ? L(m.motivo.tipo === "impedimento" ? "Motivo do impedimento" : "Aguardando", `<span class="clamp">${esc(m.motivo.texto)} <span class="fonte">· ${esc(m.motivo.fonte)}</span></span>`) : "",
       m.alerta ? L("Alerta", `<span class="relogio longo">⚠ ${esc(m.alerta.texto)}</span>`) : "",
+      m.espera && m.espera.limitesAntigos ? L("Limites da Central", `<span class="relogio longo">${esc(m.espera.limitesAntigos.texto)}</span>`) : "",
       L("Última entrega", e ? `${C.quando(e.em)} · ${esc(e.texto)} <span class="fonte">· ${esc(e.fonte)}${e.tipo === "envio" ? " (envio, não conclusão)" : ""}</span>` : `<span class="fonte">nenhuma registrada</span>`),
       L("Demandas atribuídas", m.demandasAtribuidas.length ? m.demandasAtribuidas.map((x) => esc(x.rotulo) + (x.tambemCom.length ? ` <span class="selo ag">também com ${esc(x.tambemCom.join(", "))}</span>` : "")).join(" · ") : `<span class="fonte">nenhuma aberta</span>`),
     ].join("");
@@ -474,8 +477,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   }
 
   function detalhe(ap) {
+    conferirLimites();
     const d = painel.desenvolvedores.find((x) => x.apelido === ap); if (!d) return;
-    focoAntes = document.activeElement;
+    focoAntes = document.activeElement; reabrir = () => detalhe(ap);
     const it = (t, s) => `<div class="it">${t}${s ? `<small>${s}</small>` : ""}</div>`;
     $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button>
       <h2 id="jTitulo">${esc(d.apelido)} · ${esc(d.nome)}</h2><div style="color:var(--cinza);font-size:13px">${esc(d.especialidade)}${d.papel ? " · papel " + esc(d.papel) : ""} · fontes: ${esc(d.fontes.join(", ") || "nenhuma")}</div>
@@ -510,17 +514,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     $("jbox").querySelector("[data-fechar]").onclick = fechar;
     $("jbox").querySelector("[data-fechar]").focus();
   }
-  function fechar() { $("janela").classList.remove("on"); if (focoAntes && focoAntes.focus) focoAntes.focus(); }
+  function fechar() { $("janela").classList.remove("on"); reabrir = null; if (focoAntes && focoAntes.focus) focoAntes.focus(); }
   $("janela").addEventListener("click", (e) => { if (e.target.id === "janela") fechar(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("janela").classList.contains("on")) fechar(); });
 
   /* ---- leitura: horário, atualização automática configurável e alerta de dados antigos ---- */
   const INTERVALOS = [0, 60, 120, 300, 900];
   const lerPref = () => { try { const v = localStorage.getItem("sol-d6-acomp-intervalo"); return v != null && INTERVALOS.includes(Number(v)) ? Number(v) : null; } catch (e) { return null; } };
-  let intervaloS = lerPref(), antigoMin = 10, falha = null, lidoMs = null;
+  let intervaloS = lerPref(), antigoMin = 10, falha = null, lidoMs = null, limitesVelhos = null, reabrir = null, resumoEnviado = false;
   const ALVO = location.origin === "null" ? "*" : location.origin;
+  /* Página aberta sem leitura nova (Central fora do ar, atualização desligada): os limites da Central vencem pelo relógio da tela. Refaz o painel com a
+     MESMA leitura, sem consulta e sem mudar a hora dela, e atualiza o detalhe ou o Resumo que estiver aberto (L-1 do D5). */
+  function conferirLimites() {
+    if (!painel || C.limitesAntigos(entradaAtual, Date.now()) === limitesVelhos) return;
+    remontar();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") relogio(); });
   function relogio() {
     if (!painel) return;
+    conferirLimites();
     const agora = Date.now(), idade = agora - lidoMs;
     const ha = idade < 60000 ? "agora há pouco" : "há " + C.duracao(idade);
     $("lidoEm").innerHTML = (origem === "estudio" ? "Lida " : origem === "instantaneo" ? "Instantâneo " : "Exemplo ") + `<b>${esc(C.quando(new Date(lidoMs).toISOString()))}</b> · ${esc(ha)}`;
@@ -565,8 +577,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     } catch (e) { $("devs").innerHTML = `<div class="card vazio">Não consegui montar o painel: ${esc(e.message)}</div>`; }
   }
   function remontar() {
-    painel = C.montar(simuladas.length ? { ...entradaAtual, sessoes: [...(entradaAtual.sessoes || []), ...simuladas] } : entradaAtual);
+    const limitesAgora = Date.now(), antes = limitesVelhos; limitesVelhos = C.limitesAntigos(entradaAtual, limitesAgora);
+    painel = C.montar({ ...entradaAtual, limitesAgora: new Date(limitesAgora).toISOString(), ...(simuladas.length ? { sessoes: [...(entradaAtual.sessoes || []), ...simuladas] } : {}) });
     desenhar();
+    if (antes === limitesVelhos) return;   // os limites venceram ou voltaram: o que estiver aberto não pode continuar com a previsão de antes
+    if (reabrir) { const foco = focoAntes, rol = $("jbox").scrollTop; reabrir(); focoAntes = foco; $("jbox").scrollTop = rol; }
+    else if (resumoEnviado) enviarResumo();
   }
 
   /* ---- resumo estruturado para a Joana: texto pronto e JSON (ACOMPANHAMENTO-RESUMO/1) ---- */
@@ -578,8 +594,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   function selecionar(bt) { const pre = $("jbox").querySelector(".resumoTxt"); const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); bt.textContent = "Selecionado: use Ctrl+C"; }
   function abrirResumo() {
     if (!painel) return;
+    conferirLimites();
     const j = C.resumoParaJoana(painel);
-    focoAntes = document.activeElement;
+    focoAntes = document.activeElement; reabrir = abrirResumo;
     const json = JSON.stringify((({ texto, ...x }) => x)(j), null, 2);
     $("jbox").innerHTML = `<button class="fechar" data-fechar aria-label="Fechar">✕</button><h2 id="jTitulo">Resumo para a Joana</h2>
       <div style="color:var(--cinza);font-size:13px;margin-bottom:8px">${esc(j.formato)} · ${esc(C.quando(j.geradoEm))}${simuladas.length ? " · inclui eventos SIMULADOS" : ""}${origem === "ficticio" ? " · dados FICTÍCIOS" : ""}</div>
@@ -590,7 +607,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     $("cpTexto").onclick = () => copiar(j.texto, $("cpTexto"));
     $("cpJson").onclick = () => copiar(json, $("cpJson"));
     $("cpTexto").focus();
-    if (MODO === "estudio") window.parent.postMessage({ tipo: "acompanhamento:resumo", resumo: (({ texto, ...x }) => x)(j) }, ALVO);
+    enviarResumo();
+  }
+  function enviarResumo() {
+    if (MODO !== "estudio") return;
+    resumoEnviado = true; window.parent.postMessage({ tipo: "acompanhamento:resumo", resumo: (({ texto, ...x }) => x)(C.resumoParaJoana(painel)) }, ALVO);
   }
   $("btResumo").onclick = abrirResumo;
 
@@ -654,7 +675,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   function guardarSimuladas() { try { sessionStorage.setItem("sol-d6-acomp-simuladas-" + origem, JSON.stringify(simuladas)); } catch (e) { /* sem armazenamento */ } }
   function lerSimuladas(de) { try { const v = JSON.parse(sessionStorage.getItem("sol-d6-acomp-simuladas-" + de) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 
-  window.AcompanhamentoPainel = { receber, estado: () => painel, caber, transborda, resumo: () => (painel ? C.resumoParaJoana(painel) : null), abrirResumo, abrirSessao };
+  window.AcompanhamentoPainel = { receber, estado: () => (conferirLimites(), painel), caber, transborda, resumo: () => (conferirLimites(), painel ? C.resumoParaJoana(painel) : null), abrirResumo, abrirSessao };
 
   /* No Estúdio: os dados vêm da ponte (acompanhamento-no-estudio.js) com a sessão do operador. Nunca fictícios. */
   window.addEventListener("message", (e) => {

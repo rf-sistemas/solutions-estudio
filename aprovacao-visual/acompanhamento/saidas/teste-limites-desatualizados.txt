@@ -1,0 +1,42 @@
+LV-T3 (L-1 do parecer do D5 sobre c7aa5bd)
+
+Navegador, Estúdio com a Central em 503 e a página aberta:
+ok LV-T3 leitura antiga
+ok LV-T3 leitura nova
+
+Controle, mesmo teste com o painel do c7aa5bd:
+not ok 1 - LV-T3 leitura antiga: página aberta e Central em
+not ok 2 - LV-T3 leitura nova: página aberta e Central em 5
+# pass 0
+# fail 2
+
+Núcleo:
+ok 1 - PN-01 espera correta aos 1, 6, 14 e 19 min: 🟡, tempo do acionamento, tentativa 1 de 2 e previsão da retomada
+ok 2 - PN-02 leitura antiga: a mesma espera, Aguardando em vez de Sem informação, mesmo com impedimento anterior de outra finalidade
+ok 3 - PN-03 alerta sem recebimento depois de 5 min, nas duas leituras; antes não
+ok 4 - PN-04 última fase retomada: sem indicação de nova ordem, mesmo com a Central respondendo que pode
+ok 5 - PN-05 ordens acionadas ao mesmo tempo: nada de nova ordem, e as duas aparecem no alerta
+ok 6 - PN-06 redisparo da mesma ordem: tentativa 2 de 2, e o tempo continua do primeiro acionamento
+ok 7 - PN-07 segunda tentativa sem recebimento: 🔴, decisão do Renato, e agente_parado não é entrega aguardando aprovação
+ok 8 - PN-08 falha HTTP 503: dita como falha, não como acionada; vale pela fase ou pelo ultimo_resultado
+ok 9 - PN-09 recebimento tardio encerra a espera e o alerta
+ok 10 - PN-10 dois recebimentos da mesma ordem sem reabertura no meio: alerta; reabertura, repetição da mesma sessão ou troca do número da execução não alertam
+ok 11 - PN-11 ordem esquecida: aos 81 min, sem a Central agir, é destacada nas duas leituras
+ok 12 - PN-12 ordem vencida sem recebimento não libera o desenvolvedor; só um registro posterior dele tira a espera
+ok 13 - PN-13 leitura incremental igual à completa em cada momento, sem linha repetida
+ok 14 - V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prevê novo acionamento
+ok 15 - OBS-1 validade mínima da Central na hora prevista da retomada: sem 25 min restantes, o painel não anuncia novo acionamento
+ok 16 - LM-01 o prazo de retomada é o da Central: 20, 33 ou 45 min mudam a previsão sem mudar código
+ok 17 - LM-02 a validade mínima é a da Central, por desenvolvedor, e sai no texto
+ok 18 - LM-03 o número de retomadas é o da Central: 0, 1 ou 2
+ok 19 - LM-04 o ciclo da Central entra na conta da validade mínima
+ok 20 - LM-05 leitura indisponível: nenhum anúncio de acionamento nem de impedimento, e o alerta de espera continua
+ok 21 - LM-06 falta um dado só: o painel diz qual, e não completa por conta própria
+ok 22 - LM-07 vale a leitura mais nova, sem misturar duas
+ok 23 - LV-T3 núcleo: limites com mais de 15 min pelo relógio da tela ficam indisponíveis, com a hora da última leitura, sem mudar mais nada
+ok 24 - LM-08 nenhum limite da Central escrito no núcleo
+# pass 24
+# fail 0
+
+Limites dentro de 15 min, contra c7aa5bd: 2240 comparações, 0 diferentes
+Defeitos plantados M130 a M146: 17 de 17 detectados

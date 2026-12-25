@@ -571,6 +571,22 @@ test("TL-03 duas sessões na mesma ordem: alerta no cartão e no detalhe, sem mu
   await ir(26); const a = await ver("duas-sessoes"); assert.equal(a.sit, "trabalhando"); assert.match(a.t, /duas sessões|possíveis 2 sessões/); await k.click(); assert.match(await v.f.textContent("#jbox"), /Conferir qual sessão vale antes de aceitar a entrega/); await v.fim();
 });
 
+for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("LV-T3 leitura " + nome + ": página aberta e Central em 503, os limites passam de 15 min e o cartão, o detalhe e o Resumo informam, sem prever acionamento", async () => {
+  const PREVE = /aciona a mesma ordem de novo|vai acionar|em retomada|recuperação automática|tentativa \d de \d/, AVISO = /desatualizados há mais de 15 min(?:,| \() ?última leitura 10\/01 12:08\)/;
+  const { v, ir, ver, k } = await telaDaEspera(ligado, { fases: ["emitida", "acionada"] }), caixa = () => v.f.textContent("#jbox"), lida = () => v.f.textContent("#lidoEm b"), resumo = () => v.f.evaluate(() => window.AcompanhamentoPainel.resumo());
+  await ir(8); let a = await ver(); assert.match(a.nome, /aciona a mesma ordem de novo/); assert.doesNotMatch(a.t, /desatualizados/); const hora = await lida();
+  v.c.falharCentral = true; v.c.operacional = () => null; await k.click(); assert.match(await caixa(), PREVE);
+  await v.passar(14); assert.match(await caixa(), PREVE, "14 min: ainda vale"); assert.match(await v.f.textContent("#alertaAntigo"), /503/);
+  const n = contar(v.c.lidos); await v.p.clock.fastForward(75000); await v.f.waitForFunction(() => /desatualizados/.test(document.getElementById("jbox").textContent)); assert.deepEqual(contar(v.c.lidos).github, n.github);
+  assert.match(await caixa(), AVISO); assert.doesNotMatch(await caixa(), PREVE, "o detalhe aberto muda sozinho"); assert.match(await caixa(), /Limites da Central/);
+  if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "limites-detalhe-" + nome + ".png") }); await v.f.click("[data-fechar]");
+  a = await ver("limites-cartao-" + nome); assert.equal(a.sit, "aguardando"); assert.match(a.t, /Limites\s*indisponíveis/i); assert.match(a.nome, AVISO); assert.doesNotMatch(a.nome + a.t, PREVE); assert.equal(await lida(), hora, "a hora da última leitura não muda");
+  await v.f.click("#btResumo"); assert.match(await v.f.textContent("#resumoTxt"), AVISO); assert.doesNotMatch(await v.f.textContent("#resumoTxt"), PREVE); if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "limites-resumo-" + nome + ".png") });
+  await v.f.waitForFunction(() => true); const j = await v.p.evaluate(() => window.AcompanhamentoNoEstudio.resumo()); assert.ok(j.desenvolvedores[0].espera.limitesDesatualizados); assert.equal((await resumo()).desenvolvedores[0].espera.previsao, null);
+  v.c.falharCentral = false; const x = ESP.cenario(24, { fases: ["emitida", "acionada"] }); v.c.central = { ...FOP.central(), ...x.central }; v.c.operacional = ligado ? () => x.doc : null; await v.f.evaluate(() => document.getElementById("btAtualizar").click());
+  await v.f.waitForFunction(() => !/desatualizados/.test(document.getElementById("resumoTxt").textContent)); await v.fim();
+});
+
 test("PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos", async () => {
   const pedidos = [], abertos = [];
   for (let i = 0; i < 8; i++) { const x = await telaDaEspera(true); x.v.c.on("request", (r) => { if (!r.url().startsWith(base)) pedidos.push(r.method() + " " + r.url()); }); abertos.push(x); }

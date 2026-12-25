@@ -175,12 +175,14 @@
   /** limites da Central (CENTRAL-LIMITES/1) para um desenvolvedor. Vale o documento lido por último, dentro da validade da leitura, sem misturar dois.
       Campo ausente, fora do formato ou leitura velha = null: o painel diz que não sabe, nunca supõe um número. */
   function lerLimites(docs, agora, validadeMin) {
-    const doc = docs.filter((d) => d && d.v === FORMATO_LIMITES && ms(d.lido_em) != null && Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000)
-      .sort((a, b) => ms(b.lido_em) - ms(a.lido_em))[0] || {};
+    const lidos = docs.filter((d) => d && d.v === FORMATO_LIMITES && ms(d.lido_em) != null).sort((a, b) => ms(b.lido_em) - ms(a.lido_em));
+    const doc = lidos.find((d) => Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000) || {};
+    // só há limites desatualizados: guarda a hora da última leitura deles, para dizer desde quando (L-1 do D5)
+    const antigos = !doc.v && lidos.length && ms(lidos[0].lido_em) < agora ? { lidoEm: lidos[0].lido_em, validadeMin } : null;
     const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null), ciclo = doc.ciclo || {};
     return (ids) => {
       const a = (Array.isArray(doc.agentes) ? doc.agentes : []).find((x) => x && ids.includes(x.agente)) || {};
-      return { sessaoMin: int(a.prazo_sessao_min, 1, 1440), retomadas: int(a.retomadas_max, 0, 9), validadeMin: int(a.validade_min_min, 0, 1440),
+      return { antigos, sessaoMin: int(a.prazo_sessao_min, 1, 1440), retomadas: int(a.retomadas_max, 0, 9), validadeMin: int(a.validade_min_min, 0, 1440),
         periodoS: int(ciclo.periodo_s, 1, 86400), aposS: int(ciclo.acionamento_apos_s, 0, 86400) };
     };
   }
@@ -211,9 +213,10 @@
     // OBS-1 do D5: sem a validade mínima na hora prevista, não há novo acionamento a anunciar. Depois da última tentativa nada muda: já vem o impedimento
     const curta = !venceu && outro === true && expira != null && acionaria != null && lim.validadeMin != null && ms(expira) < acionaria + lim.validadeMin * 60000, semNova = venceu || curta;
     // falta algum dado da conta: não anuncia nem o acionamento nem o impedimento
-    const falta = venceu || curta || outro === false ? [] : [outro === null && "o limite de retomadas", lim.sessaoMin == null && !retomando && "o prazo de retomada", lim.validadeMin == null && !semPrazo && "a validade mínima",
+    const falta = venceu || curta || outro === false ? [] : lim.antigos ? ["limites atuais"] : [outro === null && "o limite de retomadas", lim.sessaoMin == null && !retomando && "o prazo de retomada", lim.validadeMin == null && !semPrazo && "a validade mínima",
       (lim.aposS == null && !assinada || lim.periodoS == null && !retomando) && !semPrazo && "o ciclo de acionamento", expira == null && !semPrazo && "a validade da ordem"].filter(Boolean);
-    const incerta = falta.length > 0, naoSei = "novo acionamento não confirmado: a Central não informou " + (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " : "") + falta[falta.length - 1];
+    const incerta = falta.length > 0, naoSei = "novo acionamento não confirmado: a Central não informou " + (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " : "") + falta[falta.length - 1]
+      + (lim.antigos ? " (desatualizados há mais de " + lim.antigos.validadeMin + " min, última leitura " + quando(lim.antigos.lidoEm) + ")" : "");
     const cod = /respondeu (\w+)/i.exec(String((g.falha && g.falha.detalhe) || ""));
     const canal = cod && /^[1-9]\d\d$/.test(cod[1]) ? "o canal respondeu " + cod[1] : g.falha && /sem resultado/i.test(g.falha.detalhe || "") ? "o canal não confirmou o resultado" : cod ? "falha de rede no canal" : "o canal não aceitou";
     // vencida, a Central não aciona mais: na próxima passagem ela recusa pela validade e registra o impedimento (V-1 do D5)
@@ -231,6 +234,7 @@
       : retomando ? "a Central vai acionar a mesma ordem de novo (tentativa " + (tentativa + 1) + " de " + total + ")"
       : outro ? seNada + ", a Central aciona a mesma ordem de novo" : seNada + ", a Central registra impedimento";
     return { codigo: o.codigo, chave, desde: primeiro, ultimoEm, minutos: min, tentativa, tentativas: semNova ? tentativa : incerta ? null : total, limiteMin: SEM_RECEBIDA, previsao: prev && !esquecida ? new Date(prev).toISOString() : null, vencida: venceu, ...(curta ? { semValidadeMinima: true } : {}), ...(incerta ? { semPrevisao: falta } : {}),
+      ...(lim.antigos ? { limitesAntigos: { lidoEm: lim.antigos.lidoEm, texto: "indisponíveis, desatualizados há mais de " + lim.antigos.validadeMin + " min (última leitura " + quando(lim.antigos.lidoEm) + ")" + (incerta ? "; novo acionamento não confirmado" : "") } } : {}),
       atencao: esquecida || chave === "falhou" || min >= SEM_RECEBIDA, resumo: oque, depois,
       texto: "há " + duracao(espera) + " · tentativa " + tentativa + (semNova || incerta ? "" : " de " + total) + " · " + oque + "; " + depois + (venceu ? "; a validade venceu, e isso não libera o desenvolvedor" : "") };
   }
@@ -264,6 +268,11 @@
     return { validade, impedimento, acionamento: { chave: ocupa === true ? "ocupada" : ocupa === false ? "livre" : "a_conferir", outraFinalidade: typeof pode === "boolean" ? pode : null,
       texto: (ocupa === true ? "mesma finalidade só depois da baixa desta ordem" : ocupa === false ? "esta ordem já não ocupa a finalidade" : "mesma finalidade: conferir na Central") + "; " + agora } };
   }
+
+  const limitesDaEntrada = (E, agora) => lerLimites([E.operacional && E.operacional.v === "JOANA-OPERACIONAL/2" && Array.isArray(E.operacional.agentes) && E.operacional.limites, (E.central || {}).limites], agora,
+    Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15);
+  /** hora da última leitura dos limites, se todos os lidos já passaram da validade; senão null */
+  const limitesAntigos = (entrada, agora) => { const a = limitesDaEntrada(entrada || {}, agora)([]).antigos; return a ? a.lidoEm : null; };
 
   function montar(entrada) {
     const E = entrada || {};
@@ -301,7 +310,8 @@
        mesmo vencida (é a trava da Central contra ordem repetida): vencer não libera o desenvolvedor. */
     const venceuSemReceber = (o, l) => vencida(o) && (o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length && !l.espera;
     const FO = "Central (estado_operacional)";
-    const limitesDe = lerLimites([op && op.limites, (E.central || {}).limites], agora, Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15);
+    // limitesAgora = relógio da tela: a página pode ficar aberta sem leitura nova. Só a idade dos limites usa essa hora; o resto continua na hora da leitura
+    const limitesDe = limitesDaEntrada(E, ms(E.limitesAgora) ?? agora);
 
     const devs = EQUIPE.map((base) => {
       const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));
@@ -583,6 +593,7 @@
         vivas.length > 1 && { chave: "simultaneas", minutos: null, curto: vivas.length + " ordens juntas", texto: vivas.length + " ordens acionadas ao mesmo tempo: " + vivas.join(", "), nota: "Conferir na Central antes de qualquer novo acionamento." },
         espera && espera.atencao && { chave: espera.chave === "falhou" ? "acionamento_falhou" : "sem_recebimento", minutos: espera.minutos, limiteMin: espera.limiteMin, curto: espera.chave === "falhou" ? "acionamento falhou" : espera.chave === "esquecida" ? "esquecida?" : "sem recebimento", breve: duracao(espera.minutos * 60000) + (espera.chave === "falhou" ? " · falhou" : espera.chave === "esquecida" ? " · conferir" : " sem receber"),
           texto: espera.texto, nota: espera.vencida ? "Não acionar nem emitir outra ordem até a Central registrar o impedimento." : espera.semValidadeMinima || espera.semPrevisao ? "Não acionar nem emitir outra ordem até ela ser recebida ou a Central registrar o impedimento." : "Não acionar nem emitir outra ordem enquanto a recuperação automática puder acontecer." },
+        espera && !espera.atencao && espera.limitesAntigos && { chave: "limites_antigos", minutos: null, curto: "limites desatualizados", texto: "limites da Central " + espera.limitesAntigos.texto, nota: "Não acionar nem emitir outra ordem até haver leitura nova da Central." },
         alertaParado].filter(Boolean);
       const alerta = alertasDev.length > 1 ? { ...alertasDev[0], texto: alertasDev.map((x) => x.texto).join("; também: ") } : alertasDev[0] || null;
       // última entrega realizada: conclusão do próprio agente (Central) ou conclusão de sessão; envio ao repositório só na falta delas
@@ -791,7 +802,7 @@
         ultimaEntrega: m.ultimaEntrega ? { em: m.ultimaEntrega.em, fonte: m.ultimaEntrega.fonte, tipo: m.ultimaEntrega.tipo, texto: m.ultimaEntrega.texto, entrega: m.ultimaEntrega.entrega || null } : null,
         motivo: m.motivo ? { tipo: m.motivo.tipo, texto: m.motivo.texto, fonte: m.motivo.fonte } : null,
         alerta: m.alerta ? m.alerta.texto : null,
-        ...(m.espera ? { espera: { ordem: m.espera.codigo, estado: m.espera.chave, desde: m.espera.desde, minutos: m.espera.minutos, tentativa: m.espera.tentativa, previsao: m.espera.previsao } } : {}),
+        ...(m.espera ? { espera: { ordem: m.espera.codigo, estado: m.espera.chave, desde: m.espera.desde, minutos: m.espera.minutos, tentativa: m.espera.tentativa, previsao: m.espera.previsao, ...(m.espera.limitesAntigos ? { limitesDesatualizados: m.espera.limitesAntigos } : {}) } } : {}),
         demandasAtribuidas: m.demandasAtribuidas.map((a) => ({ rotulo: a.rotulo, tambemCom: a.tambemCom || [] })),
         ...(m.novaOrdem ? { novaOrdem: { chave: m.novaOrdem.chave, texto: m.novaOrdem.texto } } : {}),
         ...(m.novaOrdem && m.novaOrdem.ocupadas ? { impedimentos: [...d.impedimentos, ...d.impedimentosVencidos].map((i) => ({ ordem: i.codigo, motivo: i.motivo, ...i.fatos })) } : {}) };   // só com estado_operacional na leitura
@@ -810,6 +821,7 @@
       if (l.inicio) t.push("   Início: " + hh(l.inicio) + " · em execução há " + duracao(l.tempoExecucaoMin * 60000));
       t.push("   Última atualização: " + (l.ultimaAtualizacao ? hh(l.ultimaAtualizacao) + " · " + l.fonteUltimaAtualizacao + " (há " + duracao(agora - ms(l.ultimaAtualizacao)) + ")" : "sem registro nas fontes lidas"));
       if (l.motivo) t.push("   Motivo: " + l.motivo.texto + " · " + l.motivo.fonte);
+      if (l.espera && l.espera.limitesDesatualizados) t.push("   Limites da Central: " + l.espera.limitesDesatualizados.texto);
       t.push("   Última entrega: " + (l.ultimaEntrega ? hh(l.ultimaEntrega.em) + " · " + l.ultimaEntrega.texto + " · " + l.ultimaEntrega.fonte + (l.ultimaEntrega.tipo === "envio" ? " (envio, não conclusão)" : "") : "nenhuma registrada"));
       if (l.demandasAtribuidas.length) t.push("   Atribuídas: " + l.demandasAtribuidas.map((a) => a.rotulo + (a.tambemCom.length ? " (também com " + a.tambemCom.join(", ") + ")" : "")).join("; "));
       if (l.alerta) t.push("   ⚠ " + l.alerta + " — conferir; não indica parado.");
@@ -825,5 +837,5 @@
     return out;
   }
 
-  return { montar, resumoParaJoana, jaAtribuida, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS, SITUACOES };
+  return { montar, limitesAntigos, resumoParaJoana, jaAtribuida, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS, SITUACOES };
 });

@@ -63,6 +63,19 @@ test("LM-07 vale a leitura mais nova, sem misturar duas", () => {
   assert.match(D1(cenario(8, { fases: AC, validade: 5, limites: null }), cenario(8, { fases: AC, validade: 5, limites: null }).central).monitor.motivo.texto, /se nada chegar no prazo da Central, a Central registrará o impedimento; a validade venceu/, "V-1 não depende dos limites");
 });
 
+test("LV-T3 núcleo: limites com mais de 15 min pelo relógio da tela ficam indisponíveis, com a hora da última leitura, sem mudar mais nada", () => {
+  const AVISO = "indisponíveis, desatualizados há mais de 15 min (última leitura 10/01 12:08)";
+  for (const [q, nov] of [["antiga", 0], ["nova", 1]]) for (const [m, op] of [[8, { fases: AC }], [8, { fases: REAB }], [20.5, { fases: RET }], [24, {}], [2, { fases: AC }]]) {
+    const x = cenario(m, op), ver = (min) => C.montar({ agora: x.agora, limitesAgora: iso(min), central: nov ? O.juntar(x.central, x.doc, null).central : x.central, resumo: F.resumo(), ...(nov ? { operacional: x.doc } : {}) });
+    const base = C.montar({ agora: x.agora, central: nov ? O.juntar(x.central, x.doc, null).central : x.central, resumo: F.resumo(), ...(nov ? { operacional: x.doc } : {}) });
+    assert.deepEqual(ver(m + 15), base, q + ": com 15 min exatos ainda vale"); const p = ver(m + 15.1), d = p.desenvolvedores[0], j = C.resumoParaJoana(p), n = q + " " + m; calado(d, ["limites atuais"], n);
+    assert.equal(p.geradoEm, base.geradoEm); assert.equal(d.monitor.espera.minutos, base.desenvolvedores[0].monitor.espera.minutos); assert.deepEqual(p.desenvolvedores.slice(1), base.desenvolvedores.slice(1)); assert.ok(d.monitor.alerta, n + ": alerta mesmo antes dos 5 min");
+    assert.doesNotMatch(j.texto, ANUNCIA, n); assert.match(j.texto, /Limites da Central: indisponíveis, desatualizados há mais de 15 min \(última leitura [\d/]+ [\d:]+\); novo acionamento não confirmado/, n); if (m === 8) assert.ok(d.monitor.espera.limitesAntigos.texto.startsWith(AVISO), n); assert.equal(j.desenvolvedores[0].espera.previsao, null);
+  }
+  const v = cenario(8, { fases: AC, validade: 5 }), d = C.montar({ agora: v.agora, limitesAgora: iso(30), central: v.central, resumo: F.resumo() }).desenvolvedores[0]; assert.match(d.monitor.motivo.texto, /a Central registrará o impedimento; a validade venceu/, "V-1 continua"); assert.ok(d.monitor.espera.limitesAntigos);
+  assert.equal(antiga(8, { fases: AC, limites: null }).monitor.espera.limitesAntigos, undefined, "nunca informados não é o mesmo que desatualizados");
+});
+
 test("LM-08 nenhum limite da Central escrito no núcleo", () => {
   const s = readFileSync(join(__dirname, "../acompanhamento-core.js"), "utf8"); assert.doesNotMatch(s, /VALIDADE_MIN|PRAZOS|prazos:|horaDoAcionamento|120000|65000/); assert.doesNotMatch(s, /"tentativa \d de \d|de 2"/);
 });
