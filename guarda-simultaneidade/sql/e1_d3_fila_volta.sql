@@ -1,10 +1,21 @@
--- Volta de e1_d3_fila.sql (só ela): tira o gatilho e a função novos e devolve _d3_despertar_recusa ao texto exato de 76db4fc.
+-- Volta de e1_d3_fila.sql (só ela): tira os gatilhos, as funções e o cron novos e devolve _d3_despertar_recusa ao texto exato de 76db4fc.
+-- ORDEM OBRIGATÓRIA (E1-5): este arquivo ANTES de d3_despertar_volta.sql. Ao contrário, a volta do despertar é recusada pelo banco e nada muda.
+-- E1-4: só volta a versão que este pacote instalou. Função ausente ou de versão diferente (mais nova): PARAR, sem tocar em nada.
 begin;
-do $$ begin
-  if to_regprocedure('pts_hml.d1_d3_mantem_marca()') is null then raise notice 'E-1 não está instalada: nada a voltar'; end if;
+do $$ declare x record; h text; begin
+  for x in select * from (values ('pts_hml.d1_d3_mantem_marca()', '8faa634c0e55c78fc5bed24f02966b71'), ('pts_hml.d1_d3_tira_marca()', 'e9e2056278f18cc5783d429816d103e7'), ('pts_hml.d1_d3_espera_ciclo()', 'd22eae9c7c607f1325981d8f17e64bd1'),
+      ('pts_hml._d3_despertar_recusa(bigint)', 'c99c845339298ada4141542cfecdbbea')) z(f, md5) loop
+    select md5(prosrc) into h from pg_proc where oid = to_regprocedure(x.f);
+    if h is distinct from x.md5 then raise exception 'PARAR: % %; nada foi desfeito', x.f, case when h is null then 'não existe (E-1 não instalada ou incompleta)' else 'não é a versão desta E-1 (há outra por cima)' end; end if;
+  end loop;
 end $$;
-drop trigger if exists d1_d3_mantem_marca on pts_hml.ordens;
-drop function if exists pts_hml.d1_d3_mantem_marca();
+select cron.unschedule(jobid) from cron.job where jobname = 'pts-hml-d1-d3-espera';
+drop trigger d1_d3_mantem_marca on pts_hml.ordens;
+drop trigger d1_d3_tira_marca on pts_hml.ordens;
+drop function pts_hml.d1_d3_mantem_marca();
+drop function pts_hml.d1_d3_tira_marca();
+drop function pts_hml.d1_d3_espera_ciclo();
+drop function pts_hml.d1_d3_recusa(bigint);
 create or replace function pts_hml._d3_despertar_recusa(p_ordem bigint) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare c jsonb := pts_hml.cfg('d3_despertar'); d jsonb := pts_hml.cfg('d3_direto'); vm int := coalesce((c->>'validade_min')::int, 60); outra text; o pts_hml.ordens; j pts_hml.janelas; em text; n int; r int;
 begin

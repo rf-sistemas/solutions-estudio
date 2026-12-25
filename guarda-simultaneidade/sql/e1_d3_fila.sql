@@ -6,10 +6,19 @@
 --      Muda só a consulta do A-2 em _d3_despertar_recusa; o resto da função é o de 76db4fc, conferido por hash antes de trocar.
 --   2) Ordem do D3 em retomada nunca fica parada calada: se o despertar vai recusar, a limpeza da marca é desfeita. A ordem segue "retomada automática
 --      pendente" (visível, tentada a cada ciclo); se vencer, o ciclo da Edge a impede com nota à Joana, como hoje.
--- Aditivo além da troca da consulta: 1 função e 1 gatilho em ordens. Volta: e1_d3_fila_volta.sql (põe de volta o texto exato de 76db4fc).
+-- Correções do parecer D3 0c824df (ORD-20261225-Y2TYK6GX):
+--   E1-1) a ordem que mantém a marca saía do vigia do D3 (d3_parada_ciclo só olha reacionar = false) e ficava sem aviso. d1_d3_espera_ciclo (cron próprio,
+--         a cada 2 min) avisa pelo mesmo prazo (d3_parada_min), com o motivo real da recusa, uma vez por ordem, ciclo e motivo. Só grava alerta:
+--         não aciona, não impede e não tira a marca; restabelecida a condição, a ordem sai sozinha no ciclo seguinte.
+--   E1-3) a limpeza da marca (linha -> trava do agente) e a retomada manual (trava do agente -> linha) podiam se travar. Aqui a trava do agente é só
+--         TENTADA: ocupada = alguém decide sobre o D3 agora, e a marca fica para o próximo ciclo. A marca sai quando a ordem é acionada.
+--   E1-5) d1_d3_recusa depende de verdade (pg_depend) de _d3_despertar_recusa: a volta do despertar (76db4fc) é RECUSADA inteira enquanto a E-1 estiver
+--         instalada. Ordem da volta: e1_d3_fila_volta.sql ANTES de d3_despertar_volta.sql.
+-- Aditivo além da troca da consulta: 4 funções, 2 gatilhos em ordens e 1 cron. Volta: e1_d3_fila_volta.sql (põe de volta o texto exato de 76db4fc).
 begin;
 do $$ begin
   if to_regprocedure('pts_hml.d1_d3_mantem_marca()') is not null then raise exception 'PARAR: E-1 já instalada'; end if;
+  if current_setting('server_version_num')::int < 140000 then raise exception 'PARAR: precisa de PostgreSQL 14 ou mais (dependência real, E1-5)'; end if;
   if to_regprocedure('pts_hml._d3_despertar_recusa(bigint)') is null then raise exception 'PARAR: falta o despertar do D3 (76db4fc)'; end if;
   if (select md5(prosrc) from pg_proc where oid = 'pts_hml._d3_despertar_recusa(bigint)'::regprocedure) <> '618792a38c538e239b73dae1d386cca8' then
     raise exception 'PARAR: _d3_despertar_recusa não é a de 76db4fc (hash diferente)'; end if;
@@ -53,13 +62,45 @@ end $$;
 do $$ begin
   if (select md5(prosrc) from pg_proc where oid = 'pts_hml._d3_despertar_recusa(bigint)'::regprocedure) <> 'c99c845339298ada4141542cfecdbbea' then raise exception 'PARAR: texto da troca inesperado'; end if;
 end $$;
+-- E1-5: corpo SQL padrão (begin atomic) = dependência registrada. "drop function _d3_despertar_recusa" para com erro enquanto esta existir.
+create function pts_hml.d1_d3_recusa(p_ordem bigint) returns text language sql stable security definer set search_path = pts_hml, pg_temp
+begin atomic
+  select pts_hml._d3_despertar_recusa(p_ordem);
+end;
 create function pts_hml.d1_d3_mantem_marca() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$
 begin
-  perform pg_advisory_xact_lock(hashtext('central-acionamento:' || new.para));
-  if pts_hml._d3_despertar_recusa(new.id) is not null then new.reacionar := true; end if;
+  if to_regprocedure('pts_hml.d1_d3_recusa(bigint)') is null then return new; end if;   -- despertar tirado à força (cascade): a Central não para
+  -- E1-3: nunca ESPERAR a trava com a linha já presa. Os gatilhos seguintes veem a marca mantida e também não esperam.
+  if not pg_try_advisory_xact_lock(hashtext('central-acionamento:' || new.para)) then new.reacionar := true; return new; end if;
+  if pts_hml.d1_d3_recusa(new.id) is not null then new.reacionar := true; end if;
   return new;
 end $$;
-revoke all on function pts_hml.d1_d3_mantem_marca() from public, anon, authenticated;
+-- E1-3: acionada com a marca ainda posta (a trava estava ocupada na limpeza): a marca cumpriu o papel e sai junto.
+create function pts_hml.d1_d3_tira_marca() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+begin new.reacionar := false; return new; end $$;
+-- E1-1: aviso da ordem do D3 que espera a retomada além do prazo. Espera normal (outra ordem do D3 trabalhando) não avisa: essa tem o vigia dela.
+-- Vencida não avisa aqui: o ciclo da Edge a impede com alerta e nota. Sem recusa agora = sai no próximo ciclo: não avisa.
+create function pts_hml.d1_d3_espera_ciclo() returns int language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare o pts_hml.ordens; m text; ciclo int; n int := 0; prazo int := coalesce((pts_hml.cfg('d3_parada_min'))::text::int, 45);
+begin
+  for o in select x.* from pts_hml.ordens x where x.para = 'desenvolvedor-3' and x.tipo <> 'controle' and x.estado = 'pendente' and x.reacionar
+             and x.atualizada_em < now() - make_interval(mins => prazo) and (x.expira_em is null or x.expira_em > now()) order by x.id loop
+    m := 'o despertar do D3 não está instalado';
+    if to_regprocedure('pts_hml.d1_d3_recusa(bigint)') is not null then m := pts_hml.d1_d3_recusa(o.id); end if;
+    continue when m is null;
+    continue when m like 'há outra ordem válida do D3 aberta%' and exists (select 1 from pts_hml.ordens x where x.para = o.para and x.id <> o.id and x.tipo <> 'controle' and x.estado in ('acionada', 'recebida', 'em_execucao'));
+    select count(*) into ciclo from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase = 'retomada';
+    insert into pts_hml.alertas (chave, tipo, agente, ordem, detalhe) values ('d3espera:' || o.id || ':' || ciclo || ':' || left(md5(m), 8), 'd3_retomada_parada', o.para, o.id,
+      'ordem ' || o.ordem_id || ' espera a retomada do D3 há mais de ' || prazo || ' min e não foi acionada: ' || m || '. Resolvido o motivo, ela sai sozinha enquanto valer; não emita outra igual')
+      on conflict (chave) do nothing;
+    if found then n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+revoke all on function pts_hml.d1_d3_recusa(bigint), pts_hml.d1_d3_mantem_marca(), pts_hml.d1_d3_tira_marca(), pts_hml.d1_d3_espera_ciclo() from public, anon, authenticated;
 create trigger d1_d3_mantem_marca before update of reacionar on pts_hml.ordens for each row
   when (old.reacionar and not new.reacionar and new.estado = 'pendente' and new.para = 'desenvolvedor-3') execute function pts_hml.d1_d3_mantem_marca();
+create trigger d1_d3_tira_marca before update of estado on pts_hml.ordens for each row
+  when (old.estado = 'pendente' and new.estado = 'acionada' and new.reacionar and new.para = 'desenvolvedor-3') execute function pts_hml.d1_d3_tira_marca();
+select cron.schedule('pts-hml-d1-d3-espera', '*/2 * * * *', $c$select pts_hml.d1_d3_espera_ciclo()$c$);
 commit;

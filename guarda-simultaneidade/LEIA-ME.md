@@ -78,5 +78,30 @@ Volta: `pn10_volta.sql` e/ou `pn05b_volta.sql` (cada uma tira só a sua; o banco
 Mudou só `d1_sessao_chave` em `sql/pn10.sql`: `session_X` = `cse_X`; o número da execução (`N`, `gha-N`) e o endereço dela em qualquer forma não são sessão. Gatilho, volta, PN-05b, E-1 e ponte: sem mudança. Os trechos acima que dizem "pn10.sql sem mudança" ou "idêntico a 892f546" valem para as versões anteriores.
 GS-01..30 **30/30** em cada montagem; ritmo 21/22 (RC-21, de propósito, como antes); ponte 4/4; mutações **22/22**. Detalhe em `identidade-sessao/CONTRATO.md`. PN-10 **não instalada**.
 
+## Correção do parecer D3 `0c824df` sobre a E-1 — ORD-20261225-Y2TYK6GX
+Mudaram só `sql/e1_d3_fila.sql` e `sql/e1_d3_fila_volta.sql` (mais testes, evidências e este texto). **PN-10/A8, PN-05b e a ponte: byte a byte iguais a `c5af8ac`.** O parecer não foi lido (repositório privado): vale o que está escrito na ordem. Nada instalado.
+
+| Achado | Reproduzido em `c5af8ac` | Correção |
+|---|---|---|
+| **E1-1** ordem do D3 em retomada fica calada | Sim, com os mesmos números: sem a E-1 o aviso sai aos 77 min; com ela, nenhum em 220 min (GS-31 interruptor desligado, GS-32 credencial `d3-hml` vencida). Causa: o vigia do D3 (`d3_parada_ciclo`) só olha ordem **sem** marca, e a E-1 mantém a marca | `d1_d3_espera_ciclo`, com cron próprio a cada 2 min: alerta `d3_retomada_parada` com o motivo real, no mesmo prazo (`d3_parada_min`, 45 min depois da marca = os mesmos 77 min no teste) |
+| **E1-3** impasse entre retomada manual e ciclo | Sim: o banco detecta impasse e derruba uma das duas (GS-34, com a corrida alargada e a função real `acionar_retomada`) | O gatilho da E-1 só **tenta** a trava do agente. Ocupada: a marca fica e o ciclo seguinte tenta. A marca sai quando a ordem é acionada |
+| **E1-4** volta sem conferir versão | Sim, por leitura: `create or replace` sem conferência | A volta confere o hash das 4 funções antes de mexer. Outra versão ou E-1 ausente: PARAR, nada muda (GS-35) |
+| **E1-5** voltar o despertar com a E-1 instalada para a Central | Sim: a volta de 76db4fc é aceita e o ciclo passa a dar erro (GS-36) | Dependência real no banco: a volta do despertar é **recusada inteira** enquanto a E-1 existir. Se alguém forçar com `cascade`, o ciclo segue |
+
+**O aviso (E1-1).** Um por ordem, ciclo de retomada e motivo. Só grava alerta: não aciona, não impede, não tira a marca. Resolvido o motivo, a ordem sai sozinha, uma vez, no ciclo seguinte. Não avisa antes do prazo, com o motivo já resolvido, ordem vencida (o ciclo da Edge já a impede com nota) ou espera normal atrás de uma auditoria em curso (GS-33).
+Diferença em relação a antes da E-1: antes, a ordem virava *impedida*, com decisão aberta, e exigia reabertura assinada. Agora só há o alerta, e a recuperação é automática.
+
+**Volta, nesta ordem (E1-5):** 1) `e1_d3_fila_volta.sql`; 2) `d3_despertar_volta.sql`; 3) `d3_sessao_unica_volta.sql`. A E-1 pode voltar sozinha. Erro esperado se inverter: `cannot drop function pts_hml._d3_despertar_recusa(bigint) because other objects depend on it`.
+**Instalar (quando autorizado):** `e1_d3_fila.sql`, só com o despertar de 76db4fc presente (confere hash) e PostgreSQL 14 ou mais. Cria também o cron `pts-hml-d1-d3-espera`; a volta o remove. **Se a E-1 de `c5af8ac` já tiver sido instalada em algum banco:** voltar com a volta DELA antes; a volta nova recusa aquela versão.
+
+**Resultado:** __RESULTADO__
+
+**Limites**
+- O E1-3 foi corrigido para o **D3**. A PN-05b tem um gatilho com a mesma ordem de travas, que ainda pode dar o impasse para os **outros agentes** (D1). Não foi tocada porque a ordem manda preservar as guardas aprovadas; a correção seria a mesma troca, em ordem própria.
+- O aviso aparece no painel e em `central_avisos` (tipo `d3_retomada_parada`). No MCP o resumo sai como "alerta da Central", sem o motivo; o motivo está no painel.
+- Ciclo da Edge totalmente parado com a causa já resolvida: a ordem marcada não gera este aviso (já era assim antes da E-1).
+- No banco de laboratório, `cron.schedule` é simulado; o agendamento real só se comprova na instalação.
+- E1-2 e E1-6 não foram tratados, como manda a ordem.
+
 ## Reproduzir
 `bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c; `SO_GUARDA=1 CASOS="GS-(16|17) GS-(18|20) GS-(19|21)"` roda só o S-4) · `bash guarda-simultaneidade/testes/mutacoes.sh`

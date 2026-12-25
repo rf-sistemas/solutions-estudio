@@ -2,7 +2,8 @@
 // piloto; ritmo: molde + ritmo ligado; p1ritmo: molde + P-1 + ritmo + conjunto, ritmo ligado). Cada caso compara SEM guarda e COM guarda(s): _sem, _05 (só PN-05b), _10 (só PN-10), "" (as duas), _ant (as duas, PN-05b de 892f546).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 const { X, RITMO, PSQL, G, CENARIO = "molde" } = process.env, [cmd, ...arg] = PSQL.split(" ");
 const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, C: EDGE, K, D3, TSK } = await import(X + "/apoio.mjs");
 const D1 = "dev1-claude", U1 = "4de8b804-8e6c-5b7e-b480-3b0443c3a8ef", U2 = "5791cc39-e21a-54d8-a213-77ab49cf0b4d", RUN = (n) => `https://github.com/rf-sistemas/solutions-estudio/actions/runs/5172${n}`;
@@ -260,4 +261,66 @@ test("GS-29 E-1 substitui o 'limite conhecido' do RC-21: concluída a 1ª, das d
     const tz = await tenta(z), ty = await tenta(y); r[suf || "com"] = { mais_nova: tz, mais_antiga: ty, ativas: ativasDe(b, D3).length }; }
   diz("GS-29", r); assert.deepEqual(r._2g, { mais_nova: "segura (outra aberta)", mais_antiga: "segura (outra aberta)", ativas: 0 }, "sem E-1: o limite do RC-21");
   assert.equal(r.com.mais_nova, "segura (outra aberta)"); assert.equal(r.com.mais_antiga, "sai"); assert.equal(r.com.ativas, 1);
+});
+
+// ---------- parecer D3 0c824df (ORD-20261225-Y2TYK6GX): _82d = as duas guardas + a E-1 de c5af8ac (com os defeitos)
+const DESLIGA = "update pts_hml.config set valor = jsonb_set(valor, '{ativo}', 'false') where chave = 'd3_despertar'", RELIGA = DESLIGA.replace("'false'", "'true'");
+const VENCE = "update pts_hml.emissores set expira_em = now() - interval '1 minute' where id = 'd3-hml'", RENOVA = "update pts_hml.emissores set ativo = true, expira_em = now() + interval '7 days' where id = 'd3-hml'";
+const temEspera = (b) => b.run("select to_regprocedure('pts_hml.d1_d3_espera_ciclo()') is not null") === "t";
+const vigias = (b) => { b.run("select pts_hml.d3_parada_ciclo()"); if (temEspera(b)) b.run("select pts_hml.d1_d3_espera_ciclo()"); };
+const avisos = (b, o) => b.run(`select coalesce(string_agg(tipo || '|' || detalhe, E'\\n' order by id), '') from pts_hml.alertas where ordem = ${o.id} and tipo in ('d3_ordem_parada', 'd3_retomada_parada')`).split("\n").filter(Boolean);
+// uma auditoria do D3 acionada, sem sessão; a causa aparece; 220 min em passos de 11 (ciclo da Edge + os vigias do cron, 2 vezes por passo)
+async function calada(suf, causa, volta) {
+  const b = await pronto(suf, { [D3]: 2 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite", validade: 2000 }); assert.equal(x.ac?.acionado, true); b.run(causa);
+  let primeiro = null; for (let m = 11; m <= 220; m += 11) { passar(b, 11); await ciclo(b); vigias(b); vigias(b); if (primeiro === null && avisos(b, x).length) primeiro = m; }
+  const v = { primeiro_aviso_min: primeiro, avisos: avisos(b, x).length, estado: est(b, x.codigo), marcada: marca(b, x), acionamentos: nac(b, x.codigo) }, texto = avisos(b, x)[0] ?? "";
+  let rec = null; if (volta) { b.run(volta); await ciclo(b); await ciclo(b); vigias(b); rec = { estado: est(b, x.codigo), marcada: marca(b, x), acionamentos: nac(b, x.codigo), avisos: avisos(b, x).length }; }
+  return { v, texto, rec };
+}
+for (const [n, nome, causa, volta, motivo] of [[31, "interruptor do D3 desligado", DESLIGA, RELIGA, /interruptor d3_despertar desligado/], [32, "credencial d3-hml vencida", VENCE, RENOVA, /emissor válido/]])
+  test(`GS-${n} E1-1 ${nome}, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)`, async () => {
+    const antes = await calada("_2g", causa), defeito = await calada("_82d", causa), d = await calada("", causa, volta); diz("GS-" + n, { sem_E1: antes.v, c5af8ac: defeito.v, agora: d.v, resolvido: d.rec });
+    assert.notEqual(antes.v.primeiro_aviso_min, null); assert.deepEqual(defeito.v, { primeiro_aviso_min: null, avisos: 0, estado: "pendente", marcada: true, acionamentos: 1 }, "defeito reproduzido");
+    assert.deepEqual(d.v, { primeiro_aviso_min: antes.v.primeiro_aviso_min, avisos: 1, estado: "pendente", marcada: true, acionamentos: 1 }); assert.match(d.texto, motivo); assert.match(d.texto, /^d3_retomada_parada\|/);
+    assert.deepEqual(d.rec, { estado: "acionada", marcada: false, acionamentos: 2, avisos: 1 });
+  });
+test("GS-33 E1-1 sem aviso falso: antes do prazo, com a causa já resolvida, vencida, ou na fila atrás de uma auditoria em curso, não avisa; motivo novo avisa de novo, uma vez; outro agente não entra", async () => {
+  const b = await pronto("", { [D3]: 2, [D1]: 6 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }), r = {}, n = () => { b.run("select pts_hml.d1_d3_espera_ciclo()"); return avisos(b, x).length; };
+  b.run(DESLIGA); passar(b, 21); await ciclo(b); assert.equal(marca(b, x), true); passar(b, 40); r.aos_40 = n(); passar(b, 6); b.run(RELIGA); r.resolvida = n();
+  b.run(`set session_replication_role = replica; update pts_hml.ordens set expira_em = now() - interval '1 minute' where id = ${x.id}`); b.run(DESLIGA); r.vencida = n();
+  b.run(`set session_replication_role = replica; update pts_hml.ordens set expira_em = (ord->>'expira_em')::timestamptz where id = ${x.id}`); r.desligado = n(); r.de_novo = n(); b.run(RELIGA); b.run(VENCE); r.credencial = n(); r.credencial_de_novo = n();
+  const z = await exe(b, 1); b.run(`set session_replication_role = replica; update pts_hml.ordens set estado = 'pendente', reacionar = true, atualizada_em = now() - interval '3 hours' where id = ${z.id}`); n(); r.d1 = avisos(b, z).length;
+  const f = await duas("", D3, "x-primeiro"); if (!marca(f.b, f.y)) f.b.run(`set session_replication_role = replica; update pts_hml.ordens set estado = 'pendente', reacionar = true where id = ${f.y.id}`);
+  passar(f.b, 60); assert.equal(est(f.b, f.x.codigo), "acionada"); f.b.run("select pts_hml.d1_d3_espera_ciclo()"); r.na_fila = avisos(f.b, f.y).length;
+  diz("GS-33", r); assert.deepEqual(r, { aos_40: 0, resolvida: 0, vencida: 0, desligado: 1, de_novo: 1, credencial: 2, credencial_de_novo: 2, d1: 0, na_fila: 0 });
+});
+test("GS-34 E1-3 retomada manual (função real) e limpeza da marca ao mesmo tempo: sem impasse; a ordem segue marcada e sai uma vez (c5af8ac: impasse detectado pelo banco)", async () => {
+  const r = {};
+  for (const suf of ["_82d", ""]) { const b = await pronto(suf, { [D3]: 2 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }); passar(b, 21); marcar(b); assert.equal(marca(b, x), true);
+    // a corrida alargada: a retomada manual já tem a trava do agente (a 1ª coisa que ela pega) e só depois chega à linha da ordem
+    const manual = promisify(execFile)(cmd, [...arg, "-d", b.db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-c", `begin; select pg_advisory_xact_lock(hashtext('central-acionamento:${D3}')); select pg_sleep(1.5); select public.pts_central_d4('acionar_retomada', '{"id": ${x.id}, "quem": "joana"}'); commit`]).then(() => "ok", (e) => (/deadlock/.test(e.stderr) ? "impasse" : e.stderr));
+    await new Promise((ok) => setTimeout(ok, 500)); const limpa = await b.v57("reacionado", { id: x.id }).then(() => "ok", (e) => (/deadlock/.test(e.message) ? "impasse" : e.message));
+    r[suf || "com"] = { manual: await manual, limpeza: limpa }; if (suf) continue;
+    r.com.marcada = marca(b, x); const d = await disparar(b, x.id); Object.assign(r.com, { acionada: d.acionado, estado: est(b, x.codigo), marca_depois: marca(b, x) }); await ciclo(b); r.com.acionamentos = nac(b, x.codigo); }
+  diz("GS-34", r); assert.equal([r._82d.manual, r._82d.limpeza].filter((v) => v === "impasse").length, 1, "defeito reproduzido");
+  assert.deepEqual(r.com, { manual: "ok", limpeza: "ok", marcada: true, acionada: true, estado: "acionada", marca_depois: false, acionamentos: 2 });
+});
+const cronE1 = (b) => Number(b.run("select count(*) from cron.job where jobname = 'pts-hml-d1-d3-espera'"));
+const recusa = (f) => { try { f(); return null; } catch (e) { return (/ERROR:\s+(.*)/.exec(String(e.stderr || e.message)) || [, String(e.message)])[1]; } };
+test("GS-35 E1-4 a volta só desfaz a versão desta E-1: função mais nova por cima, ou E-1 ausente = PARAR sem mudar nada; versão certa volta, com o cron", async () => {
+  prep(); const r = {};
+  for (const f of ["_d3_despertar_recusa(bigint)", "d1_d3_espera_ciclo()"]) { const b = await novo({ molde: CENARIO, janela: null });
+    b.run(`do $x$ begin execute replace(pg_get_functiondef('pts_hml.${f}'::regprocedure), 'declare ', E'-- versão mais nova\\ndeclare '); end $x$`); const a = foto(b), m = recusa(() => sqlF(b, "e1_d3_fila_volta.sql")); r[f] = { parou: /PARAR: .*não é a versão/.test(m), intacta: foto(b) === a && cronE1(b) === 1 }; }
+  const s = await novo({ molde: CENARIO + "_2g", janela: null }), a = foto(s); r.ausente = { parou: /PARAR: .*não existe/.test(recusa(() => sqlF(s, "e1_d3_fila_volta.sql"))), intacta: foto(s) === a };
+  const b = await novo({ molde: CENARIO, janela: null }); r.certa = [cronE1(b), recusa(() => sqlF(b, "e1_d3_fila_volta.sql")), cronE1(b)];
+  diz("GS-35", r); for (const k of ["_d3_despertar_recusa(bigint)", "d1_d3_espera_ciclo()", "ausente"]) assert.deepEqual(r[k], { parou: true, intacta: true }, k); assert.deepEqual(r.certa, [1, null, 0]);
+});
+test("GS-36 E1-5 a volta do despertar com a E-1 instalada é recusada inteira; E-1 primeiro, depois o despertar, e o ciclo da Central segue (c5af8ac: aceita, e o ciclo passa a dar erro)", async () => {
+  const r = {}, roda = (b) => ciclo(b).then(() => "segue", (e) => (/_d3_despertar_recusa|d1_d3_recusa/.test(e.message) ? "PARADA: função ausente" : e.message));
+  const cena = async (suf) => { const b = await pronto(suf, { [D3]: 2 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }); passar(b, 21); marcar(b); assert.equal(marca(b, x), true); await b.jan("encerrar", { motivo: "volta (lab)" }); return b; };
+  const v = await cena("_82d"); r.c5af8ac = { volta_do_despertar: recusa(() => v.arq("d3_despertar_volta.sql")) ?? "aceita", central: await roda(v) };
+  const b = await cena(""), a = foto(b), m = recusa(() => b.arq("d3_despertar_volta.sql")); r.fora_de_ordem = { recusada: /cannot drop function .*_d3_despertar_recusa/.test(m), intacta: foto(b) === a && b.run("select pts_hml.cfg('d3_despertar') is not null") === "t" };
+  r.na_ordem = [recusa(() => sqlF(b, "e1_d3_fila_volta.sql")), recusa(() => b.arq("d3_despertar_volta.sql")), await roda(b)];
+  const c = await cena(""); c.run("drop function pts_hml._d3_despertar_recusa(bigint) cascade"); r.tirada_a_forca = await roda(c); c.run("select pts_hml.d1_d3_espera_ciclo()");
+  diz("GS-36", r); assert.deepEqual(r, { c5af8ac: { volta_do_despertar: "aceita", central: "PARADA: função ausente" }, fora_de_ordem: { recusada: true, intacta: true }, na_ordem: [null, null, "segue"], tirada_a_forca: "segue" });
 });

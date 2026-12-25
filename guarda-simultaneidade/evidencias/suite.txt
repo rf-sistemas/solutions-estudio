@@ -31,6 +31,12 @@
 ✔ GS-28 E-1 instala e volta sozinha: sem ela o banco é o de PN-05b + PN-10; a volta devolve o texto exato de 76db4fc; reinstalar por cima é recusado
 ✔ GS-29 E-1 substitui o 'limite conhecido' do RC-21: concluída a 1ª, das duas auditorias que esperam a MAIS ANTIGA sai e a mais nova espera (sem E-1: as duas se seguram)
 ✔ GS-30 alinhamento com a A8 do D8 (e3ecde0): session_X e cse_X são a mesma sessão, do recebimento à conclusão; outra session_ é recusada; só o número da execução não vira dona
+✔ GS-31 E1-1 interruptor do D3 desligado, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-32 E1-1 credencial d3-hml vencida, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-33 E1-1 sem aviso falso: antes do prazo, com a causa já resolvida, vencida, ou na fila atrás de uma auditoria em curso, não avisa; motivo novo avisa de novo, uma vez; outro agente não entra
+✔ GS-34 E1-3 retomada manual (função real) e limpeza da marca ao mesmo tempo: sem impasse; a ordem segue marcada e sai uma vez (c5af8ac: impasse detectado pelo banco)
+✔ GS-35 E1-4 a volta só desfaz a versão desta E-1: função mais nova por cima, ou E-1 ausente = PARAR sem mudar nada; versão certa volta, com o cron
+✔ GS-36 E1-5 a volta do despertar com a E-1 instalada é recusada inteira; E-1 primeiro, depois o despertar, e o ciclo da Central segue (c5af8ac: aceita, e o ciclo passa a dar erro)
 GS-04 [molde] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","abc123","019f95wBKAubPgZJF7N61DPF","ABCDEF12","∅","∅","∅","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅"]
 GS-22 [molde] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: há outra ordem válida do D3 aberta (…); a sessão leria as duas"},"agora":{"estado_x":"acionada","acion_x":2,"x_muda":false,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":null}}
 GS-27 [molde] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"},"agora":{"estado_x":"pendente","acion_x":1,"x_muda":false,"x_marcada":true,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"}}
@@ -39,16 +45,20 @@ GS-17 [molde] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"p
 GS-16 [molde] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
 GS-19 [molde] {"9":false,"11":true}
 GS-29 [molde] {"_2g":{"mais_nova":"segura (outra aberta)","mais_antiga":"segura (outra aberta)","ativas":0},"com":{"mais_nova":"segura (outra aberta)","mais_antiga":"sai","ativas":1}}
+GS-34 [molde] {"_82d":{"manual":"ok","limpeza":"impasse"},"com":{"manual":"ok","limpeza":"ok","marcada":true,"acionada":true,"estado":"acionada","marca_depois":false,"acionamentos":2}}
 GS-20 [molde] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
+GS-35 [molde] {"_d3_despertar_recusa(bigint)":{"parou":true,"intacta":true},"d1_d3_espera_ciclo()":{"parou":true,"intacta":true},"ausente":{"parou":true,"intacta":true},"certa":[1,null,0]}
 GS-08 [molde] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
 GS-11 [molde] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
 GS-05 [molde] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":201},"_sem_estado":"concluida","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
 GS-12 [molde] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
 GS-03 [molde] {"acionadas":1,"ativas":1}
-GS-02 [molde] {"acionar":true,"ativas":["ORD-20261225-74Z9KWNZ:acionada"]}
+GS-02 [molde] {"acionar":true,"ativas":["ORD-20261225-3HGJYW1U:acionada"]}
+GS-33 [molde] {"aos_40":0,"resolvida":0,"vencida":0,"desligado":1,"de_novo":1,"credencial":2,"credencial_de_novo":2,"d1":0,"na_fila":0}
 GS-25 [molde] {"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true}
 GS-26 [molde] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
 GS-26 [molde] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
+GS-36 [molde] {"c5af8ac":{"volta_do_despertar":"aceita","central":"PARADA: função ausente"},"fora_de_ordem":{"recusada":true,"intacta":true},"na_ordem":[null,null,"segue"],"tirada_a_forca":"segue"}
 GS-25 [molde] {"concorrente":{"ativas":["X"],"acion_x":2,"acion_y":0,"y_marcada":true,"de_novo":"recusada"}}
 GS-21 [molde] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
 GS-30 [molde] {"formatos":{"rec":201,"ini":201,"outra":"recusada","numero":"recusada","exe":201,"fim":201},"numero":{"rec":201,"ini":201,"fim":201}}
@@ -61,9 +71,11 @@ GS-13 [molde] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
 GS-15 [molde] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
 GS-06 [molde] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
 GS-07 [molde] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
-GS-01 [molde] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-4R92F3PQ (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-01 [molde] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-KUV1S2GD (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-31 [molde] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
+GS-32 [molde] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
 GS-23 [molde] {"x-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false},"y-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true},"lista":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false}}
-cenário molde: passam 31; falham 0
+cenário molde: passam 37; falham 0
 == cenário ritmo
 ✔ GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)
 ✔ GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura
@@ -96,6 +108,12 @@ cenário molde: passam 31; falham 0
 ✔ GS-28 E-1 instala e volta sozinha: sem ela o banco é o de PN-05b + PN-10; a volta devolve o texto exato de 76db4fc; reinstalar por cima é recusado
 ✔ GS-29 E-1 substitui o 'limite conhecido' do RC-21: concluída a 1ª, das duas auditorias que esperam a MAIS ANTIGA sai e a mais nova espera (sem E-1: as duas se seguram)
 ✔ GS-30 alinhamento com a A8 do D8 (e3ecde0): session_X e cse_X são a mesma sessão, do recebimento à conclusão; outra session_ é recusada; só o número da execução não vira dona
+✔ GS-31 E1-1 interruptor do D3 desligado, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-32 E1-1 credencial d3-hml vencida, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-33 E1-1 sem aviso falso: antes do prazo, com a causa já resolvida, vencida, ou na fila atrás de uma auditoria em curso, não avisa; motivo novo avisa de novo, uma vez; outro agente não entra
+✔ GS-34 E1-3 retomada manual (função real) e limpeza da marca ao mesmo tempo: sem impasse; a ordem segue marcada e sai uma vez (c5af8ac: impasse detectado pelo banco)
+✔ GS-35 E1-4 a volta só desfaz a versão desta E-1: função mais nova por cima, ou E-1 ausente = PARAR sem mudar nada; versão certa volta, com o cron
+✔ GS-36 E1-5 a volta do despertar com a E-1 instalada é recusada inteira; E-1 primeiro, depois o despertar, e o ciclo da Central segue (c5af8ac: aceita, e o ciclo passa a dar erro)
 GS-04 [ritmo] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","abc123","019f95wBKAubPgZJF7N61DPF","ABCDEF12","∅","∅","∅","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅"]
 GS-22 [ritmo] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: há outra ordem válida do D3 aberta (…); a sessão leria as duas"},"agora":{"estado_x":"acionada","acion_x":2,"x_muda":false,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":null}}
 GS-27 [ritmo] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"},"agora":{"estado_x":"pendente","acion_x":1,"x_muda":false,"x_marcada":true,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"}}
@@ -104,16 +122,20 @@ GS-17 [ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"p
 GS-16 [ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
 GS-19 [ritmo] {"9":false,"11":true}
 GS-29 [ritmo] {"_2g":{"mais_nova":"segura (outra aberta)","mais_antiga":"segura (outra aberta)","ativas":0},"com":{"mais_nova":"segura (outra aberta)","mais_antiga":"sai","ativas":1}}
+GS-34 [ritmo] {"_82d":{"manual":"ok","limpeza":"impasse"},"com":{"manual":"ok","limpeza":"ok","marcada":true,"acionada":true,"estado":"acionada","marca_depois":false,"acionamentos":2}}
 GS-20 [ritmo] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
+GS-35 [ritmo] {"_d3_despertar_recusa(bigint)":{"parou":true,"intacta":true},"d1_d3_espera_ciclo()":{"parou":true,"intacta":true},"ausente":{"parou":true,"intacta":true},"certa":[1,null,0]}
 GS-08 [ritmo] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
 GS-11 [ritmo] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
 GS-05 [ritmo] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":201},"_sem_estado":"concluida","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
 GS-12 [ritmo] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
 GS-03 [ritmo] {"acionadas":0,"ativas":1}
-GS-02 [ritmo] {"acionar":true,"ativas":["ORD-20261225-AVWRZC6B:acionada"]}
+GS-02 [ritmo] {"acionar":true,"ativas":["ORD-20261225-C3CCDVP7:acionada"]}
+GS-33 [ritmo] {"aos_40":0,"resolvida":0,"vencida":0,"desligado":1,"de_novo":1,"credencial":2,"credencial_de_novo":2,"d1":0,"na_fila":0}
 GS-25 [ritmo] {"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true}
 GS-26 [ritmo] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
 GS-26 [ritmo] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
+GS-36 [ritmo] {"c5af8ac":{"volta_do_despertar":"aceita","central":"PARADA: função ausente"},"fora_de_ordem":{"recusada":true,"intacta":true},"na_ordem":[null,null,"segue"],"tirada_a_forca":"segue"}
 GS-25 [ritmo] {"concorrente":{"ativas":["X"],"acion_x":2,"acion_y":0,"y_marcada":true,"de_novo":"recusada"}}
 GS-21 [ritmo] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
 GS-30 [ritmo] {"formatos":{"rec":201,"ini":201,"outra":"recusada","numero":"recusada","exe":201,"fim":201},"numero":{"rec":201,"ini":201,"fim":201}}
@@ -126,9 +148,11 @@ GS-13 [ritmo] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
 GS-15 [ritmo] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
 GS-06 [ritmo] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
 GS-07 [ritmo] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
-GS-01 [ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-FXAGG8VX (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-01 [ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-48Y9B6TL (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-31 [ritmo] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
+GS-32 [ritmo] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
 GS-23 [ritmo] {"x-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false},"y-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true},"lista":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false}}
-cenário ritmo: passam 31; falham 0
+cenário ritmo: passam 37; falham 0
 == cenário p1ritmo
 ✔ GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)
 ✔ GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura
@@ -161,6 +185,12 @@ cenário ritmo: passam 31; falham 0
 ✔ GS-28 E-1 instala e volta sozinha: sem ela o banco é o de PN-05b + PN-10; a volta devolve o texto exato de 76db4fc; reinstalar por cima é recusado
 ✔ GS-29 E-1 substitui o 'limite conhecido' do RC-21: concluída a 1ª, das duas auditorias que esperam a MAIS ANTIGA sai e a mais nova espera (sem E-1: as duas se seguram)
 ✔ GS-30 alinhamento com a A8 do D8 (e3ecde0): session_X e cse_X são a mesma sessão, do recebimento à conclusão; outra session_ é recusada; só o número da execução não vira dona
+✔ GS-31 E1-1 interruptor do D3 desligado, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-32 E1-1 credencial d3-hml vencida, ordem em retomada: um aviso verdadeiro no mesmo minuto de antes da E-1, sem acionar; resolvido, ela sai sozinha uma vez (c5af8ac: nenhum aviso em 220 min)
+✔ GS-33 E1-1 sem aviso falso: antes do prazo, com a causa já resolvida, vencida, ou na fila atrás de uma auditoria em curso, não avisa; motivo novo avisa de novo, uma vez; outro agente não entra
+✔ GS-34 E1-3 retomada manual (função real) e limpeza da marca ao mesmo tempo: sem impasse; a ordem segue marcada e sai uma vez (c5af8ac: impasse detectado pelo banco)
+✔ GS-35 E1-4 a volta só desfaz a versão desta E-1: função mais nova por cima, ou E-1 ausente = PARAR sem mudar nada; versão certa volta, com o cron
+✔ GS-36 E1-5 a volta do despertar com a E-1 instalada é recusada inteira; E-1 primeiro, depois o despertar, e o ciclo da Central segue (c5af8ac: aceita, e o ciclo passa a dar erro)
 GS-04 [p1ritmo] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","abc123","019f95wBKAubPgZJF7N61DPF","ABCDEF12","∅","∅","∅","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅"]
 GS-22 [p1ritmo] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: há outra ordem válida do D3 aberta (…); a sessão leria as duas"},"agora":{"estado_x":"acionada","acion_x":2,"x_muda":false,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":null}}
 GS-27 [p1ritmo] {"1bf281d":{"estado_x":"pendente","acion_x":1,"x_muda":true,"x_marcada":false,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"},"agora":{"estado_x":"pendente","acion_x":1,"x_muda":false,"x_marcada":true,"estado_y":"pendente","acion_y":0,"motivo":"central: despertar do D3 recusado: interruptor d3_despertar desligado"}}
@@ -169,16 +199,20 @@ GS-17 [p1ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":
 GS-16 [p1ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
 GS-19 [p1ritmo] {"9":false,"11":true}
 GS-29 [p1ritmo] {"_2g":{"mais_nova":"segura (outra aberta)","mais_antiga":"segura (outra aberta)","ativas":0},"com":{"mais_nova":"segura (outra aberta)","mais_antiga":"sai","ativas":1}}
+GS-34 [p1ritmo] {"_82d":{"manual":"impasse","limpeza":"ok"},"com":{"manual":"ok","limpeza":"ok","marcada":true,"acionada":true,"estado":"acionada","marca_depois":false,"acionamentos":2}}
 GS-20 [p1ritmo] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
+GS-35 [p1ritmo] {"_d3_despertar_recusa(bigint)":{"parou":true,"intacta":true},"d1_d3_espera_ciclo()":{"parou":true,"intacta":true},"ausente":{"parou":true,"intacta":true},"certa":[1,null,0]}
 GS-08 [p1ritmo] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
 GS-11 [p1ritmo] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
 GS-05 [p1ritmo] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":"CONCLUSÃO RECUSADA"},"_sem_estado":"em_execucao","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
 GS-12 [p1ritmo] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
 GS-03 [p1ritmo] {"acionadas":0,"ativas":1}
-GS-02 [p1ritmo] {"acionar":true,"ativas":["ORD-20261225-7CPMH5CW:acionada"]}
+GS-02 [p1ritmo] {"acionar":true,"ativas":["ORD-20261225-E814V6S0:acionada"]}
+GS-33 [p1ritmo] {"aos_40":0,"resolvida":0,"vencida":0,"desligado":1,"de_novo":1,"credencial":2,"credencial_de_novo":2,"d1":0,"na_fila":0}
 GS-25 [p1ritmo] {"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true}
 GS-26 [p1ritmo] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
 GS-26 [p1ritmo] {"ativas":["X"],"y_marcada":true,"y_muda":false,"x_muda":false}
+GS-36 [p1ritmo] {"c5af8ac":{"volta_do_despertar":"aceita","central":"PARADA: função ausente"},"fora_de_ordem":{"recusada":true,"intacta":true},"na_ordem":[null,null,"segue"],"tirada_a_forca":"segue"}
 GS-25 [p1ritmo] {"concorrente":{"ativas":["X"],"acion_x":2,"acion_y":0,"y_marcada":true,"de_novo":"recusada"}}
 GS-21 [p1ritmo] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
 GS-30 [p1ritmo] {"formatos":{"rec":201,"ini":201,"outra":"recusada","numero":"recusada","exe":201,"fim":201},"numero":{"rec":201,"ini":201,"fim":201}}
@@ -191,9 +225,11 @@ GS-13 [p1ritmo] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
 GS-15 [p1ritmo] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
 GS-06 [p1ritmo] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
 GS-07 [p1ritmo] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
-GS-01 [p1ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-N8NMEJK1 (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-01 [p1ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-86GWMDVF (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+GS-31 [p1ritmo] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
+GS-32 [p1ritmo] {"sem_E1":{"primeiro_aviso_min":77,"avisos":1,"estado":"impedida","marcada":false,"acionamentos":1},"c5af8ac":{"primeiro_aviso_min":null,"avisos":0,"estado":"pendente","marcada":true,"acionamentos":1},"agora":{"primeiro_aviso_min":77,"avisos":1,"estado":"pendente","marcada":true,"acionamentos":1},"resolvido":{"estado":"acionada","marcada":false,"acionamentos":2,"avisos":1}}
 GS-23 [p1ritmo] {"x-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false},"y-primeiro":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":true},"lista":{"ativas":["X"],"acion_x":2,"acion_y":0,"x_muda":false,"y_muda":false,"y_marcada":false}}
-cenário p1ritmo: passam 31; falham 0
+cenário p1ritmo: passam 37; falham 0
 ✖ RC-21 limite conhecido, não alterado: duas ordens do D3 esperando juntas se seguram pela guarda do piloto; cancelada uma, a outra sai
 ritmo (22) com as duas guardas: passam 21; falham 1
 ✔ PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
@@ -202,8 +238,8 @@ ritmo (22) com as duas guardas: passam 21; falham 1
 ✔ PS-04 executar.mjs e agente.mjs usam as funções (sem outro caminho para o campo sessão da fase)
 ✖ failing tests:
 test at ritmo-central/testes/ritmo.test.mjs:137:1
-✖ RC-21 limite conhecido, não alterado: duas ordens do D3 esperando juntas se seguram pela guarda do piloto; cancelada uma, a outra sai (3955.0534ms)
+✖ RC-21 limite conhecido, não alterado: duas ordens do D3 esperando juntas se seguram pela guarda do piloto; cancelada uma, a outra sai (3122.546409ms)
   AssertionError [ERR_ASSERTION]: Missing expected rejection.
-      at async TestContext.<anonymous> (file:///home/user/solutions-estudio/ritmo-central/testes/ritmo.test.mjs:138:138)
+      at async TestContext.<anonymous> (file:///home/user/ent/ritmo-central/testes/ritmo.test.mjs:138:138)
     actual: undefined,
     expected: /outra ordem válida do D3 aberta/,
