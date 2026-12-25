@@ -13,6 +13,7 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
+import { sessaoDaFase } from "./sessao.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -188,7 +189,7 @@ async function processar(p, c) {
     }
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
-      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null });
+      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }

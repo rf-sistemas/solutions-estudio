@@ -1,39 +1,31 @@
-# Guarda de simultaneidade da Central — D1 (parecer D5, nota 66: P-1 / F-1, PN-05 e PN-10)
+# Guardas PN-05b e PN-10 da Central — D1 (correção S-1 a S-4 do parecer D5 sobre 6a17111)
 
-LABORATÓRIO. Nada aplicado no HML. Sem despesas. Não toca D6, D7, D8, v29, S20, C-8, ritmo nem as guardas existentes.
+LABORATÓRIO. Nada aplicado no HML, nada implantado, sem despesas. Não toca D6, D7, D8, v29, S20, C-8 nem as guardas existentes.
 
-## O que muda (aditivo: 2 funções + 2 gatilhos) — `sql/guarda.sql`
-- **G-1 (PN-05) um acionamento por desenvolvedor** — gatilho `d1_acionamento_exclusivo` antes de gravar em `acionamentos_central`.
-  Recusa acionar uma ordem se outra ordem do mesmo agente está acionada, recebida, em execução **ou pendente à espera da retomada automática** (`reacionar`).
-  A causa do P-1: a trava de emissão (`emitir_unico`) olhava só acionada/recebida/em_execucao e deixava passar a 2ª finalidade enquanto a 1ª esperava a retomada.
-  A recusa começa com `central: ` → a central.ts responde "não acionado (ocupado)"; a ordem nova fica **pendente, sem impedimento**, e sai pela retomada segura depois.
-- **G-2 (PN-10) uma sessão efetiva por ordem** — gatilho `d1_sessao_efetiva` antes de gravar em `ordem_atividade` (só fases de agente).
-  Segunda `recebida` de outra sessão: recusada. Segunda `sessao_iniciada` diferente: recusada. Repetir a mesma sessão continua valendo.
-  Agente de sessão estável (sessão da recebida = da sessão iniciada): fase de outra sessão recusada, inclusive impedimento.
-  Reabertura de ordem impedida (retomada depois de impedimento) começa novo ciclo. A retomada automática NÃO começa novo ciclo.
+## O que mudou desde 6a17111
+| Item D5 | Correção |
+|---|---|
+| S-1 sessão real, não a execução | `pts_hml.d1_sessao_chave(sessao, detalhe)`: vale o campo sessão quando é sessão (D3 `session_…`; D1 com a ponte nova `CLAUDE_CODE_SESSION_ID`). Se o campo traz `…/actions/runs/N` (muda a cada fase), vale a sessão do detalhe (`sessão <uuid>`). **Ponte:** `ponte/v2/sessao.mjs`; `agente.mjs` põe a sessão desta conversa no pedido assinado de fase; `executar.mjs` manda essa sessão à Central (sem ela, a execução, como antes). |
+| S-2 vínculo desde o recebimento | A dona é a 1ª sessão identificada desde a última reabertura (com a ponte nova, já na recebida). Depois disso toda fase de agente tem de ser da dona; de outra sessão ou sem sessão: recusada (`central: …`), nada gravado. 2ª recebida de outra sessão: recusada. |
+| S-3 concorrência | Trava por ordem (`central-sessao:<ordem>`): recebidas simultâneas decidem uma por vez (GS-08: 3 juntas → 1; sem guarda → 3). |
+| S-4 guardas separadas | `sql/pn05b.sql` + `pn05b_volta.sql` e `sql/pn10.sql` + `pn10_volta.sql`. Cada uma instala e volta sozinha, em qualquer ordem (GS-13 a GS-15). O antigo `guarda.sql` saiu. |
+
+Retomadas legítimas preservadas: a automática (sem recebida) deixa a nova sessão ser dona e recusa a antiga que acorda (GS-09); a reabertura de ordem impedida começa ciclo novo (GS-10); a retomada de ponta a ponta é igual sem e com guarda (GS-11). Fases da Central não mudam (GS-07). Canal direto do D3 igual (GS-12).
 
 ## Resultado (evidencias/suite.txt)
-| Caso | Antes | Depois |
-|---|---|---|
-| GS-01 PN-05 retomada pendente + 2ª finalidade | 2 ordens acionadas juntas | 2ª fica pendente (ocupado); só a 1ª é reacionada |
-| GS-02 depois da conclusão da 1ª | — | 2ª sai pela retomada segura |
-| GS-03 F-1 duas retomadas simultâneas | 1 | 1 (trava atual preservada) |
-| GS-04 PN-10 D1 duas sessões na mesma ordem | 2 recebidas, 3 sessões | 1 recebida; 2ª recusada; D1 segue trocando o run |
-| GS-05 D3 canal direto | já recusava | igual (preservado); sessão estável fora do canal: intruso recusado |
-| GS-06 reabertura de ordem impedida | — | nova sessão recebe (201) |
-| GS-07 retomada automática (reaciona 1×, depois impedimento + decisão) | igual | igual |
-| GS-08 volta | — | banco idêntico ao de antes |
+- Cenário de banco **molde** (HML relatado: S20 + piloto): GS-01..15 **15/15**.
+- Cenário de banco **ritmo** (molde + ritmo ligado): GS-01..15 **15/15**.
+- Regressão do ritmo (RC-01..22) com as duas guardas: **22/22**. Ponte (PS-01..04): **4/4**.
+- Mutações: **10/10** pegas (evidencias/mutacoes.txt).
 
-Regressão: suíte do ritmo (RC-01..22) com a guarda instalada: **22/22**. Guarda: **8/8**.
-Mutações (evidencias/mutacoes-8.txt): 6 de 6 relevantes pegas. Duas são equivalentes hoje e ficaram fora da contagem:
-a trava consultiva (a trava atual por agente já serializa — GS-03 "antes" = 1) e `o.id <> new.ordem` (a própria ordem chega à retomada com `reacionar` já desligado). Ficam como defesa.
+## Atenção
+- **SG-01..SG-22 e SR-06..SR-11 do D5 não foram encontrados** (repositórios, PTS, canal, Drive, Gmail). As provas acima são do D1 (GS/PS). As do D5 precisam ser rodadas por ele sobre este commit, ou o texto delas tem de ser enviado ao D1.
+- Transição: antes de haver dona (ponte antiga sem sessão na recebida), fase sem sessão passa; depois do vínculo, não. Com a ponte antiga, uma conclusão sem "sessão <uuid>" no detalhe depois da "sessão iniciada" é **recusada** (caso real ORD-20261225-G1LBNYQK). Por isso a ordem de instalação é: ponte nova no `main` primeiro, depois `pn10.sql`.
+- A ponte só muda de verdade quando o código entra no `main` (a ponte roda o código do `main`): isso é implantação e depende do Renato.
 
-## Limite conhecido
-O D1 grava cada fase com um run diferente do GitHub: para ele a guarda garante recebida e sessão iniciada únicas, mas não distingue um impedimento vindo de uma sessão perdedora. No D3 o canal direto já amarra a sessão.
+## Instalar (quando autorizado) e voltar
+`pn05b.sql` é independente. Para `pn10.sql`: ponte nova no `main` → `pn10.sql`.
+Volta: `pn10_volta.sql` e/ou `pn05b_volta.sql` (cada uma tira só a sua; o banco fica igual ao de antes daquela guarda; reinstalar por cima é recusado). A ponte volta pelo `main` anterior.
 
-## Roteiro de reversão
-`psql -f sql/guarda_volta.sql` — tira os 2 gatilhos e as 2 funções; nada mais foi criado. Pode rodar com janela aberta. GS-08 prova que o banco volta idêntico.
-Instalação (quando autorizada): `psql -f sql/guarda.sql` (para se já instalada ou se a Central faltar).
-
-## Como reproduzir
-`bash testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c) · `bash testes/mutacoes.sh`
+## Reproduzir
+`bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c) · `bash guarda-simultaneidade/testes/mutacoes.sh`

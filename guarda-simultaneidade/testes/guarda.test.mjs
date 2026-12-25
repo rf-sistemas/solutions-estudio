@@ -1,97 +1,130 @@
-// Guarda de simultaneidade (D1, parecer D5 nota 66): PN-05 (duas ordens acionadas juntas para o mesmo desenvolvedor) e PN-10 (duas sessões
-// efetivas na mesma ordem). Cada caso roda ANTES (banco sem a guarda: *_sem) e DEPOIS (com a guarda). Central, travas, S20 e guardas reais.
+// Guardas PN-05b e PN-10 (D1, parecer D5 S-1 a S-4 sobre 6a17111). Roda em DOIS cenários de banco (CENARIO=molde: HML relatado com S20 e
+// piloto; CENARIO=ritmo: molde + ritmo ligado). Cada caso compara SEM guarda e COM guarda(s): _sem, _05 (só PN-05b), _10 (só PN-10), "" (as duas).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-const { X, RITMO, PSQL, G } = process.env, [cmd, ...arg] = PSQL.split(" ");
-const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, D3, TSK, saidas } = await import(X + "/apoio.mjs");
-const D1 = "dev1-claude", PARECER = "PARECER: APROVADO (laboratório)";
-const sqlF = (b, f, dir) => execFileSync(cmd, [...arg, "-d", b.db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", `${dir}/${f}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-const pronto = async (com, janela = { [D1]: 6 }, ritmo = false) => { prep(); const b = await novo({ molde: (ritmo ? "ritmo" : "molde") + (com ? "" : "_sem"), janela: null });
-  if (ritmo) sqlF(b, "ligar.sql", RITMO); const r = await abrir(b, janela, [TSK]); assert.equal(r.status, 201, JSON.stringify(r)); return b; };
+const { X, RITMO, PSQL, G, CENARIO = "molde" } = process.env, [cmd, ...arg] = PSQL.split(" ");
+const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, D3, TSK } = await import(X + "/apoio.mjs");
+const D1 = "dev1-claude", U1 = "4de8b804-8e6c-5b7e-b480-3b0443c3a8ef", U2 = "5791cc39-e21a-54d8-a213-77ab49cf0b4d", RUN = (n) => `https://github.com/rf-sistemas/solutions-estudio/actions/runs/5172${n}`;
+const sqlF = (b, f) => execFileSync(cmd, [...arg, "-d", b.db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", `${G}/${f}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const pronto = async (suf, janela = { [D1]: 6 }) => { prep(); const b = await novo({ molde: CENARIO + suf, janela: null });
+  if (CENARIO === "ritmo") execFileSync(cmd, [...arg, "-d", b.db, "-q", "-v", "ON_ERROR_STOP=1", "-f", `${RITMO}/ligar.sql`], { stdio: "ignore" });
+  const r = await abrir(b, janela, [TSK]); assert.equal(r.status, 201, JSON.stringify(r)); return b; };
 const exe = (b, n) => emitir(b, { para: D1, tipo: "executar", texto: `[finalidade: entrega-${n}] faça` });
-const aud = (b, n) => emitir(b, { texto: `[finalidade: auditoria-${n}] audite` });
-const fase = async (b, emissor, codigo, f, sessao, detalhe = "") => { try { return await b.central("fase", { emissor, codigo, fase: f, detalhe, sessao }); } catch (e) { return { status: "erro", erro: e.message }; } };
-const ativas = (b, ag) => b.run(`select coalesce(string_agg(ordem_id || ':' || estado, ',' order by id), '') from pts_hml.ordens where para = '${ag}' and tipo <> 'controle' and estado in ('acionada','recebida','em_execucao')`).split(",").filter(Boolean);
-const n = (b, cod, f) => Number(b.run(`select count(*) from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${cod}' and a.fase = '${f}' and a.por <> 'central'`));
+const fase = async (b, codigo, f, sessao, detalhe = "", emissor = D1) => { try { return (await b.central("fase", { emissor, codigo, fase: f, detalhe, sessao })).status; } catch (e) { return e.message.replace(/ \(.*$/, "").slice(0, 120); } };
+const ativas = (b) => b.run(`select coalesce(string_agg(ordem_id || ':' || estado, ',' order by id), '') from pts_hml.ordens where para = '${D1}' and tipo <> 'controle' and estado in ('acionada','recebida','em_execucao')`).split(",").filter(Boolean);
+const nf = (b, cod, f) => Number(b.run(`select count(*) from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${cod}' and a.fase = '${f}' and a.por <> 'central'`));
 const nac = (b, cod) => Number(b.run(`select count(*) from pts_hml.acionamentos_central x join pts_hml.ordens o on o.id = x.ordem where o.ordem_id = '${cod}'`));
-const diz = (k, o) => console.log(k + " " + JSON.stringify(o));
-const ok = (r) => r?.status === 201 || r?.status === 200;
+const entrega = (c) => `feito\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/${c.toLowerCase()} commit=${"a".repeat(40)}`;
+const diz = (k, o) => console.log(`${k} [${CENARIO}] ${JSON.stringify(o)}`);
+const C = (v) => (typeof v === "string" && v.startsWith("central: ") ? "recusada" : v);   // resumo: 201 ou recusada pela Central
+const resumo = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, C(v)]));
 
-// PN-05: a ordem X ficou sem sessão; a Central marcou a retomada automática (X pendente, reacionar). Nesse intervalo a Joana emite Y (outra finalidade).
-async function pn05(com) {
-  const b = await pronto(com), x = await exe(b, 1); assert.equal(x.ac?.acionado, true); passar(b, 21); b.run("select pts_hml.central_ciclo()");
-  assert.equal(est(b, x.codigo), "pendente"); const y = await exe(b, 2); const re = await ciclo(b);
-  return { b, x, y, y_acionada: y.ac?.acionado === true, motivo_y: y.ac?.motivo ?? y.sem_acionamento ?? null, x_reacionada: re.some((r) => r.acionado), ativas: ativas(b, D1), estado_y: est(b, y.codigo), estado_x: est(b, x.codigo) };
+// ---------- PN-05b
+async function pn05(suf) {
+  const b = await pronto(suf), x = await exe(b, 1); assert.equal(x.ac?.acionado, true); passar(b, 21); b.run("select pts_hml.central_ciclo()");
+  assert.equal(est(b, x.codigo), "pendente"); const y = await exe(b, 2), re = await ciclo(b);
+  return { b, x, y, y_acionada: y.ac?.acionado === true, motivo: y.ac?.motivo ?? null, x_reacionada: re.some((r) => r.acionado), ativas: ativas(b).length, estado_y: est(b, y.codigo) };
 }
-test("GS-01 PN-05 retomada pendente: ANTES a Central aciona a 2ª finalidade e depois reaciona a 1ª (duas acionadas juntas); DEPOIS a 2ª fica pendente sem impedimento e só a 1ª é reacionada", async () => {
-  const a = await pn05(false), d = await pn05(true);
-  diz("GS-01", { antes: { y_acionada: a.y_acionada, ativas: a.ativas }, depois: { y_acionada: d.y_acionada, motivo_y: d.motivo_y, ativas: d.ativas, estado_y: d.estado_y, x_reacionada: d.x_reacionada } });
-  assert.equal(a.ativas.length, 2, "o defeito do D5 reproduzido antes"); assert.equal(d.y_acionada, false); assert.match(String(d.motivo_y), /ocupado/);
-  assert.equal(d.x_reacionada, true, "a retomada automática continua"); assert.deepEqual(d.ativas, [d.x.codigo + ":acionada"]); assert.equal(d.estado_y, "pendente");
+test("GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)", async () => {
+  const a = await pn05("_sem"), d = await pn05(""); diz("GS-01", { sem: { y: a.y_acionada, ativas: a.ativas }, com: { y: d.y_acionada, motivo: d.motivo, ativas: d.ativas, estado_y: d.estado_y, x_reacionada: d.x_reacionada } });
+  assert.equal(a.ativas, 2); assert.equal(d.y_acionada, false); assert.match(String(d.motivo), /ocupado/); assert.equal(d.x_reacionada, true); assert.equal(d.ativas, 1); assert.equal(d.estado_y, "pendente");
 });
-test("GS-02 PN-05 depois: concluída a 1ª, a 2ª (pendente) sai pela retomada segura; nada fica preso", async () => {
-  const d = await pn05(true), b = d.b; for (const f of ["recebida", "execucao"]) assert.ok(ok(await fase(b, D1, d.x.codigo, f, "run/1")));
-  assert.ok(ok(await fase(b, D1, d.x.codigo, "conclusao", "run/2", `feito\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/${d.x.codigo.toLowerCase()} commit=${"a".repeat(40)}`)));
-  passar(b, 11); const r = await b.d4("acionar_retomada", { id: d.y.id, quem: "joana" }); diz("GS-02", r); assert.equal(r.acionar, true, JSON.stringify(r)); assert.deepEqual(ativas(b, D1), [d.y.codigo + ":acionada"]);
+test("GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura", async () => {
+  const d = await pn05(""), b = d.b; for (const [f, det] of [["recebida", ""], ["sessao_iniciada", "início"], ["execucao", "início"]]) assert.equal(await fase(b, d.x.codigo, f, U1, det), 201);
+  assert.equal(await fase(b, d.x.codigo, "conclusao", U1, entrega(d.x.codigo)), 201); passar(b, 11);
+  const r = await b.d4("acionar_retomada", { id: d.y.id, quem: "joana" }); diz("GS-02", { acionar: r.acionar, ativas: ativas(b) }); assert.equal(r.acionar, true); assert.deepEqual(ativas(b), [d.y.codigo + ":acionada"]);
 });
-test("GS-03 F-1 concorrência: duas ordens pendentes do mesmo agente retomadas AO MESMO TEMPO — sai uma só (antes e depois)", async () => {
+test("GS-03 PN-05b concorrência: duas pendentes retomadas ao mesmo tempo — sai uma só", async () => {
+  const b = await pronto(""), x = await exe(b, 1); for (const f of ["recebida", "execucao"]) await fase(b, x.codigo, f, U1, "x"); await fase(b, x.codigo, "conclusao", U1, entrega(x.codigo));
+  const y1 = await exe(b, 2), y2 = await exe(b, 3); passar(b, 11); const s = await Promise.all([y1, y2].map((y) => b.d4("acionar_retomada", { id: y.id, quem: "joana" }).catch((e) => ({ erro: e.message }))));
+  diz("GS-03", { acionadas: s.filter((z) => z.acionar).length, ativas: ativas(b).length }); assert.equal(ativas(b).length, 1);
+});
+
+// ---------- PN-10
+test("GS-04 S-1 sessão real: a chave é a sessão, não a execução do GitHub (unidade de d1_sessao_chave)", async () => {
+  const b = await pronto(""), q = (s, d) => b.run(`select coalesce(pts_hml.d1_sessao_chave(${s === null ? "null" : `'${s}'`}, '${d}'), '∅')`);
+  const casos = [[RUN(1), "sessão " + U1, U1], [RUN(1), "Sessão " + U1 + ": entrega", U1], [RUN(1), "ordem conferida", "∅"], [U2, "sessão " + U1, U2], ["session_abc123", "", "session_abc123"],
+    ["cse_019f95wBKAubPgZJF7N61DPF", "", "cse_019f95wBKAubPgZJF7N61DPF"], [null, "sessao: cse_ABCDEF12", "cse_ABCDEF12"], ["", "nada", "∅"], [RUN(9), "possessão " + U1, "∅"]];
+  const r = casos.map(([s, d, e]) => [q(s, d), e]); diz("GS-04", r.map(([v]) => v)); for (const [v, e] of r) assert.equal(v, e);
+});
+async function d1Novo(suf) { const b = await pronto(suf), x = await exe(b, 1); assert.equal(x.ac?.acionado, true); return { b, c: x.codigo }; }
+test("GS-05 S-2 ponte nova (sessão real no campo): 2ª recebida de outra sessão e fases dela recusadas; a dona repete e conclui (sem guarda: tudo aceito)", async () => {
   const r = {};
-  for (const com of [false, true]) { const b = await pronto(com), x = await exe(b, 1); for (const f of ["recebida", "execucao", "conclusao"]) await fase(b, D1, x.codigo, f, "run/x", f === "conclusao" ? `feito\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/${x.codigo.toLowerCase()} commit=${"a".repeat(40)}` : "");
-    const y1 = await exe(b, 2), y2 = await exe(b, 3); passar(b, 11);
-    const s = await Promise.all([y1, y2].map((y) => b.d4("acionar_retomada", { id: y.id, quem: "joana" }).catch((e) => ({ erro: e.message }))));
-    r[com ? "depois" : "antes"] = { acionadas: s.filter((z) => z.acionar).length, ativas: ativas(b, D1).length }; assert.equal(ativas(b, D1).length, 1); }
-  diz("GS-03", r);
-});
-// PN-10: a 1ª sessão atrasou; a retomada reacionou a mesma ordem; as duas sessões tentam receber.
-async function pn10(com) {
-  const b = await pronto(com), x = await exe(b, 1); passar(b, 21); const re = await ciclo(b); assert.equal(re[0]?.acionado, true); assert.equal(nac(b, x.codigo), 2);
-  const r1 = await fase(b, D1, x.codigo, "recebida", "https://exemplo/actions/runs/1", "ordem conferida"), r2 = await fase(b, D1, x.codigo, "recebida", "https://exemplo/actions/runs/2", "ordem conferida");
-  const s1 = await fase(b, D1, x.codigo, "sessao_iniciada", "https://exemplo/actions/runs/3", "sessão A"), s2 = await fase(b, D1, x.codigo, "sessao_iniciada", "https://exemplo/actions/runs/4", "sessão B");
-  const s1b = await fase(b, D1, x.codigo, "sessao_iniciada", "https://exemplo/actions/runs/5", "sessão A"), e1 = await fase(b, D1, x.codigo, "execucao", "https://exemplo/actions/runs/6", "início");
-  return { r1: r1.status, r2: r2.status, s1: s1.status, s2: s2.status, repeticao_sessao_A_outro_run: s1b.status, execucao_novo_run: e1.status, recebidas: n(b, x.codigo, "recebida"), sessoes: n(b, x.codigo, "sessao_iniciada"), estado: est(b, x.codigo), erro2: r2.erro };
-}
-test("GS-04 PN-10 D1: ANTES duas recebidas e duas sessões na mesma ordem; DEPOIS a 2ª recebida e a 2ª sessão são recusadas, e o D1 segue mudando o número do run (mesma sessão)", async () => {
-  const a = await pn10(false), d = await pn10(true); diz("GS-04", { antes: a, depois: d });
-  assert.equal(a.recebidas, 2, "o defeito reproduzido antes"); assert.equal(a.sessoes >= 2, true);
-  assert.equal(d.r1, 201); assert.equal(d.r2, "erro"); assert.match(d.erro2, /central: a ordem já foi recebida por outra sessão/); assert.equal(d.s2, "erro");
-  assert.equal(d.repeticao_sessao_A_outro_run, 201); assert.equal(d.execucao_novo_run, 201); assert.equal(d.recebidas, 1); assert.equal(d.estado, "em_execucao");
-});
-test("GS-05 PN-10 D3 (sessão estável): o canal direto do D3 já recusa outra sessão (antes = depois); para sessão estável fora do canal, a guarda recusa fase de outra sessão e a dona segue", async () => {
-  const r = {};
-  for (const com of [false, true]) { const b = await pronto(com, { [D3]: 6 }, true), x = await aud(b, 1); assert.equal(x.ac?.acionado, true);
-    const s1 = await rotinaD3(b, x.codigo, { ate: "sessao_iniciada", sessao: "s-1" }), s2 = await rotinaD3(b, x.codigo, { ate: "recebida", sessao: "s-2" });
-    const [id, por, ses] = b.run(`select o.id || '|' || a.por || '|' || a.sessao from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${x.codigo}' and a.fase = 'recebida'`).split("|");
-    const grava = (f, sessao, det = "") => { try { b.run(`select pts_hml._fase(${id}, '${D3}', '${f}', '${det}', '${sessao}', '${por}')`); return 201; } catch (e) { return (/ERROR:\s+(central: [^\n]*)/.exec(e.stderr) || [, "erro"])[1]; } };
-    const rec2 = grava("recebida", "outra-sessao"), imp = grava("impedimento", "outra-sessao", "intruso"), rep = grava("recebida", ses), exe2 = grava("execucao", ses);
-    r[com ? "depois" : "antes"] = { canal_s1: s1.st, canal_s2: s2.st, banco_recebida_outra: rec2, banco_impedimento_outra: imp, dona_repete: rep, dona_execucao: exe2, estado: est(b, x.codigo), recebidas: n(b, x.codigo, "recebida") }; }
-  // agente de sessão estável fora do canal (simulado com o D1 gravando sempre a mesma sessão): a guarda nova cobre
-  for (const com of [false, true]) { const b = await pronto(com), x = await exe(b, 1);
-    for (const f of ["recebida", "sessao_iniciada"]) assert.equal((await fase(b, D1, x.codigo, f, "S", "sessão S")).status, 201);
-    const intruso = await fase(b, D1, x.codigo, "impedimento", "T", "intruso"), dona = await fase(b, D1, x.codigo, "execucao", "S", "início");
-    r[(com ? "depois" : "antes") + "_estavel"] = { impedimento_outra: intruso.status === "erro" ? intruso.erro : intruso.status, execucao_dona: dona.status, estado: est(b, x.codigo) }; }
+  for (const suf of ["_sem", ""]) { const { b, c } = await d1Novo(suf);
+    const o = { rec_A: await fase(b, c, "recebida", U1, "ordem conferida"), rec_B: await fase(b, c, "recebida", U2, "ordem conferida"), ini_B: await fase(b, c, "sessao_iniciada", U2, "início"),
+      rep_A: await fase(b, c, "recebida", U1, "de novo"), ini_A: await fase(b, c, "sessao_iniciada", U1, "início"), exe_B: await fase(b, c, "execucao", U2, "x"), imp_B: await fase(b, c, "impedimento", U2, "intruso"),
+      exe_A: await fase(b, c, "execucao", U1, "x"), fim_A: await fase(b, c, "conclusao", U1, entrega(c)) };
+    r[suf || "com"] = resumo(o); r[(suf || "com") + "_estado"] = est(b, c); }
   diz("GS-05", r);
-  assert.deepEqual(r.depois.canal_s2, [403]); const sim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^central: /.test(String(v)) ? "recusada" : v]));
-  assert.deepEqual(sim(r.depois), sim(r.antes), "a proteção do canal direto do D3 já existia e segue igual (só a mensagem pode ser a da guarda, que roda antes)");
-  assert.equal(r.antes_estavel.impedimento_outra, 201, "antes, outra sessão gravava impedimento na ordem em curso");
-  assert.match(String(r.depois_estavel.impedimento_outra), /^central: fase de outra sessão/); assert.equal(r.depois_estavel.execucao_dona, 201); assert.equal(r.depois_estavel.estado, "em_execucao");
+  assert.equal(r._sem.rec_B, 201, "sem guarda a 2ª sessão recebe"); assert.equal(r._sem.imp_B, 201);
+  assert.deepEqual(r.com, { rec_A: 201, rec_B: "recusada", ini_B: "recusada", rep_A: 201, ini_A: 201, exe_B: "recusada", imp_B: "recusada", exe_A: 201, fim_A: 201 }); assert.equal(r.com_estado, "concluida");
 });
-test("GS-06 reabertura de ordem impedida começa outro ciclo: a nova sessão recebe normalmente", async () => {
-  const b = await pronto(true), x = await exe(b, 1); assert.ok(ok(await fase(b, D1, x.codigo, "recebida", "run/1", "ordem conferida")));
-  b.run(`select pts_hml._fase(id, para, 'impedimento', 'falta X', null, 'dev1-claude') from pts_hml.ordens where ordem_id = '${x.codigo}'`);
-  b.run(`select pts_hml._fase(id, para, 'retomada', 'reaberta pelo Renato (lab)', null, 'renato.couto') from pts_hml.ordens where ordem_id = '${x.codigo}'`);
-  const r = await fase(b, D1, x.codigo, "recebida", "run/9", "ordem conferida"); diz("GS-06", { recebida_depois_da_reabertura: r.status }); assert.equal(r.status, 201);
+test("GS-06 S-1/S-2 ponte antiga (execução no campo, sessão no detalhe, run muda a cada fase): fica a sessão do detalhe; outra sessão e fase sem sessão são recusadas", async () => {
+  const { b, c } = await d1Novo(""), o = {
+    rec: await fase(b, c, "recebida", RUN(1), "ordem conferida pela ponte (assinatura e validade), pode_executar=true"),
+    rec2_sem_sessao: await fase(b, c, "recebida", RUN(2), "ordem conferida"),
+    ini_U1: await fase(b, c, "sessao_iniciada", RUN(3), "sessão " + U1), ini_U2: await fase(b, c, "sessao_iniciada", RUN(4), "sessão " + U2),
+    exe_U1_outro_run: await fase(b, c, "execucao", RUN(5), "sessão " + U1 + " · início do trabalho"), imp_U2: await fase(b, c, "impedimento", RUN(6), "sessão " + U2 + " parou"),
+    fim_sem_sessao: await fase(b, c, "conclusao", RUN(7), entrega(c)), fim_U1: await fase(b, c, "conclusao", RUN(8), "Sessão " + U1 + ". " + entrega(c)) };
+  diz("GS-06", resumo(o));
+  assert.deepEqual(resumo(o), { rec: 201, rec2_sem_sessao: "recusada", ini_U1: 201, ini_U2: "recusada", exe_U1_outro_run: 201, imp_U2: "recusada", fim_sem_sessao: "recusada", fim_U1: 201 });
+  assert.match(String(o.fim_sem_sessao), /sem a sessão real/); assert.equal(est(b, c), "concluida");
 });
-test("GS-07 retomada automática preservada: sem sessão em 20 min a mesma ordem é reacionada uma vez; sem sessão de novo, impedimento e decisão (antes e depois iguais)", async () => {
+test("GS-07 S-2 vínculo desde o recebimento: a sessão que recebe é a dona mesmo antes de 'sessão iniciada'; um intruso não 'pega' a ordem pela sessão iniciada; fase da Central (sem sessão) segue", async () => {
+  const { b, c } = await d1Novo(""); const o = { rec_A: await fase(b, c, "recebida", U1, "ok"), ini_B: await fase(b, c, "sessao_iniciada", U2, "início"), ini_A: await fase(b, c, "sessao_iniciada", U1, "início") };
+  let central = "ok"; try { b.run(`select pts_hml._fase(id, para, 'impedimento', 'parada pela Central (lab)', null, 'central') from pts_hml.ordens where ordem_id = '${c}'`); } catch { central = "recusada"; }
+  diz("GS-07", { ...resumo(o), fase_da_central_sem_sessao: central }); assert.equal(o.rec_A, 201); assert.equal(C(o.ini_B), "recusada"); assert.equal(o.ini_A, 201); assert.equal(central, "ok");
+});
+test("GS-08 S-3 concorrência: três sessões recebem a mesma ordem AO MESMO TEMPO (corrida alargada) — fica uma só (sem guarda: três)", async () => {
   const r = {};
-  for (const com of [false, true]) { const b = await pronto(com), x = await exe(b, 1); passar(b, 21); const c1 = await ciclo(b); passar(b, 21); await ciclo(b);
-    r[com ? "depois" : "antes"] = { reacionada: c1.some((z) => z.acionado), acionamentos: nac(b, x.codigo), estado: est(b, x.codigo),
-      decisao: b.run(`select count(*) from pts_hml.decisoes where motivo = 'agente_parado' and decidido_em is null`) }; }
-  diz("GS-07", r); assert.deepEqual(r.depois, r.antes); assert.equal(r.depois.reacionada, true); assert.equal(r.depois.estado, "impedida");
+  for (const suf of ["_sem", ""]) { const { b, c } = await d1Novo(suf);
+    b.run("create function pts_hml.lab_lenta() returns trigger language plpgsql as $$ begin perform pg_sleep(0.5); return new; end $$; create trigger zz_lab_lenta before insert on pts_hml.ordem_atividade for each row when (new.fase = 'recebida') execute function pts_hml.lab_lenta()");
+    const s = await Promise.all([U1, U2, "cse_TERCEIRA01"].map((u) => fase(b, c, "recebida", u, "ordem conferida")));
+    r[suf || "com"] = { aceitas: s.filter((v) => v === 201).length, recebidas: nf(b, c, "recebida") }; }
+  diz("GS-08", r); assert.equal(r._sem.recebidas, 3, "a corrida acontece sem a guarda"); assert.deepEqual(r.com, { aceitas: 1, recebidas: 1 });
 });
-test("GS-08 volta: os 2 gatilhos e as 2 funções saem e o banco fica idêntico ao de antes; reinstalar por cima é recusado", async () => {
-  const foto = (b) => b.run(`select md5(string_agg(x, '|' order by x)) from (select pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') x from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('pts_hml','public') and p.prokind = 'f'
-    union all select pg_get_triggerdef(oid) || tgenabled::text from pg_trigger where not tgisinternal) t`);
-  prep(); const sem = await novo({ molde: "molde_sem", janela: null }), com = await novo({ molde: "molde", janela: null }); assert.notEqual(foto(com), foto(sem));
-  assert.throws(() => sqlF(com, "guarda.sql", G)); sqlF(com, "guarda_volta.sql", G); assert.equal(foto(com), foto(sem));
+test("GS-09 retomada automática legítima: sem sessão em 20 min a ordem é reacionada e a NOVA sessão é a dona; a sessão antiga que acorda depois é recusada", async () => {
+  const { b, c } = await d1Novo(""); passar(b, 21); const re = await ciclo(b); assert.equal(re[0]?.acionado, true); assert.equal(nac(b, c), 2);
+  const o = { nova: await fase(b, c, "recebida", U2, "ok"), antiga: await fase(b, c, "recebida", U1, "ok"), ini_nova: await fase(b, c, "sessao_iniciada", U2, "início"), exe_antiga: await fase(b, c, "execucao", U1, "x") };
+  diz("GS-09", resumo(o)); assert.equal(o.nova, 201); assert.equal(C(o.antiga), "recusada"); assert.equal(o.ini_nova, 201); assert.equal(C(o.exe_antiga), "recusada");
+});
+test("GS-10 reabertura legítima: ordem impedida e reaberta começa outro ciclo — a nova sessão recebe e conclui; a sessão do ciclo anterior fica de fora", async () => {
+  const { b, c } = await d1Novo(""); assert.equal(await fase(b, c, "recebida", U1, "ok"), 201); assert.equal(await fase(b, c, "impedimento", U1, "falta X"), 201);
+  b.run(`select pts_hml._fase(id, para, 'retomada', 'reaberta pelo Renato (lab)', null, 'renato.couto') from pts_hml.ordens where ordem_id = '${c}'`);
+  const o = { nova: await fase(b, c, "recebida", U2, "ok"), velha: await fase(b, c, "execucao", U1, "x"), fim_nova: await fase(b, c, "conclusao", U2, entrega(c)) };
+  diz("GS-10", resumo(o)); assert.equal(o.nova, 201); assert.equal(C(o.velha), "recusada"); assert.equal(o.fim_nova, 201);
+});
+test("GS-11 retomada automática preservada de ponta a ponta: reaciona 1 vez; sem sessão de novo, impedimento e decisão (sem guarda = com guarda)", async () => {
+  const r = {};
+  for (const suf of ["_sem", ""]) { const { b, c } = await d1Novo(suf); passar(b, 21); const c1 = await ciclo(b); passar(b, 21); await ciclo(b);
+    r[suf || "com"] = { reacionada: c1.some((z) => z.acionado), acionamentos: nac(b, c), estado: est(b, c), decisao: b.run(`select count(*) from pts_hml.decisoes where motivo = 'agente_parado' and decidido_em is null`) }; }
+  diz("GS-11", r); assert.deepEqual(r.com, r._sem); assert.equal(r.com.reacionada, true); assert.equal(r.com.estado, "impedida");
+});
+test("GS-12 canal direto do D3 (sessão estável) preservado: a dona conclui, outra sessão é recusada como antes", async () => {
+  const r = {};
+  for (const suf of ["_sem", ""]) { const b = await pronto(suf, { [D3]: 1 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }); assert.equal(x.ac?.acionado, true);
+    const s1 = await rotinaD3(b, x.codigo, { sessao: "s-1", conclusao: "PARECER: APROVADO (laboratório)" }), s2 = await rotinaD3(b, x.codigo, { ate: "recebida", sessao: "s-2" });
+    r[suf || "com"] = { s1: s1.st, s2: s2.st ?? s2.vista, estado: est(b, x.codigo) }; }
+  diz("GS-12", r); assert.deepEqual(r.com, r._sem); assert.equal(r.com.estado, "concluida");
+});
+
+// ---------- S-4 separação
+test("GS-13 S-4 só PN-10 instalada: PN-10 corrigida e PN-05b continua com o defeito (prova de que são independentes)", async () => {
+  const p = await pn05("_10"), { b, c } = await d1Novo("_10"); const a = await fase(b, c, "recebida", U1, "ok"), z = await fase(b, c, "recebida", U2, "ok");
+  diz("GS-13", { pn05_ativas: p.ativas, rec_A: a, rec_B: C(z) }); assert.equal(p.ativas, 2); assert.equal(a, 201); assert.equal(C(z), "recusada");
+});
+test("GS-14 S-4 só PN-05b instalada: PN-05b corrigida e PN-10 continua com o defeito", async () => {
+  const p = await pn05("_05"), { b, c } = await d1Novo("_05"); const a = await fase(b, c, "recebida", U1, "ok"), z = await fase(b, c, "recebida", U2, "ok");
+  diz("GS-14", { pn05_ativas: p.ativas, rec_A: a, rec_B: z }); assert.equal(p.ativas, 1); assert.equal(a, 201); assert.equal(z, 201);
+});
+const foto = (b) => b.run(`select md5(string_agg(x, '|' order by x)) from (select n.nspname || '.' || p.proname || md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') x from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('pts_hml', 'public') and p.prokind = 'f' union all select tgrelid::regclass::text || pg_get_triggerdef(oid) || tgenabled::text from pg_trigger where not tgisinternal) t`);
+test("GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma deixa o banco igual ao de só a outra; tirar as duas = sem guarda; reinstalar por cima é recusado", async () => {
+  prep(); const [sem, so05, so10, ambas] = await Promise.all(["_sem", "_05", "_10", ""].map((s) => novo({ molde: CENARIO + s, janela: null }))), F = { sem: foto(sem), so05: foto(so05), so10: foto(so10) };
+  assert.equal(new Set(Object.values(F)).size, 3); assert.throws(() => sqlF(ambas, "pn05b.sql")); assert.throws(() => sqlF(ambas, "pn10.sql"));
+  sqlF(ambas, "pn10_volta.sql"); const a1 = foto(ambas); sqlF(ambas, "pn05b_volta.sql"); const a2 = foto(ambas);
+  sqlF(ambas, "pn05b.sql"); sqlF(ambas, "pn10.sql"); sqlF(ambas, "pn05b_volta.sql"); const b1 = foto(ambas); sqlF(ambas, "pn10_volta.sql"); const b2 = foto(ambas);
+  diz("GS-15", { pn10_fora_igual_so05: a1 === F.so05, tudo_fora_igual_sem: a2 === F.sem, pn05b_fora_igual_so10: b1 === F.so10, tudo_fora_de_novo: b2 === F.sem });
+  assert.equal(a1, F.so05); assert.equal(a2, F.sem); assert.equal(b1, F.so10); assert.equal(b2, F.sem);
 });
