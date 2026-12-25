@@ -1,0 +1,9 @@
+g1-sem-pendente: pega (✖ GS-01 ✖ GS-02 )
+g1-sem-trava: SOBREVIVEU
+g1-sem-prefixo: pega (✖ GS-01 ✖ GS-02 )
+g1-bloqueia-a-propria: SOBREVIVEU
+g2-sem-recebida-unica: pega (✖ GS-04 )
+g2-sem-sessao-unica: pega (✖ GS-04 )
+g2-sem-estavel: pega (✖ GS-05 )
+g2-reabertura-ignorada: pega (✖ GS-06 )
+mutações pegas: 6/8
