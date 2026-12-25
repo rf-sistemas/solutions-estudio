@@ -67,7 +67,7 @@ const M = [
   ["const alerta = atual && semAtu > limiteMin * 60000", "const alerta = atual && semAtu > limiarH * 3600000"],
   ["const alertaMin = Number(E.alertaSemAtualizacaoMin) > 0 ? Number(E.alertaSemAtualizacaoMin) : 60;", "const alertaMin = 60;"],
   ["const ultimaEntrega = entregasReg[0] || (ramos.length", "const ultimaEntrega = (ramos.length"],
-  ["for (const { o } of lidas) if (!FINAIS.has(o.estado)) {", "for (const { o } of lidas) {"],
+  ["for (const { o, l } of lidas) if (!FINAIS.has(o.estado)) {", "for (const { o } of lidas) {"],
   ['for (const s of ses ? ses.sessoes : []) if (s.estado !== "concluida") {', "for (const s of ses ? ses.sessoes : []) {"],
   ["const conflitos = Object.values(atribuicoes).filter((x) => x.desenvolvedores.length > 1);", "const conflitos = Object.values(atribuicoes);"],
   ["candidatas.sort((a, b) => ms(b.ultima) - ms(a.ultima))[0]", "candidatas[0]"],
@@ -80,19 +80,36 @@ const M = [
   ["(opAg.pode_emitir_agora === true ? motivosOk : motivosInd)", "motivosOk", "O"],
   ["if (!opAg && ag && ag.ativo === false) motivosInd.push", "if (ag && ag.ativo === false) motivosInd.push", "O"],
   ["} else if (bloqueado) {", "} else if (false) {", "O"],
-  ["if (!ev && opAbertas[i.codigo] && opAbertas[i.codigo].vencida === true)", "if (!ev && opAbertas[i.codigo])", "O"],
+  ["delete i._bruto;", 'if (!ev && vencida({ codigo: i.codigo })) ev = { regra: "V4", texto: "venceu" }; delete i._bruto;', "O"],   // a regra errada não pode voltar
+  ['(o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length;', "true;", "O"],
+  ["&& !l.proprias.length;", ";", "O"],
+  ['(opAg.pode_emitir_agora === true ? ressalva : "")', '""', "O"],
+  ["semReceber.length || impedimentosVencidos.length ||", "semReceber.length ||", "O"],
+  ['typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora : null', "opAg.pode_emitir_agora === true", "O"],
+  [': venc === false ? {', ": true ? {", "O"],
+  ["prazo = cont.pendentes - rec;", "prazo = cont.pendentes;", "O"],
   ["|| naoEntregues || esperaCentral) {", "|| naoEntregues) {", "O"],
   ['novaOrdem.chave === "pode" && (provaEm =', "(provaEm =", "O"],
-  ["if (vencida(o)) continue;", ";", "O"],
-  ["else if (opAg && vencida(o)) cont.vencidas++;", "", "O"],
-  ["const igual = o.atividade.find((b) => chaveFase(b) === chaveFase(a));", "const igual = null;", "J"],
-  ["if (doc.ordens_abertas.length < LIMITE.abertas) for", "for", "J"],
+  ["if (venceuSemReceber(o, l)) continue;", ";", "O"],
+  ["else if (opAg && venceuSemReceber(o, l)) cont.vencidas++;", "", "O"],
+  ["const igual = (id &&", "const igual = null && (id &&", "J"],
+  ["&& (!id || !b.id));", ");", "J"],
+  ["return corrigido(doc) ? doc.cursor : recuar(doc.cursor);", "return recuar(doc.cursor);", "J"],
+  ["c > lido)", "false)", "J"], ["if (aposCompleta ||", "if (", "J"],
+  ["if (completa && doc.mais !== true) for", "if (completa) for", "J"],
+  ["doc.ordens_abertas.length >= total", "true", "J"],
+  ["if (doc.desde_cortado)", "if (false)", "J"], ["if (doc.mais && pedido && doc.cursor === pedido)", "if (false)", "J"],
+  ["if (!doc.mais && (t.fases", "if ((t.fases", "J"],
+  ["doc.ordens_abertas.length < LIMITE.abertas;", "true;", "J"],
   ['else rever.push("a ordem "', 'else [].push("a ordem "', "J"],
   ["if (ids(anterior) !== ids(doc))", "if (false)", "J"],
   [">= LIMITE.fases ||", "> 999 ||", "J"],
-  ["new Date(c - folgaS * 1000)", "new Date(c)", "J"],
+  ["new Date(n - FOLGA_S * 1000)", "new Date(n)", "J"],
   ['if (u && u.fase === "conclusao") o.estado = "concluida";', "if (false) ;", "J"],
   ["ordens = lista(base.ordens).map((o) => ({ ...o, atividade: lista(o.atividade).slice() }))", "ordens = lista(base.ordens)", "J"],
+  ['o.tarefa === i.tarefa && ms(o.criada_em) > ms(i.criada)', "o.tarefa === i.tarefa", "O"],
+  ['o.tarefa && o.tarefa === i.tarefa && ms', "ms", "O"],
+  ['else if (opAg && (todosImp.length || cont.vencidas)) estado', "else if (false) estado", "O"],
   // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
   ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
   ['if (vistos.has(chave)) continue;', ";", "S"],
@@ -106,7 +123,9 @@ const M = [
 let mortas = 0, vivas = 0;
 const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE, TESTE_O], { stdio: "ignore" }); return true; } catch { return false; } };
 try {
+  const so = process.argv.slice(2).map(Number);   // opcional: só estas (ex.: mutacoes.mjs 58 69)
   M.forEach(([de, para, alvo], i) => {
+    if (so.length && !so.includes(i + 1)) return;
     const [arq, orig] = alvo === "S" ? [ARQ_S, ORIG_S] : alvo === "J" ? [ARQ_J, ORIG_J] : [ARQ, ORIG];
     if (!orig.includes(de)) { console.log(`M${i + 1} NÃO APLICOU: ${de}`); vivas++; return; }
     writeFileSync(arq, orig.replace(de, para));
@@ -115,4 +134,4 @@ try {
   });
 } finally { writeFileSync(ARQ, ORIG); writeFileSync(ARQ_S, ORIG_S); writeFileSync(ARQ_J, ORIG_J); }
 console.log(passa() ? "controle sem mutação: passa" : "controle sem mutação FALHOU");
-console.log(`mutações: ${mortas} mortas de ${M.length}`); process.exit(vivas ? 1 : 0);
+console.log(`mutações: ${mortas} mortas de ${mortas + vivas}`); process.exit(vivas ? 1 : 0);

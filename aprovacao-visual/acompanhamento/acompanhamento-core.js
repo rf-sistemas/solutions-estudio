@@ -161,6 +161,17 @@
     return { at, ult, proprias, inicio, imp };
   }
 
+  /** três respostas independentes sobre uma ordem impedida; nenhuma é deduzida da outra, e o que a Central não diz fica "não informado" */
+  function tresFatos(i, aberta, ev, opAg, posterior) {
+    const venc = aberta ? aberta.vencida : null, em = aberta && aberta.expira_em ? quando(aberta.expira_em) : null;
+    const validade = venc === true ? { chave: "vencida", texto: "vencida" + (em ? " em " + em : "") }
+      : venc === false ? { chave: "no_prazo", texto: "no prazo" + (em ? " até " + em : "") } : { chave: "nao_informada", texto: "não informada" };
+    const impedimento = ev ? { chave: "causa_encerrada", texto: "causa encerrada com evidência (" + ev.regra + "), sem baixa na Central" } : { chave: "aberto", texto: "em aberto, sem registro de solução" };
+    const agora = opAg.pode_emitir_agora === true ? "outra finalidade pode agora" : opAg.pode_emitir_agora === false ? "outra finalidade também não agora" : "outra finalidade: não informado";
+    return { validade, impedimento, acionamento: { chave: posterior ? "a_conferir" : "ocupada", outraFinalidade: typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora : null,
+      texto: (posterior ? "mesma finalidade: conferir na Central (a ordem posterior " + posterior.o.codigo + ", da mesma tarefa, foi concluída)" : "mesma finalidade só depois da baixa desta ordem") + "; " + agora } };
+  }
+
   function montar(entrada) {
     const E = entrada || {};
     const agora = ms(E.agora) ?? Date.now();
@@ -188,6 +199,9 @@
     const opFresco = opIdade != null && opIdade <= (Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15) * 60000;
     const opAbertas = Object.fromEntries((opFresco && Array.isArray(op.ordens_abertas) ? op.ordens_abertas : []).map((x) => [x.codigo, x]));
     const vencida = (o) => !!(opAbertas[o.codigo] && opAbertas[o.codigo].vencida === true);
+    /* Vencer só tira da espera a ordem que ninguém recebeu. Impedida, recebida ou em execução continua aberta e ocupando a finalidade,
+       mesmo vencida (é a trava da Central contra ordem repetida): vencer não libera o desenvolvedor. */
+    const venceuSemReceber = (o, l) => vencida(o) && (o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length;
     const FO = "Central (estado_operacional)";
 
     const devs = EQUIPE.map((base) => {
@@ -207,14 +221,14 @@
 
       /* ---- ordens ---- */
       const cont = { pendentes: 0, emExecucao: 0, impedidas: 0, concluidas: 0, canceladas: 0 };
-      if (opAg) cont.vencidas = 0;   // emitidas que passaram do prazo assinado sem baixa: não são trabalho à espera
+      if (opAg) cont.vencidas = 0;   // emitidas que venceram sem recebimento nem baixa: não são trabalho à espera
       const lidas = minhas.map((o) => ({ o, l: lerOrdem(o) }));
       for (const { o, l } of lidas) {
         if (o.estado === "concluida") cont.concluidas++;
         else if (o.estado === "cancelada" || o.estado === "recusada") cont.canceladas++;
         else if (o.estado === "impedida") cont.impedidas++;
         else if (o.estado === "em_execucao" || (l.ult && proprio(l.ult) && TRABALHO.has(l.ult.fase) && l.ult.fase !== "recebida")) cont.emExecucao++;
-        else if (opAg && vencida(o)) cont.vencidas++;
+        else if (opAg && venceuSemReceber(o, l)) cont.vencidas++;
         else cont.pendentes++;
       }
 
@@ -222,14 +236,14 @@
       const todosImp = lidas.filter(({ o }) => o.estado === "impedida").map(({ o, l }) => {
         const al = alertas.find((a) => a.tipo === "ordem_impedida" && String(a.detalhe || "").includes(o.codigo));
         const bruto = (l.imp && l.imp.detalhe) || (al && al.detalhe) || "";
-        return { codigo: o.codigo, tarefa: o.tarefa || null, em: (l.imp && l.imp.em) || o.atualizada_em || o.criada_em,
+        return { codigo: o.codigo, tarefa: o.tarefa || null, criada: o.criada_em, em: (l.imp && l.imp.em) || o.atualizada_em || o.criada_em,
           por: l.imp ? (l.imp.por === "central" ? "Central" : base.apelido) : "Central",
           motivo: limpar(bruto || "motivo não registrado", 260).replace(/^central:\s*/i, ""), _bruto: String(bruto) };
       }).sort((a, b) => ms(b.em) - ms(a.em));
       /* Impedimento VENCIDO só com evidência registrada (o tempo passar, sozinho, não basta):
          V1 a tarefa está encerrada no registro do PTS; V2 outra ordem que cita este código foi concluída pelo próprio agente;
-         V3 a condição era temporária da Central (validade, intervalo, teto 24 h) e o agente voltou a trabalhar depois da liberação;
-         V4 a Central informa (estado_operacional) que a própria ordem impedida passou do prazo assinado: só uma ordem nova pode seguir. */
+         V3 a condição era temporária da Central (validade, intervalo, teto 24 h) e o agente voltou a trabalhar depois da liberação.
+         A validade da ordem ter vencido NÃO é evidência: o impedimento continua, e vai informado à parte em `fatos`. */
       const minhasFases = [];
       for (const { o, l } of lidas) for (const a of l.proprias) if (a.fase !== "impedimento") minhasFases.push({ codigo: o.codigo, fase: a.fase, em: a.em });
       const impedimentos = [], impedimentosVencidos = [];
@@ -249,15 +263,19 @@
           if (volta) ev = { regra: "V3", texto: "condição temporária da Central; o agente voltou a trabalhar em " + quando(volta.em) + " (" + (ROT_FASE[volta.fase] || volta.fase) + " · " + volta.codigo + ")" };
           else i.nota = lib <= agora ? "a liberação prevista já passou, mas não há registro de retomada: continua como impedimento atual" : null;
         }
-        if (!ev && opAbertas[i.codigo] && opAbertas[i.codigo].vencida === true)
-          ev = { regra: "V4", texto: "a ordem venceu em " + quando(opAbertas[i.codigo].expira_em) + " (prazo assinado, lido no estado_operacional); para seguir é preciso ordem nova" };
         delete i._bruto;
+        if (opAg) {   // conclusão posterior na mesma tarefa: se for da mesma finalidade, a Central já não conta esta ordem
+          i.fatos = tresFatos(i, opAbertas[i.codigo], ev, opAg,
+            lidas.find(({ o, l }) => o.estado === "concluida" && o.tarefa && o.tarefa === i.tarefa && ms(o.criada_em) > ms(i.criada)));
+          i.nota = [i.nota, "Validade: " + i.fatos.validade.texto + ". Impedimento: " + i.fatos.impedimento.texto + ". Novo acionamento: " + i.fatos.acionamento.texto + "."].filter(Boolean).join(" · ");
+        }
+        delete i.criada;
         i.aberto = duracao(agora - ms(i.em));
         if (ev) impedimentosVencidos.push({ ...i, evidencia: ev }); else impedimentos.push(i);
       }
 
       /* ---- ordens que não chegam: pendentes com canal desligado (o agente não tem como saber) ---- */
-      const naoEntregues = canal && canal.ativo === false ? lidas.filter(({ o }) => o.estado === "pendente" && !vencida(o)).length : 0;
+      const naoEntregues = canal && canal.ativo === false ? lidas.filter(({ o, l }) => o.estado === "pendente" && !venceuSemReceber(o, l)).length : 0;
 
       /* ---- atividade atual ---- */
       let atividade = null;
@@ -270,7 +288,7 @@
         const o = minhas.find((x) => x.codigo === impedimentos[0].codigo);
         atividade = { tipo: "impedida", codigo: o.codigo, tarefa: o.tarefa || null, fase: "impedida", texto: limpar(o.texto), desde: impedimentos[0].em, fonte: "Central" };
       } else {
-        const pend = lidas.filter(({ o }) => !FINAIS.has(o.estado) && !vencida(o)).sort((a, b) => ms(b.o.criada_em) - ms(a.o.criada_em))[0];
+        const pend = lidas.filter(({ o, l }) => !FINAIS.has(o.estado) && !(opAg && o.estado === "impedida") && !venceuSemReceber(o, l)).sort((a, b) => ms(b.o.criada_em) - ms(a.o.criada_em))[0];
         if (pend) atividade = { tipo: "pendente", codigo: pend.o.codigo, tarefa: pend.o.tarefa || null, fase: "aguardando " + (naoEntregues ? "entrega (canal desligado)" : "recebimento"),
           texto: limpar(pend.o.texto), desde: pend.o.criada_em, fonte: "Central" };
       }
@@ -345,6 +363,8 @@
       else if (impedimentos.length) estado = { chave: "impedido", rotulo: impedimentos.length > 1 ? impedimentos.length + " impedimentos" : "impedido", explicacao: "Motivo: " + impedimentos[0].motivo };
       else if (naoEntregues) estado = { chave: "aguardando_entrega", rotulo: "ordens não entregues", explicacao: naoEntregues + " ordem(ns) pendente(s) e o canal está desligado: o desenvolvedor não foi avisado." };
       else if (cont.pendentes) estado = { chave: "pendente", rotulo: "ordens a receber", explicacao: "Há ordens emitidas ainda sem recebimento registrado." };
+      else if (opAg && (todosImp.length || cont.vencidas)) estado = { chave: "sem_ordem", rotulo: "sem ordem em curso",
+        explicacao: "Sem baixa na Central: " + [todosImp.length ? todosImp.length + " ordem(ns) impedida(s)" : "", cont.vencidas ? cont.vencidas + " vencida(s) sem recebimento" : ""].filter(Boolean).join(" e ") + "." };
       else estado = { chave: "sem_ordem", rotulo: "sem ordem aberta", explicacao: "Nenhuma ordem aberta na Central. Pode estar trabalhando fora dela." };
       if (tempo.tipo === "sem_atualizacao" || tempo.tipo === "sem_registro")
         estado.explicacao += " A ausência de atualização não indica que esteja parado: o trabalho pode estar acontecendo fora das fontes lidas.";
@@ -448,8 +468,8 @@
       // demandas atribuídas (abertas): ordens não finalizadas, tarefas atribuídas no PTS e a sessão manual aberta
       const atrib = new Map();
       const atribuir = (chave, rotulo, origem) => { if (!atrib.has(chave)) atrib.set(chave, { chave, rotulo, origens: [] }); const x = atrib.get(chave); if (!x.origens.includes(origem)) x.origens.push(origem); };
-      for (const { o } of lidas) if (!FINAIS.has(o.estado)) {
-        if (vencida(o)) continue;   // passou do prazo assinado: não é atribuição aberta
+      for (const { o, l } of lidas) if (!FINAIS.has(o.estado)) {
+        if (venceuSemReceber(o, l)) continue;   // venceu sem ninguém receber: não é atribuição aberta
         const n = demandaCitada(o.texto);
         if (n) atribuir("demanda:" + n, "Demanda nº " + n, "ordem " + o.codigo); else if (o.tarefa) atribuir("tarefa:" + o.tarefa, "tarefa " + o.tarefa, "ordem " + o.codigo);
       }
@@ -462,16 +482,18 @@
 
       // nova ordem: o que a Central responde AGORA para este desenvolvedor (null quando não há estado_operacional nesta leitura)
       const sal = (opAg && opAg.saldo) || {}, aci = (opAg && opAg.acionamentos) || {};
+      const ocupadas = opAg ? todosImp.map((i) => i.codigo) : [];   // impedidas na Central sem baixa: não prometer a finalidade delas
+      const ressalva = ocupadas.length ? "; só para outra finalidade: " + ocupadas[0] + (ocupadas.length > 1 ? " e mais " + (ocupadas.length - 1) : "") + " ainda impedida" + (ocupadas.length > 1 ? "s" : "") : "";
       const novaOrdem = !op ? null
         : !opFresco ? { chave: "antiga", texto: "leitura do estado_operacional vencida" + (opIdade == null ? "" : " (há " + duracao(opIdade) + ")") + ": não usada" }
         : !opAg ? { chave: "fora", texto: "sem canal na Central: o estado_operacional não cobre o " + base.apelido }
-        : { chave: opAg.pode_emitir_agora === true ? "pode" : "nao", texto: limpar(opAg.motivo || "sem motivo informado", 200), lidoEm: op.lido_em, emCurso: opAg.em_curso || [],
+        : { chave: opAg.pode_emitir_agora === true ? "pode" : "nao", texto: limpar(opAg.motivo || "sem motivo informado", 200) + (opAg.pode_emitir_agora === true ? ressalva : ""), lidoEm: op.lido_em, ocupadas, emCurso: opAg.em_curso || [],
             bloqueado: sal.bloqueado === true, janela: sal.quantidade_janela != null ? { usados: sal.usados_janela, quantidade: sal.quantidade_janela } : null,
             dia: sal.teto_24h != null ? { usados: sal.usados_24h, teto: sal.teto_24h } : null, ultimoAcionamento: aci.ultimo_em || null, livreEm: aci.intervalo_livre_em || null,
             vencidas: cont.vencidas || 0 };
       const bloqueado = !!(novaOrdem && novaOrdem.bloqueado);
       const semReceber = opAg ? lidas.filter(({ o, l }) => (opAg.em_curso || []).includes(o.codigo) && !(l.ult && proprio(l.ult))).map(({ o }) => o.codigo) : [];
-      const esperaCentral = !!(opAg && (cont.pendentes || semReceber.length || (opAg.pode_emitir_agora !== true && !(opAg.em_curso || []).length)));
+      const esperaCentral = !!(opAg && (cont.pendentes || semReceber.length || impedimentosVencidos.length || (opAg.pode_emitir_agora !== true && !(opAg.em_curso || []).length)));
 
       // a situação: uma só, com a prova
       const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
@@ -496,7 +518,11 @@
         if (ab && ab.estado === "aguardando") motivo = { tipo: "dependencia", texto: limpar(ab.motivo, 260), fonte: "sessão manual", em: ab.ultima };
         else if (entregas && entregas.length) motivo = { tipo: "aprovacao", texto: entregas.length + (entregas.length > 1 ? " entregas aguardando aprovação" : " entrega aguardando aprovação") + ": " + entregas[0].titulo, fonte: "registro do PTS", em: entregas[0].desde };
         else if (!naoEntregues && semReceber.length) motivo = { tipo: "dependencia", texto: "ordem " + semReceber.join(", ") + " acionada, ainda sem recebimento registrado", fonte: FO, em: aci.ultimo_em || null };
-        else if (!naoEntregues && cont.pendentes) motivo = { tipo: "dependencia", texto: cont.pendentes + " ordem(ns) dentro do prazo aguardando recebimento", fonte: FO, em: null };
+        else if (!naoEntregues && cont.pendentes) {
+          const rec = lidas.filter(({ o, l }) => vencida(o) && o.estado !== "impedida" && !venceuSemReceber(o, l)).length, prazo = cont.pendentes - rec;
+          motivo = { tipo: "dependencia", texto: prazo > 0 ? prazo + " ordem(ns) dentro do prazo aguardando recebimento" : rec + " ordem(ns) recebida(s) e vencida(s), sem encerramento na Central", fonte: FO, em: null };
+        }
+        else if (!naoEntregues && opAg.pode_emitir_agora === true) motivo = { tipo: "dependencia", texto: "ordem " + impedimentosVencidos[0].codigo + " ainda consta impedida na Central: falta a baixa dela", fonte: FO, em: null };
         else if (!naoEntregues) motivo = { tipo: "dependencia", texto: novaOrdem.texto, fonte: FO, em: null };
         else motivo = { tipo: "dependencia", texto: naoEntregues + " ordem(ns) emitida(s) sem entrega: canal de acionamento desligado", fonte: "Central", em: null };
         provas.push(motivo.fonte + ": " + motivo.texto);
@@ -526,7 +552,7 @@
       if (maestroSimulado && mae && mae.estado === "livre") dicas.push("Maestro (simulação) indica \"livre\": não conta como disponibilidade real.");
       if (sit === "sem_info" && ramos.length) dicas.push("Há envios recentes ao repositório: isso comprova trabalho, mas não diz se está trabalhando agora nem se está disponível.");
       if (sit === "aguardando" && novaOrdem && novaOrdem.chave === "pode") dicas.push("Mesmo aguardando, a Central aceita uma nova ordem para este desenvolvedor agora.");
-      if (cont.vencidas) dicas.push(cont.vencidas + " ordem(ns) emitida(s) passaram do prazo assinado sem baixa na Central; não contam como trabalho à espera.");
+      if (cont.vencidas) dicas.push(cont.vencidas + " ordem(ns) emitida(s) passaram do prazo assinado sem baixa na Central; não contam como trabalho à espera. Vencer, sozinho, não quer dizer que o desenvolvedor esteja liberado.");
       const monitor = {
         situacao, novaOrdem, atual, inicio: atual ? atual.inicio : null, ultimaAtualizacao: ultimo ? { em: ultimo.em, fonte: ultimo.fonte, detalhe: ultimo.detalhe } : null,
         tempoExecucao: atual ? { ms: H(atual.inicio), texto: duracao(H(atual.inicio)) } : null,
@@ -616,7 +642,8 @@
         motivo: m.motivo ? { tipo: m.motivo.tipo, texto: m.motivo.texto, fonte: m.motivo.fonte } : null,
         alerta: m.alerta ? m.alerta.texto : null,
         demandasAtribuidas: m.demandasAtribuidas.map((a) => ({ rotulo: a.rotulo, tambemCom: a.tambemCom || [] })),
-        ...(m.novaOrdem ? { novaOrdem: { chave: m.novaOrdem.chave, texto: m.novaOrdem.texto } } : {}) };   // só com estado_operacional na leitura
+        ...(m.novaOrdem ? { novaOrdem: { chave: m.novaOrdem.chave, texto: m.novaOrdem.texto } } : {}),
+        ...(m.novaOrdem && m.novaOrdem.ocupadas ? { impedimentos: [...d.impedimentos, ...d.impedimentosVencidos].map((i) => ({ ordem: i.codigo, motivo: i.motivo, ...i.fatos })) } : {}) };   // só com estado_operacional na leitura
     });
     const cont = Object.fromEntries(SITUACOES.map((x) => [x.chave, lin.filter((l) => l.situacao === x.chave).map((l) => l.dev)]));
     const out = { formato: "ACOMPANHAMENTO-RESUMO/1", geradoEm: p.geradoEm, situacoes: cont, alertas: lin.filter((l) => l.alerta).map((l) => ({ dev: l.dev, texto: l.alerta })),
@@ -636,6 +663,9 @@
       if (l.demandasAtribuidas.length) t.push("   Atribuídas: " + l.demandasAtribuidas.map((a) => a.rotulo + (a.tambemCom.length ? " (também com " + a.tambemCom.join(", ") + ")" : "")).join("; "));
       if (l.alerta) t.push("   ⚠ " + l.alerta + " — conferir; não indica parado.");
       if (l.novaOrdem) t.push("   Nova ordem: " + (l.novaOrdem.chave === "pode" ? "pode agora · " : l.novaOrdem.chave === "nao" ? "não agora · " : "") + l.novaOrdem.texto);
+      const imp = l.impedimentos || [];
+      for (const i of imp.slice(0, 3)) t.push("   Ordem impedida " + i.ordem + ": validade " + i.validade.texto + " · impedimento " + i.impedimento.texto + " · novo acionamento: " + i.acionamento.texto);
+      if (imp.length > 3) t.push("   E mais " + (imp.length - 3) + " ordem(ns) impedida(s) na Central (ver o detalhe do " + l.dev + ").");
       if (l.prova) t.push("   Base: " + l.prova);
     }
     if (out.conflitos.length) { t.push(""); t.push("Demandas com mais de um desenvolvedor: " + out.conflitos.map((c) => c.rotulo + " (" + c.desenvolvedores.join(", ") + ")").join("; ")); }

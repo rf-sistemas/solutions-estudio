@@ -464,7 +464,7 @@ test("E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consu
   assert.deepEqual([sem.central, sem.operacional], [13 * 4, 0], "sem o atributo: as 4 leituras de sempre, nada novo");
   assert.equal(com.operacional, 13, "uma leitura do estado_operacional por atualização"); assert.equal(com.central, 3 * 4, "leitura completa só na abertura e a cada 30 min");
   assert.deepEqual([com.daPonte.central, com.daPonte.operacional], [com.central, com.operacional], "a contagem da ponte confere com a rede");
-  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], new Date(Date.parse(FOP.AGORA) - 60000).toISOString(), "da segunda em diante, só o que mudou desde o cursor (com folga)");
+  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], new Date(Date.parse(FOP.AGORA) - 300000).toISOString(), "da segunda em diante, só o que mudou desde o cursor (com folga)");
   assert.match(com.fontes, /okestado_operacional \(D1\)/);
 });
 
@@ -473,6 +473,21 @@ test("E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitur
   const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.lido_em = d.cursor = new Date(t).toISOString(); if (some) d.ordens_abertas = d.ordens_abertas.slice(2); return d; } });
   some = true; for (let i = 0; i < 4; i++) { t += 300000; await v.passar(5); }
   assert.deepEqual([contar(v.c.lidos).central, contar(v.c.lidos).operacional], [2 * 4, 5]); assert.match(await v.f.textContent("#fontes"), /leitura completa às/); await v.fim();
+});
+
+test("E-OP-06 cursor corrigido: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto", async () => {
+  let t = Date.parse(FOP.AGORA), paginas = 0, falha = false, k = 0; const cur = () => "cursor-" + (++k);
+  const doc = () => { if (falha) return null; const mais = paginas > 0; if (mais) paginas--; return { ...FOP.doc(), lido_em: new Date(t).toISOString(), cursor: cur(), mais, truncado: { fases: mais }, desde_cortado: false, ordens_abertas_total: 3 }; };
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: doc });
+  for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
+  let n = contar(v.c.lidos); assert.deepEqual([n.central, n.operacional], [12, 13]);
+  const ds = v.c.desdes; assert.equal(ds[0], null); assert.equal(ds[1], new Date(Date.parse(FOP.AGORA) - 300000).toISOString()); assert.equal(ds[2], "cursor-2", "depois, o cursor vai como veio");
+  paginas = 9; t += 300000; await v.passar(5); let m = contar(v.c.lidos); assert.deepEqual([m.central - n.central, m.operacional - n.operacional], [0, 4], "no máximo 4 páginas por atualização, nenhuma completa");
+  assert.match(await v.f.textContent("#fontes"), /há mais novidades/); const ult = "cursor-" + k;
+  paginas = 0; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), ult, "a atualização seguinte continua de onde parou"); const antes = "cursor-" + k;
+  falha = true; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes);
+  assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*usando as leituras completas/); m = contar(v.c.lidos);
+  falha = false; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes, "a leitura perdida é repetida do mesmo cursor"); assert.equal(contar(v.c.lidos).central, m.central, "sem outra leitura completa"); await v.fim();
 });
 
 test("E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte", async () => {

@@ -373,8 +373,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const NOVA = { pode: "pode agora", nao: "não agora", fora: "fora da Central", antiga: "leitura vencida" };
   function ordemCurta(m) {
     const o = m.novaOrdem; if (!o || (o.chave !== "pode" && o.chave !== "nao") || (m.motivo && m.motivo.texto === o.texto)) return "";
-    const seg = o.chave === "nao" && m.atual ? NOVA.nao + " · em curso" : NOVA[o.chave];
-    return linha("ord", "Nova ordem", 1, NOVA[o.chave] + " · " + o.texto, "", [seg, NOVA[o.chave]]);
+    const ocupada = o.chave === "pode" && o.ocupadas && o.ocupadas.length;   // a forma curta não pode prometer mais que a Central
+    const seg = o.chave === "nao" && m.atual ? NOVA.nao + " · em curso" : ocupada ? "só outra finalidade" : NOVA[o.chave];
+    return linha("ord", "Nova ordem", 1, NOVA[o.chave] + " · " + o.texto, "", [seg, ocupada ? seg : NOVA[o.chave]]);
   }
   function blocoOrdem(o, it) {
     if (!o) return "";

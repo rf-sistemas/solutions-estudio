@@ -56,7 +56,8 @@
   const OPERACIONAL = caminho(ds.operacional);
   const BASE_MIN = Math.min(240, Math.max(5, Number(ds.baseMin) || 30));
   const consultas = { central: 0, operacional: 0, github: 0 };   // contagem desta página, para conferência
-  let base = null, opAnterior = null, opRecusada = null, emVoo = null, modulo = null;
+  let base = null, opAnterior = null, proximo = null, opRecusada = null, emVoo = null, modulo = null;
+  const PAGINAS = 4;   // teto por atualização: nunca mais leituras que as 4 completas que elas substituem
   const revistos = new Set();
   let ultimoResumo = null;
   const ICONE = '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0"/>';
@@ -172,14 +173,19 @@
     const baseVale = !!base && !completa && Date.now() - base.em < BASE_MIN * 60000;
     if (usarOp) {
       try {
-        op = await lerOperacional(baseVale && opAnterior ? window.EstadoOperacional.proximoDesde(opAnterior) : null);
-        if (baseVale) {
-          const j = window.EstadoOperacional.juntar(base.central, op, opAnterior);
-          porque = j.rever.find((x) => !revistos.has(x)) || null;   // o mesmo motivo não refaz a leitura completa duas vezes
-          for (const x of j.rever) if (/^a ordem /.test(x)) revistos.add(x);   // uma leitura completa responde por todas de uma vez
-          if (!porque) base.central = j.central;
+        for (let pag = 1; ; pag++) {
+          const desde = baseVale ? proximo : null;
+          const doc = await lerOperacional(desde);
+          if (baseVale) {
+            const j = window.EstadoOperacional.juntar(base.central, doc, opAnterior, desde);
+            porque = j.rever.find((x) => !revistos.has(x)) || null;   // o mesmo motivo não refaz a leitura completa duas vezes
+            for (const x of j.rever) if (/^a ordem /.test(x)) revistos.add(x);   // uma leitura completa responde por todas de uma vez
+            if (!porque) { base.central = j.central; proximo = window.EstadoOperacional.proximoDesde(doc); opAnterior = doc; }   // o cursor só anda com a página já somada
+          }
+          op = doc;
+          if (!baseVale || porque || doc.mais !== true || pag >= PAGINAS) break;   // o que faltar segue na próxima atualização, do mesmo ponto
         }
-      } catch (e) { op = null; falhaOp = String((e && e.message) || e).slice(0, 120); }
+      } catch (e) { op = null; falhaOp = String((e && e.message) || e).slice(0, 120); }   // resposta perdida: o cursor fica onde estava
     }
     const soNovidades = !!op && baseVale && !porque;
     const lerJson = async (url) => { const x = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!x.ok) throw new Error("respondeu " + x.status); return x.json(); };
@@ -224,12 +230,13 @@
       }) : (fontes[n++] = { nome: "Sessões manuais (D1/D4)", situacao: "pendente", detalhe: "rota de leitura do D1 ainda não publicada (data-sessoes); trabalho fora do Maestro não aparece" }, Promise.resolve(null)),
     ]);
     if (!soNovidades) {
+      // resposta perdida do estado_operacional: a completa de agora serve de base e a próxima leitura repete do mesmo cursor
       // só guarda uma leitura completa sem falhas; senão a próxima atualização lê tudo de novo, como sempre foi
-      base = op && central && resumo && classes && demandas ? { em: Date.now(), central, resumo, classes, demandas } : null;
+      base = (op || proximo) && central && resumo && classes && demandas ? { em: Date.now(), central, resumo, classes, demandas } : null;
       if (op && central) { central = window.EstadoOperacional.juntar(central, op, null).central; if (base) base.central = central; }
     }
-    if (op) opAnterior = op;
-    if (OPERACIONAL) fontes.push(op ? { nome: "estado_operacional (D1)", situacao: "ok", detalhe: (op.agentes || []).length + " agentes" + (porque ? " · leitura completa refeita: " + porque : "") }
+    if (op && !soNovidades) { opAnterior = op; proximo = base ? window.EstadoOperacional.proximoDesde(op, true) : null; }
+    if (OPERACIONAL) fontes.push(op ? { nome: "estado_operacional (D1)", situacao: "ok", detalhe: (op.agentes || []).length + " agentes" + (soNovidades && op.mais ? " · há mais novidades, seguem na próxima atualização" : "") + (porque ? " · leitura completa refeita: " + porque : "") }
       : { nome: "estado_operacional (D1)", situacao: "falha", detalhe: (falhaOp || "respondeu " + opRecusada) + "; usando as leituras completas" + (opRecusada ? ' (nova tentativa no "Atualizar agora")' : "") });
     if (!ainda()) return;
     enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, operacional: op, sessoes: sessoes || [], fontes: fontes.filter(Boolean),
@@ -263,7 +270,7 @@
   });
 
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  window.AcompanhamentoNoEstudio = { versao: "5", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
+  window.AcompanhamentoNoEstudio = { versao: "6", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
     consultas: () => ({ ...consultas }), operacional: { leitura: OPERACIONAL || null, baseMin: BASE_MIN },
     resumo: () => ultimoResumo, sessoes: { leitura: SESSOES || null, gravacao: SESSOES_REGISTRAR || null, alertaMin: ALERTA_MIN } };
 })();

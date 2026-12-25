@@ -1,21 +1,9 @@
 # \# 1 h, a cada 5 min · sem: [52,0] · com: [12,13]
-ok 1 - E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova
-ok 2 - E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas
-ok 3 - E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte
-ok 4 - E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o "Atualizar agora"
-ok 5 - E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma
-ok 1 - E-SOL-00 achado A-1 (D7): em tela larga, telas de gestão ficam com largura 0; a correção proposta resolve
-# Subtest: E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
-ok 2 - E-SOL-01 SOL logada (com a correção do D7): item no menu logo após Desenvolvimento, vista com dados lidos pela sessão, sem token no quadro
-ok 3 - E-SOL-02 SOL em Galaxy Tab retrato: cabe sem rolagem lateral dentro do Estúdio
-ok 4 - E-SOL-03 modo demonstração do Estúdio (com a correção do D7): aviso, nenhum dado fictício, nenhuma leitura da Central
-ok 5 - E-SOL-04 linha duplicada não liga duas vezes; sem a linha, o Estúdio não muda
-# \# quadro no Estúdio (Galaxy Tab deitado): 838x616
-ok 6 - E-SOL-05 integração preparada: data-registro (Registro do D7) e data-maestro (sugestões do Maestro do D1, simulação) só leem e aparecem como fontes
-ok 7 - E-SOL-06 atualização automática configurável, horário da última leitura, alerta de dados antigos e falha que não apaga a última leitura boa
-ok 8 - E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sessoes-registrar grava pelo POST da Central; sem eles, nada grava
-ok 1 - E-galaxy-tab-paisagem: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
-ok 2 - E-galaxy-tab-retrato: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
-ok 3 - E-dell-notebook: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
-ok 4 - E-dell-tablet: visão executiva com os 8 de uma vez (se a tela permite), detalhada com 8 cartões, toque ≥ 44 px, detalhe abre e fecha
-ok 1 - E-MON-01 monitoramento na prévia: resumo para a Joana (texto e JSON) e sessão manual em SIMULAÇÃO, com aviso de demanda já atribuída
+ok 14 - E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova
+ok 15 - E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas
+ok 16 - E-OP-06 cursor corrigido: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto
+ok 17 - E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte
+ok 18 - E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o "Atualizar agora"
+ok 19 - E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma
+# pass 19
+# fail 0
