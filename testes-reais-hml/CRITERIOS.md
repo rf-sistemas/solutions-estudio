@@ -69,4 +69,4 @@ A regra é a do parecer. A consulta é mais rígida em quatro pontos, cada um co
 
 ## Alertas da vigia
 
-Antes de ligar a vigia, a A15 mostra os alertas que sairiam naquele momento, com as mesmas regras da `ef74a75` e sem gravar nada. Todo alerta que chegar precisa estar nessa lista ou ter um fato novo que o explique. Alerta sem fato reprova.
+Antes de ligar a vigia, a A15 mostra os alertas que sairiam naquele momento, com as mesmas regras da `00b87bf` e sem gravar nada. Todo alerta que chegar precisa estar nessa lista ou ter um fato novo que o explique. Alerta sem fato reprova.

@@ -9,7 +9,7 @@
 -- A1. Retrato: o que está instalado e ligado. Guardar o resultado antes e depois de cada etapa.
 select now() at time zone 'America/Bahia' as lido_em,
   to_regclass('pts_hml.d7_vigia_estado') is not null as vigia_instalada,
-  to_regprocedure('pts_hml.d7_nao_iniciadas()') is not null as vigia_versao_ef74a75,
+  coalesce((select f.prosrc like '%d7:reaberta:%' from pg_proc f where f.oid = to_regprocedure('pts_hml.d7_vigia()')), false) as vigia_versao_00b87bf,
   coalesce(pts_hml.cfg('d7_vigia')->>'ligado', 'ausente') as vigia_ligada,
   to_regnamespace('vigia_d8') is not null as alertas_instalados,
   coalesce(pts_hml.cfg('d8_avisos_vigia')->>'ligado', 'ausente') as alertas_ligados,
@@ -129,7 +129,7 @@ from pts_hml.emissores where ativo and expira_em between now() and now() + inter
 select em at time zone 'America/Bahia' as quando, metodo from prova_eventos.registro
 where metodo = 'events/subscribe' and em > now() - interval '48 hours' order by em;
 
--- A15. Ensaio: o que a vigia ef74a75 avisaria se fosse ligada AGORA. Mesmas regras dela, sem gravar nada. Rodar logo antes de vigia_ligar.sql.
+-- A15. Ensaio: o que a vigia 00b87bf avisaria se fosse ligada AGORA. Mesmas regras dela, sem gravar nada. Rodar logo antes de vigia_ligar.sql.
 with cred as (select distinct c.agente, e.expira_em from pts_hml.canais c join pts_hml.emissores e on e.id in (c.emissor, case when c.agente = 'desenvolvedor-3' then pts_hml.cfg('d3_direto')->>'emissor' end)
     where e.expira_em is not null and not coalesce((pts_hml._central_politica(c.agente)->>'bloqueado')::boolean, true)),
   jan as (select * from pts_hml.janelas order by id desc limit 1),
@@ -138,10 +138,10 @@ select 'credencial ' || agente as alerta, 'vence em ' || round(extract(epoch fro
 union all select 'janela perto do fim', to_char(fim at time zone 'America/Bahia', 'DD/MM HH24:MI'), encerrada_em is null and fim between now() and now() + interval '60 minutes' from jan
 union all select 'sem janela', to_char(coalesce(encerrada_em, fim) at time zone 'America/Bahia', 'DD/MM HH24:MI'), least(coalesce(encerrada_em, fim), fim) < now() - interval '10 minutes' from jan
 union all select 'ordem em andamento vencendo', count(*)::text, count(*) > 0 from pts_hml.ordens where tipo <> 'controle' and estado in ('recebida', 'em_execucao') and expira_em between now() and now() + interval '30 minutes'
-union all select 'ordem vencida sem começar', count(*)::text, count(*) > 0 from pts_hml.ordens o where o.tipo <> 'controle' and o.estado in ('pendente', 'acionada') and o.expira_em > now() - interval '24 hours'
+union all select t.nome, count(o.id)::text, count(o.id) > 0 from (values ('ordem vencida sem começar', false), ('ordem já recebida que voltou à fila e venceu', true)) t(nome, ja) left join pts_hml.ordens o on t.ja = exists (select 1 from pts_hml.ordem_atividade r where r.ordem = o.id and r.fase = 'recebida') and o.tipo <> 'controle' and o.estado in ('pendente', 'acionada') and o.expira_em > now() - interval '24 hours'
     and o.expira_em <= now() - case when o.estado = 'acionada' or o.reacionar then interval '60 minutes' else interval '10 minutes' end
     and not exists (select 1 from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase in ('recebida', 'sessao_iniciada', 'execucao') and a.id > coalesce((select max(b.id) from pts_hml.ordem_atividade b where b.ordem = o.id and b.fase in ('retomada', 'impedimento')), 0))
-    and not exists (select 1 from pts_hml.ordens s where s.id > o.id and s.para = o.para and s.tarefa = o.tarefa and s.tipo <> 'controle' and pts_hml.d4_finalidade(s.texto, s.tipo) = pts_hml.d4_finalidade(o.texto, o.tipo))
+    and not exists (select 1 from pts_hml.ordens s where s.id > o.id and s.para = o.para and s.tarefa = o.tarefa and s.tipo <> 'controle' and pts_hml.d4_finalidade(s.texto, s.tipo) = pts_hml.d4_finalidade(o.texto, o.tipo)) group by t.nome
 union all select 'aviso sem confirmação', count(*)::text, count(*) > 0 from prova_eventos.dev_fila where tratada_em is null and entrou_em between now() - interval '48 hours' and now() - interval '1 hour'
 union all select 'conector perto do limite (cota única de 60)', n || ' na última hora', n >= 42 from uso;
 
