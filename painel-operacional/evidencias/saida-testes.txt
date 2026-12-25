@@ -1,0 +1,16 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+ok 1 - RO-01 operador autorizado: 200 com o documento da função, uma leitura só, pela service_role, sem cache; o painel do D6 aceita
+ok 2 - RO-02 acesso negado: a mesma resposta de /pts/v1/painel/central em cada caso, conferida antes dos parâmetros, sem tocar na função
+ok 3 - RO-03 parâmetros: só cursor e até 5 tarefas válidas; o resto é 400 sem ir ao banco; cursor bem escrito mas impossível é 400 da Central
+ok 4 - RO-04 páginas e dados antigos pela rota: 155 fases, 60 abertas com até 100 h e uma resposta perdida; o painel do D6 termina igual ao banco
+ok 5 - RO-05 situação no painel do D6: impedida e vencida trava só a finalidade; documento com mais de 15 min não confirma disponibilidade; cursor de outro banco avisa e recomeça
+ok 6 - RO-06 nada exposto: texto da ordem, segredo, e-mail e endereço não saem; mesmo que o banco devolva a mais, a rota corta; o registro de chamadas não guarda cursor nem erro do banco
+ok 7 - RO-07 erro seguro: função ausente ou sem permissão = 501 e o resto do painel segue; banco fora = 503; erro inesperado = 500; nenhum texto do banco sai
+ok 8 - RO-08 sem escrita: 10 leituras não mudam ordens, fases, eventos, tarefas, janelas, decisões, alertas, configuração nem canais
+ok 9 - RO-09 sem regressão e volta limpa: sem as linhas da rota o arquivo é a v2.13 byte a byte, e as rotas existentes respondem o mesmo nas duas
+# pass 9
+# fail 0
+ok 1 - NV-01 painel do D6 com a rota real: fonte ok, D3 trabalhando pela Central, e o 'Atualizar agora' manda o cursor de volta
+ok 2 - NV-02 função não instalada: o painel diz 501, segue com as leituras de hoje e não insiste
+# pass 2
+# fail 0

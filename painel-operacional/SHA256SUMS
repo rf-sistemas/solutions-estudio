@@ -1,0 +1,12 @@
+ae73d26bbc325023ef3c1a08828dba058c8e4a8004628c070e7316f3c35d2d95  ./LEIA-ME.md
+b77420262be47c842246fe2c3f276e14e1ffdfa2663df5af0e4aea5a026bc316  ./edge/index.ts
+3bc15b990fd225b619a7c9289cc7e07e539dcd23e03e5cd8917ca65dcda3617d  ./edge/rota-operacional.ts
+2f0462f4734c89d5892d89a03933216111a93f25cf59fc3ead552a78d9977a4a  ./evidencias/saida-contraprovas.txt
+571f2d806d7fee9d7de11e577990eaf4f3c45b252eb311a602848bc234f50f20  ./evidencias/saida-testes.txt
+f684bb21a2adab979c61b338a4d108a0733ff528b5445b364805396298b97e67  ./implantacao/pts-hml-entrada.ts
+08fcf4dcffbfee04594bcda2bb97708c5127488e868abfe2d710ec5a7cf62ef7  ./testes/base.sh
+1cf0854b1d97a2087e97412206feadc5eb073bcda4d49b2a04f72a70a1437a7c  ./testes/edge.mjs
+19f6d2b509d98820ce4772059fd4c1c34ef46869b9f30b6443ead2f3c871c63e  ./testes/mutacoes.sh
+14e35f0615faf25b68229e1f27bcdbf0c3b9f8dadc826ae256f963b04da13f98  ./testes/navegador.test.mjs
+4551afbca074e166855b0584c5573c22a54774e1200011a30196d5a0cba3dd7f  ./testes/rodar.sh
+c3b5f81c1d767d0185deba76a1ac83ce9db7f501fd267daa3783d133817c13e1  ./testes/rota.test.mjs
