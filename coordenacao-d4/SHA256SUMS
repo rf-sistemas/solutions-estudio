@@ -63,6 +63,8 @@ b5d5dae12d1642e50ab96080280ac9f93a037b2511aca1580899d2521e20ab56  ./testes/crede
 819733527d1b1a4391a17bb7fe69ccbaf9c14634e958b0f5d871d6f6f27588d9  ./testes/lab.mjs
 a2e7d7313f55b7ae6ec83ecfc4edf988f816a2acd869994d9b26e51298cdff8a  ./testes/limites.test.mjs
 96db6a98e1b6215c61bba87fa40f24df5caa4ae467d05e1bf17e66283f3dbbfd  ./testes/medir-historico.mjs
+c1908acfffbd7ff3864681715887d6256b58eeca800a9b1a76fb8316203430c4  ./testes/meia-noite/meia-noite.test.mjs
+a040aec57ac97b2242fb452138dd8699422ef279761f5cf156b9144ecc9a1068  ./testes/meia-noite/rodar.sh
 df4536dd3fce5dc07b96b4ad06209a9d40b8213acad70d8acf6fc39f351dd3f1  ./testes/mutacoes.mjs
 3da84a724cbc79780a50e95a0053474ba48b22de8fb4a88fdd82ba6dc1051be7  ./testes/mutacoes.sh
 d43ddaafa765462e79d17a5b2dc0454c05f9020bcf843ffdff563fb813379280  ./testes/rodar.sh

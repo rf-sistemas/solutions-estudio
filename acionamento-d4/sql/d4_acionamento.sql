@@ -54,10 +54,17 @@ language sql security definer set search_path = pts_hml, pg_temp as $$
 
 -- janela INDIVIDUAL: dias (1 = segunda) e horário no fuso do perfil; hora_ini = hora_fim → fechada; hora_fim < hora_ini → vira a meia-noite.
 -- Devolve quando fecha (null = fechada agora). Fim exclusivo.
+-- 00:00 a 24:00 = dia inteiro, sem parada na meia-noite: regra do D7 (82e2bf1, dia_inteiro.sql), letra por letra. Volta só dela: sql/dia_inteiro_volta.sql,
+-- que confere a soma do corpo abaixo: mudar uma letra aqui exige refazer aquele arquivo.
 create or replace function pts_hml.d4_ac_janela(p pts_hml.d4_ac_perfis, p_agora timestamptz) returns timestamptz
 language plpgsql stable set search_path = pts_hml, pg_temp as $$
-declare l timestamp := p_agora at time zone p.fuso; d date := l::date; h time := l::time; dia int := extract(isodow from l); ontem int := extract(isodow from l - interval '1 day');
+declare l timestamp := p_agora at time zone p.fuso; d date := l::date; h time := l::time; dia int := extract(isodow from l); ontem int := extract(isodow from l - interval '1 day'); n int := 1;
 begin
+  if p.hora_ini = time '00:00' and p.hora_fim = time '24:00' then   -- D7: dia inteiro. O fim só chega na meia-noite que antecede um dia não permitido
+    if not dia = any(p.dias) then return null; end if;
+    while n < 7 and extract(isodow from d + n)::int = any(p.dias) loop n := n + 1; end loop;
+    return (d + n)::timestamp at time zone p.fuso;
+  end if;
   if p.hora_ini = p.hora_fim then return null; end if;
   if p.hora_ini < p.hora_fim then
     return case when dia = any(p.dias) and h >= p.hora_ini and h < p.hora_fim then (d + p.hora_fim) at time zone p.fuso end;
