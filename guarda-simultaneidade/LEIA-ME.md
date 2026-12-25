@@ -45,5 +45,34 @@ Retomadas legítimas preservadas: a automática (sem recebida) deixa a nova sess
 A PN-05b agora cria também a tabela `d1_retomada_limpa` e um gatilho em `ordens`; a volta remove os dois.
 Volta: `pn10_volta.sql` e/ou `pn05b_volta.sql` (cada uma tira só a sua; o banco fica igual ao de antes daquela guarda; reinstalar por cima é recusado). A ponte volta pelo `main` anterior.
 
+
+## Correção E-1 (parecer D5 sobre 1bf281d) — bloqueio entre auditorias do D3
+**Defeito (reproduzido, GS-22):** X (1ª auditoria) acionada; Y (2ª) emitida em seguida e pendente. X fica 21 min sem sessão; o cron marca a retomada; a Edge limpa a marca e dispara. A guarda do despertar do D3 (76db4fc, A-2: "só acorda se for a única válida aberta") recusa X porque Y está pendente. X fica pendente **sem marca, sem alerta e sem nova tentativa**. A 2ª auditoria segura a 1ª. O RC-21 registrava isso como "limite conhecido".
+
+**Correção (três peças, cada uma independente):**
+| Arquivo | O que faz |
+|---|---|
+| `sql/e1_d3_fila.sql` (novo) + `e1_d3_fila_volta.sql` | A-2: só não acorda se houver outra ordem do D3 **ativa** ou outra **pendente mais antiga**; a mais nova espera (a rotina do D3 trata a mais antiga primeiro). Troca só essa consulta; o resto de `_d3_despertar_recusa` é o de 76db4fc, conferido por hash antes e depois (a volta devolve o texto exato). E: ordem do D3 em retomada que o despertar vai recusar **mantém a marca** (não fica calada; se vencer, o ciclo da Edge a impede com nota, como hoje). |
+| `sql/pn05b.sql` | Entre duas ordens em retomada do mesmo agente, a **mais antiga** tem a vaga; a mais nova mantém a marca até a vaga abrir (antes, em 1bf281d, a que estava no próprio redisparo esperava as marcadas: a 2ª segurava a 1ª e a 1ª ficava muda). **Sem duplicidade:** cada ordem é acionada 1 vez + 1 por retomada registrada; um 2º ciclo da Edge não redispara a mesma ordem. |
+| `sql/pn10.sql`, ponte | Sem mudança (S-1 a S-4 preservados). |
+
+**Provas novas** (três montagens: molde, ritmo, p1ritmo):
+- GS-22: 1bf281d → X muda, motivo "há outra ordem válida do D3 aberta"; agora → X redisparada uma vez, Y pendente esperando.
+- GS-23: duas auditorias já em retomada, nas duas ordens de processamento da Edge e pela lista: sempre a 1ª; a 2ª nunca calada (marcada, ou impedida com alerta quando a quantidade 2 do D3 acaba).
+- GS-24: a 2ª segue marcada enquanto a 1ª trabalha e sai no ciclo seguinte à conclusão (uma vez).
+- GS-25: D1 e dois ciclos ao mesmo tempo, mais o redisparo repetido determinístico: uma só redisparada (sem a regra de duplicidade: 4 acionamentos).
+- GS-26: o caso de GS-20 com a 1ª redisparada e a 2ª marcada.
+- GS-27: despertar recusando (interruptor desligado): a ordem mantém a marca (1bf281d: muda).
+- GS-28: E-1 instala e volta sozinha; a volta devolve o hash de 76db4fc.
+- GS-29: substitui o "limite conhecido" do RC-21 — sem E-1 as duas se seguram; com E-1 a mais antiga sai e a mais nova espera.
+
+**Resultado:** GS-01..29 **29/29** em cada montagem (molde, ritmo, p1ritmo). Ritmo: **21/22** — o RC-21 falha **de propósito**: ele afirmava o limite que o E-1 remove; o comportamento novo está em GS-29 (e o antigo continua provado no banco sem E-1). Ponte 4/4. Mutações: **20/20** pegas (evidencias/mutacoes.txt).
+
+**Atenção para o D3/D5:** com o E-1, a sessão do D3 acordada pela 1ª auditoria pode ler também a 2ª (a rotina lê até 2, a mais antiga primeiro). A 2ª fica vinculada a essa sessão pela PN-10 e não é acionada de novo (não está mais pendente). Se o D3 quiser 1 ordem por sessão, é ajuste na rotina, não na Central.
+
+**RS-16 e RS-17 do D5 não foram encontrados** (repositórios, PTS, canal). As provas acima são do D1; o D5 roda as dele sobre este commit.
+
+**Instalar (quando autorizado) e voltar:** `pn05b.sql`, `pn10.sql` (depois da ponte nova no main) e `e1_d3_fila.sql` (só onde o despertar do D3 de 76db4fc estiver instalado; para se o hash divergir). Volta: `e1_d3_fila_volta.sql`, `pn05b_volta.sql`, `pn10_volta.sql`, em qualquer ordem.
+
 ## Reproduzir
 `bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c; `SO_GUARDA=1 CASOS="GS-(16|17) GS-(18|20) GS-(19|21)"` roda só o S-4) · `bash guarda-simultaneidade/testes/mutacoes.sh`
