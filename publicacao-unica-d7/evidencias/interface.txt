@@ -1,0 +1,11 @@
+# PU-01 arquivos conferidos: 44
+ok 1 - PU-01 origem: cada arquivo novo é idêntico ao commit de quem o fez; do index.html só entram 6 linhas, com as portas em 0
+# PU-02 imagens idênticas às do main; aberturas do main usadas: 1
+# PU-02 arquivos a mais na abertura: ["/alertas-vigia-d8/tela/avisos-vigia.js","/coordenacao-estudio/contrato-d4/cliente/coordenacao-cliente.mjs","/coordenacao-estudio/contrato-d4/cliente/decisao-cliente.mjs","/coordenacao-estudio/contrato-d4/cliente/interrupcao-cliente.mjs","/coordenacao-estudio/contrato-d4/cliente/retirada-cliente.mjs","/coordenacao-estudio/contrato-d4/nucleo/conferencia.mjs","/coordenacao-estudio/coordenacao.css","/coordenacao-estudio/coordenacao.mjs","/coordenacao-estudio/nucleo.mjs","/estudio-integrado/coordenacao/porta-coordenacao.js"]
+# PU-03 {"github_main":["GET api.github.com/repos/rf-sistemas/solutions-estudio/activity"],"github_publicacao":["GET api.github.com/repos/rf-sistemas/solutions-estudio/git/matching-refs/heads/claude/d","GET api.github.com/repos/rf-sistemas/solutions-estudio/activity"],"linhas_que_saem":["Repositórios (ramos claude/dN-*) · 5 envios recentes em rf-sistemas/solutions-estudio"],"linhas_que_entram":["Repositórios (ramos claude/dN-*) · 4 envios recentes em rf-sistemas/solutions-estudio"],"imagem_igual":true}
+ok 2 - PU-02 tudo desligado: sem erro, sem chamada nova ao servidor e com a mesma tela na conversa e na Central Hoje
+ok 3 - PU-03 painel desligado: a rota operacional não é chamada; o que muda no Acompanhamento que já está no ar fica registrado
+ok 4 - PU-04 contraprova: com cada peça ligada só no teste, a chamada que PU-02 e PU-03 procuram aparece
+ok 5 - PU-05 volta: desfazer o conjunto, ou qualquer uma das três peças sozinha, deixa o site como deveria
+# pass 5
+# fail 0

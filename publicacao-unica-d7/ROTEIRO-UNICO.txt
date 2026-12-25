@@ -1,0 +1,15 @@
+# D7 · banco: um roteiro só, dos 19 passos do D4 (8712f73, aprovado pelo D3) até os alertas. PROPOSTA, NÃO APLICADA. testes/banco.sh executa este arquivo.
+# passo | ida | volta      cada arquivo é commit:caminho. Extrair: git show <commit>:<caminho>. Conferir: HASHES.txt.
+# INSTALAR de cima para baixo. VOLTAR de baixo para cima, pela terceira coluna. Parar na primeira recusa. Sem janela aberta, com auditoria do D3 e autorização do Renato.
+#
+# 01 a 19: 8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt, SEM MUDANÇA (a volta do passo 15 é a c67812e). Não estão copiados aqui para não haver duas versões.
+#
+# conector v31 (D1 2e536f5). A Edge mcp-estudio v31 entra depois do 22 e sai antes dele
+20 | 2e536f5:identificacao-operacao/sql/operacao.sql | 2e536f5:identificacao-operacao/sql/volta.sql
+21 | 2e536f5:validade-pos-janela/sql/validade.sql | 2e536f5:validade-pos-janela/sql/validade_volta.sql
+22 | 2e536f5:correcao-operacao/sql/correcao.sql | 2e536f5:correcao-operacao/sql/volta.sql
+# painel do D6 (D1 1e59dea): só leitura. A Edge pts-hml entra depois do 23 e sai antes dele
+23 | 1e59dea:painel-operacional/sql/limites.sql | 1e59dea:painel-operacional/sql/limites_volta.sql
+# vigia (D7) e alertas (D8): nascem desligados
+24 | ef74a75:adaptadores-d4-d8/operacao/vigia.sql | ef74a75:adaptadores-d4-d8/operacao/vigia_volta.sql
+25 | 9cc23f9:alertas-vigia-d8/sql/avisos_vigia.sql | 9cc23f9:alertas-vigia-d8/sql/avisos_vigia_volta.sql

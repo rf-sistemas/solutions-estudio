@@ -1,0 +1,14 @@
+PostgreSQL 17.12
+✔ BU-01 os 19 passos do D4 entram, na ordem dele
+✔ BU-02 os passos 20 a 25 entram por cima, na ordem escrita
+✔ BU-03 as conferências do D4 continuam: nenhuma função do conjunto dele foi trocada (só a linha da chave de teste não dá t)
+✔ BU-04 os limites do painel são lidos com o conjunto inteiro no banco: nenhuma linha em f
+✔ BU-05 a leitura do painel sai com documento e limites
+✔ BU-06 a conferência da correção de operação (v31) dá t em tudo
+✔ BU-07 vigia e alertas nascem desligados: a agenda é a mesma dos 19 passos
+✔ BU-08 volta de 25 a 20: o banco dos 19 passos, idêntico
+✔ BU-09 e de 19 a 01: o HML relatado, idêntico
+✔ BU-10 volta só dos alertas, da vigia e do painel (25 a 23): o conector v31 fica
+✔ BU-11 ATENÇÃO, o banco NÃO barra a volta fora de ordem: P-1 com a v31, vigia com os alertas e leitura da Joana com o painel são aceitas (só a ordem do roteiro protege)
+✔ BU-12 HASHES.txt corresponde ao git
+RESULTADO: tudo certo
