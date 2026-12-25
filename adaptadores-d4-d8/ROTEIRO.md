@@ -2,7 +2,7 @@
 
 **Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
+Substitui o `9f98387`. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
 
 ## Decisões do Renato, 25/12/2026
 
@@ -31,7 +31,7 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
 2. **Lote 1** do roteiro de implantação (P-1, ritmo, conjunto, ligar). Traz os 6 por janela do D3.
 3. **Banco (D1)**, um arquivo por vez:
    1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
-   2. `operacao/dia_inteiro.sql`;
+   2. `operacao/dia_inteiro.sql` (pular se o arquivo do D4 for o `71467be` ou mais novo: a regra já vem nele e a aplicação para com aviso);
    3. `cadastro/saida/cadastro.sql`;
    4. `operacao/vigia.sql`.
    > Sempre que `d4_acionamento.sql` for reaplicado (é ele que religa a regra R1-A), aplicar `dia_inteiro.sql` logo depois. Sem isso, a parada da meia-noite volta. A vigia avisa.
@@ -82,12 +82,60 @@ Só existe uma janela aberta, de no máximo 24 horas. Fazer no mesmo horário to
 
 O que acontece na troca, ensaiado em laboratório:
 
+> Estes dois primeiros pontos só valem enquanto a **ordem** estiver na validade. O conector faz a ordem vencer no fim previsto da janela em que nasceu, e a janela nova não muda isso. Veja a seção seguinte.
+
 - **Quem está trabalhando continua**, sinaliza e conclui sem janela.
 - **Ordem acionada e não recebida** espera e é recebida na janela nova. O limite são 20 minutos; depois, a Central tenta reacionar e, sem janela, transforma em impedimento.
 - **Sessão que cai durante a troca** espera a janela nova e volta do ponto salvo.
 - **Nada novo é acionado** entre encerrar e abrir. Ordem com menos de 25 minutos de validade também não.
 - **O teto de 24 horas não zera.** Pedir mais que o saldo de um agente faz a Central recusar a janela inteira.
 - **A janela fecha sozinha** quando todos usaram a quantidade e nada está em andamento. A vigia avisa que ficou sem janela.
+
+## Quando a janela vence com trabalho em andamento
+
+A ordem vence junto com a janela. Desse instante em diante, a P-1 recusa a conclusão, mesmo com o trabalho pronto. A guarda está certa e não foi alterada. O trabalho não se perde se estiver no GitHub; o que se perde é a ordem.
+
+### O que cada um faz
+
+| Quem | Na hora do vencimento | Quando o agente fica livre |
+|---|---|---|
+| D4 a D8, sessão viva | O comando avisa a 30 minutos do fim. Vencida, manda fazer push e registrar impedimento; o commit salvo é anotado sozinho | Na hora |
+| D4 a D8, sessão morta | A ordem volta à fila e vira impedimento, sem ser acionada de novo | 30 minutos depois do último sinal, até 10 a mais |
+| D1 | O ciclo do conjunto do Lote 1 registra o impedimento | 10 minutos depois de vencer |
+| D3 | O ciclo da parada registra o impedimento | 45 minutos sem atividade |
+| Acionada e não recebida | Ninguém a recebe. A Central a impede na tentativa seguinte | 20 minutos |
+
+Tudo isso conta com o Lote 1 e, para D4 a D8, com a vigia ligada (ou o despachante rodando).
+
+### Evitar
+
+1. A vigia avisa a 60 e a 30 minutos do fim da janela e, a 30 minutos, lista cada ordem em andamento que vai vencer.
+2. Na última hora da janela, a Joana só emite ordem curta. Auditoria do D3 já exige 60 minutos de validade.
+3. A sessão fecha o que está pronto e testado em vez de começar etapa nova.
+
+### Recuperar
+
+Uma ordem por vez, depois da janela nova aberta:
+
+1. Ler `a_recuperar` em `pts_hml.d7_situacao()`. Ela mostra ordem, agente, se ele já está livre e o commit salvo.
+2. Se `agente_livre` for falso, esperar o prazo da tabela acima. Não emitir outra antes.
+3. Conferir o commit no GitHub, no ramo da ordem antiga. Sem commit, procurar o ramo; se não houver nada, o trabalho recomeça.
+4. **Cancelar a ordem vencida** (ordem assinada, a Joana já pode). Até aqui, a Central recusa outra com a mesma finalidade: é o que impede a duplicidade.
+5. **Emitir a ordem nova**, com a mesma finalidade, o que falta e o ponto de partida no texto: `[continua: ORD-… commit=<40 caracteres>]`. Para D1 e D3, dizer o mesmo por extenso.
+6. A sessão nova cria o ramo **da ordem nova** a partir daquele commit, termina e conclui.
+7. Conferir uma conclusão só, com o commit novo contendo o antigo, e `a_recuperar` sem a ordem.
+
+**Não usar `reabrir`:** a ordem reaberta continua vencida e volta a impedimento.
+
+**Sessão antiga ainda viva:** não consegue concluir, sinalizar nem receber a ordem nova. Ainda pode fazer push no ramo antigo; esse push tardio não entra sozinho na entrega nova.
+
+**Se algo sair errado:** encerrar a janela. Nada é acionado, os commits continuam no GitHub, e a recuperação recomeça do item 1.
+
+### Limites
+
+- Trabalho que não chegou ao GitHub antes de a sessão morrer está perdido. Por isso o push antes de cada sinal, no máximo a cada 15 minutos.
+- A recuperação não é automática: precisa do cancelamento e da ordem nova. Cada continuação gasta um acionamento.
+- **Distribuidor do D4:** depois do cancelamento, a demanda antiga continua sendo sugerida e recusada a cada rodada, e segura a vez daquele agente na distribuição automática. A ordem emitida pela Joana sai normalmente. Corrigir antes do passo 9 da implantação.
 
 ## Recuperação de falhas
 
@@ -98,6 +146,7 @@ O que acontece na troca, ensaiado em laboratório:
 | Acionada e não recebida em 20 min | A Central reaciona uma vez; depois, impedimento | Central (já existe) |
 | Sem janela, bloqueado, pausado, fora do escopo ou no intervalo | A retomada espera, sem virar impedimento | Vigia |
 | Resposta perdida ou banco fora por instantes | O cliente repete o mesmo pedido, sem duplicar | Rotina do agente |
+| Ordem vencida com trabalho em andamento | Seção anterior | Joana cancela e emite a continuação |
 | Credencial vencida | Nada é emitido nem acionado; renovada, segue sozinho (R1-A do D4) | Renato |
 | A própria recuperação falha | Os avisos continuam e a falha é avisada | D1 |
 
@@ -106,12 +155,13 @@ O que acontece na troca, ensaiado em laboratório:
 `pts_hml.d7_vigia()` roda a cada 5 minutos no próprio banco, sem consumir acionamento nem cota do conector. Cada fato gera um aviso só:
 
 - janela a 60 e 30 minutos do fim; operação sem janela há mais de 10 minutos;
+- ordem em andamento que vence em até 30 minutos;
 - credencial a 7, 3 e 1 dia do vencimento, e vencida;
 - conclusão ou impedimento que a Joana não confirmou em 1 hora;
 - conector em 70% e 85% da cota (60 por hora; mudar `cota_hora` quando o orçamento novo for ligado);
 - volta da parada da meia-noite; falha da recuperação.
 
-`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, sessões, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
+`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
 
 **Limite importante:** os avisos ficam na lista que a Joana lê (`central_avisos`). Eles **não a acordam nem tocam no tablet**. De madrugada, a recuperação funciona sozinha, mas um aviso só é visto quando alguém lê. Só conclusão e impedimento acordam a Joana. Se o banco inteiro parar, a vigia para junto.
 
@@ -119,22 +169,28 @@ O que acontece na troca, ensaiado em laboratório:
 
 | Conjunto | Resultado |
 |---|---|
+| **Vencimento natural da janela**, sobre o `3e2fb8c` e sobre o `71467be` | 9 de 9 em cada |
+| Defeitos plantados nas peças novas | 4 de 4 |
 | Continuidade: troca de janela, recuperação, avisos e saldo (sobre o `3e2fb8c`) | 9 de 9 |
 | Instalação, ligação e volta da vigia, e a volta das peças do D7 na ordem do roteiro | 9 de 9 |
 | Dia inteiro, limites e textos da janela | 17 de 17 |
-| Ponta a ponta dos adaptadores | 15 de 15, de antes; repetido só o AD-01, porque o cadastro mudou |
+| Ponta a ponta dos adaptadores | 15 de 15, repetido porque o comando e a rota mudaram |
 | Instalação e volta do cadastro | 18 de 18 |
 | Defeitos plantados nos adaptadores | 12 de 12, de antes |
+
+No vencimento, o VE-01 usa o relógio de verdade; nos outros, o tempo é deslocado. No VE-02, D1 e D3 entram pelo banco, sem o canal de cada um. O ensaio achou um defeito nas minhas peças: a recusa por ordem vencida voltava como falha passageira, e a sessão repetiria a conclusão sem fim. Corrigido. O VE-09 registra o limite do distribuidor do D4.
 
 Na primeira rodada da continuidade, dois casos falharam por erro do próprio teste (tabela simulada e comparação de texto). Corrigi e repeti. A contraprova CO-04 mostra o defeito que a vigia evita.
 
 **Simulados:** GitHub Actions, acionamento das rotinas, chaves, passagem do tempo e aprovação do Renato. **Falta provar:** rotina real, tablet, HML, agendamento real e 24 horas seguidas.
 
-`DENO=<deno> bash adaptadores-d4-d8/testes/continuidade.sh` · `continuo.sh` · `rodar.sh`. Saídas em `evidencias/`.
+`DENO=<deno> bash adaptadores-d4-d8/testes/vencimento.sh` · `continuidade.sh` · `continuo.sh` · `rodar.sh`. Saídas em `evidencias/`.
 
 ## Pendências
 
-- **Renato:** autorizar ou não a cópia da regra do dia inteiro para `d4_acionamento.sql`. O D4 leu, aceitou a regra e recomenda a cópia. Sem ela, vale a ordem de reaplicação do passo 3.
+- **Renato:** a ordem pode valer até 2 horas depois do fim da janela? Quem já começou terminaria sem cancelar e reemitir; nada novo seria acionado, e a P-1 não muda. A troca é no conector da Joana, peça do D1. Sem ela, vale a recuperação descrita acima.
+- **Renato ou D3:** o D4 já levou a regra do dia inteiro para o arquivo dele no `71467be`. Definir qual versão vai à auditoria, `3e2fb8c` ou `71467be`; este pacote funciona com as duas.
+- **D4:** o distribuidor não deve sugerir de novo a demanda cuja ordem foi cancelada.
 - **Renato:** credencial do D3, que vence em 31/12/2026, às 23h59 da Bahia. A do D1 vence em 12/01/2027, à 1h19.
 - **Renato:** confirmar os tipos de ordem: D4, D6, D7 e D8 executam; D5 só revisa.
 - **D1:** aceitar as trocas nos arquivos dele; incluir D4 a D8 e os tipos novos nos textos de `pts_central_avisos`; conferir no coordenador o ramo `claude/dN-<ordem>`.

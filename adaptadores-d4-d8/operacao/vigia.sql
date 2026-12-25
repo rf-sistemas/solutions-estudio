@@ -34,6 +34,13 @@ create function pts_hml.d7_situacao() returns jsonb language sql stable security
     'pode_trocar_janela', not exists (select 1 from em_transito), 'esperar_antes_de_trocar', coalesce((select jsonb_agg(ordem_id order by ordem_id) from em_transito), '[]'::jsonb),
     'em_curso', coalesce((select jsonb_agg(jsonb_build_object('agente', x.agente, 'ordem', o.ordem_id, 'ultimo_sinal', x.ultimo_sinal)) from d4_ac_execucoes x join ordens o on o.id = x.ordem where x.estado = 'em_curso'), '[]'::jsonb),
     'esperando_retomada', (select count(*) from d4_ac_execucoes x join ordens o on o.id = x.ordem where x.estado = 'aguardando' and x.geracao > 0 and o.estado = 'pendente'),
+    -- ordem que venceu depois de recebida: nada foi concluído, a Central não aceita mais conclusão e ela segura a finalidade até ser cancelada.
+    -- commit = o que a sessão deixou salvo (linha SALVO do impedimento ou o último ponto de retomada); só entra se for um commit
+    'a_recuperar', coalesce((select jsonb_agg(jsonb_build_object('ordem', o.ordem_id, 'agente', o.para, 'estado', o.estado, 'venceu_em', o.expira_em, 'agente_livre', o.estado = 'impedida', 'commit',
+        coalesce(substring((select a.detalhe from ordem_atividade a where a.ordem = o.id and a.fase = 'impedimento' and a.detalhe ~ '\nSALVO: ' order by a.id desc limit 1) from '\nSALVO: repo=\S+ ramo=\S+ commit=([0-9a-f]{40})$'),
+          substring((select x.ponto->>'commit' from d4_ac_execucoes x where x.ordem = o.id) from '^[0-9a-f]{40}$'))) order by o.id)
+      from ordens o where o.tipo <> 'controle' and o.estado in ('pendente', 'recebida', 'em_execucao', 'impedida') and o.expira_em between now() - interval '7 days' and now()
+        and exists (select 1 from ordem_atividade a where a.ordem = o.id and a.fase = 'recebida')), '[]'::jsonb),
     'credenciais', coalesce((select jsonb_agg(jsonb_build_object('agente', agente, 'vence', expira_em) order by expira_em) from cred), '[]'::jsonb),
     'avisos_sem_confirmacao', (select count(*) from prova_eventos.dev_fila where tratada_em is null and entrou_em between now() - interval '48 hours' and now() - interval '1 hour'),
     'saldos', coalesce((select jsonb_object_agg(k.agente, jsonb_build_object('saldo_24h', (s->>'saldo_24h')::int, 'proximo_libera_em', s->>'proximo_libera_em')) from canais k cross join lateral (select _central_saldo(k.agente) s) z where s ? 'saldo_24h'), '{}'::jsonb),
@@ -78,6 +85,10 @@ begin
     if j.id is not null and least(coalesce(j.encerrada_em, j.fim), j.fim) < now() - interval '10 minutes' then
       insert into alertas (chave, tipo, detalhe) values ('d7:semjanela:' || j.id, 'sem_janela', 'operação parada: sem janela assinada há mais de 10 min') on conflict (chave) do nothing; end if;
   end if;
+
+  -- 2b. ordem em andamento que vence em até 30 min: depois disso não há conclusão (P-1), nem com janela nova
+  insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:vence:' || o.id, 'ordem_vencendo', o.para, o.id, 'a ordem ' || o.ordem_id || ' está em andamento e vence em menos de 30 min; depois disso não aceita conclusão'
+    from ordens o where o.tipo <> 'controle' and o.estado in ('recebida', 'em_execucao') and o.expira_em > now() and o.expira_em <= now() + interval '30 minutes' on conflict (chave) do nothing;
 
   -- 3. credenciais de quem está liberado: 7 dias, 3 dias, 1 dia e vencida
   for x in select z->>'agente' agente, (z->>'vence')::timestamptz vence from jsonb_array_elements(d7_situacao()->'credenciais') z loop
