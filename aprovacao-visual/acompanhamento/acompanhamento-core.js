@@ -190,7 +190,7 @@
   /** acionada ≠ recebida. Ordem que a Central ainda trata sozinha: acionada sem recebimento, acionamento que falhou, ou última fase "retomada".
       O tempo conta do PRIMEIRO acionamento da rodada e não zera no redisparo; a previsão conta do último.
       Vencer não encerra a espera: só `sinalDepois` (o desenvolvedor registrou algo depois) tira da frente uma ordem vencida que ninguém recebeu. */
-  function lerEspera(o, l, agora, lim, expira, semPrazo, acionamentos, sinalDepois) {
+  function lerEspera(o, l, agora, lim, expira, acionamentos, sinalDepois) {
     const g = l.rod;
     if ((o.estado !== "acionada" && o.estado !== "pendente") || g.minhas.length) return null;
     const retomando = o.estado === "pendente" && !!g.ult && g.ult.fase === "retomada", assinada = retomando && g.ult.por !== "central";
@@ -212,9 +212,9 @@
       : prev == null || lim.periodoS == null ? null : (Math.ceil(prev / (lim.periodoS * 1000)) * lim.periodoS + lim.aposS) * 1000;
     // OBS-1 do D5: sem a validade mínima na hora prevista, não há novo acionamento a anunciar. Depois da última tentativa nada muda: já vem o impedimento
     const curta = !venceu && outro === true && expira != null && acionaria != null && lim.validadeMin != null && ms(expira) < acionaria + lim.validadeMin * 60000, semNova = venceu || curta;
-    // falta algum dado da conta: não anuncia nem o acionamento nem o impedimento
-    const falta = venceu || curta || outro === false ? [] : lim.antigos ? ["limites atuais"] : [outro === null && "o limite de retomadas", lim.sessaoMin == null && !retomando && "o prazo de retomada", lim.validadeMin == null && !semPrazo && "a validade mínima",
-      (lim.aposS == null && !assinada || lim.periodoS == null && !retomando) && !semPrazo && "o ciclo de acionamento", expira == null && !semPrazo && "a validade da ordem"].filter(Boolean);
+    // falta algum dado da conta, da Central ou da própria ordem (sem data de validade): não anuncia nem o acionamento nem o impedimento
+    const falta = venceu || curta || outro === false ? [] : lim.antigos ? ["limites atuais"] : [total == null && "o limite de retomadas", lim.sessaoMin == null && !retomando && "o prazo de retomada", lim.validadeMin == null && "a validade mínima",
+      (lim.aposS == null && !assinada || lim.periodoS == null && !retomando) && "o ciclo de acionamento", expira == null && "a validade da ordem"].filter(Boolean);
     const incerta = falta.length > 0, naoSei = "novo acionamento não confirmado: a Central não informou " + (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " : "") + falta[falta.length - 1]
       + (lim.antigos ? " (desatualizados há mais de " + lim.antigos.validadeMin + " min, última leitura " + quando(lim.antigos.lidoEm) + ")" : "");
     const cod = /respondeu (\w+)/i.exec(String((g.falha && g.falha.detalhe) || ""));
@@ -271,8 +271,12 @@
 
   const limitesDaEntrada = (E, agora) => lerLimites([E.operacional && E.operacional.v === "JOANA-OPERACIONAL/2" && Array.isArray(E.operacional.agentes) && E.operacional.limites, (E.central || {}).limites], agora,
     Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15);
-  /** hora da última leitura dos limites, se todos os lidos já passaram da validade; senão null */
-  const limitesAntigos = (entrada, agora) => { const a = limitesDaEntrada(entrada || {}, agora)([]).antigos; return a ? a.lidoEm : null; };
+  const validadeOp = (E) => (Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15) * 60000;
+  /** o que já passou da validade nesta leitura, pelo relógio da tela (limites e estado_operacional). Muda quando algo vence ou volta; "" = nada vencido */
+  const leiturasVencidas = (entrada, agora) => {
+    const E = entrada || {}, lim = limitesDaEntrada(E, agora)([]).antigos, lido = E.operacional && ms(E.operacional.lido_em);
+    return [lim && "limites " + lim.lidoEm, lido != null && agora - lido > validadeOp(E) && "operacional " + E.operacional.lido_em].filter(Boolean).join(" · ");
+  };
 
   function montar(entrada) {
     const E = entrada || {};
@@ -298,7 +302,11 @@
     /* ---- estado_operacional (D1): só o formato conhecido, e só enquanto a leitura é recente ---- */
     const op = E.operacional && E.operacional.v === "JOANA-OPERACIONAL/2" && Array.isArray(E.operacional.agentes) ? E.operacional : null;
     const opIdade = op && ms(op.lido_em) != null ? agora - ms(op.lido_em) : null;
-    const opFresco = opIdade != null && opIdade <= (Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15) * 60000;
+    const opFresco = opIdade != null && opIdade <= validadeOp(E);
+    /* limitesAgora = relógio da tela: a página pode ficar aberta sem leitura nova. Ele só decide o que é promessa (limites e "pode agora"); o resto continua
+       na hora da leitura. Uma permissão lida há mais de 15 min deixa de ser confirmação; uma recusa continua valendo. */
+    const relogio = ms(E.limitesAgora) ?? agora, opVelho = opFresco && relogio - ms(op.lido_em) > validadeOp(E);
+    const naoConfirmada = opVelho ? "última leitura da Central " + quando(op.lido_em) + ", há mais de " + validadeOp(E) / 60000 + " min" : null;
     const opAbertas = Object.fromEntries((opFresco && Array.isArray(op.ordens_abertas) ? op.ordens_abertas : []).map((x) => [x.codigo, x]));
     // as abertas vêm em páginas, primeiro as no prazo: se a página já chegou às vencidas, toda aberta que ficou de fora dela está vencida
     const opLista = Object.values(opAbertas), opResto = !!(opFresco && op.ordens_abertas_resumo && op.ordens_abertas_resumo.ha_mais && opLista.length && opLista[opLista.length - 1].vencida === true);
@@ -310,8 +318,7 @@
        mesmo vencida (é a trava da Central contra ordem repetida): vencer não libera o desenvolvedor. */
     const venceuSemReceber = (o, l) => vencida(o) && (o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length && !l.espera;
     const FO = "Central (estado_operacional)";
-    // limitesAgora = relógio da tela: a página pode ficar aberta sem leitura nova. Só a idade dos limites usa essa hora; o resto continua na hora da leitura
-    const limitesDe = limitesDaEntrada(E, ms(E.limitesAgora) ?? agora);
+    const limitesDe = limitesDaEntrada(E, relogio);
 
     const devs = EQUIPE.map((base) => {
       const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));
@@ -334,7 +341,7 @@
       const limites = limitesDe(ids), ses = sessoesPorDev[base.apelido] || null;
       const lidas = minhas.map((o) => ({ o, l: lerOrdem(o) }));
       const deuSinal = (t) => lidas.some(({ l }) => l.proprias.some((a) => ms(a.em) > t)) || !!(ses && ses.sessoes.some((s) => s.eventos.some((e) => ms(e.em) > t)));
-      for (const { o, l } of lidas) l.espera = lerEspera(o, l, agora, limites, (validadeDe(o) || {}).expira_em || o.expira_em || (vencida(o) ? o.criada_em : null), [opAbertas[o.codigo], o].some((x) => x && x.expira_em === null), opAg && opAg.acionamentos, deuSinal);
+      for (const { o, l } of lidas) l.espera = lerEspera(o, l, agora, limites, (validadeDe(o) || {}).expira_em || o.expira_em || (vencida(o) ? o.criada_em : null), opAg && opAg.acionamentos, deuSinal);
       /* ---- recuperação automática e falta de resposta: valem nas duas leituras (com e sem o estado_operacional) ---- */
       const ultImp = Math.max(0, ...lidas.filter(({ o, l }) => o.estado === "impedida" && l.imp).map(({ l }) => ms(l.imp.em)));
       const esperas = lidas.map(({ l }) => l.espera).filter(Boolean).sort((a, b) => ms(b.ultimoEm) - ms(a.ultimoEm)), espera = esperas[0] || null;
@@ -345,7 +352,8 @@
       const textoMudo = mudo ? "precisa da decisão do Renato: a ordem " + mudo.codigo + (mudo.recebeu ? " foi recebida e parou" : " não foi recebida em " + mudo.tentativas + " tentativas") + "; reabrir ou cancelar" : null;
       // o que segura uma nova ordem, mesmo que a Central ainda responda que pode
       const segura = espera ? "a ordem " + espera.codigo + (espera.vencida ? " venceu sem recebimento e espera o impedimento da Central" : espera.semValidadeMinima ? " ainda espera recebimento, sem validade para outro acionamento" : espera.semPrevisao ? " ainda espera recebimento, sem confirmação de novo acionamento" : " ainda espera recebimento, com recuperação automática") + ": não emitir nem acionar outra até " + (espera.vencida ? "o registro" : "ela ser recebida ou impedida") : mudo ? textoMudo : null;
-      const pode = opAg && typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora && !segura : null;
+      const permite = opAg && typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora && !segura : null;
+      const semConfirmar = opVelho && permite === true, pode = semConfirmar ? null : permite;
       for (const { o, l } of lidas) {
         if (o.estado === "concluida") cont.concluidas++;
         else if (o.estado === "cancelada" || o.estado === "recusada") cont.canceladas++;
@@ -518,7 +526,8 @@
       if (!opAg && ag && ag.ativo === false) motivosInd.push({ fonte: "Central", motivo: "agente desligado no registro do PTS" });
       if (!opAg && ag && ag.ativo !== false && (ag.situacao === "indisponivel" || ag.situacao === "parado")) motivosInd.push({ fonte: "Central", motivo: "marcado " + ag.situacao + " pela detecção de batimento" });
       if (!opAg && canal && canal.ativo === false) motivosInd.push({ fonte: "Central", motivo: "canal de acionamento desligado" });
-      const disponibilidade = motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === FM) ? "a_confirmar" : "indisponivel", motivos: motivosInd }
+      const disponibilidade = semConfirmar && !motivosInd.length ? { chave: "a_confirmar", motivos: [{ fonte: FO, motivo: "disponibilidade não confirmada: " + naoConfirmada }] }
+        : motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === FM) ? "a_confirmar" : "indisponivel", motivos: motivosInd }
         : motivosOk.length || (ag && ag.ativo !== false) || (cad && cad.situacao === "ativo") ? { chave: "disponivel", motivos: motivosOk.length ? motivosOk : [{ fonte: ag ? "Central" : "Registro (D7)", motivo: "ativo" }] }
         : { chave: "sem_dados", motivos: [] };
       disponibilidade.rotulo = { indisponivel: "indisponível para ordens", a_confirmar: "disponibilidade a confirmar", disponivel: "disponível para ordens", sem_dados: "sem dados de disponibilidade" }[disponibilidade.chave];
@@ -629,7 +638,7 @@
       const novaOrdem = !op ? null
         : !opFresco ? { chave: "antiga", texto: "leitura do estado_operacional vencida" + (opIdade == null ? "" : " (há " + duracao(opIdade) + ")") + ": não usada" }
         : !opAg ? { chave: "fora", texto: "sem canal na Central: o estado_operacional não cobre o " + base.apelido }
-        : { chave: pode === true ? "pode" : "nao", texto: segura && sal.bloqueado !== true ? segura : limpar(opAg.motivo || "sem motivo informado", 200) + (pode === true ? ressalva : ""), ...(segura && opAg.pode_emitir_agora === true ? { centralDizPode: true } : {}), lidoEm: op.lido_em, ocupadas, emCurso: opAg.em_curso || [],
+        : { chave: semConfirmar ? "nao_confirmada" : pode === true ? "pode" : "nao", texto: semConfirmar ? naoConfirmada + ressalva : segura && sal.bloqueado !== true ? segura : limpar(opAg.motivo || "sem motivo informado", 200) + (pode === true ? ressalva : ""), ...(segura && opAg.pode_emitir_agora === true ? { centralDizPode: true } : {}), lidoEm: op.lido_em, ocupadas, emCurso: opAg.em_curso || [],
             bloqueado: sal.bloqueado === true, janela: sal.quantidade_janela != null ? { usados: sal.usados_janela, quantidade: sal.quantidade_janela } : null,
             dia: sal.teto_24h != null ? { usados: sal.usados_24h, teto: sal.teto_24h } : null, ultimoAcionamento: aci.ultimo_em || null, livreEm: aci.intervalo_livre_em || null,
             vencidas: cont.vencidas || 0 };
@@ -643,6 +652,7 @@
       const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
       const fMae = maestroSimulado ? null : mae;   // simulação nunca decide
       let sit, motivo = null, provas = [], provaEm = null;
+      const soNaFinalidade = () => ({ tipo: "impedimento", texto: "só na finalidade da ordem " + impedimentos[0].codigo + ": " + impedimentos[0].motivo, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)", em: impedimentos[0].em, total: impedimentos.length });
       /* A ordem impedida trava a finalidade dela, não o desenvolvedor. Com a resposta da Central em mãos, geral é só o bloqueio da política;
          "pode emitir agora", sem ordem à espera nem sessão manual aberta, confirma a disponibilidade para outras atividades. */
       const confirmado = !!(novaOrdem && novaOrdem.chave === "pode") && !ab && !cont.pendentes && !cont.emExecucao && !semReceber.length && disponibilidade.chave === "disponivel";
@@ -664,7 +674,7 @@
         provas.push(FO + ": pode receber ordem agora (" + novaOrdem.texto + ")");
         // o que segue pendente continua à vista, sem esconder a disponibilidade
         if (entregas && entregas.length) motivo = { tipo: "aprovacao", texto: entregas.length + (entregas.length > 1 ? " entregas aguardando aprovação" : " entrega aguardando aprovação") + ": " + entregas[0].titulo, fonte: "registro do PTS", em: entregas[0].desde };
-        else if (impedimentos.length) motivo = { tipo: "impedimento", texto: "só na finalidade da ordem " + impedimentos[0].codigo + ": " + impedimentos[0].motivo, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)", em: impedimentos[0].em, total: impedimentos.length };
+        else if (impedimentos.length) motivo = soNaFinalidade();
       } else if ((impedimentos.length && !opAg) || (ab && ab.estado === "impedida")) {
         sit = "impedido";
         const sImp = ab && ab.estado === "impedida" ? { motivo: limpar(ab.motivo, 260), em: ab.ultima, fonte: "sessão manual" } : null;
@@ -694,10 +704,12 @@
           provas.push("sessão manual " + ultS.sessao_id + " concluída há " + duracao(H(ultS.concluidaEm)) + " com \"disponível\" declarado");
         else if (semAberto && fMae && fMae.estado === "livre" && H(maestro.em) != null && H(maestro.em) <= limiarH * 3600000 && (provaEm = maestro.em))
           provas.push("Maestro (D1): livre para ordem (" + limpar((fMae.motivos || []).join("; "), 140) + ")");
-        else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))
+        else if (!semConfirmar && semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))
           provas.push("Central: agente ativo e disponível, canal ligado, última conclusão própria há " + duracao(H(concluiuRecente.em)) + " e nenhuma ordem aberta");
         sit = provas.length ? "disponivel" : "sem_info";
-        if (sit === "sem_info") provas.push(evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em)) + " · " + evidencia.fonte + "; nenhuma fonte afirma disponibilidade");
+        if (semConfirmar && impedimentos.length) motivo = soNaFinalidade();
+        if (sit === "sem_info" && semConfirmar) provas.push(FO + ": disponibilidade não confirmada, " + naoConfirmada);
+        else if (sit === "sem_info") provas.push(evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em)) + " · " + evidencia.fonte + "; nenhuma fonte afirma disponibilidade");
       }
       const situacao = { ...SIT[sit], provas, motivo, alerta: !!alerta, provaEm };
       situacao.sub = sit === "trabalhando" ? (atual.fase || "em execução") + " há " + duracao(H(atual.inicio))
@@ -825,7 +837,8 @@
       t.push("   Última entrega: " + (l.ultimaEntrega ? hh(l.ultimaEntrega.em) + " · " + l.ultimaEntrega.texto + " · " + l.ultimaEntrega.fonte + (l.ultimaEntrega.tipo === "envio" ? " (envio, não conclusão)" : "") : "nenhuma registrada"));
       if (l.demandasAtribuidas.length) t.push("   Atribuídas: " + l.demandasAtribuidas.map((a) => a.rotulo + (a.tambemCom.length ? " (também com " + a.tambemCom.join(", ") + ")" : "")).join("; "));
       if (l.alerta) t.push("   ⚠ " + l.alerta + " — conferir; não indica parado.");
-      if (l.novaOrdem) t.push("   Nova ordem: " + (l.novaOrdem.chave === "pode" ? "pode agora · " : l.novaOrdem.chave === "nao" ? "não agora · " : "") + l.novaOrdem.texto);
+      if (l.novaOrdem && (l.novaOrdem.chave === "nao_confirmada" || l.novaOrdem.chave === "antiga")) t.push("   Disponibilidade não confirmada: " + l.novaOrdem.texto);
+      else if (l.novaOrdem) t.push("   Nova ordem: " + (l.novaOrdem.chave === "pode" ? "pode agora · " : l.novaOrdem.chave === "nao" ? "não agora · " : "") + l.novaOrdem.texto);
       const imp = l.impedimentos || [];
       for (const i of imp.slice(0, 3)) t.push("   Ordem impedida " + i.ordem + ": validade " + i.validade.texto + " · impedimento " + i.impedimento.texto + " · novo acionamento: " + i.acionamento.texto);
       if (imp.length > 3) t.push("   E mais " + (imp.length - 3) + " ordem(ns) impedida(s) na Central (ver o detalhe do " + l.dev + ").");
@@ -837,5 +850,5 @@
     return out;
   }
 
-  return { montar, limitesAntigos, resumoParaJoana, jaAtribuida, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS, SITUACOES };
+  return { montar, leiturasVencidas, resumoParaJoana, jaAtribuida, limpar, duracao, quando, devDoRamo, demandaCitada, lerEntrega, normalizarCadastro, EQUIPE, ETAPAS, SITUACOES };
 });

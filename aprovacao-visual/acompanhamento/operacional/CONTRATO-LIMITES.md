@@ -53,6 +53,7 @@ select jsonb_build_object('v','CENTRAL-LIMITES/1','lido_em',now(),
 | `limites` ausente, outro formato, sem `lido_em`, ou com hora mais de 15 min à frente | 🟡 Aguardando, tempo de espera e tentativa atual; "novo acionamento não confirmado: a Central não informou …". Sem hora prevista, sem "de 2", sem anunciar acionamento nem impedimento |
 | `lido_em` com mais de 15 min, **pelo relógio da tela**, mesmo com a página aberta e a Central em 503 (L-1 do D5) | o mesmo, com a linha "Limites" no cartão, no detalhe e no Resumo da Joana: "indisponíveis, desatualizados há mais de 15 min (última leitura …)". A hora da última leitura e o tempo de espera não mudam; o detalhe ou o Resumo aberto se atualiza sozinho, sem consulta nova |
 | Falta ou é inválido um só valor | o mesmo, dizendo qual falta. Com o prazo em mãos, "se nada chegar até 12:20, a Central revê a ordem" |
+| A ordem não tem data de validade (`expira_em` ausente ou `null`) | o mesmo: "a Central não informou a validade da ordem" |
 | Desenvolvedor fora da lista | o mesmo, só para ele |
 | As duas leituras trazem `limites` | vale a de `lido_em` mais novo, inteira; os valores das duas não se misturam |
 
@@ -64,4 +65,4 @@ Aviso sem recebimento (5 min, pedido da Joana), "esquecida?" (10 min depois da h
 ## Limite
 A previsão cobre validade, prazo e número de retomadas. Janela encerrada, teto e canal desligado também podem fazer a Central recusar, e não entram neste contrato.
 
-Teste: `node --test operacional/teste-limites.cjs` (LM-01 a LM-08 e LV-T3).
+Teste: `node --test operacional/teste-limites.cjs` (LM-01 a LM-08, LV-T3, FP-01 e FP-02).

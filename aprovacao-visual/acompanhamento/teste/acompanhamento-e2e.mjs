@@ -587,6 +587,20 @@ for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("LV-T3 le
   await v.f.waitForFunction(() => !/desatualizados/.test(document.getElementById("resumoTxt").textContent)); await v.fim();
 });
 
+for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("FP-03 leitura " + nome + ": com a Central em 503, 'pode agora' vira 'Disponibilidade não confirmada'; quando ela responde, a atualização automática restabelece tudo sozinha", async () => {
+  const { v, ir, ver } = await telaDaEspera(ligado, { fases: ["emitida", "acionada"] }), k3 = v.f.locator('#exec [data-dev="D3"]'), t3 = async () => (await k3.innerText()).replace(/\s+/g, " "), PODE = /pode agora/i;
+  await ir(8); const antes = [await t3(), await k3.getAttribute("data-situacao"), (await ver()).nome]; if (ligado) { assert.match(antes[0], PODE); assert.equal(antes[1], "disponivel"); }
+  const bom = v.c.operacional; v.c.falharCentral = true; v.c.operacional = () => null; await k3.click(); if (ligado) assert.match(await v.f.textContent("#jbox"), PODE); await v.passar(14); await v.p.clock.fastForward(75000);
+  await v.f.waitForFunction(() => /indisponíveis/.test(document.querySelector('#exec [data-dev="D1"]').textContent)); const caixa = await v.f.textContent("#jbox"); assert.doesNotMatch(caixa, PODE, "o detalhe aberto muda sozinho");
+  if (ligado) { assert.match(caixa, /Disponibilidade não confirmada/); assert.match(await t3(), /Disponibilidade não confirmada/); assert.notEqual(await k3.getAttribute("data-situacao"), "disponivel"); if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "nao-confirmada-detalhe.png") }); }
+  assert.doesNotMatch(await v.f.evaluate(() => window.AcompanhamentoPainel.resumo().texto), PODE); await v.f.click("[data-fechar]"); await ver("nao-confirmada-" + nome); if (!ligado) { assert.equal(await k3.getAttribute("data-situacao"), antes[1]); assert.doesNotMatch(await t3(), /não confirmada/, "sem o estado_operacional não há permissão a vencer"); }
+  // a Central volta: nenhum clique, só a atualização automática de 5 em 5 min
+  const agora = ESP.cenario(28, { fases: ["emitida", "acionada", "retomada", "redisparo"] }), op = () => { const d = FOP.doc(); return { ...d, ...agora.doc, lido_em: ESP.iso(28), limites: ESP.limitesHml(28), agentes: [...d.agentes.filter((a) => a.agente !== ESP.AG), ...agora.doc.agentes], ordens_abertas: [...agora.doc.ordens_abertas, ...d.ordens_abertas.filter((o) => o.para !== ESP.AG)] }; };
+  const c = FOP.central(); v.c.central = { ...c, limites: ESP.limitesHml(28), ordens: [...agora.central.ordens, ...c.ordens] }; v.c.falharCentral = false; if (ligado) v.c.operacional = op; assert.ok(bom || !ligado);
+  await v.passar(5); await v.f.waitForFunction(() => document.getElementById("alertaAntigo").hidden && !/indisponíveis|não confirmada/.test(document.getElementById("exec").textContent));
+  assert.match((await ver("restabelecida-" + nome)).nome, /tentativa 2 de 2/); assert.equal(await k3.getAttribute("data-situacao"), antes[1]); if (ligado) assert.match(await t3(), PODE); await v.fim();
+});
+
 test("PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos", async () => {
   const pedidos = [], abertos = [];
   for (let i = 0; i < 8; i++) { const x = await telaDaEspera(true); x.v.c.on("request", (r) => { if (!r.url().startsWith(base)) pedidos.push(r.method() + " " + r.url()); }); abertos.push(x); }

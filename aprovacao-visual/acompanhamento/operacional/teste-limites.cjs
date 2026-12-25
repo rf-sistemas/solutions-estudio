@@ -53,7 +53,7 @@ test("LM-06 falta um dado só: o painel diz qual, e não completa por conta pró
   calado(f({ prazo_sessao_min: null }), ["o prazo de retomada"], "prazo"); calado(f({ validade_min_min: null }), ["a validade mínima"], "validade"); assert.match(f({ validade_min_min: null }).monitor.motivo.texto, /até 12:20, a Central revê a ordem; novo acionamento não confirmado: a Central não informou a validade mínima$/);
   calado(f({ retomadas_max: null }), ["o limite de retomadas"], "retomadas"); calado(f({}, null), ["o ciclo de acionamento"], "ciclo"); calado(f({ validade_min_min: null }, {}, REAB), ["a validade mínima"], "reaberta");
   const x = cenario(8, { fases: AC }); delete x.central.ordens[0].expira_em; calado(D1(x, x.central), ["a validade da ordem"], "ordem sem a data lida");
-  x.central.ordens[0].expira_em = null; assert.match(D1(x, x.central).monitor.motivo.texto, /mesma ordem de novo$/, "a Central diz que a ordem não vence");
+  x.central.ordens[0].expira_em = null; calado(D1(x, x.central), ["a validade da ordem"], "ordem sem validade: também não prevê (Renato, 25/12)");
 });
 
 test("LM-07 vale a leitura mais nova, sem misturar duas", () => {
@@ -74,6 +74,33 @@ test("LV-T3 núcleo: limites com mais de 15 min pelo relógio da tela ficam indi
   }
   const v = cenario(8, { fases: AC, validade: 5 }), d = C.montar({ agora: v.agora, limitesAgora: iso(30), central: v.central, resumo: F.resumo() }).desenvolvedores[0]; assert.match(d.monitor.motivo.texto, /a Central registrará o impedimento; a validade venceu/, "V-1 continua"); assert.ok(d.monitor.espera.limitesAntigos);
   assert.equal(antiga(8, { fases: AC, limites: null }).monitor.espera.limitesAntigos, undefined, "nunca informados não é o mesmo que desatualizados");
+});
+
+test("FP-01 'pode agora' lido há mais de 15 min vira 'Disponibilidade não confirmada'; recusa, impedimentos e quem está em curso não mudam; leitura válida restabelece", () => {
+  const ag = "desenvolvedor-3", imp = F.ordem("ORD-FICT-IMP", ag, "impedida", 30, [["impedimento", 29, "d3-hml", "falta acesso fictício"]]);
+  const ver = (min, com = false) => { const c = F.central(), op = F.doc(); if (com) { c.ordens.push(imp); op.ordens_abertas.push(F.aberta("ORD-FICT-IMP", ag, "impedida", 30, true, ["impedimento", 29, "d3-hml"])); }
+    return C.montar({ agora: F.AGORA, limitesAgora: iso(min), central: O.juntar(c, op, null).central, resumo: F.resumo(), operacional: op }); };
+  for (const imped of [false, true]) {
+    const antes = ver(0, imped), p = ver(15.1, imped), d = p.desenvolvedores[2], t = JSON.stringify(d) + C.resumoParaJoana(p).texto; assert.deepEqual(ver(15, imped), antes, "15 min exatos ainda valem"); assert.equal(antes.desenvolvedores[2].monitor.novaOrdem.chave, "pode");
+    assert.equal(d.monitor.novaOrdem.chave, "nao_confirmada"); assert.equal(d.disponibilidade.chave, "a_confirmar"); assert.notEqual(d.monitor.situacao.chave, "disponivel"); assert.notEqual(d.monitor.situacao.chave, "impedido"); assert.doesNotMatch(t, /pode agora|pode receber ordem|aceita uma nova ordem/);
+    assert.match(C.resumoParaJoana(p).texto, /Disponibilidade não confirmada: última leitura da Central 10\/01 12:00, há mais de 15 min/); assert.deepEqual(p.resumo.operacional.podem, []); if (imped) assert.match(d.monitor.motivo.texto, /só na finalidade da ordem ORD-FICT-IMP/);
+    assert.equal(p.geradoEm, antes.geradoEm); for (const i of [0, 1, 3, 4, 5, 6, 7]) assert.deepEqual(p.desenvolvedores[i], antes.desenvolvedores[i], "D" + (i + 1)); assert.deepEqual(ver(1, imped), antes, "voltou a ser recente: tudo como antes");
+  }
+  const res = F.resumo(); res.agentes[2].ativo = true; const g = C.montar({ agora: F.AGORA, limitesAgora: iso(16), central: O.juntar(F.central(), F.doc(), null).central, resumo: res, operacional: F.doc() }).desenvolvedores[2]; assert.equal(g.monitor.situacao.chave, "sem_info", "agente ativo e conclusão recente não valem como confirmação da Central");
+  const op = F.doc(); op.lido_em = iso(-20); assert.match(C.resumoParaJoana(C.montar({ agora: F.AGORA, central: F.central(), resumo: F.resumo(), operacional: op })).texto, /Disponibilidade não confirmada: leitura do estado_operacional vencida/);
+});
+
+test("FP-02 sem limites ou sem validade da ordem: nenhuma previsão e nenhum valor nulo em texto, em toda combinação", () => {
+  const nulo = /\b(null|undefined|NaN|Invalid)\b/, faltas = ["prazo_sessao_min", "retomadas_max", "validade_min_min", "periodo_s", "acionamento_apos_s"]; let n = 0;
+  const textos = (d) => { const s = []; const anda = (v) => { if (typeof v === "string") s.push(v); else if (v && typeof v === "object") Object.values(v).forEach(anda); }; anda(d); return s.join("\n"); };
+  for (const [m, fases] of [[2, AC], [8, AC], [8, [...AC, "falha503"]], [20.5, RET], [8, REAB], [24, undefined], [81, RET]]) for (let k = 0; k < 32; k++) for (const validade of [480, null, undefined]) for (const [q, nov] of [["antiga", 0], ["nova", 1]]) {
+    const vazio = Object.fromEntries(faltas.filter((_, i) => k & (1 << i)).map((c) => [c, null])), { periodo_s, acionamento_apos_s, ...a } = vazio, ci = Object.fromEntries(Object.entries({ periodo_s, acionamento_apos_s }).filter(([, v]) => v === null));
+    const x = cenario(m, { ...(fases ? { fases } : {}), limites: k === 31 ? null : com(m, a, ci) }); if (validade !== 480) for (const o of [x.central.ordens[0], x.doc.ordens_abertas[0]]) if (validade === null) o.expira_em = null; else delete o.expira_em;
+    const c = nov ? O.juntar(x.central, x.doc, null).central : x.central, p = C.montar({ agora: x.agora, central: c, resumo: F.resumo(), ...(nov ? { operacional: x.doc } : {}) }), d = p.desenvolvedores[0], id = [q, m, k, validade].join(" "); n++;
+    assert.doesNotMatch(textos(d) + C.resumoParaJoana(p).texto, nulo, id);
+    if ((validade !== 480 && m !== 24) || k === 31) assert.doesNotMatch(tudo(d), ANUNCIA, id);   // aos 24 min já é a última tentativa: não há outra a prever
+  }
+  assert.equal(n, 7 * 32 * 3 * 2);
 });
 
 test("LM-08 nenhum limite da Central escrito no núcleo", () => {
