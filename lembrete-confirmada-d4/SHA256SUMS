@@ -1,0 +1,7 @@
+7296f5373b0e1dc5a64f67ac8675bfcad1b9d00fb6e091772dd4a14d3b13308d  ./LEIA-ME.md
+05e4e49e619e19216fd88a7dc0fff1e63179bd2f17135d41387e27999e2d0937  ./evidencias/saida-testes.txt
+061398ccd92a092e08a976cc6c31609d5320142e001c9576bc7d3612b0ab3ba5  ./sql/conferir.sql
+4dacfc993695ae6af54cd3cc8d68bfb5ecaebab0f9f9766a73ff8f1960a2f716  ./sql/lembrete_confirmada.sql
+31019853429536244b9fa35ea6dd288aaee243225745ae53fb70467c12460611  ./sql/lembrete_confirmada_volta.sql
+2f60ecf34b79d597c338c645ac83154fc27f6c075e6bbc93816595a7a17ef1cb  ./testes/lembrete.test.mjs
+b73af37b11ee5b0d460659bf0d6f4f24277d0a4bf04feb06d9cb93c253ddb05d  ./testes/rodar.sh

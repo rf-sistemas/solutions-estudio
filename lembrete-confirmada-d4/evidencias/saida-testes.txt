@@ -1,0 +1,50 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+== instalação e volta, sobre os 19 passos do pacote
+✔ R-01 o pacote 8712f73 não foi tocado neste ramo
+✔ R-02 passo 20: entra depois dos 19, desligado, e muda uma função só
+✔ R-03 duas vezes é recusado e nada muda
+✔ R-04 volta do passo 20: o pacote, idêntico; repetida, é recusada
+✔ R-05 depois, a volta inteira do pacote: o HML relatado, idêntico
+✔ R-06 antes ou depois do ajuste do passo 03: a mesma função
+✔ R-07 sem a comunicação contínua, ida e volta param com o motivo e nada muda
+✔ R-08 conferência: f antes, t depois; na do pacote, só a linha desta função muda
+== casos do CN-2
+✔ LC-01 confirmada e não respondida: um lembrete depois de 10 min, uma vez só; respondida por ele, para, e fica uma resposta
+✔ LC-02 confirma todos e nunca responde: no máximo 4 lembretes (10 min, 30 min, 4 h, 24 h); depois para e a situação acusa
+✔ LC-03 a espera conta da confirmação, e não da entrega; confirmar de novo não a empurra
+✔ LC-04 confirmada, mas o registro da entrega se perdeu: o mesmo aviso não é entregue de novo; na hora certa sai um lembrete
+✔ LC-05 o caminho normal não muda: respondida e confirmada, ou tratada sem resposta e confirmada, não há lembrete
+✔ LC-06 duas confirmadas na mesma conversa e uma respondida: só a outra é lembrada
+✔ LC-07 na hora do lembrete o ChatGPT está fora e volta com endereço novo: o lembrete chega uma vez
+✔ LC-08 dois ciclos no mesmo instante, na hora do lembrete: sai um só
+✔ LC-09 confirmada e em atendimento pela caixa: a reserva segura o lembrete; vencida, ele sai
+✔ LC-10 o caso do D3: a mensagem confirmada prendia o aviso da coordenação; o lembrete traz a resposta e o aviso sai uma vez
+✔ LC-11 correção pedida pelo Renato na comparação visual, confirmada: é lembrada; a conclusão do D3, confirmada, não vira lembrete de mensagem
+✔ LC-12 instalar com mensagens já confirmadas e paradas: uma lembrança para cada, sem rajada; a volta no meio não perde nada e reinstalar não repete
+✔ casos
+== a integração já aprovada, com o CN-2 instalado
+✔ os 22 casos de integracao.test.mjs passam
+== sem o CN-2 (pacote como está): o defeito aparece
+✖ LC-01 confirmada e não respondida: um lembrete depois de 10 min, uma vez só; respondida por ele, para, e fica uma resposta
+✖ LC-02 confirma todos e nunca responde: no máximo 4 lembretes (10 min, 30 min, 4 h, 24 h); depois para e a situação acusa
+✖ LC-03 a espera conta da confirmação, e não da entrega; confirmar de novo não a empurra
+✖ LC-04 confirmada, mas o registro da entrega se perdeu: o mesmo aviso não é entregue de novo; na hora certa sai um lembrete
+✖ LC-06 duas confirmadas na mesma conversa e uma respondida: só a outra é lembrada
+✖ LC-07 na hora do lembrete o ChatGPT está fora e volta com endereço novo: o lembrete chega uma vez
+✖ LC-08 dois ciclos no mesmo instante, na hora do lembrete: sai um só
+✖ LC-09 confirmada e em atendimento pela caixa: a reserva segura o lembrete; vencida, ele sai
+✖ LC-10 o caso do D3: a mensagem confirmada prendia o aviso da coordenação; o lembrete traz a resposta e o aviso sai uma vez
+✖ LC-11 correção pedida pelo Renato na comparação visual, confirmada: é lembrada; a conclusão do D3, confirmada, não vira lembrete de mensagem
+✖ LC-12 instalar com mensagens já confirmadas e paradas: uma lembrança para cada, sem rajada; a volta no meio não perde nada e reinstalar não repete
+✔ falham LC-01 a 04 e 06 a 11 (o LC-12 parte da volta e não se aplica aqui)
+== defeitos plantados
+✔ defeito pego por LC-03 · a espera conta da entrega
+✔ defeito pego por LC-04 · o aviso confirmado continua sendo tentado
+✔ defeito pego por LC-04 · confirmado sem 2xx não conta como entregue
+✔ defeito pego por LC-09 · lembra em cima de quem está atendendo
+✔ defeito pego por LC-02 · a situação esconde que os lembretes acabaram
+✔ defeito pego por LC-02 · sem limite de lembretes
+✔ defeitos pegos
+✔ nenhum impasse (deadlock) no registro do banco
+RESULTADO: tudo certo
