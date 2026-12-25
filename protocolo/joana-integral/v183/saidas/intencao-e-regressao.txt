@@ -6,6 +6,11 @@
 ✔ IN-06 corte tira só a frase sem prova
 ✔ IN-07 pedido de confirmação e opções A/B são reconhecidos
 ✔ IN-08 sem o encaminhador, o pedido ao modelo é idêntico ao da r2 (com e sem ferramentas)
+✔ IN-09 M-3: negação no meio da frase prevalece; negação que é especificação do pedido não atrapalha
+✔ IN-10 M-3: pergunta ou assunto com infinitivo é consulta; pedido cortês em forma de pergunta continua ação
+✔ IN-11 M-2: só retoma quando a frase inteira fala da execução; assunto do pedido parado vale se houver um
+✔ IN-12 A-1: fato sobre o D1 que a leitura sustenta fica; o que ela desmente sai
+✔ IN-13 M-4: 'cancelada' só com o estado que comprova; negação passa
 ✔ N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
 ✔ N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
 ✔ N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
@@ -32,5 +37,5 @@
 ✔ JN-12 M-2 no caminho rápido (ferramentas = false): o modelo recebe VENCIDA e a regra fase × validade antes de escrever
 ✔ JN-13 M-1: 20 abertas recentes, em qualquer ordem de chegada → as 8 vigentes mais novas e o aviso com o total; até 8, sem aviso
 ✔ JN-14 M-1: banco cortou (5 itens de 63) ou não informou o total (SQL anterior) → aviso; leitura falha → nenhum estado afirmado
-ℹ pass 34
+ℹ pass 39
 ℹ fail 0

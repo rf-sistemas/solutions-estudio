@@ -3,7 +3,7 @@
 set -uo pipefail; AQ=$(cd "$(dirname "$0")" && pwd); V=$(cd "$AQ/.." && pwd); W=$(mktemp -d); chmod 755 "$W"; trap 'rm -rf "$W"' EXIT; S=joana_integral_v1_8_3_encaminhar.sql; P=56100
 caso() { local d=$W/$1; mkdir -p "$d"; cp -r "$V/funcao" "$V/$S" "$d/"; chmod -R a+rX "$d"
   A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B}=process.env;if(t.split(A).length!==2)process.exit(1);fs.writeFileSync(f,t.split(A).join(B))' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }
-  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
+  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ|CR)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
   grep -q '^total' "$d/saida" && [ -n "$f" ] && echo "✔ $1 → falha $f" || echo "✖ $1 → $(tail -1 "$d/saida")"; }
 n=0; m() { P=$((P + 1)); caso "$@" $P & n=$((n + 1)); [ $((n % 4)) = 0 ] && wait; }
 {
@@ -19,4 +19,19 @@ m consulta-oferece funcao/encaminhar.mjs 'if (classe !== "acao") return e;' '' E
 m sem-trava-de-promessa funcao/nucleo.mjs 'texto = cortarPromessas(texto, fatos());' '' EN-15
 m sem-refazer-confirmacao funcao/nucleo.mjs 'if (enc?.oferecer && !resultado && !refezConf && RE_PEDE_CONFIRMACAO.test(texto))' 'if (false)' EN-16
 m exclusiva-vira-acao funcao/encaminhar.mjs 'if (classe === "exclusiva")' 'if (false)' EN-13
+# r2: uma ou mais por achado do parecer D3 HQGF2V5U
+m a1-sem-comparar-com-a-leitura funcao/intencao.mjs 'return !(leitura && sustentada(s, leitura));' 'return true;' CR-01
+m a1-desligado-nao-volta-a-r2 funcao/nucleo.mjs 'lidoEnc?.ligado === false && !lidoEnc.resultado ? null : lidoEnc' 'lidoEnc' CR-02
+m a1-trava-aceita-tudo funcao/intencao.mjs 'return !(leitura && sustentada(s, leitura));' 'return false;' CR-03
+m m1-desistencia-ignora-emitindo $S "if i.estado <> 'cancelada' and (o.id is null or" "if i.estado in ('registrada', 'aguardando') and (o.id is null or" CR-04
+m m1-porta-nao-confere-a-reserva $S "p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado then" "false then" CR-04
+m m2-qualquer-continue-retoma funcao/intencao.mjs 'if (RE_RETOMA.test(f)) return true;' 'if (RE_RETOMA_OUTRA.test(f)) return true;' CR-07
+m m3-sem-negacao-no-meio funcao/intencao.mjs ' || RE_NEGA_MEIO.test(f)' '' CR-08
+m m3-pergunta-vira-acao funcao/intencao.mjs 'pede = (f) => !assunto(f)' 'pede = () => true' CR-08
+m m4-sem-trava-de-cancelamento funcao/intencao.mjs 'if (cancelamentoFalso(s, cod, leitura || {})) return true;' '' CR-09
+m m4-esconde-ordem-ativa $S "elsif o.id is not null then ativ" "elsif false then ativ" CR-09
+m m4-desistida-segue-acionavel $S "(o.estado = 'pendente' and not o.reacionar" "(false and not o.reacionar" CR-11
+m m5-sem-retomada $S "if (el->>'pode')::boolean and ligado and titular" "if false and ligado and titular" CR-12
+m m5-sem-conferir-elegibilidade $S "el := joana_memoria._enc_elegivel(o.tarefa); if not (el->>'pode')::boolean then return el; end if;" "" CR-14
+m m5-ignora-a-retomada-da-central $S "if o.estado = 'acionada' or o.reacionar then" "if false then" CR-15
 wait; }

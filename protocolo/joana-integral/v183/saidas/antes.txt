@@ -1,0 +1,22 @@
+Testes CR da r2 contra o código de 431f9be (SQL e função), 25/12/2026: as 15 falham. CR-05, CR-06 e CR-10 conferem também interface ou texto novos da r2; sozinhas não provam o achado. As duas linhas com nome de arquivo são suítes sem teste CR.
+✔ testes/encaminhar.test.mjs
+✔ testes/banco.test.mjs
+✖ CR-01 A-1: resposta verdadeira sobre o D1 fica inteira, com o encaminhador ligado e desligado
+✖ CR-02 A-1: desligado, a consulta é a da r2 (mesmo pedido ao modelo, mesma resposta), até quando a frase parece promessa
+✖ CR-03 A-1, contraprova: o que é falso continua saindo (D1 parado, ação não feita, código inventado) e o verdadeiro ao lado fica
+✖ CR-04 M-1: desistência cancela a emissão interrompida; 'pode continuar', a retomada e a tentativa antiga não emitem
+✖ CR-05 M-1, concorrência: desistência e emissão ao mesmo tempo, 6 vezes: ou não há ordem, ou ela existe e a resposta diz que segue ativa
+✖ CR-06 M-1: resposta perdida na desistência: repetida, o resultado é o mesmo; perdida duas vezes, a resposta não afirma
+✖ CR-07 M-2: 'continue a explicação' não retoma ação parada; 'prossiga com o pedido' e 'prossiga com o filtro' retomam
+✖ CR-08 M-3: 'mas não encaminhe ainda' prevalece e pergunta com infinitivo não gera nada, mesmo com o modelo chamando a ferramenta
+CR-09 Pronto, cancelei a ordem. O D1 parou. O pedido foi cancelado.
+✖ CR-09 M-4: ordem ativa não é dita cancelada; a Central não muda e a resposta traz o estado real
+✖ CR-10 M-4: cancelada de verdade na Central (ordem assinada, fora da nativa) ou sem ordem: aí a resposta pode dizer
+✖ CR-11 M-4/M-5: desistir de ordem emitida e não acionada: a nativa não a aciona mais, e diz que ela segue pendente na Central
+✖ CR-12 M-5: emitida sem disparo → sinal, e 'prossiga' aciona a MESMA ordem uma vez; repetir não aciona de novo
+✖ CR-13 M-5, concorrência: 5 retomadas juntas da mesma ordem = 1 acionamento; disparo aceito com resposta perdida é só conciliado
+CR-14 sem_janela: falha na emissão: função encerrada
+✖ CR-14 M-5: não elegível → nada é acionado, a ordem não vira impedida, e o motivo e o sinal são os reais
+CR-14 ordem_vencida: falha na emissão: função encerrada
+✖ CR-15 M-5: disparo recusado (HTTP 500) fica com a retomada automática da Central: a nativa não dispara em dobro e diz quando
+total: 2 ok, 15 falhas

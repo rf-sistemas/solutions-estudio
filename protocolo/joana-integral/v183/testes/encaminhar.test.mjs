@@ -41,7 +41,7 @@ for (const [nome, op] of [["registrar", "registrar"], ["reservar_ordem", "reserv
     soltar(b); const e = criarEncaminhador({ rpc: real, emitir: emissor(b) }), s = await e.preparar({ protocolo: p, seq }, PEDIDO); if (!s.resultado) await e.executar({ protocolo: p, seq }, CHAMA.args);
     eq(conta(b, p), UM); assert.equal(intencao(b, p).estado, "acionada"); });
 test("EN-06 emissão incerta: a Central gravou e a resposta caiu → reconciliada; caiu ANTES de gravar → nenhuma ordem, e a retomada usa o MESMO ordem_id", async () => {
-  const b = await banco(), p = pedido(b), real = emissor(b), a = await conversar(b, p, PEDIDO, undefined, { emitir: async (o) => { await real(o); throw new Error("timeout"); } }); eq(conta(b, p), UM); assert.match(a.resposta, /emitida e D1 acionado/);
+  const b = await banco(), p = pedido(b), real = emissor(b), a = await conversar(b, p, PEDIDO, undefined, { emitir: async (...a) => { await real(...a); throw new Error("timeout"); } }); eq(conta(b, p), UM); assert.match(a.resposta, /emitida e D1 acionado/);
   fimOcupado(b, p); const p2 = pedido(b), c = await conversar(b, p2, PEDIDO, undefined, { emitir: async () => { throw new Error("rede"); } }), i = intencao(b, p2); console.log("EN-06 " + c.resposta.split("\n").at(-1)); eq(conta(b, p2), semOrdem); assert.equal(i.motivo_codigo, "emissao_falhou"); assert.match(c.resposta, /NENHUMA ordem emitida/);
   await criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b) }).retomar(); eq(conta(b, p2), UM); assert.equal(ordemDe(b, p2).ordem_id, i.ordem_id);
 });

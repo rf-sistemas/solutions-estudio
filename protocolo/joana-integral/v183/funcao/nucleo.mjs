@@ -1,3 +1,5 @@
+// v1.8.3-r2, 25/12 (ORD-20261225-V4HTV0Q6; parecer D3 ORD-20261225-HQGF2V5U): A-1 — desligado, consulta é igual à r2; ligado, a trava compara com o que foi
+//   lido (Central, painel, busca, ferramentas) e não apaga fato verdadeiro.
 // v1.8.3, 25/12 (TSK-20261225-WR6XAD, ORD-20261225-6D2A7B4S): ENCAMINHAMENTO — com dep.encaminhar, o pedido de desenvolvimento do titular vira uma tarefa e,
 //   se a Central puder, uma ordem (encaminhar.mjs). Consulta segue o caminho da r2. Sem dep.encaminhar, tudo é igual à r2.
 // v1.8.2-r2, 25/12 (ORD-20261225-A6992TN3; parecer D3 ORD-20261225-88HV5US6): M-1 lista de abertas recentes diz quando está incompleta e mostra vigentes e
@@ -16,7 +18,7 @@
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova } from "./encaminhar.mjs";
 import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r2";
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
 export const INSTRUCOES_BASE = [
@@ -222,11 +224,17 @@ export async function responder(msg, dep) {
   const [, recuperado] = await Promise.all([r("rascunho", { ...base, texto: "" }),   // a tela já mostra "Joana escrevendo…"
     consulta ? busca({ consulta, limite: 6, vigentes_primeiro: true }) : Promise.resolve(undefined)]);
   // v1.8.3: classifica a mensagem e lê o que já está registrado para ela; a reentrega termina o que começou, sem registrar de novo
-  const enc = dep.encaminhar ? await dep.encaminhar.preparar(base, (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "") : null;
+  const pedidoTexto = (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "", lidoEnc = dep.encaminhar ? await dep.encaminhar.preparar(base, pedidoTexto) : null;
+  const enc = lidoEnc?.ligado === false && !lidoEnc.resultado ? null : lidoEnc;   // A-1: desligado e sem ação pedida, tudo segue como na r2
   const pedido = montarPedido(ctx, painel, recuperado, estado, { ferramentas: dep.ferramentas !== false, encaminhar: enc });
   let resultado = enc?.resultado ?? null, refezAcao = false, refezConf = false;
   const codigos = (...x) => new Set(JSON.stringify(x).match(/\b(?:ORD-\d{8}-[0-9A-Z]{8}|TSK-\d{8}-[0-9A-Z]{6})\b/g) || []);
-  const fatos = () => ({ prova: prova(resultado), comprovados: codigos(painel, estado, enc?.itens, resultado), conhecidos: codigos(pedido.instructions, ctx.conversa, painel, estado, resultado) });
+  // o que o banco devolveu nesta resposta, inclusive pelas ferramentas e pelos avisos da Central na conversa; texto de pessoa ou da própria Joana não prova
+  const lidos = () => [painel, estado, recuperado, enc?.itens, resultado, (ctx.conversa || []).filter((h) => !["joana", "solicitante"].includes(h.autor)), extra.filter((x) => x.type === "function_call_output")];
+  const ordensLidas = ["em_curso", "abertas_recentes", "ultimas_concluidas"].flatMap((k) => (estado?.[k] || []).map((o) => ({ codigo: o.codigo, para: o.para, estado: o.estado || "concluida" })));
+  const fatos = () => { const comprovados = codigos(...lidos()), conhecidos = codigos(pedido.instructions, ctx.conversa, lidos()), D = resultado?.desistencia;
+    return { prova: prova(resultado), comprovados, conhecidos, leitura: { classe: enc.classe, texto: pedidoTexto, itens: [resultado?.item, ...(D?.canceladas || []), ...(D?.ativas || []), ...(enc.itens || [])].filter(Boolean), ordens: ordensLidas,
+      estadoLido: estado?.status === 200 && !!estado.autorizado, temOrdem: [...conhecidos].some((c) => c.startsWith("ORD-")), temTarefa: [...conhecidos].some((c) => c.startsWith("TSK-")), ligadas: (ctx.tarefas || []).length } }; };
   let texto = "", ultimo = 0, primeiro = null, tin = 0, tout = 0, extra = [], refeita = false;
   const salvar = async (forcar) => { if (forcar || dep.agora() - ultimo >= PAUSA_RASCUNHO_MS) { ultimo = dep.agora(); await r("rascunho", { ...base, texto: texto.slice(0, MAX_TEXTO) }); } };
   try {
@@ -290,7 +298,7 @@ export async function responder(msg, dep) {
     await r("rascunho", { ...base, texto, final: true });
     const total = dep.agora() - t0;
     await r("uso", { ...base, modelo: pedido.model, tokens_entrada: tin, tokens_saida: tout, ms_primeiro: primeiro ?? total, ms_total: total });
-    return { feito: true, ms_primeiro: primeiro, ms_total: total, tokens_entrada: tin, tokens_saida: tout, refeita, ...(enc ? { encaminhamento: { classe: enc.classe, estado: resultado?.item?.estado ?? resultado?.recusa?.codigo ?? null, tarefa: resultado?.item?.tarefa ?? null, ordem: resultado?.item?.ordem?.codigo ?? null } } : {}), estado: estado?.status === 200 ? (estado.autorizado ? "titular" : "outro") : "indisponivel" };
+    return { feito: true, ms_primeiro: primeiro, ms_total: total, tokens_entrada: tin, tokens_saida: tout, refeita, ...(enc ? { encaminhamento: { classe: enc.classe, estado: resultado?.item?.estado ?? resultado?.recusa?.codigo ?? (resultado?.desistencia ? "desistencia" : null), tarefa: resultado?.item?.tarefa ?? null, ordem: resultado?.item?.ordem?.codigo ?? null } } : {}), estado: estado?.status === 200 ? (estado.autorizado ? "titular" : "outro") : "indisponivel" };
   } catch (e) {
     await r("rascunho", { ...base, texto: texto.slice(0, MAX_TEXTO), erro: String(e.message || e).slice(0, 300) }).catch(() => {});
     return { feito: false, motivo: String(e.message || e) };
