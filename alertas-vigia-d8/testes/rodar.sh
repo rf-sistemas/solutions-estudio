@@ -28,7 +28,7 @@ if [ "${SO:-banco}" = banco ]; then
     (cd $A/edge && NO_COLOR=1 "$DENO" check index.ts >"$TMP/check" 2>&1); ok "IN-08 a borda do tablet passa na checagem do Deno" "$?" 0
     cp "$TMP/nucleo-novo.ts" "$TMP/n.ts"; node $A/proposta-d1/encaixar-eventos.mjs "$TMP/n.ts" "$TMP/n2.ts" 2>/dev/null; ok "IN-09 a proposta ao D1 recusa um arquivo que não é o v0.3" "$?" 1
     cp index.html "$TMP/index.html"; patch -s "$TMP/index.html" < $A/proposta-d7/index-html.patch; ok "IN-10 as três linhas do index.html aplicam, desligadas" "$?$(grep -c 'avisos-vigia.js" data-ligado="0"' "$TMP/index.html")" 01
-    ok "IN-11 nenhum arquivo fora de $A mudou" "$(git status --porcelain | grep -v " $A/" | head -3)$(git diff --name-only a9b6654 | grep -v "^$A/" | head -3)" ""
+    ok "IN-11 nenhum arquivo de outro desenvolvedor mudou desde a vigia ef74a75" "$(git status --porcelain | grep -v " $A" | head -3)$(git diff --name-only ef74a75 | grep -v "^$A" | head -3)" ""
   fi
   $PSQL -q -c "create database d8base template d8vigia"; ap d8base $A/testes/base.sql $SQL; export PARTES=${PARTES:-4}; pids=()
   for k in $(seq 0 $((PARTES - 1))); do PARTE=$k node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} $A/testes/avisos.test.mjs > "$TMP/s$k" 2>&1 & pids+=($!); done; for p in "${pids[@]}"; do wait $p || F=1; done

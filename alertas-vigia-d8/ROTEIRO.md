@@ -1,7 +1,7 @@
 # Alertas da vigia para a Joana e o tablet: roteiro de integração
 
 **D8, 25/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. O HML não foi consultado.**
-Base: vigia do D7 `a9b6654`, conferida também com a comunicação consolidada do D4 `39df072`. Substitui as entregas `6d58611` e `01e628c`: corrige os achados A-1, A-2 e A-6 da auditoria interna. Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
+Base: vigia do D7 `ef74a75`, conferida também com o D4 `8712f73` e a Edge v31 `2e536f5`. Substitui a `0d7bad7`: dá texto próprio aos dois avisos novos da vigia (seção "Avisos novos da `ef74a75`"). Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
 
 ## O problema
 
@@ -23,6 +23,8 @@ Um ciclo de 1 minuto lê a lista e leva cada problema a dois lugares, um sem dep
 | Credencial a 1 dia; vencida | sim | sim | sim |
 | Falha da recuperação automática | sim | sim | sim |
 | Conector em 70% / em 85% | sim | sim | não / sim |
+| **Ordem que venceu sem começar** (`ordem_nao_iniciada`) | sim | sim | não |
+| **Limites do conector sem os números** (`conector_limites`) | sim | sim | não |
 | Volta da parada da meia-noite | sim | sim | não |
 | Joana sem confirmar há 1 hora | **não** | sim | não |
 | Vigia parada há mais de 15 min (visto pelo adaptador) | sim | sim | sim |
@@ -38,6 +40,17 @@ Conclusão e impedimento não passam por aqui: já têm o caminho do D1 (despert
 - "Ciente" do Renato não cala a Joana, e o dela não cala o tablet. Se o problema piora, os dois são avisados de novo.
 - Com o Estúdio aberto e à vista, o alerta aparece na tela e o tablet não toca.
 - Duas conversas da Joana assinadas: só a mais recente recebe.
+
+## Avisos novos da `ef74a75`
+
+| Aviso | Texto | Quem age | Encerra quando |
+|---|---|---|---|
+| Ordem que venceu sem começar | "Uma ordem venceu sem começar. ORD-… (Desenvolvedor N). Nada foi feito nela. Cancelar a vencida e, se ainda for necessária, emitir outra citando a anterior." Com várias, um aviso só: até três códigos e "e mais N" | Joana | Todas foram canceladas ou refeitas, ou venceram há mais de 24 h |
+| Limites do conector sem os números | "Uso do conector sem medição. O conector está com limites separados, mas a vigia não tem os números. Aplicar vigia_orcamento.sql com o mesmo texto do MCP_ORCAMENTO. Até lá, nenhum aviso de limite do conector sai." | D1 | A vigia volta a medir |
+
+- **Conector perto do limite:** com os limites separados, o conselho segue o limite mais apertado (leituras, escritas ou escritas fora da reserva das ordens). Com o limite único, o texto é o de antes.
+- Se os números faltarem com um alerta de uso aberto, ele se encerra dizendo que o uso deixou de ser medido, e não que voltou ao normal.
+- Instala também sobre a `a9b6654`: sem esses alertas, nada muda.
 
 ## Ordem vencendo
 
@@ -76,7 +89,7 @@ Cada passo espera o anterior conferido. Até o passo 5, nada avisa ninguém.
 1. **D3** audita este commit.
 2. **Pré-requisito:** vigia do D7 instalada (passo 3 do roteiro dele). O SQL recusa se ela faltar.
    - A comunicação do D4 (`ROTEIRO-CONJUNTO.txt`) pode entrar antes ou depois deste adaptador: o banco fica igual.
-   - Trocar a vigia antiga pela `a9b6654` não exige reinstalar o adaptador.
+   - Trocar a vigia antiga pela `ef74a75` não exige reinstalar o adaptador.
 3. **D1, banco:** `sql/avisos_vigia.sql`.
 4. **D1, funções:**
    1. `node edge/gerar-chaves.mjs`; as duas chaves vão para os segredos de `avisos-vigia-tablet`. A privada nunca entra no repositório.
@@ -103,7 +116,22 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 
 ## Testes
 
-**Nesta entrega, só o que mudou** (`evidencias/correcoes-a1-a2.txt`, cerca de 30 s):
+**Nesta entrega** (`evidencias/vigia-ef74a75.txt`, cerca de 30 s; `evidencias/banco-ef74a75.txt`):
+
+| Conjunto | Resultado |
+|---|---|
+| Avisos novos (AV-36 a 40) e os cinco casos vizinhos, sobre a `ef74a75` sozinha | 10 de 10 |
+| Os mesmos, com a comunicação do D4 ligada | 10 de 10 |
+| Instalação e volta junto do conjunto do D4 (CJ-01 a 07) | 7 de 7 |
+| Defeitos plantados nas linhas novas | 8 de 8 pegos |
+| Todos os casos do banco, uma vez, porque o SQL mudou (AV-01 a 40) | 40 de 40 |
+| Instalação e permissões (IN-01 a 11) | 11 de 11. O IN-11 acusou os testes desta própria entrega fora da pasta; o filtro dele foi corrigido e só ele foi refeito |
+
+Com a Edge v31 real: `alertas-vigia-d8-validacao-v31/PARECER.md`. A tela, a borda do tablet e a proposta ao D1 não mudaram.
+
+## Testes das entregas anteriores
+
+**Na `0d7bad7`** (`evidencias/correcoes-a1-a2.txt`, cerca de 30 s):
 
 | Conjunto | Resultado |
 |---|---|
@@ -121,7 +149,7 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 | Instalação e volta junto do conjunto do D4 (CJ-01 a 07); as 112 funções conferidas por ele seguem iguais | 7 de 7 |
 | Defeitos plantados nas linhas novas | 7 de 7 pegos (na primeira rodada, 1 escapou e o AV-29 foi reforçado) |
 
-Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/consolidado.sh`. `CASOS='AV-(2[4-9]|30)'` roda os da `01e628c`; `TUDO=1`, todos os do banco.
+Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/consolidado.sh`. `CASOS='AV-…'` escolhe outros; `TUDO=1`, todos os do banco.
 
 **Aprovados na `6d58611` e não repetidos**, como a ordem pede. Tela, borda do tablet e proposta ao D1 não mudaram. No SQL, mudaram a leitura do alerta, os textos e a conferência antes de tocar; os casos novos passam por esses trechos.
 

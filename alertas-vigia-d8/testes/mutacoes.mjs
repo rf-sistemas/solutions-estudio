@@ -37,6 +37,14 @@ const M = [
   ["AV-33", S, "lock table prova_eventos.envios in access exclusive mode;", "", "ciclo do D1 no meio reemite o encerrado"],
   ["AV-33", S, "perform pg_advisory_xact_lock(hashtext('d8-avisos-vigia'));", "", "não espera o próprio ciclo"],
   ["AV-34", Y, "select vigia_d8.encerrar_envios();", "", "a volta deixa pendente vivo"],
+  ["AV-36", S, "return query select 'ordens_nao_iniciadas', 1, false", "return query select 'ordens_nao_iniciadas', 1, true", "vencida sem começar toca com som"],
+  ["AV-36", S, "return query select 'ordens_nao_iniciadas', 1", "return query select 'outro:' || chave, 1", "um aviso por ordem vencida sem começar"],
+  ["AV-36", S, "select coalesce(max(p.etapa), 0)::int +", "select 1 + 0 *", "a que vence depois fica calada"],
+  ["AV-37", S, "or (e.assunto = 'ordens_nao_iniciadas' and not exists (select 1 from vigia_d8.nao_iniciadas(e.id)))", "", "não confere a vencida antes de tocar"],
+  ["AV-37", S, "if not exists (select 1 from vigia_d8.nao_iniciadas(e.id)) then return", "if false then return", "caso das vencidas nunca encerra"],
+  ["AV-39", S, "return query select 'limites', 1", "return query select 'outro:' || chave, 1", "um aviso por dia de limites sem números"],
+  ["AV-39", S, "s->'conector'->>'modo' = 'sem_numeros' then return 'o uso", "false then return 'o uso", "encerra o uso como se tivesse voltado ao normal"],
+  ["AV-40", S, "(z->>'limite')::numeric desc limit 1", "(z->>'limite')::numeric limit 1", "conselho do limite mais folgado"],
   ["AV-21", S, "case when e.agente ~ '^(dev1-claude|desenvolvedor-[2-8])$' then e.agente end", "e.agente", "texto livre no agente"],
 ];
 const so = process.argv[3] ? new RegExp(process.argv[3]) : /./;   // só os defeitos dos casos pedidos
