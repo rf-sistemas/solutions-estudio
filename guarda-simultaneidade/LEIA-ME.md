@@ -94,7 +94,7 @@ Diferença em relação a antes da E-1: antes, a ordem virava *impedida*, com de
 **Volta, nesta ordem (E1-5):** 1) `e1_d3_fila_volta.sql`; 2) `d3_despertar_volta.sql`; 3) `d3_sessao_unica_volta.sql`. A E-1 pode voltar sozinha. Erro esperado se inverter: `cannot drop function pts_hml._d3_despertar_recusa(bigint) because other objects depend on it`.
 **Instalar (quando autorizado):** `e1_d3_fila.sql`, só com o despertar de 76db4fc presente (confere hash) e PostgreSQL 14 ou mais. Cria também o cron `pts-hml-d1-d3-espera`; a volta o remove. **Se a E-1 de `c5af8ac` já tiver sido instalada em algum banco:** voltar com a volta DELA antes; a volta nova recusa aquela versão.
 
-**Resultado:** __RESULTADO__
+**Resultado:** GS-01..36 **36/36** em cada montagem (molde, ritmo, p1ritmo; o contador do script mostra 37 porque o GS-26 entra em dois filtros). Ritmo 21/22 (RC-21, de propósito, como antes). Ponte 4/4. `identidade-sessao` 12/12. Mutações **35/35**: 34 na rodada completa e 1 rodada de novo depois de corrigir a lista de casos dela (evidencias/mutacoes.txt).
 
 **Limites**
 - O E1-3 foi corrigido para o **D3**. A PN-05b tem um gatilho com a mesma ordem de travas, que ainda pode dar o impasse para os **outros agentes** (D1). Não foi tocada porque a ordem manda preservar as guardas aprovadas; a correção seria a mesma troca, em ordem própria.

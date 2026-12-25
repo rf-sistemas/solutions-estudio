@@ -16,7 +16,7 @@ M=(
  "e1-05b-sem-manter-marca|pn05b|s/then new.reacionar := true; end if;/then null; end if;/"
  "e1-duplicidade|pn05b|s/raise exception 'central: acionamento de % recusado: esta ordem já foi/raise notice '% x/"
  "e1-d3-sem-manter-marca@22 23 27 31|e1_d3_fila|s/then new.reacionar := true; end if;/then null; end if;/"
- "e1-d3-gatilho-de-todos@16 20 24 25|e1_d3_fila|s/ and new.para = 'desenvolvedor-3') execute/) execute/"
+ "e1-d3-gatilho-de-todos@16 17 18 19 21 25 26|e1_d3_fila|s/ and new.para = 'desenvolvedor-3') execute/) execute/"
  "05b-impedida-reserva|pn05b|s/ and new.estado = 'pendente') execute/) execute/"
  "10-chave-e-a-execucao|pn10|s/and p_sessao !~\* '\/actions\/runs\/'//"
  "10-numero-e-sessao|pn10|s/ and btrim(p_sessao) !~ '^(gha-)?\[0-9\]+\$'//"
