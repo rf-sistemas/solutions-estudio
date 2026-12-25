@@ -2,7 +2,7 @@
 
 **Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-Este ramo, `claude/d7-vigia-limites`, soma ao `a9b6654` a correção da vigia pedida pelo Renato em 25/12, às 9h54 da Bahia. **Só a pasta `operacao/` (vigia), os testes, as evidências e este roteiro mudaram.** O `a9b6654` continua intacto no ramo dele. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
+Este ramo, `claude/d7-vigia-limites`, soma ao `a9b6654` a correção da vigia pedida pelo Renato em 25/12, às 9h54 da Bahia. **Só a pasta `operacao/` (vigia), os testes, as evidências e este roteiro mudaram.** O `a9b6654` continua intacto no ramo dele. Sobre o `ef74a75`, que o D3 aprovou para laboratório com duas condições (nota PTS 90, solutions-tests `fd3ec69`), este commit corrige só os três achados dele: VG-1, VG-2 e VG-3. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
 
 ## Decisões do Renato, 25/12/2026
 
@@ -34,7 +34,7 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
    1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
    2. `operacao/dia_inteiro.sql` (pular se o arquivo do D4 for o `71467be` ou mais novo: a regra já vem nele e a aplicação para com aviso);
    3. `cadastro/saida/cadastro.sql`;
-   4. `operacao/vigia.sql`. Se a vigia do `a9b6654` já estiver instalada, aplicar por cima.
+   4. `operacao/vigia.sql`. Se outra versão da vigia já estiver instalada, tirá-la antes com `vigia_desligar.sql` e o `vigia_volta.sql` do commit dela; por cima, o arquivo recusa.
    > Sempre que `d4_acionamento.sql` for reaplicado (é ele que religa a regra R1-A), aplicar `dia_inteiro.sql` logo depois. Sem isso, a parada da meia-noite volta. A vigia avisa.
 4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml v2.13; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana.
 5. **D6:** Renato gera as chaves em `credencial.html`, cria a rotina e assina a delegação. O D1 aplica `credencial-d6.sql`, publica a identidade, aplica `ativar-d6.sql` e liga o interruptor `d4_acionamento`.
@@ -49,7 +49,7 @@ Só com ordem do Renato. No mesmo passo em que o D1 criar ou trocar o `MCP_ORCAM
 
 `psql … -v orcamento='<o mesmo texto do MCP_ORCAMENTO>' -f operacao/vigia_orcamento.sql`
 
-O banco não enxerga essa configuração do conector, por isso os números precisam ser informados. O arquivo recusa texto que o próprio conector ignoraria. Esquecer não gera alarme falso: a vigia percebe que os limites separados estão valendo, avisa uma vez por dia que faltam os números e não mede o uso até recebê-los.
+O banco não enxerga essa configuração do conector, por isso os números precisam ser informados. O arquivo recusa texto que o próprio conector ignoraria, com o motivo, e o que estava valendo continua. Inteiro escrito com casa decimal (`60.0`) é aceito, como no conector, e gravado como `60` (VG-1). Esquecer não gera alarme falso: a vigia percebe que os limites separados estão valendo, avisa uma vez por dia que faltam os números e não mede o uso até recebê-los.
 
 ## Etapas
 
@@ -168,7 +168,8 @@ Uma ordem por vez, depois da janela nova aberta:
 - credencial a 7, 3 e 1 dia do vencimento, e vencida;
 - conclusão ou impedimento que a Joana não confirmou em 1 hora;
 - ordem que venceu sem ninguém recebê-la ou iniciá-la;
-- conector em 70% e 85% do limite que está valendo;
+- ordem reaberta que venceu sem ser recebida de novo, com ou sem trabalho salvo de antes;
+- conector em 70% e 85% de cada limite que está valendo;
 - limites separados ligados no conector sem os números cadastrados na vigia;
 - volta da parada da meia-noite; falha da recuperação.
 
@@ -179,9 +180,11 @@ Uma ordem por vez, depois da janela nova aberta:
 | Limite único (hoje) | Todas as chamadas contra 60, como antes |
 | Limites separados (v31 com `MCP_ORCAMENTO`) | Leituras, escritas e escritas fora da reserva das ordens, cada uma contra o seu limite |
 
-Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 leituras e 26 escritas davam 90% e um alerta falso. Agora dão 47% e 29%, sem alerta. `cota_hora` continua sendo só o limite único; não mudar quando os separados forem ligados.
+Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 leituras e 26 escritas davam 90% e um alerta falso. Agora dão 47% e 29%, sem alerta. Com limites separados, cada limite avisa por si, uma vez por hora em cada faixa: leituras em 70% não calam as escritas (VG-3). `cota_hora` continua sendo só o limite único; não mudar quando os separados forem ligados.
 
-**Ordem vencida sem início.** Um aviso por ordem, com o agente, a hora do vencimento e o que fazer. Sai 10 minutos depois de vencer para a ordem que ficou na fila, e 60 minutos depois para a acionada, porque nesse prazo a Central já a transforma em impedimento e avisa por conta própria. Não sai se a ordem foi recebida, cancelada, impedida ou já ganhou substituta. A vigia só avisa: não cancela, não reemite e não aciona.
+**Ordem vencida sem início.** Um aviso por ordem, com o agente, a ordem e o que fazer; a hora do vencimento está em `nao_iniciadas`. Sai 10 minutos depois de vencer para a ordem que ficou na fila, e 60 minutos depois para a acionada, porque nesse prazo a Central já a transforma em impedimento e avisa por conta própria. Não sai se a ordem foi recebida, cancelada, impedida ou já ganhou substituta. A vigia só avisa: não cancela, não reemite e não aciona.
+
+**Ordem reaberta que venceu sem ser recebida de novo (VG-2).** Tem aviso próprio, no lugar do anterior, porque pode haver trabalho de antes. Com commit salvo, manda lê-lo em `a_recuperar` antes de cancelar e continuar dele. Sem commit registrado, manda conferir o ramo da ordem no GitHub.
 
 `pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, uso de cada limite do conector, ordens vencidas sem início, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
 
@@ -192,10 +195,14 @@ Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 le
 | Conjunto | Resultado |
 |---|---|
 | **Vencimento natural da janela**, sobre o `3e2fb8c` e sobre o `71467be` | 9 de 9 em cada |
-| **Vigia: limites do conector e ordem vencida sem início** | 12 de 12 |
-| Instalação e volta da vigia nova, inclusive a troca com a do `a9b6654` | 6 de 6 |
-| Vigia nova com a Edge v31 (`2e536f5`) e os alertas do D8 (`0d7bad7`), na bancada dele | instalação 10 de 10; interações 11 de 12 dele e 3 de 3 novas |
-| Defeitos plantados na vigia nova | 7 de 7 |
+| **Correções VG-1, VG-2 e VG-3** (PostgreSQL 16 e 17) | 5 de 5 em cada |
+| Contraprova dos mesmos casos na vigia do `ef74a75` | 4 de 5 reprovam, como deviam; o quinto é a recusa de valor inválido, que já funcionava |
+| Sondas do D3 sobre o `ef74a75`, que lá davam 4 de 7 (PostgreSQL 16) | 7 de 7 |
+| Vigia: limites do conector e ordem vencida sem início (PostgreSQL 16 e 17) | 12 de 12 em cada |
+| Instalação e volta da vigia nova, inclusive a troca com a do `a9b6654` e a do `ef74a75` (PostgreSQL 16 e 17) | 7 de 7 em cada |
+| Vigia nova com a Edge v31 (`2e536f5`) e os alertas do D8 (`9cc23f9`), na bancada dele (PostgreSQL 16 e 17) | instalação 10 de 10; interações 18 de 18 (14 dele, 4 minhas) em cada |
+| Defeitos plantados nas três correções | 5 de 5 |
+| Defeitos plantados na vigia do `ef74a75`, de antes | 7 de 7 |
 | Defeitos plantados nas peças do vencimento, de antes | 4 de 4 |
 | Continuidade: troca de janela, recuperação, avisos e saldo (sobre o `3e2fb8c`) | 9 de 9 |
 | Instalação, ligação e volta da vigia, e a volta das peças do D7 na ordem do roteiro | 9 de 9 |
@@ -204,7 +211,7 @@ Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 le
 | Instalação e volta do cadastro | 18 de 18 |
 | Defeitos plantados nos adaptadores | 12 de 12, de antes |
 
-O caso do D8 que não passa é o IV-10: ele registra o alerta falso, que deixou de existir. Com a vigia do `a9b6654`, os casos LM-02 e NI-01 reprovam, como deviam. Vencimento e continuidade foram repetidos porque usam a vigia; dia inteiro, ponta a ponta e cadastro não, porque nada deles mudou.
+O D8 já atualizou o IV-10 no `9cc23f9`, e ele passa. O NI-05 mudou de propósito: esperava o texto que o VG-2 aponta. O S03 do D3 procura o aviso pela chave antiga e passa por não achá-lo; quem prova o texto novo é o VG-2a. Com a vigia do `a9b6654`, os casos LM-02 e NI-01 reprovam, como deviam. Vencimento e continuidade foram repetidos porque usam a vigia; dia inteiro, ponta a ponta e cadastro não, porque nada deles mudou.
 
 No vencimento, o VE-01 usa o relógio de verdade; nos outros, o tempo é deslocado. No VE-02, D1 e D3 entram pelo banco, sem o canal de cada um. O ensaio achou um defeito nas minhas peças: a recusa por ordem vencida voltava como falha passageira, e a sessão repetiria a conclusão sem fim. Corrigido. O VE-09 registra o limite do distribuidor do D4.
 
@@ -217,7 +224,8 @@ Na primeira rodada da continuidade, dois casos falharam por erro do próprio tes
 ## Pendências
 
 - **D1:** a validade de 2 horas depois do fim da janela, aprovada pelo Renato, já está no conector v31 (`2e536f5`). Este roteiro ainda descreve a regra anterior, que vale enquanto a v31 não for implantada.
-- **D8:** dar texto próprio aos dois avisos novos (`d7:naoiniciada:*` e `d7:limites:*`). Até lá, eles chegam à Joana e ao tablet uma vez, como "Alerta da vigia", e o de ordem vencida sem início cita o D1 como quem age. Atualizar também o IV-10.
+- **D8:** dar texto próprio à ordem reaberta e vencida (`d7:reaberta:*`). Até lá, ela chega uma vez por canal como "Alerta da vigia", que manda ver a lista da Central. Usei chave nova porque o texto dele para `d7:naoiniciada:*` diz "Nada foi feito nela", o que aqui seria falso.
+- **D8:** decidir se um segundo limite na mesma faixa (escritas em 70% depois das leituras) também deve acordar a Joana e o tablet. Hoje os alertas dele juntam os dois num caso só e avisam de novo a 85%. O aviso novo aparece na lista `central_avisos`. A chave por limite, `d7:cota:<hora><1, 2 ou 3>:<70 ou 85>`, já é lida pelo código dele.
 - **D1:** expor os limites em vigor no conector. Isso dispensaria cadastrar os números à mão. O limite da leitura consolidada não é vigiado, nem antes nem agora.
 - **Renato ou D3:** o D4 já levou a regra do dia inteiro para o arquivo dele no `71467be`. Definir qual versão vai à auditoria, `3e2fb8c` ou `71467be`; este pacote funciona com as duas.
 - **D4:** o distribuidor não deve sugerir de novo a demanda cuja ordem foi cancelada.
@@ -236,7 +244,8 @@ Do mais leve ao mais completo:
 1. **Um agente:** `desativar-dN.sql`. A sessão em curso perde o acesso.
 2. **Todos de D4 a D8:** interruptor `d4_acionamento` em `{"ligado": false}`, ou encerrar a janela.
 3. **Vigia:** `vigia_desligar.sql`. Nada em andamento é afetado; as quedas deixam de ser recuperadas sozinhas.
-   - **Só esta correção:** `vigia_desligar.sql`, `vigia_volta.sql` deste commit, `vigia.sql` do `a9b6654` e `vigia_ligar.sql`. O banco fica idêntico ao de antes dela. O alerta falso volta se os limites separados estiverem ligados.
+   - **Só esta correção:** `vigia_desligar.sql`, `vigia_volta.sql` deste commit, `vigia.sql` do `ef74a75` e `vigia_ligar.sql`. Se havia números do conector, cadastrá-los de novo com `vigia_orcamento.sql`, só com inteiros, porque a volta os apaga. O banco fica idêntico ao de antes, e voltam a valer as duas condições do D3. Os avisos já gravados ficam.
+   - **Também a correção anterior:** o mesmo, com o `vigia.sql` do `a9b6654`. O alerta falso volta se os limites separados estiverem ligados.
    - **Só os números do conector:** `vigia_orcamento.sql` com `-v orcamento=''`, no mesmo passo em que o `MCP_ORCAMENTO` for retirado.
 4. **Limites ou horário:** números anteriores na decisão, gerar e aplicar `limites-dN.sql`, sem janela aberta.
 5. **Permissão da Joana:** devolver o `chaves-ordens.json` anterior, já assinado.
