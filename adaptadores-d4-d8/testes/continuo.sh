@@ -9,7 +9,8 @@ bloq() { q "$1" "select count(*) from pts_hml.d4_ac_perfis x, generate_series(0,
 ok "OC-01 proposta gera D4 a D8 em 24 horas, sete dias, tudo desligado" "$(q d7base "select count(*) from pts_hml.d4_ac_perfis where dias='{1,2,3,4,5,6,7}' and hora_ini='00:00' and hora_fim='24:00' and not ativo")" 5
 ok "OC-02 semana inteira, minuto a minuto: nenhum minuto parado (sábado, domingo e meia-noite)" "$(bloq oc1)" 0
 novo oc2 oc1; ap oc2 $O/dia_inteiro_volta.sql; ok "OC-03 sem a correção, cada dia para depois das 23h35 (24 minutos cheios, 168 por semana)" "$(bloq oc2)" 168
-ok "OC-04 a volta devolve a função do D4 idêntica, com as mesmas permissões" "$(q oc2 "$DEF")" "$(q oc0 "$DEF")"
+if grep -q 'D7: dia inteiro' acionamento-d4/sql/d4_acionamento.sql; then ok "OC-04 a regra já vem no arquivo do D4: a função em uso é a dele, sem nada meu por cima" "$(q oc1 "$DEF")" "$(q oc0 "$DEF")"
+else ok "OC-04 a volta devolve a função do D4 idêntica, com as mesmas permissões" "$(q oc2 "$DEF")" "$(q oc0 "$DEF")"; fi
 ok "OC-05 Natal e Ano-Novo não param" "$(J '2026-12-25 03:00' | wc -c)/$(J '2027-01-01 00:00' | wc -c)" "20/20"
 q oc1 "update pts_hml.d4_ac_perfis set dias='{1,2,3,4,5}' where agente='desenvolvedor-6'" >/dev/null
 ok "OC-06 dia inteiro só de segunda a sexta: fecha no sábado à meia-noite e reabre na segunda" "$(J '2026-12-25 23:50')|$(J '2026-12-26 00:00')|$(J '2026-12-27 23:59')|$(J '2026-12-28 00:00')" "2026-12-26 00:00:00|||2027-01-02 00:00:00"

@@ -3,6 +3,7 @@
 -- Recuperação: chama a op "vigiar" do D4 e entrega a retomada ao ciclo que a Central já tem (reacionar), SÓ quando ela pode ser acionada agora.
 --   Motivo: a Central transforma em impedimento toda retomada que chega sem janela aberta (regra C1 da v5.10). Aqui a ordem espera a janela nova.
 -- Avisos: linhas em pts_hml.alertas, uma por fato. A Joana já lê essa lista (central_avisos). Nenhum texto livre de agente entra aqui.
+-- Janelas delegadas do D4 (8c498ab; servem também à 7006dcd): opcionais, antes ou depois desta peça. Sem elas, ou com elas desligadas, tudo aqui responde como antes.
 -- Volta: vigia_desligar.sql e vigia_volta.sql.
 begin;
 do $$ begin
@@ -65,6 +66,33 @@ create function pts_hml.d7_nao_iniciadas() returns setof pts_hml.ordens language
      and not exists (select 1 from ordens s where s.id > o.id and s.para = o.para and s.tarefa = o.tarefa and s.tipo <> 'controle' and d4_finalidade(s.texto, s.tipo) = d4_finalidade(o.texto, o.tipo))
    order by o.id $$;
 
+-- a delegação de janelas em vigor: {"codigo", "ate", "agentes"}. null = a peça do D4 não está instalada, está desligada ou não há delegação assinada valendo.
+create function pts_hml.d7_delegacao() returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+declare r jsonb; begin
+  if to_regclass('pts_hml.jd_delegacoes') is null or cfg('jd_delegacao')->'ligado' is distinct from 'true'::jsonb then return null; end if;
+  execute $q$ select jsonb_build_object('codigo', d.ordem_id, 'ate', case when isfinite(d.ate) then d.ate end, 'agentes', d.corpo->'agentes') from pts_hml.jd_delegacoes d where d.encerrada_em is null and d.ate > now() $q$ into r;
+  return r; end $$;
+-- por que um agente da delegação está sem janela agora. null = nada o impede: a rodada do D4 a abre no próximo minuto em que houver trabalho.
+create function pts_hml.d7_sem_janela(p_agente text) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+declare d jsonb := d7_delegacao(); c text; begin
+  if d is null or not (d->'agentes' ? p_agente) then return 'fora_da_delegacao'; end if;
+  execute $q$ select case when g.pausado_em is not null then 'pausado' else g.recusa end from pts_hml.jd_agentes g where g.agente = $1 $q$ into c using p_agente;
+  return c; end $$;
+
+-- demanda sem destino certo, parada porque ninguém que possa fazê-la tem janela. O distribuidor só escolhe quem está com janela aberta, e a janela delegada só
+-- abre para ordem que já existe: sem este passo um espera o outro para sempre. Aqui a vigia PEDE a janela à função pública do D4, que decide com as travas dela.
+-- Só para quem está na delegação e é barrado apenas pela falta de janela. Uma tentativa por demanda e agente a cada 6 h, para fila parada por outro motivo não reabrir janela à toa.
+create function pts_hml.d7_abrir_para_demandas() returns int language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare d jsonb := d7_delegacao(); x record; n int := 0; ja boolean; begin
+  if d is null or not d4_ac_ligado() then return 0; end if;
+  for x in select f.agente, min(q.criada_em) desde from d4_ac_demandas q join d4_ac_perfis f on d->'agentes' ? f.agente and q.dados->>'tipo' = any(f.tipos)
+            where q.codigo is null and q.para is null and q.criada_em < now() - interval '2 minutes' and d4_ac_bloqueio(f.agente, q.dados->>'tipo', q.dados->>'tarefa', true) like 'janela_central:%' group by f.agente order by f.agente loop
+    execute $q$ select exists (select 1 from pts_hml.jd_janelas z where z.agente = $1 and z.em > greatest($2, now() - interval '6 hours')) $q$ into ja using x.agente, x.desde;
+    continue when ja;
+    if (public.joana_janelas('abrir', jsonb_build_object('agente', x.agente, 'motivo', 'demanda esperando na distribuição'))->>'status')::int = 201 then n := n + 1; end if;
+  end loop;
+  return n; end $$;
+
 -- retrato para quem opera: o que está aberto, o que vence e se dá para trocar a janela sem perder ordem. Só leitura.
 create function pts_hml.d7_situacao() returns jsonb language sql stable security definer set search_path = pts_hml, pg_temp as $$
   with j as (select * from janelas where encerrada_em is null order by id desc limit 1),
@@ -73,6 +101,8 @@ create function pts_hml.d7_situacao() returns jsonb language sql stable security
                  where e.expira_em is not null and not coalesce((_central_politica(c.agente)->>'bloqueado')::boolean, true))
   select jsonb_build_object('lido_em', now(),
     'janela', (select jsonb_build_object('codigo', j.ordem_id, 'fim', j.fim, 'min_restantes', floor(extract(epoch from j.fim - now()) / 60), 'agentes', j.agentes) from j),
+    -- com a delegação do D4 pode haver uma janela por desenvolvedor: aqui vão todas, e "janela" continua sendo a mais nova
+    'janelas', coalesce((select jsonb_agg(jsonb_build_object('codigo', w.ordem_id, 'fim', w.fim, 'agentes', w.agentes, 'delegada', w.versao = 'JANELA-D/1') order by w.id) from janelas w where w.encerrada_em is null), '[]'::jsonb), 'delegacao', d7_delegacao(),
     'pode_trocar_janela', not exists (select 1 from em_transito), 'esperar_antes_de_trocar', coalesce((select jsonb_agg(ordem_id order by ordem_id) from em_transito), '[]'::jsonb),
     'em_curso', coalesce((select jsonb_agg(jsonb_build_object('agente', x.agente, 'ordem', o.ordem_id, 'ultimo_sinal', x.ultimo_sinal)) from d4_ac_execucoes x join ordens o on o.id = x.ordem where x.estado = 'em_curso'), '[]'::jsonb),
     'esperando_retomada', (select count(*) from d4_ac_execucoes x join ordens o on o.id = x.ordem where x.estado = 'aguardando' and x.geracao > 0 and o.estado = 'pendente'),
@@ -93,7 +123,7 @@ create function pts_hml.d7_situacao() returns jsonb language sql stable security
     'uso_conector_1h', d7_uso_conector(), 'conector', d7_conector(), 'vigia', (select jsonb_build_object('ligada', coalesce(cfg('d7_vigia')->'ligado' = 'true'::jsonb, false), 'rodou_em', rodou_em, 'atrasada', rodou_em is null or rodou_em < now() - interval '15 minutes') from d7_vigia_estado)) $$;
 
 create function pts_hml.d7_vigia() returns jsonb language plpgsql security definer set search_path = pts_hml, pg_temp as $$
-declare c jsonb := cfg('d7_vigia'); j janelas; r jsonb; x record; soltas int := 0; antes bigint; n int; con jsonb; folga int := coalesce((cfg('central_validade_min_min'))::text::int, 25);
+declare c jsonb := cfg('d7_vigia'); dl jsonb := d7_delegacao(); abertas int := 0; j janelas; r jsonb; x record; soltas int := 0; antes bigint; n int; con jsonb; folga int := coalesce((cfg('central_validade_min_min'))::text::int, 25);
 begin
   if c->'ligado' is distinct from 'true'::jsonb then return jsonb_build_object('ligada', false); end if;
   if not pg_try_advisory_xact_lock(hashtext('d7-vigia')) then return jsonb_build_object('ligada', true, 'ocupada', true); end if;
@@ -118,12 +148,26 @@ begin
     end;
   end if;
 
-  -- 2. janela: avisa uma vez a 60 e a 30 min do fim, e quando fica sem janela por mais de 10 min
-  select * into j from janelas where encerrada_em is null and fim > now() order by id desc limit 1;
-  if j.id is not null then
+  -- 1b. demanda que espera janela, com a delegação do D4 em vigor
+  begin abertas := d7_abrir_para_demandas(); exception when others then
+    insert into alertas (chave, tipo, detalhe) values ('d7:falha:' || to_char(now(), 'YYYYMMDDHH24'), 'vigia_falhou', 'não foi possível pedir janela para as demandas (' || sqlstate || '); os avisos seguem') on conflict (chave) do nothing; end;
+
+  -- 2. janela ASSINADA: avisa uma vez a 60 e a 30 min do fim, e quando fica sem janela por mais de 10 min.
+  --    Janela delegada (JANELA-D/1) renova e fecha sozinha: não pede assinatura. A assinada que só tem gente da delegação também não: a Joana abre a seguinte.
+  select * into j from janelas w where w.encerrada_em is null and w.fim > now() and w.versao is distinct from 'JANELA-D/1' order by w.id desc limit 1;
+  if j.id is not null and dl is not null and not exists (select 1 from jsonb_object_keys(j.agentes) k where not (dl->'agentes' ? k)) then null;
+  elsif j.id is not null then
     for n in select m from unnest(array[60, 30]) m where j.fim <= now() + make_interval(mins => m) loop
       insert into alertas (chave, tipo, detalhe) values ('d7:janela:' || j.id || ':' || n, 'janela_vencendo', 'a janela assinada termina em menos de ' || n || ' min: assinar a próxima') on conflict (chave) do nothing; end loop;
-  else
+  elsif dl is not null then
+    -- com a delegação em vigor, ficar sem janela é normal quando não há trabalho. O problema é ordem válida parada há mais de 10 min com o agente sem janela.
+    -- Um aviso por ordem. Falta de saldo nas 24 h não entra: a ordem espera e sai sozinha.
+    insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:esperajanela:' || o.id, 'ordem_sem_janela', o.para, o.id, 'a ordem ' || o.ordem_id || ' espera há mais de 10 min e o agente está sem janela: ' ||
+        case m.cod when 'fora_da_delegacao' then 'ele não está na delegação assinada' when 'pausado' then 'as janelas dele estão pausadas' when 'credencial' then 'falta credencial válida' when 'bloqueado' then 'ele está bloqueado na Central' when 'interruptor' then 'o acionamento de D4 a D8 está desligado' when 'perfil' then 'o perfil dele está desativado'
+        when 'fora_de_hora' then 'pausa, credencial ou horário dele o seguram agora' when 'rotina' then 'falta endereço ou token da rotina dele' when 'ponte' then 'a identidade dele na ponte não está ativa' when 'ordens_joana' then 'a delegação de ordens da Joana não o inclui' when 'conector' then 'o conector da Joana ainda não o aceita' else 'ver a situação das janelas delegadas' end
+      from ordens o cross join lateral (select d7_sem_janela(o.para) cod) m where o.tipo <> 'controle' and o.estado = 'pendente' and o.ord is not null and o.expira_em > now() and o.criada_em < now() - interval '10 minutes'
+        and not exists (select 1 from janelas w where w.encerrada_em is null and w.fim > now() and w.agentes ? o.para) and m.cod is distinct from 'sem_saldo' on conflict (chave) do nothing;
+  elsif not exists (select 1 from janelas w where w.encerrada_em is null and w.fim > now()) then
     select * into j from janelas order by coalesce(encerrada_em, fim) desc limit 1;
     if j.id is not null and least(coalesce(j.encerrada_em, j.fim), j.fim) < now() - interval '10 minutes' then
       insert into alertas (chave, tipo, detalhe) values ('d7:semjanela:' || j.id, 'sem_janela', 'operação parada: sem janela assinada há mais de 10 min') on conflict (chave) do nothing; end if;
@@ -166,9 +210,9 @@ begin
     from unnest(array[70, 85]) f, jsonb_array_elements(con->'limites') with ordinality l(z, i) where (z->>'usadas')::int * 100 >= (z->>'limite')::int * f order by f, i on conflict (chave) do nothing;
 
   select count(*) into n from alertas where id > antes and chave like 'd7:%';
-  r := jsonb_build_object('ligada', true, 'recuperacao', r, 'retomadas_liberadas', soltas, 'avisos_novos', n);
+  r := jsonb_build_object('ligada', true, 'recuperacao', r, 'retomadas_liberadas', soltas, 'janelas_pedidas', abertas, 'avisos_novos', n);
   update d7_vigia_estado set rodou_em = now(), resultado = r where id = 1;
   return r;
 end $$;
-revoke all on function pts_hml.d7_orcamento(jsonb), pts_hml.d7_conector(), pts_hml.d7_nao_iniciadas(), pts_hml.d7_uso_conector(), pts_hml.d7_situacao(), pts_hml.d7_vigia() from public, anon, authenticated, service_role;
+revoke all on function pts_hml.d7_orcamento(jsonb), pts_hml.d7_conector(), pts_hml.d7_nao_iniciadas(), pts_hml.d7_delegacao(), pts_hml.d7_sem_janela(text), pts_hml.d7_abrir_para_demandas(), pts_hml.d7_uso_conector(), pts_hml.d7_situacao(), pts_hml.d7_vigia() from public, anon, authenticated, service_role;
 commit;

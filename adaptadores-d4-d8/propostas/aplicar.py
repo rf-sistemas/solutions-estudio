@@ -15,7 +15,8 @@ def alcance():
 
 PECAS = {
   "edge": [(F + "pts-hml/index.ts", [
-      ('import { chaveFixada, conferirAssinatura', 'import { ROTA as ROTA_EXECUCAO, executarOrdem } from "./execucao-ordens.ts";   // D7: execução única de D4 a D8\nimport { chaveFixada, conferirAssinatura'),
+      # depois da linha da custódia, e não antes: assim a proposta de prontidão do D4 (8c498ab), que troca a linha da central, entra antes ou depois desta
+      ('type ChaveFixada } from "./custodia.ts";', 'type ChaveFixada } from "./custodia.ts";\nimport { ROTA as ROTA_EXECUCAO, executarOrdem } from "./execucao-ordens.ts";   // D7: execução única de D4 a D8'),
       ('    if (req.method === "GET" && rota === "/pts/v1/custodia/decisoes") {',
        '    if (req.method === "POST" && (m0 = rota.match(ROTA_EXECUCAO))) {   // D7: receber, sinal, concluir e impedir (pts_d4_acionamento)\n'
        '      const r0 = await exigirSelo(); if (r0) return await fim(r0);\n'
@@ -25,10 +26,7 @@ PECAS = {
   "ponte": [("ponte/v2/executar.mjs", [
       ('import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";', 'import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";\nimport { ACOES as EXECUCAO_UNICA, LIBERADAS, ehD4aD8, executarAcao } from "./execucao-core.mjs";   // D7: D4 a D8'),
       ('  try {\n    if (p.acao === "chave_pedido")', '  try {\n    if (ehD4aD8(c.agente) && !LIBERADAS.includes(p.acao)) throw new Error("ação não liberada para D4 a D8");\n    if (p.acao === "chave_pedido")'),
-      ('    else if (p.acao === "fase") {', '    else if (EXECUCAO_UNICA.includes(p.acao)) {\n'
-       '      const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs")), ler = (n) => JSON.parse(fs.readFileSync(path.join(AQUI, "..", "..", "custodia", n), "utf8"));\n'
-       '      const pk = ler("renato-passkey.json"), ctx = { passkey: { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem }, arquivo: ler("chaves-ordens.json") };\n'
-       '      resultado = await executarAcao(api, p, c, (o, a) => K.conferirOrdem(o, a, ctx));\n    }\n'
+      ('    else if (p.acao === "fase") {', '    else if (EXECUCAO_UNICA.includes(p.acao)) resultado = await executarAcao(api, p, c, await conferidor());   // D7: a mesma conferência de "ordens" e "iniciar"\n'
        '    else if (p.acao === "fase") {')]),
     (".github/workflows/ponte-agentes.yml", [
       ("          PTS_DEV1_HMAC: ${{ secrets.PTS_DEV1_HMAC }}\n", "          PTS_DEV1_HMAC: ${{ secrets.PTS_DEV1_HMAC }}\n"
@@ -68,6 +66,8 @@ CONECTOR = [
   (f'para: z.enum([{TRES}]).describe("Agente destino")', f'para: z.enum([{OITO}]).describe("Agente destino")'),
   (f'agente: z.enum([{TRES}]).optional()', f'agente: z.enum([{OITO}]).optional()'),
 ]
+# só se a linha de saúde do D4 (conector-saude.patch, 8c498ab) já estiver no conector: a Central só considera pronto quem estiver nesta lista
+CONECTOR_SAUDE = (f'agentes: [{TRES}], /* D4: a mesma lista', f'agentes: [{OITO}], /* D4: a mesma lista')
 NOVOS = {"edge": ("edge/execucao-ordens.ts", F + "pts-hml/execucao-ordens.ts"), "ponte": ("ponte/execucao-core.mjs", "ponte/v2/execucao-core.mjs")}
 
 def trocar(arq, trocas):
@@ -83,7 +83,7 @@ def main():
     while i < len(pedidas):
         p = pedidas[i]; i += 1
         if p == "conector":
-            arq = pathlib.Path(pedidas[i]); i += 1; gravar[arq] = trocar(arq, CONECTOR); continue
+            arq = pathlib.Path(pedidas[i]); i += 1; gravar[arq] = trocar(arq, CONECTOR + ([CONECTOR_SAUDE] if "/* D4: a mesma lista" in arq.read_text(encoding="utf-8") else [])); continue
         for nome, trocas in PECAS[p]:
             gravar[raiz / nome] = trocar(raiz / nome, trocas)
         if p in NOVOS: gravar[raiz / NOVOS[p][1]] = (AQUI / NOVOS[p][0]).read_text(encoding="utf-8")

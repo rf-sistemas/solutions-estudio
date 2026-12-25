@@ -1,0 +1,226 @@
+25/12/2026, laboratório (PG 16 e 17.12, Deno 2.1.4 e 2.9, Node 22). Ramo claude/d7-pacote-v214.
+Bases: Central v2.14-d3 bf70796 · main e719b2b · D4 8712f73 · janelas delegadas do D4 8c498ab · conector v28 167d059 e v31 2e536f5
+
+== rodar.sh
+✔ ES-01 cadastro nasce desligado: emissor, canal, perfil e política
+✔ ES-02 aplicar o cadastro duas vezes é recusado
+✔ ES-03 ativar sem credencial é recusado
+✔ ES-04 as recusas não mudam nada
+✔ ES-05 ativar o D4 liga só o D4 e não liga o canal
+✔ ES-06 desativar o D4 devolve o cadastro ao estado desligado
+✔ ES-07 volta do cadastro: banco idêntico ao de antes
+✔ ES-08 volta do cadastro recusada depois de haver uso
+✔ ES-09 cadastro sem o acionamento do D4 é recusado
+✔ ES-10 conector: as cinco trocas entram na v28 e só tocam essas linhas
+✔ ES-11 aplicar de novo para sem gravar
+✔ ES-12 janela: hoje o D4 é recusado; com a troca, os oito passam e um nono não
+✔ ES-13 delegação proposta: só acrescenta D4 a D8, sem assinatura e sem valer
+✔ ES-14 modelos de identidade sem chave e desligados; workflow só com nomes de segredo
+✔ ES-15 tela da janela: sintaxe válida; D4 a D8 só aparecem depois de cadastrados
+✔ ES-16 roteamento do conector: destino novo passa com aviso e sem afirmar alcance; o D1 continua barrado em solutions-tests
+✔ ES-17 credencial sem o resumo do token é recusada
+✔ ES-18 credencial.html: a rotina do D6 nasce no aparelho com os nomes certos; ao D1 vai só a parte pública; a do D1 não muda
+instalação e peças: 18 de 18
+✔ AD-01 cinco ao mesmo tempo: uma rodada distribui, cada um trabalha e conclui, e as cinco conclusões acordam a Joana
+✔ AD-02 a mesma ordem em seis sessões do mesmo agente: uma recebe, cinco param; a que perdeu não consegue sinalizar nem concluir
+✔ AD-03 um agente não alcança a ordem do outro, nem pela ponte nem direto na pts-hml, nem com o nome do outro no corpo
+✔ AD-04 resposta perdida: o cliente espera, sai com 4 e a repetição lê a resposta do MESMO pedido, sem registrar duas vezes
+✔ AD-05 queda no meio: a mesma ordem volta com o ponto salvo para outra sessão, e a antiga para
+✔ AD-06 ordem cancelada no meio: o próximo sinal manda parar
+✔ AD-07 entrega conferida antes de gravar: sem push, com linha escrita à mão, grande demais, repositório ou ramo alheio
+✔ AD-08 impedimento: a Joana é acordada, a ordem não volta sozinha e o agente fica livre para outra
+✔ AD-09 ordem adulterada no banco: a ponte recusa antes de receber, e o cliente confere de novo
+✔ AD-10 freios: interruptor, um agente desligado e janela encerrada param só o que devem parar
+✔ AD-11 ação de outro canal: D4 a D8 não usam fase, fases, iniciar, entregar, relatorio nem nota; pedido de identidade desligada, em claro, vencido ou assinado por outro não vale
+✔ AD-12 falha passageira do banco no meio: 503 vira 'repita', e a repetição conclui uma vez
+✔ AD-13 D1 e D3 não mudam: a guarda não os alcança e as rotas novas não os atendem
+✔ AD-14 nada vaza: sessão, texto da ordem, token e chaves não aparecem no ramo público nem no registro do Actions; a rotina confere a própria prontidão
+✔ AD-15 caminho direto da Joana, sem despachante: emitir e acionar pelas travas que o conector já usa; a repetição não duplica
+✔ AD-16 a ponte publicada do D1 segue igual no meio de D4 a D8: início rápido, fases e conclusão com a sessão real, na Central v2.14-d3, enquanto o D6 trabalha
+ponta a ponta: 16 aprovados, 0 reprovados
+
+== delegadas.sh, PostgreSQL 16
+✔ JI-01 cadastro, vigia e depois as janelas do D4; volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ JI-02 janelas do D4 primeiro, depois cadastro e vigia; volta na ordem inversa
+✔ JI-03 tirar só as janelas do D4, com o pacote instalado: a vigia continua e responde como sem elas
+✔ JI-04 tirar só o pacote, com as janelas do D4 instaladas: sobra exatamente a peça do D4
+✔ JI-05 conferir.sql do D4 com o pacote junto: tudo certo
+✔ JI-06 instaladas e desligadas, ou ligadas sem assinatura: nenhuma janela abre e a delegação é nula para a vigia
+✔ JI-07 agentes que faltam: sem cadastro falta canal; com cadastro e sem credencial falta o emissor; nos dois, o interruptor e a medição da função
+✔ JI-08 textos das seis etapas aceitos pelo leitor do D4, com 4 por janela e 6 em 24 horas de D4 a D8
+✔ JI-09 o cliente do D4 e as funções da vigia não são de ninguém de fora
+✔ JI-10 as propostas do D4 e as deste pacote entram na pts-hml v2.14-d3 e na tela do main nas duas ordens, com o mesmo resultado
+✔ JI-11 conector v28 e v31 do D1: com a linha de saúde do D4 e a peça deste pacote, a lista publicada tem D1 a D8
+✔ JN-02 ordem da Joana para o D6 sem janela nenhuma: espera, a janela delegada abre sozinha, o acionamento sai uma vez e a ordem seguinte sai quando a primeira termina
+✔ JN-03 os cinco ao mesmo tempo, cada um na própria janela
+✔ JN-04 a janela renova com o D8 trabalhando: ele sinaliza e conclui uma vez, sem novo acionamento
+✔ JN-05 queda dentro da janela delegada: a vigia recupera, a trava de repetição do D4 deixa passar UM acionamento e outra sessão continua do ponto salvo
+✔ JN-06 distribuidor do D4 com demanda na fila e ninguém com janela: a vigia pede a janela, a demanda vira ordem, sai uma vez, e janela ociosa não fica reabrindo
+✔ JN-07 limites aprovados: no sexto acionamento em 24 horas a ordem seguinte espera, sem impedimento, e sai quando o saldo libera
+✔ JN-08 revogar no meio: quem trabalha termina, nada novo sai e a ordem na fila continua pendente
+✔ JN-09 o agente pausado pela Joana: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-09 o interruptor do acionamento desligado: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-10 avisos com a delegação: janela que renova sozinha não pede assinatura, folga não é parada, e ordem presa sem janela avisa uma vez com o motivo
+✔ JN-11 janela assinada e delegação juntas: a do Renato prevalece; perto do fim só avisa se nela houver alguém de fora da delegação; revogada, volta o aviso de operação parada
+✔ JN-12 desativar um agente com janela delegada aberta e ordem na fila: nada sai, a ordem espera, os outros seguem; ao reativar, ela sai
+✔ JN-13 mudar o limite de um agente com a delegação ligada: pausar fecha a janela dele, o arquivo entra e retomar abre com o número novo
+✔ JN-14 tudo ao mesmo tempo (rodada do D4, vigia, ciclo da Central e distribuidor, três de cada): cada ordem sai uma vez e cada agente tem uma janela
+✔ JN-15 o D1 na mesma delegação: a ordem dele sai pela janela dele e a rotina abre com o início rápido da ponte publicada, junto com o D6
+✔ JN-16 prontidão medida pela própria Central: com o pacote inteiro no lugar nada falta; conector sem o D6 ou identidade do D7 inativa seguram só eles, sem gastar acionamento, e a vigia diz o motivo
+janelas delegadas: 16 aprovados, 0 reprovados
+
+== delegadas.sh, PostgreSQL 17.12
+✔ JI-01 cadastro, vigia e depois as janelas do D4; volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ JI-02 janelas do D4 primeiro, depois cadastro e vigia; volta na ordem inversa
+✔ JI-03 tirar só as janelas do D4, com o pacote instalado: a vigia continua e responde como sem elas
+✔ JI-04 tirar só o pacote, com as janelas do D4 instaladas: sobra exatamente a peça do D4
+✔ JI-05 conferir.sql do D4 com o pacote junto: tudo certo
+✔ JI-06 instaladas e desligadas, ou ligadas sem assinatura: nenhuma janela abre e a delegação é nula para a vigia
+✔ JI-07 agentes que faltam: sem cadastro falta canal; com cadastro e sem credencial falta o emissor; nos dois, o interruptor e a medição da função
+✔ JI-08 textos das seis etapas aceitos pelo leitor do D4, com 4 por janela e 6 em 24 horas de D4 a D8
+✔ JI-09 o cliente do D4 e as funções da vigia não são de ninguém de fora
+✔ JI-10 as propostas do D4 e as deste pacote entram na pts-hml v2.14-d3 e na tela do main nas duas ordens, com o mesmo resultado
+✔ JI-11 conector v28 e v31 do D1: com a linha de saúde do D4 e a peça deste pacote, a lista publicada tem D1 a D8
+✔ JN-02 ordem da Joana para o D6 sem janela nenhuma: espera, a janela delegada abre sozinha, o acionamento sai uma vez e a ordem seguinte sai quando a primeira termina
+✔ JN-03 os cinco ao mesmo tempo, cada um na própria janela
+✔ JN-04 a janela renova com o D8 trabalhando: ele sinaliza e conclui uma vez, sem novo acionamento
+✔ JN-05 queda dentro da janela delegada: a vigia recupera, a trava de repetição do D4 deixa passar UM acionamento e outra sessão continua do ponto salvo
+✔ JN-06 distribuidor do D4 com demanda na fila e ninguém com janela: a vigia pede a janela, a demanda vira ordem, sai uma vez, e janela ociosa não fica reabrindo
+✔ JN-07 limites aprovados: no sexto acionamento em 24 horas a ordem seguinte espera, sem impedimento, e sai quando o saldo libera
+✔ JN-08 revogar no meio: quem trabalha termina, nada novo sai e a ordem na fila continua pendente
+✔ JN-09 o agente pausado pela Joana: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-09 o interruptor do acionamento desligado: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-10 avisos com a delegação: janela que renova sozinha não pede assinatura, folga não é parada, e ordem presa sem janela avisa uma vez com o motivo
+✔ JN-11 janela assinada e delegação juntas: a do Renato prevalece; perto do fim só avisa se nela houver alguém de fora da delegação; revogada, volta o aviso de operação parada
+✔ JN-12 desativar um agente com janela delegada aberta e ordem na fila: nada sai, a ordem espera, os outros seguem; ao reativar, ela sai
+✔ JN-13 mudar o limite de um agente com a delegação ligada: pausar fecha a janela dele, o arquivo entra e retomar abre com o número novo
+✔ JN-14 tudo ao mesmo tempo (rodada do D4, vigia, ciclo da Central e distribuidor, três de cada): cada ordem sai uma vez e cada agente tem uma janela
+✔ JN-15 o D1 na mesma delegação: a ordem dele sai pela janela dele e a rotina abre com o início rápido da ponte publicada, junto com o D6
+✔ JN-16 prontidão medida pela própria Central: com o pacote inteiro no lugar nada falta; conector sem o D6 ou identidade do D7 inativa seguram só eles, sem gastar acionamento, e a vigia diz o motivo
+janelas delegadas: 16 aprovados, 0 reprovados
+
+== delegadas-mutacoes.sh
+✔ reprovado por JN-06: a vigia não pede janela para a demanda parada
+✔ reprovado por JN-06: a mesma demanda reabre janela ociosa sem parar
+✔ reprovado por JN-10: sem janela por falta de trabalho vira aviso de operação parada
+✔ reprovado por JN-10: o aviso não diz que as janelas estão pausadas
+✔ reprovado por JN-11: janela assinada só com gente da delegação pede assinatura à toa
+defeitos reprovados: 5 de 5
+
+== continuidade.sh
+✔ VI-01 ligar sem instalar é recusado
+✔ VI-02 instalada, nasce desligada e sem agendamento
+✔ VI-03 ninguém de fora executa nem lê
+✔ VI-04 instalar de novo é recusado
+✔ VI-05 ligada: um agendamento de 5 min
+✔ VI-06 remover ligada é recusado
+✔ VI-07 desligar e remover: funções, permissões, configuração e agendamentos idênticos ao de antes
+✔ VI-08 no arquivo do D4 com a regra dentro, reaplicá-lo não traz a parada da meia-noite, não há aviso falso e dia_inteiro.sql se recusa a entrar por cima
+✔ VI-09 as peças do D7 na ordem do roteiro e a volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ CO-01 troca de janela com sessão trabalhando: ela sinaliza e conclui no intervalo, uma vez, e a ordem seguinte sai na janela nova
+✔ CO-02 ordem acionada e ainda não recebida na hora da troca: a situação manda esperar; se trocar, ela recebe na janela nova, uma vez
+✔ CO-03 queda durante a troca: a retomada espera a janela nova em vez de virar impedimento, e volta do ponto salvo
+✔ CO-04 contraprova do CO-03: liberar a retomada sem janela, como a Central faria, vira impedimento
+✔ CO-05 madrugada sem despachante: primeira queda é retomada sozinha; a segunda vira impedimento e acorda a Joana; desligada, a vigia não faz nada
+✔ CO-06 a retomada respeita bloqueio, pausa, escopo, intervalo e validade: nada disso é furado nem vira impedimento
+✔ CO-07 avisos saem uma vez por fato: janela a 60 e 30 min, sem janela, credencial, aviso sem tratamento e cota do conector
+✔ CO-08 se a recuperação falhar, os avisos continuam e a falha é avisada
+✔ CO-09 teto de 24 h corridas: pedir a cota cheia de quem já usou derruba a janela de todos; o texto feito com o saldo abre
+continuidade: 9 aprovados, 0 reprovados
+
+== continuo.sh
+✔ OC-01 proposta gera D4 a D8 em 24 horas, sete dias, tudo desligado
+✔ OC-02 semana inteira, minuto a minuto: nenhum minuto parado (sábado, domingo e meia-noite)
+✔ OC-03 sem a correção, cada dia para depois das 23h35 (24 minutos cheios, 168 por semana)
+✔ OC-04 a regra já vem no arquivo do D4: a função em uso é a dele, sem nada meu por cima
+✔ OC-05 Natal e Ano-Novo não param
+✔ OC-06 dia inteiro só de segunda a sexta: fecha no sábado à meia-noite e reabre na segunda
+✔ OC-07 qualquer outro horário responde igual ao do D4 (21 combinações, semana inteira)
+✔ OC-08 aplicar ou voltar duas vezes é recusado
+✔ OC-09 se o D4 mudar a função, a proposta para
+✔ OC-10 limites-d6.sql muda só o D6 e não o desbloqueia nem bloqueia
+✔ OC-11 com janela aberta para o D6, mudar o limite é recusado
+✔ OC-12 número ou horário inválido não gera arquivo
+✔ OC-13 sem horário na decisão, vale o do Registro
+✔ OC-14 o horário proposto para o Registro cobre os 10.080 minutos da semana
+✔ OC-15 textos das seis etapas aceitos pelo leitor da custódia
+✔ OC-16 etapa acima do limite, com o D2 bloqueado ou com agentes demais é recusada
+✔ OC-17 onze tarefas no escopo são recusadas
+operação contínua: 17 de 17
+
+== ponte-publicada.sh
+main: e719b2bcad6d431a8e0288b4e0b19fe39a3f6acd
+main: 39 aprovados, 0 reprovados
+pacote: 39 aprovados, 0 reprovados
+executar.mjs: 0 linhas retiradas, 3 acrescentadas · mudam: Files main/ponte/v2/executar.mjs and pacote/ponte/v2/executar.mjs differ;Only in pacote/ponte/v2: central.mjs;Only in pacote/ponte/v2: execucao-core.mjs;
+ponte publicada: igual nas duas
+
+== limites.sh
+✔ VL-01 números sem a vigia instalada: recusado
+✔ VL-02 orçamento incompleto, fora da faixa ou ilegível: recusado, sem gravar
+✔ VL-03 números aceitos; desligar e religar a vigia não os apaga; vazio retira
+✔ VL-04 ninguém de fora executa as funções novas
+✔ VL-05 remover a vigia nova, com números cadastrados: banco idêntico ao de antes
+✔ VL-06 trocar a vigia a9b6654 pela nova e voltar para ela: nenhuma recusa e banco idêntico
+✔ VL-07 trocar a vigia ef74a75 por esta, ligar, rodar, desligar e voltar: nenhuma recusa e banco idêntico
+✔ LM-01 limite único: 70% e 85% de 60, como antes; conexão e leitura consolidada não contam, e números cadastrados antes da hora não mudam nada
+✔ LM-02 o caso do D8: 28 leituras e 26 escritas com os limites separados não geram alerta
+✔ LM-03 cada limite separado avisa por si, com o nome e os números dele
+✔ LM-04 limites separados ligados sem os números na vigia: um aviso próprio por dia, nenhum alarme de uso; com os números, volta a medir
+✔ LM-05 limites separados desligados no conector: a vigia volta ao limite único sozinha, mesmo com os números cadastrados
+✔ LM-06 as regras são as do conector: 400 orçamentos e 60 misturas de chamadas dão o mesmo resultado que o limite.ts da v31
+✔ LM-07 o limite é por login: dois logins com 35 cada não alarmam, nem no limite único nem no separado
+✔ NI-01 ordem que vence na fila sem ser recebida: um aviso, 10 min depois, para D1, D3 e D6; rodar de novo não repete; cancelada, sai da lista
+✔ NI-02 acionada e não recebida: a Central a impede antes, e o aviso não sai; se a Central não agir, sai um, depois de 60 min
+✔ NI-03 ordem recebida, em execução, concluída, impedida ou de controle nunca gera este aviso
+✔ NI-04 ordem que já ganhou substituta não avisa: a do distribuidor do D4 é reemitida sozinha, e a da Joana também conta
+✔ NI-05 ordem impedida, reaberta e que vence sem ninguém voltar a recebê-la: avisa; vencida há mais de 24 h não vira enxurrada ao ligar a vigia
+✔ VG-1a número inteiro escrito como 60.0, 6e1 ou 600.0: conector e cadastro aceitam, a vigia mede, e a recuperação e os outros avisos seguem
+✔ VG-1b valor inválido é recusado com motivo claro e não apaga o que estava valendo; gravado por fora, vira 'sem números' com aviso, sem parar a vigia
+✔ VG-2a ordem recebida, impedida com commit salvo, reaberta e vencida: um aviso que manda ler a_recuperar, sem dizer que nada foi feito; cancelada, sai da lista
+✔ VG-2b recebida antes sem commit registrado: o aviso manda conferir o ramo; nunca recebida: segue o texto e a chave de sempre
+✔ VG-3 cada limite avisa por si em cada faixa: leituras em 70% não calam escritas na mesma hora, nem em 85%; nada se repete, e a chave é a que os alertas do D8 leem
+limites: 17 aprovados, 0 reprovados
+
+== vencimento.sh
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✔ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+vencimento: 9 aprovados, 0 reprovados
+
+== canal-d3.sh
+noar · ok 1 - X-0 sobe a função COM o delta e a função da base; credenciais fictícias no banco local
+noar · ok 2 - X-1 função nova com o banco AINDA SEM o delta (implantar a função antes do SQL não muda nada): HMAC do D3 e leituras seguem como hoje; cabeçalho D3 = 400
+noar · ok 3 - X-2 banco com o delta, canal DESLIGADO: HMAC do D3 como hoje e SEM marca; pedido direto = 401; registro da chave pela rota de painel (login humano + passkey)
+noar · ok 4 - X-3 canal LIGADO, antes da virada: pedido direto assinado entra SEM selo HMAC, pela função existente; assinatura inválida = 401 mesmo com selo válido no corpo (sem volta); outro emissor = 400
+noar · ok 5 - X-4 T2: escrita do D3 pelo HMAC com o canal ligado ainda passa, mas fica MARCADA fora da cadeia (visível na leitura pública); leitura não marca
+noar · ok 6 - X-5 VIRADA (so_ed25519): HMAC e Bearer isolado do D3 = 401; só as leituras da lista fechada passam; o caminho direto segue; os outros emissores não mudam
+noar · ok 7 - X-6 outros emissores: a função COM o delta responde IGUAL à função da base, byte a byte, para corpo vazio, com BOM, com bytes inválidos e multibyte (leitura única ≡ req.text())
+noar · # pass 7
+noar · # fail 0
+pacote · ok 1 - X-0 sobe a função COM o delta e a função da base; credenciais fictícias no banco local
+pacote · ok 2 - X-1 função nova com o banco AINDA SEM o delta (implantar a função antes do SQL não muda nada): HMAC do D3 e leituras seguem como hoje; cabeçalho D3 = 400
+pacote · ok 3 - X-2 banco com o delta, canal DESLIGADO: HMAC do D3 como hoje e SEM marca; pedido direto = 401; registro da chave pela rota de painel (login humano + passkey)
+pacote · ok 4 - X-3 canal LIGADO, antes da virada: pedido direto assinado entra SEM selo HMAC, pela função existente; assinatura inválida = 401 mesmo com selo válido no corpo (sem volta); outro emissor = 400
+pacote · ok 5 - X-4 T2: escrita do D3 pelo HMAC com o canal ligado ainda passa, mas fica MARCADA fora da cadeia (visível na leitura pública); leitura não marca
+pacote · ok 6 - X-5 VIRADA (so_ed25519): HMAC e Bearer isolado do D3 = 401; só as leituras da lista fechada passam; o caminho direto segue; os outros emissores não mudam
+pacote · ok 7 - X-6 outros emissores: a função COM o delta responde IGUAL à função da base, byte a byte, para corpo vazio, com BOM, com bytes inválidos e multibyte (leitura única ≡ req.text())
+pacote · # pass 7
+pacote · # fail 0
+conjunto · ok 1 - X-0 sobe a função COM o delta e a função da base; credenciais fictícias no banco local
+conjunto · ok 2 - X-1 função nova com o banco AINDA SEM o delta (implantar a função antes do SQL não muda nada): HMAC do D3 e leituras seguem como hoje; cabeçalho D3 = 400
+conjunto · ok 3 - X-2 banco com o delta, canal DESLIGADO: HMAC do D3 como hoje e SEM marca; pedido direto = 401; registro da chave pela rota de painel (login humano + passkey)
+conjunto · ok 4 - X-3 canal LIGADO, antes da virada: pedido direto assinado entra SEM selo HMAC, pela função existente; assinatura inválida = 401 mesmo com selo válido no corpo (sem volta); outro emissor = 400
+conjunto · ok 5 - X-4 T2: escrita do D3 pelo HMAC com o canal ligado ainda passa, mas fica MARCADA fora da cadeia (visível na leitura pública); leitura não marca
+conjunto · ok 6 - X-5 VIRADA (so_ed25519): HMAC e Bearer isolado do D3 = 401; só as leituras da lista fechada passam; o caminho direto segue; os outros emissores não mudam
+conjunto · ok 7 - X-6 outros emissores: a função COM o delta responde IGUAL à função da base, byte a byte, para corpo vazio, com BOM, com bytes inválidos e multibyte (leitura única ≡ req.text())
+conjunto · # pass 7
+conjunto · # fail 0
+index.ts: 0 linhas retiradas, 6 acrescentadas · diferem: Files noar/custodia/ordens-core.mjs and pacote/custodia/ordens-core.mjs differ;Files noar/supabase/functions/pts-hml/index.ts and pacote/supabase/functions/pts-hml/index.ts differ;Only in pacote/supabase/functions/pts-hml: execucao-ordens.ts;
+canal do D3: igual nas três

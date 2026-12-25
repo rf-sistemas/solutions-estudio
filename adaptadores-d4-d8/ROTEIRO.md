@@ -2,20 +2,34 @@
 
 **Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-Este ramo, `claude/d7-vigia-limites`, soma ao `a9b6654` a correção da vigia pedida pelo Renato em 25/12, às 9h54 da Bahia. **Só a pasta `operacao/` (vigia), os testes, as evidências e este roteiro mudaram.** O `a9b6654` continua intacto no ramo dele. Sobre o `ef74a75`, que o D3 aprovou para laboratório com duas condições (nota PTS 90, solutions-tests `fd3ec69`), este commit corrige só os três achados dele: VG-1, VG-2 e VG-3. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
+Este ramo, `claude/d7-pacote-v214`, atende à ordem do Renato de 25/12, às 19h55 da Bahia: o pacote do `a9b6654`, já com a vigia corrigida do `00b87bf`, refeito sobre a Central que está no ar e o `main` atual, e integrado às janelas delegadas do D4. O `a9b6654`, o `ef74a75` e o `00b87bf` continuam intactos nos ramos deles.
+
+**Bases usadas:**
+
+| Peça | Commit |
+|---|---|
+| Central no ar, com o canal direto do D3 | v2.14-d3, `bf70796` do solutions-tests (privado; lida do git no teste e nunca copiada para cá) |
+| Ponte e telas publicadas | `main` `e719b2b` |
+| Janelas delegadas do D4 | `8c498ab`, que complementa o `7006dcd` |
+| Coordenação e acionamento do D4 | `8712f73` |
+| Antes, no banco | P-1 `96d00c1`, ritmo `ad4908c`, conjunto `2b9e43f` |
+| Registro | `b53edd6` |
+
+**Nunca publicar este pacote sobre a v2.13.** A v2.13 não tem o canal direto do D3, e voltar a ela o apaga.
 
 ## Decisões do Renato, 25/12/2026
 
 - Operação automática 24 horas, todos os dias. Entendo que inclui feriados.
 - D4 a D8: 6 acionamentos em 24 horas e 4 por janela, cada um.
 - D3: 6 por janela, depois do Lote 1. O `ligar.sql` do Lote 1 já faz essa troca.
-- Uma janela por dia, assinada por ele. Começo pelo piloto do D6.
+- Começo pelo piloto do D6.
+- Uma janela por dia, assinada por ele, enquanto as janelas delegadas do D4 não estiverem ligadas. Depois, uma assinatura única por etapa (seção "Janelas delegadas").
 
 ## O que entra
 
 | Peça | Arquivo | Onde |
 |---|---|---|
-| Receber, dar sinal, concluir e impedir | `edge/execucao-ordens.ts` | pts-hml v2.13 |
+| Receber, dar sinal, concluir e impedir | `edge/execucao-ordens.ts` | pts-hml v2.14-d3 |
 | Ponte, comando e instruções da rotina | `ponte/`, `cliente/`, `rotina/` | `main` |
 | Janela, telas, credencial e conector | `propostas/aplicar.py` | arquivos do D1; para se o arquivo mudou |
 | Cadastro, limites, ativação e volta por agente | `cadastro/saida/` | banco HML |
@@ -23,6 +37,7 @@ Este ramo, `claude/d7-vigia-limites`, soma ao `a9b6654` a correção da vigia pe
 | Vigia: recuperação e avisos | `operacao/vigia.sql` | banco HML; nasce desligada |
 | Números do orçamento do conector, para a vigia | `operacao/vigia_orcamento.sql` | banco HML; só no dia em que o `MCP_ORCAMENTO` for ligado ou trocado |
 | Etapas e texto da janela | `operacao/etapas.json`, `janela-texto.mjs` | uso manual |
+| Texto da delegação por etapa, com os limites aprovados | `operacao/delegacao-texto.mjs` | uso manual, para conferir a tela |
 
 ## Sequência de implantação
 
@@ -32,13 +47,13 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
 2. **Lote 1** do roteiro de implantação (P-1, ritmo, conjunto, ligar). Traz os 6 por janela do D3.
 3. **Banco (D1)**, um arquivo por vez:
    1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
-   2. `operacao/dia_inteiro.sql` (pular se o arquivo do D4 for o `71467be` ou mais novo: a regra já vem nele e a aplicação para com aviso);
+   2. `operacao/dia_inteiro.sql`: **pular**. A regra já vem no `8712f73`, e o arquivo se recusa a entrar por cima. Só serve a quem usar o D4 anterior ao `71467be`;
    3. `cadastro/saida/cadastro.sql`;
    4. `operacao/vigia.sql`. Se outra versão da vigia já estiver instalada, tirá-la antes com `vigia_desligar.sql` e o `vigia_volta.sql` do commit dela; por cima, o arquivo recusa.
-   > Sempre que `d4_acionamento.sql` for reaplicado (é ele que religa a regra R1-A), aplicar `dia_inteiro.sql` logo depois. Sem isso, a parada da meia-noite volta. A vigia avisa.
-4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml v2.13; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana.
+   5. janelas delegadas do D4 (`8c498ab`), na ordem do LEIA-ME dele: chave e passkey no banco, `janelas_delegadas.sql` e `conferir.sql` com tudo `t`. Nasce desligada. Também pode entrar antes dos itens 3 e 4: testei as duas ordens.
+4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml **v2.14-d3**, junto com as duas propostas do D4 (`prontidao-edge.patch` e `capacidade-painel.patch`), em qualquer ordem e numa publicação só; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana. Aplicar antes a linha de saúde do D4 (`conector-saude.patch`): a peça `conector` inclui D4 a D8 nela, e sem isso a Central os considera não prontos.
 5. **D6:** Renato gera as chaves em `credencial.html`, cria a rotina e assina a delegação. O D1 aplica `credencial-d6.sql`, publica a identidade, aplica `ativar-d6.sql` e liga o interruptor `d4_acionamento`.
-6. **Piloto assistido.**
+6. **Piloto assistido**, com janela assinada pelo Renato ou com a delegação da etapa `piloto`.
 7. **`vigia_ligar.sql`**, com ordem do Renato, e D6 em 24 horas.
 8. **Entrada dos demais**, um por vez: passo 5 sem o interruptor. A delegação assinada uma vez já lista os cinco.
 9. **Distribuição automática:** coordenador do D1. Antes, o Registro precisa dos cinco ativos e do horário novo (`registro-horarios.proposta.json`), com a passkey do Renato. Até aqui, quem escolhe o destino é a Joana.
@@ -50,6 +65,25 @@ Só com ordem do Renato. No mesmo passo em que o D1 criar ou trocar o `MCP_ORCAM
 `psql … -v orcamento='<o mesmo texto do MCP_ORCAMENTO>' -f operacao/vigia_orcamento.sql`
 
 O banco não enxerga essa configuração do conector, por isso os números precisam ser informados. O arquivo recusa texto que o próprio conector ignoraria, com o motivo, e o que estava valendo continua. Inteiro escrito com casa decimal (`60.0`) é aceito, como no conector, e gravado como `60` (VG-1). Esquecer não gera alarme falso: a vigia percebe que os limites separados estão valendo, avisa uma vez por dia que faltam os números e não mede o uso até recebê-los.
+
+## Janelas delegadas
+
+Com a peça do D4 ligada, o Renato assina **uma** delegação por etapa. A Joana abre, renova e fecha uma janela por desenvolvedor, e a troca diária deixa de existir.
+
+- **Texto da assinatura:** `node operacao/delegacao-texto.mjs <cliente do D4> <etapa>`. Mudar de etapa é assinar outra delegação; a nova substitui a anterior.
+- **Limites:** D4 a D8 com 4 por janela e 6 em 24 horas, como aprovado (D6 com 3 por janela no piloto). A capacidade do D4 fica em 24; subir é outra assinatura e não faz parte deste pacote.
+- **No teto de 24 horas a ordem espera**, sem impedimento, e sai quando o saldo libera.
+- **Prontidão:** a Central mede, a cada ciclo, rotina, identidade na ponte, delegação de ordens e conector. Faltando um item, só aquele agente espera, sem gastar acionamento.
+- **Parar:** pausar um agente ou revogar a delegação, na hora e sem assinatura. Quem está trabalhando termina.
+- **Mudar limite de um agente:** pausar, aplicar `limites-dN.sql`, retomar.
+
+O que ajustei na vigia para conviver com ela:
+
+1. **Fila que não andava.** O distribuidor do D4 só escolhe quem já tem janela, e a janela delegada só abre para ordem que já existe. Demanda sem destino certo ficava parada para sempre. Agora a vigia pede a janela pela porta pública do D4, que decide com as travas dela, no máximo uma vez a cada 6 horas por demanda e agente. Demanda dirigida a um agente já funcionava.
+2. **Avisos falsos.** Janela delegada não pede mais assinatura a 60 e 30 minutos do fim, e ficar sem janela por falta de trabalho não é mais "operação parada".
+3. **Aviso novo.** Ordem parada há mais de 10 minutos com o agente sem janela gera um aviso, com o motivo.
+
+Sem a peça do D4, ou com ela desligada, a vigia responde como antes.
 
 ## Etapas
 
@@ -81,6 +115,8 @@ O D2 está bloqueado e fica fora. O máximo simultâneo é opinião do D8 por si
 Só se, nas últimas 24 horas: nenhuma ordem duplicada, perdida ou sem desfecho; nenhuma ordem ou escrita da Joana recusada por limite (429); uso do conector abaixo de 70% em toda hora (85% é parada); auditorias do D3 em dia. Reprovou: volta à janela da etapa anterior.
 
 ## Troca diária da janela
+
+**Vale só enquanto as janelas delegadas não estiverem ligadas.**
 
 Só existe uma janela aberta, de no máximo 24 horas. Fazer no mesmo horário todo dia; a vigia avisa a 60 e a 30 minutos do fim.
 
@@ -171,6 +207,7 @@ Uma ordem por vez, depois da janela nova aberta:
 - ordem reaberta que venceu sem ser recebida de novo, com ou sem trabalho salvo de antes;
 - conector em 70% e 85% de cada limite que está valendo;
 - limites separados ligados no conector sem os números cadastrados na vigia;
+- com a delegação em vigor, ordem parada há mais de 10 minutos com o agente sem janela, e o motivo;
 - volta da parada da meia-noite; falha da recuperação.
 
 **Conector.** A vigia descobre sozinha qual regra está valendo, pelo que o próprio conector registra:
@@ -186,11 +223,32 @@ Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 le
 
 **Ordem reaberta que venceu sem ser recebida de novo (VG-2).** Tem aviso próprio, no lugar do anterior, porque pode haver trabalho de antes. Com commit salvo, manda lê-lo em `a_recuperar` antes de cancelar e continuar dele. Sem commit registrado, manda conferir o ramo da ordem no GitHub.
 
-`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, uso de cada limite do conector, ordens vencidas sem início, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
+`pts_hml.d7_situacao()` mostra, só para leitura, a janela mais nova, todas as janelas abertas, a delegação em vigor, saldos, uso de cada limite do conector, ordens vencidas sem início, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
 
 **Limite importante:** os avisos ficam na lista que a Joana lê (`central_avisos`). Eles **não a acordam nem tocam no tablet**. De madrugada, a recuperação funciona sozinha, mas um aviso só é visto quando alguém lê. Só conclusão e impedimento acordam a Joana. Se o banco inteiro parar, a vigia para junto.
 
 ## Testes
+
+### Deste commit, sobre as bases novas
+
+| Conjunto | Resultado |
+|---|---|
+| Canal direto do D3, com a prova do próprio canal: função no ar, com o pacote, e com o pacote mais as propostas do D4 | 7 de 7 em cada |
+| Ponte publicada: testes do `main` antes e depois do pacote | 39 de 39 em cada; `executar.mjs` com 0 linhas retiradas |
+| Ponta a ponta sobre a v2.14-d3, com o início rápido do D1 no meio de D4 a D8 | 16 de 16 |
+| Cadastro e peças | 18 de 18 |
+| Instalação e volta com as janelas delegadas, nas duas ordens (PostgreSQL 16 e 17) | 11 de 11 em cada |
+| Operação com as janelas delegadas e a prontidão medida pela própria função (PostgreSQL 16 e 17) | 16 de 16 em cada |
+| Defeitos plantados na parte nova da vigia | 5 de 5 |
+| Vencimento, continuidade, limites do conector e operação contínua, sobre o `8712f73` | 9, 9, 17 e 17, todos |
+
+Comecei sobre o `7006dcd`. O D4 publicou o `8c498ab` durante o trabalho, e refiz a integração sobre ele. A linha que o pacote acrescentava na Central impedia a proposta do D4 de entrar depois; mudei o lugar dela, e agora as duas entram em qualquer ordem.
+
+Na primeira rodada, o AD-05 falhou uma vez por espera da ponte. Passou nas seis repetições seguintes. A causa provável, não provada, é uma resposta perdida no laboratório, que não a reprocessava como o workflow real faz a cada 15 minutos; corrigi o laboratório.
+
+`DENO=<deno> D7_TESTS=<clone do solutions-tests> bash adaptadores-d4-d8/testes/sobre.sh <rodar.sh | delegadas.sh | delegadas-mutacoes.sh | continuidade.sh | …>` · `canal-d3.sh` e `ponte-publicada.sh` (Deno 2.9)
+
+### De antes, nos commits anteriores
 
 | Conjunto | Resultado |
 |---|---|
@@ -223,11 +281,13 @@ Na primeira rodada da continuidade, dois casos falharam por erro do próprio tes
 
 ## Pendências
 
+- **D1:** a tela de assinatura da delegação (`claude/d7-assinatura-delegacao`, `f3fc5cf`) chama `…/central/janelas-delegadas/`, e a proposta do D4 cria `…/central/janelas-joana/`. É preciso escolher um nome antes de publicar as duas.
+- **D8:** dar texto próprio ao aviso `d7:esperajanela:*`. Até lá, chega como "Alerta da vigia".
+
 - **D1:** a validade de 2 horas depois do fim da janela, aprovada pelo Renato, já está no conector v31 (`2e536f5`). Este roteiro ainda descreve a regra anterior, que vale enquanto a v31 não for implantada.
 - **D8:** dar texto próprio à ordem reaberta e vencida (`d7:reaberta:*`). Até lá, ela chega uma vez por canal como "Alerta da vigia", que manda ver a lista da Central. Usei chave nova porque o texto dele para `d7:naoiniciada:*` diz "Nada foi feito nela", o que aqui seria falso.
 - **D8:** decidir se um segundo limite na mesma faixa (escritas em 70% depois das leituras) também deve acordar a Joana e o tablet. Hoje os alertas dele juntam os dois num caso só e avisam de novo a 85%. O aviso novo aparece na lista `central_avisos`. A chave por limite, `d7:cota:<hora><1, 2 ou 3>:<70 ou 85>`, já é lida pelo código dele.
 - **D1:** expor os limites em vigor no conector. Isso dispensaria cadastrar os números à mão. O limite da leitura consolidada não é vigiado, nem antes nem agora.
-- **Renato ou D3:** o D4 já levou a regra do dia inteiro para o arquivo dele no `71467be`. Definir qual versão vai à auditoria, `3e2fb8c` ou `71467be`; este pacote funciona com as duas.
 - **D4:** o distribuidor não deve sugerir de novo a demanda cuja ordem foi cancelada.
 - **Renato:** credencial do D3, que vence em 31/12/2026, às 23h59 da Bahia. A do D1 vence em 12/01/2027, à 1h19.
 - **Confirmado pelo Renato:** D4, D6, D7 e D8 executam; D5 só revisa.
@@ -242,13 +302,15 @@ Na primeira rodada da continuidade, dois casos falharam por erro do próprio tes
 Do mais leve ao mais completo:
 
 1. **Um agente:** `desativar-dN.sql`. A sessão em curso perde o acesso.
-2. **Todos de D4 a D8:** interruptor `d4_acionamento` em `{"ligado": false}`, ou encerrar a janela.
-3. **Vigia:** `vigia_desligar.sql`. Nada em andamento é afetado; as quedas deixam de ser recuperadas sozinhas.
-   - **Só esta correção:** `vigia_desligar.sql`, `vigia_volta.sql` deste commit, `vigia.sql` do `ef74a75` e `vigia_ligar.sql`. Se havia números do conector, cadastrá-los de novo com `vigia_orcamento.sql`, só com inteiros, porque a volta os apaga. O banco fica idêntico ao de antes, e voltam a valer as duas condições do D3. Os avisos já gravados ficam.
+2. **Janelas delegadas:** `desligar.sql` do D4 fecha só as janelas da Joana, e volta a valer a janela assinada. Quem está trabalhando termina.
+3. **Todos de D4 a D8:** interruptor `d4_acionamento` em `{"ligado": false}`, ou encerrar a janela.
+4. **Vigia:** `vigia_desligar.sql`. Nada em andamento é afetado; as quedas deixam de ser recuperadas sozinhas.
+   - **Só a parte das janelas delegadas:** `vigia_desligar.sql`, `vigia_volta.sql` deste commit, `vigia.sql` do `00b87bf` e `vigia_ligar.sql`. Voltam os avisos falsos e a fila parada, se a delegação estiver ligada.
+   - **Também VG-1 a VG-3:** o mesmo, com o `vigia.sql` do `ef74a75` e `vigia_ligar.sql`. Se havia números do conector, cadastrá-los de novo com `vigia_orcamento.sql`, só com inteiros, porque a volta os apaga. O banco fica idêntico ao de antes, e voltam a valer as duas condições do D3. Os avisos já gravados ficam.
    - **Também a correção anterior:** o mesmo, com o `vigia.sql` do `a9b6654`. O alerta falso volta se os limites separados estiverem ligados.
    - **Só os números do conector:** `vigia_orcamento.sql` com `-v orcamento=''`, no mesmo passo em que o `MCP_ORCAMENTO` for retirado.
-4. **Limites ou horário:** números anteriores na decisão, gerar e aplicar `limites-dN.sql`, sem janela aberta.
-5. **Permissão da Joana:** devolver o `chaves-ordens.json` anterior, já assinado.
-6. **Código:** publicar a pts-hml e o conector anteriores; reverter a ponte no `main`.
-7. **Banco, nesta ordem:** `vigia_desligar.sql`, `vigia_volta.sql`, `cadastro_volta.sql` (só se nunca houve ordem de D4 a D8), `dia_inteiro_volta.sql`, e a coluna de volta de `ORDEM-HML.txt`, parando antes do S20. Se já houve ordem, ficar nos itens 1 a 3: histórico não se apaga. Por último, a volta do Lote 1.
-8. **Credenciais:** apagar os segredos do agente no GitHub, na função e na rotina.
+5. **Limites ou horário:** números anteriores na decisão, gerar e aplicar `limites-dN.sql`, sem janela aberta.
+6. **Permissão da Joana:** devolver o `chaves-ordens.json` anterior, já assinado.
+7. **Código:** publicar de novo a pts-hml **v2.14-d3** (`bf70796`), nunca a v2.13, e o conector anterior; reverter a ponte no `main` só no que este pacote acrescentou, sem desfazer o `e719b2b`.
+8. **Banco, nesta ordem:** `desligar.sql` e `janelas_delegadas_volta.sql` do D4, `vigia_desligar.sql`, `vigia_volta.sql`, `cadastro_volta.sql` (só se nunca houve ordem de D4 a D8), e a coluna de volta de `ORDEM-HML.txt`, parando antes do S20. Se já houve ordem, ficar nos itens 1 a 4: histórico não se apaga. Por último, a volta do Lote 1.
+9. **Credenciais:** apagar os segredos do agente no GitHub, na função e na rotina.
