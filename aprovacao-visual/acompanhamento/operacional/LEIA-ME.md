@@ -39,6 +39,7 @@ Vale nas duas leituras, com e sem o atributo. Sem esses fatos na Central, o pain
 
 - Vencer não libera: ordem acionada que venceu sem recebimento segue 🟡 até o desenvolvedor registrar algo depois. Ordem que nunca foi acionada segue a regra já aprovada.
 - Vencida (V-1 do D5): o painel informa que a Central registrará o impedimento e não prevê novo acionamento. No prazo, os textos são os do `50f8962`.
+- Validade mínima (OBS-1 do D5): a Central recusa acionar ordem que vence em menos de 25 min. O painel faz essa conta para a hora prevista do novo acionamento (retomada no minuto par, acionamento no minuto seguinte, como no cron do HML) e, se não couber, informa o impedimento em vez da segunda tentativa. Ordem sem data de validade lida: texto de antes.
 - "Esquecida?": passaram 10 min da hora de a Central agir e não há registro.
 - A previsão usa os prazos do HML em 25/12 (20 min; 45 no D3), escritos no núcleo; se a retomada trouxer outro prazo, vale o dela. O alerta é de 5 min para todos; o da Central para o D3 é de 25.
 - O painel só mostra. Impedir de fato o segundo acionamento ou a segunda sessão é da Central (D1).
@@ -61,7 +62,7 @@ Sem a rota (404, 401, 403): o painel avisa, segue com as leituras de hoje e não
 
 ## Testes
 - `node --test operacional/teste-operacional.cjs` (23).
-- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13 e V-1. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
+- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13, V-1 e OBS-1. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
 - `bash operacional/contrato-d1.sh` (3): função real do D1 num PostgreSQL 16 descartável, com a Central da bancada dele. A Central aceita outra finalidade e recusa a mesma,
   como o painel diz; 155 fases e 60 abertas antigas, seguindo o cursor, deixam o painel igual ao banco.
 - `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 66 defeitos plantados nesta parte (42 + 24 da espera).

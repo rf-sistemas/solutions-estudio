@@ -133,3 +133,21 @@ test("V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prev�
   const x = cenario(8, { fases: ["emitida", "acionada"], validade: 5 }); x.doc.ordens_abertas[0].expira_em = null; x.central.ordens[0].expira_em = null; x.doc.ordens_abertas = [{ ...x.doc.ordens_abertas[0], codigo: "ORD-FICT-OUT" }]; x.doc.ordens_abertas_resumo.ha_mais = true;
   assert.match(D1(painel(x, { operacional: x.doc })).monitor.motivo.texto, /a Central registrará o impedimento/, "vencida fora da página, sem a data");
 });
+
+test("OBS-1 validade mínima da Central na hora prevista da retomada: sem 25 min restantes, o painel não anuncia novo acionamento", () => {
+  const ac = ["emitida", "acionada"], v503 = [...ac, "falha503"], ret = [...ac, "retomada"], reab = [...ac, [2, "impedimento", "central", "central: x"], [6, "retomada", "joana", "reabrir"]];
+  // acionada às 12:00 → retomada prevista 12:20 → novo acionamento 12:21 e segundos: precisa valer até 12:46 e segundos
+  const ver = (m, fases, validade, avisa, certo) => { for (const [q, f] of DUAS) for (const pode of [true, false]) {
+    const d = f(m, { fases, validade, pode, ultimo: fases === v503 ? "falhou" : "aceito" }), t = JSON.stringify([d.monitor, d.estado, d.atividade, d.disponibilidade.motivos.filter((y) => y.fonte === "Central")]), n = [q, m, validade].join(" ");
+    assert.equal(/tentativa 1 de 2|de novo \(|mesma ordem de novo|aguardando a Central acionar|em retomada|recuperação automática/.test(t), avisa, n); assert.match(d.monitor.motivo.texto, certo, n); assert.equal(d.monitor.situacao.chave, "aguardando", n); seguro(d, n); assert.doesNotMatch(d.monitor.motivo.texto, /validade venceu/);
+  } };
+  const nao = /a Central registrará o impedimento; a validade que resta não chega aos 25 min/;
+  for (const v of [22, 30, 45, 46]) ver(8, ac, v, false, nao);
+  for (const v of [47, 60, 480]) ver(8, ac, v, true, /até 12:20, a Central aciona a mesma ordem de novo$/);
+  ver(2, v503, 40, false, nao); ver(2, v503, 60, true, /aciona a mesma ordem de novo/);
+  ver(20.5, ret, 46, false, nao); ver(20.5, ret, 47, true, /vai acionar a mesma ordem de novo/);
+  ver(8, reab, 32, false, nao); ver(8, reab, 34, true, /aguardando a Central acionar/);
+  for (const [q, f] of DUAS) assert.match(f(24, { validade: 47 }).monitor.motivo.texto, /tentativa 2 de 2 · .*até 12:41, a Central registra impedimento$/, q + ": segunda tentativa não muda");
+  // ciclo de 2 em 2 min: acionada em minuto ímpar (12:01) → 12:21 → retomada 12:22 → acionamento 12:23 e segundos → precisa valer até 12:48 e segundos
+  const impar = [[0.9, "emitida", "joana"], [1, "acionamento", "central", "canal"]]; ver(8, impar, 48, false, nao); ver(8, impar, 49, true, /aciona a mesma ordem de novo/);
+});
