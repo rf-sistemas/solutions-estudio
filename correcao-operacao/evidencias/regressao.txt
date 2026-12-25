@@ -9,7 +9,7 @@
 ✔ OI-08 códigos antigos, de outro login ou de outra tarefa não liberam nada; o atual libera
 ✔ OI-09 nota para agente: a nota real é gravada uma vez e a ordem usa o número reservado
 ✖ OI-10 LIMITE: na nota para agente, se a resposta da emissão se perde, a ordem existe, mas a ferramenta diz ordem = null e conclui assim
-✔ OI-11 LIMITES: registrar_demanda não é atômica (resposta perdida e retomada = duas linhas); e quem declara distinta_de a ordem que é
+✖ OI-11 LIMITES: registrar_demanda não é atômica (resposta perdida e retomada = duas linhas); e quem declara distinta_de a ordem que é
 ✔ OI-12 ordem de controle: cancelar continua funcionando sem código, com número próprio, e não entra na fila
 ✔ OI-13 orçamento desligado: 60 por hora como na v28, conexão não deixa registro, conferir conta como chamada; ligado, operacao_retomar
 ✖ OI-14 LIMITE: com duas escritas parecidas, quem segue ao pé da letra 'distinta_de = parecidas' alterna entre elas e não passa; quem ac

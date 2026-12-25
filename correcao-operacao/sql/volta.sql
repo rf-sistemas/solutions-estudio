@@ -1,5 +1,5 @@
 begin;
--- Volta da correção: devolve as cinco funções ao texto exato de 901d284 e tira a que foi criada. Antes, reimplantar a Edge v30 (ou v29).
+-- Volta da correção: devolve as seis funções ao texto exato de 901d284 e tira as duas criadas. Antes, reimplantar a Edge v30 (ou v29).
 -- Nenhum dado é apagado: operações, notas e ordens ficam. Para remover tudo: depois desta, identificacao-operacao/sql/volta.sql.
 do $$ begin if to_regprocedure('joana_op.ordem_situacao(text)') is null then raise exception 'PARAR: a correção não está aplicada'; end if; end $$;
 create or replace function joana_op.sanear(u uuid, t timestamptz) returns void language sql as $$
@@ -54,6 +54,9 @@ begin
 end $$;
 create or replace function joana_op.concluir(o bigint, res jsonb, t timestamptz default clock_timestamp()) returns jsonb language plpgsql as $$ declare x joana_op.operacao; begin
   x := joana_op.exigir(o); update joana_op.operacao set estado = 'concluida', resultado = res, concluida_em = t where id = o; return jsonb_build_object('veredito','feita','codigo',x.codigo,'resultado',res); end $$;
+create or replace function joana_op.falhar(o bigint, m text, t timestamptz default clock_timestamp()) returns jsonb language plpgsql as $$ declare x joana_op.operacao; begin
+  x := joana_op.exigir(o); if joana_op.ordem_existe(x.reserva) then return joana_op.concluir(o, x.passos || jsonb_build_object('ordem_id', x.reserva, 'aviso', m), t); end if;
+  update joana_op.operacao set estado = case when passos = '{}' then 'falhou' else 'parcial' end, motivo = m, resultado = nullif(passos,'{}'), concluida_em = t where id = o returning * into x; return jsonb_build_object('veredito', x.estado, 'codigo', x.codigo, 'motivo', m); end $$;
 create or replace function joana_op.porta(op text, p jsonb) returns jsonb language plpgsql as $$ declare u uuid := (p->>'login_mcp')::uuid; x joana_op.operacao; l text[]; begin
   if op = 'abrir' then return joana_op.abrir(u, p->>'ferramenta', array(select jsonb_array_elements_text(p->'alvos')), md5((p->'args')::text), joana_op.sinais(p->>'texto'), p->'args', p->>'texto',
     array(select jsonb_array_elements_text(coalesce(p->'apos','[]'))), array(select jsonb_array_elements_text(coalesce(p->'distinta_de','[]'))), p->>'retomar', p->>'reserva'); end if;
@@ -63,8 +66,9 @@ create or replace function joana_op.porta(op text, p jsonb) returns jsonb langua
   if x.estado = 'concluida' then return jsonb_build_object('veredito','feita','codigo',x.codigo,'resultado',x.resultado); end if;
   if op = 'concluir' then return joana_op.concluir(x.id, p->'resultado'); elsif op = 'falhar' then return joana_op.falhar(x.id, left(p->>'motivo', 300)); end if; raise exception 'op desconhecida'; end $$;
 drop function joana_op.ordem_situacao(text);
+drop function joana_op.conferir_em(text);
 do $$ declare v text; begin
-  select string_agg(proname || ':' || md5(prosrc), ' ' order by proname) into v from pg_proc where pronamespace = to_regnamespace('joana_op') and proname in ('sanear','fila','abrir','concluir','porta');
-  if v is distinct from 'abrir:5552189db8b0f22e700da0a3cd42335b concluir:7e1151635a5105731a4c2150f1c27c2c fila:949a3221fd19802a8220a7076cebfeb2 porta:10f8c210a78de6c7eb9d2373d62129d1 sanear:7789926f3bd82cd87a25804b1e8d631b' then raise exception 'PARAR: o texto não voltou ao de 901d284; nada mudou'; end if;
+  select string_agg(proname || ':' || md5(prosrc), ' ' order by proname) into v from pg_proc where pronamespace = to_regnamespace('joana_op') and proname in ('sanear','fila','abrir','concluir','falhar','porta');
+  if v is distinct from 'abrir:5552189db8b0f22e700da0a3cd42335b concluir:7e1151635a5105731a4c2150f1c27c2c falhar:75de6dad2b31a30062f6f8a63c591fd3 fila:949a3221fd19802a8220a7076cebfeb2 porta:10f8c210a78de6c7eb9d2373d62129d1 sanear:7789926f3bd82cd87a25804b1e8d631b' then raise exception 'PARAR: o texto não voltou ao de 901d284; nada mudou'; end if;
 end $$;
 commit;

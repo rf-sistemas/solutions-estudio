@@ -13,6 +13,11 @@ origem v30 · conferir.sql antes: 1|t 2|t 3|t 4|f 5|f 6|t · depois: 1|t 2|t 3|t
 ✔ CO-12 o acionamento cai logo depois da emissão: a mesma ordem é acionada uma vez
 ✔ CO-13 acionamento registrado e resposta perdida: não se sabe se o canal recebeu, então não se repete; a resposta diz isso e a vigia da Central, que já existe, retoma uma vez
 ✔ CO-14 as recusas da Central valem: sem janela, agente em sessão, ordem vencida ou cancelada não acionam, não viram impedimento e não emitem outra; quando a causa passa, segue
+✔ CO-17 RV-1, o caso do D3: nota para agente com a resposta perdida e, com o código dela na mão, ordem de execução para o mesmo trabalho, com o mesmo texto ou sem palavra em comum: nenhuma segunda ordem
+✔ CO-18 RV-1 com gravação tardia e na direção contrária: a ordem que chega depois também segura a segunda, e ordem com resposta perdida não vira outra por nota para agente
+✔ CO-19 trabalho legítimo não para: depois de nota para agente que correu bem, ordem diferente com o código dela passa direto; segunda ordem de propósito passa citando a primeira; falha verdadeira não segura nada
+✔ CO-20 RV-2: a resposta diz que a ordem está pendente, por quê e qual ferramenta usar; cada uma das duas aciona a mesma ordem uma vez; sem conseguir ler, diz que não está confirmada
+✔ CO-21 RV-3: as seis escritas que podem ter gravado aparecem como 'efeito não confirmado' e dizem onde conferir, no erro e na lista; as outras continuam 'sem efeito'
 ✔ CO-15 qualquer ordem de instalação é segura: Edge corrigida sobre o SQL de antes grava, retoma e não duplica; Edge de antes sobre o SQL corrigido também
 ✔ CO-16 volta: as funções retornam ao texto exato de 901d284, os dados ficam, a Edge de antes segue; aplicar ou voltar duas vezes é recusado sem mudar nada
 rc=0

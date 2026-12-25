@@ -21,16 +21,18 @@ export function comOperacao(reg: (n: string, d: string, s: any, f: (a: any) => P
   let retomarPendente: ((a: { codigo: string }) => Promise<any>) | undefined;   // a ordem_retomar_pendente que o próprio índice registra
   /** A ordem reservada por esta operação, se existir na Central. Gravada e nunca acionada: continua pela retomada segura da Central (trava por agente e por ordem, emissor, janela, escopo, validade, intervalo), que nunca emite outra. */
   const ordemDe = async (codigo: string) => {
-    const ler = () => porta("ordem", { codigo }).catch(() => null);   // sem correcao.sql no banco: vale o comportamento de antes
-    let o = await ler(), motivo: string | undefined; if (!o?.codigo) return null;
+    const ler = () => porta("ordem", { codigo }).catch(() => undefined);   // undefined = não deu para saber (banco fora do ar ou sem correcao.sql); null = não existe
+    let o = await ler(), motivo: string | undefined; if (!o?.codigo) return o === undefined ? undefined : null;
     if (o.acionar_pendente && retomarPendente) { try { motivo = (await retomarPendente({ codigo: o.codigo }))?.motivo; } catch (e) { motivo = String((e as Error).message); } o = (await ler()) ?? o; }
     const { acionamento, acionar_pendente, ...r } = o;
     return { ...r, acionamento: { acionado: acionamento === "aceito", situacao: acionamento, ...(acionar_pendente ? { pendente: true, para_acionar: "operacao_retomar com o código da operação; não emita outra" } : {}), ...(acionamento !== "aceito" && motivo ? { motivo } : {}) } };
   };
-  const RECUPERADA = "A ordem já estava gravada; só a resposta da emissão se perdeu. É a mesma ordem: nenhuma outra foi emitida.";
   const recuperada = async (nome: string, base: any, codigo: string) => {
-    const o = await ordemDe(codigo); if (!o) return null; const { aviso: _, ...r } = base ?? {};
-    return { ...r, ...(nome === "ordem_emitir" ? { codigo: o.codigo, acionamento: o.acionamento } : {}), ordem: o, recuperada: true, aviso: RECUPERADA, operacao: codigo };
+    const o = await ordemDe(codigo); if (o === null) return null; const { aviso: _, ...r } = base ?? {};
+    if (!o) return { ...r, aviso: "Emissão NÃO CONFIRMADA: a ordem pode existir. Não emita outra. Leia operacoes_feitas desta tarefa e, se a ordem estiver pendente, use operacao_retomar com o código desta operação.", operacao: codigo };
+    const a: any = o.acionamento, agora = a.acionado ? "Ela já foi acionada: não há nada a refazer." : a.pendente ? `Está PENDENTE, ainda sem acionamento${a.motivo ? ` (${a.motivo})` : ""}. Para acionar a mesma ordem, use operacao_retomar com o código desta operação, ou ordem_retomar_pendente com ${o.codigo}.`
+      : a.situacao === "sem confirmação" ? "O acionamento foi registrado, mas não se sabe se o agente o recebeu; a Central acompanha e retoma sozinha. Veja em central_fila." : `Situação: ${o.vencida ? "vencida" : o.estado}. Veja em central_fila.`;
+    return { ...r, ...(nome === "ordem_emitir" ? { codigo: o.codigo, acionamento: a } : {}), ordem: o, recuperada: true, aviso: `A ordem ${o.codigo} já está gravada; só a resposta da emissão se perdeu. Não emita outra para o mesmo trabalho. ${agora}`, operacao: codigo };
   };
   const executar = async (nome: string, args: Args, extra: Args) => {
     const v = await porta("abrir", { ferramenta: nome, alvos: ALVOS[nome]?.(args) ?? [], args, texto: TEXTOS.map((k) => args[k]).filter((x) => typeof x === "string").join(" "), reserva: novaOrdem(), ...extra });
@@ -38,13 +40,14 @@ export function comOperacao(reg: (n: string, d: string, s: any, f: (a: any) => P
       const o = v.veredito === "repetida" && ["ordem_emitir", "pts_comentar"].includes(String(v.codigo).split(".")[0]) ? await ordemDe(v.codigo) : null; return o ? { ...v, ordem: o } : v; }
     const o: Operacao = { id: v.operacao, reserva: v.reserva, passos: v.passos }; let r: any;
     try { r = await fns.get(nome)!(v.args ?? args, o); }
-    catch (e) { const f = await porta("falhar", { operacao: o.id, motivo: String((e as Error).message) }); if (f.veredito === "feita") return (await recuperada(nome, f.resultado, f.codigo)) ?? { ...f.resultado, operacao: f.codigo }; throw new Error(`${(e as Error).message} · operação ${f.codigo}: ${f.veredito}; para continuar, operacao_retomar`); }
+    catch (e) { const f = await porta("falhar", { operacao: o.id, motivo: String((e as Error).message) }); if (f.veredito === "feita") return (await recuperada(nome, f.resultado, f.codigo)) ?? { ...f.resultado, operacao: f.codigo }; throw new Error(`${(e as Error).message} · operação ${f.codigo}: ${f.conferir_em ? `efeito não confirmado, pode ter gravado. Não reenvie: confira em ${f.conferir_em} e, só se não estiver lá, use operacao_retomar` : `${f.veredito}; para continuar, operacao_retomar`}`); }
     const c = await porta("concluir", { operacao: o.id, resultado: r });
     if (nome === "pts_comentar" && r?.ordem === null) { const x = await recuperada(nome, r, c.codigo); if (x) return x; }   // a nota só sabe que a emissão deu erro; a ordem pode existir
+    if (nome === "pts_comentar" && r?.ordem === null && /indispon/.test(String(r.aviso))) r = { ...r, aviso: `${r.aviso}. A ordem não aparece gravada agora, mas pode chegar atrasada: antes de emitir outra, leia operacoes_feitas desta tarefa.` };
     return { ...(r && typeof r === "object" && !Array.isArray(r) ? r : { resultado: r }), operacao: c.codigo };
   };
   reg("operacoes_feitas", "O que você já gravou, por alvo (tarefa TSK-…, pedido DEM-…, demanda:N, criar:tarefa), com o código de cada operação, a 'ultima' e o que ficou interrompido. LEIA ao voltar sem memória da conversa e antes de escrever. Só leitura.", { alvos: z.array(z.string().max(60)).max(10).optional() }, (a) => porta("ler", { alvos: a.alvos ?? [] }));
-  reg("operacao_retomar", "Continua uma operação interrompida ou parcial pelo código. Se a ordem dela já foi gravada e não acionada, aciona a MESMA ordem. O servidor tem o conteúdo original: não reescreva.", { codigo: z.string().max(60), apos: cods, distinta_de: cods }, async (a) => {
+  reg("operacao_retomar", "Continua uma operação interrompida ou parcial pelo código. Se a ordem dela já foi gravada e não acionada, aciona a MESMA ordem. Se a operação está com efeito não confirmado, confira antes se ela já existe: retomar grava de novo. O servidor tem o conteúdo original: não reescreva.", { codigo: z.string().max(60), apos: cods, distinta_de: cods }, async (a) => {
     const nome = String(a.codigo).split(".")[0]; if (!fns.has(nome)) throw new Error("código de operação desconhecido"); return executar(nome, {}, { retomar: a.codigo, apos: a.apos ?? [], distinta_de: a.distinta_de ?? [] }); }, true);
   return (nome: string, desc: string, schema: any, fn: (a: any, o?: Operacao) => Promise<unknown>, escrita = false) => {
     if (nome === "ordem_retomar_pendente") retomarPendente = fn;
