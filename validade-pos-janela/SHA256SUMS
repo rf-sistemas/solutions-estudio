@@ -1,0 +1,12 @@
+0491ee03407b8ebec3609135d3db00b69708877124e75847634ebddf99434860  ./LEIA-ME.md
+46623521ea18a2c81f987d608d2f416d48dd8a96dccf7a1192035ac6e377ecc0  ./evidencias/mutacoes.txt
+ffe1826606c4a68ec3f7a7bbf04d5db22b21116356a8edb2204f07ea22437a9c  ./evidencias/suite.txt
+cdbad90cdc04e7d6fdb30be17716ae2342237d93806358e7530a8016239a00cf  ./implantacao/gerar-v30.mjs
+f4d83dc3b9c54b62549e9284d0f2e81cfce0c7ac569e18300d138d50b91ac7b2  ./sql/validade.sql
+afb8a0145c46bdc1c18da921ff15f4ff691cfde0405325322692ab9f5f4a2630  ./sql/validade_volta.sql
+082cd165f56d4c5c0419ee34313178db6ff45cf72998fcbf730b0174669d504e  ./testes/foto.sql
+b396260539838918fd6b7b80aba9bce5f7821aa49d103e408dee439842c07cc2  ./testes/mutacoes.sh
+28fff71580db4177c2e85813e72588df6b944a5b986436b55b5dee8a7e50374f  ./testes/rodar.sh
+2a201dc12dd58360439af09bf439b4c96aa5cb46bde3307f7fe3b7bed4b31722  ./testes/validade.test.mjs
+5444b88fc0d3d82c105bc0ff15d340930bd8b321e22c77b592e0abc164980e81  ../protocolo/joana-integral/v18/mcp-estudio-v30/index.ts
+21c26171e7b221649abaa8d6883797c71f5d48de8db80551369f688b35edba62  ../protocolo/joana-integral/v18/mcp-estudio-v30/limite.ts

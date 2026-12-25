@@ -1,0 +1,6 @@
+edge-sem-prazo: pega (✖ VP-01 ✖ VP-02 ✖ VP-03 ✖ VP-05 ✖ VP-06 )
+edge-sem-limite-da-delegacao: pega (✖ VP-02 )
+sql-sem-recusa: pega (✖ VP-04 )
+sql-bloqueia-a-central: pega (✖ VP-04 )
+sql-so-conclusao: pega (✖ VP-04 )
+mutações pegas: 5/5
