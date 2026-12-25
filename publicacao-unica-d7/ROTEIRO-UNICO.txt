@@ -2,13 +2,16 @@
 # passo | ida | volta      cada arquivo é commit:caminho. Extrair: git show <commit>:<caminho>. Conferir: HASHES.txt.
 # INSTALAR de cima para baixo. VOLTAR de baixo para cima, pela terceira coluna. Parar na primeira recusa. Sem janela aberta, com auditoria do D3 e autorização do Renato.
 #
+# ANTES DO PASSO 08: a pts-hml "completa", a credencial D4_GITHUB_LEITURA e a tela do Maestro têm de estar no ar, com GET /pts/v1/maestro/pronto
+#   respondendo pode_instalar_banco: true. Sem isso ninguém consegue aprovar nem publicar depois do 08. Ordem completa em ROTEIRO.md, seção 4.
+#
 # 01 a 19: 8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt, SEM MUDANÇA (a volta do passo 15 é a c67812e). Não estão copiados aqui para não haver duas versões.
 #
 # conector v31 (D1 2e536f5). A Edge mcp-estudio v31 entra depois do 22 e sai antes dele
 20 | 2e536f5:identificacao-operacao/sql/operacao.sql | 2e536f5:identificacao-operacao/sql/volta.sql
 21 | 2e536f5:validade-pos-janela/sql/validade.sql | 2e536f5:validade-pos-janela/sql/validade_volta.sql
 22 | 2e536f5:correcao-operacao/sql/correcao.sql | 2e536f5:correcao-operacao/sql/volta.sql
-# painel do D6 (D1 1e59dea): só leitura. A Edge pts-hml entra depois do 23 e sai antes dele
+# painel do D6 (D1 1e59dea): só leitura. A rota já está na pts-hml "completa" e responde 501 até este passo
 23 | 1e59dea:painel-operacional/sql/limites.sql | 1e59dea:painel-operacional/sql/limites_volta.sql
 # vigia (D7) e alertas (D8): nascem desligados
 24 | 00b87bf:adaptadores-d4-d8/operacao/vigia.sql | 00b87bf:adaptadores-d4-d8/operacao/vigia_volta.sql

@@ -1,0 +1,14 @@
+montadas
+montadas
+montadas: volta, completa e execucao
+✔ MR-01 função nova e tela publicadas, passo 08 ainda não: Aprovar e Publicar seguem o caminho de hoje, com a passkey, e a tela nova só explica
+✔ MR-02 com o passo 08: Aprovar, no Painel e no Estúdio, abre a tela do Maestro; ela aprova e autoriza com duas assinaturas e só diz concluída quando o site mostra a versão
+✔ MR-03 tarefa sem tela: o relatório aparece exatamente como o servidor montou, e a decisão técnica vai até o main
+✔ MR-04 ajuste, digital recusada, novo ajuste e desistência com o contrato real do D4
+✔ MR-05 sem ver, não assina: tela ou relatório trocado no caminho não abre botão; o commit que mudou depois de aberto é recusado
+✔ MR-06 login: sem sessão, ou com ela vencida, entra pelo Painel e volta para a mesma decisão; com login que a Central não aceita, para e explica
+✔ MR-07 volta sem publicar de novo: desfeito o banco, os mesmos botões voltam ao caminho antigo, também com a função v2.14-d3
+✔ MR-08 rejeitar e cancelar não passam pela tela nova e continuam funcionando depois do passo 08
+✔ MR-09 canal direto do D3 e CORS: a montagem com a execução de D4 a D8 responde ao D3 igual à v2.14-d3, e as rotas novas aceitam o navegador
+ℹ pass 9
+ℹ fail 0
