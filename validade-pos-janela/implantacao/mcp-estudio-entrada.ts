@@ -1,0 +1,2 @@
+// Entrada da Edge mcp-estudio: v30.1 = v29 + validade até 2 h depois da janela (VJ-1, VJ-2 e VJ-4 do D3). PROPOSTA, NÃO IMPLANTADA. Exige ANTES, no banco: P-1 (96d00c1) e validade-pos-janela/sql/validade.sql. Aplicar e voltar: ../LEIA-ME.md
+import "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/ab6d1592ad3a71e1ac4e93fd8df0f41dcff2b360/protocolo/joana-integral/v18/mcp-estudio-v30/index.ts";

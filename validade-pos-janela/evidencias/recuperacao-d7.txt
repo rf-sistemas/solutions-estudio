@@ -1,0 +1,39 @@
+# Suíte de vencimento do D7 (a9b6654), PostgreSQL 16, Deno 2.1.4
+## ANTES: sem o validade.sql
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✔ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+vencimento: 9 aprovados, 0 reprovados
+## ANTES: com o validade.sql de 8a95c8b (o defeito VJ-1)
+✖ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✖ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✔ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+  AssertionError [ERR_ASSERTION]: {"pare":true,"status":409,"motivo":"central: ordem vencida às 2026-12-25 05:29Z (validade = fim da janela + 2 h); fase conclusao recusada, nada foi gravado","saida":3}
+  AssertionError [ERR_ASSERTION]: {"pare":true,"status":409,"motivo":"central: ordem vencida às 2026-12-25 05:27Z (validade = fim da janela + 2 h); fase conclusao recusada, nada foi gravado","saida":3}
+vencimento: 7 aprovados, 2 reprovados
+## DEPOIS: com o validade.sql desta entrega
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✔ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+vencimento: 9 aprovados, 0 reprovados
+rc=0

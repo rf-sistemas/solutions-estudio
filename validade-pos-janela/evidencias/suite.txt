@@ -1,30 +1,44 @@
-== ANTES (v29, banco sem o SQL)
+# PostgreSQL 16, Node 22, Deno 2.9.10, código de ab6d1592ad3a71e1ac4e93fd8df0f41dcff2b360
+== ANTES (v29, banco sem o validade.sql)
 VP-01 antes {"min_apos_fim":0,"assinada_igual_ao_banco":true,"confere":true,"acionada":true,"fires":1}
 ✔ VP-01 emissão com janela aberta: validade = fim da janela + 2 h (antes: = fim); a ordem confere com a delegação vigente (48 h) e é acionada uma vez
-VP-02 antes {"horas_de_validade":4,"emitida":true,"acionada":true}
+VP-02 antes {"horas_de_validade":3.999722222222222,"emitida":true,"acionada":true}
 ✔ VP-02 delegação menor que fim + 2 h: a validade fica no máximo da delegação (nunca acima) e a ordem confere
-VP-03 antes {"janela_aberta":"0","vencida":true,"conclusao":201,"estado":"concluida"}
-✔ VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: a ordem já estava vencida e mesmo assim aceitava)
-VP-04 antes {"conclusao":201,"gravadas":1,"fase_da_central":"ok"}
-✔ VP-04 recusa após o vencimento: 2 h e 1 min depois do fim, conclusão, execução e impedimento do agente são recusados e nada é gravado; as fases da Central seguem (antes: tudo aceito)
+VP-03 antes {"janela_aberta":"0","vencida":true,"conclusao":"CONCLUSÃO RECUSADA (P-1): a ordem ORD-20261225-FUJF4E69 venceu às 2026-12-25 04:36:26Z; peça nova ordem assinada","estado":"em_execucao"}
+✔ VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: vencida, a P-1 recusa)
+VP-04 antes {"conclusao":"CONCLUSÃO RECUSADA (P-1): a ordem ORD-20261225-8LHX6CL7 venceu às 2026-12-25 03:35:27Z; peça nova ordem assinada","gravadas":0,"fase_da_central":"ok"}
+✔ VP-04 depois do vencimento (2 h e 1 min após o fim): a P-1 recusa a conclusão; recebida, sessão e execução são recusadas; nada é gravado; as fases da Central seguem
+VP-07 antes {"impedimento":201,"estado":"impedida","depois":{"conclusao":"CONCLUSÃO RECUSADA (P-1): a ordem ORD-20261225-W60163B3 venceu às 2026-12-25 03:35:28Z; peça nova ordem assinada"},"gravadas":1,"acionamentos_novos":0}
+✔ VP-07 (VJ-1) impedimento depois do vencimento: entra uma vez, com o commit salvo; a ordem não revive e nenhuma outra fase passa
 VP-05 antes {"ordem_valida":false,"retomada":[false],"nova_acionada":null,"acionamentos_novos":0,"fires_novos":0}
 ✔ VP-05 janela continua exigida para ACIONAR: com a janela fechada e a ordem ainda válida, a retomada automática e uma ordem nova não acionam (antes e depois iguais)
 VP-06 antes {"acionada":false,"motivo":"validade","estado":"impedida","min_validade":10}
 ✔ VP-06 emissão com 10 min de janela: antes impedida por validade insuficiente (vence com a janela); depois acionada, com 2 h 10 min para concluir
-== DEPOIS (v30 + validade.sql)
+VP-08 antes {"2":{"aceita":false,"aberta":true,"pode":false,"motivo":"validade","proximo":null,"acionada":false},"10":{"aceita":false,"aberta":true,"pode":false,"motivo":"validade","proximo":null,"acionada":false},"24":{"aceita":false,"aberta":true,"pode":false,"motivo":"validade","proximo":null,"acionada":false},"26":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:31Z","acionada":true},"200":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:30Z","acionada":true}}
+✔ VP-08 (VJ-2) consulta igual à emissão, no começo e no fim da janela: o que a central_janela responde é o que acontece ao emitir
+VP-09 antes {"escopo":{"aceita":true,"aberta":true,"pode":false,"motivo":"nova_janela","proximo":null},"vencida":{"aceita":false,"aberta":false,"pode":false,"motivo":"sem_janela","proximo":null},"fechada":{"aceita":false,"aberta":false,"pode":false,"motivo":"sem_janela","proximo":null},"emitidas":[false,null],"acionamentos_novos":0}
+✔ VP-09 (VJ-2) fora da janela nada muda: no prazo adicional a consulta diz sem_janela, a emissão não aciona, e fora do escopo continua nova_janela
+== DEPOIS (v30.1 + validade.sql)
 VP-01 depois {"min_apos_fim":120,"assinada_igual_ao_banco":true,"confere":true,"acionada":true,"fires":1}
 ✔ VP-01 emissão com janela aberta: validade = fim da janela + 2 h (antes: = fim); a ordem confere com a delegação vigente (48 h) e é acionada uma vez
 VP-02 depois {"horas_de_validade":5,"emitida":true,"acionada":true}
 ✔ VP-02 delegação menor que fim + 2 h: a validade fica no máximo da delegação (nunca acima) e a ordem confere
 VP-03 depois {"janela_aberta":"0","vencida":false,"conclusao":201,"estado":"concluida"}
-✔ VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: a ordem já estava vencida e mesmo assim aceitava)
-VP-04 depois {"conclusao":"central: ordem vencida às 2026-12-25 04:58Z (validade = fim da janela + 2 h); fase conclusao recusada, nada foi gravado","execucao":"central: ordem vencida às 2026-12-25 04:58Z (validade = fim da janela + 2 h); fase execucao recusada, nada foi gravado","impedimento":"central: ordem vencida às 2026-12-25 04:58Z (validade = fim da janela + 2 h); fase impedimento recusada, nada foi gravado","gravadas":0,"fase_da_central":"ok"}
-✔ VP-04 recusa após o vencimento: 2 h e 1 min depois do fim, conclusão, execução e impedimento do agente são recusados e nada é gravado; as fases da Central seguem (antes: tudo aceito)
+✔ VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: vencida, a P-1 recusa)
+VP-04 depois {"conclusao":"CONCLUSÃO RECUSADA (P-1): a ordem ORD-20261225-T4FZGDKQ venceu às 2026-12-25 05:35:27Z; peça nova ordem assinada","recebida":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase recebida recusada, nada foi gravado","sessao_iniciada":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase sessao_iniciada recusada, nada foi gravado","execucao":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase execucao recusada, nada foi gravado","gravadas":0,"fase_da_central":"ok"}
+✔ VP-04 depois do vencimento (2 h e 1 min após o fim): a P-1 recusa a conclusão; recebida, sessão e execução são recusadas; nada é gravado; as fases da Central seguem
+VP-07 depois {"impedimento":201,"estado":"impedida","depois":{"recebida":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase recebida recusada, nada foi gravado","sessao_iniciada":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase sessao_iniciada recusada, nada foi gravado","execucao":"central: ordem vencida às 2026-12-25 05:35Z (validade = fim da janela + 2 h); fase execucao recusada, nada foi gravado","conclusao":"CONCLUSÃO RECUSADA (P-1): a ordem ORD-20261225-ZHHAH4GJ venceu às 2026-12-25 05:35:28Z; peça nova ordem assinada"},"gravadas":1,"acionamentos_novos":0}
+✔ VP-07 (VJ-1) impedimento depois do vencimento: entra uma vez, com o commit salvo; a ordem não revive e nenhuma outra fase passa
 VP-05 depois {"ordem_valida":true,"retomada":[false],"nova_acionada":null,"acionamentos_novos":0,"fires_novos":0}
 ✔ VP-05 janela continua exigida para ACIONAR: com a janela fechada e a ordem ainda válida, a retomada automática e uma ordem nova não acionam (antes e depois iguais)
 VP-06 depois {"acionada":true,"motivo":null,"estado":"acionada","min_validade":130}
 ✔ VP-06 emissão com 10 min de janela: antes impedida por validade insuficiente (vence com a janela); depois acionada, com 2 h 10 min para concluir
-== regressão: suíte OI da v29 rodando a v30, com validade.sql no banco
+VP-08 depois {"2":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:34Z","acionada":true},"10":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:34Z","acionada":true},"24":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:33Z","acionada":true},"26":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:32Z","acionada":true},"200":{"aceita":true,"aberta":true,"pode":true,"motivo":null,"proximo":"2026-12-25T05:36:31Z","acionada":true}}
+✔ VP-08 (VJ-2) consulta igual à emissão, no começo e no fim da janela: o que a central_janela responde é o que acontece ao emitir
+VP-09 depois {"escopo":{"aceita":true,"aberta":true,"pode":false,"motivo":"nova_janela","proximo":null},"vencida":{"aceita":false,"aberta":false,"pode":false,"motivo":"sem_janela","proximo":null},"fechada":{"aceita":false,"aberta":false,"pode":false,"motivo":"sem_janela","proximo":null},"emitidas":[false,null],"acionamentos_novos":0}
+✔ VP-09 (VJ-2) fora da janela nada muda: no prazo adicional a consulta diz sem_janela, a emissão não aciona, e fora do escopo continua nova_janela
+✔ VP-10 (VJ-2) a conta da consulta: sem prazo é a de antes; com prazo, respeita a delegação, o intervalo e o fim da janela
+== regressão: suíte OI da v29 rodando a v30.1, com validade.sql no banco
 ✔ OI-01 ordem_emitir completa: o número reservado é o assinado e o gravado; a assinatura confere com a cha
 ✔ OI-02 guardas preservadas: login, papel, chave errada, repositório, tipo do D3, finalidade e ordem viva (
 ✔ OI-03 concorrência: 8 conversas sem código, textos e finalidades diferentes, ao mesmo tempo, dão uma or
@@ -40,8 +54,11 @@ VP-06 depois {"acionada":true,"motivo":null,"estado":"acionada","min_validade":1
 ✔ OI-13 orçamento desligado: 60 por hora como na v28, conexão não deixa registro, conferir conta como cha
 ✔ OI-14 LIMITE: com duas escritas parecidas, quem segue ao pé da letra 'distinta_de = parecidas' alterna en
 ✔ OI-15 instalar e voltar: sem o SQL, escrita com fila dá erro e nada é gravado, e leitura e cancelar segu
-== volta
-reinstalar por cima: recusado (PARAR)
-foto sem=249e66224fab72f310b9a146e53f5a86 com=d590eab0939bbc3f79ae877c60739367 depois_da_volta=249e66224fab72f310b9a146e53f5a86
-volta: banco idêntico ao de antes
+== instalar e voltar
+✔ IN sem_p1: recusado, nada mudou
+✔ IN p1_desligada: recusado, nada mudou
+✔ IN p1_trocada: recusado, nada mudou
+✔ IN repetida: recusado, nada mudou
+foto sem=da23cf5be49cd87ff06edd20dd602f7a com=b0e85576561002943449689b7ae93e79 depois_da_volta=da23cf5be49cd87ff06edd20dd602f7a
+✔ IN volta: banco idêntico ao de antes
 rc=0

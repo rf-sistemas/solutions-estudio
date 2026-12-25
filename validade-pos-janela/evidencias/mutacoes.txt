@@ -1,6 +1,14 @@
-edge-sem-prazo: pega (✖ VP-01 ✖ VP-02 ✖ VP-03 ✖ VP-05 ✖ VP-06 )
-edge-sem-limite-da-delegacao: pega (✖ VP-02 )
-sql-sem-recusa: pega (✖ VP-04 )
-sql-bloqueia-a-central: pega (✖ VP-04 )
-sql-so-conclusao: pega (✖ VP-04 )
-mutações pegas: 5/5
+edge-sem-prazo: pega (VP-01 VP-02 VP-03 VP-05 VP-06 VP-08 )
+edge-sem-limite-da-delegacao: pega (VP-02 VP-10 )
+consulta-pelo-fim-da-janela: pega (VP-08 )
+consulta-so-no-saldo-da-janela: pega (VP-08 )
+consulta-promete-depois-do-fim: pega (VP-10 )
+sql-sem-recusa: pega (VP-04 VP-07 )
+sql-bloqueia-a-central: pega (VP-04 VP-07 )
+sql-volta-a-barrar-impedimento: pega (VP-07 )
+sql-volta-a-barrar-conclusao: pega (VP-04 )
+sql-esquece-a-execucao: pega (VP-04 VP-07 )
+sql-sem-exigir-a-p1: pega (IN p1_desligada IN p1_trocada IN sem_p1 )
+sql-aceita-p1-desligada: pega (IN p1_desligada )
+mutações pegas: 12/12
+rc=0
