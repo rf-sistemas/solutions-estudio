@@ -40,14 +40,14 @@ export function escolherOrdem(ordens, agente) {
 }
 
 /**
- * E-1 (parecer D3 1cd571a): qual sessão abriu cada ordem e até que fase. A Central não devolve isso ao agente, então a ponte anota no próprio
+ * E-1 (parecer D3 1cd571a): qual sessão abriu cada ordem e a última fase CONFIRMADA dela. A Central não devolve isso ao agente, então a ponte anota no próprio
  * livro (ponte/processados.txt, no fim da linha do pedido). Só vão HMACs com o segredo da ponte: o ramo público não mostra ordem, sessão nem fase.
  */
 export function registro(segredo, linhas = []) {
   const h = (...x) => crypto.createHmac("sha256", segredo).update("PONTE-DONA/1:" + x.join("|")).digest("hex").slice(0, 32), donas = new Map(); let marca = "";
   for (const l of linhas) { const m = /\sdona=([0-9a-f]{32})\.([0-9a-f]{32})$/.exec(l); if (m) donas.set(m[1], m[2]); }   // a última vale
   return {
-    /** @returns { minha: true | false | null (ninguém anotado), n: índice da última fase desta sessão } */
+    /** @returns { minha: true | false | null (ninguém anotado), n: índice da última fase confirmada desta sessão } */
     ver(codigo, sessao) { const d = donas.get(h(codigo)); if (!d) return { minha: null, n: -1 }; const n = ABERTURA.findIndex((f) => h(codigo, sessao, f) === d); return { minha: n >= 0, n }; },
     anotar(codigo, sessao, fase) { const k = h(codigo), d = h(codigo, sessao, fase); donas.set(k, d); marca = ` dona=${k}.${d}`; },
     marca: () => marca,
@@ -63,20 +63,20 @@ export function proximas(o, agente, sessao, reg) {
   return o.estado === "em_execucao" && minha ? [] : null;
 }
 
-/** Sem resposta da função da Central (rede ou erro do caminho): a fase PODE ter sido gravada. Um 5xx com "erro" é da própria função: transação desfeita. */
-const semResposta = (r) => r.status >= 500 && !r.d?.erro;
-/** A conexão nem abriu: a Central com certeza não recebeu a fase. */
-const naoSaiu = (e) => ["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"].includes(e?.cause?.code);
-
-/** Grava as fases uma de cada vez, só avançando depois do 201. Falha de rede ou 5xx = incerto: não repete nem segue. */
+/**
+ * Grava as fases uma de cada vez, só avançando depois do 201. Falha de rede ou 5xx = incerto: para ali.
+ * N-1 (parecer D3 f2cebb5): fase incerta NUNCA é anotada como gravada. A sessão continua dona, na última fase confirmada, e o reenvio manda a incerta
+ * de novo. `recebida` e `execucao` não se repetem, porque o estado da ordem mostra se entraram; `sessao_iniciada` pode aparecer duas vezes, nunca faltar.
+ */
 async function gravar(api, codigo, fases, sessao, detalhe, reg) {
   const feitas = [];
   for (const fase of fases) {
-    let r; try { r = await api.chamar("POST", `/pts/v1/ordens/${codigo}/fase`, { fase, detalhe, sessao }); }
-    catch (e) { if (!naoSaiu(e)) reg.anotar(codigo, sessao, fase); feitas.push({ fase, status: null, incerto: true, erro: String(e?.message || e).slice(0, 200) }); break; }
-    if (r.status === 201 || semResposta(r)) reg.anotar(codigo, sessao, fase);
-    feitas.push({ fase, status: r.status, ...(r.status >= 500 ? { incerto: true } : {}), ...(r.status === 201 ? {} : { erro: String(r.d?.erro || "recusada").slice(0, 300) }) });
-    if (r.status !== 201) break;
+    let r, erro; try { r = await api.chamar("POST", `/pts/v1/ordens/${codigo}/fase`, { fase, detalhe, sessao }); } catch (e) { erro = String(e?.message || e).slice(0, 200); }
+    const ok = r?.status === 201, incerto = !r || r.status >= 500;
+    if (ok) reg.anotar(codigo, sessao, fase);
+    else if (incerto) reg.anotar(codigo, sessao, ABERTURA[Math.max(0, ABERTURA.indexOf(fase) - 1)]);
+    feitas.push({ fase, status: r?.status ?? null, ...(incerto ? { incerto: true } : {}), ...(ok ? {} : { erro: erro ?? String(r.d?.erro || "recusada").slice(0, 300) }) });
+    if (!ok) break;
   }
   return feitas;
 }
@@ -108,7 +108,7 @@ export function fasesDoPedido(v) {
 
 /**
  * Lê as ordens ANTES de gravar, na mesma execução (nenhuma ida a mais à ponte), e grava só o que falta. Reenviar o mesmo pedido depois de uma
- * resposta incerta é seguro: o que esta sessão já gravou não se repete (E-2).
+ * resposta incerta é seguro: o que está confirmado não se repete e o que ficou incerto é mandado antes de seguir (E-2, N-1).
  * @returns { status, fases, ja_registradas, tarefa, erro?, incerto? } — 201 gravou o que faltava; 200 já estava tudo gravado por esta sessão. Só nesses dois lê a tarefa.
  */
 export async function fases(api, p, agente, conferir, reg) {

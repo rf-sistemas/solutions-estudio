@@ -16,15 +16,16 @@ Ramo `claude/d4-ponte-inicio-rapido`, sobre o `main` `88d94fd`. Nada de banco, E
 - **`fases`**: relê a ordem na Central, grava só as fases que faltam, uma de cada vez, e para na primeira recusa. Depois devolve a tarefa. Não aceita `conclusao` nem `impedimento`.
 
 ## Correções do parecer do D3 (`solutions-tests` `1cd571a`)
-Delta para auditoria: `git diff 3e09ac34ef3bb4ea5e206f9cc776688d0be00d8a..HEAD`.
+Delta de E-1 a E-3: `3e09ac3..278e121`. Delta do N-1: `git diff 278e1215d1f466f50b4eccd79afe67b29f9f621b..HEAD`.
 
 | Achado | Correção | Prova |
 |---|---|---|
 | E-1 / P-1: push perdido, segunda ordem marcada | `iniciar` não marca outra ordem se já houver uma em curso | PP-04, PP-10 |
 | E-1 / P-2: salto de fase | `fases` confere a ordem e o estado dela antes de gravar; fora da sequência dá 409. Vale para a ordem, não só para a lista do pedido | PP-11 |
 | E-1 / P-3: outra sessão reabre a ordem | só a sessão dona continua; a outra recebe 409 e `proximas: null` | PP-12, IN-07 |
-| E-1 / P-4: fases repetidas | o que esta sessão já gravou não se repete: volta 200 | PP-13 |
-| E-2: abandono em resposta incerta | `incerto: true`; a rotina manda o mesmo pedido mais uma vez, e a ponte continua do ponto real | PP-14, IN-09, IN-10 |
+| E-1 / P-4: fases repetidas | o que está confirmado desta sessão não se repete: volta 200 | PP-13 |
+| E-2: abandono em resposta incerta | `incerto: true`; a rotina manda o mesmo pedido mais uma vez, e a ponte continua do ponto real | PP-14, IN-10 |
+| N-1 (parecer final, `f2cebb5`): `execucao` sem `sessao_iniciada` confirmada | fase incerta não é anotada como gravada; a sessão continua dona, e o reenvio manda essa fase antes de `execucao` | IN-09, PP-14, PP-16 |
 | E-3: textos | sessão pública e "não aceita pular", corrigidos neste arquivo | — |
 
 **Reaproveitado do D3:** a leitura das ordens dentro da mesma execução e a trava do `iniciar`. O fluxo normal continua com 2 idas à ponte.
@@ -32,7 +33,7 @@ Delta para auditoria: `git diff 3e09ac34ef3bb4ea5e206f9cc776688d0be00d8a..HEAD`.
 **Acrescentado à sugestão dele:** a identidade da sessão. A sugestão conferia só o estado, então outra sessão ainda poderia continuar uma ordem `recebida`. A Central não informa a dona ao agente; por isso a ponte a anota em `ponte/processados.txt`, no fim da linha do pedido (`dona=…`). São só HMACs com o segredo que a ponte já tem: não mostram ordem, sessão nem fase. O workflow não muda, e a ponte antiga lê o mesmo livro sem problema.
 
 **Limites:**
-- Se a conexão cair com `sessao_iniciada` já enviada, não há como saber se ela entrou. A ponte não a repete e segue para `execucao`. Se a Central não a recebeu, essa fase fica faltando na atividade.
+- Se a Central gravar `sessao_iniciada` e só a resposta se perder, o reenvio a grava de novo: ela aparece duas vezes na mesma ordem, da mesma sessão. Nunca falta. `recebida` e `execucao` não se repetem, porque o estado da ordem mostra se entraram.
 - Ordem `recebida` sem dona anotada (push do `iniciar` perdido): a primeira sessão que continuar vira a dona.
 - Ordem reaberta que também perca o push do novo `iniciar`: a dona anotada ainda é a da rodada anterior, e a sessão nova é recusada. A ordem precisa ser reaberta ou reemitida.
 - A ação antiga `fase` não mudou: continua usada para `conclusao` e `impedimento` e não tem estas travas.

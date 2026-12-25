@@ -60,10 +60,14 @@ test("IN-08 registro: só HMAC no livro, a última linha vale, segredo ou linha 
   for (const x of [cod(1), S, "recebida"]) assert.ok(!l1.includes(x)); b.anotar(cod(1), S2, "recebida"); assert.equal(I.registro("k", [l1, "id2 ok 2026" + b.marca()]).ver(cod(1), S).minha, false);
   assert.equal(I.registro("outro", [l1]).ver(cod(1), S).minha, null); assert.equal(I.registro("k", ["id ok 2026", "", l1 + "x", l1.replace("dona", "x")]).ver(cod(1), S).minha, null);
 });
-test("IN-09 incerto: rede cortada ou 502 sem corpo contam como talvez gravada; erro da Central ou conexão que nem abriu, não", async () => {
-  const caso = async (falha) => { const reg = livre(); const r = await I.fases({ chamar: async (m) => { if (m === "GET") return { status: 200, d: { ordens: [linha(1, { estado: "recebida" })] } }; if (falha instanceof Error) throw falha; return falha; } }, { codigo: cod(1), sessao: S, fases: ["sessao_iniciada", "execucao"] }, "dev1-claude", vale, reg); assert.equal(r.incerto, true); assert.equal(r.fases.length, 1); return reg.ver(cod(1), S).n; };
-  assert.equal(await caso(new Error("fetch failed", { cause: { code: "UND_ERR_SOCKET" } })), 1); assert.equal(await caso({ status: 502, d: { txt: "bad gateway" } }), 1);
-  assert.equal(await caso(new Error("fetch failed", { cause: { code: "ECONNREFUSED" } })), -1); assert.equal(await caso({ status: 500, d: { erro: "falha interna" } }), -1);
+test("IN-09 incerto (rede cortada, conexão que nem abriu, 5xx com ou sem corpo): a sessão segue dona e a fase incerta NÃO conta como gravada", async () => {
+  const falhas = [new Error("fetch failed", { cause: { code: "UND_ERR_SOCKET" } }), new Error("fetch failed", { cause: { code: "ECONNREFUSED" } }), { status: 502, d: { txt: "bad gateway" } }, { status: 500, d: { erro: "falha interna" } }];
+  for (const falha of falhas) for (const [k, fase] of I.ABERTURA.entries()) {
+    const reg = livre(), o = linha(1, { estado: k ? "recebida" : "acionada" }), P = (estado, s = S) => I.proximas({ ...o, estado }, "dev1-claude", s, reg); if (k === 2) reg.anotar(cod(1), S, "sessao_iniciada");
+    const r = await I.fases({ chamar: async (m) => { if (m === "GET") return { status: 200, d: { ordens: [o] } }; if (falha instanceof Error) throw falha; return falha; } }, { codigo: cod(1), sessao: S, fases: I.ABERTURA.slice(k) }, "dev1-claude", vale, reg);
+    assert.equal(r.incerto, true); assert.deepEqual(r.fases.map((x) => x.fase), [fase]); assert.ok(!r.ja_registradas.includes(fase)); assert.equal(reg.ver(cod(1), S).minha, true); assert.equal(P("recebida", S2), null); assert.equal(P("em_execucao", S2), null);
+    assert.deepEqual(P("recebida"), I.ABERTURA.slice(k === 2 ? 2 : 1), "a incerta volta a ser mandada antes da seguinte: " + fase); assert.deepEqual(P("em_execucao"), []);
+  }
 });
 test("IN-10 ordens ilegíveis antes de gravar: 'fases' não grava; falha passageira vem como incerta, recusa não", async () => {
   for (const [g, inc] of [[null, true], [{ status: 503, d: {} }, true], [{ status: 200, d: {} }, true], [{ status: 401, d: { erro: "x" } }, undefined]]) { const ch = [], r = await I.fases({ chamar: async (m) => { ch.push(m); if (!g) throw new Error("fora"); return g; } }, { codigo: cod(1), sessao: S, fases: ["execucao"] }, "dev1-claude", vale, livre()); assert.equal(r.incerto, inc); assert.ok(![200, 201].includes(r.status)); assert.match(r.erro, /nada gravado/); assert.deepEqual(ch, ["GET"]); }
@@ -208,10 +212,20 @@ test("PP-13 (P-4) repetição: push de 'fases' perdido ou pedido reenviado não 
   await novo([await ordem(1)]); await comeca(); const r = await perde(FASES(["sessao_iniciada", "execucao"])); assert.equal(r.status, 200); assert.deepEqual(r.ja_registradas, ["sessao_iniciada", "execucao"]); assert.equal(r.tarefa.d.proximo_seq, 7); assert.deepEqual(gravadas(), I.ABERTURA);
   assert.equal((await vai(FASES(I.ABERTURA))).status, 200); assert.deepEqual(gravadas(), I.ABERTURA);
 });
-test("PP-14 (E-2) resposta incerta: o mesmo pedido, mandado mais uma vez, termina a abertura sem repetir fase", async () => {
-  for (const fase of ["sessao_iniciada", "execucao"]) for (const quando of ["depois", ...(fase === "execucao" ? ["antes"] : [])]) { await novo([await ordem(1)], { cai: { [fase]: quando } }); await comeca(); const f = FASES(["sessao_iniciada", "execucao"]);
-    const a = await vai(f); assert.equal(a.incerto, true); assert.equal(a.tarefa, null); const b = await vai(f); assert.ok([200, 201].includes(b.status), fase + quando); assert.equal(b.tarefa.status, 200); assert.deepEqual(gravadas(), I.ABERTURA, fase + " " + quando); }
-  for (const quando of ["antes", "depois"]) { await novo([await ordem(1)], { cai: { recebida: quando } }); const r = await comeca(); assert.equal(r.recebida.incerto, true); assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201); assert.deepEqual(gravadas(), I.ABERTURA, "recebida " + quando); }
+test("PP-14 (E-2, N-1) resposta incerta: o mesmo pedido, mandado mais uma vez, completa a trilha; nenhuma fase falta nem é dada por gravada sem confirmação", async () => {
+  const [r0, i, e] = I.ABERTURA, f = FASES([i, e]);
+  for (const [fase, quando, trilha, ja] of [[i, "antes", I.ABERTURA, []], [i, "depois", [r0, i, i, e], []], [e, "antes", I.ABERTURA, [i]], [e, "depois", I.ABERTURA, [i, e]]]) {
+    await novo([await ordem(1)], { cai: { [fase]: quando } }); await comeca(); const a = await vai(f), nome = fase + " " + quando; assert.equal(a.incerto, true); assert.equal(a.tarefa, null); assert.ok(!a.ja_registradas.includes(fase));
+    assert.equal((await vai(f, S2)).status, 409, "outra sessão não entra no meio: " + nome);
+    const b = await vai(f); assert.equal(b.status, ja.includes(e) ? 200 : 201, nome); assert.deepEqual(b.ja_registradas, ja, nome); assert.equal(b.tarefa.status, 200); assert.deepEqual(gravadas(), trilha, nome); assert.ok(central.fases.every((x) => x.sessao === S));
+    assert.equal((await vai(f)).status, 200); assert.deepEqual(gravadas(), trilha, "depois de completa não repete: " + nome);
+  }
+  for (const quando of ["antes", "depois"]) { await novo([await ordem(1), await ordem(2)], { cai: { recebida: quando } }); const r = await comeca(); assert.equal(r.recebida.incerto, true); assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201); assert.deepEqual(gravadas(), I.ABERTURA, "recebida " + quando); assert.deepEqual(gravadas(2), [], "nenhuma outra ordem é tocada"); }
+});
+test("PP-16 (N-1) 'sessao_iniciada' que cai duas vezes: 'execucao' nunca entra antes dela", async () => {
+  await novo([await ordem(1)]); await comeca(); const f = FASES(["sessao_iniciada", "execucao"]);
+  for (let k = 0; k < 2; k++) { central.cai = { sessao_iniciada: "antes" }; const r = await vai(f); assert.equal(r.incerto, true); assert.deepEqual(gravadas(), ["recebida"]); assert.equal((await vai(FASES(["execucao"]), S)).status, 409, "nem pedindo só execucao"); }
+  assert.equal((await vai(FASES(["sessao_iniciada"]))).status, 201); const r = await vai(f); assert.equal(r.status, 201); assert.deepEqual(r.ja_registradas, ["sessao_iniciada"], "confirmada: não se repete"); assert.deepEqual(gravadas(), I.ABERTURA);
 });
 test("PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC", async () => {
   await novo([await ordem(1)]); const r = await comeca(); central.log.length = 0; assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201);

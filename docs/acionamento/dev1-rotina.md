@@ -44,7 +44,7 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
      (em `fases` vão as `proximas` da ordem; se `proximas` vier `[]`, mande só `["execucao"]`). A ponte relê a ordem na Central, grava só o que falta, uma fase de cada vez,
      para na primeira recusa e devolve a tarefa lida. Não leia a tarefa antes: isso só atrasa. Não abra duas ordens juntas;
    - `status` 201 (gravou) ou 200 (esta sessão já tinha gravado): trabalhe;
-   - `incerto: true`, ou resposta com `situacao: erro`: **não abandone a ordem ainda**. Mande o MESMO pedido `fases` mais UMA vez: a ponte confere o que já entrou e não repete.
+   - `incerto: true`, ou resposta com `situacao: erro`: **não abandone a ordem ainda**. Mande o MESMO pedido `fases` mais UMA vez: a ponte confere o que está confirmado e grava o que falta, na sequência.
      Se continuar incerto, NÃO trabalhe na ordem; diga no relatório que o estado ficou incerto e o `erro`;
    - qualquer outro `status` = recusa certa: NÃO trabalhe na ordem; diga no relatório o `erro`;
    - faça o trabalho pedido (ordem `informar`: ler, conferir a assinatura e confirmar; nada de código);

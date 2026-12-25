@@ -1,4 +1,4 @@
-ponte/v2 (árvore git): 92980e968ea4578343048bc0327d339b369bea4f
+ponte/v2 (árvore git): 381ab40af66dde475454bde479253c5faafed173
 == md5 da Central no laboratório
 pts_central(text,jsonb) 187f5d49bb034311f3ed49d8099c9da4
 pts_hml._fase(bigint,text,text,text,text,text) 860c88635d8cbfafe537e5b3e3aa115c
@@ -22,9 +22,18 @@ pts_hml.d1_recebimento_guarda() 0c7d71dd29ddf0dd08a612aa849bcaa4
 ✔ S-09 duas execuções AO MESMO TEMPO (o GitHub impede pelo grupo ponte-agentes): mede o que a trava externa segura
 ℹ recebidas gravadas em paralelo: 2
 ✔ S-10 a ordem escolhida é a de maior prioridade e mais antiga na lista real; pendente não é tomada
-ℹ tests 15
+✔ N-1 CORRIGIDO: 'sessao_iniciada' se perde ANTES da Central (conexão cortada); no reenvio, 'execucao' entra sem ela e a ponte diz que ela já está registrada
+✔ N-1 CORRIGIDO: 'sessao_iniciada' se perde ANTES da Central (502 do caminho); no reenvio, 'execucao' entra sem ela e a ponte diz que ela já está registrada
+✔ N-2 'sessao_iniciada' entrou e a resposta se perdeu: o reenvio termina; nenhuma fase falta
+ℹ fases: recebida:70d1 sessao_iniciada:70d1 sessao_iniciada:70d1 execucao:70d1
+✔ N-3 'recebida' ou 'execucao' incertas, antes ou depois da Central: o reenvio termina, sem falta nem repetição
+✔ N-4 dona: outra sessão não continua ordem 'recebida' nem em execução, nem depois de incerteza da dona; a dona continua
+✔ N-5 retomada real pela Central: sessão nova vira a dona com ciclo inteiro; a antiga é recusada
+✔ N-6 encerrada: concluída, cancelada ou impedida não é reaberta por 'fases' nem pela dona
+✔ N-7 livro: marca apagada ou forjada no ramo público não dá a ordem em execução a outra sessão; ponte antiga lê o livro novo
+ℹ tests 23
 ℹ suites 0
-ℹ pass 15
+ℹ pass 23
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0

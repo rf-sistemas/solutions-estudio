@@ -2,237 +2,243 @@ TAP version 13
 # Subtest: IN-01 escolhe só ordem conferida, deste agente, acionada e com o código igual ao assinado
 ok 1 - IN-01 escolhe só ordem conferida, deste agente, acionada e com o código igual ao assinado
   ---
-  duration_ms: 14.265655
+  duration_ms: 12.251194
   type: 'test'
   ...
 # Subtest: IN-02 maior prioridade primeiro; empate fica com a mais antiga; valor estranho vale normal
 ok 2 - IN-02 maior prioridade primeiro; empate fica com a mais antiga; valor estranho vale normal
   ---
-  duration_ms: 0.324626
+  duration_ms: 0.310653
   type: 'test'
   ...
 # Subtest: IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nada além da sessão
 ok 3 - IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nada além da sessão
   ---
-  duration_ms: 0.678421
+  duration_ms: 0.646854
   type: 'test'
   ...
 # Subtest: IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar
 ok 4 - IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar
   ---
-  duration_ms: 1.967023
+  duration_ms: 1.663599
   type: 'test'
   ...
 # Subtest: IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa
 ok 5 - IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa
   ---
-  duration_ms: 2.201333
+  duration_ms: 1.498915
   type: 'test'
   ...
 # Subtest: IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava
 ok 6 - IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava
   ---
-  duration_ms: 1.246835
+  duration_ms: 0.80021
   type: 'test'
   ...
 # Subtest: IN-07 próximas fases: pelo estado real e pela sessão dona; ordem que não vale ou é de outra sessão dá null
 ok 7 - IN-07 próximas fases: pelo estado real e pela sessão dona; ordem que não vale ou é de outra sessão dá null
   ---
-  duration_ms: 1.605885
+  duration_ms: 1.037841
   type: 'test'
   ...
 # Subtest: IN-08 registro: só HMAC no livro, a última linha vale, segredo ou linha estranha não forja dona
 ok 8 - IN-08 registro: só HMAC no livro, a última linha vale, segredo ou linha estranha não forja dona
   ---
-  duration_ms: 1.182376
+  duration_ms: 0.728517
   type: 'test'
   ...
-# Subtest: IN-09 incerto: rede cortada ou 502 sem corpo contam como talvez gravada; erro da Central ou conexão que nem abriu, não
-ok 9 - IN-09 incerto: rede cortada ou 502 sem corpo contam como talvez gravada; erro da Central ou conexão que nem abriu, não
+# Subtest: IN-09 incerto (rede cortada, conexão que nem abriu, 5xx com ou sem corpo): a sessão segue dona e a fase incerta NÃO conta como gravada
+ok 9 - IN-09 incerto (rede cortada, conexão que nem abriu, 5xx com ou sem corpo): a sessão segue dona e a fase incerta NÃO conta como gravada
   ---
-  duration_ms: 1.543602
+  duration_ms: 2.88583
   type: 'test'
   ...
 # Subtest: IN-10 ordens ilegíveis antes de gravar: 'fases' não grava; falha passageira vem como incerta, recusa não
 ok 10 - IN-10 ordens ilegíveis antes de gravar: 'fases' não grava; falha passageira vem como incerta, recusa não
   ---
-  duration_ms: 0.91362
+  duration_ms: 1.760847
   type: 'test'
   ...
 # Subtest: PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases
 ok 11 - PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases
   ---
-  duration_ms: 493.639292
+  duration_ms: 441.761119
   type: 'test'
   ...
 # Subtest: PP-02 caminho antigo continua igual: chave_pedido, ordens, tarefa e três fases separadas
 ok 12 - PP-02 caminho antigo continua igual: chave_pedido, ordens, tarefa e três fases separadas
   ---
-  duration_ms: 958.701303
+  duration_ms: 884.205535
   type: 'test'
   ...
 # Subtest: PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou com código trocado no banco: nada é gravado
 ok 13 - PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou com código trocado no banco: nada é gravado
   ---
-  duration_ms: 213.530016
+  duration_ms: 166.452726
   type: 'test'
   ...
 # Subtest: PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela
 ok 14 - PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela
   ---
-  duration_ms: 634.602949
+  duration_ms: 610.562471
   type: 'test'
   ...
 # Subtest: PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava
 ok 15 - PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava
   ---
-  duration_ms: 813.314781
+  duration_ms: 701.382651
   type: 'test'
   ...
 # Subtest: PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central
 ok 16 - PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central
   ---
-  duration_ms: 62.144198
+  duration_ms: 53.633447
   type: 'test'
   ...
 # Subtest: PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'ler' esconde a chave
 ok 17 - PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'ler' esconde a chave
   ---
-  duration_ms: 326.846732
+  duration_ms: 269.849242
   type: 'test'
   ...
 # Subtest: PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo
 ok 18 - PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo
   ---
-  duration_ms: 531.184212
+  duration_ms: 487.424088
   type: 'test'
   ...
 # Subtest: PP-09 a rotina do D1 usa pedidos que a ponte aceita
 ok 19 - PP-09 a rotina do D1 usa pedidos que a ponte aceita
   ---
-  duration_ms: 492.91761
+  duration_ms: 415.895335
   type: 'test'
   ...
 # Subtest: PP-10 (P-1) push do 'iniciar' perdido e reprocessado: nenhuma outra ordem é marcada e a sessão segue na dela
 ok 20 - PP-10 (P-1) push do 'iniciar' perdido e reprocessado: nenhuma outra ordem é marcada e a sessão segue na dela
   ---
-  duration_ms: 555.256938
+  duration_ms: 525.05217
   type: 'test'
   ...
 # Subtest: PP-11 (P-2) salto: 'execucao' em ordem só acionada ou só recebida é recusada sem gravar
 ok 21 - PP-11 (P-2) salto: 'execucao' em ordem só acionada ou só recebida é recusada sem gravar
   ---
-  duration_ms: 917.940843
+  duration_ms: 821.122459
   type: 'test'
   ...
 # Subtest: PP-12 (P-3) outra sessão não abre nem continua ordem que já tem dona, em 'recebida' ou em execução
 ok 22 - PP-12 (P-3) outra sessão não abre nem continua ordem que já tem dona, em 'recebida' ou em execução
   ---
-  duration_ms: 1730.940804
+  duration_ms: 1437.051847
   type: 'test'
   ...
 # Subtest: PP-13 (P-4) repetição: push de 'fases' perdido ou pedido reenviado não regrava, e a sessão recebe 200 com a tarefa
 ok 23 - PP-13 (P-4) repetição: push de 'fases' perdido ou pedido reenviado não regrava, e a sessão recebe 200 com a tarefa
   ---
-  duration_ms: 835.119672
+  duration_ms: 657.124378
   type: 'test'
   ...
-# Subtest: PP-14 (E-2) resposta incerta: o mesmo pedido, mandado mais uma vez, termina a abertura sem repetir fase
-ok 24 - PP-14 (E-2) resposta incerta: o mesmo pedido, mandado mais uma vez, termina a abertura sem repetir fase
+# Subtest: PP-14 (E-2, N-1) resposta incerta: o mesmo pedido, mandado mais uma vez, completa a trilha; nenhuma fase falta nem é dada por gravada sem confirmação
+ok 24 - PP-14 (E-2, N-1) resposta incerta: o mesmo pedido, mandado mais uma vez, completa a trilha; nenhuma fase falta nem é dada por gravada sem confirmação
   ---
-  duration_ms: 2772.854166
+  duration_ms: 4128.874313
+  type: 'test'
+  ...
+# Subtest: PP-16 (N-1) 'sessao_iniciada' que cai duas vezes: 'execucao' nunca entra antes dela
+ok 25 - PP-16 (N-1) 'sessao_iniciada' que cai duas vezes: 'execucao' nunca entra antes dela
+  ---
+  duration_ms: 1197.922585
   type: 'test'
   ...
 # Subtest: PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC
-ok 25 - PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC
+ok 26 - PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC
   ---
-  duration_ms: 460.468614
+  duration_ms: 409.83952
   type: 'test'
   ...
 # Subtest: PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
-ok 26 - PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
+ok 27 - PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
   ---
-  duration_ms: 1.553418
+  duration_ms: 1.063194
   type: 'test'
   ...
 # Subtest: PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
-ok 27 - PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
+ok 28 - PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
   ---
-  duration_ms: 0.380795
+  duration_ms: 0.164762
   type: 'test'
   ...
 # Subtest: PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
-ok 28 - PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
+ok 29 - PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
   ---
-  duration_ms: 0.287021
+  duration_ms: 0.179145
   type: 'test'
   ...
 # Subtest: PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
-ok 29 - PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
+ok 30 - PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
   ---
-  duration_ms: 2.791977
+  duration_ms: 1.501119
   type: 'test'
   ...
 # Subtest: R-01: com item na caixa e sem evento alheio, o recebido NÃO avança o seq e a entrega segue com o seq do agente
-ok 30 - R-01: com item na caixa e sem evento alheio, o recebido NÃO avança o seq e a entrega segue com o seq do agente
+ok 31 - R-01: com item na caixa e sem evento alheio, o recebido NÃO avança o seq e a entrega segue com o seq do agente
   ---
-  duration_ms: 4.749773
+  duration_ms: 2.91662
   type: 'test'
   ...
 # Subtest: R-01: evento alheio ENTRE a leitura do agente e a entrega ⇒ 409 com ZERO escritas (nem recebido na caixa)
-ok 31 - R-01: evento alheio ENTRE a leitura do agente e a entrega ⇒ 409 com ZERO escritas (nem recebido na caixa)
+ok 32 - R-01: evento alheio ENTRE a leitura do agente e a entrega ⇒ 409 com ZERO escritas (nem recebido na caixa)
   ---
-  duration_ms: 1.388112
+  duration_ms: 0.802347
   type: 'test'
   ...
 # Subtest: R-01: evento alheio na corrida (depois do recebido, antes da releitura) — era o caso que passava com a tolerância +1 — agora 409 sem evento na tarefa
-ok 32 - R-01: evento alheio na corrida (depois do recebido, antes da releitura) — era o caso que passava com a tolerância +1 — agora 409 sem evento na tarefa
+ok 33 - R-01: evento alheio na corrida (depois do recebido, antes da releitura) — era o caso que passava com a tolerância +1 — agora 409 sem evento na tarefa
   ---
-  duration_ms: 0.77602
+  duration_ms: 0.993184
   type: 'test'
   ...
 # Subtest: R-01: sem item na caixa, evento alheio na corrida também dá 409; sem corrida segue normal
-ok 33 - R-01: sem item na caixa, evento alheio na corrida também dá 409; sem corrida segue normal
+ok 34 - R-01: sem item na caixa, evento alheio na corrida também dá 409; sem corrida segue normal
   ---
-  duration_ms: 0.415914
+  duration_ms: 0.249202
   type: 'test'
   ...
 # Subtest: R-01: evento alheio DEPOIS da releitura — o pts-hml reconfere na transação e dá 409 sem gravar
-ok 34 - R-01: evento alheio DEPOIS da releitura — o pts-hml reconfere na transação e dá 409 sem gravar
+ok 35 - R-01: evento alheio DEPOIS da releitura — o pts-hml reconfere na transação e dá 409 sem gravar
   ---
-  duration_ms: 0.649135
+  duration_ms: 0.332019
   type: 'test'
   ...
 # Subtest: R-01: seq ausente/inválido, tarefa em outro estado ou de outro executor ⇒ nada é gravado (nem recebido)
-ok 35 - R-01: seq ausente/inválido, tarefa em outro estado ou de outro executor ⇒ nada é gravado (nem recebido)
+ok 36 - R-01: seq ausente/inválido, tarefa em outro estado ou de outro executor ⇒ nada é gravado (nem recebido)
   ---
-  duration_ms: 1.375018
+  duration_ms: 0.933047
   type: 'test'
   ...
 # Subtest: R-01: executar.mjs — entregar usa receberEConferir antes de qualquer escrita e não tem mais a tolerância +1
-ok 36 - R-01: executar.mjs — entregar usa receberEConferir antes de qualquer escrita e não tem mais a tolerância +1
+ok 37 - R-01: executar.mjs — entregar usa receberEConferir antes de qualquer escrita e não tem mais a tolerância +1
   ---
-  duration_ms: 0.52534
+  duration_ms: 0.366689
   type: 'test'
   ...
 # Subtest: A2: dev1-rotina.md manda ler a tarefa e enviar seq_esperada na nota (o modelo de pedido passa na validação da ponte)
-ok 37 - A2: dev1-rotina.md manda ler a tarefa e enviar seq_esperada na nota (o modelo de pedido passa na validação da ponte)
+ok 38 - A2: dev1-rotina.md manda ler a tarefa e enviar seq_esperada na nota (o modelo de pedido passa na validação da ponte)
   ---
-  duration_ms: 0.885178
+  duration_ms: 0.530146
   type: 'test'
   ...
 # Subtest: A2: compatibilidade — o modelo antigo (sem seq) é recusado SEM gravar; o novo também funciona na ponte antiga (campo extra ignorado)
-ok 38 - A2: compatibilidade — o modelo antigo (sem seq) é recusado SEM gravar; o novo também funciona na ponte antiga (campo extra ignorado)
+ok 39 - A2: compatibilidade — o modelo antigo (sem seq) é recusado SEM gravar; o novo também funciona na ponte antiga (campo extra ignorado)
   ---
-  duration_ms: 1.208418
+  duration_ms: 0.713691
   type: 'test'
   ...
-1..38
-# tests 38
+1..39
+# tests 39
 # suites 0
-# pass 38
+# pass 39
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 11951.342258
+# duration_ms 13335.209447

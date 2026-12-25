@@ -10,8 +10,6 @@ const M = [
   ["inicio.mjs", '?? PESO.normal', '?? -1', "prioridade desconhecida passa na frente"],
   ["inicio.mjs", 'if (extra.length) throw', 'if (false) throw', "iniciar aberto leva texto"],
   ["inicio.mjs", 'if (p?.acao !== "iniciar") return false;', '', "qualquer ação sem cifra"],
-  ["inicio.mjs", 'if (r.status !== 201) break;', '', "segue depois da recusa"],
-  ["inicio.mjs", '.slice(0, 200) }); break; }', '.slice(0, 200) }); continue; }', "segue depois da falha de rede"],
   ["inicio.mjs", 'if (!sessao) return', 'if (false) return', "grava sem sessão real"],
   ["inicio.mjs", 'if (!sessao) throw', 'if (false) throw', "fases sem sessão real"],
   ["inicio.mjs", 'saida.ordens.status !== 200 || ', '', "usa ordens de resposta com erro"],
@@ -33,18 +31,23 @@ const M = [
   ["inicio.mjs", 'lista.filter((f) => faltam.includes(f)), ja', 'lista.slice(), ja', "E-1: repete fase já gravada"],
   ["inicio.mjs", 'if (!faltam) return nada(', 'if (!faltam && !o) return nada(', "E-1: ignora ordem que não é da sessão"],
   ["inicio.mjs", 'if (o?.pode_executar !== true || o.ord?.para !== agente || o.codigo !== o.ord?.ordem_id) return null;', '', "E-1: próximas fases em ordem não conferida"],
-  ["inicio.mjs", 'n >= 1 ? 2 : 1', '1', "E-2: repete sessao_iniciada incerta"],
-  ["inicio.mjs", 'if (!naoSaiu(e)) reg.anotar', 'if (false) reg.anotar', "E-2: não anota a fase incerta"],
-  ["inicio.mjs", 'if (!naoSaiu(e)) reg.anotar', 'reg.anotar', "E-2: anota fase que nem saiu"],
-  ["inicio.mjs", 'if (r.status === 201 || semResposta(r)) reg', 'if (r.status === 201) reg', "E-2: 502 sem corpo tratado como não gravada"],
-  ["inicio.mjs", 'r.status >= 500 && !r.d?.erro', 'r.status >= 500', "E-2: erro da Central tratado como gravada"],
   ["inicio.mjs", '...(ultima?.incerto ? { incerto: true } : {})', '', "E-2: não avisa que é incerto"],
   ["inicio.mjs", '"PONTE-DONA/1:" + x.join("|")', '"PONTE-DONA/1:" + x[0]', "dona não depende da sessão"],
+  ["inicio.mjs", 'if (!ok) break;', '', "segue depois da recusa ou da incerteza"],
+  ["inicio.mjs", 'if (!ok) break;', 'if (!ok && !incerto) break;', "N-1: grava execucao logo depois de sessao_iniciada incerta"],
+  ["inicio.mjs", 'ABERTURA[Math.max(0, ABERTURA.indexOf(fase) - 1)]', 'fase', "N-1: fase incerta anotada como gravada (defeito da 278e121)"],
+  ["inicio.mjs", 'else if (incerto) reg.anotar', 'else if (false) reg.anotar', "N-1: incerteza na recebida perde a dona"],
+  ["inicio.mjs", 'incerto = !r || r.status >= 500', 'incerto = !r', "N-1: 5xx deixa de ser incerto"],
+  ["inicio.mjs", 'incerto = !r || r.status >= 500', 'incerto = !ok', "N-1: recusa certa tratada como incerta"],
+  ["inicio.mjs", 'if (ok) reg.anotar(codigo, sessao, fase);', 'if (ok) reg.anotar(codigo, sessao, "recebida");', "N-1: fase confirmada não é anotada e se repete"],
+  ["inicio.mjs", 'n >= 1 ? 2 : 1', '2', "N-1: execucao liberada sem sessao_iniciada confirmada"],
   ["executar.mjs", '${base.em}${marca}', '${base.em}', "livro sem a dona"],
   ["agente.mjs", 'if (conteudo?.resultado?.chave_pedido)', 'if (false)', "'ler' mostra a chave"],
   ["sessao.mjs", '["fase", "fases", "iniciar"]', '["fase"]', "agente não põe a sessão nos pedidos novos"],
 ];
-const roda = (dir) => new Promise((ok) => { const p = spawn(process.execPath, ["--test", path.join(V2, "inicio.test.mjs")], { env: { ...process.env, PONTE_V2: dir } }); let stdout = ""; p.stdout.on("data", (x) => stdout += x); p.stderr.resume(); p.on("close", (status) => ok({ status, stdout })); });
+const lote = (dir, filtro) => new Promise((ok) => { const p = spawn(process.execPath, ["--test", "--test-name-pattern=" + filtro, path.join(V2, "inicio.test.mjs")], { env: { ...process.env, PONTE_V2: dir } }); let stdout = ""; p.stdout.on("data", (x) => stdout += x); p.stderr.resume(); p.on("close", (status) => ok({ status, stdout })); });
+/** primeiro os testes puros (rápidos); os de ponta a ponta só se nenhum puro reprovar */
+const roda = async (dir) => { const r = await lote(dir, "^IN-"); return r.status !== 0 ? r : lote(dir, "^PP-"); };
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "mut-")), copia = (n) => { const d = path.join(TMP, String(n)); fs.cpSync(V2, d, { recursive: true }); return d; };
 async function uma(i) {
   if (i < 0) { const r = await roda(copia("controle")); return { ruim: r.status !== 0, txt: `CONTROLE sem mutação: ${r.status === 0 ? "passa" : "REPROVA"}` }; }
