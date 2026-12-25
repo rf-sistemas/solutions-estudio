@@ -1,4 +1,4 @@
-// mcp-estudio v31 (D1, 25/12/2026, ORD-20261225-64CSUH6Z): v30.1 (0f22eae) SEM MUDANÇA + correção de operação do D8 (35d7eb0) pelo encaixe dele.
+// mcp-estudio v31 (D1, 25/12/2026, ORD-20261225-64CSUH6Z e ORD-20261225-XA77SL1B): v30.1 (0f22eae) SEM MUDANÇA + correção de operação do D8 (1dd9628) pelo encaixe dele.
 // GERADO por composicao-v31/implantacao/gerar-v31.mjs: não editar à mão. Precisa, nesta ordem, de P-1, operacao.sql, validade.sql e correcao.sql no banco. PROPOSTA, NÃO IMPLANTADA.
 // mcp-estudio v30.1 (D1, 25/12/2026): v29 (2229d99) + validade das ordens novas = fim da janela + 2 h (prazo para concluir), limitada pela delegação vigente.
 // GERADO por validade-pos-janela/implantacao/gerar-v30.mjs: não editar à mão. Precisa da P-1 (96d00c1) e de validade-pos-janela/sql/validade.sql no banco. PROPOSTA, NÃO IMPLANTADA.
