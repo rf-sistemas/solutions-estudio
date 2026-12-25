@@ -48,20 +48,16 @@
   const EQUIPE = [
     { apelido: "D1", nome: "Desenvolvedor 1", ids: ["dev1-claude"], especialidade: "Programação pelo PTS: Central, MCP da Joana e disparador", curta: "Programação PTS: Central e MCP" },
     { apelido: "D2", nome: "Desenvolvedor 2", ids: ["desenvolvedor-2"], especialidade: "IA própria Solutions (IAP) e Maestro", curta: "IA própria (IAP) e Maestro" },
-    { apelido: "D3", nome: "Desenvolvedor 3", ids: ["desenvolvedor-3"], especialidade: "Auditoria independente", prazos: { recebida: 5, sessao: 45 } },
+    { apelido: "D3", nome: "Desenvolvedor 3", ids: ["desenvolvedor-3"], especialidade: "Auditoria independente" },
     { apelido: "D4", nome: "Desenvolvedor 4", ids: ["desenvolvedor-4"], especialidade: "Comunicação e integração", ref: true },
     { apelido: "D5", nome: "Desenvolvedor 5", ids: ["desenvolvedor-5"], especialidade: "Revisão e validação independente (testes)", curta: "Revisão e validação (testes)" },
     { apelido: "D6", nome: "Desenvolvedor 6", ids: ["desenvolvedor-6"], especialidade: "Aprovação visual e painéis", ref: true },
     { apelido: "D7", nome: "Desenvolvedor 7", ids: ["desenvolvedor-7"], especialidade: "Infraestrutura e integração da SOL" },
     { apelido: "D8", nome: "Desenvolvedor 8", ids: ["desenvolvedor-8"], especialidade: "Integração e validação ponta a ponta", ref: true },
   ];
-  /* minutos: `recebida` = alerta sem recebimento (5 para todos, pedido da Joana em 25/12); `sessao` = retomada automática da Central, só para
-     mostrar a previsão (HML em 25/12: 20, e 45 no D3); se a própria Central registrar outro na retomada, vale o dela. */
-  const PRAZOS = { recebida: 5, sessao: 20 }, ESQUECIDA = 10;
-  /* a Central recusa acionar ordem que vence em menos de VALIDADE_MIN (central_validade_min_min) e registra impedimento. A retomada sai no ciclo de 2 em 2 min
-     (minuto par) e o novo acionamento no minuto seguinte, com alguns segundos: horários do cron do HML em 25/12, conferidos com as 5 retomadas já registradas. */
-  const VALIDADE_MIN = 25;
-  const horaDoAcionamento = (prev) => Math.ceil(prev / 120000) * 120000 + 65000;
+  /* Regras do PAINEL, em minutos: avisar sem recebimento (pedido da Joana em 25/12) e apontar ordem que pode ter ficado esquecida.
+     Prazo de retomada, número de retomadas, validade mínima e ciclo são da CENTRAL: vêm em `limites` (CONTRATO-LIMITES.md) e não têm valor de reserva aqui. */
+  const SEM_RECEBIDA = 5, ESQUECIDA = 10, FORMATO_LIMITES = "CENTRAL-LIMITES/1";
   const PAPEL = { executor: "executor", auditor: "auditor", revisor: "revisor", infraestrutura: "infraestrutura" };
 
   const FINAIS = new Set(["concluida", "cancelada", "recusada"]);
@@ -173,13 +169,26 @@
     let ini = 0; at.forEach((a, i) => { if (a.fase === "retomada" && a.por !== "central") ini = i; });
     const r = at.slice(ini), ultimoDe = (f) => r.map((a) => a.fase).lastIndexOf(f), iD = ultimoDe("acionamento"), iF = ultimoDe("acionamento_falhou");
     const minhas = r.filter((a) => proprio(a) && TRABALHO.has(a.fase)), auto = r.find((a) => a.fase === "retomada" && a.por === "central") || null;
-    return { r, minhas, auto, ult: r[r.length - 1] || null, disparo: iD >= 0 ? r[iD] : null, primeiro: r.find((a) => a.fase === "acionamento") || null, falha: iF > iD ? r[iF] : null, iD };
+    return { r, minhas, auto, autos: r.filter((a) => a.fase === "retomada" && a.por === "central").length, ult: r[r.length - 1] || null, disparo: iD >= 0 ? r[iD] : null, primeiro: r.find((a) => a.fase === "acionamento") || null, falha: iF > iD ? r[iF] : null, iD };
+  }
+
+  /** limites da Central (CENTRAL-LIMITES/1) para um desenvolvedor. Vale o documento lido por último, dentro da validade da leitura, sem misturar dois.
+      Campo ausente, fora do formato ou leitura velha = null: o painel diz que não sabe, nunca supõe um número. */
+  function lerLimites(docs, agora, validadeMin) {
+    const doc = docs.filter((d) => d && d.v === FORMATO_LIMITES && ms(d.lido_em) != null && Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000)
+      .sort((a, b) => ms(b.lido_em) - ms(a.lido_em))[0] || {};
+    const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null), ciclo = doc.ciclo || {};
+    return (ids) => {
+      const a = (Array.isArray(doc.agentes) ? doc.agentes : []).find((x) => x && ids.includes(x.agente)) || {};
+      return { sessaoMin: int(a.prazo_sessao_min, 1, 1440), retomadas: int(a.retomadas_max, 0, 9), validadeMin: int(a.validade_min_min, 0, 1440),
+        periodoS: int(ciclo.periodo_s, 1, 86400), aposS: int(ciclo.acionamento_apos_s, 0, 86400) };
+    };
   }
 
   /** acionada ≠ recebida. Ordem que a Central ainda trata sozinha: acionada sem recebimento, acionamento que falhou, ou última fase "retomada".
       O tempo conta do PRIMEIRO acionamento da rodada e não zera no redisparo; a previsão conta do último.
       Vencer não encerra a espera: só `sinalDepois` (o desenvolvedor registrou algo depois) tira da frente uma ordem vencida que ninguém recebeu. */
-  function lerEspera(o, l, agora, prazos, expira, acionamentos, sinalDepois) {
+  function lerEspera(o, l, agora, lim, expira, semPrazo, acionamentos, sinalDepois) {
     const g = l.rod;
     if ((o.estado !== "acionada" && o.estado !== "pendente") || g.minhas.length) return null;
     const retomando = o.estado === "pendente" && !!g.ult && g.ult.fase === "retomada", assinada = retomando && g.ult.por !== "central";
@@ -188,32 +197,42 @@
     const primeiro = assinada ? g.ult.em : (g.primeiro && g.primeiro.em) || (retomando ? o.criada_em : ultimoEm);
     const venceu = expira != null && ms(expira) <= agora;
     if (sinalDepois(ms(ultimoEm)) && (venceu || expira == null)) return null;
-    const dito = /sem sess[ãa]o em (\d+) min/i.exec(String((g.auto && g.auto.detalhe) || "")), sessaoMin = dito ? Number(dito[1]) : prazos.sessao;
     const ac = acionamentos || {}, falhouOp = ac.ultimo_resultado === "falhou" && ms(ac.ultimo_em) >= ms(ultimoEm) - 60000;
-    const tentativa = !retomando && (g.auto || /, retomada\)/.test(String((g.disparo && g.disparo.detalhe) || ""))) ? 2 : 1;
+    const feitas = Math.max(g.autos, /, retomada\)/.test(String((g.disparo && g.disparo.detalhe) || "")) ? 1 : 0), tentativa = retomando && !assinada ? feitas : feitas + 1;
+    const total = lim.retomadas == null ? null : Math.max(lim.retomadas + 1, tentativa);
     const espera = agora - ms(primeiro), min = Math.floor(espera / 60000), minUlt = Math.floor((agora - ms(ultimoEm)) / 60000);
-    const prev = retomando ? null : ms(ultimoEm) + sessaoMin * 60000, hora = prev ? quando(new Date(prev).toISOString()).slice(-5) : null;
-    const esquecida = retomando ? minUlt >= ESQUECIDA : prev + ESQUECIDA * 60000 <= agora;   // passou da hora de a Central agir e ela não registrou nada
+    const prev = retomando || lim.sessaoMin == null ? null : ms(ultimoEm) + lim.sessaoMin * 60000, hora = prev ? quando(new Date(prev).toISOString()).slice(-5) : null;
+    const esquecida = retomando ? minUlt >= ESQUECIDA : prev != null && prev + ESQUECIDA * 60000 <= agora;   // passou da hora de a Central agir e ela não registrou nada
     const chave = esquecida ? "esquecida" : retomando ? "retomando" : g.falha || falhouOp ? "falhou" : "acionada";
-    // OBS-1 do D5: sem a validade mínima na hora prevista, não há segunda tentativa a anunciar. Na segunda tentativa nada muda: depois dela já vem o impedimento
-    const acionaria = assinada ? agora : retomando ? Math.max(ms(ultimoEm) + 65000, agora) : horaDoAcionamento(prev);
-    const curta = !venceu && tentativa === 1 && expira != null && ms(expira) < acionaria + VALIDADE_MIN * 60000, semNova = venceu || curta;
+    // haverá outro acionamento? Retomada já registrada: sim. Senão, só se a Central ainda tem retomada para gastar (null = ela não informou o limite)
+    const outro = retomando ? true : total == null ? null : tentativa < total;
+    const acionaria = assinada ? agora : lim.aposS == null ? null : retomando ? Math.max(ms(ultimoEm) + lim.aposS * 1000, agora)
+      : prev == null || lim.periodoS == null ? null : (Math.ceil(prev / (lim.periodoS * 1000)) * lim.periodoS + lim.aposS) * 1000;
+    // OBS-1 do D5: sem a validade mínima na hora prevista, não há novo acionamento a anunciar. Depois da última tentativa nada muda: já vem o impedimento
+    const curta = !venceu && outro === true && expira != null && acionaria != null && lim.validadeMin != null && ms(expira) < acionaria + lim.validadeMin * 60000, semNova = venceu || curta;
+    // falta algum dado da conta: não anuncia nem o acionamento nem o impedimento
+    const falta = venceu || curta || outro === false ? [] : [outro === null && "o limite de retomadas", lim.sessaoMin == null && !retomando && "o prazo de retomada", lim.validadeMin == null && !semPrazo && "a validade mínima",
+      (lim.aposS == null && !assinada || lim.periodoS == null && !retomando) && !semPrazo && "o ciclo de acionamento", expira == null && !semPrazo && "a validade da ordem"].filter(Boolean);
+    const incerta = falta.length > 0, naoSei = "novo acionamento não confirmado: a Central não informou " + (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " : "") + falta[falta.length - 1];
     const cod = /respondeu (\w+)/i.exec(String((g.falha && g.falha.detalhe) || ""));
     const canal = cod && /^[1-9]\d\d$/.test(cod[1]) ? "o canal respondeu " + cod[1] : g.falha && /sem resultado/i.test(g.falha.detalhe || "") ? "o canal não confirmou o resultado" : cod ? "falha de rede no canal" : "o canal não aceitou";
     // vencida, a Central não aciona mais: na próxima passagem ela recusa pela validade e registra o impedimento (V-1 do D5)
     const oque = chave === "falhou" ? "acionamento da ordem " + o.codigo + " falhou (" + canal + "), sem sessão confirmada"
       : retomando && venceu ? "ordem " + o.codigo + " vencida sem recebimento"
       : retomando && curta ? "ordem " + o.codigo + (assinada ? " reaberta, sem recebimento" : " sem recebimento")
+      : retomando && incerta && !assinada ? "ordem " + o.codigo + " sem recebimento, com retomada registrada"
       : assinada ? "ordem " + o.codigo + " reaberta, ainda sem novo acionamento"
       : retomando ? "ordem " + o.codigo + " sem recebimento, em retomada automática" : "ordem " + o.codigo + " acionada, ainda sem recebimento registrado";
-    const depois = semNova ? (esquecida ? "a Central já deveria ter registrado o impedimento e não registrou: conferir" : retomando || prev <= agora ? "a Central registrará o impedimento" : "se nada chegar até " + hora + ", a Central registrará o impedimento") + (curta ? "; a validade que resta não chega aos " + VALIDADE_MIN + " min exigidos para acionar de novo" : "")
+    const seNada = hora ? "se nada chegar até " + hora : "se nada chegar no prazo da Central";
+    const depois = semNova ? (esquecida ? "a Central já deveria ter registrado o impedimento e não registrou: conferir" : retomando || (prev != null && prev <= agora) ? "a Central registrará o impedimento" : seNada + ", a Central registrará o impedimento") + (curta ? "; a validade que resta não chega aos " + lim.validadeMin + " min exigidos para acionar de novo" : "")
       : esquecida ? "a Central já deveria ter agido e não registrou nada: conferir, a ordem pode ter ficado esquecida"
+      : incerta ? (hora ? seNada + ", a Central revê a ordem; " : "") + naoSei
       : assinada ? "aguardando a Central acionar"
-      : retomando ? "a Central vai acionar a mesma ordem de novo (tentativa 2 de 2)"
-      : tentativa === 1 ? "se nada chegar até " + hora + ", a Central aciona a mesma ordem de novo" : "se nada chegar até " + hora + ", a Central registra impedimento";
-    return { codigo: o.codigo, chave, desde: primeiro, ultimoEm, minutos: min, tentativa, tentativas: semNova ? tentativa : 2, limiteMin: prazos.recebida, previsao: prev && !esquecida ? new Date(prev).toISOString() : null, vencida: venceu, ...(curta ? { semValidadeMinima: true } : {}),
-      atencao: esquecida || chave === "falhou" || min >= prazos.recebida, resumo: oque, depois,
-      texto: "há " + duracao(espera) + " · tentativa " + tentativa + (semNova ? "" : " de 2") + " · " + oque + "; " + depois + (venceu ? "; a validade venceu, e isso não libera o desenvolvedor" : "") };
+      : retomando ? "a Central vai acionar a mesma ordem de novo (tentativa " + (tentativa + 1) + " de " + total + ")"
+      : outro ? seNada + ", a Central aciona a mesma ordem de novo" : seNada + ", a Central registra impedimento";
+    return { codigo: o.codigo, chave, desde: primeiro, ultimoEm, minutos: min, tentativa, tentativas: semNova ? tentativa : incerta ? null : total, limiteMin: SEM_RECEBIDA, previsao: prev && !esquecida ? new Date(prev).toISOString() : null, vencida: venceu, ...(curta ? { semValidadeMinima: true } : {}), ...(incerta ? { semPrevisao: falta } : {}),
+      atencao: esquecida || chave === "falhou" || min >= SEM_RECEBIDA, resumo: oque, depois,
+      texto: "há " + duracao(espera) + " · tentativa " + tentativa + (semNova || incerta ? "" : " de " + total) + " · " + oque + "; " + depois + (venceu ? "; a validade venceu, e isso não libera o desenvolvedor" : "") };
   }
 
   /** a Central desistiu: segunda tentativa sem sessão, ou sessão que recebeu e parou. É falta de resposta do desenvolvedor, não impedimento da finalidade */
@@ -282,6 +301,7 @@
        mesmo vencida (é a trava da Central contra ordem repetida): vencer não libera o desenvolvedor. */
     const venceuSemReceber = (o, l) => vencida(o) && (o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length && !l.espera;
     const FO = "Central (estado_operacional)";
+    const limitesDe = lerLimites([op && op.limites, (E.central || {}).limites], agora, Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15);
 
     const devs = EQUIPE.map((base) => {
       const cad = normalizarCadastro(registro.find((r) => r && (r.apelido === base.apelido || base.ids.includes(r.id))));
@@ -301,20 +321,20 @@
       /* ---- ordens ---- */
       const cont = { pendentes: 0, emExecucao: 0, impedidas: 0, concluidas: 0, canceladas: 0 };
       if (opAg) cont.vencidas = 0;   // emitidas que venceram sem recebimento nem baixa: não são trabalho à espera
-      const prazos = base.prazos || PRAZOS, ses = sessoesPorDev[base.apelido] || null;
+      const limites = limitesDe(ids), ses = sessoesPorDev[base.apelido] || null;
       const lidas = minhas.map((o) => ({ o, l: lerOrdem(o) }));
       const deuSinal = (t) => lidas.some(({ l }) => l.proprias.some((a) => ms(a.em) > t)) || !!(ses && ses.sessoes.some((s) => s.eventos.some((e) => ms(e.em) > t)));
-      for (const { o, l } of lidas) l.espera = lerEspera(o, l, agora, prazos, (validadeDe(o) || {}).expira_em || o.expira_em || (vencida(o) ? o.criada_em : null), opAg && opAg.acionamentos, deuSinal);
+      for (const { o, l } of lidas) l.espera = lerEspera(o, l, agora, limites, (validadeDe(o) || {}).expira_em || o.expira_em || (vencida(o) ? o.criada_em : null), [opAbertas[o.codigo], o].some((x) => x && x.expira_em === null), opAg && opAg.acionamentos, deuSinal);
       /* ---- recuperação automática e falta de resposta: valem nas duas leituras (com e sem o estado_operacional) ---- */
       const ultImp = Math.max(0, ...lidas.filter(({ o, l }) => o.estado === "impedida" && l.imp).map(({ l }) => ms(l.imp.em)));
       const esperas = lidas.map(({ l }) => l.espera).filter(Boolean).sort((a, b) => ms(b.ultimoEm) - ms(a.ultimoEm)), espera = esperas[0] || null;
       const semResposta = lidas.filter(({ o, l }) => desistiu(o, l) && !deuSinal(ms(l.imp.em)) && !(tarefaPorId[o.tarefa] && TAREFA_ENCERRADA.has(tarefaPorId[o.tarefa].estado)))
-        .sort((a, b) => ms(b.l.imp.em) - ms(a.l.imp.em)).map(({ o, l }) => ({ codigo: o.codigo, em: l.imp.em, recebeu: l.rod.minhas.length > 0 }))[0] || null;
+        .sort((a, b) => ms(b.l.imp.em) - ms(a.l.imp.em)).map(({ o, l }) => ({ codigo: o.codigo, em: l.imp.em, recebeu: l.rod.minhas.length > 0, tentativas: Math.max(2, l.rod.autos + 1) }))[0] || null;
       const esperaAtual = espera && ms(espera.ultimoEm) >= ultImp ? espera : null;   // acionamento posterior a um impedimento é o fato mais novo
       const mudo = semResposta && !esperaAtual ? semResposta : null;
-      const textoMudo = mudo ? "precisa da decisão do Renato: a ordem " + mudo.codigo + (mudo.recebeu ? " foi recebida e parou" : " não foi recebida em 2 tentativas") + "; reabrir ou cancelar" : null;
+      const textoMudo = mudo ? "precisa da decisão do Renato: a ordem " + mudo.codigo + (mudo.recebeu ? " foi recebida e parou" : " não foi recebida em " + mudo.tentativas + " tentativas") + "; reabrir ou cancelar" : null;
       // o que segura uma nova ordem, mesmo que a Central ainda responda que pode
-      const segura = espera ? "a ordem " + espera.codigo + (espera.vencida ? " venceu sem recebimento e espera o impedimento da Central" : espera.semValidadeMinima ? " ainda espera recebimento, sem validade para outro acionamento" : " ainda espera recebimento, com recuperação automática") + ": não emitir nem acionar outra até " + (espera.vencida ? "o registro" : "ela ser recebida ou impedida") : mudo ? textoMudo : null;
+      const segura = espera ? "a ordem " + espera.codigo + (espera.vencida ? " venceu sem recebimento e espera o impedimento da Central" : espera.semValidadeMinima ? " ainda espera recebimento, sem validade para outro acionamento" : espera.semPrevisao ? " ainda espera recebimento, sem confirmação de novo acionamento" : " ainda espera recebimento, com recuperação automática") + ": não emitir nem acionar outra até " + (espera.vencida ? "o registro" : "ela ser recebida ou impedida") : mudo ? textoMudo : null;
       const pode = opAg && typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora && !segura : null;
       for (const { o, l } of lidas) {
         if (o.estado === "concluida") cont.concluidas++;
@@ -378,7 +398,7 @@
           texto: limpar(emCurso.o.texto), desde: (emCurso.l.inicio || emCurso.l.ult).em, ultima: emCurso.l.ult.em, fonte: "Central" };
       } else if (esperaAtual) {
         const o = minhas.find((x) => x.codigo === esperaAtual.codigo);
-        atividade = { tipo: "pendente", codigo: o.codigo, tarefa: o.tarefa || null, fase: { falhou: "acionamento falhou", retomando: esperaAtual.vencida ? "vencida sem recebimento" : esperaAtual.semValidadeMinima ? "sem recebimento" : "em retomada", esquecida: "sem recebimento, a conferir", acionada: "aguardando recebimento" }[esperaAtual.chave], texto: limpar(o.texto), desde: esperaAtual.desde, fonte: "Central" };
+        atividade = { tipo: "pendente", codigo: o.codigo, tarefa: o.tarefa || null, fase: { falhou: "acionamento falhou", retomando: esperaAtual.vencida ? "vencida sem recebimento" : esperaAtual.semValidadeMinima || esperaAtual.semPrevisao ? "sem recebimento" : "em retomada", esquecida: "sem recebimento, a conferir", acionada: "aguardando recebimento" }[esperaAtual.chave], texto: limpar(o.texto), desde: esperaAtual.desde, fonte: "Central" };
       } else if (impedimentos.length && !(opAg && !(opAg.saldo && opAg.saldo.bloqueado === true))) {   // com a Central em mãos, a ordem impedida não é "a atividade" do desenvolvedor
         const o = minhas.find((x) => x.codigo === impedimentos[0].codigo);
         atividade = { tipo: "impedida", codigo: o.codigo, tarefa: o.tarefa || null, fase: "impedida", texto: limpar(o.texto), desde: impedimentos[0].em, fonte: "Central" };
@@ -562,7 +582,7 @@
         dupla && { chave: "duas_sessoes", minutos: null, curto: dupla.chave === "comprovada" ? "duas sessões" : "possíveis 2 sessões", texto: dupla.texto, nota: "Conferir qual sessão vale antes de aceitar a entrega; não acionar de novo." },
         vivas.length > 1 && { chave: "simultaneas", minutos: null, curto: vivas.length + " ordens juntas", texto: vivas.length + " ordens acionadas ao mesmo tempo: " + vivas.join(", "), nota: "Conferir na Central antes de qualquer novo acionamento." },
         espera && espera.atencao && { chave: espera.chave === "falhou" ? "acionamento_falhou" : "sem_recebimento", minutos: espera.minutos, limiteMin: espera.limiteMin, curto: espera.chave === "falhou" ? "acionamento falhou" : espera.chave === "esquecida" ? "esquecida?" : "sem recebimento", breve: duracao(espera.minutos * 60000) + (espera.chave === "falhou" ? " · falhou" : espera.chave === "esquecida" ? " · conferir" : " sem receber"),
-          texto: espera.texto, nota: espera.vencida ? "Não acionar nem emitir outra ordem até a Central registrar o impedimento." : espera.semValidadeMinima ? "Não acionar nem emitir outra ordem até ela ser recebida ou a Central registrar o impedimento." : "Não acionar nem emitir outra ordem enquanto a recuperação automática puder acontecer." },
+          texto: espera.texto, nota: espera.vencida ? "Não acionar nem emitir outra ordem até a Central registrar o impedimento." : espera.semValidadeMinima || espera.semPrevisao ? "Não acionar nem emitir outra ordem até ela ser recebida ou a Central registrar o impedimento." : "Não acionar nem emitir outra ordem enquanto a recuperação automática puder acontecer." },
         alertaParado].filter(Boolean);
       const alerta = alertasDev.length > 1 ? { ...alertasDev[0], texto: alertasDev.map((x) => x.texto).join("; também: ") } : alertasDev[0] || null;
       // última entrega realizada: conclusão do próprio agente (Central) ou conclusão de sessão; envio ao repositório só na falta delas
@@ -680,7 +700,7 @@
       if (sit === "aguardando" && novaOrdem && novaOrdem.chave === "pode") dicas.push("Mesmo aguardando, a Central aceita uma nova ordem para este desenvolvedor agora.");
       if (cont.vencidas) dicas.push(cont.vencidas + " ordem(ns) emitida(s) passaram do prazo assinado sem baixa na Central; não contam como trabalho à espera. Vencer, sozinho, não quer dizer que o desenvolvedor esteja liberado.");
       if (espera) dicas.push("Acionada não é recebida: " + espera.texto + ". Não acionar nem emitir outra ordem até lá.");
-      if (novaOrdem && novaOrdem.centralDizPode) dicas.push("A Central ainda responde que pode receber ordem; o painel não repassa isso enquanto " + (espera ? (espera.vencida ? "o impedimento não for registrado." : espera.semValidadeMinima ? "a ordem não for recebida ou impedida." : "a recuperação automática estiver em curso.") : "a falta de resposta não for decidida."));
+      if (novaOrdem && novaOrdem.centralDizPode) dicas.push("A Central ainda responde que pode receber ordem; o painel não repassa isso enquanto " + (espera ? (espera.vencida ? "o impedimento não for registrado." : espera.semValidadeMinima || espera.semPrevisao ? "a ordem não for recebida ou impedida." : "a recuperação automática estiver em curso.") : "a falta de resposta não for decidida."));
       if (decisoesParado) dicas.push(decisoesParado + " pedido(s) de decisão por agente parado no registro do PTS; não conta(m) como entrega.");
       const monitor = {
         ...(espera ? { espera } : {}), ...(mudo ? { semResposta: mudo } : {}), ...(dupla ? { sessoesNaOrdem: dupla } : {}),

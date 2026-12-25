@@ -5,7 +5,7 @@ const ARQ_S = new URL("../sessoes/sessoes-manuais.js", import.meta.url).pathname
 const ARQ = new URL("../acompanhamento-core.js", import.meta.url).pathname, TESTE = new URL("./acompanhamento.test.cjs", import.meta.url).pathname;
 const ORIG = readFileSync(ARQ, "utf8");
 const ARQ_J = new URL("../operacional/estado-operacional.js", import.meta.url).pathname, ORIG_J = readFileSync(ARQ_J, "utf8");
-const TESTE_O = new URL("../operacional/teste-operacional.cjs", import.meta.url).pathname, TESTE_E = new URL("../operacional/teste-espera.cjs", import.meta.url).pathname;
+const TESTE_O = new URL("../operacional/teste-operacional.cjs", import.meta.url).pathname, TESTE_E = new URL("../operacional/teste-espera.cjs", import.meta.url).pathname, TESTE_L = new URL("../operacional/teste-limites.cjs", import.meta.url).pathname;
 const M = [
   ['const DE_FORA = new Set(["central", "joana", "renato", "operador"]);', 'const DE_FORA = new Set(["central"]);'],
   ['if (o.estado === "concluida") cont.concluidas++;', 'if (o.estado === "concluida") cont.pendentes++;'],
@@ -127,7 +127,7 @@ const M = [
   ['g.falha || falhouOp ? "falhou"', 'g.falha ? "falhou"', "E"],
   ['g.falha || falhouOp ? "falhou"', 'falhouOp ? "falhou"', "E"],
   ["const esquecida = retomando ? minUlt >= ESQUECIDA", "const esquecida = retomando ? false", "E"],
-  ["min >= prazos.recebida, resumo", "min >= 20, resumo", "E"],
+  ["min >= SEM_RECEBIDA, resumo", "min >= 20, resumo", "E"],
   ["opAg.pode_emitir_agora && !segura : null", "opAg.pode_emitir_agora : null", "E"],
   ['if (segura) motivosInd.push', 'if (false) motivosInd.push', "E"],
   ['if (d.motivo === "agente_parado")', "if (false)", "E"],
@@ -142,6 +142,20 @@ const M = [
   ["vivas.length > 1 &&", "false &&", "E"],
   ["const naFila = opAg ? 0 :", "const naFila = true ? 0 :", "E"],
   ["&& !l.proprias.length && !l.espera;", "&& !l.proprias.length;", "E"],
+  // ---- limites e prazos vindos da Central (CENTRAL-LIMITES/1) ----
+  ["d.v === FORMATO_LIMITES &&", "", "E"],
+  [" && Math.abs(agora - ms(d.lido_em)) <= validadeMin * 60000)", ")", "E"],
+  [".sort((a, b) => ms(b.lido_em) - ms(a.lido_em))[0] || {};", "[0] || {};", "E"],
+  ["(Number.isInteger(v) && v >= min && v <= max ? v : null)", "(v == null ? null : Number(v))", "E"],
+  ["int(a.prazo_sessao_min, 1, 1440)", "int(a.prazo_sessao_min, 1, 1440) || 20", "E"],
+  ["int(a.validade_min_min, 0, 1440)", "int(a.validade_min_min, 0, 1440) || 25", "E"],
+  ["int(a.retomadas_max, 0, 9)", "1", "E"],
+  ["int(ciclo.periodo_s, 1, 86400)", "120", "E"],
+  ["int(ciclo.acionamento_apos_s, 0, 86400)", "65", "E"],
+  ["const incerta = falta.length > 0", "const incerta = false", "E"],
+  ['expira == null && !semPrazo && "a validade da ordem"', "false", "E"],
+  ["espera.semPrevisao ? \" ainda espera", "false ? \" ainda espera", "E"],
+  ["esperaAtual.semValidadeMinima || esperaAtual.semPrevisao", "esperaAtual.semValidadeMinima", "E"],
   // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
   ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
   ['if (vistos.has(chave)) continue;', ";", "S"],
@@ -153,7 +167,7 @@ const M = [
   ['else if (e.tipo === "inicio") { ignorados.push', 'else if (false) { ignorados.push', "S"],
 ];
 let mortas = 0, vivas = 0;
-const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE, TESTE_O, TESTE_E], { stdio: "ignore" }); return true; } catch { return false; } };
+const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE, TESTE_O, TESTE_E, TESTE_L], { stdio: "ignore" }); return true; } catch { return false; } };
 try {
   const so = process.argv.slice(2).map(Number);   // opcional: só estas (ex.: mutacoes.mjs 58 69)
   M.forEach(([de, para, alvo], i) => {

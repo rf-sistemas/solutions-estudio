@@ -542,7 +542,7 @@ const ESP = require("../operacional/exemplo-espera.js"), FOTOS = process.env.FOT
 const LIGADO = 'data-operacional="/pts/v1/painel/operacional"';
 async function telaDaEspera(ligado, op) {
   const doc = (m, desde) => { const x = ESP.cenario(m, { ...op, desde }), d = FOP.doc(); return { ...d, ...x.doc, agentes: [...d.agentes.filter((a) => a.agente !== ESP.AG), ...x.doc.agentes], ordens_abertas: [...x.doc.ordens_abertas, ...d.ordens_abertas.filter((o) => o.para !== ESP.AG)] }; };
-  const central = (m) => { const c = FOP.central(); return { ...c, ordens: [...ESP.cenario(m, op).central.ordens, ...c.ordens] }; };
+  const central = (m) => { const c = FOP.central(), x = ESP.cenario(m, op).central; return { ...c, limites: x.limites, ordens: [...x.ordens, ...c.ordens] }; };
   let m = 0, ant = -Infinity;
   const v = await abrirComRelogio(ligado ? LIGADO : "", { operacional: ligado ? () => { const d = doc(m, ant); ant = m - 1; return d; } : null }); v.c.central = central(0);
   const ir = async (min) => { const falta = min - m; m = min; v.c.central = central(min); await v.passar(falta); await v.f.click("#btAtualizar"); await new Promise((ok) => setTimeout(ok, 500)); await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))); };
