@@ -103,6 +103,21 @@ test("FP-02 sem limites ou sem validade da ordem: nenhuma previsão e nenhum val
   assert.equal(n, 7 * 32 * 3 * 2);
 });
 
+test("R-1 modo operacional desligado: leitura atual com mais de 15 min não afirma mais Disponível, venha da Central, de sessão manual ou do Maestro; o resto não muda", () => {
+  const FIC = require("../teste/exemplo-ficticio.js"), AG = F.AGORA, h = (n) => new Date(Date.parse(AG) - n * 3600000).toISOString(); const resumo = F.resumo(); resumo.agentes[2].ativo = true;
+  const daCentral = { agora: AG, central: { ...F.central(), ordens: F.central().ordens.filter((o) => o.codigo !== "ORD-FICT-OP3") }, resumo };
+  const daSessao = { agora: AG, central: F.central(), resumo: F.resumo(), sessoes: FIC.sessoes }, doMaestro = { ...daCentral, central: { ...daCentral.central, ordens: [] }, maestro: { em: h(1), agentes: [{ apelido: "D3", estado: "livre", motivos: [] }] } };
+  const pag = (e, min) => C.montar({ ...e, limitesAgora: new Date(Date.parse(e.agora) + min * 60000).toISOString() }), azuis = (p) => p.desenvolvedores.filter((d) => d.monitor.situacao.chave === "disponivel").map((d) => d.apelido);
+  for (const [n, e, dev] of [["Central", daCentral, "D3"], ["sessão", daSessao, "D6"], ["Maestro", doMaestro, "D3"]]) {
+    const base = C.montar(e); assert.ok(azuis(base).includes(dev), n + ": antes, Disponível"); assert.deepEqual(pag(e, 15), base, n + ": 15 min exatos ainda valem");
+    const p = pag(e, 15.1), j = C.resumoParaJoana(p), d = p.desenvolvedores.find((x) => x.apelido === dev); assert.deepEqual(azuis(p), [], n); assert.deepEqual(j.situacoes.disponivel, []); assert.match(d.monitor.disponibilidadeNaoConfirmada, /última leitura da Central 10\/01 12:00, há mais de 15 min/);
+    assert.match(j.texto, /Disponibilidade não confirmada: última leitura da Central/); assert.ok(!p.desenvolvedores.some((x) => x.disponibilidade.chave === "disponivel"), n); assert.equal(p.geradoEm, base.geradoEm);
+    p.desenvolvedores.forEach((x, i) => { const b = base.desenvolvedores[i]; if (b.monitor.situacao.chave !== "disponivel") assert.deepEqual(x.monitor, b.monitor, n + " " + x.apelido); assert.deepEqual([x.ordens, x.impedimentos, x.entregas, x.estado], [b.ordens, b.impedimentos, b.entregas, b.estado]); });
+    assert.deepEqual(pag(e, 1), base, n + ": leitura recente de novo, tudo volta");
+  }
+  const velho = F.doc(); velho.lido_em = iso(-20); assert.deepEqual(azuis(pag({ ...daCentral, operacional: velho }, 16)), [], "estado_operacional já vencido: vale o limite da leitura atual");
+});
+
 test("LM-08 nenhum limite da Central escrito no núcleo", () => {
   const s = readFileSync(join(__dirname, "../acompanhamento-core.js"), "utf8"); assert.doesNotMatch(s, /VALIDADE_MIN|PRAZOS|prazos:|horaDoAcionamento|120000|65000/); assert.doesNotMatch(s, /"tentativa \d de \d|de 2"/);
 });

@@ -373,7 +373,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   /* nova ordem: a resposta da Central agora (estado_operacional); fora da Central, leitura vencida ou já dito no motivo: só no detalhe */
   const NOVA = { pode: "pode agora", nao: "não agora", fora: "fora da Central", antiga: "Disponibilidade não confirmada", nao_confirmada: "Disponibilidade não confirmada" };
   function ordemCurta(m) {
-    const o = m.novaOrdem; if (o && o.chave === "nao_confirmada") return linha("ord", "", 2, NOVA.nao_confirmada, "", null, "al");
+    const o = m.novaOrdem; if (m.disponibilidadeNaoConfirmada || (o && o.chave === "nao_confirmada")) return linha("ord", "", 2, NOVA.nao_confirmada, "", null, "al");
     if (!o || (o.chave !== "pode" && o.chave !== "nao") || (m.motivo && m.motivo.texto === o.texto)) return "";
     const ocupada = o.chave === "pode" && o.ocupadas && o.ocupadas.length;   // a forma curta não pode prometer mais que a Central
     const seg = o.chave === "nao" && m.atual ? NOVA.nao + " · em curso" : ocupada ? "só outra finalidade" : NOVA[o.chave];
@@ -431,6 +431,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       m.motivo ? L(m.motivo.tipo === "impedimento" ? "Motivo do impedimento" : "Aguardando", `<span class="clamp">${esc(m.motivo.texto)} <span class="fonte">· ${esc(m.motivo.fonte)}</span></span>`) : "",
       m.alerta ? L("Alerta", `<span class="relogio longo">⚠ ${esc(m.alerta.texto)}</span>`) : "",
       m.espera && m.espera.limitesAntigos ? L("Limites da Central", `<span class="relogio longo">${esc(m.espera.limitesAntigos.texto)}</span>`) : "",
+      m.disponibilidadeNaoConfirmada ? L("Nova atividade", `<span class="relogio longo">${NOVA.nao_confirmada} · ${esc(m.disponibilidadeNaoConfirmada)}</span>`) : "",
       L("Última entrega", e ? `${C.quando(e.em)} · ${esc(e.texto)} <span class="fonte">· ${esc(e.fonte)}${e.tipo === "envio" ? " (envio, não conclusão)" : ""}</span>` : `<span class="fonte">nenhuma registrada</span>`),
       L("Demandas atribuídas", m.demandasAtribuidas.length ? m.demandasAtribuidas.map((x) => esc(x.rotulo) + (x.tambemCom.length ? ` <span class="selo ag">também com ${esc(x.tambemCom.join(", "))}</span>` : "")).join(" · ") : `<span class="fonte">nenhuma aberta</span>`),
     ].join("");
@@ -524,10 +525,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const lerPref = () => { try { const v = localStorage.getItem("sol-d6-acomp-intervalo"); return v != null && INTERVALOS.includes(Number(v)) ? Number(v) : null; } catch (e) { return null; } };
   let intervaloS = lerPref(), antigoMin = 10, falha = null, lidoMs = null, vencidas = "", reabrir = null, resumoEnviado = false;
   const ALVO = location.origin === "null" ? "*" : location.origin;
-  /* Página aberta sem leitura nova (Central fora do ar, atualização desligada): os limites e o "pode agora" da Central vencem pelo relógio da tela. Refaz o painel com a
+  /* Página aberta sem leitura nova (Central fora do ar, atualização desligada): os limites, o "pode agora" e o "Disponível" vencem pelo relógio da tela. Refaz o painel com a
      MESMA leitura, sem consulta e sem mudar a hora dela, e atualiza o detalhe ou o Resumo que estiver aberto (L-1 do D5). */
+  const relogioDaTela = () => (entradaAtual && entradaAtual.relogioFixo && Date.parse(entradaAtual.agora)) || Date.now();   // o exemplo fictício tem data própria: não envelhece
   function conferirValidade() {
-    if (!painel || C.leiturasVencidas(entradaAtual, Date.now()) === vencidas) return;
+    if (!painel || C.leiturasVencidas(entradaAtual, relogioDaTela()) === vencidas) return;
     remontar();
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") relogio(); });
@@ -578,7 +580,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     } catch (e) { $("devs").innerHTML = `<div class="card vazio">Não consegui montar o painel: ${esc(e.message)}</div>`; }
   }
   function remontar() {
-    const limitesAgora = Date.now(), antes = vencidas; vencidas = C.leiturasVencidas(entradaAtual, limitesAgora);
+    const limitesAgora = relogioDaTela(), antes = vencidas; vencidas = C.leiturasVencidas(entradaAtual, limitesAgora);
     painel = C.montar({ ...entradaAtual, limitesAgora: new Date(limitesAgora).toISOString(), ...(simuladas.length ? { sessoes: [...(entradaAtual.sessoes || []), ...simuladas] } : {}) });
     desenhar();
     if (antes === vencidas) return;   // algo venceu ou voltou a valer: o que estiver aberto não pode continuar com a previsão de antes
@@ -696,7 +698,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     const real = () => carregarScript(q.get("instantaneo") || "instantaneo-real.js").then(() => { simuladas = lerSimuladas("instantaneo"); receber(window.ACOMP_INSTANTANEO, "instantaneo"); });
     const ficticio = () => carregarScript("teste/exemplo-ficticio.js").then(() => {
       $("avisoModo").innerHTML = `<div class="nota ficticio"><b>Dados fictícios:</b><span>este é o exemplo dos testes. A prévia real usa o instantâneo da Central; no Estúdio, a leitura é ao vivo.</span></div>`;
-      simuladas = lerSimuladas("ficticio"); receber(window.ACOMP_FICTICIO, "ficticio");
+      simuladas = lerSimuladas("ficticio"); receber({ ...window.ACOMP_FICTICIO, relogioFixo: true }, "ficticio");
     });
     (fonte === "ficticio" ? ficticio() : real().catch(ficticio)).catch(() => { $("devs").innerHTML = `<div class="card vazio">Sem dados para mostrar.</div>`; });
   }
