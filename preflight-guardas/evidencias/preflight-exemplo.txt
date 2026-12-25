@@ -1,0 +1,26 @@
+# sql/preflight.sql no banco completo de laboratório (Lote 1, SQL da v31, C-8 inerte e as três guardas), em transação só leitura
+1 | ambiente: PostgreSQL 14 ou mais | t | 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+2 | ambiente: quem roda é dono das 3 tabelas, da função do despertar e pode criar no pts_hml | t | postgres
+3 | parada: nenhuma janela aberta | t | nenhuma
+4 | parada: nenhuma ordem em curso (acionada, recebida, em execução) | t | nenhuma
+5 | parada: nenhuma retomada automática marcada | t | nenhuma
+6 | parada: nenhum acionamento sem resultado | t | nenhum
+7 | parada: nenhuma ordem viva parada no meio da retomada (marca limpa, sem novo disparo) | t | nenhuma
+8 | base: pts_hml._acionamento_guarda() | t | 5240600cf3865f70faa53627ad00f606
+8 | base: pts_hml._fase(bigint,text,text,text,text,text) | t | 36ee2a61dab8915d009f82676f3a588f
+8 | base: public.pts_central(text,jsonb) | t | da910db46a065775625aff5aa9c076fd
+8 | base: public.pts_central_d4(text,jsonb) | t | af8ea9d37122a9d784425118a128f9bf
+8 | base: public.pts_central_v57(text,jsonb) | t | b262253da6e735299bd7a29eca7cbc30
+9 | base: pts_hml.central_ciclo() | t | 40e3d973f7d6f5a973133a8ca38f24c3
+10 | base: gatilhos das 3 tabelas são todos conhecidos, no texto conferido e ligados | t | 20 gatilhos
+11 | base: gatilhos fixos da Central e do S20 presentes | t | todos
+12 | base: despertar do D3 (76db4fc) inteiro — pré-requisito da E-1 | t | interruptor d3_despertar: false
+13 | base: Lote 1 num ponto conhecido da sequência dele | t | P-1, ritmo e conjunto, desligado
+14 | base: validade.sql da v30.1/v31 ausente, ou inteira e com a P-1 | t | 0e5e440acbe7055f6c0c7c021ad54d48
+15 | base: C-8 ausente ou inerte | t | instalado, chave ausente
+16 | base: agendas que gravam na Central são só as conhecidas | t | 8 agendas
+17 | guarda E-1: ausente ou inteira | t | instalada
+17 | guarda PN-05b: ausente ou inteira | t | instalada
+17 | guarda PN-10: ausente ou inteira | t | instalada
+18 | PN-05b: nenhuma ordem viva pendente já gastou os acionamentos do ciclo (não sairia mais) | t | nenhuma
+19 | PN-10: a última recebida do D1 traz a sessão real no campo (ponte 812ae13 em uso) |  | nenhuma recebida do D1 no banco

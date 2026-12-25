@@ -1,0 +1,46 @@
+30 peças extraídas e conferidas
+== PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+✔ manifesto: peça com outro sha256 para a extração
+✔ PF-01 ligado: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s0: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s1: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s2: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s3: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s4: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-01 s5: ida em 3 passos e volta em 3 passos; cada parada intermediária é reversível, o preflight não acusa nada em nenhuma e o banco final é igual ao de antes; a 2ª ida dá o mesmo banco
+✔ PF-02 a ordem entre as guardas e o Lote 1, a v31 e o C-8 não muda o banco final; cada um volta com as guardas instaladas
+✔ PF-03 voltas fora de ordem no banco completo: quem o banco recusa fica intacto; quem ele aceita calado, o preflight acusa
+✔ PF-04 volta completa do conjunto inteiro, na ordem do roteiro: guardas, v31, Lote 1, despertar — sobra só o que é histórico
+✔ PF-05 contraprovas do preflight: cada estado ruim, plantado sozinho, acende a linha certa
+✔ PF-06 o preflight é só leitura e, rodado por quem não é dono, dá erro ou diz PARAR; nunca mostra como livre uma Central que a pessoa não enxerga (RLS)
+✔ PF-07 Central ocupada na hora do passo: com lock_timeout de 3 s, ida e volta desistem inteiras, sem mudar nada, e passam quando a Central fica livre; sem ele, o arquivo fica esperando
+✔ PF-08 os instaladores aceitam janela aberta e ordem em curso; é o preflight que para. Ordem que duas sessões já relataram: a PN-10 instalada no meio deixa a 2ª, que trabalha, sem poder concluir
+✔ PF-09 voltar as guardas com uma ordem do D3 em retomada segurada pela marca: o defeito antigo volta (a ordem fica calada). O preflight para antes; com a Central parada, a volta não deixa ordem presa
+✔ PF-10 pn05b_volta e pn10_volta não conferem versão: apagam uma guarda mais nova sem avisar (a da E-1 para). O preflight é a conferência que falta
+✔ PF-11 banco completo: D1 e D3 de ponta a ponta, duas ordens seguidas de cada sem espera, uma sessão por ordem, um acionamento por ordem
+✔ PF-12 vencimento com tudo instalado (validade.sql + PN-10 + P-1 + vigia do conjunto): vencida não anda nem conclui; o impedimento tardio só entra pela sessão dona; o de outra sessão é recusado e quem libera o D1 é o vigia
+✔ PF-13 v31 e PN-05b: a operação diz acionar_pendente para a 2ª ordem; retomar com o agente ocupado não aciona, não impede e não grava acionamento; livre, sai uma vez
+✔ PF-14 travas das peças juntas: conclusão, impedimento, vigias e ciclo da Central ao mesmo tempo, 6 rodadas — nenhum impasse e um só desfecho por ordem
+✔ PF-15 com o prazo por agente do HML (reconstrução de 1e59dea: D3 com 45 min): a retomada do D3 com as guardas sai uma vez, depois dos 45 min; a guarda não depende do prazo de 20
+PF-14 ["concluida:1","concluida:1","concluida:1","concluida:1","impedida:0","concluida:1"]
+PF-07 {"1_pn05b":{"desistiu":true,"intacta":true,"depois":null},"2_pn10":{"desistiu":true,"intacta":true,"depois":null},"3_e1_d3_fila":{"desistiu":true,"intacta":true,"depois":null},"1_e1_d3_fila_volta":{"desistiu":true,"intacta":true,"depois":null},"2_pn10_volta":{"desistiu":true,"intacta":true,"depois":null},"3_pn05b_volta":{"desistiu":true,"intacta":true,"depois":null},"sem_lock_timeout_esperou":true}
+PF-11 {"acionamentos":{"1":[1,1],"2":[1,1]},"preflight":[]}
+PF-15 {"aos_21":1,"aos_46":2,"x":"acionada","y":"pendente","preflight_ciclo":true}
+PF-01 {"base":"ligado","itens":801,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s0","itens":724,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s1","itens":726,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s2","itens":729,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s3","itens":734,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s4","itens":797,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-01 {"base":"s5","itens":801,"acrescimo_das_guardas":26,"volta_identica":true}
+PF-09 {"com":{"marcada":true,"preflight":[3,5]},"depois_da_volta":{"estado":"pendente","marcada":false,"alertas":0,"preflight":[3,7]}}
+PF-12 {"dona":{"execucao":"vencida","conclusao":"vencida","impedimento":201,"vigia":0,"estado":"impedida","proxima_sai":true},"outra":{"execucao":"vencida","conclusao":"vencida","impedimento":"outra sessão","vigia":1,"estado":"impedida","proxima_sai":true}}
+PF-05 {"janela":[3],"janela_vencida_nao_encerrada":[3],"ordem_acionada":[4],"ordem_vencida_em_execucao":[4],"marcada":[5],"sem_resultado":[6],"calada":[7],"gastou_acionamentos":[18],"calada_ja_vencida":[],"pendente_comum":[],"impedida_antiga":[],"fase_trocada":[8],"d4_trocada":[8,13],"ciclo_trocado":[9],"gatilho_estranho":[10],"guarda_desligada":[10],"s20_ausente":[11],"despertar_sem_agenda":[12],"p1_desligada":[10,13,14],"c8_ligado":[15],"pn05b_sem_gatilho":[17],"pn05b_outra_versao":[17],"pn10_desligada":[10,17],"e1_sem_agenda":[17],"e1_agenda_outra":[17],"tabela_aberta":[17],"ponte_antiga":[19],"ponte_nova":[],"agenda_desconhecida":{"f":[],"sem_decisao":[16,19]}}
+PF-02 {"lote1_por_cima":"igual","volta_do_lote1":"igual","pinos_do_c8":45,"v31_e_c8":"igual"}
+PF-13 {"pendente":true,"ocupado":false,"estado":"pendente","acionamentos":0,"livre":true,"depois":false,"de_novo":false,"total":1}
+PF-10 {"preflight":[17,17],"lido":2,"pn10_volta":null,"pn05b_volta":null}
+PF-08 {"preflight":[3,4],"instalou":true,"segunda_conclui":"outra sessão","primeira_conclui":201}
+PF-04 {"restos_das_pecas":[]}
+PF-06 {"sem_permissao":"ERROR:  permission denied for function cfg","so_leitura":"PARAR"}
+PF-03 {"volta_1_desligar":"aceita; preflight limpo","volta_2_conjunto_volta":"aceita; preflight acusa 13","volta_3_ritmo_volta":"recusada, intacto","volta_4_p1_volta":"aceita; preflight acusa 13,14","d3_despertar_volta":"recusada, intacto","d3_sessao_unica_volta":"recusada, intacto","volta_2_validade_volta":"aceita; preflight limpo"}
+passam 21; falham 0
