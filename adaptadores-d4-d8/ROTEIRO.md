@@ -2,7 +2,7 @@
 
 **Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-Substitui o `9f98387`. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
+Este ramo, `claude/d7-vigia-limites`, soma ao `a9b6654` a correção da vigia pedida pelo Renato em 25/12, às 9h54 da Bahia. **Só a pasta `operacao/` (vigia), os testes, as evidências e este roteiro mudaram.** O `a9b6654` continua intacto no ramo dele. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
 
 ## Decisões do Renato, 25/12/2026
 
@@ -21,6 +21,7 @@ Substitui o `9f98387`. Base fixada: D4 `3e2fb8c` (coordenação e acionamento), 
 | Cadastro, limites, ativação e volta por agente | `cadastro/saida/` | banco HML |
 | Dia inteiro, sem a parada da meia-noite | `operacao/dia_inteiro.sql` | banco HML |
 | Vigia: recuperação e avisos | `operacao/vigia.sql` | banco HML; nasce desligada |
+| Números do orçamento do conector, para a vigia | `operacao/vigia_orcamento.sql` | banco HML; só no dia em que o `MCP_ORCAMENTO` for ligado ou trocado |
 | Etapas e texto da janela | `operacao/etapas.json`, `janela-texto.mjs` | uso manual |
 
 ## Sequência de implantação
@@ -33,7 +34,7 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
    1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
    2. `operacao/dia_inteiro.sql` (pular se o arquivo do D4 for o `71467be` ou mais novo: a regra já vem nele e a aplicação para com aviso);
    3. `cadastro/saida/cadastro.sql`;
-   4. `operacao/vigia.sql`.
+   4. `operacao/vigia.sql`. Se a vigia do `a9b6654` já estiver instalada, aplicar por cima.
    > Sempre que `d4_acionamento.sql` for reaplicado (é ele que religa a regra R1-A), aplicar `dia_inteiro.sql` logo depois. Sem isso, a parada da meia-noite volta. A vigia avisa.
 4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml v2.13; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana.
 5. **D6:** Renato gera as chaves em `credencial.html`, cria a rotina e assina a delegação. O D1 aplica `credencial-d6.sql`, publica a identidade, aplica `ativar-d6.sql` e liga o interruptor `d4_acionamento`.
@@ -41,6 +42,14 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
 7. **`vigia_ligar.sql`**, com ordem do Renato, e D6 em 24 horas.
 8. **Entrada dos demais**, um por vez: passo 5 sem o interruptor. A delegação assinada uma vez já lista os cinco.
 9. **Distribuição automática:** coordenador do D1. Antes, o Registro precisa dos cinco ativos e do horário novo (`registro-horarios.proposta.json`), com a passkey do Renato. Até aqui, quem escolhe o destino é a Joana.
+
+### Quando o orçamento novo do conector for ligado
+
+Só com ordem do Renato. No mesmo passo em que o D1 criar ou trocar o `MCP_ORCAMENTO`, aplicar com o texto idêntico:
+
+`psql … -v orcamento='<o mesmo texto do MCP_ORCAMENTO>' -f operacao/vigia_orcamento.sql`
+
+O banco não enxerga essa configuração do conector, por isso os números precisam ser informados. O arquivo recusa texto que o próprio conector ignoraria. Esquecer não gera alarme falso: a vigia percebe que os limites separados estão valendo, avisa uma vez por dia que faltam os números e não mede o uso até recebê-los.
 
 ## Etapas
 
@@ -158,10 +167,23 @@ Uma ordem por vez, depois da janela nova aberta:
 - ordem em andamento que vence em até 30 minutos;
 - credencial a 7, 3 e 1 dia do vencimento, e vencida;
 - conclusão ou impedimento que a Joana não confirmou em 1 hora;
-- conector em 70% e 85% da cota (60 por hora; mudar `cota_hora` quando o orçamento novo for ligado);
+- ordem que venceu sem ninguém recebê-la ou iniciá-la;
+- conector em 70% e 85% do limite que está valendo;
+- limites separados ligados no conector sem os números cadastrados na vigia;
 - volta da parada da meia-noite; falha da recuperação.
 
-`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
+**Conector.** A vigia descobre sozinha qual regra está valendo, pelo que o próprio conector registra:
+
+| Conector | O que a vigia mede, por login, na última hora |
+|---|---|
+| Limite único (hoje) | Todas as chamadas contra 60, como antes |
+| Limites separados (v31 com `MCP_ORCAMENTO`) | Leituras, escritas e escritas fora da reserva das ordens, cada uma contra o seu limite |
+
+Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 leituras e 26 escritas davam 90% e um alerta falso. Agora dão 47% e 29%, sem alerta. `cota_hora` continua sendo só o limite único; não mudar quando os separados forem ligados.
+
+**Ordem vencida sem início.** Um aviso por ordem, com o agente, a hora do vencimento e o que fazer. Sai 10 minutos depois de vencer para a ordem que ficou na fila, e 60 minutos depois para a acionada, porque nesse prazo a Central já a transforma em impedimento e avisa por conta própria. Não sai se a ordem foi recebida, cancelada, impedida ou já ganhou substituta. A vigia só avisa: não cancela, não reemite e não aciona.
+
+`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, uso de cada limite do conector, ordens vencidas sem início, sessões, ordens vencidas a recuperar, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
 
 **Limite importante:** os avisos ficam na lista que a Joana lê (`central_avisos`). Eles **não a acordam nem tocam no tablet**. De madrugada, a recuperação funciona sozinha, mas um aviso só é visto quando alguém lê. Só conclusão e impedimento acordam a Joana. Se o banco inteiro parar, a vigia para junto.
 
@@ -170,7 +192,11 @@ Uma ordem por vez, depois da janela nova aberta:
 | Conjunto | Resultado |
 |---|---|
 | **Vencimento natural da janela**, sobre o `3e2fb8c` e sobre o `71467be` | 9 de 9 em cada |
-| Defeitos plantados nas peças novas | 4 de 4 |
+| **Vigia: limites do conector e ordem vencida sem início** | 12 de 12 |
+| Instalação e volta da vigia nova, inclusive a troca com a do `a9b6654` | 6 de 6 |
+| Vigia nova com a Edge v31 (`2e536f5`) e os alertas do D8 (`0d7bad7`), na bancada dele | instalação 10 de 10; interações 11 de 12 dele e 3 de 3 novas |
+| Defeitos plantados na vigia nova | 7 de 7 |
+| Defeitos plantados nas peças do vencimento, de antes | 4 de 4 |
 | Continuidade: troca de janela, recuperação, avisos e saldo (sobre o `3e2fb8c`) | 9 de 9 |
 | Instalação, ligação e volta da vigia, e a volta das peças do D7 na ordem do roteiro | 9 de 9 |
 | Dia inteiro, limites e textos da janela | 17 de 17 |
@@ -178,21 +204,25 @@ Uma ordem por vez, depois da janela nova aberta:
 | Instalação e volta do cadastro | 18 de 18 |
 | Defeitos plantados nos adaptadores | 12 de 12, de antes |
 
+O caso do D8 que não passa é o IV-10: ele registra o alerta falso, que deixou de existir. Com a vigia do `a9b6654`, os casos LM-02 e NI-01 reprovam, como deviam. Vencimento e continuidade foram repetidos porque usam a vigia; dia inteiro, ponta a ponta e cadastro não, porque nada deles mudou.
+
 No vencimento, o VE-01 usa o relógio de verdade; nos outros, o tempo é deslocado. No VE-02, D1 e D3 entram pelo banco, sem o canal de cada um. O ensaio achou um defeito nas minhas peças: a recusa por ordem vencida voltava como falha passageira, e a sessão repetiria a conclusão sem fim. Corrigido. O VE-09 registra o limite do distribuidor do D4.
 
 Na primeira rodada da continuidade, dois casos falharam por erro do próprio teste (tabela simulada e comparação de texto). Corrigi e repeti. A contraprova CO-04 mostra o defeito que a vigia evita.
 
 **Simulados:** GitHub Actions, acionamento das rotinas, chaves, passagem do tempo e aprovação do Renato. **Falta provar:** rotina real, tablet, HML, agendamento real e 24 horas seguidas.
 
-`DENO=<deno> bash adaptadores-d4-d8/testes/vencimento.sh` · `continuidade.sh` · `continuo.sh` · `rodar.sh`. Saídas em `evidencias/`.
+`DENO=<deno> bash adaptadores-d4-d8/testes/limites.sh` · `limites-v31.sh` · `vencimento.sh` · `continuidade.sh` · `continuo.sh` · `rodar.sh`. Saídas em `evidencias/`.
 
 ## Pendências
 
-- **Renato:** a ordem pode valer até 2 horas depois do fim da janela? Quem já começou terminaria sem cancelar e reemitir; nada novo seria acionado, e a P-1 não muda. A troca é no conector da Joana, peça do D1. Sem ela, vale a recuperação descrita acima.
+- **D1:** a validade de 2 horas depois do fim da janela, aprovada pelo Renato, já está no conector v31 (`2e536f5`). Este roteiro ainda descreve a regra anterior, que vale enquanto a v31 não for implantada.
+- **D8:** dar texto próprio aos dois avisos novos (`d7:naoiniciada:*` e `d7:limites:*`). Até lá, eles chegam à Joana e ao tablet uma vez, como "Alerta da vigia", e o de ordem vencida sem início cita o D1 como quem age. Atualizar também o IV-10.
+- **D1:** expor os limites em vigor no conector. Isso dispensaria cadastrar os números à mão. O limite da leitura consolidada não é vigiado, nem antes nem agora.
 - **Renato ou D3:** o D4 já levou a regra do dia inteiro para o arquivo dele no `71467be`. Definir qual versão vai à auditoria, `3e2fb8c` ou `71467be`; este pacote funciona com as duas.
 - **D4:** o distribuidor não deve sugerir de novo a demanda cuja ordem foi cancelada.
 - **Renato:** credencial do D3, que vence em 31/12/2026, às 23h59 da Bahia. A do D1 vence em 12/01/2027, à 1h19.
-- **Renato:** confirmar os tipos de ordem: D4, D6, D7 e D8 executam; D5 só revisa.
+- **Confirmado pelo Renato:** D4, D6, D7 e D8 executam; D5 só revisa.
 - **D1:** aceitar as trocas nos arquivos dele; incluir D4 a D8 e os tipos novos nos textos de `pts_central_avisos`; conferir no coordenador o ramo `claude/dN-<ordem>`.
 - **D1 ou D8:** levar os avisos da vigia ao tablet. Sem isso, o monitoramento da madrugada é só registro.
 - **Joana:** confirmar os avisos de conclusão e impedimento. Números do HML no roteiro privado do Renato.
@@ -206,6 +236,8 @@ Do mais leve ao mais completo:
 1. **Um agente:** `desativar-dN.sql`. A sessão em curso perde o acesso.
 2. **Todos de D4 a D8:** interruptor `d4_acionamento` em `{"ligado": false}`, ou encerrar a janela.
 3. **Vigia:** `vigia_desligar.sql`. Nada em andamento é afetado; as quedas deixam de ser recuperadas sozinhas.
+   - **Só esta correção:** `vigia_desligar.sql`, `vigia_volta.sql` deste commit, `vigia.sql` do `a9b6654` e `vigia_ligar.sql`. O banco fica idêntico ao de antes dela. O alerta falso volta se os limites separados estiverem ligados.
+   - **Só os números do conector:** `vigia_orcamento.sql` com `-v orcamento=''`, no mesmo passo em que o `MCP_ORCAMENTO` for retirado.
 4. **Limites ou horário:** números anteriores na decisão, gerar e aplicar `limites-dN.sql`, sem janela aberta.
 5. **Permissão da Joana:** devolver o `chaves-ordens.json` anterior, já assinado.
 6. **Código:** publicar a pts-hml e o conector anteriores; reverter a ponte no `main`.

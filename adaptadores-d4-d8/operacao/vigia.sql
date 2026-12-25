@@ -7,6 +7,7 @@
 begin;
 do $$ begin
   if to_regclass('pts_hml.d4_ac_execucoes') is null then raise exception 'PARAR: falta d4_acionamento.sql'; end if;
+  if to_regprocedure('pts_hml.d4_finalidade(text,text)') is null then raise exception 'PARAR: falta o S20 (d4_finalidade)'; end if;
   if to_regclass('prova_eventos.dev_fila') is null then raise exception 'PARAR: falta o despertar da Joana v0.3'; end if;
   if to_regclass('pts_hml.d7_vigia_estado') is not null then raise exception 'PARAR: vigia já instalada'; end if;
 end $$;
@@ -16,12 +17,52 @@ insert into pts_hml.d7_vigia_estado (id) values (1);
 alter table pts_hml.d7_vigia_estado enable row level security;
 revoke all on pts_hml.d7_vigia_estado from public, anon, authenticated, service_role;
 
--- a maior quantidade de chamadas de um mesmo login ao conector na última hora (o mcp_log não existe em todo laboratório)
-create function pts_hml.d7_uso_conector() returns int language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
-declare n int; begin
+-- limites separados do conector v31, no MESMO formato e com as MESMAS regras do MCP_ORCAMENTO (limite.ts, D1/D8). null = inválido: o conector também o ignora.
+create function pts_hml.d7_orcamento(o jsonb) returns jsonb language plpgsql immutable set search_path = pts_hml, pg_temp as $$
+declare k text; begin
+  if jsonb_typeof(o) is distinct from 'object' or (select array_agg(z order by z) from jsonb_object_keys(o) z) is distinct from array['conexao_por_minuto', 'consolidada', 'escritas', 'geral', 'reenvio_min', 'reserva_ordens'] then return null; end if;
+  foreach k in array array['conexao_por_minuto', 'consolidada', 'escritas', 'geral', 'reenvio_min', 'reserva_ordens'] loop
+    if jsonb_typeof(o->k) <> 'number' then return null; end if;
+    if (o->>k)::numeric <> trunc((o->>k)::numeric) or (o->>k)::numeric not between 1 and 600 then return null; end if; end loop;
+  if (o->>'reserva_ordens')::numeric >= (o->>'escritas')::numeric or (o->>'reenvio_min')::numeric > 60 or (o->>'conexao_por_minuto')::numeric < 120 then return null; end if;
+  return o; end $$;
+
+-- uso do conector na última hora contra o limite que está VALENDO. O banco não lê a configuração da função, mas vê o efeito dela: só com os limites
+-- separados ligados o conector grava "_conexao". Sem isso perto da última chamada, vale o limite único, mesmo que os números separados estejam cadastrados.
+--   unico       leituras e escritas somadas contra cota_hora (60), como sempre
+--   separado    cada limite por si: leituras; escritas; escritas que não são ordem (escritas menos a reserva)
+--   sem_numeros separado ligado sem os números cadastrados: não há conta certa a fazer, e a vigia avisa isso em vez de alarmar uso
+-- O número é o do login que mais usou. A leitura consolidada (estado_operacional) tem limite próprio e fica fora, como antes.
+create function pts_hml.d7_conector() returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+declare o jsonb := d7_orcamento(cfg('d7_orcamento_conector')); cota int := coalesce((cfg('d7_vigia')->>'cota_hora')::int, 60); m text := 'unico'; ult timestamptz; sep boolean := false; l jsonb; tot int; lei int; esc int; fora int; pct numeric;
+  ordens_ text[] := array['ordem_emitir', 'ordem_retomar', 'ordem_retomar_pendente', 'ordem_cancelar'];
+  outras text[] := array['registrar_demanda', 'comentar_demanda', 'registrar_achado', 'propor_regra', 'pts_criar_tarefa', 'pts_pedir_decisao', 'pts_comentar', 'estudio_responder', 'estudio_encaminhar', 'estudio_recebimento', 'estudio_tratar', 'memoria_propor', 'memoria_transferir', 'operacao_retomar'];
+begin
   if to_regclass('public.mcp_log') is null then return null; end if;
-  execute $q$ select coalesce(max(c), 0) from (select count(*) c from public.mcp_log where quando > now() - interval '1 hour' and ferramenta not in ('estado_operacional', '_conexao') group by user_id) x $q$ into n;
-  return n; end $$;
+  execute $q$ select max(quando) from public.mcp_log where quando > now() - interval '1 hour' and ferramenta <> '_conexao' $q$ into ult;
+  if ult is not null then execute $q$ select exists (select 1 from public.mcp_log where ferramenta = '_conexao' and quando > $1 - interval '15 minutes') $q$ into sep using ult; end if;
+  if sep then m := case when o is null then 'sem_numeros' else 'separado' end; end if;
+  if m = 'sem_numeros' then return jsonb_build_object('modo', m, 'limites', '[]'::jsonb, 'pct', null, 'uso_equivalente', null); end if;
+  execute $q$ select coalesce(max(g + e), 0), coalesce(max(g), 0), coalesce(max(e), 0), coalesce(max(f), 0) from (select count(*) filter (where ferramenta <> all ($1 || $2)) g, count(*) filter (where ferramenta = any ($1 || $2)) e, count(*) filter (where ferramenta = any ($2)) f
+      from public.mcp_log where quando > now() - interval '1 hour' and ferramenta not in ('estado_operacional', '_conexao') group by user_id) z $q$ into tot, lei, esc, fora using ordens_, outras;
+  l := case m when 'unico' then jsonb_build_array(jsonb_build_object('nome', 'chamadas', 'usadas', tot, 'limite', cota))
+    else jsonb_build_array(jsonb_build_object('nome', 'leituras', 'usadas', lei, 'limite', (o->>'geral')::int), jsonb_build_object('nome', 'escritas', 'usadas', esc, 'limite', (o->>'escritas')::int),
+      jsonb_build_object('nome', 'escritas fora da reserva das ordens', 'usadas', fora, 'limite', (o->>'escritas')::int - (o->>'reserva_ordens')::int)) end;
+  select max((z->>'usadas')::numeric * 100 / (z->>'limite')::numeric) into pct from jsonb_array_elements(l) z;
+  -- uso_equivalente: o limite mais apertado, na escala de cota_hora. Quem já compara uso_conector_1h com cota_hora continua certo nos dois modos
+  return jsonb_build_object('modo', m, 'limites', l, 'pct', round(pct, 1), 'uso_equivalente', case m when 'unico' then tot else floor(pct * cota / 100)::int end); end $$;
+create function pts_hml.d7_uso_conector() returns int language sql stable security definer set search_path = pts_hml, pg_temp as $$ select (d7_conector()->>'uso_equivalente')::int $$;
+
+-- ordem que venceu sem ninguém receber nem começar (nesta rodada, se ela foi reaberta). Nada foi feito e nada a retira sozinha.
+-- Fica de fora o que já tem outro caminho: controle, impedida (acorda a Joana), e a que já ganhou uma substituta com o mesmo agente, tarefa e finalidade.
+-- Espera: 10 min na fila, para o distribuidor do D4 reemitir a dele; 60 min se foi acionada, porque a Central tenta de novo e a impede antes disso.
+create function pts_hml.d7_nao_iniciadas() returns setof pts_hml.ordens language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select o.* from ordens o where o.tipo <> 'controle' and o.estado in ('pendente', 'acionada') and o.expira_em > now() - interval '24 hours'
+     and o.expira_em <= now() - case when o.estado = 'acionada' or o.reacionar then interval '60 minutes' else interval '10 minutes' end
+     and not exists (select 1 from ordem_atividade a where a.ordem = o.id and a.fase in ('recebida', 'sessao_iniciada', 'execucao')
+                       and a.id > coalesce((select max(b.id) from ordem_atividade b where b.ordem = o.id and b.fase in ('retomada', 'impedimento')), 0))
+     and not exists (select 1 from ordens s where s.id > o.id and s.para = o.para and s.tarefa = o.tarefa and s.tipo <> 'controle' and d4_finalidade(s.texto, s.tipo) = d4_finalidade(o.texto, o.tipo))
+   order by o.id $$;
 
 -- retrato para quem opera: o que está aberto, o que vence e se dá para trocar a janela sem perder ordem. Só leitura.
 create function pts_hml.d7_situacao() returns jsonb language sql stable security definer set search_path = pts_hml, pg_temp as $$
@@ -41,20 +82,21 @@ create function pts_hml.d7_situacao() returns jsonb language sql stable security
           substring((select x.ponto->>'commit' from d4_ac_execucoes x where x.ordem = o.id) from '^[0-9a-f]{40}$'))) order by o.id)
       from ordens o where o.tipo <> 'controle' and o.estado in ('pendente', 'recebida', 'em_execucao', 'impedida') and o.expira_em between now() - interval '7 days' and now()
         and exists (select 1 from ordem_atividade a where a.ordem = o.id and a.fase = 'recebida')), '[]'::jsonb),
+    'nao_iniciadas', coalesce((select jsonb_agg(jsonb_build_object('ordem', n.ordem_id, 'agente', n.para, 'estado', n.estado, 'venceu_em', n.expira_em) order by n.id) from d7_nao_iniciadas() n), '[]'::jsonb),
     'credenciais', coalesce((select jsonb_agg(jsonb_build_object('agente', agente, 'vence', expira_em) order by expira_em) from cred), '[]'::jsonb),
     'avisos_sem_confirmacao', (select count(*) from prova_eventos.dev_fila where tratada_em is null and entrou_em between now() - interval '48 hours' and now() - interval '1 hour'),
     'saldos', coalesce((select jsonb_object_agg(k.agente, jsonb_build_object('saldo_24h', (s->>'saldo_24h')::int, 'proximo_libera_em', s->>'proximo_libera_em')) from canais k cross join lateral (select _central_saldo(k.agente) s) z where s ? 'saldo_24h'), '{}'::jsonb),
     -- true = há perfil de dia inteiro e a função do D4 voltou a fechar à meia-noite (d4_acionamento.sql reaplicado sem dia_inteiro.sql depois)
     'parada_da_meia_noite', exists (select 1 from d4_ac_perfis f where f.ativo and f.hora_ini = time '00:00' and f.hora_fim = time '24:00' and cardinality(f.dias) = 7
         and d4_ac_janela(f, (current_date + time '23:50') at time zone f.fuso) < (current_date + 1 + time '12:00') at time zone f.fuso),
-    'uso_conector_1h', d7_uso_conector(), 'vigia', (select jsonb_build_object('ligada', coalesce(cfg('d7_vigia')->'ligado' = 'true'::jsonb, false), 'rodou_em', rodou_em, 'atrasada', rodou_em is null or rodou_em < now() - interval '15 minutes') from d7_vigia_estado)) $$;
+    'uso_conector_1h', d7_uso_conector(), 'conector', d7_conector(), 'vigia', (select jsonb_build_object('ligada', coalesce(cfg('d7_vigia')->'ligado' = 'true'::jsonb, false), 'rodou_em', rodou_em, 'atrasada', rodou_em is null or rodou_em < now() - interval '15 minutes') from d7_vigia_estado)) $$;
 
 create function pts_hml.d7_vigia() returns jsonb language plpgsql security definer set search_path = pts_hml, pg_temp as $$
-declare c jsonb := cfg('d7_vigia'); j janelas; r jsonb; x record; soltas int := 0; antes bigint; n int; cota int; uso int; folga int := coalesce((cfg('central_validade_min_min'))::text::int, 25);
+declare c jsonb := cfg('d7_vigia'); j janelas; r jsonb; x record; soltas int := 0; antes bigint; n int; con jsonb; folga int := coalesce((cfg('central_validade_min_min'))::text::int, 25);
 begin
   if c->'ligado' is distinct from 'true'::jsonb then return jsonb_build_object('ligada', false); end if;
   if not pg_try_advisory_xact_lock(hashtext('d7-vigia')) then return jsonb_build_object('ligada', true, 'ocupada', true); end if;
-  select coalesce(max(id), 0) into antes from alertas; cota := coalesce((c->>'cota_hora')::int, 60);
+  select coalesce(max(id), 0) into antes from alertas;
 
   -- 1. recuperação
   if d4_ac_ligado() then
@@ -90,6 +132,10 @@ begin
   insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:vence:' || o.id, 'ordem_vencendo', o.para, o.id, 'a ordem ' || o.ordem_id || ' está em andamento e vence em menos de 30 min; depois disso não aceita conclusão'
     from ordens o where o.tipo <> 'controle' and o.estado in ('recebida', 'em_execucao') and o.expira_em > now() and o.expira_em <= now() + interval '30 minutes' on conflict (chave) do nothing;
 
+  -- 2c. ordem que venceu sem ser recebida nem iniciada: um aviso por ordem, para sempre
+  insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:naoiniciada:' || o.id, 'ordem_nao_iniciada', o.para, o.id, 'a ordem ' || o.ordem_id || ' venceu sem ser recebida nem iniciada; nada foi feito. Se ainda for necessária, cancelar esta e emitir outra'
+    from d7_nao_iniciadas() o on conflict (chave) do nothing;
+
   -- 3. credenciais de quem está liberado: 7 dias, 3 dias, 1 dia e vencida
   for x in select z->>'agente' agente, (z->>'vence')::timestamptz vence from jsonb_array_elements(d7_situacao()->'credenciais') z loop
     for n in select m from unnest(array[7, 3, 1, 0]) m where x.vence <= now() + make_interval(days => m) loop
@@ -104,15 +150,18 @@ begin
   if (d7_situacao()->>'parada_da_meia_noite')::boolean then
     insert into alertas (chave, tipo, detalhe) values ('d7:meianoite:' || current_date, 'dia_inteiro_ausente', 'a parada de 25 min antes da meia-noite voltou: reaplicar dia_inteiro.sql') on conflict (chave) do nothing; end if;
 
-  -- 6. conector: critério do D8 (70% segura a entrada do próximo; 85% é parada)
-  uso := d7_uso_conector();
-  for n in select m from unnest(array[70, 85]) m where uso * 100 >= cota * m loop
-    insert into alertas (chave, tipo, detalhe) values ('d7:cota:' || to_char(now(), 'YYYYMMDDHH24') || ':' || n, 'conector_cota', uso || ' de ' || cota || ' chamadas do conector na última hora (' || n || '% ou mais)') on conflict (chave) do nothing; end loop;
+  -- 6. conector: critério do D8 (70% segura a entrada do próximo; 85% é parada), contra o limite que está valendo, cada um por si
+  con := d7_conector();
+  if con->>'modo' = 'sem_numeros' then
+    insert into alertas (chave, tipo, detalhe) values ('d7:limites:' || to_char(now(), 'YYYYMMDD'), 'conector_limites', 'o conector está com limites separados, mas os números não estão cadastrados na vigia (vigia_orcamento.sql): o uso não está sendo conferido') on conflict (chave) do nothing; end if;
+  for n in select m from unnest(array[70, 85]) m loop
+    insert into alertas (chave, tipo, detalhe) select 'd7:cota:' || to_char(now(), 'YYYYMMDDHH24') || ':' || n, 'conector_cota', string_agg((z->>'usadas') || ' de ' || (z->>'limite') || ' ' || (z->>'nome'), ', ') || ' do conector na última hora (' || n || '% ou mais)'
+      from jsonb_array_elements(con->'limites') z where (z->>'usadas')::int * 100 >= (z->>'limite')::int * n having count(*) > 0 on conflict (chave) do nothing; end loop;
 
   select count(*) into n from alertas where id > antes and chave like 'd7:%';
   r := jsonb_build_object('ligada', true, 'recuperacao', r, 'retomadas_liberadas', soltas, 'avisos_novos', n);
   update d7_vigia_estado set rodou_em = now(), resultado = r where id = 1;
   return r;
 end $$;
-revoke all on function pts_hml.d7_uso_conector(), pts_hml.d7_situacao(), pts_hml.d7_vigia() from public, anon, authenticated, service_role;
+revoke all on function pts_hml.d7_orcamento(jsonb), pts_hml.d7_conector(), pts_hml.d7_nao_iniciadas(), pts_hml.d7_uso_conector(), pts_hml.d7_situacao(), pts_hml.d7_vigia() from public, anon, authenticated, service_role;
 commit;

@@ -1,0 +1,66 @@
+// D7 · vigia: conector medido contra o limite que está valendo (v31) e ordem vencida sem recebimento. Rodar: bash adaptadores-d4-d8/testes/limites.sh [filtro]
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { novo as montar, D, T } from "./lab.mjs";
+const J = JSON.stringify, eq = assert.equal, PARTES = Number(process.env.D7_PARTES ?? 1), PARTE = Number(process.env.D7_PARTE ?? 0), D1 = "dev1-claude", D3 = "desenvolvedor-3"; let nc = 0;
+const V31 = await import(process.env.D7_LIMITE), REF = { geral: 60, consolidada: 120, conexao_por_minuto: 300, escritas: 90, reserva_ordens: 30, reenvio_min: 10 }, UA = "00000000-0000-0000-0000-00000000000";
+const caso = (nome, f) => nc++ % PARTES === PARTE && test(nome, { timeout: 170_000 }, async (t) => { const fim = []; t.after(async () => { for (const x of fim.reverse()) await x(); });
+  await f(async (o = { ativos: [6] }) => { const l = await montar(fim, o); await l.psql(process.env.D7_VIGIA_ANTIGA ? fs.readFileSync(process.env.D7_VIGIA_ANTIGA, "utf8") : fs.readFileSync("adaptadores-d4-d8/operacao/vigia.sql", "utf8")); await l.psql(`insert into pts_hml.config (chave, valor) values ('d7_vigia','{"ligado": true, "cota_hora": 60}')`);
+    l.vigia = async () => JSON.parse(await l.psql("select pts_hml.d7_vigia()")); l.sit = async () => JSON.parse(await l.psql("select pts_hml.d7_situacao()"));
+    l.log = (n, f, { min = 0, u = 1 } = {}) => l.psql(`insert into public.mcp_log (user_id, ferramenta, quando, ok) select '${UA + u}', '${f}', now() - interval '${min} min', true from generate_series(1,${n})`); l.zerar = () => l.psql("truncate public.mcp_log; set session_replication_role=replica; delete from pts_hml.alertas where chave like 'd7:%'");
+    l.numeros = (o) => l.psql(`insert into pts_hml.config (chave, valor) values ('d7_orcamento_conector', '${J(o)}') on conflict (chave) do update set valor = excluded.valor`);
+    l.av = async (p) => { const x = await l.vigia(); assert.ok(x.recuperacao && !x.recuperacao.erro, J(x)); return (await l.psql(`select string_agg(detalhe, ' | ' order by id) from pts_hml.alertas where chave like 'd7:${p}%'`)).split(" | ").filter(Boolean); };
+    l.emitir = async (para, tarefa = T(1), texto = "[finalidade: execucao] faça") => { const a = await l.assinar({ para, tarefa, tipo: para === D3 ? "auditar" : "executar", texto, classe: "hml_baixo_risco" }, 6), e = await l.rpc("pts_central_d4", "emitir_unico", { ...a, conferida: true, origem: "joana_mcp", humano: "joana" }); eq(e.status, 201, J(e)); return a.ord.ordem_id; };
+    l.controle = async (classe, ref) => l.rpc("pts_central_d4", "emitir_unico", { ...(await l.assinar({ classe, tarefa: T(1), referencia: ref, texto: classe }, 1)), conferida: true, origem: "joana_mcp", humano: "joana" });
+    l.por = (c, s) => l.psql(`set session_replication_role=replica; update pts_hml.ordens set ${s} where ordem_id='${c}'`); l.vencida = (c, min) => l.por(c, `expira_em = now() - interval '${min} min'`); return l; }); });
+
+caso("LM-01 limite único: 70% e 85% de 60, como antes; conexão e leitura consolidada não contam, e números cadastrados antes da hora não mudam nada", async (novo) => {
+  const l = await novo(); await l.numeros(REF); await l.log(90, "estado_operacional"); await l.log(20, "pts_tarefa"); await l.log(21, "ordem_emitir"); eq((await l.av("cota")).length, 0); eq((await l.sit()).conector.modo, "unico"); eq((await l.sit()).uso_conector_1h, 41);
+  await l.log(1, "pts_tarefa"); assert.deepEqual(await l.av("cota"), ["42 de 60 chamadas do conector na última hora (70% ou mais)"]); await l.log(9, "ordem_emitir"); eq((await l.av("cota")).length, 2); eq((await l.av("cota")).length, 2, "não repete"); });
+
+caso("LM-02 o caso do D8: 28 leituras e 26 escritas com os limites separados não geram alerta", async (novo) => {
+  const l = await novo(); await l.numeros(REF); await l.log(200, "_conexao"); await l.log(80, "estado_operacional"); await l.log(28, "pts_tarefa"); await l.log(26, "ordem_emitir"); assert.deepEqual(await l.av("cota"), []);
+  const s = await l.sit(); eq(s.conector.modo, "separado"); assert.deepEqual(s.conector.limites.map((x) => [x.usadas, x.limite]), [[28, 60], [26, 90], [0, 60]]); assert.ok(s.uso_conector_1h * 100 < 60 * 60, "quem compara com cota_hora também vê folga"); });
+
+caso("LM-03 cada limite separado avisa por si, com o nome e os números dele", async (novo) => {
+  const l = await novo(); await l.numeros(REF); const cen = async (...c) => { await l.zerar(); await l.log(3, "_conexao"); for (const [n, f] of c) await l.log(n, f); return l.av("cota"); };
+  eq((await cen([41, "pts_tarefa"], [62, "ordem_emitir"])).length, 0); assert.match((await cen([42, "pts_tarefa"]))[0], /^42 de 60 leituras do conector/); assert.match((await cen([63, "ordem_emitir"]))[0], /^63 de 90 escritas do conector/);
+  const f = await cen([42, "comentar_demanda"]); eq(f.length, 1); assert.match(f[0], /^42 de 60 escritas fora da reserva das ordens/); const g = await cen([51, "pts_tarefa"], [77, "ordem_cancelar"]); eq(g.length, 2); assert.match(g[1], /51 de 60 leituras, 77 de 90 escritas do conector.*85%/); eq((await l.sit()).uso_conector_1h, 51); });
+
+caso("LM-04 limites separados ligados sem os números na vigia: um aviso próprio por dia, nenhum alarme de uso; com os números, volta a medir", async (novo) => {
+  const l = await novo(); await l.log(5, "_conexao"); await l.log(59, "pts_tarefa"); eq((await l.av("cota")).length, 0); eq((await l.av("limites")).length, 1); eq((await l.sit()).conector.modo, "sem_numeros"); eq((await l.sit()).uso_conector_1h, null);
+  await l.numeros({ ...REF, escritas: 20 }); await l.vigia(); eq((await l.sit()).conector.modo, "sem_numeros", "número inválido é como não ter"); await l.numeros(REF); eq((await l.av("cota")).length, 2); });
+
+caso("LM-05 limites separados desligados no conector: a vigia volta ao limite único sozinha, mesmo com os números cadastrados", async (novo) => {
+  const l = await novo(); await l.numeros(REF); await l.log(9, "_conexao", { min: 40 }); await l.log(20, "pts_tarefa", { min: 39 }); eq((await l.sit()).conector.modo, "separado"); await l.log(12, "ordem_emitir", { min: 20 }); await l.log(10, "pts_tarefa"); eq((await l.sit()).conector.modo, "unico"); assert.match((await l.av("cota"))[0], /^42 de 60 chamadas/); });
+
+caso("LM-06 as regras são as do conector: 400 orçamentos e 60 misturas de chamadas dão o mesmo resultado que o limite.ts da v31", async (novo) => {
+  const l = await novo(); let sem = 7; const r = (n) => (sem = (sem * 48271) % 2147483647) % n, K = Object.keys(REF), torto = [0, -1, 601, 600, 1, 119, 120, 1.5, "60", null, true, 61, 90, 30], casos = [null, [], {}, "x", 5, REF, { ...REF, conexao: 10 }, { ...REF, reserva_ordens: 90 }];
+  while (casos.length < 400) { const o = { ...REF }; for (let i = r(3); i >= 0; i--) o[K[r(6)]] = torto[r(torto.length)]; if (!r(12)) delete o[K[r(6)]]; casos.push(o); }
+  const sql = JSON.parse(await l.psql(`select jsonb_agg(pts_hml.d7_orcamento(x) is not null order by i) from jsonb_array_elements($t$${J(casos)}$t$::jsonb) with ordinality z(x, i)`)), real = casos.map((c) => V31.lerOrcamento(J(c)).proposta !== null); assert.deepEqual(sql, real); assert.ok(real.filter(Boolean).length > 40 && real.filter((x) => !x).length > 40);
+  const nomes = [...V31.ORDENS, ...V31.OUTRAS_ESCRITAS, "pts_tarefa", "estudio_confirmar", "central_avisos", "demandas", "estado_operacional", "inventada"], o = V31.lerOrcamento(J(REF)), cabe = (x, f) => (x.so ? x.so.includes(f) : !x.menos.includes(f)); await l.numeros(REF);
+  for (let i = 0; i < 60; i++) { await l.zerar(); const uso = Array.from({ length: 6 }, () => [nomes[r(nomes.length)], 1 + r(9)]); await l.psql([["_conexao", 2], ...uso].map(([f, n]) => `insert into public.mcp_log (user_id, ferramenta, quando, ok) select '${UA}1', '${f}', now(), true from generate_series(1,${n})`).join(";"));
+    const R = V31.regras(["ordem_emitir", "estudio_responder", "pts_tarefa"], o, 0), quer = ["leituras", "escritas", "escritas fora da reserva das ordens"].map((n) => { const x = R.find((y) => y.nome === n); return [n, uso.filter(([f]) => cabe(x, f)).reduce((a, [, q]) => a + q, 0), x.limite]; }); assert.deepEqual((await l.sit()).conector.limites.map((x) => [x.nome, x.usadas, x.limite]), quer, J(uso)); } });
+
+caso("LM-07 o limite é por login: dois logins com 35 cada não alarmam, nem no limite único nem no separado", async (novo) => {
+  const l = await novo(); for (const u of [1, 2]) await l.log(35, "pts_tarefa", { u }); eq((await l.av("cota")).length, 0); await l.numeros(REF); await l.log(1, "_conexao"); eq((await l.av("cota")).length, 0); eq((await l.sit()).conector.limites[0].usadas, 35); });
+
+caso("NI-01 ordem que vence na fila sem ser recebida: um aviso, 10 min depois, para D1, D3 e D6; rodar de novo não repete; cancelada, sai da lista", async (novo) => {
+  const l = await novo(), cs = [await l.emitir(D1), await l.emitir(D3, T(3)), await l.emitir(D(6), T(6))]; for (const c of cs) { await l.por(c, "estado='pendente'"); await l.vencida(c, 5); } eq((await l.av("naoiniciada")).length, 0); for (const c of cs) await l.vencida(c, 11);
+  const a = await l.av("naoiniciada"); eq(a.length, 3, J(a)); cs.forEach((c, i) => assert.ok(a[i].includes(c))); for (let i = 0; i < 3; i++) eq((await l.av("naoiniciada")).length, 3); eq((await l.sit()).nao_iniciadas.length, 3); eq((await l.sit()).a_recuperar.length, 0); eq((await l.av("vence:")).length, 0);
+  eq((await l.controle("cancelar", cs[0])).status, 201); eq((await l.sit()).nao_iniciadas.length, 2); eq((await l.av("naoiniciada")).length, 3); });
+
+caso("NI-02 acionada e não recebida: a Central a impede antes, e o aviso não sai; se a Central não agir, sai um, depois de 60 min", async (novo) => {
+  const l = await novo(), a = await l.partida(6); await l.vencida(a.codigo, 30); eq((await l.av("naoiniciada")).length, 0); await l.passar(21); await l.run("select pts_hml.central_ciclo()"); await l.vencida(a.codigo, 40); eq((await l.av("naoiniciada")).length, 0); eq(JSON.parse(await l.psql(`select public.pts_central('acionar_checar', jsonb_build_object('id', id, 'reacionamento', true)) from pts_hml.ordens where ordem_id='${a.codigo}'`)).acionar, false);
+  eq(await l.estado(a.codigo), "impedida"); await l.vencida(a.codigo, 200); eq((await l.av("naoiniciada")).length, 0); eq(await l.conta("prova_eventos.dev_fila where fase='impedimento'"), 1, "a Joana é acordada uma vez, pelo impedimento");
+  const c = await l.emitir(D(6), T(2)); await l.por(c, "estado='acionada', reacionar=false"); await l.vencida(c, 59); eq((await l.av("naoiniciada")).length, 0); await l.vencida(c, 61); eq((await l.av("naoiniciada")).length, 1); eq((await l.av("naoiniciada")).length, 1); });
+
+caso("NI-03 ordem recebida, em execução, concluída, impedida ou de controle nunca gera este aviso", async (novo) => {
+  const l = await novo({ ativos: [4, 6, 8] }), a = await l.partida(4, 4), b = await l.partida(6, 6), c = await l.partida(8, 8), r = await a.receber(); await b.receber(); await b.sinal("indo"); const q = await c.receber(); c.trabalhar(q.ramo); eq((await c.concluir("feito")).saida, 0); await a.impedir("falta acesso"); eq((await l.controle("cancelar", a.codigo)).status, 201); assert.ok(r);
+  await l.psql("set session_replication_role=replica; update pts_hml.ordens set expira_em = now() - interval '3 hours'"); eq((await l.av("naoiniciada")).length, 0); eq((await l.sit()).nao_iniciadas.length, 0); eq((await l.sit()).a_recuperar.length, 1); });
+
+caso("NI-04 ordem que já ganhou substituta não avisa: a do distribuidor do D4 é reemitida sozinha, e a da Joana também conta", async (novo) => {
+  const l = await novo(); await l.demanda("P61", 1, "visual"); const x = await l.rodar(), c = x.emitidas[0].codigo; await l.por(c, "estado='pendente'"); await l.run(`delete from pts_hml.d4_ac_execucoes where ordem=(select id from pts_hml.ordens where ordem_id='${c}')`); await l.vencida(c, 11); await l.passar(20); const y = await l.rodar(); eq(y.emitidas.length, 1, J(y)); eq((await l.av("naoiniciada")).length, 0);
+  const d = await l.emitir(D1, T(2)); await l.por(d, "estado='pendente'"); await l.vencida(d, 11); await l.emitir(D1, T(2), "[finalidade: outra] diferente"); eq((await l.av("naoiniciada")).length, 1, "outra finalidade não substitui"); const e = await l.emitir(D1, T(3)); await l.por(e, "estado='pendente'"); await l.vencida(e, 11); await l.emitir(D1, T(3)); eq((await l.av("naoiniciada")).length, 1); });
+
+caso("NI-05 ordem impedida, reaberta e que vence sem ninguém voltar a recebê-la: avisa; vencida há mais de 24 h não vira enxurrada ao ligar a vigia", async (novo) => {
+  const l = await novo(), em = await l.run(`select emissor from pts_hml.canais where agente='${D1}'`), c = await l.emitir(D1); await l.por(c, "estado='pendente'"); const F = (f) => l.psql(`set session_replication_role=replica; insert into pts_hml.ordem_atividade (ordem, agente, fase, por) select id, para, '${f}', '${em}' from pts_hml.ordens where ordem_id='${c}'`);
+  await F("recebida"); await l.vencida(c, 11); eq((await l.av("naoiniciada")).length, 0); await F("impedimento"); await F("retomada"); await l.vencida(c, 1500); eq((await l.av("naoiniciada")).length, 0); await l.vencida(c, 11); eq((await l.av("naoiniciada")).length, 1); });
