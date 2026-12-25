@@ -64,3 +64,5 @@ Tamanhos conferidos no navegador: 1205×753 e 753×1205 (estimativa do Tab S9 na
 - Só há botão de assinar com a comparação, ou o relatório, daquela versão desenhada na tela.
 - Novo ajuste e Desistir usam o contrato real do D4 (`RETIRADA-MAESTRO/1`). As pendências antigas acima sobre esse contrato estão resolvidas.
 - A tela não rejeita: Rejeitar e Cancelar seguem no Painel de Homologação.
+- A folha de assinatura mostra a tarefa e a demanda: na primeira decisão a Central não tem com o que comparar a demanda digitada, e a decisão a prende à tarefa (aviso do D8).
+- A tela só lê o fim da publicação. Quem faz a junção chama `publicacao/iniciar` antes e `publicacao` depois; sem isso, a tarefa autorizada fica em "Aguardando publicação".
