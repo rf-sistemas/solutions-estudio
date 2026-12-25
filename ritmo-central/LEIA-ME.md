@@ -91,7 +91,7 @@ Reais: `central.ts`, as guardas, o canal direto, o S20 e a leitura do MCP, em Po
 4. "Agente livre" quer dizer ordem concluída na Central. A sessão anterior ainda pode estar escrevendo a nota final.
 5. Consumo do plano: o limite por dia é o mesmo, mas pode ser gasto mais depressa. Custo por acionamento registrado: 0.
 6. Antes de instalar a continuação por eventos completa, ou de reaplicar SQL da Central ou do D4, rodar a volta desta peça.
-7. Repetir `d3_despertar_ligar.sql` devolveria o máximo para 2.
+7. Voltar o piloto (`d3_despertar_volta.sql`) e ligá-lo de novo (`d3_despertar_ligar.sql`) devolve o máximo do D3 para 2.
 8. A guarda da conclusão P-1 (96d00c1), ainda não instalada, não foi testada junto com esta peça.
 
 ## Como rodar
