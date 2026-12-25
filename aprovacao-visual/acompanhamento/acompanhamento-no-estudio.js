@@ -24,8 +24,8 @@
  *    de uma atividade aberta até o alerta ⚠ (a sessão pode combinar outro valor em proximo_sinal_min).
  *  - Resumo para a Joana: o quadro manda {tipo:"acompanhamento:resumo", resumo} quando é aberto; fica em AcompanhamentoNoEstudio.resumo().
  *
- *  - estado_operacional (D1, d4497e6; 25/12): data-operacional="/pts/v1/painel/operacional" (rota que o D1 publica na Central e devolve o
- *    documento JOANA-OPERACIONAL/1; aceita ?desde=). Com ela, cada atualização automática faz UMA leitura à Central (só o que mudou) em vez
+ *  - estado_operacional (D1, e8b99c1; 25/12): data-operacional="/pts/v1/painel/operacional" (rota que o D1 publica na Central e devolve o
+ *    documento JOANA-OPERACIONAL/2; aceita ?cursor= e &tarefas=TSK-…,TSK-…). Com ela, cada atualização automática faz UMA leitura à Central (só o que mudou) em vez
  *    das quatro completas; as completas voltam a cada data-base-min (30), no "Atualizar agora" ou quando o documento não basta.
  *    Sem o atributo, tudo continua como antes, sem nenhuma consulta nova. Rota ausente ou recusada: volta sozinho às leituras completas.
  *
@@ -141,11 +141,13 @@
     });
     return modulo;
   }
-  async function lerOperacional(desde) {
+  async function lerOperacional(cursor, central) {
     const M = await carregarModulo();
     consultas.operacional++;
-    const r = await pts(OPERACIONAL + (desde ? (OPERACIONAL.includes("?") ? "&" : "?") + "desde=" + encodeURIComponent(desde) : ""));
-    if (r.status !== 200) { if ([401, 403, 404, 501].includes(r.status)) opRecusada = r.status; throw new Error("respondeu " + r.status); }
+    const q = [cursor ? "cursor=" + encodeURIComponent(cursor) : "", M.tarefasImpedidas(central).length ? "tarefas=" + M.tarefasImpedidas(central).join(",") : ""].filter(Boolean).join("&");
+    const r = await pts(OPERACIONAL + (q ? (OPERACIONAL.includes("?") ? "&" : "?") + q : ""));
+    if (r.status !== 200) { if ([401, 403, 404, 501].includes(r.status)) opRecusada = r.status; if (r.status === 400 || r.status === 422) proximo = null;   // cursor recusado: recomeça sem ele
+      throw new Error("respondeu " + r.status); }
     if (!M.valido(r.j)) throw new Error("formato não reconhecido (esperado " + M.FORMATO + ")");
     return r.j;
   }
@@ -171,19 +173,20 @@
     let op = null, falhaOp = null, porque = null;
     const usarOp = !!OPERACIONAL && !opRecusada;
     const baseVale = !!base && !completa && Date.now() - base.em < BASE_MIN * 60000;
-    if (usarOp) {
+    // sem nenhuma leitura completa ainda, ela vem primeiro: é dela que saem as tarefas com ordem impedida a perguntar
+    const opDepois = usarOp && !base;
+    if (usarOp && !opDepois) {
       try {
         for (let pag = 1; ; pag++) {
-          const desde = baseVale ? proximo : null;
-          const doc = await lerOperacional(desde);
+          const doc = await lerOperacional(proximo, base.central), enviado = proximo;
           if (baseVale) {
-            const j = window.EstadoOperacional.juntar(base.central, doc, opAnterior, desde);
+            const j = window.EstadoOperacional.juntar(base.central, doc, opAnterior, enviado);
             porque = j.rever.find((x) => !revistos.has(x)) || null;   // o mesmo motivo não refaz a leitura completa duas vezes
             for (const x of j.rever) if (/^a ordem /.test(x)) revistos.add(x);   // uma leitura completa responde por todas de uma vez
-            if (!porque) { base.central = j.central; proximo = window.EstadoOperacional.proximoDesde(doc); opAnterior = doc; }   // o cursor só anda com a página já somada
+            if (!porque) { base.central = j.central; proximo = doc.cursor || null; opAnterior = doc; }   // o cursor só anda com a página já somada
           }
           op = doc;
-          if (!baseVale || porque || doc.mais !== true || pag >= PAGINAS) break;   // o que faltar segue na próxima atualização, do mesmo ponto
+          if (!baseVale || porque || doc.ha_mais !== true || pag >= PAGINAS) break;   // o que faltar segue na próxima atualização, do mesmo ponto
         }
       } catch (e) { op = null; falhaOp = String((e && e.message) || e).slice(0, 120); }   // resposta perdida: o cursor fica onde estava
     }
@@ -229,15 +232,16 @@
         return { dados: ev, detalhe: ev.length + " evento(s)" };
       }) : (fontes[n++] = { nome: "Sessões manuais (D1/D4)", situacao: "pendente", detalhe: "rota de leitura do D1 ainda não publicada (data-sessoes); trabalho fora do Maestro não aparece" }, Promise.resolve(null)),
     ]);
+    if (opDepois && central) try { op = await lerOperacional(proximo, central); } catch (e) { falhaOp = String((e && e.message) || e).slice(0, 120); }
     if (!soNovidades) {
       // resposta perdida do estado_operacional: a completa de agora serve de base e a próxima leitura repete do mesmo cursor
       // só guarda uma leitura completa sem falhas; senão a próxima atualização lê tudo de novo, como sempre foi
       base = (op || proximo) && central && resumo && classes && demandas ? { em: Date.now(), central, resumo, classes, demandas } : null;
       if (op && central) { central = window.EstadoOperacional.juntar(central, op, null).central; if (base) base.central = central; }
     }
-    if (op && !soNovidades) { opAnterior = op; proximo = base ? window.EstadoOperacional.proximoDesde(op, true) : null; }
-    if (OPERACIONAL) fontes.push(op ? { nome: "estado_operacional (D1)", situacao: "ok", detalhe: (op.agentes || []).length + " agentes" + (soNovidades && op.mais ? " · há mais novidades, seguem na próxima atualização" : "") + (porque ? " · leitura completa refeita: " + porque : "") }
-      : { nome: "estado_operacional (D1)", situacao: "falha", detalhe: (falhaOp || "respondeu " + opRecusada) + "; usando as leituras completas" + (opRecusada ? ' (nova tentativa no "Atualizar agora")' : "") });
+    if (op && !soNovidades) { opAnterior = op; proximo = op.cursor || null; }
+    if (OPERACIONAL) fontes.push(op ? { nome: "estado_operacional (D1)", situacao: "ok", detalhe: (op.agentes || []).length + " agentes" + (op.ha_mais ? " · há mais novidades, seguem na próxima atualização" : "") + (porque ? " · leitura completa refeita: " + porque : "") }
+      : { nome: "estado_operacional (D1)", situacao: "falha", detalhe: (falhaOp || (opRecusada ? "respondeu " + opRecusada : "não lido")) + "; usando as leituras completas" + (opRecusada ? ' (nova tentativa no "Atualizar agora")' : "") });
     if (!ainda()) return;
     enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, operacional: op, sessoes: sessoes || [], fontes: fontes.filter(Boolean),
       alertaSemAtualizacaoMin: ALERTA_MIN, config: { intervaloS, antigoMin: ANTIGO },
@@ -270,7 +274,7 @@
   });
 
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  window.AcompanhamentoNoEstudio = { versao: "6", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
+  window.AcompanhamentoNoEstudio = { versao: "7", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
     consultas: () => ({ ...consultas }), operacional: { leitura: OPERACIONAL || null, baseMin: BASE_MIN },
     resumo: () => ultimoResumo, sessoes: { leitura: SESSOES || null, gravacao: SESSOES_REGISTRAR || null, alertaMin: ALERTA_MIN } };
 })();

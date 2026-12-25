@@ -1,4 +1,4 @@
-// estado_operacional (D1, d4497e6) no monitoramento. Uso: node --test aprovacao-visual/acompanhamento/operacional/teste-operacional.cjs
+// estado_operacional (D1, e8b99c1) no monitoramento. Uso: node --test aprovacao-visual/acompanhamento/operacional/teste-operacional.cjs
 // Só dados fictícios. O documento segue campo a campo a projeção de operacional-joana/sql/joana_operacional.sql.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -55,11 +55,15 @@ test("O-06 ordens vencidas sem ninguém receber não contam como trabalho, atrib
   const e = dev(monta(x), "D3"); assert.equal(e.monitor.situacao.chave, "aguardando"); assert.match(e.monitor.motivo.texto, /1 ordem\(ns\) dentro do prazo/);
 });
 
-test("O-07 impedimento de ordem ainda no prazo continua atual (o tempo, sozinho, não vence impedimento)", () => {
+test("O-07 impedimento de ordem no prazo continua atual e listado; geral é só o que a Central ou a sessão manual dizem do desenvolvedor", () => {
   const x = F.doc(), c = F.central(); const a = x.agentes.find((y) => y.agente === "desenvolvedor-3"); assert.equal(a.pode_emitir_agora, true);
   c.ordens.push(F.ordem("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, [["impedimento", 29, "d3-hml", "falta acesso fictício"]]));
   x.ordens_abertas.push(F.aberta("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, false, ["impedimento", 29, "d3-hml"]));
-  const d = dev(monta(x, { central: c }), "D3"); assert.equal(d.monitor.situacao.chave, "impedido"); assert.equal(d.impedimentos[0].motivo, "falta acesso fictício");
+  const d = dev(monta(x, { central: c }), "D3"); assert.equal(d.monitor.situacao.chave, "disponivel"); assert.equal(d.impedimentos[0].motivo, "falta acesso fictício");
+  a.pode_emitir_agora = false; a.motivo = "sem janela aberta"; const e = dev(monta(x, { central: c }), "D3"); assert.equal(e.monitor.situacao.chave, "aguardando"); assert.equal(e.monitor.motivo.texto, "sem janela aberta");
+  assert.equal(dev(C.montar({ agora: F.AGORA, central: c, resumo: F.resumo() }), "D3").monitor.situacao.chave, "impedido", "sem a resposta da Central, tudo como antes");
+  a.pode_emitir_agora = true; const sessoes = [{ dev: "D3", sessao_id: "manual-d3-ficticia", tipo: "inicio", em: H(2), texto: "t" }, { dev: "D3", sessao_id: "manual-d3-ficticia", tipo: "impedimento", em: H(1), texto: "parado por acesso" }].map((y) => ({ formato: "SESSAO-MANUAL/1", ...y }));
+  assert.equal(dev(monta(x, { central: c, extra: { sessoes } }), "D3").monitor.situacao.chave, "impedido", "sessão manual impedida vale para o desenvolvedor");
 });
 
 test("O-08 D4 a D8: o documento não os cobre, e o painel diz isso; nada de disponível nem parado", () => {
@@ -74,9 +78,10 @@ test("O-09 leitura vencida (mais de 15 min) não decide nada e é dita como venc
   const y = F.doc(); y.lido_em = H(14 / 60); assert.equal(dev(monta(y), "D3").monitor.novaOrdem.chave, "pode");
 });
 
-test("O-10 entrega aguardando aprovação continua 🟡, com a dica de que a Central aceita nova ordem", () => {
+test("O-10 entrega aguardando aprovação não esconde a disponibilidade confirmada pela Central; sem a confirmação, 🟡", () => {
   const s = F.resumo(); s.tarefas.push({ id: "TSK-FICT-E", estado: "aguardando_aprovacao", executor: "desenvolvedor-3", titulo: "Entrega fictícia" });
-  const d = dev(monta(F.doc(), { resumo: s }), "D3"); assert.equal(d.monitor.situacao.chave, "aguardando"); assert.equal(d.monitor.motivo.tipo, "aprovacao"); assert.match(d.monitor.dicas.join(" "), /aceita uma nova ordem/);
+  const d = dev(monta(F.doc(), { resumo: s }), "D3"); assert.equal(d.monitor.situacao.chave, "disponivel"); assert.equal(d.monitor.motivo.tipo, "aprovacao"); assert.match(d.monitor.motivo.texto, /1 entrega aguardando aprovação/);
+  const x = F.doc(); x.agentes.find((a) => a.agente === "desenvolvedor-3").pode_emitir_agora = false; assert.equal(dev(monta(x, { resumo: s }), "D3").monitor.situacao.chave, "aguardando");
 });
 
 test("O-11 junção: fase nova entra uma vez, ordem nova aparece, conclusão fecha a ordem com a linha de entrega; a entrada não é alterada", () => {
@@ -97,29 +102,28 @@ test("O-12 junção: quando o documento não basta, pede a leitura completa e di
   const x = F.doc(), c = O.juntar(F.central(), x, null).central;
   const semFase = clone(x); semFase.ordens_abertas = semFase.ordens_abertas.filter((o) => o.codigo !== "ORD-FICT-OP3"); assert.match(O.juntar(c, semFase, x).rever[0], /ORD-FICT-OP3 saiu da lista/);
   const dec = clone(x); dec.decisoes_pendentes = [{ id: 7 }]; assert.match(O.juntar(c, dec, x).rever[0], /decisões/);
-  const teto = clone(x); teto.novidades.fases = Array.from({ length: 80 }, (_, i) => ({ codigo: "ORD-FICT-OP1", para: "dev1-claude", fase: "execucao", por: "dev1-claude", em: H(0.05 + i / 1000) })); assert.match(O.juntar(c, teto, x).rever[0], /teto/);
-  const cheia = clone(semFase); while (cheia.ordens_abertas.length < 40) cheia.ordens_abertas.push(F.aberta("ORD-FICT-Z" + cheia.ordens_abertas.length, "dev1-claude", "pendente", 3, true, ["emitida", 3, "joana"]));
-  assert.deepEqual(O.juntar(c, cheia, x).rever, [], "lista cheia não prova que a ordem saiu");
   assert.throws(() => O.juntar(c, { v: "OUTRO" }, null), /formato não reconhecido/);
 });
 
-test("O-13 cursor antigo volta com 5 min de folga; canais e alertas acompanham o documento", () => {
-  assert.equal(O.proximoDesde({ cursor: "2027-01-10T15:00:00Z", lido_em: "2027-01-10T15:00:00Z" }), "2027-01-10T14:55:00.000Z");
+test("O-13 canais e alertas acompanham o documento", () => {
   const x = F.doc(); x.agentes.find((a) => a.agente === "desenvolvedor-3").canal.ativo = false; x.alertas_24h = [{ tipo: "sem_recebida", agente: "dev1-claude", em: H(1), detalhe: "x" }];
   const c = O.juntar(O.juntar(F.central(), x, null).central, x, x).central; assert.equal(c.canais.find((k) => k.agente === "desenvolvedor-3").ativo, false); assert.equal(c.alertas.length, 1);
 });
 
 /* ---- 25/12, correção pedida pelo Renato: validade, impedimento e novo acionamento são três respostas separadas ---- */
-const impedida = (vencida, motivo = "falta acesso fictício", por = "d3-hml") => {
+const impedida = (vencida, motivo = "falta acesso fictício", por = "d3-hml", ocupa = true) => {
   const x = F.doc(), c = F.central();
   c.ordens.push(F.ordem("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, [["impedimento", 29, por, motivo]], "TSK-FICT-BETA"));
   x.ordens_abertas.push(F.aberta("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, vencida, ["impedimento", 29, por], null, "TSK-FICT-BETA"));
+  x.tarefas = [{ id: "TSK-FICT-BETA", chaves_ocupadas: ocupa === null ? null : ocupa ? [{ codigo: "ORD-FICT-OP9", para: "desenvolvedor-3", finalidade: "auditar", situacao: "impedida" }] : [] }];
   return { x, c };
 };
 
-test("O-14 ordem vencida e impedida: 🔴, nunca 🔵, mesmo com a Central aceitando ordem; o aceite vale só para outra finalidade", () => {
+test("O-14 impedimento de uma finalidade não é geral: com a Central confirmando, 🔵 para outras atividades, com o impedimento à vista", () => {
   const { x, c } = impedida(true), r = monta(x, { central: c }), d = dev(r, "D3"), f = d.impedimentos[0].fatos;
-  assert.equal(d.monitor.situacao.chave, "impedido"); assert.equal(d.monitor.motivo.texto, "falta acesso fictício"); assert.equal(d.impedimentosVencidos.length, 0);
+  assert.equal(d.monitor.situacao.chave, "disponivel"); assert.equal(d.monitor.situacao.sub, "para outras finalidades"); assert.notEqual((d.atividade || {}).tipo, "impedida", "a ordem impedida não é a atividade atual"); assert.equal(d.impedimentosVencidos.length, 0);
+  assert.equal(d.monitor.motivo.tipo, "impedimento"); assert.match(d.monitor.motivo.texto, /só na finalidade da ordem ORD-FICT-OP9: falta acesso fictício/); assert.equal(d.impedimentos.length, 1);
+  assert.equal(d.estado.rotulo, "1 ordem impedida"); assert.match(d.estado.explicacao, /não para o desenvolvedor/);
   assert.deepEqual([f.validade.chave, f.impedimento.chave, f.acionamento.chave, f.acionamento.outraFinalidade], ["vencida", "aberto", "ocupada", true]);
   assert.match(f.validade.texto, /^vencida em \d/); assert.match(f.acionamento.texto, /mesma finalidade só depois da baixa[\s\S]*outra finalidade pode agora/);
   assert.equal(d.monitor.novaOrdem.chave, "pode"); assert.match(d.monitor.novaOrdem.texto, /só para outra finalidade: ORD-FICT-OP9 ainda impedida$/); assert.deepEqual(d.monitor.novaOrdem.ocupadas, ["ORD-FICT-OP9"]);
@@ -129,23 +133,23 @@ test("O-14 ordem vencida e impedida: 🔴, nunca 🔵, mesmo com a Central aceit
 
 test("O-15 as três respostas não dependem uma da outra: no prazo, sem informação de validade e sem resposta da Central", () => {
   const a = impedida(false), f = dev(monta(a.x, { central: a.c }), "D3").impedimentos[0].fatos; assert.deepEqual([f.validade.chave, f.impedimento.chave], ["no_prazo", "aberto"]);
-  const b = impedida(true); b.x.ordens_abertas.pop(); b.x.ordens_abertas_total = 9; delete b.x.agentes.find((y) => y.agente === "desenvolvedor-3").pode_emitir_agora;
+  const b = impedida(true); b.x.ordens_abertas.pop(); b.x.ordens_abertas_resumo.ha_mais = true; b.x.ordens_abertas = b.x.ordens_abertas.slice(0, 1); delete b.x.agentes.find((y) => y.agente === "desenvolvedor-3").pode_emitir_agora;
   const d = dev(monta(b.x, { central: b.c }), "D3"), g = d.impedimentos[0].fatos;
-  assert.deepEqual([g.validade.texto, g.impedimento.chave, g.acionamento.outraFinalidade], ["não informada", "aberto", null]); assert.match(g.acionamento.texto, /outra finalidade: não informado/); assert.equal(d.monitor.situacao.chave, "impedido");
+  assert.deepEqual([g.validade.texto, g.impedimento.chave, g.acionamento.outraFinalidade], ["não informada", "aberto", null]); assert.match(g.acionamento.texto, /outra finalidade: não informado/); assert.equal(d.monitor.situacao.chave, "aguardando", "sem a confirmação da Central, não é disponível");
 });
 
-test("O-16 causa encerrada com evidência, mas sem baixa na Central: a finalidade segue ocupada; 🟡 com a ação que falta", () => {
+test("O-16 causa encerrada com evidência, sem baixa na Central: disponível para outras; a finalidade segue ocupada", () => {
   const { x, c } = impedida(true), s = F.resumo(); s.tarefas.push({ id: "TSK-FICT-BETA", estado: "concluida", titulo: "Tarefa fictícia" });
   const d = dev(monta(x, { central: c, resumo: s }), "D3"), i = d.impedimentosVencidos[0];
   assert.deepEqual([i.evidencia.regra, i.fatos.validade.chave, i.fatos.impedimento.chave, i.fatos.acionamento.chave], ["V1", "vencida", "causa_encerrada", "ocupada"]);
-  assert.equal(d.monitor.situacao.chave, "aguardando"); assert.match(d.monitor.motivo.texto, /ORD-FICT-OP9 ainda consta impedida na Central: falta a baixa/); assert.deepEqual(d.monitor.novaOrdem.ocupadas, ["ORD-FICT-OP9"]);
+  assert.equal(d.monitor.situacao.chave, "disponivel"); assert.deepEqual(d.monitor.novaOrdem.ocupadas, ["ORD-FICT-OP9"]); assert.equal(d.monitor.motivo, null);
 });
 
-test("O-22 conclusão posterior na mesma tarefa: a finalidade não é dada como ocupada nem como livre, é para conferir; ordem sem baixa não vira \"sem ordem aberta\"", () => {
-  const { x, c } = impedida(true), mais = (h, tarefa) => c.ordens.push(F.ordem("ORD-FICT-P" + h, "desenvolvedor-3", "concluida", h, [["recebida", h - 0.1, "d3-hml"], ["conclusao", h - 0.2, "d3-hml", "feito"]], tarefa));
-  mais(40, "TSK-FICT-BETA"); mais(9, "TSK-FICT-OUTRA"); assert.equal(dev(monta(x, { central: c }), "D3").impedimentos[0].fatos.acionamento.chave, "ocupada", "anterior ou de outra tarefa não conta");
-  mais(10, "TSK-FICT-BETA"); const i = dev(monta(x, { central: c }), "D3").impedimentos[0];
-  assert.equal(i.fatos.acionamento.chave, "a_conferir"); assert.match(i.fatos.acionamento.texto, /conferir na Central \(a ordem posterior ORD-FICT-P10/); assert.equal(i.fatos.impedimento.chave, "aberto");
+test("O-22 finalidade ocupada, livre ou a conferir: só o que a Central respondeu em chaves_ocupadas; ordem sem baixa não vira \"sem ordem aberta\"", () => {
+  const f = (ocupa) => { const { x, c } = impedida(true, undefined, undefined, ocupa); return dev(monta(x, { central: c }), "D3"); };
+  assert.equal(f(true).impedimentos[0].fatos.acionamento.chave, "ocupada");
+  const l = f(false); assert.equal(l.impedimentos[0].fatos.acionamento.chave, "livre"); assert.match(l.impedimentos[0].fatos.acionamento.texto, /já não ocupa a finalidade/); assert.deepEqual(l.monitor.novaOrdem.ocupadas, []); assert.doesNotMatch(l.monitor.novaOrdem.texto, /só para outra/);
+  const n = f(null); assert.equal(n.impedimentos[0].fatos.acionamento.chave, "a_conferir"); assert.match(n.impedimentos[0].fatos.acionamento.texto, /conferir na Central/); assert.deepEqual(n.monitor.novaOrdem.ocupadas, ["ORD-FICT-OP9"], "sem resposta, não promete a finalidade");
   const e = dev(monta(F.doc()), "D3").estado; assert.equal(e.rotulo, "sem ordem em curso"); assert.match(e.explicacao, /1 vencida\(s\) sem recebimento/);
 });
 
@@ -165,28 +169,36 @@ test("O-18 resumo da Joana: uma linha por ordem impedida com as três respostas;
   assert.ok(C.resumoParaJoana(C.montar(clone(BASE))).desenvolvedores.every((y) => !("impedimentos" in y)));
 });
 
-/* ---- cursor corrigido: campos da proposta do D5 (f50e856), pedidos ao D1 na ordem de correção; o documento do D1 ainda não foi publicado ---- */
-const novo = (mais = {}) => ({ ...F.doc(), mais: false, truncado: { fases: false, eventos: false, entregas_confirmadas: false }, desde_cortado: false, ordens_abertas_total: 3, ...mais });
+/* ---- contrato real do D1 (e8b99c1): cursor JO2, ha_mais, abertas em páginas ---- */
+const TETO = (n) => Array.from({ length: n }, (_, i) => ({ id: 500 + i, codigo: "ORD-FICT-OP1", para: "dev1-claude", fase: "execucao", por: "dev1-claude", em: H(0.05 + i / 1000) }));
 
-test("O-19 cursor corrigido vale como veio; o antigo leva folga; após leitura completa parte da hora da leitura; cursor no futuro não é usado", () => {
-  const cur = "2027-01-10T14:57:00.123456Z"; assert.equal(O.proximoDesde(novo({ cursor: cur })), cur);
-  assert.equal(O.proximoDesde(novo({ cursor: "opaco:42" })), "opaco:42");
-  assert.equal(O.proximoDesde(novo({ cursor: cur, mais: true }), true), "2027-01-10T14:55:00.000Z");
-  assert.equal(O.proximoDesde(novo({ cursor: "2027-01-10T18:00:00Z" })), "2027-01-10T14:55:00.000Z"); assert.equal(O.proximoDesde(null), null);
+test("O-19 só o formato /2 é aceito; tarefas perguntadas: até 5, das impedidas mais recentes, sem repetir e sem código fora do padrão", () => {
+  assert.equal(O.valido(F.doc()), true); assert.equal(O.valido({ ...F.doc(), v: "JOANA-OPERACIONAL/1" }), false);
+  const o = (n, estado, t) => ({ codigo: "O" + n, estado, criada_em: H(n), tarefa: t }), T = (n) => "TSK-20270101-FICT0" + n;
+  assert.deepEqual(O.tarefasImpedidas({ ordens: [o(9, "impedida", T(9)), o(1, "impedida", T(1)), o(2, "impedida", T(1)), o(3, "pendente", T(3)), o(4, "impedida", T(4)), o(5, "impedida", T(5)), o(6, "impedida", T(6)), o(7, "impedida", T(7)), o(8, "impedida", "x&y")] }), [1, 4, 5, 6, 7].map(T));
+  assert.deepEqual(O.tarefasImpedidas(null), []);
 });
 
-test("O-20 página cheia com `mais` não pede leitura completa nem conclui sumiço de ordem; corte sem página seguinte, período encurtado e cursor parado pedem", () => {
-  const c = O.juntar(F.central(), novo(), null).central, fases = Array.from({ length: 80 }, (_, i) => ({ id: i + 1, codigo: "ORD-FICT-OP1", para: "dev1-claude", fase: "execucao", por: "dev1-claude", em: H(0.05 + i / 1000) }));
-  const cheia = novo({ mais: true, truncado: { fases: true } }); cheia.novidades.fases = fases; assert.deepEqual(O.juntar(c, cheia, null, "outro").rever, []);
-  const some = novo({ mais: true, ordens_abertas_total: 2 }); some.ordens_abertas = some.ordens_abertas.filter((o) => o.codigo !== "ORD-FICT-OP3"); assert.deepEqual(O.juntar(c, some, null, "outro").rever, []);
-  assert.match(O.juntar(c, { ...some, mais: false }, null).rever[0], /ORD-FICT-OP3 saiu da lista/); assert.deepEqual(O.juntar(c, { ...some, mais: false, ordens_abertas_total: 3 }, null).rever, [], "lista menor que o total não prova sumiço");
-  assert.match(O.juntar(c, novo({ truncado: { fases: true } }), null).rever[0], /cortadas/); assert.match(O.juntar(c, novo({ desde_cortado: true }), null).rever[0], /encurtado/);
-  assert.match(O.juntar(c, novo({ mais: true, cursor: "igual" }), null, "igual").rever[0], /não avançou/);
+test("O-20 ha_mais não pede leitura completa nem conclui sumiço; cursor parado e cursor à frente do banco pedem", () => {
+  const c = O.juntar(F.central(), F.doc(), null).central, x = { ...F.doc(), ha_mais: true }; x.novidades.fases = TETO(80);
+  x.ordens_abertas = x.ordens_abertas.filter((o) => o.codigo !== "ORD-FICT-OP3");
+  assert.deepEqual(O.juntar(c, x, null, "JO2~outro").rever, []); assert.match(O.juntar(c, { ...x, ha_mais: false }, null).rever[0], /ORD-FICT-OP3 saiu da lista/);
+  assert.match(O.juntar(c, x, null, x.cursor).rever[0], /não avançou/);
+  const f = F.doc(); f.continuidade.avisos = [{ tipo: "gravacao_em_curso", texto: "" }]; assert.deepEqual(O.juntar(c, f, null).rever, []);
+  f.continuidade.avisos.push({ tipo: "cursor_futuro", texto: "" }); assert.match(O.juntar(c, f, null).rever[0], /recomeçou/);
 });
 
-test("O-21 repetição por id entra uma vez; duas fases no mesmo segundo com ids diferentes continuam duas", () => {
-  const x = novo(), em = H(0.02), f = (id) => ({ id, codigo: "ORD-FICT-OP1", para: "dev1-claude", fase: "execucao", por: "dev1-claude", em });
-  x.novidades.fases = [f(1), f(2)]; const conta = (c) => c.ordens.find((o) => o.codigo === "ORD-FICT-OP1").atividade.filter((a) => a.em === em).length;
+test("O-21 repetição por id entra uma vez; mesmo segundo com ids diferentes continuam duas; precisão de hora diferente não duplica", () => {
+  const x = F.doc(), em = H(0.02).replace(".000Z", ".123456+00:00"), f = (id) => ({ id, codigo: "ORD-FICT-OP1", para: "dev1-claude", fase: "execucao", por: "dev1-claude", em });
+  x.novidades.fases = [f(1), f(2)]; const conta = (c) => c.ordens.find((o) => o.codigo === "ORD-FICT-OP1").atividade.filter((a) => Math.floor(Date.parse(a.em) / 1000) === Math.floor(Date.parse(em) / 1000)).length;
   const a = O.juntar(F.central(), x, null).central; assert.equal(conta(a), 2); const b = O.juntar(a, x, null).central; assert.equal(conta(b), 2); assert.deepEqual(b, a);
-  const semId = novo(); semId.novidades.fases = [{ ...f(1), id: undefined }]; const base = O.juntar(F.central(), semId, null).central; x.novidades.fases = [f(1)]; assert.equal(conta(O.juntar(base, x, null).central), 1, "a leitura completa não traz id: a mesma fase não duplica");
+  const c = F.central(); c.ordens.push(F.ordem("ORD-FICT-OP1", "dev1-claude", "em_execucao", 0.21, [["execucao", 0.02, "dev1-claude"]])); x.novidades.fases = [f(1)]; assert.equal(conta(O.juntar(c, x, null).central), 1);
+});
+
+test("O-23 abertas em páginas: o que ficou fora de uma página que já chegou às vencidas está vencido; antes disso, nada se afirma", () => {
+  const { x, c } = impedida(true); x.ordens_abertas.pop(); x.ordens_abertas_resumo = { total: 60, ha_mais: true, abertas_apos: "1-9" };
+  const f = dev(monta(x, { central: c }), "D3").impedimentos[0].fatos; assert.deepEqual([f.validade.chave, f.validade.texto], ["vencida", "vencida"]);
+  assert.deepEqual(O.juntar(c, x, null).rever, [], "mais nova que a última linha da página: não sumiu");
+  const y = clone(x); y.ordens_abertas = y.ordens_abertas.filter((o) => o.codigo !== "ORD-FICT-OP2"); assert.match(O.juntar(c, y, null).rever[0], /ORD-FICT-OP2 saiu da lista/, "mais antiga que a última linha: deveria estar na página");
+  const z = clone(x); z.ordens_abertas = z.ordens_abertas.slice(0, 1); assert.deepEqual(O.juntar(c, z, null).rever, []); assert.equal(dev(monta(z, { central: c }), "D3").impedimentos[0].fatos.validade.chave, "nao_informada");
 });

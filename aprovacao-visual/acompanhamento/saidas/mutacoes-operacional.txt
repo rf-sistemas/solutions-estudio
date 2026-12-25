@@ -1,0 +1,49 @@
+Só as mutações desta parte (estado_operacional, classificação e junção), em 3 processos:
+M64 morta
+M67 morta
+M70 morta
+M73 morta
+M76 morta
+M79 morta
+M82 morta
+M85 morta
+M88 morta
+M91 morta
+M94 morta
+M97 morta
+M100 morta
+M103 morta
+controle sem mutação: passa
+mutações: 14 mortas de 14
+M65 morta
+M68 morta
+M71 morta
+M74 morta
+M77 morta
+M80 morta
+M83 morta
+M86 morta
+M89 morta
+M92 morta
+M95 morta
+M98 morta
+M101 morta
+M104 morta
+controle sem mutação: passa
+mutações: 14 mortas de 14
+M66 morta
+M69 morta
+M72 morta
+M75 morta
+M78 morta
+M81 morta
+M84 morta
+M87 morta
+M90 morta
+M93 morta
+M96 morta
+M99 morta
+M102 morta
+M105 morta
+controle sem mutação: passa
+mutações: 14 mortas de 14

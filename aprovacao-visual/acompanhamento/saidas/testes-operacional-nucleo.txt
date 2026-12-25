@@ -17,53 +17,54 @@ ok 16 - O-03 a Central segura (cota, intervalo, sem janela): 🟡 com o motivo d
 ok 17 - O-04 bloqueio pela política: 🔴 com o motivo da Central, e a validade vencida da ordem não encerra o impedimento
 ok 18 - O-05 em curso: 🟢 só com registro do próprio desenvolvedor; acionada sem recebimento é 🟡
 ok 19 - O-06 ordens vencidas sem ninguém receber não contam como trabalho, atribuição nem conflito; dentro do prazo contam
-ok 20 - O-07 impedimento de ordem ainda no prazo continua atual (o tempo, sozinho, não vence impedimento)
+ok 20 - O-07 impedimento de ordem no prazo continua atual e listado; geral é só o que a Central ou a sessão manual dizem do desenvolvedor
 ok 21 - O-08 D4 a D8: o documento não os cobre, e o painel diz isso; nada de disponível nem parado
 ok 22 - O-09 leitura vencida (mais de 15 min) não decide nada e é dita como vencida
-ok 23 - O-10 entrega aguardando aprovação continua 🟡, com a dica de que a Central aceita nova ordem
+ok 23 - O-10 entrega aguardando aprovação não esconde a disponibilidade confirmada pela Central; sem a confirmação, 🟡
 ok 24 - O-11 junção: fase nova entra uma vez, ordem nova aparece, conclusão fecha a ordem com a linha de entrega; a entrada não é alterada
 ok 25 - O-12 junção: quando o documento não basta, pede a leitura completa e diz por quê
-ok 26 - O-13 cursor antigo volta com 5 min de folga; canais e alertas acompanham o documento
-ok 27 - O-14 ordem vencida e impedida: 🔴, nunca 🔵, mesmo com a Central aceitando ordem; o aceite vale só para outra finalidade
+ok 26 - O-13 canais e alertas acompanham o documento
+ok 27 - O-14 impedimento de uma finalidade não é geral: com a Central confirmando, 🔵 para outras atividades, com o impedimento à vista
 ok 28 - O-15 as três respostas não dependem uma da outra: no prazo, sem informação de validade e sem resposta da Central
-ok 29 - O-16 causa encerrada com evidência, mas sem baixa na Central: a finalidade segue ocupada; 🟡 com a ação que falta
-ok 30 - O-22 conclusão posterior na mesma tarefa: a finalidade não é dada como ocupada nem como livre, é para conferir; ordem sem baixa não vira "sem ordem aberta"
+ok 29 - O-16 causa encerrada com evidência, sem baixa na Central: disponível para outras; a finalidade segue ocupada
+ok 30 - O-22 finalidade ocupada, livre ou a conferir: só o que a Central respondeu em chaves_ocupadas; ordem sem baixa não vira "sem ordem aberta"
 ok 31 - O-17 ordem recebida e vencida não é dada como livre nem como "dentro do prazo"
 ok 32 - O-18 resumo da Joana: uma linha por ordem impedida com as três respostas; campo aditivo, só com o estado_operacional
-ok 33 - O-19 cursor corrigido vale como veio; o antigo leva folga; após leitura completa parte da hora da leitura; cursor no futuro não é usado
-ok 34 - O-20 página cheia com `mais` não pede leitura completa nem conclui sumiço de ordem; corte sem página seguinte, período encurtado e cursor parado pedem
-ok 35 - O-21 repetição por id entra uma vez; duas fases no mesmo segundo com ids diferentes continuam duas
-ok 36 - A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
-ok 37 - A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
-ok 38 - A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
-ok 39 - A04 progresso por demanda = concluídas ÷ (total − canceladas)
-ok 40 - A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
-ok 41 - A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
-ok 42 - A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
-ok 43 - A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
-ok 44 - A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
-ok 45 - A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
-ok 46 - A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
-ok 47 - A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
-ok 48 - A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
-ok 49 - A13 resumo geral bate com os cartões
-ok 50 - A14 limpar: cifra, tokens longos, cabeçalho e tamanho
-ok 51 - A15 duração e horário da Bahia
-ok 52 - A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
-ok 53 - A18 especialidades de referência do Renato (21/12) para D4, D6 e D8
-ok 54 - A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulação marcada
-ok 55 - A20 Registro do D7 inteiro (REGISTRO-AGENTES/2): situação, bloqueio, tipos e especialidades
-ok 56 - A21 comprovada × sem dados × indisponível nunca se misturam
-ok 57 - A22 progresso comprovado: só conclusão escrita pelo próprio agente; entrega lida da linha ENTREGA
-ok 58 - A23 aviso do Maestro com vários desenvolvedores ("D4, D8") chega a cada um; sem Maestro nada muda
-ok 59 - A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem que cita e foi concluída (V2), condição temporária + retomada (V3); só o tempo não basta
-ok 60 - A25 monitoramento: cinco situações (🟢 🔴 🟡 🔵 ⚪), cada uma com a sua prova
-ok 61 - A26 nunca disponível nem parado pela ausência de commits: sem nenhuma fonte, todos ⚪
-ok 62 - A27 🔵 só com afirmação: sessão concluída com disponivel=true, Maestro REAL livre, ou Central ativa + canal ligado + conclusão própria recente
-ok 63 - A28 início, última atualização, tempo em execução e alerta sem atualização (sinal combinado ou padrão de 60 min)
-ok 64 - A29 última entrega: conclusão própria (Central) ou de sessão; envio ao ramo só na falta, marcado como envio
-ok 65 - A30 demanda já atribuída: ordens abertas, tarefas do PTS e sessões; conflito quando duas pessoas têm a mesma
-ok 66 - A31 resumo para a Joana: JSON ACOMPANHAMENTO-RESUMO/1 estável + texto pronto, com a regra
-ok 67 - A32 sessões manuais: validação, linha SESSÃO:, sessão 'atual', reenvio idempotente, eventos rejeitados contados
-# pass 67
+ok 33 - O-19 só o formato /2 é aceito; tarefas perguntadas: até 5, das impedidas mais recentes, sem repetir e sem código fora do padrão
+ok 34 - O-20 ha_mais não pede leitura completa nem conclui sumiço; cursor parado e cursor à frente do banco pedem
+ok 35 - O-21 repetição por id entra uma vez; mesmo segundo com ids diferentes continuam duas; precisão de hora diferente não duplica
+ok 36 - O-23 abertas em páginas: o que ficou fora de uma página que já chegou às vencidas está vencido; antes disso, nada se afirma
+ok 37 - A01 sempre 8 desenvolvedores, D1 a D8, na ordem, mesmo sem nenhuma fonte
+ok 38 - A02 D1 em atividade: tempo conta da 1ª fase de trabalho do próprio agente; além do prazo é conferência, não parada
+ok 39 - A03 ordens: controle fica fora; pendentes, em execução, impedidas, concluídas e canceladas
+ok 40 - A04 progresso por demanda = concluídas ÷ (total − canceladas)
+ok 41 - A05 entregas aguardando aprovação: decisão de teste técnico não conta; decisão sem classe conta
+ok 42 - A06 D2 impedido: motivo do último impedimento, sem cifra e sem o prefixo 'central:'
+ok 43 - A07 D3: ordem pendente com canal desligado = 'não entregue'; 'parado' só porque a Central marcou, com fonte
+ok 44 - A08 fora da Central: atividade e última atualização vêm do repositório; quem não tem sinal não vira 'parado'
+ok 45 - A09 regra: nenhum rótulo diz 'parado', em nenhuma combinação de falta de sinal
+ok 46 - A10 retomada pela Joana/Central depois de impedimento não conta como atividade do desenvolvedor
+ok 47 - A17 depois de impedimento e retomada, o tempo em atividade recomeça na nova sessão do agente
+ok 48 - A11 batimento automático é mostrado à parte e não conta como atualização de trabalho
+ok 49 - A12 demandas da Joana: etapa X de 5, desconhecida sem porcentagem, concluídas por último, quem cita
+ok 50 - A13 resumo geral bate com os cartões
+ok 51 - A14 limpar: cifra, tokens longos, cabeçalho e tamanho
+ok 52 - A15 duração e horário da Bahia
+ok 53 - A16 nada do registro do D7 é exigido; cadastro com id novo também casa pelo apelido
+ok 54 - A18 especialidades de referência do Renato (21/12) para D4, D6 e D8
+ok 55 - A19 Maestro do D1: estado, sugestão e avisos por desenvolvedor; simulação marcada
+ok 56 - A20 Registro do D7 inteiro (REGISTRO-AGENTES/2): situação, bloqueio, tipos e especialidades
+ok 57 - A21 comprovada × sem dados × indisponível nunca se misturam
+ok 58 - A22 progresso comprovado: só conclusão escrita pelo próprio agente; entrega lida da linha ENTREGA
+ok 59 - A23 aviso do Maestro com vários desenvolvedores ("D4, D8") chega a cada um; sem Maestro nada muda
+ok 60 - A24 impedimento vencido só com evidência: tarefa encerrada (V1), ordem que cita e foi concluída (V2), condição temporária + retomada (V3); só o tempo não basta
+ok 61 - A25 monitoramento: cinco situações (🟢 🔴 🟡 🔵 ⚪), cada uma com a sua prova
+ok 62 - A26 nunca disponível nem parado pela ausência de commits: sem nenhuma fonte, todos ⚪
+ok 63 - A27 🔵 só com afirmação: sessão concluída com disponivel=true, Maestro REAL livre, ou Central ativa + canal ligado + conclusão própria recente
+ok 64 - A28 início, última atualização, tempo em execução e alerta sem atualização (sinal combinado ou padrão de 60 min)
+ok 65 - A29 última entrega: conclusão própria (Central) ou de sessão; envio ao ramo só na falta, marcado como envio
+ok 66 - A30 demanda já atribuída: ordens abertas, tarefas do PTS e sessões; conflito quando duas pessoas têm a mesma
+ok 67 - A31 resumo para a Joana: JSON ACOMPANHAMENTO-RESUMO/1 estável + texto pronto, com a regra
+ok 68 - A32 sessões manuais: validação, linha SESSÃO:, sessão 'atual', reenvio idempotente, eventos rejeitados contados
+# pass 68
 # fail 0

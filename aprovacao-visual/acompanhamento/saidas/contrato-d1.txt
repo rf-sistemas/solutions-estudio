@@ -1,0 +1,5 @@
+ok 1 - CT-01 ordem impedida e vencida: o painel diz disponível para outras finalidades, e a Central real aceita outra e recusa a mesma
+ok 2 - CT-02 bloqueio da política é geral: impedido
+ok 3 - CT-03 155 fases, 60 abertas antigas e resposta perdida: seguindo o cursor, o painel fica igual ao banco, sem leitura completa
+# pass 3
+# fail 0

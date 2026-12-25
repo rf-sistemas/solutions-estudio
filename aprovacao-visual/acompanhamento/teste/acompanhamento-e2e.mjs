@@ -157,7 +157,7 @@ function rotas(c, registro) {
     if (!/supabase\.co/.test(u)) return r.abort();
     if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: c.central || FIC.central }); }
     if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
-    if (u.includes("/pts-hml/pts/v1/painel/operacional")) { c.lidos.push("operacional"); const d = new URL(u).searchParams.get("desde"); (c.desdes = c.desdes || []).push(d); return c.operacional ? r.fulfill({ json: c.operacional(d) }) : r.fulfill({ status: 404, json: { erro: "rota não publicada" } }); }
+    if (u.includes("/pts-hml/pts/v1/painel/operacional")) { c.lidos.push("operacional"); const d = new URL(u).searchParams.get("cursor"); (c.tarefas = c.tarefas || []).push(new URL(u).searchParams.get("tarefas")); (c.desdes = c.desdes || []).push(d); return c.operacional ? r.fulfill({ json: c.operacional(d) }) : r.fulfill({ status: 404, json: { erro: "rota não publicada" } }); }
     if (u.includes("/pts-hml/pts/v1/painel/sessoes")) { c.lidos.push("sessoes"); return r.fulfill({ json: { formato: "SESSAO-MANUAL/1", eventos: c.sessoes || FIC.sessoes } }); }
     if (u.includes("/pts-hml/pts/v1/sessoes") && r.request().method() === "POST") { (c.gravados = c.gravados || []).push({ corpo: JSON.parse(r.request().postData()), auth: r.request().headers().authorization }); return r.fulfill({ json: { ok: true, id: 1 } }); }
     if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
@@ -454,7 +454,7 @@ async function abrirComRelogio(atributos, { ponte, ramos, operacional } = {}) {
 test("E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova", async () => {
   const medir = async (atr, op) => {
     let t = Date.parse(FOP.AGORA);
-    const v = await abrirComRelogio(atr, { operacional: op && (() => { const d = FOP.doc(); d.lido_em = d.cursor = new Date(t).toISOString(); return d; }) });
+    const v = await abrirComRelogio(atr, { operacional: op && (() => { const d = FOP.doc(); d.lido_em = new Date(t).toISOString(); return d; }) });
     for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
     const r = { ...contar(v.c.lidos), daPonte: await v.p.evaluate(() => window.AcompanhamentoNoEstudio.consultas()), desdes: v.c.desdes || [], fontes: await v.f.textContent("#fontes") };
     await v.fim(); return r;
@@ -464,30 +464,44 @@ test("E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consu
   assert.deepEqual([sem.central, sem.operacional], [13 * 4, 0], "sem o atributo: as 4 leituras de sempre, nada novo");
   assert.equal(com.operacional, 13, "uma leitura do estado_operacional por atualização"); assert.equal(com.central, 3 * 4, "leitura completa só na abertura e a cada 30 min");
   assert.deepEqual([com.daPonte.central, com.daPonte.operacional], [com.central, com.operacional], "a contagem da ponte confere com a rede");
-  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], new Date(Date.parse(FOP.AGORA) - 300000).toISOString(), "da segunda em diante, só o que mudou desde o cursor (com folga)");
+  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], FOP.doc().cursor, "da segunda em diante, o cursor volta igual");
   assert.match(com.fontes, /okestado_operacional \(D1\)/);
 });
 
 test("E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas", async () => {
   let t = Date.parse(FOP.AGORA), some = false;
-  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.lido_em = d.cursor = new Date(t).toISOString(); if (some) d.ordens_abertas = d.ordens_abertas.slice(2); return d; } });
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.lido_em = new Date(t).toISOString(); if (some) d.ordens_abertas = d.ordens_abertas.slice(2); return d; } });
   some = true; for (let i = 0; i < 4; i++) { t += 300000; await v.passar(5); }
   assert.deepEqual([contar(v.c.lidos).central, contar(v.c.lidos).operacional], [2 * 4, 5]); assert.match(await v.f.textContent("#fontes"), /leitura completa às/); await v.fim();
 });
 
-test("E-OP-06 cursor corrigido: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto", async () => {
-  let t = Date.parse(FOP.AGORA), paginas = 0, falha = false, k = 0; const cur = () => "cursor-" + (++k);
-  const doc = () => { if (falha) return null; const mais = paginas > 0; if (mais) paginas--; return { ...FOP.doc(), lido_em: new Date(t).toISOString(), cursor: cur(), mais, truncado: { fases: mais }, desde_cortado: false, ordens_abertas_total: 3 }; };
+test("E-OP-06 contrato e8b99c1: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto", async () => {
+  let t = Date.parse(FOP.AGORA), paginas = 0, falha = false, k = 0; const cur = () => "JO2~" + (++k) + "~1~~~~~0~~~~0";
+  const doc = () => { if (falha) return null; const mais = paginas > 0; if (mais) paginas--; return { ...FOP.doc(), lido_em: new Date(t).toISOString(), cursor: cur(), ha_mais: mais }; };
   const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: doc });
   for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
   let n = contar(v.c.lidos); assert.deepEqual([n.central, n.operacional], [12, 13]);
-  const ds = v.c.desdes; assert.equal(ds[0], null); assert.equal(ds[1], new Date(Date.parse(FOP.AGORA) - 300000).toISOString()); assert.equal(ds[2], "cursor-2", "depois, o cursor vai como veio");
+  const ds = v.c.desdes; assert.equal(ds[0], null); assert.equal(ds[1], "JO2~1~1~~~~~0~~~~0"); assert.equal(ds[2], "JO2~2~1~~~~~0~~~~0", "o cursor vai como veio");
   paginas = 9; t += 300000; await v.passar(5); let m = contar(v.c.lidos); assert.deepEqual([m.central - n.central, m.operacional - n.operacional], [0, 4], "no máximo 4 páginas por atualização, nenhuma completa");
-  assert.match(await v.f.textContent("#fontes"), /há mais novidades/); const ult = "cursor-" + k;
-  paginas = 0; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), ult, "a atualização seguinte continua de onde parou"); const antes = "cursor-" + k;
+  assert.match(await v.f.textContent("#fontes"), /há mais novidades/); const ult = "JO2~" + k + "~1~~~~~0~~~~0";
+  paginas = 0; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), ult, "a atualização seguinte continua de onde parou"); const antes = "JO2~" + k + "~1~~~~~0~~~~0";
   falha = true; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes);
   assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*usando as leituras completas/); m = contar(v.c.lidos);
   falha = false; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes, "a leitura perdida é repetida do mesmo cursor"); assert.equal(contar(v.c.lidos).central, m.central, "sem outra leitura completa"); await v.fim();
+});
+
+test("E-OP-07 impedimento de uma finalidade: já na abertura o cartão mostra disponível para outras, com o impedimento à vista e sem corte; as tarefas vão na mesma leitura", async () => {
+  const T = "TSK-20270101-FICT01", c0 = FOP.central, central = () => { const c = c0(); c.ordens.push(FOP.ordem("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, [["impedimento", 29, "d3-hml", "falta acesso fictício"]], T)); return c; };
+  FOP.central = central; let v;
+  try {
+    v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.ordens_abertas.push(FOP.aberta("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, true, ["impedimento", 29, "d3-hml"], null, T));
+      d.tarefas = [{ id: T, chaves_ocupadas: [{ codigo: "ORD-FICT-OP9", para: "desenvolvedor-3", finalidade: "auditar", situacao: "impedida" }] }]; return d; } });
+  } finally { FOP.central = c0; }
+  assert.deepEqual(v.c.tarefas, [T], "uma leitura só, com a tarefa da ordem impedida"); assert.equal(contar(v.c.lidos).central, 4);
+  const k = v.f.locator('#exec [data-dev="D3"]'); assert.equal(await k.getAttribute("data-situacao"), "disponivel"); assert.match(await k.textContent(), /só na finalidade da ordem ORD-FICT-OP9[\s\S]*Nova ordem/);
+  await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))));
+  assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), []);
+  await k.click(); assert.match(await v.f.textContent("#jbox"), /Impedimentos atuais \(1\)[\s\S]*Validade: vencida[\s\S]*mesma finalidade só depois da baixa desta ordem; outra finalidade pode agora/); await v.fim();
 });
 
 test("E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte", async () => {

@@ -8,7 +8,7 @@
 //   <pasta>/ramos.tsv           repo \t ramo \t sha \t data \t título       (gh api …/commits/<ramo>)
 //   <pasta>/registro.json       [{id, apelido, papel, situacao, bloqueado, tipos, canais}] (registro-agentes/agentes/*.json do D7, resumido)
 //   <pasta>/sessoes.json        eventos SESSAO-MANUAL/1 (opcional; só quando houver a rota do D1)
-//   <pasta>/operacional.json    documento JOANA-OPERACIONAL/1 do estado_operacional do D1 (opcional)
+//   <pasta>/operacional.json    documento JOANA-OPERACIONAL/2 do estado_operacional do D1 (opcional)
 //   <pasta>/maestro.json        saída de distribuir() do Maestro do D1 (opcional; SIMULACAO.json cenário A, com "simulado": true)
 // Os textos já saem cortados e limpos (mesma regra do núcleo: sem cifra, sem tokens longos).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";

@@ -1,9 +1,10 @@
 # \# 1 h, a cada 5 min · sem: [52,0] · com: [12,13]
-ok 14 - E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova
-ok 15 - E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas
-ok 16 - E-OP-06 cursor corrigido: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto
-ok 17 - E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte
-ok 18 - E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o "Atualizar agora"
-ok 19 - E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma
-# pass 19
+ok 1 - E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova
+ok 2 - E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas
+ok 3 - E-OP-06 contrato e8b99c1: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto
+ok 4 - E-OP-07 impedimento de uma finalidade: já na abertura o cartão mostra disponível para outras, com o impedimento à vista e sem corte; as tarefas vão na mesma leitura
+ok 5 - E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte
+ok 6 - E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o "Atualizar agora"
+ok 7 - E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma
+# pass 7
 # fail 0

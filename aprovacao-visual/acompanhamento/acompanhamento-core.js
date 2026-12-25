@@ -30,7 +30,7 @@
  *   ⚪ sem informação atual (todo o resto). A falta de commits nunca leva a "parado" nem a "disponível".
  * Entrada opcional `sessoes`: eventos SESSAO-MANUAL/1 (sessoes/sessoes-manuais.js), gravados pelo D1 (Central/MCP) e pelo D4 (canal).
  *
- * Entrada opcional `operacional` (25/12): o documento JOANA-OPERACIONAL/1 do estado_operacional (D1, d4497e6), como a Central o devolve.
+ * Entrada opcional `operacional` (25/12): o documento JOANA-OPERACIONAL/2 do estado_operacional (D1, e8b99c1), como a Central o devolve.
  * Vale por 15 min. Enquanto vale, é a conta da própria Central que diz se o desenvolvedor pode receber ordem (pode_emitir_agora + motivo),
  * no lugar das deduções por canal, batimento e registro. Sem o documento, nada muda no painel.
  *
@@ -162,14 +162,14 @@
   }
 
   /** três respostas independentes sobre uma ordem impedida; nenhuma é deduzida da outra, e o que a Central não diz fica "não informado" */
-  function tresFatos(i, aberta, ev, opAg, posterior) {
+  function tresFatos(aberta, ev, opAg, ocupa) {
     const venc = aberta ? aberta.vencida : null, em = aberta && aberta.expira_em ? quando(aberta.expira_em) : null;
     const validade = venc === true ? { chave: "vencida", texto: "vencida" + (em ? " em " + em : "") }
       : venc === false ? { chave: "no_prazo", texto: "no prazo" + (em ? " até " + em : "") } : { chave: "nao_informada", texto: "não informada" };
     const impedimento = ev ? { chave: "causa_encerrada", texto: "causa encerrada com evidência (" + ev.regra + "), sem baixa na Central" } : { chave: "aberto", texto: "em aberto, sem registro de solução" };
     const agora = opAg.pode_emitir_agora === true ? "outra finalidade pode agora" : opAg.pode_emitir_agora === false ? "outra finalidade também não agora" : "outra finalidade: não informado";
-    return { validade, impedimento, acionamento: { chave: posterior ? "a_conferir" : "ocupada", outraFinalidade: typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora : null,
-      texto: (posterior ? "mesma finalidade: conferir na Central (a ordem posterior " + posterior.o.codigo + ", da mesma tarefa, foi concluída)" : "mesma finalidade só depois da baixa desta ordem") + "; " + agora } };
+    return { validade, impedimento, acionamento: { chave: ocupa === true ? "ocupada" : ocupa === false ? "livre" : "a_conferir", outraFinalidade: typeof opAg.pode_emitir_agora === "boolean" ? opAg.pode_emitir_agora : null,
+      texto: (ocupa === true ? "mesma finalidade só depois da baixa desta ordem" : ocupa === false ? "esta ordem já não ocupa a finalidade" : "mesma finalidade: conferir na Central") + "; " + agora } };
   }
 
   function montar(entrada) {
@@ -194,11 +194,16 @@
     const sessoesPorDev = agrup.porDev;
 
     /* ---- estado_operacional (D1): só o formato conhecido, e só enquanto a leitura é recente ---- */
-    const op = E.operacional && E.operacional.v === "JOANA-OPERACIONAL/1" && Array.isArray(E.operacional.agentes) ? E.operacional : null;
+    const op = E.operacional && E.operacional.v === "JOANA-OPERACIONAL/2" && Array.isArray(E.operacional.agentes) ? E.operacional : null;
     const opIdade = op && ms(op.lido_em) != null ? agora - ms(op.lido_em) : null;
     const opFresco = opIdade != null && opIdade <= (Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15) * 60000;
     const opAbertas = Object.fromEntries((opFresco && Array.isArray(op.ordens_abertas) ? op.ordens_abertas : []).map((x) => [x.codigo, x]));
-    const vencida = (o) => !!(opAbertas[o.codigo] && opAbertas[o.codigo].vencida === true);
+    // as abertas vêm em páginas, primeiro as no prazo: se a página já chegou às vencidas, toda aberta que ficou de fora dela está vencida
+    const opLista = Object.values(opAbertas), opResto = !!(opFresco && op.ordens_abertas_resumo && op.ordens_abertas_resumo.ha_mais && opLista.length && opLista[opLista.length - 1].vencida === true);
+    const validadeDe = (o) => opAbertas[o.codigo] || (opResto && !FINAIS.has(o.estado) && ms(o.criada_em) < ms(op.lido_em) ? { vencida: true, expira_em: null } : null);
+    const vencida = (o) => { const v = validadeDe(o); return !!v && v.vencida === true; };
+    // finalidades ocupadas, pela conta da própria Central (só das tarefas pedidas na leitura): tarefa → códigos
+    const opChaves = Object.fromEntries((opFresco && Array.isArray(op.tarefas) ? op.tarefas : []).filter((t) => t && Array.isArray(t.chaves_ocupadas)).map((t) => [t.id, t.chaves_ocupadas.map((x) => x.codigo)]));
     /* Vencer só tira da espera a ordem que ninguém recebeu. Impedida, recebida ou em execução continua aberta e ocupando a finalidade,
        mesmo vencida (é a trava da Central contra ordem repetida): vencer não libera o desenvolvedor. */
     const venceuSemReceber = (o, l) => vencida(o) && (o.estado === "pendente" || o.estado === "acionada") && !l.proprias.length;
@@ -264,9 +269,8 @@
           else i.nota = lib <= agora ? "a liberação prevista já passou, mas não há registro de retomada: continua como impedimento atual" : null;
         }
         delete i._bruto;
-        if (opAg) {   // conclusão posterior na mesma tarefa: se for da mesma finalidade, a Central já não conta esta ordem
-          i.fatos = tresFatos(i, opAbertas[i.codigo], ev, opAg,
-            lidas.find(({ o, l }) => o.estado === "concluida" && o.tarefa && o.tarefa === i.tarefa && ms(o.criada_em) > ms(i.criada)));
+        if (opAg) {
+          i.fatos = tresFatos(validadeDe({ codigo: i.codigo, estado: "impedida", criada_em: i.criada }), ev, opAg, opChaves[i.tarefa] ? opChaves[i.tarefa].includes(i.codigo) : null);
           i.nota = [i.nota, "Validade: " + i.fatos.validade.texto + ". Impedimento: " + i.fatos.impedimento.texto + ". Novo acionamento: " + i.fatos.acionamento.texto + "."].filter(Boolean).join(" · ");
         }
         delete i.criada;
@@ -284,7 +288,7 @@
       if (emCurso) {
         atividade = { tipo: "ordem", codigo: emCurso.o.codigo, tarefa: emCurso.o.tarefa || null, fase: ROT_FASE[emCurso.l.ult.fase] || emCurso.l.ult.fase,
           texto: limpar(emCurso.o.texto), desde: (emCurso.l.inicio || emCurso.l.ult).em, ultima: emCurso.l.ult.em, fonte: "Central" };
-      } else if (impedimentos.length) {
+      } else if (impedimentos.length && !(opAg && !(opAg.saldo && opAg.saldo.bloqueado === true))) {   // com a Central em mãos, a ordem impedida não é "a atividade" do desenvolvedor
         const o = minhas.find((x) => x.codigo === impedimentos[0].codigo);
         atividade = { tipo: "impedida", codigo: o.codigo, tarefa: o.tarefa || null, fase: "impedida", texto: limpar(o.texto), desde: impedimentos[0].em, fonte: "Central" };
       } else {
@@ -360,6 +364,8 @@
         explicacao: "Não tem canal nem ordens na Central. " + (ramos.length ? "O acompanhamento vem dos envios aos ramos claude/" + base.apelido.toLowerCase() + "-*." : "Nenhum sinal nas fontes lidas; isso não quer dizer que esteja parado.") };
       else if (atividade && atividade.tipo === "ordem") estado = { chave: "em_atividade", rotulo: acimaDoPrazo ? "em atividade · além do prazo previsto" : "em atividade",
         explicacao: acimaDoPrazo ? "A execução passou do prazo do registro (" + duracao(prazoMin * 60000) + "). Isso pede conferência, não indica parada." : "Há ordem em curso registrada pelo próprio desenvolvedor." };
+      else if (opAg && impedimentos.length && !(opAg.saldo && opAg.saldo.bloqueado === true)) estado = { chave: "impedido", rotulo: impedimentos.length + (impedimentos.length > 1 ? " ordens impedidas" : " ordem impedida"),
+        explicacao: "Vale para a finalidade de cada ordem, não para o desenvolvedor. Mais recente: " + impedimentos[0].motivo };
       else if (impedimentos.length) estado = { chave: "impedido", rotulo: impedimentos.length > 1 ? impedimentos.length + " impedimentos" : "impedido", explicacao: "Motivo: " + impedimentos[0].motivo };
       else if (naoEntregues) estado = { chave: "aguardando_entrega", rotulo: "ordens não entregues", explicacao: naoEntregues + " ordem(ns) pendente(s) e o canal está desligado: o desenvolvedor não foi avisado." };
       else if (cont.pendentes) estado = { chave: "pendente", rotulo: "ordens a receber", explicacao: "Há ordens emitidas ainda sem recebimento registrado." };
@@ -482,7 +488,7 @@
 
       // nova ordem: o que a Central responde AGORA para este desenvolvedor (null quando não há estado_operacional nesta leitura)
       const sal = (opAg && opAg.saldo) || {}, aci = (opAg && opAg.acionamentos) || {};
-      const ocupadas = opAg ? todosImp.map((i) => i.codigo) : [];   // impedidas na Central sem baixa: não prometer a finalidade delas
+      const ocupadas = opAg ? [...impedimentos, ...impedimentosVencidos].filter((i) => i.fatos.acionamento.chave !== "livre").map((i) => i.codigo) : [];   // não prometer a finalidade delas
       const ressalva = ocupadas.length ? "; só para outra finalidade: " + ocupadas[0] + (ocupadas.length > 1 ? " e mais " + (ocupadas.length - 1) : "") + " ainda impedida" + (ocupadas.length > 1 ? "s" : "") : "";
       const novaOrdem = !op ? null
         : !opFresco ? { chave: "antiga", texto: "leitura do estado_operacional vencida" + (opIdade == null ? "" : " (há " + duracao(opIdade) + ")") + ": não usada" }
@@ -493,12 +499,15 @@
             vencidas: cont.vencidas || 0 };
       const bloqueado = !!(novaOrdem && novaOrdem.bloqueado);
       const semReceber = opAg ? lidas.filter(({ o, l }) => (opAg.em_curso || []).includes(o.codigo) && !(l.ult && proprio(l.ult))).map(({ o }) => o.codigo) : [];
-      const esperaCentral = !!(opAg && (cont.pendentes || semReceber.length || impedimentosVencidos.length || (opAg.pode_emitir_agora !== true && !(opAg.em_curso || []).length)));
+      const esperaCentral = !!(opAg && (cont.pendentes || semReceber.length || (opAg.pode_emitir_agora !== true && !(opAg.em_curso || []).length)));
 
       // a situação: uma só, com a prova
       const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
       const fMae = maestroSimulado ? null : mae;   // simulação nunca decide
       let sit, motivo = null, provas = [], provaEm = null;
+      /* A ordem impedida trava a finalidade dela, não o desenvolvedor. Com a resposta da Central em mãos, geral é só o bloqueio da política;
+         "pode emitir agora", sem ordem à espera nem sessão manual aberta, confirma a disponibilidade para outras atividades. */
+      const confirmado = !!(novaOrdem && novaOrdem.chave === "pode") && !ab && !cont.pendentes && !cont.emExecucao && !semReceber.length && disponibilidade.chave === "disponivel";
       if (recenteAtual) {
         sit = "trabalhando"; provas.push(atual.fonte + ": " + atual.fase + (atual.ordem ? " · " + atual.ordem : "") + " · último registro há " + duracao(H(atual.ultima)));
       } else if (bloqueado) {
@@ -506,7 +515,13 @@
         const i = [...impedimentos, ...impedimentosVencidos].find((x) => /bloquead/i.test(x.motivo));
         motivo = { tipo: "impedimento", texto: novaOrdem.texto, fonte: FO, em: i ? i.em : null, total: impedimentos.length || 1 };
         provas.push(FO + ": bloqueado pela política, lido há " + duracao(opIdade));
-      } else if (impedimentos.length || (ab && ab.estado === "impedida")) {
+      } else if (confirmado) {
+        sit = "disponivel"; provaEm = (entregasReg.find((x) => x.fonte === "Central") || {}).em || aci.ultimo_em || op.lido_em;
+        provas.push(FO + ": pode receber ordem agora (" + novaOrdem.texto + ")");
+        // o que segue pendente continua à vista, sem esconder a disponibilidade
+        if (entregas && entregas.length) motivo = { tipo: "aprovacao", texto: entregas.length + (entregas.length > 1 ? " entregas aguardando aprovação" : " entrega aguardando aprovação") + ": " + entregas[0].titulo, fonte: "registro do PTS", em: entregas[0].desde };
+        else if (impedimentos.length) motivo = { tipo: "impedimento", texto: "só na finalidade da ordem " + impedimentos[0].codigo + ": " + impedimentos[0].motivo, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)", em: impedimentos[0].em, total: impedimentos.length };
+      } else if ((impedimentos.length && !opAg) || (ab && ab.estado === "impedida")) {
         sit = "impedido";
         const sImp = ab && ab.estado === "impedida" ? { motivo: limpar(ab.motivo, 260), em: ab.ultima, fonte: "sessão manual" } : null;
         const cImp = impedimentos.length ? { motivo: impedimentos[0].motivo, em: impedimentos[0].em, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)" } : null;
@@ -522,7 +537,6 @@
           const rec = lidas.filter(({ o, l }) => vencida(o) && o.estado !== "impedida" && !venceuSemReceber(o, l)).length, prazo = cont.pendentes - rec;
           motivo = { tipo: "dependencia", texto: prazo > 0 ? prazo + " ordem(ns) dentro do prazo aguardando recebimento" : rec + " ordem(ns) recebida(s) e vencida(s), sem encerramento na Central", fonte: FO, em: null };
         }
-        else if (!naoEntregues && opAg.pode_emitir_agora === true) motivo = { tipo: "dependencia", texto: "ordem " + impedimentosVencidos[0].codigo + " ainda consta impedida na Central: falta a baixa dela", fonte: FO, em: null };
         else if (!naoEntregues) motivo = { tipo: "dependencia", texto: novaOrdem.texto, fonte: FO, em: null };
         else motivo = { tipo: "dependencia", texto: naoEntregues + " ordem(ns) emitida(s) sem entrega: canal de acionamento desligado", fonte: "Central", em: null };
         provas.push(motivo.fonte + ": " + motivo.texto);
@@ -535,8 +549,6 @@
           provas.push("sessão manual " + ultS.sessao_id + " concluída há " + duracao(H(ultS.concluidaEm)) + " com \"disponível\" declarado");
         else if (semAberto && fMae && fMae.estado === "livre" && H(maestro.em) != null && H(maestro.em) <= limiarH * 3600000 && (provaEm = maestro.em))
           provas.push("Maestro (D1): livre para ordem (" + limpar((fMae.motivos || []).join("; "), 140) + ")");
-        else if (semAberto && novaOrdem && novaOrdem.chave === "pode" && (provaEm = (entregasReg.find((x) => x.fonte === "Central") || {}).em || aci.ultimo_em || op.lido_em))
-          provas.push(FO + ": pode receber ordem agora (" + novaOrdem.texto + ")");
         else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))
           provas.push("Central: agente ativo e disponível, canal ligado, última conclusão própria há " + duracao(H(concluiuRecente.em)) + " e nenhuma ordem aberta");
         sit = provas.length ? "disponivel" : "sem_info";
@@ -546,7 +558,7 @@
       situacao.sub = sit === "trabalhando" ? (atual.fase || "em execução") + " há " + duracao(H(atual.inicio))
         : sit === "impedido" ? (motivo.em ? "aberto há " + duracao(H(motivo.em)) : "conferido há " + duracao(opIdade))
         : sit === "aguardando" ? (motivo.em ? "há " + duracao(H(motivo.em)) : motivo.fonte)
-        : sit === "disponivel" ? provas[0].split(":")[0]
+        : sit === "disponivel" ? (confirmado && ocupadas.length ? "para outras finalidades" : provas[0].split(":")[0])
         : evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em));
       const dicas = [];
       if (maestroSimulado && mae && mae.estado === "livre") dicas.push("Maestro (simulação) indica \"livre\": não conta como disponibilidade real.");
