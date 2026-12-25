@@ -13,7 +13,7 @@
 #   19  167d0592:operacional-joana/sql/conferir.sql (itens 1 a 6) e 167d0592:resposta-vinculada/sql/conferir.sql (cinco "t")
 01 | 22f6d1d:protocolo/despertar-joana-v031/sql/despertar_joana_v031.sql | 22f6d1d:protocolo/despertar-joana-v031/sql/despertar_joana_v031_volta.sql
 02 | f7c38a9:comunicacao-continua-d4/sql/canal_continuo.sql | f7c38a9:comunicacao-continua-d4/sql/canal_continuo_volta.sql
-03 | 43364dd:integracao-comunicacao-d4/sql/ajuste_comunicacao.sql | 43364dd:integracao-comunicacao-d4/sql/ajuste_comunicacao_volta.sql
+03 | 2c09a00:integracao-comunicacao-d4/sql/ajuste_comunicacao.sql | 2c09a00:integracao-comunicacao-d4/sql/ajuste_comunicacao_volta.sql
 04 | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda.sql | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda_volta.sql
 05 | ad4908c:ritmo-central/sql/ritmo.sql | ad4908c:ritmo-central/sql/ritmo_volta.sql
 06 | 2b9e43f:conjunto-p1-ritmo/sql/conjunto.sql | 2b9e43f:conjunto-p1-ritmo/sql/conjunto_volta.sql
@@ -24,7 +24,7 @@
 11 | 95f4e26:coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql | 95f4e26:coordenacao-d4/sql/d4_canal_parecer_e_situacao_volta.sql
 12 | 95f4e26:coordenacao-d4/sql/d4_coordenacao.sql | 95f4e26:coordenacao-d4/sql/d4_coordenacao_volta.sql
 # 13: a chave pública da passkey do Renato, gerada na hora por 95f4e26:custodia/sql/gerar-chave-banco.mjs. No laboratório é uma chave de teste.
-#     Conferir a impressão mostrada na 1ª linha do arquivo gerado com a registrada. NÃO PULAR: conferir_conjunto.sql não acusa a falta deste passo (RT-A do D3).
+#     Conferir a impressão mostrada na 1ª linha do arquivo gerado com a registrada. NÃO PULAR: conferir_conjunto.sql acusa a falta deste passo e mostra a impressão (RT-A do D3).
 13 | CHAVE | -
 14 | 95f4e26:custodia/sql/d1_passkey_banco.sql | 95f4e26:custodia/sql/d1_passkey_banco_volta.sql
 # 15: a volta é a do D7, a única que passa com o C-8 (04cb4fb) instalado, como no HML; serve também sem ele. A original (95f4e26) é recusada.
@@ -55,4 +55,4 @@
 #   L1  ad4908c:ritmo-central/sql/ligar.sql                                     | ad4908c:ritmo-central/sql/desligar.sql
 #   L2  a coordenação, por coordenacao-d4/ORDEM-HML.txt e LEIA-ME.md dela       | config.d4_coordenacao ligado = false
 #   L3  f7c38a9:comunicacao-continua-d4/sql/ligar.sql                           | select public.prova_eventos_canal('desligar');
-#       NÃO EXECUTAR L3 até o achado CN-1 do D3 (solutions-tests@ac537f9) ser corrigido e auditado. Instalar desligado está liberado por ele.
+#       NÃO EXECUTAR L3 até o achado CN-1 do D3 (solutions-tests@ac537f9) ser auditado (corrigido em 2c09a00, passo 03). Instalar desligado está liberado por ele.

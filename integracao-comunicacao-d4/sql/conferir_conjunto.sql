@@ -1,7 +1,9 @@
 -- SÓ LEITURA. Rodar DEPOIS dos 19 passos de ROTEIRO-CONJUNTO.txt: todas as linhas têm de vir "t". Gerado por testes/consolidado.sh.
 -- Compara o MD5 do texto de cada função criada ou mudada pelo conjunto com o do laboratório. "f" = versão diferente: parar e comparar, não ligar.
+-- Passo 13 (RT-A): a linha da chave da passkey mostra a impressão RECALCULADA da chave que está no banco. "t" = é a de custodia/renato-passkey.json (95f4e26);
+-- vazio = há chave, mas é outra: parar; "f" = passo 13 não aplicado, ou a impressão escrita não é a da chave. Conferir também com a registrada pelo Renato.
 select f.assinatura, coalesce(md5(p.prosrc) = f.md5, false) ok from (values
-  ('estudio_joana(text,jsonb)', 'fcc0d99e5550ea5db99f03a03c6cbf1c'),
+  ('estudio_joana(text,jsonb)', '8f766baad80640c9dca8da9c973a9428'),
   ('estudio_joana._parecer_sem_prova(text)', '98ae115ba88d681117a32ddc73e31a46'),
   ('estudio_joana._sincronizar(text)', 'a33cdf3b1951cf9c7b69b704e9e9159d'),
   ('estudio_joana._situacao(text)', 'b2a9143e50dc4b84ffb626c9aa0eaa08'),
@@ -11,7 +13,7 @@ select f.assinatura, coalesce(md5(p.prosrc) = f.md5, false) ok from (values
   ('prova_eventos(text,jsonb)', '7251274d4e856bf561cf1451967c09ba'),
   ('prova_eventos._dev_herda(text,bigint)', '99b3b9cc23a3bc3a8d836f0281e0d530'),
   ('prova_eventos._dev_numero(text,bigint)', '7707b1df57de3d8402bcf1b342a77cb0'),
-  ('prova_eventos_canal(text,jsonb)', '4fc318c13082c6deb3e683856596c488'),
+  ('prova_eventos_canal(text,jsonb)', '6063536bf0d9f6c22a9182c815d73696'),
   ('prova_eventos_ciclo()', '6ede864a00b98ff3d35ecb02881315f4'),
   ('prova_eventos_dev(text,jsonb)', '1f03f51a46f70d533aca544395475e89'),
   ('pts_central(text,jsonb)', 'da910db46a065775625aff5aa9c076fd'),
@@ -113,4 +115,13 @@ select f.assinatura, coalesce(md5(p.prosrc) = f.md5, false) ok from (values
   ('pts_hml.registrar_evento(text,text,integer,text,timestamp with time zone,jsonb,text)', 'f0bff9731c24987d862191c5c1988413'),
   ('pts_hml.transicao_ok(text,text)', '9e927ab015644d56174454933135fa6f'),
   ('pts_hml_joana(text,jsonb)', '1fd300635544275f29d7a9082a3b0b77')
-) f(assinatura, md5) left join pg_proc p on p.oid = to_regprocedure(f.assinatura) order by 2, 1;
+) f(assinatura, md5) left join pg_proc p on p.oid = to_regprocedure(f.assinatura)
+union all
+select 'passo 13 · chave da passkey: ' || case when j is null then 'AUSENTE' when real is distinct from j->>'impressao' then 'impressão escrita ' || coalesce(j->>'impressao', 'nenhuma') || ', mas a da chave é ' || real
+         when real = 'a056b7f7f9cdbd57c3ac1466627ed645' then 'impressão ' || real else 'OUTRA CHAVE, impressão ' || real || ' (esperada a056b7f7f9cdbd57c3ac1466627ed645)' end,
+       case when j is null or real is distinct from j->>'impressao' then false when real = 'a056b7f7f9cdbd57c3ac1466627ed645' then true end
+  from (select j, left(encode(sha256(decode('3059301306072a8648ce3d020106082a8648ce3d03010703420004' || (   -- a chave P-256 no formato público (SPKI): cabeçalho fixo + x + y
+          select string_agg(lpad(to_hex(mod(div((j->>c)::numeric, power(65536::numeric, i)), 65536)::int), 4, '0'), '' order by c, i desc)
+            from unnest(array['qx', 'qy']) c, generate_series(0, 15) i), 'hex')), 'hex'), 32) real
+          from (select (select (regexp_match(prosrc, '\{.*\}'))[1]::jsonb from pg_proc where oid = to_regprocedure('pts_hml.d1_chave_renato()')) j) k) z
+order by 2, 1;

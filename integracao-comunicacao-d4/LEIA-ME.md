@@ -18,22 +18,33 @@ Não há conflito de arquivos entre elas, e a ordem de instalação entre comuni
 A validação original (`43364dd`) usou a coordenação `3e2fb8c`. Este ramo junta a `95f4e26`, sem conflito e sem mudar nenhum arquivo dela.
 
 - **Por que as evidências continuam valendo:** com tudo instalado, a única função que fica diferente no banco é `pts_hml.d4_ac_janela`, a do dia inteiro (C-06). A trava de versões só age na hora de instalar.
-- **Os dois ajustes não mudaram um byte.** Entram, voltam e convivem com a trava de versões (C-07 a C-13).
-- **Testado agora, só a compatibilidade:** 16/16 verificações do roteiro e dos hashes e 5/5 casos de comportamento, um deles novo (IC-21). Saída em `evidencias/saida-consolidado.txt`.
-- **Reaproveitado da `43364dd`, sem repetir:** os 20 casos, as 10 verificações de volta e os 11 defeitos plantados de `evidencias/saida-testes.txt`.
+- **Os dois ajustes não mudaram um byte nessa consolidação.** O da comunicação mudou depois, só pelo CN-1. Entram, voltam e convivem com a trava de versões (C-07 a C-13).
+- **Verificado por `consolidado.sh`, já com a correção CN-1:** 22/22 verificações do roteiro, dos hashes e da chave, e 11/11 casos de comportamento. Saída em `evidencias/saida-consolidado.txt`.
+- **`rodar.sh` foi executado de novo uma vez**, porque o ajuste mudou: `evidencias/saida-testes.txt`.
 
 | Arquivo | Para quê |
 |---|---|
 | `ROTEIRO-CONJUNTO.txt` | Os 19 passos, ida e volta, com o commit de cada arquivo. O teste executa este arquivo |
 | `HASHES-CONJUNTO.txt` | SHA-256 de cada arquivo do roteiro. Dos 21 arquivos da lista do D3 para a `3e2fb8c`, mudam 2: `d4_acionamento.sql` e `d4_coordenacao.sql` |
-| `sql/conferir_conjunto.sql` | Só leitura, depois de instalar: confere 112 funções no banco |
+| `sql/conferir_conjunto.sql` | Só leitura, depois de instalar: confere 112 funções no banco e a chave da passkey |
+
+## Correção CN-1 e conferência da passkey (sobre a `6d0d6c9`)
+
+Achados do D3 no parecer `solutions-tests@ac537f9`. Falta a auditoria focal dele.
+
+- **CN-1:** a correção que o Renato pede na comparação visual é gravada com autor `servidor`, e o ajuste do IC-1 só avisava o autor `solicitante`. A Joana não era avisada, a avulsa encerrava o pedido e os avisos da coordenação ficavam presos.
+  Agora vale "autor diferente de `revisor`", nos quatro lugares de `ajuste_comunicacao.sql` e nos quatro da volta (commit `2c09a00`). Prova: IC-22, IC-23 e IC-24, que falham com o ajuste antigo.
+- **RT-A:** `sql/conferir_conjunto.sql` ganhou a linha do passo 13. Ela recalcula a impressão a partir da chave que está no banco e a compara com `custodia/renato-passkey.json` da `95f4e26`. Acusa chave ausente, outra chave e impressão adulterada (C-17 a C-20).
+- **Roteiro:** mudaram o commit do passo 03 e dois comentários. O passo 15, com a volta do C-8, está como aprovado.
+- **Banco que já tenha o ajuste antigo:** aplicar a volta da `43364dd` e depois o passo 03. O novo por cima do antigo é recusado e nada muda (C-21, C-22). Pelos relatos, nenhum HML tem o antigo.
+- O texto da recusa da avulsa ainda diz "mensagem do solicitante", também quando o pedido veio da comparação visual. Os números que ele informa estão certos.
 
 ## Defeitos que só aparecem com as peças juntas
 
 | | O que acontecia | Ajuste | Prova |
 |---|---|---|---|
-| **IC-1** | O parecer CORRIGIR do D3 era anunciado à Joana como se fosse mensagem do solicitante, além do aviso normal do D1 | A comunicação contínua avisa só o que o solicitante escreveu | IC-09 |
-| **IC-2** | A Joana, ao saber de uma entrega, escrevia uma mensagem "avulsa" e isso **encerrava sem resposta** a pergunta do Renato que ainda esperava | A avulsa é recusada enquanto houver pergunta aberta e informa os números para responder uma a uma | IC-10, IC-18 |
+| **IC-1** | O parecer CORRIGIR do D3 era anunciado à Joana como se fosse mensagem do solicitante, além do aviso normal do D1 | A comunicação contínua avisa tudo o que espera resposta, menos o que veio do revisor | IC-09, IC-22, IC-24 |
+| **IC-2** | A Joana, ao saber de uma entrega, escrevia uma mensagem "avulsa" e isso **encerrava sem resposta** a pergunta do Renato que ainda esperava | A avulsa é recusada enquanto houver pergunta aberta e informa os números para responder uma a uma | IC-10, IC-18, IC-23 |
 | **IC-3** | O Renato escrevia no instante em que a coordenação publicava um aviso: impasse no banco, e a tela podia receber erro 503 | A coordenação usa a mesma trava, na mesma ordem, que a mensagem que chega | IC-13, IC-17 |
 
 - `sql/ajuste_comunicacao.sql` corrige IC-1 e IC-2. Muda `prova_eventos_canal` e um trecho de `estudio_joana('responder')`, ambos do D4.
@@ -49,7 +60,7 @@ A validação original (`43364dd`) usou a coordenação `3e2fb8c`. Este ramo jun
 | Recuperação de falhas | IC-03 a 07, 11, 12, 19 (o banco é derrubado de verdade no meio) |
 | Retomada sem duplicidade | IC-04, 05, 11 a 13, 15, 19, 20 |
 
-Resultado: **20/20 casos**, **10/10 verificações de instalação e volta**, **11/11 defeitos plantados pegos**. Sem os ajustes falham IC-09, 10, 13, 17 e 18. Medido na `43364dd`, com a coordenação `3e2fb8c`.
+Resultado: **24/24 casos**, **10/10 verificações de instalação e volta**, **13/13 defeitos plantados pegos**. Sem os ajustes falham IC-09, 10, 13, 17, 18, 23 e 24. Medido com a correção CN-1 e a coordenação `95f4e26`.
 As suítes de cada peça não foram repetidas, como a ordem pede. Saída em `evidencias/saida-testes.txt`.
 
 **Reais:** todo o SQL, o núcleo da borda de eventos, a Edge v28 inteira em Deno, a rota da tela e o coordenador.
@@ -65,7 +76,7 @@ Seguir `ROTEIRO-CONJUNTO.txt`, de cima para baixo: v0.3.1 → comunicação e o 
 - **Acionamento e coordenação têm de ser do mesmo commit.** Misturados com versão anterior ao R1-A, são recusados e nada muda.
 - **Atualizar uma coordenação antiga:** da `3e2fb8c`, reaplicar os passos 07, 12 e 18 (C-09). De versão anterior ao R1-A, voltar 18 e 12 e instalar de 07 e 12 em diante (C-12). Pelos relatos, não há coordenação no HML.
 - Reaplicar `d4_coordenacao.sql` desfaz o ajuste do passo 18, e reaplicar `d4_joana_estudio.sql` desfaz o do passo 03: aplicar o ajuste de novo em seguida (C-08, V-10).
-- Depois de instalar: `sql/conferir_conjunto.sql` com todas as linhas `t`, e a linha 13 de `coordenacao-d4/sql/conferir-antes.sql` em `true`.
+- Depois de instalar: `sql/conferir_conjunto.sql` com todas as linhas `t`, conferindo a impressão da passkey com a registrada pelo Renato, e a linha 13 de `coordenacao-d4/sql/conferir-antes.sql` em `true`.
 
 ## Voltar (testado)
 

@@ -53,7 +53,7 @@ mud=$(comm -13 <(funcoes hml | sort) <(funcoes r1 | sort) | grep -vF 'd1_chave_r
   echo "-- Passo 13 (RT-A): a linha da chave da passkey mostra a impressão RECALCULADA da chave que está no banco. \"t\" = é a de custodia/renato-passkey.json (95f4e26);"
   echo "-- vazio = há chave, mas é outra: parar; \"f\" = passo 13 não aplicado, ou a impressão escrita não é a da chave. Conferir também com a registrada pelo Renato."
   echo "select f.assinatura, coalesce(md5(p.prosrc) = f.md5, false) ok from (values"; echo "$mud" | sed -E "s/^(.*) ([0-9a-f]{32}) .*$/  ('\1', '\2'),/" | sed '$ s/,$//'; echo ") f(assinatura, md5) left join pg_proc p on p.oid = to_regprocedure(f.assinatura)"
-  sed "s/__IMPRESSAO__/$IMP/" <<'SQL'
+  sed "s/__IMPRESSAO__/$IMP/g" <<'SQL'
 union all
 select 'passo 13 · chave da passkey: ' || case when j is null then 'AUSENTE' when real is distinct from j->>'impressao' then 'impressão escrita ' || coalesce(j->>'impressao', 'nenhuma') || ', mas a da chave é ' || real
          when real = '__IMPRESSAO__' then 'impressão ' || real else 'OUTRA CHAVE, impressão ' || real || ' (esperada __IMPRESSAO__)' end,

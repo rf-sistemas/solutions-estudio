@@ -21,6 +21,10 @@
 ✔ IC-16 jornada inteira com a tela fechada: pedido, proposta autorizada, D1, correção do D3, D1, aprovação, com perguntas no meio: 4 ordens, cada pergunta com a sua resposta, cada etapa avisada uma vez
 ✔ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
 ✔ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+✔ IC-21 95f4e26 · D6 com o dia inteiro (00:00 a 24:00) e pergunta no meio: aciona, entrega, o aviso espera a resposta e sai uma vez; a auditoria segue
+✔ IC-22 CN-1 · correção pedida na comparação visual: a Joana é avisada uma vez, lê o pedido e responde só a ele
+✔ IC-23 CN-1 · mensagem avulsa da Joana não encerra a correção pedida na comparação visual
+✔ IC-24 CN-1 · correção do Renato e correção do D3 na mesma conversa: só a do Renato acorda a Joana como mensagem; respondida, os avisos da coordenação saem uma vez
 ✔ casos
 ✔ IC-19 o banco cai com um aviso aceito, outro pedido e não despachado, uma resposta e um aviso da coordenação pela metade; volta e retoma sem perder nem repetir
 ✔ IC-20 volta da comunicação no meio de uma conversa: nada gravado se perde, a v28 segue respondendo uma a uma, o v0.2 assume, e reinstalar retoma sem repetir
@@ -31,6 +35,8 @@
 ✖ IC-13 tudo no mesmo instante, 6 vezes: mensagem nova, resposta da v28, aviso da coordenação, ciclo e entrega do D1. Ninguém trava, nada se perde, nada dobra
 ✖ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
 ✖ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+✖ IC-23 CN-1 · mensagem avulsa da Joana não encerra a correção pedida na comparação visual
+✖ IC-24 CN-1 · correção do Renato e correção do D3 na mesma conversa: só a do Renato acorda a Joana como mensagem; respondida, os avisos da coordenação saem uma vez
 ✔ defeitos reproduzidos em IC-09, 10, 17 e 18
 == e SEM a comunicação contínua f7c38a9 (o que se perde, ou é avisado à toa depois de respondido, só com v0.2, v0.3.1, v28 e coordenação)
 ✖ IC-01 duas mensagens abertas na mesma conversa: um aviso para cada; respondida a 2ª, só ela fecha e só a 1ª é lembrada; no fim, uma resposta para cada
@@ -40,8 +46,12 @@
 ✖ IC-10 acordada por uma entrega, a Joana escreve por iniciativa própria enquanto o Renato espera resposta: a mensagem dele não é encerrada; respondida, a avulsa entra
 ✖ IC-11 credencial do D3 vencida: a auditoria espera e a conversa diz o motivo só depois das respostas; mensagens seguem normais; regularizada, retoma com uma ordem e um acionamento
 ✖ IC-12 v0.3.1: as duas assinaturas caem; entrega do D1 e mensagem do Renato no intervalo; voltam com endereços novos: cada fato sai uma vez, e responder um não encerra o outro
+✖ IC-13 tudo no mesmo instante, 6 vezes: mensagem nova, resposta da v28, aviso da coordenação, ciclo e entrega do D1. Ninguém trava, nada se perde, nada dobra
 ✖ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
 ✖ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+✖ IC-22 CN-1 · correção pedida na comparação visual: a Joana é avisada uma vez, lê o pedido e responde só a ele
+✖ IC-23 CN-1 · mensagem avulsa da Joana não encerra a correção pedida na comparação visual
+✖ IC-24 CN-1 · correção do Renato e correção do D3 na mesma conversa: só a do Renato acorda a Joana como mensagem; respondida, os avisos da coordenação saem uma vez
 == instalação e volta
 ✔ V-01 comunicação antes ou depois da coordenação: o mesmo banco
 ✔ V-02 volta só dos ajustes: ficam as peças aprovadas, idênticas
@@ -62,6 +72,8 @@
 ✔ defeito pego por IC-01 · resposta vinculada encerra também as anteriores (sem o C-3c)
 ✔ defeito pego por IC-06 · resposta não encerra os avisos ainda em tentativa
 ✔ defeito pego por IC-08 · coordenação avisa sem esperar as mensagens abertas (sem os ajustes: com eles, a trava da avulsa segura sozinha)
+✔ defeito pego por IC-22 · CN-1: canal volta a avisar só o que tem autor solicitante
+✔ defeito pego por IC-23 · CN-1: avulsa volta a olhar só o que tem autor solicitante
 ✔ defeito pego por IC-01 IC-02 · v28 com o módulo antigo do canal
 ✔ defeito pego por IC-01 IC-07 · canal não olha a caixa: avisa até a respondida
 ✔ defeito pego por IC-12 · endereço novo não herda a entrega perdida (v0.3 no lugar do v0.3.1)

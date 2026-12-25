@@ -16,15 +16,28 @@
 ✔ C-11 os dois arquivos novos por cima são recusados e nada muda
 ✔ C-12 caminho certo: volta do ajuste e da coordenação, e os passos 07 a 19: igual à instalação nova
 ✔ C-13 voltas próprias do dia inteiro e do R1-A com os ajustes: entram, e a linha 13 segue t
+== CN-1: trocar o ajuste da comunicação de 43364dd pelo novo
+✔ C-21 por cima do antigo, o novo e a volta nova são recusados e nada muda
+✔ C-22 caminho certo: volta de 43364dd e o passo 03 novo, sem mexer no resto: igual à instalação nova
 == hashes
 ✔ C-14 HASHES-CONJUNTO.txt corresponde ao roteiro e ao git
 ✔ C-15 conferir_conjunto.sql corresponde ao conjunto instalado
 ✔ C-16 112 funções conferidas: todas t no conjunto; com o par 3e2fb8c, só a do dia inteiro vem f
+✔ C-17 RT-A: com a chave pública do Renato, t e a impressão dela
+✔ C-18 RT-A: com a chave de teste, avisa que é outra e não dá t
+✔ C-19 RT-A: passo 13 pulado é acusado
+✔ C-20 RT-A: chave trocada com a impressão do Renato escrita por cima é acusada
 == comportamento, só o que toca a coordenação nova
 ✔ IC-08 aviso da coordenação com duas mensagens do Renato abertas: espera as DUAS respostas, sai uma vez e não fecha nem acorda nada
+✔ IC-09 correção pedida pelo D3: chega à Joana só pelo despertar do D1; não é anunciada como mensagem do solicitante; a conversa avisa uma vez
+✔ IC-10 acordada por uma entrega, a Joana escreve por iniciativa própria enquanto o Renato espera resposta: a mensagem dele não é encerrada; respondida, a avulsa entra
 ✔ IC-11 credencial do D3 vencida: a auditoria espera e a conversa diz o motivo só depois das respostas; mensagens seguem normais; regularizada, retoma com uma ordem e um acionamento
 ✔ IC-16 jornada inteira com a tela fechada: pedido, proposta autorizada, D1, correção do D3, D1, aprovação, com perguntas no meio: 4 ordens, cada pergunta com a sua resposta, cada etapa avisada uma vez
 ✔ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
+✔ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
 ✔ IC-21 95f4e26 · D6 com o dia inteiro (00:00 a 24:00) e pergunta no meio: aciona, entrega, o aviso espera a resposta e sai uma vez; a auditoria segue
+✔ IC-22 CN-1 · correção pedida na comparação visual: a Joana é avisada uma vez, lê o pedido e responde só a ele
+✔ IC-23 CN-1 · mensagem avulsa da Joana não encerra a correção pedida na comparação visual
+✔ IC-24 CN-1 · correção do Renato e correção do D3 na mesma conversa: só a do Renato acorda a Joana como mensagem; respondida, os avisos da coordenação saem uma vez
 ✔ casos
 RESULTADO: tudo certo
