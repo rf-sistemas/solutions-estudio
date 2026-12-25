@@ -1,0 +1,935 @@
+{
+ "gravado_em": "2026-12-22T02:23:17.417Z",
+ "passos": [
+  {
+   "titulo": "Com o Registro de hoje, ninguém é acionado",
+   "texto": "D4 a D8 estão propostos e bloqueados no Registro do D7. O despachante roda, não emite ordem e não chama ninguém.",
+   "fatos": [
+    "ordens emitidas: 0",
+    "acionamentos: 0"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [],
+     "situacao": "registro",
+     "bloqueio": "registro: agente não está ativo e desbloqueado no Registro",
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [],
+     "situacao": "registro",
+     "bloqueio": "registro: agente não está ativo e desbloqueado no Registro",
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [],
+     "situacao": "registro",
+     "bloqueio": "registro: agente não está ativo e desbloqueado no Registro",
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "registro",
+     "bloqueio": "registro: agente não está ativo e desbloqueado no Registro",
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [],
+     "situacao": "registro",
+     "bloqueio": "registro: agente não está ativo e desbloqueado no Registro",
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": []
+  },
+  {
+   "titulo": "Laboratório: cinco demandas na fila",
+   "texto": "Aqui D4 a D8 são simulados como ativos. A janela da Central foi aberta com uma passkey de teste. O horário individual do D6 ainda não começou.",
+   "fatos": [
+    "5 demandas, nenhuma ordem"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "janela_individual",
+     "bloqueio": "janela_individual: fora do horário de D6",
+     "janela": "23:43 às 06:03"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": []
+  },
+  {
+   "titulo": "Um clique distribui e aciona",
+   "texto": "Cada demanda vai ao desenvolvedor com a especialidade, a permissão e o horário certos. A ordem é assinada antes de entrar na Central.",
+   "fatos": [
+    "D4 acionado (ORD-20261222-3WNHEQ8Z), canal respondeu 200",
+    "D5 acionado (ORD-20261222-FDC4UW9F), canal respondeu 200",
+    "D8 acionado (ORD-20261222-22JFB6RP), canal respondeu 200",
+    "D7 acionado (ORD-20261222-2V1QWNKD), canal respondeu 200",
+    "D6 espera o próprio horário"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "janela_individual",
+     "bloqueio": "janela_individual: fora do horário de D6",
+     "janela": "23:43 às 06:03"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "acionada",
+     "geracao": 0,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "acionada",
+     "geracao": 0,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "acionada",
+     "geracao": 0,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "acionada",
+     "geracao": 0,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "Cada sessão recebe a sua ordem, uma só vez",
+   "texto": "A sessão confere a assinatura e toma a ordem. Uma segunda sessão do D8 tentou pegar a mesma ordem e foi recusada.",
+   "fatos": [
+    "segunda sessão do D8: 409, a ordem já está em execução por outra sessão: encerre sem agir"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "janela_individual",
+     "bloqueio": "janela_individual: fora do horário de D6",
+     "janela": "23:43 às 06:03"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "O andamento aparece na Central",
+   "texto": "Cada sinal de vida leva o progresso e o ponto de retomada, e renova o prazo da sessão.",
+   "fatos": [
+    "prazo sem sinal: 30 minutos"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "janela_individual",
+     "bloqueio": "janela_individual: fora do horário de D6",
+     "janela": "23:43 às 06:03"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "em_execucao",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "2 de 3 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "em_execucao",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "lendo a entrega",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "em_execucao",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "1 de 4 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "D4, D5 e D7 concluem; a sessão do D8 cai",
+   "texto": "A conclusão só vale se vier da sessão que tem a ordem. O D8 parou de dar sinal na etapa 1.",
+   "fatos": [
+    "3 ordens concluídas"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "janela_individual",
+     "bloqueio": "janela_individual: fora do horário de D6",
+     "janela": "23:43 às 06:03"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "2 de 3 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "lendo a entrega",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "em_execucao",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "1 de 4 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "31 minutos depois, a Central recupera o D8 e aciona o D6",
+   "texto": "A mesma ordem do D8 volta à fila, sem gerar outra. O horário do D6 começou, então ele também é acionado. O tempo foi simulado.",
+   "fatos": [
+    "D8 acionado (ORD-20261222-22JFB6RP)",
+    "D6 acionado (ORD-20261222-MHDHSVV6)"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "2 de 3 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "lendo a entrega",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "acionada",
+     "geracao": 1,
+     "acionamentos": 2,
+     "progresso": "1 de 4 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-MHDHSVV6",
+     "para": "D6",
+     "demanda": "Tela de aprovação",
+     "estado": "acionada",
+     "geracao": 0,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "A sessão antiga do D8 volta e é recusada",
+   "texto": "A nova sessão continua do ponto salvo. A antiga tentou concluir e já não tem direito sobre a ordem.",
+   "fatos": [
+    "nova sessão: continua da etapa 1",
+    "sessão antiga: 409, esta sessão não detém mais a execução: pare sem entregar"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "ocupado",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "2 de 3 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "lendo a entrega",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "recebida",
+     "geracao": 2,
+     "acionamentos": 2,
+     "progresso": "1 de 4 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-MHDHSVV6",
+     "para": "D6",
+     "demanda": "Tela de aprovação",
+     "estado": "recebida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  },
+  {
+   "titulo": "Tudo concluído, uma execução válida por ordem",
+   "texto": "Rodar de novo não emite nem aciona nada. As três entregas de código esperam a auditoria do D3, que segue bloqueado na Central.",
+   "fatos": [
+    "5 demandas, 5 ordens, 5 conclusões",
+    "6 acionamentos (um a mais, da recuperação do D8)"
+   ],
+   "agentes": [
+    {
+     "apelido": "D4",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D5",
+     "papel": "revisor",
+     "tipos": [
+      "revisar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D6",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D7",
+     "papel": "infraestrutura",
+     "tipos": [
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    },
+    {
+     "apelido": "D8",
+     "papel": "executor",
+     "tipos": [
+      "executar",
+      "informar",
+      "parar"
+     ],
+     "situacao": "livre",
+     "bloqueio": null,
+     "janela": "22:23 às 09:23"
+    }
+   ],
+   "ordens": [
+    {
+     "codigo": "ORD-20261222-3WNHEQ8Z",
+     "para": "D4",
+     "demanda": "Ajustar consulta da fila",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "2 de 3 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-FDC4UW9F",
+     "para": "D5",
+     "demanda": "Validar o painel",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": "lendo a entrega",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-22JFB6RP",
+     "para": "D8",
+     "demanda": "Função de anexos",
+     "estado": "concluida",
+     "geracao": 2,
+     "acionamentos": 2,
+     "progresso": "1 de 4 etapas",
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-2V1QWNKD",
+     "para": "D7",
+     "demanda": "Aviso de manutenção",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    },
+    {
+     "codigo": "ORD-20261222-MHDHSVV6",
+     "para": "D6",
+     "demanda": "Tela de aprovação",
+     "estado": "concluida",
+     "geracao": 1,
+     "acionamentos": 1,
+     "progresso": null,
+     "sem_sinal": false
+    }
+   ]
+  }
+ ]
+}

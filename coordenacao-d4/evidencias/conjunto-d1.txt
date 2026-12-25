@@ -1,0 +1,254 @@
+D4 sobre P-1 96d00c1, ritmo ad4908c e conjunto 2b9e43f (D1). 25/12/2026, laboratório.
+
+######## conjunto
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ JI-01 coordenação antes, P-1 + ritmo + conjunto depois: tudo entra
+✔ JI-02 as duas ordens de instalação dão o mesmo banco
+✔ JI-03 CX-1: repetir o S20 depois do ritmo é recusado
+✔ JI-04 CX-1: a volta do S20 com o ritmo instalado também
+✔ JI-05 e as recusas não mudam nada
+✔ JI-06 volta da coordenação, com as peças do D1 no lugar
+✔ JI-07 e fica o banco só com as peças do D1
+✔ JI-08 depois, volta das peças do D1: o banco de hoje, idêntico
+✔ JI-09 com o ritmo ligado, volta só das peças do D1: fica a coordenação sozinha
+✔ JI-10 idêntica à instalada sem elas
+✔ JC-01 ciclo inteiro com o ritmo ligado: D1 entrega, D3 pede correção, D1 corrige, D3 aprova; cada ordem sai na rodada seguinte, sem esperar 10 ou 30 min
+✔ JC-02 P-1 na coordenação: sem recebimento a entrega é recusada, nada é auditado, e recebendo ela entra
+✔ JC-03 CX-2: cancelamento da Central e entrega do D1 no mesmo instante: sem deadlock; o agente recebe 'pare'
+✔ JC-04 CX-2: o mesmo com D6, pelo acionamento do D4
+✔ JC-05 interromper pela tela e concluir juntos, 6 vezes, D1 e D6: um só vence e ninguém recebe erro técnico
+✔ JC-06 A-1: ordem do D1 que vence em execução: a entrega é recusada, o ciclo do D1 a impede uma vez, a conversa avisa, nada é reemitido e a proposta segue parada até decisão
+✔ JC-07 CX-4: auditoria parada: o ciclo do D3 a impede, a conversa avisa uma vez, e reabrir assinado leva ao parecer
+✔ JC-08 CX-3: com menos validade do que o despertar do D3 exige, a auditoria não sai para ficar parada; com o complemento assinado, sai e aciona
+✔ JC-09 dois itens entregues juntos: o D3 audita um de cada vez, a segunda auditoria sai logo depois do primeiro parecer e as duas não se seguram
+✔ JC-10 A-3b ligado (decisão pendente do Renato): ordem impedida do D1 só volta com reabertura assinada, e a coordenação segue dali
+casos aprovados: 10; reprovados: 0
+
+######## defeitos plantados (só os das correções)
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CONTROLE JC-03 sem defeito passa
+✔ CONTROLE JC-04 sem defeito passa
+✔ CONTROLE JC-07 sem defeito passa
+✔ CONTROLE JC-08 sem defeito passa
+✔ CX-2 a conclusão trava a ordem antes da tarefa: pega (JC-03)
+✔ CX-2 o mesmo no concluir de D4 a D8: pega (JC-04)
+✔ CX-3 auditoria sai sem validade para o despertar: pega (JC-08)
+✔ CX-4 a conversa não diz que a auditoria parou: pega (JC-07)
+✔ CX-1 sem a guarda, o S20 repetido apaga o ritmo: pega (JI-03)
+defeitos pegos: 5 de 5
+
+######## coordenação
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CO-01 fluxo inteiro: conversa → proposta → assinatura → tarefa e ordem → D6 entrega → D3 aprova → Joana avisa (8563.662687ms)
+✔ CO-02 correção: D3 pede ajuste, a ordem volta ao mesmo autor e uma nova auditoria confere a nova entrega (9857.350759ms)
+✔ CO-03 a Joana real do Estúdio (núcleo v1.7 do D1 + patch) propõe pela ferramenta, só com a trava dela (1979.868702ms)
+✔ CO-04 só a Joana propõe: outro login, o do Renato ou nenhum são recusados (796.854535ms)
+✔ CO-05 sem assinatura nada vira tarefa nem ordem (1361.375871ms)
+✔ CO-06 assinatura: chave errada, conteúdo trocado, antiga, sem conferência e repetida (974.790037ms)
+✔ CO-07 linha gravada por fora, com assinatura falsa, não vira ordem: o coordenador confere de novo (5534.466765ms)
+✔ CO-08 quem pode: desenvolvimento não autoriza nem vê conversa alheia; solicitante pode suspender (1078.691729ms)
+✔ CO-09 texto: destino D3, marca reservada, invisível, campo a mais e tamanho são recusados; instrução não se passa por outro item (800.30613ms)
+✔ CO-10 teto de ordens assinado: menos que execução + auditoria é recusado; a que passa do teto não sai, por rota nenhuma (6442.187608ms)
+✔ CO-11 custo: se o acionamento passar a custar mais do que o assinado, nada sai (2766.605146ms)
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (8702.063767ms)
+✔ CO-13 trava dura: o despachante antigo, sem a coordenação, não emite texto diferente do autorizado (2788.411772ms)
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado (8031.640471ms)
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (1674.75027ms)
+✔ CO-16 desligada, projeto sem repositório e PTS que recusa D4–D8: nada parcial (3255.724079ms)
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (7065.480281ms)
+✔ CO-18 três itens na mesma conversa: cada um com sua tarefa, seu autor e seu parecer (defeito do canal corrigido) (10572.773072ms)
+✔ CO-19 concorrência: propostas, autorizações, ligações e rodadas simultâneas não duplicam (2703.088448ms)
+✔ CO-20 parecer do D3 sem o canal Ed25519 não anda sozinho; parecer sobre outro commit vira decisão (11020.923733ms)
+✔ CO-21 nova proposta substitui a que espera; vencida e autorização vencida não andam; conteúdo não muda (3258.254121ms)
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (3837.865556ms)
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (1894.046065ms)
+✔ CO-24 Joana do ChatGPT: a ferramenta do MCP usa o login da sessão, não o dos argumentos (435.256473ms)
+✔ CO-25 C-1: o texto e as ordens refeitos fora do banco são iguais aos do banco, byte a byte, no ciclo inteiro (6774.175523ms)
+✔ CO-26 C-1: qualquer dado usado que mude depois da assinatura para a proposta, no coordenador e na porta direta (7443.878758ms)
+✔ CO-27 C-1: ordem já emitida só é acionada se o texto dela decorre do item assinado (2835.617005ms)
+✔ CO-28 C-2: a mesma regra de invisível no banco, na tela e no coordenador, código por código; espaço especial vira comum (8867.828365ms)
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada (7370.847687ms)
+✔ CO-30 C-4: complemento assinado dá saldo à mesma proposta; sem a passkey do Renato, com números trocados, repetido ou fora de vigor não vale (11419.778507ms)
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada (11515.641539ms)
+✔ CO-32 C-7: aprovação visual revogada depois de emitida: não aciona, não retoma e não audita; aprovada de novo, volta a andar (5121.838887ms)
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo (10147.470102ms)
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato (10306.425219ms)
+✔ CO-35 C-10: a situação da conversa acompanha a tarefa mais atrasada; com uma tarefa só é a de sempre (13051.223515ms)
+✔ CO-36 C-8 e P-9 (regra do D1, registro e trava do D4): a Central registra os estados a partir dos fatos, com ordem e commit, sem duplicar e sem adiantar (9549.534426ms)
+✔ CO-37 C-9 com o conferidor OFICIAL do D1: autorização e complemento com ato são aceitos; apagada, trocada, além do número ou fora da validade é acusada (3476.748091ms)
+✔ CO-38 N-1: relógio do aparelho adiantado ou atrasado: ordens e custos contam pela hora do servidor; o adiantado não estica a validade (21266.21712ms)
+✔ CO-39 N-2: suspender invalida toda assinatura anterior, com qualquer relógio; assinatura não gravada perde a vez quando outra entra (4390.05073ms)
+✔ CO-40 N-2: suspensão desfeita na coluna não reativa nada; ato apagado é percebido; cada ato fica registrado e a conversa avisa (6370.198818ms)
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida (37760.905542ms)
+✔ CO-42 N-3: a trava do banco recusa a segunda ordem em aberto da mesma demanda, por qualquer rota (2145.644907ms)
+✔ CO-43 N-4: a auditoria repetida de um item não gasta ordem nem custo reservados ao outro; o complemento certo libera (23776.574989ms)
+✔ CO-44 N-5: ao suspender, a tela e a conversa dizem qual auditoria já saiu, se o D3 a recebeu e o que ainda acontece (7753.021296ms)
+✔ CO-45 C-8 e N-6: com a regra do D1 e o registro do D4 aplicados, o coordenador registra os estados sozinho; revisão termina em executada; sem ela, nada muda (19932.486605ms)
+✔ CO-46 C-9 com o conferidor OFICIAL do D1: acusa ordem e custo depois da suspensão, custo além do assinado, ato apagado e ato ou hora trocados (3610.075905ms)
+✔ CO-47 F-4: proposta vencida não é conferida de novo em nenhuma operação da rodada; a que vale continua sendo (7510.65499ms)
+✔ CO-48 F-4: depois de 30 dias sem andamento a proposta sai da rodada; qualquer andamento a traz de volta, sem perder aviso nem estado (6164.27795ms)
+✔ CO-49 interromper: quem está executando recebe a ordem de parar, a entrega não vale, o item não volta e os outros continuam (8124.435547ms)
+✔ CO-50 parar nunca fica bloqueado: desligada, suspensa ou vencida; antes de receber também; sem conferência da passkey nada muda (14958.741734ms)
+✔ CO-51 só a assinatura do Renato, sobre esta ordem, este texto e agora (5789.267399ms)
+✔ CO-52 resposta perdida e repetição: um cancelamento só; ordem que terminou ou venceu não é interrompida (10862.643743ms)
+✔ CO-53 no mesmo instante: conclusão, recebimento e interrupção disputam e só um resultado vale, em D6 e em D1 (49497.166452ms)
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra (13890.719676ms)
+✔ CO-55 IMP-1 (D1) e IA-1 (D3): sem a autorização, a ordem continua na custódia e é acusada com o tipo trocado, sem o vínculo e sem a marca no texto (2100.062925ms)
+casos aprovados: 55; reprovados: 0
+
+######## limites
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ LM-01 suspensa, sem mexer no banco: nem o coordenador nem a porta direta emitem (3060.121333ms)
+✔ LM-02 LIMITE: o administrador do banco apaga a ÚLTIMA suspensão e contorna os gatilhos: a ordem sai e a custódia não vê; só o aviso na conversa fica (4512.322591ms)
+✔ LM-03 a mesma fraude com qualquer ato assinado depois da suspensão: falta um número, nada sai e a custódia acusa (3015.052317ms)
+✔ LM-04 FECHADO: com a chave de serviço, autorização falsa não reativa a proposta suspensa: o banco não grava e a porta direta não emite (2629.274492ms)
+✔ LM-05 FECHADO (RJ-11): complemento falso com a chave de serviço não é gravado e a porta direta não aciona (2897.857135ms)
+✔ LM-06 a porta direta, sem registro falso, não passa do que está assinado: texto de fora, segunda ordem e ordem de outra demanda são recusados (2617.652484ms)
+✔ LM-07 assinatura trocada por baixo (gatilhos desligados): a porta direta não aciona com nenhuma forma de assinatura falsa, e a custódia acusa (3182.849267ms)
+✔ LM-08 janela (L-2) com assinatura falsa, inteira ou com campo faltando: o banco não abre (2201.307483ms)
+casos aprovados: 8; reprovados: 0
+
+######## roteiro, ida e volta
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ ROT-01 a Central do D4 de partida é a que o D3 leu no HML
+✔ ROT-02 conferir-antes.sql: nada falta para começar
+✔ ROT-03 sem os quatro primeiros passos, a decisão segura é recusada (F-1)
+✔ ROT-04 a recusa não deixa nada pela metade
+✔ ROT-05 o roteiro inteiro, na ordem, entra sem recusa
+✔ ROT-06 entra desligada
+✔ ROT-07 a volta inteira, de baixo para cima, sem recusa (F-3)
+✔ ROT-08 e devolve o ponto de partida, idêntico
+✔ ROT-08b sem uso, não fica guarda vazia
+✔ ROT-09 volta das peças da coordenação repetida é inofensiva
+✔ ROT-10 e nada muda
+✔ ROT-11 o roteiro entra de novo depois da volta
+✔ ROT-12 e o instalado é o mesmo
+✔ GUA-01 antes da volta a custódia fecha, com as duas autorizações
+✔ GUA-02 com proposta em vigor a volta para na coordenação
+✔ GUA-03 e as assinaturas continuam no lugar
+✔ GUA-04 volta da coordenação depois de usada, retomada do passo que parou
+✔ GUA-05 as oito tabelas guardadas, linha por linha as mesmas
+✔ GUA-06 ordens, eventos, tarefas, decisões, janelas e conversa preservados
+✔ GUA-07 fora da guarda, a estrutura é a de antes da coordenação
+✔ GUA-08 a guarda não se apaga nem se altera, nem pela chave de serviço nem por comando comum do administrador
+✔ GUA-09 volta repetida não toca na guarda
+✔ GUA-10 reaplicar devolve tudo
+✔ GUA-11 as mesmas linhas, de volta ao lugar
+✔ GUA-12 a fila também
+✔ GUA-13 a custódia fecha, sem acusar ordem legítima
+✔ GUA-14 e o instalado é o mesmo
+✔ GUA-15 reaplicada, volta desligada: a guarda não religa nada
+✔ GUA-16 volta até o acionamento e de novo o roteiro inteiro
+✔ GUA-17 autorizações e fila voltam iguais
+✔ GUA-18 e a custódia fecha
+✔ GUA-19 guarda e tabelas novas ao mesmo tempo: nada é aplicado e a guarda fica
+✔ GUA-20 reaplicada: a custódia acusa a ordem adulterada, pela fila que voltou
+✔ GUA-21 o mesmo depois da volta até o acionamento
+
+######## acionamento D4 a D8
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+psql:autonomia-d4/sql/d4_projeto_repositorio.sql:37: NOTICE:  trigger "d4_projeto_auditar" for relation "pts_hml.ordens" does not exist, skipping
+psql:autonomia-d4/sql/d4_projeto_repositorio.sql:39: NOTICE:  trigger "d4_projeto_entrega" for relation "pts_hml.ordem_atividade" does not exist, skipping
+psql:autonomia-d4/sql/d4_ordem_unica.sql:62: NOTICE:  trigger "d4_ordem_unica" for relation "pts_hml.ordens" does not exist, skipping
+psql:autonomia-d4/sql/d4_ordem_unica.sql:64: NOTICE:  trigger "d4_ordem_unica_volta_a_viver" for relation "pts_hml.ordens" does not exist, skipping
+✔ AC-01 distribuição: cada demanda vai ao especialista permitido e o ciclo termina com a conclusão registrada (3215.109449ms)
+✔ AC-02 Registro REAL do D7: os cinco estão propostos e bloqueados; nada é emitido nem acionado (688.96252ms)
+✔ AC-03 interruptor ausente ou desligado: despachante, banco e recebimento recusam (1288.496223ms)
+✔ AC-04 execução única: vinte sessões recebem a mesma ordem ao mesmo tempo e só uma fica com ela (1635.21952ms)
+✔ AC-05 acionamento único: dez chamadas simultâneas da mesma ordem, e também pela rota antiga, gastam um só (1022.268646ms)
+✔ AC-06 dois despachantes ao mesmo tempo: um roda, o outro sai; uma ordem por demanda (863.433959ms)
+✔ AC-07 mesma demanda reenviada, mesma chave e emissões simultâneas não duplicam (1615.197409ms)
+✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado (328.847675ms)
+✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona (1627.984487ms)
+✔ AC-10 janela individual: dias, limites, meia-noite e ausência (443.773523ms)
+✔ AC-11 sem JANELA/2, fora do escopo, encerrada ou com quantidade usada: não aciona (2763.789107ms)
+✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma (1639.316788ms)
+✔ AC-13 agente ocupado: a segunda ordem espera e só sai depois da conclusão e do intervalo (1974.046754ms)
+✔ AC-14 recuperação: sessão cai no meio; a MESMA ordem volta do ponto salvo e a sessão antiga não conclui (2426.875038ms)
+✔ AC-15 recuperação limitada: segunda queda vira impedimento para a Joana, sem laço (2566.687324ms)
+✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge (1478.562845ms)
+✔ AC-17 despachante cai depois de emitir: a rodada seguinte aciona a mesma ordem, sem emitir outra (1257.947142ms)
+✔ AC-18 vez presa por queda dura expira; estado adulterado para tudo (falha fechada) (1437.157926ms)
+✔ AC-19 cancelamento assinado no meio: a sessão recebe ordem de parar e não conclui (1477.234152ms)
+✔ AC-20 conclusão: repetir a mesma é inofensivo; mudar o texto, cortar a ENTREGA ou usar a rota antiga é recusado (1111.270311ms)
+✔ AC-21 ordem adulterada no banco: o agente confere a assinatura e não recebe (809.006095ms)
+✔ AC-22 ENTREGA de D4–D8: ramo no alcance do Registro e com o código da ordem (0.906537ms)
+✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona (930.973204ms)
+✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes (1016.793645ms)
+✔ AC-25 barreiras do D1: a proposta só acrescenta D4–D8 (JANELA/2 aceita os cinco e continua recusando desconhecido) (0.374441ms)
+✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão (2959.714337ms)
+✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona (917.025387ms)
+✔ AC-29 uma demanda recusada na assinatura não derruba as outras da rodada (937.227907ms)
+✔ AC-28 o resultado do canal fica registrado e o painel de acompanhamento mostra progresso e sessão sem sinal (943.410902ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39465.589361
+
+######## S20 e defeitos dele
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ P1 entrega no repositório de outro projeto é recusada na Central; a ordem fica aberta e aceita a linha certa
+✔ P1' contraprova: hoje a mesma entrega é gravada na Central
+✔ P2 variações da linha não escapam na Central: duas linhas, minúsculas, espaço, outra caixa do repositório, repositório de cliente
+✔ P3 projeto sem repositório declarado (cliente) não entrega em lugar nenhum
+✔ P4 ordem de auditoria de entrega de outro projeto não entra na Central por nenhuma rota; a certa entra; texto comum não é julgado
+✔ P5 o passo barra sozinho (sem os gatilhos e sem nada injetado) a entrega gravada antes da correção; o laço não emite nada
+✔ P6 APROVADO do D3 sobre entrega de outro projeto não chega ao Renato como aprovado; CORRIGIR também vai à decisão
+✔ P7 falha fechada: histórico sem projeto (SQL antigo) ou com lista vazia leva à decisão; o certo segue
+✔ P8 dois projetos em paralelo: a recusa em um não mexe no outro
+✔ U1 toda combinação de rotas (5 × 5): a 2ª ordem da mesma chave é recusada e fica 1 ativa
+✔ U1' contraprova: hoje painel, agente e MCP direto criam a 2ª ordem ativa
+✔ U2 nem a lista de conhecidas (M-4) nem a marca da transação liberam a 2ª
+✔ U2' contraprova: hoje a lista de conhecidas cria a 2ª ordem viva
+✔ U3 40 emissões simultâneas por rotas misturadas: 1 ordem
+✔ U4 vencida, concluída ou cancelada liberam a chave; outra finalidade, tarefa ou agente não conflita; impedida segura a chave
+✔ U5 reabrir: a impedida volta quando está sozinha; com outra ativa na chave, é recusada e nada muda
+✔ U6 ordem vencida não volta à vida por fase do agente enquanto a nova está ativa; conclusão e impedimento dela não travam
+✔ U6' contraprova: hoje a vencida é recebida e ficam 2 ativas
+✔ U7 superada (chave já concluída por ordem posterior) não volta com outra ativa
+✔ U8 andamento normal intacto: emitida → acionada → recebida → execução → concluída, dentro da janela
+✔ U9 reabrir e emitir ao mesmo tempo: sobra 1 ativa
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+✔ REV-0 com ordens antigas no banco, aplicar as três propostas não altera nenhuma ordem
+✔ REV-1 aplicar duas vezes é inofensivo e os dados ficam iguais
+✔ REV-2 com a correção, a 2ª ordem da mesma chave é recusada
+✔ REV-3 a volta devolve funções, permissões e gatilhos idênticos aos de antes
+✔ REV-4 a volta não altera ordem nem atividade
+✔ REV-5 depois da volta a Central emite (e o S20-2 reaparece, como hoje)
+✔ REV-6 volta repetida é inofensiva
+✔ INST-1 com duas ordens ativas na mesma chave a instalação se recusa e lista os códigos
+✔ INST-2 a conferência prévia aponta o mesmo caso, sem escrever
+PEGA    passo: repositório de outro projeto segue
+PEGA    passo: APROVADO de outro projeto segue
+PEGA    passo: sem projeto deixa passar
+PEGA    passo: lista vazia deixa passar
+PEGA    lista: IAP aponta para outro repositório
+PEGA    lista: projeto desconhecido ganha repositório
+PEGA    Central: conclusão de outro projeto aceita
+PEGA    Central: auditoria de outro projeto aceita
+PEGA    Central: minúsculas escapam
+PEGA    Central: espaço diferente escapa
+PEGA    emitir_unico: lista de conhecidas volta a liberar
+PEGA    trava: exceção do Renato de volta
+PEGA    trava: rota do agente fora
+PEGA    trava: sem espera entre emissões simultâneas
+PEGA    trava: impedida não segura a chave
+PEGA    reativação: reabrir cria a 2ª
+PEGA    reativação: fase de ordem vencida escapa
+PEGA    reativação: superada escapa
+PEGA    reativação: não espera a emissão em curso
+OK      controle: sem defeito nenhum, tudo passa
+OK: 19 de 19 defeitos pegos, mais o controle

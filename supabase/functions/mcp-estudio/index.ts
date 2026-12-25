@@ -41,7 +41,7 @@ const TIPOS_DEMANDA = ["sistema", "infraestrutura", "seguranca", "ia", "dados", 
 const STATUS_DEMANDA = ["registrada", "em_analise", "aguardando_validacao", "aprovada", "em_desenvolvimento", "em_teste", "concluida", "cancelada"] as const;
 const SEVERIDADES = ["critico", "alto", "medio", "baixo"] as const;
 
-function montar(uid: string, clientId: string | null, acesso: Acesso = { nivel: "total", ferramentas: null }) {
+function montar(uid: string, clientId: string | null, acesso: Acesso = { nivel: "leitura", ferramentas: null }) {
   const server = new McpServer({ name: "Solutions Estúdio", version: "3.0.0" });
   const reg = (nome: string, desc: string, schema: Record<string, z.ZodTypeAny>, fn: (a: any) => Promise<unknown>, escrita = false) => {
     if (!permitida(acesso, nome, escrita)) return;
@@ -223,7 +223,7 @@ function montar(uid: string, clientId: string | null, acesso: Acesso = { nivel: 
   reg("pts_criar_tarefa", "Cria e distribui uma tarefa no registro PTS de homologação: define quem executa e quem revisa (nunca o mesmo) e o nível 1–5 (peso = nível). A tarefa cai na caixa do executor. Só projetos teste, sol e iap; nada vai para produção. Não escreva dado de paciente.",
     { titulo: z.string().min(5).max(200), descricao: z.string().max(4000).optional(),
       tipo: z.enum(["desenvolvimento","revisao","auditoria","teste","infraestrutura","analise","classificacao","resumo","conteudo","design","outro"]).optional(),
-      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
+      executor: z.enum(["motor-solutions","ia-propria","desenvolvedor-2"]), revisor: z.enum(["revisor-auto","ia-propria","desenvolvedor-3","motor-solutions","auditoria"]),
       nivel: z.number().int().min(1).max(5).optional(), risco: z.enum(["baixo","medio","alto","critico"]).optional(),
       projeto: z.enum(["teste","sol","iap"]).optional(), demanda: z.number().int().positive().optional() },
     async (a) => pts("criar", a), true);
@@ -262,7 +262,7 @@ Deno.serve(async (req) => {
     if (!r.data?.ok) return json({ error: "rate_limited", error_description: `limite por hora: ${LIMITE_HORA} chamadas de ferramenta e ${LIMITE_PROTOCOLO_HORA} demais métodos (cada item de lote conta)` }, 429, { "Retry-After": "60" });
     pedido = new Request(req.url, { method: "POST", headers: req.headers, body: texto });
   }
-  const server = montar(uid, clientId, { nivel: ac.data.nivel === "leitura" ? "leitura" : "total", ferramentas: ac.data.ferramentas ?? null });
+  const server = montar(uid, clientId, { nivel: ac.data.nivel === "total" ? "total" : "leitura" /* OD 013: na dúvida, o mínimo */, ferramentas: ac.data.ferramentas ?? null });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   const resp = await transport.handleRequest(pedido);

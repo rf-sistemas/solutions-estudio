@@ -1,0 +1,159 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+F-S1 leitura da fila não altera ordens nem atividade (343cefbc4b987c2ae5b86d9142906cc4)
+F-S2 pts_central_fila filtra por agente e conta 2 vencidas do D1
+F-S3 proposta reaplicável (idempotente)
+F-S4 volta = Central sem a proposta, função a função
+✔ K-1 sem ordem → emitir executar ao D1 com a marca de finalidade
+✔ K-2 cada etapa do ciclo até o fim (com vínculo)
+✔ K-3 vencida não anda o ciclo: a Joana reemite (uma vez)
+✔ K-4 impedida → resolver (retomar ou decisão); retomada volta a aguardar
+✔ K-5 limite de rodadas → decisão do Renato
+✔ K-6 parecer ilegível → decisão; leitura do parecer é estrita no início
+✔ K-7 ordens de outra tarefa, informar/parar e controle não confundem o ciclo
+✔ K-8 recuperação: pendente válida retomável → 'retomar' a mesma ordem (nunca emitir outra); sem retomável → aguardar
+✔ H2-1 histórico: sem a marca de histórico completo DA MESMA tarefa, falha fechado (nunca manda reexecutar); contraprova com a marca
+✔ V1-1 conclusão do D1 sem a linha ENTREGA → decisão; com a linha → auditar leva repo/ramo/commit/execução (V-2)
+✔ V4-1 nenhum parecer aprova entrega diferente da auditada (o S-3 do D3) — e contraprova
+✔ V5-1 autenticidade Ed25519: sem conferência → 'conferir'; não autenticado → decisão; autenticado → Renato; transição explícita (até o T3)
+✔ V6-1 conflito de interesse: entrega com commit do D3 não vai ao D3; autoria não verificada → decisão; sem porta → 'conferir'
+✔ H6-1 APROVADO nunca tem consequência automática: só leva ao Renato, em qualquer modo
+✔ L-1 laço: resolve 'conferir' pelas portas e recalcula; sem porta, vai ao humano (nunca segue sozinho)
+✔ D-1 sem janela, janela no fim ou sem escopo: a rodada não faz nada
+✔ D-2 autorização vigente: só as tarefas do ESCOPO andam (a de fora é ignorada)
+✔ D-3 concorrência: duas rodadas ao mesmo tempo → só uma executa; a vez é solta no fim (inclusive com erro)
+✔ D-4 recuperação: quem caiu segurando a vez a perde quando o prazo vence; a próxima rodada assume do banco
+✔ D-5 a janela fecha NO MEIO da rodada: a ação seguinte é recusada antes de sair (autorização conferida a cada ação)
+✔ D-6 autorizacao() é só leitura da situação da janela (sem efeito)
+✔ D-7 interruptor: desligado (ou ilegível) = nada acontece, mesmo com janela aberta
+✔ V6-2 autoria real no git: entrega só do D1 = ok; com commit de sessão do D3 = conflito; commit inexistente = não verificado
+✔ F-1 vencida: pendente com validade passada sai da fila real, sem mudar o estado
+✔ F-2 legado sem expira_em NÃO é 'vencida': categoria própria; as 48 h são proposta separada da validade oficial
+✔ F-2b agente bloqueado na Central por decisão: pendente válida 'aguarda' a rotina dele, não a janela
+✔ F-2c superada × ainda necessária na mesma tarefa: só a mesma finalidade concluída depois supera
+✔ F-3 acionada sem 'recebida' e vencida = vencida; recebida e vencida = em andamento com aviso
+✔ F-4 impedida fica separada da fila, com o detalhe do impedimento
+✔ F-5 duplicada: mesma chave viva duas vezes → a mais nova é a principal; a mais adiantada vence a mais nova
+✔ F-6 chave = agente + tarefa + finalidade: tipo, agente, tarefa ou [finalidade: x] diferentes não colidem
+✔ F-7 superada: ordem posterior da mesma chave concluída; posterior concluída de OUTRA chave não supera
+✔ F-8 ordem concluída ANTES não supera a pendente posterior (é correção nova, não sem objeto)
+✔ F-9 'aguarda' explica por que uma pendente válida não anda (janela, escopo, canal)
+✔ F-10 controle e encerradas não entram na fila; estado fora do contrato é sinalizado
+✔ F-11 conferirDuplicidade antes de emitir: viva/impedida bloqueia; vencida, superada e encerrada não
+✔ F-12 entrada estranha não derruba (painel nulo, sem ordens, itens nulos)
+✔ F-P1 paridade JS × SQL caso a caso, sobre o painel REAL de pts_central
+✔ F-P2 DIAGNÓSTICO reproduzido: GET /pts/v1/ordens (op minhas) entrega ordem vencida como 'pendente' ao D1
+✔ M-1 central_fila registra como leitura e devolve a fila real, filtrando agente
+✔ M-2 travaDuplicidade: bloqueia a mesma chave viva, deixa passar vencida, controle e finalidade diferente
+✔ M-3 central_proximo_passo lê o histórico INTEIRO da tarefa (H-2): auditar concluído sem parecer legível → decisão; sem a porta → falha fechado
+✔ M-4 centralComTravas troca emitir (todas as classes) e acionar_checar; ordem_retomar_pendente usa acionar_retomada e recusa o que não é candidato
+ℹ tests 43
+ℹ pass 43
+ℹ fail 0
+ℹ skipped 0
+✔ C-1 COMO ESTÁ HOJE (MCP v15 + HML 20/12): ordem ao D3 vira impedimento na hora e some da lista que o D3 lê
+✔ C-2 CICLO COMPLETO Joana → D1 → D3 → Joana → D1 → D3 → aprovado, SEM desbloquear o D3
+✔ C-3 RETOMADA automática: acionada sem sessão → 1 reacionamento → impedimento + decisão; 'reabrir' devolve, histórico preservado
+✔ C-4 RETOMADA SEGURA das ordens emitidas ANTES da janela (prioridade 1)
+✔ C-5 VENCIMENTO: validade oficial × proposta de 48 h para o legado (prioridade 6)
+✔ C-6 ORDENS SIMULTÂNEAS com finalidades diferentes na mesma tarefa (prioridade 2)
+✔ C-7 SUPERADA × AINDA NECESSÁRIA, com o histórico intacto (prioridade 4)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7918.958547
+X-1 hoje: duas emissões concorrentes da mesma chave entram as duas (201 201, 2 ordens) — a duplicata passa
+X-2 proposto: emitir_unico serializa pela chave — 201 e 409, 1 ordem só
+X-3 retomada concorrente da mesma ordem: só uma aciona (true false, 1 acionamento)
+X-4 d4_central_seguro reaplicável; volta = Central sem as propostas, função a função
+✔ N-1 D3 acionado pela Central por canal autorizado, com UMA autorização prévia (simulada) e nenhuma intervenção por rodada
+✔ N-2 a mesma noite com o D3 BLOQUEADO (estado atual): nada trava nem vira impedimento; o laço espera a rotina do D3
+✔ R-1 coordenação cai entre emitir e acionar: a coordenação reiniciada RETOMA a mesma ordem (não emite outra)
+✔ R-2 queda no meio do acionamento (sem resultado): a Central marca a falha, reaciona 1 vez; o laço não aciona em dobro
+✔ R-3 sessão do agente cai depois de 'recebida': o laço detecta a sessão parada e leva à decisão (a Central não tem vigia para isso)
+✔ R-4 reinício da coordenação a CADA passo dá o mesmo resultado que a coordenação contínua
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25068.80452
+P16-1 patch da v16 aplica limpo sobre o 51e61a1 do D1 (só index.ts; os demais arquivos do D1 intactos)
+P16-2 index.ts da v16 é TypeScript válido (sintaxe)
+P16-3 todos os imports locais da v16 existem
+P16-4 correções do D1 preservadas byte a byte (roteamento, janela-leitura, protecao-dados, protecao-atividade)
+✔ P16-5 M-4 do D1 (conferirDuplicata, intacto) com a leitura da v15 × a leitura por chave do D4
+✔ P16-6 emitir_unico respeita a lista conhecida do M-4 (exata) e recusa a errada
+✔ P16-7 a classificação sobre o painel PROTEGIDO pelo D3 (O-M1-1) é igual à do painel cru
+✔ P16-8 as leituras do D1 (pts_central_leitura) e do D4 (pts_central_d4, pts_central_fila) coexistem; nenhuma escreve
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1165.346199
+X-5a H-1 retomada concorrente de DUAS ordens diferentes do mesmo agente, sem fixture: só uma aciona (obtido: true false 1)
+X-5a' contraprova (sem a trava por agente = 8abf33b): as duas acionam dentro do intervalo (obtido: true true 2)
+X-5b H-1 emitir_unico concorrente de finalidades diferentes do mesmo agente: a 2ª fica ADIADA (sem impedimento) (obtido: true/- false/true 0)
+X-5b' contraprova (sem a trava por agente): as duas saem para acionar (obtido: true/- true/- 0)
+X-5c H-1 acionar_seguro concorrente (logo após emitir) de duas ordens do mesmo agente: só uma aciona (obtido: true false 1)
+X-5c' contraprova (sem a trava por agente) (obtido: true true 2)
+X-5d nenhuma das corridas gerou impedimento
+H3-X rota crua pts_central('emitir') (painel/agente/RPC), duas sessões ao mesmo tempo, com o gatilho: 201 e recusa, 1 ordem (obtido: 201 recusada 1)
+H4-1 os cabeçalhos das duas propostas e sql/d4_volta.sql listam as MESMAS 4 funções
+H4-2 aplicar tudo 2 vezes e voltar (2 + 4 drops) deixa funções E gatilhos idênticos à Central sem as propostas
+H4-3 contraprova do A-6: seguir os cabeçalhos ao pé da letra já não deixa sobra (d4_finalidade incluída)
+✔ H2-7 ciclo de 7 dias (2 rodadas): o próximo passo é o MESMO antes e depois; contraprova: o painel de 3 dias recomeçaria o ciclo
+✔ H2-15 ciclo de 15 dias (2 rodadas): o próximo passo é o MESMO antes e depois; contraprova: o painel de 3 dias recomeçaria o ciclo
+✔ H2-30 ciclo de 30 dias (3 rodadas): o próximo passo é o MESMO antes e depois; contraprova: o painel de 3 dias recomeçaria o ciclo
+✔ H2-T tarefa com mais de 1.000 ordens: o histórico vem marcado como incompleto e o próximo passo falha fechado
+✔ H3-1 rotas de emissão × travas (com o gatilho opcional d4_ordem_unica) — e contraprova sem ele
+✔ H3-2 a lista EXATA do M-4 (ordens_abertas_conhecidas) continua passando com o gatilho; a errada não; a ordem do Renato aparece como duplicada na fila
+✔ H3-3 inventário estático das rotas (51e61a1): 3 chamadas a emitir; a v16 troca a do MCP e não deixa nenhuma direta no MCP
+✔ E-1 encerrar a janela: canal volta a inativo, retomada/acionar_seguro/gatilho/ciclos recusam, o disparador não age
+✔ E-2 janela VENCIDA (fim passou) já não autoriza nada antes mesmo do ciclo fechá-la; o ciclo fecha com 'fim do prazo assinado'
+✔ E-3 SIMULAÇÃO (só no descartável): D3 liberado para uma janela; encerrada a janela, a política liberada SOZINHA não autoriza nada; rebloquear fecha a janela
+✔ CD-1 funções separadas: despertar (API, Central → D3) não depende do canal direto; o canal direto não aciona ninguém
+✔ V5-2 parecer pelo canal direto REAL (d3_executar do D1) = autenticado; pelo caminho antigo (HMAC) = não; registro em quarentena = não
+✔ CD-2 compatíveis: o D3 DESPERTADO pela Central (API) e que RELATA pelo canal direto tem parecer autenticado; despertado pela API e relatando pelo caminho antigo, não
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12622.73716
+✔ D8-0 laboratório do D8 disponível (D8_LAB)
+✔ D8-1 todos os cenários do D8 passam pelos invariantes do D4 (nada encerrado como necessário, nada vencido na fila real, uma principal por chave)
+✔ D8-2 o painel do laboratório usa só estados reais da Central
+✔ D8-3 o defeito da fila aparece no laboratório: no dia de 24 h há ordens vencidas que o D4 tira da fila real
+MUT-1 morta: vencida nunca é marcada (o defeito original)
+MUT-2 morta: proposta de 48 h vira validade oficial
+MUT-3 morta: agente bloqueado tratado como espera de janela
+MUT-4 VIVA: controle: troca sem efeito (deve ficar VIVA)
+MUT-5 morta: superada também por ordem ANTERIOR
+MUT-6 morta: chave sem finalidade
+MUT-7 morta: duplicada ignorada
+MUT-8 morta: recebida vencida tratada como vencida
+MUT-9 morta: parecer CORRIGIR ignorado
+MUT-10 morta: vencida anda o ciclo
+MUT-11 morta: sem limite de rodadas
+MUT-12 morta: recuperação ignora a ordem retomável (emitiria outra)
+MUT-13 morta: sessão parada não vai à decisão
+MUT-14 morta: vigia de sessão parada desligado
+MUT-15 morta: H-2: decide sobre histórico parcial (painel de 3 dias)
+MUT-16 morta: V-4: aceita parecer sobre commit diferente do auditado
+MUT-17 morta: V-4: aceita auditoria de entrega que não é a mais recente
+MUT-18 morta: V-4: aceita parecer que cita outra ordem
+MUT-19 morta: V-5: aceita parecer não autenticado no modo estrito
+MUT-20 morta: V-6: D3 audita entrega com commit próprio
+MUT-21 morta: V-1: encaminha entrega sem a linha ENTREGA
+mutações: 20 de 20 mortas (+1 de controle, que deve ficar viva)

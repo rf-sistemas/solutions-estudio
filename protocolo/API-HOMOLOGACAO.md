@@ -15,7 +15,7 @@ Compatível com o cliente da IAP (`cliente_estudio.ts`): basta apontar a base pa
 ## Autenticação (dupla)
 
 1. **Token de serviço** no cabeçalho `Authorization: Bearer <token>` — um por emissor. O banco guarda só o SHA-256 do token.
-2. **Selo HMAC-SHA256** no corpo de todo POST (R-PTS-07): `integridade = {alg, emissor, chave_id, assinatura}`, assinatura sobre o JSON canônico do corpo sem o bloco `integridade` (chaves ordenadas recursivamente, `undefined` omitido, números como no `JSON.stringify` — o mesmo `canonico()` da IAP; regra completa em `CONTRATO-ACIONAMENTO-IAP.md` §2.2). O selo tem de ser do mesmo emissor do token. Comparação em tempo constante.
+2. **Selo HMAC-SHA256** no corpo de todo POST (R-PTS-07): `integridade = {alg, emissor, chave_id, assinatura}`, assinatura sobre o JSON canônico do corpo sem o bloco `integridade` — **SELO-PTS/1.1**: chaves em ordem de ponto de código, **só chaves ASCII** (OD 011, E-N9: corpo com chave fora do ASCII é recusado com 422), número como **decimal exato normalizado** (`4e-7` → `0.0000004`, `1.50` → `1.5`), conferido sobre o texto recebido; o `pts-hml` aceita também a forma `JSON.stringify` de emissores antigos. Regra completa em `CONTRATO-ACIONAMENTO-IAP.md` §2.2 e no contrato normativo do D2. O selo tem de ser do mesmo emissor do token. Comparação em tempo constante.
 
 | Emissor | Age como (campo `por`) | Projetos | Cria tarefa pela API? |
 |---|---|---|---|
@@ -106,8 +106,17 @@ O MCP não controla sessões de conversa de outras IAs. Cada agente (IAP, audito
 
 - **E-M3:** estado, seq, custo, evidências, último teste, processamento, tentativas, reprovações da auditoria, trava e validade da tarefa só mudam na mesma transação em que um evento da tarefa é gravado; o estado materializado é sempre o do último evento de estado. Eventos só entram em sequência e com o hash certo. `conferir_cadeia` devolve também `materializado_ok`.
 - **E-N3 (decisão da Coordenação):** reprovação da auditoria independente devolve para correção sem consumir tentativa de execução; contagem própria com limite (`limite_auditoria`).
-- **E-N5:** canônico do banco = canônico da IAP (números como no `JSON.stringify`).
+- **E-N5:** canônico do banco = canônico da IAP (SELO-PTS/1.1, número em decimal exato normalizado; ver acima).
 - **E-N6:** decisão humana só por quem está em `config.humanos`.
 - **E-N7:** o auditor independente não muda estado de nenhuma tarefa, nem das herdadas em que ainda aparece como revisor.
 - **E-N8:** a chave de selo do Estúdio não sai do banco; `pts_api('conferir_selo_estudio')` confere o selo de uma mensagem do motor.
 - Reconstrução completa do banco: `supabase/ORDEM.txt` (E-N4).
+
+## OD 011 — rotas e regras novas (pts-hml v2.3, registro v4)
+
+- `POST /pts/v1/decisoes/{id}` — **decisão humana**. Autenticação: `Authorization: Bearer <sessão do Supabase Auth>` do operador (não é token de agente). Só o login mapeado em `config.humanos_email` (hoje: renato.couto) e ativo em `operadores` decide. Corpo `{ "resultado": "aprovada|rejeitada|cancelada|liberar_nova_tentativa", "motivo": "..." }`. O servidor sela a decisão com a **âncora** (HMAC-SHA256 com chave derivada da chave de serviço do projeto — fora do banco) e grava pelo `pts_hml.decidir(..., ancora)`. Respostas: 201, 401 (sem login), 403 (login que não decide), 409 (decisão fechada), 422.
+- `GET /pts/v1/tarefas/{id}/conferir` — cadeia de hash, sequência, materialização, **transições** e **âncoras das decisões humanas** (conferidas com a chave externa). `integra = true` só se tudo confere.
+- Corpo com **chave fora do ASCII** → 422 (E-N9).
+- Evento de humano por `POST .../eventos` → 403 (decisão só pela rota acima).
+- `nota` com `"para": "<executor|revisor>"` → item `informar` na caixa do destinatário (comunicação entre agentes, PTS 1.2).
+- Revisor e executor de uma tarefa precisam ser de **emissores diferentes** (R-PTS-02 reforçada).

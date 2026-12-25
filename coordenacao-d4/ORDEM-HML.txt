@@ -1,0 +1,21 @@
+# Ordem de aplicação da coordenação a partir do HML de hoje (F-1 do parecer D3 0f007b9). É este arquivo que testes/roteiro.sh executa.
+# <SQL que aplica> | <SQL que desfaz>    A volta usa a segunda coluna, de baixo para cima. "-" = não tem o que desfazer.
+# Antes: conferir-antes.sql. Um passo de cada vez; parar na primeira recusa. Todo passo é uma transação: recusado, não deixa nada pela metade.
+# Passos 1 a 4 (S20): o D1 relata que já estão no HML desde 24/12. Se conferir-antes.sql confirmar (linha 12), comece no passo 5 e, na volta, pare antes deles.
+# Junto com P-1, ritmo e conjunto do D1: ver CONJUNTO-D1.md.
+# Acionamento e coordenação têm de ser do mesmo commit: versões misturadas são recusadas (VERSOES.md). Depois de instalar, a linha 13 de conferir-antes.sql tem de vir true.
+autonomia-d4/sql/d4_fila_classificada.sql | -
+autonomia-d4/sql/d4_central_seguro.sql | autonomia-d4/sql/d4_s20_volta.sql
+autonomia-d4/sql/d4_projeto_repositorio.sql | -
+autonomia-d4/sql/d4_ordem_unica.sql | -
+acionamento-d4/sql/d4_acionamento.sql | acionamento-d4/sql/d4_acionamento_volta.sql
+decisao-segura-d4/sql/d4_decisao_segura.sql | decisao-segura-d4/sql/d4_decisao_segura_volta.sql
+coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql | coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8_volta.sql
+coordenacao-d4/sql/d4_canal_varias_tarefas.sql | coordenacao-d4/sql/d4_canal_varias_tarefas_volta.sql
+coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql | coordenacao-d4/sql/d4_canal_parecer_e_situacao_volta.sql
+coordenacao-d4/sql/d4_coordenacao.sql | coordenacao-d4/sql/d4_coordenacao_volta.sql
+CHAVE | -
+custodia/sql/d1_passkey_banco.sql | custodia/sql/d1_passkey_banco_volta.sql
+custodia/sql/d1_custodia_estados.sql | custodia/sql/d1_custodia_estados_volta.sql
+coordenacao-d4/sql/d4_c8_registro.sql | coordenacao-d4/sql/d4_c8_registro_volta.sql
+custodia/sql/d1_janela_passkey.sql | custodia/sql/d1_janela_passkey_volta.sql

@@ -1,0 +1,107 @@
+{
+  "versao": "PTS-CHAVES/1",
+  "_leia": "Chaves PÚBLICAS de quem pode emitir ordem na central do Estúdio e a delegação do Renato (OD 016). Só vale com o campo autorizacao = assinatura da passkey do Renato sobre este conteúdo. O Renato ordena com a passkey dele (custodia/renato-passkey.json) e não precisa de chave aqui.",
+  "chaves": [
+    {
+      "emissor": "joana",
+      "chave_id": "j1",
+      "tipo": "agente",
+      "publica_b64url": "MCUWVA1-tETBjKR_iD4w4OSCh9oAc_1CSnwfjTOuYdA",
+      "impressao": "49a3de08ce11b289549edfd5e6f0e2a5",
+      "valida_ate": "2027-06-13T23:59:59Z"
+    },
+    {
+      "emissor": "dev1-claude",
+      "chave_id": "d1",
+      "tipo": "agente",
+      "publica_b64url": "VnEu4oZoVW3VDz7uz0E6FSlRRV1KH4rokuOzNjnhKUg",
+      "valida_ate": "2027-06-13T23:59:59Z"
+    },
+    {
+      "emissor": "desenvolvedor-2",
+      "chave_id": "d2",
+      "tipo": "agente",
+      "publica_b64url": "hAG1UtaRSa6b5ojNRSZFkb6nQy0WsemQILvk8VqvyH4",
+      "valida_ate": "2027-06-13T23:59:59Z"
+    }
+  ],
+  "delegacoes": {
+    "joana": {
+      "classes": [
+        "hml_baixo_risco",
+        "reabrir",
+        "cancelar"
+      ],
+      "validade_max_horas": 48,
+      "para": [
+        "dev1-claude",
+        "desenvolvedor-2",
+        "desenvolvedor-3"
+      ],
+      "tipos": [
+        "executar",
+        "revisar",
+        "auditar",
+        "informar",
+        "parar"
+      ],
+      "tipos_por_agente": {
+        "desenvolvedor-3": [
+          "auditar",
+          "informar",
+          "parar"
+        ]
+      }
+    },
+    "dev1-claude": {
+      "classes": [
+        "hml_baixo_risco"
+      ],
+      "validade_max_horas": 24,
+      "para": [
+        "desenvolvedor-2",
+        "desenvolvedor-3"
+      ],
+      "tipos": [
+        "revisar",
+        "auditar",
+        "informar"
+      ],
+      "tipos_por_agente": {
+        "desenvolvedor-3": [
+          "auditar",
+          "informar"
+        ]
+      },
+      "max_dia": 6
+    },
+    "desenvolvedor-2": {
+      "classes": [
+        "hml_baixo_risco"
+      ],
+      "validade_max_horas": 24,
+      "para": [
+        "dev1-claude",
+        "desenvolvedor-3"
+      ],
+      "tipos": [
+        "revisar",
+        "auditar",
+        "informar"
+      ],
+      "tipos_por_agente": {
+        "desenvolvedor-3": [
+          "auditar",
+          "informar"
+        ]
+      },
+      "max_dia": 6
+    }
+  },
+  "classes": {
+    "hml_baixo_risco": "Trabalho só em homologação: investigar, corrigir código, testes, documentos, notas no PTS. Sem produção, sem publicar em produção, sem credencial nova, sem custo.",
+    "hml_alteracao": "Alteração aplicada no banco ou nas funções de homologação. Só o Renato emite.",
+    "reabrir": "Devolve à execução uma ordem IMPEDIDA (só a própria; ordem de outro emissor só o Renato).",
+    "cancelar": "Cancela uma ordem ainda aberta (só a própria; ordem de outro emissor só o Renato)."
+  }
+}

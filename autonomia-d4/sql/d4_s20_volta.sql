@@ -1,0 +1,152 @@
+-- D4 · S20 — volta COMPLETA das correções S20-1 e S20-2 no banco, para o estado de hoje do HML: sem os gatilhos e com pts_central_d4 na versão
+-- anterior (f54473b), copiada abaixo byte a byte. Não apaga ordem, atividade nem histórico. Idempotente.
+-- Voltar junto o código do passo (proximo-passo.mjs de f54473b): o passo novo sem este SQL leva toda entrega à decisão (falha fechada).
+begin;
+-- CX-1: este arquivo troca pts_central_d4 inteira. Com o ritmo do D1 (ad4908c) instalado, apagaria sem aviso as 4 trocas dele
+do $$ begin if to_regprocedure('pts_hml.d1_no_intervalo(text,timestamptz,integer)') is not null and exists (select 1 from pg_proc where oid = to_regprocedure('public.pts_central_d4(text,jsonb)') and prosrc like '%d1_no_intervalo%') then
+  raise exception 'PARAR: o ritmo da Central (D1) está instalado sobre pts_central_d4; volte as peças do D1 antes (conjunto_volta.sql, desligar.sql, ritmo_volta.sql)' using errcode = 'P0001'; end if; end $$;
+drop trigger if exists d4_projeto_auditar on pts_hml.ordens;
+drop trigger if exists d4_projeto_entrega on pts_hml.ordem_atividade;
+drop trigger if exists d4_ordem_unica_volta_a_viver on pts_hml.ordens;
+drop trigger if exists d4_ordem_unica on pts_hml.ordens;
+drop function if exists pts_hml.d4_projeto_guarda();
+drop function if exists pts_hml.d4_repo_incompativel(text, text);
+drop function if exists pts_hml.d4_ordem_reativa();
+drop function if exists pts_hml.d4_ordem_unica();
+drop function if exists pts_hml.d4_repos_do_projeto(text);
+
+create or replace function public.pts_central_d4(op text, p jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare q jsonb := p->'ord'; k text; r jsonb; o pts_hml.ordens; c pts_hml.canais; j pts_hml.janelas; pl jsonb; cat text; ult timestamptz;
+  vmin int := coalesce((pts_hml.cfg('central_validade_min_min'))::text::int, 25); vivas jsonb; motivo text; lst jsonb := '[]'::jsonb; f record;
+  ag text; lim int := 1000; tot int; cfgd jsonb; det text; aut boolean;
+begin
+  if op = 'emitir_unico' then
+    if q->>'classe' in ('reabrir','cancelar') then return public.pts_central('emitir', p); end if;   -- controle: regra oficial
+    k := coalesce(q->>'para','?') || '|' || coalesce(q->>'tarefa','-') || '|' || pts_hml.d4_finalidade(q->>'texto', q->>'tipo');
+    perform pg_advisory_xact_lock(hashtext('d4-chave:' || k));   -- duas emissões da mesma chave ao mesmo tempo: a 2ª espera a 1ª
+    select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'categoria', x.categoria, 'estado', x.estado) order by x.codigo) into vivas
+      from pts_hml.d4_fila_classificada(now()) x where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado');
+    -- G-5 (v16 final): a exceção de conhecidas é decisão HUMANA, caso a caso: só a origem do MCP da Joana (conversa) pode usá-la;
+    -- disparador, laço, rotina ou qualquer outra origem automática nunca a reaproveita
+    if jsonb_array_length(coalesce(p->'conhecidas', '[]'::jsonb)) > 0 and (coalesce(p->>'origem', '') <> 'joana_mcp' or p ? 'rotina') then
+      return jsonb_build_object('status',409,'erro','NÃO EMITIR: a exceção de ordens conhecidas (M-4) é decisão humana e não vale para '
+        || coalesce('a rotina ' || (p->>'rotina'), 'a origem ' || coalesce(p->>'origem','?'))); end if;
+    -- v16: a decisão explícita do D1 (M-4, ordens_abertas_conhecidas) continua valendo: só passa se a lista dada for EXATAMENTE a das vivas
+    if vivas is not null and coalesce((select jsonb_agg(v->>'codigo' order by v->>'codigo') from jsonb_array_elements(vivas) v), '[]'::jsonb)
+         is distinct from coalesce((select jsonb_agg(distinct cx order by cx) from jsonb_array_elements_text(coalesce(p->'conhecidas', '[]'::jsonb)) cx), '[]'::jsonb) then
+      return jsonb_build_object('status',409,'erro','NÃO EMITIR: já há ordem viva com a mesma chave (' || k || ')', 'ordens', vivas); end if;
+    if vivas is not null then perform set_config('d4.conhecidas_ok', k, true); end if;   -- H-3: o gatilho d4_ordem_unica (se aplicado) aceita a lista exata
+    r := public.pts_central('emitir', p);
+    if (r->>'status')::int <> 201 or not coalesce((r->>'acionar')::boolean, false) then return r; end if;
+    pl := pts_hml._central_politica(q->>'para');
+    if pl is null or coalesce((pl->>'bloqueado')::boolean, true) then   -- A-5: sem política = bloqueado (igual à retomada)
+      return r || jsonb_build_object('acionar', false, 'sem_acionamento', 'agente bloqueado na Central por decisão: a ordem fica pendente para a rotina do próprio agente (GET /pts/v1/ordens); nada foi desbloqueado');
+    end if;
+    perform pg_advisory_xact_lock(hashtext('central-acionamento:' || (q->>'para')));   -- H-1: duas emissões do MESMO agente decidem uma de cada vez
+    select * into c from pts_hml.canais where agente = q->>'para';
+    select max(em) into ult from pts_hml.acionamentos_central where agente = q->>'para';
+    if (c.agente is not null and ult is not null and ult > now() - make_interval(mins => c.intervalo_min))
+       or exists (select 1 from pts_hml.ordens x where x.para = q->>'para' and x.estado in ('acionada','recebida','em_execucao') and x.ordem_id <> q->>'ordem_id')
+       -- H-1: reserva — outra ordem do agente emitida há menos de 2 min, ainda pendente, está a caminho do acionamento: esta espera
+       or exists (select 1 from pts_hml.ordens x where x.para = q->>'para' and x.estado = 'pendente' and x.tipo <> 'controle' and x.ord is not null
+                    and x.ordem_id <> q->>'ordem_id' and x.criada_em > now() - interval '2 minutes' and not x.reacionar
+                    and coalesce(x.expira_em, now() + interval '1 day') > now()) then   -- vencida não reserva nada
+      return r || jsonb_build_object('acionar', false, 'adiada', true, 'sem_acionamento', 'agente com sessão em curso ou dentro do intervalo mínimo: a ordem fica pendente (sem impedimento) e é retomada com acionar_retomada' ||
+        case when ult is not null and c.agente is not null then ' a partir de ' || to_char((ult + make_interval(mins => c.intervalo_min)) at time zone 'UTC', 'HH24:MI"Z"') else '' end);
+    end if;
+    return r;
+
+  elsif op in ('acionar_retomada', 'acionar_seguro') then
+    select x.para into ag from pts_hml.ordens x where x.id = (p->>'id')::bigint;
+    if ag is not null then perform pg_advisory_xact_lock(hashtext('central-acionamento:' || ag)); end if;   -- H-1: um acionamento por vez por agente
+    select * into o from pts_hml.ordens where id = (p->>'id')::bigint for update;   -- duas retomadas da mesma ordem: a 2ª espera e vê "acionada"
+    if o.id is null then return jsonb_build_object('acionar', false, 'motivo', 'ordem inexistente'); end if;
+    if o.estado <> 'pendente' then return jsonb_build_object('acionar', false, 'motivo', 'ordem não está pendente (' || o.estado || '): nada a retomar'); end if;
+    if op = 'acionar_seguro' then   -- logo depois de emitir_unico: só intervalo e sessão em curso, sob a trava do agente; o resto é da cancela oficial
+      select * into c from pts_hml.canais where agente = o.para;
+      select max(em) into ult from pts_hml.acionamentos_central where agente = o.para;
+      if c.agente is not null and ult is not null and ult > now() - make_interval(mins => c.intervalo_min) then
+        return jsonb_build_object('acionar', false, 'adiada', true, 'motivo', 'intervalo mínimo: a ordem fica pendente (sem impedimento) e é retomada a partir de ' || to_char((ult + make_interval(mins => c.intervalo_min)) at time zone 'UTC', 'HH24:MI"Z"')); end if;
+      if exists (select 1 from pts_hml.ordens x where x.para = o.para and x.estado in ('acionada','recebida','em_execucao') and x.id <> o.id) then
+        return jsonb_build_object('acionar', false, 'adiada', true, 'motivo', 'agente com sessão em curso: a ordem fica pendente (sem impedimento)'); end if;
+      return public.pts_central('acionar_checar', jsonb_build_object('id', o.id));
+    end if;
+    if o.ord is null or o.tipo = 'controle' then return jsonb_build_object('acionar', false, 'motivo', 'só ordem assinada que não seja de controle'); end if;
+    if o.reacionar then return jsonb_build_object('acionar', false, 'motivo', 'a retomada automática da Central já está com esta ordem (reacionar): não acionar em dobro'); end if;
+    if coalesce(o.emissor_ord,'') <> coalesce(p->>'quem','-') then   -- A-4: sem atalho; o Renato reabre com a classe 'reabrir' (assinada)
+      return jsonb_build_object('acionar', false, 'motivo', 'só o emissor da ordem retoma (o Renato usa a classe reabrir, assinada)'); end if;
+    select x.categoria into cat from pts_hml.d4_fila_classificada(now()) x where x.id = o.id;
+    if cat <> 'pendente_valida' then return jsonb_build_object('acionar', false, 'motivo', 'ordem ' || cat || ': não se retoma (emita nova ordem se ainda for necessária)'); end if;
+    pl := pts_hml._central_politica(o.para);
+    if pl is null or coalesce((pl->>'bloqueado')::boolean, true) then return jsonb_build_object('acionar', false, 'motivo', 'agente bloqueado ou sem política: a Central não o aciona (decisão do Renato)'); end if;
+    select * into j from pts_hml.janelas where encerrada_em is null and fim > now() and agentes ? o.para;
+    if j.id is null then return jsonb_build_object('acionar', false, 'motivo', 'sem janela aberta que liste o agente'); end if;
+    if j.escopo is not null and not (j.escopo ? o.tarefa) then return jsonb_build_object('acionar', false, 'motivo', 'tarefa fora do escopo da janela'); end if;
+    if o.expira_em < now() + make_interval(mins => vmin) then
+      return jsonb_build_object('acionar', false, 'motivo', 'validade oficial insuficiente (vence ' || to_char(o.expira_em at time zone 'UTC', 'HH24:MI"Z"') || ', mínimo ' || vmin || ' min): emita nova ordem'); end if;
+    select * into c from pts_hml.canais where agente = o.para;
+    select max(em) into ult from pts_hml.acionamentos_central where agente = o.para;
+    if ult is not null and ult > now() - make_interval(mins => c.intervalo_min) then
+      return jsonb_build_object('acionar', false, 'motivo', 'intervalo mínimo: tente a partir de ' || to_char((ult + make_interval(mins => c.intervalo_min)) at time zone 'UTC', 'HH24:MI"Z"')); end if;
+    if exists (select 1 from pts_hml.ordens x where x.para = o.para and x.estado in ('acionada','recebida','em_execucao')) then
+      return jsonb_build_object('acionar', false, 'motivo', 'agente com sessão em curso: retome depois que ela terminar'); end if;
+    return public.pts_central('acionar_checar', jsonb_build_object('id', o.id));   -- a cancela oficial (C3, teto, gatilho da JANELA/2)
+
+  elsif op = 'abertas_chave' then   -- v16: MESMO formato de pts_central_leitura('abertas') do D1 (total + ordens, sem texto), por chave com finalidade
+    k := coalesce(p->>'para','?') || '|' || coalesce(p->>'tarefa','-') || '|' || pts_hml.d4_finalidade(p->>'texto', p->>'tipo');
+    return (with ab as (select x.* from pts_hml.d4_fila_classificada(now()) x
+              where x.chave = k and x.categoria in ('pendente_valida','em_andamento','duplicada','impedida','sem_validade_legado'))
+      select jsonb_build_object('total', (select count(*) from ab), 'chave', k,
+        'ordens', coalesce((select jsonb_agg(jsonb_build_object('codigo', y.codigo, 'para', y.para, 'tarefa', y.tarefa, 'tipo', y.tipo, 'estado', y.estado,
+          'finalidade', y.finalidade, 'categoria', y.categoria, 'criada_em', y.criada_em, 'expira_em', y.expira_em) order by y.id desc)
+          from (select * from ab order by id desc limit 100) y), '[]'::jsonb)));
+
+  elsif op = 'historico_tarefa' then   -- H-2: o ciclo inteiro da tarefa, sem corte de dias; mesmo formato das ordens do painel, texto inteiro
+    select count(*) into tot from pts_hml.ordens where tarefa = p->>'tarefa';
+    return jsonb_build_object('historico', jsonb_build_object('tarefa', p->>'tarefa', 'total', tot, 'completo', tot <= lim, 'lido_em', now()),
+      'ordens', coalesce((select jsonb_agg(x order by x.id) from (select oo.id, oo.ordem_id codigo, oo.para, oo.tarefa, oo.tipo, oo.classe, oo.referencia, oo.emissor_ord,
+          oo.texto, oo.prioridade, oo.origem, oo.estado, oo.criada_em, oo.atualizada_em, oo.expira_em,
+          (select jsonb_agg(jsonb_build_object('fase',a.fase,'detalhe',a.detalhe,'sessao',a.sessao,'por',a.por,'em',a.em) order by a.id) from pts_hml.ordem_atividade a where a.ordem = oo.id) atividade
+        from pts_hml.ordens oo where oo.tarefa = p->>'tarefa' order by oo.id limit lim) x), '[]'::jsonb));
+
+  elsif op = 'parecer_autenticado' then   -- V-5: a ÚLTIMA conclusão da ordem chegou por registro válido do canal direto Ed25519?
+    select * into o from pts_hml.ordens where ordem_id = p->>'codigo';
+    cfgd := pts_hml.cfg('d3_direto');
+    if o.id is null then return jsonb_build_object('autenticado', false, 'motivo', 'ordem inexistente'); end if;
+    select a.detalhe into det from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase = 'conclusao' order by a.id desc limit 1;
+    if det is null then return jsonb_build_object('autenticado', false, 'motivo', 'ordem sem conclusão'); end if;
+    if to_regclass('pts_hml.d3_registros') is null or to_regprocedure('pts_hml.d3_registro_vale(text)') is null then
+      return jsonb_build_object('autenticado', false, 'motivo', 'canal direto Ed25519 não instalado (d3_registros)', 'so_ed25519', cfgd->'so_ed25519'); end if;
+    execute $q$select exists (select 1 from pts_hml.d3_registros r where r.ordem = $1 and r.op = 'fase' and r.resultado < 300
+        and pts_hml.d3_registro_vale(r.hash) and convert_from(r.corpo, 'UTF8')::jsonb->>'fase' = 'conclusao'
+        and convert_from(r.corpo, 'UTF8')::jsonb->>'detalhe' = $2)$q$ into aut using o.ordem_id, det;
+    return jsonb_build_object('autenticado', aut, 'so_ed25519', cfgd->'so_ed25519',
+      'motivo', case when aut then 'conclusão = corpo de registro válido do canal direto (Ed25519)' else 'nenhum registro válido do canal direto traz esta conclusão' end);
+
+  elsif op = 'candidatos_retomada' then
+    for f in select x.id, x.codigo, x.para, x.tarefa, x.finalidade from pts_hml.d4_fila_classificada(now()) x
+              join pts_hml.ordens o2 on o2.id = x.id where x.categoria = 'pendente_valida' and o2.ord is not null order by x.id loop
+      select * into o from pts_hml.ordens where id = f.id;
+      pl := pts_hml._central_politica(o.para);
+      select * into j from pts_hml.janelas where encerrada_em is null and fim > now() and agentes ? o.para;
+      select * into c from pts_hml.canais where agente = o.para;
+      select max(em) into ult from pts_hml.acionamentos_central where agente = o.para;
+      motivo := case
+        when o.reacionar then 'retomada automática da Central em curso'
+        when pl is null or coalesce((pl->>'bloqueado')::boolean, true) then 'agente bloqueado na Central (decisão): espera a rotina do próprio agente'
+        when j.id is null then 'sem janela que liste o agente'
+        when j.escopo is not null and not (j.escopo ? o.tarefa) then 'fora do escopo da janela'
+        when o.expira_em < now() + make_interval(mins => vmin) then 'validade oficial insuficiente: emitir nova'
+        when ult is not null and ult > now() - make_interval(mins => c.intervalo_min) then 'intervalo mínimo até ' || to_char((ult + make_interval(mins => c.intervalo_min)) at time zone 'UTC', 'HH24:MI"Z"')
+        when exists (select 1 from pts_hml.ordens x where x.para = o.para and x.estado in ('acionada','recebida','em_execucao')) then 'agente com sessão em curso'
+      end;
+      lst := lst || jsonb_build_object('codigo', f.codigo, 'para', f.para, 'tarefa', f.tarefa, 'finalidade', f.finalidade, 'pode_retomar', motivo is null, 'motivo', motivo, 'id', f.id);
+    end loop;
+    return jsonb_build_object('lido_em', now(), 'candidatos', lst);
+  end if;
+  return jsonb_build_object('status',400,'erro','operação desconhecida');
+end $$;
+revoke all on function public.pts_central_d4(text, jsonb) from public, anon, authenticated;
+grant execute on function public.pts_central_d4(text, jsonb) to service_role;
+commit;

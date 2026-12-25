@@ -1,0 +1,8 @@
+// D3 · disputa que a suíte do D4 não cobre: entrega nova sendo concluída ao mesmo tempo que desistir, novo ajuste ou início. Nenhum erro, nenhum estado contraditório.
+import { test } from "node:test"; import assert from "node:assert/strict";
+const { central, sha } = await import(process.env.D4_DIR + "/testes/apoio/central.mjs"), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)), N = Number(process.env.N || 12), T = process.env.TIPO || "iniciar";
+test(`DE ${T} × entrega nova, ${N} disputas`, async () => { const c = await central("d3_de_" + T), res = {}; await c.sql("update pts_hml.config set valor='5000' where chave='taxa_min_anonimo'");
+  for (let n = 0; n < N; n++) { c.t = n ? await c.criar("e " + n) : c.t; c.D = "DM-E-" + n; await c.autorizada(); const o = await c.emitir("dev1-claude", "executar", `[finalidade: conc-${n}] x`); c.publicaGit(o, sha("d"), "verde"); const b = T === "iniciar" ? null : await c.corpoRetirada(await c.pedirRetirada(T), T);
+    const [r, e] = await Promise.all([b ? c.pede("maestro/retirada/decisoes", b) : c.iniciar("juncao-e-" + n), dorme(40 + n * 25).then(() => c.js(c.qConclui(o, c.linha(o, sha("d")))))]); assert.ok([201, 409].includes(r.st), JSON.stringify(r)); assert.equal(e.status, 201);
+    const s = await c.situacao(), i = await c.js(`select pts_hml.conferir_cadeia('${c.t}')`); assert.ok(i.cadeia_ok && i.transicoes_ok && i.materializado_ok, JSON.stringify(i)); assert.equal(s.publicacao.estado, r.st === 409 ? "nao_aprovada" : { iniciar: "publicacao_iniciada", desistir: "cancelada", novo_ajuste: "nao_aprovada" }[T]); const k = r.st === 201 ? T + " venceu" : "entrega venceu"; res[k] = (res[k] ?? 0) + 1; }
+  console.log(T + ": " + JSON.stringify(res)); });

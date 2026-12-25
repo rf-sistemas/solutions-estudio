@@ -1,0 +1,173 @@
+R1-A sobre ffbd1d7. 25/12/2026, laboratório.
+######## casos, reversão e defeitos plantados
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CR-01 Central · auditoria com o emissor do D3 ausente: não emite nem aciona, diz o motivo na tela e uma vez na conversa; regularizado, sai uma só
+✔ CR-01 Central · auditoria com o emissor do D3 desligado: não emite nem aciona, diz o motivo na tela e uma vez na conversa; regularizado, sai uma só
+✔ CR-01 Central · auditoria com o emissor do D3 vencido: não emite nem aciona, diz o motivo na tela e uma vez na conversa; regularizado, sai uma só
+✔ CR-02 segregado · ausente: a auditoria não é emitida; regularizado, sai uma, sem acionamento
+✔ CR-02 segregado · canal sem cadastro: a auditoria não é emitida; regularizado, sai uma, sem acionamento
+✔ CR-02 segregado · desligado: a auditoria não é emitida; regularizado, sai uma, sem acionamento
+✔ CR-02 segregado · vencido: a auditoria não é emitida; regularizado, sai uma, sem acionamento
+✔ CR-03 segregado: vale também o emissor por onde o parecer sai (d3_direto), quando é outro
+✔ CR-04 execução do D1 com o emissor vencido ou desligado: nenhuma ordem; regularizado, uma ordem e um acionamento
+✔ CR-04 execução do D6 com o emissor vencido ou desligado: nenhuma ordem; regularizado, uma ordem e um acionamento
+✔ CR-05 D1: vence depois de emitida e antes de acionar: a mesma ordem espera, por qualquer porta, sem impedimento; regularizado, um acionamento
+✔ CR-05 D3: vence depois de emitida e antes de acionar: a mesma ordem espera, por qualquer porta, sem impedimento; regularizado, um acionamento
+✔ CR-05 D6: vence depois de emitida e antes de acionar: a mesma ordem espera, por qualquer porta, sem impedimento; regularizado, um acionamento
+✔ CR-06 a ordem vence na fila enquanto a credencial espera: regularizado, sai uma substituta e só ela é acionada
+✔ CR-07 oito rodadas ao mesmo tempo logo depois da regularização: uma ordem, um acionamento
+✔ CR-08 a porta direta e o gatilho da emissão recusam, sem deixar ordem
+✔ CR-09 D4 a D8 sem proposta (ordem dirigida): espera com o motivo e sai uma vez depois
+✔ CR-10 a regra é a da porta da API: mesma resposta para ligado, sem data, infinito, no limite, vencido e desligado
+✔ CR-11 quem já recebeu não é interrompido pela regra: a entrega em curso termina quando a credencial volta
+✔ CR-12 segregado: vence depois de emitida: a tela troca 'espera a rotina do D3' pelo motivo da credencial, e a mesma ordem segue
+casos aprovados: 20; reprovados: 0
+✔ RV-01 com a regra, D3 vencido espera
+✔ RV-02 a volta só da R1-A entra, repete e não muda dado nenhum
+✔ RV-03 e a regra deixa de segurar
+✔ RV-04 só a função da regra muda, com as mesmas permissões
+✔ RV-05 reaplicar d4_acionamento.sql devolve a regra, idêntica
+✔ RV-06 a volta inteira do roteiro tira a regra e deixa o banco só com as peças do D1
+✔ RV-07 sem a regra instalada, a volta dela é recusada
+✔ defeito pego: emite sem olhar a credencial
+✔ defeito pego: aciona D1 a D3 sem olhar a credencial, nem o motivo
+✔ defeito pego: aciona D4 a D8 sem olhar a credencial
+✔ defeito pego: ordem dirigida emitida sem olhar a credencial
+✔ defeito pego: esquece o emissor de d3_direto
+✔ defeito pego: esquece o emissor vencido
+✔ defeito pego: a conversa não diz o motivo
+✔ defeito pego: a recusa derruba o ciclo da Edge
+defeitos pegos: 8 de 8
+
+######## sondas do D3 (85fc406), CORRIGIDO=1, no coordenador do D1 c00ed23 + SQL do D4 (cópia descartável). As 3 que falham são os baixos fora desta ordem
+✔ OP-0 controle: com o D3 em ordem a auditoria sai uma vez, acionada (Central) ou à espera (segregado)
+✔ OP-1 Central · canal inativo: o coordenador recusa: nenhuma ordem ao D3, nenhum acionamento
+✔ OP-1 Central · canal sem cadastro: o coordenador recusa: nenhuma ordem ao D3, nenhum acionamento
+✔ OP-2 achado R1-A (médio) Central · emissor ausente: o preflight acusa, mas a operação emite e ACIONA o D3 assim mesmo
+✔ OP-2 achado R1-A (médio) Central · emissor desligado: o preflight acusa, mas a operação emite e ACIONA o D3 assim mesmo
+✔ OP-2 achado R1-A (médio) Central · emissor vencido: o preflight acusa, mas a operação emite e ACIONA o D3 assim mesmo
+✔ OP-3 achado R1-A segregado · canal sem cadastro: a ordem de auditoria é emitida para quem não consegue responder (sem acionar)
+✔ OP-3 achado R1-A segregado · emissor ausente: a ordem de auditoria é emitida para quem não consegue responder (sem acionar)
+✔ OP-3 achado R1-A segregado · emissor desligado: a ordem de auditoria é emitida para quem não consegue responder (sem acionar)
+✔ OP-3 achado R1-A segregado · emissor vencido: a ordem de auditoria é emitida para quem não consegue responder (sem acionar)
+✔ OP-4 consequência do R1-A: vencido, o token do D3 é recusado na porta da API; a ordem acionada fica sem quem a receba
+✔ OP-5 estado não verificável na operação: leitura do canal ou das vagas com erro, ou política que não veio = nenhuma ordem e nenhum acionamento ao D3; voltou, sai uma
+✔ OP-6 o preflight não é trava: 'não pronto' não impede a rodada seguinte, porque nada o consulta
+✖ OP-7 R-4, já conhecido e fora do delta: com o canal inativo a conversa ainda diz que a entrega vai para a auditoria do D3
+✔ PF-1 D3 acionado pela Central: certo = pronto; cada um dos cinco estados ruins = não pronto, com o motivo só no log
+✔ PF-2 a validade do preflight é a mesma da porta da API: quem o preflight chama de vencido, desligado ou válido é quem a pts_api recusa ou aceita
+✔ PF-3 ordem de instalação: função nova com SQL antigo = não pronto
+✖ PF-4 achado R1-C (baixo): o D3 responde pelo emissor de d3_direto, mas o preflight olha o de canais; se forem diferentes, responde pronto com o emissor em uso vencido
+✖ PF-5 limite declarado pelo D1: canal desligado e emissor vencido do próprio D1 não são acusados
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:54
+✖ PF-5 limite declarado pelo D1: canal desligado e emissor vencido do próprio D1 não são acusados (914.839113ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  true !== false
+
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:105:266
+      at achado (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:67:59)
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:105:212
+      at async TestContext.<anonymous> (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:54
+✖ OP-7 R-4, já conhecido e fora do delta: com o canal inativo a conversa ainda diz que a entrega vai para a auditoria do D3 (6692.087655ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /vai para a auditoria do D3/. Input:
+
+  'D1 entregou "Ajustar o botão Consultar". A entrega vai para a auditoria do D3.'
+
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:134:209
+      at achado (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:67:59)
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:134:136
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'D1 entregou "Ajustar o botão Consultar". A entrega vai para a auditoria do D3.',
+    expected: /vai para a auditoria do D3/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:54
+✖ PF-4 achado R1-C (baixo): o D3 responde pelo emissor de d3_direto, mas o preflight olha o de canais; se forem diferentes, responde pronto com o emissor em uso vencido (1119.629227ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  true !== false
+
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:101:153
+      at achado (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:67:59)
+      at file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:101:99
+      at async TestContext.<anonymous> (file:///tmp/tmp.iU2Fj1P8JP/pf/protocolo/coordenador-edge/testes/d3-sondas.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+commit 53e214c62d08c8caad06cfe8501f088a2aa1d666 · CORRIGIDO=1 · passam: 16; falham: 3
+
+######## retomada pela rodada periódica do coordenador do D1
+✔ OP-8 retomada Central: emissor renovado, a rodada periódica seguinte emite uma auditoria, sem evento novo e sem ninguém pedir; as próximas não repetem
+✔ OP-8 retomada segregado: emissor renovado, a rodada periódica seguinte emite uma auditoria, sem evento novo e sem ninguém pedir; as próximas não repetem
+commit 53e214c62d08c8caad06cfe8501f088a2aa1d666 · CORRIGIDO=1 · passam: 2; falham: 0
+
+######## regressão: só os casos que passam pelo que mudou
+✔ CO-12 suspender para emissão e acionamento, também no despachante antigo e na rota direta; voltar exige nova assinatura (7947.487048ms)
+✔ CO-14 D3 bloqueado (estado de hoje) e sem canal direto: a auditoria espera e nada é desbloqueado (8075.135051ms)
+✔ CO-15 Registro REAL do D7: D4 a D8 propostos e bloqueados; a proposta espera sem emitir nem acionar (1609.23016ms)
+✔ CO-17 aviso não encerra a mensagem que o Renato acabou de mandar (7063.835469ms)
+✔ CO-22 impedimento do desenvolvedor chega à conversa e a demanda não é repassada a outro (3683.481102ms)
+✔ CO-23 anon e authenticated não alcançam a porta nem as tabelas; volta devolve tudo e recusa com proposta vigente (1846.615281ms)
+✔ CO-29 C-3: um lançamento por acionamento; a retomada que passaria do assinado não sai e a reserva da auditoria é respeitada (7023.568048ms)
+✔ CO-31 C-6: desligada, a retomada de sessão caída e as demandas comuns continuam; nenhuma ordem de proposta começa; suspensa não é retomada (10615.134492ms)
+✔ CO-33 canal segregado: D3 bloqueado como hoje, a auditoria sai para a rotina dele, sem janela, sem acionamento e sem desbloqueio; o parecer Ed25519 fecha o ciclo (8639.551013ms)
+✔ CO-34 parecer sem Ed25519: não vale, a conversa diz por quê, e outra auditoria só com nova assinatura do Renato (9343.058843ms)
+✔ CO-41 N-3: auditoria cancelada: a entrega continua, a mesma demanda ganha uma só auditoria nova depois de assinatura válida (36588.411419ms)
+✔ CO-54 auditoria interrompida: parecer não vale e outra auditoria pede assinatura; D3 pelo canal segregado também; a custódia continua íntegra (11197.828746ms)
+casos aprovados: 12; reprovados: 0
+✔ AC-08 permissões: tipo fora do Registro não é emitido; emitido por outra rota, não é acionado (351.794003ms)
+✔ AC-09 janela individual: fora do horário espera sem virar impedimento; perto do fim não inicia; dentro, aciona (1533.683849ms)
+✔ AC-12 disponibilidade: pausa segura novas ordens, exige motivo e só a coordenação pausa; liberar retoma (1365.183406ms)
+✔ AC-16 canal falha ou a sessão nunca abre: a Central reaciona uma vez, sem acionamento em dobro com o ciclo da Edge (1276.450023ms)
+✔ AC-23 D1, D2 e D3 não mudam: o ciclo oficial do D1 segue igual e o despachante não os aciona (806.240943ms)
+✔ AC-24 volta: recusa com execução em curso; depois, a Central fica idêntica à de antes (946.192629ms)
+✔ AC-26 ordem que vence na fila sem ser recebida é trocada por outra; vencida depois de iniciada vai à decisão (2906.262554ms)
+✔ AC-27 bloqueado no Registro, mesmo ativo e com janela: não emite e não aciona (839.152101ms)
+ℹ pass 8
+ℹ fail 0
+✔ JI-01 coordenação antes, P-1 + ritmo + conjunto depois: tudo entra
+✔ JI-02 as duas ordens de instalação dão o mesmo banco
+✔ JI-03 CX-1: repetir o S20 depois do ritmo é recusado
+✔ JI-04 CX-1: a volta do S20 com o ritmo instalado também
+✔ JI-05 e as recusas não mudam nada
+✔ JI-06 volta da coordenação, com as peças do D1 no lugar
+✔ JI-07 e fica o banco só com as peças do D1
+✔ JI-08 depois, volta das peças do D1: o banco de hoje, idêntico
+✔ JI-09 com o ritmo ligado, volta só das peças do D1: fica a coordenação sozinha
+✔ JI-10 idêntica à instalada sem elas
+✔ JC-01 ciclo inteiro com o ritmo ligado: D1 entrega, D3 pede correção, D1 corrige, D3 aprova; cada ordem sai na rodada seguinte, sem esperar 10 ou 30 min
+✔ JC-07 CX-4: auditoria parada: o ciclo do D3 a impede, a conversa avisa uma vez, e reabrir assinado leva ao parecer
+✔ JC-08 CX-3: com menos validade do que o despertar do D3 exige, a auditoria não sai para ficar parada; com o complemento assinado, sai e aciona
+✔ JC-09 dois itens entregues juntos: o D3 audita um de cada vez, a segunda auditoria sai logo depois do primeiro parecer e as duas não se seguram
+✔ JC-10 A-3b ligado (decisão pendente do Renato): ordem impedida do D1 só volta com reabertura assinada, e a coordenação segue dali
+casos aprovados: 5; reprovados: 0

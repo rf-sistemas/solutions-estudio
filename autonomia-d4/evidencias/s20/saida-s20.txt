@@ -1,0 +1,58 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ P1 entrega no repositório de outro projeto é recusada na Central; a ordem fica aberta e aceita a linha certa
+✔ P1' contraprova: hoje a mesma entrega é gravada na Central
+✔ P2 variações da linha não escapam na Central: duas linhas, minúsculas, espaço, outra caixa do repositório, repositório de cliente
+✔ P3 projeto sem repositório declarado (cliente) não entrega em lugar nenhum
+✔ P4 ordem de auditoria de entrega de outro projeto não entra na Central por nenhuma rota; a certa entra; texto comum não é julgado
+✔ P5 o passo barra sozinho (sem os gatilhos e sem nada injetado) a entrega gravada antes da correção; o laço não emite nada
+✔ P6 APROVADO do D3 sobre entrega de outro projeto não chega ao Renato como aprovado; CORRIGIR também vai à decisão
+✔ P7 falha fechada: histórico sem projeto (SQL antigo) ou com lista vazia leva à decisão; o certo segue
+✔ P8 dois projetos em paralelo: a recusa em um não mexe no outro
+✔ U1 toda combinação de rotas (5 × 5): a 2ª ordem da mesma chave é recusada e fica 1 ativa
+✔ U1' contraprova: hoje painel, agente e MCP direto criam a 2ª ordem ativa
+✔ U2 nem a lista de conhecidas (M-4) nem a marca da transação liberam a 2ª
+✔ U2' contraprova: hoje a lista de conhecidas cria a 2ª ordem viva
+✔ U3 40 emissões simultâneas por rotas misturadas: 1 ordem
+✔ U4 vencida, concluída ou cancelada liberam a chave; outra finalidade, tarefa ou agente não conflita; impedida segura a chave
+✔ U5 reabrir: a impedida volta quando está sozinha; com outra ativa na chave, é recusada e nada muda
+✔ U6 ordem vencida não volta à vida por fase do agente enquanto a nova está ativa; conclusão e impedimento dela não travam
+✔ U6' contraprova: hoje a vencida é recebida e ficam 2 ativas
+✔ U7 superada (chave já concluída por ordem posterior) não volta com outra ativa
+✔ U8 andamento normal intacto: emitida → acionada → recebida → execução → concluída, dentro da janela
+✔ U9 reabrir e emitir ao mesmo tempo: sobra 1 ativa
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+✔ REV-0 com ordens antigas no banco, aplicar as três propostas não altera nenhuma ordem
+✔ REV-1 aplicar duas vezes é inofensivo e os dados ficam iguais
+✔ REV-2 com a correção, a 2ª ordem da mesma chave é recusada
+✔ REV-3 a volta devolve funções, permissões e gatilhos idênticos aos de antes
+✔ REV-4 a volta não altera ordem nem atividade
+✔ REV-5 depois da volta a Central emite (e o S20-2 reaparece, como hoje)
+✔ REV-6 volta repetida é inofensiva
+✔ INST-1 com duas ordens ativas na mesma chave a instalação se recusa e lista os códigos
+✔ INST-2 a conferência prévia aponta o mesmo caso, sem escrever
+PEGA    passo: repositório de outro projeto segue
+PEGA    passo: APROVADO de outro projeto segue
+PEGA    passo: sem projeto deixa passar
+PEGA    passo: lista vazia deixa passar
+PEGA    lista: IAP aponta para outro repositório
+PEGA    lista: projeto desconhecido ganha repositório
+PEGA    Central: conclusão de outro projeto aceita
+PEGA    Central: auditoria de outro projeto aceita
+PEGA    Central: minúsculas escapam
+PEGA    Central: espaço diferente escapa
+PEGA    emitir_unico: lista de conhecidas volta a liberar
+PEGA    trava: exceção do Renato de volta
+PEGA    trava: rota do agente fora
+PEGA    trava: sem espera entre emissões simultâneas
+PEGA    trava: impedida não segura a chave
+PEGA    reativação: reabrir cria a 2ª
+PEGA    reativação: fase de ordem vencida escapa
+PEGA    reativação: superada escapa
+PEGA    reativação: não espera a emissão em curso
+OK      controle: sem defeito nenhum, tudo passa
+OK: 19 de 19 defeitos pegos, mais o controle
+saida=0

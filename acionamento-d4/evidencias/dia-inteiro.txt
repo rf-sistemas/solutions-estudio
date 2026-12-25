@@ -1,0 +1,19 @@
+Dia inteiro (D7 82e2bf1) dentro de d4_acionamento.sql, sobre 3e2fb8c. 25/12/2026, laboratório.
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ DI-01 a função é a do D7, letra por letra (soma que ele fixou), e é a única que muda
+✔ DI-02 duas meias-noites, minuto a minuto: nenhum parado; na 3e2fb8c, 24 por noite
+✔ DI-03 com o fim de semana fora: fecha na meia-noite de sexta e reabre na de segunda
+✔ DI-04 reaplicar d4_acionamento.sql mantém tudo igual, inclusive o perfil
+✔ DI-05 a volta da regra devolve a função da 3e2fb8c, e só ela
+✔ DI-06 repetir a volta é recusado
+✔ DI-07 reaplicar d4_acionamento.sql religa a regra
+✔ DI-08 voltar o R1-A não mexe no dia inteiro
+✔ DI-09 religar o R1-A não apaga o dia inteiro (era o risco)
+✔ DI-10 voltar o dia inteiro não mexe no R1-A
+✔ DI-11 a volta inteira do roteiro continua deixando só as peças do D1
+✔ DI-12 o ajuste da integração da comunicação (43364dd) entra e volta sobre este commit
+✔ MN-01 às 23h50 a ordem do D6 é emitida e acionada, e ele recebe e conclui
+✔ MN-02 contraprova: sem a regra, a mesma ordem às 23h50 espera; reaplicado o d4_acionamento.sql, sai uma vez
+✔ MN-03 R1-A preservado na meia-noite: credencial vencida segura às 23h50, com o motivo; renovada, sai uma vez
+tudo aprovado: 12 conferências no banco e 3 casos com acionamento

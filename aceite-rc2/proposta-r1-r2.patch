@@ -1,0 +1,46 @@
+--- a/joana-estudio-d4/adaptador/canal-joana-d4.mjs
++++ b/joana-estudio-d4/adaptador/canal-joana-d4.mjs
+@@ -191,7 +191,8 @@
+       throw falha(r.status, r.erro);
+     }
+     if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
+-    if (!tentado) guarda.pôr(kPedido, { em: new Date().toISOString() });
++    const inicio = tentado?.em || new Date().toISOString();   // R-1 (D4): vale também para a 1ª tentativa, ainda em curso quando o "+ Nova" é tocado
++    if (!tentado) guarda.pôr(kPedido, { em: inicio });
+     // C-8 (consolidação D1): sem conversa aberta aqui, este envio É uma conversa nova (1º envio ou "+ Nova"); o pedido_id vem da chave, então o
+     // segundo toque/recarga continua idempotente pelo pedido_id — o servidor não junta pelo texto (antes: "+ Nova" com o mesmo texto voltava ao
+     // protocolo antigo e os anexos da nova se perdiam)
+@@ -205,7 +206,7 @@
+     // RC2 · item 5: a resposta do reenvio pela chave original é reconhecida (mesmo protocolo, nada duplica), mas só vira a conversa ABERTA
+     // se nenhuma outra foi aberta nem houve "+ Nova" depois da 1ª tentativa — conversa encerrada pelo "+ Nova" nunca é reaberta
+     const nova = guarda.ler("joana_nova:" + m.pessoa + ":" + m.projeto);
+-    const encerrada = tentado && nova && Date.parse(nova) >= Date.parse(tentado.em);
++    const encerrada = nova && Date.parse(nova) >= Date.parse(inicio);
+     if (!guarda.ler(k)?.protocolo && !encerrada) guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
+     return aceito(r.protocolo);
+   }
+--- a/joana-estudio-d4/nucleo/cliente-estudio.mjs
++++ b/joana-estudio-d4/nucleo/cliente-estudio.mjs
+@@ -17,7 +17,9 @@
+ export const RE_PROTOCOLO = /^DEM-\d{8}-[0-9A-Z]{8}$/;
+ const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
+ 
+-export function criarCliente({ chamar, guarda, aleatorio }) {
++// R-2 (D4): sem resposta neste prazo = sem conexão (status 0): o envio fica guardado e repete com o MESMO id. Anexo tem prazo maior.
++export const PRAZO_MS = 45_000, PRAZO_ANEXO_MS = 180_000;
++export function criarCliente({ chamar, guarda, aleatorio, prazo = PRAZO_MS, prazoAnexo = PRAZO_ANEXO_MS }) {
+   const voando = new Map();   // chave → promessa (segundo toque no mesmo instante)
+   const novo = (pref) => pref + "-" + hex(aleatorio(12));
+   const chaveFila = (projeto) => "joana_pendentes:" + projeto;
+@@ -27,8 +29,10 @@
+     voando.set(chave, pr); return pr;
+   };
+   const rede = async (metodo, caminho, corpo) => {
+-    try { return await chamar(metodo, caminho, corpo); }
++    let t; const limite = new Promise((_, no) => { t = setTimeout(() => no(new Error("sem resposta do servidor")), caminho === ROTA_ANEXOS ? prazoAnexo : prazo); });
++    try { return await Promise.race([chamar(metodo, caminho, corpo), limite]); }
+     catch (e) { return { status: 0, j: { erro: "sem conexão: " + String(e?.message || e) } }; }
++    finally { clearTimeout(t); }
+   };
+   const fila = (projeto) => {
+     const f = guarda.ler(chaveFila(projeto));

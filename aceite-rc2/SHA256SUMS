@@ -1,0 +1,7 @@
+7f410bc7d8f38c5d2c8bdbac49e0b366d5dcfe521a3b807d1805a6edf9854120  ./ACEITE-RC2.md
+cbcd5dea83dba47e2669fffc9e03f0079040ac3465b1dec9e55908e485359e23  ./evidencias/sondas.txt
+bb88df1221bc9bce18d58a8f4856311fa948e8a25de62989f4365770082c9f44  ./evidencias/suite-d4-sobre-rc2.txt
+8f7d02278973aa41076409c9785f5b1cdc23d848df0dc994f8a6673ff41ca2ed  ./proposta-r1-r2.patch
+d8b42dcfc180fb5209eefb194e33cada8adf9dccf8de4519e9b2632a0f98ccb1  ./testes/rodar.sh
+fe69bcb55ab764403d07bebc400937c3800058ae22ddcf7db3cfcdd31389ede3  ./testes/sondas-adaptador.test.mjs
+7c01fd1f86375e13a8b496f24e8b117327a0b7ee5fbc93d5f40dcd547824019a  ./testes/sondas-banco.test.mjs
