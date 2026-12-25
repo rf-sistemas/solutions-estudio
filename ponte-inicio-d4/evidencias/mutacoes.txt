@@ -1,0 +1,43 @@
+CONTROLE sem mutação: passa
+M01 pega · aceita ordem não conferida · IN-01
+M02 pega · aceita ordem sem destinatário/de outro agente · IN-01
+M03 pega · regride ordem já recebida ou em execução · IN-01
+M04 pega · código do banco diferente do assinado · IN-01
+M05 pega · prioridade invertida · IN-02
+M06 pega · prioridade desconhecida passa na frente · IN-02
+M07 pega · iniciar aberto leva texto · IN-03
+M08 pega · qualquer ação sem cifra · IN-03
+M09 pega · grava sem sessão real · IN-06
+M10 pega · fases sem sessão real · IN-04
+M11 pega · usa ordens de resposta com erro · IN-06
+M12 pega · fases fora da sequência · IN-04
+M13 pega · lê a tarefa mesmo com recusa · IN-05
+M14 pega · diz 201 com recusa · IN-05
+M15 pega · ignora a assinatura da ordem · PP-03,PP-04
+M16 pega · código de ordem livre na rota · IN-04
+M17 pega · assinatura do pedido não conferida · PP-06
+M18 pega · pedido vencido aceito · PP-06
+M19 pega · pedido repetido processado de novo · PP-05
+M20 pega · resposta em aberto no ramo público · PP-07
+M21 pega · cifra deixa de ser obrigatória · PP-06
+M22 pega · E-1: iniciar marca segunda ordem · PP-04,PP-10
+M23 pega · E-1: outra sessão continua ordem recebida · IN-07,IN-09
+M24 pega · E-1: outra sessão recebe 200 em ordem em execução · IN-07,IN-09
+M25 pega · E-1: salto de fase · PP-11,PP-16
+M26 pega · E-1: repete fase já gravada · PP-13,PP-14,PP-16
+M27 pega · E-1: ignora ordem que não é da sessão · PP-12,PP-14
+M28 pega · E-1: próximas fases em ordem não conferida · IN-07
+M29 pega · E-2: não avisa que é incerto · /home/user/solutions-estudio/ponte/v2/inicio.test.mjs
+M30 pega · dona não depende da sessão · IN-07,IN-08,IN-09
+M31 pega · segue depois da recusa ou da incerteza · IN-05,IN-09
+M32 pega · N-1: grava execucao logo depois de sessao_iniciada incerta · IN-05,IN-09
+M33 pega · N-1: fase incerta anotada como gravada (defeito da 278e121) · IN-09
+M34 pega · N-1: incerteza na recebida perde a dona · IN-09
+M35 pega · N-1: 5xx deixa de ser incerto · IN-09
+M36 pega · N-1: recusa certa tratada como incerta · IN-05
+M37 pega · N-1: fase confirmada não é anotada e se repete · PP-16
+M38 pega · N-1: execucao liberada sem sessao_iniciada confirmada · IN-07,IN-09
+M39 pega · livro sem a dona · PP-12,PP-13,PP-14,PP-16,PP-15
+M40 pega · 'ler' mostra a chave · PP-07
+M41 pega · agente não põe a sessão nos pedidos novos · PP-01,PP-04,PP-05,PP-08,PP-09,PP-10,PP-11,PP-12,PP-13,PP-14,PP-16,PP-15
+41 mutações, 0 problema(s)

@@ -13,6 +13,8 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
+import { sessaoDaFase } from "./sessao.mjs";
+import { iniciar, fases, conferirOrdens, podeSemCifra, registro } from "./inicio.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -160,7 +162,15 @@ async function relatorio(c, api, p, log) {
   return { refs };
 }
 
-async function processar(p, c) {
+/** C-01: conferência de ordem com o núcleo único e as chaves do GitHub (deste checkout do main) */
+async function conferidor() {
+  const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs"));
+  const ler = (n) => { const f = path.join(AQUI, "..", "..", "custodia", n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
+  const pk = ler("renato-passkey.json"), ctx = { passkey: pk ? { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem } : null, arquivo: ler("chaves-ordens.json") };
+  return (ord, assinatura) => K.conferirOrdem(ord, assinatura, ctx);
+}
+
+async function processar(p, c, reg) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
   try {
@@ -178,17 +188,13 @@ async function processar(p, c) {
     else if (p.acao === "ordens") {
       // C-01: o agente não confia no banco — cada ordem é conferida com o núcleo único e as chaves do GitHub (deste checkout do main)
       resultado = await api.chamar("GET", "/pts/v1/ordens");
-      const K = await import(path.join(AQUI, "..", "..", "custodia", "ordens-core.mjs"));
-      const ler = (n) => { const f = path.join(AQUI, "..", "..", "custodia", n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
-      const pk = ler("renato-passkey.json"), ctx = { passkey: pk ? { credencial: pk.credencial, spki: pk.spki, rp: pk.rp, origem: pk.origem } : null, arquivo: ler("chaves-ordens.json") };
-      for (const o of resultado?.d?.ordens || []) {
-        const v = await K.conferirOrdem(o.ord, o.assinatura, ctx);
-        o.conferida = v.ok; o.motivo = v.ok ? null : v.motivo; o.pode_executar = v.ok && (!o.ord?.para || o.ord.para === c.agente);
-      }
+      await conferirOrdens(resultado?.d?.ordens, c.agente, await conferidor());
     }
+    else if (p.acao === "iniciar") resultado = await iniciar(api, p, c.agente, chavePedido(c).toString("base64"), await conferidor(), reg);   // D4: chave + ordens + "recebida" num pedido só
+    else if (p.acao === "fases") resultado = await fases(api, p, c.agente, await conferidor(), reg);   // D4: fases de abertura em sequência, para na primeira recusa
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
-      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: process.env.EXECUCAO_URL || null });
+      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }
@@ -204,7 +210,7 @@ for (const nome of (fs.existsSync(pedidos) ? fs.readdirSync(pedidos) : []).filte
   const id = nome.slice(0, -5), destino = path.join(respostas, nome);
   if (fs.existsSync(destino) || feitos.has(id)) continue;
   const base = { pedido: id, execucao: EXECUCAO, em: new Date().toISOString() };
-  let saida;
+  let saida, marca = "";
   try {
     const st = fs.lstatSync(path.join(pedidos, nome));
     if (!st.isFile() || st.size > 20_000) throw new Error("pedido não é arquivo regular pequeno");
@@ -214,15 +220,16 @@ for (const nome of (fs.existsSync(pedidos) ? fs.readdirSync(pedidos) : []).filte
     if (!conferirPedido(p, c.assinatura_ed25519)) throw new Error("assinatura do agente não confere (M-06)");
     const em = Date.parse(p.em || "");
     if (!Number.isFinite(em) || em < Date.now() - VALIDADE_MS || em > Date.now() + FOLGA_FUTURO_MS) throw new Error("pedido vencido ou com hora inválida (vale 30 minutos)");
-    if (c.pedido_cifrado_obrigatorio && !p.cifra && p.acao !== "chave_pedido") throw new Error("este agente só pode mandar pedido cifrado");
+    if (c.pedido_cifrado_obrigatorio && !p.cifra && !podeSemCifra(p)) throw new Error("este agente só pode mandar pedido cifrado");
     let aberto; try { aberto = abrirPedido(p, c); } catch { throw new Error("não consegui abrir o pedido cifrado"); }
-    const r = await processar(aberto, c);
+    const reg = registro(c.chave, fs.existsSync(livro) ? fs.readFileSync(livro, "utf8").split("\n") : []);   // E-1: dona e fase de cada ordem
+    const r = await processar(aberto, c, reg); marca = reg.marca();
     saida = { ...base, agente: p.agente, acao: p.cifra ? "cifrada" : aberto.acao, situacao: r.erro ? "erro" : "ok", cifra: cifrar(r, c.cifra_x25519) };
   } catch (e) {
     saida = { ...base, situacao: "recusado", motivo: String(e?.message || e).slice(0, 200) };
   }
   fs.writeFileSync(destino, JSON.stringify(saida, null, 1) + "\n");
-  fs.appendFileSync(livro, `${id} ${saida.situacao} ${base.em}\n`);
+  fs.appendFileSync(livro, `${id} ${saida.situacao} ${base.em}${marca}\n`);
   console.log(`== ${id}: ${saida.situacao}${saida.motivo ? " — " + saida.motivo : ""}`); n++;
 }
 console.log(`pedidos processados: ${n}`);

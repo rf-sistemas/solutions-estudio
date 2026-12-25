@@ -1,0 +1,41 @@
+ordem                  idas  recebida: antes -> projetado   em execução: antes -> projetado
+ORD-20261224-Q1P47VZH    3     2min49 -> 1min11              2min55 -> 2min19
+ORD-20261224-J25R8P9L    6     3min23 -> 1min00              4min38 -> 1min57
+ORD-20261224-GRR9V4D9    6     3min14 -> 1min03              5min00 -> 2min01
+ORD-20261224-SJXLFKGA    6     3min47 -> 1min06              5min08 -> 2min15
+ORD-20261224-3K5XKL1C    3     3min11 -> 1min18              3min15 -> 2min25
+ORD-20261224-W9XN3206    3     3min20 -> 1min03              3min26 -> 2min40
+ORD-20261224-AQTCYZ6M    5     3min24 -> 1min38              4min52 -> 2min44
+ORD-20261224-TT7KRC11    3     3min02 -> 1min05              3min06 -> 2min23
+ORD-20261224-62JH7Y5P    3     2min40 -> 1min13              2min44 -> 2min10
+ORD-20261224-A8VZH7ZB    3     3min17 -> 1min00              3min21 -> 2min30
+ORD-20261224-WGET77Q7    3     2min07 -> 0min39              2min13 -> 1min28
+ORD-20261224-2FA4K3P5    3     3min20 -> 1min13              3min26 -> 2min50
+ORD-20261225-JYER2SLD    5     2min46 -> 1min05              3min35 -> 2min00
+ORD-20261225-PWAXJT89    5     2min33 -> 1min04              3min53 -> 2min03
+ORD-20261225-XUBALDK6    5     2min48 -> 1min14              4min04 -> 2min19
+ORD-20261225-3QP635YM    3     2min56 -> 0min55              3min02 -> 2min24
+ORD-20261225-J56Z8VQY    4     3min30 -> 0min59              3min33 -> 1min52
+ORD-20261225-G1LBNYQK    6    14min17 -> 11min21            15min50 -> 12min14
+ORD-20261225-M2N5TPSD    5     2min40 -> 1min00              3min56 -> 2min02
+ORD-20261225-0HD425HF    5     2min48 -> 1min06              5min13 -> 2min10
+ORD-20261225-XUFV75BE    5     3min03 -> 0min58              4min16 -> 2min16
+ORD-20261225-64CSUH6Z    5     2min44 -> 1min03              4min01 -> 2min14
+ORD-20261225-XA77SL1B    5     2min52 -> 0min58              4min33 -> 2min10
+ORD-20261225-E8WRYD7Z    5     2min41 -> 1min02              4min15 -> 2min04
+ORD-20261225-95RXBQEK    3     3min23 -> 1min03              3min29 -> 2min45
+ORD-20261225-MM0MJKJ9    5     3min50 -> 1min01              5min43 -> 3min21
+ORD-20261225-82DWY2KC    7     4min24 -> 1min00              5min53 -> 1min43
+ORD-20261225-Y2TYK6GX    3     2min46 -> 1min14              2min51 -> 2min17
+ORD-20261225-0T6EDG6T    3     2min48 -> 0min58              2min52 -> 2min18
+ORD-20261225-85V8U8X5    5     3min01 -> 0min58              5min32 -> 2min07
+ORD-20261225-A6992TN3    3     3min26 -> 1min17              3min31 -> 2min40
+ORD-20261225-6D2A7B4S    6     3min20 -> 0min56              4min45 -> 2min03
+ORD-20261225-V4HTV0Q6    6     3min29 -> 1min03              5min14 -> 2min17
+
+33 ordens; fora da conta por pedidos sobrepostos: ORD-20261225-Q7VSLTZL
+MEDIANA recebida:    antes 3min03 -> projetado 1min03
+MEDIANA em execução: antes 3min56 -> projetado 2min16
+PIOR recebida:       antes 14min17 -> projetado 11min21
+Idas e voltas até "em execução": antes 3 a 7 -> 2 (medido no teste PP-01)
+Ordens que ficariam mais lentas: 0
