@@ -1,0 +1,22 @@
+# bancada aprovada contra a versão 'rota' (rodada inteira)
+== bancada aprovada (8712f73) contra a função inteira, com os 19 passos
+✔ H1 contraprova: antes, a decisão aprova sem dizer commit, prévia ou parecer, mesmo sem entrega nenhuma (CA-2, CA-3)
+✔ H0 molde: na Central de antes, 'publicada' só quer dizer que a publicação foi autorizada
+✔ H2 contraprova: antes, entrega nova depois da aprovação ainda deixa publicar (CA-1)
+✔ RA-15 os 19 passos entram com aprovações e publicações antigas
+rota · decisao: 36 passaram, 0 falharam
+rota · estados: 13 passaram, 0 falharam
+rota · retirada: 26 passaram, 0 falharam
+rota · correcoes: 13 passaram, 0 falharam
+rota · tecnica: 10 passaram, 0 falharam
+rota · tela-d7: 4 passaram, 0 falharam
+✔ RA-16 rota: todos os 102 testes
+
+# contra a versão 'completa': 101 de 102 na rodada; D1 faltava só o arquivo da tela do D8 na bancada e foi repetido sozinho
+completa · decisao: 35 passaram, 1 falharam
+completa · estados: 13 passaram, 0 falharam
+completa · retirada: 26 passaram, 0 falharam
+completa · correcoes: 13 passaram, 0 falharam
+completa · tecnica: 10 passaram, 0 falharam
+completa · tela-d7: 4 passaram, 0 falharam
+✔ D1 repetido: 1 passou, 0 falharam

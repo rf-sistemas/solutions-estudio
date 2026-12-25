@@ -1,0 +1,12 @@
+# 11 defeitos. O da conferência de publicação escapou na primeira rodada; RA-07 foi reforçado e os defeitos dele repetidos
+✔ RA-01 pega: um byte a mais fora das linhas do D4  [AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:]
+✔ RA-02 pega: a rota do D3 deixa de existir  [AssertionError [ERR_ASSERTION]: rota hml]
+✔ RA-03 pega: a rota de decisões antiga muda de resposta  [AssertionError [ERR_ASSERTION]: rota hml /pts/v1/ordens token-do-d3-so-do-laboratorio]
+✔ RA-05 pega: sem o banco, a rota nova responde falha interna  [AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:]
+✔ RA-10 pega: a prontidão responde sem login  [AssertionError [ERR_ASSERTION]: {"versao":"pts-hml v2.14-d3-m1","pode_instalar_banco":true,"pronto":false,"ban]
+✔ RA-10 pega: a prontidão esquece o repositório dos pareceres  [AssertionError [ERR_ASSERTION]: credencial sem o repositório dos pareceres]
+✔ RA-10 pega: a prontidão ignora a credencial  [AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:]
+✔ RA-10 pega: a prontidão ignora a passkey  [AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:]
+✔ RA-06 pega: diz que o banco está instalado quando não está  [AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:]
+✔ RA-07 pega: a rota nova não é chamada
+✔ RA-07 pega: a conferência não reconhece a autorização de publicação

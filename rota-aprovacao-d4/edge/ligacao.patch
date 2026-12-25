@@ -1,0 +1,15 @@
+--- a/supabase/functions/pts-hml/index.ts
++++ b/supabase/functions/pts-hml/index.ts
+@@ importação da conferência de prontidão @@
+ import { rotaMaestro } from "./decisao-maestro.ts";   // D4 · CA-3
++import { rotaPronto } from "./maestro-pronto.ts";   // D4 · I-2
+@@ a rota nova sem o banco dela: motivo claro, em vez de "falha interna" @@
+ function erroBanco(e: any): Response | null {
+   const code = String(e?.code || "");
++  if (code === "PGRST202" && /pts_decisao_d4/.test(String(e?.message || ""))) return J({ erro: "a nova aprovação ainda não está instalada no banco: nada foi registrado" }, 501);   // D4 · I-2
+@@ prontidão, antes das rotas de decisão @@
+     // ---- D4 · CA-3 (parecer D3 9b43b2c): decisão do Maestro só sobre o conteúdo apresentado e conferido pelo servidor (decisao-maestro.ts) ----
++    if (rota === "/pts/v1/maestro/pronto") {   // D4 · I-2: só leitura; responde antes de o banco ser instalado, para ninguém ligar a exigência sem a rota e a credencial
++      const p = await rotaPronto(req, { fetch, token: Deno.env.get("D4_GITHUB_LEITURA"), login: loginHumano, chaveFixada, versao: VERSAO, chamar: async (op, x) => (await sb.rpc("pts_decisao_d4", { op, p: x })).error });
++      emissor = p.emissor ?? null; erro = p.erro ?? null; return await fim(p.resposta ?? J(p.corpo, p.status));
++    }

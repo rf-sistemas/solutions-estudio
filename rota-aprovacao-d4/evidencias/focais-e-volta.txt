@@ -1,0 +1,27 @@
+montadas em /tmp/tmp.ZPhWGjyB2U/m: volta (10 arquivos), rota (13), completa (14)
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+== testes focais da nova rota
+✔ RA-01 só acrescenta: sem as linhas do D4, cada index.ts é o original byte a byte, e os outros arquivos não mudam
+✔ RA-02 canal direto do D3: mesma resposta nas três versões, antes e depois do pacote; e a chave dele não decide nem publica
+# RA-03 respostas iguais: 288
+✔ RA-03 as rotas que já existem respondem igual nas três versões, com e sem login e com o token do D3
+✔ RA-04 contraprova do I-2: com o passo 08 e a função que está no ar, aprovar e publicar param; rejeitar e cancelar continuam
+✔ RA-05 função nova ANTES do banco: aprovar, publicar, rejeitar e cancelar seguem pelo caminho de hoje; a rota nova avisa que falta o banco
+✔ RA-06 sem intervalo: a tarefa que esperava aprovação antes do pacote é aprovada e publicada pela rota nova logo depois dos passos 08 a 19
+✔ RA-07 pela tela do D7, sem mudar nada nela: ajuste, versão nova, aprovar, autorizar, publicar até o site
+✔ RA-08 rejeitar e cancelar: pela rota nova, pela antiga e depois de aprovar; nada fica pela metade
+# RA-09 não há entrega registrada na Central
+# RA-09 não há entrega registrada na Central
+✔ RA-09 pendência antiga, sem entrega registrada: não dá para aprovar e o motivo aparece; rejeitar e cancelar encerram
+✔ RA-10 prontidão: só o Renato consulta, nada é gravado, e a falta de qualquer peça impede instalar o banco
+# RA-11 leituras no GitHub: {"abrir":7,"aprovar":7,"abrir a publicação":7,"autorizar":7,"iniciar":11,"comprovar":4}
+✔ RA-11 credencial: ausente ou recusada, nada é decidido e a tarefa continua esperando; só leitura, só os dois repositórios, e o valor não sai em resposta nem no registro
+✔ RA-12 volta sem intervalo: primeiro o banco (19 a 08), depois a função; aprovar, publicar, rejeitar e cancelar voltam a ser os de hoje e o que foi decidido fica
+✔ RA-13 trecho ausente no index.ts: para e nada é gravado
+✔ RA-13 trecho repetido no index.ts: para e nada é gravado
+✔ RA-14 as funções montadas têm os hashes publicados
+== volta do banco
+✔ RA-17 a volta dos passos 19 a 01 devolve o banco do HML relatado, idêntico
+✔ RA-18 só os passos 19 a 08: aprovar volta ao caminho de hoje e o resto fica como no passo 07
+RESULTADO: tudo passou
