@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261225010823-7dc627-ordens",
+ "agente": "dev1-rotina",
+ "em": "2026-12-25T01:08:23.360Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "QKhEXruqGRd/NoF8",
+  "tag": "AApDEek54vD45OyIu5KwRw==",
+  "dados": "YMa/HGTi47ePj5SXoYTlqbQ="
+ },
+ "assinatura": "ikLe5xnxe5iJ868gDu70RBUP7Wlr9SNZqF7oT2EsMy/GAt6v9ILH5BAuve+tRvkvHE0N1x6nmIOkKpP0/SrUAQ=="
+}
