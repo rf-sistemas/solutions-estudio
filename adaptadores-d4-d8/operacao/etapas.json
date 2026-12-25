@@ -1,16 +1,16 @@
 {
- "_leia": "PROPOSTA do D7. Quantidade por desenvolvedor em cada JANELA/2, por etapa. Quem não está na etapa não é acionado. Cada agente tem no máximo uma sessão, então o número de agentes é o máximo simultâneo. Simultâneos: opinião do D8 em 25/12/2026, por simulação.",
+ "_leia": "Limites aprovados pelo Renato em 25/12/2026; etapas propostas pelo D7. Quantidade máxima por desenvolvedor em cada JANELA/2, por etapa. Quem não está na etapa não é acionado. Cada agente tem no máximo uma sessão, então o número de agentes é o máximo simultâneo. Simultâneos: opinião do D8 em 25/12/2026, por simulação.",
  "politica": {
   "dev1-claude": { "teto_24h": 24, "max_janela": 12, "fonte": "HML, lido em 25/12/2026" },
-  "desenvolvedor-3": { "teto_24h": 24, "max_janela": 2, "fonte": "HML, lido em 25/12/2026" }
+  "desenvolvedor-3": { "teto_24h": 24, "max_janela": 6, "fonte": "decisão do Renato de 25/12/2026; vale depois do Lote 1 (ligar.sql)" }
  },
  "etapas": {
   "piloto": { "horas": 4, "maximo_simultaneo": 2, "exige": "D1 e D6 apenas, com Renato e Joana acompanhando", "agentes": { "dev1-claude": 4, "desenvolvedor-6": 3 } },
-  "d6-continuo": { "horas": 24, "maximo_simultaneo": 3, "exige": "Joana acompanhando por estado_operacional", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 2, "desenvolvedor-6": 4 } },
-  "mais-d8": { "horas": 24, "maximo_simultaneo": 4, "exige": "orçamento de referência do D8 ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 2, "desenvolvedor-6": 4, "desenvolvedor-8": 4 } },
-  "mais-d4": { "horas": 24, "maximo_simultaneo": 5, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 2, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4 } },
-  "mais-d7": { "horas": 24, "maximo_simultaneo": 6, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 2, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4, "desenvolvedor-7": 4 } },
-  "mais-d5": { "horas": 24, "maximo_simultaneo": 7, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 2, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4, "desenvolvedor-7": 4, "desenvolvedor-5": 4 } }
+  "d6-continuo": { "horas": 24, "maximo_simultaneo": 3, "exige": "Joana acompanhando por estado_operacional", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 6, "desenvolvedor-6": 4 } },
+  "mais-d8": { "horas": 24, "maximo_simultaneo": 4, "exige": "orçamento de referência do D8 ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 6, "desenvolvedor-6": 4, "desenvolvedor-8": 4 } },
+  "mais-d4": { "horas": 24, "maximo_simultaneo": 5, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 6, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4 } },
+  "mais-d7": { "horas": 24, "maximo_simultaneo": 6, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 6, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4, "desenvolvedor-7": 4 } },
+  "mais-d5": { "horas": 24, "maximo_simultaneo": 7, "exige": "eb1124e integrado e orçamento de referência ligado", "agentes": { "dev1-claude": 12, "desenvolvedor-3": 6, "desenvolvedor-6": 4, "desenvolvedor-8": 4, "desenvolvedor-4": 4, "desenvolvedor-7": 4, "desenvolvedor-5": 4 } }
  },
  "fora": { "desenvolvedor-2": "bloqueado na Central até decisão do Renato; entra só depois, como oitavo" }
 }

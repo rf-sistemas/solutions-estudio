@@ -1,89 +1,157 @@
-# Integração de D4 a D8 à Central: roteiro
+# Operação contínua D1 a D8: roteiro definitivo
 
-**Laboratório, 25/12/2026. Nada foi aplicado, implantado, ativado ou cadastrado.** Autor: D7. Base: D4 `ffbd1d7` (conjunto P-1 `96d00c1` + ritmo `ad4908c` + conjunto `2b9e43f`).
+**Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-## O que faltava e o que foi feito
+Base fixada: D4 `3e2fb8c` (coordenação e acionamento), D1 `96d00c1` (P-1), `ad4908c` (ritmo), `2b9e43f` (conjunto), Registro `b53edd6`.
 
-O banco do D4 já distribui, evita duplicidade e recupera quedas. O `/fire` e o despertar da Joana já servem para qualquer agente. Faltava o caminho do lado do agente: a pts-hml não tinha as rotas, e a ponte mandava a sessão do GitHub, que a trava do D4 recusaria em toda fase de D4 a D8.
+## Decisões do Renato, 25/12/2026
 
-| Peça | Arquivo | Onde entra |
+- Operação automática 24 horas, todos os dias. Entendo que inclui feriados.
+- D4 a D8: 6 acionamentos em 24 horas e 4 por janela, cada um.
+- D3: 6 por janela, depois do Lote 1. O `ligar.sql` do Lote 1 já faz essa troca.
+- Uma janela por dia, assinada por ele. Começo pelo piloto do D6.
+
+## O que entra
+
+| Peça | Arquivo | Onde |
 |---|---|---|
-| Rotas receber, sinal, concluir, impedir | `edge/execucao-ordens.ts` | pts-hml v2.13 |
-| Ponte com a sessão do agente | `ponte/execucao-core.mjs` | `ponte/v2/` no `main` |
-| Comando único da rotina | `cliente/central.mjs` | `ponte/v2/` no `main` |
-| Instruções das rotinas | `rotina/d4-d8-rotina.md` | `docs/acionamento/` no `main` |
-| Cadastro, credencial, ativação e volta, um arquivo por agente | `cadastro/saida/` | banco HML |
-| Delegação da Joana, sem assinatura | `cadastro/saida/chaves-ordens.proposta.json` | custódia, depois da passkey |
-| Trocas em arquivos de outros (janela, telas, conector v28, workflow) | `propostas/aplicar.py` | o D1 aplica; se o arquivo mudou, o script para sem gravar |
+| Receber, dar sinal, concluir e impedir | `edge/execucao-ordens.ts` | pts-hml v2.13 |
+| Ponte, comando e instruções da rotina | `ponte/`, `cliente/`, `rotina/` | `main` |
+| Janela, telas, credencial e conector | `propostas/aplicar.py` | arquivos do D1; para se o arquivo mudou |
+| Cadastro, limites, ativação e volta por agente | `cadastro/saida/` | banco HML |
+| Dia inteiro, sem a parada da meia-noite | `operacao/dia_inteiro.sql` | banco HML |
+| Vigia: recuperação e avisos | `operacao/vigia.sql` | banco HML; nasce desligada |
+| Etapas e texto da janela | `operacao/etapas.json`, `janela-texto.mjs` | uso manual |
 
-## Sequência
+## Sequência de implantação
 
-Cada etapa só começa com a anterior conferida. As etapas 1 a 3 deixam tudo desligado.
+Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desligado. **Nenhuma janela pode estar aberta nos passos de banco.**
 
-1. **Auditoria do D3** deste ramo, com os commits fixados.
-2. **Banco (D1).** Depois do Lote 1 do roteiro de implantação: `coordenacao-d4/ORDEM-HML.txt` do passo 5 em diante; em seguida `operacao/dia_inteiro.sql` (com o aceite do D4) e `cadastro.sql`. O interruptor `d4_acionamento` fica ausente.
-3. **Código (D1).**
-   - pts-hml: `aplicar.py <raiz> edge janela` sobre a v2.13 e publicar.
-   - `main`: `aplicar.py <raiz> ponte janela tela credencial`, mais `central.mjs` em `ponte/v2/` e as instruções em `docs/acionamento/`.
-   - Conector da Joana: `conector-modulos` e `janela` sobre `916b55f`, `conector <index.ts>` sobre a v28; depois reapontar os endereços fixados para o commit novo.
-4. **Um agente primeiro. Sugestão: D6.**
-   1. Renato gera as chaves em `credencial.html` e guarda cada valor onde a tela indica. Ao D1 vai só a parte pública.
-   2. D1 preenche `identidades/d6-rotina.json`, aplica `credencial-d6.sql` com o resumo do token e publica a identidade com `ativa: true`.
-   3. Renato cria a rotina e grava `CENTRAL_FIRE_URL_DESENVOLVEDOR_6` e `CENTRAL_FIRE_TOKEN_DESENVOLVEDOR_6` nos segredos das funções que acionam (pts-hml e conector).
-   4. Renato assina a delegação com a passkey; o D1 fixa o arquivo no `main`.
-   5. D1 aplica `ativar-d6.sql` e liga o interruptor.
-   6. Renato assina uma JANELA/2 que liste o D6 e a tarefa de prova.
-5. **Prova assistida.** Uma ordem `informar`, uma `executar` pequena e uma interrupção. Conferir: recebida uma vez, sinal, conclusão com ENTREGA, evento na fila da Joana.
-6. **Os outros quatro**, um por vez, na ordem e com os critérios de `OPERACAO-CONTINUA.md`, repetindo a etapa 4 sem os itens 4 e o interruptor.
-7. **Distribuição automática.** O `joana-coordenador` do D1 (`c00ed23`) passa a escolher o agente e a retomar sozinho. Antes, o Registro precisa ter os cinco ativos e o D1 precisa apontar para essa versão.
+1. **D3** audita este commit.
+2. **Lote 1** do roteiro de implantação (P-1, ritmo, conjunto, ligar). Traz os 6 por janela do D3.
+3. **Banco (D1)**, um arquivo por vez:
+   1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
+   2. `operacao/dia_inteiro.sql`;
+   3. `cadastro/saida/cadastro.sql`;
+   4. `operacao/vigia.sql`.
+   > Sempre que `d4_acionamento.sql` for reaplicado (é ele que religa a regra R1-A), aplicar `dia_inteiro.sql` logo depois. Sem isso, a parada da meia-noite volta. A vigia avisa.
+4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml v2.13; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana.
+5. **D6:** Renato gera as chaves em `credencial.html`, cria a rotina e assina a delegação. O D1 aplica `credencial-d6.sql`, publica a identidade, aplica `ativar-d6.sql` e liga o interruptor `d4_acionamento`.
+6. **Piloto assistido.**
+7. **`vigia_ligar.sql`**, com ordem do Renato, e D6 em 24 horas.
+8. **Entrada dos demais**, um por vez: passo 5 sem o interruptor. A delegação assinada uma vez já lista os cinco.
+9. **Distribuição automática:** coordenador do D1. Antes, o Registro precisa dos cinco ativos e do horário novo (`registro-horarios.proposta.json`), com a passkey do Renato. Até aqui, quem escolhe o destino é a Joana.
 
-**Quando o D1 começa a ser aliviado:** na etapa 5, com a Joana escolhendo o destino em `ordem_emitir`. A escolha e a retomada automáticas só vêm na etapa 7.
+## Etapas
+
+Cada agente tem uma sessão por vez; quem está na janela define o máximo simultâneo. As quantidades são o máximo; o saldo pode reduzir.
+
+| Etapa | Na janela | Ao mesmo tempo | Exige |
+|---|---|---|---|
+| Piloto, 4 h | D1 4, D6 3 | 2 | Renato e Joana acompanhando |
+| D6 contínuo, 24 h | D1 12, D3 6, D6 4 | 3 | vigia ligada; Joana usando `estado_operacional` |
+| + D8 | + D8 4 | 4 | orçamento de referência do D8 ligado |
+| + D4, + D7, + D5 | + 4 cada | 5, 6, 7 | o mesmo, com o `eb1124e` integrado |
+
+O D2 está bloqueado e fica fora. O máximo simultâneo é opinião do D8 por simulação; nada foi medido com o ChatGPT real nem em 24 horas seguidas.
+
+### Piloto do D6
+
+1. Renato assina a janela do piloto, com nenhuma ordem em andamento.
+2. Ordem `informar`: uma recebida, uma conclusão, um aviso à Joana.
+3. Ordem `executar` pequena: sinal durante o trabalho e conclusão com o commit no ramo `claude/d6-<ordem>`.
+4. Outra `executar`, cancelada pelo Renato no meio: a sessão para no sinal seguinte e nada é entregue depois.
+5. Renato encerra a janela: nada novo é acionado.
+
+**Parar na hora** (`desativar-d6.sql`): ordem executada duas vezes, entrega fora do ramo, conclusão sem aviso à Joana, ação depois do cancelamento, qualquer efeito em D1 ou D3.
+
+**Aprovado:** os cinco passos como esperado e a conferência do D3. O D6 em 24 horas só vale como prova depois de uma meia-noite, uma troca de janela e um dia de fim de semana.
+
+### Entrada do próximo
+
+Só se, nas últimas 24 horas: nenhuma ordem duplicada, perdida ou sem desfecho; nenhuma ordem ou escrita da Joana recusada por limite (429); uso do conector abaixo de 70% em toda hora (85% é parada); auditorias do D3 em dia. Reprovou: volta à janela da etapa anterior.
+
+## Troca diária da janela
+
+Só existe uma janela aberta, de no máximo 24 horas. Fazer no mesmo horário todo dia; a vigia avisa a 60 e a 30 minutos do fim.
+
+1. Ler `select pts_hml.d7_situacao()`. Se `pode_trocar_janela` for falso, esperar as ordens listadas serem recebidas.
+2. Encerrar a janela atual.
+3. Assinar a nova em `atividade.html`. A tela já limita cada agente ao saldo. Por fora dela, usar `janela-texto.mjs --saldo=<situação lida depois de encerrar>`.
+4. Ler a situação de novo e conferir a janela aberta.
+
+O que acontece na troca, ensaiado em laboratório:
+
+- **Quem está trabalhando continua**, sinaliza e conclui sem janela.
+- **Ordem acionada e não recebida** espera e é recebida na janela nova. O limite são 20 minutos; depois, a Central tenta reacionar e, sem janela, transforma em impedimento.
+- **Sessão que cai durante a troca** espera a janela nova e volta do ponto salvo.
+- **Nada novo é acionado** entre encerrar e abrir. Ordem com menos de 25 minutos de validade também não.
+- **O teto de 24 horas não zera.** Pedir mais que o saldo de um agente faz a Central recusar a janela inteira.
+- **A janela fecha sozinha** quando todos usaram a quantidade e nada está em andamento. A vigia avisa que ficou sem janela.
+
+## Recuperação de falhas
+
+| Falha | O que acontece | Quem age |
+|---|---|---|
+| Sessão sem sinal por 30 min | A mesma ordem volta à fila e é acionada de novo, uma vez, do ponto salvo | Vigia |
+| Segunda queda da mesma ordem | Vira impedimento e acorda a Joana | Joana decide |
+| Acionada e não recebida em 20 min | A Central reaciona uma vez; depois, impedimento | Central (já existe) |
+| Sem janela, bloqueado, pausado, fora do escopo ou no intervalo | A retomada espera, sem virar impedimento | Vigia |
+| Resposta perdida ou banco fora por instantes | O cliente repete o mesmo pedido, sem duplicar | Rotina do agente |
+| Credencial vencida | Nada é emitido nem acionado; renovada, segue sozinho (R1-A do D4) | Renato |
+| A própria recuperação falha | Os avisos continuam e a falha é avisada | D1 |
+
+## Monitoramento
+
+`pts_hml.d7_vigia()` roda a cada 5 minutos no próprio banco, sem consumir acionamento nem cota do conector. Cada fato gera um aviso só:
+
+- janela a 60 e 30 minutos do fim; operação sem janela há mais de 10 minutos;
+- credencial a 7, 3 e 1 dia do vencimento, e vencida;
+- conclusão ou impedimento que a Joana não confirmou em 1 hora;
+- conector em 70% e 85% da cota (60 por hora; mudar `cota_hora` quando o orçamento novo for ligado);
+- volta da parada da meia-noite; falha da recuperação.
+
+`pts_hml.d7_situacao()` mostra, só para leitura, janela, saldos, sessões, credenciais, avisos sem confirmação e se a própria vigia está atrasada.
+
+**Limite importante:** os avisos ficam na lista que a Joana lê (`central_avisos`). Eles **não a acordam nem tocam no tablet**. De madrugada, a recuperação funciona sozinha, mas um aviso só é visto quando alguém lê. Só conclusão e impedimento acordam a Joana. Se o banco inteiro parar, a vigia para junto.
 
 ## Testes
 
-- **Ponta a ponta, 15 de 15.** Código real de cada peça, em processos separados: despachante do D4, cliente, git, ponte, pts-hml em Deno, PostgreSQL e fila da Joana.
-  - Cinco agentes ao mesmo tempo, cinco tarefas, cinco conclusões e cinco eventos para a Joana.
-  - Seis sessões na mesma ordem: uma recebe, cinco param.
-  - Resposta perdida, queda e retomada, cancelamento, impedimento e falha do banco não duplicam.
-  - Um agente não alcança a ordem do outro. D1 e D3 não mudam.
-- **Instalação, volta e peças, 18 de 18.** A volta do cadastro deixa o banco idêntico.
-- **Contraprova, 12 de 12 defeitos reprovados.** Na primeira rodada foram 11: um defeito estava apontado para o teste errado; foi reapontado e só ele rodou de novo.
-- **Simulados:** GitHub Actions, `/fire`, chaves, passagem do tempo, janela de horário e aprovação do Renato. **Não testado:** rotina real, tablet, HML e a tela no navegador.
-- Os 29 testes do acionamento do D4 e os do conjunto não foram repetidos.
+| Conjunto | Resultado |
+|---|---|
+| Continuidade: troca de janela, recuperação, avisos e saldo (sobre o `3e2fb8c`) | 9 de 9 |
+| Instalação, ligação e volta da vigia, e a volta das peças do D7 na ordem do roteiro | 9 de 9 |
+| Dia inteiro, limites e textos da janela | 17 de 17 |
+| Ponta a ponta dos adaptadores | 15 de 15, de antes; repetido só o AD-01, porque o cadastro mudou |
+| Instalação e volta do cadastro | 18 de 18 |
+| Defeitos plantados nos adaptadores | 12 de 12, de antes |
 
-`DENO=/caminho/deno bash adaptadores-d4-d8/testes/rodar.sh` · `bash adaptadores-d4-d8/testes/mutacoes.sh`. Saídas em `evidencias/`.
+Na primeira rodada da continuidade, dois casos falharam por erro do próprio teste (tabela simulada e comparação de texto). Corrigi e repeti. A contraprova CO-04 mostra o defeito que a vigia evita.
+
+**Simulados:** GitHub Actions, acionamento das rotinas, chaves, passagem do tempo e aprovação do Renato. **Falta provar:** rotina real, tablet, HML, agendamento real e 24 horas seguidas.
+
+`DENO=<deno> bash adaptadores-d4-d8/testes/continuidade.sh` · `continuo.sh` · `rodar.sh`. Saídas em `evidencias/`.
 
 ## Pendências
 
-**Renato**
-- Aprovar tipos e limites (`cadastro/decisao-proposta.json`): D4, D6, D7 e D8 executam; D5 só revisa; 6 por dia e 4 por janela. Hoje o Registro tem os cinco bloqueados, com 1 por dia (D7, 2).
-- Assinar a delegação e a janela; criar as rotinas, uma por vez.
-- Horário: 24 horas, todos os dias, por ordem de 25/12/2026. Piloto, etapas e janela diária em `OPERACAO-CONTINUA.md`.
-
-**D1**
-- Aceitar as trocas nos arquivos dele e publicar.
-- Lista de avisos do banco (`pts_central_avisos`), que ainda só conhece D1 a D3.
-- Regra E-6: exige ramo `entrega/<ordem>`; D4 a D8 usam `claude/dN-<ordem>`. O despachante do D4 já aceita; conferir no coordenador.
-
-**D3:** auditar este ramo e, depois, a prova da etapa 5.
-
-**D7:** nova versão do Registro com os cinco ativos, só depois da decisão do Renato.
-
-## Limites conhecidos
-
-- Cada pedido pela ponte espera o GitHub Actions, em torno de 1 minuto. Receber a primeira ordem são dois pedidos.
-- Sem sinal por 30 minutos, a ordem volta à fila, uma vez. Antes da etapa 7, quem reaciona é a Joana, e a verificação de queda (`vigiar`) precisa ser chamada pelo D1.
-- Feriado não para a operação. Para parar um agente: `pausar`.
-- O D5 grava o parecer em `solutions-tests`; a conclusão dele não leva linha ENTREGA.
-- Cada acionamento consome o plano do Claude. A quantidade é limitada pela janela assinada.
+- **Renato:** autorizar ou não a cópia da regra do dia inteiro para `d4_acionamento.sql`. O D4 leu, aceitou a regra e recomenda a cópia. Sem ela, vale a ordem de reaplicação do passo 3.
+- **Renato:** credencial do D3, que vence em 31/12/2026, às 23h59 da Bahia. A do D1 vence em 12/01/2027, à 1h19.
+- **Renato:** confirmar os tipos de ordem: D4, D6, D7 e D8 executam; D5 só revisa.
+- **D1:** aceitar as trocas nos arquivos dele; incluir D4 a D8 e os tipos novos nos textos de `pts_central_avisos`; conferir no coordenador o ramo `claude/dN-<ordem>`.
+- **D1 ou D8:** levar os avisos da vigia ao tablet. Sem isso, o monitoramento da madrugada é só registro.
+- **Joana:** confirmar os avisos de conclusão e impedimento. Números do HML no roteiro privado do Renato.
+- **Conector:** o D6 em 24 horas depende da Joana usar `estado_operacional`.
+- **Não avaliado:** retenção do `mcp_log` com 8 agentes.
 
 ## Reversão
 
 Do mais leve ao mais completo:
 
-1. **Parar um agente:** `desativar-dN.sql`. A sessão em curso perde o acesso.
-2. **Parar os cinco:** interruptor `d4_acionamento` com `{"ligado": false}`, ou encerrar a janela.
-3. **Tirar a permissão da Joana:** devolver o `chaves-ordens.json` anterior, que já está assinado.
-4. **Voltar o código:** publicar a pts-hml e o conector anteriores; reverter o commit da ponte no `main`. D1 a D3 não usam as peças novas.
-5. **Voltar o banco:** `cadastro_volta.sql`, só se nunca houve ordem de D4 a D8; depois, a coluna de volta de `ORDEM-HML.txt`, parando antes do S20. Se já houve ordem, ficar no item 1: histórico não se apaga.
-6. **Credenciais:** apagar os segredos do agente no GitHub, na função e na rotina.
+1. **Um agente:** `desativar-dN.sql`. A sessão em curso perde o acesso.
+2. **Todos de D4 a D8:** interruptor `d4_acionamento` em `{"ligado": false}`, ou encerrar a janela.
+3. **Vigia:** `vigia_desligar.sql`. Nada em andamento é afetado; as quedas deixam de ser recuperadas sozinhas.
+4. **Limites ou horário:** números anteriores na decisão, gerar e aplicar `limites-dN.sql`, sem janela aberta.
+5. **Permissão da Joana:** devolver o `chaves-ordens.json` anterior, já assinado.
+6. **Código:** publicar a pts-hml e o conector anteriores; reverter a ponte no `main`.
+7. **Banco, nesta ordem:** `vigia_desligar.sql`, `vigia_volta.sql`, `cadastro_volta.sql` (só se nunca houve ordem de D4 a D8), `dia_inteiro_volta.sql`, e a coluna de volta de `ORDEM-HML.txt`, parando antes do S20. Se já houve ordem, ficar nos itens 1 a 3: histórico não se apaga. Por último, a volta do Lote 1.
+8. **Credenciais:** apagar os segredos do agente no GitHub, na função e na rotina.

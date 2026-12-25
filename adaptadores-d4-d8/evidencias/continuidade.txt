@@ -1,0 +1,22 @@
+# Continuidade (25/12/2026), sobre o SQL do D4 em 3e2fb8c
+✔ VI-01 ligar sem instalar é recusado
+✔ VI-02 instalada, nasce desligada e sem agendamento
+✔ VI-03 ninguém de fora executa nem lê
+✔ VI-04 instalar de novo é recusado
+✔ VI-05 ligada: um agendamento de 5 min
+✔ VI-06 remover ligada é recusado
+✔ VI-07 desligar e remover: funções, permissões, configuração e agendamentos idênticos ao de antes
+✔ VI-08 reaplicar d4_acionamento.sql traz a parada da meia-noite de volta; a vigia percebe, e reaplicar dia_inteiro.sql resolve
+✔ VI-09 as peças do D7 na ordem do roteiro e a volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ CO-01 troca de janela com sessão trabalhando: ela sinaliza e conclui no intervalo, uma vez, e a ordem seguinte sai na janela nova
+✔ CO-02 ordem acionada e ainda não recebida na hora da troca: a situação manda esperar; se trocar, ela recebe na janela nova, uma vez
+✔ CO-03 queda durante a troca: a retomada espera a janela nova em vez de virar impedimento, e volta do ponto salvo
+✔ CO-04 contraprova do CO-03: liberar a retomada sem janela, como a Central faria, vira impedimento
+✔ CO-05 madrugada sem despachante: primeira queda é retomada sozinha; a segunda vira impedimento e acorda a Joana; desligada, a vigia não faz nada
+✔ CO-06 a retomada respeita bloqueio, pausa, escopo, intervalo e validade: nada disso é furado nem vira impedimento
+✔ CO-07 avisos saem uma vez por fato: janela a 60 e 30 min, sem janela, credencial, aviso sem tratamento e cota do conector
+✔ CO-08 se a recuperação falhar, os avisos continuam e a falha é avisada
+✔ CO-09 teto de 24 h corridas: pedir a cota cheia de quem já usou derruba a janela de todos; o texto feito com o saldo abre
+continuidade: 9 aprovados, 0 reprovados
+
+# Contraprova: CO-04, dentro do conjunto. Primeira rodada: VI-02 e CO-07 falharam por erro do teste; corrigidos e repetidos.
