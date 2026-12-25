@@ -1,0 +1,16 @@
+6208e34f7a1953f139066957aaa0bd18e28cfe46167215afb66c5fb0b9ba8be7  ../ponte/v2/agente.mjs
+e2337cf69401f423259c60986520bb5b87a444f79602a205d06ff9b8d3ac35fa  ../ponte/v2/executar.mjs
+24c83e41d26c02beb0d772b08b277a47dedd9b7b95f8428d6a067235ffb3364c  ../ponte/v2/sessao.mjs
+f52acc7200422f9b8954c7682927502c4b72649fea1785f5ed0acd13224f4711  ./LEIA-ME.md
+ecd7eff9db1a2d6e0399a10eb099f876fb0dcdaf037b2b93ca7538aeda2c1bc4  ./evidencias/mutacoes.txt
+c31397af56044f2290a515628ad7d776fe14acb506677a30b66dfaf491e6ff1a  ./evidencias/suite.txt
+b3659f8519d317d5e1ee33305e4f7634d1a8929b022ae309c4588b56f2cdfa99  ./sql/e1_d3_fila.sql
+ca0a4bbd679992011e9cf8271aab8c6bf9c0eade5cefbf94f50c16b9f31cdc9c  ./sql/e1_d3_fila_volta.sql
+0927896259c6b3e6bc0fb809d924d09347cb964bbb3ebfc4c4d8473a000b0374  ./sql/pn05b.sql
+65dec8641be8f0cb3953feab1801f6a860c40fe141f2738808d01d41bb8f93a8  ./sql/pn05b_volta.sql
+63d89969ad29aebc9bb6dd43c9dc1246eb105ed9a0b446b78b21eae9e703a80d  ./sql/pn10.sql
+d342d2ef8d1de4c23ec6538c2ffc01b181a97c64b0f0af8cf7b9c409c9f619f4  ./sql/pn10_volta.sql
+9f940e7b1d970934e49596f650dde63f759a14b20b39279fe245f06d87cb07e3  ./testes/guarda.test.mjs
+fe99f8a47be0f26010058887b502c2d4c5ad06a1a35dadbc9ca1f625f40e6ddd  ./testes/mutacoes.sh
+5b7093128c857ccf7d2a4265bef2ef3a870f157e48a12d82e3188dfc755792f5  ./testes/ponte.test.mjs
+c99e39fd6d985301e87b53fbfded613cbe0c30dab8edfe17d80c7c59b5dcfbf2  ./testes/rodar.sh
