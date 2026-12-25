@@ -1,0 +1,10 @@
+M1 trava max_janela removida da conta → pega por: LJ-03 LJ-09 
+M2 saldo das 24 h fora da conta → pega por: LJ-06 LJ-09 LJ-10 
+M3 orçamento fora da conta → pega por: LJ-06 LJ-07 LJ-09 
+M4 limite do canal fora da conta → pega por: LJ-06 LJ-08 LJ-09 
+M5 texto volta a chamar o máximo de saldo → pega por: LJ-03 LJ-04 
+M6 aviso sem a causa → pega por: LJ-03 
+M7 envio sem conferir a quantidade → pega por: LJ-03 LJ-04 
+M8 bloqueado liberado na tela → pega por: LJ-06 
+M9 teto24 assinado trocado → pega por: LJ-03 LJ-04 
+MUTAÇÕES OK (9/9 pegas)

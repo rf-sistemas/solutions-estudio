@@ -1,0 +1,19 @@
+✔ LJ-01 reproduz o relato na tela antiga: saldo 13 na tabela, 2 no formulário, aviso ao pedir 6 (818.935156ms)
+✔ LJ-02 a causa é max_janela = 2 (política): só ela vale 2; o servidor também recusa 3 e 6 por ela e aceita 2 (251.858614ms)
+✔ LJ-03 tela nova: diz até 2 e por quê, sem chamar de saldo; pedir 6 segue barrado e pedir 2 abre (780.452098ms)
+✔ LJ-04 com saldo 13 e limite 6 (se o titular mudar a política), a tela e o servidor aceitam 6 e recusam 7 (854.266412ms)
+✔ LJ-05 janela de 2 já assinada: a tela mostra 0/2 sem formulário, e mudar a política não muda a janela aberta (456.871681ms)
+✔ LJ-06 zero, bloqueio e sem política: campo desligado com o motivo, e o servidor recusa 1 (2127.862429ms)
+✔ LJ-07 orçamento: custo 5, orçamento 65 e 11 usados deixam 2, e a causa mostrada é o orçamento (206.642689ms)
+✔ LJ-08 limite do canal: a tela antiga oferecia 12 que o servidor recusa; a nova oferece 6 (457.912021ms)
+✔ LJ-09 tela = servidor na grade: o máximo é aceito e o máximo + 1 é recusado, em 72 combinações (319.683516ms)
+✔ LJ-10 D1 sem regressão: mesmo máximo da tela antiga em cada uso, texto assinado igual e abre (2831.140155ms)
+✔ LJ-11 celular: o texto novo cabe no cartão (484.30036ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9829.522386

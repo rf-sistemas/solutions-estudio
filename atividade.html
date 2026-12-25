@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rf-sistema" content="SOL">
 <meta name="rf-sistema-nome" content="Solutions · Estúdio — Central de Acionamento">
-<meta name="rf-versao" content="cen 6">
-<meta name="rf-data" content="2026-12-17">
+<meta name="rf-versao" content="cen 7">
+<meta name="rf-data" content="2026-12-24">
 <meta name="rf-cliente" content="Solutions (homologação)">
 <title>Central de Acionamento · Solutions Estúdio</title>
 <style>
@@ -177,7 +177,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 6", data: "2026-12-17" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Central de Acionamento", versao: "cen 7", data: "2026-12-24" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co" };
 const API = CONFIG.url + "/functions/v1/pts-hml";
@@ -275,13 +275,23 @@ function desenhar() {
 // ---- TSK-20261217-G1EB1T (cen 6): janela personalizada — agentes, quantidade, 1 a 24 h em qualquer horário, escopo, saldo real ----
 const LIM = { horas_min: 1, horas_max: 24, quantidade_max: 12 };
 const MOT = { bloqueado: "bloqueado", teto_24h: "teto das 24 h atingido", orcamento: "orçamento esgotado", sem_janela: "sem janela", janela: "quantidade da janela usada", politica: "sem política (não verificável)" };
+// ORD-20261225-JYER2SLD: conta ÚNICA do máximo de uma janela nova (texto, campo e envio usam esta). São os limites que pts_central_janela('abrir')
+// confere; vale o MENOR. Saldo das 24 h é só um deles. Não libera nada: o servidor confere tudo de novo. Sem max_janela ou saldo_24h = 0 (não abre).
+function limiteJanela(s, canal, L) {
+  const n = (v) => (Number.isInteger(v) && v >= 0 ? v : 0), lim = [["máximo por janela da política", n(s?.max_janela)], ["saldo das 24 h", n(s?.saldo_24h)]];
+  if (s?.saldo_orcamento != null && (s.custo_brl_acionamento !== 0 || s.saldo_orcamento !== s.saldo_24h)) lim.push(["orçamento das 24 h", n(s.saldo_orcamento)]);
+  if (canal?.limite_dia != null) lim.push(["limite do canal", n(canal.limite_dia)]);
+  lim.push(["máximo da Central", n(L?.quantidade_max)]);
+  const max = Math.min(...lim.map((x) => x[1]));
+  return { max, causa: lim.find((x) => x[1] === max)[0] };   // empate: mostra o primeiro
+}
 function tabelaSaldo(saldos) {
   const ags = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].filter((a) => saldos[a]);
-  return `<table class="saldo"><thead><tr><th>Agente</th><th>Usados 24 h</th><th>Teto 24 h</th><th>Saldo</th><th>Janela</th></tr></thead><tbody>${ags.map((a) => { const s = saldos[a];
+  return `<table class="saldo"><thead><tr><th>Agente</th><th>Usados 24 h</th><th>Teto 24 h</th><th>Saldo 24 h</th><th>Janela</th></tr></thead><tbody>${ags.map((a) => { const s = saldos[a];
     const sit = s.bloqueado ? `<span class="tag r" title="${esc(s.motivo_bloqueio || "")}">bloqueado</span>` : s.motivo === "teto_24h" ? `<span class="tag a">libera ${quando(s.libera_em)}</span>` : s.motivo === "politica" ? `<span class="tag r">sem política</span>` : "";
     return `<tr><td><b>${esc(NOME[a] || a)}</b> ${sit}</td><td>${s.usados_24h ?? "—"}</td><td>${s.teto_24h ?? "—"}</td><td><b>${s.bloqueado ? 0 : s.saldo_24h ?? 0}</b></td>
       <td>${s.janela ? `${s.usados_janela}/${s.quantidade_janela}` : "—"}</td></tr>`; }).join("")}</tbody></table>
-    <p class="nota">Teto 24 h = limite diário da política, contado nas últimas 24 h (não zera ao reabrir). Janela = acionamentos que você autoriza agora, dentro do saldo.</p>`;
+    <p class="nota">Teto 24 h = limite diário da política, contado nas últimas 24 h (não zera ao reabrir). O saldo das 24 h não é o máximo de uma janela: cada janela também respeita o máximo por janela da política, o orçamento e o limite do canal, e vale o menor.</p>`;
 }
 function desenharJanela() {
   const jn = dados?.janela || {}, ab = jn.aberta, saldos = jn.saldos;
@@ -299,8 +309,9 @@ function desenharJanela() {
     return;
   }
   const ult = (jn.ultimas || [])[0], L = { ...LIM, ...(jn.limites || {}) };
-  const linha = (a) => { const s = saldos[a] || {}, max = Math.max(0, Math.min(s.max_janela || 0, s.saldo_24h || 0, s.saldo_orcamento ?? 99, L.quantidade_max)), bloq = s.bloqueado || s.motivo === "politica" || max === 0;
-    const porque = s.bloqueado ? s.motivo_bloqueio || "bloqueado" : s.motivo === "politica" ? "sem política válida" : max === 0 ? (MOT[s.motivo] || "sem saldo") + (s.libera_em ? " · libera " + quando(s.libera_em) : "") : `saldo ${max}`;
+  const limite = (a) => limiteJanela(saldos[a], (dados.canais || []).find((c) => c.agente === a), L);
+  const linha = (a) => { const s = saldos[a] || {}, { max, causa } = limite(a), bloq = s.bloqueado || s.motivo === "politica" || max === 0;
+    const porque = s.bloqueado ? s.motivo_bloqueio || "bloqueado" : s.motivo === "politica" ? "sem política válida" : max === 0 ? (["teto_24h", "orcamento"].includes(s.motivo) ? MOT[s.motivo] : "zerado: " + causa) + (s.libera_em ? " · libera " + quando(s.libera_em) : "") : `até ${max} nesta janela (${causa})`;
     return `<label class="ag ${bloq ? "off" : ""}"><input type="checkbox" data-a="${a}" ${bloq ? "disabled" : ""}><b>${esc(NOME[a])}</b>
       <input type="number" class="qt" data-q="${a}" min="1" max="${max || 1}" value="${Math.min(2, max) || 1}" ${bloq ? "disabled" : ""}><span>${esc(porque)}</span></label>`; };
   $("janela").innerHTML = `<b>Todos os canais desligados.</b> Abra uma janela assinada com a sua passkey.
@@ -333,8 +344,8 @@ function desenharJanela() {
   $("jAbrir").onclick = async () => {
     const v = ler();
     if (!v.ags.length) return aviso("Escolha ao menos um agente.");
-    for (const a of v.ags) { const s = saldos[a], max = Math.min(s.max_janela, s.saldo_24h, s.saldo_orcamento ?? 99, L.quantidade_max);
-      if (!(Number.isInteger(v.q[a]) && v.q[a] >= 1 && v.q[a] <= max)) return aviso(`${NOME[a]}: quantidade de 1 a ${max} (saldo real).`); }
+    for (const a of v.ags) { const { max, causa } = limite(a);
+      if (!(Number.isInteger(v.q[a]) && v.q[a] >= 1 && v.q[a] <= max)) return aviso(`${NOME[a]}: quantidade de 1 a ${max} nesta janela. O que limita: ${causa}. Saldo das 24 h: ${saldos[a].saldo_24h}.`, 8000); }
     if (!v.todas && (!v.escopo.length || v.escopo.length > 10 || !v.escopo.every((x) => /^TSK-\d{8}-[0-9A-Z]{6}$/.test(x)))) return aviso("Escopo: de 1 a 10 tarefas TSK-… ou marque “qualquer tarefa”.");
     if (!(v.horas >= L.horas_min && v.horas <= L.horas_max)) return aviso(`Duração de ${L.horas_min} a ${L.horas_max} h.`);
     const agora = new Date(); agora.setMilliseconds(0);
