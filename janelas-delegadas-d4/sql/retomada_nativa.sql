@@ -14,7 +14,7 @@ declare u text; n int; begin
   if not pts_hml._jd_ligado() then return 'desligado'; end if;
   if exists (select 1 from pts_hml.jd_eventos where tipo = 'nativa_chamada' and em > now() - interval '3 minutes') then return 'recente'; end if;
   -- só um sinal barato, para não chamar à toa; quem decide o que sai é a porta do D1 (retomaveis), chamada pela função nativa
-  select count(*) into n from joana_memoria.intencoes i where i.estado in ('aguardando', 'emitindo', 'emitida') and i.tarefa is not null and i.em > now() - interval '72 hours' and coalesce(i.reserva_ate, '-infinity') < clock_timestamp()
+  select count(*) into n from joana_memoria.intencoes i where i.estado in ('aguardando', 'emitindo', 'emitida') and i.tarefa is not null and to_jsonb(i)->>'suspensa_em' is null and i.em > now() - interval '72 hours' and coalesce(i.reserva_ate, '-infinity') < clock_timestamp()
     and case when i.estado = 'emitida' then (joana_memoria._enc_redisparo(i.ordem_id)->>'pode')::boolean else (joana_memoria._enc_elegivel(i.tarefa)->>'pode')::boolean end;
   if n = 0 then return 'nada'; end if;
   select valor #>> '{}' into u from joana_memoria.config where chave = 'url_funcao'; if u is null then return 'sem url'; end if;

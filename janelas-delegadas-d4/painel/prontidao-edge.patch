@@ -1,0 +1,72 @@
+--- a/supabase/functions/pts-hml/central.ts
++++ b/supabase/functions/pts-hml/central.ts
+@@ -4,6 +4,7 @@
+ // deno-lint-ignore-file no-explicit-any
+ import * as K from "../../../custodia/ordens-core.mjs";
+ import { chaveFixada } from "./custodia.ts";
++import { faltaRotina } from "./prontidao.mjs";   // D4: prontidão real
+ export { K };
+ export const CHAVES_URL = Deno.env.get("CENTRAL_CHAVES_URL") || "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/main/custodia/chaves-ordens.json";
+ let cache: { em: number; arq: any } | null = null;
+@@ -26,10 +27,18 @@
+ // Quem tiver a janela liga aqui (pts-hml); sem isso, o gatilho acionamento_guarda do banco continua sendo a trava.
+ let avaliarJanela: ((op: string, p: any) => Promise<any>) | null = null;
+ export function ligarJanela(fn: (op: string, p: any) => Promise<any>) { avaliarJanela = fn; }
++let verificar: ((p: any) => Promise<any>) | null = null;
++export function ligarProntidao(fn: (p: any) => Promise<any>) { verificar = fn; }
+ export async function acionar(rpc: (op: string, p: any) => Promise<any>, idOrdem: number, extra: Record<string, unknown> = {}) {
+   if (avaliarJanela) {
+     const av = await avaliarJanela("avaliar", { id: idOrdem });
+     if (!av?.pode) return { acionado: false, motivo: av?.motivo ?? "janela recusou", impedida: !!av?.impedida, saldo: av?.saldo ?? null };
++    // D4 (achado 2 do D8): sem endereço ou token a tentativa falharia e gastaria um acionamento. Confere ANTES de registrar; a ordem segue pendente e o banco fica sabendo
++    const ag = av?.saldo?.agente, falta = ag ? faltaRotina(ag, (k: string) => Deno.env.get(k)) : null;
++    if (falta) {
++      try { await verificar?.({ itens: [{ agente: ag, item: "rotina", ok: false, motivo: falta }] }); } catch { /* o registro é só aviso: a recusa já vale */ }
++      return { acionado: false, motivo: "falta endereço ou token da rotina de " + ag + " nos segredos da função (" + falta + "); a ordem espera, sem gastar acionamento" };
++    }
+   }
+   let g: any;
+   try { g = await rpc("acionar_checar", { id: idOrdem, ...extra }); }   // v5.10: o ciclo passa reacionamento: true (C1/C2)
+--- a/supabase/functions/pts-hml/index.ts
++++ b/supabase/functions/pts-hml/index.ts
+@@ -31,7 +31,8 @@
+ import schema from "./pts-1.2.schema.json" with { type: "json" };
+ import { canonicoForma, lerPreservando } from "./canonico.ts";
+ import { createHash, createHmac } from "node:crypto";
+-import { K, contexto, acionar, ligarJanela, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
++import { conferirProntidao, criarLeitor } from "./prontidao.mjs";   // D4: prontidão real de cada agente
++import { K, contexto, acionar, ligarJanela, ligarProntidao, arquivoChaves, CHAVES_URL, chaveAgente } from "./central.ts";
+ import { chaveFixada, conferirAssinatura, corpoDecisao, corpoPosse, corpoRotacao, impressaoDe, ligarRegistro, CHAVE_URL, type ChaveFixada } from "./custodia.ts";
+ 
+ const VERSAO = "pts-hml v2.13";
+@@ -182,6 +183,13 @@
+   if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+   return data;
+ }
++async function joanaJanelas(op: string, p: Record<string, unknown>): Promise<any> {   // D4: janelas delegadas; sem a peça no banco devolve erro e nada muda
++  const { data, error } = await sb.rpc("joana_janelas", { op, p });
++  if (error) throw new Error(error.message);
++  return data;
++}
++const lerProntidao = criarLeitor();
++ligarProntidao((p) => joanaJanelas("verificar", p));
+ ligarJanela(centralJanela);   // TSK-20261217-G1EB1T: saldo/escopo/bloqueio conferidos antes de cada /fire
+ async function central(op: string, p: Record<string, unknown>): Promise<any> {
+   const { data, error } = await sb.rpc("pts_central", { op, p });
+@@ -338,6 +346,7 @@
+     }
+     // ---- OD 016 (D3 ev. 37): ciclo da central na FUNÇÃO — reacionamento automático limitado (1x), só de ordem assinada e conferida ----
+     if (req.method === "POST" && rota === "/pts/v1/central/ciclo") {
++      const prontidao = await conferirProntidao(joanaJanelas, { env: (k: string) => Deno.env.get(k), ler: lerProntidao, contexto, conferirArquivoChaves: K.conferirArquivoChaves, conector: Deno.env.get("SUPABASE_URL") + "/functions/v1/mcp-estudio?saude=1" });   // antes de acionar qualquer ordem
+       const lista: any[] = await central57("reacionar_lista", {}); const res: any[] = [];
+       let ctx: any = null; try { ctx = await contexto(); } catch { /* sem custódia, nada é reacionado */ }
+       for (const o of lista || []) {
+@@ -348,7 +357,7 @@
+           : { acionado: false, motivo: (v as any).motivo, impedimento: await central("impedir_reacionamento", { id: o.id, detalhe: (v as any).motivo }) } });
+       }
+       const janelas = await centralJanela("ciclo", {});
+-      return await fim(J({ reacionadas: res, janelas }));
++      return await fim(J({ reacionadas: res, janelas, prontidao }));
+     }
+     // ---- custódia da autoridade humana (OD 016 · M-01): cadastro da passkey do Renato ----
+     if (rota.startsWith("/pts/v1/custodia/") && rota !== "/pts/v1/custodia/decisoes") {

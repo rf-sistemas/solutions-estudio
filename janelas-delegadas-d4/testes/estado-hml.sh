@@ -20,6 +20,14 @@ git show 8712f73:custodia/sql/gerar-chave-banco.mjs > "$Y/gerar.mjs"
 git show 8712f73:custodia/sql/d1_passkey_banco.sql > "$Y/pk.sql"
 node "$JD/estado-hml-assinar.mjs" "$Y/assinar.mjs" "$PK/cliente/delegacao.mjs" chave > "$Y/c.json"
 node "$JD/estado-hml-assinar.mjs" "$Y/assinar.mjs" "$PK/cliente/delegacao.mjs" delegar > "$Y/d.sql"
+node "$JD/estado-hml-assinar.mjs" "$Y/assinar.mjs" "$PK/cliente/delegacao.mjs" capacidade > "$Y/cap.sql"
+node "$JD/estado-hml-assinar.mjs" "$Y/assinar.mjs" "$PK/cliente/delegacao.mjs" delegar6 > "$Y/d6.sql"
+# cadastro de D4 a D8 preparado pelo D7 (a9b6654), com resumo de token fictício: só no banco "junto", que tem a peça de acionamento
+D7S=adaptadores-d4-d8/cadastro/saida
+for f in cadastro ativar-d6; do git show a9b6654:$D7S/$f.sql > "$Y/$f.sql"; done
+git show a9b6654:$D7S/credencial-d6.sql | sed "s/'TOKEN_SHA256'/'$(printf '%064d' 6)'/g" > "$Y/credencial-d6.sql"
+MEDE="select public.joana_janelas('verificar', jsonb_build_object('itens', (select jsonb_agg(jsonb_build_object('agente', a, 'item', i, 'ok', true, 'motivo', 'certo')) from unnest(array['dev1-claude','desenvolvedor-3','desenvolvedor-6']) a, unnest(array['rotina','ponte','ordens_joana','conector']) i)))->>'status'"
+FALTAS="select coalesce(string_agg(f->>'codigo', ',' order by o), 'pronto') from jsonb_array_elements(pts_hml.jd_prontidao('desenvolvedor-6')->'faltas') with ordinality x(f, o)"
 node "$Y/gerar.mjs" "$Y/c.json" > "$Y/chave.sql"
 chmod -R a+rX "$TMP"
 $PSQL -q -c "create database hml template hoje"
@@ -30,15 +38,31 @@ FOTO="select md5(string_agg(x, '|' order by x)) from (select p.oid::regprocedure
 for b in hml junto; do
   um $b "$Y/chave.sql"; um $b "$Y/pk.sql"
   q $b "update pts_hml.janelas set encerrada_em = now(), motivo_fim = 'bancada' where encerrada_em is null" > /dev/null
+  if [ $b = junto ]; then for f in cadastro credencial-d6 ativar-d6; do ok "$b: D7 $f" "$(um $b "$Y/$f.sql")" ""; done; fi
   a=$(q $b "$FOTO")
   ok "$b: instala" "$(um $b "$Y/janelas_delegadas.sql")" ""
   ok "$b: conferir.sql tudo certo" "$($PSQL -d $b -At -f "$Y/conferir.sql" | grep -vc '|t$')" 0
   um $b "$Y/ligar.sql"
   ok "$b: delega" "$($PSQL -d $b -At -f "$Y/d.sql")" 201
+  ok "$b: sem conferência da função, não abre" "$(q $b "select public.joana_janelas('abrir', '{\"agente\":\"dev1-claude\"}')->>'codigo'")" rotina
+  ok "$b: a função registra a conferência" "$(q $b "$MEDE")" 200
   ok "$b: abre D1 e D3 juntas" "$(q $b "select string_agg(public.joana_janelas('abrir', jsonb_build_object('agente', a))->>'status', ',') from unnest(array['dev1-claude','desenvolvedor-3']) a")" 201,201
   ok "$b: renova" "$(q $b "select public.joana_janelas('renovar', jsonb_build_object('agente', 'dev1-claude'))->>'codigo'")" renovada
   ok "$b: rodada sem erro" "$(q $b "select public.joana_janelas('rodada')->>'status'"),$(q $b "select count(*) from pts_hml.alertas where tipo = 'jd_erro'")" 200,0
   ok "$b: leitura antiga vê as duas" "$(q $b "select count(*) from jsonb_object_keys(public.pts_central_janela('situacao', '{}') #> '{aberta,agentes}')")" 2
+  ok "$b: capacidade 100 com janelas abertas" "$($PSQL -d $b -At -f "$Y/cap.sql")" 201
+  ok "$b: política e canal no nível novo" "$(q $b "select string_agg((pts_hml._central_politica(agente)->>'teto_24h') || '/' || limite_dia, ',' order by agente) from pts_hml.canais where agente in ('dev1-claude', 'desenvolvedor-3')")" 50/20,100/50
+  ok "$b: as duas janelas seguem abertas e a rodada sem erro" "$(q $b "select count(*) from pts_hml.janelas where encerrada_em is null"),$(q $b "select public.joana_janelas('rodada')->>'status'"),$(q $b "select count(*) from pts_hml.alertas where tipo = 'jd_erro'")" 2,200,0
+  if [ $b = junto ]; then
+    ok "$b: delega também o D6, com o cadastro do D7" "$($PSQL -d $b -At -f "$Y/d6.sql")" 201
+    q $b "insert into pts_hml.config (chave, valor) values ('d4_acionamento', '{\"ligado\": false}')" > /dev/null
+    ok "$b: D6 com o interruptor real desligado" "$(q $b "$FALTAS"),$(q $b "select public.joana_janelas('abrir', '{\"agente\":\"desenvolvedor-6\"}')->>'status'")" interruptor,403
+    q $b "update pts_hml.config set valor = '{\"ligado\": true}' where chave = 'd4_acionamento'" > /dev/null
+    ok "$b: D6 pronto e janela aberta" "$(q $b "$FALTAS"),$(q $b "select public.joana_janelas('abrir', '{\"agente\":\"desenvolvedor-6\"}')->>'status'")" pronto,201
+    q $b "update pts_hml.d4_ac_perfis set pausado = true, pausa_motivo = 'bancada' where agente = 'desenvolvedor-6'" > /dev/null
+    ok "$b: D6 pausado no pacote de acionamento: espera, sem gastar" "$(q $b "select pts_hml._jd_recusa('desenvolvedor-6', null)->>'motivo'"),$(q $b "select count(*) from pts_hml.acionamentos_central where agente = 'desenvolvedor-6'")" sem_janela,0
+    q $b "delete from pts_hml.config where chave = 'd4_acionamento'; update pts_hml.d4_ac_perfis set pausado = false, pausa_motivo = null where agente = 'desenvolvedor-6'" > /dev/null
+  fi
   ok "$b: revoga e fecha" "$(q $b "select public.joana_janelas('revogar', jsonb_build_object('origem', 'painel', 'humano', 'renato.couto'))->>'codigo'"),$(q $b "select count(*) from pts_hml.janelas where encerrada_em is null")" revogada,0
   ok "$b: volta" "$(um $b "$Y/janelas_delegadas_volta.sql")" ""
   ok "$b: idêntico ao de antes" "$(q $b "$FOTO")" "$a"
