@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261225021731-3-e5e092-lote",
+ "agente": "dev1-rotina",
+ "em": "2026-12-25T02:17:31.634Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "WjxZU4sCU757b9hc",
+  "tag": "bZPXu5u7Dm0uwXT5gx1gcA==",
+  "dados": "xYrEYAe58Z/EmAQfTYXfFX6UJ7WG7rfxFbSUcGBRXaqDrNaE8imHtXKgCYmHIDHLaiX2VzvcSBlNCBUiobgFPJvhXmi33r/ij083t3jdi03K6iVIxwkkebR52owm4A/FSAZ8M+ZneAij6m1O4k7Bf8wphC4ujX6zotcOrkABxMUlv4a7G/3rHg=="
+ },
+ "assinatura": "dMgzEKTdxBKwpa2XXmeBl1f5p3wQfdCECqAOVza/5diXwEPFVLPSJlODObaFa8yobOCcTfmchd3korNuYed/Ag=="
+}
