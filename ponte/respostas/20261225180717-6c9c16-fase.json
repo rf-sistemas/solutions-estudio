@@ -1,0 +1,15 @@
+{
+ "pedido": "20261225180717-6c9c16-fase",
+ "execucao": "https://github.com/rf-sistemas/solutions-estudio/actions/runs/51826705405",
+ "em": "2026-12-25T18:07:47.929Z",
+ "agente": "dev1-rotina",
+ "acao": "cifrada",
+ "situacao": "ok",
+ "cifra": {
+  "alg": "PONTE/1 X25519-HKDF-SHA256-AES256GCM",
+  "efemera": "MCowBQYDK2VuAyEAUeMZ9K+QckeWu9SuWKcZFiVVCDeR4CVeILVpQUOSaBM=",
+  "iv": "MfzInr1TJJ4401B/",
+  "tag": "tkS2OG65In2OE5Mvr0RnzA==",
+  "dados": "Zj0G2X2DAabVskeWhH9gUsnQ8xTXPl4UXtEnos4GW6LqkEIXnIh8RSilR6W74zB2R+rBFtlWa+CvP2hnTvTGyWCLXUfSboGs1QxXsTnBn6xkZdgR1K/U7x9SK/pPipfbBrPwfyQ="
+ }
+}
