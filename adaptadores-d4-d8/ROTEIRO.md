@@ -21,7 +21,7 @@ O banco do D4 já distribui, evita duplicidade e recupera quedas. O `/fire` e o 
 Cada etapa só começa com a anterior conferida. As etapas 1 a 3 deixam tudo desligado.
 
 1. **Auditoria do D3** deste ramo, com os commits fixados.
-2. **Banco (D1).** Depois do Lote 1 do roteiro de implantação: `coordenacao-d4/ORDEM-HML.txt` do passo 5 em diante; em seguida `cadastro.sql`. O interruptor `d4_acionamento` fica ausente.
+2. **Banco (D1).** Depois do Lote 1 do roteiro de implantação: `coordenacao-d4/ORDEM-HML.txt` do passo 5 em diante; em seguida `operacao/dia_inteiro.sql` (com o aceite do D4) e `cadastro.sql`. O interruptor `d4_acionamento` fica ausente.
 3. **Código (D1).**
    - pts-hml: `aplicar.py <raiz> edge janela` sobre a v2.13 e publicar.
    - `main`: `aplicar.py <raiz> ponte janela tela credencial`, mais `central.mjs` em `ponte/v2/` e as instruções em `docs/acionamento/`.
@@ -34,7 +34,7 @@ Cada etapa só começa com a anterior conferida. As etapas 1 a 3 deixam tudo des
    5. D1 aplica `ativar-d6.sql` e liga o interruptor.
    6. Renato assina uma JANELA/2 que liste o D6 e a tarefa de prova.
 5. **Prova assistida.** Uma ordem `informar`, uma `executar` pequena e uma interrupção. Conferir: recebida uma vez, sinal, conclusão com ENTREGA, evento na fila da Joana.
-6. **Os outros quatro**, repetindo a etapa 4 sem os itens 4 e o interruptor. Duas ordens ao mesmo tempo, depois cinco.
+6. **Os outros quatro**, um por vez, na ordem e com os critérios de `OPERACAO-CONTINUA.md`, repetindo a etapa 4 sem os itens 4 e o interruptor.
 7. **Distribuição automática.** O `joana-coordenador` do D1 (`c00ed23`) passa a escolher o agente e a retomar sozinho. Antes, o Registro precisa ter os cinco ativos e o D1 precisa apontar para essa versão.
 
 **Quando o D1 começa a ser aliviado:** na etapa 5, com a Joana escolhendo o destino em `ordem_emitir`. A escolha e a retomada automáticas só vêm na etapa 7.
@@ -58,7 +58,7 @@ Cada etapa só começa com a anterior conferida. As etapas 1 a 3 deixam tudo des
 **Renato**
 - Aprovar tipos e limites (`cadastro/decisao-proposta.json`): D4, D6, D7 e D8 executam; D5 só revisa; 6 por dia e 4 por janela. Hoje o Registro tem os cinco bloqueados, com 1 por dia (D7, 2).
 - Assinar a delegação e a janela; criar as rotinas, uma por vez.
-- Confirmar o horário: segunda a sexta, 8h às 18h da Bahia. Fora dele, nada é acionado.
+- Horário: 24 horas, todos os dias, por ordem de 25/12/2026. Piloto, etapas e janela diária em `OPERACAO-CONTINUA.md`.
 
 **D1**
 - Aceitar as trocas nos arquivos dele e publicar.
@@ -73,7 +73,7 @@ Cada etapa só começa com a anterior conferida. As etapas 1 a 3 deixam tudo des
 
 - Cada pedido pela ponte espera o GitHub Actions, em torno de 1 minuto. Receber a primeira ordem são dois pedidos.
 - Sem sinal por 30 minutos, a ordem volta à fila, uma vez. Antes da etapa 7, quem reaciona é a Joana, e a verificação de queda (`vigiar`) precisa ser chamada pelo D1.
-- Feriados do Registro não existem no perfil do banco: usar `pausar`.
+- Feriado não para a operação. Para parar um agente: `pausar`.
 - O D5 grava o parecer em `solutions-tests`; a conclusão dele não leva linha ENTREGA.
 - Cada acionamento consome o plano do Claude. A quantidade é limitada pela janela assinada.
 

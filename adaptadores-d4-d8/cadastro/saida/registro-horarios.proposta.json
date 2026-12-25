@@ -1,0 +1,167 @@
+{
+ "desenvolvedor-4": {
+  "fuso": "America/Bahia",
+  "janelas": [
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "00:00",
+    "ate": "12:00"
+   },
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "12:00",
+    "ate": "00:00"
+   }
+  ],
+  "excecoes": [],
+  "fonte": "PROPOSTA D7, ordem do Renato de 25/12/2026"
+ },
+ "desenvolvedor-5": {
+  "fuso": "America/Bahia",
+  "janelas": [
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "00:00",
+    "ate": "12:00"
+   },
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "12:00",
+    "ate": "00:00"
+   }
+  ],
+  "excecoes": [],
+  "fonte": "PROPOSTA D7, ordem do Renato de 25/12/2026"
+ },
+ "desenvolvedor-6": {
+  "fuso": "America/Bahia",
+  "janelas": [
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "00:00",
+    "ate": "12:00"
+   },
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "12:00",
+    "ate": "00:00"
+   }
+  ],
+  "excecoes": [],
+  "fonte": "PROPOSTA D7, ordem do Renato de 25/12/2026"
+ },
+ "desenvolvedor-7": {
+  "fuso": "America/Bahia",
+  "janelas": [
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "00:00",
+    "ate": "12:00"
+   },
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "12:00",
+    "ate": "00:00"
+   }
+  ],
+  "excecoes": [],
+  "fonte": "PROPOSTA D7, ordem do Renato de 25/12/2026"
+ },
+ "desenvolvedor-8": {
+  "fuso": "America/Bahia",
+  "janelas": [
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "00:00",
+    "ate": "12:00"
+   },
+   {
+    "dias": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "de": "12:00",
+    "ate": "00:00"
+   }
+  ],
+  "excecoes": [],
+  "fonte": "PROPOSTA D7, ordem do Renato de 25/12/2026"
+ }
+}

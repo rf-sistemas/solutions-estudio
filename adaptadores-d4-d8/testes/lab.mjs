@@ -33,7 +33,7 @@ export async function novo(fim, { ativos = TODOS, janela = true, ligado = true, 
   for (const n of TODOS) await psql(db, fs.readFileSync(`${D7_SAIDA}/credencial-d${n}.sql`, "utf8").replaceAll("TOKEN_SHA256", sha256(segredos[n].token)));
   await b.run(`set session_replication_role = replica; ` + [1, 2, 3, 4, 5, 6, 7, 8].map((t) => `insert into pts_hml.tarefas (id, projeto, ambiente, emissor, corpo_sha256, envelope, estado, seq, executor, revisor, camada, processamento, peso) values ('${T(t)}','teste','homologacao','solutions-estudio','${sha256(T(t))}','{}','criada',0,'dev1-claude','desenvolvedor-3','x','x',1);`).join("\n") + ` set session_replication_role = origin;`);
   for (const n of ativos) await arquivoSql("ativar-d" + n);
-  const h = janelaAgora(); await b.run(`update pts_hml.d4_ac_perfis set dias='{1,2,3,4,5,6,7}', hora_ini='${h.de}', hora_fim='${h.ate}'` + (ligado ? `; insert into pts_hml.config (chave, valor) values ('d4_acionamento','{"ligado": true}') on conflict (chave) do update set valor = excluded.valor` : ""));
+  const h = process.env.D7_CONTINUO ? { de: "00:00", ate: "24:00" } : janelaAgora(); await b.run(`update pts_hml.d4_ac_perfis set dias='{1,2,3,4,5,6,7}', hora_ini='${h.de}', hora_fim='${h.ate}'` + (ligado ? `; insert into pts_hml.config (chave, valor) values ('d4_acionamento','{"ligado": true}') on conflict (chave) do update set valor = excluded.valor` : ""));
 
   // PostgREST de teste: papel service_role, erros com o código do banco
   const serv = "servico-" + crypto.randomBytes(8).toString("hex"), s = { rpcs: [], antes: null };

@@ -1,11 +1,16 @@
 {
- "_leia": "PROPOSTA do D7 para o Renato decidir. Nada aqui vale: aprovado=false. O Registro (b53edd6) segue com D4 a D8 propostos e bloqueados.",
+ "_leia": "PROPOSTA do D7 para o Renato decidir. Nada aqui vale: aprovado=false. O Registro (b53edd6) segue com D4 a D8 propostos e bloqueados. Cada desenvolvedor tem os próprios números: mudar aqui, gerar de novo e aplicar limites-dN.sql. Sem \"horario\", vale o do Registro.",
  "aprovado": false,
  "agentes": {
-  "desenvolvedor-4": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4 },
-  "desenvolvedor-5": { "tipos": ["revisar", "informar", "parar"], "teto_24h": 6, "max_janela": 4 },
-  "desenvolvedor-6": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4 },
-  "desenvolvedor-7": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4 },
-  "desenvolvedor-8": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4 }
+  "desenvolvedor-4": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4,
+   "horario": { "dias": [1, 2, 3, 4, 5, 6, 7], "de": "00:00", "ate": "24:00" } },
+  "desenvolvedor-5": { "tipos": ["revisar", "informar", "parar"], "teto_24h": 6, "max_janela": 4,
+   "horario": { "dias": [1, 2, 3, 4, 5, 6, 7], "de": "00:00", "ate": "24:00" } },
+  "desenvolvedor-6": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4,
+   "horario": { "dias": [1, 2, 3, 4, 5, 6, 7], "de": "00:00", "ate": "24:00" } },
+  "desenvolvedor-7": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4,
+   "horario": { "dias": [1, 2, 3, 4, 5, 6, 7], "de": "00:00", "ate": "24:00" } },
+  "desenvolvedor-8": { "tipos": ["executar", "informar", "parar"], "teto_24h": 6, "max_janela": 4,
+   "horario": { "dias": [1, 2, 3, 4, 5, 6, 7], "de": "00:00", "ate": "24:00" } }
  }
 }

@@ -13,5 +13,5 @@ python3 $D7/propostas/aplicar.py "$D7_CODIGO" ponte janela tela credencial >/dev
 cp $D7/cliente/central.mjs "$D7_CODIGO/ponte/v2/"; cp $D7/rotina/d4-d8-rotina.md "$D7_CODIGO/docs/acionamento/"
 node $D7/cadastro/gerar.mjs "$Q/registro-agentes" custodia/chaves-ordens.json "$D7_SAIDA" >/dev/null || exit 1; chmod -R a+rX "$TMP/saida"
 export DENO_DIR=${DENO_DIR:-/tmp/deno-d7}; (cd "$D7_EDGE/supabase/functions/pts-hml" && NO_COLOR=1 "$DENO" check index.ts >"$TMP/check" 2>&1) || { cat "$TMP/check"; exit 1; }
-$PSQL -q -c "create database d7antes template junto"; ap d7antes "$Q/supabase/prova/prova_eventos_v02.sql" "$Q/protocolo/despertar-joana/sql/despertar_joana_v03.sql"
+$PSQL -q -c "create database d7antes template junto"; ap d7antes "$Q/supabase/prova/prova_eventos_v02.sql" "$Q/protocolo/despertar-joana/sql/despertar_joana_v03.sql" $D7/operacao/dia_inteiro.sql
 $PSQL -q -c "create database d7base template d7antes"; ap d7base "$D7_SAIDA/cadastro.sql"
