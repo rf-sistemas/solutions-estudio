@@ -1,0 +1,40 @@
+ponte/v2 (árvore git): 381ab40af66dde475454bde479253c5faafed173
+== md5 da Central no laboratório
+pts_central(text,jsonb) 187f5d49bb034311f3ed49d8099c9da4
+pts_hml._fase(bigint,text,text,text,text,text) 860c88635d8cbfafe537e5b3e3aa115c
+pts_hml.central_ciclo() 16f859d99e713e577a65fa213b16fc6e
+pts_hml.d1_fase_na_validade() fdbbb78b59a63ce7d117a46948b3af4c
+pts_hml.d1_recebimento_guarda() 0c7d71dd29ddf0dd08a612aa849bcaa4
+== sondas do D3, modo CORRIGIDO, sobre a entrega
+✔ S-01 SQL real: 2 idas, fases na sequência, sessão real, horários distintos e cadeia de hash íntegra
+✔ S-02 pedido aberto: outra chave, chave da outra identidade, agente trocado, id/arquivo trocado, vencido, futuro, campo extra, sessão trocada: nada chega à Central
+✔ S-03 sigilo: o pedido aberto só mostra ação, agente, hora e sessão; a resposta pública não mostra chave, ordem nem motivo
+✔ S-04 duplicidade: mesmo pedido em 3 execuções grava uma vez; dois 'iniciar' no mesmo lote só gravam uma 'recebida'
+✔ S-05 ordem cancelada ou vencida entre 'iniciar' e 'fases': a Central recusa a primeira e nada mais é gravado
+✔ S-06 compatibilidade: agente antigo com ponte nova faz o ciclo antigo inteiro; agente novo com ponte antiga é recusado sem gravar e o caminho antigo funciona
+✔ S-07 linha estragada no banco (ord ou assinatura nulos) não impede a chave nem a ordem boa
+✔ S-08 rede cai depois de a Central gravar: 'incerto', a sequência para e o banco fica coerente
+✔ P-1 CORRIGIDO: push das respostas perdido e pedido reprocessado: UM 'iniciar' marca 'recebida' em DUAS ordens; a segunda perde a retomada automática
+✔ P-2 CORRIGIDO: 'fases' não olha a ordem na Central: grava 'execucao' em ordem só acionada, sem 'recebida'
+✔ P-3 CORRIGIDO: segunda sessão, seguindo a rotina ('recebida' nula, ordem válida na lista), reabre ordem que já está em execução na primeira
+✔ P-3b o mesmo pela ponte de HOJE (main): o problema já existia
+✔ P-4 CORRIGIDO: push perdido depois de 'fases': o reprocessamento repete sessao_iniciada e execucao
+✔ S-09 duas execuções AO MESMO TEMPO (o GitHub impede pelo grupo ponte-agentes): mede o que a trava externa segura
+ℹ recebidas gravadas em paralelo: 2
+✔ S-10 a ordem escolhida é a de maior prioridade e mais antiga na lista real; pendente não é tomada
+✔ N-1 CORRIGIDO: 'sessao_iniciada' se perde ANTES da Central (conexão cortada); no reenvio, 'execucao' entra sem ela e a ponte diz que ela já está registrada
+✔ N-1 CORRIGIDO: 'sessao_iniciada' se perde ANTES da Central (502 do caminho); no reenvio, 'execucao' entra sem ela e a ponte diz que ela já está registrada
+✔ N-2 'sessao_iniciada' entrou e a resposta se perdeu: o reenvio termina; nenhuma fase falta
+ℹ fases: recebida:70d1 sessao_iniciada:70d1 sessao_iniciada:70d1 execucao:70d1
+✔ N-3 'recebida' ou 'execucao' incertas, antes ou depois da Central: o reenvio termina, sem falta nem repetição
+✔ N-4 dona: outra sessão não continua ordem 'recebida' nem em execução, nem depois de incerteza da dona; a dona continua
+✔ N-5 retomada real pela Central: sessão nova vira a dona com ciclo inteiro; a antiga é recusada
+✔ N-6 encerrada: concluída, cancelada ou impedida não é reaberta por 'fases' nem pela dona
+✔ N-7 livro: marca apagada ou forjada no ramo público não dá a ordem em execução a outra sessão; ponte antiga lê o livro novo
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
