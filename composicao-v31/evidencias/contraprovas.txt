@@ -1,0 +1,11 @@
+# Um defeito por vez, código de d3aefa295e77da9a72956f2b4f4d686bfba021bd
+✔ v31-sem-o-encaixe-do-d8: pego (CX-01 OI-04 OI-10)
+✔ v31-perde-as-2h: pego (CX-01 CX-02)
+✔ consulta-com-a-conta-antiga: pego (CX-05)
+✔ sql-volta-a-barrar-impedimento: pego (CX-04)
+✔ sql-tira-da-p1-a-conclusao: pego (CX-04)
+✔ sql-aceita-receber-vencida: pego (CX-03)
+✔ d8-promete-acionar-vencida: pego (CX-03)
+✔ d8-nunca-aciona-a-gravada: pego (CX-02)
+pegos: 8 de 8
+rc=0

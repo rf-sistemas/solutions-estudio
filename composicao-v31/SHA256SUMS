@@ -1,0 +1,15 @@
+7f68455cb4aebd33173e7b12d96294e416741b5e2faba919437125e428b6ad7d  ../protocolo/joana-integral/v18/mcp-estudio-v31/index.ts
+36c8428a26bac3981c0345d024a8f6dcb939227e92e20b45bebbecda0c8cf9f2  ../protocolo/joana-integral/v18/mcp-estudio-v31/janela-leitura.ts
+21c26171e7b221649abaa8d6883797c71f5d48de8db80551369f688b35edba62  ../protocolo/joana-integral/v18/mcp-estudio-v31/limite.ts
+021154887a25ab24fc2ae16e10a94ef4974e9a7d6e46a7b2c305e274314099cc  ../protocolo/joana-integral/v18/mcp-estudio-v31/validade.ts
+cdd3f4472134b9de19e1c9a68ce9e1c6d70d1d6d4d55ea9009b1bb531dd8d9c4  ./LEIA-ME.md
+6c6bb850ca2ebcacc4bc4b0e9d1df06f0ca1698da7057d72c121582a1f603a4b  ./evidencias/bancada-antiga-d8.txt
+bc0bae7e14478e2c43550d5fb09edd69bb5e5873d060ee73abc7522230f00ca5  ./evidencias/contraprovas.txt
+6d033aab2d7392b8a4ab3a97cc3a13c4102fd8878ea2991c32db2d6789625727  ./evidencias/ensaio-1dd9628.txt
+a352c41768c1d6f8d7c02bb4867462174aa154c7ae053996d5d08af6fb151fae  ./evidencias/suite.txt
+fea8c7439005ba7c42fb5139ad9ce86cdbf316359956e91aef7824bf88c8e9be  ./implantacao/gerar-v31.mjs
+3aaa9333d2973628178af57fd654b823762ec68de563b00063df40efe111f582  ./implantacao/mcp-estudio-entrada.ts
+798c2d7ea92de7c9c6acef6a2f47ca7bf0095bf8e98bf36d47211c376d095bb0  ./testes/composicao.test.mjs
+c9ac0c911abd67037becc778ec10051b720541bcf3d754268e263c61ed330ac8  ./testes/contraprovas.sh
+082cd165f56d4c5c0419ee34313178db6ff45cf72998fcbf730b0174669d504e  ./testes/foto.sql
+ba6b30c230b437759cc705a1c9aaeddc000171966b79adfd24fc16861baaf7ec  ./testes/rodar.sh

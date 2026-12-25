@@ -1,0 +1,38 @@
+# ENSAIO INFORMATIVO, fora da entrega: a mesma composição com o D8 em 1dd9628
+== interação v30.1 + D8
+✔ CX-01 resposta da emissão perdida a 10 min do fim da janela, na ordem e na nota para agente: volta a MESMA ordem, com 2 h depois da janela, assinatura válida e um acionamento
+✔ CX-02 ordem gravada sem acionamento e janela fechada, ainda no prazo de 2 h: retomar não aciona, não impede e não duplica; aberta outra janela, segue a MESMA ordem, uma vez, e conclui
+✔ CX-03 ordem gravada sem acionamento e já vencida: nem janela nova a revive; a resposta diz vencida, sem prometer acionamento, e nenhuma outra nasce
+✔ CX-04 ordem recuperada e em curso: conclui 1 h depois do fim da janela; vencida, a P-1 recusa a conclusão e o impedimento com o commit salvo entra; retomar mostra o estado e não reaciona
+✔ CX-05 consulta, emissão com resposta perdida e retomada dizem o mesmo a 200, 26, 24, 10 e 2 min do fim da janela
+✔ OI-04 (critério CO-02) retorno perdido: volta a ordem gravada, agora com codigo e acionada; refazer sem código ou com código antigo é segurado; sem segunda
+✖ OI-10 (critério CO-01) nota para agente com a resposta da emissão perdida: devolve a ordem que existe, acionada, sem 'NÃO desperta'; repetir é segurado pela fila e, com a mesma finalidade, pelo S20
+✔ OI-14 (critério CO-05) duas escritas parecidas: quem segue ao pé da letra passa no primeiro reenvio, sem alternar e sem duplicata
+✖ failing tests:
+
+test at ../../../../../tmp.gFBDzJi8hO/t.test.mjs:159:1
+✖ OI-10 (critério CO-01) nota para agente com a resposta da emissão perdida: devolve a ordem que existe, acionada, sem 'NÃO desperta'; repetir é segurado pela fila e, com a mesma finalidade, pelo S20 (1151.13576ms)
+  AssertionError [ERR_ASSERTION]: The "string" argument must be of type string. Received type undefined (undefined)
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /duplicata/,
+    operator: 'match',
+    diff: 'simple'
+  }
+== VJ-1, VJ-2 e VJ-4 (VP da v30.1, sem mudança) na v31
+✔ VP-04 depois do vencimento (2 h e 1 min após o fim): a P-1 recusa a conclusão; recebida, sessão e execução são recusadas; nada é gravado; as fases da Central seguem
+✔ VP-07 (VJ-1) impedimento depois do vencimento: entra uma vez, com o commit salvo; a ordem não revive e nenhuma outra fase passa
+✔ VP-08 (VJ-2) consulta igual à emissão, no começo e no fim da janela: o que a central_janela responde é o que acontece ao emitir
+✔ VP-09 (VJ-2) fora da janela nada muda: no prazo adicional a consulta diz sem_janela, a emissão não aciona, e fora do escopo continua nova_janela
+✔ VP-10 (VJ-2) a conta da consulta: sem prazo é a de antes; com prazo, respeita a delegação, o intervalo e o fim da janela
+== instalar e voltar
+1|t 2|t 3|t 4|t 5|t 6|t ← conferir.sql do D8 no banco composto
+✔ conferir.sql: 6 de 6 em t
+✔ validade.sql e correcao.sql em qualquer ordem deixam o mesmo banco
+✔ sem a P-1, com a correção do D8 já no banco, validade.sql para
+✔ … e não muda nada
+✔ volta 1 (volta.sql do D8): igual à v30.1
+✔ volta 2 (validade_volta.sql): igual ao de antes, com a P-1
+composição: FALHOU
+rc=1
