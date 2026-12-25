@@ -1,9 +1,18 @@
-SQ-01 {"autorizado":true,"em_curso":[["ORD-20261225-FXSP9HLE","em_execucao","execucao","TSK-20261213-DEV102"]],"concluidas":["ORD-20261225-R1P1WE4M"],"janela":"ORD-20261225-Y2X05WH8","pend":["global:PRIORIDADE O","projeto:teste:pendente do "]}
+SQ-01 {"autorizado":true,"em_curso":[["ORD-20261225-U9U1UWP6","em_execucao","execucao","TSK-20261213-DEV102"]],"concluidas":["ORD-20261225-G859N91Y"],"janela":"ORD-20261225-AX4SGXZU","pend":["global:PRIORIDADE O","projeto:teste:pendente do "]}
 ✔ SQ-01 titular (pedido aberto pelo Renato): ordem ATUAL do D1 com fase do agente, última concluída, janela; pendentes só do escopo e só pendentes
-SQ-02 {"papel":"outro","motivo":"estado operacional da Central só para o titular","status":200,"lido_em":"2026-12-25T15:29:40.720395-03:00","autorizado":false}
+SQ-02 {"papel":"outro","motivo":"estado operacional da Central só para o titular","status":200,"lido_em":"2026-12-25T18:58:45.387568+00:00","autorizado":false}
 ✔ SQ-02 outro solicitante: autorizado = false e nada da Central (nem ordem, nem janela, nem memória)
 ✔ SQ-03 só a função do Estúdio; mensagem que não é de quem pediu e protocolo inexistente dão 404
 ✔ SQ-04 só leitura: roda com a transação somente leitura e não muda nada
+SQ-06 {"recentes":[["ORD-20261201-NOVA0001",false]],"total":1,"antigas":45}
+✔ SQ-06 M-1, 45 abertas antigas na frente (antigas sem prazo, recente vigente): a recente aparece e o total confere
+SQ-06 {"recentes":[["ORD-20261201-NOVA0001",true]],"total":1,"antigas":45}
+✔ SQ-06 M-1, 45 abertas antigas na frente (antigas vencidas, recente também vencida): a recente aparece e o total confere
+SQ-07 {"itens":40,"total":63,"vigentes":3,"primeiras":["ORD-20261201-VIGE0003","ORD-20261201-VIGE0002","ORD-20261201-VIGE0001","ORD-20261201-VENC0060"]}
+✔ SQ-07 M-1, mais recentes do que o limite (60 vencidas + 3 vigentes): 40 itens, vigentes primeiro, total 63 e o texto avisa o corte
+SQ-08 [false,true,"em_execucao","execucao"]
+✔ SQ-08 M-2, a mesma ordem em execução antes e depois do vencimento: a fase não muda, a validade sim
+✔ SQ-09 com volume e ordem vencida, o não titular continua sem nada da Central
 ✔ SQ-05 volta: tira a função; reinstalar por cima é recusado
-ℹ pass 5
+ℹ pass 10
 ℹ fail 0

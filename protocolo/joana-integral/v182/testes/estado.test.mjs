@@ -47,6 +47,38 @@ test("SQ-04 só leitura: roda com a transação somente leitura e não muda nada
   const e = JSON.parse(execFileSync(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-c", `begin read only; ${SERV} select public.joana_integral_estado('{"protocolo":"DEM-20261222-P13X34WJ","seq":1}'::jsonb); commit`], { encoding: "utf8" }).trim().split("\n").filter((l) => l.startsWith("{"))[0]);
   assert.equal(e.autorizado, true); assert.equal(sql(b, "select count(*) from pts_hml.ordem_atividade"), antes);
 });
+// ---- r2 (ORD-20261225-A6992TN3): contraprovas de M-1 e M-2. As ordens de volume entram direto na tabela (gatilhos desligados só nesta carga), copiando as colunas de uma ordem real
+const carga = (b, { n, prefixo, horas, expira, estado = "pendente", para = D1 }) => b.run(`set session_replication_role = replica; do $c$ declare o pts_hml.ordens; i int; begin
+  select * into o from pts_hml.ordens where tipo <> 'controle' order by id limit 1;
+  for i in 1..${n} loop o.id := nextval(pg_get_serial_sequence('pts_hml.ordens', 'id')); o.ordem_id := 'ORD-20261201-${prefixo}' || lpad(i::text, 4, '0'); o.codigo := o.ordem_id; o.estado := '${estado}'; o.para := '${para}';
+    o.criada_em := now() - interval '${horas} hours' + i * interval '1 second'; o.expira_em := ${expira}; insert into pts_hml.ordens select o.*; end loop; end $c$`);
+const pagina = (b) => JSON.parse(sql(b, `begin; ${SERV} select public.joana_operacional('{}'::jsonb)->'ordens_abertas'; rollback`)).map((o) => o.codigo);
+const { textoEstado } = await import(new URL("../funcao/nucleo.mjs", import.meta.url));
+for (const [nome, expAntiga, expNova] of [["antigas sem prazo, recente vigente", "null", "now() + interval '3 hours'"], ["antigas vencidas, recente também vencida", "now() - interval '50 hours'", "now() - interval '1 hour'"]])
+  test("SQ-06 M-1, 45 abertas antigas na frente (" + nome + "): a recente aparece e o total confere", async () => {
+    const { b } = await montar(); carga(b, { n: 45, prefixo: "ANTG", horas: 90, expira: expAntiga }); carga(b, { n: 1, prefixo: "NOVA", horas: 2, expira: expNova });
+    const nova = "ORD-20261201-NOVA0001"; assert.ok(!pagina(b).includes(nova), "a condição do defeito precisa existir: a 1ª página da porta não traz a recente");
+    const e = estado(b, "DEM-20261222-P13X34WJ", 1), t = textoEstado(e); console.log("SQ-06 " + JSON.stringify({ recentes: e.abertas_recentes.map((o) => [o.codigo, o.vencida]), total: e.abertas_recentes_total, antigas: e.abertas_antigas }));
+    assert.deepEqual(e.abertas_recentes.map((o) => o.codigo), [nova]); assert.equal(e.abertas_recentes_total, 1); assert.equal(e.abertas_antigas, 45);
+    assert.ok(t.includes("- aberta " + nova)); assert.doesNotMatch(t, /INCOMPLETA/); assert.equal("texto" in e.abertas_recentes[0], false);
+  });
+test("SQ-07 M-1, mais recentes do que o limite (60 vencidas + 3 vigentes): 40 itens, vigentes primeiro, total 63 e o texto avisa o corte", async () => {
+  const { b } = await montar(); carga(b, { n: 3, prefixo: "VIGE", horas: 40, expira: "now() + interval '3 hours'" }); carga(b, { n: 60, prefixo: "VENC", horas: 5, expira: "now() - interval '1 hour'", estado: "impedida" });
+  const e = estado(b, "DEM-20261222-P13X34WJ", 1), t = textoEstado(e), c = e.abertas_recentes.map((o) => o.codigo); console.log("SQ-07 " + JSON.stringify({ itens: c.length, total: e.abertas_recentes_total, vigentes: e.abertas_recentes_vigentes, primeiras: c.slice(0, 4) }));
+  assert.equal(c.length, 40); assert.deepEqual(c.slice(0, 4), ["ORD-20261201-VIGE0003", "ORD-20261201-VIGE0002", "ORD-20261201-VIGE0001", "ORD-20261201-VENC0060"]);
+  assert.deepEqual([e.abertas_recentes_total, e.abertas_recentes_vigentes], [63, 3]); assert.match(t, /LISTA DE ABERTAS INCOMPLETA: 8 de 63 .*, 3 delas não vencidas/);
+});
+test("SQ-08 M-2, a mesma ordem em execução antes e depois do vencimento: a fase não muda, a validade sim", async () => {
+  const { b, atual } = await montar(), le = () => { const e = estado(b, "DEM-20261222-P13X34WJ", 1); return [e.em_curso.find((o) => o.codigo === atual), textoEstado(e)]; };
+  const [v, tv] = le(); assert.equal(v.vencida, false); assert.ok(v.expira_em); assert.match(tv, new RegExp(`ORDEM ATUAL ${atual} · estado em_execucao .*válida até`));
+  b.run(`set session_replication_role = replica; update pts_hml.ordens set expira_em = now() - interval '10 minutes' where ordem_id = '${atual}'`);
+  const [x, tx] = le(); console.log("SQ-08 " + JSON.stringify([v.vencida, x.vencida, x.estado, x.ultima_fase.fase])); assert.equal(x.vencida, true); assert.deepEqual([x.estado, x.ultima_fase], [v.estado, v.ultima_fase]);
+  assert.match(tx, new RegExp(`ORDEM VENCIDA ${atual} \\(venceu em .*fase real registrada: estado em_execucao · última fase execucao`)); assert.doesNotMatch(tx, /ORDEM ATUAL/);
+});
+test("SQ-09 com volume e ordem vencida, o não titular continua sem nada da Central", async () => {
+  const { b } = await montar(); carga(b, { n: 45, prefixo: "ANTG", horas: 90, expira: "null" }); carga(b, { n: 5, prefixo: "NOVA", horas: 2, expira: "null" });
+  const e = estado(b, "DEM-20261225-OUTRO001", 3); assert.deepEqual(Object.keys(e).sort(), ["autorizado", "lido_em", "motivo", "papel", "status"]); assert.doesNotMatch(JSON.stringify(e) + textoEstado(e), /ORD-/);
+});
 test("SQ-05 volta: tira a função; reinstalar por cima é recusado", async () => {
   const { b } = await montar(), ap = (f) => execFileSync(cmd, [...arg, "-d", b.db, "-q", "-v", "ON_ERROR_STOP=1", "-f", `${SQLD}/${f}`], { stdio: "pipe" });
   assert.throws(() => ap("joana_integral_v1_8_2_estado.sql")); ap("joana_integral_v1_8_2_estado_volta.sql");

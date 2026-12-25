@@ -1,82 +1,20 @@
-TAP version 13
-# Subtest: N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
-ok 1 - N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
-  ---
-  duration_ms: 1.672534
-  type: 'test'
-  ...
-# Subtest: N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
-ok 2 - N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
-  ---
-  duration_ms: 0.828585
-  type: 'test'
-  ...
-# Subtest: N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
-ok 3 - N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
-  ---
-  duration_ms: 0.154792
-  type: 'test'
-  ...
-# Subtest: N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7
-ok 4 - N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7
-  ---
-  duration_ms: 2.043239
-  type: 'test'
-  ...
-# Subtest: N-05 ferramenta buscar_memoria: estrita, só leitura, sem campo de projeto (a permissão vem do pedido)
-ok 5 - N-05 ferramenta buscar_memoria: estrita, só leitura, sem campo de projeto (a permissão vem do pedido)
-  ---
-  duration_ms: 0.174725
-  type: 'test'
-  ...
-# Subtest: N-06 responder: busca pelo assunto da última mensagem, só no projeto do pedido; a resposta sai e o pedido leva a seção
-ok 6 - N-06 responder: busca pelo assunto da última mensagem, só no projeto do pedido; a resposta sai e o pedido leva a seção
-  ---
-  duration_ms: 1.53126
-  type: 'test'
-  ...
-# Subtest: N-07 cumprimento não busca nada (sem custo extra) e a resposta segue igual
-ok 7 - N-07 cumprimento não busca nada (sem custo extra) e a resposta segue igual
-  ---
-  duration_ms: 1.675385
-  type: 'test'
-  ...
-# Subtest: N-08 busca fora do ar não impede a resposta: vira aviso no pedido
-ok 8 - N-08 busca fora do ar não impede a resposta: vira aviso no pedido
-  ---
-  duration_ms: 1.164492
-  type: 'test'
-  ...
-# Subtest: N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consulta limitada; resultado volta ao modelo
-ok 9 - N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consulta limitada; resultado volta ao modelo
-  ---
-  duration_ms: 1.123938
-  type: 'test'
-  ...
-# Subtest: N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)
-ok 10 - N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)
-  ---
-  duration_ms: 0.635323
-  type: 'test'
-  ...
-# Subtest: N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções
-ok 11 - N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções
-  ---
-  duration_ms: 0.16956
-  type: 'test'
-  ...
-# Subtest: N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados
-ok 12 - N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados
-  ---
-  duration_ms: 0.098183
-  type: 'test'
-  ...
-1..12
-# tests 12
-# suites 0
-# pass 12
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 75.516128
+✔ N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
+✔ N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
+✔ N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
+✔ N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7
+✔ N-05 ferramenta buscar_memoria: estrita, só leitura, sem campo de projeto (a permissão vem do pedido)
+✔ N-06 responder: busca pelo assunto da última mensagem, só no projeto do pedido; a resposta sai e o pedido leva a seção
+✔ N-07 cumprimento não busca nada (sem custo extra) e a resposta segue igual
+✔ N-08 busca fora do ar não impede a resposta: vira aviso no pedido
+✔ N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consulta limitada; resultado volta ao modelo
+✔ N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)
+✔ N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções
+✔ N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.798377

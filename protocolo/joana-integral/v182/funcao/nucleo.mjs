@@ -1,3 +1,5 @@
+// v1.8.2-r2, 25/12 (ORD-20261225-A6992TN3; parecer D3 ORD-20261225-88HV5US6): M-1 lista de abertas recentes diz quando está incompleta e mostra vigentes e
+//   mais novas primeiro; M-2 ordem em curso vencida aparece como VENCIDA, com a fase real separada da validade.
 // v1.8.2, 25/12 (TSK-20261225-DKWANV): ESTADO OPERACIONAL REAL antes do modelo (public.joana_integral_estado: ordem ORD da Central, fase, janela,
 //   propostas de memória pendentes, por identidade e projeto do pedido) também no caminho rápido sem ferramentas; instruções conforme as
 //   ferramentas disponíveis; resposta que pede autorização para leitura é refeita uma vez; aviso de conversa truncada.
@@ -10,7 +12,7 @@
 // Recebe {protocolo, seq} do gatilho imediato, monta o contexto (memória + conversa) pela porta public.joana_integral, chama o modelo
 // com streaming, grava o rascunho enquanto escreve (a tela recebe pelo Realtime) e, no fim, responde pela MESMA porta da Joana de hoje
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
-export const VERSAO = "JOANA-INTEGRAL/1.8.2";
+export const VERSAO = "JOANA-INTEGRAL/1.8.2-r2";
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
 export const INSTRUCOES_BASE = [
@@ -18,7 +20,7 @@ export const INSTRUCOES_BASE = [
   "Você é a MESMA Joana que atende o Renato no ChatGPT: as duas pontas usam a mesma memória aprovada e o mesmo painel do Solutions. O que não estiver na memória, no painel ou na conversa você não sabe — diga isso, sem fingir lembrar.",
   "Responda em português do Brasil, de forma objetiva e curta, com o resultado primeiro.",
   "Use só o que está no contexto: regras, memória aprovada, PAINEL DO SOLUTIONS (Maestro, equipe, demandas) e a conversa. Se não souber, diga o que falta e proponha como descobrir. Não invente fatos, números, commits, nomes nem prazos.",
-  "ORDEM (ORD-…) é da Central e diz o que o desenvolvedor está fazendo agora; TAREFA (TSK-…) é do Maestro/PTS e agrupa ordens. Para \"ordem atual\", fase ou andamento de um desenvolvedor, use a seção ESTADO OPERACIONAL DA CENTRAL (ordem, fase, horário e fonte); nunca troque a ordem pela tarefa do painel.",
+  "ORDEM (ORD-…) é da Central e diz o que o desenvolvedor está fazendo agora; TAREFA (TSK-…) é do Maestro/PTS e agrupa ordens. Para \"ordem atual\", fase ou andamento de um desenvolvedor, use a seção ESTADO OPERACIONAL DA CENTRAL (ordem, fase, horário e fonte); nunca troque a ordem pela tarefa do painel. Fase e validade são coisas diferentes: ordem marcada VENCIDA não é a ordem vigente — diga a fase registrada E que ela venceu, com o horário.",
   "Antes de responder sobre distribuição, prazos ou de propor encaminhar algo, use o ESTADO OPERACIONAL e o PAINEL: diga a ordem e a fase na Central, o estado da tarefa no Maestro e o que está bloqueado.",
   "O painel é um retrato do momento (veja a hora dele); diga isso quando a pessoa precisar decidir com base nele.",
   "Consultas de LEITURA (memória, estado operacional, painel, Maestro, buscar_memoria) já estão autorizadas: faça direto, sem pedir permissão. As desta resposta JÁ FORAM FEITAS antes de você escrever. Nunca pergunte se pode ler, consultar, verificar ou buscar, e não ofereça \"posso consultar\": responda com o que está aqui. Se faltar um dado, diga qual falta e de onde ele viria. Confirmação só para AÇÕES (emitir ordem, aprovar, implantar, gastar).",
@@ -125,6 +127,16 @@ export function instrucoes(comFerramentas = true) {
     .join("\n") + "\n" + SEM_FERRAMENTAS;
 }
 const ag = (x) => ({ "dev1-claude": "D1", "desenvolvedor-2": "D2", "desenvolvedor-3": "D3" })[x] || x;
+/** r2 (M-2): validade da ordem no momento da leitura. Sem o dado, "desconhecida" — nunca se supõe vigente */
+export function validade(o, lidoEm) {
+  const exp = Date.parse(o?.expira_em), lido = Date.parse(lidoEm);
+  if (o?.vencida === true || (Number.isFinite(exp) && Number.isFinite(lido) && exp <= lido)) return "vencida";
+  if (Number.isFinite(exp) && (o.vencida === false || Number.isFinite(lido))) return "vigente";
+  return o?.vencida === false && o.expira_em === null ? "sem_prazo" : "desconhecida";
+}
+const textoValidade = (o, lidoEm) => ({ vigente: `válida até ${quando(o.expira_em)}`, vencida: `venceu em ${quando(o.expira_em)}`, sem_prazo: "sem prazo de validade registrado",
+  desconhecida: "validade não informada pela leitura (não afirme que está vigente)" })[validade(o, lidoEm)];
+const MAX_ABERTAS_TEXTO = 8;
 /** v1.8.2: o estado operacional real (public.joana_integral_estado) em texto; sem ele, uma linha dizendo que não há — a Joana nunca supõe */
 export function textoEstado(e) {
   if (e === undefined) return null;
@@ -133,14 +145,20 @@ export function textoEstado(e) {
   const L = [`ESTADO OPERACIONAL DA CENTRAL (lido em ${quando(e.lido_em)}; fonte: ${curto(e.fonte, 160)}):`];
   const curso = e.em_curso || [], conc = e.ultimas_concluidas || [], ags = [...new Set([...(e.agentes || []).map((a) => a.agente), ...curso.map((o) => o.para), ...conc.map((o) => o.para)])].sort();
   for (const a of ags) {
-    const c = curso.filter((o) => o.para === a), u = conc.filter((o) => o.para === a), st = (e.agentes || []).find((x) => x.agente === a);
-    const atual = c.length ? c.map((o) => `ORDEM ATUAL ${o.codigo} · estado ${o.estado}${o.ultima_fase ? " · última fase " + o.ultima_fase.fase + " às " + quando(o.ultima_fase.em) : " · sem fase do agente ainda"} · tarefa ${o.tarefa || "—"}`).join("; ")
+    const venc = (o) => validade(o, e.lido_em) === "vencida";
+    const c = curso.filter((o) => o.para === a).sort((x, y) => venc(x) - venc(y)), u = conc.filter((o) => o.para === a), st = (e.agentes || []).find((x) => x.agente === a);
+    const atual = c.length ? c.map((o) => `${venc(o) ? `ORDEM VENCIDA ${o.codigo} (${textoValidade(o, e.lido_em)}; não é ordem vigente, mas não foi encerrada na Central) · fase real registrada:` : `ORDEM ATUAL ${o.codigo} ·`} estado ${o.estado}${o.ultima_fase ? " · última fase " + o.ultima_fase.fase + " às " + quando(o.ultima_fase.em) : " · sem fase do agente ainda"} · tarefa ${o.tarefa || "—"}${venc(o) ? "" : " · " + textoValidade(o, e.lido_em)}`).join("; ")
       : "nenhuma ordem em curso agora" + (u[0] ? ` · última concluída ${u[0].codigo} às ${quando(u[0].concluida_em)} · tarefa ${u[0].tarefa || "—"}` : "");
     L.push(`- ${ag(a)} (${a}): ${atual}${u.length > 1 && c.length ? ` · última concluída ${u[0].codigo} às ${quando(u[0].concluida_em)}` : ""}${u.length > 1 && !c.length ? ` · antes: ${u[1].codigo} às ${quando(u[1].concluida_em)}` : ""}${st ? ` · pode receber ordem agora: ${st.pode_emitir_agora ? "sim" : "não"} (${curto(st.motivo, 120)})` : ""}`);
   }
   if (e.janela) L.push(`Janela ${e.janela.ordem} até ${quando(e.janela.fim)} (${e.janela.minutos_restantes} min restantes) · por desenvolvedor: ${Object.entries(e.janela.agentes || {}).map(([k, v]) => ag(k) + " " + v).join(", ") || "—"}.`);
   else L.push("Nenhuma janela aberta agora: nenhum desenvolvedor pode ser acionado até o Renato abrir uma.");
-  for (const o of (e.abertas_recentes || []).slice(0, 8)) L.push(`- aberta ${o.codigo} · ${ag(o.para)} · ${o.estado}${o.vencida ? " (vencida)" : ""} · tarefa ${o.tarefa || "—"} · última fase ${o.ultima_fase?.fase || "—"} às ${quando(o.ultima_fase?.em)}`);
+  // r2 (M-1): vigentes e mais novas primeiro; se algo ficou de fora (aqui ou no banco), ou se o total não veio, o texto diz
+  const vencA = (o) => validade(o, e.lido_em) === "vencida", abertas = [...(e.abertas_recentes || [])].sort((x, y) => vencA(x) - vencA(y) || (Date.parse(y.criada_em) || 0) - (Date.parse(x.criada_em) || 0));
+  const total = Number.isInteger(e.abertas_recentes_total) ? e.abertas_recentes_total : null, mostradas = Math.min(abertas.length, MAX_ABERTAS_TEXTO);
+  for (const o of abertas.slice(0, MAX_ABERTAS_TEXTO)) L.push(`- aberta ${o.codigo} · ${ag(o.para)} · ${o.estado}${vencA(o) ? " (vencida)" : ""} · ${textoValidade(o, e.lido_em)} · tarefa ${o.tarefa || "—"} · última fase ${o.ultima_fase?.fase || "—"} às ${quando(o.ultima_fase?.em)}`);
+  if (total === null) L.push("(LISTA DE ABERTAS POSSIVELMENTE INCOMPLETA: a leitura não informou o total das últimas 48 h. Não afirme que não há outra ordem aberta.)");
+  else if (total > mostradas) L.push(`(LISTA DE ABERTAS INCOMPLETA: ${mostradas} de ${total} ordens pendentes/impedidas das últimas 48 h${Number.isInteger(e.abertas_recentes_vigentes) ? `, ${e.abertas_recentes_vigentes} delas não vencidas` : ""}. Não afirme que uma ordem não existe por não estar aqui; diga que a lista está cortada.)`);
   if (e.abertas_antigas) L.push(`(${e.abertas_antigas} ordens pendentes/impedidas com mais de 48 h: antigas, não são a ordem atual de ninguém.)`);
   const pend = e.memoria_pendente || [];
   L.push(pend.length ? "PROPOSTAS DE MEMÓRIA PENDENTES (ainda NÃO valem; cite #id, data e PENDENTE):" : "PROPOSTAS DE MEMÓRIA PENDENTES: nenhuma no escopo deste pedido.");

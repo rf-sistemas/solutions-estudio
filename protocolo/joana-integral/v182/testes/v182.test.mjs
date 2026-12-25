@@ -1,7 +1,7 @@
 // D1 · Joana integral v1.8.2 (TSK-20261225-DKWANV): estado operacional real antes do modelo, também sem ferramentas; nada de pedir autorização para ler.
 // Sem rede, sem banco, sem custo: o modelo é simulado. Uso: node --test protocolo/joana-integral/v182/testes/v182.test.mjs
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { montarPedido, responder, textoEstado, instrucoes, RE_PEDE_LEITURA, SEM_FERRAMENTAS, INSTRUCOES_BASE } from "../funcao/nucleo.mjs";
+import { montarPedido, responder, textoEstado, validade, instrucoes, RE_PEDE_LEITURA, SEM_FERRAMENTAS, INSTRUCOES_BASE } from "../funcao/nucleo.mjs";
 import { atender } from "../funcao/atender.mjs";
 const CTX = { status: 200, ligada: true, modelo: "gpt-5.4-nano", esforco: "none", teto_dia_usd: 0.1, gasto_hoje_usd: 0, protocolo: "DEM-20261222-P13X34WJ", projeto: "teste", situacao: "aberto",
   tarefas: [], memoria: [{ escopo: "global", tipo: "regra", texto: "Toda despesa nova precisa da aprovação do Renato." }], solicitante_nome: "Renato", seq: 144,
@@ -69,4 +69,37 @@ test("JN-08 conversa no limite de 30 mensagens: o pedido avisa onde ela começa 
 test("JN-09 sem o estado (função do banco ausente ou falha), a v1.8.2 continua respondendo como a v1.8.1, com o aviso", async () => {
   const m = respondeCom("Não consegui ler a ordem agora: a leitura da Central falhou."), d = dep(m, { estado: { status: 500, erro: "function public.joana_integral_estado does not exist" } });
   const r = await atender({ protocolo: CTX.protocolo, seq: 144 }, d); assert.equal(r.feito, true); assert.equal(r.estado, "indisponivel"); assert.match(m.vistos[0].instructions, /indisponível agora — não afirme ordem nem fase/);
+});
+// ---- r2 (ORD-20261225-A6992TN3; M-1 e M-2 do parecer D3 ORD-20261225-88HV5US6)
+const comCurso = (x) => ({ ...EST, em_curso: [{ ...EST.em_curso[0], ...x }] });
+const aberta = (i, x = {}) => ({ codigo: "ORD-20261225-AB" + String(i).padStart(3, "0"), para: "dev1-claude", tarefa: "TSK-20261223-PYGHAP", estado: "pendente", vencida: false, criada_em: new Date(Date.parse("2026-12-25T10:00:00Z") + i * 60e3).toISOString(), expira_em: "2026-12-25T23:00:00Z", ultima_fase: { fase: "emitida", em: "2026-12-25T10:00:00Z" }, ...x });
+test("JN-10 M-2: ordem em curso vigente, vencida, sem prazo e sem informação de validade têm textos diferentes; a fase real fica em todos", () => {
+  const vig = textoEstado(comCurso({ expira_em: "2026-12-25T20:00:00Z", vencida: false })), ven = textoEstado(comCurso({ expira_em: "2026-12-25T18:00:00Z", vencida: true }));
+  console.log("JN-10 " + ven.split("\n")[1]);
+  assert.match(vig, /ORDEM ATUAL ORD-20261225-85V8U8X5 .*válida até 25\/12\/2026 17:00 \(Bahia\)/); assert.doesNotMatch(vig, /VENCIDA/);
+  assert.match(ven, /ORDEM VENCIDA ORD-20261225-85V8U8X5 \(venceu em 25\/12\/2026 15:00 \(Bahia\); não é ordem vigente, mas não foi encerrada na Central\) · fase real registrada: estado em_execucao · última fase execucao às 25\/12\/2026 14:57/); assert.doesNotMatch(ven, /ORDEM ATUAL/);
+  assert.match(textoEstado(comCurso({ expira_em: null, vencida: false })), /ORDEM ATUAL .*sem prazo de validade registrado/); assert.match(textoEstado(EST), /ORDEM ATUAL .*validade não informada pela leitura/);
+  // sem o campo vencida, ou com ele atrasado, vale a comparação com a hora da leitura (o limite exato já é vencida, como na Central)
+  assert.equal(validade({ expira_em: EST.lido_em }, EST.lido_em), "vencida"); assert.equal(validade({ expira_em: "2026-12-25T18:00:00Z", vencida: false }, EST.lido_em), "vencida"); assert.equal(validade({}, EST.lido_em), "desconhecida");
+});
+test("JN-11 M-2: com uma vencida e uma vigente do mesmo desenvolvedor, a vigente vem primeiro e só ela é ATUAL", () => {
+  const t = textoEstado({ ...EST, em_curso: [{ ...EST.em_curso[0], vencida: true, expira_em: "2026-12-25T18:00:00Z" }, { ...EST.em_curso[0], codigo: "ORD-20261225-VIGENTE1", vencida: false, expira_em: "2026-12-25T20:00:00Z" }] });
+  assert.ok(t.indexOf("ORDEM ATUAL ORD-20261225-VIGENTE1") < t.indexOf("ORDEM VENCIDA ORD-20261225-85V8U8X5")); assert.ok(t.includes("ORDEM ATUAL ORD-20261225-VIGENTE1")); assert.equal(t.match(/ORDEM ATUAL/g).length, 1);
+});
+test("JN-12 M-2 no caminho rápido (ferramentas = false): o modelo recebe VENCIDA e a regra fase × validade antes de escrever", async () => {
+  const m = respondeCom("A ORD-20261225-85V8U8X5 está em execução, mas venceu às 15:00."), d = dep(m, { estado: comCurso({ expira_em: "2026-12-25T18:00:00Z", vencida: true }) });
+  const r = await atender({ protocolo: CTX.protocolo, seq: 144 }, d); assert.equal(r.feito, true); assert.deepEqual(m.vistos[0].tools, []);
+  assert.match(m.vistos[0].instructions, /ORDEM VENCIDA ORD-20261225-85V8U8X5/); assert.match(m.vistos[0].instructions, /Fase e validade são coisas diferentes/);
+});
+test("JN-13 M-1: 20 abertas recentes, em qualquer ordem de chegada → as 8 vigentes mais novas e o aviso com o total; até 8, sem aviso", () => {
+  const l = Array.from({ length: 20 }, (_, i) => aberta(i + 1)); l[19] = aberta(20, { vencida: true, expira_em: "2026-12-25T12:00:00Z" });
+  const t = textoEstado({ ...EST, abertas_recentes: l, abertas_recentes_total: 20, abertas_recentes_vigentes: 19 }), cod = [...t.matchAll(/^- aberta (ORD-\S+)/gm)].map((x) => x[1]);
+  assert.deepEqual(cod, [19, 18, 17, 16, 15, 14, 13, 12].map((i) => aberta(i).codigo)); assert.match(t, /LISTA DE ABERTAS INCOMPLETA: 8 de 20 .*, 19 delas não vencidas/);
+  const c = textoEstado({ ...EST, abertas_recentes: l.slice(0, 8), abertas_recentes_total: 8, abertas_recentes_vigentes: 8 }); assert.doesNotMatch(c, /INCOMPLETA/); assert.equal(c.match(/^- aberta /gm).length, 8);
+  assert.doesNotMatch(textoEstado({ ...EST, abertas_recentes_total: 0 }), /INCOMPLETA/);
+});
+test("JN-14 M-1: banco cortou (5 itens de 63) ou não informou o total (SQL anterior) → aviso; leitura falha → nenhum estado afirmado", () => {
+  assert.match(textoEstado({ ...EST, abertas_recentes: [1, 2, 3, 4, 5].map((i) => aberta(i)), abertas_recentes_total: 63 }), /INCOMPLETA: 5 de 63/);
+  assert.match(textoEstado(EST), /POSSIVELMENTE INCOMPLETA: a leitura não informou o total/);
+  for (const x of [null, { status: 500, erro: "x" }, { ...EST, status: 503 }]) { const t = textoEstado(x); assert.match(t, /indisponível agora/); assert.doesNotMatch(t, /ORD-|ORDEM|nenhuma ordem|VENCIDA/); }
 });
