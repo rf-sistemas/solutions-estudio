@@ -51,3 +51,16 @@ O contrato futuro precisa definir: rota e texto assinado de cada pedido; o que m
 ## Testes
 `node --test testes/assinatura-maestro/*.test.mjs`. Com `D4_WT=<cópia em 825bd24 ou f977c0e>`, o A-08 passa os envios pela rota e pela conferência de assinatura verdadeiras do D4; GitHub e banco são fingidos.
 Tamanhos conferidos no navegador: 1205×753 e 753×1205 (estimativa do Tab S9 na densidade padrão), 1205×640, 1280×800 e 800×1280. O Renato aprovou a versão `b4ffe31` no Tab S9 físico em 22/12; os ajustes desta versão só foram vistos no navegador.
+
+## Ligada à Central (25/12/2026, ordem do Renato sobre a I-2)
+| Arquivo | O que faz |
+|---|---|
+| `central.html` | a mesma tela, sem simulação, para uso real; `index.html` continua sendo a prévia |
+| `central.mjs` | login, endereço da decisão e rotas `/pts/v1/maestro/*` pela `porta-maestro.mjs` do D4 (`8c5430d`, cópia exata) |
+| `entrada.js` | nas telas atuais, leva "Aprovar" e "Publicar" para cá quando o banco novo está instalado |
+
+- Endereço: `central.html?tarefa=TSK-…&demanda=DM-…&tela=pasta/arquivo.html&largura=1280`. Tarefa sem tela: `relatorio=pasta/arquivo.json` no lugar de `tela`. Sem esses dados, a página pede três campos.
+- **Tarefa sem tela** (`DECISAO-TECNICA/1`): no lugar da comparação aparece o texto montado pela Central, com os avisos. Esta parte é nova e ainda não foi vista pelo Renato.
+- Só há botão de assinar com a comparação, ou o relatório, daquela versão desenhada na tela.
+- Novo ajuste e Desistir usam o contrato real do D4 (`RETIRADA-MAESTRO/1`). As pendências antigas acima sobre esse contrato estão resolvidas.
+- A tela não rejeita: Rejeitar e Cancelar seguem no Painel de Homologação.

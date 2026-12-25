@@ -1,27 +1,39 @@
 // Assinatura do Maestro (D7): desenha as etapas, os avisos e a folha de assinatura. As regras estão em fluxo.mjs.
 // A comparação usa a mesma peça da prévia aprovada (alteracoes-maestro/fonte-maestro.js): quadro sem scripts e sem rede.
 import { criarFluxo } from "./fluxo.mjs";
-import { criarSimulacao, PEDIDO, LARGURA } from "./simulacao.mjs";
 import { sha256 } from "./contrato-d4/decisao-cliente.mjs";
 const $ = (id) => document.getElementById(id), { esc, ehHex } = window.AlteracoesMedida;
 const hora = (x) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(x)), curto = (c) => c.slice(0, 7);
-const sim = criarSimulacao(); sim.assinarNaTela = assinarSimulado; let automatico = false;
-const fluxo = criarFluxo({ porta: sim.porta, assinar: assinarSimulado, depois: sim.depois, tarefa: sim.tarefa, demanda: sim.demanda, tela: sim.tela, largura: LARGURA, agora: sim.agora, mudou: () => desenhar() });
+// central.html usa a Central e a passkey de verdade; index.html é a prévia, com tudo simulado. Uma nunca carrega o módulo da outra.
+const real = document.documentElement.dataset.fonte === "central"; let automatico = false;
+const { criarSimulacao, PEDIDO = [], LARGURA } = real ? {} : await import("./simulacao.mjs");
+const sim = real ? await (await import("./central.mjs")).ligar() : criarSimulacao(); if (!real) sim.assinarNaTela = assinarSimulado;
+const fluxo = criarFluxo({ porta: sim.porta, assinar: real ? sim.assinar : assinarSimulado, depois: sim.depois, ...(sim.contrato ? { contrato: sim.contrato } : {}), tarefa: sim.tarefa, demanda: sim.demanda, tela: sim.tela, largura: LARGURA ?? sim.largura, agora: sim.agora, mudou: () => desenhar() });
 const f = fluxo.estado;
 
 // ---------- comparação ----------
 let modo = "divisoria", ver = "depois", x = null, fonte = null, daVersao = null;
 async function prepararComparacao() {
-  if (!f.visto || daVersao === f.visto.conteudo.previa.sha256) return;
+  if (!f.visto) return;
+  if (f.visto.relatorio) return mostrarRelatorio(f.visto);
+  if (daVersao === f.visto.conteudo.previa.sha256) return;
   const { conteudo: c, telas } = f.visto; daVersao = c.previa.sha256;
   const antes = telas.anterior ?? "<!doctype html><p>Esta tela ainda não existia.</p>", v = (commit, html, sha) => ({ commit, html, sha256: sha, largura: c.previa.largura });
-  const nova = window.FonteMaestro({ ler: async () => ({ formato: "ALTERACAO-MAESTRO/1", origem: "maestro", lido_em: new Date().toISOString(), demanda: { codigo: c.demanda.toUpperCase(), titulo: c.demanda, tela: c.previa.tela },
+  const nova = window.FonteMaestro({ ler: async () => ({ formato: "ALTERACAO-MAESTRO/1", origem: "maestro", lido_em: new Date().toISOString(), demanda: { codigo: c.demanda.toUpperCase().replace(/[^A-Z0-9-]/g, "-").slice(0, 61), titulo: c.demanda, tela: c.previa.tela },
     ciclo: { situacao: "aguardando_renato" }, anterior: v(c.previa.base, antes, await sha256(antes)), propostas: [{ n: 1, ...v(c.commit, telas.proposta, c.previa.sha256) }], pedido: PEDIDO, parecer: null, decisao: null, autorizacao: null, historico: [] }) });
   await nova.abrir(); if (daVersao !== c.previa.sha256) return;
   fonte = nova.propostas.length ? nova : null; if (!fonte) { $("mudancas").textContent = "Não consegui montar a comparação: " + nova.motivoVazio; return; }
   $("mudancas").innerHTML = fonte.medir(1).mudou.map((d) => { const s = (y) => `${ehHex(y) ? `<i class="am" style="background:${y}"></i>` : ""}${esc(String(y).replace(/^([\d.]+)px$/, "$1 px"))}`; return `<div><b>${esc(d.nome)}</b> ${s(d.antes)} → ${s(d.depois)}${d.falta ? ' <span class="fora">não feita</span>' : d.pedida ? "" : ' <span class="fora">não pedida</span>'}</div>`; }).join("");
-  desenharComparacao();
+  desenharComparacao(); if (real) desenhar();
 }
+/** tarefa sem tela: o texto montado pela Central, exatamente como veio. É o hash dele que a passkey assina */
+function mostrarRelatorio({ relatorio, conteudo }) {
+  const s = conteudo.relatorio.apresentado_sha256; if (daVersao === s) return;
+  $("relTexto").textContent = relatorio.texto; $("relAvisos").textContent = relatorio.avisos.join("\n"); $("relAvisos").hidden = !relatorio.avisos.length;
+  $("relatorio").hidden = false; $("comparacao").hidden = true; daVersao = s; desenhar();
+}
+/** na Central de verdade, só decide quem está vendo: sem a comparação ou o relatório desta versão na tela, não há botão */
+const naTela = () => { const c = f.ap?.conteudo; return !real || (!!c && daVersao === (c.relatorio?.apresentado_sha256 ?? c.previa.sha256) && (!!c.relatorio || !!fonte)); };
 function desenharComparacao() {
   const q = $("quadro"); q.dataset.modo = modo; q.dataset.ver = ver;
   document.querySelectorAll("button[data-modo]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modo === modo));
@@ -57,13 +69,13 @@ const AVISOS = {
   recusada: (v) => ["grave", "Assinatura recusada", `A Central não aceitou. Nada foi registrado.${motivo(v)}`, v.reabrir ? "abrir" : "assinar", v.reabrir ? "Abrir de novo" : "Assinar de novo"],
   invalidada: (v, e) => ["grave", "A versão mudou", v.caiu && e.caiu ? `Sua aprovação da versão ${curto(e.caiu.commit)} não vale mais, e nada pode ser publicado com ela. Confira a versão nova e decida outra vez.` : "O que você estava vendo não é mais a versão atual. Nada foi registrado.", "abrir", "Ver a versão nova"],
   sem_resposta: (v) => ["", "Sem resposta da Central", v.certeza ? "Nada foi registrado." : "Ainda não dá para saber se foi registrado. Tentar de novo não registra duas vezes.", v.reassinar ? "assinar" : "repetir", "Tentar de novo"],
-  sem_leitura: () => ["", "Não consegui ler a Central", "Nada mudou. Tente de novo em instantes.", "abrir", "Tentar de novo"],
+  sem_leitura: (v) => ["", "Não consegui ler a Central", `Nada mudou. Tente de novo em instantes.${real ? motivo(v) : ""}`, "abrir", "Tentar de novo"],
   sem_passkey: () => ["grave", "Passkey não cadastrada", "Sem a passkey do Renato, nada pode ser decidido. Cadastre no Painel de Homologação.", "abrir", "Verificar de novo"],
   tarde: () => ["", "A publicação já começou", "Não dá mais para desistir nem pedir ajuste desta versão por aqui. Nada foi registrado.", "abrir", "Atualizar"],
   aviso: (v) => ["", "Registrado, com um aviso", esc(v.texto), "fechar", "Entendi"],
 };
 function desenhar() {
-  const e = fluxo.resumo(), v = f.evento, a = avisoAtual(e), livre = !!f.ap && !a && !fluxo.temPendente(), fin = f.ap?.conteudo.finalidade, c = (f.ap ?? f.visto)?.conteudo;
+  const e = fluxo.resumo(), v = f.evento, a = avisoAtual(e), livre = !!f.ap && !a && !fluxo.temPendente() && naTela(), fin = f.ap?.conteudo.finalidade, c = (f.ap ?? f.visto)?.conteudo;
   $("sub").textContent = c ? `${c.demanda} · versão ${curto(c.commit)}${v?.tipo === "invalidada" ? " · não vale mais" : e.retirada ? " · retirada por você" : c.parecer.resultado === "APROVADO" ? " · auditoria favorável" : ""}` : sim.demanda;
   $("aviso").innerHTML = a ? `<div class="${a[0]}"><h2>${a[1]}</h2><p>${a[2]}</p><button type="button" class="bt a" data-acao="${a[3]}" ${f.ocupado ? "disabled" : ""}>${a[4]}</button></div>` : "";
   const invalida = v?.tipo === "invalidada" || !!e.retirada; $("velha").textContent = e.retirada ? "Você retirou esta versão." : "Esta versão não vale mais para decidir."; $("quadro").classList.toggle("velha", invalida); $("velha").hidden = !invalida;
@@ -88,7 +100,7 @@ function desenhar() {
   $("voltar").querySelectorAll("button").forEach((b) => b.disabled = f.ocupado);
   desenharHistorico(e);
   $("prazo").textContent = f.ocupado ? "Consultando a Central…" : livre ? `Você pode assinar até ${hora(f.ap.conteudo.vence_em)}.` : f.aguardo && !e.ajuste && !e.retirada && !a ? `A Central informou: ${f.aguardo}.` : "";
-  $("simNova").disabled = f.ocupado || saiu; $("simPublicar").disabled = f.ocupado || !e.autorizada || e.concluida; $("simPublicar").textContent = e.iniciada ? "Confirmar publicação" : "Iniciar publicação";
+  if (!real) { $("simNova").disabled = f.ocupado || saiu; $("simPublicar").disabled = f.ocupado || !e.autorizada || e.concluida; $("simPublicar").textContent = e.iniciada ? "Confirmar publicação" : "Iniciar publicação"; }
   document.body.dataset.ocupado = f.ocupado ? "1" : "";
   prepararComparacao();
 }
@@ -117,10 +129,10 @@ const DIGITAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 
 let resposta = null;
 function abrirFolha(acao, dados) {
   const volta = ["novo_ajuste", "desistir"].includes(acao), apr = fluxo.resumo().apr; if (volta ? !apr : !f.ap) return;
-  const c = f.ap?.conteudo ?? (f.visto?.conteudo.commit === apr?.commit ? f.visto.conteudo : { commit: apr.commit }), [t, efeito] = TEXTO[acao], aj = ["pedir_ajuste", "novo_ajuste"].includes(acao), sai = acao === "desistir";
+  const c = f.ap?.conteudo ?? (f.visto?.conteudo.commit === apr?.commit ? f.visto.conteudo : { commit: apr.commit }), [t, efeito] = TEXTO[acao], aj = ["pedir_ajuste", "novo_ajuste"].includes(acao), sai = acao === "desistir", tecnica = !!c.relatorio;
   f.evento = null; desenhar();
   $("fForm").innerHTML = `<h2 id="fTitulo">${t}</h2>${aj ? `<div><label for="ajTexto">O que precisa mudar?</label><textarea id="ajTexto" rows="3" maxlength="1300" placeholder="Ex.: deixar o botão um pouco mais baixo">${esc(dados.texto ?? "")}</textarea></div>
-    <div class="dois"><div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional" value="${esc(dados.valores?.altura ?? "")}"></div><div><label for="ajCor">Nova cor</label><input id="ajCor" autocomplete="off" placeholder="opcional" value="${esc(dados.valores?.fundo ?? "")}"></div></div>` : ""}${sai ? `<div><label for="sairTexto">Por que está desistindo?</label><textarea id="sairTexto" rows="2" maxlength="1300" placeholder="opcional">${esc(dados.texto ?? "")}</textarea></div>` : ""}
+    <div class="dois"${tecnica ? " hidden" : ""}><div><label for="ajAltura">Nova altura (px)</label><input id="ajAltura" inputmode="numeric" placeholder="opcional" value="${esc(dados.valores?.altura ?? "")}"></div><div><label for="ajCor">Nova cor</label><input id="ajCor" autocomplete="off" placeholder="opcional" value="${esc(dados.valores?.fundo ?? "")}"></div></div>` : ""}${sai ? `<div><label for="sairTexto">Por que está desistindo?</label><textarea id="sairTexto" rows="2" maxlength="1300" placeholder="opcional">${esc(dados.texto ?? "")}</textarea></div>` : ""}
     <dl><dt>Alteração</dt><dd>${esc(document.querySelector("h1").textContent)}</dd><dt>Versão</dt><dd>${curto(c.commit)}</dd>${c.parecer ? `<dt>Auditoria</dt><dd>${c.parecer.resultado === "APROVADO" ? "Favorável" : "Não favorável"}</dd>` : ""}</dl><p>${efeito}</p><p class="falha" role="alert"></p>
     <button class="bt ${acao === "aprovar" ? "v" : sai ? "p" : "a"}">Assinar com passkey</button><button type="button" class="bt l" data-fechar>Voltar</button>`;
   $("fForm").oninput = () => { const m = $("fForm").querySelector(".falha"); if (m) m.textContent = ""; };
@@ -172,13 +184,16 @@ async function cenario(nome) {
   if (nome === "sem_resposta") { sim.proxima = "resposta_perdida"; await autorizar(); }
   automatico = false; sim.rapido = false; $("cenario").value = nome;
 }
-let fila = Promise.resolve();
-const escolher = (nome) => (fila = fila.then(() => cenario(nome)));
-$("cenario").onchange = (ev) => escolher(ev.target.value);
-$("simNova").onclick = async () => { sim.versaoNova(); if (!f.ap) await fluxo.abrir(); };   // com a prévia aberta, a mudança só aparece quando a pessoa tenta assinar, como no uso real
-$("simPublicar").onclick = async () => { if (fluxo.resumo().iniciada) sim.publicar(); else sim.iniciar(); await fluxo.abrir(); };
 setInterval(() => fluxo.relogio(), 1000); setInterval(() => fluxo.acompanhar(), 10e3);
-const doEndereco = () => { const n = location.hash.slice(1).replace(/-/g, "_"); return [...$("cenario").options].some((o) => o.value === n) ? n : "decidir"; };
-addEventListener("hashchange", () => escolher(doEndereco()));
-await escolher(doEndereco());
+if (real) { document.querySelector("h1").textContent = sim.titulo; await fluxo.abrir(); }
+else {
+  let fila = Promise.resolve();
+  const escolher = (nome) => (fila = fila.then(() => cenario(nome)));
+  $("cenario").onchange = (ev) => escolher(ev.target.value);
+  $("simNova").onclick = async () => { sim.versaoNova(); if (!f.ap) await fluxo.abrir(); };   // com a prévia aberta, a mudança só aparece quando a pessoa tenta assinar, como no uso real
+  $("simPublicar").onclick = async () => { if (fluxo.resumo().iniciada) sim.publicar(); else sim.iniciar(); await fluxo.abrir(); };
+  const doEndereco = () => { const n = location.hash.slice(1).replace(/-/g, "_"); return [...$("cenario").options].some((o) => o.value === n) ? n : "decidir"; };
+  addEventListener("hashchange", () => escolher(doEndereco()));
+  await escolher(doEndereco());
+}
 document.documentElement.dataset.pronto = "1";

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-fonte="central">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assinatura do Maestro</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../marca/simbolo.png">
+<link rel="stylesheet" href="../alteracoes-maestro/alteracoes.css">
+<link rel="stylesheet" href="assinatura.css">
+</head>
+<body>
+<header class="top">
+  <img src="../marca/simbolo.png" alt="">
+  <div class="marca"><b>SOLUTIONS</b><span>Estúdio de Desenvolvimento</span></div>
+  <span class="local">Assinatura do Maestro</span>
+</header>
+<main id="as">
+  <div class="cab"><div><h1>Assinatura do Maestro</h1><p id="sub"></p></div></div>
+  <section class="card palco" aria-label="O que você está decidindo">
+    <div id="relatorio" hidden><p id="relAvisos"></p><pre id="relTexto" tabindex="0"></pre></div>
+    <div id="comparacao">
+    <div class="ferr">
+      <div class="modos" role="group" aria-label="Modo de comparação">
+        <button type="button" data-modo="divisoria">Divisória</button><button type="button" data-modo="lado">Lado a lado</button><button type="button" data-modo="alternar">Alternar</button>
+      </div>
+      <button type="button" class="bt l" id="trocar" hidden></button>
+    </div>
+    <div id="quadro" class="destacado">
+      <figure class="lado-a"><figcaption>Versão atual</figcaption><div class="tela real" id="tAntes"></div></figure>
+      <figure class="lado-d"><figcaption id="legDepois">Versão proposta</figcaption><div class="tela real" id="tDepois"></div></figure>
+      <div id="linha" role="slider" tabindex="0" aria-label="Divisória entre antes e depois" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    </div>
+    </div>
+    <p id="velha" hidden>Esta versão não vale mais para decidir.</p>
+    <div id="mudancas"></div>
+  </section>
+  <section class="card decidir" aria-label="Etapas da decisão">
+    <div id="aviso" role="alert"></div>
+    <ol id="etapas"></ol>
+    <p id="prazo"></p>
+    <div id="voltar" hidden>
+      <p><b>Mudou de ideia?</b> Só até a publicação começar.</p>
+      <div class="dois"><button type="button" class="bt l" data-acao="novo_ajuste">Novo ajuste</button><button type="button" class="bt l p" data-acao="desistir">Desistir</button></div>
+    </div>
+    <details id="historico" hidden><summary></summary><ol></ol></details>
+  </section>
+</main>
+<form id="dados" class="card" hidden novalidate>
+  <h2>Qual alteração você quer decidir?</h2>
+  <p>Falta o endereço completo desta decisão. Ele vem junto com o aviso da entrega; sem o aviso, preencha os três campos.</p>
+  <div><label for="dTarefa">Tarefa</label><input id="dTarefa" autocomplete="off" autocapitalize="characters" placeholder="TSK-20261225-ABC123"></div>
+  <div><label for="dDemanda">Demanda</label><input id="dDemanda" autocomplete="off" placeholder="DM-PED-..."></div>
+  <div><label for="dArquivo">Arquivo da tela (.html) ou do relatório técnico (.json)</label><input id="dArquivo" autocomplete="off" autocapitalize="none" placeholder="pasta/arquivo.html"></div>
+  <p class="falha" id="dFalha" role="alert"></p>
+  <button class="bt a">Abrir</button>
+</form>
+<dialog id="folha" aria-labelledby="fTitulo"><form id="fForm" novalidate></form></dialog>
+<script src="../alteracoes-maestro/alteracoes-core.js"></script>
+<script src="../alteracoes-maestro/alteracoes-medida.js"></script>
+<script src="../alteracoes-maestro/fonte-maestro.js"></script>
+<script type="module" src="assinatura-tela.mjs"></script>
+</body>
+</html>
