@@ -19,6 +19,15 @@
 -- Falha fechada: config.d4_coordenacao ausente = desligado. Volta: sql/d4_coordenacao_volta.sql
 begin;
 
+-- CD-A (parecer D3 778992e): só entra sobre o acionamento que confere a credencial (R1-A). Olha o que está no banco, não um número de versão.
+-- A volta só do R1-A e a do dia inteiro continuam aceitas: a regra segue ligada às duas funções.
+do $$ begin
+  if to_regprocedure('public.pts_d4_acionamento(text,jsonb)') is null then raise exception 'INCOMPATÍVEL: falta o acionamento. Aplique antes acionamento-d4/sql/d4_acionamento.sql deste mesmo commit; nada foi aplicado' using errcode = 'P0001'; end if;
+  if to_regprocedure('pts_hml.d4_ac_credencial(text)') is null or (select count(*) from pg_proc where prosrc like '%d4_ac_credencial(%'
+       and oid in (to_regprocedure('pts_hml.d4_ac_bloqueio(text,text,text,boolean)'), to_regprocedure('public.pts_d4_acionamento(text,jsonb)'))) <> 2 then
+    raise exception 'INCOMPATÍVEL: o acionamento instalado é anterior ao R1-A. Reaplique antes acionamento-d4/sql/d4_acionamento.sql deste mesmo commit; nada foi aplicado' using errcode = 'P0001'; end if;
+end $$;
+
 -- F-2 (parecer D3 0f007b9): a volta GUARDA as tabelas da coordenação no esquema d4_guarda, com as assinaturas do Renato. Reaplicar as traz de
 -- volta, as mesmas (não é cópia), antes de qualquer outra coisa: as ordens antigas continuam com a autorização que as sustenta.
 do $$ declare t text; begin

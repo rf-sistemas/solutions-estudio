@@ -3,6 +3,7 @@
 # Antes: conferir-antes.sql. Um passo de cada vez; parar na primeira recusa. Todo passo é uma transação: recusado, não deixa nada pela metade.
 # Passos 1 a 4 (S20): o D1 relata que já estão no HML desde 24/12. Se conferir-antes.sql confirmar (linha 12), comece no passo 5 e, na volta, pare antes deles.
 # Junto com P-1, ritmo e conjunto do D1: ver CONJUNTO-D1.md.
+# Acionamento e coordenação têm de ser do mesmo commit: versões misturadas são recusadas (VERSOES.md). Depois de instalar, a linha 13 de conferir-antes.sql tem de vir true.
 autonomia-d4/sql/d4_fila_classificada.sql | -
 autonomia-d4/sql/d4_central_seguro.sql | autonomia-d4/sql/d4_s20_volta.sql
 autonomia-d4/sql/d4_projeto_repositorio.sql | -

@@ -5,9 +5,10 @@ cbe547b18de5ce4a22ec27c5b788468b885999ad5c679a5a845b7e8067ab5576  ./CORRECOES-D3
 cd0aac36726c174fe8863970e578350b1397cc257d7b0e65edc1e6cfa2b4c384  ./INTEGRACAO-D1.md
 4728fc7a122724b6baface6143e2029bc82681e18a8d73618f4f1ecb4617cdd6  ./INTERROMPER.md
 4954b1e97591c43b385d482a52b691b0cabc8ad63396cbb5b89bf9fe9e08bcf5  ./LEIA-ME.md
-31a0444bed6d86601073ffaa12b473418d08ec02d6d744e6b767603981a85183  ./ORDEM-HML.txt
+4a6164559769075e33e98808b43c2ca24312541de33470dd0d5b74a960731979  ./ORDEM-HML.txt
 0ac9e51a9f1526fe0c99d25cbf2729ed3b2f501446b03929476f4c0af30c30b3  ./R1A-CREDENCIAL.md
 f161412f70577062c01a330222305a38e89ffda7d6605d1fe27f5a6f3ed2e7dd  ./TELA-D7.md
+0a0f6a02770bdc9b0a6d081f2ebb8366a0459002860d87a5a0f362033a0283b3  ./VERSOES.md
 a7886931bb92a717dd522fb0092cf71ff2ce755395fdd3a64c62727c4486674e  ./cliente/coordenacao-cliente.mjs
 486275b77d80ae4e2342c5c9b982a87d2799db64e26fee2ee6a05beb867e5329  ./cliente/interrupcao-cliente.mjs
 f59afb2a3bf3c5564a88ce2a9a208fb7b86f273a4950b58d4c0ce14f28f50945  ./evidencias/conjunto-d1.txt
@@ -25,6 +26,7 @@ ce42e7ab87260474bf5b6adfb227fcf39d597623c779d0cb6309081fc6e162e2  ./evidencias/r
 0d235a9b88ad3bbf361ea33888f0e11aea98c691f0dfc18c01f640c4899ddc62  ./evidencias/tela-d7.txt
 9de58ed2e2570185a157eb4bf778fdf3d2b9255122b9a3deebb162974b994638  ./evidencias/testes-d3.txt
 304599bc37a6fa70e6bd60b9f9d6b65df17fc6865cf23b54100fc27806c59830  ./evidencias/testes.txt
+9500784d7a6af107bba94efd2a52d77dc2e84c5998cb824b5f535082f759a808  ./evidencias/versoes.txt
 16732ea3fc8f770831094b92408e7abbc7933180ddaf56bd016cd39562b9a6ec  ./mcp/coordenacao-mcp.ts
 4e708fb88731513622831862b5d3cd3de5c3550e7be0712cf81b18976e3713db  ./nucleo/conferencia.mjs
 4e75c57b33c34b8a5a5fab3f46c8793effc898da1bd80f9950a48b6d8d4fffee  ./nucleo/coordenador.mjs
@@ -36,14 +38,14 @@ ab759a7b097b886b6a3d31e3665c50fb42bab381c6845e706ede5b4f9c11a1f5  ./proposta-d1/
 d0b7a4228416e74ad278418bd1264a31fcb4fb769fe46891846678c52c43af61  ./proposta-decisao-segura/q5-desistencia-simultanea.patch
 e74ee0b25b14a703df64fbdcf92e7b0d26a5f1db1c0429c88ca392dfdaab7f73  ./rota/coordenacao.ts
 715c21acfc26d749902aadcc902911670683a087bc612c16e0210342132e87bc  ./rota/estudio-joana.patch
-e45a598c058e6ab2de974405a133fcf6b07b5b2de0afda188ef1bddbfba24c76  ./sql/conferir-antes.sql
+e17445f51451931a41344254438d4e8eaa345bf648a69bc9cd8709069d292659  ./sql/conferir-antes.sql
 dbf4e4b8fbb762285fe78163abe6b0ea40a015dbbf7b223325de1cea8eae7dd9  ./sql/d4_c8_registro.sql
 9ed4449a49343ede205bd9a4d0f126a5c83f4cfd7b1c83e7059fa9bcd9c6b1e9  ./sql/d4_c8_registro_volta.sql
 5128679099bed202e6bb6eeb54ff44709b103cf6f4fe57f70554cd358d4cb94b  ./sql/d4_canal_parecer_e_situacao.sql
 b1dad4d1a6b75549773772a41a53b1564533c6e6ca842e324e3b8b33c57e64e6  ./sql/d4_canal_parecer_e_situacao_volta.sql
 59243054e23ae5bffc214bc357d5e23350ca6c62d1aaadfc07f5d17e0f1643eb  ./sql/d4_canal_varias_tarefas.sql
 7973c114640b6972a1ce2f63078a73851369e04e72f92ddb79ea0e9983b79db3  ./sql/d4_canal_varias_tarefas_volta.sql
-396ab5e558a11887be0e011b046b7f74465450f1768a65f84230bffc8934ccb1  ./sql/d4_coordenacao.sql
+17ad1ae15f6329bae744b8c92349eaffdaa3e2a53ed713421b2744392747c877  ./sql/d4_coordenacao.sql
 6e03eba2160ec2b453b2920db35bdfa05a7b562fbf76cf800fda8e81a79530af  ./sql/d4_coordenacao_volta.sql
 5042d2851660c2b0a486b037069563a3520cb949d3626baeafbfce04b09a7d39  ./testes/apoio/d3-direto/SHA256SUMS
 e1f94fc9ddcc4695d1ff5deda7007abb52e7e8453f23970eb19683d3787d53cd  ./testes/apoio/d3-direto/d3-direto-edge.sql
@@ -69,3 +71,4 @@ df4536dd3fce5dc07b96b4ad06209a9d40b8213acad70d8acf6fc39f351dd3f1  ./testes/mutac
 3da84a724cbc79780a50e95a0053474ba48b22de8fb4a88fdd82ba6dc1051be7  ./testes/mutacoes.sh
 d43ddaafa765462e79d17a5b2dc0454c05f9020bcf843ffdff563fb813379280  ./testes/rodar.sh
 721327f4767af2dc8930d1a558bea5ef851fdba04706647f5eb46bd64cb8b196  ./testes/roteiro.sh
+6001c6e9395d7b528ce8a7798fa4b3c0f18be2dc11412b98a9d1667fbc068719  ./testes/versoes/rodar.sh

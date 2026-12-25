@@ -1,0 +1,28 @@
+CD-A sobre 71467be. 25/12/2026, laboratório.
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ VC-01 coordenação sem acionamento: recusada, com o nome do que falta, e o banco não muda
+✔ VC-02 coordenação nova sobre o acionamento da 25bf7d2: recusada, e o banco não muda
+✔ VC-03 a conferência acusa a 25bf7d2 (linha 13)
+✔ VC-04 recusada, o caminho indicado resolve: acionamento novo, depois coordenação
+✔ VC-05 acionamento novo sobre a coordenação da 25bf7d2: recusado, e o banco não muda
+✔ VC-06 o caminho indicado resolve: volta da coordenação e os dois novos
+✔ VC-02 coordenação nova sobre o acionamento da ffbd1d7: recusada, e o banco não muda
+✔ VC-03 a conferência acusa a ffbd1d7 (linha 13)
+✔ VC-04 recusada, o caminho indicado resolve: acionamento novo, depois coordenação
+✔ VC-05 acionamento novo sobre a coordenação da ffbd1d7: recusado, e o banco não muda
+✔ VC-06 o caminho indicado resolve: volta da coordenação e os dois novos
+✔ VC-07 acionamento antigo rodado por cima do par certo: o arquivo antigo não sabe recusar, mas a conferência acusa e a coordenação não reaplica
+✔ VC-08 coordenação antiga rodada sobre o acionamento novo: a conferência acusa e o acionamento não reaplica
+✔ VC-09 roteiro inteiro com as peças do D1: entra sem recusa (feito na montagem) e a conferência aprova
+✔ VC-10 o resultado é idêntico ao da 71467be: as correções aprovadas não mudaram
+✔ VC-11 reaplicar os dois, em qualquer ordem, é aceito e não muda nada
+✔ VC-12 sobre a 71467be já instalada também
+✔ VC-13 acionamento da 3e2fb8c, que já tem o R1-A, é compatível
+✔ VC-14 com o R1-A e o dia inteiro desfeitos de propósito, reaplicar a coordenação é aceito e não os religa
+✔ VC-15 volta inteira do roteiro: só as peças do D1
+✔ VC-16 e instalar de novo depois da volta dá o mesmo banco
+✔ VC-17 contraprova: sem a trava, a coordenação entra pela metade (o CD-A)
+✔ VC-18 contraprova: sem a trava, o acionamento entra sobre a coordenação antiga
+✔ VC-19 o ajuste da integração da comunicação (43364dd) entra e volta
+tudo aprovado: 24 conferências

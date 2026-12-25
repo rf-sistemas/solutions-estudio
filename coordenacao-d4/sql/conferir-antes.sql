@@ -12,5 +12,9 @@ select * from (values
   (9, 'nenhuma guarda de uma volta anterior', to_regclass('d4_guarda.d4_co_propostas') is null, 'há guarda: d4_coordenacao.sql a devolve sozinho; não apague'),
   (10, 'coordenação ainda não aplicada', to_regclass('pts_hml.d4_co_propostas') is null, 'já aplicada: reaplicar é aceito'),
   (11, 'coordenação desligada', coalesce((select valor->>'ligado' from pts_hml.config where chave = 'd4_coordenacao'), 'false') <> 'true', 'desligue antes: config.d4_coordenacao'),
-  (12, 'passos 1 a 4 (S20) ainda por aplicar', to_regprocedure('pts_hml.d4_ordem_unica()') is null, 'S20 já aplicado (HML desde 24/12): comece no passo 5; com o ritmo do D1 instalado, repetir o passo 2 é recusado')
+  (12, 'passos 1 a 4 (S20) ainda por aplicar', to_regprocedure('pts_hml.d4_ordem_unica()') is null, 'S20 já aplicado (HML desde 24/12): comece no passo 5; com o ritmo do D1 instalado, repetir o passo 2 é recusado'),
+  (13, 'acionamento e coordenação da mesma geração (ou ainda não instalados)', to_regprocedure('public.pts_d4_acionamento(text,jsonb)') is null and to_regprocedure('public.pts_d4_coordenacao(text,jsonb)') is null
+     or to_regprocedure('pts_hml.d4_ac_credencial(text)') is not null and not exists (select 1 from pg_proc where prosrc not like '%d4_ac_credencial(%' and oid in (to_regprocedure('public.pts_d4_acionamento(text,jsonb)'),
+          to_regprocedure('pts_hml.d4_ac_bloqueio(text,text,text,boolean)'), to_regprocedure('pts_hml.d4_co_bloqueio(text,text,text,boolean)')))
+        and to_regprocedure('public.pts_d4_acionamento(text,jsonb)') is not null, 'versões misturadas: volte a coordenação e o acionamento e instale os dois do mesmo commit')
 ) v(n, conferencia, ok, se_nao) order by n;

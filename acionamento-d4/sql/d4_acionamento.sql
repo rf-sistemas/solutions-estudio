@@ -15,6 +15,13 @@
 -- Volta: sql/d4_acionamento_volta.sql
 begin;
 
+-- CD-A (parecer D3 778992e): com uma coordenação anterior ao R1-A instalada, D1 a D3 ficariam sem a conferência da credencial, e sem aviso.
+do $$ begin
+  if to_regprocedure('public.pts_d4_coordenacao(text,jsonb)') is not null
+     and not coalesce((select prosrc like '%d4_ac_credencial(%' from pg_proc where oid = to_regprocedure('pts_hml.d4_co_bloqueio(text,text,text,boolean)')), false) then
+    raise exception 'INCOMPATÍVEL: a coordenação instalada é anterior ao R1-A. Rode antes coordenacao-d4/sql/d4_coordenacao_volta.sql (guarda as assinaturas) e instale os dois arquivos deste mesmo commit; nada foi aplicado' using errcode = 'P0001'; end if;
+end $$;
+
 create table if not exists pts_hml.d4_ac_perfis (
   agente text primary key check (agente in ('desenvolvedor-4','desenvolvedor-5','desenvolvedor-6','desenvolvedor-7','desenvolvedor-8')),
   apelido text not null, papel text not null, tipos text[] not null default '{}',
