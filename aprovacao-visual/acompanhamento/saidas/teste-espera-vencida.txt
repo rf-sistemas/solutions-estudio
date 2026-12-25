@@ -1,0 +1,6 @@
+V-1, ordem vencida · dados simulados · 2026-12-25T04:47:21Z
+ok 1 - V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prevê novo acionamento
+# pass 1
+# fail 0
+O mesmo caso sobre o núcleo do 50f8962: falha
+Comparação com o 50f8962, no prazo: 1448 momentos, 0 diferentes · dados reais iguais: true

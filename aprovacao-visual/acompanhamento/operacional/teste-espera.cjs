@@ -119,3 +119,17 @@ test("PN-13 leitura incremental igual à completa em cada momento, sem linha rep
     }
   }
 });
+
+test("V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prevê novo acionamento", () => {
+  const v503 = ["emitida", "acionada", "falha503"], casos = [[8, ["emitida", "acionada"], /se nada chegar até 12:20, a Central registrará o impedimento; a validade venceu/], [8, v503, /respondeu 503[\s\S]*até 12:20, a Central registrará o impedimento/],
+    [20.5, ["emitida", "acionada", "retomada"], /vencida sem recebimento; a Central registrará o impedimento/], [24, ["emitida", "acionada", "retomada", "redisparo"], /até 12:41, a Central registrará o impedimento/],
+    [81, ["emitida", "acionada", "retomada"], /já deveria ter registrado o impedimento e não registrou: conferir/], [8, ["emitida", "acionada", [2, "impedimento", "central", "central: x"], [6, "retomada", "joana", "reabrir"]], /a Central registrará o impedimento/]];
+  for (const [m, fases, certo] of casos) for (const [q, f] of DUAS) for (const pode of [true, false]) {
+    const d = f(m, { fases, validade: 5, pode, ultimo: fases === v503 ? "falhou" : "aceito" }), t = JSON.stringify([d.monitor, d.estado, d.atividade, d.disponibilidade.motivos.filter((y) => y.fonte === "Central"), d.impedimentos]);   // o motivo escrito pela Central sai como veio
+    assert.match(d.monitor.motivo.texto, certo, q + " " + m);
+    assert.doesNotMatch(t, /de 2 ·|de novo|vai acionar|aguardando a Central acionar|em retomada|recuperação automática/, q + " " + m); assert.equal(d.monitor.situacao.chave, "aguardando"); seguro(d, q);
+    const p = f(m, { fases, ultimo: fases === v503 ? "falhou" : "aceito" }).monitor.motivo.texto; assert.doesNotMatch(p, /registrará/, "no prazo, o texto aprovado não muda");
+  }
+  const x = cenario(8, { fases: ["emitida", "acionada"], validade: 5 }); x.doc.ordens_abertas[0].expira_em = null; x.central.ordens[0].expira_em = null; x.doc.ordens_abertas = [{ ...x.doc.ordens_abertas[0], codigo: "ORD-FICT-OUT" }]; x.doc.ordens_abertas_resumo.ha_mais = true;
+  assert.match(D1(painel(x, { operacional: x.doc })).monitor.motivo.texto, /a Central registrará o impedimento/, "vencida fora da página, sem a data");
+});
