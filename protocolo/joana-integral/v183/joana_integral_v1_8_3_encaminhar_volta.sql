@@ -1,0 +1,13 @@
+-- Volta da v1.8.3. Tira a porta e as funções; tarefas, ordens e vínculos já registrados na Central e no canal ficam como estão.
+-- Se houver intenções gravadas, a trilha é PRESERVADA (as tabelas ficam, sem porta). Sem nenhuma, as tabelas saem e o banco volta ao de antes.
+begin;
+drop function if exists public.joana_encaminhar(text, jsonb);
+drop function if exists joana_memoria._enc_conciliar(bigint, text);
+drop function if exists joana_memoria._enc_json(joana_memoria.intencoes);
+drop function if exists joana_memoria._enc_elegivel(text);
+do $$ begin
+  if to_regclass('joana_memoria.intencoes') is not null and not exists (select 1 from joana_memoria.intencoes) then
+    drop table joana_memoria.intencao_passos; drop table joana_memoria.intencoes; drop function joana_memoria._intencao_protegida(); end if;
+end $$;
+delete from joana_memoria.config where chave in ('encaminhar', 'encaminhar_projetos', 'encaminhar_max_dia');
+commit;

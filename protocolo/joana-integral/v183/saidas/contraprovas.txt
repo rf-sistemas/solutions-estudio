@@ -1,0 +1,12 @@
+✔ sem-titular → falha EN-08
+✔ sem-escopo → falha EN-10
+✔ sem-saldo-e-orcamento → falha EN-10
+✔ sem-chave-unica → falha EN-04
+✔ sem-reserva → falha EN-21
+✔ sem-interruptor → falha EN-14
+✔ acionada-sem-aceite → falha EN-07
+✔ ordem-id-novo-a-cada-tentativa → falha EN-06
+✔ sem-refazer-confirmacao → falha EN-16
+✔ exclusiva-vira-acao → falha EN-13
+✔ sem-trava-de-promessa → falha EN-15
+✔ consulta-oferece → falha EN-03

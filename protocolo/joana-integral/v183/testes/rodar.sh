@@ -1,0 +1,10 @@
+#!/bin/bash
+# bash protocolo/joana-integral/v183/testes/rodar.sh   (Node 22+, PostgreSQL 16, git com acesso ao repositório). Tudo local e descartável.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e
+r() { node --test --experimental-strip-types --no-warnings --test-reporter=spec --test-name-pattern="$2" "$AQ/$1.test.mjs" > "$X/$3.saida" 2>&1; }
+# partes independentes ao mesmo tempo (cada teste cria o seu banco)
+if [ -n "${FILTRO:-}" ]; then r encaminhar "$FILTRO" a & r banco "$FILTRO" b & else
+r encaminhar '^EN-0[1-5]' a & r encaminhar '^EN-(0[6-9]|10)' b & r encaminhar '^EN-(1[1-9]|2[0-9])' c & r banco '^(SQ|DG)' d & fi
+for j in $(jobs -p); do wait "$j"; done
+cat "$X"/[a-d].saida | sed -E 's/ \([0-9.]+ms\)//; /failing tests:/,$d' > "$X/tudo"; [ -n "${CRU:-}" ] && cat "$X"/*.saida
+grep -vE '^ℹ|^\s*$' "$X/tudo" | grep -E "${LINHAS:-^(✔|✖|EN-|SQ-|DG-|Registro|Pedido|O filtro)}"; echo "total: $(grep -c '^✔' "$X/tudo") ok, $(grep -c '^✖' "$X/tudo") falhas"; ! grep -q '^✖' "$X/tudo"

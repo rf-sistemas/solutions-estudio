@@ -1,0 +1,36 @@
+✔ IN-01 pedido de desenvolvimento é ação
+✔ IN-02 pergunta, ideia, texto da própria Joana e pergunta de capacidade são consulta
+✔ IN-03 ato exclusivo do titular, desistência e retomada têm classe própria
+✔ IN-04 afirmação ou promessa de ação sem prova é apontada
+✔ IN-05 negativa, fato com código lido do banco e ação provada passam
+✔ IN-06 corte tira só a frase sem prova
+✔ IN-07 pedido de confirmação e opções A/B são reconhecidos
+✔ IN-08 sem o encaminhador, o pedido ao modelo é idêntico ao da r2 (com e sem ferramentas)
+✔ N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
+✔ N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
+✔ N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
+✔ N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7
+✔ N-05 ferramenta buscar_memoria: estrita, só leitura, sem campo de projeto (a permissão vem do pedido)
+✔ N-06 responder: busca pelo assunto da última mensagem, só no projeto do pedido; a resposta sai e o pedido leva a seção
+✔ N-07 cumprimento não busca nada (sem custo extra) e a resposta segue igual
+✔ N-08 busca fora do ar não impede a resposta: vira aviso no pedido
+✔ N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consulta limitada; resultado volta ao modelo
+✔ N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)
+✔ N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções
+✔ N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados
+✔ JN-01 ordem ≠ tarefa: o pedido traz a ORDEM ATUAL da Central (ORD, estado, fase, horário da Bahia) separada da tarefa TSK do painel
+✔ JN-02 diretriz do Renato recuperada: a proposta pendente vem com #id, data e PENDENTE, separada da memória aprovada
+✔ JN-03 caminho rápido sem ferramentas: nenhuma instrução manda usar ferramenta, tools vazio e a regra de não consultar
+✔ JN-04 quem não é o titular não recebe ordens; estado indisponível vira aviso explícito (sem inventar fase)
+✔ JN-05 o estado é lido em paralelo, ANTES do modelo, e chega ao modelo mesmo no caminho rápido (atender com ferramentas = false)
+✔ JN-06 resposta que pede autorização para LER é refeita uma vez; a final não pergunta; um segundo pedido não entra em laço
+✔ JN-07 detector: pedidos de leitura sim; pedido de AÇÃO ou oferta de ajuda não
+✔ JN-08 conversa no limite de 30 mensagens: o pedido avisa onde ela começa (nada some calado)
+✔ JN-09 sem o estado (função do banco ausente ou falha), a v1.8.2 continua respondendo como a v1.8.1, com o aviso
+✔ JN-10 M-2: ordem em curso vigente, vencida, sem prazo e sem informação de validade têm textos diferentes; a fase real fica em todos
+✔ JN-11 M-2: com uma vencida e uma vigente do mesmo desenvolvedor, a vigente vem primeiro e só ela é ATUAL
+✔ JN-12 M-2 no caminho rápido (ferramentas = false): o modelo recebe VENCIDA e a regra fase × validade antes de escrever
+✔ JN-13 M-1: 20 abertas recentes, em qualquer ordem de chegada → as 8 vigentes mais novas e o aviso com o total; até 8, sem aviso
+✔ JN-14 M-1: banco cortou (5 itens de 63) ou não informou o total (SQL anterior) → aviso; leitura falha → nenhum estado afirmado
+ℹ pass 34
+ℹ fail 0
