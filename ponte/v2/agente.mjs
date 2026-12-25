@@ -7,6 +7,7 @@
 // Com pedido.key presente, o corpo do pedido vai CIFRADO (AES-256-GCM); anexos: "anexos": ["caminho/local", ...] viram conteúdo cifrado.
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto";
 import { assinarPedido, decifrar, canon } from "./cripto.mjs";
+import { comSessao } from "./sessao.mjs";
 
 // Rotina na nuvem (OD 016): as chaves chegam por variáveis de ambiente (PONTE_<AGENTE>_ASSINATURA, _CIFRA, _PEDIDO) e vão
 // para uma pasta temporária só desta sessão (modo 600). Fora disso, a pasta ~/.ponte-<agente>.
@@ -51,7 +52,7 @@ if (cmd === "conferir") {
   } catch (e) { r.problemas.push("chaves: " + String(e.message || e).slice(0, 160)); }
   r.ok = r.problemas.length === 0; console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1);
 } else if (cmd === "pedir") {
-  const corpo = JSON.parse(a3);
+  const corpo = comSessao(JSON.parse(a3));   // D5 S-1: a fase leva a sessão real desta conversa
   if (Array.isArray(corpo.anexos)) corpo.anexos = corpo.anexos.map((f) => ({ nome: path.basename(f), base64: fs.readFileSync(f).toString("base64") }));
   const id = a4 || `${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}-${crypto.randomBytes(3).toString("hex")}-${String(corpo.acao || "x").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 12)}`;   // OD 016: o id aceito pela ponte é [a-z0-9-] ("chave_pedido" → "chave-pedido")
   const cab = { v: 2, id, agente, em: new Date().toISOString() };
