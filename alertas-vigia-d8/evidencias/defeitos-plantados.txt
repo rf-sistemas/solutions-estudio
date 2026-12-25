@@ -1,0 +1,24 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ pego por AV-01: etapa nova não avisa
+✔ pego por AV-02: credencial renovada continua aberta
+✔ pego por AV-03: um aviso por hora de falha
+✔ pego por AV-04: acusa a vigia sem tolerância
+✔ pego por AV-05: cobra a Joana de novo
+✔ pego por AV-06: sem folga no conector
+✔ pego por AV-07: avisa janela já resolvida
+✔ pego por AV-07: não confere de novo antes de tocar
+✔ pego por AV-08: ciente antigo cala o aviso pior
+✔ pego por AV-08: ignora a confirmação da Joana
+✔ pego por AV-09: ciente vale para etapa não vista
+✔ pego por AV-10: sem lembrete
+✔ pego por AV-11: pedido perdido não volta (Joana)
+✔ pego por AV-12: desiste depois das 5 tentativas
+✔ pego por AV-14: não olha o envio em andamento
+✔ pego por AV-15: insiste em aparelho cancelado
+✔ pego por AV-16: entrega duas vezes o mesmo envio
+✔ pego por AV-17: falha da Joana derruba o tablet
+✔ pego por AV-18: qualquer operador lê
+✔ pego por AV-19: destino parecido passa na borda
+✔ pego por AV-21: texto livre no agente
+defeitos plantados: 21 de 21 pegos

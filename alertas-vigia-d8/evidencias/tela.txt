@@ -1,0 +1,8 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ TL-01 o alerta entra na Central Hoje, conta no número e o Ciente registra no banco; o toque é de 44 px e nada estoura na largura
+✔ TL-02 quem não é o Renato não vê o bloco; login vencido leva ao login; sair limpa tudo
+✔ TL-03 silêncio não vira tudo certo: sem rede, vigia desligada, envio parado e Joana sem assinatura aparecem escritos
+✔ TL-04 notificação: ligar no aparelho, tocar uma vez com o Estúdio fora da vista, não tocar com ele à vista, abrir a Central pelo toque e desligar
+✔ TL-05 aberto pela notificação, vai direto à Central; o aparelho que o banco perdeu é cadastrado de novo sozinho
+✔ TL-06 desligado (data-ligado=0, como está na proposta) não lê nada e não aparece

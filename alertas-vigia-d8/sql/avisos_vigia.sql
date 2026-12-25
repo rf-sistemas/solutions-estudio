@@ -1,0 +1,245 @@
+-- D8 · LABORATÓRIO, NÃO APLICADO. Leva os alertas da vigia do D7 (adaptadores-d4-d8/operacao/vigia.sql @9f98387) à Joana e ao tablet do Renato.
+-- ADITIVO: tudo mora no esquema vigia_d8 e em duas portas (public.avisos_vigia e public.avisos_vigia_borda). Nenhuma função, tabela, gatilho ou
+-- agenda de outro desenvolvedor muda. Nasce DESLIGADO (avisos_vigia_ligar.sql).
+--   Lê:     pts_hml.alertas (só chave 'd7:%'), pts_hml.d7_situacao(), d7_vigia_estado, janelas; prova_eventos.assinaturas.
+--   Grava:  o esquema vigia_d8 e, para acordar a Joana, linhas novas em prova_eventos.envios (a fila de envio do D1, com o mesmo formato).
+-- SEM DUPLICIDADE: vários alertas sobre o mesmo problema são UM episódio. Cada etapa do episódio (ex.: 60 min, 30 min, sem janela) avisa uma vez
+-- por canal; se duas etapas chegam juntas, sai só a mais grave. Problema resolvido antes do envio não é avisado.
+-- Não vai à Joana o alerta "ela não confirmou": o despertar do D1 já a lembrou duas vezes. Esse vai só ao Renato.
+-- Conclusão e impedimento NÃO passam por aqui: já têm o caminho do D1 (despertar v0.3 e PIL-03).
+-- Volta: avisos_vigia_desligar.sql e avisos_vigia_volta.sql.
+begin;
+do $$ begin
+  if to_regprocedure('pts_hml.d7_vigia()') is null or to_regprocedure('pts_hml.d7_situacao()') is null then raise exception 'PARAR: falta a vigia do D7 (vigia.sql)'; end if;
+  if to_regclass('prova_eventos.envios') is null then raise exception 'PARAR: faltam os eventos da Joana (prova_eventos v0.2)'; end if;
+  if to_regnamespace('vigia_d8') is not null then raise exception 'PARAR: avisos da vigia já instalados'; end if;
+end $$;
+create schema vigia_d8;
+revoke all on schema vigia_d8 from public, anon, authenticated, service_role;
+
+create table vigia_d8.estado (id int primary key check (id = 1), ciclo_em timestamptz, resultado jsonb, vigia_parada_desde timestamptz);
+insert into vigia_d8.estado (id) values (1);
+create table vigia_d8.episodios (
+  id bigserial primary key, assunto text not null, tipo text not null, etapa int not null, grave boolean not null, agente text, ordem bigint, alvo text, fatos int not null default 1,
+  aberto_em timestamptz not null default clock_timestamp(), etapa_em timestamptz not null default clock_timestamp(), ultimo_em timestamptz not null default clock_timestamp(),
+  resolvido_em timestamptz, motivo text, ciente_renato timestamptz, ciente_joana timestamptz);
+create unique index um_aberto_por_assunto on vigia_d8.episodios (assunto) where resolvido_em is null;
+create table vigia_d8.fatos (alerta bigint primary key, episodio bigint not null references vigia_d8.episodios(id));   -- cada alerta da vigia entra uma vez
+create table vigia_d8.aparelhos (
+  id uuid primary key default gen_random_uuid(), pessoa uuid not null, endpoint text not null unique, p256dh text not null, auth text not null, nome text,
+  ligado_em timestamptz not null default clock_timestamp(), desligado_em timestamptz, motivo text);
+create table vigia_d8.envios (
+  id bigserial primary key, episodio bigint not null references vigia_d8.episodios(id), etapa int not null, lembrete int not null default 0, canal text not null check (canal in ('joana', 'tablet')),
+  aparelho uuid references vigia_d8.aparelhos(id), event_id text unique, token_sha text, tentativas int not null default 0, status_http int, erro text,
+  criado_em timestamptz not null default clock_timestamp(), pedido_em timestamptz not null default clock_timestamp(), entregue_em timestamptz,
+  check ((canal = 'tablet') = (aparelho is not null)), check ((canal = 'joana') = (event_id is not null)), unique (episodio, etapa, lembrete, aparelho));
+do $$ declare t text; begin foreach t in array array['estado', 'episodios', 'fatos', 'aparelhos', 'envios'] loop
+  execute format('alter table vigia_d8.%I enable row level security', t); execute format('revoke all on vigia_d8.%I from public, anon, authenticated, service_role', t); end loop; end $$;
+
+create function vigia_d8.cfg(k text) returns jsonb language sql stable set search_path = pg_catalog, pg_temp as $$ select pts_hml.cfg('d8_avisos_vigia')->k $$;
+create function vigia_d8.ligado() returns boolean language sql stable set search_path = pg_catalog, pg_temp as $$ select coalesce(vigia_d8.cfg('ligado') = 'true'::jsonb, false) $$;
+-- quem pode ver e ser avisado: só o Renato, pelo cadastro que a Central já usa (humanos_email) e com o operador ativo
+create function vigia_d8.renato(quem uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select exists (select 1 from auth.users u join public.operadores o on lower(o.email) = lower(u.email) and o.ativo
+                  where u.id = quem and lower(u.email) = lower(pts_hml.cfg('humanos_email')->>'renato.couto')) $$;
+create function vigia_d8.nome(a text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select case when a = 'dev1-claude' then 'Desenvolvedor 1' when a ~ '^desenvolvedor-[2-8]$' then 'Desenvolvedor ' || right(a, 1) else 'um agente' end $$;
+create function vigia_d8.hora(t timestamptz) returns text language sql stable set search_path = pg_catalog, pg_temp as $$ select to_char(t at time zone 'America/Bahia', 'DD/MM "às" HH24:MI') $$;
+
+-- alerta da vigia → assunto, etapa, gravidade e alvo. É a única tabela de tradução. Tipo novo da vigia não se perde: vira aviso simples.
+create function vigia_d8.traduzir(chave text, tipo text, agente text) returns table (assunto text, etapa int, grave boolean, alvo text) language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
+declare p text[] := string_to_array(chave, ':'); begin
+  if chave ~ '^d7:janela:\d+:(60|30)$' then return query select 'janela:' || p[3], case p[4] when '60' then 1 else 2 end, p[4] = '30', p[3];
+  elsif chave ~ '^d7:semjanela:\d+$' then return query select 'janela:' || p[3], 3, true, p[3];
+  elsif chave ~ '^d7:cred:[^:]+:\d+:[7310]$' then return query select 'credencial:' || p[3] || ':' || p[4], case p[5] when '7' then 1 when '3' then 2 when '1' then 3 else 4 end, p[5] in ('1', '0'), p[4];
+  elsif chave ~ '^d7:semtratar:' then return query select 'sem_tratamento', 1, false, null::text;
+  elsif chave ~ '^d7:meianoite:' then return query select 'meia_noite', 1, false, null::text;
+  elsif chave ~ '^d7:falha:' then return query select 'recuperacao', 1, true, null::text;
+  elsif chave ~ '^d7:cota:\d+:(70|85)$' then return query select 'conector', case p[4] when '70' then 1 else 2 end, p[4] = '85', null::text;
+  else return query select 'outro:' || chave, 1, false, null::text; end if; end $$;
+
+-- os textos são fixos: nada escrito por agente entra num aviso
+create function vigia_d8.texto(e vigia_d8.episodios) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+declare t text; x text; quem text := 'renato'; f timestamptz; begin
+  if e.assunto like 'janela:%' then
+    select least(coalesce(j.encerrada_em, j.fim), j.fim) into f from pts_hml.janelas j where j.id = e.alvo::bigint;
+    if e.etapa = 3 then t := 'Operação parada: sem janela'; x := 'A última janela terminou em ' || vigia_d8.hora(f) || '. Nada novo é acionado até o Renato assinar outra.';
+    else t := 'A janela termina em menos de ' || case e.etapa when 1 then '60' else '30' end || ' min'; x := 'Fim em ' || vigia_d8.hora(f) || '. Assinar a próxima para a operação não parar.'; end if;
+  elsif e.assunto like 'credencial:%' then f := to_timestamp(e.alvo::bigint);
+    if e.etapa = 4 then t := 'Credencial vencida: ' || vigia_d8.nome(e.agente); x := 'Venceu em ' || vigia_d8.hora(f) || '. Esse desenvolvedor não recebe nem responde até renovar.';
+    else t := 'Credencial vencendo: ' || vigia_d8.nome(e.agente); x := 'Vence em ' || vigia_d8.hora(f) || '. Renovar antes para ele não parar.'; end if;
+  elsif e.assunto = 'sem_tratamento' then t := 'A Joana não confirmou avisos'; x := 'Há conclusão ou impedimento sem confirmação há mais de 1 hora. Abrir a conversa com a Joana.';
+  elsif e.assunto = 'meia_noite' then quem := 'd1'; t := 'A parada da meia-noite voltou'; x := 'Falta reaplicar dia_inteiro.sql. Sem isso, a operação para 25 minutos antes da meia-noite.';
+  elsif e.assunto = 'recuperacao' then quem := 'd1'; t := 'A recuperação automática falhou'; x := 'Sessão que cair não volta sozinha até corrigir. Os avisos continuam.';
+  elsif e.assunto = 'conector' then quem := 'joana'; t := 'Conector da Joana perto do limite'; x := case e.etapa when 1 then 'Passou de 70% da cota da hora. Agrupar as leituras e não incluir outro desenvolvedor agora.' else 'Passou de 85% da cota da hora. Parar as leituras avulsas: as ordens podem ser recusadas.' end;
+  elsif e.assunto = 'vigia' then quem := 'd1'; t := 'A vigia parou de rodar'; x := 'Sem rodada há mais de 15 minutos. A recuperação e os outros avisos estão parados.';
+  else quem := 'd1'; t := 'Alerta da vigia'; x := 'Tipo novo, ainda sem texto próprio. Ver a lista de avisos da Central.'; end if;
+  return jsonb_build_object('titulo', t, 'texto', x, 'quem_age', quem); end $$;
+
+create function vigia_d8.abrir(p_alerta bigint, p_assunto text, p_tipo text, p_etapa int, p_grave boolean, p_agente text, p_ordem bigint, p_alvo text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare e vigia_d8.episodios; begin
+  select * into e from vigia_d8.episodios where assunto = p_assunto and resolvido_em is null for update;
+  if e.id is null then
+    insert into vigia_d8.episodios (assunto, tipo, etapa, grave, agente, ordem, alvo) values (p_assunto, p_tipo, p_etapa, p_grave, p_agente, p_ordem, p_alvo) returning * into e;
+  elsif p_etapa > e.etapa then   -- piorou: é um aviso novo, e o "ciente" de antes não vale para ele
+    update vigia_d8.episodios set etapa = p_etapa, tipo = p_tipo, grave = p_grave, fatos = fatos + 1, etapa_em = clock_timestamp(), ultimo_em = clock_timestamp(), ciente_renato = null, ciente_joana = null where id = e.id;
+  else update vigia_d8.episodios set fatos = fatos + 1, ultimo_em = clock_timestamp() where id = e.id; end if;
+  if p_alerta is not null then insert into vigia_d8.fatos (alerta, episodio) values (p_alerta, e.id); end if; end $$;
+
+-- o problema ainda existe? null = existe; texto = por que acabou
+create function vigia_d8.acabou(e vigia_d8.episodios, s jsonb) returns text language plpgsql stable set search_path = pg_catalog, pg_temp as $$
+declare r jsonb; q timestamptz; begin
+  if e.assunto like 'janela:%' then
+    if exists (select 1 from pts_hml.janelas j where j.encerrada_em is null and j.fim > now() and j.id <> e.alvo::bigint) then return 'outra janela está aberta'; end if;
+    if e.etapa < 3 and not exists (select 1 from pts_hml.janelas j where j.id = e.alvo::bigint and j.encerrada_em is null and j.fim > now()) then return 'a janela terminou'; end if;
+  elsif e.assunto like 'credencial:%' then
+    if not exists (select 1 from jsonb_array_elements(s->'credenciais') c where c->>'agente' = e.agente and extract(epoch from (c->>'vence')::timestamptz)::bigint = e.alvo::bigint) then return 'credencial renovada ou retirada'; end if;
+  elsif e.assunto = 'sem_tratamento' then if (s->>'avisos_sem_confirmacao')::int = 0 then return 'avisos confirmados'; end if;
+  elsif e.assunto = 'meia_noite' then if not (s->>'parada_da_meia_noite')::boolean then return 'regra reaplicada'; end if;
+  elsif e.assunto = 'recuperacao' then select resultado, rodou_em into r, q from pts_hml.d7_vigia_estado; if q > e.ultimo_em and not coalesce(r->'recuperacao' ? 'erro', false) then return 'a recuperação voltou'; end if;
+  elsif e.assunto = 'conector' then   -- folga de 10 pontos: ficar oscilando em 70% não gera um aviso por hora
+    if coalesce((s->>'uso_conector_1h')::int, 0) * 100 < 60 * coalesce((pts_hml.cfg('d7_vigia')->>'cota_hora')::int, 60) then return 'uso voltou ao normal'; end if;
+  elsif e.assunto = 'vigia' then if not (s->'vigia'->>'ligada')::boolean or not (s->'vigia'->>'atrasada')::boolean then return 'a vigia voltou ou foi desligada'; end if;
+  elsif e.aberto_em < now() - interval '24 hours' then return 'mais de 24 horas'; end if;
+  return null; end $$;
+
+create function vigia_d8.token() returns text language sql volatile set search_path = pg_catalog, pg_temp as $$ select encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'utf8')), 'hex') $$;
+create function vigia_d8.sha(t text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$ select encode(sha256(convert_to(t, 'utf8')), 'hex') $$;
+create function vigia_d8.chamar(funcao text, envio bigint, tok text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin
+  perform net.http_post(url := (vigia_d8.cfg('funcoes') #>> '{}') || '/' || funcao || '/despachar', body := jsonb_build_object('envio', envio, 'token', tok),
+    headers := '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds := 15000); end $$;
+-- o número do aviso que está na vez: 0; depois da entrega e sem "ciente", UM lembrete (30 min se é grave, 24 h se não é). Nunca mais que isso por etapa.
+create function vigia_d8.vez(e vigia_d8.episodios, primeira timestamptz) returns int language sql stable set search_path = pg_catalog, pg_temp as $$
+  select case when primeira is null then 0 when primeira < clock_timestamp() - case when e.grave then interval '30 minutes' else interval '24 hours' end then 1 else 0 end $$;
+
+-- Joana: pelo caminho do D1 (prova_eventos.envios → mcp-eventos-prova/despachar → ChatGPT). Só para quem assinou solutions.estudio.vigia.
+create function vigia_d8.para_joana(e vigia_d8.episodios) returns int language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare a prova_eventos.assinaturas; v prova_eventos.envios; m vigia_d8.envios; k int; eid text; tok text; corpo text; begin
+  select * into a from prova_eventos.assinaturas s where s.nome = 'solutions.estudio.vigia' and s.cancelada_em is null and s.verificada_em is not null and s.refresh_before > now()
+    order by s.verificada_em desc, s.criada_em desc, s.id limit 1;   -- duas conversas assinadas: avisa uma, a mais recente
+  if a.id is null then return 0; end if;
+  k := vigia_d8.vez(e, (select min(x.entregue_em) from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id where d.episodio = e.id and d.etapa = e.etapa));
+  if exists (select 1 from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id where d.episodio = e.id and d.etapa = e.etapa and d.lembrete = k and x.entregue_em is not null) then return 0; end if;
+  eid := 'evt_est_' || left(vigia_d8.sha('vigia|' || a.id || '|' || e.id || '|' || e.etapa || '|' || k), 24); tok := vigia_d8.token();
+  select * into m from vigia_d8.envios where event_id = eid for update;
+  if m.id is null then
+    -- outro endereço ainda válido com o mesmo aviso em andamento: espera ele esgotar, para não chegar duas vezes (pedido perdido não conta)
+    if exists (select 1 from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id join prova_eventos.assinaturas s on s.id = x.assinatura
+                where d.episodio = e.id and d.etapa = e.etapa and d.lembrete = k and s.cancelada_em is null and s.refresh_before > now() and ((x.tentativas = 0 and d.pedido_em > clock_timestamp() - interval '3 minutes') or (x.tentativas between 1 and 4 and x.criado_em > now() - interval '40 minutes'))) then return 0; end if;
+    corpo := jsonb_build_object('eventId', eid, 'name', a.nome, 'timestamp', to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'data',
+      (vigia_d8.texto(e)) || jsonb_build_object('aviso', e.id, 'tipo', e.tipo, 'etapa', e.etapa, 'grave', e.grave, 'agente', case when e.agente ~ '^(dev1-claude|desenvolvedor-[2-8])$' then e.agente end,
+        'desde', to_char(e.aberto_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'lembrete', k), 'cursor', null)::text;
+    insert into prova_eventos.envios (event_id, assinatura, corpo, token_sha) values (eid, a.id, corpo, vigia_d8.sha(tok)) returning * into v;
+    insert into vigia_d8.envios (episodio, etapa, lembrete, canal, event_id) values (e.id, e.etapa, k, 'joana', eid);
+  else   -- as tentativas 2 a 5 são do ciclo do D1. Aqui só o que ele não refaz: pedido que se perdeu (0 tentativas) e o que esgotou (de hora em hora)
+    select * into v from prova_eventos.envios where event_id = eid for update;
+    if not ((v.tentativas = 0 and m.pedido_em < clock_timestamp() - interval '3 minutes')
+         or ((v.tentativas >= 5 or v.status_http in (410, 413)) and m.pedido_em < clock_timestamp() - interval '1 hour')) then return 0; end if;
+    update prova_eventos.envios set token_sha = vigia_d8.sha(tok) where id = v.id; update vigia_d8.envios set pedido_em = clock_timestamp() where id = m.id;
+  end if;
+  perform vigia_d8.chamar('mcp-eventos-prova', v.id, tok); return 1; end $$;
+
+-- tablet: Web Push, um envio por aparelho ligado. Tentativas com espera de 2, 4, 8… até 60 min, enquanto o problema existir.
+create function vigia_d8.para_tablet(e vigia_d8.episodios) returns int language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare a vigia_d8.aparelhos; m vigia_d8.envios; k int; tok text; n int := 0; begin
+  for a in select * from vigia_d8.aparelhos x where x.desligado_em is null and vigia_d8.renato(x.pessoa) order by x.ligado_em loop
+    k := vigia_d8.vez(e, (select min(entregue_em) from vigia_d8.envios where episodio = e.id and etapa = e.etapa and aparelho = a.id)); tok := vigia_d8.token();
+    select * into m from vigia_d8.envios where episodio = e.id and etapa = e.etapa and lembrete = k and aparelho = a.id for update;
+    if m.id is null then insert into vigia_d8.envios (episodio, etapa, lembrete, canal, aparelho, token_sha) values (e.id, e.etapa, k, 'tablet', a.id, vigia_d8.sha(tok)) returning * into m;
+    elsif m.entregue_em is null and m.pedido_em + make_interval(mins => least(power(2, least(greatest(m.tentativas, 1), 6)), 60)::int) < clock_timestamp() then
+      update vigia_d8.envios set token_sha = vigia_d8.sha(tok), pedido_em = clock_timestamp() where id = m.id;
+    else continue; end if;
+    perform vigia_d8.chamar('avisos-vigia-tablet', m.id, tok); n := n + 1; end loop;
+  return n; end $$;
+
+create function vigia_d8.ciclo() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '{"ligado": true}'; erros jsonb := '{}'; novos int := 0; fim int := 0; nj int := 0; nt int := 0; begin
+  if not vigia_d8.ligado() then return jsonb_build_object('ligado', false); end if;
+  if not pg_try_advisory_xact_lock(hashtext('d8-avisos-vigia')) then return jsonb_build_object('ligado', true, 'ocupado', true); end if;
+  begin s := pts_hml.d7_situacao(); exception when others then erros := erros || jsonb_build_object('situacao', sqlstate); end;
+
+  -- 1. alertas novos da vigia (sem cursor: um alerta gravado fora de ordem não se perde)
+  for al in select a.* from pts_hml.alertas a where a.chave like 'd7:%' and a.em > now() - interval '48 hours' and not exists (select 1 from vigia_d8.fatos f where f.alerta = a.id) order by a.id loop
+    begin
+      select * into t from vigia_d8.traduzir(al.chave, al.tipo, al.agente);
+      perform vigia_d8.abrir(al.id, t.assunto, al.tipo, t.etapa, t.grave, al.agente, al.ordem, t.alvo); novos := novos + 1;
+    exception when others then erros := erros || jsonb_build_object('alerta_' || al.id, sqlstate); end;
+  end loop;
+  -- 2. a própria vigia parou: ela não consegue avisar isso. Espera 6 min para não acusar quem acabou de ser ligado
+  if s is not null then
+    if (s->'vigia'->>'ligada')::boolean and (s->'vigia'->>'atrasada')::boolean then
+      update vigia_d8.estado set vigia_parada_desde = coalesce(vigia_parada_desde, now()) where id = 1;
+      if (select vigia_parada_desde from vigia_d8.estado) < now() - interval '6 minutes' and not exists (select 1 from vigia_d8.episodios where assunto = 'vigia' and resolvido_em is null) then
+        perform vigia_d8.abrir(null, 'vigia', 'vigia_parada', 1, true, null, null, null); novos := novos + 1; end if;
+    else update vigia_d8.estado set vigia_parada_desde = null where id = 1; end if;
+  end if;
+  -- 3. o que a Joana já confirmou (estudio_confirmar, que já existe), na etapa em que o problema está agora
+  update vigia_d8.episodios p set ciente_joana = x.confirmado_em from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id
+   where d.episodio = p.id and d.etapa = p.etapa and p.resolvido_em is null and p.ciente_joana is null and x.confirmado_em is not null;
+  -- 4. encerra o que acabou e avisa o resto. Um canal com defeito não segura o outro; se a situação não pôde ser lida, avisa mesmo assim
+  for e in select * from vigia_d8.episodios where resolvido_em is null order by grave desc, id for update loop
+    m := null; if s is not null then begin m := vigia_d8.acabou(e, s); exception when others then erros := erros || jsonb_build_object('conferir_' || e.id, sqlstate); end; end if;
+    if m is not null then update vigia_d8.episodios set resolvido_em = clock_timestamp(), motivo = m where id = e.id; fim := fim + 1; continue; end if;
+    if e.ciente_joana is null and e.assunto <> 'sem_tratamento' then
+      begin nj := nj + vigia_d8.para_joana(e); exception when others then erros := erros || jsonb_build_object('joana', sqlstate); end; end if;
+    if e.ciente_renato is null then
+      begin nt := nt + vigia_d8.para_tablet(e); exception when others then erros := erros || jsonb_build_object('tablet', sqlstate); end; end if;
+  end loop;
+  r := r || jsonb_build_object('alertas_novos', novos, 'encerrados', fim, 'joana', nj, 'tablet', nt, 'erros', erros);
+  update vigia_d8.estado set ciclo_em = clock_timestamp(), resultado = r where id = 1; return r; end $$;
+
+-- PORTA DA TELA: só o login do Renato. ler | ciente | aparelho_ligar | aparelho_desligar
+create function public.avisos_vigia(op text, p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare quem uuid := auth.uid(); s record; n int; begin
+  if quem is null or not vigia_d8.renato(quem) then raise exception 'sem acesso aos avisos da vigia' using errcode = '42501'; end if;
+  if op = 'ler' then
+    select * into s from vigia_d8.estado;
+    return jsonb_build_object('formato', 'AVISO-VIGIA/1', 'lido_em', clock_timestamp(), 'ligado', vigia_d8.ligado(),
+      'atrasado', vigia_d8.ligado() and coalesce(s.ciclo_em < now() - interval '5 minutes', true), 'com_erro', coalesce(s.resultado->'erros' <> '{}'::jsonb, false),
+      'vigia_ligada', coalesce(pts_hml.cfg('d7_vigia')->'ligado' = 'true'::jsonb, false),
+      'joana_assinada', exists (select 1 from prova_eventos.assinaturas a where a.nome = 'solutions.estudio.vigia' and a.cancelada_em is null and a.verificada_em is not null and a.refresh_before > now()),
+      'chave_push', vigia_d8.cfg('chave_push'), 'aparelhos', coalesce((select jsonb_agg(vigia_d8.sha(a.endpoint)) from vigia_d8.aparelhos a where a.pessoa = quem and a.desligado_em is null), '[]'::jsonb),
+      'avisos', coalesce((select jsonb_agg(vigia_d8.texto(e) || jsonb_build_object('id', e.id, 'tipo', e.tipo, 'etapa', e.etapa, 'grave', e.grave, 'desde', e.aberto_em, 'etapa_em', e.etapa_em,
+          'ciente', e.ciente_renato is not null, 'joana_ciente', e.ciente_joana is not null) order by e.grave desc, e.etapa_em desc) from vigia_d8.episodios e where e.resolvido_em is null), '[]'::jsonb));
+  elsif op = 'ciente' then   -- vale para a etapa que a pessoa viu; se piorou nesse meio-tempo, o aviso novo continua
+    if coalesce(p->>'id', '') !~ '^\d{1,18}$' or coalesce(p->>'etapa', '') !~ '^\d{1,2}$' then raise exception 'pedido malformado' using errcode = '22023'; end if;
+    update vigia_d8.episodios set ciente_renato = coalesce(ciente_renato, clock_timestamp()) where id = (p->>'id')::bigint and etapa = (p->>'etapa')::int and resolvido_em is null; get diagnostics n = row_count;
+    return jsonb_build_object('ok', n = 1);
+  elsif op = 'aparelho_ligar' then
+    -- só os serviços de notificação dos navegadores: o servidor nunca é levado a chamar outro endereço
+    if coalesce(p->>'endpoint', '') !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)/[!-~]+$' or length(p->>'endpoint') > 1000
+       or coalesce(p->>'p256dh', '') !~ '^B[A-Za-z0-9_-]{86}$' or coalesce(p->>'auth', '') !~ '^[A-Za-z0-9_-]{22}$' then raise exception 'aparelho fora do formato' using errcode = '22023'; end if;
+    insert into vigia_d8.aparelhos (pessoa, endpoint, p256dh, auth, nome) values (quem, p->>'endpoint', p->>'p256dh', p->>'auth', left(p->>'nome', 60))
+      on conflict (endpoint) do update set pessoa = excluded.pessoa, p256dh = excluded.p256dh, auth = excluded.auth, nome = excluded.nome, desligado_em = null, motivo = null;
+    return jsonb_build_object('ok', true);
+  elsif op = 'aparelho_desligar' then
+    update vigia_d8.aparelhos set desligado_em = clock_timestamp(), motivo = 'pedido da pessoa' where endpoint = p->>'endpoint' and pessoa = quem and desligado_em is null; return jsonb_build_object('ok', true);
+  end if;
+  raise exception 'operação desconhecida' using errcode = '22023'; end $$;
+
+-- PORTA DA BORDA (avisos-vigia-tablet), só service_role: pegar | resultado
+create function public.avisos_vigia_borda(op text, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare m vigia_d8.envios; e vigia_d8.episodios; a vigia_d8.aparelhos; st int; begin
+  select * into m from vigia_d8.envios where id = (p->>'envio')::bigint and canal = 'tablet' and token_sha = vigia_d8.sha(p->>'token') for update;
+  if m.id is null then return jsonb_build_object('status', 403); end if;
+  if op = 'pegar' then
+    select * into e from vigia_d8.episodios where id = m.episodio; select * into a from vigia_d8.aparelhos where id = m.aparelho;
+    if m.entregue_em is not null then return jsonb_build_object('status', 409); end if;
+    -- última conferência: resolvido, já visto, etapa superada, aparelho desligado ou pessoa sem acesso não recebe
+    if not vigia_d8.ligado() or e.resolvido_em is not null or e.ciente_renato is not null or e.etapa <> m.etapa or a.desligado_em is not null or not vigia_d8.renato(a.pessoa) then return jsonb_build_object('status', 410); end if;
+    update vigia_d8.envios set tentativas = tentativas + 1 where id = m.id;
+    return jsonb_build_object('status', 200, 'endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'grave', e.grave, 'topico', 'vigia-' || e.id,
+      'corpo', (vigia_d8.texto(e) || jsonb_build_object('v', 1, 'id', e.id, 'etapa', e.etapa, 'grave', e.grave, 'lembrete', m.lembrete))::text);
+  elsif op = 'resultado' then st := (p->>'status_http')::int;
+    update vigia_d8.envios set status_http = st, erro = left(p->>'erro', 200), entregue_em = case when st between 200 and 299 then coalesce(entregue_em, clock_timestamp()) else entregue_em end where id = m.id;
+    if st in (404, 410) then update vigia_d8.aparelhos set desligado_em = clock_timestamp(), motivo = 'o navegador cancelou a inscrição' where id = m.aparelho and desligado_em is null; end if;
+    return jsonb_build_object('status', 200);
+  end if;
+  return jsonb_build_object('status', 400); end $$;
+
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'vigia_d8'::regnamespace or p.oid in ('public.avisos_vigia(text, jsonb)'::regprocedure, 'public.avisos_vigia_borda(text, jsonb)'::regprocedure) loop
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', f); end loop; end $$;
+grant execute on function public.avisos_vigia(text, jsonb) to authenticated;
+grant execute on function public.avisos_vigia_borda(text, jsonb) to service_role;
+commit;
