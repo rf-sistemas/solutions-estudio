@@ -1,0 +1,5 @@
+// D4 · R1-A no coordenador da Edge do D1 (c00ed23), com o laboratório e o rodar.sh das sondas do D3 (85fc406): cole no fim de testes/sondas.mjs.
+for (const d3 of [true, false]) caso(`OP-8 retomada ${d3 ? "Central" : "segregado"}: emissor renovado, a rodada periódica seguinte emite uma auditoria, sem evento novo e sem ninguém pedir; as próximas não repetem`, async (novo) => {
+  const { l, c } = await ateAEntrega(novo, d3, ESTADOS["emissor vencido"]), rodadaAgenda = async () => { await l.run("update pts_hml.d1_co_fichas set pedida_em = clock_timestamp(), atendida_em = null where tipo = 'agenda'"); return l.agenda(); };
+  await rodar(l); await rodadaAgenda(); assert.equal((await paraD3(l, c)).length, 0); const antes = await l.acionamentos(); await emissor(l, "ativo = true, expira_em = now() + interval '7 days'"); await rodadaAgenda(); assert.equal((await paraD3(l, c)).length, 1); assert.equal(await l.acionamentos(), antes + (d3 ? 1 : 0)); assert.equal(fogosD3(l), d3 ? 1 : 0);
+  await rodadaAgenda(); await rodadaAgenda(); assert.equal((await paraD3(l, c)).length, 1); assert.equal(await l.acionamentos(), antes + (d3 ? 1 : 0)); });

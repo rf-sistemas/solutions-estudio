@@ -305,6 +305,8 @@ begin
   select * into pr from pts_hml.d4_co_propostas where codigo = p_proposta;
   m := pts_hml.d4_co_vigencia(pr);
   if m is not null then return m; end if;
+  m := pts_hml.d4_ac_credencial(p_para);   -- R1-A: vale para emitir e para acionar, pela Central e pelo canal segregado
+  if m is not null then return m; end if;
   -- CX-3: pela Central, a guarda do despertar do D3 (D1) só o acorda com validade mínima. Sem ela, a ordem sairia para ficar parada até vencer
   if p_para = 'desenvolvedor-3' and not p_acionar and pts_hml.d4_co_canal_d3()->>'canal' = 'central' and to_regprocedure('pts_hml._d3_despertar_recusa(bigint)') is not null then
     minimo := coalesce((pts_hml.cfg('d3_despertar')->>'validade_min')::int, 60) + 5;
@@ -377,7 +379,7 @@ begin
   m := case when c.para = 'desenvolvedor-3' and pts_hml.d4_co_canal_d3()->>'canal' is distinct from 'central' then 'D3 bloqueado na Central: só pelo canal segregado'
             when not pts_hml.d4_co_ligado() and not exists (select 1 from pts_hml.acionamentos_central a where a.ordem = new.ordem) then 'coordenação desligada'
             else pts_hml.d4_co_bloqueio(pr.codigo, c.demanda, c.para, true) end;
-  if m is not null then raise exception 'coordenação: acionamento recusado (%: %)', pr.codigo, m using errcode = 'D4C01'; end if;
+  if m is not null then raise exception 'central: coordenação: acionamento recusado (%: %)', pr.codigo, m using errcode = 'D4C01'; end if;   -- 'central: ' é o prefixo que o ciclo da Edge reconhece como espera; sem ele, uma recusa derrubava a rodada do ciclo
   insert into pts_hml.d4_co_custos (acionamento, codigo, proposta, custo_brl) values (new.id, c.codigo, pr.codigo, pts_hml.d4_co_custo(c.para));
   return new;
 end $$;
@@ -386,8 +388,9 @@ create trigger d4_co_guarda_acionamento before insert on pts_hml.acionamentos_ce
 
 -- por que D1–D3 não podem ser acionados agora (null = podem). D4–D8 continuam com pts_hml.d4_ac_bloqueio. Só leitura: nada vira impedimento.
 create or replace function pts_hml.d4_co_espera_central(p_agente text, p_tarefa text) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
-declare s jsonb; j pts_hml.janelas; c pts_hml.canais;
+declare s jsonb; j pts_hml.janelas; c pts_hml.canais; m text := pts_hml.d4_ac_credencial(p_agente);
 begin
+  if m is not null then return m; end if;   -- R1-A
   if p_agente = 'desenvolvedor-3' and pts_hml.d4_co_canal_d3()->>'canal' = 'segregado' then return 'canal segregado: a auditoria está emitida e espera a rotina do D3 (Ed25519); a Central não o aciona'; end if;
   if coalesce((pts_hml._central_politica(p_agente)->>'bloqueado')::boolean, true) then return 'politica: agente bloqueado ou sem política na Central (decisão do Renato)'; end if;
   select * into j from pts_hml.janelas where encerrada_em is null and fim > now() and agentes ? p_agente;
@@ -678,6 +681,10 @@ begin
               || case when c.demanda ~ '-AUD\d$' then 'A entrega continua registrada, sem auditoria.' else 'Para refazer, é preciso outra proposta.' end, 9100000000000000 + kc.id
             from pts_hml.d4_co_ordens c join pts_hml.ordens oc on oc.ordem_id = c.codigo and oc.estado = 'cancelada' join pts_hml.ordens kc on kc.referencia = c.codigo and kc.classe = 'cancelar' join pts_hml.d4_co_propostas y on y.codigo = c.proposta
               join lateral jsonb_array_elements(y.itens) v on c.demanda ~ ('^' || y.codigo || '-' || (v->>'n') || '(-|$)') where y.protocolo = f.protocolo and y.ligada_em is not null
+          union all   -- R1-A: o motivo da espera, uma vez por demanda e situação (anotado pela rodada, antes deste aviso)
+          select 'credencial:' || mo.demanda || ':' || estudio_joana._sha(mo.motivo), it.proposta, case when mo.demanda ~ '-AUD\d$' then 'A auditoria de "' else 'A ordem de "' end || (v->>'titulo') || '" está em espera: ' || substring(mo.motivo from '^credencial: (.*)$') || '.', 9200000000000000 + it.n
+            from pts_hml.d4_co_motivos mo join pts_hml.d4_co_itens it on mo.demanda = it.demanda or mo.demanda like it.demanda || '-%' join pts_hml.d4_co_propostas y on y.codigo = it.proposta
+              join lateral jsonb_array_elements(y.itens) v on (v->>'n')::int = it.n where y.protocolo = f.protocolo and mo.motivo like 'credencial: %'
           union all
           -- C-5: o que o D3 decidiu vem SEMPRE de d4_co_parecer, nunca do rótulo do evento
           select 'evento:' || e1.seq, c.proposta, case

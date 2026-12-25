@@ -11,6 +11,7 @@ drop function if exists pts_hml.d4_ac_guarda_acionamento();
 drop function if exists pts_hml.d4_ac_abrir_execucao();
 drop function if exists pts_hml.d4_ac_guarda_fase();
 drop function if exists pts_hml.d4_ac_bloqueio(text, text, text, boolean);
+drop function if exists pts_hml.d4_ac_credencial(text);
 drop function if exists pts_hml.d4_ac_ligado();
 drop function if exists pts_hml.d4_ac_evento(bigint, text, text, int, text, text);
 drop function if exists pts_hml.d4_ac_janela(pts_hml.d4_ac_perfis, timestamptz);

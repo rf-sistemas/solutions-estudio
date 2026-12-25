@@ -70,6 +70,17 @@ end $$;
 create or replace function pts_hml.d4_ac_ligado() returns boolean language sql stable security definer set search_path = pts_hml, pg_temp as $$
   select coalesce(pts_hml.cfg('d4_acionamento')->'ligado' = 'true'::jsonb, false) $$;
 
+-- R1-A (parecer D3 85fc406): a credencial com que o agente responde vale agora? (null = vale) Mesma regra da porta da API (pts_api): sem data =
+-- não vence. Quem não consegue responder não recebe ordem nem acionamento. É espera, nunca impedimento: renovada, a próxima rodada segue.
+-- O D3 tem dois cadastros, canais.emissor e d3_direto.emissor (por onde sai o parecer): os dois têm de valer.
+-- Só a situação sai daqui: nome do emissor, data e token ficam no banco. Volta só desta regra: sql/r1a_credencial_volta.sql
+create or replace function pts_hml.d4_ac_credencial(p_agente text) returns text language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select 'credencial: emissor do ' || case p_agente when 'dev1-claude' then 'D1' else regexp_replace(p_agente, '^desenvolvedor-', 'D') end || ' ' || q.s || '. Espera a regularização pelo Renato e retoma sozinha'
+    from (select case when e.id is null then 'ausente' when e.expira_em <= now() then 'vencido' when e.ativo then null else 'desligado' end s, z.k
+            from (select 1 k, (select c.emissor from canais c where c.agente = p_agente) em
+                  union all select 2, cfg('d3_direto')->>'emissor' where p_agente = 'desenvolvedor-3' and cfg('d3_direto') is not null) z left join emissores e on e.id = z.em) q
+   where q.s is not null order by q.k limit 1 $$;
+
 -- por que o agente NÃO pode agora (null = pode). p_novo = vai gastar um acionamento (confere saldo e folga da janela individual)
 create or replace function pts_hml.d4_ac_bloqueio(p_agente text, p_tipo text, p_tarefa text, p_novo boolean) returns text
 language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
@@ -82,6 +93,7 @@ begin
   if f.pausado then return 'pausa: ' || coalesce(f.pausa_motivo, 'sem motivo'); end if;
   if p_tipo is not null and not (p_tipo = any(f.tipos)) then return 'permissao: ordem do tipo ' || p_tipo || ' não permitida para ' || f.apelido; end if;
   if coalesce((pts_hml._central_politica(p_agente)->>'bloqueado')::boolean, true) then return 'politica: agente bloqueado ou sem política na Central'; end if;
+  if p_novo and pts_hml.d4_ac_credencial(p_agente) is not null then return pts_hml.d4_ac_credencial(p_agente); end if;   -- R1-A. No recebimento quem confere é a porta da API
   fecha := pts_hml.d4_ac_janela(f, now());
   if fecha is null then return 'janela_individual: fora do horário de ' || f.apelido; end if;
   if p_novo and fecha < now() + make_interval(mins => folga) then return 'janela_individual: fecha em menos de ' || folga || ' min'; end if;
@@ -175,6 +187,7 @@ begin
     if f.agente is null or not f.ativo then return jsonb_build_object('status',403,'erro','destino sem perfil ativo no Registro'); end if;
     if not (coalesce(q->>'tipo','executar') = any(f.tipos)) then return jsonb_build_object('status',403,'erro','ordem do tipo ' || coalesce(q->>'tipo','executar') || ' não permitida para ' || f.apelido); end if;
     if q->>'classe' is distinct from 'hml_baixo_risco' then return jsonb_build_object('status',403,'erro','classe não automática'); end if;
+    m := pts_hml.d4_ac_credencial(f.agente); if m is not null then return jsonb_build_object('status',423,'erro',m); end if;   -- R1-A
     insert into pts_hml.d4_ac_demandas (id, dados) values (p->'demanda'->>'id', p->'demanda') on conflict (id) do nothing;
     select * into d from pts_hml.d4_ac_demandas where id = p->'demanda'->>'id' for update;
     if d.id is null then return jsonb_build_object('status',422,'erro','emissão sem demanda'); end if;
@@ -326,7 +339,7 @@ begin
 end $$;
 
 do $$ declare s text; begin
-  foreach s in array array['pts_hml.d4_ac_evento(bigint,text,text,int,text,text)','pts_hml.d4_ac_janela(pts_hml.d4_ac_perfis,timestamptz)','pts_hml.d4_ac_ligado()',
+  foreach s in array array['pts_hml.d4_ac_evento(bigint,text,text,int,text,text)','pts_hml.d4_ac_janela(pts_hml.d4_ac_perfis,timestamptz)','pts_hml.d4_ac_ligado()','pts_hml.d4_ac_credencial(text)',
     'pts_hml.d4_ac_bloqueio(text,text,text,boolean)','pts_hml.d4_ac_guarda_acionamento()','pts_hml.d4_ac_abrir_execucao()','pts_hml.d4_ac_guarda_fase()','public.pts_d4_acionamento(text,jsonb)'] loop
     execute 'revoke all on function ' || s || ' from public, anon, authenticated'; end loop; end $$;
 grant execute on function public.pts_d4_acionamento(text, jsonb) to service_role;
