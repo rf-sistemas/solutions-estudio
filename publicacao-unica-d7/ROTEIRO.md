@@ -52,7 +52,7 @@ Um passo por vez. Parar na primeira recusa.
 |---|---|---|
 | A. Banco, 01 a 19 | `8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt` | `conferir_conjunto.sql` todo em `t`, com a linha da passkey; linha 13 em `t`; `conferir_c8.sql` de novo |
 | B. Banco, 20 a 22 | `ROTEIRO-UNICO.txt` | `correcao-operacao/sql/conferir.sql`, 1 a 6 em `t` |
-| C. Edge `mcp-estudio` v31 | `2e536f5:composicao-v31/implantacao/mcp-estudio-entrada.ts` | `?saude=1` diz v31. **Logo depois de B:** o D1 avisa que a v26 e a v27 não respondem sobre o canal v5.5. A v31 já contém a v28 que o roteiro do D4 pede; não implantar a v28 no meio |
+| C. Edge `mcp-estudio` v31 | `2e536f5:composicao-v31/implantacao/mcp-estudio-entrada.ts` | `?saude=1` diz v31. **Logo depois de B.** A v31 já contém a v28 que o roteiro do D4 pede; não implantar a v28 no meio |
 | D. Banco, 23 | `limites.sql` do D1 | `painel-operacional/sql/conferir.sql`: nenhuma linha em `f` |
 | E. Edge `pts-hml` | v2.14-d3 + rota do painel, **na versão nova do D1** | `/saude` com a versão nova; rota 401 sem login; `/pts/v1/d3/publico` continua respondendo ao D3 |
 | F. Banco, 24 e 25 | vigia e alertas | agenda sem tarefa nova |
@@ -93,7 +93,7 @@ Desligar primeiro, na ordem inversa da seção 5. Fechar a janela e suspender a 
 
 **O banco não barra a volta fora de ordem** (BU-11): ele aceita tirar a P-1 com a v31 instalada, a vigia com os alertas e a leitura da Joana com o painel. Só esta sequência protege.
 
-Voltar para a v26 com o canal v5.5 deixa a Joana sem responder pelo conector (aviso do D1). Conferir no HML qual canal está instalado antes de escolher essa volta; se for o v5.5, parar na v29 ou na v30.1, conforme o LEIA-ME da v31.
+**A v26 é o que está no ar hoje, já sobre o canal v5.5** (lido no HML em 25/12, só leitura). Segundo o D1, nessa combinação a Joana não consegue responder nem encaminhar pelo conector do ChatGPT; a v31 resolve. Voltar para a v26 devolve essa limitação. Para desfazer só a parte nova da v31, parar na v30.1 ou na v29, conforme o LEIA-ME da v31.
 
 ## 7. O que falta para poder instalar
 
