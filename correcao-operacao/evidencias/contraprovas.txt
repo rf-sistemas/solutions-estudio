@@ -14,4 +14,12 @@
 ✔ M14 pego por CO-13 · tenta acionar mesmo quando a Central já registrou
 ✔ M15 pego por CO-15 · a Edge corrigida quebra sobre o SQL de antes
 ✔ M16 pego por CO-16 · a volta não devolve o texto exato
-16 de 16 pegos
+✔ M17 pego por CO-17 · a ordem que saiu de uma nota não conta como ordem
+✔ M18 pego por CO-17 · ter o código da operação basta, mesmo com a resposta da emissão perdida
+✔ M19 pego por CO-18 · nota para agente depois de ordem com resposta perdida vira outra ordem
+✔ M20 pego por CO-19 · toda nota para agente passa a segurar a ordem seguinte
+✔ M21 pego por CO-20 · o aviso não diz que está pendente nem o que usar
+✔ M22 pego por CO-20 · sem conseguir ler, afirma o que não sabe
+✔ M23 pego por CO-21 · a lista volta a dizer sem efeito
+✔ M24 pego por CO-21 · o erro volta a mandar retomar sem conferir
+24 de 24 pegos
