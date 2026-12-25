@@ -44,9 +44,16 @@ test("GS-03 PN-05b concorrência: duas pendentes retomadas ao mesmo tempo — sa
 // ---------- PN-10
 test("GS-04 S-1 sessão real: a chave é a sessão, não a execução do GitHub (unidade de d1_sessao_chave)", async () => {
   const b = await pronto(""), q = (s, d) => b.run(`select coalesce(pts_hml.d1_sessao_chave(${s === null ? "null" : `'${s}'`}, '${d}'), '∅')`);
-  const casos = [[RUN(1), "sessão " + U1, U1], [RUN(1), "Sessão " + U1 + ": entrega", U1], [RUN(1), "ordem conferida", "∅"], [U2, "sessão " + U1, U2], ["session_abc123", "", "session_abc123"],
-    ["cse_019f95wBKAubPgZJF7N61DPF", "", "cse_019f95wBKAubPgZJF7N61DPF"], [null, "sessao: cse_ABCDEF12", "cse_ABCDEF12"], ["", "nada", "∅"], [RUN(9), "possessão " + U1, "∅"]];
+  const casos = [[RUN(1), "sessão " + U1, U1], [RUN(1), "Sessão " + U1 + ": entrega", U1], [RUN(1), "ordem conferida", "∅"], [U2, "sessão " + U1, U2], ["session_abc123", "", "abc123"],
+    ["cse_019f95wBKAubPgZJF7N61DPF", "", "019f95wBKAubPgZJF7N61DPF"], [null, "sessao: cse_ABCDEF12", "ABCDEF12"], ["", "nada", "∅"], [RUN(9), "possessão " + U1, "∅"],
+    ["49339969067", "", "∅"], ["gha-49339969067", "sessão " + U1, U1], ["github.com/x/y/actions/runs/1", "", "∅"]];
   const r = casos.map(([s, d, e]) => [q(s, d), e]); diz("GS-04", r.map(([v]) => v)); for (const [v, e] of r) assert.equal(v, e);
+});
+test("GS-30 alinhamento com a A8 do D8 (e3ecde0): session_X e cse_X são a mesma sessão, do recebimento à conclusão; outra session_ é recusada; só o número da execução não vira dona", async () => {
+  const { b, c } = await d1Novo(""), o = { rec: await fase(b, c, "recebida", "session_019f95wXyZ", "ok"), ini: await fase(b, c, "sessao_iniciada", "cse_019f95wXyZ", "início"), outra: await fase(b, c, "execucao", "session_OUTRA01", "x"),
+    numero: await fase(b, c, "execucao", "49339969067", "x"), exe: await fase(b, c, "execucao", "session_019f95wXyZ", "x"), fim: await fase(b, c, "conclusao", "cse_019f95wXyZ", entrega(c)) };
+  const n = await d1Novo(""), p = { rec: await fase(n.b, n.c, "recebida", "gha-49339969067", "ok"), ini: await fase(n.b, n.c, "sessao_iniciada", U1, "início"), fim: await fase(n.b, n.c, "conclusao", U1, entrega(n.c)) };
+  diz("GS-30", { formatos: resumo(o), numero: resumo(p) }); assert.deepEqual(resumo(o), { rec: 201, ini: 201, outra: "recusada", numero: "recusada", exe: 201, fim: 201 }); assert.deepEqual(resumo(p), { rec: 201, ini: 201, fim: 201 });
 });
 async function d1Novo(suf) { const b = await pronto(suf), x = await exe(b, 1); assert.equal(x.ac?.acionado, true); return { b, c: x.codigo }; }
 test("GS-05 S-2 ponte nova (sessão real no campo): 2ª recebida de outra sessão e fases dela recusadas; a dona repete e conclui (sem guarda: tudo aceito)", async () => {

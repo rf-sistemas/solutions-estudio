@@ -56,8 +56,8 @@ test("IS-07 a A8 de referência é só leitura e não depende da PN-10 instalada
 });
 test("IS-08 contrato: a A8 de referência usa a MESMA chave da PN-10 (regex e regra da execução do GitHub) e a ponte nova só manda formatos que essa chave aceita", async () => {
   const pn10 = readFileSync(new URL("../../guarda-simultaneidade/sql/pn10.sql", import.meta.url), "utf8"), a = readFileSync(A8, "utf8");
-  const re = "(?:^|[^[:alpha:]])[Ss]ess[ãa]o:?[[:space:]]+([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|session_[A-Za-z0-9]+|cse_[A-Za-z0-9]+)", run = "!~* '^https?://[^[:space:]]*/actions/runs/'";
-  for (const t of [pn10, a]) { assert.ok(t.includes(re)); assert.ok(t.includes(run)); }
+  const re = "(?:^|[^[:alpha:]])[Ss]ess[ãa]o:?[[:space:]]+([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|session_[A-Za-z0-9]+|cse_[A-Za-z0-9]+)", run = "!~* '/actions/runs/'", num = "!~ '^(gha-)?[0-9]+$'", pre = "'^(session|cse)_', '')";
+  for (const t of [pn10, a]) { assert.ok(t.includes(re)); assert.ok(t.includes(run)); assert.ok(t.includes(num)); assert.ok(t.includes(pre)); }
   const { sessaoReal } = await import(new URL("../../ponte/v2/sessao.mjs", import.meta.url)), b = await pronto("");
-  for (const s of ["5791cc39-e21a-54d8-a213-77ab49cf0b4d", "session_01ABCdef", "cse_019f95wBKAubPgZJF7N61DPF"]) { assert.equal(sessaoReal(s), s); assert.equal(b.run(`select pts_hml.d1_sessao_chave('${s}', '')`), s); }
+  for (const s of ["5791cc39-e21a-54d8-a213-77ab49cf0b4d", "session_01ABCdef", "cse_019f95wBKAubPgZJF7N61DPF"]) { assert.equal(sessaoReal(s), s); assert.equal(b.run(`select pts_hml.d1_sessao_chave('${s}', '')`), s.replace(/^(session|cse)_/, "")); }
 });

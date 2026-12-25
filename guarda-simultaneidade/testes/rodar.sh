@@ -19,7 +19,7 @@ for d in $CEN; do for s in _sem _05 _10 _ant _1bf _2g; do $PSQL -q -c "create da
   aplica ${d}_ant "$X/ant/guarda-simultaneidade/sql/pn05b.sql"; aplica ${d}_ant "$G/pn10.sql"; aplica ${d}_1bf "$X/b1/guarda-simultaneidade/sql/pn05b.sql"; aplica ${d}_1bf "$G/pn10.sql"; aplica ${d}_2g "$G/pn05b.sql"; aplica ${d}_2g "$G/pn10.sql"; done
 [ $montou = 0 ] || exit 3
 export G; N="node --test --experimental-strip-types --no-warnings --test-reporter=spec"; ok=0; pids=()
-partes=('GS-(01|05|09|13|17|21|25|29)' 'GS-(02|06|10|14|18|22|26)' 'GS-(03|07|11|15|19|23|27)' 'GS-(04|08|12|16|20|24|28)'); [ -z "${CASOS:-}" ] || partes=($CASOS)
+partes=('GS-(01|05|09|13|17|21|25|29)' 'GS-(02|06|10|14|18|22|26|30)' 'GS-(03|07|11|15|19|23|27)' 'GS-(04|08|12|16|20|24|28)'); [ -z "${CASOS:-}" ] || partes=($CASOS)
 for c in ${CENARIOS:-molde ritmo p1ritmo}; do for i in "${!partes[@]}"; do CENARIO=$c $N --test-name-pattern="${partes[$i]}" "$AQUI/guarda.test.mjs" > "$T/g-$c-$i" 2>&1 & pids+=($!); done; done
 [ -n "${SO_GUARDA:-}" ] && rp=() || rp=('RC-(01|05|09|13|17|21)' 'RC-(02|06|10|14|18|22)' 'RC-(03|07|11|15|19)' 'RC-(04|08|12|16|20)')
 for i in ${rp:+0 1 2 3}; do $N --test-name-pattern="${rp[$i]}" "$AQUI/../../ritmo-central/testes/ritmo.test.mjs" > "$T/r$i" 2>&1 & pids+=($!); done

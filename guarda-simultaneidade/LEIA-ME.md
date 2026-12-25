@@ -74,5 +74,9 @@ Volta: `pn10_volta.sql` e/ou `pn05b_volta.sql` (cada uma tira só a sua; o banco
 
 **Instalar (quando autorizado) e voltar:** `pn05b.sql`, `pn10.sql` (depois da ponte nova no main) e `e1_d3_fila.sql` (só onde o despertar do D3 de 76db4fc estiver instalado; para se o hash divergir). Volta: `e1_d3_fila_volta.sql`, `pn05b_volta.sql`, `pn10_volta.sql`, em qualquer ordem.
 
+## Alinhamento da PN-10 com a A8 do D8 (`e3ecde0`) — ORD-20261225-82DWY2KC
+Mudou só `d1_sessao_chave` em `sql/pn10.sql`: `session_X` = `cse_X`; o número da execução (`N`, `gha-N`) e o endereço dela em qualquer forma não são sessão. Gatilho, volta, PN-05b, E-1 e ponte: sem mudança. Os trechos acima que dizem "pn10.sql sem mudança" ou "idêntico a 892f546" valem para as versões anteriores.
+GS-01..30 **30/30** em cada montagem; ritmo 21/22 (RC-21, de propósito, como antes); ponte 4/4; mutações **22/22**. Detalhe em `identidade-sessao/CONTRATO.md`. PN-10 **não instalada**.
+
 ## Reproduzir
 `bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c; `SO_GUARDA=1 CASOS="GS-(16|17) GS-(18|20) GS-(19|21)"` roda só o S-4) · `bash guarda-simultaneidade/testes/mutacoes.sh`
