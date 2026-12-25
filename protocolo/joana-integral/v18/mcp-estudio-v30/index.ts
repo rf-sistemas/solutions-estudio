@@ -1,5 +1,5 @@
-// mcp-estudio v30 (D1, 25/12/2026): v29 (2229d99) + validade das ordens novas = fim da janela + 2 h (prazo para concluir), limitada pela delegação vigente.
-// GERADO por validade-pos-janela/implantacao/gerar-v30.mjs: não editar à mão. Precisa de validade-pos-janela/sql/validade.sql no banco. PROPOSTA, NÃO IMPLANTADA.
+// mcp-estudio v30.1 (D1, 25/12/2026): v29 (2229d99) + validade das ordens novas = fim da janela + 2 h (prazo para concluir), limitada pela delegação vigente.
+// GERADO por validade-pos-janela/implantacao/gerar-v30.mjs: não editar à mão. Precisa da P-1 (96d00c1) e de validade-pos-janela/sql/validade.sql no banco. PROPOSTA, NÃO IMPLANTADA.
 // mcp-estudio v29 (D1, 25/12/2026, ORD-20261225-0HD425HF): v28 + patch eb1124e SEM MUDANÇA + identificação por operação do D8 (901d284). GERADO por integracao-operacao/implantacao/gerar-v29.mjs: não editar à mão.
 // Precisa de identificacao-operacao/sql/operacao.sql no banco ANTES. PROPOSTA, NÃO IMPLANTADA. Aplicar e voltar: integracao-operacao/LEIA-ME.md
 // mcp-estudio v28 (D1, 25/12/2026, ORD-20261225-Q7VSLTZL): v27 corrigida (e8b99c1) SEM MUDANÇA + resposta vinculada (responde_a) no canal do Estúdio:
@@ -31,7 +31,8 @@ import { z } from "npm:zod@3.25.76";
 import { K, contexto, acionar, ligarJanela } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/pts-hml/central.ts";
 import { conferirRoteamento, conferirDuplicata, conferirFinalidade, finalidadeDe } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/roteamento.ts";
 import { ferramentasJoanaEstudio } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/9c1c9fed12ad5cd3da9e955df64e080589a458a0/joana-estudio-d4/mcp/joana-estudio.ts"; // D4 · Demanda 20 · 2ª missão: canal do Estúdio
-import { resumoJanela, abertasDaFila } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/janela-leitura.ts";
+import { resumoJanela, abertasDaFila } from "./janela-leitura.ts";   // v30.1: a do 916b55f + validade depois da janela (VJ-2)
+import { aposJanela, limitar, maxDelegado, prazoDaJanela } from "./validade.ts";
 import { protegerResumoJanela, limparTexto } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/protecao-dados.ts";       // M-1 (D3 6d6b6d6): projeção por lista fechada da central_janela
 import { protegerPainelAtividade } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/protecao-atividade.ts";
 import { registrarPassoProtegido, INTERRUPTOR as INTERRUPTOR_PASSO } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/protecao-passo.ts";   // PROT-1/PROT-2 (D5 aec1259) // O-M1-1 (D3 6d6b6d6): projeção por lista fechada da central_atividade
@@ -49,9 +50,8 @@ import { lerOrcamento, orcar, jaFeita } from "./limite.ts";   // v27 (D1): orça
 import { registrarAvisos } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/mcp-estudio-v21/avisos.ts";   // v17 (B9): a Joana lê os avisos (só leitura, projeção fechada)
 
 import { comOperacao, type Operacao } from "../../../../identificacao-operacao/mcp/operacao.ts";
-const PRAZO_APOS_JANELA_MS = 2 * 3600e3;   // v30: prazo depois do fim da janela para concluir (não para acionar)
 const VERSAO_BASE = "mcp-estudio v2.15 (v17 candidata: v16 5e13325 + B9 central_avisos + canal Estúdio do D4 9835cf8 + CV-2 papel joana)";
-const VERSAO = "mcp-estudio v30 (D1: v29 + validade até 2 h depois da janela) sobre mcp-estudio v29 (D1: v28 + identificação por operação do D8) sobre mcp-estudio v28 (D1: v27 + resposta vinculada responde_a) sobre mcp-estudio v27 (D1: v26 + estado_operacional) sobre mcp-estudio v26 (D1: v25 + leitura sem pedir permissão, horário da Bahia e protocolo) sobre " + VERSAO_BASE;
+const VERSAO = "mcp-estudio v30.1 (D1: v29 + validade até 2 h depois da janela) sobre mcp-estudio v29 (D1: v28 + identificação por operação do D8) sobre mcp-estudio v28 (D1: v27 + resposta vinculada responde_a) sobre mcp-estudio v27 (D1: v26 + estado_operacional) sobre mcp-estudio v26 (D1: v25 + leitura sem pedir permissão, horário da Bahia e protocolo) sobre " + VERSAO_BASE;
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -388,10 +388,9 @@ function montar(uid: string, clientId: string | null) {
     let expira = new Date(agora.getTime() + horas * 3600e3);
     if (campos.para) {
       const { data: jn } = await admin.rpc("pts_central_janela", { op: "situacao", p: {} });
-      const ab = jn?.aberta; if (ab?.agentes && campos.para in ab.agentes && new Date(ab.fim) > agora) expira = new Date(Date.parse(ab.fim) + PRAZO_APOS_JANELA_MS);
+      const ab = jn?.aberta; if (ab?.agentes && campos.para in ab.agentes && new Date(ab.fim) > agora) expira = new Date(aposJanela(Date.parse(ab.fim)));
     }
-    const maxDeleg = Number((await contexto())?.arquivo?.delegacoes?.joana?.validade_max_horas);
-    if (maxDeleg > 0 && expira.getTime() - agora.getTime() > maxDeleg * 3600e3) expira = new Date(agora.getTime() + maxDeleg * 3600e3);
+    expira = new Date(limitar(expira.getTime(), agora.getTime(), maxDelegado(await contexto())));
     const ordem: Record<string, string> = { versao: "ORD/1", ordem_id: reserva ?? K.novoIdOrdem(agora), emissor: "joana", chave_id: chaveId,
       emitida_em: iso(agora), expira_em: iso(expira) };
     for (const [k, v] of Object.entries(campos)) if (v !== undefined && v !== "") ordem[k] = v;
@@ -447,7 +446,9 @@ function montar(uid: string, clientId: string | null) {
       const { data: fila, error: ef } = await admin.rpc("pts_central_fila", { p: { agente: a.agente ?? null, tarefa: a.tarefa ?? null } });
       if (ef) throw new Error("fila da Central indisponível");
       const ab = abertasDaFila(fila);
-      return protegerResumoJanela(resumoJanela(sit, lj, ab, new Date(), { agente: a.agente, tarefa: a.tarefa, finalidade: a.finalidade }));
+      // v30.1: a mesma validade da emissão. Sem conseguir ler a delegação, vale o fim da janela (como na v29): nunca promete a mais.
+      const prazo = prazoDaJanela(sit?.aberta?.fim, await contexto().catch(() => null));
+      return protegerResumoJanela(resumoJanela(sit, lj, ab, new Date(), { agente: a.agente, tarefa: a.tarefa, finalidade: a.finalidade }, prazo));
     });
   reg("central_atividade", "Central do Estúdio: painel de atividade REAL das ordens (emitida, acionamento, recebida, sessão iniciada, execução, impedimento, conclusão) e situação dos canais. O painel traz no máximo 200 ordens do período; periodo.total diz quantas existem.", {
     dias: z.number().int().min(1).max(30).optional(),

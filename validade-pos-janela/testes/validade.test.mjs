@@ -1,4 +1,4 @@
-// (anexado ao cabeçalho do ordem.test.mjs da v29 pelo rodar.sh: Edge inteira em Deno contra a Central real.) FASE=antes → v29 + banco sem o SQL; FASE=depois → v30 + validade.sql.
+// (anexado ao cabeçalho do ordem.test.mjs da v29 pelo rodar.sh: Edge inteira em Deno contra a Central real.) O banco já tem a P-1, o ritmo e o conjunto. FASE=antes → v29 sem o validade.sql; FASE=depois → v30.1 com ele.
 const DEPOIS = process.env.FASE === "depois", { passkey, deleg } = A, MIN = 60e3;
 const fimJanela = () => Date.parse(b.run("select fim from pts_hml.janelas where encerrada_em is null order by id desc limit 1"));
 const expira = (cod) => Date.parse(b.run(`select expira_em from pts_hml.ordens where ordem_id = '${cod}'`));
@@ -25,20 +25,26 @@ test("VP-02 delegação menor que fim + 2 h: a validade fica no máximo da deleg
   } finally { A.arquivos["chaves-ordens.json"] = salvo; }
 });
 async function emCurso() { await bancada(); const r = await emitida(); for (const f of ["recebida", "sessao_iniciada", "execucao"]) assert.equal(await fase(r.codigo, f), 201); return r; }
-test("VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: a ordem já estava vencida e mesmo assim aceitava)", async () => {
+test("VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: vencida, a P-1 recusa)", async () => {
   const r = await emCurso(), fim = fimJanela(); avancar((fim - Date.now()) / MIN + 60); await b.jan("ciclo");
   const fechada = b.run("select count(*) from pts_hml.janelas where encerrada_em is null"), vencida = expira(r.codigo) <= Date.now(), st = await fase(r.codigo, "conclusao", entrega(r.codigo));
   diz("VP-03", { janela_aberta: fechada, vencida, conclusao: st, estado: b.run(`select estado from pts_hml.ordens where ordem_id = '${r.codigo}'`) });
-  assert.equal(fechada, "0"); assert.equal(vencida, !DEPOIS); assert.equal(st, 201);
+  assert.equal(fechada, "0"); assert.equal(vencida, !DEPOIS); if (DEPOIS) assert.equal(st, 201); else assert.match(String(st), /P-1/);
 });
-test("VP-04 recusa após o vencimento: 2 h e 1 min depois do fim, conclusão, execução e impedimento do agente são recusados e nada é gravado; as fases da Central seguem (antes: tudo aceito)", async () => {
-  const r = await emCurso(), fim = fimJanela(); avancar((fim - Date.now()) / MIN + 121); await b.jan("ciclo"); const antes = n(`pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${r.codigo}'`);
-  const st = { conclusao: await fase(r.codigo, "conclusao", entrega(r.codigo)) }; if (DEPOIS) { st.execucao = await fase(r.codigo, "execucao"); st.impedimento = await fase(r.codigo, "impedimento", "tarde"); }
-  const gravadas = n(`pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${r.codigo}'`) - antes;
-  let central = "ok"; try { b.run(`select pts_hml._fase(id, para, 'impedimento', 'vencida (lab)', null, 'central') from pts_hml.ordens where ordem_id = '${r.codigo}'`); } catch (e) { central = "recusada"; }
-  diz("VP-04", { ...st, gravadas, fase_da_central: central });
-  if (DEPOIS) { for (const v of Object.values(st)) assert.match(String(v), /central: ordem vencida/); assert.equal(gravadas, 0); } else assert.equal(st.conclusao, 201, "antes: a vencida era aceita");
-  assert.equal(central, "ok");
+const linhas = (cod) => n(`pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${cod}'`), situ = (cod) => b.run(`select estado from pts_hml.ordens where ordem_id = '${cod}'`);
+test("VP-04 depois do vencimento (2 h e 1 min após o fim): a P-1 recusa a conclusão; recebida, sessão e execução são recusadas; nada é gravado; as fases da Central seguem", async () => {
+  const r = await emCurso(), fim = fimJanela(); avancar((fim - Date.now()) / MIN + 121); await b.jan("ciclo"); const antes = linhas(r.codigo);
+  const st = { conclusao: await fase(r.codigo, "conclusao", entrega(r.codigo)) }; if (DEPOIS) for (const f of ["recebida", "sessao_iniciada", "execucao"]) st[f] = await fase(r.codigo, f);
+  const gravadas = linhas(r.codigo) - antes; let central = "ok"; try { b.run(`select pts_hml._fase(id, para, 'impedimento', 'vencida (lab)', null, 'central') from pts_hml.ordens where ordem_id = '${r.codigo}'`); } catch { central = "recusada"; }
+  diz("VP-04", { ...st, gravadas, fase_da_central: central }); const { conclusao, ...outras } = st;
+  assert.match(String(conclusao), /P-1.*venceu às/); for (const v of Object.values(outras)) assert.match(String(v), /central: ordem vencida/); assert.equal(gravadas, 0); assert.equal(central, "ok");
+});
+test("VP-07 (VJ-1) impedimento depois do vencimento: entra uma vez, com o commit salvo; a ordem não revive e nenhuma outra fase passa", async () => {
+  const r = await emCurso(), fim = fimJanela(); avancar((fim - Date.now()) / MIN + 121); await b.jan("ciclo"); const antes = linhas(r.codigo), salvo = `SALVO: repo=rf-sistemas/solutions-estudio ramo=entrega/x commit=${"b".repeat(40)}`;
+  const imp = await fase(r.codigo, "impedimento", "venceu; falta a parte 2\n" + salvo), estado = situ(r.codigo), det = b.run(`select a.detalhe from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${r.codigo}' and a.fase = 'impedimento'`);
+  const depois = {}; for (const f of DEPOIS ? ["recebida", "sessao_iniciada", "execucao", "conclusao"] : ["conclusao"]) depois[f] = await fase(r.codigo, f, f === "conclusao" ? entrega(r.codigo) : "");
+  const a0 = acion(), f0 = fires.length; b.run("select pts_hml.central_ciclo()"); await A.ciclo(b); diz("VP-07", { impedimento: imp, estado, depois, gravadas: linhas(r.codigo) - antes, acionamentos_novos: acion() - a0 });
+  assert.equal(imp, 201); assert.equal(estado, "impedida"); assert.ok(det.includes(salvo)); for (const v of Object.values(depois)) assert.match(String(v), /vencida|P-1/); assert.equal(linhas(r.codigo) - antes, 1); assert.equal(situ(r.codigo), "impedida"); assert.equal(acion() - a0, 0); assert.equal(fires.length, f0);
 });
 test("VP-05 janela continua exigida para ACIONAR: com a janela fechada e a ordem ainda válida, a retomada automática e uma ordem nova não acionam (antes e depois iguais)", async () => {
   await bancada(); const r = await emitida(), fim = fimJanela(); avancar((fim - Date.now()) / MIN + 30); await b.jan("ciclo");   // 30 min depois do fim; a ordem ficou acionada sem sessão
@@ -51,4 +57,26 @@ test("VP-06 emissão com 10 min de janela: antes impedida por validade insuficie
   await bancada(); avancar((fimJanela() - Date.now()) / MIN - 10); const r = await usar("ordem_emitir", O());
   diz("VP-06", { acionada: r.acionamento?.acionado ?? null, motivo: r.acionamento?.motivo ?? r.motivo ?? null, estado: b.run(`select estado from pts_hml.ordens where ordem_id = '${r.codigo}'`), min_validade: Math.round((expira(r.codigo) - Date.now()) / MIN) });
   if (DEPOIS) assert.equal(r.acionamento?.acionado, true); else assert.notEqual(r.acionamento?.acionado, true);
+});
+const consulta = async (x = {}, porta) => { const r = await usar("central_janela", { agente: D1, tarefa: TSK, finalidade: "corrigir-foco", ...x }, porta && { porta }), a = r.agentes?.[D1]; assert.ok(a, JSON.stringify(r)); return { aceita: r.janela.aceita_ordem_nova, aberta: r.janela.aberta, pode: a.pode_emitir_agora, motivo: a.elegibilidade_motivo, proximo: a.proximo_elegivel_em }; };
+test("VP-08 (VJ-2) consulta igual à emissão, no começo e no fim da janela: o que a central_janela responde é o que acontece ao emitir", async () => {
+  const saiu = {}; for (const min of [200, 26, 24, 10, 2]) { await bancada(); avancar((fimJanela() - Date.now()) / MIN - min); const c = await consulta(), r = await usar("ordem_emitir", O()); saiu[min] = { ...c, acionada: r.acionamento?.acionado === true };
+    assert.equal(c.pode, saiu[min].acionada, `${min} min: ${JSON.stringify(saiu[min])}`); assert.equal(c.aceita, c.pode); assert.equal(c.pode, DEPOIS || min > 25); assert.equal(c.motivo, c.pode ? null : "validade"); }
+  diz("VP-08", saiu);
+});
+test("VP-09 (VJ-2) fora da janela nada muda: no prazo adicional a consulta diz sem_janela, a emissão não aciona, e fora do escopo continua nova_janela", async () => {
+  await bancada(); const escopo = await consulta({ tarefa: "TSK-20261224-OUTROP" }); avancar((fimJanela() - Date.now()) / MIN + 1); const vencida = await consulta(), a0 = acion(), r1 = await usar("ordem_emitir", O()); await b.jan("ciclo"); const fechada = await consulta(), r2 = await usar("ordem_emitir", O({ texto: "[finalidade: outra-coisa] depois da janela" }));
+  diz("VP-09", { escopo, vencida, fechada, emitidas: [r1.acionamento?.acionado ?? null, r2.acionamento?.acionado ?? null], acionamentos_novos: acion() - a0 });
+  assert.equal(escopo.pode, false); assert.equal(escopo.motivo, "nova_janela"); for (const c of [vencida, fechada]) { assert.equal(c.pode, false); assert.equal(c.aceita, false); assert.equal(c.motivo, "sem_janela"); } assert.equal(acion() - a0, 0); assert.equal(fires.length, 0);
+});
+test("VP-10 (VJ-2) a conta da consulta: sem prazo é a de antes; com prazo, respeita a delegação, o intervalo e o fim da janela", { skip: !DEPOIS && "só na v30.1" }, async () => {
+  const L = await import(process.env.V30 + "/janela-leitura.ts"), Z = await import(process.env.V30 + "/validade.ts"), h = 3600e3, t0 = Date.parse("2026-12-25T12:00:00Z"), iso = (x) => new Date(x).toISOString();
+  const ctx = (horas) => ({ arquivo: { delegacoes: { joana: { validade_max_horas: horas } } } });
+  const ver = (falta, { ultimo = null, horas = 48, prazo = true, libera = null } = {}) => { const fim = t0 + falta * MIN, sit = { aberta: { janela: "x", inicio: iso(t0 - h), fim: iso(fim), agentes: { [D1]: 6 }, escopo: [TSK] }, saldos: { [D1]: { pode: true, saldo_24h: libera ? 0 : 5, saldo_orcamento: 5, saldo_janela: 5, libera_em: libera && iso(t0 + libera * MIN) } } };
+    const r = L.resumoJanela(sit, { validade_min_min: 25, canais: [{ agente: D1, ativo: true, tipo: "claude_code_api", intervalo_min: 10, limite_dia: 12, acionamentos_na_janela: 1, ultimo_acionamento_na_janela_em: ultimo === null ? null : iso(t0 - ultimo * MIN) }] }, { ordens: [] }, new Date(t0), { tarefa: TSK }, prazo ? Z.prazoDaJanela(iso(fim), ctx(horas)) : null).agentes[D1];
+    return [r.pode_emitir_agora, r.elegibilidade_motivo, r.proximo_elegivel_em && (Date.parse(r.proximo_elegivel_em) - t0) / MIN]; };
+  const eq = assert.deepEqual; eq(ver(24, { prazo: false }), [false, "validade", null]); eq(ver(25, { prazo: false }), [true, null, 0]); eq(ver(30, { prazo: false, ultimo: 4 }), [false, "validade", null]); eq(ver(31, { prazo: false, ultimo: 4 }), [false, "intervalo", 6]);
+  eq(ver(24), [true, null, 0]); eq(ver(1), [true, null, 0]); eq(ver(0), [false, "sem_janela", null]); eq(ver(8, { ultimo: 4 }), [false, "intervalo", 6]);   // libera em 6 min, ainda com a janela aberta
+  eq(ver(6, { ultimo: 4 }), [false, "validade", null], "libera no instante em que a janela fecha: não promete"); eq(ver(5, { ultimo: 4 }), [false, "validade", null]); eq(ver(60, { libera: 61 }), [false, "validade", null], "o prazo adicional não vira hora de acionar");
+  eq(ver(200, { horas: 0.25 }), [false, "validade", null], "a delegação curta vale também na consulta"); assert.equal(Z.prazoDaJanela(iso(t0), {}), null); assert.equal(Z.prazoDaJanela(null, ctx(48)), null);
 });
