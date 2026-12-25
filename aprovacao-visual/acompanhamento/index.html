@@ -259,7 +259,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   const duplo = (longo, curto) => (longo === curto ? esc(longo) : `<span class="lg">${esc(longo)}</span><span class="cu">${esc(curto)}</span>`);
   const badge = (k) => `<span class="st ${k}" data-sit="${k}" title="${esc(SIT[k].t + ": " + SIT[k].def)}"><i aria-hidden="true">${SIT[k].i}</i>${duplo(SIT[k].t, SIT[k].c)}</span>`;
   const badgeDisp = (q) => `<span class="st d-${q.disponibilidade}" data-disp="${q.disponibilidade}" title="${esc(q.dispRotulo)}"><i aria-hidden="true">${DISP_I[q.disponibilidade]}</i>${esc(q.dispRotulo)}</span>`;
-  const badgeAlerta = (al) => { const h = al.minutos != null ? dur(al.minutos * 60000) : ""; return `<span class="st alerta" data-alerta="1" title="${esc(al.texto + ". " + al.nota)}"><i aria-hidden="true" class="em">⚠</i>${duplo("sem atualização" + (h ? " há " + h : ""), h || "sem atualização")}</span>`; };
+  const outroAlerta = () => painel.desenvolvedores.some((d) => d.monitor.alerta && d.monitor.alerta.chave !== "sem_atualizacao");   // recebimento, acionamento ou sessões
+  const badgeAlerta = (al) => { const h = al.minutos != null ? dur(al.minutos * 60000) : ""; const nome = al.curto || "sem atualização"; return `<span class="st alerta" data-alerta="1" title="${esc(al.texto + ". " + al.nota)}"><i aria-hidden="true" class="em">⚠</i>${duplo(nome + (h ? " há " + h : ""), al.breve || al.curto || h || nome)}</span>`; };
   const ms_ = (t) => Date.parse(painel.geradoEm) - Date.parse(t);
 
   function desenhar() {
@@ -270,7 +271,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       origem === "ficticio" ? "Dados FICTÍCIOS de exemplo" : "Lido da Central às " + lido + " (horário da Bahia)");
     $("kpis").innerHTML = [
       ...Object.keys(SIT).map((k) => [r.situacoes[k].length, SIT[k].i + " " + SIT[k].t + (r.situacoes[k].length ? ": " + r.situacoes[k].join(", ") : ""), k === "impedido" && r.situacoes[k].length ? "alerta" : ""]),
-      [r.alertas.length, "⚠ atividade sem atualização" + (r.alertas.length ? ": " + r.alertas.join(", ") : ""), r.alertas.length ? "alerta" : ""],
+      [r.alertas.length, "⚠ " + (outroAlerta() ? "alertas para conferir" : "atividade sem atualização") + (r.alertas.length ? ": " + r.alertas.join(", ") : ""), r.alertas.length ? "alerta" : ""],
       [r.conflitos, "demanda(s) com mais de um desenvolvedor", r.conflitos ? "alerta" : ""],
       [r.impedimentos, "impedimentos atuais (" + r.comImpedimento + " dev.)" + (r.impedimentosVencidos ? " · " + r.impedimentosVencidos + " vencido(s) com evidência" : ""), r.impedimentos ? "alerta" : ""],
       [r.entregasAguardando, "entregas aguardando aprovação", r.entregasAguardando ? "alerta" : ""],
@@ -284,7 +285,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       trabalhando: pr("trabalhando"), impedido: pr("impedido"), aguardando: pr("aguardando"), disponivel: pr("disponivel"), sem_info: pr("sem_info"), alerta: (d) => !!d.monitor.alerta };
     const nd = (k) => painel.desenvolvedores.filter(F[k]).length;
     const nomes = ex
-      ? [["todos", "Todos"], ...Object.keys(SIT).map((k) => [k, SIT[k].i + " " + SIT[k].c + "|" + SIT[k].i]), ["alerta", "⚠ Sem atualização|⚠"]]
+      ? [["todos", "Todos"], ...Object.keys(SIT).map((k) => [k, SIT[k].i + " " + SIT[k].c + "|" + SIT[k].i]), ["alerta", (outroAlerta() ? "⚠ Alertas" : "⚠ Sem atualização") + "|⚠"]]
       : [["todos", "Todos"], ["impedidos", "Com impedimento"], ["entregas", "Com entrega"], ["central", "Na Central"], ["fora", "Fora da Central"]];
     if (!nomes.some(([k]) => k === filtro)) filtro = "todos";
     $("filtros").innerHTML = nomes.map(([k, t]) => `<button data-f="${k}" class="k-${k} ${k === filtro ? "at" : ""}" aria-pressed="${k === filtro}" title="${esc(SIT[k] ? SIT[k].t : t.split("|")[0])}">${t.includes("|") ? `<span class="lg">${esc(t.split("|")[0])}</span><span class="cu">${esc(t.split("|")[1])}</span>` : esc(t)}<b>${nd(k)}</b></button>`).join("");

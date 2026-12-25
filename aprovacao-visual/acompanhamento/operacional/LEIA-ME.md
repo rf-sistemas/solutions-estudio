@@ -25,6 +25,23 @@ Lê o contrato real do D1, `JOANA-OPERACIONAL/2` (`e8b99c1`, ainda não instalad
 
 Vencer não encerra impedimento nem libera a finalidade. Só sai da espera a ordem vencida que ninguém recebeu.
 
+## Espera de recebimento, retomada e falta de resposta (P-1 a P-6 do D5, 25/12)
+Vale nas duas leituras, com e sem o atributo. Sem esses fatos na Central, o painel dá exatamente o mesmo resultado do 857bb3a.
+
+| Achado | O que o painel mostra |
+|---|---|
+| P-1 | Última fase `retomada`, ou ordem acionada sem recebimento: nunca "pode agora", mesmo que a Central responda `pode_emitir_agora = true`. O detalhe avisa quando a Central ainda diz que pode |
+| P-2 | Segunda tentativa sem recebimento: 🔴 "precisa da decisão do Renato". Volta à regra por finalidade quando o desenvolvedor registra algo depois. Decisão `agente_parado` não conta como entrega |
+| P-3 | Tempo desde o **primeiro** acionamento (não zera no redisparo), tentativa 1 ou 2 de 2, previsão da Central e ⚠ depois de 5 min |
+| P-4 | Leitura antiga: 🟡 Aguardando, também quando há impedimento mais velho de outra finalidade |
+| P-5 | `acionamento_falhou` ou `ultimo_resultado = falhou`: "acionamento falhou (o canal respondeu 503)", com ⚠ na hora |
+| P-6 | ⚠ duas sessões. Com identificador de sessão diferente é certeza; dois recebimentos sem ele são "possíveis 2 sessões". Reabertura assinada no meio não alerta |
+
+- Vencer não libera: ordem acionada que venceu sem recebimento segue 🟡 até o desenvolvedor registrar algo depois. Ordem que nunca foi acionada segue a regra já aprovada.
+- "Esquecida?": passaram 10 min da hora de a Central agir e não há registro.
+- A previsão usa os prazos do HML em 25/12 (20 min; 45 no D3), escritos no núcleo; se a retomada trouxer outro prazo, vale o dela. O alerta é de 5 min para todos; o da Central para o D3 é de 25.
+- O painel só mostra. Impedir de fato o segundo acionamento ou a segunda sessão é da Central (D1).
+
 ## Leitura
 - `GET /pts/v1/painel/operacional?cursor=…&tarefas=TSK-…,TSK-…`. O cursor é opaco, volta igual e só avança depois que a página foi somada. Resposta perdida repete do mesmo ponto.
 - `tarefas` leva até 5 tarefas (limite do D1) das ordens impedidas mais recentes, na **mesma** leitura. Acima disso, "conferir na Central".
@@ -35,17 +52,18 @@ Vencer não encerra impedimento nem libera a finalidade. Só sai da espera a ord
 Consultas medidas no navegador, 1 hora com atualização a cada 5 min: **52 hoje, 25 com o atributo** (12 completas + 13 operacionais).
 
 ## Para ligar
-1. **D1:** instalar `public.joana_operacional` (roteiro dele) e publicar na Edge da Central a rota acima: mesma conferência de operador de `/pts/v1/painel/central`,
-   repassa `cursor` e `tarefas` (lista) e devolve o documento sem mudança. O e8b99c1 só tem a porta do MCP; **esta rota falta**. Cursor recusado: responder 400.
+1. **D1:** instalar `public.joana_operacional` (roteiro dele) e publicar na Edge da Central a rota acima (pronta em laboratório no `180bdae`, não publicada): mesma conferência de operador de `/pts/v1/painel/central`,
+   repassa `cursor` e `tarefas` (lista) e devolve o documento sem mudança. O e8b99c1 só tem a porta do MCP; **a rota ainda não está no ar**. Cursor recusado: responder 400.
 2. **D7:** aplicar `integracao/estado-operacional.patch` (acrescenta `data-operacional` à linha que já existe).
 
 Sem a rota (404, 401, 403): o painel avisa, segue com as leituras de hoje e não insiste até o "Atualizar agora". Volta: tirar o atributo.
 
 ## Testes
 - `node --test operacional/teste-operacional.cjs` (23).
+- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
 - `bash operacional/contrato-d1.sh` (3): função real do D1 num PostgreSQL 16 descartável, com a Central da bancada dele. A Central aceita outra finalidade e recusa a mesma,
   como o painel diz; 155 fases e 60 abertas antigas, seguindo o cursor, deixam o painel igual ao banco.
-- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 42 defeitos plantados nesta parte.
+- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 66 defeitos plantados nesta parte (42 + 24 da espera).
 
 ## Também corrigido
 Os envios da `ponte-agentes` escondiam os ramos do D4 ao D8 no sinal do GitHub. Agora lê a lista de ramos e só pede a data do que mudou. Vale mesmo sem o atributo.
@@ -53,4 +71,5 @@ Os envios da `ponte-agentes` escondiam os ramos do D4 ao D8 no sinal do GitHub. 
 ## Limites
 - A rota do painel foi simulada; os dados reais da prévia vieram de SELECT com as mesmas contas da função do D1.
 - O resumo automático (`automatico/`, não instalado) só avisa impedimento geral; os de finalidade saem no resumo da Joana, por ordem.
+- Os casos PN e TL foram escritos pelo D6 a partir da lista de aceite; não são os arquivos de teste do D5.
 - Não testado em Galaxy Tab nem Dell reais.

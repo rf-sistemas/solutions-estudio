@@ -536,3 +536,45 @@ test("E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo para
   assert.deepEqual(v.c.datas, ["claude/d8-b", "claude/d4-a"]); assert.equal(contar(v.c.lidos).github, antes + 2);
   await v.fim();
 });
+
+/* ---- espera de recebimento (parecer do D5 sobre 857bb3a): TL-01 a TL-04 e PN-14; linha do tempo em operacional/exemplo-espera.js ---- */
+const ESP = require("../operacional/exemplo-espera.js"), FOTOS = process.env.FOTOS_ESPERA || "";
+const LIGADO = 'data-operacional="/pts/v1/painel/operacional"';
+async function telaDaEspera(ligado, op) {
+  const doc = (m, desde) => { const x = ESP.cenario(m, { ...op, desde }), d = FOP.doc(); return { ...d, ...x.doc, agentes: [...d.agentes.filter((a) => a.agente !== ESP.AG), ...x.doc.agentes], ordens_abertas: [...x.doc.ordens_abertas, ...d.ordens_abertas.filter((o) => o.para !== ESP.AG)] }; };
+  const central = (m) => { const c = FOP.central(); return { ...c, ordens: [...ESP.cenario(m, op).central.ordens, ...c.ordens] }; };
+  let m = 0, ant = -Infinity;
+  const v = await abrirComRelogio(ligado ? LIGADO : "", { operacional: ligado ? () => { const d = doc(m, ant); ant = m - 1; return d; } : null }); v.c.central = central(0);
+  const ir = async (min) => { const falta = min - m; m = min; v.c.central = central(min); await v.passar(falta); await v.f.click("#btAtualizar"); await new Promise((ok) => setTimeout(ok, 500)); await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))); };
+  const k = v.f.locator('#exec [data-dev="D1"]');
+  const ver = async (foto) => { if (FOTOS && foto) await v.p.screenshot({ path: join(FOTOS, foto + ".png") });
+    assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), [], "nenhum corte");
+    return { sit: await k.getAttribute("data-situacao"), t: (await k.innerText()).replace(/\s+/g, " "), nome: await k.getAttribute("aria-label") }; };
+  return { v, ir, ver, k };
+}
+
+test("TL-01 e TL-04 leitura antiga aos 14 min: Aguardando, com o tempo de espera e a tentativa à vista no cartão e no detalhe", async () => {
+  const { v, ir, ver, k } = await telaDaEspera(false); await ir(14); const a = await ver("espera-leitura-antiga-14min");
+  assert.equal(a.sit, "aguardando"); assert.match(a.t, /há 14 min/); assert.match(a.t, /14 min sem receber/); assert.match(a.nome, /tentativa 1 de 2/); assert.equal(contar(v.c.lidos).operacional, 0);
+  await k.click(); assert.match(await v.f.textContent("#jbox"), /há 14 min · tentativa 1 de 2 · ordem ORD-FICT-ESP acionada, ainda sem recebimento registrado; se nada chegar até 12:20/); await v.fim();
+});
+
+test("TL-02 e TL-04 leitura nova: espera, retomada, redisparo e segunda falha, sem nunca indicar nova ordem", async () => {
+  const { v, ir, ver } = await telaDaEspera(true);
+  const passos = [[6, "aguardando", /há 6 min/, "tentativa 1 de 2"], [20.5, "aguardando", /há 20 min/, "em retomada automática"], [24, "aguardando", /há 24 min/, "tentativa 2 de 2"], [42, "impedido", /precisa da decisão do Renato/, null]];
+  for (const [m, sit, tempo, nome] of passos) { await ir(m); const a = await ver("espera-leitura-nova-" + Math.floor(m) + "min"); assert.equal(a.sit, sit, "min " + m); assert.match(a.t, tempo); if (nome) assert.ok(a.nome.includes(nome), a.nome); assert.doesNotMatch(a.t, /pode agora|só outra finalidade/); }
+  await v.f.locator('#exec [data-dev="D1"]').click(); assert.match(await v.f.textContent("#jbox"), /não foi recebida em 2 tentativas; reabrir ou cancelar/); await v.fim();
+});
+
+test("TL-03 duas sessões na mesma ordem: alerta no cartão e no detalhe, sem mudar a situação", async () => {
+  const rec = (m, s) => [m, "recebida", "dev1-claude", "", s], { v, ir, ver, k } = await telaDaEspera(true, { fases: ["emitida", "acionada", "retomada", "redisparo", rec(23, "session_AAAAAAAAAAAA"), rec(25, "session_BBBBBBBBBBBB")] });
+  await ir(26); const a = await ver("duas-sessoes"); assert.equal(a.sit, "trabalhando"); assert.match(a.t, /duas sessões|possíveis 2 sessões/); await k.click(); assert.match(await v.f.textContent("#jbox"), /Conferir qual sessão vale antes de aceitar a entrega/); await v.fim();
+});
+
+test("PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos", async () => {
+  const pedidos = [], abertos = [];
+  for (let i = 0; i < 8; i++) { const x = await telaDaEspera(true); x.v.c.on("request", (r) => { if (!r.url().startsWith(base)) pedidos.push(r.method() + " " + r.url()); }); abertos.push(x); }
+  await Promise.all(abertos.map((x) => x.ir(20.5))); const vistos = await Promise.all(abertos.map((x) => x.k.getAttribute("aria-label")));
+  assert.equal(new Set(vistos).size, 1); assert.match(vistos[0], /em retomada automática/); assert.equal(pedidos.filter((u) => u.includes("/painel/operacional")).length % 8, 0); assert.ok(abertos.every((x) => x.v.c.lidos.includes("operacional")));
+  assert.deepEqual(pedidos.filter((u) => !u.startsWith("GET ") || /ciclo|acionar|\/ordens?\b/.test(u)), []); for (const x of abertos.reverse()) { assert.ok(!x.v.c.lidos.some((l) => l.startsWith("ESCRITA"))); await x.v.fim(); }
+});
