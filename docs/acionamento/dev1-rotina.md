@@ -29,22 +29,24 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
    - espere a resposta (o GitHub Actions leva ~40 s; `git pull` no worktree), rode `node ponte/v2/agente.mjs guardar-chave ../ponte/ponte/respostas/<id>.json dev1-rotina`
      e depois `ler` o mesmo arquivo. (O `ler` esconde a chave; nunca a imprima por outro meio.)
    - A resposta traz as ordens conferidas (`ordens.d.ordens`) e `recebida`: a ordem em que a ponte já gravou a fase `recebida` por esta sessão.
+     Cada ordem traz `proximas`: as fases que ESTA sessão ainda pode gravar nela. `null` = não é desta sessão ou não vale: **não abra, não trabalhe e não registre nada nela**; só liste no relatório.
    - Os demais pedidos seguem o mesmo ciclo: `pedir` → commit/push no ramo ponte-agentes → esperar a resposta → `ler`.
    - **Volta ao caminho antigo:** se a resposta do `iniciar` vier com `situacao` diferente de `ok`, peça `{"acao":"chave_pedido"}`, rode o `guardar-chave` e depois peça `{"acao":"ordens"}`. Nesse caso a ponte é a antiga:
-     no passo 4, em vez de `fases`, mande um pedido `{"acao":"fase","codigo":"<ordem>","fase":"<fase>"}` para `recebida`, `sessao_iniciada` e `execucao`, esperando a resposta de cada um.
+     no passo 4, em vez de `fases`, mande um pedido `{"acao":"fase","codigo":"<ordem>","fase":"<fase>"}` para `recebida`, `sessao_iniciada` e `execucao`, esperando a resposta de cada um, e só em ordem válida que a lista mostre `acionada` ou `pendente` (a lista antiga não traz `proximas`).
 3. **Válida** é só a ordem que vem com `pode_executar = true`
    (a ponte confere cada ordem com `custodia/ordens-core.mjs` e as chaves do main, inclusive a validade).
    - Ordem com `conferida = false` (vencida, assinatura que não confere, de outro agente): NÃO execute e NÃO registre nada nela;
      só liste no relatório o código e o `motivo`.
-   - `recebida.status` = 201: comece por essa ordem. Qualquer outro `status` (ou `incerto: true`): NÃO comece; peça `{"acao":"ordens"}` de novo.
-     Se ela aparecer em `recebida`, siga; se continuar `acionada` e válida, registre a fase `recebida` no passo 4; se não aparecer, só relate.
-   - `recebida` nula com ordem válida na lista: siga o passo 4 incluindo a fase `recebida`.
-4. Para cada ordem válida, começando pela de `recebida` e depois por prioridade (o identificador da sessão é a variável `CLAUDE_CODE_SESSION_ID`; o `pedir` a coloca sozinho):
+   - `recebida` com qualquer `status`, ou nula (já havia ordem em curso): siga o passo 4 com as `proximas` de cada ordem. É ele que confere o estado real antes de gravar.
+4. Para cada ordem válida com `proximas` diferente de `null`, começando pela de `recebida`, depois as já em `recebida` ou `em_execucao`, depois por prioridade (o identificador da sessão é a variável `CLAUDE_CODE_SESSION_ID`; o `pedir` a coloca sozinho):
    - quando for começar o trabalho DESTA ordem, abra-a num pedido só:
      `{"acao":"fases","codigo":"<ordem>","fases":["sessao_iniciada","execucao"],"tarefa":"<tarefa>"}`
-     (ordem ainda sem `recebida`: `"fases":["recebida","sessao_iniciada","execucao"]`). A ponte grava uma de cada vez, nessa sequência, para na primeira recusa e devolve a tarefa lida.
-     Não leia a tarefa antes: isso só atrasa. Não abra duas ordens juntas;
-   - `status` 201 = todas gravadas: trabalhe. Qualquer outro = NÃO trabalhe na ordem; diga no relatório a fase recusada e o `erro`;
+     (em `fases` vão as `proximas` da ordem; se `proximas` vier `[]`, mande só `["execucao"]`). A ponte relê a ordem na Central, grava só o que falta, uma fase de cada vez,
+     para na primeira recusa e devolve a tarefa lida. Não leia a tarefa antes: isso só atrasa. Não abra duas ordens juntas;
+   - `status` 201 (gravou) ou 200 (esta sessão já tinha gravado): trabalhe;
+   - `incerto: true`, ou resposta com `situacao: erro`: **não abandone a ordem ainda**. Mande o MESMO pedido `fases` mais UMA vez: a ponte confere o que já entrou e não repete.
+     Se continuar incerto, NÃO trabalhe na ordem; diga no relatório que o estado ficou incerto e o `erro`;
+   - qualquer outro `status` = recusa certa: NÃO trabalhe na ordem; diga no relatório o `erro`;
    - faça o trabalho pedido (ordem `informar`: ler, conferir a assinatura e confirmar; nada de código);
    - registre `conclusao` com a evidência real (sessão, commit, pedido da ponte), ou `impedimento` dizendo exatamente o que falta e de quem;
    - registre UMA nota na tarefa da ordem, SEMPRE com `seq_esperada` (obrigatório na ponte desde o A2; sem ele nada é gravado):

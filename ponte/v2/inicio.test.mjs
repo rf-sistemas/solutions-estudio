@@ -5,6 +5,7 @@ import fs from "node:fs"; import os from "node:os"; import path from "node:path"
 const V2 = process.env.PONTE_V2 || path.dirname(new URL(import.meta.url).pathname), RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
 const I = await import(path.join(V2, "inicio.mjs")), { decifrar, assinarPedido } = await import(path.join(V2, "cripto.mjs"));
 const S = "cse_019f95wBKAubPgZJF7N61DPF", TSK = "TSK-20261225-WR6XAD", cod = (n) => "ORD-20261225-AAAAAAA" + n;
+const S2 = "8c60ce7a-c74a-5281-93d0-8aad503d6ea7", vale = async () => ({ ok: true }), livre = () => I.registro("segredo");
 const linha = (n, x = {}) => ({ codigo: cod(n), estado: "acionada", prioridade: "normal", pode_executar: true, ord: { ordem_id: cod(n), para: "dev1-claude", tarefa: TSK }, ...x });
 
 // ------------------------------------------------------------------ parte 1
@@ -26,24 +27,46 @@ test("IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nad
 });
 test("IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar", async () => {
   for (const v of [["recebida"], ["sessao_iniciada", "execucao"], ["recebida", "sessao_iniciada", "execucao"], ["execucao"]]) assert.deepEqual(I.fasesDoPedido(v), v);
-  let n = 0; const api = { chamar: async () => { n++; return { status: 201, d: {} }; } };
-  for (const v of [[], null, "recebida", ["execucao", "recebida"], ["recebida", "execucao"], ["recebida", "recebida"], ["execucao", "conclusao"], ["conclusao"], ["impedimento"]]) await assert.rejects(I.fases(api, { codigo: cod(1), sessao: S, fases: v }), /nada gravado/);
-  for (const x of [{ codigo: "ORD-1" }, { codigo: cod(1) + "/x" }, { sessao: "lixo" }, { sessao: undefined }, { tarefa: "../caixa" }]) await assert.rejects(I.fases(api, { codigo: cod(1), sessao: S, fases: ["execucao"], ...x }));
+  let n = 0; const api = { chamar: async () => { n++; return { status: 201, d: {} }; } }, F = (p) => I.fases(api, p, "dev1-claude", vale, livre());
+  for (const v of [[], null, "recebida", ["execucao", "recebida"], ["recebida", "execucao"], ["recebida", "recebida"], ["execucao", "conclusao"], ["conclusao"], ["impedimento"]]) await assert.rejects(F({ codigo: cod(1), sessao: S, fases: v }), /nada gravado/);
+  for (const x of [{ codigo: "ORD-1" }, { codigo: cod(1) + "/x" }, { sessao: "lixo" }, { sessao: undefined }, { tarefa: "../caixa" }]) await assert.rejects(F({ codigo: cod(1), sessao: S, fases: ["execucao"], ...x }));
   assert.equal(n, 0);
 });
 test("IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa", async () => {
   for (const ruim of ["409", "rede"]) {
-    const ch = []; const api = { chamar: async (m, r, c) => { ch.push(c?.fase || r); if (c?.fase === "sessao_iniciada") { if (ruim === "rede") throw new Error("caiu"); return { status: 409, d: { erro: "ordem já encerrada" } }; } return { status: 201, d: {} }; } };
-    const r = await I.fases(api, { codigo: cod(1), tarefa: TSK, sessao: S, fases: ["recebida", "sessao_iniciada", "execucao"] });
+    const ch = []; const api = { chamar: async (m, r, c) => { if (r === "/pts/v1/ordens") return { status: 200, d: { ordens: [linha(1)] } }; ch.push(c?.fase || r); if (c?.fase === "sessao_iniciada") { if (ruim === "rede") throw new Error("caiu"); return { status: 409, d: { erro: "ordem já encerrada" } }; } return { status: 201, d: {} }; } };
+    const r = await I.fases(api, { codigo: cod(1), tarefa: TSK, sessao: S, fases: ["recebida", "sessao_iniciada", "execucao"] }, "dev1-claude", vale, livre());
     assert.deepEqual(ch, ["recebida", "sessao_iniciada"]); assert.equal(r.tarefa, null); assert.equal(r.status, ruim === "rede" ? null : 409); assert.equal(r.fases[1].incerto, ruim === "rede" ? true : undefined);
   }
 });
 test("IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava", async () => {
   const conferir = async () => ({ ok: true });
   for (const [sessao, get] of [[undefined, { status: 200, d: { ordens: [linha(1)] } }], ["https://github.com/x/actions/runs/1", { status: 200, d: { ordens: [linha(1)] } }], [S, { status: 401, d: { ordens: [linha(1)] } }], [S, { status: 200, d: {} }], [S, null]]) {
-    const ch = []; const r = await I.iniciar({ chamar: async (m) => { ch.push(m); if (!get) throw new Error("fora"); return structuredClone(get); } }, { sessao }, "dev1-claude", "K", conferir);
+    const ch = []; const r = await I.iniciar({ chamar: async (m) => { ch.push(m); if (!get) throw new Error("fora"); return structuredClone(get); } }, { sessao }, "dev1-claude", "K", conferir, livre());
     assert.equal(r.chave_pedido, "K"); assert.equal(r.recebida, null); assert.ok(r.motivo); assert.deepEqual(ch, ["GET"]);
   }
+});
+test("IN-07 próximas fases: pelo estado real e pela sessão dona; ordem que não vale ou é de outra sessão dá null", () => {
+  const reg = livre(), P = (estado, s = S, x = {}) => I.proximas(linha(1, { estado, ...x }), "dev1-claude", s, reg), [r, i, e] = I.ABERTURA;
+  for (const x of ["acionada", "pendente"]) assert.deepEqual(P(x), [r, i, e]);
+  assert.deepEqual(P("recebida"), [i, e], "sem dona anotada"); assert.equal(P("em_execucao"), null, "em execução sem dona anotada");
+  reg.anotar(cod(1), S, r); assert.deepEqual(P("recebida"), [i, e]); assert.equal(P("recebida", S2), null); assert.deepEqual(P("em_execucao"), []); assert.equal(P("em_execucao", S2), null);
+  reg.anotar(cod(1), S, i); assert.deepEqual(P("recebida"), [e]); reg.anotar(cod(1), S, e); assert.deepEqual(P("recebida"), [e], "execução tentada e não gravada"); assert.deepEqual(P("em_execucao"), []);
+  assert.deepEqual(P("acionada", S2), [r, i, e], "reaberta: ciclo novo, outra sessão pode"); reg.anotar(cod(1), S2, r); assert.equal(P("recebida"), null); assert.deepEqual(P("recebida", S2), [i, e]);
+  for (const x of [{ pode_executar: false }, { codigo: cod(9) }, { ord: { ordem_id: cod(1), para: "desenvolvedor-3" } }]) assert.equal(P("acionada", S, x), null); for (const x of ["impedida", "concluida", "cancelada", undefined]) assert.equal(P(x), null);
+});
+test("IN-08 registro: só HMAC no livro, a última linha vale, segredo ou linha estranha não forja dona", () => {
+  const a = I.registro("k"); a.anotar(cod(1), S, "recebida"); const l1 = "id ok 2026" + a.marca(), b = I.registro("k", [l1]); assert.deepEqual(b.ver(cod(1), S), { minha: true, n: 0 }); assert.equal(b.ver(cod(1), S2).minha, false); assert.equal(b.ver(cod(2), S).minha, null); assert.equal(b.marca(), "");
+  for (const x of [cod(1), S, "recebida"]) assert.ok(!l1.includes(x)); b.anotar(cod(1), S2, "recebida"); assert.equal(I.registro("k", [l1, "id2 ok 2026" + b.marca()]).ver(cod(1), S).minha, false);
+  assert.equal(I.registro("outro", [l1]).ver(cod(1), S).minha, null); assert.equal(I.registro("k", ["id ok 2026", "", l1 + "x", l1.replace("dona", "x")]).ver(cod(1), S).minha, null);
+});
+test("IN-09 incerto: rede cortada ou 502 sem corpo contam como talvez gravada; erro da Central ou conexão que nem abriu, não", async () => {
+  const caso = async (falha) => { const reg = livre(); const r = await I.fases({ chamar: async (m) => { if (m === "GET") return { status: 200, d: { ordens: [linha(1, { estado: "recebida" })] } }; if (falha instanceof Error) throw falha; return falha; } }, { codigo: cod(1), sessao: S, fases: ["sessao_iniciada", "execucao"] }, "dev1-claude", vale, reg); assert.equal(r.incerto, true); assert.equal(r.fases.length, 1); return reg.ver(cod(1), S).n; };
+  assert.equal(await caso(new Error("fetch failed", { cause: { code: "UND_ERR_SOCKET" } })), 1); assert.equal(await caso({ status: 502, d: { txt: "bad gateway" } }), 1);
+  assert.equal(await caso(new Error("fetch failed", { cause: { code: "ECONNREFUSED" } })), -1); assert.equal(await caso({ status: 500, d: { erro: "falha interna" } }), -1);
+});
+test("IN-10 ordens ilegíveis antes de gravar: 'fases' não grava; falha passageira vem como incerta, recusa não", async () => {
+  for (const [g, inc] of [[null, true], [{ status: 503, d: {} }, true], [{ status: 200, d: {} }, true], [{ status: 401, d: { erro: "x" } }, undefined]]) { const ch = [], r = await I.fases({ chamar: async (m) => { ch.push(m); if (!g) throw new Error("fora"); return g; } }, { codigo: cod(1), sessao: S, fases: ["execucao"] }, "dev1-claude", vale, livre()); assert.equal(r.incerto, inc); assert.ok(![200, 201].includes(r.status)); assert.match(r.erro, /nada gravado/); assert.deepEqual(ch, ["GET"]); }
 });
 
 // ------------------------------------------------------------------ parte 2
@@ -73,9 +96,10 @@ before(async () => {
     if ((m = q.url.match(/tarefas\/(.+)$/))) return resp(200, { id: m[1], proximo_seq: 7 });
     if ((m = q.url.match(/ordens\/(.+)\/fase$/))) {
       const { integridade, ...resto } = corpo; assert.equal(integridade.emissor, "dev1-claude");
+      if (central.cai?.[corpo.fase] === "antes") { delete central.cai[corpo.fase]; return s.destroy(); }
       if (central.recusa === corpo.fase) return resp(409, { erro: "ordem já encerrada (cancelada)" });
       const o = central.ordens.find((x) => x.codigo === m[1]); if (!o) return resp(404, { erro: "ordem inexistente ou de outro agente" });
-      o.estado = corpo.fase === "execucao" ? "em_execucao" : "recebida"; central.fases.push({ codigo: m[1], ...resto }); return resp(201, { status: 201 });
+      o.estado = corpo.fase === "execucao" ? "em_execucao" : "recebida"; central.fases.push({ codigo: m[1], ...resto }); if (central.cai?.[corpo.fase] === "depois") { delete central.cai[corpo.fase]; return s.destroy(); } return resp(201, { status: 201 });
     }
     resp(404, {});
   }); });
@@ -88,13 +112,17 @@ async function ordem(n, { prioridade = "normal", estado = "acionada", por = joan
   return { codigo: codigo || cod(n), ord, assinatura: await K.assinarEd25519(ord, por.priv), tarefa: TSK, tipo: "executar", prioridade, estado };
 }
 const roda = (args, env) => new Promise((ok) => { const p = spawn(process.execPath, args, { env: { PATH: process.env.PATH, ...env } }); let o = "", e = ""; p.stdout.on("data", (x) => o += x); p.stderr.on("data", (x) => e += x); p.on("close", (c) => ok({ c, o, e })); });
-const agente = (...a) => roda([path.join(COD, "ponte/v2/agente.mjs"), ...a], { PONTE_CHAVES: CH, CLAUDE_CODE_SESSION_ID: S });
+let sessaoAtual = S; const agente = (...a) => roda([path.join(COD, "ponte/v2/agente.mjs"), ...a], { PONTE_CHAVES: CH, CLAUDE_CODE_SESSION_ID: sessaoAtual });
 const ponte = () => roda([path.join(COD, "ponte/v2/executar.mjs"), DADOS], { PTS_URL: url, PTS_DEV1_TOKEN: "t", PTS_DEV1_HMAC: HMAC, EXECUCAO_URL: "https://github.com/x/actions/runs/1", RUNNER_TEMP: T });
 const novo = async (ordens, x = {}) => { fs.rmSync(DADOS, { recursive: true, force: true }); fs.mkdirSync(path.join(DADOS, "ponte/pedidos"), { recursive: true }); fs.rmSync(path.join(CH, "pedido.key"), { force: true }); central = { ordens, fases: [], log: [], ...x }; };
 const resposta = (id) => JSON.parse(fs.readFileSync(path.join(DADOS, "ponte/respostas", id + ".json"), "utf8"));
 const abre = (id) => { const r = resposta(id); return r.cifra ? { ...r, conteudo: decifrar(r.cifra, cif.priv) } : r; };
-async function pedir(corpo) { const r = await agente("pedir", DADOS, "dev1-rotina", JSON.stringify(corpo)); assert.equal(r.c, 0, r.e); return path.basename(r.o.trim(), ".json"); }
+async function pedir(corpo, s = S) { sessaoAtual = s; const r = await agente("pedir", DADOS, "dev1-rotina", JSON.stringify(corpo)); sessaoAtual = S; assert.equal(r.c, 0, r.e); return path.basename(r.o.trim(), ".json"); }
 const guardar = (id) => agente("guardar-chave", path.join(DADOS, "ponte/respostas", id + ".json"), "dev1-rotina");
+const vai = async (corpo, s) => { const id = await pedir(corpo, s); await ponte(); return abre(id).conteudo.resultado; }, comeca = async (s) => { const a = await pedir({ acao: "iniciar" }, s); await ponte(); await guardar(a); return abre(a).conteudo.resultado; };
+const FASES = (fases, n = 1) => ({ acao: "fases", codigo: cod(n), fases, tarefa: TSK }), gravadas = (n = 1) => central.fases.filter((x) => x.codigo === cod(n)).map((x) => x.fase);
+/** o push das respostas de UMA execução falhou: some o que ela escreveu, o pedido fica */
+const livro = () => path.join(DADOS, "ponte/processados.txt"), perde = async (corpo, s) => { const antes = fs.existsSync(livro()) ? fs.readFileSync(livro(), "utf8") : ""; const id = await pedir(corpo, s); await ponte(); fs.rmSync(path.join(DADOS, "ponte/respostas", id + ".json")); fs.writeFileSync(livro(), antes); await ponte(); return abre(id).conteudo.resultado; };
 function forjar(corpo, priv = ass.priv, em = new Date()) { const id = `forjado-${++seqReq}`; fs.writeFileSync(path.join(DADOS, "ponte/pedidos", id + ".json"), JSON.stringify(assinarPedido({ v: 2, id, agente: "dev1-rotina", em: em.toISOString(), ...corpo }, priv))); return id; }
 
 test("PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases", async () => {
@@ -122,16 +150,18 @@ test("PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou c
   assert.deepEqual(r.ordens.d.ordens.map((o) => o.pode_executar), [false, false, false, false, true]); assert.match(r.ordens.d.ordens[0].motivo, /vencida/);
 });
 test("PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela", async () => {
-  await novo([await ordem(1), await ordem(2, { prioridade: "maxima", por: intruso }), await ordem(3, { prioridade: "alta" }), await ordem(4, { prioridade: "maxima", estado: "em_execucao" })]);
+  await novo([await ordem(1), await ordem(2, { prioridade: "maxima", por: intruso }), await ordem(3, { prioridade: "alta" })]);
   await pedir({ acao: "iniciar" }); await ponte();
-  assert.deepEqual(central.fases.map((x) => x.codigo), [cod(3)]); assert.equal(central.ordens[3].estado, "em_execucao");
+  assert.deepEqual(central.fases.map((x) => x.codigo), [cod(3)]);
+  await novo([await ordem(1), await ordem(4, { estado: "em_execucao" })]); const r = await comeca(); assert.equal(r.recebida, null); assert.match(r.motivo, /já há ordem/); assert.deepEqual(central.fases, []); assert.equal(r.ordens.d.ordens[1].proximas, null);
+  assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201); assert.deepEqual(gravadas(), I.ABERTURA, "a ordem nova não fica bloqueada: abre inteira na segunda ida");
 });
 test("PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava", async () => {
   await novo([await ordem(1)]); const a = await pedir({ acao: "iniciar" }); await ponte(); await ponte(); assert.equal(central.fases.length, 1);
   fs.rmSync(path.join(DADOS, "ponte/respostas", a + ".json")); await ponte(); assert.equal(central.fases.length, 1);
   const b = await pedir({ acao: "iniciar" }); await ponte(); assert.equal(central.fases.length, 1); assert.equal(abre(b).conteudo.resultado.recebida, null);
   await guardar(b); const f = await pedir({ acao: "fases", codigo: cod(1), fases: ["sessao_iniciada", "execucao"] }); await ponte(); assert.equal(central.fases.length, 3);
-  fs.rmSync(path.join(DADOS, "ponte/respostas", f + ".json")); await ponte(); assert.equal(central.fases.length, 3, "fases repetido não regrava");
+  const chamadas = central.log.length; fs.rmSync(path.join(DADOS, "ponte/respostas", f + ".json")); await ponte(); assert.equal(central.fases.length, 3, "fases repetido não regrava"); assert.equal(central.log.length, chamadas, "id já processado nem chega à Central");
 });
 test("PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central", async () => {
   await novo([await ordem(1)]);
@@ -149,7 +179,7 @@ test("PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'l
 test("PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo", async () => {
   await novo([await ordem(1)], { recusa: "sessao_iniciada" }); const a = await pedir({ acao: "iniciar" }); await ponte(); await guardar(a);
   const b = await pedir({ acao: "fases", codigo: cod(1), fases: ["sessao_iniciada", "execucao"], tarefa: TSK }); await ponte();
-  const r = abre(b).conteudo.resultado; assert.equal(r.status, 409); assert.match(r.fases[0].erro, /cancelada/); assert.deepEqual(central.fases.map((x) => x.fase), ["recebida"]); assert.ok(!central.log.some((x) => x.includes("execucao") || x.includes("/tarefas/")));
+  const r = abre(b).conteudo.resultado; assert.equal(r.status, 409); assert.equal(r.incerto, undefined); assert.match(r.fases[0].erro, /cancelada/); assert.deepEqual(central.fases.map((x) => x.fase), ["recebida"]); assert.ok(!central.log.some((x) => x.includes("execucao") || x.includes("/tarefas/")));
   await novo([await ordem(1)], { recusa: "recebida" }); const c = await pedir({ acao: "iniciar" }); await ponte(); const z = abre(c).conteudo.resultado; assert.equal(z.recebida.status, 409); assert.ok(z.chave_pedido);
 });
 test("PP-09 a rotina do D1 usa pedidos que a ponte aceita", async () => {
@@ -158,4 +188,33 @@ test("PP-09 a rotina do D1 usa pedidos que a ponte aceita", async () => {
   await novo([await ordem(1)]); await guardar(await pedir({ acao: "iniciar" }).then(async (a) => { await ponte(); return a; }));
   const b = await pedir(JSON.parse(m)); await ponte(); assert.equal(abre(b).conteudo.resultado.status, 201);
   assert.match(doc, /chave_pedido[\s\S]{0,200}"acao":"ordens"/, "a volta ao caminho antigo está escrita");
+});
+
+// ------------------------------------------------------------------ E-1 e E-2 do parecer do D3 (solutions-tests 1cd571a)
+test("PP-10 (P-1) push do 'iniciar' perdido e reprocessado: nenhuma outra ordem é marcada e a sessão segue na dela", async () => {
+  await novo([await ordem(1), await ordem(2)]); const r = await perde({ acao: "iniciar" }); assert.equal(r.recebida, null); assert.deepEqual(central.ordens.map((o) => o.estado), ["recebida", "acionada"]); assert.deepEqual(r.ordens.d.ordens[0].proximas, ["sessao_iniciada", "execucao"]);
+  await guardar(fs.readdirSync(path.join(DADOS, "ponte/respostas"))[0].slice(0, -5)); assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201); assert.deepEqual(gravadas(), I.ABERTURA);
+});
+test("PP-11 (P-2) salto: 'execucao' em ordem só acionada ou só recebida é recusada sem gravar", async () => {
+  await novo([await ordem(1, { estado: "pendente" })]); await comeca(); for (const f of [["execucao"], ["sessao_iniciada", "execucao"]]) assert.equal((await vai(FASES(f))).status, 409); assert.deepEqual(central.fases, []);
+  await novo([await ordem(1)]); await comeca(); const r = await vai(FASES(["execucao"])); assert.equal(r.status, 409); assert.match(r.erro, /próxima é sessao_iniciada/); assert.equal(r.tarefa, null); assert.deepEqual(gravadas(), ["recebida"]);
+});
+test("PP-12 (P-3) outra sessão não abre nem continua ordem que já tem dona, em 'recebida' ou em execução", async () => {
+  await novo([await ordem(1)]); await comeca(); const b = await comeca(S2); assert.equal(b.recebida, null); assert.equal(b.ordens.d.ordens[0].pode_executar, true); assert.equal(b.ordens.d.ordens[0].proximas, null);
+  const tenta = async () => { for (const f of [I.ABERTURA, ["sessao_iniciada", "execucao"], ["execucao"]]) { const r = await vai(FASES(f), S2); assert.equal(r.status, 409); assert.match(r.erro, /outra sessão/); } };
+  await tenta(); assert.deepEqual(gravadas(), ["recebida"]); assert.equal((await vai(FASES(["sessao_iniciada", "execucao"]))).status, 201); await tenta(); assert.ok(central.fases.every((x) => x.sessao === S)); assert.deepEqual(gravadas(), I.ABERTURA);
+});
+test("PP-13 (P-4) repetição: push de 'fases' perdido ou pedido reenviado não regrava, e a sessão recebe 200 com a tarefa", async () => {
+  await novo([await ordem(1)]); await comeca(); const r = await perde(FASES(["sessao_iniciada", "execucao"])); assert.equal(r.status, 200); assert.deepEqual(r.ja_registradas, ["sessao_iniciada", "execucao"]); assert.equal(r.tarefa.d.proximo_seq, 7); assert.deepEqual(gravadas(), I.ABERTURA);
+  assert.equal((await vai(FASES(I.ABERTURA))).status, 200); assert.deepEqual(gravadas(), I.ABERTURA);
+});
+test("PP-14 (E-2) resposta incerta: o mesmo pedido, mandado mais uma vez, termina a abertura sem repetir fase", async () => {
+  for (const fase of ["sessao_iniciada", "execucao"]) for (const quando of ["depois", ...(fase === "execucao" ? ["antes"] : [])]) { await novo([await ordem(1)], { cai: { [fase]: quando } }); await comeca(); const f = FASES(["sessao_iniciada", "execucao"]);
+    const a = await vai(f); assert.equal(a.incerto, true); assert.equal(a.tarefa, null); const b = await vai(f); assert.ok([200, 201].includes(b.status), fase + quando); assert.equal(b.tarefa.status, 200); assert.deepEqual(gravadas(), I.ABERTURA, fase + " " + quando); }
+  for (const quando of ["antes", "depois"]) { await novo([await ordem(1)], { cai: { recebida: quando } }); const r = await comeca(); assert.equal(r.recebida.incerto, true); assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201); assert.deepEqual(gravadas(), I.ABERTURA, "recebida " + quando); }
+});
+test("PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC", async () => {
+  await novo([await ordem(1)]); const r = await comeca(); central.log.length = 0; assert.equal((await vai(FASES(r.ordens.d.ordens[0].proximas))).status, 201);
+  assert.deepEqual(central.log, ["GET /pts/v1/ordens", `POST /pts/v1/ordens/${cod(1)}/fase sessao_iniciada`, `POST /pts/v1/ordens/${cod(1)}/fase execucao`, "GET /pts/v1/tarefas/" + TSK]);
+  const l = fs.readFileSync(livro(), "utf8"); assert.equal(l.trim().split("\n").length, 2); for (const x of [cod(1), TSK, S, "execucao"]) assert.ok(!l.includes(x)); assert.match(l, /^(\S+ ok \S+ dona=[0-9a-f]{32}\.[0-9a-f]{32}\n){2}$/);
 });

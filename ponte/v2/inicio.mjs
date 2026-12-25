@@ -2,6 +2,7 @@
 //   • iniciar: UM pedido assinado devolve a chave dos pedidos e as ordens conferidas e grava "recebida" em UMA ordem;
 //   • fases:   UM pedido cifrado grava as fases de abertura em sequência (para na primeira recusa) e devolve a tarefa.
 // Puro: recebe o cliente `api` ({ chamar(metodo, rota, corpo) → { status, d } }) e a conferência da ordem; testável sem rede.
+import crypto from "node:crypto";
 import { sessaoReal } from "./sessao.mjs";
 
 const CODIGO = /^ORD-\d{8}-[0-9A-Z]{8}$/;
@@ -38,20 +39,50 @@ export function escolherOrdem(ordens, agente) {
   return aptas.sort((a, b) => peso(a) - peso(b))[0] || null;   // sort estável: mantém a mais antiga primeiro
 }
 
-/** Grava as fases uma de cada vez, só avançando depois do 201. Falha de rede = incerto: não repete nem segue. */
-async function gravar(api, codigo, fases, sessao, detalhe) {
+/**
+ * E-1 (parecer D3 1cd571a): qual sessão abriu cada ordem e até que fase. A Central não devolve isso ao agente, então a ponte anota no próprio
+ * livro (ponte/processados.txt, no fim da linha do pedido). Só vão HMACs com o segredo da ponte: o ramo público não mostra ordem, sessão nem fase.
+ */
+export function registro(segredo, linhas = []) {
+  const h = (...x) => crypto.createHmac("sha256", segredo).update("PONTE-DONA/1:" + x.join("|")).digest("hex").slice(0, 32), donas = new Map(); let marca = "";
+  for (const l of linhas) { const m = /\sdona=([0-9a-f]{32})\.([0-9a-f]{32})$/.exec(l); if (m) donas.set(m[1], m[2]); }   // a última vale
+  return {
+    /** @returns { minha: true | false | null (ninguém anotado), n: índice da última fase desta sessão } */
+    ver(codigo, sessao) { const d = donas.get(h(codigo)); if (!d) return { minha: null, n: -1 }; const n = ABERTURA.findIndex((f) => h(codigo, sessao, f) === d); return { minha: n >= 0, n }; },
+    anotar(codigo, sessao, fase) { const k = h(codigo), d = h(codigo, sessao, fase); donas.set(k, d); marca = ` dona=${k}.${d}`; },
+    marca: () => marca,
+  };
+}
+
+/** E-1: o que ESTA sessão ainda pode gravar na ordem, pelo estado real na Central e pela dona anotada. null = não é dela (ou não vale): não tocar. [] = já aberta por ela. */
+export function proximas(o, agente, sessao, reg) {
+  if (o?.pode_executar !== true || o.ord?.para !== agente || o.codigo !== o.ord?.ordem_id) return null;
+  if (["pendente", "acionada"].includes(o.estado)) return ABERTURA;
+  const { minha, n } = reg.ver(o.codigo, sessao);
+  if (o.estado === "recebida" && minha !== false) return ABERTURA.slice(n >= 1 ? 2 : 1);   // sem dona anotada: a primeira sessão que seguir vira a dona
+  return o.estado === "em_execucao" && minha ? [] : null;
+}
+
+/** Sem resposta da função da Central (rede ou erro do caminho): a fase PODE ter sido gravada. Um 5xx com "erro" é da própria função: transação desfeita. */
+const semResposta = (r) => r.status >= 500 && !r.d?.erro;
+/** A conexão nem abriu: a Central com certeza não recebeu a fase. */
+const naoSaiu = (e) => ["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"].includes(e?.cause?.code);
+
+/** Grava as fases uma de cada vez, só avançando depois do 201. Falha de rede ou 5xx = incerto: não repete nem segue. */
+async function gravar(api, codigo, fases, sessao, detalhe, reg) {
   const feitas = [];
   for (const fase of fases) {
     let r; try { r = await api.chamar("POST", `/pts/v1/ordens/${codigo}/fase`, { fase, detalhe, sessao }); }
-    catch (e) { feitas.push({ fase, status: null, incerto: true, erro: String(e?.message || e).slice(0, 200) }); break; }
-    feitas.push({ fase, status: r.status, ...(r.status === 201 ? {} : { erro: String(r.d?.erro || "recusada").slice(0, 300) }) });
+    catch (e) { if (!naoSaiu(e)) reg.anotar(codigo, sessao, fase); feitas.push({ fase, status: null, incerto: true, erro: String(e?.message || e).slice(0, 200) }); break; }
+    if (r.status === 201 || semResposta(r)) reg.anotar(codigo, sessao, fase);
+    feitas.push({ fase, status: r.status, ...(r.status >= 500 ? { incerto: true } : {}), ...(r.status === 201 ? {} : { erro: String(r.d?.erro || "recusada").slice(0, 300) }) });
     if (r.status !== 201) break;
   }
   return feitas;
 }
 
 /** @returns { chave_pedido, ordens: { status, d }, recebida: { codigo, tarefa, status, … } | null, motivo } — a chave sempre volta, mesmo se a Central falhar */
-export async function iniciar(api, p, agente, chave, conferir) {
+export async function iniciar(api, p, agente, chave, conferir, reg) {
   const saida = { chave_pedido: chave, ordens: null, recebida: null, motivo: null };
   try { saida.ordens = await api.chamar("GET", "/pts/v1/ordens"); }
   catch (e) { return { ...saida, motivo: "Central não respondeu às ordens: " + String(e?.message || e).slice(0, 200) }; }
@@ -59,9 +90,12 @@ export async function iniciar(api, p, agente, chave, conferir) {
   await conferirOrdens(saida.ordens.d.ordens, agente, conferir);
   const sessao = sessaoReal(p.sessao);
   if (!sessao) return { ...saida, motivo: "pedido sem sessão real; nada gravado" };
-  const o = escolherOrdem(saida.ordens.d.ordens, agente);
+  const lista = saida.ordens.d.ordens; for (const o of lista) o.proximas = proximas(o, agente, sessao, reg);
+  if (lista.some((o) => o.pode_executar && ["recebida", "em_execucao"].includes(o.estado))) return { ...saida, motivo: "já há ordem deste agente recebida ou em execução; nada gravado" };   // E-1 (P-1)
+  const o = escolherOrdem(lista, agente);
   if (!o) return { ...saida, motivo: "nenhuma ordem válida acionada; nada gravado" };
-  const [f] = await gravar(api, o.codigo, ["recebida"], sessao, "sessão " + sessao);
+  const [f] = await gravar(api, o.codigo, ["recebida"], sessao, "sessão " + sessao, reg);
+  if (f.status === 201) o.proximas = ABERTURA.slice(1);
   return { ...saida, recebida: { codigo: o.codigo, tarefa: o.ord.tarefa, ...f } };
 }
 
@@ -72,15 +106,27 @@ export function fasesDoPedido(v) {
   return v;
 }
 
-/** @returns { status, fases: [...], tarefa: { status, d } | null } — status 201 só se TODAS as fases entraram; só então lê a tarefa */
-export async function fases(api, p) {
+/**
+ * Lê as ordens ANTES de gravar, na mesma execução (nenhuma ida a mais à ponte), e grava só o que falta. Reenviar o mesmo pedido depois de uma
+ * resposta incerta é seguro: o que esta sessão já gravou não se repete (E-2).
+ * @returns { status, fases, ja_registradas, tarefa, erro?, incerto? } — 201 gravou o que faltava; 200 já estava tudo gravado por esta sessão. Só nesses dois lê a tarefa.
+ */
+export async function fases(api, p, agente, conferir, reg) {
   const lista = fasesDoPedido(p.fases), sessao = sessaoReal(p.sessao);
   if (!CODIGO.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
   if (!sessao) throw new Error("fases exige a sessão real do agente (nada gravado)");
   if (p.tarefa !== undefined && !/^TSK-\d{8}-[0-9A-Z]{6}$/.test(String(p.tarefa))) throw new Error("tarefa inválida (nada gravado)");
-  const feitas = await gravar(api, p.codigo, lista, sessao, "sessão " + sessao), ultima = feitas.at(-1);
-  const ok = ultima.status === 201;
+  const nada = (status, erro, incerto) => ({ status, erro: erro + " (nada gravado)", ...(incerto ? { incerto } : {}), fases: [], ja_registradas: [], tarefa: null });
+  let l; try { l = await api.chamar("GET", "/pts/v1/ordens"); } catch (e) { return nada(null, "Central não respondeu às ordens: " + String(e?.message || e).slice(0, 200), true); }
+  if (l.status !== 200 || !Array.isArray(l.d?.ordens)) return nada(l.status === 200 ? 502 : l.status, "ordens ilegíveis", l.status === 200 || l.status >= 500);
+  await conferirOrdens(l.d.ordens, agente, conferir);
+  const o = l.d.ordens.find((x) => x.codigo === p.codigo), faltam = proximas(o, agente, sessao, reg);
+  if (!faltam) return nada(409, !o ? "ordem ausente ou já encerrada" : !o.pode_executar ? "ordem não vale: " + (o.motivo || "de outro agente") : `ordem ${o.estado} por outra sessão`);
+  const gravarFases = lista.filter((f) => faltam.includes(f)), ja = lista.filter((f) => !faltam.includes(f));
+  if (gravarFases.length && gravarFases[0] !== faltam[0]) return nada(409, `fase fora da sequência: a ordem está ${o.estado} e a próxima é ${faltam[0]}`);
+  const feitas = await gravar(api, p.codigo, gravarFases, sessao, "sessão " + sessao, reg), ultima = feitas.at(-1);
+  const status = ultima ? ultima.status : 200, ok = status === 200 || status === 201;
   let tarefa = null;
   if (ok && p.tarefa) { try { tarefa = await api.chamar("GET", "/pts/v1/tarefas/" + encodeURIComponent(p.tarefa)); } catch (e) { tarefa = { status: null, d: { erro: String(e?.message || e).slice(0, 200) } }; } }
-  return { status: ok ? 201 : ultima.status, fases: feitas, tarefa };
+  return { status, ...(ultima?.incerto ? { incerto: true } : {}), fases: feitas, ja_registradas: ja, tarefa };
 }
