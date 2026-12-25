@@ -1,0 +1,55 @@
+D8 · laboratório descartável, 25/12/2026. Vigia 00b87bf. CASOS='AV-(06|3[6-9]|4[0-4])' testes/consolidado.sh
+== 1. sobre a 00b87bf sozinha (coordenação 3e2fb8c, despertar v0.3)
+✔ AV-06 conector: 70% e 85% avisam uma vez; oscilar perto de 70% não gera aviso por hora; só encerra abaixo de 60%
+✔ AV-36 ordens vencidas sem começar: um caso só com a lista; a que vence depois avisa de novo; quem age é a Joana e o tablet não toca; o texto da ordem não vai
+✔ AV-37 vencida sem começar e resolvida: cancelada antes do envio não avisa nem com a notificação a caminho; restando uma, o caso segue; resolvidas todas, encerra
+✔ AV-38 ordem vencida há mais de 24 h sai do caso sozinha e não volta; a lista antiga de pendentes não gera aviso ao ligar
+✔ AV-39 limites separados sem os números: um caso, do D1, sem repetir quando a vigia grava o do dia seguinte; o alerta de uso que estava aberto se encerra dizendo por quê
+✔ AV-40 conselho do conector pelo limite mais apertado: leituras, escritas e escritas fora da reserva das ordens
+✔ AV-41 ordem já recebida que voltou à fila e venceu: caso próprio, com o commit salvo e sem dizer que nada foi feito; a nunca recebida segue no caso dela
+✔ AV-42 voltou à fila sem commit registrado: manda conferir o ramo; juntas, uma lista só, com o que há de cada uma; a que vence depois avisa de novo; cancelada antes do envio, o tablet não toca
+✔ AV-43 segundo limite do conector na mesma faixa: avisa de novo a Joana e o tablet, no mesmo caso, com o conselho dos dois; cada limite uma vez por faixa, mesmo na hora seguinte
+✔ AV-44 limites juntos ou depois do pior: dois que apertam na mesma rodada são um aviso; o que chega a 70% com outro em 85% não toca, mas aparece no caso, que segue grave; ao chegar a 85%, avisa
+banco e bordas: 10 aprovados, 0 reprovados
+== 2. com a comunicação consolidada 39df072 (coordenação 95f4e26, despertar v0.3.1, canal contínuo ligado)
+✔ CJ-01 o banco montado aqui tem as 112 funções do conjunto do D4
+✔ CJ-02 o adaptador instala por cima do conjunto
+✔ CJ-03 instalado e ligado, as 112 funções seguem iguais
+✔ CJ-04 adaptador antes, comunicação depois: aceito, o mesmo banco
+✔ CJ-05 vigia antiga trocada pela nova com o adaptador ligado: no intervalo ele registra que não leu, e volta sem reinstalar
+✔ CJ-06 desligar e remover: o conjunto fica idêntico ao de antes
+✔ CJ-07 a borda de eventos do D1 em que a proposta encaixa é a que o conjunto mantém (v0.3)
+canal contínuo: {"lote": 20, "desde": "2026-12-24T15:20:46.617164+00:00", "prazo": "7 days", "ligado": true, "esperas": ["00:10:00", "00:30:00", "04:00:00", "24:00:00"]}
+✔ AV-06 conector: 70% e 85% avisam uma vez; oscilar perto de 70% não gera aviso por hora; só encerra abaixo de 60%
+✔ AV-36 ordens vencidas sem começar: um caso só com a lista; a que vence depois avisa de novo; quem age é a Joana e o tablet não toca; o texto da ordem não vai
+✔ AV-37 vencida sem começar e resolvida: cancelada antes do envio não avisa nem com a notificação a caminho; restando uma, o caso segue; resolvidas todas, encerra
+✔ AV-38 ordem vencida há mais de 24 h sai do caso sozinha e não volta; a lista antiga de pendentes não gera aviso ao ligar
+✔ AV-39 limites separados sem os números: um caso, do D1, sem repetir quando a vigia grava o do dia seguinte; o alerta de uso que estava aberto se encerra dizendo por quê
+✔ AV-40 conselho do conector pelo limite mais apertado: leituras, escritas e escritas fora da reserva das ordens
+✔ AV-41 ordem já recebida que voltou à fila e venceu: caso próprio, com o commit salvo e sem dizer que nada foi feito; a nunca recebida segue no caso dela
+✔ AV-42 voltou à fila sem commit registrado: manda conferir o ramo; juntas, uma lista só, com o que há de cada uma; a que vence depois avisa de novo; cancelada antes do envio, o tablet não toca
+✔ AV-43 segundo limite do conector na mesma faixa: avisa de novo a Joana e o tablet, no mesmo caso, com o conselho dos dois; cada limite uma vez por faixa, mesmo na hora seguinte
+✔ AV-44 limites juntos ou depois do pior: dois que apertam na mesma rodada são um aviso; o que chega a 70% com outro em 85% não toca, mas aparece no caso, que segue grave; ao chegar a 85%, avisa
+banco e bordas: 10 aprovados, 0 reprovados
+== 3. defeitos plantados nas linhas mudadas
+canal contínuo: {"lote": 20, "desde": "2026-12-24T15:20:41.208757+00:00", "prazo": "7 days", "ligado": true, "esperas": ["00:10:00", "00:30:00", "04:00:00", "24:00:00"]}
+✔ pego por AV-06: sem folga no conector
+✔ pego por AV-36: a que vence depois fica calada
+✔ pego por AV-36: um aviso por ordem vencida sem começar
+✔ pego por AV-36: vencida sem começar toca com som
+✔ pego por AV-37: caso das vencidas nunca encerra
+✔ pego por AV-37: não confere a vencida antes de tocar
+✔ pego por AV-39: encerra o uso como se tivesse voltado ao normal
+✔ pego por AV-39: um aviso por dia de limites sem números
+✔ pego por AV-40: conselho do limite mais folgado
+✔ pego por AV-41: a que voltou à fila cai no texto que diz que nada foi feito
+✔ pego por AV-41: a que voltou à fila sem texto próprio
+✔ pego por AV-41: o aviso não traz o commit
+✔ pego por AV-42: promete commit que não existe
+✔ pego por AV-42: toca por ordem já cancelada
+✔ pego por AV-43: o mesmo limite avisa de novo
+✔ pego por AV-43: o texto cita um limite só
+✔ pego por AV-43: segundo limite na mesma faixa fica calado
+✔ pego por AV-44: limite a 70% toca de novo e tira o caso de grave
+defeitos plantados: 18 de 18 pegos
+RESULTADO: tudo certo

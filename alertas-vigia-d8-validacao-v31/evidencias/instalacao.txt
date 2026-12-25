@@ -1,4 +1,4 @@
-D8 · laboratório descartável, 25/12/2026.
+D8 · laboratório descartável, 25/12/2026. testes/instalacao.sh
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 == coantes: o que já existe; cobase: + coordenação
 ✔ IR-01 o banco montado é o do pacote D4 8712f73 (112 funções), sem os alertas e com eles e a v31

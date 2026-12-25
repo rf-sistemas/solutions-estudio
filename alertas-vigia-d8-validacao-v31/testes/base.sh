@@ -1,8 +1,8 @@
 # D8 · bancada da validação: PostgreSQL 16 descartável (só socket local) com TUDO junto, cada peça lida do git pelo commit. Nada alcança o HML e nenhum commit é criado.
-#   D7 ef74a75 (vigia, laboratório) + D4 8712f73 (passos 01, 02, 03, 18 e 19 do roteiro dela; 04 a 17 já vêm do laboratório do D7) + alertas DESTA pasta de trabalho (ou D8C=<commit>) + SQL da v31 2e536f5
+#   D7 00b87bf (vigia, laboratório) + D4 8712f73 (passos 01, 02, 03, 18 e 19 do roteiro dela; 04 a 17 já vêm do laboratório do D7) + alertas DESTA pasta de trabalho (ou D8C=<commit>) + SQL da v31 2e536f5
 # Deixa: semd8 (tudo menos os alertas e a v31) e soma (tudo). Variáveis: W, V31, ALERTAS.
 : "${DEPS:?informe DEPS (pasta com npm i http_ece)}" "${DENO:?informe DENO (2.1.4)}" "${DENO29:?informe DENO29 (pasta que contém o deno 2.9.10)}"
-D7C=ef74a75 D4C=8712f73 D1C=2e536f5 D8C=${D8C:-}; RAIZ=$(git rev-parse --show-toplevel); AQUI=$RAIZ/alertas-vigia-d8-validacao-v31/testes; W=$(mktemp -d); chmod 755 "$W"; export PORTA=${PORTA:-56591} DEPS DENO
+D7C=00b87bf D4C=8712f73 D1C=2e536f5 D8C=${D8C:-}; RAIZ=$(git rev-parse --show-toplevel); AQUI=$RAIZ/alertas-vigia-d8-validacao-v31/testes; W=$(mktemp -d); chmod 755 "$W"; export PORTA=${PORTA:-56591} DEPS DENO
 limpa() { cd /; type parar_pg >/dev/null 2>&1 && parar_pg; for d in r v31; do git -C "$RAIZ" worktree remove --force "$W/$d" 2>/dev/null; done; rm -rf "$W" "${TMP:-/nada}"; }; trap limpa EXIT
 set -e; arvore=$(git merge-tree --write-tree $D7C $D4C); git worktree add -q --detach --no-checkout "$W/r" $D7C; git -C "$W/r" read-tree -u --reset "$arvore"; git worktree add -q --detach "$W/v31" $D1C; V31=$W/v31
 { if [ -n "$D8C" ]; then git archive $D8C alertas-vigia-d8; else tar -c -C "$RAIZ" alertas-vigia-d8; fi; } | tar -x -C "$W/r"; cd "$W/r"; A=alertas-vigia-d8; ALERTAS=$W/r/$A

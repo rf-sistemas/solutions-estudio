@@ -1,4 +1,4 @@
-# Parecer · alertas da vigia com o conector v31 `2e536f5`, o pacote do D4 `8712f73` e o D7 `ef74a75`
+# Parecer · alertas da vigia com o conector v31 `2e536f5`, o pacote do D4 `8712f73` e o D7 `00b87bf`
 
 D8 · 25/12/2026 · só laboratório: nada implantado, ativado ou gasto, e nenhum arquivo de outro desenvolvedor alterado. Atualiza o parecer da `c87b5ba`, que usava a vigia `a9b6654`.
 
@@ -6,9 +6,10 @@ D8 · 25/12/2026 · só laboratório: nada implantado, ativado ou gasto, e nenhu
 
 | Conjunto | Resultado | Evidência |
 |---|---|---|
-| Interações com a Edge v31 real (IV-01 a 14) | 14 de 14 | `evidencias/interacoes.txt` |
+| Interações com a Edge v31 real (IV-01 a 16) | 16 de 16 | `evidencias/interacoes.txt` |
 | Instalação e reversão (IR) | 10 de 10 | `evidencias/instalacao.txt` |
-| Contraprovas novas: vigia `a9b6654` ou alertas `0d7bad7` no lugar dos novos | 4 de 4 reprovadas, como deviam | `evidencias/contraprovas-ef74a75.txt` |
+| Contraprovas novas: vigia `ef74a75` ou alertas `9cc23f9` no lugar dos novos | 4 de 4 reprovadas, como deviam | `evidencias/contraprovas-00b87bf.txt` |
+| Contraprovas da entrega anterior: vigia `a9b6654` ou alertas `0d7bad7` no lugar dos novos | 4 de 4 reprovadas, como deviam | `evidencias/contraprovas-ef74a75.txt` |
 
 As cinco contraprovas anteriores continuam em `evidencias/contraprovas.txt` e não foram repetidas.
 
@@ -17,8 +18,10 @@ As cinco contraprovas anteriores continuam em `evidencias/contraprovas.txt` e n�
 1. **IV-10 atualizado.** Antes ele registrava o alerta falso. Agora prova o certo: com `MCP_ORCAMENTO`, 28 leituras e 26 escritas não geram alerta; 63 escritas de 90 geram um, com o conselho sobre escritas. Sem `MCP_ORCAMENTO`, a soma contra 60 continua valendo. A vigia `a9b6654` reprova exatamente no alerta falso.
 2. **IV-13, novo.** Ordem da v31 que vence sem ser recebida: um aviso com texto próprio em cada canal, nenhum impedimento. Cancelar e emitir outra, como o texto manda, funciona e encerra o caso.
 3. **IV-14, novo.** `MCP_ORCAMENTO` ligado sem os números na vigia: um aviso ao D1. Aplicado o `vigia_orcamento.sql` do D7, o caso se encerra e a medição volta.
+4. **IV-15, novo.** Ordem da v31 já recebida, impedida com commit salvo, que volta à fila e vence: um aviso por canal, com o commit, sem dizer que nada foi feito.
+5. **IV-16, novo.** Leituras e depois escritas em 70% na mesma hora: um aviso para cada, no mesmo caso e nos dois canais.
 
-O IV-23 do D7 (`limites-v31.mjs`) procura o texto genérico "Alerta da vigia". Com esta versão ele deve passar a procurar "sem começar". O IV-13 cobre o mesmo caso.
+Dois testes do D7 (`limites-v31.mjs`) descrevem o comportamento da `9cc23f9` e precisam mudar com esta versão: o IV-23 procura "Alerta da vigia" e deve procurar "voltou à fila"; o IV-24 espera 1 aviso depois do segundo limite e 2 em 85%, e agora são 2 e 3. Não alterei os testes dele.
 
 ## Continua valendo do parecer anterior
 
@@ -29,7 +32,7 @@ O IV-23 do D7 (`limites-v31.mjs`) procura o texto genérico "Alerta da vigia". C
 ## Ressalvas
 
 1. A-3 e A-5, já aceitas, descritas no `ROTEIRO.md` do adaptador.
-2. A auditoria do D3 está pendente para a vigia `ef74a75` e para esta versão dos alertas.
+2. A auditoria do D3 está pendente para a vigia `00b87bf` e para esta versão dos alertas.
 3. Não testado: homologação, ChatGPT real, envio real ao Galaxy, passkey real. ChatGPT, Google, o acionamento dos agentes e a passagem do tempo são simulados.
 
 ## Como repetir

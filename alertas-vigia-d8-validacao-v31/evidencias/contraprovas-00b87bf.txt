@@ -1,0 +1,14 @@
+D8 · laboratório descartável, 25/12/2026. SO15=1 testes/contraprovas.sh
+✔ pego por IV-15: vigia ef74a75, que não separa a ordem que voltou à fila
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file:///tmp/tmp.it2FQWWnBr/x/iv.test.mjs:131:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
+
+✔ pego por IV-15: alertas 9cc23f9, sem texto próprio
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file:///tmp/tmp.ti0cKiu0rs/x/iv.test.mjs:131:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
+
+✔ pego por IV-16: vigia ef74a75, em que um limite cala o outro
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 1 !== 2 at TestContext.<anonymous> (file:///tmp/tmp.9Ip066S6xX/x/iv.test.mjs:135:212) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+
+✔ pego por IV-16: alertas 9cc23f9, que não avisam o segundo limite
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 1 !== 2 at TestContext.<anonymous> (file:///tmp/tmp.R2hhzWb0zl/x/iv.test.mjs:135:212) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+
+contraprovas: 4 pegas

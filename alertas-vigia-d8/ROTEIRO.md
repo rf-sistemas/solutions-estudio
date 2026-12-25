@@ -1,7 +1,7 @@
 # Alertas da vigia para a Joana e o tablet: roteiro de integração
 
 **D8, 25/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. O HML não foi consultado.**
-Base: vigia do D7 `ef74a75`, conferida também com o D4 `8712f73` e a Edge v31 `2e536f5`. Substitui a `0d7bad7`: dá texto próprio aos dois avisos novos da vigia (seção "Avisos novos da `ef74a75`"). Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
+Base: vigia do D7 `00b87bf`, conferida também com o D4 `8712f73` e a Edge v31 `2e536f5`. Substitui a `9cc23f9`: dá texto próprio à ordem que voltou à fila e venceu, e avisa cada limite do conector (seção "Avisos novos da vigia"). Só as pastas do D8 mudam; nenhum arquivo de outro desenvolvedor mudou.
 
 ## O problema
 
@@ -22,8 +22,9 @@ Um ciclo de 1 minuto lê a lista e leva cada problema a dois lugares, um sem dep
 | Credencial a 7 e a 3 dias | sim | sim | não |
 | Credencial a 1 dia; vencida | sim | sim | sim |
 | Falha da recuperação automática | sim | sim | sim |
-| Conector em 70% / em 85% | sim | sim | não / sim |
+| Conector em 70% / em 85%, uma vez por limite | sim | sim | não / sim |
 | **Ordem que venceu sem começar** (`ordem_nao_iniciada`) | sim | sim | não |
+| **Ordem já recebida que voltou à fila e venceu** (`ordem_reaberta_vencida`) | sim | sim | não |
 | **Limites do conector sem os números** (`conector_limites`) | sim | sim | não |
 | Volta da parada da meia-noite | sim | sim | não |
 | Joana sem confirmar há 1 hora | **não** | sim | não |
@@ -41,14 +42,17 @@ Conclusão e impedimento não passam por aqui: já têm o caminho do D1 (despert
 - Com o Estúdio aberto e à vista, o alerta aparece na tela e o tablet não toca.
 - Duas conversas da Joana assinadas: só a mais recente recebe.
 
-## Avisos novos da `ef74a75`
+## Avisos novos da vigia
 
 | Aviso | Texto | Quem age | Encerra quando |
 |---|---|---|---|
 | Ordem que venceu sem começar | "Uma ordem venceu sem começar. ORD-… (Desenvolvedor N). Nada foi feito nela. Cancelar a vencida e, se ainda for necessária, emitir outra citando a anterior." Com várias, um aviso só: até três códigos e "e mais N" | Joana | Todas foram canceladas ou refeitas, ou venceram há mais de 24 h |
+| Ordem já recebida que voltou à fila e venceu | "Uma ordem já recebida voltou à fila e venceu. ORD-… (Desenvolvedor N, commit <40 caracteres>). Há trabalho salvo: ler o commit antes de cancelar. Se ainda for necessária, emitir outra que continue desse ponto, citando a anterior." Sem commit: "sem commit registrado" e "Pode haver trabalho sem registro: conferir o ramo da ordem no GitHub antes de cancelar." Com várias, um aviso só, dizendo o que há de cada uma | Joana | O mesmo da linha de cima |
 | Limites do conector sem os números | "Uso do conector sem medição. O conector está com limites separados, mas a vigia não tem os números. Aplicar vigia_orcamento.sql com o mesmo texto do MCP_ORCAMENTO. Até lá, nenhum aviso de limite do conector sai." | D1 | A vigia volta a medir |
 
-- **Conector perto do limite:** com os limites separados, o conselho segue o limite mais apertado (leituras, escritas ou escritas fora da reserva das ordens). Com o limite único, o texto é o de antes.
+- **"Voltou à fila", e não "reaberta":** a vigia usa a mesma chave quando a própria Central devolve à fila uma ordem que já tinha sido recebida. O commit vem de `a_recuperar`, já conferido por ela, e vai no aviso porque a Joana não tem essa lista no conector dela.
+- **Conector, decisão sobre o segundo limite:** avisa, sim, a Joana e o tablet. Cada limite (leituras, escritas, escritas fora da reserva) avisa uma vez em cada faixa, sempre no mesmo caso, porque o que se deve fazer muda de um para o outro. Dois que apertam juntos são um aviso só. Um que chega a 70% com outro já em 85% não toca: aparece no texto do caso, que segue grave. O "ciente" do primeiro não cala o segundo. A hora seguinte não repete.
+- **Texto do conector:** traz um conselho para cada limite apertado, do mais cheio ao mais folgado. Com o limite único, o texto é o de antes.
 - Se os números faltarem com um alerta de uso aberto, ele se encerra dizendo que o uso deixou de ser medido, e não que voltou ao normal.
 - Instala também sobre a `a9b6654`: sem esses alertas, nada muda.
 
@@ -89,7 +93,7 @@ Cada passo espera o anterior conferido. Até o passo 5, nada avisa ninguém.
 1. **D3** audita este commit.
 2. **Pré-requisito:** vigia do D7 instalada (passo 3 do roteiro dele). O SQL recusa se ela faltar.
    - A comunicação do D4 (`ROTEIRO-CONJUNTO.txt`) pode entrar antes ou depois deste adaptador: o banco fica igual.
-   - Trocar a vigia antiga pela `ef74a75` não exige reinstalar o adaptador.
+   - Trocar a vigia antiga pela `00b87bf` não exige reinstalar o adaptador.
 3. **D1, banco:** `sql/avisos_vigia.sql`.
 4. **D1, funções:**
    1. `node edge/gerar-chaves.mjs`; as duas chaves vão para os segredos de `avisos-vigia-tablet`. A privada nunca entra no repositório.
@@ -116,7 +120,20 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 
 ## Testes
 
-**Nesta entrega** (`evidencias/vigia-ef74a75.txt`, cerca de 30 s; `evidencias/banco-ef74a75.txt`):
+**Nesta entrega** (`evidencias/vigia-00b87bf.txt` e `evidencias/banco-00b87bf.txt`):
+
+| Conjunto | Resultado |
+|---|---|
+| Todos os casos do banco sobre a `00b87bf` (AV-41 a 44 novos) | 44 de 44 |
+| Instalação e volta (IN) | 11 de 11 |
+| Avisos novos com a comunicação consolidada `39df072` | 10 de 10, mais 7 de 7 do conjunto |
+| Defeitos plantados nas linhas dos avisos novos | 18 de 18 |
+| Com a Edge v31 (IV-15 e 16 novos) | 16 de 16, mais 10 de 10 de instalação |
+| Vigia `ef74a75` ou alertas `9cc23f9` no lugar dos novos | 4 de 4 reprovam, como deviam |
+
+A tela não mudou e não foi repetida.
+
+**Na `9cc23f9`** (`evidencias/vigia-ef74a75.txt`, cerca de 30 s; `evidencias/banco-ef74a75.txt`):
 
 | Conjunto | Resultado |
 |---|---|
