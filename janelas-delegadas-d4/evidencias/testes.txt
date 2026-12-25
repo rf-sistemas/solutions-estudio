@@ -1,0 +1,60 @@
+✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
+✔ DE-02 texto fora do formato, acima do máximo, com custo ou sem prazo claro é recusado mesmo assinado
+✔ DE-03 assinatura vencida, do futuro ou com validade longa não registra
+✔ DE-04 reenviar a mesma delegação não duplica; depois de revogada, ela e outra assinada antes não voltam
+✔ DE-05 nova delegação substitui a anterior: janela que cabe é reaberta sob a nova, a que saiu fecha
+✔ DE-06 quem tem só a chave de serviço não lê nem escreve as tabelas, e registro adulterado no banco não abre janela
+✔ DE-07 a rotina e a conversa não delegam; a rotina não revoga, não pausa e não retoma; painel exige o Renato
+✔ DE-09 permanente: um ano depois continua abrindo; revogada, acaba na hora; trocar a passkey registrada também a invalida
+✔ DE-08 fim do prazo assinado: avisa 72 h antes, fecha as janelas e não abre mais
+✔ JD-01 janelas independentes: D1 e D3 abertos juntos; fechar um não toca no outro
+✔ JD-02 a rodada abre só para quem tem trabalho e fecha quem ficou sem
+✔ JD-03 renovação perto do fim, sem intervalo, com ordem em curso; a anterior fecha apontando a nova
+✔ JD-04 quantidade usada com trabalho esperando: renova dentro das 24 h assinadas; no teto, para e diz quando libera
+✔ JD-05 a trava do banco segura o disparo acima do dia assinado, mesmo com janela aberta e teto da Central livre
+✔ JD-06 limites configuráveis só para dentro do assinado; horas e quantidade do pedido também não passam
+✔ JD-07 política da Central continua acima: bloqueio, teto menor e custo por acionamento
+✔ JD-08 revogar fecha todas as delegadas na hora, sem assinatura, e nada mais dispara
+✔ JD-09 encerrada ou pausada pelo Renato: a Joana não reabre até ele mandar retomar
+✔ JD-10 a janela assinada pelo Renato prevalece: substitui só a do mesmo agente, e a Joana não a renova nem encerra
+✔ JD-11 o Encerrar do painel antigo fecha todas e pausa os agentes
+✔ JD-12 três falhas seguidas pausam o agente e avisam; o outro segue; retomar zera a contagem
+✔ JD-13 projeto fora da delegação não dispara; dentro, dispara
+✔ JD-14 inclusão dos demais: D4 sem canal diz o que falta; com canal, credencial, política e assinatura, abre sem mudar código
+✔ JD-15 leitores de uma janela só: com duas abertas veem as duas, com o fim mais próximo
+✔ JD-16 máximo de aberturas em 24 h barra o abre e fecha sem fim
+✔ JD-17 desligar fecha as delegadas; a do Renato fica; religar volta ao normal
+✔ JD-18 erro num agente não para os outros e vira alerta
+✔ NA-01 pedido do titular sem janela aberta: a nativa abre a do D1, emite e aciona, uma vez só
+✔ NA-02 dois dias de trabalho sem nenhuma janela assinada: pedidos, renovações e encerramentos só pela Joana
+✔ NA-03 comandos na conversa: abrir, situação, encerrar, recusa por pausa, retomar e revogar, com registro do servidor
+✔ NA-04 frase ambígua não muda nada e a resposta diz; pergunta e assunto de produto não são comando
+✔ NA-05 quem não é o titular não comanda janela, nem pela função nem direto na porta
+✔ NA-06 a mesma mensagem processada de novo não age de novo
+✔ NA-07 resposta perdida depois de gravar: a nativa confirma o que o banco fez, sem segunda janela
+✔ NA-08 porta de janelas fora do ar: o encaminhamento segue como hoje e nada é afirmado
+✔ NA-09 pedido parado pelo teto sai sozinho quando libera: rodada abre, banco chama a nativa, ordem única
+✔ NA-10 desligado: a nativa com o encaixe responde igual à r4 e não abre nada
+✔ NA-11 pedido e comando na mesma mensagem: abrir é absorvido pelo encaminhamento; encerrar vira dúvida
+✔ CO-01 vinte aberturas ao mesmo tempo, com rodadas no meio: uma janela por agente
+✔ CO-02 abrir, renovar, encerrar, revogar e janela do Renato em corrida: sem impasse, nunca duas por agente
+✔ CO-03 queda no meio da renovação: a janela antiga continua aberta e inteira; a próxima tentativa renova
+✔ CO-04 queda no meio da revogação: nada fica pela metade
+✔ CO-05 revogação espera o disparo em gravação e barra o seguinte
+✔ CO-06 dois pedidos do titular ao mesmo tempo, sem janela: uma janela, um disparo por pedido no máximo
+✔ IN-01 instalar e voltar devolve funções, permissões, gatilhos, configuração e agenda idênticos
+✔ IN-02 volta depois de uso: recusa com janela aberta; fechada, guarda a trilha e o histórico de janelas fica
+✔ IN-03 volta recusa se outra peça mudou a função depois
+✔ IN-04 não instala sem a passkey no banco, com janela aberta ou com a função diferente do esperado
+✔ IN-05 desligado: as respostas da Central são as mesmas de antes, no mesmo roteiro
+✔ CT-01 três ordens assinadas para o D1: cada entrega solta a seguinte, uma por vez, sem o Renato e sem nova ordem
+✔ CT-02 D1 e D3 acionados ao mesmo tempo, cada um na sua janela
+✔ CT-03 D3: a janela lista só as tarefas com ordem assinada para ele; tarefa nova espera sem impedimento e entra na lista
+✔ CT-04 no teto do dia a ordem espera em vez de ficar impedida, e sai quando libera
+✔ CT-05 pausado, revogado, fora do projeto ou com a janela assinada pelo Renato: a rodada não solta ordem nenhuma
+✔ CT-06 ordem adulterada na fila não dispara: a função confere a assinatura antes
+✔ CT-07 vários ciclos ao mesmo tempo não disparam a mesma ordem duas vezes
+✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
+✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
+✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
+total: 59 ok, 0 falhas

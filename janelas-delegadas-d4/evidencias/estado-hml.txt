@@ -1,0 +1,21 @@
+✔ hml: instala
+✔ hml: conferir.sql tudo certo
+✔ hml: delega
+✔ hml: abre D1 e D3 juntas
+✔ hml: renova
+✔ hml: rodada sem erro
+✔ hml: leitura antiga vê as duas
+✔ hml: revoga e fecha
+✔ hml: volta
+✔ hml: idêntico ao de antes
+✔ junto: instala
+✔ junto: conferir.sql tudo certo
+✔ junto: delega
+✔ junto: abre D1 e D3 juntas
+✔ junto: renova
+✔ junto: rodada sem erro
+✔ junto: leitura antiga vê as duas
+✔ junto: revoga e fecha
+✔ junto: volta
+✔ junto: idêntico ao de antes
+estado do HML: 0 falhas

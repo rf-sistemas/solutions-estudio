@@ -1,0 +1,27 @@
+// D4 · monta e lê o texto DELEGACAO-JANELA/1 para a tela (D7). Só funções puras; quem confere a assinatura é o banco.
+// A tela assina canonico(ord) com a passkey (o mesmo assinar que já usa para a janela) e envia { ordem, assinatura } à rota do painel.
+export const LIMITES = { janela: 12, dia: 24, horas: 24 };   // os mesmos máximos que a política da Central aceita hoje
+const AG = /^(dev1-claude|desenvolvedor-[2-8])$/, PJ = /^[a-z0-9][a-z0-9_-]{0,39}$/, iso = (d) => new Date(d).toISOString().replace(/\.\d+Z$/, "Z");
+export function montarTexto({ agentes, projetos = null, ate = null }) {
+  const nomes = Object.keys(agentes || {}).sort(); if (!nomes.length) throw new Error("escolha ao menos um desenvolvedor");
+  const l = nomes.map((a) => { const x = agentes[a]; if (!AG.test(a)) throw new Error("desenvolvedor desconhecido: " + a);
+    for (const k of ["janela", "dia", "horas"]) if (!Number.isInteger(x[k]) || x[k] < 1 || x[k] > LIMITES[k]) throw new Error(`${a}: ${k} vai de 1 a ${LIMITES[k]}`);
+    if (x.janela > x.dia) throw new Error(`${a}: a quantidade por janela não passa da de 24 h`); return `${a} janela=${x.janela} dia=${x.dia} horas=${x.horas}`; });
+  if (projetos && (!projetos.length || projetos.length > 20 || projetos.some((p) => !PJ.test(p)))) throw new Error("projetos: de 1 a 20 nomes");
+  return ["DELEGACAO-JANELA/1 joana-nativa", ...l, "projetos " + (projetos ? projetos.join(",") : "*"), "custo 0", "ate " + (ate ? iso(ate) : "permanente")].join(" | ");
+}
+export function montarOrdem(o, { agora = Date.now(), ordem_id }) {
+  if (o.ate && !(new Date(o.ate) - agora > 3600e3)) throw new Error("com data final, a delegação vale pelo menos 1 hora");   // sem data final = permanente, até revogar
+  return { versao: "ORD/1", ordem_id, emissor: "renato.couto", chave_id: "passkey", classe: "delegacao", texto: montarTexto(o), emitida_em: iso(agora), expira_em: iso(agora + 3600e3) };
+}
+export const canonico = (o) => "{" + Object.keys(o).sort().map((k) => JSON.stringify(k) + ":" + JSON.stringify(o[k])).join(",") + "}";
+/** o que o Renato lê antes de assinar */
+export function resumo(o) { return [...Object.keys(o.agentes).sort().map((a) => `${a}: até ${o.agentes[a].janela} acionamentos por janela, ${o.agentes[a].dia} em 24 h, janelas de até ${o.agentes[a].horas} h`), "Projetos: " + (o.projetos ? o.projetos.join(", ") : "todos"), "Custo por acionamento permitido: zero", o.ate ? "Vale até " + new Date(o.ate).toLocaleString("pt-BR", { timeZone: "America/Bahia" }) + " (Bahia)" : "Permanente: vale até você revogar ou trocar a passkey", "Você pode revogar a qualquer momento, sem assinatura."]; }
+/** rotas do painel (pts-hml), para o D1/D7 encaixarem ao lado de /painel/central/janela. humano vem do LOGIN conferido, nunca do corpo */
+export async function rotaDelegacao(metodo, op, corpo, { humano, rpc }) {
+  if (humano !== "renato.couto") return { status: 403, erro: "só o Renato" };
+  if (metodo === "GET" && op === "situacao") return rpc("situacao", {});
+  if (metodo !== "POST" || !["delegar", "revogar", "abrir", "renovar", "encerrar", "pausar", "retomar", "limitar"].includes(op)) return { status: 404, erro: "rota desconhecida" };
+  const c = corpo || {}, p = { origem: "painel", humano }; if (op === "delegar") return rpc(op, { ...p, ord: c.ordem, assinatura: c.assinatura });
+  for (const k of ["agente", "motivo", "quantidade", "horas", "janela", "dia"]) if (c[k] !== undefined && c[k] !== null) p[k] = c[k]; return rpc(op, p);
+}

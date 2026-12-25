@@ -1,0 +1,42 @@
+✔ pego · assinatura não conferida ao registrar · DE-01
+✔ pego · custo aceito · DE-02
+✔ pego · assinatura antiga vale depois da revogação · DE-04
+✔ pego · vencida segue abrindo · DE-08
+✔ pego · teto do dia vira impedimento · CT-04
+✔ pego · a mesma ordem dispara duas vezes · CT-10
+✔ pego · horas do pedido acima do assinado · JD-06
+✔ pego · revogar não fecha janelas · JD-08
+✔ pego · janela do Renato não prevalece · JD-10
+✔ pego · falhas seguidas não pausam · JD-12
+✔ pego · não solta a próxima ordem · CT-01
+✔ pego · renova sem fechar a anterior · JD-03
+✔ pego · sem máximo de aberturas · JD-16
+✔ pego · mensagem repetida age de novo · NA-06
+✔ pego · não fecha ociosa · JD-02
+✔ pego · nativa não garante a janela · NA-01
+✔ pego · resposta perdida não é reconferida · NA-07
+✔ pego · segredo da rodada não conferido · NA-09
+✔ pego · solta com o agente pausado · CT-05
+✔ pego (o teste trava) · sem trava entre aberturas · CO-0[1235]
+defeitos plantados: 20 de 20 pegos
+✔ pego · permanente não é aceita · DE-09
+✔ pego · limite de 24 h da delegação não travado no disparo · JD-05
+✔ pego · rotina pode retomar · DE-07
+✔ pego · conteúdo adulterado não conferido ao abrir · DE-06
+✔ pego · lista de tarefas do D3 vazia · CT-03
+✔ pego · tarefa nova do D3 vira impedimento · CT-03
+✔ pego · ajuste acima do assinado · JD-06
+✔ pego · custo da política ignorado · JD-07
+✔ pego · Encerrar do painel antigo deixa a Joana reabrir · JD-11
+✔ pego · encerrada pelo Renato reabre · JD-09
+✔ pego · não renova perto do fim · JD-03
+✔ pego · projeto fora da delegação dispara · JD-13
+✔ pego · negação vira comando · NA-04
+✔ pego · erro num agente derruba a rodada · JD-18
+✔ pego · pedido cancelado sai mesmo assim · CT-09
+✔ pego · vista mostra só a última janela · JD-15
+✔ pego · conversa sem conferir o titular · NA-05
+✔ pego · comando misturado encerra · NA-11
+✔ pego · registro afirma o que não confirmou · NA-08
+✔ pego (o teste trava) · revogação não espera o disparo em gravação · CO-05
+defeitos plantados: 20 de 20 pegos
