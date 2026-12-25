@@ -1,0 +1,18 @@
+{
+ "agente": "desenvolvedor-4",
+ "identidade": "d4-rotina",
+ "assinatura_ed25519": null,
+ "cifra_x25519": null,
+ "segredos": "PTS_DEV4",
+ "impressao": null,
+ "obs": "MODELO sem chave. As chaves públicas entram depois de geradas no aparelho do Renato; ativa só depois da auditoria do D3.",
+ "entrega": {
+  "ramo": "claude/d4-",
+  "repositorios": [
+   "rf-sistemas/solutions-estudio",
+   "rf-sistemas/ia-propria-solutions"
+  ]
+ },
+ "pedido_cifrado_obrigatorio": true,
+ "ativa": false
+}

@@ -1,0 +1,79 @@
+{
+ "versao": "PTS-CHAVES/1",
+ "_leia": "Chaves PÚBLICAS de quem pode emitir ordem na central do Estúdio e a delegação do Renato (OD 016). Só vale com o campo autorizacao = assinatura da passkey do Renato sobre este conteúdo. O Renato ordena com a passkey dele (custodia/renato-passkey.json) e não precisa de chave aqui.",
+ "chaves": [
+  {
+   "emissor": "joana",
+   "chave_id": "j1",
+   "tipo": "agente",
+   "publica_b64url": "MCUWVA1-tETBjKR_iD4w4OSCh9oAc_1CSnwfjTOuYdA",
+   "impressao": "49a3de08ce11b289549edfd5e6f0e2a5",
+   "valida_ate": "2027-06-13T23:59:59Z"
+  }
+ ],
+ "delegacoes": {
+  "joana": {
+   "classes": [
+    "hml_baixo_risco",
+    "reabrir",
+    "cancelar"
+   ],
+   "validade_max_horas": 48,
+   "para": [
+    "dev1-claude",
+    "desenvolvedor-2",
+    "desenvolvedor-3",
+    "desenvolvedor-4",
+    "desenvolvedor-5",
+    "desenvolvedor-6",
+    "desenvolvedor-7",
+    "desenvolvedor-8"
+   ],
+   "tipos": [
+    "executar",
+    "revisar",
+    "auditar",
+    "informar",
+    "parar"
+   ],
+   "tipos_por_agente": {
+    "desenvolvedor-3": [
+     "auditar",
+     "informar",
+     "parar"
+    ],
+    "desenvolvedor-4": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "desenvolvedor-5": [
+     "revisar",
+     "informar",
+     "parar"
+    ],
+    "desenvolvedor-6": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "desenvolvedor-7": [
+     "executar",
+     "informar",
+     "parar"
+    ],
+    "desenvolvedor-8": [
+     "executar",
+     "informar",
+     "parar"
+    ]
+   }
+  }
+ },
+ "classes": {
+  "hml_baixo_risco": "Trabalho só em homologação: investigar, corrigir código, testes, documentos, notas no PTS. Sem produção, sem publicar em produção, sem credencial nova, sem custo.",
+  "hml_alteracao": "Alteração aplicada no banco ou nas funções de homologação. Só o Renato emite.",
+  "reabrir": "Devolve à execução uma ordem IMPEDIDA (só a própria; ordem de outro emissor só o Renato).",
+  "cancelar": "Cancela uma ordem ainda aberta (só a própria; ordem de outro emissor só o Renato)."
+ }
+}
