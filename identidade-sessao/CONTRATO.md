@@ -16,11 +16,30 @@ Formatos aceitos pela ponte: uuid, `session_…`, `cse_…` (`FORMATO_SESSAO`). 
 - **Reabertura**: `retomada` gravada por quem não é a Central **depois de um impedimento**. Abre ciclo novo: a nova sessão pode trabalhar.
 - **Execução duplicada**: 2 chaves diferentes no mesmo ciclo. A PN-10 recusa a 2ª; sem ela, o registro aceita.
 
-## A8 de referência (`sql/a8_referencia.sql`, só leitura, mesmas regras da PN-10)
-Vereditos: `ACIONADA A MAIS` · `SESSÃO A MAIS` · `conferir: sem identidade` · `conferir: misto` · `ok`. Ausência de identidade nunca é `ok`; misto (1 sessão identificada e fase sem sessão depois do vínculo) é `conferir`.
+## A8 de referência (`sql/a8_referencia.sql`, só leitura)
+**A autoridade de aceite é a A8 do D8** (`claude/d8-criterios-testes-reais` `d67957a`, `testes-reais-hml/conferencias.sql`; a A8 é a mesma de `e3ecde0`). A referência do D1 traz essa consulta letra por letra (AR-01). Se um dia divergirem, vale a do D8.
 
-## Provas de laboratório (`evidencias/laboratorio.txt`): **8/8**
-IS-01 retomada → ok · IS-02 reabertura → ok (1 chave por ciclo) · IS-03 duplicada → `SESSÃO A MAIS` sem guarda; com PN-10 a 2ª é recusada · IS-04 ponte de hoje → `conferir: misto`; com PN-10 a execução sem sessão é recusada · IS-05 só recebida sem sessão → `conferir: sem identidade` · IS-06 D3 canal → ok · IS-07 só leitura e independente da PN-10 · IS-08 mesma chave na A8, na PN-10 e na ponte.
+| Veredito | Leitura |
+|---|---|
+| `ok` | o único que aprova |
+| `ACIONADA A MAIS` · `SESSÃO A MAIS` | reprova |
+| `conferir: sessão não identificada` · `conferir: sessão sem acionamento registrado` | inconclusivo: não aprova. Basta **uma** fase do agente sem sessão, mesmo a recebida antes do vínculo |
+| `sem acionamento aceito` · `aceita sem sessão` · `acionada, aguardando a sessão` | ninguém trabalhou ainda: não aprova |
+
+**Correção (ORD-20261225-0T6EDG6T; achado médio do D3 no parecer ORD-20261225-S7UCNU16).** A referência anterior (`459e44e`) dava `ok` indevido em cinco dos 22 casos do D8:
+
+| Caso | Situação | Antes | Agora, igual ao D8 |
+|---|---|---|---|
+| H4 | recebida sem sessão, antes do vínculo | `ok` | `conferir: sessão não identificada` |
+| A3 | o acionamento falhou e ninguém trabalhou | `ok` | `sem acionamento aceito` |
+| A4 | aceita há uma hora, nenhuma fase | `ok` | `aceita sem sessão` |
+| A5 | aceita há cinco minutos, nenhuma fase | `ok` | `acionada, aguardando a sessão` |
+| A6 | houve sessão sem acionamento registrado | `ok` | `conferir: sessão sem acionamento registrado` |
+
+Em H3, H5 e H6 só o texto era outro (`conferir: misto` e `conferir: sem identidade`); esses dois vereditos deixaram de existir.
+
+## Provas de laboratório (`evidencias/laboratorio.txt`): **15/15**
+IS-01 retomada → ok · IS-02 reabertura → ok (1 chave por ciclo) · IS-03 duplicada → `SESSÃO A MAIS` sem guarda; com PN-10 a 2ª é recusada · IS-04 ponte antiga → `conferir: sessão não identificada`; com PN-10 a execução sem sessão é recusada · IS-05 só recebida sem sessão → `conferir: sessão não identificada` · IS-06 D3 canal → ok · IS-07 só leitura e independente da PN-10 · IS-08 mesma chave na A8, na PN-10 e na ponte · AL-01..04 alinhamento da PN-10 (abaixo) · AR-01 mesma consulta do D8 · AR-02 22/22 casos do D8, nenhum `ok` indevido · AR-03 cinco contraprovas, uma por caso corrigido.
 
 Contraste: nos casos IS-03, IS-04 e IS-05 a A8 corrigida do D5 (f6afb8d) responde `ok` (ela só conta sessões em `sessao_iniciada`, e `sem_nome > 1`). Detalhe no repositório privado.
 

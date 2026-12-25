@@ -1,3 +1,8 @@
+AR-02 {"A3":{"antes":"ok","agora":"sem acionamento aceito"},"A4":{"antes":"ok","agora":"aceita sem sessão"},"A5":{"antes":"ok","agora":"acionada, aguardando a sessão"},"A6":{"antes":"ok","agora":"conferir: sessão sem acionamento registrado"},"H4":{"antes":"ok","agora":"conferir: sessão não identificada"}}
+AR-03 {"H4":["H3","H4"],"A3":["A3"],"A4":["A4","A5"],"A5":["A5"],"A6":["A6"]}
+✔ AR-01 a consulta da referência é a A8 oficial do D8 (d67957a), letra por letra, e a de e3ecde0 é a mesma
+✔ AR-02 os 22 casos do D8: a referência dá os 22 vereditos esperados e nenhum 'ok' indevido; a anterior (459e44e) dava 'ok' em H4, A3, A4, A5 e A6
+✔ AR-03 contraprovas: sem a regra de cada um dos cinco casos, o 'ok' indevido volta nele e a prova percebe
 AL-01 {"combinacoes":176,"campos_diferentes":{"antes":["https://github.com/x/y/actions/runs/111","cse_019f95wXyZ","cse_session_x","execução https://github.com/x/y/actions/runs/111","github.com/x/y/actions/runs/1","NULO","/actions/runs/1","https://github.com/x/y/actions/runs/111","  ","session_","session_019f95wXyZ","49339969067"," 49339969067 ","gha-49339969067"],"agora":[]}}
 AL-02 {"antes":{"N3":["recebida","sessao_iniciada"],"N5":["execucao"],"N6":["sessao_iniciada","conclusao"],"N7":["conclusao"],"N9":["sessao_iniciada"],"H1":["sessao_iniciada"],"H3":["sessao_iniciada"],"H5":["recebida","sessao_iniciada"]},"agora":{"N3":["recebida","sessao_iniciada"],"N5":["execucao"],"N6":["sessao_iniciada","conclusao"],"N7":["conclusao"],"H1":["sessao_iniciada"],"H3":["sessao_iniciada"],"H5":["recebida"]}}
 AL-03 {"sessao_a_mais_sem_guarda":["N3","N5","N6","N7","H1"],"com_guarda":{"N3":"ok","N5":"ok","N6":"ok","N7":"ok","H1":"ok","H3":"ok","H5":"conferir: sessão não identificada"}}
@@ -6,21 +11,21 @@ AL-04 ["N4|17","N5|24"]
 ✔ AL-02 os 22 casos do D8 com a PN-10: recusa só o que a regra manda (antes: recusava a mesma sessão em N9 e tratava o número da execução como dona em H5)
 ✔ AL-03 sem a PN-10 a A8 do D8 dá os 22 vereditos esperados; com ela, todo SESSÃO A MAIS teve recusa e nenhum sobra; os que ela não recusa ficam com o veredito do D8
 ✔ AL-04 reabertura: o ciclo da PN-10 abre exatamente nas mesmas linhas que a A8 do D8 chama de reabertura (N4 e N5; nunca a retomada da Central nem o impedimento sozinho)
-IS-01_sem {"a8":{"aceitos":2,"retomadas_auto":1,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"},"d5":null}
-IS-01 {"a8":{"aceitos":2,"retomadas_auto":1,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"},"d5":null}
+IS-01_sem {"a8":{"aceitos":2,"retomadas_auto":1,"reaberturas":0,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"},"d5":null}
+IS-01 {"a8":{"aceitos":2,"retomadas_auto":1,"reaberturas":0,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"},"d5":null}
 ✔ IS-01 retomada automática: a 1ª sessão não veio, a Central reaciona e a 2ª sessão é a única — ok, retomadas_auto 1, reaberturas 0 (sem e com guarda)
-IS-02_sem {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":1,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"},"d5":null}
-IS-02 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":1,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"},"d5":null}
+IS-02_sem {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":1,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"},"d5":null}
+IS-02 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":1,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"},"d5":null}
 ✔ IS-02 reabertura: sessão A impede, o Renato reabre, a sessão B conclui — ok, 1 chave por ciclo, reaberturas 1 (sem e com guarda)
-IS-03 {"sem":{"gravou":[201,201,201,201,201],"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":2,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"SESSÃO A MAIS"},"d5":null},"com":{"gravou":[201,201,"recusada","recusada","recusada"],"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"}}}
+IS-03 {"sem":{"gravou":[201,201,201,201,201],"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":2,"fases_sem_sessao":0,"veredito":"SESSÃO A MAIS"},"d5":null},"com":{"gravou":[201,201,"recusada","recusada","recusada"],"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"}}}
 ✔ IS-03 execução duplicada: duas sessões no mesmo ciclo — sem guarda o registro aceita e a A8 acusa SESSÃO A MAIS; com a PN-10 a 2ª é recusada e fica ok
-IS-04 {"sem":{"execucao":201,"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":1,"veredito":"conferir: misto"},"d5":null},"com":{"execucao":"recusada","a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"}}}
-✔ IS-04 ponte de hoje (execução do GitHub no campo, sessão só no detalhe de algumas fases): conferir: misto — nunca ok; com a PN-10, a execução sem sessão é recusada
-IS-05 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":0,"sem_identidade":1,"sem_chave_vinculadas":0,"veredito":"conferir: sem identidade"},"d5":null}
-✔ IS-05 só a recebida, sem sessão em nenhuma fase: conferir: sem identidade — nunca ok
-IS-06 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"sem_identidade":0,"sem_chave_vinculadas":0,"veredito":"ok"}}
+IS-04 {"sem":{"execucao":201,"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"fases_sem_sessao":2,"veredito":"conferir: sessão não identificada"},"d5":null},"com":{"execucao":"recusada","a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"fases_sem_sessao":1,"veredito":"conferir: sessão não identificada"}}}
+✔ IS-04 ponte de hoje (execução do GitHub no campo, sessão só no detalhe de algumas fases): conferir: sessão não identificada — nunca ok; com a PN-10, a execução sem sessão é recusada
+IS-05 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":0,"fases_sem_sessao":1,"veredito":"conferir: sessão não identificada"},"d5":null}
+✔ IS-05 só a recebida, sem sessão em nenhuma fase: conferir: sessão não identificada — nunca ok
+IS-06 {"a8":{"aceitos":1,"retomadas_auto":0,"reaberturas":0,"chaves":1,"fases_sem_sessao":0,"veredito":"ok"}}
 ✔ IS-06 D3 pelo canal direto (sessão estável no campo): ok, a mesma chave em todas as fases
 ✔ IS-07 a A8 de referência é só leitura e não depende da PN-10 instalada (roda igual em banco sem guarda)
 ✔ IS-08 contrato: a A8 de referência usa a MESMA chave da PN-10 (regex e regra da execução do GitHub) e a ponte nova só manda formatos que essa chave aceita
-ℹ pass 12
+ℹ pass 15
 ℹ fail 0

@@ -1,6 +1,6 @@
-# Ponte v2 · sessão real nas fases (D1, 25/12/2026) — PREPARADO, NÃO PUBLICADO
+# Ponte v2 · sessão real nas fases (D1, 25/12/2026) — PUBLICADO no `main` `88d94fd` (PR #23)
 
-Ramo isolado `claude/d1-ponte-sessao`, sobre o `main` atual (`9c1c9fe`). Muda **só a ponte**: nada de banco, Edge, PN-10, guardas, rotinas ou segredos.
+Feito no ramo `claude/d1-ponte-sessao`, sobre o `main` de então (`9c1c9fe`). Muda **só a ponte**: nada de banco, Edge, PN-10, guardas, rotinas ou segredos.
 
 ## O que muda
 | Arquivo | Mudança |
@@ -21,8 +21,10 @@ Os 3 arquivos de código são byte a byte os de `892f546` (já auditados com S-1
 - **Segurança:** o identificador vem no pedido assinado pela chave do agente; formato fora do aceito é descartado (não vai ao banco). Não é segredo.
 
 ## Ordem para a homologação real (quando o Renato autorizar)
-1. Merge deste ramo no `main` (é o que publica: a ponte roda o código do `main`).
-2. Primeira ordem do D1 depois do merge: conferir no HML que **todas** as fases têm `sessao` = uuid/cse da conversa (A8 de referência `identidade-sessao/sql/a8_referencia.sql`, veredito `ok`, sem `conferir: misto`).
+1. Merge no `main` (é o que publica: a ponte roda o código do `main`). **Feito:** `88d94fd`.
+2. Primeira ordem do D1 depois do merge: conferir no HML que **todas** as fases têm `sessao` = uuid/cse da conversa e que a **A8 do D8** dá `ok`.
+   - A autoridade de aceite é a A8 do D8 (`claude/d8-criterios-testes-reais` `d67957a`, `testes-reais-hml/conferencias.sql`). `identidade-sessao/sql/a8_referencia.sql` é a mesma consulta, letra por letra.
+   - Só `ok` aprova. Qualquer `conferir` é inconclusivo, inclusive por uma única recebida sem sessão; `sem acionamento aceito`, `aceita sem sessão` e `acionada, aguardando a sessão` também não aprovam.
 3. Só então, se autorizado, a PN-10 (`guarda-simultaneidade/sql/pn10.sql`).
 
 ## Reversão

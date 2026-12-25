@@ -1,41 +1,42 @@
--- A8 de referência (D1): identidade de sessão por ordem, com as MESMAS regras da PN-10 (pn10.sql deste commit). SÓ LEITURA, roda em qualquer banco da Central
--- (com ou sem a PN-10 instalada: a chave está escrita aqui, não chama função nova). Janela no CTE "par".
---   chave  = o campo sessao quando é sessão (D3: estável por sessão; D1 com a ponte nova: CLAUDE_CODE_SESSION_ID); quando o campo é a EXECUÇÃO do
---            GitHub (…/actions/runs/N, N ou gha-N; muda a cada fase), vale "sessão <uuid|session_…|cse_…>" escrito no detalhe; senão, nenhuma.
---            session_X e cse_X são a mesma chave.
---   ciclo  = quantas REABERTURAS antes da fase (retomada gravada por quem não é a Central, depois de um impedimento). A retomada AUTOMÁTICA
---            (por = 'central') não abre ciclo: só libera mais um acionamento.
--- Veredito por ordem (o primeiro que valer):
---   ACIONADA A MAIS            acionamentos aceitos > 1 + retomadas (automáticas + reaberturas)
---   SESSÃO A MAIS              algum ciclo com 2 ou mais chaves diferentes  → execução duplicada
---   conferir: sem identidade   algum ciclo com fase de agente e nenhuma chave
---   conferir: misto            ciclo com 1 chave e fase de agente sem chave DEPOIS do vínculo (só a 1ª recebida, antes do vínculo, pode vir sem)
---   ok
--- Ausência de identidade NUNCA vira "ok".
-with par as (select interval '24 hours' as janela),
-f as (select o.id, o.ordem_id, o.para, o.estado, a.id as aid, a.fase, a.por,
-        regexp_replace(case when nullif(btrim(a.sessao), '') is not null and a.sessao !~* '/actions/runs/' and btrim(a.sessao) !~ '^(gha-)?[0-9]+$' then btrim(a.sessao)
-             else (regexp_match(coalesce(a.detalhe, ''), '(?:^|[^[:alpha:]])[Ss]ess[ãa]o:?[[:space:]]+([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|session_[A-Za-z0-9]+|cse_[A-Za-z0-9]+)'))[1] end, '^(session|cse)_', '') as chave
-      from pts_hml.ordens o join pts_hml.ordem_atividade a on a.ordem = o.id, par
-      where o.tipo <> 'controle' and o.criada_em > now() - par.janela),
-c as (select f.*, (select count(*) from f r where r.id = f.id and r.fase = 'retomada' and r.por <> 'central' and r.aid < f.aid
-                     and exists (select 1 from f i where i.id = f.id and i.fase = 'impedimento' and i.aid < r.aid)) as ciclo,
-             f.por <> 'central' and f.fase in ('recebida', 'sessao_iniciada', 'execucao', 'conclusao', 'impedimento') as do_agente from f),
-v as (select c.*, exists (select 1 from c x where x.id = c.id and x.ciclo = c.ciclo and x.do_agente and x.chave is not null and x.aid < c.aid) as depois_do_vinculo from c),
-k as (select id, ciclo, count(distinct chave) filter (where do_agente) as chaves, count(*) filter (where do_agente) as fases,
-             count(*) filter (where do_agente and chave is null and depois_do_vinculo) as sem_chave_vinculada from v group by id, ciclo),
-o as (select o.id, o.ordem_id, o.para, o.estado,
-        (select count(*) from pts_hml.acionamentos_central x where x.ordem = o.id and x.status_http between 200 and 299) as aceitos,
-        (select count(*) from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase = 'retomada' and a.por = 'central') as retomadas_auto,
-        (select coalesce(max(ciclo), 0) from c where c.id = o.id) as reaberturas,
-        (select coalesce(max(chaves), 0) from k where k.id = o.id) as max_chaves_ciclo,
-        (select count(*) from k where k.id = o.id and k.fases > 0 and k.chaves = 0) as ciclos_sem_identidade,
-        (select coalesce(sum(sem_chave_vinculada), 0) from k where k.id = o.id and k.chaves = 1) as fases_sem_chave_vinculadas
-      from pts_hml.ordens o, par where o.tipo <> 'controle' and o.criada_em > now() - par.janela)
-select ordem_id, para, estado, aceitos, retomadas_auto, reaberturas, max_chaves_ciclo, ciclos_sem_identidade, fases_sem_chave_vinculadas,
-  case when aceitos > 1 + retomadas_auto + reaberturas then 'ACIONADA A MAIS'
-       when max_chaves_ciclo > 1 then 'SESSÃO A MAIS'
-       when ciclos_sem_identidade > 0 then 'conferir: sem identidade'
-       when fases_sem_chave_vinculadas > 0 then 'conferir: misto'
+-- A8 de referência (D1). A AUTORIDADE DE ACEITE é a A8 do D8: claude/d8-criterios-testes-reais @d67957a55df7c748b3a73888d9da4b7d0395b734,
+-- testes-reais-hml/conferencias.sql (a A8 é a mesma de e3ecde0). A consulta abaixo é a dela, letra por letra; o teste AR-01 reprova qualquer diferença.
+-- Se as duas divergirem um dia, vale a do D8. SÓ LEITURA; roda com ou sem a PN-10 instalada. Janela no CTE "p" (24 horas).
+-- Só 'ok' aprova. 'ACIONADA A MAIS' e 'SESSÃO A MAIS' reprovam. Qualquer 'conferir' é inconclusivo: basta UMA fase do agente sem sessão, mesmo
+-- a recebida antes do vínculo. Sem acionamento aceito, ou sem nenhuma fase do agente, também não é 'ok'.
+-- A versão anterior (459e44e) dava 'ok' indevido em H4, A3, A4, A5 e A6 (parecer D3, ORD-20261225-S7UCNU16).
+with p as (select now() - interval '24 hours' as de, now() as ate),
+o as (select x.id, x.ordem_id, x.para, x.estado from pts_hml.ordens x, p where x.tipo <> 'controle' and x.criada_em > p.de and x.criada_em <= p.ate),
+f as (select a.id, a.ordem, a.fase, a.por, a.em,
+    regexp_replace(case
+      when nullif(btrim(a.sessao), '') is not null and a.sessao !~* '/actions/runs/' and btrim(a.sessao) !~ '^(gha-)?[0-9]+$' then btrim(a.sessao)
+      else (regexp_match(coalesce(a.detalhe, ''), '(?:^|[^[:alpha:]])[Ss]ess[ãa]o:?[[:space:]]+([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|session_[A-Za-z0-9]+|cse_[A-Za-z0-9]+)'))[1]
+      end, '^(session|cse)_', '') as sid,
+    a.fase = 'retomada' and a.por <> 'central' and exists (select 1 from pts_hml.ordem_atividade i where i.ordem = a.ordem and i.fase = 'impedimento' and i.id < a.id) as reabre,
+    a.por <> 'central' and a.fase in ('recebida', 'sessao_iniciada', 'execucao', 'conclusao', 'impedimento') as do_agente
+  from pts_hml.ordem_atividade a join o on o.id = a.ordem),
+g as (select f.*, count(*) filter (where reabre) over (partition by ordem order by id) as ciclo from f),
+k as (select g.ordem, g.ciclo,
+    count(distinct sid) filter (where do_agente) as sessoes,
+    count(*) filter (where do_agente and sid is null) as sem_nome,
+    count(*) filter (where do_agente) as fases
+  from g group by g.ordem, g.ciclo),
+r as (select o.*,
+    (select count(*) from pts_hml.acionamentos_central c where c.ordem = o.id) as pedidos,
+    (select count(*) from pts_hml.acionamentos_central c where c.ordem = o.id and c.status_http between 200 and 299) as aceitos,
+    (select max(c.em) from pts_hml.acionamentos_central c where c.ordem = o.id) as ultimo,
+    (select count(*) from g where g.ordem = o.id and g.fase = 'retomada' and not g.reabre) as retomadas,
+    (select count(*) from g where g.ordem = o.id and g.reabre) as reaberturas,
+    coalesce((select max(k.sessoes) from k where k.ordem = o.id), 0) as sessoes,
+    coalesce((select sum(k.sem_nome) from k where k.ordem = o.id), 0) as fases_sem_sessao,
+    coalesce((select sum(k.fases) from k where k.ordem = o.id), 0) as fases
+  from o)
+select ordem_id, para, estado, pedidos, aceitos, retomadas, reaberturas, sessoes, fases_sem_sessao,
+  case when aceitos > 1 + retomadas + reaberturas then 'ACIONADA A MAIS'
+       when sessoes > 1 then 'SESSÃO A MAIS'
+       when fases_sem_sessao > 0 then 'conferir: sessão não identificada'
+       when aceitos = 0 and fases > 0 then 'conferir: sessão sem acionamento registrado'
+       when aceitos = 0 then 'sem acionamento aceito'
+       when fases = 0 and ultimo < now() - interval '20 minutes' then 'aceita sem sessão'
+       when fases = 0 then 'acionada, aguardando a sessão'
        else 'ok' end as veredito
-from o order by id;
+from r order by id;

@@ -1,11 +1,11 @@
-// Identidade de sessão (D1): retomada automática, reabertura e execução duplicada distinguidas pela A8 de referência (mesmas regras da PN-10).
+// Identidade de sessão (D1): retomada automática, reabertura e execução duplicada distinguidas pela A8 de referência (a consulta oficial do D8; ver a8_referencia.test.mjs).
 // Cada caso roda no banco SEM guarda (molde_sem: o registro aceita tudo, como o HML hoje) e COM PN-05b + PN-10 + E-1 (molde).
 import { test } from "node:test"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process"; import { readFileSync, existsSync } from "node:fs";
 const { X, PSQL, A8, A8_D5 } = process.env, [cmd, ...arg] = PSQL.split(" ");
 const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, D3, TSK } = await import(X + "/apoio.mjs");
 const D1 = "dev1-claude", U1 = "4de8b804-8e6c-5b7e-b480-3b0443c3a8ef", U2 = "5791cc39-e21a-54d8-a213-77ab49cf0b4d", RUN = (n) => `https://github.com/rf-sistemas/solutions-estudio/actions/runs/5172${n}`;
 const a8 = (b, f = A8) => Object.fromEntries(execFileSync(cmd, [...arg, "-d", b.db, "-At", "-F", "|", "-q", "-v", "ON_ERROR_STOP=1", "-f", f], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
-  .map((l) => l.split("|")).map((c) => [c[0], f === A8 ? { aceitos: +c[3], retomadas_auto: +c[4], reaberturas: +c[5], chaves: +c[6], sem_identidade: +c[7], sem_chave_vinculadas: +c[8], veredito: c[9] } : { veredito: c.at(-1) }]));
+  .map((l) => l.split("|")).map((c) => [c[0], f === A8 ? { aceitos: +c[4], retomadas_auto: +c[5], reaberturas: +c[6], chaves: +c[7], fases_sem_sessao: +c[8], veredito: c[9] } : { veredito: c.at(-1) }]));
 const pronto = async (suf, janela = { [D1]: 6 }) => { prep(); const b = await novo({ molde: "molde" + suf, janela: null }); assert.equal((await abrir(b, janela, [TSK])).status, 201); return b; };
 const exe = async (b, n) => { const x = await emitir(b, { para: D1, tipo: "executar", texto: `[finalidade: entrega-${n}] faça` }); assert.equal(x.ac?.acionado, true); return x; };
 const fase = async (b, c, f, sessao, detalhe = "") => { try { return (await b.central("fase", { emissor: D1, codigo: c, fase: f, detalhe, sessao })).status; } catch (e) { return e.message.startsWith("central: ") ? "recusada" : e.message.slice(0, 80); } };
@@ -27,7 +27,7 @@ const casos = {
 };
 test("IS-01 retomada automática: a 1ª sessão não veio, a Central reaciona e a 2ª sessão é a única — ok, retomadas_auto 1, reaberturas 0 (sem e com guarda)", async () => {
   for (const suf of ["_sem", ""]) { const b = await pronto(suf), c = await casos.retomada(b), r = a8(b)[c]; diz("IS-01" + suf, { a8: r, d5: d5(b)?.[c] ?? null });
-    assert.deepEqual(r, { aceitos: 2, retomadas_auto: 1, reaberturas: 0, chaves: 1, sem_identidade: 0, sem_chave_vinculadas: 0, veredito: "ok" }); }
+    assert.deepEqual(r, { aceitos: 2, retomadas_auto: 1, reaberturas: 0, chaves: 1, fases_sem_sessao: 0, veredito: "ok" }); }
 });
 test("IS-02 reabertura: sessão A impede, o Renato reabre, a sessão B conclui — ok, 1 chave por ciclo, reaberturas 1 (sem e com guarda)", async () => {
   for (const suf of ["_sem", ""]) { const b = await pronto(suf), c = await casos.reabertura(b), r = a8(b)[c]; diz("IS-02" + suf, { a8: r, d5: d5(b)?.[c] ?? null });
@@ -38,13 +38,13 @@ test("IS-03 execução duplicada: duas sessões no mesmo ciclo — sem guarda o 
   diz("IS-03", { sem: { gravou: s0, a8: a8(b0)[c0], d5: d5(b0)?.[c0] ?? null }, com: { gravou: s1, a8: a8(b1)[c1] } });
   assert.equal(a8(b0)[c0].veredito, "SESSÃO A MAIS"); assert.deepEqual(s1, [201, 201, "recusada", "recusada", "recusada"]); assert.notEqual(a8(b1)[c1].veredito, "SESSÃO A MAIS");
 });
-test("IS-04 ponte de hoje (execução do GitHub no campo, sessão só no detalhe de algumas fases): conferir: misto — nunca ok; com a PN-10, a execução sem sessão é recusada", async () => {
+test("IS-04 ponte de hoje (execução do GitHub no campo, sessão só no detalhe de algumas fases): conferir: sessão não identificada — nunca ok; com a PN-10, a execução sem sessão é recusada", async () => {
   const b0 = await pronto("_sem"), [c0, e0] = await casos.ponte_antiga(b0), b1 = await pronto(""), [c1, e1] = await casos.ponte_antiga(b1);
   diz("IS-04", { sem: { execucao: e0, a8: a8(b0)[c0], d5: d5(b0)?.[c0] ?? null }, com: { execucao: e1, a8: a8(b1)[c1] } });
-  assert.equal(e0, 201); assert.equal(a8(b0)[c0].veredito, "conferir: misto"); assert.equal(e1, "recusada");
+  assert.equal(e0, 201); assert.equal(a8(b0)[c0].veredito, "conferir: sessão não identificada"); assert.equal(e1, "recusada");
 });
-test("IS-05 só a recebida, sem sessão em nenhuma fase: conferir: sem identidade — nunca ok", async () => {
-  const b = await pronto("_sem"), c = await casos.so_recebida(b), r = a8(b)[c]; diz("IS-05", { a8: r, d5: d5(b)?.[c] ?? null }); assert.equal(r.veredito, "conferir: sem identidade");
+test("IS-05 só a recebida, sem sessão em nenhuma fase: conferir: sessão não identificada — nunca ok", async () => {
+  const b = await pronto("_sem"), c = await casos.so_recebida(b), r = a8(b)[c]; diz("IS-05", { a8: r, d5: d5(b)?.[c] ?? null }); assert.equal(r.veredito, "conferir: sessão não identificada");
 });
 test("IS-06 D3 pelo canal direto (sessão estável no campo): ok, a mesma chave em todas as fases", async () => {
   const b = await pronto("", { [D3]: 1 }), x = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }); await rotinaD3(b, x.codigo, { sessao: "s-1", conclusao: "PARECER: APROVADO (laboratório)" });

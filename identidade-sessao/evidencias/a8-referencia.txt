@@ -1,0 +1,86 @@
+ORD-20261225-0T6EDG6T · A8 de referência x A8 oficial do D8 (d67957a) · laboratório, PG16 descartável
+
+== 1. Bancada do D8 sem alteração (d67957a, testes-reais-hml/testes/rodar.sh): referência ANTERIOR (459e44e). Só o que erra
+ERRO  A3  ok  (canal falhou e ninguém trabalhou)  esperado: sem acionamento aceito
+ERRO  A4  ok  (aceita há uma hora e ninguém registrou nada)  esperado: aceita sem sessão
+ERRO  A5  ok  (aceita há cinco minutos)  esperado: acionada, aguardando a sessão
+ERRO  A6  ok  (houve sessão e a Central não registrou acionamento)  esperado: conferir: sessão sem acionamento registrado
+ERRO  H3  conferir: misto  (início sem dizer a sessão)  esperado: conferir: sessão não identificada
+ERRO  H4  ok  (recebida sem sessão: o registro é igual quer uma ou duas sessões tenham trabalhado)  esperado: conferir: sessão não identificada
+ERRO  H5  conferir: sem identidade  (só o número da execução no campo não é sessão)  esperado: conferir: sessão não identificada
+ERRO  H6  conferir: sem identidade  (gha-número também é execução)  esperado: conferir: sessão não identificada
+SITUAÇÕES: 14/22
+
+== 2. A mesma bancada: referência CORRIGIDA
+ok    A1  ACIONADA A MAIS  (dois aceitos sem retomada)
+ok    A2  ok  (falhou, foi retomada e deu certo)
+ok    A3  sem acionamento aceito  (canal falhou e ninguém trabalhou)
+ok    A4  aceita sem sessão  (aceita há uma hora e ninguém registrou nada)
+ok    A5  acionada, aguardando a sessão  (aceita há cinco minutos)
+ok    A6  conferir: sessão sem acionamento registrado  (houve sessão e a Central não registrou acionamento)
+ok    A7  ACIONADA A MAIS  (três aceitos com uma retomada)
+ok    H1  SESSÃO A MAIS  (C-2: duas sessões na MESMA execução do GitHub)
+ok    H2  ok  (C-2: a mesma sessão em execuções diferentes)
+ok    H3  conferir: sessão não identificada  (início sem dizer a sessão)
+ok    H4  conferir: sessão não identificada  (recebida sem sessão: o registro é igual quer uma ou duas sessões tenham trabalhado)
+ok    H5  conferir: sessão não identificada  (só o número da execução no campo não é sessão)
+ok    H6  conferir: sessão não identificada  (gha-número também é execução)
+ok    N1  ok  (uma sessão, um acionamento)
+ok    N2  ok  (retomada em que só a segunda sessão trabalhou)
+ok    N3  SESSÃO A MAIS  (C-1: retomada e as duas sessões trabalharam)
+ok    N4  ok  (impedida, reaberta com assinatura, outra sessão concluiu)
+ok    N5  SESSÃO A MAIS  (depois da reabertura, a sessão antiga e a nova trabalharam)
+ok    N6  SESSÃO A MAIS  (outra sessão trabalhou depois do impedimento, SEM reabertura)
+ok    N7  SESSÃO A MAIS  (a segunda sessão não registrou início, só a conclusão)
+ok    N8  ok  (a mesma sessão registrou início duas vezes)
+ok    N9  ok  (session_X e cse_X são a mesma sessão)
+SITUAÇÕES: 22/22
+
+== 3. Regressão: guardas (PN-05b, PN-10, E-1), ritmo e ponte, com os arquivos da base
+cenário molde: passam 37; falham 0
+cenário ritmo: passam 37; falham 0
+cenário p1ritmo: passam 37; falham 0
+ritmo (22) com as duas guardas: passam 21; falham 1
+✔ PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
+✔ PS-02 a ponte manda a sessão do pedido; sem ela, a execução (ponte antiga)
+✔ PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada
+✔ PS-04 executar.mjs e agente.mjs usam as funções (sem outro caminho para o campo sessão da fase)
+RC-21 é a falha já registrada na base (guarda-simultaneidade/evidencias/suite.txt de 459e44e); repetida na 459e44e intacta: falha igual. Resultado da suíte inteira igual ao da base, teste a teste.
+
+== 4. Preservados: sha256 (base 459e44e = este commit)
+igual  dde2dcace20fccdc79fcfca34e9988df5e09562782d6e3e4dbd533420bdadc14  guarda-simultaneidade/LEIA-ME.md
+igual  7dd31492ac84d71ceef86da4da3019ac7052af69c8efe827af5c87c629b5087a  guarda-simultaneidade/SHA256SUMS
+igual  3c3450de07bd157e0ad488f6c9e5868e59e0c8321840667d2588ed094767cf6f  guarda-simultaneidade/evidencias/mutacoes.txt
+igual  8074aaecf886c151c9270b1abc33a6739193557fa0eab8d9f03f2406c1f95374  guarda-simultaneidade/evidencias/suite.txt
+igual  52a2333005ccf81e0ccc26b4665a0deda796667ae02d7af32dfae4ed5bbe2fd0  guarda-simultaneidade/sql/e1_d3_fila.sql
+igual  413085f209a87609bdc10187f6262a5f53c708204e6de999de7557ae8f3917c0  guarda-simultaneidade/sql/e1_d3_fila_volta.sql
+igual  0927896259c6b3e6bc0fb809d924d09347cb964bbb3ebfc4c4d8473a000b0374  guarda-simultaneidade/sql/pn05b.sql
+igual  65dec8641be8f0cb3953feab1801f6a860c40fe141f2738808d01d41bb8f93a8  guarda-simultaneidade/sql/pn05b_volta.sql
+igual  63d89969ad29aebc9bb6dd43c9dc1246eb105ed9a0b446b78b21eae9e703a80d  guarda-simultaneidade/sql/pn10.sql
+igual  d342d2ef8d1de4c23ec6538c2ffc01b181a97c64b0f0af8cf7b9c409c9f619f4  guarda-simultaneidade/sql/pn10_volta.sql
+igual  3fd84456431bb3c9997f33bdf934c232c81332feb8e7605cda791dec2da83ec4  guarda-simultaneidade/testes/guarda.test.mjs
+igual  b9041891f576e3fa062f5f778e5ebb4732fa3fe7b58ec6b2860b035681bd9f8d  guarda-simultaneidade/testes/mutacoes.sh
+igual  5b7093128c857ccf7d2a4265bef2ef3a870f157e48a12d82e3188dfc755792f5  guarda-simultaneidade/testes/ponte.test.mjs
+igual  1104eef3979cf4c13bd0703f761945230061bdd4b2b57e379cbda016be1f4f77  guarda-simultaneidade/testes/rodar.sh
+igual  3dbc18fd8f0f8c6fbf69b3ac1bcede9bd3110a9938a05e818195f7e6b3b17d3e  identidade-sessao/testes/alinhamento.test.mjs
+igual  6208e34f7a1953f139066957aaa0bd18e28cfe46167215afb66c5fb0b9ba8be7  ponte/v2/agente.mjs
+igual  446e1779d17a9295ef9e908bf470110f754336c1bbf964822f5d98f45c931abc  ponte/v2/chaves/dev1-claude.json
+igual  7852c4aeb5384b3fd4cd5a7918c715f925ef40ef975a0bde1ae0ea1da47bb542  ponte/v2/chaves/dev1-rotina.json
+igual  14b75389ece91637965e89f1de9f67f7d815d0670a1d152ff01b7db9b7fde117  ponte/v2/cripto.mjs
+igual  e2337cf69401f423259c60986520bb5b87a444f79602a205d06ff9b8d3ac35fa  ponte/v2/executar.mjs
+igual  841968f37d8b6e1eccd10149793cd6180232fae5476ed734710114a97670ea1b  ponte/v2/nota-core.mjs
+igual  24c83e41d26c02beb0d772b08b277a47dedd9b7b95f8428d6a067235ffb3364c  ponte/v2/sessao.mjs
+igual  a056c1fa87894cab5316122b14620252ac8b0698ecb7bce1a6923cfeb5f4b040  ponte/v2/sessao.test.mjs
+igual  2da7a6634b84364ae702941870bc5f3650aebd87153a9671f8f9748fc7a3897b  ritmo-central/LEIA-ME.md
+igual  279ec5445fb498daa2adf60224c8a6024f4167f9abd3029545c20bf4cd32c76e  ritmo-central/SHA256SUMS
+igual  a69d6f91d5557506dd56ad7a73923ec59e76152b1babba3849a94e5ec0571e1f  ritmo-central/evidencias/mutacoes.txt
+igual  c84b3de1d0fbba760dd0b2dbf1e3ec5bbe1f658e764a74a1ad73e32eb7b2b5ef  ritmo-central/evidencias/testes.txt
+igual  7e97dcd06d121e7c1ce3b290636a832e9fafad04bf8651cfe2be056d80f5ea62  ritmo-central/sql/conferir.sql
+igual  3fae6b06deec95ead245b64fbde74a8ecf2a0738ccc3b8e6d38fc17a99bea546  ritmo-central/sql/desligar.sql
+igual  767a8c4f3eed637acc62bf59fc37c111e67d03626b54255fe7c903d334db73fd  ritmo-central/sql/ligar.sql
+igual  785efd0b435c4eb43c5b2db0a77a2fb667667bb7fafadc81a398f4d4f1cc8889  ritmo-central/sql/ritmo.sql
+igual  c8fa90553a5aae7db748befecb7e959f36b92a5c3ca17e5c3fa64673a91483fe  ritmo-central/sql/ritmo_volta.sql
+igual  d73208b0dcdb6303f1fbe15f433c0a4a3e2152bd53893f6a349e83deba7e32ee  ritmo-central/testes/base.sh
+igual  820bf92dcb97db6fbe1271e318554ea79d63bdd67ac1fe7e3794d846ee2f86ca  ritmo-central/testes/mutacoes.sh
+igual  7ac01f6473825a1cb055c9822dda23d0b8f7e6d06935aaad93eef7a36376b4d2  ritmo-central/testes/ritmo.test.mjs
+igual  f6859e83415c36f973de3857ef0775ca9b5c2f70bb1abf6f184d8569a7f4271e  ritmo-central/testes/rodar.sh
