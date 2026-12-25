@@ -43,6 +43,7 @@ Vale nas duas leituras, com e sem o atributo. Sem esses fatos na Central, o pain
 - "Esquecida?": passaram 10 min da hora de a Central agir e não há registro.
 - Prazo de retomada, número de retomadas, validade mínima e ciclo vêm da Central no campo `limites` (**`CONTRATO-LIMITES.md`**, a fornecer pelo D1). O painel não tem valor de reserva: sem eles, diz "novo acionamento não confirmado" e não prevê nada. O alerta de 5 min é regra do painel, para todos.
 - Leitura com mais de 15 min pelo relógio da tela: "pode agora" vira "Disponibilidade não confirmada" no cartão, no detalhe e no Resumo, e o desenvolvedor deixa de aparecer 🔵 por essa permissão. Uma recusa da Central, os impedimentos e o que está em curso não mudam. Quando chega leitura válida, tudo volta sozinho, sem clique.
+- Com o modo operacional desligado (ou a rota fora do ar), o mesmo limite de 15 min vale para a leitura atual (R-1 do D5): nenhum 🔵 continua, venha da Central, de sessão manual ou do Maestro; aparece "Disponibilidade não confirmada". As outras situações não mudam.
 - Ordem sem data de validade, ou limites ausentes: nenhum acionamento previsto e nenhum valor vazio no texto.
 - O painel só mostra. Impedir de fato o segundo acionamento ou a segunda sessão é da Central (D1).
 
@@ -64,10 +65,10 @@ Sem a rota (404, 401, 403): o painel avisa, segue com as leituras de hoje e não
 
 ## Testes
 - `node --test operacional/teste-operacional.cjs` (23).
-- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13, V-1 e OBS-1. `node --test operacional/teste-limites.cjs`: LM-01 a LM-08, LV-T3, FP-01 e FP-02. No navegador, LV-T3 e FP-03 (as duas leituras): `--test-name-pattern="LV-T3|FP-03"`. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
+- `node --test operacional/teste-espera.cjs`: PN-01 a PN-13, V-1 e OBS-1. `node --test operacional/teste-limites.cjs`: LM-01 a LM-08, LV-T3, FP-01, FP-02 e R-1. No navegador, LV-T3 e FP-03 (as duas leituras) e R-1: `--test-name-pattern="LV-T3|FP-03|R-1"`. `teste/acompanhamento-e2e.mjs --test-name-pattern="TL-0|PN-14"`: TL-01 a TL-04 e PN-14. Linha do tempo fictícia em `operacional/exemplo-espera.js`.
 - `bash operacional/contrato-d1.sh` (3): função real do D1 num PostgreSQL 16 descartável, com a Central da bancada dele. A Central aceita outra finalidade e recusa a mesma,
   como o painel diz; 155 fases e 60 abertas antigas, seguindo o cursor, deixam o painel igual ao banco.
-- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 90 defeitos plantados nesta parte (42 + 24 da espera + 24 dos limites e da validade da leitura).
+- `teste/acompanhamento-e2e.mjs`, casos E-OP (7), rota simulada. `teste/mutacoes.mjs`: 96 defeitos plantados nesta parte (42 + 24 da espera + 30 dos limites e da validade da leitura).
 
 ## Também corrigido
 Os envios da `ponte-agentes` escondiam os ramos do D4 ao D8 no sinal do GitHub. Agora lê a lista de ramos e só pede a data do que mudou. Vale mesmo sem o atributo.

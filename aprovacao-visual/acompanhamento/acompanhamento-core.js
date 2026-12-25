@@ -272,10 +272,10 @@
   const limitesDaEntrada = (E, agora) => lerLimites([E.operacional && E.operacional.v === "JOANA-OPERACIONAL/2" && Array.isArray(E.operacional.agentes) && E.operacional.limites, (E.central || {}).limites], agora,
     Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15);
   const validadeOp = (E) => (Number(E.operacionalValidadeMin) > 0 ? Number(E.operacionalValidadeMin) : 15) * 60000;
-  /** o que já passou da validade nesta leitura, pelo relógio da tela (limites e estado_operacional). Muda quando algo vence ou volta; "" = nada vencido */
+  /** o que já passou da validade nesta leitura, pelo relógio da tela (limites, estado_operacional e a leitura atual). Muda quando algo vence ou volta; "" = nada vencido */
   const leiturasVencidas = (entrada, agora) => {
-    const E = entrada || {}, lim = limitesDaEntrada(E, agora)([]).antigos, lido = E.operacional && ms(E.operacional.lido_em);
-    return [lim && "limites " + lim.lidoEm, lido != null && agora - lido > validadeOp(E) && "operacional " + E.operacional.lido_em].filter(Boolean).join(" · ");
+    const E = entrada || {}, lim = limitesDaEntrada(E, agora)([]).antigos, lido = E.operacional && ms(E.operacional.lido_em), atual = ms(E.agora);
+    return [atual != null && agora - atual > validadeOp(E) && "leitura " + E.agora, lim && "limites " + lim.lidoEm, lido != null && agora - lido > validadeOp(E) && "operacional " + E.operacional.lido_em].filter(Boolean).join(" · ");
   };
 
   function montar(entrada) {
@@ -306,7 +306,9 @@
     /* limitesAgora = relógio da tela: a página pode ficar aberta sem leitura nova. Ele só decide o que é promessa (limites e "pode agora"); o resto continua
        na hora da leitura. Uma permissão lida há mais de 15 min deixa de ser confirmação; uma recusa continua valendo. */
     const relogio = ms(E.limitesAgora) ?? agora, opVelho = opFresco && relogio - ms(op.lido_em) > validadeOp(E);
-    const naoConfirmada = opVelho ? "última leitura da Central " + quando(op.lido_em) + ", há mais de " + validadeOp(E) / 60000 + " min" : null;
+    // sem o estado_operacional valendo (modo desligado, rota fora do ar), o mesmo limite vale para a leitura atual inteira (R-1 do D5)
+    const atualVelha = !opFresco && relogio - agora > validadeOp(E);
+    const naoConfirmada = opVelho || atualVelha ? "última leitura da Central " + quando(opVelho ? op.lido_em : new Date(agora).toISOString()) + ", há mais de " + validadeOp(E) / 60000 + " min" : null;
     const opAbertas = Object.fromEntries((opFresco && Array.isArray(op.ordens_abertas) ? op.ordens_abertas : []).map((x) => [x.codigo, x]));
     // as abertas vêm em páginas, primeiro as no prazo: se a página já chegou às vencidas, toda aberta que ficou de fora dela está vencida
     const opLista = Object.values(opAbertas), opResto = !!(opFresco && op.ordens_abertas_resumo && op.ordens_abertas_resumo.ha_mais && opLista.length && opLista[opLista.length - 1].vencida === true);
@@ -530,6 +532,7 @@
         : motivosInd.length ? { chave: aConfirmar && motivosInd.every((x) => x.fonte === FM) ? "a_confirmar" : "indisponivel", motivos: motivosInd }
         : motivosOk.length || (ag && ag.ativo !== false) || (cad && cad.situacao === "ativo") ? { chave: "disponivel", motivos: motivosOk.length ? motivosOk : [{ fonte: ag ? "Central" : "Registro (D7)", motivo: "ativo" }] }
         : { chave: "sem_dados", motivos: [] };
+      if (atualVelha && disponibilidade.chave === "disponivel") { disponibilidade.chave = "a_confirmar"; disponibilidade.motivos = [{ fonte: "Leitura atual", motivo: "disponibilidade não confirmada: " + naoConfirmada }]; }
       disponibilidade.rotulo = { indisponivel: "indisponível para ordens", a_confirmar: "disponibilidade a confirmar", disponivel: "disponível para ordens", sem_dados: "sem dados de disponibilidade" }[disponibilidade.chave];
 
       /* ---- evidência de trabalho: comprovada (recente), comprovada há mais tempo, ou ausência de dados ---- */
@@ -651,7 +654,7 @@
       // a situação: uma só, com a prova
       const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;
       const fMae = maestroSimulado ? null : mae;   // simulação nunca decide
-      let sit, motivo = null, provas = [], provaEm = null;
+      let sit, motivo = null, provas = [], provaEm = null, perdeuConfirmacao = false;
       const soNaFinalidade = () => ({ tipo: "impedimento", texto: "só na finalidade da ordem " + impedimentos[0].codigo + ": " + impedimentos[0].motivo, fonte: impedimentos[0].por === "Central" ? "Central" : "Central (registrado pelo agente)", em: impedimentos[0].em, total: impedimentos.length });
       /* A ordem impedida trava a finalidade dela, não o desenvolvedor. Com a resposta da Central em mãos, geral é só o bloqueio da política;
          "pode emitir agora", sem ordem à espera nem sessão manual aberta, confirma a disponibilidade para outras atividades. */
@@ -707,8 +710,11 @@
         else if (!semConfirmar && semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))
           provas.push("Central: agente ativo e disponível, canal ligado, última conclusão própria há " + duracao(H(concluiuRecente.em)) + " e nenhuma ordem aberta");
         sit = provas.length ? "disponivel" : "sem_info";
+        // qualquer que seja a fonte (Central, sessão manual, Maestro), "nenhuma ordem aberta" foi visto há mais de 15 min: deixa de ser afirmação de agora
+        if (sit === "disponivel" && atualVelha) { sit = "sem_info"; provaEm = null; provas = []; perdeuConfirmacao = true; }
         if (semConfirmar && impedimentos.length) motivo = soNaFinalidade();
-        if (sit === "sem_info" && semConfirmar) provas.push(FO + ": disponibilidade não confirmada, " + naoConfirmada);
+        if (perdeuConfirmacao) provas.push("Leitura atual: disponibilidade não confirmada, " + naoConfirmada);
+        else if (sit === "sem_info" && semConfirmar) provas.push(FO + ": disponibilidade não confirmada, " + naoConfirmada);
         else if (sit === "sem_info") provas.push(evidencia.chave === "sem_dados" ? "nenhum registro nas fontes lidas" : "último registro há " + duracao(H(evidencia.em)) + " · " + evidencia.fonte + "; nenhuma fonte afirma disponibilidade");
       }
       const situacao = { ...SIT[sit], provas, motivo, alerta: !!alerta, provaEm };
@@ -727,6 +733,7 @@
       if (decisoesParado) dicas.push(decisoesParado + " pedido(s) de decisão por agente parado no registro do PTS; não conta(m) como entrega.");
       const monitor = {
         ...(espera ? { espera } : {}), ...(mudo ? { semResposta: mudo } : {}), ...(dupla ? { sessoesNaOrdem: dupla } : {}),
+        ...(perdeuConfirmacao ? { disponibilidadeNaoConfirmada: naoConfirmada } : {}),
         situacao, novaOrdem, atual, inicio: atual ? atual.inicio : null, ultimaAtualizacao: ultimo ? { em: ultimo.em, fonte: ultimo.fonte, detalhe: ultimo.detalhe } : null,
         tempoExecucao: atual ? { ms: H(atual.inicio), texto: duracao(H(atual.inicio)) } : null,
         ultimaEntrega, motivo, alerta, demandasAtribuidas, sessaoAberta: ab ? { sessao_id: ab.sessao_id, estado: ab.estado, rotulo: ab.rotulo, inicio: ab.inicio, ultima: ab.ultima, demanda: ab.demanda, ordem: ab.ordem } : null,
@@ -816,6 +823,7 @@
         alerta: m.alerta ? m.alerta.texto : null,
         ...(m.espera ? { espera: { ordem: m.espera.codigo, estado: m.espera.chave, desde: m.espera.desde, minutos: m.espera.minutos, tentativa: m.espera.tentativa, previsao: m.espera.previsao, ...(m.espera.limitesAntigos ? { limitesDesatualizados: m.espera.limitesAntigos } : {}) } } : {}),
         demandasAtribuidas: m.demandasAtribuidas.map((a) => ({ rotulo: a.rotulo, tambemCom: a.tambemCom || [] })),
+        ...(m.disponibilidadeNaoConfirmada ? { disponibilidadeNaoConfirmada: m.disponibilidadeNaoConfirmada } : {}),
         ...(m.novaOrdem ? { novaOrdem: { chave: m.novaOrdem.chave, texto: m.novaOrdem.texto } } : {}),
         ...(m.novaOrdem && m.novaOrdem.ocupadas ? { impedimentos: [...d.impedimentos, ...d.impedimentosVencidos].map((i) => ({ ordem: i.codigo, motivo: i.motivo, ...i.fatos })) } : {}) };   // só com estado_operacional na leitura
     });
@@ -837,7 +845,8 @@
       t.push("   Última entrega: " + (l.ultimaEntrega ? hh(l.ultimaEntrega.em) + " · " + l.ultimaEntrega.texto + " · " + l.ultimaEntrega.fonte + (l.ultimaEntrega.tipo === "envio" ? " (envio, não conclusão)" : "") : "nenhuma registrada"));
       if (l.demandasAtribuidas.length) t.push("   Atribuídas: " + l.demandasAtribuidas.map((a) => a.rotulo + (a.tambemCom.length ? " (também com " + a.tambemCom.join(", ") + ")" : "")).join("; "));
       if (l.alerta) t.push("   ⚠ " + l.alerta + " — conferir; não indica parado.");
-      if (l.novaOrdem && (l.novaOrdem.chave === "nao_confirmada" || l.novaOrdem.chave === "antiga")) t.push("   Disponibilidade não confirmada: " + l.novaOrdem.texto);
+      if (l.disponibilidadeNaoConfirmada) t.push("   Disponibilidade não confirmada: " + l.disponibilidadeNaoConfirmada);
+      else if (l.novaOrdem && (l.novaOrdem.chave === "nao_confirmada" || l.novaOrdem.chave === "antiga")) t.push("   Disponibilidade não confirmada: " + l.novaOrdem.texto);
       else if (l.novaOrdem) t.push("   Nova ordem: " + (l.novaOrdem.chave === "pode" ? "pode agora · " : l.novaOrdem.chave === "nao" ? "não agora · " : "") + l.novaOrdem.texto);
       const imp = l.impedimentos || [];
       for (const i of imp.slice(0, 3)) t.push("   Ordem impedida " + i.ordem + ": validade " + i.validade.texto + " · impedimento " + i.impedimento.texto + " · novo acionamento: " + i.acionamento.texto);

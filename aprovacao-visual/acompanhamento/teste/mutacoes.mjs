@@ -167,6 +167,12 @@ const M = [
   ['l.novaOrdem.chave === "nao_confirmada" ||', "", "E"],
   ["espera && !espera.atencao && espera.limitesAntigos &&", "false &&", "E"],
   ["if (l.espera && l.espera.limitesDesatualizados) t.push", "if (false) t.push", "E"],
+  ["const atualVelha = !opFresco && relogio - agora > validadeOp(E);", "const atualVelha = false;", "E"],
+  ["const atualVelha = !opFresco && relogio - agora > validadeOp(E);", "const atualVelha = !opFresco && relogio - agora >= validadeOp(E);", "E"],
+  ["const atualVelha = !opFresco &&", "const atualVelha = !op &&", "E"],
+  ['if (sit === "disponivel" && atualVelha) {', "if (false) {", "E"],
+  ['if (atualVelha && disponibilidade.chave === "disponivel")', "if (false)", "E"],
+  ["if (l.disponibilidadeNaoConfirmada) t.push", "if (false) t.push", "E"],
   // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
   ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
   ['if (vistos.has(chave)) continue;', ";", "S"],

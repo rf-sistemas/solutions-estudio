@@ -156,7 +156,7 @@ function rotas(c, registro) {
     }
     if (!/supabase\.co/.test(u)) return r.abort();
     if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: c.central || FIC.central }); }
-    if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
+    if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: c.resumo || FIC.resumo }); }
     if (u.includes("/pts-hml/pts/v1/painel/operacional")) { c.lidos.push("operacional"); const d = new URL(u).searchParams.get("cursor"); (c.tarefas = c.tarefas || []).push(new URL(u).searchParams.get("tarefas")); (c.desdes = c.desdes || []).push(d); return c.operacional ? r.fulfill({ json: c.operacional(d) }) : r.fulfill({ status: 404, json: { erro: "rota não publicada" } }); }
     if (u.includes("/pts-hml/pts/v1/painel/sessoes")) { c.lidos.push("sessoes"); return r.fulfill({ json: { formato: "SESSAO-MANUAL/1", eventos: c.sessoes || FIC.sessoes } }); }
     if (u.includes("/pts-hml/pts/v1/sessoes") && r.request().method() === "POST") { (c.gravados = c.gravados || []).push({ corpo: JSON.parse(r.request().postData()), auth: r.request().headers().authorization }); return r.fulfill({ json: { ok: true, id: 1 } }); }
@@ -599,6 +599,18 @@ for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("FP-03 le
   const c = FOP.central(); v.c.central = { ...c, limites: ESP.limitesHml(28), ordens: [...agora.central.ordens, ...c.ordens] }; v.c.falharCentral = false; if (ligado) v.c.operacional = op; assert.ok(bom || !ligado);
   await v.passar(5); await v.f.waitForFunction(() => document.getElementById("alertaAntigo").hidden && !/indisponíveis|não confirmada/.test(document.getElementById("exec").textContent));
   assert.match((await ver("restabelecida-" + nome)).nome, /tentativa 2 de 2/); assert.equal(await k3.getAttribute("data-situacao"), antes[1]); if (ligado) assert.match(await t3(), PODE); await v.fim();
+});
+
+test("R-1 modo operacional desligado: página aberta com a Central em 503, depois de 15 min 'Disponível' vira 'Disponibilidade não confirmada' no cartão, no detalhe e no Resumo; volta sozinho quando a Central responde", async () => {
+  const v = await abrirComRelogio('data-sessoes="/pts/v1/painel/sessoes"'), sits = () => v.f.$$eval("#exec .ex", (xs) => xs.map((x) => x.dataset.situacao)), k = (d) => v.f.locator(`#exec [data-dev="${d}"]`);
+  const central = FOP.central(); central.ordens.push(FOP.ordem("ORD-FICT-OP5", "dev1-claude", "concluida", 2, [["recebida", 1.9, "dev1-claude"], ["conclusao", 1, "dev1-claude", "pronto"]])); v.c.central = central; v.c.resumo = FOP.resumo();
+  await v.passar(5); await v.f.waitForFunction(() => document.querySelector('#exec [data-dev="D1"]').dataset.situacao === "disponivel"); const antes = await sits(), hora = await v.f.textContent("#lidoEm b"); assert.equal(antes[0], "disponivel", "pela Central"); assert.equal(antes[5], "disponivel", "por sessão manual"); assert.equal(contar(v.c.lidos).operacional, 0);
+  v.c.falharCentral = true; await k("D1").click(); await v.passar(14); assert.deepEqual(await sits(), antes, "14 min: ainda vale"); await v.p.clock.fastForward(75000);
+  await v.f.waitForFunction(() => /Disponibilidade não confirmada/.test(document.getElementById("jbox").textContent)); assert.doesNotMatch(await v.f.textContent("#jbox"), /Disponível para nov/, "o detalhe aberto muda sozinho"); if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "r1-detalhe.png") }); await v.f.click("[data-fechar]"); await new Promise((ok) => setTimeout(ok, 400));
+  const depois = await sits(); assert.ok(!depois.includes("disponivel")); depois.forEach((x, i) => { if (antes[i] !== "disponivel") assert.equal(x, antes[i]); }); for (const d of ["D1", "D6"]) assert.match(await k(d).textContent(), /Disponibilidade não confirmada/); assert.equal(await v.f.textContent("#lidoEm b"), hora, "a hora da leitura não muda");
+  if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "r1-cartao.png") }); assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), [], "nenhum corte");
+  await v.f.click("#btResumo"); const t = await v.f.textContent("#resumoTxt"); assert.match(t, /🔵 Disponível: —/); assert.match(t, /Disponibilidade não confirmada: última leitura da Central 10\/01 12:05, há mais de 15 min/);
+  v.c.falharCentral = false; await v.passar(5); await v.f.waitForFunction(() => !/não confirmada/.test(document.getElementById("resumoTxt").textContent)); await v.f.click("[data-fechar]"); assert.deepEqual(await sits(), antes, "voltou sem nenhum clique em Atualizar"); await v.fim();
 });
 
 test("PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos", async () => {
