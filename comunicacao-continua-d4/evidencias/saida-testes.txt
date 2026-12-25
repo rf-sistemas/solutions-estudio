@@ -1,0 +1,112 @@
+# Rodada 1 (25/12/2026, JUNTAS=6, deno 2.9.10): 27 casos e os defeitos m01 a m25. m02, m05, m17 e m19 passaram sem ser pegos e o m26 estava mal escrito.
+# Os casos CC-04, CC-20 foram reforçados e CC-28 e CC-29 criados; o SQL não mudou. Abaixo, só a seção de defeitos desta rodada.
+== defeitos plantados
+trecho não é único: m26 correção não pode ser lida
+m01 instala ligado: pego ✔ CC-20
+m02 sem trava entre ciclos: NÃO pego ✖ # duration_ms 74328.857171
+m03 não sincroniza a conversa: pego ✔ CC-17
+m04 espera a trava sem limite: pego ✔ CC-25
+m05 não adota avisos do v0.2 (e colide): NÃO pego ✖ # duration_ms 74311.674298
+m06 continua tentando o que já foi respondido: pego ✔ CC-10
+m07 avisa mensagem já respondida: pego ✔ CC-17
+m08 ignora o início: pego ✔ CC-21
+m09 ignora a confirmação da Joana: pego ✔ CC-24
+m10 sem limite por ciclo: pego ✔ CC-22
+m11 ignora a Joana integral: pego ✔ CC-15
+m12 lembrete sem espera: pego ✔ CC-01 CC-02 CC-04 CC-06 CC-08 CC-09 CC-11 CC-12 CC-13 CC-14 CC-15 CC-18 CC-20 CC-22 CC-27
+m13 lembretes sem fim: pego ✔ CC-08
+m14 sem lembretes: pego ✔ CC-08 CC-27
+m15 login desativado recebe: pego ✔ CC-23
+m16 assinatura vencida recebe: pego ✔ CC-02 CC-11
+m17 não prefere quem já está tentando: NÃO pego ✖ # duration_ms 75042.109108
+m18 pedido perdido não é refeito: pego ✔ CC-04
+m19 pedido refeito a cada ciclo: NÃO pego ✖ # duration_ms 76465.294207
+m20 esgotado não volta sozinho: pego ✔ CC-05
+m21 refazer a assinatura não reabre: pego ✔ CC-06
+m22 outro eventId para o 1º aviso: pego ✔ CC-20
+m23 aviso trocado continua na antiga: pego ✔ CC-11
+m24 falha derruba o ciclo: pego ✔ CC-19
+m25 erro registrado a cada ciclo: pego ✔ CC-19
+RESULTADO: HÁ FALHA
+
+# Rodada 2 (mesmo SQL, suíte final de 29 casos): tudo, com os defeitos que faltavam (m02, m05, m17, m19, m26 a m31).
+== PostgreSQL 16.16 (Ub, node v22.24.0
+== laboratório × HML (MD5 que o D1 registrou do v0.3): 2/2 iguais
+== HOJE (v0.3): 7 ok, 11 falhas CC-02 CC-03 CC-04 CC-05 CC-06 CC-07 CC-08 CC-09 CC-10 CC-11 CC-17
+ok 1 - CC-01 caminho normal: um aviso, sem texto, com o identificador; os ciclos seguintes não repetem
+not ok 2 - CC-02 assinatura vence, mensagem chega, ChatGPT volta com endereço NOVO: sai uma vez no novo
+not ok 3 - CC-03 sem assinatura por 30 h (fim de semana) e renovação no mesmo endereço: a mensagem ainda sai
+not ok 4 - CC-04 pedido de despacho perdido antes da borda: é pedido de novo, com o mesmo eventId
+not ok 5 - CC-05 ChatGPT fora do ar por 1 h (esgota as 5 tentativas) e volta: a mensagem sai sozinha, com o mesmo eventId
+not ok 6 - CC-06 endereço responde 410 e a MESMA assinatura é refeita: a mensagem sai
+not ok 7 - CC-07 pedido de correção do solicitante também avisa a Joana, e ela consegue ler
+not ok 8 - CC-08 aviso aceito e Joana sem responder: ela é lembrada (10 min, +30 min, +4 h, +24 h) e depois para; nunca em rajada
+not ok 9 - CC-09 duas conversas da Joana assinadas ao mesmo tempo: só uma recebe cada mensagem
+not ok 10 - CC-10 respondida enquanto o aviso ainda tentava: as novas tentativas param
+not ok 11 - CC-11 aviso trocado de assinatura no meio das tentativas: quando a antiga volta, não repete
+ok 12 - CC-12 dez ciclos ao mesmo tempo, cinco mensagens: um envio por mensagem
+ok 13 - CC-13 queda no meio do ciclo (transação desfeita): o ciclo seguinte manda tudo, uma vez
+ok 14 - CC-14 a borda entregou, mas caiu antes de gravar o resultado: repete com o MESMO eventId (o ChatGPT descarta pelo webhook-id)
+ok 15 - CC-15 Joana integral atendendo: o ChatGPT não é avisado; devolvida: é avisado uma vez
+ok 16 - CC-16 ponta a ponta com a tela fechada: aviso, leitura, resposta repetida por queda, confirmação; ao reabrir, uma mensagem e uma resposta
+not ok 17 - CC-17 resposta da Joana por comentar_demanda com a tela fechada: entra na conversa sozinha e não gera lembrete
+ok 18 - CC-18 o despertar do D1 (conclusão de desenvolvedor) segue igual, na mesma rodada das mensagens
+== CANAL CONTÍNUO sobre v0.3: 29 ok, 0 falhas
+ok 1 - CC-01 caminho normal: um aviso, sem texto, com o identificador; os ciclos seguintes não repetem
+ok 2 - CC-02 assinatura vence, mensagem chega, ChatGPT volta com endereço NOVO: sai uma vez no novo
+ok 3 - CC-03 sem assinatura por 30 h (fim de semana) e renovação no mesmo endereço: a mensagem ainda sai
+ok 4 - CC-04 pedido de despacho perdido antes da borda: é pedido de novo, com o mesmo eventId
+ok 5 - CC-05 ChatGPT fora do ar por 1 h (esgota as 5 tentativas) e volta: a mensagem sai sozinha, com o mesmo eventId
+ok 6 - CC-06 endereço responde 410 e a MESMA assinatura é refeita: a mensagem sai
+ok 7 - CC-07 pedido de correção do solicitante também avisa a Joana, e ela consegue ler
+ok 8 - CC-08 aviso aceito e Joana sem responder: ela é lembrada (10 min, +30 min, +4 h, +24 h) e depois para; nunca em rajada
+ok 9 - CC-09 duas conversas da Joana assinadas ao mesmo tempo: só uma recebe cada mensagem
+ok 10 - CC-10 respondida enquanto o aviso ainda tentava: as novas tentativas param
+ok 11 - CC-11 aviso trocado de assinatura no meio das tentativas: quando a antiga volta, não repete
+ok 12 - CC-12 dez ciclos ao mesmo tempo, cinco mensagens: um envio por mensagem
+ok 13 - CC-13 queda no meio do ciclo (transação desfeita): o ciclo seguinte manda tudo, uma vez
+ok 14 - CC-14 a borda entregou, mas caiu antes de gravar o resultado: repete com o MESMO eventId (o ChatGPT descarta pelo webhook-id)
+ok 15 - CC-15 Joana integral atendendo: o ChatGPT não é avisado; devolvida: é avisado uma vez
+ok 16 - CC-16 ponta a ponta com a tela fechada: aviso, leitura, resposta repetida por queda, confirmação; ao reabrir, uma mensagem e uma resposta
+ok 17 - CC-17 resposta da Joana por comentar_demanda com a tela fechada: entra na conversa sozinha e não gera lembrete
+ok 18 - CC-18 o despertar do D1 (conclusão de desenvolvedor) segue igual, na mesma rodada das mensagens
+ok 19 - CC-19 defeito no canal contínuo: o ciclo não cai, o v0.2 assume, o D1 segue e o erro é registrado uma vez por hora
+ok 20 - CC-20 desligado = v0.2 de hoje; ao ligar, o que já foi avisado não repete; ao desligar, volta o v0.2
+ok 21 - CC-21 mensagem anterior ao início não é avisada, mas aparece na situação; religar não muda o início
+ok 22 - CC-22 acúmulo de 25 mensagens: 20 num ciclo e 5 no outro, em ordem, uma vez cada
+ok 23 - CC-23 login da Joana desativado: a assinatura dele não recebe mais; a mensagem espera
+ok 24 - CC-24 confirmada sem resposta: não há lembrete, e a situação mostra
+ok 25 - CC-27 mensagem reservada por um recebedor da Joana (caixa do canal): não há lembrete enquanto ele trata; a reserva vence e o lembrete sai
+ok 26 - CC-25 Joana respondendo no mesmo instante do ciclo: a resposta dela não é barrada nem cai em impasse
+ok 27 - CC-28 um ciclo ainda aberto e outro começando: o segundo sai na hora, sem erro e sem segundo envio
+ok 28 - CC-29 a Joana assina uma segunda conversa enquanto a primeira ainda tenta: a primeira continua responsável
+ok 29 - CC-26 ninguém além do dono do banco lê as tabelas ou chama a função nova
+== CANAL CONTÍNUO sobre v0.3.1: 29 ok, 0 falhas
+== volta e ordem
+volta sobre v0.3 (funções): idêntico ✔
+volta sobre v0.3 (esquema inteiro): idêntico ✔
+volta sobre v0.3.1 (esquema inteiro): idêntico ✔
+v0.3.1 do D1 aplicado DEPOIS do canal = aplicado antes: idêntico ✔
+volta do v0.3.1 com o canal instalado: idêntico ✔
+volta do v0.3 do D1 primeiro e a do canal depois: idêntico ✔
+instalar duas vezes para com erro e não muda nada: idêntico ✔
+Central (pts_hml), canal estudio_joana e Joana integral antes × depois: idêntico ✔
+conferir_antes.sql (3/3) e acompanhar.sql rodam ✔
+== suítes do D1, dos commits dele, sem alteração
+d1_hoje_dj: ok | 14 passed | 0 failed (6s)
+d1_novo_dj: ok | 14 passed | 0 failed (6s)
+d1_novo31_dj: ok | 14 passed | 0 failed (6s)
+d1_hoje31_dr: ok | 20 passed | 0 failed (947ms)
+d1_novo31_dr: ok | 20 passed | 0 failed (961ms)
+== defeitos plantados
+m02 sem trava entre ciclos: pego ✔ CC-28
+m05 não adota avisos do v0.2 (e colide): pego ✔ CC-20
+m17 não prefere quem já está tentando: pego ✔ CC-29
+m19 pedido refeito a cada ciclo: pego ✔ CC-04
+m26 correção não pode ser lida: pego ✔ CC-07
+m27 tipo fora do contrato do evento: pego ✔ CC-07
+m28 função exposta: pego ✔ CC-26
+m29 religar muda o início: pego ✔ CC-21
+m30 token não muda no pedido refeito: pego ✔ CC-04 CC-05 CC-06
+m31 lembrete em cima de quem está tratando: pego ✔ CC-27
+RESULTADO: tudo certo

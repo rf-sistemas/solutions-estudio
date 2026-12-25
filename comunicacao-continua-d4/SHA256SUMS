@@ -1,0 +1,11 @@
+5918f58927d666a8c582ff2c916adf3a111070f10aa0c16a7219a5effe158f9a  ./LEIA-ME.md
+9b9d55df65736bc44ee421f521f98fbeea72cc7bd5db1fe504b98c61f07605a7  ./evidencias/saida-testes.txt
+94cae4ceb5f8c37b86a544c6b09fc920b9b2a296bfa210cbcd68d5d33c48c1b4  ./sql/acompanhar.sql
+c5bf4b4ba07077499420bf82a9851cd6d3763b2a7f157c2590b07a2921fe7dbd  ./sql/canal_continuo.sql
+e94f124b8f519918364e1e55a3fa228e7f5902842e969e99a22103b6692cd85d  ./sql/canal_continuo_volta.sql
+033f9fcfc6629a6697df8401d6bd0fc8ecbf11ead63f8a14faa5917a0ba377fc  ./sql/conferir_antes.sql
+72f52c18daff25d5bee1278a6e1d737630c3ca968c2ddb995c1d886c037d4d1c  ./sql/ligar.sql
+666d056f71eb73a26a50fa7b97765f71984498fbb54cbcd921059ef2cc2b1711  ./testes/base.sh
+4ba57b8a6171f9e57d175087d3023a29b12ef7ef21296df5d6815b03d24f7c91  ./testes/canal.test.mjs
+e98253f5f25d519c0412e0278f42bf202070a1bb78a3f939d2201ed4d5d1ae53  ./testes/mutacoes.mjs
+8734ed989cb78de559e676c1a3c9cbc79298f5ab02bfab9d0411f7bc066a54d5  ./testes/rodar.sh
