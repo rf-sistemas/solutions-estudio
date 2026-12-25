@@ -7,7 +7,7 @@ no() { (cd "$T/coord" && node --test --experimental-strip-types --no-warnings --
 suite() { local k p=(); for k in 0 1 2 3; do MODELO=$1 PARTES=4 PARTE=$k no $1.$k integracao.test.mjs & p+=($!); done; wait "${p[@]}"; cat "$T"/r.$1.[0-3] | grep -E '^(not )?ok [0-9]+ - IC-' | sed -E 's/^(not )?ok [0-9]+ - /\1|/; s/^not \|/✖ /; s/^\|/✔ /' | sort -k2 > "$T/p.$1"; }
 echo "== $($PSQL -d hml -Atc 'select version()' | cut -c1-16), node $(node --version), $($DENO --version | head -1)"
 ok "laboratório = HML nas duas funções cujo MD5 o D1 registrou (v0.3)" "$($PSQL -d hml -Atc "select count(*) from pg_proc where (proname, md5(prosrc)) in (('prova_eventos_dev','3d7feca4cb33b1713f6b28dd3baf591c'),('prova_eventos_ciclo','263b61ffec5713ed65db37a61a4745f3'))")" 2
-echo "== peças juntas, com os ajustes"; suite junto; cat "$T/p.junto"; grep -q '^✖' "$T/p.junto" && { F=1; grep -hE -A8 '^  error:' "$T"/r.junto.[0-3] | cut -c1-300; }; ok "casos" "$(grep -c '^✔' "$T/p.junto")" 19
+echo "== peças juntas, com os ajustes"; suite junto; cat "$T/p.junto"; grep -q '^✖' "$T/p.junto" && { F=1; grep -hE -A8 '^  error:' "$T"/r.junto.[0-3] | cut -c1-300; }; ok "casos" "$(grep -c '^✔' "$T/p.junto")" 22
 export DERRUBAR="su postgres -c '$PGBIN/pg_ctl -D $TMP/data restart -m immediate -w -l $TMP/log'"; [ "$(id -u)" = 0 ] || DERRUBAR="$PGBIN/pg_ctl -D $TMP/data restart -m immediate -w -l $TMP/log"
 no queda queda.test.mjs; grep -E '^(not )?ok' "$T/r.queda" | sed -E 's/^not ok 1 -/✖/; s/^ok 1 -/✔/'; grep -q '^ok 1' "$T/r.queda" || F=1
 C="$T/s/canal_continuo.sql" CV="$T/s/canal_continuo_volta.sql" AV1="$AJ/ajuste_comunicacao_volta.sql" AV2="$AJ/ajuste_coordenacao_volta.sql"
@@ -41,7 +41,7 @@ planta() { # nome | função no banco (vazio = v28) | trecho | troca | casos | b
   if [ -n "$2" ]; then chmod a+r "$T/m$n.ts"; ap $b "$T/m$n.ts"; else idx="$T/m$n.ts"; fi
   if [ -n "$idx" ]; then INDICE="$idx" MODELO=$b no m$n integracao.test.mjs "$5"; else MODELO=$b no m$n integracao.test.mjs "$5"; fi
   local p=$(grep -E '^not ok' "$T/r.m$n" | grep -oE 'IC-[0-9]+' | tr '\n' ' '); if [ -n "$p" ]; then echo "✔ defeito pego por $p· $1" ; else echo "✖ ESCAPOU · $1"; fi; }
-{ planta "canal anuncia a correção do D3 como mensagem do solicitante" public.prova_eventos_canal "and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor = 'solicitante') and rc.disponivel_em >= c.desde" "and rc.disponivel_em >= c.desde" "IC-09" &
+{ planta "canal anuncia a correção do D3 como mensagem do solicitante" public.prova_eventos_canal "and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor <> 'revisor') and rc.disponivel_em >= c.desde" "and rc.disponivel_em >= c.desde" "IC-09" &
 n=1; planta "avulsa encerra a mensagem que espera" public.estudio_joana "coalesce(p->>'avulsa', '') = 'true' then" "false then" "IC-10" &
 n=2; planta "avulsa sem a trava de gravação" public.estudio_joana "      perform pg_advisory_xact_lock(hashtext('estudio_joana.cadeia'));   -- toda" "      -- toda" "IC-18" &
 n=3; planta "coordenação volta à trava antiga" public.pts_d4_coordenacao "hashtext('estudio_joana.cadeia'))" "hashtext('estudio_joana.msg:' || f.protocolo))" "IC-17" & wait
@@ -51,6 +51,8 @@ n=6; planta "coordenação avisa sem esperar as mensagens abertas (sem os ajuste
 n=7; planta "v28 sem o login da sessão" "" "    loginMcp: uid," "    " "IC-01" & wait
 n=8; planta "v28 com o módulo antigo do canal" "" "9c1c9fed12ad5cd3da9e955df64e080589a458a0/joana-estudio-d4" "916b55facd3a19de0a9e8828d993780d8db20876/joana-estudio-d4" "IC-0[12]" &
 n=9; planta "endereço novo não herda a entrega perdida (v0.3 no lugar do v0.3.1)" prova_eventos._dev_herda "where a.id = p_nova and" "where false and a.id = p_nova and" "IC-12" &
-n=10; planta "canal não olha a caixa: avisa até a respondida" public.prova_eventos_canal "where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor = 'solicitante') and rc" "where rc" "IC-0[17]" & wait; } | tee "$T/pl"
-grep -q '^✖' "$T/pl" && F=1; ok "defeitos pegos" "$(grep -c '^✔' "$T/pl")" 11
+n=10; planta "canal não olha a caixa: avisa até a respondida" public.prova_eventos_canal "where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor <> 'revisor') and rc" "where rc" "IC-0[17]" &
+n=11; planta "CN-1: canal volta a avisar só o que tem autor solicitante" public.prova_eventos_canal "q.autor <> 'revisor') and rc.disponivel_em" "q.autor = 'solicitante') and rc.disponivel_em" "IC-22" &
+n=12; planta "CN-1: avulsa volta a olhar só o que tem autor solicitante" public.estudio_joana "join estudio_joana.eventos q on q.seq = r0.evento and q.autor <> 'revisor'" "join estudio_joana.eventos q on q.seq = r0.evento and q.autor = 'solicitante'" "IC-23" & wait; } | tee "$T/pl"
+grep -q '^✖' "$T/pl" && F=1; ok "defeitos pegos" "$(grep -c '^✔' "$T/pl")" 13
 [ $F = 0 ] && echo "RESULTADO: tudo certo" || echo "RESULTADO: HÁ FALHA"; exit $F

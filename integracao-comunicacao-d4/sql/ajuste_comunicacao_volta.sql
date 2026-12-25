@@ -4,15 +4,15 @@ set local lock_timeout = '3s';
 do $$
 declare d text; t text[]; trocas text[][] := array[
   ['public.prova_eventos_canal(text, jsonb)', $a$                where rc.situacao = 'pendente' and rc.exige_resposta and rc.disponivel_em >= c.desde$a$,
-   $b$                where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor = 'solicitante') and rc.disponivel_em >= c.desde$b$],
+   $b$                where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor <> 'revisor') and rc.disponivel_em >= c.desde$b$],
   ['public.prova_eventos_canal(text, jsonb)', $a$       where rc.situacao = 'pendente' and rc.exige_resposta group by rc.evento)$a$,
-   $b$       where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor = 'solicitante') group by rc.evento)$b$],
+   $b$       where rc.situacao = 'pendente' and rc.exige_resposta and exists (select 1 from estudio_joana.eventos q where q.seq = rc.evento and q.autor <> 'revisor') group by rc.evento)$b$],
   ['public.estudio_joana(text, jsonb)', $a$    if not p ? 'responde_a' and coalesce(p->>'avulsa', '') <> 'true'
 $a$, $b$    if not p ? 'responde_a' and coalesce(p->>'avulsa', '') = 'true' then   -- IC-2: a avulsa não encerra o que o solicitante espera
       perform pg_advisory_xact_lock(hashtext('estudio_joana.cadeia'));   -- toda mensagem que chega passa por esta trava: ou já se vê aqui, ou entra depois
-      if exists (select 1 from estudio_joana.recebimento r0 join estudio_joana.eventos q on q.seq = r0.evento and q.autor = 'solicitante' where r0.protocolo = pd.protocolo and r0.exige_resposta and r0.situacao = 'pendente') then
+      if exists (select 1 from estudio_joana.recebimento r0 join estudio_joana.eventos q on q.seq = r0.evento and q.autor <> 'revisor' where r0.protocolo = pd.protocolo and r0.exige_resposta and r0.situacao = 'pendente') then
         return jsonb_build_object('status', 409, 'erro', 'há mensagem do solicitante esperando resposta: ' || (select string_agg(r0.evento::text, ', ' order by r0.evento) from estudio_joana.recebimento r0 join estudio_joana.eventos q
-          on q.seq = r0.evento and q.autor = 'solicitante' where r0.protocolo = pd.protocolo and r0.exige_resposta and r0.situacao = 'pendente') || '. Responda cada uma com responde_a; a avulsa a encerraria sem resposta'); end if;
+          on q.seq = r0.evento and q.autor <> 'revisor' where r0.protocolo = pd.protocolo and r0.exige_resposta and r0.situacao = 'pendente') || '. Responda cada uma com responde_a; a avulsa a encerraria sem resposta'); end if;
     end if;
     if not p ? 'responde_a' and coalesce(p->>'avulsa', '') <> 'true'
 $b$]];

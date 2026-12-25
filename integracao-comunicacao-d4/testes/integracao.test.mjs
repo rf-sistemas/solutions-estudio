@@ -1,6 +1,6 @@
 // INTEGRAÇÃO FINAL DA COMUNICAÇÃO (D4): só o que passa a acontecer com as quatro peças juntas. Rodar: rodar.sh. Peças reais e simuladas: ver lab.mjs.
 // A Joana é acordada pelo aviso, lê a mensagem com os números do aviso e responde pela mcp-estudio v28 com responde_a.
-import { test, after } from "node:test"; import assert from "node:assert/strict";
+import { test, after } from "node:test"; import assert from "node:assert/strict"; import { createHash, randomBytes, webcrypto } from "node:crypto"; import { pathToFileURL } from "node:url";
 import { novo, ANA, item, D, D1, DEV, EV, J, espera, subirEdge, descerEdge } from "./lab.mjs";
 const PARTES = +(process.env.PARTES ?? 1), PARTE = +(process.env.PARTE ?? 0); let n = 0;
 await subirEdge(); after(descerEdge);
@@ -92,3 +92,23 @@ caso("IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: 
 caso("IC-21 95f4e26 · D6 com o dia inteiro (00:00 a 24:00) e pergunta no meio: aciona, entrega, o aviso espera a resposta e sai uma vez; a auditoria segue", async (l) => {
   await l.inscrever("a"); await l.s("update pts_hml.d4_ac_perfis set hora_ini = '00:00', hora_fim = '24:00', dias = '{1,2,3,4,5,6,7}' where agente = 'desenvolvedor-6'"); const c = await l.partida([item(6)]), m = await l.mandar(c.prot, "Como está?"); await l.ciclo(); await l.entrega();
   await l.rodar(); assert.equal(await notas(l, c, /D6 entregou/), 0); await l.atender(avisos(l, m)[0], "Entregue agora."); await l.rodar(); await l.rodar(); assert.equal(await notas(l, c, /D6 entregou/), 1); assert.equal((await l.ordens(c.prp)).filter((o) => o.para === D(3)).length, 1); });
+// ---------- CN-1 (parecer D3 ac537f9): a correção que o Renato pede na comparação visual, pela rota real das decisões (gravada com autor 'servidor')
+const peca = (x) => import(pathToFileURL(process.env.D4_PECAS + "/joana-estudio-d4/" + x).href), H = (t) => "sha256:" + createHash("sha256").update(t).digest("hex");
+async function comparacao(l) {
+  const { rotaEstudioJoana } = await peca("rota/estudio-joana.ts"), { criarAssinadorDeJwk } = await peca("rota/aprovacoes.ts"), { pRevisor } = await peca("testes/apoio/assinar.mjs");
+  const par = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), assinador = await criarAssinadorDeJwk(await webcrypto.subtle.exportKey("jwk", par.privateKey));
+  assert.equal((await l.ej("incluir_revisor", pRevisor("teste", ANA))).status, 201); const v = { projeto: "teste", revisao: "REV-abc123", demanda: "DV-101" };
+  const p = await l.ej("registrar", { pedido_id: "ped-" + randomBytes(12).toString("hex"), projeto: "teste", solicitante: ANA, solicitante_nome: "Fictício", texto: "Demanda visual fictícia", revisao_visual: v.revisao, demanda_visual: v.demanda }); assert.equal(p.status, 201, J(p));
+  const corrigir = async () => { const r = await rotaEstudioJoana("POST", "/estudio/v1/aprovacoes", J({ idem: "apv-" + randomBytes(12).toString("hex"), tipo: "pedido_correcao", ...v, protocolo: p.protocolo, hash_conteudo: H("conteúdo"), versao: { marcada: H("marcada"), entregue: H("entregue") }, nota: "A cor não mudou." }),
+    { id: ANA, nome: "Fictício" }, l.ej, undefined, async () => null, assinador); assert.equal(r.status, 201, J(r.corpo)); const [seq, autor] = (await l.s(`select seq || ' ' || autor from estudio_joana.eventos where protocolo = '${p.protocolo}' and tipo = 'correcao_solicitada'`)).split(" "); assert.equal(autor, "servidor"); return Number(seq); };
+  return { prot: p.protocolo, seq: await l.ultima(p.protocolo), corrigir }; }
+caso("IC-22 CN-1 · correção pedida na comparação visual: a Joana é avisada uma vez, lê o pedido e responde só a ele", async (l) => {
+  await l.inscrever("a"); const c = await comparacao(l); await l.ciclo(); await l.atender(avisos(l, c.seq)[0], "Vou ver."); const v = await c.corrigir(); await l.ciclo(); await l.ciclo(); assert.deepEqual(l.chegou(v), ["a"]); assert.equal(JSON.parse(await l.s("select public.prova_eventos_canal('situacao')")).pendentes, 1);
+  const r = await l.atender(avisos(l, v)[0], "Corrijo hoje."); assert.match(r.lida, /A cor não mudou/); assert.deepEqual(r.respondidas, [v]); await l.correr(60, 10); assert.equal(l.chegou(v).length, 1); });
+caso("IC-23 CN-1 · mensagem avulsa da Joana não encerra a correção pedida na comparação visual", async (l) => {
+  await l.inscrever("a"); const c = await comparacao(l); await l.ciclo(); await l.atender(avisos(l, c.seq)[0], "Vou ver."); const v = await c.corrigir(), av = { protocolo: c.prot, texto: "Aviso por iniciativa própria.", avulsa: true };
+  assert.match((await l.usar("estudio_responder", av)).erro, new RegExp(`esperando resposta: ${v}\\.`)); assert.deepEqual(await l.pend(c.prot), [v]); await l.ciclo(); await l.atender(avisos(l, v)[0], "Corrijo hoje."); assert.equal((await l.usar("estudio_responder", av)).ja_existia, false); });
+caso("IC-24 CN-1 · correção do Renato e correção do D3 na mesma conversa: só a do Renato acorda a Joana como mensagem; respondida, os avisos da coordenação saem uma vez", async (l) => {
+  await l.inscrever("a"); const c = await l.partida([item(1)]); await l.d1(c); await l.rodar(); const v = Number(await l.s(`select estudio_joana._evento('${c.prot}', 'correcao_solicitada', 'servidor', 'c2', 'Correção pedida na comparação (DV-001): a cor não mudou', '{"decisao":"pedido_correcao"}', 'c2:ic24')->>'seq'`));
+  await l.d3(c, "CORRIGIR"); await l.ciclo(); await l.ciclo(); assert.deepEqual(l.recebidos.map((x) => x.data.seq), [v]); await l.rodar(); assert.equal(await notas(l, c, /pediu correção/), 0, "espera a resposta ao Renato");
+  await l.atender(avisos(l, v)[0], "Vou corrigir."); await l.rodar(); await l.rodar(); assert.equal(await notas(l, c, /pediu correção/), 1); assert.deepEqual(await l.pend(c.prot), []); });
