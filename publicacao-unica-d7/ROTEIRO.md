@@ -34,7 +34,7 @@ A Central no ar é a `pts-hml v2.14-d3`: a v2.13 mais o canal direto do D3. Duas
 
 **Saída, a cargo do D1:** entregar a rota sobre a v2.14-d3, com as mesmas 3 linhas, e passar pelo D3. `central/montar.sh` mostra que cabe: a soma é a v2.14-d3 byte a byte mais as 3 linhas, a rota responde e 84 respostas das rotas atuais ficam iguais. As linhas entram por âncora; pelo número da linha elas caem no bloco errado e a rota dá 404.
 
-**A volta passa a ser a v2.14-d3**, montada por `central/montar.sh` (pasta `base`). O arquivo é idêntico ao que está no ar (hashes em `central/SHA256SUMS`).
+**A volta passa a ser a v2.14-d3**, pronta para reimplantar em `solutions-tests` `bf70796`, pasta `homologacao/od016/fonte-central-v2.14-d3-20261225/funcao` (10 arquivos, com hashes). `central/montar.sh` monta a mesma coisa (pasta `base`). O arquivo é idêntico ao que está no ar (hashes em `central/SHA256SUMS`).
 
 ## 3. Antes de começar
 
