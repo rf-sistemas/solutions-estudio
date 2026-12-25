@@ -1,0 +1,10 @@
+f8c46cc46c2b1da4c8296cb6eef3d9d7477252fd08c7423b946804029d91c68f  ./LEIA-ME.md
+f262ff7a7182f7435ddaf5dbb03d23e698043bec795986c20a849b698258cfc1  ./evidencias/mutacoes.txt
+4b7dbfb0e19bd5173faba1e912f601f7f8072932ef03e7083e91f669890f8381  ./evidencias/testes.txt
+e2a59ee44176e8830b0f21e109be1ed7b3f09d10bfeeb29e962dd9b9d4f53551  ./sql/conferir.sql
+752dad3eb05bf6116deceae60097dcca2469dee7ea3f655ba8975bd2f5b7b29e  ./sql/conjunto.sql
+c8243bd0add1ecd55b6596e5f6fc86e4aa11edb3e027da6cc691d3809f74c9e4  ./sql/conjunto_volta.sql
+469a35a09658f6674fa34fdaab6e2d4c1a77e2d4a9a76f03beffa779bdbe129b  ./testes/base.sh
+193a31bddf46805b5a096181193776a2341791561ecde8a418d3f9a4611745f2  ./testes/conjunto.test.mjs
+e8a2bf881c1bfd49e8cc5c8811487f4c138a4cdf38ee40d383158da32e4ba2ba  ./testes/mutacoes.sh
+71276f495da8ef287ec3bef1761eec1ea017137875d22f439a8b82be3e33ade8  ./testes/rodar.sh

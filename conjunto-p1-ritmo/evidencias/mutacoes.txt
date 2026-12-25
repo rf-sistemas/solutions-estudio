@@ -1,0 +1,27 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ M00 controle: passa sem defeito
+✔ M01 pego por CP-05
+✔ M02 pego por CP-05
+✔ M03 pego por CP-03
+✔ M04 pego por CP-05
+✔ M05 pego por CP-06
+✔ M06 pego por CP-06
+✔ M07 pego por CP-02
+✔ M08 pego por CP-02
+✔ M09 pego por CP-09
+✔ M10 pego por CP-10
+✔ M11 pego por CP-12
+✔ M12 pego por CP-14
+✔ M13 pego por CP-15
+✔ M14 pego por CP-17
+✔ M15 pego por CP-15
+✔ M16 pego por CP-14
+✔ M17 pego por CP-18
+✔ M18 pego por CP-18
+✔ M19 pego por CP-18
+✔ M20 pego por CP-20
+✔ M21 pego por CP-19
+✔ M22 pego por CP-19
+✔ M23 pego por CP-20
+✔ M24 pego por CP-20
+pegos 24 de 24

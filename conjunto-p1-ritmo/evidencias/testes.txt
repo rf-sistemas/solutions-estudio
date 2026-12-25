@@ -1,0 +1,42 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ CP-01 A-1 reproduzido: D1 vencido segura o agente para sempre; conclusão recusada e a próxima ordem não sai
+✔ CP-02 A-1 corrigido: recebida ou em execução, vencida há 10 min, vira um impedimento só; a próxima sai
+✔ CP-03 A-1 espera de recuperação: nada antes de vencer nem nos 10 min seguintes; liberado, o intervalo do último disparo ainda vale
+✔ CP-04 A-1 conclusão vencida nunca entra: antes e depois do ciclo, recebendo de novo ou reaberta com assinatura
+✔ CP-05 A-1 só toca o que deve: D3, pendente, acionada, impedida, concluída, cancelada e sem validade ficam iguais; vale a menor validade
+✔ CP-06 A-1 duas rodadas do ciclo juntas gravam um impedimento; ordem ocupada fica para a próxima, sem espera
+✔ CP-07 A-1 mesma finalidade: a impedida continua viva para o S20; só o cancelamento assinado abre lugar para a nova
+✔ CP-08 A-2 reproduzido: parada e conclusão do D3 no mesmo instante dão deadlock
+✔ CP-09 A-2 corrigido: no mesmo encontro ninguém recebe erro técnico; a conclusão que perde é recusada com o motivo
+✔ CP-10 A-2 ordem inversa: com a conclusão no meio, a parada não espera nem impede; a conclusão entra
+✔ CP-11 A-2 sem ordem fixada, 10 vezes: sempre um fim só, sem deadlock e com a cadeia íntegra
+✔ CP-12 A-2 a parada continua igual no resto: prazo, alerta, decisão única, sem novo disparo; reabrir assinado recupera
+✔ CP-13 A-3 reproduzido: impedida, recebida de novo sem reabertura e concluída, a próxima sai sem intervalo
+✔ CP-14 A-3a: com impedimento no caminho o intervalo volta a valer, mesmo com o interruptor da reabertura desligado; sem impedimento, sai na hora
+✔ CP-15 A-3b ligado: recebida, sessao_iniciada e execucao em ordem impedida são recusadas e nada muda
+✔ CP-16 A-3b ligado, caminhos lícitos: reabertura assinada e retomada automática da Central recebem e concluem; o intervalo fica depois do reenvio
+✔ CP-17 A-3b impedimento e recebimento ao mesmo tempo: o recebimento espera, vê o impedimento e é recusado; D3 não passa pela guarda
+✔ CP-18 I-1: P-1 depois do ritmo é recusada sem efeito; esta peça exige as duas, na ordem, e sem janela aberta
+✔ CP-19 volta: banco idêntico ao de P-1 + ritmo, com o ritmo ligado ou não; a sequência inteira volta ao começo
+✔ CP-20 conferência só lê, aponta a etapa e lista as ordens afetadas; o interruptor nasce desligado; as funções novas são fechadas
+correções do conjunto: passam 20 de 20; falham 0
+✔ DD-18 o D1 não muda: mesma janela, mesmo disparo, sem passar pela guarda do D3
+✔ DD-21 A-1 corrigido: com a segunda sessão insistindo entre cada fase, a primeira conclui e o parecer vale; um disparo só
+✔ DD-24 duas sessões chegam juntas: só uma fica com a ordem e só ela conclui
+✔ DD-25 ordem parada: alerta e decisão depois do prazo, sem novo disparo; reabrir assinado recupera e a sessão antiga não interfere
+✔ DD-26 vigia: ordem do Modo M (sem disparo) não é tocada; recuperação recusada pela guarda não fica em silêncio
+✔ OP-01 ritmo ligado: depois de cada conclusão comprovada o estado diz 'pode emitir agora' e a Central de fato aciona; na 7ª diz 'esgotada' e a Central não aciona
+✔ OP-02 ritmo desligado (como o HML hoje): depois da conclusão diz 'intervalo até HH:MM' e a Central adia; vencido o intervalo diz 'pode' e a retomada aciona
+✔ OP-03 falha e falta de janela: disparo recusado mantém 'intervalo' (a Central adia); sem janela diz 'sem janela aberta'
+✔ OP-06 cursor: com 'desde' = cursor da leitura anterior só vem o que mudou; entrega confirmada aparece uma vez
+✔ RC-03 seis auditorias seguidas do D3, cada uma só depois da conclusão válida da anterior e sem espera; a 7ª não sai
+✔ RC-04 agente em execução: nada sai em nenhuma fase; ao concluir, a que esperava sai na hora
+✔ RC-05 estado incerto ou falha mantém os 30 min: disparo recusado, resposta perdida, impedimento, cancelamento
+✔ RC-06 conclusão que não prova: sem Ed25519, gravada pela central ou com o disparo falho não dispensa o intervalo
+✔ RC-07 reenvio: não sai antes do intervalo, sai uma vez só depois do prazo, e a ordem reenviada não libera a seguinte sem espera
+✔ RC-10 chamadas simultâneas logo depois de uma conclusão: sai uma só, no D3 e no D1
+✔ RC-11 D1: entrega válida libera na hora; sem linha ENTREGA, com duas ou de outra ordem, valem os 10 min; informar concluído libera
+✔ RC-12 D1 sem regressão: impedimento mantém os 10 min; D3 e D1 na mesma janela não seguram um ao outro
+✔ RC-18 central_janela do MCP acompanha: concluída diz que pode; em curso ou depois de falha diz que não
+✔ RC-22 sessão que pegou sozinha a ordem seguinte conta como agente ocupado, também na rota do painel
+regressão focal com o delta: passam 19 de 19; falham 0
