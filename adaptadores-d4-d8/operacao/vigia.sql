@@ -18,6 +18,7 @@ alter table pts_hml.d7_vigia_estado enable row level security;
 revoke all on pts_hml.d7_vigia_estado from public, anon, authenticated, service_role;
 
 -- limites separados do conector v31, no MESMO formato e com as MESMAS regras do MCP_ORCAMENTO (limite.ts, D1/D8). null = inválido: o conector também o ignora.
+-- Devolve os números como inteiros simples: 60.0 e 6e1 são 60 para o conector, e o texto original pararia a conta mais adiante.
 create function pts_hml.d7_orcamento(o jsonb) returns jsonb language plpgsql immutable set search_path = pts_hml, pg_temp as $$
 declare k text; begin
   if jsonb_typeof(o) is distinct from 'object' or (select array_agg(z order by z) from jsonb_object_keys(o) z) is distinct from array['conexao_por_minuto', 'consolidada', 'escritas', 'geral', 'reenvio_min', 'reserva_ordens'] then return null; end if;
@@ -25,7 +26,7 @@ declare k text; begin
     if jsonb_typeof(o->k) <> 'number' then return null; end if;
     if (o->>k)::numeric <> trunc((o->>k)::numeric) or (o->>k)::numeric not between 1 and 600 then return null; end if; end loop;
   if (o->>'reserva_ordens')::numeric >= (o->>'escritas')::numeric or (o->>'reenvio_min')::numeric > 60 or (o->>'conexao_por_minuto')::numeric < 120 then return null; end if;
-  return o; end $$;
+  return (select jsonb_object_agg(key, trunc(value::text::numeric)::int) from jsonb_each(o)); end $$;
 
 -- uso do conector na última hora contra o limite que está VALENDO. O banco não lê a configuração da função, mas vê o efeito dela: só com os limites
 -- separados ligados o conector grava "_conexao". Sem isso perto da última chamada, vale o limite único, mesmo que os números separados estejam cadastrados.
@@ -53,7 +54,7 @@ begin
   return jsonb_build_object('modo', m, 'limites', l, 'pct', round(pct, 1), 'uso_equivalente', case m when 'unico' then tot else floor(pct * cota / 100)::int end); end $$;
 create function pts_hml.d7_uso_conector() returns int language sql stable security definer set search_path = pts_hml, pg_temp as $$ select (d7_conector()->>'uso_equivalente')::int $$;
 
--- ordem que venceu sem ninguém receber nem começar (nesta rodada, se ela foi reaberta). Nada foi feito e nada a retira sozinha.
+-- ordem que venceu sem ninguém receber nem começar (nesta rodada, se ela foi reaberta). Nada a retira sozinha.
 -- Fica de fora o que já tem outro caminho: controle, impedida (acorda a Joana), e a que já ganhou uma substituta com o mesmo agente, tarefa e finalidade.
 -- Espera: 10 min na fila, para o distribuidor do D4 reemitir a dele; 60 min se foi acionada, porque a Central tenta de novo e a impede antes disso.
 create function pts_hml.d7_nao_iniciadas() returns setof pts_hml.ordens language sql stable security definer set search_path = pts_hml, pg_temp as $$
@@ -132,9 +133,13 @@ begin
   insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:vence:' || o.id, 'ordem_vencendo', o.para, o.id, 'a ordem ' || o.ordem_id || ' está em andamento e vence em menos de 30 min; depois disso não aceita conclusão'
     from ordens o where o.tipo <> 'controle' and o.estado in ('recebida', 'em_execucao') and o.expira_em > now() and o.expira_em <= now() + interval '30 minutes' on conflict (chave) do nothing;
 
-  -- 2c. ordem que venceu sem ser recebida nem iniciada: um aviso por ordem, para sempre
-  insert into alertas (chave, tipo, agente, ordem, detalhe) select 'd7:naoiniciada:' || o.id, 'ordem_nao_iniciada', o.para, o.id, 'a ordem ' || o.ordem_id || ' venceu sem ser recebida nem iniciada; nada foi feito. Se ainda for necessária, cancelar esta e emitir outra'
-    from d7_nao_iniciadas() o on conflict (chave) do nothing;
+  -- 2c. ordem que venceu sem ser recebida nem iniciada: um aviso por ordem, para sempre. A que já tinha sido recebida numa rodada anterior e foi reaberta tem
+  --     chave e texto próprios: pode haver trabalho salvo, e quem a cancelar sem olhar a_recuperar o refaria. O commit fica só na situação, que o confere.
+  insert into alertas (chave, tipo, agente, ordem, detalhe) select case when w.rec is null then 'd7:naoiniciada:' else 'd7:reaberta:' end || o.id, case when w.rec is null then 'ordem_nao_iniciada' else 'ordem_reaberta_vencida' end, o.para, o.id,
+      case when w.rec is null then 'a ordem ' || o.ordem_id || ' venceu sem ser recebida nem iniciada; nada foi feito. Se ainda for necessária, cancelar esta e emitir outra'
+        when w.rec->>'commit' is not null then 'a ordem ' || o.ordem_id || ' foi reaberta e venceu sem ser recebida de novo, mas há trabalho salvo de antes. Ler o commit em a_recuperar (d7_situacao) antes de cancelar; se ainda for necessária, emitir outra que continue dele'
+        else 'a ordem ' || o.ordem_id || ' foi reaberta e venceu sem ser recebida de novo. Ela já tinha sido recebida antes, sem commit registrado: conferir o ramo dela no GitHub antes de cancelar e emitir outra' end
+    from d7_nao_iniciadas() o left join lateral (select z rec from jsonb_array_elements(d7_situacao()->'a_recuperar') z where z->>'ordem' = o.ordem_id limit 1) w on true on conflict (chave) do nothing;
 
   -- 3. credenciais de quem está liberado: 7 dias, 3 dias, 1 dia e vencida
   for x in select z->>'agente' agente, (z->>'vence')::timestamptz vence from jsonb_array_elements(d7_situacao()->'credenciais') z loop
@@ -154,9 +159,11 @@ begin
   con := d7_conector();
   if con->>'modo' = 'sem_numeros' then
     insert into alertas (chave, tipo, detalhe) values ('d7:limites:' || to_char(now(), 'YYYYMMDD'), 'conector_limites', 'o conector está com limites separados, mas os números não estão cadastrados na vigia (vigia_orcamento.sql): o uso não está sendo conferido') on conflict (chave) do nothing; end if;
-  for n in select m from unnest(array[70, 85]) m loop
-    insert into alertas (chave, tipo, detalhe) select 'd7:cota:' || to_char(now(), 'YYYYMMDDHH24') || ':' || n, 'conector_cota', string_agg((z->>'usadas') || ' de ' || (z->>'limite') || ' ' || (z->>'nome'), ', ') || ' do conector na última hora (' || n || '% ou mais)'
-      from jsonb_array_elements(con->'limites') z where (z->>'usadas')::int * 100 >= (z->>'limite')::int * n having count(*) > 0 on conflict (chave) do nothing; end loop;
+  --    um aviso por hora, por faixa e POR LIMITE: um que enche não cala o outro. O limite é o algarismo depois da hora (1 leituras, 2 escritas, 3 escritas
+  --    fora da reserva; nada no limite único), para a chave continuar no formato que os alertas do D8 já leem: d7:cota:<algarismos>:<70|85>
+  insert into alertas (chave, tipo, detalhe) select 'd7:cota:' || to_char(now(), 'YYYYMMDDHH24') || case when con->>'modo' = 'separado' then i::text else '' end || ':' || f, 'conector_cota',
+      (z->>'usadas') || ' de ' || (z->>'limite') || ' ' || (z->>'nome') || ' do conector na última hora (' || f || '% ou mais)'
+    from unnest(array[70, 85]) f, jsonb_array_elements(con->'limites') with ordinality l(z, i) where (z->>'usadas')::int * 100 >= (z->>'limite')::int * f order by f, i on conflict (chave) do nothing;
 
   select count(*) into n from alertas where id > antes and chave like 'd7:%';
   r := jsonb_build_object('ligada', true, 'recuperacao', r, 'retomadas_liberadas', soltas, 'avisos_novos', n);

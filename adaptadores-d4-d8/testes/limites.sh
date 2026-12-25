@@ -14,9 +14,12 @@ if [ -z "${1:-}" ]; then
   r=$(ap vl $O/vigia_orcamento.sql "orcamento=$REF"; ap vl $O/vigia_volta.sql); ok "VL-05 remover a vigia nova, com números cadastrados: banco idêntico ao de antes" "$r$([ "$(fotos vl)" = "$antes" ] && echo igual)" igual
   $PSQL -q -c "create database vb template d7base"; ap vb "$TMP/vigia.sql"; velha=$(fotos vb); r=$(ap vb "$TMP/vigia_volta.sql"; ap vb $O/vigia.sql; ap vb $O/vigia_ligar.sql; ap vb $O/vigia_desligar.sql; ap vb $O/vigia_volta.sql; ap vb "$TMP/vigia.sql")
   ok "VL-06 trocar a vigia a9b6654 pela nova e voltar para ela: nenhuma recusa e banco idêntico" "$r$([ "$(fotos vb)" = "$velha" ] && echo igual)" igual
+  for f in vigia vigia_volta; do git show ef74a75:$O/$f.sql > "$TMP/$f-ef.sql"; done; chmod a+r "$TMP"/vigia*.sql; $PSQL -q -c "create database ve template d7base"; ap ve "$TMP/vigia-ef.sql"; ap ve $O/vigia_orcamento.sql "orcamento=$REF"; velha=$(fotos ve)
+  r=$(ap ve "$TMP/vigia_volta-ef.sql"; ap ve $O/vigia.sql; ap ve $O/vigia_orcamento.sql "orcamento=$REF"; ap ve $O/vigia_ligar.sql; $PSQL -d ve -Atq -c "select pts_hml.d7_vigia()" >/dev/null || echo erro; ap ve $O/vigia_desligar.sql; ap ve $O/vigia_volta.sql; ap ve "$TMP/vigia-ef.sql"; ap ve $O/vigia_orcamento.sql "orcamento=$REF")
+  ok "VL-07 trocar a vigia ef74a75 por esta, ligar, rodar, desligar e voltar: nenhuma recusa e banco idêntico" "$r$([ "$(fotos ve)" = "$velha" ] && echo igual)" igual
 fi
 pids=(); for k in $(seq 0 $((D7_PARTES - 1))); do D7_PARTE=$k node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} $D7/testes/limites.test.mjs > "$TMP/sai$k" 2>&1 & pids+=($!); done
 for p in "${pids[@]}"; do wait $p || F=1; done
-for k in $(seq 0 $((D7_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/sai$k"; done | grep -E '^(✔|✖) (LM|NI)-' | sed 's/ ([0-9.]*ms)//' | sort -k2 | tee "$TMP/r"
+for k in $(seq 0 $((D7_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/sai$k"; done | grep -E '^(✔|✖) (LM|NI|VG)-' | sed 's/ ([0-9.]*ms)//' | sort -k2 | tee "$TMP/r"
 for k in $(seq 0 $((D7_PARTES - 1))); do sed -n '/failing tests/,$p' "$TMP/sai$k" | head -${LINHAS:-60}; done
 echo "limites: $(grep -c '^✔' "$TMP/r") aprovados, $(grep -c '^✖' "$TMP/r") reprovados"; exit $F

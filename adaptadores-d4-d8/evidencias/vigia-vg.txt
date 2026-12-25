@@ -1,0 +1,194 @@
+# Correção de VG-1, VG-2 e VG-3 (parecer do D3, nota PTS 90, solutions-tests fd3ec69) sobre o ef74a75. 25/12/2026, laboratório.
+# PG16.16 e PG17.12 (conda-forge), Deno 2.1.4 e 2.9.10, Node 22. SQL do D4 em 3e2fb8c, salvo onde indicado. Nada aplicado.
+# Não repetidos, porque nada deles mudou: ponta a ponta, dia inteiro e cadastro.
+
+## limites.sh, PG16
+✔ VL-01 números sem a vigia instalada: recusado
+✔ VL-02 orçamento incompleto, fora da faixa ou ilegível: recusado, sem gravar
+✔ VL-03 números aceitos; desligar e religar a vigia não os apaga; vazio retira
+✔ VL-04 ninguém de fora executa as funções novas
+✔ VL-05 remover a vigia nova, com números cadastrados: banco idêntico ao de antes
+✔ VL-06 trocar a vigia a9b6654 pela nova e voltar para ela: nenhuma recusa e banco idêntico
+✔ VL-07 trocar a vigia ef74a75 por esta, ligar, rodar, desligar e voltar: nenhuma recusa e banco idêntico
+✔ LM-01 limite único: 70% e 85% de 60, como antes; conexão e leitura consolidada não contam, e números cadastrados antes da hora não mudam nada
+✔ LM-02 o caso do D8: 28 leituras e 26 escritas com os limites separados não geram alerta
+✔ LM-03 cada limite separado avisa por si, com o nome e os números dele
+✔ LM-04 limites separados ligados sem os números na vigia: um aviso próprio por dia, nenhum alarme de uso; com os números, volta a medir
+✔ LM-05 limites separados desligados no conector: a vigia volta ao limite único sozinha, mesmo com os números cadastrados
+✔ LM-06 as regras são as do conector: 400 orçamentos e 60 misturas de chamadas dão o mesmo resultado que o limite.ts da v31
+✔ LM-07 o limite é por login: dois logins com 35 cada não alarmam, nem no limite único nem no separado
+✔ NI-01 ordem que vence na fila sem ser recebida: um aviso, 10 min depois, para D1, D3 e D6; rodar de novo não repete; cancelada, sai da lista
+✔ NI-02 acionada e não recebida: a Central a impede antes, e o aviso não sai; se a Central não agir, sai um, depois de 60 min
+✔ NI-03 ordem recebida, em execução, concluída, impedida ou de controle nunca gera este aviso
+✔ NI-04 ordem que já ganhou substituta não avisa: a do distribuidor do D4 é reemitida sozinha, e a da Joana também conta
+✔ NI-05 ordem impedida, reaberta e que vence sem ninguém voltar a recebê-la: avisa; vencida há mais de 24 h não vira enxurrada ao ligar a vigia
+✔ VG-1a número inteiro escrito como 60.0, 6e1 ou 600.0: conector e cadastro aceitam, a vigia mede, e a recuperação e os outros avisos seguem
+✔ VG-1b valor inválido é recusado com motivo claro e não apaga o que estava valendo; gravado por fora, vira 'sem números' com aviso, sem parar a vigia
+✔ VG-2a ordem recebida, impedida com commit salvo, reaberta e vencida: um aviso que manda ler a_recuperar, sem dizer que nada foi feito; cancelada e reemitida, encerra
+✔ VG-2b recebida antes sem commit registrado: o aviso manda conferir o ramo; nunca recebida: segue o texto e a chave de sempre
+✔ VG-3 cada limite avisa por si em cada faixa: leituras em 70% não calam escritas na mesma hora, nem em 85%; nada se repete, e a chave é a que os alertas do D8 leem
+limites: 17 aprovados, 0 reprovados
+
+## limites.sh, PG17
+✔ VL-01 números sem a vigia instalada: recusado
+✔ VL-02 orçamento incompleto, fora da faixa ou ilegível: recusado, sem gravar
+✔ VL-03 números aceitos; desligar e religar a vigia não os apaga; vazio retira
+✔ VL-04 ninguém de fora executa as funções novas
+✔ VL-05 remover a vigia nova, com números cadastrados: banco idêntico ao de antes
+✔ VL-06 trocar a vigia a9b6654 pela nova e voltar para ela: nenhuma recusa e banco idêntico
+✔ VL-07 trocar a vigia ef74a75 por esta, ligar, rodar, desligar e voltar: nenhuma recusa e banco idêntico
+✔ LM-01 limite único: 70% e 85% de 60, como antes; conexão e leitura consolidada não contam, e números cadastrados antes da hora não mudam nada
+✔ LM-02 o caso do D8: 28 leituras e 26 escritas com os limites separados não geram alerta
+✔ LM-03 cada limite separado avisa por si, com o nome e os números dele
+✔ LM-04 limites separados ligados sem os números na vigia: um aviso próprio por dia, nenhum alarme de uso; com os números, volta a medir
+✔ LM-05 limites separados desligados no conector: a vigia volta ao limite único sozinha, mesmo com os números cadastrados
+✔ LM-06 as regras são as do conector: 400 orçamentos e 60 misturas de chamadas dão o mesmo resultado que o limite.ts da v31
+✔ LM-07 o limite é por login: dois logins com 35 cada não alarmam, nem no limite único nem no separado
+✔ NI-01 ordem que vence na fila sem ser recebida: um aviso, 10 min depois, para D1, D3 e D6; rodar de novo não repete; cancelada, sai da lista
+✔ NI-02 acionada e não recebida: a Central a impede antes, e o aviso não sai; se a Central não agir, sai um, depois de 60 min
+✔ NI-03 ordem recebida, em execução, concluída, impedida ou de controle nunca gera este aviso
+✔ NI-04 ordem que já ganhou substituta não avisa: a do distribuidor do D4 é reemitida sozinha, e a da Joana também conta
+✔ NI-05 ordem impedida, reaberta e que vence sem ninguém voltar a recebê-la: avisa; vencida há mais de 24 h não vira enxurrada ao ligar a vigia
+✔ VG-1a número inteiro escrito como 60.0, 6e1 ou 600.0: conector e cadastro aceitam, a vigia mede, e a recuperação e os outros avisos seguem
+✔ VG-1b valor inválido é recusado com motivo claro e não apaga o que estava valendo; gravado por fora, vira 'sem números' com aviso, sem parar a vigia
+✔ VG-2a ordem recebida, impedida com commit salvo, reaberta e vencida: um aviso que manda ler a_recuperar, sem dizer que nada foi feito; cancelada, sai da lista
+✔ VG-2b recebida antes sem commit registrado: o aviso manda conferir o ramo; nunca recebida: segue o texto e a chave de sempre
+✔ VG-3 cada limite avisa por si em cada faixa: leituras em 70% não calam escritas na mesma hora, nem em 85%; nada se repete, e a chave é a que os alertas do D8 leem
+limites: 17 aprovados, 0 reprovados
+
+## Contraprova: os casos VG com a vigia do ef74a75 (VG-1b já passava: a recusa de valor inválido não era o defeito)
+✖ VG-1a número inteiro escrito como 60.0, 6e1 ou 600.0: conector e cadastro aceitam, a vigia mede, e a recuperação e os outros avisos seguem
+✔ VG-1b valor inválido é recusado com motivo claro e não apaga o que estava valendo; gravado por fora, vira 'sem números' com aviso, sem parar a vigia
+✖ VG-2a ordem recebida, impedida com commit salvo, reaberta e vencida: um aviso que manda ler a_recuperar, sem dizer que nada foi feito; cancelada, sai da lista
+✖ VG-2b recebida antes sem commit registrado: o aviso manda conferir o ramo; nunca recebida: segue o texto e a chave de sempre
+✖ VG-3 cada limite avisa por si em cada faixa: leituras em 70% não calam escritas na mesma hora, nem em 85%; nada se repete, e a chave é a que os alertas do D8 leem
+limites: 1 aprovados, 4 reprovados
+
+## Sondas do D3 (0n0dy8ne/sondas-d3.mjs, sem alteração), PG16. Sobre o ef74a75 eram 4 de 7. O S03 procura a chave antiga; o texto novo é provado no VG-2a
+✔ S01 inteiro escrito como 60.0: o conector aceita, o cadastro aceita; a vigia continua rodando e avisando?
+  · S01 {"cadastro":"aceito","vigia":"rodou","situacao":"ok","avisos_de_janela":2}
+✔ S02 leituras passam de 70% e, na mesma hora, escritas passam de 70%: as duas são avisadas?
+  · S02 {"depois_das_leituras":["42 de 60 leituras do conector na última hora (70% ou mais)"],"depois_das_escritas":["42 de 60 leituras do conector na última hora (70% ou mais)","70 de 90 escritas do conector na última hora (70% ou mais)"],"limites":[{"nome":"leituras","limite":60,"usadas":42},{"nome":"escritas","limite":90,"usadas":70},{"nome":"escritas fora da reserva das ordens","limite":60,"usadas":0}]}
+  · S03 estado depois de reabrir "pendente"
+✔ S03 ordem com commit salvo, impedida, reaberta e vencida sem nova sessão: o aviso diz a verdade?
+  · S03 {"estado":"pendente","aviso":[],"a_recuperar":[{"ordem":"ORD-20261225-0B2GYTQF","agente":"desenvolvedor-6","commit":"c5d752aa771ed2439e65d7ba207511f2ff12fec2","estado":"pendente","venceu_em":"2026-12-25T13:40:31.402433+00:00","agente_livre":false}],"nao_iniciadas":1,"commit":"c5d752aa771ed2439e65d7ba207511f2ff12fec2"}
+✔ S04 a vigia só avisa: ordens, acionamentos, atividades e fila de saída não mudam; duas rodadas simultâneas dão um aviso
+✔ S05 orçamento ausente ou desligado: _conexao antiga, de outro login, e desligado há menos de 15 min
+  · S05 {"sem_conexao":["unico",90],"conexao_16min_antes":["unico",90],"conexao_14min_antes_outro_login":["separado",46.7]}
+  · S06 [["{\"geral\":6e1,\"consolidad",true,true],["{\"geral\":60.5,\"consolida",false,false],["{\"geral\":600.0,\"consolid",true,true],["{\"geral\":601,\"consolidad",false,false],["{\"geral\":-1,\"consolidada",false,false],["{\"geral\":\"60\",\"consolida",false,false],["{\"geral\":0,\"geral\":60,\"c",true,true],["{\"geral\":60,\"consolidada",false,false],[" {\"geral\":60,\"consolidad",true,true],["[{\"geral\":60,\"consolidad",false,false],["null",false,false],["",false,false],["{\"geral\":1e400,\"consolid",false,false]]
+✔ S06 número maior que o real, texto com chave repetida, notação 6e1, lista e espaço: SQL e conector concordam
+✔ S07 sem vigia ligada nada sai; cancelada antes dos 10 min não avisa; aviso traz agente e ordem; hora do vencimento no texto?
+  · S07 {"agente":"desenvolvedor-6","detalhe":"a ordem ORD-20261225-FV5TQWQ3 venceu sem ser recebida nem iniciada; nada foi feito. Se ainda for necessária, cancelar esta e emitir outra","tem_ordem":true,"tem_hora_no_texto":false}
+sondas: 7 aprovados, 0 reprovados
+
+## limites-v31.sh, PG16: Edge v31 2e536f5, D4 8712f73, alertas e bancada do D8 9cc23f9
+✔ IR-01 o banco montado é o do pacote D4 8712f73 (112 funções), sem os alertas e com eles e a v31
+✔ IR-02 conferência do D1 para a v31 com os alertas instalados: 6 de 6
+✔ IR-03 alertas antes ou depois da v31: o mesmo banco
+✔ IR-04 alertas antes do pacote do D4: o mesmo banco
+✔ IR-05 ligar, desligar e remover os alertas: o banco com D7, D4 e v31 fica idêntico ao de antes
+✔ IR-06 voltar o SQL da v31 com os alertas ligados: aceito, e o resto fica idêntico
+✔ IR-07 voltar em seguida os passos 19, 18, 03 (CN-1), 02 e 01 do D4 com os alertas ligados: aceito, e o resto fica idêntico
+✔ IR-08 … e, depois das duas voltas, um alerta novo ainda sai para a Joana, sem erro
+✔ IR-09 tirados também os alertas, sobra só o laboratório do D7, idêntico
+✔ IR-10 nada de outro desenvolvedor mudou: as árvores usadas são as dos commits
+  · IV-01 {"marcos":[[180,"A janela termina em menos de 60 min"],[210,"A janela termina em menos de 30 min"],[250,"Operação parada: sem janela"],[330,"Uma ordem em andamento vence em menos de 30 min"]],"faltavam_min":29}
+✔ IV-01 ordem da v31 numa janela de 4 h, seis horas de relógio: 60 min, 30 min e sem janela seguem a janela; o da ordem sai uma vez, a menos de 30 min do vencimento ASSINADO, 1 h 30 depois do fim
+  · IV-04 cancelar {"codigo":"ORD-20261225-UCMPFML5","status":201,"acionar":false,"referida":"ORD-20261225-VEFWF9C5","id_referida":1,"acionamento":null}
+  · IV-04 sem citar {"executada":false,"motivo":"ha_operacao_que_voce_nao_informou"}
+✔ IV-04 o que o alerta manda fazer funciona na v31: cancelar a vencida e emitir a continuação citando a anterior, em janela nova; a continuação tem alerta próprio, o da primeira não volta
+✔ IV-07 resposta da emissão perdida e ordem retomada: uma ordem, um acionamento, um alerta; pedir de novo não cria a segunda nem outro alerta
+  · IV-10 [{"nome":"leituras","limite":60,"usadas":28},{"nome":"escritas","limite":90,"usadas":77},{"nome":"escritas fora da reserva das ordens","limite":60,"usadas":0}]
+✔ IV-10 alerta do conector com a v31 e a vigia ef74a75: sem MCP_ORCAMENTO, leituras e escritas somam contra 60; com ele, cada limite por si, e o que cabe no conector não gera alerta; no aperto sai um aviso, com o conselho do limite certo
+  · IV-13 {"joana":["ORD-20261225-4BDX5T5W (Desenvolvedor 1). Nada foi feito nela. Cancelar a vencida e, se ainda for necessária, emitir outra citando a anterior."],"outros":["A janela termina em menos de 30 min","Operação parada: sem janela","Operação parada: sem janela"]}
+✔ IV-13 ordem da v31 que vence sem ser recebida: um aviso com texto próprio na Joana e um no tablet, sem som, e nenhum impedimento; o que o texto manda fazer funciona, e o caso se encerra
+✔ IV-22 Edge v31 sem MCP_ORCAMENTO, com os números já cadastrados na vigia: vale o limite único de 60, e o alerta sai na hora certa
+✔ IV-02 ordem concluída 1 h depois do fim da janela: aceita, a Joana recebe só a conclusão do D1 e nenhum alerta de ordem; concluída já dentro dos 30 min finais, o alerta se encerra sozinho
+✔ IV-05 ordem emitida a 2 min do fim da janela: vale quase 2 h, é acionada e não gera alerta na hora; antes da v31 já nasceria vencendo
+  · IV-08 {"estado":"pendente","avisos":["A janela termina em menos de 30 min","Operação parada: sem janela","Operação parada: sem janela"],"do_D1":[]}
+  · IV-08 depois de cancelar {"estado":"cancelada"}
+✔ IV-08 ordem emitida e nunca recebida: passa pelo fim da janela e vence sem alerta de ordem em andamento, porque não há trabalho a salvar (o aviso próprio dela é o IV-13); em janela nova não é reacionada, pode ser cancelada e a seguinte é acionada
+✔ IV-11 a sessão some e ninguém registra o impedimento: o ciclo do D1 faz isso 10 min depois do vencimento; a Joana recebe um alerta antes e um impedimento depois, e o alerta próprio do D1 não vira um terceiro aviso
+✔ IV-14 MCP_ORCAMENTO ligado sem os números na vigia: um aviso ao D1, com o arquivo a aplicar, sem alarme de uso; aplicado o arquivo do D7, o caso se encerra e a medição volta
+  · IV-23 {"joana":["Tipo novo, ainda sem texto próprio. Ver a lista de avisos da Central."],"detalhe":"a ordem ORD-20261225-VL763SHR foi reaberta e venceu sem ser recebida de novo, mas há trabalho salvo de antes. Ler o commit em a_recuperar (d7_situacao) antes de cancelar; se ainda for necessária, emitir outra que continue dele"}
+✔ IV-23 ordem da v31 reaberta com commit salvo e vencida sem nova sessão: um aviso por canal, e nenhum diz que nada foi feito; a lista da Central manda ler o commit
+✔ IV-03 ordem que vence 2 h depois da janela: conclusão recusada pela P-1, fase recusada pela guarda da v31, impedimento com commit aceito; um alerta antes, um aviso do D1 depois, nada repetido
+✔ IV-06 janela trocada com ordem da anterior em curso: cada ordem avisa pelo próprio vencimento, uma vez, e a janela nova não encerra nem adianta o aviso
+✔ IV-09 duas ordens da v31 vencendo juntas: um alerta com as duas; desligar os alertas nessa hora encerra só os deles, e as ordens seguem e concluem
+✔ IV-12 correção CN-1 do D4: a correção pedida na comparação visual e o alerta da vigia no mesmo minuto chegam uma vez cada, cada um pelo seu evento; desligar os alertas não segura a mensagem
+  · IV-21 [{"nome":"leituras","limite":60,"usadas":28},{"nome":"escritas","limite":90,"usadas":26},{"nome":"escritas fora da reserva das ordens","limite":60,"usadas":0}]
+✔ IV-21 Edge v31 com MCP_ORCAMENTO: a vigia percebe pelo registro da própria Edge; 28 leituras e 26 escritas não alarmam ninguém; 65 escritas alarmam uma vez e a folga encerra
+  · IV-24 {"lista":2,"avisos_do_D8":1}
+✔ IV-24 leituras e depois escritas em 70% na mesma hora: a lista da Central ganha os dois avisos; os alertas do D8 seguem com um caso só e avisam de novo a 85%
+interações: 18 aprovadas, 0 reprovadas
+
+## limites-v31.sh, PG17
+✔ IR-01 o banco montado é o do pacote D4 8712f73 (112 funções), sem os alertas e com eles e a v31
+✔ IR-02 conferência do D1 para a v31 com os alertas instalados: 6 de 6
+✔ IR-03 alertas antes ou depois da v31: o mesmo banco
+✔ IR-04 alertas antes do pacote do D4: o mesmo banco
+✔ IR-05 ligar, desligar e remover os alertas: o banco com D7, D4 e v31 fica idêntico ao de antes
+✔ IR-06 voltar o SQL da v31 com os alertas ligados: aceito, e o resto fica idêntico
+✔ IR-07 voltar em seguida os passos 19, 18, 03 (CN-1), 02 e 01 do D4 com os alertas ligados: aceito, e o resto fica idêntico
+✔ IR-08 … e, depois das duas voltas, um alerta novo ainda sai para a Joana, sem erro
+✔ IR-09 tirados também os alertas, sobra só o laboratório do D7, idêntico
+✔ IR-10 nada de outro desenvolvedor mudou: as árvores usadas são as dos commits
+✔ IV-01 ordem da v31 numa janela de 4 h, seis horas de relógio: 60 min, 30 min e sem janela seguem a janela; o da ordem sai uma vez, a menos de 30 min do vencimento ASSINADO, 1 h 30 depois do fim
+✔ IV-04 o que o alerta manda fazer funciona na v31: cancelar a vencida e emitir a continuação citando a anterior, em janela nova; a continuação tem alerta próprio, o da primeira não volta
+✔ IV-07 resposta da emissão perdida e ordem retomada: uma ordem, um acionamento, um alerta; pedir de novo não cria a segunda nem outro alerta
+✔ IV-10 alerta do conector com a v31 e a vigia ef74a75: sem MCP_ORCAMENTO, leituras e escritas somam contra 60; com ele, cada limite por si, e o que cabe no conector não gera alerta; no aperto sai um aviso, com o conselho do limite certo
+✔ IV-13 ordem da v31 que vence sem ser recebida: um aviso com texto próprio na Joana e um no tablet, sem som, e nenhum impedimento; o que o texto manda fazer funciona, e o caso se encerra
+✔ IV-22 Edge v31 sem MCP_ORCAMENTO, com os números já cadastrados na vigia: vale o limite único de 60, e o alerta sai na hora certa
+✔ IV-02 ordem concluída 1 h depois do fim da janela: aceita, a Joana recebe só a conclusão do D1 e nenhum alerta de ordem; concluída já dentro dos 30 min finais, o alerta se encerra sozinho
+✔ IV-05 ordem emitida a 2 min do fim da janela: vale quase 2 h, é acionada e não gera alerta na hora; antes da v31 já nasceria vencendo
+✔ IV-08 ordem emitida e nunca recebida: passa pelo fim da janela e vence sem alerta de ordem em andamento, porque não há trabalho a salvar (o aviso próprio dela é o IV-13); em janela nova não é reacionada, pode ser cancelada e a seguinte é acionada
+✔ IV-11 a sessão some e ninguém registra o impedimento: o ciclo do D1 faz isso 10 min depois do vencimento; a Joana recebe um alerta antes e um impedimento depois, e o alerta próprio do D1 não vira um terceiro aviso
+✔ IV-14 MCP_ORCAMENTO ligado sem os números na vigia: um aviso ao D1, com o arquivo a aplicar, sem alarme de uso; aplicado o arquivo do D7, o caso se encerra e a medição volta
+✔ IV-23 ordem da v31 reaberta com commit salvo e vencida sem nova sessão: um aviso por canal, e nenhum diz que nada foi feito; a lista da Central manda ler o commit
+✔ IV-03 ordem que vence 2 h depois da janela: conclusão recusada pela P-1, fase recusada pela guarda da v31, impedimento com commit aceito; um alerta antes, um aviso do D1 depois, nada repetido
+✔ IV-06 janela trocada com ordem da anterior em curso: cada ordem avisa pelo próprio vencimento, uma vez, e a janela nova não encerra nem adianta o aviso
+✔ IV-09 duas ordens da v31 vencendo juntas: um alerta com as duas; desligar os alertas nessa hora encerra só os deles, e as ordens seguem e concluem
+✔ IV-12 correção CN-1 do D4: a correção pedida na comparação visual e o alerta da vigia no mesmo minuto chegam uma vez cada, cada um pelo seu evento; desligar os alertas não segura a mensagem
+✔ IV-21 Edge v31 com MCP_ORCAMENTO: a vigia percebe pelo registro da própria Edge; 28 leituras e 26 escritas não alarmam ninguém; 65 escritas alarmam uma vez e a folga encerra
+✔ IV-24 leituras e depois escritas em 70% na mesma hora: a lista da Central ganha os dois avisos; os alertas do D8 seguem com um caso só e avisam de novo a 85%
+interações: 18 aprovadas, 0 reprovadas
+
+## Defeitos plantados nas três correções, PG16 (caso que pega cada um)
+MU-8 devolver o número como foi escrito · MU-9 não olhar a_recuperar · MU-10 chave sem o limite · MU-11 dizer que há commit quando não há · MU-12 chave que muda com o uso (repete aviso)
+MU-8: VG-1a 
+MU-9: VG-2a VG-2b 
+MU-10: LM-03 VG-3 
+MU-11: VG-2b 
+MU-12: VG-3 
+
+## continuidade.sh, PG16, repetido
+✔ VI-01 ligar sem instalar é recusado
+✔ VI-02 instalada, nasce desligada e sem agendamento
+✔ VI-03 ninguém de fora executa nem lê
+✔ VI-04 instalar de novo é recusado
+✔ VI-05 ligada: um agendamento de 5 min
+✔ VI-06 remover ligada é recusado
+✔ VI-07 desligar e remover: funções, permissões, configuração e agendamentos idênticos ao de antes
+✔ VI-08 reaplicar d4_acionamento.sql traz a parada da meia-noite de volta; a vigia percebe, e reaplicar dia_inteiro.sql resolve
+✔ VI-09 as peças do D7 na ordem do roteiro e a volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ CO-01 troca de janela com sessão trabalhando: ela sinaliza e conclui no intervalo, uma vez, e a ordem seguinte sai na janela nova
+✔ CO-02 ordem acionada e ainda não recebida na hora da troca: a situação manda esperar; se trocar, ela recebe na janela nova, uma vez
+✔ CO-03 queda durante a troca: a retomada espera a janela nova em vez de virar impedimento, e volta do ponto salvo
+✔ CO-04 contraprova do CO-03: liberar a retomada sem janela, como a Central faria, vira impedimento
+✔ CO-05 madrugada sem despachante: primeira queda é retomada sozinha; a segunda vira impedimento e acorda a Joana; desligada, a vigia não faz nada
+✔ CO-06 a retomada respeita bloqueio, pausa, escopo, intervalo e validade: nada disso é furado nem vira impedimento
+✔ CO-07 avisos saem uma vez por fato: janela a 60 e 30 min, sem janela, credencial, aviso sem tratamento e cota do conector
+✔ CO-08 se a recuperação falhar, os avisos continuam e a falha é avisada
+✔ CO-09 teto de 24 h corridas: pedir a cota cheia de quem já usou derruba a janela de todos; o texto feito com o saldo abre
+
+## vencimento.sh, PG16, repetido
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✔ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+vencimento: 9 aprovados, 0 reprovados
