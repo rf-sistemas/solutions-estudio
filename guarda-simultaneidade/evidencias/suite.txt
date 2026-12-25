@@ -1,3 +1,4 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 == cenário molde
 ✔ GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)
 ✔ GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura
@@ -14,13 +15,25 @@
 ✔ GS-13 S-4 só PN-10 instalada: PN-10 corrigida e PN-05b continua com o defeito (prova de que são independentes)
 ✔ GS-14 S-4 só PN-05b instalada: PN-05b corrigida e PN-10 continua com o defeito
 ✔ GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma deixa o banco igual ao de só a outra; tirar as duas = sem guarda; reinstalar por cima é recusado
+✔ GS-16 S-4 (roteiro SG-03): Y tentada entre a limpeza e o redisparo de X é recusada e X é redisparada; concluída X, Y sai (892f546: Y toma a vaga e X fica pendente, sem marca e sem alerta)
+✔ GS-17 S-4 com a Edge atrasada (limpa 15 min depois de o cron marcar): a vaga continua reservada, porque o prazo conta da limpeza
+✔ GS-18 S-4 concorrência: no intervalo, o redisparo de X e a retomada de Y saem AO MESMO TEMPO, 4 vezes — X ganha sempre (em 892f546 o resultado depende da corrida)
+✔ GS-19 S-4 a reserva tem fim: se a Edge morre depois de limpar, aos 9 min Y ainda espera e aos 11 min Y é acionada (o agente não fica preso)
+✔ GS-20 S-4 sem trava mútua: duas ordens do mesmo agente em retomada (acionadas antes de a guarda existir) — o ciclo redispara uma, igual a 892f546; nunca nenhuma
+✔ GS-21 S-4 a reserva é só a da retomada automática: outro agente (D3) é acionado no intervalo; ordem impedida pela Central com a marca não reserva; reaberta, ela não segura a retomada de outra
 GS-04 [molde] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","session_abc123","cse_019f95wBKAubPgZJF7N61DPF","cse_ABCDEF12","∅","∅"]
+GS-18 [molde] {"892f546":"Y:acionada","agora":["X:acionada","X:acionada","X:acionada","X:acionada"]}
+GS-17 [molde] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-16 [molde] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-19 [molde] {"9":false,"11":true}
+GS-20 [molde] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
 GS-08 [molde] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
 GS-11 [molde] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
 GS-05 [molde] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":201},"_sem_estado":"concluida","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
 GS-12 [molde] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
 GS-03 [molde] {"acionadas":1,"ativas":1}
-GS-02 [molde] {"acionar":true,"ativas":["ORD-20261225-1T3E8Z9A:acionada"]}
+GS-02 [molde] {"acionar":true,"ativas":["ORD-20261225-PZ0SRZ00:acionada"]}
+GS-21 [molde] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
 GS-09 [molde] {"nova":201,"antiga":"recusada","ini_nova":201,"exe_antiga":"recusada"}
 GS-10 [molde] {"nova":201,"velha":"recusada","fim_nova":201}
 GS-14 [molde] {"pn05_ativas":1,"rec_A":201,"rec_B":201}
@@ -28,8 +41,8 @@ GS-13 [molde] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
 GS-15 [molde] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
 GS-06 [molde] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
 GS-07 [molde] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
-GS-01 [molde] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-XSMKAQET (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
-cenário molde: passam 15; falham 0
+GS-01 [molde] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-41U6HCY2 (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+cenário molde: passam 21; falham 0
 == cenário ritmo
 ✔ GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)
 ✔ GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura
@@ -46,13 +59,25 @@ cenário molde: passam 15; falham 0
 ✔ GS-13 S-4 só PN-10 instalada: PN-10 corrigida e PN-05b continua com o defeito (prova de que são independentes)
 ✔ GS-14 S-4 só PN-05b instalada: PN-05b corrigida e PN-10 continua com o defeito
 ✔ GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma deixa o banco igual ao de só a outra; tirar as duas = sem guarda; reinstalar por cima é recusado
+✔ GS-16 S-4 (roteiro SG-03): Y tentada entre a limpeza e o redisparo de X é recusada e X é redisparada; concluída X, Y sai (892f546: Y toma a vaga e X fica pendente, sem marca e sem alerta)
+✔ GS-17 S-4 com a Edge atrasada (limpa 15 min depois de o cron marcar): a vaga continua reservada, porque o prazo conta da limpeza
+✔ GS-18 S-4 concorrência: no intervalo, o redisparo de X e a retomada de Y saem AO MESMO TEMPO, 4 vezes — X ganha sempre (em 892f546 o resultado depende da corrida)
+✔ GS-19 S-4 a reserva tem fim: se a Edge morre depois de limpar, aos 9 min Y ainda espera e aos 11 min Y é acionada (o agente não fica preso)
+✔ GS-20 S-4 sem trava mútua: duas ordens do mesmo agente em retomada (acionadas antes de a guarda existir) — o ciclo redispara uma, igual a 892f546; nunca nenhuma
+✔ GS-21 S-4 a reserva é só a da retomada automática: outro agente (D3) é acionado no intervalo; ordem impedida pela Central com a marca não reserva; reaberta, ela não segura a retomada de outra
 GS-04 [ritmo] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","session_abc123","cse_019f95wBKAubPgZJF7N61DPF","cse_ABCDEF12","∅","∅"]
+GS-18 [ritmo] {"892f546":"Y:acionada","agora":["X:acionada","X:acionada","X:acionada","X:acionada"]}
+GS-17 [ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-16 [ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-19 [ritmo] {"9":false,"11":true}
+GS-20 [ritmo] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
 GS-08 [ritmo] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
 GS-11 [ritmo] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
 GS-05 [ritmo] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":201},"_sem_estado":"concluida","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
 GS-12 [ritmo] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
 GS-03 [ritmo] {"acionadas":0,"ativas":1}
-GS-02 [ritmo] {"acionar":true,"ativas":["ORD-20261225-Q8KEVG0J:acionada"]}
+GS-02 [ritmo] {"acionar":true,"ativas":["ORD-20261225-UU8YC5GQ:acionada"]}
+GS-21 [ritmo] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
 GS-09 [ritmo] {"nova":201,"antiga":"recusada","ini_nova":201,"exe_antiga":"recusada"}
 GS-10 [ritmo] {"nova":201,"velha":"recusada","fim_nova":201}
 GS-14 [ritmo] {"pn05_ativas":1,"rec_A":201,"rec_B":201}
@@ -60,8 +85,52 @@ GS-13 [ritmo] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
 GS-15 [ritmo] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
 GS-06 [ritmo] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
 GS-07 [ritmo] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
-GS-01 [ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-FBGS5DMJ (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
-cenário ritmo: passam 15; falham 0
+GS-01 [ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-ZBFVEGX4 (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+cenário ritmo: passam 21; falham 0
+== cenário p1ritmo
+✔ GS-01 PN-05b: durante a retomada pendente, a 2ª finalidade não é acionada; fica pendente sem impedimento; só a 1ª é reacionada (sem guarda: duas acionadas)
+✔ GS-02 PN-05b: concluída a 1ª, a 2ª sai pela retomada segura
+✔ GS-03 PN-05b concorrência: duas pendentes retomadas ao mesmo tempo — sai uma só
+✔ GS-04 S-1 sessão real: a chave é a sessão, não a execução do GitHub (unidade de d1_sessao_chave)
+✔ GS-05 S-2 ponte nova (sessão real no campo): 2ª recebida de outra sessão e fases dela recusadas; a dona repete e conclui (sem guarda: tudo aceito)
+✔ GS-06 S-1/S-2 ponte antiga (execução no campo, sessão no detalhe, run muda a cada fase): fica a sessão do detalhe; outra sessão e fase sem sessão são recusadas
+✔ GS-07 S-2 vínculo desde o recebimento: a sessão que recebe é a dona mesmo antes de 'sessão iniciada'; um intruso não 'pega' a ordem pela sessão iniciada; fase da Central (sem sessão) segue
+✔ GS-08 S-3 concorrência: três sessões recebem a mesma ordem AO MESMO TEMPO (corrida alargada) — fica uma só (sem guarda: três)
+✔ GS-09 retomada automática legítima: sem sessão em 20 min a ordem é reacionada e a NOVA sessão é a dona; a sessão antiga que acorda depois é recusada
+✔ GS-10 reabertura legítima: ordem impedida e reaberta começa outro ciclo — a nova sessão recebe e conclui; a sessão do ciclo anterior fica de fora
+✔ GS-11 retomada automática preservada de ponta a ponta: reaciona 1 vez; sem sessão de novo, impedimento e decisão (sem guarda = com guarda)
+✔ GS-12 canal direto do D3 (sessão estável) preservado: a dona conclui, outra sessão é recusada como antes
+✔ GS-13 S-4 só PN-10 instalada: PN-10 corrigida e PN-05b continua com o defeito (prova de que são independentes)
+✔ GS-14 S-4 só PN-05b instalada: PN-05b corrigida e PN-10 continua com o defeito
+✔ GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma deixa o banco igual ao de só a outra; tirar as duas = sem guarda; reinstalar por cima é recusado
+✔ GS-16 S-4 (roteiro SG-03): Y tentada entre a limpeza e o redisparo de X é recusada e X é redisparada; concluída X, Y sai (892f546: Y toma a vaga e X fica pendente, sem marca e sem alerta)
+✔ GS-17 S-4 com a Edge atrasada (limpa 15 min depois de o cron marcar): a vaga continua reservada, porque o prazo conta da limpeza
+✔ GS-18 S-4 concorrência: no intervalo, o redisparo de X e a retomada de Y saem AO MESMO TEMPO, 4 vezes — X ganha sempre (em 892f546 o resultado depende da corrida)
+✔ GS-19 S-4 a reserva tem fim: se a Edge morre depois de limpar, aos 9 min Y ainda espera e aos 11 min Y é acionada (o agente não fica preso)
+✔ GS-20 S-4 sem trava mútua: duas ordens do mesmo agente em retomada (acionadas antes de a guarda existir) — o ciclo redispara uma, igual a 892f546; nunca nenhuma
+✔ GS-21 S-4 a reserva é só a da retomada automática: outro agente (D3) é acionado no intervalo; ordem impedida pela Central com a marca não reserva; reaberta, ela não segura a retomada de outra
+GS-04 [p1ritmo] ["4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","4de8b804-8e6c-5b7e-b480-3b0443c3a8ef","∅","5791cc39-e21a-54d8-a213-77ab49cf0b4d","session_abc123","cse_019f95wBKAubPgZJF7N61DPF","cse_ABCDEF12","∅","∅"]
+GS-18 [p1ritmo] {"892f546":"Y:acionada","agora":["X:acionada","X:acionada","X:acionada","X:acionada"]}
+GS-17 [p1ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-16 [p1ritmo] {"892f546":{"y":true,"estado_y":"acionada","x":false,"estado_x":"pendente","x_muda":true,"acionamentos_x":1,"ativas":1},"agora":{"y":false,"estado_y":"pendente","x":true,"estado_x":"acionada","x_muda":false,"acionamentos_x":2,"ativas":1}}
+GS-19 [p1ritmo] {"9":false,"11":true}
+GS-20 [p1ritmo] {"_ant":{"redisparadas":1,"ativas":1},"com":{"redisparadas":1,"ativas":1}}
+GS-08 [p1ritmo] {"_sem":{"aceitas":3,"recebidas":3},"com":{"aceitas":1,"recebidas":1}}
+GS-11 [p1ritmo] {"_sem":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"},"com":{"reacionada":true,"acionamentos":2,"estado":"impedida","decisao":"1"}}
+GS-05 [p1ritmo] {"_sem":{"rec_A":201,"rec_B":201,"ini_B":201,"rep_A":201,"ini_A":201,"exe_B":201,"imp_B":201,"exe_A":201,"fim_A":"CONCLUSÃO RECUSADA"},"_sem_estado":"em_execucao","com":{"rec_A":201,"rec_B":"recusada","ini_B":"recusada","rep_A":201,"ini_A":201,"exe_B":"recusada","imp_B":"recusada","exe_A":201,"fim_A":201},"com_estado":"concluida"}
+GS-12 [p1ritmo] {"_sem":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"},"com":{"s1":[201,201,201,201],"s2":false,"estado":"concluida"}}
+GS-03 [p1ritmo] {"acionadas":0,"ativas":1}
+GS-02 [p1ritmo] {"acionar":true,"ativas":["ORD-20261225-2SM4570Z:acionada"]}
+GS-21 [p1ritmo] {"d3":true,"impedida_reserva":0,"retomada_com_outra_reaberta":true}
+GS-09 [p1ritmo] {"nova":201,"antiga":"recusada","ini_nova":201,"exe_antiga":"recusada"}
+GS-10 [p1ritmo] {"nova":201,"velha":"recusada","fim_nova":201}
+GS-14 [p1ritmo] {"pn05_ativas":1,"rec_A":201,"rec_B":201}
+GS-13 [p1ritmo] {"pn05_ativas":2,"rec_A":201,"rec_B":"recusada"}
+GS-15 [p1ritmo] {"pn10_fora_igual_so05":true,"tudo_fora_igual_sem":true,"pn05b_fora_igual_so10":true,"tudo_fora_de_novo":true}
+GS-06 [p1ritmo] {"rec":201,"rec2_sem_sessao":"recusada","ini_U1":201,"ini_U2":"recusada","exe_U1_outro_run":201,"imp_U2":"recusada","fim_sem_sessao":"recusada","fim_U1":201}
+GS-07 [p1ritmo] {"rec_A":201,"ini_B":"recusada","ini_A":201,"fase_da_central_sem_sessao":"ok"}
+GS-01 [p1ritmo] {"sem":{"y":true,"ativas":2},"com":{"y":false,"motivo":"central: acionamento de dev1-claude recusado (ocupado): ORD-20261225-4Y71V4Y2 (pendente, retomada automática pendente) — um acionamento por vez; esta ordem fica pendente","ativas":1,"estado_y":"pendente","x_reacionada":true}}
+cenário p1ritmo: passam 21; falham 0
 ritmo (22) com as duas guardas: passam 22; falham 0
 ✔ PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
 ✔ PS-02 a ponte manda a sessão do pedido; sem ela, a execução (ponte antiga)

@@ -2,6 +2,20 @@
 
 LABORATÓRIO. Nada aplicado no HML, nada implantado, sem despesas. Não toca D6, D7, D8, v29, S20, C-8 nem as guardas existentes.
 
+## Correção do S-4 sobre 892f546 (ORD-20261225-E8WRYD7Z) — só a PN-05b
+**Defeito (reproduzido, GS-16):** X fica 21 min sem sessão e o cron marca `reacionar`. A Edge primeiro limpa a marca (`reacionado`) e só depois dispara (`acionar_checar`): são duas transações. Uma ordem Y tentada entre as duas via X como "pendente comum" e era acionada. O redisparo de X era então recusado como ocupado e X ficava pendente, sem marca, sem alerta e sem nova tentativa.
+
+**Correção:** a transação que limpa a marca grava a hora da limpeza em `pts_hml.d1_retomada_limpa` (gatilho em `ordens`). A guarda trata X como em retomada por até 10 min a partir daí. Assim que X é redisparada, vale o estado `acionada`. Y é recusada ("ocupado"), fica pendente sem impedimento e sai depois de X.
+
+**Por que não a expressão literal do parecer** (`o.reacionar or (o.reacionamentos >= 1 and o.atualizada_em > now() - interval '10 minutes')`). Ela fecha o roteiro SG-03, mas, conferida no SQL real, deixa três furos:
+| No SQL real | Efeito da expressão literal | Aqui |
+|---|---|---|
+| `atualizada_em` é a hora em que o cron **marcou**; `reacionado` não a altera | Edge atrasada mais de 10 min: ao limpar, o prazo já acabou e o defeito volta | prazo conta da limpeza (GS-17) |
+| `reacionamentos` continua 1 depois de impedimento e reabertura | ordem reaberta há menos de 10 min bloqueia o redisparo de outra, que fica muda | só a retomada automática reserva (GS-21) |
+| duas ordens em retomada (acionadas antes de a guarda existir) | uma bloqueia a outra e nenhuma sai | a que está no próprio redisparo só espera as marcadas ou ativas (GS-20) |
+
+A expressão literal é a mutação `05b-prazo-de-atualizada_em`: os testes a recusam em GS-17, GS-20 e GS-21 (e em GS-19, que mede o prazo desta versão).
+
 ## O que mudou desde 6a17111
 | Item D5 | Correção |
 |---|---|
@@ -13,19 +27,23 @@ LABORATÓRIO. Nada aplicado no HML, nada implantado, sem despesas. Não toca D6,
 Retomadas legítimas preservadas: a automática (sem recebida) deixa a nova sessão ser dona e recusa a antiga que acorda (GS-09); a reabertura de ordem impedida começa ciclo novo (GS-10); a retomada de ponta a ponta é igual sem e com guarda (GS-11). Fases da Central não mudam (GS-07). Canal direto do D3 igual (GS-12).
 
 ## Resultado (evidencias/suite.txt)
-- Cenário de banco **molde** (HML relatado: S20 + piloto): GS-01..15 **15/15**.
-- Cenário de banco **ritmo** (molde + ritmo ligado): GS-01..15 **15/15**.
+- Três cenários de banco: **molde** (Central atual relatada: S20 + piloto), **ritmo** (molde + ritmo ligado) e **p1ritmo** (molde + P-1 `96d00c1` + ritmo + conjunto `2b9e43f`, ritmo ligado).
+- GS-01..21: **21/21 em cada um**. GS-16..18 comparam com a PN-05b de 892f546, lida do git por SHA, e mostram o defeito nela.
 - Regressão do ritmo (RC-01..22) com as duas guardas: **22/22**. Ponte (PS-01..04): **4/4**.
-- Mutações: **10/10** pegas (evidencias/mutacoes.txt).
+- Mutações: **15/15** pegas (evidencias/mutacoes.txt).
+- `sql/pn10.sql`, `sql/pn10_volta.sql` e a ponte: idênticos a 892f546.
 
 ## Atenção
-- **SG-01..SG-22 e SR-06..SR-11 do D5 não foram encontrados** (repositórios, PTS, canal, Drive, Gmail). As provas acima são do D1 (GS/PS). As do D5 precisam ser rodadas por ele sobre este commit, ou o texto delas tem de ser enviado ao D1.
+- **SG-01..SG-22 e SR-06..SR-11 do D5 não foram encontrados** (repositórios, PTS, canal, Drive, Gmail). As provas acima são do D1 (GS/PS). O SG-03 foi reproduzido pelo roteiro escrito na ordem (GS-16); isso **não** é a suíte do D5. As do D5 precisam ser rodadas por ele sobre este commit, ou o texto delas tem de ser enviado ao D1.
+- Limite: se a Edge morrer entre limpar e disparar, X segue pendente sem alerta (já era assim sem a guarda) e, depois de 10 min, a vaga é liberada (GS-19). X continua retomável por `acionar_retomada`.
+- Limite: duas ordens do mesmo agente já acionadas antes de instalar a guarda: se ambas entrarem em retomada, só uma é redisparada; a outra fica pendente (igual a 892f546). Conferir isso antes de instalar.
 - Transição: antes de haver dona (ponte antiga sem sessão na recebida), fase sem sessão passa; depois do vínculo, não. Com a ponte antiga, uma conclusão sem "sessão <uuid>" no detalhe depois da "sessão iniciada" é **recusada** (caso real ORD-20261225-G1LBNYQK). Por isso a ordem de instalação é: ponte nova no `main` primeiro, depois `pn10.sql`.
 - A ponte só muda de verdade quando o código entra no `main` (a ponte roda o código do `main`): isso é implantação e depende do Renato.
 
 ## Instalar (quando autorizado) e voltar
 `pn05b.sql` é independente. Para `pn10.sql`: ponte nova no `main` → `pn10.sql`.
+A PN-05b agora cria também a tabela `d1_retomada_limpa` e um gatilho em `ordens`; a volta remove os dois.
 Volta: `pn10_volta.sql` e/ou `pn05b_volta.sql` (cada uma tira só a sua; o banco fica igual ao de antes daquela guarda; reinstalar por cima é recusado). A ponte volta pelo `main` anterior.
 
 ## Reproduzir
-`bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c) · `bash guarda-simultaneidade/testes/mutacoes.sh`
+`bash guarda-simultaneidade/testes/rodar.sh` (PG16 + Node 22; bancada do ritmo em ad4908c; `SO_GUARDA=1 CASOS="GS-(16|17) GS-(18|20) GS-(19|21)"` roda só o S-4) · `bash guarda-simultaneidade/testes/mutacoes.sh`

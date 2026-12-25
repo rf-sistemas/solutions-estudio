@@ -1,5 +1,10 @@
-05b-sem-pendente: pega (✖ GS-01 ✖ GS-02 )
-05b-sem-prefixo: pega (✖ GS-01 ✖ GS-02 ✖ GS-14 )
+05b-sem-pendente: pega (✖ GS-01 ✖ GS-02 ✖ GS-16 ✖ GS-17 ✖ GS-18 ✖ GS-19 )
+05b-sem-prefixo: pega (✖ GS-01 ✖ GS-02 ✖ GS-14 ✖ GS-16 ✖ GS-17 ✖ GS-19 ✖ GS-20 )
+05b-sem-intervalo-892f546: pega (✖ GS-16 ✖ GS-17 ✖ GS-18 ✖ GS-19 )
+05b-prazo-de-atualizada_em: pega (✖ GS-17 ✖ GS-19 ✖ GS-20 ✖ GS-21 )
+05b-reserva-sem-fim: pega (✖ GS-19 )
+05b-trava-mutua: pega (✖ GS-20 )
+05b-impedida-reserva: pega (✖ GS-21 )
 10-chave-e-a-execucao: pega (✖ GS-04 ✖ GS-06 )
 10-sem-sessao-do-detalhe: pega (✖ GS-04 ✖ GS-06 )
 10-sem-trava: pega (✖ GS-08 )
@@ -8,4 +13,4 @@
 10-outra-sessao-livre: pega (✖ GS-05 ✖ GS-06 ✖ GS-07 ✖ GS-09 ✖ GS-10 )
 10-reabertura-ignorada: pega (✖ GS-10 )
 10-bloqueia-central: pega (✖ GS-07 )
-mutações pegas: 10/10
+mutações pegas: 15/15

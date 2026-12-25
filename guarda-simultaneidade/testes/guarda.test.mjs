@@ -1,14 +1,14 @@
-// Guardas PN-05b e PN-10 (D1, parecer D5 S-1 a S-4 sobre 6a17111). Roda em DOIS cenários de banco (CENARIO=molde: HML relatado com S20 e
-// piloto; CENARIO=ritmo: molde + ritmo ligado). Cada caso compara SEM guarda e COM guarda(s): _sem, _05 (só PN-05b), _10 (só PN-10), "" (as duas).
+// Guardas PN-05b e PN-10 (D1, parecer D5 S-1 a S-4 sobre 6a17111). Roda em TRÊS cenários de banco (CENARIO=molde: HML relatado com S20 e
+// piloto; ritmo: molde + ritmo ligado; p1ritmo: molde + P-1 + ritmo + conjunto, ritmo ligado). Cada caso compara SEM guarda e COM guarda(s): _sem, _05 (só PN-05b), _10 (só PN-10), "" (as duas), _ant (as duas, PN-05b de 892f546).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 const { X, RITMO, PSQL, G, CENARIO = "molde" } = process.env, [cmd, ...arg] = PSQL.split(" ");
-const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, D3, TSK } = await import(X + "/apoio.mjs");
+const { novo, abrir, emitir, ciclo, passar, rotinaD3, prep, est, C: EDGE, K, D3, TSK } = await import(X + "/apoio.mjs");
 const D1 = "dev1-claude", U1 = "4de8b804-8e6c-5b7e-b480-3b0443c3a8ef", U2 = "5791cc39-e21a-54d8-a213-77ab49cf0b4d", RUN = (n) => `https://github.com/rf-sistemas/solutions-estudio/actions/runs/5172${n}`;
 const sqlF = (b, f) => execFileSync(cmd, [...arg, "-d", b.db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", `${G}/${f}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const pronto = async (suf, janela = { [D1]: 6 }) => { prep(); const b = await novo({ molde: CENARIO + suf, janela: null });
-  if (CENARIO === "ritmo") execFileSync(cmd, [...arg, "-d", b.db, "-q", "-v", "ON_ERROR_STOP=1", "-f", `${RITMO}/ligar.sql`], { stdio: "ignore" });
+  if (CENARIO !== "molde") execFileSync(cmd, [...arg, "-d", b.db, "-q", "-v", "ON_ERROR_STOP=1", "-f", `${RITMO}/ligar.sql`], { stdio: "ignore" });
   const r = await abrir(b, janela, [TSK]); assert.equal(r.status, 201, JSON.stringify(r)); return b; };
 const exe = (b, n) => emitir(b, { para: D1, tipo: "executar", texto: `[finalidade: entrega-${n}] faça` });
 const fase = async (b, codigo, f, sessao, detalhe = "", emissor = D1) => { try { return (await b.central("fase", { emissor, codigo, fase: f, detalhe, sessao })).status; } catch (e) { return e.message.replace(/ \(.*$/, "").slice(0, 120); } };
@@ -119,7 +119,8 @@ test("GS-14 S-4 só PN-05b instalada: PN-05b corrigida e PN-10 continua com o de
   diz("GS-14", { pn05_ativas: p.ativas, rec_A: a, rec_B: z }); assert.equal(p.ativas, 1); assert.equal(a, 201); assert.equal(z, 201);
 });
 const foto = (b) => b.run(`select md5(string_agg(x, '|' order by x)) from (select n.nspname || '.' || p.proname || md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') x from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname in ('pts_hml', 'public') and p.prokind = 'f' union all select tgrelid::regclass::text || pg_get_triggerdef(oid) || tgenabled::text from pg_trigger where not tgisinternal) t`);
+  where n.nspname in ('pts_hml', 'public') and p.prokind = 'f' union all select tgrelid::regclass::text || pg_get_triggerdef(oid) || tgenabled::text from pg_trigger where not tgisinternal
+  union all select c.oid::regclass::text || c.relkind::text || coalesce(c.relacl::text, '') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('pts_hml', 'public')) t`);
 test("GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma deixa o banco igual ao de só a outra; tirar as duas = sem guarda; reinstalar por cima é recusado", async () => {
   prep(); const [sem, so05, so10, ambas] = await Promise.all(["_sem", "_05", "_10", ""].map((s) => novo({ molde: CENARIO + s, janela: null }))), F = { sem: foto(sem), so05: foto(so05), so10: foto(so10) };
   assert.equal(new Set(Object.values(F)).size, 3); assert.throws(() => sqlF(ambas, "pn05b.sql")); assert.throws(() => sqlF(ambas, "pn10.sql"));
@@ -127,4 +128,53 @@ test("GS-15 S-4 instalação e volta independentes, nas duas ordens: tirar uma d
   sqlF(ambas, "pn05b.sql"); sqlF(ambas, "pn10.sql"); sqlF(ambas, "pn05b_volta.sql"); const b1 = foto(ambas); sqlF(ambas, "pn10_volta.sql"); const b2 = foto(ambas);
   diz("GS-15", { pn10_fora_igual_so05: a1 === F.so05, tudo_fora_igual_sem: a2 === F.sem, pn05b_fora_igual_so10: b1 === F.so10, tudo_fora_de_novo: b2 === F.sem });
   assert.equal(a1, F.so05); assert.equal(a2, F.sem); assert.equal(b1, F.so10); assert.equal(b2, F.sem);
+});
+
+// ---------- S-4 sobre 892f546: o intervalo entre a Edge LIMPAR a marca (reacionado) e DISPARAR (acionar), que são duas transações.
+// Os passos do ciclo da Edge (index.ts, POST /pts/v1/central/ciclo) um a um, com o central.ts real, para entrar no meio.
+// envelhecer = passar() + criada_em: numa ordem real de 21 min a reserva do S20 (emitida há menos de 2 min) já acabou; sem isto ela esconderia o defeito.
+const envelhecer = (b, min) => { passar(b, min); b.run(`set session_replication_role = replica; update pts_hml.ordens set criada_em = criada_em - interval '${min} min'`); };
+const marcar = (b) => b.run("select pts_hml.central_ciclo()");
+const limpar = async (b, cod) => { const o = (await b.v57("reacionar_lista")).find((z) => z.ordem_id === cod); assert.ok(o, "a ordem está na lista da Edge");
+  assert.equal((await K.conferirOrdem(o.ord, o.assinatura, await EDGE.contexto())).ok, true); await b.v57("reacionado", { id: o.id }); return o.id; };
+const disparar = (b, id) => { EDGE.ligarJanela(b.jan); return EDGE.acionar(b.central, id, { reacionamento: true }); };
+const alertas = (b, cod) => Number(b.run(`select count(*) from pts_hml.alertas a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${cod}'`));
+const mudo = (b, x) => est(b, x.codigo) === "pendente" && b.run(`select reacionar from pts_hml.ordens where id = ${x.id}`) === "f" && alertas(b, x.codigo) === 0;   // pendente, sem marca e sem alerta
+async function retomando(suf, { atraso = 0, janela } = {}) {   // X acionada, 21 min sem sessão, o cron marca; a Edge limpa (depois do atraso)
+  const b = await pronto(suf, janela), x = await exe(b, 1); assert.equal(x.ac?.acionado, true); envelhecer(b, 21); marcar(b); if (atraso) envelhecer(b, atraso);
+  assert.equal(b.run(`select estado || reacionar || reacionamentos from pts_hml.ordens where id = ${x.id}`), "pendentetrue1"); await limpar(b, x.codigo); return { b, x }; }
+async function sg03(suf, op) { const { b, x } = await retomando(suf, op), y = await exe(b, 2), rx = await disparar(b, x.id);
+  return { b, x, y, r: { y: y.ac?.acionado === true, estado_y: est(b, y.codigo), x: rx.acionado, estado_x: est(b, x.codigo), x_muda: mudo(b, x), acionamentos_x: nac(b, x.codigo), ativas: ativas(b).length } }; }
+const BOM = { y: false, estado_y: "pendente", x: true, estado_x: "acionada", x_muda: false, acionamentos_x: 2, ativas: 1 }, RUIM = { y: true, estado_y: "acionada", x: false, estado_x: "pendente", x_muda: true, acionamentos_x: 1, ativas: 1 };
+test("GS-16 S-4 (roteiro SG-03): Y tentada entre a limpeza e o redisparo de X é recusada e X é redisparada; concluída X, Y sai (892f546: Y toma a vaga e X fica pendente, sem marca e sem alerta)", async () => {
+  const a = await sg03("_ant"), d = await sg03(""), { b, x, y } = d; diz("GS-16", { "892f546": a.r, agora: d.r }); assert.deepEqual(a.r, RUIM); assert.deepEqual(d.r, BOM);
+  assert.match(String(y.ac.motivo), /ocupado/); assert.equal(alertas(b, y.codigo), 0);
+  for (const f of ["recebida", "sessao_iniciada", "execucao"]) assert.equal(await fase(b, x.codigo, f, U1, "x"), 201); assert.equal(await fase(b, x.codigo, "conclusao", U1, entrega(x.codigo)), 201);
+  passar(b, 11); assert.equal((await b.d4("acionar_retomada", { id: y.id, quem: "joana" })).acionar, true); assert.deepEqual(ativas(b), [y.codigo + ":acionada"]);
+});
+test("GS-17 S-4 com a Edge atrasada (limpa 15 min depois de o cron marcar): a vaga continua reservada, porque o prazo conta da limpeza", async () => {
+  const a = await sg03("_ant", { atraso: 15 }), d = await sg03("", { atraso: 15 }); diz("GS-17", { "892f546": a.r, agora: d.r }); assert.deepEqual(a.r, RUIM); assert.deepEqual(d.r, BOM);
+});
+test("GS-18 S-4 concorrência: no intervalo, o redisparo de X e a retomada de Y saem AO MESMO TEMPO, 4 vezes — X ganha sempre (em 892f546 o resultado depende da corrida)", async () => {
+  const rodada = async (suf) => { const b = await pronto(suf), x = await exe(b, 1), y = await exe(b, 2); assert.equal(est(b, y.codigo), "pendente"); envelhecer(b, 21); marcar(b); await limpar(b, x.codigo);
+    await Promise.all([b.central("acionar_checar", { id: y.id }).catch((e) => e.message), disparar(b, x.id)]); return ativas(b).join().replace(x.codigo, "X").replace(y.codigo, "Y"); };
+  const r = { "892f546": await rodada("_ant"), agora: [] }; for (let i = 0; i < 4; i++) r.agora.push(await rodada(""));   // em série: a Edge simulada tem uma janela global
+  diz("GS-18", r); assert.deepEqual(r.agora, Array(4).fill("X:acionada"));
+});
+test("GS-19 S-4 a reserva tem fim: se a Edge morre depois de limpar, aos 9 min Y ainda espera e aos 11 min Y é acionada (o agente não fica preso)", async () => {
+  const r = {}; for (const m of [9, 11]) { const { b } = await retomando(""); b.run(`update pts_hml.d1_retomada_limpa set em = em - interval '${m} min'`); r[m] = (await exe(b, 2)).ac?.acionado === true; }
+  diz("GS-19", r); assert.deepEqual(r, { 9: false, 11: true });
+});
+test("GS-20 S-4 sem trava mútua: duas ordens do mesmo agente em retomada (acionadas antes de a guarda existir) — o ciclo redispara uma, igual a 892f546; nunca nenhuma", async () => {
+  const r = {}; for (const suf of ["_ant", ""]) { const b = await pronto(suf), x = await exe(b, 1), y = await exe(b, 2);
+    b.run(`set session_replication_role = replica; insert into pts_hml.acionamentos_central (ordem, agente, resultado, status_http, concluido_em) values (${y.id}, '${D1}', 'aceito', 200, now()); update pts_hml.ordens set estado = 'acionada' where id = ${y.id}`);
+    assert.equal(ativas(b).length, 2); passar(b, 21); const re = await ciclo(b); r[suf || "com"] = { redisparadas: re.filter((z) => z.acionado).length, ativas: ativas(b).length }; }
+  diz("GS-20", r); assert.deepEqual(r.com, { redisparadas: 1, ativas: 1 }); assert.deepEqual(r.com, r._ant);
+});
+test("GS-21 S-4 a reserva é só a da retomada automática: outro agente (D3) é acionado no intervalo; ordem impedida pela Central com a marca não reserva; reaberta, ela não segura a retomada de outra", async () => {
+  const { b, x } = await retomando("", { janela: { [D1]: 6, [D3]: 1 } }), d3 = await emitir(b, { texto: "[finalidade: auditoria-1] audite" }); assert.equal(d3.ac?.acionado, true, "D3 livre"); assert.equal((await disparar(b, x.id)).acionado, true);
+  const c = await pronto(""), z = await exe(c, 1); passar(c, 21); marcar(c); await c.central("impedir_reacionamento", { id: z.id, detalhe: "assinatura (lab)" }); assert.equal(est(c, z.codigo), "impedida");
+  const reservas = Number(c.run("select count(*) from pts_hml.d1_retomada_limpa")), w = await exe(c, 2); assert.equal(reservas, 0); assert.equal(w.ac?.acionado, true);
+  passar(c, 21); marcar(c); c.run(`select pts_hml._fase(id, para, 'retomada', 'reaberta (lab)', null, 'renato.couto') from pts_hml.ordens where id = ${z.id}`); await limpar(c, w.codigo); const rw = await disparar(c, w.id);
+  diz("GS-21", { d3: true, impedida_reserva: reservas, retomada_com_outra_reaberta: rw.acionado }); assert.equal(rw.acionado, true);
 });

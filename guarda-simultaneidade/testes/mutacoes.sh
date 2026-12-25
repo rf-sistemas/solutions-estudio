@@ -1,9 +1,15 @@
 #!/bin/bash
-# Mutações nas duas guardas; a suíte GS (cenário molde, para caber no tempo) tem que acusar todas. bash mutacoes.sh
-AQUI=$(cd "$(dirname "$0")" && pwd); S=$AQUI/../sql; pegas=0; total=0
+# Mutações nas duas guardas; a suíte GS (cenário molde) tem que acusar todas. bash mutacoes.sh   Cada mutação tem banco e porta próprios; LOTE=3 por vez.
+# Fora da lista: tirar a trava da PN-05b sobrevive porque é equivalente — acionamento_guarda (JANELA/2) dispara antes, na mesma transação, e já pega a mesma chave.
+AQUI=$(cd "$(dirname "$0")" && pwd); S=$AQUI/../sql; R=$(mktemp -d); trap 'rm -rf "$R"' EXIT
 M=(
- "05b-sem-pendente|pn05b|s/ or (o.estado = 'pendente' and o.reacionar and coalesce(o.expira_em > now(), true))//"
+ "05b-sem-pendente|pn05b|s/o.estado = 'pendente' and coalesce/false and coalesce/"
  "05b-sem-prefixo|pn05b|s/raise exception 'central: acionamento/raise exception 'acionamento/"
+ "05b-sem-intervalo-892f546|pn05b|s/(o.reacionar or (l.ordem is not null and not propria))/o.reacionar/"
+ "05b-prazo-de-atualizada_em|pn05b|s/(l.ordem is not null and not propria)/(o.reacionamentos >= 1 and o.atualizada_em > now() - interval '10 minutes')/"
+ "05b-reserva-sem-fim|pn05b|s/on l.ordem = o.id and l.em > now() - interval '10 minutes'/on l.ordem = o.id/"
+ "05b-trava-mutua|pn05b|s/ and not propria//"
+ "05b-impedida-reserva|pn05b|s/ and new.estado = 'pendente') execute/) execute/"
  "10-chave-e-a-execucao|pn10|s/and p_sessao !~\* '\^https?:\/\/\[^\[:space:\]\]\*\/actions\/runs\/'//"
  "10-sem-sessao-do-detalhe|pn10|s/\[Ss\]ess\[ãa\]o/NUNCA/"
  "10-sem-trava|pn10|s/perform pg_advisory_xact_lock(hashtext('central-sessao:' || new.ordem));//"
@@ -13,8 +19,11 @@ M=(
  "10-reabertura-ignorada|pn10|s/and exists (select 1 from ordem_atividade i where i.ordem = new.ordem and i.fase = 'impedimento' and i.id < r.id)/and false/"
  "10-bloqueia-central|pn10|s/if new.por = 'central' or new.fase not in/if new.fase not in/"
 )
-for m in "${M[@]}"; do IFS='|' read -r n f e <<< "$m"; d=$(mktemp -d); cp "$S"/*.sql "$d"; sed -i "$e" "$d/$f.sql"
-  cmp -s "$d/$f.sql" "$S/$f.sql" && { echo "$n: MUTAÇÃO NÃO APLICADA"; exit 2; }
-  total=$((total+1)); if G=$d SO_GUARDA=1 CENARIOS=molde bash "$AQUI/rodar.sh" > "$d/out" 2>&1; then echo "$n: SOBREVIVEU"; else pegas=$((pegas+1)); echo "$n: pega ($(grep -o '^✖ GS-[0-9]*' "$d/out" | sort -u | tr '\n' ' '))"; fi
-  pkill -u postgres postgres 2>/dev/null; rm -rf "$d"; done
-echo "mutações pegas: $pegas/$total"; [ $pegas = $total ]
+uma() { local i=$1 n f e d="$R/$1"; IFS='|' read -r n f e <<< "${M[$i]}"; mkdir "$d"; chmod 755 "$R" "$d"; cp "$S"/*.sql "$d"; sed -i "$e" "$d/$f.sql"
+  cmp -s "$d/$f.sql" "$S/$f.sql" && { echo "$n: MUTAÇÃO NÃO APLICADA" > "$d/r"; return; }
+  PORTA=$((55900 + i)) G=$d SO_GUARDA=1 CENARIOS=molde bash "$AQUI/rodar.sh" > "$d/out" 2>&1; local rc=$?
+  # rc 1 com casos vermelhos = pega; qualquer outra falha (banco que não subiu, SQL que não aplicou) não conta
+  if [ $rc = 0 ]; then echo "$n: SOBREVIVEU"; elif [ $rc = 1 ] && grep -q '^✖ GS-' "$d/out" && grep -q '^✔ GS-' "$d/out"; then echo "$n: pega ($(grep -o '^✖ GS-[0-9]*' "$d/out" | sort -u | tr '\n' ' '))"; else echo "$n: BANCADA FALHOU (rc $rc)"; tail -5 "$d/out"; fi > "$d/r"; }
+i=${DE:-0}; ate=${ATE:-${#M[@]}}; total=$((ate - i))
+while [ $i -lt $ate ]; do for ((k = 0; k < ${LOTE:-3} && i < ate; k++, i++)); do uma $i & done; wait; done
+for ((j = ${DE:-0}; j < ate; j++)); do cat "$R/$j/r"; done | tee "$R/tudo"; pegas=$(grep -c ': pega' "$R/tudo"); echo "mutações pegas: $pegas/$total"; [ "$pegas" = "$total" ]
