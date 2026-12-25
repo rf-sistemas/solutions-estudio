@@ -1,0 +1,30 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+== roteiro
+✔ C-01 linha 13 da conferência antes de instalar
+✔ C-02 os 19 passos entram na ordem escrita
+✔ C-03 linha 13 depois de instalar
+✔ C-04 coordenação antes da comunicação (04 a 18, depois 01 a 03 e 19): o mesmo banco
+✔ C-05 os 19 passos voltam de baixo para cima: o HML relatado, idêntico
+== o que mudou de 3e2fb8c para 95f4e26, com a comunicação e os ajustes instalados (base para reaproveitar as evidências de 43364dd)
+✔ C-06 só uma função fica diferente no banco: a do dia inteiro
+== ajustes de 43364dd × trava de versões
+✔ C-07 reaplicar o acionamento com os ajustes instalados é aceito e não muda nada
+✔ C-08 reaplicar a coordenação é aceito, desfaz só o ajuste dela, e aplicá-lo de novo recompõe
+✔ C-09 da 3e2fb8c com ajustes para a 95f4e26, por cima (07, 12 e 18): aceito, e fica igual à instalação nova
+✔ C-10 par anterior ao R1-A (25bf7d2) com ajuste: a linha 13 acusa
+✔ C-11 os dois arquivos novos por cima são recusados e nada muda
+✔ C-12 caminho certo: volta do ajuste e da coordenação, e os passos 07 a 19: igual à instalação nova
+✔ C-13 voltas próprias do dia inteiro e do R1-A com os ajustes: entram, e a linha 13 segue t
+== hashes
+✔ C-14 HASHES-CONJUNTO.txt corresponde ao roteiro e ao git
+✔ C-15 conferir_conjunto.sql corresponde ao conjunto instalado
+✔ C-16 112 funções conferidas: todas t no conjunto; com o par 3e2fb8c, só a do dia inteiro vem f
+== comportamento, só o que toca a coordenação nova
+✔ IC-08 aviso da coordenação com duas mensagens do Renato abertas: espera as DUAS respostas, sai uma vez e não fecha nem acorda nada
+✔ IC-11 credencial do D3 vencida: a auditoria espera e a conversa diz o motivo só depois das respostas; mensagens seguem normais; regularizada, retoma com uma ordem e um acionamento
+✔ IC-16 jornada inteira com a tela fechada: pedido, proposta autorizada, D1, correção do D3, D1, aprovação, com perguntas no meio: 4 ordens, cada pergunta com a sua resposta, cada etapa avisada uma vez
+✔ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
+✔ IC-21 95f4e26 · D6 com o dia inteiro (00:00 a 24:00) e pergunta no meio: aciona, entrega, o aviso espera a resposta e sai uma vez; a auditoria segue
+✔ casos
+RESULTADO: tudo certo

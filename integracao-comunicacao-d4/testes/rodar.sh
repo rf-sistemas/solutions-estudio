@@ -7,7 +7,7 @@ no() { (cd "$T/coord" && node --test --experimental-strip-types --no-warnings --
 suite() { local k p=(); for k in 0 1 2 3; do MODELO=$1 PARTES=4 PARTE=$k no $1.$k integracao.test.mjs & p+=($!); done; wait "${p[@]}"; cat "$T"/r.$1.[0-3] | grep -E '^(not )?ok [0-9]+ - IC-' | sed -E 's/^(not )?ok [0-9]+ - /\1|/; s/^not \|/✖ /; s/^\|/✔ /' | sort -k2 > "$T/p.$1"; }
 echo "== $($PSQL -d hml -Atc 'select version()' | cut -c1-16), node $(node --version), $($DENO --version | head -1)"
 ok "laboratório = HML nas duas funções cujo MD5 o D1 registrou (v0.3)" "$($PSQL -d hml -Atc "select count(*) from pg_proc where (proname, md5(prosrc)) in (('prova_eventos_dev','3d7feca4cb33b1713f6b28dd3baf591c'),('prova_eventos_ciclo','263b61ffec5713ed65db37a61a4745f3'))")" 2
-echo "== peças juntas, com os ajustes"; suite junto; cat "$T/p.junto"; grep -q '^✖' "$T/p.junto" && { F=1; grep -hE -A8 '^  error:' "$T"/r.junto.[0-3] | cut -c1-300; }; ok "casos" "$(grep -c '^✔' "$T/p.junto")" 18
+echo "== peças juntas, com os ajustes"; suite junto; cat "$T/p.junto"; grep -q '^✖' "$T/p.junto" && { F=1; grep -hE -A8 '^  error:' "$T"/r.junto.[0-3] | cut -c1-300; }; ok "casos" "$(grep -c '^✔' "$T/p.junto")" 19
 export DERRUBAR="su postgres -c '$PGBIN/pg_ctl -D $TMP/data restart -m immediate -w -l $TMP/log'"; [ "$(id -u)" = 0 ] || DERRUBAR="$PGBIN/pg_ctl -D $TMP/data restart -m immediate -w -l $TMP/log"
 no queda queda.test.mjs; grep -E '^(not )?ok' "$T/r.queda" | sed -E 's/^not ok 1 -/✖/; s/^ok 1 -/✔/'; grep -q '^ok 1' "$T/r.queda" || F=1
 C="$T/s/canal_continuo.sql" CV="$T/s/canal_continuo_volta.sql" AV1="$AJ/ajuste_comunicacao_volta.sql" AV2="$AJ/ajuste_coordenacao_volta.sql"

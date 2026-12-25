@@ -8,10 +8,25 @@ As quatro peças funcionam juntas, **com dois ajustes pequenos** desta pasta. As
 |---|---|---|
 | Comunicação contínua | `f7c38a9` | D4 |
 | Resposta vinculada (mcp-estudio v28) | `167d0592` | D1 |
-| Coordenação corrigida (com P-1 `96d00c1`, ritmo `ad4908c`, conjunto `2b9e43f`) | `3e2fb8c` | D4 |
+| Coordenação, com dia inteiro e trava de versões (com P-1 `96d00c1`, ritmo `ad4908c`, conjunto `2b9e43f`) | `95f4e26` | D4 |
 | Despertar v0.3.1 | `22f6d1d` | D1 |
 
 Não há conflito de arquivos entre elas, e a ordem de instalação entre comunicação e coordenação não muda o banco (V-01).
+
+## Consolidação com a 95f4e26
+
+A validação original (`43364dd`) usou a coordenação `3e2fb8c`. Este ramo junta a `95f4e26`, sem conflito e sem mudar nenhum arquivo dela.
+
+- **Por que as evidências continuam valendo:** com tudo instalado, a única função que fica diferente no banco é `pts_hml.d4_ac_janela`, a do dia inteiro (C-06). A trava de versões só age na hora de instalar.
+- **Os dois ajustes não mudaram um byte.** Entram, voltam e convivem com a trava de versões (C-07 a C-13).
+- **Testado agora, só a compatibilidade:** 16/16 verificações do roteiro e dos hashes e 5/5 casos de comportamento, um deles novo (IC-21). Saída em `evidencias/saida-consolidado.txt`.
+- **Reaproveitado da `43364dd`, sem repetir:** os 20 casos, as 10 verificações de volta e os 11 defeitos plantados de `evidencias/saida-testes.txt`.
+
+| Arquivo | Para quê |
+|---|---|
+| `ROTEIRO-CONJUNTO.txt` | Os 19 passos, ida e volta, com o commit de cada arquivo. O teste executa este arquivo |
+| `HASHES-CONJUNTO.txt` | SHA-256 de cada arquivo do roteiro. Dos 21 arquivos da lista do D3 para a `3e2fb8c`, mudam 2: `d4_acionamento.sql` e `d4_coordenacao.sql` |
+| `sql/conferir_conjunto.sql` | Só leitura, depois de instalar: confere 112 funções no banco |
 
 ## Defeitos que só aparecem com as peças juntas
 
@@ -34,40 +49,35 @@ Não há conflito de arquivos entre elas, e a ordem de instalação entre comuni
 | Recuperação de falhas | IC-03 a 07, 11, 12, 19 (o banco é derrubado de verdade no meio) |
 | Retomada sem duplicidade | IC-04, 05, 11 a 13, 15, 19, 20 |
 
-Resultado: **20/20 casos**, **10/10 verificações de instalação e volta**, **11/11 defeitos plantados pegos**. Sem os ajustes falham IC-09, 10, 13, 17 e 18.
+Resultado: **20/20 casos**, **10/10 verificações de instalação e volta**, **11/11 defeitos plantados pegos**. Sem os ajustes falham IC-09, 10, 13, 17 e 18. Medido na `43364dd`, com a coordenação `3e2fb8c`.
 As suítes de cada peça não foram repetidas, como a ordem pede. Saída em `evidencias/saida-testes.txt`.
 
 **Reais:** todo o SQL, o núcleo da borda de eventos, a Edge v28 inteira em Deno, a rota da tela e o coordenador.
 **Simulados:** ChatGPT, pg_net, Supabase (login, REST e registro de uso), agentes, D3 e a passagem do tempo.
 
-Rodar: `DENO=caminho bash integracao-comunicacao-d4/testes/rodar.sh` (cerca de 4 min).
+Rodar: `DENO=caminho bash integracao-comunicacao-d4/testes/consolidado.sh` (1 min, compatibilidade) ou `rodar.sh` (4 min, tudo).
 
-## Sequência de aplicação (só com auditoria do D3 e autorização do Renato)
+## Instalar (só com auditoria do D3 e autorização do Renato)
 
-1. v0.3.1 do D1, com a conferência dele.
-2. `comunicacao-continua-d4/sql/canal_continuo.sql` (instala desligado) e, em seguida, `sql/ajuste_comunicacao.sql`.
-3. P-1 → ritmo → conjunto → coordenação, por `coordenacao-d4/CONJUNTO-D1.md`; em seguida, `sql/ajuste_coordenacao.sql`.
-4. Edge mcp-estudio v28, com os pré-requisitos do D1 (`resposta-vinculada/LEIA-ME.md`).
-5. Ligar uma peça por vez: `ligar.sql` do ritmo, a coordenação e, por último, `comunicacao-continua-d4/sql/ligar.sql`.
+Seguir `ROTEIRO-CONJUNTO.txt`, de cima para baixo: v0.3.1 → comunicação e o ajuste dela → P-1 → ritmo → conjunto → acionamento e coordenação → ajuste dela → `joana_operacional` do D1 → Edge v28. Tudo entra desligado.
 
-Os blocos 2 e 3 podem trocar de lugar. **Reaplicar `d4_coordenacao.sql` ou `d4_joana_estudio.sql` desfaz o ajuste correspondente:** aplicar o ajuste de novo depois (V-10).
+- A comunicação (01 a 03) também pode vir depois da coordenação (C-04).
+- **Acionamento e coordenação têm de ser do mesmo commit.** Misturados com versão anterior ao R1-A, são recusados e nada muda.
+- **Atualizar uma coordenação antiga:** da `3e2fb8c`, reaplicar os passos 07, 12 e 18 (C-09). De versão anterior ao R1-A, voltar 18 e 12 e instalar de 07 e 12 em diante (C-12). Pelos relatos, não há coordenação no HML.
+- Reaplicar `d4_coordenacao.sql` desfaz o ajuste do passo 18, e reaplicar `d4_joana_estudio.sql` desfaz o do passo 03: aplicar o ajuste de novo em seguida (C-08, V-10).
+- Depois de instalar: `sql/conferir_conjunto.sql` com todas as linhas `t`, e a linha 13 de `coordenacao-d4/sql/conferir-antes.sql` em `true`.
 
-## Volta (testada, inclusive com conversa em andamento: IC-20)
+## Voltar (testado)
 
-Parar na hora, sem desinstalar: `select public.prova_eventos_canal('desligar');`. O v0.2 assume os avisos.
-
-| Passo | Arquivo | O que fica |
-|---|---|---|
-| 1 | `sql/ajuste_coordenacao_volta.sql` e `sql/ajuste_comunicacao_volta.sql` | As peças aprovadas, idênticas (V-02) |
-| 2 | `comunicacao-continua-d4/sql/canal_continuo_volta.sql` | O conjunto sem a comunicação contínua (V-03) |
-| 3 | volta do v0.3.1 (D1) | V-04 |
-| 4 | volta da coordenação, parando antes do S20; `desligar.sql` e as voltas do D1 | O HML de hoje, idêntico (V-05) |
-
-Cada linha pode ser o ponto de parada. Mensagens, respostas e avisos já gravados ficam. A Edge v28 volta pela entrada da v26 ou da v27, com a ressalva do D1: essas versões não respondem sobre o canal v5.5.
+- **Parar na hora:** `select public.prova_eventos_canal('desligar');`. O v0.2 assume os avisos.
+- **Desinstalar:** desligar, voltar a Edge e seguir a terceira coluna do roteiro, de baixo para cima. O banco fica idêntico ao HML relatado (C-05). Dá para parar entre dois passos.
+- Mensagens, respostas e avisos já gravados ficam, também no meio de uma conversa (IC-20).
+- A Edge v28 volta pela entrada da v26 ou da v27, com a ressalva do D1: essas versões não respondem sobre o canal v5.5.
 
 ## Limites
 
 - Falta medir no HML se o ChatGPT renova sozinho a assinatura (no máximo 24 h) com o Renato desconectado. Se não renovar, as mensagens esperam na caixa e saem na volta.
 - Resposta **sem** `responde_a` segue a regra antiga: encerra tudo o que chegou até ela. Para resposta individual, a Joana precisa usar o número que vem no aviso.
 - Se o aviso for entregue e a confirmação da entrega se perder, o ChatGPT recebe o mesmo aviso de novo, com o mesmo identificador; a resposta continua única (IC-05).
+- `conferir_conjunto.sql` compara com o laboratório. Uma linha `f` no HML pede comparação antes de ligar; não prova defeito.
 - O HML é PostgreSQL 17 segundo o D7; aqui foi o 16. O estado do HML usado é o relatado pelo D1.

@@ -89,3 +89,6 @@ caso("IC-17 o Renato escreve no instante exato do aviso da coordenação: a mens
 caso("IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela", async (l) => {
   const c = await l.pedir(); await l.responde(c.prot); const [m, r] = await Promise.all([devagar(l, c, "Mais uma dúvida"), espera(350).then(() => l.usar("estudio_responder", { protocolo: c.prot, texto: "Aviso por iniciativa própria.", avulsa: true }))]);
   assert.match(m, /201/); assert.match(r.erro, /esperando resposta/); assert.equal((await l.pend(c.prot)).length, 1); });
+caso("IC-21 95f4e26 · D6 com o dia inteiro (00:00 a 24:00) e pergunta no meio: aciona, entrega, o aviso espera a resposta e sai uma vez; a auditoria segue", async (l) => {
+  await l.inscrever("a"); await l.s("update pts_hml.d4_ac_perfis set hora_ini = '00:00', hora_fim = '24:00', dias = '{1,2,3,4,5,6,7}' where agente = 'desenvolvedor-6'"); const c = await l.partida([item(6)]), m = await l.mandar(c.prot, "Como está?"); await l.ciclo(); await l.entrega();
+  await l.rodar(); assert.equal(await notas(l, c, /D6 entregou/), 0); await l.atender(avisos(l, m)[0], "Entregue agora."); await l.rodar(); await l.rodar(); assert.equal(await notas(l, c, /D6 entregou/), 1); assert.equal((await l.ordens(c.prp)).filter((o) => o.para === D(3)).length, 1); });

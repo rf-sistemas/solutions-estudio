@@ -1,0 +1,44 @@
+# Instalação e volta do conjunto da comunicação, a partir do HML relatado (S20 já aplicado). PROPOSTA, NÃO APLICADA. testes/consolidado.sh executa este arquivo.
+# Formato:  passo | ida | volta      cada arquivo é commit:caminho; "-" = nada a desfazer. Extrair: git show <commit>:<caminho>. Conferir: HASHES-CONJUNTO.txt.
+# INSTALAR de cima para baixo. VOLTAR de baixo para cima, pela terceira coluna; pode parar entre dois passos quaisquer. Parar na primeira recusa.
+# Cada arquivo é uma transação: recusado, não deixa nada pela metade. Só com auditoria do D3, autorização do Renato e sem janela aberta.
+# Os passos 07 e 12 têm de ser do MESMO commit: a 95f4e26 recusa versões misturadas (coordenacao-d4/VERSOES.md).
+#
+# ANTES de instalar, só leitura:
+#   01  22f6d1d:protocolo/despertar-joana-v031/sql/conferir_antes.sql
+#   02  f7c38a9:comunicacao-continua-d4/sql/conferir_antes.sql                  três "ok"
+#   04  96d00c1:protocolo/conclusao-p1/sql/conferir_antes.sql, ad4908c:ritmo-central/sql/conferir.sql, 2b9e43f:conjunto-p1-ritmo/sql/conferir.sql
+#   07  95f4e26:coordenacao-d4/sql/conferir-antes.sql                           linha 13 = true; linha 12 = false confirma o S20 no HML
+#   19  167d0592:operacional-joana/sql/conferir.sql (itens 1 a 6) e 167d0592:resposta-vinculada/sql/conferir.sql (cinco "t")
+01 | 22f6d1d:protocolo/despertar-joana-v031/sql/despertar_joana_v031.sql | 22f6d1d:protocolo/despertar-joana-v031/sql/despertar_joana_v031_volta.sql
+02 | f7c38a9:comunicacao-continua-d4/sql/canal_continuo.sql | f7c38a9:comunicacao-continua-d4/sql/canal_continuo_volta.sql
+03 | 43364dd:integracao-comunicacao-d4/sql/ajuste_comunicacao.sql | 43364dd:integracao-comunicacao-d4/sql/ajuste_comunicacao_volta.sql
+04 | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda.sql | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda_volta.sql
+05 | ad4908c:ritmo-central/sql/ritmo.sql | ad4908c:ritmo-central/sql/ritmo_volta.sql
+06 | 2b9e43f:conjunto-p1-ritmo/sql/conjunto.sql | 2b9e43f:conjunto-p1-ritmo/sql/conjunto_volta.sql
+07 | 95f4e26:acionamento-d4/sql/d4_acionamento.sql | 95f4e26:acionamento-d4/sql/d4_acionamento_volta.sql
+08 | 95f4e26:decisao-segura-d4/sql/d4_decisao_segura.sql | 95f4e26:decisao-segura-d4/sql/d4_decisao_segura_volta.sql
+09 | 95f4e26:coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8.sql | 95f4e26:coordenacao-d4/proposta-d1/pts_hml_joana_d4_d8_volta.sql
+10 | 95f4e26:coordenacao-d4/sql/d4_canal_varias_tarefas.sql | 95f4e26:coordenacao-d4/sql/d4_canal_varias_tarefas_volta.sql
+11 | 95f4e26:coordenacao-d4/sql/d4_canal_parecer_e_situacao.sql | 95f4e26:coordenacao-d4/sql/d4_canal_parecer_e_situacao_volta.sql
+12 | 95f4e26:coordenacao-d4/sql/d4_coordenacao.sql | 95f4e26:coordenacao-d4/sql/d4_coordenacao_volta.sql
+# 13: a chave pública da passkey do Renato, gerada na hora por 95f4e26:custodia/sql/gerar-chave-banco.mjs. No laboratório é uma chave de teste.
+13 | CHAVE | -
+14 | 95f4e26:custodia/sql/d1_passkey_banco.sql | 95f4e26:custodia/sql/d1_passkey_banco_volta.sql
+15 | 95f4e26:custodia/sql/d1_custodia_estados.sql | 95f4e26:custodia/sql/d1_custodia_estados_volta.sql
+16 | 95f4e26:coordenacao-d4/sql/d4_c8_registro.sql | 95f4e26:coordenacao-d4/sql/d4_c8_registro_volta.sql
+17 | 95f4e26:custodia/sql/d1_janela_passkey.sql | 95f4e26:custodia/sql/d1_janela_passkey_volta.sql
+18 | 43364dd:integracao-comunicacao-d4/sql/ajuste_coordenacao.sql | 43364dd:integracao-comunicacao-d4/sql/ajuste_coordenacao_volta.sql
+19 | 167d0592:operacional-joana/sql/joana_operacional.sql | 167d0592:operacional-joana/sql/joana_operacional_volta.sql
+#
+# DEPOIS de instalar, só leitura:
+#   integracao-comunicacao-d4/sql/conferir_conjunto.sql                         todas "t"
+#   95f4e26:coordenacao-d4/sql/conferir-antes.sql de novo                       linha 13 = true (10 e 12 vêm false: já está instalado)
+#
+# EDGE, depois do passo 19: 167d0592:resposta-vinculada/implantacao/mcp-estudio-entrada.ts, com <COMMIT> = 167d0592be0c0395a06580aea70915d2257a5302.
+#   Volta da Edge, ANTES do passo 19 na volta: entrada da v26. A v26 e a v27 não respondem sobre o canal v5.5 (aviso do D1).
+#
+# LIGAR, um por vez e só com autorização (tudo acima instala desligado)         | DESLIGAR, sempre antes da volta, na ordem inversa
+#   L1  ad4908c:ritmo-central/sql/ligar.sql                                     | ad4908c:ritmo-central/sql/desligar.sql
+#   L2  a coordenação, por coordenacao-d4/ORDEM-HML.txt e LEIA-ME.md dela       | config.d4_coordenacao ligado = false
+#   L3  f7c38a9:comunicacao-continua-d4/sql/ligar.sql                           | select public.prova_eventos_canal('desligar');

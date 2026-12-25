@@ -1,13 +1,14 @@
 #!/bin/bash
 # Laboratório da INTEGRAÇÃO: Postgres 16 DESCARTÁVEL (só socket local), dados fictícios. Nunca aponta para banco real.
+# COORD=3e2fb8c refaz a bancada da validação de 43364dd.
 # Nada é copiado nem alterado: cada peça aprovada é lida do git pelo commit dela.
-#   hml    = HML relatado pelo D1: a bancada da coordenação (3e2fb8c: Central, S20, D3 ligado) + Joana integral v1..v1.5 + eventos v0.2 + despertar v0.3
-#   junto  = hml + P-1 + ritmo + conjunto + coordenação 3e2fb8c (com o ritmo ligado) + v0.3.1 + comunicação contínua f7c38a9 (desligada)
+#   hml    = HML relatado pelo D1: a bancada da coordenação (95f4e26: Central, S20, D3 ligado) + Joana integral v1..v1.5 + eventos v0.2 + despertar v0.3
+#   junto  = hml + P-1 + ritmo + conjunto + coordenação 95f4e26 (com o ritmo ligado) + v0.3.1 + comunicação contínua f7c38a9 (desligada)
 #            + os dois ajustes desta pasta (../sql)
 #   avesso = o mesmo, com a comunicação primeiro e a coordenação depois
 #   sem_ajuste = junto sem os ajustes · sem_canal = também sem f7c38a9 (mostram o que cada parte resolve)
 AQUI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); export REPO=$(git -C "$AQUI" rev-parse --show-toplevel); TESTS=${TESTS:-$REPO/../solutions-tests}
-CANAL=f7c38a9f12ca82b241fa0415c305160980769d86 V28=167d0592be0c0395a06580aea70915d2257a5302 COORD=3e2fb8c6820492bcc00e24ffa8076c37139af329 V031=22f6d1d V03=e085645aade95c904f573e3e745fecafbda7ba8b V02=3ff0307 IMPL=9861c06
+CANAL=f7c38a9f12ca82b241fa0415c305160980769d86 V28=167d0592be0c0395a06580aea70915d2257a5302 COORD=${COORD:-95f4e26c76769ec2335b13d8515835cc872cae03} V031=22f6d1d V03=e085645aade95c904f573e3e745fecafbda7ba8b V02=3ff0307 IMPL=9861c06
 for c in $CANAL $V28 $COORD $V031 $V03 $V02; do git -C "$REPO" cat-file -e "$c^{commit}" 2>/dev/null || { echo "falta o commit $c (git fetch)"; exit 1; }; done
 git -C "$TESTS" cat-file -e "$IMPL^{commit}" 2>/dev/null || { echo "falta o solutions-tests com o commit $IMPL (TESTS=caminho)"; exit 1; }
 export T=$(mktemp -d); chmod 755 "$T"
