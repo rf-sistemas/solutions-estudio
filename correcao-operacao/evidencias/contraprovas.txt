@@ -1,0 +1,17 @@
+✔ M01 pego por CO-01 · a nota volta a dizer que não há ordem
+✔ M02 pego por CO-01 · o registro da nota guarda ordem nula
+✔ M03 pego por CO-02 · a emissão com resposta perdida não segue
+✔ M04 pego por CO-03 · a gravação tardia não é reconhecida
+✔ M05 pego por CO-05 · a resposta volta a omitir as já citadas
+✔ M06 pego por CO-06 · a lista não cabe de volta
+✔ M07 pego por CO-07 · a última ordem deixa de ser exigida e listada
+✔ M08 pego por CO-05 · citar qualquer uma libera todas
+✔ M09 pego por CO-09 · a retomada ignora distinta_de
+✔ M10 pego por CO-10 · a ordem gravada nunca é acionada
+✔ M11 pego por CO-10 · retomar uma concluída não olha a ordem
+✔ M12 pego por CO-11 · outro login lê a ordem
+✔ M13 pego por CO-13 · sem conferir se já houve acionamento nem se a Central já cuida
+✔ M14 pego por CO-13 · tenta acionar mesmo quando a Central já registrou
+✔ M15 pego por CO-15 · a Edge corrigida quebra sobre o SQL de antes
+✔ M16 pego por CO-16 · a volta não devolve o texto exato
+16 de 16 pegos

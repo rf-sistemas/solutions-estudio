@@ -1,0 +1,18 @@
+origem v30 · conferir.sql antes: 1|t 2|t 3|t 4|f 5|f 6|t · depois: 1|t 2|t 3|t 4|t 5|t 6|t 
+✔ CO-01 nota para agente: a resposta da emissão se perde e a ferramenta devolve a ordem que existe, acionada uma vez; o registro também a guarda
+✔ CO-02 ordem_emitir: volta com o mesmo formato da emissão normal (codigo e acionamento); refazer sem código é segurado e retomar não aciona de novo
+✔ CO-03 o banco grava a ordem DEPOIS de a Edge ter desistido: a operação dada como interrompida passa a concluída, a ordem aparece e segue; outra finalidade sem citar é segurada
+✔ CO-04 falha verdadeira continua falha: sem ordem no banco, a nota diz que não desperta e a emissão é retomável; nada é inventado
+✔ CO-05 duas semelhantes, o caso do D1: quem segue ao pé da letra passa no primeiro reenvio, e a resposta mostra as duas
+✔ CO-06 trinta semelhantes na mesma tarefa: a lista inteira cabe na volta e um reenvio basta
+✔ CO-07 histórias sorteadas (notas e ordens semelhantes, última ordem no meio, códigos antigos): 60 escritas legítimas passam com no máximo um reenvio, e nenhuma refeita sem código entra
+✔ CO-08 a confirmação não vira passe livre: outra conversa grava uma semelhante entre a lista e o reenvio, e ela é mostrada antes de passar
+✔ CO-09 retomar uma interrompida quando já existe semelhante: operacao_retomar aceita distinta_de e termina
+✔ CO-10 a Edge morre com a ordem gravada: a leitura mostra e não aciona; cinco retomadas juntas dão UM acionamento da mesma ordem
+✔ CO-11 o reenvio idêntico, sem código, também segue com a mesma ordem; outro login não a alcança
+✔ CO-12 o acionamento cai logo depois da emissão: a mesma ordem é acionada uma vez
+✔ CO-13 acionamento registrado e resposta perdida: não se sabe se o canal recebeu, então não se repete; a resposta diz isso e a vigia da Central, que já existe, retoma uma vez
+✔ CO-14 as recusas da Central valem: sem janela, agente em sessão, ordem vencida ou cancelada não acionam, não viram impedimento e não emitem outra; quando a causa passa, segue
+✔ CO-15 qualquer ordem de instalação é segura: Edge corrigida sobre o SQL de antes grava, retoma e não duplica; Edge de antes sobre o SQL corrigido também
+✔ CO-16 volta: as funções retornam ao texto exato de 901d284, os dados ficam, a Edge de antes segue; aplicar ou voltar duas vezes é recusado sem mudar nada
+rc=0
