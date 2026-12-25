@@ -13,6 +13,8 @@ D7 e D8, 23/12/2026. Versão única: junta a tela do D7 e a porta do D8 (ramo `c
 
 O botão aparece quando a rota informa `pode_interromper: true`, também com a coordenação desligada, suspensa ou vencida. Decisão confirmada pelo servidor aparece na hora, mesmo que a leitura seguinte falhe (T-4 do parecer do D3).
 
+**Depois do parecer visual do D6 (25/12/2026):** com ordem em andamento, a faixa diz **Ver ordem** e leva direto a ela, com o título da tarefa e o botão à vista; com mais de uma, cada toque leva à seguinte, também com a proposta suspensa (A1). A folha e o cartão dizem que o agente para no próximo contato com a Central, não no instante da assinatura (A2). Ao interromper ou voltar, a ordem fica no mesmo lugar da tela, mesmo com mensagem nova, até o próximo gesto da pessoa (A3).
+
 No `index.html` entram três linhas, com a porta em `data-ligado="0"`: [CONTRATO-D8.md](CONTRATO-D8.md).
 
 ## Ligar e desligar
@@ -59,6 +61,7 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 | 11. Aviso inteiro ao suspender | T-04 |
 | 12. Auditoria a repetir pede complemento | N-07 |
 | 13. Interromper uma ordem: texto mostrado é o assinado; 200, 201, 403, 409 e 503; não gasta ato; vale desligada, suspensa e vencida | T-17, T-18, T-19, N-08, D-07, D-08 |
+| A1, A2 e A3 do parecer visual do D6, em 1205 × 753, 1280 × 800 e 1280 × 672 | T-20, T-21 |
 | Galaxy Tab deitado (1205 × 753, 1280 × 800 e 1280 × 672), com teclado; Suspender sempre à vista | T-12 |
 | Porta do D8 com a passkey do navegador, inclusive no complemento; desligada, nada muda | D-00 a D-08 |
 | Servidor falha: cartão e Suspender ficam, com aviso e hora da última leitura; volta sozinho (parecer do D3, T-1 e T-2) | T-13, T-14 |
@@ -70,7 +73,7 @@ Desligar a tela **não suspende** uma autorização em vigor: suspenda antes, ou
 
 ```bash
 bash testes/coordenacao-estudio/rodar.sh       # regras e tela contra a rota, o SQL, o coordenador e a Central do D4, em banco descartável
-MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh       # 32 defeitos plantados: os testes têm de reprovar cada um
+MUTACOES=1 bash testes/coordenacao-estudio/rodar.sh       # 36 defeitos plantados: os testes têm de reprovar cada um
 RETRATO=1 bash testes/coordenacao-estudio/rodar.sh N-    # grava de novo o retrato das respostas do D4
 node coordenacao-estudio/previa/gerar-previa.mjs /tmp/previa-nova
 PREVIA=/tmp/previa-nova node --test testes/coordenacao-estudio/previa.test.mjs

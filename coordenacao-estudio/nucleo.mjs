@@ -64,7 +64,7 @@ const quemParou = (x) => (x === "renato.couto" ? "Renato" : /joana/i.test(x) ? "
  *  canal = canal_d3 da rota: "segregado" quer dizer que a auditoria espera a rotina do D3. */
 export function passosDe(item, eventos = [], canal = null) {
   const ps = (item.ordens ?? []).map((o) => {
-    const ev = eventos.filter((e) => e.ordem === o.codigo), aud = o.tipo === "auditar", p = { nome: nomeDe(o.finalidade), quem: dev(o.para), codigo: o.codigo, em: o.atualizada_em, auditoria: aud, interrompivel: o.pode_interromper === true };
+    const ev = eventos.filter((e) => e.ordem === o.codigo), aud = o.tipo === "auditar", p = { nome: nomeDe(o.finalidade), quem: dev(o.para), codigo: o.codigo, em: o.atualizada_em, auditoria: aud, interrompivel: o.pode_interromper === true, recebida: ["recebida", "em_execucao", "impedida"].includes(o.estado) };
     if (aud && canal?.canal === "segregado" && ["pendente", "acionada"].includes(o.estado)) return { ...p, icone: "espera", texto: "Com o D3, espera a rotina dele", andando: true };
     if (o.estado !== "concluida") {
       const imp = o.estado === "impedida" && ev.filter((e) => e.tipo === "impedimento").pop();

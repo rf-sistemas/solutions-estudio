@@ -55,11 +55,11 @@ const acompanhar = () => atualizar(naTela().filter((x) => { const c = conversas.
 
 // ---------- cartão ----------
 const IC = { feito: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', agora: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', alerta: '<path d="M12 6v7M12 17.5v.1"/>', espera: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', parado: '<path d="M7 7l10 10M17 7L7 17"/>' };
-const passo = (icone, titulo, texto, extra = "") => `<li class="${icone}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[icone]}</svg></span><div><b>${titulo}</b>${texto ? ` <span>${texto}</span>` : ""}${extra}</div></li>`;
+const passo = (icone, titulo, texto, extra = "", codigo = "") => `<li class="${icone}"${codigo ? ` data-passo="${esc(codigo)}" tabindex="-1"` : ""}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[icone]}</svg></span><div><b>${titulo}</b>${texto ? ` <span>${texto}</span>` : ""}${extra}</div></li>`;
 const bt = (acao, rotulo, cls, extra = "") => `<button type="button" class="bt ${cls}" data-co="${acao}"${extra}>${rotulo}</button>`;
 function itemHtml(p, i, t, c) {
   const passos = passosDe(i, [...c.eventos.values()], c.canal), prox = proximo(p, i, passos), pub = c.central.get(i.tarefa) ? publicacaoDe(c.central.get(i.tarefa)) : null, linhas = [];
-  for (const x of passos) linhas.push(passo(x.icone, `${esc(x.nome)} · ${esc(x.quem)}`, `${esc(x.texto)}, ${quando(x.em)}`, (x.commit && x.resultado === "entrega" ? `<small>Versão ${esc(curto(x.commit))}</small>` : "") + (x.detalhe ? `<small>${esc(x.detalhe)}</small>` : "") + (x.parecer ? `<a class="co-link" href="${esc(x.parecer)}" target="_blank" rel="noopener noreferrer">Ler o parecer</a>` : "") + (x.interrompivel && podeDecidir() ? bt("parar", "Interromper ordem em andamento", "l p", ` data-ordem="${esc(x.codigo)}"`) : "")));
+  for (const x of passos) linhas.push(passo(x.icone, `${esc(x.nome)} · ${esc(x.quem)}`, `${esc(x.texto)}, ${quando(x.em)}`, (x.commit && x.resultado === "entrega" ? `<small>Versão ${esc(curto(x.commit))}</small>` : "") + (x.detalhe ? `<small>${esc(x.detalhe)}</small>` : "") + (x.interrompida ? `<small>Se o ${esc(x.quem)} já tinha começado, ele para no próximo contato com a Central.</small>` : "") + (x.parecer ? `<a class="co-link" href="${esc(x.parecer)}" target="_blank" rel="noopener noreferrer">Ler o parecer</a>` : "") + (x.interrompivel && podeDecidir() ? bt("parar", "Interromper ordem em andamento", "l p", ` data-ordem="${esc(x.codigo)}"`) : ""), x.codigo));
   if (prox) linhas.push(passo(prox.icone, esc(prox.texto), "", (prox.detalhe ? `<small>${esc(prox.detalhe)}</small>` : "") + (prox.janela ? `<a class="bt l" href="atividade.html">Abrir a tela da janela</a>` : "")));
   if (aprovadoNaAuditoria(passos)) {
     if (!pub) linhas.push(passo("espera", "Falta a sua decisão", "", "<small>Aprovação e publicação são na tela de assinatura do Maestro.</small>"));
@@ -105,6 +105,25 @@ function ancora(prot, seq) {
   return a;
 }
 function semPular(fazer) { const m = $("msgs"), fim = m && m.scrollHeight - m.scrollTop - m.clientHeight < 80; fazer(); if (fim) m.scrollTop = m.scrollHeight; }
+// ---------- ponto de leitura ----------
+const passoNaTela = (prp, codigo) => $("fio")?.querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(prp)}"] [data-passo="${CSS.escape(codigo)}"]`);
+/** a conversa (estudio-conversa.js) só para de puxar para o fim depois de um gesto da pessoa em #msgs; ir a um ponto pela faixa também é escolha dela */
+const soltarDoFim = () => $("msgs").dispatchEvent(new Event("wheel"));
+let fixo = null;
+/** a ordem fica no mesmo lugar da tela, com o cartão redesenhado ou mensagem nova embaixo, até o próximo gesto da pessoa fora da folha */
+function fixarNaOrdem(prp, codigo) {
+  soltarOrdem(); const m = $("msgs"), li = passoNaTela(prp, codigo); if (!li) return; const alto = () => passoNaTela(prp, codigo)?.getBoundingClientRect().top, y = alto();   // medido na tela, não na conversa: a faixa "Hoje" pode entrar em cima
+  const repor = () => { const d = alto() - y; if (Math.abs(d) > 1) { soltarDoFim(); m.scrollTop += d; } }, gesto = (e) => { if (e.isTrusted && !e.target.closest?.("#coFolha")) soltarOrdem(); }, GESTOS = ["pointerdown", "touchstart", "wheel", "keydown"], ro = new ResizeObserver(repor);
+  ro.observe($("fio")); ro.observe(m); m.addEventListener("scroll", repor, { passive: true }); GESTOS.forEach((g) => document.addEventListener(g, gesto, { capture: true, passive: true }));
+  fixo = { repor, ordem: [prp, codigo], soltar() { ro.disconnect(); m.removeEventListener("scroll", repor); GESTOS.forEach((g) => document.removeEventListener(g, gesto, { capture: true })); } };
+}
+function soltarOrdem() { fixo?.soltar(); fixo = null; }
+/** leva à ordem, com o título da tarefa e o botão de interromper à vista */
+function irPara(prp, codigo) {
+  const li = codigo && passoNaTela(prp, codigo), alvo = li || $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(prp)}"]`); if (!alvo) return; soltarOrdem(); soltarDoFim();
+  alvo.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  if (li) { li.focus({ preventScroll: true }); li.classList.remove("co-achada"); void li.offsetWidth; li.classList.add("co-achada"); }
+}
 function desenhar() {
   if (!$("fio")) return;
   semPular(() => {
@@ -113,27 +132,35 @@ function desenhar() {
       const a = ancora(prot, origem(p)); if (!a) continue; vistos.add(p.proposta);
       let d = $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(p.proposta)}"]`), h = cartaoHtml(p, c);
       if (!d) { d = document.createElement("section"); d.className = "co-cartao"; d.dataset.proposta = p.proposta; d.dataset.protocolo = prot; d.setAttribute("aria-label", "Proposta da Joana"); }
-      if (d.desenhado !== h) { const abertos = [...d.querySelectorAll("details[open]")].map((x) => x.dataset.d); d.innerHTML = d.desenhado = h; for (const x of d.querySelectorAll("details")) if (abertos.includes(x.dataset.d)) x.open = true; }
+      if (d.desenhado !== h) { const abertos = [...d.querySelectorAll("details[open]")].map((x) => x.dataset.d), foco = d.contains(document.activeElement) && document.activeElement.closest("[data-passo]")?.dataset.passo, noBotao = document.activeElement?.dataset.co; d.innerHTML = d.desenhado = h; for (const x of d.querySelectorAll("details")) if (abertos.includes(x.dataset.d)) x.open = true;
+        const li = foco && d.querySelector(`[data-passo="${CSS.escape(foco)}"]`); if (li) ((noBotao && li.querySelector(`[data-co="${noBotao}"]`)) || li).focus({ preventScroll: true }); }
       d.dataset.estado = p.estado; const lugar = ultimo.get(a) ?? a; if (d.previousElementSibling !== lugar) lugar.after(d); ultimo.set(a, d);
     }
     document.querySelectorAll("#fio > .co-cartao").forEach((d) => vistos.has(d.dataset.proposta) || d.remove());
     faixa();
   });
+  fixo?.repor();
 }
 /** uma linha acima da conversa, no mesmo desenho da faixa "Hoje": o que espera o Renato ou o que está andando */
 function faixa() {
   const todas = [...conversas.values()].flatMap((c) => c.propostas.map((p) => ({ p, c }))).filter(({ p }) => $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(p.proposta)}"]`)?.offsetParent);
-  const so = (e) => todas.filter(({ p }) => p.estado === e), assina = so("proposta"), roda = so("autorizada"), vence = so("autorizacao_vencida"), pede = roda.filter(({ p }) => pedeComplemento(p));
+  const so = (e) => todas.filter(({ p }) => p.estado === e), assina = so("proposta"), roda = so("autorizada"), vence = so("autorizacao_vencida"), pede = roda.filter(({ p }) => pedeComplemento(p)), segue = so("suspensa").filter(({ p }) => emExecucao(p).length), quemCorre = (l) => [...new Set(l.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ");
   const espera = roda.filter(({ p, c }) => p.itens?.some((i) => proximo(p, i, passosDe(i, [...c.eventos.values()], c.canal))?.janela));
   const x = assina.length ? [assina, assina.length > 1 ? `${assina.length} propostas da Joana esperam a sua assinatura` : "Uma proposta da Joana espera a sua assinatura", 1] : vence.length ? [vence, "Uma autorização venceu", 1] : pede.length ? [pede, "O trabalho precisa de um complemento assinado", 1] : espera.length ? [espera, "A janela de trabalho precisa ser aberta", 1]
-    : roda.length ? [roda, roda.some(({ p }) => emExecucao(p).length) ? "Em andamento: " + [...new Set(roda.flatMap(({ p }) => emExecucao(p).map((y) => y.quem)))].join(", ") : "Autorizada, vale até " + quando(roda.at(-1).p.autorizada_ate)] : null;
+    : roda.length ? [roda, roda.some(({ p }) => emExecucao(p).length) ? "Em andamento: " + quemCorre(roda) : "Autorizada, vale até " + quando(roda.at(-1).p.autorizada_ate)] : segue.length ? [segue, "Suspensa, com ordem ainda em andamento: " + quemCorre(segue)] : null;
   const velhas = x ? [...x[0], ...roda].filter(({ c }) => c.falha) : [], velha = !velhas.length ? "" : velhas.some(({ c }) => !c.lida) ? "sem atualizar" : "sem atualizar desde " + quando(Math.min(...velhas.map(({ c }) => c.lida)));
   let f = $("coFaixa"); if (!x) return f?.remove();
-  if (!f) { f = document.createElement("div"); f.id = "coFaixa"; $("msgs").before(f); f.onclick = (ev) => ev.target.closest("[data-co]") ? ACOES.suspender([...conversas.values()].flatMap((c) => c.propostas).find((q) => q.proposta === f.dataset.suspende)) : $("fio").querySelector(`:scope > .co-cartao[data-proposta="${CSS.escape(f.dataset.alvo)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+  if (!f) { f = document.createElement("div"); f.id = "coFaixa"; $("msgs").before(f); f.onclick = (ev) => ev.target.closest("[data-co]") ? ACOES.suspender([...conversas.values()].flatMap((c) => c.propostas).find((q) => q.proposta === f.dataset.suspende)) : verNaFaixa(f); }
+  const correm = [roda, segue].includes(x[0]) ? x[0].flatMap(({ p }) => emExecucao(p).map((y) => ({ ...y, prp: p.proposta }))) : [], agora = correm.find((y) => y.codigo === f.dataset.ordem) ?? correm[0];   // com mais de uma, cada toque leva à seguinte
+  f.ordens = correm; f.dataset.ordem = agora?.codigo ?? "";
   f.className = "ed-faixa" + (x[2] || velha ? " alerta" : ""); f.dataset.alvo = x[0].at(-1).p.proposta; f.dataset.suspende = roda.length === 1 ? roda[0].p.proposta : "";   // com mais de uma valendo, suspende-se no cartão de cada uma
-  const h = `<button type="button" class="co-ver"><b>Coordenação:</b> ${esc(x[1])}${velha ? ` (${esc(velha)})` : ""}<span>Ver</span></button>${roda.length === 1 ? bt("suspender", "Suspender", "l p") : ""}`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
+  const h = `<button type="button" class="co-ver"><b>Coordenação:</b> ${esc(x[1])}${velha ? ` (${esc(velha)})` : ""}<span>${!agora ? "Ver" : correm.length > 1 ? "Ver ordem do " + esc(agora.quem) : "Ver ordem"}</span></button>${roda.length === 1 ? bt("suspender", "Suspender", "l p") : ""}`; if (f.desenhado !== h) f.innerHTML = f.desenhado = h;
 }
-function limparTela() { document.querySelectorAll("#fio > .co-cartao, #coFaixa").forEach((x) => x.remove()); if ($("coFolha")?.open && !ocupada) $("coFolha").close(); }
+function verNaFaixa(f) {
+  const i = f.ordens.findIndex((y) => y.codigo === f.dataset.ordem), y = f.ordens[i]; if (!y) return irPara(f.dataset.alvo);
+  irPara(y.prp, y.codigo); f.dataset.ordem = f.ordens[(i + 1) % f.ordens.length].codigo; faixa();
+}
+function limparTela() { soltarOrdem(); document.querySelectorAll("#fio > .co-cartao, #coFaixa").forEach((x) => x.remove()); if ($("coFolha")?.open && !ocupada) $("coFolha").close(); }
 
 // ---------- folha de assinatura, recusa e suspensão ----------
 let ocupada = false;
@@ -174,6 +201,7 @@ function abrirFolha({ titulo, corpo, lado = "", motivo, campos = "", mudou, bota
     if (depois) { d.className = ""; d.innerHTML = `<form method="dialog"><div class="co-rolo"><h2 id="coTitulo">${depois.titulo}</h2><p role="status">${esc(depois.texto)}</p></div><div class="co-pe um"><button class="bt">Entendi</button></div></form>`; d.querySelector(".bt").focus(); } else if (feito) d.close();
     await atualizar();
   };
+  d.onclose = () => { if (fixo) { fixo.repor(); const li = passoNaTela(...fixo.ordem); if (li && !li.contains(document.activeElement)) li.focus({ preventScroll: true }); } };   // fechou: a leitura continua na mesma ordem, também para o teclado
   conferirCampos(); if (!d.open) d.showModal(); (entradas[0] ?? ok).focus({ preventScroll: true }); d.querySelector(".co-rolo").scrollTop = 0;
 }
 const ACOES = {
@@ -197,16 +225,16 @@ const ACOES = {
 /** para UMA ordem que já saiu: a ordem "cancelar" da Central (D1), assinada. Suspender é o contrário: para as próximas e deixa esta seguir */
 function parar(p, codigo) {
   const i = p.itens?.find((x) => x.ordens?.some((o) => o.codigo === codigo)), o = i?.ordens.find((x) => x.codigo === codigo), prp = structuredClone(p); if (!o) return;
-  const [s] = passosDe({ ...i, ordens: [o] }), quem = esc(dev(o.para)); if (!s.interrompivel) return atualizar(); let visto = "";
+  const [s] = passosDe({ ...i, ordens: [o] }), quem = esc(dev(o.para)); if (!s.interrompivel) return atualizar(); let visto = ""; fixarNaOrdem(p.proposta, codigo);
   abrirFolha({ titulo: "Interromper ordem em andamento", botao: "Assinar com passkey", cls: "r", motivo: [3, 500],
-    corpo: `<p>Para só esta ordem. O que o ${quem} já enviou não é apagado. ${s.auditoria ? "Outra auditoria pede complemento ou nova autorização." : "Ela não volta sozinha: para refazer, peça outra proposta à Joana."}</p><p><b>O que você assina</b></p><pre id="coTexto" aria-live="polite"></pre>
+    corpo: `<p>Para só esta ordem. <b>${s.recebida ? `O ${quem} para no próximo contato com a Central, não no instante da assinatura.` : `O ${quem} ainda não confirmou que a recebeu. Se já tiver começado, para no próximo contato com a Central.`}</b> O que ele já enviou não é apagado. ${s.auditoria ? "Outra auditoria pede complemento ou nova autorização." : "Ela não volta sozinha: para refazer, peça outra proposta à Joana."}</p><p><b>O que você assina</b></p><pre id="coTexto" aria-live="polite"></pre>
       ${p.estado === "autorizada" ? `<p class="co-nota">As outras ordens desta proposta continuam saindo. Para impedir as próximas, use Suspender.</p>` : ""}`,
     lado: `<h3>${quem} · ${esc(s.nome)}</h3><dl><div><dt>Situação</dt><dd>${esc(s.texto)}, ${quando(s.em)}</dd></div></dl>`,
     mudou: (f) => { let t; try { visto = t = montarInterrupcao({ proposta: prp, ordem: codigo, motivo: f.querySelector("textarea").value }).texto; } catch (e) { visto = ""; t = f.querySelector("textarea").value.trim().length < 3 ? "Escreva o motivo para ver o texto inteiro." : e.message; } f.querySelector("#coTexto").textContent = t; return true; },
     fazer: async (motivo, enviar) => { const m = montarInterrupcao({ proposta: prp, ordem: codigo, motivo }); if (m.texto !== visto) throw new Error("o texto mudou; confira de novo"); const assinatura = await porta().assinar(m.corpo, null); return enviar("POST", `/estudio/v1/pedidos/${p.protocolo}/ordens/interromper`, { proposta: m.proposta, ordem: m.ordem, assinatura }); },
     feita: (r, motivo) => { const x = conversas.get(p.protocolo)?.propostas.find((y) => y.proposta === p.proposta); if (!x) return; const em = new Date().toISOString(), aberto = (x.em_aberto ?? []).filter((y) => y.codigo !== codigo);   // já estava interrompida: quem e por quê vêm na próxima leitura
       confirmado(p, { em_aberto: aberto, aviso: aberto.length ? x.aviso : null, itens: x.itens.map((y) => ({ ...y, ordens: y.ordens?.map((z) => (z.codigo === codigo ? { ...z, estado: "cancelada", pode_interromper: false, atualizada_em: em, interrompida: r.ja_existia ? null : { por: "renato.couto", em, motivo } } : z)) })) }); },
-    fim: (r) => ({ titulo: "Ordem interrompida", texto: r.aviso ?? "Nenhuma entrega desta ordem é aceita a partir de agora." }) });
+    fim: (r) => ({ titulo: "Ordem interrompida", texto: r.aviso ?? `O ${dev(o.para)} para no próximo contato com a Central. Nenhuma entrega desta ordem é aceita a partir de agora.` }) });
 }
 async function interromper(p, tarefa, botao) {
   const visto = publicacaoDe(conversas.get(p.protocolo)?.central.get(tarefa))?.interromper; if (!visto) return atualizar();
