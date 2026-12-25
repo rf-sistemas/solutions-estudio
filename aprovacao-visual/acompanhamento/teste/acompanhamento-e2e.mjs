@@ -34,7 +34,9 @@ let srv, base, nav, troca = {}, PAINEIS_CORRIGIDO = "", JA_CORRIGIDO = false;
 const comCorrecaoD7 = (sim) => { if (sim) troca["/paineis/estudio-paineis.js"] = PAINEIS_CORRIGIDO; else delete troca["/paineis/estudio-paineis.js"]; };
 before(async () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8");
+  const jaTem = idx.split("\n").find((l) => l.includes("acompanhamento-no-estudio.js"));   // o main já traz a linha (com os atributos do D7): o teste usa a do pacote no lugar
   if (idx.includes(LINHA)) troca["/index.html"] = idx;   // ensaio: o patch já foi aplicado de verdade
+  else if (jaTem) troca["/index.html"] = idx.replace(jaTem, LINHA);
   else {
     const ancora = idx.split("\n").find((l) => l.includes("comparacao-no-estudio.js"));
     assert.ok(ancora, "a SOL v15 tem a linha da comparação (âncora do patch)");
@@ -145,13 +147,21 @@ function rotas(c, registro) {
   c.lidos = []; c.mensagens = [];
   return c.route((u) => !u.href.startsWith(base), (r) => {
     const u = r.request().url();
-    if (u.startsWith("https://api.github.com/repos/")) { c.lidos.push("github"); return r.fulfill({ json: FIC.repositorio.map((x) => ({ ref: "refs/heads/" + x.ramo, after: x.sha, timestamp: x.em })) }); }
+    if (u.startsWith("https://api.github.com/repos/")) {
+      c.lidos.push("github"); const R = c.ramos || FIC.repositorio;
+      if (u.includes("/git/matching-refs/")) return r.fulfill({ json: R.filter((x) => x.ramo.startsWith("claude/d")).map((x) => ({ ref: "refs/heads/" + x.ramo, object: { sha: x.sha } })) });
+      if (u.includes("activity_type=branch_creation")) return r.fulfill({ json: R.map((x) => ({ ref: "refs/heads/" + x.ramo, after: x.criadoCom || x.sha, timestamp: x.criadoEm || x.em })) });
+      if (/\/commits\//.test(u)) { const x = R.find((y) => u.endsWith("/" + y.sha)); (c.datas = c.datas || []).push(x.ramo); return r.fulfill({ json: { commit: { message: x.titulo, committer: { date: x.em } } } }); }
+      return r.fulfill({ status: 404, json: {} });
+    }
     if (!/supabase\.co/.test(u)) return r.abort();
-    if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: FIC.central }); }
+    if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: c.central || FIC.central }); }
     if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
+    if (u.includes("/pts-hml/pts/v1/painel/operacional")) { c.lidos.push("operacional"); const d = new URL(u).searchParams.get("cursor"); (c.tarefas = c.tarefas || []).push(new URL(u).searchParams.get("tarefas")); (c.desdes = c.desdes || []).push(d); return c.operacional ? r.fulfill({ json: c.operacional(d) }) : r.fulfill({ status: 404, json: { erro: "rota não publicada" } }); }
     if (u.includes("/pts-hml/pts/v1/painel/sessoes")) { c.lidos.push("sessoes"); return r.fulfill({ json: { formato: "SESSAO-MANUAL/1", eventos: c.sessoes || FIC.sessoes } }); }
     if (u.includes("/pts-hml/pts/v1/sessoes") && r.request().method() === "POST") { (c.gravados = c.gravados || []).push({ corpo: JSON.parse(r.request().postData()), auth: r.request().headers().authorization }); return r.fulfill({ json: { ok: true, id: 1 } }); }
     if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
+    if (u.includes("/rest/v1/aprovacoes_classe")) c.lidos.push("classes");
     if (u.includes("/rest/v1/aprovacoes_classe")) return r.fulfill({ json: FIC.classes });
     if (u.includes("/rest/v1/demandas")) { c.lidos.push("demandas"); return r.fulfill({ json: FIC.demandas }); }
     if (u.includes("/rest/v1/")) return r.fulfill({ json: [] });
@@ -417,4 +427,184 @@ test("E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sess
   assert.ok(!c2.lidos.includes("sessoes")); assert.equal((c2.gravados || []).length, 0);
   assert.deepEqual(erros, []);
   await c.close(); await c2.close(); comCorrecaoD7(false);
+});
+
+/* ---- estado_operacional do D1 (d4497e6), 25/12: a rota é SIMULADA; o relógio da página é acelerado para medir uma hora de uso ---- */
+const FOP = require("../operacional/exemplo-operacional.js");
+const contar = (l) => ({ central: l.filter((x) => ["central", "resumo", "classes", "demandas"].includes(x)).length, operacional: l.filter((x) => x === "operacional").length, github: l.filter((x) => x === "github").length });
+async function abrirComRelogio(atributos, { ponte, ramos, operacional } = {}) {
+  comCorrecaoD7(true);
+  const salvo = troca["/index.html"], arq = "/aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js";
+  troca["/index.html"] = salvo.replace(LINHA, LINHA.replace("<script ", `<script data-intervalo="300" ${atributos} `));
+  if (ponte) troca[arq] = ponte;
+  const c = await nav.newContext({ ...APARELHOS["galaxy-tab-paisagem"] }); await rotas(c); c.ramos = ramos; c.operacional = operacional; if (operacional) c.central = FOP.central();
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const p = await c.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.clock.install({ time: new Date(FOP.AGORA) });
+  await p.goto(base + "/index.html"); await p.waitForSelector("#menuGestao [data-v]", { state: "attached" }); 
+  await p.waitForFunction(() => typeof VISTAS !== "undefined" && VISTAS.acompanhamento); await new Promise((ok) => setTimeout(ok, 1000));
+  c.lidos.length = 0;   // as leituras que o próprio Estúdio faz ao abrir não são do painel
+  await p.evaluate(() => ir("acompanhamento"));
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame(); await f.waitForSelector("#exec .ex");
+  const passar = async (min) => { const n = c.lidos.length; await p.clock.fastForward(min * 60000); for (let i = 0, u = -1; i < 40 && (u !== c.lidos.length || u === n); i++) { u = c.lidos.length; await new Promise((ok) => setTimeout(ok, 120)); } };
+  const fim = async () => { troca["/index.html"] = salvo; delete troca[arq]; await c.close(); comCorrecaoD7(false); assert.deepEqual(erros, []); };
+  return { c, p, f, passar, fim, agora: () => p.evaluate(() => Date.now()) };
+}
+
+test("E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova", async () => {
+  const medir = async (atr, op) => {
+    let t = Date.parse(FOP.AGORA);
+    const v = await abrirComRelogio(atr, { operacional: op && (() => { const d = FOP.doc(); d.lido_em = new Date(t).toISOString(); return d; }) });
+    for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
+    const r = { ...contar(v.c.lidos), daPonte: await v.p.evaluate(() => window.AcompanhamentoNoEstudio.consultas()), desdes: v.c.desdes || [], fontes: await v.f.textContent("#fontes") };
+    await v.fim(); return r;
+  };
+  const sem = await medir("", null), com = await medir('data-operacional="/pts/v1/painel/operacional"', true);
+  console.log("# 1 h, a cada 5 min · sem: " + JSON.stringify([sem.central, sem.operacional]) + " · com: " + JSON.stringify([com.central, com.operacional]));
+  assert.deepEqual([sem.central, sem.operacional], [13 * 4, 0], "sem o atributo: as 4 leituras de sempre, nada novo");
+  assert.equal(com.operacional, 13, "uma leitura do estado_operacional por atualização"); assert.equal(com.central, 3 * 4, "leitura completa só na abertura e a cada 30 min");
+  assert.deepEqual([com.daPonte.central, com.daPonte.operacional], [com.central, com.operacional], "a contagem da ponte confere com a rede");
+  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], FOP.doc().cursor, "da segunda em diante, o cursor volta igual");
+  assert.match(com.fontes, /okestado_operacional \(D1\)/);
+});
+
+test("E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas", async () => {
+  let t = Date.parse(FOP.AGORA), some = false;
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.lido_em = new Date(t).toISOString(); if (some) d.ordens_abertas = d.ordens_abertas.slice(2); return d; } });
+  some = true; for (let i = 0; i < 4; i++) { t += 300000; await v.passar(5); }
+  assert.deepEqual([contar(v.c.lidos).central, contar(v.c.lidos).operacional], [2 * 4, 5]); assert.match(await v.f.textContent("#fontes"), /leitura completa às/); await v.fim();
+});
+
+test("E-OP-06 contrato e8b99c1: 1 h dá as mesmas 25 leituras; página cheia segue do cursor, sem leitura completa; resposta perdida repete do mesmo ponto", async () => {
+  let t = Date.parse(FOP.AGORA), paginas = 0, falha = false, k = 0; const cur = () => "JO2~" + (++k) + "~1~~~~~0~~~~0";
+  const doc = () => { if (falha) return null; const mais = paginas > 0; if (mais) paginas--; return { ...FOP.doc(), lido_em: new Date(t).toISOString(), cursor: cur(), ha_mais: mais }; };
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: doc });
+  for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
+  let n = contar(v.c.lidos); assert.deepEqual([n.central, n.operacional], [12, 13]);
+  const ds = v.c.desdes; assert.equal(ds[0], null); assert.equal(ds[1], "JO2~1~1~~~~~0~~~~0"); assert.equal(ds[2], "JO2~2~1~~~~~0~~~~0", "o cursor vai como veio");
+  paginas = 9; t += 300000; await v.passar(5); let m = contar(v.c.lidos); assert.deepEqual([m.central - n.central, m.operacional - n.operacional], [0, 4], "no máximo 4 páginas por atualização, nenhuma completa");
+  assert.match(await v.f.textContent("#fontes"), /há mais novidades/); const ult = "JO2~" + k + "~1~~~~~0~~~~0";
+  paginas = 0; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), ult, "a atualização seguinte continua de onde parou"); const antes = "JO2~" + k + "~1~~~~~0~~~~0";
+  falha = true; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes);
+  assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*usando as leituras completas/); m = contar(v.c.lidos);
+  falha = false; t += 300000; await v.passar(5); assert.equal(v.c.desdes.at(-1), antes, "a leitura perdida é repetida do mesmo cursor"); assert.equal(contar(v.c.lidos).central, m.central, "sem outra leitura completa"); await v.fim();
+});
+
+test("E-OP-07 impedimento de uma finalidade: já na abertura o cartão mostra disponível para outras, com o impedimento à vista e sem corte; as tarefas vão na mesma leitura", async () => {
+  const T = "TSK-20270101-FICT01", c0 = FOP.central, central = () => { const c = c0(); c.ordens.push(FOP.ordem("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, [["impedimento", 29, "d3-hml", "falta acesso fictício"]], T)); return c; };
+  FOP.central = central; let v;
+  try {
+    v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.ordens_abertas.push(FOP.aberta("ORD-FICT-OP9", "desenvolvedor-3", "impedida", 30, true, ["impedimento", 29, "d3-hml"], null, T));
+      d.tarefas = [{ id: T, chaves_ocupadas: [{ codigo: "ORD-FICT-OP9", para: "desenvolvedor-3", finalidade: "auditar", situacao: "impedida" }] }]; return d; } });
+  } finally { FOP.central = c0; }
+  assert.deepEqual(v.c.tarefas, [T], "uma leitura só, com a tarefa da ordem impedida"); assert.equal(contar(v.c.lidos).central, 4);
+  const k = v.f.locator('#exec [data-dev="D3"]'); assert.equal(await k.getAttribute("data-situacao"), "disponivel"); assert.match(await k.textContent(), /só na finalidade da ordem ORD-FICT-OP9[\s\S]*Nova ordem/);
+  await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))));
+  assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), []);
+  await k.click(); assert.match(await v.f.textContent("#jbox"), /Impedimentos atuais \(1\)[\s\S]*Validade: vencida[\s\S]*mesma finalidade só depois da baixa desta ordem; outra finalidade pode agora/); await v.fim();
+});
+
+test("E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte", async () => {
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => FOP.doc() });
+  const sit = await v.f.$$eval("#exec .ex", (xs) => xs.map((x) => x.dataset.situacao)); assert.equal(sit.length, 8); assert.equal(sit[1], "impedido");
+  assert.match(await v.f.textContent('#exec [data-dev="D1"]'), /Nova ordem\s*não agora/i);
+  await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))));
+  assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), []);
+  await v.f.locator('#exec [data-dev="D1"]').click(); assert.match(await v.f.textContent("#jbox"), /Nova ordem \(estado_operacional da Central\)[\s\S]*janela 4 de 12[\s\S]*24 h: 4 de 24/);
+  await v.f.locator("[data-fechar]").click(); await v.f.locator('#exec [data-dev="D7"]').click(); assert.match(await v.f.textContent("#jbox"), /fora da Central[\s\S]*não cobre o D7/);
+  await v.fim();
+});
+
+test("E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o \"Atualizar agora\"", async () => {
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"');
+  for (let i = 0; i < 3; i++) await v.passar(5);
+  const n = contar(v.c.lidos); assert.equal(n.operacional, 1, "uma tentativa só"); assert.equal(n.central, 16);
+  assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*404[\s\S]*leituras completas/); assert.equal(await v.f.locator("#exec .ex").count(), 8);
+  v.c.operacional = () => FOP.doc(); await v.f.click("#btAtualizar"); await v.f.waitForFunction(() => /estado_operacional \(D1\)[\s\S]*3 agentes/.test(document.getElementById("fontes").textContent));
+  await v.fim();
+});
+
+test("E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma", async () => {
+  const em = (h) => FOP.H(h);
+  const ramos = [{ ramo: "ponte-agentes", sha: "p1", em: em(0.01), titulo: "" }, { ramo: "claude/d4-a", sha: "a1", em: em(5), titulo: "D4 · a" }, { ramo: "claude/d8-b", sha: "b2", criadoCom: "b1", criadoEm: em(50), em: em(3), titulo: "D8 · b" }];
+  const v = await abrirComRelogio("", { ramos });
+  await v.passar(6); const antes = contar(v.c.lidos).github;   // abertura: lista + criações + 1 data; depois: só a lista
+  const d8 = await v.f.evaluate(() => window.AcompanhamentoPainel.estado().desenvolvedores[7].monitor.ultimaAtualizacao); assert.equal(Date.parse(d8.em), Date.parse(em(3)));
+  assert.equal(await v.f.evaluate(() => window.AcompanhamentoPainel.estado().desenvolvedores[3].evidencia.chave), "comprovada");
+  assert.deepEqual(v.c.datas, ["claude/d8-b"]); assert.equal(antes, 4);
+  ramos[1].sha = "a2"; ramos[1].em = em(-0.15); await v.passar(5);
+  assert.deepEqual(v.c.datas, ["claude/d8-b", "claude/d4-a"]); assert.equal(contar(v.c.lidos).github, antes + 2);
+  await v.fim();
+});
+
+/* ---- espera de recebimento (parecer do D5 sobre 857bb3a): TL-01 a TL-04 e PN-14; linha do tempo em operacional/exemplo-espera.js ---- */
+const ESP = require("../operacional/exemplo-espera.js"), FOTOS = process.env.FOTOS_ESPERA || "";
+const LIGADO = 'data-operacional="/pts/v1/painel/operacional"';
+async function telaDaEspera(ligado, op) {
+  const doc = (m, desde) => { const x = ESP.cenario(m, { ...op, desde }), d = FOP.doc(); return { ...d, ...x.doc, agentes: [...d.agentes.filter((a) => a.agente !== ESP.AG), ...x.doc.agentes], ordens_abertas: [...x.doc.ordens_abertas, ...d.ordens_abertas.filter((o) => o.para !== ESP.AG)] }; };
+  const central = (m) => { const c = FOP.central(), x = ESP.cenario(m, op).central; return { ...c, limites: x.limites, ordens: [...x.ordens, ...c.ordens] }; };
+  let m = 0, ant = -Infinity;
+  const v = await abrirComRelogio(ligado ? LIGADO : "", { operacional: ligado ? () => { const d = doc(m, ant); ant = m - 1; return d; } : null }); v.c.central = central(0);
+  const ir = async (min) => { const falta = min - m; m = min; v.c.central = central(min); await v.passar(falta); await v.f.click("#btAtualizar"); await new Promise((ok) => setTimeout(ok, 500)); await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))); };
+  const k = v.f.locator('#exec [data-dev="D1"]');
+  const ver = async (foto) => { if (FOTOS && foto) await v.p.screenshot({ path: join(FOTOS, foto + ".png") });
+    assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), [], "nenhum corte");
+    return { sit: await k.getAttribute("data-situacao"), t: (await k.innerText()).replace(/\s+/g, " "), nome: await k.getAttribute("aria-label") }; };
+  return { v, ir, ver, k };
+}
+
+test("TL-01 e TL-04 leitura antiga aos 14 min: Aguardando, com o tempo de espera e a tentativa à vista no cartão e no detalhe", async () => {
+  const { v, ir, ver, k } = await telaDaEspera(false); await ir(14); const a = await ver("espera-leitura-antiga-14min");
+  assert.equal(a.sit, "aguardando"); assert.match(a.t, /há 14 min/); assert.match(a.t, /14 min sem receber/); assert.match(a.nome, /tentativa 1 de 2/); assert.equal(contar(v.c.lidos).operacional, 0);
+  await k.click(); assert.match(await v.f.textContent("#jbox"), /há 14 min · tentativa 1 de 2 · ordem ORD-FICT-ESP acionada, ainda sem recebimento registrado; se nada chegar até 12:20/); await v.fim();
+});
+
+test("TL-02 e TL-04 leitura nova: espera, retomada, redisparo e segunda falha, sem nunca indicar nova ordem", async () => {
+  const { v, ir, ver } = await telaDaEspera(true);
+  const passos = [[6, "aguardando", /há 6 min/, "tentativa 1 de 2"], [20.5, "aguardando", /há 20 min/, "em retomada automática"], [24, "aguardando", /há 24 min/, "tentativa 2 de 2"], [42, "impedido", /precisa da decisão do Renato/, null]];
+  for (const [m, sit, tempo, nome] of passos) { await ir(m); const a = await ver("espera-leitura-nova-" + Math.floor(m) + "min"); assert.equal(a.sit, sit, "min " + m); assert.match(a.t, tempo); if (nome) assert.ok(a.nome.includes(nome), a.nome); assert.doesNotMatch(a.t, /pode agora|só outra finalidade/); }
+  await v.f.locator('#exec [data-dev="D1"]').click(); assert.match(await v.f.textContent("#jbox"), /não foi recebida em 2 tentativas; reabrir ou cancelar/); await v.fim();
+});
+
+test("TL-03 duas sessões na mesma ordem: alerta no cartão e no detalhe, sem mudar a situação", async () => {
+  const rec = (m, s) => [m, "recebida", "dev1-claude", "", s], { v, ir, ver, k } = await telaDaEspera(true, { fases: ["emitida", "acionada", "retomada", "redisparo", rec(23, "session_AAAAAAAAAAAA"), rec(25, "session_BBBBBBBBBBBB")] });
+  await ir(26); const a = await ver("duas-sessoes"); assert.equal(a.sit, "trabalhando"); assert.match(a.t, /duas sessões|possíveis 2 sessões/); await k.click(); assert.match(await v.f.textContent("#jbox"), /Conferir qual sessão vale antes de aceitar a entrega/); await v.fim();
+});
+
+for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("LV-T3 leitura " + nome + ": página aberta e Central em 503, os limites passam de 15 min e o cartão, o detalhe e o Resumo informam, sem prever acionamento", async () => {
+  const PREVE = /aciona a mesma ordem de novo|vai acionar|em retomada|recuperação automática|tentativa \d de \d/, AVISO = /desatualizados há mais de 15 min(?:,| \() ?última leitura 10\/01 12:08\)/;
+  const { v, ir, ver, k } = await telaDaEspera(ligado, { fases: ["emitida", "acionada"] }), caixa = () => v.f.textContent("#jbox"), lida = () => v.f.textContent("#lidoEm b"), resumo = () => v.f.evaluate(() => window.AcompanhamentoPainel.resumo());
+  await ir(8); let a = await ver(); assert.match(a.nome, /aciona a mesma ordem de novo/); assert.doesNotMatch(a.t, /desatualizados/); const hora = await lida();
+  v.c.falharCentral = true; v.c.operacional = () => null; await k.click(); assert.match(await caixa(), PREVE);
+  await v.passar(14); assert.match(await caixa(), PREVE, "14 min: ainda vale"); assert.match(await v.f.textContent("#alertaAntigo"), /503/);
+  const n = contar(v.c.lidos); await v.p.clock.fastForward(75000); await v.f.waitForFunction(() => /desatualizados/.test(document.getElementById("jbox").textContent)); assert.deepEqual(contar(v.c.lidos).github, n.github);
+  assert.match(await caixa(), AVISO); assert.doesNotMatch(await caixa(), PREVE, "o detalhe aberto muda sozinho"); assert.match(await caixa(), /Limites da Central/);
+  if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "limites-detalhe-" + nome + ".png") }); await v.f.click("[data-fechar]");
+  a = await ver("limites-cartao-" + nome); assert.equal(a.sit, "aguardando"); assert.match(a.t, /Limites\s*indisponíveis/i); assert.match(a.nome, AVISO); assert.doesNotMatch(a.nome + a.t, PREVE); assert.equal(await lida(), hora, "a hora da última leitura não muda");
+  await v.f.click("#btResumo"); assert.match(await v.f.textContent("#resumoTxt"), AVISO); assert.doesNotMatch(await v.f.textContent("#resumoTxt"), PREVE); if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "limites-resumo-" + nome + ".png") });
+  await v.f.waitForFunction(() => true); const j = await v.p.evaluate(() => window.AcompanhamentoNoEstudio.resumo()); assert.ok(j.desenvolvedores[0].espera.limitesDesatualizados); assert.equal((await resumo()).desenvolvedores[0].espera.previsao, null);
+  v.c.falharCentral = false; const x = ESP.cenario(24, { fases: ["emitida", "acionada"] }); v.c.central = { ...FOP.central(), ...x.central }; v.c.operacional = ligado ? () => x.doc : null; await v.f.evaluate(() => document.getElementById("btAtualizar").click());
+  await v.f.waitForFunction(() => !/desatualizados/.test(document.getElementById("resumoTxt").textContent)); await v.fim();
+});
+
+for (const [nome, ligado] of [["antiga", false], ["nova", true]]) test("FP-03 leitura " + nome + ": com a Central em 503, 'pode agora' vira 'Disponibilidade não confirmada'; quando ela responde, a atualização automática restabelece tudo sozinha", async () => {
+  const { v, ir, ver } = await telaDaEspera(ligado, { fases: ["emitida", "acionada"] }), k3 = v.f.locator('#exec [data-dev="D3"]'), t3 = async () => (await k3.innerText()).replace(/\s+/g, " "), PODE = /pode agora/i;
+  await ir(8); const antes = [await t3(), await k3.getAttribute("data-situacao"), (await ver()).nome]; if (ligado) { assert.match(antes[0], PODE); assert.equal(antes[1], "disponivel"); }
+  const bom = v.c.operacional; v.c.falharCentral = true; v.c.operacional = () => null; await k3.click(); if (ligado) assert.match(await v.f.textContent("#jbox"), PODE); await v.passar(14); await v.p.clock.fastForward(75000);
+  await v.f.waitForFunction(() => /indisponíveis/.test(document.querySelector('#exec [data-dev="D1"]').textContent)); const caixa = await v.f.textContent("#jbox"); assert.doesNotMatch(caixa, PODE, "o detalhe aberto muda sozinho");
+  if (ligado) { assert.match(caixa, /Disponibilidade não confirmada/); assert.match(await t3(), /Disponibilidade não confirmada/); assert.notEqual(await k3.getAttribute("data-situacao"), "disponivel"); if (FOTOS) await v.p.screenshot({ path: join(FOTOS, "nao-confirmada-detalhe.png") }); }
+  assert.doesNotMatch(await v.f.evaluate(() => window.AcompanhamentoPainel.resumo().texto), PODE); await v.f.click("[data-fechar]"); await ver("nao-confirmada-" + nome); if (!ligado) { assert.equal(await k3.getAttribute("data-situacao"), antes[1]); assert.doesNotMatch(await t3(), /não confirmada/, "sem o estado_operacional não há permissão a vencer"); }
+  // a Central volta: nenhum clique, só a atualização automática de 5 em 5 min
+  const agora = ESP.cenario(28, { fases: ["emitida", "acionada", "retomada", "redisparo"] }), op = () => { const d = FOP.doc(); return { ...d, ...agora.doc, lido_em: ESP.iso(28), limites: ESP.limitesHml(28), agentes: [...d.agentes.filter((a) => a.agente !== ESP.AG), ...agora.doc.agentes], ordens_abertas: [...agora.doc.ordens_abertas, ...d.ordens_abertas.filter((o) => o.para !== ESP.AG)] }; };
+  const c = FOP.central(); v.c.central = { ...c, limites: ESP.limitesHml(28), ordens: [...agora.central.ordens, ...c.ordens] }; v.c.falharCentral = false; if (ligado) v.c.operacional = op; assert.ok(bom || !ligado);
+  await v.passar(5); await v.f.waitForFunction(() => document.getElementById("alertaAntigo").hidden && !/indisponíveis|não confirmada/.test(document.getElementById("exec").textContent));
+  assert.match((await ver("restabelecida-" + nome)).nome, /tentativa 2 de 2/); assert.equal(await k3.getAttribute("data-situacao"), antes[1]); if (ligado) assert.match(await t3(), PODE); await v.fim();
+});
+
+test("PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos", async () => {
+  const pedidos = [], abertos = [];
+  for (let i = 0; i < 8; i++) { const x = await telaDaEspera(true); x.v.c.on("request", (r) => { if (!r.url().startsWith(base)) pedidos.push(r.method() + " " + r.url()); }); abertos.push(x); }
+  await Promise.all(abertos.map((x) => x.ir(20.5))); const vistos = await Promise.all(abertos.map((x) => x.k.getAttribute("aria-label")));
+  assert.equal(new Set(vistos).size, 1); assert.match(vistos[0], /em retomada automática/); assert.equal(pedidos.filter((u) => u.includes("/painel/operacional")).length % 8, 0); assert.ok(abertos.every((x) => x.v.c.lidos.includes("operacional")));
+  assert.deepEqual(pedidos.filter((u) => !u.startsWith("GET ") || /ciclo|acionar|\/ordens?\b/.test(u)), []); for (const x of abertos.reverse()) { assert.ok(!x.v.c.lidos.some((l) => l.startsWith("ESCRITA"))); await x.v.fim(); }
 });

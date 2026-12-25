@@ -69,5 +69,43 @@ M68 morta
 M69 morta
 M70 morta
 M71 morta
+M72 morta
+M73 morta
+M74 morta
+M75 morta
+M76 morta
+M77 morta
+M78 morta
+M79 morta
+M80 morta
+M81 morta
+M82 morta
+M83 morta
+M84 morta
+M85 morta
+M86 morta
+M87 morta
+M88 morta
+M89 morta
+M90 morta
+M91 morta
+M92 morta
+M93 morta
+M94 morta
+M95 morta
+M96 morta
+M97 morta
+M98 morta
+M99 morta
+M100 morta
+M101 morta
+M102 morta
+M103 morta
+M104 morta
+M105 morta
+M106 morta
+M107 morta
+M108 morta
+M109 morta
 controle sem mutação: passa
-mutações: 71 mortas de 71
+mutações: 109 mortas de 109

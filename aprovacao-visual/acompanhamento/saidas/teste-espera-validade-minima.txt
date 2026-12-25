@@ -1,0 +1,20 @@
+OBS-1, validade mínima na hora prevista da retomada · dados simulados · 2026-12-25T04:59:58Z
+ok 1 - PN-01 espera correta aos 1, 6, 14 e 19 min: 🟡, tempo do acionamento, tentativa 1 de 2 e previsão da retomada
+ok 2 - PN-02 leitura antiga: a mesma espera, Aguardando em vez de Sem informação, mesmo com impedimento anterior de outra finalidade
+ok 3 - PN-03 alerta sem recebimento depois de 5 min, nas duas leituras; antes não
+ok 4 - PN-04 última fase retomada: sem indicação de nova ordem, mesmo com a Central respondendo que pode
+ok 5 - PN-05 ordens acionadas ao mesmo tempo: nada de nova ordem, e as duas aparecem no alerta
+ok 6 - PN-06 redisparo da mesma ordem: tentativa 2 de 2, e o tempo continua do primeiro acionamento
+ok 7 - PN-07 segunda tentativa sem recebimento: 🔴, decisão do Renato, e agente_parado não é entrega aguardando aprovação
+ok 8 - PN-08 falha HTTP 503: dita como falha, não como acionada; vale pela fase ou pelo ultimo_resultado
+ok 9 - PN-09 recebimento tardio encerra a espera e o alerta
+ok 10 - PN-10 dois recebimentos da mesma ordem sem reabertura no meio: alerta; reabertura, repetição da mesma sessão ou troca do número da execução não alertam
+ok 11 - PN-11 ordem esquecida: aos 81 min, sem a Central agir, é destacada nas duas leituras
+ok 12 - PN-12 ordem vencida sem recebimento não libera o desenvolvedor; só um registro posterior dele tira a espera
+ok 13 - PN-13 leitura incremental igual à completa em cada momento, sem linha repetida
+ok 14 - V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prevê novo acionamento
+ok 15 - OBS-1 validade mínima da Central na hora prevista da retomada: sem 25 min restantes, o painel não anuncia novo acionamento
+# pass 15
+# fail 0
+O caso OBS-1 sobre o núcleo do 9f5e753: falha
+vencida e com folga, contra 9f5e753: 2816 momentos, 0 diferentes · dados reais iguais: true

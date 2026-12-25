@@ -1,0 +1,8 @@
+TL-01 a TL-04 e PN-14 no Chromium, rede simulada
+ok 1 - TL-01 e TL-04 leitura antiga aos 14 min: Aguardando, com o tempo de espera e a tentativa à vista no cartão e no detalhe
+ok 2 - TL-02 e TL-04 leitura nova: espera, retomada, redisparo e segunda falha, sem nunca indicar nova ordem
+ok 3 - TL-03 duas sessões na mesma ordem: alerta no cartão e no detalhe, sem mudar a situação
+ok 4 - PN-14 oito painéis ao mesmo tempo durante a retomada: só leituras, nenhum disparo, e a mesma resposta em todos
+# tests 4
+# pass 4
+# fail 0

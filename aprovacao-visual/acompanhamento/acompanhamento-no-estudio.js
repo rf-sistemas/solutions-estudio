@@ -24,6 +24,11 @@
  *    de uma atividade aberta até o alerta ⚠ (a sessão pode combinar outro valor em proximo_sinal_min).
  *  - Resumo para a Joana: o quadro manda {tipo:"acompanhamento:resumo", resumo} quando é aberto; fica em AcompanhamentoNoEstudio.resumo().
  *
+ *  - estado_operacional (D1, e8b99c1; 25/12): data-operacional="/pts/v1/painel/operacional" (rota que o D1 publica na Central e devolve o
+ *    documento JOANA-OPERACIONAL/2; aceita ?cursor= e &tarefas=TSK-…,TSK-…). Com ela, cada atualização automática faz UMA leitura à Central (só o que mudou) em vez
+ *    das quatro completas; as completas voltam a cada data-base-min (30), no "Atualizar agora" ou quando o documento não basta.
+ *    Sem o atributo, tudo continua como antes, sem nenhuma consulta nova. Rota ausente ou recusada: volta sozinho às leituras completas.
+ *
  * Uso: <script src="aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js" data-acompanhamento="aprovacao-visual/acompanhamento/index.html"></script>
  * Reversão: tirar a linha. Só grava se data-sessoes-registrar estiver presente (e então só pela rota da Central); sem ele, não grava nada.
  */
@@ -48,10 +53,17 @@
   const SESSOES = caminho(ds.sessoes);
   const SESSOES_REGISTRAR = caminho(ds.sessoesRegistrar);
   const ALERTA_MIN = Math.min(1440, Math.max(5, Number(ds.alertaMin) || 60));
+  const OPERACIONAL = caminho(ds.operacional);
+  const BASE_MIN = Math.min(240, Math.max(5, Number(ds.baseMin) || 30));
+  const consultas = { central: 0, operacional: 0, github: 0 };   // contagem desta página, para conferência
+  let base = null, opAnterior = null, proximo = null, opRecusada = null, emVoo = null, modulo = null;
+  const PAGINAS = 4;   // teto por atualização: nunca mais leituras que as 4 completas que elas substituem
+  const revistos = new Set();
   let ultimoResumo = null;
   const ICONE = '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0"/>';
   const ALVO = location.origin && location.origin !== "null" ? location.origin : "*";
   let quadro = null, relogio = null, repoCache = { em: 0, dados: null, situacao: null };
+  const datasRamos = {};   // repo → { ramo: {sha, em} }: a data de um commit não muda, então só se pergunta uma vez
 
   /* global MENU, VISTAS, I, E, desenharMenu, demo, pts, rest, ir */   // declarados pelo script principal do Estúdio (opcionais)
 
@@ -77,42 +89,131 @@
   function enviar(m) { if (ainda() && quadro.contentWindow) quadro.contentWindow.postMessage(m, ALVO); }
   function pararRelogio() { if (relogio) clearInterval(relogio); relogio = null; }
 
+  /* Sinal dos ramos claude/dN-*. A lista geral de envios do repositório passou a ser tomada pelos envios automáticos da ponte (ponte-agentes),
+     que escondiam o D4 ao D8. Agora: 1 leitura da lista de ramos; a data só é pedida para o ramo cujo commit mudou. */
+  const github = async (r, cam) => {
+    consultas.github++;
+    const x = await fetch(`https://api.github.com/repos/${r}/${cam}`, { headers: { Accept: "application/vnd.github+json" }, credentials: "omit" });
+    if (!x.ok) throw new Error(r + " " + x.status);
+    return x.json();
+  };
+  const guardaRamos = (r, v) => { const k = "sol-d6-acomp-ramos-" + r; try { if (v) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) {} return null; };
+  async function lerRamos(r) {
+    const refs = (await github(r, "git/matching-refs/heads/claude/d")).map((x) => ({ ramo: String(x.ref || "").replace(/^refs\/heads\//, ""), sha: x.object && x.object.sha }))
+      .filter((x) => /^claude\/d[1-8]-/.test(x.ramo) && x.sha);
+    let conhecidos = datasRamos[r] || guardaRamos(r);
+    let procurar;
+    if (conhecidos) procurar = refs.filter((x) => !conhecidos[x.ramo] || conhecidos[x.ramo].sha !== x.sha);
+    else {   // primeira vez neste aparelho: a data de criação já responde pelos ramos com um só envio; dos demais, os 2 mais novos de cada um
+      const criacoes = Object.fromEntries((await github(r, "activity?per_page=100&activity_type=branch_creation")).map((a) => [String(a.ref || "").replace(/^refs\/heads\//, ""), a]));
+      conhecidos = {}; const porDev = {};
+      for (const x of refs) {
+        const c = criacoes[x.ramo];
+        conhecidos[x.ramo] = { sha: x.sha, em: c && c.after === x.sha ? c.timestamp : null };
+        if (c && c.after !== x.sha) (porDev[x.ramo.slice(7, 9)] = porDev[x.ramo.slice(7, 9)] || []).push({ ...x, criado: c.timestamp });
+      }
+      procurar = Object.values(porDev).flatMap((l) => l.sort((a, b) => Date.parse(b.criado) - Date.parse(a.criado)).slice(0, 2));
+    }
+    for (const x of procurar.slice(0, 16)) {
+      let c; try { c = await github(r, "commits/" + x.sha); } catch (e) { break; }   // limite do GitHub: fica o que já se sabe; o resto na próxima
+      conhecidos[x.ramo] = { sha: x.sha, em: (c.commit && c.commit.committer && c.commit.committer.date) || null, titulo: String((c.commit && c.commit.message) || "").split("\n")[0].slice(0, 140) };
+    }
+    const vivos = new Set(refs.map((x) => x.ramo));
+    for (const k of Object.keys(conhecidos)) if (!vivos.has(k)) delete conhecidos[k];
+    datasRamos[r] = conhecidos; guardaRamos(r, conhecidos);
+    return Object.entries(conhecidos).filter(([, v]) => v.em).map(([ramo, v]) => ({ repo: r, ramo, sha: v.sha, em: v.em, titulo: v.titulo || "" }));
+  }
   async function lerRepos() {
     if (!REPOS.length) return { dados: [], situacao: null };
     if (repoCache.dados && Date.now() - repoCache.em < 5 * 60000) return repoCache;   // GitHub sem credencial: 60 leituras/h
     const dados = [], falhas = [];
-    for (const r of REPOS) {
-      try {
-        const x = await fetch(`https://api.github.com/repos/${r}/activity?per_page=100&activity_type=push`, { headers: { Accept: "application/vnd.github+json" }, credentials: "omit" });
-        if (!x.ok) { falhas.push(r + " " + x.status); continue; }
-        for (const a of await x.json()) dados.push({ repo: r, ramo: String(a.ref || "").replace(/^refs\/heads\//, ""), sha: a.after, em: a.timestamp, titulo: "" });
-      } catch (e) { falhas.push(r + " sem rede"); }
-    }
+    for (const r of REPOS) { try { dados.push(...await lerRamos(r)); } catch (e) { falhas.push(/ \d+$/.test(e.message) ? e.message : r + " sem rede"); } }
     repoCache = { em: Date.now(), dados, situacao: falhas.length ? "falha: " + falhas.join(", ") : null };
     return repoCache;
   }
 
-  async function ler() {
+  /* ---- estado_operacional: o módulo de junção só é carregado quando a rota está ligada ---- */
+  function carregarModulo() {
+    if (window.EstadoOperacional) return Promise.resolve(window.EstadoOperacional);
+    modulo = modulo || new Promise((ok, falha) => {
+      const s = document.createElement("script"); s.src = SRC.replace(/[^/]*$/, "") + "operacional/estado-operacional.js";
+      s.onload = () => ok(window.EstadoOperacional); s.onerror = () => { modulo = null; falha(new Error("módulo do estado_operacional não carregou")); }; document.head.appendChild(s);
+    });
+    return modulo;
+  }
+  async function lerOperacional(cursor, central) {
+    const M = await carregarModulo();
+    consultas.operacional++;
+    const q = [cursor ? "cursor=" + encodeURIComponent(cursor) : "", M.tarefasImpedidas(central).length ? "tarefas=" + M.tarefasImpedidas(central).join(",") : ""].filter(Boolean).join("&");
+    const r = await pts(OPERACIONAL + (q ? (OPERACIONAL.includes("?") ? "&" : "?") + q : ""));
+    if (r.status !== 200) { if ([401, 403, 404, 501].includes(r.status)) opRecusada = r.status; if (r.status === 400 || r.status === 422) proximo = null;   // cursor recusado: recomeça sem ele
+      throw new Error("respondeu " + r.status); }
+    if (!M.valido(r.j)) throw new Error("formato não reconhecido (esperado " + M.FORMATO + ")");
+    return r.j;
+  }
+  const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  /** uma leitura por vez: pedidos simultâneos (relógio, abrir a vista, botão) esperam a mesma */
+  function ler(completa) {
+    if (emVoo) return emVoo;
+    emVoo = lerAgora(completa === true).finally(() => { emVoo = null; });
+    return emVoo;
+  }
+
+  async function lerAgora(completa) {
     if (!ainda()) return pararRelogio();
     if (typeof demo !== "undefined" && demo) { enviar({ tipo: "acompanhamento:aviso", texto: "Modo demonstração do Estúdio: o acompanhamento só mostra dados reais da Central. Entre com a sua conta para ver." }); return; }
     if (typeof pts !== "function" || typeof rest !== "function") { enviar({ tipo: "acompanhamento:aviso", texto: "Esta versão do Estúdio não tem as rotas da Central disponíveis para o painel." }); return; }
     const fontes = [];
     let n = 0;   // fontes na ordem fixa da lista, não na ordem em que respondem
     const tentar = async (nome, f) => { const i = n++; try { const r = await f(); fontes[i] = { nome, situacao: "ok", detalhe: r.detalhe }; return r.dados; } catch (e) { fontes[i] = { nome, situacao: "falha", detalhe: String((e && e.message) || e).slice(0, 120) }; return null; } };
+    const ptsC = (u) => { consultas.central++; return pts(u); }, restC = (u) => { consultas.central++; return rest(u); };
+    // com o estado_operacional ligado: primeiro só o que mudou; a leitura completa só se ela venceu, se foi pedida ou se o documento não basta
+    if (completa) opRecusada = null;
+    let op = null, falhaOp = null, porque = null;
+    const usarOp = !!OPERACIONAL && !opRecusada;
+    const baseVale = !!base && !completa && Date.now() - base.em < BASE_MIN * 60000;
+    // sem nenhuma leitura completa ainda, ela vem primeiro: é dela que saem as tarefas com ordem impedida a perguntar
+    const opDepois = usarOp && !base;
+    if (usarOp && !opDepois) {
+      try {
+        for (let pag = 1; ; pag++) {
+          const doc = await lerOperacional(proximo, base.central), enviado = proximo;
+          if (baseVale) {
+            const j = window.EstadoOperacional.juntar(base.central, doc, opAnterior, enviado);
+            porque = j.rever.find((x) => !revistos.has(x)) || null;   // o mesmo motivo não refaz a leitura completa duas vezes
+            for (const x of j.rever) if (/^a ordem /.test(x)) revistos.add(x);   // uma leitura completa responde por todas de uma vez
+            if (!porque) { base.central = j.central; proximo = doc.cursor || null; opAnterior = doc; }   // o cursor só anda com a página já somada
+          }
+          op = doc;
+          if (!baseVale || porque || doc.ha_mais !== true || pag >= PAGINAS) break;   // o que faltar segue na próxima atualização, do mesmo ponto
+        }
+      } catch (e) { op = null; falhaOp = String((e && e.message) || e).slice(0, 120); }   // resposta perdida: o cursor fica onde estava
+    }
+    const soNovidades = !!op && baseVale && !porque;
     const lerJson = async (url) => { const x = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!x.ok) throw new Error("respondeu " + x.status); return x.json(); };
-    const [central, resumo, classes, demandas, repo, registro, maestro, sessoes] = await Promise.all([
+    const guardada = (nome, dados, detalhe) => { fontes[n++] = { nome, situacao: "ok", detalhe }; return Promise.resolve(dados); };
+    const as = soNovidades ? "leitura completa às " + hora(base.em) : "";
+    let [central, resumo, classes, demandas, repo, registro, maestro, sessoes] = await Promise.all([
+      ...(soNovidades ? [
+        guardada("Central (ordens, fases, alertas, canais)", base.central, (base.central.ordens || []).length + " ordens · " + as + " + novidades do estado_operacional"),
+        guardada("Registro do PTS (agentes, tarefas, decisões)", base.resumo, as),
+        guardada("Classificação das decisões", base.classes, as),
+        guardada("Demandas da Joana", base.demandas, as),
+      ] : [
       tentar("Central (ordens, fases, alertas, canais)", async () => {
-        let r = await pts("/pts/v1/painel/central?dias=" + DIAS);
-        if (r.status !== 200 && DIAS !== 7) r = await pts("/pts/v1/painel/central?dias=7");
+        let r = await ptsC("/pts/v1/painel/central?dias=" + DIAS);
+        if (r.status !== 200 && DIAS !== 7) r = await ptsC("/pts/v1/painel/central?dias=7");
         if (r.status !== 200) throw new Error("respondeu " + r.status);
         return { dados: r.j, detalhe: (r.j.ordens || []).length + " ordens" };
       }),
       tentar("Registro do PTS (agentes, tarefas, decisões)", async () => {
-        const r = await pts("/pts/v1/painel/resumo"); if (r.status !== 200) throw new Error("respondeu " + r.status);
+        const r = await ptsC("/pts/v1/painel/resumo"); if (r.status !== 200) throw new Error("respondeu " + r.status);
         return { dados: r.j, detalhe: (r.j.agentes || []).length + " agentes, " + (r.j.tarefas || []).length + " tarefas" };
       }),
-      tentar("Classificação das decisões", async () => { const d = await rest("aprovacoes_classe?select=decisao,classe,id&order=id.desc"); return { dados: d, detalhe: d.length + " registros" }; }),
-      tentar("Demandas da Joana", async () => { const d = await rest("demandas?select=id,projeto,titulo,tipo,prioridade,status,origem,criado_em,atualizado_em&order=id"); return { dados: d, detalhe: d.length + " demandas" }; }),
+      tentar("Classificação das decisões", async () => { const d = await restC("aprovacoes_classe?select=decisao,classe,id&order=id.desc"); return { dados: d, detalhe: d.length + " registros" }; }),
+      tentar("Demandas da Joana", async () => { const d = await restC("demandas?select=id,projeto,titulo,tipo,prioridade,status,origem,criado_em,atualizado_em&order=id"); return { dados: d, detalhe: d.length + " demandas" }; }),
+      ]),
       tentar("Repositórios (ramos claude/dN-*)", async () => { const r = await lerRepos(); if (r.situacao) throw new Error(r.situacao); return { dados: r.dados, detalhe: r.dados.length + " envios recentes em " + REPOS.join(", ") }; }),
       REGISTRO ? tentar("Registro de Agentes (D7)", async () => {
         const j = await lerJson(REGISTRO); const d = Array.isArray(j) ? j : j && Array.isArray(j.agentes) ? j.agentes : null;
@@ -131,8 +232,18 @@
         return { dados: ev, detalhe: ev.length + " evento(s)" };
       }) : (fontes[n++] = { nome: "Sessões manuais (D1/D4)", situacao: "pendente", detalhe: "rota de leitura do D1 ainda não publicada (data-sessoes); trabalho fora do Maestro não aparece" }, Promise.resolve(null)),
     ]);
+    if (opDepois && central) try { op = await lerOperacional(proximo, central); } catch (e) { falhaOp = String((e && e.message) || e).slice(0, 120); }
+    if (!soNovidades) {
+      // resposta perdida do estado_operacional: a completa de agora serve de base e a próxima leitura repete do mesmo cursor
+      // só guarda uma leitura completa sem falhas; senão a próxima atualização lê tudo de novo, como sempre foi
+      base = (op || proximo) && central && resumo && classes && demandas ? { em: Date.now(), central, resumo, classes, demandas } : null;
+      if (op && central) { central = window.EstadoOperacional.juntar(central, op, null).central; if (base) base.central = central; }
+    }
+    if (op && !soNovidades) { opAnterior = op; proximo = op.cursor || null; }
+    if (OPERACIONAL) fontes.push(op ? { nome: "estado_operacional (D1)", situacao: "ok", detalhe: (op.agentes || []).length + " agentes" + (op.ha_mais ? " · há mais novidades, seguem na próxima atualização" : "") + (porque ? " · leitura completa refeita: " + porque : "") }
+      : { nome: "estado_operacional (D1)", situacao: "falha", detalhe: (falhaOp || (opRecusada ? "respondeu " + opRecusada : "não lido")) + "; usando as leituras completas" + (opRecusada ? ' (nova tentativa no "Atualizar agora")' : "") });
     if (!ainda()) return;
-    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, sessoes: sessoes || [], fontes: fontes.filter(Boolean),
+    enviar({ tipo: "acompanhamento:entrada", entrada: { agora: new Date().toISOString(), central, resumo, classes, demandas, repositorio: repo, registro, maestro, operacional: op, sessoes: sessoes || [], fontes: fontes.filter(Boolean),
       alertaSemAtualizacaoMin: ALERTA_MIN, config: { intervaloS, antigoMin: ANTIGO },
       registrar: SESSOES_REGISTRAR ? { modo: "real" } : { modo: "off", motivo: "a gravação pelo painel não está ligada (data-sessoes-registrar); registre pelo canal do D4 ou pelo MCP do D1." } } });
   }
@@ -143,7 +254,7 @@
       const r = await pts(SESSOES_REGISTRAR, { method: "POST", body: JSON.stringify(evento) });
       const ok = r.status >= 200 && r.status < 300 && r.j && r.j.ok !== false;
       enviar({ tipo: "acompanhamento:aviso", texto: ok ? "Sessão manual registrada (" + evento.dev + " · " + evento.tipo + ")." : "A Central recusou o registro: " + String((r.j && r.j.erro) || r.status).slice(0, 160) });
-      if (ok) ler();
+      if (ok) Promise.resolve(emVoo).then(() => ler());   // uma leitura já em curso pode ser anterior ao registro
       return { ok, status: r.status };
     } catch (e) { enviar({ tipo: "acompanhamento:aviso", texto: "Sem resposta da Central ao registrar a sessão." }); return { ok: false }; }
   }
@@ -157,12 +268,13 @@
     const t = e.data && e.data.tipo;
     if (t === "acompanhamento:pronto") { const v = Number(e.data.segundos); if (e.data.segundos != null && PERMITIDOS.includes(v)) intervaloS = v; ler(); armar(); }
     if (t === "acompanhamento:intervalo") { const v = Number(e.data.segundos); if (PERMITIDOS.includes(v)) { intervaloS = v; armar(); } }
-    if (t === "acompanhamento:atualizar") { repoCache.em = 0; ler(); }
+    if (t === "acompanhamento:atualizar") { repoCache.em = 0; ler(true); }
     if (t === "acompanhamento:sessao" && e.data.evento) gravarSessao(e.data.evento);
     if (t === "acompanhamento:resumo" && e.data.resumo) ultimoResumo = e.data.resumo;
   });
 
   if (!ligar()) document.addEventListener("DOMContentLoaded", () => { if (!ligar()) setTimeout(ligar, 0); });
-  window.AcompanhamentoNoEstudio = { versao: "4", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
+  window.AcompanhamentoNoEstudio = { versao: "7", intervalo: () => intervaloS, armado: () => !!relogio, abrir: () => (typeof ir === "function" ? ir("acompanhamento") : null), ler,
+    consultas: () => ({ ...consultas }), operacional: { leitura: OPERACIONAL || null, baseMin: BASE_MIN },
     resumo: () => ultimoResumo, sessoes: { leitura: SESSOES || null, gravacao: SESSOES_REGISTRAR || null, alertaMin: ALERTA_MIN } };
 })();

@@ -1,0 +1,70 @@
+Finalização do painel (Renato, 25/12), sobre f080bbc
+
+Navegador:
+ok 1 - E-OP-07 impedimento de uma finalidade: já na abertura o cartão mostra disponível para outras, com o impedimento à vista e sem corte; as tarefas vão na mesma leitura
+ok 2 - E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte
+ok 3 - TL-01 e TL-04 leitura antiga aos 14 min: Aguardando, com o tempo de espera e a tentativa à vista no cartão e no detalhe
+ok 4 - TL-02 e TL-04 leitura nova: espera, retomada, redisparo e segunda falha, sem nunca indicar nova ordem
+ok 5 - TL-03 duas sessões na mesma ordem: alerta no cartão e no detalhe, sem mudar a situação
+ok 6 - LV-T3 leitura antiga: página aberta e Central em 503, os limites passam de 15 min e o cartão, o detalhe e o Resumo informam, sem prever acionamento
+ok 7 - LV-T3 leitura nova: página aberta e Central em 503, os limites passam de 15 min e o cartão, o detalhe e o Resumo informam, sem prever acionamento
+ok 8 - FP-03 leitura antiga: com a Central em 503, 'pode agora' vira 'Disponibilidade não confirmada'; quando ela responde, a atualização automática restabelece tudo sozinha
+ok 9 - FP-03 leitura nova: com a Central em 503, 'pode agora' vira 'Disponibilidade não confirmada'; quando ela responde, a atualização automática restabelece tudo sozinha
+# pass 9
+# fail 0
+
+Núcleo:
+ok 1 - PN-01 espera correta aos 1, 6, 14 e 19 min: 🟡, tempo do acionamento, tentativa 1 de 2 e previsão da retomada
+ok 2 - PN-02 leitura antiga: a mesma espera, Aguardando em vez de Sem informação, mesmo com impedimento anterior de outra finalidade
+ok 3 - PN-03 alerta sem recebimento depois de 5 min, nas duas leituras; antes não
+ok 4 - PN-04 última fase retomada: sem indicação de nova ordem, mesmo com a Central respondendo que pode
+ok 5 - PN-05 ordens acionadas ao mesmo tempo: nada de nova ordem, e as duas aparecem no alerta
+ok 6 - PN-06 redisparo da mesma ordem: tentativa 2 de 2, e o tempo continua do primeiro acionamento
+ok 7 - PN-07 segunda tentativa sem recebimento: 🔴, decisão do Renato, e agente_parado não é entrega aguardando aprovação
+ok 8 - PN-08 falha HTTP 503: dita como falha, não como acionada; vale pela fase ou pelo ultimo_resultado
+ok 9 - PN-09 recebimento tardio encerra a espera e o alerta
+ok 10 - PN-10 dois recebimentos da mesma ordem sem reabertura no meio: alerta; reabertura, repetição da mesma sessão ou troca do número da execução não alertam
+ok 11 - PN-11 ordem esquecida: aos 81 min, sem a Central agir, é destacada nas duas leituras
+ok 12 - PN-12 ordem vencida sem recebimento não libera o desenvolvedor; só um registro posterior dele tira a espera
+ok 13 - PN-13 leitura incremental igual à completa em cada momento, sem linha repetida
+ok 14 - V-1 ordem vencida: a Central registrará o impedimento; nenhum texto prevê novo acionamento
+ok 15 - OBS-1 validade mínima da Central na hora prevista da retomada: sem 25 min restantes, o painel não anuncia novo acionamento
+ok 16 - LM-01 o prazo de retomada é o da Central: 20, 33 ou 45 min mudam a previsão sem mudar código
+ok 17 - LM-02 a validade mínima é a da Central, por desenvolvedor, e sai no texto
+ok 18 - LM-03 o número de retomadas é o da Central: 0, 1 ou 2
+ok 19 - LM-04 o ciclo da Central entra na conta da validade mínima
+ok 20 - LM-05 leitura indisponível: nenhum anúncio de acionamento nem de impedimento, e o alerta de espera continua
+ok 21 - LM-06 falta um dado só: o painel diz qual, e não completa por conta própria
+ok 22 - LM-07 vale a leitura mais nova, sem misturar duas
+ok 23 - LV-T3 núcleo: limites com mais de 15 min pelo relógio da tela ficam indisponíveis, com a hora da última leitura, sem mudar mais nada
+ok 24 - FP-01 'pode agora' lido há mais de 15 min vira 'Disponibilidade não confirmada'; recusa, impedimentos e quem está em curso não mudam; leitura válida restabelece
+ok 25 - FP-02 sem limites ou sem validade da ordem: nenhuma previsão e nenhum valor nulo em texto, em toda combinação
+ok 26 - LM-08 nenhum limite da Central escrito no núcleo
+ok 27 - O-01 sem o documento, nada muda: mesmo resultado de antes, sem campo novo no resumo da Joana
+ok 28 - O-02 pode_emitir_agora = true e nada aberto: 🔵 disponível por afirmação da Central, mesmo com o registro do agente desligado
+ok 29 - O-03 a Central segura (cota, intervalo, sem janela): 🟡 com o motivo dela, nunca 🔵
+ok 30 - O-04 bloqueio pela política: 🔴 com o motivo da Central, e a validade vencida da ordem não encerra o impedimento
+ok 31 - O-05 em curso: 🟢 só com registro do próprio desenvolvedor; acionada sem recebimento é 🟡
+ok 32 - O-06 ordens vencidas sem ninguém receber não contam como trabalho, atribuição nem conflito; dentro do prazo contam
+ok 33 - O-07 impedimento de ordem no prazo continua atual e listado; geral é só o que a Central ou a sessão manual dizem do desenvolvedor
+ok 34 - O-08 D4 a D8: o documento não os cobre, e o painel diz isso; nada de disponível nem parado
+ok 35 - O-09 leitura vencida (mais de 15 min) não decide nada e é dita como vencida
+ok 36 - O-10 entrega aguardando aprovação não esconde a disponibilidade confirmada pela Central; sem a confirmação, 🟡
+ok 37 - O-11 junção: fase nova entra uma vez, ordem nova aparece, conclusão fecha a ordem com a linha de entrega; a entrada não é alterada
+ok 38 - O-12 junção: quando o documento não basta, pede a leitura completa e diz por quê
+ok 39 - O-13 canais e alertas acompanham o documento
+ok 40 - O-14 impedimento de uma finalidade não é geral: com a Central confirmando, 🔵 para outras atividades, com o impedimento à vista
+ok 41 - O-15 as três respostas não dependem uma da outra: no prazo, sem informação de validade e sem resposta da Central
+ok 42 - O-16 causa encerrada com evidência, sem baixa na Central: disponível para outras; a finalidade segue ocupada
+ok 43 - O-22 finalidade ocupada, livre ou a conferir: só o que a Central respondeu em chaves_ocupadas; ordem sem baixa não vira "sem ordem aberta"
+ok 44 - O-17 ordem recebida e vencida não é dada como livre nem como "dentro do prazo"
+ok 45 - O-18 resumo da Joana: uma linha por ordem impedida com as três respostas; campo aditivo, só com o estado_operacional
+ok 46 - O-19 só o formato /2 é aceito; tarefas perguntadas: até 5, das impedidas mais recentes, sem repetir e sem código fora do padrão
+ok 47 - O-20 ha_mais não pede leitura completa nem conclui sumiço; cursor parado e cursor à frente do banco pedem
+ok 48 - O-21 repetição por id entra uma vez; mesmo segundo com ids diferentes continuam duas; precisão de hora diferente não duplica
+ok 49 - O-23 abertas em páginas: o que ficou fora de uma página que já chegou às vencidas está vencido; antes disso, nada se afirma
+# pass 49
+# fail 0
+
+Dentro de 15 min, contra f080bbc: 2240 comparações, 0 diferentes; dados reais de 25/12, sem o relógio da tela: iguais
+Defeitos plantados M130 a M153: 24 de 24 detectados
