@@ -1,0 +1,69 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+== PostgreSQL 16.16, node v22.24.0, deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
+✔ laboratório = HML nas duas funções cujo MD5 o D1 registrou (v0.3)
+== peças juntas, com os ajustes
+✔ IC-01 duas mensagens abertas na mesma conversa: um aviso para cada; respondida a 2ª, só ela fecha e só a 1ª é lembrada; no fim, uma resposta para cada
+✔ IC-02 duas conversas ao mesmo tempo: cada resposta cai na sua; número de uma conversa não fecha a da outra
+✔ IC-03 a resposta foi gravada, mas a Joana não recebeu o retorno: repetir a mesma, ou com outras palavras, não duplica, e os avisos param
+✔ IC-04 ChatGPT fora por 2 h com três mensagens em duas conversas; volta com endereço novo: cada uma chega uma vez e recebe a sua resposta
+✔ IC-05 o mesmo aviso chega duas vezes (queda da borda depois de entregar) e duas execuções da Joana respondem juntas: fica uma resposta
+✔ IC-06 respondida pela v28 enquanto o aviso ainda tentava: as tentativas dela param; a outra mensagem segue tentando e chega
+✔ IC-07 sem nenhum aviso, a Joana recupera pela caixa da v28; a reserva segura o lembrete; tratada sem resposta, os avisos param
+✔ IC-08 aviso da coordenação com duas mensagens do Renato abertas: espera as DUAS respostas, sai uma vez e não fecha nem acorda nada
+✔ IC-09 correção pedida pelo D3: chega à Joana só pelo despertar do D1; não é anunciada como mensagem do solicitante; a conversa avisa uma vez
+✔ IC-10 acordada por uma entrega, a Joana escreve por iniciativa própria enquanto o Renato espera resposta: a mensagem dele não é encerrada; respondida, a avulsa entra
+✔ IC-11 credencial do D3 vencida: a auditoria espera e a conversa diz o motivo só depois das respostas; mensagens seguem normais; regularizada, retoma com uma ordem e um acionamento
+✔ IC-12 v0.3.1: as duas assinaturas caem; entrega do D1 e mensagem do Renato no intervalo; voltam com endereços novos: cada fato sai uma vez, e responder um não encerra o outro
+✔ IC-13 tudo no mesmo instante, 6 vezes: mensagem nova, resposta da v28, aviso da coordenação, ciclo e entrega do D1. Ninguém trava, nada se perde, nada dobra
+✔ IC-14 Joana integral: atendendo, o ChatGPT não é avisado; devolvida, ele é avisado e responde pela v28; a resposta atrasada da integral é recusada
+✔ IC-15 chaves de desligar: com o canal contínuo e a coordenação desligados no meio, a v28 segue respondendo uma a uma e o v0.2 assume os avisos; religados, nada repete
+✔ IC-16 jornada inteira com a tela fechada: pedido, proposta autorizada, D1, correção do D3, D1, aprovação, com perguntas no meio: 4 ordens, cada pergunta com a sua resposta, cada etapa avisada uma vez
+✔ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
+✔ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+✔ casos
+✔ IC-19 o banco cai com um aviso aceito, outro pedido e não despachado, uma resposta e um aviso da coordenação pela metade; volta e retoma sem perder nem repetir
+✔ IC-20 volta da comunicação no meio de uma conversa: nada gravado se perde, a v28 segue respondendo uma a uma, o v0.2 assume, e reinstalar retoma sem repetir
+✔ nenhum impasse (deadlock) no registro do banco até aqui
+== as mesmas peças SEM os ajustes (falham os casos dos três defeitos)
+✖ IC-09 correção pedida pelo D3: chega à Joana só pelo despertar do D1; não é anunciada como mensagem do solicitante; a conversa avisa uma vez
+✖ IC-10 acordada por uma entrega, a Joana escreve por iniciativa própria enquanto o Renato espera resposta: a mensagem dele não é encerrada; respondida, a avulsa entra
+✖ IC-13 tudo no mesmo instante, 6 vezes: mensagem nova, resposta da v28, aviso da coordenação, ciclo e entrega do D1. Ninguém trava, nada se perde, nada dobra
+✖ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
+✖ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+✔ defeitos reproduzidos em IC-09, 10, 17 e 18
+== e SEM a comunicação contínua f7c38a9 (o que se perde, ou é avisado à toa depois de respondido, só com v0.2, v0.3.1, v28 e coordenação)
+✖ IC-01 duas mensagens abertas na mesma conversa: um aviso para cada; respondida a 2ª, só ela fecha e só a 1ª é lembrada; no fim, uma resposta para cada
+✖ IC-04 ChatGPT fora por 2 h com três mensagens em duas conversas; volta com endereço novo: cada uma chega uma vez e recebe a sua resposta
+✖ IC-06 respondida pela v28 enquanto o aviso ainda tentava: as tentativas dela param; a outra mensagem segue tentando e chega
+✖ IC-09 correção pedida pelo D3: chega à Joana só pelo despertar do D1; não é anunciada como mensagem do solicitante; a conversa avisa uma vez
+✖ IC-10 acordada por uma entrega, a Joana escreve por iniciativa própria enquanto o Renato espera resposta: a mensagem dele não é encerrada; respondida, a avulsa entra
+✖ IC-11 credencial do D3 vencida: a auditoria espera e a conversa diz o motivo só depois das respostas; mensagens seguem normais; regularizada, retoma com uma ordem e um acionamento
+✖ IC-12 v0.3.1: as duas assinaturas caem; entrega do D1 e mensagem do Renato no intervalo; voltam com endereços novos: cada fato sai uma vez, e responder um não encerra o outro
+✖ IC-17 o Renato escreve no instante exato do aviso da coordenação: a mensagem entra na primeira tentativa e o aviso espera a resposta dela
+✖ IC-18 o Renato escreve no instante exato em que a Joana grava uma avulsa: a mensagem dele não é encerrada por ela
+== instalação e volta
+✔ V-01 comunicação antes ou depois da coordenação: o mesmo banco
+✔ V-02 volta só dos ajustes: ficam as peças aprovadas, idênticas
+✔ V-03 depois, volta de f7c38a9: idêntico ao conjunto sem ela
+✔ V-04 depois, volta do v0.3.1 do D1: fica a coordenação sobre o HML
+✔ V-05 depois, volta da coordenação e das peças do D1, parando antes do S20: o HML de hoje, idêntico
+✔ V-06 volta só da coordenação (o ajuste dela primeiro): a comunicação fica inteira
+✔ V-07 instalar os ajustes duas vezes é recusado
+✔ V-08 sem a peça de base, cada ajuste e cada volta param com o motivo
+✔ V-09 e nenhuma recusa muda nada
+✔ V-10 canal v5.5 reaplicado por cima desfaz o ajuste dele; aplicar o ajuste de novo recompõe
+== defeitos plantados (cada um tem de derrubar um caso)
+✔ defeito pego por IC-18 · avulsa sem a trava de gravação
+✔ defeito pego por IC-10 · avulsa encerra a mensagem que espera
+✔ defeito pego por IC-17 · coordenação volta à trava antiga
+✔ defeito pego por IC-09 · canal anuncia a correção do D3 como mensagem do solicitante
+✔ defeito pego por IC-01 · v28 sem o login da sessão
+✔ defeito pego por IC-01 · resposta vinculada encerra também as anteriores (sem o C-3c)
+✔ defeito pego por IC-06 · resposta não encerra os avisos ainda em tentativa
+✔ defeito pego por IC-08 · coordenação avisa sem esperar as mensagens abertas (sem os ajustes: com eles, a trava da avulsa segura sozinha)
+✔ defeito pego por IC-01 IC-02 · v28 com o módulo antigo do canal
+✔ defeito pego por IC-01 IC-07 · canal não olha a caixa: avisa até a respondida
+✔ defeito pego por IC-12 · endereço novo não herda a entrega perdida (v0.3 no lugar do v0.3.1)
+✔ defeitos pegos
+RESULTADO: tudo certo
