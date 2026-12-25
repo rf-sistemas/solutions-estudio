@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 const ARQ_S = new URL("../sessoes/sessoes-manuais.js", import.meta.url).pathname, ORIG_S = readFileSync(ARQ_S, "utf8");
 const ARQ = new URL("../acompanhamento-core.js", import.meta.url).pathname, TESTE = new URL("./acompanhamento.test.cjs", import.meta.url).pathname;
 const ORIG = readFileSync(ARQ, "utf8");
+const ARQ_J = new URL("../operacional/estado-operacional.js", import.meta.url).pathname, ORIG_J = readFileSync(ARQ_J, "utf8");
+const TESTE_O = new URL("../operacional/teste-operacional.cjs", import.meta.url).pathname;
 const M = [
   ['const DE_FORA = new Set(["central", "joana", "renato", "operador"]);', 'const DE_FORA = new Set(["central"]);'],
   ['if (o.estado === "concluida") cont.concluidas++;', 'if (o.estado === "concluida") cont.pendentes++;'],
@@ -33,7 +35,7 @@ const M = [
   ['if (mae.estado === "indisponivel" || mae.estado === "fora_do_registro")', 'if (mae.estado === "indisponivel")'],
   ['else if (mae.estado === "a_confirmar") { aConfirmar = true;', 'else if (mae.estado === "a_confirmar") { aConfirmar = false;'],
   ['if (cad && cad.situacao && cad.situacao !== "ativo" &&', "if (false &&"],
-  ['if (canal && canal.ativo === false) motivosInd.push', "if (false) motivosInd.push"],
+  ['if (!opAg && canal && canal.ativo === false) motivosInd.push', "if (false) motivosInd.push"],
   ['(agora - ms(ultimo.em)) <= limiarH * 3600000 ? { chave: "comprovada"', 'true ? { chave: "comprovada"'],
   ['if (o.estado === "concluida" && c) { concl++;', 'if (o.estado === "concluida") { concl++;'],
   ['if (o.estado === "cancelada" || o.estado === "recusada") continue;', ";"],
@@ -56,7 +58,7 @@ const M = [
   ["const recenteAtual = atual && H(atual.ultima) <= limiarH * 3600000;", "const recenteAtual = !!atual;"],
   ["if (recenteAtual) {", "if (recenteAtual || ramos.length) {"],
   ['} else if (impedimentos.length || (ab && ab.estado === "impedida")) {', "} else if (impedimentos.length) {"],
-  ['} else if ((ab && ab.estado === "aguardando") || (entregas && entregas.length) || naoEntregues) {', "} else if (ab && ab.estado === \"aguardando\") {"],
+  ['} else if ((ab && ab.estado === "aguardando") || (entregas && entregas.length) || naoEntregues || esperaCentral) {', "} else if (ab && ab.estado === \"aguardando\") {"],
   ["if (semAberto && ultS && ultS.disponivel === true", "if (semAberto && ultS"],
   ["const fMae = maestroSimulado ? null : mae;", "const fMae = mae;"],
   ['else if (semAberto && ag && ag.ativo !== false && ag.situacao === "disponivel" && canal && canal.ativo === true && concluiuRecente && (provaEm = concluiuRecente.em))', 'else if (semAberto && ag && ag.situacao === "disponivel" && (provaEm = (concluiuRecente || {}).em || agora))'],
@@ -71,6 +73,26 @@ const M = [
   ["candidatas.sort((a, b) => ms(b.ultima) - ms(a.ultima))[0]", "candidatas[0]"],
   ['if (ab && ab.estado === "em_andamento") candidatas.push', "if (ab) candidatas.push"],
   ['regra: "Ausência de commits ou de atualização nunca indica parado nem disponível; disponível só quando uma fonte afirma."', 'regra: ""'],
+  // ---- estado_operacional (operacional/) ----
+  ["const opFresco = opIdade != null && opIdade <=", "const opFresco = opIdade != null || opIdade <=", "O"],
+  ['E.operacional.v === "JOANA-OPERACIONAL/1" &&', "", "O"],
+  ["opAbertas[o.codigo].vencida === true);", "true);", "O"],
+  ["(opAg.pode_emitir_agora === true ? motivosOk : motivosInd)", "motivosOk", "O"],
+  ["if (!opAg && ag && ag.ativo === false) motivosInd.push", "if (ag && ag.ativo === false) motivosInd.push", "O"],
+  ["} else if (bloqueado) {", "} else if (false) {", "O"],
+  ["if (!ev && opAbertas[i.codigo] && opAbertas[i.codigo].vencida === true)", "if (!ev && opAbertas[i.codigo])", "O"],
+  ["|| naoEntregues || esperaCentral) {", "|| naoEntregues) {", "O"],
+  ['novaOrdem.chave === "pode" && (provaEm =', "(provaEm =", "O"],
+  ["if (vencida(o)) continue;", ";", "O"],
+  ["else if (opAg && vencida(o)) cont.vencidas++;", "", "O"],
+  ["const igual = o.atividade.find((b) => chaveFase(b) === chaveFase(a));", "const igual = null;", "J"],
+  ["if (doc.ordens_abertas.length < LIMITE.abertas) for", "for", "J"],
+  ['else rever.push("a ordem "', 'else [].push("a ordem "', "J"],
+  ["if (ids(anterior) !== ids(doc))", "if (false)", "J"],
+  [">= LIMITE.fases ||", "> 999 ||", "J"],
+  ["new Date(c - folgaS * 1000)", "new Date(c)", "J"],
+  ['if (u && u.fase === "conclusao") o.estado = "concluida";', "if (false) ;", "J"],
+  ["ordens = lista(base.ordens).map((o) => ({ ...o, atividade: lista(o.atividade).slice() }))", "ordens = lista(base.ordens)", "J"],
   // ---- sessões manuais (sessoes/sessoes-manuais.js) ----
   ['const EXIGE_MOTIVO = new Set(["impedimento", "aguardando"]);', "const EXIGE_MOTIVO = new Set();", "S"],
   ['if (vistos.has(chave)) continue;', ";", "S"],
@@ -82,15 +104,15 @@ const M = [
   ['else if (e.tipo === "inicio") { ignorados.push', 'else if (false) { ignorados.push', "S"],
 ];
 let mortas = 0, vivas = 0;
-const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE], { stdio: "ignore" }); return true; } catch { return false; } };
+const passa = () => { try { execFileSync(process.execPath, ["--test", TESTE, TESTE_O], { stdio: "ignore" }); return true; } catch { return false; } };
 try {
   M.forEach(([de, para, alvo], i) => {
-    const [arq, orig] = alvo === "S" ? [ARQ_S, ORIG_S] : [ARQ, ORIG];
+    const [arq, orig] = alvo === "S" ? [ARQ_S, ORIG_S] : alvo === "J" ? [ARQ_J, ORIG_J] : [ARQ, ORIG];
     if (!orig.includes(de)) { console.log(`M${i + 1} NÃO APLICOU: ${de}`); vivas++; return; }
     writeFileSync(arq, orig.replace(de, para));
     const p = passa(); writeFileSync(arq, orig);
     if (p) { console.log(`M${i + 1} VIVA: ${de}`); vivas++; } else { console.log(`M${i + 1} morta`); mortas++; }
   });
-} finally { writeFileSync(ARQ, ORIG); writeFileSync(ARQ_S, ORIG_S); }
+} finally { writeFileSync(ARQ, ORIG); writeFileSync(ARQ_S, ORIG_S); writeFileSync(ARQ_J, ORIG_J); }
 console.log(passa() ? "controle sem mutação: passa" : "controle sem mutação FALHOU");
 console.log(`mutações: ${mortas} mortas de ${M.length}`); process.exit(vivas ? 1 : 0);

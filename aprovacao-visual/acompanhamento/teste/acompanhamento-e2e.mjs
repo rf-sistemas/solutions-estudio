@@ -34,7 +34,9 @@ let srv, base, nav, troca = {}, PAINEIS_CORRIGIDO = "", JA_CORRIGIDO = false;
 const comCorrecaoD7 = (sim) => { if (sim) troca["/paineis/estudio-paineis.js"] = PAINEIS_CORRIGIDO; else delete troca["/paineis/estudio-paineis.js"]; };
 before(async () => {
   const idx = readFileSync(join(RAIZ, "index.html"), "utf8");
+  const jaTem = idx.split("\n").find((l) => l.includes("acompanhamento-no-estudio.js"));   // o main já traz a linha (com os atributos do D7): o teste usa a do pacote no lugar
   if (idx.includes(LINHA)) troca["/index.html"] = idx;   // ensaio: o patch já foi aplicado de verdade
+  else if (jaTem) troca["/index.html"] = idx.replace(jaTem, LINHA);
   else {
     const ancora = idx.split("\n").find((l) => l.includes("comparacao-no-estudio.js"));
     assert.ok(ancora, "a SOL v15 tem a linha da comparação (âncora do patch)");
@@ -145,13 +147,21 @@ function rotas(c, registro) {
   c.lidos = []; c.mensagens = [];
   return c.route((u) => !u.href.startsWith(base), (r) => {
     const u = r.request().url();
-    if (u.startsWith("https://api.github.com/repos/")) { c.lidos.push("github"); return r.fulfill({ json: FIC.repositorio.map((x) => ({ ref: "refs/heads/" + x.ramo, after: x.sha, timestamp: x.em })) }); }
+    if (u.startsWith("https://api.github.com/repos/")) {
+      c.lidos.push("github"); const R = c.ramos || FIC.repositorio;
+      if (u.includes("/git/matching-refs/")) return r.fulfill({ json: R.filter((x) => x.ramo.startsWith("claude/d")).map((x) => ({ ref: "refs/heads/" + x.ramo, object: { sha: x.sha } })) });
+      if (u.includes("activity_type=branch_creation")) return r.fulfill({ json: R.map((x) => ({ ref: "refs/heads/" + x.ramo, after: x.criadoCom || x.sha, timestamp: x.criadoEm || x.em })) });
+      if (/\/commits\//.test(u)) { const x = R.find((y) => u.endsWith("/" + y.sha)); (c.datas = c.datas || []).push(x.ramo); return r.fulfill({ json: { commit: { message: x.titulo, committer: { date: x.em } } } }); }
+      return r.fulfill({ status: 404, json: {} });
+    }
     if (!/supabase\.co/.test(u)) return r.abort();
-    if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: FIC.central }); }
+    if (u.includes("/pts-hml/pts/v1/painel/central")) { c.lidos.push("central"); return c.falharCentral ? r.fulfill({ status: 503, json: { erro: "fora do ar (teste)" } }) : r.fulfill({ json: c.central || FIC.central }); }
     if (u.includes("/pts-hml/pts/v1/painel/resumo")) { c.lidos.push("resumo"); return r.fulfill({ json: FIC.resumo }); }
+    if (u.includes("/pts-hml/pts/v1/painel/operacional")) { c.lidos.push("operacional"); const d = new URL(u).searchParams.get("desde"); (c.desdes = c.desdes || []).push(d); return c.operacional ? r.fulfill({ json: c.operacional(d) }) : r.fulfill({ status: 404, json: { erro: "rota não publicada" } }); }
     if (u.includes("/pts-hml/pts/v1/painel/sessoes")) { c.lidos.push("sessoes"); return r.fulfill({ json: { formato: "SESSAO-MANUAL/1", eventos: c.sessoes || FIC.sessoes } }); }
     if (u.includes("/pts-hml/pts/v1/sessoes") && r.request().method() === "POST") { (c.gravados = c.gravados || []).push({ corpo: JSON.parse(r.request().postData()), auth: r.request().headers().authorization }); return r.fulfill({ json: { ok: true, id: 1 } }); }
     if (u.includes("/rest/v1/projetos")) return r.fulfill({ json: PROJETOS });
+    if (u.includes("/rest/v1/aprovacoes_classe")) c.lidos.push("classes");
     if (u.includes("/rest/v1/aprovacoes_classe")) return r.fulfill({ json: FIC.classes });
     if (u.includes("/rest/v1/demandas")) { c.lidos.push("demandas"); return r.fulfill({ json: FIC.demandas }); }
     if (u.includes("/rest/v1/")) return r.fulfill({ json: [] });
@@ -417,4 +427,83 @@ test("E-SOL-07 no Estúdio: data-sessoes lê as sessões pela Central; data-sess
   assert.ok(!c2.lidos.includes("sessoes")); assert.equal((c2.gravados || []).length, 0);
   assert.deepEqual(erros, []);
   await c.close(); await c2.close(); comCorrecaoD7(false);
+});
+
+/* ---- estado_operacional do D1 (d4497e6), 25/12: a rota é SIMULADA; o relógio da página é acelerado para medir uma hora de uso ---- */
+const FOP = require("../operacional/exemplo-operacional.js");
+const contar = (l) => ({ central: l.filter((x) => ["central", "resumo", "classes", "demandas"].includes(x)).length, operacional: l.filter((x) => x === "operacional").length, github: l.filter((x) => x === "github").length });
+async function abrirComRelogio(atributos, { ponte, ramos, operacional } = {}) {
+  comCorrecaoD7(true);
+  const salvo = troca["/index.html"], arq = "/aprovacao-visual/acompanhamento/acompanhamento-no-estudio.js";
+  troca["/index.html"] = salvo.replace(LINHA, LINHA.replace("<script ", `<script data-intervalo="300" ${atributos} `));
+  if (ponte) troca[arq] = ponte;
+  const c = await nav.newContext({ ...APARELHOS["galaxy-tab-paisagem"] }); await rotas(c); c.ramos = ramos; c.operacional = operacional; if (operacional) c.central = FOP.central();
+  await c.addInitScript((s) => { if (window.top === window && !sessionStorage.getItem("__t")) { sessionStorage.setItem("__t", "1"); sessionStorage.setItem("sol_sessao", JSON.stringify(s)); } }, SESSAO);
+  const p = await c.newPage(), erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.clock.install({ time: new Date(FOP.AGORA) });
+  await p.goto(base + "/index.html"); await p.waitForSelector("#menuGestao [data-v]", { state: "attached" }); 
+  await p.waitForFunction(() => typeof VISTAS !== "undefined" && VISTAS.acompanhamento); await new Promise((ok) => setTimeout(ok, 1000));
+  c.lidos.length = 0;   // as leituras que o próprio Estúdio faz ao abrir não são do painel
+  await p.evaluate(() => ir("acompanhamento"));
+  const f = await (await p.waitForSelector('iframe[src*="acompanhamento/index.html"]')).contentFrame(); await f.waitForSelector("#exec .ex");
+  const passar = async (min) => { const n = c.lidos.length; await p.clock.fastForward(min * 60000); for (let i = 0, u = -1; i < 40 && (u !== c.lidos.length || u === n); i++) { u = c.lidos.length; await new Promise((ok) => setTimeout(ok, 120)); } };
+  const fim = async () => { troca["/index.html"] = salvo; delete troca[arq]; await c.close(); comCorrecaoD7(false); assert.deepEqual(erros, []); };
+  return { c, p, f, passar, fim, agora: () => p.evaluate(() => Date.now()) };
+}
+
+test("E-OP-01 uma hora a cada 5 min: com o estado_operacional a Central é consultada menos vezes que hoje; sem o atributo, nenhuma consulta nova", async () => {
+  const medir = async (atr, op) => {
+    let t = Date.parse(FOP.AGORA);
+    const v = await abrirComRelogio(atr, { operacional: op && (() => { const d = FOP.doc(); d.lido_em = d.cursor = new Date(t).toISOString(); return d; }) });
+    for (let i = 0; i < 12; i++) { t += 300000; await v.passar(5); }
+    const r = { ...contar(v.c.lidos), daPonte: await v.p.evaluate(() => window.AcompanhamentoNoEstudio.consultas()), desdes: v.c.desdes || [], fontes: await v.f.textContent("#fontes") };
+    await v.fim(); return r;
+  };
+  const sem = await medir("", null), com = await medir('data-operacional="/pts/v1/painel/operacional"', true);
+  console.log("# 1 h, a cada 5 min · sem: " + JSON.stringify([sem.central, sem.operacional]) + " · com: " + JSON.stringify([com.central, com.operacional]));
+  assert.deepEqual([sem.central, sem.operacional], [13 * 4, 0], "sem o atributo: as 4 leituras de sempre, nada novo");
+  assert.equal(com.operacional, 13, "uma leitura do estado_operacional por atualização"); assert.equal(com.central, 3 * 4, "leitura completa só na abertura e a cada 30 min");
+  assert.deepEqual([com.daPonte.central, com.daPonte.operacional], [com.central, com.operacional], "a contagem da ponte confere com a rede");
+  assert.equal(com.desdes[0], null); assert.equal(com.desdes[1], new Date(Date.parse(FOP.AGORA) - 60000).toISOString(), "da segunda em diante, só o que mudou desde o cursor (com folga)");
+  assert.match(com.fontes, /okestado_operacional \(D1\)/);
+});
+
+test("E-OP-05 quando duas ordens somem da lista sem explicação, uma só leitura completa responde por elas", async () => {
+  let t = Date.parse(FOP.AGORA), some = false;
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => { const d = FOP.doc(); d.lido_em = d.cursor = new Date(t).toISOString(); if (some) d.ordens_abertas = d.ordens_abertas.slice(2); return d; } });
+  some = true; for (let i = 0; i < 4; i++) { t += 300000; await v.passar(5); }
+  assert.deepEqual([contar(v.c.lidos).central, contar(v.c.lidos).operacional], [2 * 4, 5]); assert.match(await v.f.textContent("#fontes"), /leitura completa às/); await v.fim();
+});
+
+test("E-OP-02 os oito com o estado_operacional no Galaxy Tab: situações, motivo da Central, detalhe e nenhum corte", async () => {
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"', { operacional: () => FOP.doc() });
+  const sit = await v.f.$$eval("#exec .ex", (xs) => xs.map((x) => x.dataset.situacao)); assert.equal(sit.length, 8); assert.equal(sit[1], "impedido");
+  assert.match(await v.f.textContent('#exec [data-dev="D1"]'), /Nova ordem\s*não agora/i);
+  await v.f.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))));
+  assert.deepEqual(await v.f.$$eval("#exec .ex", (xs) => xs.filter((x) => window.AcompanhamentoPainel.transborda(x)).map((x) => x.dataset.dev)), []);
+  await v.f.locator('#exec [data-dev="D1"]').click(); assert.match(await v.f.textContent("#jbox"), /Nova ordem \(estado_operacional da Central\)[\s\S]*janela 4 de 12[\s\S]*24 h: 4 de 24/);
+  await v.f.locator("[data-fechar]").click(); await v.f.locator('#exec [data-dev="D7"]').click(); assert.match(await v.f.textContent("#jbox"), /fora da Central[\s\S]*não cobre o D7/);
+  await v.fim();
+});
+
+test("E-OP-03 rota ainda não publicada (404): volta às leituras de hoje, avisa e não insiste até o \"Atualizar agora\"", async () => {
+  const v = await abrirComRelogio('data-operacional="/pts/v1/painel/operacional"');
+  for (let i = 0; i < 3; i++) await v.passar(5);
+  const n = contar(v.c.lidos); assert.equal(n.operacional, 1, "uma tentativa só"); assert.equal(n.central, 16);
+  assert.match(await v.f.textContent("#fontes"), /estado_operacional \(D1\)[\s\S]*404[\s\S]*leituras completas/); assert.equal(await v.f.locator("#exec .ex").count(), 8);
+  v.c.operacional = () => FOP.doc(); await v.f.click("#btAtualizar"); await v.f.waitForFunction(() => /estado_operacional \(D1\)[\s\S]*3 agentes/.test(document.getElementById("fontes").textContent));
+  await v.fim();
+});
+
+test("E-OP-04 ramos: os envios da ponte não escondem mais o D4 ao D8; ramo parado não gera consulta, ramo que mudou gera uma", async () => {
+  const em = (h) => FOP.H(h);
+  const ramos = [{ ramo: "ponte-agentes", sha: "p1", em: em(0.01), titulo: "" }, { ramo: "claude/d4-a", sha: "a1", em: em(5), titulo: "D4 · a" }, { ramo: "claude/d8-b", sha: "b2", criadoCom: "b1", criadoEm: em(50), em: em(3), titulo: "D8 · b" }];
+  const v = await abrirComRelogio("", { ramos });
+  await v.passar(6); const antes = contar(v.c.lidos).github;   // abertura: lista + criações + 1 data; depois: só a lista
+  const d8 = await v.f.evaluate(() => window.AcompanhamentoPainel.estado().desenvolvedores[7].monitor.ultimaAtualizacao); assert.equal(Date.parse(d8.em), Date.parse(em(3)));
+  assert.equal(await v.f.evaluate(() => window.AcompanhamentoPainel.estado().desenvolvedores[3].evidencia.chave), "comprovada");
+  assert.deepEqual(v.c.datas, ["claude/d8-b"]); assert.equal(antes, 4);
+  ramos[1].sha = "a2"; ramos[1].em = em(-0.15); await v.passar(5);
+  assert.deepEqual(v.c.datas, ["claude/d8-b", "claude/d4-a"]); assert.equal(contar(v.c.lidos).github, antes + 2);
+  await v.fim();
 });
