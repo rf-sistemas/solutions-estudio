@@ -1,0 +1,23 @@
+== deno check protocolo/joana-integral/v18/mcp-estudio-v28/index.ts (deno 2.9.10): saída 0
+== resposta-vinculada/testes/rodar.sh sem MCP_ORCAMENTO
+✔ RV-01 delta v27 → v28: só cabeçalho, VERSAO, o commit do módulo do D4 e o login da sessão; o módulo é o da main, igual ao C-3c, sem reescrita
+✔ RV-02 ferramentas: nenhuma sai; entram as 4 do recebimento; só estudio_responder e estudio_encaminhar mudam de parâmetros, e só com campos opcionais a mais
+✔ RV-03 duas mensagens abertas, a 2ª respondida antes: cada resposta encerra só a sua; a 1ª segue aberta até a dela
+✔ RV-04 reentrega e repetição: volta só a mensagem aberta; a mesma chamada, outro texto ou três ao mesmo tempo deixam uma resposta
+✔ RV-05 sem vínculo: resposta comum como antes; sem nada aberto é recusada; avulsa grava de propósito e repetida não duplica
+✔ RV-06 login e guardas: sem login 401, login desativado 403, outro papel não responde nem encaminha (Edge) nem usa a caixa (banco); o login vem da sessão, nunca do pedido
+✔ RV-07 encaminhar continua criando uma tarefa só, também com duas chamadas ao mesmo tempo
+✔ RV-08 pré-requisito: sobre o canal v4 a v28 não vincula, não tem caixa e não encaminha; e a v27 sobre o canal novo não consegue responder. Banco e Edge andam juntos
+passam 8; falham 0
+rc=0
+== o mesmo com MCP_ORCAMENTO de referência
+✔ RV-01 delta v27 → v28: só cabeçalho, VERSAO, o commit do módulo do D4 e o login da sessão; o módulo é o da main, igual ao C-3c, sem reescrita
+✔ RV-02 ferramentas: nenhuma sai; entram as 4 do recebimento; só estudio_responder e estudio_encaminhar mudam de parâmetros, e só com campos opcionais a mais
+✔ RV-03 duas mensagens abertas, a 2ª respondida antes: cada resposta encerra só a sua; a 1ª segue aberta até a dela
+✔ RV-04 reentrega e repetição: volta só a mensagem aberta; a mesma chamada, outro texto ou três ao mesmo tempo deixam uma resposta
+✔ RV-05 sem vínculo: resposta comum como antes; sem nada aberto é recusada; avulsa grava de propósito e repetida não duplica
+✔ RV-06 login e guardas: sem login 401, login desativado 403, outro papel não responde nem encaminha (Edge) nem usa a caixa (banco); o login vem da sessão, nunca do pedido
+✔ RV-07 encaminhar continua criando uma tarefa só, também com duas chamadas ao mesmo tempo
+✔ RV-08 pré-requisito: sobre o canal v4 a v28 não vincula, não tem caixa e não encaminha; e a v27 sobre o canal novo não consegue responder. Banco e Edge andam juntos
+passam 8; falham 0
+rc=0

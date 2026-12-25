@@ -1,0 +1,5 @@
+✔ TR-01 a candidata sobe pelo SHA fixado no GitHub, e os arquivos servidos são os do commit
+✔ TR-02 classificação das 53 ferramentas anunciadas: toda escrita está em exatamente uma lista, e nenhuma leitura está em lista de escrita
+✔ TR-03 ordem de aplicar não importa: configuração nova na Edge anterior, ou antiga na candidata, vale o limite de sempre (60), nunca sem limite
+✔ TR-04 volta: apagar a configuração não herda as conexões gravadas; voltar para a v26 herda, por até 1 hora
+✔ TR-05 registro de uso fora do ar: os limites não seguram, com ou sem o D8, igual à v26 (comportamento herdado)

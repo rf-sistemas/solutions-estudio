@@ -1,0 +1,5 @@
+4e2badad68dbc966fcd58b0eb45a84914e27f9ed4788b4bd10c85c15a11e5cac  ./LEIA-ME.md
+d692f3fc9f41b15d1311a8c6eb46b849a80cb3900fedbaa7db37762a5f68e7c8  ./evidencias/composicao.txt
+aeecefafeb48b6d1380de660cbc603f4c72e47dc89837c5e81eed95992ae84ec  ./evidencias/transicao.txt
+1a2112e9647d2cbd83af7afa75585ef36a74569c090c678c108bbbfc915ddc08  ./implantacao/mcp-estudio-entrada.ts
+792f9d3cf096c6b2f4724d009223eb84399fd3c3c93f3ff8128c0188a333b877  ./testes/transicao.test.mjs
