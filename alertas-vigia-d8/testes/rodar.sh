@@ -7,8 +7,14 @@ ok() { if [ "$2" = "$3" ]; then echo "✔ $1"; else echo "✖ $1: esperado '$3',
 git show $D1 > "$TMP/nucleo-d1.ts"; node $A/proposta-d1/encaixar-eventos.mjs "$TMP/nucleo-d1.ts" "$TMP/nucleo-novo.ts" || exit 1; export D8_NUCLEO_D1=$TMP/nucleo-novo.ts; chmod a+r "$TMP"/nucleo*
 retrato() { run_pg "$PGBIN/pg_dump -h $TMP -p $PORTA --schema-only -d $1" | grep -vE '^\\(un)?restrict' | sha256sum; q $1 "select md5(string_agg(chave||valor, ',' order by chave)) from pts_hml.config; select md5(coalesce(string_agg(jobname||schedule||command, ',' order by jobname),'')) from cron.job"; }
 $PSQL -q -c "create database d8vigia template d7base"; ap d8vigia $D7/operacao/vigia.sql
-if [ -n "${NOVAS:-}" ]; then   # NOVAS=1: com as versões novas, ainda não aplicadas, do despertar (D1 22f6d1d) e da comunicação contínua (D4 43364dd)
-  for f in 22f6d1d:protocolo/despertar-joana-v031/sql/despertar_joana_v031.sql 43364dd:comunicacao-continua-d4/sql/canal_continuo.sql 43364dd:integracao-comunicacao-d4/sql/ajuste_comunicacao.sql; do git show $f > "$TMP/n.sql"; chmod a+r "$TMP/n.sql"; ap d8vigia "$TMP/n.sql"; done; $PSQL -d d8vigia -Atq -c "select 'canal contínuo: ' || public.prova_eventos_canal('ligar')::text"; fi
+if [ -n "${NOVAS:-}" ]; then   # NOVAS=1: com o despertar v0.3.1 (D1) e a comunicação consolidada (D4 39df072), pelos passos do roteiro dela que o laboratório do D7 não tem
+  R39=39df072:integracao-comunicacao-d4; passos39() { git show $R39/ROTEIRO-CONJUNTO.txt | grep -E "^($1) \|" | cut -d'|' -f2 | tr -d ' '; }
+  comunicacao() { local f; for f in $(passos39 '01|02|03|18|19'); do git show "$f" > "$TMP/n.sql"; chmod a+r "$TMP/n.sql"; ap $1 "$TMP/n.sql"; done; }
+  # prova_eventos como está no HML (Joana integral v1.1 e v1.5): o laboratório do D7 usa a v0.2 original. Só essa função é trocada, e recebe de novo a linha do despertar v0.3
+  JI=39df072:protocolo/joana-integral; { git show $JI/v11/joana_integral_v1_1_tst.sql | sed -n '/^CREATE OR REPLACE FUNCTION public.prova_eventos(/,/^end \$function\$/p'
+    git show $JI/v15/joana_integral_v1_5_d4v55.sql | sed -n "/^do .*'public.prova_eventos(text,jsonb)'/,/^end /p"; git show e085645:protocolo/despertar-joana/sql/despertar_joana_v03.sql | sed -n "/^do .*''dev_evento''/,/^end /p"; } > "$TMP/hml.sql"; chmod a+r "$TMP/hml.sql"; ap d8vigia "$TMP/hml.sql"
+  $PSQL -q -c "create database semcom template d8vigia"; comunicacao d8vigia; [ -z "${CONJUNTO:-}" ] || . $A/testes/conjunto.sh
+  $PSQL -d d8vigia -Atq -c "select 'canal contínuo: ' || public.prova_eventos_canal('ligar')::text"; fi
 if [ "${SO:-banco}" = banco ]; then
   if [ -z "${1:-}" ]; then
     $PSQL -q -c "create database i1 template d8vigia" -c "create database i2 template d7base"; antes=$(retrato i1)
@@ -22,7 +28,7 @@ if [ "${SO:-banco}" = banco ]; then
     (cd $A/edge && NO_COLOR=1 "$DENO" check index.ts >"$TMP/check" 2>&1); ok "IN-08 a borda do tablet passa na checagem do Deno" "$?" 0
     cp "$TMP/nucleo-novo.ts" "$TMP/n.ts"; node $A/proposta-d1/encaixar-eventos.mjs "$TMP/n.ts" "$TMP/n2.ts" 2>/dev/null; ok "IN-09 a proposta ao D1 recusa um arquivo que não é o v0.3" "$?" 1
     cp index.html "$TMP/index.html"; patch -s "$TMP/index.html" < $A/proposta-d7/index-html.patch; ok "IN-10 as três linhas do index.html aplicam, desligadas" "$?$(grep -c 'avisos-vigia.js" data-ligado="0"' "$TMP/index.html")" 01
-    ok "IN-11 nenhum arquivo fora de $A mudou" "$(git status --porcelain | grep -v " $A/" | head -3)$(git diff --name-only 9f98387 | grep -v "^$A/" | head -3)" ""
+    ok "IN-11 nenhum arquivo fora de $A mudou" "$(git status --porcelain | grep -v " $A/" | head -3)$(git diff --name-only a9b6654 | grep -v "^$A/" | head -3)" ""
   fi
   $PSQL -q -c "create database d8base template d8vigia"; ap d8base $A/testes/base.sql $SQL; export PARTES=${PARTES:-4}; pids=()
   for k in $(seq 0 $((PARTES - 1))); do PARTE=$k node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} $A/testes/avisos.test.mjs > "$TMP/s$k" 2>&1 & pids+=($!); done; for p in "${pids[@]}"; do wait $p || F=1; done
@@ -31,7 +37,7 @@ if [ "${SO:-banco}" = banco ]; then
 fi
 if [ "${SO:-}" = mutacoes ]; then . $A/testes/mutacoes.sh; fi
 if [ "${SO:-tela}" = tela ]; then
-  [ "$SO" != tela ] || { $PSQL -q -c "create database d8base template d8vigia"; ap d8base $A/testes/base.sql $SQL; }
+  [ "${SO:-}" != tela ] || { $PSQL -q -c "create database d8base template d8vigia"; ap d8base $A/testes/base.sql $SQL; }
   cp index.html "$TMP/tela.html"; patch -s "$TMP/tela.html" < $A/proposta-d7/index-html.patch || exit 1; export D8_INDEX=$TMP/tela.html
   node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} $A/testes/tela.test.mjs > "$TMP/t" 2>&1 || F=1
   sed '/failing tests/,$d' "$TMP/t" | grep -E '^(✔|✖) TL-' | sed 's/ ([0-9.]*ms)//'; sed -n '/failing tests/,$p' "$TMP/t" | head -${LINHAS:-60}; [ -s "$TMP/t" ] && grep -q '^✔\|^✖' "$TMP/t" || head -30 "$TMP/t"

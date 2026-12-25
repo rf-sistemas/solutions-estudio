@@ -99,3 +99,38 @@ caso("AV-22 proposta ao D1: o evento novo é oferecido e o aviso obedece ao cont
 caso("AV-23 conclusão de desenvolvedor segue só pelo caminho do D1: o adaptador não gera aviso dela, e o alerta da vigia não sai pelo evento do D1", async () => {
   const l = await pronto(); await l.assinar("https://chat.exemplo/cb1", "solutions.estudio.desenvolvedor"); await l.janela(29); await l.run("set session_replication_role = replica; insert into prova_eventos.dev_fila (atividade, ordem, ordem_codigo, agente, fase, em) values (990009, 1, 'ORD-20261225-LAB00009', 'desenvolvedor-6', 'conclusao', now())");
   await l.vez(); await l.cicloD1(); await l.rodada(); await l.cicloD1(); const n = (x) => l.gpt.recebidos.filter((e) => e.name === x).length; eq(n("solutions.estudio.desenvolvedor"), 1); eq(n("solutions.estudio.vigia"), 1); eq(l.tablet().length, 1); });
+
+// ---- ordem_vencendo (vigia do D7 a9b6654)
+const V = (x) => x.filter((a) => (a.data?.titulo ?? a.titulo).includes("andamento")), txt = (a) => a.data?.texto ?? a.texto;
+
+caso("AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem", async () => {
+  const l = await pronto(); await l.janela(600); await l.ordem(31); await l.vez(); eq(l.tablet().length + l.joana().length, 0, "a 31 min ainda não"); const o = await l.ordem(29, { cod: "AAAA0001" }); for (let i = 0; i < 4; i++) await l.vez();
+  eq(l.joana().length, 1); eq(l.tablet().length, 1); const g = l.joana()[0].data, a = l.tablet()[0]; eq(g.titulo, "Uma ordem em andamento vence em menos de 30 min"); eq(g.quem_age, "joana"); eq(g.tipo, "ordem_vencendo"); eq(g.agente, "desenvolvedor-6"); eq(a.urgencia, "normal"); eq(a.grave, false);
+  const h = await l.run(`select vigia_d8.hora(expira_em) from pts_hml.ordens where id = ${o}`); for (const x of [g, a]) { assert.ok(txt(x).startsWith(`ORD-20261225-AAAA0001 (Desenvolvedor 6). Vence em ${h}. `), txt(x)); assert.match(txt(x), /nem com janela nova.*cancelar a vencida/); } });
+
+caso("AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem", async () => {
+  const l = await pronto(); await l.janela(29); for (const n of [4, 5, 6, 7, 8]) await l.ordem(29, { para: "desenvolvedor-" + n }); eq((await l.vigia()).avisos_novos, 7, "a vigia grava 60 e 30 min da janela e as cinco ordens"); await l.rodada(); await l.vez();
+  eq(l.joana().length, 2, J(titulos(l.joana()))); eq(l.tablet().length, 2); eq(V(l.tablet())[0].titulo, "5 ordens em andamento vencem em menos de 30 min"); assert.match(txt(V(l.joana())[0]), /^ORD-\S+ \(Desenvolvedor 4\), ORD-\S+ \(Desenvolvedor 5\), ORD-\S+ \(Desenvolvedor 6\) e mais 2\. A primeira vence em /);
+  eq(l.tablet().filter((x) => x.urgencia === "high").length, 1); assert.doesNotMatch(J([l.joana(), l.tablet(), await l.tela("ler")]), /IGNORE/); });
+
+caso("AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo", async () => {
+  const l = await pronto(); await l.janela(600); await l.ordem(29, { cod: "AAAA0001" }); await l.vez(); const a = (await l.tela("ler")).avisos[0]; await l.tela("ciente", { id: a.id, etapa: a.etapa }); await l.confirmar(l.joana()[0].id); await l.ordem(28, { cod: "AAAA0002" }); await l.vez(); await l.vez();
+  eq(l.tablet().length, 2); eq(l.joana().length, 2); eq(l.tablet()[1].titulo, "2 ordens em andamento vencem em menos de 30 min"); assert.match(txt(l.joana()[1]), /AAAA0002.*AAAA0001/); const c = await l.ordem(27); await l.vigia(); await l.ordemEstado(c, "concluida"); await l.rodada(); eq(l.tablet().length, 2); eq(l.joana().length, 2); });
+
+caso("AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar", async () => {
+  const l = await pronto(); await l.janela(600); const a = await l.ordem(29); await l.vigia(); await l.ordemEstado(a, "concluida"); await l.rodada(); eq(l.tablet().length + l.joana().length, 0);
+  const b = await l.ordem(29, { cod: "AAAA0003" }), c = await l.ordem(29, { cod: "AAAA0004" }); await l.vigia(); await l.ciclo(); await l.ordemEstado(b, "concluida"); await l.ordemEstado(c, "concluida"); await l.entregar(); eq(l.tablet().length, 0, "a caminho: o tablet não toca"); await l.ordemEstado(c, "em_execucao"); await l.rodada(); assert.match((await l.tela("ler")).avisos[0].texto, /^ORD-20261225-AAAA0004/);
+  await l.ordemEstado(c, "concluida"); await l.rodada(); eq((await l.tela("ler")).avisos.length, 0); });
+
+caso("AV-28 janela nova não encerra o aviso da ordem (ela vence do mesmo jeito); o vencimento encerra, sem lembrete", async () => {
+  const l = await pronto(), j = await l.janela(29), o = await l.ordem(29); await l.vez(); eq(l.tablet().length, 2); await l.encerrar(j); await l.janela(600); await l.vez(); const r = (await l.tela("ler")).avisos; eq(r.length, 1); eq(r[0].tipo, "ordem_vencendo");
+  await l.ordemVence(o, -1); await l.passar(31); await l.vez(); await l.vez(); eq((await l.tela("ler")).avisos.length, 0); eq(l.tablet().length, 2); eq(l.joana().length, 2); });
+
+caso("AV-29 a ordem vence e vira impedimento: a Joana recebe um aviso antes (vigia) e um depois (D1), cada um pelo seu caminho; o tablet não repete", async () => {
+  const l = await pronto(); await l.assinar("https://chat.exemplo/cb1", "solutions.estudio.desenvolvedor"); await l.janela(600); const o = await l.ordem(29); await l.vez(); await l.ordemVence(o, -1); await l.ordemEstado(o, "impedida");
+  await l.run(`set session_replication_role = replica; insert into prova_eventos.dev_fila (atividade, ordem, ordem_codigo, agente, fase, em) values (990010, ${o}, 'ORD-20261225-LAB00010', 'desenvolvedor-6', 'impedimento', now())`); for (let i = 0; i < 3; i++) { await l.vez(); await l.cicloD1(); }
+  const n = (x) => l.gpt.recebidos.filter((e) => e.name === x).length; eq(n("solutions.estudio.vigia"), 1); eq(n("solutions.estudio.desenvolvedor"), 1); eq(l.tablet().length, 1); eq((await l.tela("ler")).avisos.length, 0); });
+
+caso("AV-30 parada da meia-noite: o texto serve às duas versões do D4, com a regra dentro do arquivo dele ou à parte", async () => {
+  const l = await pronto(); await l.janela(600); await l.run("insert into pts_hml.alertas (chave, tipo, detalhe) values ('d7:meianoite:2026-12-25', 'dia_inteiro_ausente', 'x')"); await l.run("create or replace function pts_hml.d4_ac_janela(p pts_hml.d4_ac_perfis, p_agora timestamptz) returns timestamptz language sql stable as 'select (current_date + 1)::timestamp at time zone p.fuso'; update pts_hml.d4_ac_perfis set ativo = true, dias = '{1,2,3,4,5,6,7}', hora_ini = '00:00', hora_fim = '24:00'");
+  await l.rodada(); eq(l.tablet().length, 1); assert.match(txt(l.tablet()[0]), /d4_acionamento\.sql na versão que já a traz, ou dia_inteiro\.sql/); });

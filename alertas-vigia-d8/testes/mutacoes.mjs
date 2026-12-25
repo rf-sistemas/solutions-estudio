@@ -21,6 +21,14 @@ const M = [
   ["AV-17", S, "exception when others then erros := erros || jsonb_build_object('joana', sqlstate); end;", "end;", "falha da Joana derruba o tablet"],
   ["AV-18", S, "and lower(u.email) = lower(pts_hml.cfg('humanos_email')->>'renato.couto')", "", "qualquer operador lê"],
   ["AV-19", E, 'u.hostname === "fcm.googleapis.com"', 'u.hostname.startsWith("fcm.googleapis.com")', "destino parecido passa na borda"],
+  ["AV-24", S, "return query select 'ordens_vencendo', 1, false", "return query select 'ordens_vencendo', 1, true", "ordem vencendo toca com som"],
+  ["AV-25", S, "return query select 'ordens_vencendo', 1", "return query select 'outro:' || chave, 1", "um aviso por ordem"],
+  ["AV-26", S, "select coalesce(max(p.etapa), 0) + case", "select 1 + 0 * case", "ordem que entra depois fica calada"],
+  ["AV-26", S, "o.id = al.ordem and o.estado in ('recebida', 'em_execucao') and o.expira_em > now()", "o.id = al.ordem", "ordem já concluída toca de novo"],
+  ["AV-27", S, " or (e.assunto = 'ordens_vencendo' and not exists (select 1 from vigia_d8.vencendo(e.id)))", "", "não confere a ordem antes de tocar"],
+  ["AV-28", S, "('recebida', 'em_execucao') and o.expira_em > now() order by", "('recebida', 'em_execucao') order by", "aviso continua depois do vencimento"],
+  ["AV-29", S, "o.estado in ('recebida', 'em_execucao') and o.expira_em > now() order by", "true order by", "ordem impedida continua avisando"],
   ["AV-21", S, "case when e.agente ~ '^(dev1-claude|desenvolvedor-[2-8])$' then e.agente end", "e.agente", "texto livre no agente"],
 ];
-M.forEach(([caso, arq, de, para, nome], i) => { const t = fs.readFileSync(A + arq, "utf8"); if (t.split(de).length !== 2) throw new Error("âncora: " + nome); const d = `${dir}/m${i}`; fs.mkdirSync(d); fs.copyFileSync(A + S, d + "/a.sql"); fs.copyFileSync(A + E, d + "/n.ts"); fs.writeFileSync(d + (arq === S ? "/a.sql" : "/n.ts"), t.replace(de, () => para)); fs.writeFileSync(d + "/caso", caso); fs.writeFileSync(d + "/nome", nome); });
+const so = process.argv[3] ? new RegExp(process.argv[3]) : /./;   // só os defeitos dos casos pedidos
+M.filter((m) => so.test(m[0])).forEach(([caso, arq, de, para, nome], i) => { const t = fs.readFileSync(A + arq, "utf8"); if (t.split(de).length !== 2) throw new Error("âncora: " + nome); const d = `${dir}/m${i}`; fs.mkdirSync(d); fs.copyFileSync(A + S, d + "/a.sql"); fs.copyFileSync(A + E, d + "/n.ts"); fs.writeFileSync(d + (arq === S ? "/a.sql" : "/n.ts"), t.replace(de, () => para)); fs.writeFileSync(d + "/caso", caso); fs.writeFileSync(d + "/nome", nome); });

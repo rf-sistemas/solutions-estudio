@@ -1,0 +1,36 @@
+D8 · só as interações novas: vigia a9b6654 + comunicação 39df072. testes/consolidado.sh, 25/12/2026 04:40Z. Laboratório descartável.
+== 1. sobre a a9b6654 sozinha (coordenação 3e2fb8c, despertar v0.3)
+✔ AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem
+✔ AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem
+✔ AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo
+✔ AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar
+✔ AV-28 janela nova não encerra o aviso da ordem (ela vence do mesmo jeito); o vencimento encerra, sem lembrete
+✔ AV-29 a ordem vence e vira impedimento: a Joana recebe um aviso antes (vigia) e um depois (D1), cada um pelo seu caminho; o tablet não repete
+✔ AV-30 parada da meia-noite: o texto serve às duas versões do D4, com a regra dentro do arquivo dele ou à parte
+banco e bordas: 7 aprovados, 0 reprovados
+== 2. com a comunicação consolidada 39df072 (coordenação 95f4e26, despertar v0.3.1, canal contínuo ligado)
+✔ CJ-01 o banco montado aqui tem as 112 funções do conjunto do D4
+✔ CJ-02 o adaptador instala por cima do conjunto
+✔ CJ-03 instalado e ligado, as 112 funções seguem iguais
+✔ CJ-04 adaptador antes, comunicação depois: aceito, o mesmo banco
+✔ CJ-05 vigia antiga trocada pela nova com o adaptador ligado: no intervalo ele registra que não leu, e volta sem reinstalar
+✔ CJ-06 desligar e remover: o conjunto fica idêntico ao de antes
+✔ CJ-07 a borda de eventos do D1 em que a proposta encaixa é a que o conjunto mantém (v0.3)
+✔ AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem
+✔ AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem
+✔ AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo
+✔ AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar
+✔ AV-28 janela nova não encerra o aviso da ordem (ela vence do mesmo jeito); o vencimento encerra, sem lembrete
+✔ AV-29 a ordem vence e vira impedimento: a Joana recebe um aviso antes (vigia) e um depois (D1), cada um pelo seu caminho; o tablet não repete
+✔ AV-30 parada da meia-noite: o texto serve às duas versões do D4, com a regra dentro do arquivo dele ou à parte
+banco e bordas: 7 aprovados, 0 reprovados
+== 3. defeitos plantados nas linhas novas
+✔ pego por AV-24: ordem vencendo toca com som
+✔ pego por AV-25: um aviso por ordem
+✔ pego por AV-26: ordem já concluída toca de novo
+✔ pego por AV-26: ordem que entra depois fica calada
+✔ pego por AV-27: não confere a ordem antes de tocar
+✔ pego por AV-28: aviso continua depois do vencimento
+✔ pego por AV-29: ordem impedida continua avisando
+defeitos plantados: 7 de 7 pegos
+RESULTADO: tudo certo

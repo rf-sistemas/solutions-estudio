@@ -1,7 +1,7 @@
 # Alertas da vigia para a Joana e o tablet: roteiro de integração
 
 **D8, 25/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. O HML não foi consultado.**
-Base: vigia do D7 `9f98387`. Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
+Base: vigia do D7 `a9b6654`, conferida também com a comunicação consolidada do D4 `39df072`. Substitui a entrega `6d58611`. Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
 
 ## O problema
 
@@ -18,6 +18,7 @@ Um ciclo de 1 minuto lê a lista e leva cada problema a dois lugares, um sem dep
 |---|---|---|---|
 | Janela a 60 min do fim | sim | sim | não |
 | Janela a 30 min do fim; operação sem janela | sim | sim | sim |
+| **Ordem em andamento a 30 min de vencer** (`ordem_vencendo`) | sim | sim | não |
 | Credencial a 7 e a 3 dias | sim | sim | não |
 | Credencial a 1 dia; vencida | sim | sim | sim |
 | Falha da recuperação automática | sim | sim | sim |
@@ -31,11 +32,22 @@ Conclusão e impedimento não passam por aqui: já têm o caminho do D1 (despert
 ## Como não duplica
 
 - Alertas do mesmo problema são **um caso só**. Ele avisa uma vez por etapa (60 min, 30 min, sem janela). Se duas etapas chegam juntas, sai a mais grave.
+- **Ordens vencendo são um caso só**, com a lista delas. Cinco que vencem juntas geram um aviso. Uma que começa depois gera um aviso novo com todas; assim, nenhuma fica calada.
 - Problema que dura horas não avisa de hora em hora. Resolvido antes do envio, não avisa.
 - Sem "ciente", há **um** lembrete por etapa: 30 min se é grave, 24 h se não é.
 - "Ciente" do Renato não cala a Joana, e o dela não cala o tablet. Se o problema piora, os dois são avisados de novo.
 - Com o Estúdio aberto e à vista, o alerta aparece na tela e o tablet não toca.
 - Duas conversas da Joana assinadas: só a mais recente recebe.
+
+## Ordem vencendo
+
+A ordem vence junto com a janela, e depois disso a Central não aceita a conclusão, nem com janela nova.
+
+- **Quem age é a Joana.** O aviso traz até três códigos, o desenvolvedor, a hora e o que fazer: não emitir outra antes; se não concluir, esperar o impedimento, cancelar a vencida e continuar do commit salvo (seção "Recuperar" do D7).
+- **No tablet chega sem som.** Quem toca é o aviso da janela, que é o que o Renato resolve.
+- Assinar a janela nova **não** encerra este aviso, porque a ordem vence do mesmo jeito.
+- Encerra quando a ordem termina ou vence. Daí em diante é o impedimento, que já acorda a Joana pelo D1. As duas mensagens não se repetem.
+- A lista `a_recuperar` do D7 não vira aviso: seria o mesmo fato do impedimento.
 
 ## Peças
 
@@ -53,6 +65,8 @@ Cada passo espera o anterior conferido. Até o passo 5, nada avisa ninguém.
 
 1. **D3** audita este commit.
 2. **Pré-requisito:** vigia do D7 instalada (passo 3 do roteiro dele). O SQL recusa se ela faltar.
+   - A comunicação do D4 (`ROTEIRO-CONJUNTO.txt`) pode entrar antes ou depois deste adaptador: o banco fica igual.
+   - Trocar a vigia antiga pela `a9b6654` não exige reinstalar o adaptador.
 3. **D1, banco:** `sql/avisos_vigia.sql`.
 4. **D1, funções:**
    1. `node edge/gerar-chaves.mjs`; as duas chaves vão para os segredos de `avisos-vigia-tablet`. A privada nunca entra no repositório.
@@ -79,7 +93,20 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 
 ## Testes
 
+**Nesta entrega, só as interações novas** (`evidencias/interacoes-novas.txt`, cerca de 25 s):
+
 | Conjunto | Resultado |
+|---|---|
+| Ordem vencendo e texto da meia-noite (AV-24 a 30), sobre a `a9b6654` | 7 de 7 |
+| Os mesmos 7 com a comunicação `39df072` instalada e o canal contínuo ligado | 7 de 7 |
+| Instalação e volta junto do conjunto do D4 (CJ-01 a 07); as 112 funções conferidas por ele seguem iguais | 7 de 7 |
+| Defeitos plantados nas linhas novas | 7 de 7 pegos (na primeira rodada, 1 escapou e o AV-29 foi reforçado) |
+
+Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/consolidado.sh`. Com `TUDO=1`, roda também os casos anteriores do banco.
+
+**Aprovados na `6d58611` e não repetidos**, como a ordem pede. Tela, borda do tablet e proposta ao D1 não mudaram. No SQL, mudaram a leitura do alerta, os textos e a conferência antes de tocar; os casos novos passam por esses trechos.
+
+| Conjunto | Resultado na `6d58611` |
 |---|---|
 | Instalação, permissões, volta idêntica | 11 de 11 |
 | Alertas, duplicidade, quedas, acesso (AV-01 a 23) | 23 de 23 |
@@ -90,10 +117,12 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 **Reais:** a vigia do D7, o SQL e o núcleo dos eventos do D1, a cifra da notificação (aberta por uma biblioteca independente), o service worker.
 **Simulados:** ChatGPT, serviço de notificação do Google, inscrição do aparelho, pg_net, login e passagem do tempo.
 
-Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/rodar.sh`. Partes: `SO=banco`, `SO=tela`, `SO=mutacoes`; `NOVAS=1` para a terceira linha. Saídas em `evidencias/`.
+Repetir: o mesmo com `testes/rodar.sh`. Partes: `SO=banco`, `SO=tela`, `SO=mutacoes`; `NOVAS=1` monta a comunicação do D4, agora a `39df072`. Saídas em `evidencias/`.
 
 ## Limites
 
+- A vigia roda a cada 5 min: o aviso de ordem vencendo sai entre 30 e 24 min antes. Ordem que começa nos 5 min finais pode vencer sem aviso; o impedimento continua valendo.
+- O texto enviado à Joana é o do momento do envio. Se o ChatGPT estiver fora do ar e receber depois, a hora do vencimento no texto mostra que já passou.
 - **Não provado:** Galaxy real, ChatGPT real, HML e uma madrugada inteira. O Android pode atrasar notificação com economia de bateria: conferir na prova.
 - **A assinatura do ChatGPT vale até 24 h e só ele a renova.** Sem renovação, a Joana não é acordada; o alerta espera e sai na volta, se ainda valer. O tablet não depende disso.
 - **Se o banco inteiro parar, os avisos param junto.** Com o Estúdio aberto, o bloco diz "sem leitura"; com ele fechado, nada toca. Cobrir isso exige um vigia fora do Supabase.

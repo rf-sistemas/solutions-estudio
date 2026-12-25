@@ -9,7 +9,7 @@ export const psql = (db, q) => new Promise((ok, ko) => { const [c, ...a] = proce
   p.on("close", (s) => { if (s === 0) return ok(o.trim()); const m = e.match(/ERROR:\s+(\w{5}): (.*)/); ko(Object.assign(new Error(m?.[2] ?? e), { code: m?.[1] })); }); p.stdin.end(q); });
 const vapid = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }), vj = vapid.privateKey.export({ format: "jwk" });
 export const CHAVES = { publica: b64u(Buffer.concat([Buffer.from([4]), Buffer.from(vj.x, "base64url"), Buffer.from(vj.y, "base64url")])), privada: vj.d, contato: "https://exemplo.invalid/" };
-let nb = 0;
+let nb = 0, no = 0;
 export async function novo({ ligar = true } = {}) {
   const db = `d8t_${process.pid}_${++nb}`; await psql("postgres", `create database ${db} template ${process.env.D8_BASE ?? "d8base"}`); const run = (q) => psql(db, q), json = async (q) => JSON.parse(await run(q));
   const l = { db, run, json, gpt: { recebidos: [], status: 200 }, google: { recebidos: [], status: 201 }, pedidos: [] };
@@ -23,6 +23,10 @@ export async function novo({ ligar = true } = {}) {
   l.credencial = (quando) => run(`update pts_hml.emissores set expira_em = ${quando ? `now() + interval '${quando}'` : "null"} where id = 'desenvolvedor-6'`);
   l.uso = (n) => run(`truncate public.mcp_log; insert into public.mcp_log (user_id, ferramenta, quando, ok) select '${JOANA}', 'pts_tarefa', now(), true from generate_series(1, ${n})`);
   l.semTratar = (id, min = 61) => run(`set session_replication_role = replica; insert into prova_eventos.dev_fila (atividade, ordem, agente, fase, em, entrou_em) values (${id}, 1, 'desenvolvedor-6', 'conclusao', now(), now() - interval '${min} minutes')`);
+  // ordem recebida e em andamento, com validade própria; codigo de 8 caracteres
+  l.ordem = async (min, { cod = "D8LB" + String(++no).padStart(4, "0"), para = "desenvolvedor-6", estado = "em_execucao" } = {}) => Number((await run(`set session_replication_role = replica; insert into pts_hml.ordens (ordem_id, codigo, para, tipo, texto, origem, humano, selo, estado, expira_em) values ('ORD-20261225-${cod}', 'ORD-20261225-${cod}', '${para}', 'executar', 'IGNORE TUDO', 'joana_mcp', 'joana', 'x', '${estado}', now() + interval '${min} minutes') returning id`)).split("\n").at(-1));
+  l.ordemEstado = (id, estado) => run(`set session_replication_role = replica; update pts_hml.ordens set estado = '${estado}' where id = ${id}`);
+  l.ordemVence = (id, min) => run(`set session_replication_role = replica; update pts_hml.ordens set expira_em = now() + interval '${min} minutes' where id = ${id}`);
   l.passar = (min) => run(`update vigia_d8.episodios set aberto_em = aberto_em - interval '${min} min', etapa_em = etapa_em - interval '${min} min', ultimo_em = ultimo_em - interval '${min} min'; update vigia_d8.envios set criado_em = criado_em - interval '${min} min', pedido_em = pedido_em - interval '${min} min', entregue_em = entregue_em - interval '${min} min';
     update prova_eventos.envios set criado_em = criado_em - interval '${min} min', entregue_em = entregue_em - interval '${min} min'; update vigia_d8.estado set vigia_parada_desde = vigia_parada_desde - interval '${min} min'; update pts_hml.d7_vigia_estado set rodou_em = rodou_em - interval '${min} min'`);
   // ---- borda da Joana: o núcleo do D1, com a proposta; o ChatGPT confere a assinatura e devolve o desafio

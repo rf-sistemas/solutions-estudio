@@ -1,4 +1,4 @@
--- D8 · LABORATÓRIO, NÃO APLICADO. Leva os alertas da vigia do D7 (adaptadores-d4-d8/operacao/vigia.sql @9f98387) à Joana e ao tablet do Renato.
+-- D8 · LABORATÓRIO, NÃO APLICADO. Leva os alertas da vigia do D7 (adaptadores-d4-d8/operacao/vigia.sql @a9b6654) à Joana e ao tablet do Renato.
 -- ADITIVO: tudo mora no esquema vigia_d8 e em duas portas (public.avisos_vigia e public.avisos_vigia_borda). Nenhuma função, tabela, gatilho ou
 -- agenda de outro desenvolvedor muda. Nasce DESLIGADO (avisos_vigia_ligar.sql).
 --   Lê:     pts_hml.alertas (só chave 'd7:%'), pts_hml.d7_situacao(), d7_vigia_estado, janelas; prova_eventos.assinaturas.
@@ -6,6 +6,7 @@
 -- SEM DUPLICIDADE: vários alertas sobre o mesmo problema são UM episódio. Cada etapa do episódio (ex.: 60 min, 30 min, sem janela) avisa uma vez
 -- por canal; se duas etapas chegam juntas, sai só a mais grave. Problema resolvido antes do envio não é avisado.
 -- Não vai à Joana o alerta "ela não confirmou": o despertar do D1 já a lembrou duas vezes. Esse vai só ao Renato.
+-- Ordens vencendo são UM caso só, com a lista delas; ordem que entra depois avisa de novo, uma vez.
 -- Conclusão e impedimento NÃO passam por aqui: já têm o caminho do D1 (despertar v0.3 e PIL-03).
 -- Volta: avisos_vigia_desligar.sql e avisos_vigia_volta.sql.
 begin;
@@ -54,13 +55,19 @@ declare p text[] := string_to_array(chave, ':'); begin
   elsif chave ~ '^d7:cred:[^:]+:\d+:[7310]$' then return query select 'credencial:' || p[3] || ':' || p[4], case p[5] when '7' then 1 when '3' then 2 when '1' then 3 else 4 end, p[5] in ('1', '0'), p[4];
   elsif chave ~ '^d7:semtratar:' then return query select 'sem_tratamento', 1, false, null::text;
   elsif chave ~ '^d7:meianoite:' then return query select 'meia_noite', 1, false, null::text;
+  elsif chave ~ '^d7:vence:\d+$' then return query select 'ordens_vencendo', 1, false, null::text;   -- a etapa é o número de ordens já avisadas (ciclo)
   elsif chave ~ '^d7:falha:' then return query select 'recuperacao', 1, true, null::text;
   elsif chave ~ '^d7:cota:\d+:(70|85)$' then return query select 'conector', case p[4] when '70' then 1 else 2 end, p[4] = '85', null::text;
   else return query select 'outro:' || chave, 1, false, null::text; end if; end $$;
 
+-- das ordens que a vigia apontou neste caso, as que ainda estão em andamento e no prazo
+create function vigia_d8.vencendo(episodio bigint) returns setof pts_hml.ordens language sql stable set search_path = pg_catalog, pg_temp as $$
+  select o.* from vigia_d8.fatos f join pts_hml.alertas a on a.id = f.alerta join pts_hml.ordens o on o.id = a.ordem
+   where f.episodio = $1 and o.estado in ('recebida', 'em_execucao') and o.expira_em > now() order by o.expira_em, o.id $$;
+
 -- os textos são fixos: nada escrito por agente entra num aviso
 create function vigia_d8.texto(e vigia_d8.episodios) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
-declare t text; x text; quem text := 'renato'; f timestamptz; begin
+declare t text; x text; quem text := 'renato'; f timestamptz; n int; begin
   if e.assunto like 'janela:%' then
     select least(coalesce(j.encerrada_em, j.fim), j.fim) into f from pts_hml.janelas j where j.id = e.alvo::bigint;
     if e.etapa = 3 then t := 'Operação parada: sem janela'; x := 'A última janela terminou em ' || vigia_d8.hora(f) || '. Nada novo é acionado até o Renato assinar outra.';
@@ -69,7 +76,13 @@ declare t text; x text; quem text := 'renato'; f timestamptz; begin
     if e.etapa = 4 then t := 'Credencial vencida: ' || vigia_d8.nome(e.agente); x := 'Venceu em ' || vigia_d8.hora(f) || '. Esse desenvolvedor não recebe nem responde até renovar.';
     else t := 'Credencial vencendo: ' || vigia_d8.nome(e.agente); x := 'Vence em ' || vigia_d8.hora(f) || '. Renovar antes para ele não parar.'; end if;
   elsif e.assunto = 'sem_tratamento' then t := 'A Joana não confirmou avisos'; x := 'Há conclusão ou impedimento sem confirmação há mais de 1 hora. Abrir a conversa com a Joana.';
-  elsif e.assunto = 'meia_noite' then quem := 'd1'; t := 'A parada da meia-noite voltou'; x := 'Falta reaplicar dia_inteiro.sql. Sem isso, a operação para 25 minutos antes da meia-noite.';
+  elsif e.assunto = 'meia_noite' then quem := 'd1'; t := 'A parada da meia-noite voltou'; x := 'Falta reaplicar a regra do dia inteiro: d4_acionamento.sql na versão que já a traz, ou dia_inteiro.sql depois da antiga. Sem isso, a operação para 25 minutos antes da meia-noite.';
+  elsif e.assunto = 'ordens_vencendo' then quem := 'joana';
+    select count(*), min(o.expira_em), string_agg(case when o.i <= 3 then case when o.ordem_id ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then o.ordem_id else 'ordem sem código' end || ' (' || vigia_d8.nome(o.para) || ')' end, ', ' order by o.i)
+      into n, f, x from (select v.*, row_number() over (order by v.expira_em, v.id) i from vigia_d8.vencendo(e.id) v) o;
+    t := case n when 1 then 'Uma ordem em andamento vence' else n || ' ordens em andamento vencem' end || ' em menos de 30 min';
+    x := x || case when n > 3 then ' e mais ' || n - 3 else '' end || case n when 1 then '. Vence em ' else '. A primeira vence em ' end || vigia_d8.hora(f)
+      || '. Depois disso não aceita conclusão, nem com janela nova. Não emitir outra antes: se não concluir, esperar o impedimento, cancelar a vencida e continuar do commit salvo.';
   elsif e.assunto = 'recuperacao' then quem := 'd1'; t := 'A recuperação automática falhou'; x := 'Sessão que cair não volta sozinha até corrigir. Os avisos continuam.';
   elsif e.assunto = 'conector' then quem := 'joana'; t := 'Conector da Joana perto do limite'; x := case e.etapa when 1 then 'Passou de 70% da cota da hora. Agrupar as leituras e não incluir outro desenvolvedor agora.' else 'Passou de 85% da cota da hora. Parar as leituras avulsas: as ordens podem ser recusadas.' end;
   elsif e.assunto = 'vigia' then quem := 'd1'; t := 'A vigia parou de rodar'; x := 'Sem rodada há mais de 15 minutos. A recuperação e os outros avisos estão parados.';
@@ -96,6 +109,7 @@ declare r jsonb; q timestamptz; begin
     if not exists (select 1 from jsonb_array_elements(s->'credenciais') c where c->>'agente' = e.agente and extract(epoch from (c->>'vence')::timestamptz)::bigint = e.alvo::bigint) then return 'credencial renovada ou retirada'; end if;
   elsif e.assunto = 'sem_tratamento' then if (s->>'avisos_sem_confirmacao')::int = 0 then return 'avisos confirmados'; end if;
   elsif e.assunto = 'meia_noite' then if not (s->>'parada_da_meia_noite')::boolean then return 'regra reaplicada'; end if;
+  elsif e.assunto = 'ordens_vencendo' then if not exists (select 1 from vigia_d8.vencendo(e.id)) then return 'as ordens terminaram ou venceram'; end if;   -- daqui em diante é o impedimento, pelo caminho do D1
   elsif e.assunto = 'recuperacao' then select resultado, rodou_em into r, q from pts_hml.d7_vigia_estado; if q > e.ultimo_em and not coalesce(r->'recuperacao' ? 'erro', false) then return 'a recuperação voltou'; end if;
   elsif e.assunto = 'conector' then   -- folga de 10 pontos: ficar oscilando em 70% não gera um aviso por hora
     if coalesce((s->>'uso_conector_1h')::int, 0) * 100 < 60 * coalesce((pts_hml.cfg('d7_vigia')->>'cota_hora')::int, 60) then return 'uso voltou ao normal'; end if;
@@ -162,6 +176,9 @@ declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '
   for al in select a.* from pts_hml.alertas a where a.chave like 'd7:%' and a.em > now() - interval '48 hours' and not exists (select 1 from vigia_d8.fatos f where f.alerta = a.id) order by a.id loop
     begin
       select * into t from vigia_d8.traduzir(al.chave, al.tipo, al.agente);
+      if t.assunto = 'ordens_vencendo' then   -- as que chegam juntas saem num aviso; uma a mais, ainda em andamento, é uma etapa nova
+        select coalesce(max(p.etapa), 0) + case when exists (select 1 from pts_hml.ordens o where o.id = al.ordem and o.estado in ('recebida', 'em_execucao') and o.expira_em > now()) then 1 else 0 end
+          into t.etapa from vigia_d8.episodios p where p.assunto = t.assunto and p.resolvido_em is null; end if;
       perform vigia_d8.abrir(al.id, t.assunto, al.tipo, t.etapa, t.grave, al.agente, al.ordem, t.alvo); novos := novos + 1;
     exception when others then erros := erros || jsonb_build_object('alerta_' || al.id, sqlstate); end;
   end loop;
@@ -226,7 +243,7 @@ declare m vigia_d8.envios; e vigia_d8.episodios; a vigia_d8.aparelhos; st int; b
     select * into e from vigia_d8.episodios where id = m.episodio; select * into a from vigia_d8.aparelhos where id = m.aparelho;
     if m.entregue_em is not null then return jsonb_build_object('status', 409); end if;
     -- última conferência: resolvido, já visto, etapa superada, aparelho desligado ou pessoa sem acesso não recebe
-    if not vigia_d8.ligado() or e.resolvido_em is not null or e.ciente_renato is not null or e.etapa <> m.etapa or a.desligado_em is not null or not vigia_d8.renato(a.pessoa) then return jsonb_build_object('status', 410); end if;
+    if not vigia_d8.ligado() or e.resolvido_em is not null or e.ciente_renato is not null or e.etapa <> m.etapa or (e.assunto = 'ordens_vencendo' and not exists (select 1 from vigia_d8.vencendo(e.id))) or a.desligado_em is not null or not vigia_d8.renato(a.pessoa) then return jsonb_build_object('status', 410); end if;
     update vigia_d8.envios set tentativas = tentativas + 1 where id = m.id;
     return jsonb_build_object('status', 200, 'endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'grave', e.grave, 'topico', 'vigia-' || e.id,
       'corpo', (vigia_d8.texto(e) || jsonb_build_object('v', 1, 'id', e.id, 'etapa', e.etapa, 'grave', e.grave, 'lembrete', m.lembrete))::text);
