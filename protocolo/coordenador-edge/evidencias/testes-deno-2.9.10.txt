@@ -29,4 +29,8 @@ deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
 ✔ ED-26 E-4: chave trocada, delegação sem o agente, URL, token ou endereço da campainha errados: não está pronto, com o motivo só no log
 ✔ ED-27 a proteção instala uma vez, exige a ordem certa e a volta não deixa resto; sem ela a função recusa tudo
 ✔ ED-28 E-4: no canal segregado o preflight não exige URL nem token do D3; sem canal nenhum, ou sem uma peça do SQL, não está pronto
-casos aprovados: 28; reprovados: 0
+✔ ED-29 R-1: D3 acionado pela Central: canal desligado ou ausente e emissor vencido, desligado ou ausente não estão prontos; consertado, volta a estar; nada é gravado nem acionado
+✔ ED-30 R-1: D3 bloqueado na Central e atendido pelo canal segregado: canal desligado é o normal e está pronto; emissor vencido não; bloqueado sem canal direto não
+✔ ED-31 R-1: estado que não dá para verificar nunca está pronto: SQL sem a peça nova, resposta torta ou erro do banco
+✔ ED-32 R-1: a peça nova confere os pinos, não repete, não abre a porta e a volta devolve o corpo anterior byte a byte
+casos aprovados: 32; reprovados: 0

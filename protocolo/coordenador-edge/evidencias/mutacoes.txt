@@ -1,4 +1,4 @@
-# Duas execuções de testes/mutacoes.sh: a primeira com todos os casos menos ED-26 (29); a segunda com SO=ED-26 (7), depois de corrigir o próprio teste ED-26, que não terminava quando reprovava.
+# Três execuções de testes/mutacoes.sh, cada uma com parte dos casos (SO): ED-0 a ED-14 (11), ED-15 a ED-24 (16) e ED-25 a ED-32 (19). Total: 46 de 46.
 ✔ pego por ED-01: campainha roda a rodada da agenda sem evento
 ✔ pego por ED-01: aceita qualquer método
 ✔ pego por ED-05: agenda vira campainha
@@ -9,8 +9,9 @@
 ✔ pego por ED-11: assina sem conferir a delegação
 ✔ pego por ED-10: aceita chave do Renato por conta própria
 ✔ pego por ED-10: não confere a última chave aceita
-✔ pego por ED-18: passkey sempre válida
 ✔ pego por ED-12: falha do canal contada como aceita
+defeitos pegos: 11 de 11
+✔ pego por ED-18: passkey sempre válida
 ✔ pego por ED-15: agenda chama com o acionamento desligado
 ✔ pego por ED-15: agenda chama endereço de fora
 ✔ pego por ED-19: E-1 volta: só o Registro fixado decide
@@ -26,6 +27,7 @@
 ✔ pego por ED-24: ficha velha vale
 ✔ pego por ED-24: porta aberta a quem não é o serviço
 ✔ pego por ED-15: cron não pede ficha
+defeitos pegos: 16 de 16
 ✔ pego por ED-25: preflight sem ficha
 ✔ pego por ED-28: preflight exige URL do D3 no canal segregado
 ✔ pego por ED-26: preflight não confere chave nem delegação
@@ -35,4 +37,14 @@
 ✔ pego por ED-26: preflight não confere o endereço da campainha
 ✔ pego por ED-26: preflight não confere a política do D3
 ✔ pego por ED-26: preflight conta o motivo na resposta
-defeitos pegos: 36 de 36
+✔ pego por ED-29: R-1 volta: canal desligado do D3 está pronto
+✔ pego por ED-29: R-1 volta: emissor vencido do D3 está pronto
+✔ pego por ED-30: exige canal ligado também no segregado
+✔ pego por ED-30: emissor só conferido no canal da Central
+✔ pego por ED-31: estado do canal não verificado passa
+✔ pego por ED-31: estado do emissor não verificado passa
+✔ pego por ED-29: banco não olha a validade
+✔ pego por ED-29: banco não olha o emissor desligado
+✔ pego por ED-29: banco chama emissor ausente de válido
+✔ pego por ED-29: banco diz canal sempre ligado
+defeitos pegos: 19 de 19

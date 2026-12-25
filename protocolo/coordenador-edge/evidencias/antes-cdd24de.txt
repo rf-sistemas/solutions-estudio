@@ -1,0 +1,93 @@
+Casos do preflight contra o pacote do commit cdd24de (antes da correção). ED-29 a ED-31 reprovarem aqui é o esperado: reproduzem o R-1.
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+deno 2.1.4 (stable, release, x86_64-unknown-linux-gnu)
+✔ ED-25 E-4: o preflight aprova a instalação certa com tudo desligado, sem gravar, emitir ou acionar, e a resposta e o log não trazem segredo
+✔ ED-26 E-4: chave trocada, delegação sem o agente, URL, token ou endereço da campainha errados: não está pronto, com o motivo só no log
+✔ ED-28 E-4: no canal segregado o preflight não exige URL nem token do D3; sem canal nenhum, ou sem uma peça do SQL, não está pronto
+✖ ED-29 R-1: D3 acionado pela Central: canal desligado ou ausente e emissor vencido, desligado ou ausente não estão prontos; consertado, volta a estar; nada é gravado nem acionado
+✖ ED-30 R-1: D3 bloqueado na Central e atendido pelo canal segregado: canal desligado é o normal e está pronto; emissor vencido não; bloqueado sem canal direto não
+✖ ED-31 R-1: estado que não dá para verificar nunca está pronto: SQL sem a peça nova, resposta torta ou erro do banco
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-29 R-1: D3 acionado pela Central: canal desligado ou ausente e emissor vencido, desligado ou ausente não estão prontos; consertado, volta a estar; nada é gravado nem acionado (2254.104438ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   log: [],
+  +   pronto: true
+  -   log: [
+  -     'preflight: canal do D3 na Central: desligado'
+  -   ],
+  -   pronto: false
+    }
+  
+      at file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:210:108
+      at async TestContext.<anonymous> (file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pronto: true, log: [] },
+    expected: { pronto: false, log: [ 'preflight: canal do D3 na Central: desligado' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-30 R-1: D3 bloqueado na Central e atendido pelo canal segregado: canal desligado é o normal e está pronto; emissor vencido não; bloqueado sem canal direto não (1963.24544ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   log: [],
+  +   pronto: true
+  -   log: [
+  -     'preflight: emissor do D3: vencido'
+  -   ],
+  -   pronto: false
+    }
+  
+      at file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:219:96
+      at async TestContext.<anonymous> (file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pronto: true, log: [] },
+    expected: { pronto: false, log: [ 'preflight: emissor do D3: vencido' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+✖ failing tests:
+
+test at protocolo/coordenador-edge/testes/edge.test.mjs:9:54
+✖ ED-31 R-1: estado que não dá para verificar nunca está pronto: SQL sem a peça nova, resposta torta ou erro do banco (1844.190424ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   log: [],
+  +   pronto: true
+  -   log: [
+  -     'preflight: canal do D3 na Central: estado não verificado',
+  -     'preflight: emissor do D3: estado não verificado'
+  -   ],
+  -   pronto: false
+    }
+  
+      at file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:223:103
+      at async TestContext.<anonymous> (file:///home/user/base/protocolo/coordenador-edge/testes/edge.test.mjs:9:186)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { pronto: true, log: [] },
+    expected: { pronto: false, log: [ 'preflight: canal do D3 na Central: estado não verificado', 'preflight: emissor do D3: estado não verificado' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+casos aprovados: 3; reprovados: 3

@@ -47,4 +47,15 @@ mut "preflight não vê URL repetida" preflight.ts ED-26 'if (vistos.has(q + x))
 mut "preflight não confere o endereço da campainha" preflight.ts ED-26 'if (d.url !==' 'if (false && d.url !=='
 mut "preflight não confere a política do D3" preflight.ts ED-26 'if (v.d3.startsWith("recusado"))' 'if (false)'
 mut "preflight conta o motivo na resposta" index.ts ED-26 'pronto: falhas.length === 0' 'pronto: falhas.length === 0, falhas'
+# ORD-20261225-PWAXJT89: R-1
+mut "R-1 volta: canal desligado do D3 está pronto" preflight.ts ED-29 'if (canal === "central" && d.d3?.ativo !== true)' 'if (false)'
+mut "R-1 volta: emissor vencido do D3 está pronto" preflight.ts ED-29 'if (d.d3?.emissor !== "valido")' 'if (false)'
+mut "exige canal ligado também no segregado" preflight.ts ED-30 'if (canal === "central" && d.d3?.ativo' 'if (d.d3?.ativo'
+mut "emissor só conferido no canal da Central" preflight.ts ED-30 'if (d.d3?.emissor !== "valido")' 'if (canal === "central" && d.d3?.emissor !== "valido")'
+mut "estado do canal não verificado passa" preflight.ts ED-31 'd.d3?.ativo !== true' 'd.d3?.ativo === false'
+mut "estado do emissor não verificado passa" preflight.ts ED-31 'd.d3?.emissor !== "valido"' '["vencido", "desligado", "ausente"].includes(d.d3?.emissor)'
+mut "banco não olha a validade" preflight_r1.sql ED-29 "when e.expira_em <= now() then 'vencido' " ""
+mut "banco não olha o emissor desligado" preflight_r1.sql ED-29 "when e.ativo then 'valido' else 'desligado' end" "else 'valido' end"
+mut "banco chama emissor ausente de válido" preflight_r1.sql ED-29 "when e.id is null then 'ausente'" "when e.id is null then 'valido'"
+mut "banco diz canal sempre ligado" preflight_r1.sql ED-29 "'ativo', c.ativo" "'ativo', true"
 wait; cat $(ls "$M"/r* | sort -V); p=$(cat "$M"/r* | grep -c "^✔ pego por"); echo "defeitos pegos: $p de $n"; [ "$p" = "$n" ]

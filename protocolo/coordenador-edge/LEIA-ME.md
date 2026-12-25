@@ -1,4 +1,4 @@
-# Coordenador do D4 como Edge Function (D1, ORD-20261224-62JH7Y5P e ORD-20261224-A8VZH7ZB)
+# Coordenador do D4 como Edge Function (D1, ORD-20261224-62JH7Y5P, ORD-20261224-A8VZH7ZB e ORD-20261225-PWAXJT89)
 
 **Situação: laboratório.** Nada implantado, aplicado, ligado ou lido no HML. Custo zero, nenhuma credencial nova, D3 não acionado.
 Só empacotamento: as regras continuam em `coordenar()` (D4 `25bf7d2`) e em `atender()`/`continuar()` (`57f3741`), copiados byte a byte.
@@ -6,6 +6,28 @@ Nenhum arquivo existente do ramo mudou; só esta pasta é nova.
 
 **Duplicidade com o D4:** em 24/12/2026 nenhum ramo do `solutions-estudio` no GitHub tinha este pacote. O último ramo do D4 é
 `claude/d4-interromper`, parado em `25bf7d2`. Trabalho não enviado ao GitHub não é visível daqui.
+
+## R-1: o que mudou sobre o `cdd24de` (parecer do D3, ORD-20261224-D078X6G5)
+
+**Defeito:** o preflight respondia `pronto: true` com o canal do D3 desligado ou com o emissor dele vencido. Ele só lia o **tipo** do canal.
+
+| Situação do D3 | Canal desligado (`canais.ativo`) | Emissor vencido, desligado ou ausente | Estado que não dá para verificar |
+|---|---|---|---|
+| Acionado pela Central | não está pronto | não está pronto | não está pronto |
+| Canal segregado (bloqueado na Central) | **pronto**: a Central não usa esse campo | não está pronto | emissor: não está pronto |
+| Bloqueado e sem canal direto | não está pronto (já era assim) | não está pronto | não está pronto |
+
+- **Função:** duas linhas em `fonte/preflight.ts`. O motivo vai só para o log (`desligado`, `vencido`, `ausente`, `estado não verificado`), sem nome do emissor nem data.
+- **SQL, proposta não aplicada:** `sql/preflight_r1.sql`, depois de `protecao.sql`. Nenhuma leitura que a função já fazia traz a validade do emissor. A peça troca só o corpo de
+  `pts_d1_coordenador`, que passa a devolver a situação já calculada: `"d3": {"ativo": true, "emissor": "valido"}`. Validade pelo relógio do banco e com a regra da `pts_api` (sem data = não vence).
+- **Pinos** (`md5(prosrc)`): antes `fe6f783b76a3987b9f5da140ab4a9099`, depois `7241e928b56dd045e3051d59e66ab4ae`. Corpo diferente do esperado: a peça e a volta recusam.
+- **Volta:** `sql/preflight_r1_volta.sql` devolve o corpo anterior byte a byte. Função nova com SQL antigo responde "não está pronto", nunca o contrário.
+
+**Consequência a decidir (Renato e D3):** é a janela assinada que liga `canais.ativo`. Com o D3 desbloqueado na Central, o preflight só fica pronto com o canal dele ligado, ou seja,
+em geral com a janela aberta. Com o D3 no canal segregado, nada muda na instalação.
+
+**Limites:** o texto do parecer (`solutions-tests@767b912`) está fora do alcance da rotina; o trabalho partiu do resumo na ordem. O estado vivo do HML não foi lido. A guarda é só do D3, como a
+ordem pede: canal desligado ou emissor vencido de outro agente (por exemplo o D1) ainda não é acusado. O preflight é uma foto: o emissor pode vencer depois dele.
 
 ## O que mudou sobre o `7b0186d` (parecer do D3, ORD-20261224-FBS7PX0E)
 
@@ -34,6 +56,7 @@ trabalho partiu do resumo do D3 na nota seq 6 da tarefa. A sonda original dele n
 | `ORIGENS.txt`, `MANIFESTO.txt` | commit de cada arquivo copiado; SHA-256 de cada arquivo do pacote |
 | `montar.sh` | refaz o pacote a partir do git; `--conferir` acusa qualquer byte diferente |
 | `sql/protecao.sql`, `protecao_volta.sql` | as fichas e a porta `pts_d1_coordenador` (E-2 a E-4), e a volta |
+| `sql/preflight_r1.sql`, `preflight_r1_volta.sql` | R-1: a leitura do canal e do emissor do D3, e a volta |
 | `sql/agendar.sql`, `agendar_volta.sql` | recuperação a cada 5 min pelo `pg_cron`, e a volta |
 
 `pecas.mjs` troca o carregador do D4, que lia pastas e variáveis montadas por `preparar.sh`, por imports fixos das mesmas peças nos mesmos commits.
@@ -54,8 +77,9 @@ Sem segredo, custódia, delegação ou SQL, a função recusa e não emite.
 
 | Prova | Resultado |
 |---|---|
-| `testes/rodar.sh` no Deno 2.1.4 e no 2.9.10: o pacote num processo próprio, PostgreSQL 16 real, papel `service_role` | 28/28 em cada um |
-| `testes/mutacoes.sh`: defeitos plantados no que esta entrega escreveu | 36/36 pegos |
+| `testes/rodar.sh` no Deno 2.1.4 e no 2.9.10: o pacote num processo próprio, PostgreSQL 16 real, papel `service_role` | 32/32 em cada um |
+| `testes/mutacoes.sh`: defeitos plantados no que esta entrega escreveu | 46/46 pegos |
+| Casos ED-29 a ED-31 (R-1) contra o pacote `cdd24de` | 3/3 reprovam (`evidencias/antes-cdd24de.txt`) |
 | Casos ED-19 e ED-23 a ED-26 contra o pacote `7b0186d` | 5/5 reprovam (`evidencias/antes-7b0186d.txt`) |
 | `testes/regressao.sh d4`: os casos do D4 com os módulos do pacote | 55/55 |
 | `testes/regressao.sh continuacao`: os da continuação com os módulos do pacote | 22/22 |
@@ -93,7 +117,7 @@ Com D1 e D3 o ciclo anda já com o Registro real, com o D3 bloqueado (ED-14) ou 
 
 ## Instalação (futura; cada passo com autorização do Renato)
 
-1. Aplicar o SQL pendente do item 3 e, depois dele, `sql/protecao.sql`. Conferir `select public.pts_d1_continuacao('estado')`: tudo `false`.
+1. Aplicar o SQL pendente do item 3 e, depois dele, `sql/protecao.sql` e `sql/preflight_r1.sql`. Conferir `select public.pts_d1_continuacao('estado')`: tudo `false`.
 2. `bash protocolo/coordenador-edge/montar.sh --conferir`.
 3. Publicar **só** o conteúdo de `pacote/` como função `joana-coordenador`, entrada `index.ts`, verificação de JWT desligada. Pela CLI: copiar `pacote/` para `supabase/functions/joana-coordenador/` e `supabase functions deploy joana-coordenador --no-verify-jwt --project-ref <HML>`.
 4. Segredos: os que a `pts-hml` e o MCP já usam no mesmo projeto (`JOANA_ORD_CHAVE`, `JOANA_ORD_CHAVE_ID`, `CENTRAL_FIRE_URL_*`, `CENTRAL_FIRE_TOKEN_*`). `SUPABASE_*` vêm da plataforma. Conferir só os nomes.
@@ -107,7 +131,7 @@ Com D1 e D3 o ciclo anda já com o Registro real, com o D3 bloqueado (ED-14) ou 
 9. Ligar na ordem do roteiro de `protocolo/continuacao-eventos/LEIA-ME.md`. Repetir o preflight **depois de mudar a política do D3** e a cada troca de chave, delegação, URL ou token: com o D3 desbloqueado ele passa a exigir a URL e o token do D3.
 
 O preflight confere: SQL presente; chave da Joana, delegação e custódia, assinando e conferindo uma ordem de teste que é descartada na memória; formato, tipo do canal e
-repetição de URL e token; endereço da campainha; política e canal do D3. **Não confere** se a URL é da rotina certa nem se o token é aceito: isso só um acionamento real mostra.
+repetição de URL e token; endereço da campainha; política e canal do D3; canal do D3 ligado, se a Central o aciona; emissor do D3 dentro da validade. **Não confere** se a URL é da rotina certa nem se o token é aceito: isso só um acionamento real mostra.
 
 **Parar na hora:** `update pts_hml.config set valor = valor || '{"ligado": false}' where chave = 'd4_acionamento';`. Basta esse: campainha e agenda param. Sessão já acionada
 continua, e a `pts-hml` e o MCP têm os interruptores deles.
