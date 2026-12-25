@@ -1,0 +1,39 @@
+== OI do D1, Edge e SQL corrigidos, origem v30
+✔ OI-01 ordem_emitir completa: o número reservado é o assinado e o gravado; a assinatura confere com a chave fictícia; o agente a receb
+✔ OI-02 guardas preservadas: login, papel, chave errada, repositório, tipo do D3, finalidade e ordem viva (S20) recusam; nada é emitido 
+✔ OI-03 concorrência: 8 conversas sem código, textos e finalidades diferentes, ao mesmo tempo, dão uma ordem e um acionamento; duas com
+✖ OI-04 retorno perdido: o banco grava a ordem e a resposta some; volta a ordem gravada, sem segunda; refazer sem código ou com código a
+✔ OI-05 a conclusão se perde depois de emitir e acionar: a próxima leitura dá a operação por concluída pela ordem reservada; nada é
+✔ OI-06 caiu antes de emitir: retomar pelo código usa o texto original e o MESMO número reservado; três retomadas juntas dão uma ordem
+✔ OI-07 a execução antiga volta depois de retomada: presa antes de gravar por mais de 2 min, outra a retoma e emite; a antiga, solta, n�
+✔ OI-08 códigos antigos, de outro login ou de outra tarefa não liberam nada; o atual libera
+✔ OI-09 nota para agente: a nota real é gravada uma vez e a ordem usa o número reservado
+✖ OI-10 LIMITE: na nota para agente, se a resposta da emissão se perde, a ordem existe, mas a ferramenta diz ordem = null e conclui assim
+✔ OI-11 LIMITES: registrar_demanda não é atômica (resposta perdida e retomada = duas linhas); e quem declara distinta_de a ordem que é
+✔ OI-12 ordem de controle: cancelar continua funcionando sem código, com número próprio, e não entra na fila
+✔ OI-13 orçamento desligado: 60 por hora como na v28, conexão não deixa registro, conferir conta como chamada; ligado, operacao_retomar
+✖ OI-14 LIMITE: com duas escritas parecidas, quem segue ao pé da letra 'distinta_de = parecidas' alterna entre elas e não passa; quem ac
+✔ OI-15 instalar e voltar: sem o SQL, escrita com fila dá erro e nada é gravado, e leitura e cancelar seguem; volta.sql tira só o que �
+== VP do D1 (validade até 2 h depois da janela)
+✔ VP-01 emissão com janela aberta: validade = fim da janela + 2 h (antes: = fim); a ordem confere com a delegação vigente (48 h) e é a
+✔ VP-02 delegação menor que fim + 2 h: a validade fica no máximo da delegação (nunca acima) e a ordem confere
+✔ VP-03 conclusão dentro do prazo adicional: a janela fecha, a sessão em curso conclui 1 h depois do fim (antes: a ordem já estava venc
+✔ VP-04 recusa após o vencimento: 2 h e 1 min depois do fim, conclusão, execução e impedimento do agente são recusados e nada é grav
+✔ VP-05 janela continua exigida para ACIONAR: com a janela fechada e a ordem ainda válida, a retomada automática e uma ordem nova não a
+✔ VP-06 emissão com 10 min de janela: antes impedida por validade insuficiente (vence com a janela); depois acionada, com 2 h 10 min para
+== ID do D8 sobre o SQL corrigido
+✔ ID-01 código antigo, resposta perdida e a mesma nota refeita com outras palavras, até sem nenhuma em comum, 40 s, 6 h, 3 dias ou 60 di
+✔ ID-02 contexto todo perdido, nenhum código, depois de 6 escritas: toda repetição refeita é segurada, sem número máximo de vezes, e
+✔ ID-03 ordem refeita após perda de contexto, com outras palavras, para OUTRO agente ou como nota: a primeira aparece com o código e nen
+✔ ID-04 criação não tem alvo ainda: tarefa criada, contexto perdido, criada de novo com outro título ou por outra ferramenta: segurada
+✔ ID-05 código guardado, conteúdo esquecido: nota parecida é segurada; ordem nova na mesma tarefa sem citar a anterior é segurada com 
+✔ ID-06 escritas legítimas não param: 12 notas e 4 ordens seguidas com o último código entram sem conferência; repetida de propósito
+✔ ID-07 escrita interrompida antes de gravar e contexto perdido: a leitura mostra, retomar pelo código grava o TEXTO ORIGINAL uma vez; du
+✔ ID-08 interrompida, já refeita com outras palavras por outra conversa: retomar a antiga sem conhecer a nova não duplica
+✔ ID-09 parou no meio (nota gravada, ordem não) e o contexto se perdeu: retomar completa só a ordem, com o mesmo número reservado
+✔ ID-10 dez conversas sem memória refazem a mesma ordem ao mesmo tempo, cada uma com palavras próprias: uma ordem
+✔ ID-11 oito conversas, 5 notas legítimas diferentes cada, todas na MESMA tarefa e ao mesmo tempo: as 40 entram, uma vez cada
+✔ ID-12 código inventado, de outro login ou de outra tarefa não libera nada
+✔ ID-13 60 escritas não vistas na mesma tarefa: a parecida sobe para o topo, 50 aparecem e o resto é contado, nunca escondido
+✔ ID-15 custo de abrir com 300 escritas de 150 palavras na mesma tarefa
+regressão: como esperado
