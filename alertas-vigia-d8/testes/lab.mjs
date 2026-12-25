@@ -1,6 +1,6 @@
 // D8 · laboratório dos avisos da vigia. REAIS: a vigia do D7, os eventos v0.2/v0.3 do D1 (SQL e núcleo da borda, com a proposta aplicada numa cópia), o SQL e a
 // borda desta pasta. SIMULADOS: pg_net (guarda o pedido e o teste entrega), ChatGPT, o serviço de notificação do Google, o login e a passagem do tempo.
-import crypto from "node:crypto"; import path from "node:path"; import { createRequire } from "node:module"; import { spawn } from "node:child_process";
+import crypto from "node:crypto"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module"; import { spawn } from "node:child_process";
 const { tratar, despachar: despacharJoana, chaveDoSegredo } = await import(process.env.D8_NUCLEO_D1), ece = createRequire(path.join(process.env.DEPS, "x.js"))("http_ece");
 const { despachar: despacharTablet } = await import(process.env.D8_NUCLEO_TABLET ?? "../edge/nucleo.ts");
 const J = JSON.stringify, b64u = (b) => Buffer.from(b).toString("base64url"), lit = (o) => `$d8l$${J(o)}$d8l$::jsonb`;
@@ -27,8 +27,11 @@ export async function novo({ ligar = true } = {}) {
   l.ordem = async (min, { cod = "D8LB" + String(++no).padStart(4, "0"), para = "desenvolvedor-6", estado = "em_execucao" } = {}) => Number((await run(`set session_replication_role = replica; insert into pts_hml.ordens (ordem_id, codigo, para, tipo, texto, origem, humano, selo, estado, expira_em) values ('ORD-20261225-${cod}', 'ORD-20261225-${cod}', '${para}', 'executar', 'IGNORE TUDO', 'joana_mcp', 'joana', 'x', '${estado}', now() + interval '${min} minutes') returning id`)).split("\n").at(-1));
   l.ordemEstado = (id, estado) => run(`set session_replication_role = replica; update pts_hml.ordens set estado = '${estado}' where id = ${id}`);
   l.ordemVence = (id, min) => run(`set session_replication_role = replica; update pts_hml.ordens set expira_em = now() + interval '${min} minutes' where id = ${id}`);
+  // os arquivos de instalação, como estão na pasta (SQL aponta a cópia com defeito plantado)
+  l.sql = (n) => run(fs.readFileSync(n === "avisos_vigia" ? process.env.D8_SQL ?? "alertas-vigia-d8/sql/avisos_vigia.sql" : `${process.env.D8_PASTA ?? "alertas-vigia-d8/sql"}/${n}.sql`, "utf8"));
   l.passar = (min) => run(`update vigia_d8.episodios set aberto_em = aberto_em - interval '${min} min', etapa_em = etapa_em - interval '${min} min', ultimo_em = ultimo_em - interval '${min} min'; update vigia_d8.envios set criado_em = criado_em - interval '${min} min', pedido_em = pedido_em - interval '${min} min', entregue_em = entregue_em - interval '${min} min';
     update prova_eventos.envios set criado_em = criado_em - interval '${min} min', entregue_em = entregue_em - interval '${min} min'; update vigia_d8.estado set vigia_parada_desde = vigia_parada_desde - interval '${min} min'; update pts_hml.d7_vigia_estado set rodou_em = rodou_em - interval '${min} min'`);
+  l.passarD1 = (min) => run(`update prova_eventos.envios set criado_em = criado_em - interval '${min} min', entregue_em = entregue_em - interval '${min} min'`);   // com o adaptador já removido
   // ---- borda da Joana: o núcleo do D1, com a proposta; o ChatGPT confere a assinatura e devolve o desafio
   l.segredo = "whsec_" + crypto.randomBytes(32).toString("base64");
   const gpt = { rpc: (op, p) => json(`set role service_role; select public.prova_eventos('${op}', ${lit(p)})`), agora: () => Date.now(), permitida: async (u) => ({ ok: true, host: new URL(u).hostname }), buscar: async (url, init) => {

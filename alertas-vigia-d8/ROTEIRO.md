@@ -1,7 +1,7 @@
 # Alertas da vigia para a Joana e o tablet: roteiro de integração
 
 **D8, 25/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. O HML não foi consultado.**
-Base: vigia do D7 `a9b6654`, conferida também com a comunicação consolidada do D4 `39df072`. Substitui a entrega `6d58611`. Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
+Base: vigia do D7 `a9b6654`, conferida também com a comunicação consolidada do D4 `39df072`. Substitui as entregas `6d58611` e `01e628c`: corrige os achados A-1, A-2 e A-6 da auditoria interna. Só esta pasta é nova; nenhum arquivo de outro desenvolvedor mudou.
 
 ## O problema
 
@@ -41,11 +41,21 @@ Conclusão e impedimento não passam por aqui: já têm o caminho do D1 (despert
 
 ## Ordem vencendo
 
-A ordem vence junto com a janela, e depois disso a Central não aceita a conclusão, nem com janela nova.
+São dois prazos diferentes:
+
+| | O que acaba quando vence | Aviso | Quem age |
+|---|---|---|---|
+| **Validade da janela** | Nada novo é acionado. Quem já começou continua | Janela a 60 e a 30 min; operação sem janela | Renato assina outra |
+| **Validade da ordem** | A Central não aceita mais a conclusão **daquela ordem**, nem com janela nova | `ordem_vencendo`, a 30 min | Joana |
+
+**Este aviso segue a validade da ordem, não a da janela.** Hoje as duas acabam juntas, porque o conector da Joana emite a ordem com o fim da janela. O Renato já autorizou até 2 horas a mais para a ordem, e a mudança está com o D1. Com ela, o aviso passa a sair a 30 min do vencimento da ordem, mesmo sem janela aberta (AV-35). Nada muda neste adaptador.
+
+> **Condição para o D1:** as 2 horas têm de entrar na validade **assinada** da ordem. Se só a gravada no banco mudar, o aviso sai tarde e a conclusão é recusada.
+
 
 - **Quem age é a Joana.** O aviso traz até três códigos, o desenvolvedor, a hora e o que fazer: não emitir outra antes; se não concluir, esperar o impedimento, cancelar a vencida e continuar do commit salvo (seção "Recuperar" do D7).
 - **No tablet chega sem som.** Quem toca é o aviso da janela, que é o que o Renato resolve.
-- Assinar a janela nova **não** encerra este aviso, porque a ordem vence do mesmo jeito.
+- Assinar a janela nova **não** encerra este aviso, porque não muda a validade da ordem já emitida.
 - Encerra quando a ordem termina ou vence. Daí em diante é o impedimento, que já acorda a Joana pelo D1. As duas mensagens não se repetem.
 - A lista `a_recuperar` do D7 não vira aviso: seria o mesmo fato do impedimento.
 
@@ -85,15 +95,24 @@ Cada passo espera o anterior conferido. Até o passo 5, nada avisa ninguém.
 | Tocar na notificação | Abre a Central "Hoje" com o alerta |
 | Tocar em "Ciente" | O número baixa e não vem lembrete |
 | Deixar a janela acabar | Depois de 10 min, um aviso "sem janela" em cada canal |
-| Assinar a janela nova | O alerta some sozinho |
+| Assinar a janela nova | O alerta **da janela** some sozinho; o de ordem vencendo, se houver, fica até ela terminar ou vencer |
 
 Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda a cada 5 min.
 
-**Parar na hora** (`avisos_vigia_desligar.sql`): o mesmo aviso duas vezes no mesmo canal, alerta de problema já resolvido, ordem emitida pela Joana por causa de um alerta.
+**Desligar na hora se aparecer** (`avisos_vigia_desligar.sql`): o mesmo aviso duas vezes no mesmo canal, alerta de problema já resolvido, ordem emitida pela Joana por causa de um alerta.
 
 ## Testes
 
-**Nesta entrega, só as interações novas** (`evidencias/interacoes-novas.txt`, cerca de 25 s):
+**Nesta entrega, só o que mudou** (`evidencias/correcoes-a1-a2.txt`, cerca de 30 s):
+
+| Conjunto | Resultado |
+|---|---|
+| Reinstalação, desligamento, reversão e validade da ordem (AV-31 a 35), mais os três casos antigos que passam pelas linhas mudadas (AV-11, 12 e 20) | 8 de 8 |
+| Os mesmos 8 com a comunicação `39df072` ligada | 8 de 8 |
+| Instalação e volta junto do conjunto do D4 (CJ-01 a 07) | 7 de 7 |
+| Defeitos plantados nas linhas mudadas | 9 de 9 pegos (3 escaparam nas primeiras rodadas; os testes foram reforçados) |
+
+**Aprovados na `01e628c` e não repetidos** (`evidencias/interacoes-novas.txt`):
 
 | Conjunto | Resultado |
 |---|---|
@@ -102,7 +121,7 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 | Instalação e volta junto do conjunto do D4 (CJ-01 a 07); as 112 funções conferidas por ele seguem iguais | 7 de 7 |
 | Defeitos plantados nas linhas novas | 7 de 7 pegos (na primeira rodada, 1 escapou e o AV-29 foi reforçado) |
 
-Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/consolidado.sh`. Com `TUDO=1`, roda também os casos anteriores do banco.
+Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8/testes/consolidado.sh`. `CASOS='AV-(2[4-9]|30)'` roda os da `01e628c`; `TUDO=1`, todos os do banco.
 
 **Aprovados na `6d58611` e não repetidos**, como a ordem pede. Tela, borda do tablet e proposta ao D1 não mudaram. No SQL, mudaram a leitura do alerta, os textos e a conferência antes de tocar; os casos novos passam por esses trechos.
 
@@ -119,6 +138,11 @@ Repetir: `DENO=<deno 2.1+> DEPS=<pasta com npm i http_ece> bash alertas-vigia-d8
 
 Repetir: o mesmo com `testes/rodar.sh`. Partes: `SO=banco`, `SO=tela`, `SO=mutacoes`; `NOVAS=1` monta a comunicação do D4, agora a `39df072`. Saídas em `evidencias/`.
 
+## Ressalvas da auditoria, não corrigidas
+
+- **A-3 (baixa):** a Joana pode receber o alerta de uma ordem cancelada pouco antes, se o aviso já tinha saído. Não há dano: a Central recusa cancelar de novo. Antes de agir, ela deve conferir o estado da ordem.
+- **A-5 (baixa):** ordem avisada, impedida e reaberta antes de vencer pode não gerar aviso novo, porque a vigia registra uma vez por ordem. O D7 já orienta não usar `reabrir`; o caminho é cancelar e emitir a continuação.
+
 ## Limites
 
 - A vigia roda a cada 5 min: o aviso de ordem vencendo sai entre 30 e 24 min antes. Ordem que começa nos 5 min finais pode vencer sem aviso; o impedimento continua valendo.
@@ -134,7 +158,10 @@ Repetir: o mesmo com `testes/rodar.sh`. Partes: `SO=banco`, `SO=tela`, `SO=mutac
 ## Reversão
 
 1. **Só um aparelho:** "Parar de avisar neste aparelho".
-2. **Tudo, na hora:** `sql/avisos_vigia_desligar.sql`. A vigia e o despertar não são afetados.
+2. **Tudo, na hora:** `sql/avisos_vigia_desligar.sql`. Encerra também o que ainda não chegou à Joana: nova tentativa e pedido já a caminho. Os avisos de mensagem e de desenvolvedor seguem iguais; o ciclo do D1 pode esperar alguns milissegundos.
+   - A exceção é o aviso que o ChatGPT já estava recebendo naquele instante: esse não volta atrás.
+   - Se religar, sai uma vez o que ainda valer.
 3. **Tela:** `data-ligado="0"`, ou tirar as três linhas. O bloco some; a notificação para com o item 2.
-4. **Banco:** depois do item 2, `sql/avisos_vigia_volta.sql`. Estrutura, permissões, configuração e agendas ficam idênticas às de antes. Os avisos já enviados à Joana ficam no histórico do D1.
+4. **Banco:** depois do item 2, `sql/avisos_vigia_volta.sql`. Estrutura, permissões, configuração e agendas ficam idênticas às de antes. Os avisos já enviados à Joana, ou encerrados, ficam no histórico do D1.
+   - **Instalar de novo é seguro:** nenhum código se repete. Problema ainda aberto é avisado outra vez, com código novo, e cada aparelho se inscreve de novo quando a Central "Hoje" é aberta nele. Até lá, ele não toca.
 5. **Funções:** apagar `avisos-vigia-tablet` e seus segredos; publicar o `mcp-eventos-prova` anterior.

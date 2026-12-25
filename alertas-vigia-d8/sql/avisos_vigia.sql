@@ -18,12 +18,15 @@ end $$;
 create schema vigia_d8;
 revoke all on schema vigia_d8 from public, anon, authenticated, service_role;
 
-create table vigia_d8.estado (id int primary key check (id = 1), ciclo_em timestamptz, resultado jsonb, vigia_parada_desde timestamptz);
+-- instalacao entra no código de cada aviso à Joana: o histórico do D1 guarda os códigos das instalações anteriores e não aceita repetição
+create table vigia_d8.estado (id int primary key check (id = 1), instalacao uuid not null default gen_random_uuid(), ciclo_em timestamptz, resultado jsonb, vigia_parada_desde timestamptz);
 insert into vigia_d8.estado (id) values (1);
 create table vigia_d8.episodios (
   id bigserial primary key, assunto text not null, tipo text not null, etapa int not null, grave boolean not null, agente text, ordem bigint, alvo text, fatos int not null default 1,
   aberto_em timestamptz not null default clock_timestamp(), etapa_em timestamptz not null default clock_timestamp(), ultimo_em timestamptz not null default clock_timestamp(),
   resolvido_em timestamptz, motivo text, ciente_renato timestamptz, ciente_joana timestamptz);
+-- o número do caso também não se repete depois de remover e instalar (a notificação antiga pode continuar no tablet): começa no instante da instalação, em microssegundos
+select setval('vigia_d8.episodios_id_seq', (extract(epoch from clock_timestamp()) * 1000000)::bigint);
 create unique index um_aberto_por_assunto on vigia_d8.episodios (assunto) where resolvido_em is null;
 create table vigia_d8.fatos (alerta bigint primary key, episodio bigint not null references vigia_d8.episodios(id));   -- cada alerta da vigia entra uma vez
 create table vigia_d8.aparelhos (
@@ -134,7 +137,7 @@ declare a prova_eventos.assinaturas; v prova_eventos.envios; m vigia_d8.envios; 
   if a.id is null then return 0; end if;
   k := vigia_d8.vez(e, (select min(x.entregue_em) from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id where d.episodio = e.id and d.etapa = e.etapa));
   if exists (select 1 from vigia_d8.envios d join prova_eventos.envios x on x.event_id = d.event_id where d.episodio = e.id and d.etapa = e.etapa and d.lembrete = k and x.entregue_em is not null) then return 0; end if;
-  eid := 'evt_est_' || left(vigia_d8.sha('vigia|' || a.id || '|' || e.id || '|' || e.etapa || '|' || k), 24); tok := vigia_d8.token();
+  eid := 'evt_est_' || left(vigia_d8.sha('vigia|' || (select instalacao from vigia_d8.estado) || '|' || a.id || '|' || e.id || '|' || e.etapa || '|' || k), 24); tok := vigia_d8.token();
   select * into m from vigia_d8.envios where event_id = eid for update;
   if m.id is null then
     -- outro endereço ainda válido com o mesmo aviso em andamento: espera ele esgotar, para não chegar duas vezes (pedido perdido não conta)
@@ -166,10 +169,24 @@ declare a vigia_d8.aparelhos; m vigia_d8.envios; k int; tok text; n int := 0; be
     perform vigia_d8.chamar('avisos-vigia-tablet', m.id, tok); n := n + 1; end loop;
   return n; end $$;
 
+-- ao desligar: os avisos desta pasta que ainda não chegaram à Joana param, inclusive o que já saiu do banco e ainda não foi buscado (o código de uso muda).
+-- Só toca nas linhas que nasceram aqui (vigia_d8.envios); mensagem e desenvolvedor, do D1 e do D4, seguem iguais. 5 tentativas é como o D1 já marca o que não se repete.
+-- A trava, de milissegundos, espera o ciclo do D1 que estiver no meio; sem ela, ele poderia reemitir um aviso já encerrado. Se não vier em 3 s, encerra mesmo assim.
+create function vigia_d8.encerrar_envios() returns int language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare n int; antes text := current_setting('lock_timeout'); begin
+  perform pg_advisory_xact_lock(hashtext('d8-avisos-vigia'));   -- o ciclo daqui termina antes
+  begin set local lock_timeout = '3s'; lock table prova_eventos.envios in access exclusive mode; exception when lock_not_available then null; end;
+  perform set_config('lock_timeout', antes, true);
+  update prova_eventos.envios v set tentativas = greatest(v.tentativas, 5), token_sha = vigia_d8.sha(vigia_d8.token()), erro = 'encerrado: alertas da vigia desligados'
+    from vigia_d8.envios d where d.event_id = v.event_id and d.canal = 'joana' and v.entregue_em is null;
+  get diagnostics n = row_count;
+  update vigia_d8.envios d set pedido_em = '-infinity' from prova_eventos.envios v where v.event_id = d.event_id and v.entregue_em is null;   -- se religar com o problema ainda aberto, sai no primeiro ciclo
+  return n; end $$;
+
 create function vigia_d8.ciclo() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '{"ligado": true}'; erros jsonb := '{}'; novos int := 0; fim int := 0; nj int := 0; nt int := 0; begin
-  if not vigia_d8.ligado() then return jsonb_build_object('ligado', false); end if;
-  if not pg_try_advisory_xact_lock(hashtext('d8-avisos-vigia')) then return jsonb_build_object('ligado', true, 'ocupado', true); end if;
+  if not pg_try_advisory_xact_lock(hashtext('d8-avisos-vigia')) then return jsonb_build_object('ocupado', true); end if;
+  if not vigia_d8.ligado() then return jsonb_build_object('ligado', false); end if;   -- depois da trava: quem desliga espera o ciclo, e o ciclo seguinte já vê desligado
   begin s := pts_hml.d7_situacao(); exception when others then erros := erros || jsonb_build_object('situacao', sqlstate); end;
 
   -- 1. alertas novos da vigia (sem cursor: um alerta gravado fora de ordem não se perde)

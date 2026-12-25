@@ -1,5 +1,5 @@
 // D8 · defeitos plantados numa cópia: cada um tem de derrubar o caso indicado. Uso interno de mutacoes.sh: node mutacoes.mjs <pasta>
-import fs from "node:fs"; const A = "alertas-vigia-d8/", dir = process.argv[2], S = "sql/avisos_vigia.sql", E = "edge/nucleo.ts";
+import fs from "node:fs"; const A = "alertas-vigia-d8/", dir = process.argv[2], S = "sql/avisos_vigia.sql", E = "edge/nucleo.ts", X = "sql/avisos_vigia_desligar.sql", Y = "sql/avisos_vigia_volta.sql";
 const M = [
   ["AV-01", S, "elsif p_etapa > e.etapa then", "elsif false then", "etapa nova não avisa"],
   ["AV-02", S, "= e.alvo::bigint) then return 'credencial renovada", "= e.alvo::bigint) and false then return 'credencial renovada", "credencial renovada continua aberta"],
@@ -28,7 +28,16 @@ const M = [
   ["AV-27", S, " or (e.assunto = 'ordens_vencendo' and not exists (select 1 from vigia_d8.vencendo(e.id)))", "", "não confere a ordem antes de tocar"],
   ["AV-28", S, "('recebida', 'em_execucao') and o.expira_em > now() order by", "('recebida', 'em_execucao') order by", "aviso continua depois do vencimento"],
   ["AV-29", S, "o.estado in ('recebida', 'em_execucao') and o.expira_em > now() order by", "true order by", "ordem impedida continua avisando"],
+  ["AV-31", S, "(select instalacao from vigia_d8.estado) || '|' || a.id || '|' || e.id", "a.id || '|1'", "código do aviso se repete depois de reinstalar"],
+  ["AV-31", S, "select setval('vigia_d8.episodios_id_seq', (extract(epoch from clock_timestamp()) * 1000000)::bigint);", "", "número do caso recomeça em 1"],
+  ["AV-32", X, "perform vigia_d8.encerrar_envios();", "null;", "desligar não encerra os pendentes"],
+  ["AV-32", S, "token_sha = vigia_d8.sha(vigia_d8.token()), erro", "erro", "pedido já a caminho ainda é entregue"],
+  ["AV-32", S, "d.event_id = v.event_id and d.canal = 'joana' and v.entregue_em is null", "v.entregue_em is null", "encerra também o aviso do D1"],
+  ["AV-32", S, "set pedido_em = '-infinity'", "set pedido_em = d.pedido_em", "religado, o aviso espera uma hora"],
+  ["AV-33", S, "lock table prova_eventos.envios in access exclusive mode;", "", "ciclo do D1 no meio reemite o encerrado"],
+  ["AV-33", S, "perform pg_advisory_xact_lock(hashtext('d8-avisos-vigia'));", "", "não espera o próprio ciclo"],
+  ["AV-34", Y, "select vigia_d8.encerrar_envios();", "", "a volta deixa pendente vivo"],
   ["AV-21", S, "case when e.agente ~ '^(dev1-claude|desenvolvedor-[2-8])$' then e.agente end", "e.agente", "texto livre no agente"],
 ];
 const so = process.argv[3] ? new RegExp(process.argv[3]) : /./;   // só os defeitos dos casos pedidos
-M.filter((m) => so.test(m[0])).forEach(([caso, arq, de, para, nome], i) => { const t = fs.readFileSync(A + arq, "utf8"); if (t.split(de).length !== 2) throw new Error("âncora: " + nome); const d = `${dir}/m${i}`; fs.mkdirSync(d); fs.copyFileSync(A + S, d + "/a.sql"); fs.copyFileSync(A + E, d + "/n.ts"); fs.writeFileSync(d + (arq === S ? "/a.sql" : "/n.ts"), t.replace(de, () => para)); fs.writeFileSync(d + "/caso", caso); fs.writeFileSync(d + "/nome", nome); });
+M.filter((m) => so.test(m[0])).forEach(([caso, arq, de, para, nome], i) => { const t = fs.readFileSync(A + arq, "utf8"); if (t.split(de).length !== 2) throw new Error("âncora: " + nome); const d = `${dir}/m${i}`; fs.mkdirSync(d); fs.copyFileSync(A + S, d + "/a.sql"); fs.copyFileSync(A + E, d + "/n.ts"); for (const x of [X, Y]) fs.copyFileSync(A + x, d + "/" + x.slice(4)); fs.writeFileSync(d + (arq === S ? "/a.sql" : arq === E ? "/n.ts" : "/" + arq.slice(4)), t.replace(de, () => para)); fs.writeFileSync(d + "/caso", caso); fs.writeFileSync(d + "/nome", nome); });
