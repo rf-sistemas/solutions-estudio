@@ -1,0 +1,12 @@
+c4082678c4eed324ec56986f08b731941a36bf3fad9d6f9eed81118402723c64  ./LEIA-ME.md
+a69d6f91d5557506dd56ad7a73923ec59e76152b1babba3849a94e5ec0571e1f  ./evidencias/mutacoes.txt
+c84b3de1d0fbba760dd0b2dbf1e3ec5bbe1f658e764a74a1ad73e32eb7b2b5ef  ./evidencias/testes.txt
+7e97dcd06d121e7c1ce3b290636a832e9fafad04bf8651cfe2be056d80f5ea62  ./sql/conferir.sql
+3fae6b06deec95ead245b64fbde74a8ecf2a0738ccc3b8e6d38fc17a99bea546  ./sql/desligar.sql
+767a8c4f3eed637acc62bf59fc37c111e67d03626b54255fe7c903d334db73fd  ./sql/ligar.sql
+785efd0b435c4eb43c5b2db0a77a2fb667667bb7fafadc81a398f4d4f1cc8889  ./sql/ritmo.sql
+c8fa90553a5aae7db748befecb7e959f36b92a5c3ca17e5c3fa64673a91483fe  ./sql/ritmo_volta.sql
+d73208b0dcdb6303f1fbe15f433c0a4a3e2152bd53893f6a349e83deba7e32ee  ./testes/base.sh
+820bf92dcb97db6fbe1271e318554ea79d63bdd67ac1fe7e3794d846ee2f86ca  ./testes/mutacoes.sh
+7ac01f6473825a1cb055c9822dda23d0b8f7e6d06935aaad93eef7a36376b4d2  ./testes/ritmo.test.mjs
+f6859e83415c36f973de3857ef0775ca9b5c2f70bb1abf6f184d8569a7f4271e  ./testes/rodar.sh

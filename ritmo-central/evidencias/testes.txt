@@ -1,0 +1,26 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+✔ RC-01 defeito de hoje: com 6 por janela, a 2ª ordem do D3 espera 30 min mesmo com a 1ª concluída
+✔ RC-02 só configuração não basta: intervalo zero no canal reaciona logo depois de uma falha, sem espera
+✔ RC-03 seis auditorias seguidas do D3, cada uma só depois da conclusão válida da anterior e sem espera; a 7ª não sai
+✔ RC-04 agente em execução: nada sai em nenhuma fase; ao concluir, a que esperava sai na hora
+✔ RC-05 estado incerto ou falha mantém os 30 min: disparo recusado, resposta perdida, impedimento, cancelamento
+✔ RC-06 conclusão que não prova: sem Ed25519, gravada pela central ou com o disparo falho não dispensa o intervalo
+✔ RC-07 reenvio: não sai antes do intervalo, sai uma vez só depois do prazo, e a ordem reenviada não libera a seguinte sem espera
+✔ RC-08 reabrir logo depois da falha: o reenvio da mesma ordem respeita o intervalo
+✔ RC-09 duplicata: mesma finalidade viva é recusada; a mesma ordem não dispara de novo, nem depois de concluída
+✔ RC-10 chamadas simultâneas logo depois de uma conclusão: sai uma só, no D3 e no D1
+✔ RC-11 D1: entrega válida libera na hora; sem linha ENTREGA, com duas ou de outra ordem, valem os 10 min; informar concluído libera
+✔ RC-12 D1 sem regressão: impedimento mantém os 10 min; D3 e D1 na mesma janela não seguram um ao outro
+✔ RC-13 limites continuam: quantidade assinada, máximo de 6, teto de 24 h, escopo, validade e interruptor do piloto
+✔ RC-14 janela vigente não muda: instalar, ligar e voltar recusam com janela aberta, e a assinada com 2 continua com 2
+✔ RC-15 instalado e desligado é igual a hoje; ligar só muda max_janela e o interruptor; desligar e voltar devolvem tudo
+✔ RC-16 parar na hora com a janela aberta: o interruptor devolve o intervalo e a janela segue
+✔ RC-17 estado inesperado: função diferente da conferida, política ou canal mudados e guarda ausente param tudo sem efeito
+✔ RC-18 central_janela do MCP acompanha: concluída diz que pode; em curso ou depois de falha diz que não
+✔ RC-19 a conferência é só leitura e aponta cada etapa
+✔ RC-20 com a pts_central_d4 anterior ao S20 a peça instala, libera e volta igual
+✔ RC-21 limite conhecido, não alterado: duas ordens do D3 esperando juntas se seguram pela guarda do piloto; cancelada uma, a outra sai
+✔ RC-22 sessão que pegou sozinha a ordem seguinte conta como agente ocupado, também na rota do painel
+ritmo: passam 22; falham 0
+despertar do D3, delta des: passam 31; falham 0
+despertar do D3, delta lig: passam 31; falham 0
