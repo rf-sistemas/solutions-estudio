@@ -1,0 +1,9 @@
+# D7 · HOMOLOGAR PRIMEIRO O RITMO DA CENTRAL, sozinho. PROPOSTA, NÃO APLICADA. testes/ritmo.sh executa este arquivo.
+# Só banco. Não depende da tela do Maestro, da função pts-hml nova, da credencial do GitHub, do conector v31 nem da publicação do Estúdio.
+# São os passos 04, 05 e 06 do roteiro do D4 (8712f73), sem mudança, e o ligar do ritmo. Hashes: HASHES-RITMO.txt.
+# passo | ida | volta      cada arquivo é commit:caminho. INSTALAR de cima para baixo; VOLTAR de baixo para cima. Parar na primeira recusa.
+# A ordem é obrigatória: a P-1 não instala depois do ritmo, e R4 só entra com R3 no banco (condição do D3).
+R1 | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda.sql | 96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda_volta.sql
+R2 | ad4908c:ritmo-central/sql/ritmo.sql | ad4908c:ritmo-central/sql/ritmo_volta.sql
+R3 | 2b9e43f:conjunto-p1-ritmo/sql/conjunto.sql | 2b9e43f:conjunto-p1-ritmo/sql/conjunto_volta.sql
+R4 | ad4908c:ritmo-central/sql/ligar.sql | ad4908c:ritmo-central/sql/desligar.sql

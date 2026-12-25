@@ -2,6 +2,8 @@
 
 **Situação: preparado em laboratório, 25/12/2026. Nada foi publicado, implantado, ativado ou assinado.** Não juntar este ramo ao `main` sem ordem do Renato: a junção publica o Estúdio.
 
+> **O ritmo da Central é homologado primeiro, sozinho**, pelo [`ROTEIRO-RITMO.md`](ROTEIRO-RITMO.md) (pedido do Renato, 25/12). Ele não depende de nada daqui. Este roteiro vem depois e **não repete** os passos 04, 05 e 06 do banco nem o ligar do ritmo.
+
 ## 1. A publicação
 
 Ramo `claude/d7-publicacao-unica`, com o `main` `88d94fd` dentro. Quatro peças; cada uma sai sozinha.
@@ -40,9 +42,10 @@ O passo 08 (`d4_decisao_segura.sql`) fecha o caminho atual de aprovar e publicar
 1. Pareceres e definições que faltam (seção 7) e assinatura do Renato citando os commits e hashes.
 2. Nenhuma janela aberta e nenhuma ordem em andamento.
 3. `GET /pts-hml/saude` responde `pts-hml v2.14-d3`. **Outra versão: parar.**
-4. Conferências "ANTES" do `ROTEIRO-CONJUNTO.txt` do D4 (`8712f73`), inclusive `conferir_c8.sql` com as linhas 1 a 7 em `t`. Guardar a saída.
-5. Guardar o código e as configurações atuais de `pts-hml`, `mcp-estudio`, `mcp-eventos-prova` e `estudio-joana`.
-6. Listar as tarefas que aguardam aprovação. As que não têm entrega e parecer do D3 registrados não poderão ser aprovadas depois do 08: só rejeitar, cancelar ou entregar de novo.
+4. Ritmo homologado e intacto: `ad4908c:ritmo-central/sql/conferir.sql`, itens 9 e 10, e `2b9e43f:conjunto-p1-ritmo/sql/conferir.sql`, itens 1 e 8, em `t`.
+5. Conferências "ANTES" do `ROTEIRO-CONJUNTO.txt` do D4 (`8712f73`), menos as do passo 04, já instalado; inclusive `conferir_c8.sql` com as linhas 1 a 7 em `t`. Guardar a saída.
+6. Guardar o código e as configurações atuais de `pts-hml`, `mcp-estudio`, `mcp-eventos-prova` e `estudio-joana`.
+7. Listar as tarefas que aguardam aprovação. As que não têm entrega e parecer do D3 registrados não poderão ser aprovadas depois do 08: só rejeitar, cancelar ou entregar de novo.
 
 ## 4. Instalar
 
@@ -54,7 +57,7 @@ Um passo por vez. Parar na primeira recusa.
 | 2. Credencial | o Renato cria o segredo `D4_GITHUB_LEITURA`, só leitura, conforme `8c5430d:rota-aprovacao-d4/CREDENCIAL-GITHUB.md` | etapa 3 |
 | 3. Prontidão | nada: `GET /pts/v1/maestro/pronto` com o login do Renato | `pode_instalar_banco: true`. **Senão, parar aqui** |
 | 4. Tela | juntar este ramo ao `main` | o Estúdio abre igual; `central.html` diz que a aprovação nova ainda não está instalada; Aprovar segue pelo caminho atual |
-| 5. Banco, 01 a 19 | `8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt` | `conferir_conjunto.sql` em `t`, menos a linha `pts_custodia(text,jsonb)`, que vem `f` por exceção aceita; nesse caso rodar a conferência do parecer `82aab1b` do D3, que tem de dar `t`. Linha 13 em `t`; `conferir_c8.sql` de novo |
+| 5. Banco, 01 a 03 e 07 a 19 | `8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt`, **pulando 04, 05 e 06** (já homologados) | `conferir_conjunto.sql` em `t`, menos a linha `pts_custodia(text,jsonb)`, que vem `f` por exceção aceita; nesse caso rodar a conferência do parecer `82aab1b` do D3, que tem de dar `t`. Linha 13 em `t`; `conferir_c8.sql` de novo |
 | 6. Prontidão de novo | `config.d4_sites` e `config.d4_publicadores`, conforme a definição da seção 7 | `/pronto` responde `pronto: true`; Aprovar abre a tela do Maestro |
 | 7. Banco, 20 a 22 | `ROTEIRO-UNICO.txt` | `correcao-operacao/sql/conferir.sql`, 1 a 6 em `t` |
 | 8. Edge `mcp-estudio` v31 | `2e536f5:composicao-v31/implantacao/mcp-estudio-entrada.ts` | `?saude=1` diz v31. **Logo depois da 7.** Não implantar a v28 no meio |
@@ -70,14 +73,13 @@ O cadastro e as rotinas de D4 a D8 seguem o roteiro da operação contínua, dep
 
 | Ordem | O que liga | Como | Exige |
 |---|---|---|---|
-| 1 | Ritmo | `ligar.sql` (L1) | etapa 5 |
-| 2 | Painel do D6 | `estado-operacional.patch` na linha do Acompanhamento e publicar | etapas 1, 4 e 9 |
-| 3 | Vigia | `vigia_ligar.sql` | etapa 10 |
-| 4 | Alertas | `avisos_vigia_ligar.sql`, depois `data-ligado="1"` e publicar | 3 e etapa 11 |
-| 5 | Comunicação contínua | L3 do D4 | as três condições do parecer do D3 `e96cbd7` |
-| 6 | Coordenação | L2 do D4, a rota nova na `estudio-joana` e `data-ligado="1"` na porta | D3 e D6 no `668f42d`; ensaio com a passkey real |
+| 1 | Painel do D6 | `estado-operacional.patch` na linha do Acompanhamento e publicar | etapas 1, 4 e 9 |
+| 2 | Vigia | `vigia_ligar.sql` | etapa 10 |
+| 3 | Alertas | `avisos_vigia_ligar.sql`, depois `data-ligado="1"` e publicar | 2 e etapa 11 |
+| 4 | Comunicação contínua | L3 do D4 | as três condições do parecer do D3 `e96cbd7` |
+| 5 | Coordenação | L2 do D4, a rota nova na `estudio-joana` e `data-ligado="1"` na porta | D3 e D6 no `668f42d`; ensaio com a passkey real |
 
-A tela do Maestro não está nesta lista: ela passa a valer com o passo 08.
+O ritmo já está ligado desde a homologação dele. A tela do Maestro não está nesta lista: ela passa a valer com o passo 08.
 
 Quando o `MCP_ORCAMENTO` for ligado, aplicar junto `vigia_orcamento.sql` com o mesmo texto. A volta da vigia apaga esses números; ao reinstalar, aplicar de novo.
 
@@ -92,7 +94,7 @@ Desligar primeiro, na ordem inversa da seção 5. Fechar a janela e suspender a 
 1. **Edges dos alertas**, depois os passos **25 e 24**.
 2. Passo **23**. A rota do painel passa a responder 501, sem efeito com o painel desligado.
 3. **Edge `mcp-estudio`**: a v26 guardada na seção 3. Depois, passos **22, 21 e 20**.
-4. Passos **19 a 01**, pela terceira coluna do D4. No 15, só a `c67812e`. Nunca usar `CASCADE`. Desfeito o 08, aprovar e publicar voltam na hora ao caminho antigo.
+4. Passos **19 a 07** e **03 a 01**, pela terceira coluna do D4. O ritmo (06, 05 e 04) fica como homologado; só sai por decisão própria, no fim, pelo `ROTEIRO-RITMO.md`. No 15, só a `c67812e`. Nunca usar `CASCADE`. Desfeito o 08, aprovar e publicar voltam na hora ao caminho antigo.
 5. `conferir_c8.sql`: 1 a 7 em `t`.
 6. **Tela**, se for preciso. Só uma peça: `git revert` do commit dela (o painel são duas junções, com `-m 1`: a "1/4 (troca)" e a "1/3"). Tudo: reverter a junção.
 7. **Edge `pts-hml`: voltar para a v2.14-d3** (`bf70796`, 10 arquivos). Conferir `/saude` e `/pts/v1/d3/publico`.
@@ -108,7 +110,7 @@ A v26 é o que está no ar hoje, já sobre o canal v5.5. Segundo o D1, nessa com
 
 | Falta | De quem | Trava |
 |---|---|---|
-| **Quem registra o início e o fim da publicação.** O contrato do D4 diz que é quem faz a junção (hoje, o D1); o D8 propõe o D1 na publicação real. Sem isso, a tarefa autorizada fica em "Aguardando publicação". Junto: `d4_publicadores` e o endereço em `d4_sites` | Renato decide; D1 confirma | passo 08 |
+| **O D1 registra o início e o fim da publicação** (decisão do Renato, 25/12), pelas regras de `8c5430d:decisao-segura-d4/CONTRATO-RETIRADA.md`, seção 4. Falta confirmar o emissor dele para `d4_publicadores`, permissão que depende do Renato, e o endereço para `d4_sites` | D1 confirma; Renato autoriza | passo 08 |
 | Criar a credencial `D4_GITHUB_LEITURA`, só leitura | Renato | passo 08 |
 | Ver a parte nova da tela: relatório técnico e formulário | Renato | etapa 4 |
 | Auditoria: rota `8c5430d`, tela `f26620b` e este ramo | D3 | etapas 1 e 4 |
@@ -126,6 +128,7 @@ Já aprovados: `8712f73`, `c67812e` e a rota do painel `01a09cb`, pelo D3; o pai
 |---|---|---|
 | Interface no Chromium, `main` × ramo (PU) | 5 de 5 | `evidencias/interface.txt` |
 | Tela do Maestro × função `completa` × banco com os 19 passos (MR) | 9 de 9 | `evidencias/maestro.txt` |
+| Ritmo primeiro, resto depois sem repetir, ida e volta, PostgreSQL 17.12 (RT) | 15 de 15 | `evidencias/ritmo-pg17.txt` |
 | Banco, passos 01 a 25, ida e volta, PostgreSQL 17.12 (BU) | 12 de 12 | `evidencias/banco-pg17.txt` |
 
 ```

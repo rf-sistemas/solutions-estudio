@@ -1,0 +1,37 @@
+# testes/ritmo.sh, PARTE=1 e PARTE=2, 25/12/2026
+PostgreSQL 17.12, com o C-8
+✔ RT-01 o ritmo entra sozinho, sem nenhum outro passo antes (R1 a R4)
+✔ RT-02 as conferências antes de R1 dão t, com o C-8 inteiro
+✔ RT-03 depois: ritmo ligado, D3 com 6, conjunto na agenda e o C-8 igual
+✔ RT-04 nada do Maestro, da coordenação ou da conversa entra junto
+✔ RT-05 volta de R4 a R1: o banco de antes, idêntico; ficam só dois avisos no histórico, o de ligar e o de desligar
+✔ RT-06 parar na hora, sem voltar: o intervalo antigo vale e ligar de novo devolve o mesmo banco
+  o que o bloco cria ou troca no banco:
+     f pts_central(text,jsonb)
+     f pts_central_d4(text,jsonb)
+     f pts_hml.d1_conclusao_guarda()
+     f pts_hml.d1_no_intervalo(text,timestamp with time zone,integer)
+     f pts_hml.d1_recebimento_guarda()
+     f pts_hml.d1_sessao_encerrada(text)
+     f pts_hml.d1_vencida_ciclo()
+     f pts_hml.d3_parada_ciclo()
+     g pts_hml.ordem_atividade O CREATE TRIGGER guarda_conclusao_p1 BEFORE INSERT ON pts_hml.ordem_atividade FOR EACH ROW WHEN ((n
+     g pts_hml.ordem_atividade O CREATE TRIGGER guarda_recebimento_a3 BEFORE INSERT ON pts_hml.ordem_atividade FOR EACH ROW WHEN (
+     c central_politica {"dev1-claude": {"obs": "rotina do D1 no plano Claude já contratado: sem despesa por acionamento", "teto_
+     c d1_impedida_exige_reabertura false
+     c d1_intervalo_por_conclusao true
+     j pts-hml-d1-vencida */2 * * * * select pts_hml.d1_vencida_ciclo()
+✔ RT-15 HASHES-RITMO.txt corresponde ao git, e os quatro arquivos são os do parecer do D3
+RESULTADO: tudo certo
+
+PostgreSQL 17.12, com o C-8
+✔ RT-07 01 a 03 e 07 a 25 entram depois, sem repetir 04, 05 e 06, com o ritmo ligado
+✔ RT-08 dá o mesmo banco da ordem antiga com o ritmo ligado no fim
+✔ RT-09 em nenhum passo posterior muda uma peça homologada do ritmo, a agenda ou a política do D3
+✔ RT-10 as conferências do D4 continuam em t (só a linha da chave de teste não dá t), e as do painel e da v31 também
+✔ RT-11 repetir por engano: 05, 06, o ligar e o 04 param, e nada muda
+✔ RT-12 volta só do resto, com o ritmo ligado: as peças do ritmo ficam como homologadas
+✔ RT-13 e o banco é o do ritmo sozinho; só muda o texto de transicao_ok, nos comentários (já conhecido, V-16 da c67812e)
+✔ RT-14 depois, a volta do ritmo devolve o HML de antes, com a mesma ressalva
+✔ RT-15 HASHES-RITMO.txt corresponde ao git, e os quatro arquivos são os do parecer do D3
+RESULTADO: tudo certo

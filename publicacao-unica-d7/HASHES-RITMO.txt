@@ -1,0 +1,13 @@
+# SHA-256 de ROTEIRO-RITMO.txt e das conferências. Conferir um: git show <commit>:<caminho> | sha256sum
+60c0ccda32f087e231419f8ffaa0fe3aeb121373ebccde145b8c08bab85e3c7a  96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda.sql
+5bae5ea9a272418b6b84408d3a5fa6fd869aaf56c3a768eccdb95e1b5ab822eb  96d00c1:protocolo/conclusao-p1/sql/p1_conclusao_guarda_volta.sql
+785efd0b435c4eb43c5b2db0a77a2fb667667bb7fafadc81a398f4d4f1cc8889  ad4908c:ritmo-central/sql/ritmo.sql
+c8fa90553a5aae7db748befecb7e959f36b92a5c3ca17e5c3fa64673a91483fe  ad4908c:ritmo-central/sql/ritmo_volta.sql
+752dad3eb05bf6116deceae60097dcca2469dee7ea3f655ba8975bd2f5b7b29e  2b9e43f:conjunto-p1-ritmo/sql/conjunto.sql
+c8243bd0add1ecd55b6596e5f6fc86e4aa11edb3e027da6cc691d3809f74c9e4  2b9e43f:conjunto-p1-ritmo/sql/conjunto_volta.sql
+767a8c4f3eed637acc62bf59fc37c111e67d03626b54255fe7c903d334db73fd  ad4908c:ritmo-central/sql/ligar.sql
+3fae6b06deec95ead245b64fbde74a8ecf2a0738ccc3b8e6d38fc17a99bea546  ad4908c:ritmo-central/sql/desligar.sql
+bb6fa7b81189378a89a224bf31808e26b8f3758be0f009a2ad1261fdc6684ce4  96d00c1:protocolo/conclusao-p1/sql/conferir_antes.sql
+7e97dcd06d121e7c1ce3b290636a832e9fafad04bf8651cfe2be056d80f5ea62  ad4908c:ritmo-central/sql/conferir.sql
+e2a59ee44176e8830b0f21e109be1ed7b3f09d10bfeeb29e962dd9b9d4f53551  2b9e43f:conjunto-p1-ritmo/sql/conferir.sql
+a2ccc88b971eab051912ff4d3e2ff1c56b45f6380c391779da97d8805d54b3fe  c67812e:reversao-conjunto-c8-d7/sql/conferir_c8.sql

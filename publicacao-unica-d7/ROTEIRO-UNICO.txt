@@ -5,6 +5,9 @@
 # ANTES DO PASSO 08: a pts-hml "completa", a credencial D4_GITHUB_LEITURA e a tela do Maestro têm de estar no ar, com GET /pts/v1/maestro/pronto
 #   respondendo pode_instalar_banco: true. Sem isso ninguém consegue aprovar nem publicar depois do 08. Ordem completa em ROTEIRO.md, seção 4.
 #
+# RITMO PRIMEIRO: 04, 05, 06 e o ligar do ritmo são homologados antes, sozinhos (ROTEIRO-RITMO.txt). Depois deles, aplicar 01, 02, 03 e 07 a 25, SEM repetir 04 a 06.
+#   Na volta do resto, pular 06, 05 e 04 também. testes/ritmo.sh prova os dois sentidos.
+#
 # 01 a 19: 8712f73:integracao-comunicacao-d4/ROTEIRO-CONJUNTO.txt, SEM MUDANÇA (a volta do passo 15 é a c67812e). Não estão copiados aqui para não haver duas versões.
 #
 # conector v31 (D1 2e536f5). A Edge mcp-estudio v31 entra depois do 22 e sai antes dele
