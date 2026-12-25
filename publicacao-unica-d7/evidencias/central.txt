@@ -1,9 +1,0 @@
-montadas: base, rota, ambas e d1 em <tmp>/m
-ok 1 - CP-01 a soma só acrescenta: sem as linhas do D1 e do D7, o arquivo é a v2.14-d3 byte a byte
-ok 2 - CP-02 a rota do painel responde sobre a v2.14-d3: documento e limites para o operador; 401 e 403 sem tocar no banco; 501 sem a função
-# CP-03 {"base":{"GET d3/publico":200,"POST d3-chave":422,"chama_pts_d3":true},"rota":{"GET d3/publico":200,"POST d3-chave":422,"chama_pts_d3":true},"ambas":{"GET d3/publico":200,"POST d3-chave":422,"chama_pts_d3":true},"d1":{"GET d3/publico":404,"POST d3-chave":404,"chama_pts_d3":false}}
-ok 3 - CP-03 o canal direto do D3 continua na soma e SOME na v2.13.2 entregue (contraprova: por isso ela não pode ir ao HML)
-# CP-04 respostas iguais: 84
-ok 4 - CP-04 as rotas que já existem respondem igual na v2.14-d3 e nas duas somas, com e sem login e com o token do D3
-# pass 4
-# fail 0

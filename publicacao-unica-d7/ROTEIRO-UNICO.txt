@@ -11,5 +11,5 @@
 # painel do D6 (D1 1e59dea): só leitura. A Edge pts-hml entra depois do 23 e sai antes dele
 23 | 1e59dea:painel-operacional/sql/limites.sql | 1e59dea:painel-operacional/sql/limites_volta.sql
 # vigia (D7) e alertas (D8): nascem desligados
-24 | ef74a75:adaptadores-d4-d8/operacao/vigia.sql | ef74a75:adaptadores-d4-d8/operacao/vigia_volta.sql
-25 | 9cc23f9:alertas-vigia-d8/sql/avisos_vigia.sql | 9cc23f9:alertas-vigia-d8/sql/avisos_vigia_volta.sql
+24 | 00b87bf:adaptadores-d4-d8/operacao/vigia.sql | 00b87bf:adaptadores-d4-d8/operacao/vigia_volta.sql
+25 | 33580e0:alertas-vigia-d8/sql/avisos_vigia.sql | 33580e0:alertas-vigia-d8/sql/avisos_vigia_volta.sql

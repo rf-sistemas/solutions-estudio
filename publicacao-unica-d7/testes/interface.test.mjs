@@ -1,7 +1,7 @@
 // D7 · publicação única: o Estúdio deste ramo comparado com o do main, no Chromium, com login e servidor simulados. Nada sai da máquina.
 import { test, before, after } from "node:test"; import assert from "node:assert/strict"; import http from "node:http"; import { execFileSync } from "node:child_process"; import { mkdtempSync, readFileSync, existsSync, statSync, mkdirSync } from "node:fs"; import { join, extname } from "node:path"; import { tmpdir } from "node:os"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url), AQUI = new URL("../..", import.meta.url).pathname, { chromium } = require(process.env.PLAYWRIGHT || "/opt/node-tools/node_modules/playwright");
-const MAIN = "9c1c9fed12ad5cd3da9e955df64e080589a458a0", ORIGEM = { painel: "2d9d78a", alertas: "9cc23f9", coordenacao: "668f42d" }, git = (...a) => execFileSync("git", ["-C", AQUI, ...a], { encoding: "utf8", maxBuffer: 1e9 });
+const MAIN = "88d94fd80e6bc3f77476f22abab99ce20c9978b2", ORIGEM = { painel: "0002299", alertas: "33580e0", coordenacao: "668f42d", maestro: "f26620b" }, git = (...a) => execFileSync("git", ["-C", AQUI, ...a], { encoding: "utf8", maxBuffer: 1e9 });
 const ANTES = mkdtempSync(join(tmpdir(), "main-")); execFileSync("bash", ["-c", 'git -C "$0" archive "$1" | tar -x -C "$2"', AQUI, MAIN, ANTES]);
 const FIC = require(join(AQUI, "aprovacao-visual/acompanhamento/teste/exemplo-ficticio.js")), FOTOS = process.env.FOTOS; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
@@ -35,12 +35,14 @@ async function abrir(raiz, { mudar, nome } = {}) {
 const mais = (a, b) => [...b].filter((x) => !a.has(x)).sort();
 let A, B;
 
-test("PU-01 origem: cada arquivo novo é idêntico ao commit de quem o fez; do index.html só entram 6 linhas, com as portas em 0", () => {
+test("PU-01 origem: cada arquivo novo é idêntico ao commit de quem o fez; do index.html só entram 7 linhas, com as portas em 0; a homologacao.html ganha a entrada do Maestro e o retorno do login", () => {
   const linhas = git("diff", "--no-renames", "--name-status", MAIN, "HEAD", "--", ".", ":!publicacao-unica-d7").trim().split("\n").map((l) => l.split("\t")); let n = 0;
-  for (const [, f] of linhas) { if (f === "index.html") continue; const de = f.startsWith("aprovacao-visual/acompanhamento/") ? "painel" : f.startsWith("alertas-vigia-d8/tela/") ? "alertas" : /^(coordenacao-estudio\/|estudio-integrado\/coordenacao\/porta-coordenacao\.js$)/.test(f) ? "coordenacao" : assert.fail("arquivo fora da publicação: " + f);
+  for (const [, f] of linhas) { if (["index.html", "homologacao.html"].includes(f)) continue; const de = f.startsWith("aprovacao-visual/acompanhamento/") ? "painel" : f.startsWith("alertas-vigia-d8/tela/") ? "alertas" : /^(coordenacao-estudio\/|estudio-integrado\/coordenacao\/porta-coordenacao\.js$)/.test(f) ? "coordenacao" : /^(assinatura-maestro|alteracoes-maestro|decisao-segura-d4\/cliente|rota-aprovacao-d4\/cliente)\//.test(f) ? "maestro" : assert.fail("arquivo fora da publicação: " + f);
     assert.equal(git("rev-parse", "HEAD:" + f), git("rev-parse", ORIGEM[de] + ":" + f), f); n++; }
-  const d = git("diff", MAIN, "HEAD", "--", "index.html").split("\n"), novas = d.filter((l) => /^\+[^+]/.test(l)); assert.equal(novas.length, 6); assert.equal(d.filter((l) => /^-[^-]/.test(l)).length, 0);
+  for (const f of git("ls-tree", "-r", "--name-only", "HEAD", "decisao-segura-d4", "rota-aprovacao-d4").trim().split("\n")) assert.equal(git("rev-parse", "HEAD:" + f), git("rev-parse", "8c5430d:" + f), f + ": cópia exata do D4");
+  const d = git("diff", MAIN, "HEAD", "--", "index.html").split("\n"), novas = d.filter((l) => /^\+[^+]/.test(l)); assert.equal(novas.length, 7); assert.equal(d.filter((l) => /^-[^-]/.test(l)).length, 0);
   const idx = git("show", "HEAD:index.html"); assert.match(idx, /avisos-vigia\.js" data-ligado="0"/); assert.match(idx, /porta-coordenacao\.js" data-ligado="0"/); assert.doesNotMatch(idx, /data-operacional/); assert.match(idx, /estudio-aviso\.js" data-ligado="1"/, "o aviso PIL-03 continua ligado");
+  const hom = git("diff", MAIN, "HEAD", "--", "homologacao.html").split("\n").filter((l) => /^[+-][^+-]/.test(l)); assert.deepEqual(hom.map((l) => /entrada\.js" data-ligado="1"/.test(l) ? "entrada" : l.replace(', "assinatura-maestro/central.html"', "").replace("-", "+")), ["entrada", '+const VOLTAR_OK = ["atividade.html", "credencial.html"];', '+const VOLTAR_OK = ["atividade.html", "credencial.html"];']);
   console.log("# PU-01 arquivos conferidos: " + n);
 });
 test("PU-02 tudo desligado: sem erro, sem chamada nova ao servidor e com a mesma tela na conversa e na Central Hoje", async () => {
@@ -63,12 +65,12 @@ test("PU-04 contraprova: com cada peça ligada só no teste, a chamada que PU-02
   const o = await abrir(AQUI, liga('data-intervalo="300"', 'data-intervalo="300" data-operacional="/pts/v1/painel/operacional"')); assert.ok([...o.rede].some((x) => x.includes("/painel/operacional"))); assert.deepEqual(o.falhas, [], "sem a rota no servidor, o painel cai nas leituras de hoje sem erro");
   const c = await abrir(AQUI, liga('porta-coordenacao.js" data-ligado="0"', 'porta-coordenacao.js" data-ligado="1"')); assert.equal(c.estado.porta, true);
 });
-test("PU-05 volta: desfazer o conjunto, ou qualquer uma das três peças sozinha, deixa o site como deveria", () => {
+test("PU-05 volta: desfazer o conjunto, ou qualquer uma das quatro peças sozinha, deixa o site como deveria", () => {
   const w = mkdtempSync(join(tmpdir(), "volta-")), g = (...a) => execFileSync("git", ["-C", w, "-c", "user.name=lab", "-c", "user.email=lab@teste.invalid", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("worktree", "add", "-q", "--detach", w, "HEAD");
-  try { const achar = (n) => git("log", "--format=%H", "--first-parent", "--fixed-strings", "--grep=publicação única " + n, MAIN + "..HEAD").trim(), [p1, p2, p3] = ["1/3", "2/3", "3/3"].map(achar), site = [".", ":!publicacao-unica-d7"], cabeca = git("rev-parse", "HEAD").trim();
-    const desfaz = (x) => g("revert", "--no-edit", ...(x === p1 ? ["-m", "1"] : []), x), dif = () => g("diff", "--name-only", MAIN, "HEAD", "--", ...site).trim().split("\n").filter(Boolean);
-    for (const [x, re, linhas] of [[p1, /^aprovacao-visual\/acompanhamento\//, 6], [p2, /^alertas-vigia-d8\//, 3], [p3, /^(coordenacao-estudio|estudio-integrado)\//, 3]]) { g("reset", "-q", "--hard", cabeca); desfaz(x); assert.ok(!dif().some((f) => re.test(f))); assert.equal(g("diff", MAIN, "HEAD", "--", "index.html").split("\n").filter((l) => /^\+[^+]/.test(l)).length, linhas); }
-    g("reset", "-q", "--hard", cabeca); for (const x of [p3, p2, p1]) desfaz(x); assert.deepEqual(dif(), []);
+  try { const achar = (n) => git("log", "--format=%H", "--first-parent", "--fixed-strings", "--grep=publicação única " + n, MAIN + "..HEAD").trim(), [p0, p1, p2, p3, p4] = ["1/3", "1/4 (troca)", "2/3", "3/3", "4/4"].map(achar), site = [".", ":!publicacao-unica-d7"], cabeca = git("rev-parse", "HEAD").trim();
+    const desfaz = (x) => { g("revert", "--no-edit", ...(x === p1 ? ["-m", "1"] : []), x); if (x === p1) g("revert", "--no-edit", "-m", "1", p0); }, dif = () => g("diff", "--name-only", MAIN, "HEAD", "--", ...site).trim().split("\n").filter(Boolean);
+    for (const [x, re, linhas] of [[p1, /^aprovacao-visual\/acompanhamento\//, 7], [p2, /^alertas-vigia-d8\//, 4], [p3, /^(coordenacao-estudio|estudio-integrado)\//, 4], [p4, /^(assinatura-maestro|alteracoes-maestro|decisao-segura-d4|rota-aprovacao-d4|homologacao)/, 6]]) { g("reset", "-q", "--hard", cabeca); desfaz(x); assert.ok(!dif().some((f) => re.test(f))); assert.equal(g("diff", MAIN, "HEAD", "--", "index.html").split("\n").filter((l) => /^\+[^+]/.test(l)).length, linhas); }
+    g("reset", "-q", "--hard", cabeca); for (const x of [p4, p3, p2, p1]) desfaz(x); assert.deepEqual(dif(), []);
   } finally { git("worktree", "remove", "--force", w); }
 });
