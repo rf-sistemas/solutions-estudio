@@ -1,0 +1,73 @@
+TAP version 13
+# JN-01
+# ESTADO OPERACIONAL DA CENTRAL (lido em 25/12/2026 15:07 (Bahia); fonte: Central (pts_hml) pela porta joana_operacional, mesma da Joana do ChatGPT):
+# - D3 (desenvolvedor-3): nenhuma ordem em curso agora · pode receber ordem agora: sim (livre)
+# - D1 (dev1-claude): ORDEM ATUAL ORD-20261225-85V8U8X5 · estado em_execucao · última fase execucao às 25/12/2026 14:57 (Bahia) · tarefa TSK-20261223-PYGHAP · pode receber ordem agora: não (agente com ordem em curso: ORD-20261225-85V8U8X5)
+# Janela ORD-20261225-9Z0GW6KL até 25/12/2026 16:51 (Bahia) (104 min restantes) · por desenvolvedor: D1 2, D3 6.
+# (30 ordens pendentes/impedidas com mais de 48 h: antigas, não são a ordem atual de ninguém.)
+# PROPOSTAS DE MEMÓRIA PENDENTES (ainda NÃO valem; cite \#id, data e PENDENTE):
+# - \#107 [global] regra · proposta por joana-chatgpt em 25/12/2026 15:01 (Bahia) · PENDENTE: PRIORIDADE OPERACIONAL: Joana deve coordenar autonomamente os desenvolvimentos, sem exigir autorizações intermediárias de Renato para ações já delegadas.
+# JN-05 {"feito":true,"estado":"titular","ordem":["joana_integral_trava:reservar","joana_integral_imagens","joana_integral:contexto","joana_integral_painel:painel","joana_integral_estado"]}
+# Subtest: JN-01 ordem ≠ tarefa: o pedido traz a ORDEM ATUAL da Central (ORD, estado, fase, horário da Bahia) separada da tarefa TSK do painel
+ok 1 - JN-01 ordem ≠ tarefa: o pedido traz a ORDEM ATUAL da Central (ORD, estado, fase, horário da Bahia) separada da tarefa TSK do painel
+  ---
+  duration_ms: 3.017053
+  type: 'test'
+  ...
+# Subtest: JN-02 diretriz do Renato recuperada: a proposta pendente vem com \#id, data e PENDENTE, separada da memória aprovada
+ok 2 - JN-02 diretriz do Renato recuperada: a proposta pendente vem com \#id, data e PENDENTE, separada da memória aprovada
+  ---
+  duration_ms: 0.32186
+  type: 'test'
+  ...
+# Subtest: JN-03 caminho rápido sem ferramentas: nenhuma instrução manda usar ferramenta, tools vazio e a regra de não consultar
+ok 3 - JN-03 caminho rápido sem ferramentas: nenhuma instrução manda usar ferramenta, tools vazio e a regra de não consultar
+  ---
+  duration_ms: 1.295226
+  type: 'test'
+  ...
+# Subtest: JN-04 quem não é o titular não recebe ordens; estado indisponível vira aviso explícito (sem inventar fase)
+ok 4 - JN-04 quem não é o titular não recebe ordens; estado indisponível vira aviso explícito (sem inventar fase)
+  ---
+  duration_ms: 0.165879
+  type: 'test'
+  ...
+# Subtest: JN-05 o estado é lido em paralelo, ANTES do modelo, e chega ao modelo mesmo no caminho rápido (atender com ferramentas = false)
+ok 5 - JN-05 o estado é lido em paralelo, ANTES do modelo, e chega ao modelo mesmo no caminho rápido (atender com ferramentas = false)
+  ---
+  duration_ms: 4.433401
+  type: 'test'
+  ...
+# Subtest: JN-06 resposta que pede autorização para LER é refeita uma vez; a final não pergunta; um segundo pedido não entra em laço
+ok 6 - JN-06 resposta que pede autorização para LER é refeita uma vez; a final não pergunta; um segundo pedido não entra em laço
+  ---
+  duration_ms: 1.06825
+  type: 'test'
+  ...
+# Subtest: JN-07 detector: pedidos de leitura sim; pedido de AÇÃO ou oferta de ajuda não
+ok 7 - JN-07 detector: pedidos de leitura sim; pedido de AÇÃO ou oferta de ajuda não
+  ---
+  duration_ms: 0.224359
+  type: 'test'
+  ...
+# Subtest: JN-08 conversa no limite de 30 mensagens: o pedido avisa onde ela começa (nada some calado)
+ok 8 - JN-08 conversa no limite de 30 mensagens: o pedido avisa onde ela começa (nada some calado)
+  ---
+  duration_ms: 0.329488
+  type: 'test'
+  ...
+# Subtest: JN-09 sem o estado (função do banco ausente ou falha), a v1.8.2 continua respondendo como a v1.8.1, com o aviso
+ok 9 - JN-09 sem o estado (função do banco ausente ou falha), a v1.8.2 continua respondendo como a v1.8.1, com o aviso
+  ---
+  duration_ms: 0.926939
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.203601

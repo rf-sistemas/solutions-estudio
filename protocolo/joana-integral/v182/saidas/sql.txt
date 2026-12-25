@@ -1,0 +1,9 @@
+SQ-01 {"autorizado":true,"em_curso":[["ORD-20261225-FXSP9HLE","em_execucao","execucao","TSK-20261213-DEV102"]],"concluidas":["ORD-20261225-R1P1WE4M"],"janela":"ORD-20261225-Y2X05WH8","pend":["global:PRIORIDADE O","projeto:teste:pendente do "]}
+✔ SQ-01 titular (pedido aberto pelo Renato): ordem ATUAL do D1 com fase do agente, última concluída, janela; pendentes só do escopo e só pendentes
+SQ-02 {"papel":"outro","motivo":"estado operacional da Central só para o titular","status":200,"lido_em":"2026-12-25T15:29:40.720395-03:00","autorizado":false}
+✔ SQ-02 outro solicitante: autorizado = false e nada da Central (nem ordem, nem janela, nem memória)
+✔ SQ-03 só a função do Estúdio; mensagem que não é de quem pediu e protocolo inexistente dão 404
+✔ SQ-04 só leitura: roda com a transação somente leitura e não muda nada
+✔ SQ-05 volta: tira a função; reinstalar por cima é recusado
+ℹ pass 5
+ℹ fail 0
