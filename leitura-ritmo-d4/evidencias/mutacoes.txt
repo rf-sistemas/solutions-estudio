@@ -1,0 +1,8 @@
+✔ M1 informa 0 sempre: pego por LR-02 LR-03 LR-04 LR-10
+✔ M2 informa sempre o canal (sem efeito): pego por LR-02 LR-04 LR-05 LR-10
+✔ M3 ignora a prova: basta a ordem não estar aberta: pego por LR-03 LR-04 LR-10
+✔ M4 auxiliar aberta à service_role: pego por LR-06 LR-10
+✔ M5 sem a proteção para quando o ritmo sai: pego por LR-09
+✔ M6 aceita leitura diferente da conferida: pego por LR-07 LR-08
+✔ M7 mexe também no canal: pego por LR-02 LR-03 LR-04 LR-07 LR-09 LR-10
+✔ M8 a volta deixa a auxiliar: pego por LR-07 LR-10

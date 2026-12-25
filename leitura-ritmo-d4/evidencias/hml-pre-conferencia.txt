@@ -1,0 +1,14 @@
+HML solutions-estudio, PostgreSQL 17, 25/12/2026, cerca de 14h15 (Bahia). Só leitura (begin transaction read only … rollback). Nada gravado.
+Mesmas consultas de sql/conferir.sql, com os rótulos encurtados:
+1 ritmo instalado: t
+2 painel informa pela regra do ritmo: t
+3 ritmo ligado: t
+4 pts_central_leitura só leitura, definidora, do postgres: t
+5 permissão só da service_role: t
+6 texto original, sem a correção: t
+7 correção instalada: f
+8 leitura/painel: desenvolvedor-2 10/10, desenvolvedor-3 30/0, dev1-claude 10/0: f   <- a divergência (também no D1)
+Às 14h12: d1_sessao_encerrada, chamada dentro de transação só de leitura = true para desenvolvedor-3 e dev1-claude, false para desenvolvedor-2.
+Janela aberta no momento: 1.
+MD5 do texto (prosrc) no HML, iguais aos da bancada (testes.txt): pts_central_leitura 504edc64057902560cc95b385a5586bd; pts_central da910db46a065775625aff5aa9c076fd;
+pts_central_d4 af8ea9d37122a9d784425118a128f9bf; d1_sessao_encerrada ad869bc37c0d51203d34b0dd38b6994c; d1_no_intervalo f4a36b4eadb04136231ff2665a8066c5.

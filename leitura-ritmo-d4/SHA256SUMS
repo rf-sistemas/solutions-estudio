@@ -1,0 +1,11 @@
+fdfd6ffae5f3d656c5d93d66d1fd1c36b81ead8b33b3dbbf5ea243a9a56aa35d  ./LEIA-ME.md
+385f4e044bb8954de1b51a6ecb91312d1ead6850d24ac81cdbc3a51c2e082056  ./evidencias/hml-pre-conferencia.txt
+b2bd1f7a697917255888a911a70ddf4c02c5d3ddaa59106dd4d926ef5c944837  ./evidencias/mutacoes.txt
+f21cdaa3d45bf741908de6c66784428f5c0b6205b656fcc6db3675d245864d35  ./evidencias/testes.txt
+c9236ffcb2a54ea2469620d134d6bb5892778948ca53dbb606bc3af6834adb01  ./sql/conferir.sql
+3d82bc94057198f8dcda2f5839d1e6deb55616e007b01d5b8a4946e68425a859  ./sql/leitura_ritmo.sql
+f7d0f20d8722cbf2c48db95010f46c4ec3ac5041d05915a4c9c8cee92febf51f  ./sql/leitura_ritmo_volta.sql
+1f9bd7b2020ae4a0d6a6421c703052647eb0d830c19b9c3246fe861b9a3f8c3c  ./testes/base.sh
+a31ffda84fe8e5f543f4514b2ee6afe0493bac0c85e510873262f1811d01c577  ./testes/leitura.test.mjs
+a9c0764ae63b83e2e44b5abf0e8fe18ddb7853e594531505cb98a0bf969deb09  ./testes/mutacoes.sh
+dca0ecfeb5e0cede30fe62ae5d09720de0d2a1ee06a445a2cc945904ee394d6e  ./testes/rodar.sh

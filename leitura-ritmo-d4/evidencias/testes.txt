@@ -1,0 +1,18 @@
+md5 na bancada, antes da correção: public.pts_central_leitura(text,jsonb) 504edc64057902560cc95b385a5586bd
+md5 na bancada, antes da correção: public.pts_central(text,jsonb) da910db46a065775625aff5aa9c076fd
+md5 na bancada, antes da correção: public.pts_central_d4(text,jsonb) af8ea9d37122a9d784425118a128f9bf
+md5 na bancada, antes da correção: pts_hml.d1_sessao_encerrada(text) ad869bc37c0d51203d34b0dd38b6994c
+md5 na bancada, antes da correção: pts_hml.d1_no_intervalo(text,timestamptz,integer) f4a36b4eadb04136231ff2665a8066c5
+✔ LR-01 divergência reproduzida: sessão do D3 encerrada, painel 0, leitura 30 e o MCP manda esperar
+✔ LR-02 corrigido: D3 e D1 com conclusão comprovada dão 0 nas duas leituras e o MCP não manda esperar; a ordem seguinte sai mesmo
+✔ LR-03 D3: em curso em qualquer fase, disparo recusado, resposta perdida, impedimento, cancelamento e conclusão sem Ed25519 mantêm 30, e a Central segura
+✔ LR-04 D1: impedida ou sem linha ENTREGA válida mantém 10; reenvio concluído mantém 30 no D3; interruptor desligado devolve tudo ao canal
+✔ LR-05 guardas e tetos: com a leitura em 0, duplicata viva é recusada, a mesma ordem não repete e a quantidade assinada segura
+✔ LR-06 permissões: só a service_role lê; a auxiliar não é de ninguém; a leitura não grava nada
+✔ LR-07 com a janela aberta: só pts_central_leitura muda e só no intervalo; dados iguais; reaplicar e voltar duas vezes são recusados; a volta é idêntica
+✔ LR-08 estado inesperado: sem o ritmo, leitura alterada ou painel diferente param sem efeito
+✔ LR-09 voltar o ritmo antes desta peça não derruba a leitura: volta a informar o canal, e esta volta continua funcionando
+✔ LR-10 a conferência só lê e aponta antes, depois e volta
+ℹ tests 10
+ℹ pass 10
+ℹ fail 0
