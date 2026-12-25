@@ -1,4 +1,4 @@
--- CONFERÊNCIAS DOS TESTES REAIS INTEGRADOS NO HML (D8, 25/12/2026, 2ª versão)
+-- CONFERÊNCIAS DOS TESTES REAIS INTEGRADOS NO HML (D8, 25/12/2026, 3ª versão)
 -- SÓ LEITURA: cada bloco é um SELECT. Rode um bloco por vez no HML (lxotkjkthjviuectamtl).
 -- Nenhum bloco mostra texto de mensagem, chave, segredo ou endereço de entrega.
 -- Parte A funciona hoje. Parte B só depois da peça indicada.
@@ -49,23 +49,52 @@ from e;
 select o.ordem_id, o.para, o.estado, o.expira_em at time zone 'America/Bahia' as vence, a.fase, a.em at time zone 'America/Bahia' as quando
 from pts_hml.ordens o left join pts_hml.ordem_atividade a on a.ordem = o.id where o.ordem_id = 'ORD-AAAAMMDD-XXXXXXXX' order by a.id;
 
--- A8. Acionamento, sessão real e retomada, por ordem. São três coisas diferentes:
---   acionamento = a Central pediu ao agente para começar. Aceito = resposta 2xx. Um pedido que falhou e foi refeito NÃO é defeito.
---   sessão real = registro 'sessao_iniciada'. Contam-se as sessões diferentes SÓ nesse registro: nas outras fases o D1 grava um texto
---                 diferente para a MESMA sessão (até 4 por ordem), e contar todas acusaria duplicidade falsa. O mesmo registro repetido conta uma vez.
---   retomada    = a Central devolveu a ordem à fila; cada retomada permite mais um acionamento aceito e mais uma sessão.
--- Reprova só: 'ACIONADA A MAIS' ou 'SESSÃO A MAIS'. 'aceita sem sessão' é para investigar (o agente não começou), não é duplicidade.
-with o as (select o.id, o.ordem_id, o.para, o.estado, o.expira_em,
+-- A8. Acionamento, sessão real, retomada e reabertura, por ordem (3ª versão: corrige C-1, C-2 e C-3 do parecer D5 f6afb8d). São quatro coisas:
+--   acionamento = a Central pediu ao agente para começar. Aceito = resposta 2xx. Pedido que falhou e foi refeito NÃO é defeito.
+--   sessão real = o identificador da sessão que registrou a fase, NUNCA a execução do GitHub. Mesma leitura da guarda PN-10 do D1 (7f3291a):
+--                 vale o campo sessão; se ele traz a execução (endereço /actions/runs/N ou só o número), vale a "sessão <código>" do detalhe;
+--                 se nenhum dos dois traz, a fase fica SEM SESSÃO. session_X e cse_X são a mesma sessão. Contam todas as fases do agente.
+--   retomada    = a Central devolveu a ordem à fila sozinha (ninguém recebeu). Libera mais UM ACIONAMENTO, nunca mais uma sessão trabalhando.
+--   reabertura  = retomada assinada, depois de um impedimento. Libera mais um acionamento e começa um ciclo novo, que pode ter outra sessão.
+-- Reprova: 'ACIONADA A MAIS' (aceitos > 1 + retomadas + reaberturas) ou 'SESSÃO A MAIS' (duas sessões no mesmo ciclo).
+-- Inconclusivo: qualquer 'conferir'. Não aprova nem reprova: o registro não diz quem trabalhou. Só 'ok' aprova.
+-- 'aceita sem sessão' = o agente não começou em 20 min: investigar. A coluna sessoes é a maior quantidade em um mesmo ciclo.
+with p as (select now() - interval '24 hours' as de, now() as ate),
+o as (select x.id, x.ordem_id, x.para, x.estado from pts_hml.ordens x, p where x.tipo <> 'controle' and x.criada_em > p.de and x.criada_em <= p.ate),
+f as (select a.id, a.ordem, a.fase, a.por, a.em,
+    regexp_replace(case
+      when nullif(btrim(a.sessao), '') is not null and a.sessao !~* '/actions/runs/' and btrim(a.sessao) !~ '^(gha-)?[0-9]+$' then btrim(a.sessao)
+      else (regexp_match(coalesce(a.detalhe, ''), '(?:^|[^[:alpha:]])[Ss]ess[ãa]o:?[[:space:]]+([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|session_[A-Za-z0-9]+|cse_[A-Za-z0-9]+)'))[1]
+      end, '^(session|cse)_', '') as sid,
+    a.fase = 'retomada' and a.por <> 'central' and exists (select 1 from pts_hml.ordem_atividade i where i.ordem = a.ordem and i.fase = 'impedimento' and i.id < a.id) as reabre,
+    a.por <> 'central' and a.fase in ('recebida', 'sessao_iniciada', 'execucao', 'conclusao', 'impedimento') as do_agente
+  from pts_hml.ordem_atividade a join o on o.id = a.ordem),
+g as (select f.*, count(*) filter (where reabre) over (partition by ordem order by id) as ciclo from f),
+k as (select g.ordem, g.ciclo,
+    count(distinct sid) filter (where do_agente) as sessoes,
+    count(*) filter (where do_agente and sid is null) as sem_nome,
+    count(*) filter (where do_agente) as fases
+  from g group by g.ordem, g.ciclo),
+r as (select o.*,
     (select count(*) from pts_hml.acionamentos_central c where c.ordem = o.id) as pedidos,
     (select count(*) from pts_hml.acionamentos_central c where c.ordem = o.id and c.status_http between 200 and 299) as aceitos,
-    (select count(distinct a.sessao) from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase = 'sessao_iniciada') as sessoes,
-    (select count(*) from pts_hml.ordem_atividade a where a.ordem = o.id and a.fase = 'retomada') as retomadas,
-    (select max(c.em) from pts_hml.acionamentos_central c where c.ordem = o.id) as ultimo
-  from pts_hml.ordens o where o.tipo <> 'controle' and o.criada_em > now() - interval '24 hours')
-select ordem_id, para, estado, pedidos, aceitos, sessoes, retomadas,
-  case when aceitos > 1 + retomadas then 'ACIONADA A MAIS' when sessoes > 1 + retomadas then 'SESSÃO A MAIS'
-       when aceitos > 0 and sessoes = 0 and ultimo < now() - interval '20 minutes' then 'aceita sem sessão' else 'ok' end as veredito
-from o order by id;
+    (select max(c.em) from pts_hml.acionamentos_central c where c.ordem = o.id) as ultimo,
+    (select count(*) from g where g.ordem = o.id and g.fase = 'retomada' and not g.reabre) as retomadas,
+    (select count(*) from g where g.ordem = o.id and g.reabre) as reaberturas,
+    coalesce((select max(k.sessoes) from k where k.ordem = o.id), 0) as sessoes,
+    coalesce((select sum(k.sem_nome) from k where k.ordem = o.id), 0) as fases_sem_sessao,
+    coalesce((select sum(k.fases) from k where k.ordem = o.id), 0) as fases
+  from o)
+select ordem_id, para, estado, pedidos, aceitos, retomadas, reaberturas, sessoes, fases_sem_sessao,
+  case when aceitos > 1 + retomadas + reaberturas then 'ACIONADA A MAIS'
+       when sessoes > 1 then 'SESSÃO A MAIS'
+       when fases_sem_sessao > 0 then 'conferir: sessão não identificada'
+       when aceitos = 0 and fases > 0 then 'conferir: sessão sem acionamento registrado'
+       when aceitos = 0 then 'sem acionamento aceito'
+       when fases = 0 and ultimo < now() - interval '20 minutes' then 'aceita sem sessão'
+       when fases = 0 then 'acionada, aguardando a sessão'
+       else 'ok' end as veredito
+from r order by id;
 
 -- A9. Ordem duplicada = DUAS ordens (dois códigos) para o mesmo desenvolvedor, tarefa e finalidade, sem a segunda citar a primeira com [continua: código].
 -- Não é duplicada: a mesma ordem acionada ou retomada de novo (isso é a A8), nem a continuação que cita a anterior. Precisa voltar ZERO linhas.

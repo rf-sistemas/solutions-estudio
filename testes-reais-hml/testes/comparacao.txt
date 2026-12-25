@@ -1,0 +1,29 @@
+Comparação nas mesmas 22 situações. Só aparece o que cada versão erra.
+
+== A8 de 07ce70f
+ERRO  A3  ok  (canal falhou e ninguém trabalhou)  esperado: sem acionamento aceito
+ERRO  A5  ok  (aceita há cinco minutos)  esperado: acionada, aguardando a sessão
+ERRO  A6  ok  (houve sessão e a Central não registrou acionamento)  esperado: conferir: sessão sem acionamento registrado
+ERRO  H1  ok  (C-2: duas sessões na MESMA execução do GitHub)  esperado: SESSÃO A MAIS
+ERRO  H2  SESSÃO A MAIS  (C-2: a mesma sessão em execuções diferentes)  esperado: ok
+ERRO  H3  ok  (início sem dizer a sessão)  esperado: conferir: sessão não identificada
+ERRO  H4  ok  (recebida sem sessão: o registro é igual quer uma ou duas sessões tenham trabalhado)  esperado: conferir: sessão não identificada
+ERRO  H5  SESSÃO A MAIS  (só o número da execução no campo não é sessão)  esperado: conferir: sessão não identificada
+ERRO  H6  aceita sem sessão  (gha-número também é execução)  esperado: conferir: sessão não identificada
+ERRO  N3  ok  (C-1: retomada e as duas sessões trabalharam)  esperado: SESSÃO A MAIS
+ERRO  N5  ok  (depois da reabertura, a sessão antiga e a nova trabalharam)  esperado: SESSÃO A MAIS
+ERRO  N7  ok  (a segunda sessão não registrou início, só a conclusão)  esperado: SESSÃO A MAIS
+SITUAÇÕES: 10/22
+
+== a8-corrigida.sql do D5 (f6afb8d)
+ERRO  A3  ok  (canal falhou e ninguém trabalhou)  esperado: sem acionamento aceito
+ERRO  A5  ok  (aceita há cinco minutos)  esperado: acionada, aguardando a sessão
+ERRO  A6  ok  (houve sessão e a Central não registrou acionamento)  esperado: conferir: sessão sem acionamento registrado
+ERRO  H3  aceita sem sessão  (início sem dizer a sessão)  esperado: conferir: sessão não identificada
+ERRO  H4  ok  (recebida sem sessão: o registro é igual quer uma ou duas sessões tenham trabalhado)  esperado: conferir: sessão não identificada
+ERRO  H5  SESSÃO A MAIS  (só o número da execução no campo não é sessão)  esperado: conferir: sessão não identificada
+ERRO  H6  aceita sem sessão  (gha-número também é execução)  esperado: conferir: sessão não identificada
+ERRO  N5  ok  (depois da reabertura, a sessão antiga e a nova trabalharam)  esperado: SESSÃO A MAIS
+ERRO  N6  ok  (outra sessão trabalhou depois do impedimento, SEM reabertura)  esperado: SESSÃO A MAIS
+ERRO  N7  ok  (a segunda sessão não registrou início, só a conclusão)  esperado: SESSÃO A MAIS
+SITUAÇÕES: 12/22

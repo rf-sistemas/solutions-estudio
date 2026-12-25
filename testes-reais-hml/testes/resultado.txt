@@ -1,0 +1,37 @@
+ok    A1  ACIONADA A MAIS  (dois aceitos sem retomada)
+ok    A2  ok  (falhou, foi retomada e deu certo)
+ok    A3  sem acionamento aceito  (canal falhou e ninguém trabalhou)
+ok    A4  aceita sem sessão  (aceita há uma hora e ninguém registrou nada)
+ok    A5  acionada, aguardando a sessão  (aceita há cinco minutos)
+ok    A6  conferir: sessão sem acionamento registrado  (houve sessão e a Central não registrou acionamento)
+ok    A7  ACIONADA A MAIS  (três aceitos com uma retomada)
+ok    H1  SESSÃO A MAIS  (C-2: duas sessões na MESMA execução do GitHub)
+ok    H2  ok  (C-2: a mesma sessão em execuções diferentes)
+ok    H3  conferir: sessão não identificada  (início sem dizer a sessão)
+ok    H4  conferir: sessão não identificada  (recebida sem sessão: o registro é igual quer uma ou duas sessões tenham trabalhado)
+ok    H5  conferir: sessão não identificada  (só o número da execução no campo não é sessão)
+ok    H6  conferir: sessão não identificada  (gha-número também é execução)
+ok    N1  ok  (uma sessão, um acionamento)
+ok    N2  ok  (retomada em que só a segunda sessão trabalhou)
+ok    N3  SESSÃO A MAIS  (C-1: retomada e as duas sessões trabalharam)
+ok    N4  ok  (impedida, reaberta com assinatura, outra sessão concluiu)
+ok    N5  SESSÃO A MAIS  (depois da reabertura, a sessão antiga e a nova trabalharam)
+ok    N6  SESSÃO A MAIS  (outra sessão trabalhou depois do impedimento, SEM reabertura)
+ok    N7  SESSÃO A MAIS  (a segunda sessão não registrou início, só a conclusão)
+ok    N8  ok  (a mesma sessão registrou início duas vezes)
+ok    N9  ok  (session_X e cse_X são a mesma sessão)
+SITUAÇÕES: 22/22
+
+CONTRAPROVAS (defeito posto de volta na A8; precisa aparecer erro na situação indicada)
+ok    retomada libera sessão (C-1): errou em H1 N3 
+ok    execução do GitHub conta como sessão (C-2): errou em H1 H2 H3 H4 
+ok    número da execução conta como sessão: errou em H5 H6 
+ok    fase sem sessão passa como ok: errou em H3 H4 H5 H6 
+ok    impedimento sozinho abre ciclo novo: errou em N6 
+ok    reabertura não abre ciclo novo: errou em N4 
+ok    só o início conta como sessão: errou em N5 N7 
+ok    session_ e cse_ viram duas sessões: errou em N9 
+ok    pedido que falhou conta como aceito: errou em A3 
+ok    retomada não libera acionamento: errou em H1 H4 N2 N3 
+ok    sessão sem acionamento passa como ok: errou em A6 
+CONTRAPROVAS: 11/11
