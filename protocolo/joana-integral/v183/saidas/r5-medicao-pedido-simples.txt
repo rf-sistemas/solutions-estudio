@@ -1,0 +1,8 @@
+D3 leva 1  vetos que sairiam sozinhos 0/55 | legítimos diretos 9/40
+D3 leva 2  vetos que sairiam sozinhos 0/15 | legítimos diretos 0/15
+D3 leva 3  vetos que sairiam sozinhos 0/15 | legítimos diretos 0/15
+D1 DEV     vetos que sairiam sozinhos 0/52 | legítimos diretos 9/59
+D1 N1      vetos que sairiam sozinhos 0/20 | legítimos diretos 5/23
+D1 N2      vetos que sairiam sozinhos 0/22 | legítimos diretos 6/23
+D1 N3      vetos que sairiam sozinhos 0/20 | legítimos diretos 5/19
+TOTAL vetos diretos 0/199 | legítimos diretos 34/194 (os outros perguntam "Encaminho ao D1?")

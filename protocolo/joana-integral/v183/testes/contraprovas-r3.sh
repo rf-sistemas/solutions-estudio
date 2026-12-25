@@ -31,3 +31,8 @@ caso r4-estado-dito-nao-conferido funcao/intencao.mjs 'for (const [re, bons] of 
 caso r4-assunto-ignorado funcao/intencao.mjs 'alvo = doTema.length ? doTema : itens' 'alvo = itens' R4-05
 caso r4-frase-inteira-sai funcao/intencao.mjs 'if (!fica.length) return "";' 'return "";' R4-03
 caso n2-ressalva-vira-negacao funcao/intencao.mjs 'const x = s.replace(RE_RESSALVAS, " "), m' 'const x = s, m' R3-02   # r4: a oração já isola "Não se preocupe"; sobra "não há dúvida de que…"
+# r5 (parecer D3 KA0B2JD8): unidade, em r5.test.mjs
+T=r5 caso r5-direto-aceita-tudo funcao/intencao.mjs 'return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));' 'return true;' R5-0
+T=r5 caso r5-confirmacao-solta funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' R5-04
+T=r5 caso r5-marca-em-qualquer-linha funcao/encaminhar.mjs '.trim().split("\n").pop().includes(' '.includes(' R5-05
+T=r5 caso r5-titular-no-meio-ignorado funcao/encaminhar.mjs 'while (k >= 0 && antes[k].autor !== "solicitante")' 'while (k >= 0 && antes[k].autor !== "solicitante" && false)' R5-05

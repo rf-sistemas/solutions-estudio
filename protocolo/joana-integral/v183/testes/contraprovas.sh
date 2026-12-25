@@ -24,10 +24,10 @@ m a1-sem-comparar-com-a-leitura funcao/intencao.mjs 'return !(leitura && sustent
 m a1-desligado-nao-volta-a-r2 funcao/nucleo.mjs 'lidoEnc?.ligado === false && !lidoEnc.resultado ? null : lidoEnc' 'lidoEnc' CR-02
 m a1-trava-aceita-tudo funcao/intencao.mjs 'return !(leitura && sustentada(s, leitura));' 'return false;' CR-03
 m m1-desistencia-ignora-emitindo $S "if i.estado <> 'cancelada' and (o.id is null or" "if i.estado in ('registrada', 'aguardando') and (o.id is null or" CR-04
-m m1-porta-nao-confere-a-reserva $S "p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado then" "false then" CR-04
+m m1-porta-nao-confere-a-reserva $S "p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado or i.suspensa_em is not null then" "false then" CR-04
 A2=' && frases.every((f, k) => r[k] || f.split(" ").length <= 2) && !frases.some((f) => RE_CONVERSA.test(f) || /\?$/.test(f))' B2='' m m2-qualquer-continue-retoma funcao/intencao.mjs 'if (RE_RETOMA.test(f)) return true;' 'if (RE_RETOMA_OUTRA.test(f)) return true;' CR-07   # r3: as travas do D3 e da N-1 saem junto
-m m3-sem-negacao-no-meio funcao/intencao.mjs 'if (!veto) return { classe, veto: null };' 'return { classe, veto: null };' CR-08   # r4: a negação é uma só, em veto.mjs
-m m3-pergunta-vira-acao funcao/intencao.mjs 'pede = (f) => !assunto(f)' 'pede = () => true' CR-08
+A2='return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));' B2='return true;' m m3-sem-negacao-no-meio funcao/intencao.mjs 'if (!veto) return { classe, veto: null };' 'return { classe, veto: null };' CR-08   # r4: a negação é uma só, em veto.mjs
+A2='return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));' B2='return true;' m m3-pergunta-vira-acao funcao/intencao.mjs 'pede = (f) => !assunto(f)' 'pede = () => true' CR-08
 m m4-sem-trava-de-cancelamento funcao/intencao.mjs 'if (cancelamentoFalso(s, cod, L, comprovados)) return true;' '' CR-09
 m m4-esconde-ordem-ativa $S "elsif o.id is not null then ativ" "elsif false then ativ" CR-09
 m m4-desistida-segue-acionavel $S "(o.estado = 'pendente' and not o.reacionar" "(false and not o.reacionar" CR-11
@@ -38,6 +38,16 @@ m m5-ignora-a-retomada-da-central $S "if o.estado = 'acionada' or o.reacionar th
 m r1-descricao-vira-veto funcao/veto.mjs 'if (SUBORD.test(a)) {' 'if (false) {' CR-16
 m r2-veto-sem-motivo funcao/encaminhar.mjs 'if (veto && pedia && s.ligado)' 'if (false)' CR-17
 m r2-sem-regra-de-revisao funcao/veto.mjs 'if (achou) return { tipo: achou, trecho: t };' 'if (achou === "veto") return { tipo: achou, trecho: t };' CR-17
-m r3-so-frase-generica funcao/nucleo.mjs 'const real = recusou ? situacaoReal(enc) : null' 'const real = null' CR-18
+m r3-so-frase-generica funcao/nucleo.mjs 'const real = recusou || consulta ? situacaoReal(enc) : null' 'const real = null' CR-18   # r5: a linha ganhou a consulta
 m r4-negacao-ignorada funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return false; };' CR-18
+# r5 (parecer D3 KA0B2JD8): uma ou mais por achado (R-2, R-3, V-1)
+m r5-r2-tudo-direto funcao/encaminhar.mjs 'else if (direto(texto)) e.oferecer = true;' 'else if (true) e.oferecer = true;' CR-19
+m r5-confirma-sem-marca funcao/encaminhar.mjs 'if (!String(joana.texto || "").trim().split("\n").pop().includes(MARCA_CONFIRMAR(P.seq))) return null;' '' CR-21
+m r5-confirma-sem-reler funcao/encaminhar.mjs 'if (!(a.classe === "acao" || (a.veto?.tipo === "duvida" && a.pediaAcao))) return null;' '' CR-21
+m r5-confirma-com-qualquer-coisa funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' CR-21
+m r5-sim-registra-o-sim funcao/nucleo.mjs 'enc.confirmado ? { ...base, seq: enc.confirmado.seq } : base' 'base' CR-20
+m r5-v1-sem-suspender funcao/encaminhar.mjs 'if (veto && !pediaAcao && e.itens.some(parada)) {' 'if (false) {' CR-22
+m r5-v1-retomaveis-ignora $S "y.suspensa_em is null and y.tarefa is not null" "y.tarefa is not null" CR-22
+m r5-v1-reservar-ignora $S "if i.suspensa_em is not null then return jsonb_build_object('status', 200, 'pode', false, 'codigo', 'suspensa'" "if false then return jsonb_build_object('status', 200, 'pode', false, 'codigo', 'suspensa'" CR-22
+m r5-r3-so-quando-reconhece funcao/nucleo.mjs 'const real = recusou || consulta ?' 'const real = recusou ?' CR-24
 wait; }

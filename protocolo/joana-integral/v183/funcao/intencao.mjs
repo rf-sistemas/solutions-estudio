@@ -1,4 +1,6 @@
 import { vetoDe } from "./veto.mjs";
+// r5 (TSK-20261225-WR6XAD; parecer D3 ORD-20261225-KA0B2JD8): R-2 o padrão se inverte — só o pedido SIMPLES (regra do D3, d3/simples.mjs), ou simples com
+//   "e encaminhe ao D1" no fim, sai direto; todo outro pedido de ação pergunta "Encaminho ao D1?" e só um "sim" sozinho na mensagem seguinte emite.
 // r3 (TSK-20261225-WR6XAD; parecer D3 X3G8XTTZ): correção mínima do D3 aplicada sem mudança + ampliação por FAMÍLIA de frases:
 //   N-1 qualquer frase de conversa/explicação na mensagem impede retomar; N-2 particípio sem verbo auxiliar ("Pedido encaminhado.", "Sim,
 //   cancelado.") também é afirmação; N-3 código lido com estado na leitura: vale o estado lido; N-5 negação de despacho em qualquer forma comum.
@@ -38,8 +40,23 @@ export function analisar(texto, { pendentes = [] } = {}) {
   const t = norm(texto); if (!t) return { classe: "consulta", veto: null };
   const frases = t.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean), veto = vetoDe(frases), classe = semVeto(frases, pendentes);
   if (!veto) return { classe, veto: null };
-  return { classe: classe === "desistir" ? "desistir" : "consulta", veto, pedia: [frases, ...frases.flatMap((f) => f.split(/[:,;]\s+|\s(?=(?:mas|porem|so que)\s)/)).map((f) => [f])].some((l) => ["acao", "retomar"].includes(semVeto(l, pendentes))) };
+  const partes = [frases, ...frases.flatMap((f) => f.split(/[:,;]\s+|\s(?=(?:mas|porem|so que)\s)/)).map((f) => [f])].map((l) => semVeto(l, pendentes));
+  return { classe: classe === "desistir" ? "desistir" : "consulta", veto, pedia: partes.some((c) => ["acao", "retomar"].includes(c)), pediaAcao: partes.includes("acao") };   // r5: pediaAcao = havia pedido NOVO
 }
+// r5 R-2 (regra do D3, sem mudança): uma oração, sem pontuação interna, sem conector de ressalva, tempo, condição, negação, primeira pessoa, D1 ou ordem
+const simples = (s) => !/[.;:,!?()\n–—]| - /.test(s) && !/\b(?:mas|porem|so que|contudo|todavia|entretanto|no entanto|quando|se|caso|desde|assim que|ate|depois|antes|apos|sem|so|somente|apenas|nao|nunca|jamais|nem|nada|ninguem|eu|me|mim|meu|minha|comigo|nos|a gente|d1|ordem|encaminh\w*|por enquanto|por ora|ainda)\b/.test(s);
+// r5: a única extensão — a autorização explícita no FIM ("… e encaminhe ao D1"); o resto tem de ser simples
+const AUTORIZA_FIM = /(?:,| e|, e) (?:pode )?(?:encaminh(?:e|ar)|mand(?:e|ar)|pass(?:e|ar)|envi(?:e|ar)) (?:(?:isso|ele|tudo) )?(?:ao|para o|pro|pra o|pra) d1$/;
+/** r5: o pedido sai direto, sem pergunta? Só ação reconhecida, sem veto, e de forma simples */
+export function direto(texto) {
+  const a = analisar(texto); if (a.classe !== "acao" || a.veto) return false;
+  const s = norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").trim();
+  return simples(s) || (AUTORIZA_FIM.test(s) && simples(s.replace(AUTORIZA_FIM, "")));
+}
+// r5: a confirmação vale SOZINHA na mensagem; "sim, mas…", "sim?" ou "sim e crie outra" não confirmam
+const RE_CONFIRMA = /^(?:(?:sim|isso|ok|certo|confirmo|confirmado|pode)[,!. ]*)?(?:(?:sim|confirmo|confirmado|pode (?:encaminhar|mandar|enviar|seguir|emitir)|encaminhe|mande|envie|pode sim|pode ser|isso mesmo|manda)(?: (?:ao|para o|pro|pra o) d1)?)?(?:[,!. ]*(?:por favor|joana|obrigad[oa]))*[.! ]*$/;
+export const confirmacao = (texto) => { const t = norm(texto); return t.length > 0 && t.length <= 60 && RE_CONFIRMA.test(t) && !/^(?:ok|certo|isso)[.! ]*$/.test(t); };
+export const MARCA_CONFIRMAR = (seq) => `Encaminho ao D1? Responda "sim" na próxima mensagem para encaminhar o pedido da mensagem ${seq}.`;
 function semVeto(frases, pendentes) {
   const pede = (f) => !assunto(f), desiste = (f) => RE_DESISTE.test(f) && pede(f);
   if (frases.some(desiste)) return "desistir";

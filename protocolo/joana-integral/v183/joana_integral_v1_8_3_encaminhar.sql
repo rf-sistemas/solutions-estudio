@@ -1,4 +1,5 @@
 -- Joana integral v1.8.3 (D1, 25/12/2026, TSK-20261225-WR6XAD, ORD-20261225-6D2A7B4S) — ENCAMINHAMENTO OPERACIONAL. LABORATÓRIO, NÃO APLICADO.
+-- r5 (parecer D3 KA0B2JD8, V-1): suspensa_msg/suspensa_em + ops suspender e retomar_suspensa; suspenso não é reservado, emitido, acionado nem listado em retomaveis.
 -- Pedido de desenvolvimento escrito pelo titular à Joana nativa → UMA tarefa (TSK) ligada ao pedido e, se a Central puder acionar, UMA ordem (ORD) assinada.
 -- Só objetos novos: 2 tabelas em joana_memoria, 1 porta public.joana_encaminhar(op, p) (só service_role) e 3 chaves de configuração. Nasce DESLIGADO.
 -- Reusa, sem alterar: estudio_joana 'reservar_encaminhamento' e 'vincular' (D4), pts_hml_joana 'criar', _central_saldo, joana_operacional, janelas.
@@ -33,6 +34,7 @@ create table joana_memoria.intencoes (
   motivo_codigo text, motivo text check (length(motivo) <= 600), retomar_em timestamptz,
   tarefa text unique, ordem_id text unique check (ordem_id ~ '^ORD-[0-9]{8}-[0-9A-Z]{8}$'),
   reserva text, reserva_ate timestamptz, tentativas int not null default 0,
+  suspensa_msg bigint, suspensa_em timestamptz,                          -- r5 V-1: veto/adiamento do titular sobre pedido parado; só o titular retoma
   em timestamptz not null default clock_timestamp(), atualizado_em timestamptz not null default clock_timestamp(),
   unique (protocolo, seq, finalidade),                                   -- uma intenção por mensagem e finalidade
   check (estado not in ('emitindo', 'emitida', 'acionada') or (tarefa is not null and ordem_id is not null)));
@@ -100,6 +102,7 @@ end $f$;
 create function joana_memoria._enc_json(i joana_memoria.intencoes) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $f$
   select jsonb_strip_nulls(jsonb_build_object('id', i.id, 'protocolo', i.protocolo, 'seq', i.seq, 'finalidade', i.finalidade, 'titulo', i.titulo, 'estado', i.estado, 'em', i.em, 'tarefa', i.tarefa,
     'motivo_codigo', i.motivo_codigo, 'motivo', i.motivo, 'retomar_em', i.retomar_em, 'reservada', i.reserva_ate > clock_timestamp(),
+    'suspensa', case when i.suspensa_em is not null then jsonb_build_object('mensagem', i.suspensa_msg, 'em', i.suspensa_em) end,
     'ordem', (select jsonb_build_object('codigo', o.ordem_id, 'para', o.para, 'estado', o.estado, 'emitida_em', o.criada_em, 'expira_em', o.expira_em,
                 'acionada_em', (select min(a.em) from pts_hml.acionamentos_central a where a.ordem = o.id and a.resultado = 'aceito'),   -- só com o disparo aceito
                
@@ -135,7 +138,7 @@ declare pd estudio_joana.pedidos; ev estudio_joana.eventos; i joana_memoria.inte
 begin
   if not joana_memoria._servico() then return jsonb_build_object('status', 403, 'erro', 'só a função do Estúdio'); end if;
   ligado := coalesce((select c.valor = 'true'::jsonb from joana_memoria.config c where c.chave = 'encaminhar'), false);
-  if op in ('situacao', 'registrar', 'desistir') then
+  if op in ('situacao', 'registrar', 'desistir', 'suspender', 'retomar_suspensa') then
     select * into pd from estudio_joana.pedidos where protocolo = p->>'protocolo';
     if coalesce(p->>'seq', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('status', 422, 'erro', 'seq'); end if;
     select * into ev from estudio_joana.eventos where protocolo = pd.protocolo and seq = (p->>'seq')::bigint;
@@ -197,10 +200,33 @@ begin
     return jsonb_build_object('status', 200, 'canceladas', canc, 'ativas', ativ, 'encerradas', enc,
       'itens', (select coalesce(jsonb_agg(joana_memoria._enc_json(z) order by z.seq desc), '[]') from (select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo order by y.seq desc limit 8) z));
 
+  elsif op = 'suspender' then   -- r5 V-1: o titular vetou ou adiou o pedido parado. Mesma trava de emitir_ordem/acionar_ordem: nada sai depois; só "prossiga" do titular desfaz
+    for i in select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo and y.seq < ev.seq and y.estado in ('registrada', 'aguardando', 'emitindo', 'emitida') order by y.id for update loop
+      select * into o from pts_hml.ordens z where z.ordem_id = i.ordem_id;   -- lida DEPOIS da trava
+      if o.id is null or (not o.reacionar and o.estado = 'pendente' and not exists (select 1 from pts_hml.acionamentos_central a where a.ordem = o.id)) then
+        if i.suspensa_em is null then
+          update joana_memoria.intencoes set suspensa_msg = ev.seq, suspensa_em = clock_timestamp(), retomar_em = null, reserva = null, reserva_ate = null where id = i.id returning * into i;
+          insert into joana_memoria.intencao_passos (intencao, passo, detalhe) values (i.id, 'suspensa', jsonb_build_object('mensagem', ev.seq, 'ordem', o.ordem_id, 'na_central', o.estado)); end if;
+        canc := canc || joana_memoria._enc_json(i);
+      elsif o.estado not in ('concluida', 'cancelada', 'recusada') then ativ := ativ || joana_memoria._enc_json(i); end if;   -- já acionada: suspender não a alcança
+    end loop;
+    return jsonb_build_object('status', 200, 'suspensas', canc, 'ativas', ativ,
+      'itens', (select coalesce(jsonb_agg(joana_memoria._enc_json(z) order by z.seq desc), '[]') from (select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo order by y.seq desc limit 8) z));
+
+  elsif op = 'retomar_suspensa' then   -- r5 V-1: só o titular, numa mensagem DEPOIS da suspensão, tira a suspensão; o resto segue as guardas de sempre
+    for i in select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo and y.suspensa_em is not null and y.suspensa_msg < ev.seq and y.estado <> 'cancelada' order by y.id for update loop
+      update joana_memoria.intencoes set suspensa_msg = null, suspensa_em = null where id = i.id returning * into i;
+      insert into joana_memoria.intencao_passos (intencao, passo, detalhe) values (i.id, 'suspensao_retirada', jsonb_build_object('mensagem', ev.seq));
+      canc := canc || joana_memoria._enc_json(i);
+    end loop;
+    return jsonb_build_object('status', 200, 'retomadas', canc,
+      'itens', (select coalesce(jsonb_agg(joana_memoria._enc_json(z) order by z.seq desc), '[]') from (select * from joana_memoria.intencoes y where y.protocolo = pd.protocolo order by y.seq desc limit 8) z));
+
   elsif op = 'reservar_ordem' then   -- pode emitir? devolve o ordem_id fixo desta intenção e o texto da ordem, montado aqui
     select * into i from joana_memoria.intencoes where id = (p->>'id')::bigint for update;
     if i.id is null then return jsonb_build_object('status', 404, 'erro', 'intenção inexistente'); end if;
     if i.estado in ('cancelada', 'acionada') then return jsonb_build_object('status', 200, 'pode', false, 'item', joana_memoria._enc_json(i)); end if;
+    if i.suspensa_em is not null then return jsonb_build_object('status', 200, 'pode', false, 'codigo', 'suspensa', 'item', joana_memoria._enc_json(i)); end if;   -- r5 V-1
     if i.reserva_ate > clock_timestamp() then return jsonb_build_object('status', 409, 'pode', false, 'codigo', 'em_andamento', 'item', joana_memoria._enc_json(i)); end if;
     if i.ordem_id is not null and exists (select 1 from pts_hml.ordens z where z.ordem_id = i.ordem_id) then   -- a ordem já existe: resposta perdida ou nunca acionada
       i := joana_memoria._enc_conciliar(i.id, null);
@@ -236,8 +262,8 @@ begin
 
   elsif op in ('emitir_ordem', 'acionar_ordem') then   -- M-1: a saída para a Central, na mesma transação que confere a intenção. As travas e regras são as do D4 e da Central, chamadas por dentro
     select * into i from joana_memoria.intencoes where id = (p->>'id')::bigint for update;
-    if i.id is null or p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado then
-      return jsonb_build_object('status', 409, 'acionar', false, 'codigo', 'reserva_vencida', 'erro', 'intenção ' || case when i.estado = 'cancelada' then 'cancelada pelo titular' when not ligado then 'com o encaminhamento desligado' else 'não está mais reservada para esta tentativa' end,
+    if i.id is null or p->>'reserva' is null or i.reserva is distinct from p->>'reserva' or i.estado not in ('emitindo', 'emitida') or not ligado or i.suspensa_em is not null then
+      return jsonb_build_object('status', 409, 'acionar', false, 'codigo', 'reserva_vencida', 'erro', 'intenção ' || case when i.estado = 'cancelada' then 'cancelada pelo titular' when i.suspensa_em is not null then 'suspensa pelo titular' when not ligado then 'com o encaminhamento desligado' else 'não está mais reservada para esta tentativa' end,
         'motivo', 'a intenção foi cancelada ou não está mais reservada para esta tentativa'); end if;
     if op = 'emitir_ordem' then
       x := p #> '{emissao,ord}';   -- só a ordem reservada para esta intenção
@@ -257,7 +283,7 @@ begin
 
   elsif op = 'retomaveis' then   -- SINAL de retomada: aguardando (ou presa numa tentativa que morreu) e a Central aceita agora. Só leitura; não aciona
     return jsonb_build_object('status', 200, 'ligado', ligado, 'itens', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'protocolo', z.protocolo, 'tarefa', z.tarefa) order by z.id), '[]') from (
-      select y.* from joana_memoria.intencoes y where ligado and y.estado in ('aguardando', 'emitindo', 'emitida') and y.tarefa is not null and y.em > now() - interval '72 hours' and coalesce(y.reserva_ate, '-infinity') < clock_timestamp()
+      select y.* from joana_memoria.intencoes y where ligado and y.estado in ('aguardando', 'emitindo', 'emitida') and y.suspensa_em is null and y.tarefa is not null and y.em > now() - interval '72 hours' and coalesce(y.reserva_ate, '-infinity') < clock_timestamp()
         and case when y.estado = 'emitida' then (joana_memoria._enc_redisparo(y.ordem_id)->>'pode')::boolean
               else (joana_memoria._enc_elegivel(y.tarefa)->>'pode')::boolean or exists (select 1 from pts_hml.ordens z where z.ordem_id = y.ordem_id) end order by y.id limit 5) z));
   end if;

@@ -18,7 +18,8 @@
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
 import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r4";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r5";
+const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
 export const INSTRUCOES_BASE = [
@@ -224,7 +225,7 @@ export async function responder(msg, dep) {
   const [, recuperado] = await Promise.all([r("rascunho", { ...base, texto: "" }),   // a tela já mostra "Joana escrevendo…"
     consulta ? busca({ consulta, limite: 6, vigentes_primeiro: true }) : Promise.resolve(undefined)]);
   // v1.8.3: classifica a mensagem e lê o que já está registrado para ela; a reentrega termina o que começou, sem registrar de novo
-  const pedidoTexto = (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "", lidoEnc = dep.encaminhar ? await dep.encaminhar.preparar(base, pedidoTexto) : null;
+  const pedidoTexto = (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "", lidoEnc = dep.encaminhar ? await dep.encaminhar.preparar(base, pedidoTexto, ctx.conversa || []) : null;   // r5: a conversa decide se um "sim" confirma o pedido anterior
   const enc = lidoEnc?.ligado === false && !lidoEnc.resultado ? null : lidoEnc;   // A-1: desligado e sem ação pedida, tudo segue como na r2
   const pedido = montarPedido(ctx, painel, recuperado, estado, { ferramentas: dep.ferramentas !== false, encaminhar: enc });
   let resultado = enc?.resultado ?? null, refezAcao = false, refezConf = false;
@@ -270,7 +271,7 @@ export async function responder(msg, dep) {
           saida = await busca({ consulta: String(a.consulta || "").slice(0, 300), desde: a.desde ?? null, ate: a.ate ?? null, pessoa: a.pessoa ?? null, limite: 8 });
         } else if (c.name === "encaminhar_desenvolvimento" && enc?.oferecer) {
           let a; try { a = JSON.parse(c.arguments || "{}"); } catch { a = {}; }
-          if (!resultado) resultado = await dep.encaminhar.executar(base, a);   // uma vez por mensagem
+          if (!resultado) resultado = await dep.encaminhar.executar(enc.confirmado ? { ...base, seq: enc.confirmado.seq } : base, a);   // uma vez por mensagem; r5: o "sim" registra o pedido que confirmou
           saida = { registro: recibo(resultado), aviso: "é tudo o que está confirmado; o registro entra sozinho no fim da resposta" };
         } else saida = { erro: "ferramenta desconhecida" };
         extra.push({ type: "function_call", call_id: c.call_id, name: c.name, arguments: c.arguments }, { type: "function_call_output", call_id: c.call_id, output: JSON.stringify(saida) });
@@ -281,7 +282,10 @@ export async function responder(msg, dep) {
       const antes = texto; texto = cortarPromessas(texto, fatos()); const recusou = texto !== antes;
       const estadoReal = enc.itens?.[0] && /cancel|encaminh|emitid|acionad|\bd1\b/i.test(pedidoTexto) && /cancelad|cancelamento|encaminhad|emitid|acionad|com o d1/i.test(texto) ? recibo({ item: enc.itens[0] }) : null;
       // r4 R-3: afirmação recusada nunca deixa só a frase genérica; entra o que o registro mostra
-      const real = recusou ? situacaoReal(enc) : null, nada = enc.oferecer ? "Registro: nada foi encaminhado nesta mensagem." : null;
+      // r5 R-3 (correção do D3): consulta com encaminhamento registrado leva SEMPRE o estado real, sem depender de reconhecer a frase do modelo;
+      //   sem nada registrado, leva quando a resposta fala de encaminhamento, ordem, D1 ou cancelamento
+      const consulta = !resultado && !enc.oferecer && ["consulta", "retomar"].includes(enc.classe) && (enc.itens?.length || RE_FALA_ENC.test(semAcentoN(texto)));
+      const real = recusou || consulta ? situacaoReal(enc) : null, nada = enc.oferecer ? "Registro: nada foi encaminhado nesta mensagem." : null;
       const reg = recibo(resultado) || (nada && real && enc.itens?.length ? nada + "\n" + real : nada) || real || estadoReal || (texto.length < 3 ? "Nada foi encaminhado nesta mensagem." : null);
       if (reg) texto = (texto.slice(0, MAX_TEXTO - reg.length - 2).trim() + "\n\n" + reg).trim();
     }

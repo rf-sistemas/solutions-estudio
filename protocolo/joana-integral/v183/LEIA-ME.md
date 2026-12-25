@@ -1,7 +1,26 @@
-# Joana nativa v1.8.3-r4 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r5 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r5 (TSK-20261225-WR6XAD):** corrige R-2, R-3 e V-1 do parecer D3 ORD-20261225-KA0B2JD8 sobre `7049125`. O delta para auditar é `git diff 70491256dd6b2dabb063c3bb857d9fb9fa9e5082 -- protocolo/joana-integral/v183`. A ponte do D4 não foi tocada.
+
+## r5: o que mudou por achado
+| Achado | Correção | Prova |
+|---|---|---|
+| **R-2** veto vira ordem | Segue a correção mínima do D3: **o padrão mudou, não o vocabulário**. Só o pedido **simples** (regra `d3/simples.mjs`, sem mudança), ou simples com "e encaminhe ao D1" no fim, oferece a ferramenta. Qualquer outro pedido de ação não oferece: o servidor responde "Encaminho ao D1?" e só um "sim" **sozinho**, na mensagem **seguinte**, ligado **àquele** pedido, emite. O "sim" registra a tarefa na mensagem do pedido; repetir não duplica. Veto reconhecido continua recusado, sem pergunta | R5-01 (0/199 vetos saem direto; 34/194 legítimos diretos, os mesmos do D3), R5-02..R5-05, CR-19 (VP-01), CR-20, CR-21, sondas VP-01 8/8 |
+| **R-3** afirmação falsa sem estado real | Correção do D3: em consulta com encaminhamento registrado, o servidor **sempre** acrescenta `situacaoReal`, sem olhar a frase do modelo. Sem nada registrado, acrescenta quando a resposta fala de encaminhamento, ordem, D1 ou cancelamento | CR-24 (VP-04 e VP-05), sondas VP-04 e VP-05 |
+| **V-1** veto não suspendia pedido parado | Veto ou adiamento **sem pedido novo**, com pedido parado, chama a nova operação `suspender` no banco (mesma trava de `emitir_ordem`/`acionar_ordem`, limpa a reserva). Pedido suspenso: `reservar_ordem` recusa (`suspensa`), `retomaveis` não lista, `emitir_ordem`/`acionar_ordem` recusam. Só o "prossiga" do titular, numa mensagem posterior, chama `retomar_suspensa`. Ordem já acionada não é suspensa e é dita ativa | CR-22 (VP-03), CR-23, R5-07, sondas VP-03 |
+
+**Banco (r5):** a tabela `joana_memoria.intencoes` ganha `suspensa_msg` e `suspensa_em`; a porta ganha `suspender` e `retomar_suspensa`. A v1.8.3 nunca foi aplicada, então o SQL único continua sendo a instalação (a volta não muda).
+
+**Pendente de decisão do Renato (apontado pelo D3):** o "sim" extra muda a regra atual de não pedir confirmação. Ele só aparece em pedido **não simples**; o simples continua direto. Com a regra, nenhum dos 199 vetos conhecidos sai sozinho. Sem ela, volta o risco de um veto não reconhecido acionar o D1.
+
+**Contraprovas:** `contraprovas.sh` 40/40 (10 novas da r5; m1, m3 e m4 seguiram o código novo; m3 retira também o portão do pedido simples, que agora cobre as mesmas frases). `contraprovas-r3.sh` 27/27 (4 novas da r5). A trava de veto dentro de `direto()` é redundante com a regra do simples (retirá-la sozinha não derruba teste): fica como defesa extra.
+
+**Resultados (`saidas/r5-*.txt`):** unidade 79/79 (r5 7); laboratório PG16 57/57 (CR-19..CR-24 novos; EN-02, EN-17, CR-01, CR-16, CR-17 e CR-18 atualizados para a regra nova, como o D3 previu); sondas do D3 VP-01..VP-06 e RF-01..RF-12 sem falha.
+
+**Leves não tratados:** resto de R-4 (frase verdadeira trocada pelo estado do pedido); "Bom dia, Joana. Pode prosseguir com a ordem." segue sem retomar.
 
 **Revisão r4 (ORD-20261225-67FH8FQG):** corrige R-1 a R-4 do parecer D3 ORD-20261225-8R05NY35 sobre `a74a433`. O delta para auditar é `git diff a74a433 -- protocolo/joana-integral/v183`. SQL, emissor, `atender.mjs`, `index.ts` e `imagens.mjs` não mudaram.
 
@@ -106,16 +125,18 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 6. **Aceite com ordem real:** o Renato assina uma janela com essa TSK no escopo e escreve "prossiga". Esperado: 1 ORD, D1 acionado, fases e entrega na conversa.
 
 7. **Aceite da r2, com o encaminhador ligado:** (a) com o D1 trabalhando, perguntar o que ele faz: a resposta sai inteira; (b) "Continue a explicação" com pedido parado: nenhuma ORD; (c) "Desenvolva X, mas não encaminhe ainda": nenhuma TSK; (d) "Cancele esse pedido" com ordem em execução: a resposta diz que ela segue ativa e a Central não muda.
+8. **Aceite da r5 (R-2, R-3, V-1):** (a) "Desenvolva X" simples: 1 TSK e 1 ORD sem pergunta; (b) "Corrija X, mas não gere ordem": nenhuma TSK, a resposta termina com "Encaminho ao D1?"; responder outra coisa e depois "sim": nada; (c) pedido composto, depois "sim" sozinho: 1 TSK e 1 ORD; "sim" de novo: nada a mais; (d) com pedido parado, "Não encaminhe esse pedido ainda": resposta diz "suspensa"; abrir janela e esperar: nenhuma ORD; "Prossiga com o pedido": 1 ORD; (e) com o D1 trabalhando, "Foi cancelado?": a resposta traz o estado lido na Central.
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`
 2. Função: voltar a entrada para `f96bfe2` (`v182/funcao/index.ts`).
-3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql`. Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
+3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql` (a r5 não muda a volta: as colunas de suspensão saem com a tabela). Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
 
 ## Para o D3 e o Renato decidirem
 1. **Chave de assinatura.** O emissor lê `JOANA_ORD_CHAVE` do ambiente. No Supabase os segredos são do projeto, então a função nativa já a alcançaria sem credencial nova. **Conferir no HML e aceitar** que mais uma função assine como Joana. Sem a chave, a TSK é criada e a resposta diz por que não há ordem.
 2. **Origem na Central.** A tabela só aceita `painel`, `joana_mcp` e `agente`. Para não mudar guarda, a ordem nativa sai como `joana_mcp`; a origem real fica no texto da ordem e em `joana_memoria.intencoes`. A marca `rotina` impede a exceção humana de ordens conhecidas (G-5).
-3. **Retomada automática.** O sinal existe; ligar uma agenda que chame `retomar()` é outra decisão.
+3. **Retomada automática.** O sinal existe; ligar uma agenda que chame `retomar()` é outra decisão. Na r5, pedido suspenso pelo titular não entra no sinal (V-1).
+4. **"Sim" extra (r5).** Aceitar a pergunta "Encaminho ao D1?" para pedido não simples (ver r5).
 
 ## Limites
 - "Continue" sozinho ainda retoma o pedido parado. Pedido no infinitivo solto ("Criar um filtro…") cai como consulta, de propósito.

@@ -1,0 +1,50 @@
+# contraprovas.sh completo sobre a r5 (antes do ajuste de 6 alvos):
+✔ sem-titular → falha EN-08
+✔ sem-saldo-e-orcamento → falha EN-10
+✔ sem-escopo → falha EN-10
+✔ sem-chave-unica → falha EN-04
+✖ sem-interruptor: a mutação não casa
+✔ sem-reserva → falha EN-21
+✔ acionada-sem-aceite → falha EN-07
+✔ ordem-id-novo-a-cada-tentativa → falha EN-06
+✔ sem-trava-de-promessa → falha EN-15
+✔ sem-refazer-confirmacao → falha EN-16
+✔ consulta-oferece → falha EN-03
+✔ exclusiva-vira-acao → falha EN-13
+✔ a1-desligado-nao-volta-a-r2 → falha CR-02
+✔ a1-trava-aceita-tudo → falha CR-03
+✔ m1-desistencia-ignora-emitindo → falha CR-04
+✔ a1-sem-comparar-com-a-leitura → falha CR-01
+✖ m1-porta-nao-confere-a-reserva: a mutação não casa
+✖ m3-pergunta-vira-acao → total: 3 ok, 0 falhas
+✖ m3-sem-negacao-no-meio → total: 3 ok, 0 falhas
+✔ m2-qualquer-continue-retoma → falha CR-07
+✖ m4-desistida-segue-acionavel: a mutação não casa
+✔ m5-sem-retomada → falha CR-12
+✔ m4-sem-trava-de-cancelamento → falha CR-09
+✔ m4-esconde-ordem-ativa → falha CR-09
+✔ r2-veto-sem-motivo → falha CR-17
+✔ m5-ignora-a-retomada-da-central → falha CR-15
+✔ m5-sem-conferir-elegibilidade → falha CR-14
+✔ r1-descricao-vira-veto → falha CR-16
+✔ r5-r2-tudo-direto → falha CR-19
+✔ r2-sem-regra-de-revisao → falha CR-17
+✔ r3-so-frase-generica → falha CR-18
+✔ r4-negacao-ignorada → falha CR-18
+✔ r5-confirma-com-qualquer-coisa → falha CR-21
+✔ r5-sim-registra-o-sim → falha CR-20
+✖ r5-confirma-sem-marca → total: 3 ok, 0 falhas
+✔ r5-confirma-sem-reler → falha CR-21
+✔ r5-v1-sem-suspender → falha CR-22
+✔ r5-v1-retomaveis-ignora → falha CR-22
+✔ r5-r3-so-quando-reconhece → falha CR-24
+✔ r5-v1-reservar-ignora → falha CR-22
+
+# depois do ajuste (alvos seguiram o código novo; CR-21 ganhou o caso sem marca):
+✔ sem-interruptor → falha EN-14
+✔ m3-sem-negacao-no-meio → falha CR-08
+✔ m3-pergunta-vira-acao → falha CR-08
+✔ m1-porta-nao-confere-a-reserva → falha CR-04
+✔ m4-desistida-segue-acionavel → falha CR-11
+✔ r5-confirma-sem-marca → falha CR-21
+# total: 40/40

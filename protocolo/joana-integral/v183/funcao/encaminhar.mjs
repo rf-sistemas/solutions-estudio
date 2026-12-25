@@ -1,8 +1,10 @@
+// r5 (TSK-20261225-WR6XAD; parecer D3 KA0B2JD8): R-2 só o pedido simples oferece a ferramenta; o resto pergunta "Encaminho ao D1?" e só um "sim" sozinho,
+//   na mensagem seguinte e ligado àquele pedido, emite. V-1 veto/adiamento sem pedido novo SUSPENDE o pedido parado (banco); só "prossiga" do titular retira.
 // r4 (ORD-20261225-67FH8FQG): veto, revisão prévia ou dúvida não encaminham e dizem o motivo; situacaoReal() para afirmação recusada.
 // r2 (ORD-20261225-V4HTV0Q6): emissão e disparo passam pela porta, sob a trava da intenção (M-1); cancelamento com o estado da Central (M-4);
 //   ordem emitida e nunca acionada é retomada pela mesma cancela do D4, uma vez (M-5).
 // v1.8.3: do pedido do titular a UMA tarefa e UMA ordem, com retorno à mesma conversa. O banco decide e guarda; aqui só se orquestra.
-import { analisar } from "./intencao.mjs"; import { motivoDoVeto } from "./veto.mjs";
+import { analisar, direto, confirmacao, MARCA_CONFIRMAR } from "./intencao.mjs"; import { motivoDoVeto } from "./veto.mjs";
 import { bahia } from "./nucleo.mjs";
 export const FERRAMENTA_ENCAMINHAR = {
   type: "function", name: "encaminhar_desenvolvimento", strict: true,
@@ -12,6 +14,16 @@ export const FERRAMENTA_ENCAMINHAR = {
     objetivo: { type: "string", description: "o que deve ficar pronto e como conferir, só com o que o titular disse" } } },
 };
 const erro = (e) => String(e?.message || e).slice(0, 200), q = (t) => (bahia(t) ? bahia(t) + " (Bahia)" : "sem hora");
+/** r5 R-2: a mensagem é um "sim" à pergunta que o SERVIDOR fez sobre o pedido imediatamente anterior? Devolve esse pedido, ou null.
+ *  Exige: nenhuma outra mensagem do titular no meio; a última resposta da Joana termina com a marca daquele pedido; e o pedido, relido agora, ainda é ação. */
+export function pedidoConfirmado(msg, conversa = []) {
+  const antes = (conversa || []).filter((h) => Number(h.seq) < Number(msg.seq)).sort((a, b) => a.seq - b.seq); let k = antes.length - 1, joana = null;
+  while (k >= 0 && antes[k].autor !== "solicitante") { if (!joana && antes[k].autor === "joana") joana = antes[k]; k--; }
+  const P = antes[k]; if (!P || !joana) return null;
+  if (!String(joana.texto || "").trim().split("\n").pop().includes(MARCA_CONFIRMAR(P.seq))) return null;
+  const a = analisar(P.texto); if (!(a.classe === "acao" || (a.veto?.tipo === "duvida" && a.pediaAcao))) return null;
+  return { seq: Number(P.seq), texto: String(P.texto || "").slice(0, 1200) };
+}
 export function criarEncaminhador({ rpc, emitir }) {
   const porta = (op, p) => rpc("joana_encaminhar", { op, p });
   /** a única saída para a Central: cada chamada confere a reserva e a intenção na MESMA transação em que emite ou aciona */
@@ -37,29 +49,46 @@ export function criarEncaminhador({ rpc, emitir }) {
   return {
     portaDe,
     /** antes do modelo: lê a situação, classifica a mensagem e termina o que já estava registrado para ela */
-    async preparar(msg, texto) {
-      let { classe, veto, pedia } = analisar(texto), s;
+    async preparar(msg, texto, conversa = []) {
+      let { classe, veto, pedia, pediaAcao } = analisar(texto), s; const conf = confirmacao(texto) ? pedidoConfirmado(msg, conversa) : null;   // r5
       try { s = await porta("situacao", { protocolo: msg.protocolo, seq: msg.seq }); } catch (e) { return { classe, indisponivel: erro(e), oferecer: false, itens: [], resultado: classe === "acao" ? { recusa: { codigo: "indisponivel", motivo: "o registro de encaminhamentos não respondeu" } } : null }; }
       if (s?.status !== 200) return { classe, indisponivel: String(s?.erro || s?.status), oferecer: false, itens: [], resultado: null };
-      if (classe === "consulta") ({ classe, veto, pedia } = analisar(texto, { pendentes: (s.itens || []).filter(parada).map((i) => i.titulo) }));   // "prossiga com o filtro"
+      if (classe === "consulta" && !conf) ({ classe, veto, pedia, pediaAcao } = analisar(texto, { pendentes: (s.itens || []).filter(parada).map((i) => i.titulo) }));   // "prossiga com o filtro"
       const e = { classe, ligado: s.ligado, autorizado: s.autorizado, itens: s.itens || [], oferecer: false, resultado: null };
       if (!s.autorizado) { if (classe === "acao") e.resultado = { recusa: { codigo: "nao_titular", motivo: "só o titular encaminha desenvolvimento por aqui" } }; return e; }
       const trocar = (i) => { e.itens = [i, ...e.itens.filter((x) => x.id !== i.id)]; };
       const seguir = async (i) => { try { const n = await continuar(i.id); trocar(n); e.resultado = { item: n }; } catch (x) { e.resultado = { item: i, incerto: erro(x) }; } };
-      const desta = e.itens.find((i) => i.seq === msg.seq);
+      const desta = e.itens.find((i) => i.seq === msg.seq || (conf && i.seq === conf.seq));   // r5: "sim" repetido não registra outra vez
       if (desta) { if (parada(desta)) await seguir(desta); else e.resultado = { item: desta }; return e; }   // reentrega: não registra outra vez
+      if (conf) {   // r5 R-2: o "sim" do titular ao pedido da mensagem anterior
+        if (s.ligado !== true) e.resultado = { recusa: { codigo: "desligado", motivo: "o encaminhamento pela Joana nativa está desligado" } };
+        else if (s.projeto_ok !== true) e.resultado = { recusa: { codigo: "projeto", motivo: `o projeto ${s.projeto} não está liberado para encaminhamento pela Joana nativa` } };
+        else { e.oferecer = true; e.confirmado = conf; e.classe = "acao"; }
+        return e; }
       if (classe === "desistir") {   // o banco cancela o que não tem ordem e diz o que segue ativo; repetir a mesma mensagem dá o mesmo resultado
         const f = async () => { const d = await porta("desistir", { protocolo: msg.protocolo, seq: msg.seq }); if (d?.status !== 200) throw new Error(d?.erro || "sem resposta da porta"); return d; };
         let d; try { try { d = await f(); } catch { d = await f(); } } catch (x) { e.resultado = { desistencia: { incerto: erro(x) } }; return e; }
         if (!s.ligado && !e.itens.length) return e;
         e.itens = d.itens; e.resultado = { desistencia: { canceladas: d.canceladas, ativas: d.ativas, encerradas: d.encerradas } }; return e; }
-      if (classe === "retomar") { const p = e.itens.find(parada) || e.itens.find((i) => i.estado === "emitida"); if (p) await seguir(p); return e; }
+      if (classe === "retomar") { let p = e.itens.find(parada) || e.itens.find((i) => i.estado === "emitida");
+        if (p?.suspensa) {   // r5 V-1: o "prossiga" do titular é o que retira a suspensão; nada mais retira
+          try { const r = await porta("retomar_suspensa", { protocolo: msg.protocolo, seq: msg.seq }); if (r?.status !== 200) throw new Error(r?.erro || "sem resposta da porta"); e.itens = r.itens || e.itens; p = e.itens.find((i) => i.id === p.id) || p; }
+          catch (x) { e.resultado = { item: p, incerto: "a suspensão não pôde ser retirada (" + erro(x) + ")" }; return e; } }
+        if (p) await seguir(p); return e; }
       if (classe === "exclusiva") { e.resultado = { recusa: { codigo: "autorizacao_exclusiva", motivo: "implantar, publicar, aprovar, abrir janela, liberar acesso ou gastar é ato exclusivo do titular no Estúdio (passkey)" } }; return e; }
-      if (veto && pedia && s.ligado) { e.resultado = { recusa: { codigo: veto.tipo === "duvida" ? "ambigua" : "veto_do_titular", motivo: motivoDoVeto(veto) } }; return e; }   // r4 R-2: nada sai, e a resposta diz por quê
+      // r5 V-1: veto ou adiamento SEM pedido novo fala do que está parado: o banco suspende, e só "prossiga" do titular retira
+      if (veto && !pediaAcao && e.itens.some(parada)) {
+        const f = async () => { const d = await porta("suspender", { protocolo: msg.protocolo, seq: msg.seq }); if (d?.status !== 200) throw new Error(d?.erro || "sem resposta da porta"); return d; };
+        let d; try { try { d = await f(); } catch { d = await f(); } } catch (x) { e.resultado = { suspensao: { incerto: erro(x) } }; return e; }
+        e.itens = d.itens || e.itens; e.resultado = { suspensao: { suspensas: d.suspensas || [], ativas: d.ativas || [] } }; return e; }
+      if (veto && pedia && s.ligado) {
+        if (veto.tipo === "duvida" && pediaAcao && s.projeto_ok) { e.resultado = { confirmar: { seq: msg.seq, motivo: `não ficou claro se "${veto.trecho.replace(/"/g, "").slice(0, 90)}" descreve o que desenvolver ou pede para não encaminhar` } }; return e; }   // r5: dúvida vira pergunta, não recusa
+        e.resultado = { recusa: { codigo: veto.tipo === "duvida" ? "ambigua" : "veto_do_titular", motivo: motivoDoVeto(veto) } }; return e; }   // r4 R-2: nada sai, e a resposta diz por quê
       if (classe !== "acao") return e;
       if (!s.ligado) e.resultado = { recusa: { codigo: "desligado", motivo: "o encaminhamento pela Joana nativa está desligado" } };
       else if (!s.projeto_ok) e.resultado = { recusa: { codigo: "projeto", motivo: `o projeto ${s.projeto} não está liberado para encaminhamento pela Joana nativa` } };
-      else e.oferecer = true;
+      else if (direto(texto)) e.oferecer = true;   // r5 R-2: só o pedido simples sai sem pergunta
+      else e.resultado = { confirmar: { seq: msg.seq } };
       return e;
     },
     async executar(msg, a) { try { return await registrar(msg, a); } catch (e) { return { recusa: { codigo: "incerto", motivo: "o registro não respondeu; a conferência falhou (" + erro(e) + ")" } }; } },
@@ -69,13 +98,16 @@ export function criarEncaminhador({ rpc, emitir }) {
 }
 const aberta = (i) => ["pendente", "acionada", "recebida", "em_execucao", "impedida"].includes(i?.ordem?.estado);
 const linha = (i) => `mensagem ${i.seq} · ${i.tarefa ? "tarefa " + i.tarefa : "sem tarefa"} · ` + (i.ordem ? `ordem ${i.ordem.codigo} (${i.ordem.para}) · estado na Central: ${i.ordem.estado}${i.ordem.acionada_em ? " · acionada em " + q(i.ordem.acionada_em) : " · sem acionamento aceito"}${i.ordem.ultima_fase ? ` · última fase ${i.ordem.ultima_fase.fase} em ${q(i.ordem.ultima_fase.em)}` : ""}` : "NENHUMA ordem emitida")
-  + (i.retorno ? ` · retorno: ${i.retorno.tipo} em ${q(i.retorno.em)}` : "") + (i.motivo ? ` · motivo: ${i.motivo}` : "") + (i.estado === "cancelada" ? (aberta(i) ? " · o titular desistiu, mas a ordem NÃO está cancelada na Central" : " · CANCELADO pelo titular") : "");
+  + (i.retorno ? ` · retorno: ${i.retorno.tipo} em ${q(i.retorno.em)}` : "") + (i.motivo ? ` · motivo: ${i.motivo}` : "") + (i.suspensa ? ` · SUSPENSO pelo titular na mensagem ${i.suspensa.mensagem} (só "prossiga" retoma)` : "") + (i.estado === "cancelada" ? (aberta(i) ? " · o titular desistiu, mas a ordem NÃO está cancelada na Central" : " · CANCELADO pelo titular") : "");
 /** seção do pedido ao modelo */
 export function textoEncaminhamentos(e) {
   if (!e) return null; if (e.indisponivel) return "ENCAMINHAMENTOS DESTE PEDIDO: indisponíveis agora — não afirme que algo foi ou não foi encaminhado.";
   if (!e.autorizado) return "ENCAMINHAMENTOS: só o titular encaminha desenvolvimento por aqui. Não encaminhe nem prometa.";
   const L = [e.itens.length ? "ENCAMINHAMENTOS DESTE PEDIDO (lidos agora na Central; só isto está confirmado):" : "ENCAMINHAMENTOS DESTE PEDIDO: nenhum."]; for (const i of e.itens) L.push(`- ${i.titulo} · ${linha(i)}`);
-  if (e.oferecer) L.push("Esta mensagem parece um pedido de desenvolvimento do titular, já coberto pela delegação: se for, chame encaminhar_desenvolvimento agora, sem pedir confirmação e sem oferecer opções. Se for só pergunta ou ideia, não chame. Se o titular vetar, adiar ou condicionar o envio (revisão, aprovação), o veto prevalece sobre esta instrução: não chame e diga o motivo.");
+  if (e.oferecer && e.confirmado) L.push(`O titular respondeu "sim" à sua pergunta sobre o pedido da mensagem ${e.confirmado.seq}: «${e.confirmado.texto.replace(/[«»]/g, "")}». Chame encaminhar_desenvolvimento agora com ESSE pedido (título e objetivo só com o que ele disse), sem pedir outra confirmação.`);
+  else if (e.resultado?.confirmar) L.push(`Esta mensagem pede desenvolvimento, mas não é um pedido simples${e.resultado.confirmar.motivo ? " (" + e.resultado.confirmar.motivo + ")" : ""}: NADA é encaminhado agora. Diga em uma ou duas frases o que entendeu do pedido. A pergunta "Encaminho ao D1?" entra sozinha no fim da resposta; não a repita e não diga que encaminhou.`);
+  else if (e.resultado?.suspensao) L.push(`Suspensão nesta mensagem: ${recibo(e.resultado)} Diga isso com clareza. Não diga que algo foi cancelado nem que o D1 parou.`);
+  else if (e.oferecer) L.push("Esta mensagem parece um pedido de desenvolvimento do titular, já coberto pela delegação: se for, chame encaminhar_desenvolvimento agora, sem pedir confirmação e sem oferecer opções. Se for só pergunta ou ideia, não chame. Se o titular vetar, adiar ou condicionar o envio (revisão, aprovação), o veto prevalece sobre esta instrução: não chame e diga o motivo.");
   else if (e.resultado?.recusa) L.push(`Encaminhamento desta mensagem: ${recibo(e.resultado)} Diga isso com clareza.`);
   else if (e.resultado?.desistencia) L.push(`Desistência nesta mensagem: ${recibo(e.resultado)} Diga isso com clareza. Não diga que uma ordem ativa foi cancelada nem que o D1 parou.`);
   else if (!e.resultado) L.push("Nesta resposta nada será encaminhado. Não prometa encaminhar.");
@@ -98,8 +130,16 @@ export function situacaoReal(e) {
   const L = e.itens.slice(0, 3).map((i) => `${i.titulo}: ${linha(i)}`); return `Registro (lido agora): ${L.join("; ")}${e.itens.length > 3 ? `; e mais ${e.itens.length - 3}` : ""}.`.replace(/\.\.$/, ".");
 }
 /** linha final da resposta, escrita pelo servidor e não pelo modelo */
+/** r5 V-1: o que a suspensão fez de verdade */
+function reciboSuspensao(d) {
+  if (d.incerto) return `Registro: suspensão NÃO confirmada: a conferência falhou (${d.incerto}). Nada foi emitido por esta mensagem; será conferido na próxima.`;
+  const L = d.suspensas.map((i) => `tarefa ${i.tarefa || "—"} suspensa: nada será emitido nem acionado até você dizer "prossiga"`);
+  for (const i of d.ativas) L.push(`a ordem ${i.ordem.codigo} NÃO foi suspensa: já está ${i.ordem.estado} na Central${i.ordem.acionada_em ? " (D1 acionado em " + q(i.ordem.acionada_em) + ")" : ""}; para pará-la é preciso uma ordem assinada de cancelamento`);
+  return "Registro: " + (L.join("; ") || "não há pedido parado para suspender") + ".";
+}
 export function recibo(r) {
-  if (!r) return null; if (r.desistencia) return reciboDesistencia(r.desistencia); if (["incerto", "indisponivel"].includes(r.recusa?.codigo)) return `Registro: encaminhamento NÃO confirmado: ${r.recusa.motivo}. Será conferido na próxima mensagem deste pedido.`;
+  if (!r) return null; if (r.desistencia) return reciboDesistencia(r.desistencia); if (r.suspensao) return reciboSuspensao(r.suspensao);
+  if (r.confirmar) return `Registro: nada foi encaminhado ainda${r.confirmar.motivo ? " (" + r.confirmar.motivo + ")" : ""}. ${MARCA_CONFIRMAR(r.confirmar.seq)}`; if (["incerto", "indisponivel"].includes(r.recusa?.codigo)) return `Registro: encaminhamento NÃO confirmado: ${r.recusa.motivo}. Será conferido na próxima mensagem deste pedido.`;
   if (r.recusa) return `Registro: NÃO encaminhado. Motivo: ${r.recusa.motivo}.`;
   const i = r.item; if (r.incerto) return `Registro: tarefa ${i.tarefa} criada; situação da ordem NÃO confirmada (a última conferência falhou). Será conferida na próxima mensagem deste pedido.`;
   if (i.estado === "cancelada") return `Registro: pedido cancelado; tarefa ${i.tarefa || "—"} sem ordem emitida.`;
