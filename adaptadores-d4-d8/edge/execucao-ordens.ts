@@ -36,6 +36,8 @@ export async function executarOrdem(sb: any, emissor: string, codigo: string, op
   if (error) {
     // recusa do banco com texto próprio da Central sai; qualquer outra falha vira mensagem fixa e pode ser repetida (as quatro são idempotentes ou recusadas)
     if (error.code === "P0001" && /^central: /.test(String(error.message))) return nao(409, String(error.message).slice(0, 200));
+    // P-1: ordem vencida, encerrada ou sem recebimento. Definitivo: repetir não adianta, e nada foi gravado
+    if (error.code === "P0001" && /^CONCLUSÃO RECUSADA \(P-1\): /.test(String(error.message))) return nao(422, String(error.message).slice(0, 200));
     return nao(503, "acionamento de D4 a D8 indisponível: repita o mesmo pedido");
   }
   const { status, ...resto } = data ?? {};

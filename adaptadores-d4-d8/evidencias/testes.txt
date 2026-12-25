@@ -1,4 +1,5 @@
 25/12/2026, laboratório (PG16, Deno 2.1.4, Node 22). bash adaptadores-d4-d8/testes/rodar.sh
+Repetido por inteiro em 25/12, depois da mudança no cliente, na rota e na rotina, sobre o SQL do D4 em 3e2fb8c.
 ✔ ES-01 cadastro nasce desligado: emissor, canal, perfil e política
 ✔ ES-02 aplicar o cadastro duas vezes é recusado
 ✔ ES-03 ativar sem credencial é recusado

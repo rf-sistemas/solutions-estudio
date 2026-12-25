@@ -1,4 +1,5 @@
 # Continuidade (25/12/2026), sobre o SQL do D4 em 3e2fb8c
+Repetido depois da mudança em vigia.sql, no cliente e na rota.
 ✔ VI-01 ligar sem instalar é recusado
 ✔ VI-02 instalada, nasce desligada e sem agendamento
 ✔ VI-03 ninguém de fora executa nem lê
@@ -18,5 +19,3 @@
 ✔ CO-08 se a recuperação falhar, os avisos continuam e a falha é avisada
 ✔ CO-09 teto de 24 h corridas: pedir a cota cheia de quem já usou derruba a janela de todos; o texto feito com o saldo abre
 continuidade: 9 aprovados, 0 reprovados
-
-# Contraprova: CO-04, dentro do conjunto. Primeira rodada: VI-02 e CO-07 falharam por erro do teste; corrigidos e repetidos.
