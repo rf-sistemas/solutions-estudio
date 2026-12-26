@@ -1,8 +1,17 @@
-Tela de assinatura do D7 na integração do D1 (0671bb0) sobre esta entrega
-✔ AD-R01 capacidade é o menor entre contrato, política e canal; sem cadastro não se inventa número
+Aceite do cadastro e tela do D7 (09d49e6) sobre esta entrega
+✔ CD-01 delegação que cita agente sem canal nem limites é recusada
+✔ CD-02 um agente sem cadastro derruba a assinatura inteira, mesmo junto de outro válido
+✔ CD-03 canal sem limites aprovados também é recusado
+✔ CD-04 com a identidade do agente inativa, a delegação é recusada
+✔ CD-05 quem perde o cadastro não abre janela, e os outros agentes seguem
+✔ CD-06 recadastrado, ele não volta pela autorização antiga: nem por comando, nem sozinho com ordem na fila
+✔ CD-07 recadastro rápido, sem nenhuma rodada no intervalo, também não reativa
+✔ CD-08 com assinatura nova depois do recadastro, ele volta a trabalhar
+total: 8 atendidos, 0 pendentes
+✔ AD-R01 o que vale hoje é o menor entre política, canal e nível; sem cadastro não se inventa número nem saldo
 ✔ AD-R02 bloqueado ou com custo não pode ser assinado
 ✔ AD-R03 pendências: ninguém, projetos, data vazia, data curta, acima da capacidade, janela maior que o dia
-✔ AD-R04 botões + e − nunca saem da capacidade
+✔ AD-R04 botões + e − nunca saem do que ele pode ter
 ✔ AD-R05 data final é sempre da Bahia, e data impossível não passa
 ✔ AD-R06 situação de cada janela
 ✔ AD-R07 assinar: a digital recebe exatamente a ordem enviada, com o texto do D4
@@ -13,14 +22,17 @@ Tela de assinatura do D7 na integração do D1 (0671bb0) sobre esta entrega
 ✔ AD-R12 recusa do banco vira frase e nunca sucesso
 ✔ AD-R13 revogar: confirma, reconhece que já não havia, e sem resposta diz que continua valendo
 ✔ AD-R14 código da ordem no formato que o banco aceita, com o dia da Bahia e sem repetir
-✔ AD-R15 no nível atual cada um guarda o limite que já tem; em 50, 100 e 200 os cadastrados vão até o nível, e quem não tem cadastro não ganha número
-✔ AD-R16 a assinatura da capacidade só é pedida quando muda algo, cita só os cadastrados e não reduz limite que ainda cabe
-✔ AD-R17 digitar e tocar nos botões nunca sai do nível nem deixa a janela maior que as 24 h
+✔ AD-R15 limite de cada um: 24, 50, 100 ou 200, separado dos outros; o número já aprovado ou assinado continua como opção
+✔ AD-R16 contrato do D4: cada agente com o seu número na mesma assinatura; ela só é pedida para subir, cita só os escolhidos cadastrados e não reduz ninguém
+✔ AD-R17 digitar e tocar nos botões nunca passa do limite escolhido
 ✔ AD-R18 duas assinaturas em ordem: a delegação não é pedida antes da capacidade, e cada digital recebe exatamente o que é enviado
 ✔ AD-R19 capacidade: limites mudados, janela assinada pelo Renato aberta ou digital cancelada não enviam nada
 ✔ AD-R20 capacidade com resposta perdida: só confirma pelo registro desta assinatura; nível igual feito por outra não basta
 ✔ AD-R21 contrato: endereço, método e operação de cada pedido da tela existem na rota que o D4 propôs ao D1
 ✔ AD-R22 contrato: toda falta e todo acontecimento que o SQL do D4 pode devolver têm palavra na tela
+✔ AD-R23 saldo e disponibilidade vêm da Central: bloqueio, pausa, falta de saldo e trabalho em curso não aparecem como disponível
+✔ AD-R24 ordens: em andamento, na fila e impedidas separadas; vencida, encerrada e de controle não contam como trabalho
+✔ AD-R25 agente sem cadastro completo não entra na autorização, por nenhum caminho: nem na conferência, nem na digital, nem no que é enviado
 ✔ AD-T01 assinar do começo ao fim e ver a situação
 ✔ AD-T02 cancelar a digital mantém o preenchimento
 ✔ AD-T03 validade com data, no horário da Bahia, mesmo com o aparelho em outro fuso
@@ -31,20 +43,24 @@ Tela de assinatura do D7 na integração do D1 (0671bb0) sobre esta entrega
 ✔ AD-T08 pendências, desligada, fim da validade e Central fora do ar
 ✔ AD-T09 cabe no tablet, notebook, em pé e celular; toque de 44 px ou mais
 ✔ AD-T10 a tela real desligada não lê, não envia e não carrega a passkey
-✔ AD-T11 capacidade de 100: duas assinaturas, com o texto de cada uma, e a situação mostra o nível
+✔ AD-T11 limites diferentes: D1 com 100 e D3 com 50, duas assinaturas com o texto de cada uma, e a situação mostra o saldo de cada um
 ✔ AD-T12 número digitado: vale o que aparece, o toque em + logo depois conta, e não se assina no meio da digitação
-✔ AD-T13 com janela assinada pelo Renato aberta, mudar a capacidade fica travado e a tela diz por quê; reduzir avisa que vale para todos
+✔ AD-T13 com janela assinada pelo Renato aberta, subir o limite fica travado e a tela diz por quê; reduzir um agente pede uma assinatura só e não mexe no outro
+✔ AD-T14 agentes disponíveis, saldo e ordens aparecem antes e depois de assinar; o saldo se atualiza sem perder o que foi preenchido
+✔ AD-T15 agente sem cadastro não pode ser marcado; se já estava na autorização, a tela avisa e a próxima assinatura sai sem ele
 ✔ AD-B01 uma digital registra a delegação no banco; as janelas abrem e aparecem; revogar fecha tudo sem digital
 ✔ AD-B02 passkey diferente da registrada: o banco recusa e a tela diz que nada mudou
 ✔ AD-B03 resposta perdida depois de gravar: a leitura confirma e não há segunda delegação
 ✔ AD-B04 resposta perdida ao revogar: confirma pelo estado do banco
 ✔ AD-B05 mudar a delegação troca a anterior; janela que cabe é reaberta e a que saiu fecha
 ✔ AD-B06 capacidade reduzida na Central com a tela aberta: a tela aberta não pede a digital
-✔ AD-B07 data final e projetos chegam ao banco como foram escolhidos; D4 a D8 entram sem canal e a tela diz o que falta
+✔ AD-B07 data final e projetos chegam ao banco como foram escolhidos; D6 só pode ser marcado depois do cadastro
+✔ AD-B13 cadastro retirado com a tela aberta: a digital não é pedida e nada chega ao banco
 ✔ AD-B08 nível 50: duas digitais na tela, limites certos no banco e janela aberta com a quantidade escolhida
 ✔ AD-B08 nível 100: duas digitais na tela, limites certos no banco e janela aberta com a quantidade escolhida
 ✔ AD-B08 nível 200: duas digitais na tela, limites certos no banco e janela aberta com a quantidade escolhida
-✔ AD-B09 voltar de 100 para 24 com janela da Joana aberta: reduz na hora e a delegação nova cabe
+✔ AD-B09 limites diferentes: D1 com 200 e D3 com 50 na mesma assinatura; depois reduzir só o D1 para 24, com uma digital, troca a janela dele na hora e o D3 fica igual
 ✔ AD-B10 capacidade gravada com a resposta perdida: a tela confirma pelo registro, sem segunda mudança; sem a segunda digital não nasce delegação
 ✔ AD-B11 janela assinada pelo Renato, passkey errada e outro login: o banco fica igual
-total: 48 ok, 0 falhas
+✔ AD-B12 saldo e ordens lidos do banco de verdade: usados, na fila, em andamento e o agente que trabalha
+total: 55 ok, 0 falhas

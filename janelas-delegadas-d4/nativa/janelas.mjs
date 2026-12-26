@@ -8,7 +8,13 @@ const TRAVA = /\b(?:nao|nunca|jamais|nem|sem|ninguem|se|caso|quando|depois|apos|
 // "O Bruno aprovou", já dito como fato, não é condição. Encerrar e pausar são o freio: valem só com a TRAVA acima, na própria frase
 const ADIA = /\b(?:condic\w*|depend[ea]\w*|sujeit[oa]s?|contanto|desde|a partir|enquanto|aguard\w*|esper[ae]\w*|salvo|havendo|logo que|conforme|(?<!(?:por|com|de) )ate|segunda|terca|quarta|quinta|sexta|sabado|domingo|(?:semana|mes|ano) que vem|proxim[ao]|daqui a|dia \d{1,2}|(?:a|de) (?:noite|tarde)|de (?:manha|madrugada)|meio[- ]dia|meia[- ]noite)\b|\b(?:as|em) \d{1,2} ?(?:h|:|min|dia)/;
 const CONSENTE = /\b(?:aprovac(?:ao|oes)|aprov(?:e|em|arem)|aval|autorizac(?:ao|oes)|autoriz(?:e|em|arem)|liberac(?:ao|oes)|liber(?:e|em|arem)|anuencia|permissao|permit(?:a|am|ir|irem)|concordancia|concord(?:e|em|ar|arem)|consentimento|consent(?:ir|irem)|validac(?:ao|oes)|valid(?:e|em|arem)|confirmac(?:ao|oes)|confirm(?:e|em|arem)|de acordo|sinal verde|(?:o|um|com|seu|dar) ok|ok d[aeo]s?)\b|(?<!\b(?:para|pra) )\b(?:aprov|autoriz|liber|valid|confirm)ar\b/;
-const condicao = (texto) => plano(texto).split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[ \t]+/g, " ").trim()).find((f) => TRAVA.test(f) || ADIA.test(f) || CONSENTE.test(f)) ?? null;
+const inteiras = (texto) => plano(texto).split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[ \t]+/g, " ").trim()).filter(Boolean);   // com o que está entre aspas
+const condicao = (texto) => inteiras(texto).find((f) => TRAVA.test(f) || ADIA.test(f) || CONSENTE.test(f)) ?? null;
+// B-1 (parecer do D3, 33a8867): retomar solta o freio, então não basta procurar condições, que sempre têm outra forma. O que sobra de cada frase tem de estar numa lista fechada, de resto é dúvida.
+// A lista é a sugerida pelo D3, mais "para"; vale também para as outras frases da mensagem e para o que está entre aspas, que podem trazer a condição ("Retome as janelas do D1. Com o visto do Bruno.")
+const CONHECIDA = /^(?:retom(?:e|a|ar)|reativ(?:e|a|ar)|despaus(?:e|ar)|volt(?:e|ar)|abrir|janelas?|a|as|o|os|e|de|d[aeo]s?|por|para|com|mais|tod[ao]s|desenvolvedores|acionamento|agora|hoje|ja|imediatamente|favor|joana|obrigad[oa]|normalmente)$/;
+const SAUDACAO = /\b(?:bom dia|boa tarde|boa noite|tudo (?:bem|bom|certo)|muito obrigad[oa]|obrigad[oa]|oi|ola|valeu|certo|ok)\b/g;
+const conhecida = (f) => (f.replace(/^[-*•\d.)\s]+/, "").replace(new RegExp(COMECO), "").replace(/\b(?:o|a) \w+ ja (?:aprovou|autorizou|liberou)\b|\bja (?:aprovad|autorizad|liberad)[oa]s?(?: pel[oa] \w+)?\b/g, " ").replace(/\b(?:d|dev ?|desenvolvedor(?:-| )?)[1-8]\b|\b\d+ ?(?:h|hs|horas?|acionamentos?|ordens)\b/g, " ").replace(SAUDACAO, " ").match(/[a-z0-9]+/g) || []).every((w) => CONHECIDA.test(w));
 const RE_REVOGA = new RegExp(`${COMECO}(?:revog(?:ue|a|ar)|cancel(?:e|ar)) (?:a |minha |toda a )?delegacao(?: (?:de|das) janelas?)?(?: (?:da joana|agora|por favor))*[.!]*$`);
 const agentesDe = (f) => [...new Set([...f.matchAll(/\b(?:d|dev ?|desenvolvedor(?:-| )?)([1-8])\b(?!\s*(?:hs?|horas|acionamentos)\b)/g)].map((m) => (m[1] === "1" ? "dev1-claude" : "desenvolvedor-" + m[1])))].sort();
 export const falaDeJanela = (texto) => /\bjanelas?\b|\bdelegacao\b/.test(norm(texto));
@@ -29,7 +35,7 @@ export function analisarJanela(texto) {
     achados.push({ op: v[0], agentes: todos && !ags.length ? "todos" : ags, horas: h ? +h[1] : null, quantidade: q ? +q[1] : null });
   }
   if (duvida || achados.length > 1) return { duvida: true, trecho: duvida ?? "mais de um comando na mesma mensagem" };
-  if (!achados[0]) return null; const c = ["encerrar", "revogar"].includes(achados[0].op) ? null : condicao(texto), R = resto.join(" ");
+  if (!achados[0]) return null; const c = ["encerrar", "revogar"].includes(achados[0].op) ? null : condicao(texto) ?? (achados[0].op === "retomar" ? inteiras(texto).find((f) => !conhecida(f)) ?? null : null), R = resto.join(" ");
   if (c && !R) return { duvida: true, trecho: c }; return { ...achados[0], resto: R, ...(c ? { condicao: c } : {}) };
 }
 const erro = (e) => String(e?.message || e).slice(0, 160), nome = (a) => (a === "dev1-claude" ? "D1" : String(a).replace("desenvolvedor-", "D"));
