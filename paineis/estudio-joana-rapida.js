@@ -30,13 +30,18 @@
  *    senão "incerto": nenhuma resposta é atribuída e não há medição (não inventa). O momento em que cada resposta ficou inteira e visível
  *    é guardado por resposta, então a medição sai certa mesmo quando o vínculo só se comprova depois.
  *
+ * 1.2.1 (26/12/2026, D8): o login da pessoa vai ao SDK pela opção accessToken. Antes ia só por setAuth(token): depois da 1ª inscrição aceita, o
+ *  supabase-js 2.120.0 relê o login pela sessão dele, que aqui não existe, e volta à chave pública. Da 2ª conversa em diante, e em toda volta de
+ *  queda da conexão, a inscrição ia como anon, que não lê a tabela, e o banco recusava: "invalid column for filter protocolo".
+ *  Prova com o Realtime verdadeiro: testes/realtime-protocolo.
+ *
  * Só leitura: não grava no banco, não chama o Motor, não escreve na caixa de texto, não fala pela Joana.
  * Desligar: tirar a linha deste script (a conversa do D5 volta à leitura incremental da rota do D4).
  */
 (function () {
   "use strict";
   if (window.EstudioJoanaRapida) return;
-  const VERSAO = "1.2.0";
+  const VERSAO = "1.2.1";
   const SCRIPT = document.currentScript;
   const SDK = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
     integrity: "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" };   // o mesmo do conta.js (teste JR-01)
@@ -65,7 +70,7 @@
   const podeAssinar = () => previa() || g(() => !demo && !!(sessao && sessao.access_token) && typeof joanaAqui === "function" && joanaAqui(), false);
   async function obterCliente() {
     const S = await sdk(), token = g(() => sessao.access_token, null);
-    if (!cliente) cliente = S.createClient(CONFIG.url, CONFIG.anon, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    if (!cliente) cliente = S.createClient(CONFIG.url, CONFIG.anon, { accessToken: async () => g(() => sessao.access_token, null) });   // sempre o login atual da pessoa
     if (token && tokenCliente !== token) { await cliente.realtime.setAuth(token); tokenCliente = token; }
     return cliente;
   }

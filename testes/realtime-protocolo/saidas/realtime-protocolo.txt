@@ -1,0 +1,44 @@
+TAP version 13
+# \# medida ANTES: erros 1; inscrições aceitas 1 de 2 (authenticated); texto na tela: "" e depois ""
+# Subtest: RP-01 ANTES (publicado c91f753): só a 1ª conversa é aceita; a mensagem nova dá o erro do HML e o texto progressivo não aparece
+ok 1 - RP-01 ANTES (publicado c91f753): só a 1ª conversa é aceita; a mensagem nova dá o erro do HML e o texto progressivo não aparece
+  ---
+  duration_ms: 30831.814414
+  type: 'test'
+  ...
+# \# medida DEPOIS: erros 0; inscrições aceitas 2 de 2 (authenticated); texto na tela: "Olá, Renato." e depois "Olá, Renato. Estou montando a resposta"
+# Subtest: RP-02 DEPOIS (este ramo), mesmo percurso: zero erro, as duas conversas inscritas como authenticated e o texto aparece aos poucos
+ok 2 - RP-02 DEPOIS (este ramo), mesmo percurso: zero erro, as duas conversas inscritas como authenticated e o texto aparece aos poucos
+  ---
+  duration_ms: 15047.696823
+  type: 'test'
+  ...
+# \# medida DEPOIS, 12 conversas (batida, renovação e queda): 0 erros
+# Subtest: RP-03 DEPOIS: 12 conversas juntas, batida do SDK, queda da conexão e login renovado continuam sem erro e entregando
+ok 3 - RP-03 DEPOIS: 12 conversas juntas, batida do SDK, queda da conexão e login renovado continuam sem erro e entregando
+  ---
+  duration_ms: 74826.186151
+  type: 'test'
+  ...
+# Subtest: RP-04 a proteção não mudou: outra pessoa não recebe o rascunho, anon continua sem acesso e Sair desfaz a inscrição
+ok 4 - RP-04 a proteção não mudou: outra pessoa não recebe o rascunho, anon continua sem acesso e Sair desfaz a inscrição
+  ---
+  duration_ms: 43400.906349
+  type: 'test'
+  ...
+# \# medida QUEDA, 1 conversa: antes 2 erro(s), texto não chegou; depois 0 erro(s), texto chegou
+# Subtest: RP-05 queda da conexão com UMA conversa aceita: ANTES ela volta recusada, com o erro do HML, e para de entregar; DEPOIS volta e entrega, sem erro
+ok 5 - RP-05 queda da conexão com UMA conversa aceita: ANTES ela volta recusada, com o erro do HML, e para de entregar; DEPOIS volta e entrega, sem erro
+  ---
+  duration_ms: 31633.637634
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 196114.07204
