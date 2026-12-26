@@ -1,6 +1,6 @@
 # D4 · janelas delegadas à Joana nativa (TSK-20261217-G1EB1T)
 
-Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `7006dcd` e a `8c498ab`; a última mudança corrige o B-1 (abaixo).
+Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `5bc62c8`; a última mudança está em "Cadastro válido e novo B-1".
 
 ## O que muda
 Hoje toda janela exige a passkey do Renato, só existe uma por vez, e ordem que ficou pendente não sai sozinha.
@@ -17,7 +17,7 @@ Com a peça, o Renato assina **uma** delegação e a Joana cuida do resto:
 | Continuidade | Terminou uma ordem, a próxima já assinada e pendente volta para a fila de reacionamento que a Central já tem. A função confere a assinatura de novo antes de disparar |
 | Capacidade 24, 50, 100 ou 200 | Uma assinatura do Renato muda o nível. Ver abaixo |
 | Prontidão real | Conferida antes de abrir e antes de cada disparo. Ver abaixo |
-| Demais desenvolvedores | `jd_prontidao(agente)` diz o que falta e com quem está. Cadastrado isso, funciona sem mudar código |
+| Demais desenvolvedores | `jd_prontidao(agente)` diz o que falta e com quem está. Cadastrado isso **antes**, o Renato assina a delegação com o agente dentro, sem mudar código |
 
 ## Capacidade
 `CAPACIDADE-JANELA/1 nivel=100 | desenvolvedor-3 janela=20 dia=50 | dev1-claude janela=50 dia=100 | custo 0`
@@ -87,6 +87,27 @@ Achado do parecer do D3 (`4e897f1`, solutions-tests), em `nativa/janelas.mjs`. "
 - "Retome as janelas do D1 hoje" não era reconhecido, porque o leitor lia "1 h" em "D1 hoje". Corrigido junto.
 - F-1: `painel/capacidade-painel.patch` e o PN-03 são os do D1 (`db48190`), trazidos sem alteração.
 
+## Cadastro válido e novo B-1
+Decisão do Renato de 26/12/2026: agente sem cadastro válido não integra autorização efetiva, e o recadastro não reativa autorização antiga. Pedido e aceite do D7 em `09d49e6` (CD-01 a CD-08). Em `sql/janelas_delegadas.sql`.
+
+| Situação | Antes | Agora |
+|---|---|---|
+| Delegação cita agente sem canal, sem identidade ativa e na validade, ou sem limites aprovados | registrada; ele passava a valer sozinho no dia do cadastro | 422 (`agente`), nada é registrado, nem para os outros, e a delegação que valia continua |
+| Agente perde o cadastro e volta, mesmo sem rodada no intervalo | voltava pela assinatura antiga | não abre por comando nem pela rodada; só com assinatura feita depois do recadastro. Os outros seguem |
+| Ele tinha janela aberta | continuava | a rodada fecha a dele; a ordem espera, sem gastar e sem virar impedimento |
+
+- Conta como perda: canal apagado ou com outra identidade, identidade desligada ou vencida, limites retirados ou inválidos. **Renovar a validade da identidade antes do vencimento não derruba nada; depois do vencimento, pede assinatura nova.** O `desativar-dN.sql` do D7 desliga a identidade, então também pede; para parar por pouco tempo, use pausar.
+- Não conta: capacidade, limite, intervalo, liga e desliga do canal, troca do token, bloqueio, pausa, desligar e ligar a peça.
+- Como funciona: cada agente tem uma marca que sobe quando o cadastro cai ou é refeito (`jd_cadastro`); a delegação guarda a marca do dia da assinatura (`jd_autorizados`). Marcas diferentes, não vale. Três gatilhos novos (canal, identidade e política) só anotam, não impedem nem mudam gravação nenhuma, e saem com a volta.
+- Na situação, quem saiu aparece com `assinado` nulo e a falta "nova assinatura", no código `fora_da_delegacao`, que a tela já trata.
+
+**B-1 do parecer `33a8867` do D3**, em `nativa/janelas.mjs`. "Retome as janelas do D1 com o visto do Bruno" ainda tirava a pausa. Para retomar, o que sobra da frase agora tem de estar numa lista fechada. É a lista do `aplicar-d4.mjs` do D3, com três diferenças do D4:
+1. Vale para todas as frases da mensagem. A linha original só rodava com uma frase: "Bom dia! Retome as janelas do D1 com o visto do Bruno." ainda acionava.
+2. Vale também para o que está entre aspas.
+3. Aceita "para" ("Volte a abrir janelas para o D1") e saudações e agradecimentos comuns.
+
+Abrir e renovar ficam como estavam. Frase desconhecida ao retomar vira dúvida: nada muda e a resposta diz o trecho.
+
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
 - Uma janela por agente e um disparo por ordem, por trava do banco, com qualquer número de chamadas ao mesmo tempo.
@@ -100,7 +121,7 @@ Achado do parecer do D3 (`4e897f1`, solutions-tests), em `nativa/janelas.mjs`. "
 - `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
 - `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (129 na r5, 126 com `NATIVA_V=r4`), `mutacoes.sh` (118; `PARTE=0 DE=5` divide). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/` (`r9-1.txt`: bancada do D1 com a nativa r9.1; `f4-antes-depois.txt`: ordem real na fila)
+- `testes/rodar.sh` (142 na r5, 139 com `NATIVA_V=r4`), `mutacoes.sh` (138; `PARTE=0 DE=5` divide, `SO='^cadastro'` filtra). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/` (`r9-1.txt`: bancada do D1 com a nativa r9.1; `f4-antes-depois.txt`: ordem real na fila; `tela-d7.txt`: aceite do cadastro e tela do D7)
 
 ## Ordem de instalação (só com autorização do Renato)
 Passo a passo atual, com a nativa r9.1, os limites de até 200 e a volta: `ROTEIRO-INSTALACAO.md`. Abaixo, o resumo da peça.
@@ -125,7 +146,10 @@ D4 a D8: antes, o pacote de acionamento e o cadastro do D7 (`a9b6654`). O roteir
 6. **Falta de prontidão nunca impede.** A ordem espera até vencer. O motivo aparece na situação e em um evento por mudança.
 7. **Achado na r5 (dono, D1).** "Não encaminhe esse pedido nem abra a janela do D1" escapa do veto da r5, por causa do "nem". Com "ainda e não abra" funciona. O encaixe não abre janela nesse caso, mas o pedido pode ser encaminhado.
 
+8. **Cadastro e B-1 (esta entrega).** As três diferenças em relação ao `aplicar-d4.mjs`, acima. Quatro testes antigos delegavam agente ainda sem cadastro (JD-14, PR-04, PR-11) ou contavam as tabelas da guarda (IN-02): agora cadastram antes de assinar e contam 7. Nenhuma outra expectativa mudou.
+
 ## Limites
+- Mudança de cadastro feita com os gatilhos desativados e devolvida do mesmo jeito, sem nenhuma rodada no intervalo, não deixa rastro. Só o administrador do banco consegue fazer isso.
 - O token da rotina é conferido por existir e o endereço pelo formato. Saber se o token é aceito exigiria um disparo de verdade.
 - A falta na lista de ordens da Joana segura o agente também para ordens assinadas pelo próprio Renato, dentro das janelas da Joana.
 - A rota do ciclo em `index.ts` foi conferida por leitura do texto; a medição e a `central.ts` foram executadas. Nada rodou em Deno publicado.

@@ -1,5 +1,5 @@
 // CD · aceite da decisão do Renato de 26/12/2026: agente sem cadastro válido não integra autorização efetiva, e o recadastro não reativa autorização antiga.
-// Direto no banco do D4, sem a tela: é o que vale para quem chegar por outro caminho. Os casos dizem o que se ESPERA; o que falhar é trabalho do D4.   bash testes/assinatura-delegacao/aceite.sh
+// Direto no banco do D4, sem a tela: é o que vale para quem chegar por outro caminho. Os 8 passam desde a 69eb3e6 do D4.   bash testes/assinatura-delegacao/aceite.sh
 import { test } from "node:test"; import assert from "node:assert/strict"; const H = await import(process.env.D4_APOIO), { D1, D3, D6 } = H, eq = assert.deepEqual, L = (janela, dia) => ({ janela, dia, horas: 12 });
 const ativas = (b) => H.sql(b, "select count(*) from pts_hml.jd_delegacoes where encerrada_em is null"), novo = (o) => H.banco({ delegar: false, ...o });
 const recusa = async (b, agentes) => { const r = await H.delegar(b, { agentes }); eq([r.status, r.codigo, ativas(b)], [422, "agente", "0"], JSON.stringify(r).slice(0, 160)); };

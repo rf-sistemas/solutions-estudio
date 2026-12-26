@@ -1,5 +1,5 @@
 // D7 · assinatura única da delegação de janelas à Joana nativa. Só funções puras: o que a tela mostra e o que ela deixa assinar.
-// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 5bc62c8). Aqui não se repete nenhuma regra do banco:
+// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 69eb3e6). Aqui não se repete nenhuma regra do banco:
 // a tela só evita pedir uma assinatura que o banco recusaria ou que prometeria mais do que a Central deixa hoje.
 import { LIMITES, NIVEIS, montarTexto, montarCapacidade } from "../janelas-delegadas-d4/cliente/delegacao.mjs";
 export { LIMITES, NIVEIS, montarTexto };
@@ -30,10 +30,13 @@ const FALTA = { sem_canal: "canal na Central", canal_tipo: "canal por API", cred
 // cadastro = canal, identidade, política e perfil na Central. Sem confirmar todos, o agente não entra na assinatura: assinado antes, ele passaria a valer sozinho no dia do cadastro.
 // Rotina, ponte e conector são preparo, medidos a cada poucos minutos: a falta deles só avisa
 const CADASTRO = ["sem_canal", "canal_tipo", "credencial", "politica", "interruptor", "perfil"];
+// quem perdeu o cadastro ou foi recadastrado sai da autorização no banco e vem com `assinado` nulo, no mesmo código de quem nunca entrou: só o texto da falta separa os dois
+const NOVA = (f) => f.codigo === "fora_da_delegacao" && /^nova assinatura/.test(f.falta || "");
 export const falta = (f) => (FALTA[f.codigo] || f.falta) + (f.conferido === false ? " (sem conferência recente)" : "");
 
 /** uma linha por desenvolvedor. `hoje` = o que a Central permite agora; `saldo` = o que ainda cabe nas últimas 24 h, pela conta da Central (null = sem leitura).
  *  O limite de 24 h é de cada um: 24, 50, 100 ou 200, e um pode ser diferente do outro. Acima do que ele tem hoje, a assinatura da capacidade acerta os limites antes da delegação.
+ *  `novaAssinatura` = estava na autorização, mas o cadastro mudou depois: só volta com outra assinatura.
  *  `impede` = por que ele não pode entrar na assinatura (bloqueio, custo ou cadastro incompleto); null = pode */
 export function linhas(situacao, central) {
   const tA = teto(nivelAtual(situacao)), configura = niveis(situacao).length > 0, canais = central?.canais || [], saldos = central?.janela?.saldos || {};
@@ -51,7 +54,7 @@ export function linhas(situacao, central) {
     const semCadastro = !lida || faltas.some((f) => CADASTRO.includes(f.codigo)), faltaCadastro = faltas.filter((f) => CADASTRO.includes(f.codigo)).map(falta).join(", ");
     const impede = trava || (semCadastro ? `Sem cadastro completo na Central: não entra na autorização. Falta ${faltaCadastro || "a leitura do canal e dos limites"}` : null);
     const usados = t.limites?.usados_24h ?? s?.usados_24h ?? null, limite = t.limites?.dia ?? (lida ? hoje.dia : null), livre = usados === null || limite === null ? null : Math.max(0, min(limite - usados, s?.saldo_orcamento ?? NaN));
-    return { id, nome: nome(id), trava, semCadastro, impede, faltas, hoje, capacidade, configura, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, saldo: livre === null ? null : { livre, usados, limite, libera_em: livre ? null : t.limites?.libera_em ?? s?.libera_em ?? null }, assinado: t.assinado || null, limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
+    return { id, nome: nome(id), trava, semCadastro, impede, faltas, hoje, capacidade, configura, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, saldo: livre === null ? null : { livre, usados, limite, libera_em: livre ? null : t.limites?.libera_em ?? s?.libera_em ?? null }, assinado: t.assinado || null, novaAssinatura: !t.assinado && (t.faltas || []).some(NOVA), limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
   });
 }
 /** maior quantidade por janela para o limite de 24 h escolhido: até 24 vale a da Central (no máximo 12); acima, até o próprio limite */
@@ -108,13 +111,14 @@ export function ordens(central, agora = Date.now()) {
 export function disponibilidade(l, abertas) {
   const curso = abertas.andamento.filter((o) => o.id === l.id).length;
   if (l.trava) return { tom: "alerta", titulo: "Bloqueado" }; if (l.semCadastro) return { tom: "neutro", titulo: "Sem cadastro" };
-  if (curso) return { tom: "espera", titulo: "Trabalhando" }; if (l.pausa) return { tom: "alerta", titulo: "Pausado" }; if (l.faltas.length) return { tom: "alerta", titulo: "Falta preparar" };
+  if (curso) return { tom: "espera", titulo: "Trabalhando" }; if (l.novaAssinatura) return { tom: "alerta", titulo: "Falta assinar" }; if (l.pausa) return { tom: "alerta", titulo: "Pausado" }; if (l.faltas.length) return { tom: "alerta", titulo: "Falta preparar" };
   if (!l.saldo) return { tom: "neutro", titulo: "Sem leitura do saldo" }; return l.saldo.livre ? { tom: "ok", titulo: "Disponível", livre: true } : { tom: "espera", titulo: "Sem saldo" };
 }
 
 /** situação da janela de um desenvolvedor, em uma frase. tom: ok | espera | alerta | neutro */
 export function estadoJanela(l, { ligado, vigente }, agora = Date.now()) {
   if (l.janela && new Date(l.janela.fim) > agora) return { tom: "ok", titulo: `Aberta até ${hora(l.janela.fim, agora)}`, detalhe: `${l.janela.usados ?? 0} de ${l.janela.quantidade} acionamentos usados` + (l.janela.delegada ? "" : ". Assinada por você: a Joana não mexe nela"), usados: l.janela.usados ?? 0, quantidade: l.janela.quantidade, delegada: !!l.janela.delegada };
+  if (vigente && l.novaAssinatura) return { tom: "alerta", titulo: "Não abre", detalhe: l.semCadastro ? "Perdeu o cadastro depois da autorização. Complete o cadastro e assine outra" : "O cadastro dele mudou depois da autorização. Só volta com nova assinatura sua" };
   if (!vigente || !l.assinado) return { tom: "neutro", titulo: "Fora da delegação", detalhe: "" };
   if (l.pausa) return { tom: "alerta", titulo: "Pausada", detalhe: `${maiuscula(l.pausa.motivo || "sem motivo registrado")}. Só volta quando você pedir à Joana para retomar` };
   if (l.trava) return { tom: "alerta", titulo: "Não abre", detalhe: l.trava };

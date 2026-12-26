@@ -1,6 +1,6 @@
 # D7 · assinatura única da delegação de janelas à Joana (TSK-20261217-G1EB1T)
 
-Integração de laboratório com a entrega do D4 `5bc62c8` (janelas delegadas com B-1, R-1, L-1, F-1 e F-4 corrigidos). Continua o `033c925b`, que fica intacto. Nada publicado, nada ligado, sem PR e sem despesa. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
+Integração de laboratório com a entrega final do D4 `69eb3e6` (cadastro válido, novo B-1, R-1, L-1, F-1 e F-4). Continua o `09d49e67`, que fica intacto. Roteiro da auditoria única: `AUDITORIA-D3.md`. Nada publicado, nada ligado, sem PR e sem despesa. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
 
 ## O que a tela faz
 - **Assinar:** desenvolvedores, capacidade de cada um (por janela, em 24 h, horas), projetos e validade (permanente ou com data, no horário da Bahia). Uma digital cobre a delegação inteira.
@@ -11,13 +11,14 @@ Integração de laboratório com a entrega do D4 `5bc62c8` (janelas delegadas co
 - **Como cabe no contrato do D4, sem mudança nele:** o texto assinado tem um máximo geral (`nivel`) e um limite por agente (`dia`). A tela põe em `dia` o número escolhido para cada um e em `nivel` o maior deles, sem baixar o que já está ligado. Quem não foi escolhido não muda.
 - **Trava:** com uma janela assinada pelo Renato aberta, a Central não muda os limites, e a tela avisa antes da digital.
 - **Sem cadastro não entra na autorização.** Bloqueado, com custo ou sem cadastro completo (canal, identidade, limites aprovados, acionamento e perfil) não pode ser marcado. A conferência se repete antes de cada digital. Se alguém assim já estiver numa autorização em vigor, a tela avisa e a próxima assinatura sai sem ele. Falta de preparo (rotina, ponte, conector) só avisa.
-- **Pendente no banco (D4), antes de ligar.** O SQL do `5bc62c8` é igual ao do `4c13164e` e ainda: (1) aceita uma assinatura que cite agente sem cadastro válido, se ela chegar por fora desta tela; (2) reabre a janela de quem perdeu o cadastro e foi recadastrado, sem nova assinatura, até sozinho, com ordem na fila. A tela impede o primeiro caso para quem assina por ela, mas não tem como impedir o segundo. `bash testes/assinatura-delegacao/aceite.sh` mostra os 8 casos esperados: hoje 2 atendidos e 6 pendentes. A tela já entende a recusa (422, código `agente`).
+- **O banco também garante isso** desde a `69eb3e6`: recusa a assinatura inteira que cite agente sem cadastro válido, por qualquer caminho, e quem perdeu o cadastro só volta com assinatura feita depois do recadastro. `aceite.sh` cobre os 8 casos.
+- **Recadastrado aparece como “Falta assinar”.** A tela avisa quem saiu da autorização e por quê, não o traz marcado em “Mudar delegação” e só o inclui se você marcar e assinar. O banco usa o mesmo código para quem nunca entrou; a tela separa os dois pelo começo do texto, “nova assinatura”. Se o D4 mudar esse texto, AD-R26 acusa.
 - **Situação:** janela de cada desenvolvedor, uso, pausa, o que falta e últimos acontecimentos. Atualiza a cada 20 s.
 - **Revogar agora:** uma confirmação, sem digital. Fecha as janelas delegadas; quem já trabalha termina a ordem.
 - Só afirma o que a Central confirmou. Resposta perdida é conferida por leitura; sem leitura, diz "não confirmado". Reenviar usa a mesma assinatura.
 
 ## Arquivos
-- `index.html`: prévia, com dados e digital simulados (`previa/`), 10 situações no seletor. `central.html`: a tela real, **desligada** (`data-ligado="0"`).
+- `index.html`: prévia, com dados e digital simulados (`previa/`), 11 situações no seletor. `central.html`: a tela real, **desligada** (`data-ligado="0"`).
 - `nucleo.mjs` (regras), `fluxo.mjs` (capacidade, delegação e revogação), `porta.mjs` (servidor), `tela.mjs` (desenho), `assinador-passkey.mjs` (passkey).
 - O texto assinado vem de `../janelas-delegadas-d4/cliente/delegacao.mjs`, sem cópia: a tela só funciona com essa pasta junto.
 
@@ -35,12 +36,12 @@ O `status` do corpo vai também como código HTTP, e o `codigo` do banco precisa
 Já usadas, sem mudança: `GET /painel/central?dias=7` (canais com `intervalo_min`, saldos e ordens, que já vêm), `GET /painel/resumo` (lista de projetos; sem o campo, a tela pede os códigos) e `GET /custodia/situacao`.
 
 ## Testes
-`bash testes/assinatura-delegacao/rodar.sh`: 55 (25 de regra e contrato, 15 de tela, 15 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 36 defeitos plantados.
-Os 15 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
+`bash testes/assinatura-delegacao/rodar.sh`: 58 (26 de regra e contrato, 16 de tela, 16 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 39 defeitos plantados.
+Os 16 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
 O contrato é conferido contra os arquivos do D4: endereço, método, operações, corpo, faltas e acontecimentos. Se ele mudar um nome, AD-R21 ou AD-R22 acusa.
 Não testado: passkey do Renato, tablet físico e HML.
 
-`bash testes/assinatura-delegacao/aceite.sh`: aceite do cadastro no banco do D4, separado do total acima, porque ainda tem pendentes.
+`bash testes/assinatura-delegacao/aceite.sh`: aceite do cadastro direto no banco do D4, sem a tela: 8 de 8. Separado do total acima.
 
 ## Limites
 - Esta tela não baixa o máximo geral da Central. Reduzir um agente aqui limita as janelas da Joana; uma janela assinada à mão pelo Renato ainda pode usar o limite maior. Para baixar também esse, a proposta do D4 traz a opção em `atividade.html`.

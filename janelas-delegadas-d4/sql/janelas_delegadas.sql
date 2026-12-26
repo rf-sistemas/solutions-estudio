@@ -13,6 +13,8 @@
 --  · Agente com custo por acionamento maior que zero nunca abre por aqui.
 --  · A janela delegada é uma linha comum de pts_hml.janelas (versão JANELA-D/1): saldo, guarda, retomada e ritmo a leem sem mudar.
 --  · Funções existentes alteradas, por trecho conferido: pts_central_janela (7 trechos), _central_politica (2) e, se instaladas, joana_operacional (1) e d1_janela_pares (1). Desligado e com capacidade 24, o resultado é o mesmo.
+--  · Cadastro (decisão do Renato de 26/12/2026): agente sem canal, sem identidade ativa ou sem limites aprovados não entra em delegação, e a assinatura inteira é recusada.
+--    Quem perde o cadastro sai da autorização; recadastrado, só volta com assinatura nova, feita depois do recadastro. Os outros agentes seguem.
 -- Pré-requisitos: JANELA/2; d1_chave_renato() + d1_passkey_banco.sql (8712f73). Volta: janelas_delegadas_volta.sql. Ligar: ligar.sql.
 begin;
 do $$ begin
@@ -39,6 +41,10 @@ create table pts_hml.jd_capacidades (   -- cada mudança de capacidade, com a as
   id bigserial primary key, ordem_id text not null unique, ord jsonb not null, assinatura jsonb not null, corpo jsonb not null, anterior jsonb not null, em timestamptz not null default clock_timestamp());
 create table pts_hml.jd_verificacoes (   -- o que só a função enxerga (segredos dela, GitHub, conector). Nunca o valor: só sim ou não e um código curto
   agente text not null, item text not null check (item in ('rotina', 'ponte', 'ordens_joana', 'conector')), ok boolean not null, motivo text not null check (motivo ~ '^[a-z_]{2,40}$'), em timestamptz not null default clock_timestamp(), primary key (agente, item));
+create table pts_hml.jd_cadastro (   -- a marca sobe cada vez que o cadastro do agente cai ou é refeito; em = quando ele passou a valer (ou caiu) pela última vez
+  agente text primary key, marca bigint not null default 0, valido boolean not null, em timestamptz not null default clock_timestamp());
+create table pts_hml.jd_autorizados (   -- a marca de cada agente na hora da assinatura: se mudou depois, a autorização dele não vale mais
+  delegacao bigint not null references pts_hml.jd_delegacoes(id), agente text not null, marca bigint not null, primary key (delegacao, agente));
 create table pts_hml.jd_eventos (id bigserial primary key, em timestamptz not null default clock_timestamp(), tipo text not null, agente text, delegacao text, janela text, origem text not null, detalhe text not null);
 create table pts_hml.jd_pedidos (chave text primary key, resposta jsonb not null, em timestamptz not null default clock_timestamp());   -- mensagem repetida não age duas vezes
 
@@ -48,10 +54,10 @@ create function pts_hml._jd_delegacao_imutavel() returns trigger language plpgsq
   return new; end $$;
 create trigger jd_delegacao_imutavel before update or delete on pts_hml.jd_delegacoes for each row execute function pts_hml._jd_delegacao_imutavel();
 do $$ declare t text; begin
-  foreach t in array array['jd_janelas', 'jd_eventos', 'jd_pedidos', 'jd_capacidades'] loop
+  foreach t in array array['jd_janelas', 'jd_eventos', 'jd_pedidos', 'jd_capacidades', 'jd_autorizados'] loop
     execute format('create trigger %I before update or delete or truncate on pts_hml.%I for each statement execute function pts_hml.imutavel()', t || '_imutavel', t); end loop;
   create trigger jd_delegacoes_sem_truncate before truncate on pts_hml.jd_delegacoes for each statement execute function pts_hml.imutavel();
-  foreach t in array array['jd_delegacoes', 'jd_janelas', 'jd_agentes', 'jd_eventos', 'jd_pedidos', 'jd_capacidades', 'jd_verificacoes'] loop
+  foreach t in array array['jd_delegacoes', 'jd_janelas', 'jd_agentes', 'jd_eventos', 'jd_pedidos', 'jd_capacidades', 'jd_verificacoes', 'jd_cadastro', 'jd_autorizados'] loop
     execute format('alter table pts_hml.%I enable row level security', t); execute format('revoke all on pts_hml.%I from public, anon, authenticated, service_role', t); end loop;
 end $$;
 
@@ -124,6 +130,41 @@ declare c text; m text; begin
   m := pts_hml.d1_passkey_confere(c, a); return case when m is not null then 'a passkey do Renato não confere no banco: ' || m end;
 end $$;
 
+-- ---------- cadastro: canal, identidade ativa e dentro da validade, e limites aprovados
+-- o que falta no cadastro do agente (null = completo). Bloqueio e pausa não são perda de cadastro
+create function pts_hml._jd_sem_cadastro(p_agente text) returns text language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select case when not exists (select 1 from pts_hml.canais where agente = p_agente) then 'canal na Central'
+    when not exists (select 1 from pts_hml.canais c join pts_hml.emissores e on e.id = c.emissor where c.agente = p_agente and e.ativo and (e.expira_em is null or e.expira_em > now())) then 'identidade ativa e dentro da validade'
+    when pts_hml._central_politica(p_agente) is null then 'limites aprovados na política' end $$;
+-- confere e anota. p_refeito: o cadastro acabou de ser refeito, mesmo que ninguém tenha visto a queda. Só grava quando algo mudou
+create function pts_hml._jd_cadastro_ver(p_agente text, p_refeito boolean default false) returns text language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare f text := pts_hml._jd_sem_cadastro(p_agente); v boolean; begin
+  insert into pts_hml.jd_cadastro (agente, valido) values (p_agente, f is null) on conflict do nothing; if found then return f; end if;
+  select valido into v from pts_hml.jd_cadastro where agente = p_agente;
+  if p_refeito or v is distinct from (f is null) then
+    update pts_hml.jd_cadastro set marca = marca + case when p_refeito or valido then 1 else 0 end, valido = f is null, em = clock_timestamp() where agente = p_agente;
+    perform pts_hml._jd_evento('prontidao', p_agente, null, null, 'cadastro', case when f is null then 'cadastro refeito: precisa de nova assinatura para ter janela' else 'cadastro incompleto: falta ' || f end); end if;
+  return f; end $$;
+-- a autorização assinada ainda vale para este agente?
+create function pts_hml._jd_vale(p_deleg bigint, p_agente text) returns boolean language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select exists (select 1 from pts_hml.jd_autorizados a join pts_hml.jd_cadastro c on c.agente = a.agente where a.delegacao = p_deleg and a.agente = p_agente and a.marca = c.marca and c.valido) $$;
+create function pts_hml._jd_cadastro_mudou() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$ declare x record; velho jsonb := '{}'; novo jsonb := '{}'; begin
+  if tg_table_name = 'canais' then   -- capacidade, ritmo e liga/desliga do canal não passam por aqui
+    if tg_op = 'UPDATE' then if (new.agente, new.emissor) is not distinct from (old.agente, old.emissor) then return null; end if; end if;
+    if tg_op <> 'INSERT' then if tg_op = 'DELETE' or old.agente <> new.agente then perform pts_hml._jd_cadastro_ver(old.agente); end if; end if;
+    if tg_op <> 'DELETE' then perform pts_hml._jd_cadastro_ver(new.agente, true); end if;
+  elsif tg_table_name = 'emissores' then   -- desligado, vencido ou apagado e depois devolvido conta como refeito
+    if tg_op <> 'INSERT' then for x in select agente from pts_hml.canais where emissor = old.id order by agente loop perform pts_hml._jd_cadastro_ver(x.agente, tg_op = 'UPDATE' and (not old.ativo or old.expira_em <= now()) is true and pts_hml._jd_sem_cadastro(x.agente) is null); end loop; end if;
+    if tg_op = 'INSERT' then for x in select agente from pts_hml.canais where emissor = new.id order by agente loop perform pts_hml._jd_cadastro_ver(x.agente, true); end loop; end if;
+  else
+    if tg_op <> 'INSERT' then if old.chave = 'central_politica' and jsonb_typeof(old.valor) = 'object' then velho := old.valor; end if; end if;
+    if tg_op <> 'DELETE' then if new.chave = 'central_politica' and jsonb_typeof(new.valor) = 'object' then novo := new.valor; end if; end if;
+    for x in select k from (select jsonb_object_keys(velho) k union select jsonb_object_keys(novo)) z where velho->k is distinct from novo->k order by k loop perform pts_hml._jd_cadastro_ver(x.k, novo ? x.k and not velho ? x.k); end loop; end if;
+  return null; end $$;
+create trigger jd_cadastro_canal after insert or delete or update of agente, emissor on pts_hml.canais for each row execute function pts_hml._jd_cadastro_mudou();
+create trigger jd_cadastro_emissor after insert or delete or update of id, ativo, expira_em on pts_hml.emissores for each row execute function pts_hml._jd_cadastro_mudou();
+create trigger jd_cadastro_politica after insert or delete or update on pts_hml.config for each row execute function pts_hml._jd_cadastro_mudou();
+
 -- ---------- o que falta para o agente ter janela (serve para D1 e para incluir D4 a D8 sem mudar código)
 create function pts_hml.jd_prontidao(p_agente text) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare c pts_hml.canais; pl jsonb := pts_hml._central_politica(p_agente); d pts_hml.jd_delegacoes; f jsonb := '[]'; e pts_hml.emissores; vale boolean; dd jsonb := pts_hml.cfg('d3_direto'); x record; ok boolean;
@@ -138,6 +179,7 @@ begin
   if pl is null then f := f || jsonb_build_object('codigo', 'politica', 'falta', 'política válida (teto, máximo por janela, custo, orçamento)', 'quem', 'Renato');
   elsif (pl->>'bloqueado')::boolean then f := f || jsonb_build_object('codigo', 'bloqueado', 'falta', 'agente bloqueado pela política: ' || coalesce(pl->>'motivo', 'sem motivo'), 'quem', 'Renato');
   elsif (pl->>'custo_brl_acionamento')::numeric > 0 then f := f || jsonb_build_object('codigo', 'custo', 'falta', 'a política cobra por acionamento; a delegação só cobre custo zero', 'quem', 'Renato'); end if;
+  if vale and d.corpo->'agentes' ? p_agente and not pts_hml._jd_vale(d.id, p_agente) then f := f || jsonb_build_object('codigo', 'fora_da_delegacao', 'falta', 'nova assinatura: o cadastro de ' || p_agente || ' caiu ou foi refeito depois da delegação', 'quem', 'Renato'); end if;
   -- interruptor e perfil: só D4 a D8 passam por eles. Sem a peça de acionamento instalada, não há por onde trabalharem
   if p_agente ~ '^desenvolvedor-[4-8]$' then
     if to_regprocedure('pts_hml.d4_ac_ligado()') is null or to_regclass('pts_hml.d4_ac_perfis') is null then f := f || jsonb_build_object('codigo', 'interruptor', 'falta', 'peça de acionamento de D4 a D8 instalada', 'quem', 'D1');
@@ -284,9 +326,10 @@ begin
     insert into pts_hml.alertas (chave, tipo, detalhe) values ('jd:venceu:' || d.id, 'jd_delegacao_vencida', 'a delegação ' || d.ordem_id || ' terminou; a Joana não abre janelas até nova assinatura do Renato') on conflict (chave) do nothing; d := null;
   elsif d.id is not null and d.ate < now() + interval '72 hours' then
     insert into pts_hml.alertas (chave, tipo, detalhe) values ('jd:vence:' || d.id, 'jd_delegacao_vence', 'a delegação ' || d.ordem_id || ' termina em ' || to_char(d.ate at time zone 'America/Bahia', 'DD/MM HH24:MI') || ' (Bahia); para continuar, o Renato assina outra') on conflict (chave) do nothing; end if;
+  if pts_hml._jd_ligado() and d.id is not null then for a in select k from jsonb_object_keys(d.corpo->'agentes') k order by k loop perform pts_hml._jd_cadastro_ver(a); end loop; end if;   -- queda que nenhuma trava viu (prazo da identidade, carga sem gatilho)
   for x in select k.id, z.agente from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null order by k.id loop
-    if not pts_hml._jd_ligado() or d.id is null or not (d.corpo->'agentes' ? x.agente) then
-      r := pts_hml._jd_fechar(x.id, case when not pts_hml._jd_ligado() then 'delegação desligada' else 'sem delegação em vigor' end, 'rotina'); feito := feito || jsonb_build_object('agente', x.agente, 'codigo', 'encerrada', 'motivo', r->>'motivo'); end if;
+    if not pts_hml._jd_ligado() or d.id is null or not pts_hml._jd_vale(d.id, x.agente) then
+      r := pts_hml._jd_fechar(x.id, case when not pts_hml._jd_ligado() then 'delegação desligada' when d.corpo->'agentes' ? x.agente then 'cadastro caiu ou foi refeito: precisa de nova assinatura' else 'sem delegação em vigor' end, 'rotina'); feito := feito || jsonb_build_object('agente', x.agente, 'codigo', 'encerrada', 'motivo', r->>'motivo'); end if;
   end loop;
   if not pts_hml._jd_ligado() or d.id is null then return jsonb_build_object('status', 200, 'ligado', pts_hml._jd_ligado(), 'delegacao', d.ordem_id, 'feito', feito); end if;
   for a in select k from jsonb_object_keys(d.corpo->'agentes') k order by k loop
@@ -409,7 +452,7 @@ begin
     select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now();
     for x in select k.agente from (select agente from pts_hml.canais union select jsonb_object_keys(d.corpo->'agentes')) k where a is null or k.agente = a order by 1 loop
       select * into j from pts_hml.janelas where encerrada_em is null and fim > now() and agentes ? x.agente;
-      ag := ag || (pts_hml.jd_prontidao(x.agente) || jsonb_build_object('assinado', d.corpo->'agentes'->x.agente, 'limites', case when d.corpo->'agentes' ? x.agente and exists (select 1 from pts_hml.canais where agente = x.agente) then pts_hml._jd_limites(x.agente, d.corpo->'agentes'->x.agente) end,
+      ag := ag || (pts_hml.jd_prontidao(x.agente) || jsonb_build_object('assinado', case when pts_hml._jd_vale(d.id, x.agente) then d.corpo->'agentes'->x.agente end, 'limites', case when pts_hml._jd_vale(d.id, x.agente) then pts_hml._jd_limites(x.agente, d.corpo->'agentes'->x.agente) end,
         'janela', case when j.id is not null then jsonb_build_object('codigo', j.ordem_id, 'inicio', j.inicio, 'fim', j.fim, 'quantidade', (j.agentes->>x.agente)::int, 'usados', pts_hml._central_saldo(x.agente)->'usados_janela', 'delegada', pts_hml._jd_da_joana(j.id)) end,
         'pausa', (select jsonb_build_object('em', g.pausado_em, 'por', g.pausado_por, 'motivo', g.pausa_motivo) from pts_hml.jd_agentes g where g.agente = x.agente and g.pausado_em is not null), 'trabalho', pts_hml._jd_precisa(x.agente)));
     end loop;
@@ -447,10 +490,16 @@ begin
     if m is not null then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', m); end if;
     begin ult := pts_hml._jd_ate(c->>'ate'); exception when others then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', 'data final inválida'); end;
     if ult <= now() + interval '1 hour' then return jsonb_build_object('status', 422, 'codigo', 'prazo', 'erro', 'a delegação com data final vale pelo menos 1 hora'); end if;
+    -- agente sem cadastro válido derruba a assinatura inteira: assinado antes, ele passaria a valer sozinho no dia do cadastro
+    m := null; for x in select k from jsonb_object_keys(c->'agentes') k order by k loop m := coalesce(m, x.k || ' está sem cadastro válido (falta ' || pts_hml._jd_cadastro_ver(x.k) || '): nada foi registrado'); end loop;
+    if m is not null then return jsonb_build_object('status', 422, 'codigo', 'agente', 'erro', m); end if;
+    for x in select k.agente, k.em desde from pts_hml.jd_cadastro k where c->'agentes' ? k.agente order by k.agente loop if em < date_trunc('second', x.desde) then m := coalesce(m, x.agente); end if; end loop;   -- a assinatura tem precisão de segundo
+    if m is not null then return jsonb_build_object('status', 409, 'codigo', 'assinatura_antiga', 'erro', 'esta assinatura é anterior ao cadastro atual de ' || m || ': assine uma nova'); end if;
     -- assinatura feita antes de uma revogação ou de outra delegação não ressuscita depois
     if exists (select 1 from pts_hml.jd_delegacoes z where (z.ord->>'emitida_em')::timestamptz >= em or z.encerrada_em >= em) then return jsonb_build_object('status', 409, 'codigo', 'assinatura_antiga', 'erro', 'esta assinatura é anterior à última delegação ou revogação: assine uma nova'); end if;
     update pts_hml.jd_delegacoes set encerrada_em = clock_timestamp(), encerrada_por = 'substituida', motivo = 'substituída por ' || (v_ord->>'ordem_id') where encerrada_em is null;
     insert into pts_hml.jd_delegacoes (ordem_id, ord, assinatura, corpo, ate) values (v_ord->>'ordem_id', v_ord, p->'assinatura', c, ult) returning * into d;
+    insert into pts_hml.jd_autorizados (delegacao, agente, marca) select d.id, k.agente, k.marca from pts_hml.jd_cadastro k where c->'agentes' ? k.agente;
     perform pts_hml._jd_evento('delegada', null, d.ordem_id, null, 'painel', 'delegação ' || case when isfinite(ult) then 'até ' || to_char(ult at time zone 'America/Bahia', 'DD/MM/YYYY HH24:MI') || ' (Bahia)' else 'permanente, até ser revogada' end || ': ' || (select string_agg(k, ', ' order by k) from jsonb_object_keys(c->'agentes') k));
     for x in select k.id, z.agente from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null order by k.id loop   -- janelas da delegação anterior passam para a nova, ou fecham
       r := pts_hml._jd_abrir(x.agente, true, 'painel', 'nova delegação'); if (r->>'status')::int <> 201 then perform pts_hml._jd_fechar(x.id, 'não cabe na nova delegação: ' || coalesce(r->>'codigo', '?'), 'painel'); end if; end loop;
@@ -511,7 +560,7 @@ begin
     if m is not null then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'campo vazio, desconhecido ou inválido: ' || left(m, 200) || '. Nada mudou'); end if;
     ok := p ?| array['janela', 'dia', 'horas']; if ok = (p ? 'restaurar') then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'informe janela, dia ou horas; para voltar ao assinado, só restaurar = true. Nada mudou'); end if;
     perform pg_advisory_xact_lock(hashtext('central-acionamento:' || a));   -- B-1: espera o disparo em gravação, como revogar e encerrar
-    select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); lim := d.corpo->'agentes'->a;
+    select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); lim := case when pts_hml._jd_vale(d.id, a) then d.corpo->'agentes'->a end;
     if lim is null then return jsonb_build_object('status', 403, 'codigo', 'fora_da_delegacao', 'erro', a || ' não está em delegação em vigor'); end if;
     for x in select k, (p->>k) v from unnest(array['janela', 'dia', 'horas']) k loop
       if x.v is not null and (x.v !~ '^[1-9]\d{0,2}$' or x.v::int > (lim->>x.k)::int) then return jsonb_build_object('status', 422, 'codigo', 'acima_do_assinado', 'erro', x.k || ' de ' || a || ' vai de 1 a ' || (lim->>x.k) || ' (assinado)'); end if; end loop;
@@ -528,6 +577,8 @@ begin
   if v_chave is not null and (r->>'status')::int < 400 then insert into pts_hml.jd_pedidos (chave, resposta) values (v_chave, r); end if;
   return r;
 end $$;
+
+insert into pts_hml.jd_cadastro (agente, valido, em) select agente, pts_hml._jd_sem_cadastro(agente) is null, '-infinity' from pts_hml.canais;   -- quem já está cadastrado na instalação
 
 -- ---------- encaixes nas funções existentes. Texto diferente do esperado = nada é aplicado. O original fica guardado para a volta exata
 create table pts_hml.jd_original (funcao text primary key, definicao text not null, md5_depois text);

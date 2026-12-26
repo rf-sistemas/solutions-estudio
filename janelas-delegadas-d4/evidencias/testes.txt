@@ -56,11 +56,6 @@ Joana nativa r5
 ✔ CT-03 D3: a janela lista só as tarefas com ordem assinada para ele; tarefa nova espera sem impedimento e entra na lista
 ✔ CT-04 no teto do dia a ordem espera em vez de ficar impedida, e sai quando libera
 ✔ CT-05 pausado, revogado, fora do projeto ou com a janela assinada pelo Renato: a rodada não solta ordem nenhuma
-✔ CT-06 ordem adulterada na fila não dispara: a função confere a assinatura antes
-✔ CT-07 vários ciclos ao mesmo tempo não disparam a mesma ordem duas vezes
-✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
-✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
-✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
 ✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
@@ -81,6 +76,11 @@ Joana nativa r5
 ✔ PN-03 rota: só o Renato do login, só operações conhecidas, e o corpo não escolhe humano nem origem
 ✔ PN-04 tela em navegador real: o Renato escolhe 100, assina o texto certo, e a janela aceita mais de 99; no nível 24 o limite segue 12
 ✔ PN-05 os testes de formato do próprio D1 (janela2.test.mjs) passam inteiros sobre o validador proposto
+✔ CT-06 ordem adulterada na fila não dispara: a função confere a assinatura antes
+✔ CT-07 vários ciclos ao mesmo tempo não disparam a mesma ordem duas vezes
+✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
+✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
+✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
 ✔ CA-09 plano sem recurso (429): a ordem espera e tenta de novo com intervalo crescente, sem pausar, sem segunda sessão; quando volta, sai uma vez
 ✔ PR-01 janela aberta e um item faltando: não solta, não dispara por caminho nenhum, não gasta e não impede; quando volta, a ordem sai uma vez
 ✔ PR-02 sem janela e com item faltando: não abre, avisa uma vez só, e abre sozinha quando o item volta
@@ -128,9 +128,20 @@ Joana nativa r5
 ✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
 ✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
 ✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
-total: 62 ok, 0 falhas
-total: 32 ok, 0 falhas
-total: 35 ok, 0 falhas
+✔ NA-18 B-1: retomar só vale quando tudo o que sobra da mensagem é conhecido, em qualquer frase; abrir e renovar ficam como estavam
+✔ NA-19 B-1: ordem real na fila e D1 pausado: nenhuma das formas tira a pausa nem aciona; retomar com saudação e agradecimento funciona, e a ordem sai uma vez
+✔ CM-01 registrar: qualquer citado sem cadastro derruba a assinatura inteira, diz quem é, e a delegação que valia continua valendo
+✔ CM-02 limites retirados, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 limites inválidos, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade desligada, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade vencida, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-03 queda que nenhum gatilho viu: a rodada anota, e a volta também sem gatilho não reativa
+✔ CM-04 com a janela aberta e ordem real na fila: a rodada fecha só a dele, nada dispara e a ordem não vira impedimento; com assinatura nova ela sai uma vez
+✔ CM-05 assinatura feita antes do recadastro não serve depois dele, e repetir a que está em vigor não reativa
+✔ CM-06 o que não é perda de cadastro não derruba a autorização: capacidade, limite, intervalo, liga e desliga do canal, bloqueio, renovar a validade a tempo, desligar e religar
+✔ CM-07 o painel não mostra como assinado quem saiu, diz que falta nova assinatura, e o ajuste de limites é recusado
+✔ CM-08 trocar a identidade do canal conta como recadastro
+total: 142 ok, 0 falhas
 
 Joana nativa r4
 ✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
@@ -192,6 +203,7 @@ Joana nativa r4
 ✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
 ✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
 ✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
+total: 59 ok, 0 falhas
 ✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
@@ -224,6 +236,7 @@ Joana nativa r4
 ✔ PR-09 D3 pelo canal direto: vale a chave ativa que o banco conhece, sem depender da ponte
 ✔ PR-10 o ciclo pergunta, mede e registra; o banco sem a peça ou fora do ar não derruba o ciclo; as propostas entram na v2.14-d3 e no conector v28
 ✔ PR-11 um agente sem prontidão não segura os outros, nem com capacidade 100
+total: 32 ok, 0 falhas
 ✔ B1-01 janela de 6 aberta, titular reduz para 2 por janela
 ✔ B1-02 janela de 12 h aberta, titular reduz para 1 h: 90 min depois
 ✔ B1-03 a rotina (sem o titular) desfaz a redução
@@ -259,6 +272,17 @@ Joana nativa r4
 ✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
 ✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
 ✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
-total: 59 ok, 0 falhas
-total: 32 ok, 0 falhas
-total: 35 ok, 0 falhas
+✔ NA-18 B-1: retomar só vale quando tudo o que sobra da mensagem é conhecido, em qualquer frase; abrir e renovar ficam como estavam
+✔ NA-19 B-1: ordem real na fila e D1 pausado: nenhuma das formas tira a pausa nem aciona; retomar com saudação e agradecimento funciona, e a ordem sai uma vez
+✔ CM-01 registrar: qualquer citado sem cadastro derruba a assinatura inteira, diz quem é, e a delegação que valia continua valendo
+✔ CM-02 limites retirados, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 limites inválidos, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade desligada, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade vencida, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-03 queda que nenhum gatilho viu: a rodada anota, e a volta também sem gatilho não reativa
+✔ CM-04 com a janela aberta e ordem real na fila: a rodada fecha só a dele, nada dispara e a ordem não vira impedimento; com assinatura nova ela sai uma vez
+✔ CM-05 assinatura feita antes do recadastro não serve depois dele, e repetir a que está em vigor não reativa
+✔ CM-06 o que não é perda de cadastro não derruba a autorização: capacidade, limite, intervalo, liga e desliga do canal, bloqueio, renovar a validade a tempo, desligar e religar
+✔ CM-07 o painel não mostra como assinado quem saiu, diz que falta nova assinatura, e o ajuste de limites é recusado
+✔ CM-08 trocar a identidade do canal conta como recadastro
+total: 48 ok, 0 falhas

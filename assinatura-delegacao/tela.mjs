@@ -21,16 +21,17 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
   const revogarBt = `<button type="button" class="bt p" data-ato="revogar">Revogar agora</button>`;
   function desenharSituacao() {
     const v = vig(), L = ls(), t = agora(), ligado = !!d.situacao.ligado, vence = v && !v.permanente && new Date(v.ate) - t < 72 * 3600e3;
-    const O = abertas(), livres = L.filter((l) => disponibilidade(l, O).livre).map((l) => l.nome), nj = L.filter((l) => l.janela).length, fora = L.filter((l) => l.assinado && l.semCadastro).map((l) => l.nome), sem = L.filter((l) => !l.assinado && !l.janela && disponibilidade(l, O).titulo === "Sem cadastro").map((l) => l.nome);
-    $("sub").textContent = `Em vigor para ${lista(L.filter((l) => l.assinado).map((l) => l.nome))}.`;
+    const O = abertas(), livres = L.filter((l) => disponibilidade(l, O).livre).map((l) => l.nome), nj = L.filter((l) => l.janela).length, fora = L.filter((l) => l.assinado && l.semCadastro).map((l) => l.nome), refazer = L.filter((l) => l.novaAssinatura).map((l) => l.nome), valem = L.filter((l) => l.assinado).map((l) => l.nome), sem = L.filter((l) => !l.assinado && !l.novaAssinatura && !l.janela && disponibilidade(l, O).titulo === "Sem cadastro").map((l) => l.nome);
+    $("sub").textContent = valem.length ? `Em vigor para ${lista(valem)}.` : "Nenhum agente pode usar esta autorização agora.";
     $("corpo").className = "sit"; $("corpo").innerHTML = `<section class="card vigor" aria-label="Delegação em vigor">
         <dl><div><dt>Autorização</dt><dd>${v.permanente ? "Permanente, até você revogar" : "Até " + esc(dataCompleta(v.ate))}</dd></div><div><dt>Projetos</dt><dd>${v.projetos ? esc(v.projetos.join(", ")) : "Todos"}</dd></div><div><dt>Assinada em</dt><dd>${esc(dataCompleta(v.registrada_em))}</dd></div></dl>
         <div class="atos"><button type="button" class="bt l" data-ato="trocar">Mudar delegação</button>${revogarBt}</div>
         ${ligado ? "" : `<p class="nota am">As janelas delegadas estão desligadas na Central. A assinatura está guardada e nenhuma janela abre até ligar.</p>`}
         ${vence ? `<p class="nota am">A validade está no fim. Para continuar, assine outra em “Mudar delegação”.</p>` : ""}
-        ${fora.length ? `<p class="nota am">${lista(fora)} ${fora.length > 1 ? "estão" : "está"} nesta autorização sem cadastro completo. Para retirar, assine outra em “Mudar delegação”.</p>` : ""}</section>
+        ${fora.length ? `<p class="nota am">${lista(fora)} ${fora.length > 1 ? "estão" : "está"} nesta autorização sem cadastro completo. Para retirar, assine outra em “Mudar delegação”.</p>` : ""}
+        ${refazer.length ? `<p class="nota am" id="refazer">${lista(refazer)} ${refazer.length > 1 ? "saíram" : "saiu"} desta autorização porque o cadastro mudou. Para voltar, assine outra em “Mudar delegação”.</p>` : ""}</section>
       <section class="card"><h2>Agentes <small>${livres.length ? `${lista(livres)} ${livres.length > 1 ? "disponíveis" : "disponível"}` : "nenhum disponível agora"}; ${nj ? nj + (nj > 1 ? " janelas abertas" : " janela aberta") : "nenhuma janela aberta"}</small></h2>
-        <ul class="janelas">${L.filter((l) => !sem.includes(l.nome)).map((l) => { const s = estadoJanela(l, { ligado, vigente: true }, t), x = disponibilidade(l, O), det = s.detalhe ? `. ${s.detalhe}` : ""; return `<li data-agente="${l.id}"><b class="dev">${l.nome}</b><div><strong class="${x.tom}">${x.titulo}</strong><span>${esc(l.assinado || l.janela ? `Janela: ${s.titulo.charAt(0).toLowerCase() + s.titulo.slice(1)}${det}` : s.titulo + (l.trava ? ". " + l.trava : ""))}</span></div>
+        <ul class="janelas">${L.filter((l) => !sem.includes(l.nome)).map((l) => { const s = estadoJanela(l, { ligado, vigente: true }, t), x = disponibilidade(l, O), det = s.detalhe ? `. ${s.detalhe}` : ""; return `<li data-agente="${l.id}"><b class="dev">${l.nome}</b><div><strong class="${x.tom}">${x.titulo}</strong><span>${esc(l.assinado || l.novaAssinatura || l.janela ? `Janela: ${s.titulo.charAt(0).toLowerCase() + s.titulo.slice(1)}${det}` : s.titulo + (l.trava ? ". " + l.trava : ""))}</span></div>
           <div class="cap">${saldoHtml(l)}${l.assinado ? `<span>Até ${l.limites?.janela ?? l.assinado.janela} por janela, de até ${l.limites?.horas ?? l.assinado.horas} h</span>${l.limites?.pratico < l.limites?.dia ? `<span>Na prática, até ${l.limites.pratico}: intervalo do canal</span>` : ""}` : ""}</div></li>`; }).join("")}</ul>${sem.length ? `<p class="dica" id="sem">${lista(sem)}: sem cadastro na Central e fora da delegação.</p>` : ""}</section>
       <section class="card" id="ords">${ordensHtml()}</section>
       <details class="card" id="hist"><summary>Últimos acontecimentos</summary><ol>${(d.situacao.eventos || []).map((x) => evento(x, t)).map((x) => `<li><time>${esc(x.quando)}</time><div><b>${esc(x.titulo)}</b><span>${esc(x.detalhe)}</span></div></li>`).join("") || "<li>Nada registrado ainda.</li>"}</ol></details>`;
@@ -53,8 +54,8 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
     for (const l of L) linhaDev(l); lerOpcoes();
   }
   function infoDev(l, v) {
-    const x = disponibilidade(l, abertas()), t = l.impede || (l.faltas.length ? `Só começa depois de resolver: ${lista(l.faltas.map(falta))}` : `${x.titulo}. ` + (l.saldo ? `Saldo agora: ${l.saldo.livre} de ${l.saldo.limite} em 24 h` : "Sem leitura do saldo"));
-    return { className: l.impede || l.faltas.length ? "am" : "", textContent: t + (v && l.pratico && l.pratico < v.dia ? `. O intervalo do canal dele só deixa chegar a ${l.pratico} em 24 h` : "") };
+    const x = disponibilidade(l, abertas()), t = l.impede || (l.faltas.length ? `Só começa depois de resolver: ${lista(l.faltas.map(falta))}` : `${l.novaAssinatura ? "Saiu da autorização atual porque o cadastro mudou. Marque para incluir de novo" : x.titulo}. ` + (l.saldo ? `Saldo agora: ${l.saldo.livre} de ${l.saldo.limite} em 24 h` : "Sem leitura do saldo"));
+    return { className: l.impede || l.novaAssinatura || l.faltas.length ? "am" : "", textContent: t + (v && l.pratico && l.pratico < v.dia ? `. O intervalo do canal dele só deixa chegar a ${l.pratico} em 24 h` : "") };
   }
   function linhaDev(l) {
     const li = raiz.querySelector(`.devs li[data-agente="${l.id}"]`), v = e.agentes[l.id], { textContent: info, className } = infoDev(l, v); li.classList.toggle("sel", !!v);

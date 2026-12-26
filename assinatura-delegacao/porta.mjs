@@ -1,4 +1,4 @@
-// D7 · porta para a função pts-hml. As rotas abaixo AINDA NÃO ESTÃO no servidor: são as da proposta do D4 para o D1 (janelas-delegadas-d4/painel/capacidade-painel.patch, 5bc62c8).
+// D7 · porta para a função pts-hml. As rotas abaixo AINDA NÃO ESTÃO no servidor: são as da proposta do D4 para o D1 (janelas-delegadas-d4/painel/capacidade-painel.patch, 69eb3e6).
 // Endereço único para tela, D4 e D1: janelas-joana. Não confundir com /painel/central/delegacao, que já existe e trata de quem pode emitir ORDENS.
 export const ROTA = "/pts/v1/painel/central/janelas-joana";
 export function criarPorta({ base, token, prazo = 20000 }) {

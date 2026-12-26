@@ -8,6 +8,7 @@
 | Dia a dia: abrir, renovar, fechar, próxima ordem | nada |
 | Começar | uma assinatura (delegação); duas se quiser mais de 24 em 24 horas |
 | Mudar desenvolvedor, projeto ou limite para cima | assina outra |
+| Desenvolvedor que perdeu o cadastro e foi recadastrado | assina outra, depois do recadastro |
 | Reduzir limite, pausar, retomar ou revogar | sem assinatura |
 
 ## Peças
@@ -16,7 +17,7 @@
 | Banco, leitor de frases e propostas do painel | esta pasta |
 | Encaixe na nativa r9.1 (`919bde4`) | D1, `db48190`: `integracao-janelas-joana/nativa/nativa-r9-1.patch` |
 | Função `pts-hml` com sufixo `-jj2`, sobre a v2.14-d3 | D1 monta e publica no solutions-tests |
-| Tela de assinatura | D7, `97f9eaa` |
+| Tela de assinatura | D7, `09d49e6` |
 
 Ao trazer esta pasta, o D1 copia também `nativa/janelas.mjs` para `integracao-janelas-joana/nativa/`: o `preparar.sh` dele exige os dois iguais. O patch da r9.1 entra sem mudança.
 
@@ -37,16 +38,19 @@ Ao trazer esta pasta, o D1 copia também `nativa/janelas.mjs` para `integracao-j
 1. Conferir em https://claude.ai/settings/usage que os créditos extras estão **desligados**. Ligados, o que passar do plano pode ser cobrado.
 2. Sem janela assinada pelo Renato aberta, assinar a capacidade: 24, 50, 100 ou 200 por agente em 24 horas. Ficando em 24, pular.
    `CAPACIDADE-JANELA/1 nivel=200 | desenvolvedor-3 janela=50 dia=200 | dev1-claude janela=50 dia=200 | custo 0`
-3. Assinar a delegação, sempre **depois** da capacidade, com os números desejados:
+3. Conferir o cadastro de cada agente que vai entrar: canal, identidade ativa e na validade, e limites aprovados. Faltando um, o banco recusa a assinatura inteira (`agente`) e diz qual é.
+4. Assinar a delegação, sempre **depois** da capacidade e do cadastro, com os números desejados:
    `DELEGACAO-JANELA/1 joana-nativa | desenvolvedor-3 janela=50 dia=200 horas=12 | dev1-claude janela=50 dia=200 horas=12 | projetos * | custo 0 | ate permanente`
-4. `select public.joana_janelas('situacao', '{}')`: conferir a delegação, o nível e o campo `pratico`.
+5. `select public.joana_janelas('situacao', '{}')`: conferir a delegação, o nível e o campo `pratico`.
 
 A tela monta os textos. Para o piloto, o D3 pediu capacidade em 24 e só D1 e D3. Os 200 são teto, não meta: a rotina aceita 30 disparos por hora, o intervalo do canal limita o dia (10 min dão até 144; 30 min, 48) e a conta tem o limite do plano. Acima disso a ordem espera, sem custo.
 
 ## Parte 3: ligar
-Só com o F-4 conferido pelo D3, passkey real testada, `jd_prontidao` do D1 e do D3 sem faltas, vigia ligada e Renato, Joana e D1 presentes. Então `sql/ligar.sql` e os passos C1 a C8 do D7.
+Só com o F-4 e o B-1 (`33a8867`) conferidos pelo D3, passkey real testada, `jd_prontidao` do D1 e do D3 sem faltas, vigia ligada e Renato, Joana e D1 presentes. Então `sql/ligar.sql` e os passos C1 a C8 do D7.
 
 **Limite conhecido (F-3 do D3).** Se a janela já fechou, a ordem de um projeto que só entra na nova delegação não sai sozinha, e a situação mostra "sem trabalho". Com a janela ainda aberta, ela sai. Contorno: depois de assinar outra delegação, abrir a janela do agente uma vez. Não ocorre na primeira assinatura com `projetos *`.
+
+**Recadastro.** Quem perde o canal, a identidade ou os limites sai da autorização e, recadastrado, não volta sozinho: o Renato assina outra delegação. A validade da identidade precisa ser renovada **antes** de vencer; o D3 registrou que a do `d3-hml` vence em 31/12 às 23h59.
 
 ## Reversão, da mais leve à completa
 | Para | Fazer | Efeito |
