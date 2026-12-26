@@ -298,6 +298,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-joana-historico.js"></script>   <!-- D7 (22/12): as mensagens da pessoa voltam ao histórico da conversa com a Joana, na ordem (só GET na rota do D4) -->
 <script src="paineis/estudio-formatacao.js"></script>   <!-- D7 (22/12): **negrito**, listas etc. formatados nas respostas da Joana; o texto registrado não muda -->
 <script src="paineis/estudio-caixa.js"></script>   <!-- D7 (22/12): ocultar e mostrar a caixa de mensagem; rascunho e anexos por projeto -->
+<script src="paineis/estudio-entregas.js"></script>   <!-- D7 (26/12): prévia, código e arquivos das entregas, no repositório e commit de cada uma (tirar a linha desfaz) -->
 <script src="paineis/estudio-envios.js"></script>   <!-- D7 (22/12): mensagens à Joana pendentes, entregues e não enviadas, na conversa do projeto delas -->
 <script src="paineis/estudio-memoria.js"></script>   <!-- D1 (22/12): Memória da Joana — a mesma para o Estúdio e o ChatGPT; só o Renato aprova (tirar a linha desfaz) -->
 <script src="paineis/estudio-dia.js"></script>   <!-- D5: Central "Hoje" (só leitura; EstudioDia.desligar() desfaz na hora) -->
@@ -897,6 +898,7 @@ const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class=
 async function desenharAba() {
   const d = $("devc"); if (!d) return;
   const a = E.aba, p = E.projeto;
+  if (window.EstudioEntregas && await EstudioEntregas.desenhar(a, d)) return;   // D7: entrega do desenvolvedor, no repositório e commit dela
   if (a === "previa") {
     const tem = E.pedido && E.pedido.etapa === 4;
     d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>
@@ -928,6 +930,7 @@ async function desenharAba() {
     const [ax, docs] = await Promise.all([rest(`anexos?select=id,nome,tipo,bytes,origem,por,em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=100`).catch(() => []), rest("documentos?select=chave,titulo,versao,atualizado_em&order=atualizado_em.desc").catch(() => [])]);
     d.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Anexos do projeto</h3>${ax.length ? ax.map((x) => `<div class="ver"><span>${ic(x.tipo?.startsWith("image/") ? "galeria" : "clipe")} ${esc(x.nome)}</span><small style="color:var(--cinza)">${(x.bytes / 1024).toFixed(0)} KB · ${dia(x.em)}</small><button class="bt l" data-ver="${x.id}">Abrir</button><button class="bt l" data-bx="${x.id}">${ic("baixar")}</button></div>`).join("") : `<div class="vazio">Nenhum anexo ainda. Use o clipe, a câmera ou a galeria na conversa.</div>`}</div>
       <div class="card"><h3>Documentos do Estúdio</h3>${docs.map((x) => `<div class="ver" style="cursor:pointer" data-doc="${esc(x.chave)}"><span>${esc(x.titulo)}</span><small style="color:var(--cinza)">v${esc(x.versao)} · ${dia(x.atualizado_em)}</small></div>`).join("") || `<div class="vazio">Sem documentos.</div>`}</div>`;
+    if (window.EstudioEntregas) EstudioEntregas.arquivos(d);   // D7: os arquivos da entrega escolhida, acima dos anexos
     d.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = () => verAnexo(Number(b.dataset.ver))));
     d.querySelectorAll("[data-bx]").forEach((b) => (b.onclick = async () => { try { const r = await painelF({ acao: "anexo_link", id: Number(b.dataset.bx), baixar: true }); window.open(r.url, "_blank", "noopener"); } catch (e) { aviso(e.message); } }));
     d.querySelectorAll("[data-doc]").forEach((b) => (b.onclick = () => verDocumento(b.dataset.doc)));

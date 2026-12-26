@@ -5,10 +5,12 @@
 //   anexo_enviar     guarda um arquivo/foto da conversa no balde privado estudio-anexos (até 10 MB, sha256 conferido)
 //   anexo_link       link temporário (2 min) para abrir ou baixar um anexo
 //   codigo           lê o arquivo principal do projeto no GitHub (só leitura, até 3 MB)
+//   entregas         (D7) entregas dos desenvolvedores no projeto; entrega e entrega_arquivo abrem uma delas (ver entrega.ts; só leitura)
 //   classificar      separa uma decisão em "do Renato" ou "teste técnico" (somente-acréscimo; não decide nada)
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import * as entregas from "./entrega.ts";
 
-const VERSAO = "estudio-painel v1";
+const VERSAO = "estudio-painel v2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ORIGENS = new Set(["https://rf-sistemas.github.io"]);
 function cors(req: Request): Record<string, string> {
@@ -29,6 +31,16 @@ async function operador(req: Request): Promise<string | null> {
   if (!email) return null;
   const { data: op } = await sb.from("operadores").select("email").eq("email", email).eq("ativo", true).maybeSingle();
   return op ? email : null;
+}
+
+const tokenGitHub = async (): Promise<string> => Deno.env.get("GITHUB_TOKEN") || (await sb.rpc("ler_segredo", { p_nome: "github_token" })).data || "";
+/** Só as leituras que o painel já tinha: as mesmas operações do pts-hml e o mesmo token do GitHub. */
+function leitura(): entregas.Dep {
+  let token: Promise<string> | null = null;
+  return {
+    rpc: async (nome, args) => { const { data, error } = await sb.rpc(nome, args); if (error) throw new entregas.Recusa(502, "a Central não respondeu: " + error.message.slice(0, 120)); return data; },
+    gh: async (caminho, accept) => { const t = await (token ??= tokenGitHub()); return await fetch("https://api.github.com" + caminho, { headers: { ...(t ? { Authorization: "Bearer " + t } : {}), Accept: accept } }); },
+  };
 }
 
 async function tratar(req: Request): Promise<Response> {
@@ -87,13 +99,23 @@ async function tratar(req: Request): Promise<Response> {
     const { data: pj } = await sb.from("projetos").select("repo,arquivo").eq("id", String(b.projeto || "")).maybeSingle();
     if (!pj?.repo) return J({ erro: "projeto sem repositório cadastrado" }, 404);
     const ramo = /^[\w./-]{1,100}$/.test(String(b.ramo || "")) ? b.ramo : "main";
-    const gh = Deno.env.get("GITHUB_TOKEN") || (await sb.rpc("ler_segredo", { p_nome: "github_token" })).data || "";
+    const gh = await tokenGitHub();
     const r = await fetch(`https://api.github.com/repos/${pj.repo}/contents/${pj.arquivo || "index.html"}?ref=${encodeURIComponent(ramo)}`,
       { headers: { ...(gh ? { Authorization: "Bearer " + gh } : {}), Accept: "application/vnd.github.raw+json" } });
-    if (!r.ok) return J({ erro: `GitHub ${r.status}: o token de leitura não alcança ${pj.repo} ou o ramo não existe` }, 502);
+    if (!r.ok) return J({ erro: r.status === 404 ? `GitHub 404: não há ${pj.arquivo || "index.html"} no ramo ${ramo} de ${pj.repo} (ou a leitura não alcança esse repositório)` : `GitHub ${r.status} ao ler ${pj.repo}` }, 502);
     const txt = await r.text();
     if (txt.length > 3_000_000) return J({ erro: "arquivo grande demais para visualizar" }, 413);
     return J({ repo: pj.repo, arquivo: pj.arquivo, ramo, bytes: txt.length, conteudo: txt });
+  }
+
+  if (["entregas", "entrega", "entrega_arquivo"].includes(b.acao)) {
+    const projeto = String(b.projeto || ""), ordem = String(b.ordem || "");
+    if (!ID.test(projeto)) return J({ erro: "projeto inválido" }, 422);
+    try {
+      if (b.acao === "entregas") return J({ projeto, entregas: await entregas.listar(leitura(), projeto) });
+      if (b.acao === "entrega") return J(await entregas.abrir(leitura(), projeto, ordem));
+      return J(await entregas.arquivo(leitura(), projeto, ordem, String(b.caminho || "")));
+    } catch (e) { if (e instanceof entregas.Recusa) return J({ erro: e.message }, e.status); throw e; }
   }
 
   if (b.acao === "classificar") {
