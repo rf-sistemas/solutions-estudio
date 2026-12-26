@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261226181145-79a5a5-caixa",
+ "agente": "dev1-rotina",
+ "em": "2026-12-26T18:11:45.844Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "Cz4yqVY5/ub6PvLw",
+  "tag": "kycJOSpwbm6RMnsoGAC+PA==",
+  "dados": "BSpDPRHAaldIs8vBksihaw=="
+ },
+ "assinatura": "BKaeWj6mmrcX4/fKDq+r81jN3r3p8sQspYDGi5lipLbFqvl7ZkTsQewFx9FeDk1io09zzF1djNEbaN/LqLtjBg=="
+}
