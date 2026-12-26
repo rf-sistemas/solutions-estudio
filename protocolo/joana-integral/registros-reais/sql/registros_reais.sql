@@ -11,6 +11,14 @@ do $$ begin
     raise exception 'PARAR: falta a base da nativa (v1.8.2) ou da Central'; end if;
 end $$;
 -- p = {protocolo, seq, tarefas?: [TSK-…]}   (tarefas: as que a ferramenta consultar_maestro devolveu; ordena na frente, não dá acesso a mais nada)
+-- L-2 (parecer D3 d9f3e1f): motivo do retorno automático em espera desta tarefa, se o retorno nativo estiver instalado (sem ele, nulo)
+create or replace function joana_memoria._reg_ciclo(p_tarefa text) returns text language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $f$
+declare m text; begin
+  if to_regclass('joana_memoria.retornos') is null then return null; end if;
+  execute 'select left(r.motivo, 300) from joana_memoria.retornos r where r.tarefa = $1 and r.estado = ''aguardando'' order by r.atividade desc limit 1' into m using p_tarefa;
+  return m;
+end $f$;
+revoke all on function joana_memoria._reg_ciclo(text) from public, anon, authenticated;
 create function public.joana_integral_registros(p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $f$
 declare pd estudio_joana.pedidos; ev estudio_joana.eventos; titular text; agora timestamptz := now(); saida jsonb; n_total int; t jsonb; o jsonb; ts jsonb := '[]'; os jsonb; ok boolean;
 begin
@@ -36,7 +44,7 @@ begin
               from uni u join pts_hml.tarefas tf on tf.id = u.tarefa),
     num as (select l.*, row_number() over (order by l.g, l.mexida desc nulls last, l.tarefa) n from lig l)
   select (select count(*) from num), coalesce(jsonb_agg(jsonb_build_object('tarefa', n1.tarefa, 'titulo', n1.titulo, 'projeto', n1.projeto, 'executor', n1.executor, 'demanda', n1.demanda,
-      'citada', n1.g = 1, 'do_pedido', n1.do_pedido, 'estado_maestro', n1.estado, 'atualizada_em', n1.atualizado_em,
+      'citada', n1.g = 1, 'do_pedido', n1.do_pedido, 'estado_maestro', n1.estado, 'ciclo', joana_memoria._reg_ciclo(n1.tarefa),   -- L-2 'atualizada_em', n1.atualizado_em,
       'ordens_total', (select count(*) from pts_hml.ordens c where c.tarefa = n1.tarefa and c.tipo <> 'controle'),
       'ordens', (select coalesce(jsonb_agg(q.x order by q.id desc), '[]') from (select o4.id, jsonb_build_object('codigo', o4.ordem_id, 'para', o4.para, 'tipo', o4.tipo, 'estado', o4.estado,
             'finalidade', pts_hml._joana_nome(substring(o4.texto from '^\[finalidade: *([a-z0-9-]{1,60})\]')), 'emitida_em', o4.criada_em, 'expira_em', o4.expira_em, 'vencida', coalesce(o4.expira_em <= agora, false),

@@ -1,0 +1,5 @@
+✖ CR-01 A-1: resposta verdadeira sobre o D1 fica inteira, com o encaminhador ligado e desligado
+✖ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+nativa BASE=r91 FUNC=a da base: 89 ok, 2 diferenças
+unidade BASE=r91 FUNC=a da base: 100 ok, 0 diferenças
+retorno BASE=r91 FUNC=a da base: 71 ok, 0 diferenças

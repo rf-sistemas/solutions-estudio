@@ -1,0 +1,44 @@
+✔ detectado: parecer sem autenticação vira veredito
+✔ detectado: CORRIGIR lido como aprovado
+✔ detectado: parecer de outro commit vale
+✔ detectado: parecer ilegível vira aprovação
+✔ detectado: ordem informar conta como entrega
+✔ detectado: negação ignorada
+✔ detectado: frase sobre o Maestro é desmentida
+✔ detectado: frase com dois assuntos é julgada
+✔ detectado: lista cortada em silêncio
+✔ detectado: falha de leitura calada no fim
+✔ detectado: não titular recebe aviso de falha
+✔ detectado: painel lido é alterado
+✔ detectado: frase sem código sai do texto
+✔ detectado: limite de 4000 estourado
+✔ detectado: vencida não é dita
+unidade: 15 de 15 detectados
+✔ detectado: titular não conferido
+✔ detectado: porta aberta a quem não é o serviço
+✔ detectado: execução liberada ao público
+✔ detectado: citada não vem na frente
+✔ detectado: erro na conferência vale como sim
+✔ detectado: parecer sempre autenticado
+✔ detectado: total é o das mostradas
+✔ detectado: vale também para comando
+✔ detectado: ordem mais antiga primeiro
+✔ detectado: não refaz
+✔ detectado: linha antiga repetida
+✔ detectado: refaz sem limite conjunto
+✔ detectado: painel sem a correção
+✔ detectado: L-1 sem a trava da ordem acionada
+✔ detectado: L-1 desligado: retomada acionada volta ao modelo
+✔ detectado: L-2 linha sem o ciclo em espera
+✔ detectado: V-1a não-duplicar não solta
+✔ detectado: L-2 banco sem o motivo
+✔ detectado: V-2 desligado
+✔ detectado: V-1b código continua dúvida
+✖ NÃO detectado: V-2 qualquer número (passou, ou não chegou a rodar)
+✖ NÃO detectado: V-2 outro titular solta (passou, ou não chegou a rodar)
+✔ detectado: V-1a solta qualquer coisa depois da frase
+banco: 21 de 23 detectados
+✔ detectado: V-2 desligado
+✔ detectado: V-2 sem exigir a mensagem N
+✔ detectado: V-2 outro titular solta
+banco: 3 de 3 detectados

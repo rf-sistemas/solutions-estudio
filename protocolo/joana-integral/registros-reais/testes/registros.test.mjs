@@ -63,6 +63,6 @@ test("RG-10 comando de encaminhar e veto seguem o caminho de antes: mesma tarefa
   const t0 = N.intencao(b, p).tarefa, c = await falar(b, p, "Encaminhe ao D1: mostre a data na tela de tarefas.", N.modelo(N.CHAMA, N.OK)); assert.doesNotMatch(c.resposta, /estado no Maestro/, "comando no mesmo pedido não vira consulta"); assert.ok(!c.resposta.includes(t0)); assert.equal(N.conta(b, p).tsk, 2);
   const q = N.pedido(b), v = await falar(b, q, "Desenvolva um filtro por data, mas não encaminhe ainda.", N.modelo(N.CHAMA, "Certo.")); eq([N.conta(b, q).tsk, N.conta(b, q).ord, N.conta(b, q).fire], [0, 0, 0]); assert.ok(!v.resposta.includes(REG));
 });
-test("RG-11 limite que já existia no retorno nativo e não muda aqui: pergunta com o código da tarefa segura o ciclo até o 'prossiga'; a mesma pergunta sem o código, não (igual com ANTES=1)", async () => {
-  for (const [q, n] of [["Como está o pedido?", 2], ["Como está a TSK?", 1]]) { const b = await banco(), x = await pedir(b); await falar(b, x.p, q.replace("TSK", x.tarefa), N.modelo("Segue a situação.")); await d1(b, x.ord); await drenar(b); assert.equal(ordens(b, x.tarefa).length, n, q); }
+test("RG-11 (invertido pela V-1b, parecer D3 d9f3e1f): pergunta de andamento com o código da tarefa NÃO segura o ciclo, igual à pergunta sem o código (com VETOS=0 volta o limite antigo)", async () => {
+  for (const [q, n] of [["Como está o pedido?", 2], ["Como está a TSK?", process.env.VETOS === "0" ? 1 : 2]]) { const b = await banco(), x = await pedir(b); await falar(b, x.p, q.replace("TSK", x.tarefa), N.modelo("Segue a situação.")); await d1(b, x.ord); await drenar(b); assert.equal(ordens(b, x.tarefa).length, n, q); }
 });

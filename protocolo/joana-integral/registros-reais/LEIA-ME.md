@@ -41,8 +41,19 @@ O estado da tarefa no Maestro **não é alterado**: mudá-lo é regra do PTS, n�
 
 Volta: publicar a função anterior e, depois, `sql/registros_reais_volta.sql`. A ordem inversa também é segura: sem a porta, a Joana diz que a leitura falhou.
 
-## Achado que não corrigi
-**Citar o código da tarefa segura o ciclo automático.** "Como está a TSK-…?" ou "E a auditoria?" são lidas pelo retorno nativo como dúvida, e a próxima ordem só sai depois de "prossiga". "Como está o pedido?" e "O D1 já terminou?" não seguram. Já era assim em `f47eb85` (RG-11 dá o mesmo resultado sem esta entrega). Não mexi porque a ordem manda preservar o ciclo. Recomendo tratar em ordem própria, porque quem quer conferir um registro tende a citar o código.
+## Correções do parecer D3 `d9f3e1f` (26/12, 16:20)
+Incorporadas as correções que o D3 já provou (`sugestao/`), sem mudar a regra delas:
+- **L-1**: "Retome"/"prossiga" que termina com a ordem **acionada** responde só com o registro do servidor, sem chamar o modelo (caso das mensagens 271/273). Sem ordem acionada, segue como antes (RA-1); comando de encaminhar não muda (RA-2). Em `funcao/encaixar.mjs`.
+- **L-2**: a linha do registro leva "CICLO AUTOMÁTICO EM ESPERA: motivo" quando há retorno `aguardando` para a tarefa. O motivo vem de `joana_memoria.retornos` por `joana_memoria._reg_ciclo`, que dá nulo se o retorno nativo não estiver instalado (RA-4). Em `funcao/registros.mjs` e `sql/registros_reais.sql`.
+- **V-1 e V-2 (parte de banco)**: `sql/retorno_vetos.sql`, aplicado depois do retorno nativo, e a volta `sql/retorno_vetos_volta.sql`, que devolve `_ret_consulta` e `_ret_veto` idênticas às de `f47eb85` (RA-3).
+  - V-1a: "não emitir nova/outra ordem" + "o D1 já está trabalhando" não segura a auditoria; qualquer outra dúvida, veto ou condição segura (IV-3a..g).
+  - V-1b: código TSK/ORD numa pergunta de andamento vale como "o pedido". O RG-11 foi **invertido**: o achado anterior deixou de existir.
+  - V-2: "prossiga com o pedido da mensagem N" de outra conversa solta só com o mesmo titular, o mesmo projeto e o número certo (IV-4a/b, RA-5).
+- **V-2, parte de tela**: é do D4 (`joana-estudio-d4/adaptador/canal-joana-d4.mjs`, usar a conversa mais recente de `meusPedidos` quando não há conversa lembrada nem "+ Nova"). Não foi alterada aqui; a âncora pronta está em `sugestao/aplicar.mjs` do D3 (`d9f3e1f`).
+
+Testes: `testes/achados.test.mjs` (IV-1..IV-4c do D3, sem mudança, e RA-1..RA-5). `CICLO=1 bash testes/rodar.sh` roda RN/IN/AC do retorno nativo sobre o banco corrigido; `VETOS=0` mostra o banco sem V-1/V-2.
+
+Instalar (no HML só com autorização): retorno nativo, depois `registros_reais.sql`, depois `retorno_vetos.sql` (PARA se o retorno não estiver ou se já estiver aplicada). Voltar: `retorno_vetos_volta.sql`, depois `registros_reais_volta.sql`.
 
 ## Limites
 - Frase falsa **sem** código de tarefa faz refazer, mas não é cortada; o registro logo abaixo a corrige.

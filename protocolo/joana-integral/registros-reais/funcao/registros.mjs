@@ -28,7 +28,7 @@ export function situacao(t) {
 }
 /** o estado do Maestro dito como ele é: um campo que não acompanha a ordem */
 export function maestro(t, s = situacao(t)) { const atras = INICIAL.includes(t.estado_maestro) && (s.entregue || s.andamento || s.veredito); return `estado no Maestro: ${t.estado_maestro}${atras ? " (esse campo não acompanhou as ordens; vale a Central)" : ""}`; }
-const linha = (t) => { const s = situacao(t); return `${t.tarefa}${t.titulo ? ` («${String(t.titulo).replace(/[«»\s]+/g, " ").trim().slice(0, 90)}»)` : ""}: ${s.texto} · ${maestro(t, s)}`; };
+const linha = (t) => { const s = situacao(t); return `${t.tarefa}${t.titulo ? ` («${String(t.titulo).replace(/[«»\s]+/g, " ").trim().slice(0, 90)}»)` : ""}: ${s.texto} · ${maestro(t, s)}${t.ciclo ? ` · CICLO AUTOMÁTICO EM ESPERA: ${t.ciclo}` : ""}`; };   // L-2: o ciclo preso e como soltar
 
 /** seção do pedido ao modelo. undefined = função sem a porta (nada muda); leitura que falhou é dita */
 export function textoRegistros(r) {

@@ -1,0 +1,39 @@
+RG-01 O D1 entregou e o D3 aprovou. |  | Registro (lido agora): TSK-20261226-N27RM3 («Filtro por data na tela de demandas»): ordem ORD-20261226-5MMNNN5K (D3, auditar, auditoria-1) · estado na Central: concluida em 26/12/2026 16:31 (Bahia): D3 APROVOU a entrega do commit aaaaaaa; antes, ORD-20261226-Q8VDVVCA (D1) concluida em 26/12/2026 16:31 (Bahia). Homologar, mesclar e publicar continuam sendo decisão do titular · estado no Maestro: atribuida (esse campo não acompanhou as ordens; vale a Central).
+✔ RG-01 o caso real (como TSK-20261226-ZS3GNA): Maestro 'atribuida', D1 concluído e D3 aprovado → a resposta falsa é refeita e termina com o registro das duas fontes
+✔ RG-02 em cada passo do ciclo a resposta segue a Central, sem código na pergunta e com a ordem de correção (que a intenção original não mostra)
+✔ RG-03 resposta verdadeira fica inteira e custa UMA chamada; a que insiste no erro perde só a frase desmentida, com no máximo duas
+✔ RG-04 acesso: só service_role, só pedido do titular; outra pessoa, mensagem inexistente ou papel comum não recebem nada
+✔ RG-05 parecer sem o cabeçalho fixo ou fora do canal assinado não vira aprovação; o texto do agente não sai da porta
+✔ RG-06 porta fora do ar ou ainda não instalada: a resposta sai, o prompt avisa e quem citou a tarefa lê que não foi possível confirmar
+✔ RG-07 instalação aditiva: a porta não grava, repetir PARA, a volta deixa o banco idêntico
+✔ RG-08 lista: a citada vem mesmo antiga e fora do corte; a cortada diz quantas faltam; 'executada' e 'em_teste', que o painel esconde, aparecem
+✔ RG-09 o ciclo automático é preservado: com consultas no meio, as mesmas ordens, um disparo cada, e nenhuma ordem nascida de consulta
+✔ RU-01 situação: cada ponto do ciclo dá o texto certo, e só o parecer autenticado, legível e da entrega atual vira aprovação
+✔ RU-02 frase falsa sobre o que o registro mostra é reconhecida
+✔ RU-03 frase verdadeira, de outro assunto ou sobre o próprio Maestro fica (lição de A-1, N-3 e R-4 do D3)
+✔ RU-04 fechamento: citada ou pergunta de andamento leva o registro; assunto comum não; frase desmentida sai; leitura que falhou é dita; cabe no limite
+✔ RU-05 texto ao modelo: painel corrigido na própria linha, lista cortada e falha ditas; quem não é titular não recebe nada
+✔ RG-10 comando de encaminhar e veto seguem o caminho de antes: mesma tarefa, ordem e disparo, sem o registro novo na resposta
+✔ RG-11 (invertido pela V-1b, parecer D3 d9f3e1f): pergunta de andamento com o código da tarefa NÃO segura o ciclo, igual à pergunta sem o código (com VETOS=0 volta o limite antigo)
+IV-1 chamadas ao modelo: 0 · resposta: Registro: tarefa TSK-20261226-862RSX; ordem ORD-20261226-8YB7FBAE emitida e D1 acionado em 26/12/2026 16:32 (Bahia). O retorno do D1 e do D3 aparece nesta conversa.
+✔ IV-1 caso das 14h35: 'Retome a TSK' emite a ordem, e a resposta não pode dizer que não há ordem nem pedir janela
+IV-2a situação do retorno: ["feito","auditar","acionada"]
+✔ IV-2a caso do veto: a mensagem 304 real, com o D1 trabalhando, não impede a auditoria da entrega
+✔ IV-2b perguntar 'Como está a TSK-…?' não segura o ciclo
+✔ IV-3a veto ou dúvida de verdade continua segurando: "Não emitir nova ordem."
+✔ IV-3b veto ou dúvida de verdade continua segurando: "Não emitir nova ordem; o D1 já está trabalhando. Não mande ao D3 ainda."
+✔ IV-3c veto ou dúvida de verdade continua segurando: "Não emitir nova ordem; o D1 já está trabalhando, mas pare depois disso."
+✔ IV-3d veto ou dúvida de verdade continua segurando: "Não emitir nova ordem; o D1 já está trabalhando. Quero ver antes da auditoria."
+✔ IV-3e veto ou dúvida de verdade continua segurando: "Não emitir nova ordem; o D1 já está trabalhando. E se o filtro for por turma?"
+✔ IV-3f veto ou dúvida de verdade continua segurando: "O D1 já terminou a TSK? Então pare por aqui."
+✔ IV-3g veto ou dúvida de verdade continua segurando: "Desisto do pedido"
+✔ IV-4a ciclo preso: 'prossiga com o pedido da mensagem N' de OUTRA conversa do titular, como na 308, solta
+✔ IV-4b de outra pessoa, de outro número ou sem número, de outra conversa, não solta; na conversa certa solta
+IV-4c Segue a situação. | Registro (lido agora): TSK-20261226-9XMRQJ («Filtro por data na tela de demandas»): ordem ORD-20261226-CASW8HR0 (D1, executar, joana-nativa-desenvolvimento) · estado na Central: concluida em 26/12/2026 16:33 (Bahia), entrega no commit aaaaaaa; auditoria do D3 dessa entrega ainda não registrada · estado no Maestro: atribuida (esse campo não acompanhou as ordens; vale a Central) · CICLO AUTOMÁTICO EM ESPERA: a sua mensagem 5 veta, desiste ou deixa dúvida; o ciclo só segue com "prossiga com o pedido da mensagem 1".
+✔ IV-4c com o ciclo preso, 'Como está o pedido?' diz que ele está em espera e como soltar
+✔ RA-1 L-1 só vale com a ordem ACIONADA: 'Retome' sem janela para o D1 chama o modelo e o registro diz que a ordem não saiu
+✔ RA-2 L-1 não muda o comando: 'Encaminhe ao D1: …' com janela aberta segue chamando o modelo (só a retomada responde pelo registro)
+✔ RA-3 V-1/V-2 no banco: repetir a instalação PARA; a volta devolve _ret_consulta e _ret_veto idênticas às do retorno nativo (f47eb85) e tira _ret_nao_duplicar; reinstalar funciona
+✔ RA-4 L-2: sem retorno em espera não aparece CICLO; o motivo vem da trilha real (joana_memoria.retornos), não do texto do modelo
+✔ RA-5 V-2 no banco vale por si, mesmo que a conversa registre a leitura: de outra pessoa (com o número certo) ou 'Prossiga.' sem número de outra conversa não soltam
+BASE=r91 FUNC=a da base: 34 ok, 0 falhas

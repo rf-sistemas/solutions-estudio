@@ -20,3 +20,14 @@ RG-04, RG-07, RG-10, RG-11 e RU-01 a RU-05 passam também sem o encaixe: provam 
 
 ## Não comprovado
 HML, Deno, Supabase e modelo reais. O modelo, o `/fire`, o GitHub, as sessões dos agentes e a passagem do tempo são simulados. Nada foi instalado, ligado, publicado ou gasto.
+
+## Correções do parecer D3 `d9f3e1f` (26/12/2026)
+| Prova | Resultado |
+|---|---|
+| Suíte com as correções (`testes-d9f3e1f.txt`): RG 11 + RU 5 + IV 13 + RA 5 | 34/34 |
+| Sem V-1/V-2 no banco, `VETOS=0` (`sem-vetos-d9f3e1f.txt`) | IV-2a, IV-2b, IV-4a e RA-3 reprovam, como devem |
+| Ciclo automático RN/IN/AC do retorno nativo (`ciclo-d9f3e1f.txt`) | 71/71 |
+| Defeitos plantados (`defeitos-d9f3e1f.txt`) | unidade 15/15 · banco 23/23 (10 novos: L-1 ×2, L-2 ×2, V-1 ×3, V-2 ×3) |
+| Regressão (`regressao-d9f3e1f.txt`) | nativa 89 ok e as mesmas 2 diferenças intencionais · unidade 100/100 · retorno 71/71 |
+
+Antes da RA-5, dois defeitos plantados da V-2 (titular e número) passavam: a própria conversa já não registra leitura nesses casos, então o IV-4b não provava a regra do banco. A RA-5 grava a leitura à mão e prova que o banco segura sozinho.

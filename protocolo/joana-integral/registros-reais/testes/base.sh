@@ -9,7 +9,7 @@ RX=$(mktemp -d); chmod 755 "$RX"; git -C "$RAIZ" archive $RET protocolo/joana-in
 sed -i "s|REPO_GIT=\$(git -C \"\$QUI\" rev-parse --show-toplevel)|REPO_GIT=$RAIZ|" "$RNT/base.sh"
 source "$RNT/base.sh"; trap 'parar_pg; rm -rf "$T" "$X" "$RC" "$BX" "$RX"' EXIT
 git -C "$RAIZ" show $SHA93:protocolo/joana-integral/v16/joana_integral_v1_6_painel.sql > "$X/painel.sql"; cp "$RR"/sql/*.sql "$X/"; chmod a+r "$X"/*.sql
-$PSQL -q -c "create database rr template rn"; ap2 rr "$X/painel.sql"; ap2 rr "$X/registros_reais.sql"
+$PSQL -q -c "create database rr template rn"; ap2 rr "$X/painel.sql"; ap2 rr "$X/registros_reais.sql"; [ "${VETOS:-1}" = 1 ] && ap2 rr "$X/retorno_vetos.sql"   # V-1 e V-2 (banco); VETOS=0: o retorno nativo como em f47eb85
 F0=$BASEV/funcao; if [ "${FUNC:-}" = r93 ]; then git -C "$RAIZ" archive $SHA93 protocolo/joana-integral/v183/funcao | tar -x -C "$RX"; F0=$RX/protocolo/joana-integral/v183/funcao; fi
 node "$RNT/../funcao/encaixar.mjs" "$F0" "$BX/f-ret" > /dev/null || exit 1; node "$RR/funcao/encaixar.mjs" "$BX/f-ret" "$BX/f-rr" > /dev/null || exit 1
 [ -n "${ANTES:-}" ] && D=f-ret || D=f-rr; export FUNCAO=file://$BX/$D/ FUNCAO_RN=$BX/$D/ MOLDE_RN=rr
