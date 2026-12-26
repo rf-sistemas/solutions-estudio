@@ -1,0 +1,17 @@
+✔ começa pendente e alterna a cada clique, ida e volta (550.421223ms)
+✔ nada é gravado: recarregar volta para pendente (145.20204ms)
+✔ funciona pelo teclado (Enter e espaço), e o estado é anunciado (81.083928ms)
+✔ funciona isolada, como a aba Prévia do Estúdio abre (sandbox=allow-scripts) (132.772154ms)
+✔ independente: só o próprio arquivo é carregado, e a rede fica bloqueada (126.488575ms)
+✔ dados fictícios: aviso visível, sem código real nem e-mail (69.542418ms)
+✔ computador (1280×800): sem rolagem lateral, botão de 44 px ou mais nos dois estados (258.412869ms)
+✔ tablet (712×1138): sem rolagem lateral, botão de 44 px ou mais nos dois estados (253.893243ms)
+✔ celular (360×740): sem rolagem lateral, botão de 44 px ou mais nos dois estados (197.344408ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2104.737415
