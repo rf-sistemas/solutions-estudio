@@ -1,0 +1,46 @@
+0 | ESTADO | PASSA | instalada_desligada
+1 | guarda: estudio_joana._login_joana(text) | PASSA | 
+1 | guarda: estudio_joana._membro(text,uuid,text) | PASSA | 
+1 | guarda: estudio_joana.reservas_encaminhamento | PASSA | 
+1 | guarda: joana_memoria._servico() | PASSA | 
+1 | guarda: joana_memoria._so_insercao() | PASSA | 
+1 | guarda: papéis anon, authenticated e service_role | PASSA | 
+1 | guarda: pts_hml._central_saldo(text) | PASSA | 
+1 | guarda: pts_hml._joana_limpar(text,int) | PASSA | 
+1 | guarda: pts_hml.cfg(text) | PASSA | 
+1 | guarda: pts_hml.d4_fila_classificada(timestamptz) | PASSA | 
+1 | guarda: public.estudio_joana(text,jsonb) | PASSA | 
+1 | guarda: public.joana_integral_estado(jsonb) [v1.8.2-r2] | PASSA | 
+1 | guarda: public.joana_integral_trava(text,jsonb) | PASSA | 
+1 | guarda: public.joana_operacional(jsonb) | PASSA | 
+1 | guarda: public.pts_central_d4(text,jsonb) | PASSA | 
+1 | guarda: public.pts_hml_joana(text,jsonb) | PASSA | 
+2 | colunas: estudio_joana.eventos | PASSA | 
+2 | colunas: estudio_joana.pedidos | PASSA | 
+2 | colunas: joana_memoria.config | PASSA | 
+2 | colunas: pts_hml.acionamentos_central | PASSA | 
+2 | colunas: pts_hml.janelas | PASSA | 
+2 | colunas: pts_hml.ordem_atividade | PASSA | 
+2 | colunas: pts_hml.ordens | PASSA | 
+2 | colunas: public.mcp_acessos | PASSA | 
+3 | texto: estudio_joana._login_joana(text) | PASSA | laboratório ecc84424243c · aqui ecc84424243c
+3 | texto: estudio_joana._membro(text,uuid,text) | PASSA | laboratório 8f308c64ed6e · aqui 8f308c64ed6e
+3 | texto: joana_memoria._servico() | PASSA | laboratório 37050a75c572 · aqui 37050a75c572
+3 | texto: joana_memoria._so_insercao() | PASSA | laboratório 56af8cc5e311 · aqui 56af8cc5e311
+3 | texto: pts_hml._central_saldo(text) | PASSA | laboratório 55d748288a59 · aqui 55d748288a59
+3 | texto: pts_hml._joana_limpar(text,int) | PASSA | laboratório d985a67e14f8 · aqui d985a67e14f8
+3 | texto: pts_hml.d4_fila_classificada(timestamptz) | PASSA | laboratório b64bc4c6d9a4 · aqui b64bc4c6d9a4
+3 | texto: public.estudio_joana(text,jsonb) | PASSA | laboratório 08088038ec36 · aqui 08088038ec36
+3 | texto: public.joana_integral(text,jsonb) | PASSA | laboratório 442b5442eb3b · aqui 442b5442eb3b
+3 | texto: public.joana_integral_estado(jsonb) | PASSA | laboratório 4e5d4fdcf352 · aqui 4e5d4fdcf352
+3 | texto: public.joana_integral_trava(text,jsonb) | PASSA | laboratório 330864e912e0 · aqui 330864e912e0
+3 | texto: public.joana_operacional(jsonb) | PASSA | laboratório c7b9c65c9c58 · aqui c7b9c65c9c58
+3 | texto: public.pts_central_d4(text,jsonb) | PASSA | laboratório d75f3b4ef7af · aqui d75f3b4ef7af
+3 | texto: public.pts_hml_joana(text,jsonb) | PASSA | laboratório 834ce2db1da5 · aqui 834ce2db1da5
+4 | PostgreSQL 13+ em UTF8 | PASSA | 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) UTF8
+5 | login_mcp é um acesso ativo de papel joana | PASSA | 
+5 | titular (renato_uid) preenchido | PASSA | 
+6 | encaminhar desligado | PASSA | false
+6 | piloto: só projeto teste, até 6 por dia | PASSA | ["teste"] · 6
+7 | porta fechada para anon e authenticated | PASSA | 
+8 | nativa ligada; ferramentas; tetos em US$ (dia; total) | INFO | true; false; 1.00; 0.10

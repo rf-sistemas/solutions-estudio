@@ -1,0 +1,47 @@
+ok    DN-01 GET, sem segredo e segredo malformado: 403
+ok    DN-02 corpo inválido, protocolo inválido e seq zero: 422
+ok    DN-03 segredo de forma certa e valor errado: 202, e o banco recusa sem chamar o modelo
+ok    DN-03 feito=false
+ok    DN-04 sem a chave do modelo: 503
+ok    DN-06 função r9 sem o SQL (ordem trocada) · pergunta: aceita (202)
+ok    DN-06 função r9 sem o SQL (ordem trocada) · pergunta: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-05 função r9 + SQL r9 desligado · pergunta: aceita (202)
+ok    DN-05 função r9 + SQL r9 desligado · pergunta: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-06 função r9 sem o SQL (ordem trocada) · comando: aceita (202)
+ok    DN-06 função r9 sem o SQL (ordem trocada) · comando: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar.\n\nRegistro: encaminhamento NÃO confirmado: o registro de encaminhamentos não respondeu. Será conferido na próxima mensagem deste pedido."
+ok    DN-06 função r9 sem o SQL (ordem trocada): as duas terminam com feito=true
+ok    DN-06 função r9 sem o SQL (ordem trocada): tarefas/ordens/disparos não mudam
+ok    DN-06 função r9 sem o SQL (ordem trocada): a ferramenta de encaminhar não é oferecida
+ok    DN-06 função r9 sem o SQL (ordem trocada): consulta a porta joana_encaminhar
+ok    DN-05 função r9 + SQL r9 desligado · comando: aceita (202)
+ok    DN-05 função r9 + SQL r9 desligado · comando: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar.\n\nRegistro: NÃO encaminhado. Motivo: o encaminhamento pela Joana nativa está desligado."
+ok    DN-05 função r9 + SQL r9 desligado: as duas terminam com feito=true
+ok    DN-05 função r9 + SQL r9 desligado: tarefas/ordens/disparos não mudam
+ok    DN-05 função r9 + SQL r9 desligado: a ferramenta de encaminhar não é oferecida
+ok    DN-05 função r9 + SQL r9 desligado: consulta a porta joana_encaminhar
+ok    DN-07 função r2 + SQL r9 (volta só da função) · pergunta: aceita (202)
+ok    DN-07 função r2 + SQL r9 (volta só da função) · pergunta: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-08 função r2 sem o SQL (hoje) · pergunta: aceita (202)
+ok    DN-08 função r2 sem o SQL (hoje) · pergunta: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-07 função r2 + SQL r9 (volta só da função) · comando: aceita (202)
+ok    DN-07 função r2 + SQL r9 (volta só da função) · comando: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-07 função r2 + SQL r9 (volta só da função): as duas terminam com feito=true
+ok    DN-07 função r2 + SQL r9 (volta só da função): tarefas/ordens/disparos não mudam
+ok    DN-07 função r2 + SQL r9 (volta só da função): a ferramenta de encaminhar não é oferecida
+ok    DN-07 função r2 + SQL r9 (volta só da função): consulta a porta joana_encaminhar
+ok    DN-08 função r2 sem o SQL (hoje) · comando: aceita (202)
+ok    DN-08 função r2 sem o SQL (hoje) · comando: a resposta do modelo é gravada na conversa
+      resposta: "Está tudo no ar."
+ok    DN-08 função r2 sem o SQL (hoje): as duas terminam com feito=true
+ok    DN-08 função r2 sem o SQL (hoje): tarefas/ordens/disparos não mudam
+ok    DN-08 função r2 sem o SQL (hoje): a ferramenta de encaminhar não é oferecida
+ok    DN-08 função r2 sem o SQL (hoje): consulta a porta joana_encaminhar
+ok    DN-09 assina ORD/1 no Deno (chave em PEM e em base64 de PEM) e a assinatura confere
+total: 38 ok, 0 falhas

@@ -1,0 +1,15 @@
+✔ protocolo/joana-integral/v183/testes/encaminhar.test.mjs
+✔ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+✔ SQ-02 volta depois do uso: a porta sai, a trilha e o que está na Central ficam, e a função v1.8.3 segue respondendo sem prometer
+✔ SQ-03 permissões: só service_role executa a porta; anon e authenticated não leem as tabelas; a trilha não se reescreve
+✔ SQ-04 tudo ou nada: falha ao criar a tarefa ou ao ligar ao pedido não deixa tarefa, reserva nem intenção
+DG-01 {"chegou":0,"respondida":0,"segunda":0,"devolvida":1,"repetida":0,"nativa_desligada":1,"repetida2":0}
+✔ DG-01 com a nativa ligada, a mensagem atendida por ela NÃO sai no evento do ChatGPT (exclusão da v1.1); devolvida ou com a nativa desligada, sai uma vez
+SQ-05 942 frases; comandos 485, confirmações 18
+SQ-06 1178 frases; condições 260, liberações 44, insistências 116
+✔ DG-02 um consumidor por mensagem: a v1.8.3 não cria gatilho, agenda nem assinatura; cada mensagem gera uma chamada
+✔ SQ-05 paridade: comando e confirmação dão o mesmo resultado na função e no banco, nas frases do contrato e nas 393 do D3 e do D1
+✔ SQ-06 paridade (r9): condição, liberação e insistência dão o mesmo resultado na função e no banco
+✔ protocolo/joana-integral/v183/testes/correcoes.test.mjs
+✔ protocolo/joana-integral/v183/testes/contrato.test.mjs
+total: 11 ok, 0 falhas

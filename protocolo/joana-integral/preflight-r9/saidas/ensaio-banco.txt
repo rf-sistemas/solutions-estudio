@@ -1,0 +1,40 @@
+ok    PF-01 base do laboratório: conferir passa
+ok    PF-02 conferir não grava nada
+ok    PF-03 instalar sem CONFIRMO para
+ok    PF-03 e nada muda
+ok    PF-04 instala
+ok    PF-04 fica desligada
+ok    PF-04 conferir passa depois
+ok    PF-05 instalar de novo: nada a fazer
+ok    PF-05 e nada muda
+ok    PF-06 volta
+ok    PF-06 esquema e dados iguais aos de antes (pg_dump)
+ok    PF-07 volta de novo: nada a fazer
+ok    PF-08 reinstala depois da volta limpa, igual à primeira
+ok    PF-09.1 guarda 'falta a v1.8.2' para
+ok    PF-09.1 e nada fica
+ok    PF-09.1 conferir aponta FALTA
+ok    PF-09.2 guarda 'falta public.joana_operacional' para
+ok    PF-09.2 e nada fica
+ok    PF-09.2 conferir aponta FALTA
+ok    PF-09.3 guarda 'falta o canal do Estúdio' para
+ok    PF-09.3 e nada fica
+ok    PF-09.3 conferir aponta FALTA
+ok    PF-09.4 guarda 'faltam as travas da Central' para
+ok    PF-09.4 e nada fica
+ok    PF-09.4 conferir aponta FALTA
+ok    PF-09.5 guarda 'falta a Central' para
+ok    PF-09.5 e nada fica
+ok    PF-09.5 conferir aponta FALTA
+ok    PF-10 intenção de laboratório gravada
+ok    PF-10 estado ligada é reconhecido
+ok    PF-10 instalar com a chave ligada para
+ok    PF-11 volta com uso
+ok    PF-11 a trilha fica
+ok    PF-11 volta repetida: nada a fazer
+ok    PF-12 reinstalar sobre a trilha para
+ok    PF-13 função alterada: divergente, a volta para
+ok    PF-14 dependência com outro texto: instalar para
+ok    PF-15 com as permissões padrão do Supabase, instala e a porta fica fechada
+ok    PF-15 tabelas novas fechadas
+total: 39 ok, 0 falhas
