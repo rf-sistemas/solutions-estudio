@@ -1,0 +1,139 @@
+✔ pego · assinatura não conferida ao registrar · DE-01
+✔ pego · rotina pode retomar · DE-07
+✔ pego · ajuste acima do assinado · JD-06
+✔ pego · janela do Renato não prevalece · JD-10
+✔ pego · não renova perto do fim · JD-03
+✔ pego · negação vira comando · NA-04
+✔ pego · teto do dia vira impedimento · CT-04
+✔ pego · capacidade sem conferir a assinatura · CA-02
+✔ pego · mensagem repetida age de novo · NA-06
+✔ pego · nível qualquer vindo da configuração · CA-12
+✔ pego · perfil inativo não conta · PR-04
+✔ pego · disparo não olha a prontidão · PR-01
+✔ pego · identidade marcada inativa aceita · PR-07
+✔ pego · política segue no máximo antigo · CA-01
+✔ pego · conector não conferido · PR-07
+✔ pego · um evento a cada medição igual · PR-08
+✔ pego · um limite apaga o outro · B1-04
+✔ pego · ordem suspensa sai na rodada · NA-13
+✔ pego · F-4: a citação esconde a condição · NA-15
+✔ pego · L-1: a rota da tela engole o campo errado · LM-08
+✔ pego · limite devolvido no minuto do fechamento esquece a ordem · LM-10
+✔ pego · R-1: ordem já acionada segura a janela · ES-05
+✔ pego · R-1: o mesmo depois de tarefa longa · ES-02 D1, tarefa de 62
+✔ pego · 429 sem intervalo entre tentativas · CA-09
+✔ pego · conteúdo adulterado não conferido ao abrir · DE-06
+✔ pego · Encerrar do painel antigo deixa a Joana reabrir · JD-11
+✔ pego · tarefa nova do D3 vira impedimento · CT-03
+✔ pego · não fecha ociosa · JD-02
+✔ pego · vencida segue abrindo · DE-08
+✔ pego · horas do pedido acima do assinado · JD-06
+✔ pego · delegação acima da capacidade · DE-02
+✔ pego · muda com janela do Renato aberta · CA-07
+✔ pego · resposta perdida não é reconferida · NA-07
+✔ pego · conversa sem conferir o titular · NA-05
+✔ pego · capacidade pela rotina · CA-02
+✔ pego · 429 conta como falha do agente · CA-14
+✔ pego · selo ausente aceito · PR-07
+✔ pego · banco fora do ar derruba o ciclo · PR-10
+✔ pego · janela fechada sem prontidão esquece a ordem · PR-06
+✔ pego · sem token ainda registra o acionamento · PR-05
+✔ pego · peça de acionamento ausente não conta · PR-04
+✔ pego · suspensão depois de soltar não vale na avaliação · NA-13
+✔ pego · liberação antiga segura a janela · LM-03
+✔ pego · F-4: a trava não conhece as condições do parecer · NA-04
+✔ pego · redução não espera o disparo em gravação · B1-08
+✔ pego · L-1: campo vazio apaga a redução · LM-08
+✔ pego · R-1: ordem de outro agente segura a janela · ES-05
+✔ pego · F-4: pausar com prazo deixa de pausar · NA-17
+✔ pego · assinatura antiga vale depois da revogação · DE-04
+✔ pego · a mesma ordem dispara duas vezes · CT-10
+✔ pego · limite de 24 h da delegação não travado no disparo · JD-05
+✔ pego · custo da política ignorado · JD-07
+✔ pego · vista mostra só a última janela · JD-15
+✔ pego · falhas seguidas não pausam · JD-12
+✔ pego · assinatura antiga de capacidade vale · CA-02
+✔ pego · registro afirma o que não confirmou · NA-08
+✔ pego · janela fecha com ordem esperando recurso · CA-14
+✔ pego · reduzir não troca a janela aberta · CA-06
+✔ pego · canal fica no limite antigo · CA-01
+✔ pego · delegação adulterada aceita · PR-07
+✔ pego · conferência vencida ainda vale · PR-03
+✔ pego · D3 pelo canal direto preso à ponte · PR-09
+✔ pego · banco não fica sabendo da falta de segredo · PR-05
+✔ pego · redução não troca a janela aberta · B1-01
+✔ pego · sem janela menor, a antiga fica aberta · LM-04
+✔ pego · suspensão não vale no disparo · NA-13
+✔ pego · L-1: campo desconhecido passa · LM-08
+✔ pego · janela parada no teto esquece a ordem · B1-06
+✔ pego · R-1: ordem perto de vencer segura a janela · ES-05
+✔ pego · F-4: condição só conta na própria frase · NA-1[56]
+✔ pego · F-4: condição com outro texto passa · NA-16
+✔ pego (o teste trava) · sem trava entre aberturas · CO-0[1235]
+✔ pego · permanente não é aceita · DE-09
+✔ pego · revogar não fecha janelas · JD-08
+✔ pego · projeto fora da delegação dispara · JD-13
+✔ pego · sem máximo de aberturas · JD-16
+✔ pego · pedido cancelado sai mesmo assim · CT-09
+✔ pego · dia acima do nível aceito · CA-03
+✔ pego · não solta a próxima ordem · CT-01
+✔ pego · segredo da rodada não conferido · NA-09
+✔ pego · reduzir o nível esquece quem não foi citado · CA-06
+✔ pego · sem o limite de disparos por hora · CA-10
+✔ pego · limite diário da nativa não acompanha · CA-01
+✔ pego · chave vencida da Joana aceita · PR-07
+✔ pego · nunca conferido passa por pronto · PR-03
+✔ pego · D3 sem chave ativa passa · PR-09
+✔ pego · redução de horas não vale na janela aberta · B1-02
+✔ pego · redução toca a janela do Renato · B1-10
+✔ pego · não do titular com pedido parado vira só dúvida de janela · NA-14
+✔ pego · F-4: consentimento não é condição · NA-15
+✔ pego · L-1: restaurar com qualquer valor · LM-08
+✔ pego · endereço errado aceito · PR-05
+✔ pego · o mesmo sem redução nenhuma · B1-12
+✔ pego · R-1: ordem de pedido cancelado segura a janela · ES-05
+✔ pego (o teste trava) · revogação não espera o disparo em gravação · CO-05
+✔ pego · custo aceito · DE-02
+✔ pego · erro num agente derruba a rodada · JD-18
+✔ pego · renova sem fechar a anterior · JD-03
+✔ pego · lista de tarefas do D3 vazia · CT-03
+✔ pego · encerrada pelo Renato reabre · JD-09
+✔ pego · capacidade com custo · CA-03
+✔ pego · nativa não garante a janela · NA-01
+✔ pego · comando misturado encerra · NA-11
+✔ pego · janela conferida no banco lê só 2 algarismos · CA-13
+✔ pego · item reprovado passa por pronto · PR-01
+✔ pego · interruptor desligado não conta · PR-04
+✔ pego · identidade de outro agente aceita · PR-07
+✔ pego · tela segue com o máximo antigo · CA-01
+✔ pego · leitura que falhou vira falta · PR-07
+✔ pego · a porta aceita texto livre no motivo · PR-08
+✔ pego · rotina desfaz a redução · B1-03
+✔ pego · solta com o agente pausado · CT-05
+✔ pego · F-4: prazo futuro não é condição · NA-15
+✔ pego · saldo liberado no minuto do fechamento esquece a ordem · LM-10
+✔ pego · L-1: pedido sem campo restaura · LM-08
+✔ pego · R-1: a ordem que espera não segura a janela · ES-04
+✔ pego · R-1: ordem fora da delegação segura a janela · ES-05
+✔ pego · 429 deixa a ordem acionada · CA-09
+✔ pego · cadastro: sem limites aprovados passa · CM-01
+✔ pego · cadastro: recadastro reativa a autorização antiga · CM-02
+✔ pego · cadastro: prontidão ignora a queda · CM-02
+✔ pego · cadastro: a rodada não anota a queda · CM-03
+✔ pego · cadastro: limites devolvidos sem ninguém ver a queda · CM-03
+✔ pego · cadastro: assinatura anterior ao recadastro serve · CM-05
+✔ pego · cadastro: janela de quem caiu continua aberta · CM-04
+✔ pego · cadastro: identidade desligada passa · CM-0[12]
+✔ pego · cadastro: painel mostra como assinado quem saiu · CM-07
+✔ pego · cadastro: identidade vencida passa · CM-0[12]
+✔ pego · cadastro: limitar quem saiu · CM-07
+✔ pego · cadastro: mexer no limite do canal derruba a autorização · CM-06
+✔ pego · B-1: só olha a primeira frase · NA-18
+✔ pego · B-1: o que está entre aspas passa · NA-18
+✔ pego · cadastro: trocar a identidade do canal não conta · CM-08
+✔ pego · B-1: retomar aceita o que não conhece · NA-1[89]
+✔ pego · cadastro: religar a identidade não conta · CM-0[23]
+✔ pego · B-1: saudação trava o retomar · NA-1[89]
+✔ pego · cadastro: registra agente sem canal · CM-01 (escapou na primeira rodada; o teste foi reforçado)
+✔ pego · cadastro: identidade vencida e renovada não conta · CM-0[23] (idem)
+defeitos plantados: 138 de 138 pegos
