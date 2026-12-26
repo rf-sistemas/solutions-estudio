@@ -1,0 +1,6 @@
+✔ LC-01 nível 50, agente sem cadastro: a delegação o aceita, mas ele não abre nem ganha número; cadastrado depois, vale o menor
+✔ LC-01 nível 100, agente sem cadastro: a delegação o aceita, mas ele não abre nem ganha número; cadastrado depois, vale o menor
+✔ LC-01 nível 200, agente sem cadastro: a delegação o aceita, mas ele não abre nem ganha número; cadastrado depois, vale o menor
+✔ LC-02 tela: valores de partida iguais em todo nível para quem não tem cadastro (4 por janela, 6 em 24 h, 12 h); D1 e D3 como na tela entregue
+✔ LC-03 joana_operacional instalada DEPOIS das janelas: fica sem o encaixe e o conferir.sql não acusa
+total: 5 ok, 0 falhas

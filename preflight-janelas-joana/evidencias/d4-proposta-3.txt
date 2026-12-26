@@ -1,0 +1,15 @@
+✔ JR-13 r7 (NA-13 do D4): suspensão entre soltar a ordem e o disparo ainda vale; a rodada não passa por cima de uma suspensão em gravação
+✔ JR-14 r7 (NA-14 do D4): "Não abra a janela do D1" não altera janela; com pedido parado, na r7 também o SUSPENDE (veto prevalece) e só "prossiga" o solta; o não sobre o envio suspende
+✔ NA-01 pedido do titular sem janela aberta: a nativa abre a do D1, emite e aciona, uma vez só
+✔ NA-02 dois dias de trabalho sem nenhuma janela assinada: pedidos, renovações e encerramentos só pela Joana
+✔ NA-03 comandos na conversa: abrir, situação, encerrar, recusa por pausa, retomar e revogar, com registro do servidor
+✔ NA-04 frase ambígua não muda nada e a resposta diz; pergunta e assunto de produto não são comando
+✔ NA-05 quem não é o titular não comanda janela, nem pela função nem direto na porta
+✔ NA-06 a mesma mensagem processada de novo não age de novo
+✔ NA-07 resposta perdida depois de gravar: a nativa confirma o que o banco fez, sem segunda janela
+✔ NA-08 porta de janelas fora do ar: o encaminhamento segue como hoje e nada é afirmado
+✔ NA-09 pedido parado pelo teto sai sozinho quando libera: rodada abre, banco chama a nativa, ordem única
+✔ NA-10 desligado: a nativa com o encaixe responde igual à r4 e não abre nada
+✔ NA-11 pedido e comando na mesma mensagem: abrir é absorvido pelo encaminhamento; encerrar vira dúvida
+✔ NA-12 r5: o titular suspende um pedido parado; nem a rodada nem a chamada da nativa o soltam; com "prossiga" ele sai uma vez
+total: 14 ok, 0 falhas

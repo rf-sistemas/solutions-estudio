@@ -1,0 +1,44 @@
+✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
+✔ DE-02 texto fora do formato, acima do máximo, com custo ou sem prazo claro é recusado mesmo assinado
+✔ DE-03 assinatura vencida, do futuro ou com validade longa não registra
+✔ DE-04 reenviar a mesma delegação não duplica; depois de revogada, ela e outra assinada antes não voltam
+✔ DE-05 nova delegação substitui a anterior: janela que cabe é reaberta sob a nova, a que saiu fecha
+✔ DE-06 quem tem só a chave de serviço não lê nem escreve as tabelas, e registro adulterado no banco não abre janela
+✔ DE-07 a rotina e a conversa não delegam; a rotina não revoga, não pausa e não retoma; painel exige o Renato
+✔ DE-09 permanente: um ano depois continua abrindo; revogada, acaba na hora; trocar a passkey registrada também a invalida
+✔ DE-08 fim do prazo assinado: avisa 72 h antes, fecha as janelas e não abre mais
+✔ IN-01 instalar e voltar devolve funções, permissões, gatilhos, configuração e agenda idênticos
+✔ IN-02 volta depois de uso: recusa com janela aberta; fechada, guarda a trilha e o histórico de janelas fica
+✔ IN-03 volta recusa se outra peça mudou a função depois
+✔ IN-04 não instala sem a passkey no banco, com janela aberta ou com a função diferente do esperado
+✔ IN-05 desligado: as respostas da Central são as mesmas de antes, no mesmo roteiro
+✔ JD-01 janelas independentes: D1 e D3 abertos juntos; fechar um não toca no outro
+✔ JD-02 a rodada abre só para quem tem trabalho e fecha quem ficou sem
+✔ JD-03 renovação perto do fim, sem intervalo, com ordem em curso; a anterior fecha apontando a nova
+✔ JD-04 quantidade usada com trabalho esperando: renova dentro das 24 h assinadas; no teto, para e diz quando libera
+✔ JD-05 a trava do banco segura o disparo acima do dia assinado, mesmo com janela aberta e teto da Central livre
+✔ JD-06 limites configuráveis só para dentro do assinado; horas e quantidade do pedido também não passam
+✔ JD-07 política da Central continua acima: bloqueio, teto menor e custo por acionamento
+✔ JD-08 revogar fecha todas as delegadas na hora, sem assinatura, e nada mais dispara
+✔ JD-09 encerrada ou pausada pelo Renato: a Joana não reabre até ele mandar retomar
+✔ JD-10 a janela assinada pelo Renato prevalece: substitui só a do mesmo agente, e a Joana não a renova nem encerra
+✔ JD-11 o Encerrar do painel antigo fecha todas e pausa os agentes
+✔ JD-12 três falhas seguidas pausam o agente e avisam; o outro segue; retomar zera a contagem
+✔ JD-13 projeto fora da delegação não dispara; dentro, dispara
+✔ JD-14 inclusão dos demais: D4 sem canal diz o que falta; com canal, credencial, política e assinatura, abre sem mudar código
+✔ JD-15 leitores de uma janela só: com duas abertas veem as duas, com o fim mais próximo
+✔ JD-16 máximo de aberturas em 24 h barra o abre e fecha sem fim
+✔ JD-17 desligar fecha as delegadas; a do Renato fica; religar volta ao normal
+✔ JD-18 erro num agente não para os outros e vira alerta
+✔ PR-01 janela aberta e um item faltando: não solta, não dispara por caminho nenhum, não gasta e não impede; quando volta, a ordem sai uma vez
+✔ PR-02 sem janela e com item faltando: não abre, avisa uma vez só, e abre sozinha quando o item volta
+✔ PR-03 conferência vencida (15 min) ou nunca feita vale como não pronto; a nova libera
+✔ PR-04 interruptor de D4 a D8 desligado: não abre; desligado com a janela aberta: espera sem gastar; perfil inativo também; religado, segue. D1 não depende dele
+✔ PR-05 central.ts da proposta: sem endereço, sem token ou com endereço errado, recusa ANTES de registrar; a de hoje gasta o acionamento
+✔ PR-06 janela que fecha parada por falta de prontidão não esquece a ordem: ela sai quando o agente volta
+✔ PR-07 a medição, com os arquivos públicos reais: D1 passa; D6 com o modelo do D7 sem chaves não; leitura que falha não vira resposta; nenhum segredo sai
+✔ PR-08 a porta da conferência: só códigos curtos e agentes conhecidos, tudo ou nada; mudança vira um evento; só a chave de serviço chama
+✔ PR-09 D3 pelo canal direto: vale a chave ativa que o banco conhece, sem depender da ponte
+✔ PR-10 o ciclo pergunta, mede e registra; o banco sem a peça ou fora do ar não derruba o ciclo; as propostas entram na v2.14-d3 e no conector v28
+✔ PR-11 um agente sem prontidão não segura os outros, nem com capacidade 100
+total: 43 ok, 0 falhas

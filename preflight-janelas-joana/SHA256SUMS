@@ -1,0 +1,11 @@
+e6054ed2d6d263392b58c51c4ed9afe392f59f831ebab4fa8053ef77976d1a75  ./RELATORIO.md
+4a2dfca61f64e33102fa6be11b763df166926e6659f658583f67f4dcaa329890  ./evidencias/b1-atual.txt
+4a2dfca61f64e33102fa6be11b763df166926e6659f658583f67f4dcaa329890  ./evidencias/b1-proposta.txt
+d57394e97d2154589b11841c423ed1e21d82e21895200a52e586968170766680  ./evidencias/d4-proposta-1.txt
+521f66b68a4d2bc2e0e8986c0159be2f5b8ad1590a2fe2b465bcd0189e76dc2e  ./evidencias/d4-proposta-2.txt
+d62861b6f9215cb7fe152dcad3bbbe3778364447e1d1b38a5c6aa5810f4ffb6f  ./evidencias/d4-proposta-3.txt
+2dbf143c73d8e36371bfab97a90a3225aa26ce9cfefa6eeeeec7e8c6fbaea16f  ./evidencias/lacunas.txt
+b73fb33baf9174b9074963d93340f253ea8173a1c1be51654b7b6c0c192bc2ad  ./proposta/b1-limitar.patch
+0b7f8c4b6c33019b5ff4c4305c687a84b6435797e7bf14498b5bdf6b331f0ce4  ./testes/b1.test.mjs
+1d7102a508828cf3631e0f026ee97d3c390c92baa2c813328bf3645d98433a04  ./testes/lacunas.test.mjs
+639f0ec8c079b25400b05c048db51d5b9ab35dac867aa2e1ea5d1fc8ad8ece86  ./testes/rodar.sh

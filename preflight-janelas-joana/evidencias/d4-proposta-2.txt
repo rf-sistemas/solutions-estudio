@@ -1,0 +1,33 @@
+✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-02 sem a assinatura válida do Renato nada muda: outra chave, texto trocado, rotina, outro humano, outra classe, vencida e repetida
+✔ CA-03 texto fora do formato ou acima do nível é recusado mesmo assinado; a tela recusa antes
+✔ CA-04 a delegação só vale até a capacidade ligada; a janela assinada pelo Renato também segue o nível
+✔ CA-05 bloqueio, custo e orçamento não mudam; quem não foi citado fica igual
+✔ CA-06 reduzir com janela aberta: a janela é trocada na hora pela menor, sem perder ordem nem contar de novo as 24 h
+✔ CA-07 com janela assinada pelo Renato aberta a capacidade espera: ela devolveria os limites antigos ao fechar
+✔ CA-08 volta devolve política, canal e nativa exatamente como eram, depois de várias mudanças
+✔ CA-09 plano sem recurso (429): a ordem espera e tenta de novo com intervalo crescente, sem pausar, sem segunda sessão; quando volta, sai uma vez
+✔ CA-10 no máximo 30 disparos por hora em cada rotina: a ordem espera e depois sai
+✔ CA-11 situação mostra o nível, os níveis possíveis e o que o intervalo do canal permite na prática
+✔ CA-12 valor torto na configuração vale 24; ajuste do Renato por agente continua só para baixo
+✔ CA-13 com a janela conferida no banco pelo D1 (L-2) instalada antes, 100 assinados passam e o pedido diferente do assinado não; instalada depois, a conferência acusa
+✔ CA-14 ordem esperando recurso não perde a janela por ociosidade nem fica esquecida
+✔ CO-01 vinte aberturas ao mesmo tempo, com rodadas no meio: uma janela por agente
+✔ CO-02 abrir, renovar, encerrar, revogar e janela do Renato em corrida: sem impasse, nunca duas por agente
+✔ CO-03 queda no meio da renovação: a janela antiga continua aberta e inteira; a próxima tentativa renova
+✔ CO-04 queda no meio da revogação: nada fica pela metade
+✔ CO-05 revogação espera o disparo em gravação e barra o seguinte
+✔ CO-06 dois pedidos do titular ao mesmo tempo, sem janela: uma janela, um disparo por pedido no máximo
+✔ CT-01 três ordens assinadas para o D1: cada entrega solta a seguinte, uma por vez, sem o Renato e sem nova ordem
+✔ CT-02 D1 e D3 acionados ao mesmo tempo, cada um na sua janela
+✔ CT-03 D3: a janela lista só as tarefas com ordem assinada para ele; tarefa nova espera sem impedimento e entra na lista
+✔ CT-04 no teto do dia a ordem espera em vez de ficar impedida, e sai quando libera
+✔ CT-05 pausado, revogado, fora do projeto ou com a janela assinada pelo Renato: a rodada não solta ordem nenhuma
+✔ CT-06 ordem adulterada na fila não dispara: a função confere a assinatura antes
+✔ CT-07 vários ciclos ao mesmo tempo não disparam a mesma ordem duas vezes
+✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
+✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
+✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
+total: 32 ok, 0 falhas

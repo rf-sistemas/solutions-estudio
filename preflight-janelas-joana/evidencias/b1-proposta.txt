@@ -1,0 +1,13 @@
+✔ B1-01 janela de 6 aberta, titular reduz para 2 por janela
+✔ B1-02 janela de 12 h aberta, titular reduz para 1 h: 90 min depois
+✔ B1-03 a rotina (sem o titular) desfaz a redução
+✔ B1-04 reduzir um campo depois do outro: o primeiro se mantém?
+✔ B1-05 (igual nos dois) 'janela' não é total: gasta, a rodada renova; quem segura o total é 'dia'
+✔ B1-06 titular reduz 'dia' com a ordem já solta: vale na hora e a ordem espera; liberadas as 24 h, a retomada automática a aciona?
+✔ B1-12 o mesmo sem redução: teto do dia assinado usado e janela parada por 60 min
+✔ B1-07 (igual nos dois) pausa, retomada e nova delegação não desfazem a redução; capacidade 100 depois também não
+✔ B1-08 redução com um disparo em gravação: a resposta ao titular espera por ele?
+✔ B1-09 reduzir com o saldo do dia já gasto fecha a janela e não perde a ordem; aumentar não alarga a janela aberta
+✔ B1-10 (igual nos dois) a janela assinada pelo Renato não é tocada por limitar
+✔ B1-11 (igual nos dois) pela conversa não existe comando de reduzir limite: a frase não é reconhecida e nada muda
+total: 12 ok, 0 falhas
