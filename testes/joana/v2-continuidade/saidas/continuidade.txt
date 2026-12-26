@@ -1,0 +1,55 @@
+== junção (tela do D4 + banco do D1)
+ℹ pass 5
+ℹ fail 0
+✔ CD-1 o caso real: pedido no computador, ciclo em espera, 'Prossiga com o pedido da mensagem N' no celular → mesma conversa, mesma tarefa, e a auditoria do D3 sai uma vez
+✔ CD-2 no celular, 'Como está o pedido?' responde com a tarefa e a ordem do pedido feito no computador
+✔ CD-3 'Prossiga.' sem número no celular também solta, porque entra na conversa do pedido
+✔ CD-4 parte do D1: depois de '+ Nova' no celular a conversa é outra; com o número certo solta o pedido original, sem criar tarefa
+✔ CD-5 outra pessoa no aparelho dela não entra na conversa nem solta o ciclo, mesmo com o número certo
+
+== contraprova: banco sem a correção do D1 (VETOS=0)
+✔ CD-1 o caso real: pedido no computador, ciclo em espera, 'Prossiga com o pedido da mensagem N' no celular → mesma conversa, mesma tarefa, e a auditoria do D3 sai uma vez
+✔ CD-2 no celular, 'Como está o pedido?' responde com a tarefa e a ordem do pedido feito no computador
+✔ CD-3 'Prossiga.' sem número no celular também solta, porque entra na conversa do pedido
+✖ CD-4 parte do D1: depois de '+ Nova' no celular a conversa é outra; com o número certo solta o pedido original, sem criar tarefa
+✔ CD-5 outra pessoa no aparelho dela não entra na conversa nem solta o ciclo, mesmo com o número certo
+ℹ pass 4
+ℹ fail 1
+
+== contraprova: tela sem a correção do D4 (CANAL=main)
+✖ CD-1 o caso real: pedido no computador, ciclo em espera, 'Prossiga com o pedido da mensagem N' no celular → mesma conversa, mesma tarefa, e a auditoria do D3 sai uma vez
+✖ CD-2 no celular, 'Como está o pedido?' responde com a tarefa e a ordem do pedido feito no computador
+✖ CD-3 'Prossiga.' sem número no celular também solta, porque entra na conversa do pedido
+✔ CD-4 parte do D1: depois de '+ Nova' no celular a conversa é outra; com o número certo solta o pedido original, sem criar tarefa
+✔ CD-5 outra pessoa no aparelho dela não entra na conversa nem solta o ciclo, mesmo com o número certo
+ℹ pass 2
+ℹ fail 3
+
+== suíte do D1 na junção
+BASE=r91 FUNC=a da base: 34 ok, 0 falhas
+CICLO (RN/IN/AC do retorno nativo, VETOS=1): 71 ok, 0 falhas
+
+== adaptador; dois navegadores
+ok 1 - R-01 (A-1) 1ª mensagem gravada com a resposta perdida, outra mensagem antes do reenvio: a 1ª fica gravada UMA vez
+ok 2 - R-02 (A-2) primeiras mensagens simultâneas: um protocolo só, cada mensagem uma vez
+ok 3 - R-03 (item 5) '+ Nova' depois da 1ª perdida: o reenvio pela chave original é reconhecido (mesmo protocolo) e NÃO reabre a conversa encerrada
+ok 4 - R-04 sem '+ Nova': a 1ª perdida e reenviada sozinha vira a conversa aberta (a 2ª entra nela)
+ok 5 - R-05 o mesmo toque (mesma chave) depois de aceito não chama o servidor de novo
+ok 6 - V2-01 aparelho sem conversa lembrada continua a do servidor, inclusive com texto curto, e passa a lembrá-la (uma consulta só)
+ok 7 - V2-02 vale a última mensagem da PESSOA: conversa criada depois, ou com resposta da Joana mais nova, não passa na frente (13 conversas, mais de um lote)
+ok 8 - V2-03 sem conversa neste projeto (a de outro projeto não serve) abre pedido novo
+ok 9 - V2-04 '+ Nova' neste aparelho abre conversa nova sem consultar o servidor
+ok 10 - V2-05 aparelho com conversa lembrada continua nela, sem consulta
+ok 11 - V2-06 lista ou leitura fora do ar: nada é aberto nem gravado; o reenvio pela mesma chave entra na conversa certa, uma vez
+ok 12 - V2-07 conversa que a pessoa não pode mais ler é deixada de lado
+ok 13 - V2-08 conversa recuperada que recusa a mensagem (403): a recusa aparece e a próxima abre outro pedido, sem voltar à mesma
+ok 14 - V2-09 primeiras mensagens juntas no aparelho novo entram todas na conversa recuperada, com uma consulta
+ok 15 - V2-10 '+ Nova' tocado em outra aba durante a consulta vence: a conversa antiga não volta
+ok 16 - V2-11 a chave que já saiu como pedido (resposta perdida) repete como pedido, sem recuperar outra conversa nem duplicar
+ok 17 - V2-12 demanda visual: só a conversa da mesma demanda e revisão; a comum nunca vira a da demanda, nem o contrário
+# pass 17
+# fail 0
+ok 1 - VT-1 computador → celular: o celular mostra a conversa e a mensagem entra no mesmo pedido; '+ Nova' continua abrindo outro
+ok 2 - VT-2 lista fora do ar no celular: a mensagem fica guardada, nenhum pedido é aberto, e o reenvio entra na conversa certa
+# pass 2
+# fail 0

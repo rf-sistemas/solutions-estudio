@@ -27,6 +27,7 @@ Banco, rota, página e encaixe não mudam. A volta é o arquivo anterior.
 ## Alinhamento com o D1
 1. **A parte de banco já foi entregue pelo D1** em `bb3aecb` (`sql/retorno_vetos.sql`): "prossiga com o pedido da mensagem N" vindo de outra conversa solta o ciclo só com o mesmo titular, o mesmo projeto e o número certo. Continua necessária para conversas que já foram separadas e para quem toca "+ Nova".
 2. **Testado junto.** `bb3aecb` com esta entrega: junção sem conflito, 34 de 34 na suíte do D1 (com os IV-4 e a RA-5), 17 de 17 no adaptador e 2 de 2 nos dois navegadores. Nenhum arquivo é tocado pelos dois.
+   **Commit único:** ramo `claude/d4-v2-integrada-d1`, junção de `bb3aecb` com esta entrega. O delta do D4 é `bb3aecb..` esse ramo. Continuidade de ponta a ponta em `testes/joana/v2-continuidade/` (5 de 5): pedido no computador, ciclo em espera, "prossiga" no celular, auditoria emitida uma vez. Sem a tela do D4 passam 2 de 5; sem o banco do D1, 4 de 5.
 3. **Não aplicar a âncora do adaptador citada no LEIA-ME do D1** (trecho `D-1` do `sugestao/aplicar.mjs`): esta entrega a substitui. As duas partes são independentes e qualquer uma pode entrar primeiro.
 4. **Teste C-06 de `testes/joana/consolidada.test.mjs`** supõe que página nova abre conversa nova. Proposta de uma linha, antes do envio dele: `await p.click("#btNova"); await p.waitForTimeout(20);`. O arquivo é do D1 e não foi alterado aqui.
 
