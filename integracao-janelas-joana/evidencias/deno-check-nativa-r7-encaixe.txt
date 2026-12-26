@@ -1,0 +1,1 @@
+rc=0: nativa r7 + nativa-r7.patch + janelas.mjs, deno check sem erro

@@ -1,0 +1,33 @@
+✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
+✔ CA-02 sem a assinatura válida do Renato nada muda: outra chave, texto trocado, rotina, outro humano, outra classe, vencida e repetida
+✔ CA-03 texto fora do formato ou acima do nível é recusado mesmo assinado; a tela recusa antes
+✔ CA-04 a delegação só vale até a capacidade ligada; a janela assinada pelo Renato também segue o nível
+✔ CA-05 bloqueio, custo e orçamento não mudam; quem não foi citado fica igual
+✔ CA-06 reduzir com janela aberta: a janela é trocada na hora pela menor, sem perder ordem nem contar de novo as 24 h
+✔ CA-07 com janela assinada pelo Renato aberta a capacidade espera: ela devolveria os limites antigos ao fechar
+✔ CA-08 volta devolve política, canal e nativa exatamente como eram, depois de várias mudanças
+✔ CA-10 no máximo 30 disparos por hora em cada rotina: a ordem espera e depois sai
+✔ CA-11 situação mostra o nível, os níveis possíveis e o que o intervalo do canal permite na prática
+✔ CA-12 valor torto na configuração vale 24; ajuste do Renato por agente continua só para baixo
+✔ CA-13 com a janela conferida no banco pelo D1 (L-2) instalada antes, 100 assinados passam e o pedido diferente do assinado não; instalada depois, a conferência acusa
+✔ CA-14 ordem esperando recurso não perde a janela por ociosidade nem fica esquecida
+✔ PN-01 validador: sem os limites da Central o resultado é o de antes, texto a texto
+✔ PN-02 validador: em 50, 100 e 200 aceita até o nível e recusa um a mais; JANELA/1 continua em 12
+✔ PN-03 rota: só o Renato do login, só operações conhecidas, e o corpo não escolhe humano nem origem
+✔ PN-04 tela em navegador real: o Renato escolhe 100, assina o texto certo, e a janela aceita mais de 99; no nível 24 o limite segue 12
+✔ PN-05 os testes de formato do próprio D1 (janela2.test.mjs) passam inteiros sobre o validador proposto
+✔ CA-09 plano sem recurso (429): a ordem espera e tenta de novo com intervalo crescente, sem pausar, sem segunda sessão; quando volta, sai uma vez
+✔ PR-01 janela aberta e um item faltando: não solta, não dispara por caminho nenhum, não gasta e não impede; quando volta, a ordem sai uma vez
+✔ PR-02 sem janela e com item faltando: não abre, avisa uma vez só, e abre sozinha quando o item volta
+✔ PR-03 conferência vencida (15 min) ou nunca feita vale como não pronto; a nova libera
+✔ PR-04 interruptor de D4 a D8 desligado: não abre; desligado com a janela aberta: espera sem gastar; perfil inativo também; religado, segue. D1 não depende dele
+✔ PR-05 central.ts da proposta: sem endereço, sem token ou com endereço errado, recusa ANTES de registrar; a de hoje gasta o acionamento
+✔ PR-06 janela que fecha parada por falta de prontidão não esquece a ordem: ela sai quando o agente volta
+✔ PR-07 a medição, com os arquivos públicos reais: D1 passa; D6 com o modelo do D7 sem chaves não; leitura que falha não vira resposta; nenhum segredo sai
+✔ PR-08 a porta da conferência: só códigos curtos e agentes conhecidos, tudo ou nada; mudança vira um evento; só a chave de serviço chama
+✔ PR-09 D3 pelo canal direto: vale a chave ativa que o banco conhece, sem depender da ponte
+✔ PR-10 o ciclo pergunta, mede e registra; o banco sem a peça ou fora do ar não derruba o ciclo; as propostas entram na v2.14-d3 e no conector v28
+✔ PR-11 um agente sem prontidão não segura os outros, nem com capacidade 100
+total: 32 ok, 0 falhas

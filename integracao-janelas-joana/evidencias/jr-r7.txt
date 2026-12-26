@@ -1,0 +1,10 @@
+✔ JR-13 r7 (NA-13 do D4): suspensão entre soltar a ordem e o disparo ainda vale; a rodada não passa por cima de uma suspensão em gravação (4986.902941ms)
+✔ JR-14 r7 (NA-14 do D4): "Não abra a janela do D1" não altera janela; com pedido parado, na r7 também o SUSPENDE (veto prevalece) e só "prossiga" o solta; o não sobre o envio suspende (7303.295939ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13327.370982

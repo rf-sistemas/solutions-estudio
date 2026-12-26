@@ -1,0 +1,145 @@
+--- a/custodia/ordens-core.mjs
++++ b/custodia/ordens-core.mjs
+@@ -27,10 +27,13 @@
+ // A quantidade na janela NÃO é o teto diário: o teto das 24 h é contado à parte, sem zerar ao reabrir (o banco confere os dois).
+ export const JANELA_AGENTES = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"];
+ export const JANELA2 = { horas_min: 1, horas_max: 24, quantidade_max: 12, teto24_max: 24, escopo_max: 10 };
++// D4: os máximos passam a ser os que a Central informa em janela.limites (24, 50, 100 ou 200, assinados pelo Renato). Sem eles, ou com valor torto, valem os de sempre.
++const maximo = (v, padrao) => (Number.isInteger(v) && v >= 1 && v <= 200 ? v : padrao);
++export const limitesJanela = (l) => ({ ...JANELA2, quantidade_max: maximo(l?.quantidade_max, JANELA2.quantidade_max), teto24_max: maximo(l?.teto24_max, JANELA2.teto24_max) });
+ const PARES = (s, max) => {
+   const out = {};
+   for (const par of s.trim().split(" ")) {
+-    const m = par.match(/^([a-z0-9-]{3,40})=(\d{1,2})$/); if (!m) return { erro: `par inválido: ${par.slice(0, 40)}` };
++    const m = par.match(/^([a-z0-9-]{3,40})=(\d{1,2}|[1-9]\d{2})$/); if (!m) return { erro: `par inválido: ${par.slice(0, 40)}` };
+     const [, a, n] = m; const t = Number(n);
+     if (!JANELA_AGENTES.includes(a)) return { erro: `agente ${a} fora da janela` };
+     if (!(t >= 1 && t <= max)) return { erro: `valor de ${a} fora de 1..${max}` };
+@@ -39,16 +42,17 @@
+   }
+   return { out };
+ };
+-export function lerJanela(o) {
++export function lerJanela(o, limites) {
++  const lim = limitesJanela(limites);
+   const texto = String(o?.texto || "");
+   if (o?.para || o?.tipo || o?.referencia) return { ok: false, motivo: "janela não leva para/tipo/referência" };
+   const dur = Date.parse(o?.expira_em) - Date.parse(o?.emitida_em);
+   if (texto.startsWith("JANELA/2 ")) {
+     const partes = texto.split(" | ");
+     if (partes.length < 3) return { ok: false, motivo: 'texto da janela: "JANELA/2 agente=n | teto24 agente=t | escopo ..."' };
+-    const q = PARES(partes[0].slice(9), JANELA2.quantidade_max); if (q.erro) return { ok: false, motivo: "quantidade: " + q.erro };
++    const q = PARES(partes[0].slice(9), lim.quantidade_max); if (q.erro) return { ok: false, motivo: "quantidade: " + q.erro };
+     if (!partes[1].startsWith("teto24 ")) return { ok: false, motivo: "falta o teto das 24 h assinado (teto24 agente=t)" };
+-    const t24 = PARES(partes[1].slice(7), JANELA2.teto24_max); if (t24.erro) return { ok: false, motivo: "teto24: " + t24.erro };
++    const t24 = PARES(partes[1].slice(7), lim.teto24_max); if (t24.erro) return { ok: false, motivo: "teto24: " + t24.erro };
+     const ag = Object.keys(q.out).sort(), ag24 = Object.keys(t24.out).sort();
+     if (ag.join(",") !== ag24.join(",")) return { ok: false, motivo: "os agentes do teto24 têm de ser os mesmos da janela" };
+     for (const a of ag) if (q.out[a] > t24.out[a]) return { ok: false, motivo: `quantidade de ${a} acima do teto das 24 h` };
+--- a/supabase/functions/pts-hml/index.ts
++++ b/supabase/functions/pts-hml/index.ts
+@@ -402,7 +402,8 @@
+         let ctx: any; try { ctx = await contexto(); } catch (e) { return await fim(J({ erro: String((e as Error).message) }, 503)); }
+         const v = await K.conferirOrdem(c.ordem, c.assinatura, ctx);
+         if (!v.ok) { erro = "janela: " + v.motivo; return await fim(J({ erro: "janela recusada: " + v.motivo }, 403)); }
+-        const jl: any = K.lerJanela(c.ordem); if (!jl.ok) return await fim(J({ erro: jl.motivo }, 422));
++        const jl: any = K.lerJanela(c.ordem, (await centralJanela("situacao", {}))?.limites);   // D4: os máximos são os da capacidade assinada
++        if (!jl.ok) return await fim(J({ erro: jl.motivo }, 422));
+         const semSegredo = Object.keys(jl.agentes).filter((a) => { const n = a.toUpperCase().replace(/[^A-Z0-9]/g, "_"); return !Deno.env.get("CENTRAL_FIRE_URL_" + n) || !Deno.env.get("CENTRAL_FIRE_TOKEN_" + n); });
+         if (semSegredo.length) return await fim(J({ erro: "falta URL/token da rotina de: " + semSegredo.join(", ") + " (segredos da função)" }, 428));
+         // G1EB1T: vai ao banco SÓ o que saiu do texto assinado (agentes, quantidade, teto24 visto, escopo, fim); o banco confere de novo
+@@ -410,6 +411,18 @@
+           teto24: jl.teto24, escopo: jl.escopo, fim: jl.fim });
+         return await fim(comStatus(r));
+       }
++      // D4: janelas delegadas à Joana e capacidade (24, 50, 100, 200). O humano vem do login; a passkey é conferida no banco.
++      if ((m0 = rota.match(/^\/pts\/v1\/painel\/central\/janelas-joana\/([a-z]{5,10})$/))) {
++        if (lg.humano !== "renato.couto") return await fim(J({ erro: "só o Renato" }, 403));
++        const op = m0[1], ler = req.method === "GET" && op === "situacao";
++        if (!ler && !(req.method === "POST" && ["capacidade", "delegar", "revogar", "abrir", "renovar", "encerrar", "pausar", "retomar", "limitar"].includes(op))) return await fim(J({ erro: "rota desconhecida" }, 404));
++        let c: any = {}; if (!ler) { try { c = JSON.parse((await req.text()) || "{}") ?? {}; } catch { return await fim(J({ erro: "JSON inválido" }, 400)); } }
++        const p: any = { origem: "painel", humano: lg.humano };
++        if (op === "delegar" || op === "capacidade") { p.ord = c.ordem; p.assinatura = c.assinatura; }
++        else for (const k of ["agente", "motivo", "quantidade", "horas", "janela", "dia"]) if (c[k] !== undefined && c[k] !== null) p[k] = c[k];
++        const { data, error } = await sb.rpc("joana_janelas", { op, p }); if (error) throw new Error(error.message);
++        return await fim(comStatus(data));
++      }
+       if (req.method === "POST" && rota === "/pts/v1/painel/central/janela/encerrar") return await fim(comStatus(await centralJanela("encerrar", { motivo: "encerrada pelo " + lg.humano })));
+       if (req.method === "GET" && (m0 = rota.match(/^\/pts\/v1\/painel\/central\/agentes\/([a-z0-9-]{3,40})$/))) {
+         try { const a = await chaveAgente(m0[1]); return await fim(J({ agente: a.agente, emissor: a.emissor, impressao_cifra: a.impressao_cifra })); }
+--- a/atividade.html
++++ b/atividade.html
+@@ -273,7 +273,7 @@
+     <span>${c.ativo ? "● ligado" : "○ desligado"} · dono ${esc(c.emissor || "—")} · ${c.acionamentos_24h}/${dados.janela?.saldos?.[c.agente]?.teto_24h ?? c.limite_dia} nas 24 h</span></div>`).join("");
+ }
+ // ---- TSK-20261217-G1EB1T (cen 6): janela personalizada — agentes, quantidade, 1 a 24 h em qualquer horário, escopo, saldo real ----
+-const LIM = { horas_min: 1, horas_max: 24, quantidade_max: 12 };
++const LIM = { horas_min: 1, horas_max: 24, quantidade_max: 12, teto24_max: 24 };   // só se a Central não informar os dela
+ const MOT = { bloqueado: "bloqueado", teto_24h: "teto das 24 h atingido", orcamento: "orçamento esgotado", sem_janela: "sem janela", janela: "quantidade da janela usada", politica: "sem política (não verificável)" };
+ function tabelaSaldo(saldos) {
+   const ags = ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"].filter((a) => saldos[a]);
+@@ -283,6 +283,36 @@
+       <td>${s.janela ? `${s.usados_janela}/${s.quantidade_janela}` : "—"}</td></tr>`; }).join("")}</tbody></table>
+     <p class="nota">Teto 24 h = limite diário da política, contado nas últimas 24 h (não zera ao reabrir). Janela = acionamentos que você autoriza agora, dentro do saldo.</p>`;
+ }
++// ---- D4: capacidade configurável (24, 50, 100 ou 200 em 24 h por agente), assinada pela passkey. Só aparece se a Central tiver as janelas da Joana ----
++let capacidade = { aberta: false, valores: null };   // o que está sendo digitado sobrevive à atualização de 30 s da página
++async function desenharCapacidade() {
++  const { status, j } = await api("/pts/v1/painel/central/janelas-joana/situacao"), cx = $("capacidade"); if (!cx || status !== 200 || !j.capacidade) return;
++  const saldos = dados.janela.saldos, ags = Object.keys(saldos).filter((a) => saldos[a].motivo !== "politica").sort(), atual = j.capacidade.nivel;
++  cx.innerHTML = `<details ${capacidade.aberta ? "open" : ""}><summary>Capacidade: até <b>${atual}</b> acionamentos em 24 h por agente</summary><div class="jf">
++    <div class="rot">Nova capacidade</div><select id="cNivel">${j.capacidade.niveis.map((n) => `<option ${n === atual ? "selected" : ""}>${n}</option>`).join("")}</select>
++    <div class="rot">Por agente: em 24 h e por janela</div>${ags.map((a) => `<label class="ag"><input type="checkbox" data-ca="${a}" ${saldos[a].bloqueado ? "" : "checked"}><b>${esc(NOME[a] || a)}</b>
++      <input type="number" class="qt" data-cd="${a}" min="1" aria-label="em 24 h"><input type="number" class="qt" data-cj="${a}" min="1" aria-label="por janela"></label>`).join("")}
++    <p class="nota">Não cria despesa nem retira bloqueio. O uso continua limitado pelo plano Claude: cada rotina aceita 30 disparos por hora e, com o limite do plano atingido, as ordens esperam. Mantenha os créditos extras desligados.</p>
++    <div class="rot">Texto que a passkey vai assinar</div><code id="cTexto" class="tx"></code><div class="acoes"><button class="bt v" id="cAssinar">Assinar a capacidade</button></div></div></details>`;
++  cx.querySelector("details").ontoggle = (e) => (capacidade.aberta = e.target.open);
++  const campo = (t, a) => cx.querySelector(`[data-${t}="${a}"]`), campos = [...cx.querySelectorAll("input,select")], nivel = () => Number($("cNivel").value), maxJ = () => (nivel() === 24 ? 12 : nivel());
++  const texto = () => { const l = ags.filter((a) => campo("ca", a).checked); return l.length ? [`CAPACIDADE-JANELA/1 nivel=${nivel()}`, ...l.map((a) => `${a} janela=${campo("cj", a).value} dia=${campo("cd", a).value}`), "custo 0"].join(" | ") : ""; };
++  const mostrar = () => ($("cTexto").textContent = texto() || "— escolha ao menos um agente —"), guardar = () => { capacidade.valores = campos.map((c) => (c.type === "checkbox" ? c.checked : c.value)); mostrar(); };
++  const maximos = () => { for (const a of ags) { campo("cd", a).max = nivel(); campo("cj", a).max = maxJ(); } };
++  const sugerir = () => { maximos(); for (const a of ags) { campo("cd", a).value = nivel(); campo("cj", a).value = nivel() / 2; } mostrar(); };
++  campos.forEach((c) => (c.oninput = guardar)); $("cNivel").onchange = () => { sugerir(); guardar(); };
++  if (capacidade.valores?.length === campos.length) { campos.forEach((c, i) => (c.type === "checkbox" ? (c.checked = capacidade.valores[i]) : (c.value = capacidade.valores[i]))); maximos(); mostrar(); } else sugerir();
++  $("cAssinar").onclick = async () => {
++    const t = texto(); if (!t) return aviso("Escolha ao menos um agente.");
++    for (const a of ags.filter((x) => campo("ca", x).checked)) { const d = Number(campo("cd", a).value), q = Number(campo("cj", a).value);
++      if (!(Number.isInteger(d) && Number.isInteger(q) && q >= 1 && d <= nivel() && q <= Math.min(d, maxJ()))) return aviso(`${NOME[a] || a}: até ${nivel()} em 24 h e até ${maxJ()} por janela, sem passar do total de 24 h.`); }
++    const agora = new Date(), ordem = { versao: "ORD/1", ordem_id: novoId(), emissor: "renato.couto", chave_id: "passkey", classe: "capacidade", texto: t, emitida_em: isoS(agora), expira_em: isoS(new Date(agora.getTime() + 3600e3)) };
++    let assinatura; try { assinatura = await assinarTexto(canon(ordem)); } catch (e) { aviso(String(e.message || "A passkey não assinou."), 6000); return; }
++    const r = await api("/pts/v1/painel/central/janelas-joana/capacidade", { method: "POST", body: JSON.stringify({ ordem, assinatura }) });
++    if (r.status === 201) capacidade.valores = null;
++    aviso(r.status === 201 ? `Capacidade de ${r.j.nivel} em vigor.` : "Não mudou: " + (r.j.erro || r.status), 9000); carregar();
++  };
++}
+ function desenharJanela() {
+   const jn = dados?.janela || {}, ab = jn.aberta, saldos = jn.saldos;
+   if (!saldos) {   // servidor ainda na v2.12: sem saldo verificável não se abre janela por aqui
+@@ -299,7 +329,7 @@
+     return;
+   }
+   const ult = (jn.ultimas || [])[0], L = { ...LIM, ...(jn.limites || {}) };
+-  const linha = (a) => { const s = saldos[a] || {}, max = Math.max(0, Math.min(s.max_janela || 0, s.saldo_24h || 0, s.saldo_orcamento ?? 99, L.quantidade_max)), bloq = s.bloqueado || s.motivo === "politica" || max === 0;
++  const linha = (a) => { const s = saldos[a] || {}, max = Math.max(0, Math.min(s.max_janela || 0, s.saldo_24h || 0, s.saldo_orcamento ?? Infinity, L.quantidade_max)), bloq = s.bloqueado || s.motivo === "politica" || max === 0;
+     const porque = s.bloqueado ? s.motivo_bloqueio || "bloqueado" : s.motivo === "politica" ? "sem política válida" : max === 0 ? (MOT[s.motivo] || "sem saldo") + (s.libera_em ? " · libera " + quando(s.libera_em) : "") : `saldo ${max}`;
+     return `<label class="ag ${bloq ? "off" : ""}"><input type="checkbox" data-a="${a}" ${bloq ? "disabled" : ""}><b>${esc(NOME[a])}</b>
+       <input type="number" class="qt" data-q="${a}" min="1" max="${max || 1}" value="${Math.min(2, max) || 1}" ${bloq ? "disabled" : ""}><span>${esc(porque)}</span></label>`; };
+@@ -316,7 +346,8 @@
+       <label class="chk"><input type="checkbox" id="jTodas"> qualquer tarefa (escopo *)</label>
+       <div class="rot">Texto que a passkey vai assinar</div><code id="jTexto" class="tx">—</code>
+       <div class="acoes"><button class="bt v" id="jAbrir">Assinar com a passkey e abrir</button></div>
+-    </div>`;
++    </div><div id="capacidade"></div>`;
++  desenharCapacidade();
+   const ler = () => {
+     const ags = [...document.querySelectorAll('#janela input[data-a]:checked')].map((c) => c.dataset.a);
+     const q = Object.fromEntries(ags.map((a) => [a, Number(document.querySelector(`#janela input[data-q="${a}"]`).value)]));
+@@ -333,7 +364,7 @@
+   $("jAbrir").onclick = async () => {
+     const v = ler();
+     if (!v.ags.length) return aviso("Escolha ao menos um agente.");
+-    for (const a of v.ags) { const s = saldos[a], max = Math.min(s.max_janela, s.saldo_24h, s.saldo_orcamento ?? 99, L.quantidade_max);
++    for (const a of v.ags) { const s = saldos[a], max = Math.min(s.max_janela, s.saldo_24h, s.saldo_orcamento ?? Infinity, L.quantidade_max);
+       if (!(Number.isInteger(v.q[a]) && v.q[a] >= 1 && v.q[a] <= max)) return aviso(`${NOME[a]}: quantidade de 1 a ${max} (saldo real).`); }
+     if (!v.todas && (!v.escopo.length || v.escopo.length > 10 || !v.escopo.every((x) => /^TSK-\d{8}-[0-9A-Z]{6}$/.test(x)))) return aviso("Escopo: de 1 a 10 tarefas TSK-… ou marque “qualquer tarefa”.");
+     if (!(v.horas >= L.horas_min && v.horas <= L.horas_max)) return aviso(`Duração de ${L.horas_min} a ${L.horas_max} h.`);

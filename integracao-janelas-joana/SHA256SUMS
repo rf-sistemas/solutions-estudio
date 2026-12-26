@@ -1,0 +1,16 @@
+1ddb4ee32454d92d10ee747d30eabcbc863bd942b3a522fe695b6285d66f64d0  ./LEIA-ME.md
+3ab89be9ce1dbcbbff89141c5f9b9e44de87b217e46ba75410f88cdc28cbf5f5  ./evidencias/ambiente.txt
+3cb140855cbc4c3d3a0107f9fd18cecc533ff60a38a35e8b1e178227893a6643  ./evidencias/d4-painel-prontidao-rota-jj.txt
+df9e8a549cb95c3f453e56f4892127c0ff6ed2db4554840b25ada5df48f42fb8  ./evidencias/d4-r7.txt
+e3a03c09d5d379c17cb3f771074238915e30f75b7ab964f6dde490decbcb3399  ./evidencias/d7-tela.txt
+952c18a44b3bfcbc99235e52791bf5d9af802257ad03c54e191eba7116a3ca4f  ./evidencias/deno-check-nativa-r7-encaixe.txt
+9e000ecb2ed9a753feac07abf276a5050f655cd6c19caaffc518528cab18970a  ./evidencias/jr-r7.txt
+11ce33591a39eb761492e321c64e42d329862543ea90bd74735ae6bd1dbecdb4  ./evidencias/regressao-r7-desligado.txt
+e1149dab4fb30af21a0e91cbc67baf0495eb8d0bc31558dd999778f06166ccd7  ./evidencias/regressao-r7-ligado.txt
+c6c6c363edb8800c67b3916db65a7bdeb2d32b8b45a7e8be7c796fdc0aa77c12  ./nativa/janelas.mjs
+fc75aea9fa2fac8831864c68b134fe6fbdec5624ee0f621558d30e6b32fb3912  ./nativa/nativa-r7.patch
+27616392416968fbe087688ae3dad554885f35b6f06ad17539cc6c95ebd0b4a8  ./testes/janelas-r7.test.mjs
+3ead49c5e9a1f3a454023a891259cc375e6aa1d93b03efba184846a5a8058b9c  ./testes/preparar.sh
+854d627ce8ee7dc7f49020189c744a0947d0b2beffe755bd0527ab4f5f0b158f  ./testes/regressao-r7.sh
+873d06ec9dd1f78bfbd9a5d6af2315a5ea059d0724331a39de68e130aa532a36  ./testes/rodar.sh
+e486eba8eaa352db97e2a5591357056c6c22c40611ca59f8a8218dd3dcbf9b54  ./testes/wrap-playwright.mjs

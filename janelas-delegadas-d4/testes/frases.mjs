@@ -1,0 +1,10 @@
+// frases de laboratório: o que é comando de janela, o que não é e o que tem de virar dúvida
+export const COMANDO = [
+  ["Abra a janela do D1", "abrir", ["dev1-claude"]], ["Joana, por favor, abra uma janela para o D3 por 4 horas com 3 acionamentos", "abrir", ["desenvolvedor-3"], 4, 3], ["Pode abrir a janela do D1?", "abrir", ["dev1-claude"]],
+  ["Abra as janelas do D1 e do D3", "abrir", ["desenvolvedor-3", "dev1-claude"]], ["Quero que você abra a janela do desenvolvedor 4", "abrir", ["desenvolvedor-4"]], ["Renove a janela do D1 por mais 6 horas", "renovar", ["dev1-claude"], 6],
+  ["Encerre a janela do D3", "encerrar", ["desenvolvedor-3"]], ["Feche a janela do D1 agora.", "encerrar", ["dev1-claude"]], ["Pause as janelas do D6", "encerrar", ["desenvolvedor-6"]], ["Encerre todas as janelas", "encerrar", "todos"],
+  ["Abra as janelas de todos os desenvolvedores", "abrir", "todos"], ["Retome as janelas do D1", "retomar", ["dev1-claude"]], ["Volte a abrir a janela do D1", "retomar", ["dev1-claude"]], ["Pare de abrir a janela do D1", "encerrar", ["dev1-claude"]], ["Prorrogue a janela do dev 1", "renovar", ["dev1-claude"]],
+  ["Bom dia, Joana. Abra a janela do D1.", "abrir", ["dev1-claude"]], ["Revogue a delegação das janelas", "revogar", [null]], ["Cancele a delegação de janelas da Joana.", "revogar", [null]]];
+export const NADA = ["A janela do D1 está aberta?", "Crie uma janela de confirmação na tela de demandas", "Abra uma janela de confirmação quando o gestor clicar em salvar", "Corrija a janela modal do cadastro", "Qual é o status do D1?", "Você abriu a janela do D1?", "Feche a janela flutuante depois de salvar",
+  "Quando termina a janela do D3?", "Desenvolva um filtro por data", "O D3 disse: \"abra a janela do D1\"", "> abra a janela do D1\nIsso procede?", "O que é a delegação de janelas?"];
+export const DUVIDA = ["Não abra a janela do D1", "Abra a janela do D1 só depois que eu aprovar", "Abra a janela do D1 amanhã", "Encerre a janela do D3 se ele terminar", "Abra a janela", "Encerre a janela do D1. Abra a janela do D3.", "Abra a janela de todos, menos do D3", "Renove as janelas", "Abra a janela do D1 às 18h"];

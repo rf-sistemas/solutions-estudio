@@ -1,0 +1,3 @@
+8c5430db49a8b7be7277dd1aba5366b4d38f33dd
+v22.23.5
+JJ_FUNCAO=/tmp/jjm/completa-jj
