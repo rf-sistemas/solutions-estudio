@@ -71,6 +71,22 @@ Achados do parecer do D3 (`f313bee`, solutions-tests).
 - `testes/espera.test.mjs` prova tarefas de 62, 240 e 840 min (D1), 90 e 240 min (D3) e três tarefas de 90 min em sequência.
 - O último trecho do B1-04 do D1 chamava `limitar` sem campo para voltar ao assinado. O L-1 proíbe isso, então ele passou a usar `restaurar: true`. É a única diferença da cópia para o original.
 
+## Correção do F-4 e o F-1 do D1
+Achado do parecer do D3 (`4e897f1`, solutions-tests), em `nativa/janelas.mjs`. "Retome as janelas do D1 mediante aprovação do Bruno" tirava a pausa e a ordem saía, sem a aprovação.
+
+| Frase | Abrir, renovar e retomar | Encerrar e pausar |
+|---|---|---|
+| "mediante", "desde que", "contanto que", "sujeito a", "condicionado a", "dependendo de" | dúvida: nada muda e a resposta diz o trecho | dúvida, como já era com "se" e "quando" |
+| Consentimento ainda não dado: "com o aval do Bruno", "para o Bruno aprovar" | dúvida | vale na hora |
+| Prazo futuro: "na segunda", "às 18h30", "daqui a 2 horas", "até as 18h" | dúvida | vale na hora ("amanhã" e "às 18h" já eram dúvida) |
+| A condição em outra frase da mensagem, ou entre aspas | dúvida | vale na hora |
+| Fato já dito: "o Bruno já aprovou" | vale | vale |
+
+- Na dúvida, soltar trabalho espera, e o freio funciona. O D3 deixou "com o aval" para o D4 decidir: ficou como dúvida.
+- Pedido de desenvolvimento junto de "abra a janela" segue o caminho de antes: a condição do pedido é conferida pela nativa.
+- "Retome as janelas do D1 hoje" não era reconhecido, porque o leitor lia "1 h" em "D1 hoje". Corrigido junto.
+- F-1: `painel/capacidade-painel.patch` e o PN-03 são os do D1 (`db48190`), trazidos sem alteração.
+
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
 - Uma janela por agente e um disparo por ordem, por trava do banco, com qualquer número de chamadas ao mesmo tempo.
@@ -84,9 +100,10 @@ Achados do parecer do D3 (`f313bee`, solutions-tests).
 - `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
 - `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (126 na r5, 123 com `NATIVA_V=r4`), `mutacoes.sh` (111; `PARTE=0 DE=5` divide). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
+- `testes/rodar.sh` (129 na r5, 126 com `NATIVA_V=r4`), `mutacoes.sh` (118; `PARTE=0 DE=5` divide). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/` (`r9-1.txt`: bancada do D1 com a nativa r9.1; `f4-antes-depois.txt`: ordem real na fila)
 
 ## Ordem de instalação (só com autorização do Renato)
+Passo a passo atual, com a nativa r9.1, os limites de até 200 e a volta: `ROTEIRO-INSTALACAO.md`. Abaixo, o resumo da peça.
 1. `d1_chave_renato()`, `d1_passkey_banco.sql` e, se for usado, `d1_janela_passkey.sql` (`8712f73`), que ainda não estão no HML. O último entra **antes** desta peça; se entrar depois, o `conferir.sql` acusa.
 2. Nenhuma janela aberta. 3. `janelas_delegadas.sql` e `conferir.sql` (tudo `t`).
 4. Função `pts-hml` com as duas propostas e as rotas do painel; tela de assinatura. Sem a medição da função nenhum agente fica pronto e a Joana não abre janela. As janelas assinadas pelo Renato seguem como hoje.

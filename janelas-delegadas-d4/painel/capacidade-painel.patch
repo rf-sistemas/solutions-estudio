@@ -48,7 +48,7 @@
          const semSegredo = Object.keys(jl.agentes).filter((a) => { const n = a.toUpperCase().replace(/[^A-Z0-9]/g, "_"); return !Deno.env.get("CENTRAL_FIRE_URL_" + n) || !Deno.env.get("CENTRAL_FIRE_TOKEN_" + n); });
          if (semSegredo.length) return await fim(J({ erro: "falta URL/token da rotina de: " + semSegredo.join(", ") + " (segredos da função)" }, 428));
          // G1EB1T: vai ao banco SÓ o que saiu do texto assinado (agentes, quantidade, teto24 visto, escopo, fim); o banco confere de novo
-@@ -410,6 +411,18 @@
+@@ -410,6 +411,23 @@
            teto24: jl.teto24, escopo: jl.escopo, fim: jl.fim });
          return await fim(comStatus(r));
        }
@@ -60,6 +60,11 @@
 +        let c: any = {}; if (!ler) { try { c = JSON.parse((await req.text()) || "{}") ?? {}; } catch { return await fim(J({ erro: "JSON inválido" }, 400)); } }
 +        const p: any = { origem: "painel", humano: lg.humano };
 +        if (op === "delegar" || op === "capacidade") { p.ord = c.ordem; p.assinatura = c.assinatura; }
++        else if (op === "limitar") {   // F-1 (parecer do D3): campo nulo ou desconhecido não some no caminho, mesmo junto de campo válido; restaurar chega ao banco, que confere tudo de novo
++          const ruins = typeof c !== "object" || Array.isArray(c) ? ["corpo"] : Object.keys(c).filter((k) => k !== "origem" && k !== "humano" && (!["agente", "janela", "dia", "horas", "restaurar", "motivo"].includes(k) || c[k] === null));
++          if (ruins.length) return await fim(J({ codigo: "campo", erro: "campo vazio, desconhecido ou inválido: " + ruins.sort().join(", ").slice(0, 200) + ". Nada mudou" }, 422));
++          for (const k of ["agente", "janela", "dia", "horas", "restaurar", "motivo"]) if (c[k] !== undefined) p[k] = c[k];   // origem e humano são sempre os do login
++        }
 +        else for (const k of ["agente", "motivo", "quantidade", "horas", "janela", "dia"]) if (c[k] !== undefined && c[k] !== null) p[k] = c[k];
 +        const { data, error } = await sb.rpc("joana_janelas", { op, p }); if (error) throw new Error(error.message);
 +        return await fim(comStatus(data));

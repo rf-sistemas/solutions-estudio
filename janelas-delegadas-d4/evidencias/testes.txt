@@ -125,9 +125,12 @@ Joana nativa r5
 ✔ ES-02 D1, tarefa de 840 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 ✔ ES-02 D3, tarefa de 90 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 ✔ ES-02 D3, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
+✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
+✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
 total: 62 ok, 0 falhas
 total: 32 ok, 0 falhas
-total: 32 ok, 0 falhas
+total: 35 ok, 0 falhas
 
 Joana nativa r4
 ✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
@@ -253,6 +256,9 @@ Joana nativa r4
 ✔ ES-02 D1, tarefa de 840 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 ✔ ES-02 D3, tarefa de 90 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 ✔ ES-02 D3, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
+✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
+✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
 total: 59 ok, 0 falhas
 total: 32 ok, 0 falhas
-total: 32 ok, 0 falhas
+total: 35 ok, 0 falhas
