@@ -2,7 +2,7 @@
 // Novo: as imagens vinculadas à mensagem são carregadas DEPOIS da reserva e entram na mesma chamada ao modelo (imagens.mjs).
 import { responder } from "./nucleo.mjs";
 import { carregarImagens, marcarContexto, embrulharModelo, NOTA_FALHA } from "./imagens.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r6-TST";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r7-TST";
 export async function atender(msg, dep) {
   const trava = (op, extra = {}) => dep.rpc("joana_integral_trava", { op, p: { protocolo: msg.protocolo, seq: msg.seq, segredo: dep.segredo, ...extra } });
   const res = await trava("reservar");

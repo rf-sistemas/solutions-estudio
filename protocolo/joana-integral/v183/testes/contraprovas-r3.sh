@@ -2,7 +2,7 @@
 # r3 (TSK-20261225-WR6XAD): cada proteção nova retirada tem de fazer FALHAR o seu teste em r3.test.mjs. Só Node, cópias temporárias.
 set -uo pipefail; AQ=$(cd "$(dirname "$0")" && pwd); V=$(cd "$AQ/.." && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 caso() { local d=$W/$1; mkdir -p "$d"; cp -r "$V/funcao" "$V/testes" "$d/"
-  A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B}=process.env;if(t.split(A).length!==2)process.exit(1);fs.writeFileSync(f,t.split(A).join(B))' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }
+  A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B,A2,B2}=process.env;let u=t;for(const[a,b]of[[A,B],...(A2?[[A2,B2??""]]:[])]){if(u.split(a).length!==2)process.exit(1);u=u.split(a).join(b)}fs.writeFileSync(f,u)' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }
   local f; f=$(node --test --no-warnings --test-name-pattern="^$5" "$d/testes/${T:-r3}.test.mjs" 2>&1 | grep -oE '^not ok [0-9]+ - [A-Z0-9-]+' | awk '{print $5}' | sort -u | paste -sd' ')
   [ -n "$f" ] && echo "✔ $1 → falha $f" || echo "✖ $1 → nenhum teste falhou"; }
 # r4: os alvos seguem o código novo; as duas negações da r3 viraram uma (veto.mjs)
@@ -43,4 +43,9 @@ T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(corpo)' ''
 T=r6 caso r6-duvida-libera funcao/intencao.mjs '? "nenhum" : "duvida";' '? "nenhum" : "nenhum";' R6-04
 T=r6 caso r6-ignora-titulo funcao/intencao.mjs 'return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;' 'return parados;' R6-05
 T=r6 caso r6-ignora-mensagem funcao/intencao.mjs 'if (n || k) return parados.filter' 'if (false) return parados.filter' R6-05
-T=r6 caso r6-nada-poupa funcao/intencao.mjs 'nada|nenhum[a]?|' '' R6-06
+A2='if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];' B2='' T=r6 caso r6-nada-poupa funcao/intencao.mjs 'nada|nenhum[a]?|' '' R6-06   # r7: a trava J-2 também barra "nada"; saem juntas
+# r7 (parecer D3 TSTSZDD3): unidade, em r7.test.mjs
+T=r7 caso r7-j1-pergunta-qualquer-neutra funcao/intencao.mjs '"(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)' '"' R7-01
+T=r7 caso r7-j2-motivo-poupa funcao/intencao.mjs 'if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];' '' R7-02
+T=r7 caso r7-j2-numero-sem-trava funcao/intencao.mjs 'const alvo = n || k ? [...(n ? [n] : []), ...(k ? k.split("-") : [])] :' 'const alvo = n || k ? ["pedido", "da", "mensagem", "tsk", "causa", "acione", "d1", ...(n ? [n] : []), ...(k ? k.split("-") : [])] :' R7-02
+T=r7 caso r7-j3-ressalva-ignorada funcao/intencao.mjs ' && !RESSALVA_COMANDO.test(corpo); }' '; }' R7-03

@@ -1,7 +1,43 @@
-# Joana nativa v1.8.3-r6 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r7 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r7 (TSK-20261225-WR6XAD):** corrige só J-1, J-2 e J-3 (parte 1) do parecer D3 ORD-20261225-TSTSZDD3 sobre `0f85090`, com os casos das notas 22 e 23 do Maestro. Delta: `git diff 0f850902c074298969cdd212dc26fa59f033bd11 -- protocolo/joana-integral/v183`. A mudança de código é toda em `funcao/intencao.mjs`. Banco, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas 22 e 23 da tarefa (`pts_hml.eventos`, `begin read only`); nada foi gravado lá.
+
+## r7: o que mudou por achado
+| Achado | Correção | Prova |
+|---|---|---|
+| **J-1** pergunta que pede para segurar era neutra | Entra a correção do D3, sem mudança. Só é neutra a pergunta de **estado** em forma fechada ("Como está o pedido?", "Já saiu a ordem?", "E o pedido?"). Pergunta com espera, cancelamento, negação, autorização ou "depois" segura ("Tem como segurar esse pedido?", "Quando eu autorizar você encaminha?", "Está cancelado?"). A guarda r6 da mensagem gravada e ainda não lida continua: nada sai até a leitura, e agora a leitura segura | R7-01; CT-16 (lida durante a resposta: 0/0/0; só gravada: 1/0/0 e suspensa depois); sondas TT-02 16/16 |
+| **J-2** veto geral poupava o pedido citado como motivo | Entra a correção do D3, ampliada a "mensagem N" e TSK (limite que o D3 apontou na nota 23). Só poupa o outro pedido quando a mensagem **inteira** é negar/segurar/cancelar + o alvo. Qualquer palavra a mais ("por causa do filtro", "porque mudou", "esses pedidos") é motivo: o veto vale para todos | R7-02; CT-17 (7 frases da nota 23 + mensagem N + TSK: todos suspensos ou cancelados, `retomar()` = [], 0 disparo; alvo inequívoco continua poupando); TT-01 11/11 sem disparo |
+| **J-3** desistência ou condição dentro de "Encaminhe ao D1:" | `RESSALVA_COMANDO`. Condição expressa ("se", "mediante", "desde que"…), desistência ou cancelamento dito sobre o próprio pedido ("Desisti.", "Está cancelado.", "Mudei de ideia, não precisa."), adiamento explícito ("a partir de segunda", "deixe para segunda", "adie", "em outro momento", "fica para a próxima semana", "mais pra frente") tiram a autorização: nada sai e a Joana pergunta. Continuam produto: "cancelamento de matrícula", "não precisa de login", "provas de amanhã", "botão para adiar", "pedidos cancelados" | R7-03; CT-18; TT-03 (o que ainda sai: 4 legítimos e 3 datas soltas) |
+
+**Medição:** com "Encaminhe ao D1:", saem 0 dos 199 vetos conhecidos (na r6, 2). Dos 194 legítimos, 111 saem direto (na r6, 113). Os 2 a menos têm "se" no corpo, custo que o D3 previu.
+
+**Datas (parte 2 de J-3, decisão do Renato, nada mudou):**
+- Prazo explícito ("prazo de entrega sexta") mantém o comando.
+- Adiamento explícito pergunta.
+- Data solta no comando ("desenvolva o filtro amanhã") continua valendo agora: opção (a). O D3 recomenda a opção (b), que faz perguntar.
+- CT-19 registra esse comportamento.
+
+**Leves corrigidos de carona (J-1):** "O pedido foi para o D1?" e "Já começaram?" deixaram de suspender o pedido parado (NV-10).
+
+**Não tratados:**
+- "Pode prosseguir com o pedido" ainda não retoma um pedido suspenso.
+- Sem tarefa, "Sim, foi." ainda sai sem registro.
+- Ordem emitida e nunca acionada fica pendente na Central (TT-04).
+- `_enc_comando` no banco confere só a forma do comando.
+
+**Contraprovas:**
+- `contraprovas.sh`: 59/59, das quais 3 novas (uma por achado).
+- `contraprovas-r3.sh`: 38/38, das quais 4 novas. Esse script ganhou a segunda mutação (A2/B2).
+- `r6-nada-poupa` agora retira também a trava J-2, que barra as mesmas frases.
+
+**Resultados (`saidas/r7-*.txt`):**
+- Unidade: 90/90 (r7: 4).
+- Laboratório PG16: 77/77 (CT-16 a CT-19 novos; nenhum teste antigo mudou).
+- Os testes novos falham todos no código da r6.
+- Sondas do D3 (TT-01 a TT-06, NV-01 a NV-10) sem falha.
 
 **Revisão r6 (ORD-20261225-PMC6TCRC):** corrige I-1, I-2, I-3 e I-4 do parecer D3 ORD-20261225-3N7YXV2B sobre `ee03e69`. O delta para auditar é `git diff ee03e696758860703dc3fe7808a0956207d42049 -- protocolo/joana-integral/v183`. A ponte do D4, a v1.8.2-r2 e o HML não foram tocados. A decisão de uso que cabe ao Renato está em `NOTA-UX-R6.md`.
 
@@ -167,10 +203,13 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 
 9. **Aceite da r6 (substitui os itens 8a e 8d):** (a) "Desenvolva X" sem comando: nenhuma TSK, a resposta pergunta; "Obrigado": nada; (b) "Encaminhe ao D1: desenvolva X. Detalhe Y.": 1 TSK e 1 ORD sem pergunta, e a ordem cita a mensagem e o hash; (c) dois pedidos parados, "Não encaminhe nada ainda", abrir janela, "Prossiga com <título do primeiro>": só ele vira ORD; `select seq, estado, suspensa_por, autorizada_seq, autorizada_por from joana_memoria.intencoes` confirma; (d) mandar o comando e, em seguida, antes da resposta, "Não encaminhe": nenhuma ORD; (e) com pedido parado, "Isso fica para depois": resposta diz que suspendeu e como retomar. **Parar e desligar** (Reversão, passo 1) se sair qualquer ordem sem comando, "sim" ou "prossiga".
 
+10. **Aceite da r7 (J-1, J-2, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Tem como segurar esse pedido?": nenhuma ORD; (b) com dois pedidos parados, "Não acione o D1 ainda por causa do filtro": os dois suspensos; aberta a janela, nenhuma ORD; "Não encaminhe o relatório de notas ainda" suspende só o relatório; (c) "Encaminhe ao D1: crie o mural de avisos. Desisti." e "…, se o Bruno aprovar": nenhuma TSK, a Joana pergunta; "Encaminhe ao D1: crie o cancelamento de matrícula": 1 TSK e 1 ORD, sem pergunta.
+
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`
 2. Função: voltar a entrada para `f96bfe2` (`v182/funcao/index.ts`).
 3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql` (a r6 inclui na volta a tabela de leituras e as funções do contrato). Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
+4. r7: só a função muda. Voltar a entrada para o commit da r6 (`0f85090`) desfaz a r7; o banco não muda.
 
 ## Para o D3 e o Renato decidirem
 1. **Chave de assinatura.** O emissor lê `JOANA_ORD_CHAVE` do ambiente. No Supabase os segredos são do projeto, então a função nativa já a alcançaria sem credencial nova. **Conferir no HML e aceitar** que mais uma função assine como Joana. Sem a chave, a TSK é criada e a resposta diz por que não há ordem.

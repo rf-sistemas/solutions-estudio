@@ -53,6 +53,10 @@ const COMANDO = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|por favor)[,!.]
 const COMANDO_FIM = /(?:,| e|, e) (?:pode )?(?:encaminhe|encaminhar|mande|mandar|passe|passar|envie|enviar) (?:(?:isso|ele|tudo) )?(?:ao|para o|pro|pra o|pra) d1[.!]*$/;
 // dentro do comando, estas palavras do MESMO vocabulário do "simples" falam do envio, não do produto ou condicionam (ressalva, tempo, condição, primeira pessoa, D1, ordem): dúvida real, pergunta
 const CONTRADIZ = /\b(?:mas|porem|so que|contudo|todavia|entretanto|no entanto|eu|me|mim|meu|minha|comigo|a gente|so|somente|apenas|quando|caso|assim que|depois|antes|apos|ate|desde|d1|ordem|encaminh\w*|por enquanto|por ora)\b/;
+// r7 J-3 (parecer D3 TSTSZDD3): dentro do comando, condição expressa ("se o Bruno aprovar", "mediante aprovação"), desistência ou cancelamento
+//   dito sobre o próprio pedido ("Desisti.", "Está cancelado.", "Mudei de ideia, não precisa.") e adiamento explícito ("a partir de segunda", "deixe para amanhã")
+//   anulam a autorização: nada sai sem pergunta. "cancelamento de matrícula", "não precisa de login" e "as provas de amanhã" continuam sendo produto
+const RESSALVA_COMANDO = /\b(?:se|mediante|desde que|contanto que|condicionad\w*|sujeit[oa] a|dependendo d\w*|desisti|desisto|mudei de ideia|(?:deix[ae]|fica|ficar|vamos deixar)(?: isso)? (?:pra|para) (?:la|depois|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|outro dia|outra hora|outro momento|a proxima (?:semana|vez)|o proximo (?:mes|ano|dia)|semana que vem|mes que vem|o ano que vem)|(?:em|num|noutro) outro momento|esquec[ea] (?:isso|o pedido|esse pedido)|nao quero mais|a partir d[eao]|adie|aguarde|espere|mais (?:pra|para) (?:frente|tarde)|outra hora)\b|\bnao precisa(?: mais)?[.!]*(?:$|[.!;])|(?:^|[.!;]\s*)(?:(?:ja )?(?:esta|foi|fica|ficou) )?(?:tudo )?cancelad[oa]s?[.!]*\s*(?:$|[.!;])/;
 // normalização do contrato: igual a _enc_norm no banco. Não tira citação: o texto citado antes do comando impede o comando
 const normEnc = (t) => String(t ?? "").normalize("NFC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ \t\r]+/g, " ").replace(/^[ \n]+|[ \n]+$/g, "");
 export const temComando = (texto) => { const n = normEnc(texto); return COMANDO.test(n) || COMANDO_FIM.test(n); };
@@ -60,7 +64,7 @@ export const temComando = (texto) => { const n = normEnc(texto); return COMANDO.
 export function comando(texto) {
   const n = normEnc(texto), m = COMANDO.exec(n);
   if (analisar(texto).veto) return false;
-  if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(corpo); }
+  if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(corpo) && !RESSALVA_COMANDO.test(corpo); }
   return COMANDO_FIM.test(n) && analisar(texto).classe === "acao" && simples(norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").replace(COMANDO_FIM, "").trim());
 }
 // r6 I-1: a confirmação vale SOZINHA e tem de CONTER a palavra que confirma; "Obrigado", "Joana", "Por favor", "!" e "..." não confirmam. Igual a _enc_confirma no banco
@@ -68,7 +72,9 @@ const RE_CONFIRMA = /^(?:joana[,!. ]+)?(?:(?:sim|isso|ok|certo)[,!. ]+)?(?:sim|c
 export const confirmacao = (texto) => { const t = normEnc(texto); return t.length <= 60 && RE_CONFIRMA.test(t); };
 // r6 I-4: o que se entende como NEUTRO para um pedido já autorizado: cortesia e pergunta de informação. É lista do que LIBERA; o resto segura
 const RE_CORTESIA = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|muito|obrigad[oa]|valeu|ok|certo|perfeito|otimo|legal|entendi|beleza)[,.! ]*)+$/;
-const RE_INFORMACAO = new RegExp(INI + "(?:(?:como|qual|quais|quantos?|quantas?|onde|quem|o que|por que|quando)\\b|(?:ja |ainda )?(?:foi|esta|estao|tem|ha|saiu|comecou|terminou)\\b)[^.!;\\n]*\\?$|" + INI + "(?:o|a|os|as) \\S+(?: \\S+)?\\?$");
+// r7 J-1 (correção do D3, sem mudança): só é neutra a pergunta de ESTADO em forma fechada, sem espera, cancelamento, negação ou autorização.
+//   "Tem como segurar esse pedido?", "Quando eu autorizar você encaminha?" e "Está cancelado?" seguram; "Como está o pedido?" e "Já saiu a ordem?" não mexem
+const RE_INFORMACAO = new RegExp(INI + "(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)(?:(?:como (?:esta|estao|ficou|vai|anda)|qual|quais|quantos?|quantas?|onde)\\b|(?:o pedido |a ordem )?(?:ja |ainda )?(?:foi|esta|estao|saiu|comecou|comecaram|terminou)\\b)[^.!;\\n]*\\?$|" + INI + "e (?:o|a) (?:pedido|ordem|tarefa)\\?$");
 /** r6 I-4: o efeito desta mensagem sobre o que o titular autorizou ANTES dela: nenhum | duvida | veto | desistencia */
 export function leitura(texto, { pendentes = [] } = {}) {
   const a = analisar(texto, { pendentes }), t = norm(texto);
@@ -85,11 +91,16 @@ export function alvosRetomada(texto, parados) {
   const x = t.split(/(?<=[.!?;])\s+|\n+/).filter((f) => !RE_RETOMA.test(f)).map((f) => RE_RETOMA_OUTRA.exec(f)?.[1]).find(Boolean);
   return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;
 }
+const FECHADO = /^(?:joana|nao|encaminhe|acione|envie|mande|emita|segure|segura|suspenda|pause|cancele|desisto|pode|esperar|ainda|agora|hoje|o|a|os|as|de|do|da|com|pedido|tarefa|mensagem|tsk|esse|este|essa|esta|por|enquanto|ao|para|pro|pra|d1)$/;   // r7 J-2: o vocabulário de "segurar/cancelar X"; o resto é motivo
 /** r6 I-3: ids que um veto, uma dúvida ou uma desistência claramente NÃO alcança: a mensagem é uma oração só, sem "nada/tudo/outro", e cita só outros pedidos. Na dúvida, ninguém é poupado */
 export function poupados(texto, parados) {
   const t = norm(texto).replace(/,? por favor[.! ]*$/, ""), n = numeroCitado(t), k = tarefaCitada(t); if (parados.length < 2 || /[.!?;,:\n]\s*\S/.test(t) || /\b(?:nada|nenhum[a]?|ningue?m|tud[oa]|tod[oa]s?|mais|outr[oa]s?|ambos|dois|duas|demais|resto)\b/.test(t)) return [];
   const T = parados.map((i) => palavras(i.titulo)), W = palavras(t), so = (j) => [...T[j]].filter((w) => T.every((o, q) => q === j || !o.has(w)));
   const citado = parados.map((i, j) => (n || k ? (n ? String(i.seq) === n : String(i.tarefa).toLowerCase() === k) : so(j).some((w) => W.has(w))));
+  // r7 J-2 (correção do D3, ampliada a "mensagem N" e TSK): só poupa se a mensagem INTEIRA for negar/segurar/cancelar + o alvo; qualquer outra palavra
+  //   ("por causa do filtro", "porque mudou", "esses pedidos") é motivo, não alvo: o veto vale para todos
+  const alvo = n || k ? [...(n ? [n] : []), ...(k ? k.split("-") : [])] : parados.filter((_, j) => citado[j]).map((i) => norm(i.titulo)).join(" ").match(/[a-z0-9]+/g) || [], raiz = new Set(alvo.map((w) => w.slice(0, 6)));
+  if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];
   return citado.includes(true) ? parados.filter((_, j) => !citado[j]).map((i) => i.id) : [];
 }
 export const MARCA_CONFIRMAR = (seq) => `Encaminho ao D1? Responda "sim" na próxima mensagem para encaminhar o pedido da mensagem ${seq}.`;

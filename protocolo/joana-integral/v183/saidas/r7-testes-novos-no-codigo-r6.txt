@@ -1,0 +1,5 @@
+# testes novos da r7 rodados contra o código da r6 (funcao/ de 0f85090): todos falham
+total: 3 ok, 3 falhas
+✖ CT-16 J-1 (nota 23): pergunta que pede para segurar, chegando durante a resposta, prevalece: lida → 0/0/0; só gravada → 1/0/0 e, lida, suspensa; pergunta de estado segue neutra
+✖ CT-17 J-2 (nota 23): veto geral que cita um pedido como MOTIVO pausa os dois; aberta a janela, retomar() não aciona ninguém. Alvo inequívoco continua poupando o outro
+✖ CT-18 J-3 (nota 23): desistência, cancelamento, condição ou adiamento expresso dentro do comando → 0/0/0 e pergunta; produto com as mesmas palavras sai direto
