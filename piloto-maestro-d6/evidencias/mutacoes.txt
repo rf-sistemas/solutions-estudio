@@ -1,0 +1,14 @@
+✔ PM-02 reprova: duas sessões recebem a mesma ordem
+✔ PM-05 reprova: sessão antiga continua valendo depois da queda
+✔ PM-13 reprova: um agente alcança a ordem do outro
+✔ PM-16 reprova: a janela fecha e deixa o canal ligado
+✔ PM-16 reprova: a janela não fecha quando a quantidade acaba
+✔ PM-17 reprova: a janela fecha no meio do trabalho
+✔ PM-19 reprova: a janela não fecha no fim do prazo
+defeitos plantados pegos: 7 de 7
+✔ PM-03 reprova: a ponte recebe sem conferir a assinatura
+✔ PM-06 reprova: o cliente conclui sem ver o ramo no GitHub
+✔ PM-10 reprova: o cancelamento não para a sessão
+✔ PM-10 reprova: o cliente não obedece ao cancelamento
+✔ PM-14 reprova: a sessão vai em claro no pedido da chave
+defeitos plantados pegos: 5 de 5

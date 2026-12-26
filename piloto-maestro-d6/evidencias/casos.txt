@@ -1,0 +1,39 @@
+✔ PM-01 recebimento: a ordem informar sai uma vez, é recebida uma vez, conclui sem código e avisa a Joana uma vez
+✔ PM-02 recebimento em dobro: acionar de novo é recusado e, de quatro sessões abertas com a mesma ordem, só uma recebe
+✔ PM-03 recebimento indevido: outra identidade, ordem adulterada, tipo não permitido, tarefa fora da janela e acionamento desligado são recusados sem gastar nada
+✔ PM-04 execução: recebe o ramo próprio, dá sinal, faz push só nele e conclui com o commit que está no GitHub
+✔ PM-05 queda da sessão com a vigia ligada: outra sessão continua do ponto salvo, a antiga para; a segunda queda vira impedimento e chama a Joana
+✔ PM-06 conclusão: sem push não passa, resposta perdida se repete sem duplicar, e depois de concluída a sessão não faz mais nada
+✔ PM-07 impedimento: guarda o commit salvo, avisa a Joana uma vez e o D6 recebe a próxima
+✔ PM-08 cancelada antes de acionar: nunca sai
+✔ PM-09 cancelada depois de acionar e antes de receber: a sessão que acorda para na hora
+✔ PM-10 cancelada no meio do trabalho: o próximo contato manda parar, e nem sinal, nem conclusão, nem impedimento entram depois
+✔ PM-11 cancelamento sem direito: assinatura falsa, ordem já concluída e segundo cancelamento são recusados
+✔ PM-12 ACHADO com a vigia desligada, como o roteiro manda no piloto: depois de cancelar no meio, o D6 fica preso e não recebe a ordem seguinte; uma rodada da vigia o solta
+✔ PM-13 isolamento: o D1 trabalha ao mesmo tempo e termina igual; o D6 não vê, não recebe e não conclui a ordem dele; ninguém mais é acordado
+✔ PM-14 isolamento: nada sigiloso no ramo público nem no registro do GitHub, e entrega só no repositório dele
+✔ PM-15 parada de emergência: desativar-d6.sql corta o D6 na hora e o D1 segue; depois disso nada do D6 sai
+✔ PM-16 encerra sozinha quando o D6 usa as três ordens e nada está em andamento; o canal desliga e a ordem seguinte não sai
+✔ PM-17 não encerra no meio do trabalho: com a quantidade esgotada, espera a última conclusão
+✔ PM-18 encerra sozinha no fim do prazo, mesmo com trabalho em andamento: a conclusão vencida é recusada, o commit fica salvo e nada reabre
+✔ PM-19 relógio de verdade: a janela de poucos segundos fecha sozinha no minuto do ciclo, sem ninguém pedir
+✔ PM-20 ACHADO na janela D1=4 D6=3: o D6 termina as três e a janela continua aberta até o prazo, porque ainda sobra quantidade do D1
+✔ PM-21 depois de encerrada: a mesma assinatura não reabre a janela
+✔ PM-22 ensaio geral do roteiro, na ordem: informar, executar, cancelar no meio e encerramento automático; a conferência dá sim nos 14 itens
+✔ PM-23 ACHADO com a vigia desligada: se a sessão cair no piloto, ninguém retoma a ordem e a janela esgotada só fecha no prazo, com a ordem aberta
+✔ PM-24 a conferência acusa cada problema: com o fato errado plantado, o item certo passa a NAO
+   01 janela assinada pelo Renato, com o D6 e com escopo fechado | sim | {"desenvolvedor-6": 3} ate 26/12 01:30
+   02 recebimento: cada ordem acionada uma vez (mais uma por retomada) | sim | 3 ordem(ns)
+   03 recebimento: uma sessao por vez, nenhuma recebida em dobro | sim | 3 recebimento(s)
+   04 execucao: nada foi feito fora da janela assinada em tarefa ou acionamento | sim | 3 de 3 acionamento(s)
+   05 conclusao: uma por ordem concluida | sim | 2 concluida(s)
+   06 conclusao: codigo entregue so no ramo da propria ordem, com commit | sim | 
+   07 conclusao e impedimento: um aviso a Joana para cada | sim | 2 aviso(s)
+   08 cancelamento: depois dele o D6 nao registrou nada | sim | 1 cancelada(s)
+   09 cancelamento: o D6 ficou livre para a proxima ordem | sim | 
+   10 isolamento: nenhum outro desenvolvedor de D4 a D8 foi acionado | sim | 
+   11 isolamento: o D6 nao escreveu em ordem alheia, nem outro na dele | sim | 
+   12 encerramento: a janela fechou | sim | trabalho da janela concluído (quantidade usada e nada em andamento)
+   13 encerramento: canal do D6 desligado e nenhum acionamento dele depois de fechar | sim | 
+   14 encerramento: nenhuma ordem do D6 ficou aberta | sim | 
+piloto do D6: 24 aprovados, 0 reprovados

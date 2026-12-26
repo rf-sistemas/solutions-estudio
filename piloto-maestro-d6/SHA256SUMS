@@ -1,0 +1,8 @@
+3b4227b01ebc24fcbdc6b2d06690bc95a0704591773b6e401bb42845bf97ac47  ./ROTEIRO-PILOTO.md
+7c4bb36abd3576143e3a6ecaa3d51de349461b98fcc4293eec694230633d738e  ./evidencias/casos.txt
+0c9efa660a017d02c921d95a7be77cce6256e0350f5e2f2ff63380f8fd2ed662  ./evidencias/mutacoes.txt
+f27acf04a0896b536a655d761f738c640521c648f5b60cc2fc8c7bbce3ff55a5  ./rodar.sh
+ef3cefeda93117a59140b5fb53ad2036ea8604559008c9b45a5d2062dc0b655a  ./sql/conferir_piloto.sql
+ad8af4b5eff55780cddebba5eb8074b4a42793548dfc6e335daf9ec8c48864dd  ./testes/casos.sh
+6aa0a1f0ea792a197a9bac3990fb095def1778dd98d2d4daebcdc7de0d9461e7  ./testes/mutacoes.sh
+8bf73951d506b6f02172f6f10ee73ed57660d007896e6f55f32df4d2804c6584  ./testes/piloto.test.mjs
