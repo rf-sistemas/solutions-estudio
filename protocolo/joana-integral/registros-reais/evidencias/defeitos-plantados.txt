@@ -1,0 +1,30 @@
+✔ detectado: parecer sem autenticação vira veredito
+✔ detectado: parecer de outro commit vale
+✔ detectado: CORRIGIR lido como aprovado
+✔ detectado: parecer ilegível vira aprovação
+✔ detectado: ordem informar conta como entrega
+✔ detectado: negação ignorada
+✔ detectado: frase sobre o Maestro é desmentida
+✔ detectado: frase com dois assuntos é julgada
+✔ detectado: lista cortada em silêncio
+✔ detectado: falha de leitura calada no fim
+✔ detectado: frase sem código sai do texto
+✔ detectado: não titular recebe aviso de falha
+✔ detectado: limite de 4000 estourado
+✔ detectado: painel lido é alterado
+✔ detectado: vencida não é dita
+unidade: 15 de 15 detectados
+✔ detectado: titular não conferido
+✔ detectado: porta aberta a quem não é o serviço
+✔ detectado: execução liberada ao público
+✔ detectado: parecer sempre autenticado
+✔ detectado: citada não vem na frente
+✔ detectado: erro na conferência vale como sim
+✔ detectado: total é o das mostradas
+✔ detectado: ordem mais antiga primeiro
+✔ detectado: vale também para comando
+✔ detectado: não refaz
+✔ detectado: refaz sem limite conjunto
+✔ detectado: linha antiga repetida
+✔ detectado: painel sem a correção
+banco: 13 de 13 detectados

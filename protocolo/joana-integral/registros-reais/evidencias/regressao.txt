@@ -1,0 +1,18 @@
+✖ CR-01 A-1: resposta verdadeira sobre o D1 fica inteira, com o encaminhador ligado e desligado
+✖ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+nativa BASE=r91 FUNC=a da base: 89 ok, 2 diferenças
+unidade BASE=r91 FUNC=a da base: 100 ok, 0 diferenças
+✖ CR-01 A-1: resposta verdadeira sobre o D1 fica inteira, com o encaminhador ligado e desligado
+✖ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+nativa BASE=r92 FUNC=r93: 104 ok, 2 diferenças
+unidade BASE=r92 FUNC=r93: 112 ok, 0 diferenças
+--- ciclo automático (retorno nativo), 1ª rodada
+✖ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
+✖ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também
+retorno BASE=r91 FUNC=a da base: 69 ok, 2 diferenças
+--- IN-* repetidos depois de renomear conferir.sql (as 2 falhas eram colisão de nome na bancada)
+✔ IN-01 ida e volta sem uso: banco idêntico; nasce desligado; repetir, voltar ligado, ligar sem base ou duas vezes → PARA; nenhuma agenda nova (1649.289722ms)
+✔ IN-02 volta depois do uso: trilha congelada, a nativa e a Central seguem, reinstalar por cima é recusado (5583.979688ms)
+✔ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado (852.636156ms)
+✔ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também (3662.73543ms)
+retorno BASE=r91 FUNC=a da base: 4 ok, 0 diferenças

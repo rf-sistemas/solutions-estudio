@@ -1,0 +1,18 @@
+RG-01 A tarefa TSK-20261226-DQFXFT está atribuída ao D1 e ainda não foi entregue. |  | Registro (lido agora): Filtro por data na tela de demandas: mensagem 1 · tarefa TSK-20261226-DQFXFT · ordem ORD-20261226-3REAM88R (dev1-claude) · estado na Central: concluida · acionada em 26/12/2026 15:32 (Bahia) · última fase conclusao em 26/12/2026 15:32 (Bahia) · retorno: aprovado em 26/12/2026 15:32 (Bahia).
+✖ RG-01 o caso real (como TSK-20261226-ZS3GNA): Maestro 'atribuida', D1 concluído e D3 aprovado → a resposta falsa é refeita e termina com o registro das duas fontes
+✖ RG-02 em cada passo do ciclo a resposta segue a Central, sem código na pergunta e com a ordem de correção (que a intenção original não mostra)
+✖ RG-03 resposta verdadeira fica inteira e custa UMA chamada; a que insiste no erro perde só a frase desmentida, com no máximo duas
+✔ RG-04 acesso: só service_role, só pedido do titular; outra pessoa, mensagem inexistente ou papel comum não recebem nada
+✖ RG-05 parecer sem o cabeçalho fixo ou fora do canal assinado não vira aprovação; o texto do agente não sai da porta
+✖ RG-06 porta fora do ar ou ainda não instalada: a resposta sai, o prompt avisa e quem citou a tarefa lê que não foi possível confirmar
+✔ RG-07 instalação aditiva: a porta não grava, repetir PARA, a volta deixa o banco idêntico
+✖ RG-08 lista: a citada vem mesmo antiga e fora do corte; a cortada diz quantas faltam; 'executada' e 'em_teste', que o painel esconde, aparecem
+✖ RG-09 o ciclo automático é preservado: com consultas no meio, as mesmas ordens, um disparo cada, e nenhuma ordem nascida de consulta
+✔ RU-01 situação: cada ponto do ciclo dá o texto certo, e só o parecer autenticado, legível e da entrega atual vira aprovação
+✔ RU-02 frase falsa sobre o que o registro mostra é reconhecida
+✔ RU-03 frase verdadeira, de outro assunto ou sobre o próprio Maestro fica (lição de A-1, N-3 e R-4 do D3)
+✔ RU-04 fechamento: citada ou pergunta de andamento leva o registro; assunto comum não; frase desmentida sai; leitura que falhou é dita; cabe no limite
+✔ RU-05 texto ao modelo: painel corrigido na própria linha, lista cortada e falha ditas; quem não é titular não recebe nada
+✔ RG-10 comando de encaminhar e veto seguem o caminho de antes: mesma tarefa, ordem e disparo, sem o registro novo na resposta
+✔ RG-11 limite que já existia no retorno nativo e não muda aqui: pergunta com o código da tarefa segura o ciclo até o 'prossiga'; a mesma pergunta sem o código, não (igual com ANTES=1)
+BASE=r91 FUNC=a da base ANTES (sem os registros): 9 ok, 7 falhas

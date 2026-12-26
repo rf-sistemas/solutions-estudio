@@ -1,0 +1,22 @@
+# Resultado (26/12/2026, laboratório, ORD-20261226-SPK1M337, sessão 477425ee-0968-5714-9202-21bb5dc86f01)
+
+| Prova | Resultado |
+|---|---|
+| Suíte nova sobre a r9.1 (`testes-r9-1.txt`) | 16/16 |
+| Função r9.3 sobre banco r9.1 e sobre banco r9.2 (`testes-r9-3.txt`) | 16/16 e 16/16 |
+| A mesma suíte sem esta entrega (`antes-sem-registros.txt`) | 7 dos 16 reprovam, como devem |
+| Defeitos plantados (`defeitos-plantados.txt`) | 28 de 28 detectados |
+| Testes da própria nativa, banco e conversa (`regressao.txt`) | r9.1: 89 ok, 2 diferenças · r9.3: 104 ok, 2 diferenças |
+| Testes de unidade da nativa | r9.1: 100/100 · r9.3: 112/112 |
+| Ciclo automático D1 → D3 → parecer (retorno nativo `f47eb85`) | 71/71, em duas rodadas |
+
+**As 2 diferenças da nativa são intencionais:**
+- **CR-01**, última verificação: com o encaminhamento desligado, a pergunta "o que o D1 está fazendo?" agora leva a linha do registro. A frase do modelo continua inteira.
+- **SQ-01** compara o banco com outro sem esta peça. A volta idêntica é provada em RG-07.
+
+**Ciclo automático, as duas rodadas:** na primeira, IN-03 e IN-04 falharam porque o meu `conferir.sql` tinha o mesmo nome do arquivo do retorno e o sobrescrevia na bancada. Renomeado para `registros_reais_conferir.sql`; os quatro IN repetidos passam. Os outros 67 não foram repetidos, porque a função e a porta não mudaram.
+
+RG-04, RG-07, RG-10, RG-11 e RU-01 a RU-05 passam também sem o encaixe: provam a porta, o módulo isolado ou o que não devia mudar.
+
+## Não comprovado
+HML, Deno, Supabase e modelo reais. O modelo, o `/fire`, o GitHub, as sessões dos agentes e a passagem do tempo são simulados. Nada foi instalado, ligado, publicado ou gasto.
