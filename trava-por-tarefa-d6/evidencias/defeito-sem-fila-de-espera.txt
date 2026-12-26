@@ -8,6 +8,9 @@ PASSOU | libera também por cancelamento, impedimento e vencimento de ordem que 
 PASSOU | ordem vencida com a sessão ainda aberta continua segurando a tarefa; quando a Central a encerra, libera
 PASSOU | volta à vida: reabrir a do D1, ou a sessão antiga dele voltar, é recusado enquanto o D2 trabalha, e aceito depois
 PASSOU | os ciclos automáticos seguem funcionando: retomada de ordem sem sessão, janela e vencidas
-FALHOU | disputa: 10 tarefas, 40 pedidos simultâneos em cada (20 do D1 e 20 do D2): nunca os dois na mesma, sem impasse no banco | tarefas com os dois, impasses esperado [0,0], veio [5,0]
-PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 28, D2 2
-11 de 12 passaram
+FALHOU | disputa: 10 tarefas, 40 pedidos simultâneos em cada (20 do D1 e 20 do D2): nunca os dois na mesma, sem impasse no banco | tarefas com os dois, impasses esperado [0,0], veio [8,0]
+PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 29, D2 1
+FALHOU | C-1/R-2: recebimento da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica | D2 esperado [422,"P0001"], veio [201,null]
+FALHOU | C-1/R-2: prorrogação da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica | D2 esperado [422,"P0001"], veio [201,null]
+PASSOU | C-1/R-1: transação que já segura a linha da tarefa (como a conclusão faz) emite ao D1 enquanto o D2 pede: um entra, o outro é recusado, sem impasse
+12 de 15 passaram

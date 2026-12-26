@@ -32,10 +32,15 @@ A trava é independente da correção da fila: pode entrar antes ou depois dela.
 2. Ordem vencida com sessão aberta continua segurando.
 3. Cobre a reabertura, que a do laboratório não cobria.
 
+## Condição C-1 do D3 (parecer 1447642), incorporada
+O SQL corrigido pelo D3 entrou sem mudança: são duas linhas da função, e `conferir.sql` traz o novo hash `dd95105581a270c09bfb800ce1d5c428` (antes `60793333529fec9dfa0ba50b2eb587fa`). `reverter.sql` não mudou.
+- **R-1, impasse no banco:** a emissão agora segura primeiro a linha da tarefa e só depois a trava, na mesma ordem usada pela conclusão.
+- **R-2, virada da validade:** receber ou prorrogar uma ordem da fila agora passa pela trava. Antes, um recebimento aberto antes do vencimento e gravado depois podia deixar D1 e D2 juntos.
+
 ## Limites
 - Sessão que cai já recebida segura a tarefa até ser encerrada. No D1 a Central faz isso sozinha depois do vencimento; no D2 não há essa liberação automática, então é preciso cancelar a ordem.
 - A trava olha o código da tarefa. O mesmo trabalho cadastrado em duas tarefas não é percebido.
 - Um terceiro desenvolvedor em paralelo precisa ser acrescentado à lista.
 
 ## Testes
-`testes/rodar.sh` monta um PostgreSQL 16 descartável com a Central fictícia e roda os três arquivos SQL. Resultado em `evidencias/`: 15 de 15 casos, e 3 defeitos plantados, todos acusados (os "FALHOU" em `defeito-*.txt` são o esperado). O laboratório não tem o gatilho `joana_retorno_unica`, que existe no HML; a convivência com ele foi conferida por leitura do código (roda depois da trava, e as travas dele só são tomadas ali, sem cruzamento).
+`testes/rodar.sh` monta um PostgreSQL 16 descartável com a Central fictícia e roda os três arquivos SQL. Resultado em `evidencias/`: 18 de 18 casos (3 novos para a C-1), e 5 defeitos plantados, todos acusados; dois deles são a retirada de cada linha da C-1 (os "FALHOU" em `defeito-*.txt` são o esperado). As 14 sondas do D3 também foram repetidas contra esta versão: 14 de 14, e a carga misturada de 25 s passou duas vezes, sem impasse (PostgreSQL 16; no 17 quem rodou foi o D3, com a mesma função). O laboratório não tem o gatilho `joana_retorno_unica`, que existe no HML; a convivência com ele foi conferida por leitura do código (roda depois da trava, e as travas dele só são tomadas ali, sem cruzamento).

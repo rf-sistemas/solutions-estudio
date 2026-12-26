@@ -25,9 +25,10 @@ begin
   if not (new.estado in ('recebida','em_execucao') or (new.estado in ('pendente','acionada') and coalesce(new.expira_em, 'infinity') > now())) then return new; end if;
   -- já ocupava antes desta mudança: andamento normal, sem trava nem custo
   if tg_op = 'UPDATE' then
-    if old.tipo = 'executar' and old.para = new.para and old.tarefa = new.tarefa
+    if old.tipo = 'executar' and old.para = new.para and old.tarefa = new.tarefa and (old.estado in ('recebida','em_execucao') or new.estado in ('pendente','acionada') and new.expira_em is not distinct from old.expira_em)
        and (old.estado in ('recebida','em_execucao') or (old.estado in ('pendente','acionada') and coalesce(old.expira_em, 'infinity') > now())) then return new; end if;
   end if;
+  if tg_op = 'INSERT' then perform 1 from pts_hml.tarefas where id = new.tarefa for key share; end if;
   perform pg_advisory_xact_lock(hashtext('d6-tarefa:' || new.tarefa));   -- dois pedidos ao mesmo tempo: o segundo espera e vê o primeiro
   select o.ordem_id || ' de ' || o.para into v from pts_hml.ordens o
    where o.tarefa = new.tarefa and o.tipo = 'executar' and o.para in ('dev1-claude','desenvolvedor-2') and o.para <> new.para

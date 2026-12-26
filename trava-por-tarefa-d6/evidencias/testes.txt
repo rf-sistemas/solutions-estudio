@@ -10,7 +10,10 @@ PASSOU | ordem vencida com a sessão ainda aberta continua segurando a tarefa; q
 PASSOU | volta à vida: reabrir a do D1, ou a sessão antiga dele voltar, é recusado enquanto o D2 trabalha, e aceito depois
 PASSOU | os ciclos automáticos seguem funcionando: retomada de ordem sem sessão, janela e vencidas
 PASSOU | disputa: 10 tarefas, 40 pedidos simultâneos em cada (20 do D1 e 20 do D2): nunca os dois na mesma, sem impasse no banco | 200 aceitas de 400
-PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 30, D2 0
+PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 29, D2 1
+PASSOU | C-1/R-2: recebimento da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica
+PASSOU | C-1/R-2: prorrogação da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica
+PASSOU | C-1/R-1: transação que já segura a linha da tarefa (como a conclusão faz) emite ao D1 enquanto o D2 pede: um entra, o outro é recusado, sem impasse
 PASSOU | convive com a correção da fila, aplicada depois: as duas ficam e a trava segue valendo; a retomada do D8 lê normalmente
 PASSOU | reverter: estrutura idêntica à de antes, nenhuma ordem mexida; repetir é recusado; reinstalar funciona
-15 de 15 passaram
+18 de 18 passaram

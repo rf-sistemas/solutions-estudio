@@ -10,4 +10,7 @@ FALHOU | volta à vida: reabrir a do D1, ou a sessão antiga dele voltar, é rec
 PASSOU | os ciclos automáticos seguem funcionando: retomada de ordem sem sessão, janela e vencidas
 PASSOU | disputa: 10 tarefas, 40 pedidos simultâneos em cada (20 do D1 e 20 do D2): nunca os dois na mesma, sem impasse no banco | 200 aceitas de 400
 PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 30, D2 0
-11 de 12 passaram
+FALHOU | C-1/R-2: recebimento da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica | D2 esperado [422,"P0001"], veio [201,null]
+FALHOU | C-1/R-2: prorrogação da ordem do D1 aberto antes do vencimento e gravado depois, com emissão ao D2 no meio: só o D1 fica | D2 esperado [422,"P0001"], veio [201,null]
+PASSOU | C-1/R-1: transação que já segura a linha da tarefa (como a conclusão faz) emite ao D1 enquanto o D2 pede: um entra, o outro é recusado, sem impasse
+12 de 15 passaram

@@ -11,7 +11,7 @@ if [ ! -d "$LAB_TRAB/molde" ]; then
   printf "fsync=off\nsynchronous_commit=off\nlisten_addresses=''\ntimezone='Etc/UTC'\nmax_connections=120\n" >> "$M/postgresql.conf"; su postgres -c "$B/pg_ctl -D $M -o '-p 5400 -k $S' -l $S/log -w start >/dev/null"; P="psql -X -h $S -p 5400 -U postgres -q"
   for r in anon authenticated service_role estudio_monitor_leitura; do $P -c "create role $r"; done; $P -c "create database sim"; pg_restore -h "$S" -p 5400 -U postgres -d sim "$LAB_TRAB/base.dump"; su postgres -c "$B/pg_ctl -D $M -w stop >/dev/null"; fi
 F=0; node "$T/testes/trava.test.mjs" > "$SAIDA/testes.txt" 2>&1 & p=$!
-for m in sem-fila-de-espera sem-gatilho-de-volta vencida-libera; do node "$T/testes/trava.test.mjs" $m > "$SAIDA/defeito-$m.txt" 2>&1 & done
+for m in sem-fila-de-espera sem-gatilho-de-volta vencida-libera sem-r1 sem-r2; do node "$T/testes/trava.test.mjs" $m > "$SAIDA/defeito-$m.txt" 2>&1 & done
 wait $p || F=1; wait; cat "$SAIDA/testes.txt"
-for m in sem-fila-de-espera sem-gatilho-de-volta vencida-libera; do n=$(grep -c '^FALHOU' "$SAIDA/defeito-$m.txt" || true); echo "defeito plantado $m: $([ "$n" -gt 0 ] && echo "acusado ($n)" || echo NAO ACUSADO)"; [ "$n" -gt 0 ] || F=1; done | tee "$SAIDA/defeitos.txt"; ! grep -q 'NAO ACUSADO' "$SAIDA/defeitos.txt" || F=1
+for m in sem-fila-de-espera sem-gatilho-de-volta vencida-libera sem-r1 sem-r2; do n=$(grep -c '^FALHOU' "$SAIDA/defeito-$m.txt" || true); echo "defeito plantado $m: $([ "$n" -gt 0 ] && echo "acusado ($n)" || echo NAO ACUSADO)"; [ "$n" -gt 0 ] || F=1; done | tee "$SAIDA/defeitos.txt"; ! grep -q 'NAO ACUSADO' "$SAIDA/defeitos.txt" || F=1
 [ ! -d "$LAB_RAIZ" ] || [ -n "${MANTER:-}" ] || git worktree remove --force "$LAB_RAIZ"; exit $F

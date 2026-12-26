@@ -1,3 +1,5 @@
-defeito plantado sem-fila-de-espera: acusado (1)
-defeito plantado sem-gatilho-de-volta: acusado (1)
-defeito plantado vencida-libera: acusado (1)
+defeito plantado sem-fila-de-espera: acusado (3)
+defeito plantado sem-gatilho-de-volta: acusado (3)
+defeito plantado vencida-libera: acusado (2)
+defeito plantado sem-r1: acusado (1)
+defeito plantado sem-r2: acusado (2)
