@@ -1,0 +1,10 @@
+✔ pego por IV-17: alertas 33580e0, sem ordem parada nem falha de acionamento
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:143:134) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+
+✔ pego por IV-18: alertas 33580e0, sem ordem parada nem falha de acionamento
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:149:145) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+
+✔ pego por IV-19: alertas 33580e0, sem ordem parada nem falha de acionamento
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:153:128) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+
+contraprovas: 3 pegas

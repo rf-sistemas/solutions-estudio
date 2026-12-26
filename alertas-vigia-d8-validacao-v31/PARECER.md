@@ -1,5 +1,7 @@
 # Parecer · alertas da vigia com o conector v31 `2e536f5`, o pacote do D4 `8712f73` e o D7 `00b87bf`
 
+> **Atualização de 26/12/2026:** os alertas ganharam ordens paradas e falhas de acionamento. Com a Edge v31: 19 de 19 interações (IV-17 a 19 novos), 10 de 10 de instalação e volta, 3 de 3 contraprovas novas (`evidencias/contraprovas-ordens-paradas.txt`). Nos casos antigos, a sessão simulada agora dá sinal a cada 30 min, como uma sessão que trabalha. Os números abaixo são os da entrega anterior.
+
 D8 · 25/12/2026 · só laboratório: nada implantado, ativado ou gasto, e nenhum arquivo de outro desenvolvedor alterado. Atualiza o parecer da `c87b5ba`, que usava a vigia `a9b6654`.
 
 **Resultado: COMPATÍVEL.** As duas ressalvas do parecer anterior que dependiam da vigia estão resolvidas.

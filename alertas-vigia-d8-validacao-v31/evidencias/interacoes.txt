@@ -1,29 +1,32 @@
-D8 · laboratório descartável, 25/12/2026. testes/interacoes.sh
 == base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
 == coantes: o que já existe; cobase: + coordenação
   · IV-01 {"marcos":[[180,"A janela termina em menos de 60 min"],[210,"A janela termina em menos de 30 min"],[250,"Operação parada: sem janela"],[330,"Uma ordem em andamento vence em menos de 30 min"]],"faltavam_min":30}
 ✔ IV-01 ordem da v31 numa janela de 4 h, seis horas de relógio: 60 min, 30 min e sem janela seguem a janela; o da ordem sai uma vez, a menos de 30 min do vencimento ASSINADO, 1 h 30 depois do fim
-  · IV-04 cancelar {"codigo":"ORD-20261225-YGBVX9SU","status":201,"acionar":false,"referida":"ORD-20261225-P25WLWDN","id_referida":1,"acionamento":null}
-  · IV-04 sem citar {"executada":false,"motivo":"ha_operacao_que_voce_nao_informou"}
-✔ IV-04 o que o alerta manda fazer funciona na v31: cancelar a vencida e emitir a continuação citando a anterior, em janela nova; a continuação tem alerta próprio, o da primeira não volta
-✔ IV-07 resposta da emissão perdida e ordem retomada: uma ordem, um acionamento, um alerta; pedir de novo não cria a segunda nem outro alerta
+✔ IV-05 ordem emitida a 2 min do fim da janela: vale quase 2 h, é acionada e não gera alerta na hora; antes da v31 já nasceria vencendo
+✔ IV-09 duas ordens da v31 vencendo juntas: um alerta com as duas; desligar os alertas nessa hora encerra só os deles, e as ordens seguem e concluem
+  · IV-13 {"joana":["ORD-20261226-U14MATL7 (Desenvolvedor 1). Nada foi feito nela. Cancelar a vencida e, se ainda for necessária, emitir outra citando a anterior."],"outros":["A janela termina em menos de 30 min","Uma ordem está parada","Operação parada: sem janela","Operação parada: sem janela"]}
+✔ IV-13 ordem da v31 que vence sem ser recebida: um aviso com texto próprio na Joana e um no tablet, sem som, e nenhum impedimento; o que o texto manda fazer funciona, e o caso se encerra
+  · IV-17 ["ORD-20261226-MK486UQB (Desenvolvedor 1, código 500). A Central tenta mais uma vez sozinha, uns 20 minutos depois. Não emitir outra antes: a sessão pode ter começado mesmo assim."]
+✔ IV-17 a Edge v31 emite e o canal responde 500: um aviso no minuto seguinte; a Central tenta de novo sozinha, falha outra vez e impede; a Joana recebe um aviso e um impedimento, o tablet um aviso
+✔ IV-02 ordem concluída 1 h depois do fim da janela: aceita, a Joana recebe só a conclusão do D1 e nenhum alerta de ordem; concluída já dentro dos 30 min finais, o alerta se encerra sozinho
+✔ IV-06 janela trocada com ordem da anterior em curso: cada ordem avisa pelo próprio vencimento, uma vez, e a janela nova não encerra nem adianta o aviso
   · IV-10 [{"nome":"leituras","limite":60,"usadas":28},{"nome":"escritas","limite":90,"usadas":77},{"nome":"escritas fora da reserva das ordens","limite":60,"usadas":0}]
 ✔ IV-10 alerta do conector com a v31 e a vigia 00b87bf: sem MCP_ORCAMENTO, leituras e escritas somam contra 60; com ele, cada limite por si, e o que cabe no conector não gera alerta; no aperto sai um aviso, com o conselho do limite certo
-  · IV-13 {"joana":["ORD-20261225-3L50MZ16 (Desenvolvedor 1). Nada foi feito nela. Cancelar a vencida e, se ainda for necessária, emitir outra citando a anterior."],"outros":["A janela termina em menos de 30 min","Operação parada: sem janela","Operação parada: sem janela"]}
-✔ IV-13 ordem da v31 que vence sem ser recebida: um aviso com texto próprio na Joana e um no tablet, sem som, e nenhum impedimento; o que o texto manda fazer funciona, e o caso se encerra
-  · IV-16 ["As leituras passaram de 70% do limite da hora. Usar a leitura consolidada.","As leituras passaram de 70% do limite da hora. Usar a leitura consolidada. As escritas passaram de 70% do limite da hora. Juntar comentários e registros e não incluir outro desenvolvedor agora."]
-✔ IV-16 Edge v31 com MCP_ORCAMENTO: leituras em 70% e depois escritas em 70% na mesma hora avisam uma vez cada, no mesmo caso e nos dois canais; em 85%, mais uma vez
-✔ IV-02 ordem concluída 1 h depois do fim da janela: aceita, a Joana recebe só a conclusão do D1 e nenhum alerta de ordem; concluída já dentro dos 30 min finais, o alerta se encerra sozinho
-✔ IV-05 ordem emitida a 2 min do fim da janela: vale quase 2 h, é acionada e não gera alerta na hora; antes da v31 já nasceria vencendo
-  · IV-08 {"estado":"pendente","avisos":["A janela termina em menos de 30 min","Operação parada: sem janela","Operação parada: sem janela"],"do_D1":[]}
+✔ IV-14 MCP_ORCAMENTO ligado sem os números na vigia: um aviso ao D1, com o arquivo a aplicar, sem alarme de uso; aplicado o arquivo do D7, o caso se encerra e a medição volta
+✔ IV-18 a sessão some no meio: um aviso de parada aos 45 min, um de vencimento nos 30 min finais e o impedimento do D1 no fim, cada um uma vez
+✔ IV-03 ordem que vence 2 h depois da janela: conclusão recusada pela P-1, fase recusada pela guarda da v31, impedimento com commit aceito; um alerta antes, um aviso do D1 depois, nada repetido
+✔ IV-07 resposta da emissão perdida e ordem retomada: uma ordem, um acionamento, um alerta; pedir de novo não cria a segunda nem outro alerta
+✔ IV-11 a sessão some e ninguém registra o impedimento: o ciclo do D1 faz isso 10 min depois do vencimento; a Joana recebe um alerta antes e um impedimento depois, e o alerta próprio do D1 não vira um terceiro aviso
+  · IV-15 {"joana":["ORD-20261226-CPVAREEY (Desenvolvedor 1, commit cccccccccccccccccccccccccccccccccccccccc). Há trabalho salvo: ler o commit antes de cancelar. Se ainda for necessária, emitir outra que continue desse ponto, citando a anterior."]}
+✔ IV-15 ordem da v31 que já tinha sido recebida, voltou à fila e venceu: um aviso por canal, com o commit salvo; cancelada, o caso se encerra e não volta
+✔ IV-19 canal aceitou e ninguém recebeu: um aviso; a tentativa automática não repete; na segunda sem resposta a Central impede e o caso se encerra
+  · IV-04 cancelar {"codigo":"ORD-20261226-XMG4G0N6","status":201,"acionar":false,"referida":"ORD-20261226-6S55N6HG","id_referida":1,"acionamento":null}
+  · IV-04 sem citar {"executada":false,"motivo":"ha_operacao_que_voce_nao_informou"}
+✔ IV-04 o que o alerta manda fazer funciona na v31: cancelar a vencida e emitir a continuação citando a anterior, em janela nova; a continuação tem alerta próprio, o da primeira não volta
+  · IV-08 {"estado":"pendente","avisos":["A janela termina em menos de 30 min","Uma ordem está parada","Operação parada: sem janela","Operação parada: sem janela"],"do_D1":[]}
   · IV-08 depois de cancelar {"estado":"cancelada"}
 ✔ IV-08 ordem emitida e nunca recebida: passa pelo fim da janela e vence sem alerta de ordem em andamento, porque não há trabalho a salvar (o aviso próprio dela é o IV-13); em janela nova não é reacionada, pode ser cancelada e a seguinte é acionada
-✔ IV-11 a sessão some e ninguém registra o impedimento: o ciclo do D1 faz isso 10 min depois do vencimento; a Joana recebe um alerta antes e um impedimento depois, e o alerta próprio do D1 não vira um terceiro aviso
-✔ IV-14 MCP_ORCAMENTO ligado sem os números na vigia: um aviso ao D1, com o arquivo a aplicar, sem alarme de uso; aplicado o arquivo do D7, o caso se encerra e a medição volta
-✔ IV-03 ordem que vence 2 h depois da janela: conclusão recusada pela P-1, fase recusada pela guarda da v31, impedimento com commit aceito; um alerta antes, um aviso do D1 depois, nada repetido
-✔ IV-06 janela trocada com ordem da anterior em curso: cada ordem avisa pelo próprio vencimento, uma vez, e a janela nova não encerra nem adianta o aviso
-✔ IV-09 duas ordens da v31 vencendo juntas: um alerta com as duas; desligar os alertas nessa hora encerra só os deles, e as ordens seguem e concluem
 ✔ IV-12 correção CN-1 do D4: a correção pedida na comparação visual e o alerta da vigia no mesmo minuto chegam uma vez cada, cada um pelo seu evento; desligar os alertas não segura a mensagem
-  · IV-15 {"joana":["ORD-20261225-0VF1FCXD (Desenvolvedor 1, commit cccccccccccccccccccccccccccccccccccccccc). Há trabalho salvo: ler o commit antes de cancelar. Se ainda for necessária, emitir outra que continue desse ponto, citando a anterior."]}
-✔ IV-15 ordem da v31 que já tinha sido recebida, voltou à fila e venceu: um aviso por canal, com o commit salvo; cancelada, o caso se encerra e não volta
-interações: 16 aprovadas, 0 reprovadas
+  · IV-16 ["As leituras passaram de 70% do limite da hora. Usar a leitura consolidada.","As leituras passaram de 70% do limite da hora. Usar a leitura consolidada. As escritas passaram de 70% do limite da hora. Juntar comentários e registros e não incluir outro desenvolvedor agora."]
+✔ IV-16 Edge v31 com MCP_ORCAMENTO: leituras em 70% e depois escritas em 70% na mesma hora avisam uma vez cada, no mesmo caso e nos dois canais; em 85%, mais uma vez
+interações: 19 aprovadas, 0 reprovadas

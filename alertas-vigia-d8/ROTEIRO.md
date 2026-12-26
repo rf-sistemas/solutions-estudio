@@ -1,7 +1,7 @@
 # Alertas da vigia para a Joana e o tablet: roteiro de integração
 
-**D8, 25/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. O HML não foi consultado.**
-Base: vigia do D7 `00b87bf`, conferida também com o D4 `8712f73` e a Edge v31 `2e536f5`. Substitui a `9cc23f9`: dá texto próprio à ordem que voltou à fila e venceu, e avisa cada limite do conector (seção "Avisos novos da vigia"). Só as pastas do D8 mudam; nenhum arquivo de outro desenvolvedor mudou.
+**D8, 26/12/2026. Laboratório: nada foi aplicado, implantado, ligado ou mesclado, e não houve despesa. No HML, só uma leitura de totais, para escolher os prazos.**
+Base: vigia do D7 `00b87bf`, conferida também com o D4 `8712f73` e a Edge v31 `2e536f5`. Substitui a `33580e0`: passa a avisar **ordens paradas** e **falhas de acionamento** (seção seguinte). Vencimentos e limites do conector já avisavam e não mudaram. Só as pastas do D8 mudam; nenhum arquivo de outro desenvolvedor mudou.
 
 ## O problema
 
@@ -26,11 +26,36 @@ Um ciclo de 1 minuto lê a lista e leva cada problema a dois lugares, um sem dep
 | **Ordem que venceu sem começar** (`ordem_nao_iniciada`) | sim | sim | não |
 | **Ordem já recebida que voltou à fila e venceu** (`ordem_reaberta_vencida`) | sim | sim | não |
 | **Limites do conector sem os números** (`conector_limites`) | sim | sim | não |
+| **Ordem parada** (`ordem_parada`, visto pelo adaptador) | sim | sim | não |
+| **Acionamento que falhou** (`acionamento_falhou`, visto pelo adaptador) | sim | sim | não |
 | Volta da parada da meia-noite | sim | sim | não |
 | Joana sem confirmar há 1 hora | **não** | sim | não |
 | Vigia parada há mais de 15 min (visto pelo adaptador) | sim | sim | sim |
 
 Conclusão e impedimento não passam por aqui: já têm o caminho do D1 (despertar e PIL-03).
+
+## Ordens paradas e falhas de acionamento
+
+A vigia do D7 não mede estes dois. O adaptador lê as tabelas da Central a cada minuto, sem gravar nelas.
+
+| Situação | Avisa quando | O que o aviso orienta |
+|---|---|---|
+| O canal recusou ou não respondeu ao acionamento | No minuto seguinte, com o código da resposta | Não emitir outra; a Central tenta mais uma vez sozinha. Com 401, 403 ou 404, quem age é o D1 |
+| Acionada e ninguém recebeu | 10 min | Esperar a nova tentativa ou o impedimento |
+| Em andamento, sem registro novo | 45 min | Conferir o ramo no GitHub antes de decidir |
+| Na fila, com janela aberta e desenvolvedor livre | 15 min, com o motivo: fora da janela, limite usado, canal desligado, distribuição automática ou sem ser acionada | Cancelar e emitir outra, quando isso resolve |
+
+**Uma ordem aparece num lugar só:**
+
+- Falhou o acionamento: não entra também como parada. A segunda falha não avisa de novo; dela vem o impedimento, pelo D1.
+- Faltam 30 min para vencer: sai das paradas e fica o aviso de vencimento da vigia.
+- Venceu sem começar, foi impedida ou não há janela aberta: valem os avisos que já existem.
+- Desenvolvedor ocupado com outra ordem: é espera normal, não avisa.
+- D3 em andamento e sessão acompanhada pelo D4: ficam com os ciclos deles, que já recuperam ou impedem.
+
+Paradas ao mesmo tempo são um aviso só, com até três códigos e "e mais N". Outra que para depois gera um aviso novo. A mesma parada não volta a avisar em menos de 24 h.
+
+**De onde vêm os prazos:** totais do HML, últimos 14 dias. De 119 ordens recebidas, 1 levou mais de 10 min. De 398 intervalos entre registros de uma sessão em andamento, 2 passaram de 45 min. Com esses prazos, os alarmes falsos seriam raros. Mudam sem reinstalar, em `d8_avisos_vigia`: `{"paradas": {"sem_recebida": 10, "sem_sinal": 45, "fila": 15}}`.
 
 ## Como não duplica
 
@@ -120,7 +145,20 @@ Tempo esperado do alerta até o aviso: até 1 min, mais a entrega. A vigia roda 
 
 ## Testes
 
-**Nesta entrega** (`evidencias/vigia-00b87bf.txt` e `evidencias/banco-00b87bf.txt`):
+**Nesta entrega** (`evidencias/ordens-paradas.txt` e `evidencias/banco-ordens-paradas.txt`):
+
+| Conjunto | Resultado |
+|---|---|
+| Todos os casos do banco, uma vez, porque o SQL mudou (AV-45 a 51 novos) | 51 de 51 |
+| Instalação e volta (IN) | 11 de 11 |
+| Avisos novos e vizinhos, com a comunicação consolidada `39df072` | 12 de 12, mais 7 de 7 do conjunto |
+| Defeitos plantados nas linhas novas | 17 de 17 (na primeira rodada, 1 escapou e o AV-49 foi reforçado) |
+| Com a Edge v31 e os ciclos reais da Central (IV-17 a 19 novos) | 19 de 19, mais 10 de 10 de instalação e volta |
+| Alertas `33580e0` no lugar dos novos | 3 de 3 reprovam, como deviam |
+
+A tela e a borda do tablet não mudaram e não foram repetidas.
+
+**Na `33580e0`** (`evidencias/vigia-00b87bf.txt` e `evidencias/banco-00b87bf.txt`):
 
 | Conjunto | Resultado |
 |---|---|
@@ -198,7 +236,9 @@ Repetir: o mesmo com `testes/rodar.sh`. Partes: `SO=banco`, `SO=tela`, `SO=mutac
 - Se a entrega acontecer e a confirmação dela se perder, o mesmo aviso é reenviado. O tablet troca a notificação sem som, a menos que ela já tenha sido fechada. O ChatGPT recebe o mesmo identificador.
 - Sair do Estúdio não desliga a notificação daquele aparelho. Para isso, "Parar de avisar neste aparelho".
 - Um aviso simples ("Alerta da vigia") sai para tipo que o D7 criar depois, até ganhar texto aqui.
-- Os outros alertas da Central (ordem sem canal, sem recebida, recado parado) não são da vigia do D7 e ficaram fora.
+- Dos alertas da própria Central, só o recado parado ficou fora. Ordem sem canal e sem recebida agora são "ordem parada", medidas aqui.
+- Tarefa longa que não registra nada por 45 min gera um aviso de parada mesmo trabalhando. O texto manda conferir antes de decidir.
+- Se a função da Central parar, a nova tentativa automática não acontece; a ordem segue na lista até vencer, com um lembrete em 24 h.
 
 ## Reversão
 

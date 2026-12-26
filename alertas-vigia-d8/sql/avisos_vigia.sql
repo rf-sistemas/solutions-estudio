@@ -2,6 +2,7 @@
 -- ADITIVO: tudo mora no esquema vigia_d8 e em duas portas (public.avisos_vigia e public.avisos_vigia_borda). Nenhuma função, tabela, gatilho ou
 -- agenda de outro desenvolvedor muda. Nasce DESLIGADO (avisos_vigia_ligar.sql).
 --   Lê:     pts_hml.alertas (só chave 'd7:%'), pts_hml.d7_situacao(), d7_vigia_estado, janelas; prova_eventos.assinaturas.
+--           Para ordem parada e acionamento que falhou, que a vigia do D7 não mede: ordens, ordem_atividade, acionamentos_central, janelas, saldo e perfis.
 --   Grava:  o esquema vigia_d8 e, para acordar a Joana, linhas novas em prova_eventos.envios (a fila de envio do D1, com o mesmo formato).
 -- SEM DUPLICIDADE: vários alertas sobre o mesmo problema são UM episódio. Cada etapa do episódio (ex.: 60 min, 30 min, sem janela) avisa uma vez
 -- por canal; se duas etapas chegam juntas, sai só a mais grave. Problema resolvido antes do envio não é avisado.
@@ -11,6 +12,8 @@
 -- Ordens que já tinham sido recebidas, voltaram à fila e venceram: outro caso, porque pode haver trabalho salvo e o conselho é o contrário.
 -- Conector: um caso só, mas cada limite (leituras, escritas, escritas fora da reserva) avisa uma vez em cada faixa. Um limite que chega a 70% com outro
 -- já em 85% não toca de novo: entra no texto do caso, que mostra todos os apertados.
+-- Ordens paradas são UM caso, com o motivo de cada uma; acionamentos que falharam, outro. A mesma parada avisa uma vez; ordem que entra depois avisa de novo.
+-- Ordem fica num lugar só: a que vence em 30 min é da vigia, a que venceu sem começar também, a impedida é do D1, e sem janela aberta a fila é o alerta da janela.
 -- Conclusão e impedimento NÃO passam por aqui: já têm o caminho do D1 (despertar v0.3 e PIL-03).
 -- Volta: avisos_vigia_desligar.sql e avisos_vigia_volta.sql.
 begin;
@@ -33,6 +36,9 @@ create table vigia_d8.episodios (
 select setval('vigia_d8.episodios_id_seq', (extract(epoch from clock_timestamp()) * 1000000)::bigint);
 create unique index um_aberto_por_assunto on vigia_d8.episodios (assunto) where resolvido_em is null;
 create table vigia_d8.fatos (alerta bigint primary key, episodio bigint not null references vigia_d8.episodios(id));   -- cada alerta da vigia entra uma vez
+-- ordem parada ou acionamento que falhou: uma linha por ocorrência. marca = o que distingue uma ocorrência da seguinte na mesma ordem
+create table vigia_d8.paradas (id bigserial primary key, episodio bigint not null references vigia_d8.episodios(id), assunto text not null, ordem bigint not null, marca text not null, em timestamptz not null default clock_timestamp());
+create index paradas_da_ordem on vigia_d8.paradas (ordem, assunto, marca);
 create table vigia_d8.aparelhos (
   id uuid primary key default gen_random_uuid(), pessoa uuid not null, endpoint text not null unique, p256dh text not null, auth text not null, nome text,
   ligado_em timestamptz not null default clock_timestamp(), desligado_em timestamptz, motivo text);
@@ -41,7 +47,7 @@ create table vigia_d8.envios (
   aparelho uuid references vigia_d8.aparelhos(id), event_id text unique, token_sha text, tentativas int not null default 0, status_http int, erro text,
   criado_em timestamptz not null default clock_timestamp(), pedido_em timestamptz not null default clock_timestamp(), entregue_em timestamptz,
   check ((canal = 'tablet') = (aparelho is not null)), check ((canal = 'joana') = (event_id is not null)), unique (episodio, etapa, lembrete, aparelho));
-do $$ declare t text; begin foreach t in array array['estado', 'episodios', 'fatos', 'aparelhos', 'envios'] loop
+do $$ declare t text; begin foreach t in array array['estado', 'episodios', 'fatos', 'paradas', 'aparelhos', 'envios'] loop
   execute format('alter table vigia_d8.%I enable row level security', t); execute format('revoke all on vigia_d8.%I from public, anon, authenticated, service_role', t); end loop; end $$;
 
 create function vigia_d8.cfg(k text) returns jsonb language sql stable set search_path = pg_catalog, pg_temp as $$ select pts_hml.cfg('d8_avisos_vigia')->k $$;
@@ -80,9 +86,52 @@ create function vigia_d8.vencendo(episodio bigint) returns setof pts_hml.ordens 
 create function vigia_d8.nao_iniciadas(episodio bigint) returns setof pts_hml.ordens language plpgsql stable set search_path = pg_catalog, pg_temp as $$ begin
   return query select o.* from vigia_d8.fatos f join pts_hml.alertas a on a.id = f.alerta join pts_hml.d7_nao_iniciadas() o on o.id = a.ordem where f.episodio = $1 order by o.id; end $$;
 
+-- ordens com acionamento que falhou ou paradas AGORA, uma linha por ordem. Só leitura. Prazos em minutos, em d8_avisos_vigia.paradas (sem_recebida 10, sem_sinal 45, fila 15).
+--   acionamento_falhou  o último acionamento com resultado falhou e ninguém recebeu
+--   sem_recebida        o canal aceitou e ninguém recebeu; conta do primeiro aceito, para a tentativa automática da Central não abrir outra ocorrência
+--   sem_sinal           recebida ou em execução, sem registro novo. Fora: D3 e ordem com sessão acompanhada pelo D4, que já têm ciclo próprio que recupera ou impede
+--   fila                há janela aberta, o desenvolvedor está livre e a ordem não é acionada. A Central não reativa ordem antiga quando a janela JANELA/2 abre
+create function vigia_d8.paradas_agora() returns table (ordem bigint, assunto text, marca text, motivo text, codigo int) language plpgsql stable set search_path = pg_catalog, pg_temp as $$
+declare o record; a record; j record; c jsonb := coalesce(vigia_d8.cfg('paradas'), '{}'); auto boolean := pts_hml.d4_ac_ligado(); m text; bloq text; begin
+  select * into j from pts_hml.janelas w where w.encerrada_em is null and w.fim > now() order by w.id desc limit 1;
+  for o in select x.*, coalesce((select max(z.id) from pts_hml.ordem_atividade z where z.ordem = x.id and z.fase in ('recebida', 'impedimento')), 0) corte from pts_hml.ordens x
+            where x.tipo <> 'controle' and x.estado in ('pendente', 'acionada', 'recebida', 'em_execucao') and x.expira_em > now() order by x.id loop
+    ordem := o.id; codigo := null;
+    -- o D3 tem ciclo próprio (d3_parada_ciclo): aos 45 min ele impede, e a Joana é acordada pelo D1
+    if o.para = 'desenvolvedor-3' and (o.estado in ('recebida', 'em_execucao') or (o.estado = 'pendente' and not o.reacionar)) and exists (select 1 from pts_hml.acionamentos_central x where x.ordem = o.id) then continue; end if;
+    if o.estado in ('recebida', 'em_execucao') then
+      if auto and exists (select 1 from pts_hml.d4_ac_execucoes e where e.ordem = o.id and e.estado = 'em_curso') then continue; end if;
+      if o.expira_em <= now() + interval '30 minutes' and pts_hml.cfg('d7_vigia')->'ligado' = 'true'::jsonb then continue; end if;   -- daqui em diante é "vence em menos de 30 min"
+      select max(z.id) id, max(z.em) em into a from pts_hml.ordem_atividade z where z.ordem = o.id;
+      if greatest(a.em, o.atualizada_em) < now() - make_interval(mins => coalesce((c->>'sem_sinal')::int, 45)) then assunto := 'ordens_paradas'; motivo := 'sem_sinal'; marca := 's' || coalesce(a.id, 0); return next; end if;
+      continue; end if;
+    -- acionamentos desta rodada da ordem: depois da última vez em que foi recebida ou impedida
+    select count(*) n, min(x.em) filter (where x.resultado = 'aceito') aceito, (array_agg(x.resultado order by x.id desc) filter (where x.resultado <> 'pendente'))[1] ultimo,
+        (array_agg(coalesce(x.status_http, 0) order by x.id desc) filter (where x.resultado <> 'pendente'))[1] st into a
+      from pts_hml.acionamentos_central x where x.ordem = o.id and x.em > coalesce((select z.em from pts_hml.ordem_atividade z where z.id = o.corte), '-infinity');
+    if a.n > 0 and (o.estado = 'acionada' or o.reacionar) then
+      if a.ultimo = 'falhou' then assunto := 'acionamentos_falhos'; motivo := 'falhou'; marca := 'f' || o.corte; codigo := a.st; return next;
+      elsif a.aceito < now() - make_interval(mins => coalesce((c->>'sem_recebida')::int, 10)) then assunto := 'ordens_paradas'; motivo := 'sem_recebida'; marca := 'r' || o.corte; return next; end if;
+      continue; end if;
+    -- na fila. Sem janela, espera a janela; com o desenvolvedor ocupado, espera a vez: nenhum dos dois é parada
+    if j.id is null or o.estado <> 'pendente' or exists (select 1 from pts_hml.ordens x where x.para = o.para and x.id <> o.id and x.tipo <> 'controle' and x.estado in ('acionada', 'recebida', 'em_execucao')) then continue; end if;
+    if greatest(o.criada_em, o.atualizada_em, j.inicio, (select max(x.atualizada_em) from pts_hml.ordens x where x.para = o.para and x.id <> o.id and x.estado <> 'pendente')) > now() - make_interval(mins => coalesce((c->>'fila')::int, 15)) then continue; end if;
+    m := pts_hml._central_saldo(o.para)->>'motivo';
+    motivo := case when m in ('bloqueado', 'politica') then 'canal' when not j.agentes ? o.para or (j.escopo is not null and not (j.escopo ? coalesce(o.tarefa, ''))) then 'fora_da_janela'
+      when m in ('teto_24h', 'orcamento', 'janela') then 'limite' when not coalesce((select k.ativo from pts_hml.canais k where k.agente = o.para), false) then 'canal' else 'fila' end;
+    if auto and o.para ~ '^desenvolvedor-[4-8]$' then   -- quem aciona é a distribuição do D4: fora do horário dele ou em pausa, é espera combinada
+      bloq := pts_hml.d4_ac_bloqueio(o.para, o.tipo, o.tarefa, true); if bloq ~ '^(janela_individual|pausa):' then continue; end if;
+      if motivo = 'fila' then motivo := 'distribuicao'; end if; end if;
+    assunto := 'ordens_paradas'; marca := 'q' || o.corte; return next;
+  end loop; end $$;
+-- as deste caso que continuam assim
+create function vigia_d8.paradas_de(episodio bigint) returns table (id bigint, ordem_id text, para text, motivo text, codigo int, tentativas int) language sql stable set search_path = pg_catalog, pg_temp as $$
+  select o.id, o.ordem_id, o.para, n.motivo, n.codigo, o.reacionamentos from vigia_d8.paradas_agora() n join pts_hml.ordens o on o.id = n.ordem
+   where exists (select 1 from vigia_d8.paradas p where p.episodio = $1 and p.ordem = n.ordem and p.assunto = n.assunto and p.marca = n.marca) order by o.id $$;
+
 -- os textos são fixos: nada escrito por agente entra num aviso
 create function vigia_d8.texto(e vigia_d8.episodios) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
-declare t text; x text; quem text := 'renato'; f timestamptz; n int; m int; begin
+declare t text; x text; quem text := 'renato'; f timestamptz; n int; m int; k int; ms text[]; begin
   if e.assunto like 'janela:%' then
     select least(coalesce(j.encerrada_em, j.fim), j.fim) into f from pts_hml.janelas j where j.id = e.alvo::bigint;
     if e.etapa = 3 then t := 'Operação parada: sem janela'; x := 'A última janela terminou em ' || vigia_d8.hora(f) || '. Nada novo é acionado até o Renato assinar outra.';
@@ -112,6 +161,25 @@ declare t text; x text; quem text := 'renato'; f timestamptz; n int; m int; begi
     t := case when n > 1 then n || ' ordens já recebidas voltaram à fila e venceram' else 'Uma ordem já recebida voltou à fila e venceu' end;
     x := coalesce(x || case when n > 3 then ' e mais ' || n - 3 else '' end || '. ', '') || case when n > 0 and m = n then 'Há trabalho salvo: ler o commit antes de cancelar.' when m > 0 then 'Pode haver trabalho salvo: antes de cancelar, ler o commit ou, sem ele, conferir o ramo da ordem no GitHub.'
       else 'Pode haver trabalho sem registro: conferir o ramo da ordem no GitHub antes de cancelar.' end || case when n > 1 then ' Emitir de novo só as que ainda forem necessárias, continuando desse ponto e citando a anterior.' else ' Se ainda for necessária, emitir outra que continue desse ponto, citando a anterior.' end;
+  elsif e.assunto = 'acionamentos_falhos' then
+    select count(*), count(*) filter (where o.codigo in (401, 403, 404)), count(*) filter (where o.tentativas > 0), string_agg(case when o.i <= 3 then case when o.ordem_id ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then o.ordem_id else 'ordem sem código' end || ' (' || vigia_d8.nome(o.para)
+        || case when o.codigo between 100 and 599 then ', código ' || o.codigo else ', sem resposta do canal' end || ')' end, ', ' order by o.i)
+      into n, m, k, x from (select v.*, row_number() over (order by v.id) i from vigia_d8.paradas_de(e.id) v) o;
+    quem := case when m > 0 then 'd1' else 'joana' end; t := case when n > 1 then n || ' ordens com acionamento que falhou' else 'O acionamento de uma ordem falhou' end;
+    x := coalesce(x || case when n > 3 then ' e mais ' || n - 3 else '' end || '. ', '') || case when m > 0 then 'Código 401, 403 ou 404 é a chave ou o endereço do canal: o D1 precisa conferir, repetir não resolve. ' else '' end
+      || case when k < n or n = 0 then 'A Central tenta mais uma vez sozinha, uns 20 minutos depois.' else 'A tentativa automática já foi usada: se ninguém receber, vem o impedimento.' end || ' Não emitir outra antes: a sessão pode ter começado mesmo assim.';
+  elsif e.assunto = 'ordens_paradas' then quem := 'joana';
+    select count(*), array_agg(distinct o.motivo), string_agg(case when o.i <= 3 then case when o.ordem_id ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then o.ordem_id else 'ordem sem código' end || ' (' || vigia_d8.nome(o.para) || '): '
+        || case o.motivo when 'sem_recebida' then 'acionada e não recebida' when 'sem_sinal' then 'em andamento, sem sinal' when 'fora_da_janela' then 'fora da janela aberta' when 'limite' then 'limite de acionamentos usado'
+             when 'canal' then 'canal desligado ou bloqueado' when 'distribuicao' then 'a distribuição automática não a acionou' else 'na fila, sem ser acionada' end end, '; ' order by o.i)
+      into n, ms, x from (select v.*, row_number() over (order by v.id) i from vigia_d8.paradas_de(e.id) v) o;
+    t := case when n > 1 then n || ' ordens paradas' else 'Uma ordem está parada' end;
+    x := coalesce(x || case when n > 3 then ' e mais ' || n - 3 else '' end || '. ', '') || concat_ws(' ',
+      case when 'sem_sinal' = any(ms) then 'Sem sinal: conferir o ramo da ordem no GitHub antes de decidir.' end,
+      case when 'sem_recebida' = any(ms) then 'Não recebida: a Central tenta mais uma vez sozinha e depois impede; não emitir outra antes.' end,
+      case when ms && array['fila', 'fora_da_janela'] then 'Na fila ou fora da janela: não entra sozinha. Se ainda for necessária, cancelar e emitir outra citando a anterior, numa janela que inclua o desenvolvedor e a tarefa.' end,
+      case when ms && array['limite', 'canal'] then 'Limite ou canal: emitir outra agora também não anda.' end,
+      case when 'distribuicao' = any(ms) then 'Distribuição automática: conferir antes de emitir outra.' end);
   elsif e.assunto = 'limites' then quem := 'd1'; t := 'Uso do conector sem medição'; x := 'O conector está com limites separados, mas a vigia não tem os números. Aplicar vigia_orcamento.sql com o mesmo texto do MCP_ORCAMENTO. Até lá, nenhum aviso de limite do conector sai.';
   elsif e.assunto = 'conector' then quem := 'joana'; t := 'Conector da Joana perto do limite';
     -- com limites separados, um conselho para cada limite apertado agora, do mais cheio ao mais folgado; se todos já caíram, só o do mais cheio
@@ -149,6 +217,7 @@ declare r jsonb; q timestamptz; begin
   elsif e.assunto = 'ordens_vencendo' then if not exists (select 1 from vigia_d8.vencendo(e.id)) then return 'as ordens terminaram ou venceram'; end if;   -- daqui em diante é o impedimento, pelo caminho do D1
   elsif e.assunto = 'recuperacao' then select resultado, rodou_em into r, q from pts_hml.d7_vigia_estado; if q > e.ultimo_em and not coalesce(r->'recuperacao' ? 'erro', false) then return 'a recuperação voltou'; end if;
   elsif e.assunto in ('ordens_nao_iniciadas', 'ordens_reabertas') then if not exists (select 1 from vigia_d8.nao_iniciadas(e.id)) then return 'as ordens foram canceladas, refeitas ou venceram há mais de 24 horas'; end if;
+  elsif e.assunto in ('ordens_paradas', 'acionamentos_falhos') then if not exists (select 1 from vigia_d8.paradas_de(e.id)) then return 'as ordens voltaram a andar ou já têm outro aviso'; end if;
   elsif e.assunto = 'limites' then if s->'conector'->>'modo' is distinct from 'sem_numeros' then return 'a vigia voltou a medir o conector'; end if;
   elsif e.assunto = 'conector' and s->'conector'->>'modo' = 'sem_numeros' then return 'o uso deixou de ser medido: faltam os números';
   elsif e.assunto = 'conector' then   -- folga de 10 pontos: ficar oscilando em 70% não gera um aviso por hora
@@ -221,7 +290,7 @@ declare n int; antes text := current_setting('lock_timeout'); begin
   return n; end $$;
 
 create function vigia_d8.ciclo() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '{"ligado": true}'; erros jsonb := '{}'; novos int := 0; fim int := 0; nj int := 0; nt int := 0; begin
+declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '{"ligado": true}'; erros jsonb := '{}'; novos int := 0; fim int := 0; nj int := 0; nt int := 0; etapa_nova int; begin
   if not pg_try_advisory_xact_lock(hashtext('d8-avisos-vigia')) then return jsonb_build_object('ocupado', true); end if;
   if not vigia_d8.ligado() then return jsonb_build_object('ligado', false); end if;   -- depois da trava: quem desliga espera o ciclo, e o ciclo seguinte já vê desligado
   begin s := pts_hml.d7_situacao(); exception when others then erros := erros || jsonb_build_object('situacao', sqlstate); end;
@@ -242,6 +311,16 @@ declare al record; t record; e vigia_d8.episodios; s jsonb; m text; r jsonb := '
       perform vigia_d8.abrir(al.id, t.assunto, al.tipo, t.etapa, t.grave, al.agente, al.ordem, t.alvo); novos := novos + 1;
     exception when others then erros := erros || jsonb_build_object('alerta_' || al.id, sqlstate); end;
   end loop;
+  -- 1b. ordens paradas e acionamentos que falharam. As que chegam juntas são um aviso; a mesma ocorrência não volta em menos de 24 h, nem se o caso dela já se encerrou
+  begin
+    for t in select n.assunto, array_agg(n.ordem order by n.ordem) ordens, array_agg(n.marca order by n.ordem) marcas from vigia_d8.paradas_agora() n
+              where not exists (select 1 from vigia_d8.paradas p join vigia_d8.episodios q on q.id = p.episodio where p.ordem = n.ordem and p.assunto = n.assunto and p.marca = n.marca and (q.resolvido_em is null or p.em > now() - interval '24 hours'))
+              group by n.assunto order by n.assunto loop
+      select coalesce(max(p.etapa), 0) + 1 into etapa_nova from vigia_d8.episodios p where p.assunto = t.assunto and p.resolvido_em is null;
+      perform vigia_d8.abrir(null, t.assunto, case t.assunto when 'ordens_paradas' then 'ordem_parada' else 'acionamento_falhou' end, etapa_nova, false, null, null, null); novos := novos + 1;
+      insert into vigia_d8.paradas (episodio, assunto, ordem, marca) select p.id, t.assunto, u.o, u.m from vigia_d8.episodios p, unnest(t.ordens, t.marcas) u(o, m) where p.assunto = t.assunto and p.resolvido_em is null;
+    end loop;
+  exception when others then erros := erros || jsonb_build_object('paradas', sqlstate); end;
   -- 2. a própria vigia parou: ela não consegue avisar isso. Espera 6 min para não acusar quem acabou de ser ligado
   if s is not null then
     if (s->'vigia'->>'ligada')::boolean and (s->'vigia'->>'atrasada')::boolean then
@@ -304,6 +383,7 @@ declare m vigia_d8.envios; e vigia_d8.episodios; a vigia_d8.aparelhos; st int; b
     if m.entregue_em is not null then return jsonb_build_object('status', 409); end if;
     -- última conferência: resolvido, já visto, etapa superada, aparelho desligado ou pessoa sem acesso não recebe
     if not vigia_d8.ligado() or e.resolvido_em is not null or e.ciente_renato is not null or e.etapa <> m.etapa or (e.assunto = 'ordens_vencendo' and not exists (select 1 from vigia_d8.vencendo(e.id)))
+       or (e.assunto in ('ordens_paradas', 'acionamentos_falhos') and not exists (select 1 from vigia_d8.paradas_de(e.id)))
        or (e.assunto in ('ordens_nao_iniciadas', 'ordens_reabertas') and not exists (select 1 from vigia_d8.nao_iniciadas(e.id))) or a.desligado_em is not null or not vigia_d8.renato(a.pessoa) then return jsonb_build_object('status', 410); end if;
     update vigia_d8.envios set tentativas = tentativas + 1 where id = m.id;
     return jsonb_build_object('status', 200, 'endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'grave', e.grave, 'topico', 'vigia-' || e.id,

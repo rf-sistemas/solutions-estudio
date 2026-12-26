@@ -1,0 +1,63 @@
+✔ IN-01 sem a vigia do D7, não instala
+✔ IN-02 ligar sem instalar é recusado
+✔ IN-03 instala desligado: sem agenda e o ciclo não faz nada
+✔ IN-04 instalar de novo é recusado
+✔ IN-05 ligado: uma agenda de 1 min e a chave gravada
+✔ IN-06 remover ligado é recusado
+✔ IN-07 desligar e remover: estrutura, permissões, configuração e agendas idênticas às de antes
+✔ IN-08 a borda do tablet passa na checagem do Deno
+✔ IN-09 a proposta ao D1 recusa um arquivo que não é o v0.3
+✔ IN-10 as três linhas do index.html aplicam, desligadas
+✔ IN-11 nenhum arquivo de outro desenvolvedor mudou desde a vigia 00b87bf
+✔ AV-01 janela acabando: 60 min, 30 min e sem janela avisam uma vez cada, na Joana e no tablet; rodadas a mais não repetem
+✔ AV-02 credencial: quando 7, 3 e 1 dia chegam juntos sai só o mais grave; vencida avisa de novo; renovada encerra sem avisar
+✔ AV-03 falha da recuperação que dura horas é um problema só; quando volta, encerra; se cair de novo, avisa de novo
+✔ AV-04 a vigia parou: ela não avisa isso, o adaptador avisa depois da tolerância, uma vez; quando volta, encerra
+✔ AV-05 a Joana não confirma conclusões: vai só ao Renato, um aviso para todas; ela não recebe outra cobrança do que o D1 já lembrou
+✔ AV-06 conector: 70% e 85% avisam uma vez; oscilar perto de 70% não gera aviso por hora; só encerra abaixo de 60%
+✔ AV-07 problema resolvido antes do envio não é avisado, nem quando já estava a caminho
+✔ AV-08 ciente: o Renato para de ser avisado, a Joana não perde o dela; se piorar, os dois voltam a ser avisados
+✔ AV-09 ciente de uma etapa que já passou não silencia a nova
+✔ AV-10 lembrete: um só por etapa e por canal, 30 min depois da entrega se é grave; se não é, só em 24 h
+✔ AV-11 pedido perdido na rede: a Joana e o tablet recebem depois, uma vez, com o mesmo identificador
+✔ AV-12 ChatGPT fora do ar: o ciclo do D1 tenta, esgota, e o adaptador segue de hora em hora com o mesmo eventId; entrega uma vez
+✔ AV-13 assinatura do ChatGPT vence, é cancelada (410) ou volta com endereço novo: o aviso sai uma vez no endereço que vale
+✔ AV-14 duas conversas da Joana assinadas: avisa uma; dois aparelhos do Renato: avisa os dois, uma vez cada
+✔ AV-15 tablet: serviço fora do ar tenta de novo com espera; inscrição cancelada (410) desliga só aquele aparelho, e ligar de novo recebe o que está aberto
+✔ AV-16 dois ciclos ao mesmo tempo e dois despachos do mesmo pedido: uma entrega só
+✔ AV-17 um canal quebrado não segura o outro, e a falha aparece na tela do Renato
+✔ AV-18 só o Renato lê, dá ciente e liga aparelho; outra pessoa, anônimo e papel de serviço não; quem perde o acesso deixa de receber
+✔ AV-19 endereço de aparelho fora dos serviços de notificação é recusado, no banco e na borda
+✔ AV-20 desligado não lê, não grava e não envia; ligado depois, avisa só o que ainda vale
+✔ AV-21 alerta de tipo novo não se perde, e texto livre no detalhe ou no agente não chega a ninguém
+✔ AV-22 proposta ao D1: o evento novo é oferecido e o aviso obedece ao contrato; mensagem e desenvolvedor continuam iguais; só a Joana assina
+✔ AV-23 conclusão de desenvolvedor segue só pelo caminho do D1: o adaptador não gera aviso dela, e o alerta da vigia não sai pelo evento do D1
+✔ AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem
+✔ AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem
+✔ AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo
+✔ AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar
+✔ AV-28 janela nova não encerra o aviso da ordem (ela vence do mesmo jeito); o vencimento encerra, sem lembrete
+✔ AV-29 a ordem vence e vira impedimento: a Joana recebe um aviso antes (vigia) e um depois (D1), cada um pelo seu caminho; o tablet não repete
+✔ AV-30 parada da meia-noite: o texto serve às duas versões do D4, com a regra dentro do arquivo dele ou à parte
+✔ AV-31 remover e instalar de novo, duas vezes: a Joana e o tablet voltam a ser avisados, nenhum código se repete e o histórico do D1 não muda
+✔ AV-32 desligar com avisos pendentes: nem a nova tentativa nem o pedido já a caminho chegam à Joana ou ao tablet; o aviso do D1 pendente é entregue como antes
+✔ AV-33 desligar no meio de um ciclo do D1 ou do próprio adaptador: espera o ciclo terminar, e o que ele pediu não é entregue
+✔ AV-34 remover sem ter desligado pelo arquivo: a volta também encerra o que estava pendente
+✔ AV-35 ordem válida até 2 h depois da janela: o fim da janela não gera aviso de ordem; ele sai a 30 min do vencimento dela, sem janela aberta
+✔ AV-36 ordens vencidas sem começar: um caso só com a lista; a que vence depois avisa de novo; quem age é a Joana e o tablet não toca; o texto da ordem não vai
+✔ AV-37 vencida sem começar e resolvida: cancelada antes do envio não avisa nem com a notificação a caminho; restando uma, o caso segue; resolvidas todas, encerra
+✔ AV-38 ordem vencida há mais de 24 h sai do caso sozinha e não volta; a lista antiga de pendentes não gera aviso ao ligar
+✔ AV-39 limites separados sem os números: um caso, do D1, sem repetir quando a vigia grava o do dia seguinte; o alerta de uso que estava aberto se encerra dizendo por quê
+✔ AV-40 conselho do conector pelo limite mais apertado: leituras, escritas e escritas fora da reserva das ordens
+✔ AV-41 ordem já recebida que voltou à fila e venceu: caso próprio, com o commit salvo e sem dizer que nada foi feito; a nunca recebida segue no caso dela
+✔ AV-42 voltou à fila sem commit registrado: manda conferir o ramo; juntas, uma lista só, com o que há de cada uma; a que vence depois avisa de novo; cancelada antes do envio, o tablet não toca
+✔ AV-43 segundo limite do conector na mesma faixa: avisa de novo a Joana e o tablet, no mesmo caso, com o conselho dos dois; cada limite uma vez por faixa, mesmo na hora seguinte
+✔ AV-44 limites juntos ou depois do pior: dois que apertam na mesma rodada são um aviso; o que chega a 70% com outro em 85% não toca, mas aparece no caso, que segue grave; ao chegar a 85%, avisa
+✔ AV-45 acionada e não recebida: avisa uma vez depois de 10 min, sem som, na Joana e no tablet; a tentativa automática da Central não abre outro aviso; recebida, encerra
+✔ AV-46 em andamento sem sinal há 45 min: um aviso; novo sinal encerra; silêncio novo avisa de novo; nos 30 min finais fica só o aviso de vencimento
+✔ AV-47 acionamento que falhou: avisa no minuto seguinte com o código, sem repetir no aviso de ordem parada nem na segunda falha; aceito e recebido, encerra; impedida, segue só pelo D1
+✔ AV-48 chave ou endereço do canal recusado: quem age é o D1; falhas juntas são um aviso, a que falha depois avisa de novo
+✔ AV-49 na fila: não avisa sem janela nem com o desenvolvedor ocupado; livre e com janela, avisa depois de 15 min com o motivo; ordens paradas por motivos diferentes são um aviso
+✔ AV-50 cada ordem num lugar só: o D3 em andamento, a sessão que o D4 acompanha, a que venceu e a sem validade não entram como paradas
+✔ AV-51 resolvida antes da entrega não toca; voltar ao mesmo estado em menos de 24 h não repete; desligado, nada sai; o prazo é configurável
+banco e bordas: 51 aprovados, 0 reprovados

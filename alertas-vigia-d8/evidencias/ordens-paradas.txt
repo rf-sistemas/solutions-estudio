@@ -1,0 +1,57 @@
+== 1. sobre a 00b87bf sozinha (coordenação 3e2fb8c, despertar v0.3)
+✔ AV-20 desligado não lê, não grava e não envia; ligado depois, avisa só o que ainda vale
+✔ AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem
+✔ AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem
+✔ AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo
+✔ AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar
+✔ AV-45 acionada e não recebida: avisa uma vez depois de 10 min, sem som, na Joana e no tablet; a tentativa automática da Central não abre outro aviso; recebida, encerra
+✔ AV-46 em andamento sem sinal há 45 min: um aviso; novo sinal encerra; silêncio novo avisa de novo; nos 30 min finais fica só o aviso de vencimento
+✔ AV-47 acionamento que falhou: avisa no minuto seguinte com o código, sem repetir no aviso de ordem parada nem na segunda falha; aceito e recebido, encerra; impedida, segue só pelo D1
+✔ AV-48 chave ou endereço do canal recusado: quem age é o D1; falhas juntas são um aviso, a que falha depois avisa de novo
+✔ AV-49 na fila: não avisa sem janela nem com o desenvolvedor ocupado; livre e com janela, avisa depois de 15 min com o motivo; ordens paradas por motivos diferentes são um aviso
+✔ AV-50 cada ordem num lugar só: o D3 em andamento, a sessão que o D4 acompanha, a que venceu e a sem validade não entram como paradas
+✔ AV-51 resolvida antes da entrega não toca; voltar ao mesmo estado em menos de 24 h não repete; desligado, nada sai; o prazo é configurável
+banco e bordas: 12 aprovados, 0 reprovados
+== 2. com a comunicação consolidada 39df072 (coordenação 95f4e26, despertar v0.3.1, canal contínuo ligado)
+✔ CJ-01 o banco montado aqui tem as 112 funções do conjunto do D4
+✔ CJ-02 o adaptador instala por cima do conjunto
+✔ CJ-03 instalado e ligado, as 112 funções seguem iguais
+✔ CJ-04 adaptador antes, comunicação depois: aceito, o mesmo banco
+✔ CJ-05 vigia antiga trocada pela nova com o adaptador ligado: no intervalo ele registra que não leu, e volta sem reinstalar
+✔ CJ-06 desligar e remover: o conjunto fica idêntico ao de antes
+✔ CJ-07 a borda de eventos do D1 em que a proposta encaixa é a que o conjunto mantém (v0.3)
+canal contínuo: {"lote": 20, "desde": "2026-12-25T00:27:32.461223+00:00", "prazo": "7 days", "ligado": true, "esperas": ["00:10:00", "00:30:00", "04:00:00", "24:00:00"]}
+✔ AV-20 desligado não lê, não grava e não envia; ligado depois, avisa só o que ainda vale
+✔ AV-24 ordem vencendo: um aviso na Joana e um no tablet, sem som, com o código, quem está com ela e a hora; rodadas a mais não repetem
+✔ AV-25 cinco ordens vencendo junto com a janela: dois avisos por canal, o da janela com som e um só para as cinco, sem texto da ordem
+✔ AV-26 ordem que começa depois do aviso não fica calada: um aviso novo com as duas, mesmo com ciente do primeiro; alerta de ordem já concluída não toca de novo
+✔ AV-27 ordem concluída antes do envio não é avisada, nem com a notificação já a caminho; restando uma, o aviso segue até ela terminar
+✔ AV-45 acionada e não recebida: avisa uma vez depois de 10 min, sem som, na Joana e no tablet; a tentativa automática da Central não abre outro aviso; recebida, encerra
+✔ AV-46 em andamento sem sinal há 45 min: um aviso; novo sinal encerra; silêncio novo avisa de novo; nos 30 min finais fica só o aviso de vencimento
+✔ AV-47 acionamento que falhou: avisa no minuto seguinte com o código, sem repetir no aviso de ordem parada nem na segunda falha; aceito e recebido, encerra; impedida, segue só pelo D1
+✔ AV-48 chave ou endereço do canal recusado: quem age é o D1; falhas juntas são um aviso, a que falha depois avisa de novo
+✔ AV-49 na fila: não avisa sem janela nem com o desenvolvedor ocupado; livre e com janela, avisa depois de 15 min com o motivo; ordens paradas por motivos diferentes são um aviso
+✔ AV-50 cada ordem num lugar só: o D3 em andamento, a sessão que o D4 acompanha, a que venceu e a sem validade não entram como paradas
+✔ AV-51 resolvida antes da entrega não toca; voltar ao mesmo estado em menos de 24 h não repete; desligado, nada sai; o prazo é configurável
+banco e bordas: 12 aprovados, 0 reprovados
+== 3. defeitos plantados nas linhas mudadas
+canal contínuo: {"lote": 20, "desde": "2026-12-25T00:27:27.681138+00:00", "prazo": "7 days", "ligado": true, "esperas": ["00:10:00", "00:30:00", "04:00:00", "24:00:00"]}
+✔ pego por AV-45: a tentativa automática abre outro aviso
+✔ pego por AV-45: a tentativa automática zera a espera
+✔ pego por AV-45: toda ordem recém-acionada vira parada
+✔ pego por AV-46: o segundo silêncio fica calado
+✔ pego por AV-46: parada e vencendo ao mesmo tempo
+✔ pego por AV-47: a segunda falha avisa de novo
+✔ pego por AV-47: falha de acionamento fica calada
+✔ pego por AV-47: promete uma tentativa que já foi usada
+✔ pego por AV-48: a falha que chega depois fica calada
+✔ pego por AV-48: chave recusada não chega a quem resolve
+✔ pego por AV-49: esperar a vez vira parada
+✔ pego por AV-49: motivo errado para quem está fora da janela
+✔ pego por AV-49: sem janela, avisa também a ordem
+✔ pego por AV-50: o D3 avisa aqui e pelo ciclo dele
+✔ pego por AV-50: sessão acompanhada pelo D4 vira parada
+✔ pego por AV-51: ir e voltar repete o aviso
+✔ pego por AV-51: toca por ordem já resolvida
+defeitos plantados: 17 de 17 pegos
+RESULTADO: tudo certo

@@ -1,12 +1,12 @@
 D8 · laboratório descartável, 25/12/2026. Contraprovas novas; a do IV-10 refeita depois de reforçado o caso: reprova no próprio alerta falso (28 leituras e 26 escritas).
 ✔ pego por IV-13: vigia a9b6654, sem o aviso de ordem vencida sem começar
-     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file:///tmp/tmp.sRK4OeB4Db/x/iv.test.mjs:119:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:119:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
 
 ✔ pego por IV-13: alertas 0d7bad7, sem texto próprio
-     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file:///tmp/tmp.C5fXZynelX/x/iv.test.mjs:119:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:119:3) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:in
 
 ✔ pego por IV-14: alertas 0d7bad7, sem texto próprio
-     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file:///tmp/tmp.qQprHvfs8Y/x/iv.test.mjs:124:218) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
+     AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: 0 !== 1 at TestContext.<anonymous> (file://<tmp>/x/iv.test.mjs:124:218) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async Test.run (node:
 
 contraprovas: 4 pegas
 ✔ pego por IV-10: vigia a9b6654, que soma leituras e escritas
