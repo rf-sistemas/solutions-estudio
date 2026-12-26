@@ -1,5 +1,5 @@
 // D7 · assinatura única da delegação de janelas à Joana nativa. Só funções puras: o que a tela mostra e o que ela deixa assinar.
-// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 4c13164e). Aqui não se repete nenhuma regra do banco:
+// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 5bc62c8). Aqui não se repete nenhuma regra do banco:
 // a tela só evita pedir uma assinatura que o banco recusaria ou que prometeria mais do que a Central deixa hoje.
 import { LIMITES, NIVEIS, montarTexto, montarCapacidade } from "../janelas-delegadas-d4/cliente/delegacao.mjs";
 export { LIMITES, NIVEIS, montarTexto };

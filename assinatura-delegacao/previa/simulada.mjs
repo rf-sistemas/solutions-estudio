@@ -1,4 +1,4 @@
-// D7 · SÓ PRÉVIA: uma Central de mentira, com o formato das respostas do D4 (4c13164e). Não confere assinatura: quem confere é o banco real.
+// D7 · SÓ PRÉVIA: uma Central de mentira, com o formato das respostas do D4 (5bc62c8). Não confere assinatura: quem confere é o banco real.
 import { lerTexto } from "./ler-texto.mjs";
 const D1 = "dev1-claude", D3 = "desenvolvedor-3", h = 3600e3;
 export const CENAS = [["vazia", "Primeira assinatura"], ["vigente", "Em vigor, janelas abertas"], ["atencao", "Em vigor, com pendências"], ["prazo", "Validade no fim"], ["desligada", "Assinada, ainda desligada"], ["cem", "Limites diferentes, em vigor"], ["suajanela", "Janela sua aberta"], ["perdida", "Resposta perdida ao assinar"], ["semrede", "Sem resposta ao revogar"], ["fora", "Central fora do ar"]];
