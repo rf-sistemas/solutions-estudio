@@ -113,7 +113,7 @@ export function dePedidoCapturaD6(p, { transcricao } = {}) {
 
 /**
  * cliente  = criarCliente(...) do nucleo/cliente-estudio.mjs (já com a rota e a guarda do aparelho)
- * guarda   = {ler, pôr} (localStorage) — lembra a conversa aberta por pessoa e projeto; sem lembrança, ela vem do servidor (V-2)
+ * guarda   = {ler, pôr} (localStorage) — só para lembrar a conversa aberta por pessoa e projeto
  * lerAnexo = (sha256) → Promise<string base64 | null> (no D8: Anexos.ler(sha256) → blob → base64)
  */
 export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
@@ -142,32 +142,6 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     if (a.sha256 && r.anexo.sha256 !== a.sha256) throw falha(409, "o servidor calculou outro SHA-256 para " + a.nome + "; nada foi enviado");
     if (local && r.anexo.sha256 !== local) throw falha(409, "o servidor gravou outro SHA-256 (bytes) para " + a.nome + "; a mensagem não foi enviada");
     return r.anexo;
-  }
-
-  // V-2 (D3 d9f3e1f): a conversa aberta era lembrada só neste navegador; em outro aparelho a mensagem abria outro pedido e perdia o vínculo.
-  // Sem conversa lembrada, quem diz qual é a conversa é o SERVIDOR (meus_pedidos só traz os pedidos do próprio login):
-  //  - demanda visual: o pedido da mesma demanda e revisão (antes o servidor devolvia o protocolo, mas o texto da mensagem não era gravado);
-  //  - conversa comum: aquela em que a pessoa escreveu por último (seq da cadeia, única entre os protocolos).
-  // Não recupera depois de "+ Nova" neste aparelho nem para a chave que já saiu como pedido. Sem resposta do servidor, a mensagem não sai
-  // (a fila do aparelho reenvia com a mesma chave): nunca se abre outra conversa por falta de resposta.
-  const kNova = (m) => "joana_nova:" + m.pessoa + ":" + m.projeto;
-  const LOTE = 6;
-  async function recuperar(m, k) {
-    if (!m.demanda && guarda.ler(kNova(m))) return;
-    const lista = await cliente.meusPedidos(m.projeto);
-    if (!lista.ok) throw falha(lista.status, lista.erro);
-    const meus = (lista.pedidos || []).filter((p) => p.projeto === m.projeto && (m.demanda ? p.demanda_visual === m.demanda && p.revisao_visual === m.revisao : !p.demanda_visual));
-    let achado = meus[0], ultima = -1;
-    for (let i = 0; meus.length > 1 && i < meus.length; i += LOTE) {
-      const lote = meus.slice(i, i + LOTE), lidos = await Promise.all(lote.map((p) => cliente.acompanhar(p.protocolo)));
-      lidos.forEach((c, j) => {
-        if (!c.ok) { if (c.status === 403 || c.status === 404) return; throw falha(c.status, c.erro); }
-        const seq = Math.max(-1, ...(c.eventos || []).filter((e) => e.autor === "solicitante").map((e) => Number(e.seq)));
-        if (seq > ultima) { ultima = seq; achado = lote[j]; }
-      });
-    }
-    // enquanto o servidor respondia, outra aba pode ter aberto conversa ou tocado "+ Nova": o que está no aparelho vale
-    if (achado && !guarda.ler(k)?.protocolo && (m.demanda || !guarda.ler(kNova(m)))) guarda.pôr(k, { protocolo: achado.protocolo, desde: new Date().toISOString() });
   }
 
   /** m = { projeto, pessoa, texto, anexos[], chave, demanda?, revisao? } (+ opcional d6: { mensagem | pedido, pacote, transcricao })
@@ -201,21 +175,19 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     const kFeito = "joana_chave:" + sem.slice(0, 32);
     const feito = guarda.ler(kFeito);
     if (feito && feito.protocolo) return feito;   // a fila do D8 reenviou uma chave já aceita (mesmo armazenamento do aparelho que a fila)
-    const k = kConversa(m.pessoa, m.projeto, m.demanda, m.revisao), kPedido = "joana_como_pedido:" + sem.slice(0, 32);
-    if (!guarda.ler(k)?.protocolo && !guarda.ler(kPedido)) await recuperar(m, k);   // V-2
+    const k = kConversa(m.pessoa, m.projeto, m.demanda, m.revisao);
     const anexos = [];
     for (const a of brutos) anexos.push(await subir(m.projeto, a));
     const aceito = (protocolo) => { const v = { protocolo, recebida_em: new Date().toISOString() }; guarda.pôr(kFeito, v); return v; };
     // RC2 · A-1 (proposta do D5): a chave já tentada como PEDIDO (resposta perdida) repete como PEDIDO — o servidor devolve o mesmo protocolo
     // pelo pedido_id —, nunca como mensagem de outra conversa (antes: a 1ª mensagem era gravada de novo em outro protocolo)
-    const aberto = guarda.ler(k), tentado = guarda.ler(kPedido);
+    const aberto = guarda.ler(k), kPedido = "joana_como_pedido:" + sem.slice(0, 32), tentado = guarda.ler(kPedido);
     if (aberto && aberto.protocolo && !tentado) {
       // `repetir`: no D8 a chave já separa o segundo toque (mesma chave) da mensagem repetida de propósito (outra chave)
       const r = await cliente.enviarMensagem(aberto.protocolo, texto, { idem: "msg-" + sem.slice(0, 24), repetir: true, ...(anexos.length ? { anexos } : {}) });
       if (r.ok) return aceito(aberto.protocolo);
       if (r.status !== 403 && r.status !== 404) throw falha(r.status, r.erro);
       guarda.pôr(k, null);   // pedido inacessível (saiu do projeto, por ex.): a próxima conversa abre outro pedido
-      if (!m.demanda) guarda.pôr(kNova(m), new Date().toISOString());   // V-2: e não volta a ser recuperado do servidor
       throw falha(r.status, r.erro);
     }
     if (texto.length < 10) throw falha(422, "a primeira mensagem para a Joana precisa de pelo menos 10 caracteres (ela vira o pedido)");
@@ -233,7 +205,7 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     if (!r.ok) throw falha(r.status, r.erro);
     // RC2 · item 5: a resposta do reenvio pela chave original é reconhecida (mesmo protocolo, nada duplica), mas só vira a conversa ABERTA
     // se nenhuma outra foi aberta nem houve "+ Nova" depois da 1ª tentativa — conversa encerrada pelo "+ Nova" nunca é reaberta
-    const nova = guarda.ler(kNova(m));
+    const nova = guarda.ler("joana_nova:" + m.pessoa + ":" + m.projeto);
     const encerrada = nova && Date.parse(nova) >= Date.parse(inicio);
     if (!guarda.ler(k)?.protocolo && !encerrada) guarda.pôr(k, { protocolo: r.protocolo, desde: new Date().toISOString() });
     return aceito(r.protocolo);
