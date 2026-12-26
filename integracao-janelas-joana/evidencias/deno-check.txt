@@ -1,0 +1,4 @@
+deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
+nativa r9.1 com o encaixe: saída 0, erros: 0 
+pts-hml pública 8c5430d, sem as propostas: saída 1, erros: 1 TS2345 [ERROR]: Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferS
+pts-hml pública 8c5430d, com as propostas e a F-1: saída 1, erros: 1 TS2345 [ERROR]: Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferS

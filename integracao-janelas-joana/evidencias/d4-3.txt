@@ -1,0 +1,33 @@
+✔ B1-01 janela de 6 aberta, titular reduz para 2 por janela
+✔ B1-02 janela de 12 h aberta, titular reduz para 1 h: 90 min depois
+✔ B1-03 a rotina (sem o titular) desfaz a redução
+✔ B1-04 reduzir um campo depois do outro: o primeiro se mantém?
+✔ B1-05 (igual nos dois) 'janela' não é total: gasta, a rodada renova; quem segura o total é 'dia'
+✔ B1-06 titular reduz 'dia' com a ordem já solta: vale na hora e a ordem espera; liberadas as 24 h, a retomada automática a aciona?
+✔ B1-12 o mesmo sem redução: teto do dia assinado usado e janela parada por 60 min
+✔ B1-07 (igual nos dois) pausa, retomada e nova delegação não desfazem a redução; capacidade 100 depois também não
+✔ B1-08 redução com um disparo em gravação: a resposta ao titular espera por ele?
+✔ B1-09 reduzir com o saldo do dia já gasto fecha a janela e não perde a ordem; aumentar não alarga a janela aberta
+✔ B1-10 (igual nos dois) a janela assinada pelo Renato não é tocada por limitar
+✔ B1-11 (igual nos dois) pela conversa não existe comando de reduzir limite: a frase não é reconhecida e nada muda
+✔ LM-01 o saldo libera no mesmo minuto em que a janela completa 60 min parada: ela não fecha como sem trabalho, e a ordem sai
+✔ LM-02 o Renato devolve o limite no mesmo minuto dos 60 min parados: a ordem sai
+✔ LM-03 ordem que não sai por outro motivo não segura a janela para sempre: passado o prazo da liberação, fecha como sem trabalho
+✔ LM-04 reduzir com o agente sem prontidão: a janela maior fecha na hora, a ordem espera e sai no limite novo quando ele volta
+✔ LM-05 reduzir o D1 não toca na janela do D3, e ordem em curso não é interrompida
+✔ LM-06 a mesma redução repetida e reduções simultâneas: uma janela só, que nunca passa do limite gravado
+✔ LM-07 aviso de limite na conversa: repetir a mensagem não aplica de novo
+✔ LM-08 L-1: campo vazio, desconhecido, com nome errado ou nenhum campo é recusado (422) e nada muda, pela tela e direto no banco
+✔ LM-09 L-1: voltar ao assinado só com restaurar = true, só pelo Renato, e a janela aberta não cresce sozinha
+✔ LM-10 pedido do titular que ainda não tem ordem, esperando o teto: saldo que libera ou limite que volta no minuto 60 também não fecha a janela
+✔ ES-01 prontidão volta em torno do minuto 60 da janela parada: a ordem sai uma vez, em qualquer ritmo do ciclo
+✔ ES-03 três tarefas de 90 min em sequência no D1: cada uma solta a seguinte, uma vez, sem ninguém abrir janela
+✔ ES-04 a conferência de prontidão vence e volta igual no minuto 60, sem evento de mudança: a ordem sai
+✔ ES-05 o que não pode sair não segura a janela: ordem de projeto fora da delegação, de pedido cancelado ou suspenso, já acionada, perto de vencer ou de outro agente
+✔ ES-06 ordem que espera e vence solta a janela: ela não fica aberta para sempre
+✔ ES-02 D1, tarefa de 62 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 840 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 90 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+total: 32 ok, 0 falhas

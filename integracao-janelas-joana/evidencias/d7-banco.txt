@@ -1,0 +1,13 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ JI-01 cadastro, vigia e depois as janelas do D4; volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ JI-02 janelas do D4 primeiro, depois cadastro e vigia; volta na ordem inversa
+✔ JI-03 tirar só as janelas do D4, com o pacote instalado: a vigia continua e responde como sem elas
+✔ JI-04 tirar só o pacote, com as janelas do D4 instaladas: sobra exatamente a peça do D4
+✔ JI-05 conferir.sql do D4 com o pacote junto: tudo certo
+✔ JI-06 instaladas e desligadas, ou ligadas sem assinatura: nenhuma janela abre e a delegação é nula para a vigia
+✔ JI-07 agentes que faltam: sem cadastro falta canal; com cadastro e sem credencial falta o emissor; nos dois, o interruptor e a medição da função
+✔ JI-08 textos das seis etapas aceitos pelo leitor do D4, com 4 por janela e 6 em 24 horas de D4 a D8
+✔ JI-09 o cliente do D4 e as funções da vigia não são de ninguém de fora
+✔ JI-11 conector v28 e v31 do D1: com a linha de saúde do D4 e a peça deste pacote, a lista publicada tem D1 a D8
+só banco (sem o solutions-tests): JI-10 e JN não rodaram

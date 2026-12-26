@@ -1,0 +1,37 @@
+25/12/2026, laboratório (PG16, Deno 2.1.4, Node 22). bash adaptadores-d4-d8/testes/rodar.sh
+Repetido por inteiro em 25/12, depois da mudança no cliente, na rota e na rotina, sobre o SQL do D4 em 3e2fb8c.
+✔ ES-01 cadastro nasce desligado: emissor, canal, perfil e política
+✔ ES-02 aplicar o cadastro duas vezes é recusado
+✔ ES-03 ativar sem credencial é recusado
+✔ ES-04 as recusas não mudam nada
+✔ ES-05 ativar o D4 liga só o D4 e não liga o canal
+✔ ES-06 desativar o D4 devolve o cadastro ao estado desligado
+✔ ES-07 volta do cadastro: banco idêntico ao de antes
+✔ ES-08 volta do cadastro recusada depois de haver uso
+✔ ES-09 cadastro sem o acionamento do D4 é recusado
+✔ ES-10 conector: as cinco trocas entram na v28 e só tocam essas linhas
+✔ ES-11 aplicar de novo para sem gravar
+✔ ES-12 janela: hoje o D4 é recusado; com a troca, os oito passam e um nono não
+✔ ES-13 delegação proposta: só acrescenta D4 a D8, sem assinatura e sem valer
+✔ ES-14 modelos de identidade sem chave e desligados; workflow só com nomes de segredo
+✔ ES-15 tela da janela: sintaxe válida; D4 a D8 só aparecem depois de cadastrados
+✔ ES-16 roteamento do conector: destino novo passa com aviso e sem afirmar alcance; o D1 continua barrado em solutions-tests
+✔ ES-17 credencial sem o resumo do token é recusada
+✔ ES-18 credencial.html: a rotina do D6 nasce no aparelho com os nomes certos; ao D1 vai só a parte pública; a do D1 não muda
+instalação e peças: 18 de 18
+✔ AD-01 cinco ao mesmo tempo: uma rodada distribui, cada um trabalha e conclui, e as cinco conclusões acordam a Joana
+✔ AD-02 a mesma ordem em seis sessões do mesmo agente: uma recebe, cinco param; a que perdeu não consegue sinalizar nem concluir
+✔ AD-03 um agente não alcança a ordem do outro, nem pela ponte nem direto na pts-hml, nem com o nome do outro no corpo
+✔ AD-04 resposta perdida: o cliente espera, sai com 4 e a repetição lê a resposta do MESMO pedido, sem registrar duas vezes
+✔ AD-05 queda no meio: a mesma ordem volta com o ponto salvo para outra sessão, e a antiga para
+✔ AD-06 ordem cancelada no meio: o próximo sinal manda parar
+✔ AD-07 entrega conferida antes de gravar: sem push, com linha escrita à mão, grande demais, repositório ou ramo alheio
+✔ AD-08 impedimento: a Joana é acordada, a ordem não volta sozinha e o agente fica livre para outra
+✔ AD-09 ordem adulterada no banco: a ponte recusa antes de receber, e o cliente confere de novo
+✔ AD-10 freios: interruptor, um agente desligado e janela encerrada param só o que devem parar
+✔ AD-11 ação de outro canal: D4 a D8 não usam fase, entregar, relatorio nem nota; pedido de identidade desligada, em claro, vencido ou assinado por outro não vale
+✔ AD-12 falha passageira do banco no meio: 503 vira 'repita', e a repetição conclui uma vez
+✔ AD-13 D1 e D3 não mudam: a guarda não os alcança e as rotas novas não os atendem
+✔ AD-14 nada vaza: sessão, texto da ordem, token e chaves não aparecem no ramo público nem no registro do Actions; a rotina confere a própria prontidão
+✔ AD-15 caminho direto da Joana, sem despachante: emitir e acionar pelas travas que o conector já usa; a repetição não duplica
+ponta a ponta: 15 aprovados, 0 reprovados

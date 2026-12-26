@@ -1,0 +1,13 @@
+✔ PF-01 partida: banco r9.1 com a passkey, joana_operacional presente e login_mcp vazio
+✔ PF-02 ida: janelas_delegadas.sql e retomada_nativa.sql entram sem recusa
+✔ PF-03 conferir.sql do D4: tudo t
+✔ PF-04 conferir-integracao.sql: tudo t (LC-03, C-9, encaminhar_login, desligado)
+✔ PF-05 desligado: a rodada e a chamada da nativa não abrem janela, não emitem e não acionam
+✔ PF-06 instalar duas vezes é recusado, sem estragar nada
+✔ PF-07 volta: retomada e depois janelas, sem recusa; banco idêntico ao de antes
+✔ PF-08 segunda ida depois da volta: entra e confere de novo
+✔ PF-09 LC-03 na ordem errada: o conferir.sql do D4 não acusa e o conferir-integracao.sql acusa só isso
+✔ PF-10 login_mcp preenchido por engano também é acusado
+✔ PF-11 sufixo único: as duas VERSAO da nativa com o encaixe trazem jj2, e nenhuma da r9.1 sem ele
+✔ PF-12 volta da função: tirar o encaixe devolve a r9.1 byte a byte
+preflight: PASSA, desligado; nada fora do laboratório foi lido ou tocado

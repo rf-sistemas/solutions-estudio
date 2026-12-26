@@ -1,0 +1,13 @@
+25/12/2026. bash adaptadores-d4-d8/testes/mutacoes.sh. Rodada completa: 11 de 12; o defeito da sessão do Actions estava apontado para o teste errado (AD-05: a geração já barrava). Reapontado para AD-02 e repetido só ele.
+✔ reprovado por AD-02: a ponte usa a sessão do Actions, como a ação fase
+✔ reprovado por AD-03: a pts-hml aceita o emissor do corpo
+✔ reprovado por AD-03: a rota nova não confere o selo
+✔ reprovado por AD-04: o cliente manda outro pedido ao repetir
+✔ reprovado por AD-05: o cliente não para quando perde a ordem
+✔ reprovado por AD-07: a ponte não confere a linha ENTREGA
+✔ reprovado por AD-07: o cliente monta a entrega sem ver o ramo no GitHub
+✔ reprovado por AD-09: a ponte recebe sem conferir a assinatura
+✔ reprovado por AD-11: a ponte libera as ações antigas para D4 a D8
+✔ reprovado por AD-12: o cliente trata queda do banco como erro final
+✔ reprovado por AD-12: o erro cru do banco sai para o agente
+✔ reprovado por AD-14: a sessão vai em claro no pedido da chave

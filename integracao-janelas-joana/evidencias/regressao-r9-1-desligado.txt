@@ -1,0 +1,3 @@
+(esperada) ✖ DG-02 um consumidor por mensagem: a v1.8.3 não cria gatilho, agenda nem assinatura; cada mensagem gera uma chamada
+(esperada) ✖ SQ-01 aditivo: nenhuma função, gatilho, tabela, permissão ou configuração existente muda; nasce desligado; a volta sem uso é idêntica
+regressão da r9.1, peça desligado: 189 ok, 2 diferenças esperadas, 0 falhas

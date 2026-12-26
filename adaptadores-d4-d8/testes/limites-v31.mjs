@@ -1,0 +1,23 @@
+// (anexado por limites-v31.sh à bancada do D8, 9cc23f9, só lida.) A Edge v31 roda em Deno; o que ELA registra vai para o mcp_log do banco, onde a vigia mede e os alertas do D8 avisam.
+const passar = () => { for (const x of log.splice(0)) b.run(`insert into public.mcp_log (user_id, ferramenta, quando, ok) values ('${x.user_id}', '${x.ferramenta}', '${x.quando}', ${x.ok})`); };
+const poe = (n, f) => b.run(`insert into public.mcp_log (user_id, ferramenta, quando, ok) select '${JOANA}', '${f}', now(), true from generate_series(1, ${n})`), con = () => l.joana().filter((x) => /Conector/.test(x.data.titulo)).length, sit = () => JSON.parse(b.run("select pts_hml.d7_situacao()->'conector'"));
+const numeros = () => b.run(`insert into pts_hml.config (chave, valor) values ('d7_orcamento_conector', '${REF}')`);
+
+caso("IV-21 Edge v31 com MCP_ORCAMENTO: a vigia percebe pelo registro da própria Edge; 28 leituras e 26 escritas não alarmam ninguém; 65 escritas alarmam uma vez e a folga encerra", async () => {
+  await montar(600); numeros(); for (let i = 0; i < 28; i++) { await pedir("tools/list", {}, { porta: LIGADA }); await usar("central_avisos", {}, { porta: LIGADA }); } eq(log.filter((x) => x.ferramenta === "_conexao").length, 28); eq(log.filter((x) => x.ferramenta === "central_avisos").length, 28); passar(); poe(26, "ordem_emitir"); await rodar(); await rodar();
+  eq(sit().modo, "separado"); eq(sit().limites[0].usadas, 28); eq(con(), 0); conta("IV-21", sit().limites); poe(39, "ordem_emitir"); await rodar(); await rodar(); eq(con(), 1); eq(l.joana().filter((x) => /Alerta da vigia/.test(x.data.titulo)).length, 0); b.run("truncate public.mcp_log"); await rodar(); eq(b.run("select motivo from vigia_d8.episodios where assunto = 'conector'"), "uso voltou ao normal"); semRepetir(); });
+
+caso("IV-22 Edge v31 sem MCP_ORCAMENTO, com os números já cadastrados na vigia: vale o limite único de 60, e o alerta sai na hora certa", async () => {
+  await montar(600); numeros(); for (let i = 0; i < 28; i++) { await pedir("tools/list"); await usar("central_avisos"); } eq(log.filter((x) => x.ferramenta === "_conexao").length, 0); passar(); poe(13, "ordem_emitir"); await rodar(); eq(sit().modo, "unico"); eq(con(), 0); poe(1, "ordem_emitir"); await rodar(); await rodar(); eq(con(), 1); semRepetir(); });
+
+// ordem recebida, impedida e reaberta sem sessão nova; o commit salvo segue o formato do D4 (linha SALVO)
+const reaberta = async (salvo) => { await montar(20); const r = await emitida(); await comecar(r.codigo); eq(await fase(r.codigo, "impedimento", "falta acesso" + (salvo ? `\nSALVO: repo=rf-sistemas/solutions-estudio ramo=entrega/x commit=${"c".repeat(40)}` : "")), 201); await rodar();
+  b.run(`set session_replication_role = replica; insert into pts_hml.ordem_atividade (ordem, agente, fase, por) select id, para, 'retomada', '${emissor()}' from pts_hml.ordens where ordem_id = '${r.codigo}'; update pts_hml.ordens set estado = 'pendente', reacionar = false where ordem_id = '${r.codigo}'`); return r; };
+
+caso("IV-23 ordem da v31 reaberta com commit salvo e vencida sem nova sessão: um aviso por canal, e nenhum diz que nada foi feito; a lista da Central manda ler o commit", async () => {
+  const r = await reaberta(true); await ate(240); const T = (x) => x.filter((a) => /Alerta da vigia/.test(a.data?.titulo ?? a.titulo) && !(a.data?.lembrete ?? a.lembrete)), todos = [...l.joana(), ...l.tablet()].map(txt).join(" | "), d = b.run("select detalhe from pts_hml.alertas where chave like 'd7:reaberta:%'"); conta("IV-23", { joana: T(l.joana()).map(txt), detalhe: d });
+  eq(T(l.joana()).length, 1); eq(T(l.tablet()).length, 1); assert.ok(!/Nada foi feito/.test(todos)); assert.match(d, /há trabalho salvo de antes.*a_recuperar/); assert.ok(d.includes(r.codigo)); eq(b.run("select pts_hml.d7_situacao()->'a_recuperar'->0->>'commit'"), "c".repeat(40)); semRepetir(); });
+
+caso("IV-24 leituras e depois escritas em 70% na mesma hora: a lista da Central ganha os dois avisos; os alertas do D8 seguem com um caso só e avisam de novo a 85%", async () => {
+  await montar(600); numeros(); const Q = () => Number(b.run("select count(*) from pts_hml.alertas where chave like 'd7:cota:%'")); poe(3, "_conexao"); poe(42, "pts_tarefa"); await rodar(); await rodar(); eq(Q(), 1); eq(con(), 1); poe(63, "ordem_emitir"); await rodar(); await rodar(); eq(Q(), 2); conta("IV-24", { lista: Q(), avisos_do_D8: con() }); eq(con(), 1);
+  eq(b.run("select count(*) from vigia_d8.episodios where assunto like 'outro:d7:cota%'"), "0", "a chave nova é reconhecida"); poe(14, "ordem_emitir"); await rodar(); await rodar(); eq(Q(), 3); eq(con(), 2); semRepetir(); });

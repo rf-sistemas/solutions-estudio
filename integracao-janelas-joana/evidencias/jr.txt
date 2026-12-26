@@ -1,0 +1,14 @@
+✔ JR-13 (NA-13 do D4): suspensão entre soltar a ordem e o disparo ainda vale; a rodada não passa por cima de uma suspensão em gravação
+✔ JR-14 (NA-14 do D4): "Não abra a janela do D1" não altera janela; com pedido parado, também o SUSPENDE (veto prevalece) e só "prossiga" o solta; o não sobre o envio suspende
+✔ JR-15 r9 I-1/I-2: pedido condicionado não abre janela nem emite; "sim" e terceiro não citado não bastam; condição cumprida abre a janela e aciona uma vez
+✔ JR-16 comando de janela com a condição pendente: mexe só na janela; a condição continua valendo e nada é emitido
+✔ JR-17 r9.1 C-9: login_mcp segue vazio do começo ao fim; o vínculo é só encaminhar_login, e sem ele nada é emitido mesmo com a janela
+✔ JR-18 versão própria: a função com o encaixe se identifica com o sufixo jj2, um só, e diferente da r9.1 sem ele
+✔ JR-19 completa o EN-13 com a peça ligada: implantar e contratar seguem recusados como ato exclusivo; "Pode abrir uma janela para o D1?" só abre a janela já delegada, sem tarefa nem ordem
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0

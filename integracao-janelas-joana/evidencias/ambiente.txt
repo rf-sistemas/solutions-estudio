@@ -1,0 +1,4 @@
+base do ramo: e719b2bcad6d431a8e0288b4e0b19fe39a3f6acd; o conteúdo testado é o do SHA256SUMS
+v22.24.0
+deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu)
+função: pública (painel 8712f73, rota 8c5430d); a v2.14-d3 é privada e não foi usada

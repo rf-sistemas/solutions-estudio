@@ -1,0 +1,13 @@
+✔ RR-01 limite legítimo: 200, com a origem e o humano do login, mesmo que o corpo diga outra coisa
+✔ RR-02 campo nulo, desconhecido ou nenhum, sozinho ou junto de campo válido: 422 e nada muda
+✔ RR-03 restaurar: true chega ao banco e volta ao assinado
+✔ RR-04 as outras guardas seguem: sem login 401, outra pessoa 403, operação inventada 404, GET 404; nada chega ao banco
+✔ RR-05 as outras operações não mudaram: pausar e retomar com campo a mais seguem como antes
+✔ RR-06 contraprova: na rota do 4c13164 sem a F-1, restaurar some e campo errado junto de válido passa
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0

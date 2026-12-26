@@ -1,0 +1,40 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ hml: instala
+✔ hml: conferir.sql tudo certo
+✔ hml: delega
+✔ hml: sem conferência da função, não abre
+✔ hml: a função registra a conferência
+✔ hml: abre D1 e D3 juntas
+✔ hml: renova
+✔ hml: rodada sem erro
+✔ hml: leitura antiga vê as duas
+✔ hml: capacidade 100 com janelas abertas
+✔ hml: política e canal no nível novo
+✔ hml: as duas janelas seguem abertas e a rodada sem erro
+✔ hml: revoga e fecha
+✔ hml: volta
+✔ hml: idêntico ao de antes
+✔ junto: D7 cadastro
+✔ junto: D7 credencial-d6
+✔ junto: D7 ativar-d6
+✔ junto: instala
+✔ junto: conferir.sql tudo certo
+✔ junto: delega
+✔ junto: sem conferência da função, não abre
+✔ junto: a função registra a conferência
+✔ junto: abre D1 e D3 juntas
+✔ junto: renova
+✔ junto: rodada sem erro
+✔ junto: leitura antiga vê as duas
+✔ junto: capacidade 100 com janelas abertas
+✔ junto: política e canal no nível novo
+✔ junto: as duas janelas seguem abertas e a rodada sem erro
+✔ junto: delega também o D6, com o cadastro do D7
+✔ junto: D6 com o interruptor real desligado
+✔ junto: D6 pronto e janela aberta
+✔ junto: D6 pausado no pacote de acionamento: espera, sem gastar
+✔ junto: revoga e fecha
+✔ junto: volta
+✔ junto: idêntico ao de antes
+estado do HML: 0 falhas

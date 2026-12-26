@@ -1,0 +1,110 @@
+--- a/protocolo/joana-integral/v183/funcao/atender.mjs
++++ b/protocolo/joana-integral/v183/funcao/atender.mjs
+@@ -2,7 +2,7 @@
+ // Novo: as imagens vinculadas à mensagem são carregadas DEPOIS da reserva e entram na mesma chamada ao modelo (imagens.mjs).
+ import { responder } from "./nucleo.mjs";
+ import { carregarImagens, marcarContexto, embrulharModelo, NOTA_FALHA } from "./imagens.mjs";
+-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9-TST";
++export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.1-jj2-TST";
+ export async function atender(msg, dep) {
+   const trava = (op, extra = {}) => dep.rpc("joana_integral_trava", { op, p: { protocolo: msg.protocolo, seq: msg.seq, segredo: dep.segredo, ...extra } });
+   const res = await trava("reservar");
+--- a/protocolo/joana-integral/v183/funcao/encaminhar.mjs
++++ b/protocolo/joana-integral/v183/funcao/encaminhar.mjs
+@@ -9,6 +9,7 @@
+ // v1.8.3: do pedido do titular a UMA tarefa e UMA ordem, com retorno à mesma conversa. O banco decide e guarda; aqui só se orquestra.
+ import { analisar, comando, temComando, confirmacao, leitura, alvosRetomada, poupados, MARCA_CONFIRMAR, MARCA_CONDICAO, condicao, libera, insiste, referencia, pareceLiberar } from "./intencao.mjs"; import { motivoDoVeto } from "./veto.mjs";
+ import { bahia } from "./nucleo.mjs";
++import { reciboJanela, falaDeJanela } from "./janelas.mjs";   // D4: janelas delegadas (encaixe na r9.1 pelo D1)
+ export const FERRAMENTA_ENCAMINHAR = {
+   type: "function", name: "encaminhar_desenvolvimento", strict: true,
+   description: "Registra o pedido de desenvolvimento DESTA mensagem do titular no Maestro (tarefa) e, se a Central puder, emite a ordem ao D1. Use só quando o titular PEDIU que algo seja desenvolvido, corrigido ou encaminhado. Não use para pergunta, ideia ou consulta. Quem executa, limites e permissões são fixos.",
+@@ -38,14 +39,15 @@
+ /** r9 I-2: o último pedido de ação do titular antes desta mensagem, se ele é condicionado e nada saiu dele */
+ const condicionadoAntes = (msg, conversa, itens) => { const P = (conversa || []).filter((h) => h.autor === "solicitante" && Number(h.seq) < Number(msg.seq) && !referencia(h.texto) && analisar(h.texto).classe === "acao").sort((a, b) => b.seq - a.seq)[0]; return P && condicao(P.texto) && !itens.some((i) => i.seq === Number(P.seq)) ? P : null; };
+ const MSG_NOVA = /mensagem nova do titular/;
+-export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), tentativas = 6 }) {
++export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), tentativas = 6, janelas = /** @type {any} */ (null) }) {   // D1: tipo explícito; com "= null" o deno check recusa passar as janelas
+   const porta = (op, p) => rpc("joana_encaminhar", { op, p });
+   /** a única saída para a Central: cada chamada confere a reserva e a intenção na MESMA transação em que emite ou aciona */
+   const portaDe = (id, reserva) => ({ emitir: (emissao) => porta("emitir_ordem", { id, reserva, emissao }), acionar: () => porta("acionar_ordem", { id, reserva }) });
+   /** o que ainda depende de alguém: sem ordem, ou com ordem que a Central nunca acionou */
+   const parada = (i) => ["aguardando", "emitindo"].includes(i.estado) || (i.estado === "emitida" && !i.ordem?.acionada_em);
+   /** r6 I-4: mensagem nova ainda não lida segura a emissão. Quem a lê leva um instante: confere de novo por até 3 s; depois, quem lê a mensagem continua (preparar) */
+-  async function continuar(id) { for (let k = 1; ; k++) { const i = await tentar(id); if (k >= tentativas || i?.motivo_codigo !== "mensagem_nova" || i.suspensa) return i; await espera(500); } }
++  async function continuar(id) { if (janelas) await janelas.garantir("dev1-claude", "pedido do titular");   // D4: dentro da delegação; sem ela, segue como antes. A Central e a r9.1 continuam decidindo a emissão
++    for (let k = 1; ; k++) { const i = await tentar(id); if (k >= tentativas || i?.motivo_codigo !== "mensagem_nova" || i.suspensa) return i; await espera(500); } }
+   /** tenta emitir a ordem da intenção; resposta perdida em qualquer ponto é reconciliada pelo que a Central tem */
+   async function tentar(id) {
+     const s = await porta("reservar_ordem", { id }); if (s?.status !== 200 && !s?.item) throw new Error(s?.erro || "sem resposta da porta"); if (!s.pode && !s.acionar) return s.item;
+@@ -79,6 +81,9 @@
+         let d = null; try { try { d = await f(); } catch { d = await f(); } } catch (x) { if (efeito !== "nenhum" && parados.length) tambem = { incerto: erro(x) }; }   // sem leitura gravada, o banco segura o que veio antes: falha fechada
+         if (d) { e.itens = d.itens || e.itens; if (d.suspensas?.length || (efeito === "veto" && d.ativas?.length)) tambem = { suspensas: d.suspensas, ativas: d.ativas, duvida: efeito === "duvida" }; } }
+       const dizer = (x) => { e.resultado = tambem ? { ...x, tambem: { suspensao: tambem } } : x; };
++      // D4 na r9.1: comando de janela só DEPOIS da leitura gravada — veto, dúvida e suspensão desta mensagem já valem; o comando nunca emite pedido
++      if (janelas && !conf && !falta) { const j = await janelas.atender(msg, texto, (t) => analisar(t).classe === "acao"); if (j) { dizer({ janela: j }); return e; } }
++      if (janelas && falaDeJanela(texto)) e.janelas = await janelas.texto();
+       const trocar = (i) => { e.itens = [i, ...e.itens.filter((x) => x.id !== i.id)]; };
+       const seguir = async (i) => { try { const n = await continuar(i.id); trocar(n); e.resultado = { item: n }; } catch (x) { e.resultado = { item: i, incerto: erro(x) }; } };
+       const desta = e.itens.find((i) => i.seq === msg.seq || (conf && i.seq === conf.seq));   // r5: "sim" repetido não registra outra vez
+@@ -132,7 +137,9 @@
+   if (!e) return null; if (e.indisponivel) return "ENCAMINHAMENTOS DESTE PEDIDO: indisponíveis agora — não afirme que algo foi ou não foi encaminhado.";
+   if (!e.autorizado) return "ENCAMINHAMENTOS: só o titular encaminha desenvolvimento por aqui. Não encaminhe nem prometa.";
+   const L = [e.itens.length ? "ENCAMINHAMENTOS DESTE PEDIDO (lidos agora na Central; só isto está confirmado):" : "ENCAMINHAMENTOS DESTE PEDIDO: nenhum."]; for (const i of e.itens) L.push(`- ${i.titulo} · ${linha(i)}`);
+-  if (e.oferecer && e.confirmado?.condicao) L.push(`O pedido da mensagem ${e.confirmado.seq} trazia uma condição e o titular respondeu que ela está resolvida («${String(e.confirmado.resposta || "").replace(/[«»]/g, "")}»). O pedido: «${e.confirmado.texto.replace(/[«»]/g, "")}». Chame encaminhar_desenvolvimento agora com ESSE pedido (título e objetivo só com o que ele disse), sem pedir outra confirmação.`);
++  if (e.janelas) L.push(e.janelas);
++  if (e.resultado?.janela) L.push(`Comando de janela nesta mensagem: ${recibo(e.resultado)} Diga isso com clareza, sem acrescentar.`);
++  else if (e.oferecer && e.confirmado?.condicao) L.push(`O pedido da mensagem ${e.confirmado.seq} trazia uma condição e o titular respondeu que ela está resolvida («${String(e.confirmado.resposta || "").replace(/[«»]/g, "")}»). O pedido: «${e.confirmado.texto.replace(/[«»]/g, "")}». Chame encaminhar_desenvolvimento agora com ESSE pedido (título e objetivo só com o que ele disse), sem pedir outra confirmação.`);
+   else if (e.oferecer && e.confirmado) L.push(`O titular respondeu "sim" à sua pergunta sobre o pedido da mensagem ${e.confirmado.seq}: «${e.confirmado.texto.replace(/[«»]/g, "")}». Chame encaminhar_desenvolvimento agora com ESSE pedido (título e objetivo só com o que ele disse), sem pedir outra confirmação.`);
+   else if (e.resultado?.escolher) L.push(`O titular pediu para prosseguir, mas não disse qual pedido: ${recibo(e.resultado)} Pergunte qual, sem escolher por ele. Nada é encaminhado agora.`);
+   else if (e.resultado?.confirmar?.condicao) L.push(`O pedido da mensagem ${e.resultado.confirmar.seq} traz uma condição («${e.resultado.confirmar.condicao}»): NADA é encaminhado enquanto o titular não disser que ela foi cumprida ou dispensada. Diga isso em uma ou duas frases. A pergunta sobre a condição entra sozinha no fim da resposta; não a repita, não suponha que a condição foi cumprida e não diga que encaminhou.`);
+@@ -172,7 +179,7 @@
+ export function recibo(r) {
+   if (!r) return null; if (r.tambem) return `${recibo(r.tambem)}\n${recibo({ ...r, tambem: null })}`;   // a pergunta, quando houver, fica na última linha
+   if (r.escolher) return `Registro: nada foi retomado: há ${r.escolher.itens.length === 1 ? "um pedido parado, e não é o que você citou" : r.escolher.itens.length + " pedidos parados e não ficou claro qual"}. Diga ${r.escolher.itens.map((i) => `${retomeAssim(i)} (${i.titulo})`).join(" ou ")}.`;
+-  if (r.desistencia) return reciboDesistencia(r.desistencia); if (r.suspensao) return reciboSuspensao(r.suspensao);
++  if (r.janela) return reciboJanela(r.janela); if (r.desistencia) return reciboDesistencia(r.desistencia); if (r.suspensao) return reciboSuspensao(r.suspensao);
+   if (r.confirmar?.condicao) return `Registro: nada foi encaminhado ainda: o pedido traz uma condição («${r.confirmar.condicao}»). ${MARCA_CONDICAO(r.confirmar.seq)}`;   // r9 I-2
+   if (r.confirmar) return `Registro: nada foi encaminhado ainda${r.confirmar.motivo ? " (" + r.confirmar.motivo + ")" : ""}. Para ir direto, comece com "Encaminhe ao D1:". ${MARCA_CONFIRMAR(r.confirmar.seq)}`; if (["incerto", "indisponivel"].includes(r.recusa?.codigo)) return `Registro: encaminhamento NÃO confirmado: ${r.recusa.motivo}. Será conferido na próxima mensagem deste pedido.`;
+   if (r.recusa) return `Registro: NÃO encaminhado. Motivo: ${r.recusa.motivo}.`;
+--- a/protocolo/joana-integral/v183/funcao/index.ts
++++ b/protocolo/joana-integral/v183/funcao/index.ts
+@@ -6,6 +6,7 @@
+ import { atender, VERSAO } from "./atender.mjs";
+ import { criarEncaminhador } from "./encaminhar.mjs";
+ import { criarEmissor } from "./emissor.mjs";
++import { criarJanelas, rodadaNativa } from "./janelas.mjs";   // D4: janelas delegadas (precisa de janelas_delegadas.sql; desligado, nada muda)
+ // o MESMO código fixado que o mcp-estudio v22 usa no ordem_emitir (custódia, janela, travas do D4, roteamento)
+ import { K, contexto, acionar, ligarJanela } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/pts-hml/central.ts";
+ import { ligarRegistro } from "https://raw.githubusercontent.com/rf-sistemas/solutions-estudio/916b55facd3a19de0a9e8828d993780d8db20876/supabase/functions/pts-hml/custodia.ts";
+@@ -26,12 +27,18 @@
+   const segredo = req.headers.get("x-joana-segredo") || "";
+   if (req.method !== "POST" || !/^[a-f0-9]{64}$/.test(segredo)) return new Response("negado", { status: 403 });
+   const m = await req.json().catch(() => null);
++  if (m?.rodada === "janelas") {   // D4: pedido parado que a Central já aceita. Sem modelo; o segredo é conferido no banco. As guardas da r9.1 (leitura, suspensão, autorização) valem na retomada
++    const rpc = async (fn: string, args: Record<string, unknown>) => { const r = await admin.rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; };
++    const t = rodadaNativa({ rpc, segredo, encaminhador: criarEncaminhador({ rpc, emitir, janelas: criarJanelas({ rpc }) }) }).then((r: any) => console.log(JSON.stringify({ v: VERSAO, rodada: r }))).catch((e) => console.log(JSON.stringify({ v: VERSAO, rodada_erro: String(e?.message || e).slice(0, 200) })));
++    // @ts-ignore EdgeRuntime existe no Supabase
++    if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(t); else await t; return new Response(JSON.stringify({ aceito: true }), { status: 202 });
++  }
+   if (!/^DEM-\d{8}-[0-9A-Z]{8}$/.test(m?.protocolo ?? "") || !Number.isInteger(m?.seq) || m.seq < 1) return new Response("parâmetros", { status: 422 });
+   const chave = Deno.env.get("OPENAI_API_KEY");
+   if (!chave) return new Response("config", { status: 503 });
+   const rpc = async (fn: string, args: Record<string, unknown>) => { const r = await admin.rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; };
+   const baixar = async (caminho: string) => { const r = await admin.storage.from("estudio-joana").download(caminho); if (r.error || !r.data) return null; return new Uint8Array(await r.data.arrayBuffer()); };
+-  const trabalho = atender({ protocolo: m.protocolo, seq: m.seq }, { rpc, segredo, baixar, modelo: modeloOpenAI(fetch, chave), sha256hex, agora: () => Date.now(), encaminhar: criarEncaminhador({ rpc, emitir }) })
++  const trabalho = atender({ protocolo: m.protocolo, seq: m.seq }, { rpc, segredo, baixar, modelo: modeloOpenAI(fetch, chave), sha256hex, agora: () => Date.now(), encaminhar: criarEncaminhador({ rpc, emitir, janelas: criarJanelas({ rpc }) }) })
+     .then((r: any) => console.log(JSON.stringify({ v: VERSAO, protocolo: m.protocolo, seq: m.seq, feito: r.feito, motivo: r.motivo ?? null, estado: r.estado ?? null, refeita: r.refeita ?? false, encaminhamento: r.encaminhamento ?? null, ms_total: r.ms_total ?? null, imagens: r.imagens ?? 0, imagens_anteriores: r.imagens_anteriores ?? 0, notas_imagens: r.notas_imagens ?? 0, erro_imagens: r.erro_imagens ?? null, ms_imagens: r.ms_imagens ?? 0, antes_ciencia: r.antes_ciencia ?? 0, nova_sem_anexo: r.nova_sem_anexo ?? false })))
+     .catch((e) => console.log(JSON.stringify({ v: VERSAO, erro: String(e?.message || e).slice(0, 200) })));
+   // @ts-ignore EdgeRuntime existe no Supabase
+--- a/protocolo/joana-integral/v183/funcao/nucleo.mjs
++++ b/protocolo/joana-integral/v183/funcao/nucleo.mjs
+@@ -19,7 +19,7 @@
+ // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
+ import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
+ import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos } from "./intencao.mjs";
+-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9";
++export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.1-jj2";
+ const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+ const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
+ 
