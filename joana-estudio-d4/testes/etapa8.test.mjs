@@ -186,7 +186,9 @@ test("E07 uma conversa por demanda: DV-a e DV-b da mesma pessoa no mesmo projeto
   assert.notEqual(pr.protocolo, p1.protocolo);
   await assert.rejects(ana.canal.enviar({ projeto: "teste", pessoa: ANA, revisao: rev, demanda: "DV-1", texto: "demanda fora do formato", chave: "dv-x-0001" }), (e) => e.codigo === 422);
   const c = b.rpc("conversa", { protocolo: p1.protocolo, solicitante: ANA }); assert.equal(c.demanda_visual, a); assert.equal(c.revisao_visual, rev);
-  assert.deepEqual(c.eventos.map((e) => e.tipo), ["pedido", "mensagem_solicitante"]);
+  // V-2 (26/12): a mensagem do OUTRO aparelho também fica gravada na conversa da demanda (antes voltava o protocolo e o texto se perdia)
+  assert.deepEqual(c.eventos.map((e) => e.tipo), ["pedido", "mensagem_solicitante", "mensagem_solicitante"]);
+  assert.match(c.eventos[2].texto, /mesma demanda em outro aparelho/);
   const mp = b.rpc("meus_pedidos", { solicitante: ANA, projeto: "teste" }).pedidos;
   assert.equal(mp.filter((x) => x.demanda_visual === a && x.revisao_visual === rev).length, 1); assert.equal(mp.filter((x) => x.demanda_visual === a).length, 2);
   // sem `demanda`, o comportamento de antes (uma conversa por pessoa e projeto) não muda

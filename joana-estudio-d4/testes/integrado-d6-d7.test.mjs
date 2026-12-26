@@ -57,8 +57,9 @@ const armazem = new Map();
 const storage = { gravar: async (c, x) => void armazem.set(c, Uint8Array.from(x)), info: async (c) => (armazem.has(c) ? { tamanho: armazem.get(c).length } : null), ler: async (c) => armazem.get(c) };
 const http = (quem) => async (m, cam, corpo) => { const r = await rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), { id: quem, nome: "Fictícia" }, b.rpcAsync, storage, conferencia, assinador); return { status: r.status, j: r.corpo }; };
 const mem = () => { const m = new Map(); return { ler: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), pôr: (k, v) => (v === null ? m.delete(k) : m.set(k, JSON.stringify(v))) }; };
-function aparelho(quem) {
-  const guarda = mem(), cliente = criarCliente({ chamar: http(quem), guarda, aleatorio: (n) => webcrypto.getRandomValues(new Uint8Array(n)) });
+function aparelho(quem, { nova } = {}) {   // nova: "+ Nova" já tocado — abre pedido novo em vez de continuar a conversa que a pessoa tem no servidor (V-2)
+  const guarda = mem(); if (nova) guarda.pôr(`joana_nova:${quem}:teste`, "2026-01-01T00:00:00.000Z");
+  const cliente = criarCliente({ chamar: http(quem), guarda, aleatorio: (n) => webcrypto.getRandomValues(new Uint8Array(n)) });
   return { cliente, canal: criarCanalJoanaD4({ cliente, guarda, lerAnexo: async () => null }) };
 }
 const zf = new Proxy({}, { get: () => (..._a) => zf });
@@ -160,7 +161,7 @@ test("I02 [D6 U05 no servidor] editar depois de aprovar derruba a aprovação no
 });
 
 test("I03 [INT-1 · D6 integridade-anexos 39ef4ca] pedido montado pela v14 (hash dos BYTES) é aceito; o hash antigo (texto do data URL) é 409; o servidor grava o mesmo SHA-256", { skip: faltaD6 }, async () => {
-  const ana = aparelho(ANA);
+  const ana = aparelho(ANA, { nova: true });
   const p = await IA.montar({ projeto: "teste", versao: "3", autor: "ana", texto: "pedido com print (fictício)", itens: [{ papel: "print", dados: du("image/png", PNG) }] });
   const ped = IA.paraPedidoD4(p);
   assert.equal(ped.anexos[0].hash, "sha256:" + sha(PNG));                                                                  // o D6 manda o hash dos bytes
