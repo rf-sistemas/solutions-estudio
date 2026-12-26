@@ -16,7 +16,8 @@ const CONHECIDA = /^(?:retom(?:e|a|ar)|reativ(?:e|a|ar)|despaus(?:e|ar)|volt(?:e
 const SAUDACAO = /\b(?:bom dia|boa tarde|boa noite|tudo (?:bem|bom|certo)|muito obrigad[oa]|obrigad[oa]|oi|ola|valeu|certo|ok)\b/g;
 const conhecida = (f) => (f.replace(/^[-*•\d.)\s]+/, "").replace(new RegExp(COMECO), "").replace(/\b(?:o|a) \w+ ja (?:aprovou|autorizou|liberou)\b|\bja (?:aprovad|autorizad|liberad)[oa]s?(?: pel[oa] \w+)?\b/g, " ").replace(/\b(?:d|dev ?|desenvolvedor(?:-| )?)[1-8]\b|\b\d+ ?(?:h|hs|horas?|acionamentos?|ordens)\b/g, " ").replace(SAUDACAO, " ").match(/[a-z0-9]+/g) || []).every((w) => CONHECIDA.test(w));
 const RE_REVOGA = new RegExp(`${COMECO}(?:revog(?:ue|a|ar)|cancel(?:e|ar)) (?:a |minha |toda a )?delegacao(?: (?:de|das) janelas?)?(?: (?:da joana|agora|por favor))*[.!]*$`);
-const agentesDe = (f) => [...new Set([...f.matchAll(/\b(?:d|dev ?|desenvolvedor(?:-| )?)([1-8])\b(?!\s*(?:hs?|horas|acionamentos)\b)/g)].map((m) => (m[1] === "1" ? "dev1-claude" : "desenvolvedor-" + m[1])))].sort();
+const DEV = "(?:d|dev ?|desenvolvedor(?:-| )?)[1-8]", FATO = new RegExp(`\\b(?:o|a) ${DEV} ja \\w+|\\bja \\w+ pel[oa] ${DEV}\\b|\\btudo (?:bem|bom|certo) com (?:o |a )?${DEV}\\b`, "g");
+const agentesDe = (f) => [...new Set([...f.replace(FATO, " ").matchAll(/\b(?:d|dev ?|desenvolvedor(?:-| )?)([1-8])\b(?!\s*(?:hs?|horas|acionamentos)\b)/g)].map((m) => (m[1] === "1" ? "dev1-claude" : "desenvolvedor-" + m[1])))].sort();
 export const falaDeJanela = (texto) => /\bjanelas?\b|\bdelegacao\b/.test(norm(texto));
 /** null = não é comando de janela · {op, agentes, horas, quantidade} · {duvida, trecho} = parece comando, mas não está claro: nada é feito */
 export function analisarJanela(texto) {
@@ -35,7 +36,7 @@ export function analisarJanela(texto) {
     achados.push({ op: v[0], agentes: todos && !ags.length ? "todos" : ags, horas: h ? +h[1] : null, quantidade: q ? +q[1] : null });
   }
   if (duvida || achados.length > 1) return { duvida: true, trecho: duvida ?? "mais de um comando na mesma mensagem" };
-  if (!achados[0]) return null; const c = ["encerrar", "revogar"].includes(achados[0].op) ? null : condicao(texto) ?? (achados[0].op === "retomar" ? inteiras(texto).find((f) => !conhecida(f)) ?? null : null), R = resto.join(" ");
+  if (!achados[0]) return null; const c = ["encerrar", "revogar"].includes(achados[0].op) ? null : condicao(texto) ?? (achados[0].op === "retomar" ? inteiras(texto).find((f) => !conhecida(f) || (/\?$/.test(f) && /\bja (?:aprov|autoriz|liber)/.test(f))) ?? null : null), R = resto.join(" ");
   if (c && !R) return { duvida: true, trecho: c }; return { ...achados[0], resto: R, ...(c ? { condicao: c } : {}) };
 }
 const erro = (e) => String(e?.message || e).slice(0, 160), nome = (a) => (a === "dev1-claude" ? "D1" : String(a).replace("desenvolvedor-", "D"));

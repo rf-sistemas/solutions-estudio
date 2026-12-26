@@ -1,0 +1,111 @@
+Só os testes afetados por J-1, J-2 e J-3 (parecer 9561940)
+
+== nativa (r5)
+✔ NA-01 pedido do titular sem janela aberta: a nativa abre a do D1, emite e aciona, uma vez só
+✔ NA-02 dois dias de trabalho sem nenhuma janela assinada: pedidos, renovações e encerramentos só pela Joana
+✔ NA-03 comandos na conversa: abrir, situação, encerrar, recusa por pausa, retomar e revogar, com registro do servidor
+✔ NA-04 frase ambígua não muda nada e a resposta diz; pergunta e assunto de produto não são comando
+✔ NA-05 quem não é o titular não comanda janela, nem pela função nem direto na porta
+✔ NA-06 a mesma mensagem processada de novo não age de novo
+✔ NA-07 resposta perdida depois de gravar: a nativa confirma o que o banco fez, sem segunda janela
+✔ NA-08 porta de janelas fora do ar: o encaminhamento segue como hoje e nada é afirmado
+✔ NA-09 pedido parado pelo teto sai sozinho quando libera: rodada abre, banco chama a nativa, ordem única
+✔ NA-10 desligado: a nativa com o encaixe responde igual à r4 e não abre nada
+✔ NA-11 pedido e comando na mesma mensagem: abrir é absorvido pelo encaminhamento; encerrar vira dúvida
+✔ NA-12 r5: o titular suspende um pedido parado; nem a rodada nem a chamada da nativa o soltam; com "prossiga" ele sai uma vez
+✔ NA-13 r5: suspensão entre soltar a ordem e o disparo ainda vale; e a rodada não passa por cima de uma suspensão em gravação
+✔ NA-14 r5: "não abra a janela" é dúvida de janela e diz como parar; um não sobre o envio suspende o pedido mesmo citando a janela
+✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
+✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
+✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
+✔ NA-18 B-1: retomar só vale quando tudo o que sobra da mensagem é conhecido, em qualquer frase; abrir e renovar ficam como estavam
+✔ NA-19 B-1: ordem real na fila e D1 pausado: nenhuma das formas tira a pausa nem aciona; retomar com saudação e agradecimento funciona, e a ordem sai uma vez
+✔ NA-20 J-1 e J-3: autor de aprovação não vira alvo em nenhum comando; quem é alvo de verdade continua; aprovação perguntada não solta a pausa, e o próprio comando pode ser pergunta
+✔ NA-21 J-1 e J-3 na nativa real: D1 e D3 pausados e ordem do D3 na fila; a pergunta não muda nada, e citar o D3 como autor solta só o D1
+
+== cadastro (r5)
+✔ CM-01 registrar: qualquer citado sem cadastro derruba a assinatura inteira, diz quem é, e a delegação que valia continua valendo
+✔ CM-02 limites retirados, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 limites inválidos, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade desligada, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-02 identidade vencida, devolvidos sem nenhuma rodada no intervalo: não volta por comando nem pela rodada com ordem na fila; o D1 segue; assinatura nova resolve
+✔ CM-03 queda que nenhum gatilho viu: a rodada anota, e a volta também sem gatilho não reativa
+✔ CM-04 com a janela aberta e ordem real na fila: a rodada fecha só a dele, nada dispara e a ordem não vira impedimento; com assinatura nova ela sai uma vez
+✔ CM-05 assinatura feita antes do recadastro não serve depois dele, e repetir a que está em vigor não reativa
+✔ CM-06 o que não é perda de cadastro não derruba a autorização: capacidade, limite, intervalo, liga e desliga do canal, bloqueio, renovar a validade a tempo, desligar e religar
+✔ CM-07 o painel não mostra como assinado quem saiu, diz que falta nova assinatura, e o ajuste de limites é recusado
+✔ CM-08 trocar a identidade do canal conta como recadastro
+✔ CM-09 J-2: o cadastro muda enquanto a assinatura é gravada: nada é registrado, a delegação de antes continua, e corrigir depois não faz a assinatura valer
+
+== delegacao (r5)
+✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
+✔ DE-02 texto fora do formato, acima do máximo, com custo ou sem prazo claro é recusado mesmo assinado
+✔ DE-03 assinatura vencida, do futuro ou com validade longa não registra
+✔ DE-04 reenviar a mesma delegação não duplica; depois de revogada, ela e outra assinada antes não voltam
+✔ DE-05 nova delegação substitui a anterior: janela que cabe é reaberta sob a nova, a que saiu fecha
+✔ DE-06 quem tem só a chave de serviço não lê nem escreve as tabelas, e registro adulterado no banco não abre janela
+✔ DE-07 a rotina e a conversa não delegam; a rotina não revoga, não pausa e não retoma; painel exige o Renato
+✔ DE-09 permanente: um ano depois continua abrindo; revogada, acaba na hora; trocar a passkey registrada também a invalida
+✔ DE-08 fim do prazo assinado: avisa 72 h antes, fecha as janelas e não abre mais
+
+== concorrencia (r5)
+✔ CO-01 vinte aberturas ao mesmo tempo, com rodadas no meio: uma janela por agente
+✔ CO-02 abrir, renovar, encerrar, revogar e janela do Renato em corrida: sem impasse, nunca duas por agente
+✔ CO-03 queda no meio da renovação: a janela antiga continua aberta e inteira; a próxima tentativa renova
+✔ CO-04 queda no meio da revogação: nada fica pela metade
+✔ CO-05 revogação espera o disparo em gravação e barra o seguinte
+✔ CO-06 dois pedidos do titular ao mesmo tempo, sem janela: uma janela, um disparo por pedido no máximo
+
+== nativa, NA-15 a NA-21 (r4)
+✔ NA-15 F-4: abrir, renovar e retomar com condição, consentimento ou prazo futuro são dúvida, na mesma frase, em outra frase ou entre aspas
+✔ NA-16 F-4: ordem real na fila e D1 pausado pelo titular: nenhuma das condições tira a pausa, estende a janela ou solta a ordem; sem condição, retomar funciona
+✔ NA-17 F-4: com a janela aberta, renovar com condição não estende; o freio continua direto (pausar com prazo e encerrar com aval param na hora)
+✔ NA-18 B-1: retomar só vale quando tudo o que sobra da mensagem é conhecido, em qualquer frase; abrir e renovar ficam como estavam
+✔ NA-19 B-1: ordem real na fila e D1 pausado: nenhuma das formas tira a pausa nem aciona; retomar com saudação e agradecimento funciona, e a ordem sai uma vez
+✔ NA-20 J-1 e J-3: autor de aprovação não vira alvo em nenhum comando; quem é alvo de verdade continua; aprovação perguntada não solta a pausa, e o próprio comando pode ser pergunta
+✔ NA-21 J-1 e J-3 na nativa real: D1 e D3 pausados e ordem do D3 na fila; a pergunta não muda nada, e citar o D3 como autor solta só o D1
+
+== defeitos plantados (J, B-1 do retomar, F-4 e cadastro)
+✔ pego · F-4: a trava não conhece as condições do parecer · NA-04
+✔ pego · F-4: prazo futuro não é condição · NA-15
+✔ pego · F-4: a citação esconde a condição · NA-15
+✔ pego · F-4: consentimento não é condição · NA-15
+✔ pego · J-3: aprovação perguntada solta a pausa · NA-2[01]
+✔ pego · J-2: cadastro muda durante a gravação e a assinatura fica · CM-09
+✔ pego · J-1: autor de aprovação vira alvo · NA-2[01]
+✔ pego · cadastro: registra agente sem canal · CM-01
+✔ pego · F-4: condição só conta na própria frase · NA-1[56]
+✔ pego · J-2: caiu e voltou durante a gravação · CM-09
+✔ pego · F-4: condição com outro texto passa · NA-16
+✔ pego · cadastro: sem limites aprovados passa · CM-01
+✔ pego · F-4: pausar com prazo deixa de pausar · NA-17
+✔ pego · cadastro: recadastro reativa a autorização antiga · CM-02
+✔ pego · cadastro: prontidão ignora a queda · CM-02
+✔ pego · cadastro: a rodada não anota a queda · CM-03
+✔ pego · cadastro: limites devolvidos sem ninguém ver a queda · CM-03
+✔ pego · cadastro: assinatura anterior ao recadastro serve · CM-05
+✔ pego · cadastro: identidade desligada passa · CM-0[12]
+✔ pego · cadastro: janela de quem caiu continua aberta · CM-04
+✔ pego · cadastro: painel mostra como assinado quem saiu · CM-07
+✔ pego · cadastro: limitar quem saiu · CM-07
+✔ pego · cadastro: mexer no limite do canal derruba a autorização · CM-06
+✔ pego · B-1: só olha a primeira frase · NA-18
+✔ pego · cadastro: identidade vencida passa · CM-0[12]
+✔ pego · B-1: o que está entre aspas passa · NA-18
+✔ pego · cadastro: trocar a identidade do canal não conta · CM-08
+✔ pego · cadastro: religar a identidade não conta · CM-0[23]
+✔ pego · B-1: retomar aceita o que não conhece · NA-1[89]
+✔ pego · cadastro: identidade vencida e renovada não conta · CM-0[23]
+✔ pego · B-1: saudação trava o retomar · NA-1[89]
+defeitos plantados: 31 de 31 pegos
+
+== aceite do D7 (c45a63f)
+✔ CD-01 delegação que cita agente sem canal nem limites é recusada
+✔ CD-02 um agente sem cadastro derruba a assinatura inteira, mesmo junto de outro válido
+✔ CD-03 canal sem limites aprovados também é recusado
+✔ CD-04 com a identidade do agente inativa, a delegação é recusada
+✔ CD-05 quem perde o cadastro não abre janela, e os outros agentes seguem
+✔ CD-06 recadastrado, ele não volta pela autorização antiga: nem por comando, nem sozinho com ordem na fila
+✔ CD-07 recadastro rápido, sem nenhuma rodada no intervalo, também não reativa
+✔ CD-08 com assinatura nova depois do recadastro, ele volta a trabalhar
+total: 8 atendidos, 0 pendentes

@@ -46,7 +46,7 @@ Ao trazer esta pasta, o D1 copia também `nativa/janelas.mjs` para `integracao-j
 A tela monta os textos. Para o piloto, o D3 pediu capacidade em 24 e só D1 e D3. Os 200 são teto, não meta: a rotina aceita 30 disparos por hora, o intervalo do canal limita o dia (10 min dão até 144; 30 min, 48) e a conta tem o limite do plano. Acima disso a ordem espera, sem custo.
 
 ## Parte 3: ligar
-Só com o F-4 e o B-1 (`33a8867`) conferidos pelo D3, passkey real testada, `jd_prontidao` do D1 e do D3 sem faltas, vigia ligada e Renato, Joana e D1 presentes. Então `sql/ligar.sql` e os passos C1 a C8 do D7.
+Só com o J-1 (`9561940`) conferido pelo D3, passkey real testada, `jd_prontidao` do D1 e do D3 sem faltas, vigia ligada e Renato, Joana e D1 presentes. Então `sql/ligar.sql` e os passos C1 a C8 do D7.
 
 **Limite conhecido (F-3 do D3).** Se a janela já fechou, a ordem de um projeto que só entra na nova delegação não sai sozinha, e a situação mostra "sem trabalho". Com a janela ainda aberta, ela sai. Contorno: depois de assinar outra delegação, abrir a janela do agente uma vez. Não ocorre na primeira assinatura com `projetos *`.
 
