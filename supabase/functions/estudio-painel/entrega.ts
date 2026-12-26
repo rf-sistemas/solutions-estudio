@@ -10,10 +10,10 @@ export const REPOS_DO_PROJETO: Record<string, string[]> = {
   iap: ["rf-sistemas/ia-propria-solutions"],
   teste: ["rf-sistemas/solutions-estudio", "rf-sistemas/solutions-tests"],
 };
-const DIAS = 30, BASE = "main", TETO_TEXTO = 3_000_000, TETO_IMAGEM = 5_000_000;
+const DIAS = 30, JANELA = 100, TETO_TEXTO = 3_000_000, TETO_IMAGEM = 5_000_000;
 const IMAGEM: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 
-export type Entrega = { ordem: string; tarefa: string; titulo: string; agente: string; em: string; repo: string; ramo: string; commit: string };
+export type Entrega = { ordem: string; tarefa: string; titulo: string; agente: string; criada: string; em: string; repo: string; ramo: string; commit: string };
 export type Dep = {
   rpc: (nome: string, args: Record<string, unknown>) => Promise<any>;
   gh: (caminho: string, accept: string) => Promise<Response>;
@@ -39,7 +39,7 @@ export async function listar(dep: Dep, projeto: string): Promise<Entrega[]> {
     if (o.tipo !== "executar" || o.estado !== "concluida") continue;
     const fim = (o.atividade || []).filter((a: any) => a.fase === "conclusao").at(-1), e = lerEntrega(fim?.detalhe);
     if (!e || !aceitos.includes(e.repo)) continue;
-    candidatas.push({ ordem: o.codigo, tarefa: o.tarefa, titulo: "", agente: o.para, em: fim.em, ...e });
+    candidatas.push({ ordem: o.codigo, tarefa: o.tarefa, titulo: "", agente: o.para, criada: o.criada_em, em: fim.em, ...e });
   }
   // o projeto da entrega é o da TAREFA, lido no registro; o resumo traz as 100 últimas, as mais antigas são lidas uma a uma
   const tarefas = new Map<string, any>((resumo?.tarefas || []).map((t: any) => [t.id, t]));
@@ -63,12 +63,30 @@ async function ghJson(dep: Dep, caminho: string, oque: string): Promise<any> {
   return await r.json();
 }
 type Arquivo = { caminho: string; situacao: string; mais: number; menos: number };
-/** Arquivos que a entrega muda em relação à versão oficial; se ela já foi incorporada, os do próprio commit. */
-async function arquivosDe(dep: Dep, e: Entrega): Promise<{ arquivos: Arquivo[]; origem: "main" | "commit"; cortada: boolean }> {
-  const alvo = `${e.repo}@${e.commit.slice(0, 7)}`;
-  let origem: "main" | "commit" = "main", fs = (await ghJson(dep, `/repos/${e.repo}/compare/${BASE}...${e.commit}`, alvo)).files || [];
-  if (!fs.length) { origem = "commit"; fs = (await ghJson(dep, `/repos/${e.repo}/commits/${e.commit}`, alvo)).files || []; }
-  return { origem, cortada: fs.length >= 300, arquivos: fs.map((f: any) => ({ caminho: f.filename, situacao: f.status, mais: f.additions || 0, menos: f.deletions || 0 })) };
+type Separada = { arquivos: Arquivo[]; base: string; cortada: boolean; de_fora: number; commits_de_fora: string[]; sem_citacao: boolean };
+/** Só o trabalho DESTA ordem (R-1 do D5). O ramo pode nascer de cima de outro ainda não incorporado: comparar com o main trazia as ordens de baixo.
+ *  Base = primeiro commit, seguindo o primeiro pai, anterior à emissão da ordem (hora da Central). Do que veio depois, valem os arquivos tocados
+ *  pelos commits que citam a ordem; commit de outro trabalho trazido para o ramo, ou junção de ramos, não entra e a tela diz quantos ficaram de fora.
+ *  Sem como separar: recusa, em vez de mostrar trabalho alheio. */
+async function arquivosDe(dep: Dep, e: Entrega): Promise<Separada> {
+  const alvo = `${e.repo}@${e.commit.slice(0, 7)}`, emitida = Date.parse(e.criada);
+  if (!Number.isFinite(emitida)) throw new Recusa(409, "não há como separar esta entrega: a ordem está sem a hora de emissão");
+  const lista: any[] = await ghJson(dep, `/repos/${e.repo}/commits?sha=${e.commit}&per_page=${JANELA}`, alvo);
+  const porSha = new Map(lista.map((c) => [c.sha, c])), proprios: any[] = [];
+  let c = porSha.get(e.commit);
+  while (c && Date.parse(c.commit.committer.date) >= emitida) { proprios.push(c); c = porSha.get(c.parents[0]?.sha); }
+  if (!proprios.length) throw new Recusa(409, "o commit entregue é anterior à ordem: não há como separar o que é dela");
+  if (!c) throw new Recusa(409, "não há como separar esta entrega do trabalho anterior do ramo");
+  const base = c.sha, fs = (await ghJson(dep, `/repos/${e.repo}/compare/${base}...${e.commit}`, alvo)).files || [];
+  let arquivos: Arquivo[] = fs.map((f: any) => ({ caminho: f.filename, situacao: f.status, mais: f.additions || 0, menos: f.deletions || 0 }));
+  const total = arquivos.length, cita = (x: any) => String(x.commit.message).toUpperCase().includes(e.ordem.slice(-8));
+  const sem_citacao = !proprios.some(cita), dela = proprios.filter((x) => x.parents.length === 1 && (sem_citacao || cita(x))), fora = proprios.filter((x) => !dela.includes(x));
+  if (fora.length) {
+    const tocados = new Set<string>();
+    for (const x of await Promise.all(dela.map((x) => ghJson(dep, `/repos/${e.repo}/commits/${x.sha}`, alvo)))) for (const f of x.files || []) tocados.add(f.filename);
+    arquivos = arquivos.filter((a) => tocados.has(a.caminho));
+  }
+  return { arquivos, base, cortada: fs.length >= 300, de_fora: total - arquivos.length, commits_de_fora: fora.map((x) => x.sha), sem_citacao };
 }
 /** O commit tem de estar no ramo declarado. Ramo apagado depois da entrega não impede a leitura (o commit é fixo), mas a tela avisa. */
 async function conferirRamo(dep: Dep, e: Entrega): Promise<"no_ramo" | "ramo_avancou" | "ramo_apagado"> {

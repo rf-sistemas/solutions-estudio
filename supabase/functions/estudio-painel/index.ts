@@ -10,7 +10,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import * as entregas from "./entrega.ts";
 
-const VERSAO = "estudio-painel v2";
+const VERSAO = "estudio-painel v3";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ORIGENS = new Set(["https://rf-sistemas.github.io"]);
 function cors(req: Request): Record<string, string> {

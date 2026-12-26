@@ -1,4 +1,4 @@
-/* EstudioEntregas 1.0.0 (D7, 26/12/2026, TSK-20261226-VM2QF1) — prévia, código e arquivos das entregas dos desenvolvedores.
+/* EstudioEntregas 1.1.0 (D7, 26/12/2026, TSK-20261226-VM2QF1; 1.1.0: só o trabalho da própria ordem, R-1 do D5) — prévia, código e arquivos das entregas dos desenvolvedores.
    Antes: as abas liam sempre projetos.repo/index.html. O projeto "teste" aponta para o solutions-tests, que não tem index.html, e as
    entregas dele ficam no solutions-estudio: daí o "GitHub 404". Agora cada entrega é aberta no repositório, ramo e commit que o agente
    registrou na conclusão da ordem. Quem resolve é a função estudio-painel (entrega.ts); esta tela só manda projeto e ordem.
@@ -62,7 +62,10 @@
   }
   const origem = (x, extra = "") => `<div class="ent-orig"><b>${esc(x.ordem)}</b> · ${esc(quem(x.agente))} · ${esc(x.tarefa)}<br>${esc(x.repo)} · ramo ${esc(x.ramo)} · commit <b title="${esc(x.commit)}">${esc(curto(x.commit))}</b>${extra}</div>`;
   const avisos = (r) => (r.situacao_ramo === "ramo_avancou" ? `<div class="ent-aviso">O ramo recebeu commits depois desta entrega. Aqui aparece o commit entregue.</div>` : "")
-    + (r.situacao_ramo === "ramo_apagado" ? `<div class="ent-aviso">O ramo desta entrega não existe mais. Aqui aparece o commit entregue.</div>` : "");
+    + (r.situacao_ramo === "ramo_apagado" ? `<div class="ent-aviso">O ramo desta entrega não existe mais. Aqui aparece o commit entregue.</div>` : "")
+    + (r.de_fora ? `<div class="ent-aviso">O ramo também traz commits de outro trabalho (${r.commits_de_fora.map((c) => esc(curto(c))).join(", ")}). ${r.de_fora} arquivo(s) deles não aparecem aqui.</div>` : "")
+    + (r.sem_citacao ? `<div class="ent-aviso">Os commits não citam esta ordem. A separação foi feita só pela hora em que ela foi emitida.</div>` : "")
+    + (r.cortada ? `<div class="ent-aviso">Entrega com 300 arquivos ou mais: a lista está incompleta.</div>` : "");
   const falha = (e) => `<div class="vazio">Não consegui abrir a entrega: ${esc(e.message)}</div>`;
 
   /** true = a aba foi desenhada aqui; false = o Estúdio desenha como sempre */
@@ -125,7 +128,7 @@
     const c = document.createElement("div"); c.className = "card"; c.id = "entArqs"; c.style.marginBottom = "12px"; c.innerHTML = `<h3>Arquivos da entrega</h3>${origem(x)}<div class="vazio">Abrindo a entrega…</div>`; d.prepend(c);
     let r; try { r = await abrir(p.id, x.ordem); } catch (e) { c.innerHTML = `<h3>Arquivos da entrega</h3>${origem(x)}${falha(e)}`; return; }
     if (n !== vez || !c.isConnected) return;
-    c.innerHTML = `<h3>Arquivos da entrega (${r.arquivos.length}${r.cortada ? " ou mais" : ""})</h3>${origem(x, r.origem === "commit" ? " · já incorporada: arquivos do próprio commit" : "")}${avisos(r)}
+    c.innerHTML = `<h3>Arquivos da entrega (${r.arquivos.length}${r.cortada ? " ou mais" : ""})</h3>${origem(x, r.base ? ` · mudanças desde ${esc(curto(r.base))}` : "")}${avisos(r)}
       ${r.arquivos.map((a, i) => `<div class="ver ent-arq"><span>${ic(ehImagem(a.caminho) ? "galeria" : "clipe")} ${esc(a.caminho)}</span><span class="selo">${SIT[a.situacao] || esc(a.situacao)}</span>${a.situacao === "removed" ? "" : `<button class="bt l" data-ent="${i}">Abrir</button>`}</div>`).join("")}`;
     c.querySelectorAll("[data-ent]").forEach((b) => (b.onclick = async () => {
       const a = r.arquivos[Number(b.dataset.ent)], k = p.id + " " + x.ordem;
@@ -136,5 +139,5 @@
     }));
   }
 
-  window.EstudioEntregas = { versao: "1.0.0", desenhar, arquivos };
+  window.EstudioEntregas = { versao: "1.1.0", desenhar, arquivos };
 })();

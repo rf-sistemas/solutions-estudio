@@ -1,7 +1,7 @@
 // D7 · abas Prévia, Código e Arquivos com entregas, no index.html de verdade. Nada alcança o HML: login, banco e Motor são simulados.
 //   node --test testes/entregas/tela.test.mjs        FOTOS=<pasta> guarda as telas        FUNCAO=<url> usa a estudio-painel de verdade (Deno local)
 import test, { after, afterEach } from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import { createRequire } from "node:module";
-import { abrir, arquivo, listar } from "../../supabase/functions/estudio-painel/entrega.ts"; import { cenario, dep, COMMIT, EST, ORDEM, RAIZ, RAMO, TST } from "./laboratorio.mjs";
+import { abrir, arquivo, listar } from "../../supabase/functions/estudio-painel/entrega.ts"; import { cenario, dep, COMMIT, EST, linha, ordem, ORDEM, RAIZ, RAMO, REAIS, TST } from "./laboratorio.mjs";
 const { chromium } = createRequire(process.env.DEPS ? path.join(process.env.DEPS, "x.js") : import.meta.url)("playwright"), FOTOS = process.env.FOTOS || "", FUNCAO = process.env.FUNCAO || "";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/json" };
 const srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (q.url.startsWith("/sw.js") || !f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
@@ -10,14 +10,14 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); const URL0 = `http://
 const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }), abertos = []; after(async () => { await nav.close(); srv.close(); }); afterEach(async () => { srv.semModulo = false; while (abertos.length) await abertos.pop().close(); });
 const TELAS = { notebook: { width: 1366, height: 768 }, tablet: { width: 1280, height: 800 }, celular: { width: 390, height: 844 } };
 const PROJ = [["teste", "Projeto interno de teste", "TST", TST], ["sol", "Solutions Estúdio", "SOL", EST], ["mr", "Sistema de cliente", "CPE", "rf-sistemas/contas-por-empresa"]].map(([id, nome, codigo, repo], ordem) => ({ id, nome, codigo, repo, sigla: codigo.slice(0, 2), arquivo: "index.html", ativo: true, ordem, cor: "#2f6bff" }));
-async function estudio({ tela = "notebook", projeto = "teste", antiga = false, pedido = null, falhar = 0 } = {}) {
+async function estudio({ tela = "notebook", projeto = "teste", antiga = false, pedido = null, falhar = 0, empilhada = null } = {}) {
   const ctx = await nav.newContext({ viewport: TELAS[tela], hasTouch: tela !== "notebook" }); abertos.push(ctx); const pediu = [], rt = { falhar };
   await ctx.route((u) => !u.href.startsWith(URL0), async (r) => { const q = r.request(), u = new URL(q.url()), c = u.pathname, corpo = q.postData() ? JSON.parse(q.postData()) : null;
     const ok = (json, status = 200) => r.fulfill({ status, json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); if (q.method() === "OPTIONS") return ok({});
     if (c.endsWith("/estudio-painel") && corpo) { pediu.push(corpo);
       if (/^entrega/.test(corpo.acao)) { if (antiga) return ok({ erro: "ação desconhecida" }, 400); if (rt.falhar > 0) { rt.falhar--; return ok({ erro: "a Central não respondeu" }, 502); } }
       if (FUNCAO) { const x = await fetch(FUNCAO, { method: "POST", headers: { authorization: "Bearer teste", "content-type": "application/json" }, body: JSON.stringify(corpo) }); return ok(await x.json(), x.status); }
-      const d = dep(cenario()); try { if (corpo.acao === "entregas") return ok({ entregas: await listar(d, corpo.projeto) }); if (corpo.acao === "entrega") return ok(await abrir(d, corpo.projeto, corpo.ordem));
+      const d = dep(empilhada || cenario()); try { if (corpo.acao === "entregas") return ok({ entregas: await listar(d, corpo.projeto) }); if (corpo.acao === "entrega") return ok(await abrir(d, corpo.projeto, corpo.ordem));
         if (corpo.acao === "entrega_arquivo") return ok(await arquivo(d, corpo.projeto, corpo.ordem, corpo.caminho)); } catch (e) { return ok({ erro: e.message }, e.status || 500); }
       if (corpo.acao === "codigo") { const p = PROJ.find((x) => x.id === corpo.projeto); return p.repo === TST ? ok({ erro: `GitHub 404: o token de leitura não alcança ${TST} ou o ramo não existe` }, 502) : ok({ repo: p.repo, arquivo: "index.html", ramo: "main", conteudo: "<!doctype html>\noficial" }); } }
     if (c.startsWith("/rest/v1/projetos")) return ok(PROJ); if (c.startsWith("/rest/v1/documentos")) return ok([{ chave: "x", titulo: "Documento fictício", versao: 1, atualizado_em: "2026-12-26T00:00:00Z" }]);
@@ -61,3 +61,7 @@ test("T08 reversão: com a função antiga ou sem a linha do módulo, o Estúdio
 test("T09 trocar de aba e de projeto depressa não mistura telas", async () => {
   const p = await estudio(); for (const a of ["codigo", "arquivos", "previa", "codigo"]) await aba(p, a); await p.waitForSelector("#cod"); assert.equal(await p.locator("#pvArea").count(), 0); await aba(p, "previa"); await p.locator('[data-p="sol"]').click(); await p.locator('[data-p="mr"]').click(); await p.waitForTimeout(1500);
   assert.equal(await p.locator("#entBar").count(), 0); assert.match(await p.textContent("#devc"), /quando o Motor/); assert.deepEqual(p.erros, []); });
+test("T10 ramo empilhado (R-1): só os arquivos da ordem, com a base e o aviso do que veio de outro trabalho", async () => {
+  const real = (o) => { const [cod, criada_em, commit] = REAIS.find((x) => x[0].endsWith(o)), c = cenario(); c.ramos = { "entrega/real": commit }; c.ordens = [ordem(cod, "TSK-20261226-VM2QF1", linha(EST, "entrega/real", commit), { criada_em })]; return c; };
+  const p = await estudio({ tela: "tablet", empilhada: real("2FA4K3P5") }); await p.getByText("Esta entrega não tem página HTML").waitFor(); await foto(p, "5-r1-previa-tablet"); await aba(p, "arquivos"); await p.waitForSelector("#entArqs [data-ent]"); assert.equal(await p.locator("#entArqs .ent-arq").count(), 14); assert.match(await p.textContent("#entArqs"), /mudanças desde cdd24de/); await foto(p, "6-r1-arquivos-tablet");
+  const q = await estudio({ tela: "tablet", empilhada: real("0HD425HF") }); await q.getByText(/commits de outro trabalho \(617c97d\)/).waitFor(); await aba(q, "arquivos"); await q.waitForSelector("#entArqs [data-ent]"); await foto(q, "7-r1-outro-trabalho-tablet"); assert.deepEqual([...p.erros, ...q.erros], []); });
