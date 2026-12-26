@@ -5,6 +5,7 @@ export const CENAS = [["vazia", "Primeira assinatura"], ["vigente", "Em vigor, j
 export function criarSimulada(cena, { agora = () => Date.now(), espera = 350 } = {}) {
   // capacidade FICTÍCIA, só para mostrar os casos: liberado, bloqueado, limite menor e sem cadastro (D4 a D8)
   const pol = { [D1]: { max_janela: 12, teto_24h: 24, limite: 12, usados: 5, intervalo: 10 }, "desenvolvedor-2": { max_janela: 12, teto_24h: 12, limite: 12, usados: 0, intervalo: 10, bloqueado: true, motivo: "exemplo de bloqueio" }, [D3]: { max_janela: 6, teto_24h: 24, limite: 6, usados: 1, intervalo: 30 } };
+  if (cena === "atencao") pol["desenvolvedor-6"] = { max_janela: 4, teto_24h: 6, limite: 4, usados: 0, intervalo: 30, conector: false };   // cadastrado, com preparo pendente
   let nivel = 24, dl = null, eventos = [], n = 0; const iso = (t) => new Date(t).toISOString(), jan = {}, pausa = {}, trabalho = {};
   const ev = (tipo, detalhe, agente = null, t = agora(), delegacao = null) => eventos.unshift({ id: ++n, em: iso(t), tipo, agente, delegacao, detalhe });
   const abrir = (a, usados, resta, q, delegada = true) => { jan[a] = { codigo: "ORD-20261225-LAB0000" + ++n, inicio: iso(agora() - 2 * h), fim: iso(agora() + resta), quantidade: q, usados, delegada }; };
@@ -26,7 +27,7 @@ export function criarSimulada(cena, { agora = () => Date.now(), espera = 350 } =
   const situacao = () => ({ status: 200, ligado: cena !== "desligada", capacidade: { nivel, janela: nivel === 24 ? 12 : nivel, niveis: [24, 50, 100, 200] }, delegacao: dl && { codigo: dl.codigo, permanente: !dl.ate, ate: dl.ate, projetos: dl.projetos, registrada_em: dl.em }, eventos: eventos.slice(0, 20),
     agentes: [...new Set([...Object.keys(pol), ...Object.keys(dl?.agentes || {})])].sort().map((a) => { const p = pol[a], w = dl?.agentes[a], f = [];
       if (!dl) f.push({ codigo: "sem_delegacao", falta: "delegação assinada em vigor", quem: "Renato" }); else if (!w) f.push({ codigo: "fora_da_delegacao", falta: a + " não está na delegação assinada", quem: "Renato" });
-      if (!p) f.push({ codigo: "sem_canal", falta: "canal na Central", quem: "D1" }, { codigo: "politica", falta: "política válida (teto, máximo por janela, custo, orçamento)", quem: "Renato" }); else if (p.bloqueado) f.push({ codigo: "bloqueado", falta: "agente bloqueado pela política: " + p.motivo, quem: "Renato" });
+      if (!p) f.push({ codigo: "sem_canal", falta: "canal na Central", quem: "D1" }, { codigo: "politica", falta: "política válida (teto, máximo por janela, custo, orçamento)", quem: "Renato" }); else if (p.bloqueado) f.push({ codigo: "bloqueado", falta: "agente bloqueado pela política: " + p.motivo, quem: "Renato" }); else if (p.conector === false) f.push({ codigo: "conector", falta: "conector da Joana aceitando o agente", quem: "D1", conferido: true });
       const dia = w && p && Math.min(w.dia, p.teto_24h), janela = w && p && Math.min(w.janela, p.max_janela, p.limite);
       return { agente: a, pronto: !f.length, faltas: f, assinado: w || null, limites: w && p ? { janela, dia, horas: w.horas, usados_24h: p.usados, pratico: Math.min(dia, 1440 / p.intervalo), cabe: Math.max(0, Math.min(janela, dia - p.usados)), libera_em: dia > p.usados ? null : iso(agora() + 2.5 * h) } : null, janela: jan[a] || null, pausa: pausa[a] || null, trabalho: trabalho[a] || null }; }) });
   return {

@@ -21,13 +21,14 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
   const revogarBt = `<button type="button" class="bt p" data-ato="revogar">Revogar agora</button>`;
   function desenharSituacao() {
     const v = vig(), L = ls(), t = agora(), ligado = !!d.situacao.ligado, vence = v && !v.permanente && new Date(v.ate) - t < 72 * 3600e3;
-    const O = abertas(), livres = L.filter((l) => disponibilidade(l, O).livre).map((l) => l.nome), nj = L.filter((l) => l.janela).length, sem = L.filter((l) => !l.assinado && !l.janela && disponibilidade(l, O).titulo === "Sem cadastro").map((l) => l.nome);
+    const O = abertas(), livres = L.filter((l) => disponibilidade(l, O).livre).map((l) => l.nome), nj = L.filter((l) => l.janela).length, fora = L.filter((l) => l.assinado && l.semCadastro).map((l) => l.nome), sem = L.filter((l) => !l.assinado && !l.janela && disponibilidade(l, O).titulo === "Sem cadastro").map((l) => l.nome);
     $("sub").textContent = `Em vigor para ${lista(L.filter((l) => l.assinado).map((l) => l.nome))}.`;
     $("corpo").className = "sit"; $("corpo").innerHTML = `<section class="card vigor" aria-label="Delegação em vigor">
         <dl><div><dt>Autorização</dt><dd>${v.permanente ? "Permanente, até você revogar" : "Até " + esc(dataCompleta(v.ate))}</dd></div><div><dt>Projetos</dt><dd>${v.projetos ? esc(v.projetos.join(", ")) : "Todos"}</dd></div><div><dt>Assinada em</dt><dd>${esc(dataCompleta(v.registrada_em))}</dd></div></dl>
         <div class="atos"><button type="button" class="bt l" data-ato="trocar">Mudar delegação</button>${revogarBt}</div>
         ${ligado ? "" : `<p class="nota am">As janelas delegadas estão desligadas na Central. A assinatura está guardada e nenhuma janela abre até ligar.</p>`}
-        ${vence ? `<p class="nota am">A validade está no fim. Para continuar, assine outra em “Mudar delegação”.</p>` : ""}</section>
+        ${vence ? `<p class="nota am">A validade está no fim. Para continuar, assine outra em “Mudar delegação”.</p>` : ""}
+        ${fora.length ? `<p class="nota am">${lista(fora)} ${fora.length > 1 ? "estão" : "está"} nesta autorização sem cadastro completo. Para retirar, assine outra em “Mudar delegação”.</p>` : ""}</section>
       <section class="card"><h2>Agentes <small>${livres.length ? `${lista(livres)} ${livres.length > 1 ? "disponíveis" : "disponível"}` : "nenhum disponível agora"}; ${nj ? nj + (nj > 1 ? " janelas abertas" : " janela aberta") : "nenhuma janela aberta"}</small></h2>
         <ul class="janelas">${L.filter((l) => !sem.includes(l.nome)).map((l) => { const s = estadoJanela(l, { ligado, vigente: true }, t), x = disponibilidade(l, O), det = s.detalhe ? `. ${s.detalhe}` : ""; return `<li data-agente="${l.id}"><b class="dev">${l.nome}</b><div><strong class="${x.tom}">${x.titulo}</strong><span>${esc(l.assinado || l.janela ? `Janela: ${s.titulo.charAt(0).toLowerCase() + s.titulo.slice(1)}${det}` : s.titulo + (l.trava ? ". " + l.trava : ""))}</span></div>
           <div class="cap">${saldoHtml(l)}${l.assinado ? `<span>Até ${l.limites?.janela ?? l.assinado.janela} por janela, de até ${l.limites?.horas ?? l.assinado.horas} h</span>${l.limites?.pratico < l.limites?.dia ? `<span>Na prática, até ${l.limites.pratico}: intervalo do canal</span>` : ""}` : ""}</div></li>`; }).join("")}</ul>${sem.length ? `<p class="dica" id="sem">${lista(sem)}: sem cadastro na Central e fora da delegação.</p>` : ""}</section>
@@ -38,11 +39,11 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
   // ---------- formulário
   function abrirForm() {
     const v = vig(); modo = "form"; visto = v?.codigo ?? null; primeira = false; const L = ls();
-    e = { agentes: Object.fromEntries(L.filter((l) => l.assinado && !l.trava).map((l) => [l.id, partida(l)])), projetos: v ? v.projetos ?? null : undefined, ate: v && !v.permanente ? new Date(v.ate) : null };
+    e = { agentes: Object.fromEntries(L.filter((l) => l.assinado && !l.impede).map((l) => [l.id, partida(l)])), projetos: v ? v.projetos ?? null : undefined, ate: v && !v.permanente ? new Date(v.ate) : null };
     $("sub").textContent = v ? "A nova assinatura substitui a atual inteira." : "Depois da sua assinatura, a Joana abre, renova e encerra as janelas sozinha, dentro destes limites.";
     const projs = [...new Set([...(d.projetos || []), ...(v?.projetos || [])])];
     $("corpo").className = "form"; $("corpo").innerHTML = `<form class="card" id="fm" novalidate>
-      <fieldset><legend>Agentes e limite de cada um</legend><ul class="devs">${L.map((l) => `<li data-agente="${l.id}" class="${l.trava ? "off" : ""}"></li>`).join("")}</ul></fieldset>
+      <fieldset><legend>Agentes e limite de cada um</legend><ul class="devs">${L.map((l) => `<li data-agente="${l.id}" class="${l.impede ? "off" : ""}"></li>`).join("")}</ul></fieldset>
       <fieldset><legend>Em quais projetos</legend><label class="op"><input type="radio" name="pj" value="todos" ${e.projetos === null ? "checked" : ""}><span><b>Todos</b> <small>inclusive os que forem criados depois</small></span></label>
         <label class="op"><input type="radio" name="pj" value="alguns" ${e.projetos ? "checked" : ""}><span><b>Só estes</b></span></label>
         <div class="chips" id="pjs">${projs.length ? projs.map((p) => `<label><input type="checkbox" value="${esc(p)}" ${e.projetos?.includes(p) ? "checked" : ""}><span>${esc(p)}</span></label>`).join("") : `<input type="text" id="pjt" aria-label="Projetos, separados por vírgula" placeholder="Códigos separados por vírgula" autocapitalize="none" autocomplete="off">`}</div></fieldset>
@@ -52,12 +53,12 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
     for (const l of L) linhaDev(l); lerOpcoes();
   }
   function infoDev(l, v) {
-    const x = disponibilidade(l, abertas()), t = l.trava || (l.faltas.length ? l.faltas.some((f) => f.codigo === "sem_canal") ? "Sem cadastro na Central: só começa depois dele" : `Só começa depois de resolver: ${lista(l.faltas.map(falta))}` : `${x.titulo}. ` + (l.saldo ? `Saldo agora: ${l.saldo.livre} de ${l.saldo.limite} em 24 h` : "Sem leitura do saldo"));
-    return { className: l.trava || l.faltas.length ? "am" : "", textContent: t + (v && l.pratico && l.pratico < v.dia ? `. O intervalo do canal dele só deixa chegar a ${l.pratico} em 24 h` : "") };
+    const x = disponibilidade(l, abertas()), t = l.impede || (l.faltas.length ? `Só começa depois de resolver: ${lista(l.faltas.map(falta))}` : `${x.titulo}. ` + (l.saldo ? `Saldo agora: ${l.saldo.livre} de ${l.saldo.limite} em 24 h` : "Sem leitura do saldo"));
+    return { className: l.impede || l.faltas.length ? "am" : "", textContent: t + (v && l.pratico && l.pratico < v.dia ? `. O intervalo do canal dele só deixa chegar a ${l.pratico} em 24 h` : "") };
   }
   function linhaDev(l) {
     const li = raiz.querySelector(`.devs li[data-agente="${l.id}"]`), v = e.agentes[l.id], { textContent: info, className } = infoDev(l, v); li.classList.toggle("sel", !!v);
-    li.innerHTML = `<label class="quem"><input type="checkbox" data-dev="${l.id}" ${v ? "checked" : ""} ${l.trava ? "disabled" : ""}><b class="dev">${l.nome}</b><span class="${className}">${esc(info)}</span></label>
+    li.innerHTML = `<label class="quem"><input type="checkbox" data-dev="${l.id}" ${v ? "checked" : ""} ${l.impede && !v ? "disabled" : ""}><b class="dev">${l.nome}</b><span class="${className}">${esc(info)}</span></label>
       ${v ? `<div class="ajustes"><div role="radiogroup" aria-label="Limite em 24 horas do ${l.nome}"><small>Limite em 24 h</small><div class="niveis">${opcoes(l).map((n) => `<label><input type="radio" name="lim-${l.id}" data-limite="${n}" ${n === v.dia ? "checked" : ""}><b>${n}</b></label>`).join("")}</div></div>
       <div class="passos">${CAMPOS.map(([k, r]) => { const f = faixa(k, v, l), b = (p, s, t) => `<button type="button" data-campo="${k}" data-passo="${p}" aria-label="${t} ${r.toLowerCase()} do ${l.nome}" ${p < 0 ? v[k] <= f.min && "disabled" : v[k] >= f.max && "disabled"}>${s}</button>`; return `<div role="group" aria-label="${r} do ${l.nome}"><small>${r}</small><div>${b(-1, "−", "Diminuir")}<input type="text" inputmode="numeric" maxlength="3" data-valor="${k}" aria-label="${r} do ${l.nome}" value="${v[k]}">${b(1, "+", "Aumentar")}</div></div>`; }).join("")}</div></div>` : ""}`;
   }

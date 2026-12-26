@@ -10,7 +10,8 @@ Integração de laboratório com a entrega do D4 `4c13164e` (janelas delegadas c
 - Se a segunda assinatura não vier, os novos limites ficam em vigor e a delegação continua como estava. A tela mostra em que passo está.
 - **Como cabe no contrato do D4, sem mudança nele:** o texto assinado tem um máximo geral (`nivel`) e um limite por agente (`dia`). A tela põe em `dia` o número escolhido para cada um e em `nivel` o maior deles, sem baixar o que já está ligado. Quem não foi escolhido não muda.
 - **Trava:** com uma janela assinada pelo Renato aberta, a Central não muda os limites, e a tela avisa antes da digital.
-- Bloqueado ou com custo não pode ser marcado. Sem cadastro (hoje, D4 a D8) pode, com aviso de que só começa depois.
+- **Sem cadastro não entra na autorização.** Bloqueado, com custo ou sem cadastro completo (canal, identidade, limites aprovados, acionamento e perfil) não pode ser marcado. A conferência se repete antes de cada digital. Se alguém assim já estiver numa autorização em vigor, a tela avisa e a próxima assinatura sai sem ele. Falta de preparo (rotina, ponte, conector) só avisa.
+- **O que a tela não garante sozinha:** o `delegar` do D4 (`4c13164e`) aceita uma assinatura que cite agente sem cadastro. A janela não abre enquanto falta o cadastro, mas abre depois dele, sem nova assinatura. Conferido em laboratório. Fechar isso no banco é do D4: recusar no `delegar`, como o `capacidade` já faz (422, código `agente`). A tela já entende essa resposta.
 - **Situação:** janela de cada desenvolvedor, uso, pausa, o que falta e últimos acontecimentos. Atualiza a cada 20 s.
 - **Revogar agora:** uma confirmação, sem digital. Fecha as janelas delegadas; quem já trabalha termina a ordem.
 - Só afirma o que a Central confirmou. Resposta perdida é conferida por leitura; sem leitura, diz "não confirmado". Reenviar usa a mesma assinatura.
@@ -34,8 +35,8 @@ O `status` do corpo vai também como código HTTP, e o `codigo` do banco precisa
 Já usadas, sem mudança: `GET /painel/central?dias=7` (canais com `intervalo_min`, saldos e ordens, que já vêm), `GET /painel/resumo` (lista de projetos; sem o campo, a tela pede os códigos) e `GET /custodia/situacao`.
 
 ## Testes
-`bash testes/assinatura-delegacao/rodar.sh`: 52 (24 de regra e contrato, 14 de tela, 14 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 32 defeitos plantados.
-Os 14 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
+`bash testes/assinatura-delegacao/rodar.sh`: 55 (25 de regra e contrato, 15 de tela, 15 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 36 defeitos plantados.
+Os 15 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
 O contrato é conferido contra os arquivos do D4: endereço, método, operações, corpo, faltas e acontecimentos. Se ele mudar um nome, AD-R21 ou AD-R22 acusa.
 Não testado: passkey do Renato, tablet físico e HML.
 

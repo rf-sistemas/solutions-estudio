@@ -27,11 +27,14 @@ const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const porNome = (ids) => [...ids].sort((a, b) => AGENTES.indexOf(a) - AGENTES.indexOf(b)).map(nome);
 // as faltas do banco, em palavras da tela; código desconhecido aparece com o texto do banco
 const FALTA = { sem_canal: "canal na Central", canal_tipo: "canal por API", credencial: "credencial válida", politica: "limites aprovados", interruptor: "acionamento de D4 a D8 ligado", perfil: "perfil de acionamento", rotina: "rotina dele configurada", ponte: "identidade dele na ponte", ordens_joana: "permissão para a Joana emitir ordens a ele", conector: "conector da Joana aceitando ele" };
+// cadastro = canal, identidade, política e perfil na Central. Sem confirmar todos, o agente não entra na assinatura: assinado antes, ele passaria a valer sozinho no dia do cadastro.
+// Rotina, ponte e conector são preparo, medidos a cada poucos minutos: a falta deles só avisa
+const CADASTRO = ["sem_canal", "canal_tipo", "credencial", "politica", "interruptor", "perfil"];
 export const falta = (f) => (FALTA[f.codigo] || f.falta) + (f.conferido === false ? " (sem conferência recente)" : "");
 
 /** uma linha por desenvolvedor. `hoje` = o que a Central permite agora; `saldo` = o que ainda cabe nas últimas 24 h, pela conta da Central (null = sem leitura).
  *  O limite de 24 h é de cada um: 24, 50, 100 ou 200, e um pode ser diferente do outro. Acima do que ele tem hoje, a assinatura da capacidade acerta os limites antes da delegação.
- *  `lida` falso = ainda não cadastrado: a Central não tem número para ele, e a assinatura da capacidade não pode citá-lo */
+ *  `impede` = por que ele não pode entrar na assinatura (bloqueio, custo ou cadastro incompleto); null = pode */
 export function linhas(situacao, central) {
   const tA = teto(nivelAtual(situacao)), configura = niveis(situacao).length > 0, canais = central?.canais || [], saldos = central?.janela?.saldos || {};
   return AGENTES.map((id) => {
@@ -45,8 +48,10 @@ export function linhas(situacao, central) {
     const trava = s?.bloqueado ? "Bloqueado na Central: " + (s.motivo_bloqueio || "sem motivo registrado") : s?.custo_brl_acionamento > 0 ? "Tem custo por acionamento; esta delegação só cobre custo zero"
       : lida && (hoje.janela < 1 || hoje.dia < 1) ? "A Central está com limite zero para ele" : null;
     if (trava) faltas = faltas.filter((f) => !["bloqueado", "custo"].includes(f.codigo));
+    const semCadastro = !lida || faltas.some((f) => CADASTRO.includes(f.codigo)), faltaCadastro = faltas.filter((f) => CADASTRO.includes(f.codigo)).map(falta).join(", ");
+    const impede = trava || (semCadastro ? `Sem cadastro completo na Central: não entra na autorização. Falta ${faltaCadastro || "a leitura do canal e dos limites"}` : null);
     const usados = t.limites?.usados_24h ?? s?.usados_24h ?? null, limite = t.limites?.dia ?? (lida ? hoje.dia : null), livre = usados === null || limite === null ? null : Math.max(0, min(limite - usados, s?.saldo_orcamento ?? NaN));
-    return { id, nome: nome(id), trava, faltas, hoje, capacidade, configura, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, saldo: livre === null ? null : { livre, usados, limite, libera_em: livre ? null : t.limites?.libera_em ?? s?.libera_em ?? null }, assinado: t.assinado || null, limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
+    return { id, nome: nome(id), trava, semCadastro, impede, faltas, hoje, capacidade, configura, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, saldo: livre === null ? null : { livre, usados, limite, libera_em: livre ? null : t.limites?.libera_em ?? s?.libera_em ?? null }, assinado: t.assinado || null, limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
   });
 }
 /** maior quantidade por janela para o limite de 24 h escolhido: até 24 vale a da Central (no máximo 12); acima, até o próprio limite */
@@ -69,7 +74,7 @@ export function pendencias(e, ls, agora = Date.now()) {
   const f = [], ids = Object.keys(e.agentes);
   if (!ids.length) f.push("escolher ao menos um desenvolvedor");
   for (const id of ids) { const l = ls.find((x) => x.id === id), v = e.agentes[id];
-    if (!l || l.trava) f.push(`tirar ${nome(id)} (${l?.trava || "desconhecido"})`);
+    if (!l || l.impede) f.push(`tirar ${nome(id)} (${l?.trava || (l ? "sem cadastro completo na Central" : "desconhecido")})`);
     else if (["janela", "dia", "horas"].some((k) => !Number.isInteger(v[k]) || v[k] < 1 || v[k] > faixa(k, v, l).max)) f.push(`rever os limites do ${nome(id)}`); }
   if (e.projetos === undefined) f.push("dizer em quais projetos vale"); else if (e.projetos && !e.projetos.length) f.push("escolher ao menos um projeto");
   if (e.ate === undefined) f.push("preencher a data final"); else if (e.ate && !(new Date(e.ate) - agora > 3600e3 + 60e3)) f.push("escolher uma data final com mais de 1 hora de prazo");
@@ -80,14 +85,14 @@ export function pendencias(e, ls, agora = Date.now()) {
  *  e nunca desce por aqui, para não mexer em quem não foi escolhido. Reduzir um agente não precisa dela: basta a delegação. Cita só os escolhidos já cadastrados, e nunca reduz um limite que ainda cabe no nível */
 export function planoCapacidade(e, ls, situacao) {
   const atual = nivelAtual(situacao), dias = Object.values(e.agentes).map((v) => v.dia), nivel = NIVEIS.find((n) => n >= Math.max(atual, ...dias)) ?? 200, t = teto(nivel), citados = Object.keys(e.agentes).map((id) => ls.find((l) => l.id === id)).filter((l) => l?.capacidade.lida);
-  if (nivel === atual && !citados.some((l) => e.agentes[l.id].dia > l.hoje.dia || e.agentes[l.id].janela > l.hoje.janela)) return null;
+  if (!citados.some((l) => e.agentes[l.id].dia > l.hoje.dia || e.agentes[l.id].janela > l.hoje.janela)) return null;
   return { nivel, agentes: Object.fromEntries(citados.map((l) => { const v = e.agentes[l.id], dia = Math.max(v.dia, Math.min(l.hoje.dia, t.dia)); return [l.id, { janela: Math.max(v.janela, Math.min(l.hoje.janela, t.janela, dia)), dia }]; })) };
 }
 export const textoCapacidade = (plano) => montarCapacidade(plano, { ordem_id: "" }).texto;
 /** o que impede assinar a capacidade agora, além das pendências da delegação */
 export function pendenciasCapacidade(plano, ls, agora = Date.now()) {
   const suas = ls.filter((l) => l.janela && !l.janela.delegada && new Date(l.janela.fim) > agora).map((l) => l.nome);
-  return [...(Object.keys(plano.agentes).length ? [] : ["escolher ao menos um desenvolvedor já cadastrado na Central para mudar a capacidade"]), ...(suas.length ? [`encerrar a janela que você mesmo assinou (${suas.join(", ")}): com ela aberta, a Central não muda a capacidade`] : [])];
+  return suas.length ? [`encerrar a janela que você mesmo assinou (${suas.join(", ")}): com ela aberta, a Central não muda a capacidade`] : [];
 }
 export const total24h = (e) => Object.values(e.agentes).reduce((s, v) => s + v.dia, 0);
 
@@ -102,7 +107,7 @@ export function ordens(central, agora = Date.now()) {
 /** pode receber trabalho agora? É a situação do agente; a da janela é outra coisa (estadoJanela) */
 export function disponibilidade(l, abertas) {
   const curso = abertas.andamento.filter((o) => o.id === l.id).length;
-  if (l.trava) return { tom: "alerta", titulo: "Bloqueado" }; if (l.faltas.some((f) => f.codigo === "sem_canal")) return { tom: "neutro", titulo: "Sem cadastro" };
+  if (l.trava) return { tom: "alerta", titulo: "Bloqueado" }; if (l.semCadastro) return { tom: "neutro", titulo: "Sem cadastro" };
   if (curso) return { tom: "espera", titulo: "Trabalhando" }; if (l.pausa) return { tom: "alerta", titulo: "Pausado" }; if (l.faltas.length) return { tom: "alerta", titulo: "Falta preparar" };
   if (!l.saldo) return { tom: "neutro", titulo: "Sem leitura do saldo" }; return l.saldo.livre ? { tom: "ok", titulo: "Disponível", livre: true } : { tom: "espera", titulo: "Sem saldo" };
 }
@@ -124,5 +129,5 @@ export const evento = (e, agora) => ({ quando: hora(e.em, agora), titulo: (EV[e.
 
 const ERRO = { assinatura: "A Central não reconheceu a assinatura. Nada mudou.", assinatura_vencida: "A assinatura chegou fora do prazo. Confira a data e a hora deste aparelho e assine de novo.",
   assinatura_antiga: "Esta assinatura é anterior à última mudança registrada. Confira a hora deste aparelho e assine de novo.", encerrada: "Esta delegação já foi encerrada. Assine uma nova.", prazo: "A data final precisa ter mais de 1 hora de prazo.",
-  janela_do_renato: "Há uma janela que você mesmo assinou aberta. Encerre essa janela, ou espere ela acabar, e assine a capacidade de novo. Nada mudou.", agente: "Um dos desenvolvedores ainda não tem cadastro completo na Central, e a capacidade não mudou." };
+  janela_do_renato: "Há uma janela que você mesmo assinou aberta. Encerre essa janela, ou espere ela acabar, e assine a capacidade de novo. Nada mudou.", agente: "Um dos desenvolvedores ainda não tem cadastro completo na Central e não pode entrar. Nada mudou." };
 export const mensagem = (r) => ERRO[r?.codigo] || (r?.status === 401 ? "Sua entrada venceu. Entre de novo pelo Painel de Homologação." : r?.status === 403 ? "Este login não pode decidir. Entre com o seu." : r?.status === 404 ? "A Central ainda não tem esta função instalada." : `A Central não aceitou: ${r?.erro || "resposta " + (r?.status ?? "vazia")}.`);
