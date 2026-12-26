@@ -39,7 +39,7 @@ T=r5 caso r5-titular-no-meio-ignorado funcao/encaminhar.mjs 'while (k >= 0 && an
 # r6 (parecer D3 3N7YXV2B): unidade, em r6.test.mjs
 T=r6 caso r6-confirma-cortesia funcao/intencao.mjs 'RE_CONFIRMA.test(t); };' 'RE_CONFIRMA.test(t) || RE_CORTESIA.test(t); };' R6-01
 A2=' && !DATA_SOLTA.test(semPrazo(normEnc(texto)))' B2='' T=r6 caso r6-comando-com-condicao funcao/intencao.mjs '(?:,? por favor)? ?(?::|\n)\s*(?=\S)/' '[^:\n]*(?::|\n)\s*(?=\S)/' R6-02
-T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(prazoClaro(corpo))' '' R6-02
+T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(semNeutro(prazoClaro(corpo)))' '' R6-02
 T=r6 caso r6-duvida-libera funcao/intencao.mjs '? "nenhum" : "duvida";' '? "nenhum" : "nenhum";' R6-04
 T=r6 caso r6-ignora-titulo funcao/intencao.mjs 'return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;' 'return parados;' R6-05
 T=r6 caso r6-ignora-mensagem funcao/intencao.mjs 'if (n || k) return parados.filter' 'if (false) return parados.filter' R6-05
@@ -74,3 +74,13 @@ T=r92 caso r9-2-prazo-pergunta funcao/intencao.mjs 'const semPrazo = (n) => n.re
 T=r92 caso r9-2-sem-comando-basta-prazo funcao/intencao.mjs '(temComando(pedido) && DIZ_DATA.test(t))' 'DIZ_DATA.test(t)' R92-05
 T=r92 caso r9-2-promessa-fica funcao/intencao.mjs 'P.filter((f) => !prometeEncaminhar(f))' 'P' R92-07
 T=r92 caso r9-2-corta-negacao funcao/intencao.mjs '!/\b(?:nao|nunca|jamais|nem|sem)\b/.test(s.slice(0, m.index + m[0].length))' 'true' R92-07
+# r9.3 (ordem da Joana de 26/12, nota 52): falsa dúvida do piloto e IMG-01, em r93.test.mjs
+T=r93 caso r9-3-ordem-do-produto funcao/intencao.mjs '!CONTRADIZ.test(semNeutro(prazoClaro(corpo)))' '!CONTRADIZ.test(prazoClaro(corpo))' R93-01
+T=r93 caso r9-3-qualquer-ordem-passa funcao/intencao.mjs '|ate|desde|d1|ordem|encaminh\w*|por enquanto|por ora)\b/;
+' '|ate|desde|d1|encaminh\w*|por enquanto|por ora)\b/;
+' R93-01
+T=r93 caso r9-3-restricao-engole-o-resto funcao/intencao.mjs '${RESTRITO})*(?= ?(?:$|[.,;!\\n]))`' '${RESTRITO})*.*`' R93-01
+T=r93 caso r9-3-marca-no-texto funcao/imagens.mjs '{ ...h, marca: MARCA(seq) }' '{ ...h, texto: h.texto + "\n" + MARCA(seq) }' R93-02
+T=r93 caso r9-3-imagem-nao-chega-ao-modelo funcao/nucleo.mjs 'h.texto + (h.marca ? "\n" + h.marca : "")' 'h.texto' R93-02
+T=r93 caso r9-3-nova-tela-anuncia funcao/imagens.mjs '.replace(/\b(?:nov[oa]s?|outr[oa]s?|mais uma?|segund[oa]|terceir[oa])\s+(?:telas?|arquivos?)\b/g, " ")' '' R93-03
+T=r93 caso r9-3-tudo-visto funcao/imagens.mjs 'vista: vistas.has(a)' 'vista: true' R93-04

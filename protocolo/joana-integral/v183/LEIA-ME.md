@@ -1,7 +1,53 @@
-# Joana nativa v1.8.3-r9.2 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8, r9 e r9.2 pelo D6)
+# Joana nativa v1.8.3-r9.3 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8, r9, r9.2 e r9.3 pelo D6)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r9.3 (TSK-20261225-WR6XAD; D6, 26/12/2026, a pedido da Joana; nota 52 do Maestro):** corrige o IMG-01 e a confirmação desnecessária do piloto. **Só a função muda (`funcao/`); nenhum SQL.** Para uma auditoria única da r9.2 com a r9.3: `git diff 919bde4a6349c7ec7c2e479f27a70697f833266e -- protocolo/joana-integral/v183`. Só a r9.3: `git diff 3123f7601ae6f46de34d9ec4148ed4c4253bc1f2 -- protocolo/joana-integral/v183`. Só laboratório; o HML foi lido apenas para copiar a frase do piloto (`begin read only`).
+
+## r9.3: o que mudou por ponto
+**1. IMG-01, pedido com imagem.** A nota interna das imagens ia dentro do texto do titular, e o sha256 deixava de bater com o texto gravado. Agora ela vai num campo próprio e só se junta ao texto na chamada ao modelo. A autorização assina o texto exato que o titular escreveu, e o banco confere como antes.
+
+Corrigido isso, o pedido com imagem passaria a sair mesmo quando a Joana não viu a imagem. Por isso:
+
+| Situação | Resultado |
+|---|---|
+| imagem recebida pela Joana, com o hash conferido | 1/1/1. A tarefa ganha a linha "IMAGENS DO PEDIDO", com o número da mensagem e o início do sha256. O nome do arquivo não entra, por ser texto de fora |
+| imagem só em outra mensagem | 1/1/1, sem a linha |
+| consulta de imagens falhou | 0/0/0, com o motivo |
+| anexo do pedido que a Joana não viu: não abre, sem ciência, sem acesso, acima do limite, formato não aceito, PDF | 0/0/0, com o nome do anexo e como reenviar |
+| o mesmo, na hora do "sim" ou da condição cumprida | 0/0/0 |
+| pedido antigo demais para a consulta conferir, em conversa com imagem antiga | 0/0/0, pede reenvio |
+| texto anuncia imagem que não chegou ("segue o print") | pergunta e diz isso; "sim" emite. Com condição ou data, pede reenvio |
+| "nova tela", "segunda tela" | é o produto: 1/1/1 |
+
+**2. Confirmação desnecessária no piloto** (`DEM-20261226-52MZKC29`, mensagem 232). A causa **não** foi "sem implantação ou despesas": sozinha, essa restrição já saía direto. Foi a palavra "ordem", em "acompanhar uma ordem nas etapas recebida, em execução e concluída", lida como fala do próprio envio. Agora três listas fechadas deixam de gerar dúvida:
+- a ordem que a tela mostra ("acompanhar uma ordem", "status da ordem");
+- a ordem de uma lista ("ordem alfabética");
+- a restrição que só limita o trabalho: "somente em laboratório", "apenas com dados fictícios", "sem implantação, publicação, merge ou despesas". As duas primeiras também perguntavam sem necessidade.
+
+A restrição segue inteira na tarefa e não vale como consentimento para produção. Veto, condição e data continuam conferidos no texto **inteiro**, na função e no banco. "Sem emitir ordem", "a ordem fica para depois", "sem despesas sem minha autorização" e "somente em laboratório até eu liberar" continuam em 0/0/0.
+
+**Provas:** `testes/r93.test.mjs` (R93-01 a 04) e `testes/imagem.test.mjs` (IM-01 a IM-07). Este usa a consulta de imagens, a ciência e os anexos reais do banco; só o arquivo e o modelo são simulados.
+
+**Resultados** (`saidas/r9-3-*.txt`):
+- laboratório 106/106 e unidade 112/112;
+- contraprovas 96/96 (laboratório) e 67/67 (unidade);
+- com a função da r9.2, IM-01 a 05 e IM-07 falham, como devem; IM-06 passa porque prova o que não mudou;
+- sondas do D3 (VU, BR-01/03/04, NX): mesmo resultado da r9.2, inclusive o erro esperado no último caso da NX-10;
+- medição igual: 0 de 199 vetos saem; 102 de 194 legítimos saem direto;
+- a função nova sobre o banco da **r9.1**, o que está no HML, passa em IM-01 a IM-07.
+
+**Teste antigo alterado:** CT-31 não pula mais a frase da "segunda tela". Três contraprovas antigas tiveram o alvo ajustado ao código novo.
+
+**Reversão da r9.3:** publicar de novo a função anterior (`3123f76`, ou `a034ff0`, a do piloto). Não há SQL para desfazer. A volta da r9.2 (`joana_integral_v1_8_3_r9_2_volta.sql`) continua a mesma.
+
+**Limites da r9.3:**
+- Restrição no fim do pedido com **mais de uma frase** e o comando no final ("… . Use X, encaminhe ao D1") continua perguntando. Com "Encaminhe ao D1:" no começo, sai.
+- "Acompanhar o D1" e outras falas do D1 dentro do pedido ainda perguntam.
+- Condição escrita **dentro** da imagem não é lida como condição: texto de imagem é dado.
+- A tarefa indica a mensagem e o hash da imagem, mas não leva o arquivo; quem executa precisa abri-lo no Estúdio.
+- Não testados: HML, Deno, Storage e modelo reais, e a tela.
 
 **Revisão r9.2 (TSK-20261225-WR6XAD; D6, 26/12/2026, a pedido da Joana):** ajustes para operar sem assistência. Delta: `git diff 919bde4a6349c7ec7c2e479f27a70697f833266e -- protocolo/joana-integral/v183`. Só laboratório: nada foi aplicado nem publicado, e a versão do piloto assistido não muda. Vínculo (`encaminhar_login`), C-9 (`login_mcp`), janelas, Central, tabelas e permissões não foram tocados.
 
@@ -31,8 +77,8 @@ Condição e data ambígua no mesmo pedido: nenhuma resposta libera; a Joana ped
 
 **Testes antigos alterados, e por quê:** CT-03 e CT-19, data solta agora pergunta (nota 39); EN-14, o modelo não é mais chamado com a chave desligada; R7-04, 104 → 102; VL-04, volta antes da r9.2 para a r9.1. Nas contraprovas, 12 alvos seguem o código novo; onde uma trava nova cobre a mesma frase, as duas saem juntas.
 
-### Achado IMG-01, que já existia na r9.1 e NÃO foi corrigido aqui
-**Comando em conversa com imagem não encaminha.** Se a mensagem tem imagem, se há imagem em mensagem anterior do mesmo pedido, ou se a consulta de imagens falha, `marcarContexto` (`imagens.mjs`) acrescenta uma nota ao texto. A função calcula o sha256 com essa nota e o banco recusa: "a autorização não corresponde ao texto gravado". Também acontece com frase que parece anunciar uma imagem ("…com o resumo na segunda tela"). A falha é segura (0/0/0), mas impede o uso. Prova na r9.1: `saidas/r9-2-achado-imagem-na-r9-1.txt`. Está fora dos três pontos da ordem; a correção provável é calcular o hash sobre o texto sem a nota. CT-31 pula essa frase, com o motivo escrito no teste.
+### Achado IMG-01, que já existia na r9.1 (corrigido na r9.3)
+**Comando em conversa com imagem não encaminha.** Se a mensagem tem imagem, se há imagem em mensagem anterior do mesmo pedido, ou se a consulta de imagens falha, `marcarContexto` (`imagens.mjs`) acrescenta uma nota ao texto. A função calcula o sha256 com essa nota e o banco recusa: "a autorização não corresponde ao texto gravado". Também acontece com frase que parece anunciar uma imagem ("…com o resumo na segunda tela"). A falha é segura (0/0/0), mas impede o uso. Prova na r9.1: `saidas/r9-2-achado-imagem-na-r9-1.txt`. Está fora dos três pontos da ordem; a correção provável é calcular o hash sobre o texto sem a nota. Na r9.2 o CT-31 pulava essa frase; na r9.3 ele a testa.
 
 **Limites da r9.2:**
 - "Quando o Bruno voltar", sem vírgula, ainda sai com um "sim" (limite da r9, não mudou).
@@ -360,7 +406,8 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 2. `joana_integral_v1_8_3_r9_2.sql`. Em seguida, `conferir-r9-2.sql`: porta = r9.2 e 4 de 4 funções.
 3. Publicar a função no commit auditado. Com a chave desligada, pedir um desenvolvimento: só o texto fixo e "está desligado".
 4. **Aceite, com a chave ligada por decisão do Renato:** (a) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato."; "O Bruno aprovou, encaminhe ao D1": nenhuma TSK; "condições cumpridas, encaminhe ao D1": 1 TSK e 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos amanhã"; "sim": nada; "é o prazo de entrega, encaminhe ao D1": 1 TSK e 1 ORD; (c) "… até sexta": 1 TSK e 1 ORD, sem pergunta.
-5. Volta: função para a publicada antes e `joana_integral_v1_8_3_r9_2_volta.sql`, com `encaminhar` desligado. Se for voltar também a r9.1, a volta da r9.2 vem primeiro.
+5. **Aceite da r9.3** (publicar o commit da r9.3 no passo 3): (a) repetir a frase da mensagem 232 numa conversa nova: 1 TSK, sem a pergunta "Encaminho ao D1?"; (b) o mesmo comando com um print: 1 TSK com a linha "IMAGENS DO PEDIDO"; (c) com um PDF: nenhuma TSK, a Joana diz qual anexo não viu.
+6. Volta: função para a publicada antes e `joana_integral_v1_8_3_r9_2_volta.sql`, com `encaminhar` desligado. Se for voltar também a r9.1, a volta da r9.2 vem primeiro.
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`

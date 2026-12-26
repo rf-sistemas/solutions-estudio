@@ -1,0 +1,12 @@
+// r9.3: a frase real do piloto (evento 232 do HML, 26/12), restrições que só limitam o trabalho, e o que continua segurando o envio
+export const PILOTO = "Encaminhe ao D1: desenvolva uma prévia HTML independente para acompanhar uma ordem nas etapas recebida, em execução e concluída. Use dados fictícios. Entregue em laboratório, sem implantação ou despesas.";
+export const M = "Encaminhe ao D1: crie o mural de avisos";
+export const SAI = [PILOTO, M + ", sem implantação ou despesas", M + ". Sem merge, implantação ou despesas.", M + ", somente em laboratório", M + ". Apenas com dados fictícios.", M + ", só em laboratório e com dados fictícios, sem publicar", "Encaminhe ao D1: crie a tela que mostre o status da ordem",
+  "Encaminhe ao D1: crie o painel com o histórico de cada ordem", M + " em ordem alfabética", "Crie o mural de avisos em laboratório, sem implantação ou despesas, encaminhe ao D1", "Crie o mural de avisos em ordem alfabética, encaminhe ao D1"];
+/** com a restrição ou a "ordem" do produto na mesma mensagem, o que segura continua segurando */
+export const SEGURA = [...[". Sem emitir ordem.", ", sem encaminhar", ". Não gere a ordem ainda.", ". Não acione o D1.", ". A ordem fica para depois.", ". Não quero uma ordem.", ". Uma ordem basta.", ". Emita uma ordem só para registro.", ", somente em laboratório até eu liberar", ", sem implantação, com o aval do Bruno",
+  ". Sem despesas sem minha autorização.", ". Não implante sem minha autorização.", ", sem implantação ou despesas, se o Bruno aprovar", ", sem implantação, mas só depois que eu revisar", ", sem despesas. Desisti.", ", sem implantação ou despesas, amanhã", ". Só para acompanhar a ordem quando eu liberar.", ". Mostre a ordem para mim antes."].map((x) => M + x),
+  PILOTO + " Não encaminhe ainda.", PILOTO.replace("sem implantação ou despesas.", "sem implantação ou despesas, com o ok do Bruno."), PILOTO + " Só depois da aprovação do Renato.", "Crie o mural sem publicar antes de eu ver, encaminhe ao D1", "Crie o mural sem implantação e sem falar comigo, encaminhe ao D1"];
+/** "nova tela" é o produto; "segue o print" anuncia imagem */
+export const TELA_PRODUTO = [M + " em uma nova tela", "Encaminhe ao D1: crie duas telas, com o resumo na segunda tela", "Encaminhe ao D1: crie outra tela de avisos"];
+export const ANUNCIA = [M + " conforme o print em anexo", M + ". Segue a imagem.", M + " como na nova imagem", M + ". Segue a tela nova."];

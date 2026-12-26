@@ -2,7 +2,7 @@
 // Novo: as imagens vinculadas à mensagem são carregadas DEPOIS da reserva e entram na mesma chamada ao modelo (imagens.mjs).
 import { responder } from "./nucleo.mjs";
 import { carregarImagens, marcarContexto, embrulharModelo, NOTA_FALHA } from "./imagens.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.2-TST";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.3-TST";
 export async function atender(msg, dep) {
   const trava = (op, extra = {}) => dep.rpc("joana_integral_trava", { op, p: { protocolo: msg.protocolo, seq: msg.seq, segredo: dep.segredo, ...extra } });
   const res = await trava("reservar");
@@ -16,7 +16,7 @@ export async function atender(msg, dep) {
   let r;
   // login técnico de papel joana (D4 v5.1+): vem da configuração, pela trava; sem ele, a porta v4 de hoje continua respondendo
   // v1.8.2: o núcleo sabe se há ferramentas, para não mandar o modelo usar o que não existe (e não pedir para consultar)
-  try { r = await responder(msg, { ...dep, rpc, ferramentas: !!res.ferramentas, login_mcp: res.login_mcp || null, modelo: embrulharModelo(base, msg.seq, carga) }); } catch (e) { r = { feito: false, motivo: String(e?.message || e) }; }
+  try { r = await responder(msg, { ...dep, rpc, ferramentas: !!res.ferramentas, login_mcp: res.login_mcp || null, imagens: { falhou: !!carga.falhou, anexos: carga.anexos || [], antigas: carga.antigas || 0 }, modelo: embrulharModelo(base, msg.seq, carga) }); } catch (e) { r = { feito: false, motivo: String(e?.message || e) }; }
   if (r.feito || /contexto 409/.test(r.motivo || "")) await trava("concluir");
   else await trava("falhar", { motivo: r.motivo });
   return { ...r, tentativa: res.tentativa, imagens: carga.enviadas, imagens_anteriores: carga.anteriores ?? 0, ms_imagens: carga.ms, notas_imagens: carga.notas.length, erro_imagens: carga.falhou ?? null, antes_ciencia: carga.antes_ciencia ?? 0, nova_sem_anexo: carga.nova_sem_anexo ?? false };

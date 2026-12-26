@@ -8,7 +8,7 @@
 //   ordem emitida e nunca acionada é retomada pela mesma cancela do D4, uma vez (M-5).
 // v1.8.3: do pedido do titular a UMA tarefa e UMA ordem, com retorno à mesma conversa. O banco decide e guarda; aqui só se orquestra.
 import { analisar, comando, temComando, confirmacao, leitura, alvosRetomada, poupados, MARCA_CONFIRMAR, MARCAS, pendencia, libera, liberaData, insiste, insisteData, querComecarDepois, referencia, pareceLiberar } from "./intencao.mjs"; import { motivoDoVeto } from "./veto.mjs";
-import { bahia } from "./nucleo.mjs";
+import { bahia } from "./nucleo.mjs"; import { anunciaImagem } from "./imagens.mjs";
 export const FERRAMENTA_ENCAMINHAR = {
   type: "function", name: "encaminhar_desenvolvimento", strict: true,
   description: "Registra o pedido de desenvolvimento DESTA mensagem do titular no Maestro (tarefa) e, se a Central puder, emite a ordem ao D1. Use só quando o titular PEDIU que algo seja desenvolvido, corrigido ou encaminhado. Não use para pergunta, ideia ou consulta. Quem executa, limites e permissões são fixos.",
@@ -42,6 +42,22 @@ const DESLIGADO = { recusa: { codigo: "desligado", motivo: "o encaminhamento pel
 /** r9.2: a pergunta certa para este pedido. Condição e data solta juntas: nada se pergunta, o pedido volta sem as duas dúvidas */
 const pergunta = (seq, texto, motivo) => { const p = pendencia(texto); return p?.tipo === "ambas" ? { recusa: { codigo: "condicao_e_data", motivo: `o pedido traz condição («${p.trecho}») e uma data que pode ser o prazo ou o dia de começar («${p.data}»). Com a condição resolvida, envie o pedido de novo com "Encaminhe ao D1:", sem a condição e, se houver prazo, escrito "até" a data` } }
   : { confirmar: { seq, ...(p ? { condicao: p.trecho, tipo: p.tipo } : motivo ? { motivo } : {}) } }; };
+/** r9.3 (IMG-01): pedido com imagem encaminha, mas nunca às cegas. A Joana escreve o objetivo a partir do que viu: anexo do pedido (ou da mensagem que o confirma) que não chegou a ela segura o envio.
+ *  Devolve a recusa ou a pergunta, ou null. im = null: chamada sem o verificador de imagens (só o texto, como antes) */
+function semVer(im, msg, texto, conf, conversa) {
+  if (!im) return null; const seq = conf?.seq ?? Number(msg.seq), recusa = (codigo, motivo) => ({ recusa: { codigo, motivo } }), DENOVO = 'envie o pedido de novo com "Encaminhe ao D1:"';
+  if (im.falhou) return recusa("anexos_nao_verificados", `não consegui verificar se este pedido tem imagens; ${DENOVO}`);
+  const cegos = im.anexos.filter((a) => [seq, Number(msg.seq)].includes(Number(a.seq)) && !a.vista);
+  if (cegos.length) return recusa("anexo_nao_visto", `não consegui ver ${cegos.slice(0, 3).map((a) => a.nome).join(", ")}${cegos.length > 3 ? ` e mais ${cegos.length - 3}` : ""}, da mensagem ${[...new Set(cegos.map((a) => a.seq))].join(" e ")}; ${DENOVO} e a imagem em PNG, JPG ou WEBP, ou sem o anexo`);
+  const temImagem = im.anexos.some((a) => Number(a.seq) === seq), anunciou = !temImagem && anunciaImagem(conf ? conf.integral : texto);
+  if (!conf) return anunciou ? { confirmar: { seq, motivo: SEM_IMAGEM } } : null;
+  // a consulta alcança as 2 mensagens anteriores do titular; pedido mais antigo que isso, numa conversa com imagem antiga, não dá para conferir
+  if (im.antigas > 0 && !im.anexos.some((a) => Number(a.seq) <= seq) && conversa.filter((h) => h.autor === "solicitante" && Number(h.seq) > seq && Number(h.seq) < Number(msg.seq)).length > 1) return recusa("anexos_nao_verificados", `o pedido da mensagem ${seq} ficou para trás e não consegui conferir se ele tinha imagem; ${DENOVO}`);
+  return anunciou && conf.condicao ? recusa("imagem_nao_chegou", `o pedido da mensagem ${seq} fala de uma imagem que não chegou; ${DENOVO} e a imagem`) : null;   // na pergunta comum, a falta da imagem já foi dita
+}
+const SEM_IMAGEM = "a mensagem fala de uma imagem, mas nenhuma chegou com ela";
+/** as imagens do pedido, para quem executa achar: mensagem e hash conferido. Sem o nome do arquivo, que é texto de fora */
+const linhaImagens = (L) => { const S = [...new Set(L.map((a) => a.seq))]; return S.map((s) => { const h = [...new Set(L.filter((a) => a.seq === s).map((a) => a.sha256.slice(0, 16)))]; return `IMAGENS DO PEDIDO (vistas pela Joana): ${h.length} na mensagem ${s} do Estúdio, sha256 iniciado em ${h.join(", ")}`; }).join("\n"); };
 const MSG_NOVA = /mensagem nova do titular/;
 export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), tentativas = 6 }) {
   const porta = (op, p) => rpc("joana_encaminhar", { op, p });
@@ -61,7 +77,8 @@ export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((o
     if (!c?.item) throw new Error(c?.erro || "resultado não gravado"); return c.item;
   }
   async function registrar(msg, a) {
-    const f = () => porta("registrar", { protocolo: msg.protocolo, seq: msg.seq, titulo: String(a?.titulo || "").slice(0, 200), objetivo: String(a?.objetivo || "").slice(0, 2000), autorizacao: msg.autorizacao ?? null });
+    const im = msg.imagens?.length ? "\n\n" + linhaImagens(msg.imagens) : "", objetivo = im ? String(a?.objetivo || "").slice(0, 1490 - im.length) + im : String(a?.objetivo || "").slice(0, 2000);   // o banco guarda até 1500
+    const f = () => porta("registrar", { protocolo: msg.protocolo, seq: msg.seq, titulo: String(a?.titulo || "").slice(0, 200), objetivo, autorizacao: msg.autorizacao ?? null });
     const recusa = (e) => /RECUSA_ENCAMINHAR: (.*)/.exec(String(e?.message))?.[1];   // o banco desfez tudo: é recusa certa, não resposta perdida
     let r; try { r = await f(); } catch (e) { const m = recusa(e); if (m) return { recusa: { codigo: "encaminhamento_recusado", motivo: m.slice(0, 300) } }; r = await f(); }   // repetir é seguro: a mesma mensagem devolve a mesma tarefa
     if (r?.item) { try { return { item: await continuar(r.item.id) }; } catch (e) { return { item: r.item, incerto: erro(e) }; } }
@@ -70,7 +87,7 @@ export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((o
   return {
     portaDe,
     /** antes do modelo: lê a situação, classifica a mensagem e termina o que já estava registrado para ela */
-    async preparar(msg, texto, conversa = []) {
+    async preparar(msg, texto, conversa = [], imagens = null) {
       let { classe, veto, pedia, pediaAcao } = analisar(texto), s; const per = pedidoPerguntado(msg, conversa), conf = per && (per.tipo === "data" ? liberaData(texto, per.integral) : per.condicao ? libera(texto, per.integral) : confirmacao(texto)) ? per : null, falta = per?.condicao && !conf && ((per.tipo === "data" ? insisteData(texto) : insiste(texto)) || referencia(texto)) ? per : null, depois = per?.tipo === "data" && !conf && !falta && !comando(texto) && querComecarDepois(texto) ? per : null;   // r5; r9 I-2: condição pendente só sai com libera()
       try { s = await porta("situacao", { protocolo: msg.protocolo, seq: msg.seq }); } catch (e) { return { classe, indisponivel: erro(e), oferecer: false, itens: [], resultado: classe === "acao" ? { recusa: { codigo: "indisponivel", motivo: "o registro de encaminhamentos não respondeu" } } : null }; }
       if (s?.status !== 200) return { classe, indisponivel: String(s?.erro || s?.status), oferecer: false, itens: [], resultado: null };
@@ -84,6 +101,8 @@ export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((o
         let d = null; try { try { d = await f(); } catch { d = await f(); } } catch (x) { if (efeito !== "nenhum" && parados.length) tambem = { incerto: erro(x) }; }   // sem leitura gravada, o banco segura o que veio antes: falha fechada
         if (d) { e.itens = d.itens || e.itens; if (d.suspensas?.length || (efeito === "veto" && d.ativas?.length)) tambem = { suspensas: d.suspensas, ativas: d.ativas, duvida: efeito === "duvida" }; } }
       const dizer = (x) => { e.resultado = tambem ? { ...x, tambem: { suspensao: tambem } } : x; };
+      /** r9.3: a única porta para oferecer a ferramenta; anexo não conferido segura aqui */
+      const oferecer = (aut) => { const x = semVer(imagens, msg, texto, conf, conversa); if (x) return dizer(x); e.oferecer = true; e.autorizacao = aut; e.imagens = (imagens?.anexos || []).filter((a) => a.vista && [conf?.seq, Number(msg.seq)].includes(Number(a.seq))); };
       const trocar = (i) => { e.itens = [i, ...e.itens.filter((x) => x.id !== i.id)]; };
       const seguir = async (i) => { try { const n = await continuar(i.id); trocar(n); e.resultado = { item: n }; } catch (x) { e.resultado = { item: i, incerto: erro(x) }; } };
       const desta = e.itens.find((i) => i.seq === msg.seq || (conf && i.seq === conf.seq));   // r5: "sim" repetido não registra outra vez
@@ -91,7 +110,7 @@ export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((o
       if (conf) {   // r5 R-2: o "sim" do titular ao pedido da mensagem anterior
         if (s.ligado !== true) e.resultado = DESLIGADO;
         else if (s.projeto_ok !== true) e.resultado = { recusa: { codigo: "projeto", motivo: `o projeto ${s.projeto} não está liberado para encaminhamento pela Joana nativa` } };
-        else { e.oferecer = true; e.confirmado = conf; e.classe = "acao"; e.autorizacao = await autorizacao(conf.condicao ? "condicao" : "confirmacao", msg.seq, texto, conf.integral); if (conf.condicao) conf.resposta = String(texto).slice(0, 200); }
+        else { e.classe = "acao"; oferecer(await autorizacao(conf.condicao ? "condicao" : "confirmacao", msg.seq, texto, conf.integral)); if (e.oferecer) e.confirmado = conf; if (conf.condicao) conf.resposta = String(texto).slice(0, 200); }
         return e; }
       if (falta) { e.classe = "acao"; e.resultado = s.ligado !== true ? DESLIGADO : { confirmar: { seq: falta.seq, condicao: falta.condicao, tipo: falta.tipo } }; return e; }   // r9 I-2: "sim" não dispensa a condição; r9.2: nem todas elas, nem a dúvida da data
       if (depois) { e.classe = "acao"; e.resultado = s.ligado !== true ? DESLIGADO : { recusa: { codigo: "data_de_inicio", motivo: `a data do pedido da mensagem ${depois.seq} («${depois.condicao}») é a de começar, e a Joana não agenda início. No dia, envie o pedido de novo com "Encaminhe ao D1:", sem a data` } }; return e; }
@@ -123,8 +142,8 @@ export function criarEncaminhador({ rpc, emitir, espera = (ms) => new Promise((o
       const cmd = comando(texto); if (classe !== "acao" && !cmd) return e; e.classe = "acao";
       if (!s.ligado) e.resultado = DESLIGADO;
       else if (!s.projeto_ok) e.resultado = { recusa: { codigo: "projeto", motivo: `o projeto ${s.projeto} não está liberado para encaminhamento pela Joana nativa` } };
-      else if (cmd) { e.oferecer = true; e.autorizacao = await autorizacao("comando", msg.seq, texto); }   // r6: só o comando explícito sai sem pergunta
-      else dizer(pergunta(msg.seq, texto, temComando(texto) ? "o texto do pedido traz ressalva, condição ou fala do próprio envio" : null));
+      else if (cmd) oferecer(await autorizacao("comando", msg.seq, texto));   // r6: só o comando explícito sai sem pergunta
+      else dizer(pergunta(msg.seq, texto, imagens && !imagens.falhou && !imagens.anexos.some((a) => Number(a.seq) === Number(msg.seq)) && anunciaImagem(texto) ? SEM_IMAGEM : temComando(texto) ? "o texto do pedido traz ressalva, condição ou fala do próprio envio" : null));
       return e;
     },
     async executar(msg, a) { try { return await registrar(msg, a); } catch (e) { return { recusa: { codigo: "incerto", motivo: "o registro não respondeu; a conferência falhou (" + erro(e) + ")" } }; } },

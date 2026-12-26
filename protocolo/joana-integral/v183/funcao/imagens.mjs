@@ -37,6 +37,8 @@ export function pedeImagemNova(t) {
   const s = String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return NOVA.some((r) => r.test(s));
 }
+/** r9.3 (IMG-01): para DECIDIR UM ENCAMINHAMENTO, "crie uma nova tela" e "o resumo na segunda tela" falam do produto. A nota ao modelo (pedeImagemNova) continua como era */
+export const anunciaImagem = (t) => pedeImagemNova(String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(?:nov[oa]s?|outr[oa]s?|mais uma?|segund[oa]|terceir[oa])\s+(?:telas?|arquivos?)\b/g, " ").replace(/(?<!\b(?:segue|seguem|vai|vao|esta|essa) (?:a )?)\btela\s+nova\b/g, " "));
 export const NOTA_FALHA = "Não foi possível verificar os anexos desta mensagem: você NÃO recebeu nenhuma imagem dela. Se a pessoa falar de imagem, diga que não conseguiu abrir e peça para reenviar; não descreva nem suponha o conteúdo.";
 
 /** B-4: nome de arquivo como dado — sem controles, quebras, aspas, colchetes ou sinais de marcação; até 60 caracteres */
@@ -65,13 +67,15 @@ async function abrir(a, r, dep) {
 
 /** @returns {Promise<{partes: object[], notas: string[], ms: number, enviadas: number, anteriores: number, falhou?: string}>} */
 export async function carregarImagens(msg, dep) {
-  const t0 = dep.agora(), partes = [], notas = [], fim = (x = {}) => ({ partes, notas, ms: dep.agora() - t0, enviadas: 0, anteriores: 0, ...x });
+  const t0 = dep.agora(), partes = [], notas = [], vistas = new Set(); let todos = [], antigas = 0;
+  // r9.3 (IMG-01): o que o encaminhador precisa saber de cada anexo: de que mensagem é, o hash conferido e se chegou à Joana. Só para decidir; nada disto entra no texto do titular
+  const fim = (x = {}) => ({ partes, notas, ms: dep.agora() - t0, enviadas: 0, anteriores: 0, anexos: todos.map((a) => ({ seq: a.seq, nome: nomeSeguro(a.nome), sha256: a.sha256, vista: vistas.has(a) })), antigas, ...x });
   let r;
   try { r = await dep.rpc("joana_integral_imagens", { p: { protocolo: msg.protocolo, seq: msg.seq, segredo: dep.segredo } }); }
   catch (e) { notas.push(NOTA_FALHA); return fim({ falhou: String(e?.message || e).slice(0, 120) }); }        // B-2
   if (!r || r.status !== 200) { notas.push(NOTA_FALHA); return fim({ falhou: `consulta ${r?.status ?? "sem resposta"}` }); }   // B-2
   if (!Array.isArray(r.anexos ?? []) || !Array.isArray(r.anteriores ?? [])) throw new Error("consulta de imagens malformada");
-  const anexos = r.anexos || [], ant = r.anteriores || [], img = (a) => String(a.tipo || "").startsWith("image/");
+  const anexos = r.anexos || [], ant = r.anteriores || [], img = (a) => String(a.tipo || "").startsWith("image/"); todos = [...anexos, ...ant]; antigas = Number(r.mais_antigas || 0); for (const a of anexos) a.seq = Number(msg.seq);
   const imgs = anexos.filter(img), outros = anexos.filter((a) => !img(a));
   for (const o of outros) notas.push(`O anexo ${nomeSeguro(o.nome)} (${String(o.tipo).slice(0, 30)}) não é imagem e não foi aberto nesta conversa rápida.`);
   const nova = !imgs.length && pedeImagemNova(r.texto);                                                   // N-2
@@ -96,7 +100,7 @@ export async function carregarImagens(msg, dep) {
   if (maisAntigas) notas.push(`Há ${maisAntigas} imagem(ns) em mensagens mais antigas deste pedido que NÃO foram reenviadas agora: não descreva detalhes delas além do que já está nas suas respostas anteriores; se precisar, peça para reenviar.`);
   const fila = imgs.length ? daqui : antImgs, escolhidas = fila.slice(0, r.max);
   for (const a of fila.slice(r.max)) notas.push(`A imagem ${nomeSeguro(a.nome)} passou do limite de ${r.max} por mensagem e não foi enviada a você.`);
-  const lidas = await Promise.all(escolhidas.map((a) => abrir(a, r, dep).then((l) => ({ ...l, seq: a.seq }))));
+  const lidas = await Promise.all(escolhidas.map((a) => abrir(a, r, dep).then((l) => { if (l.url) vistas.add(a); return { ...l, seq: a.seq }; })));
   let i = 0;
   if (!imgs.length && lidas.some((l) => l.url)) {
     const de = [...new Set(lidas.filter((l) => l.url).map((l) => l.seq))].join(", ");
@@ -111,10 +115,11 @@ export async function carregarImagens(msg, dep) {
   return fim({ enviadas: imgs.length ? i : 0, anteriores: imgs.length ? 0 : i, nova_sem_anexo: nova || undefined, antes_ciencia: imgs.length - daqui.length + antCiencia });
 }
 
-/** marca a mensagem certa no contexto (pelo seq) para o embrulho do modelo achar onde pôr as imagens e as notas */
+/** marca a mensagem certa no contexto (pelo seq) para o embrulho do modelo achar onde pôr as imagens e as notas.
+ *  r9.3 (IMG-01): a marca vai num campo próprio; o texto do titular fica como foi gravado, que é o que a autorização assina e o banco confere. montarPedido junta os dois só na chamada ao modelo */
 export function marcarContexto(ctx, seq, carga) {
   if (!ctx || !Array.isArray(ctx.conversa) || (!carga.partes.length && !carga.notas.length)) return ctx;
-  return { ...ctx, conversa: ctx.conversa.map((h) => Number(h.seq) === Number(seq) && h.autor === "solicitante" ? { ...h, texto: `${h.texto}\n${MARCA(seq)}` } : h) };
+  return { ...ctx, conversa: ctx.conversa.map((h) => Number(h.seq) === Number(seq) && h.autor === "solicitante" ? { ...h, marca: MARCA(seq) } : h) };
 }
 /** sempre: REGRA_BASE. Com imagens ou notas: regras completas, e a mensagem marcada vira texto + notas (parte própria) + imagens */
 export function embrulharModelo(modelo, seq, carga) {

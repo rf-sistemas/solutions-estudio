@@ -4,7 +4,7 @@ set -uo pipefail; AQ=$(cd "$(dirname "$0")" && pwd); V=$(cd "$AQ/.." && pwd); W=
 [ -n "${SO:-}" ] && echo "só: $SO"
 caso() { local d=$W/$1; mkdir -p "$d"; cp -r "$V/funcao" "$V/$S" "$d/"; chmod -R a+rX "$d"
   A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B,A2,B2}=process.env;let u=t;for(const[a,b]of[[A,B],...(A2?[[A2,B2??""]]:[])]){if(u.split(a).length!==2)process.exit(1);u=u.split(a).join(b)}fs.writeFileSync(f,u)' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }   # r3: A2/B2 opcionais = segunda mutação no mesmo arquivo
-  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ|CR|CT|VL)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
+  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ|CR|CT|VL|IM)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
   grep -q '^total' "$d/saida" && [ -n "$f" ] && echo "✔ $1 → falha $f" || echo "✖ $1 → $(tail -1 "$d/saida")"; }
 n=0; m() { P=$((P + 1)); [[ "$1" =~ ${SO:-.} ]] || return 0; caso "$@" $P & n=$((n + 1)); while [ "$(jobs -rp | wc -l)" -ge "${PAR:-4}" ]; do wait -n; done; }
 {
@@ -42,7 +42,7 @@ m r2-sem-regra-de-revisao funcao/veto.mjs 'if (achou) return { tipo: achou, trec
 m r3-so-frase-generica funcao/nucleo.mjs 'const real = recusou || consulta ? situacaoReal(enc) : null' 'const real = null' CR-18   # r5: a linha ganhou a consulta
 m r4-negacao-ignorada funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return false; };' CR-18
 # r5 (parecer D3 KA0B2JD8): uma ou mais por achado (R-2, R-3, V-1)
-m r5-r2-tudo-direto funcao/encaminhar.mjs 'else if (cmd) {' 'else if (true) {' CR-19
+m r5-r2-tudo-direto funcao/encaminhar.mjs 'else if (cmd) oferecer' 'else if (true) oferecer' CR-19
 A2='!fim.includes(MARCA_CONFIRMAR(P.seq)) : ' B2='false : ' m r5-confirma-sem-marca funcao/encaminhar.mjs 'if (!fim.includes(MARCA_CONFIRMAR(P.seq))) {' 'if (false) {' CR-21
 m r5-confirma-sem-reler funcao/encaminhar.mjs 'if (!(a.classe === "acao" || (a.veto?.tipo === "duvida" && a.pediaAcao))) return null;' '' CR-21
 m r5-confirma-com-qualquer-coisa funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' CR-21
@@ -56,7 +56,7 @@ m r6-i1-banco-aceita-qualquer-resposta $S "av.seq > ev.seq and joana_memoria._en
 m r6-i1-banco-nao-confere-comando $S "then av.seq = ev.seq and joana_memoria._enc_comando(ev.texto)" "then true" CT-02
 m r6-i1-banco-nao-confere-hash $S "x->>'pedido_sha256' is distinct from encode(sha256(convert_to(ev.texto, 'UTF8')), 'hex') or " "" CT-02
 m r6-i1-sem-pergunta-do-servidor $S "and exists (select 1 from estudio_joana.eventos z" "and true or exists (select 1 from estudio_joana.eventos z" CT-02
-m r6-i2-sem-comando-oferece funcao/encaminhar.mjs 'else if (cmd) {' 'else if (true) {' CT-03
+m r6-i2-sem-comando-oferece funcao/encaminhar.mjs 'else if (cmd) oferecer' 'else if (true) oferecer' CT-03
 m r6-i3-retoma-o-primeiro funcao/encaminhar.mjs 'let p = alvos[0] ||' 'let p = agora[0] ||' CT-04
 m r6-i3-generico-escolhe funcao/encaminhar.mjs 'if (agora.length && alvos.length !== 1)' 'if (false)' CT-06
 m r6-i3-continue-tira-suspensao $S "if i.suspensa_em is not null and joana_memoria._enc_norm(ev.texto) !~" "if false and joana_memoria._enc_norm(ev.texto) !~" CT-06
@@ -102,4 +102,15 @@ m r9-2-banco-condicao-e-data $S 'joana_memoria._enc_condicao(ev.texto) <> joana_
 m r9-2-banco-parcial-serve $S "and not (c->>'varias')::boolean" "" CT-32
 m r9-2-banco-data-sem-resposta $S 'then joana_memoria._enc_libera_data(av.texto, ev.texto) else' 'then true else' CT-32
 m r9-2-banco-data-conversa-no-meio $S 'then joana_memoria._enc_insiste_data(z.texto) else' 'then true else' CT-32
+# r9.3: IMG-01 e a frase do piloto, de ponta a ponta
+m r9-3-marca-no-texto funcao/imagens.mjs '{ ...h, marca: MARCA(seq) }' '{ ...h, texto: h.texto + "\n" + MARCA(seq) }' IM-01
+m r9-3-tarefa-sem-imagem funcao/encaminhar.mjs 'msg.imagens?.length ?' 'false ?' IM-01
+m r9-3-consulta-falha-emite funcao/encaminhar.mjs 'if (im.falhou) return' 'if (false) return' IM-03
+m r9-3-anexo-nao-visto-emite funcao/encaminhar.mjs 'if (cegos.length) return' 'if (false) return' IM-03
+m r9-3-confirma-as-cegas funcao/encaminhar.mjs '[seq, Number(msg.seq)].includes(Number(a.seq)) && !a.vista' 'Number(a.seq) === Number(msg.seq) && !a.vista' IM-04
+m r9-3-imagem-antiga-emite funcao/encaminhar.mjs 'if (im.antigas > 0 &&' 'if (false &&' IM-04
+m r9-3-anunciada-emite funcao/encaminhar.mjs 'return anunciou ? { confirmar' 'return false ? { confirmar' IM-05
+m r9-3-anunciada-na-condicao funcao/encaminhar.mjs 'return anunciou && conf.condicao ?' 'return false ?' IM-05
+A2="or x->>'pedido_sha256' is distinct from encode(sha256(convert_to(ev.texto, 'UTF8')), 'hex')" B2="" m r9-3-hash-do-texto-nao-confere $S "or x->>'sha256' is distinct from encode(sha256(convert_to(av.texto, 'UTF8')), 'hex')" "" IM-06
+m r9-3-ordem-do-produto funcao/intencao.mjs '!CONTRADIZ.test(semNeutro(prazoClaro(corpo)))' '!CONTRADIZ.test(prazoClaro(corpo))' IM-07
 wait; }

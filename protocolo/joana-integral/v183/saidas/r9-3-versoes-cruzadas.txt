@@ -1,0 +1,17 @@
+Testes novos (IM) com a função da r9.2 (3123f76):
+✖ IM-01 comando com imagem → 1/1/1: a Joana recebe a imagem, a autorização assina o texto gravado e a tarefa aponta a mensagem e o hash
+✖ IM-02 imagem de mensagem anterior não atrapalha o comando, o "sim" nem a condição cumprida → 1/1/1
+✖ IM-03 às cegas não sai: consulta fora do ar, imagem que não abre, sem ciência, formato não aceito e anexo que não é imagem → 0/0/0, sem oferecer a ferramenta, com o motivo
+✖ IM-04 confirmação às cegas não sai: a imagem do pedido não abre, ou a consulta falha, na hora do "sim" e da condição cumprida → 0/0/0; imagem antiga demais para conferir → 0/0/0
+✖ IM-05 imagem anunciada que não chegou: pergunta e diz; "sim" emite, porque o titular foi avisado; "nova tela" é produto e sai direto
+✔ IM-06 com imagem, veto, condição, data, quem pede e desligado valem igual; texto trocado depois de lido é recusado pelo banco
+✖ IM-07 a frase real do piloto (mensagem 232) → 1/1/1 sem pergunta, e as restrições seguem na tarefa; com veto ou condição na mesma frase → 0/0/0
+
+Testes novos (IM) com a função da r9.3 sobre o SQL da r9.1 (919bde4), o que está no HML:
+✔ IM-01 comando com imagem → 1/1/1: a Joana recebe a imagem, a autorização assina o texto gravado e a tarefa aponta a mensagem e o hash
+✔ IM-02 imagem de mensagem anterior não atrapalha o comando, o "sim" nem a condição cumprida → 1/1/1
+✔ IM-03 às cegas não sai: consulta fora do ar, imagem que não abre, sem ciência, formato não aceito e anexo que não é imagem → 0/0/0, sem oferecer a ferramenta, com o motivo
+✔ IM-04 confirmação às cegas não sai: a imagem do pedido não abre, ou a consulta falha, na hora do "sim" e da condição cumprida → 0/0/0; imagem antiga demais para conferir → 0/0/0
+✔ IM-05 imagem anunciada que não chegou: pergunta e diz; "sim" emite, porque o titular foi avisado; "nova tela" é produto e sai direto
+✔ IM-06 com imagem, veto, condição, data, quem pede e desligado valem igual; texto trocado depois de lido é recusado pelo banco
+✔ IM-07 a frase real do piloto (mensagem 232) → 1/1/1 sem pergunta, e as restrições seguem na tarefa; com veto ou condição na mesma frase → 0/0/0

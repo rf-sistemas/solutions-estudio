@@ -68,6 +68,13 @@ const semPrazo = (n) => n.replace(PRAZO, " | ");
 const DATA_SOLTA = new RegExp(`(?<!\\b(?:de|da|do|das|dos|e|ou|sem|exceto|entre|cada|tod[oa]|com|por|o|a|os|as|aos) )\\b(?:${DATA}\\b|${DIA}\\b(?= ?(?:[.,;:!?\\n|)"”»]|$|(?:e|mas|com|para|de manha|a tarde|a noite|cedo)\\b)))|\\b(?:para|pra|pro) (?:a |o )?(?:${DATA}\\b|${DIA}\\b(?= ?(?:[.,;:!?\\n|)"”»]|$|(?:e|mas)\\b)))|\\b(?:em|para|pra) ${NUM}|\\bem ${MES}\\b|\\bn[oa] (?:retorno|volta|chegada) d[aeo]s?\\b(?: [a-z0-9]+)?|\\bn[oa] ${DIA} (?:o|a|os|as|um|uma)\\b`);
 // "até" + data só deixa de ser ressalva quando é prazo dito com a palavra (prazo, entrega…) ou num pedido de uma oração só ("crie o mural até sexta"); "não mexa em nada até sexta" continua perguntando
 const prazoClaro = (c) => (/^(?:desenvolv|implement|cri|constru|corrij|ajust|program|adicion|inclu|refator|melhor|integr|alter|remov|faca)[a-z]*\b[^.;:,!?\n]*$/.test(c) ? c.replace(PRAZO, " | ") : c.replace(PRAZO, (x) => (/^ate/.test(x) ? x : " | ")));
+// r9.3 (piloto real, mensagem 232, 26/12): "desenvolva uma prévia (…) para acompanhar uma ORDEM nas etapas (…), sem implantação ou despesas" recebeu a pergunta por causa da palavra "ordem", que ali é o produto.
+//   Listas fechadas do que NÃO fala do envio: a ordem mostrada pela tela; a ordem de uma lista; e a restrição que só limita o trabalho (laboratório, dados fictícios, sem implantação, sem despesas).
+//   Só estes trechos deixam de contar para a dúvida. Veto, condição, data e o resto da frase são conferidos no texto INTEIRO, na função e no banco
+const O_QUE = "(?:etapas?|status|andamento|situacao|historico|fases?|ciclo|detalhes?|progresso|linha do tempo|dados)", RESTRITO = "(?:implantacao|implantar|publicacao|publicar|deploy|merge|producao|despesas?|gastos?|gastar|custos?)(?: adiciona(?:l|is)| extras?)?";
+const NEUTRO = new RegExp(`\\b(?:para|pra|que) (?:acompanh|mostr|list|consult|visualiz|apresent|detalh|simul|represent)(?:ar|e) (?:(?:a |o |as |os )?${O_QUE} d[eao] )?(?:a |uma |cada )?ordem\\b|\\b${O_QUE} d[eao] (?:uma |cada )?ordem\\b|\\b(?:em|por|na) ordem (?:alfabetica|crescente|decrescente|cronologica|numerica|de (?:chegada|data|prioridade|nome|valor|cadastro|criacao|inscricao|matricula))\\b`
+  + `|\\b(?:so|somente|apenas) (?:(?:em|no|de|para|com|use|usar|usando) )?(?:o )?(?:laboratorio|ambiente de (?:testes?|laboratorio)|dados ficticios)\\b(?= ?(?:$|[.,;!\\n]|e (?:com|sem)\\b|sem\\b))|,? ?\\be? ?sem ${RESTRITO}(?:(?:,| e| ou| nem|,? e sem|, sem| nem sem) ${RESTRITO})*(?= ?(?:$|[.,;!\\n]))`, "g");
+const semNeutro = (c) => c.replace(NEUTRO, " ").replace(/ +/g, " ").trim();
 /** r9.2: a data solta do pedido, nas palavras do titular; null = não há dúvida de data */
 export function dataSolta(texto) {
   const n = normEnc(texto), m = DATA_SOLTA.exec(semPrazo(n)); if (!m) return null;
@@ -83,8 +90,8 @@ function comandoSemData(texto) {
   const n = normEnc(texto), m = COMANDO.exec(n);
   if (analisar(texto).veto) return false;
   if (CONDICAO.test(n)) return false;   // r9 I-1: sobre o texto inteiro, como o banco; condição entre aspas também conta
-  if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(prazoClaro(corpo)) && !RESSALVA_COMANDO.test(corpo); }
-  return COMANDO_FIM.test(n) && analisar(texto).classe === "acao" && simples(prazoClaro(norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").replace(COMANDO_FIM, "").trim()));
+  if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(semNeutro(prazoClaro(corpo))) && !RESSALVA_COMANDO.test(corpo); }
+  return COMANDO_FIM.test(n) && analisar(texto).classe === "acao" && simples(semNeutro(prazoClaro(norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").replace(COMANDO_FIM, "").trim())));
 }
 // r6 I-1: a confirmação vale SOZINHA e tem de CONTER a palavra que confirma; "Obrigado", "Joana", "Por favor", "!" e "..." não confirmam. Igual a _enc_confirma no banco
 const RE_CONFIRMA = /^(?:joana[,!. ]+)?(?:(?:sim|isso|ok|certo)[,!. ]+)?(?:sim|confirmo|confirmado|pode|pode sim|pode (?:encaminhar|mandar|enviar|emitir)|encaminhe|mande|envie|manda|isso mesmo)(?: (?:ao|para o|pro|pra o) d1)?(?:[,!. ]+(?:por favor|joana|obrigad[oa]))*[.! ]*$/;

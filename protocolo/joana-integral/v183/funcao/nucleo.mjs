@@ -20,7 +20,7 @@
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
 import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos, semPromessaDesligada } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.2";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.3";
 const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
@@ -194,7 +194,7 @@ export function montarPedido(ctx, painel = undefined, recuperado = undefined, es
     `\nQuem fala: ${ctx.solicitante_nome}. Protocolo para escopo de demanda: demanda:${ctx.protocolo}.` + corte;
   const input = (ctx.conversa || []).map((h) => ({
     role: h.autor === "joana" ? "assistant" : "user",
-    content: h.autor === "joana" || h.autor === "solicitante" ? h.texto : `[${h.tipo} · ${h.autor}] ${h.texto}`,
+    content: h.autor === "joana" || h.autor === "solicitante" ? h.texto + (h.marca ? "\n" + h.marca : "") : `[${h.tipo} · ${h.autor}] ${h.texto}`,
   }));
   const m = painel === undefined ? { modelo: ctx.modelo, esforco: ctx.esforco } : escolherModelo(ctx, painel);
   return { model: m.modelo, instructions, input, tools: [...(comF ? FERRAMENTAS : []), ...(en?.oferecer ? [FERRAMENTA_ENCAMINHAR] : [])], stream: true, store: false, max_output_tokens: 1200, reasoning: { effort: m.esforco || "low" } };
@@ -229,7 +229,7 @@ export async function responder(msg, dep) {
   const [, recuperado] = await Promise.all([r("rascunho", { ...base, texto: "" }),   // a tela já mostra "Joana escrevendo…"
     consulta ? busca({ consulta, limite: 6, vigentes_primeiro: true }) : Promise.resolve(undefined)]);
   // v1.8.3: classifica a mensagem e lê o que já está registrado para ela; a reentrega termina o que começou, sem registrar de novo
-  const pedidoTexto = (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "", lidoEnc = dep.encaminhar ? await dep.encaminhar.preparar(base, pedidoTexto, ctx.conversa || []) : null;   // r5: a conversa decide se um "sim" confirma o pedido anterior
+  const pedidoTexto = (ctx.conversa || []).find((h) => h.seq === msg.seq)?.texto || "", lidoEnc = dep.encaminhar ? await dep.encaminhar.preparar(base, pedidoTexto, ctx.conversa || [], dep.imagens ?? null) : null;   // r5: a conversa decide se um "sim" confirma o pedido anterior
   const enc = lidoEnc?.ligado === false && !lidoEnc.resultado ? null : lidoEnc;   // A-1: desligado e sem ação pedida, tudo segue como na r2
   const pedido = montarPedido(ctx, painel, recuperado, estado, { ferramentas: dep.ferramentas !== false, encaminhar: enc });
   let resultado = enc?.resultado ?? null, refezAcao = false, refezConf = false;
@@ -277,7 +277,7 @@ export async function responder(msg, dep) {
           saida = await busca({ consulta: String(a.consulta || "").slice(0, 300), desde: a.desde ?? null, ate: a.ate ?? null, pessoa: a.pessoa ?? null, limite: 8 });
         } else if (c.name === "encaminhar_desenvolvimento" && enc?.oferecer) {
           let a; try { a = JSON.parse(c.arguments || "{}"); } catch { a = {}; }
-          if (!resultado) resultado = await dep.encaminhar.executar({ ...base, seq: enc.confirmado?.seq ?? base.seq, autorizacao: enc.autorizacao }, a);   // uma vez por mensagem; r5: o "sim" registra o pedido que confirmou
+          if (!resultado) resultado = await dep.encaminhar.executar({ ...base, seq: enc.confirmado?.seq ?? base.seq, autorizacao: enc.autorizacao, imagens: enc.imagens }, a);   // uma vez por mensagem; r5: o "sim" registra o pedido que confirmou
           saida = { registro: recibo(resultado), aviso: "é tudo o que está confirmado; o registro entra sozinho no fim da resposta" };
         } else saida = { erro: "ferramenta desconhecida" };
         extra.push({ type: "function_call", call_id: c.call_id, name: c.name, arguments: c.arguments }, { type: "function_call_output", call_id: c.call_id, output: JSON.stringify(saida) });

@@ -203,8 +203,7 @@ test("CT-30 data solta (nota 39, opção b): pergunta e \"sim\" não emite → 0
 test("CT-31 data, saída válida: esclarecida → 1/1/1 e a tarefa registra; prazo inequívoco e data do produto saem direto → 1/1/1", async () => {
   for (const r of N2.ESCLARECE) { const b = await banco(), { p } = await abre2(b, N2.M + " amanhã"); await conversar(b, p, "sim", modelo(CHAMA, "Certo.")); eq(n3(b, p), [0, 0, 0]); const x = await conversar(b, p, r, modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], r); assert.match(tarefaDe(b, p), new RegExp(`DATA DO PEDIDO: o titular a esclareceu na mensagem ${x.seq}`)); }
   { const b = await banco(), { p } = await abre2(b, "Desenvolva o mural de avisos amanhã"); await conversar(b, p, "É o prazo", modelo(CHAMA, "Certo.")); eq(n3(b, p), [0, 0, 0], "sem comando, falta mandar"); await conversar(b, p, "É o prazo, encaminhe ao D1", modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1]); }
-  let b = null, k = 0; for (const t of N2.DATA_CLARA) { if (/segunda tela/.test(t)) continue;   // achado IMG-01 (já existia na r9.1): a nota do sistema sobre imagens muda o resumo do texto e o banco recusa; ver LEIA-ME
-    if (k++ % 5 === 0) b = await banco(); const p = pedido(b); await conversar(b, p, t, modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], t); liberarD1(b); }
+  let b = null, k = 0; for (const t of N2.DATA_CLARA) { if (k++ % 5 === 0) b = await banco(); const p = pedido(b); await conversar(b, p, t, modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], t); liberarD1(b); }
 });
 test("CT-32 no banco: mesmo que a função peça, 'registrar' recusa várias condições com resposta parcial, data solta com comando ou \"sim\", a pergunta errada e condição com data", async () => {
   const b = await banco(), NAO = [409, "sem_autorizacao"], reg = async (p, seq, por, av) => { const r = await porta(b, "registrar", { protocolo: p, seq, ...CHAMA.args, autorizacao: aut(b, seq, por, av) }); return [r.status, r.codigo]; }, V = N2.VARIAS_D3[0][0], S = N2.M + " amanhã";
