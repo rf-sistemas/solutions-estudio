@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Prévia de laboratório: a política abaixo impede qualquer acesso à rede. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Acompanhar ordem · prévia com dados fictícios</title>
+<style>
+/* Cores e cartões da SOL (mesmas variáveis do Estúdio) */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--verde:#0f7a43;--verdef:#e2f7ec;--ambarf:#fff3dd;--ambart:#6b4a00}
+body{font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.45;-webkit-text-size-adjust:100%}
+.faixa{background:var(--ambarf);color:var(--ambart);border-bottom:1px solid #ffe0a8;padding:10px 18px;font-size:14px;text-align:center}
+main{max-width:920px;margin:0 auto;padding:22px 18px 32px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;color:var(--marinho);line-height:1.25}
+.codigo{color:var(--cinza);font-size:14px;overflow-wrap:anywhere}
+.selo{font-size:14px;font-weight:700;padding:6px 12px;border-radius:10px;background:#e4edff;color:var(--azul2)}
+.selo.concluida{background:var(--verdef);color:var(--verde)}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(10,40,100,.06);padding:20px;margin-bottom:14px}
+h2{font-size:16px;color:var(--marinho);margin-bottom:12px}
+.etapas{list-style:none;display:grid;grid-template-columns:repeat(3,1fr)}
+.etapas li{position:relative;text-align:center;padding:0 6px}
+.etapas li+li::before{content:"";position:absolute;top:20px;right:calc(50% + 22px);width:calc(100% - 44px);height:4px;background:var(--borda)}
+.etapas li.alcancada+li.alcancada::before{background:var(--verde)}
+.bola{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 8px;border-radius:50%;border:3px solid var(--borda);background:#fff;color:var(--cinza);font-weight:800;font-size:17px}
+.feita .bola{background:var(--verde);border-color:var(--verde);color:#fff}
+.atual .bola{background:var(--azul);border-color:var(--azul);color:#fff;box-shadow:0 0 0 5px #dbe6ff}
+.etapas b{display:block;font-size:15px}
+.etapas small{display:block;color:var(--cinza);font-size:13px}
+.agora p{max-width:65ch}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:14px}
+dt{color:var(--cinza)}
+dd{overflow-wrap:anywhere;min-width:0}
+.registro{list-style:none}
+.registro li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--fundo);font-size:14px}
+.registro li:first-child{border-top:0;padding-top:0}
+.registro time{color:var(--cinza);font-variant-numeric:tabular-nums}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:9px 16px;border-radius:10px;border:2px solid var(--borda);background:#fff;color:var(--marinho);cursor:pointer}
+button.principal{background:var(--azul2);border-color:var(--azul2);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--marinho);outline-offset:2px}
+.acoes small{color:var(--cinza);font-size:13px;flex-basis:100%}
+@media (max-width:640px){
+  .duas{grid-template-columns:1fr;gap:0}
+  .etapas{grid-template-columns:1fr;gap:18px}
+  .etapas li{display:grid;grid-template-columns:44px 1fr;column-gap:14px;text-align:left;padding:0;align-items:center}
+  .bola{margin:0;grid-row:1 / span 2}
+  .etapas b{align-self:end}.etapas small{align-self:start}
+  .etapas li+li::before{top:-18px;left:20px;right:auto;width:4px;height:18px}
+  .acoes button{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<p class="faixa"><b>Prévia de laboratório.</b> Todos os dados são fictícios; nada aqui lê ou altera ordens reais.</p>
+<main>
+  <header>
+    <div><h1 id="titulo"></h1><p class="codigo" id="codigo"></p></div>
+    <span class="selo" id="selo" role="status"></span>
+  </header>
+  <section class="card" aria-label="Etapas da ordem"><ol class="etapas" id="etapas"></ol></section>
+  <section class="card agora"><h2 id="agoraTitulo"></h2><p id="agoraTexto"></p></section>
+  <div class="duas">
+    <section class="card"><h2>Dados da ordem</h2><dl id="dados"></dl></section>
+    <section class="card"><h2>Registro</h2><ol class="registro" id="registro"></ol></section>
+  </div>
+  <section class="card" aria-label="Controles da simulação">
+    <div class="acoes">
+      <button type="button" class="principal" id="avancar">Avançar etapa</button>
+      <button type="button" id="voltar">Voltar etapa</button>
+      <button type="button" id="recomecar">Recomeçar</button>
+      <small>Os botões só simulam a passagem das etapas nesta página.</small>
+    </div>
+  </section>
+  <noscript><p class="card">Ative o JavaScript para ver a simulação.</p></noscript>
+</main>
+<script>
+"use strict";
+// DADOS FICTÍCIOS: ordem, pessoas e horários inventados para a demonstração.
+const ORDEM = {
+  codigo: "ORD-FICTICIA-0001",
+  titulo: "Ajustar o relatório de visitas",
+  dados: [["Cliente", "Empresa Exemplo"], ["Pedido por", "Pessoa Exemplo"], ["Responsável", "Agente Exemplo"], ["Prioridade", "Normal"]],
+};
+const ETAPAS = [
+  { id: "recebida", nome: "Recebida", marco: "Às 09:00",
+    texto: "A ordem chegou ao responsável e aguarda o início do trabalho.",
+    registros: [["09:00", "Ordem recebida pelo responsável."]] },
+  { id: "execucao", nome: "Em execução", marco: "Iniciada às 09:10",
+    texto: "O responsável está trabalhando na ordem. A entrega ainda não foi feita.",
+    registros: [["09:10", "Trabalho iniciado."]] },
+  { id: "concluida", nome: "Concluída", marco: "Às 10:25",
+    texto: "O trabalho terminou e a entrega foi registrada.",
+    registros: [["10:20", "Testes da entrega aprovados."], ["10:25", "Ordem concluída."]] },
+];
+const el = (id) => document.getElementById(id);
+const no = (tag, texto, classe) => { const n = document.createElement(tag); if (texto) n.textContent = texto; if (classe) n.className = classe; return n; };
+const daEndereco = () => ETAPAS.findIndex((e) => "#" + e.id === location.hash);
+let atual = Math.max(0, daEndereco());
+
+function mostrar() {
+  const etapa = ETAPAS[atual], fim = atual === ETAPAS.length - 1;
+  el("selo").textContent = etapa.nome;
+  el("selo").className = "selo " + etapa.id;
+  el("etapas").replaceChildren(...ETAPAS.map((e, i) => {
+    const feita = i < atual || (fim && i === atual);
+    const li = no("li", "", [i <= atual && "alcancada", feita ? "feita" : i === atual && "atual"].filter(Boolean).join(" "));
+    if (i === atual) li.setAttribute("aria-current", "step");
+    const bola = no("span", feita ? "✓" : String(i + 1), "bola"); bola.setAttribute("aria-hidden", "true");
+    li.append(bola, no("b", e.nome), no("small", i <= atual ? e.marco : "Pendente"));
+    return li;
+  }));
+  el("agoraTitulo").textContent = "Agora: " + etapa.nome.toLowerCase();
+  el("agoraTexto").textContent = etapa.texto;
+  el("registro").replaceChildren(...ETAPAS.slice(0, atual + 1).flatMap((e) => e.registros).map(([hora, texto]) => {
+    const li = no("li"); li.append(no("time", hora), no("span", texto)); return li;
+  }));
+  el("avancar").disabled = fim;
+  el("voltar").disabled = el("recomecar").disabled = atual === 0;
+}
+// A etapa fica no endereço (#recebida, #execucao, #concluida) para abrir direto em qualquer uma.
+function ir(i) {
+  atual = Math.min(ETAPAS.length - 1, Math.max(0, i));
+  history.replaceState(null, "", "#" + ETAPAS[atual].id);
+  mostrar();
+}
+el("titulo").textContent = ORDEM.titulo;
+el("codigo").textContent = ORDEM.codigo;
+el("dados").append(...ORDEM.dados.flatMap(([k, v]) => [no("dt", k), no("dd", v)]));
+el("avancar").onclick = () => ir(atual + 1);
+el("voltar").onclick = () => ir(atual - 1);
+el("recomecar").onclick = () => ir(0);
+addEventListener("hashchange", () => { atual = Math.max(0, daEndereco()); mostrar(); });
+mostrar();
+</script>
+</body>
+</html>

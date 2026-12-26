@@ -1,0 +1,17 @@
+✔ começa em recebida: três etapas na ordem, as outras pendentes (233.618118ms)
+✔ avança até concluída, volta uma etapa e recomeça (278.726338ms)
+✔ funciona pelo teclado (88.144436ms)
+✔ o endereço abre direto na etapa; endereço desconhecido cai em recebida (183.739606ms)
+✔ independente: só o próprio arquivo é carregado, e a rede fica bloqueada (280.004518ms)
+✔ dados fictícios: aviso visível em toda etapa e nenhum código real (304.315933ms)
+✔ computador (1280×800): sem rolagem lateral, botões de 44 px ou mais (690.174582ms)
+✔ tablet (712×1138): sem rolagem lateral, botões de 44 px ou mais (582.545358ms)
+✔ celular (360×740): sem rolagem lateral, botões de 44 px ou mais (496.983986ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3510.79579
